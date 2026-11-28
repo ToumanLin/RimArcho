@@ -52,7 +52,10 @@ func TestWorkshopWaitTracksUpdaterChild(t *testing.T) {
 	}
 	p := proc.(*consoleProcess)
 	defer func() { p.KillTree(); p.Wait() }()
-	if state, err := windows.WaitForSingleObject(p.handle, 5000); err != nil || state != windows.WAIT_OBJECT_0 {
+	// The launcher is this test binary run again, which starts another before it exits:
+	// two process starts, seconds each beside the full suite. The bound catches a
+	// launcher that never exits (17 §4).
+	if state, err := windows.WaitForSingleObject(p.handle, 30000); err != nil || state != windows.WAIT_OBJECT_0 {
 		t.Fatalf("launcher did not exit: state=%d err=%v", state, err)
 	}
 	done := make(chan error, 1)
@@ -67,7 +70,7 @@ func TestWorkshopWaitTracksUpdaterChild(t *testing.T) {
 	}
 	select {
 	case <-done:
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second): // a job that ignores the kill never finishes
 		t.Fatal("job did not finish after cancelling updater")
 	}
 }
@@ -92,7 +95,7 @@ func TestWorkshopCancellationKillsOnlyOwnedProcessTree(t *testing.T) {
 	p := owned.(*consoleProcess)
 	defer func() { p.KillTree(); p.Wait() }()
 	var pid int
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second) // two process starts under load; catches a child that never starts
 	for time.Now().Before(deadline) {
 		b, _ := os.ReadFile(pidFile)
 		pid, _ = strconv.Atoi(string(b))
@@ -112,7 +115,8 @@ func TestWorkshopCancellationKillsOnlyOwnedProcessTree(t *testing.T) {
 	if err := p.KillTree(); err != nil {
 		t.Fatal(err)
 	}
-	if state, err := windows.WaitForSingleObject(child, 5000); err != nil || state != windows.WAIT_OBJECT_0 {
+	// A descendant that survives the kill sleeps a minute, so 30 s still catches it.
+	if state, err := windows.WaitForSingleObject(child, 30000); err != nil || state != windows.WAIT_OBJECT_0 {
 		t.Fatalf("descendant survived: state=%d err=%v", state, err)
 	}
 	if err := p.Wait(); err == nil {
