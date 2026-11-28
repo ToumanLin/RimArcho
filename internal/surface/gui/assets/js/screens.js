@@ -402,7 +402,9 @@ const COL_SECS = [[0, 1, 2], [3]]; // view.Section*: the left column's, then the
 // result: what that action said and whether u undoes it; ask: the item asking for a
 // confirmation in place.
 const N = { data: null, cols: [[], []], cur: [0, 0], at: ["", ""], col: 0, open: new Set(), els: [[], []],
-  hintsShut: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "" };
+  hintsShut: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "",
+  more: new Map() };
+
 
 // archo is the hook for the Archo panel (16 §2.13, 1.1): when set, an item can be handed
 // to it ("Archo is watching"). Nothing sets it yet.
@@ -414,7 +416,7 @@ export function liveChanged() {
 
 // liveCount: this run's counted errors (the sidebar's badge adds them, 16 §2.1).
 export function liveCount() {
-  return ((S.live && S.live.items) || []).filter((it) => it.counted).length;
+  return ((S.live && S.live.items) || []).filter((it) => it.counted).length + ((S.live && S.live.moreCounted) || 0);
 }
 
 // orderNeeds sorts the items into the two columns and puts the done lines back where their
@@ -423,7 +425,7 @@ function orderNeeds() {
   const all = ((S.live && S.live.items) || []).concat(N.data.items || []).filter((it) => !it.into && it.section < 4);
   // stable: within a section the view's order (this run before the last run)
   const sorted = all.map((it, i) => [it, i]).sort((a, b) => (a[0].section - b[0].section) || (a[1] - b[1])).map((x) => x[0]);
-  const cols = [sorted.filter((it) => it.section !== 3 && !(N.hintsShut && it.section === 1)), sorted.filter((it) => it.section === 3)];
+  const cols = [sorted.filter((it) => it.section !== 3 && !(N.hintsShut && it.section === 1)), capRuns(sorted.filter((it) => it.section === 3))];
   for (const d of N.done) {
     const c = cols[d.col];
     let at = d.after ? c.findIndex((x) => x.id === d.after) + 1 : 0;
@@ -438,6 +440,36 @@ function orderNeeds() {
     N.at[ci] = cols[ci][N.cur[ci]]?.id || "";
   }
   if (!cols[N.col].length && cols[1 - N.col].length) N.col = 1 - N.col;
+}
+
+// A run block shows its first RUN_SHOWN errors; the rest are one row that opens the game log,
+// where every error of the run is listed (16 §2.4). A run that logged thousands of errors
+// would otherwise draw thousands of cards on every live poll.
+const RUN_SHOWN = 50;
+const runKey = (it) => it.group === 6 ? "live" : (it.phaseHeading || "last");
+
+// capRuns keeps each run block's first RUN_SHOWN items; N.more counts the rest per block.
+function capRuns(rows) {
+  // the poll sends this run's first errors only and counts the rest (API.Live)
+  N.more = new Map(S.live?.more ? [["live", { n: S.live.more, counted: S.live.moreCounted || 0 }]] : []);
+  const seen = new Map();
+  return rows.filter((it) => {
+    const key = runKey(it), k = (seen.get(key) || 0) + 1;
+    seen.set(key, k);
+    if (k <= RUN_SHOWN) return true;
+    const m = N.more.get(key) || { n: 0, counted: 0 };
+    m.n++;
+    if (it.counted) m.counted++;
+    N.more.set(key, m);
+    return false;
+  });
+}
+
+// runsCounted: the counted run errors, those past RUN_SHOWN included.
+function runsCounted() {
+  let n = N.cols[1].filter((x) => !x.done && x.counted).length;
+  for (const m of N.more.values()) n += m.counted;
+  return n;
 }
 
 export async function needs(keepCursor, shellRead = false) {
@@ -584,7 +616,7 @@ function chipLead(w, d) {
 function needsLead(d) {
   const plan = checkedList(d)?.name || T("the list");
   const left = N.cols[0].filter((x) => !x.done && x.counted).length;
-  const runs = N.cols[1].filter((x) => !x.done && x.counted).length;
+  const runs = runsCounted();
   const errs = (n) => n === 1 ? T("1 error last time") : Tf("%d errors last time", n);
   if (left) return runs ? Tf("%s: %d to fix before you play, %s", plan, left, errs(runs)) : Tf("%s: %d to fix before you play", plan, left);
   if (runs) return Tf("%s: %s", plan, errs(runs));
@@ -598,7 +630,7 @@ function needsLead(d) {
 // counts match the section headings, and the sentence is the line's name and tooltip.
 function runSummary(w) {
   const left = N.cols[0].filter((x) => !x.done && x.counted).length;
-  const runs = N.cols[1].filter((x) => !x.done && x.counted).length;
+  const runs = runsCounted();
   const lead = w.querySelector(".page-head .lead");
   if (!lead || (!left && !runs)) return;
   const sentence = lead.textContent;
@@ -633,9 +665,12 @@ function needsFace(d) {
 // last-save card's bottom right, which keeps its width; only its item keeps clear of her, her
 // chest fading at the card's bottom line (style.css .archo-save-row). Without a last save
 // she stands at the bottom right of the right column's blank space, or after its last card
-// when the cards reach down to her.
-const NEEDS_ARCHO = ARCHO_PAGE;
-let needsRO = null;
+// when the cards reach down to her. A redraw (every live poll while the game runs) puts her
+// where she stood before and checks the room before the page is drawn, so she is never shown
+// elsewhere for a frame; she goes back to the corner only with NEEDS_ROOM px to spare, so cards
+// ending near her line do not move her to and fro. It returns that check (null: the save card).
+const NEEDS_ARCHO = ARCHO_PAGE, NEEDS_ROOM = 24;
+let needsRO = null, needsFlow = true;
 function needsArcho(face, { grid, right, rbox, lbox }) {
   const s = archoSpot("needs", { size: NEEDS_ARCHO, calm: ["neutral", "smug", "wink", "smirk", "sleepy"] });
   const calmFace = face === "thumbsup" || face === "neutral";
@@ -646,18 +681,25 @@ function needsArcho(face, { grid, right, rbox, lbox }) {
     save.replaceWith(row);
     row.append(save);
     s.stand(row, face, calmFace);
-    return;
+    return null;
   }
-  s.stand(right, face, calmFace);
+  right.classList.toggle("archo-corner", !needsFlow);
+  s.stand(needsFlow ? rbox : right, face, calmFace);
   const place = () => {
-    const room = rbox.getBoundingClientRect().bottom - (rbox.lastElementChild?.getBoundingClientRect().bottom || 0);
-    const flow = rbox.scrollHeight > rbox.clientHeight + 1 || room < NEEDS_ARCHO * 27 / 40 + 8 || getComputedStyle(rbox).overflowY === "visible";
+    if (!rbox.isConnected || !rbox.getBoundingClientRect) return;
+    // the room under the last card, as if she were not in the column
+    let last = rbox.lastElementChild;
+    if (last === s.slot) last = last.previousElementSibling;
+    const box = rbox.getBoundingClientRect();
+    const room = box.top + rbox.clientHeight - (last ? last.getBoundingClientRect().bottom + rbox.scrollTop : box.top);
+    const flow = globalThis.getComputedStyle?.(rbox).overflowY === "visible" || room < NEEDS_ARCHO * 27 / 40 + 8 + (needsFlow ? NEEDS_ROOM : 0);
+    needsFlow = flow;
     right.classList.toggle("archo-corner", !flow);
     const host = flow ? rbox : right;
     if (s.slot.parentElement !== host) host.append(s.slot);
   };
   if (typeof ResizeObserver === "function") { needsRO = new ResizeObserver(() => requestAnimationFrame(place)); needsRO.observe?.(grid); }
-  globalThis.setTimeout?.(place, 0); // once the page is in the document
+  return place;
 }
 
 // askShown: drawNeeds drew N.ask's confirmation row.
@@ -724,8 +766,9 @@ function drawNeeds() {
   // Archo stands in the right column's first card, at the left end of its heading, on the
   // heading's line, which hides her chest (16 §7.1 "Placements"); the right column always has a card
   w.append(grid);
-  needsArcho(needsFace(d), { grid, right, rbox, lbox });
+  const placeArcho = needsArcho(needsFace(d), { grid, right, rbox, lbox });
   sc.append(w);
+  placeArcho?.();
   sc.querySelectorAll(".needcol > .scroll").forEach((s, i) => { s.scrollTop = keep[i] || 0; });
   // 1–9: the cards in the order shown, the left column's first (16 §3.5); a card without
   // items (your last save, an empty column) focuses its first button
@@ -849,7 +892,8 @@ function needSection(si, rows, ci, shut, live, heading = "") {
   if (heading && rows.length) { sec.dataset.first = "1"; sec.firstItem = rows[0]; }
   const lastRun = si === 3 && !rows.some((x) => x.group === 6);
   const title = si === 3 && !lastRun ? "errors this run" : SECTIONS[si];
-  const n = rows.filter((x) => !x.done && x.counted).length;
+  const more = si === 3 && rows.length ? N.more.get(runKey(rows.find((x) => !x.done) || rows[0])) : null;
+  const n = rows.filter((x) => !x.done && x.counted).length + (more?.counted || 0);
   const h = needHead(si, heading || T(title), si === 3 && lastRun ? N.data.lastRun || "" : "", si === 1 ? 0 : n);
   // where the items come from: the heading's hover (16 §7.3 rule 7)
   h.querySelector(".t").title = T(ci ? "seen in the game's log" : "found by checking the mods' files and shared logs");
@@ -889,6 +933,19 @@ function needSection(si, rows, ci, shut, live, heading = "") {
     const row = needCard(it, ci, i);
     N.els[ci][i] = row;
     card.append(row);
+  }
+  // the errors past RUN_SHOWN: one row to the game log, which lists them all
+  if (more?.n) {
+    const b = el("button", "need-more");
+    b.append(el("span", "num", "+" + more.n.toLocaleString()));
+    b.title = Tf("%d more errors: the game log lists every error of the run", more.n);
+    b.setAttribute("aria-label", b.title);
+    const go = el("span", "need-more-go");
+    go.innerHTML = icon.log || "";
+    go.append(T("game log"));
+    b.append(go);
+    b.onclick = () => ui.go("log");
+    card.append(b);
   }
   sec.append(card);
   return sec;
@@ -1492,7 +1549,7 @@ function drawGameLog() {
       row.setAttribute("aria-labelledby", message.id);
       body.append(top, message);
       row.append(ic, body);
-      row.onclick = () => { L.cur = i; markLog(true); };
+      row.onclick = () => { L.cur = i; markLog(true, true); };
       return phaseRow(row, r.phaseStart);
     }, L.views[0]);
   }
@@ -1649,7 +1706,7 @@ function monitorRows(scroll, mon) {
       disclosure.onclick = (e) => { e.stopPropagation(); toggleMonitor(i); };
     }
     row.append(disclosure, ic, body);
-    row.onclick = () => { L.mcur = i; markLog(true); };
+    row.onclick = () => { L.mcur = i; markLog(true, true); };
     return phaseRow(row, m.phaseStart);
   }, L.views[1]);
 }
@@ -1705,7 +1762,7 @@ export async function logLive() {
 }
 
 let detailTimer = 0;
-function markLog(keepScroll) {
+function markLog(keepScroll, now = false) {
   clearTimeout(detailTimer); L.want = "";
   const at = L.tab === 1 ? L.mcur : L.cur;
   L.list?.select(at, !keepScroll);
@@ -1745,7 +1802,7 @@ function markLog(keepScroll) {
     if (L.env !== env || L.seq !== seq) return;
     L.detail.set(k, { lines, card });
     if (S.screen === "log" && L.want === k) showLines($("#screen .detail-card .scroll"), lines, card);
-  }, 90);
+  }, now ? 0 : 90); // a click asks at once; keys moving the cursor wait until it rests
 }
 
 // showLines: a cluster's evidence (the CLI text: the whole message, its extra lines, the

@@ -237,9 +237,12 @@ func (c *Companion) line(b []byte) *CompanionEntry {
 	if i := strings.IndexByte(first, '\n'); i >= 0 {
 		first = first[:i]
 	}
-	match := Normalize(strings.TrimSpace(first))
+	// A Monitor line names its entry by id: most lines are counts of a known entry, whose
+	// match was taken from its first line.
+	match, matched := "", false
 	key := j.ID
 	if key == "" || j.Source != "archo-monitor" {
+		match, matched = Normalize(strings.TrimSpace(first)), true
 		key = level + "|" + match
 	}
 	n := 1
@@ -255,6 +258,9 @@ func (c *Companion) line(b []byte) *CompanionEntry {
 	if e == nil {
 		if len(c.Entries) >= companionMax {
 			return nil
+		}
+		if !matched {
+			match = Normalize(strings.TrimSpace(first))
 		}
 		e = &CompanionEntry{Key: key, Match: match, Level: level, Message: msg, Details: j.Details, At: at,
 			Phase: c.phase,

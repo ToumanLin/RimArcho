@@ -193,3 +193,44 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(chip().textContent, "default");
   assert.ok(!chip().classList.contains("other"));
 });
+
+// 16 §2.4: a run block draws its first 50 errors and one row for the rest that opens the
+// game log; the heading counts them all, with the ones the live poll left out (Live.More).
+test("a run block draws 50 errors and one row for the rest", async () => {
+  class Node extends Element {
+    prepend(n) { this.insertBefore(n, this.firstChild); }
+    checkVisibility() { return true; }
+    constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
+  }
+  const el = (tag, cls, text) => new Node(tag, cls, text);
+  const screen = el("div"), went = [];
+  const item = (i, group) => ({ id: "e" + group + "-" + i, section: 3, group, status: "log", text: "error " + i, counted: true, actions: [] });
+  const live = Array.from({ length: 50 }, (_, i) => item(i, 6));
+  const last = Array.from({ length: 70 }, (_, i) => item(i, 3));
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: { running: true, items: live, more: 1950, moreCounted: 1950 } };
+  const api = { Needs: async () => ({ items: last, memory: { estimated: true } }) };
+  const screens = await loadModules("./screens.js", {
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: (f, ...a) => f.replace("%d", a[0]), errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./motion.js": { bump() {}, shimmer: () => el("div") },
+    "./popups.js": {},
+    "./bg.js": { bgSection: async () => el("div") },
+    "./virtualrows.js": { virtualRows() {} },
+    "./api.js": { on() {} },
+    "./separator.js": { wireSeparator() {} },
+    "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
+    "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
+  }, { document: { activeElement: null, dispatchEvent() {}, createTextNode: (t) => el("#text", "", t), querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
+  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null, go: (p) => went.push(p) });
+  await screens.needs(false);
+  const cards = screen.querySelectorAll(".need-sec.run");
+  assert.equal(cards.length, 2, "this run, then the last run");
+  const drawn = (c) => c.querySelectorAll(".need").length;
+  assert.deepEqual(cards.map(drawn), [50, 50]);
+  const more = screen.querySelectorAll(".need-more");
+  assert.deepEqual(more.map((b) => b.querySelector(".num").textContent), ["+" + (1950).toLocaleString(), "+20"]);
+  assert.deepEqual(cards.map((c) => c.querySelector("h2 .n").textContent), ["2000", "70"]);
+  assert.equal(screens.liveCount(), 2000, "the badge counts this run's errors the poll left out");
+  more[0].onclick();
+  assert.deepEqual(went, ["log"]);
+});

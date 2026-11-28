@@ -815,15 +815,40 @@ func Normalize(m string) string {
 	if len(m) > 300 {
 		m = m[:300]
 	}
-	m = normPath.ReplaceAllString(m, "<path>")
+	// Each expression runs only when the message has what it could match: a Monitor log of
+	// 100,000 lines normalises every line, and most have no path, address or number.
+	if strings.Contains(m, ":\\") || strings.Contains(m, ":/") {
+		m = normPath.ReplaceAllString(m, "<path>")
+	}
 	// Lord.AddPawn repeats every tick for each pawn: one cluster, not one per pawn name.
-	m = normLordPawn.ReplaceAllString(m, "${1}<pawn>${2}")
+	if strings.HasPrefix(m, "Tried to add pawn ") {
+		m = normLordPawn.ReplaceAllString(m, "${1}<pawn>${2}")
+	}
 	if strings.HasPrefix(m, "Exception ticking ") {
 		m = normTickName(m)
 	}
-	m = normHex.ReplaceAllString(m, "<hex>")
-	m = normNum.ReplaceAllString(m, "#")
+	if strings.Contains(m, "0x") || hexRun(m, 16) {
+		m = normHex.ReplaceAllString(m, "<hex>")
+	}
+	if strings.ContainsAny(m, "0123456789") {
+		m = normNum.ReplaceAllString(m, "#")
+	}
 	return m
+}
+
+// hexRun reports whether m has n lower-case hex digits in a row (normHex's second branch).
+func hexRun(m string, n int) bool {
+	run := 0
+	for i := 0; i < len(m); i++ {
+		if c := m[i]; c >= '0' && c <= '9' || c >= 'a' && c <= 'f' {
+			if run++; run >= n {
+				return true
+			}
+		} else {
+			run = 0
+		}
+	}
+	return false
 }
 
 var templateRules = []struct {

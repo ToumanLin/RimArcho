@@ -1676,11 +1676,11 @@ const liveShown = (l) => (l && (l.running || l.blocked) ? JSON.stringify([!!l.ru
 async function pollLive() {
   try {
     const l = await api.Live();
-    const before = JSON.stringify(S.live && S.live.items), shown = liveShown(S.live);
+    const before = JSON.stringify(S.live && [S.live.items, S.live.more, S.live.moreCounted]), shown = liveShown(S.live);
     const was = !!(S.live && S.live.running), hadNew = !!(S.live && S.live.newLog);
     S.live = l;
     if (l.newLog && !hadNew) readNewLog();
-    if (JSON.stringify(l.items) !== before) { scr.liveChanged(); shell.sync(); }
+    if (JSON.stringify([l.items, l.more, l.moreCounted]) !== before) { scr.liveChanged(); shell.sync(); }
     if (l.running) scr.logLive();
     // the launch block also says whose game runs: another Game Config's (blocked) or this one's
     if (shown !== liveShown(l)) homePage.liveChanged();

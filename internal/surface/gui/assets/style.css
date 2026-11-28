@@ -625,6 +625,12 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .needcol.archo-corner > .archo-spot.archo-stand { position: absolute; right: 18px; bottom: 0; margin: 0; }
 .need-away { align-self: flex-start; margin: 6px 2px 0; padding: 2px 4px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; }
 .need-away:hover { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+/* a run block's errors past the first 50 (16 §2.4): one row under its items, the count in the
+   item text's column, then the game log that lists them all */
+.need-more { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px 12px 42px; border-top: var(--hairline) solid var(--line-2); color: var(--muted); font-size: 13px; text-align: left; }
+.need-more:hover { background: var(--card-2); }
+.need-more-go { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-11, var(--accent)); }
+.need-more-go svg { width: 14px; height: 14px; }
 @media (max-width: 900px) { .cols.needcols { grid-template-columns: 1fr; gap: var(--card-gap); } .needsplit { display: none; } .needcol > .scroll { overflow: visible; } .need-head { position: static; } }
 .need-list { display: flex; flex-direction: column; }
 .need-phase { padding: 14px 18px 4px; color: var(--muted); font-size: 12px; }

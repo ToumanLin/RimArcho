@@ -3,10 +3,12 @@ package app
 import (
 	"encoding/json"
 	"log"
+	"maps"
 	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -86,6 +88,12 @@ type SeenHugsLibPack struct {
 
 func settingsSeenKey(root string) string { return "mod-settings:" + env.PathKey(root) }
 
+// monitorReadAt is how far this process read each session's log (home|key|session → bytes)
+// past the stored offset: a running game's Monitor log grows with every error it logs, and
+// storing the offset alone on each read made every reader write (several page readers at once
+// failed with SQLITE_BUSY while the game ran). The record is stored when it gains something.
+var monitorReadAt sync.Map
+
 // MonitorSettings is every settings file Archo Monitor recorded in the save-data root, after
 // reading what its logs added since the last read.
 func (a *App) MonitorSettings(root string) []SeenSettingsFile { return a.monitorSeen(root).Files }
@@ -106,15 +114,26 @@ func (a *App) monitorSeen(root string) settingsSeen {
 	}
 	changed := false
 	live := map[string]bool{}
+	// read on from where this process got to, when that is past the stored offset
+	from := maps.Clone(seen.Read)
+	prefix := a.Home + "|" + key + "|"
+	monitorReadAt.Range(func(k, v any) bool {
+		if s, ok := strings.CutPrefix(k.(string), prefix); ok && v.(int64) > from[s] {
+			from[s] = v.(int64)
+		}
+		return true
+	})
 	for _, name := range []string{logs.MonitorPrevLog, logs.MonitorLog} {
-		mr, err := logs.ReadMonitorRecords(filepath.Join(root, name), seen.Read)
+		mr, err := logs.ReadMonitorRecords(filepath.Join(root, name), from)
 		if err != nil || mr == nil || mr.Session == "" {
 			continue
 		}
 		live[mr.Session] = true
-		if mr.End == seen.Read[mr.Session] {
+		at := a.Home + "|" + key + "|" + mr.Session
+		if mr.End == from[mr.Session] {
 			continue
 		}
+		found := mr.Files != nil || len(mr.Windows) > 0 || len(mr.HugsLib) > 0 || len(mr.Memory) > 0
 		if mr.Files != nil && !slices.Contains(seen.Sessions, mr.Session) {
 			seen.merge(mr)
 			seen.Sessions = append(seen.Sessions, mr.Session)
@@ -132,7 +151,8 @@ func (a *App) monitorSeen(root string) settingsSeen {
 			seen.mergeMemory(mr)
 		}
 		seen.Read[mr.Session] = mr.End
-		changed = true
+		monitorReadAt.Store(at, mr.End)
+		changed = changed || found
 	}
 	for s := range seen.Read {
 		if !live[s] { // its log is gone: it is never read again

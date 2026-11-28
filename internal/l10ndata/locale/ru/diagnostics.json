@@ -537,5 +537,6 @@
   "RAM and page file free now": "свободно ОЗУ и файла подкачки",
   "RAM about %s in Task Manager  VRAM about %s": "ОЗУ около %s в диспетчере задач  видеопамять около %s",
   "Reserved while loading (RAM + page file) %s": "Резерв при загрузке (ОЗУ + файл подкачки) %s",
-  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "ОЗУ — ожидаемый рабочий набор: то, что диспетчер задач показывает через минуту после главного меню. Игра резервирует больше (частные байты: строки категорий и строка загрузки), и для этого нужна ОЗУ вместе с файлом подкачки, а не свободная ОЗУ."
+  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "ОЗУ — ожидаемый рабочий набор: то, что диспетчер задач показывает через минуту после главного меню. Игра резервирует больше (частные байты: строки категорий и строка загрузки), и для этого нужна ОЗУ вместе с файлом подкачки, а не свободная ОЗУ.",
+  "%d more errors: the game log lists every error of the run": "ещё ошибок: %d; журнал игры показывает все ошибки запуска"
 }

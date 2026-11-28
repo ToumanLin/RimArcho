@@ -35,6 +35,10 @@ import (
 // method locks its App. Slow texture/log reads use separate sessions; descriptions use
 // a snapshot of the index. Only snapshotting settings/results needs the shared mu.
 type API struct {
+	// logShown is the analysis the game log page shows: its evidence and pattern cards are
+	// read from it (16 §2.10); dropped when the player leaves the page.
+	logShown atomic.Pointer[app.LogReport]
+
 	mu              sync.Mutex
 	actionMu        sync.Mutex // serializes game actions and save file operations
 	launching       atomic.Bool
@@ -786,8 +790,14 @@ func (s *API) Live() (*view.Live, error) {
 	if st == nil {
 		return &view.Live{}, nil
 	}
-	return s.live.Update(s.a, st)
+	l, err := s.live.Update(s.a, st)
+	l.Cap(liveShown)
+	return l, err
 }
+
+// liveShown is how many of this run's errors Live sends: Can it run shows a run block's first
+// 50 (RUN_SHOWN in screens.js) and counts the rest (16 §2.4).
+const liveShown = 50
 
 // liveStateLocked is the loadout Live follows the game with: the board's, else the last one
 // it used while that is still the current environment's. Invalidations drop the board until
@@ -1768,7 +1778,16 @@ func (s *API) logPageRead(path string) (*view.LogPage, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := view.BuildLogPage(r, readState, path, nil)
+	// the running game's companion log is the tracker's: LiveMonitor below fills it
+	followed := func(p string) bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.live.Companion(p) != nil
+	}
+	p, err := view.BuildLogPageLive(r, readState, path, nil, followed)
+	if err == nil && p.Report != nil {
+		s.logShown.Store(p.Report)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err == nil && p.Path != "" {
@@ -1778,6 +1797,9 @@ func (s *API) logPageRead(path string) (*view.LogPage, error) {
 				p.Monitor, p.NoMonitor, p.AddMonitor, p.InstallMonitor = m, "", false, false
 			}
 		}
+	}
+	if err == nil && p.Monitor == nil && p.Pending == "" {
+		p.FillMonitor(r, readState)
 	}
 	return p, err
 }
@@ -1844,7 +1866,15 @@ func (s *API) LogCluster(path, id string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	text, _ := cmds.Execute(r, []string{"log", "--file", path, "--cluster", id})
+	// the cluster as the page shows it: a log the game still writes is not analysed again
+	// for each click (16 §2.10)
+	text, ok := "", false
+	if rep := s.logShown.Load(); rep != nil && strings.EqualFold(rep.Path, path) {
+		text, ok = cmds.ClusterText(r, st, rep, id)
+	}
+	if !ok {
+		text, _ = cmds.Execute(r, []string{"log", "--file", path, "--cluster", id})
+	}
 	var out []string
 	for _, l := range view.WithoutPatternBlock(strings.Split(strings.TrimRight(text, "\n"), "\n")) {
 		out = append(out, view.Humanize(st, l))
@@ -1865,6 +1895,9 @@ func (s *API) LogPattern(path, id string) *view.PatternCard {
 	st, err := r.Loadout()
 	if err != nil {
 		return nil
+	}
+	if rep := s.logShown.Load(); rep != nil && strings.EqualFold(rep.Path, path) {
+		return view.PatternCardIn(st, rep, id)
 	}
 	return view.PatternCardOf(r, st, path, id)
 }

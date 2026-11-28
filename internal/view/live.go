@@ -20,6 +20,9 @@ type Live struct {
 	Errors    int    `json:"errors"`
 	LogNotice string `json:"logNotice,omitempty"`
 	Items     []Need `json:"items"`
+	// More and MoreCounted are the items Cap left out, all and counted ones.
+	More        int `json:"more,omitempty"`
+	MoreCounted int `json:"moreCounted,omitempty"`
 	// Pack is the pack the game plays ("" for the environment's list); Guess: taken from
 	// the launch records because the game's command line could not be read.
 	Pack  string `json:"pack,omitempty"`
@@ -93,6 +96,22 @@ func (t *LiveTracker) Update(a *app.App, st *app.LoadoutState) (*Live, error) {
 		l.LogNotice = Tf("%s of the log skipped to catch up with the game", SizeText(t.lv.OmittedBytes))
 	}
 	return l, nil
+}
+
+// Cap keeps the first n items, counting the rest in More and MoreCounted: the GUI asks every
+// two seconds and shows a run's first errors only (16 §2.4), so a run that logged thousands of
+// errors does not send them all on each poll. Errors stays the whole run's count.
+func (l *Live) Cap(n int) {
+	if l == nil || len(l.Items) <= n {
+		return
+	}
+	for _, it := range l.Items[n:] {
+		l.More++
+		if it.Counted {
+			l.MoreCounted++
+		}
+	}
+	l.Items = l.Items[:n]
 }
 
 func runningOwner(g *app.RunningGame) string {

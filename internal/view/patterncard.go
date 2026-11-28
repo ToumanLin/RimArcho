@@ -54,6 +54,15 @@ func PatternCardOf(a *app.App, st *app.LoadoutState, path, id string) *PatternCa
 	if err != nil {
 		return nil
 	}
+	return PatternCardIn(st, r, id)
+}
+
+// PatternCardIn is the pattern card of cluster id in a report already at hand (the game log
+// page's, 16 §2.10).
+func PatternCardIn(st *app.LoadoutState, r *app.LogReport, id string) *PatternCard {
+	if st == nil || r == nil || id == "" {
+		return nil
+	}
 	id = strings.TrimPrefix(strings.TrimPrefix(id, "log:"), "E")
 	for _, lc := range r.Clusters {
 		if strings.TrimPrefix(lc.ID, "E") == id {

@@ -71,6 +71,9 @@ type LogPage struct {
 	InstallMonitor bool   `json:"installMonitor,omitempty"`
 	// Links maps a normalised first line to its cluster, for LiveMonitor.
 	Links map[string]string `json:"-"`
+	// Report is the analysis the rows come from: the page's evidence and pattern cards read
+	// their cluster from it, not from a new analysis of a log the game keeps writing (16 §2.10).
+	Report *app.LogReport `json:"-"`
 }
 
 // LogFiles lists the environment's current and previous Player.log, each followed by its
@@ -153,6 +156,13 @@ func companionOf(path string) string { return app.CompanionFor(path) }
 // Player.log); the analysis is cached by the app, so a second look at the same file is
 // quick. live, when it follows path, supplies the companion section as read so far.
 func BuildLogPage(a *app.App, st *app.LoadoutState, path string, live *LiveTracker) (*LogPage, error) {
+	return BuildLogPageLive(a, st, path, live, nil)
+}
+
+// BuildLogPageLive is BuildLogPage for a caller whose own tracker follows the running game:
+// when followed(path), the companion section is left to that caller (LiveMonitor), so the
+// companion log is not read once more here.
+func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveTracker, followed func(string) bool) (*LogPage, error) {
 	p := &LogPage{Files: LogFiles(a, st)}
 	matched := false
 	for _, f := range p.Files {
@@ -191,7 +201,7 @@ func BuildLogPage(a *app.App, st *app.LoadoutState, path string, live *LiveTrack
 	if err != nil {
 		return nil, err
 	}
-	p.Path, p.Selected = path, a.ProblemLog(st) == path
+	p.Path, p.Selected, p.Report = path, a.ProblemLog(st) == path, r
 	p.Live = !p.Selected && path == a.LiveLog(st)
 	var facts []string
 	if r.Version != "" {
@@ -211,8 +221,10 @@ func BuildLogPage(a *app.App, st *app.LoadoutState, path string, live *LiveTrack
 	p.Links = logLinks(r.Clusters)
 	if m := LiveMonitor(a, st, live, path, p.Links); m != nil {
 		p.Monitor = m
-	} else if c := companionOf(path); c != "" {
-		p.Monitor = MonitorOf(a, st, readCompanion(c), p.Links, false)
+	} else if followed != nil && followed(path) {
+		// the caller fills it from its tracker (else FillMonitor)
+	} else {
+		p.FillMonitor(a, st)
 	}
 	if p.Monitor != nil {
 		// this run had the monitor: its tab is the answer, not a line saying it is missing
@@ -273,6 +285,20 @@ func BuildLogPage(a *app.App, st *app.LoadoutState, path string, live *LiveTrack
 		})
 	}
 	return p, nil
+}
+
+// FillMonitor reads the companion section from the companion log's file when the page has
+// none yet (BuildLogPageLive left it to a tracker that no longer follows the log).
+func (p *LogPage) FillMonitor(a *app.App, st *app.LoadoutState) {
+	if p.Monitor != nil || p.Path == "" {
+		return
+	}
+	if c := companionOf(p.Path); c != "" {
+		p.Monitor = MonitorOf(a, st, readCompanion(c), p.Links, false)
+	}
+	if p.Monitor != nil {
+		p.NoMonitor, p.AddMonitor, p.InstallMonitor = "", false, false
+	}
 }
 
 // logClassTitles name a cluster's class in a player's words (16 §2.9); the parser's code

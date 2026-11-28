@@ -1,6 +1,7 @@
 package cmds
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strconv"
@@ -285,6 +286,18 @@ func clusterLine(ix *app.Index, lc *app.LogCluster) string {
 		who = "  (consequence of log:" + lc.ConsequenceOf + ")"
 	}
 	return fmt.Sprintf("log:%s %s x%d%s  %s%s%s", lc.ID, lc.Class, lc.Count, logs.PhaseSummary(lc.Phases), msg, who, patternTag(ix, lc))
+}
+
+// ClusterText is `archo log --cluster id` for a report already at hand: the GUI's game log
+// page reads its clusters from the analysis it shows (16 §2.10). False when id is not in it.
+func ClusterText(ap *app.App, st *app.LoadoutState, r *app.LogReport, id string) (string, bool) {
+	id = strings.TrimPrefix(id, "log:")
+	for _, lc := range r.Clusters {
+		if lc.ID == id {
+			return clusterDoc(&Ctx{App: ap, Context: context.Background()}, st.Ix, r, lc).String(), true
+		}
+	}
+	return "", false
 }
 
 func clusterDoc(c *Ctx, ix *app.Index, r *app.LogReport, lc *app.LogCluster) *render.Doc {

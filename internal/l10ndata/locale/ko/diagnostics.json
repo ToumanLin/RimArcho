@@ -537,5 +537,6 @@
   "RAM and page file free now": "지금 비어 있는 RAM과 페이지 파일",
   "RAM about %s in Task Manager  VRAM about %s": "RAM 약 %s(작업 관리자)  VRAM 약 %s",
   "Reserved while loading (RAM + page file) %s": "불러오는 동안 예약(RAM + 페이지 파일) %s",
-  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "RAM은 예상 작업 집합으로, 메인 메뉴 1분 뒤 작업 관리자에 보이는 값이에요. 게임은 그보다 더 많이 예약하며(개인 바이트: 분류 행과 불러오기 행), 여기에는 빈 RAM이 아니라 RAM과 페이지 파일이 함께 필요해요."
+  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "RAM은 예상 작업 집합으로, 메인 메뉴 1분 뒤 작업 관리자에 보이는 값이에요. 게임은 그보다 더 많이 예약하며(개인 바이트: 분류 행과 불러오기 행), 여기에는 빈 RAM이 아니라 RAM과 페이지 파일이 함께 필요해요.",
+  "%d more errors: the game log lists every error of the run": "오류 %d개 더 있음: 게임 로그에 이번 실행의 모든 오류가 나열됩니다"
 }

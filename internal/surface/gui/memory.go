@@ -83,6 +83,7 @@ func (s *API) Leave(page string) {
 	case "needs", "log":
 		s.a.DropLogCaches()
 		s.logLinks = nil
+		s.logShown.Store(nil)
 	case "home":
 		s.a.DropPlanProblems()
 	}

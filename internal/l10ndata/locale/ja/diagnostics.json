@@ -537,5 +537,6 @@
   "RAM and page file free now": "現在空いているRAMとページファイル",
   "RAM about %s in Task Manager  VRAM about %s": "RAM 約 %s（タスクマネージャー）  VRAM 約 %s",
   "Reserved while loading (RAM + page file) %s": "読み込み中に確保（RAM＋ページファイル）%s",
-  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "RAMは推定ワーキングセットで、メインメニューの1分後にタスクマネージャーに表示される値です。ゲームはそれ以上を確保します（プライベートバイト：カテゴリの各行と読み込みの行）。これに必要なのは空きRAMではなく、RAMとページファイルの合計です。"
+  "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "RAMは推定ワーキングセットで、メインメニューの1分後にタスクマネージャーに表示される値です。ゲームはそれ以上を確保します（プライベートバイト：カテゴリの各行と読み込みの行）。これに必要なのは空きRAMではなく、RAMとページファイルの合計です。",
+  "%d more errors: the game log lists every error of the run": "ほかに %d 件のエラー：ゲームログに実行中のすべてのエラーが一覧されます"
 }
