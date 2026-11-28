@@ -44,7 +44,6 @@ const (
 	RulePersistence = "persistence"
 	RuleFakeLetter  = "fake-letter"
 	RulePrograms    = "program-files"
-	RuleHiddenCode  = "hidden-code"
 	RuleKnownBad    = "known-bad"     // app: the known-bad list
 	RuleCopy        = "modified-copy" // app: a near copy of another Mod's DLL with more capabilities
 )
@@ -57,6 +56,9 @@ type Hit struct {
 	Evidence []string `json:"evidence,omitempty"`
 	Files    []string `json:"files,omitempty"` // the DLLs or files it comes from
 	Bits     Bit      `json:"bits,omitempty"`
+	// Hidden: a DLL behind it hides part of its code (obfuscator, calls by name): not a
+	// finding by itself, it makes this one more likely (05 §5.7)
+	Hidden bool `json:"hidden,omitempty"`
 }
 
 const evidencePerHit = 6
@@ -143,6 +145,14 @@ func (r *Report) rate() {
 			}
 		}
 		x.dll(f.Rel, d)
+		if signs := hidden(d); len(signs) > 0 {
+			for _, h := range x.hits {
+				if contains(h.Files, f.Rel) && !h.Hidden {
+					h.Hidden = true
+					h.Evidence = append(h.Evidence, signs[0])
+				}
+			}
+		}
 		x.capped, x.note = "", ""
 	}
 	x.files()
@@ -197,34 +207,55 @@ func via(root Root) []string {
 	return append([]string{"from " + root.Method}, root.Via...)
 }
 
+// The levels (05 §5.7 "Level"). High is evidence clean Mods do not produce: a file downloaded
+// and then started or loaded, login stores read and sent, autostart or Defender changes, an
+// exfiltration address with data sent, writes into other programs' memory, a keyboard read
+// and sent, a program disguised as another file. Medium is the same evidence with a missing
+// link that clean Mods still do not produce (login stores and the network without a send; a
+// letter text with a program link). Everything else is information: the network, starting
+// programs, command shells, numeric addresses, dialog buttons that start programs, invites,
+// obfuscation. Obfuscation is never a finding: it marks other findings (Hit.Hidden).
+
 // root applies the call-graph rules to one set of bits a method reaches.
 func (x *rater) root(file string, root Root) {
 	b := root.Bits
 	has := func(m Bit) bool { return b&m != 0 }
-	// What was downloaded must be what runs: a download to a file and a start, or bytes
-	// downloaded and loaded as code. The network and a start alone (an "open folder" button
-	// and an update check) are information.
+	// What was downloaded must be what runs: a download to a file and a start or a load,
+	// bytes downloaded and loaded as code, a program link and a start with a file written,
+	// a command shell started with a download.
 	switch {
-	case has(Download) && has(WriteFile) && has(Process|LoadFile), has(SPayload) && has(Net) && has(Process):
+	case has(Download) && has(WriteFile) && has(Process|LoadFile), has(SPayload) && has(Download|Net) && has(WriteFile) && has(Process):
 		x.add(RuleDownloadRun, High, "can download files and start programs", file, b, via(root)...)
 	case has(Download) && has(LoadBytes|LoadFile):
 		x.add(RuleDownloadRun, High, "can download code and load it", file, b, via(root)...)
-	}
-	switch {
 	case has(SShell) && has(Process) && has(Download):
 		x.add(RuleDownloadRun, High, "can download files and run command shells", file, b, via(root)...)
-	case has(SShell) && has(Process):
-		x.add(RuleDownloadRun, Medium, "can run command shells", file, b, via(root)...)
 	}
-	if has(sensitive|Credentials) && has(Net|endpoints) {
-		x.add(RuleDataTheft, High, "can read where "+where(b)+" keep logins, and can send data over the network", file, b, via(root)...)
+	switch {
+	case has(sensitive|Credentials) && has(Upload|SWebhook|STelegramBot):
+		x.add(RuleDataTheft, High, "can read where "+where(b)+" keep logins, and can send data", file, b, via(root)...)
+	case has(sensitive) && has(Net):
+		x.add(RuleDataTheft, Medium, "can read where "+where(b)+" keep logins, and uses the network", file, b, via(root)...)
 	}
-	if has(SPaste|SFileHost|STunnel|SRawIP) && has(Net) {
-		x.add(RuleExfil, Medium, "exchanges data with "+endpointName(b), file, b, via(root)...)
+	if has(SWebhook|STelegramBot) && has(Upload|Net) {
+		x.add(RuleExfil, High, "can send data to a "+endpointName(b&(SWebhook|STelegramBot))+": a common way to send stolen data", file, b, via(root)...)
 	}
 	if has(SAutostart) && has(Process|Registry) {
 		x.add(RulePersistence, High, "can make a program start with Windows", file, b, via(root)...)
 	}
+	if has(SDefender) && has(Process|Registry) {
+		x.add(RulePersistence, High, "can change Windows Defender exclusions", file, b, via(root)...)
+	}
+	if has(Hook) && has(Upload) {
+		x.add(RuleInjection, High, "can read the keyboard outside the game and send data", file, b, via(root)...)
+	}
+}
+
+// settingsRoot: a letter or dialog the Mod's own settings open (a settings window's buttons are
+// the player's choice, not a letter that arrives).
+func settingsRoot(method string) bool {
+	l := strings.ToLower(method)
+	return strings.Contains(l, "settings") || strings.Contains(l, "config") || strings.Contains(l, "options")
 }
 
 // letter applies the fake-letter rule to one letter or dialog whose buttons open a page or
@@ -232,18 +263,14 @@ func (x *rater) root(file string, root Root) {
 func (x *rater) letter(file string, l Root) bool {
 	b := l.Bits
 	has := func(m Bit) bool { return b&m != 0 }
-	lure := has(SLure | SPayload | endpoints)
+	if settingsRoot(l.Method) {
+		return false
+	}
 	switch {
-	case has(Process) && has(SURL|SPayload|Net|SLure):
-		x.add(RuleFakeLetter, High, "can show a letter or dialog whose button starts a program", file, b, via(l)...)
-	case has(OpenURL) && lure && has(SURL|SInvite|SPayload) && (l.Untrusted || has(SPayload|endpoints)):
+	case has(OpenURL|Process) && has(SLure) && (l.Untrusted || has(SPayload|endpoints)):
 		x.add(RuleFakeLetter, High, "can show a letter or dialog that sends players to a download", file, b, via(l)...)
-	case has(OpenURL) && lure && has(SURL|SInvite):
-		x.add(RuleFakeLetter, Medium, "can show a letter or dialog that sends players to a download on a known site", file, b, via(l)...)
-	case has(OpenURL) && has(SInvite):
-		x.add(RuleFakeLetter, Medium, "can show a letter or dialog whose button opens an invite link", file, b, via(l)...)
-	case has(Process):
-		x.add(RuleFakeLetter, Medium, "can show a letter or dialog whose button starts a program", file, b, via(l)...)
+	case has(OpenURL|Process) && has(SPayload):
+		x.add(RuleFakeLetter, Medium, "can show a letter or dialog whose button opens a link to a program", file, b, via(l)...)
 	}
 	return has(OpenURL | Process)
 }
@@ -259,60 +286,36 @@ func (x *rater) dll(file string, d *DLL) {
 		}
 		return out
 	}
-	if d.Bits&(SWebhook|STelegramBot) != 0 {
-		x.add(RuleExfil, High, "holds a "+endpointName(d.Bits&(SWebhook|STelegramBot))+" address: a common way to send stolen data", file, d.Bits, ev(SWebhook|STelegramBot)...)
-	}
 	if d.Bits&Inject != 0 {
 		x.add(RuleInjection, High, "can write into other programs' memory", file, d.Bits, ev(Inject)...)
-	}
-	if d.Bits&Hook != 0 {
-		lv := Medium
-		if d.Bits&Net != 0 {
-			lv = High
-		}
-		x.add(RuleInjection, lv, "can read the keyboard outside the game", file, d.Bits, ev(Hook)...)
-	}
-	if d.Bits&SDefender != 0 {
-		x.add(RulePersistence, High, "can add Windows Defender exclusions", file, d.Bits, ev(SDefender)...)
-	} else if d.Bits&SAutostart != 0 {
-		x.add(RulePersistence, Medium, "names where Windows starts programs from", file, d.Bits, ev(SAutostart)...)
-	}
-	if d.Bits&(sensitive|Credentials) != 0 && x.hits[RuleDataTheft] == nil {
-		x.add(RuleDataTheft, Medium, "names where "+where(d.Bits)+" keep logins", file, d.Bits, ev(sensitive|Credentials)...)
-	}
-	signs := append([]string(nil), d.Signs...)
-	if d.ByName&(Net|Process|Credentials|Inject) != 0 {
-		signs = append(signs, "calls "+strings.Join((d.ByName&(Net|Process|Credentials|Inject)).Names(), ", ")+" by name, out of plain sight")
-	}
-	if len(signs) > 0 && d.Bits&LoadBytes != 0 {
-		signs = append(signs, ev(LoadBytes)...)
-	}
-	if len(signs) > 0 {
-		lv, claim := Medium, "hides part of its code"
-		if d.Bits&Net != 0 && (len(d.Signs) > 0 || d.ByName&Net != 0) {
-			lv, claim = High, "hides part of its code and uses the network"
-		}
-		x.add(RuleHiddenCode, lv, claim, file, d.Bits, signs...)
 	}
 	if d.Incomp != "" {
 		x.r.incomplete(file + ": " + d.Incomp)
 	}
 }
 
-// files rates the folder's programs, scripts and shortcuts. Scripts and shortcuts alone are
-// common leftovers of building a Mod (build.bat, a shortcut to the game): only what they run
-// counts.
+// hidden: the signs that part of a DLL's code is hidden (an obfuscator, calls by name,
+// encoded strings). Never a finding on its own: it marks the DLL's findings.
+func hidden(d *DLL) []string {
+	signs := append([]string(nil), d.Signs...)
+	if d.ByName&(Net|Process|Credentials|Inject) != 0 {
+		signs = append(signs, "calls "+strings.Join((d.ByName&(Net|Process|Credentials|Inject)).Names(), ", ")+" by name, out of plain sight")
+	}
+	return signs
+}
+
+// files rates the folder's programs, scripts and shortcuts. Programs, scripts and shortcuts
+// are common in Mod folders (tools, build.bat, a shortcut to the game): only a program
+// disguised as another file and a script that downloads and runs programs count.
 func (x *rater) files() {
 	for _, p := range x.r.Programs {
 		switch p.Kind {
 		case "disguised":
 			x.add(RulePrograms, High, "holds a program disguised as another file", p.Rel, 0, fmt.Sprintf("%s is a Windows program named .%s", p.Rel, p.Detail))
 		case "script", "shortcut":
-			if p.Bits&(Net|Process) == Net|Process || p.Bits&(SDefender|endpoints|SPayload) != 0 {
-				x.add(RulePrograms, High, "holds a script or shortcut that downloads or runs programs", p.Rel, p.Bits, p.Rel+": "+p.Detail)
+			if p.Bits&(Download|Process) == Download|Process || p.Bits&(SDefender|SWebhook|STelegramBot) != 0 {
+				x.add(RulePrograms, High, "holds a script or shortcut that downloads and runs programs", p.Rel, p.Bits, p.Rel+": "+p.Detail)
 			}
-		case "program":
-			x.add(RulePrograms, Medium, "holds programs", p.Rel, 0, p.Rel)
 		case "native":
 			x.r.incomplete(p.Rel + ": native code: not read")
 		}
@@ -322,22 +325,29 @@ func (x *rater) files() {
 // texts rates the XML texts with links: a letter text that sends players to a download.
 func (x *rater) texts(letterOpens bool) {
 	for _, t := range x.r.Texts {
-		if !t.Letter || t.Bits&(SURL|SInvite|SPayload) == 0 {
+		if !t.Letter || t.Bits&(SURL|SPayload) == 0 || t.Bits&SLure == 0 {
 			continue
 		}
-		if t.Bits&(SLure|SPayload) == 0 && !(t.Bits&SInvite != 0 && letterOpens) {
+		bad := t.Bits&SPayload != 0 || untrustedText(t.Text)
+		if !bad {
 			continue
 		}
 		lv := Medium
-		if letterOpens && t.Bits&(SLure|SPayload|SInvite) != 0 {
+		if letterOpens {
 			lv = High
 		}
-		claim := "has letter or dialog text that sends players to a download"
-		if t.Bits&(SLure|SPayload) == 0 {
-			claim = "has letter or dialog text with an invite, and code that opens links from letters"
-		}
-		x.add(RuleFakeLetter, lv, claim, t.Rel, t.Bits, fmt.Sprintf("%s:%d <%s>: %q", t.Rel, t.Line, t.Tag, clip(t.Text, 120)))
+		x.add(RuleFakeLetter, lv, "has letter or dialog text that sends players to a download", t.Rel, t.Bits, fmt.Sprintf("%s:%d <%s>: %q", t.Rel, t.Line, t.Tag, clip(t.Text, 120)))
 	}
+}
+
+// untrustedText: s holds a web address that is not on a trusted host.
+func untrustedText(s string) bool {
+	for _, u := range reURL.FindAllString(s, -1) {
+		if !trustedHost(u) {
+			return true
+		}
+	}
+	return false
 }
 
 func where(b Bit) string {

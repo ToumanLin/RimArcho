@@ -461,7 +461,7 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
 export function text(title, lines) { confirm(title, lines, "", null); }
 
 // levelIcon: a security level as the page's status icon (05 §5.7).
-const levelIcon = (lv) => ({ high: icon.err, medium: icon.warn, unknown: icon.warn, info: icon.ok, none: icon.ok }[lv] || "");
+const levelIcon = (lv) => ({ high: icon.err, medium: icon.warn, info: icon.ok, none: icon.ok }[lv] || "");
 
 // security is a Mod's "see what it can do" (16 §5): its level, what its code can do as chips,
 // each finding as a sentence with the calls behind it folded under it, and the item's disable

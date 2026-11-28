@@ -7,7 +7,6 @@
   "%s can make programs start with Windows": "%s может добавлять программы в автозапуск Windows",
   "%s can show a letter that sends you to a link": "%s может показать письмо, ведущее на ссылку",
   "%s holds programs": "%s содержит программы",
-  "%s hides part of its code": "%s скрывает часть своего кода",
   "%s is a changed copy of another mod": "%s — изменённая копия другого мода",
   "%s can do something harmful": "%s может сделать что-то вредное",
   "RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.": "RimArcho прочитал это из файлов до того, как их запустит игра. Это не антивирус: это то, что мод может, а не то, что он сделал. Отключите его, если не доверяете автору.",

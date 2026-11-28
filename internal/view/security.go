@@ -30,8 +30,6 @@ func securityTitle(code, name string) string {
 		return Tf("%s can show a letter that sends you to a link", name)
 	case modsec.RulePrograms:
 		return Tf("%s holds programs", name)
-	case modsec.RuleHiddenCode:
-		return Tf("%s hides part of its code", name)
 	case modsec.RuleCopy:
 		return Tf("%s is a changed copy of another mod", name)
 	}

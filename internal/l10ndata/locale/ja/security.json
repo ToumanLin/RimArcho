@@ -7,7 +7,6 @@
   "%s can make programs start with Windows": "%s はプログラムを Windows と一緒に起動させられます",
   "%s can show a letter that sends you to a link": "%s はリンクへ誘導する手紙を表示できます",
   "%s holds programs": "%s にはプログラムが入っています",
-  "%s hides part of its code": "%s はコードの一部を隠しています",
   "%s is a changed copy of another mod": "%s は別の Mod を改変したコピーです",
   "%s can do something harmful": "%s は有害なことができます",
   "RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.": "RimArcho がゲームの実行前にファイルから読み取った内容です。RimArcho はウイルス対策ソフトではありません。これは Mod にできることで、実際にしたことではありません。作者を信頼できない場合は無効にしてください。",

@@ -35,13 +35,12 @@ const (
 	CodeSecurityPersistence = "security.persistence"
 	CodeSecurityFakeLetter  = "security.fake-letter"
 	CodeSecurityPrograms    = "security.program-files"
-	CodeSecurityHiddenCode  = "security.hidden-code"
 	CodeSecurityCopy        = "security.modified-copy"
 )
 
 // SecurityCodes are the codes above, in the order of 05 §4.3.
 var SecurityCodes = []string{CodeSecurityKnownBad, CodeSecurityDownloadRun, CodeSecurityDataTheft, CodeSecurityExfil,
-	CodeSecurityInjection, CodeSecurityPersistence, CodeSecurityFakeLetter, CodeSecurityPrograms, CodeSecurityHiddenCode, CodeSecurityCopy}
+	CodeSecurityInjection, CodeSecurityPersistence, CodeSecurityFakeLetter, CodeSecurityPrograms, CodeSecurityCopy}
 
 const (
 	secCacheUnused = 90 * 24 * time.Hour // reports nothing used; kept long: an update compares with the previous version's
@@ -299,7 +298,7 @@ func (a *App) SecurityFindings(st *LoadoutState) []*finding.Finding {
 				out = append(out, securityFinding(m, h, prev))
 			}
 		}
-		if f := a.copyFinding(st, m, r); f != nil {
+		if f := a.copyFinding(st, m, r); f != nil && r.Level.AtLeast(modsec.Medium) {
 			out = append(out, f)
 		}
 	}
@@ -320,6 +319,9 @@ func securityFinding(m *store.Mod, h modsec.Hit, prev *modsec.Report) *finding.F
 	}
 	if len(h.Files) > 0 {
 		f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Declared, Ref: finding.Inst(m.ID), Text: "in " + strings.Join(firstFiles(h.Files, 4), ", ")})
+	}
+	if h.Hidden {
+		f.Confidence = finding.Likely // hidden code behind it (05 §5.7)
 	}
 	if prev != nil && !hasRule(prev, h.Rule, h.Level) {
 		f.Confidence = finding.Likely
@@ -362,8 +364,9 @@ func (a *App) previousReport(m *store.Mod) *modsec.Report {
 // copyThreshold: a DLL sharing this share of its method names with another Mod's is a copy.
 const copyThreshold = 0.8
 
-// risky are the bits whose arrival in a copy matters.
-const risky = modsec.Download | modsec.Process | modsec.Upload | modsec.LoadBytes | modsec.LoadFile | modsec.Inject | modsec.Hook |
+// risky are the bits whose arrival in a copy matters. A copy is context, not a finding by
+// itself: it shows only for a Mod that already meets a medium or high rule (05 §5.7).
+const risky = modsec.Download | modsec.Upload | modsec.LoadBytes | modsec.LoadFile | modsec.Inject | modsec.Hook |
 	modsec.Credentials | modsec.SBrowser | modsec.SDiscord | modsec.SSteam | modsec.STelegram | modsec.SWallet | modsec.SWebhook |
 	modsec.STelegramBot | modsec.SDefender | modsec.SAutostart
 

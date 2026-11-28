@@ -11,7 +11,7 @@ import (
 func TestSecurityCodesAreRules(t *testing.T) {
 	rules := map[string]bool{}
 	for _, r := range []string{modsec.RuleKnownBad, modsec.RuleDownloadRun, modsec.RuleDataTheft, modsec.RuleExfil, modsec.RuleInjection,
-		modsec.RulePersistence, modsec.RuleFakeLetter, modsec.RulePrograms, modsec.RuleHiddenCode, modsec.RuleCopy} {
+		modsec.RulePersistence, modsec.RuleFakeLetter, modsec.RulePrograms, modsec.RuleCopy} {
 		rules[r] = true
 	}
 	if len(SecurityCodes) != len(rules) {

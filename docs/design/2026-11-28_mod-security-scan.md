@@ -54,7 +54,7 @@ fake-letter rule, update comparison, copy detection or known-bad list.
 
 The host's 1,306 Workshop Mods, read in place by a test binary (no RimArcho home, nothing
 written into Mod folders). Names and the per-Mod list are in `D:\RimArcho-test\mod-security\`
-(not committed). Final pass: 1 high, 3 medium.
+(not committed). Pass 5: 1 high, 3 medium; pass 6 (revised levels): none.
 
 | Pass | High | What I changed after it |
 | --- | --- | --- |
@@ -64,10 +64,69 @@ written into Mod folders). Names and the per-Mod list are in `D:\RimArcho-test\m
 | 4 | 3 | Reach of three calls cut to two; game restarts are not starting a program; a letter's lure words only from its own text |
 | 5 | 1 | "link to a program" matched `.com` hosts |
 
-The one high left is a Mod whose names are whitespace characters (an obfuscator) and which uses
-the network: by the rule's purpose, code that cannot be read and talks to the network. The
-mediums: Dotfuscator's marker; a Mod that runs PowerShell to copy an image to the clipboard and
-whose dialog button starts a program; a Mod that talks to a numeric address.
+The player rejected this result: the high and the three mediums are all ordinary Mods (an
+obfuscated Mod using the network, Dotfuscator's marker, PowerShell for the clipboard with a
+settings dialog that starts a program, a feedback client at a numeric address). Name tweaks
+would only move the line, so I redefined the levels instead (pass 6 below).
+
+## Levels (revised)
+
+- **High** is evidence clean Mods do not produce: a file downloaded and then started or loaded;
+  login stores read and sent (an upload, a webhook, a Telegram bot); autostart places or Defender
+  exclusions with a start or a registry write; a webhook or Telegram bot with the network; writes
+  into other programs' memory; the keyboard read and sent; a program disguised as another file;
+  a script that both downloads and runs; a letter (not from the Mod's settings) that lures players
+  to an untrusted link or a program link; a known-bad hash; and any of these new in an update.
+- **Medium** is the same evidence with one link missing that clean Mods still do not produce:
+  login stores and the network without a send; a letter button to a program link without lure
+  wording; letter text in XML with a lure and an untrusted link but no code that opens letters;
+  and a modified copy, which shows only for a Mod that already meets a rule.
+- **Information**, never a finding and never a warning colour: the network, sending data,
+  starting programs, command shells, numeric addresses, paste sites and file hosts, dialog
+  buttons that start programs, invites, programs and scripts in the folder, and hidden code.
+- **Hidden code** (obfuscator markers, unreadable names, encoded strings, calls by name) is never
+  a finding. It marks the findings of its DLL (`Hit.Hidden`), which makes them likely.
+- "Not fully read" (native DLLs) shows without an icon, in muted text.
+
+| Pass | High | Medium | What changed |
+| --- | --- | --- | --- |
+| 6 | 0 | 0 | The levels above; downloads called by name count as downloads; a script needs a download and a run |
+
+Validation, unchanged binary, on a second machine (a laptop, 1,305 Workshop Mods): 0 high,
+0 medium, 304 information, 2 not fully read. Its Mods turned out to be the same Workshop items
+with the same DLL hashes as the development machine's, so this checks the build on another
+machine, not the rules on other Mods. An independent set is still open.
+
+## What the revised levels give up
+
+An attacker can now pass without a warning by:
+
+- obfuscating code that does something only the network shows (no download-and-run, no login
+  stores): hidden code alone is information;
+- sending data to a paste site, file host, tunnel or numeric address that is not a webhook or
+  Telegram bot, unless login stores are read in the same call path;
+- starting a program they ship in the Mod folder (a start alone and programs alone are
+  information) or running PowerShell with a command built at run time;
+- a dialog button that starts a program, or a lure in a dialog opened from a method whose type
+  is named settings, config or options;
+- splitting the download and the start across more than two calls or across two DLLs;
+- loading code that was downloaded by another Mod or written earlier (no call path between).
+
+The fixtures that must still be caught (`testdata/dotnet/SecMods/Mods.cs`):
+
+| Fixture | Caught as |
+| --- | --- |
+| Download in one method, start in another (`SecDownloadrun`) | download-run high, from the caller |
+| Login stores read in one method, sent in another (`SecTheftsplit`) | data-theft high |
+| Chrome and Discord paths sent to a webhook (`SecStealer`) | data-theft high, exfil high |
+| Run key written in another method (`SecPersist`) | persistence high |
+| Dialog that sends players to a "fix" .exe (`SecFakeletter`) | fake-letter high |
+| Download by name, base64 Telegram bot, bytes loaded (`SecHidden`) | download-run high and exfil high, both marked hidden |
+| WriteProcessMemory, CreateRemoteThread (`SecInject`) | injection high |
+| A near copy that adds download-and-run (`SecCopyextra` beside `SecCopybase`) | modified-copy warning, download-run high, new in the update |
+| Program named `.png`; script that downloads and starts | program-files high |
+| Keyed letter text with a lure and an untrusted link | fake-letter medium, high with code that opens letters |
+| What clean Mods do (`SecBenign`, `SecNoisy`) | information |
 
 ## Known-bad list: distribution (not implemented)
 

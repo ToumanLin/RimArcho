@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -77,5 +78,71 @@ func TestSecurityLaunchAsk(t *testing.T) {
 	}
 	if o := view.RunAsking(e.App, view.ListLaunch); o.Confirm != nil || len(e.Launched) != 1 {
 		t.Fatalf("asked with the mod disabled %+v", o)
+	}
+}
+
+func secDLL(t *testing.T, name string) string {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(testkit.DotnetBin(), "sec", name+".dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func secCodes(t *testing.T, e *testkit.Env) map[string]*app.Problem {
+	t.Helper()
+	if _, _, err := e.App.SecurityScanLibrary(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := map[string]*app.Problem{}
+	for _, p := range ps.List {
+		if strings.HasPrefix(p.Code, "security.") {
+			out[p.Code] = p
+		}
+	}
+	return out
+}
+
+// 05 §5.7: what clean Mods do gives no finding and no launch question; an update that adds a
+// download-and-run is high and says it is new; a near copy of another installed Mod that adds
+// it is a modified copy.
+func TestSecurityLevelsInTheList(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.AddWorkshop("2001", testkit.Mod{PackageID: "tester.noisy", Name: "Noisy", Files: map[string]string{"Assemblies/Noisy.dll": secDLL(t, "SecNoisy")}})
+	e.AddWorkshop("2002", testkit.Mod{PackageID: "tester.base", Name: "Base", Files: map[string]string{"Assemblies/Base.dll": secDLL(t, "SecCopybase")}})
+	dir := e.AddWorkshop("2003", testkit.Mod{PackageID: "tester.fork", Name: "Fork", Files: map[string]string{"Assemblies/Fork.dll": secDLL(t, "SecCopybase")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.noisy", "tester.base", "tester.fork")
+	e.AddEnv(false)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("scan")
+	if got := secCodes(t, e); len(got) != 0 {
+		t.Fatalf("clean mods have security findings: %v", got)
+	}
+	if o := view.RunAsking(e.App, view.ListLaunch); o.Confirm != nil {
+		t.Fatalf("asked for clean mods: %+v", o)
+	}
+	// the fork's update adds a download that it starts
+	e.Launched = nil
+	e.WriteFile(filepath.Join(dir, "Assemblies", "Fork.dll"), secDLL(t, "SecCopyextra"))
+	e.Advance(time.Hour)
+	e.MustRun("scan")
+	got := secCodes(t, e)
+	run, copy := got["security.download-run"], got["security.modified-copy"]
+	if run == nil || run.Severity != "error" || run.Confidence != "likely" {
+		t.Fatalf("download-run %+v", run)
+	}
+	newIn := false
+	for _, ev := range run.Evidence {
+		newIn = newIn || ev.Text == app.NewInUpdate
+	}
+	if !newIn || copy == nil || len(copy.Subjects) != 2 {
+		t.Fatalf("new in update %v, copy %+v", newIn, copy)
 	}
 }

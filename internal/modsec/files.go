@@ -13,7 +13,7 @@ import (
 )
 
 // Version of the scan: reports written by another version are scanned again.
-const Version = 1
+const Version = 2
 
 // Limits of one Mod's scan; past one, the report says the analysis is incomplete.
 const (
@@ -103,7 +103,11 @@ var (
 		"source": true, "src": true, "assetbundles": true, "materials": true, "news": true}
 )
 
-var reScriptDownload = regexp.MustCompile(`(?i)invoke-webrequest|\biwr\b|\bcurl\b|\bwget\b|downloadfile|downloadstring|start-process|bitsadmin|certutil\s+-urlcache|-encodedcommand|\bmshta\b|frombase64string|add-mppreference`)
+// A script that downloads (reScriptGet) and runs (reScriptRun) is a finding (05 §5.7).
+var (
+	reScriptGet = regexp.MustCompile(`(?i)invoke-webrequest|\biwr\b|\bcurl\b|\bwget\b|downloadfile|downloadstring|bitsadmin|certutil\s+-urlcache`)
+	reScriptRun = regexp.MustCompile(`(?i)start-process|\bstart\s|invoke-expression|\biex\b|-encodedcommand|\bmshta\b|frombase64string|\.exe\b|rundll32|regsvr32`)
+)
 
 // letterTag: an element or key whose text the game shows as a letter, message or dialog.
 var letterTag = regexp.MustCompile(`(?i)letter|dialog|message|popup|notice|alert|warning|window|text`)
@@ -282,8 +286,12 @@ func script(p, rp string) FileHit {
 	if bytes.IndexByte(b, 0) >= 0 { // a shortcut or UTF-16 script: its text without the zero bytes
 		b = bytes.ReplaceAll(b, []byte{0}, nil)
 	}
-	if m := reScriptDownload.Find(b); m != nil {
-		h.Bits |= Net | Process
+	if m := reScriptGet.Find(b); m != nil {
+		h.Bits |= Net | Download
+		h.Detail += ": " + string(m)
+	}
+	if m := reScriptRun.Find(b); m != nil {
+		h.Bits |= Process
 		h.Detail += ": " + string(m)
 	}
 	h.Bits |= classify(string(b)) & (SShell | SDefender | SAutostart | endpoints | SPayload | sensitive)

@@ -19,3 +19,7 @@ namespace UnityEngine {
 namespace UnityEngine.Networking {
   public class UnityWebRequest { public static UnityWebRequest Get(string url) => null; }
 }
+namespace Microsoft.Win32 {
+  // netstandard2.0 has no registry: a stand-in with the name the scan looks for
+  public static class Registry { public static void SetValue(string keyName, string valueName, object value) { } }
+}

@@ -7,7 +7,6 @@
   "%s can make programs start with Windows": "%s 能让程序随 Windows 启动",
   "%s can show a letter that sends you to a link": "%s 能弹出引你去打开链接的信件",
   "%s holds programs": "%s 带有程序文件",
-  "%s hides part of its code": "%s 隐藏了部分代码",
   "%s is a changed copy of another mod": "%s 是另一个 Mod 的改动副本",
   "%s can do something harmful": "%s 能做有害的事",
   "RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.": "这是 RimArcho 在游戏运行它之前从它的文件里读出的。RimArcho 不是杀毒软件：这是这个 Mod 能做的事，不是它做过的事。除非你信任作者，否则请禁用它。",

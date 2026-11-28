@@ -169,10 +169,10 @@ func (s *dllScan) run() {
 	if s.reflect {
 		for _, x := range s.byName {
 			m := &s.ms[x.row-1]
-			if m.bits&x.bit == 0 {
-				m.bits |= x.bit
-				s.d.ByName |= x.bit
-				s.note(m, x.row, x.bit, fmt.Sprintf("string %q used by name", clip(x.s, 60)))
+			if add := x.bit &^ m.bits; add != 0 {
+				m.bits |= add
+				s.d.ByName |= add
+				s.note(m, x.row, add, fmt.Sprintf("string %q used by name", clip(x.s, 60)))
 			}
 		}
 	}
@@ -572,7 +572,7 @@ func constInt(in dotnet.Instr) (int64, bool) {
 // reflected names: strings that name a capable API, counted when the DLL uses reflection.
 var reflected = map[string]Bit{
 	"system.net.webclient": Net, "webclient": Net, "system.net.http.httpclient": Net, "httpclient": Net,
-	"downloadfile": Net, "downloaddata": Net, "downloadstring": Net, "downloadfileasync": Net, "openread": Net,
+	"downloadfile": Net | Download | WriteFile, "downloaddata": Net | Download, "downloadstring": Net, "downloadfileasync": Net | Download | WriteFile, "openread": Net,
 	"uploaddata": Upload | Net, "uploadfile": Upload | Net, "uploadvalues": Upload | Net, "uploadstring": Upload | Net,
 	"system.net.sockets.tcpclient": Net, "system.net.webrequest": Net, "unityengine.networking.unitywebrequest": Net,
 	"system.diagnostics.process": Process, "system.diagnostics.processstartinfo": Process,
