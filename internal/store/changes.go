@@ -101,3 +101,14 @@ func (s *Store) SnapshotFiles(id int64) (map[string]SnapFile, error) {
 	}
 	return out, nil
 }
+
+// PreviousSnapshotHash is the content hash of the instance's snapshot before the one with id
+// (nil when there is none): what the Mod was before its latest change (05 §5.7 "Context").
+func (s *Store) PreviousSnapshotHash(instance string, id int64) ([]byte, error) {
+	var h []byte
+	err := s.DB.QueryRow(`SELECT snapshot_hash FROM snapshot WHERE instance_id=? AND id<? ORDER BY id DESC LIMIT 1`, instance, id).Scan(&h)
+	if err == sql.ErrNoRows {
+		return nil, nil
+	}
+	return h, err
+}

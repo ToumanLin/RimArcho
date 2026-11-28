@@ -25,6 +25,8 @@ var sourceLanguageFiles = map[string]string{
 	"internal/app/parentproblems_test.go":                    "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",
 	"internal/app/subscribeworkshoprun_test.go":              "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",
 	"internal/app/uninstall_deps_test.go":                    "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",
+	"internal/modsec/lures.txt":                              "Lure and invite patterns in the languages players see them in (05 §5.7).",
+	"internal/modsec/modsec_test.go":                         "Exercises Chinese lure and invite text.",
 	"internal/cmds/config_test.go":                           "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",
 	"internal/logs/richtext_test.go":                         "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",
 	"internal/menubg/cache_test.go":                          "Exercises Chinese interface output, legacy Chinese data, or CJK names and paths.",

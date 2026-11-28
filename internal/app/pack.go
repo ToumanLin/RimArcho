@@ -314,7 +314,9 @@ func (a *App) packFindings(st *LoadoutState, r *PackBuild) error {
 		// a missing Core (official.core-missing). Nor does what
 		// Mods/ holds now (leftover links, two folders of one mod): launching the pack deals
 		// with it, and the build only writes to the packs folder.
-		if p.Severity == finding.Error && !strings.HasPrefix(p.Code, "order.") && p.Code != "official.order" && p.Code != CodeCoreMissing && p.Code != CodePackLinks && p.Code != CodeModsDuplicate {
+		if p.Severity == finding.Error && !strings.HasPrefix(p.Code, "order.") && p.Code != "official.order" && p.Code != CodeCoreMissing && p.Code != CodePackLinks && p.Code != CodeModsDuplicate &&
+			// a security finding is what a Mod can do, not a game error: only the known-bad list blocks (05 §5.7)
+			(!strings.HasPrefix(p.Code, "security.") || p.Code == "security.known-bad") {
 			r.Blockers = append(r.Blockers, finding.Expand(p.Claim, st.Ix.Ref)) // a Claim names Mods as tokens
 		} else if p.Code == "version.unsupported" && len(p.Subjects) > 0 {
 			line := p.Claim

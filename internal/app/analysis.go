@@ -229,6 +229,18 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	cache.prune()
 	run := lap()
+	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child.
+	if progress != nil {
+		progress("security: reading what the enabled mods can do")
+	}
+	var enabled []*store.Mod
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; m != nil {
+			enabled = append(enabled, m)
+		}
+	}
+	a.SecurityScan(st.Ix, enabled, false, time.Time{}, nil)
+	ph.Add("security", lap())
 	ws := map[string]string{}
 	for _, m := range st.Ix.Mods {
 		if id := m.WorkshopID(); id != "" {

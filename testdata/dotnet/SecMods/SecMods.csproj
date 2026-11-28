@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><AssemblyName>$(SecName)</AssemblyName><Deterministic>true</Deterministic><Optimize>true</Optimize><DefineConstants>$(SecCase)</DefineConstants><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
+  <ItemGroup><Compile Include="Mods.cs" /><ProjectReference Include="../SecGame/SecGame.csproj" /></ItemGroup>
+</Project>

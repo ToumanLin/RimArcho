@@ -223,6 +223,10 @@ func (b *itemBuilder) problem(p *app.Problem) {
 // item turns one actionable problem into its item, by code.
 func (b *itemBuilder) item(c problemCtx) {
 	st, p, x, y, ids, s, ev, nm := b.st, c.p, c.x, c.y, c.ids, c.s, c.ev, b.nm
+	if strings.HasPrefix(p.Code, "security.") {
+		b.securityItem(c) // 05 §5.7
+		return
+	}
 	switch p.Code {
 	case app.CodeCoreMissing:
 		b.add(Need{rank: 0, Group: GroupList, Text: T("Core is not in the list"), Actions: []Action{sortAction()}, Counted: true, Status: s, Mods: ids,

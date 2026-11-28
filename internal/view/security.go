@@ -1,0 +1,111 @@
+package view
+
+import (
+	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/modsec"
+	"github.com/ToumanLin/RimArcho/internal/store"
+)
+
+// The Mod security scan on the page (05 §5.7, 16 §5): what a Mod can do, read before the game
+// runs it. Items are about capabilities, never verdicts: "can" is not "did".
+
+// securityTitle is the item's sentence for a security code, with the Mod's name.
+func securityTitle(code, name string) string {
+	switch strings.TrimPrefix(code, "security.") {
+	case modsec.RuleKnownBad:
+		return Tf("%s is on the known-bad list", name)
+	case modsec.RuleDownloadRun:
+		return Tf("%s can download files and start programs", name)
+	case modsec.RuleDataTheft:
+		return Tf("%s can read where logins are kept", name)
+	case modsec.RuleExfil:
+		return Tf("%s can send data to an unusual address", name)
+	case modsec.RuleInjection:
+		return Tf("%s can tamper with other programs", name)
+	case modsec.RulePersistence:
+		return Tf("%s can make programs start with Windows", name)
+	case modsec.RuleFakeLetter:
+		return Tf("%s can show a letter that sends you to a link", name)
+	case modsec.RulePrograms:
+		return Tf("%s holds programs", name)
+	case modsec.RuleHiddenCode:
+		return Tf("%s hides part of its code", name)
+	case modsec.RuleCopy:
+		return Tf("%s is a changed copy of another mod", name)
+	}
+	return Tf("%s can do something harmful", name)
+}
+
+// securityItem is the Can it run item of one security finding: at the top of the list, with
+// "disable it" and "see what it can do".
+func (b *itemBuilder) securityItem(c problemCtx) {
+	st, p, x := b.st, c.p, c.x
+	title := securityTitle(p.Code, b.nm(x))
+	why := T("RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.")
+	if p.Code == "security."+modsec.RuleKnownBad {
+		why = T("others have confirmed it is harmful; disable it and remove it")
+	}
+	if isNewInUpdate(p) {
+		why = T("its latest update added this; ") + why
+	}
+	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: why, Counted: true, Mods: c.ids, Status: c.s,
+		Actions:  []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))},
+		Evidence: evidence(EvInferred, T("what its code calls and its files hold"))})
+}
+
+func isNewInUpdate(p *app.Problem) bool {
+	for _, e := range p.Evidence {
+		if e.Text == app.NewInUpdate {
+			return true
+		}
+	}
+	return false
+}
+
+// securityAsk is the launch question when an enabled Mod has a high security finding ("" when
+// none has): the window asks once, like a list without Core (09 §2).
+func securityAsk(items []Need) (title string, lines []string) {
+	for _, it := range items {
+		if strings.HasPrefix(it.code, "security.") && it.Status == StatusErr && it.Counted {
+			lines = append(lines, "  "+it.Text)
+		}
+	}
+	if len(lines) == 0 {
+		return "", nil
+	}
+	return T("a mod in the list can do something harmful"),
+		append([]string{T("RimArcho read this before the game runs it. It is not an antivirus: \"can\" is not \"did\". Launch only if you trust these mods:")}, lines...)
+}
+
+// FieldSecurity is the details' capability line (16 §4.1).
+const FieldSecurity = "security"
+
+// securityField is the Mod's capability line: an icon by level (Extra) and what its code can
+// do (List); nil when the Mod's files were never read.
+func securityField(a *app.App, mod *store.Mod) *Field {
+	if a == nil || mod.SnapID == 0 {
+		return nil
+	}
+	s := a.Security(mod)
+	f := &Field{Kind: FieldSecurity, Label: T("can do"), Extra: string(s.Level)}
+	switch {
+	case s.KnownBad != "":
+		f.Extra, f.Value = string(modsec.High), T("on the known-bad list: ")+s.KnownBad
+	case !s.Scanned:
+		f.Extra, f.Value = "unscanned", T("not read yet: the next check reads it")
+	case len(s.Hits) > 0 && s.Hits[0].Level.AtLeast(modsec.Medium):
+		f.Value = securityTitle("security."+s.Hits[0].Rule, T("it"))
+	case s.Level == modsec.Unknown:
+		f.Value = T("part of it could not be read")
+	case len(s.Caps) == 0:
+		f.Extra, f.Value = "none", T("nothing found")
+	default:
+		f.Value = T("nothing that combines into a risk")
+	}
+	for _, c := range s.Caps {
+		f.List = append(f.List, T(c))
+	}
+	return f
+}

@@ -47,7 +47,11 @@ func (a *Assembly) ilData() *ilState {
 	}
 	s := &ilState{}
 	a.il = s
-	s.raw, s.err = os.ReadFile(a.path)
+	if a.rawBytes != nil {
+		s.raw = a.rawBytes
+	} else {
+		s.raw, s.err = os.ReadFile(a.path)
+	}
 	s.methOwner = make([]uint32, len(a.methods))
 	s.fieldOwner = make([]uint32, len(a.fields))
 	s.typeByName = map[string]uint32{}

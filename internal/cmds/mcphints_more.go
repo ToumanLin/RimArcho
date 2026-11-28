@@ -103,6 +103,7 @@ func init() {
 // ask the player or use the CLI instead of looking for a tool.
 var cliOnlyHints = map[string]string{
 	"analyze":         "the tools that need the analysis run it themselves",
+	"security":        "get_mod has the summary line and list_problems the security.* findings with their evidence; the check reads the list's Mods",
 	"config set":      "settings are the player's (13 §1.2)",
 	"env add":         "Game Config setup is the player's (13 §1.2)",
 	"env copy":        "Game Config setup is the player's",

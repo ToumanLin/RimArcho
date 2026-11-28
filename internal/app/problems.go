@@ -123,7 +123,7 @@ func (a *App) problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 	// Cached until the database or ModsConfig.xml changes (the TUI asks often).
 	key := ""
 	if a.stCache != nil && a.stCache.Ix == st.Ix {
-		key = a.stKey + "|" + a.GameVersion + "|" + a.corpusStamp()
+		key = a.stKey + "|" + a.GameVersion + "|" + a.corpusStamp() + "|" + a.SecurityStamp()
 		if p := a.ProblemLog(st); p != "" {
 			key += "|" + p + "|" + logStamp(p) + fmt.Sprint(a.LogCacheOnly)
 		}
@@ -200,7 +200,7 @@ func (a *App) planKey(p *store.Plan) (cur, st *LoadoutState, key string, err err
 		return nil, nil, "", err
 	}
 	if a.stCache != nil && a.stCache.Ix == cur.Ix {
-		key = a.stKey + "|" + a.GameVersion + "|" + ListFingerprint(st.List)
+		key = a.stKey + "|" + a.GameVersion + "|" + ListFingerprint(st.List) + "|" + a.SecurityStamp()
 		if lp := a.ProblemLog(st); lp != "" {
 			key += "|" + lp + "|" + logStamp(lp)
 		}
@@ -259,6 +259,7 @@ func (a *App) collectProblems(ps *ProblemSet) error {
 	if err != nil {
 		return err
 	}
+	all = append(all, a.SecurityFindings(st)...) // stored reports only (05 §5.7)
 	if r := ps.Analysis.Run; r != nil {
 		fs, err := a.Store.Findings(r.ID)
 		if err != nil {

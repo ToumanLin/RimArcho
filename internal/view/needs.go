@@ -1043,12 +1043,27 @@ func Humanize(st *app.LoadoutState, s string) string {
 	if st == nil {
 		return s
 	}
-	return idRe.ReplaceAllStringFunc(s, func(r string) string {
-		if mod, err := st.Ix.ResolveOne(r); err == nil {
-			return mod.DisplayName()
+	// "#ref Name" (a mod label) becomes the name once, not "Name Name"
+	var b strings.Builder
+	last := 0
+	for _, at := range idRe.FindAllStringIndex(s, -1) {
+		r := s[at[0]:at[1]]
+		mod, err := st.Ix.ResolveOne(r)
+		if err != nil || at[0] < last {
+			continue
 		}
-		return r
-	})
+		name := mod.DisplayName()
+		b.WriteString(s[last:at[0]])
+		b.WriteString(name)
+		last = at[1]
+		if rest := strings.TrimLeft(s[last:], " "); rest != s[last:] && strings.HasPrefix(rest, name) {
+			if after := rest[len(name):]; after == "" || strings.HasPrefix(after, " ") || strings.HasPrefix(after, ",") {
+				last = len(s) - len(after)
+			}
+		}
+	}
+	b.WriteString(s[last:])
+	return b.String()
 }
 
 // ShortDate: a locale-appropriate short date, such as "Oct 17".

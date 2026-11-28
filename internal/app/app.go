@@ -249,6 +249,9 @@ type App struct {
 	prCache            *ProblemSet
 	prKey              string
 	planPS             map[int64]*planProblems // PlanProblems, by plan
+	secMu              sync.Mutex              // secMemo (security.go)
+	secMemo            *secMemo
+	badList            *badList // the known-bad list (knownbad.go), read once per stamp
 
 	logCache          *logCacheEntry
 	subscriptionCache map[string]subscriptionCacheEntry

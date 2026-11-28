@@ -46,6 +46,7 @@ internal/
   analyze/            Def facts, Patch simulation, Def / Patch findings
   dotnet/             .NET metadata reading
   harmony/            Read Harmony facts from assemblies
+  modsec/             Mod security scan: what a Mod's code and files can do, rated by combination (05 §5.7)
   logs/               Player.log parsing and clustering
   finding/            Finding model
   loadout/            Plan lists, ModsConfig.xml reading and writing (backup, atomic replacement)

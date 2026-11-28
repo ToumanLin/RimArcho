@@ -156,6 +156,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     saves choose [<save|colony>]              which save Can it run checks for the current Game Config: this save, a colony's newest save (--colony), or the last loaded (--clear); no argument shows the choice
     saves backup <save…>                      copy saves into RimArcho's backups folder (confirm with --yes)
     saves trash <save…>                       move saves to the recycle bin (confirm with --yes; refused while the game runs)
+    security [<ref>]                          what a mod's code and files can do (network, starting programs, fake letters …), read before the game starts
     db status                                 the database: path, size, backups
     db backup                                 write a consistent copy of the database to <data>/backups
     db vacuum                                 clean old file lists and compact the database
@@ -299,6 +300,7 @@ $ archo mod pkg:brrainz.harmony
     path: $ROOT/Steam/steamapps/workshop/content/294100/2009463077
   workshop: ws:2009463077, manifest 9000, updated 2026-09-21
   files: 4 (353 B), 4 semantic
+  security: not fully read
   category: code (a DLL and no Def files)
   seen: first 2026-10-01 10:00, last 2026-10-01 10:00
   changes: 1, latest discovered 2026-10-01 (archo changes 6olp)
@@ -320,6 +322,7 @@ $ archo mod ws:3000000001
     path: $ROOT/Steam/steamapps/workshop/content/294100/3000000001
   workshop: ws:3000000001, manifest 9001, updated 2026-09-21
   files: 5 (779 B), 4 semantic
+  security: nothing found
   category: content (1 XML in Defs)
   seen: first 2026-10-01 10:00, last 2026-10-01 10:00
   changes: 1, latest discovered 2026-10-01 (archo changes hnyg)
@@ -336,6 +339,7 @@ $ archo mod #xamx
   location: src:local OldMod
     path: $ROOT/Steam/steamapps/common/RimWorld/Mods/OldMod
   files: 2 (300 B), 2 semantic
+  security: nothing found
   category: content (1 XML in Defs)
   seen: first 2026-10-01 10:00, last 2026-10-01 10:00
   changes: 1, latest discovered 2026-10-01 (archo changes xamx)

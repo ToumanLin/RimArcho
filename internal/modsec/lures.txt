@@ -1,0 +1,5 @@
+# Patterns of the Mod security scan (05 §5.7): "name: Go regular expression".
+# qq: a QQ number or group, which fake letters use as an invite.
+qq: (?i)\bQQ\s*[:：号]?\s*[1-9]\d{4,10}\b|QQ\s*群
+# lure: download, fix and verify wording.
+lure: (?i)\b(download|fix|hotfix|patch(ed)? file|install (the|this)|run (the|this)|update required|required update|verify|verification|click (here|the link|below))\b|下载|修复|补丁|点击|加群|安装包|验证

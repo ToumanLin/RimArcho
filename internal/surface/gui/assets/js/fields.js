@@ -135,6 +135,16 @@ export function fieldList(fields, acts = {}) {
         line.innerHTML = ic + `<span class="n">${esc(x.name)}</span>` + (note ? `<span class="dim">${esc(note)}</span>` : "");
         v.append(line);
       }
+    } else if (f.kind === "security") {
+      // what the Mod's code can do (05 §5.7): the level as a status icon, the capabilities as chips
+      const ic = { high: icon.err, medium: icon.warn, unknown: icon.warn, info: icon.ok, none: icon.ok }[f.extra] || "";
+      const lv = el("span", "dep " + (f.extra || ""));
+      lv.innerHTML = ic;
+      lv.title = f.value;
+      // the sentence only when it says more than the icon and the chips
+      if (f.extra === "high" || f.extra === "medium" || f.extra === "unknown" || f.extra === "unscanned" || !(f.list && f.list.length)) lv.append(el("span", f.extra === "unscanned" ? "dim" : "", f.value));
+      v.append(lv);
+      for (const c of f.list || []) v.append(el("span", "chip", c));
     } else if (f.kind === "tags") {
       if (!f.list || !f.list.length) v.append(el("span", "dim", T("none")));
       else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip", acts.openTag || null));

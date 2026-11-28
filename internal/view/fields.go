@@ -92,6 +92,9 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	if mod.SnapID != 0 && (mod.FileCount > 0 || mod.TotalSize > 0) {
 		fs = append(fs, Field{Kind: FieldSize, Label: T("size"), Value: render.Size(mod.TotalSize)})
 	}
+	if f := securityField(a, mod); f != nil {
+		fs = append(fs, *f) // what its code can do (05 §5.7)
+	}
 	fs = append(fs, Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("edit")})
 	if mod.Alias != "" {
 		fs = append(fs, AliasField(mod))

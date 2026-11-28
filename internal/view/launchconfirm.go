@@ -29,7 +29,8 @@ func RunAsking(a *app.App, what string) *Outcome {
 	return Run(a, what)
 }
 
-// launchAsk is the question before a launch ("" when there is none): a list without Core
+// launchAsk is the question before a launch ("" when there is none): a Mod with a high
+// security finding (05 §5.7), a list without Core
 // (the game resets it and loads Core alone), then required mods that are missing, one line
 // each.
 func launchAsk(a *app.App) (title string, lines []string) {
@@ -41,8 +42,12 @@ func launchAsk(a *app.App) (title string, lines []string) {
 	if err != nil {
 		return "", nil
 	}
+	items := BuildNeeds(a, st, ps).Items
+	if title, lines := securityAsk(items); title != "" {
+		return title, lines // a mod that can do harm comes first (05 §5.7)
+	}
 	var missing []string
-	for _, it := range BuildNeeds(a, st, ps).Items {
+	for _, it := range items {
 		if !it.Counted || SectionOf(it.Group) != SectionBreak {
 			continue
 		}

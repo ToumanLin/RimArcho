@@ -1618,7 +1618,7 @@ func (s *API) ProblemDetail(ref string) (*view.ProblemPanel, error) {
 }
 
 // inspectable are the read-only commands an item's "see what" may run.
-var inspectable = map[string]bool{"problems": true, "patches": true, "mod": true, "def": true, "harmony": true}
+var inspectable = map[string]bool{"problems": true, "patches": true, "mod": true, "def": true, "harmony": true, "security": true}
 
 // IdentityWhy is a read-only comparison requested by the player.
 func (s *API) IdentityWhy(qid int64) (*view.IdentityPanel, error) {

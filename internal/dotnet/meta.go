@@ -32,6 +32,8 @@ type Assembly struct {
 	methSpecs []pe.MethodSpecTableRow
 	il        *ilState
 	ext       extTables // tables.go
+	sec       secTables // sec.go
+	rawBytes  []byte    // OpenBytes: the file, instead of reading path
 }
 
 type section struct{ va, vsize, raw, rawSize uint32 }
@@ -46,16 +48,35 @@ func table[T any](f *pe.File, id int) []T {
 }
 
 func Open(path string) (*Assembly, error) {
-	f, err := pe.New(path, &pe.Options{
+	f, err := pe.New(path, peOptions())
+	if err != nil {
+		return nil, err
+	}
+	return open(f, path, nil)
+}
+
+// OpenBytes reads an assembly held in memory (a DLL embedded in another one, 05 §5.7). b
+// must not change while the Assembly is in use.
+func OpenBytes(b []byte) (*Assembly, error) {
+	f, err := pe.NewBytes(b, peOptions())
+	if err != nil {
+		return nil, err
+	}
+	return open(f, "", b)
+}
+
+// peOptions: a new value each time (the reader may fill in defaults).
+func peOptions() *pe.Options {
+	return &pe.Options{
 		OmitExportDirectory: true, OmitImportDirectory: true, OmitExceptionDirectory: true,
 		OmitResourceDirectory: true, OmitSecurityDirectory: true, OmitRelocDirectory: true,
 		OmitDebugDirectory: true, OmitArchitectureDirectory: true, OmitGlobalPtrDirectory: true,
 		OmitTLSDirectory: true, OmitLoadConfigDirectory: true, OmitBoundImportDirectory: true,
 		OmitIATDirectory: true, OmitDelayImportDirectory: true,
-	})
-	if err != nil {
-		return nil, err
 	}
+}
+
+func open(f *pe.File, path string, raw []byte) (*Assembly, error) {
 	defer f.Close()
 	if err := f.Parse(); err != nil {
 		return nil, err
@@ -83,6 +104,11 @@ func Open(path string) (*Assembly, error) {
 		a.sections = append(a.sections, section{h.VirtualAddress, h.VirtualSize, h.PointerToRawData, h.SizeOfRawData})
 	}
 	a.readExt(f)
+	a.readSec(f)
+	if raw != nil {
+		a.il = nil
+		a.rawBytes = raw
+	}
 	for _, n := range table[pe.NestedClassTableRow](f, pe.NestedClass) {
 		a.nestedIn[n.NestedClass] = n.EnclosingClass
 	}
