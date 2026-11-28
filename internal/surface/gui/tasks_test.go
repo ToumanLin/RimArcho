@@ -22,13 +22,12 @@ import (
 
 func endedTask(t *testing.T, api *API, kind string) view.TaskRow {
 	t.Helper()
-	for i := 0; i < 2000; i++ {
+	for deadline := time.Now().Add(workLimit); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		for _, r := range api.Tasks().Rows {
 			if r.Kind == kind && r.Group != "run" && r.Group != "queue" {
 				return r
 			}
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("no %s task ended", kind)
 	return view.TaskRow{}
@@ -62,11 +61,10 @@ func TestLibraryActionIsATask(t *testing.T) {
 	if n := len(api.Tasks().Rows); n != 2 {
 		t.Fatalf("%d tasks after a retry of one item", n)
 	}
-	for i := 0; i < 2000; i++ {
+	for deadline := time.Now().Add(workLimit); time.Now().Before(deadline); time.Sleep(10 * time.Millisecond) {
 		if p := api.Tasks(); p.Running+p.Queued == 0 {
 			break
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
 	if p := api.Tasks(); p.Unseen != 1 { // the retry failed again; the first one was looked at by retrying it
 		for _, x := range p.Rows {

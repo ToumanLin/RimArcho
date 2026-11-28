@@ -63,7 +63,7 @@ func TestSettingCommandsAreTasks(t *testing.T) {
 
 func waitSettingEnd(t *testing.T, events <-chan string, id string) {
 	t.Helper()
-	deadline := time.After(5 * time.Second)
+	deadline := time.After(workLimit) // some callers wait for a whole task (a retry that installs)
 	for {
 		select {
 		case event := <-events:

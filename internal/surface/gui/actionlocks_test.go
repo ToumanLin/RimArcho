@@ -69,10 +69,10 @@ func measureConcurrentRead(t *testing.T, run func() error, entered <-chan struct
 // parallel suite), not near its usual speed (17 §4).
 const heldLockLimit = 15 * time.Second
 
-// workLimit bounds real work that a test waits to finish (a task that scans, an
-// uninstall that removes files). It catches work that never ends; on a loaded
-// machine such work can take tens of times its usual second (17 §4).
-const workLimit = 30 * time.Second
+// workLimit bounds real work that a test waits to finish (a task that downloads and
+// scans, an uninstall that removes files). It catches work that never ends; beside the
+// full suite on a loaded machine such work took over 30 s (17 §4).
+const workLimit = 90 * time.Second
 
 func actionGate() (hold func(), entered <-chan struct{}, release func()) {
 	atGate, released := make(chan struct{}), make(chan struct{})
