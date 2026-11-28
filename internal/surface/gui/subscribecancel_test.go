@@ -187,7 +187,8 @@ func TestSubscriptionRetrySkipsPermanentFailures(t *testing.T) {
 	if _, err := api.TaskAct("retry", []string{failed.ID}, ""); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
+	// The retry downloads and scans; the bound catches a retry that never ends.
+	deadline := time.Now().Add(workLimit)
 	for time.Now().Before(deadline) {
 		for _, r := range api.Tasks().Rows {
 			if r.ID != failed.ID && r.State == app.TaskDone {

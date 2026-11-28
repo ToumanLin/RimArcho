@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/logs"
+	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 func writeTestFile(t *testing.T, path, content string) {
@@ -491,4 +492,28 @@ func TestGameHelper(t *testing.T) {
 		}
 	}
 	time.Sleep(30 * time.Second)
+}
+
+// A game that quit by itself and was reaped before stop kills it is not an error, on
+// Windows too, where Kill after Wait fails with EINVAL instead of ErrProcessDone. A
+// probe quits right after its last line, so this order happens in real runs.
+func TestStopAfterTheGameQuit(t *testing.T) {
+	t.Parallel()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd := testhide.Cmd(exec.Command(exe, "-test.run=^TestGameHelper$"))
+	cmd.Env = append(os.Environ(), "RIMARCHO_GAME_HELPER=exit", "RIMARCHO_HELPER_WAYLITH=true")
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	g := &gameRun{cmd: cmd, result: &Result{}, done: make(chan error, 1)}
+	g.done <- cmd.Wait()
+	if err := g.stop(); err != nil {
+		t.Fatal(err)
+	}
+	if g.result.ExitCode == nil {
+		t.Fatal("no exit code")
+	}
 }

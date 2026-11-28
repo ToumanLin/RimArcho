@@ -21,7 +21,7 @@ func stampResponds(t *testing.T, api *API) {
 	go func() { done <- api.Stamp() }()
 	select {
 	case <-done:
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // callers hold the slow page until they release it
 		t.Fatal("slow page holds the shared API lock")
 	}
 }
@@ -217,7 +217,7 @@ func TestGameLogCanReadWhileLaunchBorrowsItsConnection(t *testing.T) {
 		if err != nil {
 			t.Error(err)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // the test holds the only connection until it closes it
 		t.Error("Game log waited behind Launch")
 		conn.Close()
 		select {

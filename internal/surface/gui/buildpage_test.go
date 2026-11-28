@@ -62,12 +62,12 @@ func TestBuildPageLatestMeasurementWins(t *testing.T) {
 	var old uint64
 	select {
 	case old = <-returned:
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // the reader is held until the test releases it
 		t.Fatal("BuildPage waited for the background reader")
 	}
 	select {
 	case <-started:
-	case <-time.After(time.Second):
+	case <-time.After(5 * time.Second):
 		t.Fatal("background reader did not start")
 	}
 	if p, err := api.BuildPageResult(old); p != nil || err != nil {

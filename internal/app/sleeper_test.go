@@ -8,7 +8,8 @@ import (
 
 // Ubuntu 26.04's /bin/sleep is a multicall coreutils binary that picks its tool
 // from the name it runs under, so a copy under another name exits at once. The
-// Linux process tests copy this test binary instead, which sleeps under any name.
+// Linux process tests copy this test binary instead, which sleeps under any name;
+// the Windows tool check copies it as a tool executable.
 const sleeperEnv = "ARCHO_TEST_SLEEPER"
 
 func init() {

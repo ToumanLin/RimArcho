@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -27,8 +28,12 @@ func actionLockFixture(t *testing.T) *testkit.Env {
 	return e
 }
 
-// Hold the slow operation until the read returns. The timer releases it on a
-// regression, so the test can measure the blocked call and still join the writer.
+// Hold the slow operation until the read returns, so a read that waits for the
+// operation's lock cannot finish while it is held. The check is that order, not
+// a duration (17 §4): a read that waits is released only by the safety timer,
+// after heldLockLimit, and fails; a read that does not wait passes however slow
+// the machine is. The timer lets the test still join the operation on a
+// regression.
 func measureConcurrentRead(t *testing.T, run func() error, entered <-chan struct{}, release func(), read func() error) {
 	t.Helper()
 	done := make(chan error, 1)
@@ -42,7 +47,8 @@ func measureConcurrentRead(t *testing.T, run func() error, entered <-chan struct
 		<-done
 		t.Fatal("operation did not reach the gate")
 	}
-	timer := time.AfterFunc(600*time.Millisecond, release)
+	var timedOut atomic.Bool
+	timer := time.AfterFunc(heldLockLimit, func() { timedOut.Store(true); release() })
 	start := time.Now()
 	err := read()
 	elapsed := time.Since(start)
@@ -52,10 +58,21 @@ func measureConcurrentRead(t *testing.T, run func() error, entered <-chan struct
 		t.Errorf("operation: %v", runErr)
 	}
 	t.Logf("concurrent API response: %.3f ms", float64(elapsed)/float64(time.Millisecond))
-	if err != nil || elapsed >= 300*time.Millisecond {
-		t.Errorf("concurrent API did not return within 300 ms: %v, %v", elapsed, err)
+	if err != nil || timedOut.Load() {
+		t.Errorf("concurrent API waited for the held operation (%v): %v", elapsed, err)
 	}
 }
+
+// heldLockLimit is how long a test holds a lock that the code under test must
+// not wait for. A wait for it never ends on its own, so the bound only needs to
+// be far above a loaded machine's slowest read (3.97 s measured under a full
+// parallel suite), not near its usual speed (17 §4).
+const heldLockLimit = 15 * time.Second
+
+// workLimit bounds real work that a test waits to finish (a task that scans, an
+// uninstall that removes files). It catches work that never ends; on a loaded
+// machine such work can take tens of times its usual second (17 §4).
+const workLimit = 30 * time.Second
 
 func actionGate() (hold func(), entered <-chan struct{}, release func()) {
 	atGate, released := make(chan struct{}), make(chan struct{})

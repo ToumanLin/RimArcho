@@ -68,7 +68,7 @@ func testUninstallCloseGuard(t *testing.T, commandLine bool) {
 	}
 	select {
 	case <-reached:
-	case <-time.After(10 * time.Second):
+	case <-time.After(workLimit): // the uninstall removes files first; this catches one that never gets there
 		t.Fatal("synthetic uninstall did not reach cleanup hook")
 	}
 	if _, err := os.Stat(tool); !os.IsNotExist(err) {
@@ -114,7 +114,7 @@ func testUninstallCloseGuard(t *testing.T, commandLine bool) {
 	}
 	select {
 	case <-quit:
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // a quit that is not called never arrives
 		t.Fatal("quit not called")
 	}
 }

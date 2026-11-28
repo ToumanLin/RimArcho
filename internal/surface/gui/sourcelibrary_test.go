@@ -56,7 +56,7 @@ func TestSourceLibrarySettingTaskStopRetryAndHistory(t *testing.T) {
 		if found != 1 {
 			t.Fatalf("library rows %d", found)
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(heldLockLimit): // the decompile is held until the test releases it
 		t.Fatal("decompile blocked Settings")
 	}
 	var id string

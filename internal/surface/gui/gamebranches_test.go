@@ -83,7 +83,7 @@ func TestGuideDownloadInfoSingleflight(t *testing.T) {
 	}()
 	select {
 	case <-unlocked:
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // the query is held until the test releases it
 		t.Fatal("query held GUI lock")
 	}
 	for range 15 {

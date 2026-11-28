@@ -57,7 +57,7 @@ func TestTextureMeasureReturnsBeforeDiskAndRejectsLateResults(t *testing.T) {
 				t.Fatalf("pending page: %+v", p)
 			}
 			return p
-		case <-time.After(time.Second):
+		case <-time.After(heldLockLimit): // the disk reader's lock is held by the test
 			t.Fatal("options waited for disk reads")
 			return nil
 		}

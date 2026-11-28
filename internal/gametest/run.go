@@ -12,6 +12,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -339,10 +340,14 @@ func (g *gameRun) finish(waitErr error) error {
 func (g *gameRun) stop() error {
 	g.sample()
 	killErr := g.cmd.Process.Kill()
-	if errors.Is(killErr, os.ErrProcessDone) {
+	waitErr := <-g.done
+	// A game that quit by itself (a probe quits after its last line) may be reaped by
+	// the wait goroutine first. Kill then fails with ErrProcessDone or, on Windows,
+	// where Wait releases the handle, EINVAL ("invalid argument"); neither is an error
+	// of the run.
+	if g.cmd.ProcessState != nil && (errors.Is(killErr, os.ErrProcessDone) || errors.Is(killErr, syscall.EINVAL)) {
 		killErr = nil
 	}
-	waitErr := <-g.done
 	var exitErr *exec.ExitError
 	if errors.As(waitErr, &exitErr) {
 		waitErr = nil

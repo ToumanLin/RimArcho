@@ -334,7 +334,8 @@ func TestPackBuildBackground(t *testing.T) {
 	if _, err := api.PackBuild("first", 0, false, false); err != nil {
 		t.Fatal(err)
 	}
-	if time.Since(start) > 2*time.Second {
+	// The build is held until release: a PackBuild that waited for it would not return.
+	if time.Since(start) > heldLockLimit {
 		t.Fatal("PackBuild waited for the build")
 	}
 	answered := make(chan *PackList, 1)
@@ -349,7 +350,7 @@ func TestPackBuildBackground(t *testing.T) {
 		if l.Building != "first" {
 			t.Fatalf("packs during the build: %+v", l)
 		}
-	case <-time.After(5 * time.Second):
+	case <-time.After(heldLockLimit): // the build is held until release
 		t.Fatal("the pages wait for the build")
 	}
 	if _, err := api.PackBuild("second", 0, false, false); err == nil {

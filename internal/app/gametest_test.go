@@ -54,7 +54,24 @@ func fakeTestGame(t *testing.T, mode, text string) func(*exec.Cmd) error {
 		cmd.Env = append(os.Environ(), "ARCHO_TEST_GAME="+mode, "ARCHO_TEST_DATA="+data, "ARCHO_TEST_LOG="+log, "ARCHO_TEST_TEXT="+text)
 		cmd.Path = exe
 		cmd.Args = []string{exe, "-test.run=^TestAppGameHelper$"}
-		return cmd.Start()
+		if err := cmd.Start(); err != nil {
+			return err
+		}
+		if mode == "idle" && log != "" {
+			// An idle game only times out, and the run's timer starts when this returns:
+			// wait for its log here, so a test's short timeout measures the run, not how
+			// fast a loaded machine starts the helper process.
+			want := "RimWorld 1.6.4633 rev1261\n" + text
+			for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(5 * time.Millisecond) {
+				if b, _ := os.ReadFile(log); string(b) == want {
+					break
+				}
+				if time.Now().After(deadline) {
+					return fmt.Errorf("the idle game did not write its log")
+				}
+			}
+		}
+		return nil
 	}
 }
 

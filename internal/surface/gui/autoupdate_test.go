@@ -32,7 +32,7 @@ func TestAutomaticSlowNetworkDoesNotBlockSettingsAndCloseCancels(t *testing.T) {
 	go func() { defer api.autoWG.Done(); defer close(done); api.automaticCycle(api.branchCtx) }()
 	select {
 	case <-entered:
-	case <-time.After(3 * time.Second):
+	case <-time.After(workLimit): // catches a check that never starts
 		api.Close()
 		t.Fatal("check did not start")
 	}
@@ -43,14 +43,14 @@ func TestAutomaticSlowNetworkDoesNotBlockSettingsAndCloseCancels(t *testing.T) {
 		if n == 0 {
 			t.Error("settings unavailable")
 		}
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // the server never answers, so a lock held across it is never released
 		api.Close()
 		t.Fatal("network held page lock")
 	}
 	api.Close()
 	select {
 	case <-done:
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // a worker that ignores the cancel waits on the server forever
 		t.Fatal("close left a network worker")
 	}
 }
@@ -86,7 +86,7 @@ func TestAutomaticWaitsForTheGuide(t *testing.T) {
 	go func() { defer api.autoWG.Done(); defer close(done); api.automaticCycle(api.branchCtx) }()
 	select {
 	case <-entered:
-	case <-time.After(3 * time.Second):
+	case <-time.After(workLimit): // catches a cycle that never runs a check
 		api.Close()
 		t.Fatal("no check after the guide's step 2")
 	}

@@ -142,11 +142,16 @@ func TestUninstallWorkerFinishesWithoutTerminal(t *testing.T) {
 		e.WriteFile(filepath.Join(e.App.PacksDir(), fmt.Sprintf("synthetic-%d", i), "pack.json"), `{ "format":1,"entries":[] }`)
 	}
 	e.App.AfterExitFunc = func(app.AfterExit) error { return nil }
+	start := time.Now()
 	m.startUninstall(app.UninstallOptions{})
 	run := m.uninstallRun
 	select {
 	case <-run.done:
-	case <-time.After(10 * time.Second):
+		t.Logf("uninstall worker ended after %v", time.Since(start))
+	// Nothing reads run.ch, so a worker that blocks on it never ends; the bound only has
+	// to exceed a whole synthetic uninstall on a loaded machine: it moves 20 packs, about 0.2 s
+	// each beside the package's other tests, 10 to 25 s under full-suite load (17 §4).
+	case <-time.After(60 * time.Second):
 		t.Fatal("uninstall worker blocked on a missing terminal")
 	}
 	found := false

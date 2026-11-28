@@ -76,7 +76,7 @@ func TestInventoryBuildDoesNotBlockEditsOrPublishStaleCache(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(time.Second):
+	case <-time.After(heldLockLimit): // the inventory is paused until release()
 		t.Fatal("copy detail waits for full library")
 	}
 	release()

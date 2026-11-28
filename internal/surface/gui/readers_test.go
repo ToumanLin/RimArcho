@@ -85,7 +85,7 @@ func TestLogAnalysisDoesNotBlockOtherPagesOrRestartBetweenPolls(t *testing.T) {
 	go func() { stamp <- api.Stamp() }()
 	select {
 	case <-stamp:
-	case <-time.After(150 * time.Millisecond):
+	case <-time.After(heldLockLimit): // the analysis runs until the test returns
 		t.Fatal("log analysis holds shared API lock")
 	}
 	for i, ch := range []<-chan result{first, read()} {

@@ -371,7 +371,9 @@ func TestBranchCommandCanceled(t *testing.T) {
 		_, err := runBranchSteamCMD(ctx, exe, []string{"-test.run=^TestBranchCommandHelper$", "--", "--branch-command-helper", ready})
 		done <- err
 	}()
-	deadline := time.After(5 * time.Second)
+	// The helper is this test binary run again: under load it can take seconds to
+	// start. The bound catches a helper that never starts.
+	deadline := time.After(30 * time.Second)
 	tick := time.NewTicker(10 * time.Millisecond)
 	defer tick.Stop()
 	for {

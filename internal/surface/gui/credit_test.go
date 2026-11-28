@@ -255,7 +255,10 @@ func TestCreditCloseBoundsSlowWorkerAndKeepsCheckpoint(t *testing.T) {
 	go func() { api.Close(); close(closed) }()
 	select {
 	case <-closed:
-	case <-time.After(4 * time.Second):
+	// Close gives the worker 3 s, then returns while it still runs. The worker is held
+	// until after Close returns, so a Close that waits for it never returns: the bound
+	// catches that, not Close's speed on a loaded machine (17 §4).
+	case <-time.After(heldLockLimit):
 		close(release)
 		t.Fatal("window close waited for the Steam worker")
 	}
