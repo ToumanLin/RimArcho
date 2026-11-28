@@ -242,6 +242,10 @@ type Parser struct {
 	// corpus has one, 2,061 lines at the median.
 	hugsHeader bool
 	start      int // the line before the game's log: 0, or the end of HugsLib's header
+	// secTail: a section is being read that began inside a stack (SectionLine).
+	secTail bool
+	// base is the parser a Snapshot forked this one from: its samples are read through it.
+	base *Parser
 }
 
 var xmlExtStartRe = regexp.MustCompile(`^(?:\S+\|0x[0-9A-Fa-f]+\|)?\[(.+) - Start of stack trace\]\s*$`)

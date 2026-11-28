@@ -527,7 +527,7 @@ func (lv *LiveLog) attributeFresh(a *App, fresh []*LiveCluster) error {
 	if err != nil {
 		return err
 	}
-	err = a.attribute(st2, rep, lf, nil, lv.comp)
+	err = a.attribute(st2, rep, lf, nil, lv.comp, nil)
 	restore()
 	if err != nil {
 		return err

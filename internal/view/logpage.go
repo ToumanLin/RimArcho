@@ -63,6 +63,9 @@ type LogPage struct {
 	Pending string `json:"pending,omitempty"`
 	// Monitor is the companion log of this run (Archo Monitor's, else RimCrow's).
 	Monitor *MonitorLog `json:"monitor,omitempty"`
+	// MonitorRev is the revision of a live Monitor section: the page's refresh asks for what
+	// changed since it (API.LogMonitorSince).
+	MonitorRev int `json:"monitorRev,omitempty"`
 	// NoMonitor: the current plan has no Archo Monitor, in one line; AddMonitor: it can be
 	// added (an installed monitor and Harmony in the plan); InstallMonitor: it is not
 	// installed, and the GUI's button installs it (16 §2.9).

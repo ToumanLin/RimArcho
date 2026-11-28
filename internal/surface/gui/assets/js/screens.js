@@ -1754,15 +1754,25 @@ function toCluster(id) {
 }
 
 // logLive refreshes the companion section from the live tracker (pollLive's 2 s tick,
-// while the game runs).
+// while the game runs): only what changed since the section the page has (new counts, new
+// entries), or the whole section when it cannot be merged.
 export async function logLive() {
   if (S.screen !== "log" || !L.page || !L.page.path) return;
   const path = L.page.path, epoch = S.screenSeq, seq = L.seq;
-  let m;
-  try { m = await api.LogMonitor(path); } catch { return; }
-  if (!m || S.screen !== "log" || S.screenSeq !== epoch || L.seq !== seq || L.page?.path !== path) return;
-  if (JSON.stringify(m) === JSON.stringify(L.page.monitor)) return;
-  L.page.monitor = m;
+  const rev = (L.page.monitor && L.page.monitorRev) || 0;
+  let d;
+  try { d = await api.LogMonitorSince(path, rev); } catch { return; }
+  if (!d || S.screen !== "log" || S.screenSeq !== epoch || L.seq !== seq || L.page?.path !== path) return;
+  L.page.monitorRev = d.rev;
+  if (d.same) return;
+  if (d.full) L.page.monitor = d.full;
+  else {
+    const mon = L.page.monitor;
+    if (!mon) return;
+    mon.facts = d.facts || ""; mon.running = !!d.running; mon.errors = d.errors; mon.warnings = d.warnings;
+    for (const [i, c] of Object.entries(d.counts || {})) if (mon.entries[i]) mon.entries[i].count = c;
+    if (d.add?.length) mon.entries.push(...d.add);
+  }
   drawGameLog();
 }
 

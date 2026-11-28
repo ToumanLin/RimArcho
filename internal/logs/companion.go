@@ -319,14 +319,17 @@ func (c *Companion) addSegment(e *CompanionEntry, n int, at time.Time) {
 }
 
 // Lookup finds the entry of a log message (its first line, normalised).
-func (c *Companion) Lookup(message string) *CompanionEntry {
+func (c *Companion) Lookup(message string) *CompanionEntry { return c.LookupMemo(message, nil) }
+
+// LookupMemo is Lookup normalising through m (nil: none kept).
+func (c *Companion) LookupMemo(message string, m *ClusterMemo) *CompanionEntry {
 	if c == nil {
 		return nil
 	}
 	if i := strings.IndexByte(message, '\n'); i >= 0 {
 		message = message[:i]
 	}
-	return c.byMatch[Normalize(strings.TrimSpace(message))]
+	return c.byMatch[m.Normalize(strings.TrimSpace(message))]
 }
 
 // Poll reads what the file gained since the last call (live tracking, 06 §6). A file that
@@ -640,12 +643,15 @@ func HintClass(inferred, message string) string {
 type Hint func(message string) string
 
 // HintFrom is the hint of a companion log.
-func HintFrom(c *Companion) Hint {
+func HintFrom(c *Companion) Hint { return HintFromMemo(c, nil) }
+
+// HintFromMemo is HintFrom normalising messages through m (nil: none kept).
+func HintFromMemo(c *Companion, m *ClusterMemo) Hint {
 	if c == nil {
 		return nil
 	}
 	return func(message string) string {
-		e := c.Lookup(message)
+		e := c.LookupMemo(message, m)
 		if e == nil || e.Level == "INFO" {
 			return ""
 		}
@@ -660,28 +666,71 @@ func ClusterKeyHint(e *Entry, hint Hint) (key, template, class string) {
 
 func clusterKeyHint(e *Entry, cls string, hint Hint) (key, template, class string) {
 	key, template, class = clusterKey(e, cls)
+	return applyHint(e, key, template, class, hint)
+}
+
+// applyHint re-keys an entry of class other or exception with the companion's class.
+func applyHint(e *Entry, key, template, class string, hint Hint) (string, string, string) {
 	if hint == nil || (class != ClassOther && class != ClassException) {
-		return
+		return key, template, class
 	}
 	h := hint(e.Message)
 	if h == "" || h == class {
-		return
+		return key, template, class
 	}
 	// Re-key with the hinted class: the rest of the key is the same text.
 	return h + strings.TrimPrefix(key, class), h + strings.TrimPrefix(template, class), h
 }
 
 // ClustersHint is Clusters with a companion's hint applied.
-func ClustersHint(f *File, hint Hint) []*Cluster {
+func ClustersHint(f *File, hint Hint) []*Cluster { return ClustersMemo(f, hint, nil) }
+
+// ClusterMemo keeps what clustering works out for each distinct entry, and each message's
+// normalised form, between reads of a growing log (06 §5): its entries are classified once,
+// not on every read. Bounded: each table is cleared when it reaches clusterMemoMax.
+type ClusterMemo struct {
+	kinds map[string]entryKind
+	norm  map[string]string
+}
+
+const clusterMemoMax = 100000
+
+type entryKind struct {
+	interesting          bool
+	key, template, class string
+}
+
+// Normalize is logs.Normalize, kept per message.
+func (m *ClusterMemo) Normalize(s string) string {
+	if m == nil {
+		return Normalize(s)
+	}
+	if v, ok := m.norm[s]; ok {
+		return v
+	}
+	if m.norm == nil || len(m.norm) >= clusterMemoMax {
+		m.norm = map[string]string{}
+	}
+	v := Normalize(s)
+	m.norm[s] = v
+	return v
+}
+
+// ClustersMemo is ClustersHint keeping each distinct entry's class and key in m (nil: none
+// kept). The hint is applied on every call: the companion log it comes from grows too.
+func ClustersMemo(f *File, hint Hint, m *ClusterMemo) []*Cluster {
 	by := map[string]*Cluster{}
 	var out []*Cluster
 	// The regular expressions cost tens of µs an entry on long messages and logs repeat the
 	// same entry thousands of times: classify each distinct entry once (18).
-	type kind struct {
-		interesting          bool
-		key, template, class string
+	kinds := map[string]entryKind{}
+	if m != nil {
+		if m.kinds == nil || len(m.kinds) >= clusterMemoMax {
+			m.kinds = map[string]entryKind{}
+		}
+		kinds = m.kinds
 	}
-	memo := map[string]kind{}
+	memo := map[string]entryKind{} // with this call's hint
 	var sb strings.Builder
 	for _, e := range f.Entries {
 		sb.Reset()
@@ -689,12 +738,18 @@ func ClustersHint(f *File, hint Hint) []*Cluster {
 		sig := sb.String()
 		k, ok := memo[sig]
 		if !ok {
-			var cls string
-			if k.interesting, cls = interesting(e); k.interesting {
-				if cls == "" {
-					cls = Classify(e)
+			if k, ok = kinds[sig]; !ok {
+				var cls string
+				if k.interesting, cls = interesting(e); k.interesting {
+					if cls == "" {
+						cls = Classify(e)
+					}
+					k.key, k.template, k.class = clusterKey(e, cls)
 				}
-				k.key, k.template, k.class = clusterKeyHint(e, cls, hint)
+				kinds[sig] = k
+			}
+			if k.interesting {
+				k.key, k.template, k.class = applyHint(e, k.key, k.template, k.class, hint)
 			}
 			memo[sig] = k
 		}

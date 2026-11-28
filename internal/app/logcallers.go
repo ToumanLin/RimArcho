@@ -275,6 +275,7 @@ func (cx *attrCtx) assemblyRules(lc *LogCluster) (skipProviders bool) {
 	if len(ms) == 0 && (skipProviders || strings.Contains(text, "from typeref")) && cx.lf != nil {
 		// The type-load error names the type; the next lines name the assembly
 		// ("ReflectionTypeLoadException getting types in assembly AchtungMod").
+		lc.wholeLog = true
 		for _, x := range cx.lf.Entries {
 			if x.Line > e.Line && x.Line <= e.Line+40 {
 				if m := asmTypesRe.FindStringSubmatch(x.Message); m != nil {
@@ -328,14 +329,16 @@ func nearMessages(lf *logs.File, e *logs.Entry) []string {
 	if lf == nil || e == nil || e.Line <= 0 {
 		return nil
 	}
-	idx := -1
-	for i, x := range lf.Entries {
-		if x == e {
-			idx = i
-			break
-		}
-	}
+	return nearMessagesAt(lf, slices.Index(lf.Entries, e))
+}
+
+// nearMessagesAt is nearMessages for the entry at idx in lf.Entries (-1: none).
+func nearMessagesAt(lf *logs.File, idx int) []string {
 	if idx < 0 {
+		return nil
+	}
+	e := lf.Entries[idx]
+	if e.Line <= 0 {
 		return nil
 	}
 	var out []string

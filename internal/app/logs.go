@@ -74,6 +74,9 @@ type LogCluster struct {
 	missingTypes []string
 	// Trace: the null trace's lines (logtrace.go, 06 §2); empty when it could not be decoded.
 	Trace []string `json:",omitempty"`
+	// wholeLog: a rule read lines after the first sample beyond its neighbours, so the
+	// cluster's attribution can change as the log grows (attrMemo keeps no copy).
+	wholeLog bool
 }
 
 // LogReport is an analysed log.
@@ -287,21 +290,27 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	}
 	compPath := CompanionFor(path)
 	key := fmt.Sprintf("%s|%d|%d|%s|%s|%s", path, fi.Size(), fi.ModTime().UnixNano(), a.Store.ChangeKey(), a.GameVersion, companionKey(compPath))
-	if a.logCache != nil && a.logCache.key == key {
+	if a.logCache != nil && a.logCache.key == key && !a.fullLogReads {
 		return a.logCache.rep, nil
 	}
 	rep := &LogReport{Path: path, Label: filepath.Base(path), ModTime: fi.ModTime()}
 	var lf *logs.File
 	var mark logMark
+	var grow *growFile
+	defer func() {
+		if grow != nil {
+			grow.mu.Unlock()
+		}
+	}()
 	row, _ := a.Store.LogCache(path)
-	fresh := row != nil && row.Size == fi.Size() && row.MTime == fi.ModTime().UnixNano()
+	fresh := row != nil && row.Size == fi.Size() && row.MTime == fi.ModTime().UnixNano() && !a.fullLogReads
 	switch {
 	case fresh:
 		rep.Version = row.Version
 	case cacheOnly:
 		return nil, ErrLogNotCached
 	default:
-		if lf, mark, err = readLog(path, fi.Size()); err != nil {
+		if lf, mark, grow, err = a.readLogAt(path, fi); err != nil {
 			return nil, err
 		}
 		rep.Version = lf.Version
@@ -311,7 +320,8 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 		return nil, err
 	}
 	defer restore()
-	ik := a.logInputKey(st) + "|" + companionKey(compPath)
+	inputs := a.logInputKey(st)
+	ik := inputs + "|" + companionKey(compPath)
 	if fresh && row.InputKey == ik {
 		var stored LogReport
 		if err := json.Unmarshal(row.Report, &stored); err == nil {
@@ -324,7 +334,7 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 		return nil, ErrLogNotCached
 	}
 	if lf == nil {
-		if lf, mark, err = readLog(path, fi.Size()); err != nil {
+		if lf, mark, grow, err = a.readLogAt(path, fi); err != nil {
 			return nil, err
 		}
 	}
@@ -334,7 +344,14 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	cur := LogCursor{Size: mark.size, Sum: mark.sum}
 	if compPath != "" {
 		var cm logMark
-		comp, cm = readCompanion(compPath, -1)
+		var release func()
+		if a.fullLogReads {
+			comp, cm = readCompanion(compPath, -1)
+		} else if comp, cm, release = readCompanionGrowing(compPath, grow != nil); release != nil {
+			defer release()
+		} else {
+			comp, cm = readCompanion(compPath, -1)
+		}
 		if comp != nil {
 			rep.Companion, rep.CompanionBad = filepath.Base(compPath), comp.BadLines
 			if comp.TooNew > 0 {
@@ -345,7 +362,15 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	}
 	rep.Cursor = cur.String()
 	only := companionOnly(lf, comp)
-	if err := a.attribute(st, rep, lf, fails, comp); err != nil {
+	var memo *attrMemo
+	if grow != nil {
+		if grow.memo == nil {
+			grow.memo = &attrMemo{}
+		}
+		memo = grow.memo
+		memo.base = inputs + "|" + compPath
+	}
+	if err := a.attribute(st, rep, lf, fails, comp, memo); err != nil {
 		return nil, err
 	}
 	for _, lc := range rep.Clusters {
@@ -404,7 +429,7 @@ func (a *App) AnalyzeLogText(text string) (*LogReport, error) {
 		return nil, err
 	}
 	defer restore()
-	return rep, a.attribute(st, rep, lf, nil, nil)
+	return rep, a.attribute(st, rep, lf, nil, nil, nil)
 }
 
 // LogMM is the game major.minor a log was written by ("" if it does not say).
@@ -537,7 +562,9 @@ type dirOwner struct {
 	id  string
 }
 
-func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails []analyze.LogFailure, comp *logs.Companion) error {
+// attribute attributes lf's clusters into rep. memo, for a growing log, keeps each cluster's
+// attribution between reads (logmemo.go); nil attributes every cluster.
+func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails []analyze.LogFailure, comp *logs.Companion, memo *attrMemo) error {
 	rep.HasPhases = lf.HasPhases || comp != nil && comp.HasPhases
 	rep.Phases = lf.Phases
 	rep.GameMarks = lf.GameMarks
@@ -600,20 +627,7 @@ func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails [
 	for _, f := range fails {
 		failAt[f.Mod+"|"+strings.SplitN(f.Desc, "\n", 2)[0]] = f
 	}
-	var qs []*refQuery
-	for _, c := range logs.ClustersHint(lf, logs.HintFrom(comp)) {
-		lc := &LogCluster{Cluster: c}
-		lc.Near = nearMessages(lf, c.First)
-		cx.attributeCluster(lc, failAt)
-		if q := referrerQuery(lc); q != nil {
-			qs = append(qs, q)
-		}
-		rep.Clusters = append(rep.Clusters, lc)
-	}
-	if len(qs) > 0 {
-		cx.referrers(qs)
-		cx.textureProviders(qs)
-	}
+	cx.clusters(rep, lf, comp, fails, failAt, memo)
 	cx.consequences(rep)
 	rep.LoadedSaves = logLoadedSaves(lf)
 	for _, lc := range rep.Clusters {
@@ -645,6 +659,65 @@ func (a *App) attribute(st *LoadoutState, rep *LogReport, lf *logs.File, fails [
 		lc.Finding = cx.toFinding(lc)
 	}
 	return nil
+}
+
+// clusters attributes each cluster of lf into rep: from memo when its inputs are unchanged,
+// else by the rules, then the referrer and texture searches for those that need them.
+func (cx *attrCtx) clusters(rep *LogReport, lf *logs.File, comp *logs.Companion, fails []analyze.LogFailure, failAt map[string]analyze.LogFailure, memo *attrMemo) {
+	var qs []*refQuery
+	if memo != nil {
+		memo.begin(memo.base + "|" + memoInputs(lf, comp, fails, cx.unanalysed, cx.a.GameVersion, rep.AnalysedAs))
+	}
+	at := make(map[*logs.Entry]int, len(lf.Entries))
+	for i, e := range lf.Entries {
+		at[e] = i
+	}
+	var fresh []*LogCluster
+	var sums []uint64
+	keys := map[string]bool{}
+	var cm *logs.ClusterMemo
+	if memo != nil {
+		cm = &memo.clusters
+	}
+	for _, c := range logs.ClustersMemo(lf, logs.HintFromMemo(comp, cm), cm) {
+		i, ok := at[c.First]
+		if !ok {
+			i = -1
+		}
+		near := nearMessagesAt(lf, i)
+		var sum uint64
+		if memo != nil {
+			sum = clusterSum(c, near, comp.LookupMemo(c.First.Message, cm))
+			keys[c.Key] = true
+			if lc := memo.get(c.Key, sum); lc != nil {
+				lc.First = c.First // equal content; this read's entry (companionOnly finds it by pointer)
+				rep.Clusters = append(rep.Clusters, lc)
+				continue
+			}
+		}
+		lc := &LogCluster{Cluster: c}
+		lc.Near = near
+		cx.attributeCluster(lc, failAt)
+		if q := referrerQuery(lc); q != nil {
+			qs = append(qs, q)
+		}
+		rep.Clusters = append(rep.Clusters, lc)
+		if memo != nil {
+			fresh, sums = append(fresh, lc), append(sums, sum)
+		}
+	}
+	if len(qs) > 0 {
+		cx.referrers(qs)
+		cx.textureProviders(qs)
+	}
+	if memo != nil {
+		for i, lc := range fresh {
+			if !lc.wholeLog {
+				memo.put(lc.Key, sums[i], lc)
+			}
+		}
+		memo.keep(keys)
+	}
 }
 
 const inPlaceholder = "<in>"

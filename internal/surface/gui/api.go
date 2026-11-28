@@ -104,7 +104,12 @@ type API struct {
 	liveSt    *app.LoadoutState // the loadout Live last followed the game with (liveStateLocked)
 	logPath   string            // the log page's Player.log and its clusters' first lines
 	logLinks  map[string]string
-	x         exchange // import and export (exchange.go)
+	// monSent is the live Monitor section the log page has, at revision monRev
+	// (LogMonitorSince sends what changed since).
+	monSent *view.MonitorLog
+	monRev  int
+	warm    liveWarm // the running game's log kept analysed (livelogwarm.go)
+	x       exchange // import and export (exchange.go)
 	// removedRule is the rule the editor removed last, for its undo (rules.go).
 	removedRule *store.UserRule
 	free        releaser // returns memory to the OS after heavy work (memory.go)
@@ -791,6 +796,9 @@ func (s *API) Live() (*view.Live, error) {
 		return &view.Live{}, nil
 	}
 	l, err := s.live.Update(s.a, st)
+	if err == nil {
+		s.warmLiveLogLocked(l.Running)
+	}
 	l.Cap(liveShown)
 	return l, err
 }
@@ -1806,6 +1814,8 @@ func (s *API) logPageRead(path string) (*view.LogPage, error) {
 			s.logLinks, s.logPath = p.Links, p.Path
 			if m := view.LiveMonitor(s.a, current, &s.live, p.Path, p.Links); m != nil {
 				p.Monitor, p.NoMonitor, p.AddMonitor, p.InstallMonitor = m, "", false, false
+				s.monRev++
+				s.monSent, p.MonitorRev = m, s.monRev
 			}
 		}
 	}
@@ -1815,9 +1825,11 @@ func (s *API) logPageRead(path string) (*view.LogPage, error) {
 	return p, err
 }
 
-// LogMonitor is the companion section of path as the running game writes it, for the log
-// page's refresh on the live tick (nil when the game does not write path).
-func (s *API) LogMonitor(path string) (*view.MonitorLog, error) {
+// LogMonitorSince is the companion section of path as the running game writes it, for the
+// log page's refresh on the live tick: what changed since the section of revision rev the
+// page has, or the whole section when that cannot be said as new counts and new entries
+// (16 §2.10). Nil when the game does not write path.
+func (s *API) LogMonitorSince(path string, rev int) (*view.MonitorDelta, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	st := s.boardState()
@@ -1828,7 +1840,23 @@ func (s *API) LogMonitor(path string) (*view.MonitorLog, error) {
 	if strings.EqualFold(s.logPath, path) {
 		links = s.logLinks
 	}
-	return view.LiveMonitor(s.a, st, &s.live, path, links), nil
+	m := view.LiveMonitor(s.a, st, &s.live, path, links)
+	if m == nil {
+		return nil, nil
+	}
+	if rev == s.monRev && s.monSent != nil {
+		if d, ok := view.DiffMonitor(s.monSent, m); ok {
+			if !d.Same {
+				s.monRev++
+				s.monSent = m
+			}
+			d.Rev = s.monRev
+			return &d, nil
+		}
+	}
+	s.monRev++
+	s.monSent = m
+	return &view.MonitorDelta{Rev: s.monRev, Full: m}, nil
 }
 
 // InstallMonitor installs Archo Monitor now (the game log's install button, 16 §2.9): the

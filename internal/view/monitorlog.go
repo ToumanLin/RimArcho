@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 
@@ -144,18 +145,51 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 
 // shortFile: a path inside a mod's folder relative to it ("Mod › Defs/a.xml"), else as is.
 func shortFile(st *app.LoadoutState, p string) string {
-	if st == nil || !filepath.IsAbs(p) {
+	return modDirsOf(st).short(p)
+}
+
+// modDirs are the mods' folders (lower case, with a trailing separator) in index order, for
+// shortFile: a Monitor log names thousands of files, and each would otherwise clean and
+// lower every mod's folder again (16 §10).
+type modDirs struct {
+	dirs  []string
+	names []string
+}
+
+var modDirsMemo = struct {
+	sync.Mutex
+	ix *app.Index
+	d  *modDirs
+}{}
+
+func modDirsOf(st *app.LoadoutState) *modDirs {
+	if st == nil {
+		return nil
+	}
+	modDirsMemo.Lock()
+	defer modDirsMemo.Unlock()
+	if modDirsMemo.ix == st.Ix {
+		return modDirsMemo.d
+	}
+	d := &modDirs{}
+	for _, m := range st.Ix.Mods {
+		if dir := st.Ix.ModDir(m); dir != "" {
+			d.dirs = append(d.dirs, strings.ToLower(filepath.Clean(dir))+string(filepath.Separator))
+			d.names = append(d.names, m.DisplayName())
+		}
+	}
+	modDirsMemo.ix, modDirsMemo.d = st.Ix, d
+	return d
+}
+
+func (d *modDirs) short(p string) string {
+	if d == nil || !filepath.IsAbs(p) {
 		return filepath.ToSlash(p)
 	}
 	k := strings.ToLower(filepath.Clean(p))
-	for _, m := range st.Ix.Mods {
-		dir := st.Ix.ModDir(m)
-		if dir == "" {
-			continue
-		}
-		d := strings.ToLower(filepath.Clean(dir)) + string(filepath.Separator)
-		if strings.HasPrefix(k, d) {
-			return m.DisplayName() + " › " + filepath.ToSlash(p[len(d):])
+	for i, dir := range d.dirs {
+		if strings.HasPrefix(k, dir) {
+			return d.names[i] + " › " + filepath.ToSlash(p[len(dir):])
 		}
 	}
 	return filepath.ToSlash(p)
@@ -214,6 +248,14 @@ func readCompanion(path string) *logs.Companion {
 	return c
 }
 
+// Path is the Player.log the tracker follows ("" while no game runs).
+func (t *LiveTracker) Path() string {
+	if t == nil || t.lv == nil {
+		return ""
+	}
+	return t.lv.Path
+}
+
 // Companion is the companion log the tracker follows for path, while the game writes it
 // (nil otherwise).
 func (t *LiveTracker) Companion(path string) *logs.Companion {
@@ -247,4 +289,52 @@ func MonitorAdd(a *app.App) (string, error) {
 		return "", err
 	}
 	return T("added Archo Monitor after Harmony"), nil
+}
+
+// MonitorDelta is what the log page's Monitor tab needs after a refresh (16 §2.10): the
+// counts that changed and the entries that were added since the section the page has (its
+// revision Base), or the whole section when the two cannot be merged that way. The page
+// otherwise receives the whole section, megabytes for a run with thousands of errors, every
+// two seconds.
+type MonitorDelta struct {
+	Rev  int         `json:"rev"`
+	Full *MonitorLog `json:"full,omitempty"`
+	// Same: nothing changed since Base.
+	Same bool `json:"same,omitempty"`
+	// The section's own fields, always sent with a delta (a few bytes).
+	Facts    string `json:"facts,omitempty"`
+	Running  bool   `json:"running,omitempty"`
+	Errors   int    `json:"errors"`
+	Warnings int    `json:"warnings"`
+	// Counts are new counts by entry index; Add the entries after the last the page has.
+	Counts map[int]int    `json:"counts,omitempty"`
+	Add    []MonitorEntry `json:"add,omitempty"`
+}
+
+// DiffMonitor is the delta from old to cur: ok false when cur is not old with counts changed
+// and entries appended (another file, a phase separator moved, an entry's text changed).
+func DiffMonitor(old, cur *MonitorLog) (d MonitorDelta, ok bool) {
+	if old == nil || cur == nil || old.Path != cur.Path || old.Title != cur.Title || old.Label != cur.Label ||
+		old.TooNew != cur.TooNew || len(cur.Entries) < len(old.Entries) {
+		return d, false
+	}
+	for i := range old.Entries {
+		a, b := old.Entries[i], cur.Entries[i]
+		ac, bc := a.Count, b.Count
+		a.Count, b.Count = 0, 0
+		if !reflect.DeepEqual(a, b) {
+			return d, false
+		}
+		if ac != bc {
+			if d.Counts == nil {
+				d.Counts = map[int]int{}
+			}
+			d.Counts[i] = bc
+		}
+	}
+	d.Add = cur.Entries[len(old.Entries):]
+	d.Facts, d.Running, d.Errors, d.Warnings = cur.Facts, cur.Running, cur.Errors, cur.Warnings
+	d.Same = len(d.Counts) == 0 && len(d.Add) == 0 && d.Facts == old.Facts && d.Running == old.Running &&
+		d.Errors == old.Errors && d.Warnings == old.Warnings
+	return d, true
 }

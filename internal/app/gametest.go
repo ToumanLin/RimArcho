@@ -581,7 +581,7 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 		return err
 	}
 	rep := &LogReport{Path: r.LogPath, Version: lf.Version, Lines: lf.Lines}
-	if err := a.attribute(&copy, rep, lf, fails, nil); err != nil {
+	if err := a.attribute(&copy, rep, lf, fails, nil, nil); err != nil {
 		return err
 	}
 	for _, lc := range rep.Clusters {

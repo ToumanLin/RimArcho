@@ -255,6 +255,9 @@ type App struct {
 
 	logCache          *logCacheEntry
 	subscriptionCache map[string]subscriptionCacheEntry
+	// fullLogReads: analyse every log from its first byte, reusing nothing (the differential
+	// test of growing logs compares the two ways).
+	fullLogReads bool
 
 	// Corpus data (corpus.go), chosen for the environment last asked about. This App's own:
 	// never process-wide, so Apps of different game versions in one process do not mix.

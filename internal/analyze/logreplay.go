@@ -64,6 +64,10 @@ func ReadLogFailures(r io.Reader) ([]LogFailure, error) {
 				continue
 			}
 		}
+		// most lines are not patch failures: the regular expression runs only on candidates
+		if !strings.Contains(line, "] Patch operation ") {
+			continue
+		}
 		if m := logHead.FindStringSubmatch(line); m != nil {
 			cur = &LogFailure{Mod: m[1]}
 			if strings.HasSuffix(m[2], " failed") {
