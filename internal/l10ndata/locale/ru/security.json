@@ -42,5 +42,8 @@
   "Discord webhook": "вебхук Discord",
   "Telegram bot": "бот Telegram",
   "starts with Windows": "автозапуск с Windows",
-  "Defender exclusions": "исключения Defender"
+  "Defender exclusions": "исключения Defender",
+  "read from its files before the game runs it": "прочитано из его файлов до того, как игра его запустит",
+  "disable these and launch": "отключить их и запустить",
+  "disabled the mods that can do harm": "отключены моды, которые могут навредить"
 }

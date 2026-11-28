@@ -42,5 +42,8 @@
   "Discord webhook": "Discord Webhook",
   "Telegram bot": "Telegram ボット",
   "starts with Windows": "Windows と一緒に起動",
-  "Defender exclusions": "Defender の除外設定"
+  "Defender exclusions": "Defender の除外設定",
+  "read from its files before the game runs it": "ゲームが実行する前にファイルから読み取りました",
+  "disable these and launch": "これらを無効にして起動",
+  "disabled the mods that can do harm": "有害なことができる Mod を無効にしました"
 }

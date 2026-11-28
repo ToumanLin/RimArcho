@@ -7,6 +7,7 @@ import { S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { buildCommandPanel } from "./command-panel.js";
 import { memBars } from "./membar.js";
 import { tagOrderChips } from "./tagorder.js";
+import { icon } from "./icons.js";
 
 const MODALS = new Set(["url", "memory", "uninstall-confirm", "plan-rename", "ask"]);
 let ui = null;
@@ -458,6 +459,128 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
 
 // text shows lines (an inspection, a list, help).
 export function text(title, lines) { confirm(title, lines, "", null); }
+
+// levelIcon: a security level as the page's status icon (05 §5.7).
+const levelIcon = (lv) => ({ high: icon.err, medium: icon.warn, unknown: icon.warn, info: icon.ok, none: icon.ok }[lv] || "");
+
+// security is a Mod's "see what it can do" (16 §5): its level, what its code can do as chips,
+// each finding as a sentence with the calls behind it folded under it, and the item's disable
+// action as the main button. Rule codes and commands stay in the CLI.
+export async function security(ref, disable, run) {
+  let pop, state;
+  open("security", T("see what it can do"), (node, p) => {
+    pop = node; state = p;
+    pop.append(el("div", "body", T("loading…")));
+  });
+  try {
+    const d = await api.SecurityPanel(ref);
+    if (S.popup !== state) return;
+    pop.classList.add("security-view");
+    pop.innerHTML = "";
+    const body = el("div", "body");
+    const head = el("div", "sec-head " + d.level);
+    head.innerHTML = levelIcon(d.level);
+    head.append(el("span", "sec-name", d.name));
+    body.append(head);
+    if (!(d.findings || []).length) body.append(el("p", "sec-sub", d.title));
+    if ((d.caps || []).length) {
+      const caps = el("div", "sec-caps");
+      for (const c of d.caps) caps.append(el("span", "chip", c));
+      body.append(caps);
+    }
+    for (const f of d.findings || []) {
+      const row = el("div", "sec-finding " + f.level);
+      const line = el("div", "sec-line");
+      line.innerHTML = levelIcon(f.level);
+      line.append(el("span", "", f.text));
+      row.append(line);
+      if (f.start || (f.evidence || []).length) {
+        const fold = el("details", "sec-evidence");
+        fold.append(el("summary", "", T("what its code calls and its files hold")));
+        const lines = [];
+        if (f.start) lines.push(f.start);
+        for (const e of f.evidence || []) lines.push((f.start ? "  " : "") + (e.where ? e.where + "  →  " + e.what : e.what));
+        fold.append(el("pre", "lines", lines.join("\n")));
+        row.append(fold);
+      }
+      body.append(row);
+    }
+    if ((d.unread || []).length) {
+      const fold = el("details", "sec-evidence");
+      fold.append(el("summary", "", T("part of it could not be read")));
+      fold.append(el("pre", "lines", d.unread.join("\n")));
+      body.append(fold);
+    }
+    body.append(el("p", "sec-note", d.note));
+    pop.append(body);
+    const btns = el("div", "btns");
+    const leave = el("button", disable ? "" : "go", T("close"));
+    leave.append(keyCaps("esc"));
+    leave.onclick = close;
+    btns.append(leave);
+    let yes = null;
+    if (disable) {
+      yes = el("button", "go", disable.label);
+      yes.append(keyCaps("enter"));
+      yes.dataset.envWrite = "disable";
+      yes.onclick = () => { close(); run(); };
+      btns.append(yes);
+    }
+    pop.append(btns);
+    state.keys = (e) => {
+      if (e.key === "Enter" && yes && document.activeElement?.tagName !== "SUMMARY") { e.preventDefault(); yes.click(); }
+      else if (e.key === "PageDown") body.scrollTop += body.clientHeight * 0.9;
+      else if (e.key === "PageUp") body.scrollTop -= body.clientHeight * 0.9;
+      return true;
+    };
+    (yes || leave).focus();
+  } catch (e) {
+    if (S.popup === state) { close(); say("fail", errText(e)); }
+  }
+}
+
+// securityLaunch is the launch question for Mods that can do harm (09 §2): each Mod with its
+// level icon; disabling them and launching is the default (enter), launch anyway is not.
+export function securityLaunch(o, disableAndLaunch, anyway) {
+  const lines = el("div", "confirm-lines");
+  lines.append(el("div", "line", (o.confirm || [])[0] || ""));
+  for (const m of o.security || []) {
+    const r = el("div", "sec-line");
+    r.innerHTML = levelIcon(m.level);
+    r.append(el("span", "", m.text));
+    lines.append(r);
+  }
+  open("confirm", o.text, (pop, p) => {
+    p.modal = true;
+    pop.append(el("div", "ttl", o.text));
+    const body = el("div", "body");
+    body.append(lines);
+    pop.append(body);
+    const btns = el("div", "btns");
+    const no = el("button", "", T("cancel"));
+    no.append(keyCaps("esc"));
+    no.onclick = close;
+    const go = el("button", "", T("launch anyway"));
+    go.dataset.envWrite = "launch";
+    go.onclick = () => { close(); anyway(); };
+    btns.append(no, go);
+    let safe = null;
+    if (o.disable) {
+      safe = el("button", "go", o.disable.label);
+      safe.append(keyCaps("enter"));
+      safe.dataset.envWrite = "launch";
+      safe.onclick = () => { close(); disableAndLaunch(); };
+      btns.append(safe);
+    }
+    pop.append(btns);
+    // enter is the safe choice: disable and launch, or with nothing to disable, cancel
+    p.keys = (e) => {
+      if (e.key === "Enter" && !(document.activeElement && btns.contains(document.activeElement))) { e.preventDefault(); (safe || no).click(); }
+      return true;
+    };
+    setTimeout(() => (safe || no).focus(), 0);
+  });
+}
 
 // The player opens this comparison and can answer here; an answer replaces it
 // with the existing confirmation, rather than nesting another popup.

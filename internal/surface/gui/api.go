@@ -1620,6 +1620,17 @@ func (s *API) ProblemDetail(ref string) (*view.ProblemPanel, error) {
 // inspectable are the read-only commands an item's "see what" may run.
 var inspectable = map[string]bool{"problems": true, "patches": true, "mod": true, "def": true, "harmony": true, "security": true}
 
+// SecurityPanel is a Mod's "see what it can do" (05 §5.7, 16 §5): read-only, from the
+// stored scan report.
+func (s *API) SecurityPanel(ref string) (*view.SecurityPanel, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.BuildSecurityPanel(r, ref)
+}
+
 // IdentityWhy is a read-only comparison requested by the player.
 func (s *API) IdentityWhy(qid int64) (*view.IdentityPanel, error) {
 	s.mu.Lock()

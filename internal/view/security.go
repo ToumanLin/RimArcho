@@ -47,12 +47,16 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	if p.Code == "security."+modsec.RuleKnownBad {
 		why = T("others have confirmed it is harmful; disable it and remove it")
 	}
-	if isNewInUpdate(p) {
-		why = T("its latest update added this; ") + why
+	// one line on the page; what RimArcho is and is not sits behind (i) (16 §5)
+	short := T("read from its files before the game runs it")
+	if p.Code == "security."+modsec.RuleKnownBad {
+		short = why
+	} else if isNewInUpdate(p) {
+		short = T("its latest update added this; ") + short
 	}
-	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: why, Counted: true, Mods: c.ids, Status: c.s,
+	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: short, Counted: true, Mods: c.ids, Status: c.s,
 		Actions:  []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))},
-		Evidence: evidence(EvInferred, T("what its code calls and its files hold"))})
+		Evidence: evidence(EvInferred, why)})
 }
 
 func isNewInUpdate(p *app.Problem) bool {
@@ -66,17 +70,36 @@ func isNewInUpdate(p *app.Problem) bool {
 
 // securityAsk is the launch question when an enabled Mod has a high security finding ("" when
 // none has): the window asks once, like a list without Core (09 §2).
-func securityAsk(items []Need) (title string, lines []string) {
+func securityAsk(items []Need) (title string, lines []string, asks []SecurityAsk) {
 	for _, it := range items {
 		if strings.HasPrefix(it.code, "security.") && it.Status == StatusErr && it.Counted {
 			lines = append(lines, "  "+it.Text)
+			ask := SecurityAsk{Level: string(modsec.High), Text: it.Text}
+			for _, act := range it.Actions {
+				if act.Kind == ActDisable {
+					ask.Refs = act.Refs
+				}
+			}
+			asks = append(asks, ask)
 		}
 	}
 	if len(lines) == 0 {
-		return "", nil
+		return "", nil, nil
 	}
 	return T("a mod in the list can do something harmful"),
-		append([]string{T("RimArcho read this before the game runs it. It is not an antivirus: \"can\" is not \"did\". Launch only if you trust these mods:")}, lines...)
+		append([]string{T("RimArcho read this before the game runs it. It is not an antivirus: \"can\" is not \"did\". Launch only if you trust these mods:")}, lines...), asks
+}
+
+// disableAll is the launch question's default: disable every Mod it lists.
+func disableAll(asks []SecurityAsk) *Action {
+	var refs []string
+	for _, a := range asks {
+		refs = append(refs, a.Refs...)
+	}
+	if len(refs) == 0 {
+		return nil
+	}
+	return &Action{Kind: ActDisable, Label: T("disable these and launch"), Refs: refs, Done: T("disabled the mods that can do harm")}
 }
 
 // FieldSecurity is the details' capability line (16 §4.1).

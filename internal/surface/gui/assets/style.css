@@ -799,6 +799,15 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .ev.h.now { color: var(--accent-11, var(--accent)); font-weight: 600; }
 .ev.h.redo { color: var(--faint); }
 .ev .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); flex: none; align-self: center; }
+/* Security view and launch question (05 §5.7, 16 §5) */
+.security-view .sec-head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0 0 6px; }
+.security-view .sec-sub, .security-view .sec-note { color: var(--muted); margin: 4px 0 8px; }
+.security-view .sec-caps { margin: 4px 0 10px; }
+.security-view .sec-finding { margin: 8px 0 0; }
+.sec-line { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+.security-view .sec-evidence { margin: 2px 0 0 24px; }
+.security-view .sec-evidence summary { color: var(--muted); cursor: pointer; }
+.security-view .sec-evidence pre.lines { color: var(--muted); padding: 4px 0 2px; }
 pre.lines { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 var(--code); color: var(--fg-2); margin: 0; -webkit-user-select: text; user-select: text; }
 pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: var(--hairline) solid var(--line-2); }
 

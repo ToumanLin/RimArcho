@@ -1189,6 +1189,11 @@ async function runAction(it, act, here = false) {
       if (act.argv?.[0] === "identity" && act.argv?.[1] === "why") {
         return pop.identity(act.question, (answer) => runAction(it, answer, here));
       }
+      if (act.argv?.[0] === "security") {
+        // see what it can do: the window's own view, with the item's disable as its button
+        const off = (it.actions || []).find((a) => a.kind === "disable");
+        return pop.security(act.argv[1], off, () => runAction(it, off, here));
+      }
       try { pop.text(act.label, await api.Inspect(act.argv)); } catch (e) { say("fail", errText(e)); }
       return;
     case "list":

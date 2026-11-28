@@ -42,5 +42,8 @@
   "Discord webhook": "Discord webhook",
   "Telegram bot": "Telegram 机器人",
   "starts with Windows": "随 Windows 启动",
-  "Defender exclusions": "Defender 排除项"
+  "Defender exclusions": "Defender 排除项",
+  "read from its files before the game runs it": "在游戏运行它之前从它的文件中读出",
+  "disable these and launch": "禁用这些并启动",
+  "disabled the mods that can do harm": "已禁用能做有害事情的 Mod"
 }

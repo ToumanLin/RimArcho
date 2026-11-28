@@ -14,7 +14,7 @@ import (
 // Outcome.Confirm instead of starting the game; Run then launches anyway.
 func RunAsking(a *app.App, what string) *Outcome {
 	if what == ListLaunch {
-		if title, lines := launchAsk(a); title != "" {
+		if title, lines, asks := launchAsk(a); title != "" {
 			// A launch refused anyway (an outside change, a running game …) says so first:
 			// asking would be for nothing. Folders that can move are asked about after.
 			if _, err := a.LaunchWith(true, false); err != nil {
@@ -23,7 +23,11 @@ func RunAsking(a *app.App, what string) *Outcome {
 					return refused(a, &Outcome{What: what}, err)
 				}
 			}
-			return &Outcome{What: what, Text: title, Confirm: lines}
+			o := &Outcome{What: what, Text: title, Confirm: lines, Security: asks}
+			if len(asks) > 0 {
+				o.Disable = disableAll(asks)
+			}
+			return o
 		}
 	}
 	return Run(a, what)
@@ -33,18 +37,18 @@ func RunAsking(a *app.App, what string) *Outcome {
 // security finding (05 §5.7), a list without Core
 // (the game resets it and loads Core alone), then required mods that are missing, one line
 // each.
-func launchAsk(a *app.App) (title string, lines []string) {
+func launchAsk(a *app.App) (title string, lines []string, asks []SecurityAsk) {
 	st, err := a.Loadout()
 	if err != nil {
-		return "", nil
+		return "", nil, nil
 	}
 	ps, err := a.Problems(false, nil)
 	if err != nil {
-		return "", nil
+		return "", nil, nil
 	}
 	items := BuildNeeds(a, st, ps).Items
-	if title, lines := securityAsk(items); title != "" {
-		return title, lines // a mod that can do harm comes first (05 §5.7)
+	if title, lines, asks := securityAsk(items); title != "" {
+		return title, lines, asks // a mod that can do harm comes first (05 §5.7)
 	}
 	var missing []string
 	for _, it := range items {
@@ -53,13 +57,13 @@ func launchAsk(a *app.App) (title string, lines []string) {
 		}
 		switch it.code {
 		case app.CodeCoreMissing:
-			return T("Core is not in the list"), []string{T("the game resets its mod list when it starts and loads Core alone; sort adds Core")}
+			return T("Core is not in the list"), []string{T("the game resets its mod list when it starts and loads Core alone; sort adds Core")}, nil
 		case "dep.missing", "dep.inactive":
 			missing = append(missing, "  "+it.Text)
 		}
 	}
 	if len(missing) == 0 {
-		return "", nil
+		return "", nil, nil
 	}
-	return T("required mods are missing"), append([]string{T("the game will not load the mods below and may reset its mod list to the base game:")}, missing...)
+	return T("required mods are missing"), append([]string{T("the game will not load the mods below and may reset its mod list to the base game:")}, missing...), nil
 }

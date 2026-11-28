@@ -62,6 +62,10 @@ type Outcome struct {
 	// Confirm: nothing was done; a launch with required mods missing asks first (RunAsking):
 	// what will go wrong, then the missing ones.
 	Confirm []string `json:"confirm,omitempty"`
+	// Security: the Confirm is the security question (05 §5.7): each Mod with its level, and
+	// Disable, which disables them all; the window makes disabling them the default.
+	Security []SecurityAsk `json:"security,omitempty"`
+	Disable  *Action       `json:"disable,omitempty"`
 }
 
 // Run carries out sort, save or launch at once (16 §6). A refusal (a game is running, an

@@ -857,6 +857,15 @@ async function run(what, anyway = false) {
   const before = motion.snapshot();
   let o;
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { return say("fail", errText(e)); }
+  if (o.confirm && o.security?.length) {
+    // a mod that can do harm (05 §5.7): disabling it is the default, not launching
+    pop.securityLaunch(o, async () => {
+      try { say("ok", await api.DoAction(o.disable, 0), true); } catch (e) { return say("fail", errText(e)); }
+      await reload();
+      run(what);
+    }, () => run(what, true));
+    return "asked";
+  }
   if (o.confirm) {
     pop.confirm(o.text, o.confirm, T("launch anyway"), () => run(what, true), "launch");
     return "asked";

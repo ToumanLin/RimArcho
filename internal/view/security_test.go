@@ -52,7 +52,29 @@ func TestSecurityLaunchAsk(t *testing.T) {
 	if len(o.Confirm) != 2 || !strings.Contains(o.Confirm[1], "Fixer can download files and start programs") || len(e.Launched) != 0 {
 		t.Fatalf("question %+v, launched %v", o, e.Launched)
 	}
-	e.MustRun("disable", "pkg:tester.fixer")
+	// the window's question: each Mod with its level, and disabling them is an action
+	if len(o.Security) != 1 || o.Security[0].Level != "high" || o.Disable == nil || len(o.Disable.Refs) != 1 {
+		t.Fatalf("security question %+v disable %+v", o.Security, o.Disable)
+	}
+	// see what it can do: sentences and evidence, no rule codes or commands
+	panel, err := view.BuildSecurityPanel(e.App, "pkg:tester.fixer")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if panel.Level != "high" || len(panel.Findings) != 1 || panel.Findings[0].Start != "Updater.Init" || len(panel.Caps) == 0 {
+		t.Fatalf("panel %+v", panel)
+	}
+	ev := panel.Findings[0].Evidence
+	if len(ev) == 0 || ev[0].Where != "Updater.Fetch" || !strings.HasPrefix(ev[0].What, "System.Net.WebClient") {
+		t.Fatalf("evidence %+v", ev)
+	}
+	if strings.Contains(panel.Findings[0].Text, "download-run") || strings.Contains(panel.Title+panel.Note, "archo ") {
+		t.Fatalf("panel shows codes or commands: %+v", panel)
+	}
+	// the default: disable them, then the launch asks nothing
+	if _, err := view.Do(e.App, *o.Disable, 0); err != nil {
+		t.Fatal(err)
+	}
 	if o := view.RunAsking(e.App, view.ListLaunch); o.Confirm != nil || len(e.Launched) != 1 {
 		t.Fatalf("asked with the mod disabled %+v", o)
 	}
