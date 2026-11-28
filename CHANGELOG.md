@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- MCP: two new tools for Looks, served with `archo mcp --tools all`. `list_looks` lists the looks of the current list (filters as `archo looks`), shows one look's override chain per slot with what the game shows and the choices' states, and lists style entries and what can be added; `manage_looks` applies or undoes a choice, rebuilds `RimArcho Looks Preference` and `RimArcho Styles Preference`, and adds or removes a style or random variant, each with `dry_run`. They return the CLI's text, with `next:` hints as tool calls (`archo looks show <id>` is now `list_looks action=show look=<id>` on MCP, no longer `(CLI only)`). The `next:` of `archo looks style choices` no longer prints `[--random]`.
+
 ## 1.1.6 — 2026-11-27
 
 - A Mod's full details › Harmony for a Mod outside the current list shows its earlier Harmony analysis, muted under a short note naming the list it came from ("from an earlier analysis in Raid night"), instead of "not analysed". The page still never reads a Mod's DLLs; a Mod never analysed keeps "not analysed". `archo harmony --mod <ref> --list-only` does the same, and `archo harmony --mod` (MCP `get_harmony mod=`) names the lists that hold the copy in its `scope:` line.

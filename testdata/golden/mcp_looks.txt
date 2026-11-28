@@ -1,0 +1,223 @@
+> list_looks {}
+looks of plan:default: 2 looks, 1 overridden, 0 mixed
+  looks:
+    things/item/gun  plain  2 Mods  overridden
+    ui/icon          plain  1 Mod   no Def
+next:
+  list_looks action=show look=<look-id>
+  manage_looks action=apply look=<look-id> from=<mod> dry_run=true
+
+> list_looks {"filter":"overriding","mod":"pkg:looks.b"}
+looks of plan:default: 1 look, 1 overridden, 0 mixed
+  looks:
+    things/item/gun  plain  2 Mods  overridden
+next:
+  list_looks action=show look=<look-id>
+  manage_looks action=apply look=<look-id> from=<mod> dry_run=true
+
+> list_looks {"search":"icon"}
+looks of plan:default: 1 look, 0 overridden, 0 mixed
+  looks:
+    ui/icon  plain  1 Mod  no Def
+next:
+  list_looks action=show look=<look-id>
+  manage_looks action=apply look=<look-id> from=<mod> dry_run=true
+
+> list_looks {"action":"show","look":"Things/Item/Gun"}
+look things/item/gun  plain  overridden
+  category: things/item
+  defs:
+    ThingDef/A_Gun "gun"  graphicData/texPath  #6olp A
+  slots:
+    south: in game #hnyg B (load order)
+      #6olp A  Textures/Things/Item/Gun_south.png  png 2×2 84 B
+      #hnyg B  Textures/Things/Item/Gun_south.png  png 2×2 84 B
+    north: in game #hnyg B (load order)
+      #6olp A  Textures/Things/Item/Gun_north.png  png 2×2 84 B
+      #hnyg B  Textures/Things/Item/Gun_north.png  png 2×2 84 B
+next:
+  manage_looks action=apply look=things/item/gun from=<mod> dry_run=true
+  manage_looks action=undo look=things/item/gun
+
+> list_looks {"action":"show","look":"nope"}
+error: no look "nope" in plan:default (list_looks search=<text>)
+[isError]
+
+> manage_looks {"action":"apply","dry_run":true,"from":"pkg:looks.a","look":"things/item/gun"}
+would apply look things/item/gun from #6olp A (plan:default)
+  choices:
+    entire look
+  plan: would add RimArcho Looks Preference as the last entry of plan:default (one step: edit_loadout action=undo)
+  folder: $ROOT/LocalAppData/RimArcho/looks (would be chosen: looks.dir)
+  files: would write 2 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 2 hard links, 0 copies
+    Textures/Things/Item/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> manage_looks {"action":"apply","look":"things/item/gun"}
+error: name the Mod with --from <ref> (in PowerShell and bash a word starting with # is a comment: write a mod reference as nyh3, not #nyh3)
+usage: archo looks apply <look-id> [--from <ref>] [--slot <slot>] [--scope plan|all] [--dry-run]
+[isError]
+
+> manage_looks {"action":"apply","from":"pkg:looks.a","look":"things/item/gun"}
+applied look things/item/gun from #6olp A (plan:default)
+  choices:
+    entire look
+  plan: added RimArcho Looks Preference as the last entry of plan:default (one step: edit_loadout action=undo)
+  folder: $ROOT/LocalAppData/RimArcho/looks (chosen now: looks.dir)
+  files: wrote 2 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 2 hard links, 0 copies
+    Textures/Things/Item/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> list_looks {"action":"show","look":"things/item/gun"}
+look things/item/gun  plain  overridden, chosen: applied
+  category: things/item
+  defs:
+    ThingDef/A_Gun "gun"  graphicData/texPath  #6olp A
+  slots:
+    south: in game #6olp A (by choice)
+      #6olp A  Textures/Things/Item/Gun_south.png  png 2×2 84 B
+      #hnyg B  Textures/Things/Item/Gun_south.png  png 2×2 84 B
+    north: in game #6olp A (by choice)
+      #6olp A  Textures/Things/Item/Gun_north.png  png 2×2 84 B
+      #hnyg B  Textures/Things/Item/Gun_north.png  png 2×2 84 B
+  choices:
+    plan:default  entire look from #6olp A  applied
+next:
+  manage_looks action=apply look=things/item/gun from=<mod> dry_run=true
+  manage_looks action=undo look=things/item/gun
+
+> manage_looks {"action":"apply","from":"pkg:looks.b","look":"things/item/gun","scope":"all","slots":["south"]}
+applied look things/item/gun from #hnyg B (all plans)
+  choices:
+    slot south
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: 2 files in $ROOT/LocalAppData/RimArcho/looks/Looks, unchanged: nothing written
+
+> manage_looks {"action":"apply","from":"pkg:looks.b","look":"things/item/gun","slots":"west"}
+error: #hnyg B has no slot west of the look things/item/gun (slots: north, south)
+[isError]
+
+> list_looks {"filter":"chosen"}
+looks of plan:default: 1 look, 1 overridden, 0 mixed
+  choices: 1 applied, 0 not needed, 0 asleep, 0 broken
+  RimArcho Looks Preference: position 5, the plan's last entry
+  looks:
+    things/item/gun  plain  2 Mods  overridden, chosen: applied
+next:
+  list_looks action=show look=<look-id>
+  manage_looks action=apply look=<look-id> from=<mod> dry_run=true
+
+> manage_looks {"action":"undo","dry_run":true,"look":"things/item/gun"}
+would remove 1 choice of look things/item/gun (plan:default)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: would write 0 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 0 hard links, 0 copies
+
+> manage_looks {"action":"undo","look":"things/item/gun"}
+removed 1 choice of look things/item/gun (plan:default)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: wrote 0 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 0 hard links, 0 copies
+
+> manage_looks {"action":"apply","from":"pkg:looks.a","look":"things/item/gun"}
+applied look things/item/gun from #6olp A (plan:default)
+  choices:
+    entire look
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  not rebuilt: looks: rebuild refused: RimArcho Looks Preference is not rebuilt while a game runs (Game Config main is running its list (pid 7, since 10:00)); the choices are kept and the next write to the game rebuilds it
+  files: 2 files due in $ROOT/LocalAppData/RimArcho/looks/Looks
+    Textures/Things/Item/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> manage_looks {"action":"rebuild","dry_run":true}
+RimArcho Looks Preference for plan:default
+  choices: 1 applied, 0 not needed, 0 asleep, 0 broken
+  RimArcho Looks Preference: position 5, the plan's last entry
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: would write 2 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 2 hard links, 0 copies
+    Textures/Things/Item/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> manage_looks {"action":"rebuild"}
+RimArcho Looks Preference for plan:default
+  choices: 1 applied, 0 not needed, 0 asleep, 0 broken
+  RimArcho Looks Preference: position 5, the plan's last entry
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: wrote 2 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 2 hard links, 0 copies
+    Textures/Things/Item/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/Things/Item/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> manage_looks {"action":"undo","look":"things/item/gun"}
+removed 1 choice of look things/item/gun (plan:default)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: wrote 0 files in $ROOT/LocalAppData/RimArcho/looks/Looks: 0 hard links, 0 copies
+
+> manage_looks {"action":"undo","look":"things/item/gun","scope":"all"}
+removed 1 choice of look things/item/gun (all plans)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: 0 files in $ROOT/LocalAppData/RimArcho/looks/Looks, unchanged: nothing written
+
+> list_looks {"action":"styles"}
+RimArcho Styles Preference: 0 entries (all plans), states in plan:default
+next:
+  list_looks action=style_choices look=<look-id> from=<mod>
+
+> list_looks {"action":"style_choices","from":"pkg:looks.a","look":"things/item/gun"}
+what can be added for look things/item/gun from #6olp A
+  style in Rustic  (A_Gun)
+  random variant of the default look  no: a look with facings needs game 1.7 for a random variant (the plan's game is 1.6)
+next:
+  manage_looks action=style_add look=things/item/gun from=<mod> category=<StyleCategoryDef> dry_run=true
+  manage_looks action=style_add look=things/item/gun from=<mod> variant=default dry_run=true
+
+> manage_looks {"action":"style_add","from":"pkg:looks.a","look":"things/item/gun","variant":"default"}
+error: the look things/item/gun cannot be added like this: a look with facings needs game 1.7 for a random variant (the plan's game is 1.6)
+[isError]
+
+> manage_looks {"action":"style_add","category":"Rustic","dry_run":true,"from":"pkg:looks.a","look":"things/item/gun","random":true}
+would add look things/item/gun as style in Rustic (also at random) (all plans)
+  things: A_Gun
+  plan: would put RimArcho Styles Preference at the end of plan:default, before RimArcho Looks Preference (one step: edit_loadout action=undo)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: would write 2 textures and 2 Def files in $ROOT/LocalAppData/RimArcho/looks/Styles: 2 hard links, 0 copies
+    Defs/RimArchoStyles.xml  generated
+    Patches/RimArchoStyles.xml  generated
+    Textures/RimArchoStyles/Style/1/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/RimArchoStyles/Style/1/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> manage_looks {"action":"style_add","category":"Rustic","from":"pkg:looks.a","look":"things/item/gun","random":true}
+added look things/item/gun as style in Rustic (also at random) (all plans)
+  entry: 1
+  things: A_Gun
+  plan: put RimArcho Styles Preference at the end of plan:default, before RimArcho Looks Preference (one step: edit_loadout action=undo)
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: wrote 2 textures and 2 Def files in $ROOT/LocalAppData/RimArcho/looks/Styles: 2 hard links, 0 copies
+    Defs/RimArchoStyles.xml  generated
+    Patches/RimArchoStyles.xml  generated
+    Textures/RimArchoStyles/Style/1/Gun_north.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_north.png
+    Textures/RimArchoStyles/Style/1/Gun_south.png  hard link to $ROOT/Steam/steamapps/workshop/content/294100/1001/Textures/Things/Item/Gun_south.png
+
+> list_looks {"action":"styles"}
+RimArcho Styles Preference: 1 entry (all plans), states in plan:default
+  entries: 1 active, 0 skipped, 0 broken, 0 asleep
+  plan: RimArcho Styles Preference at position 5 of 6
+  entries:
+    1  things/item/gun  style in Rustic (also at random) from #6olp A  active  (A_Gun)
+next:
+  manage_looks action=style_remove entry=<entry>
+  manage_looks action=style_add look=<look-id> from=<mod> category=<StyleCategoryDef> dry_run=true
+
+> manage_looks {"action":"style_remove","dry_run":true,"entry":"1"}
+would remove entry 1: look things/item/gun as style in Rustic (also at random)
+  note: a save that has items with a removed style logs a missing Def when it loads and shows them in their default look
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: would write 0 textures and 0 Def files in $ROOT/LocalAppData/RimArcho/looks/Styles: 0 hard links, 0 copies
+
+> manage_looks {"action":"style_remove","entry":"1"}
+removed entry 1: look things/item/gun as style in Rustic (also at random)
+  note: a save that has items with a removed style logs a missing Def when it loads and shows them in their default look
+  folder: $ROOT/LocalAppData/RimArcho/looks
+  files: wrote 0 textures and 0 Def files in $ROOT/LocalAppData/RimArcho/looks/Styles: 0 hard links, 0 copies
+
+> manage_looks {"action":"nope"}
+error: manage_looks: unknown action "nope"
+[isError]
+

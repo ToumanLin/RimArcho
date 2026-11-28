@@ -25,6 +25,7 @@ var AllOnlyTools = map[string]bool{
 	"manage_textures": true, "estimate_memory": true, "maintenance": true, "resolve_identity": true,
 	"manage_hidden": true, "check_links": true, "repair_links": true, "mute_version_warnings": true,
 	"set_player_data": true, "set_mod_settings": true, "preview_uninstall": true, "manage_saves": true, "draft_feedback": true,
+	"list_looks": true, "manage_looks": true,
 }
 
 // guideTopics are the workflow topics, in the order the topic list shows them.
@@ -114,7 +115,7 @@ const guideDiagnose = `Diagnosis workflow (use the exact evidence, not paraphras
 6. If it worked before: list_changes (mods that changed), plan_history action=diff (what changed in the plan since a version) and list_operations (what RimArcho, the player or an agent did to the files).`
 
 const guidePlans = `Plans: every editing tool acts on the current plan. edit_loadout changes it (stored at once, every step undoable) and never touches the game; edit_loadout action=checkout goes back to a version from plan_history. Nothing reaches the game until it is saved: save_loadout saves the current plan without starting the game, launch_game saves it and starts the game (refused while any game runs). manage_plans lists, creates, switches (writes no game file), renames and removes plans.
-Inventory: list_library lists every mod on this machine with its copies, sizes, states and the plans using it; manage_library moves a spare Mods/ copy into the lock library or takes mods out of every plan. manage_subscriptions adds, checks, updates and removes the subscriptions RimArcho keeps itself (Git repositories, download pages, Workshop items downloaded with SteamCMD). manage_textures converts mods' PNG textures to DDS next to them (lighter loading and video memory; the PNGs stay) and takes them back.
+Inventory: list_library lists every mod on this machine with its copies, sizes, states and the plans using it; manage_library moves a spare Mods/ copy into the lock library or takes mods out of every plan. manage_subscriptions adds, checks, updates and removes the subscriptions RimArcho keeps itself (Git repositories, download pages, Workshop items downloaded with SteamCMD). manage_textures converts mods' PNG textures to DDS next to them (lighter loading and video memory; the PNGs stay) and takes them back. list_looks shows which mod's textures the game shows where several mods ship the same texture; manage_looks chooses another mod's for a look, or keeps a mod's version as a style, through RimArcho's generated mods (the load order stays).
 Editing mod files: pin_mod first creates a locked version (a copy the current plan uses instead; never edit Workshop files in place — Steam overwrites them), then edit the copy; test_run tests the copy before anything is saved.`
 
 const guideWords = `Talking to the player: the interface calls a plan a list, an environment a Game Config, the library the mod library, save_loadout "save", pin_mod "keep this version", scan "rescan", analyze "check again", swap "switch version" and a pack a pack (16 §7.2); use those words with the player, and the tool names only in calls.`

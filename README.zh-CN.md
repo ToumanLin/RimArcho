@@ -17,7 +17,7 @@
 [![平台：Windows | Linux（实验性）](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20(experimental)-0078d4)](#安装)
 [![RimWorld 1.6 (实验性) | 1.7](https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-c8a24a)](https://rimworldgame.com/)
 [![语言：English | 简体中文 | 日本語 | Русский | 한국어](https://img.shields.io/badge/languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-555)](internal/l10ndata/locale)
-[![MCP：47 个工具](https://img.shields.io/badge/MCP-47%20tools-7c6cf0)](#ai-agent-与-mcp)
+[![MCP：49 个工具](https://img.shields.io/badge/MCP-49%20tools-7c6cf0)](#ai-agent-与-mcp)
 [![Discord](https://img.shields.io/badge/Discord-join-5865f2?logo=discord&logoColor=white)](https://discord.gg/HF2GVyurQs)
 
 [下载](https://github.com/ToumanLin/RimArcho/releases/latest) ·
@@ -117,7 +117,7 @@ Archo Monitor 是 RimArcho 的游戏内辅助 Mod，随每个版本一起提供�
 
 **要配置它，只需要把这份 README 发给你的 AI agent**（Codex、Claude Code、Pi Agent、DeepSeek Harness……），它会按[安装](#安装)和[接入 agent](#接入-agentarcho-mcp)自己装好。
 
-MCP 服务内置 47 个工具，渐进式披露（默认提供 30 个）：读取 Mod、Def、补丁、Harmony 补丁、日志、Mod 配置、存档和 C# 源码；编辑、保存和启动列表；自动启动游戏的试运行。RimArcho 还提供 [RimWorld Probe 技能](skills/rimworld-probe/SKILL.md)，让 agent 创建小型测试 Mod，在游戏里运行，检查某个行为的实际结果。
+MCP 服务内置 49 个工具，渐进式披露（默认提供 30 个）：读取 Mod、Def、补丁、Harmony 补丁、日志、Mod 配置、存档和 C# 源码；编辑、保存和启动列表；自动启动游戏的试运行。RimArcho 还提供 [RimWorld Probe 技能](skills/rimworld-probe/SKILL.md)，让 agent 创建小型测试 Mod，在游戏里运行，检查某个行为的实际结果。
 
 **Archo MCP 排错实测。** 在 Pi Agent 中用 DeepSeek V4.1 Flash 做 A/B 测试。测试环境是真实的 RimWorld 1.6 和 35 个真实 Mod，注入 5 类常见故障。agent 要找出出问题的 Mod 并交上修复；修复后重启游戏，新增的报错全部消失才算通过。每道题每组跑 3 次，每次限时 15 分钟。
 

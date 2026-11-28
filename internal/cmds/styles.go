@@ -133,7 +133,7 @@ func stylesChoicesCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		root.Add(line)
 	}
-	d.AddNext("archo looks style add "+l.ID+" --from <mod> --category <StyleCategoryDef> [--random] --dry-run", "archo looks style add "+l.ID+" --from <mod> --variant default --dry-run")
+	d.AddNext("archo looks style add "+l.ID+" --from <mod> --category <StyleCategoryDef> --dry-run", "archo looks style add "+l.ID+" --from <mod> --variant default --dry-run")
 	return d, nil
 }
 

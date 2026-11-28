@@ -89,6 +89,8 @@ func TestToolsAndAnnotations(t *testing.T) {
 		"manage_textures": "destructive",
 		// Saves (12 §1.6, §4.4): a fix subscribes through Steam, so it is open-world.
 		"list_saves": "ro", "get_save": "ro", "manage_saves": "destructive",
+		// Looks (21): the writes go into RimArcho's generated Mods, each with its undo.
+		"list_looks": "ro", "manage_looks": "write",
 	}
 	openWorld := map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true}
 	seen := map[string]bool{}
@@ -199,6 +201,12 @@ func TestCLIParity(t *testing.T) {
 		{"draft_feedback", map[string]any{"kind": "bug", "title": "T", "answers": map[string]any{"did": "x", "files": "yes"}, "attach": []any{"mods", "ops"}}, []string{"feedback", "bug", "--title", "T", "--did", "x", "--files", "--attach", "mods,ops"}},
 		{"manage_textures", map[string]any{"action": "optimize", "plan": true, "scale": 50, "dry_run": true}, []string{"textures", "optimize", "--plan", "--scale", "50", "--dry-run"}},
 		{"manage_textures", map[string]any{"action": "status", "refs": []string{modA}}, []string{"textures", "status", modA}},
+		{"list_looks", map[string]any{"filter": "overridden", "mod": modA, "all": true}, []string{"looks", "--mod", modA, "--filter", "overridden", "--all"}},
+		{"list_looks", map[string]any{"action": "style_choices", "look": "a/b", "from": modA}, []string{"looks", "style", "choices", "a/b", "--from", modA}},
+		{"manage_looks", map[string]any{"action": "apply", "look": "a/b", "from": modA, "slots": []string{"south", "north"}, "scope": "all", "dry_run": true},
+			[]string{"looks", "apply", "a/b", "--from", modA, "--slot", "south", "--slot", "north", "--scope", "all", "--dry-run"}},
+		{"manage_looks", map[string]any{"action": "style_add", "look": "a/b", "from": modA, "category": "Rustic", "random": true}, []string{"looks", "style", "add", "a/b", "--from", modA, "--category", "Rustic", "--random"}},
+		{"manage_looks", map[string]any{"action": "style_remove", "entry": "3"}, []string{"looks", "style", "remove", "3"}},
 		{"edit_loadout", map[string]any{"action": "sort", "dry_run": true}, []string{"sort", "--dry-run"}},
 		{"edit_loadout", map[string]any{"action": "ignore_external"}, []string{"loadout", "ignore-external"}},
 		{"get_description", map[string]any{"ref": modA, "offline": true}, []string{"describe", modA, "--offline"}},

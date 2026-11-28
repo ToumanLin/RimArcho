@@ -10,7 +10,7 @@ const Instructions = `RimArcho knows one RimWorld installation: every mod instan
 Start with status. For a game error or crash, read guide topic=diagnose before concluding: it says how to classify the error, which tool gives which evidence and how to report. In short: analyze_log (text= for a pasted log), then analyze_log cluster=E<n>; a patcher or a mentioned mod is not the cause without further evidence, and with no source the cause is undecided.
 Editing tools act on the current plan and never touch the game until save_loadout or launch_game. Never edit Workshop files in place: pin_mod first, edit the copy, then test_run it. Rebuild code with dotnet build only, never csc (guide topic=rebuild).
 Tools marked destructive (save_loadout, launch_game, manage_plans, manage_packs, resolve_identity, manage_hidden, manage_library, manage_subscriptions, manage_textures, manage_saves, repair_links, maintenance) write game or mod files, start the game or are hard to undo: show the dry run where there is one and ask the player before the real call.
-The player's management tools (packs, subscriptions, library actions, textures, memory estimate, maintenance, identity, hidden mods, links, player data, save actions, uninstall preview) are served only by archo mcp --tools all; otherwise use the archo CLI (guide topic=<tool name> gives the command).
+The player's management tools (packs, subscriptions, library actions, textures, looks, memory estimate, maintenance, identity, hidden mods, links, player data, save actions, uninstall preview) are served only by archo mcp --tools all; otherwise use the archo CLI (guide topic=<tool name> gives the command).
 guide topic=<tool name> gives a tool's full reference (every action, parameter details, an example call and output); guide alone lists the other topics: errors (kinds the workflow does not cover), plans, words (what the interface calls things, for talking to the player).`
 
 const descGuide = `Read-only help: a tool's full reference (topic=<tool name>: every action, parameter details, an example call and output) or a workflow (diagnose, errors, plans, rebuild, words). No topic lists them.`
@@ -106,3 +106,7 @@ const descListSaves = `Saves of every game and pack by colony, newest first: sv:
 const descGetSave = `One save: load issues with fixes, Mod differences, playthrough (play=true: all colonists, events). content=true: content by Mod; mod=<ref>: can that Mod be removed, why. Read-only.`
 
 const descManageSaves = `Save actions: fix (Mod fixes as one undoable list edit, then subscribes; launch=true runs), rename, copy, copy_to_current, backup, trash, choose, choose_colony, unchoose (what Can it run checks). dry_run previews fix; backup and trash preview unless confirm=true with the preview's token: ask first.`
+
+const descListLooks = `Looks of the current plan (read-only): textures several mods ship at one path, which mod the game shows, the choices. list (filters), show (one look's override chain per slot), styles (style and random variant entries), style_choices (what can be added).`
+
+const descManageLooks = `Choose which mod's textures the game shows for a look without reordering (apply, undo, rebuild), or keep a mod's version as a style or random variant (style_add, style_remove). Writes RimArcho's generated mods: dry_run=true first and ask.`
