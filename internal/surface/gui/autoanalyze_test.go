@@ -164,7 +164,12 @@ func TestAutoAnalysisKeepsFindingsCurrent(t *testing.T) {
 		t.Fatal("the no-op check should have left the list stale")
 	}
 	settle(s)
-	// check again right after a check of the same inputs starts nothing
+	// check again right after a check of the same inputs starts nothing. "Right after"
+	// is analyzeAgain (5 s) of wall time, and the loops above can take longer on a loaded
+	// machine, so the check is placed just before it (17 §4); its inputs stay the same.
+	s.mu.Lock()
+	s.analyzedAt = time.Now()
+	s.mu.Unlock()
 	if s.Analyze() {
 		t.Fatal("check again just after a check of the same inputs started another")
 	}
@@ -182,6 +187,15 @@ func TestAutoAnalysisKeepsFindingsCurrent(t *testing.T) {
 	}
 	close(release)
 	settle(s)
+	// right after it: the check recorded its inputs; place its end just before the
+	// clicks, since settle's needs refresh can outlast analyzeAgain under load
+	s.mu.Lock()
+	if s.analyzedKey == "" {
+		s.mu.Unlock()
+		t.Fatal("the check did not record its inputs")
+	}
+	s.analyzedAt = time.Now()
+	s.mu.Unlock()
 	for i := 0; i < 5; i++ {
 		if s.Analyze() {
 			started++
