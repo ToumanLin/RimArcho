@@ -204,7 +204,15 @@ type scanner struct {
 	final  bool
 	out    *Assembly
 	seen   map[string]bool
-	stack  []*val // run's stack buffer, reused from method to method
+	stack  []*val                 // run's stack buffer, reused from method to method
+	code   map[uint32]*methodCode // run's decoded methods, kept from round to round
+}
+
+// methodCode is a method's instructions with their branch targets and local stores.
+type methodCode struct {
+	ins     []dotnet.Instr
+	targets map[int]bool
+	stores  map[int64]int
 }
 
 var patchKinds5 = []string{Prefix, Postfix, Transpiler, Finalizer, ILManipulator}
@@ -406,14 +414,20 @@ func addLocalStores(stores map[int64]int, ins []dotnet.Instr) {
 
 // run evaluates MethodDef row's IL once, filling its summary and the field stores.
 func (s *scanner) run(row uint32) {
-	code := s.a.Body(row)
-	if len(code) == 0 {
+	c := s.code[row]
+	if c == nil {
+		c = &methodCode{ins: s.a.MethodIL(row), targets: map[int]bool{}, stores: map[int64]int{}}
+		addBranchTargets(c.targets, c.ins)
+		addLocalStores(c.stores, c.ins)
+		if s.code == nil {
+			s.code = map[uint32]*methodCode{}
+		}
+		s.code[row] = c
+	}
+	ins, targets, stores := c.ins, c.targets, c.stores
+	if len(ins) == 0 {
 		return
 	}
-	ins := dotnet.DecodeIL(code)
-	targets, stores := map[int]bool{}, map[int64]int{}
-	addBranchTargets(targets, ins)
-	addLocalStores(stores, ins)
 	f := frame{s: s, row: row, snap: map[int][]*val{}, stores: stores,
 		locals: map[int64]*val{}, args: map[int64]*val{}, localF: map[string]*val{}}
 	st := valStack{v: s.stack[:0]}
@@ -756,7 +770,7 @@ func (s *scanner) lambdaName(fn *val) string {
 		return ""
 	}
 	name, strs, cmp := false, []string{}, false
-	for _, in := range dotnet.DecodeIL(s.a.Body(uint32(fn.n))) {
+	for _, in := range s.a.MethodIL(uint32(fn.n)) {
 		switch in.Op {
 		case 0x72:
 			strs = append(strs, s.a.UserString(uint32(in.Arg)))
@@ -777,7 +791,11 @@ func (s *scanner) lambdaName(fn *val) string {
 }
 
 func harmonyOwner(o, name string) bool {
-	return o == "HarmonyLib."+name || o == "Harmony."+name
+	if r, ok := strings.CutPrefix(o, "HarmonyLib."); ok {
+		return r == name
+	}
+	r, ok := strings.CutPrefix(o, "Harmony.")
+	return ok && r == name
 }
 
 // callOutcome says how a group of modelled APIs handled a call.

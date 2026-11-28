@@ -14,6 +14,31 @@ type ilState struct {
 	methOwner  []uint32 // MethodDef row-1 → owning TypeDef row
 	fieldOwner []uint32 // Field row-1 → owning TypeDef row
 	typeByName map[string]uint32
+	// member memoizes Member by token table and row (MethodDef, MemberRef, MethodSpec,
+	// Field): the Harmony scanner resolves the same tokens in every round of every method.
+	member [4][]memberMemo
+	// code memoizes MethodIL by MethodDef row.
+	code [][]Instr
+}
+
+type memberMemo struct {
+	m          Member
+	ok, filled bool
+}
+
+// memberTable is the memo table of a token's table, -1 for other tables.
+func memberTable(tok uint32) int {
+	switch tok >> 24 {
+	case 0x06:
+		return 0
+	case 0x0A:
+		return 1
+	case 0x2B:
+		return 2
+	case 0x04:
+		return 3
+	}
+	return -1
 }
 
 func (a *Assembly) ilData() *ilState {
@@ -128,7 +153,50 @@ type Member struct {
 }
 
 // Member resolves a MethodDef (0x06), MemberRef (0x0A), MethodSpec (0x2B) or Field (0x04) token.
+// The result is shared between calls: callers must not change m.Types.
 func (a *Assembly) Member(tok uint32) (Member, bool) {
+	t, row := memberTable(tok), int(tok&0xFFFFFF)
+	if t < 0 || row == 0 {
+		return a.member(tok)
+	}
+	s := a.ilData()
+	if row > len(s.member[t]) {
+		n := [4]int{len(a.methods), len(a.members), len(a.methSpecs), len(a.fields)}[t]
+		if row > n {
+			return a.member(tok)
+		}
+		s.member[t] = make([]memberMemo, n)
+	}
+	c := &s.member[t][row-1]
+	if !c.filled {
+		c.m, c.ok = a.member(tok)
+		c.filled = true
+	}
+	return c.m, c.ok
+}
+
+// MethodIL is DecodeIL(Body(row)), decoded once per assembly. The result is shared between
+// calls: callers must not change it.
+func (a *Assembly) MethodIL(row uint32) []Instr {
+	if row == 0 || int(row) > len(a.methods) {
+		return nil
+	}
+	s := a.ilData()
+	if s.code == nil {
+		s.code = make([][]Instr, len(a.methods))
+	}
+	if c := s.code[row-1]; c != nil {
+		return c
+	}
+	ins := DecodeIL(a.Body(row))
+	if ins == nil {
+		ins = []Instr{}
+	}
+	s.code[row-1] = ins
+	return ins
+}
+
+func (a *Assembly) member(tok uint32) (Member, bool) {
 	row := tok & 0xFFFFFF
 	switch tok >> 24 {
 	case 0x06:
