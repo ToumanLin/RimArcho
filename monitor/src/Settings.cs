@@ -51,6 +51,14 @@ namespace ArchoMonitor
             catch (Exception e) { Writer.Failure(e); }
         }
 
+        // Settings is m's settings object when it read them through the game, else null.
+        internal static object Settings(Mod m)
+        {
+            if (m == null) return null;
+            if (stored == null) stored = AccessTools.Field(typeof(Mod), "modSettings");
+            return stored?.GetValue(m);
+        }
+
         // Describe is m's settings file, or null when m has neither a settings window nor
         // settings read through the game.
         internal static SettingsFile? Describe(Mod m)

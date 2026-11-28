@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -90,6 +91,18 @@ func (s *API) SetModSetting(instance, class, name, value, old string, reset bool
 	for _, v := range d.Values {
 		if v.Key == name || v.Name == name {
 			label, now = v.Key, v.Text
+		}
+	}
+	if d.Window != nil {
+		// a control of the game's window is called what the window calls it
+		for _, c := range d.Window.Controls {
+			if c.Name == name && c.Label != "" {
+				label, now = view.WindowLabel(c.Label), c.Text
+				// a label that ends with the value ("Range: 35") would say it twice
+				if t := strings.TrimSuffix(label, c.Value); c.Value != "" && t != label && strings.TrimRight(t, ": \uff1a") != "" {
+					label = strings.TrimRight(t, ": \uff1a")
+				}
+			}
 		}
 	}
 	return &ModSettingChange{Message: view.SettingsWriteText(w, label, now), Backup: w.Backup, Detail: d}, nil

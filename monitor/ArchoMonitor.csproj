@@ -30,6 +30,8 @@
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Version>$([System.Text.RegularExpressions.Regex]::Match($(MonitorVersion), '^\d+\.\d+\.\d+'))</Version>
     <Deterministic>true</Deterministic>
+    <!-- SettingsFields compares field addresses (19 §2). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <NoWarn>$(NoWarn);CS0618;NU1603;NU1701</NoWarn>
   </PropertyGroup>
 

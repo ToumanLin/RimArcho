@@ -83,3 +83,28 @@ func TestMonitorSettingsRecord(t *testing.T) {
 		t.Fatal("a log without a session line")
 	}
 }
+
+// 19 §2 (Monitor 0.14.0): the settings-window line as a real game wrote it for Monitor's own
+// window, with the layout and the setting behind the checkbox, recorded again at close.
+const settingsWindowLaidOut = `{"timestamp":"2026-11-28 03:03:38.407","level":"INFO","message":"[Archo Monitor] settings window Archo Monitor","details":"","count":1,"source":"archo-monitor","schema":1,"kind":"settings-window","context":{"window":{"packageId":"toumanlin.archomonitor","folder":"M","class":"ArchoMonitorMod","file":"Mod_M_ArchoMonitorMod.xml","title":"Archo Monitor","full":true,"fileHash":"sha256:ab","atClose":true,"size":[864,664],"boxes":[{"kind":"scroll","r":[0,120,864,500]},{"kind":"line","r":[0,130,840,1],"in":1}],"controls":[{"kind":"button","label":"Errors by Mod","r":[0,40,346,30]},{"kind":"checkbox","label":"Record info messages","value":"True","r":[0,84,864,22],"tip":"Takes effect at the next start.","field":"recordMessages","type":"bool","key":"recordMessages","default":"False"},{"kind":"slider","label":"50%","value":"3","min":"0","max":"6","r":[576,133,255,22],"lr":[300,133,265,22],"in":1,"font":"t","dim":true,"field":"rate","type":"float","byValue":true}]}}}` + "\n"
+
+func TestMonitorSettingsWindowLaidOut(t *testing.T) {
+	path := filepath.Join(t.TempDir(), MonitorLog)
+	if err := os.WriteFile(path, []byte(settingsSession+settingsWindowLaidOut), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	mr, err := ReadMonitorRecords(path, map[string]int64{})
+	if err != nil || mr == nil || len(mr.Windows) != 1 {
+		t.Fatalf("record %+v, %v", mr, err)
+	}
+	w := mr.Windows[0]
+	if !w.AtClose || len(w.Size) != 2 || w.Size[0] != 864 || len(w.Boxes) != 2 || w.Boxes[0].Kind != "scroll" || w.Boxes[1].In != 1 || len(w.Controls) != 3 {
+		t.Fatalf("window %+v", w)
+	}
+	if c := w.Controls[1]; len(c.R) != 4 || c.R[1] != 84 || c.Tip == "" || c.Field != "recordMessages" || c.Type != "bool" || c.Key != "recordMessages" || c.Default != "False" || c.ByValue {
+		t.Errorf("a checkbox with its setting: %+v", c)
+	}
+	if c := w.Controls[2]; len(c.LR) != 4 || c.LR[0] != 300 || c.In != 1 || c.Font != "t" || !c.Dim || !c.ByValue || c.Key != "" {
+		t.Errorf("a slider in a scroll view, matched by value: %+v", c)
+	}
+}

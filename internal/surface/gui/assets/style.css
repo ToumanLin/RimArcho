@@ -3117,7 +3117,7 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .rv-meter.whole i { background: var(--green); }
 @media (max-width: 900px) { .rv-right { display: flex; flex-direction: column; gap: var(--card-gap); } .rv-vsplit { display: none; } .rv-detail, .rv-prog { max-height: 70vh; } }
 .page.fill.modsettings { display: flex; flex-direction: column; }
-.ms { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, var(--ms-side, 55%)) var(--card-gap) minmax(0, 1fr); }
+.ms { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(320px, var(--ms-side, 45%)) var(--card-gap) minmax(0, 1fr); }
 .ms-split { align-self: stretch; margin: 0; }
 .ms .data-table { max-height: none; min-height: 0; }
 .data-row.ms-defaults .cell:not(.n) { color: var(--faint); }
@@ -3154,6 +3154,78 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .ms-reset { margin-left: 10px; padding: 0 4px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; opacity: 0; }
 .ms-values dd:hover .ms-reset, .ms-values dd:focus-within .ms-reset { opacity: 1; }
 .ms-reset:hover { color: var(--fg); background: var(--pill); }
+/* The game's settings window (16 §2.9): rows and columns as the game drew them. Controls that
+   change here carry the accent; the others are neutral and do not react. */
+.ms-fold { display: flex; align-items: center; gap: 6px; padding: 2px 6px; margin-left: -6px; border-radius: var(--r-sm); }
+.ms-fold svg { flex: none; transition: transform var(--t-press); }
+.ms-fold[aria-expanded="true"] svg { transform: rotate(90deg); }
+.ms-fold:hover { color: var(--fg-2); background: var(--pill); }
+.ms-winbox { container-type: inline-size; margin: 0 0 12px; }
+.msw { font-size: 13px; color: var(--fg-2); }
+.msw-rows { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+.msw-cols { display: flex; align-items: flex-start; min-width: 0; }
+.msw-cols.msw-level { align-items: center; }
+.msw-cell { min-width: 0; box-sizing: border-box; margin-left: var(--x, 0); margin-top: var(--g, 0); }
+.msw-rows > .msw-cell { width: var(--w, 100%); }
+.msw-cols > .msw-cell { flex: 0 1 var(--w, auto); }
+.msw-rows > .msw-cell + .msw-cell { padding-top: 2px; }
+.msw-section { width: 100%; box-sizing: border-box; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
+.msw-cell > .msw-rows, .msw-cell > .msw-cols { width: 100%; }
+.msw-line { height: 0; margin: 4px 0; border-top: var(--hairline) solid var(--line); }
+.msw-leaf { min-width: 0; max-width: 100%; }
+.msw-label { padding: 3px 0; overflow-wrap: break-word; }
+.msw-label.h { padding: 6px 0 4px; font-size: 15px; font-weight: 600; color: var(--fg); }
+.msw-label.small { font-size: 12px; color: var(--muted); }
+.msw-label.dim { color: var(--muted); }
+.msw-tabs { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 6px; }
+.msw-tab { padding: 4px 12px; border-radius: var(--r-sm); color: var(--muted); white-space: nowrap; }
+.msw-tab.on { background: var(--pill); color: var(--fg); font-weight: 600; }
+.msw-check { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 26px; padding: 2px 0; box-sizing: border-box; border-radius: var(--r-sm); color: inherit; font: inherit; text-align: left; }
+.msw-check .msw-l { min-width: 0; overflow-wrap: break-word; }
+.msw-box, .msw-dot { position: relative; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: var(--hairline) solid var(--muted); border-radius: var(--r-sm); }
+.msw-dot { border-radius: 50%; }
+.msw-check.on .msw-box { border-color: var(--muted); background: var(--muted); }
+.msw-check.on .msw-box::after { content: "\2713"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--card); font: 700 12px/1 var(--font); }
+.msw-check.on .msw-dot { border-color: var(--muted); }
+.msw-check.on .msw-dot::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--muted); }
+.msw-check.can { cursor: pointer; }
+.msw-check.can:hover { background: var(--pill); box-shadow: 0 0 0 4px var(--pill); }
+.msw-check.can .msw-box { border-color: var(--accent); }
+.msw-check.can.on .msw-box { background: var(--accent); }
+.msw-check.can.on .msw-box::after { color: var(--accent-fg); }
+.msw-slider, .msw-fieldrow { display: flex; gap: 2px 10px; min-height: 26px; }
+.msw-slider.top, .msw-fieldrow.top { flex-direction: column; }
+.msw-slider.side, .msw-fieldrow.side { align-items: center; }
+.msw-lh { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; }
+.msw-lh .msw-l { min-width: 0; overflow-wrap: break-word; }
+.msw-note { flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.msw-sl { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 20px; }
+.msw-end { flex: none; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; }
+.msw-track { position: relative; flex: 1; min-width: 24px; height: 4px; border-radius: 999px; background: var(--line); }
+.msw-fill { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 999px; background: var(--muted); }
+.msw-thumb { position: absolute; top: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--muted); }
+.msw-range { flex: 1; min-width: 24px; height: 16px; accent-color: var(--accent); cursor: pointer; }
+.msw-val { flex: none; padding: 1px 6px; border-radius: var(--r-sm); color: var(--fg-2); font: 12px var(--code); font-variant-numeric: tabular-nums; }
+button.msw-val { color: var(--fg); box-shadow: inset 0 0 0 var(--hairline) var(--accent); }
+button.msw-val:hover { background: var(--pill); }
+.msw-field { min-width: 48px; min-height: 22px; box-sizing: border-box; padding: 2px 8px; background: var(--pill); text-align: left; overflow-wrap: anywhere; }
+.msw-fieldrow.side .msw-field { flex: 1; }
+.msw-input { width: min(100%, 220px); height: 22px; padding: 0 6px; border-radius: var(--r-sm); background: var(--pill); font: 12px var(--code); }
+.msw-input:focus { outline: 2px solid var(--accent); outline-offset: -2px; }
+.msw-btn { display: inline-block; max-width: 100%; box-sizing: border-box; padding: 3px 12px; margin: 2px 0; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); color: var(--muted); text-align: center; overflow-wrap: break-word; }
+.msw-cell > .msw-btn { display: block; }
+/* Lists side by side need room: in a narrow pane they stack, in the order the game drew them. */
+@container (max-width: 470px) {
+  .msw-c2 .msw-cols:not(.msw-level) { flex-direction: column; }
+  .msw-c2 .msw-cols:not(.msw-level) > .msw-cell { flex: none; width: 100%; margin-left: 0; }
+  .msw-c2 .msw-cols:not(.msw-level) > .msw-cell + .msw-cell { margin-top: 10px; }
+  .msw-end { display: none; }
+}
+@container (max-width: 760px) {
+  .msw-c3 .msw-cols:not(.msw-level) { flex-direction: column; }
+  .msw-c3 .msw-cols:not(.msw-level) > .msw-cell { flex: none; width: 100%; margin-left: 0; }
+  .msw-c3 .msw-cols:not(.msw-level) > .msw-cell + .msw-cell { margin-top: 10px; }
+}
 .ms-note.ms-locked { color: var(--fg-2); }
 .ms-note { margin: 4px 0; font-size: 12px; }
 .ms-note.err { color: var(--red); }

@@ -38,6 +38,10 @@ type ModSettingsMod struct {
 	PackageID string
 	Folder    string // the folder the game sees it under
 	Files     []ModSettingsFile
+
+	// what Labels reads the Mod's Keyed translations from, and what it read
+	dir, gameMM, userData string
+	keyed                 map[string]string
 }
 
 // ModSettingsFile is one Mod class's settings file, or one of the Mod's HugsLib settings
@@ -332,6 +336,7 @@ func (a *App) ModSettingsOf(m *store.Mod) (*ModSettingsMod, error) {
 // settingsReader holds what finding a Mod's settings files reads once: the Config folder's
 // files, HugsLib's settings file and Archo Monitor's records.
 type settingsReader struct {
+	ix       *Index
 	cfg      string
 	seen     []SeenSettingsFile
 	windows  []SeenSettingsWindow
@@ -345,7 +350,7 @@ type settingsReader struct {
 func (a *App) settingsReader(ix *Index, aliases map[string][]store.Alias, folders []string) *settingsReader {
 	root := ix.Env.UserDataRoot
 	ms := a.monitorSeen(root)
-	r := &settingsReader{cfg: filepath.Join(root, "Config"), seen: ms.Files, windows: ms.Windows,
+	r := &settingsReader{ix: ix, cfg: filepath.Join(root, "Config"), seen: ms.Files, windows: ms.Windows,
 		hugsPath: filepath.Join(root, HugsLibSettingsFile), hugs: ms.HugsLib}
 	r.hugsFile, _ = readHugsLibFile(r.hugsPath) // unreadable: packs are listed from the record alone
 	known := settingsFolders(ix, aliases)
@@ -365,6 +370,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 	if folder == "" {
 		return sm
 	}
+	sm.keyedSource(r.ix.ModDir(m), r.ix.Env.GameVersion, r.ix.Env.UserDataRoot)
 	pkg := packageBase(sm.PackageID)
 	byClass := map[string]*ModSettingsFile{}
 	var order []string

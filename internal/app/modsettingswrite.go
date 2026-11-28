@@ -5,6 +5,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/logs"
 	"io"
 	"os"
 	"regexp"
@@ -20,8 +21,10 @@ import (
 // file or HugsLib pack, only while no game runs. It first copies the file to
 // <file>.rimarcho.bak (one copy) and writes a temporary file that it renames over the file;
 // every other byte stays as it was. Reset removes the value, so the Mod uses its default. A
-// Config file is changed only where it already stores the value (its other keys are not
-// known); a HugsLib pack can also get a value its Archo Monitor record names.
+// Config file is changed where it already stores the value, and can get a value that Archo
+// Monitor's record of the settings window names with the key the Mod stores it under
+// (WindowField); its other keys are not known. A HugsLib pack can also get a value its Archo
+// Monitor record names.
 
 // SettingEdit is one change: Name set to Value, or Reset. Old, when set, is the stored text
 // ("" not stored) the change was made against; a file changed since is refused.
@@ -210,7 +213,7 @@ func (a *App) EditModSettings(m *store.Mod, key string, edits []SettingEdit, dry
 		if f.Kind == SettingsKindHugsLib {
 			out, ch, err = editHugsLib(out, f, ed)
 		} else {
-			out, ch, err = editConfig(out, ed)
+			out, ch, err = editConfig(out, f, ed)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("%s: %w", ed.Name, err)
@@ -248,8 +251,57 @@ func pickSettingsFile(sm *ModSettingsMod, key string) (*ModSettingsFile, error) 
 	return nil, fmt.Errorf("%s has no settings file %q; it has %s", sm.Name, key, strings.Join(keys, ", "))
 }
 
-// editConfig applies ed to a Config file's bytes.
-func editConfig(raw []byte, ed SettingEdit) ([]byte, *SettingChange, error) {
+// WindowField is the control of f's recorded settings window whose value the Mod stores
+// under key (Archo Monitor read the key from the Mod's ExposeData, 19 §2), or nil. Only it
+// lets RimArcho add a value the file does not store yet.
+func (f *ModSettingsFile) WindowField(key string) *logs.SettingsControl {
+	if f == nil || f.Window == nil || key == "" {
+		return nil
+	}
+	for i := range f.Window.Controls {
+		c := &f.Window.Controls[i]
+		if c.Key == key && c.Field != "" && WindowEditor(c).Kind != "" {
+			return c
+		}
+	}
+	return nil
+}
+
+// WindowEditor is how the value behind a recorded window control can be changed: by the
+// type of its settings field; Kind "" when the control has no field or RimArcho does not
+// change its kind (a radio button, a button, a range).
+func WindowEditor(c *logs.SettingsControl) SettingEditor {
+	if c.Field == "" {
+		return SettingEditor{}
+	}
+	switch c.Kind {
+	case "checkbox", "slider", "number", "text":
+	default:
+		return SettingEditor{}
+	}
+	switch c.Type {
+	case "bool":
+		if c.Kind == "checkbox" {
+			return SettingEditor{Kind: "bool"}
+		}
+	case "int":
+		if c.Kind != "checkbox" {
+			return SettingEditor{Kind: "integer"}
+		}
+	case "float":
+		if c.Kind != "checkbox" {
+			return SettingEditor{Kind: "number"}
+		}
+	case "string":
+		if c.Kind == "text" && !strings.ContainsAny(c.Value, "\r\n") {
+			return SettingEditor{Kind: "text"}
+		}
+	}
+	return SettingEditor{}
+}
+
+// editConfig applies ed to a Config file's bytes; f gives the recorded settings window.
+func editConfig(raw []byte, f *ModSettingsFile, ed SettingEdit) ([]byte, *SettingChange, error) {
 	doc, err := scanSettingsXML(raw)
 	if err != nil {
 		return nil, nil, err
@@ -271,7 +323,21 @@ func editConfig(raw []byte, ed SettingEdit) ([]byte, *SettingChange, error) {
 		if ed.Reset {
 			return raw, nil, nil
 		}
-		return nil, nil, inputErr("unknown", ed.Name, "the file does not store it, and RimArcho does not know the Mod's other settings: change it in the game")
+		c := f.WindowField(ed.Name)
+		if c == nil {
+			return nil, nil, inputErr("unknown", ed.Name, "the file does not store it, and RimArcho does not know the Mod's other settings: change it in the game")
+		}
+		if err := checkOld(ed, "", false); err != nil {
+			return nil, nil, err
+		}
+		val, err := WindowEditor(c).Normalize(ed.Value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if c.Default != "" && sameSetting(c.Type, val, c.Default) {
+			return raw, nil, nil // the Mod's default: the game would not store it either
+		}
+		return insertChild(raw, box, ed.Name, val), &SettingChange{Name: ed.Name, To: val}, nil
 	}
 	if err := checkOld(ed, v.value.Value, true); err != nil {
 		return nil, nil, err
@@ -574,6 +640,47 @@ func indentOf(raw []byte, i int) string {
 		return ""
 	}
 	return string(raw[j:i])
+}
+
+// sameSetting: two stored texts of a setting of typ (bool, int, float, string) are the same
+// value.
+func sameSetting(typ, a, b string) bool {
+	switch typ {
+	case "bool":
+		return strings.EqualFold(a, b)
+	case "int", "float":
+		x, errX := strconv.ParseFloat(a, 64)
+		y, errY := strconv.ParseFloat(b, 64)
+		return errX == nil && errY == nil && x == y
+	}
+	return a == b
+}
+
+// insertChild adds <name>val</name> as box's last child, indented like the file.
+func insertChild(raw []byte, box *xmlBox, name, val string) []byte {
+	elem := "<" + name + ">" + escapeText(val) + "</" + name + ">"
+	nl := "\n"
+	if bytes.Contains(raw, []byte("\r\n")) {
+		nl = "\r\n"
+	}
+	pi := indentOf(raw, box.span.start)
+	kidIndent := pi + "\t"
+	if !strings.Contains(pi, "\t") && pi != "" {
+		kidIndent = pi + pi
+	}
+	if len(box.kids) > 0 {
+		last := box.kids[len(box.kids)-1]
+		if in := indentOf(raw, box.kids[0].span.start); in != "" {
+			kidIndent = in
+		}
+		return splice(raw, last.span.end, last.span.end, nl+kidIndent+elem)
+	}
+	if box.span.selfClosing() {
+		open := string(raw[box.span.start:box.span.end])
+		open = strings.TrimRight(strings.TrimSuffix(strings.TrimSpace(open), "/>"), " \t") + ">"
+		return splice(raw, box.span.start, box.span.end, open+nl+kidIndent+elem+nl+pi+"</"+box.name+">")
+	}
+	return splice(raw, box.span.openEnd, box.span.closeStart, nl+kidIndent+elem+nl+pi)
 }
 
 // insertHugsLib adds <name>val</name> to pack id (box: its element; nil: none yet), creating

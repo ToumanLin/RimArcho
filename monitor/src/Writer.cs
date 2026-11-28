@@ -373,16 +373,21 @@ namespace ArchoMonitor
             }
         }
 
-        // WriteSettingsWindow writes what a settings window drew when it opened (19 §2): one
-        // line, kind settings-window, with context.window naming the Mod's settings file and the
-        // controls in drawing order, and fileHash: the file as the window opened (FileHash).
-        internal static void WriteSettingsWindow(SettingsFile f, IList<SettingsControl> controls)
+        // WriteSettingsWindow writes what a settings window drew (19 §2): one line, kind
+        // settings-window, with context.window naming the Mod's settings file, the controls in
+        // drawing order with their rects, tooltips and settings fields, the layout boxes, and
+        // fileHash: the file as the window opened (or, for a frame written at closing, as that
+        // closing wrote it; FileHash).
+        internal static void WriteSettingsWindow(SettingsFile f, SettingsFrame fr)
         {
+            var controls = fr.Controls;
             var j = new Json().Head(DateTime.Now, "INFO", "[Archo Monitor] settings window " + f.Title);
             j.Str("details", "").Num("count", 1);
             j.Raw("context").Open().Raw("window").Open().Str("packageId", f.PackageId).Str("folder", f.Folder).Str("class", f.Class)
                 .Str("file", f.File).Str("title", f.Title).Bool("full", controls.Count < SettingsWindow.MaxControls);
             if (f.Hash != null) j.Str("fileHash", f.Hash);
+            if (fr.Close) j.Bool("atClose", true);
+            if (fr.W > 0 && fr.H > 0) j.Ints("size", fr.W, fr.H);
             j.Raw("controls").Arr();
             foreach (var c in controls)
             {
@@ -390,9 +395,34 @@ namespace ArchoMonitor
                 if (!string.IsNullOrEmpty(c.Label)) j.Str("label", c.Label);
                 if (!string.IsNullOrEmpty(c.Value)) j.Str("value", c.Value);
                 if (!string.IsNullOrEmpty(c.Min)) j.Str("min", c.Min).Str("max", c.Max);
+                if (c.HasRect) j.Ints("r", c.X, c.Y, c.W, c.H);
+                if (c.HasLabelRect) j.Ints("lr", c.LX, c.LY, c.LW, c.LH);
+                if (c.In > 0) j.Num("in", c.In);
+                if (!string.IsNullOrEmpty(c.Font)) j.Str("font", c.Font);
+                if (c.Dim) j.Bool("dim", true);
+                if (!string.IsNullOrEmpty(c.Tip)) j.Str("tip", c.Tip);
+                if (!string.IsNullOrEmpty(c.Field))
+                {
+                    j.Str("field", c.Field).Str("type", c.Type ?? "");
+                    if (!string.IsNullOrEmpty(c.Key)) j.Str("key", c.Key);
+                    if (!string.IsNullOrEmpty(c.Default)) j.Str("default", c.Default);
+                    if (c.ByValue) j.Bool("byValue", true);
+                }
                 j.Close();
             }
-            j.EndArr().Close().Close().Kind("settings-window");
+            j.EndArr();
+            if (fr.Boxes.Count > 0)
+            {
+                j.Raw("boxes").Arr();
+                foreach (var b in fr.Boxes)
+                {
+                    j.Next().Open().Str("kind", b.Kind).Ints("r", b.X, b.Y, b.W, b.H);
+                    if (b.In > 0) j.Num("in", b.In);
+                    j.Close();
+                }
+                j.EndArr();
+            }
+            j.Close().Close().Kind("settings-window");
             lock (sync)
             {
                 if (closed || w == null) return;
@@ -554,6 +584,21 @@ namespace ArchoMonitor
             Comma();
             Quote(key);
             sb.Append(':').Append(v.ToString(CultureInfo.InvariantCulture));
+            return this;
+        }
+
+        // Ints writes a short array of whole numbers.
+        internal Json Ints(string key, params int[] vs)
+        {
+            Comma();
+            Quote(key);
+            sb.Append(":[");
+            for (int i = 0; i < vs.Length; i++)
+            {
+                if (i > 0) sb.Append(',');
+                sb.Append(vs[i].ToString(CultureInfo.InvariantCulture));
+            }
+            sb.Append(']');
             return this;
         }
 

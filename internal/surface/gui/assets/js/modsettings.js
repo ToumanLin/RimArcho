@@ -12,6 +12,8 @@ import { modSettingsColumns, configFileColumns } from "./tabledefs.js";
 import * as pop from "./popups.js";
 import { wireSeparator } from "./separator.js";
 import { infoMark } from "./needtext.js";
+import { windowView } from "./modsettingswindow.js";
+import { icon } from "./icons.js";
 
 // page: the table's read; rows: its rows as sorted; at: the cursor's file (its key), kept
 // across reads and sorts; detail: the values on the right (for detail.key); seq: the newest
@@ -24,6 +26,9 @@ const VIEWS = ["", "unlisted", "orphan", "all"];
 let view = 0;
 const F = { cols: null, sort: "name", dir: 1, page: null, rows: [], at: "", sel: new Set(), anchor: "" };
 let tableCard = null, detailCard = null, rowEls = [], timer = 0, wanted = "";
+// storedOpen: the stored values under a window drawn as the game laid it out are folded until
+// asked for (the window shows them); the choice lasts while the app runs.
+let storedOpen = false;
 
 // focusMod puts the cursor on a Mod's first file when the page opens next (a detail's
 // settings row, 16 §4.1).
@@ -194,25 +199,37 @@ function drawDetail(d, keep = false) {
   body.setAttribute("aria-label", T("stored values"));
   if (d.loading) body.append(el("p", "ms-note muted", T("reading…")));
   if (d.error) body.append(el("p", "ms-note err", d.error));
+  const editing = d.editable && !d.loading && !X.page?.locked;
   // the game's window as Archo Monitor saw it, then what the file stores
+  let fold = null;
   if (d.window) {
     body.append(el("h3", "ms-sub", Tf("in the game's window (%s)", d.window.seen)));
-    if (d.window.older) body.append(el("p", "ms-note muted", T("changed since: the values stored in the file are the current ones")));
-    const kv = el("dl", "ms-values ms-window");
-    for (const c of d.window.controls) {
-      if (c.kind === "label") { kv.append(el("dt", "ms-head", c.label)); continue; }
-      const dt = el("dt", "", c.kind === "button" ? "" : c.label || "—");
-      const dd = el("dd", "ms-v " + c.kind, c.kind === "button" ? "[" + c.label + "]" : c.text);
-      dd.title = dd.textContent;
-      kv.append(dt, dd);
-    }
-    body.append(kv);
+    if (d.window.layout) {
+      const box = el("div", "ms-winbox");
+      box.append(windowView(d.window, { editing, locked: X.page?.locked || "", change: (r, value) => changeWindow(d, r, value) }));
+      body.append(box);
+    } else body.append(windowList(d.window));
     if (!d.window.full) body.append(el("p", "ms-note muted", T("the window draws more than Archo Monitor keeps")));
-    if (d.values?.length || d.exists) body.append(el("h3", "ms-sub", T("stored in the file")));
+    if (d.window.older && d.window.fixed) body.append(el("p", "ms-note muted", T("values changed in the game since then may differ: open the window in the game to record it again")));
+    if (d.window.layout && editing && d.window.editable && d.window.fixed) {
+      const p = el("p", "ms-note muted", T("grey controls change only in the game"));
+      p.append(infoMark(T("RimArcho changes a control only when Archo Monitor found the stored value behind it")));
+      body.append(p);
+    }
+    if (d.values?.length || d.exists) {
+      if (d.window.layout && d.values?.length) {
+        fold = el("button", "ms-sub ms-fold");
+        fold.innerHTML = icon.chev;
+        fold.append(Tf("stored in the file (%d)", d.values.length));
+        fold.type = "button";
+        fold.setAttribute("aria-expanded", String(storedOpen));
+        fold.onclick = () => { storedOpen = !storedOpen; drawDetail(d, true); fold = detailCard?.querySelector(".ms-fold"); fold?.focus({ preventScroll: true }); };
+        body.append(fold);
+      } else body.append(el("h3", "ms-sub", T("stored in the file")));
+    }
   }
-  const editing = d.editable && !d.loading && !X.page?.locked;
   if (d.editable && X.page?.locked) body.append(el("p", "ms-note ms-locked", X.page.locked));
-  if (d.values?.length) {
+  if (d.values?.length && (!fold || storedOpen)) {
     const kv = el("dl", "ms-values");
     for (const v of d.values) {
       const dd = el("dd", "ms-v " + v.kind + (v.fixed ? " fixed" : "") + (v.atDefault ? " at-default" : ""));
@@ -228,11 +245,31 @@ function drawDetail(d, keep = false) {
     body.append(kv);
   }
   // how the values work: behind an ⓘ after them, not lines read every time (16 §2.9)
-  if (d.about?.length && d.values?.length) { const p = el("p", "ms-note muted"); p.append(infoMark(d.about.join("\n"))); body.append(p); }
+  if (d.about?.length && d.values?.length && (!fold || storedOpen)) { const p = el("p", "ms-note muted"); p.append(infoMark(d.about.join("\n"))); body.append(p); }
   for (const n of d.notes || []) body.append(el("p", "ms-note muted", n));
   detailCard.append(head, body);
   body.scrollTop = top;
   if (focused) body.focus({ preventScroll: true });
+}
+
+// windowList is a window Archo Monitor recorded without places (before 0.14.0): what it
+// drew, in order.
+function windowList(w) {
+  const kv = el("dl", "ms-values ms-window");
+  for (const c of w.controls) {
+    if (c.kind === "label") { kv.append(el("dt", "ms-head", c.label)); continue; }
+    const dt = el("dt", "", c.kind === "button" ? "" : c.label || "—");
+    const dd = el("dd", "ms-v " + c.kind, c.kind === "button" ? "[" + c.label + "]" : c.text);
+    dd.title = dd.textContent;
+    kv.append(dt, dd);
+  }
+  return kv;
+}
+
+// changeWindow writes the value behind a control of the game's window (its key in the
+// file), and returns the focus to that control.
+function changeWindow(d, r, value) {
+  return change(d, { key: r.label || r.name, name: r.name, stored: r.stored, value: r.old || "" }, value, false, `[data-wname="${CSS.escape(r.name)}"]`);
 }
 
 // editor is a value's control: a switch for on/off, a list for a choice, else the value as a
@@ -295,7 +332,7 @@ function resetButton(d, v) {
 
 // change writes one value (16 §2.9): the reply's file replaces the values, and the row's
 // count follows; a refusal reads the file again.
-async function change(d, v, value, reset = false) {
+async function change(d, v, value, reset = false, focus = "") {
   const r = X.rows.find((x) => x.key === d.key);
   if (!r) return;
   const name = v.name || v.key;
@@ -312,7 +349,7 @@ async function change(d, v, value, reset = false) {
   if (res.detail && X.at === d.key) {
     X.detail = res.detail;
     drawDetail(res.detail, true);
-    detailCard?.querySelector(`[data-name="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
+    detailCard?.querySelector(focus || `[data-name="${CSS.escape(name)}"]`)?.focus({ preventScroll: true });
   }
   if (res.detail?.exists !== undefined) {
     r.exists = res.detail.exists || res.detail.stored > 0;

@@ -79,12 +79,33 @@ static class Tests
             new SettingsFile { PackageId = "a.mod", Folder = "!ArchoPack_x_1", Class = "AMod", File = "Mod__ArchoPack_x_1_AMod.xml", Title = "A \"quoted\"", Stored = true },
             new SettingsFile { PackageId = "b.mod", Folder = "2", Class = "BMod", File = "Mod_2_BMod.xml", Title = "", Stored = true },
         });
-        Writer.WriteSettingsWindow(new SettingsFile { PackageId = "a.mod", Folder = "A", Class = "AMod", File = "Mod_A_AMod.xml", Title = "A", Hash = "sha256:ab" },
-            new System.Collections.Generic.List<SettingsControl> {
-                new SettingsControl { Kind = "label", Label = "General" },
-                new SettingsControl { Kind = "checkbox", Label = "Raids", Value = "False" },
-                new SettingsControl { Kind = "slider", Label = "Scale", Value = "0.75", Min = "0", Max = "2" },
-            });
+        // A window frame: rects in window coordinates, a tooltip on the control it covers, a
+        // field found by value, a section box, and a field that takes its label's rect.
+        SettingsFields.Use(new System.Collections.Generic.List<SettingsFields.Cand> {
+            new SettingsFields.Cand { Name = "scale", Type = "float", Key = "raidScale", Def = "1", Value = "0.75" },
+            new SettingsFields.Cand { Name = "other", Type = "float", Value = "3" },
+            new SettingsFields.Cand { Name = "twin", Type = "int", Value = "3" },
+        });
+        var frame = SettingsWindow.RecordedFrame(() =>
+        {
+            SettingsWindow.Put(0, 0, 400, 35, "m"); SettingsWindow.Add("label", "A", ""); SettingsWindow.Leave();
+            SettingsWindow.PutBox("section", 0, 40, 420, 200);
+            SettingsWindow.Put(10, 50, 400, 30, "m"); SettingsWindow.Add("label", "General", ""); SettingsWindow.Leave();
+            SettingsWindow.Put(10, 84, 400, 24); SettingsWindow.Add("checkbox", "Raids", "False"); SettingsWindow.Leave();
+            SettingsWindow.PutTip(10, 84, 400, 24, "<b>More</b> raids");
+            SettingsWindow.Put(10, 110, 400, 22); SettingsWindow.Add("slider", "Scale", "0.75", "0", "2"); SettingsWindow.Leave();
+            SettingsWindow.Put(10, 136, 200, 24); SettingsWindow.Add("label", "Count", ""); SettingsWindow.Leave();
+            SettingsWindow.Put(210, 136, 200, 24); SettingsWindow.Add("text", "", "3"); SettingsWindow.Leave();
+        }, "A");
+        SettingsFields.Use(null);
+        frame.W = 864; frame.H = 664;
+        Check(frame.Controls.Count == 4 && frame.Controls[0].Label == "General", "the dialog's own title is dropped: " + frame.Controls.Count);
+        Check(frame.Controls[1].Tip == "More raids" && frame.Controls[2].Tip == null, "a tooltip goes to the control it covers");
+        Check(frame.Controls[2].Field == "scale" && frame.Controls[2].Key == "raidScale" && frame.Controls[2].ByValue, "the only field with a slider's value is its field");
+        Check(frame.Controls[3].Field == null, "two fields with the value: no field");
+        Check(frame.Controls[3].HasLabelRect && frame.Controls[3].LX == 10 && frame.Controls[3].X == 210, "a field keeps its label's rect");
+        Check(SettingsFields.Same("0.75", "0.75001") && !SettingsFields.Same("0.75", "0.76") && SettingsFields.Same("abc", "abc") && !SettingsFields.Same("abc", "abd"), "same values");
+        Writer.WriteSettingsWindow(new SettingsFile { PackageId = "a.mod", Folder = "A", Class = "AMod", File = "Mod_A_AMod.xml", Title = "A", Hash = "sha256:ab" }, frame);
         // Recording a window: a text field drawn with null text (Alpha Animals' search box,
         // 1.0.9 VM round) records "" and does not throw into the Mod's window.
         var drawn = SettingsWindow.Recorded(() =>
@@ -181,7 +202,12 @@ static class Tests
         Check(window.GetProperty("kind").GetString() == "settings-window", "window line: " + lines[7]);
         var win = window.GetProperty("context").GetProperty("window");
         var controls = win.GetProperty("controls");
-        Check(win.GetProperty("class").GetString() == "AMod" && win.GetProperty("full").GetBoolean() && controls.GetArrayLength() == 3, "window record");
+        Check(win.GetProperty("class").GetString() == "AMod" && win.GetProperty("full").GetBoolean() && controls.GetArrayLength() == 4, "window record");
+        Check(win.GetProperty("size")[0].GetInt32() == 864 && win.GetProperty("boxes")[0].GetProperty("kind").GetString() == "section" && win.GetProperty("boxes")[0].GetProperty("r")[3].GetInt32() == 200, "window size and boxes");
+        Check(controls[0].GetProperty("font").GetString() == "m" && controls[0].GetProperty("r")[1].GetInt32() == 50, "a heading's font and rect");
+        Check(controls[1].GetProperty("tip").GetString() == "More raids" && !controls[1].TryGetProperty("field", out _), "a control's tooltip");
+        Check(controls[2].GetProperty("field").GetString() == "scale" && controls[2].GetProperty("key").GetString() == "raidScale" && controls[2].GetProperty("default").GetString() == "1" && controls[2].GetProperty("byValue").GetBoolean(), "a control's settings field");
+        Check(controls[3].GetProperty("lr")[2].GetInt32() == 200 && controls[3].GetProperty("label").GetString() == "Count", "a field's label rect");
         Check(win.GetProperty("fileHash").GetString() == "sha256:ab", "window file hash");
         Check(!controls[0].TryGetProperty("value", out _) && controls[0].GetProperty("label").GetString() == "General", "a label has no value");
         Check(controls[2].GetProperty("kind").GetString() == "slider" && controls[2].GetProperty("value").GetString() == "0.75" && controls[2].GetProperty("max").GetString() == "2", "slider range");

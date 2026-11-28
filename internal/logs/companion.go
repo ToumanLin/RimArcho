@@ -378,13 +378,40 @@ type SettingsFile struct {
 }
 
 // SettingsControl is one thing a settings window drew (19 §2): a label, or a control
-// with its value and, for a slider, its range.
+// with its value and, for a slider, its range. Monitor 0.14.0 adds where it was drawn, its
+// tooltip and the settings field behind its value.
 type SettingsControl struct {
-	Kind  string `json:"kind"` // label, checkbox, radio, slider, text, number, button
+	Kind  string `json:"kind"` // label, checkbox, radio, slider, range, text, number, button, tab
 	Label string `json:"label,omitempty"`
 	Value string `json:"value,omitempty"`
 	Min   string `json:"min,omitempty"`
 	Max   string `json:"max,omitempty"`
+	// R is the control's rect (x, y, width, height) in the window's content coordinates, as
+	// if every scroll view were at its top; LR the rect of the label it took. Empty when
+	// Monitor did not record places.
+	R  []int `json:"r,omitempty"`
+	LR []int `json:"lr,omitempty"`
+	// In is 1 + the index (in SettingsWindow.Boxes) of the scroll view it was drawn in; 0 none.
+	In   int    `json:"in,omitempty"`
+	Font string `json:"font,omitempty"` // a label's font: m medium (a heading), t tiny; "" small
+	Dim  bool   `json:"dim,omitempty"`  // drawn greyed
+	Tip  string `json:"tip,omitempty"`
+	// Field is the settings field the value is (the Mod's settings object), Type its type
+	// (bool, int, float, string), Key the name ExposeData stores it under and Default its
+	// default there ("" when ExposeData does not say). ByValue: the field was found as the
+	// only one with the control's value, not by its address.
+	Field   string `json:"field,omitempty"`
+	Type    string `json:"type,omitempty"`
+	Key     string `json:"key,omitempty"`
+	Default string `json:"default,omitempty"`
+	ByValue bool   `json:"byValue,omitempty"`
+}
+
+// SettingsBox is a part of a settings window's layout that is not a control (19 §2).
+type SettingsBox struct {
+	Kind string `json:"kind"` // section (a frame), line (a separator), scroll (a scroll view's visible rect)
+	R    []int  `json:"r"`
+	In   int    `json:"in,omitempty"` // as SettingsControl.In
 }
 
 // SettingsWindow is what a Mod's settings window drew in the first frame after the player
@@ -396,6 +423,12 @@ type SettingsWindow struct {
 	// file, "" when Monitor did not record it (before 0.11.1, or it could not read the file).
 	FileHash string            `json:"fileHash,omitempty"`
 	Controls []SettingsControl `json:"controls"`
+	// Monitor 0.14.0: Size is the window's content size (width, height), Boxes its sections,
+	// separators and scroll views, AtClose a frame recorded after the player's last input and
+	// written as the window closed (FileHash is then the file as that closing wrote it).
+	Size    []int         `json:"size,omitempty"`
+	Boxes   []SettingsBox `json:"boxes,omitempty"`
+	AtClose bool          `json:"atClose,omitempty"`
 }
 
 // HugsLibPack is one HugsLib settings pack as Archo Monitor recorded it once start-up work

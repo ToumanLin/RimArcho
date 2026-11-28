@@ -102,25 +102,6 @@ type ModSettingsDetail struct {
 	Window *SettingsWindowView `json:"window,omitempty"`
 }
 
-// SettingsWindowView is a settings window as Archo Monitor saw it.
-type SettingsWindowView struct {
-	Seen string `json:"seen"` // the date it was seen
-	Full bool   `json:"full"` // false: the window drew more than Monitor keeps
-	// Older: the file differs from the file as the window opened (a value changed in that
-	// opening or here; app.ModSettingsFile.WindowOutdated), so the window's values may be
-	// out of date.
-	Older    bool        `json:"older"`
-	Controls []WindowRow `json:"controls"`
-}
-
-// WindowRow is one thing the window drew: a heading (Kind label), a button, or a control
-// with its value as text.
-type WindowRow struct {
-	Kind  string `json:"kind"`
-	Label string `json:"label"`
-	Text  string `json:"text"`
-}
-
 // SettingRow is one stored value as the page shows it.
 type SettingRow struct {
 	Key  string `json:"key"`
@@ -162,26 +143,38 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 		hugsLibDetail(d, f)
 		return d
 	}
-	if f.Window != nil {
-		d.Window = windowView(f.Window)
-		d.Window.Older = f.WindowOutdated()
-	}
 	if !f.Exists {
-		d.Notes = []string{T("no file yet: the Mod uses its defaults until its settings are changed in the game")}
-		if d.Window != nil {
-			d.Notes = append(d.Notes, T("the window part shows the game's window as it was when you last opened it"))
+		if f.Window != nil {
+			d.Window = windowView(f, nil, false)
 		}
+		d.Notes = []string{T("no file yet: the Mod uses its defaults until its settings are changed in the game")}
 		return d
 	}
 	sc, err := app.ReadSettingsFile(f.Path)
 	if err != nil {
 		d.Error = Tf("cannot read the file: %v", err)
+		if f.Window != nil {
+			d.Window = windowView(f, nil, false)
+		}
 		return d
 	}
+	if f.Window != nil {
+		d.Window = windowView(f, sc, f.WindowOutdated())
+	}
 	d.Type, d.Stored, d.Editable = sc.Class, len(sc.Values), true
+	// a value is named as the Mod's translations name it, where they do (app.SettingLabel)
+	keys := make([]string, len(sc.Values))
+	for i, v := range sc.Values {
+		keys[i] = v.Key
+	}
+	labels := sm.Labels(keys)
 	for _, v := range sc.Values {
-		d.Values = append(d.Values, SettingRow{Key: v.Key, Kind: v.Kind, Text: SettingText(v), Fixed: !v.Simple(),
-			Edit: app.ConfigEditor(v).Kind, Value: v.Value, Stored: true})
+		row := SettingRow{Key: v.Key, Kind: v.Kind, Text: SettingText(v), Fixed: !v.Simple(),
+			Edit: app.ConfigEditor(v).Kind, Value: v.Value, Stored: true}
+		if l, ok := labels[v.Key]; ok {
+			row.Key, row.Name, row.Help = l.Label, v.Key, l.Tip
+		}
+		d.Values = append(d.Values, row)
 	}
 	if len(sc.Values) == 0 {
 		d.Notes = append(d.Notes, T("the file stores no value: every value is at its default"))
@@ -190,9 +183,6 @@ func ModSettingsFileDetail(sm *app.ModSettingsMod, class string) *ModSettingsDet
 	}
 	if !sc.Simple {
 		d.Notes = append(d.Notes, T("lists, dictionaries and nested values are shown as counts"))
-	}
-	if d.Window != nil {
-		d.Notes = append(d.Notes, T("the window part shows the game's window as it was when you last opened it"))
 	}
 	d.About = append(d.About, T("on/off, numbers and text change here while the game is closed; the file is backed up first"))
 	return d
@@ -281,14 +271,6 @@ func SettingsWriteText(w *app.SettingsWrite, label, now string) string {
 	return msg
 }
 
-func windowView(w *app.SeenSettingsWindow) *SettingsWindowView {
-	v := &SettingsWindowView{Seen: LongDate(w.Seen), Full: w.Full, Controls: []WindowRow{}}
-	for _, c := range w.Controls {
-		v.Controls = append(v.Controls, WindowRow{Kind: c.Kind, Label: c.Label, Text: WindowText(c)})
-	}
-	return v
-}
-
 // WindowLabel is a label the game drew without its own trailing colon ("Search:"), for
 // surfaces that add one after it.
 func WindowLabel(s string) string {
@@ -296,7 +278,7 @@ func WindowLabel(s string) string {
 }
 
 // WindowText is a control's value as shown: on/off, a chosen choice, a slider's value and
-// range, text in quotes; "" for headings and buttons.
+// range, text in quotes; "" for headings, buttons and tabs.
 func WindowText(c logs.SettingsControl) string {
 	switch c.Kind {
 	case "checkbox":
@@ -314,6 +296,12 @@ func WindowText(c logs.SettingsControl) string {
 			return Tf("%s (%s to %s)", c.Value, c.Min, c.Max)
 		}
 		return c.Value
+	case "range":
+		v := strings.Replace(c.Value, "~", " – ", 1)
+		if c.Min != "" {
+			return Tf("%s (%s to %s)", v, c.Min, c.Max)
+		}
+		return v
 	case "text":
 		return `"` + c.Value + `"`
 	case "number":

@@ -18,7 +18,7 @@ func TestEditConfigBytes(t *testing.T) {
 		"    <names>\r\n      <li>a</li>\r\n    </names>\r\n  </ModSettings>\r\n</SettingsBlock>\r\n"
 	raw := []byte(file)
 	edit := func(ed SettingEdit) (string, *SettingChange, error) {
-		out, ch, err := editConfig(raw, ed)
+		out, ch, err := editConfig(raw, nil, ed)
 		return string(out), ch, err
 	}
 	for _, c := range []struct {

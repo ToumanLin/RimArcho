@@ -27,6 +27,27 @@ func (m *model) modSettingsPanel() tea.Cmd {
 	return nil
 }
 
+// windowLine is one thing the game's window drew, in its words: a heading, a button in
+// brackets, the open tab between rules (the others are left out), else label and value.
+func windowLine(c view.WindowRow) string {
+	switch c.Kind {
+	case "label":
+		return "    " + c.Label + "\n"
+	case "button":
+		return "    [" + c.Label + "]\n"
+	case "tab":
+		if c.Value != "True" {
+			return ""
+		}
+		return "    ── " + c.Label + " ──\n"
+	}
+	label := view.WindowLabel(c.Label)
+	if c.Note != "" {
+		label += " " + c.Note
+	}
+	return "    " + label + ": " + c.Text + "\n"
+}
+
 // modSettingsText is the page as panel text.
 func modSettingsText(l *app.ModSettingsList) string {
 	var b strings.Builder
@@ -60,14 +81,7 @@ func modSettingsText(l *app.ModSettingsList) string {
 						fmt.Fprintf(&b, "    … %d\n", len(w.Controls)-settingsShown)
 						break
 					}
-					switch c.Kind {
-					case "label":
-						fmt.Fprintf(&b, "    %s\n", c.Label)
-					case "button":
-						fmt.Fprintf(&b, "    [%s]\n", c.Label)
-					default:
-						fmt.Fprintf(&b, "    %s: %s\n", view.WindowLabel(c.Label), c.Text)
-					}
+					b.WriteString(windowLine(c))
 				}
 			}
 			switch {
