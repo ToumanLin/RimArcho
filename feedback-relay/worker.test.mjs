@@ -485,12 +485,12 @@ test("timings: a slow check's timings become a comment on the one fixed issue", 
 const TIMINGS_DETAIL = {
   version: "1.1.6", os: "Windows 11 Pro 25H2 (26200.6899)", game: "1.7", active_mods: 572, total_mods: 573, automatic: false, priority: "normal", wall_ms: 75400,
   phases: { spawn: 90, boot: 140, open: 60, read: 33, defs: 1000, patches: 43800, harmony: 2900, cache: 2, save: 507, refs: 11, exit: 40, lock: 26000, ui: 20, other: 800 },
-  run: { cold: true, first: true, list: "changed", mods_read: 572, mods_cached: 1, workers: 8, gc_ms: 9000, peak_heap_mb: 290 },
+  run: { cold: true, first: true, list: "changed", mods_read: 572, mods_cached: 1, workers: 8, gc_ms: 9000, peak_heap_mb: 290, mem_limit_mb: 1024 },
   patches: {
     ops: 7495, nodes: 2100000, too_slow: 2, parse_ms: 3000, sim_ms: 38000, facts_ms: 2800,
     slowest: [
       { ms: 12100.4, pkg: "some.mod", ws: "2009463077", class: "PatchOperationReplace", xpath: 'Defs/ThingDef[@Name="BaseX"]/comps', file: "1.6/Patches/A.xml" },
-      { ms: 900, pkg: "other.mod", class: "XmlExtensions.PatchOperationSafeAdd", xpath: "Defs/*", file: "Patches/65b030573044/B.xml", too_slow: true },
+      { ms: 900, pkg: "other.mod", class: "XmlExtensions.PatchOperationSafeAdd", xpath: "Defs/*", file: "Patches/65b030573044/B.xml", too_slow: true, inner_ms: 880.5, ops: 41, slow_xpath: '//li[@Class="X"]', slow_ms: 610 },
     ],
   },
   harmony: { dlls: 340, cached: 300, patches: 4100, methods: 3600, slowest: [{ ms: 800, pkg: "some.mod", ws: "2009463077", file: "1.6/Assemblies/X.dll" }] },
@@ -510,6 +510,7 @@ test("timings: 1.1.6's detail is kept, bounded, and named in the summary line", 
   assert.deepEqual(Object.keys(t), ["version", "os", "game", "active_mods", "total_mods", "automatic", "priority", "wall_ms", "phases", "run", "patches", "harmony", "cpu", "cpu_threads", "ram_gb", "disk"]);
   assert.equal(t.patches.slowest[1].file, "Patches/65b030573044/B.xml");
   assert.equal(t.patches.slowest[1].too_slow, true);
+  assert.deepEqual([t.run.mem_limit_mb, t.patches.slowest[1].inner_ms, t.patches.slowest[1].ops, t.patches.slowest[1].slow_xpath, t.patches.slowest[1].slow_ms], [1024, 880.5, 41, '//li[@Class="X"]', 610], "the memory limit and an operation's inner time (1.1.7)");
 });
 
 test("timings: bounds on every new field; paths and accounts never pass", () => {
@@ -520,7 +521,7 @@ test("timings: bounds on every new field; paths and accounts never pass", () => 
     run: { ...TIMINGS_DETAIL.run, list: long, workers: -1, gc_ms: 1e12, user: "me", steam_id: "7656119" },
     patches: {
       ops: 1.5, nodes: 3, too_slow: "2",
-      slowest: [...Array(15)].map((_, i) => ({ ms: 15 - i, pkg: "p" + i, ws: "12a", class: "Bad Class!", xpath: "Defs/" + long, file: "Patches/" + i + ".xml" }))
+      slowest: [...Array(15)].map((_, i) => ({ ms: 15 - i, pkg: "p" + i, ws: "12a", class: "Bad Class!", xpath: "Defs/" + long, slow_xpath: "//" + long, inner_ms: -1, ops: 1.5, file: "Patches/" + i + ".xml" }))
         .concat([{ ms: 1, pkg: "x", file: "C:\\Users\\me\\Mods\\A.xml", xpath: 'Defs/X[@a="D:\\Games"]' }]),
     },
     harmony: { dlls: 1, slowest: [
@@ -540,6 +541,8 @@ test("timings: bounds on every new field; paths and accounts never pass", () => 
   assert.equal(t.patches.slowest[0].ws, undefined);
   assert.equal(t.patches.slowest[0].class, undefined);
   assert.equal([...t.patches.slowest[0].xpath].length, 300);
+  assert.equal([...t.patches.slowest[0].slow_xpath].length, 300);
+  assert.deepEqual([t.patches.slowest[0].inner_ms, t.patches.slowest[0].ops], [undefined, undefined]);
   assert.deepEqual(t.harmony.slowest.map((d) => [d.pkg, d.file]), [["a", undefined], ["b", undefined], ["c", undefined], ["d", "Assemblies/D.dll"], ["e", "E.dll"]], "at most 5 DLLs; paths outside the Mod dropped");
   const s = JSON.stringify(t);
   for (const banned of ["Users", "me\\", "7656119", "Combat Extended", ":\\", "home/"]) assert.ok(!s.includes(banned), banned);

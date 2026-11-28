@@ -11,7 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 16 §8.9, §2.14: automatic checks run in the background mode (low priority, two threads);
+// 16 §8.9, §2.14: automatic checks run in the background mode (low priority, a few threads);
 // check again does not. analysis.auto "save" checks on Save and on entering Can it run
 // while the findings are stale, never after edits (not even after a visit to Can it run);
 // "off" checks only on the button.

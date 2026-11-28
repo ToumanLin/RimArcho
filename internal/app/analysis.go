@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,14 +16,27 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
-// AnalyzeMemoryLimit is the soft heap cap of the `archo analyze` child (18 §2 target:
-// peak ≤ 400 MB). M3 measurement: 310 MB peak working set on 482 active mods.
-const AnalyzeMemoryLimit = 300 << 20
+// AnalyzeMemoryLimit is the soft memory limit of the `archo analyze` child on a computer
+// with ram bytes of physical memory (0: unknown), 05 §3. A big list's merged document
+// alone is past a small limit (6 million nodes are 260 MiB before their text), and then
+// the collector runs without pause for the whole check (18 §2). The limit caps what the
+// child may keep, not what it uses: a small list stays small under any of them.
+func AnalyzeMemoryLimit(ram int64) int64 {
+	const gib = 1 << 30
+	switch {
+	case ram < 7*gib+gib/2: // under 8 GB as sold, and unknown
+		return 512 << 20
+	case ram < 30*gib:
+		return 1 << 30
+	}
+	return 1536 << 20
+}
 
 // ModDir is where an instance's files are (links resolved).
 func (ix *Index) ModDir(m *store.Mod) string {
@@ -222,7 +236,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	rp := checkReport(h.ID(), out.Stats, func(inst string) string { return ws[inst] })
-	rp.OpenMs, rp.List, rp.Workers = a.OpenedIn.Milliseconds(), list, in.Workers
+	rp.OpenMs, rp.List, rp.Workers, rp.MemLimitMB = a.OpenedIn.Milliseconds(), list, in.Workers, memLimitMB()
 	if rp.Workers <= 0 {
 		rp.Workers = min(max(2, runtime.NumCPU()), 8) // analyze.Run's default
 	}
@@ -444,10 +458,26 @@ func (a *App) EnsureAnalysis(progress func(string)) (*AnalysisState, error) {
 }
 
 // SetAnalyzeLimits applies the analysis child's memory settings.
-func SetAnalyzeLimits() { debug.SetMemoryLimit(AnalyzeMemoryLimit) }
+func SetAnalyzeLimits() { debug.SetMemoryLimit(AnalyzeMemoryLimit(machine.TotalRAM())) }
 
-// BackgroundWorkers is how many threads an automatic check uses (16 §8.9).
-const BackgroundWorkers = 2
+// memLimitMB is this process's soft memory limit in MiB (0: none).
+func memLimitMB() int {
+	l := debug.SetMemoryLimit(-1)
+	if l == math.MaxInt64 {
+		return 0
+	}
+	return int(l >> 20)
+}
+
+// BackgroundWorkers is how many threads an automatic check uses on a computer with
+// threads logical processors (16 §8.9): two while a game runs, else a quarter of them,
+// at least two and at most four.
+func BackgroundWorkers(threads int, gameRunning bool) int {
+	if gameRunning {
+		return 2
+	}
+	return max(2, min(4, threads/4))
+}
 
 // SetAnalyzeBackground makes this process an automatic check's (`analyze --background`,
 // 16 §8.9): below normal priority with EcoQoS on Windows (nice 10 elsewhere), at most
@@ -455,7 +485,18 @@ const BackgroundWorkers = 2
 // takes longer while it stays out of the way of the game and the window.
 func (a *App) SetAnalyzeBackground() {
 	lowerPriority()
-	runtime.GOMAXPROCS(BackgroundWorkers)
-	a.AnalyzeWorkers = BackgroundWorkers
+	n := BackgroundWorkers(runtime.NumCPU(), a.anyGameRunning())
+	runtime.GOMAXPROCS(n)
+	a.AnalyzeWorkers = n
 	a.AnalyzeBackground = true // its check row says automatic
+}
+
+// anyGameRunning reports whether a RimWorld process runs, of any installation (tests:
+// whether GameProbe finds this environment's).
+func (a *App) anyGameRunning() bool {
+	if a.GameProbe != nil {
+		g, _ := a.GameRunning()
+		return g != nil
+	}
+	return len(gameProcesses()) > 0
 }

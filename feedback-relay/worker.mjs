@@ -411,10 +411,10 @@ const TIMINGS_FIELDS = {
   ram_gb: "int",
   disk: "str",
 };
-const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", gc_ms: "int", peak_heap_mb: "int" };
+const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", gc_ms: "int", peak_heap_mb: "int", mem_limit_mb: "int" };
 const TIMINGS_PATCHES = { ops: "int", nodes: "int", too_slow: "int", parse_ms: "int", sim_ms: "int", facts_ms: "int" };
 const TIMINGS_HARMONY = { dlls: "int", cached: "int", patches: "int", methods: "int" };
-const TIMINGS_OP = { ms: "ms", pkg: "pkg", ws: "ws", class: "class", xpath: "xpath", file: "file", too_slow: "bool" };
+const TIMINGS_OP = { ms: "ms", pkg: "pkg", ws: "ws", class: "class", xpath: "xpath", file: "file", too_slow: "bool", inner_ms: "ms", ops: "int", slow_xpath: "xpath", slow_ms: "ms" };
 const TIMINGS_DLL = { ms: "ms", pkg: "pkg", ws: "ws", file: "file", cached: "bool" };
 const TIMINGS_PHASE = /^[a-z]{1,16}$/;
 const TIMINGS_MAX_PHASES = 20;

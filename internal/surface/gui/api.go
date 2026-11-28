@@ -2002,7 +2002,7 @@ func (s *API) analysisInputsLocked() string {
 func (s *API) startAnalyze() bool { return s.startAnalyzeOf("", false) }
 
 // startAnalyzeOf analyses a list by name ("" the open one); background marks an automatic
-// check, which runs at low priority on two threads (app.SetAnalyzeBackground, 16 §8.9).
+// check, which runs at low priority on a few threads (app.SetAnalyzeBackground, 16 §8.9).
 // s.mu is held.
 func (s *API) startAnalyzeOf(list string, background bool) bool {
 	if s.needsClosed || s.busy["analyze"] {

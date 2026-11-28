@@ -25,7 +25,7 @@ type Timings struct {
 	Game      string `json:"game,omitempty"` // the game version ("1.6")
 	Active    int    `json:"active_mods"`
 	Total     int    `json:"total_mods"`
-	Automatic bool   `json:"automatic"` // an automatic check: low priority, two threads (16 §8.9)
+	Automatic bool   `json:"automatic"` // an automatic check: low priority, few threads (16 §8.9)
 	Priority  string `json:"priority"`  // low (automatic) or normal (the player asked)
 	WallMs    int64  `json:"wall_ms"`   // from the start of the check to the prompt
 	// Phases tile the wall time in order; other is what no phase covers
@@ -117,6 +117,7 @@ type TimingRun struct {
 	Workers    int    `json:"workers"`
 	GCMs       int64  `json:"gc_ms"` // the garbage collector's CPU time
 	PeakHeapMB int    `json:"peak_heap_mb"`
+	MemLimitMB int    `json:"mem_limit_mb,omitempty"` // the check's soft memory limit
 }
 
 // TimingPatches is the patch layer: its size, its parts and its slowest operations.
@@ -139,7 +140,17 @@ type TimingOp struct {
 	XPath   string  `json:"xpath,omitempty"` // at most XPathMax characters
 	File    string  `json:"file"`            // relative to the Mod's folder
 	TooSlow bool    `json:"too_slow,omitempty"`
+	// InnerMs: the part of Ms spent in the operations nested in this one; Ops: how many
+	// operations ran, this one included (above 1 only); SlowXPath: the nested XPath whose
+	// single evaluation took longest (SlowMs), at most SlowXPathMax characters
+	InnerMs   float64 `json:"inner_ms,omitempty"`
+	Ops       int     `json:"ops,omitempty"`
+	SlowXPath string  `json:"slow_xpath,omitempty"`
+	SlowMs    float64 `json:"slow_ms,omitempty"`
 }
+
+// SlowXPathMax is the longest nested XPath a report carries, in characters.
+const SlowXPathMax = 200
 
 // XPathMax is the longest XPath a report carries, in characters.
 const XPathMax = 300
@@ -196,6 +207,7 @@ func (t *Timings) Scrub(home string, local ...string) {
 		for i := range t.Patches.Slowest {
 			o := &t.Patches.Slowest[i]
 			o.Pkg, o.WS, o.Class, o.XPath, o.File = clean(o.Pkg), clean(o.WS), clean(o.Class), clean(clip(o.XPath, XPathMax)), file(o.File)
+			o.SlowXPath = clean(clip(o.SlowXPath, SlowXPathMax))
 		}
 	}
 	if t.Harmony != nil {

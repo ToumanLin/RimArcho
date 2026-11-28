@@ -1,7 +1,8 @@
 // Package xdoc is a compact, mutable XML node store for the Patch simulation (17 §6
 // item 2): nodes live in chunked arenas linked by int32 indices, element and attribute
 // names are interned, and text is appended to fixed-size pages. It implements
-// xpath.NodeNavigator, so antchfx/xpath evaluates expressions over it directly.
+// xpath.NodeNavigator, so antchfx/xpath evaluates expressions over it directly; the
+// XPath that patches commonly write it evaluates itself (Fast, Index: 05 §5.2).
 //
 // Parsing follows the game's LoadableXmlAsset: comments, processing instructions and
 // whitespace-only text are dropped.
@@ -52,9 +53,9 @@ type Doc struct {
 
 	// Lines maps element index → source line, when the document was built with lines.
 	Lines map[int32]int32
-	// OnTouch, if set, is called before p's child list or n's attributes change (index
-	// invalidation); attr is the attribute name for attribute changes, else -1.
-	OnTouch func(p, n int32, attr int32)
+	// ix, if set, is told before p's child list, n's attributes or a text node's text
+	// change (EnableIndex).
+	ix *Index
 
 	// steps counts the navigator moves of the evaluation SelectLimit is running; limit is
 	// its budget (0: none).
@@ -316,8 +317,8 @@ func (d *Doc) RemoveAttr(i int32, name string) bool {
 }
 
 func (d *Doc) touch(p, n, attr int32) {
-	if d.OnTouch != nil {
-		d.OnTouch(p, n, attr)
+	if d.ix != nil {
+		d.ix.touch(p, n, attr)
 	}
 }
 
@@ -439,6 +440,7 @@ func (d *Doc) Normalize(p int32) {
 		}
 		if cn.kind == KindText && d.at(nx).kind == KindText {
 			s := d.Text(c) + d.Text(nx)
+			d.touch(p, c, -1)
 			off := d.putText(s)
 			cn = d.at(c)
 			cn.textOff, cn.textLen = off, uint32(len(s))

@@ -34,6 +34,7 @@ type CheckReport struct {
 	Workers    int    `json:"workers"`
 	GCMs       int64  `json:"gc_ms"` // CPU time of the garbage collector during the check
 	PeakHeapMB int    `json:"peak_heap_mb"`
+	MemLimitMB int    `json:"mem_limit_mb"` // the process's soft memory limit (AnalyzeMemoryLimit)
 
 	Ops            int        `json:"ops"`
 	Nodes          int        `json:"nodes"`
@@ -57,6 +58,12 @@ type CheckOp struct {
 	XPath   string `json:"xpath,omitempty"`
 	File    string `json:"file"`
 	TooSlow bool   `json:"too_slow,omitempty"`
+	// InnerUs: the part of Us spent in nested operations; Ops: operations run, this one
+	// included; SlowXPath: the nested XPath whose single evaluation took longest (SlowUs)
+	InnerUs   int64  `json:"inner_us,omitempty"`
+	Ops       int    `json:"ops,omitempty"`
+	SlowXPath string `json:"slow_xpath,omitempty"`
+	SlowUs    int64  `json:"slow_us,omitempty"`
 }
 
 // CheckDLL is one of the slowest DLLs of the Harmony layer.
@@ -77,7 +84,8 @@ func checkReport(row int64, s analyze.Stats, ws func(string) string) CheckReport
 		HarmonyPatches: s.HarmonyPatches, HarmonyTargets: s.HarmonyTargets}
 	for _, o := range s.SlowestOps {
 		r.SlowestOps = append(r.SlowestOps, CheckOp{Us: o.Dur.Microseconds(), Pkg: o.Pkg, WS: ws(o.Instance),
-			Class: o.Class, XPath: o.XPath, File: slashed(o.File), TooSlow: o.TooSlow})
+			Class: o.Class, XPath: o.XPath, File: slashed(o.File), TooSlow: o.TooSlow,
+			InnerUs: o.Inner.Microseconds(), Ops: o.Ops, SlowXPath: o.SlowXPath, SlowUs: o.SlowDur.Microseconds()})
 	}
 	for _, d := range s.SlowestDLLs {
 		r.SlowestDLLs = append(r.SlowestDLLs, CheckDLL{Us: d.Dur.Microseconds(), Pkg: d.Pkg, WS: ws(d.Instance),

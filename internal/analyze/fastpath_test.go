@@ -7,8 +7,10 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/xdoc"
 )
 
-// TestFastPathMatchesEngine: every expression the defName/@Name fast path takes selects the
-// same nodes, in the same order, as the XPath engine on the whole document (05 §5.2).
+// TestFastPathMatchesEngine: the defName / @Name shapes are in the document's own XPath
+// subset, go through the Def index, and select the same nodes, in the same order, as the
+// XPath engine on the whole document (05 §5.2). xdoc's TestFastMatchesEngine covers the
+// subset at large.
 func TestFastPathMatchesEngine(t *testing.T) {
 	body := `<ThingDef Name="BaseA" Abstract="True"><statBases><Mass>1</Mass></statBases></ThingDef>
 <ThingDef ParentName="BaseA"><defName>A</defName><label>a</label><comps><li Class="C1"/><li Class="C2"/></comps></ThingDef>
@@ -48,8 +50,8 @@ func TestFastPathMatchesEngine(t *testing.T) {
 		"Defs/ThingDef[defName=\"A\"\n or defName=\"B\"]",
 	}
 	for _, x := range fast {
-		if s.plan(x) == nil {
-			t.Errorf("%s: no fast plan", x)
+		if s.fastOf(x) == nil {
+			t.Errorf("%s: outside the subset", x)
 			continue
 		}
 		for _, one := range []bool{false, true} {
@@ -58,32 +60,13 @@ func TestFastPathMatchesEngine(t *testing.T) {
 				t.Fatal(err)
 			}
 			want, _ := doc.Select(e, doc.Root(), one)
-			got, _ := s.fastSelect(s.plan(x), one)
-			if fmt.Sprint(got) != fmt.Sprint(want) {
-				t.Errorf("%s (one=%v): fast %v, engine %v", x, one, got, want)
+			got, err := doc.SelectFast(s.fastOf(x), one, 0)
+			if err != nil || fmt.Sprint(got) != fmt.Sprint(want) {
+				t.Errorf("%s (one=%v): fast %v (%v), engine %v", x, one, got, err, want)
 			}
 		}
 	}
-	slow := []string{
-		`Defs/ThingDef[defName="A" and defName="B"]`,
-		`Defs/ThingDef[defName="A" or label="b"]`,
-		`Defs/ThingDef[(defName="A" or defName="B")]`,
-		`Defs/ThingDef[defName="A" or defName="B"]/../RecipeDef`,
-		`Defs/ThingDef[defName="A" or defName="B"] | Defs/RecipeDef`,
-		`Defs/ThingDef[defName="A" or]`,
-		`Defs/ThingDef[defName="A" or defName="B" or]`,
-	}
-	for _, x := range slow {
-		if s.plan(x) != nil {
-			t.Errorf("%s: took the fast path", x)
-		}
-	}
-	// `*` is Defs only while Defs is the document's one element
-	doc.AppendChild(doc.Root(), doc.NewElement("Other"))
-	if p := s.plan(`*/ThingDef[defName="B"]`); s.usable(p) {
-		t.Error("*/ used the index with a second top-level element")
-	}
-	if p := s.plan(`Defs/ThingDef[defName="B"]`); !s.usable(p) {
-		t.Error("Defs/ lost the index with a second top-level element")
+	if s.ix.Hits == 0 || s.ix.Builds != 1 {
+		t.Errorf("index: %d keyed lookups, %d builds; want lookups and one build", s.ix.Hits, s.ix.Builds)
 	}
 }

@@ -113,15 +113,22 @@ func slowCheckTimings(a *app.App, clock *app.CheckClock, wall time.Duration) (fe
 	t.Phases = checkTimeline(clock, r, p, rep, wall)
 	if hasReport {
 		t.Run = &feedback.TimingRun{Cold: clock.First || rep.List != "same", First: clock.First, List: rep.List,
-			ModsRead: rep.ModsRead, ModsCached: rep.ModsCached, Workers: rep.Workers, GCMs: rep.GCMs, PeakHeapMB: rep.PeakHeapMB}
+			ModsRead: rep.ModsRead, ModsCached: rep.ModsCached, Workers: rep.Workers, GCMs: rep.GCMs, PeakHeapMB: rep.PeakHeapMB, MemLimitMB: rep.MemLimitMB}
 		pt := &feedback.TimingPatches{Ops: rep.Ops, Nodes: rep.Nodes, TooSlow: rep.TooSlow, ParseMs: rep.PatchParseMs,
 			SimMs: rep.PatchSimMs, FactsMs: max(0, p.Ms("patches")-rep.PatchParseMs-rep.PatchSimMs)}
 		for _, o := range rep.SlowestOps {
 			if o.Us < 50 { // rounds to 0.0 ms: says nothing
 				continue
 			}
-			pt.Slowest = append(pt.Slowest, feedback.TimingOp{Ms: usMs(o.Us), Pkg: o.Pkg, WS: o.WS, Class: o.Class,
-				XPath: o.XPath, File: o.File, TooSlow: o.TooSlow})
+			op := feedback.TimingOp{Ms: usMs(o.Us), Pkg: o.Pkg, WS: o.WS, Class: o.Class,
+				XPath: o.XPath, File: o.File, TooSlow: o.TooSlow}
+			if o.Ops > 1 { // an operation with others inside: where its time went
+				op.InnerMs, op.Ops = usMs(o.InnerUs), o.Ops
+				if o.SlowUs >= 50 {
+					op.SlowXPath, op.SlowMs = o.SlowXPath, usMs(o.SlowUs)
+				}
+			}
+			pt.Slowest = append(pt.Slowest, op)
 		}
 		t.Patches = pt
 		h := &feedback.TimingHarmony{DLLs: rep.DLLs, Cached: rep.DLLsCached, Patches: rep.HarmonyPatches, Methods: rep.HarmonyTargets}

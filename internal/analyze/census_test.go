@@ -81,6 +81,46 @@ func TestXPathCensus(t *testing.T) {
 	counts := map[string]int{}
 	shapes := map[string]int{}
 	mods := map[string]map[string]bool{}
+	files := eachXPath(root, func(mod, x string) {
+		var k string
+		if _, err := s.compile(x); err != nil {
+			k = "compile error"
+		} else if s.fastOf(x) != nil {
+			k = "FAST"
+		} else {
+			k = bucket(x)
+			shapes[k+"  ::  "+shapeOf(x)]++
+		}
+		counts[k]++
+		if mods[k] == nil {
+			mods[k] = map[string]bool{}
+		}
+		mods[k][mod] = true
+	})
+	type kv struct {
+		K string
+		N int
+	}
+	var top []kv
+	for k, n := range shapes {
+		top = append(top, kv{k, n})
+	}
+	sort.Slice(top, func(i, j int) bool { return top[i].N > top[j].N })
+	if len(top) > 60 {
+		top = top[:60]
+	}
+	modCount := map[string]int{}
+	for k, m := range mods {
+		modCount[k] = len(m)
+	}
+	out, _ := json.MarshalIndent(map[string]any{"files": files, "counts": counts, "mods": modCount, "top_shapes": top}, "", " ")
+	os.WriteFile(os.Getenv("CENSUS_OUT"), out, 0o644)
+	t.Logf("%s", out[:min(len(out), 3000)])
+}
+
+// eachXPath calls fn with every non-empty <xpath> text in the .xml files of the Patches
+// folders under root (mod: the first folder below root) and returns how many files it read.
+func eachXPath(root string, fn func(mod, xpath string)) int {
 	files := 0
 	filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() || !strings.EqualFold(filepath.Ext(p), ".xml") {
@@ -125,50 +165,13 @@ func TestXPathCensus(t *testing.T) {
 			case xml.EndElement:
 				if v.Name.Local == "xpath" && in {
 					in = false
-					x := strings.TrimSpace(sb.String())
-					if x == "" {
-						continue
+					if x := strings.TrimSpace(sb.String()); x != "" {
+						fn(parts[0], x)
 					}
-					var k string
-					if _, err := s.compile(x); err != nil {
-						k = "compile error"
-					} else if p := s.plan(x); p != nil {
-						if p.alts != nil {
-							k = "FAST or"
-						} else {
-							k = "FAST single"
-						}
-					} else {
-						k = bucket(x)
-						shapes[k+"  ::  "+shapeOf(x)]++
-					}
-					counts[k]++
-					if mods[k] == nil {
-						mods[k] = map[string]bool{}
-					}
-					mods[k][parts[0]] = true
 				}
 			}
 		}
 		return nil
 	})
-	type kv struct {
-		K string
-		N int
-	}
-	var top []kv
-	for k, n := range shapes {
-		top = append(top, kv{k, n})
-	}
-	sort.Slice(top, func(i, j int) bool { return top[i].N > top[j].N })
-	if len(top) > 60 {
-		top = top[:60]
-	}
-	modCount := map[string]int{}
-	for k, m := range mods {
-		modCount[k] = len(m)
-	}
-	out, _ := json.MarshalIndent(map[string]any{"files": files, "counts": counts, "mods": modCount, "top_shapes": top}, "", " ")
-	os.WriteFile(os.Getenv("CENSUS_OUT"), out, 0o644)
-	t.Logf("%s", out[:min(len(out), 3000)])
+	return files
 }

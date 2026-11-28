@@ -93,6 +93,10 @@ func (d *Doc) Build(parent int32, evs []Event, skipRoot, keepLines bool) (tops [
 	if keepLines && d.Lines == nil {
 		d.Lines = map[int32]int32{}
 	}
+	if d.ix != nil {
+		d.ix.built = false // linked without touch: the next query indexes again
+		d.ix.gen++
+	}
 	stack := []int32{parent}
 	depth := 0
 	for _, ev := range evs {

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/antchfx/xpath"
 
@@ -27,6 +28,14 @@ type topOp struct {
 	slowXPath string
 
 	allocFrom, allocTo int32 // node indices allocated by this operation
+
+	// For the slow-check report: the time inside the operations nested in this one
+	// (the rest is its own), how many operations ran in all, and the XPath whose single
+	// evaluation took longest.
+	innerDur  time.Duration
+	ops       int
+	worstDur  time.Duration
+	worstExpr string
 }
 
 // guard is the protection an operation runs under.
@@ -51,10 +60,21 @@ type sim struct {
 	activePkg map[string]bool
 	activeNm  map[string]bool
 	cache     map[string]*xpath.Expr
-	plans     map[string]*fastPlan
-	ix        defIndex
+	fast      map[string]*xdoc.Fast
+	memo      map[string]memoEntry
+	memoGen   uint64
+	ix        *xdoc.Index
 	evals     int
-	guards    map[*Op]guard
+	// engineEvals: evaluations the XPath engine did; memoHits: answered from memo
+	engineEvals, memoHits int
+	// steps: nodes visited and navigator moves of every evaluation together
+	steps int64
+	plans map[string]*fastPlan
+	// engineOnly sends every expression to the engine (tests); verify, if set, gets each
+	// evaluation's result from both evaluators, and the simulation follows the engine's
+	engineOnly bool
+	verify     func(expr string, one bool, got, want []xdoc.Ref, gotErr, wantErr error)
+	guards     map[*Op]guard
 	// maxSteps overrides the evaluation budget (tests); 0 uses evalBudget.
 	maxSteps int64
 
@@ -63,6 +83,7 @@ type sim struct {
 	skippedOf map[string][]content.Skipped
 
 	cur      *topOp
+	depth    int                          // of apply inside the top-level operation
 	contests map[string]map[*Mod][]*topOp // node key → mods that Replace/Remove it
 	targets  map[*topOp]map[string]bool   // top-level defs touched
 	// openTouch: the operation touched a def from outside any guard (ReasonGuarded)
@@ -85,8 +106,8 @@ var errTooSlow = errors.New("xpath evaluation too slow")
 // (`[last()]`, `position()`, `following::`, `count(//…)`, an absolute path inside a
 // predicate) cost candidates × document and go past it on a large list.
 const (
-	EvalStepsMin     = 100_000_000
-	EvalStepsPerNode = 20
+	EvalStepsMin     = 20_000_000
+	EvalStepsPerNode = 10
 )
 
 // budget is the step budget of an evaluation on the document as it is now.
@@ -99,16 +120,14 @@ func (s *sim) budget() int64 {
 
 func newSim(doc *xdoc.Doc, root int32, active []*Mod, mm string, folders map[string][]string) *sim {
 	s := &sim{doc: doc, root: root, mm: mm, folderOf: folders, activePkg: map[string]bool{}, activeNm: map[string]bool{},
-		cache: map[string]*xpath.Expr{}, plans: map[string]*fastPlan{}, guards: map[*Op]guard{},
+		cache: map[string]*xpath.Expr{}, fast: map[string]*xdoc.Fast{}, plans: map[string]*fastPlan{}, memo: map[string]memoEntry{}, guards: map[*Op]guard{},
 		contests: map[string]map[*Mod][]*topOp{}, targets: map[*topOp]map[string]bool{}, openTouch: map[*topOp]bool{}}
 	for _, m := range active {
 		s.activePkg[m.Pkg] = true
 		s.activeNm[m.Name] = true
 	}
-	s.ix.doc, s.ix.root = doc, root
-	s.ix.nameID, s.ix.defNameID = doc.Names().ID("Name"), doc.Names().ID("defName")
-	s.ix.dirty = true
-	doc.OnTouch = s.ix.touch
+	s.ix = doc.EnableIndex(root)
+	s.verify, s.engineOnly, s.maxSteps = testVerify, testEngineOnly, testMaxSteps
 	return s
 }
 
@@ -125,6 +144,13 @@ func (s *sim) run(t *topOp) {
 }
 
 func (s *sim) apply(o *Op, g guard) (bool, error) {
+	// the time of the operations directly inside the top-level one is its inner time
+	if s.depth++; s.depth == 2 {
+		t0 := time.Now()
+		defer func() { s.cur.innerDur += time.Since(t0) }()
+	}
+	defer func() { s.depth-- }()
+	s.cur.ops++
 	o.ran = true
 	if o.success == "Always" {
 		g.always = true
@@ -169,11 +195,10 @@ func (s *sim) selectNodes(o *Op, one bool) ([]xdoc.Ref, error) {
 		return nil, err
 	}
 	s.evals++
-	var out []xdoc.Ref
-	if p := s.plan(o.XPath); s.usable(p) {
-		out, err = s.fastSelect(p, one)
-	} else {
-		out, err = s.doc.SelectLimit(e, s.doc.Root(), one, s.budget())
+	t0 := time.Now()
+	out, err := s.eval(o.XPath, e, one)
+	if d := time.Since(t0); d > s.cur.worstDur {
+		s.cur.worstDur, s.cur.worstExpr = d, o.XPath
 	}
 	switch {
 	case err == xdoc.ErrSteps:
@@ -609,69 +634,88 @@ func (s *sim) listItemActive(o *Op) bool {
 	return true
 }
 
-// ---- defName/@Name index fast path (spikes/xpathcompat/index.go) ----
+// ---- evaluation ----
 
-type defIndex struct {
-	doc               *xdoc.Doc
-	root              int32
-	nameID, defNameID int32
-	dirty             bool
-	byDefName         map[string][]int32
-	byName            map[string][]int32
-	pos               map[int32]int32 // top-level node -> document order (unions)
-	hits, rebuilds    int
+// memoEntry is an expression's result on the document as it is at sim.memoGen.
+type memoEntry struct {
+	out []xdoc.Ref
+	err error
 }
 
-// touch marks the index dirty when a change can alter the key set: a top-level node, a
-// defName child of a top-level def, text inside such a defName, or a top-level Name attribute.
-func (ix *defIndex) touch(p, n, attr int32) {
-	if p == xdoc.None {
-		return
+// fastOf returns expr compiled for the document's own evaluator, nil when it is outside
+// the subset (05 §5.2).
+func (s *sim) fastOf(expr string) *xdoc.Fast {
+	f, ok := s.fast[expr]
+	if !ok {
+		f, _ = xdoc.CompileFast(expr)
+		s.fast[expr] = f
 	}
-	if attr >= 0 {
-		if p == ix.root && attr == ix.nameID {
-			ix.dirty = true
-		}
-		return
-	}
-	switch {
-	case p == ix.root:
-		ix.dirty = true
-	case ix.doc.Parent(p) == ix.root && ix.doc.Kind(n) == xdoc.KindElement && ix.doc.NameID(n) == ix.defNameID:
-		ix.dirty = true
-	case ix.doc.Kind(p) == xdoc.KindElement && ix.doc.NameID(p) == ix.defNameID && ix.doc.Parent(ix.doc.Parent(p)) == ix.root:
-		ix.dirty = true
-	}
+	return f
 }
 
-func (ix *defIndex) ensure() {
-	if !ix.dirty && ix.byDefName != nil {
-		return
+// eval selects expr's nodes on the document as it is now (one: at most the first). An
+// expression of the subset runs on the document's own evaluator, any other on the XPath
+// engine; a result is kept until the document next changes, so an expression that several
+// operations evaluate in a row costs one evaluation.
+func (s *sim) eval(expr string, e *xpath.Expr, one bool) ([]xdoc.Ref, error) {
+	key := expr
+	if one {
+		key = "1|" + expr
 	}
-	ix.rebuilds++
-	ix.byDefName = make(map[string][]int32, 40000)
-	ix.byName = make(map[string][]int32, 8000)
-	ix.pos = make(map[int32]int32, 40000)
-	d := ix.doc
-	for t := d.FirstChild(ix.root); t != xdoc.None; t = d.Next(t) {
-		ix.pos[t] = int32(len(ix.pos))
-		if d.Kind(t) != xdoc.KindElement {
-			continue
+	gen := s.ix.Gen()
+	if gen != s.memoGen {
+		clear(s.memo) // nothing in it holds for the changed document
+		s.memoGen = gen
+	}
+	if m, ok := s.memo[key]; ok {
+		s.memoHits++
+		return m.out, m.err
+	}
+	defer func() { s.steps += s.doc.Steps() }()
+	var out []xdoc.Ref
+	var err error
+	f := s.fastOf(expr)
+	if f != nil && !s.engineOnly {
+		out, err = s.doc.SelectFast(f, one, s.budget())
+		if s.verify != nil {
+			want, werr := s.doc.SelectLimit(e, s.doc.Root(), one, 0)
+			s.verify(expr, one, out, want, err, werr)
+			out, err = want, werr
 		}
-		for _, a := range d.Attrs(t) {
-			if a.Name == ix.nameID {
-				ix.byName[a.Value] = append(ix.byName[a.Value], t)
-			}
+	} else if p := s.plan(expr); s.usable(p) && !s.engineOnly {
+		// outside the subset, but its first steps name Defs by defName or Name: those
+		// from the index, the remainder by the engine inside each
+		out, err = s.keyedSelect(p, one)
+		if s.verify != nil {
+			want, werr := s.doc.SelectLimit(e, s.doc.Root(), one, 0)
+			s.verify(expr, one, out, want, err, werr)
+			out, err = want, werr
 		}
-		for c := d.FirstChild(t); c != xdoc.None; c = d.Next(c) {
-			if d.Kind(c) == xdoc.KindElement && d.NameID(c) == ix.defNameID {
-				k := d.InnerText(c)
-				ix.byDefName[k] = append(ix.byDefName[k], t)
-			}
+	} else {
+		s.engineEvals++
+		out, err = s.doc.SelectLimit(e, s.doc.Root(), one, s.budget())
+		if s.verify != nil && f == nil {
+			s.verify(expr, one, nil, nil, errNotFast, nil)
 		}
 	}
-	ix.dirty = false
+	s.memo[key] = memoEntry{out: out, err: err}
+	return out, err
 }
+
+// testVerify, testEngineOnly and testMaxSteps preset a new sim's verify, engineOnly and
+// maxSteps (tests).
+var (
+	testVerify     func(expr string, one bool, got, want []xdoc.Ref, gotErr, wantErr error)
+	testEngineOnly bool
+	testMaxSteps   int64
+	// testAfterSim, if set, gets the sim when its last operation has run
+	testAfterSim func(*sim)
+)
+
+// errNotFast marks, for verify, an expression outside the subset.
+var errNotFast = errors.New("outside the fast subset")
+
+// ---- keyed plans: a defName / @Name step from the index, the rest by the engine ----
 
 type fastPlan struct {
 	elem  string // element name or "*"
@@ -798,31 +842,31 @@ func (s *sim) usable(p *fastPlan) bool {
 	return n == 1
 }
 
-func (s *sim) fastSelect(p *fastPlan, one bool) ([]xdoc.Ref, error) {
-	s.ix.ensure()
-	s.ix.hits++
-	cands := s.ix.byDefName[p.value]
-	if p.attr {
-		cands = s.ix.byName[p.value]
+// keyedSelect answers a keyed plan: the keys' Defs from the index, in document order,
+// each continued by the engine.
+func (s *sim) keyedSelect(p *fastPlan, one bool) ([]xdoc.Ref, error) {
+	s.ix.Hits++
+	keys := p.alts
+	if keys == nil {
+		keys = []fastKey{{attr: p.attr, value: p.value}}
 	}
-	if p.alts != nil {
-		// the union of the keys' defs, once each, in document order as the predicate selects them
-		cands = nil
-		seen := map[int32]bool{}
-		for _, k := range p.alts {
-			l := s.ix.byDefName[k.value]
-			if k.attr {
-				l = s.ix.byName[k.value]
-			}
-			for _, c := range l {
-				if !seen[c] {
-					seen[c] = true
-					cands = append(cands, c)
+	var cands []int32
+	for _, k := range keys {
+		l := s.ix.ByDefName(k.value)
+		if k.attr {
+			l = s.ix.ByName(k.value)
+		}
+	next:
+		for _, c := range l {
+			for _, x := range cands {
+				if x == c {
+					continue next
 				}
 			}
+			cands = append(cands, c)
 		}
-		sort.Slice(cands, func(i, j int) bool { return s.ix.pos[cands[i]] < s.ix.pos[cands[j]] })
 	}
+	s.ix.Sort(cands)
 	var out []xdoc.Ref
 	for _, c := range cands {
 		if p.elem != "*" && s.doc.Name(c) != p.elem {
@@ -848,11 +892,7 @@ func (s *sim) evalAtEnd(expr string) []xdoc.Ref {
 	if err != nil {
 		return nil
 	}
-	if p := s.plan(expr); s.usable(p) {
-		r, _ := s.fastSelect(p, false)
-		return r
-	}
-	r, _ := s.doc.SelectLimit(e, s.doc.Root(), false, s.budget())
+	r, _ := s.eval(expr, e, false)
 	return r
 }
 

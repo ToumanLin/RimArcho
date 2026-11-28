@@ -196,7 +196,7 @@ func (m *model) problemCounts() {
 func (m *model) startAnalyze() tea.Cmd { return m.startAnalyzeOf(false) }
 
 // startAnalyzeOf starts the analysis child; background marks the check that opening the
-// problems view starts by itself (low priority, two threads: app.SetAnalyzeBackground).
+// problems view starts by itself (low priority, a few threads: app.SetAnalyzeBackground).
 func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 	if m.analyzing || m.loadErr != nil {
 		return nil

@@ -21,8 +21,10 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/analyze"
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/harmony"
+	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/xdoc"
 )
 
 // TestRealListCheck times the Mod check of a real list in place, phase by phase: a first
@@ -35,8 +37,16 @@ import (
 //	                             "official" for Core and DLCs (load order = position)
 //	RIMARCHO_REALCHECK_INACTIVE  a folder whose other subfolders are disabled Mods (optional)
 //	RIMARCHO_REALCHECK_MM        game version, default 1.7
-//	RIMARCHO_REALCHECK_BACKGROUND=1  as an automatic check: two threads (app.SetAnalyzeBackground)
+//	RIMARCHO_REALCHECK_BACKGROUND=1  as an automatic check (app.SetAnalyzeBackground); a number
+//	                             above 1 is the thread count instead of app.BackgroundWorkers
 //	RIMARCHO_REALCHECK_OUT       folder for CPU profiles and the results as JSON (optional)
+//	RIMARCHO_REALCHECK_VERIFY    a file: one run that evaluates every XPath with both the
+//	                             document's own evaluator and the engine (05 §5.2) and writes
+//	                             the disagreements and the expressions outside the subset
+//	RIMARCHO_REALCHECK_ALLXPATHS a folder (Workshop content): with VERIFY, also every <xpath>
+//	                             written in its Patches folders, on the final document
+//	RIMARCHO_REALCHECK_ENGINE=1  every XPath through the engine (the comparison run)
+//	RIMARCHO_REALCHECK_LIMIT_MB  the memory limit instead of app.AnalyzeMemoryLimit's
 //
 // Like the `archo analyze` child it sets app.AnalyzeMemoryLimit. The store has an instance
 // row per Mod, so stored facts are kept between the runs as in a real data folder.
@@ -50,11 +60,14 @@ func TestRealListCheck(t *testing.T) {
 		mm = "1.7"
 	}
 	mods := realMods(t, list, os.Getenv("RIMARCHO_REALCHECK_INACTIVE"))
-	defer debug.SetMemoryLimit(debug.SetMemoryLimit(app.AnalyzeMemoryLimit))
+	defer debug.SetMemoryLimit(debug.SetMemoryLimit(app.AnalyzeMemoryLimit(machine.TotalRAM())))
 	workers := 0
 	if os.Getenv("RIMARCHO_REALCHECK_BACKGROUND") != "" {
-		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(app.BackgroundWorkers))
-		workers = app.BackgroundWorkers
+		workers = app.BackgroundWorkers(runtime.NumCPU(), false)
+		if n, _ := strconv.Atoi(os.Getenv("RIMARCHO_REALCHECK_BACKGROUND")); n > 1 {
+			workers = n
+		}
+		defer runtime.GOMAXPROCS(runtime.GOMAXPROCS(workers))
 	}
 	st, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
 	if err != nil {
@@ -69,7 +82,31 @@ func TestRealListCheck(t *testing.T) {
 	}
 	cache := &dirCache{dir: filepath.Join(t.TempDir(), "harmony")}
 	out := os.Getenv("RIMARCHO_REALCHECK_OUT")
-	for _, name := range []string{"first", "repeat", "repeat2"} {
+	runs := []string{"first", "repeat", "repeat2"}
+	if f := os.Getenv("RIMARCHO_REALCHECK_VERIFY"); f != "" {
+		runs = runs[:1]
+		defer verifyXPaths(t, f)()
+		if root := os.Getenv("RIMARCHO_REALCHECK_ALLXPATHS"); root != "" {
+			var all analyze.AllXPaths
+			analyze.SetVerifyAll(root, &all)
+			defer func() {
+				analyze.SetVerifyAll("", nil)
+				b, _ := json.MarshalIndent(all, "", " ")
+				os.WriteFile(f+".all.json", b, 0o644)
+				t.Logf("every <xpath> under %s: %d files, %d distinct, %d the engine does not compile; own evaluator %d, index and engine %d, engine alone %d; not compared (engine too slow) %d; disagreements %d",
+					root, all.Files, all.Distinct, all.CompileErrors, all.Own, all.Keyed, all.EngineOnly, all.TooSlow, len(all.Disagree))
+				if len(all.Disagree) > 0 {
+					t.Errorf("the evaluators disagree on %d expressions: see %s.all.json", len(all.Disagree), f)
+				}
+			}()
+		}
+	}
+	analyze.SetEngineOnly(os.Getenv("RIMARCHO_REALCHECK_ENGINE") != "")
+	defer analyze.SetEngineOnly(false)
+	if mb, _ := strconv.Atoi(os.Getenv("RIMARCHO_REALCHECK_LIMIT_MB")); mb > 0 {
+		debug.SetMemoryLimit(int64(mb) << 20)
+	}
+	for _, name := range runs {
 		var phases []string
 		t0 := time.Now()
 		last := t0
@@ -103,6 +140,12 @@ func TestRealListCheck(t *testing.T) {
 		for _, p := range phases {
 			t.Log("  " + p)
 		}
+		t.Logf("  patches: read %d ms, simulation %d ms; %d XPath evaluations, %d by the engine, index built %d times; %d nodes",
+			o.Stats.PatchParseMs, o.Stats.PatchSimMs, o.Stats.Evaluations, o.Stats.EngineEvals, o.Stats.IndexRebuilds, o.Stats.Nodes)
+		for _, op := range o.Stats.SlowestOps {
+			t.Logf("  slow: %7.1f ms (inner %.1f, %d ops) %s %s | slowest inside %.1f ms %s", float64(op.Dur.Microseconds())/1000,
+				float64(op.Inner.Microseconds())/1000, op.Ops, op.Class, clipped(op.XPath), float64(op.SlowDur.Microseconds())/1000, clipped(op.SlowXPath))
+		}
 		if out != "" {
 			b, _ := json.Marshal(struct {
 				Findings []*analyze.Finding
@@ -111,6 +154,67 @@ func TestRealListCheck(t *testing.T) {
 			os.WriteFile(filepath.Join(out, name+".json"), b, 0o644)
 		}
 	}
+}
+
+// verifyXPaths compares the two XPath evaluators on every evaluation of the runs that
+// follow; the returned function writes what it found to file and fails on a disagreement.
+func verifyXPaths(t *testing.T, file string) func() {
+	type diff struct {
+		XPath     string
+		One       bool
+		Got, Want int
+		GotErr    string `json:",omitempty"`
+		WantErr   string `json:",omitempty"`
+		N         int
+	}
+	var res struct {
+		Evaluations, Fast int
+		Disagree          []*diff
+		NotFast           map[string]int
+	}
+	res.NotFast = map[string]int{}
+	seen := map[string]*diff{}
+	analyze.SetVerify(func(expr string, one bool, got, want []xdoc.Ref, gotErr, wantErr error) {
+		res.Evaluations++
+		if analyze.IsNotFast(gotErr) {
+			res.NotFast[expr]++
+			return
+		}
+		res.Fast++
+		if gotErr == nil && wantErr == nil && fmt.Sprint(got) == fmt.Sprint(want) {
+			return
+		}
+		d := seen[expr]
+		if d == nil {
+			d = &diff{XPath: expr, One: one, Got: len(got), Want: len(want)}
+			if gotErr != nil {
+				d.GotErr = gotErr.Error()
+			}
+			if wantErr != nil {
+				d.WantErr = wantErr.Error()
+			}
+			seen[expr] = d
+			res.Disagree = append(res.Disagree, d)
+		}
+		d.N++
+	})
+	return func() {
+		analyze.SetVerify(nil)
+		b, _ := json.MarshalIndent(res, "", " ")
+		os.WriteFile(file, b, 0o644)
+		t.Logf("XPath evaluations %d: own evaluator %d, outside the subset %d (%d distinct), disagreements %d",
+			res.Evaluations, res.Fast, res.Evaluations-res.Fast, len(res.NotFast), len(res.Disagree))
+		if len(res.Disagree) > 0 {
+			t.Errorf("the evaluators disagree on %d expressions: see %s", len(res.Disagree), file)
+		}
+	}
+}
+
+func clipped(s string) string {
+	if s = strings.Join(strings.Fields(s), " "); len(s) > 160 {
+		s = s[:160] + "…"
+	}
+	return s
 }
 
 // realMods reads the list file and the disabled Mods' folders.

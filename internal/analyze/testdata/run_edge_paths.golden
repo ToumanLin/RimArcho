@@ -23,6 +23,7 @@
   "IndexHits": 1000,
   "IndexRebuilds": 1,
   "Evaluations": 1000,
+  "EvalSteps": 3000,
   "DefsMs": 0,
   "PatchMs": 0,
   "TotalMs": 0,

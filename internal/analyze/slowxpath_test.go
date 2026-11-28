@@ -19,7 +19,7 @@ import (
 func TestSlowXPathNotSimulated(t *testing.T) {
 	root := t.TempDir()
 	var body strings.Builder
-	const n = 11000 // [last()] over n top-level defs: about n² = 1.2×10⁸ moves, past EvalStepsMin
+	const n = 6000 // [last()] over n top-level defs: about n² = 3.6×10⁷ moves, past EvalStepsMin
 	for i := 0; i < n; i++ {
 		fmt.Fprintf(&body, "<ThingDef><defName>T%d</defName></ThingDef>\n", i)
 	}

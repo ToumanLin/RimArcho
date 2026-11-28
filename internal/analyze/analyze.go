@@ -125,14 +125,22 @@ type Stats struct {
 	// SlowOps: operations not simulated because an XPath evaluation went past the step
 	// budget (patch.too-slow, 05 §5.2); SlowestOp and SlowestMs: the operation that took
 	// longest ("file:line", for the feedback report's Mod check line)
-	SlowOps                    int    `json:",omitempty"`
-	SlowestOp                  string `json:",omitempty"`
-	SlowestMs                  int64  `json:",omitempty"`
-	Failed                     int
-	ParseErrors                int
-	Nodes, TextMB              int
-	IndexHits, IndexRebuilds   int
-	Evaluations                int
+	SlowOps                  int    `json:",omitempty"`
+	SlowestOp                string `json:",omitempty"`
+	SlowestMs                int64  `json:",omitempty"`
+	Failed                   int
+	ParseErrors              int
+	Nodes, TextMB            int
+	IndexHits, IndexRebuilds int
+	Evaluations              int
+	// EngineEvals: evaluations outside the document's own XPath subset, done by the
+	// engine (05 §5.2)
+	EngineEvals int `json:",omitempty"`
+	// ReusedEvals: evaluations answered by the previous result of the same expression,
+	// the document unchanged since; EvalSteps: the nodes visited and navigator moves of
+	// all the others (what the step budget counts, 05 §5.2)
+	ReusedEvals                int   `json:",omitempty"`
+	EvalSteps                  int64 `json:",omitempty"`
 	DefsMs, PatchMs, TotalMs   int64
 	CachedMods                 int
 	PeakHeapMB, LiveHeapMB     int
@@ -168,6 +176,14 @@ type OpTime struct {
 	XPath         string // the operation's (a sequence's first); the one past the step budget when TooSlow
 	TooSlow       bool   // patch.too-slow (05 §5.2)
 	Dur           time.Duration
+	// Inner: the part of Dur spent in the operations nested in this one (a Sequence's,
+	// a Conditional's or a FindMod's); Ops: how many operations ran, this one included
+	Inner time.Duration
+	Ops   int
+	// SlowXPath: the XPath whose single evaluation took longest (SlowDur), when it is
+	// not XPath
+	SlowXPath string
+	SlowDur   time.Duration
 }
 
 // DLLTime is one DLL the Harmony layer read and how long it took.
@@ -450,11 +466,19 @@ func (r *run) simulate(sim *sim, tops []*topOp) {
 		}
 	}
 	st.TopOps = len(tops)
-	for i, t := range slow.items {
-		st.SlowestOps = append(st.SlowestOps, OpTime{Instance: t.mod.Instance, Pkg: t.mod.Pkg, File: t.file,
-			Class: t.op.Class, XPath: t.reportXPath(), TooSlow: t.slow, Dur: slow.durs[i]})
+	if testAfterSim != nil {
+		testAfterSim(sim)
 	}
-	st.IndexHits, st.IndexRebuilds, st.Evaluations = sim.ix.hits, sim.ix.rebuilds, sim.evals
+	for i, t := range slow.items {
+		ot := OpTime{Instance: t.mod.Instance, Pkg: t.mod.Pkg, File: t.file,
+			Class: t.op.Class, XPath: t.reportXPath(), TooSlow: t.slow, Dur: slow.durs[i], Inner: t.innerDur, Ops: t.ops}
+		if t.worstExpr != ot.XPath {
+			ot.SlowXPath, ot.SlowDur = t.worstExpr, t.worstDur
+		}
+		st.SlowestOps = append(st.SlowestOps, ot)
+	}
+	st.IndexHits, st.IndexRebuilds, st.Evaluations = sim.ix.Hits, sim.ix.Builds, sim.evals
+	st.EngineEvals, st.ReusedEvals, st.EvalSteps = sim.engineEvals, sim.memoHits, sim.steps
 	st.Nodes, st.TextMB = r.doc.Len(), r.doc.TextBytes()>>20
 	var ms runtime.MemStats
 	runtime.ReadMemStats(&ms)

@@ -36,6 +36,17 @@ func (o *comObject) call(slot int, args ...uintptr) uintptr {
 	return r
 }
 
+// TotalRAM is the computer's physical memory in bytes (0: unknown), without the graphics
+// probe Read makes.
+func TotalRAM() int64 {
+	status := memoryStatusEx{}
+	status.Length = uint32(unsafe.Sizeof(status))
+	if ok, _, _ := memoryStatus.Call(uintptr(unsafe.Pointer(&status))); ok == 0 {
+		return 0
+	}
+	return int64(status.TotalPhys)
+}
+
 // Read calls only OS hardware APIs. Dedicated memory uses SIZE_T, not WMI's
 // 32-bit AdapterRAM. DXGI software adapters never represent game VRAM.
 func Read() Memory {
