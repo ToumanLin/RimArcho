@@ -209,26 +209,51 @@ func Cached(key string, c Cache) (*Report, bool) {
 	if c == nil || key == "" {
 		return nil, false
 	}
-	r, ok := c.Mod(key)
-	if !ok || r.Version != Version || !r.attach(c) {
+	r, ok := CachedHead(key, c)
+	if !ok || !r.Attach(c) {
 		return nil, false
 	}
 	return r, true
 }
 
+// CachedHead is the report stored under key without its DLLs: its level, hits and
+// capabilities, from one file. DLLOf is nil until Attach.
+func CachedHead(key string, c Cache) (*Report, bool) {
+	if c == nil || key == "" {
+		return nil, false
+	}
+	r, ok := c.Mod(key)
+	if !ok || r.Version != Version {
+		return nil, false
+	}
+	for _, t := range r.Texts {
+		r.texts |= t.Bits
+	}
+	return r, true
+}
+
+// Attach reads a head's DLLs from the cache; false when one is gone.
+func (r *Report) Attach(c Cache) bool {
+	if r.dlls != nil {
+		return true
+	}
+	if !r.attach(c) {
+		return false
+	}
+	return true
+}
+
 // attach takes a cached report's DLLs from the cache; false when one is gone.
 func (r *Report) attach(c Cache) bool {
-	r.dlls = make([]*DLL, len(r.DLLs))
+	dlls := make([]*DLL, len(r.DLLs))
 	for i, f := range r.DLLs {
 		d, ok := c.DLL(f.SHA256)
 		if !ok {
 			return false
 		}
-		r.dlls[i] = d
+		dlls[i] = d
 	}
-	for _, t := range r.Texts {
-		r.texts |= t.Bits
-	}
+	r.dlls = dlls
 	return true
 }
 

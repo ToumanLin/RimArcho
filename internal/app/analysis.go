@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
@@ -223,23 +224,41 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		in.Assemblies = cache
 	}
 	started := a.Now()
-	out, err := analyze.Run(in)
-	if err != nil {
-		return nil, err
-	}
-	cache.prune()
-	run := lap()
-	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child.
-	if progress != nil {
-		progress("security: reading what the enabled mods can do")
-	}
+	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child,
+	// alongside the analysis; the check waits for it at most SecurityCheckWait after.
 	var enabled []*store.Mod
 	for _, e := range st.List {
 		if m := st.Ix.ByID[e.Instance]; m != nil {
 			enabled = append(enabled, m)
 		}
 	}
-	a.SecurityScan(st.Ix, enabled, false, time.Time{}, nil)
+	var secStop atomic.Bool
+	secLeft := make(chan int, 1)
+	go func() {
+		_, left, _ := a.securityScanUntil(st.Ix, enabled, false, secStop.Load, securityCheckWorkers, nil)
+		secLeft <- left
+	}()
+	out, err := analyze.Run(in)
+	if err != nil {
+		secStop.Store(true)
+		<-secLeft
+		return nil, err
+	}
+	cache.prune()
+	run := lap()
+	if progress != nil {
+		progress("security: reading what the enabled mods can do")
+	}
+	var left int
+	select {
+	case left = <-secLeft:
+	case <-time.After(SecurityCheckWait):
+		secStop.Store(true)
+		left = <-secLeft
+	}
+	if left > 0 && progress != nil {
+		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
+	}
 	ph.Add("security", lap())
 	ws := map[string]string{}
 	for _, m := range st.Ix.Mods {
