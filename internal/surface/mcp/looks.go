@@ -32,13 +32,25 @@ func ListLooksArgv(in ListLooksIn) []string {
 	case "", "list":
 		return argv("looks").str("mod", in.Mod).str("filter", in.Filter).str("search", in.Search).flag("all", in.All).a
 	case "show":
+		if in.Look == "" {
+			return needsLook("list_looks", in.Action)
+		}
 		return argv("looks", "show").pos(in.Look).a
 	case "styles":
 		return []string{"looks", "style", "list"}
 	case "style_choices":
+		if in.Look == "" {
+			return needsLook("list_looks", in.Action)
+		}
 		return argv("looks", "style", "choices").pos(in.Look).str("from", in.From).a
 	}
 	return unknown("list_looks", in.Action)
+}
+
+// needsLook refuses an action that names one look without one, instead of passing the CLI's
+// usage line back as the answer.
+func needsLook(tool, action string) []string {
+	return []string{tool + " action=" + action + " needs look=<id>: list_looks lists the looks"}
 }
 
 // ManageLooksIn is manage_looks.

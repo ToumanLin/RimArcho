@@ -86,6 +86,14 @@ next:
   manage_looks action=apply look=things/item/gun from=<mod> dry_run=true
   manage_looks action=undo look=things/item/gun
 
+> list_looks {"action":"show"}
+error: list_looks action=show needs look=<id>: list_looks lists the looks
+[isError]
+
+> list_looks {"action":"style_choices","from":"pkg:looks.a"}
+error: list_looks action=style_choices needs look=<id>: list_looks lists the looks
+[isError]
+
 > manage_looks {"action":"apply","from":"pkg:looks.b","look":"things/item/gun","scope":"all","slots":["south"]}
 applied look things/item/gun from #hnyg B (all plans)
   choices:

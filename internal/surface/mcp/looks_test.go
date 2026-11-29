@@ -86,6 +86,8 @@ func TestGoldenLooksTools(t *testing.T) {
 		{tool: "manage_looks", args: map[string]any{"action": "apply", "look": gun}, cli: []string{"looks", "apply", gun}},
 		{tool: "manage_looks", args: map[string]any{"action": "apply", "look": gun, "from": "pkg:looks.a"}, cli: []string{"looks", "apply", gun, "--from", "pkg:looks.a"}},
 		{tool: "list_looks", args: map[string]any{"action": "show", "look": gun}, cli: []string{"looks", "show", gun}},
+		{tool: "list_looks", args: map[string]any{"action": "show"}, cli: []string{"list_looks action=show needs look=<id>: list_looks lists the looks"}},
+		{tool: "list_looks", args: map[string]any{"action": "style_choices", "from": "pkg:looks.a"}, cli: []string{"list_looks action=style_choices needs look=<id>: list_looks lists the looks"}},
 		{tool: "manage_looks", args: map[string]any{"action": "apply", "look": gun, "from": "pkg:looks.b", "slots": []string{"south"}, "scope": "all"},
 			cli: []string{"looks", "apply", gun, "--from", "pkg:looks.b", "--slot", "south", "--scope", "all"}},
 		{tool: "manage_looks", args: map[string]any{"action": "apply", "look": gun, "from": "pkg:looks.b", "slots": "west"}, cli: []string{"looks", "apply", gun, "--from", "pkg:looks.b", "--slot", "west"}},

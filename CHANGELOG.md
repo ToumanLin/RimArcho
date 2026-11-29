@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- MCP: `list_looks action=show` (and `action=style_choices`) without `look` now answers the error `list_looks action=show needs look=<id>: list_looks lists the looks` instead of the CLI's usage line.
 - Mod security scan: a `known-bad.json` saved with a UTF-8 byte order mark (as Notepad and Windows PowerShell 5 save it) is read; it was ignored. One that cannot be parsed still matches nothing, and `archo security` now says so (`known-bad list: not read, nothing is matched against it: known-bad.json: <error>`) instead of looking like a list that found nothing.
 
 ## 1.1.7 — 2026-11-28
