@@ -215,7 +215,10 @@ func TestRunMap(t *testing.T) {
 				t.Fatal(err)
 			}
 			assertResult(t, o, r, "map")
-			if !strings.Contains(strings.Join(r.Args, " "), "quicktest") || r.LoadSeconds < 2 {
+			// Waiting for the late line ends at the fourth 500 ms sample, 2 s after the
+			// start; a Windows timer may fire up to a clock tick (15.6 ms) early, so 1.99 s
+			// is that sample. Without the wait the run ends a sample or more sooner.
+			if !strings.Contains(strings.Join(r.Args, " "), "quicktest") || r.LoadSeconds < 1.95 {
 				t.Fatalf("map did not wait for late activity: %+v", r)
 			}
 		})
