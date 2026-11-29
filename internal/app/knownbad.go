@@ -1,7 +1,11 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -31,7 +35,12 @@ type BadEntry struct {
 type badList struct {
 	stamp       string
 	bySHA, byWS map[string]*BadEntry
+	err         error // the file is there but could not be read: nothing is matched against it
 }
+
+// KnownBadError says why known-bad.json is there but matches nothing (nil when it reads, or
+// when there is none). A list that protects nobody must not look like one that found nothing.
+func (a *App) KnownBadError() error { return a.knownBad().err }
 
 // knownBad reads the list once per change of the file.
 func (a *App) knownBad() *badList {
@@ -52,7 +61,17 @@ func (a *App) knownBad() *badList {
 	var doc struct {
 		Entries []*BadEntry `json:"entries"`
 	}
-	if b, err := os.ReadFile(p); err == nil && json.Unmarshal(b, &doc) == nil {
+	b, err := os.ReadFile(p)
+	if err == nil {
+		// Notepad and PowerShell 5's Out-File save UTF-8 with a byte order mark,
+		// which encoding/json refuses as an invalid character.
+		err = json.Unmarshal(bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), &doc)
+	}
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+	case err != nil:
+		l.err = fmt.Errorf("%s: %w", KnownBadFile, err)
+	default:
 		for _, e := range doc.Entries {
 			if e.SHA256 != "" {
 				l.bySHA[strings.ToLower(e.SHA256)] = e

@@ -80,6 +80,7 @@ func levelWord(s app.SecuritySummary) string {
 func securityMod(c *Ctx, ix *app.Index, m *store.Mod) *render.Doc {
 	s := c.App.Security(m)
 	d, root := render.New(fmt.Sprintf("security: %s  %s", modLabel(ix, m.ID), levelWord(s)))
+	knownBadErr(c, root)
 	if s.KnownBad != "" {
 		root.KV("known bad", s.KnownBad)
 	}
@@ -133,12 +134,20 @@ func securityList(c *Ctx, ix *app.Index, mods []*store.Mod, all bool) *render.Do
 		title += ": " + strings.Join(parts, ", ")
 	}
 	d, root := render.New(title)
+	knownBadErr(c, root)
 	root.AddColumns(rows)
 	root.Add(SecurityNote)
 	if counts["not read yet"] > 0 {
 		d.AddNext("archo security --scan")
 	}
 	return d
+}
+
+// knownBadErr says that known-bad.json is there but unreadable, so it protects nobody.
+func knownBadErr(c *Ctx, root *render.Node) {
+	if err := c.App.KnownBadError(); err != nil {
+		root.KV("known-bad list", "not read, nothing is matched against it: "+err.Error())
+	}
 }
 
 // securityLine is the mod command's (and MCP get_mod's) line: the level, the first rule and

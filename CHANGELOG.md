@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Mod security scan: a `known-bad.json` saved with a UTF-8 byte order mark (as Notepad and Windows PowerShell 5 save it) is read; it was ignored. One that cannot be parsed still matches nothing, and `archo security` now says so (`known-bad list: not read, nothing is matched against it: known-bad.json: <error>`) instead of looking like a list that found nothing.
+
 ## 1.1.7 — 2026-11-28
 
 - Updating or removing RimArcho's own SteamCMD or todds is no longer refused with "tool is in use" while a program of the same name runs from another folder, such as your own SteamCMD for a server. It is still refused while anything runs from RimArcho's copy.
