@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -143,4 +144,49 @@ func TestBusyMessage(t *testing.T) {
 	if err := busyError(a.Home, os.ErrExist); !strings.HasPrefix(err.Error(), "busy: another launch") {
 		t.Fatalf("stale record: %v", err)
 	}
+}
+
+// A session has one caller at a time, but a TUI can still reach it from two goroutines (its
+// test stand-in for the analysis child runs App.Analyze beside a page read). The nesting count
+// must stay consistent then: under -race the unguarded count was a data race (CI, 1.1.7).
+// The lock is bound on this goroutine first, so the workers only move the count above one and
+// the OS lock, which Windows ties to its thread, is taken and released here.
+func TestLaunchDepthFromTwoGoroutines(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	lock, err := LockWorkspace(home, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := &App{Home: home}
+	release := lock.Bind(a)
+	var wg sync.WaitGroup
+	for range 2 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for range 200 {
+				unlock, err := a.lockLaunch()
+				if err != nil {
+					t.Error(err)
+					return
+				}
+				unlock()
+			}
+		}()
+	}
+	wg.Wait()
+	if !a.launchHeld() {
+		t.Fatal("the workers released the bound lock")
+	}
+	release()
+	if a.launchHeld() {
+		t.Fatal("still held after the bound release")
+	}
+	other := &App{Home: home}
+	unlock, err := other.tryLaunch()
+	if err != nil {
+		t.Fatalf("the lock was not released: %v", err)
+	}
+	unlock()
 }

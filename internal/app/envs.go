@@ -370,7 +370,7 @@ func (a *App) envAddFromLike(like *env.Environment, user string, selectedPlan in
 		reader := &App{Home: a.Home, Store: a.Store, Config: a.Config, Now: a.Now, Rand: a.Rand, Loc: a.Loc, Detect: a.Detect, EnvName: like.Name}
 		// EnvAdd already holds the launch lock. The reader shares it instead of taking
 		// a second OS lock on the same home, which would wait on this call and fail.
-		reader.launchDepth, reader.launchUnlock = a.launchDepth, a.launchUnlock
+		a.shareLaunch(reader)
 		st, err := reader.Loadout()
 		if err != nil {
 			return 0, err

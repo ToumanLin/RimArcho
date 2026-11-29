@@ -54,7 +54,10 @@ type App struct {
 	storedWorkspace   bool
 	tryWorkspaceSync  bool
 	// LaunchWait reports a launch waiting for the cross-process handoff lock.
-	LaunchWait      func(string)
+	LaunchWait func(string)
+	// launchMu guards launchDepth and launchUnlock. A session has one caller at a time, but
+	// a UI may still reach it from two goroutines (a stand-in check beside a page read).
+	launchMu        sync.Mutex
 	launchDepth     int
 	launchUnlock    func()
 	launchWaitLimit time.Duration // tests may shorten the production ten-second limit

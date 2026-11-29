@@ -12,7 +12,7 @@ const workspaceLockWait = 5 * time.Second
 // briefly for another holder instead of failing a read or an edit at once; launching keeps
 // its own longer wait with a notice (waitLaunch).
 func (a *App) lockLaunch() (func(), error) {
-	if a.launchDepth != 0 {
+	if a.launchHeld() {
 		return a.tryLaunch()
 	}
 	limit := a.launchWaitLimit
@@ -64,7 +64,9 @@ func (w *WorkspaceLock) Release() { w.unlock() }
 // Bind lends the acquired lock to an idle session for nested operations.
 // Its returned release must run before the session is made available again.
 func (w *WorkspaceLock) Bind(a *App) func() {
+	a.launchMu.Lock()
 	a.launchDepth, a.launchUnlock = 1, w.Release
+	a.launchMu.Unlock()
 	return a.releaseLaunch
 }
 
@@ -78,7 +80,11 @@ func tryWorkspaceLock(path string) (func(), error) {
 
 // tryLaunch takes the lock if free. App sessions have one caller at a time. Nested list
 // operations reuse the lock; separate sessions and processes always acquire their own OS lock.
+// launchMu makes the depth count safe when a session is reached from two goroutines anyway;
+// it is held only while the count changes and the OS lock is tried, never while it is held.
 func (a *App) tryLaunch() (func(), error) {
+	a.launchMu.Lock()
+	defer a.launchMu.Unlock()
 	if a.launchDepth == 0 {
 		unlock, err := tryWorkspaceLock(realOrAbs(a.Home))
 		if err != nil {
@@ -91,11 +97,29 @@ func (a *App) tryLaunch() (func(), error) {
 }
 
 func (a *App) releaseLaunch() {
+	a.launchMu.Lock()
+	defer a.launchMu.Unlock()
 	a.launchDepth--
 	if a.launchDepth == 0 {
 		a.launchUnlock()
 		a.launchUnlock = nil
 	}
+}
+
+func (a *App) launchHeld() bool {
+	a.launchMu.Lock()
+	defer a.launchMu.Unlock()
+	return a.launchDepth != 0
+}
+
+// shareLaunch lends a's held launch lock to reader, a second session on the same home.
+func (a *App) shareLaunch(reader *App) {
+	a.launchMu.Lock()
+	depth, unlock := a.launchDepth, a.launchUnlock
+	a.launchMu.Unlock()
+	reader.launchMu.Lock()
+	reader.launchDepth, reader.launchUnlock = depth, unlock
+	reader.launchMu.Unlock()
 }
 
 func (a *App) waitLaunch() (func(), error) {
