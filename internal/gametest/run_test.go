@@ -109,6 +109,10 @@ func TestRunMenu(t *testing.T) {
 		t.Run(fmt.Sprint(waylith), func(t *testing.T) {
 			t.Parallel()
 			o := testOptions(t, "menu", waylith)
+			// The game logs a late error 600 ms after the menu. A 3 s settle waits for it;
+			// testOptions' 1 ms left it to the 500 ms sampling, which a loaded machine
+			// lost (17 §4). The timeout only has to outlast the settle.
+			o.Settle, o.Timeout = 3*time.Second, 30*time.Second
 			writeTestFile(t, filepath.Join(o.DataDir, "Config", "Knowledge.xml"), "old marker")
 			o.ExtraArgs = []string{"-some-option", "value with spaces"}
 			r, err := Run(context.Background(), o)
