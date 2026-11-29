@@ -83,7 +83,8 @@ func TestCatchUpLargeCollectionTiming(t *testing.T) {
 	if _, err := api.PlanFollow(id, "3000000077", "follow"); err != nil {
 		t.Fatal(err)
 	}
-	t.Logf("follow (network, %d requests): %v", reads.Load(), time.Since(start))
+	follow := time.Since(start)
+	t.Logf("follow (network, %d requests): %v", reads.Load(), follow)
 	// The collection gains 30 installed mods and drops 10 the list holds.
 	for i := 0; i < 30; i++ {
 		at := i*20 + 1
@@ -148,11 +149,13 @@ func TestCatchUpLargeCollectionTiming(t *testing.T) {
 		b, _ := json.Marshal(f)
 		t.Fatalf("after catching up: %s", b)
 	}
-	// The slow path is reading the collection again: the check above, measured in this
-	// run (2 s of request pacing, whatever the load). Catching up and reading its card
-	// stay below it. The board read after it (ws) is a page read with its own budgets
-	// (18) and takes seconds on a loaded machine, so it is logged, not bounded here (17 §4).
-	if total := sync + pm; total >= check {
-		t.Fatalf("catching up and reading its card took %v, the network check %v", total, check)
+	// The slow path a catch-up replaced is reading the whole collection again: the follow
+	// above, measured in this run (eleven paced requests, 3.3 s, plus the same list work, so
+	// it slows with the machine). Catching up stays below it. A network read is caught by
+	// the count above. The check is no bound: two paced requests (0.6 s) with little local
+	// work, which a loaded race runner's catch-up passed (CI, 1.1.7). The card and board
+	// reads after it are page reads with their own budgets (18), logged, not bounded (17 §4).
+	if sync >= follow {
+		t.Fatalf("catching up took %v, following the collection %v", sync, follow)
 	}
 }
