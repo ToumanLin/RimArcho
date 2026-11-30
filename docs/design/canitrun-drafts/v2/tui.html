@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>can it run · A in the TUI</title>
+<link rel="stylesheet" href="/internal/surface/gui/assets/style.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* A in the terminal at 80 columns, compatibility characters (16 §2.4 "The TUI layout").
+     One column: the conclusion, one line per status block, then the same groups. */
+  body { display: grid; place-items: start center; padding: 24px; background: var(--bg); }
+  pre.term { margin: 0; padding: 14px 18px; border-radius: var(--r-lg); border: var(--hairline) solid var(--line); background: var(--card);
+    font: 13px/20px var(--code); color: var(--fg); white-space: pre; }
+  .term .m { color: var(--muted); } .term .f { color: var(--faint); }
+  .term .err { color: var(--red); } .term .warn { color: var(--amber); } .term .hint { color: var(--accent-11, var(--accent)); }
+  .term .ok { color: var(--green); } .term .log { color: var(--log); }
+  .term .cur { background: color-mix(in srgb, var(--fg) 8%, transparent); }
+  .term .t { color: var(--accent-11, var(--accent)); font-weight: 600; } .term b { font-weight: 600; }
+  .term .k { color: var(--fg); background: var(--pill); }
+</style>
+</head>
+<body>
+<script type="module">
+import { DATA, T, state, q, h, byTier, counted, fixable, conclusion } from "./shared.js";
+
+const W = 80;
+const MARK = { err: "✕", warn: "▲", hint: "ⓘ", ok: "✓", log: "◍" };
+const lines = [];
+// a line is parts of [text, class]; right goes flush right
+function line(parts, right = [], cls = "") {
+  const len = (ps) => ps.reduce((n, [t]) => n + t.length, 0);
+  const pad = Math.max(1, W - len(parts) - len(right));
+  const row = h("span", cls);
+  for (const [t, c] of [...parts, [" ".repeat(pad)], ...right]) row.append(c ? h("span", c, t) : t);
+  lines.push(row, "\n");
+}
+const cut = (s, n) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
+const key = (k) => [k, "k"];
+const mark = (st) => [MARK[st] + " ", st];
+
+// the context row: the conclusion, then the page keys
+const sum = conclusion();
+const sumSt = ["err", "warn", "hint", "ok"].find((c) => sum.classList.contains(c)) || "m";
+const f = state === "running" ? 0 : fixable(DATA.items);
+line([[" " + DATA.list + "  ", "m"], [(sumSt === "m" ? "" : MARK[sumSt] + " ") + sum.textContent.trim().replace(/\s+/g, " "), sumSt]],
+  [...(f ? [key("F"), [" fix " + f + "  ", "m"]] : []), key("A"), [" check  ", "m"], key("l"), [" log", "m"]]);
+if (DATA.progress) line([[" " + T.checking + "  " + DATA.progress.join(" / "), "m"]]);
+
+// one muted line per status block
+const s = DATA.save, m = DATA.mem, r = DATA.run, c = DATA.sec;
+line([[" "], mark(s.st), [T.save + "  ", "m"], [s.name + "  "], [s.verdict, "m"]], s.st === "ok" ? [] : [["archo saves show 1", "f"]]);
+line([[" "], mark(m.st), [T.memory + "  ", "m"], [m.st === "ok" ? "RAM and VRAM fit" : "RAM is tight", "m"]], [["archo plan cost", "f"]]);
+if (c) line([[" "], mark(c.st), [T.can + "  ", "m"], [c.rows[0][1] + "  "], [cut(c.rows[0][2], 28), "m"]], [["archo security", "f"]]);
+if (DATA.live) line([[" "], ["● ", "ok"], [T.thisRun(DATA.live), "m"]]);
+else line([[" "], mark(r.n ? "log" : "ok"), [T.lastErr(r.n) + "  ", "m"], [r.when, "f"]]);
+line([]);
+
+const tiers = byTier(DATA.items);
+const open = q.has("more");
+const cur = DATA.cursor || tiers.find((t) => t.counted)?.items[0]?.id;
+let digit = 0;
+for (const t of tiers) {
+  digit++;
+  if (!t.counted && !open) continue;
+  line([[" "], [String(digit), "k"], [" " + t.name + "  ", t.i === 0 ? "err" : "m"], [String(t.items.filter((it) => !DATA.done[it.id]).length), "f"]]);
+  for (const it of t.items) {
+    const done = DATA.done[it.id];
+    if (done) { line([[" "], mark("ok"), [done[0] + "  ", "m"], [cut(done[1], 34), "f"]], [key("u"), [" undo", "m"]]); continue; }
+    const src = it.log ? [["◍ ×" + it.log, "log"]] : it.src === "shared" ? [["◔ " + T.shared, "m"]] : it.fresh ? [[T.fresh, "hint"]] : [];
+    const on = it.id === cur;
+    line([[" "], mark(it.st), [cut(it.title, 62), on ? "t" : ""]], src, on ? "cur" : "");
+    if (!on) continue;
+    line([["   " + cut(it.why, 74), "m"]], [], "cur");
+    for (const [k, pct, n] of it.cmp || []) line([["   " + k.padEnd(14) + "█".repeat(Math.round(pct / 5)).padEnd(21), "log"], [String(pct).padStart(3) + "%  ", ""], [n, "f"]], [], "cur");
+    line([["   ≣ " + it.ev, "f"]], [], "cur");
+    const acts = [["   "]];
+    it.acts.forEach((a, i) => acts.push(key(it.ign && i === it.acts.length - 1 ? "I" : it.choice ? String(i + 1) : "enter"), [" " + cut(a, 24) + "  ", "m"]));
+    line(acts, [key("W"), [" report it", "m"]], "cur");
+  }
+  line([]);
+}
+if (!tiers.some((t) => t.counted)) { line([[" "], mark("ok"), [T.nothing, "m"]]); line([]); }
+if (state === "stale") line([[" "], mark("hint"), [T.stale, "m"]], [key("A"), [" " + T.now, "m"]]);
+if (state === "failed") line([[" "], mark("warn"), [cut(T.failWhy, 76), "m"]]);
+const rest = tiers.filter((t) => !t.counted);
+if (rest.length && !open) {
+  const parts = [[" "]];
+  rest.forEach((t) => parts.push([String(tiers.indexOf(t) + 1), "k"], [" " + MARK[t.st] + " " + t.items.length + " " + t.name + "   ", "m"]));
+  line(parts, [["→ open", "f"]]);
+}
+document.body.append(h("pre", "term", lines));
+</script>
+</body>
+</html>

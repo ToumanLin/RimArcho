@@ -1,0 +1,117 @@
+/* Round 2 drafts: only what the window's style.css does not have yet. Sizes, colours,
+   radii and hairlines are the window's variables (16 §7.3). */
+html, body { height: 100%; margin: 0; }
+.nav-item.d-on { background: var(--pill); }
+.d-page { padding-top: 4px; }
+.d-page .page-head { margin-bottom: 6px; }
+
+.d-sum { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; color: var(--fg-2); font-size: 13px; }
+.d-sum .ic { display: inline-flex; }
+.d-sum svg { width: 16px; height: 16px; }
+.d-sum.err .ic, .d-sum.err b { color: var(--red); }
+.d-sum.ok .ic { color: var(--green); }
+.d-sum b { font-weight: 600; }
+
+.d-st { display: inline-flex; flex: none; }
+.d-st svg { width: 16px; height: 16px; }
+.d-st.err { color: var(--red); }
+.d-st.warn { color: var(--amber); }
+.d-st.hint { color: var(--accent-11, var(--accent)); }
+.d-st.ok { color: var(--green); }
+.d-st.log { color: var(--log); }
+
+/* one item, one line */
+.d-item { display: flex; flex-direction: column; gap: 6px; padding: 7px 16px; min-width: 0; }
+.d-item + .d-item, .d-tier + .d-item { border-top: var(--hairline) solid var(--line-2); }
+.d-tier + .d-item { border-top: 0; }
+.d-item:hover { background: var(--card-2); }
+.d-item.cur { background: color-mix(in srgb, var(--fg) 6%, transparent); padding-top: 10px; padding-bottom: 12px; }
+.d-item.cur .d-title { color: var(--accent-11, var(--accent)); }
+.d-line { display: flex; align-items: center; gap: 10px; min-height: 26px; min-width: 0; }
+.d-title { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-item.cur .d-title { white-space: normal; }
+.btn.d-act { flex: none; border: var(--hairline) solid var(--line); background: var(--card); color: var(--fg); }
+.btn.d-act:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+.d-why { padding-left: 26px; color: var(--fg-2); }
+.d-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-left: 26px; }
+.d-acts { display: flex; flex-wrap: wrap; gap: 6px; }
+.d-acts .btn { height: 28px; padding: 0 12px; }
+.d-ev { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.d-ev .ic { display: inline-flex; }
+.d-ev svg { width: 14px; height: 14px; }
+.btn.d-flag { width: 22px; height: 22px; padding: 0; color: var(--muted); }
+.btn.d-flag .ic { margin: 0; }
+.btn.d-flag svg { width: 14px; height: 14px; }
+
+/* how sure: a share of shared logs, or the last run's count */
+.d-cert { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; }
+.d-cert .d-share { width: 44px; }
+.d-cert .d-share i { background: var(--accent); }
+.d-cert.d-log { color: var(--log); gap: 4px; }
+.d-cert .ic { display: inline-flex; }
+.d-cert svg { width: 14px; height: 14px; }
+
+/* the impact groups inside one card */
+.d-tier { display: flex; align-items: baseline; gap: 8px; padding: 12px 16px 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
+.d-tier .n { color: var(--faint); }
+.d-item + .d-tier { border-top: var(--hairline) solid var(--line-2); }
+
+.d-more { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 16px; color: var(--muted); font-size: 13px; text-align: left; }
+.d-more:hover { background: var(--card-2); }
+.d-more .chev { display: inline-flex; margin-left: auto; color: var(--faint); }
+.d-more .chev svg { width: 12px; height: 12px; }
+.d-more .chev.open { transform: rotate(90deg); }
+.d-more .parts { display: inline-flex; gap: 12px; }
+.d-more .parts span { display: inline-flex; align-items: center; gap: 5px; }
+.d-more .parts svg { width: 14px; height: 14px; }
+
+.d-allclear { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--muted); }
+
+.d-review { position: fixed; right: 12px; bottom: 36px; z-index: 50; display: flex; gap: 2px; align-items: center; padding: 3px 6px; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line); font-size: 12px; color: var(--faint); }
+.d-review a { padding: 2px 7px; border-radius: var(--r-sm); color: var(--muted); text-decoration: none; }
+.d-review a.on { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+
+/* ---- added with the review notes (2026-11-29) ---- */
+
+/* the conclusion's other states */
+.d-sum.warn .ic, .d-sum.warn b { color: var(--amber); }
+.d-sum.hint .ic { color: var(--accent-11, var(--accent)); }
+.d-sum.muted { color: var(--muted); }
+.d-sum .d-st svg { width: 16px; height: 16px; }
+.d-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+.d-also { margin-left: 10px; color: var(--muted); }
+.d-also b { color: var(--fg-2); }
+.page-head .lead { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 0; }
+.page-head .lead .sv-progress { margin-left: 16px; }
+
+/* long names and long labels: the title gives way first, the button keeps 40% at most */
+.btn .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.d-line > .btn.d-act { max-width: 40%; }
+.d-acts { min-width: 0; }
+.d-acts .btn { max-width: 100%; }
+.btn kbd { margin-left: 8px; flex: none; }
+.btn.primary kbd { color: inherit; background: color-mix(in srgb, currentColor 16%, transparent); border-color: transparent; }
+.btn:disabled { opacity: .45; pointer-events: none; }
+
+/* shared logs: the source as a pill on the line, the figures as bars in the details */
+.d-src { flex: none; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--pill); color: var(--muted); }
+.d-cmp { display: grid; grid-template-columns: max-content 120px max-content max-content; gap: 3px 10px; align-items: center; padding-left: 26px; color: var(--fg-2); font-size: 12px; }
+.d-cmp .cmark { width: 120px; }
+.d-cmp .n { color: var(--faint); }
+
+/* results that arrive while the page is open: a new item, a finished one */
+.d-new { flex: none; font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-11, var(--accent)); }
+.d-item.fresh { box-shadow: inset 2px 0 0 var(--accent); }
+.d-item.done .d-title { flex: none; font-weight: 400; color: var(--fg-2); max-width: 50%; }
+.d-solved { flex: 1; min-width: 0; color: var(--faint); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.d-note { padding: 9px 16px; color: var(--muted); font-size: 12px; border-bottom: var(--hairline) solid var(--line-2); }
+.d-allclear.d-row { border-top: var(--hairline) solid var(--line-2); color: var(--fg-2); }
+.d-allclear.d-row .g { flex: 1; min-width: 0; }
+.d-review { flex-wrap: wrap; max-width: 70vw; }
+.page-head .lead { flex: 1; min-width: 0; flex-wrap: nowrap; }
+.page-head .lead .d-sum { white-space: nowrap; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* the comparison bars (the window had .cmark until 2026-11-30) */
+.cmark { display: inline-block; width: 80px; height: 4px; border-radius: var(--r-sm); background: var(--line-2); overflow: hidden; vertical-align: middle; }
+.cmark i { display: block; height: 100%; background: var(--log); border-radius: var(--r-sm); }

@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>can it run · A ranked list and a status rail</title>
+<link rel="stylesheet" href="/internal/surface/gui/assets/style.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* A: what to do on the left, small status cards on the right. Under 900px the status
+     cards become a compact strip above the list (their details stay one click away). */
+  .a-cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--card-gap); align-items: start; }
+  .a-main, .a-rail { display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0; }
+  .a-stat { padding: 10px 14px 12px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .a-stat .k { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; font-weight: 600; min-width: 0; }
+  .a-stat .k .when { margin-left: auto; font-weight: 400; color: var(--faint); white-space: nowrap; }
+  .a-stat .k .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; margin: 0 5px; }
+  .a-stat .v { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .a-stat .v b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .a-stat .v span.s { color: var(--fg-2); }
+  .a-stat .v b + span.s { white-space: nowrap; }
+  .a-stat .go { align-self: flex-start; max-width: 100%; }
+  .a-stat .mbars { margin: 0; }
+  .a-stat .need-chips { margin-top: 0; }
+  .a-run { display: grid; grid-template-columns: minmax(0, 1fr) 90px auto; gap: 4px 10px; align-items: center; font-size: 12px; color: var(--fg-2); }
+  .a-run .cbar-row { display: contents; }
+  .a-run .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .a-sec { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+  .a-sec .m { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .a-sec .m:not(:first-child) { margin-top: 5px; }
+  .a-sec .s { color: var(--fg-2); font-size: 12px; }
+  .a-sec b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  @media (max-width: 900px) {
+    .a-cols { grid-template-columns: 1fr; }
+    .a-rail { order: -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .a-stat { padding: 8px 12px; }
+    .a-stat .x, .a-stat .mbar-note, .a-stat .k .when { display: none; }
+  }
+</style>
+</head>
+<body>
+<script type="module">
+import { DATA, T, state, q, h, ic, btn, shell, pageHead, byTier, itemRow, tierHead, stIcon, memBars, countBar } from "./shared.js";
+
+const page = shell(pageHead());
+const tiers = byTier(DATA.items);
+const first = tiers.filter((t) => t.counted), rest = tiers.filter((t) => !t.counted);
+const list = h("section", "card");
+const main = h("div", "a-main", list);
+
+// every counted item is on screen; the cursor starts on the first and follows its item
+if (state === "running") list.append(h("div", "d-note", T.runNote));
+const cur = DATA.cursor || first[0]?.items[0]?.id;
+for (const t of first) {
+  list.append(tierHead(t));
+  for (const it of t.items) list.append(itemRow(it, it.id === cur));
+}
+if (!first.length) list.append(h("div", "d-allclear", stIcon("ok"), T.nothing));
+if (state === "stale") list.append(h("div", "d-allclear d-row", stIcon("hint"), h("span", "g", T.stale), btn(T.now, "d-act")));
+if (state === "failed") list.append(h("div", "d-allclear d-row", stIcon("warn"), h("span", "g", T.failWhy), btn(T.again, "d-act")));
+
+if (rest.length) {
+  const open = q.has("more");
+  const parts = h("span", "parts", rest.map((t) => h("span", "", stIcon(t.st), t.items.length + " " + t.name)));
+  const lower = h("section", "card", h("button", "d-more", parts, h("span", "chev" + (open ? " open" : ""), ic("chev").firstChild)));
+  if (open) for (const t of rest) { lower.append(tierHead(t)); for (const it of t.items) lower.append(itemRow(it, q.get("more") === it.id)); }
+  main.append(lower);
+}
+page.append(h("div", "a-cols", main, rail()));
+
+function rail() {
+  const s = DATA.save, m = DATA.mem, r = DATA.run, c = DATA.sec;
+  const save = h("section", "card a-stat",
+    h("div", "k", ic("saves"), T.save, h("span", "when", s.when)),
+    h("div", "v", stIcon(s.st), h("b", "", s.name), h("span", "s", s.verdict)));
+  if (s.chips) save.append(h("div", "need-chips x", s.chips.map((t) => h("span", "need-chip", t))), btn(T.openSaves, "d-act go x"));
+  const mem = h("section", "card a-stat", h("div", "k", stIcon(m.st), T.memory), memBars(m));
+  if (m.note) mem.append(h("div", "v x", h("span", "s", m.note)));
+  const blocks = [save, mem];
+  // only with a medium or high finding; "ignore it" is in the view the button opens
+  if (c) {
+    const rows = h("div", "a-sec x");
+    for (const [st, mod, can] of c.rows) rows.append(h("div", "m", st !== c.st ? stIcon(st) : null, h("b", "", mod)), h("span", "s", can));
+    blocks.push(h("section", "card a-stat", h("div", "k", stIcon(c.st), T.can), rows, btn(T.see, "d-act go x")));
+  }
+  const live = DATA.live;
+  const head = live ? [h("span", "live-dot"), T.thisRun(live)] : [stIcon(r.st), T.lastErr(r.n)];
+  const run = h("section", "card a-stat", h("div", "k", ...head, h("span", "when", live ? "" : r.when)));
+  if (r.n) {
+    const g = h("div", "a-run x");
+    for (const [name, n] of r.groups) g.append(h("span", "nm", name), ...countBar(n, r.groups[0][1]).children);
+    run.append(g, btn(T.openLog, "d-act go x"));
+  }
+  blocks.push(run);
+  return h("div", "a-rail", blocks);
+}
+</script>
+</body>
+</html>

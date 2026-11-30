@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>can it run · C four checks</title>
+<link rel="stylesheet" href="/internal/surface/gui/assets/style.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* C: the page is four checks, each one row; a check that fails opens its items */
+  .c-col { display: flex; flex-direction: column; gap: var(--card-gap); max-width: 860px; }
+  .c-check { display: grid; grid-template-columns: 16px 110px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 16px; min-height: 46px; }
+  .c-check .k { font-weight: 600; white-space: nowrap; }
+  .c-check .v { min-width: 0; color: var(--fg-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .c-check .v b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+  .c-check .mbars { margin: 0; row-gap: 4px; }
+  .c-check .cbar-row { margin: 0; max-width: 360px; }
+  .c-check .chev { display: inline-flex; color: var(--faint); }
+  .c-check .chev svg { width: 12px; height: 12px; }
+  .c-check .chev.open { transform: rotate(90deg); }
+  .c-check .tally { display: inline-flex; gap: 12px; }
+  .c-check .tally span { display: inline-flex; align-items: center; gap: 5px; }
+  .c-check .tally svg { width: 14px; height: 14px; }
+  .c-open { border-top: var(--hairline) solid var(--line-2); }
+</style>
+</head>
+<body>
+<script type="module">
+import { DATA, q, h, ic, btn, shell, pageHead, byTier, itemRow, tierHead, stIcon, memBars, countBar } from "./shared.js";
+
+const page = shell(pageHead());
+const s = DATA.save, m = DATA.mem, r = DATA.run;
+const tiers = byTier(DATA.items);
+const chev = (open) => h("span", "chev" + (open ? " open" : ""), ic("chev").firstChild);
+
+// 1. the list itself: open while something must be fixed
+const bad = DATA.items.length > 0;
+const tally = bad
+  ? h("span", "tally", ["err", "warn", "hint"].map((st) => [st, tiers.filter((t) => t.st === st).reduce((n, t) => n + t.items.length, 0)]).filter(([, n]) => n).map(([st, n]) => h("span", "", stIcon(st), String(n))))
+  : "every mod is installed, in order and compatible";
+const mods = h("section", "card", h("div", "c-check", stIcon(bad ? "err" : "ok"), h("span", "k", "the list"), h("span", "v", tally), bad ? chev(true) : null));
+if (bad) {
+  const open = h("div", "c-open");
+  let cursor = true;
+  const shown = q.has("more") ? tiers : tiers.filter((t) => t.i < 2);
+  for (const t of shown) { open.append(tierHead(t)); for (const it of t.items) { open.append(itemRow(it, cursor)); cursor = false; } }
+  const rest = tiers.filter((t) => !shown.includes(t));
+  if (rest.length) open.append(h("button", "d-more", h("span", "parts", rest.map((t) => h("span", "", stIcon(t.st), t.items.length + " " + t.name))), chev(false)));
+  mods.append(open);
+}
+
+const save = h("section", "card", h("div", "c-check", stIcon(s.st), h("span", "k", "your last save"), h("span", "v", h("b", "", s.name), s.verdict), s.chips ? btn("open in saves", "d-act") : null));
+const mem = h("section", "card", h("div", "c-check", stIcon(m.st), h("span", "k", "memory"), memBars(m), m.note ? chev(false) : null));
+const run = h("section", "card", h("div", "c-check", stIcon(r.st), h("span", "k", "last time"), r.n ? countBar(r.n, r.n) : h("span", "v", "no errors"), r.n ? btn("open game log", "d-act") : null));
+
+page.append(h("div", "c-col", mods, save, mem, run));
+</script>
+</body>
+</html>

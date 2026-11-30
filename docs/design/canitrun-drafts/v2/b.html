@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>can it run · B list and details</title>
+<link rel="stylesheet" href="/internal/surface/gui/assets/style.css">
+<link rel="stylesheet" href="shared.css">
+<style>
+  /* B: a status strip, then every item as one line on the left and the chosen one on the right */
+  .b-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--card-gap); }
+  .b-cell { display: flex; align-items: center; gap: 10px; padding: 9px 14px; min-width: 0; min-height: 44px; }
+  .b-cell .k { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .b-cell .v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); }
+  .b-cell .v b { color: var(--fg); font-weight: 600; margin-right: 6px; }
+  .b-cell .mbars { flex: 1; margin: 0; row-gap: 4px; }
+  .b-cell .mbar-note { display: none; }
+  .b-cell .cbar-row { flex: 1; margin: 0; }
+  .b-cols { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 9fr); gap: var(--card-gap); align-items: start; }
+  .b-list .d-item.cur .d-title { white-space: nowrap; }
+  .b-det { padding: 14px 18px 16px; display: flex; flex-direction: column; gap: 10px; }
+  .b-det .hd { display: flex; align-items: flex-start; gap: 10px; }
+  .b-det .hd b { font-weight: 600; flex: 1; }
+  .b-det .b-tier { color: var(--muted); font-size: 12px; }
+  .b-det .why { color: var(--fg-2); }
+  .b-det .d-acts .btn { height: 28px; }
+  .b-det .src { display: flex; align-items: center; gap: 8px; padding-top: 10px; border-top: var(--hairline) solid var(--line-2); color: var(--muted); font-size: 12px; }
+  .b-det .src .d-flag { margin-left: auto; }
+  .b-det .src svg { width: 14px; height: 14px; }
+  @media (max-width: 900px) { .b-strip, .b-cols { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<script type="module">
+import { DATA, TIERS, h, ic, btn, tip, shell, pageHead, byTier, itemRow, tierHead, stIcon, memBars, countBar, cert } from "./shared.js";
+
+const page = shell(pageHead());
+const s = DATA.save, m = DATA.mem, r = DATA.run;
+page.append(h("div", "b-strip",
+  h("section", "card b-cell", stIcon(s.st), h("span", "k", "last save"), h("span", "v", h("b", "", s.name), s.verdict)),
+  h("section", "card b-cell", stIcon(m.st), h("span", "k", "memory"), memBars(m)),
+  h("section", "card b-cell", stIcon(r.st), h("span", "k", "last time"), r.n ? countBar(r.n, r.n) : h("span", "v", "no errors"))));
+
+if (!DATA.items.length) {
+  page.append(h("section", "card", h("div", "d-allclear", stIcon("ok"), "nothing to fix in this list")));
+} else {
+  const list = h("section", "card b-list");
+  const sel = DATA.items[1];
+  for (const t of byTier(DATA.items)) {
+    list.append(tierHead(t));
+    for (const it of t.items) {
+      const row = itemRow(it);
+      if (it === sel) row.classList.add("cur");
+      row.querySelector(".d-act")?.remove();
+      list.append(row);
+    }
+  }
+  const det = h("section", "card b-det",
+    h("div", "hd", stIcon(TIERS[sel.tier].st), h("b", "", sel.title), cert(sel)),
+    h("div", "b-tier", TIERS[sel.tier].name),
+    h("div", "why", sel.why),
+    h("div", "d-acts", sel.acts.map((a, i) => btn(a, i === 0 && !sel.choice ? "primary" : "d-act"))),
+    h("div", "src", ic("hint"), sel.ev, tip(h("button", "btn d-flag", ic("report")), "this is wrong")));
+  page.append(h("div", "b-cols", list, det));
+}
+</script>
+</body>
+</html>
