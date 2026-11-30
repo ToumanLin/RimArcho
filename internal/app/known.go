@@ -18,7 +18,9 @@ import (
 //   - dep.observed-missing: A is enabled, B is not, A's About.xml does not declare B, and in the
 //     shared logs with A enabled and B not, an error regularly named B as the provider of
 //     something A uses. Warning when it is in at least half of those logs and more than
-//     sounds or textures are missing; information otherwise.
+//     sounds or textures are missing; information otherwise. Not reported when enabled Mods
+//     already provide everything the entry names, or when B cannot be added to this list
+//     (knownprovided.go).
 //   - combo.known-bad: an error attributed to A that the corpus sees mostly when B is enabled
 //     too (or with A at this version) and at most a quarter as often without. Warning when it
 //     is in at least half of the logs with the combination and is not a missing sound or
@@ -31,7 +33,7 @@ import (
 // construction, come with their error in at least 25–30% of the matching logs.
 
 // knownFindings adds the corpus findings for the enabled mods.
-func (a *App) knownFindings(data *known.Data, active []*store.Mod, activeByPkg, installed map[string][]*store.Mod, add func(*finding.Finding)) {
+func (a *App) knownFindings(st *LoadoutState, data *known.Data, active []*store.Mod, activeByPkg, installed map[string][]*store.Mod, add func(*finding.Finding)) {
 	if len(data.Prereqs) == 0 && len(data.Combos) == 0 {
 		return
 	}
@@ -45,6 +47,7 @@ func (a *App) knownFindings(data *known.Data, active []*store.Mod, activeByPkg, 
 		}
 		add0(f)
 	}
+	var prov *knownProviders // most lists need none
 	inst := finding.Inst
 	pkgOf := func(m *store.Mod) string { return strings.TrimSuffix(strings.ToLower(m.PackageID), "_steam") }
 	for _, m := range active {
@@ -58,7 +61,17 @@ func (a *App) knownFindings(data *known.Data, active []*store.Mod, activeByPkg, 
 			if len(activeByPkg[pr.Needs]) > 0 || declared[pr.Needs] {
 				continue
 			}
-			add(observedMissing(a, m, pr, installed[pr.Needs]))
+			if prov == nil {
+				prov = a.newKnownProviders(st, active)
+			}
+			if prov.conflicts(pr.Needs, installed[pr.Needs]) {
+				continue
+			}
+			by, all := prov.provided(pr)
+			if all {
+				continue
+			}
+			add(observedMissing(a, m, pr, by, installed[pr.Needs]))
 		}
 		for _, c := range data.CombosOf(p) {
 			switch c.Kind() {
@@ -92,7 +105,8 @@ func toDepsAll(m map[string][]scan.Dependency) []scanDep {
 	return out
 }
 
-func observedMissing(a *App, m *store.Mod, pr *known.Prereq, cands []*store.Mod) *finding.Finding {
+// observedMissing is m's finding for pr; by are the items enabled Mods provide already.
+func observedMissing(a *App, m *store.Mod, pr *known.Prereq, by map[string][]string, cands []*store.Mod) *finding.Finding {
 	inst := finding.Inst
 	sev := finding.Info
 	if !pr.Cosmetic && pr.Rate() >= 0.5 {
@@ -126,6 +140,11 @@ func observedMissing(a *App, m *store.Mod, pr *known.Prereq, cands []*store.Mod)
 		pr.Logs, pr.Without, pr.Mod, pr.Needs, 100*pr.Rate(), pr.Players, pr.Needs)}}
 	if len(pr.Items) > 0 {
 		ev = append(ev, finding.Evidence{Source: finding.Community, Ref: "log corpus", Text: "missing: " + strings.Join(pr.Items, "; ")})
+	}
+	for _, it := range pr.Items {
+		if l := by[it]; len(l) > 0 {
+			ev = append(ev, finding.Evidence{Source: finding.Inferred, Ref: inst(l[0]), Text: "enabled already: " + inst(l[0]) + " provides " + it})
+		}
 	}
 	if pr.Example != "" {
 		ev = append(ev, finding.Evidence{Source: finding.Community, Ref: "log corpus", Text: "typical error (" + pr.Class + "): " + short(pr.Example)})

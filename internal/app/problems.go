@@ -483,7 +483,7 @@ func (a *App) DeclFindings(st *LoadoutState) ([]*finding.Finding, error) {
 		d.modFindings(m)
 	}
 	// What the log corpus observed (undeclared prerequisites, known-bad combinations).
-	a.knownFindings(st.Ix.Known(), d.active, d.activeByPkg, d.installed, d.add)
+	a.knownFindings(st, st.Ix.Known(), d.active, d.activeByPkg, d.installed, d.add)
 	d.duplicateFindings()
 	d.hiddenFindings()
 	d.lockedFindings()
@@ -650,10 +650,8 @@ func (d *declRun) depFindings(m *store.Mod) {
 
 // incompatFindings reports the enabled Mods m declares itself incompatible with, once per pair.
 func (d *declRun) incompatFindings(m *store.Mod) {
-	inst, decl := finding.Inst, m.Decl()
-	inc := append(append([]string{}, decl.IncompatibleWith...), decl.IncompatibleByVersion["v"+d.mm]...)
-	for _, x := range inc {
-		p := strings.TrimSuffix(strings.ToLower(strings.TrimSpace(x)), "_steam")
+	inst := finding.Inst
+	for _, p := range incompatiblePackages(m, d.mm) {
 		for _, o := range d.activeByPkg[p] {
 			if o.ID == m.ID {
 				continue

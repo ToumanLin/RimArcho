@@ -34,6 +34,10 @@ type Prereq struct {
 	Seen
 }
 
+// ItemsKept is how many of a prerequisite's missing items an entry keeps (spikes/knowndeps):
+// one with this many may have more.
+const ItemsKept = 5
+
 // Seen is when an entry was last supported (weekly corpus data, 05 §4.6): the newest shared
 // log with the error, and whether Mod's Workshop item was updated after it, which lowers the
 // entry's confidence.

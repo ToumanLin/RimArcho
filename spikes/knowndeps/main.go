@@ -781,8 +781,8 @@ func run(parsedPath, resultsPath, patternsPath, steamPath, outPath, mm string, r
 		}
 		passRate++
 		sort.Strings(items)
-		if len(items) > 5 {
-			items = items[:5]
+		if len(items) > known.ItemsKept {
+			items = items[:known.ItemsKept]
 		}
 		ex := ""
 		for _, t := range top(tpl, 5) {
