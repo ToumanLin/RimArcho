@@ -83,7 +83,7 @@ func TestRefreshMemoryPreservesSectionOrder(t *testing.T) {
 		view.MemoryNeed(app.AssessMemory(machine.Memory{}, nil), b.St.Plan.ID),
 	}}
 	fresh := view.RefreshMemory(e.App, b.St, old)
-	if len(fresh.Items) != 2 || fresh.Items[0].Kind != "memory.capacity" || fresh.Items[1].Section != view.SectionRun || fresh.Count != 1 {
+	if len(fresh.Items) != 2 || fresh.Items[0].Kind != "memory.capacity" || fresh.Items[1].Section != view.SectionRun || fresh.Count != 0 {
 		t.Fatalf("refresh changed section order/counts: %+v", fresh)
 	}
 	if old.Items[0].Section != view.SectionRun {

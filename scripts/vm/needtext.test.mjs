@@ -148,6 +148,6 @@ test('background updates preserve hint links and evidence without counting them 
   assert.equal(title.children[0].tag, 'a');
   assert.equal(title.children[2].tag, 'a');
   assert.equal(title.onclick, undefined);
-  h.context.event(update([{ counted: true, status: 2, mods: ['hidden'], text: 'hidden', section: 4 }]));
+  h.context.event(update([{ counted: true, status: 2, mods: ['hidden'], text: 'hidden', section: 5 }]));
   assert.equal(h.context.chip(), null, 'hidden housekeeping alone must not create a problem chip');
 });

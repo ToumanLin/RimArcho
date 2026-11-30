@@ -1,5 +1,5 @@
-// Can it run in the GUI (16 §2.4, §5; 16 §10 G29): the two columns, an item's buttons, the
-// confirmation asked in the item and the done lines an action leaves.
+// Can it run in the GUI (16 §2.4, §5; 16 §10 G29): the ranked list, an item's line and
+// buttons, the confirmation asked in the item and the done lines an action leaves.
 import { readFileSync } from 'node:fs';
 import { createContext, runInContext } from 'node:vm';
 import { test } from 'node:test';
@@ -21,10 +21,11 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const all = (node) => [node, ...node.children.flatMap(all)];
 const buttons = (node) => all(node).filter((n) => n.tag === 'button');
 const freshN = () => ({ data: null, cols: [[], []], cur: [0, 0], at: ['', ''], col: 0, open: new Set(), els: [[], []],
-  hintsShut: false, done: [], batch: 0, before: null, ready: false, ask: null, others: false, env: '' });
+  more: false, done: [], batch: 0, before: null, ready: false, ask: null, others: false, env: '' });
 
 function cardContext(calls) {
-  const context = createContext({ el, N: freshN(), T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),
+  const context = createContext({ el, N: { ...freshN(), data: { items: [{ id: 'run1', section: 4, actions: [{ kind: 'game-log' }] }] } }, T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),
+    SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, icon: {}, visTip: (n) => n, focusButtons: (it, sel) => calls.push(['focus', sel]),
     archo: {}, statusIcon: () => '', needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el('ul'),
     evidenceMark: () => el('div', 'ev-line'), reportMark: (o) => { const b = el('button', 'icon report-mark'); b.report = o; return b; }, linkBlock: () => el('div'), jumpTo: (id) => calls.push(['jump', id]),
     setCur() {}, snapshot: () => calls.push(['snapshot']), doAction: (a, o) => calls.push(['do', a.kind, o]),
@@ -37,11 +38,11 @@ function cardContext(calls) {
   return context;
 }
 
-const choice = { id: 'n1', kind: 'mod.incompatible', text: 'A and B cannot run together', section: 0, status: 1,
+const choice = { id: 'n1', kind: 'mod.incompatible', text: 'A and B cannot run together', section: 0, status: 1, runErrors: 3,
   evidence: { kind: 'declared', label: 'declared by the mod' },
   actions: [{ kind: 'choose-disable', key: 'space', label: 'disable one', options: [{ label: 'disable A' }, { label: 'disable B' }] },
     { kind: 'problem', key: 'enter', label: 'details' }],
-  related: [{ id: 'r1', text: 'in the last run: A — 3 errors' }] };
+  related: [{ id: 'r1', text: 'related: B needs A' }, { id: 'run1', text: 'in the last run: A — 3 errors' }] };
 
 test('every action is a button at the foot, one per option of a choice, none behind ⋯', () => {
   const calls = [];
@@ -61,11 +62,21 @@ test('every action is a button at the foot, one per option of a choice, none beh
   assert.deepEqual(calls.slice(-2), [['snapshot'], ['do', 'choose-disable', 1]]);
   bs[2].onclick();
   assert.deepEqual(calls.at(-1), ['run', 'problem', true]);
-  // the other column's item is a link
-  const rel = buttons(row).find((b) => b.className === 'need-rel');
-  assert.equal(rel.textContent, '→ in the last run: A — 3 errors');
+  // a related item of the list is a link to it; the last run's errors open in the game log
+  const [rel, run] = buttons(row).filter((b) => b.className === 'need-rel');
+  assert.equal(rel.textContent, '→ related: B needs A');
   rel.onclick({ stopPropagation() {} });
   assert.deepEqual(calls.at(-1), ['jump', 'r1']);
+  run.onclick({ stopPropagation() {} });
+  assert.deepEqual(calls.at(-1), ['run', 'game-log', undefined]);
+  // the item's one line: the last run's count and the first action; a choice says choose
+  // and puts the focus on the options
+  const quick = all(row).find((n) => n.className === 'need-quick');
+  assert.equal(all(quick).find((n) => n.className === 'num').textContent, '×3');
+  const [q] = buttons(quick);
+  assert.equal(q.textContent, 'choose');
+  q.onclick({ stopPropagation() {} });
+  assert.deepEqual(calls.at(-1), ['focus', '.need-foot .btn']);
 });
 
 test('a confirmation is asked in the item, in place of its buttons', () => {
@@ -94,25 +105,29 @@ function layoutContext() {
   // the status line: what a sort said, with its undo link
   const status = { childNodes: [{ nodeName: '#text', textContent: 'sorted, 2 moved ' }, { nodeName: 'A', textContent: 'undo' }],
     querySelector: (s) => (s === 'a' ? {} : null) };
-  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s,
+  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s, SEC_START: 0, SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4,
     $: (s) => (s === '#status' ? status : s === '#screen' ? { dataset: {} } : null) });
   context.status = status;
-  runInContext(part('function orderNeeds(', 'export async function needs(') +
+  runInContext(part('// railItem:', 'export async function needs(') +
     part('function snapshot(', 'async function undoDone(') +
     part('export async function needs(', '// snapshot:').replace('export ', '') +
     '\nObject.assign(globalThis, { orderNeeds, snapshot, actionDone, settleDone, undoBatch, needs });', context);
   return context;
 }
 
-test('the left column holds the three sections, the right the run; merged and other pages\' items are left out', () => {
+test('the list holds the counted sections, and the uncounted ones when open; the run, memory that fits, merged and other pages\' items are left out', () => {
   const c = layoutContext();
-  c.N.data = { items: [{ id: 'r', section: 3 }, { id: 'h', section: 1, status: -1 }, { id: 'x', section: 0 }, { id: 'q', section: 2 },
-    { id: 'm', section: 0, into: 'x' }, { id: 'e', section: 4 }] };
+  c.N.data = { items: [{ id: 'x', section: 0 }, { id: 'm', section: 0, into: 'x' }, { id: 'q', section: 1 }, { id: 'v', section: 2 },
+    { id: 'h', section: 3, status: -1 }, { id: 'mem', section: 3, kind: 'memory.capacity' }, { id: 'r', section: 4 }, { id: 'e', section: 5 }] };
   c.orderNeeds();
-  assert.deepEqual(plain(c.N.cols.map((col) => col.map((x) => x.id))), [['x', 'h', 'q'], ['r']]);
-  c.N.hintsShut = true;
+  assert.deepEqual(plain(c.N.cols.map((col) => col.map((x) => x.id))), [['x', 'q'], []]);
+  c.N.more = true;
   c.orderNeeds();
-  assert.deepEqual(plain(c.N.cols[0].map((x) => x.id)), ['x', 'q'], 'a shut Things to watch keeps only its heading');
+  assert.deepEqual(plain(c.N.cols[0].map((x) => x.id)), ['x', 'q', 'v', 'h'], 'the row opened both uncounted sections');
+  // memory the system cannot reserve is an item the game cannot start with
+  c.N.data.items.unshift({ id: 'mem0', section: 0, kind: 'memory.capacity' });
+  c.orderNeeds();
+  assert.equal(c.N.cols[0][0].id, 'mem0');
 });
 
 test('what an action resolves stays as a done line where it was, with undo on the latest batch', () => {
@@ -121,13 +136,13 @@ test('what an action resolves stays as a done line where it was, with undo on th
     { id: 'a', kind: 'dep.missing', group: 1, section: 0, text: 'Lib is missing' },
     { id: 'b', kind: 'order.violated', group: 0, section: 0, title: '7 mods are out of order' },
     { id: 'c', kind: 'dep.inactive', group: 1, section: 0, text: 'Core is not enabled' },
-    { id: 'r', kind: 'log', group: 7, section: 3, text: 'A — 3 errors' }] };
+    { id: 'r', kind: 'log', group: 3, section: 4, text: 'A — 3 errors' }] };
   c.N.env = 'e'; // the page was read for this game
   c.orderNeeds();
   c.snapshot();
   // the action is still running: a refresh in between leaves the snapshot alone
   const after = { items: [{ id: 'b2', kind: 'order.violated', group: 0, section: 0, title: '6 mods are out of order' },
-    { id: 'c', kind: 'dep.inactive', group: 1, section: 0, text: 'Core is not enabled' }, { id: 'r', kind: 'log', group: 7, section: 3 }] };
+    { id: 'c', kind: 'dep.inactive', group: 1, section: 0, text: 'Core is not enabled' }, { id: 'r', kind: 'log', group: 3, section: 4 }] };
   c.api = { Needs: async () => after };
   c.beginPageRead = () => ({ fail() {}, current: () => true, finish() {} });
   c.drawNeeds = () => {};
@@ -167,7 +182,7 @@ test('a sort that makes the last run stale leaves no done lines on its cards', (
   // VM round 2026-11-05: Sort put "sorted, …" with undo on all 13 last-run cards.
   const c = layoutContext();
   c.N.data = { items: [{ id: 'b', kind: 'order.violated', group: 0, section: 0, title: '7 mods are out of order' },
-    { id: 'log1', group: 3, section: 3, title: 'Furniture — 12 errors' }, { id: 'log2', group: 3, section: 3, title: 'Other — 1 error' }] };
+    { id: 'log1', group: 3, section: 4, title: 'Furniture — 12 errors' }, { id: 'log2', group: 3, section: 4, title: 'Other — 1 error' }] };
   c.orderNeeds();
   c.snapshot();
   c.actionDone();

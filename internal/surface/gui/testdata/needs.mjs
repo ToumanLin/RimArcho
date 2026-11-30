@@ -119,7 +119,7 @@ test("the editor's problems button is singular for one problem", async () => {
 
 // Can it run's head names the list it checks as a pill (16 §2.4): plain when it is the
 // current list, amber with the current list in its tooltip when the player opened another
-// one here; the pill takes the name's place in the lead, which stays the line's sentence.
+// one here; the pill stands before the conclusion, and the sentence is the line's name.
 test("the head's list pill shows a list opened over the current one", async () => {
   class Node extends Element {
     prepend(n) { this.insertBefore(n, this.firstChild); }
@@ -155,18 +155,20 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.ok(!chip().classList.contains("other"));
   assert.equal(chip().title, "current list");
   const lead = screen.querySelector(".page-head .lead");
-  assert.equal(lead.getAttribute("aria-label"), "default can run: nothing to handle.");
-  assert.equal(lead.textContent, "default can run: nothing to handle.", "the pill takes the name's place");
+  assert.equal(lead.getAttribute("aria-label"), "default: ready to play");
+  assert.equal(lead.querySelector(".ns .t").textContent, "ready to play");
+  assert.ok(lead.classList.contains("ok"));
   // opened here while r11 is current: amber, and its tooltip names r11
   S.shell = { plans: [{ ...r11, current: true }, { ...def, open: true }], plan: { ...def, open: true }, current: { ...r11, current: true } };
   await screens.needs(true);
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   assert.equal(chip().title, "the game is launched with r11; this list is only open here");
-  // something to handle: the run summary's list is the same pill
+  // something to handle: the conclusion is red with an item the game cannot start with
   items = [{ id: "x", section: 0, status: "error", title: "a missing Mod", counted: true, actions: [] }];
   await screens.needs(true);
-  assert.ok(screen.querySelector(".lead.run-sum"));
+  assert.ok(screen.querySelector(".lead.need-sum.err"));
+  assert.equal(screen.querySelector(".lead .ns .t").textContent, "1 to handle before you play");
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   // switched from outside while the window stayed in front (VM 2026-11-23): the read checks
@@ -194,23 +196,33 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.ok(!chip().classList.contains("other"));
 });
 
-// 16 §2.4: a run block draws its first 50 errors and one row for the rest that opens the
-// game log; the heading counts them all, with the ones the live poll left out (Live.More).
-test("a run block draws 50 errors and one row for the rest", async () => {
+// 16 §2.4: the page is one ranked list and a rail. The two counted groups are one card,
+// every item one line with its first action; the two uncounted groups open from one row;
+// the last run's errors are not items but the rail's last block, which becomes this run
+// while the game runs. The badge still adds this run's errors.
+test("a ranked list, a row for what is not counted, and the run as a rail block", async () => {
   class Node extends Element {
     prepend(n) { this.insertBefore(n, this.firstChild); }
     checkVisibility() { return true; }
     constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
   }
   const el = (tag, cls, text) => new Node(tag, cls, text);
-  const screen = el("div"), went = [];
-  const item = (i, group) => ({ id: "e" + group + "-" + i, section: 4, group, status: "log", text: "error " + i, counted: true, actions: [] });
-  const live = Array.from({ length: 50 }, (_, i) => item(i, 6));
-  const last = Array.from({ length: 70 }, (_, i) => item(i, 3));
-  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: { running: true, items: live, more: 1950, moreCounted: 1950 } };
-  const api = { Needs: async () => ({ items: last, memory: { estimated: true } }) };
+  const screen = el("div"), went = [], opened = [];
+  const enable = { kind: "enable", label: "enable Beta", key: "space" };
+  const items = [
+    { id: "dep", section: 0, status: 2, title: "Alpha needs Beta", counted: true, runErrors: 7, actions: [enable] },
+    { id: "inc", section: 1, status: 2, title: "Alpha and Gamma cannot run together", counted: true, actions: [{ kind: "choose-disable", key: "space", label: "choose", options: [{ label: "disable Alpha" }, { label: "disable Gamma" }] }] },
+    { id: "ver", section: 2, status: 1, title: "3 mods do not list 1.6", actions: [] },
+    { id: "hint", section: 3, status: -1, title: "Delta often fails with Alpha", evidence: { kind: "corpus" }, actions: [] },
+    { id: "mem", section: 3, status: -1, kind: "memory.capacity", title: "RAM / VRAM", actions: [] },
+    ...Array.from({ length: 70 }, (_, i) => ({ id: "run-" + i, section: 4, group: 3, status: "log", text: "error " + i, counted: true, errors: 1, actions: [{ kind: "game-log", logPath: "Player-prev.log", cluster: "E" + i }] })),
+  ];
+  const run = { errors: 9, mods: [{ name: "Alpha", errors: 7, action: { kind: "game-log", logPath: "Player-prev.log", cluster: "E1" } }, { name: "Gamma", errors: 2 }], more: 3 };
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
+  const api = { Needs: async () => ({ items, run, lastRunDay: "Nov 28", memory: { estimated: true } }) };
+  const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
-    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: (f, ...a) => f.replace("%d", a[0]), errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
     "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
     "./motion.js": { bump() {}, shimmer: () => el("div") },
     "./popups.js": {},
@@ -223,14 +235,39 @@ test("a run block draws 50 errors and one row for the rest", async () => {
   }, { document: { activeElement: null, dispatchEvent() {}, createTextNode: (t) => el("#text", "", t), querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
   screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null, go: (p) => went.push(p) });
   await screens.needs(false);
-  const cards = screen.querySelectorAll(".need-sec.run");
-  assert.equal(cards.length, 2, "this run, then the last run");
-  const drawn = (c) => c.querySelectorAll(".need").length;
-  assert.deepEqual(cards.map(drawn), [50, 50]);
-  const more = screen.querySelectorAll(".need-more");
-  assert.deepEqual(more.map((b) => b.querySelector(".num").textContent), ["+" + (1950).toLocaleString(), "+20"]);
-  assert.deepEqual(cards.map((c) => c.querySelector("h2 .n").textContent), ["2000", "70"]);
+  const ids = (sel) => screen.querySelectorAll(sel).map((n) => n.dataset.id);
+  assert.deepEqual(ids(".need-ranked .need"), ["dep", "inc"], "the counted groups, and no run error or memory among them");
+  assert.deepEqual(screen.querySelectorAll(".need-tier .t").map((n) => n.textContent), ["cannot start", "handle before launch"]);
+  assert.equal(screen.querySelector(".lead .ns .t").textContent, "2 to handle before you play");
+  // one line: the last run's count and the first action; a choice says choose
+  const dep = screen.querySelector('.need[data-id="dep"]'), inc = screen.querySelector('.need[data-id="inc"]');
+  assert.equal(dep.querySelector(".need-src.log .num").textContent, "×7");
+  assert.equal(dep.querySelector(".need-quick .btn").textContent, "enable Beta");
+  assert.equal(inc.querySelector(".need-quick .btn").textContent, "choose");
+  // what is not counted is one row; it opens both groups, and m does the same
+  const more = () => screen.querySelector(".need-more-row");
+  assert.equal(more().getAttribute("aria-expanded"), "false");
+  assert.deepEqual(more().querySelectorAll(".mp .num").map((n) => n.textContent), ["1", "1"]);
+  assert.deepEqual(ids(".need-rest .need"), []);
+  more().onclick();
+  assert.deepEqual(ids(".need-rest .need"), ["ver", "hint"]);
+  assert.equal(screen.querySelector('.need[data-id="hint"] .need-src.shared').textContent, "shared logs");
+  screens.needsKey(event("m", { target: screen }));
+  assert.deepEqual(ids(".need-rest .need"), []);
+  // the rail: the last run in short, each Mod a way into the game log
+  const runCard = () => screen.querySelector(".need-rail .need-run");
+  assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
+  assert.deepEqual(runCard().querySelectorAll(".need-run-row").map((b) => b.textContent), ["Alpha×7", "Gamma×2"]);
+  assert.equal(runCard().querySelector(".need-run-more").textContent, "and 3 more");
+  runCard().querySelectorAll(".need-run-row")[1].onclick();
+  runCard().querySelectorAll(".btn").find((b) => b.textContent.startsWith("open game log")).onclick(event(""));
+  assert.deepEqual(went, ["log", "log"], "a Mod without a cluster and the button open the game log");
+  // while the game runs the block is this run, and the badge adds its errors
+  S.live = { running: true, errors: 2000, items: Array.from({ length: 50 }, (_, i) => ({ id: "live-" + i, section: 4, group: 6, text: "live " + i, counted: true, actions: [{ kind: "game-log" }] })), more: 1950, moreCounted: 1950 };
+  screens.liveChanged();
+  assert.equal(runCard().querySelector("h2 .t").textContent, (2000).toLocaleString() + " errors in this run");
+  assert.equal(runCard().querySelectorAll(".need-run-row").length, 4);
+  assert.equal(screen.querySelector(".lead .ns .t").textContent, "the game is running; 2 to handle before you play");
+  assert.deepEqual(ids(".need-ranked .need"), ["dep", "inc"]);
   assert.equal(screens.liveCount(), 2000, "the badge counts this run's errors the poll left out");
-  more[0].onclick();
-  assert.deepEqual(went, ["log"]);
 });

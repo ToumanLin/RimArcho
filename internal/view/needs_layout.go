@@ -68,9 +68,67 @@ func relateNeeds(items []Need) {
 				continue
 			}
 			o.Related = append(o.Related, Related{ID: lg.ID, Text: Tf("in the last run: %s", needLine(*lg))})
+			o.RunErrors += lg.Errors
 			lg.Related = append(lg.Related, Related{ID: o.ID, Text: Tf("related: %s", needLine(*o))})
 		}
 	}
+}
+
+// RunSummary is the last run on Can it run (16 §2.4): how many errors, and the Mods that
+// logged the most. Each Mod opens the game log at its first cluster.
+type RunSummary struct {
+	Errors int      `json:"errors"`
+	Mods   []RunMod `json:"mods,omitempty"`
+	More   int      `json:"more,omitempty"` // Mods with errors beyond Mods
+}
+
+// RunMod is one Mod of the last run: its errors over every phase of the run.
+type RunMod struct {
+	Name   string  `json:"name"`
+	ID     string  `json:"id,omitempty"` // instance id; "" for errors without a source
+	Errors int     `json:"errors"`
+	Action *Action `json:"action,omitempty"`
+}
+
+// runSummaryMods is how many Mods the last-run block names.
+const runSummaryMods = 4
+
+// runSummary adds up the last run's counted error groups by Mod, most errors first.
+func runSummary(items []Need, name func(id string) string) *RunSummary {
+	out := &RunSummary{}
+	at := map[string]int{}
+	for i := range items {
+		it := &items[i]
+		if it.Group != GroupLastRun || !it.Counted || it.Dim || it.Errors == 0 {
+			continue
+		}
+		id := ""
+		if len(it.Mods) > 0 {
+			id = it.Mods[0]
+		}
+		out.Errors += it.Errors
+		j, ok := at[id]
+		if !ok {
+			j = len(out.Mods)
+			at[id] = j
+			m := RunMod{ID: id, Name: T("unknown source")}
+			if id != "" {
+				m.Name = name(id)
+			}
+			if len(it.Actions) > 0 {
+				act := it.Actions[0]
+				m.Action = &act
+			}
+			out.Mods = append(out.Mods, m)
+		}
+		out.Mods[j].Errors += it.Errors
+	}
+	sort.SliceStable(out.Mods, func(i, j int) bool { return out.Mods[i].Errors > out.Mods[j].Errors })
+	if len(out.Mods) > runSummaryMods {
+		out.More = len(out.Mods) - runSummaryMods
+		out.Mods = out.Mods[:runSummaryMods]
+	}
+	return out
 }
 
 // needAbout: o is a left-column item about the Mod subj: a dependency subj needs (dep.*'s

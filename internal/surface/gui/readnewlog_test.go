@@ -62,8 +62,9 @@ func TestReadNewLogCountsTheRun(t *testing.T) {
 	if !api.ReadNewLog() {
 		t.Fatal("did not read the new log")
 	}
-	if got := badge(); got != before+1 {
-		t.Fatalf("badge %d after reading, want %d", got, before+1)
+	// the run's errors are the game log's: the badge is what to handle before playing (16 §2.4)
+	if got := badge(); got != before {
+		t.Fatalf("badge %d after reading, want %d", got, before)
 	}
 	if _, newer := e.App.NewLog(st); newer {
 		t.Fatal("the log is still new after reading it")

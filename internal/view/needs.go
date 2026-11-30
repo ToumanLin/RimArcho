@@ -137,7 +137,8 @@ type Need struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	Actions  []Action  `json:"actions"`
 	Counted  bool      `json:"counted"` // in the top bar's number; false for the folded stale log
-	// Logged: a may-cause-errors item that the last run's errors moved to handle before launch.
+	// Logged: the last run showed it: a may-cause-errors item its errors moved to handle
+	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
 	// Errors: a last-run item's error messages (its title's "N errors"), which the Launch
 	// page's last game line adds up (LastRunErrors).
@@ -171,6 +172,9 @@ type Need struct {
 	// Related: items of the other column about the same mod (16 §5: the columns point at
 	// each other).
 	Related []Related `json:"related,omitempty"`
+	// RunErrors: the errors the last run logged for the Mods this item is about (its
+	// related last-run groups, or a Logged item's Mods): the log mark on its line (16 §2.4).
+	RunErrors int `json:"runErrors,omitempty"`
 	// Bars: the GUI draws these in place of the sentences they name (RAM / VRAM, 16 §7
 	// principle 9) and shows BarsWhy, the rest of Why. Text and Why keep every sentence.
 	Bars    []MemoryBar `json:"bars,omitempty"`
@@ -227,6 +231,9 @@ type Needs struct {
 	// LastSave is Before you start's first card: whether the save the last run loaded
 	// loads with this list (16 §2.4); nil when no run names a save.
 	LastSave *LastSaveView `json:"lastSave,omitempty"`
+	// Run is the last run in short, for the page's last-run block (16 §2.4): its errors
+	// and the Mods with the most. The game log lists them all.
+	Run *RunSummary `json:"run,omitempty"`
 	// Corpus is the shared-log data the corpus items use (05 §4.6), a chip in the head.
 	Corpus *CorpusChip `json:"corpus,omitempty"`
 }
@@ -427,6 +434,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 		return n.Items[i].Status != StatusHint && n.Items[j].Status == StatusHint
 	})
 	relateNeeds(n.Items)
+	n.Run = runSummary(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	n.Elsewhere = elsewhere(n.Items)
 	n.Launch = launchHint(n.Items)
 	for _, r := range ps.Logs {
@@ -489,8 +497,9 @@ func indexNeeds(n *Needs) {
 			continue
 		}
 		// Hidden mods are housekeeping, not something that stops the game: they are listed
-		// on the page but not counted in the sidebar's number (16 §2.1).
-		if it.Counted && it.Group != GroupHidden {
+		// on the page but not counted in the sidebar's number (16 §2.1). The last run's
+		// errors are the game log's (16 §2.10): the number is what to handle before playing.
+		if it.Counted && it.Group != GroupHidden && it.Section != SectionRun {
 			n.Count++
 		}
 		icons := it.Mods
@@ -1157,7 +1166,7 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
-			n.Status, n.Counted, n.Dim = StatusWarn, true, false
+			n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
 			n.Why = T("it failed in the last run") + T("; ") + why
 			n.Text = title + T(": ") + n.Why
 			break

@@ -169,7 +169,8 @@ func (m *model) composeNeeds() {
 
 // needCount is the top bar's "Can it run N" number (16 §2.2): problems, identity
 // questions, an external change of the list, a list saved for another game version, and
-// the running game's errors, so it equals the counted items of the screen (16 §2.4).
+// the running game's errors. The last run's errors, which the screen still lists, are not
+// in it: they are the game log's (16 §2.4).
 // It reads nothing: update keeps the items current (problemCounts).
 func (m *model) needCount() int {
 	n := m.prob.need

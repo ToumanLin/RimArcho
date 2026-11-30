@@ -24,7 +24,7 @@ import { initNeedText, needText, needParts, evidenceMark } from "./needtext.js";
 import { logSizeBadge, coverageMark } from "./logcleanup.js";
 import { reportMark } from "./reportmark.js";
 import { getChoices } from "./credit.js";
-import { memBars, countBar, stepMeter, visTip, diskMeter } from "./membar.js";
+import { memBars, stepMeter, visTip, diskMeter } from "./membar.js";
 import { setVersionRunner } from "./versionwarnings.js";
 import { folderFolds, headMeters, settingValue } from "./folderfolds.js";
 import { drawSettings, openingGroup } from "./settingspage.js";
@@ -393,21 +393,21 @@ function moveIn(curIdx, n, k) {
 // evidence on the right of that row; no ⋯ menu. An action that needs a confirmation asks in
 // the item; the items an action resolved stay in place as one line with undo.
 // view.Section*: what happens if the player launches anyway, worst first (16 §2.4). The
-// first two are counted; may cause errors and worth knowing are not, and fold.
-const SEC_START = 0, SEC_ERRORS = 2, SEC_HINT = 3, SEC_RUN = 4;
-const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run"];
-const SECTION_CLS = ["break", "confirm", "maybe", "worth", "run"];
-const COL_SECS = [[0, 1, 2, 3], [SEC_RUN]]; // the left column's, then the right's
-const folds = (si) => si === SEC_ERRORS || si === SEC_HINT;
-// cols: each column's rows (items and done lines); cur / at: each column's cursor (index,
-// and the id it is on, so a new read keeps it); col: the column the keys act on.
+// first two are counted and always shown; may cause errors and worth knowing are not
+// counted and open from one row. The run's errors (SEC_RUN) are the game log's: here they
+// are the rail's last block.
+const SEC_START = 0, SEC_BEFORE = 1, SEC_HINT = 3, SEC_RUN = 4;
+const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing"];
+const SEC_ICON = ["err", "warn", "warn", "hint"];
+// cols[0]: the list's rows (items and done lines); cols[1] stays empty (the rail has no
+// cursor). cur / at: the cursor (index, and the id it is on, so a new read keeps it).
+// more: the two uncounted groups are open.
 // done: the done lines, oldest first; before: the rows as they were when an action started
 // here, and ready once that action has finished (a refresh in between leaves it alone);
 // result: what that action said and whether u undoes it; ask: the item asking for a
 // confirmation in place.
 const N = { data: null, cols: [[], []], cur: [0, 0], at: ["", ""], col: 0, open: new Set(), els: [[], []],
-  shut: new Set(), done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "",
-  more: new Map() };
+  more: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "" };
 
 
 // archo is the hook for the Archo panel (16 §2.13, 1.1): when set, an item can be handed
@@ -423,57 +423,27 @@ export function liveCount() {
   return ((S.live && S.live.items) || []).filter((it) => it.counted).length + ((S.live && S.live.moreCounted) || 0);
 }
 
-// orderNeeds sorts the items into the two columns and puts the done lines back where their
-// items were. Items shown inside another (into) and those other pages handle are left out.
+// railItem: memory that fits is the rail's block, not an item of the list (16 §2.4).
+const railItem = (it) => it.kind === "memory.capacity" && it.section !== SEC_START;
+// listed: the list's items, in the view's order (section, then rank). Items shown inside
+// another (into), the run's errors and those other pages handle are left out.
+const listed = (d) => (d.items || []).filter((it) => !it.into && it.section < SEC_RUN && !railItem(it));
+
+// orderNeeds puts the items in the list and the done lines back where their items were.
 function orderNeeds() {
-  const all = ((S.live && S.live.items) || []).concat(N.data.items || []).filter((it) => !it.into && it.section <= SEC_RUN);
-  // stable: within a section the view's order (this run before the last run)
-  const sorted = all.map((it, i) => [it, i]).sort((a, b) => (a[0].section - b[0].section) || (a[1] - b[1])).map((x) => x[0]);
-  const cols = [sorted.filter((it) => it.section !== SEC_RUN && !N.shut.has(it.section)), capRuns(sorted.filter((it) => it.section === SEC_RUN))];
+  const rows = listed(N.data).filter((it) => it.section <= SEC_BEFORE || N.more);
   for (const d of N.done) {
-    const c = cols[d.col];
-    let at = d.after ? c.findIndex((x) => x.id === d.after) + 1 : 0;
-    if (at <= 0) at = c.findIndex((x) => d.after ? x.section > d.section : x.section >= d.section);
-    if (at < 0) at = c.length;
-    c.splice(at, 0, d);
+    if (d.section > SEC_BEFORE && !N.more) continue;
+    let at = d.after ? rows.findIndex((x) => x.id === d.after) + 1 : 0;
+    if (at <= 0) at = rows.findIndex((x) => d.after ? x.section > d.section : x.section >= d.section);
+    if (at < 0) at = rows.length;
+    rows.splice(at, 0, d);
   }
-  N.cols = cols;
-  for (const ci of [0, 1]) {
-    const i = cols[ci].findIndex((x) => x.id === N.at[ci]);
-    N.cur[ci] = i >= 0 ? i : Math.min(N.cur[ci], Math.max(cols[ci].length - 1, 0));
-    N.at[ci] = cols[ci][N.cur[ci]]?.id || "";
-  }
-  if (!cols[N.col].length && cols[1 - N.col].length) N.col = 1 - N.col;
-}
-
-// A run block shows its first RUN_SHOWN errors; the rest are one row that opens the game log,
-// where every error of the run is listed (16 §2.4). A run that logged thousands of errors
-// would otherwise draw thousands of cards on every live poll.
-const RUN_SHOWN = 50;
-const runKey = (it) => it.group === 6 ? "live" : (it.phaseHeading || "last");
-
-// capRuns keeps each run block's first RUN_SHOWN items; N.more counts the rest per block.
-function capRuns(rows) {
-  // the poll sends this run's first errors only and counts the rest (API.Live)
-  N.more = new Map(S.live?.more ? [["live", { n: S.live.more, counted: S.live.moreCounted || 0 }]] : []);
-  const seen = new Map();
-  return rows.filter((it) => {
-    const key = runKey(it), k = (seen.get(key) || 0) + 1;
-    seen.set(key, k);
-    if (k <= RUN_SHOWN) return true;
-    const m = N.more.get(key) || { n: 0, counted: 0 };
-    m.n++;
-    if (it.counted) m.counted++;
-    N.more.set(key, m);
-    return false;
-  });
-}
-
-// runsCounted: the counted run errors, those past RUN_SHOWN included.
-function runsCounted() {
-  let n = N.cols[1].filter((x) => !x.done && x.counted).length;
-  for (const m of N.more.values()) n += m.counted;
-  return n;
+  N.cols = [rows, []];
+  N.col = 0;
+  const i = rows.findIndex((x) => x.id === N.at[0]);
+  N.cur[0] = i >= 0 ? i : Math.min(N.cur[0], Math.max(rows.length - 1, 0));
+  N.at[0] = rows[N.cur[0]]?.id || "";
 }
 
 export async function needs(keepCursor, shellRead = false) {
@@ -605,51 +575,38 @@ function listChip(p) {
   return c;
 }
 
-// chipLead puts the list's pill in place of its name in the lead's sentence; the sentence
-// stays the line's text for assistive technology.
-function chipLead(w, d) {
-  const p = checkedList(d), lead = w.querySelector(".page-head .lead");
-  if (!p || !lead || lead.classList.contains("run-sum")) return;
-  const text = lead.textContent, at = text.indexOf(p.name);
-  if (at < 0) return;
-  lead.setAttribute("aria-label", text);
-  lead.textContent = text.slice(0, at);
-  lead.append(listChip(p), text.slice(at + p.name.length));
+// conclude: the page's one-line answer to "will the next launch work" (16 §2.4): what is
+// counted, then the file check's state, then the last save. "ready to play" needs no
+// counted item, a finished check of the files as they are, and a save that loads.
+function conclude(d) {
+  const open = N.cols[0].filter((x) => !x.done && x.counted);
+  const n = open.length, worst = open.some((x) => x.section === SEC_START) ? "err" : "warn";
+  const todo = n === 1 ? T("1 to handle before you play") : Tf("%d to handle before you play", n);
+  if (S.live && S.live.running) return { cls: "ok", live: true, text: n ? Tf("the game is running; %s", todo) : T("the game is running") };
+  if (n) return { cls: worst, icon: worst, text: S.busy.analyze ? Tf("%s (so far)", todo) : todo };
+  if (S.busy.analyze) return { cls: "muted", icon: "", text: T("the list is fine so far") };
+  if (d.never) return { cls: "hint", icon: "hint", text: T("the list is fine; the mods' files are not checked yet") };
+  if (d.error) return { cls: "warn", icon: "warn", text: T("the list is fine; the file check did not finish") };
+  if (d.stale) return { cls: "hint", icon: "hint", text: T("the list is fine; mod files changed since the last check") };
+  const sv = d.lastSave;
+  if (sv && !sv.gone && sv.level === "error") return { cls: "warn", icon: "warn", text: T("the list can run; your last save will not load cleanly") };
+  if (sv && !sv.gone && sv.level === "warning") return { cls: "warn", icon: "warn", text: T("the list can run; your last save will lose content") };
+  return { cls: "ok", icon: "ok", text: T("ready to play") };
 }
 
-// lead: what the page says about the plan in one sentence.
-function needsLead(d) {
-  const plan = checkedList(d)?.name || T("the list");
-  const left = N.cols[0].filter((x) => !x.done && x.counted).length;
-  const runs = runsCounted();
-  const errs = (n) => n === 1 ? T("1 error last time") : Tf("%d errors last time", n);
-  if (left) return runs ? Tf("%s: %d to fix before you play, %s", plan, left, errs(runs)) : Tf("%s: %d to fix before you play", plan, left);
-  if (runs) return Tf("%s: %s", plan, errs(runs));
-  if (d.never) return Tf("%s: the mods' files are not checked yet.", plan);
-  if (N.cols[0].some((x) => x.status === -1)) return Tf("%s can run; suggestions below may help if you see errors.", plan);
-  return Tf("%s can run: nothing to handle.", plan);
-}
-
-// runSummary: with something to handle, the lead becomes the list's name and two status
-// icons with their counts, ▲ before you start and ✕ last run (V2, 16 §7 principle 9); the
-// counts match the section headings, and the sentence is the line's name and tooltip.
-function runSummary(w) {
-  const left = N.cols[0].filter((x) => !x.done && x.counted).length;
-  const runs = runsCounted();
+// leadSum draws the conclusion beside the list's pill: its icon (a green dot while the game
+// runs) and its words. The whole sentence stays the line's accessible name.
+function leadSum(w, d, c) {
   const lead = w.querySelector(".page-head .lead");
-  if (!lead || (!left && !runs)) return;
-  const sentence = lead.textContent;
-  const line = el("p", "lead run-sum");
-  const sum = visTip(el("span", "rs"), sentence);
-  const p = checkedList(N.data);
-  sum.append(p ? listChip(p) : el("span", "rs-plan", T("the list")));
-  for (const [n, ic, cls] of [[left, icon.warn, "warn"], [runs, icon.err, "err"]]) {
-    if (!n) continue;
-    const c = el("span", "rs-n " + cls);
-    c.innerHTML = ic;
-    c.append(el("span", "num", String(n)));
-    sum.append(c);
-  }
+  if (!lead) return;
+  const line = el("p", "lead need-sum " + c.cls);
+  line.setAttribute("aria-label", lead.textContent);
+  const p = checkedList(d);
+  line.append(p ? listChip(p) : el("span", "ns-plan", T("the list")));
+  const sum = el("span", "ns");
+  if (c.live) sum.append(el("span", "dot"));
+  else if (c.icon) { const ic = el("span", "ns-ic"); ic.innerHTML = icon[c.icon] || ""; ic.setAttribute("aria-hidden", "true"); sum.append(ic); }
+  sum.append(el("span", "t", c.text));
   line.append(sum);
   lead.replaceWith(line);
 }
@@ -662,7 +619,7 @@ function needsFace(d) {
   const open = (ci) => N.cols[ci].filter((x) => !x.done && x.counted);
   if (open(0).some((x) => x.section === SEC_START)) return "surprised";
   if (open(0).length) return "skeptic";
-  if (open(1).length) return "ponder";
+  if (d.run && d.run.errors) return "ponder";
   return d.never ? "neutral" : "thumbsup";
 }
 
@@ -720,71 +677,79 @@ function drawNeeds() {
   // "up to date" and off while the shown check is current.
   const again = act(checkCurrent(d) ? T("up to date") : T("check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
   again.classList.add("analyze-again");
-  const w = page("needs fill", needsLead(d),
+  const c = conclude(d);
+  const w = page("needs fill", Tf("%s: %s", checkedList(d)?.name || T("the list"), c.text),
     checkState(d),
     corpusChip(d),
     autoFix(),
-    again,
-    act(T("game log"), "log", () => ui.go("log"), "l"));
+    again);
   markAgain(again);
-  runSummary(w);
-  chipLead(w, d);
+  leadSum(w, d, c);
   N.els = [[], []];
-  const live = N.cols[1].some((x) => x.group === 6);
-  // The columns have no heading of their own: every card heads itself in one style (16 §2.4).
-  // A column's name and where its items come from stay its accessible name and description.
-  const column = (ci, title, sub) => {
-    const c = el("section", "needcol" + (N.col === ci ? " focus" : ""));
-    c.setAttribute("aria-label", T(title));
-    c.setAttribute("aria-description", T(sub));
+  // The list and the rail have no heading of their own; their names and where their content
+  // comes from are their accessible name and description.
+  const column = (cls, title, sub) => {
+    const col = el("section", "needcol " + cls);
+    col.setAttribute("aria-label", T(title));
+    col.setAttribute("aria-description", T(sub));
     const box = el("div", "scroll");
-    c.append(box);
-    return [c, box];
+    col.append(box);
+    return [col, box];
   };
   askShown = false;
-  const [left, lbox] = column(0, "before you start", "found by checking the mods' files and shared logs");
-  const [right, rbox] = column(1, live ? "this run and the last" : "when you last played", "seen in the game's log");
-  const split = el("div", "split needsplit");
-  const grid = el("div", "cols needcols");
-  grid.append(left, split, right);
-  needSplit(grid, left, split);
-  if (d.lastSave) lbox.append(lastSaveCard(d.lastSave));
-  for (const [ci, box] of [[0, lbox], [1, rbox]]) {
-    for (const si of COL_SECS[ci]) {
-      const rows = N.cols[ci].filter((x) => x.section === si);
-      const shut = folds(si) && N.shut.has(si) && (d.items || []).some((x) => x.section === si && !x.into);
-      if (!rows.length && !shut) continue;
-      if (si === SEC_RUN) { for (const b of runBlocks(rows)) box.append(needSection(si, b.rows, ci, false, live, b.title)); continue; }
-      box.append(needSection(si, rows, ci, shut, live));
-    }
+  const [left, lbox] = column("need-main focus", "before you start", "found by checking the mods' files and shared logs");
+  const [rail, rbox] = column("need-rail", "status", "your last save, memory and the last run");
+  const grid = el("div", "cols needgrid");
+  grid.append(left, rail);
+  // one card: the two counted groups, every item one line, the cursor's item open
+  const rows = N.cols[0];
+  let sec = -1;
+  const put = (box, it, i) => {
+    if (it.section !== sec) { sec = it.section; box.append(tierHead(sec)); }
+    const row = needCard(it, 0, i);
+    N.els[0][i] = row;
+    box.append(row);
+  };
+  const list = el("section", "card need-card need-ranked");
+  rows.forEach((it, i) => { if (it.section <= SEC_BEFORE) put(list, it, i); });
+  if (!list.children.length) list.append(allClear(d));
+  lbox.append(list);
+  // the two uncounted groups: one row that opens them
+  const rest = listed(d).filter((it) => it.section > SEC_BEFORE);
+  if (rest.length) {
+    const lower = el("section", "card need-card need-rest");
+    lower.append(moreRow(rest));
+    sec = -1;
+    if (N.more) rows.forEach((it, i) => { if (it.section > SEC_BEFORE) put(lower, it, i); });
+    lbox.append(lower);
   }
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
   if (!askShown) N.ask = null;
-  if (!N.cols[0].length && !d.lastSave) lbox.append(emptyCard(-1, T("nothing here"), "ok"));
-  if (!N.cols[1].length) rbox.append(emptyCard(SEC_RUN, N.data.missingLog || T("no errors in the last run"), N.data.missingLog ? "" : "ok"));
   // what other pages handle: one line each (16 §2.4)
   for (const e of d.elsewhere || []) {
     const b = el("button", "need-away", "→ " + e.text);
     b.onclick = () => e.page === "library" ? document.dispatchEvent(new CustomEvent("library-search", { detail: e.query || "" })) : ui.go(e.page);
     lbox.append(b);
   }
-  // Archo stands in the right column's first card, at the left end of its heading, on the
-  // heading's line, which hides her chest (16 §7.1 "Placements"); the right column always has a card
+  // the rail: what the page also knows, as small blocks that link away
+  if (d.lastSave) rbox.append(lastSaveCard(d.lastSave));
+  const mem = memoryBlock(d);
+  if (mem) rbox.append(mem);
+  rbox.append(runBlock(d));
   w.append(grid);
-  const placeArcho = needsArcho(needsFace(d), { grid, right, rbox, lbox });
+  // Archo stands in the rail's blank space, or after its last block (16 §7.1 "Placements")
+  const placeArcho = needsArcho(needsFace(d), { grid, right: rail, rbox, lbox });
   sc.append(w);
   placeArcho?.();
   sc.querySelectorAll(".needcol > .scroll").forEach((s, i) => { s.scrollTop = keep[i] || 0; });
-  // 1–9: the cards in the order shown, the left column's first (16 §3.5); a card without
-  // items (your last save, an empty column) focuses its first button
+  // 1–9: the list's groups, then the rail's blocks (16 §3.5); a group puts the cursor on its
+  // first item, a block focuses its first button
   resetAreas();
-  sc.querySelectorAll(".need-card").forEach((sec) => area(sec, sec.querySelector("h2"), sec.dataset.section ? () => {
-    // a block of the run's errors focuses its own first item
-    const ci = +sec.dataset.col, first = sec.dataset.first;
-    let i = first ? N.cols[ci].findIndex((x) => x === sec.firstItem) : -1;
-    if (i < 0) i = N.cols[ci].findIndex((x) => x.section === +sec.dataset.section);
-    if (i >= 0) { N.col = ci; setCur(ci, i); }
-  } : undefined));
+  sc.querySelectorAll(".need-tier").forEach((h) => area(h, h, () => {
+    const i = N.cols[0].findIndex((x) => x.section === +h.dataset.section);
+    if (i >= 0) setCur(0, i);
+  }));
+  sc.querySelectorAll(".need-rail .need-card").forEach((b) => area(b, b.querySelector("h2")));
   markNeeds(false);
   if (focused) sc.querySelector(`.need[data-id="${CSS.escape(focused)}"] button`)?.focus({ preventScroll: true });
   ui.renderHints();
@@ -838,123 +803,123 @@ function lastSaveCard(v) {
   return sec;
 }
 
-// needHead is every card's heading on this page, in one style (16 §2.4): the section's icon
-// in its colour, its name, the count, and on the right what it is about (a date, the run).
-// kind: a section (view.Section*) or "save".
-const SEC_ICON = ["err", "warn", "warn", "hint", "log"];
-function needHead(kind, text, meta = "", count = 0) {
+// needHead is the heading of a rail block, in one style (16 §2.4): its icon, its name, and
+// on the right what it is about (a date, the run). kind: an icon's name.
+function needHead(kind, text, meta = "") {
   const h = el("h2", "card-head need-head");
-  const ic = el("span", "need-hic");
-  ic.innerHTML = icon[kind === "save" ? "saves" : SEC_ICON[kind]] || "";
+  const ic = el("span", "need-hic " + kind);
+  ic.innerHTML = icon[kind === "save" ? "saves" : kind] || "";
   ic.setAttribute("aria-hidden", "true");
   h.append(ic, el("span", "t", text));
-  if (count) h.append(el("span", "n num", String(count)));
   if (meta) h.append(el("span", "meta", meta));
   return h;
 }
 
-// emptyCard: a column with nothing to show still has its card, so the page keeps one shape
-// (and Archo a card to look over): before you start (si -1) or the last run's errors.
-function emptyCard(si, text, lvl) {
-  const run = si === SEC_RUN;
-  const sec = el("section", "card need-card need-none " + (run ? "run" : "break") + (lvl === "ok" ? " all-clear" : ""));
-  sec.append(needHead(run ? SEC_RUN : "save", T(run ? "errors from the last run" : "before you start"), run ? N.data.lastRun || "" : ""));
-  if (lvl === "ok") sec.querySelector(".need-hic").innerHTML = icon.ok;
-  const row = el("div", "need dimmed lv-" + (lvl || "none"));
+// tierHead: a group's name and how many items it has, above its items. The group only gives
+// the order; an item's own icon is its severity.
+function tierHead(si) {
+  const h = el("h2", "need-tier");
+  h.dataset.section = String(si);
+  const rows = listed(N.data).filter((x) => x.section === si);
+  const n = rows.length;
+  h.append(el("span", "t", T(SECTIONS[si])), el("span", "n num", String(n)));
+  if (si <= SEC_BEFORE) bump("needs:" + si, h.querySelector(".n"), n);
+  return h;
+}
+
+// moreRow: what is not counted, as one row that opens it: "1 may cause errors · 2 worth
+// knowing" (16 §2.4). Open or shut lasts until the window closes.
+function moreRow(rest) {
+  const b = el("button", "need-more-row");
+  const parts = el("span", "parts");
+  for (const si of [SEC_BEFORE + 1, SEC_HINT]) {
+    const n = rest.filter((x) => x.section === si).length;
+    if (!n) continue;
+    const p = el("span", "mp k-" + SEC_ICON[si]);
+    const ic = el("span", "g");
+    ic.innerHTML = icon[SEC_ICON[si]] || "";
+    ic.setAttribute("aria-hidden", "true");
+    p.append(ic, el("span", "num", String(n)), el("span", "", T(SECTIONS[si])));
+    parts.append(p);
+  }
+  const chev = el("span", "fold-chev" + (N.more ? " open" : ""));
+  chev.innerHTML = icon.chev || "›";
+  chev.setAttribute("aria-hidden", "true"); // the state is aria-expanded
+  b.append(parts, chev);
+  b.setAttribute("aria-expanded", String(N.more));
+  b.title = T(N.more ? "hide" : "show");
+  b.onclick = () => { N.more = !N.more; orderNeeds(); drawNeeds(); };
+  return b;
+}
+
+// allClear: the list has nothing counted.
+function allClear(d) {
+  const row = el("div", "need-clear" + (d.never ? " never" : ""));
   const ic = el("span", "need-ic");
-  ic.innerHTML = lvl === "ok" ? icon.ok : statusIcon(-1);
-  const top = el("div", "top");
-  top.append(ic, el("div", "body why word-facts", text));
-  row.append(top);
-  sec.append(row);
+  ic.innerHTML = d.never ? statusIcon(-1) : icon.ok || "";
+  row.append(ic, el("span", "t", d.never ? T("the mods' files are not checked yet") : T("nothing to handle in this list")));
+  return row;
+}
+
+// memoryBlock: RAM and VRAM as the rail's bars (16 §7 principle 9); what else the estimate
+// says shows only when memory is tight. A shortage the system cannot cover is an item.
+function memoryBlock(d) {
+  const it = (d.items || []).find((x) => x.kind === "memory.capacity");
+  if (!it || !it.bars?.length) return null;
+  const tight = it.status > 0;
+  const sec = el("section", "card need-card need-stat need-mem");
+  sec.append(needHead(it.status > 1 ? "err" : tight ? "warn" : "ok", T("memory")));
+  const body = el("div", "need-stat-body");
+  body.append(memBars(it.bars));
+  if (tight && it.barsWhy) body.append(el("div", "why x", it.barsWhy));
+  const a = (it.actions || [])[0];
+  if (a) body.append(button(a.label, "", () => runAction(it, a, true), "go x", actionWrite(a)));
+  sec.append(body);
   return sec;
 }
 
-// runBlocks splits the run's errors into cards (16 §2.4): this run's while the game runs
-// (one card, its phases as quiet headings inside), then the last run's: with phase marks
-// one card per block (starting the game, loading the save, playing it), each headed by the
-// block the view names (phaseHeading); without marks one card.
-function runBlocks(rows) {
-  const out = [];
-  let cur = null;
-  for (const it of rows) {
-    const key = it.group === 6 ? "live" : (it.phaseHeading || "last");
-    if (!cur || cur.key !== key) {
-      cur = { key, title: key === "live" || key === "last" ? "" : it.phaseHeading, rows: [] };
-      out.push(cur);
-    }
-    cur.rows.push(it);
-  }
-  return out;
-}
-
-// needSection: a section's heading and its card. The run's errors say which run; while the
-// game runs this run's come first, then the last run's blocks (runBlocks). heading: a
-// block's own heading, already translated.
-function needSection(si, rows, ci, shut, live, heading = "") {
-  const sec = el("section", "card need-card need-sec " + SECTION_CLS[si] + (shut ? " shut" : ""));
-  sec.dataset.col = String(ci);
-  sec.dataset.section = String(si);
-  if (heading && rows.length) { sec.dataset.first = "1"; sec.firstItem = rows[0]; }
-  const isRun = si === SEC_RUN;
-  const lastRun = isRun && !rows.some((x) => x.group === 6);
-  const title = isRun && !lastRun ? "errors this run" : SECTIONS[si];
-  const more = isRun && rows.length ? N.more.get(runKey(rows.find((x) => !x.done) || rows[0])) : null;
-  const n = rows.filter((x) => !x.done && x.counted).length + (more?.counted || 0);
-  const h = needHead(si, heading || T(title), isRun && lastRun ? N.data.lastRun || "" : "", folds(si) ? 0 : n);
-  // where the items come from: the heading's hover (16 §7.3 rule 7)
-  h.querySelector(".t").title = T(ci ? "seen in the game's log" : "found by checking the mods' files and shared logs");
-  if (n && !folds(si)) bump("needs:" + si + (heading ? ":" + heading : ""), h.querySelector(".n"), n);
-  if (folds(si)) {
-    // an uncounted section folds and opens by its heading (16 §2.4); the chevron is at its right end
-    const all = (N.data.items || []).filter((x) => x.section === si && !x.into).length;
-    const toggle = el("button", "need-fold");
-    toggle.tabIndex = -1;
-    const chev = el("span", "fold-chev" + (shut ? "" : " open"));
-    chev.innerHTML = icon.chev || "›";
-    chev.setAttribute("aria-hidden", "true"); // the state is aria-expanded
-    toggle.append(...h.childNodes, el("span", "n num", String(all)), chev);
-    toggle.setAttribute("aria-expanded", String(!shut));
-    h.onclick = () => { if (!N.shut.delete(si)) N.shut.add(si); orderNeeds(); drawNeeds(); };
-    toggle.title = T(shut ? "show" : "hide");
-    h.append(toggle);
-  }
-  if (isRun && !lastRun) {
-    const run = el("span", "meta need-live");
-    run.append(el("span", "dot"), document.createTextNode(S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")));
-    h.append(run);
-  }
+// runBlock: the last run in short (16 §2.4): its errors, the Mods with the most, and the
+// way to the game log, which lists them all. While the game runs it is this run.
+const RUN_ROWS = 4;
+function runBlock(d) {
+  const live = !!(S.live && S.live.running);
+  const r = d.run || { errors: 0, mods: [] };
+  const n = live ? (S.live.errors || 0) : r.errors;
+  const words = live
+    ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : T("no errors in this run"))
+    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : T("no errors last time"));
+  const sec = el("section", "card need-card need-stat need-run");
+  // the count with its digits grouped, as the rows' are
+  const h = needHead(n ? "log" : "ok", words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
+  if (live) { const dot = el("span", "dot"); h.querySelector(".need-hic").replaceWith(dot); }
+  else if (d.lastRun) h.title = d.lastRun;
+  if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
-  if (shut) return sec;
-  const card = el("div", "need-list");
-  let phase = "", group = -1;
-  for (const it of rows) {
-    const i = N.cols[ci].indexOf(it);
-    if (!it.done) {
-      // while the game runs, the last run's items follow this run's: say which run they are
-      // from, or the same phase headings repeat over the same errors (view.GroupThisRun 6,
-      // GroupLastRun 3)
-      if (it.phaseHeading && it.group === 6 && (it.phaseHeading !== phase || it.group !== group)) card.append(el("div", "need-phase", it.phaseHeading));
-      phase = it.phaseHeading || ""; group = it.group;
+  const body = el("div", "need-stat-body");
+  if (!live && !n && d.missingLog) body.append(el("div", "why x", d.missingLog));
+  const rows = el("div", "need-run-rows x");
+  if (live) {
+    for (const it of (S.live.items || []).slice(0, RUN_ROWS)) {
+      const b = el("button", "need-run-row");
+      b.append(el("span", "nm", it.text));
+      b.title = it.text;
+      b.onclick = () => runAction(it, it.actions[0]);
+      rows.append(b);
     }
-    const row = needCard(it, ci, i);
-    N.els[ci][i] = row;
-    card.append(row);
+  } else {
+    for (const m of r.mods || []) {
+      const b = el("button", "need-run-row");
+      b.append(el("span", "nm", m.name), el("span", "num", "×" + m.errors.toLocaleString()));
+      b.title = Tf("%s: %d errors in the last run", m.name, m.errors);
+      b.setAttribute("aria-label", b.title);
+      b.onclick = () => m.action ? runAction({}, m.action) : ui.go("log");
+      rows.append(b);
+    }
+    if (r.more) rows.append(el("div", "need-run-more", Tf("and %d more", r.more)));
   }
-  // the errors past RUN_SHOWN: one row to the game log, which lists them all
-  if (more?.n) {
-    const b = el("button", "need-more");
-    b.append(el("span", "num", "+" + more.n.toLocaleString()));
-    b.title = Tf("%d more errors: the game log lists every error of the run", more.n);
-    b.setAttribute("aria-label", b.title);
-    const go = el("span", "need-more-go");
-    go.innerHTML = icon.log || "";
-    go.append(T("game log"));
-    b.append(go);
-    b.onclick = () => ui.go("log");
-    card.append(b);
-  }
-  sec.append(card);
+  if (rows.children.length) body.append(rows);
+  if (n || live) body.append(button(T("open game log"), "l", () => ui.go("log"), "go x"));
+  if (body.children.length) sec.append(body);
   return sec;
 }
 
@@ -1000,14 +965,41 @@ function needCard(it, ci, i) {
     if (it.why) body.append(needText("div", "why sub", it.why, it.content?.why));
   } else {
     body.append(needText("div", "title word-facts", it.title || it.text, it.title ? it.content?.title : it.content?.text));
-    // a last-run group's kinds as one bar, scaled to the column's largest group (V3)
-    if (it.counts?.parts?.length) body.append(countBar(it.counts, Math.max(...N.cols[ci].map((x) => x.counts?.n || 0))));
-    else if (it.why && !it.linkGroups?.length) body.append(needText("div", "why", it.why, it.content?.why));
+    if (it.why && !it.linkGroups?.length) body.append(needText("div", "why", it.why, it.content?.why));
   }
   top.append(body);
   row.append(top);
   const acts = it.actions || [];
   const pick = (a) => () => { setCur(ci, i); runAction(it, a, true); };
+  // On its one line: where the claim comes from when it is not a declaration or a file check
+  // (the last run's count, or shared logs), and the first action. The cursor's item shows
+  // every action below instead (16 §2.4).
+  const quick = el("div", "need-quick");
+  if (it.section <= SEC_BEFORE && (it.runErrors || it.logged)) {
+    // counted items only: an uncounted one is what no run has shown
+    const n = it.runErrors || 0;
+    const m = visTip(el("span", "need-src log"), n === 1 ? T("1 error in the last run") : n ? Tf("%d errors in the last run", n) : T("it failed in the last run"), "img", false);
+    const g = el("span", "ic");
+    g.innerHTML = icon.log || "";
+    m.append(g);
+    if (n) m.append(el("span", "num", "×" + n.toLocaleString()));
+    quick.append(m);
+  } else if (it.evidence?.kind === "corpus") {
+    quick.append(el("span", "need-src shared", T("shared logs")));
+  }
+  const first = acts.find((a) => a.kind !== "fold" && !(a.kind === "view" && a.argv?.[0] === "identity"));
+  if (first) {
+    const choice = first.kind === "choose-disable" || first.kind === "stand-in" || first.kind === "answer";
+    const b = button(choice ? T("choose") : first.label, "", (e) => {
+      e?.stopPropagation?.();
+      setCur(ci, i);
+      if (choice) return focusButtons(it, ".need-foot .btn");
+      runAction(it, first, true);
+    }, "", choice ? "" : actionWrite(first));
+    b.tabIndex = -1; // the same action is among the item's buttons, which tab reaches
+    quick.append(b);
+  }
+  if (quick.children.length) top.append(quick);
   // what belongs to it: the parts behind a fold, link rows, merged lines, the other column
   const x = el("div", "need-x");
   const fold = acts.find((a) => a.kind === "fold");
@@ -1021,17 +1013,18 @@ function needCard(it, ci, i) {
   if (it.linkGroups?.length) x.append(linkBlock(it));
   for (const a of it.also || []) x.append(el("div", "need-also", a));
   for (const r of it.related || []) {
-    const b = el("button", "need-rel", (ci ? "← " : "→ ") + r.text);
-    b.onclick = (e) => { e.stopPropagation(); jumpTo(r.id); };
+    const b = el("button", "need-rel", "→ " + r.text);
+    // an item of the list lights up; the last run's errors open in the game log
+    b.onclick = (e) => {
+      e.stopPropagation();
+      const o = (N.data.items || []).find((y) => y.id === r.id);
+      if (o && o.section === SEC_RUN && o.actions?.[0]) return runAction(o, o.actions[0]);
+      jumpTo(r.id);
+    };
     x.append(b);
   }
   const foot = el("div", "need-foot");
   const btns = el("div", "acts");
-  if (archo.ask && it.section === SEC_RUN) {
-    const b = button(T("ask Archo"), "", () => archo.ask(it), "small");
-    b.prepend(archoMark());
-    btns.append(b);
-  }
   let main = true;
   for (const a of acts) {
     if (a.kind === "fold") continue;
@@ -1095,14 +1088,16 @@ export function openNeedsAt(id) {
 
 // jumpTo: the item an other column's link names; it lights up for a moment (16 §5).
 function jumpTo(id) {
-  for (const ci of [0, 1]) {
-    const i = N.cols[ci].findIndex((x) => x.id === id);
-    if (i < 0) continue;
-    setCur(ci, i);
-    const r = N.els[ci][i];
-    if (r) { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); }
-    return;
+  if (!N.more && N.data && listed(N.data).some((x) => x.id === id && x.section > SEC_BEFORE)) {
+    N.more = true; // it is in a group that was shut
+    orderNeeds();
+    drawNeeds();
   }
+  const i = N.cols[0].findIndex((x) => x.id === id);
+  if (i < 0) return;
+  setCur(0, i);
+  const r = N.els[0][i];
+  if (r) { r.classList.remove("flash"); void r.offsetWidth; r.classList.add("flash"); }
 }
 
 // doneLine: an item the last actions resolved (16 §5): ✓, what the status line said, its
@@ -1152,21 +1147,6 @@ function linkBlock(it) {
   box.append(b);
   if (N.others) box.append(linkRows(others));
   return box;
-}
-
-// needSplit: the gap between the columns drags the left one's width, kept in
-// ui.gui.needs.left; double-click goes back to the default (16 §3.1 rule 10).
-const NEEDS_LEFT = "ui.gui.needs.left";
-let needsLeft = 0;
-function needSplit(grid, left, split) {
-  const apply = () => needsLeft ? grid.style.setProperty("--needs-left", needsLeft + "px") : grid.style.removeProperty("--needs-left");
-  apply();
-  const set = (v) => { needsLeft = v; apply(); };
-  wireSeparator(split, {
-    axis: "x", key: NEEDS_LEFT, get: () => left.getBoundingClientRect().width, range: () => [320, grid.clientWidth - 300],
-    set, reset: () => set(0), restore: (v) => set(+v || 0), serialize: () => String(needsLeft),
-    enabled: () => !matchMedia("(max-width: 900px)").matches,
-  });
 }
 
 // Read-only needs actions stay available during a game switch (16 §3.1).
@@ -1265,8 +1245,8 @@ async function doAction(act, option) {
   if (S.screen === "needs") needs(true);
 }
 
-// needsKey: ↑↓ (j k, PageUp/PageDown, Home/End) move in the column, ← → change the column;
-// an item's action keys run its actions. With the focus on an item's buttons ← → move
+// needsKey: ↑↓ (j k, PageUp/PageDown, Home/End) move in the list; an item's action keys
+// run its actions. With the focus on an item's buttons ← → move
 // between them and esc gives the keys back to the list; a question asked in place takes
 // enter and esc.
 export function needsKey(e) {
@@ -1287,18 +1267,13 @@ export function needsKey(e) {
     if (k === "Escape") { e.preventDefault(); onBtn.blur(); return; }
     if (k === "Enter" || k === " ") return; // the button itself
   }
-  if (k === "ArrowLeft" || k === "ArrowRight") {
-    e.preventDefault();
-    const ci = k === "ArrowLeft" ? 0 : 1;
-    if (N.cols[ci].length) { N.col = ci; markNeeds(); }
-    return;
-  }
   const rows = N.cols[N.col];
   const m = rows.length ? moveIn(N.cur[N.col], rows.length, k) : null;
   if (m != null) { e.preventDefault(); return setCur(N.col, m); }
   if (k === "A") return ui.cmd("analyze");
   if (k === "F") { const b = $("#screen .page-acts .primary"); if (b) { e.preventDefault(); b.click(); } return; }
   if (k === "l") return ui.go("log");
+  if (k === "m" && $("#screen .need-more-row")) { e.preventDefault(); N.more = !N.more; orderNeeds(); return drawNeeds(); }
   const it = rows[N.cur[N.col]];
   const name = k === " " ? "space" : k === "Enter" ? "enter" : k;
   const act = it && !it.done && (it.actions || []).find((a) => a.key === name);

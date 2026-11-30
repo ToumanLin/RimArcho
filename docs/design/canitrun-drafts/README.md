@@ -77,7 +77,7 @@ Open `http://localhost:8765/now.html`; top bar switches four pages.
 - C: step buttons mark complete, count/progress update, undo restores.
 ## Round 2 (2026-11-29): one question, a ranked list
 
-Status: drafts for review; nothing here is implemented, and the rules below are proposals. Files in `v2/`. Player reports behind it: checks are slow (GitHub #34, #32, #24), the page shows too much, and three sections are too coarse a ranking (#37–#39).
+Status 2026-11-30: layout A is in the window (16 §2.4 is the specification now; where it differs from this file, it wins). Implemented: the four groups and their counting, the conclusion, one-line items, the row for the uncounted groups, the rail (save, memory, last run / this run), the narrow strip, the last run's errors on the game log only. Not implemented: the "what Mods can do" block (security findings are still counted items; #37 open), the results-arriving rule, the shared-log comparison bars, the TUI layout, ignore and dismiss on every item. Files in `v2/`. Player reports behind it: checks are slow (GitHub #34, #32, #24), the page shows too much, and three sections are too coarse a ranking (#37–#39).
 
 The page answers one question, "will the next launch work". What else it shows today becomes small status blocks that link away: your last save (Saves), memory, what Mods can do (security), and the last run (game log). The last run's error groups are no longer items here; a finding the last run confirms stays an item and carries the run's count.
 

@@ -683,10 +683,12 @@ func TestNeedsView(t *testing.T) {
 	}
 }
 
+// countedNeeds: the screen's counted items that the top bar counts: what to handle and
+// this run's errors. The last run's errors are the game log's (16 §2.4).
 func countedNeeds(m *model) int {
 	n := 0
 	for _, it := range m.prob.items {
-		if it.counted {
+		if it.counted && it.group != view.GroupLastRun {
 			n++
 		}
 	}

@@ -96,7 +96,12 @@ func promoteLogged(items []Need, name func(id string) string) []Need {
 		case len(hit) == len(it.Mods):
 			it.Section, it.Counted, it.Logged = SectionBefore, true, true
 		default:
-			add = append(add, loggedNeed(it, hit, logged[hit[0]], name))
+			n := loggedNeed(it, hit, logged[hit[0]], name)
+			n.RunErrors = 0
+			for _, m := range hit {
+				n.RunErrors += logged[m].Errors
+			}
+			add = append(add, n)
 		}
 	}
 	return append(items, add...)
@@ -114,6 +119,7 @@ func loggedNeed(of *Need, hit []string, run *Need, name func(id string) string) 
 		Mods: hit, Fold: len(hit) > 1, code: of.code, Kind: of.code, Text: text,
 		Why:      of.Text + T("; ") + T("look for an update or a replacement"),
 		Evidence: run.Evidence}
+	n.RunErrors = run.Errors
 	if n.Fold {
 		for _, id := range hit {
 			n.Parts = append(n.Parts, name(id))

@@ -579,7 +579,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 
 /* Can it run (16 §2.4): two columns that scroll on their own, each a stack of sections; a
    section is a card of items, its heading stays at the top of its column */
-.cols.needcols { grid-template-columns: minmax(320px, var(--needs-left, 55fr)) var(--card-gap) minmax(300px, 45fr); gap: 0; }
+/* Can it run (16 §2.4): the ranked list, and a rail of small status blocks */
+.cols.needgrid { grid-template-columns: minmax(0, 1fr) 320px; }
 .needcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .needcol > .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px 8px; display: flex; flex-direction: column; gap: var(--card-gap); }
 /* One card per section, each headed inside in one style (the app's .card-head): the
@@ -594,49 +595,91 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-head .n { margin-left: 0; color: var(--faint); font-weight: 600; }
 .need-head .meta { margin-left: auto; padding-left: 12px; font-weight: 400; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .need-card.area-on .need-head .t { color: var(--accent-11, var(--accent)); }
-.need-sec.break .need-hic { color: var(--red); }
-.need-none.run .need-hic { color: var(--log); }
-.need-sec.run .need-hic { color: var(--log); }
-.need-sec.confirm .need-hic { color: var(--amber); }
-.need-none.all-clear .need-hic { color: var(--green); }
 /* worth knowing: what shared logs taught, RimArcho's own knowledge: the accent, not dimmed */
-.need-sec.worth .need-hic, .need-sec.worth .need-ic { color: var(--accent-11, var(--accent)); }
-.need-sec.maybe .need-hic { color: var(--amber); }
-.need-sec.worth .need-head, .need-sec.maybe .need-head { cursor: pointer; }
-.need-sec.shut .need-head { border-bottom: 0; }
-.need-fold { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; text-align: inherit; color: inherit; font: inherit; }
-.need-fold .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
-.need-fold .fold-chev svg { width: 12px; height: 12px; }
-.need-fold .fold-chev.open { transform: rotate(90deg); }
-.need-head .need-live { display: inline-flex; align-items: center; gap: 6px; color: var(--fg-2); }
-.need-live .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
-.need-none .need.lv-ok .need-ic { color: var(--green); }
-.need-none .need .body { color: var(--muted); }
-/* Archo on Can it run (16 §7.1 "Placements"): over the last-save card's bottom right, in front of
-   it (her loop may cross its text; clicks pass through her). The card keeps the whole width;
-   only its item keeps clear of her body at rest (21 px in from her slot's left), and the card is
-   her height plus its heading, so the heading's date stays above her hair. Hidden or off, she
-   takes nothing. Without a last save she stands at the bottom right of the right column's blank
-   space (archo-corner), or after its last card */
-.archo-save-row { position: relative; min-width: 0; }
-.archo-save-row > .archo-spot.archo-stand { position: absolute; right: 4px; bottom: 0; z-index: 3; margin: 0; }
-.archo-save-row:has(> .archo-spot.archo-stand:not(.archo-hide)) > .need-save { min-height: 141px; }
-.archo-save-row:has(> .archo-spot.archo-stand:not(.archo-hide)) .need-save-row { padding-right: 168px; }
+.need-head .need-hic.err { color: var(--red); }
+.need-head .need-hic.warn { color: var(--amber); }
+.need-head .need-hic.ok { color: var(--green); }
+.need-head .need-hic.log { color: var(--log); }
+.need-head .dot, .need-sum .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
+/* the conclusion beside the list's name */
+.lead.need-sum { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.need-sum .ns { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--fg-2); }
+.need-sum .ns .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need-sum .ns-ic { display: inline-flex; flex: none; }
+.need-sum .ns-ic svg { width: 16px; height: 16px; }
+.need-sum.err .ns-ic { color: var(--red); }
+.need-sum.warn .ns-ic { color: var(--amber); }
+.need-sum.hint .ns-ic { color: var(--accent-11, var(--accent)); }
+.need-sum.ok .ns-ic { color: var(--green); }
+.need-sum.muted .ns { color: var(--muted); }
+/* a group's name above its items; an item's own icon is its severity */
+.need-tier { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 10px 16px 4px; background: var(--card); color: var(--muted); font-size: 12px; font-weight: 600; }
+.need-tier .n { color: var(--faint); }
+.need + .need-tier { border-top: var(--hairline) solid var(--line-2); }
+.need-tier.area-on .t { color: var(--accent-11, var(--accent)); }
+.need-clear { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--muted); }
+.need-clear .need-ic { align-self: center; margin-top: 0; color: var(--green); }
+.need-clear.never .need-ic { color: var(--accent-11, var(--accent)); }
+/* what is not counted: one row that opens it */
+.need-more-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 16px; color: var(--muted); font-size: 13px; text-align: left; }
+.need-more-row:hover { background: var(--card-2); }
+.need-more-row .parts { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; margin: 0; padding: 0; }
+.need-more-row .mp { display: inline-flex; align-items: center; gap: 5px; }
+.need-more-row .mp .g { display: inline-flex; }
+.need-more-row .mp svg { width: 16px; height: 16px; }
+.need-more-row .mp.k-warn .g { color: var(--amber); }
+.need-more-row .mp.k-hint .g { color: var(--accent-11, var(--accent)); }
+.need-more-row .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
+.need-more-row .fold-chev svg { width: 12px; height: 12px; }
+.need-more-row .fold-chev.open { transform: rotate(90deg); }
+.need-more-row[aria-expanded="true"] { border-bottom: var(--hairline) solid var(--line-2); }
+/* one item, one line: the cursor's item shows the rest */
+:is(.need-ranked, .need-rest) .need { padding-top: 7px; padding-bottom: 7px; }
+:is(.need-ranked, .need-rest) .need.cur { padding-top: 10px; padding-bottom: 12px; }
+:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .top { align-items: center; min-height: 26px; }
+:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .need-ic { align-self: center; margin-top: 0; }
+:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .body > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .body > :not(:first-child),
+:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) > :is(.need-x, .need-foot) { display: none; }
+.need-quick { display: flex; flex: none; align-items: center; gap: 10px; max-width: 40%; min-width: 0; }
+.need-quick .btn { height: 26px; min-width: 0; padding: 0 10px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.need-quick .btn:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+.need.cur .need-quick .btn { display: none; }
+.need-src { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: 12px; }
+.need-src.log { color: var(--log); }
+.need-src.log .ic { display: inline-flex; }
+.need-src.log svg { width: 14px; height: 14px; }
+.need-src.shared { height: 20px; padding: 0 8px; border-radius: var(--r-sm); background: var(--pill); color: var(--muted); }
+/* the rail's blocks */
+.need-stat-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 2px 16px 12px; }
+.need-stat-body .mbars { margin: 0; }
+.need-stat-body .why { font-size: 12px; color: var(--fg-2); overflow-wrap: anywhere; white-space: pre-line; }
+.need-stat-body .btn.go { align-self: flex-start; max-width: 100%; height: 28px; padding: 0 12px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); font-size: 13px; }
+.need-stat-body .btn.go:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
+.need-run-rows { display: flex; flex-direction: column; min-width: 0; }
+.need-run-row { display: flex; align-items: baseline; gap: 10px; min-width: 0; margin: 0 -6px; padding: 3px 6px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 13px; text-align: left; }
+.need-run-row:hover { background: var(--pill); color: var(--fg); }
+.need-run-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need-run-row .num { flex: none; color: var(--log); font-size: 12px; }
+.need-run-more { padding: 3px 0 0; color: var(--muted); font-size: 12px; }
+.need-rail .need-save .need-save-row { padding-top: 6px; }
+/* Archo on Can it run (16 §7.1 "Placements"): at the bottom right of the rail's blank space
+   (archo-corner), or after its last block when the blocks reach down to her */
 .needcol.archo-corner { position: relative; }
 .needcol.archo-corner > .archo-spot.archo-stand { position: absolute; right: 18px; bottom: 0; margin: 0; }
 .need-away { align-self: flex-start; margin: 6px 2px 0; padding: 2px 4px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; }
 .need-away:hover { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 /* a run block's errors past the first 50 (16 §2.4): one row under its items, the count in the
    item text's column, then the game log that lists them all */
-.need-more { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 16px 12px 42px; border-top: var(--hairline) solid var(--line-2); color: var(--muted); font-size: 13px; text-align: left; }
-.need-more:hover { background: var(--card-2); }
-.need-more-go { display: inline-flex; align-items: center; gap: 4px; color: var(--accent-11, var(--accent)); }
-.need-more-go svg { width: 14px; height: 14px; }
-@media (max-width: 900px) { .cols.needcols { grid-template-columns: 1fr; gap: var(--card-gap); } .needsplit { display: none; } .needcol > .scroll { overflow: visible; } .need-head { position: static; } }
-.need-list { display: flex; flex-direction: column; }
-.need-phase { padding: 14px 18px 4px; color: var(--muted); font-size: 12px; }
-/* the last run after this run's items (while the game runs): a rule above, the facts a gap apart */
-.need-phase.need-run.word-facts { display: flex; margin-top: 8px; border-top: var(--hairline) solid var(--line); }
+/* narrow: the rail is a compact strip above the list, two blocks a row, details hidden */
+@media (max-width: 900px) {
+  .cols.needgrid { grid-template-columns: 1fr; }
+  .needcol > .scroll { overflow: visible; }
+  .need-head, .need-tier { position: static; }
+  .need-rail { order: -1; }
+  .need-rail > .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 0; }
+  .need-rail :is(.x, .need-chips, .need-foot, .mbar-note, .archo-spot) { display: none; }
+}
 .log-phase { padding: 14px 10px 5px; color: var(--muted); font-size: 12px; border-top: var(--hairline) solid var(--line); }
 .need { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
 .need + .need { border-top: var(--hairline) solid var(--line-2); }
@@ -934,7 +977,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 /* a number that changed bumps */
 .bump { animation: bump var(--t-layout) var(--ease); }
 @keyframes bump { 40% { transform: scale(1.18); } }
-.badge-n, .cnt, .area .head .num, .need-sec .n, .page-acts .unwritten { display: inline-block; }
+.badge-n, .cnt, .area .head .num, .need-tier .n, .page-acts .unwritten { display: inline-block; }
 /* the status line slides in from below */
 /* a lazily loaded part: lines that shimmer, a moving highlight over a still bar */
 .skel { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 16px; }
@@ -3781,11 +3824,6 @@ button.msw-val:hover { background: var(--pill); }
 .szbar { background: linear-gradient(to right, color-mix(in srgb, var(--accent) 16%, transparent) var(--w), transparent var(--w)) no-repeat; background-size: 100% 60%; background-position: 0 50%; }
 .udots { color: var(--accent); letter-spacing: 1px; font-size: 12px; }
 /* V2: Can it run's lead as the list's name and status icons with counts */
-.lead.run-sum .rs { display: inline-flex; align-items: center; gap: 12px; border-radius: var(--r-sm); outline-offset: 3px; }
-.lead.run-sum .rs-n { display: inline-flex; align-items: center; gap: 4px; }
-.lead.run-sum .rs-n svg { width: 14px; height: 14px; }
-.lead.run-sum .rs-n.warn { color: var(--amber); }
-.lead.run-sum .rs-n.err { color: var(--red); }
 .sv-nbar[tabindex] { outline-offset: 3px; }
 /* V10: a folder's drive, used and free */
 .dbar-row { display: grid; grid-template-columns: minmax(80px, 200px) auto; align-items: center; column-gap: 10px; margin-top: 4px; font-size: 12px; color: var(--muted); }

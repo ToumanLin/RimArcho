@@ -30,7 +30,8 @@ test('all three surfaces separate a quiet why control from the three equal answe
     const calls = [], box = el('div');
     const context = createContext({ el, box, pinned: true, reasonsOf: () => [item],
       runNeed: (it, a) => calls.push(a), needWrite: (a) => a.kind === 'answer' ? 'answer' : '', hide() {},
-      archo: {}, T: (s) => s, Tf: (s) => s, N: { cur: [0, 0], open: new Set(), ask: null }, markNeeds() {},
+      archo: {}, T: (s) => s, Tf: (s) => s, N: { cur: [0, 0], open: new Set(), ask: null, data: { items: [] } }, markNeeds() {},
+      SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, icon: {}, visTip: (n) => n, focusButtons() {},
       // Can it run's card (screens.js): the cursor, done lines and the other column
       setCur() {}, snapshot() {}, doAction() {}, jumpTo() {}, linkBlock: () => el('div'), confirmRow: () => el('div'),
       statusIcon: () => '', subject: () => '', actionWrite: (a) => a.kind === 'answer' ? 'answer' : '',
@@ -47,7 +48,10 @@ test('all three surfaces separate a quiet why control from the three equal answe
     const fn = screen === 'screens' ? 'needCard' : screen === 'problems' ? 'card' : 'draw';
     runInContext(code + `\nglobalThis.cardUnderTest = ${fn};`, context);
     const row = context.cardUnderTest(item, 0) || box;
-    const bs = buttons(row);
+    // Can it run's line also has the item's first action ("choose" for the answers), apart from its buttons
+    const quick = all(row).filter((n) => n.className === 'need-quick').flatMap(buttons);
+    assert.equal(quick.length, screen === 'screens' ? 1 : 0);
+    const bs = buttons(row).filter((b) => !quick.includes(b));
     assert.equal(bs.length, 4);
     const quiet = bs.find((b) => b.textContent === 'why?');
     assert.ok(quiet.className.includes('identity-why'));

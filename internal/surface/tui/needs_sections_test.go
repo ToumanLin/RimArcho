@@ -118,18 +118,21 @@ func TestNeedsSectionsLive(t *testing.T) {
 	if got, want := m.needCount(), countedNeeds(m); got != want || got <= m.prob.need {
 		t.Fatalf("top bar %d, counted items %d (analysis alone %d)", got, want, m.prob.need)
 	}
-	// the window's lead sentence: what to handle before the start and the run's groups add
-	// up to the top bar's number
-	before, runs := 0, 0
+	// the lead sentence names what to handle before the start and the run's groups; the top
+	// bar's number is the former and this run's groups, not the last run's (16 §2.4)
+	before, runs, last := 0, 0, 0
 	for _, it := range m.prob.items {
 		switch {
 		case it.counted && it.section == view.SectionRun:
 			runs++
+			if it.group == view.GroupLastRun {
+				last++
+			}
 		case it.counted:
 			before++
 		}
 	}
-	if before+runs != m.needCount() || !strings.Contains(s, view.NeedsLead(m.st.Plan.Name, before, runs, false, false)) {
+	if before+runs-last != m.needCount() || !strings.Contains(s, view.NeedsLead(m.st.Plan.Name, before, runs, false, false)) {
 		t.Fatalf("the head's counts %d + %d are not the top bar's %d:\n%s", before, runs, m.needCount(), s)
 	}
 	press(m, "home")
