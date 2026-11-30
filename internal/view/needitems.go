@@ -367,8 +367,7 @@ func (b *itemBuilder) modReplaced(c problemCtx) {
 			Done: T("replaced with recommended mods")}}
 	}
 	// The player may keep another version on purpose (an unofficial port for a newer game).
-	acts = append(acts, Action{Kind: ActIgnore, Key: "I", Label: T("ignore it"), Refs: []string{p.Ref}, Problem: p.Ref,
-		Done: Tf("ignored; shown again when %s changes", nm(x))})
+	acts = append(acts, ignoreIt(p, nm(x)))
 	b.add(Need{rank: 5, Group: GroupList, Text: Tf("%s has a maintained replacement: %s", nm(x), name), Actions: acts, Counted: true, Mods: c.ids, Status: c.s,
 		Title: Tf("%s has a maintained replacement", nm(x)), Why: Tf("%s is no longer kept up; %s does the same and is kept up", nm(x), name), Evidence: c.ev})
 }
@@ -393,10 +392,10 @@ func (b *itemBuilder) depObservedMissing(c problemCtx) {
 	st, p, x, y, nm := b.st, c.p, c.x, c.y, b.nm
 	if strings.HasPrefix(y, "pkg:") {
 		dep := nm(y)
-		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not installed", nm(x), dep), Actions: []Action{workshop(p, dep)}, Counted: true, Mods: c.ids, Status: c.s,
+		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not installed", nm(x), dep), Actions: []Action{workshop(p, dep), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("probably missing: %s", dep), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not installed.", nm(x)), Evidence: c.ev})
 	} else {
-		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not enabled", nm(x), nm(y)), Actions: []Action{enable(st, y)}, Counted: true, Mods: c.ids, Status: c.s,
+		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not enabled", nm(x), nm(y)), Actions: []Action{enable(st, y), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("probably missing: %s", nm(y)), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not enabled.", nm(x)), Evidence: c.ev})
 	}
 }
@@ -405,10 +404,10 @@ func (b *itemBuilder) depObservedMissing(c problemCtx) {
 func (b *itemBuilder) comboKnownBad(c problemCtx) {
 	st, x, y, nm := b.st, c.x, c.y, b.nm
 	if y != "" {
-		b.add(Need{Group: GroupConflict, Text: Tf("%s and %s often produce errors together (seen in shared logs)", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y)}, Counted: true, Mods: c.ids, Status: c.s,
+		b.add(Need{Group: GroupConflict, Text: Tf("%s and %s often produce errors together (seen in shared logs)", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("%s and %s often fail together", nm(x), nm(y)), Why: T("in shared logs this pair produces errors far more often than either one alone. Disable one if you see errors."), Evidence: c.ev})
 	} else {
-		b.add(Need{Group: GroupConflict, Text: Tf("this version of %s often produces errors (seen in shared logs); other versions did not", nm(x)), Actions: []Action{disable(st, x, Tf("disable %s", nm(x)))}, Counted: true, Mods: c.ids, Status: c.s,
+		b.add(Need{Group: GroupConflict, Text: Tf("this version of %s often produces errors (seen in shared logs); other versions did not", nm(x)), Actions: []Action{disable(st, x, Tf("disable %s", nm(x))), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("this version of %s often fails", nm(x)), Why: T("in shared logs this version produces errors; other versions did not. Updating it usually helps."), Evidence: c.ev})
 	}
 }

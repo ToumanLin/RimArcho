@@ -37,7 +37,8 @@ func securityTitle(code, name string) string {
 }
 
 // securityItem is the Can it run item of one security finding: at the top of the list, with
-// "disable it" and "see what it can do".
+// "disable it", "see what it can do" and, unless others confirmed it is harmful, "ignore it":
+// an ignored finding is no item, so the launch does not ask about it either (09 §2).
 func (b *itemBuilder) securityItem(c problemCtx) {
 	st, p, x := b.st, c.p, c.x
 	title := securityTitle(p.Code, b.nm(x))
@@ -52,8 +53,12 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	} else if isNewInUpdate(p) {
 		short = T("its latest update added this; ") + short
 	}
+	acts := []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))}
+	if p.Code != "security."+modsec.RuleKnownBad {
+		acts = append(acts, ignoreIt(p, b.nm(x)))
+	}
 	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: short, Counted: true, Mods: c.ids, Status: c.s,
-		Actions:  []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))},
+		Actions:  acts,
 		Evidence: evidence(EvInferred, why)})
 }
 
