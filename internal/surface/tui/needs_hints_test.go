@@ -10,12 +10,12 @@ import (
 func TestHintOnlySectionHeading(t *testing.T) {
 	t.Parallel()
 	m := &model{}
-	m.prob.items = []need{{section: view.SectionBreak, status: statusHint}}
-	if got := m.sectionHead(view.SectionBreak, 100); !strings.Contains(got, "suggestions") || strings.Contains(got, "breaks the game") {
+	m.prob.items = []need{{section: view.SectionStart, status: statusHint}}
+	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "suggestions") || strings.Contains(got, "cannot start") {
 		t.Fatalf("hint-only section sounds like an error: %q", got)
 	}
-	m.prob.items = append(m.prob.items, need{section: view.SectionBreak, status: statusWarn, counted: true})
-	if got := m.sectionHead(view.SectionBreak, 100); !strings.Contains(got, "breaks the game") || !strings.HasSuffix(got, "  1") {
+	m.prob.items = append(m.prob.items, need{section: view.SectionStart, status: statusWarn, counted: true})
+	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "cannot start") || !strings.HasSuffix(got, "  1") {
 		t.Fatalf("mixed section lost warning count: %q", got)
 	}
 }
@@ -29,8 +29,8 @@ func TestNeedsMergedAndElsewhere(t *testing.T) {
 	m := direct(t, e, 100, 40)
 	press(m, "@")
 	m.prob.items = m.toNeeds([]view.Need{
-		{ID: "sort", Section: view.SectionBreak, Text: "Fix the order", Counted: true, Also: []string{"also meets 2 weaker order preferences"}},
-		{ID: "weak", Section: view.SectionBreak, Text: "two weaker order preferences", Into: "sort"},
+		{ID: "sort", Section: view.SectionStart, Text: "Fix the order", Counted: true, Also: []string{"also meets 2 weaker order preferences"}},
+		{ID: "weak", Section: view.SectionStart, Text: "two weaker order preferences", Into: "sort"},
 		{ID: "hid", Section: view.SectionElsewhere, Text: "Hidden One is hidden", Counted: true},
 		{ID: "hint", Section: view.SectionHint, Text: "often needs Lib", Status: view.StatusHint},
 	})

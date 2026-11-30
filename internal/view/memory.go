@@ -72,7 +72,7 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	// RAM it pages, which is slow but runs, so a warning stays in worth knowing.
 	if c.RAMSeverity == "severe" {
 		it.Status = StatusErr
-		it.Section = SectionBreak
+		it.Section = SectionStart
 		it.Counted = true
 		lines = append(lines, T("RAM may be insufficient: close other apps or reduce the list before launching."))
 	} else if c.RAMSeverity == "warning" || c.VRAMSeverity == "warning" {

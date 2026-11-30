@@ -15,15 +15,15 @@ func TestNeedsSectionsAndEvidence(t *testing.T) {
 	t.Parallel()
 	_, _, n := shellEnv(t)
 	for g, want := range map[int]int{
-		view.GroupList: view.SectionBreak, view.GroupDeps: view.SectionBreak, view.GroupConflict: view.SectionBreak,
+		view.GroupList: view.SectionBefore, view.GroupDeps: view.SectionBefore, view.GroupConflict: view.SectionBefore,
 		view.GroupLastRun: view.SectionRun, view.GroupThisRun: view.SectionRun,
-		view.GroupConfirm: view.SectionConfirm, view.GroupHidden: view.SectionElsewhere,
+		view.GroupConfirm: view.SectionBefore, view.GroupHidden: view.SectionElsewhere,
 	} {
 		if got := view.SectionOf(g); got != want {
 			t.Errorf("SectionOf(%d) = %d, want %d", g, got, want)
 		}
 	}
-	if len(view.SectionTitles) != 5 {
+	if len(view.SectionTitles) != 6 {
 		t.Fatalf("sections %v", view.SectionTitles)
 	}
 	var dep *view.Need
@@ -34,8 +34,13 @@ func TestNeedsSectionsAndEvidence(t *testing.T) {
 			}
 			continue
 		}
-		if it.Section != view.SectionOf(it.Group) {
+		// the list's own groups split by what happens at launch (the item's code); the
+		// run's errors and what other pages handle follow their group
+		if want := view.SectionOf(it.Group); want != view.SectionBefore && it.Section != want || want == view.SectionBefore && it.Section > view.SectionHint {
 			t.Errorf("item %q: section %d, group %d", it.Text, it.Section, it.Group)
+		}
+		if it.Group == view.GroupDeps && it.Evidence != nil && it.Evidence.Kind == view.EvDeclared && it.Section != view.SectionStart {
+			t.Errorf("a declared dependency that is not enabled is cannot start: %+v", it)
 		}
 		if it.Group == view.GroupDeps {
 			dep = &n.Items[i]

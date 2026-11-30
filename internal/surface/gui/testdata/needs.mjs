@@ -204,7 +204,7 @@ test("a run block draws 50 errors and one row for the rest", async () => {
   }
   const el = (tag, cls, text) => new Node(tag, cls, text);
   const screen = el("div"), went = [];
-  const item = (i, group) => ({ id: "e" + group + "-" + i, section: 3, group, status: "log", text: "error " + i, counted: true, actions: [] });
+  const item = (i, group) => ({ id: "e" + group + "-" + i, section: 4, group, status: "log", text: "error " + i, counted: true, actions: [] });
   const live = Array.from({ length: 50 }, (_, i) => item(i, 6));
   const last = Array.from({ length: 70 }, (_, i) => item(i, 3));
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: { running: true, items: live, more: 1950, moreCounted: 1950 } };

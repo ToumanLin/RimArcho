@@ -30,7 +30,7 @@ import (
 func BreakCount(n *Needs) int {
 	c := 0
 	for _, it := range n.Items {
-		if it.Counted && (it.Group == GroupList || it.Group == GroupDeps || it.Group == GroupConflict) {
+		if it.Counted && BreakGroup(it.Group) {
 			c++
 		}
 	}

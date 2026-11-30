@@ -11,19 +11,125 @@ import (
 // Can it run's sections and evidence (16 §2.4): the items are shown in sections, and each says
 // where its claim comes from.
 
-// Sections, in screen order. The GUI's left column holds the first three (what checking
-// the files and the shared logs found), its right column the run's errors; the TUI lists
-// them in the same order.
+// Sections, in screen order: what happens if the player launches anyway, worst first. The
+// GUI's left column holds the first four (what checking the files and the shared logs
+// found), its right column the run's errors; the TUI lists them in the same order.
 const (
-	SectionBreak     = iota // Will cause errors: the list's problems, dependencies, conflicts
+	SectionStart     = iota // cannot start: the game refuses, crashes or resets the list; counted
+	SectionBefore           // handle before launch: content breaks, or the player must decide; counted
+	SectionErrors           // may cause errors: nothing certain and no run has shown it; not counted
 	SectionHint             // worth knowing: what shared logs taught (EvCorpus); not counted
-	SectionConfirm          // for you to confirm: identity questions, outside changes of the list
 	SectionRun              // errors from the last run: this run (while the game runs), then the last run
 	SectionElsewhere        // not on the page: Mod library or Texture optimisation handles it (Needs.Elsewhere)
 )
 
 // SectionTitles are the sections' headings (English; T translates them).
-var SectionTitles = []string{"breaks the game", "worth knowing", "for you to confirm", "errors from the last run", "elsewhere"}
+var SectionTitles = []string{"cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "elsewhere"}
+
+// startCodes are the items with which the game does not start with this list (SectionStart):
+// it resets the list (no Core, official content out of place, entries or required Mods it
+// cannot load), sees two copies of one packageId in Mods/, or its Mod links are broken.
+// Memory that cannot be reserved joins them in MemoryNeed.
+var startCodes = map[string]bool{
+	app.CodeCoreMissing: true, "official.order": true, "entry.missing": true,
+	"dep.missing": true, "dep.inactive": true,
+	app.CodeModsDuplicate: true, "mods.link-health": true,
+}
+
+// errorCodes are the items that may cause errors but that nothing confirms (SectionErrors,
+// not counted): Mods that do not list the game's version, and Mods with a maintained
+// replacement. One whose Mod the last run logged errors for is handled before launch
+// instead (promoteLogged).
+var errorCodes = map[string]bool{"version.unsupported": true, "mod.replaced": true}
+
+// BreakGroup: the group holds the list's own problems, missing dependencies or conflicts
+// (what the launch asks about and the Launch page's line names).
+func BreakGroup(group int) bool {
+	return group == GroupList || group == GroupDeps || group == GroupConflict
+}
+
+// sectionFor is an item's section from its group and code. Shared-log hints move to
+// SectionHint in BuildNeeds.
+func sectionFor(it *Need) int {
+	switch s := SectionOf(it.Group); {
+	case s != SectionBefore:
+		return s
+	case startCodes[it.code]:
+		return SectionStart
+	case errorCodes[it.code]:
+		return SectionErrors
+	}
+	return SectionBefore
+}
+
+// promoteLogged counts what the last run showed of the may-cause-errors items, so no
+// counted item is ever among the uncounted ones (16 §2.4). An item all of whose Mods the
+// last run logged errors for moves to handle before launch, counted. One of which only
+// some did (the unsupported-version summary of a long list) stays where it is, and those
+// Mods get a counted item of their own: one noisy Mod does not count the whole summary.
+// name is a Mod's name by its instance id.
+func promoteLogged(items []Need, name func(id string) string) []Need {
+	logged := map[string]*Need{}
+	for i := range items {
+		it := &items[i]
+		if it.Group == GroupLastRun && it.Counted && !it.Dim && len(it.Mods) > 0 && it.Errors > 0 && logged[it.Mods[0]] == nil {
+			logged[it.Mods[0]] = it
+		}
+	}
+	if len(logged) == 0 {
+		return items
+	}
+	var add []Need
+	for i := range items {
+		it := &items[i]
+		if it.Section != SectionErrors {
+			continue
+		}
+		var hit []string
+		for _, m := range it.Mods {
+			if logged[m] != nil {
+				hit = append(hit, m)
+			}
+		}
+		switch {
+		case len(hit) == 0:
+		case len(hit) == len(it.Mods):
+			it.Section, it.Counted, it.Logged = SectionBefore, true, true
+		default:
+			add = append(add, loggedNeed(it, hit, logged[hit[0]], name))
+		}
+	}
+	return append(items, add...)
+}
+
+// loggedNeed is the counted item for the Mods of a may-cause-errors item (of) that the last
+// run logged errors for; run is the first one's last-run item, whose log it opens.
+func loggedNeed(of *Need, hit []string, run *Need, name func(id string) string) Need {
+	// the fact first, then the warning it confirms
+	text := Tf("%d mods logged errors in the last run", len(hit))
+	if len(hit) == 1 {
+		text = Tf("%s logged errors in the last run", name(hit[0]))
+	}
+	n := Need{rank: of.rank, Group: of.Group, Section: SectionBefore, Counted: true, Logged: true, Status: StatusWarn,
+		Mods: hit, Fold: len(hit) > 1, code: of.code, Kind: of.code, Text: text,
+		Why:      of.Text + T("; ") + T("look for an update or a replacement"),
+		Evidence: run.Evidence}
+	if n.Fold {
+		for _, id := range hit {
+			n.Parts = append(n.Parts, name(id))
+		}
+		n.Actions = []Action{{Kind: ActFold, Key: "enter", Label: T("show which")}}
+	}
+	if len(run.Actions) > 0 {
+		act := run.Actions[0]
+		if n.Fold {
+			act.Key, act.Cluster, act.Argv = "", "", []string{"problems", "--code", "log"}
+		}
+		n.Actions = append(n.Actions, act)
+	}
+	identifyNeed(&n)
+	return n
+}
 
 // SectionOf is the section of an item's group. Shared-log hints move to SectionHint by
 // their evidence (BuildNeeds), not by their group.
@@ -31,12 +137,10 @@ func SectionOf(group int) int {
 	switch group {
 	case GroupLastRun, GroupThisRun:
 		return SectionRun
-	case GroupConfirm:
-		return SectionConfirm
 	case GroupHidden:
 		return SectionElsewhere
 	}
-	return SectionBreak
+	return SectionBefore
 }
 
 // Evidence kinds: the mod's own declaration, RimArcho's analysis, the game's log, the

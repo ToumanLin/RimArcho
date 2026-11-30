@@ -601,7 +601,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-none.all-clear .need-hic { color: var(--green); }
 /* worth knowing: what shared logs taught, RimArcho's own knowledge: the accent, not dimmed */
 .need-sec.worth .need-hic, .need-sec.worth .need-ic { color: var(--accent-11, var(--accent)); }
-.need-sec.worth .need-head { cursor: pointer; }
+.need-sec.maybe .need-hic { color: var(--amber); }
+.need-sec.worth .need-head, .need-sec.maybe .need-head { cursor: pointer; }
 .need-sec.shut .need-head { border-bottom: 0; }
 .need-fold { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; text-align: inherit; color: inherit; font: inherit; }
 .need-fold .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }

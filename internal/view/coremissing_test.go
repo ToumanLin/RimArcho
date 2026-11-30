@@ -52,7 +52,7 @@ func TestListWithoutCore(t *testing.T) {
 			item = &it
 		}
 	}
-	if item == nil || !item.Counted || item.Status != view.StatusErr || view.SectionOf(item.Group) != view.SectionBreak ||
+	if item == nil || !item.Counted || item.Status != view.StatusErr || item.Section != view.SectionStart ||
 		len(item.Actions) != 1 || item.Actions[0].Kind != view.ActSort {
 		t.Fatalf("item %+v", item)
 	}

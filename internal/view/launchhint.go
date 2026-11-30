@@ -20,7 +20,7 @@ func launchHint(items []Need) *LaunchHint {
 		n := 0
 		for i := range items {
 			it := &items[i]
-			if it.code != c.Code || !it.Counted || SectionOf(it.Group) != SectionBreak {
+			if it.code != c.Code || !it.Counted || !BreakGroup(it.Group) {
 				continue
 			}
 			if first == nil {

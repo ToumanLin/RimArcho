@@ -19,7 +19,7 @@ func TestMemoryNeedSeverityAndUnknown(t *testing.T) {
 	r.VRAMHigh = 3 << 30
 	m := machine.Memory{TotalRAM: 8 << 30, AvailableRAM: 1 << 30, SampledAt: time.Now(), Adapters: []machine.Adapter{{Name: "fixture", Dedicated: 2 << 30}}}
 	n := view.MemoryNeed(app.AssessMemory(m, r), 1)
-	if n.Status != view.StatusErr || !n.Counted || n.Section != view.SectionBreak {
+	if n.Status != view.StatusErr || !n.Counted || n.Section != view.SectionStart {
 		t.Fatalf("RAM not severe: %+v", n)
 	}
 	if !strings.Contains(n.Text, "close other apps") || !strings.Contains(n.Text, "optimize textures") {

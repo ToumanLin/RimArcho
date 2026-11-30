@@ -137,6 +137,8 @@ type Need struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	Actions  []Action  `json:"actions"`
 	Counted  bool      `json:"counted"` // in the top bar's number; false for the folded stale log
+	// Logged: a may-cause-errors item that the last run's errors moved to handle before launch.
+	Logged bool `json:"logged,omitempty"`
 	// Errors: a last-run item's error messages (its title's "N errors"), which the Launch
 	// page's last game line adds up (LastRunErrors).
 	Errors int      `json:"errors,omitempty"`
@@ -394,7 +396,10 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	}
 	for i := range n.Items {
 		if n.Items[i].code != "memory.capacity" {
-			n.Items[i].Section = SectionOf(n.Items[i].Group)
+			n.Items[i].Section = sectionFor(&n.Items[i])
+			if n.Items[i].Section == SectionErrors {
+				n.Items[i].Counted = false // nothing confirms it (promoteLogged counts it again)
+			}
 			if n.Items[i].Status == StatusHint && !n.Items[i].Counted {
 				n.Items[i].Section = SectionHint // a quiet hint is worth knowing, not a break
 			}
@@ -404,7 +409,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 			// what shared logs taught: a hint, not counted; on Can it run it is worth knowing (16 §5)
 			n.Items[i].Status = StatusHint
 			n.Items[i].Counted = false
-			if n.Items[i].Section == SectionBreak {
+			if n.Items[i].Section <= SectionErrors {
 				n.Items[i].Section = SectionHint
 			}
 		}
@@ -412,6 +417,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 		identifyNeed(&n.Items[i])
 		n.Items[i].DataMod = dataMod(st, &n.Items[i])
 	}
+	n.Items = promoteLogged(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	mergeIntoSort(n.Items)
 	currentLinksFirst(n.Items, st.Ix.Env.GameRoot)
 	sort.SliceStable(n.Items, func(i, j int) bool {
@@ -478,7 +484,8 @@ func indexNeeds(n *Needs) {
 	n.Launch = launchHint(n.Items)
 	// Count actionable problems; also retain uncounted corpus hints on rows (16 §5).
 	for _, it := range n.Items {
-		if !it.Counted && it.Status != StatusHint {
+		// (and what may cause errors: a Mod's row keeps its version or replacement mark)
+		if !it.Counted && it.Status != StatusHint && it.Section != SectionErrors {
 			continue
 		}
 		// Hidden mods are housekeeping, not something that stops the game: they are listed

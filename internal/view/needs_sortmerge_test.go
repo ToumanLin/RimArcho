@@ -54,7 +54,7 @@ func TestNeedsSortMergeEndToEnd(t *testing.T) {
 			host = it
 		}
 	}
-	if host == nil || host.Into != "" || !strings.Contains(host.Text, "Gamma") || host.Section != view.SectionBreak {
+	if host == nil || host.Into != "" || !strings.Contains(host.Text, "Gamma") || host.Section > view.SectionBefore {
 		t.Fatalf("order item: %+v in %+v", host, n.Items)
 	}
 	if len(host.Also) != 2 || !strings.Contains(strings.Join(host.Also, "|"), "weaker order preferences") ||

@@ -52,7 +52,7 @@ func launchAsk(a *app.App) (title string, lines []string, asks []SecurityAsk) {
 	}
 	var missing []string
 	for _, it := range items {
-		if !it.Counted || SectionOf(it.Group) != SectionBreak {
+		if !it.Counted || !BreakGroup(it.Group) {
 			continue
 		}
 		switch it.code {

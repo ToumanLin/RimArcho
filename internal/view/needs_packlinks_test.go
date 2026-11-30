@@ -90,7 +90,7 @@ func TestModsDuplicateNeed(t *testing.T) {
 	kinds := map[string]string{}
 	for _, it := range n.Items {
 		if strings.HasPrefix(it.Title, "Mods/ holds") {
-			if it.Section != view.SectionOf(view.GroupList) || !it.Counted || len(it.Actions) != 2 {
+			if it.Section != view.SectionStart || !it.Counted || len(it.Actions) != 2 {
 				t.Fatalf("item: %+v", it)
 			}
 			kinds[it.Title] = it.Actions[0].Kind

@@ -61,7 +61,8 @@ func TestVersionMuteRefreshesBoardAndDetail(t *testing.T) {
 	if _, err := a.DoAction(d.Version.Actions[0], 0); err != nil {
 		t.Fatal(err)
 	}
-	if p := a.ListProblems(); p.Count != 1 || len(p.Reasons[id]) != 1 {
+	// the restored warning is back on the row, uncounted (may cause errors, 16 §2.4)
+	if p := a.ListProblems(); p.Count != 0 || len(p.Reasons[id]) != 1 {
 		t.Fatalf("restored event: %+v", p)
 	}
 }

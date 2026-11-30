@@ -36,7 +36,8 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 			merged = &n.Items[i]
 		}
 	}
-	if merged == nil || !merged.Counted || len(merged.Mods) != 2 {
+	// may cause errors, not counted (16 §2.4): no run has shown an error for these Mods
+	if merged == nil || merged.Counted || merged.Section != view.SectionErrors || len(merged.Mods) != 2 {
 		t.Fatalf("merged: %+v", merged)
 	}
 	batch := merged.Actions[1]
@@ -119,7 +120,8 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	n, ps = build()
-	if len(ps.Muted) != 1 || n.Count != 1 {
+	// the restored warning is back as an item, uncounted (may cause errors)
+	if len(ps.Muted) != 1 || n.Count != 0 || len(n.Status) != 1 {
 		t.Fatalf("restored counts: muted=%d count=%d", len(ps.Muted), n.Count)
 	}
 	// A later update can declare support; the stored choice still has an undo in detail.

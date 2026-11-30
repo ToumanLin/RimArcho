@@ -8,7 +8,7 @@ import "testing"
 // cluster links to logRelatedMax items at most.
 func TestRelateLogRows(t *testing.T) {
 	dep := func(id, by string) Need {
-		return Need{ID: id, Section: SectionBreak, code: "dep.inactive", RequiredBy: []ModOwner{{ID: by}}, Title: id + " title", Text: id + " text"}
+		return Need{ID: id, Section: SectionStart, code: "dep.inactive", RequiredBy: []ModOwner{{ID: by}}, Title: id + " title", Text: id + " text"}
 	}
 	merged := dep("need:merged", "a")
 	merged.Into = "need:dep-a"
@@ -17,7 +17,7 @@ func TestRelateLogRows(t *testing.T) {
 		merged,
 		dep("need:dep-b", "b"),
 		{ID: "need:hint-a", Section: SectionHint, Mods: []string{"z", "a"}, Text: "hint about a"},
-		{ID: "need:order", Section: SectionBreak, code: "order.wrong", Mods: []string{"a"}, Text: "order"},
+		{ID: "need:order", Section: SectionBefore, code: "order.wrong", Mods: []string{"a"}, Text: "order"},
 		{ID: "need:hint-a2", Section: SectionHint, Mods: []string{"a"}, Text: "second hint"},
 		{ID: "need:hint-a3", Section: SectionHint, Mods: []string{"a"}, Text: "third hint"},
 	}}

@@ -55,7 +55,7 @@ func TestDirectorySettingsAndWarning(t *testing.T) {
 			if act.Kind != view.ActLocateDirectory {
 				continue
 			}
-			if it.Section != view.SectionConfirm || it.Status != view.StatusWarn {
+			if it.Section != view.SectionBefore || it.Status != view.StatusWarn {
 				t.Fatalf("directory warning should be a non-blocking confirmation: %+v", it)
 			}
 			if act.Lines[0] == e.Workshop {

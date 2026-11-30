@@ -18,11 +18,11 @@ box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "problem
 let anchor = null, back = null; // back: where the focus was, it returns there
 const opened = new Set(); // sections shown in full
 // view.Section* (16 §2.4); the last one is SectionElsewhere: the editor still lists those items
-const SECTIONS = ["breaks the game", "worth knowing", "for you to confirm", "errors from the last run", "hidden mods"];
+const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "hidden mods"];
 const FOLD_AT = 4; // a long section shows this many, then "show all"
 
 const items = () => ((S.board && S.board.problems && S.board.problems.items) || []).filter((it) => it.counted || it.status === -1 || (it.actions || []).some((a) => a.kind === "version-list"));
-const problemCount = (its) => its.filter((it) => it.counted && it.section !== 4).length;
+const problemCount = (its) => its.filter((it) => it.counted && it.section !== 5).length;
 export const isOpen = () => box.isConnected;
 
 // autoFixable: the items one click can fix with no question (required mods that are

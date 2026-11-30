@@ -480,7 +480,7 @@ func (m *model) sectionHead(sec, w int) string {
 	num := itoa(m.sectionNumber(sec)) + " "
 	head := sDimS.Render(num) + sHead.Render(title)
 	switch {
-	case sec == view.SectionBreak && !hintsOnly:
+	case sec == view.SectionStart && !hintsOnly:
 		head = sDimS.Render(num) + sErrB.Render(title)
 	case sec == view.SectionHint:
 		// worth knowing is RimArcho's own knowledge: the accent, not dimmed

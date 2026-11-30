@@ -365,7 +365,7 @@ Rules belong to the Mod, not to a list, so they apply to every list and game. Sw
 
 **can it run** (`shift+2`) answers "will this list work?" It has two columns:
 
-- **Before you play**: problems found in the list and files, grouped as **breaks the game**, **worth knowing** and **for you to confirm**.
+- **Before you play**: problems found in the list and files, grouped as **cannot start**, **handle before launch**, **may cause errors** and **worth knowing**. Only the first two are counted.
 - **When you last played**: errors from your last game, traced to Mods (section 9). While the game runs, the current game's errors appear separately.
 
 Every item says where its evidence comes from: a Mod's own declaration, RimArcho's inference, community data, the game log, or your rules. Certainty is shown as certain, likely or possible.

@@ -392,9 +392,13 @@ function moveIn(curIdx, n, k) {
 // its parts, Also, links to the other column), then all its actions as buttons with the
 // evidence on the right of that row; no ⋯ menu. An action that needs a confirmation asks in
 // the item; the items an action resolved stay in place as one line with undo.
-const SECTIONS = ["breaks the game", "worth knowing", "for you to confirm", "errors from the last run"];
-const SECTION_CLS = ["break", "worth", "confirm", "run"];
-const COL_SECS = [[0, 1, 2], [3]]; // view.Section*: the left column's, then the right's
+// view.Section*: what happens if the player launches anyway, worst first (16 §2.4). The
+// first two are counted; may cause errors and worth knowing are not, and fold.
+const SEC_START = 0, SEC_ERRORS = 2, SEC_HINT = 3, SEC_RUN = 4;
+const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run"];
+const SECTION_CLS = ["break", "confirm", "maybe", "worth", "run"];
+const COL_SECS = [[0, 1, 2, 3], [SEC_RUN]]; // the left column's, then the right's
+const folds = (si) => si === SEC_ERRORS || si === SEC_HINT;
 // cols: each column's rows (items and done lines); cur / at: each column's cursor (index,
 // and the id it is on, so a new read keeps it); col: the column the keys act on.
 // done: the done lines, oldest first; before: the rows as they were when an action started
@@ -402,7 +406,7 @@ const COL_SECS = [[0, 1, 2], [3]]; // view.Section*: the left column's, then the
 // result: what that action said and whether u undoes it; ask: the item asking for a
 // confirmation in place.
 const N = { data: null, cols: [[], []], cur: [0, 0], at: ["", ""], col: 0, open: new Set(), els: [[], []],
-  hintsShut: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "",
+  shut: new Set(), done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "",
   more: new Map() };
 
 
@@ -422,10 +426,10 @@ export function liveCount() {
 // orderNeeds sorts the items into the two columns and puts the done lines back where their
 // items were. Items shown inside another (into) and those other pages handle are left out.
 function orderNeeds() {
-  const all = ((S.live && S.live.items) || []).concat(N.data.items || []).filter((it) => !it.into && it.section < 4);
+  const all = ((S.live && S.live.items) || []).concat(N.data.items || []).filter((it) => !it.into && it.section <= SEC_RUN);
   // stable: within a section the view's order (this run before the last run)
   const sorted = all.map((it, i) => [it, i]).sort((a, b) => (a[0].section - b[0].section) || (a[1] - b[1])).map((x) => x[0]);
-  const cols = [sorted.filter((it) => it.section !== 3 && !(N.hintsShut && it.section === 1)), capRuns(sorted.filter((it) => it.section === 3))];
+  const cols = [sorted.filter((it) => it.section !== SEC_RUN && !N.shut.has(it.section)), capRuns(sorted.filter((it) => it.section === SEC_RUN))];
   for (const d of N.done) {
     const c = cols[d.col];
     let at = d.after ? c.findIndex((x) => x.id === d.after) + 1 : 0;
@@ -564,7 +568,7 @@ function settleDone(data) {
   for (const r of before) {
     // A run's errors (last run 3, this run 6) are never what an action resolved: a list edit
     // only makes the last run stale (VM round 2026-11-05: Sort put a ✓ on all 13 last-run cards).
-    if (r.done || now.has(r.id) || r.group === 3 || r.group === 6 || (r.dim && r.section === 3) || (r.kind && fresh.has(r.kind))) continue;
+    if (r.done || now.has(r.id) || r.group === 3 || r.group === 6 || (r.dim && r.section === SEC_RUN) || (r.kind && fresh.has(r.kind))) continue;
     N.done.push({ done: true, id: r.id, section: r.section, col: r.col, after: r.after, title: r.title, text: text || T("done"), batch, undo });
   }
 }
@@ -656,7 +660,7 @@ function runSummary(w) {
 function needsFace(d) {
   if (S.busy.analyze) return "think";
   const open = (ci) => N.cols[ci].filter((x) => !x.done && x.counted);
-  if (open(0).some((x) => x.section === 0)) return "surprised";
+  if (open(0).some((x) => x.section === SEC_START)) return "surprised";
   if (open(0).length) return "skeptic";
   if (open(1).length) return "ponder";
   return d.never ? "neutral" : "thumbsup";
@@ -748,16 +752,16 @@ function drawNeeds() {
   for (const [ci, box] of [[0, lbox], [1, rbox]]) {
     for (const si of COL_SECS[ci]) {
       const rows = N.cols[ci].filter((x) => x.section === si);
-      const shut = si === 1 && N.hintsShut && (d.items || []).some((x) => x.section === 1 && !x.into);
+      const shut = folds(si) && N.shut.has(si) && (d.items || []).some((x) => x.section === si && !x.into);
       if (!rows.length && !shut) continue;
-      if (si === 3) { for (const b of runBlocks(rows)) box.append(needSection(si, b.rows, ci, false, live, b.title)); continue; }
+      if (si === SEC_RUN) { for (const b of runBlocks(rows)) box.append(needSection(si, b.rows, ci, false, live, b.title)); continue; }
       box.append(needSection(si, rows, ci, shut, live));
     }
   }
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
   if (!askShown) N.ask = null;
   if (!N.cols[0].length && !d.lastSave) lbox.append(emptyCard(-1, T("nothing here"), "ok"));
-  if (!N.cols[1].length) rbox.append(emptyCard(3, N.data.missingLog || T("no errors in the last run"), N.data.missingLog ? "" : "ok"));
+  if (!N.cols[1].length) rbox.append(emptyCard(SEC_RUN, N.data.missingLog || T("no errors in the last run"), N.data.missingLog ? "" : "ok"));
   // what other pages handle: one line each (16 §2.4)
   for (const e of d.elsewhere || []) {
     const b = el("button", "need-away", "→ " + e.text);
@@ -836,8 +840,8 @@ function lastSaveCard(v) {
 
 // needHead is every card's heading on this page, in one style (16 §2.4): the section's icon
 // in its colour, its name, the count, and on the right what it is about (a date, the run).
-// kind: a section (0–3, view.Section*) or "save".
-const SEC_ICON = ["err", "hint", "warn", "log"];
+// kind: a section (view.Section*) or "save".
+const SEC_ICON = ["err", "warn", "warn", "hint", "log"];
 function needHead(kind, text, meta = "", count = 0) {
   const h = el("h2", "card-head need-head");
   const ic = el("span", "need-hic");
@@ -850,10 +854,11 @@ function needHead(kind, text, meta = "", count = 0) {
 }
 
 // emptyCard: a column with nothing to show still has its card, so the page keeps one shape
-// (and Archo a card to look over): before you start (si -1) or the last run's errors (3).
+// (and Archo a card to look over): before you start (si -1) or the last run's errors.
 function emptyCard(si, text, lvl) {
-  const sec = el("section", "card need-card need-none " + (si === 3 ? "run" : "break") + (lvl === "ok" ? " all-clear" : ""));
-  sec.append(needHead(si === 3 ? 3 : "save", T(si === 3 ? "errors from the last run" : "before you start"), si === 3 ? N.data.lastRun || "" : ""));
+  const run = si === SEC_RUN;
+  const sec = el("section", "card need-card need-none " + (run ? "run" : "break") + (lvl === "ok" ? " all-clear" : ""));
+  sec.append(needHead(run ? SEC_RUN : "save", T(run ? "errors from the last run" : "before you start"), run ? N.data.lastRun || "" : ""));
   if (lvl === "ok") sec.querySelector(".need-hic").innerHTML = icon.ok;
   const row = el("div", "need dimmed lv-" + (lvl || "none"));
   const ic = el("span", "need-ic");
@@ -891,17 +896,18 @@ function needSection(si, rows, ci, shut, live, heading = "") {
   sec.dataset.col = String(ci);
   sec.dataset.section = String(si);
   if (heading && rows.length) { sec.dataset.first = "1"; sec.firstItem = rows[0]; }
-  const lastRun = si === 3 && !rows.some((x) => x.group === 6);
-  const title = si === 3 && !lastRun ? "errors this run" : SECTIONS[si];
-  const more = si === 3 && rows.length ? N.more.get(runKey(rows.find((x) => !x.done) || rows[0])) : null;
+  const isRun = si === SEC_RUN;
+  const lastRun = isRun && !rows.some((x) => x.group === 6);
+  const title = isRun && !lastRun ? "errors this run" : SECTIONS[si];
+  const more = isRun && rows.length ? N.more.get(runKey(rows.find((x) => !x.done) || rows[0])) : null;
   const n = rows.filter((x) => !x.done && x.counted).length + (more?.counted || 0);
-  const h = needHead(si, heading || T(title), si === 3 && lastRun ? N.data.lastRun || "" : "", si === 1 ? 0 : n);
+  const h = needHead(si, heading || T(title), isRun && lastRun ? N.data.lastRun || "" : "", folds(si) ? 0 : n);
   // where the items come from: the heading's hover (16 §7.3 rule 7)
   h.querySelector(".t").title = T(ci ? "seen in the game's log" : "found by checking the mods' files and shared logs");
-  if (n && si !== 1) bump("needs:" + si + (heading ? ":" + heading : ""), h.querySelector(".n"), n);
-  if (si === 1) {
-    // worth knowing folds and opens by its heading (16 §2.4); the chevron is at its right end
-    const all = (N.data.items || []).filter((x) => x.section === 1 && !x.into).length;
+  if (n && !folds(si)) bump("needs:" + si + (heading ? ":" + heading : ""), h.querySelector(".n"), n);
+  if (folds(si)) {
+    // an uncounted section folds and opens by its heading (16 §2.4); the chevron is at its right end
+    const all = (N.data.items || []).filter((x) => x.section === si && !x.into).length;
     const toggle = el("button", "need-fold");
     toggle.tabIndex = -1;
     const chev = el("span", "fold-chev" + (shut ? "" : " open"));
@@ -909,11 +915,11 @@ function needSection(si, rows, ci, shut, live, heading = "") {
     chev.setAttribute("aria-hidden", "true"); // the state is aria-expanded
     toggle.append(...h.childNodes, el("span", "n num", String(all)), chev);
     toggle.setAttribute("aria-expanded", String(!shut));
-    h.onclick = () => { N.hintsShut = !N.hintsShut; orderNeeds(); drawNeeds(); };
+    h.onclick = () => { if (!N.shut.delete(si)) N.shut.add(si); orderNeeds(); drawNeeds(); };
     toggle.title = T(shut ? "show" : "hide");
     h.append(toggle);
   }
-  if (si === 3 && !lastRun) {
+  if (isRun && !lastRun) {
     const run = el("span", "meta need-live");
     run.append(el("span", "dot"), document.createTextNode(S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")));
     h.append(run);
@@ -976,7 +982,7 @@ function autoFix() {
 // main one; the answers of an identity question and the options of a choice are equal.
 function needCard(it, ci, i) {
   if (it.done) return doneLine(it, ci, i);
-  const quiet = it.dim && it.section !== 1;
+  const quiet = it.dim && it.section !== SEC_HINT;
   const row = el("div", "need" + (quiet ? " dimmed" : "") + (it.kind === "memory.capacity" ? " memory-capacity" : ""));
   row.dataset.id = it.id || "";
   const top = el("div", "top");
@@ -1021,7 +1027,7 @@ function needCard(it, ci, i) {
   }
   const foot = el("div", "need-foot");
   const btns = el("div", "acts");
-  if (archo.ask && it.section === 3) {
+  if (archo.ask && it.section === SEC_RUN) {
     const b = button(T("ask Archo"), "", () => archo.ask(it), "small");
     b.prepend(archoMark());
     btns.append(b);

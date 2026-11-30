@@ -16,7 +16,7 @@ This specification defines environments and sources: the terms, what an environm
 | Lineage | A family of "the same Mod": the Workshop original, a locked version, the Mod before and after a rename | copies of the same mod |
 | Tombstone | The kept record of an Instance that has disappeared | missing mod |
 | Alias location | Another link location that points to the same real directory; it creates no other Instance | — |
-| Identity question | An uncertain reconciliation match, "is this #xxxx returning?", for the player to answer | for you to confirm |
+| Identity question | An uncertain reconciliation match, "is this #xxxx returning?", for the player to answer | handle before launch |
 
 A plan (07) is a **list** in the interface; for other interface terms see 16 §7.2.
 

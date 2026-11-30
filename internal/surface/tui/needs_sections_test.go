@@ -30,7 +30,7 @@ func TestG13NeedsSectionsTUI(t *testing.T) {
 			}
 			s := ansi.Strip(m.View())
 			chip := ic.evDeclared + " " + T("declared by the mod") + "  About.xml modDependencies"
-			for _, want := range []string{T(view.SectionTitles[view.SectionBreak]) + "  1", "Alpha should load after Harmony", chip} {
+			for _, want := range []string{T(view.SectionTitles[view.SectionBefore]) + "  1", "Alpha should load after Harmony", chip} {
 				if !strings.Contains(s, want) {
 					t.Fatalf("no %q:\n%s", want, s)
 				}
@@ -86,7 +86,7 @@ func TestNeedsSectionsLive(t *testing.T) {
 	m.Update(liveTick{})
 	press(m, "@")
 	s := ansi.Strip(m.View())
-	brk, run := strings.Index(s, T(view.SectionTitles[view.SectionBreak])), strings.Index(s, T("errors this run")+"  ")
+	brk, run := strings.Index(s, T(view.SectionTitles[view.SectionStart])), strings.Index(s, T("errors this run")+"  ")
 	title := s[run:]
 	if i := strings.IndexByte(title, '\n'); i >= 0 {
 		title = title[:i]

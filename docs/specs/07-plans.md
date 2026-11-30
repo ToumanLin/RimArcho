@@ -82,7 +82,7 @@ Each plan records **allowed game versions** (major.minor, such as 1.5, 1.6, 1.7)
 - **Copying a plan** copies the player's selection. **Import** uses `versions` from a RimArcho list if present (§7.3), otherwise defaults; `created_game` is the current environment's version.
 - **Uses**:
   - Plan versions show on Launch and all lists (16 §2.3, §2.17).
-  - If the current game is outside the allowed set, "for you to confirm" in "can it run" shows "<list> allows 1.5–1.6; the game now is 1.7", with the actions "add 1.7" and "go to list management". It does not block launch.
+  - If the current game is outside the allowed set, "handle before launch" in "can it run" shows "<list> allows 1.5–1.6; the game now is 1.7", with the actions "add 1.7" and "go to list management". It does not block launch.
   - Exported RimArcho lists include `versions` (§7.3).
   - `version.unsupported` (05 §4.3) still checks the current game version, independently.
 - **Commands**: `archo plan versions [<name>]` shows the allowed versions and, for each, how many Mods do not declare it; `archo plan versions <name> <versions…>` sets them, for example `1.5 1.6 1.7` or `1.5-1.7`; `archo plan versions <name> default` resets them. Version settings are not list edits and do not enter undo stacks; the UI status offers "undo", which restores the previous value. MCP has corresponding tools.
@@ -260,7 +260,7 @@ Several plans and environments can share one ModsConfig.xml (the default user da
 2. It equals RimArcho's last write: update "seen" only.
 3. Neither, but the parsed list and `version` equal the writer's recorded version (a format-only change, for example the game rewrote the file): not an outside change; update "seen" only.
 4. Otherwise it is an **outside change** (for example the player edited the in-game Mod menu), attributed to the **plan that last wrote** the file (entries resolved in its environment, §4.2):
-   - Plan **not edited** since the write (the workspace still equals the written version): load the file as its `external` version and into the workspace; undoable. Notice: "ModsConfig.xml changed outside RimArcho: loaded as <list> v<n>". If Mods were removed (the game resets to vanilla and DLC when Mod loading fails), add "; N mods left the list (v<m> has them)". A "for you to confirm" card in "can it run" ("ModsConfig.xml was changed outside RimArcho: N mods left the list") names the removed Mods and offers "see the difference" (`loadout diff v<m> v<n>`), "put back v<m>" (one undoable step) and "keep the change". It goes away when the player answers, edits the workspace or checks out another version.
+   - Plan **not edited** since the write (the workspace still equals the written version): load the file as its `external` version and into the workspace; undoable. Notice: "ModsConfig.xml changed outside RimArcho: loaded as <list> v<n>". If Mods were removed (the game resets to vanilla and DLC when Mod loading fails), add "; N mods left the list (v<m> has them)". A "handle before launch" card in "can it run" ("ModsConfig.xml was changed outside RimArcho: N mods left the list") names the removed Mods and offers "see the difference" (`loadout diff v<m> v<n>`), "put back v<m>" (one undoable step) and "keep the change". It goes away when the player answers, edits the workspace or checks out another version.
    - Plan **edited** since the write: record only an `external` version without loading it; mark it as an "unloaded outside version" and report the conflict. The player can:
      - **Diff**: `archo loadout diff v<n> workspace`;
      - **Load**: `archo loadout checkout v<n>` (reversible edit), which clears the marker;
@@ -596,7 +596,7 @@ A plan may **link** one or more Steam collections. When a collection changes, Ri
 | X7 | `import rimcrow` twice | Second all "already exists"; disabled rules excluded unless `--include-disabled-rules` | Pass (`TestImportRimCrow`) |
 | P1 | supportedVersions intersection 1.5/1.6, created under 1.7 | Default 1.5–1.7; empty intersection only 1.7 | Pass (`TestPlanVersionsDefault`) |
 | P2 | Player sets 1.6/1.7 then enables 1.4-only Mod | Allowed versions unchanged; `plan versions <name> default` recalculates | Pass (`TestPlanVersionsChosen`) |
-| P3 | Game 1.7, plan allows 1.5–1.6 | "for you to confirm" in "can it run" offers "add 1.7"; launch unblocked | Pass (`TestGameNotAllowedNeed`) |
+| P3 | Game 1.7, plan allows 1.5–1.6 | "handle before launch" in "can it run" offers "add 1.7"; launch unblocked | Pass (`TestGameNotAllowedNeed`) |
 | P4 | Export `archo`, import new plan | Allowed versions preserved | Pass (`TestPlanVersionsTravelInRimArchoList`) |
 | C1 | Linked collection adds 3 (2 installed), removes 1; sync `add` | Enable 2 at suggested positions, link uninstalled 1, retain removed; one undoable edit; updated snapshot, next check unchanged | Pass (`TestFollowCollection`) |
 | C2 | C1 with `follow` | Also disable removed 1; no unsubscribe/deletion | Pass (`TestFollowCollection`) |

@@ -186,7 +186,9 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 虚拟列表 | virtual list |  | Render only visible rows. |
 | 续行 | continuation line |  | An additional display line belonging to one row. |
 | 需要处理 | needs attention |  | A Mod's status in its details when it has problems; the page is Can it run. |
-| 要你确认 | for you to confirm |  |  |
+| 无法启动 | cannot start |  | Can it run's first section: the game does not start with the list. Counted. |
+| 启动前处理 | handle before launch |  | Can it run's second section: content breaks, or the player must decide. Counted. |
+| 可能报错 | may cause errors |  | Can it run's third section: nothing certain, no run has shown it. Not counted. |
 | 游戏日志 | game log |  |  |
 | 预览 | preview |  | Show the proposed changes before applying them. |
 | 占位骨架 | skeleton |  | Temporary page loading structure. |

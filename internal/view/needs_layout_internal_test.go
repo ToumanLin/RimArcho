@@ -14,11 +14,11 @@ func TestNeedsSortAlso(t *testing.T) {
 	build := func(withHost bool) []Need {
 		var items []Need
 		if withHost {
-			items = append(items, Need{Group: GroupList, Section: SectionBreak, Counted: true, code: "official.order", Text: "Core first", Actions: []Action{sortAction()}})
+			items = append(items, Need{Group: GroupList, Section: SectionStart, Counted: true, code: "official.order", Text: "Core first", Actions: []Action{sortAction()}})
 		}
 		items = append(items,
 			Need{Group: GroupList, Section: SectionHint, code: "order.violated", Text: "2 weaker", Parts: []string{"a", "b"}, Dim: true, Actions: []Action{sortAction(), {Kind: ActFold, Key: "f"}}},
-			Need{Group: GroupList, Section: SectionBreak, code: "order.cycle", Text: "cycle", Mods: []string{"x", "y", "z"}, Why: "requirements set aside by sorting: Q",
+			Need{Group: GroupList, Section: SectionBefore, code: "order.cycle", Text: "cycle", Mods: []string{"x", "y", "z"}, Why: "requirements set aside by sorting: Q",
 				Actions: []Action{{Kind: ActList, Key: "enter", Label: "see which", Lines: []string{"x after y"}}}},
 		)
 		for i := range items {
@@ -52,9 +52,9 @@ func TestNeedsSortAlso(t *testing.T) {
 func TestNeedsRelated(t *testing.T) {
 	t.Parallel()
 	items := []Need{
-		{ID: "need:dep", Group: GroupDeps, Section: SectionBreak, code: "dep.inactive", Title: "Mech needs VEF, but it is not enabled", RequiredBy: []ModOwner{{ID: "m1"}, {ID: "m3"}}},
+		{ID: "need:dep", Group: GroupDeps, Section: SectionStart, code: "dep.inactive", Title: "Mech needs VEF, but it is not enabled", RequiredBy: []ModOwner{{ID: "m1"}, {ID: "m3"}}},
 		{ID: "need:hint", Group: GroupConflict, Section: SectionHint, code: "mod.known-error", Text: "Furniture often errs", Mods: []string{"m1"}},
-		{ID: "need:other", Group: GroupList, Section: SectionBreak, code: "official.order", Text: "Core first", Mods: []string{"m1"}},
+		{ID: "need:other", Group: GroupList, Section: SectionStart, code: "official.order", Text: "Core first", Mods: []string{"m1"}},
 		{ID: "need:log1", Group: GroupLastRun, Section: SectionRun, Title: "Furniture — 12 errors", Mods: []string{"m1"}},
 		{ID: "need:log2", Group: GroupLastRun, Section: SectionRun, Title: "Other — 1 error", Mods: []string{"m2"}},
 		{ID: "need:old", Group: GroupLastRun, Section: SectionRun, Text: "earlier log", Dim: true},
@@ -81,7 +81,7 @@ func TestNeedsElsewhereAndLinks(t *testing.T) {
 	t.Parallel()
 	items := []Need{
 		{Section: SectionElsewhere, code: "mod.hidden"}, {Section: SectionElsewhere, code: "mod.pinned"},
-		{Section: SectionElsewhere, code: "texture.stale"}, {Section: SectionBreak, code: "official.order"},
+		{Section: SectionElsewhere, code: "texture.stale"}, {Section: SectionStart, code: "official.order"},
 	}
 	got := elsewhere(items)
 	if len(got) != 2 || got[0].Page != "library" || got[0].Count != 2 || !strings.Contains(got[0].Query, "state:hidden") ||

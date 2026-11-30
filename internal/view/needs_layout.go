@@ -17,7 +17,7 @@ import (
 // one they are hints of their own. Call after identifyNeed: Into is the host's ID.
 func mergeIntoSort(items []Need) {
 	host := slices.IndexFunc(items, func(it Need) bool {
-		return it.Counted && it.Section == SectionBreak && slices.ContainsFunc(it.Actions, func(a Action) bool { return a.Kind == ActSort })
+		return it.Counted && it.Section <= SectionBefore && slices.ContainsFunc(it.Actions, func(a Action) bool { return a.Kind == ActSort })
 	})
 	for i := range items {
 		it := &items[i]
@@ -80,7 +80,7 @@ func needAbout(o *Need, subj string) bool {
 		return false
 	}
 	switch o.Section {
-	case SectionBreak:
+	case SectionStart, SectionBefore:
 		return strings.HasPrefix(o.code, "dep.") && slices.ContainsFunc(o.RequiredBy, func(r ModOwner) bool { return r.ID == subj })
 	case SectionHint:
 		return slices.Contains(o.Mods, subj)
