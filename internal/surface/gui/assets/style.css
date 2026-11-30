@@ -580,7 +580,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* Can it run (16 §2.4): two columns that scroll on their own, each a stack of sections; a
    section is a card of items, its heading stays at the top of its column */
 /* Can it run (16 §2.4): the ranked list, and a rail of small status blocks */
-.cols.needgrid { grid-template-columns: minmax(0, 1fr) 320px; }
+.cols.needgrid { grid-template-columns: minmax(360px, var(--need-left, 62fr)) var(--card-gap) minmax(300px, 38fr); gap: 0; }
+.needsplit { margin: 0; }
+/* the two columns are one card gap apart, as the cards of every two-column page: the list
+   keeps no gutter for a scrollbar it rarely has (its bar takes its room when it shows) and
+   neither column pads the side that faces the gap */
+#screen .need-main > .scroll { scrollbar-gutter: auto; padding-right: 0; }
+#screen .need-rail > .scroll { padding-left: 0; }
 .needcol { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .needcol > .scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 0 2px 8px; display: flex; flex-direction: column; gap: var(--card-gap); }
 /* One card per section, each headed inside in one style (the app's .card-head): the
@@ -665,7 +671,9 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-run-rows > .need-rel { max-width: 100%; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-run-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-run-row .num { flex: none; color: var(--log); font-size: 12px; }
-.need-run-more { padding: 3px 0 0; color: var(--muted); font-size: 12px; }
+.need-run-more { align-self: flex-start; margin: 2px -6px 0; padding: 3px 6px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; text-align: left; }
+.need-run-more:hover { background: var(--pill); color: var(--fg); }
+.need-run-rest { padding: 3px 0 0; color: var(--muted); font-size: 12px; }
 .need-rail .need-save .need-save-row { padding-top: 6px; }
 /* Archo on Can it run (16 §7.1 "Placements"): at the bottom right of the rail's blank space
    (archo-corner), or after its last block when the blocks reach down to her */
@@ -677,7 +685,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
    item text's column, then the game log that lists them all */
 /* narrow: the rail is a compact strip above the list, two blocks a row, details hidden */
 @media (max-width: 900px) {
-  .cols.needgrid { grid-template-columns: 1fr; }
+  .cols.needgrid { grid-template-columns: 1fr; gap: var(--card-gap); }
+  .needsplit { display: none; }
   .needcol > .scroll { overflow: visible; }
   .need-head, .need-tier { position: static; }
   .need-rail { order: -1; }

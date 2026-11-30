@@ -665,6 +665,23 @@ function needsArcho(face, { grid, right, rbox, lbox }) {
 }
 
 // askShown: drawNeeds drew N.ask's confirmation row.
+// needSplit: the gap between the list and the rail drags the list's width, kept in
+// ui.gui.needs.left; a double-click goes back to 62%.
+const NEED_LEFT = "ui.gui.needs.left";
+const needSize = { left: 0 };
+function needSplit(grid, left, vs) {
+  const set = (v) => {
+    needSize.left = v;
+    if (v) grid.style.setProperty("--need-left", v + "px"); else grid.style.removeProperty("--need-left");
+  };
+  set(needSize.left);
+  wireSeparator(vs, {
+    axis: "x", key: NEED_LEFT, get: () => left.getBoundingClientRect().width, range: () => [360, grid.clientWidth - 300],
+    set, reset: () => set(0), restore: (v) => set(+v || 0), serialize: () => String(needSize.left),
+    enabled: () => !matchMedia("(max-width: 900px)").matches,
+  });
+}
+
 let askShown = false;
 function drawNeeds() {
   const sc = S.screen === "needs" ? $("#screen") : openScreen("needs");
@@ -699,8 +716,11 @@ function drawNeeds() {
   askShown = false;
   const [left, lbox] = column("need-main focus", "before you start", "found by checking the mods' files and shared logs");
   const [rail, rbox] = column("need-rail", "status", "your last save, memory and the last run");
+  // the classic two cards (16 §7 principle 12): the list 62%, the gap between them drags
   const grid = el("div", "cols needgrid");
-  grid.append(left, rail);
+  const vs = el("div", "split needsplit");
+  grid.append(left, vs, rail);
+  needSplit(grid, left, vs);
   // one card: the two counted groups, every item one line, the cursor's item open
   const rows = N.cols[0];
   let sec = -1;
@@ -907,7 +927,11 @@ function runBlock(d) {
       rows.append(b);
     }
   } else {
-    for (const m of r.mods || []) {
+    // the first few Mods; "and N more" opens the rest here, with the same lines (the game
+    // log has the errors, not what they mean), and the rail scrolls
+    const all = r.mods || [], shown = N.runOpen ? all : all.slice(0, RUN_ROWS);
+    const fold = all.length > RUN_ROWS;
+    for (const m of shown) {
       // a Mod: its errors, what they cost the player, and the most frequent one; the item
       // of the list that causes them is a link to it
       const b = el("button", "need-run-row");
@@ -927,7 +951,14 @@ function runBlock(d) {
         rows.append(c);
       }
     }
-    if (r.more) rows.append(el("div", "need-run-more", Tf("and %d more", r.more)));
+    if (fold) {
+      const b = el("button", "need-run-more", N.runOpen ? T("show fewer") : Tf("and %d more", all.length - RUN_ROWS + (r.more || 0)));
+      b.setAttribute("aria-expanded", String(!!N.runOpen));
+      b.onclick = () => { N.runOpen = !N.runOpen; drawNeeds(); };
+      rows.append(b);
+    }
+    // past what the summary carries: only the game log lists them
+    if (r.more && (N.runOpen || !fold)) rows.append(el("div", "need-run-rest", Tf("and %d more", r.more)));
   }
   if (rows.children.length) body.append(rows);
   if (n || live) body.append(button(T("open game log"), "l", () => ui.go("log"), "go x"));

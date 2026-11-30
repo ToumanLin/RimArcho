@@ -359,7 +359,12 @@ func (m *model) runModLines() []string {
 		return nil
 	}
 	var out []string
-	for _, r := range p.run.Mods {
+	mods, more := p.run.Mods, p.run.More
+	if len(mods) > view.RunShown {
+		more += len(mods) - view.RunShown
+		mods = mods[:view.RunShown]
+	}
+	for _, r := range mods {
 		l := "  " + sSecond.Render(r.Name) + sDimS.Render(" ×"+itoa(r.Errors))
 		if r.Means != "" {
 			l += sDimS.Render("  " + r.Means)
@@ -369,8 +374,8 @@ func (m *model) runModLines() []string {
 			out = append(out, sDimS.Render("    → "+r.Cause.Text))
 		}
 	}
-	if p.run.More > 0 {
-		out = append(out, sDimS.Render("  "+Tf("and %d more", p.run.More)))
+	if more > 0 {
+		out = append(out, sDimS.Render("  "+Tf("and %d more", more)))
 	}
 	return out
 }

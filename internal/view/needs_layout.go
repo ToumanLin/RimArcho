@@ -81,7 +81,7 @@ func relateNeeds(items []Need) {
 type RunSummary struct {
 	Errors int      `json:"errors"`
 	Mods   []RunMod `json:"mods,omitempty"`
-	More   int      `json:"more,omitempty"` // Mods with errors beyond Mods
+	More   int      `json:"more,omitempty"` // Mods with errors beyond Mods (past runSummaryCap)
 }
 
 // RunMod is one Mod of the last run: its errors over every phase of the run.
@@ -103,8 +103,12 @@ type RunMod struct {
 	sampleN int
 }
 
-// runSummaryMods is how many Mods the last-run block names.
-const runSummaryMods = 4
+// RunShown is how many Mods the last-run block names before "and N more", which opens the
+// rest in place; runSummaryCap is how many the summary carries at all.
+const (
+	RunShown      = 4
+	runSummaryCap = 60
+)
 
 // runSummary adds up the last run's counted error groups by Mod, most errors first.
 func runSummary(items []Need, name func(id string) string) *RunSummary {
@@ -170,9 +174,9 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 		}
 	}
 	sort.SliceStable(out.Mods, func(i, j int) bool { return out.Mods[i].Errors > out.Mods[j].Errors })
-	if len(out.Mods) > runSummaryMods {
-		out.More = len(out.Mods) - runSummaryMods
-		out.Mods = out.Mods[:runSummaryMods]
+	if len(out.Mods) > runSummaryCap {
+		out.More = len(out.Mods) - runSummaryCap
+		out.Mods = out.Mods[:runSummaryCap]
 	}
 	return out
 }

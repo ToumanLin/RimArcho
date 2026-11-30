@@ -217,7 +217,8 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
     { id: "mem", section: 3, status: -1, kind: "memory.capacity", title: "RAM / VRAM", actions: [] },
     ...Array.from({ length: 70 }, (_, i) => ({ id: "run-" + i, section: 4, group: 3, status: "log", text: "error " + i, counted: true, errors: 1, actions: [{ kind: "game-log", logPath: "Player-prev.log", cluster: "E" + i }] })),
   ];
-  const run = { errors: 9, mods: [{ name: "Alpha", errors: 7, action: { kind: "game-log", logPath: "Player-prev.log", cluster: "E1" } }, { name: "Gamma", errors: 2 }], more: 3 };
+  const run = { errors: 9, mods: [{ name: "Alpha", errors: 7, action: { kind: "game-log", logPath: "Player-prev.log", cluster: "E1" } }, { name: "Gamma", errors: 2, means: "its code failed", sample: "Boom in Gamma.Tick", cause: { id: "inc", text: "Alpha and Gamma cannot run together" } },
+    { name: "M3", errors: 0 }, { name: "M4", errors: 0 }, { name: "M5", errors: 0 }, { name: "M6", errors: 0 }], more: 3 };
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
   const api = { Needs: async () => ({ items, run, lastRunDay: "Nov 28", memory: { estimated: true } }) };
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
@@ -257,8 +258,18 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   // the rail: the last run in short, each Mod a way into the game log
   const runCard = () => screen.querySelector(".need-rail .need-run");
   assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
-  assert.deepEqual(runCard().querySelectorAll(".need-run-row").map((b) => b.textContent), ["Alpha×7", "Gamma×2"]);
-  assert.equal(runCard().querySelector(".need-run-more").textContent, "and 3 more");
+  assert.deepEqual(runCard().querySelectorAll(".need-run-row").map((b) => b.textContent), ["Alpha×7", "Gamma×2its code failedBoom in Gamma.Tick", "M3×0", "M4×0"]);
+  // a Mod whose errors an item explains links to it
+  assert.equal(runCard().querySelector(".need-rel").textContent, "→ Alpha and Gamma cannot run together");
+  // "and N more" opens the rest in place, and shuts again; what the summary does not carry stays a count
+  assert.equal(runCard().querySelector(".need-run-more").textContent, "and 5 more");
+  assert.equal(runCard().querySelector(".need-run-rest"), null);
+  runCard().querySelector(".need-run-more").onclick();
+  assert.equal(runCard().querySelectorAll(".need-run-row").length, 6);
+  assert.equal(runCard().querySelector(".need-run-more").textContent, "show fewer");
+  assert.equal(runCard().querySelector(".need-run-rest").textContent, "and 3 more");
+  runCard().querySelector(".need-run-more").onclick();
+  assert.equal(runCard().querySelectorAll(".need-run-row").length, 4);
   runCard().querySelectorAll(".need-run-row")[1].onclick();
   runCard().querySelectorAll(".btn").find((b) => b.textContent.startsWith("open game log")).onclick(event(""));
   assert.deepEqual(went, ["log", "log"], "a Mod without a cluster and the button open the game log");
