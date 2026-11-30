@@ -23,6 +23,14 @@ test("cursor burst retains one timer and makes the old details inert at once", a
  q.followDetail(null,false);assert.equal(timers.size,0);assert.equal(box.textContent,"");assert.equal(box.inert,false);
 });
 
+test("details veiled by a language switch show again with the next drawing", async()=>{
+ const {q,box}=await harness(async()=>({id:"a",name:"a"}));
+ q.veilDetail();assert.ok("veiled" in box.dataset);
+ await q.showDetail({id:"a",name:"a"},false);
+ assert.ok(!("veiled" in box.dataset));
+ q.veilDetail();q.followDetail(null,false);assert.ok(!("veiled" in box.dataset));
+});
+
 test("a pending cursor read cannot start in another page or environment", async()=>{
  const {q,S,timers}=await harness();
  q.followDetail({id:"a",name:"a"},false);const callback=[...timers.values()][0];

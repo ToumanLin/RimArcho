@@ -4,7 +4,7 @@ import { Element, loadModules, flush } from "./dom.mjs";
 
 // Feedback (16 §2.14): two panes with a dragging gap, both starting with a card, the buttons in
 // the right card's head, and the template (or My reports) as the breadcrumb's second level.
-async function setup(over = {}) {
+async function setup(over = {}, globals = {}) {
   const screen = new Element("div"); screen.id = "screen";
   const S = { screen: "", screenSeq: 1 };
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
@@ -33,7 +33,7 @@ async function setup(over = {}) {
     "./screens.js": { page, button, area() {}, beginPageRead: (name) => { S.screen = name; return { current: () => true, finish() {}, fail(e) { throw e; } }; } },
     "./separator.js": { wireSeparator: (h, o) => { wired.push([h, o]); return { refresh() {}, ready: Promise.resolve() }; } },
     "./shell.js": { sync: () => { synced++; } },
-  }, { setTimeout: () => 0, clearTimeout() {} });
+  }, { setTimeout: () => 0, clearTimeout() {}, ...globals });
   return { m, screen, S, wired, synced: () => synced };
 }
 
@@ -52,6 +52,22 @@ test("the two cards start on one line, with a dragging gap and the buttons insid
   // the problems, the buttons and Archo are the right card's head, not loose above it
   assert.ok(h.screen.querySelector(".fb-main .fb-card .fb-bar .fb-acts .fb-send"));
   assert.ok(h.screen.querySelector(".fb-card .fb-bar .fb-add"));
+});
+
+test("the templates follow a language switch; the draft stays", async () => {
+  const root = { lang: "zh" };
+  const read = async () => [{ kind: "feature", label: root.lang + " request", lead: "", attach: [], questions: [{ key: "want", label: root.lang + " want", form: "text" }, { key: "how", label: "how", form: "choice", choices: [root.lang + " often", root.lang + " once"] }] }];
+  const h = await setup({ FeedbackTemplates: read }, { document: { documentElement: root, querySelectorAll: () => [] } });
+  await h.m.open(); await flush(); await flush();
+  const field = () => h.screen.querySelectorAll(".fb-text")[0];
+  field().value = "my words"; field().oninput();
+  h.screen.querySelectorAll(".fb-pill")[1].onclick();
+  root.lang = "en";
+  await h.m.open(); await flush(); await flush();
+  assert.deepEqual(h.screen.querySelectorAll(".fb-pill").filter((b) => b.classList.contains("on")).map((b) => b.textContent), ["en once"]);
+  assert.equal(h.S.feedbackCrumb, "en request");
+  assert.ok(h.screen.textContent.includes("en want"));
+  assert.equal(field().value, "my words");
 });
 
 test("the breadcrumb names the template shown, then My reports", async () => {

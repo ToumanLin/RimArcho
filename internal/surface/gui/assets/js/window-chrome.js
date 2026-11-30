@@ -34,7 +34,6 @@ function createControls() {
   const win = runtime.Window;
   controls = el("div", "window-controls");
   controls.setAttribute("role", "group");
-  controls.setAttribute("aria-label", T("window controls"));
   controls.addEventListener("keydown", e => {
     if (["Enter", " ", "Tab"].includes(e.key)) e.stopPropagation();
   });
@@ -42,18 +41,18 @@ function createControls() {
   const button = (name, image, run) => {
     const b = el("button", "navtoggle window-control");
     b.type = "button";
-    b.title = name;
-    b.setAttribute("aria-label", name);
+    b.dataset.word = name;
     b.innerHTML = image;
     b.onclick = act(run);
     controls.append(b);
     return b;
   };
-  button(T("minimize window"), glyph('<path d="M3 8h10"/>'), () => win.Minimise());
-  const max = button(T("maximize window"), maximize, () => win.ToggleMaximise());
+  button("minimize window", glyph('<path d="M3 8h10"/>'), () => win.Minimise());
+  const max = button("maximize window", maximize, () => win.ToggleMaximise());
   max.classList.add("window-maximize");
   // Close emits WindowClosing, the same cancellable path as Alt+F4 / taskbar Close.
-  button(T("close window"), glyph('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'), () => win.Close());
+  button("close window", glyph('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'), () => win.Close());
+  relangWindowControls();
   $("#app").classList.add("window-chrome");
   placeWindowControls(layout);
 
@@ -63,8 +62,8 @@ function createControls() {
     const maximized = await win.IsMaximised();
     if (request !== sequence) return;
     max.innerHTML = maximized ? restore : maximize;
-    max.title = maximized ? T("restore window") : T("maximize window");
-    max.setAttribute("aria-label", max.title);
+    max.dataset.word = maximized ? "restore window" : "maximize window";
+    relangWindowControls();
   };
   for (const event of ["common:WindowMaximise", "common:WindowUnMaximise", "common:WindowRestore"]) {
     runtime.Events.On(event, act(sync));
@@ -76,6 +75,16 @@ function createControls() {
     e.preventDefault();
     act(() => win.ToggleMaximise())();
   });
+}
+
+// relangWindowControls gives the buttons their words, again after a language change.
+export function relangWindowControls() {
+  if (!controls) return;
+  controls.setAttribute("aria-label", T("window controls"));
+  for (const b of controls.children) {
+    b.title = T(b.dataset.word);
+    b.setAttribute("aria-label", b.title);
+  }
 }
 
 export function placeWindowControls(value) {

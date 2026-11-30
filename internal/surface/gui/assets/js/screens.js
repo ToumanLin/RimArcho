@@ -56,6 +56,8 @@ export function initScreens(u) {
 // fades in, so a redraw after an action or a sub-view switch does not flicker.
 let fresh = false;
 const pageCache = new Map();
+// forgetDrawings: the language changed; a page kept warm is drawn anew on its next visit.
+export function forgetDrawings() { pageCache.clear(); }
 
 // left tells Go the player left a page, which forgets what only that page used (17 §7.3).
 function left(next) {

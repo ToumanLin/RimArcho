@@ -463,6 +463,8 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 /* a details pane waiting for the next Mod keeps the last one (detail.js stale): it dims only
    when the wait is long, and comes back at once */
 [data-stale] { opacity: .45; transition: opacity var(--t-exit) var(--ease) 200ms; }
+/* after a language change, until they are read again (detail.js veilDetail) */
+#detail[data-veiled] { visibility: hidden; }
 :is(#detail, .lib-desc, .mod-detail) { padding: 10px 18px 40px 16px; -webkit-user-select: text; user-select: text; }
 :is(#detail, .lib-desc, .mod-detail) .thumb { display: block; max-width: min(100%, 480px); max-height: 260px; border-radius: var(--r-sm); margin: 4px 0 12px; border: var(--hairline) solid var(--line-2); }
 :is(#detail, .lib-desc, .mod-detail) h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: -.01em; }

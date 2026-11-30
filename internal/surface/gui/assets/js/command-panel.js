@@ -18,19 +18,25 @@ async function poll() {
 }
 // page and parts: the page it opens on and that page's places ({ name, key, run }), whose
 // own commands and areas the empty input suggests first (16 §3.5).
-export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page = "", parts = [] }) {
+export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page = "", parts = [], renew }) {
   const previous = document.activeElement, live = () => S.popup === p;
   pop.classList.add("command-panel");
   const head = el("div", "command-head"), output = el("pre", "command-output"), list = el("div", "opts"), row = el("div", "in"), input = el("input"), foot = el("div", "command-foot");
-  const copyButton = el("button", "btn", T("copy")), dismiss = el("button", "btn", "×");
-  const title = el("span", "", T("command palette")); title.id = "command-panel-title";
+  const copyButton = el("button", "btn"), dismiss = el("button", "btn", "×");
+  const title = el("span"); title.id = "command-panel-title";
   head.append(title, copyButton, dismiss);
   list.id = "command-results"; list.setAttribute("role", "listbox"); list.setAttribute("aria-labelledby", title.id);
   input.setAttribute("role", "combobox"); input.setAttribute("aria-controls", list.id);
   input.setAttribute("aria-autocomplete", "list"); input.setAttribute("aria-expanded", "false");
-  dismiss.setAttribute("aria-label", T("close")); dismiss.onclick = close;
+  dismiss.onclick = close;
   output.tabIndex = 0; input.spellcheck = false; input.value = draft;
-  input.placeholder = T("a command, a mod, a Game Config"); input.setAttribute("aria-label", input.placeholder);
+  const words = () => {
+    title.textContent = p.title = T("command palette");
+    copyButton.textContent = T("copy");
+    dismiss.setAttribute("aria-label", T("close"));
+    input.placeholder = T("a command, a mod, a Game Config"); input.setAttribute("aria-label", input.placeholder);
+  };
+  words();
   foot.setAttribute("role", "status"); row.append(el("span", "pr", "❯"), input);
   pop.append(head, output, list, row, foot);
   let options = [], selected = 0, sequence = 0, historyAt = -1, historyDraft = "", completion = null, error = "";
@@ -91,7 +97,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
     if (active) input.setAttribute("aria-activedescendant", active.id); else input.removeAttribute("aria-activedescendant");
     active?.scrollIntoView({ block: "nearest" });
   };
-  const refresh = async () => {
+  const refresh = async (keep = false) => {
     const n = ++sequence, text = input.value;
     try {
       const found = await api.Palette(text, page, parts.map(x => x.name));
@@ -101,7 +107,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
         const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("run") };
         if (/\s/.test(text.trim()) || !options.length) options.unshift(c); else options.push(c);
       }
-      selected = 0; draw();
+      selected = keep ? Math.min(selected, Math.max(0, options.length - 1)) : 0; draw();
     } catch (e) { if (live() && n === sequence) { error = errText(e); paintResult(); } }
   };
   const changed = () => { draft = input.value; completion = null; historyAt = -1; error = ""; paintResult(); refresh(); };
@@ -135,6 +141,13 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
       e.preventDefault(); if (completion) { completion = null; options = []; draw(); refresh(); } else if (e.ctrlKey || !options.length) run(); else choose(options[selected]); return true;
     }
     return true; // native controls keep their default keys; the page beneath does not.
+  };
+  // The language can change in the panel itself (config set ui.lang): its words and its
+  // list follow; the text typed, the result and the entry picked stay.
+  p.relang = () => {
+    parts = renew?.() || parts;
+    words(); paintResult();
+    if (!completion) refresh(true); // a completion's candidates are command words
   };
   p.onclose = () => { draft = input.value; sequence++; paint = null; if (previous?.isConnected) previous.focus(); };
   paint = paintResult; paintResult(); refresh(); poll();

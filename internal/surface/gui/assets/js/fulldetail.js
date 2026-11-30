@@ -81,6 +81,9 @@ export async function full(from, id) {
   }
 }
 
+// relang: the language changed; the same Mod, wherever the page was opened from.
+export const relang = () => full(F.from, F.id);
+
 const copies = () => (F.row && F.row.insts) || [];
 const theCopy = () => copies().find((c) => c.ref === F.copy) || null;
 export const fullName = () => (F.d && F.d.name) || (F.row && F.row.name) || "";

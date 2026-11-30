@@ -22,7 +22,10 @@ const REVEAL_MS = 250;
 const FETCH_REST_MS = 400;
 export const fetchRest = (current) => new Promise((done) => setTimeout(() => done(current()), FETCH_REST_MS));
 export function stale(box) { if (box) { box.dataset.stale = ""; box.inert = true; } }
-export function unstale(box) { if (box) { delete box.dataset.stale; box.inert = false; } }
+export function unstale(box) { if (box) { delete box.dataset.stale; delete box.dataset.veiled; box.inert = false; } }
+// veilDetail: the language changed on a page over the editor, which reads its details only
+// when it shows again: until then they are not seen, in their place (16 §2.14).
+export function veilDetail() { $("#detail").dataset.veiled = ""; }
 
 // Cursor bursts keep only the last detail read. Invalidate the previous response
 // immediately so an abandoned row cannot refill the pane while this one waits.
@@ -160,7 +163,9 @@ export function detailFrame(box, sc, o = {}) {
     copies: part("copies"), note: part("note"), head: part("head"), facts: part("facts"), alias: part("alias"),
     version: part("version"), fields: part("fields"), copyNote: part("copy-note"), acts: part("acts"), desc: part("desc"), hist: part("hist"), more: part("more"),
   };
-  let aliasName, aliasOriginal, shownNote, shownCopyNote, shownID = "", row = null, d0 = null, picture = null, shown = false;
+  // the Lang values: the language each button was drawn in; another draws it again (16 §2.14)
+  const lang = () => globalThis.document?.documentElement?.lang;
+  let aliasLang, aliasName, aliasOriginal, noteLang, shownNote, copyNoteLang, shownCopyNote, shownID = "", row = null, d0 = null, picture = null, shown = false;
   const f = {
     box,
     show() {
@@ -225,15 +230,17 @@ export function detailFrame(box, sc, o = {}) {
     },
     note(r, save) {
       if (P.note.querySelector(".lib-note.editing")) return;
-      if (shownNote && shownNote.note === r.note && shownNote.auto === r.auto && shownNote.id === r.id) return;
+      if (shownNote && shownNote.note === r.note && shownNote.auto === r.auto && shownNote.id === r.id && noteLang === lang()) return;
       shownNote = r;
+      noteLang = lang();
       P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote }));
     },
     inst(r) {
       row = r;
       if (!o.modNote) f.note(r);
-      else if (!P.copyNote.querySelector(".lib-note.editing") && r.note !== shownCopyNote?.note) {
+      else if (!P.copyNote.querySelector(".lib-note.editing") && (r.note !== shownCopyNote?.note || copyNoteLang !== lang())) {
         shownCopyNote = r;
+        copyNoteLang = lang();
         P.copyNote.replaceChildren();
         if (r.note) {
           const saved = () => {
@@ -287,7 +294,8 @@ export function detailFrame(box, sc, o = {}) {
     fields(list = []) {
       const alias = list.find((x) => x.kind === "alias");
       const id = d0?.id || row?.id || shownID;
-      if (id && !P.alias.querySelector("input") && (!P.alias.firstChild || alias?.value !== aliasName || alias?.extra !== aliasOriginal)) {
+      if (id && !P.alias.querySelector("input") && (!P.alias.firstChild || alias?.value !== aliasName || alias?.extra !== aliasOriginal || aliasLang !== lang())) {
+        aliasLang = lang();
         aliasName = alias?.value;
         aliasOriginal = alias?.extra;
         P.alias.replaceChildren(aliasEl(id, alias, () => P.head.querySelector("h1")?.textContent, o.playerDataSaved));

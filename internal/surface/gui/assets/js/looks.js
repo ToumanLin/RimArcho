@@ -182,10 +182,10 @@ export function relang() {
   if (lbl) lbl.textContent = T("set preference to");
   viewSwitch.setAttribute("aria-label", T("view"));
   scopeSwitch.setAttribute("aria-label", T("set preference to"));
-  L.bar.showGhost?.();
+  editor.relang();
+  L.bar.relang();
   if (!L.on) return;
   // the gallery's own words now, also under an open look (it is not read again there)
-  L.bar.draw?.();
   if (L.gal) { drawFilter(); drawHead(); drawAct(); }
   load(false);
 }
@@ -694,7 +694,7 @@ function drawMods(reset = false) {
   for (const [i, r] of have) if (i < first || i >= last) r.remove();
   for (let i = first; i < last; i++) {
     const m = list[i];
-    const sig = [m.pos, m.name, m.looks, m.overridden, shown && shown.pos === m.pos, i === L.modCursor].join("|");
+    const sig = [document.documentElement.lang, m.pos, m.name, m.looks, m.overridden, shown && shown.pos === m.pos, i === L.modCursor].join("|");
     let r = have.get(i);
     if (r && r.dataset.sig === sig && r.isConnected) continue;
     if (!r || !r.isConnected) { r = el("div", "row"); box.append(r); }

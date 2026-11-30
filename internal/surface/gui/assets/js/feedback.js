@@ -25,7 +25,7 @@ const PARTS = ["mods", "paths", "log", "ops", "problems"];
 // the preview's attachments unfolded by the player (by key), kept while typing.
 const F = {
   probs: [], cur: 0, side: "", contact: "", view: "form", change: false,
-  tpls: null, choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
+  tpls: null, lang: "", choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
   open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: 0,
 };
 let seq = 0, typing = 0, retry = 0, simSeq = 0, simTimer = 0;
@@ -47,7 +47,13 @@ const priority = (p) => p.kind === "bug" && p.answers.files === "yes";
 export async function open() {
   const read = beginPageRead("feedback");
   try {
-    if (!F.tpls) F.tpls = await api.FeedbackTemplates();
+    const lang = globalThis.document?.documentElement?.lang; // the templates are worded in Go
+    if (!F.tpls || F.lang !== lang) {
+      const next = await api.FeedbackTemplates();
+      if (!read.current()) return; // a later visit or switch reads its own
+      rechoose(next, F.tpls);
+      F.tpls = next; F.lang = lang;
+    }
     if (!F.probs.length) { F.probs = [fresh(F.tpls[0].kind)]; F.cur = 0; }
     // the community links follow the interface language (the QQ group in Chinese): read each visit
     const [, mine, com] = await Promise.all([attach(), api.FeedbackReports(), api.Community().catch(() => [])]);
@@ -72,6 +78,19 @@ export async function open() {
   else (filled ? openField() : firstField())?.focus({ preventScroll: true });
   checkReplies();
   loadChoices();
+}
+
+// rechoose: the templates came in another language. A choice is kept as its words, so each
+// becomes the same choice's new words; what the player wrote stays.
+function rechoose(next, before) {
+  for (const p of F.probs) {
+    const questions = (list) => list?.find(t => t.kind === p.kind)?.questions || [];
+    for (const q of questions(before)) {
+      const at = (q.choices || []).indexOf(p.answers[q.key]);
+      const word = questions(next).find(x => x.key === q.key)?.choices?.[at];
+      if (word) p.answers[q.key] = word;
+    }
+  }
 }
 
 // prefill starts the problem a flag asked for: kind with its answers, in place of an empty

@@ -95,6 +95,8 @@ export async function openInstance(id) {
 // relang: the language changed; the page is drawn again in it, where it was (the column
 // titles come again with the page data).
 export async function relang() {
+  L.bar?.relang(); // kept across visits
+  if (S.screen !== "library") { L.cols = null; return; }
   const top = els ? els.rows.scrollTop : 0;
   L.cols = null;
   await load(true);

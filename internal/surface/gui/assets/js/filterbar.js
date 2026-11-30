@@ -41,7 +41,6 @@ export function createBar(opts) {
   inp.setAttribute("role", "combobox");
   inp.setAttribute("aria-autocomplete", "both");
   const clear = el("button", "fbar-clear", "×");
-  clear.title = T("clear");
   clear.onclick = () => {
     b.clear();
     inp.focus();
@@ -51,13 +50,17 @@ export function createBar(opts) {
     candidates = [],
     composing = false;
   const tog = el("button", "fbar-tog");
-  tog.title = T("filter") + T("; ") + "\\";
   const panel = el("div", "fbar-panel");
   panel.hidden = true;
   row.append(box, clear, tog);
   // Drag the gap to share the column with the details; double click restores 35%.
   const gap = el("div", "fbar-gap");
-  gap.title = T("drag to resize, double click: back to the default");
+  const words = () => {
+    clear.title = T("clear");
+    tog.title = T("filter") + T("; ") + "\\";
+    gap.relabel?.();
+  };
+  words();
   root.append(row, panel, gap);
   b.el = root;
   b.input = inp;
@@ -145,6 +148,12 @@ export function createBar(opts) {
     clear.hidden = !inp.value;
   }
   b.showGhost = showGhost;
+  // relang: the language changed; the search, the filters and the open panel stay.
+  b.relang = () => {
+    words();
+    draw();
+    showGhost();
+  };
   let timer = 0;
   // Commit input once and distinguish panel edits from ordinary typing.
   function change(text, show = false, reason = "input") {

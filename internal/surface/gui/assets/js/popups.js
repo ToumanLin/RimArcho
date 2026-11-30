@@ -214,7 +214,7 @@ export function palette() {
   const { page = "", parts = [] } = ui.paletteContext?.() || {};
   open("palette", T("command palette"), (pop, p) => {
     $("#popup").classList.add("command-dock");
-    buildCommandPanel(pop, p, { close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts });
+    buildCommandPanel(pop, p, { close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
   });
 }
 

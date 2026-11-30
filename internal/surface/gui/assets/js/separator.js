@@ -2,6 +2,12 @@
 // Pages own their geometry and saved format so existing GUI settings keep working.
 import { api, T } from "./state.js";
 
+// relangSeparators: the language changed; the gaps kept on the page get their words again.
+export function relangSeparators() {
+  for (const handle of document.querySelectorAll(".separator")) handle.relabel?.();
+}
+
+// opts.title: the hover's English key, also its name; the default says how to resize.
 export function wireSeparator(handle, opts) {
   const axis = opts.axis || "x", direction = opts.direction || 1;
   const key = () => typeof opts.key === "function" ? opts.key() : opts.key;
@@ -42,8 +48,11 @@ export function wireSeparator(handle, opts) {
   handle.classList.add("separator");
   handle.setAttribute("role", "separator");
   handle.setAttribute("aria-orientation", axis === "x" ? "vertical" : "horizontal");
-  handle.title ||= T("drag to resize, double click: back to the default");
-  handle.setAttribute("aria-label", handle.title);
+  handle.relabel = () => {
+    handle.title = T(opts.title || "drag to resize, double click: back to the default");
+    handle.setAttribute("aria-label", handle.title);
+  };
+  handle.relabel();
   handle.addEventListener("focus", refresh);
   handle.addEventListener("keydown", (e) => {
     const keys = axis === "x" ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];

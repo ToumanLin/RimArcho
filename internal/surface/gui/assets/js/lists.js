@@ -229,7 +229,6 @@ function detailSwitch() {
   if (!dswitch) {
     dswitch = el("span", "seg sub dview-seg dtab-seg");
     dswitch.setAttribute("role", "group");
-    dswitch.setAttribute("aria-label", T(AREAS[3]));
     dswitch.append(el("span", "thumb"));
     for (const v of ["details", "tags"]) {
       const b = el("button");
@@ -240,6 +239,7 @@ function detailSwitch() {
       dswitch.append(b);
     }
   }
+  dswitch.setAttribute("aria-label", T(AREAS[3]));
   for (const b of dswitch.querySelectorAll("button")) {
     const label = T(b.dataset.view);
     if (b.textContent !== label) b.textContent = label;
@@ -287,26 +287,25 @@ export function setOnViewChange(fn) { onViewChange = fn; }
 export let onSortChange = () => {};
 export function setOnSortChange(fn) { onSortChange = fn; }
 // The Disabled orders (16 §2.5): new Mods first in each, then the time newest first.
+const lang = () => globalThis.document?.documentElement?.lang;
+const searchHint = () => T("search: words, tag:, author:, type:, has:, -not");
 const sortChoices = () => [["name", T("A-Z")], ["updated", T("last updated")], ["modified", T("files modified")], ["added", T("added")]].map(([value, label]) => ({ value, label }));
 function viewControls() {
   if (controls) return controls;
   controls = el("span", "acts dview");
   const fold = el("span", "dview-fold");
-  for (const [open, label, ic] of [[false, T("collapse all"), icon.fold], [true, T("expand all"), icon.unfold]]) {
+  for (const [open, ic] of [[false, icon.fold], [true, icon.unfold]]) {
     const b = el("button");
     b.innerHTML = ic;
-    b.title = label;
-    b.setAttribute("aria-label", label);
     b.onmousedown = (e) => e.preventDefault();
     b.onclick = (e) => { e.stopPropagation(); foldAll(open); onViewChange(); };
     fold.append(b);
   }
   const seg = el("span", "seg sub dview-seg");
   seg.setAttribute("role", "group");
-  seg.setAttribute("aria-label", T("group by"));
   seg.append(el("span", "thumb"));
-  for (const [v, label] of [["individual", T("individual")], ["tags", T("tags")]]) {
-    const b = el("button", "", label);
+  for (const v of ["individual", "tags"]) {
+    const b = el("button");
     b.dataset.view = v;
     b.title = "v";
     b.onmousedown = (e) => e.preventDefault();
@@ -315,12 +314,33 @@ function viewControls() {
   }
   const order = choiceControl(T("sort"), sortChoices(), G.sort);
   order.classList.add("dview-sort");
-  order.title = T("sort");
   order.onmousedown = (e) => e.stopPropagation();
   order.addEventListener("click", (e) => e.stopPropagation()); // keep choiceControl's own onclick (opens the menu)
   order.onchange = async () => { if (await setSort(order.value)) onSortChange(); };
   controls.append(fold, order, seg);
+  nameViewControls();
   return controls;
+}
+function nameViewControls() {
+  [...$(".dview-fold", controls).children].forEach((b, i) => {
+    b.title = T(i ? "expand all" : "collapse all");
+    b.setAttribute("aria-label", b.title);
+  });
+  const seg = $(".dview-seg", controls), order = $(".dview-sort", controls);
+  seg.setAttribute("aria-label", T("group by"));
+  for (const b of seg.querySelectorAll("button")) b.textContent = T(b.dataset.view);
+  order.relabel(T("sort"), sortChoices());
+  order.title = T("sort");
+}
+
+// relang: the language changed; what the lists keep gets its words again. The rows, heads
+// and history follow with the next drawing (their signatures name the language).
+export function relang() {
+  if (controls) nameViewControls();
+  for (const k of [0, 1, 2]) {
+    const input = $(`.area[data-area="${k}"] .search input`);
+    if (input) input.placeholder = searchHint();
+  }
 }
 function syncViewControls() {
   if (!controls) return;
@@ -457,7 +477,7 @@ function headRow(k, c, i, g, layout, pool, box) {
   const color = g.none ? "" : tagCSS(tagColors()[g.key]);
   const n = g.total && g.total !== g.rows.length ? Tf("%d / %d", g.rows.length, g.total) : String(g.rows.length);
   const label = g.none ? T("no tag") : g.tag;
-  const sig = ["G", g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length].join("|");
+  const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length].join("|");
   let d = pool.get(i);
   if (d && d.dataset.sig === sig) return;
   if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
@@ -491,7 +511,7 @@ export function renderHistory() {
   const area = $(".histarea");
   applyFolds();
   if (area.hidden) return;
-  const sig = JSON.stringify(S.history) + fold.hist;
+  const sig = JSON.stringify(S.history) + fold.hist + lang();
   if (area.dataset.sig === sig) return;
   area.dataset.sig = sig;
   const steps = S.history.filter((h) => h.kind === "undo" || h.kind === "redo").length;
@@ -522,7 +542,7 @@ function historyPanel() {
 
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).
@@ -604,7 +624,7 @@ export function wireLists(ui) {
     wireBadges(k, box, (i) => { const c = S.cols[k]; return c.items[c.view[i]]; }, (it) => (S.board && S.board.status ? rowStatus(it) : 0));
     const input = $(`.area[data-area="${k}"] .search input`);
     if (!input) continue; // Not enabled and Enabled share the filter bar
-    input.placeholder = T("search: words, tag:, author:, type:, has:, -not");
+    input.placeholder = searchHint();
     // the grey completion after the query (16 §3.7): the typed text, invisible, then the rest
     const ghost = el("span", "ghost");
     ghost.append(el("span", "typed"), el("span", "sfx"));

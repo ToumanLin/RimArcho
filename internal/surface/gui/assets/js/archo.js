@@ -424,44 +424,70 @@ function fits(slot, minCard, card) {
 
 // ---- usage tips --------------------------------------------------------------------------
 let tips = null, tipsRead = null, tipTurn = -1;
+const tipLines = new Set(); // the waiting lines' fill(), run when the tips arrive
 try { tipTurn = +localStorage.getItem("archo.tip"); } catch { /* random start below */ }
 
-/** loadTips reads the tips once per window (view.Tips, already in the player's language). */
-export function loadTips() {
-  tipsRead ??= Promise.resolve().then(() => api.Tips()).then((t) => { tips = t || []; return tips; }, () => { tips = []; return tips; });
-  return tipsRead;
+const tipList = (when) => (tips || []).filter((t) => t.when === when); // "first" tips name the guide: only there
+
+/** loadTips reads the tips once per window and language (view.Tips, already in the player's
+ *  language); only the newest read's answer counts. */
+function loadTips() {
+  if (tipsRead) return;
+  const read = tipsRead = Promise.resolve().then(() => api.Tips()).then((t) => t || [], () => []);
+  read.then((t) => {
+    if (read !== tipsRead) return; // asked for in the language before
+    tips = t;
+    for (const fill of tipLines) fill();
+  });
 }
 
-/** nextTip is the following tip for when ("any" or "first"); "" before the tips arrive. */
-export function nextTip(when = "any") {
-  if (!tips?.length) return "";
-  const list = tips.filter((t) => t.when === when); // "first" tips name the guide: only there
-  if (!list.length) return "";
+/** relangTips: the language changed. The tips are read again, if they were read at all; a
+ *  line showing one then shows the same tip in the new language. */
+export function relangTips() {
+  if (!tipsRead) return;
+  tips = tipsRead = null;
+  loadTips();
+}
+
+/** nextTip is the following tip for when ("any" or "first"), as its place in tipList; -1
+ *  without one. */
+function nextTip(when) {
+  const list = tipList(when);
+  if (!list.length) return -1;
   if (!(tipTurn >= 0)) tipTurn = Math.floor(Math.random() * list.length);
-  const t = list[tipTurn % list.length];
+  const at = tipTurn % list.length;
   tipTurn = (tipTurn + 1) % 1000;
   try { localStorage.setItem("archo.tip", tipTurn); } catch { /* storage can be off */ }
-  return t.text;
+  return at;
 }
 
 /** tipLine fills line with a tip after delay ms (or once the tips arrive) and, in a long
  *  wait, the next one every 8 s. Returns stop(). */
 export function tipLine(line, when = "any", delay = 0) {
-  let stopped = false, timer = 0;
-  const put = (text) => {
-    if (stopped || !text) return;
-    if (!line.textContent) { line.textContent = text; line.classList.add("on"); return; }
-    line.classList.remove("on");
-    setTimeout(() => { if (!stopped) { line.textContent = text; line.classList.add("on"); } }, 150);
+  let stopped = false, timer = 0, at = -1; // at: the tip shown, by place, not its text
+  const write = () => {
+    if (stopped) return;
+    const text = tipList(when)[at]?.text || "";
+    line.textContent = text;
+    line.classList.toggle("on", !!text);
   };
+  const put = (next) => {
+    if (next < 0) return;
+    at = next;
+    if (!line.textContent) return write();
+    line.classList.remove("on");
+    setTimeout(write, 150); // while the tips are read again it stays empty until fill
+  };
+  const fill = () => { if (at >= 0) write(); else put(nextTip(when)); };
   const loop = () => { timer = setTimeout(() => { put(nextTip(when)); loop(); }, TIP_ROTATE); };
   const begin = () => {
     if (stopped) return;
-    if (tips) put(nextTip(when)); else loadTips().then(() => put(nextTip(when)));
+    tipLines.add(fill);
+    if (tips) fill(); else loadTips();
     if (!reduced()) loop();
   };
   if (delay) timer = setTimeout(begin, delay); else begin();
-  return () => { stopped = true; clearTimeout(timer); };
+  return () => { stopped = true; clearTimeout(timer); tipLines.delete(fill); };
 }
 
 // ---- the start-up screen -----------------------------------------------------------------

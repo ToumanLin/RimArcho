@@ -8,7 +8,7 @@ import { liveCount, seg, setSeg, syncPageAccessibility } from "./screens.js";
 import { bump, slideNav, places, slideFrom } from "./motion.js";
 import * as pop from "./popups.js";
 import { wireSeparator } from "./separator.js";
-import { initWindowChrome, placeWindowControls } from "./window-chrome.js";
+import { initWindowChrome, placeWindowControls, relangWindowControls } from "./window-chrome.js";
 
 let ui = null;
 
@@ -68,11 +68,21 @@ function applyNav() {
   // tasks at the top; moved, not styled, so the tab order follows what is seen
   const up = $("#self-update");
   if (up) $(".side-foot").insertBefore(up, layout === "top" ? $("#tasks-line") : null);
-  const t = $("#navtoggle");
-  t.title = (layout === "side" ? T("navigation at the top") : T("navigation at the side")) + T("; ") + "ctrl+b";
+  nameToggle();
   slideNav($("#nav"), true);
   renderSide();
   renderCrumbs();
+}
+
+function nameToggle() {
+  $("#navtoggle").title = (layout === "side" ? T("navigation at the top") : T("navigation at the side")) + T("; ") + "ctrl+b";
+}
+
+// relang: the language changed; the words set once are set again (the entries are drawn
+// with the shell's data).
+export function relang() {
+  nameToggle();
+  relangWindowControls();
 }
 
 // navigated: nothing to close any more (the navigation never lies over the page).
@@ -151,8 +161,8 @@ function setSideWidth(px) {
 
 function wireSideSplit() {
   const sp = $("#side-split");
-  sp.title = T("drag to change the width; double-click to reset");
   wireSeparator(sp, {
+    title: "drag to change the width; double-click to reset",
     key: SIDE_KEY, range: () => [SIDE_MIN, SIDE_MAX],
     get: () => $("#side").getBoundingClientRect().width,
     set: setSideWidth, reset: () => setSideWidth(0),

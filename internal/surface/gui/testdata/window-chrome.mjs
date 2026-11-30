@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, event, deferred, flush } from "./dom.mjs";
 
-async function setup(desktop = true, os = "windows", environment = null) {
+async function setup(desktop = true, os = "windows", environment = null, T = s => s) {
   const app = new Element("div"), top = new Element("header"), side = new Element("aside");
   app.append(side, top);
   const nodes = { "#app": app, "#top": top, "#side": side };
@@ -17,7 +17,7 @@ async function setup(desktop = true, os = "windows", environment = null) {
   const mod = await loadModules("./window-chrome.js", {
     "/wails/runtime.js": desktop ? { Window: win, System: { Environment: () => environment.promise }, Events: { On: (name, fn) => events.set(name, fn) },
       Application: { Quit: () => assert.fail("must emit WindowClosing instead of quitting") } } : {},
-    "./state.js": { $: selector => nodes[selector], el: (tag, cls) => new Element(tag, cls), T: s => s, factText() {} },
+    "./state.js": { $: selector => nodes[selector], el: (tag, cls) => new Element(tag, cls), T, factText() {} },
   }, { _wails: desktop ? { environment: { OS: os } } : undefined, console,
     getComputedStyle: n => ({ getPropertyValue: () => n.drag ? "drag" : "no-drag" }) });
   mod.initWindowChrome();
@@ -37,6 +37,17 @@ test("late native environment still creates controls in the current navigation l
   env.resolve({ OS: "windows" }); await flush(); await flush();
   assert.equal(late.side.lastChild.children.length, 3);
   assert.equal(late.app.classList.contains("window-chrome"), true);
+});
+
+test("a language switch renames the buttons, the maximized state's too", async () => {
+  let lang = "zh";
+  const s = await setup(true, "windows", null, t => `${lang}:${t}`);
+  await s.controls.children[1].onclick(); s.events.get("common:WindowMaximise")(); await flush();
+  lang = "en";
+  s.relangWindowControls();
+  assert.deepEqual(s.controls.children.map(b => b.title), ["en:minimize window", "en:restore window", "en:close window"]);
+  assert.deepEqual(s.controls.children.map(b => b.getAttribute("aria-label")), s.controls.children.map(b => b.title));
+  assert.equal(s.controls.getAttribute("aria-label"), "en:window controls");
 });
 
 test("browser shim and native-frame platforms have no window controls or drag surface", async () => {

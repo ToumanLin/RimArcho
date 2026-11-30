@@ -126,6 +126,7 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 	for _, c := range cols {
 		total += len(c.Saves)
 	}
+	lang := view.Lang() // the kept pages are worded
 	// The shell is published before any full read, including on a kept-page hit.
 	s.send("review", &ReviewEvent{Request: request, Partial: true, Page: view.ReviewPageOf(
 		&app.SaveReview{Colonies: len(cols), Saves: total, Total: total}, l.Colonies, colony, nil)})
@@ -134,6 +135,7 @@ func (s *API) runReview(request uint64, colony string) *ReviewEvent {
 		ev.Error = err.Error()
 		return ev
 	}
+	input += "|" + lang
 	// A save of no Game Config or list of its own is attributed in the current ones, so
 	// each Game Config keeps its own pages.
 	where, err := r.ReviewContextKey()

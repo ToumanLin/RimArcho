@@ -2,13 +2,18 @@
 
 package gui
 
-import "sync"
+import (
+	"sync"
+
+	"github.com/ToumanLin/RimArcho/internal/view"
+)
 
 // flights joins repeated page reads (16 §8.9): a call made while the same read (method and
 // arguments) is on its way waits for that read and gets its answer instead of starting
 // another, so rapid page switches and repeated clicks do not pile up runs behind a page's
 // lock or in parallel. A call made after the read ended starts a new one; reads are
-// change-keyed, so a page that changed is read again by its change event.
+// change-keyed, so a page that changed is read again by its change event. A read is never
+// joined across a language switch: its answer may be worded in the language before.
 type flights struct {
 	mu    sync.Mutex
 	calls map[string]*flightCall
@@ -23,6 +28,8 @@ type flightCall struct {
 
 // join runs fn under key unless a run of key is on its way, which it waits for instead.
 func join[T any](f *flights, key string, fn func() (T, error)) (T, error) {
+	run := key
+	key += "|" + view.Lang()
 	f.mu.Lock()
 	if c := f.calls[key]; c != nil {
 		f.mu.Unlock()
@@ -35,7 +42,7 @@ func join[T any](f *flights, key string, fn func() (T, error)) (T, error) {
 		f.calls, f.runs = map[string]*flightCall{}, map[string]int{}
 	}
 	f.calls[key] = c
-	f.runs[key]++
+	f.runs[run]++
 	f.mu.Unlock()
 	defer func() {
 		f.mu.Lock()

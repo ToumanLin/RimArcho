@@ -64,6 +64,12 @@ export function choiceControl(label, options, value) {
     },
   });
   b.value = value ?? items[0]?.value ?? "";
+  // relabel gives a kept control its words in a new language; the choice stays
+  b.relabel = (name, choices) => {
+    b.setAttribute("aria-label", name);
+    for (const o of items) o.label = choices.find(c => String(c.value) === o.value)?.label ?? o.label;
+    paint();
+  };
   const commit = i => {
     if (disabled() || !items[i] || items[i].disabled) return;
     const next = items[i].value, changed = current !== next;

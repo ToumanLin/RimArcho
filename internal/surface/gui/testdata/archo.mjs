@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, flush } from "./dom.mjs";
+import { Element, loadModules, deferred, flush } from "./dom.mjs";
 
 // Archo's figure (16 §7.1) with a fake clock: programs of spliced clips while animated (never
 // a still), joined only at seams, the idle at rest and its pause, the stills under still or
@@ -44,7 +44,7 @@ function read(b) {
 }
 const L = 36 * 66, C = 12 * 66; // a loop pass; an in, out or bridge
 
-async function setup({ mode = "live", tips = [], reduce = false } = {}) {
+async function setup({ mode = "live", tips = [], ask = async () => tips, reduce = false } = {}) {
   let now = 0, serial = 0, blobs = 0;
   const timers = new Map();
   const store = new Map(mode ? [["ui.archo.motion", mode]] : []);
@@ -70,7 +70,7 @@ async function setup({ mode = "live", tips = [], reduce = false } = {}) {
       for (const p of parts) { this.bytes.set(p, o); o += p.length; }
     }
   }
-  const archo = await loadModules("./archo.js", { "./state.js": { api: { Tips: async () => tips } } }, {
+  const archo = await loadModules("./archo.js", { "./state.js": { api: { Tips: () => ask() } } }, {
     document,
     getComputedStyle: () => ({ overflowX: "visible", overflowY: "visible", opacity: "1" }),
     localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
@@ -262,6 +262,42 @@ test("tips: each line takes the next one of its kind; first-run tips stay in the
   archo.tipLine(guide, "first");
   await flush();
   assert.equal(guide.textContent, "g");
+});
+
+test("tips: a switch reads them again; a read from before it changes nothing; a tip on screen becomes the same tip", async () => {
+  const tips = (l) => [{ text: l + " one", when: "any" }, { text: l + " two", when: "any" }];
+  const waits = [];
+  const { archo, advance } = await setup({ ask: () => { const d = deferred(); waits.push(d); return d.promise; } });
+  const line = new Element("p");
+  const stop = archo.tipLine(line);
+  await flush();
+  archo.relangTips(); // the first read is still on its way
+  await flush();
+  assert.equal(waits.length, 2);
+  waits[1].resolve(tips("en")); await flush();
+  const word = line.textContent.split(" ")[1];
+  assert.match(line.textContent, /^en (one|two)$/);
+  waits[0].resolve(tips("zh")); await flush();
+  assert.equal(line.textContent, "en " + word);
+  // on screen: the same tip in the new language, and the next ones too
+  archo.relangTips(); await flush();
+  waits[2].resolve(tips("zh")); await flush();
+  assert.equal(line.textContent, "zh " + word);
+  assert.ok(line.classList.contains("on"));
+  await advance(8000 + 150);
+  assert.match(line.textContent, /^zh /);
+  assert.notEqual(line.textContent, "zh " + word);
+  // switched while the next tip fades in
+  await advance(8000 - 150 + 10);
+  archo.relangTips(); await flush();
+  waits[3].resolve(tips("en")); await flush();
+  await advance(150);
+  assert.match(line.textContent, /^en /);
+  // the tips cannot be read: no tip rather than one in the language before
+  archo.relangTips(); await flush();
+  waits[4].resolve([]); await flush();
+  assert.equal(line.textContent, "");
+  stop();
 });
 
 test("a spot stands in its host, plays each state's face and idles; a state expression never cycles", async () => {

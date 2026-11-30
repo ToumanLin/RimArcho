@@ -324,11 +324,15 @@ func (s *API) Board() *Board {
 func (s *API) boardLocked() *Board {
 	defer perftrace.Span("Board-build")()
 	key, err := s.a.LoadoutKey()
+	// the board holds worded text (a copy's label), so another language builds it again
+	lang := "|" + view.Lang()
+	key += lang
 	b := s.board
 	if err != nil || b == nil || key != s.boardAt {
 		b, err = view.BuildBoard(s.a)
 		if err == nil {
 			s.boardAt, _ = s.a.LoadoutKey()
+			s.boardAt += lang
 		}
 	}
 	s.board = b

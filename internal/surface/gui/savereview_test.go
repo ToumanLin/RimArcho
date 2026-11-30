@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 func TestReviewLayoutSettings(t *testing.T) {
@@ -143,6 +144,17 @@ func TestSaveReviewAPI(t *testing.T) {
 	// the same saves: the kept page; a colony that is gone: the default colony
 	if again := run(2, ""); again == nil || again.Page != p {
 		t.Errorf("not kept: %+v", again)
+	}
+	// another language: the kept page is made again in it (16 §2.14)
+	lang := view.Lang()
+	t.Cleanup(func() { view.SetLang(lang) })
+	view.SetLang("zh")
+	if zh := run(2, ""); zh == nil || zh.Page == nil || zh.Page.Lead != view.T("how much of each Mod's content has appeared in the colony") || zh.Page.Lead == p.Lead {
+		t.Errorf("not in the new language: %+v", zh)
+	}
+	view.SetLang(lang)
+	if again := run(2, ""); again != nil && again.Page != nil {
+		p = again.Page
 	}
 	if gone := run(3, "no-such-colony"); gone == nil || gone.Page != p || gone.Page.Colony != p.Colonies[0].Key {
 		t.Errorf("gone colony: %+v", gone)

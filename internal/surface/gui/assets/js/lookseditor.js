@@ -64,6 +64,14 @@ export function segSwitch(cls, label, choices, pick) {
 
 let viewSeg = null, zoomSeg = null, layerSeg = null;
 
+// relang: the language changed; the kept switches get their names again (their choices are
+// drawn with the look).
+export function relang() {
+  viewSeg?.setAttribute("aria-label", T("compare"));
+  zoomSeg?.setAttribute("aria-label", T("size"));
+  layerSeg?.setAttribute("aria-label", T("texture or mask"));
+}
+
 export function initEditor(ctx) {
   E.ctx = ctx;
   const h = ctx.host;

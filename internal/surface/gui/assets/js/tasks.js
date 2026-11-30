@@ -87,6 +87,7 @@ export function foot(p) {
 export async function relang() {
   const b = $("#tasks-line");
   if (b) b.dataset.sig = "";
+  X.bar?.relang(); // kept across visits
   if (S.screen !== "tasks") return refreshFoot();
   els = null;
   opsBox = null;

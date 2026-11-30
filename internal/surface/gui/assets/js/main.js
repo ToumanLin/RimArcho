@@ -17,10 +17,10 @@ import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
-import { openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup } from "./disabledgroups.js";
 import { createBar } from "./filterbar.js";
-import { followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
+import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
 import * as pop from "./popups.js";
 import * as scr from "./screens.js";
@@ -47,7 +47,7 @@ import { slowCheck } from "./slowcheck.js";
 import * as selfUpdate from "./selfupdate.js";
 import { refreshBackgrounds } from "./bg.js";
 import { environmentReason, withEnvironmentSwitch } from "./environment.js";
-import { wireSeparator } from "./separator.js";
+import { wireSeparator, relangSeparators } from "./separator.js";
 import { pickClick } from "./select.js";
 import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
 import { checkCredit } from "./credit.js";
@@ -62,7 +62,7 @@ import * as savesPage from "./saves.js";
 import * as reviewPage from "./review.js";
 import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
-import { setMode as setArchoMode, bootLive, bootDone } from "./archo.js";
+import { setMode as setArchoMode, bootLive, bootDone, relangTips } from "./archo.js";
 
 blockNativeMenu(document);
 
@@ -246,25 +246,37 @@ const tagBox = () => $("#detail");
 // relang: the language changed (16 §2.14). The text comes again from Go (the page data and
 // the T() table); the same page opens again in the new language, with its scroll, the
 // lists' cursors and selections and the open details kept: no reload, no jump home.
+let langSeq = 0;
 async function relang() {
+  const n = ++langSeq;
   const s = await api.Init();
+  if (n !== langSeq) return; // a later switch reads everything itself
   archoTheme.apply(s.theme);
   applyAccent(s.accent);
   S.start = s;
   setText(s.text, s.extraText);
   document.documentElement.lang = s.lang;
+  // what the window keeps: the op table, the tips, labels set once, a page's last drawing
+  ops.setTable(s.ops);
+  relangTips();
+  scr.forgetDrawings();
+  shell.relang();
+  relangLists();
+  relangSeparators();
   const screen = S.screen;
   const top = $("#screen").scrollTop;
   await reload();
+  if (screen) veilDetail(); // before: a tag's panel is drawn at once
   detailFollow(true);
-  if (screen === "full") { await step(0); await scr.full(); }
-  else if (screen === "library") await library.relang();
-  else if (screen && screen !== "guide" && screen !== "tasks") await openPage(screen);
+  if (screen === "full") await fullPage.relang();
+  else if (screen && screen !== "library" && screen !== "guide" && screen !== "tasks") await openPage(screen);
+  await library.relang();
   await tasksPage.relang();
   selfUpdate.draw();
-  S.bar.showGhost(); // the editor's bar: its placeholder in the new language
+  S.bar.relang();
   looksView.relang();
   if (screen) $("#screen").scrollTop = top;
+  S.popup?.relang?.(); // the command panel, when the switch was made in it; the status bar names it
   render();
 }
 

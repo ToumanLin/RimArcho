@@ -25,11 +25,11 @@ async function setup(opts = {}) {
     return n;
   };
   const m = await loadModules("./command-panel.js", {
-    "./state.js": { S, el, api, T: s => s, errText: e => e.message, factText() {}, keyCaps: k => el("kbd", "", k) },
+    "./state.js": { S, el, api, T: opts.T || (s => s), errText: e => e.message, factText() {}, keyCaps: k => el("kbd", "", k) },
     "./fields.js": { copy: async text => { copied = text; } },
   }, { document, setTimeout: (fn, ms) => { if (!ms) fn(); else timers.push(fn); } });
   S.popup = p;
-  m.buildCommandPanel(pop, p, { close: () => { p.onclose(); S.popup = null; }, pick: o => picked.push(o), reload: () => reloaded++, page: opts.page, parts: opts.parts });
+  m.buildCommandPanel(pop, p, { close: () => { p.onclose(); S.popup = null; }, pick: o => picked.push(o), reload: () => reloaded++, page: opts.page, parts: opts.parts, renew: opts.renew });
   await flush();
   const input = pop.querySelector("input"), list = pop.querySelector(".opts"), output = pop.querySelector("pre");
   return { input, list, output, p, S, runs, timers, palettes, histories, asked, picked,
@@ -53,6 +53,19 @@ test("completion replaces the quoted word, history restores draft, stale search 
   await s.text("new"); old.resolve([{ name: "STALE", kind: 0 }]); await flush();
   assert.equal(s.list.textContent.includes("STALE"), false);
   s.p.onclose(); assert.equal(s.restored(), 1);
+});
+test("a language switch in the panel renames it; the text, the result and the entry picked stay", async () => {
+  let lang = "zh";
+  const found = [{ kind: 0, id: "a", name: "a" }, { kind: 0, id: "b", name: "b" }];
+  const s = await setup({ T: t => `${lang}:${t}`, found, parts: [{ name: "zh part" }], renew: () => [{ name: `${lang} part` }] });
+  await s.text("config"); await s.key("n", { ctrlKey: true });
+  lang = "en";
+  s.p.relang(); await flush();
+  assert.equal(s.p.title, "en:command palette");
+  assert.equal(s.input.placeholder, "en:a command, a mod, a Game Config");
+  assert.equal(s.input.value, "config");
+  assert.deepEqual(JSON.parse(JSON.stringify(s.asked.at(-1)[2])), ["en part"]);
+  assert.equal(s.list.children.findIndex(x => x.className.includes(" on")), 1);
 });
 test("CLI execution keeps raw output and exit code, copies the entire result", async () => {
   const s = await setup(); await s.text("list --active"); await s.key("Enter");
