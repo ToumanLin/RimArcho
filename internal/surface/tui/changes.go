@@ -310,11 +310,17 @@ func (m *model) changesKey(s string) tea.Cmd {
 	return m.changesListKey(s, r, mod)
 }
 
-// armLock arms p to back up this version of the mod ref (a copy in the lock library);
-// prompt is the armed line, which on a change row names the updated version.
+// armLock arms p to back up this version of the mod ref. The armed line starts with what
+// the list does (16 §2.9); prompt follows it with the name last, which a narrow terminal
+// may cut, and on a change row says it is the updated version.
 func (m *model) armLock(ref, prompt, name string) tea.Cmd {
-	return m.arm("p", prompt, func(m *model) tea.Cmd {
-		m.act(Tf("locked %s", name), "pin", ref)
+	note, err := view.PinNoteFor(m.app, ref)
+	if err != nil {
+		m.say(sayFail, m.humanize(err.Error()))
+		return nil
+	}
+	return m.arm("p", note+"  "+Tf(prompt, name), func(m *model) tea.Cmd {
+		m.act(Tf("backed up %s", name), "pin", ref)
 		m.reload()
 		m.loadChanges()
 		return nil
@@ -359,7 +365,7 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 			return m.openLibraryInstance(g.ID), true
 		}
 		if s == "p" {
-			return m.armLock(g.Ref, Tf("p again backs up this version of %s (a copy in the lock library)", g.Name), g.Name), true
+			return m.armLock(g.Ref, "p again: back up %s", g.Name), true
 		}
 	}
 	if s == "l" {
@@ -373,7 +379,7 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 	if pend != nil {
 		switch s {
 		case "p":
-			return m.armLock(pend.Ref, Tf("p again backs up this version of %s (a copy in the lock library)", pend.Name), pend.Name), true
+			return m.armLock(pend.Ref, "p again: back up %s", pend.Name), true
 		case "ctrl+w":
 			return m.openSource(pend), true
 		}
@@ -451,7 +457,7 @@ func (m *model) changesListKey(s string, r *chRow, mod *modchanges.Row) tea.Cmd 
 		}
 	case "p":
 		if has(mod, modchanges.ActLock) {
-			return m.armLock(mod.Ref, Tf("p again backs up the updated version of %s; later updates do not change the backup", mod.Mod), mod.Mod)
+			return m.armLock(mod.Ref, "p again: back up %s (updated)", mod.Mod)
 		}
 	}
 	return nil

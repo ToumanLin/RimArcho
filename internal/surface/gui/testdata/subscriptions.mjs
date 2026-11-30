@@ -98,7 +98,8 @@ test("removed copies get their own section, scope, explanation and exact-copy ac
   h.key("l"); assert.deepEqual(h.opened, ["gone-copy"]);
   await h.key("p");
   assert.deepEqual(h.calls.at(-1), ["pin", "#gone"]);
-  assert.equal(h.confirms.length, 1, "locking previews before writing");
+  assert.equal(h.confirms.length, 1, "backing up previews before writing");
+  assert.deepEqual(Array.from(h.confirms[0][1]), ["dry run"], "the preview says what the list does");
   assert.ok(h.mod.changesHints().some(x => x.key === "l"));
 });
 

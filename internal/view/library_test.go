@@ -157,14 +157,14 @@ func TestLibraryDo(t *testing.T) {
 	}
 	cp := libRow(t, libPage(t, e, ""), "Lockable").Insts[1]
 	pv, err := view.LibPreview(e.App, view.LibMove, []string{cp.Ref})
-	if err != nil || !pv.Apply || !strings.Contains(strings.Join(pv.Lines, "\n"), "would move to the lock library") {
+	if err != nil || !pv.Apply || !strings.Contains(strings.Join(pv.Lines, "\n"), "would move to the backup library") {
 		t.Fatalf("preview: %+v %v", pv, err)
 	}
 	if _, err := view.LibDo(e.App, view.LibMove, []string{cp.Ref}); err != nil {
 		t.Fatal(err)
 	}
 	after := libRow(t, libPage(t, e, ""), "Lockable")
-	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "locked version  ") || !after.Insts[1].InPlan {
+	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "backup version  ") || !after.Insts[1].InPlan {
 		t.Fatalf("after the move: %+v", after.Insts[1])
 	}
 	// the dry run of a refused action cannot be applied

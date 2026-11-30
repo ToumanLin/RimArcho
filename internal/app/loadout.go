@@ -853,15 +853,23 @@ func (a *App) Swap(ref, with string) (*EditResult, error) {
 				return nil, nil, &Ambiguous{Ref: st.Ix.LRef(m.LineageID), Mods: cands}
 			}
 		}
-		if other.LineageID != m.LineageID {
-			return nil, nil, fmt.Errorf("%s and %s are not in the same lineage (archo lineage merge, or disable + enable)", st.Ix.Ref(m.ID), st.Ix.Ref(other.ID))
-		}
-		if why := swapBlocker(st, other, m); why != "" {
-			return nil, nil, fmt.Errorf("cannot swap in %s: %s", st.Ix.Ref(other.ID), why)
+		if err := swapRefusal(st, m, other); err != nil {
+			return nil, nil, err
 		}
 		l[i] = loadout.Entry{Instance: other.ID}
 		return l, nil, nil
 	})
+}
+
+// swapRefusal is why Swap does not put other in m's place (nil: it does).
+func swapRefusal(st *LoadoutState, m, other *store.Mod) error {
+	if other.LineageID != m.LineageID {
+		return fmt.Errorf("%s and %s are not in the same lineage (archo lineage merge, or disable + enable)", st.Ix.Ref(m.ID), st.Ix.Ref(other.ID))
+	}
+	if why := swapBlocker(st, other, m); why != "" {
+		return fmt.Errorf("cannot swap in %s: %s", st.Ix.Ref(other.ID), why)
+	}
+	return nil
 }
 
 // SortResult is the outcome of Sort.

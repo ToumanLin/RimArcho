@@ -79,7 +79,7 @@
 
 ![添加游戏：已有的游戏，或用 SteamCMD 下载一个版本](docs/assets/readme/zh/07-games.webp)
 
-列表可以跟随 Steam 合集，合集变化时一键跟上。列表历史记录每一次改动，随时可以回滚。**锁定版本**会把正在用的 Mod 复制成锁定副本，Steam 的自动更新不会覆盖它。
+列表可以跟随 Steam 合集，合集变化时一键跟上。列表历史记录每一次改动，随时可以回滚。**备份这个版本**会把正在用的 Mod 复制成备份版本，Steam 的自动更新不会覆盖它。
 
 ![全部列表：一个跟随三个 Steam 合集的列表](docs/assets/readme/zh/06-list-follow.webp)
 
@@ -235,7 +235,7 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 
 - **`ModsConfig.xml`**，只在你保存或启动列表时写入。旧文件作为备份留在旁边，新文件原子替换。
 - **游戏 `Mods/` 文件夹里的链接**，名字以 `_Archo_` 开头，指向 SteamCMD、额外目录里的 Mod 和随附的 Archo Monitor。它只创建和删除带这个前缀的链接，从不写入链接目标。
-- **你要求的操作：** Mod 的锁定副本、PNG 旁边的 DDS 贴图、Mod 配置的值（先把文件复制为 `.rimarcho.bak`）、存档的重命名和复制。
+- **你要求的操作：** Mod 的备份版本、PNG 旁边的 DDS 贴图、Mod 配置的值（先把文件复制为 `.rimarcho.bak`）、存档的重命名和复制。
 - **它自己的数据：** `%APPDATA%\RimArcho\`（数据库、列表历史、缓存）和托管目录 `%LOCALAPPDATA%\RimArcho\`（SteamCMD、工具、下载的 Mod），Linux 上是 XDG 目录。
 
 **它从不做什么**

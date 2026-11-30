@@ -87,8 +87,10 @@ type FileOp struct {
 	Swap   *EditResult // unpin: the workspace now uses the workshop copy
 	Scan   *ScanReport // the rescan afterwards
 	// Op "unpin" (a locked version RimArcho made, no file changes): Path is the copy, To
-	// the upstream; InPlan says whether the current plan uses the copy.
-	Locked *Locked
+	// the upstream. Refused is why its swap would fail (a dry run only).
+	Locked  *Locked
+	Refused error
+	// Unpin: InPlan says whether the current plan uses the copy.
 	InPlan bool
 	// Op "trash": the plans that use the copy (every environment of this game). The
 	// player's word goes: it still goes, and they show it as missing (16 §2.9).
@@ -188,6 +190,9 @@ func (a *App) Unpin(ref string, dryRun bool) (*FileOp, error) {
 		}
 		op := &FileOp{Op: "unpin", Path: l.Copy.RealPath, To: l.Upstream.RealPath, DryRun: dryRun, Locked: l,
 			InPlan: st.List.Index(l.Copy.ID) >= 0}
+		if dryRun && op.InPlan {
+			op.Refused = swapRefusal(st, l.Copy, l.Upstream)
+		}
 		if dryRun || !op.InPlan {
 			return op, nil
 		}
@@ -195,7 +200,10 @@ func (a *App) Unpin(ref string, dryRun bool) (*FileOp, error) {
 		return op, err
 	}
 	op, err := a.unhide(st, h.Mod, dryRun)
-	if err != nil || dryRun || st.List.Index(h.Copy.ID) < 0 {
+	if op != nil {
+		op.InPlan = st.List.Index(h.Copy.ID) >= 0
+	}
+	if err != nil || dryRun || !op.InPlan {
 		return op, err
 	}
 	op.Swap, err = a.Swap(st.Ix.Ref(h.Copy.ID), st.Ix.Ref(h.Mod.ID))

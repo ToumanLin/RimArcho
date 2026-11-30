@@ -166,8 +166,8 @@ export async function launchPack(name) {
   let o;
   try { o = await api.PackLaunch(name, false); } catch (e) { return say("fail", errText(e)); }
   if (o.moves) {
-    pop.confirm(T("move the other versions into the lock library"), o.moves, T("move and go on"), async () => {
-      say("busy", T("moving into the lock library…"));
+    pop.confirm(T("move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
+      say("busy", T("moving into the backup library…"));
       let o2;
       try { o2 = await api.PackLaunch(name, true); } catch (e) { return say("fail", errText(e)); }
       say(o2.refused ? "fail" : "ok", o2.text);

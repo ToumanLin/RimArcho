@@ -289,7 +289,7 @@ func elsewhere(items []Need) []Elsewhere {
 	}
 	var out []Elsewhere
 	if lib > 0 {
-		out = append(out, Elsewhere{Page: "library", Count: lib, Text: Tf("%d hidden or locked mods are in the Mod library", lib), Query: "state:hidden state:residue state:updated"})
+		out = append(out, Elsewhere{Page: "library", Count: lib, Text: Tf("%d hidden mods or backup versions are in the Mod library", lib), Query: "state:hidden state:residue state:updated"})
 	}
 	if tex > 0 {
 		out = append(out, Elsewhere{Page: "textures", Count: tex, Text: Tf("%d mods' converted textures are out of date", tex)})

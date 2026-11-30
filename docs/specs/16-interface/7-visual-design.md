@@ -183,11 +183,11 @@ English UI text is the translation lookup key, so changing it also requires chan
 | Source | Mod folders in settings, source in filters and details, such as Workshop or local | mod folders; source | — |
 | Instance | This one, another copy, N copies | this one, another copy | instance, Instance |
 | Lineage | Copies of same Mod | copies of the same mod | Lineage |
-| Copy | Only copies made by RimArcho in the lock library or a pack | copy | calling original Workshop installation a copy |
-| pin / unpin / pin --update | Backup this version / stop using this backup / update the locked version; retain the old copy, and show locked version as the source | backup this version / stop using this backup / update the locked version (in a sentence: back up) | keep this version, pin, lock, including other tools' pins |
+| Copy | Only copies made by RimArcho in the backup library or a pack | copy | calling original Workshop installation a copy |
+| pin / unpin; its copy (locked version) and folder (lock library) | Backup this version / stop using this backup; backup version, also as the source, for copies other managers pinned too; backup library | backup this version / stop using this backup (in a sentence: back up); backup version; backup library. CLI and MCP output and specs keep locked version and lock library | keep this version, pin, lock, locked version, lock library, including other tools' pins |
 | scan / analyze | Re-read the Mod folders / check the list's problems again | rescan / check again; nothing else | scan again, read the mods, check the files again, rescan the mod folders |
 | Upstream changed after lock | Newer version, use Workshop version | a newer version is out | upstream, original updated, use original; original means Core and DLC |
-| library move-to-locked | Move into lock library | move into the lock library | collect into lock library, back up locked version |
+| library move-to-locked | Move into the backup library; always a move | move into the backup library | collect into the library, back up (it moves the folder) |
 | swap | Switch version… | switch version… | replace with another copy, replace instance |
 | unhide | Unhide | unhide | restore to game |
 | trash | Recycle | move to the recycle bin | delete, reserved for real deletion: lists, DDS, uninstall |

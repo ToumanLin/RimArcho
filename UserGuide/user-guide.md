@@ -57,7 +57,7 @@ The interface uses everyday words; the documentation and command line sometimes 
 | game | environment (`env`) | One RimWorld installation folder, with its launch and save settings |
 | list | plan | A Mod list: which Mods are enabled and in what order |
 | copy | instance | One physical Mod folder on disk |
-| copies of the same mod | lineage | All copies and versions of one Mod (Workshop, local, locked…) |
+| copies of the same mod | lineage | All copies and versions of one Mod (Workshop, local, backup version…) |
 | pack | pack | A frozen set of Mod files with its own saves |
 | can it run | problems / findings | Everything RimArcho found that may stop the game or deserves a look |
 
@@ -192,20 +192,20 @@ For the current game RimArcho reads:
 - the Steam Workshop folder;
 - SteamCMD download folders;
 - extra folders you add (for example a personal Mod collection on another drive);
-- RimArcho's own lock library (section 10) and the bundled Archo Monitor;
+- RimArcho's own backup library (section 10) and the bundled Archo Monitor;
 - another registered game's `Mods/` folder.
 
 All of them are listed in **settings › folders**, each with its real path. **Locate** reconnects a folder you moved yourself; **move to…** moves it for you with a preview. Tags, lists and Mod identities stay attached. A destination that is already in use is never overwritten.
 
 ### Links
 
-The game only sees Mods in its own folders. When you enable a Mod from a SteamCMD folder, an extra folder, the lock library or another game, RimArcho places a link to it in the game's `Mods/` folder when it saves the list. Links are named `_Archo_…` (`_Archo_env_…` for another game's local Mods). A link is not a copy: it takes no space, and needs no administrator rights. RimArcho removes the link when you disable that Mod, and it only ever creates or removes links with its own names. Drives formatted as FAT or exFAT cannot hold these links; RimArcho tells you instead of copying.
+The game only sees Mods in its own folders. When you enable a Mod from a SteamCMD folder, an extra folder, the backup library or another game, RimArcho places a link to it in the game's `Mods/` folder when it saves the list. Links are named `_Archo_…` (`_Archo_env_…` for another game's local Mods). A link is not a copy: it takes no space, and needs no administrator rights. RimArcho removes the link when you disable that Mod, and it only ever creates or removes links with its own names. Drives formatted as FAT or exFAT cannot hold these links; RimArcho tells you instead of copying.
 
 Switching games prepares any links the new game's list needs, then scans it. Switching never writes the game's Mod list by itself.
 
 ### Copies and changes
 
-RimArcho tracks every Mod folder as a **copy** and groups the copies of one Mod together. A list points to a particular copy, not just to a package ID, so one list can use the Workshop version while another uses a locked older version.
+RimArcho tracks every Mod folder as a **copy** and groups the copies of one Mod together. A list points to a particular copy, not just to a package ID, so one list can use the Workshop version while another uses an older backup version.
 
 Between scans RimArcho records what changed: a Mod appeared, was updated, moved, copied, or disappeared. A copy that disappears stays in your lists as "missing" and reconnects if it comes back. When it cannot tell whether two folders are the same Mod, it asks you under **can it run › for you to confirm** (**same**, **copy**, **unrelated**; **why this question** shows the evidence).
 
@@ -385,7 +385,7 @@ Every item says where its evidence comes from: a Mod's own declaration, RimArcho
 - **Incompatibilities**: two enabled Mods that say they cannot run together, plus combinations that often fail in shared logs.
 - **Load order**: rules broken by the current order, and Core/DLC out of order.
 - **Versions**: Mods that do not declare support for this game version. (Missing a declaration alone does not prove a Mod fails.)
-- **Duplicates and copies**: the same Mod enabled twice, a copy the game cannot load because another hides it, hidden Mods and leftovers of unsubscribed Workshop items, locked copies whose Workshop version changed.
+- **Duplicates and copies**: the same Mod enabled twice, a copy the game cannot load because another hides it, hidden Mods and leftovers of unsubscribed Workshop items, backup versions whose Workshop version changed.
 - **Content**: RimArcho merges every Mod's Defs the way the game does and simulates the XML patches in order. A patch that would fail comes with its file, line, and a reason:
 
   | Reason | What it means |
@@ -436,7 +436,7 @@ When you launch, RimArcho saves the list, prepares links, and starts the game th
 
 **Memory check.** If the list probably needs more RAM than is free, the button says **launch with limited RAM** or **launch with RAM risk**. A serious shortfall opens **RAM may be insufficient**, showing **loading RAM needed** and **RAM available now**. **cancel** is focused; **launch anyway** is your call. The estimate is a guide, not a crash prediction.
 
-**A folder in the way.** If an ordinary folder in `Mods/` would hide the copy your list wants, RimArcho can offer **move and go on**: it moves that folder into the lock library (your lists that used it keep using it) and links the right copy. The preview names every move.
+**A folder in the way.** If an ordinary folder in `Mods/` would hide the copy your list wants, RimArcho can offer **move and go on**: it moves that folder (it does not copy it) into the backup library (your lists that used it keep using it) and links the right copy. The preview names every move.
 
 **Mod options follow the copy.** When a Mod's folder name changes (say from the Workshop to a link), the game would look for a differently named settings file. RimArcho copies your existing settings to the new name, never overwriting anything.
 
@@ -525,7 +525,7 @@ Columns: Name, Size, State, Source and Used in; add Updated, Version, Author, Ta
 
 The library does not change lists: it is for looking after the files. File actions, each with a preview and a warning when lists use the copy:
 
-- **backup this version**, **update to the Workshop version**, **stop using this backup**, **move into the lock library**;
+- **backup this version**, **update to the Workshop version**, **stop using this backup**, **move into the backup library** (a move: the folder leaves `Mods/`);
 - **unhide**, **resubscribe**, **unsubscribe**, **move to the recycle bin**;
 - **check for updates**, **update subscription**, **remove subscription**, **open download page**;
 - **remove the converted textures**;
@@ -535,13 +535,13 @@ Keys: `enter` details, `C` changes, `g` tags, `n` note, `R` rescan, `ctrl+o` / `
 
 **Cleaning up.** Filter to copies used by no list, expand a Mod to compare its copies, select what you want gone, read the preview, confirm. Removed folders go to the Windows recycle bin; lists that used them show the entry as missing. If the recycle bin is not available, RimArcho refuses rather than deleting for good.
 
-### Locking a version
+### Backup versions
 
-**backup this version** keeps a Mod exactly as it is now, whatever the Workshop does later. RimArcho copies it into its lock library and switches the current list to that copy (undoable); other lists keep the Workshop version. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version** (a new locked copy; the old one, with any edits you made, is kept). **stop using this backup** switches the current list back to the Workshop copy without deleting the backup.
+**backup this version** keeps a Mod exactly as it is now, whatever the Workshop does later. RimArcho copies it into its backup library; this copy is a **backup version**. If the current list uses the copy you back up, it switches to the backup version (undoable), unless another copy in `Mods/` would stop the game from loading it; otherwise the list stays as it is. The confirmation's first line says which. Other lists do not change. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version**, which replaces the files of that backup version: edits you made in it are lost, and the old folder goes to the recycle bin. (`archo pin --update` makes a new backup version instead and keeps the old one.) **stop using this backup** switches the current list back to the copy the backup was made from, without deleting the backup.
 
 ### Hidden Mods
 
-Some managers hide a Mod by renaming its `About.xml` to `About.xml.disabled`. RimArcho tells apart a Workshop original hidden behind a locked copy, the leftover of an unsubscribed item, and a Mod hidden on purpose, and offers the fitting action: compare, **use the workshop version**, **unhide**, **resubscribe**, keep hidden, or recycle.
+Some managers hide a Mod by renaming its `About.xml` to `About.xml.disabled`. RimArcho tells apart a Workshop original hidden behind a backup version, the leftover of an unsubscribed item, and a Mod hidden on purpose, and offers the fitting action: compare, **use the workshop version**, **unhide**, **resubscribe**, keep hidden, or recycle.
 
 ### Tags and the Tag manager
 
@@ -712,7 +712,7 @@ One failed item does not stop a batch, stopping keeps what is done, and retry sk
 | **interface** | Language (follow system, English, `简体中文`; changes in place); **interface size** 100–150% (also `ctrl`+wheel or `ctrl+=` / `ctrl+-` / `ctrl+0` anywhere); **day/night theme**; **accent colour**; **Archo animation** (off, still or animated; Archo keeps you company on the start-up screen, in loading cards and in the first-run guide); Workshop descriptions and their images on or off; GPU acceleration (off uses about 20–35 MB less memory; next start); the **start** page background: game art, background Mods or your own images, with dimming, blur, focus point, stars and rotation |
 | **accounts** | SteamCMD and LoversLab sign-in (section 11) |
 | **updates** | **update source**: automatic (Steam Workshop first, then GitHub) or GitHub; **check interval** |
-| **folders** | Every game, Workshop, SteamCMD and extra Mod folder, the lock library, source library, packs, Monitor and downloads: **locate**, **move to…**, add or remove sources (removing keeps the files); clean up or pre-decompile the source library |
+| **folders** | Every game, Workshop, SteamCMD and extra Mod folder, the backup library (mods), source library, packs, Monitor and downloads: **locate**, **move to…**, add or remove sources (removing keeps the files); clean up or pre-decompile the source library |
 | **game log** | **add Archo Monitor to lists**; the installed Monitor version |
 | **network** | Proxy (system, off, or an address); GitHub mirror |
 | **external tools** | todds and SteamCMD: status, path, choose another, install, update, remove |
@@ -840,7 +840,7 @@ args = ["mcp"]
 { "mcpServers": { "rimarcho": { "command": "C:\\Tools\\RimArcho\\archo.exe", "args": ["mcp"] } } }
 ```
 
-By default the agent gets the tools for diagnosing and fixing a list: reading Mods, Defs, patches, Harmony patches, logs, Mod options, saves and C# source; editing, saving and launching the list; test runs; locking versions; rules; ignoring problems. Add `--tools all` (`"args": ["mcp", "--tools", "all"]`) to also let it manage packs, subscriptions, the library, textures, memory estimates, upkeep, tags and notes, and change Mod options and saves. Each tool costs the agent context, so add them only when you want the agent to do those jobs.
+By default the agent gets the tools for diagnosing and fixing a list: reading Mods, Defs, patches, Harmony patches, logs, Mod options, saves and C# source; editing, saving and launching the list; test runs; backing up versions; rules; ignoring problems. Add `--tools all` (`"args": ["mcp", "--tools", "all"]`) to also let it manage packs, subscriptions, the library, textures, memory estimates, upkeep, tags and notes, and change Mod options and saves. Each tool costs the agent context, so add them only when you want the agent to do those jobs.
 
 Then ask, for example: "My log has `Patch operation … failed` errors, which Mod is wrong?", or paste a stack trace.
 
@@ -876,10 +876,10 @@ RimArcho writes game files only when you ask:
 | Where | What |
 | --- | --- |
 | `Config/ModsConfig.xml` in the game's user data folder | Your list, on save or launch; the previous file is kept as `ModsConfig.xml.rimarcho.bak` |
-| Game `Mods/` | Links named `_Archo_…` and `!ArchoPack_…` (locked and local copies live in the lock library and are linked in) |
+| Game `Mods/` | Links named `_Archo_…` and `!ArchoPack_…` (backup versions live in the backup library and are linked in) |
 | Mod options files | Only when you edit a setting (with a `.rimarcho.bak`), or a copy for a renamed folder |
 | Mod folders, Workshop ones included | Only on request: un-hiding (`About.xml.disabled` → `About.xml`), DDS textures you converted, moving a folder to the recycle bin |
-| Lock library, packs, downloads | Copies and downloads you asked for, in folders you chose |
+| Backup library (Mods), packs, downloads | Copies and downloads you asked for, in folders you chose |
 
 Apart from those requested actions it does not change Mods' files. Your Mods, saves and packs go to the Windows recycle bin when removed; the DDS files RimArcho made itself are deleted directly when you remove converted textures.
 
@@ -887,14 +887,15 @@ Apart from those requested actions it does not change Mods' files. Your Mods, sa
 
 | Folder | Contains |
 | --- | --- |
-| `%APPDATA%\RimArcho\` | The database (lists, history, tags, rules), settings, caches, logs and backups (an install from before 1.1 also keeps its source library and packs here) |
-| `%LOCALAPPDATA%\RimArcho\` (or the folder you chose) | Locked copies, Archo Monitor, subscriptions, SteamCMD and its downloads, tools, account sessions, and the source library and packs of installs since 1.1 |
+| `%APPDATA%\RimArcho\` | The database (lists, history, tags, rules), settings, caches, logs and backups of the database and saves (an install from before 1.1 also keeps its source library and packs here) |
+| `%LOCALAPPDATA%\RimArcho\` (or the folder you chose) | The backup library (backup versions of Mods), Archo Monitor, subscriptions, SteamCMD and its downloads, tools, account sessions, and the source library and packs of installs since 1.1 |
 | The program folder | `RimArcho.exe`, `archo.exe`, docs, the bundled Monitor and agent skills |
 
 ### Backups
 
 - **settings › storage › back up** (or `archo db backup`) saves the database to `backups\` in the data folder. Do this before trying an older version.
 - **saves › back up** copies saves to `backups\saves`.
+- Backup versions of Mods are separate: they are in the backup library (section 10).
 - The game's list has one automatic backup (`ModsConfig.xml.rimarcho.bak`); the full list history lives in RimArcho.
 
 ### Uninstalling
@@ -903,7 +904,7 @@ Close the game and other RimArcho windows, then **settings › uninstall RimArch
 
 - keeps packs and downloaded games;
 - moves saves that only RimArcho kept out to a folder you choose;
-- recycles locked copies;
+- recycles the backup versions of Mods, unless you choose **keep them as ordinary mods**, which moves them into a game's `Mods/`;
 - keeps the game's current list but removes RimArcho's entries from it;
 - removes its links, converted textures, account sessions, data and program files.
 
@@ -919,7 +920,7 @@ It never unsubscribes Workshop items or removes your ordinary Mods and saves. If
 
 **Find the Mod that causes an error.** Open **game log**, pick the first source error, read its evidence. If unclear, stage half the suspects (`t`), launch, compare; put them back with `3`, then `T`. Undo restores everything.
 
-**Keep a long playthrough safe from updates.** Make a pack of the list (**create a pack…**). It has its own saves and never changes. Or lock the few Mods you care about.
+**Keep a long playthrough safe from updates.** Make a pack of the list (**create a pack…**). It has its own saves and never changes. Or back up the versions of the few Mods you care about.
 
 **Play 1.6 and 1.7 side by side.** Register both installs on **game**, give the second **own saves**, and mark each list's **game versions**. Download an older version with SteamCMD if you need one.
 

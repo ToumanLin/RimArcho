@@ -35,7 +35,7 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 扫描 | scan | rescan | The interface has two verbs: rescan (`重新扫描`, re-read the Mod folders) and check again (`重新检查`, check the list's problems); not scan again, read the mods or check the files again. |
 | 身份合并 | identity merge |  |  |
 | 实例 | instance | this one; another copy | An Instance identifies one physical Mod directory. |
-| 锁定库 | lock library |  | The shared directory holding locked versions. Russian `библиотека закреплённых версий`, Korean `잠금 라이브러리`. |
+| 备份库 | lock library | backup library | The shared directory holding locked versions; specs, the CLI and MCP keep lock library, and so do `lock.dir` and the `locked` folder. zh UI `备份库`, ja `バックアップライブラリ`, ko `백업 라이브러리`, ru `библиотека резервных версий`. Settings' folder row says backup library (mods). Not the database backup or Saves' back up. Moving a folder in is a move, never a backup. |
 | 退避 | backoff |  | Delay before retrying a transient failure. |
 | 退役来源 | retired source |  | A removed source whose record is kept. |
 | 相对路径 | relative path |  |  |
@@ -60,7 +60,7 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 放回列表 | put back |  | Restore a staged entry to its previous position. |
 | 放进暂存 | stage |  |  |
 | 分享码 | share code |  |  |
-| 更新锁定版本 | update the locked version |  | The previous locked copy is retained. |
+| 更新锁定版本 | update the locked version |  | `pin --update` only: a new copy, the previous one is retained. The interface's update to the Workshop version replaces the copy in place and recycles the old folder. |
 | 跟上合集 | sync with a collection | catch up with the collection | Keep sync as the command name. |
 | 跟着合集 | follow a collection | follow a Steam collection | zh UI uses `跟着` on the heading and the button alike, never `关联`. |
 | 工作区 | workspace |  | A storage or code term; avoid it in UI quotations. |
@@ -70,7 +70,7 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 交接 | handoff |  | 07 §2; SteamCMD credit replacement |
 | 交接锁 | handoff lock |  | Coordinates replacement and launch. |
 | 加载顺序 | load order |  |  |
-| 解除锁定 | unpin | stop using this backup | Keep unpin as the command name; zh UI `不再使用这个备份`. It switches the current list back to the Workshop copy; the backup's files stay. |
+| 解除锁定 | unpin | stop using this backup | Keep unpin as the command name; zh UI `不再使用这个备份`. It switches the current list back to the copy the backup was made from; the backup's files stay. |
 | 可选依赖 | optional dependency |  |  |
 | 列表 | list |  | The player's name for a plan; preserve the UI wording in quotations. |
 | 强连通分量 | strongly connected component |  |  |
@@ -83,8 +83,8 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 弱约束 | weak constraint |  |  |
 | 上游 | upstream |  | Use the source's actual name when quoting the UI. |
 | 社区规则 | community rule |  |  |
-| 锁定版本 | locked version |  | A separate instance in the same lineage. |
-| 锁定这个版本 | pin | backup this version | Keep pin as the command name; zh UI `备份这个版本`, ja `このバージョンをバックアップ`. The copy goes to the lock library and the current list switches to it. In a sentence the verb is "back up". |
+| 备份版本 | locked version | backup version | A separate instance in the same lineage. Specs, the CLI and MCP keep locked version; players only see backup version (zh `备份版本`, ja `バックアップ版`, ko `백업 버전`, ru `резервная версия`). |
+| 锁定这个版本 | pin | backup this version | Keep pin as the command name; zh UI `备份这个版本`, ja `このバージョンをバックアップ`. The copy, a backup version, goes to the backup library; the current list switches to it when it uses the copy that is backed up (the confirmation says). In a sentence the verb is "back up". |
 | 替代规则 | replacement rule |  |  |
 | 停用 | disable |  | Disable an entry without deleting its files. |
 | 拓扑排序 | topological sort |  |  |

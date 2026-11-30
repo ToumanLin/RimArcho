@@ -53,7 +53,7 @@ const (
 	OpPin       = "pin"        // backup this version
 	OpPinUpdate = "pin-update" // update to the Workshop version
 	OpUnpin     = "unpin"      // stop using this backup
-	OpMove      = "move"       // move into the lock library
+	OpMove      = "move"       // move into the backup library
 	OpUnhide    = "unhide"     // unhide
 	OpResub     = "resubscribe"
 	OpUnsub     = "unsubscribe"    // unsubscribe, through the Steam client
@@ -118,7 +118,7 @@ func opLabel(code string) string {
 		OpFolder:   T("open the folder"), OpWorkshop: T("open the Workshop page"),
 		OpSteam: T("steam page"),
 		OpPin:   T("backup this version"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
-		OpMove: T("move into the lock library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
+		OpMove: T("move into the backup library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
 		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
 		OpTextures: T("convert textures to DDS"), OpTexClean: T("remove the converted textures"),
 	}[code]

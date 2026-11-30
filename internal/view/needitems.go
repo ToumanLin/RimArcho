@@ -273,9 +273,9 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.add(Need{Group: GroupConflict, Text: Tf("%s is incompatible with %s", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y)}, Counted: true, Mods: ids, Status: s,
 			Why: T("one of them says so; with both enabled the game misbehaves. Disable one."), Evidence: ev})
 	case "mod.pinned":
-		b.add(Need{Group: GroupHidden, Text: Tf("%s is locked to another copy, and the workshop version has been updated since", nm(x)),
+		b.add(Need{Group: GroupHidden, Text: Tf("%s uses a backup version, and the workshop version has been updated since", nm(x)),
 			Actions: []Action{viewAction(T("see what changed"), "mod", TokRef(st, y), "--diff", TokRef(st, x)), unpin(st, x)}, Counted: true, Mods: ids, Status: s,
-			Title: Tf("%s: the Workshop has a newer version", nm(x)), Why: T("the list uses a locked copy; see what changed, or use the Workshop version"), Evidence: ev})
+			Title: Tf("%s: the Workshop has a newer version", nm(x)), Why: T("the list uses a backup version; see what changed, or use the Workshop version"), Evidence: ev})
 	case "texture.stale":
 		b.textureStale(c)
 	case "mod.hidden-residue":

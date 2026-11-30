@@ -99,8 +99,8 @@ type PinResult struct {
 	Old    *store.Mod
 	Diff   []string
 	DryRun bool
-	// Blocked: why the copy was not swapped in although Replaced is enabled (the game
-	// would not load it).
+	// Blocked: why the copy is not swapped in although Replaced is enabled (the game
+	// would not load it). A dry run judges it for the copy it would make.
 	Blocked string
 	// Moved: update only, the old copy was in Mods/ and moves to the lock library first.
 	Moved *MoveResult
@@ -229,8 +229,14 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 		}
 	}
 	var err error
-	if res.Copy, err = a.copyLocal(st, res.From, root, name, git, res.DryRun); err != nil || res.DryRun {
+	if res.Copy, err = a.copyLocal(st, res.From, root, name, git, res.DryRun); err != nil {
 		return err
+	}
+	if res.DryRun {
+		if res.Replaced != nil {
+			res.Blocked = swapBlocker(st, plannedCopy(res.From, res.Copy.Dir), res.Replaced)
+		}
+		return nil
 	}
 	// Scan so the copy has a ref (and its lineage via the origin marker) right away.
 	if res.Scan, err = a.Scan(false); err != nil {
@@ -269,6 +275,13 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 	}
 	res.Swap, err = a.Swap(ix.Ref(res.Replaced.ID), ix.Ref(res.CopyMod.ID))
 	return err
+}
+
+// plannedCopy is the instance the rescan would find for a copy of m made at dir in the
+// lock library, with what swapBlocker reads, for judging it before it exists.
+func plannedCopy(m *store.Mod, dir string) *store.Mod {
+	return &store.Mod{ID: "planned copy", LineageID: m.LineageID, PackageID: m.PackageID, Status: identity.Live, Unloadable: m.Unloadable,
+		Kind: source.Extra, SourceLabel: LockLabel, Rel: filepath.Base(dir), RealPath: dir}
 }
 
 // ModAt is the live instance whose folder is dir (nil if none).

@@ -142,7 +142,7 @@ func (m *model) statusLine() string {
 		return m.tagBarLine(m.w)
 	}
 	live, lw := m.liveStatus()
-	if live == "" || lw+3 > m.w {
+	if live == "" || lw+3 > m.w || m.armed != nil { // what the next press does has the whole line
 		return m.statusText(m.w)
 	}
 	left := m.statusText(m.w - lw - 3)

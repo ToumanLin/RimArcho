@@ -136,7 +136,7 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 
 // MoveLines say what moving the folders in the way does (the confirmation's lines).
 func MoveLines(de *app.DuplicatesError) []string {
-	out := []string{T("these folders move from Mods/ into the lock library; lists that use them keep them and get them through a link:")}
+	out := []string{T("these folders move from Mods/ into the backup library; lists that use them keep them and get them through a link:")}
 	for _, m := range de.Moves {
 		what := m.For
 		if m.Pack != "" {
@@ -273,7 +273,7 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	}
 	o.Text = Tf("pack %s: the game is starting", name)
 	if len(r.Moved) > 0 {
-		o.Text += "  " + Tf("%d folders moved into the lock library", len(r.Moved))
+		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
 	return o
 }

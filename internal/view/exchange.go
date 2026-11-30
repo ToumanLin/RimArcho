@@ -487,7 +487,7 @@ func linkedText(st *app.LoadoutState, list loadout.List) string {
 		case "the SteamCMD folder":
 			where = T("the SteamCMD folder")
 		case "the lock library":
-			where = T("the lock library")
+			where = T("the backup library")
 		case "the Archo Monitor folder":
 			where = T("the Archo Monitor folder")
 		case "the subscriptions folder":

@@ -933,8 +933,8 @@ function offerDirect(o, again) {
 // confirmMoves asks once about moving folders into the lock library (09 §3), then runs again.
 export function confirmMoves(o, again, then) {
   say("", "");
-  pop.confirm(T("move the other versions into the lock library"), o.moves, T("move and go on"), async () => {
-    say("busy", T("moving into the lock library…"));
+  pop.confirm(T("move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
+    say("busy", T("moving into the backup library…"));
     let o2;
     try { o2 = await again(); } catch (e) { return say("fail", errText(e)); }
     if (o2.refused && o2.refused.length > 1) pop.text(T("launch"), o2.refused);

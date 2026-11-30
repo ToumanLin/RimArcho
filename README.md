@@ -94,8 +94,8 @@ game versions with SteamCMD.
 ![Adding a game: one you have, or a version downloaded with SteamCMD](docs/assets/readme/en/07-games.webp)
 
 Lists can follow a Steam collection and catch up when it changes. List history records every
-change, so you can roll back at any time. **Lock version** copies the Mod you're using into a locked
-copy, so Steam's automatic updates can't overwrite it.
+change, so you can roll back at any time. **Backup this version** copies the Mod you're using into a backup
+version, so Steam's automatic updates can't overwrite it.
 
 ![All lists: a list that follows three Steam collections](docs/assets/readme/en/06-list-follow.webp)
 
@@ -303,7 +303,7 @@ reverses each write, is in [02 · File writes and uninstall](docs/specs/02-file-
 - **Links in the game's `Mods/` folder**, named `_Archo_…`, to Mods from SteamCMD, extra folders and
   the bundled Archo Monitor. It creates and removes only links with that prefix and never writes into
   their targets.
-- **Things you ask for:** a locked copy of a Mod, DDS textures next to the PNGs, a Mod settings value
+- **Things you ask for:** a backup version of a Mod, DDS textures next to the PNGs, a Mod settings value
   (after a `.rimarcho.bak` copy of the file), save renames and copies.
 - **Its own data:** `%APPDATA%\RimArcho\` (database, list history, caches) and the managed folder
   `%LOCALAPPDATA%\RimArcho\` (SteamCMD, tools, downloaded Mods), or the XDG folders on Linux.

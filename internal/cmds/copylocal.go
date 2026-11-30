@@ -51,6 +51,29 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
+	d, root := pinDoc(ix, res, a.Bool("git"))
+	root.KV("plan", pinPlanText(ix, res))
+	switch {
+	case res.DryRun:
+		next := "archo pin " + a.Pos[0]
+		if a.Bool("update") {
+			next = "archo pin --update " + a.Pos[0]
+		}
+		d.AddNext(next)
+	case res.Swap != nil && len(res.Swap.Changes) > 0:
+		d.AddNext("archo save")
+	}
+	return d, nil
+}
+
+// PinFiles is pin's text about the files, without its plan line: the interfaces say what
+// happens to the list themselves (16 §2.9).
+func PinFiles(ix *app.Index, res *app.PinResult) string {
+	d, _ := pinDoc(ix, res, false)
+	return d.String()
+}
+
+func pinDoc(ix *app.Index, res *app.PinResult, wantGit bool) (*render.Doc, *render.Node) {
 	from := modLabel(ix, res.From.ID)
 	head := fmt.Sprintf("%s locked: copied to %s", from, res.Copy.Dir)
 	if res.Old != nil {
@@ -79,7 +102,7 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("git", "repository with a baseline commit of every file")
 	case res.Copy.GitError != "":
 		root.KV("git", "not created: "+res.Copy.GitError)
-	case res.DryRun && a.Bool("git"):
+	case res.DryRun && wantGit:
 		root.KV("git", "would make a repository with a baseline commit")
 	}
 	if len(res.Copy.Skipped) > 0 {
@@ -92,18 +115,7 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if res.Old != nil {
 		root.KV("old copy", ix.Ref(res.Old.ID)+" stays in the lock library")
 	}
-	root.KV("plan", pinPlanText(ix, res))
-	switch {
-	case res.DryRun:
-		next := "archo pin " + a.Pos[0]
-		if a.Bool("update") {
-			next = "archo pin --update " + a.Pos[0]
-		}
-		d.AddNext(next)
-	case res.Swap != nil && len(res.Swap.Changes) > 0:
-		d.AddNext("archo save")
-	}
-	return d, nil
+	return d, root
 }
 
 func pinPlanText(ix *app.Index, res *app.PinResult) string {

@@ -535,12 +535,12 @@ async function openSource(r) {
   try { say("ok", await api.OpenSubscriptionSource(r.ref)); } catch (e) { say("fail", errText(e)); }
 }
 
-// lock: a copy in the lock library, the dry run first (as on Mod library, 16 §6). label
-// names the version kept: the installed one, which on a change row is the updated one.
+// lock: a backup version, the dry run first (as on Mod library, 16 §6); its first line
+// says what the list does. label names the version kept: the installed one, which on a change row is the updated one.
 async function lock(ref, label = T("backup this version")) {
   let p;
   try { p = await api.LibraryPreview("pin", [ref]); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(label, [T("Later updates do not change the backup."), ...(p.lines || [])], label, p.apply ? async () => {
+  pop.confirm(label, p.lines || [], label, p.apply ? async () => {
     try { say("ok", await api.LibraryDo("pin", [ref])); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     changes();

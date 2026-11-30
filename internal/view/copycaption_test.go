@@ -47,7 +47,7 @@ func TestCopyCaptionsAcrossPages(t *testing.T) {
 			if strings.Contains(label, "5100") || strings.Contains(label, "Lockable Copy") {
 				t.Errorf("raw folder in caption: %q", label)
 			}
-			if strings.HasPrefix(label, "锁定版本") {
+			if strings.HasPrefix(label, "备份版本") {
 				locked = true
 			}
 		}

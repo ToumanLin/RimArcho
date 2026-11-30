@@ -17,7 +17,7 @@ func DirectoryLabel(d app.ManagedDirectory) string {
 	case "extra":
 		return Tf("other mod folder (%s)", d.Label)
 	case "lock":
-		return T("lock library")
+		return T("backup library (mods)")
 	case "source":
 		return T("source library")
 	case "packs":
@@ -50,7 +50,7 @@ func DirectoryGroup(a *app.App) SettingGroup {
 	g.Note = T("locate it after moving it yourself, or move it to a new location")
 	var shown []app.ManagedDirectory
 	for _, d := range dirs {
-		// the lock library is a word to learn only once something is kept (16 §2.14)
+		// the backup library is a word to learn only once something is kept (16 §2.14)
 		if d.Kind == "lock" && d.Status == "unused" {
 			continue
 		}

@@ -118,7 +118,7 @@ type LibInstRow struct {
 	ID               string `json:"id"` // the instance ("" for a subscribed item RimArcho never saw)
 	Ref              string `json:"ref"`
 	OriginalName     string `json:"originalName,omitempty"` // About.xml name when an alias is set
-	Label            string `json:"label"`                  // workshop  local  locked version  26/10/21 14:27 …
+	Label            string `json:"label"`                  // workshop  local  backup version  26/10/21 14:27 …
 	// Cells: Name and Source use the abstract copy caption; paths live in fields.
 	LibCells
 	// Note is the copy's own note (the player's or an agent's); Auto what RimArcho knows
@@ -162,7 +162,7 @@ const (
 	LibUnsub     = OpUnsub     // unsubscribe, through the Steam client
 	LibDelete    = OpDelete    // delete (to the recycle bin)
 	LibResub     = OpResub     // resubscribe, through the Steam client
-	LibMove      = OpMove      // back uplocked version (move into the lock library)
+	LibMove      = OpMove      // move into the backup library
 	LibFolder    = OpFolder    // open the folder
 	LibWorkshop  = OpWorkshop  // open page
 	// LibTrash is the old name of LibDelete.
@@ -216,7 +216,7 @@ func LibSourceText(s string) string {
 	case app.LibLocal:
 		return T("local")
 	case app.LibLocked:
-		return T("lock library")
+		return T("backup library")
 	case app.LibSteamCMD:
 		return "SteamCMD"
 	case "other", app.LibExtra:
@@ -289,7 +289,7 @@ func LibColumnTitle(k string) string {
 		"updated": T("update date"), "added": T("added"), "version": T("supported versions"), "author": T("author"), "tags": T("tags"), "played": T("last played")}[k]
 }
 
-// libStamp is a locked copy's creation time (16 §2.9).
+// libStamp is a backup version's creation time (16 §2.9).
 func libStamp(t time.Time) string { return t.Local().Format("2006/01/02 15:04") }
 
 func libLabel(i *app.LibInstance) string {
@@ -302,9 +302,9 @@ func libLabel(i *app.LibInstance) string {
 	}
 	if i.Source == app.LibLocked || i.Locked != nil || locked {
 		if created.IsZero() {
-			return T("locked version")
+			return T("backup version")
 		}
-		return T("locked version") + "  " + libStamp(created)
+		return T("backup version") + "  " + libStamp(created)
 	}
 	if i.Mod != nil && SourceKind(i.Mod) == "git" {
 		return "Git"
@@ -590,7 +590,7 @@ func libInst(lib *app.Library, l *app.LibLineage, i *app.LibInstance) LibInstRow
 	return r
 }
 
-// libDate is a table date: 26/10/21 (as the locked version's stamp), "" when unknown.
+// libDate is a table date: 26/10/21 (as the backup version's stamp), "" when unknown.
 func libDate(t time.Time) string {
 	if t.IsZero() {
 		return ""
@@ -641,7 +641,7 @@ func lineageAuthor(l *app.LibLineage) string {
 	return ""
 }
 
-// CopyNoteAuto is RimArcho's first version of a copy's note (16 §2.9): "locked version created on Oct
+// CopyNoteAuto is RimArcho's first version of a copy's note (16 §2.9): "backup version made on Oct
 // 21 for list Test; two newer versions since; reason: …" ("" when it knows nothing). The
 // player's note replaces it; editing starts from it.
 func CopyNoteAuto(i *app.LibInstance) string {
@@ -662,20 +662,20 @@ func CopyNoteAuto(i *app.LibInstance) string {
 	}
 	switch {
 	case made != nil && made.Kind == "move":
-		parts = append(parts, Tf("moved into the lock library on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("moved into the backup library on %s", ShortDate(made.At))+plans())
 	case made != nil && made.Kind == "pin-update":
-		parts = append(parts, Tf("new locked version made on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("new backup version made on %s", ShortDate(made.At))+plans())
 	case made != nil:
-		parts = append(parts, Tf("locked version made on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("backup version made on %s", ShortDate(made.At))+plans())
 	case i.Locked != nil && !i.Created.IsZero():
-		parts = append(parts, Tf("locked version made on %s", ShortDate(i.Created)))
+		parts = append(parts, Tf("backup version made on %s", ShortDate(i.Created)))
 	case i.Locked != nil || i.Missing():
 	default:
 		// a copy RimArcho did not make: where it came from and when RimArcho first saw it
 		from := map[string]string{
 			app.LibWorkshop: T("subscribed on the Workshop"),
 			app.LibLocal:    T("put in the game's Mods folder"),
-			app.LibLocked:   T("in the lock library"),
+			app.LibLocked:   T("in the backup library"),
 			app.LibSteamCMD: T("downloaded with SteamCMD"),
 			app.LibExtra:    T("in an extra mod folder"),
 			app.LibMonitor:  T("RimArcho's own companion mod"),
@@ -770,7 +770,34 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 		}
 	}
 	var ok []int
+	var pins []*app.PinResult
 	for k, ref := range refs {
+		if kind == LibPin {
+			r, err := a.Pin(ref, "", false, true)
+			if err != nil {
+				p.Lines = append(p.Lines, previewFailure(st, ref, err.Error()))
+				continue
+			}
+			ok, pins = append(ok, k), append(pins, r)
+			continue
+		}
+		if kind == LibUnpin {
+			op, err := a.Unpin(ref, true)
+			if err == nil {
+				err = op.Refused
+			}
+			if err != nil {
+				p.Lines = append(p.Lines, previewFailure(st, ref, err.Error()))
+				continue
+			}
+			ok = append(ok, k)
+			name := ref
+			if m, err := st.Ix.ResolveOne(ref); err == nil {
+				name = m.DisplayName()
+			}
+			p.Lines = append(p.Lines, unpinLines(op, name)...)
+			continue
+		}
 		if kind == LibPinUpdate {
 			r, err := a.UpdateToWorkshop(ref, true)
 			if err != nil {
@@ -804,27 +831,30 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 			continue
 		}
 		ok = append(ok, k)
-		for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
-			if strings.HasPrefix(l, "next:") {
-				break
-			}
-			if strings.HasPrefix(strings.TrimSpace(l), "warning: used by ") {
-				continue // said below, in the interface language
-			}
-			l = CLILine(st, l)
-			// "#ref Name" became "Name Name"
+		if kind == LibMove { // a move, not a copy: the folder leaves Mods/
 			if m, err := st.Ix.ResolveOne(ref); err == nil {
-				n := m.DisplayName()
-				l = strings.ReplaceAll(l, n+" "+n, n)
+				p.Lines = append(p.Lines, Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", m.DisplayName()))
 			}
-			p.Lines = append(p.Lines, l)
 		}
+		p.Lines = append(p.Lines, cliLines(st, ref, out)...)
 		if kind == LibResub {
 			if m, err := st.Ix.ResolveOne(ref); err == nil && !m.Residue {
 				p.Lines = append(p.Lines, T("RimArcho moves the folder to the recycle bin before Steam re-downloads it; local edits are lost"))
 			}
 		}
 		p.Lines = append(p.Lines, usedWarning(a, st, kind, ref)...)
+	}
+	if len(pins) > 0 {
+		lines, switches := []string{PinNote(a, pins)}, 0
+		for _, r := range pins {
+			if pinSwitches(r) {
+				switches++
+			}
+		}
+		for _, r := range pins {
+			lines = append(lines, pinLines(st, r, switches > 0 && switches < len(pins))...)
+		}
+		p.Lines = append(lines, p.Lines...)
 	}
 	// One copy that cannot go does not hold back the others (VM run B2: a moved folder
 	// blocked eleven deletions); the confirm says which are left out.
@@ -836,6 +866,27 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 		p.Lines = append(p.Lines, Tf("%d of %d cannot be done now and are left out", len(refs)-len(ok), len(refs)))
 	}
 	return p, nil
+}
+
+// cliLines is a copy's dry run for the preview: names for #refs, without the next: hints.
+func cliLines(st *app.LoadoutState, ref, out string) []string {
+	var lines []string
+	for _, l := range strings.Split(strings.TrimRight(out, "\n"), "\n") {
+		if strings.HasPrefix(l, "next:") {
+			break
+		}
+		if strings.HasPrefix(strings.TrimSpace(l), "warning: used by ") {
+			continue // said below, in the interface language
+		}
+		l = CLILine(st, l)
+		// "#ref Name" became "Name Name"
+		if m, err := st.Ix.ResolveOne(ref); err == nil {
+			n := m.DisplayName()
+			l = strings.ReplaceAll(l, n+" "+n, n)
+		}
+		lines = append(lines, l)
+	}
+	return lines
 }
 
 // subUpdatePreview is update all's dry run as one command for every copy (each in turn
@@ -1078,7 +1129,7 @@ func LibPlan(a *app.App, kind string, refs []string) (*Result, error) {
 	return nil, fmt.Errorf("unknown action %s", kind)
 }
 
-// libCopyName: the mod's name and which copy ("Harmony (locked version)").
+// libCopyName: the mod's name and which copy ("Harmony (backup version)").
 func libCopyName(st *app.LoadoutState, m *store.Mod) string {
 	return Tf("%s (%s)", m.DisplayName(), SourceText(m))
 }

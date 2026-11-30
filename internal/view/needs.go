@@ -613,10 +613,10 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 	if len(sgs) > 0 && strings.HasPrefix(sgs[0], "archo library move-to-locked ") {
 		tok := strings.TrimPrefix(sgs[0], "archo library move-to-locked ")
 		name := TokName(st, tok)
-		move = &Action{Kind: ActMoveLocked, Key: "M", Label: T("move into the lock library"), Refs: []string{TokRef(st, tok)},
-			Confirm: T("press M again to move the folder into the lock library"),
-			Warn:    Tf("the folder of %s leaves Mods/ for the lock library; lists that use it keep it and get it through a link", name),
-			Done:    Tf("%s is in the lock library", name)}
+		move = &Action{Kind: ActMoveLocked, Key: "M", Label: T("move into the backup library"), Refs: []string{TokRef(st, tok)},
+			Confirm: T("press M again to move the folder into the backup library"),
+			Warn:    Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", name),
+			Done:    Tf("%s is in the backup library", name)}
 		sgs = sgs[1:]
 	}
 	sg := ""
@@ -639,7 +639,7 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 	}
 	if move != nil {
 		// move into the lock library first: the plain folder leaves Mods/, plans keep it (09 §3)
-		n.Why = T("move the plain folder into the lock library: it leaves Mods/, and lists that use it keep it and get it through a link")
+		n.Why = T("move the plain folder into the backup library: it leaves Mods/, and lists that use it keep it and get it through a link")
 		n.Actions = append([]Action{*move}, n.Actions...)
 	}
 	return n
@@ -678,7 +678,7 @@ func unhide(st *app.LoadoutState, tok string) Action {
 func unpin(st *app.LoadoutState, tok string) Action {
 	name := TokName(st, tok)
 	return Action{Kind: ActUnpin, Key: "P", Label: T("use the workshop version"), Refs: []string{TokRef(st, tok)},
-		Confirm: T("press P again to unhide the workshop copy and use it"), Warn: Tf("RimArcho unhides the workshop copy of %s and uses it instead of the locked one; that one stays on disk", name),
+		Confirm: T("press P again to unhide the workshop copy and use it"), Warn: Tf("RimArcho unhides the workshop copy of %s and uses it instead of the backup version; that one stays on disk", name),
 		Done: Tf("the list now uses the workshop version of %s (unsaved)", name)}
 }
 
@@ -1050,9 +1050,19 @@ func EdgeWords(st *app.LoadoutState, t string) string {
 
 var idRe = regexp.MustCompile(`#[0-9a-z]{3,8}\b`)
 
-// Humanize replaces instance references by mod names and drops the "error: " prefix.
+// playerWords are the CLI's words for a backup version in the messages that stay English
+// (16 §7.2): whole phrases of RimArcho's own, so no ordinary name or path matches.
+var playerWords = strings.NewReplacer(
+	"the lock library", "the backup library",
+	"mod folder or lock library;", "mod folder or backup library;",
+	"is not a locked version RimArcho made", "is not a backup version RimArcho made",
+	"recognised as a locked version", "recognised as a backup version",
+)
+
+// Humanize replaces instance references by mod names, says the player's words and drops
+// the "error: " prefix.
 func Humanize(st *app.LoadoutState, s string) string {
-	s = Text(strings.TrimPrefix(strings.TrimSpace(s), "error: "))
+	s = playerWords.Replace(Text(strings.TrimPrefix(strings.TrimSpace(s), "error: ")))
 	// A Steam host no route reached (17 §2.2): the advice in the player's words, then the cause.
 	if i := strings.Index(s, netcfg.SteamHint); i >= 0 {
 		cause := s[:i]

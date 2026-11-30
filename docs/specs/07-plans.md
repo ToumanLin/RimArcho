@@ -303,7 +303,7 @@ Implementation: `internal/app/external.go` and `resetquestion.go`, called during
 
 ## 5. Locked versions
 
-A locked version fixes **one Mod** to specific content that Workshop updates do not change. It is not a new identity concept, just another Instance in the same Lineage (04 §3). Players see the words "locked version"; `pin` creates one, and `copy-local` is an alias.
+A locked version fixes **one Mod** to specific content that Workshop updates do not change. It is not a new identity concept, just another Instance in the same Lineage (04 §3). Players see it as a **backup version** in the **backup library** (16 §7.2, glossary); "locked version" and "lock library" are the words of the specs, the CLI and MCP, and `lock.dir`, `origin.json` and the `locked` folder keep their names. `pin` creates one, and `copy-local` is an alias.
 
 ### 5.1 Two forms
 
@@ -312,7 +312,7 @@ A locked version fixes **one Mod** to specific content that Workshop updates do 
 | Created by RimArcho | A copy directory in the **lock library**, with `.rimarcho/origin.json`; the Workshop copy is unchanged. Setting `lock.dir`, default `%LOCALAPPDATA%\RimArcho\locked`, shared by all environments (03 §2) and registered as the shared `extra` source `src:locked`. Copies, like their upstream, are global records any game's plan can use. Per-environment subdirectories `<lock.dir>/<environment>` left by earlier versions are shared folders `src:locked-<environment>`; their copies are still locked versions. The game sees the copies only through `_Archo_` links (09 §3) | The scan reads `origin.json`, merges the copy into the same Lineage under R5 and marks it "confirmed" (04 §2.1). `origin_instance` is the upstream. Copies with `origin.json` in `Mods/` (made by earlier versions) still count |
 | RimCrow style | The Workshop copy's `About/About.xml` renamed to `About.xml.disabled` (invisible to the game), with a local copy in `Mods/` (often `_<WorkshopID>_`) | The same Lineage has an about-disabled Workshop Instance and another live, loadable non-Workshop Instance (a RimCrow copy, a `Mods/` copy or a deployed copy; if several, prefer the enabled one). The Workshop copy is the upstream |
 
-- A locked version produces `mod.pinned` (info, 05 §4.3), not `mod.unloadable`. The list shows "locked": the copy is in effect, the Workshop copy is "upstream".
+- A locked version produces `mod.pinned` (info, 05 §4.3), not `mod.unloadable`. The Workshop copy shows "backup version: the game uses X": the copy is in effect, the Workshop copy is "upstream".
 - The classification is recomputed during analysis, not stored. About-disabled Workshop directories without a copy are "hidden Mods" (09 §5), not locked versions.
 - Pack copies also have `origin.json`, but scanning skips pack links, so they are not locked versions (10).
 
