@@ -204,6 +204,9 @@ func (b *itemBuilder) problem(p *app.Problem) {
 		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" {
 		return // info: technical information only (16 §5)
 	}
+	if p.Code == "combo.known-bad" && app.IsCosmetic(p.Finding) {
+		return // a missing sound or texture is no reason to disable a Mod
+	}
 	b.cur = p.Code
 	b.linkProblem = p
 	c := problemCtx{p: p, subj: subjects(p), s: StatusWarn, ev: evidenceFor(p)}

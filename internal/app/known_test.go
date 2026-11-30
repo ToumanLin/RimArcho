@@ -136,6 +136,57 @@ func TestKnownFindings(t *testing.T) {
 	}
 }
 
+// Issue #39: a pair whose only error is a missing SoundDef (the game uses a default sound)
+// was listed as "often fail together". Cosmetic is every error of the entry, not its first,
+// and only something missing: a failed patch that names a SoundDef is not cosmetic.
+func TestCosmeticCombos(t *testing.T) { // not parallel: it replaces the dataset
+	sound := "xref-missing|Could not resolve cross-reference: No Verse.SoundDef named … found to give to Verse.Tool … (using undefined sound instead)"
+	texture := "texture-missing|Could not load Texture2D at '…' in any active mod or in base resources."
+	patch := "patch-failed|[User] Patch operation Verse.PatchOperationReplace(/Defs/SoundDef[defName=…]) failed"
+	pair := func(with string, tpl ...string) *known.Combo {
+		class, _, _ := strings.Cut(tpl[0], "|")
+		return &known.Combo{Mods: []string{"tester.user", with}, Class: class, Templates: tpl, Logs: 30, Players: 20, With: 40, Without: 100, WithoutErr: 2}
+	}
+	defer known.SetForTesting(&known.Data{Combos: []*known.Combo{
+		pair("tester.sound", sound), pair("tester.texture", texture), pair("tester.both", texture, sound),
+		pair("tester.mixed", sound, sound, patch), pair("tester.patch", patch),
+		{Mods: []string{"tester.user"}, Version: "2.0", Class: "xref-missing", Templates: []string{sound}, Logs: 9, Players: 6, With: 10, Without: 80},
+	}})()
+	e := setup(t, false)
+	active := []string{"ludeon.rimworld"}
+	for _, n := range []string{"user", "sound", "texture", "both", "mixed", "patch"} {
+		e.WriteFile(filepath.Join(e.Game, "Mods", n, "About", "About.xml"), "<ModMetaData><packageId>tester."+n+"</packageId><name>"+n+
+			"</name><supportedVersions><li>1.6</li></supportedVersions><modVersion>2.0</modVersion></ModMetaData>")
+		active = append(active, "tester."+n)
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", active...)
+	scanNow(t, e)
+	want := map[string]string{"tester.sound": "a sound (SoundDef) that", "tester.texture": "a texture that", "tester.both": "a sound (SoundDef) or texture that",
+		"v2.0": "a sound (SoundDef) that", "tester.mixed": "", "tester.patch": ""}
+	combos := byCode(problems(t, e).List, "combo.known-bad")
+	if len(combos) != len(want) {
+		t.Fatalf("%d combinations, want %d", len(combos), len(want))
+	}
+	for _, p := range combos {
+		key, _, _ := strings.Cut(p.Key, "|")
+		missing := want[key]
+		if app.IsCosmetic(p.Finding) != (missing != "") || (p.Severity == finding.Info) != (missing != "") {
+			t.Errorf("%s: cosmetic %v, %s", key, app.IsCosmetic(p.Finding), p.Severity)
+		}
+		disables := strings.Contains(strings.Join(p.Suggestions, " "), "disable")
+		if missing != "" && (!strings.Contains(p.Claim, missing) || strings.Contains(p.Claim, "show an error") || disables) || missing == "" && !disables {
+			t.Errorf("%s: %s %v", key, p.Claim, p.Suggestions)
+		}
+	}
+	// technical information: not among the warnings, listed at every level
+	if out := e.MustRun("problems", "--no-analyze", "--min-severity", "warning"); strings.Contains(out, "(SoundDef)") || !strings.Contains(out, "combo.known-bad") {
+		t.Errorf("problems:\n%s", out)
+	}
+	if out := e.MustRun("problems", "--no-analyze", "--all", "--min-severity", "info"); !strings.Contains(out, "(SoundDef) that") || !strings.Contains(out, "the game uses a default sound instead") {
+		t.Errorf("problems --all --min-severity info:\n%s", out)
+	}
+}
+
 type appProblem = app.Problem
 
 func keys(m map[string]*appProblem) []string {

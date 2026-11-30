@@ -23,8 +23,9 @@ import (
 //     (knownprovided.go).
 //   - combo.known-bad: an error attributed to A that the corpus sees mostly when B is enabled
 //     too (or with A at this version) and at most a quarter as often without. Warning when it
-//     is in at least half of the logs with the combination and is not a missing sound or
-//     texture; information otherwise.
+//     is in at least half of the logs with the combination; information otherwise. When
+//     every error is a missing sound or texture, the game goes on without it: information
+//     that says so, with CosmeticOnly, and no reason to disable a Mod.
 //   - mod.known-error: an error A logs in at least half of the shared logs that enable it,
 //     whatever else is enabled. Information: it says the error is the mod's, not the list's.
 //
@@ -173,8 +174,9 @@ func mayBeFixed(f *finding.Finding, s known.Seen, pkg string) {
 
 func comboFinding(m, o *store.Mod, c *known.Combo) *finding.Finding {
 	inst := finding.Inst
+	missing, instead := comboCosmetic(c)
 	sev := finding.Info
-	if c.Rate() >= 0.5 && !cosmeticTemplate(c.Class, c.Templates[0]) {
+	if c.Rate() >= 0.5 && missing == "" {
 		sev = finding.Warning
 	}
 	f := &finding.Finding{Code: "combo.known-bad", Severity: sev, Confidence: finding.Possible, Subjects: []string{inst(m.ID)}}
@@ -190,9 +192,62 @@ func comboFinding(m, o *store.Mod, c *known.Combo) *finding.Finding {
 			inst(m.ID), c.Version, 100*c.Rate(), 100*c.RateWithout())
 		f.Suggestions = []string{"archo mod " + inst(m.ID)}
 	}
-	f.Evidence = comboEvidence(c, m, o)
+	if missing != "" {
+		with, without := "version "+c.Version, "with other versions"
+		if o != nil {
+			with, without = "together with "+inst(o.ID), "without "+inst(o.ID)
+		}
+		f.Claim = fmt.Sprintf("%s %s: %s that %s uses is missing in %.0f%% of shared logs, %.0f%% %s; %s",
+			inst(m.ID), with, missing, inst(m.ID), 100*c.Rate(), 100*c.RateWithout(), without, instead)
+		f.Suggestions = []string{"archo mod " + inst(m.ID)}
+		f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Community, Ref: "log corpus", Text: CosmeticOnly})
+	}
+	f.Evidence = append(f.Evidence, comboEvidence(c, m, o)...)
 	mayBeFixed(f, c.Seen, c.Mods[0])
 	return f
+}
+
+// CosmeticOnly is the evidence line of a combination whose every error is a missing sound
+// or texture: technical information, never an item of Can it run (16 §5).
+const CosmeticOnly = "cosmetic: only sounds or textures are missing, nothing stops working"
+
+// IsCosmetic reports a combo.known-bad finding with CosmeticOnly.
+func IsCosmetic(f *finding.Finding) bool {
+	for _, e := range f.Evidence {
+		if e.Text == CosmeticOnly {
+			return true
+		}
+	}
+	return false
+}
+
+// comboCosmetic is what is missing when every error of c is a missing sound or texture, and
+// what the game does instead; "" when one of them is anything else.
+func comboCosmetic(c *known.Combo) (missing, instead string) {
+	sounds, textures := false, false
+	for _, t := range c.Templates {
+		class, _, ok := strings.Cut(t, "|")
+		if !ok {
+			class = c.Class
+		}
+		switch {
+		case class == "texture-missing":
+			textures = true
+		case class == "xref-missing" && strings.Contains(t, "Verse.SoundDef named "):
+			sounds = true
+		default: // also a failed patch on a SoundDef: it says the patch is out of date
+			return "", ""
+		}
+	}
+	switch {
+	case sounds && textures:
+		return "a sound (SoundDef) or texture", "the game uses a default sound and shows a placeholder texture"
+	case sounds:
+		return "a sound (SoundDef)", "the game uses a default sound instead"
+	case textures:
+		return "a texture", "the game shows a placeholder texture instead"
+	}
+	return "", ""
 }
 
 func comboEvidence(c *known.Combo, m, o *store.Mod) []finding.Evidence {
@@ -262,10 +317,6 @@ func fixText(f *known.Fix, change string) string {
 		s += fmt.Sprintf("; with these mods unchanged gone in %d of %d", f.SameGone, f.Same)
 	}
 	return s
-}
-
-func cosmeticTemplate(class, tpl string) bool {
-	return class == "texture-missing" || strings.Contains(tpl, "SoundDef")
 }
 
 // short keeps a template to one readable line.

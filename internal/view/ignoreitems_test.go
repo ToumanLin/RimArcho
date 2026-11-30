@@ -166,3 +166,28 @@ func TestCorpusItemsCanBeIgnored(t *testing.T) { // not parallel: it replaces th
 		t.Fatalf("%d items after User changed", n)
 	}
 }
+
+// #39: a pair or version whose only errors are missing sounds or textures is no item and
+// no count; a weak pair with another error still is one.
+func TestCosmeticCombosAreNoItems(t *testing.T) { // not parallel: it replaces the dataset
+	SetLang("en")
+	sound := "xref-missing|Could not resolve cross-reference: No Verse.SoundDef named … found to give to Verse.Tool …"
+	combo := func(mods []string, version string, tpl ...string) *known.Combo {
+		return &known.Combo{Mods: mods, Version: version, Class: "xref-missing", Templates: tpl, Logs: 16, Players: 10, With: 40, Without: 100}
+	}
+	defer known.SetForTesting(&known.Data{Combos: []*known.Combo{
+		combo([]string{"tester.user", "tester.sound"}, "", sound),
+		combo([]string{"tester.user"}, "2.0", sound),
+		combo([]string{"tester.user", "tester.mixed"}, "", sound, "patch-failed|failed"),
+	}})()
+	e := testkit.New(t)
+	for id, n := range map[string]string{"1001": "user", "1002": "sound", "1003": "mixed"} {
+		e.AddWorkshop(id, testkit.Mod{PackageID: "tester." + n, Name: n, Files: map[string]string{"About/Manifest.xml": "<Manifest><version>2.0</version></Manifest>"}})
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.user", "tester.sound", "tester.mixed")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if items := itemsOf(t, e, "combo.known-bad"); len(items) != 1 || items[0].Title != "user and mixed often fail together" {
+		t.Fatalf("items %+v", items)
+	}
+}
