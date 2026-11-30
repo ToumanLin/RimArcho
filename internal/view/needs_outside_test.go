@@ -81,7 +81,7 @@ func TestOtherListOutsideChangeIsSettledHere(t *testing.T) {
 	e.MustRun("enable", "pkg:tester.a") // and is edited after it
 	e.MustRun("plan", "new", "b", "--from", "v1")
 	e.MustRun("plan", "use", "b")
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld") // another tool
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.a") // another tool
 
 	var card *view.Need
 	n := needsOf(t, e)

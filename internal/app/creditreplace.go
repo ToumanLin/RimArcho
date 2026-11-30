@@ -299,6 +299,12 @@ func (a *App) switchCreditDeployments(it store.CreditItem, old, target *store.Mo
 		if err != nil {
 			return nil, err
 		}
+		if open, err := a.creditResetOpen(st, rec); err != nil {
+			return nil, err
+		} else if open != nil {
+			sw.unfinished = append(sw.unfinished, open.Error())
+			continue
+		}
 		projection, err := a.creditGameProjection(st, rec, old.ID)
 		if err != nil {
 			return nil, err

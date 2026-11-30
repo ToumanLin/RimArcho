@@ -78,7 +78,7 @@ export function syncPageAccessibility() {
   if (covered && !editorCovered && (board.contains(document.activeElement) || looks?.contains(document.activeElement) || $("#planhead")?.contains(document.activeElement))) editorFocus = document.activeElement;
   board.inert = covered;
   if (looks) looks.inert = covered;
-  if ($("#planhead")) $("#planhead").inert = covered;
+  for (const e of [$("#planhead"), $("#reset")]) if (e) e.inert = covered;
   if (covered) screen.setAttribute("role", "main");
   else screen.removeAttribute("role");
   if (!covered && editorCovered && !S.screen && editorFocus) {

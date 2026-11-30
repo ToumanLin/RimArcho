@@ -1314,3 +1314,65 @@ func TestCreditGoneRootRetains(t *testing.T) {
 		t.Fatal("SteamCMD copy recycled with a root left:", err)
 	}
 }
+
+// A handoff resumes from its stored state, without the sync a save starts with: a reset it
+// finds in another game's folder is recorded and asked about there, not written over (07
+// §4.3 "Reset"). It goes on once the player answered.
+func TestCreditWaitsForTheResetQuestion(t *testing.T) {
+	e, batch, items := creditEnv(t, "8100")
+	e.App.TrashFunc = func(path string) error { return creditRecycle(e, path) }
+	creditStart(t, e, batch, items)
+	creditClient(t, e, items)
+	e.MustRun("env", "add", "sibling", "--game", e.Game, "--saves", "own")
+	e.MustRun("env", "use", "sibling")
+	e.MustRun("plan", "new", "other", "--from", "current")
+	e.MustRun("plan", "use", "other")
+	e.MustRun("enable", items[0].InstanceID)
+	e.MustRun("save")
+	sibling, _ := e.App.Env()
+	plan := e.App.Store.CurrentPlanID(sibling.ID)
+	e.MustRun("scan")
+	target := refID(t, e, "Credit 8100", source.Workshop)
+	if err := e.App.Store.AddCreditDeployment(items[0], sibling.ID, plan); err != nil {
+		t.Fatal(err)
+	}
+	it := items[0]
+	it.State, it.TargetID = "switching", target
+	if err := e.App.Store.SaveCreditItem(it); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("env", "use", "main")
+	file := filepath.Join(sibling.UserDataRoot, "Config", "ModsConfig.xml")
+	e.WriteFile(file, strings.NewReplacer("<li>credit.mod8100</li>", "").Replace(mustRead(t, file)))
+	reset := mustRead(t, file)
+	ws, _ := e.App.Store.Workspace(plan)
+	versions, _ := e.App.Store.Versions(plan)
+
+	_ = e.App.CreditStep(nil) // a retry is an error or a stored result
+	it = creditItem(t, e, batch)
+	if it.State != "switching" || !strings.Contains(it.Result, "open question") || !strings.Contains(it.Result, "archo loadout ignore-external") {
+		t.Fatalf("handoff: %+v", it)
+	}
+	now, _ := e.App.Store.Versions(plan)
+	after, _ := e.App.Store.Workspace(plan)
+	if mustRead(t, file) != reset || after.Entries != ws.Entries || after.Conflict != 0 || len(now) != len(versions)+1 || now[0].Source != "external" {
+		t.Fatalf("the reset was not kept as a question: %d → %d versions, %+v", len(versions), len(now), after)
+	}
+	e.MustRun("env", "use", "sibling")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if q, err := e.App.ResetQuestion(st); err != nil || q == nil || q.Kept != 1 {
+		t.Fatalf("question %+v, %v", q, err)
+	}
+}
+
+func mustRead(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}

@@ -120,7 +120,7 @@ func (s *Store) RenamePlan(id int64, name string) error {
 }
 
 // DeletePlan removes a plan with its workspace, undo stack, versions, staging list, Archo
-// Monitor mark and the looks chosen for it (21 §3.1).
+// Monitor mark, reset question (07 §4.3) and the looks chosen for it (21 §3.1).
 // Launch records and the ModsConfig.xml writer keep pointing at its (now unknown) ID.
 func (s *Store) DeletePlan(id int64) error {
 	return s.inTx(func(tx *sql.Tx) error {
@@ -141,10 +141,13 @@ func (s *Store) DeletePlan(id int64) error {
 		if _, err := tx.Exec(`DELETE FROM look_choice WHERE scope=?`, LookScope(id)); err != nil {
 			return err
 		}
-		_, err := tx.Exec(`DELETE FROM meta WHERE key IN (?, ?)`, StageKey(id), MonitorAddedKey(id))
+		_, err := tx.Exec(`DELETE FROM meta WHERE key IN (?, ?, ?)`, StageKey(id), MonitorAddedKey(id), ResetKey(id))
 		return err
 	})
 }
+
+// ResetKey is the meta key of a plan's reset question (07 §4.3 "Reset").
+func ResetKey(plan int64) string { return fmt.Sprintf("external-reset:%d", plan) }
 
 // CurrentPlanID is the plan the environment's commands act on (0 when none is set).
 func (s *Store) CurrentPlanID(envID string) int64 {

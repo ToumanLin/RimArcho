@@ -47,6 +47,12 @@ test("problems, then the tools as icons, then save and launch", async () => {
   assert.deepEqual(calls, ["rename 7", "delete 7", "save", "launch"]);
 });
 
+test("the reset question has its own line, so the head does not mark it again", async () => {
+  const mark = async (plan) => (await head({ plan })).acts.filter((a) => a.classList.contains("mark")).length;
+  assert.equal(await mark({ id: 7, conflict: true, conflictText: "not used yet" }), 1);
+  assert.equal(await mark({ id: 7, conflict: true, reset: true, conflictText: "choose" }), 0);
+});
+
 test("nothing unsaved: save says no changes and is off; another current list: set current", async () => {
   const { acts } = await head({ current: { name: "J&Y" } });
   const save = acts[2];

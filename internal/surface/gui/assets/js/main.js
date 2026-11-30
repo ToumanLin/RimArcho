@@ -54,6 +54,7 @@ import { checkCredit } from "./credit.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort } from "./sortsteps.js";
 import { planActions as headActions } from "./planhead.js";
+import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
 import * as fileSearch from "./filesearch.js";
 import * as modSettings from "./modsettings.js";
@@ -297,6 +298,15 @@ function renderTop() {
   const lead = $("#planhead .lead"), n = col(1).items.length;
   lead.textContent = Tf("%d enabled", n);
   lead.title = Tf("%d enabled, in the order the game loads them", n);
+  resetBar($("#reset"), S.board.reset, async (act) => { if (await answerReset(act)) await reload(); });
+}
+
+// answerReset runs the player's answer to the reset question (resetask.js, 07 §4.3).
+async function answerReset(act) {
+  const before = motion.snapshot();
+  try { say("ok", await api.DoAction(act, 0), !!act.undo); } catch (e) { say("fail", errText(e)); return false; }
+  setTimeout(() => motion.play(before, null), 0);
+  return true;
 }
 
 // exportCurrent is the editor's e: the current list's export sub-page (16 §2.5, §2.17).
@@ -857,6 +867,7 @@ async function run(what, anyway = false) {
   const before = motion.snapshot();
   let o;
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { return say("fail", errText(e)); }
+  if (o.reset) return askAgain(what, o.reset);
   if (o.confirm && o.security?.length) {
     // a mod that can do harm (05 §5.7): disabling it is the default, not launching
     pop.securityLaunch(o, async () => {
@@ -871,7 +882,7 @@ async function run(what, anyway = false) {
     return "asked";
   }
   // another version in the way that can move into the lock library: one confirmation, then on
-  if (o.moves) return confirmMoves(o, () => api.RunMoving(what), async (o2) => { say(o2.refused ? "fail" : "ok", o2.text); await reload(); motion.play(before, null); });
+  if (o.moves) return confirmMoves(o, () => api.RunMoving(what), async (o2) => { if (o2.reset) return askAgain(what, o2.reset); say(o2.refused ? "fail" : "ok", o2.text); await reload(); motion.play(before, null); });
   if (o.direct) return offerDirect(o, () => run(what, anyway));
   if (o.refused) {
     say("fail", o.text);
@@ -880,6 +891,20 @@ async function run(what, anyway = false) {
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);
+}
+
+// askAgain asks which list to save or launch, then runs the action again with the answer.
+// The question may be new, so the page behind it shows it too.
+function askAgain(what, ask) {
+  say("", "");
+  reload();
+  askReset(what, ask, async (act) => {
+    if (!(await answerReset(act))) return;
+    await reload();
+    if (what === "launch") say("busy", T("starting…"));
+    run(what);
+  });
+  return "asked";
 }
 
 // offerDirect answers a Steam launch with no Steam client (view.Outcome.Direct, 16 §2.3): one

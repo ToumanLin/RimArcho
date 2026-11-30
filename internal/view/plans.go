@@ -49,6 +49,8 @@ type PlanRow struct {
 	// Conflict: an external version was not loaded (07 §4.3); ConflictText says so.
 	Conflict     bool   `json:"conflict,omitempty"`
 	ConflictText string `json:"conflictText,omitempty"`
+	// Reset: the mark is the reset question (ResetAsk), which the editor shows itself.
+	Reset bool `json:"reset,omitempty"`
 	// InGame: this plan is what the game's ModsConfig.xml holds now (the write record).
 	InGame   bool      `json:"inGame,omitempty"`
 	PlayedAt time.Time `json:"-"`
@@ -68,6 +70,14 @@ func PlanRows(a *app.App) ([]PlanRow, error) {
 		return nil, err
 	}
 	g := InGame(a)
+	asked := map[int64]bool{}
+	if st, err := a.Loadout(); err == nil && st.Plan != nil {
+		if qs, err := a.ResetQuestions(st); err == nil {
+			for _, q := range qs {
+				asked[q.Plan.ID] = true
+			}
+		}
+	}
 	var out []PlanRow
 	for _, p := range ps {
 		r := PlanRow{ID: p.ID, Page: PlanPage(p.ID), Name: p.Name, Current: p.Current, Open: p.Open, Entries: p.Entries, Versions: p.Versions,
@@ -81,6 +91,9 @@ func PlanRows(a *app.App) ([]PlanRow, error) {
 		}
 		if ws, err := a.Store.Workspace(p.ID); err == nil && ws != nil && ws.Conflict != 0 {
 			r.Conflict, r.ConflictText = true, Tf("an outside change is not used yet (v%d)", ws.Conflict)
+		}
+		if asked[p.ID] {
+			r.Conflict, r.Reset, r.ConflictText = true, true, T("choose: your list or the game's")
 		}
 		out = append(out, r)
 	}

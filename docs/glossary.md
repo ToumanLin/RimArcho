@@ -97,6 +97,8 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 已启用 | enabled | Enabled | Preserve capitalization when quoting the editor area. |
 | 用户规则 | user rule |  | Rules attached to lineages and shared across environments. |
 | 载入外部修改 | load outside changes | use the outside change | Adopt edits made outside RimArcho to ModsConfig.xml. |
+| 保留我的列表 | keep my list | keep my list | Default answer when the game's list was left without Mods (07 §4.3). |
+| 用游戏里的列表 | use the game's list | use the game's list | The other answer; it can be undone. |
 | 暂存 | staging | Staging | The editor's temporary holding area. |
 | 置底 | bottom tier |  | 08 §1.5; sorting tier |
 | 置顶 | top tier |  | 08 §1.5; sorting tier |

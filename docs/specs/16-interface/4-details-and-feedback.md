@@ -168,6 +168,7 @@ The shared page exists only in the GUI. The TUI keeps its own editor full-screen
 | Live log | A: N× message, under the current-run heading, newest first within each phase (§2.4) | Enter opens the log and cluster; the TUI uses archo log | Last-run group, this run |
 | Identity question | Are X and Y the same Mod? | s / c / u, with a second press to confirm | handle before launch |
 | External ModsConfig conflict | The file changed outside, and the plan has also been edited since | View the diff; L loads after a second press and replaces the list; I ignores | handle before launch |
+| Reset question (07 §4.3 "Reset") | RimArcho kept your list: N mods; the game's list changed: only Core (and DLC), empty, or N mods. When it has no Mods: Mods failing to load can empty it, and so can the game's Mod menu. Before the removed-Mods card | I keeps my list; L uses the game's (undoable); see the difference. Another list's card: keep that list, or go to list management | handle before launch |
 | `mod.pinned` upstream changed | A is locked, and its Workshop version was updated afterward | mod <Workshop instance> --diff <copy>, pin --update, or confirmed unpin | Elsewhere: Mod library (§2.4, §2.9) |
 | `mod.hidden-residue` | A's hidden or unsubscribed folder remains | Confirm trash to recycle it | Elsewhere: Mod library |
 | `mod.hidden` | A is hidden, likely by another manager | Ignore to keep it hidden, or confirm unhide or recycle | Elsewhere: Mod library |

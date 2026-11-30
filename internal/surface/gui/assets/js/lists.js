@@ -37,7 +37,7 @@ export async function openEditor(load, replace = false, ready = () => {}) {
     $("#screen").hidden = true;
     if (board) board.inert = false;
     if ($("#looks")) $("#looks").inert = false;
-    if ($("#planhead")) $("#planhead").inert = false;
+    for (const e of [$("#planhead"), $("#reset")]) if (e) e.inert = false;
     ready();
     return true;
   } catch (e) { read.fail(e); }

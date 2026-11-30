@@ -219,7 +219,7 @@ async function run(choice) {
 function exclusive() {
   const lock = locked();
   document.body.classList.toggle("uninstall-exclusive", lock);
-  for (const selector of ["#nav", "#navtoggle", "#nav-settings", "#nav-feedback", "#tasks-line", "#self-update", "#side-split", "#crumbs", "#hints", "#planhead"]) {
+  for (const selector of ["#nav", "#navtoggle", "#nav-settings", "#nav-feedback", "#tasks-line", "#self-update", "#side-split", "#crumbs", "#hints", "#planhead", "#reset"]) {
     const node = $(selector);
     if (node) node.inert = lock;
   }

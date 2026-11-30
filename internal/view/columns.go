@@ -98,6 +98,7 @@ type Board struct {
 	Questions   int                 `json:"questions"` // open identity questions
 	Changes     int                 `json:"changes"`   // events of the last scan
 	LastEvents  map[string]int      `json:"lastEvents,omitempty"`
+	Reset       *ResetAsk           `json:"reset,omitempty"` // keep this list or use the game's
 	// TagColors is every coloured tag's colour, by lower-cased tag: a row is marked with
 	// its first tag's (16 §2.9 Tag manager)
 	TagColors map[string]string `json:"tagColors,omitempty"`
@@ -116,7 +117,8 @@ func BuildBoard(a *app.App) (*Board, error) {
 		return b, err
 	}
 	b.EnvName, b.GameVersion = st.Ix.Env.Name, st.Ix.Env.GameVersion
-	chs := st.Changes()
+	b.Reset = ResetOf(a, st)
+	chs := a.Unwritten(st)
 	b.Unsaved = len(chs)
 	unsaved := map[string]bool{}
 	for _, c := range chs {

@@ -808,6 +808,9 @@ func (b *itemBuilder) confirmItems() {
 				{Kind: ActDismissConflict, Key: "I", Label: T("ignore it"), Done: T("the outside change is ignored (it stays in the history)")},
 			}})
 	}
+	for _, n := range resetNeeds(a, st) {
+		b.add(n)
+	}
 	if n := droppedNeed(a, st); n != nil {
 		b.add(*n)
 	}

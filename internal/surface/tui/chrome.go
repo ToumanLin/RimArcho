@@ -315,6 +315,14 @@ func (m *model) subTabs(kids []view.NavItem, cur string, w int) (string, int) {
 	return b.String(), x
 }
 
+// resetAsk is the open list's question (07 §4.3 "Reset"); save and launch ask it.
+func (m *model) resetAsk() *view.ResetAsk {
+	if m.board == nil || m.board.b == nil {
+		return nil
+	}
+	return m.board.b.Reset
+}
+
 // pageActions are the page's own actions, quiet on the right of the context row; the
 // hint line keeps the actions of the object under the cursor (16 §2.2).
 func (m *model) pageActions() (string, int) {
@@ -343,7 +351,14 @@ func (m *model) pageActions() (string, int) {
 			t := Tf("an outside change is not used yet (v%d)", m.st.WS.Conflict)
 			add(sWarnS.Render(t), width.StringWidth(t))
 		}
-		if m.unsaved > 0 {
+		if r := m.resetAsk(); r != nil {
+			t := T("choose: your list or the game's")
+			if m.w >= 140 {
+				t = r.Line()
+			}
+			add(sWarnS.Render(t), width.StringWidth(t))
+			key("w", T("save"))
+		} else if m.unsaved > 0 {
 			t := Tf("%d unsaved", m.unsaved)
 			add(sAccent.Render(ic.unsaved)+" "+sSecond.Render(t), 2+width.StringWidth(t))
 			key("w", T("save"))

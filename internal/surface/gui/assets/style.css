@@ -130,7 +130,7 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 #side { grid-column: 1; grid-row: 1; view-transition-name: nav; }
 #main { view-transition-name: page; }
 #main { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: 50px minmax(0, 1fr) 30px; min-width: 0; min-height: 0; }
-#body { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; min-width: 0; }
+#body { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); min-height: 0; min-width: 0; }
 /* the plan editor's description line, like every page's (16 §2.5): the lead, its actions */
 #planhead { grid-row: 1; padding: 0 12px 10px; min-height: 28px; }
 #planhead[hidden] { display: none; }
@@ -138,7 +138,16 @@ svg.i { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
    unsaved, save) and a second line pushed the lists down. The lead gives way first. */
 #planhead.page-head { flex-wrap: nowrap; }
 #planhead .lead { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#body > #board { grid-row: 2; }
+/* keep my list or use the game's (16 §2.5, resetask.js): one line over the lists, the
+   buttons below the words in a narrow window */
+#reset { grid-row: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 0 12px 8px; padding: 8px 8px 8px 12px; border-radius: var(--r-lg); background: var(--amber-soft); }
+#reset .ic { display: inline-flex; flex: none; color: var(--amber); }
+#reset .t { display: flex; flex-wrap: wrap; gap: 0 12px; flex: 1 1 300px; min-width: 0; color: var(--fg-2); overflow-wrap: anywhere; }
+#reset b { font-weight: 600; color: var(--fg); }
+#reset .btn:not(.primary) { border: var(--hairline) solid var(--line-2); background: var(--card); color: var(--fg-2); }
+#reset .btn:not(.primary):hover { border-color: var(--muted); color: var(--fg); }
+#reset .acts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; }
+#body > #board { grid-row: 3; }
 
 #side { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-right: var(--hairline) solid var(--line-2); background: var(--bg); }
 /* the sidebar's right edge drags its width; double-click goes back to the default */
@@ -3925,7 +3934,7 @@ button.msw-val:hover { background: var(--pill); }
 /* ---- the looks view (looks.js, lookseditor.js; 16 §2.5 Looks view, 21) ----
    It stands in the board's place. Cards, heads, rows and the rules card are the editor's own
    (.area, .head, .row, .rulesarea); what follows is only what the editor does not have. */
-#body > #looks { grid-row: 2; display: grid; min-height: 0; min-width: 0; padding: 0 12px 6px;
+#body > #looks { grid-row: 3; display: grid; min-height: 0; min-width: 0; padding: 0 12px 6px;
   --lk-check: color-mix(in srgb, var(--fg) 7%, transparent); }
 #body > #looks[hidden] { display: none; }
 #app.photo #looks { visibility: hidden; }

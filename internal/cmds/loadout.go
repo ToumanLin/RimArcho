@@ -43,7 +43,7 @@ func init() {
 	register(&Command{Name: "loadout diff", Args: "[<v>] [<v>]", Summary: "differences between versions (default: newest version → workspace)", MaxArgs: 2,
 		Flags: []Flag{{Name: "all", Help: "no truncation"}}, Run: loadoutDiff})
 	register(&Command{Name: "loadout checkout", Args: "<v>", Summary: "load a version into the workspace (save to apply)", MinArgs: 1, MaxArgs: 1, Run: loadoutCheckout})
-	register(&Command{Name: "loadout ignore-external", Summary: "ignore the external ModsConfig.xml version that was not loaded (it stays in the history)", MaxArgs: 0, Run: loadoutIgnoreExternal})
+	register(&Command{Name: "loadout ignore-external", Summary: "keep the plan's list: ignore the external ModsConfig.xml version that was not loaded, or answer the question about a game list without mods (the version stays in the history)", MaxArgs: 0, Run: loadoutIgnoreExternal})
 	register(&Command{Name: "rule add", Args: "after|before|incompatible|attach <A> <B> | replaces <A> <B|pkg:id> | top|bottom <A> | ignore <constraint>", Summary: "add a user rule",
 		MinArgs: 2, MaxArgs: 3, Flags: []Flag{{Name: "note", Value: "<text>"}}, Run: ruleAdd})
 	register(&Command{Name: "rule list", Summary: "list user rules", MaxArgs: 0, Run: ruleList})
@@ -650,7 +650,7 @@ func loadoutIgnoreExternal(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	if n == 0 {
-		d, root := render.New(fmt.Sprintf("nothing to ignore: %s has no external version that was not loaded", app.PlanRef(st.Plan)))
+		d, root := render.New(fmt.Sprintf("nothing to ignore: %s has no external version that was not loaded, and no open question", app.PlanRef(st.Plan)))
 		addConflicts(c, root, st) // other plans' marks
 		return d, nil
 	}
@@ -659,8 +659,8 @@ func loadoutIgnoreExternal(c *Ctx, a *Args) (*render.Doc, error) {
 	return d, nil
 }
 
-// addConflicts lists the environment's plans with an unloaded external ModsConfig.xml
-// version and the three ways out (07 §4.3).
+// addConflicts lists the plans with an unloaded external ModsConfig.xml version and the
+// three ways out, then the open reset questions and their answers (07 §4.3).
 func addConflicts(c *Ctx, root *render.Node, st *app.LoadoutState) {
 	cs, err := c.App.Conflicts(st)
 	if err != nil {
@@ -669,6 +669,13 @@ func addConflicts(c *Ctx, root *render.Node, st *app.LoadoutState) {
 	for _, x := range cs {
 		root.KV("pending", fmt.Sprintf("ModsConfig.xml changed outside RimArcho; %s was not loaded because the plan changed since it was saved: %s",
 			x.Name(st.Ix.Env), strings.Join(x.Commands(st.Ix.Env), ", ")))
+	}
+	qs, err := c.App.ResetQuestions(st)
+	if err != nil {
+		return
+	}
+	for _, q := range qs {
+		root.KV("question", q.Lead(st.Ix.Env)+". "+q.Choices(st.Ix.Env))
 	}
 }
 

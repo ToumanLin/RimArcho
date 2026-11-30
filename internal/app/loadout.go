@@ -461,7 +461,7 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 	}
 	st.Plan = plan
 	if st.File != nil && !bytes.Equal(h, mcs.Seen) {
-		if bytes.Equal(h, mcs.Written) {
+		if bytes.Equal(h, mcs.Written) { // none after a reset (holdReset)
 			mcs.Seen = h
 		} else if err := a.attributeExternal(st, mcs, h, now); err != nil {
 			return err
@@ -1276,7 +1276,7 @@ func (a *App) checkGameWritable(st *LoadoutState, dryRun bool) error {
 	} else if c != nil {
 		return conflictError(st, c)
 	}
-	return nil
+	return a.refuseOpenReset(st)
 }
 
 // dupWrite is what writeDuplicates decided: done with the result r of the write after the
@@ -1445,6 +1445,9 @@ func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, cred
 	if credit {
 		return nil
 	}
+	if err := a.settleReset(st.Plan.ID, e.UserDataRoot); err != nil {
+		return err
+	}
 	st.WS.OriginVersion, st.WS.OriginKind, st.WS.Conflict, st.WS.Updated = n, "save", 0, now
 	if err := a.Store.SetWorkspace(st.WS); err != nil {
 		return err
@@ -1528,6 +1531,9 @@ func (a *App) Checkout(ref string) (*EditResult, int, error) {
 		return nil, 0, err
 	}
 	st := r.State
+	if err := a.useOutside(st.Plan.ID, n); err != nil {
+		return nil, 0, err
+	}
 	if r.Before.Equal(st.List) {
 		// Nothing to undo; the origin stays. A conflict about this version is resolved,
 		// though: the list already is that version.

@@ -5,9 +5,9 @@ import { loadModules } from "./dom.mjs";
 // The editor's launch (16 §2.5). VM 2026-11-22: with the game running, L on another list made
 // that list current and asked about RAM the running game was using; Launch's ▶ is disabled
 // then, so the editor refuses first and changes nothing.
-async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, busy = "" } = {}) {
+async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, reset = null, busy = "" } = {}) {
   const calls = [];
-  const S = { live, shell: { plan: open }, board: { unsaved } };
+  const S = { live, shell: { plan: open }, board: { unsaved, reset } };
   let proceed;
   const { editorLauncher } = await loadModules("./editorlaunch.js", {}, {});
   const launch = editorLauncher({
@@ -42,6 +42,12 @@ test("with no game running, another list becomes current, then the RAM check, th
   const severe = await setup({ open: { id: 1, current: true }, severity: "severe" });
   await severe.launch();
   assert.deepEqual(severe.calls, [["memory"], ["confirm"]]);
+});
+
+test("a list not chosen yet is asked about once, by the launch itself", async () => {
+  const h = await setup({ unsaved: 212, reset: { title: "kept" }, open: { id: 1, current: true } });
+  await h.launch();
+  assert.deepEqual(h.calls, [["memory"], ["say", "busy", "starting…"], ["run", "launch"]]);
 });
 
 test("a busy window refuses launch before asking about unsaved changes", async () => {

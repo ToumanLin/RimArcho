@@ -329,7 +329,7 @@ func (a *App) ApplyImport(il *ImportedList, label string, merge bool) (*EditResu
 	if merge {
 		op = "add from " + label
 	}
-	return a.edit(op, func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+	r, err := a.edit(op, func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		if merge {
 			return MergedEntries(st, il), nil, nil
 		}
@@ -337,6 +337,14 @@ func (a *App) ApplyImport(il *ImportedList, label string, merge bool) (*EditResu
 		il.Unresolved = unresolved
 		return list, nil, nil
 	})
+	if err != nil || merge {
+		return r, err
+	}
+	// A list chosen over both settles the reset question (07 §4.3).
+	if _, err := a.keepList(r.State.Plan.ID); err != nil {
+		return nil, err
+	}
+	return r, nil
 }
 
 // ImportedEntries is the list an import would make, without changing anything: the

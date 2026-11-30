@@ -66,6 +66,9 @@ type Outcome struct {
 	// Disable, which disables them all; the window makes disabling them the default.
 	Security []SecurityAsk `json:"security,omitempty"`
 	Disable  *Action       `json:"disable,omitempty"`
+	// Reset: refused because the plan's list is not chosen yet (07 §4.3 "Reset"). The
+	// interface asks, runs the chosen answer and then the action again.
+	Reset *ResetAsk `json:"reset,omitempty"`
 }
 
 // Run carries out sort, save or launch at once (16 §6). A refusal (a game is running, an
@@ -107,6 +110,13 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 		o.Text = T("Mods/ holds another version of mods RimArcho must link")
 		o.Refused = []string{o.Text}
 		o.Moves = MoveLines(de)
+		return o
+	}
+	var re *app.ResetError
+	if errors.As(err, &re) {
+		o.Reset = resetAsk(re.Question)
+		o.Text = o.Reset.Line()
+		o.Refused = []string{o.Text}
 		return o
 	}
 	// an unloaded outside change: the window's words and its page, not CLI commands (VM run B9)

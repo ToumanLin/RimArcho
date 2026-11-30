@@ -16,6 +16,7 @@ func init() {
 		{cmd: "loadout diff", tool: "plan_history", fixed: [][2]string{{"action", "diff"}}, pos: []string{"from", "to"}, flag: map[string]string{"all": "all"}},
 		{cmd: "loadout log", tool: "plan_history", fixed: [][2]string{{"action", "log"}}, flag: map[string]string{"all": "all"}},
 		{cmd: "history", tool: "plan_history", fixed: [][2]string{{"action", "steps"}}, flag: map[string]string{"all": "all"}},
+		{cmd: "loadout ignore-external", tool: "edit_loadout", fixed: [][2]string{{"action", "ignore_external"}}},
 		{cmd: "loadout checkout", tool: "edit_loadout", fixed: [][2]string{{"action", "checkout"}}, pos: []string{"version"}},
 		{cmd: "swap", tool: "edit_loadout", fixed: [][2]string{{"action", "swap"}}, posList: true, pos: []string{"refs"}},
 		{cmd: "move", tool: "edit_loadout", fixed: [][2]string{{"action", "move"}}, posList: true, pos: []string{"refs"},

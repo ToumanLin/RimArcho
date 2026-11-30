@@ -282,6 +282,15 @@ Tags, notes and identity answers are not list edits and are not undone with `u`.
 
 Before writing, RimArcho checks whether the game's list was changed elsewhere. If so, it keeps that change as a version in history and asks before overwriting it.
 
+#### When the game's list has no Mods left
+
+The game can reset its list to Core and DLC when Mods fail to load. Turning every Mod off in its menu leaves the same file. Either way, RimArcho keeps your list, stores the game's list in history, and asks above the lists, in **can it run**, and when you save or launch:
+
+- **keep my list** (the default): your list does not change. Save or launch puts it back in the game.
+- **use the game's list**: it replaces your list. `u` undoes it.
+
+Nothing is written to the game until you choose.
+
 From the command line, `archo save --dry-run` shows what would be written.
 
 ### All lists: create, copy, import, export
@@ -400,7 +409,7 @@ It follows version folders and `LoadFolders.xml` the way the game does, so it on
 ### Fixing
 
 - `F` fixes what it can in one step: enables installed dependencies and sorts. One undo reverts it.
-- Each item has its own buttons: enable the dependency, subscribe to it, disable one of two incompatible Mods, sort, repair links, accept an outside change, or open the explanation.
+- Each item has its own buttons: enable the dependency, subscribe to it, disable one of two incompatible Mods, sort, repair links, keep your list or use the game's, accept an outside change, or open the explanation.
 - `A` checks the files again; `l` opens the game log; `v` on the memory item refreshes the estimate.
 - Version warnings can be muted for one Mod, a group or all; a mute holds for that game version across lists.
 

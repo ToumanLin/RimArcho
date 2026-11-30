@@ -20,7 +20,7 @@ export function planActions(x) {
     return b;
   };
   const out = [x.problemsChip()];
-  if (plan && plan.conflict) {
+  if (plan && plan.conflict && !plan.reset) { // the reset question has its own line (resetask.js)
     const m = el("button", "chip mark");
     m.append(el("span", "dot"), el("span", "t", plan.conflictText));
     m.title = plan.conflictText + T("; ") + T("can it run › needs your answer");

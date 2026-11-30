@@ -422,7 +422,7 @@ func buildHome(a *app.App, st *app.LoadoutState, n *Needs, plans []PlanRow, pack
 			r.Memory = BuildMemoryLaunch(a, st)
 			r.Mods = active
 			r.Facts = Tf("%d mods", active)
-			r.Unsaved = len(st.Changes())
+			r.Unsaved = len(a.Unwritten(st))
 			r.State, r.Level = planState(BreakCount(n), !n.Never, n.Stale)
 			r.Links = PackLinksText(n)
 		} else {

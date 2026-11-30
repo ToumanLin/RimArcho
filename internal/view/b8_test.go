@@ -67,13 +67,13 @@ func TestOutsideChangeThatDropsModsIsSaid(t *testing.T) {
 		}
 		return nil
 	}
-	// the game resets its list to the base game
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
-	if out := e.MustRun("scan"); !strings.Contains(out, "2 mods left the list (v1 has them)") {
+	// part of the list is left out (a list left with no mods is a question: resetask_test.go)
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "brrainz.harmony")
+	if out := e.MustRun("scan"); !strings.Contains(out, "1 mods left the list (v1 has them)") {
 		t.Fatalf("scan:\n%s", out)
 	}
 	c := card()
-	if c == nil || c.Title != "ModsConfig.xml was changed outside RimArcho: 2 mods left the list" || !strings.Contains(c.Why, "Harmony, Needs Harmony") || len(c.Actions) != 3 {
+	if c == nil || c.Title != "ModsConfig.xml was changed outside RimArcho: 1 mod left the list" || !strings.Contains(c.Why, "Needs Harmony") || len(c.Actions) != 3 {
 		t.Fatalf("card %+v", c)
 	}
 	if c.Actions[0].Kind != view.ActView || strings.Join(c.Actions[0].Argv, " ") != "loadout diff v1 v2" {
@@ -88,7 +88,7 @@ func TestOutsideChangeThatDropsModsIsSaid(t *testing.T) {
 	}
 	// again, kept this time
 	e.MustRun("launch")
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.needs")
 	e.MustRun("scan")
 	c = card()
 	if c == nil {
@@ -98,7 +98,7 @@ func TestOutsideChangeThatDropsModsIsSaid(t *testing.T) {
 		t.Fatalf("keep: %v, card %+v", err, card())
 	}
 	// a change that only adds says nothing
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "brrainz.harmony")
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "brrainz.harmony", "tester.needs")
 	if out := e.MustRun("scan"); strings.Contains(out, "left the list") || card() != nil {
 		t.Fatalf("an addition was said as dropped:\n%s", out)
 	}

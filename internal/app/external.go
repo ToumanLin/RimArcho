@@ -21,108 +21,183 @@ import (
 // The record then names that plan and the new version as what the file holds, so the next
 // check compares against it. mcs is updated in place; the caller stores it.
 func (a *App) attributeExternal(st *LoadoutState, mcs *store.ModsConfigState, h []byte, now time.Time) error {
-	target, tenv, reg, err := a.writerPlan(st, mcs)
+	fc, err := a.readFileChange(st, mcs)
 	if err != nil {
 		return err
 	}
-	list, _ := reg.FromTokens(st.File.Active)
-	read := func(entries string) loadout.List {
-		return reg.Heal(a.localizer(tenv.GameID, reg, nil)(loadout.Decode(entries)))
-	}
-	// The version the file was known to hold: the writer's, else (no record) the newest.
-	var ref *store.Version
-	if target.ID == mcs.WriterPlan && mcs.WriterVersion > 0 {
-		if ref, err = a.Store.Version(target.ID, mcs.WriterVersion); err != nil {
-			return err
-		}
-	}
-	if ref == nil {
-		if ref, err = a.Store.LatestVersion(target.ID); err != nil {
-			return err
-		}
-	}
 	mcs.Seen = h
-	if ref != nil && ref.GameVersion == st.File.Version && read(ref.Entries).Equal(list) {
+	if fc.ref != nil && fc.ref.GameVersion == st.File.Version && fc.read(fc.ref.Entries).Equal(fc.list) {
 		// Rewritten by the game or another tool without a real change (formatting).
 		return nil
 	}
-	ws, err := a.planWorkspace(target)
+	target, tenv, list, cur, ref := fc.plan, fc.ix.Env, fc.list, fc.cur, fc.ref
+	clean := ref == nil || cur.Equal(fc.read(ref.Entries))
+	// A list left without mods is never loaded by itself (resetquestion.go).
+	reset, err := a.resetChange(fc)
 	if err != nil {
 		return err
 	}
-	cur := read(ws.Entries)
-	clean := ref == nil || cur.Equal(read(ref.Entries))
 	n, err := a.Store.AddVersion(target.ID, &store.Version{Created: now, Source: "external", Entries: list.Encode(),
 		GameVersion: st.File.Version, Note: "ModsConfig.xml changed outside RimArcho"})
 	if err != nil {
 		return err
 	}
 	c := &ExternalConflict{Plan: target, Env: tenv, Version: n, Current: target.ID == st.Plan.ID}
-	if clean {
-		ws.Entries, ws.OriginVersion, ws.OriginKind, ws.Conflict = list.Encode(), n, "external", 0
-		note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env))
-		// Mods the change left out are said, here and on the can it run page, until the
-		// player keeps the change or puts the list back (VM run B8: the game resets its
-		// list when mods fail to load).
-		if dropped := removedEntries(cur, list, st.LineageOf); ref != nil && dropped > 0 {
-			if err := a.Store.SetMeta(droppedKey(target.ID), fmt.Sprintf("%d %d", ref.N, n)); err != nil {
-				return err
-			}
-			note += fmt.Sprintf("; %d mods left the list (v%d has them)", dropped, ref.N)
-		}
-		st.Notices = append(st.Notices, note)
-	} else {
-		ws.Conflict = n
+	switch {
+	case reset.held:
+		err = a.holdReset(st, mcs, c, fc.ws, reset, now)
+	case clean:
+		err = a.loadOutside(st, c, fc.ws, list, cur, ref, now)
+	default:
+		fc.ws.Conflict, fc.ws.Updated = n, now
 		st.Notices = append(st.Notices, fmt.Sprintf("ModsConfig.xml changed outside RimArcho: kept as %s, not loaded because the plan changed since it was saved (%s)",
 			c.Name(st.Ix.Env), strings.Join(c.Commands(st.Ix.Env), "; ")))
-	}
-	ws.Updated = now
-	if clean {
-		err = a.Store.EditWorkspace(ws, cur.Encode(), "external", nil)
-	} else {
-		err = a.Store.SetWorkspace(ws)
+		err = a.Store.SetWorkspace(fc.ws)
 	}
 	if err != nil {
 		return err
+	}
+	if !reset.held {
+		if err := a.setResetRecords(target.ID, reset.records); err != nil {
+			return err
+		}
 	}
 	mcs.WriterPlan, mcs.WriterVersion, mcs.WriterEnv = target.ID, n, tenv.ID
 	return nil
 }
 
-// writerPlan is the plan an external change of the folder's ModsConfig.xml belongs to, its
-// environment and that environment's registry: the record's writer when it still exists,
+// fileChange is what ModsConfig.xml holds beside the plan its outside changes belong to.
+type fileChange struct {
+	plan *store.Plan
+	ix   *Index // the game that wrote the file
+	root string // store.UserDataKey of the file's folder
+	ws   *store.Workspace
+	read func(entries string) loadout.List
+	cur  loadout.List   // the plan's list
+	list loadout.List   // the file's
+	ref  *store.Version // what the file was known to hold; nil unknown
+}
+
+func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fileChange, error) {
+	w, err := a.writerPlan(st, mcs)
+	if err != nil {
+		return nil, err
+	}
+	c := &fileChange{plan: w.plan, ix: w.ix, root: store.UserDataKey(st.Ix.Env.UserDataRoot)}
+	c.list, _ = w.reg.FromTokens(st.File.Active)
+	c.read = func(entries string) loadout.List {
+		return w.reg.Heal(a.localizer(w.ix.Env.GameID, w.reg, nil)(loadout.Decode(entries)))
+	}
+	// The version the file was known to hold: the writer's, else (no record) the newest.
+	if c.plan.ID == mcs.WriterPlan && mcs.WriterVersion > 0 {
+		if c.ref, err = a.Store.Version(c.plan.ID, mcs.WriterVersion); err != nil {
+			return nil, err
+		}
+	}
+	if c.ref == nil {
+		if c.ref, err = a.Store.LatestVersion(c.plan.ID); err != nil {
+			return nil, err
+		}
+	}
+	if c.ws, err = a.planWorkspace(c.plan); err != nil {
+		return nil, err
+	}
+	c.cur = c.read(c.ws.Entries)
+	return c, nil
+}
+
+// loadOutside loads an outside change (c) into the unedited plan ws, from its list cur, in
+// one undoable step.
+func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Workspace, list, cur loadout.List, ref *store.Version, now time.Time) error {
+	ws.Entries, ws.OriginVersion, ws.OriginKind, ws.Conflict = list.Encode(), c.Version, "external", 0
+	note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env))
+	// Mods the change left out are said, here and on the can it run page, until the
+	// player keeps the change or puts the list back (VM run B8).
+	if dropped := removedEntries(cur, list, st.LineageOf); ref != nil && dropped > 0 {
+		if err := a.Store.SetMeta(droppedKey(c.Plan.ID), fmt.Sprintf("%d %d", ref.N, c.Version)); err != nil {
+			return err
+		}
+		note += fmt.Sprintf("; %d mods left the list (v%d has them)", dropped, ref.N)
+	}
+	st.Notices = append(st.Notices, note)
+	ws.Updated = now
+	return a.Store.EditWorkspace(ws, cur.Encode(), "external", nil)
+}
+
+// holdReset records an outside change (c) that opened, renewed or ended the plan's
+// question; its list stays as it is. The caller names c as what the file holds.
+func (a *App) holdReset(st *LoadoutState, mcs *store.ModsConfigState, c *ExternalConflict, ws *store.Workspace, r *resetResult, now time.Time) error {
+	records, conflict := r.records, 0
+	switch {
+	case r.rec != nil:
+		r.rec.Version = c.Version
+		records = append(records, *r.rec)
+		if r.rec.Kept {
+			break
+		}
+		q := &ResetQuestion{ExternalConflict: *c, Kept: r.kept.Mods, Outside: r.outside}
+		st.Notices = append(st.Notices, fmt.Sprintf("%s (%s)", q.Lead(st.Ix.Env), q.Choices(st.Ix.Env)))
+	case r.conflict:
+		conflict = c.Version
+		st.Notices = append(st.Notices, fmt.Sprintf("ModsConfig.xml has the earlier outside change again: kept as %s, not loaded (%s)",
+			c.Name(st.Ix.Env), strings.Join(c.Commands(st.Ix.Env), "; ")))
+	default:
+		st.Notices = append(st.Notices, fmt.Sprintf("ModsConfig.xml has the kept list again (%s)", c.Name(st.Ix.Env)))
+	}
+	// The file no longer holds what RimArcho wrote. The same bytes coming back are a change
+	// too: otherwise the question would stay, and the next reset would not be noticed.
+	mcs.Written = nil
+	if err := a.setResetRecords(c.Plan.ID, records); err != nil {
+		return err
+	}
+	if ws.Conflict == conflict {
+		return nil
+	}
+	ws.Conflict, ws.Updated = conflict, now
+	return a.Store.SetWorkspace(ws)
+}
+
+// fileWriter is the plan an outside change belongs to, and the game that wrote the file.
+type fileWriter struct {
+	plan *store.Plan
+	ix   *Index
+	reg  *loadout.Registry
+}
+
+// writerPlan is the plan an external change of the folder's ModsConfig.xml belongs to, with
+// the index and registry of the game that wrote it: the record's writer when it still exists,
 // else the current plan.
-func (a *App) writerPlan(st *LoadoutState, mcs *store.ModsConfigState) (*store.Plan, *env.Environment, *loadout.Registry, error) {
+func (a *App) writerPlan(st *LoadoutState, mcs *store.ModsConfigState) (*fileWriter, error) {
 	if mcs.WriterPlan == 0 || mcs.WriterPlan == st.Plan.ID && (mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID) {
-		return st.Plan, st.Ix.Env, st.Reg, nil
+		return &fileWriter{st.Plan, st.Ix, st.Reg}, nil
 	}
 	p, err := a.Store.PlanByID(mcs.WriterPlan)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 	if p == nil { // the writer was deleted
-		return st.Plan, st.Ix.Env, st.Reg, nil
+		return &fileWriter{st.Plan, st.Ix, st.Reg}, nil
 	}
 	// Lists are shared by every game: the entries are read as the game that wrote them.
 	if mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID {
-		return p, st.Ix.Env, st.Reg, nil
+		return &fileWriter{p, st.Ix, st.Reg}, nil
 	}
 	e, err := a.Store.EnvByID(mcs.WriterEnv)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 	if e == nil {
-		return p, st.Ix.Env, st.Reg, nil
+		return &fileWriter{p, st.Ix, st.Reg}, nil
 	}
 	ix, err := a.loadIndex(e)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
 	reg, _, _, _, err := a.registry(ix)
 	if err != nil {
-		return nil, nil, nil, err
+		return nil, err
 	}
-	return p, e, reg, nil
+	return &fileWriter{p, ix, reg}, nil
 }
 
 // ExternalConflict is a plan's external ModsConfig.xml version that was not loaded because
@@ -214,7 +289,8 @@ func conflictError(st *LoadoutState, c *ExternalConflict) error {
 }
 
 // IgnoreExternal clears the current plan's "unloaded external version" mark (07 §4.3,
-// `loadout ignore-external`); the version stays in the history. It returns the version
+// `loadout ignore-external`) or answers its reset question with "keep my list"; the
+// version stays in the history. It returns the version
 // that was ignored, 0 when there was none.
 func (a *App) IgnoreExternal() (int, *LoadoutState, error) {
 	unlock, err := a.lockLaunch()
@@ -227,11 +303,14 @@ func (a *App) IgnoreExternal() (int, *LoadoutState, error) {
 	if err != nil {
 		return 0, nil, err
 	}
-	n := st.WS.Conflict
-	if n == 0 {
-		return 0, st, nil
+	n, err := a.keepList(st.Plan.ID)
+	if err != nil {
+		return 0, nil, err
 	}
-	st.WS.Conflict = 0
+	if st.WS.Conflict == 0 {
+		return n, st, nil
+	}
+	n, st.WS.Conflict = st.WS.Conflict, 0
 	return n, st, a.Store.SetWorkspace(st.WS)
 }
 
@@ -254,6 +333,9 @@ func (a *App) DismissConflict(plan ...string) error {
 	}
 	if p == nil {
 		return fmt.Errorf("no list %q", plan[0])
+	}
+	if _, err := a.keepList(p.ID); err != nil {
+		return err
 	}
 	ws, err := a.Store.Workspace(p.ID)
 	if err != nil || ws == nil || ws.Conflict == 0 {

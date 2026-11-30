@@ -230,7 +230,7 @@ func TestV8SharedUserData(t *testing.T) {
 	// cannot overwrite it.
 	e.MustRun("disable", refOf(t, e, "B", ""))
 	e.MustRun("env", "use", "second")
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.a")
 	if out := e.MustRun("status"); !strings.Contains(out, "kept as env:main plan:default v4, not loaded") {
 		t.Fatalf("conflict from second:\n%s", out)
 	}
@@ -257,8 +257,8 @@ func TestExternalNoRecordGoesToCurrent(t *testing.T) {
 	e.MustRun("save")
 	e.MustRun("plan", "use", "default")
 	e.MustRun("plan", "remove", "b", "--yes")
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
-	if out := e.MustRun("status"); !strings.Contains(out, "plan:default v2") || joined(active(t, e)) != "Core" {
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.b")
+	if out := e.MustRun("status"); !strings.Contains(out, "plan:default v2") || joined(active(t, e)) != "Core, B" {
 		t.Fatalf("after deleting the writer:\n%s\n%v", out, active(t, e))
 	}
 }

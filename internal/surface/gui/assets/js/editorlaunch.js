@@ -26,7 +26,8 @@ export function editorLauncher(d) {
     if (live && (live.running || live.blocked)) return d.say("fail", live.blocked || d.T("the game is running: close it first"));
     if (launching) return;
     const unsaved = d.S.board?.unsaved;
-    if (!confirmed && unsaved > 0) {
+    // a list not chosen yet (S.board.reset) is asked about by run itself: one question
+    if (!confirmed && unsaved > 0 && !d.S.board.reset) {
       d.unsavedConfirm(unsaved, () => launch(true));
       return;
     }

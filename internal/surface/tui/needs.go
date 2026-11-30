@@ -210,6 +210,8 @@ func (m *model) doListAction(what string) tea.Cmd {
 	m.reload()
 	m.detailRef = ""
 	switch {
+	case o.Reset != nil:
+		return m.askReset(what, o.Reset)
 	case o.Refused != nil:
 		m.say(sayFail, o.Text)
 		if len(o.Refused) > 1 {
@@ -221,6 +223,32 @@ func (m *model) doListAction(what string) tea.Cmd {
 		m.say(sayOK, o.Text)
 	}
 	return m.requestDetail()
+}
+
+// askReset asks which list to save or launch (07 §4.3 "Reset"), the kept one first, and
+// goes on with the answer; esc writes nothing.
+func (m *model) askReset(what string, r *view.ResetAsk) tea.Cmd {
+	m.say(sayInfo, "")
+	m.panel = &panel{title: resetTitle(what), lines: []string{r.Title, r.Text},
+		choices: []string{r.Keep.Label, r.Use.Label}, onPick: func(m *model, value string) tea.Cmd {
+			act := r.Keep
+			if value == r.Use.Label {
+				act = r.Use
+			}
+			if _, err := view.Do(m.app, act, 0); err != nil {
+				m.say(sayFail, m.humanize(err.Error()))
+				return nil
+			}
+			return m.listAction(what)
+		}}
+	return nil
+}
+
+func resetTitle(what string) string {
+	if what == view.ListSave {
+		return T("which list to save?")
+	}
+	return T("which list to launch?")
 }
 
 // listPreview is the palette's preview the sort / preview saving / preview the launch: the dry run, to read.
