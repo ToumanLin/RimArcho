@@ -6,6 +6,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - MCP: `list_looks action=show` (and `action=style_choices`) without `look` now answers the error `list_looks action=show needs look=<id>: list_looks lists the looks` instead of the CLI's usage line.
 - Mod security scan: a `known-bad.json` saved with a UTF-8 byte order mark (as Notepad and Windows PowerShell 5 save it) is read; it was ignored. One that cannot be parsed still matches nothing, and `archo security` now says so (`known-bad list: not read, nothing is matched against it: known-bad.json: <error>`) instead of looking like a list that found nothing.
+- Archo Monitor 0.14.1: the tooltip of "Record info messages (Log.Message)" now says that the option only adds info messages and does not turn the log off: `ArchoMonitor.log` is always written, with errors and warnings. All five languages; the option works as before.
 
 ## 1.1.7 — 2026-11-28
 

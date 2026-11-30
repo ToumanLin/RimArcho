@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LanguageData>
   <ArchoMonitor_RecordMessages>정보 메시지 기록 (Log.Message)</ArchoMonitor_RecordMessages>
-  <ArchoMonitor_RecordMessagesTip>다음 실행부터 적용됩니다. 기본값은 꺼짐: 정보 메시지가 가장 많습니다.</ArchoMonitor_RecordMessagesTip>
+  <ArchoMonitor_RecordMessagesTip>정보 메시지(Log.Message)를 추가로 기록할지만 정하며, 로그 자체를 끄지는 않습니다. 꺼도 ArchoMonitor.log는 생성되고 오류와 경고가 기록됩니다. 다음 실행부터 적용됩니다. 기본값은 꺼짐: 정보 메시지가 가장 많습니다.</ArchoMonitor_RecordMessagesTip>
   <ArchoMonitor_Log>로그</ArchoMonitor_Log>
   <ArchoMonitor_Entries>항목</ArchoMonitor_Entries>
   <ArchoMonitor_HooksNotInstalled>후크가 설치되지 않음</ArchoMonitor_HooksNotInstalled>

@@ -16,7 +16,7 @@ Archo Monitor settings use RimWorld Keyed translations and follow the game langu
 | Hook | Action |
 | --- | --- |
 | `Prefix` on `Verse.Log.Error(string)`, `Verse.Log.Warning(string)` | Record every error and warning. The `Prefix` runs before the `StopLoggingAtMessageCount` check, so errors are counted even after the game stops writing `Player.log`. |
-| `Prefix` on `Verse.Log.Message(string)` | Off by default because informational entries are the most numerous and this is a hot path. Turning on "Record info messages (Log.Message)" in the Mod settings attaches it on the next startup. |
+| `Prefix` on `Verse.Log.Message(string)` | Off by default because informational entries are the most numerous and this is a hot path. Turning on "Record info messages (Log.Message)" in the Mod settings attaches it on the next startup. The option does not turn the log off, and no option does: `ArchoMonitor.log` is always written, with errors and warnings; the option's tooltip says so (Monitor ≥ 0.14.1). |
 | `Application.logMessageReceivedThreaded` | Capture `Exception`, Error, and Assert messages outside `Verse.Log`, with no `Verse.Log` frame in the stack. |
 | `Prefix` + finalizer on `DirectXmlLoader.DefFromNode`, `DirectXmlToObjectNew.DefFromNodeNew` (`1.6`+) | Keep a thread-local stack of the loading `LoadableXmlAsset` and `Def` node. Also map `defName`, or `Name` if absent, to the file, owning Mod, and `ParentName`. |
 | `Prefix` + finalizer on `LoadedModManager.ApplyPatches` | Mark XML patching. On the first entry, collect all enabled `Mods`' operations: map XPath `defName` and `Name` values to the Mod and operation type, including `Sequence`, `FindMod`, and `Conditional` children. |
@@ -159,7 +159,7 @@ Manual checklist (repeat on 1.6 and 1.7; use a test plan and save, not regular p
 7. Exit the game: last line of `ArchoMonitor.log` is `kind:"exit"`. Launch again: the previous file becomes `ArchoMonitor-prev.log`; evidence in "errors from the last run" still names the file.
 8. Play once with a pack on 1.6 (`archo pack build`, `archo pack launch`): log goes to `<pack>/userdata/ArchoMonitor.log`; the marker in Player.log points there.
 9. Overhead: compare load time with Monitor enabled and disabled in a large plan (hundreds of Mods), using a stopwatch or Player.log timestamps (`gui.log` does not cover this). Difference should be within a few seconds; many repeats of one in-game error should not cause stutter.
-10. Turn on "Record info messages (Log.Message)" in the Monitor's Mod settings, restart, and check for INFO entries in `ArchoMonitor.log`; turn it off and check that they are gone.
+10. Turn on "Record info messages (Log.Message)" in the Monitor's Mod settings, restart, and check for INFO entries in `ArchoMonitor.log`; turn it off, restart, and check that the INFO message entries are gone (the session and phase lines stay) and that the file is still written with errors and warnings.
 
 ## 8. Acceptance
 
