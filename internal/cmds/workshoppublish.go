@@ -5,40 +5,55 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 
-	"github.com/ToumanLin/RimArcho/internal/buildinfo"
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/render"
-	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
-	"github.com/ToumanLin/RimArcho/internal/workshoppublish"
 )
 
+// Publishing a player's own Mod (13 §4.4). A call previews; --yes with the preview's
+// token publishes. The maintainer's Archo Monitor release is monitorpublish.go.
+
 var workshopPublishCommand = &Command{
-	Name: "workshop publish", Summary: "publish the Archo Monitor Workshop item from the repository root (maintainer), or with --mod one of your own Mods, through the signed-in Steam client",
+	Name: "workshop publish", Args: "<mod>", MinArgs: 1, MaxArgs: 1,
+	Summary: "publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Steam running and signed in)",
+	Moved:   "Archo Monitor's release is now archo monitor publish (maintainer), and --mod <folder> is now the argument: archo workshop publish <folder>",
 	Flags: []Flag{
-		{Name: "mod", Value: "<folder>", Help: "publish this Mod folder to its item (About/PublishedFileId.txt) instead of Archo Monitor; title from About.xml, description kept unless --description"},
-		{Name: "exclude", Value: "<path>", Multi: true, Help: "with --mod: leave out this file or folder, relative to the Mod (repeatable; dot-entries, obj/ and bin/ are always left out)"},
-		{Name: "version", Value: "X.Y.Z", Help: "stable release version (default: this program's version)"},
-		{Name: "item", Value: "<id>", Help: "Archo Monitor item ID (default: monitor/About/PublishedFileId.txt; absent creates an item; never the retired 3835688284)"},
-		{Name: "new-item", Help: "create the Archo Monitor item, ignoring PublishedFileId.txt (once, when it still names the retired item)"},
-		{Name: "note", Value: "<text>", Help: "Workshop change note"},
-		{Name: "visibility", Value: "public|unlisted|private|friends", Help: "set visibility (default: leave Steam's current/default value)"},
-		{Name: "description", Value: "<file>", Help: "description from a Steam BBCode file, at most 8000 bytes with the version line added (default: UserGuide/monitor-item.steam.txt)"},
-		{Name: "description-zh", Value: "<file>", Help: "Simplified Chinese description from a Steam BBCode file (default: UserGuide/monitor-item.zh-CN.steam.txt, else leave it)"},
-		{Name: "preview", Value: "<file>", Help: "Workshop page preview (PNG, JPG or GIF, under 1 MB); default: docs/assets/release-post/workshop-preview.gif, else Monitor's About/Preview.png"},
-		{Name: "dry-run", Help: "assemble and validate locally without contacting Steam"},
+		{Name: "new-item", Help: "first publish: create the item, private unless --visibility; refused when the Mod already has an item ID"},
+		{Name: "item", Value: "<id>", Help: "update this item instead of the one in About/PublishedFileId.txt"},
+		{Name: "note", Value: "<text>", Help: "change note of this version, at most 8000 bytes"},
+		{Name: "visibility", Value: "public|unlisted|private|friends", Help: "set visibility (default: private on a first publish, kept on an update)"},
+		{Name: "description", Value: "<file>", Help: "page description from a Steam BBCode file, at most 8000 bytes (default: About.xml's on a first publish, kept on an update)"},
+		{Name: "description-zh", Value: "<file>", Help: "also set the Simplified Chinese title and description, from a file like --description"},
+		{Name: "preview", Value: "<file>", Help: "page image: PNG, JPG or GIF under 1 MB (default: the Mod's About/Preview.png; without one the page's is kept)"},
+		{Name: "exclude", Value: "<path>", Multi: true, Help: "leave out this file or folder, relative to the Mod (repeatable)"},
+		{Name: "show", Value: "files|left-out|warnings|description|description-zh|note", Help: "preview one part in full instead"},
+		{Name: "page", Value: "<n>", Help: "with --show: the page"},
+		{Name: "dry-run", Help: "only preview, also with --yes"},
+		{Name: "yes", Help: "publish what the preview showed; needs its --token"},
+		{Name: "token", Value: "<token>", Help: "the preview's token: refused, before Steam is contacted, when the files, the item or a field changed since"},
+	},
+	Notes: []string{
+		"<mod> is a Mod folder (a path, or the name of a Mod folder in this folder, which wins over a reference) or a Mod reference; a reference needs a set-up Game Config, also for a preview",
+		"first publish: archo workshop publish <folder> --new-item, check the preview, then run the same command again with --yes --token <token>; the new item's ID is saved in the Mod's About/PublishedFileId.txt",
+		"update: archo workshop publish <folder> --note <text>, then the same with --yes --token <token>",
+		"if a first publish fails after Steam created the item, run it again without --new-item: it finishes the same item",
+		"publishing needs 64-bit Windows, a set-up Game Config with the game installed, and the Steam client running and signed in to the account that owns the game and the item; RimArcho never asks for a password. On other systems you can only preview",
+		"the first time, Steam may ask you to accept the Workshop legal agreement on the item page; the item stays hidden from others until you do",
 	},
 	Run: workshopPublishCmd,
 }
 
 func init() { register(workshopPublishCommand) }
 
-// WorkshopPublishOffline lets CLI help, bad arguments and dry runs avoid opening a
-// player database. The normal publish uses the configured environment's Steam DLL.
-func WorkshopPublishOffline(argv []string) bool {
+// PublishOffline reports a publish command line that needs no open database: help, bad
+// arguments, the maintainer's dry run, and a preview of a Mod folder.
+func PublishOffline(argv []string) bool {
 	c, rest := Find(argv)
-	if c != workshopPublishCommand {
+	if c == nil || c != workshopPublishCommand && c != monitorPublishCommand {
 		return false
 	}
 	if len(rest) > 0 && (rest[len(rest)-1] == "--help" || rest[len(rest)-1] == "-h") {
@@ -48,312 +63,345 @@ func WorkshopPublishOffline(argv []string) bool {
 	if err != nil {
 		return true
 	}
-	if _, err := publishOptions(a); err != nil {
+	if c == monitorPublishCommand {
+		_, err := monitorPublishOptions(a)
+		return err != nil || a.Bool("dry-run")
+	}
+	if _, err := modPublishOptions(a); err != nil {
 		return true
 	}
-	return a.Bool("dry-run")
+	return !confirmed(a) && publishPath(a.Pos[0], false)
 }
 
-func publishOptions(a *Args) (steamworks.PublishRequest, error) {
-	if a.Bool("mod") {
-		return modPublishOptions(a)
+// confirmed: --dry-run wins over --yes.
+func confirmed(a *Args) bool { return a.Bool("yes") && !a.Bool("dry-run") }
+
+// publishPath reports whether <mod> names a folder rather than a reference: no reference
+// has a slash. A bare word is a folder only on the command line, whose folder is known.
+func publishPath(arg string, mcp bool) bool {
+	if strings.ContainsAny(arg, `/\`) || arg == "." || arg == ".." || filepath.IsAbs(arg) {
+		return true
 	}
-	if a.Bool("exclude") {
-		return steamworks.PublishRequest{}, &UsageError{Msg: "--exclude works only with --mod"}
+	if mcp {
+		return false
 	}
-	r := steamworks.PublishRequest{Version: buildinfo.Version, Title: workshoppublish.Title, Note: a.Str("note")}
-	if v := a.Str("version"); v != "" {
-		r.Version = v
-	} else if a.Bool("version") {
-		return r, &UsageError{Msg: "--version needs X.Y.Z"}
-	}
-	if err := workshoppublish.ValidateVersion(r.Version); err != nil {
-		return r, &UsageError{Msg: err.Error()}
-	}
+	fi, err := os.Stat(filepath.Join(arg, "About", "About.xml"))
+	return err == nil && fi.Mode().IsRegular()
+}
+
+// modPublishOptions checks the flags; workshopPublishCmd adds the folder.
+func modPublishOptions(a *Args) (app.ModPublishOptions, error) {
+	var o app.ModPublishOptions
+	var r steamworks.PublishRequest
+	r.Note = a.Str("note")
 	if err := commonPublishOptions(a, &r); err != nil {
-		return r, err
+		return o, err
 	}
-	// Every publish sets the descriptions: the last line of each names the release, and
-	// the update check reads it there (17 §5.1).
-	var err error
-	if r.Description, err = descriptionFile(a, "description", workshoppublish.Description); err != nil {
-		return r, err
-	}
-	if r.Description == "" {
-		return r, &UsageError{Msg: "--description needs a file: " + workshoppublish.Description + " is absent, and the description must name the release for the update check"}
-	}
-	if zh, err := descriptionFile(a, "description-zh", workshoppublish.DescriptionZh); err != nil {
-		return r, err
-	} else if zh != "" {
-		r.Translations = []steamworks.PublishTranslation{{Language: "schinese", Description: zh}}
-	}
-	texts := []*string{&r.Description}
-	for i := range r.Translations {
-		texts = append(texts, &r.Translations[i].Description)
-	}
-	for _, d := range texts {
-		if *d = selfupdate.Stamp(*d, r.Version); len(*d) > steamworks.DescriptionMax {
-			return r, &UsageError{Msg: fmt.Sprintf("a Workshop description with its version line is %d bytes; Steam allows at most %d", len(*d), steamworks.DescriptionMax)}
+	o = app.ModPublishOptions{Item: r.ID, New: a.Bool("new-item"), Exclude: a.List("exclude"), Note: r.Note, Visibility: r.Visibility, Preview: r.Preview}
+	for flag, text := range map[string]*string{"description": &o.Description, "description-zh": &o.DescriptionZh} {
+		if a.Bool(flag) {
+			var err error
+			if *text, err = descriptionFile(a, flag, ""); err != nil {
+				return o, err
+			}
 		}
 	}
-	return r, nil
+	switch {
+	case a.Bool("show") && !slices.Contains(publishParts, a.Str("show")):
+		return o, &UsageError{Msg: "--show must be one of " + strings.Join(publishParts, ", ")}
+	case a.Bool("page") && !a.Bool("show"):
+		return o, &UsageError{Msg: "--page works only with --show"}
+	case confirmed(a) && a.Bool("show"):
+		return o, &UsageError{Msg: "--show only previews; leave out --yes"}
+	case confirmed(a) && a.Str("token") == "":
+		return o, &UsageError{Msg: "--yes needs the --token of a preview: run the command without --yes first"}
+	}
+	if a.Bool("page") {
+		if n, err := strconv.Atoi(a.Str("page")); err != nil || n < 1 {
+			return o, &UsageError{Msg: "--page must be 1 or more"}
+		}
+	}
+	return o, nil
 }
 
-// commonPublishOptions reads the flags Archo Monitor and --mod share.
-func commonPublishOptions(a *Args, r *steamworks.PublishRequest) error {
-	if a.Bool("item") {
-		id, err := workshoppublish.ParseID(a.Str("item"))
+func workshopPublishCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	mcp := IsMCP(c.Context)
+	if err := absolutePublishFiles(a, mcp); err != nil {
+		return nil, err
+	}
+	o, err := modPublishOptions(a)
+	if err != nil {
+		return nil, err
+	}
+	if o.Folder = a.Pos[0]; !publishPath(o.Folder, mcp) {
+		ix, err := c.App.Index()
 		if err != nil {
-			return &UsageError{Msg: err.Error()}
+			return nil, fmt.Errorf("finding a Mod by reference needs a set-up Game Config (a folder path does not): %w", err)
 		}
-		if id == workshoppublish.RetiredItem {
-			return &UsageError{Msg: "3835688284 is the retired RimArcho item; it cannot be published to"}
+		m, err := ix.ResolveOne(a.Pos[0])
+		if err != nil {
+			return nil, err
 		}
-		if a.Bool("new-item") {
-			return &UsageError{Msg: "--item and --new-item cannot be used together"}
-		}
-		r.ID = id
+		o.Folder = c.App.ModPath(ix, m)
 	}
-	if a.Bool("visibility") {
-		v, ok := map[string]uint32{"public": 0, "friends": 1, "private": 2, "unlisted": 3}[a.Str("visibility")]
-		if !ok {
-			return &UsageError{Msg: "--visibility must be public, unlisted, private or friends"}
+	if confirmed(a) {
+		res, err := c.App.PublishMod(c.Context, o, a.Str("token"), c.progressCtx())
+		if err != nil {
+			return nil, publishError(err, mcp)
 		}
-		r.Visibility = &v
+		return modPublishedDoc(res), nil
 	}
-	if strings.ContainsRune(r.Note, 0) || len(r.Note) > 8000 {
-		return &UsageError{Msg: "--note must be at most 8000 bytes and contain no NUL characters"}
+	p, err := c.App.PreviewModPublish(o)
+	if err != nil {
+		return nil, publishError(err, mcp)
 	}
-	if a.Bool("preview") {
-		var err error
-		if r.Preview, err = previewFile(a.Str("preview")); err != nil {
-			return err
+	if part := a.Str("show"); part != "" {
+		n := 1
+		if a.Bool("page") {
+			n, _ = strconv.Atoi(a.Str("page"))
+		}
+		return publishPartDoc(p, part, n, mcp)
+	}
+	return modPublishPreviewDoc(p, mcp), nil
+}
+
+// publishError names the flags in an error as publish_mod's parameters on MCP.
+func publishError(err error, mcp bool) error {
+	if !mcp {
+		return err
+	}
+	return errors.New(strings.NewReplacer("--new-item", "new_item=true", "--item <id>", "item=<id>", "--item ", "item=",
+		"--description", "description_file", "--preview", "image_file", "--exclude", "exclude").Replace(err.Error()))
+}
+
+// absolutePublishFiles: an agent does not know the MCP server's folder, so a relative path
+// could name another file.
+func absolutePublishFiles(a *Args, mcp bool) error {
+	if !mcp {
+		return nil
+	}
+	if p := a.Pos[0]; publishPath(p, true) && !filepath.IsAbs(p) {
+		return errors.New("mod must be an absolute folder path or a Mod reference")
+	}
+	for flag, name := range map[string]string{"description": "description_file", "description-zh": "description_zh_file", "preview": "image_file"} {
+		if a.Bool(flag) && !filepath.IsAbs(a.Str(flag)) {
+			return errors.New(name + " must be an absolute path")
 		}
 	}
 	return nil
 }
 
-// modPublishOptions: an author's own Mod. No release stamp and no default description:
-// without --description the item keeps its Steam description, as RimWorld's uploader does.
-func modPublishOptions(a *Args) (steamworks.PublishRequest, error) {
-	r := steamworks.PublishRequest{Version: "mod", Note: a.Str("note")}
-	if a.Str("mod") == "" {
-		return r, &UsageError{Msg: "--mod needs a Mod folder"}
+func modPublishedDoc(res *app.ModPublishResult) *render.Doc {
+	d, n := render.New(fmt.Sprintf("ws:%d %s published", res.ID, res.Plan.Item.Title))
+	n.KV("item", itemPage(res.ID))
+	n.KV("uploaded", fmt.Sprintf("%s, %s", render.Plural(len(res.Plan.Item.Files), "file"), render.Size(res.Plan.Item.Bytes)))
+	if v := res.Plan.Request.Visibility; v != nil {
+		n.KV("visibility", visibilityNames[*v])
 	}
-	if a.Bool("version") {
-		return r, &UsageError{Msg: "--version applies to Archo Monitor only; a Mod's version is in its About.xml"}
+	if res.Legal {
+		n.KV("action", "accept the Steam Workshop legal agreement on the item page; the item stays hidden until accepted")
 	}
-	if err := commonPublishOptions(a, &r); err != nil {
-		return r, err
+	switch {
+	case res.IDUnsaved != nil:
+		n.KV("warning", fmt.Sprintf("the item's ID could not be saved (%v): write %d in %s", res.IDUnsaved, res.ID, res.Plan.Item.IDFile))
+	case res.Plan.Item.FileID == 0 && res.Plan.First:
+		n.KV("id file", "saved to "+res.Plan.Item.IDFile)
 	}
-	var err error
-	if a.Bool("description") {
-		if r.Description, err = descriptionFile(a, "description", ""); err != nil {
-			return r, err
-		}
-	}
-	if a.Bool("description-zh") {
-		zh, err := descriptionFile(a, "description-zh", "")
-		if err != nil {
-			return r, err
-		}
-		r.Translations = []steamworks.PublishTranslation{{Language: "schinese", Description: zh}}
-	}
-	return r, nil
+	return d
 }
 
-// descriptionFile reads a description flag's file. Without the flag it reads the
-// repository's file at fallback (relative to the repository root, the working
-// directory), and "" when that is absent.
-func descriptionFile(a *Args, flag, fallback string) (string, error) {
-	path := a.Str(flag)
-	if !a.Bool(flag) {
-		if _, err := os.Stat(filepath.FromSlash(fallback)); errors.Is(err, os.ErrNotExist) {
-			return "", nil
-		}
-		path = filepath.FromSlash(fallback)
-	} else if path == "" {
-		return "", &UsageError{Msg: "--" + flag + " needs a file"}
-	}
-	fi, err := os.Stat(path)
-	if err != nil || !fi.Mode().IsRegular() {
-		return "", &UsageError{Msg: "--" + flag + ": " + path + " is not a readable file"}
-	}
-	if fi.Size() > steamworks.DescriptionMax {
-		return "", &UsageError{Msg: fmt.Sprintf("--%s: %s is %d bytes; Steam allows at most %d", flag, path, fi.Size(), steamworks.DescriptionMax)}
-	}
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return "", err
-	}
-	text := strings.TrimSpace(strings.TrimPrefix(string(b), "\uFEFF"))
-	if text == "" || strings.ContainsRune(text, 0) {
-		return "", &UsageError{Msg: "--" + flag + ": " + path + " is empty or contains NUL characters"}
-	}
-	return text, nil
+func itemPage(id uint64) string {
+	return fmt.Sprintf("https://steamcommunity.com/sharedfiles/filedetails/?id=%d", id)
 }
 
-// previewFile checks what Steam accepts as a preview: an image under 1 MB.
-func previewFile(path string) (string, error) {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".png", ".jpg", ".jpeg", ".gif":
+var visibilityNames = []string{"public", "friends", "private", "unlisted"}
+
+// Both must stay below the MCP output limit together with the rest of a preview.
+const (
+	publishListLines = 20
+	publishListBytes = 3000
+	publishPageBytes = 12 << 10
+)
+
+// publishParts are the parts --show prints in full.
+var publishParts = []string{"files", "left-out", "warnings", "description", "description-zh", "note"}
+
+func publishPart(p *app.ModPublishPlan, part string) []string {
+	var out []string
+	switch part {
+	case "files":
+		for _, f := range p.Item.Files {
+			out = append(out, fmt.Sprintf("%s  %s", lineText(f.Path), render.Size(f.Size)))
+		}
+	case "left-out":
+		for _, l := range p.Item.LeftOut {
+			out = append(out, fmt.Sprintf("%s  %s", lineText(l.Path), l.Why))
+		}
+	case "warnings":
+		for _, w := range p.Item.Warnings {
+			out = append(out, lineText(w))
+		}
+	case "description":
+		out = textLines(p.Request.Description)
+	case "description-zh":
+		for _, t := range p.Request.Translations {
+			out = append(out, textLines(t.Description)...)
+		}
+	case "note":
+		out = textLines(p.Request.Note)
+	}
+	return out
+}
+
+func textLines(s string) []string {
+	if s == "" {
+		return nil
+	}
+	return strings.Split(strings.ReplaceAll(s, "\r\n", "\n"), "\n")
+}
+
+// lineText keeps a path or a message on one line: a Linux file name may hold a line break.
+func lineText(s string) string {
+	return strings.Map(func(r rune) rune {
+		if r < ' ' || r == 0x7f {
+			return '?'
+		}
+		return r
+	}, s)
+}
+
+// publishPartDoc is one page of a part. It is Raw: the text is what Steam gets, so nothing
+// that looks like a command or a reference in it is rewritten.
+func publishPartDoc(p *app.ModPublishPlan, part string, page int, mcp bool) (*render.Doc, error) {
+	var pages []string
+	var sb strings.Builder
+	for _, l := range publishPart(p, part) {
+		if sb.Len() > 0 && sb.Len()+len(l) > publishPageBytes {
+			pages = append(pages, sb.String())
+			sb.Reset()
+		}
+		sb.WriteString(l + "\n")
+	}
+	if pages = append(pages, sb.String()); page > len(pages) {
+		return nil, &UsageError{Msg: fmt.Sprintf("there %s", pageCount(len(pages)))}
+	}
+	text := fmt.Sprintf("%s of the publish preview of %s: page %d of %d, token %s\n", part, p.Item.Title, page, len(pages), p.Token)
+	if body := pages[page-1]; body == "" {
+		text += "(none, or not sent)\n"
+	} else {
+		text += "\n" + body
+	}
+	if page < len(pages) {
+		text += "\nnext page: " + publishArg(mcp, "page", strconv.Itoa(page+1)) + "\n"
+	}
+	return &render.Doc{Raw: text}, nil
+}
+
+func pageCount(n int) string {
+	if n == 1 {
+		return "is only 1 page"
+	}
+	return fmt.Sprintf("are only %d pages", n)
+}
+
+// publishArg names an argument as this surface takes it.
+func publishArg(mcp bool, name, value string) string {
+	if mcp {
+		return strings.ReplaceAll(name, "-", "_") + "=" + value
+	}
+	return "--" + name + " " + value
+}
+
+func modPublishPreviewDoc(p *app.ModPublishPlan, mcp bool) *render.Doc {
+	item, r := p.Item, p.Request
+	d, n := render.New("preview of publishing " + item.Title + ": nothing was sent and Steam was not contacted")
+	n.KV("folder", item.Source)
+	switch {
+	case r.ID == 0:
+		n.KV("item", "would create a new RimWorld Workshop item (app 294100)")
+		n.KV("new ID", "would be saved to "+item.IDFile+", and uploaded in the copy of that file")
+	case p.First:
+		n.KV("item", fmt.Sprintf("would finish the first publish of ws:%d, which Steam already created (%s)", r.ID, itemPage(r.ID)))
 	default:
-		return "", &UsageError{Msg: "--preview must be a PNG, JPG or GIF file"}
+		n.KV("item", fmt.Sprintf("would update ws:%d (%s)", r.ID, itemPage(r.ID)))
 	}
-	abs, err := filepath.Abs(path)
-	if err != nil {
-		return "", err
+	publishFields(n.Section("Steam fields"), p, mcp)
+	files := fmt.Sprintf("files (%d, %s)", len(item.Files), render.Size(item.Bytes))
+	publishList(n, files, publishPart(p, "files"), publishArg(mcp, "show", "files"))
+	publishList(n, fmt.Sprintf("left out (%d)", len(item.LeftOut)), publishPart(p, "left-out"), publishArg(mcp, "show", "left-out"))
+	publishList(n, fmt.Sprintf("warnings (%d)", len(item.Warnings)), publishPart(p, "warnings"), publishArg(mcp, "show", "warnings"))
+	n.KV("needs", "64-bit Windows, and Steam running and signed in to the account that owns the item; the first time, accept the Workshop legal agreement on the item page")
+	n.KV("token", p.Token)
+	again := "run the same command again with --yes --token " + p.Token
+	if mcp {
+		again = "show this preview to the user and get their approval, then make the same call with confirm=true token=" + p.Token
 	}
-	fi, err := os.Stat(abs)
-	if err != nil || !fi.Mode().IsRegular() {
-		return "", &UsageError{Msg: "--preview: " + path + " is not a readable file"}
-	}
-	if fi.Size() >= 1<<20 {
-		return "", &UsageError{Msg: "--preview: Workshop preview must be smaller than 1 MB"}
-	}
-	return abs, nil
+	n.KV("to publish exactly this", again)
+	return d
 }
 
-func workshopPublishCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	if IsMCP(c.Context) {
-		return nil, fmt.Errorf("Workshop publishing is a maintainer-only CLI command")
+// publishFields says for each Steam field whether it is replaced or kept.
+func publishFields(n *render.Node, p *app.ModPublishPlan, mcp bool) {
+	r := p.Request
+	verb := "replaced by"
+	if p.First {
+		verb = "set to"
 	}
-	r, err := publishOptions(a)
-	if err != nil {
-		return nil, err
-	}
-	if a.Bool("mod") {
-		return modPublishCmd(c, a, r)
-	}
-	root, err := os.Getwd()
-	if err != nil {
-		return nil, err
-	}
-	item, err := workshoppublish.Assemble(root, r.Version, workshoppublish.Options{ID: r.ID, New: a.Bool("new-item")})
-	if err != nil {
-		return nil, err
-	}
-	r.ID, r.Tags = item.ID, item.Tags
-	r.Content, r.IDFile = item.Folder, item.IDFile
-	if r.Preview == "" {
-		r.Preview = item.Preview
-	}
-	if !a.Bool("dry-run") {
-		id, legal, err := c.App.WorkshopPublish(c.Context, r, Progress)
-		if err != nil {
-			return nil, err
-		}
-		d, n := render.New(fmt.Sprintf("ws:%d Archo Monitor published", id))
-		n.KV("version", r.Version)
-		n.KV("item", fmt.Sprintf("https://steamcommunity.com/sharedfiles/filedetails/?id=%d", id))
-		if legal {
-			n.KV("action", "accept the Steam Workshop legal agreement on the item page; the item stays hidden until accepted")
-		}
-		if a.Bool("new-item") {
-			n.KV("next", fmt.Sprintf("set updatechannel.MonitorWorkshopItem to %d and commit monitor/About/PublishedFileId.txt before building the next release (17 §5.1)", id))
-		}
-		return d, nil
-	}
-	d, n := render.New("Archo Monitor Workshop dry run: assembled and validated; Steam was not contacted")
-	n.KV("content", item.Folder)
-	n.KV("monitor", "built Mod from "+item.Monitor+" (no program, archive or checksum)")
-	n.KV("title", r.Title)
-	if r.ID == 0 {
-		n.KV("item", "would create a RimWorld Workshop item (app 294100)")
-		n.KV("new ID", "would save to "+item.IDFile)
+	n.KV("content", "all files "+verb+" the files below")
+	n.KV("title", verb+" "+r.Title)
+	n.KV("tags", "all "+verb+" "+strings.Join(r.Tags, ", "))
+	if r.Visibility == nil {
+		n.KV("visibility", "kept as it is on Steam")
 	} else {
-		n.KV("item", fmt.Sprintf("would update ws:%d", r.ID))
+		n.KV("visibility", verb+" "+visibilityNames[*r.Visibility])
 	}
-	n.KV("tags", strings.Join(r.Tags, ", ")+" (replaces all tags)")
-	visibility := "leave Steam's current/default value"
-	if r.Visibility != nil {
-		visibility = a.Str("visibility")
-	}
-	n.KV("visibility", visibility)
-	if r.Note != "" {
-		n.KV("change note", r.Note)
-	}
-	if r.Preview != "" {
-		n.KV("preview", r.Preview)
-	}
-	if r.Description != "" {
-		n.KV("description", fmt.Sprintf("%d bytes (replaces the current one), ending %q", len(r.Description), lastLine(r.Description)))
+	switch {
+	case r.Description != "":
+		publishText(n, "description", "description", verb, r.Description, mcp)
+	case p.First:
+		n.KV("description", "left empty (About.xml has none)")
+	default:
+		n.KV("description", "kept as it is on Steam")
 	}
 	for _, t := range r.Translations {
-		n.KV("description "+t.Language, fmt.Sprintf("%d bytes, set in a second update, ending %q", len(t.Description), lastLine(t.Description)))
+		publishText(n, "title and description in "+t.Language, "description-zh", verb+" the same title and, in a second update,", t.Description, mcp)
 	}
-	return d, nil
-}
-
-// modPublishCmd stages and publishes an author's own Mod (13 §4.4, --mod).
-func modPublishCmd(c *Ctx, a *Args, r steamworks.PublishRequest) (*render.Doc, error) {
-	item, err := workshoppublish.AssembleMod(a.Str("mod"), workshoppublish.ModOptions{ID: r.ID, New: a.Bool("new-item"), Exclude: a.List("exclude")})
-	if err != nil {
-		return nil, err
+	switch {
+	case p.Preview != nil:
+		n.KV("image", fmt.Sprintf("%s %s (%s)", verb, p.Preview.Path, render.Size(p.Preview.Size)))
+	case p.First:
+		n.KV("image", "none (the Mod has no About/Preview.png)")
+	default:
+		n.KV("image", "kept as it is on Steam")
 	}
-	r.ID, r.Tags, r.Title = item.ID, item.Tags, item.Title
-	r.Content, r.IDFile = item.Folder, item.IDFile
-	if r.Preview == "" {
-		r.Preview = item.Preview
-	}
-	if !a.Bool("dry-run") {
-		defer item.Remove()
-		id, legal, err := c.App.WorkshopPublish(c.Context, r, Progress)
-		if err != nil {
-			return nil, err
-		}
-		d, n := render.New(fmt.Sprintf("ws:%d %s published", id, r.Title))
-		n.KV("item", fmt.Sprintf("https://steamcommunity.com/sharedfiles/filedetails/?id=%d", id))
-		if legal {
-			n.KV("action", "accept the Steam Workshop legal agreement on the item page; the item stays hidden until accepted")
-		}
-		if a.Bool("new-item") {
-			n.KV("id file", "saved to "+item.IDFile)
-		}
-		return d, nil
-	}
-	d, n := render.New(r.Title + " Workshop dry run: staged and validated; Steam was not contacted")
-	n.KV("content", fmt.Sprintf("%s (%d files, %s, from %s)", item.Folder, item.Files, sizeText(item.Bytes), item.Source))
-	if len(item.Excluded) > 0 {
-		n.KV("left out", strings.Join(item.Excluded, ", "))
-	}
-	n.KV("title", r.Title)
-	if r.ID == 0 {
-		n.KV("item", "would create a RimWorld Workshop item (app 294100)")
-		n.KV("new ID", "would save to "+item.IDFile)
+	if r.Note == "" {
+		n.KV("change note", "empty")
 	} else {
-		n.KV("item", fmt.Sprintf("would update ws:%d", r.ID))
+		publishText(n, "change note", "note", "added:", r.Note, mcp)
 	}
-	n.KV("tags", strings.Join(r.Tags, ", ")+" (replaces all tags)")
-	visibility := "leave Steam's current/default value"
-	if r.Visibility != nil {
-		visibility = a.Str("visibility")
-	}
-	n.KV("visibility", visibility)
-	if r.Note != "" {
-		n.KV("change note", r.Note)
-	}
-	preview := "leave the item page's preview"
-	if r.Preview != "" {
-		preview = r.Preview
-	}
-	n.KV("preview", preview)
-	description := "leave the item's description"
-	if r.Description != "" {
-		description = fmt.Sprintf("%d bytes (replaces the current one)", len(r.Description))
-	}
-	n.KV("description", description)
-	for _, t := range r.Translations {
-		n.KV("description "+t.Language, fmt.Sprintf("%d bytes, set in a second update", len(t.Description)))
-	}
-	return d, nil
 }
 
-func sizeText(b int64) string {
-	if b < 1<<20 {
-		return fmt.Sprintf("%.1f KB", float64(b)/1024)
-	}
-	return fmt.Sprintf("%.1f MB", float64(b)/(1<<20))
+// publishText shows a text's size and its first lines.
+func publishText(n *render.Node, label, part, verb, text string, mcp bool) {
+	c := n.KV(label, fmt.Sprintf("%s %d bytes", verb, len(text)))
+	lines := textLines(text)
+	publishLines(c, lines, 4, 400, publishArg(mcp, "show", part))
 }
 
-func lastLine(s string) string { return s[strings.LastIndexByte(s, '\n')+1:] }
+func publishList(n *render.Node, label string, lines []string, full string) {
+	if len(lines) > 0 {
+		publishLines(n.Section(label), lines, publishListLines, publishListBytes, full)
+	}
+}
+
+// publishLines adds lines within both limits, then where the rest is.
+func publishLines(n *render.Node, lines []string, maxLines, maxBytes int, full string) {
+	for i, l := range lines {
+		if i == maxLines || len(l) > maxBytes {
+			n.Addf("… %d more (%s)", len(lines)-i, full)
+			return
+		}
+		maxBytes -= len(l)
+		n.Add(lineText(l))
+	}
+}

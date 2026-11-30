@@ -91,8 +91,10 @@ func TestToolsAndAnnotations(t *testing.T) {
 		"list_saves": "ro", "get_save": "ro", "manage_saves": "destructive",
 		// Looks (21): the writes go into RimArcho's generated Mods, each with its undo.
 		"list_looks": "ro", "manage_looks": "write",
+		// 13 §4.4: an upload through Steam, so open-world.
+		"publish_mod": "destructive",
 	}
-	openWorld := map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true}
+	openWorld := map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true, "publish_mod": true}
 	seen := map[string]bool{}
 	for _, tl := range res.Tools {
 		seen[tl.Name] = true

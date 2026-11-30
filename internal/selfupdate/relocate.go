@@ -122,7 +122,7 @@ func CopyRelease(from, to string) (swap *Swap, err error) {
 
 // ItemFiles are the release entries the published RimArcho Workshop item carries at its
 // own root (17 §5.1 Upload): Monitor's LICENSE, and the READMEs and agent skills that
-// `archo workshop publish` copies beside the zip. A release extracted into the item root
+// earlier publishes copied beside the zip. A release extracted into the item root
 // overwrites them with the same files, so cleanup there must keep them.
 var ItemFiles = []string{"README.md", "README.zh-CN.md", "LICENSE", "skills"}
 

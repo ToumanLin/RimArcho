@@ -54,9 +54,12 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "error:", err)
 		return cmds.ExitUsage
 	}
-	// Maintainer dry runs assemble local release files without creating a player home.
-	if cmds.WorkshopPublishOffline(rest) {
-		out, code := cmds.ExecuteContext(context.Background(), &app.App{}, rest)
+	// A preview of a Workshop publish from a folder, and the maintainer's dry run, never
+	// create or open the data folder; a preview only reads the record of an unfinished
+	// first publish there.
+	if cmds.PublishOffline(rest) {
+		home, _ := env.AppHome()
+		out, code := cmds.ExecuteContext(context.Background(), &app.App{Home: home}, rest)
 		if code == cmds.ExitOK {
 			io.WriteString(stdout, out)
 		} else {
@@ -203,7 +206,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 	}
 	ctx := context.Background()
 	// Ctrl+C stops a test run, or an update waiting for the other RimArcho to close.
-	if len(rest) >= 2 && rest[0] == "test" && rest[1] == "run" || rest[0] == "update" || len(rest) >= 2 && rest[0] == "workshop" && rest[1] == "publish" {
+	if len(rest) >= 2 && rest[0] == "test" && rest[1] == "run" || rest[0] == "update" || len(rest) >= 2 && (rest[0] == "workshop" || rest[0] == "monitor") && rest[1] == "publish" {
 		var stop context.CancelFunc
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt)
 		defer stop()
@@ -366,7 +369,7 @@ func openPlanFlag(argv []string) (plan string, rest []string, err error) {
 }
 
 // steamWorker runs `archo steam-worker <action> <id>…`, started by app.Workshop in the
-// Steam runtime folder. Maintainer uploads instead pass `publish <request.json>`.
+// Steam runtime folder. Uploads instead pass `publish <request.json>`.
 // It is not a listed command; the public commands live under `archo workshop`.
 func steamWorker(argv []string, stdout io.Writer) int {
 	if len(argv) > 0 && argv[0] == steamworks.Publish {

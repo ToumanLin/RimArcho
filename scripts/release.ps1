@@ -264,7 +264,7 @@ if ($GOOS -eq "windows" -and -not $PackageOnly) {
         Write-Host "  prerelease: GitHub only; no Lanzou, no Workshop"
     } else {
         Write-Host "  8. Lanzou:   ego-browser nodejs -e `"await import('$lanzou`?zip=$($zip -replace '\\', '/')')`""
-        Write-Host "  9. Workshop: $built workshop publish --version $Version --dry-run   (then without --dry-run)"
+        Write-Host "  9. Workshop: $built monitor publish --version $Version --dry-run   (then without --dry-run)"
         Write-Host " 10. Verify:   an older build's 'archo update --check' lists github, monitor and lanzou with $Version"
     }
     if ($commit -match '-dirty') { Write-Host "warning: built from a dirty tree; publish-github.ps1 refuses it. Commit and rebuild." }

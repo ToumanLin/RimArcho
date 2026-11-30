@@ -34,6 +34,9 @@ type PublishTranslation struct {
 	Description string `json:"description"`
 }
 
+// VisibilityPrivate is k_ERemoteStoragePublishedFileVisibilityPrivate.
+const VisibilityPrivate = 2
+
 // DescriptionMax is Steam's description limit in bytes (k_cchPublishedDocumentDescriptionMax).
 const DescriptionMax = 8000
 

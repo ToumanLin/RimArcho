@@ -121,5 +121,5 @@ if (-not $prerelease) {
     $zip = Join-Path $OutputDir "archo-$Version-windows-amd64.zip"
     Write-Host "next (spec 17, section 5, steps 8-10):"
     Write-Host "  ego-browser nodejs -e `"await import('file:///$(($PSScriptRoot -replace '\\', '/'))/publish-lanzou.mjs?zip=$($zip -replace '\\', '/')')`""
-    Write-Host "  $exe workshop publish --version $Version   (from $(Get-Location))"
+    Write-Host "  $exe monitor publish --version $Version   (from $(Get-Location))"
 }

@@ -380,3 +380,17 @@ func sortedKeys(m map[string]bool) []string {
 	sort.Strings(out)
 	return out
 }
+
+// AboutDescription reads <description> from a Mod folder's About.xml, trimmed ("" when
+// there is none). Decl leaves it out: it is stored for every Mod.
+func AboutDescription(dir string) string {
+	b, err := os.ReadFile(findCI(dir, "About", "About.xml"))
+	if err != nil {
+		return ""
+	}
+	root, err := parseXML(b)
+	if err != nil {
+		return ""
+	}
+	return root.str("description")
+}

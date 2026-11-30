@@ -126,6 +126,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     mod-settings apply <list file> [<package>…]  apply the Mod options a RimArcho list carries to the installed Mods (all, or the packages named); existing files are kept unless --replace
     monitor                                   Archo Monitor, the in-game companion: versions, source, place in the plan
     monitor install                           install or update the bundled Archo Monitor and add it to plans by default (19 §6)
+    monitor publish                           maintainer: publish the Archo Monitor Workshop item from the repository root, through the signed-in Steam client (17 §5.1)
     pack build <name>                         compile the workspace into a pack: checked, sorted, each mod copied without the version folders this game does not load
     pack list                                 the packs: mods, size, game version, last played
     pack launch <name>                        play a pack: link its mods into Mods/, its own list and saves, start the game
@@ -184,7 +185,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop subscribe <ref…>                 subscribe again in Steam to an unsubscribed leftover
     workshop resubscribe <ref…>               resubscribe and wait for Steam to download mods; local edits are lost (refused while the game runs)
     workshop state <ref…>                     ask Steam for item state; without Steam, show local folders with account state unknown
-    workshop publish                          publish the Archo Monitor Workshop item from the repository root (maintainer), or with --mod one of your own Mods, through the signed-in Steam client
+    workshop publish <mod>                    publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Steam running and signed in)
   references: #<id> instance, L#<id> lineage, pkg:<packageId> or the bare packageId, ws:<workshopId>, q:<n> question, src:<label> source, scan:<n>, pattern:<id> error pattern
   global flags: --env <name> (use another Game Config for this command)
 

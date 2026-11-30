@@ -10,7 +10,7 @@ import "fmt"
 // Workshop collection (exchange_list), the community data download (maintenance) and the
 // subscription sources (manage_subscriptions: Git hosts, download pages, Steam) and a
 // save fix's Workshop subscriptions (manage_saves: the Steam Web API and Steam).
-var openWorld = map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true}
+var openWorld = map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true, "publish_mod": true}
 
 func manageTools() []tool {
 	return []tool{

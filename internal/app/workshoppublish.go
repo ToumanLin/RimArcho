@@ -13,9 +13,22 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 )
 
-// WorkshopPublish is the maintainer-only upload, independent of Mod subscriptions.
-// It reuses the subscription worker's runtime and never starts the game.
+// WorkshopPublish is the maintainer's Archo Monitor upload (17 §5.1); a player's Mod goes
+// through PublishMod.
 func (a *App) WorkshopPublish(ctx context.Context, request steamworks.PublishRequest, progress func(string)) (id uint64, legal bool, err error) {
+	return a.workshopPublish(ctx, request, progress, &publishRun{})
+}
+
+// publishRun is what PublishMod needs to know of a run beside its result.
+type publishRun struct {
+	created   func(id uint64) error // called as soon as Steam created the item
+	published bool                  // the main update is on Steam (a translation can still fail)
+	uncertain bool                  // it ended without a result or a definite error
+}
+
+// workshopPublish runs one upload, independent of Mod subscriptions. It reuses the
+// subscription worker's runtime and never starts the game.
+func (a *App) workshopPublish(ctx context.Context, request steamworks.PublishRequest, progress func(string), run *publishRun) (id uint64, legal bool, err error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -30,13 +43,16 @@ func (a *App) WorkshopPublish(ctx context.Context, request steamworks.PublishReq
 		return 0, false, err
 	}
 	defer os.Remove(f.Name())
-	writeErr := json.NewEncoder(f).Encode(request)
+	enc := json.NewEncoder(f)
+	enc.SetEscapeHTML(false) // <, > and & would take six bytes each of the request's limit
+	writeErr := enc.Encode(request)
 	if err := errors.Join(writeErr, f.Close()); err != nil {
 		return 0, false, err
 	}
 	id = request.ID
 	var workerError string
-	published, done := false, false
+	var createdErr error
+	done := false
 	last := ""
 	consume := func(line string) {
 		switch {
@@ -48,7 +64,10 @@ func (a *App) WorkshopPublish(ctx context.Context, request steamworks.PublishReq
 			var flag int
 			if n, _ := fmt.Sscanf(line, "%s %d %d", &kind, &got, &flag); n == 3 && got != 0 {
 				id, legal = got, legal || flag != 0
-				published = published || kind == "PUBLISHED"
+				run.published = run.published || kind == "PUBLISHED"
+				if kind == "CREATED" && run.created != nil {
+					createdErr = run.created(id)
+				}
 				if progress != nil && kind == "CREATED" {
 					progress(fmt.Sprintf("progress: created ws:%d", id))
 				}
@@ -94,20 +113,34 @@ func (a *App) WorkshopPublish(ctx context.Context, request steamworks.PublishReq
 	default:
 		err = steamWorkerStreaming(ctx, dir, args, consume)
 	}
+	run.uncertain = err != nil
 	if workerError != "" {
 		err = errors.New(workerError)
+		run.uncertain = strings.Contains(workerError, "timed out") || strings.Contains(workerError, "call result") || strings.Contains(workerError, "while communicating")
 	}
 	if ctx.Err() != nil {
+		run.uncertain = true
 		err = fmt.Errorf("Workshop publish interrupted: %w; check the item page before retrying", ctx.Err())
 	}
-	if err == nil && (!published || !done) {
+	if err == nil && (!run.published || !done) {
+		run.uncertain = true
 		err = errors.New("Steam worker exited without confirming publication; check the item page before retrying")
 	}
-	if err != nil && id != 0 {
-		err = fmt.Errorf("%w; item: https://steamcommunity.com/sharedfiles/filedetails/?id=%d", err, id)
-		if legal {
-			err = fmt.Errorf("%w; accept the Steam Workshop legal agreement on that page; the item stays hidden until accepted", err)
-		}
+	err = withItemPage(err, id, legal)
+	if createdErr != nil && progress != nil {
+		progress(fmt.Sprintf("warning: item %d could not be recorded: %v", id, createdErr))
 	}
 	return id, legal, err
+}
+
+// withItemPage adds the item, and what is left to do on its page, to a failed upload.
+func withItemPage(err error, id uint64, legal bool) error {
+	if err == nil || id == 0 {
+		return err
+	}
+	err = fmt.Errorf("%w; item: https://steamcommunity.com/sharedfiles/filedetails/?id=%d", err, id)
+	if legal {
+		err = fmt.Errorf("%w; accept the Steam Workshop legal agreement on that page; the item stays hidden until accepted", err)
+	}
+	return err
 }

@@ -31,7 +31,12 @@ type Command struct {
 	Flags   []Flag
 	MinArgs int
 	MaxArgs int // -1 = unbounded
-	Run     func(c *Ctx, a *Args) (*render.Doc, error)
+	// Moved is added to the error of arguments the command does not take: where a use it
+	// once had is now.
+	Moved string
+	// Notes are more lines for `--help`.
+	Notes []string
+	Run   func(c *Ctx, a *Args) (*render.Doc, error)
 }
 
 // Usage renders the command's one-line usage.
@@ -204,6 +209,15 @@ func (e *UsageError) Error() string {
 }
 
 func parse(c *Command, rest []string) (*Args, error) {
+	a, err := parseArgs(c, rest)
+	var ue *UsageError
+	if c.Moved != "" && errors.As(err, &ue) {
+		ue.Msg += "\n" + c.Moved
+	}
+	return a, err
+}
+
+func parseArgs(c *Command, rest []string) (*Args, error) {
 	a := &Args{flags: map[string][]string{}}
 	for i := 0; i < len(rest); i++ {
 		w := rest[i]
@@ -413,6 +427,12 @@ func CommandHelp(c *Command) *render.Doc {
 				l += "  " + f.Help
 			}
 			fl.Add(l)
+		}
+	}
+	if len(c.Notes) > 0 {
+		notes := root.Section("notes")
+		for _, l := range c.Notes {
+			notes.Add(l)
 		}
 	}
 	return d

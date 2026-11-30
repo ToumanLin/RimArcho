@@ -6,12 +6,12 @@ package mcp
 // when needed. TestInitialContextBudget keeps this small.
 
 // Instructions is sent to the client at initialisation.
-const Instructions = `RimArcho knows one RimWorld installation: every mod instance, the plans (named mod lists; one is current), Defs, simulated Patches, Harmony patches, Player.log error clusters and decompiled C#. Tools return outline text; its references (#id, L#id, pkg:, ws:, def:Type/name, p:<hex>, log:E<n>, r:<n>, pattern:<id>) pass straight to other tools. Results are capped at 24 KB: narrow with mod=, target=, a cluster or a pattern instead of all=true.
+const Instructions = `RimArcho knows one RimWorld installation: every mod instance, the plans (named mod lists; one is current), Defs, simulated Patches, Harmony patches, Player.log error clusters and decompiled C#. Tools return outline text; its references (#id, L#id, pkg:, ws:, def:Type/name, p:<hex>, log:E<n>, r:<n>, pattern:<id>) pass straight to other tools. Results cap at 24 KB: narrow with mod=, target=, a cluster or a pattern instead of all=true.
 Start with status. For a game error or crash, read guide topic=diagnose before concluding: it says how to classify the error, which tool gives which evidence and how to report. In short: analyze_log (text= for a pasted log), then analyze_log cluster=E<n>; a patcher or a mentioned mod is not the cause without further evidence, and with no source the cause is undecided.
 Editing tools act on the current plan and never touch the game until save_loadout or launch_game. Never edit Workshop files in place: pin_mod first, edit the copy, then test_run it. Rebuild code with dotnet build only, never csc (guide topic=rebuild).
-Tools marked destructive (save_loadout, launch_game, manage_plans, manage_packs, resolve_identity, manage_hidden, manage_library, manage_subscriptions, manage_textures, manage_saves, repair_links, maintenance) write game or mod files, start the game or are hard to undo: show the dry run where there is one and ask the player before the real call.
-The player's management tools (packs, subscriptions, library actions, textures, looks, memory estimate, maintenance, identity, hidden mods, links, player data, save actions, uninstall preview) are served only by archo mcp --tools all; otherwise use the archo CLI (guide topic=<tool name> gives the command).
-guide topic=<tool name> gives a tool's full reference (every action, parameter details, an example call and output); guide alone lists the other topics: errors (kinds the workflow does not cover), plans, words (what the interface calls things, for talking to the player).`
+Tools marked destructive (save_loadout, launch_game, manage_plans, manage_packs, resolve_identity, manage_hidden, manage_library, manage_subscriptions, manage_textures, manage_saves, repair_links, maintenance, publish_mod) write game or mod files, start the game or are hard to undo: show the dry run where there is one and ask the player before the real call.
+The player's management tools (packs, subscriptions, library actions, textures, looks, memory estimate, maintenance, identity, hidden mods, links, player data, save actions, publishing, uninstall preview) are served only by archo mcp --tools all; otherwise use the archo CLI (guide topic=<tool name> gives the command).
+guide topic=<tool name> gives a tool's full reference (every action, parameter details, an example call and output); guide alone lists the other topics: errors (kinds the workflow does not cover), plans, words (interface names, for talking to the player).`
 
 const descGuide = `Read-only help: a tool's full reference (topic=<tool name>: every action, parameter details, an example call and output) or a workflow (diagnose, errors, plans, rebuild, words). No topic lists them.`
 
@@ -96,6 +96,8 @@ const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ co
 const descManageSubscriptions = `Mods RimArcho installs and updates itself (Git repositories, download pages, Workshop items via SteamCMD): list, add url=…, check (finds updates, installs nothing), update, remove. dry_run=true first for add, update and remove, and ask. Items the Steam client keeps: manage_library.`
 
 const descTextures = `Convert mods' PNG textures to DDS next to them for lighter loading and less video memory (the PNGs stay): status (read-only estimate), optimize, clean. optimize: dry_run=true first and ask; refused while a game runs.`
+
+const descPublishMod = `Publish or update the user's own Mod on the Steam Workshop. A call previews and contacts nobody. Show the user the preview and get their approval before calling with confirm=true and its token: the token proves what is sent, not consent. Any change is refused. Windows, Steam signed in.`
 
 const descUninstall = `Preview what uninstalling RimArcho would delete, move or keep (read-only). No tool uninstalls: that is the player's decision alone.`
 

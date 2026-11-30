@@ -1,4 +1,5 @@
-// Package workshoppublish assembles the maintainer's Archo Monitor Workshop item (17 §5.1).
+// Package workshoppublish assembles Workshop uploads: the maintainer's Archo Monitor item
+// (17 §5.1) and players' own Mods (13 §4.4). Each has its own content rules.
 package workshoppublish
 
 import (
@@ -203,9 +204,7 @@ func Assemble(root, version string, o Options) (*Item, error) {
 // CheckContent refuses a folder that holds anything but a Mod: a program (.exe), an archive
 // or checksum (.zip, .sha256, .tar.gz, .gz), or a .dll outside a game version's Assemblies
 // folder. Steam removed item 3835688284 for carrying a program (17 §5.1).
-func CheckContent(folder string) error { return checkContent(folder, "the Archo Monitor Mod") }
-
-func checkContent(folder, what string) error {
+func CheckContent(folder string) error {
 	var bad []string
 	err := filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
@@ -231,7 +230,7 @@ func checkContent(folder, what string) error {
 		return err
 	}
 	if len(bad) > 0 {
-		return fmt.Errorf("the Workshop item may hold only %s, but the staging folder has %s", what, strings.Join(bad, ", "))
+		return fmt.Errorf("the Workshop item may hold only the Archo Monitor Mod, but the staging folder has %s", strings.Join(bad, ", "))
 	}
 	return nil
 }

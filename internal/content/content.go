@@ -395,3 +395,20 @@ func OtherXML(root string, folders []string, sub string) []Asset {
 	})
 	return out
 }
+
+// DeclaredFolders lists the folders a LoadFolders.xml names for any game version and under
+// any condition, as written, each once ("" is the Mod itself).
+func DeclaredFolders(loadFoldersXML string) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, entries := range parseLoadFolders(loadFoldersXML) {
+		for _, e := range entries {
+			if !seen[e.folder] {
+				seen[e.folder] = true
+				out = append(out, e.folder)
+			}
+		}
+	}
+	sort.Strings(out)
+	return out
+}
