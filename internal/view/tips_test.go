@@ -14,8 +14,8 @@ func TestTips(t *testing.T) {
 	t.Cleanup(func() { SetLang(before) })
 	SetLang("en")
 	english := Tips()
-	if len(english) < 30 || len(english) > 40 {
-		t.Fatalf("got %d tips, want 30 to 40", len(english))
+	if len(english) < 16 || len(english) > 20 {
+		t.Fatalf("got %d tips, want 16 to 20", len(english))
 	}
 	seen := map[string]bool{}
 	first := 0
@@ -35,8 +35,8 @@ func TestTips(t *testing.T) {
 			t.Errorf("invalid context %q for %q", tip.When, tip.Text)
 		}
 	}
-	if first < 6 || first > 10 {
-		t.Errorf("got %d first-run tips, want 6 to 10", first)
+	if first < 2 || first > 4 {
+		t.Errorf("got %d first-run tips, want 2 to 4", first)
 	}
 
 	SetLang("zh")

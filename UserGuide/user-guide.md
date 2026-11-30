@@ -232,7 +232,7 @@ Open **lists** (`shift+4`). The editor has three areas plus details:
 | Enable at… / move to… a position or after a Mod | `m` | Drag within Enabled |
 | Move down / up one row (ten rows) | `J` / `K` (`alt+J` / `alt+K`) | |
 | Stage, or put back from Staging | `t` | Drag to Staging |
-| Stage everything enabled / put everything back | `T` | |
+| Stage everything enabled; with Staging focused (`3`), put everything back | `T` | |
 | Switch to another copy of the Mod | `x` | |
 | Tags / note | `g` / `n` | |
 | Sort | `S` | **sort** |
@@ -264,7 +264,7 @@ Filters apply to Enabled and Disabled together; Staging has its own search.
 
 ### Staging: set Mods aside without losing their place
 
-Staging is for troubleshooting and for preparing. Select a batch of suspects, press `t`, test the smaller list, then focus Staging and press `T`: every Mod returns to its remembered position. Staging lives only in RimArcho and is never written to the game.
+Staging is for troubleshooting and for preparing. Select a batch of suspects, press `t`, test the smaller list, then press `3` to focus Staging and `T`: every Mod returns to its remembered position. Staging lives only in RimArcho and is never written to the game.
 
 ### Undo and history
 
@@ -738,7 +738,7 @@ Run `archo` (or `archo tui`) in a terminal. It opens the current list's editor w
 | `PgUp` / `PgDn` | Move a page in a list; scroll the details when they have focus |
 | `shift+↑/↓`, `ctrl+space` | Select a range; select one more |
 | `space` | Enable / disable / put back |
-| `t` / `T` | Stage or put back; stage all or put all back |
+| `t` / `T` | Stage or put back; stage everything enabled, or with Staging focused (`3`) put everything back |
 | `m`, `J` / `K` | Move to a position or after a Mod; move down / up |
 | `g` | Tags |
 | `enter`, `ctrl+w` | Details; Workshop page |
@@ -917,7 +917,7 @@ It never unsubscribes Workshop items or removes your ordinary Mods and saves. If
 
 **A Mod update broke my game.** **updates** → find the Mod (**Affects launch**) → open its changes. To keep playing, **lock this version** of a copy that still works (or switch to an older copy with `x`), or disable it and stage its dependants with `t`. Check **can it run** and launch.
 
-**Find the Mod that causes an error.** Open **game log**, pick the first source error, read its evidence. If unclear, stage half the suspects (`t`), launch, compare; put them back with `T`. Undo restores everything.
+**Find the Mod that causes an error.** Open **game log**, pick the first source error, read its evidence. If unclear, stage half the suspects (`t`), launch, compare; put them back with `3`, then `T`. Undo restores everything.
 
 **Keep a long playthrough safe from updates.** Make a pack of the list (**create a pack…**). It has its own saves and never changes. Or lock the few Mods you care about.
 
