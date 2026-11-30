@@ -100,7 +100,7 @@ func TestAnotherListsResetQuestion(t *testing.T) {
 	e.MustRun("plan", "use", "other")
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
 	it := otherQuestion(t, e)
-	if it == nil || !strings.HasPrefix(it.Title, "list default: RimArcho kept your list") || len(it.Actions) != 2 || !strings.Contains(it.Why, "launching this list is not stopped") {
+	if it == nil || !strings.HasPrefix(it.Title, "list default: RimArcho kept your list") || len(it.Actions) != 2 || !strings.Contains(it.Why, "Launching this list is not stopped") {
 		t.Fatalf("card %+v", it)
 	}
 	if b, err := view.BuildBoard(e.App); err != nil || b.Reset != nil {

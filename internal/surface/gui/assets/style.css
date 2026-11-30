@@ -720,6 +720,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need .acts .btn.option { border: var(--hairline) solid var(--line); background: var(--card); color: var(--fg); height: auto; min-height: 26px; padding: 3px 10px; white-space: normal; text-align: left; justify-content: flex-start; max-width: 100%; flex: 0 1 auto; }
 .need .acts .btn.option:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 .need:not(.cur) .btn kbd { display: none; }
+/* the buttons wrap beside the evidence and the flag, which keep the right edge together */
+.need-foot > .acts { flex: 1 1 0; }
 .need-foot > .ev-line { margin-left: auto; justify-content: flex-end; }
 /* the flag (js/reportmark.js, 16 §2.4): last on the foot, quiet until the item is pointed at,
    picked or the flag has the focus */
