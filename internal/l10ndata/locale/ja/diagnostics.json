@@ -294,7 +294,7 @@
   "indexing def references": "Defの参照をインデックス中",
   "duplicate key in a dictionary": "辞書のキーが重複しています",
   "duplicate think-node keys": "思考ノードのキーが重複しています",
-  "edit the mod's files (lock its version first)": "MODのファイルを修正する（先にバージョンを固定してください）",
+  "edit the mod's files (back up this version first)": "MODのファイルを修正する（先にこのバージョンをバックアップしてください）",
   "elsewhere": "別の場所",
   "enable a provider if one is found, or check the mod's Workshop requirements": "提供元のMODが見つかれば有効にするか、ワークショップで必要条件を確認してください",
   "enable the missing dependency": "不足している依存MODを有効化",

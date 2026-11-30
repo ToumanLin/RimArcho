@@ -14,12 +14,12 @@ import (
 // updates (16 §2.9, §9.1): three simple lists. 1 the sources (enter checks one, K every
 // one with mods); 2 the updates waiting for the player (u updates one, U every one shown —
 // the dry run first, then a background task, refused while a game runs; Del removes the
-// subscription; p locks this version first; ctrl+w opens the source page); 3 the change
+// subscription; p backs up this version first; ctrl+w opens the source page); 3 the change
 // history: one row per mod with what its changes mean, by tier — the current plan's mods
 // since that plan was last played (a: the whole library); new and gone mods are one summary
 // row; older changes follow by day. enter expands a row (the grouped summary, then every
 // fact), i shows its raw file list. ctrl+w opens the Workshop change notes, ctrl+o the
-// folder, S sorts, D goes to Can it run for dependencies, p locks this version (twice: it
+// folder, S sorts, D goes to Can it run for dependencies, p backs up this version (twice: it
 // copies files), Del removes a subscription RimArcho keeps. + (or a paste) goes to add a subscription;
 // tab / shift+tab go to the other pages of Mod library.
 
@@ -128,7 +128,7 @@ func (c *chState) build() {
 			c.rows = append(c.rows, chRow{text: "  " + r.Name + "  " + T("removed from the Workshop"), kind: chGone, gone: r, key: k})
 			if c.open[k] {
 				add("    "+T("The author deleted the Workshop page or made it private; your installed copy still works, but Steam will never update it."), chDim)
-				add("    "+T("After unsubscribing, you cannot download it again; keep this version to hold on to it."), chDim)
+				add("    "+T("After unsubscribing, you cannot download it again. To keep it, back up this version first."), chDim)
 			}
 		}
 	}
@@ -310,7 +310,7 @@ func (m *model) changesKey(s string) tea.Cmd {
 	return m.changesListKey(s, r, mod)
 }
 
-// armLock arms p to lock this version of the mod ref (a copy in the lock library);
+// armLock arms p to back up this version of the mod ref (a copy in the lock library);
 // prompt is the armed line, which on a change row names the updated version.
 func (m *model) armLock(ref, prompt, name string) tea.Cmd {
 	return m.arm("p", prompt, func(m *model) tea.Cmd {
@@ -359,7 +359,7 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 			return m.openLibraryInstance(g.ID), true
 		}
 		if s == "p" {
-			return m.armLock(g.Ref, Tf("p again locks this version of %s (a copy in the lock library)", g.Name), g.Name), true
+			return m.armLock(g.Ref, Tf("p again backs up this version of %s (a copy in the lock library)", g.Name), g.Name), true
 		}
 	}
 	if s == "l" {
@@ -373,7 +373,7 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 	if pend != nil {
 		switch s {
 		case "p":
-			return m.armLock(pend.Ref, Tf("p again locks this version of %s (a copy in the lock library)", pend.Name), pend.Name), true
+			return m.armLock(pend.Ref, Tf("p again backs up this version of %s (a copy in the lock library)", pend.Name), pend.Name), true
 		case "ctrl+w":
 			return m.openSource(pend), true
 		}
@@ -451,7 +451,7 @@ func (m *model) changesListKey(s string, r *chRow, mod *modchanges.Row) tea.Cmd 
 		}
 	case "p":
 		if has(mod, modchanges.ActLock) {
-			return m.armLock(mod.Ref, Tf("p again keeps the updated version of %s; later updates do not change it", mod.Mod), mod.Mod)
+			return m.armLock(mod.Ref, Tf("p again backs up the updated version of %s; later updates do not change the backup", mod.Mod), mod.Mod)
 		}
 	}
 	return nil
@@ -558,14 +558,14 @@ func (m *model) changesPairs() [][2]string {
 	case r.kind == chSource:
 		pairs = append(pairs, [2]string{"enter", T("check this source")})
 	case r.kind == chGone:
-		pairs = append(pairs, [2]string{"enter", T("open")}, [2]string{"p", T("keep this version")}, [2]string{"l", T("show in the mod library")})
+		pairs = append(pairs, [2]string{"enter", T("open")}, [2]string{"p", T("backup this version")}, [2]string{"l", T("show in the mod library")})
 	case r.kind == chPending:
 		later = append(later, [2]string{"l", T("show in the mod library")})
 		pairs = append(pairs, [2]string{"u", T("update subscription")})
 		if r.pend.Kind != app.LibWorkshop {
 			pairs = append(pairs, [2]string{"Del", T("remove subscription")})
 		}
-		later = append(later, [2]string{"p", T("keep this version first")})
+		later = append(later, [2]string{"p", T("backup this version first")})
 		if r.pend.Opens != "" {
 			later = append(later, [2]string{"ctrl+w", T("open the source page")})
 		}

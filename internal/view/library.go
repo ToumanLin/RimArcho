@@ -155,9 +155,9 @@ func (e *OpenPages) Error() string { return e.Msg }
 const (
 	LibEnable    = OpAdd       // addcurrent list
 	LibRemove    = OpRemove    // disable in every list
-	LibPin       = OpPin       // locked version
+	LibPin       = OpPin       // backup this version
 	LibPinUpdate = OpPinUpdate // update to the Workshop version
-	LibUnpin     = OpUnpin     // unlock
+	LibUnpin     = OpUnpin     // stop using this backup
 	LibUnhide    = OpUnhide    // restore
 	LibUnsub     = OpUnsub     // unsubscribe, through the Steam client
 	LibDelete    = OpDelete    // delete (to the recycle bin)

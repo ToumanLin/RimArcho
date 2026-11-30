@@ -50,9 +50,9 @@ const (
 	OpFolder    = "folder"     // open the folder
 	OpWorkshop  = "workshop"   // open the Workshop page
 	OpSteam     = "steam"      // Steam client page
-	OpPin       = "pin"        // lock this one
+	OpPin       = "pin"        // backup this version
 	OpPinUpdate = "pin-update" // update to the Workshop version
-	OpUnpin     = "unpin"      // unlock
+	OpUnpin     = "unpin"      // stop using this backup
 	OpMove      = "move"       // move into the lock library
 	OpUnhide    = "unhide"     // unhide
 	OpResub     = "resubscribe"
@@ -117,7 +117,7 @@ func opLabel(code string) string {
 		OpSeparate: T("do not list as a copy"),
 		OpFolder:   T("open the folder"), OpWorkshop: T("open the Workshop page"),
 		OpSteam: T("steam page"),
-		OpPin:   T("keep this version"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop keeping this version"),
+		OpPin:   T("backup this version"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
 		OpMove: T("move into the lock library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
 		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
 		OpTextures: T("convert textures to DDS"), OpTexClean: T("remove the converted textures"),
@@ -213,7 +213,7 @@ type copyFacts struct {
 
 	plans, live, workshop, own, linked, loadable, url bool
 	// another manager's link into the game (RimCrow `_Link_`) is not a copy: no copy
-	// actions (separate, keep this version, textures), whatever the page (04 §1.3)
+	// actions (separate, backup this version, textures), whatever the page (04 §1.3)
 	foreign bool
 	// a Mod RimArcho generates (app.IsGenerated): no action on its folder or identity, which
 	// the app refuses (16 §2.9 "Generated Mods"); the plan ops, tags, a note and open stay

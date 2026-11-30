@@ -294,7 +294,7 @@
   "indexing def references": "индексация ссылок Def",
   "duplicate key in a dictionary": "повторяющийся ключ в словаре",
   "duplicate think-node keys": "повторяющиеся ключи узлов дерева мышления",
-  "edit the mod's files (lock its version first)": "изменить файлы мода (сначала закрепите версию)",
+  "edit the mod's files (back up this version first)": "изменить файлы мода (сначала создайте резервную копию этой версии)",
   "elsewhere": "на другой странице",
   "enable a provider if one is found, or check the mod's Workshop requirements": "включите поставщика, если он найден, или проверьте требования мода в Мастерской",
   "enable the missing dependency": "включить недостающую зависимость",

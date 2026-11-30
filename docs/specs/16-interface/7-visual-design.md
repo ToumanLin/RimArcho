@@ -184,7 +184,7 @@ English UI text is the translation lookup key, so changing it also requires chan
 | Instance | This one, another copy, N copies | this one, another copy | instance, Instance |
 | Lineage | Copies of same Mod | copies of the same mod | Lineage |
 | Copy | Only copies made by RimArcho in the lock library or a pack | copy | calling original Workshop installation a copy |
-| pin / unpin / pin --update | Keep this version / stop keeping this version / update the locked version; retain the old copy, and show locked version as the source | keep this version / stop keeping this version / update the locked version | pin, lock, including other tools' pins |
+| pin / unpin / pin --update | Backup this version / stop using this backup / update the locked version; retain the old copy, and show locked version as the source | backup this version / stop using this backup / update the locked version (in a sentence: back up) | keep this version, pin, lock, including other tools' pins |
 | scan / analyze | Re-read the Mod folders / check the list's problems again | rescan / check again; nothing else | scan again, read the mods, check the files again, rescan the mod folders |
 | Upstream changed after lock | Newer version, use Workshop version | a newer version is out | upstream, original updated, use original; original means Core and DLC |
 | library move-to-locked | Move into lock library | move into the lock library | collect into lock library, back up locked version |

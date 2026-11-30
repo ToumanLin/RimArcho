@@ -294,7 +294,7 @@
   "indexing def references": "Def 참조 색인 중",
   "duplicate key in a dictionary": "딕셔너리의 중복 키",
   "duplicate think-node keys": "사고 노드 키 중복",
-  "edit the mod's files (lock its version first)": "모드 파일 수정(먼저 버전 잠금)",
+  "edit the mod's files (back up this version first)": "모드 파일 수정(먼저 이 버전 백업)",
   "elsewhere": "다른 곳",
   "enable a provider if one is found, or check the mod's Workshop requirements": "제공하는 모드를 찾으면 활성화하거나, 모드의 창작마당 요구 사항을 확인하세요",
   "enable the missing dependency": "빠진 의존성 활성화",

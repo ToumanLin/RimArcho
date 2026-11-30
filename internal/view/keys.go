@@ -153,7 +153,7 @@ func (k keyRows) formKeys(page string) []KeyRow {
 			r("ctrl+o", "open the location"),
 			r("D", "see dependencies (can it run)"),
 			r("S", "sort the list"),
-			r("p", "keep this version (dry run first)"),
+			r("p", "backup this version (dry run first)"),
 			r("esc", "show every mod"),
 		)
 	}

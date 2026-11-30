@@ -39,7 +39,7 @@ var fixWords = map[string]string{
 	"enable-dependency": "enable the missing dependency",
 	"reorder":           "change the load order",
 	"update":            "update the mods involved",
-	"local-fix":         "edit the mod's files (lock its version first)",
+	"local-fix":         "edit the mod's files (back up this version first)",
 	"ignore":            "usually safe to ignore",
 	"new-game":          "start a new save",
 }

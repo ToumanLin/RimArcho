@@ -177,7 +177,7 @@ Other managers, such as RimCrow, rename `About/About.xml` to `About.xml.disabled
 | Category | Action | Command | Writes |
 | --- | --- | --- | --- |
 | Locked version | See differences | `archo mod <instance> --diff <instance>` | None |
-| Locked version | Unlock | `archo unpin <instance> [--dry-run]` | Rename the Workshop About.xml.disabled to About.xml; swap the copy to the Workshop version in the current plan if present; retain the copy |
+| Locked version | Use the Workshop version | `archo unpin <instance> [--dry-run]` | Rename the Workshop About.xml.disabled to About.xml; swap the copy to the Workshop version in the current plan if present; retain the copy |
 | Unsubscribed residue | Move to recycle bin | `archo trash <instance> [--dry-run]` | Recycle the whole folder |
 | Unsubscribed residue | Resubscribe | `archo workshop subscribe <instance> [--dry-run]` | No file writes; subscribe through the Steam client, which downloads the Mod (11 §2) |
 | Individually hidden | Keep hidden | `archo problems ignore <p:ref>` | Write only to the RimArcho database (the existing ignore mechanism expires on Mod changes, 05 §4.2) |

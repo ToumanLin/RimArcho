@@ -819,7 +819,7 @@ func (b *changeBuilder) rowActions(r *Row, m *store.Mod, kinds map[string]bool, 
 		r.Actions = append(r.Actions, Action{ActSort, tx.T("sort"), "S"})
 	}
 	if kinds[identity.EvUpdated] && m != nil && m.Status == identity.Live && m.Kind.WorkshopLike() && b.locks[r.ID] == nil && r.InPlan {
-		r.Actions = append(r.Actions, Action{ActLock, tx.T("keep this updated version"), "p"})
+		r.Actions = append(r.Actions, Action{ActLock, tx.T("backup this updated version"), "p"})
 	}
 }
 

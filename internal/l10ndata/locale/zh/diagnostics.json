@@ -294,7 +294,7 @@
   "indexing def references": "正在为 Def 引用建索引",
   "duplicate key in a dictionary": "字典里有重复的键",
   "duplicate think-node keys": "思考树节点的键重复",
-  "edit the mod's files (lock its version first)": "改 Mod 的文件（先锁定版本）",
+  "edit the mod's files (back up this version first)": "改 Mod 的文件（先备份这个版本）",
   "elsewhere": "不在这一页",
   "enable a provider if one is found, or check the mod's Workshop requirements": "找到提供这些内容的 Mod 后启用它，或去工坊核对前置要求",
   "enable the missing dependency": "启用缺少的前置",

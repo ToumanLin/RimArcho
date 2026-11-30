@@ -70,7 +70,7 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 交接 | handoff |  | 07 §2; SteamCMD credit replacement |
 | 交接锁 | handoff lock |  | Coordinates replacement and launch. |
 | 加载顺序 | load order |  |  |
-| 解除锁定 | unpin | stop keeping this version | Keep unpin as the command name; zh UI `不再保留这个版本`. |
+| 解除锁定 | unpin | stop using this backup | Keep unpin as the command name; zh UI `不再使用这个备份`. It switches the current list back to the Workshop copy; the backup's files stay. |
 | 可选依赖 | optional dependency |  |  |
 | 列表 | list |  | The player's name for a plan; preserve the UI wording in quotations. |
 | 强连通分量 | strongly connected component |  |  |
@@ -84,7 +84,7 @@ The domain/UI distinction follows [03 §1](specs/03-environments-and-sources.md#
 | 上游 | upstream |  | Use the source's actual name when quoting the UI. |
 | 社区规则 | community rule |  |  |
 | 锁定版本 | locked version |  | A separate instance in the same lineage. |
-| 锁定这个版本 | pin | keep this version | Keep pin as the command name; zh UI `保留这个版本`, ja `このバージョンを残す`. |
+| 锁定这个版本 | pin | backup this version | Keep pin as the command name; zh UI `备份这个版本`, ja `このバージョンをバックアップ`. The copy goes to the lock library and the current list switches to it. In a sentence the verb is "back up". |
 | 替代规则 | replacement rule |  |  |
 | 停用 | disable |  | Disable an entry without deleting its files. |
 | 拓扑排序 | topological sort |  |  |

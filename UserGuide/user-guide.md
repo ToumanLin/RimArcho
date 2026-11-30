@@ -525,7 +525,7 @@ Columns: Name, Size, State, Source and Used in; add Updated, Version, Author, Ta
 
 The library does not change lists: it is for looking after the files. File actions, each with a preview and a warning when lists use the copy:
 
-- **lock this version**, **update to the Workshop version**, **unlock**, **move into the lock library**;
+- **backup this version**, **update to the Workshop version**, **stop using this backup**, **move into the lock library**;
 - **unhide**, **resubscribe**, **unsubscribe**, **move to the recycle bin**;
 - **check for updates**, **update subscription**, **remove subscription**, **open download page**;
 - **remove the converted textures**;
@@ -537,11 +537,11 @@ Keys: `enter` details, `C` changes, `g` tags, `n` note, `R` rescan, `ctrl+o` / `
 
 ### Locking a version
 
-**lock this version** keeps a Mod exactly as it is now, whatever the Workshop does later. RimArcho copies it into its lock library and switches the current list to that copy (undoable); other lists keep the Workshop version. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version** (a new locked copy; the old one, with any edits you made, is kept). **unlock** switches the list back to the Workshop copy without deleting the locked one.
+**backup this version** keeps a Mod exactly as it is now, whatever the Workshop does later. RimArcho copies it into its lock library and switches the current list to that copy (undoable); other lists keep the Workshop version. When the Workshop version changes, RimArcho tells you and lets you compare before you **update to the Workshop version** (a new locked copy; the old one, with any edits you made, is kept). **stop using this backup** switches the current list back to the Workshop copy without deleting the backup.
 
 ### Hidden Mods
 
-Some managers hide a Mod by renaming its `About.xml` to `About.xml.disabled`. RimArcho tells apart a Workshop original hidden behind a locked copy, the leftover of an unsubscribed item, and a Mod hidden on purpose, and offers the fitting action: compare, **unlock**, **unhide**, **resubscribe**, keep hidden, or recycle.
+Some managers hide a Mod by renaming its `About.xml` to `About.xml.disabled`. RimArcho tells apart a Workshop original hidden behind a locked copy, the leftover of an unsubscribed item, and a Mod hidden on purpose, and offers the fitting action: compare, **use the workshop version**, **unhide**, **resubscribe**, keep hidden, or recycle.
 
 ### Tags and the Tag manager
 
@@ -576,13 +576,13 @@ Merge and delete ask first and cannot be undone with `u`. Tags, notes and aliase
 | **update all** | `U` |
 | update this one | `u` |
 | **add a subscription** | `+` |
-| Lock first (keep the current version) | `p` |
+| **backup this version first** | `p` |
 | The changed files | `i` |
 | Dependencies / sort | `D` / `S` |
 | Source page / folder | `ctrl+w` / `ctrl+o` |
 | **show in the mod library** | `l` |
 
-A safe update: read the impact, lock the current version first if you are mid-playthrough, update, read the preview, then check the list again.
+A safe update: read the impact, back up the current version first if you are mid-playthrough, update, read the preview, then check the list again.
 
 Automatic checks only look; they never install Mod updates. Updates wait while the game runs. **update all** queues Git and SteamCMD Mods as one batch and Steam Mods as one request to Steam. A Workshop item that was removed or made private keeps working locally, but RimArcho warns that unsubscribing may lose it for good.
 
@@ -915,7 +915,7 @@ It never unsubscribes Workshop items or removes your ordinary Mods and saves. If
 
 **Set up a new list from scratch.** **all lists** → **new / import** → **an empty list** → **create and edit**. Search, `space` to enable, `S` to sort, `F` on **can it run** to fill in dependencies, then `L` in the editor starts the game.
 
-**A Mod update broke my game.** **updates** → find the Mod (**Affects launch**) → open its changes. To keep playing, **lock this version** of a copy that still works (or switch to an older copy with `x`), or disable it and stage its dependants with `t`. Check **can it run** and launch.
+**A Mod update broke my game.** **updates** → find the Mod (**Affects launch**) → open its changes. To keep playing, use **backup this version** on a copy that still works (or switch to an older copy with `x`), or disable it and stage its dependants with `t`. Check **can it run** and launch.
 
 **Find the Mod that causes an error.** Open **game log**, pick the first source error, read its evidence. If unclear, stage half the suspects (`t`), launch, compare; put them back with `3`, then `T`. Undo restores everything.
 
