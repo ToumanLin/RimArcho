@@ -23,7 +23,7 @@ const (
 	FormLine    = "line"    // one line
 	FormChoice  = "choice"  // one of Choices
 	FormCheck   = "check"   // a box: "yes" when ticked
-	FormFinding = "finding" // a Can it run item's ID, picked from the current ones
+	FormFinding = "finding" // a Can it run item's ID, picked from the current ones, or a game log cluster's (log:<file>:<cluster>, 16 §2.10)
 	FormMod     = "mod"     // a Mod's packageId or Workshop ID
 	FormURL     = "url"     // one line, a link
 	FormFixes   = "fixes"   // lines of "code → wording": a reference number (ctrl+\) and the fix

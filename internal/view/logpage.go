@@ -44,6 +44,42 @@ type LogRow struct {
 	// Line is the first line, normalised: it finds this cluster from a reading whose ids
 	// differ (the running game's items, whose clusters are numbered as they arrive).
 	Line string `json:"line,omitempty"`
+	// Mod is the first attributed Mod's name without its role: the page groups by it
+	// ("" when nothing is attributed).
+	Mod string `json:"mod,omitempty"`
+	// Related: the Can it run items about that Mod (RelateLogRows), each a link from the
+	// cluster's details.
+	Related []Related `json:"related,omitempty"`
+	// Finding is the ID the cluster's report flag files it under (LogFinding).
+	Finding string `json:"finding,omitempty"`
+	modID   string
+}
+
+// logRelatedMax is how many Can it run items one cluster links to.
+const logRelatedMax = 3
+
+// RelateLogRows gives each cluster the Can it run items about its first attributed Mod: a
+// dependency that Mod needs, or a shared-log hint about it (16 §2.10; the same match as
+// relateNeeds). n is Can it run as last built; nil leaves the rows as they are.
+func RelateLogRows(p *LogPage, n *Needs) {
+	if p == nil || n == nil {
+		return
+	}
+	for i := range p.Rows {
+		row := &p.Rows[i]
+		if row.modID == "" {
+			continue
+		}
+		for j := range n.Items {
+			o := &n.Items[j]
+			if len(row.Related) == logRelatedMax {
+				break
+			}
+			if needAbout(o, row.modID) {
+				row.Related = append(row.Related, Related{ID: o.ID, Text: needLine(*o)})
+			}
+		}
+	}
 }
 
 // LogPage is one analysed log.
@@ -236,7 +272,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 	var prev *logs.Phase
 	first := true
 	for _, lc := range r.Clusters {
-		row := LogRow{ID: lc.ID, Class: logClassTitle(lc.Class), Code: lc.Class, Count: lc.Count, Spans: LogSpans(lc.First.Message, 240), Cluster: lc.ID, Line: lineKey(lc.First.Message), Info: logs.Informational(lc.Class)}
+		row := LogRow{ID: lc.ID, Class: logClassTitle(lc.Class), Code: lc.Class, Count: lc.Count, Spans: LogSpans(lc.First.Message, 240), Cluster: lc.ID, Line: lineKey(lc.First.Message), Info: logs.Informational(lc.Class), Finding: LogFinding(path, lc.ID)}
 		if r.HasPhases && (first || !samePhase(prev, lc.Phase)) {
 			row.PhaseStart = phaseLabel(lc.Phase, a.Loc)
 		}
@@ -261,6 +297,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 			if m := st.Ix.ByID[at.Instance]; m != nil {
 				name = m.DisplayName()
 			}
+			row.Mod, row.modID = name, at.Instance
 			row.Mods = Tf("%s (%s)", name, T(at.Role))
 			if len(lc.Attr) > 1 {
 				row.Mods += Tf(" +%d", len(lc.Attr)-1)

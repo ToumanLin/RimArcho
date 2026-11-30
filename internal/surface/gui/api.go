@@ -1804,6 +1804,7 @@ func (s *API) logPageRead(path string) (*view.LogPage, error) {
 		return s.live.Companion(p) != nil
 	}
 	p, err := view.BuildLogPageLive(r, readState, path, nil, followed)
+	view.RelateLogRows(p, s.feedbackNeeds())
 	if err == nil && p.Report != nil {
 		s.logShown.Store(p.Report)
 	}

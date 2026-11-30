@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -87,7 +88,7 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 	}
 	loaded := st != nil && st.Ix != nil && st.Ix.Env != nil
 	if f := strings.TrimSpace(o.Finding); f != "" {
-		out.Sections = append(out.Sections, feedback.Section{Key: "finding", Heading: Tf("the diagnosis %s", f), Lines: scrub(feedbackFinding(n, f))})
+		out.Sections = append(out.Sections, feedback.Section{Key: "finding", Heading: Tf("the diagnosis %s", f), Lines: scrub(feedbackFinding(a, st, n, f))})
 	}
 	if len(o.Refs) > 0 {
 		var lines []string
@@ -194,7 +195,10 @@ func feedbackProblems(n *Needs) []string {
 
 // feedbackFinding is the chosen diagnosis as Can it run shows it; an ID not there (one
 // RimArcho missed, or gone since) is said as it is.
-func feedbackFinding(n *Needs, id string) []string {
+func feedbackFinding(a *app.App, st *app.LoadoutState, n *Needs, id string) []string {
+	if strings.HasPrefix(id, LogFindingPrefix) {
+		return feedbackLogCluster(a, st, id)
+	}
 	if n != nil {
 		for _, it := range n.Items {
 			if it.ID != id {
@@ -221,6 +225,55 @@ func feedbackFinding(n *Needs, id string) []string {
 		}
 	}
 	return []string{T("not on Can it run now")}
+}
+
+// LogFindingPrefix starts the diagnosis ID of a game log cluster, "log:Player.log:E3": the
+// flag on the Game log page's cluster details reports it (16 §2.10).
+const LogFindingPrefix = "log:"
+
+// LogFinding is the diagnosis ID of cluster id in the log at path.
+func LogFinding(path, id string) string {
+	return LogFindingPrefix + filepath.Base(path) + ":" + id
+}
+
+// feedbackLogCluster is the cluster a report names, as the Game log page shows it: its
+// kind, count and first line, then who it is attributed to and why.
+func feedbackLogCluster(a *app.App, st *app.LoadoutState, ref string) []string {
+	file, id, ok := strings.Cut(strings.TrimPrefix(ref, LogFindingPrefix), ":")
+	gone := []string{T("not in the game log now")}
+	if !ok || st == nil || st.Ix == nil || st.Ix.Env == nil {
+		return gone
+	}
+	for _, f := range playerLogFiles(a, st) {
+		if !strings.EqualFold(filepath.Base(f.Path), file) {
+			continue
+		}
+		r, err := a.AnalyzeLog(f.Path)
+		if err != nil {
+			return []string{err.Error()}
+		}
+		for _, lc := range r.Clusters {
+			if lc.ID != id {
+				continue
+			}
+			out := []string{"id: " + ref, fmt.Sprintf("kind: %s  ×%d", lc.Class, lc.Count), truncateRunes(SpanText(LogSpans(lc.First.Message, 400)), 400)}
+			for _, at := range lc.Attr {
+				name := at.Instance
+				if m := st.Ix.ByID[at.Instance]; m != nil {
+					name = m.DisplayName() + "  " + m.PackageID
+				}
+				out = append(out, strings.TrimSpace("attributed to: "+name+"  ("+at.Role+")"))
+				for _, e := range at.Evidence {
+					out = append(out, "  "+e)
+				}
+			}
+			if lc.Confidence != "" {
+				out = append(out, strings.TrimSpace("confidence: "+lc.Confidence+"  "+lc.Why))
+			}
+			return out
+		}
+	}
+	return gone
 }
 
 // feedbackMod is the installed Mod a report about outdated data names, by packageId or

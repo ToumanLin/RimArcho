@@ -769,6 +769,20 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .ltabs { padding: 8px 8px 2px; }
 .ltabs .seg { max-width: 100%; }
 .ltabs .seg button { overflow: hidden; text-overflow: ellipsis; }
+/* the errors in the log's order or grouped by Mod (16 §2.10): the switch at the right of the
+   list's tabs or heading; a group's heading is the Mod and its total */
+.ltabs { display: flex; align-items: center; gap: 8px; }
+.ltabs > .seg:first-child { min-width: 0; }
+.lgroup { margin-left: auto; flex: none; }
+.logs .col-head:has(> .lgroup), .logs .col-head:has(> .log-flag) { display: flex; align-items: center; gap: 6px; }
+.logs .col-head:has(> .lgroup) { padding-top: 5px; padding-bottom: 4px; }
+.log-group { display: flex; align-items: center; gap: 8px; }
+.log-group .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fg-2); font-weight: 600; }
+.log-group .num { font-variant-numeric: tabular-nums; }
+/* the picked cluster's report flag and its links to Can it run */
+.logs .col-head:has(> .log-flag) { padding-top: 4px; padding-bottom: 3px; }
+.log-flag { margin-left: auto; }
+.log-rel { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; }
 .mhead { display: flex; align-items: center; gap: 6px; padding: 4px 10px 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mhead .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
 .lrow .time { color: var(--muted); font-size: 12px; flex: none; }
@@ -3720,9 +3734,7 @@ button.msw-val:hover { background: var(--pill); }
 .cbar-fill .c-k0 { background: var(--log); }
 .cbar-fill .c-k1 { background: color-mix(in srgb, var(--log) 60%, var(--card)); }
 .cbar-fill .c-k2 { background: color-mix(in srgb, var(--log) 30%, var(--card)); }
-/* V4: a count's quiet bar beside it, and step meters (likelihood, severity) */
-.cmark { display: inline-block; width: 80px; height: 4px; border-radius: var(--r-sm); background: var(--line-2); overflow: hidden; vertical-align: middle; }
-.cmark i { display: block; height: 100%; background: var(--log); border-radius: var(--r-sm); }
+/* V4: step meters (likelihood, severity) */
 .smeter { display: inline-flex; gap: 2px; align-items: center; vertical-align: middle; border-radius: var(--r-sm); outline-offset: 2px; }
 .smeter i { display: block; width: 6px; height: 8px; background: var(--line); }
 .smeter i.on { background: var(--accent); }
@@ -3730,7 +3742,6 @@ button.msw-val:hover { background: var(--pill); }
 .smeter.lvl-medium i.on { background: var(--amber); }
 .smeter.lvl-low i.on { background: var(--muted); }
 .pcard .pnext .pmeter { display: inline-flex; align-items: center; gap: 6px; margin-left: 8px; white-space: nowrap; vertical-align: middle; } .pcard .pnext .pct { color: var(--muted); font-size: 12px; }
-.lrow .top .cmark { margin-left: 2px; }
 /* V5: installed / not installed, and a destination's + − ↕ marks (as .sv-mcount) */
 .sbar-row { display: grid; grid-template-columns: minmax(60px, 1fr) auto auto; align-items: center; column-gap: 12px; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .sbar { display: flex; gap: 2px; height: 8px; border-radius: var(--r-sm); overflow: hidden; background: var(--pill); }

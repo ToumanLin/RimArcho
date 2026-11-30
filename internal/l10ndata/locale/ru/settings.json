@@ -461,5 +461,6 @@
   "send the timings of slow checks": "отправлять время медленных проверок",
   "sent, thank you": "отправлено, спасибо",
   "slow check": "медленная проверка",
-  "what is sent": "что отправляется"
+  "what is sent": "что отправляется",
+  "not in the game log now": "сейчас этого нет в журнале игры"
 }

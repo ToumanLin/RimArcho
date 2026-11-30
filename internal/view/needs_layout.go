@@ -64,23 +64,28 @@ func relateNeeds(items []Need) {
 		subj := lg.Mods[0]
 		for j := range items {
 			o := &items[j]
-			if o.Into != "" {
-				continue
-			}
-			hit := false
-			switch o.Section {
-			case SectionBreak:
-				hit = strings.HasPrefix(o.code, "dep.") && slices.ContainsFunc(o.RequiredBy, func(r ModOwner) bool { return r.ID == subj })
-			case SectionHint:
-				hit = slices.Contains(o.Mods, subj)
-			}
-			if !hit {
+			if !needAbout(o, subj) {
 				continue
 			}
 			o.Related = append(o.Related, Related{ID: lg.ID, Text: Tf("in the last run: %s", needLine(*lg))})
 			lg.Related = append(lg.Related, Related{ID: o.ID, Text: Tf("related: %s", needLine(*o))})
 		}
 	}
+}
+
+// needAbout: o is a left-column item about the Mod subj: a dependency subj needs (dep.*'s
+// RequiredBy) or a shared-log hint about it. Items merged into another are not.
+func needAbout(o *Need, subj string) bool {
+	if o.Into != "" {
+		return false
+	}
+	switch o.Section {
+	case SectionBreak:
+		return strings.HasPrefix(o.code, "dep.") && slices.ContainsFunc(o.RequiredBy, func(r ModOwner) bool { return r.ID == subj })
+	case SectionHint:
+		return slices.Contains(o.Mods, subj)
+	}
+	return false
 }
 
 func needLine(n Need) string {

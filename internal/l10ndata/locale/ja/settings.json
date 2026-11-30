@@ -461,5 +461,6 @@
   "send the timings of slow checks": "遅いチェックの所要時間を送る",
   "sent, thank you": "送りました。ありがとうございます",
   "slow check": "遅いチェック",
-  "what is sent": "送る内容"
+  "what is sent": "送る内容",
+  "not in the game log now": "現在のゲームログにはありません"
 }

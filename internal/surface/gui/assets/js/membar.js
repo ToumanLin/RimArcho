@@ -124,17 +124,6 @@ export function countBar(c, max, cls = "") {
   return row;
 }
 
-// countMark: a quiet bar beside a printed count, scaled to the largest of its list. The number
-// is printed, so the bar is decoration: hidden from assistive technology and not focusable.
-export function countMark(n, max) {
-  const s = el("span", "cmark");
-  s.setAttribute("aria-hidden", "true");
-  const f = el("i");
-  f.style.width = (max > 0 ? Math.max(2, (n / max) * 100) : 0) + "%";
-  s.append(f);
-  return s;
-}
-
 // stepMeter: value of max as filled steps (V4's likelihood in ten, severity in three); a
 // meter named by the sentence it stands for. The number of filled steps carries the value,
 // so it reads without colour.

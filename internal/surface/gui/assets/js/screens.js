@@ -24,7 +24,7 @@ import { initNeedText, needText, needParts, evidenceMark } from "./needtext.js";
 import { logSizeBadge, coverageMark } from "./logcleanup.js";
 import { reportMark } from "./reportmark.js";
 import { getChoices } from "./credit.js";
-import { memBars, countBar, countMark, stepMeter, visTip, diskMeter } from "./membar.js";
+import { memBars, countBar, stepMeter, visTip, diskMeter } from "./membar.js";
 import { setVersionRunner } from "./versionwarnings.js";
 import { folderFolds, headMeters, settingValue } from "./folderfolds.js";
 import { drawSettings, openingGroup } from "./settingspage.js";
@@ -501,6 +501,7 @@ export async function needs(keepCursor, shellRead = false) {
   orderNeeds();
   drawNeeds();
   read.finish();
+  if (N.want) { const id = N.want; N.want = ""; jumpTo(id); }
   if (!data.memory?.estimated || data.memory?.stale) refreshMemoryEstimate(read);
 }
 
@@ -1079,6 +1080,13 @@ function setCur(ci, i) {
   markNeeds();
 }
 
+// openNeedsAt opens Can it run with the cursor on item id, lit for a moment (the game log's
+// links to the items about a cluster's Mod, 16 §2.10).
+export function openNeedsAt(id) {
+  N.want = id;
+  ui.go("needs");
+}
+
 // jumpTo: the item an other column's link names; it lights up for a moment (16 §5).
 function jumpTo(id) {
   for (const ci of [0, 1]) {
@@ -1348,7 +1356,29 @@ function markAgain(b) {
 // ---- game log (16 §2.10) and Mod library › Updates (16 §2.9) ----
 // tab: 0 the Player.log clusters, 1 the companion log's entries (mcur, open: their cursor
 // and the entries whose details are open).
-const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "" };
+const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "", byMod: false, liveAt: 0, liveErrors: -1 };
+
+// logRows: the Player.log clusters in the order shown. Grouped by Mod (16 §2.10), the Mod
+// with the most occurrences comes first and clusters nobody is named for come last; each
+// group's first row carries its heading (group: the Mod, its total). L.cur indexes this.
+let rowsOf = null, rowsOut = [];
+function logRows() {
+  const rows = (L.page && L.page.rows) || [];
+  if (!L.byMod) return rows;
+  if (rowsOf === rows) return rowsOut;
+  const groups = new Map();
+  for (const r of rows) {
+    const k = r.mod || "";
+    if (!groups.has(k)) groups.set(k, { mod: k, n: 0, rows: [] });
+    const g = groups.get(k);
+    g.n += r.count || 0; g.rows.push(r);
+  }
+  const order = [...groups.values()].sort((a, b) => !a.mod - !b.mod || b.n - a.n);
+  rowsOut = [];
+  for (const g of order) g.rows.forEach((r, i) => rowsOut.push({ ...r, group: i ? null : { mod: g.mod || T("unknown source"), n: g.n } }));
+  rowsOf = rows;
+  return rowsOut;
+}
 
 // logPage keeps the page's head and gives a fresh body below it, and its actions.
 function logPage(name, title, ...right) {
@@ -1425,6 +1455,8 @@ export async function gameLog(path, open = false) {
   L.error = "";
   L.pending = "";
   L.loading = !(L.page && L.page.path && (L.page.path === path || !path));
+  // a re-read of the shown log (the game appended to it): the cursor stays on its cluster
+  const kept = L.loading ? null : logRows()[L.cur];
   const read = beginPageRead("log", { replace: L.loading, label: "reading the log…", retry: () => gameLog(path, true) });
   const current = read.current;
   let p;
@@ -1451,13 +1483,21 @@ export async function gameLog(path, open = false) {
     L.cur = 0;
     L.tab = L.tabPick ?? (isArcho(p.monitor) ? 1 : 0);
   }
+  const same = !!L.page && L.page.path === p.path;
   L.tabPick = null;
   L.page = p;
   L.path = p.path;
   L.loading = false;
+  L.liveAt = Date.now(); L.liveErrors = S.live?.running ? S.live.errors : -1;
+  // the log grew: the picked cluster's text is shown as it was and read again behind it
+  if (same && p.live) for (const d of L.detail.values()) d.stale = true;
+  if (same && kept) {
+    const i = logRows().findIndex((r) => (kept.line ? r.line === kept.line : r.cluster === kept.cluster));
+    if (i >= 0) L.cur = i;
+  }
   if (L.target || L.targetLine) {
     // the running game's items carry the cluster's first line: their ids are not the page's
-    const rows = p.rows || [];
+    const rows = logRows();
     let i = L.target ? rows.findIndex(r => r.cluster === L.target) : -1;
     if (i < 0 && L.targetLine) i = rows.findIndex(r => r.line === L.targetLine);
     if (i >= 0) L.cur = i;
@@ -1530,8 +1570,7 @@ function drawGameLog() {
   if (L.tab === 1) monitorRows(scroll, mon);
   else {
     if (!(p.rows || []).length) scroll.append(el("div", "empty-state", "✓ " + T(p.notice ? "no errors in the analysed sections" : "no errors in this log")));
-    const rows = p.rows || [];
-    const most = rows.reduce((m, r) => Math.max(m, r.count || 0), 0); // the ×count bars' scale (V4)
+    const rows = logRows();
     L.cur = Math.min(L.cur, Math.max(0, rows.length - 1));
     L.list = virtualRows(scroll, rows.length, (i) => {
       const r = rows[i];
@@ -1548,13 +1587,13 @@ function drawGameLog() {
       if (r.count > 1) count.title = Tf("repeated %d times", r.count);
       top.append(chip, count);
       if (r.mods) top.append(el("span", "mods", r.mods));
-      top.querySelector(".count")?.after(countMark(r.count, most));
       const message = logText(r);
       message.id = row.id + "-message";
       row.setAttribute("aria-labelledby", message.id);
       body.append(top, message);
       row.append(ic, body);
       row.onclick = () => { L.cur = i; markLog(true, true); };
+      if (L.byMod) return r.group ? groupRow(row, r.group) : row;
       return phaseRow(row, r.phaseStart);
     }, L.views[0]);
   }
@@ -1584,6 +1623,20 @@ function drawGameLog() {
   area(det, null, () => { list.classList.remove("focus"); det.classList.add("focus"); det.querySelector(".scroll").focus(); });
   area(ana, null, () => { if (!ana.hidden) ana.querySelector(".scroll").focus(); });
   if (!list.querySelector(".ltabs")) { list.prepend(el("div", "col-head", "")); list.firstChild.append(el("span", "anum", "1"), T("the errors")); }
+  // the Player.log clusters as the log has them, or grouped by the Mod named for them
+  if (L.tab === 0 && (p.rows || []).some((r) => r.mod)) {
+    const g = seg([T("in order"), T("by Mod")], L.byMod ? 1 : 0, (i) => {
+      const at = logRows()[L.cur];
+      // the rows change places: the list's measured heights and scroll are not kept
+      L.list?.destroy(); L.list = null; L.views[0] = null;
+      L.byMod = i === 1;
+      if (at) L.cur = Math.max(0, logRows().findIndex((r) => r.cluster === at.cluster));
+      drawGameLog();
+      markLog(); // the picked cluster moved: bring it into view
+    });
+    g.classList.add("lgroup");
+    (list.querySelector(".ltabs") || list.querySelector(".col-head")).append(g);
+  }
   det.prepend(el("div", "col-head", "")); det.firstChild.append(el("span", "anum", "2"), T("the log text"));
   scroll.scrollTop = L.views[L.tab]?.scrollTop || 0;
   markLog(true);
@@ -1725,6 +1778,38 @@ function phaseRow(row, label) {
   return wrap;
 }
 
+// groupRow: a Mod's heading over its first cluster when the errors are grouped by Mod: the
+// name and the occurrences of all its clusters.
+function groupRow(row, g) {
+  const wrap = el("div", "log-phase-row");
+  const head = el("div", "log-phase log-group");
+  head.append(el("span", "name", g.mod), el("span", "num", "\u00d7" + g.n));
+  wrap.append(head, row);
+  return wrap;
+}
+
+// setLogTools: what the picked cluster offers beside its text (16 §2.10): the report flag in
+// the card's heading ("this is wrong": Feedback on a wrong diagnosis, the cluster filled
+// in), and above the text a link to each Can it run item about the Mod named for it.
+function setLogTools(r) {
+  const det = $("#screen .detail-card");
+  if (!det) return;
+  det.querySelector(".log-flag")?.remove();
+  det.querySelector(".log-rel")?.remove();
+  const head = det.querySelector(".col-head");
+  if (!r || !head) return;
+  if (r.finding) { const f = reportMark({ finding: r.finding }); f.classList.add("log-flag"); head.append(f); }
+  if (r.related?.length) {
+    const box = el("div", "log-rel");
+    for (const x of r.related) {
+      const b = el("button", "need-rel", "\u2192 " + x.text);
+      b.onclick = () => openNeedsAt(x.id);
+      box.append(b);
+    }
+    head.after(box);
+  }
+}
+
 const canOpenMonitor = (m) => !!(m.details || m.cluster || m.only);
 function toggleMonitor(i) {
   const m = L.page?.monitor?.entries[i];
@@ -1746,18 +1831,26 @@ function toggleMonitor(i) {
 
 // toCluster shows a Player.log cluster in the errors tab.
 function toCluster(id) {
-  const i = ((L.page && L.page.rows) || []).findIndex((r) => r.cluster === id);
+  const i = logRows().findIndex((r) => r.cluster === id);
   L.tab = 0;
   if (i >= 0) L.cur = i;
   drawGameLog();
   markLog();
 }
 
+const LIVE_LOG_EVERY = 5000;
+
 // logLive refreshes the companion section from the live tracker (pollLive's 2 s tick,
 // while the game runs): only what changed since the section the page has (new counts, new
 // entries), or the whole section when it cannot be merged.
 export async function logLive() {
   if (S.screen !== "log" || !L.page || !L.page.path) return;
+  // the Player.log tab of the log the game writes: read it again when the run's error count
+  // moved, at most every LIVE_LOG_EVERY (the analysis reads only the appended lines)
+  if (L.page.live && L.tab === 0 && !L.loading && !L.pending && S.live?.errors !== L.liveErrors && Date.now() - L.liveAt >= LIVE_LOG_EVERY) {
+    L.liveAt = Date.now();
+    return gameLog(L.page.path);
+  }
   const path = L.page.path, epoch = S.screenSeq, seq = L.seq;
   const rev = (L.page.monitor && L.page.monitorRev) || 0;
   let d;
@@ -1788,6 +1881,7 @@ function markLog(keepScroll, now = false) {
   if (L.tab === 1) {
     const mon = L.page && L.page.monitor;
     const m = mon && mon.entries[at];
+    setLogTools(m && m.cluster ? (L.page.rows || []).find((r) => r.cluster === m.cluster) : null);
     if (!m) { box.innerHTML = ""; box.append(el("div", "empty-state", T("pick an entry on the left"))); return; }
     if (!m.cluster) {
       const why = m.only ? Tf("only in %s: the game had stopped writing Player.log", mon.label) : T("no matching error in Player.log");
@@ -1796,15 +1890,21 @@ function markLog(keepScroll, now = false) {
     }
     id = m.cluster;
   } else {
-    const r = L.page && L.page.rows && L.page.rows[at];
+    const r = logRows()[at];
+    setLogTools(r);
     if (!r) { box.innerHTML = ""; box.append(el("div", "empty-state", T("pick an error on the left"))); return; }
     id = r.cluster;
   }
   // a new run rewrites the same file with other clusters under the same ids
   const k = L.page.path + "|" + id + "|" + ((L.page.rows || []).find(r => r.cluster === id)?.line || "");
-  if (L.detail.has(k)) { const d = L.detail.get(k); return showLines(box, d.lines, d.card); }
-  box.innerHTML = "";
-  box.append(shimmer(T("loading…"), 8));
+  const had = L.detail.get(k);
+  if (had) {
+    showLines(box, had.lines, had.card);
+    if (!had.stale) return;
+  } else {
+    box.innerHTML = "";
+    box.append(shimmer(T("loading…"), 8));
+  }
   clearTimeout(detailTimer);
   L.want = k;
   const env = L.env, seq = L.seq;
@@ -1816,7 +1916,11 @@ function markLog(keepScroll, now = false) {
     } catch (e) { lines = [errText(e)]; }
     if (L.env !== env || L.seq !== seq) return;
     L.detail.set(k, { lines, card });
-    if (S.screen === "log" && L.want === k) showLines($("#screen .detail-card .scroll"), lines, card);
+    if (S.screen !== "log" || L.want !== k) return;
+    // a newer reading of the text already shown keeps where it was scrolled
+    const shown = $("#screen .detail-card .scroll"), top = had && shown ? shown.scrollTop : 0;
+    showLines(shown, lines, card);
+    if (top && shown) shown.scrollTop = top;
   }, now ? 0 : 90); // a click asks at once; keys moving the cursor wait until it rests
 }
 
@@ -1957,7 +2061,7 @@ export function logsKey(e) {
       if (k === "Enter" && it && (!e.target.closest?.("button, .path-copy") || e.target.closest?.(".log-disclosure"))) { e.preventDefault(); return toggleMonitor(L.mcur); }
       return;
     }
-    const n = (L.page && L.page.rows && L.page.rows.length) || 0;
+    const n = logRows().length;
     const m = n ? moveIn(L.cur, n, k) : null;
     if (m != null) { e.preventDefault(); L.cur = m; return markLog(); }
     return;
