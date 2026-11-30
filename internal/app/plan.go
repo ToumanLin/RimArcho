@@ -31,6 +31,8 @@ type PlanInfo struct {
 	// Enabled is the list's place in the enable history: 1 for the most recently enabled,
 	// 0 when never enabled (16 §2.1).
 	Enabled int
+	// Reset: its reset question is open (07 §4.3). Only Plans sets it.
+	Reset bool
 }
 
 // CurrentPlan returns the environment's current plan, creating the first one from
@@ -55,9 +57,17 @@ func (a *App) Plans() ([]*PlanInfo, error) {
 	}
 	cur := a.Store.CurrentPlanID(st.Ix.Env.ID)
 	enabled := a.enableRanks()
+	// Answered from the state read above. A record that cannot be read only costs the mark
+	// here: a save or launch refuses and says why.
+	asked := map[int64]bool{}
+	if qs, err := a.ResetQuestions(st); err == nil {
+		for _, q := range qs {
+			asked[q.Plan.ID] = true
+		}
+	}
 	var out []*PlanInfo
 	for _, p := range ps {
-		pi := &PlanInfo{Plan: p, Current: p.ID == cur, Open: p.ID == st.Plan.ID, Versions: a.Store.VersionCount(p.ID), LastPlayed: a.Store.LastPlanLaunch(p.ID), Enabled: enabled[p.ID]}
+		pi := &PlanInfo{Plan: p, Current: p.ID == cur, Open: p.ID == st.Plan.ID, Versions: a.Store.VersionCount(p.ID), LastPlayed: a.Store.LastPlanLaunch(p.ID), Enabled: enabled[p.ID], Reset: asked[p.ID]}
 		if pi.Open {
 			pi.Entries = len(st.List)
 		} else if ws, err := a.Store.Workspace(p.ID); err != nil {

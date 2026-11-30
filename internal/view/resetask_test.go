@@ -131,3 +131,64 @@ func otherQuestion(t *testing.T, e *testkit.Env) *view.Need {
 	}
 	return nil
 }
+
+// Listing the plans marks an open question, the open plan's or another's, without a read of
+// its own: with stored reads, which never synchronize, a new change to the file stays
+// unseen, the marks are still right, and the next ordinary read still reports the change.
+func TestPlanRowsMarkTheQuestionWithoutSyncing(t *testing.T) {
+	t.Parallel()
+	e := b8Env(t)
+	e.MustRun("save")
+	marks := func() map[string]bool {
+		t.Helper()
+		rows, err := view.PlanRows(e.App)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out := map[string]bool{}
+		for _, r := range rows {
+			out[r.Name] = r.Reset
+		}
+		return out
+	}
+	db := e.App.Store
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := func() string {
+		t.Helper()
+		mcs, err := db.ModsConfigStateAt(st.Ix.Env.UserDataRoot)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(mcs.Seen)
+	}
+	stored := func(want bool) {
+		t.Helper()
+		defer e.App.UseStoredWorkspace()()
+		before, versions := seen(), db.VersionCount(st.Plan.ID)
+		if got := marks(); got["default"] != want {
+			t.Fatalf("marks %v, want default %v", got, want)
+		}
+		if seen() != before || db.VersionCount(st.Plan.ID) != versions {
+			t.Fatal("the rows synchronized ModsConfig.xml")
+		}
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	stored(false) // no record yet
+	if now, err := e.App.Loadout(); err != nil || len(now.Notices) == 0 {
+		t.Fatalf("the ordinary read lost its notice: %v", err)
+	}
+	stored(true)
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "brrainz.harmony")
+	stored(true) // the new change is not read, and the question stays
+	if now, err := e.App.Loadout(); err != nil || len(now.Notices) == 0 {
+		t.Fatalf("the second change lost its notice: %v", err)
+	}
+	e.MustRun("plan", "new", "other", "--from", "current")
+	e.MustRun("plan", "use", "other")
+	if got := marks(); !got["default"] || got["other"] {
+		t.Fatalf("marks %v", got)
+	}
+}

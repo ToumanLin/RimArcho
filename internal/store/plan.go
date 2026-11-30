@@ -149,6 +149,14 @@ func (s *Store) DeletePlan(id int64) error {
 // ResetKey is the meta key of a plan's reset question (07 §4.3 "Reset").
 func ResetKey(plan int64) string { return fmt.Sprintf("external-reset:%d", plan) }
 
+// HasResets: some plan has a reset record. One lookup by key, so nothing else is read for
+// the question while there is none.
+func (s *Store) HasResets() (bool, error) {
+	var has bool
+	err := s.DB.QueryRow(`SELECT EXISTS(SELECT 1 FROM meta WHERE key>='external-reset:' AND key<'external-reset;' AND value<>'')`).Scan(&has)
+	return has, err
+}
+
 // CurrentPlanID is the plan the environment's commands act on (0 when none is set).
 func (s *Store) CurrentPlanID(envID string) int64 {
 	var id int64

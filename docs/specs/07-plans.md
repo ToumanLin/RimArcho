@@ -287,6 +287,8 @@ Several plans and environments can share one ModsConfig.xml (the default user da
 - **Settled another way:** checking out the outside version, an import that replaces the list, a write, or deleting the plan leaves no stale question. A plan edited until it equals the outside list has nothing to ask; undoing that edit brings the question back.
 - Lists that earlier versions already replaced are not changed. An earlier RimArcho opens this data and ignores the record; once it saves the plan or records an outside change, the record no longer applies.
 
+**Reading:** `Store.HasResets`, one key lookup, comes first: without a record, `App.ResetQuestions` reads nothing else. It never loads or synchronizes a list. `App.Plans` marks the plans it lists (`PlanInfo.Reset`) from the state it has already read, so listing plans needs no second read. `Plans` itself still reads the list as before, which can synchronize ModsConfig.xml.
+
 **Every writer of a game's ModsConfig.xml:**
 
 | Writer | While the question is open |

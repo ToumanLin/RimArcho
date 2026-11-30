@@ -268,8 +268,12 @@ func (a *App) ResetQuestion(st *LoadoutState) (*ResetQuestion, error) {
 	return a.resetQuestion(st, st.Plan, st.List)
 }
 
-// ResetQuestions lists the open questions of every plan, st's first.
+// ResetQuestions lists the open questions of every plan, st's first. It never loads or
+// synchronizes a list, and reads nothing from st while no plan has a record.
 func (a *App) ResetQuestions(st *LoadoutState) ([]*ResetQuestion, error) {
+	if has, err := a.Store.HasResets(); err != nil || !has {
+		return nil, err
+	}
 	var out []*ResetQuestion
 	if q, err := a.ResetQuestion(st); err != nil {
 		return nil, err
