@@ -2,6 +2,7 @@ package modsec
 
 import (
 	"bytes"
+	"context"
 	"html"
 	"io"
 	"io/fs"
@@ -81,6 +82,9 @@ type Cache interface {
 	PutDLL(d *DLL)
 	Mod(key string) (*Report, bool)
 	PutMod(key string, r *Report)
+	Part(key string) (*Part, bool) // a Mod's scan cut short
+	PutPart(key string, p *Part)
+	DropPart(key string)
 }
 
 var (
@@ -117,88 +121,39 @@ var reTextPrefilter = regexp.MustCompile(`(?i)://|discord\.gg|qq|t\.me/`)
 // ScanMod reads the Mod folder dir: every DLL (by content, through c), every file that is a
 // program or hides one, and the XML texts with links. key names the folder's content (the
 // snapshot): a report under key is returned without reading the folder. c may be nil.
-func ScanMod(dir, key string, c Cache) (*Report, error) {
+//
+// When ctx ends, ScanMod returns ctx's error at once, even while a file or folder read is
+// stuck (that read is left behind; it shares nothing with the scan). It stores no report
+// then, only a Part under key: the next ScanMod goes on after the last file read.
+func ScanMod(ctx context.Context, dir, key string, c Cache) (*Report, error) {
 	if r, ok := Cached(key, c); ok {
 		return r, nil
 	}
-	r := &Report{Version: Version}
-	if real, err := filepath.EvalSymlinks(dir); err == nil {
-		dir = real
-	}
-	var xmlTotal int64
-	err := filepath.WalkDir(dir, func(p string, e fs.DirEntry, err error) error {
-		if err != nil {
-			if p == dir {
-				return err
-			}
-			r.incomplete("unreadable: " + rel(dir, p))
-			return nil
+	s := newModScan(ctx, key, c)
+	real, err := await(ctx, func() string {
+		if real, err := filepath.EvalSymlinks(dir); err == nil {
+			return real
 		}
-		name := e.Name()
-		if e.IsDir() {
-			if p != dir && (name == ".git" || name == ".svn" || name == ".rimarcho") {
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		if !e.Type().IsRegular() {
-			return nil
-		}
-		r.Files++
-		if r.Files > maxEntries {
-			r.incomplete("more than 200,000 files: the rest not read")
-			return filepath.SkipAll
-		}
-		info, err := e.Info()
-		if err != nil {
-			return nil
-		}
-		r.Bytes += info.Size()
-		rp := rel(dir, p)
-		ext := strings.ToLower(filepath.Ext(name))
-		switch {
-		case ext == ".dll":
-			r.dll(p, rp, info.Size(), c)
-		case programExt[ext] != "":
-			r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: "program", Detail: strings.TrimPrefix(ext, ".")})
-		case scriptExt[ext]:
-			r.Programs = append(r.Programs, script(p, rp))
-		case shortcutExt[ext]:
-			h := script(p, rp)
-			h.Kind = "shortcut"
-			r.Programs = append(r.Programs, h)
-		case nativeExt[ext]:
-			r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: "native", Detail: strings.TrimPrefix(ext, ".")})
-		case ext == ".xml" && textDir(rp) != "":
-			if info.Size() > maxXMLFile || xmlTotal+info.Size() > maxXMLTotal {
-				r.incomplete("XML too large to read for links: " + rp)
-				return nil
-			}
-			xmlTotal += info.Size()
-			r.xmlTexts(p, rp, textDir(rp))
-		// Headers are read for unknown extensions and for media outside their usual folders:
-		// opening every texture made a first scan nine times slower (18 §2).
-		case !contentExt[ext] || !inContentDir(rp) && mediaExt(ext):
-			switch k := header(p); {
-			case k == "pe" && mediaExt(ext):
-				r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: "disguised", Detail: strings.TrimPrefix(ext, ".")})
-			case k == "pe" && (strings.Contains(strings.ToLower(name), ".dll") || strings.Contains(strings.ToLower(name), ".exe") || backupExt[ext]):
-				r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: "copy", Detail: "a renamed program or DLL (a backup)"})
-			case k == "pe":
-				r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: "program", Detail: strings.TrimPrefix(ext, ".")})
-			case k != "":
-				r.Programs = append(r.Programs, FileHit{Rel: rp, Kind: k, Detail: strings.TrimPrefix(ext, ".")})
-			}
-		}
-		return nil
+		return dir
 	})
-	if err != nil {
+	if err == nil {
+		err = s.folder(real, "")
+	}
+	if ctx.Err() != nil {
+		s.save()
+		return nil, ctx.Err()
+	}
+	if err != nil && err != fs.SkipAll {
 		return nil, err
 	}
+	r := s.r
 	sort.Slice(r.Programs, func(i, j int) bool { return r.Programs[i].Rel < r.Programs[j].Rel })
 	r.rate()
-	if c != nil && key != "" {
+	if s.keeps() {
 		c.PutMod(key, r)
+		if s.parts {
+			c.DropPart(key)
+		}
 	}
 	return r, nil
 }
@@ -263,45 +218,10 @@ func (r *Report) incomplete(why string) {
 	}
 }
 
-func rel(dir, p string) string {
-	s, err := filepath.Rel(dir, p)
-	if err != nil {
-		return p
-	}
-	return filepath.ToSlash(s)
-}
-
-// dll reads one DLL: from the cache by SHA-256, or scanned now.
-func (r *Report) dll(p, rp string, size int64, c Cache) {
-	if size > MaxDLL {
-		r.incomplete(rp + " is larger than 64 MB: not read")
-		return
-	}
-	b, err := os.ReadFile(p)
-	if err != nil {
-		r.incomplete("unreadable: " + rp)
-		return
-	}
-	sha := sha256Hex(b)
-	var d *DLL
-	if c != nil {
-		if x, ok := c.DLL(sha); ok {
-			d = x
-		}
-	}
-	if d == nil {
-		d = scanBytes(p, b)
-		if c != nil {
-			c.PutDLL(d)
-		}
-	}
-	r.DLLs = append(r.DLLs, FileDLL{Rel: rp, SHA256: d.SHA256})
-	r.dlls = append(r.dlls, d)
-}
-
 // script reads a script's first 256 KB for download-and-run commands.
 func script(p, rp string) FileHit {
 	h := FileHit{Rel: rp, Kind: "script", Detail: strings.TrimPrefix(strings.ToLower(filepath.Ext(rp)), ".")}
+	readHook(p)
 	f, err := os.Open(p)
 	if err != nil {
 		return h
@@ -325,6 +245,7 @@ func script(p, rp string) FileHit {
 
 // header reads a file's first bytes: a Windows program, a Linux or macOS binary, or nothing.
 func header(p string) string {
+	readHook(p)
 	f, err := os.Open(p)
 	if err != nil {
 		return ""
@@ -386,12 +307,7 @@ func textDir(rp string) string {
 }
 
 // xmlTexts finds the elements of one XML file whose text holds a link or an invite.
-func (r *Report) xmlTexts(p, rp, where string) {
-	b, err := os.ReadFile(p)
-	if err != nil {
-		r.incomplete("unreadable: " + rp)
-		return
-	}
+func (r *Report) xmlTexts(b []byte, rp, where string) {
 	locs := reTextPrefilter.FindAllIndex(b, 50)
 	last := -1
 	for _, l := range locs {

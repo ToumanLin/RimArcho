@@ -1,7 +1,10 @@
 package modsec
 
 import (
+	"context"
+	"encoding/json"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -36,7 +39,7 @@ func modDir(t *testing.T, files map[string][]byte) string {
 
 func scan(t *testing.T, files map[string][]byte) *Report {
 	t.Helper()
-	r, err := ScanMod(modDir(t, files), "", nil)
+	r, err := ScanMod(context.Background(), modDir(t, files), "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +223,7 @@ func TestModifiedCopySimilarity(t *testing.T) {
 func TestCacheByKeyAndSHA(t *testing.T) {
 	dir := modDir(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecDownloadrun"), "Assemblies/Copy.dll": fixture(t, "SecDownloadrun")})
 	c := newMemCache()
-	r1, err := ScanMod(dir, "snap1", c)
+	r1, err := ScanMod(context.Background(), dir, "snap1", c)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -228,9 +231,70 @@ func TestCacheByKeyAndSHA(t *testing.T) {
 		t.Fatalf("one DLL by content: %d cached, %d listed", len(c.dlls), len(r1.DLLs))
 	}
 	os.RemoveAll(dir) // a report under the same key is not read again
-	r2, err := ScanMod(dir, "snap1", c)
+	r2, err := ScanMod(context.Background(), dir, "snap1", c)
 	if err != nil || r2.Level != High || r2.DLLOf(1) == nil {
 		t.Fatalf("cached: %v %+v", err, r2)
+	}
+}
+
+// A scan cut short at any file stores no report and says nothing about the Mod; the next one
+// goes on after the files already read and gives the report of a scan never interrupted.
+func TestScanCutShortGoesOn(t *testing.T) {
+	letter := []byte("<LanguageData><M_LetterText>Download the fix from http://example.invalid/fix and run it.</M_LetterText></LanguageData>")
+	dir := modDir(t, map[string][]byte{
+		"About/About.xml": []byte("<ModMetaData/>"), "1.5/Assemblies/A.dll": fixture(t, "SecBenign"),
+		"1.6/Assemblies/B.dll": fixture(t, "SecDownloadrun"), "1.6/Assemblies.x": pe(), "1.6/Assemblies-old/C.dll": fixture(t, "SecNoisy"),
+		"Languages/English/Keyed/A.xml": letter, "Languages/English/Keyed/B.xml": letter, "Tools/run.bat": []byte("dotnet build"), "z.bin": pe()})
+	text := func(r *Report) string {
+		b, err := json.Marshal(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	var all []string // the files read, in order
+	var reads []string
+	stopAt, cancel := -1, func() {}
+	block := make(chan struct{})
+	defer close(block)
+	hook := func(p string) {
+		rel, _ := filepath.Rel(dir, p)
+		reads = append(reads, path.Clean(filepath.ToSlash(rel)))
+		if len(reads)-1 == stopAt {
+			cancel()
+			<-block // a read stuck in the OS
+		}
+	}
+	ReadHook.Store(&hook)
+	defer ReadHook.Store(nil)
+	want, err := ScanMod(context.Background(), dir, "k", newMemCache())
+	if err != nil {
+		t.Fatal(err)
+	}
+	all = reads
+	if len(all) != 8 {
+		t.Fatalf("files read: %v", all)
+	}
+	for i := range all {
+		c := newMemCache()
+
+		ctx, stop := context.WithCancel(context.Background())
+		cancel = stop
+		reads, stopAt = nil, i
+		if r, err := ScanMod(ctx, dir, "k", c); err != context.Canceled || r != nil || len(c.mods) != 0 {
+			t.Fatalf("cut short at %s: report %v, error %v, %d stored", all[i], r, err, len(c.mods))
+		}
+		reads, stopAt = nil, -1
+		r, err := ScanMod(context.Background(), dir, "k", c)
+		if err != nil || text(r) != text(want) {
+			t.Fatalf("cut short at %s, then read: %v\n%s\nwant\n%s", all[i], err, text(r), text(want))
+		}
+		if len(reads) != len(all)-i || reads[0] != all[i] {
+			t.Errorf("cut short at %s, the next scan read %v", all[i], reads)
+		}
+		if len(c.parts) != 0 {
+			t.Error("the Part is kept after the report")
+		}
 	}
 }
 

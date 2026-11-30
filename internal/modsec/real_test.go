@@ -1,6 +1,7 @@
 package modsec
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -20,10 +21,12 @@ type memCache struct {
 	mu   sync.Mutex
 	dlls map[string]*DLL
 	mods map[string]*Report
+	// parts are kept as JSON, as on disk: a Part's report goes on changing
+	parts map[string][]byte
 }
 
 func newMemCache() *memCache {
-	return &memCache{dlls: map[string]*DLL{}, mods: map[string]*Report{}}
+	return &memCache{dlls: map[string]*DLL{}, mods: map[string]*Report{}, parts: map[string][]byte{}}
 }
 
 func (c *memCache) DLL(sha string) (*DLL, bool) {
@@ -40,6 +43,20 @@ func (c *memCache) Mod(key string) (*Report, bool) {
 	return r, ok
 }
 func (c *memCache) PutMod(key string, r *Report) { c.mu.Lock(); c.mods[key] = r; c.mu.Unlock() }
+func (c *memCache) Part(key string) (*Part, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	var p Part
+	b, ok := c.parts[key]
+	return &p, ok && json.Unmarshal(b, &p) == nil
+}
+func (c *memCache) PutPart(key string, p *Part) {
+	b, _ := json.Marshal(p)
+	c.mu.Lock()
+	c.parts[key] = b
+	c.mu.Unlock()
+}
+func (c *memCache) DropPart(key string) { c.mu.Lock(); delete(c.parts, key); c.mu.Unlock() }
 
 // TestRealWorkshop is the false-positive pass over real Mods (05 §5.7, 18 §2): it reads every
 // subfolder of RIMARCHO_MODSEC_REAL in place, read-only, and writes one JSON line per Mod to
@@ -96,7 +113,7 @@ func TestRealWorkshop(t *testing.T) {
 			for i := range next {
 				d := dirs[i]
 				s := time.Now()
-				r, err := ScanMod(d, "", c)
+				r, err := ScanMod(context.Background(), d, "", c)
 				l := line{Dir: filepath.Base(d), Name: aboutName(d), Ms: time.Since(s).Milliseconds()}
 				if err != nil {
 					l.Err = err.Error()
@@ -156,7 +173,7 @@ func TestRealWorkshop(t *testing.T) {
 	// A second pass: everything from the cache except the folder walk.
 	t1 := time.Now()
 	for _, d := range dirs {
-		ScanMod(d, "", c)
+		ScanMod(context.Background(), d, "", c)
 	}
 	t.Logf("second pass (DLLs cached, folders walked): %v", time.Since(t1).Round(time.Millisecond))
 }

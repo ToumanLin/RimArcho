@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
@@ -165,6 +164,9 @@ func (a *App) Analyze(progress func(string)) (*AnalyzeReport, error) {
 	return a.AnalyzeContext(context.Background(), progress)
 }
 
+// runAnalysis is analyze.Run (tests replace it with one that fails).
+var runAnalysis = analyze.Run
+
 // AnalyzeContext allows cancellation before publishing the completed analysis. It is the
 // can-it-run check's primitive: one check row (oplog.Check, 13 §1.3) records its duration and
 // phases (CheckPhases), whichever surface started it.
@@ -224,24 +226,8 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		in.Assemblies = cache
 	}
 	started := a.Now()
-	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child,
-	// alongside the analysis; the check waits for it at most SecurityCheckWait after.
-	var enabled []*store.Mod
-	for _, e := range st.List {
-		if m := st.Ix.ByID[e.Instance]; m != nil {
-			enabled = append(enabled, m)
-		}
-	}
-	var secStop atomic.Bool
-	secLeft := make(chan int, 1)
-	go func() {
-		_, left, _ := a.securityScanUntil(st.Ix, enabled, false, secStop.Load, securityCheckWorkers, nil)
-		secLeft <- left
-	}()
-	out, err := analyze.Run(in)
+	out, err := runAnalysis(in)
 	if err != nil {
-		secStop.Store(true)
-		<-secLeft
 		return nil, err
 	}
 	cache.prune()
@@ -249,13 +235,16 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	if progress != nil {
 		progress("security: reading what the enabled mods can do")
 	}
-	var left int
-	select {
-	case left = <-secLeft:
-	case <-time.After(SecurityCheckWait):
-		secStop.Store(true)
-		left = <-secLeft
+	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child,
+	// for at most SecurityCheckWait. After the analysis, not beside it: on the few threads of
+	// an automatic check the two compete (18 §2 "Security scan").
+	var enabled []*store.Mod
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; m != nil {
+			enabled = append(enabled, m)
+		}
 	}
+	_, left := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers}).wait(ctx, SecurityCheckWait)
 	if left > 0 && progress != nil {
 		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
 	}

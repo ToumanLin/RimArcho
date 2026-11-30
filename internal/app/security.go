@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -51,6 +52,7 @@ const (
 type secCache struct {
 	dir    string
 	mu     sync.Mutex
+	closed atomic.Bool // its scan was left behind (secScan.wait): nothing more is written
 	used   map[string]bool
 	put    bool                    // something was written: the stamp moves
 	levels map[string]modsec.Level // Mod reports written, for the level index
@@ -72,6 +74,7 @@ func (c *secCache) path(kind, key string) string {
 var secReads, secCompares atomic.Int64
 
 func (c *secCache) read(kind, key string, v any) bool {
+	cacheHook(kind)
 	secReads.Add(1)
 	p := c.path(kind, key)
 	c.mu.Lock()
@@ -88,10 +91,35 @@ func (c *secCache) read(kind, key string, v any) bool {
 	return true
 }
 
+// close ends all writes: the process goes on, or ends, without the scan. A write under way
+// goes to a temporary file first.
+func (c *secCache) close() {
+	if c != nil {
+		c.closed.Store(true)
+	}
+}
+
+// keys are the keys of the stored reports of one kind ("mod", "part"), from one listing of
+// their folder.
+func (c *secCache) keys(kind string) map[string]bool {
+	out := map[string]bool{}
+	ents, _ := os.ReadDir(filepath.Join(c.dir, kind))
+	for _, e := range ents {
+		if k, ok := strings.CutSuffix(e.Name(), fmt.Sprintf("-v%d.json", modsec.Version)); ok {
+			out[k] = true
+		}
+	}
+	return out
+}
+
 func (c *secCache) write(kind, key string, v any) {
+	if c.closed.Load() {
+		return
+	}
 	p := c.path(kind, key)
 	c.mu.Lock()
-	c.used[p], c.put = true, true
+	c.used[p] = true
+	c.put = c.put || kind != "part" // a Part changes nothing the interface shows
 	c.mu.Unlock()
 	b, err := json.Marshal(v)
 	if err != nil || os.MkdirAll(filepath.Dir(p), 0o755) != nil {
@@ -136,6 +164,22 @@ func (c *secCache) PutMod(key string, r *modsec.Report) {
 	c.indexed(key, r.Level)
 }
 
+func (c *secCache) Part(key string) (*modsec.Part, bool) {
+	var p modsec.Part
+	if !c.read("part", key, &p) {
+		return nil, false
+	}
+	return &p, true
+}
+
+func (c *secCache) PutPart(key string, p *modsec.Part) { c.write("part", key, p) }
+
+func (c *secCache) DropPart(key string) {
+	if !c.closed.Load() {
+		os.Remove(c.path("part", key))
+	}
+}
+
 // indexed adds key to the level index at the next stamp.
 func (c *secCache) indexed(key string, lv modsec.Level) {
 	c.mu.Lock()
@@ -165,7 +209,7 @@ func (c *secCache) readLevels() map[string]modsec.Level {
 
 // updateLevels merges set into the index and drops gone.
 func (c *secCache) updateLevels(set map[string]modsec.Level, gone []string) {
-	if len(set) == 0 && len(gone) == 0 {
+	if len(set) == 0 && len(gone) == 0 || c.closed.Load() {
 		return
 	}
 	l := c.readLevels()
@@ -197,13 +241,20 @@ func (c *secCache) updateLevels(set map[string]modsec.Level, gone []string) {
 
 // stamp marks that reports were written, so interface processes read them again.
 func (c *secCache) stamp() {
-	if c == nil || !c.put {
+	if c == nil {
 		return
 	}
 	c.mu.Lock()
-	set := c.levels
-	c.levels = nil
+	set, put := c.levels, c.put
+	c.levels, c.put = nil, false
 	c.mu.Unlock()
+	if !put {
+		return
+	}
+	cacheHook("stamp")
+	if c.closed.Load() {
+		return
+	}
 	c.updateLevels(set, nil)
 	os.MkdirAll(c.dir, 0o755)
 	os.WriteFile(filepath.Join(c.dir, "stamp"), []byte(time.Now().UTC().Format(time.RFC3339Nano)), 0o644)
@@ -211,18 +262,27 @@ func (c *secCache) stamp() {
 
 // prune removes reports nothing used for secCacheUnused and temporary files over an hour old.
 func (c *secCache) prune() {
-	if c == nil {
+	if c == nil || c.closed.Load() {
 		return
 	}
 	var gone []string
 	defer func() { c.updateLevels(nil, gone) }()
-	for _, kind := range []string{"dll", "mod"} {
+	tmps, _ := filepath.Glob(filepath.Join(c.dir, "levels-*.tmp")) // a process that ended while writing
+	for _, p := range tmps {
+		if fi, err := os.Stat(p); err == nil && time.Since(fi.ModTime()) > time.Hour {
+			os.Remove(p)
+		}
+	}
+	for _, kind := range []string{"dll", "mod", "part"} {
 		ents, _ := os.ReadDir(filepath.Join(c.dir, kind))
 		for _, e := range ents {
 			p := filepath.Join(c.dir, kind, e.Name())
 			fi, err := e.Info()
 			if err != nil || c.used[p] {
 				continue
+			}
+			if c.closed.Load() {
+				return
 			}
 			age := time.Since(fi.ModTime())
 			if age > secCacheUnused || strings.HasSuffix(e.Name(), ".tmp") && age > time.Hour {
@@ -334,108 +394,228 @@ func (a *App) SecurityReport(m *store.Mod) *modsec.Report {
 // SecurityScan reads the Mods in mods that have no report for their current content (all of
 // them with rescan), until deadline (zero: no limit). It returns how many it read and how
 // many are left. It runs in children and the CLI, never in an interface process (05 §5.7).
-func (a *App) SecurityScan(ix *Index, mods []*store.Mod, rescan bool, deadline time.Time, progress func(done, total int)) (scanned, left int, err error) {
-	stop := func() bool { return !deadline.IsZero() && time.Now().After(deadline) }
-	return a.securityScanUntil(ix, mods, rescan, stop, securityWorkers, progress)
+func (a *App) SecurityScan(ix *Index, mods []*store.Mod, rescan bool, deadline time.Time) (scanned, left int) {
+	r := a.startSecurityScan(context.Background(), ix, mods, secScanOptions{workers: securityWorkers, rescan: rescan, verify: true})
+	return r.wait(context.Background(), untilDeadline(deadline))
+}
+
+// noLimit: wait until the scan is done.
+const noLimit time.Duration = -1
+
+func untilDeadline(t time.Time) time.Duration {
+	if t.IsZero() {
+		return noLimit
+	}
+	return max(0, time.Until(t))
 }
 
 // securityWorkers read Mods at once: reading is mostly waiting for the disk (a first check
 // after an update on a cold disk read 425 Mods in 2 min 55 s one at a time).
 var securityWorkers = 4
 
-// securityScanUntil is SecurityScan that stops starting Mods once stop says so; the Mods it
-// is reading finish.
-func (a *App) securityScanUntil(ix *Index, mods []*store.Mod, rescan bool, stop func() bool, workers int, progress func(done, total int)) (scanned, left int, err error) {
-	c := a.securityCache()
-	if c == nil {
-		return 0, 0, nil
+// secStopGrace is how much of a scan's limit is kept for its end: at the limit less this (a
+// tenth of a limit under 10 s) its Mods stop, and save what they read; at the limit the
+// caller goes on without it.
+const secStopGrace = time.Second
+
+type secScanOptions struct {
+	workers int
+	rescan  bool // read again even when a report is stored
+	verify  bool // after the reads, read every stored report with its DLLs: a Mod whose report or DLL report is gone or broken is read again
+	prune   bool // at the end, when every Mod is read, remove reports nothing uses
+}
+
+// secScan is one security scan under way on its own goroutines. They share only this and the
+// cache (written through temporary files) with the caller, never the store or the index, so
+// the caller can go on, or the process end, without them.
+type secScan struct {
+	c      *secCache
+	cancel context.CancelFunc
+	done   chan struct{}
+
+	mu            sync.Mutex
+	scanned, left int
+}
+
+// secJob is one Mod to scan.
+type secJob struct{ dir, key string }
+
+// startSecurityScan starts scanning the live Mods in mods; wait ends it.
+func (a *App) startSecurityScan(ctx context.Context, ix *Index, mods []*store.Mod, o secScanOptions) *secScan {
+	s := &secScan{c: a.securityCache(), done: make(chan struct{})}
+	ctx, s.cancel = context.WithCancel(ctx)
+	if s.c == nil {
+		close(s.done)
+		return s
 	}
-	defer c.stamp()
-	index := c.readLevels()
-	var todo []*store.Mod
+	var jobs []secJob
+	var other []string // not live: their reports are kept
 	for _, m := range mods {
-		key := securityKey(m)
-		if key == "" || m.Status != "live" {
-			continue
+		switch key := securityKey(m); {
+		case key == "":
+		case m.Status == "live":
+			jobs = append(jobs, secJob{ix.ModDir(m), key})
+		default:
+			other = append(other, key)
 		}
-		if !rescan {
-			if r, ok := modsec.Cached(key, c); ok { // with its DLLs: a pruned DLL report is read again
-				if lv, in := index[key]; !in || lv != r.Level {
-					c.indexed(key, r.Level) // a report from before the index
-				}
-				continue
-			}
-		}
-		todo = append(todo, m)
 	}
-	var (
-		mu         sync.Mutex
-		next, done int
-		wg         sync.WaitGroup
-	)
-	for w := 0; w < max(1, min(workers, len(todo))); w++ {
+	s.left = len(jobs)
+	go func() {
+		defer close(s.done)
+		s.run(ctx, jobs, other, o)
+	}()
+	return s
+}
+
+// wait returns when the scan is done, and at the latest after limit (noLimit: none) or when
+// ctx ends: it stops the scan and then goes on without what a stuck disk still holds
+// (05 §5.7). What was left behind writes nothing more.
+func (s *secScan) wait(ctx context.Context, limit time.Duration) (scanned, left int) {
+	defer s.cancel()
+	if limit < 0 {
+		select {
+		case <-s.done:
+		case <-ctx.Done():
+		}
+	} else {
+		grace := min(secStopGrace, limit/10)
+		if !s.doneIn(ctx, limit-grace) {
+			s.cancel()
+			s.doneIn(context.Background(), grace)
+		}
+	}
+	s.c.close()
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.scanned, s.left
+}
+
+func (s *secScan) doneIn(ctx context.Context, d time.Duration) bool {
+	t := time.NewTimer(d) // not scheduled: the limit of one wait (05 §5.7)
+	defer t.Stop()
+	select {
+	case <-s.done:
+		return true
+	case <-t.C:
+	case <-ctx.Done():
+	}
+	return false
+}
+
+// run first reads the Mods with no report (one listing of the cache tells which), then goes
+// over the stored reports: a slow pass over those never keeps a new Mod from being read.
+func (s *secScan) run(ctx context.Context, jobs []secJob, other []string, o secScanOptions) {
+	c := s.c
+	index := c.readLevels()
+	stored, parts := c.keys("mod"), c.keys("part")
+	var todo, later, check []secJob
+	for _, j := range jobs {
+		switch _, in := index[j.key]; {
+		case !o.rescan && stored[j.key]:
+			if o.verify || !in { // not in the index: a report from before it, or a lost write
+				check = append(check, j)
+			}
+		case parts[j.key]: // cut short before: after the others, so it never keeps them waiting
+			later = append(later, j)
+		default:
+			todo = append(todo, j)
+		}
+	}
+	todo = append(todo, later...)
+	s.mu.Lock()
+	s.left = len(todo)
+	s.mu.Unlock()
+	s.scan(ctx, todo, o)
+	c.stamp()
+
+	var again []secJob
+	for _, j := range check {
+		if ctx.Err() != nil {
+			break
+		}
+		r, ok := modsec.Cached(j.key, c) // with its DLLs: a pruned DLL report is read again
+		if !ok {
+			again = append(again, j)
+		} else if lv, in := index[j.key]; !in || lv != r.Level {
+			c.indexed(j.key, r.Level)
+		}
+	}
+	s.mu.Lock()
+	s.left += len(again)
+	s.mu.Unlock()
+	s.scan(ctx, again, o)
+	c.stamp()
+
+	if !o.prune {
+		return
+	}
+	for _, k := range other {
+		if ctx.Err() != nil {
+			return
+		}
+		modsec.Cached(k, c) // mark as used
+	}
+	s.mu.Lock()
+	all := s.left == 0
+	s.mu.Unlock()
+	if all && ctx.Err() == nil {
+		c.prune()
+	}
+}
+
+// scan reads jobs, o.workers at a time, until ctx ends.
+func (s *secScan) scan(ctx context.Context, jobs []secJob, o secScanOptions) {
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for w := 0; w < min(o.workers, len(jobs)); w++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for {
-				mu.Lock()
-				if next == len(todo) || stop() {
-					mu.Unlock()
+			for ctx.Err() == nil {
+				i := int(next.Add(1)) - 1
+				if i >= len(jobs) {
 					return
 				}
-				m := todo[next]
-				next++
-				mu.Unlock()
-				key := securityKey(m)
-				if rescan {
-					os.Remove(c.path("mod", key))
+				j := jobs[i]
+				if o.rescan {
+					os.Remove(s.c.path("mod", j.key))
+					s.c.DropPart(j.key)
 				}
-				if securityScanHook != nil {
-					securityScanHook()
+				if h := securityScanHook.Load(); h != nil {
+					(*h)()
 				}
-				_, err := modsec.ScanMod(ix.ModDir(m), key, c)
-				mu.Lock()
-				done++
+				_, err := modsec.ScanMod(ctx, j.dir, j.key, s.c)
+				if err != nil && ctx.Err() != nil {
+					return // cut short: still to read
+				}
+				s.mu.Lock()
+				s.left--
 				if err == nil {
-					scanned++
+					s.scanned++
 				}
-				if progress != nil {
-					progress(done, len(todo))
-				}
-				mu.Unlock()
+				s.mu.Unlock()
 			}
 		}()
 	}
 	wg.Wait()
-	return scanned, len(todo) - next, nil
 }
 
 // SecurityScanBudget is how long a scan spends reading Mods for the security scan.
 var SecurityScanBudget = 60 * time.Second
 
-// SecurityScanLibrary scans every installed Mod without a report, within budget: what a scan
-// does after it finds new or updated Mods (05 §5.7 "When it runs").
+// SecurityScanLibrary scans every installed Mod without a report, within budget (0: no
+// limit): what a scan does after it finds new or updated Mods (05 §5.7 "When it runs").
 func (a *App) SecurityScanLibrary(budget time.Duration) (scanned, left int, err error) {
 	ix, err := a.Index()
 	if err != nil {
 		return 0, 0, err
 	}
-	var deadline time.Time
-	if budget > 0 {
-		deadline = time.Now().Add(budget)
+	if budget <= 0 {
+		budget = noLimit
 	}
-	scanned, left, err = a.SecurityScan(ix, ix.Mods, false, deadline, nil)
-	if left == 0 && err == nil {
-		if c := a.securityCache(); c != nil {
-			for _, m := range ix.Mods {
-				if k := securityKey(m); k != "" {
-					modsec.Cached(k, c) // mark as used
-				}
-			}
-			c.prune()
-		}
-	}
-	return scanned, left, err
+	r := a.startSecurityScan(context.Background(), ix, ix.Mods, secScanOptions{workers: securityWorkers, verify: true, prune: true})
+	scanned, left = r.wait(context.Background(), budget)
+	return scanned, left, nil
 }
 
 // SecurityFindings are the security.* findings of the list's enabled Mods from their stored
@@ -654,12 +834,19 @@ func (a *App) Security(m *store.Mod) SecuritySummary {
 	return s
 }
 
-// SecurityCheckWait is how long a check waits for the security scan after its analysis is
-// done (05 §5.7): the Mods not read by then are read by the next check or scan.
+// SecurityCheckWait is how long a check spends on the security scan, after its analysis
+// (05 §5.7): the Mods not read by then are read by the next check or scan.
 var SecurityCheckWait = 10 * time.Second
 
-// securityScanHook runs before each Mod is read (tests: a slow disk).
-var securityScanHook func()
+// securityCacheHook, when set, runs before each read of a stored report ("dll", "mod") and
+// before the stamp is written ("stamp") (tests: a slow or stuck disk).
+var securityCacheHook atomic.Pointer[func(what string)]
 
-// securityCheckWorkers read Mods during a check, beside the analysis's own workers.
-var securityCheckWorkers = 2
+func cacheHook(what string) {
+	if h := securityCacheHook.Load(); h != nil {
+		(*h)(what)
+	}
+}
+
+// securityScanHook runs before each Mod is read (tests: a slow disk).
+var securityScanHook atomic.Pointer[func()]

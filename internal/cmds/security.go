@@ -44,10 +44,7 @@ func securityCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if a.Bool("scan") {
 		t0 := time.Now()
-		n, _, err := c.App.SecurityScan(ix, mods, a.Bool("rescan"), time.Time{}, nil)
-		if err != nil {
-			return nil, err
-		}
+		n, _ := c.App.SecurityScan(ix, mods, a.Bool("rescan"), time.Time{})
 		if p := c.progressCtx(); p != nil {
 			p(fmt.Sprintf("security: %d mods read in %s", n, time.Since(t0).Round(time.Millisecond)))
 		}

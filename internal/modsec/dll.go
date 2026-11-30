@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"compress/flate"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/hex"
@@ -85,10 +86,11 @@ func ScanDLL(path string) (*DLL, error) {
 }
 
 // scanBytes is ScanDLL with the file already read.
-func scanBytes(path string, b []byte) *DLL { return scanDepth(b, 0) }
+func scanBytes(path string, b []byte) *DLL { return scanDepth(context.Background(), b, 0) }
 
-// scanDepth scans b; depth counts DLLs embedded in DLLs (only one level is read).
-func scanDepth(b []byte, depth int) *DLL {
+// scanDepth scans b; depth counts DLLs embedded in DLLs (only one level is read). nil when
+// ctx ended before it was done.
+func scanDepth(ctx context.Context, b []byte, depth int) *DLL {
 	sum := sha256.Sum256(b)
 	d := &DLL{SHA256: hex.EncodeToString(sum[:]), Size: int64(len(b))}
 	if lib := knownLibrary(d.SHA256); lib != "" {
@@ -115,8 +117,11 @@ func scanDepth(b []byte, depth int) *DLL {
 	}
 	d.Managed = true
 	d.Name = a.Identity().Name
-	s := &dllScan{a: a, d: d, ev: map[Bit][]string{}, depth: depth}
+	s := &dllScan{ctx: ctx, a: a, d: d, ev: map[Bit][]string{}, depth: depth}
 	s.run()
+	if ctx.Err() != nil {
+		return nil // cut short
+	}
 	return d
 }
 
@@ -133,6 +138,7 @@ type method struct {
 }
 
 type dllScan struct {
+	ctx     context.Context
 	a       *dotnet.Assembly
 	d       *DLL
 	ms      []method // by row-1
@@ -162,6 +168,9 @@ func (s *dllScan) run() {
 	s.special = s.specialTypes()
 	s.letters = map[uint32][]uint32{}
 	for row := uint32(1); row <= uint32(n); row++ {
+		if row%256 == 0 && s.ctx.Err() != nil {
+			return
+		}
 		s.method(row)
 	}
 	s.pinvokes()
@@ -742,7 +751,10 @@ func (s *dllScan) embedded(name string, b []byte) {
 		d.Incomp = "carries DLLs inside DLLs inside it: not read"
 		return
 	}
-	x := scanDepth(b, s.depth+1)
+	x := scanDepth(s.ctx, b, s.depth+1)
+	if x == nil {
+		return
+	}
 	label := clip(name, 60)
 	d.Embedded = append(d.Embedded, label)
 	if !x.Managed || x.Incomp != "" {
