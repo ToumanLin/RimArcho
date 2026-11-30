@@ -606,6 +606,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-head .need-hic.warn { color: var(--amber); }
 .need-head .need-hic.ok { color: var(--green); }
 .need-head .need-hic.log { color: var(--log); }
+.need-head .need-hic.hint { color: var(--accent-11, var(--accent)); }
+/* a group that is shut: its heading opens it */
+.need-group.need-fold > .need-head { cursor: pointer; }
+.need-group.need-fold > .need-head:hover { background: var(--card-2); }
+.need-head .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
+.need-head .fold-chev svg { width: 12px; height: 12px; }
+.need-head .fold-chev.open { transform: rotate(90deg); }
 .need-head .dot, .need-sum .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
 /* the conclusion beside the list's name */
 .lead.need-sum { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -619,34 +626,14 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-sum.ok .ns-ic { color: var(--green); }
 .need-sum.muted .ns { color: var(--muted); }
 /* a group's name above its items; an item's own icon is its severity */
-.need-tier { position: sticky; top: 0; z-index: 2; display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 10px 16px 4px; background: var(--card); color: var(--muted); font-size: 12px; font-weight: 600; }
-.need-tier .n { color: var(--faint); }
-.need + .need-tier { border-top: var(--hairline) solid var(--line-2); }
-.need-tier.area-on .t { color: var(--accent-11, var(--accent)); }
-.need-clear { display: flex; align-items: center; gap: 10px; padding: 14px 16px; color: var(--muted); }
-.need-clear .need-ic { align-self: center; margin-top: 0; color: var(--green); }
-.need-clear.never .need-ic { color: var(--accent-11, var(--accent)); }
-/* what is not counted: one row that opens it */
-.need-more-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 16px; color: var(--muted); font-size: 13px; text-align: left; }
-.need-more-row:hover { background: var(--card-2); }
-.need-more-row .parts { display: inline-flex; flex-wrap: wrap; gap: 4px 14px; min-width: 0; margin: 0; padding: 0; }
-.need-more-row .mp { display: inline-flex; align-items: center; gap: 5px; }
-.need-more-row .mp .g { display: inline-flex; }
-.need-more-row .mp svg { width: 16px; height: 16px; }
-.need-more-row .mp.k-warn .g { color: var(--amber); }
-.need-more-row .mp.k-hint .g { color: var(--accent-11, var(--accent)); }
-.need-more-row .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
-.need-more-row .fold-chev svg { width: 12px; height: 12px; }
-.need-more-row .fold-chev.open { transform: rotate(90deg); }
-.need-more-row[aria-expanded="true"] { border-bottom: var(--hairline) solid var(--line-2); }
 /* one item, one line: the cursor's item shows the rest */
-:is(.need-ranked, .need-rest) .need { padding-top: 7px; padding-bottom: 7px; }
-:is(.need-ranked, .need-rest) .need.cur { padding-top: 10px; padding-bottom: 12px; }
-:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .top { align-items: center; min-height: 26px; }
-:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .need-ic { align-self: center; margin-top: 0; }
-:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .body > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) .body > :not(:first-child),
-:is(.need-ranked, .need-rest) .need:not(.cur):not(.done) > :is(.need-x, .need-foot) { display: none; }
+.need-group .need { padding-top: 7px; padding-bottom: 7px; }
+.need-group .need.cur { padding-top: 10px; padding-bottom: 12px; }
+.need-group .need:not(.cur):not(.done) .top { align-items: center; min-height: 26px; }
+.need-group .need:not(.cur):not(.done) .need-ic { align-self: center; margin-top: 0; }
+.need-group .need:not(.cur):not(.done) .body > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need-group .need:not(.cur):not(.done) .body > :not(:first-child),
+.need-group .need:not(.cur):not(.done) > :is(.need-x, .need-foot) { display: none; }
 .need-quick { display: flex; flex: none; align-items: center; gap: 10px; max-width: 40%; min-width: 0; }
 .need-quick .btn { height: 26px; min-width: 0; padding: 0 10px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .need-quick .btn:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
@@ -660,12 +647,18 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-stat-body { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 2px 16px 12px; }
 .need-stat-body .mbars { margin: 0; }
 .need-stat-body .why { font-size: 12px; color: var(--fg-2); overflow-wrap: anywhere; white-space: pre-line; }
-.need-stat-body .btn.go { align-self: flex-start; max-width: 100%; height: 28px; padding: 0 12px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); font-size: 13px; }
+.need-stat-body .btn.go { align-self: flex-start; max-width: 100%; height: 26px; padding: 0 10px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); font-size: 13px; }
 .need-stat-body .btn.go:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 .need-run-rows { display: flex; flex-direction: column; min-width: 0; }
 .need-run-row { display: flex; flex-direction: column; gap: 1px; min-width: 0; margin: 0 -6px; padding: 4px 6px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 13px; text-align: left; }
 .need-run-row:hover { background: var(--pill); color: var(--fg); }
 .need-run-row .top { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+/* a row of a card's body: its words, and on the right the one button it leads to, as an
+   item's row; every card's rows start at the heading's left edge */
+.need-line { display: flex; align-items: center; gap: 10px; min-height: 26px; min-width: 0; color: var(--fg); }
+.need-line .t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.need-line.none { color: var(--muted); }
+.need-run-note { padding-bottom: 4px; color: var(--muted); font-size: 12px; }
 .need-run-row .means { color: var(--muted); font-size: 12px; line-height: 1.35; }
 .need-run-row .sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
 .need-run-rows > .need-rel { max-width: 100%; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -688,7 +681,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
   .cols.needgrid { grid-template-columns: 1fr; gap: var(--card-gap); }
   .needsplit { display: none; }
   .needcol > .scroll { overflow: visible; }
-  .need-head, .need-tier { position: static; }
+  .need-head { position: static; }
   .need-rail { order: -1; }
   .need-rail > .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 0; }
   .need-rail :is(.x, .need-chips, .need-foot, .mbar-note, .archo-spot) { display: none; }
@@ -990,7 +983,7 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 /* a number that changed bumps */
 .bump { animation: bump var(--t-layout) var(--ease); }
 @keyframes bump { 40% { transform: scale(1.18); } }
-.badge-n, .cnt, .area .head .num, .need-tier .n, .page-acts .unwritten { display: inline-block; }
+.badge-n, .cnt, .area .head .num, .need-head .n, .page-acts .unwritten { display: inline-block; }
 /* the status line slides in from below */
 /* a lazily loaded part: lines that shimmer, a moving highlight over a still bar */
 .skel { display: flex; flex-direction: column; gap: 10px; padding: 14px 14px 16px; }

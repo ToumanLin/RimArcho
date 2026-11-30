@@ -341,13 +341,24 @@ func (m *model) runLine() string {
 		if p.missingLog != "" {
 			return ""
 		}
-		return sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
+		if p.run != nil && p.run.NoRun {
+			return sDimS.Render("  " + T("no run of this list on record") + T("; ") + p.run.Note)
+		}
+		l := sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
+		if p.run != nil && p.run.Note != "" {
+			l += sDimS.Render("  " + p.run.Note)
+		}
+		return l
 	}
 	text := T("1 error last time")
 	if p.run.Errors != 1 {
 		text = Tf("%d errors last time", p.run.Errors)
 	}
-	return statusIcon(statusLog) + " " + sSecond.Render(text)
+	l := statusIcon(statusLog) + " " + sSecond.Render(text)
+	if p.run.Note != "" {
+		l += sDimS.Render("  " + p.run.Note)
+	}
+	return l
 }
 
 // runModLines are the last run's Mods under its status line (16 §2.4), one line each: the
@@ -366,7 +377,10 @@ func (m *model) runModLines() []string {
 	}
 	for _, r := range mods {
 		l := "  " + sSecond.Render(r.Name) + sDimS.Render(" ×"+itoa(r.Errors))
-		if r.Means != "" {
+		switch {
+		case r.Gone:
+			l += sDimS.Render("  " + T("no longer in the list"))
+		case r.Means != "":
 			l += sDimS.Render("  " + r.Means)
 		}
 		out = append(out, l)
@@ -380,19 +394,93 @@ func (m *model) runModLines() []string {
 	return out
 }
 
+// updatesLine and securityLine are the rail's last two blocks (16 §2.4), always there: what
+// changed in the list's Mods and the updates waiting; what the scan of the Mods' code found.
+func (m *model) updatesLine() string {
+	p := &m.prob
+	if p.rail == nil {
+		return ""
+	}
+	u := p.rail.Updates
+	var parts []string
+	mark := sOK.Render(markOK)
+	switch {
+	case u.NoScan:
+		parts = append(parts, T("the mods are not scanned yet"))
+	case u.Changed == 0:
+		parts = append(parts, T("no mod changed")+" "+u.Since)
+	default:
+		t := T("1 mod changed")
+		if u.Changed != 1 {
+			t = Tf("%d mods changed", u.Changed)
+		}
+		if u.Attention == 1 {
+			t += T(", ") + T("1 needs a look")
+			mark = statusIcon(statusWarn)
+		} else if u.Attention > 1 {
+			t += T(", ") + Tf("%d need a look", u.Attention)
+			mark = statusIcon(statusWarn)
+		}
+		parts = append(parts, t+" "+u.Since)
+	}
+	switch {
+	case u.Pending == 1:
+		parts = append(parts, T("1 update is waiting"))
+	case u.Pending > 1:
+		parts = append(parts, Tf("%d updates are waiting", u.Pending))
+	case u.Checked != "":
+		parts = append(parts, Tf("no update waiting (checked %s)", u.Checked))
+	default:
+		parts = append(parts, T("updates not looked for yet"))
+	}
+	return mark + " " + sSecond.Render(T("mod updates")) + sDimS.Render("  "+strings.Join(parts, T("; "))+"  c")
+}
+
+func (m *model) securityLine() string {
+	p := &m.prob
+	if p.rail == nil {
+		return ""
+	}
+	s := p.rail.Security
+	found := 0
+	for _, it := range p.base {
+		if strings.HasPrefix(it.Kind, "security.") && it.Into == "" {
+			found++
+		}
+	}
+	left := s.Mods - s.Read
+	var parts []string
+	mark := sOK.Render(markOK)
+	switch {
+	case found == 1:
+		parts, mark = append(parts, T("1 finding to look at")), statusIcon(statusWarn)
+	case found > 1:
+		parts, mark = append(parts, Tf("%d findings to look at", found)), statusIcon(statusWarn)
+	case s.Read > 0 && left == 0:
+		parts = append(parts, T("no problem found"))
+	case s.Read > 0:
+		parts, mark = append(parts, T("no problem found so far")), " "
+	default:
+		mark = " "
+	}
+	if left == 1 {
+		parts = append(parts, T("1 mod not read yet"))
+	} else if left > 1 {
+		parts = append(parts, Tf("%d mods not read yet", left))
+	}
+	return mark + " " + sSecond.Render(T("mod security check")) + sDimS.Render("  "+strings.Join(parts, T("; ")))
+}
+
 // moreLine is the two uncounted groups as one line, which m opens and shuts (16 §2.4).
 func (m *model) moreLine() string {
 	p := &m.prob
 	var parts []string
-	if p.restErrors > 0 {
-		parts = append(parts, statusIcon(statusWarn)+" "+sSecond.Render(itoa(p.restErrors)+" "+T(view.SectionTitles[view.SectionErrors])))
+	// both groups are named also when empty (16 §2.4): then the line is muted, with no key
+	if p.restErrors+p.restHints == 0 {
+		return "  " + sDimS.Render("0 "+T(view.SectionTitles[view.SectionErrors])+T(", ")+"0 "+T(view.SectionTitles[view.SectionHint]))
 	}
-	if p.restHints > 0 {
-		parts = append(parts, statusIcon(statusHint)+" "+sSecond.Render(itoa(p.restHints)+" "+T(view.SectionTitles[view.SectionHint])))
-	}
-	if len(parts) == 0 {
-		return ""
-	}
+	parts = append(parts, statusIcon(statusWarn)+" "+sSecond.Render(itoa(p.restErrors)+" "+T(view.SectionTitles[view.SectionErrors])))
+	parts = append(parts, statusIcon(statusHint)+" "+sSecond.Render(itoa(p.restHints)+" "+T(view.SectionTitles[view.SectionHint])))
 	word := T("show")
 	if p.more {
 		word = T("hide")
@@ -612,7 +700,13 @@ func (m *model) sectionHead(sec, w int) string {
 
 // elsewhereLines are the faint closing lines: what is handled on another page, and where.
 func (m *model) elsewhereLines(w int) []string {
+	// under the list, as in the window: Mod updates and the security check, always there
 	var out []string
+	for _, l := range []string{m.updatesLine(), m.securityLine()} {
+		if l != "" {
+			out = append(out, "  "+width.Truncate(l, max(w-2, 0), "…"))
+		}
+	}
 	for _, e := range m.prob.elsewhere {
 		out = append(out, "  "+sDimS.Render(fit("→ "+e.Text, w-2)))
 	}

@@ -18,7 +18,7 @@ import { appearanceControl } from "./appearance.js";
 import { virtualRows } from "./virtualrows.js";
 import { on } from "./api.js";
 import { wireSeparator } from "./separator.js";
-import { changes, changesKey, initSubscriptions } from "./subscriptions.js";
+import { changes, changesKey, changesPlan, initSubscriptions } from "./subscriptions.js";
 import { setNeedRunner } from "./badgepop.js";
 import { initNeedText, needText, needParts, evidenceMark } from "./needtext.js";
 import { logSizeBadge, coverageMark } from "./logcleanup.js";
@@ -469,6 +469,9 @@ export async function needs(keepCursor, shellRead = false) {
   if (!keepCursor || env !== N.env) { N.done = []; N.ask = null; N.before = null; N.ready = false; N.result = null; N.others = false; }
   N.env = env;
   N.data = data;
+  // the page's own counts (Mod updates, the security scan's coverage): read beside the page,
+  // drawn when they arrive; the blocks are there before them
+  if (api.NeedsRail) api.NeedsRail().then((r) => { if (read.current() || S.screen === "needs") { N.rail = r; if (S.screen === "needs" && N.data === data) drawNeeds(); } }).catch(() => {});
   // back on a kept page: the cursor stays where it was
   if (!keepCursor && $("#screen").dataset.warm !== "1") { N.cur = [0, 0]; N.at = ["", ""]; N.col = 0; }
   if (N.before && N.ready) settleDone(data);
@@ -721,28 +724,14 @@ function drawNeeds() {
   const vs = el("div", "split needsplit");
   grid.append(left, vs, rail);
   needSplit(grid, left, vs);
-  // one card: the two counted groups, every item one line, the cursor's item open
-  const rows = N.cols[0];
-  let sec = -1;
-  const put = (box, it, i) => {
-    if (it.section !== sec) { sec = it.section; box.append(tierHead(sec)); }
-    const row = needCard(it, 0, i);
-    N.els[0][i] = row;
-    box.append(row);
-  };
-  const list = el("section", "card need-card need-ranked");
-  rows.forEach((it, i) => { if (it.section <= SEC_BEFORE) put(list, it, i); });
-  if (!list.children.length) list.append(allClear(d));
-  lbox.append(list);
-  // the two uncounted groups: one row that opens them
-  const rest = listed(d).filter((it) => it.section > SEC_BEFORE);
-  if (rest.length) {
-    const lower = el("section", "card need-card need-rest");
-    lower.append(moreRow(rest));
-    sec = -1;
-    if (N.more) rows.forEach((it, i) => { if (it.section > SEC_BEFORE) put(lower, it, i); });
-    lbox.append(lower);
-  }
+  // Every card of the page has one format (16 §2.4, 2026-11-30): a heading (number, icon,
+  // name, count, and on the right what it is about) and a body of rows that start at the
+  // heading's left edge. The four groups are four such cards; the two uncounted ones are
+  // shut until their heading is clicked.
+  for (let si = SEC_START; si <= SEC_HINT; si++) lbox.append(groupCard(d, si));
+  // under the list, the checks that feed it (the user, 2026-11-30: on the left): what changed
+  // in the Mods, and what the scan of their code found. Always there, as the rail's blocks.
+  lbox.append(updatesBlock(N.rail), securityBlock(d, N.rail));
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
   if (!askShown) N.ask = null;
   // what other pages handle: one line each (16 §2.4)
@@ -751,10 +740,11 @@ function drawNeeds() {
     b.onclick = () => e.page === "library" ? document.dispatchEvent(new CustomEvent("library-search", { detail: e.query || "" })) : ui.go(e.page);
     lbox.append(b);
   }
-  // the rail: what the page also knows, as small blocks that link away
-  if (d.lastSave) rbox.append(lastSaveCard(d.lastSave));
-  const mem = memoryBlock(d);
-  if (mem) rbox.append(mem);
+  // the rail: what the page also knows, as small blocks that link away. Every block is
+  // always there, also with nothing to report: a block that comes and goes reads as a
+  // check that was not made (16 §2.4)
+  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock("save", T("your last save"), T("no save loaded yet")));
+  rbox.append(memoryBlock(d) || emptyBlock("warn", T("memory"), T("not estimated yet")));
   rbox.append(runBlock(d));
   w.append(grid);
   // Archo stands in the rail's blank space, or after its last block (16 §7.1 "Placements")
@@ -765,11 +755,12 @@ function drawNeeds() {
   // 1–9: the list's groups, then the rail's blocks (16 §3.5); a group puts the cursor on its
   // first item, a block focuses its first button
   resetAreas();
-  sc.querySelectorAll(".need-tier").forEach((h) => area(h, h, () => {
-    const i = N.cols[0].findIndex((x) => x.section === +h.dataset.section);
+  sc.querySelectorAll(".need-main .need-card, .need-rail .need-card").forEach((b) => area(b, b.querySelector("h2"), b.dataset.section == null ? undefined : () => {
+    const si = +b.dataset.section;
+    if (si > SEC_BEFORE && !N.more && listed(N.data).some((x) => x.section === si)) { N.more = true; orderNeeds(); drawNeeds(); }
+    const i = N.cols[0].findIndex((x) => x.section === si);
     if (i >= 0) setCur(0, i);
   }));
-  sc.querySelectorAll(".need-rail .need-card").forEach((b) => area(b, b.querySelector("h2")));
   markNeeds(false);
   if (focused) sc.querySelector(`.need[data-id="${CSS.escape(focused)}"] button`)?.focus({ preventScroll: true });
   ui.renderHints();
@@ -835,50 +826,116 @@ function needHead(kind, text, meta = "") {
   return h;
 }
 
-// tierHead: a group's name and how many items it has, above its items. The group only gives
-// the order; an item's own icon is its severity.
-function tierHead(si) {
-  const h = el("h2", "need-tier");
-  h.dataset.section = String(si);
-  const rows = listed(N.data).filter((x) => x.section === si);
-  const n = rows.length;
-  h.append(el("span", "t", T(SECTIONS[si])), el("span", "n num", String(n)));
-  if (si <= SEC_BEFORE) bump("needs:" + si, h.querySelector(".n"), n);
-  return h;
-}
-
-// moreRow: what is not counted, as one row that opens it: "1 may cause errors · 2 worth
-// knowing" (16 §2.4). Open or shut lasts until the window closes.
-function moreRow(rest) {
-  const b = el("button", "need-more-row");
-  const parts = el("span", "parts");
-  for (const si of [SEC_BEFORE + 1, SEC_HINT]) {
-    const n = rest.filter((x) => x.section === si).length;
-    if (!n) continue;
-    const p = el("span", "mp k-" + SEC_ICON[si]);
-    const ic = el("span", "g");
-    ic.innerHTML = icon[SEC_ICON[si]] || "";
-    ic.setAttribute("aria-hidden", "true");
-    p.append(ic, el("span", "num", String(n)), el("span", "", T(SECTIONS[si])));
-    parts.append(p);
+// groupCard: one of the four groups as a card (16 §2.4): the heading every card has, with the
+// group's icon and how many items it holds, then its items, each one line. An empty group
+// keeps its card and says "none". The two uncounted groups are shut until the heading (or
+// m) opens them both.
+function groupCard(d, si) {
+  const all = listed(d).filter((x) => x.section === si);
+  const fold = si > SEC_BEFORE && all.length > 0;
+  const sec = el("section", "card need-card need-group" + (fold ? " need-fold" : ""));
+  sec.dataset.section = String(si);
+  const h = needHead(SEC_ICON[si], T(SECTIONS[si]));
+  if (!all.length) h.querySelector(".need-hic").className = "need-hic";
+  else {
+    const n = el("span", "n num", String(all.length));
+    h.querySelector(".t").after(n);
+    if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
   }
-  const chev = el("span", "fold-chev" + (N.more ? " open" : ""));
-  chev.innerHTML = icon.chev || "›";
-  chev.setAttribute("aria-hidden", "true"); // the state is aria-expanded
-  b.append(parts, chev);
-  b.setAttribute("aria-expanded", String(N.more));
-  b.title = T(N.more ? "hide" : "show");
-  b.onclick = () => { N.more = !N.more; orderNeeds(); drawNeeds(); };
-  return b;
+  if (fold) {
+    const chev = el("span", "fold-chev" + (N.more ? " open" : ""));
+    chev.innerHTML = icon.chev || "›";
+    chev.setAttribute("aria-hidden", "true"); // the state is aria-expanded
+    h.append(chev);
+    h.setAttribute("role", "button");
+    h.tabIndex = 0;
+    h.setAttribute("aria-expanded", String(N.more));
+    h.title = T(N.more ? "hide" : "show");
+    const flip = () => { N.more = !N.more; orderNeeds(); drawNeeds(); };
+    h.onclick = flip;
+    h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
+  }
+  sec.append(h);
+  if (!all.length) {
+    const body = el("div", "need-stat-body");
+    body.append(railLine(d.never && si <= SEC_BEFORE ? T("the mods' files are not checked yet") : T("none")));
+    sec.append(body);
+  } else if (!fold || N.more) {
+    N.cols[0].forEach((it, i) => {
+      if (it.section !== si) return;
+      const row = needCard(it, 0, i);
+      N.els[0][i] = row;
+      sec.append(row);
+    });
+  }
+  return sec;
 }
 
-// allClear: the list has nothing counted.
-function allClear(d) {
-  const row = el("div", "need-clear" + (d.never ? " never" : ""));
-  const ic = el("span", "need-ic");
-  ic.innerHTML = d.never ? statusIcon(-1) : icon.ok || "";
-  row.append(ic, el("span", "t", d.never ? T("the mods' files are not checked yet") : T("nothing to handle in this list")));
-  return row;
+// emptyBlock: a rail block with nothing to show yet: its heading with a muted icon and one
+// muted line.
+function emptyBlock(kind, title, text) {
+  const sec = el("section", "card need-card need-stat need-empty");
+  const h = needHead(kind, title);
+  h.querySelector(".need-hic").className = "need-hic";
+  sec.append(h);
+  const body = el("div", "need-stat-body");
+  body.append(railLine(text));
+  sec.append(body);
+  return sec;
+}
+
+// railLine: one row of a card's body: its words, muted when there is nothing to do, and on
+// the right the one button it leads to, as an item's row has.
+function railLine(text, go, label) {
+  const r = el("div", "need-line" + (go ? "" : " none"));
+  r.append(el("span", "t", text));
+  if (go) {
+    const q = el("div", "need-quick");
+    q.append(button(label, "", go, ""));
+    r.append(q);
+  }
+  return r;
+}
+
+// updatesBlock (16 §2.4): what changed in the list's Mods since it was last played, which
+// opens Changes on the list, and the subscriptions with an update waiting.
+function updatesBlock(rail) {
+  const u = rail && rail.updates;
+  if (!u) return emptyBlock("ok", T("mod updates"), "…");
+  const sec = el("section", "card need-card need-stat need-upd");
+  sec.append(needHead(u.attention ? "warn" : "ok", T("mod updates"), u.noScan ? "" : u.since));
+  const body = el("div", "need-stat-body");
+  const open = () => { changesPlan(); ui.go("changes"); };
+  if (u.noScan) body.append(railLine(T("the mods are not scanned yet")));
+  else if (!u.changed) body.append(railLine(T("no mod changed")));
+  else {
+    const t = u.changed === 1 ? T("1 mod changed") : Tf("%d mods changed", u.changed);
+    body.append(railLine(u.attention ? t + T(", ") + (u.attention === 1 ? T("1 needs a look") : Tf("%d need a look", u.attention)) : t, open, T("see what changed")));
+  }
+  if (u.pending) body.append(railLine(u.pending === 1 ? T("1 update is waiting") : Tf("%d updates are waiting", u.pending), () => ui.go("changes"), T("see the updates")));
+  else body.append(railLine(u.checked ? Tf("no update waiting (checked %s)", u.checked) : T("updates not looked for yet")));
+  sec.append(body);
+  return sec;
+}
+
+// securityBlock (16 §2.4): what the scan of the Mods' code found: the list's security items,
+// or that it found nothing in how many Mods, or how many it has not read.
+function securityBlock(d, rail) {
+  const s = rail && rail.security;
+  const found = listed(d).filter((x) => (x.kind || "").startsWith("security."));
+  if (!s && !found.length) return emptyBlock("ok", T("mod security check"), "…");
+  const sec = el("section", "card need-card need-stat need-secu");
+  const left = s ? s.mods - s.read : 0;
+  const h = needHead(found.length ? "warn" : "ok", T("mod security check"), s && s.mods ? (s.mods === 1 ? T("1 mod") : Tf("%d mods", s.mods)) : "");
+  if (!found.length && (!s || !s.read || left)) h.querySelector(".need-hic").className = "need-hic";
+  sec.append(h);
+  const body = el("div", "need-stat-body");
+  if (found.length) body.append(railLine(found.length === 1 ? T("1 finding to look at") : Tf("%d findings to look at", found.length), () => jumpTo(found[0].id), T("show")));
+  else if (s && s.read && !left) body.append(railLine(T("no problem found")));
+  else if (s && s.read) body.append(railLine(T("no problem found so far")));
+  if (s && left) body.append(railLine(left === 1 ? T("1 mod not read yet") : Tf("%d mods not read yet", left)));
+  sec.append(body);
+  return sec;
 }
 
 // memoryBlock: RAM and VRAM as the rail's bars (16 §7 principle 9); what else the estimate
@@ -905,18 +962,23 @@ function runBlock(d) {
   const live = !!(S.live && S.live.running);
   const r = d.run || { errors: 0, mods: [] };
   const n = live ? (S.live.errors || 0) : r.errors;
+  // no verdict on this list: its newest log is another list's, or there is none
+  const unknown = !live && !n && (r.noRun || !!d.missingLog);
   const words = live
     ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : T("no errors in this run"))
-    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : T("no errors last time"));
+    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record") : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
   const h = needHead(n ? "log" : "ok", words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
   if (live) { const dot = el("span", "dot"); h.querySelector(".need-hic").replaceWith(dot); }
   else if (d.lastRun) h.title = d.lastRun;
+  if (unknown) h.querySelector(".need-hic").className = "need-hic";
   if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
   const body = el("div", "need-stat-body");
   if (!live && !n && d.missingLog) body.append(el("div", "why x", d.missingLog));
+  // a run from before the list was edited, or another list's run: say so first
+  else if (!live && r.note) body.append(el("div", "why need-run-note", r.note));
   const rows = el("div", "need-run-rows x");
   if (live) {
     for (const it of (S.live.items || []).slice(0, RUN_ROWS)) {
@@ -938,7 +1000,8 @@ function runBlock(d) {
       const top = el("span", "top");
       top.append(el("span", "nm", m.name), el("span", "num", "×" + m.errors.toLocaleString()));
       b.append(top);
-      if (m.means) b.append(el("span", "means", m.means));
+      if (m.gone) b.append(el("span", "means gone", T("no longer in the list")));
+      else if (m.means) b.append(el("span", "means", m.means));
       if (m.sample) b.append(el("span", "sample", m.sample));
       b.title = [Tf("%s: %d errors in the last run", m.name, m.errors), m.means, m.sample].filter(Boolean).join("\n");
       b.setAttribute("aria-label", b.title);
@@ -1316,7 +1379,7 @@ export function needsKey(e) {
   if (k === "A") return ui.cmd("analyze");
   if (k === "F") { const b = $("#screen .page-acts .primary"); if (b) { e.preventDefault(); b.click(); } return; }
   if (k === "l") return ui.go("log");
-  if (k === "m" && $("#screen .need-more-row")) { e.preventDefault(); N.more = !N.more; orderNeeds(); return drawNeeds(); }
+  if (k === "m" && N.data && listed(N.data).some((x) => x.section > SEC_BEFORE)) { e.preventDefault(); N.more = !N.more; orderNeeds(); return drawNeeds(); }
   const it = rows[N.cur[N.col]];
   const name = k === " " ? "space" : k === "Enter" ? "enter" : k;
   const act = it && !it.done && (it.actions || []).find((a) => a.key === name);

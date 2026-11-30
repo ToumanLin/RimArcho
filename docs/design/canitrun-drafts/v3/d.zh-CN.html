@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>can it run · D: one list of rows, details on the right</title>
+<link rel="stylesheet" href="/internal/surface/gui/assets/style.css">
+<style>
+  /* Draft D (2026-11-30). Rules it tries:
+     1. one row format for everything on the left: mark column, name, result, at most one button;
+     2. one text edge: the mark sits in a fixed column, nothing else is indented;
+     3. a mark only when something is wrong; fine rows have no icon and muted words;
+     4. what is selected opens on the right, in one card, never inside the list;
+     5. a number is shown once. */
+  html, body { height: 100%; margin: 0; }
+  body { background: var(--bg); color: var(--fg); font: 14px/1.45 var(--font); }
+  .d-page { height: 100%; box-sizing: border-box; padding: 14px 12px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .d-head { display: flex; align-items: baseline; gap: 12px; padding: 0 4px; }
+  .d-head .list { color: var(--muted); }
+  .d-head .answer { font-size: 18px; font-weight: 600; }
+  .d-head .answer.err { color: var(--red); }
+  .d-head .sp { flex: 1; }
+  .d-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 62fr) var(--card-gap) minmax(0, 38fr); }
+  .d-left { display: flex; flex-direction: column; gap: var(--card-gap); min-width: 0; }
+  .d-card { background: var(--card); border: var(--hairline) solid var(--line); border-radius: var(--r-lg, 12px); overflow: hidden; }
+  .d-cap { padding: 10px 16px 6px; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .d-row { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 10px; min-height: 36px; padding: 0 16px; border-top: var(--hairline) solid var(--line-2); }
+  .d-row.chk { grid-template-columns: 18px 104px minmax(0, 1fr) auto; }
+  .d-row:hover { background: var(--card-2); }
+  .d-row.cur { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+  .d-row .mk { display: inline-flex; }
+  .d-row .mk svg { width: 16px; height: 16px; }
+  .d-row .mk.err { color: var(--red); }
+  .d-row .mk.warn { color: var(--amber); }
+  .d-row .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-row.chk .nm { font-weight: 400; color: var(--muted); }
+  .d-row .res { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-row .res.fine { color: var(--muted); }
+  .d-row .btn { height: 26px; padding: 0 10px; border: var(--hairline) solid var(--line); background: var(--card); color: var(--fg); border-radius: var(--r-sm); font: inherit; font-size: 13px; }
+  .d-sub { padding: 8px 16px 4px 44px; color: var(--faint); font-size: 12px; border-top: var(--hairline) solid var(--line-2); }
+  .d-det { display: flex; flex-direction: column; min-width: 0; }
+  .d-det h2 { margin: 0; padding: 14px 18px 4px; font-size: 16px; font-weight: 600; }
+  .d-det .say { padding: 0 18px 10px; color: var(--fg-2); }
+  .d-det .acts { display: flex; gap: 8px; padding: 0 18px 14px; }
+  .d-det .acts .btn { height: 30px; padding: 0 14px; border-radius: var(--r-sm); font: inherit; border: var(--hairline) solid var(--line); background: var(--card); color: var(--fg); }
+  .d-det .acts .btn.pri { background: var(--accent); border-color: var(--accent); color: var(--accent-fg, #fff); }
+  .d-mod { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 10px; padding: 8px 18px; border-top: var(--hairline) solid var(--line-2); }
+  .d-mod .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-mod .c { color: var(--muted); font-size: 12px; }
+  .d-mod .m { grid-column: 1 / -1; color: var(--fg-2); font-size: 13px; }
+  .d-mod .s { grid-column: 1 / -1; color: var(--faint); font: 12px var(--mono, ui-monospace, monospace); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .d-note { padding: 10px 18px; color: var(--muted); font-size: 12px; border-top: var(--hairline) solid var(--line-2); }
+  .d-bar { position: fixed; right: 10px; bottom: 10px; display: flex; gap: 6px; font-size: 12px; }
+  .d-bar a { color: var(--muted); padding: 2px 8px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); text-decoration: none; background: var(--card); }
+</style>
+</head>
+<body>
+<div class="d-page">
+  <div class="d-head">
+    <span class="list">J&amp;Y</span>
+    <span class="answer err" id="answer">开玩前有 3 项要处理</span>
+    <span class="sp"></span>
+  </div>
+  <div class="d-cols">
+    <div class="d-left">
+      <section class="d-card" id="todo">
+        <div class="d-cap">要处理</div>
+      </section>
+      <section class="d-card" id="checks">
+        <div class="d-cap">检查过的</div>
+      </section>
+    </div>
+    <div></div>
+    <section class="d-card d-det" id="det"></section>
+  </div>
+</div>
+<div class="d-bar"><a href="?theme=dark">深色</a><a href="?theme=light">浅色</a><a href="?sel=run">选中：上次运行</a><a href="?sel=todo">选中：条目</a><a href="?state=ready">可以开玩</a></div>
+<script type="module">
+import { icon } from "/internal/surface/gui/assets/js/icons.js";
+const q = new URLSearchParams(location.search);
+const scheme = q.get("theme") === "light" ? "light" : "dark";
+document.documentElement.dataset.theme = scheme;
+document.documentElement.dataset.scheme = scheme;
+const ready = q.get("state") === "ready";
+const h = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const mark = (kind) => { const s = h("span", "mk " + (kind || "")); if (kind) s.innerHTML = icon[kind] || ""; return s; };
+
+const todo = ready ? [] : [
+  { id: "dep", mk: "err", nm: "缺少前置：Expanded Framework", btn: "启用", say: "Vanilla Furniture Kit 需要它；不启用游戏会重置列表。", acts: ["启用 Expanded Framework", "忽略"] },
+  { id: "inc", mk: "err", nm: "Simple Combat 与 Combat Extended 不兼容", btn: "选择", say: "其中一个声明了不兼容；两个都启用会出问题，停用一个。", acts: ["停用 Simple Combat", "停用 Combat Extended"] },
+  { id: "patch", mk: "warn", nm: "4 个 Mod 的补丁在上次运行时失败了", btn: "看是哪些", say: "这些改动没有生效；多半是它们要改的 Mod 更新过。", acts: ["看是哪些", "打开游戏日志", "忽略"] },
+];
+const checks = [
+  { id: "save", nm: "上次的存档", res: "Colony A 能用这个列表读取", fine: true },
+  { id: "mem", nm: "内存", res: "内存和显存都够", fine: true },
+  { id: "run", nm: "上次运行", res: ready ? "没有报错" : "77 个报错，那之后列表改过", fine: ready, mk: ready ? "" : "warn" },
+  { id: "upd", nm: "Mod 更新", res: ready ? "没有变动" : "3 个有变动，1 个要看一下", fine: ready },
+  { id: "sec", nm: "安全检查", res: "186 个 Mod 没检测出问题", fine: true },
+  { id: "may", nm: "可能报错", res: ready ? "没有" : "186 个 Mod 没有标明支持 1.7", fine: ready },
+  { id: "hint", nm: "可以留意", res: "没有", fine: true },
+];
+const sel = q.get("sel") === "run" || ready ? "run" : "dep";
+
+const T = document.getElementById("todo"), C = document.getElementById("checks"), D = document.getElementById("det");
+if (ready) { document.getElementById("answer").textContent = "可以开玩"; document.getElementById("answer").className = "answer"; }
+if (!todo.length) { const r = h("div", "d-row"); r.append(mark(""), h("span", "res fine", "没有要处理的")); T.append(r); }
+for (const it of todo) {
+  const r = h("div", "d-row" + (it.id === sel ? " cur" : ""));
+  r.append(mark(it.mk), h("span", "nm", it.nm), h("button", "btn", it.btn));
+  T.append(r);
+}
+for (const c of checks) {
+  const r = h("div", "d-row chk" + (c.id === sel ? " cur" : ""));
+  r.append(mark(c.mk), h("span", "nm", c.nm), h("span", "res" + (c.fine ? " fine" : ""), c.res), h("span", ""));
+  C.append(r);
+}
+if (sel === "run") {
+  D.append(h("h2", "", ready ? "上次运行没有报错" : "上次运行有 77 个报错"), h("div", "say", ready ? "11 月 28 日，用的就是这个列表。" : "11 月 28 日。那次运行之后列表改过，这些报错不计入要处理的数量。"));
+  if (!ready) {
+    for (const [n, c, m, s] of [
+      ["Geological Landforms", "45", "它有内容没加载成功，游戏里没有", "Could not find a type named GeologicalLandforms.WorldTileGraphicAtlas"],
+      ["RimTalk", "18", "它的代码出错：某个功能可能失效", "Could not execute post-long-event action. Exception: System.TypeLoadException"],
+      ["Ancient urban ruins", "6", "它有内容没加载成功，游戏里没有", "Parsed 0.3 as int."],
+      ["Biotech", "1", "它引用的东西不存在：这部分内容被丢掉", "Config error in UltraMechtech: same research prerequisite twice"],
+    ]) {
+      const r = h("div", "d-mod");
+      r.append(h("span", "n", n), h("span", "c", c + " 个"), h("span", "m", m), h("span", "s", s));
+      D.append(r);
+    }
+    D.append(h("div", "d-note", "另外 7 个 Mod 共 7 个报错"));
+    const a = h("div", "acts"); a.style.paddingTop = "12px"; a.append(h("button", "btn", "打开游戏日志")); D.append(a);
+  }
+} else {
+  const it = todo.find((x) => x.id === sel);
+  D.append(h("h2", "", it.nm), h("div", "say", it.say));
+  const a = h("div", "acts");
+  it.acts.forEach((t, i) => a.append(h("button", "btn" + (i === 0 ? " pri" : ""), t)));
+  D.append(a);
+  D.append(h("div", "d-note", "依据：Mod 自己的声明（About.xml modDependencies）"));
+}
+</script>
+</body>
+</html>

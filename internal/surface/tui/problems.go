@@ -37,6 +37,7 @@ type probState struct {
 	// lastRun says which run the last-run section is from ("the list · Sep 29 19:41")
 	lastRun    string
 	missingLog string
+	rail       *view.Rail // Mod updates and the security scan's coverage (16 §2.4)
 	// lastSave is the last-save status line (view.Needs.LastSave); nil none.
 	lastSave *view.LastSaveView
 	// The other status lines (16 §2.4): the memory estimate, and the last run in short
@@ -162,6 +163,7 @@ func (m *model) setNeeds(vn *view.Needs) {
 	p.missingLog = vn.MissingLog
 	p.lastSave = vn.LastSave
 	p.memory, p.run, p.failed = vn.Memory, vn.Run, vn.Error != ""
+	p.rail = view.BuildRail(m.app, m.st)
 	m.composeNeeds()
 }
 

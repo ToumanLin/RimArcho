@@ -787,8 +787,16 @@ func TestNeedsLogs(t *testing.T) {
 			stale++
 		}
 	}
-	if stale != 1 || m.prob.run == nil || m.prob.run.Errors != 0 {
+	// the list was edited since that run: its errors are still what happened last time, so
+	// the status line gives them and says the list changed; they are counted nowhere
+	if stale != 1 || m.prob.run == nil || m.prob.run.Errors != errs || !m.prob.run.Changed || len(m.prob.run.Mods) == 0 {
 		t.Fatalf("stale rows %d, summary %+v: %q", stale, m.prob.run, needItems(m))
+	}
+	if l := m.runLine(); !strings.Contains(l, "last time") || strings.Contains(l, T("no errors last time")) || !strings.Contains(l, T("the list has changed since that run")) {
+		t.Fatalf("run line %q", l)
+	}
+	if m.needCount() != m.prob.need || view.LastRunErrors(&view.Needs{Items: m.prob.base}) != 0 {
+		t.Fatalf("the edited list counts the earlier run: top bar %d, list %d", m.needCount(), m.prob.need)
 	}
 }
 

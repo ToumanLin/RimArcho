@@ -15,6 +15,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -616,6 +617,26 @@ func (a *App) SecurityScanLibrary(budget time.Duration) (scanned, left int, err 
 	r := a.startSecurityScan(context.Background(), ix, ix.Mods, secScanOptions{workers: securityWorkers, verify: true, prune: true})
 	scanned, left = r.wait(context.Background(), budget)
 	return scanned, left, nil
+}
+
+// SecurityCoverage counts the list's Mods and how many of them have a stored scan report
+// (05 §5.7): what "nothing found" on Can it run rests on. It reads only the report index.
+func (a *App) SecurityCoverage(st *LoadoutState) (read, mods int) {
+	if a.Home == "" || st == nil {
+		return 0, 0
+	}
+	rs := a.securityReports()
+	for _, e := range st.List {
+		m := st.Ix.ByID[e.Instance]
+		if m == nil || m.Kind == source.Official {
+			continue
+		}
+		mods++
+		if _, ok := rs.level(securityKey(m)); ok {
+			read++
+		}
+	}
+	return read, mods
 }
 
 // SecurityFindings are the security.* findings of the list's enabled Mods from their stored

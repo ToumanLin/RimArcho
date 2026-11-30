@@ -220,7 +220,8 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   const run = { errors: 9, mods: [{ name: "Alpha", errors: 7, action: { kind: "game-log", logPath: "Player-prev.log", cluster: "E1" } }, { name: "Gamma", errors: 2, means: "its code failed", sample: "Boom in Gamma.Tick", cause: { id: "inc", text: "Alpha and Gamma cannot run together" } },
     { name: "M3", errors: 0 }, { name: "M4", errors: 0 }, { name: "M5", errors: 0 }, { name: "M6", errors: 0 }], more: 3 };
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
-  const api = { Needs: async () => ({ items, run, lastRunDay: "Nov 28", memory: { estimated: true } }) };
+  const rail = { updates: { changed: 3, attention: 1, since: "since you last played", pending: 2 }, security: { read: 4, mods: 5 } };
+  const api = { Needs: async () => ({ items, run, lastRunDay: "Nov 28", memory: { estimated: true } }), NeedsRail: async () => rail };
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
@@ -237,24 +238,39 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null, go: (p) => went.push(p) });
   await screens.needs(false);
   const ids = (sel) => screen.querySelectorAll(sel).map((n) => n.dataset.id);
-  assert.deepEqual(ids(".need-ranked .need"), ["dep", "inc"], "the counted groups, and no run error or memory among them");
-  assert.deepEqual(screen.querySelectorAll(".need-tier .t").map((n) => n.textContent), ["cannot start", "handle before launch"]);
+  const groups = () => screen.querySelectorAll(".need-group");
+  const inGroup = (i) => groups()[i].querySelectorAll(".need").map((n) => n.dataset.id);
+  assert.deepEqual([inGroup(0), inGroup(1)], [["dep"], ["inc"]], "the counted groups, and no run error or memory among them");
+  // every card has the one heading: its name and, when it holds items, how many
+  assert.deepEqual(groups().map((g) => g.querySelector("h2 .t").textContent + (g.querySelector("h2 .n")?.textContent || "")), ["cannot start1", "handle before launch1", "may cause errors1", "worth knowing1"]);
   assert.equal(screen.querySelector(".lead .ns .t").textContent, "2 to handle before you play");
   // one line: the last run's count and the first action; a choice says choose
   const dep = screen.querySelector('.need[data-id="dep"]'), inc = screen.querySelector('.need[data-id="inc"]');
   assert.equal(dep.querySelector(".need-src.log .num").textContent, "×7");
   assert.equal(dep.querySelector(".need-quick .btn").textContent, "enable Beta");
   assert.equal(inc.querySelector(".need-quick .btn").textContent, "choose");
-  // what is not counted is one row; it opens both groups, and m does the same
-  const more = () => screen.querySelector(".need-more-row");
+  // the two uncounted groups are shut; either heading opens both, and m does the same
+  const more = () => groups()[2].querySelector("h2");
   assert.equal(more().getAttribute("aria-expanded"), "false");
-  assert.deepEqual(more().querySelectorAll(".mp .num").map((n) => n.textContent), ["1", "1"]);
-  assert.deepEqual(ids(".need-rest .need"), []);
+  assert.deepEqual([inGroup(2), inGroup(3)], [[], []]);
   more().onclick();
-  assert.deepEqual(ids(".need-rest .need"), ["ver", "hint"]);
+  assert.deepEqual([inGroup(2), inGroup(3)], [["ver"], ["hint"]]);
   assert.equal(screen.querySelector('.need[data-id="hint"] .need-src.shared').textContent, "shared logs");
   screens.needsKey(event("m", { target: screen }));
-  assert.deepEqual(ids(".need-rest .need"), []);
+  assert.deepEqual([inGroup(2), inGroup(3)], [[], []]);
+  // every block is always there: no save and no memory estimate still have their blocks in
+  // the rail, and Mod updates and the security check stand under the list
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(screen.querySelectorAll(".need-rail .need-card").map((c) => c.querySelector("h2 .t").textContent), ["your last save", "memory", "9 errors last time"]);
+  assert.equal(screen.querySelector(".need-rail .need-empty .need-line").textContent, "no save loaded yet");
+  const lines = (cls) => screen.querySelector(".need-main " + cls).querySelectorAll(".need-line .t").map((l) => l.textContent);
+  assert.deepEqual(lines(".need-upd"), ["3 mods changed, 1 needs a look", "2 updates are waiting"]);
+  // a row's button is on its right, as an item's
+  assert.deepEqual(screen.querySelector(".need-main .need-upd").querySelectorAll(".need-quick .btn").map((b) => b.textContent), ["see what changed", "see the updates"]);
+  screen.querySelector(".need-main .need-upd").querySelector(".need-quick .btn").onclick({ stopPropagation() {} });
+  assert.deepEqual(went, ["changes"]);
+  went.length = 0;
+  assert.deepEqual(lines(".need-secu"), ["no problem found so far", "1 mod not read yet"]);
   // the rail: the last run in short, each Mod a way into the game log
   const runCard = () => screen.querySelector(".need-rail .need-run");
   assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
@@ -279,6 +295,22 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(runCard().querySelector("h2 .t").textContent, (2000).toLocaleString() + " errors in this run");
   assert.equal(runCard().querySelectorAll(".need-run-row").length, 4);
   assert.equal(screen.querySelector(".lead .ns .t").textContent, "the game is running; 2 to handle before you play");
-  assert.deepEqual(ids(".need-ranked .need"), ["dep", "inc"]);
+  assert.deepEqual([inGroup(0), inGroup(1)], [["dep"], ["inc"]]);
   assert.equal(screens.liveCount(), 2000, "the badge counts this run's errors the poll left out");
+  // a run from before the list was edited still shows its errors, and says the list changed;
+  // a Mod that left the list says so instead of what its errors mean
+  S.live = null;
+  Object.assign(run, { changed: true, note: "the list has changed since that run" });
+  run.mods[1].gone = true;
+  await screens.needs(false);
+  assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
+  assert.equal(runCard().querySelector(".need-run-note").textContent, "the list has changed since that run");
+  assert.equal(runCard().querySelectorAll(".need-run-row")[1].textContent, "Gamma×2no longer in the listBoom in Gamma.Tick");
+  // the newest log is another list's: no verdict, never "no errors last time"
+  Object.keys(run).forEach((k) => delete run[k]);
+  Object.assign(run, { errors: 0, noRun: true, note: "the last run was not of this list" });
+  await screens.needs(false);
+  assert.equal(runCard().querySelector("h2 .t").textContent, "no run of this list on record");
+  assert.equal(runCard().querySelector("h2 .need-hic").className, "need-hic");
+  assert.equal(runCard().querySelector(".need-run-note").textContent, "the last run was not of this list");
 });

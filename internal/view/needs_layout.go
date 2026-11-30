@@ -5,7 +5,9 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 )
 
 // How Can it run lays its items out (16 §2.4, §5): what merges into the sort item, what the
@@ -82,6 +84,72 @@ type RunSummary struct {
 	Errors int      `json:"errors"`
 	Mods   []RunMod `json:"mods,omitempty"`
 	More   int      `json:"more,omitempty"` // Mods with errors beyond Mods (past runSummaryCap)
+	// Changed: the list was edited since that run (LogRun.Changed). The run's errors are
+	// still what happened last time, so the block shows them, with Note saying so; they
+	// count nowhere and promote no item. NoRun: the newest log is another list's, a pack's
+	// or another game's, so there is no verdict on this list: never "no errors last time".
+	Changed bool   `json:"changed,omitempty"`
+	NoRun   bool   `json:"noRun,omitempty"`
+	Note    string `json:"note,omitempty"`
+}
+
+// staleRun fills the run summary when no current log describes the list (16 §2.4): from
+// the log of a run before the list was edited, or as "no run on record".
+func staleRun(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, n *Needs) {
+	var run *app.LogRun
+	for _, r := range ps.Logs {
+		if !r.Stale() && !r.ModTime.IsZero() {
+			return
+		}
+		if run == nil && r.Stale() {
+			run = r
+		}
+	}
+	if run == nil {
+		return
+	}
+	if !run.Changed || run.OtherGame || run.OtherRun {
+		n.Run = &RunSummary{NoRun: true, Note: T("the last run was not of this list")}
+		return
+	}
+	by := map[string][]*app.Problem{}
+	var ids []string
+	for _, p := range ps.Stale {
+		if p.Log == nil || p.Log.Path != run.Path || p.Severity != finding.Error && p.Severity != finding.Warning {
+			continue
+		}
+		id := p.SubjectInstance()
+		if by[id] == nil {
+			ids = append(ids, id)
+		}
+		by[id] = append(by[id], p)
+	}
+	sort.Strings(ids)
+	name := func(id string) string { return TokName(st, finding.Inst(id)) }
+	when := ShortDate(run.ModTime) + " " + run.ModTime.In(a.Loc).Format("15:04")
+	var items []Need
+	for _, id := range ids {
+		nm := T("unknown source")
+		if id != "" {
+			nm = name(id)
+		}
+		for _, it := range lastRunNeeds(nm, by[id], when, id != "") {
+			if id != "" {
+				it.Mods = []string{id}
+			}
+			items = append(items, it)
+		}
+	}
+	sum := runSummary(items, name)
+	sum.Changed, sum.Note = true, T("the list has changed since that run")
+	for i := range sum.Mods {
+		if m := &sum.Mods[i]; m.ID != "" && st.Position(m.ID) == 0 {
+			m.Gone = true
+		}
+	}
+	n.Run = sum
+	n.LastRunDay = ShortDate(run.ModTime)
+	n.LastRun = T("the list") + "  " + when
 }
 
 // RunMod is one Mod of the last run: its errors over every phase of the run.
@@ -98,6 +166,8 @@ type RunMod struct {
 	// Cause is the item of the list about this Mod (relateNeeds), when there is one: what
 	// to handle so the errors go away.
 	Cause *Related `json:"cause,omitempty"`
+	// Gone: the Mod is no longer enabled in the list (a run before the list was edited).
+	Gone bool `json:"gone,omitempty"`
 
 	kinds   map[string]int
 	sampleN int
@@ -326,4 +396,49 @@ func AutoFixCount(items []Need) int {
 		return 0
 	}
 	return enable + sorts
+}
+
+// Rail is what Can it run's status blocks show beyond the Needs (16 §2.4): Mod updates and
+// the security scan's coverage. The blocks are always there, also with nothing to report;
+// it is built apart from BuildNeeds, which every list's check calls.
+type Rail struct {
+	Updates  RailUpdates  `json:"updates"`
+	Security RailSecurity `json:"security"`
+}
+
+// RailUpdates: what changed in the list's Mods since it was last played (modchanges, the
+// Launch page's line), and the subscriptions with an update waiting (the last automatic
+// check's count).
+type RailUpdates struct {
+	Changed   int    `json:"changed"`
+	Attention int    `json:"attention"`
+	Since     string `json:"since"` // "since you last played" / "since the last scan"
+	NoScan    bool   `json:"noScan,omitempty"`
+	Pending   int    `json:"pending"`
+	Checked   string `json:"checked,omitempty"` // when updates were last looked for
+}
+
+// RailSecurity: how many of the list's Mods the scan has read. Its findings are the list's
+// security.* items.
+type RailSecurity struct {
+	Read int `json:"read"`
+	Mods int `json:"mods"`
+}
+
+// BuildRail reads the rail's own data: counts only, no file lists.
+func BuildRail(a *app.App, st *app.LoadoutState) *Rail {
+	r := &Rail{}
+	if st == nil {
+		return r
+	}
+	h := ChangeHome(a, st)
+	r.Updates = RailUpdates{Changed: h.Count, Attention: h.Launch, NoScan: h.NoScan, Since: T("since the last scan")}
+	if h.Played {
+		r.Updates.Since = T("since you last played")
+	}
+	if s := a.AutomaticStatus("mods"); !s.Checked.IsZero() {
+		r.Updates.Pending, r.Updates.Checked = s.Pending, ShortDate(s.Checked)
+	}
+	r.Security.Read, r.Security.Mods = a.SecurityCoverage(st)
+	return r
 }

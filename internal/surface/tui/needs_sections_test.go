@@ -100,6 +100,32 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	if len(m.prob.items) != 1 {
 		t.Fatalf("m did not shut them: %d items", len(m.prob.items))
 	}
+	// the blocks are always there (16 §2.4): Mod updates and the security check under the
+	// list, and the uncounted groups' line also when both are empty
+	m.prob.rail = &view.Rail{Updates: view.RailUpdates{Changed: 3, Attention: 1, Since: "since you last played", Pending: 2}, Security: view.RailSecurity{Read: 4, Mods: 5}}
+	s = lines()
+	for _, want := range []string{
+		T("mod updates") + "  " + Tf("%d mods changed", 3) + T(", ") + T("1 needs a look") + " since you last played" + T("; ") + Tf("%d updates are waiting", 2),
+		T("mod security check") + "  " + T("no problem found so far") + T("; ") + T("1 mod not read yet"),
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("no %q:\n%s", want, s)
+		}
+	}
+	m.prob.rail = &view.Rail{Updates: view.RailUpdates{Since: "since you last played"}, Security: view.RailSecurity{Read: 5, Mods: 5}}
+	m.prob.base, m.prob.restErrors, m.prob.restHints = nil, 0, 0
+	m.composeNeeds()
+	s = lines()
+	for _, want := range []string{
+		T("mod updates") + "  " + T("no mod changed") + " since you last played" + T("; ") + T("updates not looked for yet"),
+		T("mod security check") + "  " + T("no problem found"),
+		"0 " + T(view.SectionTitles[view.SectionErrors]) + T(", ") + "0 " + T(view.SectionTitles[view.SectionHint]),
+		T("nothing to handle in this list"),
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("empty page: no %q:\n%s", want, s)
+		}
+	}
 }
 
 // The running game's errors are a status line, "N errors in this run", not items; the top

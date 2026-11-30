@@ -1114,6 +1114,8 @@ type Home struct {
 	Count  int    `json:"count"`
 	Launch int    `json:"launch"`
 	NoScan bool   `json:"noScan,omitempty"`
+	// Played: the count is since the plan was last played, not since the last scan.
+	Played bool `json:"played,omitempty"`
 }
 
 // BuildHome counts the current plan's changes since it was last played (the last
@@ -1125,7 +1127,7 @@ func BuildHome(a *app.App, st *app.LoadoutState, tx Text) *Home {
 	}
 	h := &Home{Count: len(p.Rows), Launch: p.Launch, Title: tx.T("the current plan since the last scan")}
 	if p.Played {
-		h.Title = tx.T("the current plan since you last played")
+		h.Title, h.Played = tx.T("the current plan since you last played"), true
 	}
 	if p.Arrivals != nil {
 		h.Count += len(p.Arrivals.Rows)

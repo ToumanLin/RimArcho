@@ -1407,6 +1407,16 @@ func (s *API) Needs() *view.Needs {
 	return v
 }
 
+// NeedsRail is Can it run's Mod updates and security coverage (view.Rail): counts read on
+// each visit, apart from the cached Needs.
+func (s *API) NeedsRail() *view.Rail {
+	st, err := s.a.LoadoutSnapshot()
+	if err != nil {
+		return &view.Rail{}
+	}
+	return view.BuildRail(s.a, st)
+}
+
 func (s *API) needsPage() *view.Needs {
 	s.needsRead.mu.Lock()
 	defer s.needsRead.mu.Unlock()
