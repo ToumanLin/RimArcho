@@ -66,7 +66,7 @@ func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 	if it == nil {
 		t.Fatalf("no item for Stale's patches: %+v", n.Items)
 	}
-	if !strings.Contains(it.Title, "2 patches of Stale find nothing") || it.Counted || it.Status != view.StatusHint || it.Section != view.SectionHint {
+	if !strings.Contains(it.Title, "2 patches of Stale for Lib find nothing (Lib_Gone, Lib_Gun)") || it.Counted || it.Status != view.StatusHint || it.Section != view.SectionHint {
 		t.Fatalf("quiet item: %+v", *it)
 	}
 	if n.Status[id] != view.StatusHint || n.Count != 0 {
@@ -163,4 +163,55 @@ func TestPatchTargetLoadedOnlyWithAnotherMod(t *testing.T) {
 		}
 	}
 	t.Fatal("no item for Prog's patch")
+}
+
+// A patch for a Mod that is not installed is harmless: its item names the Def it aims at
+// and stays quiet when the game log shows it failing, saying the red error is this.
+func TestHarmlessPatchStaysQuietWhenLogged(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	patch := filepath.Join(mods, "Compat", "Patches", "C.xml")
+	e.WriteMod(filepath.Join(mods, "Compat"), testkit.Mod{PackageID: "tester.compat", Name: "Compat", Author: "Tester", Files: map[string]string{
+		"Patches/C.xml": `<Patch>
+  <Operation Class="PatchOperationAdd">
+    <xpath>Defs/ThingDef[defName="Other_Shelf"]</xpath>
+    <value><x/></value>
+  </Operation>
+</Patch>
+`}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.compat")
+	os.Chtimes(e.ModsConfig, e.Now().Add(-time.Hour), e.Now().Add(-time.Hour))
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	e.RecordLaunch(e.Now().Add(-30 * time.Minute))
+	logPath := filepath.Join(e.UserData, "Player.log")
+	e.WriteFile(logPath, fmt.Sprintf(`Mono path[0] = 'x'
+RimWorld 1.6.4633 rev1261
+
+[Compat] Patch operation Verse.PatchOperationAdd(Defs/ThingDef[defName="Other_Shelf"]) failed
+file: %s
+
+`, patch))
+	os.Chtimes(logPath, e.Now(), e.Now())
+	e.App.LazyLog, e.App.LogCacheOnly = false, false
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := view.BuildNeeds(e.App, ps.State, ps)
+	for _, it := range n.Items {
+		if it.Kind != "patch.no-match" {
+			continue
+		}
+		if it.Title != "a patch of Compat finds nothing (Other_Shelf)" || it.Counted || it.Status != view.StatusHint ||
+			!strings.HasSuffix(it.Why, "the red error in the last run is this") {
+			t.Fatalf("harmless item: %+v", it)
+		}
+		return
+	}
+	t.Fatalf("no patch item: %+v", n.Items)
 }

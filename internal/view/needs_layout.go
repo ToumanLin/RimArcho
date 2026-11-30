@@ -75,7 +75,9 @@ func relateNeeds(items []Need) {
 }
 
 // RunSummary is the last run on Can it run (16 §2.4): how many errors, and the Mods that
-// logged the most. Each Mod opens the game log at its first cluster.
+// logged the most. Each Mod says what its errors mean and shows the most frequent one, so
+// the block answers "does it matter" without the game log; it opens the log at the Mod's
+// first cluster.
 type RunSummary struct {
 	Errors int      `json:"errors"`
 	Mods   []RunMod `json:"mods,omitempty"`
@@ -88,6 +90,17 @@ type RunMod struct {
 	ID     string  `json:"id,omitempty"` // instance id; "" for errors without a source
 	Errors int     `json:"errors"`
 	Action *Action `json:"action,omitempty"`
+	// Kind is the class of most of its errors (logs.Class*), Means what that costs the
+	// player, Sample the most frequent error's first line.
+	Kind   string `json:"kind,omitempty"`
+	Means  string `json:"means,omitempty"`
+	Sample string `json:"sample,omitempty"`
+	// Cause is the item of the list about this Mod (relateNeeds), when there is one: what
+	// to handle so the errors go away.
+	Cause *Related `json:"cause,omitempty"`
+
+	kinds   map[string]int
+	sampleN int
 }
 
 // runSummaryMods is how many Mods the last-run block names.
@@ -121,7 +134,40 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 			}
 			out.Mods = append(out.Mods, m)
 		}
-		out.Mods[j].Errors += it.Errors
+		m := &out.Mods[j]
+		m.Errors += it.Errors
+		if m.kinds == nil {
+			m.kinds = map[string]int{}
+		}
+		for k, n := range it.runKinds {
+			m.kinds[k] += n
+		}
+		if it.runSampleN > m.sampleN {
+			m.Sample, m.sampleN = it.runSample, it.runSampleN
+		}
+		if m.Cause == nil {
+			for _, r := range it.Related {
+				for k := range items {
+					if o := &items[k]; o.ID == r.ID && o.Section <= SectionBefore {
+						m.Cause = &Related{ID: o.ID, Text: needLine(*o)}
+					}
+				}
+				if m.Cause != nil {
+					break
+				}
+			}
+		}
+	}
+	for i := range out.Mods {
+		m := &out.Mods[i]
+		for k, n := range m.kinds {
+			if n > m.kinds[m.Kind] || n == m.kinds[m.Kind] && (m.Kind == "" || k < m.Kind) {
+				m.Kind = k
+			}
+		}
+		if w := logKindMeans[m.Kind]; w != "" {
+			m.Means = T(w)
+		}
 	}
 	sort.SliceStable(out.Mods, func(i, j int) bool { return out.Mods[i].Errors > out.Mods[j].Errors })
 	if len(out.Mods) > runSummaryMods {
@@ -195,25 +241,63 @@ func currentLinksFirst(items []Need, gameRoot string) {
 	}
 }
 
-// NeedsLead is Can it run's lead sentence (16 §2.4): the open list's verdict from the
-// counted items before the start (sections 1–3) and of the runs (the last section), and
-// whether the files were never checked or only suggestions are left. GUI screens.js
-// needsLead writes the same.
-func NeedsLead(plan string, before, runs int, never, suggestions bool) string {
-	if plan == "" {
-		plan = T("the list")
+// ConclusionIn is what Can it run's conclusion is drawn from (16 §2.4 "The conclusion").
+type ConclusionIn struct {
+	Counted  int    // counted items of the list
+	Start    bool   // one of them is a cannot-start item
+	Running  bool   // the game is running
+	Checking bool   // the files are being checked
+	Never    bool   // the files were never checked
+	Failed   bool   // the file check did not finish
+	Stale    bool   // the files changed since the check
+	Save     string // the last save's level: "error", "warning" or anything else for fine
+}
+
+// Conclusion levels: the colour of the conclusion's icon.
+const (
+	ConcludeErr   = "err"
+	ConcludeWarn  = "warn"
+	ConcludeHint  = "hint"
+	ConcludeOK    = "ok"
+	ConcludeMuted = "muted"
+)
+
+// Conclusion is Can it run's one-line answer to "will the next launch work" and its level:
+// what is counted, then the file check's state, then the last save. "ready to play" needs no
+// counted item, a finished check of the files as they are, and a save that loads. The
+// window's conclude (screens.js) says the same in the same words.
+func Conclusion(c ConclusionIn) (text, level string) {
+	todo := T("1 to handle before you play")
+	if c.Counted != 1 {
+		todo = Tf("%d to handle before you play", c.Counted)
+	}
+	worst := ConcludeWarn
+	if c.Start {
+		worst = ConcludeErr
 	}
 	switch {
-	case before > 0:
-		return Tf("%s is not safe to play yet: %d to handle before you start, %d error groups in the last run", plan, before, runs)
-	case runs > 0:
-		return Tf("%s: %d error groups in the last run", plan, runs)
-	case never:
-		return Tf("%s: the mods' files are not checked yet.", plan)
-	case suggestions:
-		return Tf("%s can run; suggestions below may help if you see errors.", plan)
+	case c.Running && c.Counted > 0:
+		return Tf("the game is running; %s", todo), ConcludeOK
+	case c.Running:
+		return T("the game is running"), ConcludeOK
+	case c.Counted > 0 && c.Checking:
+		return Tf("%s (so far)", todo), worst
+	case c.Counted > 0:
+		return todo, worst
+	case c.Checking:
+		return T("the list is fine so far"), ConcludeMuted
+	case c.Never:
+		return T("the list is fine; the mods' files are not checked yet"), ConcludeHint
+	case c.Failed:
+		return T("the list is fine; the file check did not finish"), ConcludeWarn
+	case c.Stale:
+		return T("the list is fine; mod files changed since the last check"), ConcludeHint
+	case c.Save == "error":
+		return T("the list can run; your last save will not load cleanly"), ConcludeWarn
+	case c.Save == "warning":
+		return T("the list can run; your last save will lose content"), ConcludeWarn
 	}
-	return Tf("%s can run: nothing to handle.", plan)
+	return T("ready to play"), ConcludeOK
 }
 
 // AutoFixCount is how many items fix automatically (F) resolves: required mods that are installed but

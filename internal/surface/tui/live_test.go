@@ -43,20 +43,18 @@ func TestLiveGame(t *testing.T) {
 	if line := ansi.Strip(m.statusLine()); !strings.HasPrefix(line, "✓ done") || !strings.Contains(line, view.LiveText(m.live)) {
 		t.Fatalf("status line with a message %q", line)
 	}
-	// this run leads its section, errors from the last run (16 §2.4)
-	first := -1
-	for i, it := range m.prob.items {
-		if it.section == view.SectionRun {
-			first = i
-			break
+	// Can it run: this run is a status line, not items (16 §2.4), and the top bar counts it
+	for _, it := range m.prob.items {
+		if it.section >= view.SectionRun {
+			t.Fatalf("a run's error is an item: %+v", it)
 		}
 	}
-	if first < 0 || m.prob.items[first].group != view.GroupThisRun {
-		t.Fatalf("the run section does not start with this run: %+v", m.prob.items)
-	}
 	m.tab = tabProblems
-	if s := ansi.Strip(m.View()); !strings.Contains(s, T("this run")) {
-		t.Fatalf("no this-run group:\n%s", s)
+	if s := ansi.Strip(m.View()); !strings.Contains(s, "in this run") || !strings.Contains(s, T("the game is running")) {
+		t.Fatalf("no this-run line:\n%s", s)
+	}
+	if m.needCount() <= m.prob.need {
+		t.Fatalf("the top bar %d does not count this run (the list alone %d)", m.needCount(), m.prob.need)
 	}
 	m.tab = tabList
 	owner := view.LiveText(m.live)
@@ -65,10 +63,8 @@ func TestLiveGame(t *testing.T) {
 	if line := ansi.Strip(m.statusLine()); strings.Contains(line, owner) {
 		t.Fatalf("still running: %q", line)
 	}
-	for _, it := range m.prob.items {
-		if it.group == view.GroupThisRun {
-			t.Fatalf("this-run item after exit: %+v", it)
-		}
+	if l := ansi.Strip(m.runLine()); strings.Contains(l, "in this run") || m.needCount() != m.prob.need {
+		t.Fatalf("this run after exit: %q, top bar %d", l, m.needCount())
 	}
 }
 

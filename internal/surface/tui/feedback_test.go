@@ -183,6 +183,7 @@ func TestFeedbackFromNeedW(t *testing.T) {
 	m.tab = tabProblems
 	m.loadProblems()
 	m.panel = nil
+	press(m, "m") // a maintained replacement may cause errors: not counted, behind m
 	at := -1
 	for i, it := range m.prob.items {
 		if strings.Contains(it.text, "maintained replacement") {

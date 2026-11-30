@@ -272,40 +272,137 @@ func lastSaveLine(v *view.LastSaveView) string {
 
 // ---- the screen ----
 
-// needsHead is the page's conclusion (view.NeedsLead) and the state of the check, shown in
-// the context row (16 §2.4).
-func (m *model) needsHead() string {
-	before, runs, hints := 0, 0, false
-	for _, it := range m.prob.items {
-		switch {
-		case it.counted && it.section == view.SectionRun:
-			runs++
-		case it.counted:
-			before++
+// needsConclusion is the page's answer and its level (view.Conclusion, 16 §2.4).
+func (m *model) needsConclusion() (string, string) {
+	p := &m.prob
+	c := view.ConclusionIn{Running: m.live != nil && m.live.Running, Checking: m.analyzing || p.reading,
+		Never: p.never, Failed: p.failed, Stale: p.stale}
+	for _, it := range p.base {
+		if it.Counted && it.Into == "" && it.Section <= view.SectionBefore {
+			c.Counted++
+			c.Start = c.Start || it.Section == view.SectionStart
 		}
-		hints = hints || it.status == statusHint
 	}
-	plan := ""
+	if p.lastSave != nil && !p.lastSave.Gone {
+		c.Save = p.lastSave.Level
+	}
+	return view.Conclusion(c)
+}
+
+// needsHead is the list's name and the page's conclusion, shown in the context row.
+func (m *model) needsHead() string {
+	plan := T("the list")
 	if m.st != nil && m.st.Plan != nil {
 		plan = m.st.Plan.Name
 	}
-	head := view.NeedsLead(plan, before, runs, m.prob.never, hints)
-	switch {
-	case m.analyzing || m.prob.reading:
-		head += "   " + T("checking the mods' files…")
-	case m.prob.stale:
-		head += "   " + T("the files changed since the last check")
-	}
-	return head
+	text, _ := m.needsConclusion()
+	return Tf("%s: %s", plan, text)
 }
 
-// needLines draws Can it run: the groups with their items; the selected item shows its keys.
+// memoryLine is the memory estimate as a status line: whether RAM and VRAM fit (16 §2.4).
+// A shortage the system cannot cover is an item of the list.
+func (m *model) memoryLine() string {
+	a := m.prob.memory
+	if a == nil {
+		return ""
+	}
+	mark, text := sOK.Render(markOK), T("RAM and VRAM fit")
+	switch {
+	case a.RAMSeverity == "severe" || a.VRAMSeverity == "severe":
+		mark, text = statusIcon(statusErr), T("not enough memory")
+	case a.RAMSeverity == "warning":
+		mark, text = statusIcon(statusWarn), T("RAM is tight")
+	case a.VRAMSeverity == "warning":
+		mark, text = statusIcon(statusWarn), T("VRAM is tight")
+	case a.RAMSeverity != "ok":
+		mark, text = " ", T("not estimated yet")
+	}
+	return mark + " " + sDimS.Render(T("memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
+}
+
+// runLine is the last run in short, or this run while the game runs: its errors and the
+// Mods with the most. The game log (l) lists them.
+func (m *model) runLine() string {
+	p := &m.prob
+	if m.live != nil && m.live.Running {
+		text := T("no errors in this run")
+		switch n := m.live.Errors; {
+		case n == 1:
+			text = T("1 error in this run")
+		case n > 1:
+			text = Tf("%d errors in this run", n)
+		}
+		if m.live.Pack != "" {
+			text += "  " + Tf("pack %s", m.live.Pack)
+		}
+		return sOK.Render("●") + " " + sSecond.Render(text)
+	}
+	if p.run == nil || p.run.Errors == 0 {
+		if p.missingLog != "" {
+			return ""
+		}
+		return sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
+	}
+	text := T("1 error last time")
+	if p.run.Errors != 1 {
+		text = Tf("%d errors last time", p.run.Errors)
+	}
+	return statusIcon(statusLog) + " " + sSecond.Render(text)
+}
+
+// runModLines are the last run's Mods under its status line (16 §2.4), one line each: the
+// Mod, its errors and what they cost the player; the item of the list that causes them
+// follows on a line of its own.
+func (m *model) runModLines() []string {
+	p := &m.prob
+	if m.live != nil && m.live.Running || p.run == nil || p.run.Errors == 0 {
+		return nil
+	}
+	var out []string
+	for _, r := range p.run.Mods {
+		l := "  " + sSecond.Render(r.Name) + sDimS.Render(" ×"+itoa(r.Errors))
+		if r.Means != "" {
+			l += sDimS.Render("  " + r.Means)
+		}
+		out = append(out, l)
+		if r.Cause != nil {
+			out = append(out, sDimS.Render("    → "+r.Cause.Text))
+		}
+	}
+	if p.run.More > 0 {
+		out = append(out, sDimS.Render("  "+Tf("and %d more", p.run.More)))
+	}
+	return out
+}
+
+// moreLine is the two uncounted groups as one line, which m opens and shuts (16 §2.4).
+func (m *model) moreLine() string {
+	p := &m.prob
+	var parts []string
+	if p.restErrors > 0 {
+		parts = append(parts, statusIcon(statusWarn)+" "+sSecond.Render(itoa(p.restErrors)+" "+T(view.SectionTitles[view.SectionErrors])))
+	}
+	if p.restHints > 0 {
+		parts = append(parts, statusIcon(statusHint)+" "+sSecond.Render(itoa(p.restHints)+" "+T(view.SectionTitles[view.SectionHint])))
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	word := T("show")
+	if p.more {
+		word = T("hide")
+	}
+	return "  " + strings.Join(parts, sDimS.Render(T(", "))) + sDimS.Render("   m "+word)
+}
+
+// needLines draws Can it run: the status lines, the groups with their items, and the line
+// that opens what is not counted; the selected item shows its keys.
 func (m *model) needLines(n int) []string {
 	p := &m.prob
 	w := m.w
 	items := p.items
-	// the lead sentence is the context row's (needsHead) when it fits there beside the page
-	// actions; otherwise it opens the body. Then the last save.
+	// the conclusion is the context row's (needsHead) when it fits there beside the page
+	// actions; otherwise it opens the body. Then one line per status block.
 	var out []string
 	if lead, _ := m.needsLayout(); !lead {
 		for _, l := range wrap(m.needsHead(), w-2) {
@@ -314,16 +411,33 @@ func (m *model) needLines(n int) []string {
 		out = append(out, "")
 	}
 	if l := lastSaveLine(p.lastSave); l != "" {
-		out = append(out, "  "+sSecond.Render(fit(l, w-2)), "")
+		out = append(out, "  "+sSecond.Render(fit(l, w-2)))
 	}
-	if p.missingLog != "" {
+	for _, l := range []string{m.memoryLine(), m.runLine()} {
+		if l != "" {
+			out = append(out, "  "+width.Truncate(l, max(w-2, 0), "…"))
+		}
+	}
+	// the last run's Mods, when the terminal has the rows for them beside the list
+	if n >= 20 {
+		for _, l := range m.runModLines() {
+			out = append(out, "  "+width.Truncate(l, max(w-2, 0), "…"))
+		}
+	}
+	if p.missingLog != "" && (p.run == nil || p.run.Errors == 0) {
 		for _, line := range wrap(p.missingLog, w-2) {
 			out = append(out, "  "+sSecond.Render(line))
 		}
+	}
+	if len(out) > 0 && out[len(out)-1] != "" {
 		out = append(out, "")
 	}
+	more := m.moreLine()
 	if len(items) == 0 {
-		out = append(out, "  "+sOK.Render(markOK)+" "+sSecond.Render(fit(T("nothing needs your attention"), w-4)))
+		out = append(out, "  "+sOK.Render(markOK)+" "+sSecond.Render(fit(T("nothing to handle in this list"), w-4)))
+		if more != "" {
+			out = append(out, "", more)
+		}
 		if away := m.elsewhereLines(w); len(away) > 0 {
 			out = append(append(out, ""), away...)
 		}
@@ -332,29 +446,26 @@ func (m *model) needLines(n int) []string {
 	p.cursor = max(0, min(p.cursor, len(items)-1))
 	var rows []needRow
 	sec := -1
-	phase, group := "", -1
 	for i, it := range items {
 		if it.section != sec {
-			if sec >= 0 {
+			// the line that opens the uncounted groups stands between the counted and them
+			if more != "" && it.section > view.SectionBefore && sec <= view.SectionBefore {
+				if sec >= 0 {
+					rows = append(rows, needRow{"", -1})
+				}
+				rows = append(rows, needRow{more, -1})
+				more = ""
+			}
+			if sec >= 0 || len(rows) > 0 {
 				rows = append(rows, needRow{"", -1})
 			}
 			sec = it.section
 			rows = append(rows, needRow{m.sectionHead(sec, w), -1}) // its number in the cursor's slot (16 §7)
 		}
-		// while the game runs, the last run's items follow this run's: say which run they are
-		// from, or the same phase headings repeat over the same errors
-		if it.group == view.GroupLastRun && group == view.GroupThisRun {
-			label := T("last run")
-			if m.prob.lastRun != "" {
-				label += "  " + m.prob.lastRun
-			}
-			rows = append(rows, needRow{"    " + sDimS.Render(label), -1})
-		}
-		if it.phaseHeading != "" && (phase != it.phaseHeading || group != it.group) {
-			rows = append(rows, needRow{"    " + sDimS.Render(it.phaseHeading), -1})
-		}
-		phase, group = it.phaseHeading, it.group
 		rows = m.needItemRows(rows, it, i, i == p.cursor)
+	}
+	if more != "" {
+		rows = append(rows, needRow{"", -1}, needRow{more, -1})
 	}
 	// what this page leaves to another: faint lines at the end (16 §2.4)
 	if away := m.elsewhereLines(w); len(away) > 0 {
@@ -453,8 +564,7 @@ func (m *model) needItemRows(rows []needRow, it need, i int, sel bool) []needRow
 	return rows
 }
 
-// sectionHead is a section's heading: its title, its count and, for the run errors, which
-// run they are from (16 §2.4).
+// sectionHead is a section's heading: its title and its count (16 §2.4).
 func (m *model) sectionHead(sec, w int) string {
 	n := 0
 	hintsOnly := true
@@ -469,12 +579,8 @@ func (m *model) sectionHead(sec, w int) string {
 		}
 	}
 	title := T(view.SectionTitles[sec])
-	live := sec == view.SectionRun && m.live != nil && m.live.Running
-	switch {
-	case live:
-		title = T("errors this run") // the window's title while the game runs (16 §2.4)
-	case hintsOnly && sec != view.SectionHint:
-		title = T("suggestions") // only hints: not a red Will cause errors
+	if hintsOnly && sec != view.SectionHint {
+		title = T("suggestions") // only hints: not a red heading
 	}
 	// its number among the sections shown: 1–4 jump to it (16 §3.5)
 	num := itoa(m.sectionNumber(sec)) + " "
@@ -495,15 +601,6 @@ func (m *model) sectionHead(sec, w int) string {
 	if n > 0 {
 		add("  ", sDimS)
 		add(itoa(n), sText)
-	}
-	if sec == view.SectionRun {
-		switch {
-		case live && m.live.Pack != "":
-			add("  "+Tf("pack %s", m.live.Pack), sDimS)
-		case live: // the title says it: errors this run
-		case m.prob.lastRun != "":
-			add("  "+m.prob.lastRun, sDimS)
-		}
 	}
 	return head
 }
@@ -621,6 +718,10 @@ func (m *model) needsKey(s string) tea.Cmd {
 		return nil
 	case "end", "G":
 		p.cursor = max(len(p.items)-1, 0)
+		return nil
+	case "m": // what is not counted: show or hide (16 §2.4)
+		p.more = !p.more
+		m.composeNeeds()
 		return nil
 	case "A":
 		return m.startAnalyze()

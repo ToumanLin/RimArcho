@@ -37,8 +37,16 @@ type probState struct {
 	// lastRun says which run the last-run section is from ("the list · Sep 29 19:41")
 	lastRun    string
 	missingLog string
-	// lastSave is Before you start's last-save line (view.Needs.LastSave); nil none.
+	// lastSave is the last-save status line (view.Needs.LastSave); nil none.
 	lastSave *view.LastSaveView
+	// The other status lines (16 §2.4): the memory estimate, and the last run in short
+	// (the game log lists its errors). failed: the file check did not finish.
+	memory *app.MemoryAssessment
+	run    *view.RunSummary
+	failed bool
+	// more: the two uncounted groups are shown (m); restErrors and restHints count them.
+	more                  bool
+	restErrors, restHints int
 	// elsewhere is what this page leaves to another page (view.Needs.Elsewhere, 16 §2.4)
 	elsewhere []view.Elsewhere
 }
@@ -153,15 +161,35 @@ func (m *model) setNeeds(vn *view.Needs) {
 	p.base, p.status, p.need, p.lastRun, p.elsewhere = vn.Items, vn.Status, vn.Count, vn.LastRun, vn.Elsewhere
 	p.missingLog = vn.MissingLog
 	p.lastSave = vn.LastSave
+	p.memory, p.run, p.failed = vn.Memory, vn.Run, vn.Error != ""
 	m.composeNeeds()
 }
 
-// composeNeeds puts the running game's errors (group "this run") before the analysis' items.
+// composeNeeds lists what the screen's cursor moves over (16 §2.4): the two counted groups,
+// and the two uncounted ones when they are shown. The run's errors (the last run's and the
+// running game's) are status lines and the game log's, and memory that fits is a status
+// line too.
 func (m *model) composeNeeds() {
 	p := &m.prob
-	items := p.base
-	if m.live != nil && len(m.live.Items) > 0 {
-		items = append(append([]view.Need{}, m.live.Items...), p.base...)
+	p.restErrors, p.restHints = 0, 0
+	var items []view.Need
+	for _, it := range p.base {
+		switch {
+		case it.Into != "" || it.Section >= view.SectionRun:
+		case it.Kind == "memory.capacity" && it.Section != view.SectionStart:
+		case it.Section == view.SectionErrors:
+			p.restErrors++
+			if p.more {
+				items = append(items, it)
+			}
+		case it.Section == view.SectionHint:
+			p.restHints++
+			if p.more {
+				items = append(items, it)
+			}
+		default:
+			items = append(items, it)
+		}
 	}
 	p.items = m.toNeeds(items)
 	p.cursor = min(p.cursor, max(len(p.items)-1, 0))

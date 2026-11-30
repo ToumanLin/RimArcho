@@ -23,6 +23,43 @@ var logKindWords = map[string]string{
 	"harmony-stack":   "errors in patched methods",
 }
 
+// logKindMeans is what a kind of error costs the player, in a few words: the last-run
+// block says it under each Mod (16 §2.4), so the player need not read the log to know
+// whether the errors matter.
+var logKindMeans = map[string]string{
+	"texture-missing": "pictures or sounds are missing: it looks wrong, but plays",
+	"material":        "drawing errors: some things may look wrong",
+	"xref-missing":    "it refers to things that are not there: that content is left out",
+	"xml-load":        "some of its content failed to load and is not in the game",
+	"patch-failed":    "some of its changes did not take effect",
+	"save-load":       "the save has things the game could not load: they are gone once you save",
+	"game-error":      "the game reported errors in its code: a feature may not work",
+	"exception":       "its code failed: a feature may not work",
+	"harmony-stack":   "a method it changes failed: the cause is it or another Mod changing the same method",
+}
+
+// logSampleRe takes the message out of a log problem's claim, "log:<id> x<n>: <message> [phases]".
+var logSampleRe = regexp.MustCompile(`^log:\S+ x\d+: (.*?)(?: \[[a-z]+ x\d+(?:, [a-z]+ x\d+)*\])?$`)
+
+// logSample is the first line of a log problem's message, cut to n runes.
+func logSample(claim string, n int) string {
+	claim, _, _ = strings.Cut(claim, "\n")
+	m := logSampleRe.FindStringSubmatch(strings.TrimSpace(claim))
+	if m == nil {
+		return ""
+	}
+	// the game's "[Mod name] " tag repeats the row's name
+	msg := strings.TrimSpace(m[1])
+	if i := strings.Index(msg, "] "); strings.HasPrefix(msg, "[") && i > 0 && i < 80 {
+		msg = strings.TrimSpace(msg[i+2:])
+	}
+	r := []rune(msg)
+	if len(r) > n {
+		return string(r[:n-1]) + "…"
+	}
+	return string(r)
+}
+
 var logResourceRe = regexp.MustCompile(`(?:at|Texture2D at) ['"]([^'"\r\n]+)['"]`)
 
 func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) Need {
@@ -34,10 +71,18 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	}
 	byKind := map[string]*kind{}
 	errs, warns, uncertain := 0, 0, false
+	errKinds := map[string]int{}
+	sample, sampleN := "", 0
 	for _, p := range ps {
 		n := logCount(p)
 		if p.Severity == finding.Error {
 			errs += n
+			errKinds[strings.TrimPrefix(p.Code, "log.")] += n
+			if n > sampleN {
+				if s := logSample(p.Claim, 120); s != "" {
+					sample, sampleN = s, n
+				}
+			}
 		} else {
 			warns += n
 		}
@@ -135,7 +180,8 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	}
 	kinds.Text = why
 	return Need{Group: GroupLastRun, Title: title, Text: title + T(": ") + why, Why: why, Evidence: ev,
-		Counted: true, Errors: errs, Status: StatusLog, Actions: []Action{act}, Counts: kinds}
+		Counted: true, Errors: errs, Status: StatusLog, Actions: []Action{act}, Counts: kinds,
+		runKinds: errKinds, runSample: sample, runSampleN: sampleN}
 }
 
 // CountBar is a count drawn as a bar (16 §7 principle 9): N in all, split into Parts by

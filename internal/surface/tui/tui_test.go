@@ -139,8 +139,7 @@ func waitAll(t *testing.T, tm *teatest.TestModel, want ...string) {
 // redrawn when the analysis ends, so this is the end of the analysis, not a fixed wait.
 func waitAnalyzed(t *testing.T, tm *teatest.TestModel, want ...string) {
 	t.Helper()
-	leads := []string{"to handle before you start", "error groups in the last run", "not checked yet",
-		"can run; suggestions", "can run: nothing to handle"}
+	leads := []string{"to handle before you play", "the list is fine", "the list can run", "ready to play"}
 	teatest.WaitFor(t, tm.Output(), func(b []byte) bool {
 		for _, w := range want {
 			if !bytes.Contains(b, []byte(w)) {
@@ -155,7 +154,7 @@ func waitAnalyzed(t *testing.T, tm *teatest.TestModel, want ...string) {
 			return false
 		}
 		head := b[at:min(len(b), at+120)]
-		return !bytes.Contains(head, []byte("checking the mods")) && !bytes.Contains(head, []byte("not checked yet"))
+		return !bytes.Contains(head, []byte("so far")) && !bytes.Contains(head, []byte("not checked yet"))
 	}, teatest.WithDuration(waitLimit), teatest.WithCheckInterval(20*time.Millisecond))
 }
 
@@ -628,6 +627,7 @@ func TestNeedsView(t *testing.T) {
 	tm := start(t, e, scans, 140, 40)
 	waitFor(t, tm, "Enabled")
 	keys(tm, "@")
+	keys(tm, "m") // the cycle is worth knowing: not counted, behind m
 	waitAnalyzed(t, tm, "sorting keeps the strongest constraints")
 	fm := finish(t, tm)
 	if fm.prob.never || fm.prob.stale {
@@ -647,6 +647,7 @@ func TestNeedsView(t *testing.T) {
 	tm = start(t, e, scans, 140, 40)
 	waitFor(t, tm, "Enabled")
 	keys(tm, "@")
+	keys(tm, "m")
 	waitFor(t, tm, "sorting keeps the strongest constraints")
 	for i := 0; i < ci; i++ {
 		keys(tm, "down")
@@ -748,19 +749,27 @@ func TestNeedsLogs(t *testing.T) {
 	scans := new(atomic.Int32) // written on the TUI's goroutines, read by the test
 	tm := start(t, e, scans, 160, 50)
 	keys(tm, "@")
-	waitAnalyzed(t, tm, "last run")
+	waitAnalyzed(t, tm, "last time")
 	fm := finish(t, tm)
-	last := 0
-	for _, it := range fm.prob.items {
-		if it.group == view.GroupLastRun {
+	// the last run's groups are not items of the screen (16 §2.4): one status line sums them
+	// up, and the game log lists them
+	last, errs := 0, 0
+	for _, it := range fm.prob.base {
+		if it.Group == view.GroupLastRun {
 			last++
-			if !it.counted || !strings.Contains(it.text, " — ") || len(it.keys) == 0 || it.keys[0].label != "open game log" {
+			errs += it.Errors
+			if !it.Counted || !strings.Contains(it.Text, " — ") || len(it.Actions) == 0 || it.Actions[0].Label != "open game log" {
 				t.Fatalf("log item %+v", it)
 			}
 		}
 	}
-	if last == 0 {
-		t.Fatalf("no log items: %q", needItems(fm))
+	if last == 0 || fm.prob.run == nil || fm.prob.run.Errors != errs {
+		t.Fatalf("%d log groups with %d errors, summary %+v", last, errs, fm.prob.run)
+	}
+	for _, it := range fm.prob.items {
+		if it.group == view.GroupLastRun {
+			t.Fatalf("a last-run group is an item: %q", needItems(fm))
+		}
 	}
 
 	e.Advance(time.Hour)
@@ -770,16 +779,16 @@ func TestNeedsLogs(t *testing.T) {
 	m.app.LazyLog, m.app.LogCacheOnly = false, false
 	m.loadProblems()
 	stale := 0
-	for _, it := range m.prob.items {
-		if it.group == view.GroupLastRun {
-			if it.counted || !strings.HasPrefix(it.text, "earlier log") {
+	for _, it := range m.prob.base {
+		if it.Group == view.GroupLastRun {
+			if it.Counted || !strings.HasPrefix(it.Text, "earlier log") {
 				t.Fatalf("stale log item %+v", it)
 			}
 			stale++
 		}
 	}
-	if stale != 1 {
-		t.Fatalf("stale rows %d: %q", stale, needItems(m))
+	if stale != 1 || m.prob.run == nil || m.prob.run.Errors != 0 {
+		t.Fatalf("stale rows %d, summary %+v: %q", stale, m.prob.run, needItems(m))
 	}
 }
 

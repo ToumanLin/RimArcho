@@ -366,7 +366,7 @@ Rules belong to the Mod, not to a list, so they apply to every list and game. Sw
 **can it run** (`shift+2`) answers "will the next launch work?" The line beside the list's name is the answer: how many things to handle before you play, or **ready to play**.
 
 - **The list**: problems found in the list and files, one line each, worst first: **cannot start**, then **handle before launch**. Click an item (or move to it) to see why, every action and where the claim comes from. One row below opens **may cause errors** and **worth knowing**, which are not counted.
-- **On the right**: your last save and whether it loads with this list, memory, and the last game's errors in short. The game log (section 9) lists every error; while the game runs, this block shows the current game.
+- **On the right**: your last save and whether it loads with this list, memory, and the last game's errors in short: the Mods with the most, and under each what its errors mean for you (looks wrong but plays, a feature may not work, changes that did not take effect …) with its most frequent error. The game log (section 9) lists every error; while the game runs, this block shows the current game.
 
 Every item says where its evidence comes from: a Mod's own declaration, RimArcho's inference, community data, the game log, or your rules. Certainty is shown as certain, likely or possible.
 

@@ -484,12 +484,20 @@ func (b *itemBuilder) modsDuplicate(c problemCtx) {
 // patchItems adds the quiet patch items, folded when there are many.
 func (b *itemBuilder) patchItems() {
 	b.cur, b.linkProblem = "patch.no-match", nil
-	var quiet []Need
+	var quiet, loud []Need
 	for _, x := range b.patchOrder {
 		if it := patchItem(b.st, x, b.nm(x), b.patchOther[x], b.logs[finding.InstID(x)]); it.Counted {
-			b.add(it) // the log showed it: its own item
+			loud = append(loud, it) // the log showed it
 		} else {
 			quiet = append(quiet, it)
+		}
+	}
+	if len(loud) > 3 {
+		// one counted item, not one per Mod: a long list of the same sentence says nothing
+		b.add(foldPatchItems(loud))
+	} else {
+		for _, it := range loud {
+			b.add(it)
 		}
 	}
 	if len(quiet) > 3 {

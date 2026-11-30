@@ -908,12 +908,24 @@ function runBlock(d) {
     }
   } else {
     for (const m of r.mods || []) {
+      // a Mod: its errors, what they cost the player, and the most frequent one; the item
+      // of the list that causes them is a link to it
       const b = el("button", "need-run-row");
-      b.append(el("span", "nm", m.name), el("span", "num", "×" + m.errors.toLocaleString()));
-      b.title = Tf("%s: %d errors in the last run", m.name, m.errors);
+      const top = el("span", "top");
+      top.append(el("span", "nm", m.name), el("span", "num", "×" + m.errors.toLocaleString()));
+      b.append(top);
+      if (m.means) b.append(el("span", "means", m.means));
+      if (m.sample) b.append(el("span", "sample", m.sample));
+      b.title = [Tf("%s: %d errors in the last run", m.name, m.errors), m.means, m.sample].filter(Boolean).join("\n");
       b.setAttribute("aria-label", b.title);
       b.onclick = () => m.action ? runAction({}, m.action) : ui.go("log");
       rows.append(b);
+      if (m.cause) {
+        const c = el("button", "need-rel", "→ " + m.cause.text);
+        c.title = m.cause.text;
+        c.onclick = () => jumpTo(m.cause.id);
+        rows.append(c);
+      }
     }
     if (r.more) rows.append(el("div", "need-run-more", Tf("and %d more", r.more)));
   }

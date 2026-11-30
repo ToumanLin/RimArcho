@@ -47,30 +47,64 @@ func TestG13NeedsSectionsTUI(t *testing.T) {
 	}
 }
 
-func TestNeedsPhaseHeadingsAreNotCursorItems(t *testing.T) {
+// 16 §2.4: the last run is one status line (its errors and the Mods with the most), not
+// items under the cursor; memory that fits is a status line too; what is not counted is one
+// line that m opens and shuts.
+func TestNeedsStatusLinesAndMore(t *testing.T) {
 	t.Parallel()
 	e, _ := fixture(t)
 	m := direct(t, e, 160, 40)
 	press(m, "@")
-	m.prob.items = m.toNeeds([]view.Need{
-		{Group: view.GroupLastRun, Section: view.SectionRun, Text: "Alpha — 3 warnings", PhaseHeading: "while loading the game", Counted: true},
-		{Group: view.GroupLastRun, Section: view.SectionRun, Text: "Alpha — 2 warnings", PhaseHeading: "while loading a save", Counted: true},
+	m.prob.reading, m.analyzing = false, false
+	m.setNeeds(&view.Needs{
+		Memory: &app.MemoryAssessment{RAMSeverity: "warning", VRAMSeverity: "ok"},
+		Run:    &view.RunSummary{Errors: 5, Mods: []view.RunMod{{Name: "Alpha", Errors: 3, Means: "its code failed", Cause: &view.Related{ID: "a", Text: "Alpha should load after Harmony"}}, {Name: "Beta", Errors: 2}}, More: 1},
+		Count:  1,
+		Items: []view.Need{
+			{ID: "a", Section: view.SectionBefore, Text: "Alpha should load after Harmony", Counted: true, Status: view.StatusWarn},
+			{ID: "v", Section: view.SectionErrors, Text: "3 mods do not list 1.6", Status: view.StatusWarn},
+			{ID: "h", Section: view.SectionHint, Text: "Delta often fails with Alpha", Status: view.StatusHint},
+			{ID: "mem", Section: view.SectionHint, Kind: "memory.capacity", Text: "RAM / VRAM", Status: view.StatusHint},
+			{ID: "r1", Group: view.GroupLastRun, Section: view.SectionRun, Text: "Alpha — 3 errors", Counted: true, Errors: 3},
+			{ID: "r2", Group: view.GroupLastRun, Section: view.SectionRun, Text: "Beta — 2 errors", Counted: true, Errors: 2},
+		},
 	})
-	m.prob.cursor = 0
-	s := ansi.Strip(strings.Join(m.needLines(30), "\n"))
-	for _, heading := range []string{"while loading the game", "while loading a save"} {
-		if !strings.Contains(s, heading) {
-			t.Fatal(s)
+	lines := func() string { return ansi.Strip(strings.Join(m.needLines(30), "\n")) }
+	s := lines()
+	for _, want := range []string{
+		T("memory") + "  " + T("RAM is tight"),
+		Tf("%d errors last time", 5),
+		"Alpha ×3  its code failed",
+		"→ Alpha should load after Harmony",
+		"Beta ×2",
+		Tf("and %d more", 1),
+		"1 " + T(view.SectionTitles[view.SectionErrors]) + T(", "),
+		"1 " + T(view.SectionTitles[view.SectionHint]) + "   m " + T("show"),
+	} {
+		if !strings.Contains(s, want) {
+			t.Fatalf("no %q:\n%s", want, s)
 		}
 	}
-	press(m, "down")
-	if m.prob.cursor != 1 || len(m.prob.items) != 2 {
-		t.Fatalf("cursor %d items %d", m.prob.cursor, len(m.prob.items))
+	if len(m.prob.items) != 1 || strings.Contains(s, "Alpha — 3 errors") || strings.Contains(s, "3 mods do not list") {
+		t.Fatalf("only the counted item is listed: %d items\n%s", len(m.prob.items), s)
+	}
+	if text, level := m.needsConclusion(); text != T("1 to handle before you play") || level != view.ConcludeWarn {
+		t.Fatalf("conclusion %q %s", text, level)
+	}
+	press(m, "m")
+	s = lines()
+	if len(m.prob.items) != 3 || !strings.Contains(s, "3 mods do not list 1.6") || !strings.Contains(s, "m "+T("hide")) || strings.Contains(s, "RAM / VRAM") {
+		t.Fatalf("m did not open the uncounted groups: %d items\n%s", len(m.prob.items), s)
+	}
+	press(m, "m")
+	if len(m.prob.items) != 1 {
+		t.Fatalf("m did not shut them: %d items", len(m.prob.items))
 	}
 }
 
-// The running game's errors come after Will cause errors, under errors from the last run marked "this run";
-// ← → jump between the sections, and the top bar counts them too.
+// The running game's errors are a status line, "N errors in this run", not items; the top
+// bar counts them, the conclusion says the game is running, and the last run's errors come
+// from the run before, not from the log the game writes (VM run 2026-10-28).
 func TestNeedsSectionsLive(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -86,76 +120,35 @@ func TestNeedsSectionsLive(t *testing.T) {
 	m.Update(liveTick{})
 	press(m, "@")
 	s := ansi.Strip(m.View())
-	brk, run := strings.Index(s, T(view.SectionTitles[view.SectionStart])), strings.Index(s, T("errors this run")+"  ")
-	title := s[run:]
-	if i := strings.IndexByte(title, '\n'); i >= 0 {
-		title = title[:i]
+	if m.live == nil || !m.live.Running || m.live.Errors == 0 {
+		t.Fatalf("the fixture's game is not running with errors: %+v", m.live)
 	}
-	// the window's title while the game runs, not followed by "this run" again
-	if brk < 0 || run < brk || strings.Count(title, T("this run")) != 1 {
-		t.Fatalf("sections out of order:\n%s", s)
+	run := Tf("%d errors in this run", m.live.Errors)
+	if m.live.Errors == 1 {
+		run = T("1 error in this run")
 	}
-	both := false
-	for i := 1; i < len(m.prob.items); i++ {
-		if m.prob.items[i].section < m.prob.items[i-1].section {
-			t.Fatalf("item %d out of its section: %+v", i, m.prob.items)
+	if !strings.Contains(s, run) || !strings.Contains(s, T("the game is running")) || !strings.Contains(s, m.needsHead()) {
+		t.Fatalf("no %q or no running conclusion:\n%s", run, s)
+	}
+	for i, it := range m.prob.items {
+		if it.section >= view.SectionRun || i > 0 && it.section < m.prob.items[i-1].section {
+			t.Fatalf("item %d is a run's error or out of its section: %+v", i, m.prob.items)
 		}
-		both = both || m.prob.items[i].group == view.GroupLastRun && m.prob.items[i-1].group == view.GroupThisRun
 	}
-	// the last run's items after this run's say which run they are, and come from the run
-	// before, not again from the log the game writes (VM run 2026-10-28)
 	if ps, err := e.App.Problems(false, nil); err != nil || len(ps.Logs) != 1 || ps.Logs[0].Path != prev {
 		t.Fatalf("problem log while running: %+v %v", ps.Logs, err)
 	}
-	label := false
-	for _, line := range strings.Split(s[run:], "\n") {
-		line = strings.TrimSpace(line)
-		label = label || line == T("last run") || strings.HasPrefix(line, T("last run")+"  ")
+	// the top bar: what to handle, and this run's errors
+	if got := m.needCount(); got <= m.prob.need || countedNeeds(m) != m.prob.need {
+		t.Fatalf("top bar %d, the list's counted items %d (analysis alone %d)", got, countedNeeds(m), m.prob.need)
 	}
-	if !both || !label {
-		t.Fatalf("this run and the last run not told apart (both %v):\n%s", both, s)
-	}
-	if got, want := m.needCount(), countedNeeds(m); got != want || got <= m.prob.need {
-		t.Fatalf("top bar %d, counted items %d (analysis alone %d)", got, want, m.prob.need)
-	}
-	// the lead sentence names what to handle before the start and the run's groups; the top
-	// bar's number is the former and this run's groups, not the last run's (16 §2.4)
-	before, runs, last := 0, 0, 0
-	for _, it := range m.prob.items {
-		switch {
-		case it.counted && it.section == view.SectionRun:
-			runs++
-			if it.group == view.GroupLastRun {
-				last++
-			}
-		case it.counted:
-			before++
+	// ← → and the number keys move between the sections shown
+	if len(m.prob.items) > 0 {
+		press(m, "end")
+		press(m, "1")
+		if m.prob.cursor != 0 {
+			t.Fatalf("1 went to %d", m.prob.cursor)
 		}
-	}
-	if before+runs-last != m.needCount() || !strings.Contains(s, view.NeedsLead(m.st.Plan.Name, before, runs, false, false)) {
-		t.Fatalf("the head's counts %d + %d are not the top bar's %d:\n%s", before, runs, m.needCount(), s)
-	}
-	press(m, "home")
-	press(m, "right")
-	if it := m.prob.items[m.prob.cursor]; it.section != view.SectionHint {
-		t.Fatalf("first → should reach memory hint: %+v", it)
-	}
-	press(m, "right")
-	if it := m.prob.items[m.prob.cursor]; it.section != view.SectionRun || it.group != view.GroupThisRun {
-		t.Fatalf("→ went to %+v", it)
-	}
-	press(m, "left")
-	press(m, "left")
-	if m.prob.cursor != 0 {
-		t.Fatalf("← went to %d", m.prob.cursor)
-	}
-	// the number keys go to the n-th section shown, whose heading carries the number
-	press(m, "3")
-	if it := m.prob.items[m.prob.cursor]; it.section != view.SectionRun {
-		t.Fatalf("3 went to %+v", it)
-	}
-	if s := ansi.Strip(m.View()); !strings.Contains(s, "3 "+T("errors this run")) {
-		t.Fatalf("no number on the section:\n%s", s)
 	}
 }
 

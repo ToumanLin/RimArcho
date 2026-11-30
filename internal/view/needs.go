@@ -187,7 +187,11 @@ type Need struct {
 
 	linkProblems []*app.Problem // original subjects and targets, retained through folding for name links
 	rowReasons   map[string]Reason
-	refReasons   map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
+	// the last run's errors by class and the most frequent one, for the run summary (runSummary)
+	runKinds   map[string]int
+	runSample  string
+	runSampleN int
+	refReasons map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
 }
 
 // Needs is the screen's content and what it means for the rest of the interface.
@@ -1135,8 +1139,11 @@ func cycleResolution(st *app.LoadoutState, p *app.Problem) string {
 // target (16 §5, 05 §4.4): the Mod does not fit the game version or a Mod it changes, or
 // it changes a Mod that is not installed. A quiet hint with a row mark, not counted; when
 // the current game log shows a patch of the Mod failing, a counted warning, since the
-// player saw the red error it explains. problems are the findings; logs the Mod's current
-// log problems.
+// player saw the red error it explains, unless every patch is harmless (an optional patch
+// for a Mod that is not installed, or for content that loads only with another Mod): then
+// the item stays quiet and says the red error is this. The title names what the patches
+// aim at, the Mods and the Defs (patchTargets). problems are the findings; logs the Mod's
+// current log problems.
 func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, logs []*app.Problem) Need {
 	reasons := map[string]bool{}
 	for _, p := range problems {
@@ -1157,17 +1164,34 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	case len(reasons) == 1 && reasons[analyze.ReasonTargetMissing]:
 		why = T("it changes a Mod that is not installed: usually an optional compatibility patch; harmless, but the game logs a red error for it")
 	}
+	harmless := len(reasons) > 0
+	for r := range reasons {
+		harmless = harmless && (r == analyze.ReasonTargetMissing || r == analyze.ReasonFolderInactive || r == analyze.ReasonUnguarded)
+	}
+	mods, defs := patchTargets(st, x, problems)
 	title := Tf("%d patches of %s find nothing", len(problems), name)
-	if len(problems) == 1 {
+	switch {
+	case len(mods) > 0 && len(problems) == 1:
+		title = Tf("a patch of %s for %s finds nothing", name, mods)
+	case len(mods) > 0:
+		title = Tf("%d patches of %s for %s find nothing", len(problems), name, mods)
+	case len(problems) == 1:
 		title = Tf("a patch of %s finds nothing", name)
+	}
+	if defs != "" {
+		title += " (" + defs + ")"
 	}
 	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + why, Why: why,
 		Actions: []Action{problemAction(problems[0].Ref)}, Mods: []string{finding.InstID(x)},
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
-			n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
-			n.Why = T("it failed in the last run") + T("; ") + why
+			if harmless {
+				n.Why = why + T("; the red error in the last run is this")
+			} else {
+				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
+				n.Why = T("it failed in the last run") + T("; ") + why
+			}
 			n.Text = title + T(": ") + n.Why
 			break
 		}
@@ -1175,20 +1199,98 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	return n
 }
 
-// foldPatchItems folds the quiet patch items of many Mods into one (16 §5): the rows keep
-// each Mod's own title and reason.
+var (
+	// the sentences of a failed patch's detail (analyze, 05 §4.4) that name the Def it aims at
+	patchDefRes = []*regexp.Regexp{
+		regexp.MustCompile(`^(\S+) is defined by `),
+		regexp.MustCompile(`^(\S+) is only in `),
+		regexp.MustCompile(`^(\S+) exists on disk `),
+		regexp.MustCompile(`^(\S+) does not exist in `),
+		regexp.MustCompile(`^no installed mod defines (\S+)$`),
+	}
+	patchTokRe     = regexp.MustCompile(`@\{[a-z0-9]+\}`)
+	patchDefNameRe = regexp.MustCompile(`(?:defName|@Name)\s*=\s*["']([^"']+)["']`)
+)
+
+// patchTargetNames is how many Mods and Defs a patch item's title names.
+const patchTargetNames = 3
+
+// patchTargets reads what a Mod's failed patches aim at from their findings: the Mods that
+// define the Defs or that the patches are written for (never x itself), and the Defs' names;
+// each as a short list, "A, B, C and 4 more". Without a detail naming them, the Defs are the
+// names in the patch's XPath.
+func patchTargets(st *app.LoadoutState, x string, problems []*app.Problem) (mods, defs string) {
+	var ms, ds []string
+	seenM, seenD := map[string]bool{x: true}, map[string]bool{}
+	def := func(d string) {
+		if i := strings.LastIndexAny(d, "/@"); i >= 0 {
+			d = d[i+1:] // "ThingDef/Gun_A", "ThingDef@BaseGun"
+		}
+		if d != "" && !seenD[d] {
+			seenD[d] = true
+			ds = append(ds, d)
+		}
+	}
+	for _, p := range problems {
+		found := false
+		for _, e := range p.Evidence {
+			if strings.HasPrefix(e.Text, "reason ") {
+				continue
+			}
+			for _, part := range strings.Split(e.Text, "; ") {
+				for _, re := range patchDefRes {
+					if m := re.FindStringSubmatch(part); m != nil {
+						def(m[1])
+						found = true
+						break
+					}
+				}
+				if strings.HasPrefix(part, "similar: ") {
+					continue
+				}
+				for _, tok := range patchTokRe.FindAllString(part, -1) {
+					if !seenM[tok] {
+						seenM[tok] = true
+						ms = append(ms, TokName(st, tok))
+					}
+				}
+			}
+		}
+		if !found {
+			for _, m := range patchDefNameRe.FindAllStringSubmatch(p.Claim, -1) {
+				def(m[1])
+			}
+		}
+	}
+	short := func(xs []string) string {
+		if len(xs) > patchTargetNames {
+			return strings.Join(xs[:patchTargetNames], T(", ")) + " " + Tf("and %d more", len(xs)-patchTargetNames)
+		}
+		return strings.Join(xs, T(", "))
+	}
+	return short(ms), short(ds)
+}
+
+// foldPatchItems folds the patch items of many Mods into one (16 §5): the rows keep each
+// Mod's own title and reason. The quiet ones fold into a quiet item; the ones the last run
+// logged (all counted) into one counted warning, with the game log as its second action.
 func foldPatchItems(items []Need) Need {
 	f := Need{Group: GroupConflict, Status: StatusHint, Dim: true, Fold: true, rowReasons: map[string]Reason{},
 		Title:    Tf("patches of %d Mods find nothing", len(items)),
 		Why:      T("those changes do not take effect; the Mods may not fit this game version or the Mods they change"),
 		Evidence: items[0].Evidence, Actions: []Action{{Kind: ActFold, Key: "f", Label: T("show which")}}}
+	if items[0].Counted {
+		f.Status, f.Dim, f.Counted, f.Logged = StatusWarn, false, true, true
+		f.Title = Tf("patches of %d Mods failed in the last run", len(items))
+		f.Actions = append(f.Actions, Action{Kind: ActGameLog, Key: "l", Label: T("open game log")})
+	}
 	f.Text = f.Title
 	for _, it := range items {
 		f.Mods = append(f.Mods, it.Mods...)
 		f.linkProblems = append(f.linkProblems, it.linkProblems...)
 		f.Parts = append(f.Parts, it.Title)
 		for _, id := range it.Mods {
-			f.rowReasons[id] = Reason{Status: StatusHint, Text: it.Title, Why: it.Why, Evidence: it.Evidence, Actions: popActions(it.Actions)}
+			f.rowReasons[id] = Reason{Status: it.Status, Text: it.Title, Why: it.Why, Evidence: it.Evidence, Actions: popActions(it.Actions)}
 		}
 	}
 	return f
