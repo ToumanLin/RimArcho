@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/render"
@@ -153,9 +154,34 @@ func DefaultPinnedTags(a *app.App) string {
 	return l10ndata.DefaultPinnedTags(l10ndata.ResolveLang(Setting(a, "ui.lang")))
 }
 
-// Setting returns a setting of the app, or its default.
+// consents are the values that agree to something whose terms can grow: each is stored with
+// the version it agreed to, as one value ("always:1"), so no part of it can be missing or
+// left from another answer. Alone, or with any other version, it counts as the default. A
+// version without this mechanism reads the stored form as unknown, so as its default too.
+var consents = map[string]struct{ value, stored string }{
+	"feedback.timings": {"always", fmt.Sprintf("always:%d", feedback.TimingsSet)},
+}
+
+// SetSetting stores an allowed value of a setting, with its version when it is one of
+// consents.
+func SetSetting(a *app.App, key, value string) error {
+	if c, ok := consents[key]; ok && value == c.value {
+		value = c.stored
+	}
+	return a.Store.SetMeta("cfg:"+key, value)
+}
+
+// Setting returns a setting of the app as it applies, or its default.
 func Setting(a *app.App, key string) string {
 	v := a.Store.Meta("cfg:" + key)
+	if c, ok := consents[key]; ok {
+		switch v {
+		case c.stored:
+			return c.value
+		case c.value: // without its version
+			v = ""
+		}
+	}
 	if vs := configKeys[key]; len(vs) > 0 {
 		if slices.Contains(vs, v) {
 			return v
@@ -251,7 +277,7 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		if err := c.App.SetManagedRoot(v); err != nil {
 			return nil, err
 		}
-	} else if err := c.App.Store.SetMeta("cfg:"+k, v); err != nil {
+	} else if err := SetSetting(c.App, k, v); err != nil {
 		return nil, err
 	}
 	if strings.HasPrefix(k, "network.") {

@@ -22,7 +22,7 @@ import (
 // terminal that took longer than SlowCheckAfter, one quiet prompt offers to send its timings
 // (feedback.Timings) to the relay, which appends them to one fixed issue. Never from an agent
 // or MCP, at most once every SlowCheckEvery (a prompt or a send), never without the player's
-// yes unless feedback.timings is always.
+// yes unless feedback.timings is always for the kinds of data now sent (feedback.TimingsSet).
 
 // SlowCheckAfter is the wall time over which a check offers its timings. The environment
 // variable RIMARCHO_SLOWCHECK_AFTER (a Go duration such as 0s) lowers it for the screenshot
@@ -70,7 +70,7 @@ func SlowCheckOf(a *app.App, clock *app.CheckClock, wall time.Duration) *SlowChe
 	}
 	body := t.Body()
 	if mode == "always" {
-		go SendSlowCheck(a, body)
+		go autoSendSlowCheck(a, body)
 		return nil
 	}
 	markSlowCheck(a)
@@ -211,6 +211,20 @@ func checkTimeline(clock *app.CheckClock, r oplog.Row, p app.CheckPhases, rep ap
 // SlowCheckEvery. A relay without the timings route is not an error the player hears of.
 func SendSlowCheck(a *app.App, body string) error {
 	markSlowCheck(a)
+	return postSlowCheck(body)
+}
+
+// autoSendSlowCheck is SendSlowCheck without a prompt. It reads feedback.timings again last
+// thing before the send, as the setting can have changed since SlowCheckOf.
+func autoSendSlowCheck(a *app.App, body string) {
+	markSlowCheck(a)
+	if cmds.Setting(a, "feedback.timings") != "always" {
+		return
+	}
+	_ = postSlowCheck(body) // it logs why it failed
+}
+
+func postSlowCheck(body string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	err := feedback.SendTimings(ctx, feedback.TimingsURL(), "RimArcho/"+buildinfo.Version, body)
@@ -226,5 +240,5 @@ func SendSlowCheck(a *app.App, body string) error {
 
 // AlwaysSendSlowChecks sets feedback.timings to always (the prompt's "always send").
 func AlwaysSendSlowChecks(a *app.App) error {
-	return a.Store.SetMeta("cfg:feedback.timings", "always")
+	return cmds.SetSetting(a, "feedback.timings", "always")
 }

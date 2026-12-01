@@ -593,7 +593,7 @@ func NetworkGroup(a *app.App) SettingGroup {
 			// 16 §2.14 "Slow checks": the prompt's "always send" sets always
 			{Key: "feedback.timings", Label: T("send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("ask"), T("always"), T("never")},
 				Argv: []string{"config", "set", "feedback.timings", "{}"},
-				Note: T("after a check over 30 s: the versions, the Mod counts and how long each step took; no names or paths")},
+				Note: T("after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts")},
 		}}
 }
 

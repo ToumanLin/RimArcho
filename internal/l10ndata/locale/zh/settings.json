@@ -450,7 +450,7 @@
   "%d versions: read them in the window (archo gui) or in CHANGELOG.md": "共 %d 个版本：在窗口（archo gui）或 CHANGELOG.md 中查看",
   "Send the timings to help make it faster?": "发送耗时，帮助把它变快？",
   "This check took %s. Send the timings to help make it faster?": "这次检查用了 %s。发送耗时，帮助把它变快？",
-  "after a check over 30 s: the versions, the Mod counts and how long each step took; no names or paths": "检查超过 30 秒后：版本、Mod 数量和每一步的耗时；不含名称和路径",
+  "after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts": "检查超过 30 秒后，发到公开的 GitHub issue：版本、Mod 数量、硬件、每一步的耗时、最慢的补丁和 DLL 及其 Mod 的 ID、电脑睡眠时间、游戏是否在运行；不含本机路径和账号",
   "always": "总是",
   "always send": "总是发送",
   "ask": "询问",

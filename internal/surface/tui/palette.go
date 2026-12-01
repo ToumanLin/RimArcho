@@ -224,6 +224,7 @@ func (m *model) settingsTextPanel() tea.Cmd {
 		}
 	}
 	m.openPanel(T("settings"), b.String())
+	m.panel.wrap = true // a note is read to its end before choosing (16 §2.14)
 	return nil
 }
 

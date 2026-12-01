@@ -450,7 +450,7 @@
   "%d versions: read them in the window (archo gui) or in CHANGELOG.md": "%d 個のバージョン：ウィンドウ（archo gui）または CHANGELOG.md で読めます",
   "Send the timings to help make it faster?": "高速化のために所要時間を送りますか？",
   "This check took %s. Send the timings to help make it faster?": "このチェックに %s かかりました。高速化のために所要時間を送りますか？",
-  "after a check over 30 s: the versions, the Mod counts and how long each step took; no names or paths": "30 秒を超えたチェックの後：バージョン、Mod の数、各段階の所要時間。名前やパスは含みません",
+  "after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts": "30 秒を超えたチェックの後、公開の GitHub issue に送信：バージョン、Mod の数、ハードウェア、各段階の所要時間、最も遅いパッチと DLL およびその Mod の ID、スリープ時間、ゲームが実行中だったか。このパソコン上のパスやアカウントは含みません",
   "always": "常に",
   "always send": "常に送る",
   "ask": "確認する",

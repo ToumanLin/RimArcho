@@ -1,13 +1,19 @@
 package tui
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	tea "github.com/charmbracelet/bubbletea"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 )
 
@@ -45,6 +51,82 @@ func TestSlowCheckPanelIsExact(t *testing.T) {
 		text := strings.Join(m.panelText(), "")
 		if !strings.Contains(text, strings.ReplaceAll(body, "\n", "")) {
 			t.Errorf("width %d: the panel does not show the whole body:\n%s", w, strings.Join(m.panelText(), "\n"))
+		}
+	}
+}
+
+// The panel for a player whose "always send" was for other fields: esc sends nothing, enter
+// sends once, a also stores the current version (16 §2.14 "Slow checks").
+func TestSlowCheckPanelAnswers(t *testing.T) {
+	for _, c := range []struct {
+		key    tea.KeyMsg
+		sent   int32
+		stored string
+	}{
+		{tea.KeyMsg{Type: tea.KeyEsc}, 0, "always"},
+		{tea.KeyMsg{Type: tea.KeyEnter}, 1, "always"},
+		{tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("a")}, 1, fmt.Sprintf("always:%d", feedback.TimingsSet)},
+	} {
+		var sent atomic.Int32
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {
+			sent.Add(1)
+			w.Write([]byte(`{"ok":true}`))
+		}))
+		t.Setenv("RIMARCHO_FEEDBACK_RELAY", srv.URL+"/report")
+		e, _ := fixture(t)
+		e.App.Ops.SetOrigin(oplog.TUI)
+		e.App.Ops.Now = time.Now
+		if err := e.App.Store.SetMeta("cfg:feedback.timings", "always"); err != nil {
+			t.Fatal(err)
+		}
+		p := app.CheckPhases{Game: "1.6", Active: 3, Total: 4}
+		p.Add("defs", 40000)
+		e.App.Ops.Begin(oplog.Row{Op: oplog.Check}).End(oplog.OK, p.Detail())
+		m := direct(t, e, 80, 24)
+		m.panel = nil
+		m.analyzeClock = &app.CheckClock{Began: time.Now().Add(-time.Minute)}
+		m.offerSlowCheck()
+		if m.panel == nil {
+			t.Fatalf("%s: no prompt", c.key)
+		}
+		key(m, c.key)
+		srv.Close() // waits for what is on its way
+		if m.panel != nil || sent.Load() != c.sent {
+			t.Errorf("%s: %d sent, panel open %v", c.key, sent.Load(), m.panel != nil)
+		}
+		want := "ask"
+		if c.stored != "always" {
+			want = "always"
+		}
+		if got := e.App.Store.Meta("cfg:feedback.timings"); got != c.stored || cmds.Setting(e.App, "feedback.timings") != want {
+			t.Errorf("%s: stored %q, applies as %q", c.key, got, cmds.Setting(e.App, "feedback.timings"))
+		}
+	}
+}
+
+// The settings panel shows what an always from an earlier version counts as, and the whole
+// note of what is sent, as "always" can be chosen there without a prompt (16 §2.14).
+func TestSettingsPanelShowsTimingsNote(t *testing.T) {
+	for _, w := range []int{40, 80, 160} {
+		e, _ := fixture(t)
+		if err := e.App.Store.SetMeta("cfg:feedback.timings", "always"); err != nil {
+			t.Fatal(err)
+		}
+		m := direct(t, e, w, 24)
+		m.settingsTextPanel()
+		var shown strings.Builder
+		for off := -1; m.panel.off != off; key(m, tea.KeyMsg{Type: tea.KeyDown}) {
+			off = m.panel.off
+			shown.WriteString(m.View())
+		}
+		text := strings.Join(strings.Fields(strings.Join(m.panelText(), " ")), " ")
+		for _, s := range []string{"send the timings of slow checks: ask", "to a public GitHub issue", "no local paths or accounts"} {
+			if !strings.Contains(text, s) {
+				t.Errorf("width %d: no %q in the panel", w, s)
+			}
+		}
+		if i := strings.Index(shown.String(), "after a check over 30"); i < 0 || !strings.Contains(shown.String(), "accounts") {
+			t.Errorf("width %d: the note is cut", w)
 		}
 	}
 }

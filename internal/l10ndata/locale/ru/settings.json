@@ -450,7 +450,7 @@
   "%d versions: read them in the window (archo gui) or in CHANGELOG.md": "версий: %d; читайте их в окне (archo gui) или в CHANGELOG.md",
   "Send the timings to help make it faster?": "Отправить время, чтобы помочь её ускорить?",
   "This check took %s. Send the timings to help make it faster?": "Эта проверка заняла %s. Отправить время, чтобы помочь её ускорить?",
-  "after a check over 30 s: the versions, the Mod counts and how long each step took; no names or paths": "после проверки дольше 30 с: версии, число модов и время каждого шага; без имён и путей",
+  "after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts": "после проверки дольше 30 с, в открытый GitHub issue: версии, число модов, оборудование, время каждого шага, самые медленные патчи и DLL с ID их модов, время сна и была ли запущена игра; без путей на этом компьютере и без аккаунтов",
   "always": "всегда",
   "always send": "отправлять всегда",
   "ask": "спрашивать",
