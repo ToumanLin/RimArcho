@@ -20,6 +20,8 @@ const fastDefs = `<Defs>
 <ThingDef Name="Named"><defName>C</defName><label>c</label><thingClass>Building</thingClass><statBases/></ThingDef>
 <ThingDef><defName>D</defName><defName>B</defName><label>two names</label></ThingDef>
 <ThingDef><defName>O r</defName><label>or in a name</label><tradeTags><li>HY_x</li></tradeTags></ThingDef>
+<AlienRace.ThingDef_AlienRace><defName>Race</defName><label>race</label></AlienRace.ThingDef_AlienRace>
+<AlienRace.ThingDef_AlienRace><defName>B</defName><label>race b</label></AlienRace.ThingDef_AlienRace>
 <ThinkTreeDef><defName>T</defName><thinkRoot Class="ThinkNode_Priority"><subNodes><li Class="JobGiver_Orders"/><li Class="ThinkNode_Tagger"><subNodes><li Class="JobGiver_Orders"><x/></li><li Class="Other"/></subNodes></li></subNodes></thinkRoot></ThinkTreeDef>
 <TerrainDef><defName>Floor</defName><costList><Steel>5</Steel></costList><statBases><WorkToBuild>100</WorkToBuild></statBases></TerrainDef>
 <TerrainDef><defName>HYFloor</defName><costList><Steel>7</Steel></costList></TerrainDef>
@@ -86,6 +88,16 @@ var fastExprs = []string{
 	`Defs/ThingDef[number("x") != number("x")]`, `Defs/ThingDef[statBases/Mass = true()]`, `Defs/ThingDef[true() = statBases/Mass]`, `Defs/ThingDef[1 = statBases/Mass]`,
 	`Defs/ThingDef[not("")]`, `Defs/ThingDef[not(1)]`, `Defs/ThingDef[boolean("") or boolean(0)]`, `Defs/ThingDef[boolean("x") and boolean(2)]`, `Defs/ThingDef[1 = 1 and "a" = "a"]`,
 	`Defs/ThingDef[defName = "A" = true()]`, `Defs/ThingDef[1 < 2 < 3]`,
+	`Defs/*[(self::ThingDef or self::AlienRace.ThingDef_AlienRace) and defName="A"]`, `Defs/*[(self::ThingDef or self::AlienRace.ThingDef_AlienRace) and defName="B"]/label`,
+	`Defs/*[defName="Race" and (self::ThingDef or self::AlienRace.ThingDef_AlienRace)]`, `Defs/*[self::AlienRace.ThingDef_AlienRace]`,
+	`Defs/*[self::ThingDef or self::thingDef][defName]`, `Defs/*[self::ThingDef or defName="A"]`, `Defs/*[self::ThingDef][@Name="Named"]/label`,
+	`Defs/*[not(self::ThingDef)]/defName`, `Defs/*[not(self::ThingDef or self::RecipeDef) and defName="A"]`, `Defs/*[self :: ThingDef]/defName`,
+	`Defs/*[self::*]`, `Defs/node()[self::*]`, `Defs/node()[self::text()]`, `Defs/node()[self::node()]`, `Defs/*[self::text()]`, `Defs/*[self::NoSuchDef]`,
+	`Defs/self::Defs/ThingDef`, `Defs/ThingDef/self::ThingDef[defName="B"]`, `Defs/ThingDef/self::RecipeDef`, `self::*`, `self::node()/Defs`, `/self::node()`,
+	`Defs/ThingDef[defName="A"]/*[self::label or self::comps or self::costList]`, `Defs/ThingDef/*[not(self::defName)]`, `Defs//*[self::li or self::x][not(@Class)]`,
+	`Defs/*[self::ThingDef/defName="A"]`, `Defs/*[self::ThingDef = "Aa"]`, `Defs/*[count(self::ThingDef) = 1]`, `Defs/*[name(self::ThingDef) = "ThingDef"]`,
+	`Defs/*[boolean(self::ThingDef) = true()]`, `Defs/*[self::ThingDef[defName="A"] or self::RecipeDef]`, `Defs/*[self::ThingDef | self::RecipeDef]`,
+	`(Defs/ThingDef | Defs/RecipeDef)/self::RecipeDef`, `Defs/self`, `Defs/*[self or self::ThingDef]`,
 }
 
 // notFastExprs are outside the subset: the engine evaluates them.
@@ -95,6 +107,8 @@ var notFastExprs = []string{
 	`Defs/ThingDef[statBases/Mass * 2 = 5]`, `Defs/ThingDef[-1 < 0]`, `(Defs/ThingDef)[1]`, `(Defs/ThingDef | Defs/RecipeDef)[label]`, `Defs/ThingDef[count(defName)]`,
 	`Defs/ThingDef[ends-with(defName, "A")]`, `Defs/ThingDef[lower-case(defName)="a"]`, `Defs/ThingDef[substring(defName,1,1)="A"]`, `Defs/ThingDef[contains(label, defName)]`,
 	`Defs/ThingDef/@Name/..`, `Defs/ThingDef/@Name[.="BaseA"]`, `Defs/ThingDef[defName="A"`, `Defs/ThingDef[defName=$x]`, `Defs/ns:ThingDef`, `Defs/ThingDef[sum(statBases/Mass) > 1]`,
+	`Defs//self::ThingDef`, `//self::*`, `Defs/*[self::@Name]`, `Defs/*[self::.]`, `Defs/*[self::..]`, `Defs/*[self::]`, `Defs/*[self::self::ThingDef]`, `Defs/*[self::child::label]`,
+	`Defs/*[self::a:ThingDef]`, `Defs/*[self::comment()]`, `Defs/*[child::label]`, `Defs/*[attribute::Name]`, `Defs/*[descendant-or-self::li]`, `Defs/@Name/self::node()`,
 	`"text"`, `count(Defs/ThingDef)`, `Defs/ThingDef[string-length() > 0]`, `Defs/ThingDef = "x"`, `/`, "Defs/\u7269\u54c1[defName=\"A\"]", `Defs/ThingDef[defName="A"] | 3`,
 }
 
@@ -244,6 +258,7 @@ func TestFastIndexFollowsChanges(t *testing.T) {
 	keyed := []string{
 		`Defs/ThingDef[defName="A"]`, `Defs/*[defName="B"]`, `Defs/*[defName="New" or @Name="NNew" or @Name="A"]`, `Defs/ThingDef`, `Defs/RecipeDef/defName`,
 		`Defs/thingDef`, `Defs/NewDef[defName]`, `Defs/*[@Name="C"]`, `Defs/*[defName="Ax"]`, `Defs/*[defName="HYx" or defName="Ind" or defName="C"]/defName`,
+		`Defs/*[(self::ThingDef or self::RecipeDef) and defName="A"]`, `Defs/*[self::thingDef and (defName="B" or @Name="NNew")]/defName`, `Defs/*[self::NewDef]`,
 		`Defs/*[defName="New0" or defName="New1" or defName="New2" or defName="A0" or defName="B1"]`, `Defs/FactionDef[@Name="HYx"] | Defs/*[defName="A"]`,
 	}
 	r := rand.New(rand.NewSource(7))
@@ -286,11 +301,12 @@ func TestFastRandomExpressions(t *testing.T) {
 
 func randomExpressions(t *testing.T, seed int64) {
 	r := rand.New(rand.NewSource(seed))
-	names := []string{"ThingDef", "thingDef", "RecipeDef", "*", "comps", "li", "defName", "label", "statBases", "Mass", "linkableFacilities", "subNodes", "thinkRoot", "costList", "Steel", "text()", "node()", ".", "..", "x", "FactionDef", "techLevel"}
+	names := []string{"ThingDef", "thingDef", "RecipeDef", "*", "comps", "li", "defName", "label", "statBases", "Mass", "linkableFacilities", "subNodes", "thinkRoot", "costList", "Steel", "text()", "node()", ".", "..", "self::ThingDef", "self::*", "self::li", "self::node()", "x", "FactionDef", "techLevel"}
 	atoms := []string{`defName="A"`, `defName="B"`, `@Name="BaseA"`, `@Class="C2"`, `@Class`, `label`, `li`, `comps/li`, `.="ToolCabinet"`, `text()="A"`, `Mass > 1`, `count(li) = 2`, `count(*) > 3`,
 		`not(defName)`, `starts-with(defName, "H")`, `contains(@Class, "Job")`, `name()="li"`, `../defName="A"`, `.//li`, `defName = /Defs/RecipeDef/defName`, `string-length(.) > 3`, `*`, `true()`, `x`, `techLevel="Spacer"`,
 		`"A" = defName`, `label != "a"`, `. = ../defName`, `count(*) = count(li)`, `string(@Class)`, `normalize-space(.) = "Steel"`, `@*`, `text()`, `node()`, `li/@Class = "C2"`,
 		`boolean(li) = true()`, `number(.) > 2`, `(label or x)`, `(count(li) > 1)`, `Mass = 1 or Mass = "2.5"`, `not(text())`, `../../@Name`, `concat(name(), "x") = "lix"`, `li[x]`, `li[not(@Class="C1")]/linkableFacilities`,
+		`self::ThingDef`, `self::li`, `self::ThingDef or self::RecipeDef`, `not(self::li)`, `self::*`, `self::text()`, `self::ThingDef/defName="A"`, `self::li[x]`, `count(self::li) = 1`, `(self::ThingDef or self::li) and defName="A"`,
 		`count(li | x) = 2`, `(li | comps/li)/@Class = "C2"`, `(label | defName) = "A"`, `@Class = ../@Class`, `Mass < ../costList/Steel`, `string() = "A"`, `translate(., "AB", "ba") = "b"`,
 		`not("")`, `boolean(0)`, `1 = Mass`, `"A" != defName`, `true() = li`, `li = true()`, `count(.//li) > count(li)`, `1 < 2 < 3`, `(@Class = "C2") = (count(*) > 0)`}
 	pred := func() string {

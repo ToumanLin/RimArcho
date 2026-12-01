@@ -10,7 +10,7 @@ import (
 
 // Fast is a compiled expression of the XPath subset that a Doc evaluates itself, on its
 // node indices, without the engine's navigator (05 §5.2). The subset is what patches
-// commonly write: child and `//` steps, `.`, `..`, attributes, text() and node(), boolean
+// commonly write: child and `//` steps, `.`, `..`, `self::`, attributes, text() and node(), boolean
 // predicates (and, or, not, comparisons, starts-with, contains, count, name, …) and unions.
 // For every expression it accepts, SelectFast returns the nodes the engine returns, in the
 // engine's order; CompileFast refuses anything else (positions, arithmetic, other axes,
@@ -445,6 +445,9 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 		return false // nothing continues from an attribute
 	}
 	st := &fstep{axis: axis, id: -1}
+	if !p.selfAxis(st) {
+		return false
+	}
 	t := p.peek()
 	switch {
 	case t.k == '.' && !t.two:
@@ -482,7 +485,7 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 		p.i++
 		switch {
 		case p.is(':', true):
-			return false // an explicit axis
+			return false // any other explicit axis
 		case p.is('(', false):
 			p.i++
 			if !p.take(')', false) {
@@ -530,6 +533,20 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	}
 	fp.steps = append(fp.steps, st)
 	return true
+}
+
+// selfAxis takes a `self::` written before st's node test; false when what follows it, or
+// the `//` before it, is outside the subset.
+func (p *fparser) selfAxis(st *fstep) bool {
+	if !p.isWord("self") || p.toks[p.i+1].k != ':' {
+		return true
+	}
+	if st.axis == axDesc {
+		return false // `//self::x` tests the context node too
+	}
+	p.i += 2
+	st.axis = axSelf
+	return p.is('n', false) || p.is('*', false)
 }
 
 // mayBeAttrs reports whether node-set x can hold attributes.

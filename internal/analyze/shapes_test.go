@@ -13,7 +13,7 @@ import (
 // shapesList is a synthetic list with the patch shapes players' slow-check reports named
 // (18 §2 "Patch simulation of large lists"): a union of two root paths continued by steps,
 // `//li[@Class=…]`, predicates without a defName joined by `|`, a comparison against an
-// absolute path inside a predicate, a Conditional whose operations add Defs and then look
+// absolute path inside a predicate, `*` with `self::` tests and a defName, a Conditional whose operations add Defs and then look
 // Defs up by name (every such pair used to index the document again), the same file
 // shipped twice, and positions after a defName.
 func shapesList(t *testing.T, n int) []*Mod {
@@ -29,6 +29,9 @@ func shapesList(t *testing.T, n int) []*Mod {
 			fmt.Fprintf(&b, `<recipeMaker><workSpeedStat>GeneralLaborSpeed</workSpeedStat><effectWorking>%s</effectWorking></recipeMaker>`, []string{"Smith", "Cook", "Tailor"}[i%9/3])
 		}
 		b.WriteString("</ThingDef>\n")
+		if i%25 == 0 {
+			fmt.Fprintf(&b, `<AlienRace.ThingDef_AlienRace><defName>A%d</defName><label>race %d</label></AlienRace.ThingDef_AlienRace>`+"\n", i, i)
+		}
 		if i%4 == 0 {
 			fmt.Fprintf(&b, `<RecipeDef><defName>R%d</defName><workSpeedStat>GeneralLaborSpeed</workSpeedStat><effectWorking>Smelt</effectWorking><ingredients><li><count>1</count></li><li><count>2</count></li></ingredients></RecipeDef>`+"\n", i)
 		}
@@ -49,6 +52,13 @@ func shapesList(t *testing.T, n int) []*Mod {
 		fmt.Fprintf(&cond, `<li Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="T%d"]/label</xpath><value><label>patched</label></value></li>`, i*3%n)
 	}
 	cond.WriteString(`</operations></nomatch></Operation>`)
+	var self strings.Builder // one Sequence that looks each Def up by either type and its name
+	self.WriteString(`<Operation Class="PatchOperationSequence"><operations>`)
+	for i := 0; i < 100; i++ {
+		x := fmt.Sprintf(`Defs/*[(self::ThingDef or self::AlienRace.ThingDef_AlienRace) and defName="%s%d"]`, []string{"T", "A"}[i%2], i/2*25%n)
+		fmt.Fprintf(&self, `<li Class="PatchOperationConditional"><xpath>%s/raceTag</xpath><nomatch Class="PatchOperationAdd"><xpath>%s</xpath><value><raceTag>x</raceTag></value></nomatch></li>`, x, x)
+	}
+	self.WriteString(`</operations></Operation>`)
 	ops := []string{
 		`<Operation Class="PatchOperationAdd"><xpath>(/Defs/thingDef | /Defs/ThingDef)/comps/li[@Class="CompProperties_AffectedByFacilities"]/linkableFacilities[./li[text()="MultiAnalyzer"]]</xpath><value><li>X</li></value></Operation>`,
 		`<Operation Class="PatchOperationReplace"><xpath>(/Defs/thingDef | /Defs/ThingDef)/comps/li[@Class="CompProperties_AffectedByFacilities"]/linkableFacilities/li[text()="ToolCabinet"]</xpath><value><li>ToolCabinet2</li></value></Operation>`,
@@ -61,6 +71,8 @@ func shapesList(t *testing.T, n int) []*Mod {
 		`<Operation Class="PatchOperationAdd"><xpath>Defs/RecipeDef[defName="R12"]/ingredients/li[1]</xpath><value><filter/></value></Operation>`,
 		`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="T4" or defName="T9" or @Name="None"]</xpath><value><tag/></value></Operation>`,
 		`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="Nowhere"]/comps</xpath><value><li/></value></Operation>`,
+		self.String(),
+		`<Operation Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="T30"]/*[self::label or self::costList]</xpath><value><label>by self</label></value></Operation>`,
 		cond.String(),
 	}
 	m := &Mod{Instance: "shapes", Lineage: "Lshapes", Dir: filepath.Join(root, "shapes"), Pkg: "test.shapes", Name: "Shapes", Pos: 2, SnapHash: []byte("shapes"), Decl: scan.Decl{}}
