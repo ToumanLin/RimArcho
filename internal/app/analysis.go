@@ -176,6 +176,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	ph.Automatic = a.AnalyzeBackground
 	mark := time.Now()
 	gc0 := gcCPU()
+	watch := a.watchCheck()
 	var report *CheckReport // for the slow-check report (16 §2.14), saved with the row
 	lap := func() int64 {
 		now := time.Now()
@@ -184,6 +185,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		return d
 	}
 	defer func() {
+		watch.stop()
 		if h == nil {
 			return
 		}
@@ -193,6 +195,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 		if report != nil {
 			report.GCMs = (gcCPU() - gc0).Milliseconds()
+			watch.fill(report)
 			a.saveCheckReport(*report)
 		}
 		h.End(result, joinDetail(ph.Detail(), errText(err)))
@@ -220,7 +223,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		list = map[bool]string{true: "same", false: "changed"}[prev.Run.RunKey == key]
 	}
 	ph.Add("read", lap())
-	in.Progress = progress
+	in.Progress, in.CPU = progress, processCPU
 	cache := a.assemblyCache()
 	if cache != nil {
 		in.Assemblies = cache

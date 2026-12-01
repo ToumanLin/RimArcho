@@ -82,6 +82,9 @@ type panel struct {
 	navSub string
 	// wrap: the text is prose and wraps to the width; command output does not (panelText)
 	wrap bool
+	// exact, exactEnd: lines[exact:exactEnd] show a text as it is sent: every character,
+	// indentation included, broken only at the edge
+	exact, exactEnd int
 }
 
 // prompt is an input line: a name, a note, a rule (r), an import source. The command

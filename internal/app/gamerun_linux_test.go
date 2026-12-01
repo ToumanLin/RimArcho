@@ -66,6 +66,18 @@ func TestLinuxGameProcesses(t *testing.T) {
 	if len(runs) != 1 || runs[0].SaveData != "/synthetic/My Saves" || !runs[0].ArgsKnown {
 		t.Fatalf("NUL-separated arguments: %+v", runs)
 	}
+	if running, known := gameSeenAt(proc); running || known {
+		t.Fatalf("a /proc without self: running %v, known %v", running, known)
+	}
+	if err := os.Mkdir(filepath.Join(proc, "self"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if running, known := gameSeenAt(proc); !running || !known {
+		t.Fatalf("running %v, known %v", running, known)
+	}
+	if running, known := gameSeenAt(filepath.Join(dir, "missing")); running || known {
+		t.Fatalf("no /proc: running %v, known %v", running, known)
+	}
 	if err := os.Remove(filepath.Join(p, "cmdline")); err != nil {
 		t.Fatal(err)
 	}

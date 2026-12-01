@@ -10,7 +10,6 @@ import (
 	"runtime"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/content"
@@ -93,8 +92,13 @@ type Input struct {
 	HarmonySkip []string
 	// Assemblies keeps Harmony facts by DLL content between checks; nil reads every DLL.
 	Assemblies AssemblyCache
+	// CPU is this process's CPU time so far, for DefTimes.CPU (nil: not measured).
+	CPU func() (time.Duration, bool)
 	// AfterSimulation is called with the merged document still live (diagnostics).
 	AfterSimulation func()
+
+	now  func() time.Time                                 // nil: time.Now (tests replace it)
+	read func(path string, now func() time.Time) fileRead // nil: timedRead (tests replace it)
 }
 
 // ContentState is the effective content of one instance.
@@ -154,12 +158,14 @@ type Stats struct {
 	// For the slow-check report (16 §2.14 "Slow checks"), not stored: the patch layer's
 	// reading and simulation (the rest of PatchMs builds facts and findings), its slowest
 	// operations and the Harmony layer's slowest DLLs (slowest first), how many DLLs came
-	// from the assembly cache, and how many methods the static patches target.
+	// from the assembly cache, how many methods the static patches target, and where
+	// DefsMs went.
 	PatchParseMs, PatchSimMs int64     `json:"-"`
 	SlowestOps               []OpTime  `json:"-"`
 	SlowestDLLs              []DLLTime `json:"-"`
 	DLLsCached               int       `json:"-"`
 	HarmonyTargets           int       `json:"-"`
+	DefTimes                 DefTimes  `json:"-"`
 }
 
 // SlowestOpsKept and SlowestDLLsKept: how many of each Stats keeps.
@@ -225,6 +231,7 @@ type run struct {
 	root     int32
 	allDefs  map[string][]DefFact
 	origin   map[int32]defLoc // top-level node -> where the def came from
+	laps     lapClock         // the Def phase's steps (DefTimes)
 }
 
 // Run performs the analysis.
@@ -233,14 +240,23 @@ func Run(in Input) (*Output, error) {
 	if in.Workers <= 0 {
 		in.Workers = min(max(2, runtime.NumCPU()), 8)
 	}
+	if in.now == nil {
+		in.now = time.Now
+	}
+	if in.read == nil {
+		in.read = timedRead
+	}
+	cpu0, cpuKnown := in.cpu()
+	start := in.now()
 	r, inactive := newRun(&in)
+	r.laps = lapClock{now: in.now, last: start}
 	r.resolveContent()
 
 	// Def layer: active mods into the merged document, in load order.
 	r.activeDefs()
 	// Inactive mods: facts only (cached by effective-content key).
 	r.inactiveDefs(inactive)
-	r.out.Stats.DefsMs = time.Since(t0).Milliseconds()
+	r.endDefs(start, cpu0, cpuKnown)
 
 	// Patch layer.
 	t1 := time.Now()
@@ -301,6 +317,7 @@ func (r *run) resolveContent() {
 	r.folders = map[string][]string{}
 	r.requires = map[string]map[string][]string{}
 	r.skipped = map[string][]content.Skipped{}
+	t := &r.out.Stats.DefTimes
 	for _, m := range r.in.Mods {
 		res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
 		r.folders[m.Instance] = res.Folders
@@ -308,24 +325,29 @@ func (r *run) resolveContent() {
 		r.skipped[m.Instance] = res.Skipped
 		r.out.Content[m.Instance] = &ContentState{Key: res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), Folders: res.Folders}
 		if m.Pos > 0 {
+			r.laps.lap(&t.Folders)
 			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)
+			r.laps.lap(&t.DLLs)
 		}
 	}
+	r.laps.lap(&t.Folders)
 }
 
-// assetJobs lists the files of kind (Defs, Patches) in the Mods' load folders, and their paths.
-func (r *run) assetJobs(mods []*Mod, kind string) ([]fileJob, []string) {
-	var jobs []fileJob
+// assetJobs lists the files of kind (Defs, Patches) in the Mods' load folders, with their
+// paths and how many folders it listed.
+func (r *run) assetJobs(mods []*Mod, kind string) (jobs []fileJob, paths []string, dirs int) {
 	for _, m := range mods {
-		for _, a := range content.Assets(m.Dir, r.folders[m.Instance], kind) {
+		as, n := content.AssetsListed(m.Dir, r.folders[m.Instance], kind)
+		dirs += n
+		for _, a := range as {
 			jobs = append(jobs, fileJob{m, a})
 		}
 	}
-	paths := make([]string, len(jobs))
+	paths = make([]string, len(jobs))
 	for i, j := range jobs {
 		paths[i] = j.asset.Path
 	}
-	return jobs, paths
+	return jobs, paths, dirs
 }
 
 // parseFailed records a file that could not be parsed; count adds it to the run's total.
@@ -345,9 +367,11 @@ func (r *run) activeDefs() {
 	r.doc.AppendChild(r.doc.Root(), r.root)
 	r.allDefs = map[string][]DefFact{}
 	r.origin = map[int32]defLoc{}
-	jobs, paths := r.assetJobs(r.active, "Defs")
+	t := &r.out.Stats.DefTimes
+	jobs, paths, dirs := r.assetJobs(r.active, "Defs")
+	r.laps.lap(&t.List)
 	done := 0
-	parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
+	t.Enabled = r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
 		r.out.Content[j.mod.Instance].DefFiles++
 		if err != nil {
@@ -365,6 +389,8 @@ func (r *run) activeDefs() {
 			r.in.progress("defs: %d/%d files", done, len(jobs))
 		}
 	})
+	t.Enabled.Dirs = dirs
+	r.laps.lap(&t.Files)
 	r.out.Stats.DefFiles = len(jobs)
 	for _, m := range r.active {
 		r.out.NewDefs[m.Instance] = r.allDefs[m.Instance]
@@ -375,9 +401,12 @@ func (r *run) activeDefs() {
 
 // inactiveDefs takes the inactive Mods' Def facts from the cache, or indexes their files.
 func (r *run) inactiveDefs(inactive []*Mod) {
+	t := &r.out.Stats.DefTimes
+	r.laps.last = r.in.now() // what activeDefs did after its files is in no step
 	var todo []*Mod
 	for _, m := range inactive {
 		if r.in.Cached != nil {
+			t.Lookups++
 			if fs, ok := r.in.Cached(m.Instance, r.out.Content[m.Instance].Key); ok {
 				r.allDefs[m.Instance] = fs
 				r.out.Stats.CachedMods++
@@ -386,14 +415,16 @@ func (r *run) inactiveDefs(inactive []*Mod) {
 		}
 		todo = append(todo, m)
 	}
+	r.laps.lap(&t.Cached)
 	if len(todo) == 0 {
 		return
 	}
 	for _, m := range todo {
 		r.out.NewDefs[m.Instance] = []DefFact{} // record the key even with no defs
 	}
-	jobs, paths := r.assetJobs(todo, "Defs")
-	parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
+	jobs, paths, dirs := r.assetJobs(todo, "Defs")
+	r.laps.lap(&t.DisabledList)
+	ft := r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
 		r.out.Content[j.mod.Instance].DefFiles++
 		if err != nil {
@@ -408,6 +439,9 @@ func (r *run) inactiveDefs(inactive []*Mod) {
 			r.allDefs[j.mod.Instance] = append(r.allDefs[j.mod.Instance], f)
 		}
 	})
+	ft.Dirs = dirs
+	t.Disabled = &ft
+	r.laps.lap(&t.DisabledFiles)
 	for _, m := range todo {
 		r.out.NewDefs[m.Instance] = r.allDefs[m.Instance]
 	}
@@ -416,9 +450,9 @@ func (r *run) inactiveDefs(inactive []*Mod) {
 
 // parsePatches reads the active Mods' top-level patch operations, in load order.
 func (r *run) parsePatches() []*topOp {
-	jobs, paths := r.assetJobs(r.active, "Patches")
+	jobs, paths, _ := r.assetJobs(r.active, "Patches")
 	var tops []*topOp
-	parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
+	r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
 		r.out.Content[j.mod.Instance].PatchFiles++
 		if err != nil {
@@ -625,47 +659,4 @@ func folderRequires(req map[string][]string, path string) []string {
 		}
 	}
 	return out
-}
-
-// parseOrdered reads and tokenises files on several goroutines and calls fn for each in
-// order. At most 2×workers files are held in memory at once.
-func parseOrdered(paths []string, workers int, fn func(i int, evs []xdoc.Event, err error)) {
-	type res struct {
-		evs []xdoc.Event
-		err error
-	}
-	slots := make([]chan res, len(paths))
-	for i := range slots {
-		slots[i] = make(chan res, 1)
-	}
-	sem := make(chan struct{}, workers*2)
-	next := make(chan int)
-	var wg sync.WaitGroup
-	for w := 0; w < workers; w++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := range next {
-				b, err := os.ReadFile(paths[i])
-				var evs []xdoc.Event
-				if err == nil {
-					evs, err = xdoc.Parse(b)
-				}
-				slots[i] <- res{evs, err}
-			}
-		}()
-	}
-	go func() {
-		for i := range paths {
-			sem <- struct{}{}
-			next <- i
-		}
-		close(next)
-	}()
-	for i := range paths {
-		r := <-slots[i]
-		fn(i, r.evs, r.err)
-		<-sem
-	}
-	wg.Wait()
 }

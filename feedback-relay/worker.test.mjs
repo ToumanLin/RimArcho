@@ -548,6 +548,52 @@ test("timings: bounds on every new field; paths and accounts never pass", () => 
   for (const banned of ["Users", "me\\", "7656119", "Combat Extended", ":\\", "home/"]) assert.ok(!s.includes(banned), banned);
 });
 
+// TIMINGS_DEFS is 1.1.8's breakdown of the defs phase and what else the run says.
+const TIMINGS_DEFS = {
+  ...TIMINGS_DETAIL,
+  run: { ...TIMINGS_DETAIL.run, cpu_ms: 31000, slept_ms: 0, game_at_start: "no", game_seen: "yes" },
+  defs: {
+    ms: 838123,
+    steps_ms: { folders: 1200, dlls: 3400, list: 21000, files: 810000, cached: 2000, disabled_list: 100, disabled_files: 420, other: 3 },
+    cpu_ms: 9000,
+    lookups: 206,
+    enabled: { dirs: 4100, files: 12000, failed: 0, bytes: 1500000000, wait_ms: 804000, build_ms: 6000, sum_open_ms: 2100000, sum_read_ms: 300000, sum_parse_ms: 7000, longest_ms: 61000, longest_bytes: 4096, over_100ms: 900, over_1s: 41 },
+    disabled: { dirs: 1, files: 0, failed: 0, bytes: 0, wait_ms: 0, build_ms: 0, sum_open_ms: 0, sum_read_ms: 0, sum_parse_ms: 0, longest_ms: 0, longest_bytes: 0, over_100ms: 0, over_1s: 0 },
+  },
+};
+
+test("timings: 1.1.8's defs breakdown reaches the comment whole, zeros too; older reports get none", async () => {
+  forgetToken();
+  const e = env({ TIMINGS_ISSUE: "50" }), gh = commentHub();
+  assert.deepEqual(await sendTimings(e, gh, TIMINGS_DEFS), { status: 200, data: { ok: true } });
+  const text = gh.calls.find((x) => x.url.endsWith("/issues/50/comments")).body.body;
+  const back = JSON.parse(text.split("```json\n")[1].split("\n```")[0]);
+  assert.deepEqual(back, TIMINGS_DEFS, "every field, unchanged");
+  assert.equal(JSON.stringify(back.defs), JSON.stringify(TIMINGS_DEFS.defs), "in RimArcho's order");
+  assert.deepEqual(Object.keys(back).slice(8, 13), ["phases", "run", "defs", "patches", "harmony"]);
+  assert.ok(text.includes('\n  "defs": {\n    "ms": 838123,\n    "steps_ms": {\n      "folders": 1200,\n'), "laid out as in RimArcho's preview");
+  for (const old of [TIMINGS, TIMINGS_DETAIL]) {
+    const t = cleanTimings(old);
+    assert.ok(!("defs" in t) && !("slept_ms" in (t.run || {})) && !("game_seen" in (t.run || {})));
+  }
+});
+
+test("timings: the defs breakdown keeps only its numbers and yes, no or unknown", () => {
+  const t = cleanTimings({
+    ...TIMINGS_DEFS,
+    run: { cpu_ms: "9", slept_ms: -1, game_at_start: "RimWorldWin64.exe", game_seen: "unknown", pid: 12 },
+    defs: {
+      ms: 5, path: "C:\\Users\\me", cpu_ms: null, lookups: 1.5,
+      steps_ms: { folders: 1, files: "C:\\Users\\me", list: 1e12, "Some Mod": 4 },
+      enabled: { files: 3, bytes: 1e13, longest_ms: 7, longest_file: "Defs/Secret.xml", over_1s: true, sum_open_ms: { a: 1 } },
+      disabled: ["Some Mod"],
+    },
+  });
+  assert.deepEqual(t.run, { game_seen: "unknown" });
+  assert.deepEqual(t.defs, { ms: 5, steps_ms: { folders: 1 }, enabled: { files: 3, longest_ms: 7 } });
+  for (const bad of [null, [], "x", {}, { ms: "x" }]) assert.equal(cleanTimings({ ...TIMINGS_DETAIL, defs: bad }).defs, undefined);
+});
+
 test("timings: no issue set is 404, which RimArcho takes quietly; bad input is refused", async () => {
   forgetToken();
   const gh = commentHub();

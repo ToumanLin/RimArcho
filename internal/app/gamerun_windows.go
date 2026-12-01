@@ -8,21 +8,36 @@ import (
 	"golang.org/x/sys/windows"
 )
 
+// isGameExe: what gameProcesses takes for RimWorld, by its lower-case executable name.
+func isGameExe(name string) bool { return strings.HasPrefix(name, "rimworld") }
+
 // gameProcesses lists the running RimWorld processes (09 §4): executable name starting with
 // "rimworld", with full path, start time and, when readable, -savedatafolder.
-func gameProcesses() []*GameRun {
-	return listProcesses(func(name string) bool { return strings.HasPrefix(name, "rimworld") }, true)
+func gameProcesses() []*GameRun { return listProcesses(isGameExe, true) }
+
+// gameSeen is whether gameProcesses finds any, without their command lines; known is false
+// when the process table cannot be read, or a process with the game's name cannot be opened
+// and no other is found.
+func gameSeen() (running, known bool) {
+	procs, ok := listProcessesKnown(isGameExe, false)
+	return len(procs) > 0, ok || len(procs) > 0
 }
 
 // listProcesses lists the processes whose lower-case executable name matches, with full
 // path, start time and, with cmdline, -savedatafolder.
 func listProcesses(match func(name string) bool, cmdline bool) []*GameRun {
+	out, _ := listProcessesKnown(match, cmdline)
+	return out
+}
+
+// listProcessesKnown is listProcesses; complete is false when a matching process may be missing.
+func listProcessesKnown(match func(name string) bool, cmdline bool) (out []*GameRun, complete bool) {
 	snap, err := windows.CreateToolhelp32Snapshot(windows.TH32CS_SNAPPROCESS, 0)
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	defer windows.CloseHandle(snap)
-	var out []*GameRun
+	complete = true
 	var pe windows.ProcessEntry32
 	pe.Size = uint32(unsafe.Sizeof(pe))
 	for err = windows.Process32First(snap, &pe); err == nil; err = windows.Process32Next(snap, &pe) {
@@ -32,6 +47,7 @@ func listProcesses(match func(name string) bool, cmdline bool) []*GameRun {
 		}
 		h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pe.ProcessID)
 		if err != nil {
+			complete = false
 			continue
 		}
 		buf := make([]uint16, windows.MAX_LONG_PATH)
@@ -51,6 +67,7 @@ func listProcesses(match func(name string) bool, cmdline bool) []*GameRun {
 		}
 		windows.CloseHandle(h)
 		if exe == "" {
+			complete = false
 			continue
 		}
 		r := &GameRun{PID: int(pe.ProcessID), Exe: exe, Started: started, ArgsKnown: known}
@@ -59,7 +76,7 @@ func listProcesses(match func(name string) bool, cmdline bool) []*GameRun {
 		}
 		out = append(out, r)
 	}
-	return out
+	return out, complete && err == windows.ERROR_NO_MORE_FILES
 }
 
 // processCommandLine reads a process's command line (Windows 8.1 and later allow it with

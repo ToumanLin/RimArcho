@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 )
 
 // The slow-check report (16 §2.14 "Slow checks") needs more than a check row's one line
@@ -35,6 +36,15 @@ type CheckReport struct {
 	GCMs       int64  `json:"gc_ms"` // CPU time of the garbage collector during the check
 	PeakHeapMB int    `json:"peak_heap_mb"`
 	MemLimitMB int    `json:"mem_limit_mb"` // the process's soft memory limit (AnalyzeMemoryLimit)
+	// While the row was open (checkWatch): the process's CPU time and how long the computer
+	// slept (nil: not known), and whether the game ran (seenYes and so on; "": a report
+	// from before 1.1.8, as is one without Defs)
+	CPUMs       *int64 `json:"cpu_ms,omitempty"`
+	SleptMs     *int64 `json:"slept_ms,omitempty"`
+	GameAtStart string `json:"game_at_start,omitempty"`
+	GameSeen    string `json:"game_seen,omitempty"`
+	// Defs breaks the defs phase down, as it is sent
+	Defs *feedback.TimingDefs `json:"defs,omitempty"`
 
 	Ops            int        `json:"ops"`
 	Nodes          int        `json:"nodes"`
@@ -81,7 +91,7 @@ func checkReport(row int64, s analyze.Stats, ws func(string) string) CheckReport
 	r := CheckReport{Row: row, ModsRead: s.InstalledMods - s.CachedMods, ModsCached: s.CachedMods,
 		PeakHeapMB: s.PeakHeapMB, Ops: s.TopOps, Nodes: s.Nodes, TooSlow: s.SlowOps,
 		PatchParseMs: s.PatchParseMs, PatchSimMs: s.PatchSimMs, DLLs: s.Assemblies, DLLsCached: s.DLLsCached,
-		HarmonyPatches: s.HarmonyPatches, HarmonyTargets: s.HarmonyTargets}
+		HarmonyPatches: s.HarmonyPatches, HarmonyTargets: s.HarmonyTargets, Defs: checkDefs(&s.DefTimes)}
 	for _, o := range s.SlowestOps {
 		r.SlowestOps = append(r.SlowestOps, CheckOp{Us: o.Dur.Microseconds(), Pkg: o.Pkg, WS: ws(o.Instance),
 			Class: o.Class, XPath: o.XPath, File: slashed(o.File), TooSlow: o.TooSlow,
@@ -92,6 +102,31 @@ func checkReport(row int64, s analyze.Stats, ws func(string) string) CheckReport
 			File: slashed(d.File), Cached: d.Cached})
 	}
 	return r
+}
+
+// checkDefs is the Def phase's times in milliseconds. Other takes the steps' rounding too,
+// so they add up to Ms.
+func checkDefs(t *analyze.DefTimes) *feedback.TimingDefs {
+	ms := time.Duration.Milliseconds
+	s := feedback.TimingDefSteps{Folders: ms(t.Folders), DLLs: ms(t.DLLs), List: ms(t.List), Files: ms(t.Files),
+		Cached: ms(t.Cached), DisabledList: ms(t.DisabledList), DisabledFiles: ms(t.DisabledFiles)}
+	s.Other = ms(t.Total) - s.Folders - s.DLLs - s.List - s.Files - s.Cached - s.DisabledList - s.DisabledFiles
+	d := &feedback.TimingDefs{Ms: ms(t.Total), Steps: s, Lookups: t.Lookups, Enabled: checkFiles(&t.Enabled)}
+	if t.CPU != nil {
+		d.CPUMs = msSince(*t.CPU, 0)
+	}
+	if t.Disabled != nil {
+		f := checkFiles(t.Disabled)
+		d.Disabled = &f
+	}
+	return d
+}
+
+func checkFiles(t *analyze.FileTimes) feedback.TimingFiles {
+	ms := time.Duration.Milliseconds
+	return feedback.TimingFiles{Dirs: t.Dirs, Files: t.Files, Failed: t.Failed, Bytes: t.Bytes,
+		WaitMs: ms(t.Wait), BuildMs: ms(t.Build), SumOpenMs: ms(t.Open), SumReadMs: ms(t.Read), SumParseMs: ms(t.Parse),
+		LongestMs: ms(t.Longest), LongestBytes: t.LongestBytes, Over100Ms: t.Slow, Over1s: t.Stalled}
 }
 
 func slashed(p string) string { return strings.ReplaceAll(p, `\`, "/") }

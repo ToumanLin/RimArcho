@@ -303,6 +303,9 @@ func (m *model) offerSlowCheck() {
 	}
 	body := p.Preview
 	m.openPanel(T("slow check"), p.Text+"\n\n"+body+"\n\n"+T("enter: send; a: always send; esc: not now"))
+	m.panel.wrap = true // the sentence and the keys; the body stays exact
+	m.panel.exact = strings.Count(p.Text, "\n") + 2
+	m.panel.exactEnd = m.panel.exact + strings.Count(body, "\n") + 1
 	a := m.app
 	send := func(always bool) func(*model) tea.Cmd {
 		return func(m *model) tea.Cmd {

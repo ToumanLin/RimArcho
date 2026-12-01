@@ -31,6 +31,7 @@ type Timings struct {
 	// Phases tile the wall time in order; other is what no phase covers
 	Phases  Phases         `json:"phases"`
 	Run     *TimingRun     `json:"run,omitempty"`
+	Defs    *TimingDefs    `json:"defs,omitempty"`
 	Patches *TimingPatches `json:"patches,omitempty"`
 	Harmony *TimingHarmony `json:"harmony,omitempty"`
 	CPU     string         `json:"cpu,omitempty"` // the processor's model string
@@ -118,6 +119,62 @@ type TimingRun struct {
 	GCMs       int64  `json:"gc_ms"` // the garbage collector's CPU time
 	PeakHeapMB int    `json:"peak_heap_mb"`
 	MemLimitMB int    `json:"mem_limit_mb,omitempty"` // the check's soft memory limit
+	// CPUMs: the CPU time of the process that ran the check, all threads; SleptMs: how long
+	// the computer slept during the check, which its times include on Windows and not on
+	// Linux. nil is not known, 0 is none.
+	CPUMs   *int64 `json:"cpu_ms,omitempty"`
+	SleptMs *int64 `json:"slept_ms,omitempty"`
+	// Whether RimWorld ran when the check began, and at any look during it (every
+	// app.GameSeenEvery): yes, no or unknown
+	GameAtStart string `json:"game_at_start,omitempty"`
+	GameSeen    string `json:"game_seen,omitempty"`
+}
+
+// TimingDefs breaks the defs phase down (analyze.DefTimes). Ms and Steps are elapsed time;
+// CPUMs is the CPU time of all threads together, so it can be longer.
+type TimingDefs struct {
+	Ms    int64          `json:"ms"` // phases' defs, which is rounded to seconds when long
+	Steps TimingDefSteps `json:"steps_ms"`
+	CPUMs *int64         `json:"cpu_ms,omitempty"` // nil: not known
+	// Lookups: disabled Mods looked up in the cache (run's mods_cached of them were there)
+	Lookups  int          `json:"lookups"`
+	Enabled  TimingFiles  `json:"enabled"`
+	Disabled *TimingFiles `json:"disabled,omitempty"` // nil: none was read from its files
+}
+
+// TimingDefSteps are the defs phase's steps: elapsed milliseconds, one after the other,
+// that add up to TimingDefs.Ms.
+type TimingDefSteps struct {
+	Folders       int64 `json:"folders"`        // resolving the Mods' load folders
+	DLLs          int64 `json:"dlls"`           // listing the enabled Mods' DLLs
+	List          int64 `json:"list"`           // listing the enabled Mods' Def files
+	Files         int64 `json:"files"`          // reading, parsing and building them
+	Cached        int64 `json:"cached"`         // looking the disabled Mods up in the cache
+	DisabledList  int64 `json:"disabled_list"`  // listing the Def files of those not there
+	DisabledFiles int64 `json:"disabled_files"` // reading, parsing and indexing them
+	Other         int64 `json:"other"`          // what is left, and the rounding
+}
+
+// TimingFiles is one set of Def files, the enabled or the disabled Mods'. WaitMs and
+// BuildMs are elapsed time, parts of the set's step (files or disabled_files). The Sum
+// fields are summed over the workers, which overlap each other and the builder: they are
+// never added to an elapsed time and can be several times longer than the step.
+type TimingFiles struct {
+	Dirs       int   `json:"dirs"` // folders listed
+	Files      int   `json:"files"`
+	Failed     int   `json:"failed"` // of Files, those that could not be opened or read
+	Bytes      int64 `json:"bytes"`
+	WaitMs     int64 `json:"wait_ms"`  // the document builder waiting for the next file
+	BuildMs    int64 `json:"build_ms"` // the document builder at work
+	SumOpenMs  int64 `json:"sum_open_ms"`
+	SumReadMs  int64 `json:"sum_read_ms"`
+	SumParseMs int64 `json:"sum_parse_ms"`
+	// Opening and reading one file: the longest, its size, and how many took at least
+	// 100 ms, and at least 1 s (these are in both)
+	LongestMs    int64 `json:"longest_ms"`
+	LongestBytes int64 `json:"longest_bytes"`
+	Over100Ms    int   `json:"over_100ms"`
+	Over1s       int   `json:"over_1s"`
 }
 
 // TimingPatches is the patch layer: its size, its parts and its slowest operations.
@@ -241,20 +298,20 @@ func clip(s string, n int) string {
 	return s
 }
 
-// compactJSON lays out a compact JSON object: the top level and its objects one field to
-// a line (except phases), arrays one element to a line, everything deeper on its line.
+// compactJSON lays out a compact JSON object: every object one field to a line (except
+// phases), arrays one element to a line, each element on its line. The relay's is the same.
 func compactJSON(b []byte) string {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(b, &top) != nil {
 		return string(b)
 	}
 	var out strings.Builder
-	writeObject(&out, b, "", 0)
+	writeObject(&out, b, "")
 	return out.String()
 }
 
-// writeObject writes the object raw at depth (0 the top), keeping its field order.
-func writeObject(out *strings.Builder, raw []byte, indent string, depth int) {
+// writeObject writes the object raw, keeping its field order.
+func writeObject(out *strings.Builder, raw []byte, indent string) {
 	d := json.NewDecoder(bytes.NewReader(raw))
 	d.UseNumber()
 	d.Token() // {
@@ -271,9 +328,9 @@ func writeObject(out *strings.Builder, raw []byte, indent string, depth int) {
 		key, _ := json.Marshal(k)
 		out.WriteString("\n" + indent + "  " + string(key) + ": ")
 		switch {
-		case depth == 0 && len(v) > 0 && v[0] == '{' && k != "phases":
-			writeObject(out, v, indent+"  ", depth+1)
-		case depth == 1 && len(v) > 0 && v[0] == '[':
+		case len(v) > 0 && v[0] == '{' && k != "phases":
+			writeObject(out, v, indent+"  ")
+		case len(v) > 0 && v[0] == '[':
 			var items []json.RawMessage
 			json.Unmarshal(v, &items)
 			out.WriteString("[")

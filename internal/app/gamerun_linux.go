@@ -10,6 +10,17 @@ import (
 
 func gameProcesses() []*GameRun { return gameProcessesAt("/proc") }
 
+// gameSeen is whether gameProcesses finds any; known is false when /proc cannot be read.
+// Processes of other users are not seen, as in gameProcesses.
+func gameSeen() (running, known bool) { return gameSeenAt("/proc") }
+
+func gameSeenAt(proc string) (running, known bool) {
+	if _, err := os.Stat(filepath.Join(proc, "self")); err != nil {
+		return false, false
+	}
+	return len(gameProcessesAt(proc)) > 0, true
+}
+
 // gameProcessesAt also accepts a synthetic proc tree. Wine's host executable
 // identifies the loader; its argv identifies the game and its installation.
 func gameProcessesAt(proc string) []*GameRun {

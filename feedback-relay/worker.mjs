@@ -396,7 +396,7 @@ async function plusComment(env, fetchFn, now, n, count) {
 // TIMINGS_FIELDS is everything a slow check's timings may carry at the top level (RimArcho's
 // feedback.Timings, 16 §2.14 "Slow checks"): anything else is dropped, so no player, path or
 // account can reach the issue even from a changed client. Strings are short and plain;
-// numbers are bounded. phases, run, patches and harmony are cleaned on their own below.
+// numbers are bounded. phases, run, defs, patches and harmony are cleaned on their own below.
 const TIMINGS_FIELDS = {
   version: "str",
   os: "str",
@@ -411,7 +411,10 @@ const TIMINGS_FIELDS = {
   ram_gb: "int",
   disk: "str",
 };
-const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", gc_ms: "int", peak_heap_mb: "int", mem_limit_mb: "int" };
+const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", gc_ms: "int", peak_heap_mb: "int", mem_limit_mb: "int", cpu_ms: "int", slept_ms: "int", game_at_start: "seen", game_seen: "seen" };
+const TIMINGS_DEFS = { ms: "int", cpu_ms: "int", lookups: "int" };
+const TIMINGS_DEF_STEPS = { folders: "int", dlls: "int", list: "int", files: "int", cached: "int", disabled_list: "int", disabled_files: "int", other: "int" };
+const TIMINGS_DEF_FILES = { dirs: "int", files: "int", failed: "int", bytes: "bytes", wait_ms: "int", build_ms: "int", sum_open_ms: "int", sum_read_ms: "int", sum_parse_ms: "int", longest_ms: "int", longest_bytes: "bytes", over_100ms: "int", over_1s: "int" };
 const TIMINGS_PATCHES = { ops: "int", nodes: "int", too_slow: "int", parse_ms: "int", sim_ms: "int", facts_ms: "int" };
 const TIMINGS_HARMONY = { dlls: "int", cached: "int", patches: "int", methods: "int" };
 const TIMINGS_OP = { ms: "ms", pkg: "pkg", ws: "ws", class: "class", xpath: "xpath", file: "file", too_slow: "bool", inner_ms: "ms", ops: "int", slow_xpath: "xpath", slow_ms: "ms" };
@@ -434,6 +437,10 @@ function cleanValue(kind, v) {
       return typeof v === "string" && v.trim() ? v.replace(/[^\w .,()+\-]/g, "").trim().slice(0, 80) || undefined : undefined;
     case "int":
       return Number.isInteger(v) && v >= 0 && v < 1e9 ? v : undefined;
+    case "bytes":
+      return Number.isInteger(v) && v >= 0 && v < 1e12 ? v : undefined;
+    case "seen": // whether the game ran
+      return ["yes", "no", "unknown"].includes(v) ? v : undefined;
     case "ms":
       return typeof v === "number" && Number.isFinite(v) && v >= 0 && v < 1e9 ? Math.round(v * 10) / 10 : undefined;
     case "bool":
@@ -493,6 +500,21 @@ function cleanSlowest(input, shape, n) {
   return out.length ? out : undefined;
 }
 
+// cleanDefs cleans the defs phase's breakdown (RimArcho's feedback.TimingDefs), or null.
+function cleanDefs(input) {
+  const top = cleanObject(input, TIMINGS_DEFS);
+  if (!top) return null;
+  const { ms, ...rest } = top;
+  const parts = {
+    ms,
+    steps_ms: cleanObject(input.steps_ms, TIMINGS_DEF_STEPS),
+    ...rest,
+    enabled: cleanObject(input.enabled, TIMINGS_DEF_FILES),
+    disabled: cleanObject(input.disabled, TIMINGS_DEF_FILES),
+  };
+  return Object.fromEntries(Object.entries(parts).filter(([, v]) => v !== null && v !== undefined));
+}
+
 // cleanTimings keeps the fields above; null when the request is not timings at all (no
 // wall time, or no phases). The phases come out as one object in either case.
 export function cleanTimings(input) {
@@ -503,6 +525,8 @@ export function cleanTimings(input) {
   out.phases = phases;
   const run = cleanObject(input.run, TIMINGS_RUN);
   if (run) out.run = run;
+  const defs = cleanDefs(input.defs);
+  if (defs) out.defs = defs;
   const patches = cleanObject(input.patches, TIMINGS_PATCHES) || {};
   const ops = cleanSlowest(input.patches?.slowest, TIMINGS_OP, TIMINGS_SLOWEST_OPS);
   if (ops) patches.slowest = ops;
@@ -512,7 +536,7 @@ export function cleanTimings(input) {
   if (dlls) harmony.slowest = dlls;
   if (Object.keys(harmony).length) out.harmony = harmony;
   // the top level in RimArcho's order
-  const order = [...Object.keys(TIMINGS_FIELDS).slice(0, 8), "phases", "run", "patches", "harmony", ...Object.keys(TIMINGS_FIELDS).slice(8)];
+  const order = [...Object.keys(TIMINGS_FIELDS).slice(0, 8), "phases", "run", "defs", "patches", "harmony", ...Object.keys(TIMINGS_FIELDS).slice(8)];
   return Object.fromEntries(order.filter((k) => k in out).map((k) => [k, out[k]]));
 }
 

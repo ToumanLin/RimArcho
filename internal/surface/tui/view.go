@@ -412,11 +412,16 @@ func (m *model) panelLines(n int) []string {
 }
 
 // panelText is a text panel's lines as drawn: a prose panel (wrap) wraps them to the width;
-// command output keeps its lines, and its columns, and is cut at the edge (16 §9.4).
+// command output keeps its lines, and its columns, and is cut at the edge (16 §9.4); an
+// exact text is neither changed nor cut.
 func (m *model) panelText() []string {
 	p := m.panel
 	out := make([]string, 0, len(p.lines))
-	for _, l := range p.lines {
+	for i, l := range p.lines {
+		if i >= p.exact && i < p.exactEnd {
+			out = append(out, strings.Split(ansi.Hardwrap(l, max(m.w-4, 10), true), "\n")...)
+			continue
+		}
 		l = m.humanize(l)
 		if !p.wrap {
 			out = append(out, l)

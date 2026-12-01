@@ -316,7 +316,13 @@ type Asset struct {
 // GetFiles(AllDirectories): files of a directory in name order, then subdirectories
 // breadth-first.
 func Assets(root string, folders []string, sub string) []Asset {
-	return Files(root, folders, sub, ".xml")
+	out, _ := AssetsListed(root, folders, sub)
+	return out
+}
+
+// AssetsListed is Assets that also says how many folders it listed.
+func AssetsListed(root string, folders []string, sub string) (out []Asset, dirs int) {
+	return listFiles(root, folders, sub, ".xml")
 }
 
 // CodeFiles lists a mod's DLLs: <folder>/Assemblies, plus <folder>/Lunar/Components, where
@@ -328,8 +334,12 @@ func CodeFiles(root string, folders []string) []Asset {
 
 // Files is Assets for another extension (".dll" for Assemblies).
 func Files(root string, folders []string, sub, ext string) []Asset {
+	out, _ := listFiles(root, folders, sub, ext)
+	return out
+}
+
+func listFiles(root string, folders []string, sub, ext string) (out []Asset, dirs int) {
 	seen := map[string]bool{}
-	var out []Asset
 	for _, f := range folders {
 		queue := []string{filepath.Join(f, sub)}
 		for len(queue) > 0 {
@@ -339,6 +349,7 @@ func Files(root string, folders []string, sub, ext string) []Asset {
 			if err != nil {
 				continue
 			}
+			dirs++
 			sort.Slice(ents, func(i, j int) bool { return strings.ToLower(ents[i].Name()) < strings.ToLower(ents[j].Name()) })
 			for _, e := range ents {
 				p := filepath.Join(dir, e.Name())
@@ -358,7 +369,7 @@ func Files(root string, folders []string, sub, ext string) []Asset {
 			}
 		}
 	}
-	return out
+	return out, dirs
 }
 
 func relSlash(root, p string) string {
