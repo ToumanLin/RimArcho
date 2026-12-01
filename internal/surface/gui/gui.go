@@ -108,6 +108,7 @@ func Run(o Options) error {
 	api.windowTheme = frame.bind(win)
 	api.zoom.last, api.zoom.set = ZoomFactor(a), func(f float64) { win.SetZoom(f) }
 	api.memTarget = lowMemoryWhenAway(win)
+	keepNoBodies(win)
 	perftrace.Mark("window-run")
 	return w.Run()
 }

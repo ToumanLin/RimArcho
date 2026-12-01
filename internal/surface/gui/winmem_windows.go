@@ -49,26 +49,35 @@ func lowMemoryWhenAway(w *application.WebviewWindow) *memoryTarget {
 	return m
 }
 
-// webviewOf is the window's ICoreWebView2: WebviewWindow.impl (*windowsWebviewWindow)
-// .chromium (*edge.Chromium) .webview. nil when a field is missing or not set yet.
+// webviewOf is the window's ICoreWebView2; nil when a field is missing or not set yet.
 func webviewOf(w *application.WebviewWindow) unsafe.Pointer {
+	if v := wailsField(w, "chromium", "webview"); v.IsValid() {
+		return v.UnsafePointer()
+	}
+	return nil
+}
+
+// wailsField follows pointers by field name from w's impl: WebviewWindow.impl
+// (*windowsWebviewWindow) .chromium (*edge.Chromium) .webview. It is the zero Value when a
+// field is missing, is not a pointer, or is not set yet.
+func wailsField(w any, names ...string) reflect.Value {
 	v := reflect.ValueOf(w).Elem().FieldByName("impl")
 	if !v.IsValid() || v.Kind() != reflect.Interface || v.IsNil() {
-		return nil
+		return reflect.Value{}
 	}
-	v = v.Elem() // *windowsWebviewWindow
-	for _, name := range []string{"chromium", "webview"} {
+	v = v.Elem()
+	for _, name := range names {
 		if v.Kind() != reflect.Pointer || v.IsNil() || v.Elem().Kind() != reflect.Struct {
-			return nil
+			return reflect.Value{}
 		}
 		if v = v.Elem().FieldByName(name); !v.IsValid() {
-			return nil
+			return reflect.Value{}
 		}
 	}
 	if v.Kind() != reflect.Pointer || v.IsNil() {
-		return nil
+		return reflect.Value{}
 	}
-	return v.UnsafePointer()
+	return v
 }
 
 // comSlot is method i of a COM object's vtable.
