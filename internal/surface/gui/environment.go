@@ -293,6 +293,8 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	defer s.mu.Unlock()
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	// before the check: a change after it must still look new to the page
+	stamp := s.a.Store.ChangeKey()
 	result.Stale = w.closed || w.seq != seq || w.readSeq != request || s.listEdits != edits
 	if !result.Stale && s.inventoryKey() != key {
 		result.Stale = true
@@ -310,19 +312,24 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// Adopt only if no edit or option change overtook this read.
 	s.a.AdoptReadSnapshot(r)
 	s.board, s.boardAt = reader.board, reader.boardAt
-	result.Board.Stamp = s.a.Store.ChangeKey()
+	result.Board.Stamp = stamp
 	result.Board.Scanning, result.Board.Analyzing = s.busy["scan"], s.busy["analyze"]
 	cacheKey := ""
 	if c != nil {
-		if saved := s.saveNeedsLocked(c.ps, c.n, c.eager); saved != nil {
-			cacheKey = saved.key
+		saved := s.saveNeedsLocked(c.ps, c.n, c.eager)
+		if saved == nil { // another process made another list current since the check above
+			result.Stale = true
+			return result, false
 		}
+		s.staleSinceLocked(saved, key)
+		cacheKey = saved.key
 		result.Board.Problems = view.ProblemsOf(c.n)
 	}
 	if cacheKey == "" {
 		_, cacheKey = s.cachedNeedsLocked()
 	}
 	saved := *result
-	s.workspace = &workspaceSnapshot{key: cacheKey, state: s.inventoryKey(), result: &saved, boardAt: reader.boardAt}
+	// key, not inventoryKey now: a change since the check above makes the next read build it again
+	s.workspace = &workspaceSnapshot{key: cacheKey, state: key, result: &saved, boardAt: reader.boardAt}
 	return result, false
 }

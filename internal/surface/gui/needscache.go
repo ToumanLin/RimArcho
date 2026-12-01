@@ -78,6 +78,10 @@ func (s *API) needsScopeLocked() string {
 	if st == nil {
 		return ""
 	}
+	return needsScopeOf(st)
+}
+
+func needsScopeOf(st *app.LoadoutState) string {
 	return fmt.Sprintf("%s|%d|%s|%s", st.Ix.Env.ID, st.Plan.ID, st.GameMM(), view.Lang())
 }
 
@@ -85,6 +89,11 @@ func (s *API) cachedNeedsLocked() (*needsSnapshot, string) {
 	scope, key, _, _ := s.needsKeyLocked()
 	return s.needsCache[scope], key
 }
+
+// saveNeedsLocked keeps n for the list ps was read for. Another process may have changed
+// the current list since the caller's last check, so it answers nil and keeps nothing when
+// the window's list is another one now; what else changed the caller finds by comparing
+// inventoryKey after the save (staleSinceLocked).
 func (s *API) saveNeedsLocked(ps *app.ProblemSet, n *view.Needs, eager bool) *needsSnapshot {
 	return s.saveNeedsOfLocked(ps, n, eager, false)
 }
@@ -106,15 +115,14 @@ func (s *API) saveNeedsOfLocked(ps *app.ProblemSet, n *view.Needs, eager, fresh 
 		read = ps.GameLinks
 	}
 	scope, key, index, list := s.needsKeyOfLocked(read)
-	if scope == "" {
+	n.Environment, n.Plan = ps.State.Ix.Env.ID, ps.State.Plan.ID
+	if scope != needsScopeOf(ps.State) {
 		return nil
 	}
 	h := sha256.Sum256([]byte(key))
 	n.Revision = fmt.Sprintf("%x", h[:12])
 	s.needsSequence++
 	n.Sequence = s.needsSequence
-	n.Environment = ps.State.Ix.Env.ID
-	n.Plan = ps.State.Plan.ID
 	n.ListVersion = list
 	n.Updating = s.needsWorkLocked()
 	dirs, _ := s.a.ManagedDirectories()
@@ -142,6 +150,19 @@ func (s *API) saveNeedsOfLocked(ps *app.ProblemSet, n *view.Needs, eager, fresh 
 		s.workspace = &workspaceSnapshot{key: key, state: w.state, result: &old, boardAt: w.boardAt}
 	}
 	return c
+}
+
+// staleSinceLocked reports whether c, saved for inputs checked as expected (inventoryKey),
+// was not kept or the inputs changed before the save computed its key. Then c has the new
+// inputs' key with the old inputs' findings: only a refresh replaces them.
+func (s *API) staleSinceLocked(c *needsSnapshot, expected string) bool {
+	if c == nil {
+		return true
+	}
+	if s.inventoryKey() != expected {
+		c.eager = false
+	}
+	return !c.eager
 }
 
 // needsWorkLocked reports whether background work will replace the shown findings: a
@@ -177,9 +198,10 @@ func (s *API) editProblemsLocked() *view.ListProblems {
 		ps, err := s.a.IncrementalProblems(base)
 		if err == nil {
 			n := view.BuildNeeds(s.a, ps.State, ps)
-			c := s.saveNeedsLocked(ps, n, false)
-			c.base = base
-			s.refreshNeedsLocked(c)
+			if c := s.saveNeedsLocked(ps, n, false); c != nil {
+				c.base = base
+				s.refreshNeedsLocked(c)
+			}
 			return s.problemsNowLocked(n)
 		}
 	}
@@ -235,7 +257,15 @@ func (s *API) refreshNeedsLocked(c *needsSnapshot) {
 		}
 		var event *view.ListProblems
 		if n != nil {
-			s.saveFreshNeedsLocked(ps, n, true)
+			if s.needsSaving != nil {
+				s.needsSaving()
+			}
+			if s.staleSinceLocked(s.saveFreshNeedsLocked(ps, n, true), expected) {
+				current, _ := s.cachedNeedsLocked()
+				s.refreshNeedsLocked(current)
+				s.mu.Unlock()
+				return
+			}
 			s.autoAnalyzeLocked(n, true)
 			event = s.problemsNowLocked(n)
 		} else {

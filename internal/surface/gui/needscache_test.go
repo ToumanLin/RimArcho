@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -358,6 +360,80 @@ func TestProblemsUpdatingOnlyWhileWorkRuns(t *testing.T) {
 			}
 		case <-timeout:
 			t.Fatal("updating never ended")
+		}
+	}
+}
+
+// Another process changes the current list, or what is in it, between a read's last check
+// and its save (16 §8.7): what was read is not kept as the new list's, and Can it run
+// answers for the list as it is now.
+func TestNeedsSavedForTheListTheyWereReadFor(t *testing.T) {
+	t.Parallel()
+	for _, background := range []bool{false, true} {
+		for _, change := range []string{"plan use r11", "disable tester.a"} {
+			t.Run(fmt.Sprintf("background=%v/%s", background, change), func(t *testing.T) {
+				t.Parallel()
+				e, s, _ := fixture(t)
+				e.App.AnalyzeRunner = func(*app.App, func(string)) error { return errors.New("fixture: no analysis") }
+				s.setEmit(func(string, any) {})
+				if _, err := e.App.NewPlan("r11", ""); err != nil {
+					t.Fatal(err)
+				}
+				e.MustRun("plan", "use", "default")
+				if background {
+					s.Needs()
+					s.needsJobs.Wait()
+				}
+				var once sync.Once
+				ran := false
+				s.mu.Lock()
+				s.needsSaving = func() {
+					once.Do(func() {
+						ran = true
+						child, err := e.ChildApp()
+						if err != nil {
+							t.Error(err)
+							return
+						}
+						defer child.Store.Close()
+						if out, code := cmds.Execute(child, strings.Fields(change)); code != 0 {
+							t.Errorf("%s: %s", change, out)
+						}
+					})
+				}
+				if background {
+					c, _ := s.cachedNeedsLocked()
+					c.eager = false
+					s.refreshNeedsLocked(c)
+				}
+				s.mu.Unlock()
+				if !background {
+					s.Needs()
+				}
+				s.needsJobs.Wait()
+				s.Needs()
+				s.needsJobs.Wait()
+				n := s.Needs()
+				if !ran {
+					t.Fatal("nothing was saved")
+				}
+				st, err := e.App.Loadout()
+				if err != nil {
+					t.Fatal(err)
+				}
+				if change == "plan use r11" && st.Plan.Name != "r11" {
+					t.Fatalf("current list %s", st.Plan.Name)
+				}
+				s.mu.Lock()
+				defer s.mu.Unlock()
+				c, key := s.cachedNeedsLocked()
+				if n.Plan != st.Plan.ID {
+					t.Errorf("Can it run answers for list %d, the window shows %d", n.Plan, st.Plan.ID)
+				}
+				if c == nil || c.key != key || !sameNeedsList(c.ps.State, st) {
+					t.Errorf("what is kept for %s was read for another list", st.Plan.Name)
+				}
+			})
 		}
 	}
 }

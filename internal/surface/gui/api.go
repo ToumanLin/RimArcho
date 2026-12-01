@@ -79,7 +79,9 @@ type API struct {
 	needsJobs       sync.WaitGroup
 	needsActive     atomic.Int32 // needsJobs still running, for waits that may overlap an Add (tests)
 	needsRefreshing bool
-	needsClosed     bool
+	// needsSaving, if set by a test, runs between a needs read's last check and its save
+	needsSaving func()
+	needsClosed bool
 	// autoAnalyzed: the inputs (scope and analysis key) an automatic check already ran for
 	// this session; the same inputs never start another by themselves.
 	autoAnalyzed map[string]bool
@@ -1500,9 +1502,15 @@ func (s *API) initialNeeds(r *app.App, expected string, sequence uint64) *view.N
 	// The cached findings use the main loadout, whose lookups outlive this read.
 	saved := *ps
 	saved.State = current
+	if s.needsSaving != nil {
+		s.needsSaving()
+	}
 	c := s.saveFreshNeedsLocked(&saved, n, eager)
-	if !eager {
+	if s.staleSinceLocked(c, expected) {
 		s.refreshNeedsLocked(c)
+	}
+	if c == nil {
+		return n // the window's list is another one now: its own read answers for it
 	}
 	s.autoAnalyzeLocked(n, false)
 	n.Updating = s.needsWorkLocked()
