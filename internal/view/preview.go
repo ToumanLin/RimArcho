@@ -9,6 +9,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/order"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // launchHintNow is the current plan's LaunchHint from the stored problems (no analysis).
@@ -69,6 +70,9 @@ type Outcome struct {
 	// Reset: refused because the plan's list is not chosen yet (07 §4.3 "Reset"). The
 	// interface asks, runs the chosen answer and then the action again.
 	Reset *ResetAsk `json:"reset,omitempty"`
+	// Busy: refused because another connection or process held the database (a check or
+	// a scan saving its results); nothing changed and the same action may simply run again.
+	Busy bool `json:"-"`
 }
 
 // Run carries out sort, save or launch at once (16 §6). A refusal (a game is running, an
@@ -123,6 +127,13 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 	if errors.Is(err, app.ErrExternalConflict) {
 		o.Text = T("ModsConfig.xml was changed outside RimArcho, and this list has edits of its own: nothing was written")
 		o.Refused = []string{o.Text, T("choose which to keep on the can it run page: see the difference, use the outside change, or ignore it")}
+		return o
+	}
+	// never the database's own words (player report, 2026-12-02): what holds it,
+	// and that trying again works
+	if store.IsBusy(err) {
+		o.Text, o.Busy = T("a check or a scan is saving its results: nothing changed, try again in a moment"), true
+		o.Refused = []string{o.Text}
 		return o
 	}
 	o.Refused = RefusalLines(Humanize(st, err.Error()))

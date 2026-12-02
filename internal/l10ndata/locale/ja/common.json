@@ -72,6 +72,7 @@
   "%s is incompatible with %s (your rule)": "%sと%sには互換性がありません（ユーザー設定）",
   "%s stands in for %s": "%sは%sの代わりになります",
   "%s stands in for %s (your rule)": "%sは%sの代わりになります（ユーザー設定）",
+  "a check or a scan is saving its results: nothing changed, try again in a moment": "チェックかスキャンが結果を保存中です。何も変わっていません。少ししてからもう一度どうぞ",
   "an enabled mod replaces it": "有効なMODが代替します",
   "which enabled mod replaces %s?": "%sの代わりになる有効なMODはどれですか？",
   "%s replaces it": "%sが代替します",

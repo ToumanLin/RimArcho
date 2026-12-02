@@ -72,6 +72,7 @@
   "%s is incompatible with %s (your rule)": "%s은(는) %s와(과) 호환되지 않음 (사용자 규칙)",
   "%s stands in for %s": "%s이(가) %s을(를) 대신함",
   "%s stands in for %s (your rule)": "%s이(가) %s을(를) 대신함 (사용자 규칙)",
+  "a check or a scan is saving its results: nothing changed, try again in a moment": "검사나 스캔이 결과를 저장하는 중입니다. 바뀐 것은 없으니 잠시 후 다시 시도하세요",
   "an enabled mod replaces it": "활성 모드가 대신함",
   "which enabled mod replaces %s?": "%s을(를) 대신할 활성 모드는?",
   "%s replaces it": "%s이(가) 대신함",

@@ -319,6 +319,10 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .btn:disabled { opacity: .6; pointer-events: none; }
 .btn .ic { display: inline-flex; margin-right: 5px; }
 .btn .ic.spin svg { animation: spin .9s linear infinite; }
+/* a button whose action is still on its way (the editor's sort after 200 ms, 16 §6): it turns while it runs */
+.btn.working { cursor: progress; }
+.btn.working .icon.spin { display: inline-flex; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+.btn.working .icon.spin svg { width: 12px; height: 12px; }
 
 /* the enabled list's own actions in its head: sort, save (launch is the top bar's) */
 .area .head .acts { margin-left: auto; display: flex; align-items: center; gap: 4px; align-self: center; }

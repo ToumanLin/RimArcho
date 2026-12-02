@@ -39,8 +39,11 @@ type API struct {
 	// read from it (16 §2.10); dropped when the player leaves the page.
 	logShown atomic.Pointer[app.LogReport]
 
-	mu              sync.Mutex
-	actionMu        sync.Mutex // serializes game actions and save file operations
+	mu       sync.Mutex
+	actionMu sync.Mutex // serializes game actions and save file operations
+	// pinnedNeeds: a workspace reader's problems, taken from the window when they are for
+	// the state as it is (workspaceRead); needsLocked returns them without reading.
+	pinnedNeeds     *needsSnapshot
 	launching       atomic.Bool
 	actionsClosed   bool // guarded by mu
 	launchCopies    sync.WaitGroup
@@ -921,8 +924,14 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	// session so an earlier fetch cannot delay the next cursor's cached detail.
 	var r *app.App
 	var err error
+	// The Mod's status and data notes come from the problems the window already shows
+	// (the rows' marks): after a list edit or a sort, reading the whole list's problems
+	// again here took 1.3–1.7 s on a 5,375-copy home before the description appeared
+	// (18 §2 "Sort and list edits"). Only a window that has read none yet reads them here.
+	var shown *view.Needs
 	if fetch || refresh {
 		s.mu.Lock()
+		shown = s.shownNeedsLocked()
 		r, err = s.readInventorySession()
 		s.mu.Unlock()
 		if err == nil {
@@ -934,6 +943,7 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 		defer w.mu.Unlock()
 		defer s.retainReader(w)
 		s.mu.Lock()
+		shown = s.shownNeedsLocked()
 		if w.a == nil {
 			w.a, err = s.readInventorySession()
 		} else {
@@ -953,7 +963,10 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	if mod == nil {
 		return nil, fmt.Errorf("no mod %s", id)
 	}
-	n, _ := readNeeds(r, false)
+	n := shown
+	if n == nil {
+		n, _ = readNeeds(r, false)
+	}
 	pos := st.Position(id)
 	item := view.ModItem(st, mod)
 
@@ -1206,8 +1219,30 @@ func (s *API) run(what string, ask bool) (*view.Outcome, error) {
 	if ask {
 		run = view.RunAsking
 	}
-	return s.runListAction(what, run)
+	if what != view.ListSort {
+		return s.runListAction(what, run)
+	}
+	// A sort that meets a check or a scan saving its results waits for it, saying so, and
+	// runs again: the save holds the database for up to 14 s on a large library (18 §2
+	// "Sort and list edits"), longer than one write waits (busy_timeout, 5 s). A refused sort changed
+	// nothing.
+	deadline := time.Now().Add(sortBusyWait)
+	for {
+		o, err := s.runListAction(what, run)
+		if err != nil || o == nil || !o.Busy || time.Now().After(deadline) {
+			return o, err
+		}
+		s.send("launch-wait", map[string]any{"text": view.T("waiting for a check or a scan to finish saving…")})
+		time.Sleep(sortBusyRetry)
+	}
 }
+
+// How long a sort waits for another writer to finish (sortBusyWait, besides each write's
+// own 5 s), and how often it tries again.
+const (
+	sortBusyWait  = 30 * time.Second
+	sortBusyRetry = 300 * time.Millisecond
+)
 
 func (s *API) runListAction(what string, run func(*app.App, string) *view.Outcome) (*view.Outcome, error) {
 	r, done, err := s.actionSession(what == view.ListLaunch)
@@ -1225,6 +1260,14 @@ func (s *API) runListAction(what string, run func(*app.App, string) *view.Outcom
 	if what == view.ListSort && o.Undo {
 		s.listEdits++
 		s.needsAsked = false
+		// As after any edit: the declarations follow the new order at once and the rest
+		// is kept until the refresh behind it (16 §8.7). Without it the redraw read the
+		// whole list's problems again, the game log attributed anew for the new order, and
+		// the new order appeared only after it (4.5 s on a 5,375-copy home, 18 §2 "Sort and list edits").
+		if s.needsCache != nil {
+			p := s.editProblemsLocked()
+			go s.send("list-problems", p)
+		}
 	}
 	// analysis.auto "save": saving or launching the list is when its files are checked
 	// (16 §8.9)
@@ -1582,6 +1625,10 @@ func readNeedsChecked(a *app.App, withLog bool) (*view.Needs, *app.LoadoutState,
 }
 
 func (s *API) needsLocked() *view.Needs {
+	if c := s.pinnedNeeds; c != nil {
+		s.needs = c.n
+		return c.n
+	}
 	defer s.a.UseStoredWorkspace()()
 	if c, key := s.cachedNeedsLocked(); c != nil && c.key == key {
 		s.needs = c.n

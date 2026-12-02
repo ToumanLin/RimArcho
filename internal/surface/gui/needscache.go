@@ -7,6 +7,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -72,6 +74,17 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 	return
 }
 
+// sameNeedsInputs: two needs keys (needsKeyOfLocked) that differ at most in the database
+// change counter, the part after the scope's four.
+func sameNeedsInputs(a, b string) bool {
+	pa, pb := strings.SplitN(a, "|", 6), strings.SplitN(b, "|", 6)
+	if len(pa) != 6 || len(pb) != 6 {
+		return a == b
+	}
+	pa[4], pb[4] = "", ""
+	return slices.Equal(pa, pb)
+}
+
 // needsScopeLocked is the scope part of needsKeyLocked, which needs no look at the disk.
 func (s *API) needsScopeLocked() string {
 	st, _ := s.a.LoadoutSnapshot()
@@ -83,6 +96,16 @@ func (s *API) needsScopeLocked() string {
 
 func needsScopeOf(st *app.LoadoutState) string {
 	return fmt.Sprintf("%s|%d|%s|%s", st.Ix.Env.ID, st.Plan.ID, st.GameMM(), view.Lang())
+}
+
+// shownNeedsLocked is the newest problem set the window has for the current list's scope,
+// maybe from before the last edit while its refresh runs (the rows show the same); nil
+// when there is none yet. It reads nothing from the disk.
+func (s *API) shownNeedsLocked() *view.Needs {
+	if c := s.needsCache[s.needsScopeLocked()]; c != nil && c.n != nil {
+		return c.n
+	}
+	return nil
 }
 
 func (s *API) cachedNeedsLocked() (*needsSnapshot, string) {

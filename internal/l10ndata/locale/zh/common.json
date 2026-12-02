@@ -72,6 +72,7 @@
   "%s is incompatible with %s (your rule)": "%s 与 %s 不兼容（你的规则）",
   "%s stands in for %s": "%s 代替 %s",
   "%s stands in for %s (your rule)": "%s 代替 %s（你的规则）",
+  "a check or a scan is saving its results: nothing changed, try again in a moment": "检查或扫描正在保存结果：没有任何改动，请稍后再试",
   "an enabled mod replaces it": "用已启用的 Mod 代替",
   "which enabled mod replaces %s?": "哪个已启用的 Mod 代替 %s？",
   "%s replaces it": "用 %s 代替",

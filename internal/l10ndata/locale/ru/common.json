@@ -72,6 +72,7 @@
   "%s is incompatible with %s (your rule)": "%s несовместим с %s (ваше правило)",
   "%s stands in for %s": "%s заменяет %s",
   "%s stands in for %s (your rule)": "%s заменяет %s (ваше правило)",
+  "a check or a scan is saving its results: nothing changed, try again in a moment": "проверка или сканирование сохраняет результаты: ничего не изменилось, попробуйте чуть позже",
   "an enabled mod replaces it": "его заменяет включённый мод",
   "which enabled mod replaces %s?": "какой включённый мод заменяет %s?",
   "%s replaces it": "его заменяет %s",

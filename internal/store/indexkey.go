@@ -86,6 +86,10 @@ func (s *Store) indexTriggersInstalled() bool {
 	return triggers == len(indexTables)*3
 }
 
+// IsBusy reports a write refused because another connection or process held the database
+// longer than busy_timeout (a check or a scan saving its results).
+func IsBusy(err error) bool { return err != nil && isBusy(err) }
+
 func isBusy(err error) bool {
 	m := err.Error()
 	return strings.Contains(m, "SQLITE_BUSY") || strings.Contains(m, "database is locked")

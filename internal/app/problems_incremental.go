@@ -21,13 +21,22 @@ func (a *App) IncrementalProblems(previous *ProblemSet) (*ProblemSet, error) {
 	if err = a.finishProblems(ps, all, nil, nil); err != nil {
 		return nil, err
 	}
+	// One owner check per log, not per log problem: it reads the log's head and resolves
+	// paths (about 5 ms), and a long log brings thousands of problems (18 §2 "Sort and list edits").
 	runs := map[*LogRun]*LogRun{}
+	owners := map[string]error{}
 	judge := func(old *LogRun) *LogRun {
-		if a.CheckLogOwner(st, old.Path) != nil {
-			return nil
-		}
-		if r := runs[old]; r != nil {
+		if r, ok := runs[old]; ok {
 			return r
+		}
+		err, seen := owners[old.Path]
+		if !seen {
+			err = a.CheckLogOwner(st, old.Path)
+			owners[old.Path] = err
+		}
+		if err != nil {
+			runs[old] = nil
+			return nil
 		}
 		r := *old
 		r.Changed = false
