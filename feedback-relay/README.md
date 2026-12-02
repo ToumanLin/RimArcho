@@ -54,7 +54,7 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 
 6. (Optional) Create the labels `feedback`, `diagnosis`, `data`, `localization` and `priority` under Issues → Labels (`bug`, `enhancement` and `question` exist in every repository). This is optional: if GitHub rejects a label, the Worker retries with `feedback` and GitHub's own labels, then without labels. Similar requests list the issues labelled `enhancement`; label older feature requests so players find them.
 
-7. **Send one real report in the VM** (a row in [pre-release VM tests](../UserGuide/release-vm-tests.md) covers this):
+7. **Send one real report in the VM** (the Feedback row of [pre-release VM tests › V3](../UserGuide/release-vm-tests/v3-fresh-home.md), session S6, covers this):
    1. Set `RIMARCHO_FEEDBACK_RELAY=https://rimarcho-feedback.<your-subdomain>.workers.dev/report` before starting RimArcho.
    2. Settings › Feedback: enter "relay test" as the title, any contact details, and click "send".
    3. After "sent as #N" appears, check GitHub:

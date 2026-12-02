@@ -310,7 +310,7 @@ $player = if ($start -and $start.playerLog) { $start.playerLog } else { '' }
 if (-not $player -and $mon) { try { $player = ($mon[0] | ConvertFrom-Json).context.playerLog } catch { } }
 if (-not $player) { $player = Join-Path $data 'Player.log' }
 @((ReadShared $player) -split "`r?`n" | Where-Object { $_.Contains('[Archo Monitor]') }) | Set-Content -Encoding UTF8 "$run\player-phases.txt"
-# What RimArcho makes of the run: the checks in UserGuide/release-vm-tests.md read these.
+# What RimArcho makes of the run: the checks in UserGuide/release-vm-tests/*.md read these.
 & $archo problems 2>&1 | Out-File -Encoding UTF8 "$run\problems.txt"
 & $archo log 2>&1 | Out-File -Encoding UTF8 "$run\log.txt"
 Remove-Item -Recurse -Force "$run\drive", "$run\drive.zip" -ErrorAction SilentlyContinue
