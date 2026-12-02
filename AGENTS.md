@@ -13,7 +13,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 
 1. **Specifications**: if behavior changes, update the section responsible for it. Follow "Maintenance" in specs/README. `node scripts/docs-refs/refs.cjs check` lists `NN §x.y` references and doc links that point nowhere.
 2. **[CHANGELOG.md](CHANGELOG.md)**: add an entry to the topmost unreleased version. Include changes visible to players and changes to CLI / MCP output and tools.
-3. **[UserGuide/release-vm-tests.md](UserGuide/release-vm-tests.md)**: add a row for each new feature, key or dialog, or existing feature whose behavior changed. Before a release, test the entire table in the VM to find bugs.
+3. **[UserGuide/release-vm-tests.md](UserGuide/release-vm-tests.md)**: add a row for each new feature, key or dialog, or existing feature whose behavior changed, in the run file of the session whose setup tests it (`UserGuide/release-vm-tests/<run>.md`; the index says how). Before a release, test every row not marked Skip in the VM to find bugs.
 
 ## Delivering an interface change
 
