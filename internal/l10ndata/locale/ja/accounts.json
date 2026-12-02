@@ -97,6 +97,7 @@
   "environment interface not available": "WebView2のゲーム構成インターフェースを利用できません",
   "Game Config interface not available": "WebView2のゲーム構成インターフェースを利用できません",
   "external SteamCMD manages its own login": "外部SteamCMDのログイン状態はSteamCMD自身が管理します",
+  "this SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it; sign in in that SteamCMD yourself, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own": "このSteamCMDはRimArchoがインストールしたものではないため、RimArchoはサインインしません。そのSteamCMDでご自身でサインインするか、steamcmd.pathをクリアして（設定 › 外部ツール › デフォルトを使用）RimArcho自身のSteamCMDを使ってください",
   "file page does not match the subscription; read it again": "ファイルページがサブスクリプションと一致しません。もう一度読み込んでください",
   "file selection expired; read the page again": "ファイルの選択情報が期限切れです。ページを再読み込みしてください",
   "frame handler failed": "フレーム処理の初期化に失敗しました",

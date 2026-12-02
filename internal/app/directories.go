@@ -134,14 +134,29 @@ func labelledDirectorySource(id string, s *source.Source) bool {
 
 // steamCMDToolDirectory is the folder SteamCMD is installed in.
 func (a *App) steamCMDToolDirectory() ManagedDirectory {
-	tool := a.directoryState("steamcmd-tool", "tool", "SteamCMD", a.SteamCMDDir(), a.Store.Meta("cfg:steamcmd.path") != "" || a.Store.Meta(directoryKey("steamcmd-tool")) != "")
+	// A copy removed from the folder RimArcho moved it to leaves that folder unused, like
+	// the default one; a path set by hand stays in use.
+	used := a.Store.Meta("cfg:steamcmd.path") != "" && !a.steamCMDMoved() || a.Store.Meta(directoryKey("steamcmd-tool")) != ""
+	tool := a.directoryState("steamcmd-tool", "tool", "SteamCMD", a.SteamCMDDir(), used)
 	if tool.Status == "ok" && steamCMDIn(tool.Path) == "" {
 		tool.Status, tool.Note = "unused", "SteamCMD has not been installed in this directory yet."
-		if a.Store.Meta("cfg:steamcmd.path") != "" || a.Store.Meta(directoryKey("steamcmd-tool")) != "" {
+		if used {
 			tool.Status, tool.Note = "changed", "The SteamCMD program is missing from this directory. Choose its current location."
 		}
 	}
 	return tool
+}
+
+// steamCMDMovedKey records the folder RimArcho moved its own SteamCMD to on the directories
+// page (17 §2.1). It is written only by a move RimArcho performed, and only when the folder
+// was RimArcho's own before (the default one, or one moved earlier); never for a located
+// folder or a path set by hand.
+const steamCMDMovedKey = "directory.own:steamcmd-tool"
+
+// steamCMDMoved: steamcmd.path points into the folder RimArcho moved its own SteamCMD to.
+func (a *App) steamCMDMoved() bool {
+	p, m := a.Store.Meta("cfg:steamcmd.path"), a.Store.Meta(steamCMDMovedKey)
+	return p != "" && m != "" && env.PathKey(filepath.Dir(p)) == env.PathKey(m)
 }
 
 func steamCMDIn(path string) string {
@@ -312,7 +327,7 @@ func (a *App) setDirectory(d *ManagedDirectory, path string) error {
 	if err := a.beginLinkLifecycle(p); err != nil {
 		return err
 	}
-	if err := a.setDirectoryRecords(d, path); err != nil {
+	if err := a.setDirectoryRecords(d, path, false); err != nil {
 		return a.abortLinkLifecycle(p, err)
 	}
 	return a.finishLinkLifecycle(p)
@@ -320,8 +335,9 @@ func (a *App) setDirectory(d *ManagedDirectory, path string) error {
 
 // setDirectoryRecords points every record of directory d at path in one transaction (the
 // environment row for a game, its sources, the folder settings), so an error leaves them
-// all at the old path.
-func (a *App) setDirectoryRecords(d *ManagedDirectory, path string) error {
+// all at the old path. movedHere: RimArcho itself moved the folder to path (MoveDirectory),
+// not the player naming its current location.
+func (a *App) setDirectoryRecords(d *ManagedDirectory, path string, movedHere bool) error {
 	if d.ID == "steamcmd-tool" && steamCMDIn(path) == "" {
 		return fmt.Errorf("%s contains no SteamCMD program", path)
 	}
@@ -337,7 +353,7 @@ func (a *App) setDirectoryRecords(d *ManagedDirectory, path string) error {
 			return err
 		}
 	} else {
-		moves = a.directorySourceMoves(d, path, ss, meta)
+		moves = a.directorySourceMoves(d, path, ss, meta, movedHere)
 	}
 	meta[directoryKey(d.ID)] = path
 	// The marker of a move earlier versions left half done (shown as "changed") goes.
@@ -403,7 +419,7 @@ func (a *App) gameDirectoryMoves(d *ManagedDirectory, path string, ss []*source.
 
 // directorySourceMoves lists the source moves of a folder other than a game's, and puts the
 // folder settings that change into meta.
-func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*source.Source, meta map[string]string) []store.SourceMove {
+func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*source.Source, meta map[string]string, movedHere bool) []store.SourceMove {
 	var moves []store.SourceMove
 	for _, s := range ss {
 		if s.Status == source.StatusRetired {
@@ -421,6 +437,14 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 		moves = append(moves, store.SourceMove{Src: s, Rebind: root})
 	}
 	if d.ID == "steamcmd-tool" {
+		// The folder stays RimArcho's own only when RimArcho moved it here itself and it was
+		// its own before (the default folder or one moved earlier). A folder the player names
+		// as the current location may be any SteamCMD (a tools folder, another manager's):
+		// it is external, like a SteamCMD chosen by hand, wherever that goes later.
+		meta[steamCMDMovedKey] = ""
+		if movedHere && (a.Store.Meta("cfg:steamcmd.path") == "" || a.steamCMDMoved()) {
+			meta[steamCMDMovedKey] = path
+		}
 		meta["cfg:steamcmd.path"] = steamCMDIn(path)
 	}
 	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: "subscribed.dir"}[d.ID]
@@ -539,7 +563,7 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 			return false, a.abortLinkLifecycle(links, err)
 		}
 	}
-	if err := a.setDirectoryRecords(d, path); err != nil {
+	if err := a.setDirectoryRecords(d, path, true); err != nil {
 		// The records stayed at the old path: the directory goes back there, so the
 		// links are reattached to it. A copy's original was never touched.
 		var back error

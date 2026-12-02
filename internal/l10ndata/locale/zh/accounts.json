@@ -97,6 +97,7 @@
   "environment interface not available": "WebView2 接口不可用",
   "Game Config interface not available": "WebView2 接口不可用",
   "external SteamCMD manages its own login": "使用外部 SteamCMD，登录由它自己管理",
+  "this SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it; sign in in that SteamCMD yourself, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own": "这个 SteamCMD 不是 RimArcho 安装的，RimArcho 不替它登录；请在那个 SteamCMD 里自己登录，或清除 steamcmd.path（设置 › 外部工具 › 使用默认）改用 RimArcho 自己的",
   "file page does not match the subscription; read it again": "更新文件页与订阅不一致，请重新读取",
   "file selection expired; read the page again": "文件选择已过期，请重新读取",
   "frame handler failed": "网页框架处理器创建失败",

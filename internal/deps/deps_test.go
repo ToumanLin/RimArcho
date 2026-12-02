@@ -207,3 +207,40 @@ func TestRedirectedOwnDirectoryIsNotOwned(t *testing.T) {
 		t.Fatalf("redirected directory %+v", i)
 	}
 }
+
+// A configured SteamCMD in the folder RimArcho moved its own copy to is still its own, with
+// that folder as Dir; any other configured path is external (17 §2.1).
+func TestMovedSteamCMDIsOwn(t *testing.T) {
+	f, settings := fixture(t)
+	root := filepath.Dir(f.LocalDir)
+	moved := filepath.Join(root, "Moved")
+	exe := file(t, filepath.Join(moved, SteamCMDExecutable()))
+	settings["steamcmd.path"] = exe
+	if i := f.Status(SteamCMD); i.Own || i.Dir != filepath.Join(f.LocalDir, SteamCMD) {
+		t.Fatalf("configured path without a move record: %+v", i)
+	}
+	f.MovedSteamCMD = moved
+	if i := f.Status(SteamCMD); !i.Own || i.Source != "config" || i.Dir != moved || i.Path != exe {
+		t.Fatalf("moved copy: %+v", i)
+	}
+	if runtime.GOOS == "windows" {
+		f.MovedSteamCMD = strings.ToUpper(moved)
+		if i := f.Status(SteamCMD); !i.Own {
+			t.Fatalf("path case differs: %+v", i)
+		}
+		f.MovedSteamCMD = moved
+	}
+	other := file(t, filepath.Join(root, "Other", SteamCMDExecutable()))
+	settings["steamcmd.path"] = other
+	if i := f.Status(SteamCMD); i.Own || i.Dir == moved {
+		t.Fatalf("hand-set path elsewhere: %+v", i)
+	}
+	// The executable gone: Dir is still the moved folder, so a new install goes there.
+	settings["steamcmd.path"] = exe
+	if err := os.Remove(exe); err != nil {
+		t.Fatal(err)
+	}
+	if i := f.Status(SteamCMD); i.Own || i.Path != "" || i.Dir != moved {
+		t.Fatalf("removed moved copy: %+v", i)
+	}
+}

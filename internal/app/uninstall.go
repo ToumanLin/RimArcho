@@ -721,7 +721,7 @@ func (pl *uninstallPlanner) steamCMDItems() []*UninstallItem {
 	if dir := a.SteamCMDDir(); dirExists(dir) {
 		it := &UninstallItem{Path: dir, Do: DoDelete, Bytes: pl.sizeOf(dir)}
 		switch {
-		case a.Store.Meta("cfg:steamcmd.path") != "" && !source.Within(dir, a.LocalDir()):
+		case a.Store.Meta("cfg:steamcmd.path") != "" && !source.Within(dir, a.LocalDir()) && !a.movedSteamCMDDeletable(dir):
 			it.Do, it.Note = DoLeave, "SteamCMD is in a custom directory: left alone"
 			pl.keep = append(pl.keep, dir)
 		case a.steamCMDContentCheck(dir) != nil || holdsAny(dir, pl.keep):
@@ -731,6 +731,25 @@ func (pl *uninstallPlanner) steamCMDItems() []*UninstallItem {
 		scmd = append(scmd, it)
 	}
 	return scmd
+}
+
+// movedSteamCMDDeletable: dir is exactly the folder RimArcho moved its own SteamCMD to
+// (17 §2.1), still not a link elsewhere (deps' owned check), and not a folder that holds
+// more than SteamCMD: a volume root, or one holding RimArcho's data or local folder.
+func (a *App) movedSteamCMDDeletable(dir string) bool {
+	if !a.steamCMDMoved() {
+		return false
+	}
+	i := a.Deps().Status(deps.SteamCMD)
+	if !i.Own || env.PathKey(i.Dir) != env.PathKey(dir) || filepath.Dir(filepath.Clean(dir)) == filepath.Clean(dir) {
+		return false
+	}
+	for _, p := range []string{a.Home, a.LocalDir()} {
+		if source.Within(p, dir) || source.Within(realOrAbs(p), realOrAbs(dir)) {
+			return false
+		}
+	}
+	return true
 }
 
 // checkKeptDestinations refuses kept and moved things that would land where the data

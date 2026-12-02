@@ -24,6 +24,7 @@ func (a *App) Deps() *deps.Finder {
 	f := a.depFinder
 	f.LocalDir = a.LocalDir()
 	f.Setting = func(key string) string { return a.Store.Meta("cfg:" + key) }
+	f.MovedSteamCMD = a.Store.Meta(steamCMDMovedKey)
 	f.LookPath = func(name string) (string, error) {
 		if name == "todds" && a.ToddsNoPath || name == "steamcmd" && a.SteamCMDNoPath {
 			return "", exec.ErrNotFound

@@ -22,7 +22,9 @@ const (
 var Names = []string{Todds, SteamCMD}
 
 // Info describes the selected copy. Own means it is in RimArcho's download directory.
-// Dir is always the managed installation directory, even when another copy is selected.
+// Dir is always the managed installation directory, even when another copy is selected:
+// for SteamCMD, the folder RimArcho moved its own copy to (Finder.MovedSteamCMD) while
+// steamcmd.path points into it.
 type Info struct {
 	// Source is config, own, path, or empty when missing.
 	Name, Path, Version, Source string
@@ -39,7 +41,11 @@ type Finder struct {
 	Setting  func(key string) string
 	LookPath func(string) (string, error)
 	Version  func(name, path string) (string, error)
-	probes   probeCache
+	// MovedSteamCMD is the folder RimArcho moved its own SteamCMD to through the
+	// directories page (empty when it never moved). A configured steamcmd.path in this
+	// folder is still RimArcho's own copy; any other configured path stays external.
+	MovedSteamCMD string
+	probes        probeCache
 }
 
 type probeCache struct {
@@ -106,6 +112,7 @@ func (f *Finder) Status(name string) Info {
 		i.Path, i.Source = p, src
 		return true
 	}
+	moved := false // SteamCMD: the configured path is in the folder RimArcho moved its own copy to
 	switch name {
 	case Todds:
 		i.ConfigKey, i.Dir, i.Installable = "textures.todds", filepath.Join(f.LocalDir, Todds), textures.ToddsZipURL != ""
@@ -116,6 +123,10 @@ func (f *Finder) Status(name string) Info {
 	case SteamCMD:
 		i.ConfigKey, i.Dir, i.Installable = "steamcmd.path", filepath.Join(f.LocalDir, SteamCMD), true
 		p := setting(i.ConfigKey)
+		moved = p != "" && f.MovedSteamCMD != "" && samePathKey(filepath.Dir(p), f.MovedSteamCMD)
+		if moved {
+			i.Dir = filepath.Clean(f.MovedSteamCMD)
+		}
 		if isFile(p) {
 			selectPath(p, "config")
 		} else {
@@ -146,7 +157,7 @@ func (f *Finder) Status(name string) Info {
 		}
 		return i
 	}
-	i.Own = i.Source == "own" && owned(i.Dir, i.Path)
+	i.Own = (i.Source == "own" || moved && i.Source == "config") && owned(i.Dir, i.Path)
 	i.OK = true
 	if name == Todds {
 		v, err := f.version(name, i.Path)
@@ -159,6 +170,15 @@ func (f *Finder) Status(name string) Info {
 		}
 	}
 	return i
+}
+
+// samePathKey compares two paths as the file system does: case-insensitively on Windows.
+func samePathKey(a, b string) bool {
+	a, b = filepath.Clean(a), filepath.Clean(b)
+	if runtime.GOOS == "windows" {
+		return strings.EqualFold(a, b)
+	}
+	return a == b
 }
 
 // owned resolves links so a configured copy outside the managed directory is never removable.

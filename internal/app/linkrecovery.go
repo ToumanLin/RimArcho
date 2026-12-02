@@ -263,7 +263,8 @@ func (a *App) recoverLinkRecords(row store.ManagedLink) error {
 		if err := a.validateDirectory(d, row.To); err != nil {
 			return err
 		}
-		return a.setDirectoryRecords(d, row.To)
+		// Not known to be RimArcho's own move: a SteamCMD folder stays external (17 §2.1).
+		return a.setDirectoryRecords(d, row.To, false)
 	}
 	if row.Instance == "" || row.NextTarget == "" {
 		return nil

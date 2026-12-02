@@ -12,6 +12,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
 	"github.com/ToumanLin/RimArcho/internal/deps"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 )
 
@@ -91,7 +92,7 @@ func (a *App) SteamAccountAction(action string) error {
 		return err
 	}
 	if !i.Own {
-		return errors.New("external SteamCMD manages its own login")
+		return errors.New(ErrExternalSteamCMDLogin)
 	}
 	if action == "local-forget" {
 		if err := a.forgetManagedSteam(); err != nil {
@@ -220,9 +221,14 @@ func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, don
 	return window.err, false, nil
 }
 
-// Never select config/PATH instances, read token contents or leave auth backups.
+// ErrExternalSteamCMDLogin refuses account actions on a SteamCMD RimArcho did not install
+// (a path set by hand or found on PATH, 11 §3): it says what the player can do instead.
+const ErrExternalSteamCMDLogin = "this SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it; sign in in that SteamCMD yourself, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own"
+
+// Never select config/PATH instances, read token contents or leave auth backups. The
+// managed folder is the default one or the one RimArcho moved its copy to (17 §2.1).
 func (a *App) forgetManagedSteam() (result error) {
-	dir := filepath.Join(a.LocalDir(), "steamcmd")
+	dir := a.Deps().Status(deps.SteamCMD).Dir
 	defer func() {
 		if result == nil {
 			result = a.Store.SetMeta(steamStateKey(filepath.Join(dir, deps.SteamCMDExecutable()), "cache-generation"), time.Now().UTC().Format(time.RFC3339Nano))
@@ -231,8 +237,11 @@ func (a *App) forgetManagedSteam() (result error) {
 	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
+	// The folder itself must not be a link (its parents may be): resolving it must give the
+	// same path as resolving its parent and appending its name.
 	resolved, err := filepath.EvalSymlinks(dir)
-	if err != nil || !samePath(resolved, dir) {
+	parent, perr := filepath.EvalSymlinks(filepath.Dir(dir))
+	if err != nil || perr != nil || env.PathKey(resolved) != env.PathKey(filepath.Join(parent, filepath.Base(dir))) {
 		return errors.New("managed SteamCMD path was redirected; restore it before signing out")
 	}
 	var paths []string
@@ -261,7 +270,7 @@ func (a *App) forgetManagedSteam() (result error) {
 	return nil
 }
 func (a *App) ForgetAccounts() error {
-	un := accounts.Lock(filepath.Join(a.LocalDir(), "steamcmd", deps.SteamCMDExecutable()))
+	un := accounts.Lock(filepath.Join(a.Deps().Status(deps.SteamCMD).Dir, deps.SteamCMDExecutable()))
 	defer un()
 	unLL := accounts.Lock(a.AccountsDir())
 	defer unLL()

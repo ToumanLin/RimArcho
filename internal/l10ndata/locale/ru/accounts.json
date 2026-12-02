@@ -97,6 +97,7 @@
   "environment interface not available": "интерфейс среды WebView2 недоступен",
   "Game Config interface not available": "интерфейс среды WebView2 недоступен",
   "external SteamCMD manages its own login": "внешний SteamCMD сам управляет входом",
+  "this SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it; sign in in that SteamCMD yourself, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own": "этот SteamCMD установлен не RimArcho, поэтому RimArcho не входит в него; войдите в этом SteamCMD сами или очистите steamcmd.path (Настройки › внешние инструменты › использовать по умолчанию), чтобы использовать SteamCMD RimArcho",
   "file page does not match the subscription; read it again": "страница файла не соответствует подписке; прочитайте её снова",
   "file selection expired; read the page again": "выбор файла устарел; прочитайте страницу снова",
   "frame handler failed": "не удалось создать обработчик фреймов",
