@@ -15,22 +15,24 @@ import (
 // log (13 §1.3, 02 §1): file → function names (methods by name). A new write path of the
 // same kind joins this table, or it silently skips the log.
 var opPrimitives = map[string][]string{
-	"internal/app/trash.go":          {"toTrash", "recycleTargetIn", "deleteChecked", "deleteTree"},
-	"internal/app/subscribe.go":      {"RemoveSubscriptionsWith"},
-	"internal/app/workshopsub.go":    {"Workshop", "resubscribe"},
-	"internal/app/loadout.go":        {"writeGame"},
-	"internal/app/linkdeployment.go": {"applyLinks"},
-	"internal/app/linkhealth.go":     {"applyLinkRepair"},
-	"internal/app/saveactions.go":    {"RenameSave", "CopySave", "BackupSaves", "TrashSaves"},
-	"internal/app/savelaunchcopy.go": {"launchCopy"},
-	"internal/app/selfupdate.go":     {"installSelfUpdate", "resumeSelfSwap"},
-	"internal/app/uninstall.go":      {"Uninstall", "uninstallItem"},
-	"internal/app/launch.go":         {"LaunchWith"},
-	"internal/app/pack.go":           {"LaunchPackWith", "launchPackWith"},
-	"internal/app/planfollow.go":     {"syncCollection"},
-	"internal/app/looks.go":          {"LooksApply", "LooksUndo"},
-	"internal/app/generated.go":      {"genRebuild"},
-	"internal/app/styles.go":         {"StyleAdd", "StyleRemove"},
+	"internal/app/trash.go":             {"toTrash", "recycleTargetIn", "deleteChecked", "deleteTree"},
+	"internal/app/subscribe.go":         {"RemoveSubscriptionsWith", "SubscribeGit", "UpdateSubscriptionsWith"},
+	"internal/app/subscribepage.go":     {"SubscribePage", "UpdateSubscriptionFrom"},
+	"internal/app/workshoppreflight.go": {"SubscribeWorkshop"},
+	"internal/app/workshopsub.go":       {"Workshop", "resubscribe"},
+	"internal/app/loadout.go":           {"writeGame"},
+	"internal/app/linkdeployment.go":    {"applyLinks"},
+	"internal/app/linkhealth.go":        {"applyLinkRepair"},
+	"internal/app/saveactions.go":       {"RenameSave", "CopySave", "BackupSaves", "TrashSaves"},
+	"internal/app/savelaunchcopy.go":    {"launchCopy"},
+	"internal/app/selfupdate.go":        {"installSelfUpdate", "resumeSelfSwap"},
+	"internal/app/uninstall.go":         {"Uninstall", "uninstallItem"},
+	"internal/app/launch.go":            {"LaunchWith"},
+	"internal/app/pack.go":              {"LaunchPackWith", "launchPackWith"},
+	"internal/app/planfollow.go":        {"syncCollection"},
+	"internal/app/looks.go":             {"LooksApply", "LooksUndo"},
+	"internal/app/generated.go":         {"genRebuild"},
+	"internal/app/styles.go":            {"StyleAdd", "StyleRemove"},
 }
 
 // permanentDeletes are the functions that delete a player's folder for good, skipping the
@@ -194,9 +196,9 @@ func TestArchOpLog(t *testing.T) {
 func TestArchOpLogDetection(t *testing.T) {
 	t.Parallel()
 	got := opLogProblems(synthetic(t, map[string]string{
-		"internal/app/oplog.go":       "package app\nfunc (a *App) logTrash() { a.Ops.Add() }\nfunc (a *App) logDelete() { a.Ops.Add() }\n",
+		"internal/app/oplog.go":       "package app\nfunc (a *App) logTrash() { a.Ops.Add() }\nfunc (a *App) logDelete() { a.Ops.Add() }\nfunc (a *App) endSubscribe() { a.Ops.Add() }\n",
 		"internal/app/trash.go":       "package app\nfunc (a *App) toTrash() { a.logTrash() }\nfunc (a *App) recycleTargetIn() { trash() }\nfunc (a *App) deleteChecked() { a.logDelete() }\nfunc (a *App) deleteTree() { removeModTree(); a.logDelete() }\n",
-		"internal/app/subscribe.go":   "package app\nfunc (a *App) RemoveSubscriptionsWith() { a.Ops.Add() }\nfunc (a *App) quick() { removeModTree() }\n",
+		"internal/app/subscribe.go":   "package app\nfunc (a *App) RemoveSubscriptionsWith() { a.Ops.Add() }\nfunc (a *App) SubscribeGit() { a.endSubscribe() }\nfunc (a *App) UpdateSubscriptionsWith() { a.endSubscribe() }\nfunc (a *App) quick() { removeModTree() }\n",
 		"internal/app/workshopsub.go": "package app\nimport \"x/internal/oplog\"\nvar o = map[string]string{oplog.EnvVar: oplog.Agent}\nfunc (a *App) Workshop() { a.Ops.SetOrigin(oplog.Agent) }\n",
 		"internal/app/agent.go":       "package app\nimport \"x/internal/oplog\"\nvar o = oplog.EnvVar + \"=\" + oplog.Agent\n",
 		"internal/view/x.go":          "package view\nimport \"x/internal/oplog\"\nvar label = map[string]string{oplog.Agent: \"Archo\"}\n",

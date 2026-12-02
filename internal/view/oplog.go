@@ -56,6 +56,8 @@ const OpsLimit = oplog.MaxRows
 var opWhat = map[string]string{
 	oplog.Trash:              "moved to the recycle bin",
 	oplog.Delete:             "deleted for good",
+	oplog.SubscriptionAdd:    "subscribed to Mods",
+	oplog.SubscriptionUpdate: "updated subscriptions",
 	oplog.SubscriptionRemove: "removed a subscription",
 	oplog.Unsubscribe:        "unsubscribed on Steam",
 	oplog.ModsConfigWrite:    "wrote the list to the game",
@@ -78,7 +80,7 @@ var opWhat = map[string]string{
 }
 
 var opIcon = map[string]string{
-	oplog.Trash: "bin", oplog.Delete: "bin", oplog.SubscriptionRemove: "bin", oplog.Unsubscribe: "workshop", oplog.ModsConfigWrite: "plan", oplog.LinkCreate: "link", oplog.LinkRemove: "unlink",
+	oplog.Trash: "bin", oplog.Delete: "bin", oplog.SubscriptionAdd: "workshop", oplog.SubscriptionUpdate: "rescan", oplog.SubscriptionRemove: "bin", oplog.Unsubscribe: "workshop", oplog.ModsConfigWrite: "plan", oplog.LinkCreate: "link", oplog.LinkRemove: "unlink",
 	oplog.SaveRename: "saves", oplog.SaveCopy: "saves", oplog.SaveBackup: "saves", oplog.SaveTrash: "bin",
 	oplog.UpdateApply: "rescan", oplog.UpdateRollback: "rescan", oplog.Uninstall: "close", oplog.Launch: "play", oplog.PlanSync: "workshop",
 	oplog.LooksChoice: "plan", oplog.LooksBuild: "link", oplog.LooksStyle: "plan", oplog.StylesBuild: "link",
@@ -191,6 +193,14 @@ func opRow(r oplog.Row, now time.Time, loc *time.Location) OpRow {
 // opSubject is the row's subject in the player's language: save batches store their count
 // as "1 save" / "N saves" (app.plural), which the list must not show in English.
 func opSubject(r oplog.Row) string {
+	if r.Op == oplog.SubscriptionAdd || r.Op == oplog.SubscriptionUpdate {
+		// a batch stores "N mods" (app.plural); one Mod stores its name
+		if n, ok := strings.CutSuffix(r.Subject, " mods"); ok {
+			if k, err := strconv.Atoi(n); err == nil {
+				return Tf("%d mods", k)
+			}
+		}
+	}
 	if r.Op == oplog.SaveTrash || r.Op == oplog.SaveBackup {
 		if r.Subject == "1 save" {
 			return T("1 save")

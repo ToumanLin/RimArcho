@@ -196,3 +196,41 @@ func TestTasksFailedWriteKeepsFinishedTasks(t *testing.T) {
 		t.Fatalf("file %v, want %s", onFile(t, path), b)
 	}
 }
+
+// A full record of old stopped and failed tasks (TaskLimit of them, none complete) keeps a
+// task that just finished complete: a subscription that succeeded disappeared from
+// Background tasks, since complete tasks went first whatever their age (16 §2.16 Records).
+// Past the newest TaskKeepNewest, stopped tasks go before failed ones, oldest first.
+func TestTasksFullRecordKeepsTheNewestComplete(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "tasks.json")
+	var old []*Task
+	for i := range TaskLimit {
+		state := TaskStopped
+		if i%20 == 0 {
+			state = TaskFailed
+		}
+		at := int64(1_700_000_000_000 + i*1000)
+		old = append(old, &Task{ID: fmt.Sprintf("old%03d", i), Kind: "subscription-update", State: state, Closed: state == TaskStopped, Queued: at, End: at + 500, Owner: "1.1.1"})
+	}
+	if !writeTaskFile(path, old) {
+		t.Fatal("seed the record")
+	}
+	ts := OpenTasks(path)
+	defer ts.Close()
+	id := ts.Begin("subscribe", "1 Mod", nil)
+	ts.Finish(id, TaskDone, "1 complete")
+	if x := find(ts.List(), id); x == nil || x.State != TaskDone {
+		t.Fatalf("the finished subscription left the window's list: %+v", x)
+	}
+	got := onFile(t, path)
+	if !slices.Contains(got, id) {
+		t.Fatalf("the finished subscription is not in tasks.json (%d records)", len(got))
+	}
+	if len(got) != TaskLimit {
+		t.Fatalf("record holds %d, want %d", len(got), TaskLimit)
+	}
+	if slices.Contains(got, "old001") || !slices.Contains(got, "old000") {
+		t.Fatalf("the oldest stopped task should go, the older failed one stay: %v", got[len(got)-3:])
+	}
+}

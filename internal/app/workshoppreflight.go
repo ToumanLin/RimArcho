@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"io"
 	"net/http"
 	"net/url"
@@ -214,7 +215,7 @@ func (w *workshopTransfer) again(ids []string) {
 
 // SubscribeWorkshop prechecks both download routes and reports titles and live results.
 // The observer receives provisional output; the returned operation uses final parsing.
-func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, calls ...WorkshopCalls) (*SubscribeOp, error) {
+func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, calls ...WorkshopCalls) (result *SubscribeOp, subscribeErr error) {
 	ids, err := workshopIDs(inputs)
 	if err != nil {
 		return nil, err
@@ -225,6 +226,9 @@ func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, cal
 	if dryRun {
 		return a.subscribeWorkshop(ids, forceSteamCMD, true, nil)
 	}
+	// One operation-log row per subscribe, however it ends (13 §1.3).
+	h := a.subscribeLog(oplog.SubscriptionAdd, ids)
+	defer func() { a.endSubscribe(h, oplog.SubscriptionAdd, result, subscribeErr) }()
 	w := &workshopTransfer{ctx: context.Background()}
 	var c WorkshopCalls
 	if len(calls) > 0 {

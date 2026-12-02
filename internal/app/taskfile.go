@@ -109,32 +109,44 @@ func carryMarks(dst, src *Task) {
 	}
 }
 
-// trimTasks keeps everything running or waiting and the newest TaskLimit that ended (the
-// done ones go first when there are too many).
+// trimTasks keeps everything running or waiting and the newest TaskLimit that ended (16
+// §2.16 Records). The newest TaskKeepNewest that ended always stay, so a task that just
+// finished is never the one dropped; past those, complete and stopped tasks go first, then
+// the rest (failures and partial results are kept longer), each oldest first. Age is when
+// the task ended, or was queued when it has no end.
 func trimTasks(list []*Task) []*Task {
-	ended := 0
+	var ended []*Task
 	for _, t := range list {
 		if t.Ended() {
-			ended++
+			ended = append(ended, t)
 		}
 	}
-	over := ended - TaskLimit
+	over := len(ended) - TaskLimit
 	if over <= 0 {
 		return list
 	}
-	keep := append([]*Task(nil), list...)
-	for _, drop := range []func(*Task) bool{
-		func(t *Task) bool { return t.State == TaskDone },
-		func(t *Task) bool { return t.Ended() },
+	sort.SliceStable(ended, func(a, b int) bool { return taskAge(ended[a]) > taskAge(ended[b]) })
+	drop := map[*Task]bool{}
+	for _, tier := range []func(*Task) bool{
+		func(t *Task) bool { return t.State == TaskDone || t.State == TaskStopped },
+		func(*Task) bool { return true },
 	} {
-		for i := len(keep) - 1; i >= 0 && over > 0; i-- {
-			if drop(keep[i]) {
-				keep = append(keep[:i], keep[i+1:]...)
+		for i := len(ended) - 1; i >= TaskKeepNewest && over > 0; i-- {
+			if t := ended[i]; !drop[t] && tier(t) {
+				drop[t] = true
 				over--
 			}
 		}
 	}
-	return keep
+	return slicesFilter(list, func(t *Task) bool { return !drop[t] })
+}
+
+// taskAge orders ended tasks for trimTasks: the end time, or the queue time without one.
+func taskAge(t *Task) int64 {
+	if t.End > 0 {
+		return t.End
+	}
+	return t.Queued
 }
 
 func newestFirst(list []*Task) {

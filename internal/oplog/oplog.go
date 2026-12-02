@@ -19,7 +19,9 @@ import (
 // Op codes (stable English; the surfaces translate them).
 const (
 	Trash              = "trash"
-	Delete             = "delete" // deleted for good, skipping the recycle bin (quick delete)
+	Delete             = "delete"              // deleted for good, skipping the recycle bin (quick delete)
+	SubscriptionAdd    = "subscription.add"    // Mods subscribed: Steam, SteamCMD, Git or a download page (11 §1, §2)
+	SubscriptionUpdate = "subscription.update" // subscriptions updated in place by RimArcho (11 §1)
 	SubscriptionRemove = "subscription.remove"
 	Unsubscribe        = "workshop.unsubscribe"
 	ModsConfigWrite    = "modsconfig.write"
@@ -45,7 +47,7 @@ const (
 )
 
 // Codes lists every op code, in the order the filters show them.
-var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, Unsubscribe, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check}
+var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, SubscriptionAdd, SubscriptionUpdate, Unsubscribe, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check}
 
 // Permanent begins the detail of a subscription.remove whose folder was deleted for good
 // (quick delete) instead of moved to the recycle bin.

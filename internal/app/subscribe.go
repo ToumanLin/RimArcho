@@ -150,7 +150,7 @@ func (a *App) subscribedRootReady() error {
 	return a.validateDirectory(d, dir)
 }
 
-func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (*SubscribeOp, error) {
+func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeOp, subscribeErr error) {
 	if refType == "" {
 		refType = "branch"
 	}
@@ -192,6 +192,8 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (*SubscribeOp,
 	if dryRun {
 		return op, nil
 	}
+	h := a.subscribeLog(oplog.SubscriptionAdd, []string{url})
+	defer func() { a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr) }()
 	if _, err := a.sharedSource(SubscribedLabel, dir); err != nil {
 		return nil, err
 	}
@@ -404,6 +406,9 @@ func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCal
 	if dryRun {
 		return u.op, u.previewGit(gitDry)
 	}
+	// Registered before the refresh below, so the row sees its error too (13 §1.3).
+	h := a.subscribeLog(oplog.SubscriptionUpdate, refs)
+	defer func() { a.endSubscribe(h, oplog.SubscriptionUpdate, u.op, updateErr) }()
 	// Git failures still prevent later work. Skipped download-page subscriptions
 	// do not split SteamCMD groups; only Git updates are ordering barriers.
 	defer func() {

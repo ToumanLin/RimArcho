@@ -134,6 +134,10 @@ func (t *Task) Counts() map[string]int {
 // TaskLimit is how many finished tasks the record keeps.
 const TaskLimit = 200
 
+// TaskKeepNewest is how many of the newest finished tasks the record never drops, whatever
+// their state (trimTasks).
+const TaskKeepNewest = 50
+
 // Tasks is the record and the two lanes' runners. Do runs one item of a lane's task (the
 // window passes Mod library's single-item action); Gate holds a lane while it says false (the
 // files lane waits for a scan); Changed is told after every change; Ended after a task

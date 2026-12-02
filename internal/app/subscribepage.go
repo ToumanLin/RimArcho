@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"os"
 	"strings"
 
@@ -32,7 +33,7 @@ func (a *App) InstallLoversLabFile(page, file, ref string, dryRun bool) (*Subscr
 	return a.UpdateSubscriptionFrom(ref, file, dryRun)
 }
 
-func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun bool) (*SubscribeOp, error) {
+func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun bool) (_ *SubscribeOp, subscribeErr error) {
 	if useGit && from != "" {
 		return nil, fmt.Errorf("choose --git or --from, not both")
 	}
@@ -100,6 +101,8 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 	if dryRun {
 		return op, nil
 	}
+	h := a.subscribeLog(oplog.SubscriptionAdd, []string{pageURL})
+	defer func() { a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr) }()
 	if _, err := a.sharedSource(SubscribedLabel, a.SubscribedDir()); err != nil {
 		return nil, err
 	}
@@ -153,7 +156,7 @@ func (a *App) refuseSubscriptionGameRunning() error {
 	return nil
 }
 
-func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (*SubscribeOp, error) {
+func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *SubscribeOp, updateErr error) {
 	if !dryRun {
 		defer a.recordModUpdatesPending()
 	}
@@ -193,6 +196,8 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (*SubscribeO
 	if dryRun {
 		return op, nil
 	}
+	h := a.subscribeLog(oplog.SubscriptionUpdate, []string{ref})
+	defer func() { a.endSubscribe(h, oplog.SubscriptionUpdate, op, updateErr) }()
 	tmp, err := os.MkdirTemp(a.SubscribedDir(), ".archo-tmp-")
 	if err != nil {
 		return nil, err

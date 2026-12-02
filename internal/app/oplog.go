@@ -1,11 +1,13 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -124,6 +126,118 @@ func (a *App) logUnsubscribe(items []WorkshopItem, rep *steamworks.Report, err e
 		r.Detail = joinDetail(why, r.Detail)
 		a.Ops.Add(r)
 	}
+}
+
+// subscribeLog opens the row of a subscribe or an update of subscriptions (13 §1.3): op is
+// oplog.SubscriptionAdd or oplog.SubscriptionUpdate, refs what was asked for (Workshop IDs,
+// a repository, a page, Mod references). endSubscribe closes it with the outcome. A nil Ops
+// records nothing.
+func (a *App) subscribeLog(op string, refs []string) *oplog.Handle {
+	if a.Ops == nil {
+		return nil
+	}
+	r := oplog.Row{Op: op, EnvID: a.opEnv(), Subject: plural(len(refs), "mod")}
+	if len(refs) == 1 {
+		r.Subject, r.Target = refs[0], refs[0]
+		if _, err := strconv.ParseUint(refs[0], 10, 64); err == nil {
+			r.Subject, r.Target = "Workshop "+refs[0], "workshop:"+refs[0]
+		}
+	}
+	return a.Ops.Begin(r)
+}
+
+// subscribeOutcome sorts an item's Result: ok (subscribed, downloaded, installed, updated),
+// failed, or neither (skipped, untouched after a stop, nothing to do).
+func subscribeOutcome(result string) (ok, failed bool) {
+	switch {
+	case result == "ok" || result == "downloaded with SteamCMD" || result == "installed" || result == "updated":
+		return true, false
+	case strings.HasPrefix(result, "failed") || result == "timeout":
+		return false, true
+	}
+	return false, false
+}
+
+// subscribeRoute names how an item came: Steam, SteamCMD, Git or a download page.
+func subscribeRoute(it SubscribeItem) string {
+	if it.Result == "ok" {
+		return "Steam"
+	}
+	if it.Record != nil {
+		switch it.Record.Kind {
+		case "steamcmd":
+			return "SteamCMD"
+		case "git":
+			return "Git"
+		case "page":
+			return "download page"
+		}
+	}
+	return ""
+}
+
+// endSubscribe closes h, a code row, with op's outcome: ok when every item went, partial
+// when some did, refused when nothing was done (stopped first, nothing to update), failed
+// otherwise. The detail is the route, the counts and, after "ok:", the names that went; a
+// failed item is a step of its own with its reason.
+func (a *App) endSubscribe(h *oplog.Handle, code string, op *SubscribeOp, err error) {
+	if h == nil {
+		return
+	}
+	var went, failed, other int
+	var names, routes []string
+	if op != nil {
+		if len(op.Items) == 1 && op.Items[0].Name != "" {
+			h.SetSubject(op.Items[0].Name)
+		}
+		for _, it := range op.Items {
+			ok, bad := subscribeOutcome(it.Result)
+			if r := subscribeRoute(it); r != "" && (ok || bad) && !slices.Contains(routes, r) {
+				routes = append(routes, r)
+			}
+			switch {
+			case ok:
+				went++
+				names = append(names, it.Name)
+			case bad:
+				failed++
+				target := it.Folder
+				if it.Record != nil && it.Record.WorkshopID != "" {
+					target = "workshop:" + it.Record.WorkshopID
+				}
+				h.Child(oplog.Row{Op: code, Subject: it.Name, Target: target, Result: oplog.Failed, Detail: strings.TrimPrefix(strings.TrimPrefix(it.Result, "failed:"), " ")})
+			default:
+				other++
+			}
+		}
+	}
+	result := oplog.OK
+	switch {
+	case went > 0 && (failed > 0 || other > 0):
+		result = oplog.Partial
+	case went == 0 && failed == 0 && other > 0 && (err == nil || errors.Is(err, context.Canceled)):
+		result = oplog.Refused // nothing to do, or stopped before any item went
+	case went == 0 && (failed > 0 || err != nil):
+		result = oplog.Failed
+	}
+	counts := []string{fmt.Sprintf("%d ok", went)}
+	if failed > 0 {
+		counts = append(counts, fmt.Sprintf("%d failed", failed))
+	}
+	if other > 0 {
+		counts = append(counts, fmt.Sprintf("%d not done", other))
+	}
+	detail := strings.Join(counts, ", ")
+	if len(routes) > 0 {
+		detail = strings.Join(routes, ", ") + ": " + detail
+	}
+	if len(names) > 0 {
+		detail += "; ok: " + strings.Join(names, ", ")
+	}
+	if result != oplog.OK && err != nil && failed == 0 {
+		detail = joinDetail(detail, err.Error())
+	}
+	h.End(result, detail)
 }
 
 // joinDetail joins the non-empty parts with "; ".
