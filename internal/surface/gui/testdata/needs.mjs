@@ -287,6 +287,9 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(screen.querySelector(".need-rail .need-empty .need-line").textContent, "no save loaded yet");
   const lines = (cls) => screen.querySelector(".need-main " + cls).querySelectorAll(".need-line .t").map((l) => l.textContent);
   assert.deepEqual(lines(".need-upd"), ["3 mods changed, 1 needs a look", "2 updates are waiting"]);
+  // no card heading has an icon: the line that needs a look carries its ▲
+  assert.equal(screen.querySelector("h2 .need-hic"), null);
+  assert.ok(screen.querySelector(".need-main .need-upd .need-line .need-ic.sev.warn"));
   // a row's button is on its right, as an item's
   assert.deepEqual(screen.querySelector(".need-main .need-upd").querySelectorAll(".need-quick .btn").map((b) => b.textContent), ["see what changed", "see the updates"]);
   screen.querySelector(".need-main .need-upd").querySelector(".need-quick .btn").onclick({ stopPropagation() {} });

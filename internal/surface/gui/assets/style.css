@@ -615,23 +615,20 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-card { position: relative; z-index: 1; overflow: clip; }
 .need-head { position: sticky; top: 0; z-index: 2; margin: 0; align-items: center; gap: 8px; min-width: 0; padding: 9px 16px 7px; background: var(--card); font-size: 12px; font-weight: 600; color: var(--muted); }
 .need-head .anum { margin-right: -2px; }
-.need-head .need-hic { display: inline-flex; flex: none; }
-.need-head .need-hic svg { width: 14px; height: 14px; }
 .need-head .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-head .n { margin-left: 0; color: var(--faint); font-weight: 600; }
 .need-head .meta { margin-left: auto; padding-left: 12px; font-weight: 400; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .need-card.area-on .need-head .t { color: var(--accent-11, var(--accent)); }
 /* a group's icon, on its items and in the summary's counts (16 §2.4): cannot start red, handle
    before launch the filled amber triangle, may cause errors the outline in amber pulled toward
-   grey, worth knowing a grey ⓘ. A card heading's icon says something is wrong (memory, updates,
-   the last run). */
-.need-head .need-hic.err, .need-counts .nc-ic.err, .need-ic.sev.err { color: var(--red); }
-.need-head .need-hic.warn, .need-counts .nc-ic.warn, .need-ic.sev.warn { color: var(--amber); }
+   grey, worth knowing a grey ⓘ. No card heading has an icon; a row that needs a look carries
+   its own (memory, updates). */
+.need-counts .nc-ic.err, .need-ic.sev.err { color: var(--red); }
+.need-counts .nc-ic.warn, .need-ic.sev.warn { color: var(--amber); }
 .need-counts .nc-ic.soft, .need-ic.sev.soft { color: color-mix(in srgb, var(--amber) 50%, var(--muted)); }
 .need-counts .nc-ic.quiet, .need-ic.sev.quiet { color: var(--muted); }
-.need-head .need-hic.log { color: var(--log); }
 /* the icon takes its slot's colour, not its own severity class (.err, .warn) */
-.need-head .need-hic svg, .need-counts .nc-ic svg, .need-ic.sev svg { color: inherit; }
+.need-counts .nc-ic svg, .need-ic.sev svg { color: inherit; }
 /* an empty group: its heading alone */
 .need-none > .need-head { border-bottom: 0; }
 /* a group that is shut: its heading opens it */
@@ -640,7 +637,6 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-head .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
 .need-head .fold-chev svg { width: 12px; height: 12px; }
 .need-head .fold-chev.open { transform: rotate(90deg); }
-.need-head .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
 /* the list's name in the page head; the verdict is the summary's */
 .lead.need-sum { display: flex; align-items: center; gap: 10px; min-width: 0; }
 /* The summary (16 §2.4): Archo, the verdict, the checked line and the counts, one size and one
@@ -706,7 +702,13 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-run-row .sample { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
 .need-run-rows > .need-rel { max-width: 100%; margin: 0 0 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .need-run-row .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.need-run-row .num { flex: none; color: var(--log); font-size: 12px; }
+.need-run-row .num { flex: none; display: inline-flex; align-items: center; gap: 4px; color: var(--log); font-size: 12px; }
+.need-run-row .num .ic { display: inline-flex; }
+.need-run-row .num .ic svg { width: 12px; height: 12px; }
+/* a card's row that needs a look carries its icon before its words, as an item does */
+.need-line > .need-ic.sev, .need-mem-why > .need-ic.sev { align-self: center; margin-top: 0; }
+.need-mem-why { display: flex; align-items: flex-start; gap: 8px; }
+.need-mem-why > .need-ic.sev { margin-top: 1px; align-self: flex-start; }
 .need-run-more { align-self: flex-start; margin: 2px -6px 0; padding: 3px 6px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; text-align: left; }
 .need-run-more:hover { background: var(--pill); color: var(--fg); }
 .need-run-rest { padding: 3px 0 0; color: var(--muted); font-size: 12px; }

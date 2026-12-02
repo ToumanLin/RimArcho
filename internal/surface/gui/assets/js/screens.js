@@ -807,7 +807,7 @@ function drawNeeds() {
 function lastSaveCard(v) {
   // the save the last run loaded, or the save or colony the player chose on Saves (12 §4.8)
   const sec = el("section", "card need-card need-save");
-  sec.append(needHead("", v.title || T("your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
+  sec.append(needHead(v.title || T("your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
   // one item like every other card's: status icon, the save's name, its verdict, its rows
   const lvl = v.gone ? "warn" : v.level === "error" ? "err" : v.level === "warning" ? "warn" : v.level === "writing" ? "" : "ok";
   const row = el("div", "need need-save-row lv-" + (lvl || "none"));
@@ -850,17 +850,11 @@ function lastSaveCard(v) {
   return sec;
 }
 
-// needHead is the heading of a card, in one style (16 §2.4): its icon, its name, and on the
-// right what it is about (a date, the run). kind: an icon's name, "" for none: a heading has a
-// status icon only when something is wrong (cls: its colour, the icon's name by default).
-function needHead(kind, text, meta = "", cls = kind) {
+// needHead is the heading of a card, in one style (16 §2.4): its name, and on the right what it
+// is about (a date, the run). It has no icon: a card's symbols stand in its rows, beside what
+// they mark.
+function needHead(text, meta = "") {
   const h = el("h2", "card-head need-head");
-  if (kind) {
-    const ic = el("span", "need-hic " + cls);
-    ic.innerHTML = icon[kind] || "";
-    ic.setAttribute("aria-hidden", "true");
-    h.append(ic);
-  }
   h.append(el("span", "t", text));
   if (meta) h.append(el("span", "meta", meta));
   return h;
@@ -876,13 +870,13 @@ function groupCard(d, si) {
   if (!all.length) {
     const sec = el("section", "card need-card need-group need-none");
     sec.dataset.section = String(si);
-    sec.append(needHead("", T(SECTIONS[si])));
+    sec.append(needHead(T(SECTIONS[si])));
     return sec;
   }
   const fold = si > SEC_BEFORE;
   const sec = el("section", "card need-card need-group" + (fold ? " need-fold" : ""));
   sec.dataset.section = String(si);
-  const h = needHead("", T(SECTIONS[si]));
+  const h = needHead(T(SECTIONS[si]));
   const n = el("span", "n num", String(all.length));
   h.querySelector(".t").after(n);
   if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
@@ -914,7 +908,7 @@ function groupCard(d, si) {
 // emptyBlock: a rail block with nothing to show yet: its heading and one muted line.
 function emptyBlock(title, text) {
   const sec = el("section", "card need-card need-stat need-empty");
-  sec.append(needHead("", title));
+  sec.append(needHead(title));
   const body = el("div", "need-stat-body");
   body.append(railLine(text));
   sec.append(body);
@@ -922,9 +916,11 @@ function emptyBlock(title, text) {
 }
 
 // railLine: one row of a card's body: its words, muted when there is nothing to do, and on
-// the right the one button it leads to, as an item's row has.
-function railLine(text, go, label) {
+// the right the one button it leads to, as an item's row has. sev: the icon before its words
+// when it needs a look (an icon's name, also its colour).
+function railLine(text, go, label, sev = "") {
   const r = el("div", "need-line" + (go ? "" : " none"));
+  if (sev) r.append(sevMark(sev));
   r.append(el("span", "t", text));
   if (go) {
     const q = el("div", "need-quick");
@@ -934,20 +930,28 @@ function railLine(text, go, label) {
   return r;
 }
 
+// sevMark: a status icon in a card's row, in its colour (err, warn).
+function sevMark(sev) {
+  const ic = el("span", "need-ic sev " + sev);
+  ic.innerHTML = icon[sev] || "";
+  ic.setAttribute("aria-hidden", "true");
+  return ic;
+}
+
 // updatesBlock (16 §2.4): what changed in the list's Mods since it was last played, which
 // opens Changes on the list, and the subscriptions with an update waiting.
 function updatesBlock(rail) {
   const u = rail && rail.updates;
   if (!u) return emptyBlock(T("mod updates"), "…");
   const sec = el("section", "card need-card need-stat need-upd");
-  sec.append(needHead(u.attention ? "warn" : "", T("mod updates"), u.noScan ? "" : u.since));
+  sec.append(needHead(T("mod updates"), u.noScan ? "" : u.since));
   const body = el("div", "need-stat-body");
   const open = () => { changesPlan(); ui.go("changes"); };
   if (u.noScan) body.append(railLine(T("the mods are not scanned yet")));
   else if (!u.changed) body.append(railLine(T("no mod changed")));
   else {
     const t = u.changed === 1 ? T("1 mod changed") : Tf("%d mods changed", u.changed);
-    body.append(railLine(u.attention ? t + T(", ") + (u.attention === 1 ? T("1 needs a look") : Tf("%d need a look", u.attention)) : t, open, T("see what changed")));
+    body.append(railLine(u.attention ? t + T(", ") + (u.attention === 1 ? T("1 needs a look") : Tf("%d need a look", u.attention)) : t, open, T("see what changed"), u.attention ? "warn" : ""));
   }
   if (u.pending) body.append(railLine(u.pending === 1 ? T("1 update is waiting") : Tf("%d updates are waiting", u.pending), () => ui.go("changes"), T("see the updates")));
   else body.append(railLine(u.checked ? Tf("no update waiting (checked %s)", u.checked) : T("updates not looked for yet")));
@@ -962,10 +966,15 @@ function memoryBlock(d) {
   if (!it || !it.bars?.length) return null;
   const tight = it.status > 0;
   const sec = el("section", "card need-card need-stat need-mem");
-  sec.append(needHead(it.status > 1 ? "err" : tight ? "warn" : "", T("memory")));
+  sec.append(needHead(T("memory")));
   const body = el("div", "need-stat-body");
   body.append(memBars(it.bars));
-  if (tight && it.barsWhy) body.append(el("div", "why x", it.barsWhy));
+  // tight: the estimate's words under the bars, with ▲ (or ✕ when the system cannot reserve it)
+  if (tight && it.barsWhy) {
+    const w = el("div", "why x need-mem-why");
+    w.append(sevMark(it.status > 1 ? "err" : "warn"), el("span", "t", it.barsWhy));
+    body.append(w);
+  }
   const a = (it.actions || [])[0];
   if (a) body.append(button(a.label, "", () => runAction(it, a, true), "go x", actionWrite(a)));
   sec.append(body);
@@ -986,9 +995,8 @@ function runBlock(d) {
     : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record") : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
-  const h = needHead(n && !live ? "log" : "", words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
-  if (live) h.prepend(el("span", "dot"));
-  else if (d.lastRun) h.title = d.lastRun;
+  const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
+  if (!live && d.lastRun) h.title = d.lastRun;
   if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
   const body = el("div", "need-stat-body");
@@ -1014,7 +1022,13 @@ function runBlock(d) {
       // of the list that causes them is a link to it
       const b = el("button", "need-run-row");
       const top = el("span", "top");
-      top.append(el("span", "nm", m.name), el("span", "num", "×" + m.errors.toLocaleString()));
+      // its errors as an item's log mark: the log icon and the count
+      const num = el("span", "num");
+      const lg = el("span", "ic");
+      lg.innerHTML = icon.log || "";
+      lg.setAttribute("aria-hidden", "true");
+      num.append(lg, el("span", "", "×" + m.errors.toLocaleString()));
+      top.append(el("span", "nm", m.name), num);
       b.append(top);
       if (m.gone) b.append(el("span", "means gone", T("no longer in the list")));
       else if (m.means) b.append(el("span", "means", m.means));
