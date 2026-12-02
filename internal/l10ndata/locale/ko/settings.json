@@ -45,6 +45,7 @@
   "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "비밀번호를 입력하기 전에 SteamCMD 창이 닫혔어요. Steam이 스스로 로그인을 거부했어요(SteamCMD가 비밀번호를 묻지 않고 비밀번호가 틀렸다고 알렸어요). 다시 로그인해 보세요. 또 일어나면 피드백을 보내 주세요",
   "Steam does not have this branch (any more)": "Steam에 이 브랜치가 (더 이상) 없어요",
   "Steam has one at %s": "Steam의 것이 %s에 있어요",
+  "SteamCMD Mod downloads": "SteamCMD로 받은 모드 폴더",
   "SteamCMD account (optional)": "SteamCMD 계정(선택)",
   "SteamCMD did not finish the download": "SteamCMD가 다운로드를 끝내지 못했어요",
   "SteamCMD folder": "SteamCMD 폴더",

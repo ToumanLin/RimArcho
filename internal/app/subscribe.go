@@ -23,13 +23,6 @@ import (
 
 const SubscribedLabel = "subscribed"
 
-func (a *App) SubscribedDir() string {
-	if v := a.Store.Meta("cfg:subscribed.dir"); v != "" {
-		return v
-	}
-	return filepath.Join(a.LocalDir(), "subscribed")
-}
-
 type Subscription struct {
 	Mod    *store.Mod
 	Ref    string
@@ -138,6 +131,19 @@ func (a *App) Subscriptions() ([]Subscription, error) {
 	return out, nil
 }
 
+// chooseSubscribedDir stores the subscription folder before the first install (not for
+// a preview) and returns the task log's note on where it is (11 §1 item 3).
+func (a *App) chooseSubscribedDir(dryRun bool) ([]string, error) {
+	if dryRun {
+		return nil, nil
+	}
+	_, note, err := a.ensureDownloadDir(subscribedDownloads)
+	if err != nil || note == "" {
+		return nil, err
+	}
+	return []string{note}, nil
+}
+
 func (a *App) subscribedRootReady() error {
 	dir := a.SubscribedDir()
 	if err := a.managedRootReady(SubscribedLabel, dir); err != nil {
@@ -161,6 +167,10 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 		return nil, err
 	}
 	if _, err := a.Env(); err != nil {
+		return nil, err
+	}
+	where, err := a.chooseSubscribedDir(dryRun)
+	if err != nil {
 		return nil, err
 	}
 	if err := a.subscribedRootReady(); err != nil {
@@ -188,7 +198,7 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 	if err != nil {
 		return nil, err
 	}
-	op := &SubscribeOp{Action: "git", DryRun: dryRun, Items: []SubscribeItem{{Name: name, Folder: target}}}
+	op := &SubscribeOp{Action: "git", DryRun: dryRun, Items: []SubscribeItem{{Name: name, Folder: target}}, Notes: where}
 	if dryRun {
 		return op, nil
 	}
@@ -781,6 +791,7 @@ func (a *App) RemoveSubscriptionsWith(refs []string, opts RemoveSubscriptionOpti
 		return refuse(err)
 	}
 	op := &SubscribeOp{Action: "remove", DryRun: opts.DryRun}
+	subscribed := a.SubscribedDir()
 	for _, s := range ss {
 		it := subscriptionItem(s)
 		it.Links, err = a.PlanIncomingLinks(s.Folder, "")
@@ -790,7 +801,7 @@ func (a *App) RemoveSubscriptionsWith(refs []string, opts RemoveSubscriptionOpti
 		if it.UsedBy, err = a.usedBy(st, s.Mod.ID); err != nil {
 			return refuse(err)
 		}
-		if !samePath(filepath.Dir(s.Folder), a.SubscribedDir()) && s.Mod.Kind != source.SteamCMD {
+		if !samePath(filepath.Dir(s.Folder), subscribed) && s.Mod.Kind != source.SteamCMD {
 			return refuse(fmt.Errorf("%s is not directly inside a subscription source", s.Ref))
 		}
 		op.Items = append(op.Items, it)

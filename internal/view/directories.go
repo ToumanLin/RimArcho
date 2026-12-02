@@ -26,6 +26,9 @@ func DirectoryLabel(d app.ManagedDirectory) string {
 		return T("Archo Monitor folder")
 	case "tool", "steamcmd-tool":
 		return T("SteamCMD program folder")
+	case app.SteamCMDModsID:
+		// where SteamCMD puts the Mods it downloads, not the program (11 §1 item 3)
+		return T("SteamCMD Mod downloads")
 	case app.SubscribedLabel:
 		return T("subscription downloads")
 	default:

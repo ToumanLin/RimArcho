@@ -45,6 +45,7 @@
   "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "还没输入密码，SteamCMD 窗口就关闭了：Steam 自行拒绝了登录（SteamCMD 没有询问密码，就报告密码错误）。请再登录一次；如果再次出现，请发送反馈",
   "Steam does not have this branch (any more)": "Steam 上没有（或不再有）这个分支",
   "Steam has one at %s": "Steam 里有一个：%s",
+  "SteamCMD Mod downloads": "SteamCMD 下载的 Mod 目录",
   "SteamCMD account (optional)": "SteamCMD 账户（可选）",
   "SteamCMD did not finish the download": "SteamCMD 没有完成下载",
   "SteamCMD folder": "SteamCMD 文件夹",

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -146,5 +147,22 @@ func TestDirectoryFolds(t *testing.T) {
 		if f.Key == "game" && f.Open || f.Key == "local" && !f.Open {
 			t.Fatalf("the player's fold choice was not kept: %+v", f)
 		}
+	}
+}
+
+// 16 §2.14 Folders: where Mods are downloaded (SteamCMD, subscriptions) has a row from the
+// start, apart from the SteamCMD program, and can be moved before the first download.
+func TestDownloadFolderRowsBeforeFirstDownload(t *testing.T) {
+	t.Parallel()
+	e, _, _ := shellEnv(t)
+	labels := map[string]string{}
+	for _, it := range view.DirectoryGroup(e.App).Items {
+		labels[it.Directory] = it.Label
+		if it.Directory == app.SteamCMDModsID && (it.Value != e.App.SteamCMDModsDir() || it.Note != view.T("not used yet") || len(it.MoveArgv) != 4) {
+			t.Fatalf("SteamCMD downloads row: %+v", it)
+		}
+	}
+	if labels[app.SteamCMDModsID] != "SteamCMD Mod downloads" || labels[app.SubscribedLabel] != "subscription downloads" || labels["steamcmd-tool"] != "SteamCMD program folder" {
+		t.Fatalf("rows: %v", labels)
 	}
 }

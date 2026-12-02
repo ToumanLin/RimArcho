@@ -80,6 +80,11 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 	if _, err := a.Env(); err != nil {
 		return nil, err
 	}
+	where, err := a.chooseSubscribedDir(dryRun)
+	if err != nil {
+		return nil, err
+	}
+	op.Notes = append(op.Notes, where...)
 	if err := a.subscribedRootReady(); err != nil {
 		return nil, err
 	}

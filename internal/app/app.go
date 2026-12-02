@@ -161,6 +161,9 @@ type App struct {
 	// (tests act out a game on another volume, and a volume without hard links).
 	VolumeRoot func(path string) string
 	HardLink   func(oldname, newname string) error
+	// FixedVolume says whether a path is on a fixed drive (a Mod download folder's default
+	// on the game's drive, 11 §1); nil means source.FixedVolume.
+	FixedVolume func(path string) bool
 	// LooksCache keeps a plan's looks index between calls (21 §2.5): given LooksKey and the
 	// build, it returns the index kept under that key or builds and keeps it. nil: every
 	// call builds. The window sets it, so an apply reuses the index the page already has.

@@ -45,6 +45,7 @@
   "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "パスワードを入力する前にSteamCMDのウィンドウが閉じました。Steamがサインインを自ら拒否しました（SteamCMDはパスワードを尋ねずに、パスワードが違うと報告しました）。もう一度サインインしてください。再び起きたらフィードバックを送ってください",
   "Steam does not have this branch (any more)": "Steamにこのブランチがありません",
   "Steam has one at %s": "Steamに%sがあります",
+  "SteamCMD Mod downloads": "SteamCMDでダウンロードしたMODのフォルダ",
   "SteamCMD account (optional)": "SteamCMDアカウント（任意）",
   "SteamCMD did not finish the download": "SteamCMDのダウンロードが完了しませんでした",
   "SteamCMD folder": "SteamCMDフォルダ",

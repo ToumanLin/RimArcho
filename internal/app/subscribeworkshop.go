@@ -30,13 +30,6 @@ func (a *App) findTool(name string) (string, bool) {
 	return "", false
 }
 
-func (a *App) SteamCMDModsDir() string {
-	if p := a.Store.Meta("cfg:steamcmd-mods.dir"); p != "" {
-		return p
-	}
-	return filepath.Join(a.LocalDir(), "steamcmd-mods")
-}
-
 func (a *App) steamCMDContentRoot() string {
 	return filepath.Join(a.SteamCMDModsDir(), "steamapps", "workshop", "content", env.WorkshopAppID)
 }
@@ -240,6 +233,15 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 	var err error
 	d := &workshopDownload{a: a, ids: ids, root: root}
 	d.resolveDirs()
+	where := ""
+	if !dryRun && (root == "" || d.relocate) {
+		// The first download chooses the folder and stores it (11 §1 item 3).
+		if _, where, err = a.ensureDownloadDir(steamCMDDownloads); err != nil {
+			return nil, err
+		}
+		*d = workshopDownload{a: a, ids: ids, root: root}
+		d.resolveDirs()
+	}
 	if err := a.checkRoots(d.checkDir); err != nil {
 		return nil, err
 	}
@@ -247,6 +249,9 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	op := &SubscribeOp{Action: "workshop", DryRun: dryRun}
+	if where != "" {
+		op.Notes = append(op.Notes, where)
+	}
 	d.op = op
 	for _, id := range ids {
 		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with SteamCMD"})

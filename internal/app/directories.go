@@ -40,7 +40,7 @@ func (a *App) ManagedDirectories() ([]ManagedDirectory, error) {
 		return nil, err
 	}
 	out := a.gameDirectories(es, ss)
-	shared, used := a.sharedSourceDirectories(ss)
+	shared, used := a.sharedSourceDirectories(ss, a.SteamCMDModsDir())
 	out = append(out, shared...)
 	out = append(out, a.fixedDirectories(ss, used)...)
 	out = append(out, a.steamCMDToolDirectory())
@@ -71,8 +71,9 @@ func (a *App) gameDirectories(es []*env.Environment, ss []*source.Source) []Mana
 }
 
 // sharedSourceDirectories is each shared mod folder; used records which of RimArcho's own
-// folders (lock, monitor, subscriptions) have a source.
-func (a *App) sharedSourceDirectories(ss []*source.Source) (out []ManagedDirectory, used map[string]bool) {
+// folders (lock, monitor, subscriptions, SteamCMD downloads) have a source. A SteamCMD
+// source inside SteamCMD's download folder (modsDir) is that folder's row, not its own.
+func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out []ManagedDirectory, used map[string]bool) {
 	used = map[string]bool{}
 	for _, s := range ss {
 		if s.Status == source.StatusRetired || s.EnvID != store.Shared {
@@ -86,6 +87,8 @@ func (a *App) sharedSourceDirectories(ss []*source.Source) (out []ManagedDirecto
 			special = "monitor"
 		case s.Label == SubscribedLabel:
 			special = SubscribedLabel
+		case steamCMDDownloads.owns(s, modsDir):
+			special = SteamCMDModsID
 		}
 		if special != "" {
 			used[special] = true
@@ -104,10 +107,11 @@ func (a *App) sharedSourceDirectories(ss []*source.Source) (out []ManagedDirecto
 }
 
 // fixedDirectories is RimArcho's own folders: lock and source libraries, packs, Archo
-// Monitor and subscriptions.
+// Monitor, subscriptions and SteamCMD downloads. The last two are listed before anything
+// is downloaded, at the folder the first download will use (11 §1 item 3).
 func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
 	var out []ManagedDirectory
-	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}} {
+	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}} {
 		configuredPack := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != ""
 		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configuredPack || a.Store.Meta(directoryKey(x.id)) != "")
 		for _, s := range ss {
@@ -254,7 +258,7 @@ func (a *App) validateDirectory(d *ManagedDirectory, path string) error {
 		if s.Status == source.StatusRetired || "source:"+s.ID == d.ID {
 			continue
 		}
-		if (d.ID == "lock" && (s.Label == LockLabel || a.IsLockSource(s))) || (d.ID == "monitor" && s.Label == MonitorLabel) || (d.ID == SubscribedLabel && s.Label == SubscribedLabel) {
+		if (d.ID == "lock" && (s.Label == LockLabel || a.IsLockSource(s))) || (d.ID == "monitor" && s.Label == MonitorLabel) || (d.ID == SubscribedLabel && s.Label == SubscribedLabel) || (d.ID == SteamCMDModsID && steamCMDDownloads.owns(s, d.Path)) {
 			continue
 		}
 		if d.Kind == "game" {
@@ -425,12 +429,12 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 		if s.Status == source.StatusRetired {
 			continue
 		}
-		match := "source:"+s.ID == d.ID || d.ID == "lock" && (s.Label == LockLabel || a.IsLockSource(s)) || d.ID == "monitor" && s.Label == MonitorLabel || d.ID == SubscribedLabel && s.Label == SubscribedLabel || d.ID == "steamcmd-tool" && source.Within(s.Root, d.Path)
+		match := "source:"+s.ID == d.ID || d.ID == "lock" && (s.Label == LockLabel || a.IsLockSource(s)) || d.ID == "monitor" && s.Label == MonitorLabel || d.ID == SubscribedLabel && s.Label == SubscribedLabel || d.ID == "steamcmd-tool" && source.Within(s.Root, d.Path) || d.ID == SteamCMDModsID && steamCMDDownloads.owns(s, d.Path)
 		if !match {
 			continue
 		}
 		root := path
-		if (d.ID == "lock" && s.Label != LockLabel || d.ID == "steamcmd-tool") && source.Within(s.Root, d.Path) {
+		if (d.ID == "lock" && s.Label != LockLabel || d.ID == "steamcmd-tool" || d.ID == SteamCMDModsID) && source.Within(s.Root, d.Path) {
 			rel, _ := filepath.Rel(d.Path, s.Root)
 			root = filepath.Join(path, rel)
 		}
@@ -447,7 +451,7 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 		}
 		meta["cfg:steamcmd.path"] = steamCMDIn(path)
 	}
-	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: "subscribed.dir"}[d.ID]
+	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: subscribedDownloads.key, SteamCMDModsID: steamCMDDownloads.key}[d.ID]
 	if key != "" {
 		meta["cfg:"+key] = path
 	}
@@ -497,6 +501,9 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	path, err = directoryPath(path)
 	if err != nil {
 		return false, err
+	}
+	if _, err := os.Lstat(d.Path); errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool" {
+		return false, a.moveUnusedDirectory(d, path)
 	}
 	if st, err := os.Stat(d.Path); err != nil {
 		return false, fmt.Errorf("old directory: %w; move it manually, then set its new location (archo folder set)", err)
@@ -589,6 +596,33 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 		return copied, fmt.Errorf("the directory was copied to %s and RimArcho uses it there, but the original could not go to the recycle bin: %v (remove %s yourself)", path, trashErr, d.Path)
 	}
 	return copied, nil
+}
+
+// moveUnusedDirectory moves a folder RimArcho has not used yet (such as the SteamCMD
+// download folder before the first download): there is nothing to carry, so the new folder
+// is created and recorded, as folder set would.
+func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
+	if directoriesOverlap(d.Path, path) {
+		return fmt.Errorf("old and new directories overlap")
+	}
+	if _, err := os.Lstat(path); err == nil {
+		return fmt.Errorf("destination %s is occupied", path)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	if !dirExists(filepath.Dir(path)) {
+		return fmt.Errorf("destination parent directory must exist")
+	}
+	if err := a.validateDirectory(d, path); err != nil {
+		return err
+	}
+	if err := os.Mkdir(path, 0o755); err != nil {
+		return err
+	}
+	if err := a.setDirectoryRecords(d, path, true); err != nil {
+		return errors.Join(err, os.Remove(path))
+	}
+	return nil
 }
 
 // managedRootReady prevents a previously used managed root from silently being

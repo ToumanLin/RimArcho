@@ -45,6 +45,7 @@
   "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "окно SteamCMD закрылось раньше, чем был введён пароль: Steam сам отклонил вход (SteamCMD сообщил о неверном пароле, не спросив его). Попробуйте войти ещё раз; если это повторится, отправьте отзыв",
   "Steam does not have this branch (any more)": "в Steam нет (больше нет) этой ветки",
   "Steam has one at %s": "в Steam есть: %s",
+  "SteamCMD Mod downloads": "папка модов, загруженных через SteamCMD",
   "SteamCMD account (optional)": "аккаунт SteamCMD (необязательно)",
   "SteamCMD did not finish the download": "SteamCMD не завершил загрузку",
   "SteamCMD folder": "папка SteamCMD",

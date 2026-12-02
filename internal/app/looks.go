@@ -88,9 +88,9 @@ func (a *App) LooksDirDefault(gameRoot string) string {
 	return filepath.Join(root(gameRoot), "RimArcho", LooksLabel)
 }
 
-func volumeRoot(path string) string {
-	return filepath.VolumeName(path) + string(filepath.Separator)
-}
+// volumeRoot is the root folder of path's volume ("D:\\", a Windows mounted folder, a
+// mount point elsewhere).
+func volumeRoot(path string) string { return source.VolumeRoot(path) }
 
 // looksDirReady checks a looks directory like the Monitor folder (19 §6): it must not
 // contain or be contained by the data directory or another source root.
