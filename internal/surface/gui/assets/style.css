@@ -674,7 +674,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-group .need:not(.cur):not(.done) .body > :not(:first-child),
 .need-group .need:not(.cur):not(.done) > :is(.need-x, .need-foot) { display: none; }
 .need-quick { display: flex; flex: none; align-items: center; gap: 10px; max-width: 40%; min-width: 0; }
-.need-quick .btn { height: 26px; min-width: 0; padding: 0 10px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+.need-quick .btn { flex: 0 1 auto; height: 26px; min-width: 0; padding: 0 10px; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); background: var(--card); color: var(--fg); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .need-quick .btn:hover { border-color: var(--accent); color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 .need.cur .need-quick .btn { display: none; }
 .need-src { display: inline-flex; flex: none; align-items: center; gap: 4px; font-size: 12px; }
