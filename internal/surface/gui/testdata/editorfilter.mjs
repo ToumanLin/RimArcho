@@ -179,3 +179,48 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   const empty = tm.tagPanel(null, { ...ctx, tags: () => [] });
   assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint"]);
 });
+
+test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {
+  // Player report (2026-12): a click on a group header opened it and its mouseup closed it again.
+  const key = (it) => it.id || it.ref;
+  const c = { items: [{ id: "a" }, { id: "b" }], view: [-1, 0, 1], cursor: 0, sel: new Set(["a"]), groups: [{ key: "ui", rows: [0], open: false }] };
+  const S = { cols: [c, { items: [], view: [], cursor: 0, sel: new Set() }, { items: [], view: [], cursor: 0, sel: new Set() }] };
+  // capture listeners run before bubbling ones, as in a browser
+  class Box extends Element {
+    addEventListener(type, fn, capture) { (this.listeners ||= {})[type] ||= []; this.listeners[type][capture === true ? "unshift" : "push"](fn); }
+  }
+  const boxes = [0, 1, 2].map(() => new Box("div", "rows"));
+  const $ = (sel) => { const m = sel.match(/data-area="(\d)"\] \.rows$/); return m ? boxes[+m[1]] : sel.includes("search input") ? null : new Element("div"); };
+  const win = { addEventListener(type, fn) { (this.l ||= {})[type] ||= []; this.l[type].push(fn); }, removeEventListener() {} };
+  const lists = await loadModules("./lists.js", {
+    "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
+  }, { window: win, localStorage: { getItem: () => null, setItem: () => {} } });
+  const calls = [];
+  // main.js click: a plain click on a header toggles the group; otherwise it selects
+  const ui = { click(k, i, e) {
+    calls.push([i, !!e.keep]);
+    const g = c.view[i] < 0 ? c.groups[-c.view[i] - 1] : null;
+    if (g && !e.shiftKey && !e.ctrlKey) { g.open = !g.open; return true; }
+    if (!(e.keep && c.sel.has(key(c.items[c.view[i]])))) { c.sel.clear(); c.sel.add(key(c.items[c.view[i]])); }
+  } };
+  lists.wireLists(ui);
+  const press = (i) => {
+    const row = new Element("div", "row"); row.dataset.i = String(i); boxes[0].append(row);
+    boxes[0].dispatchEvent({ type: "mousedown", target: row, button: 0, clientX: 5, clientY: 5 });
+    for (const fn of win.l.mouseup) fn({ button: 0, clientX: 5, clientY: 5 });
+    row.remove();
+  };
+  press(0);
+  assert.equal(c.groups[0].open, true, "one click opens the group and leaves it open");
+  assert.deepEqual(calls, [[0, true]]);
+  press(0);
+  assert.equal(c.groups[0].open, false, "a second click closes it");
+  // a plain click on a selected row in a multi-selection: the mouseup selects it alone
+  calls.length = 0; c.sel = new Set(["a", "b"]);
+  press(1);
+  assert.deepEqual(calls, [[1, true], [1, false]]);
+  assert.deepEqual([...c.sel], ["a"]);
+});

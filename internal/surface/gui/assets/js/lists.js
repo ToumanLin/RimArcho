@@ -602,8 +602,11 @@ export function wireLists(ui) {
       // a plain press on a selected row keeps the selection until the mouseup, so it can be
       // dragged; released without a drag, it selects only that row (16 §3.4)
       const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey;
+      // a plain press on a tag group's header opens or closes it now; its mouseup must not
+      // click again, or the group would close at once (player report, 2026-12)
+      const head = !!headOf(S.cols[k], S.cols[k].view[i]);
       ui.click(k, i, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, keep: plain });
-      if (plain && press) press.collapse = true;
+      if (plain && press && !head) press.collapse = true;
       box.focus({ preventScroll: true });
     });
     box.addEventListener("dblclick", (e) => { // keys: space
