@@ -112,10 +112,11 @@ export class Element {
 Element.TEXT_NODE = 3;
 Element.ELEMENT_NODE = 1;
 
-export async function loadModules(entry, deps, globals = {}) {
+// loaded, if given, gets every module by its name
+export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   deps["/wails/runtime.js"] ||= {};
   // Archo's figure (images, WebGL, timers) is off in these suites unless a test loads archo.js itself.
-  if (entry !== "./archo.js") deps["./archo.js"] ||= { ARCHO_PAGE: 176, archoMode: () => "off", setMode() {}, bootLive() {}, bootDone() {}, tipLine: () => () => {},
+  if (entry !== "./archo.js") deps["./archo.js"] ||= { ARCHO_PAGE: 176, archoMode: () => "off", setMode() {}, archoLetGo() {}, bootLive() {}, bootDone() {}, tipLine: () => () => {},
     archoWait: () => ({ end() {}, set() {} }), archoFigure: () => ({ end() {}, set() {} }),
     archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }) };
   const state = deps["./state.js"];
@@ -145,6 +146,7 @@ export async function loadModules(entry, deps, globals = {}) {
   if (factFactory) { await factFactory.link(get); await factFactory.evaluate(); }
   const module = await get(entry);
   await module.evaluate();
+  for (const [name, m] of cache) loaded[name] = m.namespace;
   return module.namespace;
 }
 

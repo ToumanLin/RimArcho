@@ -62,7 +62,7 @@ import * as savesPage from "./saves.js";
 import * as reviewPage from "./review.js";
 import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
-import { setMode as setArchoMode, bootLive, bootDone, relangTips } from "./archo.js";
+import { setMode as setArchoMode, bootLive, bootDone, relangTips, archoLetGo } from "./archo.js";
 
 blockNativeMenu(document);
 
@@ -256,6 +256,7 @@ async function relang() {
   S.start = s;
   setText(s.text, s.extraText);
   document.documentElement.lang = s.lang;
+  archoLetGo(); // the pages are drawn again
   // what the window keeps: the op table, the tips, labels set once, a page's last drawing
   ops.setTable(s.ops);
   relangTips();
@@ -1486,10 +1487,12 @@ const ui = {
 
 async function start() {
   const s = await api.Init();
+  // ui.motion before the figures' own setting: archo.js compares with what it saw when it loaded
+  // (the cached copy), so a saved value that differs is followed, now and at the next change
+  archoTheme.motion(s.motion);
   setArchoMode(s.archoMotion);
   bootLive(); // the start-up screen's figure and tip, from 0.21 s (16 §7.1)
   archoTheme.apply(s.theme);
-  archoTheme.motion(s.motion);
   applyAccent(s.accent);
   S.start = s;
   setText(s.text, s.extraText);

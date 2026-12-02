@@ -1,99 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, deferred, flush } from "./dom.mjs";
+import { Element, deferred, flush } from "./dom.mjs";
+import { Node, imgs, webp, read, L, C, setup } from "./archo-host.mjs";
 
 // Archo's figure (16 §7.1) with a fake clock: programs of spliced clips while animated (never
 // a still), joined only at seams, the idle at rest and its pause, the stills under still or
 // reduced motion, the rotation, the off setting and the tips.
-// Element with the tree getters archoSpot uses
-class Node extends Element {
-  get parentElement() { return this.parent || null; }
-  get nextSibling() { const c = this.parent?.children; return c ? c[c.indexOf(this) + 1] || null : null; }
-  get previousElementSibling() { const c = this.parent?.children; return c ? c[c.indexOf(this) - 1] || null : null; }
-}
-
-// a stand-in animated WebP: RIFF, VP8X, ANIM (loop count 0 = for ever), then one ANMF chunk
-// naming the clip (a real clip has one per frame)
-const enc = new TextEncoder(), dec = new TextDecoder();
-function chunk(t, body) {
-  const b = new Uint8Array(8 + body.length + (body.length & 1)), v = new DataView(b.buffer);
-  for (let i = 0; i < 4; i++) b[i] = t.charCodeAt(i);
-  v.setUint32(4, body.length, true); b.set(body, 8);
-  return b;
-}
-function webp(url) {
-  const name = url.match(/anim\/([\w-]+)\.webp$/)?.[1] || url;
-  const parts = [chunk("VP8X", new Uint8Array(10)), chunk("ANIM", new Uint8Array(6)), chunk("ANMF", enc.encode(name))];
-  const n = parts.reduce((s, p) => s + p.length, 0), b = new Uint8Array(12 + n), v = new DataView(b.buffer);
-  b.set(enc.encode("RIFFxxxxWEBP")); v.setUint32(4, n + 4, true);
-  let p = 12;
-  for (const x of parts) { b.set(x, p); p += x.length; }
-  return b;
-}
-// read: the clips of a spliced WebP and its loop count
-function read(b) {
-  const v = new DataView(b.buffer, b.byteOffset, b.byteLength), clips = [];
-  let plays = -1;
-  for (let p = 12; p + 8 <= b.length;) {
-    const t = dec.decode(b.subarray(p, p + 4)), n = v.getUint32(p + 4, true);
-    if (t === "ANIM") plays = v.getUint16(p + 12, true);
-    if (t === "ANMF") clips.push(dec.decode(b.subarray(p + 8, p + 8 + n)));
-    p += 8 + n + (n & 1);
-  }
-  return { clips: clips.join(" "), plays };
-}
-const L = 36 * 66, C = 12 * 66; // a loop pass; an in, out or bridge
-
-async function setup({ mode = "live", tips = [], ask = async () => tips, reduce = false } = {}) {
-  let now = 0, serial = 0, blobs = 0;
-  const timers = new Map();
-  const store = new Map(mode ? [["ui.archo.motion", mode]] : []);
-  const live = new Map(); // object URL -> { clips, plays }
-  const advance = async (ms) => {
-    const until = now + ms;
-    for (;;) {
-      const due = [...timers].filter(([, t]) => t.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
-      if (!due) break;
-      timers.delete(due[0]); now = due[1].at; due[1].fn(); await flush();
-    }
-    now = until;
-  };
-  const docListeners = {};
-  const document = {
-    createElement: (tag) => new Node(tag), documentElement: { dataset: reduce ? { motion: "reduced" } : {} }, body: null, hidden: false,
-    addEventListener: (t, fn) => { (docListeners[t] ||= []).push(fn); },
-  };
-  class Blob {
-    constructor(parts) {
-      this.bytes = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
-      let o = 0;
-      for (const p of parts) { this.bytes.set(p, o); o += p.length; }
-    }
-  }
-  const archo = await loadModules("./archo.js", { "./state.js": { api: { Tips: () => ask() } } }, {
-    document,
-    getComputedStyle: () => ({ overflowX: "visible", overflowY: "visible", opacity: "1" }),
-    localStorage: { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)) },
-    setTimeout: (fn, ms = 0) => { timers.set(++serial, { fn, at: now + ms }); return serial; },
-    clearTimeout: (id) => timers.delete(id), setInterval: () => 0, clearInterval() {},
-    requestAnimationFrame: (fn) => fn(),
-    performance: { now: () => now },
-    fetch: async (url) => ({ ok: !url.includes("missing"), status: url.includes("missing") ? 404 : 200, arrayBuffer: async () => webp(url).buffer }),
-    Blob,
-    URL: {
-      createObjectURL: (b) => { const u = `blob:${++blobs}`; live.set(u, read(b.bytes)); return u; },
-      revokeObjectURL: (u) => live.delete(u),
-    },
-    Promise,
-  });
-  // settle lets fetch, the splice and decode resolve
-  const settle = async () => { for (let i = 0; i < 12; i++) await flush(); };
-  // step: advance in 100 ms steps, settling each, as a page's clock and promises interleave
-  const step = async (ms) => { for (let left = ms; left > 0; left -= 100) { await advance(Math.min(100, left)); await settle(); } };
-  const shown = (slot) => slot.children.map((i) => live.get(i.src) || i.src);
-  const hide = (h) => { document.hidden = h; for (const fn of docListeners.visibilitychange || []) fn(); };
-  return { archo, advance, settle, step, store, live, shown, hide, pending: () => timers.size };
-}
 
 test("a wait shows nothing for 0.21 s, then the expression's loop for ever, never a still", async () => {
   const { archo, advance, settle, shown, live } = await setup();
@@ -161,7 +73,7 @@ test("a new face during a loop leaves at the loop's end: out, bridge, in, with n
   await step(L - 700);
   assert.deepEqual(shown(slot), [{ clips: "wink wink wink wink-out bridge", plays: 1 }]);
   await step(300);
-  assert.equal(slot.children.length, 1, "one image: the next program replaces it where they meet");
+  assert.equal(imgs(slot).length, 1, "one image: the next program replaces it where they meet");
   assert.deepEqual(shown(slot), [{ clips: "wink-out bridge salute-in salute salute salute salute-out bridge", plays: 1 }]);
   f.end();
 });
@@ -177,7 +89,7 @@ test("a face that changes again before its seam is dropped; a missing clip falls
   assert.equal(live.size, 2, "the shown program and the idle that will follow it");
   f.set("missing");
   await step(L);
-  assert.match(slot.children[0].src, /stills\/missing@360\.webp$/);
+  assert.match(imgs(slot)[0].src, /stills\/missing@360\.webp$/);
   f.end();
 });
 
@@ -187,9 +99,9 @@ test("the idle stops while the window is hidden and starts again from where it s
   const f = archo.archoFigure(slot, "wink");
   await settle(); await step(3 * L + 2 * C + 100);
   hide(true); await settle();
-  assert.match(slot.children[0].src, /stills\/idle@360\.webp$/);
+  assert.match(imgs(slot)[0].src, /stills\/idle@360\.webp$/);
   await step(30000);
-  assert.match(slot.children[0].src, /stills\/idle@360\.webp$/);
+  assert.match(imgs(slot)[0].src, /stills\/idle@360\.webp$/);
   hide(false); await settle();
   assert.deepEqual(shown(slot), [{ clips: "idle", plays: 0 }]);
   f.set("think");
@@ -310,12 +222,12 @@ test("a spot stands in its host, plays each state's face and idles; a state expr
   assert.ok(slot.classList.contains("archo-stand"));
   assert.deepEqual(shown(slot), [{ clips: "think think think think-out bridge", plays: 1 }]);
   // a redraw places the same figure again: same state, no new program
-  const img = slot.children[0];
+  const [img] = imgs(slot);
   const col2 = new Node("div");
   spot.stand(col2, "think");
   await settle();
   assert.equal(col2.children.at(-1), slot);
-  assert.deepEqual(slot.children, [img]);
+  assert.deepEqual(imgs(slot), [img]);
   spot.set("thumbsup");
   await step(L);
   assert.deepEqual(shown(slot), [{ clips: "think-out bridge thumbsup-in thumbsup thumbsup thumbsup thumbsup-out bridge", plays: 1 }]);
@@ -362,7 +274,7 @@ test("still and reduced motion stop the cycling", async () => {
     spot.stand(col, "neutral", true);
     await advance(200000); await settle();
     assert.equal(spot.expr, "neutral");
-    assert.match(col.children[0].children[0].src, /stills\/neutral@360\.webp$/);
+    assert.match(imgs(col.children[0])[0].src, /stills\/neutral@360\.webp$/);
     spot.end();
   }
 });

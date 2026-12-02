@@ -1011,7 +1011,12 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
   transition: opacity var(--t-enter) var(--ease), transform var(--t-enter) var(--ease); pointer-events: none; -webkit-user-select: none; user-select: none;
   mask-image: linear-gradient(to bottom, #000 78%, transparent); }
 .archo-slot.on { opacity: 1; transform: none; }
-.archo-slot > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.archo-slot > img, .archo-slot > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* touching her (js/archopat.js): only the outline of her head takes the pointer, and only
+   while a touch may start; everything else on the slot lets it through */
+.archo-hit { position: absolute; inset: 0; touch-action: pan-y; }
+.archo-hit.open { pointer-events: auto; cursor: grab; }
+:root.archo-held { cursor: grabbing; }
 /* placements on pages (archoSpot): peek hangs from the element before a card, its bottom
    12 px cut where the card's top edge would cover her; stand closes a column, right-aligned.
    archo-hide: she would not fit whole (too narrow, too short, or a box would clip her) */

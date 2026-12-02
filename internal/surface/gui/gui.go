@@ -195,6 +195,7 @@ func handler(api *API, files fs.FS) http.Handler {
 			w.Write(svg)
 		})
 	}
+	mux.HandleFunc("/archo/archo-s/pat/all", func(w http.ResponseWriter, r *http.Request) { serveTouch(w, r, files) })
 	files2 := application.BundledAssetFileServer(files)
 	archoETag := fmt.Sprintf(`"%x"`, sha256.Sum256([]byte(buildinfo.String())))
 	mux.Handle("/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -212,6 +213,28 @@ func handler(api *API, files fs.FS) http.Handler {
 		files2.ServeHTTP(w, r)
 	}))
 	return mux
+}
+
+// serveTouch answers every touch picture in one response, one WebP after another by name, as
+// they are (16 §7.1 "Touch"). Each says its own length, so js/archopat.js can split them. One
+// request instead of many: the page process keeps a record of each (16 §10 "Figure memory").
+func serveTouch(w http.ResponseWriter, r *http.Request, files fs.FS) {
+	names, err := fs.Glob(files, "archo/archo-s/pat/*.webp") // sorted
+	if err != nil || len(names) == 0 {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Cache-Control", "no-store")
+	for _, name := range names {
+		b, err := fs.ReadFile(files, name)
+		if err != nil {
+			return // the page finds too few and turns touching off
+		}
+		if _, err := w.Write(b); err != nil {
+			return
+		}
+	}
 }
 
 func serveFile(w http.ResponseWriter, r *http.Request, path string, err error) {

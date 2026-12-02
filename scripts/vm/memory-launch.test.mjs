@@ -14,7 +14,7 @@ function harness() {
  const box=el('div'), S={screen:'home',busy:{},envSeq:1}, calls=[], dialogs=[];
  const row={kind:'plan',current:true,plan:1,envName:'fixture',memory:{token:'one',assessment:{ramSeverity:'severe'}}};
  let memory={env:'fixture',plan:1,token:'one',assessment:{estimated:true,ramSeverity:'severe'},needed:'6–8 GiB',available:'2 GiB'};
- const ctx=createContext({S,document,el,calls,$:()=>box,T:x=>x,Tf:x=>x,clearTimeout(){},setTimeout(){return 1},say:(...a)=>calls.push(a),errText:String,closeChoiceMenu(){},api:{HomeMemory:async()=>memory},launchPack:async()=>calls.push('pack'),console});
+ const ctx=createContext({S,document,el,calls,$:()=>box,T:x=>x,Tf:x=>x,clearTimeout(){},setTimeout(){return 1},say:(...a)=>calls.push(a),errText:String,closeChoiceMenu(){},archoLetGo(){},api:{HomeMemory:async()=>memory},launchPack:async()=>calls.push('pack'),console});
  runInContext('(function(){'+source('popups')+'\nglobalThis.pop={memoryConfirm,popupKey,initPopups};})()',ctx);
  ctx.pop.initPopups({renderWhere(){},renderHeads(){}});
  runInContext('(function(){ const memoryConfirm=(m,go)=>dialogs.push({m,go});'+source('home')+'\nglobalThis.homeTest={launch,refreshHomeMemory,launchStep,setRow(r){data={rows:[r],featured:0};return data}}; draw=()=>{}; home=async()=>{}; ui={run:async()=>{calls.push("launch")}}; })()',Object.assign(ctx,{dialogs}));

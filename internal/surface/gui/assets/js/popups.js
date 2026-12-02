@@ -8,6 +8,7 @@ import { buildCommandPanel } from "./command-panel.js";
 import { memBars } from "./membar.js";
 import { tagOrderChips } from "./tagorder.js";
 import { icon } from "./icons.js";
+import { archoLetGo } from "./archo.js";
 
 const MODALS = new Set(["url", "memory", "uninstall-confirm", "plan-rename", "ask"]);
 let ui = null;
@@ -67,6 +68,7 @@ function modal(pop, p) {
 export function initPopups(u) { ui = u; }
 
 export function open(kind, title, build) {
+  archoLetGo();
   closeChoiceMenu();
   close();
   // A popup that refuses to close (the first-run folder dialog while it works) stays: replacing
@@ -748,6 +750,7 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
   }
   if (m.lastChild && m.lastChild.tagName === "HR") m.lastChild.remove();
   if (!m.childNodes.length) return;
+  archoLetGo();
   m.inert = false;
   m.hidden = false;
   const r = m.getBoundingClientRect();

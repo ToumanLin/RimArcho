@@ -1,6 +1,7 @@
 """Build Archo's figure pack (16 §7.1 "Archo figure") from crayon-rig's baked clips.
 
-    python scripts/archopack/build.py [--src DIR] [--out DIR]
+    python scripts/archopack/build.py [--src DIR] [--out DIR] [--headpat FILE]
+    python scripts/archopack/build.py --only-headpat --headpat FILE [--out DIR]
 
 --src is crayon-rig's clip folder, by default
 D:/Game/RimModManager_Upgrade/crayon-rig/characters/archo/build/clips-notalk, baked with
@@ -35,15 +36,38 @@ blink, holding the previous frame longer, so it decodes fewer frames per second;
 keep their 36-phase lengths, so a join can follow either.
 Frames all get the same delay: a mixed 67/67/66 ms pattern measured more uneven in Edge than a
 uniform 66 ms (headless Edge, 2026-11-19).
-Needs Pillow (with WebP).
+
+The frames for patting, pressing and poking her (16 §7.1 "Touch") are not made here. They are
+the pat/ folder, taken byte for byte from crayon-rig's approved one-file sample:
+
+  --headpat FILE   archo-headpat-v3.html, SHA-256
+                   d7d6a8da65f4f5b9ca42603702a0576786a7b571fd959dc9621eb8b9c46a4a09
+                   (crayon-rig experiments/archo-headpat: bake.mjs draws the frames with the
+                   rig, pack.py encodes them, with the crop and size above, and writes FILE)
+
+  pat/NN.webp      the pat frames, 300 x 202
+  pat/xNN.webp     the frames of the press and the pokes, 300 x 202
+  pat/<face>.webp  for each other face, one sheet of cutouts, drawn over the pat frames
+  pat/pat.json     each frame's pose (in file order), where each cutout goes, and the outline
+                   of her head, which js/archopat.js repeats (it is needed before any file)
+
+FILE's images are decoded from its DATA; its "happy" still and its copies of the clips are left
+out. Without --headpat, pat/ stays as it is, so a rebuild of the clips cannot lose it.
+--only-headpat writes pat/ and nothing else, and needs only Python.
+Needs Pillow (with WebP), except for --only-headpat.
 """
 import argparse
+import base64
 import json
 import os
+import re
 import shutil
 import sys
 
-from PIL import Image
+try:
+    from PIL import Image
+except ImportError:
+    Image = None  # enough for --only-headpat
 
 SRC_W, CROP_BOTTOM, ABOVE = 400, 252, 18  # source px: full width, head to chest, room above the old top edge
 STILL_W, ANIM_W, ANIM_Q, TRANS_Q, STILL_Q = 360, 300, 70, 60, 82
@@ -114,19 +138,57 @@ def save(path, fr, q, ms=FRAME_MS):
     return os.path.getsize(path)
 
 
+def empty(out):
+    """Empty what this script makes from the clips, and only that: pat/ stays."""
+    for d in ("stills", "anim"):
+        shutil.rmtree(os.path.join(out, d), ignore_errors=True)
+        os.makedirs(os.path.join(out, d))
+
+
+def headpat(page, out):
+    """Write pat/ from the sample page's DATA. Everything is read before the old pat/ goes."""
+    text = open(page, encoding="utf-8").read()
+    m = re.search(r"^const DATA = (\{.*\});$", text, re.M)
+    if not m:
+        sys.exit(f"{page}: no DATA; expected crayon-rig's one-file headpat sample")
+    d = json.loads(m.group(1))
+    files = {f"{i:02d}.webp": f.pop("file") for i, f in enumerate(d["frames"])}
+    files |= {f"x{i:02d}.webp": f.pop("file") for i, f in enumerate(d["extra"])}
+    files |= {f"{n}.webp": f.pop("file") for n, f in d["faces"].items()}
+    files = {n: base64.b64decode(b, validate=True) for n, b in files.items()}
+    meta = {k: d[k] for k in ("frames", "extra", "faces", "head")}
+    files["pat.json"] = (json.dumps(meta, separators=(",", ":")) + "\n").encode()
+    to = os.path.join(out, "pat")
+    shutil.rmtree(to, ignore_errors=True)
+    os.makedirs(to)
+    for n, b in files.items():
+        with open(os.path.join(to, n), "wb") as f:
+            f.write(b)
+    print(f"pat/: {len(files) - 1} images, {sum(len(b) for n, b in files.items() if n != 'pat.json') / 1000:.1f} KB, "
+          f"pat.json {len(files['pat.json']) / 1000:.1f} KB")
+
+
 def main():
     root = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", ".."))
     ap = argparse.ArgumentParser()
     ap.add_argument("--src", default="D:/Game/RimModManager_Upgrade/crayon-rig/characters/archo/build/clips-notalk")
     ap.add_argument("--out", default=os.path.join(root, "internal", "surface", "gui", "assets", "archo", "archo-s"))
+    ap.add_argument("--headpat", metavar="FILE", help="replace pat/ from crayon-rig's headpat sample page")
+    ap.add_argument("--only-headpat", action="store_true", help="write pat/ only")
     a = ap.parse_args()
+    if a.only_headpat:
+        if not a.headpat:
+            ap.error("--only-headpat needs --headpat FILE")
+        return headpat(a.headpat, a.out)
+    if Image is None:
+        sys.exit("building the clips needs Pillow (with WebP)")
     meta = json.load(open(os.path.join(a.src, "clips.json")))
     if meta["phases"] != 36 or meta["k"] != 12:
         sys.exit(f"clips.json: phases {meta['phases']}, k {meta['k']}; js/archo.js expects 36 and 12")
     names = sorted(meta["expressions"])
-    shutil.rmtree(a.out, ignore_errors=True)
-    for d in ("stills", "anim"):
-        os.makedirs(os.path.join(a.out, d))
+    empty(a.out)
+    if a.headpat:
+        headpat(a.headpat, a.out)
     total = trans = 0
     for n in names:
         fr = frames(a.src, n)

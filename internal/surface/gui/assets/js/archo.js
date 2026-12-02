@@ -19,7 +19,10 @@
 // she is off screen, or the window has been in the background for a minute. Waits loop their
 // expression for ever. With motion still, or reduced, a still (~20 KB WebP, 360 px) is shown.
 // Removing the <img> frees its frames.
+// A figure at rest can be patted, pressed and poked in the idle and the bridge: js/archopat.js
+// then has her on a canvas, and hands her back here. Requests wait meanwhile; the latest plays.
 import { api } from "./state.js";
+import { hand as touchHand, giveUp, letGo } from "./archopat.js";
 
 // The calm expressions that rotate while something loads.
 export const POOL = ["neutral", "smug", "laugh", "wink", "think", "ponder", "yum"];
@@ -112,6 +115,25 @@ function program(from, to, rest) {
   steps.push([to, REST_LOOPS], [to + "-out", 1], ["bridge", 1]);
   return { steps, then: idle };
 }
+// playing is the program after a touch (16 §7.1 "Touch"): expressions one after another, each
+// back through its out and a bridge, the only way to the next one's in. Nothing cuts into it
+// before its last bridge (play).
+const playing = (names, loops) => ({
+  steps: names.flatMap((e) => [[e + "-in", 1], [e, loops], [e + "-out", 1], ["bridge", 1]]),
+  then: { steps: [["idle", 1]], then: null }, play: true,
+});
+// stepAt answers the step of a resting figure's program at time t: its index (-1 after the last),
+// whether a touch may start there (the idle or a bridge, which show no expression) and how long
+// it lasts.
+function stepAt(prog, t) {
+  let end = 0;
+  for (const [i, [c, n]] of prog.steps.entries()) {
+    end += ms(c) * n;
+    if (c === "idle" && !prog.then) return { i, calm: true, left: Infinity };
+    if (t < end) return { i, calm: c === "idle" || (c === "bridge" && (!prog.play || i === prog.steps.length - 1)), left: end - t };
+  }
+  return { i: -1, calm: true, left: Infinity }; // it ends in a bridge, and shows its last frame
+}
 
 // pausing: a figure at rest stops in the idle while nobody can see it move
 let focusedAt = 0, blurredAt = globalThis.document?.hasFocus?.() === false ? now() : 0;
@@ -129,9 +151,25 @@ try { mode = localStorage.getItem("ui.archo.motion") || "live"; } catch { /* Ini
 export function setMode(m) {
   mode = ["off", "still", "live"].includes(m) ? m : "live";
   try { localStorage.setItem("ui.archo.motion", mode); } catch { /* storage can be off */ }
+  motionChanged();
 }
 export const archoMode = () => mode;
 const canMove = () => mode === "live" && !reduced();
+
+// motionChanged: the resting figures follow a change of whether motion is allowed (this setting,
+// ui.motion, which is applied before it, and the system's) at once.
+const resting = new Set();
+let moved = canMove();
+function motionChanged() {
+  if (moved === canMove()) return;
+  moved = !moved;
+  resting.forEach((f) => f(moved));
+}
+globalThis.matchMedia?.("(prefers-reduced-motion: reduce)")?.addEventListener?.("change", motionChanged);
+
+/** archoLetGo ends a press on her, as when the pointer goes: a dialog or a menu opens, or the
+ *  language changes (16 §7.1 "Touch"). */
+export const archoLetGo = letGo;
 
 // Round-robin over POOL, carried across waits and runs, so loads do not repeat a face.
 let turn = 0;
@@ -157,9 +195,11 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
   slot.setAttribute("aria-hidden", "true");
   const timers = [];
   let cur = given || null, url = "", shown = false;
-  // run: the program on screen and when it started ({still: true} for a paused idle);
-  // want: an expression waiting for a seam; token: the latest plan, so older ones drop out
-  let run = null, want = null, token = 0, swap = 0, offscreen = false, ready = "";
+  // run: the program on screen and when it started; {still: true} for a paused idle;
+  // {busy: true} while her hand's canvas has her, with back: true while calmly() brings her back.
+  // want: an expression waiting for a seam or for that. token: the latest plan, so older ones
+  // drop out. toPlay: what a hand handed her back to (null: the idle).
+  let run = null, want = null, token = 0, swap = 0, offscreen = false, ready = "", toPlay = null, hand = null, gateTimer = 0;
   // drop cancels a program that is decoded but not shown yet
   const drop = () => { clearTimeout(swap); if (ready) URL.revokeObjectURL(ready); ready = ""; };
   const later = (ms, f) => timers.push(setTimeout(() => { if (!h.ended) f(); }, ms));
@@ -179,7 +219,23 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     const mine = ++token, i = image();
     drop();
     i.src = still(e);
-    return decoded(i).then(() => { if (mine === token && !h.ended) { place(i, ""); run = null; } });
+    return decoded(i).then(() => { if (mine === token && !h.ended) { place(i, ""); run = null; placed(); } });
+  };
+  // gate tells the hand whether a touch may start, now and whenever that changes
+  const gate = () => {
+    clearTimeout(gateTimer);
+    if (!hand) return;
+    const st = run?.prog ? stepAt(run.prog, now() - run.t0) : { calm: !!run?.still, left: Infinity };
+    hand.gate(st.calm);
+    if (st.left < Infinity) gateTimer = setTimeout(gate, st.left);
+  };
+  // placed, after everything that follows the new image is planned: the hand lets go of its
+  // canvas, and may take her again at once
+  const placed = () => {
+    const ms = toPlay ? toPlay.ms : 0;
+    toPlay = null;
+    hand?.shown(ms);
+    gate();
   };
   // start shows prog at time `at` (performance.now; null: as soon as it is decoded). An aimed
   // program (then: run when it shows) that is not ready by its seam aims at the next one; a
@@ -203,6 +259,7 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
           if (prog.then) start(prog.then, run.t0 + seams(prog.steps).total);
           check();
           if (want) aim();
+          placed();
         };
         const wait = at == null ? 0 : at - now();
         if (mine !== token || h.ended) return;
@@ -210,13 +267,26 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
         else if (wait > 0) swap = setTimeout(go, wait);
         else go();
       });
-    }).catch(() => { if (mine === token && !h.ended) stillOf(prog.steps.map(([c]) => c).find((c) => !/-|idle|bridge/.test(c)) || "idle"); });
+    }).catch(() => {
+      if (mine !== token || h.ended) return;
+      if (prog.play) { giveUp(); if (mine === token) h.halt(); return; } // back to the idle
+      stillOf(prog.steps.map(([c]) => c).find((c) => !/-|idle|bridge/.test(c)) || "idle");
+    });
+  };
+  // calmly brings her back to the idle from its first pose (the canvas's last frame, the pause's
+  // still), through the expression that waited, if any
+  const calmly = () => {
+    const e = want;
+    run = { busy: true, back: true };
+    toPlay = null;
+    gate();
+    start(e ? program("hub", e, rest) : idleProgram, null, e ? () => { if (want === e) want = null; } : undefined);
   };
   // aim plays `want` from the shown program's first seam at least LEAD ms away. A program
   // that ends before such a seam hands over to what follows it, which aims again.
   const aim = () => {
-    if (!want || h.ended || !run || run.still) return;
-    const { out, total } = seams(run.prog.steps), soon = now() + LEAD - run.t0;
+    if (!want || h.ended || !run?.prog || (rest && unseen())) return; // unseen, it would play for nobody
+    const { out: all, total } = seams(run.prog.steps), out = run.prog.play ? all.slice(-1) : all, soon = now() + LEAD - run.t0;
     let seam = out.find(([t]) => t >= soon);
     if (!seam && !run.prog.then) { // a program that loops for ever: its seams come again
       const k = Math.floor((soon - out[0][0]) / total);
@@ -226,31 +296,79 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     const e = want;
     start(program(seam[1], e, rest), run.t0 + seam[0], () => { if (want === e) want = null; });
   };
-  // check stops a resting figure's idle while she cannot be seen (at once) or the window has
-  // been in the background for AWAY ms (at the idle's next seam), and starts it again
   const idleProgram = { steps: [["idle", 1]], then: null };
+  const unseen = () => offscreen || !!globalThis.document?.hidden;
+  // check stops a resting figure's idle while she cannot be seen (at once) or the window has
+  // been in the background for AWAY ms (at the idle's next seam), and starts it again. Unseen, a
+  // touch ends too; an expression that waits, or has not begun, plays when she is back.
   const check = () => {
-    if (h.ended || !rest || !canMove() || !shown) return;
-    const unseen = offscreen || !!globalThis.document?.hidden;
+    if (h.ended || !rest || !shown) return;
+    const gone = unseen();
+    if (gone) hand?.reset();
+    if (!canMove()) return;
     if (run?.still) {
-      if (!unseen && !away()) { run = null; start(idleProgram, null); }
+      if (!gone && !away()) calmly();
       return;
     }
-    if (!run) return;
-    const idling = run.prog === idleProgram || (run.prog.steps.length === 1 && run.prog.steps[0][0] === "idle");
-    if (!unseen && !(away() && idling)) return;
+    if (!run || (run.busy && !gone)) return;
+    const idling = run.prog?.steps.length === 1 && run.prog.steps[0][0] === "idle";
+    if (!gone && !(away() && idling && !want)) return;
+    want ||= coming();
     const mine = ++token, i = image();
     drop();
-    want = null;
     i.src = still("idle");
-    const at = unseen ? now() : run.t0 + Math.ceil((now() + LEAD - run.t0) / LOOP) * LOOP;
+    const at = gone ? now() : run.t0 + Math.ceil((now() + LEAD - run.t0) / LOOP) * LOOP;
     decoded(i).then(() => {
-      const go = () => { if (mine === token && !h.ended) { place(i, ""); run = { still: true }; } };
+      const go = () => { if (mine === token && !h.ended) { place(i, ""); run = { still: true }; placed(); check(); } };
       const wait = at - now();
       if (wait > 0) swap = setTimeout(go, wait); else go();
     });
   };
   awake.add(check);
+  // coming: the expression the shown program has yet to come to (it is in a bridge before it)
+  const coming = () => {
+    if (!run?.prog || run.prog.play) return null;
+    const { i } = stepAt(run.prog, now() - run.t0);
+    return i < 0 ? null : run.prog.steps.slice(i + 1).find(([c]) => c.endsWith("-in"))?.[0].slice(0, -3) || null;
+  };
+  // the hand: what js/archopat.js asks of her (its "hand")
+  if (rest) {
+    hand = touchHand(slot, {
+      free: () => !h.ended && shown && canMove() && !unseen() && (run?.prog ? stepAt(run.prog, now() - run.t0).calm : !!run?.still),
+      take: () => {
+        want ||= coming();
+        token++; drop();
+        cur?.remove();
+        if (url) URL.revokeObjectURL(url);
+        cur = null; url = "";
+        run = { busy: true };
+        gate();
+      },
+      keep: () => { token++; drop(); toPlay = null; run = { busy: true }; },
+      back: (play) => {
+        if (!play) return calmly();
+        const prog = playing(play.names, play.loops);
+        toPlay = { ms: seams(prog.steps).total - CLIP };
+        start(prog, null);
+      },
+      halt: () => h.halt(),
+    });
+    hand.allow(canMove());
+  }
+  // halt ends a touch at once: the idle, or the still without motion, takes her place
+  h.halt = () => {
+    const had = hand?.reset();
+    if (h.ended || !shown || !(had || run?.busy || run?.prog?.play)) return;
+    if (!canMove()) stillOf(h.expr); else if (!unseen()) calmly(); else check();
+  };
+  const onMotion = (can) => {
+    hand.allow(can);
+    if (h.ended || !shown) return;
+    if (!can) { hand.reset(); run = null; want = null; gate(); stillOf(h.expr); }
+    else if (!run) calmly();
+    check();
+  };
+  if (rest) resting.add(onMotion);
   const io = rest && typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => { offscreen = !es.at(-1).isIntersecting; check(); }) : null;
   io?.observe(slot);
 
@@ -270,7 +388,10 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     if (!shown) return;
     if (!canMove()) return stillOf(e);
     want = e;
-    if (run?.still) { run = null; want = null; start(program("hub", e, rest), null); return; }
+    if (rest && unseen()) return; // it plays when she is back (check)
+    if (run?.still) return calmly();
+    // she is being touched, or coming back from it: e plays next, in place of any other
+    if (run?.busy) { if (run.back) calmly(); return; }
     if (!run) { start(first(e), null); want = null; return; }
     aim();
   };
@@ -285,7 +406,10 @@ function show(slot, { delay = 0, expr, pool = POOL, rotate = true, rest = false,
     token++;
     drop();
     timers.forEach(clearTimeout);
+    clearTimeout(gateTimer);
     awake.delete(check);
+    resting.delete(onMotion);
+    hand?.end();
     io?.disconnect();
     slot.classList.remove("on");
     const done = () => { // frees the program's frames
@@ -347,6 +471,7 @@ export function archoSpot(name, { size = 140, calm = ["neutral"], cycle = ARCHO_
       slot.style.right = (a.right - c.right + PEEK_RIGHT) + "px";
     }
     slot.classList.toggle("archo-hide", !fits(slot, card ? size * 4 : 0, card));
+    if (slot.classList.contains("archo-hide")) figure?.halt?.();
   };
   const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => fit()) : null;
   const put = (host, expr, calmState) => {

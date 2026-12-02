@@ -105,7 +105,7 @@ function mainRelang(S, init) {
   const names = {
     S, api: { Init: init }, archoTheme: { apply() {} }, applyAccent() {}, setText: (t) => text.push(t), document: { documentElement: root }, $: () => ({ scrollTop: 0 }),
     ops: { setTable: (o) => calls.push("ops " + o) }, scr: note("scr"), shell: note("shell"), fullPage: note("full"), library: note("library"), tasksPage: note("tasks"),
-    selfUpdate: note("update"), looksView: note("looks"), veilDetail: () => { calls.push("veil"); }, relangTips: fn("tips"), relangLists: fn("lists"), relangSeparators: fn("gaps"),
+    selfUpdate: note("update"), looksView: note("looks"), veilDetail: () => { calls.push("veil"); }, archoLetGo: fn("let go"), relangTips: fn("tips"), relangLists: fn("lists"), relangSeparators: fn("gaps"),
     reload: fn("reload"), detailFollow: fn("details"), openPage: async (p) => { calls.push("open " + p); }, render: fn("render"),
   };
   return { relang: new Function(...Object.keys(names), body + "return relang;")(...Object.values(names)), calls, root, text };
@@ -130,7 +130,7 @@ test("a switch refreshes what is kept before the page reads, and the open panel 
   const h = mainRelang(S, async () => ({ lang: "en", ops: "en" }));
   await h.relang();
   const at = (c) => h.calls.indexOf(c);
-  for (const c of ["ops en", "tips", "scr.forgetDrawings", "shell.relang", "lists", "gaps"]) assert.ok(at(c) >= 0 && at(c) < at("reload"), c);
+  for (const c of ["let go", "ops en", "tips", "scr.forgetDrawings", "shell.relang", "lists", "gaps"]) assert.ok(at(c) >= 0 && at(c) < at("reload"), c);
   // the editor behind the page: its details are not seen until they are read again
   assert.ok(at("veil") > at("reload") && at("veil") < at("details"));
   // full details stay on their Mod, wherever they were opened from

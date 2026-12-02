@@ -14,6 +14,7 @@ var frontendNodeSuites = []string{
 	"testdata/about.mjs",
 	"testdata/accent.mjs",
 	"testdata/archo.mjs",
+	"testdata/archopat.mjs",
 	"testdata/badgepop.mjs",
 	"testdata/command-panel.mjs",
 	"testdata/credit.mjs",
