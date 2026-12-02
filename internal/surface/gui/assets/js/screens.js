@@ -400,7 +400,12 @@ function moveIn(curIdx, n, k) {
 // are the rail's last block.
 const SEC_START = 0, SEC_BEFORE = 1, SEC_HINT = 3, SEC_RUN = 4;
 const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing"];
-const SEC_ICON = ["err", "warn", "warn", "hint"];
+// the four groups' icons and their colours (16 §2.4, §7): red ⊗ cannot start, the filled ▲
+// handle before launch, the outline ▲ in a quieter amber may cause errors, a grey ⓘ worth
+// knowing. SEC_STATUS: an item's status that its group's icon already says.
+const SEC_ICON = ["err", "warnFill", "warn", "hint"];
+const SEC_HIC = ["err", "warn", "soft", "quiet"];
+const SEC_STATUS = [4, 2, 2, -1];
 // cols[0]: the list's rows (items and done lines); cols[1] stays empty (the rail has no
 // cursor). cur / at: the cursor (index, and the id it is on, so a new read keeps it).
 // more: the two uncounted groups are open.
@@ -580,27 +585,37 @@ function listChip(p) {
   return c;
 }
 
-// conclude: the page's one-line answer to "will the next launch work" (16 §2.4): what is
-// counted, then the file check's state, then the last save. "ready to play" needs no
-// counted item, a finished check of the files as they are, and a save that loads.
+// conclude: the page's answer to "will the next launch work", the summary card's verdict
+// (16 §2.4 "The conclusion"): the running game, then what is counted, then the file check's
+// state, then the last save. "ready to play" needs no counted item, a finished check of the
+// files as they are, and a save that loads. A verdict names its first cause by the item's
+// title and how many more there are, never a whole explanation; the card cuts what still
+// does not fit, and the whole verdict is its tooltip.
 function conclude(d) {
   const open = N.cols[0].filter((x) => !x.done && x.counted);
-  const n = open.length, worst = open.some((x) => x.section === SEC_START) ? "err" : "warn";
-  const todo = n === 1 ? T("1 to handle before you play") : Tf("%d to handle before you play", n);
-  if (S.live && S.live.running) return { cls: "ok", live: true, text: n ? Tf("the game is running; %s", todo) : T("the game is running") };
-  if (n) return { cls: worst, icon: worst, text: S.busy.analyze ? Tf("%s (so far)", todo) : todo };
-  if (S.busy.analyze) return { cls: "muted", icon: "", text: T("the list is fine so far") };
-  if (d.never) return { cls: "hint", icon: "hint", text: T("the list is fine; the mods' files are not checked yet") };
-  if (d.error) return { cls: "warn", icon: "warn", text: T("the list is fine; the file check did not finish") };
-  if (d.stale) return { cls: "hint", icon: "hint", text: T("the list is fine; mod files changed since the last check") };
+  const start = open.filter((x) => x.section === SEC_START), n = open.length;
+  if (S.live && S.live.running) {
+    const e = S.live.errors || 0;
+    return { cls: "ok", live: true, text: !e ? T("the game is running") : e === 1 ? T("the game is running: 1 error this run") : Tf("the game is running: %s errors this run", e.toLocaleString()) };
+  }
+  const soFar = (t) => S.busy.analyze ? Tf("%s (so far)", t) : t;
+  if (start.length) {
+    const first = start[0].title || start[0].text || "";
+    return { cls: "err", icon: "err", text: soFar(start.length === 1 ? Tf("won't start: %s", first) : Tf("won't start: %s, and %d more", first, start.length - 1)) };
+  }
+  if (n) return { cls: "warn", text: soFar(n === 1 ? T("it runs; look at 1 item before you play") : Tf("it runs; look at %d items before you play", n)) };
+  if (S.busy.analyze) return { cls: "muted", text: T("the list is fine so far") };
+  if (d.never) return { cls: "hint", text: T("the list is fine; the mods' files are not checked yet") };
+  if (d.error) return { cls: "warn", text: T("the list is fine; the file check did not finish") };
+  if (d.stale) return { cls: "hint", text: T("the list is fine; mod files changed since the last check") };
   const sv = d.lastSave;
-  if (sv && !sv.gone && sv.level === "error") return { cls: "warn", icon: "warn", text: T("the list can run; your last save will not load cleanly") };
-  if (sv && !sv.gone && sv.level === "warning") return { cls: "warn", icon: "warn", text: T("the list can run; your last save will lose content") };
-  return { cls: "ok", icon: "ok", text: T("ready to play") };
+  if (sv && !sv.gone && sv.level === "error") return { cls: "warn", text: T("the list can run; your last save will not load cleanly") };
+  if (sv && !sv.gone && sv.level === "warning") return { cls: "warn", text: T("the list can run; your last save will lose content") };
+  return { cls: "ok", text: T("ready to play") };
 }
 
-// leadSum draws the conclusion beside the list's pill: its icon (a green dot while the game
-// runs) and its words. The whole sentence stays the line's accessible name.
+// leadSum: the page head's lead is the list's pill; the sentence "<list>: <verdict>" stays
+// its accessible name. The verdict itself is the summary card's (16 §2.2, §2.4).
 function leadSum(w, d, c) {
   const lead = w.querySelector(".page-head .lead");
   if (!lead) return;
@@ -608,12 +623,60 @@ function leadSum(w, d, c) {
   line.setAttribute("aria-label", lead.textContent);
   const p = checkedList(d);
   line.append(p ? listChip(p) : el("span", "ns-plan", T("the list")));
-  const sum = el("span", "ns");
-  if (c.live) sum.append(el("span", "dot"));
-  else if (c.icon) { const ic = el("span", "ns-ic"); ic.innerHTML = icon[c.icon] || ""; ic.setAttribute("aria-hidden", "true"); sum.append(ic); }
-  sum.append(el("span", "t", c.text));
-  line.append(sum);
   lead.replaceWith(line);
+}
+
+// summaryCard: the page's first card, across both columns (16 §2.4 "The summary"): Archo,
+// the verdict, the checked line and the counts, at one size and in one arrangement in every
+// state. It holds words and numbers only: the items and their buttons are the cards below.
+// It returns the card and Archo's slot.
+function summaryCard(d, c) {
+  const sec = el("section", "card need-summary" + (c.cls === "err" ? " bad" : ""));
+  sec.setAttribute("aria-label", T("summary"));
+  const fig = el("div", "ns-fig");
+  const mid = el("div", "ns-mid");
+  const v = el("p", "ns-verdict " + c.cls);
+  if (c.live) v.append(el("span", "dot"));
+  else if (c.icon) { const ic = el("span", "ns-ic"); ic.innerHTML = icon[c.icon] || ""; ic.setAttribute("aria-hidden", "true"); v.append(ic); }
+  const t = el("span", "t", c.text);
+  t.title = c.text;
+  v.append(t);
+  mid.append(v, checkState(d), needCounts(d));
+  const side = el("div", "ns-side");
+  const corpus = corpusChip(d);
+  if (corpus) side.append(corpus);
+  sec.append(fig, mid, side);
+  return [sec, fig];
+}
+
+// needCounts: the summary's row of counts (16 §2.4): each group with items as its icon and
+// number, then the Mods changed and the updates waiting. A row with nothing keeps its
+// height, so the verdict does not move between states; it cuts at the right, never wraps.
+const COUNT_WORDS = ["won't start", "before you play", "may cause errors", "worth knowing"];
+function needCounts(d) {
+  const row = el("div", "need-counts");
+  const cell = (n, label, si) => {
+    const c = el("div", "nc" + (si == null || si > SEC_BEFORE ? " quiet" : ""));
+    const num = el("span", "num");
+    if (si != null) {
+      const ic = el("span", "nc-ic " + SEC_HIC[si]);
+      ic.innerHTML = icon[SEC_ICON[si]] || "";
+      ic.setAttribute("aria-hidden", "true");
+      num.append(ic);
+    }
+    num.append(el("span", "v", n.toLocaleString()));
+    c.append(num, el("span", "lbl", label));
+    row.append(c);
+  };
+  const shown = listed(d).filter((x) => !x.done);
+  for (let si = SEC_START; si <= SEC_HINT; si++) {
+    const n = shown.filter((x) => x.section === si).length;
+    if (n) cell(n, T(COUNT_WORDS[si]), si);
+  }
+  const u = N.rail && N.rail.updates;
+  if (u && u.changed) cell(u.changed, T("mods changed"));
+  if (u && u.pending) cell(u.pending, T("updates waiting"));
+  return row;
 }
 
 // needsFace: Archo's expression for the page (16 §7.1 "Placements"): thinking while the
@@ -624,49 +687,17 @@ function needsFace(d) {
   const open = (ci) => N.cols[ci].filter((x) => !x.done && x.counted);
   if (open(0).some((x) => x.section === SEC_START)) return "surprised";
   if (open(0).length) return "skeptic";
-  if (d.run && d.run.errors) return "ponder";
+  if ((S.live && S.live.running && S.live.errors) || (d.run && d.run.errors)) return "ponder";
   return d.never ? "neutral" : "thumbsup";
 }
 
-// needsArcho places Archo on Can it run (16 §7.1 "Placements"), 176 px: in front of the
-// last-save card's bottom right, which keeps its width; only its item keeps clear of her, her
-// chest fading at the card's bottom line (style.css .archo-save-row). Without a last save
-// she stands at the bottom right of the right column's blank space, or after its last card
-// when the cards reach down to her. A redraw (every live poll while the game runs) puts her
-// where she stood before and checks the room before the page is drawn, so she is never shown
-// elsewhere for a frame; she goes back to the corner only with NEEDS_ROOM px to spare, so cards
-// ending near her line do not move her to and fro. It returns that check (null: the save card).
-const NEEDS_ARCHO = ARCHO_PAGE, NEEDS_ROOM = 24;
-let needsRO = null, needsFlow = true;
-function needsArcho(face, { grid, right, rbox, lbox }) {
+// needsArcho stands Archo in the summary card's figure slot (16 §7.1 "Placements"), 176 px,
+// at its bottom edge. The card holds no control, so nothing clickable lies under her head. A
+// redraw (every live poll while the game runs) puts the same slot back in the new card.
+const NEEDS_ARCHO = ARCHO_PAGE;
+function needsArcho(face, fig) {
   const s = archoSpot("needs", { size: NEEDS_ARCHO, calm: ["neutral", "smug", "wink", "smirk", "sleepy"] });
-  const calmFace = face === "thumbsup" || face === "neutral";
-  needsRO?.disconnect?.(); needsRO = null;
-  const save = lbox.querySelector(":scope > .need-save");
-  if (save) {
-    const row = el("div", "archo-save-row");
-    save.replaceWith(row);
-    row.append(save);
-    s.stand(row, face, calmFace);
-    return null;
-  }
-  right.classList.toggle("archo-corner", !needsFlow);
-  s.stand(needsFlow ? rbox : right, face, calmFace);
-  const place = () => {
-    if (!rbox.isConnected || !rbox.getBoundingClientRect) return;
-    // the room under the last card, as if she were not in the column
-    let last = rbox.lastElementChild;
-    if (last === s.slot) last = last.previousElementSibling;
-    const box = rbox.getBoundingClientRect();
-    const room = box.top + rbox.clientHeight - (last ? last.getBoundingClientRect().bottom + rbox.scrollTop : box.top);
-    const flow = globalThis.getComputedStyle?.(rbox).overflowY === "visible" || room < NEEDS_ARCHO * 27 / 40 + 8 + (needsFlow ? NEEDS_ROOM : 0);
-    needsFlow = flow;
-    right.classList.toggle("archo-corner", !flow);
-    const host = flow ? rbox : right;
-    if (s.slot.parentElement !== host) host.append(s.slot);
-  };
-  if (typeof ResizeObserver === "function") { needsRO = new ResizeObserver(() => requestAnimationFrame(place)); needsRO.observe?.(grid); }
-  return place;
+  s.stand(fig, face, face === "thumbsup" || face === "neutral");
 }
 
 // askShown: drawNeeds drew N.ask's confirmation row.
@@ -694,19 +725,21 @@ function drawNeeds() {
   const focused = document.activeElement && sc.contains(document.activeElement) ? document.activeElement.closest(".need")?.dataset.id : "";
   sc.innerHTML = "";
   const d = N.data;
-  // The check's state is an icon; its words and the last check's time are its tooltip
+  // The check's state is the summary's checked line, the last check's time its tooltip
   // (16 §8.9). A stale or missing check starts by itself, so the button is the spare way:
   // "up to date" and off while the shown check is current.
   const again = act(checkCurrent(d) ? T("up to date") : T("check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
   again.classList.add("analyze-again");
   const c = conclude(d);
   const w = page("needs fill", Tf("%s: %s", checkedList(d)?.name || T("the list"), c.text),
-    checkState(d),
-    corpusChip(d),
     autoFix(),
-    again);
+    again,
+    act(T("game log"), "log", () => ui.go("log")));
   markAgain(again);
   leadSum(w, d, c);
+  // the summary first, across both columns (16 §2.4)
+  const [sum, fig] = summaryCard(d, c);
+  w.append(sum);
   N.els = [[], []];
   // The list and the rail have no heading of their own; their names and where their content
   // comes from are their accessible name and description.
@@ -726,14 +759,13 @@ function drawNeeds() {
   const vs = el("div", "split needsplit");
   grid.append(left, vs, rail);
   needSplit(grid, left, vs);
-  // Every card of the page has one format (16 §2.4, 2026-11-30): a heading (number, icon,
-  // name, count, and on the right what it is about) and a body of rows that start at the
-  // heading's left edge. The four groups are four such cards; the two uncounted ones are
-  // shut until their heading is clicked.
-  for (let si = SEC_START; si <= SEC_HINT; si++) lbox.append(groupCard(d, si));
-  // under the list, the checks that feed it (the user, 2026-11-30: on the left): what changed
-  // in the Mods, and what the scan of their code found. Always there, as the rail's blocks.
-  lbox.append(updatesBlock(N.rail), securityBlock(d, N.rail));
+  // Every card of the page has one format (16 §2.4): a heading (number, icon, name, count,
+  // and on the right what it is about) and a body of rows that start at the heading's left
+  // edge. The four groups are four such cards, drawn only when they hold items; the two
+  // uncounted ones are shut until their heading is clicked.
+  for (let si = SEC_START; si <= SEC_HINT; si++) { const g = groupCard(d, si); if (g) lbox.append(g); }
+  // under the list, what changed in the Mods (on the left, as the rail's blocks always there)
+  lbox.append(updatesBlock(N.rail));
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
   if (!askShown) N.ask = null;
   // what other pages handle: one line each (16 §2.4)
@@ -745,14 +777,13 @@ function drawNeeds() {
   // the rail: what the page also knows, as small blocks that link away. Every block is
   // always there, also with nothing to report: a block that comes and goes reads as a
   // check that was not made (16 §2.4)
-  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock("save", T("your last save"), T("no save loaded yet")));
-  rbox.append(memoryBlock(d) || emptyBlock("warn", T("memory"), T("not estimated yet")));
+  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("your last save"), T("no save loaded yet")));
+  rbox.append(memoryBlock(d) || emptyBlock(T("memory"), T("not estimated yet")));
   rbox.append(runBlock(d));
   w.append(grid);
-  // Archo stands in the rail's blank space, or after its last block (16 §7.1 "Placements")
-  const placeArcho = needsArcho(needsFace(d), { grid, right: rail, rbox, lbox });
+  // Archo stands in the summary card (16 §7.1 "Placements")
+  needsArcho(needsFace(d), fig);
   sc.append(w);
-  placeArcho?.();
   sc.querySelectorAll(".needcol > .scroll").forEach((s, i) => { s.scrollTop = keep[i] || 0; });
   // 1–9: the list's groups, then the rail's blocks (16 §3.5); a group puts the cursor on its
   // first item, a block focuses its first button
@@ -774,13 +805,13 @@ function drawNeeds() {
 function lastSaveCard(v) {
   // the save the last run loaded, or the save or colony the player chose on Saves (12 §4.8)
   const sec = el("section", "card need-card need-save");
-  sec.append(needHead("save", v.title || T("your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
+  sec.append(needHead("", v.title || T("your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
   // one item like every other card's: status icon, the save's name, its verdict, its rows
   const lvl = v.gone ? "warn" : v.level === "error" ? "err" : v.level === "warning" ? "warn" : v.level === "writing" ? "" : "ok";
   const row = el("div", "need need-save-row lv-" + (lvl || "none"));
   const top = el("div", "top");
   const ic = el("span", "need-ic");
-  ic.innerHTML = lvl === "err" ? icon.err : lvl === "warn" ? icon.warn : lvl === "ok" ? icon.ok : statusIcon(-1);
+  ic.innerHTML = lvl === "err" ? icon.err : lvl === "warn" ? icon.warn : lvl === "ok" ? "" : statusIcon(-1);
   const body = el("div", "body");
   const t = el("div", "title word-facts");
   const name = el("span", "", v.name);
@@ -795,7 +826,8 @@ function lastSaveCard(v) {
     body.append(chips);
   }
   if (v.unseen) body.append(el("div", "why sub", v.unseen));
-  top.append(ic, body);
+  if (ic.innerHTML) top.append(ic); else row.classList.add("no-ic");
+  top.append(body);
   row.append(top);
   const acts = el("div", "acts");
   if (v.ref) acts.append(button(T("open in saves"), "", () => ui.go("save:" + v.ref), lvl === "err" || lvl === "warn" ? "primary need-save-open" : "need-save-open"));
@@ -816,34 +848,35 @@ function lastSaveCard(v) {
   return sec;
 }
 
-// needHead is the heading of a rail block, in one style (16 §2.4): its icon, its name, and
-// on the right what it is about (a date, the run). kind: an icon's name.
-function needHead(kind, text, meta = "") {
+// needHead is the heading of a card, in one style (16 §2.4): its icon, its name, and on the
+// right what it is about (a date, the run). kind: an icon's name, "" for none: a heading has a
+// status icon only when something is wrong (cls: its colour, the icon's name by default).
+function needHead(kind, text, meta = "", cls = kind) {
   const h = el("h2", "card-head need-head");
-  const ic = el("span", "need-hic " + kind);
-  ic.innerHTML = icon[kind === "save" ? "saves" : kind] || "";
-  ic.setAttribute("aria-hidden", "true");
-  h.append(ic, el("span", "t", text));
+  if (kind) {
+    const ic = el("span", "need-hic " + cls);
+    ic.innerHTML = icon[kind] || "";
+    ic.setAttribute("aria-hidden", "true");
+    h.append(ic);
+  }
+  h.append(el("span", "t", text));
   if (meta) h.append(el("span", "meta", meta));
   return h;
 }
 
 // groupCard: one of the four groups as a card (16 §2.4): the heading every card has, with the
-// group's icon and how many items it holds, then its items, each one line. An empty group
-// keeps its card and says "none". The two uncounted groups are shut until the heading (or
-// m) opens them both.
+// group's icon and how many items it holds, then its items, each one line. An empty group has
+// no card (null). The two uncounted groups are shut until the heading (or m) opens them both.
 function groupCard(d, si) {
   const all = listed(d).filter((x) => x.section === si);
-  const fold = si > SEC_BEFORE && all.length > 0;
+  if (!all.length) return null;
+  const fold = si > SEC_BEFORE;
   const sec = el("section", "card need-card need-group" + (fold ? " need-fold" : ""));
   sec.dataset.section = String(si);
-  const h = needHead(SEC_ICON[si], T(SECTIONS[si]));
-  if (!all.length) h.querySelector(".need-hic").className = "need-hic";
-  else {
-    const n = el("span", "n num", String(all.length));
-    h.querySelector(".t").after(n);
-    if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
-  }
+  const h = needHead(SEC_ICON[si], T(SECTIONS[si]), "", SEC_HIC[si]);
+  const n = el("span", "n num", String(all.length));
+  h.querySelector(".t").after(n);
+  if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
   if (fold) {
     const chev = el("span", "fold-chev" + (N.more ? " open" : ""));
     chev.innerHTML = icon.chev || "›";
@@ -858,11 +891,7 @@ function groupCard(d, si) {
     h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
   }
   sec.append(h);
-  if (!all.length) {
-    const body = el("div", "need-stat-body");
-    body.append(railLine(d.never && si <= SEC_BEFORE ? T("the mods' files are not checked yet") : T("none")));
-    sec.append(body);
-  } else if (!fold || N.more) {
+  if (!fold || N.more) {
     N.cols[0].forEach((it, i) => {
       if (it.section !== si) return;
       const row = needCard(it, 0, i);
@@ -873,13 +902,10 @@ function groupCard(d, si) {
   return sec;
 }
 
-// emptyBlock: a rail block with nothing to show yet: its heading with a muted icon and one
-// muted line.
-function emptyBlock(kind, title, text) {
+// emptyBlock: a rail block with nothing to show yet: its heading and one muted line.
+function emptyBlock(title, text) {
   const sec = el("section", "card need-card need-stat need-empty");
-  const h = needHead(kind, title);
-  h.querySelector(".need-hic").className = "need-hic";
-  sec.append(h);
+  sec.append(needHead("", title));
   const body = el("div", "need-stat-body");
   body.append(railLine(text));
   sec.append(body);
@@ -903,9 +929,9 @@ function railLine(text, go, label) {
 // opens Changes on the list, and the subscriptions with an update waiting.
 function updatesBlock(rail) {
   const u = rail && rail.updates;
-  if (!u) return emptyBlock("ok", T("mod updates"), "…");
+  if (!u) return emptyBlock(T("mod updates"), "…");
   const sec = el("section", "card need-card need-stat need-upd");
-  sec.append(needHead(u.attention ? "warn" : "ok", T("mod updates"), u.noScan ? "" : u.since));
+  sec.append(needHead(u.attention ? "warn" : "", T("mod updates"), u.noScan ? "" : u.since));
   const body = el("div", "need-stat-body");
   const open = () => { changesPlan(); ui.go("changes"); };
   if (u.noScan) body.append(railLine(T("the mods are not scanned yet")));
@@ -920,26 +946,6 @@ function updatesBlock(rail) {
   return sec;
 }
 
-// securityBlock (16 §2.4): what the scan of the Mods' code found: the list's security items,
-// or that it found nothing in how many Mods, or how many it has not read.
-function securityBlock(d, rail) {
-  const s = rail && rail.security;
-  const found = listed(d).filter((x) => (x.kind || "").startsWith("security."));
-  if (!s && !found.length) return emptyBlock("ok", T("mod security check"), "…");
-  const sec = el("section", "card need-card need-stat need-secu");
-  const left = s ? s.mods - s.read : 0;
-  const h = needHead(found.length ? "warn" : "ok", T("mod security check"), s && s.mods ? (s.mods === 1 ? T("1 mod") : Tf("%d mods", s.mods)) : "");
-  if (!found.length && (!s || !s.read || left)) h.querySelector(".need-hic").className = "need-hic";
-  sec.append(h);
-  const body = el("div", "need-stat-body");
-  if (found.length) body.append(railLine(found.length === 1 ? T("1 finding to look at") : Tf("%d findings to look at", found.length), () => jumpTo(found[0].id), T("show")));
-  else if (s && s.read && !left) body.append(railLine(T("no problem found")));
-  else if (s && s.read) body.append(railLine(T("no problem found so far")));
-  if (s && left) body.append(railLine(left === 1 ? T("1 mod not read yet") : Tf("%d mods not read yet", left)));
-  sec.append(body);
-  return sec;
-}
-
 // memoryBlock: RAM and VRAM as the rail's bars (16 §7 principle 9); what else the estimate
 // says shows only when memory is tight. A shortage the system cannot cover is an item.
 function memoryBlock(d) {
@@ -947,7 +953,7 @@ function memoryBlock(d) {
   if (!it || !it.bars?.length) return null;
   const tight = it.status > 0;
   const sec = el("section", "card need-card need-stat need-mem");
-  sec.append(needHead(it.status > 1 ? "err" : tight ? "warn" : "ok", T("memory")));
+  sec.append(needHead(it.status > 1 ? "err" : tight ? "warn" : "", T("memory")));
   const body = el("div", "need-stat-body");
   body.append(memBars(it.bars));
   if (tight && it.barsWhy) body.append(el("div", "why x", it.barsWhy));
@@ -971,10 +977,9 @@ function runBlock(d) {
     : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record") : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
-  const h = needHead(n ? "log" : "ok", words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
-  if (live) { const dot = el("span", "dot"); h.querySelector(".need-hic").replaceWith(dot); }
+  const h = needHead(n && !live ? "log" : "", words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
+  if (live) h.prepend(el("span", "dot"));
   else if (d.lastRun) h.title = d.lastRun;
-  if (unknown) h.querySelector(".need-hic").className = "need-hic";
   if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
   const body = el("div", "need-stat-body");
@@ -1060,9 +1065,13 @@ function needCard(it, ci, i) {
   row.dataset.id = it.id || "";
   const top = el("div", "top");
   const body = el("div", "body");
-  const ic = el("span", "need-ic");
-  ic.innerHTML = statusIcon(it.status);
-  top.append(ic);
+  // the group's heading carries its icon: an item shows one only when its status differs
+  if (SEC_STATUS[it.section] === it.status) row.classList.add("no-ic");
+  else {
+    const ic = el("span", "need-ic");
+    ic.innerHTML = statusIcon(it.status);
+    top.append(ic);
+  }
   if (it.bars?.length) {
     // RAM / VRAM drawn (16 §7 principle 9): each bar is named by its sentence; what else
     // the item says stays text
@@ -1406,7 +1415,7 @@ export function againChanged() {
 function corpusChip(d) {
   const c = d && d.corpus;
   if (!c) return null;
-  const s = el("span", "corpus-chip" + (c.newer ? " newer" : "") + (c.week ? "" : " none"), c.week ? c.week + " " + c.game : c.game);
+  const s = el("span", "corpus-chip" + (c.newer ? " newer" : "") + (c.week ? "" : " none"), Tf("shared logs %s", c.week ? c.week + " " + c.game : c.game));
   s.title = c.tip;
   s.setAttribute("aria-label", c.tip);
   return s;
@@ -1415,20 +1424,27 @@ function corpusChip(d) {
 // checkCurrent: the shown findings come from a check of the list as it is.
 function checkCurrent(d) { return !!d && !d.never && !d.stale && !d.error && !S.busy.analyze; }
 
-// checkState is the files' check as an icon: current, checking, stale or never checked.
+// checkState is the summary's checked line (16 §2.4, §8.9): what the check of the files
+// covered (and how many Mods' code the security scan has not read yet, 05 §5.7), or its state
+// when it is not current: checking, stale or never checked; the last check's time is its
+// tooltip. While the game runs it says since when instead.
 function checkState(d) {
   const kind = S.busy.analyze ? "checking" : d.never ? "never" : d.stale || d.error ? "stale" : "current";
-  const words = {
+  let words = {
     checking: T("checking the mods' files…"),
     never: T("the mods' files are not checked yet"),
-    stale: T("the files changed since the last check"),
+    stale: d.error ? T("the file check did not finish") : T("the files changed since the last check"),
     current: T("up to date"),
   }[kind];
+  const sc = N.rail && N.rail.security;
+  if (kind === "current" && sc && sc.mods) {
+    const left = sc.mods - sc.read;
+    words = left > 0 ? Tf("checked %d mods; the code of %d is not read yet", sc.mods, left) : sc.mods === 1 ? T("checked the 1 mod") : Tf("checked all %d mods", sc.mods);
+  }
+  if (S.live && S.live.running) words = S.live.pack ? Tf("pack %s", S.live.pack) : S.live.since ? Tf("the game is running since %s", S.live.since) : T("game running");
   const tip = d.checked && (kind === "current" || kind === "stale") ? words + ", " + d.checked : words;
-  const s = el("span", "check-state " + kind);
-  s.innerHTML = icon[{ checking: "rescan", never: "warn", stale: "warn", current: "ok" }[kind]] || "";
+  const s = el("p", "check-state " + kind, words);
   s.title = tip;
-  s.setAttribute("role", "img");
   s.setAttribute("aria-label", tip);
   return s;
 }

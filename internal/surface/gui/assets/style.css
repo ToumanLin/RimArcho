@@ -616,30 +616,46 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-head .n { margin-left: 0; color: var(--faint); font-weight: 600; }
 .need-head .meta { margin-left: auto; padding-left: 12px; font-weight: 400; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .need-card.area-on .need-head .t { color: var(--accent-11, var(--accent)); }
-/* worth knowing: what shared logs taught, RimArcho's own knowledge: the accent, not dimmed */
-.need-head .need-hic.err { color: var(--red); }
-.need-head .need-hic.warn { color: var(--amber); }
-.need-head .need-hic.ok { color: var(--green); }
+/* a heading's icon says something is wrong (16 §2.4): cannot start red, handle before launch the
+   filled amber triangle, may cause errors the outline in amber pulled toward grey, worth knowing
+   a grey ⓘ */
+.need-head .need-hic.err, .need-counts .nc-ic.err { color: var(--red); }
+.need-head .need-hic.warn, .need-counts .nc-ic.warn { color: var(--amber); }
+.need-head .need-hic.soft, .need-counts .nc-ic.soft { color: color-mix(in srgb, var(--amber) 50%, var(--muted)); }
+.need-head .need-hic.quiet, .need-counts .nc-ic.quiet { color: var(--muted); }
 .need-head .need-hic.log { color: var(--log); }
-.need-head .need-hic.hint { color: var(--accent-11, var(--accent)); }
 /* a group that is shut: its heading opens it */
 .need-group.need-fold > .need-head { cursor: pointer; }
 .need-group.need-fold > .need-head:hover { background: var(--card-2); }
 .need-head .fold-chev { display: inline-flex; margin-left: auto; color: var(--faint); transition: transform var(--t-press); }
 .need-head .fold-chev svg { width: 12px; height: 12px; }
 .need-head .fold-chev.open { transform: rotate(90deg); }
-.need-head .dot, .need-sum .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
-/* the conclusion beside the list's name */
+.need-head .dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--green); }
+/* the list's name in the page head; the verdict is the summary's */
 .lead.need-sum { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.need-sum .ns { display: inline-flex; align-items: center; gap: 6px; min-width: 0; color: var(--fg-2); }
-.need-sum .ns .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.need-sum .ns-ic { display: inline-flex; flex: none; }
-.need-sum .ns-ic svg { width: 16px; height: 16px; }
-.need-sum.err .ns-ic { color: var(--red); }
-.need-sum.warn .ns-ic { color: var(--amber); }
-.need-sum.hint .ns-ic { color: var(--accent-11, var(--accent)); }
-.need-sum.ok .ns-ic { color: var(--green); }
-.need-sum.muted .ns { color: var(--muted); }
+/* The summary (16 §2.4): Archo, the verdict, the checked line and the counts, one size and one
+   arrangement in every state; each row is one line and cuts, so nothing moves between states */
+.need-summary { height: 150px; display: grid; grid-template-columns: 196px minmax(0, 1fr) auto; }
+.need-summary .ns-fig { position: relative; min-width: 0; }
+.need-summary .ns-fig > .archo-spot.archo-stand { position: absolute; left: 10px; bottom: 0; margin: 0; }
+.need-summary .ns-mid { min-width: 0; padding: 0 8px 0 6px; display: grid; grid-template-rows: 30px 18px 46px; row-gap: 6px; align-content: center; }
+.need-summary .ns-verdict { margin: 0; display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; font-weight: 600; line-height: 30px; color: var(--fg); white-space: nowrap; }
+.need-summary .ns-verdict .t { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.need-summary .ns-verdict .ns-ic { display: inline-flex; flex: none; }
+.need-summary .ns-verdict .ns-ic svg { width: 16px; height: 16px; }
+.need-summary .ns-verdict .dot { width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--green); }
+.need-summary .check-state { margin: 0; font-size: 12px; line-height: 18px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.need-summary .ns-side { padding: 14px 16px; display: flex; flex-direction: column; align-items: flex-end; }
+.need-summary.bad { background: color-mix(in srgb, var(--red-soft) 70%, var(--card)); border-color: color-mix(in srgb, var(--red) 35%, var(--line-2)); }
+.need-summary.bad .ns-verdict { color: var(--red); }
+.need-summary.bad .ns-verdict .ns-ic { color: var(--red); }
+.need-counts { margin-top: 4px; display: flex; gap: 26px; align-items: flex-end; min-width: 0; overflow: hidden; }
+.need-counts .nc { display: flex; flex-direction: column; flex: none; }
+.need-counts .num { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; line-height: 1.15; color: var(--fg); }
+.need-counts .nc-ic { display: inline-flex; }
+.need-counts .nc-ic svg { width: 14px; height: 14px; }
+.need-counts .lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.need-counts .nc.quiet .num { color: var(--fg-2); font-weight: 500; }
 /* a group's name above its items; an item's own icon is its severity */
 /* one item, one line: the cursor's item shows the rest */
 .need-group .need { padding-top: 7px; padding-bottom: 7px; }
@@ -683,10 +699,6 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-run-more:hover { background: var(--pill); color: var(--fg); }
 .need-run-rest { padding: 3px 0 0; color: var(--muted); font-size: 12px; }
 .need-rail .need-save .need-save-row { padding-top: 6px; }
-/* Archo on Can it run (16 §7.1 "Placements"): at the bottom right of the rail's blank space
-   (archo-corner), or after its last block when the blocks reach down to her */
-.needcol.archo-corner { position: relative; }
-.needcol.archo-corner > .archo-spot.archo-stand { position: absolute; right: 18px; bottom: 0; margin: 0; }
 .need-away { align-self: flex-start; margin: 6px 2px 0; padding: 2px 4px; border-radius: var(--r-sm); color: var(--muted); font-size: 12px; }
 .need-away:hover { color: var(--accent-11, var(--accent)); background: var(--accent-soft); }
 /* a run block's errors past the first 50 (16 §2.4): one row under its items, the count in the
@@ -699,7 +711,9 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
   .need-head { position: static; }
   .need-rail { order: -1; }
   .need-rail > .scroll { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 0; }
-  .need-rail :is(.x, .need-chips, .need-foot, .mbar-note, .archo-spot) { display: none; }
+  .need-rail :is(.x, .need-chips, .need-foot, .mbar-note) { display: none; }
+  .need-summary { grid-template-columns: 10px minmax(0, 1fr) auto; }
+  .need-summary .ns-fig { visibility: hidden; }
 }
 .log-phase { padding: 14px 10px 5px; color: var(--muted); font-size: 12px; border-top: var(--hairline) solid var(--line); }
 .need { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; }
@@ -720,6 +734,9 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need .need-x { display: flex; flex-direction: column; gap: 4px; padding-left: 26px; min-width: 0; }
 .need .need-x .link-groups { margin-top: 0; }
 .need-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding-left: 26px; min-width: 0; }
+/* a row whose group heading carries its icon has none: its parts start under its title */
+.need.no-ic :is(.need-x, .need-foot) { padding-left: 0; }
+.need.no-ic .need-confirm { margin-left: 0; }
 .need .acts { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
 .need .acts .btn { height: 28px; padding: 0 12px; border-radius: var(--r-sm); font-size: 13px; }
 .need .acts .btn.primary { font-weight: 600; }
@@ -788,15 +805,11 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .pcard .pr .v { min-width: 0; }
 .pcard .pm { color: var(--faint); font-size: 12px; }
 .page-head .state-note { font-size: 12px; color: var(--amber); }
-/* the files' check as an icon, its words in the tooltip (16 §8.9) */
-.page-head .check-state { display: inline-flex; align-items: center; width: 16px; height: 16px; color: var(--amber); }
-.page-head .check-state svg { width: 16px; height: 16px; }
-.page-head .check-state.current { color: var(--green); }
-.page-head .check-state.checking { color: var(--muted); }
-/* the shared-log data behind corpus items, its source in the tooltip (05 §4.6) */
-.page-head .corpus-chip { font-size: 12px; line-height: 16px; padding: 0 6px; border-radius: 999px; background: var(--pill); color: var(--muted); font-variant-numeric: tabular-nums; }
-.page-head .corpus-chip.none { color: var(--faint); text-decoration: line-through; }
-.page-head .corpus-chip.newer { color: var(--amber); }
+/* the shared-log data behind corpus items, faint in the summary's corner, its source in the
+   tooltip (05 §4.6) */
+.need-summary .corpus-chip { font-size: 12px; line-height: 16px; color: var(--faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.need-summary .corpus-chip.none { text-decoration: line-through; }
+.need-summary .corpus-chip.newer { color: var(--amber); }
 /* Can it run's list (16 §2.4): amber when it is open here but not the list launched */
 .page-head .list-chip { display: inline-block; font-size: 12px; line-height: 18px; padding: 0 8px; border-radius: 999px; background: var(--pill); color: var(--fg); font-weight: 600; vertical-align: baseline; }
 .page-head .list-chip.other { color: var(--amber); background: var(--amber-soft); }

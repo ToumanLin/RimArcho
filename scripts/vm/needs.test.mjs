@@ -25,7 +25,7 @@ const freshN = () => ({ data: null, cols: [[], []], cur: [0, 0], at: ['', ''], c
 
 function cardContext(calls) {
   const context = createContext({ el, N: { ...freshN(), data: { items: [{ id: 'run1', section: 4, actions: [{ kind: 'game-log' }] }] } }, T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),
-    SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, icon: {}, visTip: (n) => n, focusButtons: (it, sel) => calls.push(['focus', sel]),
+    SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1], icon: {}, visTip: (n) => n, focusButtons: (it, sel) => calls.push(['focus', sel]),
     archo: {}, statusIcon: () => '', needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el('ul'),
     evidenceMark: () => el('div', 'ev-line'), reportMark: (o) => { const b = el('button', 'icon report-mark'); b.report = o; return b; }, linkBlock: () => el('div'), jumpTo: (id) => calls.push(['jump', id]),
     setCur() {}, snapshot: () => calls.push(['snapshot']), doAction: (a, o) => calls.push(['do', a.kind, o]),
@@ -105,7 +105,7 @@ function layoutContext() {
   // the status line: what a sort said, with its undo link
   const status = { childNodes: [{ nodeName: '#text', textContent: 'sorted, 2 moved ' }, { nodeName: 'A', textContent: 'undo' }],
     querySelector: (s) => (s === 'a' ? {} : null) };
-  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s, SEC_START: 0, SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4,
+  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s, SEC_START: 0, SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1],
     $: (s) => (s === '#status' ? status : s === '#screen' ? { dataset: {} } : null) });
   context.status = status;
   runInContext(part('// railItem:', 'export async function needs(') +

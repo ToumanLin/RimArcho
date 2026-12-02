@@ -119,7 +119,7 @@ test("the editor's problems button is singular for one problem", async () => {
 
 // Can it run's head names the list it checks as a pill (16 §2.4): plain when it is the
 // current list, amber with the current list in its tooltip when the player opened another
-// one here; the pill stands before the conclusion, and the sentence is the line's name.
+// one here; the verdict is the summary card's, and "<list>: <verdict>" is the head's name.
 test("the head's list pill shows a list opened over the current one", async () => {
   class Node extends Element {
     prepend(n) { this.insertBefore(n, this.firstChild); }
@@ -133,7 +133,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
   const api = { Needs: async () => ({ items, plan, memory: { estimated: true } }) };
   const query = sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, ""));
-  const Tf = (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => String(a[i++])); };
+  const Tf = (s, ...a) => { let i = 0; return s.replace(/%(?:\[(\d+)\])?[sd]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++])); };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: query, el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
     "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
@@ -156,19 +156,31 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.equal(chip().title, "current list");
   const lead = screen.querySelector(".page-head .lead");
   assert.equal(lead.getAttribute("aria-label"), "default: ready to play");
-  assert.equal(lead.querySelector(".ns .t").textContent, "ready to play");
+  const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
+  assert.equal(verdict(), "ready to play");
   assert.ok(lead.classList.contains("ok"));
+  // nothing to show: no group card at all, and the counts row is there, empty
+  assert.equal(screen.querySelectorAll(".need-group").length, 0);
+  assert.equal(screen.querySelector(".need-summary .need-counts").children.length, 0);
   // opened here while r11 is current: amber, and its tooltip names r11
   S.shell = { plans: [{ ...r11, current: true }, { ...def, open: true }], plan: { ...def, open: true }, current: { ...r11, current: true } };
   await screens.needs(true);
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   assert.equal(chip().title, "the game is launched with r11; this list is only open here");
-  // something to handle: the conclusion is red with an item the game cannot start with
+  // something to handle: the summary is red and names the item the game cannot start with
   items = [{ id: "x", section: 0, status: "error", title: "a missing Mod", counted: true, actions: [] }];
   await screens.needs(true);
   assert.ok(screen.querySelector(".lead.need-sum.err"));
-  assert.equal(screen.querySelector(".lead .ns .t").textContent, "1 to handle before you play");
+  assert.ok(screen.querySelector(".need-summary.bad"));
+  assert.equal(verdict(), "won't start: a missing Mod");
+  // two: the first by its title, and how many more
+  items = [...items, { id: "y", section: 0, status: 4, title: "Beta is missing", counted: true, actions: [] }];
+  await screens.needs(true);
+  assert.equal(verdict(), "won't start: a missing Mod, and 1 more");
+  assert.equal(screen.querySelectorAll(".need-group").length, 1, "only the group with items has a card");
+  items = items.slice(0, 1);
+  await screens.needs(true);
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
   // switched from outside while the window stayed in front (VM 2026-11-23): the read checks
@@ -243,7 +255,12 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.deepEqual([inGroup(0), inGroup(1)], [["dep"], ["inc"]], "the counted groups, and no run error or memory among them");
   // every card has the one heading: its name and, when it holds items, how many
   assert.deepEqual(groups().map((g) => g.querySelector("h2 .t").textContent + (g.querySelector("h2 .n")?.textContent || "")), ["cannot start1", "handle before launch1", "may cause errors1", "worth knowing1"]);
-  assert.equal(screen.querySelector(".lead .ns .t").textContent, "2 to handle before you play");
+  const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
+  assert.equal(verdict(), "won't start: Alpha needs Beta");
+  // the summary counts the groups, then the Mods changed and the updates waiting
+  const counts = () => screen.querySelector(".need-summary .need-counts").querySelectorAll(".nc").map((c) => c.textContent);
+  // the group's heading carries its icon: an item whose status it says shows none
+  assert.equal(screen.querySelector('.need[data-id="inc"] .need-ic'), null);
   // one line: the last run's count and the first action; a choice says choose
   const dep = screen.querySelector('.need[data-id="dep"]'), inc = screen.querySelector('.need[data-id="inc"]');
   assert.equal(dep.querySelector(".need-src.log .num").textContent, "×7");
@@ -270,7 +287,10 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   screen.querySelector(".need-main .need-upd").querySelector(".need-quick .btn").onclick({ stopPropagation() {} });
   assert.deepEqual(went, ["changes"]);
   went.length = 0;
-  assert.deepEqual(lines(".need-secu"), ["no problem found so far", "1 mod not read yet"]);
+  // the security check has no card: its findings are items, its coverage the checked line
+  assert.equal(screen.querySelector(".need-secu"), null);
+  assert.equal(screen.querySelector(".need-summary .check-state").textContent, "checked 5 mods; the code of 1 is not read yet");
+  assert.deepEqual(counts(), ["1won't start", "1before you play", "1may cause errors", "1worth knowing", "3mods changed", "2updates waiting"]);
   // the rail: the last run in short, each Mod a way into the game log
   const runCard = () => screen.querySelector(".need-rail .need-run");
   assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
@@ -294,7 +314,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   screens.liveChanged();
   assert.equal(runCard().querySelector("h2 .t").textContent, (2000).toLocaleString() + " errors in this run");
   assert.equal(runCard().querySelectorAll(".need-run-row").length, 4);
-  assert.equal(screen.querySelector(".lead .ns .t").textContent, "the game is running; 2 to handle before you play");
+  assert.equal(verdict(), "the game is running: " + (2000).toLocaleString() + " errors this run");
   assert.deepEqual([inGroup(0), inGroup(1)], [["dep"], ["inc"]]);
   assert.equal(screens.liveCount(), 2000, "the badge counts this run's errors the poll left out");
   // a run from before the list was edited still shows its errors, and says the list changed;
@@ -311,6 +331,6 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   Object.assign(run, { errors: 0, noRun: true, note: "the last run was not of this list" });
   await screens.needs(false);
   assert.equal(runCard().querySelector("h2 .t").textContent, "no run of this list on record");
-  assert.equal(runCard().querySelector("h2 .need-hic").className, "need-hic");
+  assert.equal(runCard().querySelector("h2 .need-hic"), null, "no status icon when nothing is wrong");
   assert.equal(runCard().querySelector(".need-run-note").textContent, "the last run was not of this list");
 });

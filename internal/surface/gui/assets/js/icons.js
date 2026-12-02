@@ -11,6 +11,9 @@ export const icon = {
   git: svg('<circle cx="4.5" cy="4" r="1.6"/><circle cx="4.5" cy="12" r="1.6"/><circle cx="11.5" cy="6" r="1.6"/><path d="M4.5 5.6v4.8M11.5 7.6c0 2-2 2.6-5.4 3.2"/>'),
   err: svg('<circle cx="8" cy="8" r="6"/><path d="M5.8 5.8l4.4 4.4M10.2 5.8l-4.4 4.4"/>', "err"),
   warn: svg('<path d="M8 2.2l6.2 11H1.8z"/><path d="M8 6.6v3M8 11.4v.2"/>', "warn"),
+  // the same triangle filled, its "!" in the card's colour: Can it run's handle before
+  // launch, against the outline's may cause errors (16 §2.4, §7)
+  warnFill: svg('<path d="M8 2.2l6.2 11H1.8z" fill="currentColor"/><path d="M8 6.6v3M8 11.4v.2" style="stroke: var(--card)" stroke-width="1.6"/>', "warn"),
   hint: svg('<circle cx="8" cy="8" r="6"/><path d="M8 7v4M8 4.6v.2"/>', "hint"),
   // only the game's version is not declared (view.StatusVersion, 16 §5): quiet, not a warning
   vers: svg('<circle cx="8" cy="8" r="5.8"/><path d="M8 4.9V8l2.1 1.5"/>', "vers"),
