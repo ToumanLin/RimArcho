@@ -12,9 +12,11 @@ import (
 )
 
 // os/exec supplies NUL for nil streams and sets STARTF_USESTDHANDLES. A new
-// console instead needs Windows to create its own input and screen buffers.
+// console instead needs Windows to create its own input and screen buffers. The sign-in
+// window is tracked in a job like a Workshop run: SteamCMD that updates itself hands the
+// console to a child and exits, and the sign-in is not over until that child is (11 §3).
 func startConsole(exe string, args []string) (SteamCMDProc, error) {
-	return createSteamProcess(exe, args, newConsole, false)
+	return createSteamProcess(exe, args, newConsole, true)
 }
 
 // newConsole is the flag that gives SteamCMD a console of its own. Tests replace it with

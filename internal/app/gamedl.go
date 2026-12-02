@@ -360,7 +360,7 @@ type DownloadProgress struct {
 
 // DownloadError is a failed download in plain words.
 type DownloadError struct {
-	Kind string // ownership | anonymous-license | anonymous-login | password | guard | permission | disk | branch | network | login | other
+	Kind string // ownership | anonymous-license | anonymous-login | password | password-untyped | guard | permission | disk | branch | network | login | other
 	Line string // SteamCMD's line
 }
 
@@ -380,6 +380,8 @@ func (e *DownloadError) Why() string {
 		why = "this Steam account does not own RimWorld"
 	case "password":
 		why = SteamPasswordRefused
+	case "password-untyped":
+		why = SteamRefusedUntyped
 	case "guard":
 		why = "Steam did not accept the Steam Guard code"
 	case "disk":

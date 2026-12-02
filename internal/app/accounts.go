@@ -174,7 +174,7 @@ func (a *App) SteamAccountAction(action string) error {
 		state = "network error; login status unknown"
 	}
 	a.steamAccountRecord(i.Path, account, state, false)
-	if windowErr != nil && (windowErr.Kind == "password" || windowErr.Kind == "guard") {
+	if windowErr != nil && (windowErr.Kind == "password" || windowErr.Kind == "password-untyped" || windowErr.Kind == "guard") {
 		return windowErr
 	}
 	return errors.New(state + "; sign in again to complete password and Steam Guard verification")
@@ -204,21 +204,43 @@ func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, don
 	}
 	// Closing the console with X can return a nonzero exit code even after
 	// authentication. The cached check decides whether login succeeded.
+	started := time.Now() // the real time the window was open, not the App's clock
 	stop := a.watchSteamPrompts(p, false)
 	werr := p.Wait()
-	onScreen := stop()
+	w := stop()
 	if errors.As(werr, &libraries) {
 		return nil, true, libraries
 	}
-	if onScreen != nil {
-		return onScreen, false, nil
+	refused = w.refused
+	if refused == nil {
+		tail := &logTail{path: log, off: off}
+		window := steamLogin{account: account}
+		for _, line := range append(tail.lines(), tail.partial) {
+			window.read(line)
+		}
+		refused = window.err
 	}
-	tail := &logTail{path: log, off: off}
-	window := steamLogin{account: account}
-	for _, line := range append(tail.lines(), tail.partial) {
-		window.read(line)
+	if refused != nil && refused.Kind == "password" && steamRefusedUntyped(w, time.Since(started)) {
+		refused = &DownloadError{Kind: "password-untyped", Line: refused.Line}
 	}
-	return window.err, false, nil
+	return refused, false, nil
+}
+
+// steamQuickClose: a sign-in window that closed sooner than this cannot have had a password
+// typed into it by the player.
+const steamQuickClose = 2 * time.Second
+
+// steamRefusedUntyped: Steam refused the password although nobody typed one (11 §3 "Password
+// prompt"). RimArcho typed none, and either its look at the window never saw the password
+// prompt, or, when it could not look, the window closed faster than a person types.
+func steamRefusedUntyped(w steamWatch, open time.Duration) bool {
+	if w.typed {
+		return false
+	}
+	if w.looked {
+		return !w.prompted
+	}
+	return open < steamQuickClose
 }
 
 // ErrExternalSteamCMDLogin refuses account actions on a SteamCMD RimArcho did not install

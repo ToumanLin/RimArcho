@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"sync"
 	"unicode/utf16"
@@ -22,6 +23,7 @@ var (
 	procFreeConsole        = kernel32Console.NewProc("FreeConsole")
 	procReadConsoleOutput  = kernel32Console.NewProc("ReadConsoleOutputCharacterW")
 	procWriteConsoleInputW = kernel32Console.NewProc("WriteConsoleInputW")
+	procGetConsoleOutputCP = kernel32Console.NewProc("GetConsoleOutputCP")
 )
 
 // consoleMu: attaching is process-wide, one console at a time.
@@ -29,6 +31,12 @@ var consoleMu sync.Mutex
 
 // errOwnConsole: this process has a console of its own; it is not given up.
 var errOwnConsole = errors.New("this process has its own console")
+
+// hasConsole: this process is attached to a console (GetConsoleOutputCP fails without one).
+func hasConsole() bool {
+	r, _, _ := procGetConsoleOutputCP.Call()
+	return r != 0
+}
 
 // inConsole runs f with SteamCMD's console (pid) as this process's console.
 func inConsole(pid uint32, shared bool, f func() error) error {
@@ -38,7 +46,9 @@ func inConsole(pid uint32, shared bool, f func() error) error {
 		return f()
 	}
 	if r, _, err := procAttachConsole.Call(uintptr(pid)); r == 0 {
-		if errors.Is(err, windows.ERROR_ACCESS_DENIED) {
+		// Denied also while pid is exiting, as when an updated SteamCMD hands its console to
+		// a child: only a console of this process's own ends the watch.
+		if errors.Is(err, windows.ERROR_ACCESS_DENIED) && hasConsole() {
 			return errOwnConsole
 		}
 		return err
@@ -130,13 +140,49 @@ func steamConsoleType(pid uint32, shared bool, s *SteamSecret) error {
 	})
 }
 
-// Pid is the console process's ID (steamPrompts attaches to its console).
+// Pid is a live process in the console (steamPrompts attaches to its console): the one
+// started while it runs, else another of its job, such as the updated SteamCMD it handed
+// the console to; 0 once none is left.
 func (p *consoleProcess) Pid() uint32 {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	if p.handle == 0 {
 		return 0
 	}
-	id, _ := windows.GetProcessId(p.handle)
-	return id
+	if ev, err := windows.WaitForSingleObject(p.handle, 0); err == nil && ev == uint32(windows.WAIT_TIMEOUT) || p.job == 0 {
+		id, _ := windows.GetProcessId(p.handle)
+		return id
+	}
+	// JOBOBJECT_BASIC_PROCESS_ID_LIST: two counts, then the IDs.
+	var list struct {
+		Assigned, Listed uint32
+		IDs              [16]uintptr
+	}
+	if err := windows.QueryInformationJobObject(p.job, windows.JobObjectBasicProcessIdList, uintptr(unsafe.Pointer(&list)), uint32(unsafe.Sizeof(list)), nil); err != nil && !errors.Is(err, windows.ERROR_MORE_DATA) {
+		return 0
+	}
+	// The console's host (conhost.exe, or OpenConsole.exe under Windows Terminal) is in the
+	// job too, with no console to attach to.
+	for _, id := range list.IDs[:min(int(list.Listed), len(list.IDs))] {
+		if !consoleHost(uint32(id)) {
+			return uint32(id)
+		}
+	}
+	return 0
+}
+
+// consoleHost: process id is a console host, or cannot be looked at.
+func consoleHost(id uint32) bool {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, id)
+	if err != nil {
+		return true
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]uint16, windows.MAX_LONG_PATH)
+	n := uint32(len(buf))
+	if windows.QueryFullProcessImageName(h, 0, &buf[0], &n) != nil {
+		return true
+	}
+	name := strings.ToLower(filepath.Base(windows.UTF16ToString(buf[:n])))
+	return name == "conhost.exe" || name == "openconsole.exe"
 }

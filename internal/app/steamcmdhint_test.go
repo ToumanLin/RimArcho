@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -90,6 +91,9 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 	for _, tc := range []struct {
 		name, window, want string
 	}{
+		// The window cannot be looked at here, so its time open decides: refused at once is
+		// before anyone could type (a 1.1.7 report); refused later is a password the player typed.
+		{"refused at once", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamRefusedUntyped},
 		{"password", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamPasswordRefused},
 		{"guard", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Two-factor code mismatch)\n", "Steam did not accept the Steam Guard code"},
 		{"closed", "Logging in user 'dummyPlayer' to Steam Public...\n", "login required; sign in again to complete password and Steam Guard verification"},
@@ -112,6 +116,9 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 					text = tc.window
 				}
 				return accountProc{func() error {
+					if console && tc.name == "password" {
+						time.Sleep(2100 * time.Millisecond) // the player types into the window
+					}
 					f, err := os.OpenFile(log, os.O_APPEND|os.O_WRONLY, 0o600)
 					if err != nil {
 						return err

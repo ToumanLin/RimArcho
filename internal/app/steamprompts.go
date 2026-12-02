@@ -11,20 +11,23 @@ import (
 // prompt"): when its cursor line asks for the password or a Steam Guard code, the App's
 // SteamCMDPrompter is asked and its answer typed into the console; a line asking to approve
 // the sign-in in the Steam Mobile app is passed on once. shared: SteamCMD uses this
-// process's console (the CLI), else its own (pid). stop ends the watch and returns a
-// password or Guard refusal SteamCMD's own window showed, if any.
-func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() *DownloadError) {
+// process's console (the CLI), else its own (pid, read again each look: SteamCMD may hand
+// its console to an updater child and exit). stop ends the watch and reports what it saw.
+func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() steamWatch) {
 	p := a.SteamCMDPrompter
-	var pid uint32
-	if pp, ok := proc.(interface{ Pid() uint32 }); ok {
-		pid = pp.Pid()
+	pp, _ := proc.(interface{ Pid() uint32 })
+	pid := func() uint32 {
+		if pp == nil {
+			return 0
+		}
+		return pp.Pid()
 	}
-	if p == nil || (!shared && pid == 0) {
-		return func() *DownloadError { return nil }
+	if p == nil || (!shared && pid() == 0) {
+		return func() steamWatch { return steamWatch{} }
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
-	var refused *DownloadError
+	var w steamWatch
 	go func() {
 		defer close(done)
 		poll := a.SteamCMDPoll
@@ -41,20 +44,26 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() *Do
 				return
 			case <-tick.C:
 			}
-			lines, y, err := steamConsoleRead(pid, shared)
+			id := pid()
+			if !shared && id == 0 {
+				continue
+			}
+			lines, y, err := steamConsoleRead(id, shared)
 			if errors.Is(err, errOwnConsole) {
 				return // the player types in the window, as with no prompter
 			}
 			if err != nil || len(lines) == 0 {
 				continue
 			}
+			w.looked = true
 			if !shared { // a console of its own holds only this run
 				login := steamLogin{}
 				for _, l := range lines {
 					login.read(l)
+					w.prompted = w.prompted || steamPromptKind(l) == "password"
 				}
 				if login.err != nil && (login.err.Kind == "password" || login.err.Kind == "guard") {
-					refused = login.err
+					w.refused = login.err
 				}
 			}
 			for _, l := range lines {
@@ -68,6 +77,7 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() *Do
 			if kind == "" {
 				continue
 			}
+			w.prompted = w.prompted || kind == "password"
 			// One answer per prompt: the same prompt stays on screen until SteamCMD reads it.
 			key := kind + "\x00" + strings.Join(lines[max(0, len(lines)-3):], "\n") + "\x00" + string(rune(y))
 			if answered[key] {
@@ -78,13 +88,23 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() *Do
 			if s.Empty() {
 				continue
 			}
-			_ = steamConsoleType(pid, shared, s)
+			if steamConsoleType(id, shared, s) == nil && kind == "password" {
+				w.typed = true
+			}
 			s.Wipe()
 		}
 	}()
-	return func() *DownloadError {
+	return func() steamWatch {
 		cancel()
 		<-done
-		return refused
+		return w
 	}
+}
+
+// steamWatch is what watchSteamPrompts saw of SteamCMD's console: refused, a password or
+// Guard refusal on its screen; looked, the screen was read at least once; prompted, it showed
+// the password prompt; typed, RimArcho typed a password into it.
+type steamWatch struct {
+	refused                 *DownloadError
+	looked, prompted, typed bool
 }

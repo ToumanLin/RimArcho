@@ -21,6 +21,11 @@ var SteamCMDPasswordHints = []string{
 }
 
 // SteamPasswordRefused is the failure text of a refused password: the hints again (#19).
+// SteamRefusedUntyped is the failure text when Steam refused the password although none was
+// typed: SteamCMD's window never showed its password prompt and RimArcho typed nothing, or it
+// closed faster than anyone can type (11 §3 "Password prompt").
+const SteamRefusedUntyped = "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback"
+
 const SteamPasswordRefused = "Steam did not accept the password. SteamCMD shows nothing while you type it: switch the input method to English, type the password (or right-click to paste it), then press Enter"
 
 // SteamCMDSignsIn reports whether SteamCMD signs in as account, so it may ask for the

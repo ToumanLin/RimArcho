@@ -28,6 +28,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -50,6 +51,24 @@ func main() {
 			fmt.Fprintln(log, "Cached credentials not found.")
 		}
 		return
+	}
+	mode, _ := os.ReadFile(filepath.Join(dir, "mode.txt"))
+	switch strings.TrimSpace(string(mode)) {
+	case "refuse-at-once": // Steam refuses before SteamCMD asks for anything
+		fmt.Println("Logging in user 'fixture-player' [U:1:0] to Steam Public...FAILED (Invalid Password)")
+		fmt.Fprintln(log, "Logging in user 'fixture-player' [U:1:0] to Steam Public...FAILED (Invalid Password)")
+		time.Sleep(2500 * time.Millisecond) // longer than anyone needs to type: only the screen tells
+		return
+	case "handoff": // an updated SteamCMD: the console goes to a child, the first one exits
+		if os.Args[len(os.Args)-1] != "-child" {
+			fmt.Println("Restarting steamcmd by request...")
+			c := exec.Command(exe, append(os.Args[1:], "-child")...)
+			c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+			if c.Start() != nil {
+				os.Exit(4)
+			}
+			return
+		}
 	}
 	in := bufio.NewReader(os.Stdin)
 	fmt.Println("Steam Console Client (c) Valve Corporation - version 0 (test stub)")
@@ -205,5 +224,45 @@ func TestSteamSecretNeverPrints(t *testing.T) {
 	s.Wipe()
 	if !s.Empty() {
 		t.Fatal("not wiped")
+	}
+}
+
+// A 1.1.7 report: Steam refusing the sign-in before SteamCMD asked for a password, while RimArcho typed
+// none, is not a wrong password the player typed: the window closed with nothing typed. And
+// an updated SteamCMD that hands its console to a child is still watched and waited for: the
+// password prompt is answered there and the sign-in completes (11 §3 "Password prompt").
+func TestSteamCMDRefusalWithoutTypingAndHandoff(t *testing.T) {
+	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
+	for _, tc := range []struct {
+		mode, want string
+		asked      []string
+	}{
+		{"refuse-at-once", app.SteamRefusedUntyped, nil},
+		{"handoff", "", []string{"password", "guard"}},
+	} {
+		t.Run(tc.mode, func(t *testing.T) {
+			e := testkit.New(t)
+			e.App.SteamCMDNoPath = true
+			dir := filepath.Join(e.App.LocalDir(), "steamcmd")
+			buildTypingStub(t, dir)
+			e.WriteFile(filepath.Join(dir, "mode.txt"), tc.mode)
+			e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+			p := &typingPrompter{password: fixturePassword}
+			e.App.SteamCMDPrompter = p
+			e.App.SteamCMDPoll = 50e6
+			err := e.App.SteamAccountAction("login")
+			switch {
+			case tc.want == "" && err != nil:
+				t.Fatalf("sign-in failed: %v", err)
+			case tc.want != "" && (err == nil || err.Error() != tc.want):
+				t.Fatalf("got %v, want %q", err, tc.want)
+			}
+			if tc.want == "" && !e.App.SteamAccountStatus().LoggedIn {
+				t.Fatal("not signed in")
+			}
+			if len(p.asked) != len(tc.asked) {
+				t.Fatalf("asked %v, want %v", p.asked, tc.asked)
+			}
+		})
 	}
 }

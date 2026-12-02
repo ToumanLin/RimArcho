@@ -42,6 +42,7 @@
   "Steam could not be reached": "не удалось связаться со Steam",
   "Steam did not accept the Steam Guard code": "Steam не принял код Steam Guard",
   "Steam did not accept the password. SteamCMD shows nothing while you type it: switch the input method to English, type the password (or right-click to paste it), then press Enter": "Steam не принял пароль. SteamCMD ничего не показывает при вводе: переключите раскладку на английскую, введите пароль (или вставьте правым щелчком) и нажмите Enter",
+  "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "окно SteamCMD закрылось раньше, чем был введён пароль: Steam сам отклонил вход (SteamCMD сообщил о неверном пароле, не спросив его). Попробуйте войти ещё раз; если это повторится, отправьте отзыв",
   "Steam does not have this branch (any more)": "в Steam нет (больше нет) этой ветки",
   "Steam has one at %s": "в Steam есть: %s",
   "SteamCMD account (optional)": "аккаунт SteamCMD (необязательно)",
