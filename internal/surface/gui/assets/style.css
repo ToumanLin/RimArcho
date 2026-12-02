@@ -662,6 +662,7 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .need-counts .num { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 600; line-height: 1.15; color: var(--fg); }
 .need-counts .nc-ic { display: inline-flex; }
 .need-counts .nc-ic svg { width: 14px; height: 14px; }
+@media (max-width: 1000px) { .need-counts { gap: 12px; } }
 .need-counts .lbl { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .need-counts .nc.quiet .num { color: var(--fg-2); font-weight: 500; }
 /* a group's name above its items; an item's own icon is its severity */
