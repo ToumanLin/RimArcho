@@ -397,7 +397,7 @@ Profile environments and their independent current plans follow 03 §6.4. The sa
    | RimCrow | RimArcho |
    | --- | --- |
    | Alias, note | Alias, note; do not overwrite differing existing values, report conflicts |
-   | Groups, tags | Tags; a group's colour becomes its tag's colour unless it is RimCrow's default white or the tag already has one |
+   | Groups, tags | Tags, a Mod's groups before its tags (so the list editor puts it under its group, 16 §2.5); a group's colour becomes its tag's colour unless it is RimCrow's default white or the tag already has one. The groups that reach a Mod here are pinned (16 §3.8) in RimCrow's order (`sort_index`, then `group_id`) after the tags already pinned; one pinned already keeps its place |
    | sign_color (a Mod's colour mark) | A tag `RimCrow colour #rrggbb` with that colour (§6.4) |
    | ignored_issues (any) | A tag `RimCrow: ignored warnings` (§6.4); the issue IDs themselves are RimCrow's and are not kept |
    | Interlock | `attach` rule |
@@ -408,7 +408,7 @@ Profile environments and their independent current plans follow 03 §6.4. The sa
 
 5. **Disabled** RimCrow user rules are left out unless `--include-disabled-rules` is given; importing them silently would change sorting.
 6. Report the mapped counts (by path or packageId), imported, already existing and conflicting; list every unmapped or conflicting item, and the count of resources disabled in RimCrow. Count the directories that have only About.xml.disabled, by source, with what to do (rename them back, or enable them again in RimCrow, then `archo scan`; or unsubscribe or delete them; RimArcho's handling: 09 §5).
-7. Running it again gives the same result: identical values are skipped, and rules are deduplicated by kind + Lineage. RimCrow's log tables are not imported.
+7. Running it again gives the same result: identical values are skipped, and rules are deduplicated by kind + Lineage. A Mod's tags that are already there keep their order, and a group the player unpinned since is pinned again at the end. RimCrow's log tables are not imported.
 8. `--dry-run` only reports and writes nothing. By default 6 details per category; `--all` shows all.
 
 The Import page's tree (§6.5; 16 §2.18) selects which RimCrow profiles become Game Configs (03 §6.5), and which kinds of player data and rules come over. Unconfigured profiles remain visible and skipped.

@@ -178,7 +178,7 @@ func TestImportRimCrow(t *testing.T) {
 	if out := e.MustRun("mod", "ws:3000000003"); !strings.Contains(out, "RimCrow: ignored warnings") {
 		t.Fatalf("ignored issues tag:\n%s", out)
 	}
-	if out := e.MustRun("mod", "ws:3000000002"); !strings.Contains(out, "alias: Alpha (main) (About.xml name: Alpha)") || !strings.Contains(out, "tags: combat, Weapons") || !strings.Contains(out, "note: keep this one") {
+	if out := e.MustRun("mod", "ws:3000000002"); !strings.Contains(out, "alias: Alpha (main) (About.xml name: Alpha)") || !strings.Contains(out, "tags: Weapons, combat") || !strings.Contains(out, "note: keep this one") {
 		t.Fatalf("alias/tags/note on the workshop Alpha:\n%s", out)
 	}
 	if out := e.MustRun("list", "--filter", "tag:ui"); !strings.Contains(out, "Beta") || strings.Contains(out, "Alpha") {
@@ -198,6 +198,54 @@ func TestImportRimCrow(t *testing.T) {
 	}
 	if ents, _ := filepath.Glob(filepath.Join(e.Home, "rimcrow-*")); len(ents) > 0 {
 		t.Fatalf("temp copies left behind: %v", ents)
+	}
+}
+
+// Player report (2026-12): RimCrow's groups keep RimCrow's order in the list editor and the
+// Tag manager (pinned after the tags already pinned, 07 §6.2), and a Mod sits under its group,
+// not under one of its RimCrow tags (its groups come first, 16 §2.5).
+func TestImportRimCrowGroupOrder(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddWorkshop("3000000002", testkit.Sample("tester.alpha", "Alpha"))
+	e.AddWorkshop("3000000003", testkit.Sample("tester.beta", "Beta"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Gamma"), testkit.Sample("tester.gamma", "Gamma"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("config", "set", "tags.pinned", "RimWorld,Weapons")
+	dbPath := filepath.Join(e.Root, "RimCrow", "mod_manager.db")
+	os.MkdirAll(filepath.Dir(dbPath), 0o755)
+	// RimCrow's order is sort_index, not group_id or name; Empty has no Mod here
+	rimcrowDB(t, dbPath,
+		`INSERT INTO usermoddata VALUES ('tester.alpha',NULL,NULL,'["combat"]',NULL,NULL,NULL,'[]'), ('tester.beta',NULL,NULL,'["zz"]',NULL,NULL,NULL,'[]')`,
+		`INSERT INTO groupdata VALUES ('g1','Weapons','#ffffff',2,1), ('g2','UI','#ffffff',0,1), ('g3','Apparel','#ffffff',1,1), ('g4','Empty','#ffffff',3,1)`,
+		`INSERT INTO groupmod VALUES ('g1','tester.alpha',0), ('g3','tester.beta',0), ('g2','tester.gamma',0)`)
+	if _, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: dbPath, DryRun: true}); err != nil {
+		t.Fatal(err)
+	}
+	if v := e.App.Store.Meta("cfg:tags.pinned"); v != "RimWorld,Weapons" {
+		t.Fatalf("a dry run pinned: %q", v)
+	}
+	e.MustRun("import", "rimcrow", "--db", dbPath)
+	if v := e.App.Store.Meta("cfg:tags.pinned"); v != "RimWorld,Weapons,UI,Apparel" {
+		t.Fatalf("pinned after the import: %q", v)
+	}
+	if out := e.MustRun("mod", "ws:3000000002"); !strings.Contains(out, "tags: Weapons, combat") {
+		t.Fatalf("the group comes before the tag:\n%s", out)
+	}
+	if out := e.MustRun("mod", "ws:3000000003"); !strings.Contains(out, "tags: Apparel, zz") {
+		t.Fatalf("the group comes before the tag:\n%s", out)
+	}
+	// a group no Mod here is in becomes no tag
+	if out := e.MustRun("tag", "list"); strings.Contains(out, "Empty") {
+		t.Fatalf("an empty group became a tag:\n%s", out)
+	}
+	// unpinned by the player, then imported again: pinned again at the end, in RimCrow's order
+	e.MustRun("config", "set", "tags.pinned", "Apparel")
+	e.MustRun("import", "rimcrow", "--db", dbPath)
+	if v := e.App.Store.Meta("cfg:tags.pinned"); v != "Apparel,UI,Weapons" {
+		t.Fatalf("pinned after a second import: %q", v)
 	}
 }
 

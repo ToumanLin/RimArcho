@@ -188,6 +188,8 @@ type crowImport struct {
 	mods       map[string]*crowMod // packageId → per-mod data
 	interlocks []string
 	groupColor map[string]string // group name → its colour (RimCrow's default white left out)
+	groupOrder []string          // group names in RimCrow's order, each once
+	groupUsed  map[string]bool   // lower-case group names given to at least one mapped Mod
 	existing   []*store.UserRule
 }
 
@@ -234,6 +236,9 @@ func (a *App) ImportRimCrow(opt RimCrowOptions) (*RimCrowReport, error) {
 		return nil, err
 	}
 	if err := ci.applyModData(); err != nil {
+		return nil, err
+	}
+	if err := ci.pinGroups(); err != nil {
 		return nil, err
 	}
 
@@ -410,20 +415,29 @@ func (ci *crowImport) addUserModData(id, alias, note, tags, color, typ, ign, loc
 	}
 }
 
-// readGroups reads RimCrow's groups, their colours and their members.
+// readGroups reads RimCrow's groups in RimCrow's own order (sort_index, then group_id, as
+// RimCrow lists them), their colours and their members.
 func (ci *crowImport) readGroups() error {
 	groups := map[string]string{}
 	ci.groupColor = map[string]string{}
-	rows, err := ci.db.Query(`SELECT group_id, name, coalesce(color,'') FROM groupdata`)
+	ci.groupUsed = map[string]bool{}
+	rows, err := ci.db.Query(`SELECT group_id, name, coalesce(color,'') FROM groupdata ORDER BY sort_index, group_id`)
+	if err != nil { // a database from before RimCrow kept an order
+		rows, err = ci.db.Query(`SELECT group_id, name, coalesce(color,'') FROM groupdata ORDER BY group_id`)
+	}
 	if err != nil {
 		return err
 	}
 	for rows.Next() {
 		var id, name, color string
 		rows.Scan(&id, &name, &color)
-		groups[id] = strings.TrimSpace(name)
+		name = strings.TrimSpace(name)
+		groups[id] = name
+		if name != "" && !containsFold(ci.groupOrder, name) {
+			ci.groupOrder = append(ci.groupOrder, name)
+		}
 		if hex := managerHex(color); hex != "" && hex != "#ffffff" {
-			ci.groupColor[strings.TrimSpace(name)] = hex
+			ci.groupColor[name] = hex
 		}
 	}
 	rows.Close()
@@ -443,6 +457,27 @@ func (ci *crowImport) readGroups() error {
 	}
 	rows.Close()
 	return nil
+}
+
+// pinGroups pins the groups that reached a Mod here, in RimCrow's order, after the tags
+// already pinned (16 §3.8): the list editor's groups and the Tag manager then keep RimCrow's
+// order. A group pinned already keeps its place; nothing changes, nothing is written.
+func (ci *crowImport) pinGroups() error {
+	if ci.opt.DryRun || !ci.want(PartGroups) {
+		return nil
+	}
+	pinned := ci.a.pinnedTags()
+	added := false
+	for _, g := range ci.groupOrder {
+		if ci.groupUsed[strings.ToLower(g)] && !containsFold(pinned, g) {
+			pinned = append(pinned, g)
+			added = true
+		}
+	}
+	if !added {
+		return nil
+	}
+	return ci.a.Store.SetMeta("cfg:tags.pinned", strings.Join(pinned, ","))
 }
 
 // applyModData maps each RimCrow mod onto a lineage and brings over its data, in
@@ -503,16 +538,19 @@ func (ci *crowImport) applyMod(pkg, lin string, cm *crowMod, cur *store.PlayerDa
 	if cm.note != "" && cur.Note == "" {
 		cur.Note = cm.note
 	}
-	for _, t := range cm.tags {
-		if err := tagger.add(PartTags, lin, cur, t); err != nil {
-			return err
-		}
-	}
+	// groups before tags: a Mod sits under its first tag in the list editor (16 §2.5), and
+	// that is its RimCrow group
 	for _, t := range cm.groups {
 		if err := tagger.add(PartGroups, lin, cur, t); err != nil {
 			return err
 		}
+		ci.groupUsed[strings.ToLower(strings.TrimSpace(t))] = true
 		if err := tagger.color(t, ci.groupColor[strings.TrimSpace(t)]); err != nil {
+			return err
+		}
+	}
+	for _, t := range cm.tags {
+		if err := tagger.add(PartTags, lin, cur, t); err != nil {
 			return err
 		}
 	}

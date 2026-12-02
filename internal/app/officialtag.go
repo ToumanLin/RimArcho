@@ -1,6 +1,10 @@
 package app
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
+)
 
 // OfficialTag is the tag Core and the DLCs get by default, kept on top (16 §3.8). It is the
 // game's name, the same in every language.
@@ -46,4 +50,20 @@ func pinnedHas(list, tag string) bool {
 		}
 	}
 	return false
+}
+
+// pinnedTags is config tags.pinned as it applies: the stored list, or the display
+// language's preset while none is stored (cmds.PinnedTagList).
+func (a *App) pinnedTags() []string {
+	v := a.Store.Meta("cfg:tags.pinned")
+	if v == "" {
+		v = l10ndata.DefaultPinnedTags(l10ndata.ResolveLang(a.Store.Meta("cfg:ui.lang")))
+	}
+	var out []string
+	for _, t := range strings.FieldsFunc(v, func(r rune) bool { return r == ',' || r == 0xff0c }) {
+		if t = strings.TrimSpace(t); t != "" {
+			out = append(out, t)
+		}
+	}
+	return out
 }
