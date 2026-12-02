@@ -31,7 +31,7 @@ test('all three surfaces separate a quiet why control from the three equal answe
     const context = createContext({ el, box, pinned: true, reasonsOf: () => [item],
       runNeed: (it, a) => calls.push(a), needWrite: (a) => a.kind === 'answer' ? 'answer' : '', hide() {},
       archo: {}, T: (s) => s, Tf: (s) => s, N: { cur: [0, 0], open: new Set(), ask: null, data: { items: [] } }, markNeeds() {},
-      SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1], icon: {}, visTip: (n) => n, focusButtons() {},
+      SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1], SEC_ICON: ["err", "warnFill", "warn", "hint"], SEC_HIC: ["err", "warn", "soft", "quiet"], icon: {}, visTip: (n) => n, focusButtons() {},
       // Can it run's card (screens.js): the cursor, done lines and the other column
       setCur() {}, snapshot() {}, doAction() {}, jumpTo() {}, linkBlock: () => el('div'), confirmRow: () => el('div'),
       statusIcon: () => '', subject: () => '', actionWrite: (a) => a.kind === 'answer' ? 'answer' : '',

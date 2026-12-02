@@ -11,7 +11,7 @@ import { factText, S, $, el, api, T, Tf, errText, say, cur, slideThumb, keyCaps 
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
-import { archoMode, archoWait, archoSpot, tipLine, ARCHO_PAGE } from "./archo.js";
+import { archoMode, archoWait, archoSpot, tipLine } from "./archo.js";
 import * as pop from "./popups.js";
 import { bgSection } from "./bg.js";
 import { appearanceControl } from "./appearance.js";
@@ -400,9 +400,10 @@ function moveIn(curIdx, n, k) {
 // are the rail's last block.
 const SEC_START = 0, SEC_BEFORE = 1, SEC_HINT = 3, SEC_RUN = 4;
 const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing"];
-// the four groups' icons and their colours (16 §2.4, §7): red ⊗ cannot start, the filled ▲
-// handle before launch, the outline ▲ in a quieter amber may cause errors, a grey ⓘ worth
-// knowing. SEC_STATUS: an item's status that its group's icon already says.
+// the four groups' icons and their colours (16 §2.4, §7), on each item and in the summary's
+// counts, never on a group's heading: red ⊗ cannot start, the filled ▲ handle before launch,
+// the outline ▲ in a quieter amber may cause errors, a grey ⓘ worth knowing. SEC_STATUS: the
+// item status a group's icon stands for; an item with another status keeps its own icon.
 const SEC_ICON = ["err", "warnFill", "warn", "hint"];
 const SEC_HIC = ["err", "warn", "soft", "quiet"];
 const SEC_STATUS = [4, 2, 2, -1];
@@ -691,10 +692,11 @@ function needsFace(d) {
   return d.never ? "neutral" : "thumbsup";
 }
 
-// needsArcho stands Archo in the summary card's figure slot (16 §7.1 "Placements"), 176 px,
-// at its bottom edge. The card holds no control, so nothing clickable lies under her head. A
-// redraw (every live poll while the game runs) puts the same slot back in the new card.
-const NEEDS_ARCHO = ARCHO_PAGE;
+// needsArcho stands Archo in the summary card's figure slot (16 §7.1 "Placements"), 160 px,
+// at its bottom edge, above the page's other layers: taller than the card, her head rises past
+// its top. The card holds no control, so nothing clickable lies under her head. A redraw
+// (every live poll while the game runs) puts the same slot back in the new card.
+const NEEDS_ARCHO = 160;
 function needsArcho(face, fig) {
   const s = archoSpot("needs", { size: NEEDS_ARCHO, calm: ["neutral", "smug", "wink", "smirk", "sleepy"] });
   s.stand(fig, face, face === "thumbsup" || face === "neutral");
@@ -761,9 +763,9 @@ function drawNeeds() {
   needSplit(grid, left, vs);
   // Every card of the page has one format (16 §2.4): a heading (number, icon, name, count,
   // and on the right what it is about) and a body of rows that start at the heading's left
-  // edge. The four groups are four such cards, drawn only when they hold items; the two
-  // uncounted ones are shut until their heading is clicked.
-  for (let si = SEC_START; si <= SEC_HINT; si++) { const g = groupCard(d, si); if (g) lbox.append(g); }
+  // edge. The four groups are four such cards, always there (an empty one is its heading
+  // alone); the two uncounted ones are shut until their heading is clicked.
+  for (let si = SEC_START; si <= SEC_HINT; si++) lbox.append(groupCard(d, si));
   // under the list, what changed in the Mods (on the left, as the rail's blocks always there)
   lbox.append(updatesBlock(N.rail));
   // a question whose item is gone (resolved by a refresh) is no question: enter must not run it
@@ -864,16 +866,23 @@ function needHead(kind, text, meta = "", cls = kind) {
   return h;
 }
 
-// groupCard: one of the four groups as a card (16 §2.4): the heading every card has, with the
-// group's icon and how many items it holds, then its items, each one line. An empty group has
-// no card (null). The two uncounted groups are shut until the heading (or m) opens them both.
+// groupCard: one of the four groups as a card (16 §2.4): the heading every card has, its name
+// and how many items it holds (no icon: each item carries the group's), then its items, each one
+// line. An empty group keeps its card, so the cards keep their places and numbers between
+// states, as its heading alone: no icon, no count and no body. The two uncounted groups are shut until the heading (or
+// m) opens them both.
 function groupCard(d, si) {
   const all = listed(d).filter((x) => x.section === si);
-  if (!all.length) return null;
+  if (!all.length) {
+    const sec = el("section", "card need-card need-group need-none");
+    sec.dataset.section = String(si);
+    sec.append(needHead("", T(SECTIONS[si])));
+    return sec;
+  }
   const fold = si > SEC_BEFORE;
   const sec = el("section", "card need-card need-group" + (fold ? " need-fold" : ""));
   sec.dataset.section = String(si);
-  const h = needHead(SEC_ICON[si], T(SECTIONS[si]), "", SEC_HIC[si]);
+  const h = needHead("", T(SECTIONS[si]));
   const n = el("span", "n num", String(all.length));
   h.querySelector(".t").after(n);
   if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
@@ -1065,13 +1074,13 @@ function needCard(it, ci, i) {
   row.dataset.id = it.id || "";
   const top = el("div", "top");
   const body = el("div", "body");
-  // the group's heading carries its icon: an item shows one only when its status differs
-  if (SEC_STATUS[it.section] === it.status) row.classList.add("no-ic");
-  else {
-    const ic = el("span", "need-ic");
-    ic.innerHTML = statusIcon(it.status);
-    top.append(ic);
-  }
+  // the item carries its group's icon in the group's colour; another status keeps its own icon
+  const ic = el("span", "need-ic");
+  if (SEC_STATUS[it.section] === it.status) {
+    ic.className = "need-ic sev " + SEC_HIC[it.section];
+    ic.innerHTML = icon[SEC_ICON[it.section]] || "";
+  } else ic.innerHTML = statusIcon(it.status);
+  top.append(ic);
   if (it.bars?.length) {
     // RAM / VRAM drawn (16 §7 principle 9): each bar is named by its sentence; what else
     // the item says stays text

@@ -159,8 +159,11 @@ test("the head's list pill shows a list opened over the current one", async () =
   const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
   assert.equal(verdict(), "ready to play");
   assert.ok(lead.classList.contains("ok"));
-  // nothing to show: no group card at all, and the counts row is there, empty
-  assert.equal(screen.querySelectorAll(".need-group").length, 0);
+  // nothing to show: the four group cards are there as their headings alone (no count, no
+  // body), and the counts row is there, empty
+  const heads = () => screen.querySelectorAll(".need-group").map((g) => g.querySelector("h2 .t").textContent + (g.querySelector("h2 .n")?.textContent || "") + (g.classList.contains("need-none") ? " empty" : ""));
+  assert.deepEqual(heads(), ["cannot start empty", "handle before launch empty", "may cause errors empty", "worth knowing empty"]);
+  assert.ok(screen.querySelectorAll(".need-none").every((g) => g.children.length === 1 && !g.querySelector("h2 .need-hic")));
   assert.equal(screen.querySelector(".need-summary .need-counts").children.length, 0);
   // opened here while r11 is current: amber, and its tooltip names r11
   S.shell = { plans: [{ ...r11, current: true }, { ...def, open: true }], plan: { ...def, open: true }, current: { ...r11, current: true } };
@@ -178,7 +181,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   items = [...items, { id: "y", section: 0, status: 4, title: "Beta is missing", counted: true, actions: [] }];
   await screens.needs(true);
   assert.equal(verdict(), "won't start: a missing Mod, and 1 more");
-  assert.equal(screen.querySelectorAll(".need-group").length, 1, "only the group with items has a card");
+  assert.deepEqual(heads(), ["cannot start2", "handle before launch empty", "may cause errors empty", "worth knowing empty"], "every group keeps its card; only the one with items counts");
   items = items.slice(0, 1);
   await screens.needs(true);
   assert.equal(chip().textContent, "default");
@@ -259,8 +262,10 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(verdict(), "won't start: Alpha needs Beta");
   // the summary counts the groups, then the Mods changed and the updates waiting
   const counts = () => screen.querySelector(".need-summary .need-counts").querySelectorAll(".nc").map((c) => c.textContent);
-  // the group's heading carries its icon: an item whose status it says shows none
-  assert.equal(screen.querySelector('.need[data-id="inc"] .need-ic'), null);
+  // the group's icon is on its items, not on its heading; another status keeps its own icon
+  assert.ok(groups().every((g) => !g.querySelector("h2 .need-hic")));
+  assert.equal(screen.querySelector('.need[data-id="inc"] .need-ic').className, "need-ic sev warn");
+  assert.equal(screen.querySelector('.need[data-id="dep"] .need-ic').className, "need-ic");
   // one line: the last run's count and the first action; a choice says choose
   const dep = screen.querySelector('.need[data-id="dep"]'), inc = screen.querySelector('.need[data-id="inc"]');
   assert.equal(dep.querySelector(".need-src.log .num").textContent, "×7");
