@@ -246,7 +246,6 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	ph.Add("read", lap())
 	in.Progress, in.CPU = progress, processCPU
-	in.InactiveLater = true // the disabled Mods' Defs are read beside the rest (05 §3)
 	cache := a.assemblyCache()
 	if cache != nil {
 		in.Assemblies = cache
@@ -275,10 +274,6 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
 	}
 	ph.Add("security", lap())
-	// The disabled Mods' Def facts, read beside the patch and Harmony layers and the
-	// security scan: saved with the run. The wait is the defs phase's (DefTimes.Waited).
-	waited := out.FinishInactive()
-	lap()
 	ws := map[string]string{}
 	for _, m := range st.Ix.Mods {
 		if id := m.WorkshopID(); id != "" {
@@ -294,8 +289,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	ph.Add("defs", out.Stats.DefsMs)
 	ph.Add("patches", out.Stats.PatchMs)
 	ph.Add("harmony", out.Stats.HarmonyMs)
-	// run is the analysis alone: the wait after the security scan is not in it
-	if rest := run - (out.Stats.DefsMs - waited.Milliseconds()) - out.Stats.PatchMs - out.Stats.HarmonyMs; rest > 0 {
+	if rest := run - out.Stats.DefsMs - out.Stats.PatchMs - out.Stats.HarmonyMs; rest > 0 {
 		ph.Add("cache", rest)
 	}
 	in = analyze.Input{} // release the declarations before writing

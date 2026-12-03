@@ -2,7 +2,6 @@ package analyze
 
 import (
 	"encoding/json"
-	"fmt"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -30,16 +29,34 @@ func outputJSON(t *testing.T, out *Output) string {
 	return string(b)
 }
 
-// With InactiveLater, a reason that needs a disabled Mod's Defs waits for them inside Run,
-// and once FinishInactive has run, the output is the one Run gives without it.
-func TestInactiveLaterSameOutput(t *testing.T) {
+// The output does not depend on when the disabled Mods' job ends: done before the Patch
+// layer (as when the Def phase read them, before 1.1.9), or late, with a reason waiting
+// for a disabled Mod's Defs (target-inactive) and the rest at the end of Run.
+func TestInactiveJobSameOutput(t *testing.T) {
 	f := newFixture(t)
-	want, err := Run(f.in)
+	in := f.in
+	in.testInactiveFirst = true
+	want, err := Run(in)
 	if err != nil {
 		t.Fatal(err)
 	}
-	in := f.in
-	in.InactiveLater = true
+	release := make(chan struct{})
+	in = f.in
+	in.read = func(path string, now func() time.Time) fileRead {
+		if strings.Contains(filepath.ToSlash(path), "/modx/") {
+			<-release // the disabled Mod's file: read only once the Patch layer runs
+		}
+		return timedRead(path, now)
+	}
+	in.Progress = func(l string) {
+		if strings.HasPrefix(l, "patches: ") && strings.Contains(l, "operations") && strings.Contains(l, "/") {
+			select {
+			case <-release:
+			default:
+				close(release)
+			}
+		}
+	}
 	got, err := Run(in)
 	if err != nil {
 		t.Fatal(err)
@@ -47,30 +64,33 @@ func TestInactiveLaterSameOutput(t *testing.T) {
 	if p := patchBySeq(got, "modb", 2); p == nil || !strings.Contains(strings.Join(p.Reasons, " "), ReasonTargetInactive) {
 		t.Fatalf("the reason did not wait for the disabled Mod's Defs: %+v", p)
 	}
-	if _, ok := got.NewDefs["modx"]; ok {
-		t.Error("the disabled Mod's facts are in the output before FinishInactive")
-	}
-	got.FinishInactive()
-	got.FinishInactive() // again: nothing
 	if a, b := outputJSON(t, want), outputJSON(t, got); a != b {
-		t.Errorf("output differs\nRun:\n%s\nInactiveLater:\n%s", a, b)
+		t.Errorf("output differs\nfirst:\n%s\nlate:\n%s", a, b)
 	}
-	if got.Stats.DefTimes.Lookups != want.Stats.DefTimes.Lookups || got.Stats.CachedMods != want.Stats.CachedMods {
-		t.Errorf("lookups %d / %d", got.Stats.DefTimes.Lookups, want.Stats.DefTimes.Lookups)
+	if got.Stats.DefTimes.Lookups != want.Stats.DefTimes.Lookups || got.Stats.CachedMods != want.Stats.CachedMods || len(got.NewDefs["modx"]) != 1 {
+		t.Errorf("lookups %d / %d, modx %v", got.Stats.DefTimes.Lookups, want.Stats.DefTimes.Lookups, got.NewDefs["modx"])
 	}
 }
 
-// Without a failed operation that needs them, Run returns while the disabled Mods' files
-// are still being read; FinishInactive waits for them and counts the wait in the Def phase.
-func TestInactiveLaterDoesNotWait(t *testing.T) {
+// The Patch layer runs while the disabled Mods' files are still being read; Run waits for
+// them before it returns and counts the wait in the Def phase.
+func TestInactiveJobBesidePatches(t *testing.T) {
 	mods := defLibrary(t, 3)
+	write(t, filepath.Join(mods[0].Dir, "Patches", "P.xml"), patch(`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="T0"]</xpath><value><a/></value></Operation>`))
 	release := make(chan struct{})
-	in := Input{Mods: mods, MM: "1.6", InactiveLater: true,
+	var patched atomic.Bool
+	in := Input{Mods: mods, MM: "1.6",
 		read: func(path string, now func() time.Time) fileRead {
 			if !strings.Contains(filepath.ToSlash(path), "/p/") {
-				<-release // a disabled Mod's file: held until the test lets it go
+				<-release // a disabled Mod's file: held until the patches have run
 			}
 			return timedRead(path, now)
+		},
+		Progress: func(l string) {
+			if strings.HasPrefix(l, "patches: 1/1") {
+				patched.Store(true)
+				go func() { time.Sleep(50 * time.Millisecond); close(release) }()
+			}
 		}}
 	done := make(chan *Output)
 	go func() {
@@ -83,32 +103,38 @@ func TestInactiveLaterDoesNotWait(t *testing.T) {
 	var out *Output
 	select {
 	case out = <-done:
-	case <-time.After(10 * time.Second):
+	case <-time.After(20 * time.Second):
 		close(release)
-		t.Fatal("Run waited for the disabled Mods' files")
+		t.Fatal("the Patch layer waited for the disabled Mods' files")
 	}
-	if len(out.NewDefs["q"])+len(out.NewDefs["r"]) != 0 || out.Stats.DefTimes.Disabled != nil {
-		t.Error("disabled facts before they were read")
-	}
-	go func() { time.Sleep(50 * time.Millisecond); close(release) }()
-	w := out.FinishInactive()
 	d := out.Stats.DefTimes
-	if len(out.NewDefs["q"]) != 1 || len(out.NewDefs["r"]) != 1 || d.Disabled == nil || d.Disabled.Files != 2 {
-		t.Errorf("after FinishInactive: %v %+v", out.NewDefs, d.Disabled)
+	if !patched.Load() || len(out.NewDefs["q"]) != 1 || len(out.NewDefs["r"]) != 1 || d.Disabled == nil || d.Disabled.Files != 2 {
+		t.Errorf("patched %v, %v %+v", patched.Load(), out.NewDefs, d.Disabled)
 	}
-	if w < 40*time.Millisecond || d.Waited != w || out.Stats.DefsMs != d.Total.Milliseconds() || d.Total < w {
-		t.Errorf("waited %v, DefTimes %+v", w, d)
+	if d.Waited < 40*time.Millisecond || out.Stats.DefsMs != d.Total.Milliseconds() || d.Total < d.Waited {
+		t.Errorf("DefTimes %+v", d)
 	}
 }
 
 // The files are opened by more readers than there are parsing workers, never more than
-// Readers at once, and in the same order for the builder.
-func TestReadersOutnumberWorkers(t *testing.T) {
+// Readers at once over every pipeline of the run (the disabled Mods' job and the Patch
+// layer's together), and in the same order for the builder.
+func TestReadersShareOneBudget(t *testing.T) {
 	const n = 64
-	mods := defLibrary(t, n)
+	mods := defLibrary(t, 4)
+	root := filepath.Dir(mods[0].Dir)
+	for i := range n {
+		write(t, filepath.Join(mods[0].Dir, "Patches", "P"+strings.Repeat("x", i%7)+string(rune('a'+i%26))+string(rune('a'+i/26))+".xml"),
+			patch(`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="T0"]</xpath><value><a/></value></Operation>`))
+	}
+	for i := range n {
+		m := &Mod{Instance: "off" + string(rune('a'+i%26)) + string(rune('a'+i/26)), Pkg: "test.off", Name: "off", Dir: filepath.Join(root, "off", string(rune('a'+i%26))+string(rune('a'+i/26))), SnapHash: []byte{byte(i)}}
+		write(t, filepath.Join(m.Dir, "Defs", "D.xml"), defs(`<ThingDef><defName>D</defName></ThingDef>`))
+		mods = append(mods, m)
+	}
 	var cur, peak atomic.Int32
 	var mu sync.Mutex
-	in := Input{Mods: mods[:1], MM: "1.6", Workers: 2, Readers: 8,
+	in := Input{Mods: mods, MM: "1.6", Workers: 2, Readers: 6,
 		read: func(path string, now func() time.Time) fileRead {
 			c := cur.Add(1)
 			mu.Lock()
@@ -122,20 +148,34 @@ func TestReadersOutnumberWorkers(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := peak.Load(); p <= 2 || p > 8 {
-		t.Errorf("%d reads at once with 2 workers and 8 readers", p)
+	if p := peak.Load(); p <= 2 || p > 6 {
+		t.Errorf("%d reads at once with 2 workers and 6 readers", p)
 	}
 	fs := out.NewDefs["p"]
-	if len(fs) != n {
-		t.Fatalf("%d defs", len(fs))
-	}
-	// the builder adds files in path order: 0.xml, 1.xml, 10.xml …
-	for i := 1; i < n; i++ {
+	for i := 1; i < len(fs); i++ {
 		if fs[i-1].File >= fs[i].File {
 			t.Fatalf("files out of order: %s before %s", fs[i-1].File, fs[i].File)
 		}
 	}
-	if got := fmt.Sprint(out.Stats.DefTimes.Enabled.Files); got != fmt.Sprint(n) {
-		t.Errorf("files %s", got)
+	if out.Stats.PatchFiles != n || out.Stats.DefTimes.Disabled == nil || out.Stats.DefTimes.Disabled.Files != n+2 {
+		t.Errorf("patch files %d, disabled %+v", out.Stats.PatchFiles, out.Stats.DefTimes.Disabled)
+	}
+}
+
+// The builder's clock starts before any reader runs: a read that moves the clock is in the
+// builder's wait, never before it (TestDefTimesSteps failed about once in 200 runs). A
+// guard only: the old order failed here only when the scheduler ran a reader first.
+func TestBuilderClockStartsFirst(t *testing.T) {
+	for range 50 {
+		c := &testClock{t: time.Unix(1000, 0)}
+		in := Input{Mods: defLibrary(t, 1)[:1], MM: "1.6", Workers: 4, now: c.now,
+			read: func(path string, now func() time.Time) fileRead {
+				c.add(time.Second)
+				return timedRead(path, now)
+			}}
+		d := mustRun(t, in).DefTimes
+		if d.Enabled.Wait+d.Enabled.Build != d.Files || d.Files != time.Second {
+			t.Fatalf("files %v, wait %v + build %v", d.Files, d.Enabled.Wait, d.Enabled.Build)
+		}
 	}
 }

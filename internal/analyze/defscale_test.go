@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/metrics"
 	"sort"
 	"strconv"
 	"strings"
@@ -113,21 +115,31 @@ func TestDefPhaseScale(t *testing.T) {
 		var walls, defsMs []time.Duration
 		var last DefTimes
 		var later string
+		var peaks []uint64
 		for range rounds {
 			in := Input{Mods: mods, MM: "1.6", Workers: 4, read: read,
 				Cached: func(inst, _ string) ([]DefFact, bool) {
 					if strings.HasPrefix(inst, "c") {
-						return cachedFacts, true
+						fs := make([]DefFact, 40) // its own, as the store returns
+						for k := range fs {
+							fs[k] = cachedFacts[0]
+							fs[k].DefName = fmt.Sprintf("%s_%d", inst, k)
+						}
+						return fs, true
 					}
 					return nil, false
 				}}
 			setBenchReaders(&in, readers)
+			runtime.GC()
+			stop, peak := samplePeak()
 			t0 := time.Now()
 			out, err := Run(in)
 			if err != nil {
 				t.Fatal(err)
 			}
 			walls = append(walls, time.Since(t0))
+			peaks = append(peaks, stop()/(1<<20))
+			_ = peak
 			later = benchFinish(out, walls[len(walls)-1])
 			defsMs = append(defsMs, time.Duration(out.Stats.DefsMs)*time.Millisecond)
 			last = out.Stats.DefTimes
@@ -138,12 +150,12 @@ func TestDefPhaseScale(t *testing.T) {
 		if last.Disabled != nil {
 			dis = *last.Disabled
 		}
-		t.Logf("DEFS shape=%s delay=%v readers=%d run median %v (%v–%v) defs median %v (%v–%v) | enabled files %d wait %v open %v parse %v | disabled files %d wait %v open %v | steps files %v disabled_files %v%s",
+		t.Logf("DEFS shape=%s delay=%v readers=%d run median %v (%v–%v) defs median %v (%v–%v) | enabled files %d wait %v open %v parse %v | disabled files %d wait %v open %v | steps files %v disabled_files %v | peak heap MiB %v%s",
 			sh.name, delay, readers, walls[len(walls)/2].Round(time.Millisecond), walls[0].Round(time.Millisecond), walls[len(walls)-1].Round(time.Millisecond),
 			defsMs[len(defsMs)/2], defsMs[0], defsMs[len(defsMs)-1],
 			last.Enabled.Files, last.Enabled.Wait.Round(time.Millisecond), last.Enabled.Open.Round(time.Millisecond), last.Enabled.Parse.Round(time.Millisecond),
 			dis.Files, dis.Wait.Round(time.Millisecond), dis.Open.Round(time.Millisecond),
-			last.Files.Round(time.Millisecond), last.DisabledFiles.Round(time.Millisecond), later)
+			last.Files.Round(time.Millisecond), last.DisabledFiles.Round(time.Millisecond), peaks, later)
 	}
 }
 
@@ -155,4 +167,30 @@ func slicesFilter[T any](xs []T, keep func(string) bool, name func(T) string) []
 		}
 	}
 	return out
+}
+
+// samplePeak samples the live heap objects every millisecond until stop, which returns
+// the largest.
+func samplePeak() (stop func() uint64, peak *uint64) {
+	var max uint64
+	done := make(chan struct{})
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		sm := []metrics.Sample{{Name: "/memory/classes/heap/objects:bytes"}}
+		tk := time.NewTicker(time.Millisecond)
+		defer tk.Stop()
+		for {
+			metrics.Read(sm)
+			if v := sm[0].Value.Uint64(); v > max {
+				max = v
+			}
+			select {
+			case <-done:
+				return
+			case <-tk.C:
+			}
+		}
+	}()
+	return func() uint64 { close(done); <-ended; return max }, &max
 }

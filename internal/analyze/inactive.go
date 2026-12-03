@@ -10,8 +10,9 @@ import (
 // goroutines of its own while the Patch and Harmony layers run (05 §3 "Included
 // Instances"). Only two things need those facts: a failed operation's reasons when no
 // enabled Mod defines its target (target-inactive, unguarded; knowledge.definers) and the
-// saved facts (log queries, missing-parent providers). Everything it writes is its own
-// until done is closed: its maps, and the ContentState of the Mods it reads.
+// saved facts (log queries, missing-parent providers); Run waits for the rest when the
+// Harmony layer ends. Everything it writes is its own until done is closed: its maps, and
+// the ContentState of the Mods it reads.
 type inactiveJob struct {
 	done chan struct{}
 
@@ -24,13 +25,14 @@ type inactiveJob struct {
 	cachedT, listT, filesT, elapsed time.Duration
 	files                           *FileTimes
 	waitedIn                        time.Duration // Run waited in a patch reason
-	finished                        bool          // FinishInactive merged it
+	finished                        bool          // finishInactive merged it
 	now                             func() time.Time
 }
 
 // startInactive starts the job for the inactive Mods. It parses on half the workers (at
-// least one): the simulation uses the others, and opening files, most of the work on a
-// computer that scans every file it opens, uses its own readers.
+// least one), as the simulation uses the others; its readers open files only within the
+// Readers budget it shares with the Patch layer's (Input.opens), so it opens at full speed
+// when the Patch layer opens nothing.
 func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 	in := r.in
 	j := &inactiveJob{done: make(chan struct{}), defs: map[string][]DefFact{}, newDefs: map[string][]DefFact{}, now: in.now}
@@ -95,13 +97,14 @@ func (j *inactiveJob) wait() time.Duration {
 	return j.now().Sub(t)
 }
 
-// FinishInactive waits for the disabled Mods' Def facts and adds them to the output:
-// NewDefs, Stats.CachedMods and DefTimes. The wait is part of the Def phase (DefTimes.Waited,
-// Stats.DefsMs). Run calls it unless Input.InactiveLater; calling it again does nothing.
-func (out *Output) FinishInactive() time.Duration {
-	j := out.off
+// finishInactive waits for the disabled Mods' Def facts, adds them to the output (NewDefs,
+// Stats.CachedMods, DefTimes) and lets the job's maps go: the cached Mods' facts are no
+// longer needed, and a check keeps the output through its security scan and save. The wait
+// is part of the Def phase (DefTimes.Waited, Stats.DefsMs).
+func (r *run) finishInactive() {
+	j, out := r.off, r.out
 	if j == nil || j.finished {
-		return 0
+		return
 	}
 	w := j.wait()
 	j.finished = true
@@ -117,8 +120,8 @@ func (out *Output) FinishInactive() time.Duration {
 	t.Waited += w
 	t.Total += w
 	st.DefsMs = t.Total.Milliseconds()
-	if j.read > 0 && out.progress != nil {
-		out.progress("defs: %d inactive mods indexed (%d cached)", j.read, j.cached)
+	if j.read > 0 {
+		r.in.progress("defs: %d inactive mods indexed (%d cached)", j.read, j.cached)
 	}
-	return w
+	j.defs, j.newDefs = nil, nil
 }

@@ -31,7 +31,7 @@ type DefTimes struct {
 	List    time.Duration // listing the enabled Mods' Def files
 	Files   time.Duration // reading, parsing and building them
 	// Waited: the run waited for the disabled Mods' facts, read beside the Patch and
-	// Harmony layers (a patch reason needed them, or Output.FinishInactive came first).
+	// Harmony layers (a patch reason needed them, or the Harmony layer ended first).
 	// Part of Total; the steps below are not.
 	Waited time.Duration
 
@@ -193,8 +193,9 @@ func (r *run) endDefs(start time.Time, cpu0 time.Duration, known bool) {
 // parseOrdered reads files on in.Readers goroutines, tokenises them on workers goroutines
 // and calls fn for each in order. Opening a file waits on the system (an antivirus scans it
 // as it opens: 4–5 ms a file on some players' computers, 18 §2) and uses next to no CPU,
-// so there are more readers than parsers. At most readers + 2×workers files are held in
-// memory at once. Dirs is left to the caller.
+// so there are more readers than parsers. A reader opens only with a token of in.opens
+// (when set), which every pipeline of a run shares. At most readers + 2×workers files are
+// held in memory at once. Dirs is left to the caller.
 func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []xdoc.Event, err error)) FileTimes {
 	type res struct {
 		evs []xdoc.Event
@@ -205,6 +206,9 @@ func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []
 		f fileRead
 	}
 	readers := max(in.Readers, 1)
+	// the builder's clock starts before any reader can move a test's clock
+	var t FileTimes
+	c := lapClock{now: in.now, last: in.now()}
 	slots := make([]chan res, len(paths))
 	for i := range slots {
 		slots[i] = make(chan res, 1)
@@ -221,7 +225,13 @@ func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []
 			defer rg.Done()
 			var t FileTimes
 			for i := range next {
+				if in.opens != nil {
+					in.opens <- struct{}{}
+				}
 				f := in.read(paths[i], in.now)
+				if in.opens != nil {
+					<-in.opens
+				}
 				t.add(&f)
 				toParse <- read{i, f}
 			}
@@ -255,8 +265,6 @@ func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []
 		rg.Wait()
 		close(toParse)
 	}()
-	var t FileTimes
-	c := lapClock{now: in.now, last: in.now()}
 	for i := range paths {
 		r := <-slots[i]
 		c.lap(&t.Wait)

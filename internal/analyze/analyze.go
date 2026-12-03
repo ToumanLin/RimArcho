@@ -88,13 +88,10 @@ type Input struct {
 	// Progress receives one line per phase step (may be nil).
 	Progress func(string)
 	Workers  int
-	// Readers open and read the Def and Patch files, beside the Workers that parse them:
-	// opening waits on the system, not the CPU (0: DefaultReaders).
+	// Readers: Def and Patch files opened and read at once, by every pipeline together,
+	// beside the Workers that parse them: opening waits on the system, not the CPU (0:
+	// DefaultReaders).
 	Readers int
-	// InactiveLater leaves the disabled Mods' Def facts to Output.FinishInactive: Run
-	// returns without waiting for them unless a patch reason needs them (05 §3). Without
-	// it Run waits for them before it returns.
-	InactiveLater bool
 	// HarmonySkip lists library DLLs (globs) whose Harmony facts are skipped; nil = default.
 	HarmonySkip []string
 	// Assemblies keeps Harmony facts by DLL content between checks; nil reads every DLL.
@@ -106,6 +103,11 @@ type Input struct {
 
 	now  func() time.Time                                 // nil: time.Now (tests replace it)
 	read func(path string, now func() time.Time) fileRead // nil: timedRead (tests replace it)
+	// opens holds one token per file being opened and read: the Readers budget, shared by
+	// the disabled Mods' job and the pipeline beside it (Run makes it)
+	opens chan struct{}
+	// testInactiveFirst: Run waits for the disabled Mods' job before the Patch layer
+	testInactiveFirst bool
 }
 
 // ContentState is the effective content of one instance.
@@ -126,9 +128,6 @@ type Output struct {
 	Assemblies []*AssemblyFacts
 	Findings   []*Finding
 	Stats      Stats
-
-	off      *inactiveJob // the disabled Mods' Def facts until FinishInactive
-	progress func(f string, a ...any)
 }
 
 // Stats summarise a run.
@@ -265,6 +264,7 @@ func Run(in Input) (*Output, error) {
 	if in.Readers <= 0 {
 		in.Readers = DefaultReaders(in.Workers)
 	}
+	in.opens = make(chan struct{}, in.Readers)
 	cpu0, cpuKnown := in.cpu()
 	start := in.now()
 	r, inactive := newRun(&in)
@@ -277,7 +277,9 @@ func Run(in Input) (*Output, error) {
 	// Inactive mods: facts only (cached by effective-content key), read beside the other
 	// layers: only some patch reasons need them before the facts are saved.
 	r.off = r.startInactive(inactive)
-	r.out.off, r.out.progress = r.off, in.progress
+	if in.testInactiveFirst {
+		r.off.wait()
+	}
 
 	// Patch layer.
 	t1 := time.Now()
@@ -309,9 +311,9 @@ func Run(in Input) (*Output, error) {
 	r.readAssemblies()
 	out := r.out
 	out.Stats.HarmonyMs = time.Since(t2).Milliseconds()
-	if !in.InactiveLater {
-		out.FinishInactive()
-	}
+	// the rest of the disabled Mods' facts: before Run returns, so that nothing of the job
+	// runs beside the check's security scan (05 §5.7)
+	r.finishInactive()
 	out.Stats.TotalMs = time.Since(t0).Milliseconds()
 	in.progress("done: %d failed operations, %d findings, %v", out.Stats.Failed, len(out.Findings), time.Since(t0).Round(time.Millisecond))
 	return out, nil

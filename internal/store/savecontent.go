@@ -88,12 +88,16 @@ type smallSets struct {
 	rows  int
 }
 
+// add queues fn, which writes rows rows and a staged content row; a batch never goes
+// past analysisChunkRows unless one set alone does (stageFactSet sends larger ones apart).
 func (b *smallSets) add(rows int, fn func(*sql.Tx) error) error {
-	b.fns = append(b.fns, fn)
-	b.rows += rows + 1 // the staged content row
-	if b.rows >= analysisChunkRows {
-		return b.flush()
+	if len(b.fns) > 0 && b.rows+rows+1 > analysisChunkRows {
+		if err := b.flush(); err != nil {
+			return err
+		}
 	}
+	b.fns = append(b.fns, fn)
+	b.rows += rows + 1
 	return nil
 }
 
