@@ -168,6 +168,7 @@ func TestDeletedPlayerLogFallsBackToOwnVersion(t *testing.T) {
 	e.App.LazyLog, e.App.LogCacheOnly = true, true
 	api := gui.NewAPI(e.App, nil)
 	defer api.Close()
+	gui.SetAnalyzeSettle(api, time.Hour) // this test also reads e.App directly
 	// a 1.7 run written outside RimArcho, days ago
 	stale := filepath.Join(e.UserData, "Logs", "Player.log")
 	e.WriteFile(stale, "=== Waylith log ===\n2026-11-21 09:00:00.000  INFO [Verse] RimWorld 1.7.5014 rev1\n"+
