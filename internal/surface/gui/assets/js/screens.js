@@ -43,8 +43,9 @@ export function initScreens(u) {
     if (ev?.notice) say(ev.kind === "session" ? "warn" : "ok", ev.notice);
     if (S.screen === "settings") refreshSettingTasks(true);
     if (S.screen === "changes" && ev?.kind === "mods") changes();
-    // a new RimArcho puts its line on the launch page (16 §2.3); found rarely, so redraw
-    if (S.screen === "home" && ev?.kind === "self" && ev?.notice) ui.reload();
+    // a new RimArcho puts its line on the launch page (16 §2.3); found rarely, so the page is
+    // read again (the board's reload alone left Start without the line)
+    if (S.screen === "home" && ev?.kind === "self" && ev?.notice) { ui.reload(); ui.readHome(); }
   });
   on("tasks", (ev) => {
     if (S.screen === "settings") refreshSettingTasks(!!ev?.ended);

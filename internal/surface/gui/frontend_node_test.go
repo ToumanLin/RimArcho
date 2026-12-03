@@ -52,6 +52,7 @@ var frontendNodeSuites = []string{
 	"testdata/select.mjs",
 	"testdata/separators.mjs",
 	"testdata/sortsteps.mjs",
+	"testdata/statekeys.mjs",
 	"testdata/status-motion.mjs",
 	"testdata/subscribe.mjs",
 	"testdata/subscriptions.mjs",

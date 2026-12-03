@@ -103,12 +103,15 @@ export function close() {
   p.restoreFocus?.();
 }
 
-// popupKey handles a key while a popup is open; true when it took it.
+// popupKey handles a key while a popup is open; true when it took it. A key the popup does
+// not use goes to its text field when that has the focus (typing), never to the page behind
+// it: a picker without a field used to leave space, w, L and Del to the list (16 §3.1 rule 5).
+// The window's own keys (ctrl+k, ctrl+b, ctrl+\) are taken before this.
 export function popupKey(e) {
   if (!S.popup) return false;
   if (e.key === "Escape") { close(); return true; }
-  if (S.popup.keys) return S.popup.keys(e) !== false;
-  return true;
+  if (!S.popup.keys || S.popup.keys(e) !== false) return true;
+  return !document.activeElement?.matches?.("input, textarea, select, [contenteditable=true]");
 }
 
 // linkOpener points the popup's opener at its list while it is open; closing puts back what it
@@ -307,6 +310,8 @@ export async function tags(items, after) {
         return true;
       }
       if (p.sel >= 0 && e.key.length === 1) { p.sel = -1; draw(); inp.focus(); }
+      // a letter typed with the focus elsewhere in the popup (its order row) goes to the field
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== inp) inp.focus();
       return false;
     };
     draw();

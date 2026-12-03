@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { SourceTextModule, SyntheticModule, createContext } from "node:vm";
 
@@ -153,3 +154,31 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
 export const event = (key, more = {}) => ({ key, preventDefault() {}, stopPropagation() {}, ...more });
 export const deferred = () => { let resolve, reject; const promise = new Promise((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; };
 export const flush = () => new Promise(setImmediate);
+
+// sourceFunctions runs top-level functions (and other declarations) of a page script alone:
+// decls are names of functions (their source is cut at the first line that is only "}") or
+// raw lines given as { raw }. Every free name the code uses comes from scope; one scope does
+// not have is a stub that notes its calls in scope.calls (a module's export, a property, a
+// call: all stubs), so a test gives only what it checks.
+export function sourceFunctions(file, decls, scope = {}) {
+  const src = readFileSync(new URL("../assets/js/" + file, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const parts = decls.map((d) => {
+    if (typeof d === "object") return d.raw;
+    const m = new RegExp(String.raw`\n(?:export )?(?:async )?function ${d}\([\s\S]*?\n\}\n`).exec(src);
+    if (!m) throw new Error(`${file}: no function ${d}`);
+    return m[0].replace(/\nexport /, "\n");
+  });
+  scope.calls ||= [];
+  const stub = (name) => new Proxy(function () {}, {
+    get: (_, k) => (k === Symbol.toPrimitive || k === "then" ? undefined : stub(name + "." + String(k))),
+    apply: (_, __, args) => { scope.calls.push(name); return undefined; },
+  });
+  const real = new Set(Object.getOwnPropertyNames(globalThis));
+  const proxy = new Proxy(scope, {
+    has: (t, k) => k in t || (typeof k === "string" && !real.has(k)),
+    get: (t, k) => (k in t ? t[k] : k === Symbol.unscopables ? undefined : stub(String(k))),
+    set: (t, k, v) => { t[k] = v; return true; },
+  });
+  const names = decls.filter((d) => typeof d === "string");
+  return new Function("scope", `with (scope) { ${parts.join("\n")}\n return { ${names.join(", ")} }; }`)(proxy);
+}

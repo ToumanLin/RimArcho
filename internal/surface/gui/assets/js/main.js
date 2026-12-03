@@ -267,16 +267,19 @@ async function relang() {
   const screen = S.screen;
   const top = $("#screen").scrollTop;
   await reload();
+  // the player left the page while the text was read: the page now shown is drawn in the new
+  // language by its own read, and the old page's scroll is not put on it
+  const left = S.screen !== screen;
   if (screen) veilDetail(); // before: a tag's panel is drawn at once
   detailFollow(true);
-  if (screen === "full") await fullPage.relang();
-  else if (screen && screen !== "library" && screen !== "guide" && screen !== "tasks") await openPage(screen);
+  if (!left && screen === "full") await fullPage.relang();
+  else if (!left && screen && screen !== "library" && screen !== "guide" && screen !== "tasks") await openPage(screen);
   await library.relang();
   await tasksPage.relang();
   selfUpdate.draw();
   S.bar.relang();
   looksView.relang();
-  if (screen) $("#screen").scrollTop = top;
+  if (screen && !left) $("#screen").scrollTop = top;
   S.popup?.relang?.(); // the command panel, when the switch was made in it; the status bar names it
   render();
 }
@@ -774,6 +777,7 @@ function stepAt(visible, moving, d) {
 
 // Browsing another copy in the detail must also retarget its keys and menu.
 function actionContext() {
+  if (menuContext) return menuContext;
   if (S.focus === 3 && S.detail?.id) {
     for (let k = 0; k < 3; k++) {
       const item = S.cols[k].items.find((it) => it.id === S.detail.id);
@@ -1192,16 +1196,29 @@ async function openRowMenu(x, y, keys) {
   const { k, sel } = actionContext();
   const it = sel[0];
   if (!it) return;
+  const rows = { k, keys: sel.map(key) };
   let codes = [];
   // a list entry with no mod: only out of the list
   if (!it.id) codes = k === 1 ? ["disable"] : [];
   else try { codes = await api.RowOps(k, it.id); } catch { codes = []; }
   const n = S.focus < 3 ? selection().length : 1;
   if (n > 1) codes = codes.filter((c) => !ops.op(c).one);
-  ops.openMenu(x, y, codes, (c) => rowOp(c), keys, {
+  ops.openMenu(x, y, codes, (c) => onRows(rows, () => rowOp(c)), keys, {
     name: it.name, opener: $(`.area[data-area="${k}"] .rows`),
     playerData: it.id ? { alias: it.alias, note: it.hasNote } : null,
   });
+}
+
+// onRows runs a menu's action on the rows the menu was opened on (16 §8.5), as they are now in
+// their list: a menu opened with the mouse leaves the keys to the list, and a cursor moved
+// meanwhile used to take the action. The verbs read actionContext before their first await.
+let menuContext = null;
+function onRows(rows, fn) {
+  const items = S.cols[rows.k].items;
+  const sel = rows.keys.map((kk) => items.find((it) => key(it) === kk)).filter(Boolean);
+  if (!sel.length) return say("", T("nothing to do with this row"));
+  menuContext = { k: rows.k, sel };
+  try { return fn(); } finally { menuContext = null; }
 }
 
 function menuAtCursor() {
@@ -1398,6 +1415,8 @@ function onKey(e) {
     // the filter bar: one press clears it and closes it (G5: back to the base in at most 3)
     else if (S.focus < 2 && (barOn() || S.bar.open)) { if (barOn()) S.bar.clear(); if (S.bar.open) S.bar.toggle(false); }
     else if (S.focus === 2 && col().query) { col().query = ""; $(`.area[data-area="${S.focus}"] .search input`).value = ""; search(S.focus, ""); }
+    // the details with the focus: back to the list they follow (16 §3.1 "Base state")
+    else if (S.focus === 3) focusArea(lastList);
     return;
   }
   if (ops.menuKey(e)) { handled(); return menuAtCursor(); }
@@ -1496,6 +1515,7 @@ async function loadWidths() {
 
 const ui = {
   readNewLog,
+  readHome: () => homePage.home({ keep: true }), // the launch page read again where it is shown
   reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
@@ -1676,19 +1696,7 @@ async function start() {
   });
   // Another process (the TUI, the CLI, an agent) may have changed the data: look again
   // when the window gets the focus (G8), and draw the page again when the open list moved.
-  addEventListener("focus", async () => {
-    try {
-      // the visible page is drawn again when the open list moved (C); otherwise Can it run
-      // draws its list's pill again from the sidebar's new lists (B)
-      let redrawn = false;
-      const read = await lookAgain(S, () => api.Stamp(), () => reload(), async () => { redrawn = true; S.screenSeq++; await openPage(S.screen); });
-      if (read && !redrawn && S.screen === "needs") scr.needs(true);
-    } catch { /* keep the page */ }
-    checkCredit();
-    // Steam or another tool may have added or removed mod folders meanwhile (04 §1.6): a
-    // background scan then, whose "scan" event reloads the page.
-    api.RescanIfChanged().catch(() => {});
-  });
+  addEventListener("focus", outsideChange);
   // From here on a failing step says why and the window still boots: a page, the live
   // poll and Ready (an early throw used to leave the boot screen with no page behind it).
   const failed = (e) => say("fail", errText(e));
@@ -1733,6 +1741,25 @@ async function start() {
   } catch (e) { failed(e); }
 }
 
+// outsideChange: the window got the focus (G8). The visible page is drawn again when the open
+// list moved (C); otherwise Can it run draws its list's pill again from the sidebar's new lists
+// (B). Import is not opened again: that dropped its comparison and a run on its way, and it
+// imports into the list it was opened for (16 §2.17).
+async function outsideChange() {
+  try {
+    let redrawn = false;
+    const read = await lookAgain(S, () => api.Stamp(), () => reload(), async () => {
+      if (S.screen === "plan-import") return;
+      redrawn = true; S.screenSeq++; await openPage(S.screen);
+    });
+    if (read && !redrawn && S.screen === "needs") scr.needs(true);
+  } catch { /* keep the page */ }
+  checkCredit();
+  // Steam or another tool may have added or removed mod folders meanwhile (04 §1.6): a
+  // background scan then, whose "scan" event reloads the page.
+  api.RescanIfChanged().catch(() => {});
+}
+
 // A history row (16 §2.5): a click goes there at once. Loading a version is one step: the
 // list it replaces stays in the history and undo brings it back.
 onHistoryPick = (h) => goHistory(h);
@@ -1759,7 +1786,10 @@ async function pollLive() {
     const before = JSON.stringify(S.live && [S.live.items, S.live.more, S.live.moreCounted]), shown = liveShown(S.live);
     const was = !!(S.live && S.live.running), hadNew = !!(S.live && S.live.newLog);
     S.live = l;
-    if (l.newLog && !hadNew) readNewLog();
+    // a read that failed is tried again on later polls, each wait twice the one before (up
+    // to a minute), while the log is still new
+    if (l.newLog && (!hadNew || (newLogRetry && --newLogWait <= 0))) readNewLog();
+    else if (!l.newLog) newLogRetry = 0;
     if (JSON.stringify([l.items, l.more, l.moreCounted]) !== before) { scr.liveChanged(); shell.sync(); }
     if (l.running) scr.logLive();
     // the launch block also says whose game runs: another Game Config's (blocked) or this one's
@@ -1777,12 +1807,19 @@ async function pollLive() {
 // the sidebar's foot said "analyse this run's log" and waited for a click). The pages showing it
 // read again. It resolves to whether it read a log (false: nothing new, or it failed).
 let readNewLogInFlight;
+let newLogRetry = 0, newLogWait = 0; // failed reads in a row; polls until the next try
 function readNewLog() {
   if (readNewLogInFlight) return readNewLogInFlight;
   readNewLogInFlight = (async () => {
     try {
-      if (!(await api.ReadNewLog())) return false;
-    } catch { return false; }
+      const read = await api.ReadNewLog();
+      newLogRetry = 0;
+      if (!read) return false;
+    } catch {
+      newLogRetry++;
+      newLogWait = Math.min(2 ** (newLogRetry - 1), 30);
+      return false;
+    }
     shell.sync();
     if (S.screen === "needs") scr.needs(true);
     else if (S.screen === "home") homePage.home({ keep: true });

@@ -11,6 +11,9 @@ import { reportMark } from "./reportmark.js";
 import { evidenceMark } from "./needtext.js";
 
 let seq = 0, detailTimer;
+// paletteKey: ctrl+k, which reaches the command panel from anywhere (16 §3.1 rule 4): the
+// editors' text boxes let it through to the window instead of keeping it.
+const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 
 // A details pane changing Mods keeps the one shown until the next is ready, then swaps once
 // (16 §4.1): drawing each part as it came moved everything below it, up to four times a
@@ -34,7 +37,10 @@ export function followDetail(it, staged) {
  ++seq;
  S.detail = null;
  if (!it || it.missing || !it.id) return showDetail(it, staged);
- stale($("#detail"));
+ // The Mod shown, read again (a reload, a background check): its actions still act on it, and
+ // inert would take the focus out of a note or alias being typed (VM round V3 bug 13).
+ const box = $("#detail");
+ if (box.dataset.ref !== it.id) stale(box);
  const game = S.envSeq;
  detailTimer = setTimeout(() => {
   if (game === S.envSeq && !S.screen) showDetail(it, staged);
@@ -369,6 +375,7 @@ function aliasEl(id, alias, currentName, saved) {
     input.focus();
     input.setSelectionRange(0, input.value.length);
     input.onkeydown = async (e) => {
+      if (paletteKey(e)) return;
       e.stopPropagation();
       if (e.isComposing || e.keyCode === 229 || input.readOnly) return;
       if (e.key === "Escape") { e.preventDefault(); show(true); return; }
@@ -447,6 +454,7 @@ export function noteEl(i, o = {}) {
       if (o.saved) await o.saved(text);
     };
     ta.onkeydown = (e) => {
+      if (paletteKey(e)) return;
       e.stopPropagation();
       if (e.isComposing || e.keyCode === 229 || done) return;
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); }

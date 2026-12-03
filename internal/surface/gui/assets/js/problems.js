@@ -211,8 +211,14 @@ let listening = false;
 function listen() {
   if (listening) return;
   listening = true;
+  // With the focus inside, the panel is the layer the keys are for: the list's verb keys
+  // (space, w, L, Del, the arrows…) stay off the list behind it; native scrolling and button
+  // activation still work. p (it closes the panel), Tab, esc and the window's keys (ctrl+k,
+  // shift+1–8) go on (16 §3.1 rule 5).
   box.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" || e.key === " ") e.stopPropagation();
+    const own = (e.key === "p" && !e.shiftKey) || e.key === "Tab" || e.key === "Escape" ||
+      e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && /^Digit[1-9]$/.test(e.code || ""));
+    if (!own) e.stopPropagation();
   });
   // a click outside the panel (and outside its menu and any dialog) closes it
   document.addEventListener("mousedown", (e) => {

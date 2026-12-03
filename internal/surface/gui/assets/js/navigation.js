@@ -85,6 +85,8 @@ export async function openPage(id, plan = null, entry = null, save = "", guideFr
         }
         return ui.reload(null, read);
       }, plan !== null && plan !== S.shell?.plan?.id, () => { ui.render(); ui.detailFollow(true); });
+    // a Game Config switch or an outside list switch: the Mod read again, or its list (16 §4.2)
+    case "full": return fullPage.reopen();
     case "home": return homePage.home();
     case "needs": return scr.needs();
     case "packs": return packsPage.list();
