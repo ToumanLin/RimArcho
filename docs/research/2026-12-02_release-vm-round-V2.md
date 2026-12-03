@@ -18,12 +18,12 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 
 | Row | Result |
 | --- | --- |
-| S1 Game Config page, part 1: Game versions on the Game Config page | partly passed (zh, light): lead, game versions with folders, copy icons and chips with the current one tinted, chip tooltip, config rows with the version, keys 1–3; removing 1.7 keeps it as not added with Add Game Config. en, ja, dark and page timing not run (`s1-env*.png`) |
-| S1 Game Config page, part 2: Game Config event and picker regression | not run yet |
-| S1 Game Config page, part 3: Flat Game Config switcher | partly passed (CLI): switching among sib, sib2, 1.7 and 1.6 took 34–87 ms, the scan id, ModsConfig hashes and times and the Mods links unchanged. GUI and TUI switchers not checked |
+| S1 Game Config page, part 1: Game versions on the Game Config page | partly passed (zh light; en light; ja dark): lead, game versions with folders, copy icons and chips with the current one tinted, chip tooltip, config rows with the version, keys 1–3; removing 1.7 keeps it as not added with Add Game Config. Page timing not run (`s1-env*.png`) |
+| S1 Game Config page, part 2: Game Config event and picker regression | partly passed on the real home (zh and en, not the two synthetic configs): sidebar and lists render; the remove button on the `gcur` row and switching from the `sib` row targeted the displayed row. Running-game labels not checked |
+| S1 Game Config page, part 3: Flat Game Config switcher | passed (zh): the window's switcher is flat, name and RimWorld version, current marker, then + Add Game Config (`s1-switch-pop.png`); switching to a sibling from it changed only the current marker (scan, ModsConfig times and Mods links unchanged). CLI switching among sib, sib2, 1.7 and 1.6 took 34–87 ms. TUI chooser not re-run |
 | S1 Game Config page, part 4: Add Game Config | partly passed: the add page is a page, with existing / SteamCMD download / copy folder, name, start with, Mod list and saves folder; Add on the unadded 1.7 row preselects 1.6 (nit). Download and Proton cases not run (`s1-add.png`) |
-| S1 Game Config page, part 5: Game Config settings | not run yet |
-| S1 Game Config page, part 6: Reattach the last Game Config of an installation | not run yet |
+| S1 Game Config page, part 5: Game Config settings | partly passed (zh): the settings are only on the Game Config page; rename keeps the user data folder; the saves-folder menu has shared / own / chosen and chosen opens the folder picker at the current folder; `-popupwindow "-ra2x=a b"` shows as command-line text with no JSON note and reaches the launch command with its quoting. Not run: round trip after a RimCrow import, relocating a moved game folder |
+| S1 Game Config page, part 6: Reattach the last Game Config of an installation | passed (zh): from the window, pointing 1.7 (the only Game Config of its game) at the 1.6 folder says its 9 library records and analysis are removed and no files are deleted (`s1-reattach-confirm.png`); cancelled, nothing changed (the CLI path passed in an earlier round). Pointing 1.6, which has siblings, at the 1.7 folder names only 1.6 |
 | S1 Game Config page, part 7: Add Game Config: another game | passed for picking the other game: no copy-settings option, a note instead (`s1-add-17.png`). Switching from the command panel while the page is open leaves the old copy label (smaller finding 1); `E` does nothing on the page |
 | S1 Game Config page, part 8: Add Game Config: the game's current list (proposal §4.3) | partly passed: with a 22-Mod ModsConfig the add page offers the game's current list and picks it; the added config's own ModsConfig equals the game's (hash and order). Loading a save, the kept choice and the no-ModsConfig case not run (`s1-gcur*.png`) |
 | S1 Game Config page, part 9: Sibling Game Configs and cloning | partly passed: `--saves own` and `--like` after an unsaved edit copy KeyPrefs and Knowledge, not ModsConfig; HugsLib settings seeded; an existing destination file kept; no saves copied; the unsaved edit kept. Launching each, pack from both, relocation and removal not run |
@@ -88,10 +88,12 @@ ound-20261202-171848`). The game log page showed the run's errors (the two test 
 
 ## Smaller findings
 
-Both are recorded as pre-existing; neither blocks.
+Findings 1 and 2 are recorded as pre-existing; none blocks.
 
 1. **Add Game Config page keeps an old label after a switch from the command panel.** With the add page open, switching the Game Config in the command panel left the copy label naming the previous config ("copy the settings of 1.6", "1.6 uses another game folder…") until the page was reopened.
 2. **The window stops following `archo env use` once it has switched Game Config itself.** After a GUI add (`gcur`), a CLI `env use sib2` left the Game Config page and Launch on `gcur`, also after minimise, restore and reopening the page, while `env list` said `sib2`. The window pins its choice by name (`s.a.EnvName = name`, `internal/surface/gui/environment.go`), so only a window that never switched follows. Pre-existing, not a change since 1.1.7 (code read); 16 §8.1 says the window reloads on focus and does not say which Game Config it keeps.
 3. **Slow-check report calls an edited list `new`.** After disabling one Mod, `run.list` was `new`. `internal/app/analysis.go` looks for the previous check by the list's set of Mods (`SetFingerprint`), so any added or removed Mod finds none; `changed` can only mean a new order or version. `checkreport.go` and 16 §2.14 say an edit of the Mods reads `changed`. Same code in `v1.1.7`.
 4. **The backup preview keeps an English line.** In the zh window the confirmation reads `试运行，没有改动：would copy Allow Tool to …` followed by `files`: `internal/view/accounttext.go` translates the prefix only.
-
+5. **Status line shows raw command output in the window.** After a language change or a rename the status line read `set ui.lang = ja` / `env:sib2r  updated  [current]` in zh and ja. Not compared with 1.1.7.
+6. **Settings list keeps the old theme name.** After switching the theme from dark back to follow system, the 界面 entry in the settings list still said 深色 more than 5 s later, until the page was opened again (`s1-lang-restore2.png`). Not compared with 1.1.7.
+7. **Reattach confirmation splits its sentence around the copy button** (`s1-reattach-confirm.png`): the copy icon of the shortened old folder sits between 记录和分析 and ；不删除任何文件. Not compared with 1.1.7.
