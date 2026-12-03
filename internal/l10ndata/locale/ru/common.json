@@ -811,5 +811,6 @@
   "a game error naming Mod code": "ошибка игры с упоминанием кода мода",
   "a Mod's own report": "собственный отчёт мода",
   "a known harmless line": "известная безвредная строка",
-  "how sure is this?": "насколько это точно?"
+  "how sure is this?": "насколько это точно?",
+  " (made compatible by %s)": " (совместимы благодаря %s)"
 }

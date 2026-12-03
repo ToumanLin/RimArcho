@@ -811,5 +811,6 @@
   "a game error naming Mod code": "游戏报错，指向 Mod 代码",
   "a Mod's own report": "Mod 自己的报告",
   "a known harmless line": "已知无害的消息",
-  "how sure is this?": "有多可靠？"
+  "how sure is this?": "有多可靠？",
+  " (made compatible by %s)": "（已由 %s 兼容）"
 }

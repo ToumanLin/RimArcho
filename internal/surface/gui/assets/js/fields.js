@@ -130,8 +130,9 @@ export function fieldList(fields, acts = {}) {
     if (f.items && f.items.length) {
       for (const x of f.items) {
         const line = el("span", "dep " + x.state);
-        const ic = { enabled: f.kind === "conflicts" ? icon.err : icon.ok, disabled: icon.warn, missing: f.kind === "conflicts" ? icon.ok : icon.err }[x.state] || "";
-        const note = x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
+        // a conflict another enabled Mod makes work together (x.by) is fine (05 §4.3)
+        const ic = { enabled: f.kind === "conflicts" && !x.by ? icon.err : icon.ok, disabled: icon.warn, missing: f.kind === "conflicts" ? icon.ok : icon.err }[x.state] || "";
+        const note = x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.by ? T(" (made compatible by %s)").replace("%s", x.by) : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
         line.innerHTML = ic + `<span class="n">${esc(x.name)}</span>` + (note ? `<span class="dim">${esc(note)}</span>` : "");
         v.append(line);
       }

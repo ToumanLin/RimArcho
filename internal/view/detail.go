@@ -153,6 +153,9 @@ type Dep struct {
 	Name  string `json:"name"`
 	State string `json:"state"`
 	For   string `json:"for,omitempty"`
+	// By: an enabled conflict that this enabled Mod makes work together (it names both in
+	// its About.xml, 05 §4.3 incompat.bridged); the row is fine, not a problem.
+	By string `json:"by,omitempty"`
 }
 
 // Deps: the declared dependencies (plus the current version's), each once, with their

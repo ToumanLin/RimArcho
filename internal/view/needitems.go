@@ -201,7 +201,8 @@ func (b *itemBuilder) problem(p *app.Problem) {
 	// what stops the game.
 	if p.Severity != finding.Error && p.Severity != finding.Warning &&
 		p.Code != "order.cycle" && p.Code != "order.violated" && p.Code != "mod.known-error" &&
-		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" && p.Code != app.CodeSecurityNetwork {
+		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" && p.Code != app.CodeSecurityNetwork &&
+		p.Code != app.CodeIncompatBridged {
 		return // info: technical information only (16 §5)
 	}
 	if p.Code == "combo.known-bad" && app.IsCosmetic(p.Finding) {
@@ -276,6 +277,8 @@ func (b *itemBuilder) item(c problemCtx) {
 	case "incompat.active":
 		b.add(Need{Group: GroupConflict, Text: Tf("%s is incompatible with %s", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y)}, Counted: true, Mods: ids, Status: s,
 			Why: T("one of them says so; with both enabled the game misbehaves. Disable one."), Evidence: ev})
+	case app.CodeIncompatBridged:
+		b.incompatBridged(c)
 	case "mod.pinned":
 		b.add(Need{Group: GroupHidden, Text: Tf("%s uses a backup version, and the workshop version has been updated since", nm(x)),
 			Actions: []Action{viewAction(T("see what changed"), "mod", TokRef(st, y), "--diff", TokRef(st, x)), unpin(st, x)}, Counted: true, Mods: ids, Status: s,
@@ -417,6 +420,21 @@ func (b *itemBuilder) comboKnownBad(c problemCtx) {
 		b.add(Need{Group: GroupConflict, Text: Tf("this version of %s often produces errors (seen in shared logs); other versions did not", nm(x)), Actions: []Action{disable(st, x, Tf("disable %s", nm(x))), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("this version of %s often fails", nm(x)), Why: T("in shared logs this version produces errors; other versions did not. Updating it usually helps."), Evidence: c.ev})
 	}
+}
+
+// incompatBridged: a declared incompatibility that a third enabled Mod names on both sides,
+// which makes them work together (05 §4.3, issue #45): worth knowing, not counted. The
+// item marks the pair's rows, not the bridge's.
+func (b *itemBuilder) incompatBridged(c problemCtx) {
+	nm := b.nm
+	if len(c.subj) < 3 {
+		return
+	}
+	bridge := c.subj[2]
+	b.add(Need{Group: GroupConflict, Text: Tf("%s makes %s and %s work together", nm(bridge), nm(c.x), nm(c.y)),
+		Actions: []Action{ignoreIt(c.p, nm(c.x))}, Counted: false, Mods: c.ids[:2], Status: StatusHint,
+		Why:      Tf("one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.", nm(bridge)),
+		Evidence: c.ev})
 }
 
 // patchNoMatch merges a patch whose target is not enabled, or keeps it for the quiet items.

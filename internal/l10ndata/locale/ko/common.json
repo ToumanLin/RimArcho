@@ -811,5 +811,6 @@
   "a game error naming Mod code": "모드 코드를 가리키는 게임 오류",
   "a Mod's own report": "모드 자체 보고",
   "a known harmless line": "알려진 무해한 줄",
-  "how sure is this?": "얼마나 확실한가요?"
+  "how sure is this?": "얼마나 확실한가요?",
+  " (made compatible by %s)": " (%s로 호환)"
 }

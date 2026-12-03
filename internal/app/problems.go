@@ -477,6 +477,7 @@ func (a *App) DeclFindings(st *LoadoutState) ([]*finding.Finding, error) {
 		d.lockedCopy[l.Copy.ID] = l.Upstream.ID
 	}
 	d.deps = a.newDependencyIndex(st, d.activeByPkg)
+	d.bridges = newBridgeIndex(st, d.active)
 	d.installed = d.deps.installed
 
 	for _, m := range d.active {
@@ -506,6 +507,7 @@ type declRun struct {
 	locked      []*Locked
 	lockedCopy  map[string]string // copy ID → upstream ID
 	deps        *dependencyIndex
+	bridges     *bridgeIndex
 	installed   map[string][]*store.Mod
 	// the sort of the list, for the order findings
 	in order.Input
@@ -649,6 +651,8 @@ func (d *declRun) depFindings(m *store.Mod) {
 }
 
 // incompatFindings reports the enabled Mods m declares itself incompatible with, once per pair.
+// A pair that another enabled Mod names on both sides (bridgeIndex) is made compatible by
+// that Mod: incompat.bridged, info, naming the bridge (issue #45).
 func (d *declRun) incompatFindings(m *store.Mod) {
 	inst := finding.Inst
 	for _, p := range incompatiblePackages(m, d.mm) {
@@ -661,22 +665,46 @@ func (d *declRun) incompatFindings(m *store.Mod) {
 				a1, b1 = b1, a1
 			}
 			key := a1.LineageID + "|" + b1.LineageID
+			ev := finding.Evidence{Source: finding.Declared, Ref: inst(m.ID), Text: "About.xml incompatibleWith: " + p}
 			dup := false
 			for _, f := range d.out {
-				if f.Code == "incompat.active" && f.Key == key {
-					f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Declared, Ref: inst(m.ID), Text: "About.xml incompatibleWith: " + p})
+				if (f.Code == "incompat.active" || f.Code == CodeIncompatBridged) && f.Key == key {
+					f.Evidence = append(f.Evidence, ev)
 					dup = true
 				}
 			}
 			if dup {
 				continue
 			}
+			why := "archo why " + inst(m.ID) + " " + inst(o.ID)
+			if bs := d.bridges.bridges(a1, b1); len(bs) > 0 { // in list order
+				f := &finding.Finding{Code: CodeIncompatBridged, Severity: finding.Info, Key: key, Subjects: []string{inst(a1.ID), inst(b1.ID)},
+					Claim:       fmt.Sprintf("%s and %s are declared incompatible, and both are enabled; %s names both, which makes them work together", inst(a1.ID), inst(b1.ID), inst(bs[0].Mod.ID)),
+					Evidence:    []finding.Evidence{ev},
+					Suggestions: []string{why}}
+				for _, b := range bs {
+					f.Subjects = append(f.Subjects, inst(b.Mod.ID))
+					f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Declared, Ref: inst(b.Mod.ID),
+						Text: bridgeEvidence(b, a1, b1)})
+				}
+				d.add(f)
+				continue
+			}
 			d.add(&finding.Finding{Code: "incompat.active", Severity: finding.Error, Key: key, Subjects: []string{inst(m.ID), inst(o.ID)},
 				Claim:       fmt.Sprintf("%s is incompatible with %s, and both are enabled", inst(m.ID), inst(o.ID)),
-				Evidence:    []finding.Evidence{{Source: finding.Declared, Ref: inst(m.ID), Text: "About.xml incompatibleWith: " + p}},
-				Suggestions: []string{"archo disable " + inst(o.ID), "archo disable " + inst(m.ID), "archo why " + inst(m.ID) + " " + inst(o.ID)}})
+				Evidence:    []finding.Evidence{ev},
+				Suggestions: []string{"archo disable " + inst(o.ID), "archo disable " + inst(m.ID), why}})
 		}
 	}
+}
+
+// bridgeEvidence is the evidence line of a bridge: which fields name each side.
+func bridgeEvidence(b IncompatBridge, x, y *store.Mod) string {
+	px, py := dependencyPackage(x.PackageID), dependencyPackage(y.PackageID)
+	if b.Fields[0] == b.Fields[1] {
+		return fmt.Sprintf("About.xml %s: %s, %s", b.Fields[0], px, py)
+	}
+	return fmt.Sprintf("About.xml %s: %s; %s: %s", b.Fields[0], px, b.Fields[1], py)
 }
 
 // versionFinding reports a Mod whose supportedVersions leave out the game's version.

@@ -811,5 +811,6 @@
   "a game error naming Mod code": "Mod のコードを示すゲームのエラー",
   "a Mod's own report": "Mod 自身の報告",
   "a known harmless line": "既知の無害な行",
-  "how sure is this?": "どのくらい確か？"
+  "how sure is this?": "どのくらい確か？",
+  " (made compatible by %s)": "（%sで互換化）"
 }
