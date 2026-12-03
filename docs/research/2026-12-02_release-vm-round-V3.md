@@ -6,7 +6,7 @@ VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (a linked clone is r
 
 Data: RimSort, RimCrow and RimPy data are synthetic (two RimSort instances, a RimCrow database with five profiles and tag groups, two RimPy lists). The maintainer's approval to download RimSort and RimPy reached this session only relayed by another session, so I did not download them. The local RimCrow build crashes on start in the guest (its own `ModuleNotFoundError`), so its Mod link was made by hand.
 
-Disk: the copy and my work files take about 128.2 GB; the cap was raised from 130 to 135 GB by the main session. I first stopped S6 at the old cap, powered the guest off, then booted it again and went on. After S15 the VM folder took about 129 GB and `D:` on the host had 48 GB free.
+Disk: the copy and my work files take about 128.2 GB; the cap was raised from 130 to 135 GB by the main session. I first stopped S6 at the old cap, powered the guest off, then booted it again and went on. After S15 the VM folder took about 129 GB and `D:` on the host had 48 GB free. At the end the VM was shut down.
 
 Guest cleanup done: game `Mods\` holds only `Place mods here.txt` (my links and hand-made copy removed), `ModsConfig.xml` restored from the original, RimSort data and the RimCrow database restored from backups, synthetic RimPy data and my drop folders removed, `appmanifest_294100.acf` and `Version.txt` match their backups, no save written by hand. Left as is: the test home in `%APPDATA%\RimArcho` and `%LOCALAPPDATA%\RimArcho`, the snapshot's home as `RimArcho.baseline` beside each (S15 may need its SteamCMD), Steam's autostart entry removed, guest resolution set to 1920×1200. The second S6 session added: the "kept your list" question answered with "keep my list", interface language back to Chinese and size to 100 %, Windows animation effects switched off and back on, a second virtual desktop made and closed, an unsent two-problem feedback draft. My mistake: the shutdown script also emptied the guest's recycle bin (`Clear-RecycleBin`), which I had no need to do; it affects only this copy, not Player-Test.
 
@@ -74,7 +74,7 @@ Partly passed. The row's order cannot make its state: a launch from the VM home 
 
 ## S6 results
 
-All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not listed were not run: page text and hint lines, calm window, Archo figure, frameless window. Texture bar: Skip.
+All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not listed were not run: page text and hint lines, Archo figure. Texture bar: Skip.
 
 | Row part | Result |
 | --- | --- |
@@ -102,6 +102,8 @@ All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not l
 | Start-up and Launch, 1 and 3 | partly passed: five starts, `Home` once before `Ready`, ready 0.8–0.9 s; twenty returns to Launch drawn within 60 ms, `Home` 12–28 ms after the first two. Part 2 not run |
 | Feedback, 2 and 5 | partly passed (zh dark, 1440, nothing sent): chips for wrong diagnosis, outdated data and other; template and form cards line up. Rest not run |
 | No value twice | partly seen: the library's details head holds no copy name or source. No waiting SteamCMD update to check the rest |
+| A calm window, 2 (run after S15) | passed (no 144 Hz display): with the pack `v3drop` launched from Launch and RimArcho in front, 2 minutes watched from about a minute after the launch had no running or newly started animation and no page change after the first 15 s; over 60 s RimArcho used 0.31 % of a core and the WebView2 renderer 0.13 %, the GPU process 0 %. The three blinks happened before I began watching. Part 1 not run |
+| Frameless window, memory (run after S15) | partly: idle after 60 s, `ui.gpu` on / off / on / off: private 239 / 216 / 223 / 216 MB, private working set 153 / 134 / 141 / 139 MB, 0.1–0.3 s of CPU in 20 s. Cold start after a reboot and 150 % scaling or two screens not run |
 | The "kept your list" banner (met on the way; not a V3 row) | **failed** on the Launch page (bug 15); the editor's banner and Can it run's item work |
 
 ## S15 SteamCMD with a real account
@@ -147,6 +149,7 @@ Account: afterwards I started the guest's Steam client; it logged on by itself (
 - `round-20261202-134444`: list `c16` (Harmony, Archo Monitor, Core, five DLCs, Quick Stockpile Creation from SteamCMD): **passed**, 0 failed, save `ArchoRound-1202-1344` deleted, `archo problems` 0 errors.
 - `round-20261202-155621` (Monitor part 2): passed, 9/9, save deleted; Game log page "no errors", Can it run's last run no errors.
 - Launches from the window and the pack `v3del` reached the main menu and the Mods list; Game log "no errors" after the list launches.
+- The pack `v3drop` from Launch (calm window 2), Steam closed: "Could not initialize Steam API" › Ignore, main menu, closed like the title bar's X. Monitor's exit line with 0 entries; the pack's `Player.log` has no exception (two Mono "Fallback handler" lines). The Game log page and Can it run showed the Game Config's own runs (no errors), not the pack's.
 - A stray launch at 16:34: my helper clicked the English launch button instead of the Start page. Closed from the main menu; no errors, no save.
 
 ## Bugs
