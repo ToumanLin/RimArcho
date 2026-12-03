@@ -61,8 +61,9 @@ func inConsole(pid uint32, shared bool, f func() error) error {
 	procSetConsoleCtrlHandler.Call(steamCtrlCallback, 1)
 	steamAttached.Store(true)
 	defer func() {
-		procSetConsoleCtrlHandler.Call(steamCtrlCallback, 0)
+		// detach first: an event that comes before the handler goes still finds it
 		procFreeConsole.Call()
+		procSetConsoleCtrlHandler.Call(steamCtrlCallback, 0)
 		steamAttached.Store(false)
 	}()
 	return f()
@@ -220,7 +221,11 @@ func steamCtrlHandler(event uint32) uintptr {
 	case windows.CTRL_C_EVENT, windows.CTRL_BREAK_EVENT:
 		return 1
 	}
-	// Returning from a close, log-off or shut-down event ends the process.
+	// Returning from a close, log-off or shut-down event ends the process, so the handler
+	// does not return. The console waits for its attached processes and, after its timeout
+	// (about 5 s), ends those still attached; RimArcho detaches within milliseconds (inConsole
+	// runs one screen read or one typing). Should Windows end it anyway, that is what the
+	// default handler did at once before; this thread then only waits.
 	for steamAttached.Load() {
 		time.Sleep(10 * time.Millisecond) // not scheduled: waits for inConsole to detach
 	}

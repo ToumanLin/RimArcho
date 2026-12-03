@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"strings"
 	"sync"
 	"time"
@@ -11,12 +12,13 @@ import (
 // a password or Steam Guard prompt. SteamCMD that reads an empty line, or the end of its
 // input, sends it to Steam as the password: a failed sign-in for the account (VM round V3
 // bug 19). Such a run therefore reads from a console nobody types into, so that it waits
-// rather than reading nothing, and RimArcho ends it, with its children, the moment its log
-// shows it asking: it is not signed in (11 §3 "Account management").
+// rather than reading nothing, and RimArcho ends it, with its children, the moment it asks:
+// it is not signed in (11 §3 "Hidden signed-in runs").
 
 // steamHiddenStall: a hidden signed-in run whose log shows nothing new for this long before
-// it signed in is ended too: it may wait at a prompt its log does not show. A first run that
-// updates SteamCMD prints its progress, so this is far longer than any quiet step.
+// it signed in is ended too, so that it cannot hold the instance lock for ever; a first run
+// that updates SteamCMD prints its progress, so this is far longer than any quiet step. It
+// is not taken for a prompt (App.SteamCMDStall replaces it in tests).
 var steamHiddenStall = 5 * time.Minute
 
 // startHiddenSignIn starts a hidden SteamCMD run that signs in (tests fake it with
@@ -36,27 +38,51 @@ func steamAsks(line string) bool {
 	return steamPromptKind(l) != "" || steamPhoneLine(l) || strings.Contains(strings.ToLower(l), "cached credentials not found")
 }
 
-// guardHiddenSignIn watches a hidden signed-in run's log (log, from off) and ends the run when
-// it asks (steamAsks) or stalls before signing in (steamHiddenStall). stop ends the watch
-// and says whether it ended the run.
-func (a *App) guardHiddenSignIn(p SteamCMDProc, log string, off int64) (stop func() (asked bool)) {
+// steamGuardEnd is why guardHiddenSignIn ended a hidden run: not at all, because SteamCMD
+// asked (for the password, a Steam Guard code or an approval), or because it stayed silent.
+type steamGuardEnd int
+
+const (
+	steamRanOn steamGuardEnd = iota
+	steamAsked
+	steamStalled // says nothing about the login, like a network failure (11 §3)
+)
+
+// guardHiddenSignIn watches a hidden signed-in run and ends it, with its children, when it
+// asks: its log shows steamAsks (SteamCMD logged "Cached credentials not found." and
+// "password:" in the V3 round), or its console's cursor line shows a prompt (read as the
+// window's watch does, when this process has no console of its own). It also ends a run
+// whose log stays silent before it signed in (steamHiddenStall). stop ends the watch and
+// says why it ended the run.
+func (a *App) guardHiddenSignIn(p SteamCMDProc, log string, off int64) (stop func() steamGuardEnd) {
 	done, quit := make(chan struct{}), make(chan struct{})
 	var once sync.Once
-	asked := false
+	end := steamRanOn
+	stall := a.SteamCMDStall
+	if stall <= 0 {
+		stall = steamHiddenStall
+	}
+	read := steamConsoleRead
+	if c := a.steamConsole; c != nil {
+		read = c.read
+	}
+	pp, _ := p.(interface{ Pid() uint32 })
 	go func() {
 		defer close(done)
 		tail := &logTail{path: log, off: off}
 		login := steamLogin{}
+		screen := pp != nil
 		last := time.Now()                    // real time: SteamCMD's own pace, not the App's clock
 		tick := time.NewTicker(a.steamPoll()) // not scheduled: a process poll while the hidden run lasts
 		defer tick.Stop()
-		for {
+		for end == steamRanOn {
 			select {
 			case <-quit:
 				return
 			case <-tick.C:
 			}
 			prev := tail.off
+			asked := false
 			for _, l := range tail.lines() {
 				login.read(l)
 				asked = asked || !login.ready && steamAsks(l)
@@ -66,19 +92,26 @@ func (a *App) guardHiddenSignIn(p SteamCMDProc, log string, off int64) (stop fun
 			if tail.off != prev {
 				last = time.Now()
 			}
-			if !asked && !login.ready && time.Since(last) > steamHiddenStall {
-				asked = true
+			if screen && !asked && !login.ready {
+				if id := pp.Pid(); id != 0 {
+					lines, _, err := read(id, false)
+					screen = !errors.Is(err, errOwnConsole)
+					asked = err == nil && len(lines) > 0 && (steamPromptKind(lines[len(lines)-1]) != "" || steamPhoneLine(lines[len(lines)-1]))
+				}
 			}
-			if asked {
-				steamKill(p)
-				return
+			switch {
+			case asked:
+				end = steamAsked
+			case !login.ready && time.Since(last) > stall:
+				end = steamStalled
 			}
 		}
+		steamKill(p)
 	}()
-	return func() bool {
+	return func() steamGuardEnd {
 		once.Do(func() { close(quit) })
 		<-done
-		return asked
+		return end
 	}
 }
 

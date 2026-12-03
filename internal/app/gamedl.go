@@ -558,16 +558,16 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 	}
 	started := time.Now() // the real time SteamCMD ran, not the App's clock
 	watch := func() steamWatch { return steamWatch{} }
-	asked := func() bool { return false }
+	guard := func() steamGuardEnd { return steamRanOn }
 	if hidden {
-		asked = a.guardHiddenSignIn(proc, logPath, off)
+		guard = a.guardHiddenSignIn(proc, logPath, off)
 	} else if SteamCMDSignsIn(account) {
 		// spec.Console: SteamCMD's own window; else the caller's console (the CLI)
 		watch = a.watchSteamPrompts(proc, !spec.Console)
 	}
 	stopWatch := sync.OnceValue(watch)
 	defer stopWatch()
-	stopGuard := sync.OnceValue(asked)
+	stopGuard := sync.OnceValue(guard)
 	defer stopGuard()
 	done := make(chan error, 1)
 	go func() { done <- proc.Wait() }()
@@ -605,11 +605,15 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 // downloadOutcome is a finished game download's failure, nil when it succeeded, and what it
 // says of the account: a download that signed in records it signed in, a refusal "login
 // required" (11 §3). w is what the prompt watch saw in SteamCMD's own window (console), open
-// how long it ran; asked: a hidden run was ended because SteamCMD asked for the password.
-func (a *App) downloadOutcome(exe, account string, console, hidden bool, res *steamResult, werr error, w steamWatch, open time.Duration, asked bool) error {
-	if asked && !res.success {
+// how long it ran; ended: why the guard ended a hidden run.
+func (a *App) downloadOutcome(exe, account string, console, hidden bool, res *steamResult, werr error, w steamWatch, open time.Duration, ended steamGuardEnd) error {
+	switch {
+	case res.success:
+	case ended == steamAsked:
 		a.steamAccountRecord(exe, account, "login required", false)
 		return &DownloadError{Kind: "not-signed-in"}
+	case ended == steamStalled: // says nothing about the login (11 §3)
+		return &DownloadError{Kind: "network", Line: "SteamCMD stayed silent before signing in"}
 	}
 	var libraries *steamCMDLibraryError
 	if !res.success && errors.As(werr, &libraries) {

@@ -41,6 +41,20 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 		tick := time.NewTicker(poll) // not scheduled: a process poll while SteamCMD's window is open
 		defer tick.Stop()
 		answered := map[string]bool{}
+		// held: an answer given for a prompt that was gone by then; an updated SteamCMD that
+		// took the console over asks again, and gets it without the player being asked twice.
+		held := map[string]*SteamSecret{}
+		defer func() {
+			for _, s := range held {
+				s.Wipe()
+			}
+		}()
+		deliver := func(id uint32, kind string, s *SteamSecret) {
+			if typeIn(id, shared, s) == nil && kind == "password" {
+				w.typed = true
+			}
+			s.Wipe()
+		}
 		phone := false
 		for {
 			select {
@@ -84,6 +98,12 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 			w.prompted = w.prompted || kind == "password"
 			// One answer per prompt: the same prompt stays on screen until SteamCMD reads it.
 			key := kind + "\x00" + strings.Join(lines[max(0, len(lines)-3):], "\n") + "\x00" + string(rune(y))
+			if s := held[kind]; s != nil {
+				delete(held, kind)
+				answered[key] = true
+				deliver(id, kind, s)
+				continue
+			}
 			if answered[key] {
 				continue
 			}
@@ -92,16 +112,21 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 			if s.Empty() {
 				continue
 			}
-			// The answer can come long after the prompt: type it only where the prompt still
-			// waits, in the console SteamCMD has now (not a process that took over its pid).
-			if ctx.Err() != nil || !shared && pid() != id || !steamPromptWaits(read, id, shared, kind) {
+			if ctx.Err() != nil {
 				s.Wipe()
+				return
+			}
+			// The answer can come long after the prompt: type it only where the prompt still
+			// waits, in the console of the process SteamCMD runs as now (pid names one of the
+			// run's own); else hold it for the next time that prompt shows.
+			if !shared {
+				id = pid()
+			}
+			if (!shared && id == 0) || !steamPromptWaits(read, id, shared, kind) {
+				held[kind] = s
 				continue
 			}
-			if typeIn(id, shared, s) == nil && kind == "password" {
-				w.typed = true
-			}
-			s.Wipe()
+			deliver(id, kind, s)
 		}
 	}()
 	return func() steamWatch {

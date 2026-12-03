@@ -254,3 +254,39 @@ func TestSteamSignOutNote(t *testing.T) {
 		}
 	}
 }
+
+// A window that signed in leaves SteamCMD with the new account cached: its name is kept even
+// when the check after it fails.
+func TestSteamLoginWindowSignedInKeepsTypedAccount(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(dir, deps.SteamCMDExecutable()), "offline fixture")
+	e.MustRun("config", "set", "steamcmd.account", "saved-player")
+	log := filepath.Join(dir, "logs", "console_log.txt")
+	e.WriteFile(log, "")
+	e.App.SteamCMDStart = func(_ string, _ []string, console bool) (app.SteamCMDProc, error) {
+		return waitProc(func() error {
+			f, err := os.OpenFile(log, os.O_APPEND|os.O_WRONLY, 0o600)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			line := "Logging in user 'typed-player' to Steam Public...OK\nWaiting for user info...OK\n"
+			if !console { // the check after the window
+				line = "Logging in user 'typed-player' to Steam Public...FAILED (Invalid Password)\n"
+			}
+			_, err = f.WriteString(line)
+			return err
+		}), nil
+	}
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	if _, err := api.SteamLogin("typed-player"); err == nil {
+		t.Fatal("the failed check was not reported")
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd.account"); got != "typed-player" {
+		t.Fatalf("saved account = %q", got)
+	}
+}

@@ -342,9 +342,9 @@ func (s *API) SteamLogin(name string) ([]string, error) {
 		if e = a.Store.SetMeta("cfg:steamcmd.account", name); e != nil {
 			return e
 		}
-		// SteamAccountAction signs in the saved account; one that did not sign in is not saved
-		// in place of the one before it (11 §3)
-		if e = a.SteamAccountAction("login"); e != nil && !a.SteamAccountStatus().LoggedIn {
+		// SteamAccountAction signs in the saved account; one whose window did not sign in is
+		// not saved in place of the one before it (11 §3)
+		if e = a.SteamAccountAction("login"); e != nil && !app.SteamWindowSignedIn(e) && !a.SteamAccountStatus().LoggedIn {
 			_ = a.Store.SetMeta("cfg:steamcmd.account", saved)
 		}
 		return e

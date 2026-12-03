@@ -193,6 +193,9 @@ type App struct {
 	SteamCMDRun  func(exe string, args []string) (string, error)
 	SteamCMDZip  string
 	SteamCMDPoll time.Duration
+	// SteamCMDStall replaces how long a hidden signed-in run may stay silent before it signed in
+	// (steamHiddenStall); tests shorten it.
+	SteamCMDStall time.Duration
 	// SteamCMDWait replaces the Workshop retry backoff in tests; nil uses time.Sleep.
 	SteamCMDWait   func(time.Duration)
 	SteamCMDNoPath bool

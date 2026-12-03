@@ -40,6 +40,23 @@ func (a *App) steamRecordKey(exe, account string) string {
 	return steamStateKey(exe, account) + ":" + a.Store.Meta(steamStateKey(exe, "cache-generation"))
 }
 
+// steamRecord is the account record of exe; one written for a moved own copy before records
+// were kept under its default path is read under the moved path and moved over (11 §3).
+func (a *App) steamRecord(exe, account string) string {
+	key := a.steamRecordKey(exe, account)
+	if v := a.Store.Meta(key); v != "" {
+		return v
+	}
+	if a.steamRecordExe(exe) == exe {
+		return ""
+	}
+	v := a.Store.Meta(steamStateKey(exe, account) + ":" + a.Store.Meta(steamStateKey(exe, "cache-generation")))
+	if v != "" {
+		_ = a.Store.SetMeta(key, v)
+	}
+	return v
+}
+
 // steamRecordExe is the SteamCMD an account record belongs to. RimArcho's own copy keeps its
 // records where the directories page moves it: its default path stands for it (11 §3).
 func (a *App) steamRecordExe(exe string) string {
@@ -53,7 +70,7 @@ func (a *App) SteamAccountStatus() SteamAccountStatus {
 	account, _ := a.SteamCMDAccount("")
 	s := SteamAccountStatus{Account: account, Path: i.Path, Source: i.Source, Managed: i.Own, State: "account not checked yet"}
 	var saved SteamAccountStatus
-	hasRecord := json.Unmarshal([]byte(a.Store.Meta(a.steamRecordKey(i.Path, account))), &saved) == nil
+	hasRecord := json.Unmarshal([]byte(a.steamRecord(i.Path, account)), &saved) == nil
 	if hasRecord {
 		s.State, s.Verified = saved.State, saved.Verified
 		s.LoggedIn, s.OwnsRimWorld, s.OwnershipChecked = saved.LoggedIn, saved.OwnsRimWorld, saved.OwnershipChecked
@@ -81,7 +98,7 @@ const steamStateNetwork = "network error; login status unknown"
 func (a *App) steamAccountRecord(exe, account, state string, success bool) {
 	var s SteamAccountStatus
 	key := a.steamRecordKey(exe, account)
-	_ = json.Unmarshal([]byte(a.Store.Meta(key)), &s)
+	_ = json.Unmarshal([]byte(a.steamRecord(exe, account)), &s)
 	s.State = state
 	switch {
 	case success:
@@ -132,6 +149,10 @@ func (a *App) SteamAccountAction(action string) error {
 		if signedIn, err := a.steamLoginStep(i.Path, account); !signedIn {
 			return err
 		}
+		if err := a.steamCachedCheck(i.Path, account); err != nil {
+			return steamWindowSignedIn{err}
+		}
+		return nil
 	case "verify":
 		// With no SteamCMD settings at all nothing is cached: the check does not start (11 §3).
 		if account != "anonymous" && runtime.GOOS == "windows" {
@@ -144,10 +165,23 @@ func (a *App) SteamAccountAction(action string) error {
 	return a.steamCachedCheck(i.Path, account)
 }
 
+// steamWindowSignedIn is a failure of the check after a sign-in window that signed in:
+// SteamCMD has that account cached (SteamWindowSignedIn).
+type steamWindowSignedIn struct{ error }
+
+func (e steamWindowSignedIn) Unwrap() error { return e.error }
+
+// SteamWindowSignedIn: err came from the check after the sign-in window had signed in, so
+// SteamCMD keeps the account (the window keeps its name as the saved account, 11 §3).
+func SteamWindowSignedIn(err error) bool {
+	var w steamWindowSignedIn
+	return errors.As(err, &w)
+}
+
 // steamHiddenRun runs SteamCMD hidden and returns what its log gained. It is never left at a
-// prompt it cannot answer (steamcmdhidden.go); asked: it was ended because it asked for a
+// prompt it cannot answer (steamcmdhidden.go); ended: why the guard ended it, because it asked for a
 // password, a code or an approval.
-func (a *App) steamHiddenRun(exe string, args []string) (lines []string, asked bool, err error) {
+func (a *App) steamHiddenRun(exe string, args []string) (lines []string, ended steamGuardEnd, err error) {
 	log := steamCMDConsoleLog(exe)
 	var off int64
 	if st, e := os.Stat(log); e == nil {
@@ -155,17 +189,17 @@ func (a *App) steamHiddenRun(exe string, args []string) (lines []string, asked b
 	}
 	p, err := a.startHiddenSignIn(exe, args)
 	if err != nil {
-		return nil, false, err
+		return nil, steamRanOn, err
 	}
 	stop := a.guardHiddenSignIn(p, log, off)
 	err = p.Wait()
-	asked = stop()
+	ended = stop()
 	tail := &logTail{path: log, off: off}
 	lines = tail.lines()
 	if tail.partial != "" {
 		lines = append(lines, tail.partial)
 	}
-	return lines, asked, err
+	return lines, ended, err
 }
 
 // steamLogout signs SteamCMD out; when Steam cannot confirm it, the local sign-in is forgotten.
@@ -210,9 +244,9 @@ func (a *App) steamLoginStep(exe, account string) (signedIn bool, err error) {
 // steamCachedCheck signs in with the cached login only (+licenses_print): it never receives a
 // password and is ended when it asks for one (11 §3).
 func (a *App) steamCachedCheck(exe, account string) error {
-	lines, asked, runErr := a.steamHiddenRun(exe, []string{"+login", account, "+licenses_print", "+quit"})
+	lines, ended, runErr := a.steamHiddenRun(exe, []string{"+login", account, "+licenses_print", "+quit"})
 	var libraries *steamCMDLibraryError
-	if !asked && errors.As(runErr, &libraries) {
+	if ended == steamRanOn && errors.As(runErr, &libraries) {
 		return libraries
 	}
 	login := steamLogin{account: account}
@@ -221,7 +255,7 @@ func (a *App) steamCachedCheck(exe, account string) error {
 			login.read(line)
 		}
 	}
-	if !asked && login.ready && login.err == nil && runErr == nil {
+	if ended == steamRanOn && login.ready && login.err == nil && runErr == nil {
 		a.steamAccountRecord(exe, account, "signed in", true)
 		key := a.steamRecordKey(exe, account)
 		var saved SteamAccountStatus
@@ -232,7 +266,7 @@ func (a *App) steamCachedCheck(exe, account string) error {
 		return a.Store.SetMeta(key, string(b))
 	}
 	state := "login required"
-	if !asked && login.err != nil && login.err.Kind == "network" {
+	if ended == steamStalled || ended == steamRanOn && login.err != nil && login.err.Kind == "network" {
 		state = steamStateNetwork
 	}
 	a.steamAccountRecord(exe, account, state, false)

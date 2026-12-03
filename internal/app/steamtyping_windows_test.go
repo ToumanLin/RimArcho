@@ -53,8 +53,11 @@ func main() {
 		}
 		// As SteamCMD does with no cached sign-in (VM round V3 bug 19): it asks, and whatever
 		// it reads, an empty line or the end of its input, goes to Steam as the password.
-		fmt.Fprintln(log, "Cached credentials not found.")
-		fmt.Fprint(log, "password: ")
+		// screen-only: in case a real SteamCMD does not log these (the V3 round saw it log them)
+		if quiet, _ := os.ReadFile(filepath.Join(dir, "mode.txt")); strings.TrimSpace(string(quiet)) != "screen-only" {
+			fmt.Fprintln(log, "Cached credentials not found.")
+			fmt.Fprint(log, "password: ")
+		}
 		fmt.Print("Cached credentials not found.\npassword: ")
 		bufio.NewReader(os.Stdin).ReadString('\n')
 		os.WriteFile(filepath.Join(dir, "sent-password"), []byte("1"), 0o644)
@@ -286,12 +289,17 @@ func TestSteamCMDRefusalWithoutTypingAndHandoff(t *testing.T) {
 // when it asks, nothing goes to Steam, and the account reads "login required"; with no
 // SteamCMD settings at all the check does not start (11 §3 "Account management").
 func TestHiddenSignInNeverSendsPassword(t *testing.T) {
-	for _, tc := range []string{"verify", "download", "nothing cached"} {
+	// The window has no console of its own, so it can read the hidden run's screen.
+	windows.NewLazySystemDLL("kernel32.dll").NewProc("FreeConsole").Call()
+	for _, tc := range []string{"verify", "download", "nothing cached", "screen only"} {
 		t.Run(tc, func(t *testing.T) {
 			e := testkit.New(t)
 			e.App.SteamCMDNoPath = true
 			dir := filepath.Join(e.App.LocalDir(), "steamcmd")
 			buildTypingStub(t, dir)
+			if tc == "screen only" { // the prompt is on the hidden console's screen, not in the log
+				e.WriteFile(filepath.Join(dir, "mode.txt"), "screen-only")
+			}
 			if tc != "nothing cached" { // SteamCMD's settings, with no sign-in in them
 				e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "\"InstallConfigStore\"\n{\n}\n")
 			}

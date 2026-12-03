@@ -9,6 +9,7 @@ import (
 	"reflect"
 	"runtime"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -387,5 +388,69 @@ func TestSteamNetworkFailureKeepsSignedIn(t *testing.T) {
 	_ = e.App.SteamAccountAction("verify")
 	if s := e.App.SteamAccountStatus(); s.LoggedIn {
 		t.Fatal("still signed in after a refusal", s)
+	}
+}
+
+// killProc waits until it is killed, as a SteamCMD whose log stays silent.
+type killProc struct{ killed chan struct{} }
+
+func (p killProc) Wait() error { <-p.killed; return errors.New("killed") }
+func (p killProc) KillTree() error {
+	select {
+	case <-p.killed:
+	default:
+		close(p.killed)
+	}
+	return nil
+}
+
+// A hidden run that is ended because its log stayed silent (a slow network, a quiet update)
+// is not a prompt: like a network failure it says nothing about the login (11 §3 "Hidden
+// signed-in runs"). A signed-in account stays signed in; a download fails as unreachable.
+func TestSteamHiddenStallIsNotAPrompt(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(dir, deps.SteamCMDExecutable()), "offline fixture")
+	e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "SteamCMD settings fixture")
+	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+	log := filepath.Join(dir, "logs", "console_log.txt")
+	e.WriteFile(log, "")
+	stall := false
+	e.App.SteamCMDPoll = 5 * time.Millisecond
+	e.App.SteamCMDStall = 100 * time.Millisecond
+	e.App.SteamCMDCallerConsole = func() bool { return false }
+	e.App.SteamCMDStart = func(string, []string, bool) (app.SteamCMDProc, error) {
+		if stall {
+			return killProc{make(chan struct{})}, nil
+		}
+		return accountProc{func() error {
+			f, err := os.OpenFile(log, os.O_APPEND|os.O_WRONLY, 0o600)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			_, err = f.WriteString("Logging in user 'fixture-player' to Steam Public...OK\nWaiting for user info...OK\n")
+			return err
+		}}, nil
+	}
+	if err := e.App.SteamAccountAction("verify"); err != nil {
+		t.Fatal(err)
+	}
+	stall = true
+	if err := e.App.SteamAccountAction("verify"); err == nil {
+		t.Fatal("a stalled check succeeded")
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn || s.State != "network error; login status unknown" {
+		t.Fatalf("after a stalled check: %+v", s)
+	}
+	_, err := e.App.FetchGame(app.DownloadSpec{Dir: filepath.Join(e.Root, "Games", "Stalled")}, nil)
+	var de *app.DownloadError
+	if !errors.As(err, &de) || de.Kind != "network" {
+		t.Fatalf("stalled download: %v", err)
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn {
+		t.Fatalf("after a stalled download: %+v", s)
 	}
 }
