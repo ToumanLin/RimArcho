@@ -418,12 +418,12 @@ func (g *gameRun) wait(ctx context.Context) error {
 	for {
 		select {
 		case <-ctx.Done():
-			return errors.Join(ctx.Err(), g.stop())
+			return errors.Join(ctx.Err(), g.stopAndRead())
 		case err := <-g.done:
 			err = g.exited(err)
 			return errors.Join(ctx.Err(), err)
 		case <-deadline.C:
-			return errors.Join(ctx.Err(), g.stop())
+			return errors.Join(ctx.Err(), g.stopAndRead())
 		case <-ticker.C:
 			g.sample()
 			now := g.o.Now()
@@ -440,6 +440,14 @@ func (g *gameRun) wait(ctx context.Context) error {
 			}
 		}
 	}
+}
+
+// stopAndRead stops a game that did not arrive and reads what it logged since the last
+// sample (up to 500 ms of it), so the last line and phase are the log's at the stop.
+func (g *gameRun) stopAndRead() error {
+	err := g.stop() // flushes the 1.7 console log before the last read
+	now := g.o.Now()
+	return errors.Join(err, g.tail.read(g.logPath, now), g.seeMenu(now))
 }
 
 // exited reaps a game that ended by itself, reads its last log lines and sets the status.

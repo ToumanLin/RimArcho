@@ -250,7 +250,10 @@ func TestRunSaveAndTicks(t *testing.T) {
 			want := map[string]string{"save": "save", "ticks": "map"}[mode]
 			assertResult(t, o, r, want)
 			phase := map[string]string{"save": "save", "ticks": "new"}[mode]
-			if r.TicksReached != 3000 || r.Phase != phase || r.MapSeconds < 0.5 || r.LoadSeconds < r.MapSeconds || r.LastLine != "" {
+			// The map time runs from the marker to the stop, which comes after arrival: on a
+			// loaded runner killing and reaping the game took longer than the first sample,
+			// so map time can exceed loading time. It never exceeds the whole run.
+			if r.TicksReached != 3000 || r.Phase != phase || r.MapSeconds < 0.5 || r.TotalSeconds < r.MapSeconds || r.TotalSeconds < r.LoadSeconds || r.LastLine != "" {
 				t.Fatalf("result %+v", r)
 			}
 			if slices.Contains(r.Args, "quicktest") != (mode == "ticks") {
@@ -287,7 +290,9 @@ func TestRunTimeoutLastLine(t *testing.T) {
 	o := testOptions(t, "map", false)
 	o.Map = true
 	o.MapQuiet = time.Hour
-	o.Timeout = 1200 * time.Millisecond
+	// Any limit times out (the map never goes quiet); it has to outlast the helper's second
+	// line, written 700 ms after the marker, which a slow runner starts late.
+	o.Timeout = 3 * time.Second
 	r, err := Run(context.Background(), o)
 	if err != nil {
 		t.Fatal(err)
