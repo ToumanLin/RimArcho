@@ -316,6 +316,7 @@ func TestWorkspaceAdoptsOneNeedsSnapshotAndRefreshesAfterEdit(t *testing.T) {
 func TestProblemsUpdatingOnlyWhileWorkRuns(t *testing.T) {
 	t.Parallel()
 	_, s, events := fixture(t)
+	s.analyzeSettle = 0 // the window's own settle: this test follows the automatic check
 	if !s.Workspace(1) {
 		t.Fatal("workspace rejected")
 	}

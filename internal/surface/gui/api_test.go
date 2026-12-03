@@ -34,6 +34,10 @@ func fixture(t *testing.T) (*testkit.Env, *API, chan string) {
 		b, _ := json.Marshal(data)
 		events <- name + " " + string(b)
 	})
+	// No automatic check unless a test asks for one (SetAnalyzeSettle): tests also call
+	// e.App directly, which is not safe beside the check's timer (CI's race and busy-lock
+	// failures of 2026-12-03).
+	api.analyzeSettle = time.Hour
 	t.Cleanup(api.Close)
 	return e, api, events
 }
