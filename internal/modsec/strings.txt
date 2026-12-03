@@ -1,0 +1,126 @@
+# Mod security scan strings (05 §5.7): section, classes, text, tab-separated. Edit this file;
+# the program embeds strings.dat, this file encoded (go test -run TestStringsDat -update writes
+# it), so the program does not carry the text of the stealers it looks for (antivirus heuristics).
+str	browser	login data
+str	browser	\user data\
+str	browser	local state
+str	browser	web data
+str	browser	\network\cookies
+str	browser	cookies.sqlite
+str	browser	logins.json
+str	browser	key4.db
+str	browser	google\chrome
+str	browser	firefox\profiles
+str	browser	bravesoftware
+str	browser	opera software
+str	browser	edge\user data
+str	discord	local storage\leveldb
+str	discord	discordcanary
+str	discord	discordptb
+str	discord	dqw4w9wgxcq:
+str	steam	ssfn
+str	steam	loginusers.vdf
+str	steam	steam\config
+str	steam	config.vdf
+str	telegram	tdata
+str	telegram	telegram desktop
+str	wallet	wallet.dat
+str	wallet	\exodus
+str	wallet	\electrum
+str	wallet	nkbihfbeogaeaoehlefnkodbefgpgknn
+str	wallet	ethereum\keystore
+str	wallet	atomic\local storage
+str	autostart	currentversion\run
+str	autostart	start menu\programs\startup
+str	autostart	schtasks
+str	defender	add-mppreference
+str	defender	set-mppreference
+str	defender	exclusionpath
+str	defender	disablerealtimemonitoring
+str	defender	windows defender\exclusions
+str	shell	cmd.exe
+str	shell	powershell
+str	shell	-encodedcommand
+str	shell	mshta
+str	shell	rundll32
+str	shell	regsvr32
+str	shell	certutil
+str	shell	bitsadmin
+str	shell	wscript
+str	shell	cscript
+str	shell	-windowstyle hidden
+str	webhook	discord.com/api/webhooks
+str	webhook	discordapp.com/api/webhooks
+str	telegrambot	api.telegram.org/bot
+str	paste	pastebin.com/raw
+str	paste	paste.ee/r/
+str	paste	hastebin
+str	paste	rentry.co
+str	paste	pastes.io
+str	filehost	cdn.discordapp.com/attachments
+str	filehost	media.discordapp.net/attachments
+str	filehost	transfer.sh
+str	filehost	anonfiles
+str	filehost	gofile.io
+str	filehost	catbox.moe
+str	filehost	temp.sh
+str	filehost	0x0.st
+str	filehost	file.io/
+str	tunnel	ngrok.io
+str	tunnel	ngrok-free.app
+str	tunnel	trycloudflare.com
+str	tunnel	duckdns.org
+str	tunnel	ddns.net
+str	invite	discord.gg/
+str	invite	discord.com/invite
+str	invite	discordapp.com/invite
+str	invite	qm.qq.com
+str	invite	jq.qq.com
+str	invite	t.me/
+native	inject	WriteProcessMemory
+native	inject	CreateRemoteThread
+native	inject	VirtualAllocEx
+native	inject	NtWriteVirtualMemory
+native	inject	NtUnmapViewOfSection
+native	inject	ZwUnmapViewOfSection
+native	inject	QueueUserAPC
+native	inject	SetThreadContext
+native	inject	NtCreateThreadEx
+native	inject	RtlCreateUserThread
+native	hook	SetWindowsHookEx
+native	hook	GetAsyncKeyState
+native	hook	GetKeyboardState
+native	net|download|writefile	URLDownloadToFile
+native	net	InternetOpen
+native	net	InternetReadFile
+native	net	WinHttp
+native	process	ShellExecute
+native	process	WinExec
+native	process	CreateProcess
+native	loadfile	LoadLibrary
+native	credentials	CryptUnprotectData
+native	registry	RegSetValue
+native	registry	RegCreateKey
+reflect	net	system.net.webclient
+reflect	net	webclient
+reflect	net	system.net.http.httpclient
+reflect	net	httpclient
+reflect	net|download|writefile	downloadfile
+reflect	net|download	downloaddata
+reflect	net	downloadstring
+reflect	net|download|writefile	downloadfileasync
+reflect	net	openread
+reflect	upload|net	uploaddata
+reflect	upload|net	uploadfile
+reflect	upload|net	uploadvalues
+reflect	upload|net	uploadstring
+reflect	net	system.net.sockets.tcpclient
+reflect	net	system.net.webrequest
+reflect	net	unityengine.networking.unitywebrequest
+reflect	process	system.diagnostics.process
+reflect	process	system.diagnostics.processstartinfo
+reflect	credentials	system.security.cryptography.protecteddata
+reflect	credentials	cryptunprotectdata
+reflect	inject	virtualallocex
+reflect	inject	writeprocessmemory
+reflect	inject	createremotethread

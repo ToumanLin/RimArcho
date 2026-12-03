@@ -175,55 +175,6 @@ var apiRules = []apiRule{
 	{"Verse.ChoiceLetter", "", Letter},
 }
 
-// nativeRule maps a native entry point (case-insensitive prefix) to a bit.
-var nativeRules = []struct {
-	name string
-	bit  Bit
-}{
-	{"WriteProcessMemory", Inject}, {"CreateRemoteThread", Inject}, {"VirtualAllocEx", Inject},
-	{"NtWriteVirtualMemory", Inject}, {"NtUnmapViewOfSection", Inject}, {"ZwUnmapViewOfSection", Inject},
-	{"QueueUserAPC", Inject}, {"SetThreadContext", Inject}, {"NtCreateThreadEx", Inject}, {"RtlCreateUserThread", Inject},
-	{"SetWindowsHookEx", Hook}, {"GetAsyncKeyState", Hook}, {"GetKeyboardState", Hook},
-	{"URLDownloadToFile", Net | Download | WriteFile}, {"InternetOpen", Net}, {"InternetReadFile", Net}, {"WinHttp", Net},
-	{"ShellExecute", Process}, {"WinExec", Process}, {"CreateProcess", Process},
-	{"LoadLibrary", LoadFile},
-	{"CryptUnprotectData", Credentials},
-	{"RegSetValue", Registry}, {"RegCreateKey", Registry},
-}
-
-// strRule finds a string class in a string (lower-cased, with \ and / both kept).
-type strRule struct {
-	sub string // a lower-case substring
-	bit Bit
-}
-
-var strRules = []strRule{
-	{"login data", SBrowser}, {"\\user data\\", SBrowser}, {"local state", SBrowser}, {"web data", SBrowser},
-	{"\\network\\cookies", SBrowser}, {"cookies.sqlite", SBrowser}, {"logins.json", SBrowser}, {"key4.db", SBrowser},
-	{"google\\chrome", SBrowser}, {"firefox\\profiles", SBrowser}, {"bravesoftware", SBrowser}, {"opera software", SBrowser},
-	{"edge\\user data", SBrowser},
-	{"local storage\\leveldb", SDiscord}, {"discordcanary", SDiscord}, {"discordptb", SDiscord}, {"dqw4w9wgxcq:", SDiscord},
-	{"ssfn", SSteam}, {"loginusers.vdf", SSteam}, {"steam\\config", SSteam}, {"config.vdf", SSteam},
-	{"tdata", STelegram}, {"telegram desktop", STelegram},
-	{"wallet.dat", SWallet}, {"\\exodus", SWallet}, {"\\electrum", SWallet}, {"nkbihfbeogaeaoehlefnkodbefgpgknn", SWallet},
-	{"ethereum\\keystore", SWallet}, {"atomic\\local storage", SWallet},
-	{"currentversion\\run", SAutostart}, {"start menu\\programs\\startup", SAutostart}, {"schtasks", SAutostart},
-	{"add-mppreference", SDefender}, {"set-mppreference", SDefender}, {"exclusionpath", SDefender},
-	{"disablerealtimemonitoring", SDefender}, {"windows defender\\exclusions", SDefender},
-	{"cmd.exe", SShell}, {"powershell", SShell}, {"-encodedcommand", SShell}, {"mshta", SShell}, {"rundll32", SShell},
-	{"regsvr32", SShell}, {"certutil", SShell}, {"bitsadmin", SShell}, {"wscript", SShell}, {"cscript", SShell},
-	{"-windowstyle hidden", SShell},
-	{"discord.com/api/webhooks", SWebhook}, {"discordapp.com/api/webhooks", SWebhook},
-	{"api.telegram.org/bot", STelegramBot},
-	{"pastebin.com/raw", SPaste}, {"paste.ee/r/", SPaste}, {"hastebin", SPaste}, {"rentry.co", SPaste}, {"pastes.io", SPaste},
-	{"cdn.discordapp.com/attachments", SFileHost}, {"media.discordapp.net/attachments", SFileHost}, {"transfer.sh", SFileHost},
-	{"anonfiles", SFileHost}, {"gofile.io", SFileHost}, {"catbox.moe", SFileHost}, {"temp.sh", SFileHost}, {"0x0.st", SFileHost},
-	{"file.io/", SFileHost},
-	{"ngrok.io", STunnel}, {"ngrok-free.app", STunnel}, {"trycloudflare.com", STunnel}, {"duckdns.org", STunnel}, {"ddns.net", STunnel},
-	{"discord.gg/", SInvite}, {"discord.com/invite", SInvite}, {"discordapp.com/invite", SInvite}, {"qm.qq.com", SInvite},
-	{"jq.qq.com", SInvite}, {"t.me/", SInvite},
-}
-
 var (
 	reURL     = regexp.MustCompile(`(?i)\bhttps?://[^\s"'<>]+`)
 	reRawIP   = regexp.MustCompile(`(?i)\bhttps?://(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}`)
@@ -241,7 +192,7 @@ func classify(s string) Bit {
 	l := strings.ToLower(s)
 	var b Bit
 	for _, r := range strRules {
-		if strings.Contains(l, r.sub) {
+		if strings.Contains(l, r.name) {
 			b |= r.bit
 		}
 	}

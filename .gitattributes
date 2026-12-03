@@ -3,3 +3,4 @@
 *.dll binary
 *.png binary
 testdata/companion/real17/** -text
+*.dat binary

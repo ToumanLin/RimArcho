@@ -578,17 +578,6 @@ func constInt(in dotnet.Instr) (int64, bool) {
 	return 0, false
 }
 
-// reflected names: strings that name a capable API, counted when the DLL uses reflection.
-var reflected = map[string]Bit{
-	"system.net.webclient": Net, "webclient": Net, "system.net.http.httpclient": Net, "httpclient": Net,
-	"downloadfile": Net | Download | WriteFile, "downloaddata": Net | Download, "downloadstring": Net, "downloadfileasync": Net | Download | WriteFile, "openread": Net,
-	"uploaddata": Upload | Net, "uploadfile": Upload | Net, "uploadvalues": Upload | Net, "uploadstring": Upload | Net,
-	"system.net.sockets.tcpclient": Net, "system.net.webrequest": Net, "unityengine.networking.unitywebrequest": Net,
-	"system.diagnostics.process": Process, "system.diagnostics.processstartinfo": Process,
-	"system.security.cryptography.protecteddata": Credentials, "cryptunprotectdata": Credentials,
-	"virtualallocex": Inject, "writeprocessmemory": Inject, "createremotethread": Inject,
-}
-
 // str records the string classes of one string of a method.
 func (s *dllScan) str(m *method, row uint32, str string) {
 	if b, ok := reflected[strings.ToLower(strings.TrimSpace(str))]; ok {
