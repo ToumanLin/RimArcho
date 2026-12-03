@@ -277,5 +277,7 @@
   "Steam did not finish downloading it; check Steam": "Steam のダウンロードが終わっていません。Steam を確認してください",
   "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam がダウンロードしませんでした。Steam を確認してください（2 分間ダウンロードの進捗なし）",
   "Steam did not finish the download within 6 hours; check Steam": "Steam が 6 時間以内にダウンロードを終えませんでした。Steam を確認してください",
-  "Steam did not download it (%s); check Steam": "Steam がダウンロードしませんでした（%s）。Steam を確認してください"
+  "Steam did not download it (%s); check Steam": "Steam がダウンロードしませんでした（%s）。Steam を確認してください",
+  "access denied by Steam: the author may have removed it from the Workshop or made it private": "Steam がアクセスを拒否しました：作者がワークショップから削除したか非公開にした可能性があります",
+  "the previous copy is in the recycle bin": "以前のコピーはごみ箱にあります"
 }

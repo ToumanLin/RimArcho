@@ -9,10 +9,15 @@ import (
 	"os/exec"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 )
+
+// stallBatch is how long a stalled item waits for others to share its Workshop request;
+// the worker reports the items of one sampling pass together.
+const stallBatch = 300 * time.Millisecond
 
 func downloadFailure(result string) error {
 	switch result {
@@ -57,6 +62,50 @@ func (a *App) watchWorkshop(op *WorkshopOp, ids []string, b BatchCalls) error {
 	for _, id := range ids {
 		op.Items[byID[id]].Result = "timeout"
 	}
+	// Stalled items wait for their reason (stallReasons): those that stall within
+	// stallBatch of each other share one Workshop request. A stop skips the request.
+	since := time.Now()
+	if done := b.Done; done != nil {
+		// settle may report from its timer while the worker's lines report others
+		var one sync.Mutex
+		b.Done = func(i int, err error) { one.Lock(); defer one.Unlock(); done(i, err) }
+	}
+	var (
+		mu      sync.Mutex
+		stalled []string
+		timer   *time.Timer
+		running sync.WaitGroup
+	)
+	settle := func() {
+		mu.Lock()
+		batch := stalled
+		stalled, timer = nil, nil
+		mu.Unlock()
+		if len(batch) == 0 {
+			return
+		}
+		var why map[string]string
+		if ctx.Err() == nil {
+			recycled := map[string]bool{}
+			for _, id := range batch {
+				recycled[id] = op.Items[byID[id]].Folder != ""
+			}
+			why = a.stallReasons(ctx, batch, recycled, since)
+		}
+		for _, id := range batch {
+			i := byID[id]
+			text := why[id]
+			if text == "" {
+				text = downloadFailure("failed:download-stalled").Error()
+			}
+			mu.Lock()
+			op.Items[i].Result = text
+			mu.Unlock()
+			if b.Done != nil {
+				b.Done(i, errors.New(text))
+			}
+		}
+	}
 	_, err := a.runSteamStreaming(ctx, steamworks.Watch, ids, func(line string) {
 		if p, ok := steamworks.ParseProgress(line); ok {
 			if i, found := byID[strconv.FormatUint(p.ID, 10)]; found {
@@ -67,14 +116,33 @@ func (a *App) watchWorkshop(op *WorkshopOp, ids []string, b BatchCalls) error {
 			}
 		}
 		for _, item := range steamworks.Parse(line).Items {
-			if i, found := byID[strconv.FormatUint(item.ID, 10)]; found {
+			id := strconv.FormatUint(item.ID, 10)
+			if i, found := byID[id]; found {
+				mu.Lock()
 				op.Items[i].Result, op.Items[i].State = item.Result, item.State
+				if item.Result == "failed:download-stalled" {
+					stalled = append(stalled, id)
+					if timer == nil {
+						running.Add(1)
+						timer = time.AfterFunc(stallBatch, func() { defer running.Done(); settle() })
+					}
+					mu.Unlock()
+					continue
+				}
+				mu.Unlock()
 				if b.Done != nil {
 					b.Done(i, downloadFailure(item.Result))
 				}
 			}
 		}
 	})
+	mu.Lock()
+	if timer != nil && timer.Stop() {
+		running.Done()
+	}
+	mu.Unlock()
+	running.Wait()
+	settle()
 	if err != nil {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -92,6 +160,9 @@ func (a *App) watchWorkshop(op *WorkshopOp, ids []string, b BatchCalls) error {
 	}
 	for _, id := range ids {
 		i := byID[id]
+		if r := op.Items[i].Result; r != "ok" && !strings.HasPrefix(r, "failed:") && r != "timeout" {
+			continue // a stall's reason, already worded (settle)
+		}
 		if err := downloadFailure(op.Items[i].Result); err != nil {
 			// Preserve the useful, actionable reason in CLI and GUI results.
 			op.Items[i].Result = err.Error()

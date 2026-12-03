@@ -277,5 +277,7 @@
   "Steam did not finish downloading it; check Steam": "Steam не закончил загрузку; проверьте Steam",
   "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam не загрузил мод; проверьте Steam (нет прогресса загрузки 2 минуты)",
   "Steam did not finish the download within 6 hours; check Steam": "Steam не завершил загрузку за 6 часов; проверьте Steam",
-  "Steam did not download it (%s); check Steam": "Steam не загрузил мод (%s); проверьте Steam"
+  "Steam did not download it (%s); check Steam": "Steam не загрузил мод (%s); проверьте Steam",
+  "access denied by Steam: the author may have removed it from the Workshop or made it private": "Steam отказал в доступе: возможно, автор удалил мод из Мастерской или скрыл его",
+  "the previous copy is in the recycle bin": "предыдущая копия в корзине"
 }

@@ -38,6 +38,13 @@ func SteamSignedIn() (account string, ok bool) {
 	return autoLogin, true
 }
 
+// SteamClientRoots are the candidate Steam client installs of this machine: the registry's
+// SteamPath first on Windows.
+func SteamClientRoots() []string {
+	home, _ := os.UserHomeDir()
+	return defaultSteamRoots(DetectOptions{GOOS: runtime.GOOS, Home: home})
+}
+
 // LoginUserName is the AccountName loginusers.vdf gives the account ID, or "".
 func LoginUserName(b []byte, id uint32) string {
 	root, err := vdf.Parse(b)
