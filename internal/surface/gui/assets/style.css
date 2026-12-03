@@ -500,15 +500,15 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .frow .fact:hover { text-decoration: underline; }
 /* the Workshop vote (16 §4.1): two thumbs like the copy icon; the cast one filled in the accent,
    dimmed while Steam is out of reach */
-.frow .vote { display: inline-flex; align-self: center; }
-.frow .vote button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
-.frow .vote button:hover { background: var(--pill-hover); color: var(--fg); }
-.frow .vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
-.frow .vote button[aria-pressed="true"]:hover { background: none; }
-.frow .vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
-.frow .vote button[aria-pressed="true"] .cuff { fill: currentColor; }
-.frow .vote.off button { opacity: .45; }
-.frow .vote[aria-busy="true"] button { cursor: progress; }
+.vote { display: inline-flex; align-self: center; }
+.vote button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
+.vote button:hover { background: var(--pill-hover); color: var(--fg); }
+.vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
+.vote button[aria-pressed="true"]:hover { background: none; }
+.vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
+.vote button[aria-pressed="true"] .cuff { fill: currentColor; }
+.vote.off button { opacity: .45; }
+.vote[aria-busy="true"] button { cursor: progress; }
 .copied { display: inline-block; max-width: 100%; white-space: normal; vertical-align: baseline; font-size: 12px; line-height: 17px; padding: 0 7px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-fg); pointer-events: none; }
 :is(#detail, .lib-desc, .mod-detail) .link { color: var(--accent-11, var(--accent)); cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .link:hover { text-decoration: underline; }
@@ -1809,6 +1809,28 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
 .md-acts .lib-acts { margin: 12px 0 4px; }
+/* TEMPORARY mock-ups (localStorage "mock-details"): the details' actions in one area (a) or header + footer (b) */
+:is(.md-mock-a, .md-mock-b) .md-note .lib-note.md-note-action:not(.editing), :is(.md-mock-a, .md-mock-b) .md-note .lib-note:not(.editing) > .md-player-action, :is(.md-mock-a, .md-mock-b) .mod-alias > .md-player-action { display: none; }
+:is(.md-mock-a, .md-mock-b) .md-alias:not(:has(input, .mod-original-name)) { display: none; }
+:is(.md-mock-a, .md-mock-b) .md-note .lib-note { margin: 8px 0 0; }
+:is(.md-mock-a, .md-mock-b) .md-version > .word-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--pill); }
+:is(.md-mock-a, .md-mock-b) .md-version > .word-facts > p { flex: 1 1 auto; min-width: 0; margin: 0; }
+.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.md-do.lib-acts { margin: 0; }
+.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.md-links { gap: 2px; }
+.md-links .md-link, .md-do .btn { padding: 0 8px; }
+.md-link { color: var(--accent-11, var(--accent)); }
+.md-link:hover { color: var(--accent-11, var(--accent)); }
+.md-links .vote { margin-left: 14px; }
+.md-mock-a .md-bar { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 2px -8px; }
+.md-mock-a .md-bar:empty { display: none; }
+.md-mock-b .md-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.md-mock-b .md-head > .thumb, .md-mock-b .md-head > .who { grid-column: 1 / -1; }
+.md-mock-b .md-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; }
+.md-mock-b .md-facts > .facts { flex: 1 1 auto; min-width: 0; }
+.md-mock-b .md-facts .md-links { margin: 0 -8px 0 auto; }
+.md-mock-b .md-acts .md-do { margin: 6px 0 4px -8px; }
 .md-acts:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty, .md-more:empty { display: none; }
 .lib-fields .fields { margin-top: 4px; }
 .lib-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-radius: var(--r-lg); background: var(--card); border: var(--hairline) solid var(--line-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); animation: view-in var(--t-enter) var(--ease); }

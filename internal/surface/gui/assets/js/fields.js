@@ -157,30 +157,40 @@ export function fieldList(fields, acts = {}) {
       v.append(t);
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
       // the player's vote on the item, after its ID (16 §4.1)
-      if (f.kind === "workshop" && /^\d+$/.test(f.value || "")) v.append(voteControl(f.value));
+      if (!acts.bare && f.kind === "workshop" && /^\d+$/.test(f.value || "")) v.append(voteControl(f.value));
     }
     r.append(v);
-    const actions = [...(f.act ? [{ act: f.act, label: f.actLabel }] : []), ...(f.actions || [])];
+    // acts.bare: the row shows its value only; its actions are in the details' action area
+    // (detail.js), all but a link's own "show where it is"
+    const actions = fieldActions(f).filter((a) => !acts.bare || a.act === "linked");
     const bar = actions.length > 1 ? el("span", "facts-acts") : r;
     for (const a of actions) {
       const b = el("button", "fact", a.label);
       if (a.act === "tags") b.dataset.envWrite = a.act;
       if (a.act === "steam") b.title = "ctrl+s";
-      b.onclick = () => {
-        if (a.act === "url") return api.OpenURL(f.url).then(() => say("ok", T("opened the page")), (e) => say("fail", errText(e)));
-        if (a.act === "steam") return api.OpenSteamWorkshop("ws:" + f.value).then((t) => say("ok", t), (e) => say("fail", errText(e)));
-        // Mod library › Mod settings at this Mod's files (main.js opens it)
-        if (a.act === "settings") return document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: f.target }));
-        // another manager's link into the game: open where it is and say whose (16 §2.9)
-        if (a.act === "linked") return api.ShowLink(f.target).then((t) => say("", t), (e) => say("fail", errText(e)));
-        if (acts[a.act]) return acts[a.act](f);
-      };
+      b.onclick = () => runFieldAction(a, f, acts);
       bar.append(b);
     }
     if (bar !== r) r.append(bar);
     box.append(r);
   }
   return box;
+}
+
+// fieldActions: a field's buttons, its own first.
+export function fieldActions(f) {
+  return [...(f.act ? [{ act: f.act, label: f.actLabel }] : []), ...(f.actions || [])];
+}
+
+// runFieldAction runs a field's button a (the row's, or the details' action area's).
+export function runFieldAction(a, f, acts = {}) {
+  if (a.act === "url") return api.OpenURL(f.url).then(() => say("ok", T("opened the page")), (e) => say("fail", errText(e)));
+  if (a.act === "steam") return api.OpenSteamWorkshop("ws:" + f.value).then((t) => say("ok", t), (e) => say("fail", errText(e)));
+  // Mod library › Mod settings at this Mod's files (main.js opens it)
+  if (a.act === "settings") return document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: f.target }));
+  // another manager's link into the game: open where it is and say whose (16 §2.9)
+  if (a.act === "linked") return api.ShowLink(f.target).then((t) => say("", t), (e) => say("fail", errText(e)));
+  if (acts[a.act]) return acts[a.act](f);
 }
 
 const copyTimers = new WeakMap();

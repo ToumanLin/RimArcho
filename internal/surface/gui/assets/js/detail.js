@@ -3,7 +3,8 @@
 // elements and textContent only: outside text is never inserted as HTML (16 §8.2).
 import { factText, S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon, sourceIcon, statusIcon } from "./icons.js";
-import { fieldList } from "./fields.js";
+import { fieldList, fieldActions, runFieldAction } from "./fields.js";
+import { voteControl } from "./votes.js";
 
 import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
@@ -168,6 +169,83 @@ export function detailFrame(box, sc, o = {}) {
   const P = {
     copies: part("copies"), note: part("note"), head: part("head"), facts: part("facts"), alias: part("alias"),
     version: part("version"), fields: part("fields"), copyNote: part("copy-note"), acts: part("acts"), desc: part("desc"), hist: part("hist"), more: part("more"),
+    bar: el("div", "md-bar"),
+  };
+  // TEMPORARY (mock-ups, removed before merge): localStorage "mock-details" a or b lays the
+  // actions out in one area under the title (a) or in the header and a footer (b).
+  const mock = globalThis.localStorage?.getItem("mock-details") || "";
+  if (mock) {
+    box.classList.add("md-mock-" + mock);
+    parts.length = 0;
+    const order = mock === "a"
+      ? ["copies", "head", "facts", "alias", "version", "note", "bar", "fields", "copyNote", "acts", "desc", "hist", "more"]
+      : ["copies", "head", "facts", "alias", "version", "note", "fields", "copyNote", "acts", "desc", "hist", "more"];
+    for (const k of order) parts.push(P[k]);
+  }
+  let barFields = [];
+  // drawBar: the mock-ups' action area: the pages to open and the vote; the player's data,
+  // the tags and the copy's ops
+  const drawBar = () => {
+    if (!mock) return;
+    const fa = o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {};
+    const links = el("div", "md-links");
+    let vote = null;
+    for (const fl of barFields) {
+      for (const a of fieldActions(fl)) {
+        if (a.act === "tags" || a.act === "linked") continue;
+        const b = el("button", "btn md-link", a.act === "settings" ? fl.label : a.label);
+        b.title = { folder: "ctrl+o", url: "ctrl+w", steam: "ctrl+s" }[a.act] || "";
+        b.onclick = () => runFieldAction(a, fl, fa);
+        links.append(b);
+      }
+      if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) vote = voteControl(fl.value);
+    }
+    const doRow = el("div", "lib-acts md-do");
+    const mine = el("span", "md-group");
+    const src = (k) => P[k].querySelector(".md-player-action");
+    for (const k of ["note", "alias"]) {
+      const s0 = src(k);
+      if (!s0) continue;
+      const b = el("button", "btn md-player-action");
+      b.innerHTML = s0.innerHTML;
+      b.dataset.envWrite = s0.dataset.envWrite || k;
+      if (k === "note") b.title = "n";
+      b.onclick = () => src(k)?.click();
+      mine.append(b);
+    }
+    const tags = barFields.find((x) => x.kind === "tags" && x.act);
+    if (tags) {
+      const b = el("button", "btn", T("tags") + "…");
+      b.dataset.envWrite = "tags";
+      b.title = "g";
+      b.onclick = () => runFieldAction({ act: "tags" }, tags, fa);
+      mine.append(b);
+    }
+    if (mine.firstChild) doRow.append(mine);
+    const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; })) : [];
+    const plain = el("span", "md-group"), danger = el("span", "md-group");
+    for (const c of codes) {
+      const x = ops.op(c);
+      const b = el("button", "btn" + (x.danger ? " danger" : ""), x.label);
+      if (x.group !== 3) b.dataset.envWrite = c;
+      if (x.key) b.append(keyCaps(x.key));
+      const r0 = row;
+      b.onclick = () => o.run && o.run(c, r0);
+      (x.danger ? danger : plain).append(b);
+    }
+    if (plain.firstChild) doRow.append(plain);
+    if (danger.firstChild) doRow.append(danger);
+    if (mock === "a") {
+      if (vote) links.append(vote);
+      P.bar.replaceChildren(...(links.firstChild ? [links] : []), ...(doRow.firstChild ? [doRow] : []));
+      P.acts.replaceChildren();
+    } else {
+      P.head.querySelector(".vote")?.remove();
+      if (vote) P.head.querySelector("h1")?.after(vote);
+      P.facts.querySelector(".md-links")?.remove();
+      if (links.firstChild) P.facts.append(links);
+      P.acts.replaceChildren(...(doRow.firstChild ? [doRow] : []));
+    }
   };
   // the Lang values: the language each button was drawn in; another draws it again (16 §2.14)
   const lang = () => globalThis.document?.documentElement?.lang;
@@ -240,6 +318,7 @@ export function detailFrame(box, sc, o = {}) {
       shownNote = r;
       noteLang = lang();
       P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote }));
+      drawBar();
     },
     inst(r) {
       row = r;
@@ -256,6 +335,7 @@ export function detailFrame(box, sc, o = {}) {
           P.copyNote.append(noteEl(r, { saved, details: true, editLabel: "edit copy note" }));
         }
       }
+      if (mock) return drawBar();
       P.acts.innerHTML = "";
       const codes = ops.sorted((r.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; }));
       if (!codes.length) return;
@@ -282,6 +362,7 @@ export function detailFrame(box, sc, o = {}) {
       if (d.version) P.version.append(versionNotice(d.version));
       if (d.data?.length) P.version.append(dataNotes(d.data));
       if (!o.ownFields) f.fields(d.fields);
+      else drawBar();
       P.desc.innerHTML = "";
       P.desc.append(description(d));
       P.hist.innerHTML = "";
@@ -311,7 +392,9 @@ export function detailFrame(box, sc, o = {}) {
         f.note({ id, note: note?.value }, (text) => api.SetModNote(id, text));
       }
       const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
-      P.fields.replaceChildren(fieldList(rest, o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}));
+      P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: !!mock }));
+      barFields = rest;
+      drawBar();
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");
