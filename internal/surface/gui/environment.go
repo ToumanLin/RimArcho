@@ -173,6 +173,9 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 		}
 		s.a.EnvName = name
 		s.board, s.needs, s.lib = nil, nil, nil
+		if reader != nil {
+			s.adoptHistoryLocked(result.History, reader.board)
+		}
 		s.logLinks, s.logPath = nil, ""
 		if reader != nil {
 			s.a.AdoptReadState(r)
@@ -248,6 +251,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 			if s.board == nil && board.Board != nil {
 				s.board, s.boardAt = board.Board, cached.boardAt
 			}
+			s.adoptHistoryLocked(result.History, board.Board)
 			w.mu.Lock()
 			result.Stale = w.closed || w.seq != seq || w.readSeq != request
 			w.mu.Unlock()
@@ -328,6 +332,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// Adopt only if no edit or option change overtook this read.
 	s.a.AdoptReadSnapshot(r)
 	s.board, s.boardAt = reader.board, reader.boardAt
+	s.adoptHistoryLocked(result.History, reader.board)
 	result.Board.Stamp = stamp
 	result.Board.Scanning, result.Board.Analyzing = s.busy["scan"], s.busy["analyze"]
 	cacheKey := ""

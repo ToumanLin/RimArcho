@@ -29,15 +29,19 @@ func (s *API) editTargetLocked() editTarget {
 }
 
 // showsTargetLocked reports whether the board the page last read is target's list. The
-// target is resolved at the click, so a plan switched since the page read the board (the
-// CLI, another window) would take the edit (VM review 2026-12-02). The window's own
-// switches drop the board (planDone), and edits drop it too (after): without a board there
-// is nothing to compare, and the edit goes to the target as before.
+// target is resolved at the click, so a Game Config or plan switched since the page read
+// the board (the CLI, another window; until the window picks a Game Config itself it
+// follows the stored current one) would take the edit (VM review 2026-12-02). The window's
+// own switches drop the board (planDone, queueEnvironment), and edits drop it too (after):
+// without a board there is nothing to compare, and the edit goes to the target as before.
 func (s *API) showsTargetLocked(target editTarget) bool {
-	if s.board == nil || s.board.St == nil || s.board.St.Plan == nil || s.board.St.Ix == nil {
+	if s.board == nil || s.board.St == nil || s.board.St.Plan == nil || s.board.St.Ix == nil || s.board.St.Ix.Env == nil {
 		return true
 	}
-	return s.board.St.Ix.Env.ID != target.env || target.plan == 0 || s.board.St.Plan.ID == target.plan
+	if s.board.St.Ix.Env.ID != target.env {
+		return false
+	}
+	return target.plan == 0 || s.board.St.Plan.ID == target.plan
 }
 
 // lockEdit waits for the OS lock before taking API.mu for the edit. The main

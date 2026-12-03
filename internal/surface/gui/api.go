@@ -769,8 +769,18 @@ func (s *API) History() ([]view.HistItem, error) {
 		return nil, nil
 	}
 	items, err := view.HistoryItems(s.a, s.board.St)
-	s.historyShown, s.historyPlan = items, s.board.St.Plan.ID
+	s.adoptHistoryLocked(items, s.board)
 	return items, err
+}
+
+// adoptHistoryLocked records the history rows sent to the page with the board they were
+// read with: HistoryGo maps a clicked row to its step (07 §3.3). Every path that sends rows
+// (History, the workspace read, a Game Config or list switch) records them.
+func (s *API) adoptHistoryLocked(rows []view.HistItem, b *view.Board) {
+	s.historyShown, s.historyPlan = rows, 0
+	if b != nil && b.St != nil && b.St.Plan != nil {
+		s.historyPlan = b.St.Plan.ID
+	}
 }
 
 // HistoryGo moves through the unsaved steps (n > 0 undoes n, n < 0 redoes -n) or, with
@@ -793,11 +803,12 @@ func (s *API) HistoryGo(steps, version int) (*view.Result, error) {
 	}
 	// The page sends the row's relative steps; the row it showed names the step itself,
 	// so a stack changed since (another window, the CLI) never lands one off (07 §3.3).
+	// Without such a row (rows of another list, or none sent) the page reads them again.
 	var r *app.EditResult
 	if h := s.shownStepLocked(steps); h != nil {
 		r, err = s.a.StepToID(h.Step, h.Kind == "redo")
 	} else {
-		r, err = s.a.StepTo(steps)
+		err = app.ErrHistoryChanged
 	}
 	if err != nil {
 		return nil, errors.New(view.Humanize(nil, err.Error()))
