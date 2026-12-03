@@ -1817,7 +1817,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-do { gap: 0; }
 .md-do > .md-group { display: contents; }
 .md-do > .md-group + .md-group > :first-child { margin-left: 10px; }
-.md-do > .md-danger > :first-child { margin-left: auto; }
+.md-do > .md-danger > :first-child, .md-do > .md-group + .md-danger > :first-child { margin-left: auto; }
 .md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
 .md-bar .btn { padding: 0 7px; }
 .md-fields .fields { margin-bottom: 0; }
