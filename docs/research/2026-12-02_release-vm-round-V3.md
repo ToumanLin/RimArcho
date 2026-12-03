@@ -1,14 +1,14 @@
 # Release round V3 (VM): fresh home, window, SteamCMD
 
-> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go; disk cap nearly reached). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet.
+> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet; bug 15 is in an Unreleased feature.
 
 VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (a linked clone is refused for the encrypted VM; the main session approved the copy), cold booted, with a second 60 GB disk `V3-Data.vmdk` as `D:`. Not deleted. Build `0.0.0-vm`, Archo Monitor 0.14.1. Guest Steam kept shut down; every launch direct; no credentials typed. Evidence and helper scripts: `D:\RimArcho-test\vm-round-v3`.
 
 Data: RimSort, RimCrow and RimPy data are synthetic (two RimSort instances, a RimCrow database with five profiles and tag groups, two RimPy lists). The maintainer's approval to download RimSort and RimPy reached this session only relayed by another session, so I did not download them. The local RimCrow build crashes on start in the guest (its own `ModuleNotFoundError`), so its Mod link was made by hand.
 
-Disk: the copy and my work files take about 128.5 GB of the 130 GB cap, so I stopped S6 and powered the guest off. `D:` on the host had 58 GB free.
+Disk: the copy and my work files take about 128.2 GB; the cap was raised from 130 to 135 GB by the main session. I first stopped S6 at the old cap, powered the guest off, then booted it again and went on. `D:` on the host had 50 GB free at the end.
 
-Guest cleanup done: game `Mods\` holds only `Place mods here.txt` (my links and hand-made copy removed), `ModsConfig.xml` restored from the original, RimSort data and the RimCrow database restored from backups, synthetic RimPy data and my drop folders removed, `appmanifest_294100.acf` and `Version.txt` match their backups, no save written by hand. Left as is: the test home in `%APPDATA%\RimArcho` and `%LOCALAPPDATA%\RimArcho`, the snapshot's home as `RimArcho.baseline` beside each (S15 may need its SteamCMD), Steam's autostart entry removed, guest resolution set to 1920×1200. My mistake: the shutdown script also emptied the guest's recycle bin (`Clear-RecycleBin`), which I had no need to do; it affects only this copy, not Player-Test.
+Guest cleanup done: game `Mods\` holds only `Place mods here.txt` (my links and hand-made copy removed), `ModsConfig.xml` restored from the original, RimSort data and the RimCrow database restored from backups, synthetic RimPy data and my drop folders removed, `appmanifest_294100.acf` and `Version.txt` match their backups, no save written by hand. Left as is: the test home in `%APPDATA%\RimArcho` and `%LOCALAPPDATA%\RimArcho`, the snapshot's home as `RimArcho.baseline` beside each (S15 may need its SteamCMD), Steam's autostart entry removed, guest resolution set to 1920×1200. The second S6 session added: the "kept your list" question answered with "keep my list", interface language back to Chinese and size to 100 %, Windows animation effects switched off and back on, a second virtual desktop made and closed, an unsent two-problem feedback draft. My mistake: the shutdown script also emptied the guest's recycle bin (`Clear-RecycleBin`), which I had no need to do; it affects only this copy, not Player-Test.
 
 ## Results by row
 
@@ -74,12 +74,12 @@ Partly passed. The row's order cannot make its state: a launch from the VM home 
 
 ## S6 results
 
-All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not listed were not run (disk cap): other virtual desktops, editor filter, Russian and Korean, no value twice, page text and hint lines, feedback, window polish, start-up and Launch page, calm window, Archo figure, frameless window. Texture bar: Skip.
+All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not listed were not run: page text and hint lines, calm window, Archo figure, frameless window. Texture bar: Skip.
 
 | Row part | Result |
 | --- | --- |
-| Touching Archo (a) | passed: open-hand pointer over her head only; a pat, then idle |
-| (b)–(k) | (c) first four pokes passed; (h) the Settings motion switch passed, from the command panel failed (bug 12); (b), (d)–(g), (i)–(k) not run apart from a `?` dialog during a hold |
+| Touching Archo (a)–(e) | passed: pointer over her head only; pat; hold; wink, surprised and shake, cry on quick pokes; spiral on fast pats, melting then derp on long gentle ones; the pointer stays normal for about 9 s after a new expression while the page's text changes at once |
+| (f)–(k) | (f) partly (Can it run, Feedback, empty Import, Background tasks); (g) passed for alt+tab, `?`, another page, minimise, release outside, language change, each patting and holding, not scrolling her away; (h) RimArcho's switch and Windows animation effects passed, the command panel failed (bug 12); (i) private memory 254 MB idle, 260 MB after 20 touches, 269 MB after 100 more hovers; (j) passed; (k) not run |
 | Settings page, 1 and 2 | partly passed: seven groups, keys, arrows, Tab, summaries, stacking under 900 px, relocating a renamed folder's dot; opening on the group that needs a look **failed** after the first visit (bug 14). Gap drag, command panel update, buttons while on another group, TUI, en, light not run |
 | 3 and 4 | partly passed: version row, author lines, flat changelog drawn; links, older versions, release build, update states not run |
 | 5 | partly passed: two folds with count, size, one meter; move, two drives, low disk, Narrator not run |
@@ -95,6 +95,15 @@ All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not l
 | (b) zoom | not run |
 | Fewer Steam requests | passed for the editor: holding `↓` through 80 rows fetched only the row it stopped on. Removed item not run |
 
+| Other virtual desktops | partly passed (restored window): on a second desktop the wallpaper under RimArcho's place answers right clicks, also after moving the window; back, clicks and title-bar drag work. Icons, maximized, typing, resize, Snap Layouts not run |
+| Editor filter, part 2 | partly passed: a search in one list, then another list by sidebar, command panel and All lists: box empty, all rows. Set current, filter panel and part 1 not run (bug 17) |
+| Russian and Korean (a) | partly passed: all 13 sidebar pages read in the language, Korean in a Korean font; bug 16. Dialogs, narrow, light, (b)–(f) not run |
+| Window polish, 1 and 2 | partly passed: interface size 125 % and 150 % keep window buttons in reach, no sideways scroll, help dialog fits, the size survives a restart; bug 18. Rest not run |
+| Start-up and Launch, 1 and 3 | partly passed: five starts, `Home` once before `Ready`, ready 0.8–0.9 s; twenty returns to Launch drawn within 60 ms, `Home` 12–28 ms after the first two. Part 2 not run |
+| Feedback, 2 and 5 | partly passed (zh dark, 1440, nothing sent): chips for wrong diagnosis, outdated data and other; template and form cards line up. Rest not run |
+| No value twice | partly seen: the library's details head holds no copy name or source. No waiting SteamCMD update to check the rest |
+| The "kept your list" banner (met on the way; not a V3 row) | **failed** on the Launch page (bug 15); the editor's banner and Can it run's item work |
+
 ## S15 SteamCMD with a real account
 
 All three rows **not run**: waiting for the main session's go. No sign-in attempted, nothing typed.
@@ -108,7 +117,7 @@ All three rows **not run**: waiting for the main session's go. No sign-in attemp
 
 ## Bugs
 
-No failure seen so far is in a fix listed under Unreleased. 1–10, 12 and 14 are also in 1.1.7 (checked against the tag); 11 partly; 13 was not compared.
+Bug 15 is in an Unreleased feature ("a game list left without Mods no longer replaces your list"); no other failure seen is. 1–10, 12, 14 and 17 are also in 1.1.7 (checked against the tag); 11 partly; 13, 16 and 18 were not compared.
 
 1. Minor: a game folder picked by hand in the first-run guide shows no "N enabled" (`view.GameAt` never counts the list).
 2. In the first-run guide, "open packs" after adding a pack, and "create and edit" after a pasted Steam collection, leave the guide running: the sidebar shows only list sub-entries on every page until a restart. Evidence `guide-pack-sidebar-broken.png`, `guide-collection-created.png`.
@@ -124,5 +133,9 @@ No failure seen so far is in a fix listed under Unreleased. 1–10, 12 and 14 ar
 12. Minor: `config set ui.motion reduced` from the command panel does not apply until a restart or a settings change (`main.js` `relang` applies theme and accent only).
 13. The list editor's open note editor closes when a background Mod check finishes, saving the partial note; keys typed after that act as list shortcuts. Evidence `al-during-check.png`.
 14. Settings opens on the first group with an amber dot only on the first visit after a start; later visits keep the last group (16 §2.14). `screens.js` `settings()`: `beginPageRead` sets `S.screen` before the `again` test.
+15. **The "RimArcho kept your list" banner's buttons cannot be clicked on the Launch page.** The page's own content lies over them: the last-game lines at 1440×880 and maximized, the list title at 960 wide. A real click on "keep my list" opened Game log. Trigger: the game's `ModsConfig.xml` holds only Core and DLCs while the list has Mods. Evidence `banner-launch.png`, `banner-launch-max.png`, `banner-launch-half.png`, `banner-after-click.png`.
+16. Minor: in Russian at 1440×880 the sidebar's Settings entry is cut to `настро…` beside the update button, and the editor's Disabled column title to `Отключё…` (`ru-zoom.png`).
+17. Minor: `ctrl+k` does nothing while typing in the editor's search box (16 §3.1 rule 4); `searchKey` in `main.js` stops every key.
+18. Minor: at interface size 125 % the Disabled column's "individual \| tags" switch runs past its card and its right edge is cut (`zm-zoom.png`).
 
 Observations: the RimSort row on Import reads "notes and tags, notes and tags, rules, saved lists 3" for two instances, and their two `Config ModsConfig` lists do not name the instance. Raw English errors for broken files and pack refusals. The Packs list counts 9 Mods for a pack whose page says 4. The command panel keeps the last command in its box. `archo library --search category:…` matches nothing without saying why.
