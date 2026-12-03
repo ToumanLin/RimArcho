@@ -972,7 +972,7 @@ function memoryBlock(d) {
   // tight: the estimate's words under the bars, with ▲ (or ✕ when the system cannot reserve it)
   if (tight && it.barsWhy) {
     const w = el("div", "why x need-mem-why");
-    w.append(sevMark(it.status > 1 ? "err" : "warn"), el("span", "t", it.barsWhy));
+    w.append(sevMark(it.status >= 4 ? "err" : "warn"), el("span", "t", it.barsWhy)); // 4 = StatusErr, 2 = StatusWarn (view/columns.go)
     body.append(w);
   }
   const a = (it.actions || [])[0];
