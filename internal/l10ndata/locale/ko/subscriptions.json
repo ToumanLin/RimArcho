@@ -273,5 +273,8 @@
   "installed; %s added to %s": "설치됨; %s을(를) %s에 추가했어요",
   "Steam stopped downloading it (no progress for 2 minutes)": "Steam이 다운로드를 멈췄어요 (2분간 진행 없음)",
   "Steam did not finish downloading it within 6 hours": "Steam이 6시간 안에 다운로드를 마치지 못했어요",
-  "Steam did not finish downloading it; check Steam": "Steam이 다운로드를 마치지 않았어요; Steam을 확인하세요"
+  "Steam did not finish downloading it; check Steam": "Steam이 다운로드를 마치지 않았어요; Steam을 확인하세요",
+  "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam이 다운로드하지 않았어요. Steam을 확인하세요 (2분간 다운로드 진행 없음)",
+  "Steam did not finish the download within 6 hours; check Steam": "Steam이 6시간 안에 다운로드를 끝내지 못했어요. Steam을 확인하세요",
+  "Steam did not download it (%s); check Steam": "Steam이 다운로드하지 않았어요 (%s). Steam을 확인하세요"
 }

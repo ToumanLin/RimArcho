@@ -55,7 +55,11 @@ const (
 
 // TaskItem is one thing a task works on (a copy of a mod).
 type TaskItem struct {
-	Ref         string `json:"ref"`
+	Ref string `json:"ref"`
+	// ID is the copy's full Instance ID when the task was queued: Ref is its shortest unique
+	// prefix then, which a later scan can shorten or make ambiguous (16 §2.16 "see the N
+	// failed"). Records written before it have none.
+	ID          string `json:"id,omitempty"`
 	Name        string `json:"name"`
 	Bytes       int64  `json:"bytes,omitempty"`
 	Got         int64  `json:"got,omitempty"`

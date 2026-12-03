@@ -755,6 +755,8 @@ export function key(e) {
   if (menuKey) { done(); const r = els.rows.querySelector(".tk-row.cur"); if (r) { const b = r.getBoundingClientRect(); taskMenu(b.left + 30, b.bottom, true); } return; }
   const r = current();
   if (!r) return;
+  // O goes by the selection: any selected task with failures counts, not only the cursor's
+  if (k === "O" && !ctrl && targets().some((t) => t.acts.some((a) => a.id === "failed"))) { done(); return run("failed", targets()); }
   const hit = r.acts.find((a) => a.key === (ctrl ? "ctrl+" + k.toLowerCase() : k === "Delete" ? "Del" : k));
   if (hit) { done(); return run(hit.id, targets()); }
   if ("xrJKoO".includes(k) && k.length === 1) { done(); say("", Tf("%s cannot do that now", r.title)); }

@@ -98,3 +98,63 @@ func TestTaskFailedQueryFiltersLibrary(t *testing.T) {
 		t.Fatalf("query %q shows %v, want %v", a.Query, got, want)
 	}
 }
+
+// A task records each copy's full ID: the short ref it stored names whatever copy holds that
+// prefix after later scans (a survivor's ref shrinks, or a new copy takes it on), so the
+// filter goes by the full ID and still shows exactly the failed copy (main-session review).
+func TestTaskFailedQueryUsesFullID(t *testing.T) {
+	e := libEnv(t)
+	all := libPage(t, e, "")
+	var failed, other view.LibInstRow
+	for _, r := range all.Rows {
+		for _, i := range r.Insts {
+			switch r.Name {
+			case "Idle":
+				failed = i
+			case "Hid":
+				other = i
+			}
+		}
+	}
+	if failed.ID == "" || other.Ref == "" {
+		t.Fatalf("copies: %+v %+v", failed, other)
+	}
+	// stored short refs that now name another copy, or no copy at all (9 is not in the IDs' alphabet)
+	for _, stale := range []string{other.Ref, "#" + failed.ID[:4] + "9"} {
+		task := app.Task{ID: "t1", Kind: view.LibDelete, Lane: app.LaneFiles, State: app.TaskFailed, Items: []app.TaskItem{
+			{Ref: stale, ID: failed.ID, Name: "Idle", State: app.ItemFail},
+		}}
+		a := failedAct(view.BuildTasks([]app.Task{task}, time.Now()).Rows[0])
+		if a == nil || a.Query != "id:#"+failed.ID {
+			t.Fatalf("stale %q: %+v", stale, a)
+		}
+		p := libPage(t, e, a.Query)
+		if len(p.Rows) != 1 || len(p.Rows[0].Insts) != 1 || p.Rows[0].Insts[0].ID != failed.ID {
+			t.Fatalf("stale %q: query %q shows %+v", stale, a.Query, p.Rows)
+		}
+	}
+	// a record written before the full ID keeps its short ref
+	old := app.Task{ID: "t2", Kind: view.LibDelete, Lane: app.LaneFiles, State: app.TaskFailed, Items: []app.TaskItem{
+		{Ref: failed.Ref, Name: "Idle", State: app.ItemFail},
+	}}
+	if a := failedAct(view.BuildTasks([]app.Task{old}, time.Now()).Rows[0]); a == nil || a.Query != "id:"+failed.Ref {
+		t.Fatalf("old record: %+v", a)
+	}
+}
+
+// A resubscribe Steam never downloaded gives its reason in the player's language (main-session
+// review: the zh task table showed it in English).
+func TestResubscribeStallReasonTranslated(t *testing.T) {
+	view.SetLang("zh")
+	defer view.SetLang("en")
+	for _, why := range []string{
+		"Steam did not download it; check Steam (no download progress for 2 minutes)",
+		"Steam did not finish the download within 6 hours; check Steam",
+		"Steam did not download it (failed:2); check Steam",
+	} {
+		task := app.Task{ID: "t1", Kind: view.LibResub, Lane: app.LaneSteam, State: app.TaskFailed, Items: []app.TaskItem{{Ref: "#a1", Name: "A", State: app.ItemFail, Why: why}}}
+		if got := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0].Items[0].Why; strings.Contains(got, "did not") {
+			t.Errorf("%q stays English: %q", why, got)
+		}
+	}
+}

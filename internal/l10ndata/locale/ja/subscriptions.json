@@ -273,5 +273,8 @@
   "installed; %s added to %s": "インストール完了。%s を %s に追加しました",
   "Steam stopped downloading it (no progress for 2 minutes)": "Steam がダウンロードを止めました（2 分間進捗なし）",
   "Steam did not finish downloading it within 6 hours": "Steam が 6 時間以内にダウンロードを終えませんでした",
-  "Steam did not finish downloading it; check Steam": "Steam のダウンロードが終わっていません。Steam を確認してください"
+  "Steam did not finish downloading it; check Steam": "Steam のダウンロードが終わっていません。Steam を確認してください",
+  "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam がダウンロードしませんでした。Steam を確認してください（2 分間ダウンロードの進捗なし）",
+  "Steam did not finish the download within 6 hours; check Steam": "Steam が 6 時間以内にダウンロードを終えませんでした。Steam を確認してください",
+  "Steam did not download it (%s); check Steam": "Steam がダウンロードしませんでした（%s）。Steam を確認してください"
 }

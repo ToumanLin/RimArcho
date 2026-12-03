@@ -203,7 +203,7 @@ A query consists of space-separated words. All free words must match (AND). Stru
 | --- | --- |
 | `word` | Case-insensitive substring in the name, alias, or author. If the complete query has no matches, free words fall back to an ordered subsequence of name letters: hsl finds Hair Style Lib |
 | `name:word` / `author:word` / `tag:word` | Match only the name including its alias, author, or tag, respectively. tag: matches the prefix of any word in a tag: tag:facial finds Facial Hair and Facial Animation, tag:animation finds only the latter, and tag:"facial hair" finds only the former |
-| `id:value` | Match a package ID substring, an exact Workshop ID, or a `#reference` |
+| `id:value` | Match a package ID substring, an exact Workshop ID, a `#reference`, or exactly one copy by `#<full Instance ID>` (Background tasks' `O`, §2.16) |
 | `tags:value` | Select an exact tag; filter clicks use this syntax too. The tag: prefix query also works |
 | `lists:"<name>"` | Keep the exact Mod copies enabled by the named list, case-insensitively. Quote names containing spaces. Unknown names match nothing; `-lists:"<name>"` excludes its copies. Staged entries and packs do not count. Completion offers real list names |
 | `source:value` | Match the directory role official, workshop, local, steamcmd, locked, or other, or a stable custom-directory alias (03 §2.2) |

@@ -651,8 +651,12 @@ func taskFailedRefs(t *app.Task) []string {
 	}
 	var refs []string
 	for _, it := range t.Items {
-		if it.State == app.ItemFail && it.Again == "" && it.Ref != "" && !slices.Contains(refs, it.Ref) {
-			refs = append(refs, it.Ref)
+		ref := it.Ref
+		if it.ID != "" {
+			ref = "#" + it.ID // the full ID: the short ref may name another copy by now
+		}
+		if it.State == app.ItemFail && it.Again == "" && ref != "" && !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
 		}
 	}
 	return refs

@@ -273,5 +273,8 @@
   "installed; %s added to %s": "已装好；%s 已加入 %s",
   "Steam stopped downloading it (no progress for 2 minutes)": "Steam 停止下载了（2 分钟没有进度）",
   "Steam did not finish downloading it within 6 hours": "Steam 6 小时内没下载完",
-  "Steam did not finish downloading it; check Steam": "Steam 没下载完；请看看 Steam"
+  "Steam did not finish downloading it; check Steam": "Steam 没下载完；请看看 Steam",
+  "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam 没有下载它；请看看 Steam（2 分钟没有下载进度）",
+  "Steam did not finish the download within 6 hours; check Steam": "Steam 6 小时内没下载完；请看看 Steam",
+  "Steam did not download it (%s); check Steam": "Steam 没有下载它（%s）；请看看 Steam"
 }

@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - **(#44) Background tasks can show just the failed Mods in the Mod library.** A resubscribe, unsubscribe or recycle that failed on some Mods now offers “see the N failed in the mod library” (`O`): the library opens filtered to only those copies, so you can select them all and delete or unsubscribe them together instead of one by one. The filter is ordinary search text (`id:#…`), cleared with `esc`.
+- Fixed: when Steam did not download a resubscribed Mod, Background tasks gave the reason in English in every language.
 
 ## 1.1.8 — 2026-12-02
 
