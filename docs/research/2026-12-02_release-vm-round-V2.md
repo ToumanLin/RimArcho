@@ -18,21 +18,21 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 
 | Row | Result |
 | --- | --- |
-| S1 Game Config page, part 1: Game versions on the Game Config page | not run yet |
+| S1 Game Config page, part 1: Game versions on the Game Config page | partly passed (zh, light): lead, game versions with folders, copy icons and chips with the current one tinted, chip tooltip, config rows with the version, keys 1–3; removing 1.7 keeps it as not added with Add Game Config. en, ja, dark and page timing not run (`s1-env*.png`) |
 | S1 Game Config page, part 2: Game Config event and picker regression | not run yet |
-| S1 Game Config page, part 3: Flat Game Config switcher | not run yet |
-| S1 Game Config page, part 4: Add Game Config | not run yet |
+| S1 Game Config page, part 3: Flat Game Config switcher | partly passed (CLI): switching among sib, sib2, 1.7 and 1.6 took 34–87 ms, the scan id, ModsConfig hashes and times and the Mods links unchanged. GUI and TUI switchers not checked |
+| S1 Game Config page, part 4: Add Game Config | partly passed: the add page is a page, with existing / SteamCMD download / copy folder, name, start with, Mod list and saves folder; Add on the unadded 1.7 row preselects 1.6 (nit). Download and Proton cases not run (`s1-add.png`) |
 | S1 Game Config page, part 5: Game Config settings | not run yet |
 | S1 Game Config page, part 6: Reattach the last Game Config of an installation | not run yet |
-| S1 Game Config page, part 7: Add Game Config: another game | not run yet |
-| S1 Game Config page, part 8: Add Game Config: the game's current list (proposal §4.3) | not run yet |
-| S1 Game Config page, part 9: Sibling Game Configs and cloning | not run yet |
-| S1 Game Config page, part 10: Launch argument data-root refusal | not run yet |
+| S1 Game Config page, part 7: Add Game Config: another game | passed for picking the other game: no copy-settings option, a note instead (`s1-add-17.png`). Switching from the command panel while the page is open leaves the old copy label (smaller finding 1); `E` does nothing on the page |
+| S1 Game Config page, part 8: Add Game Config: the game's current list (proposal §4.3) | partly passed: with a 22-Mod ModsConfig the add page offers the game's current list and picks it; the added config's own ModsConfig equals the game's (hash and order). Loading a save, the kept choice and the no-ModsConfig case not run (`s1-gcur*.png`) |
+| S1 Game Config page, part 9: Sibling Game Configs and cloning | partly passed: `--saves own` and `--like` after an unsaved edit copy KeyPrefs and Knowledge, not ModsConfig; HugsLib settings seeded; an existing destination file kept; no saves copied; the unsaved edit kept. Launching each, pack from both, relocation and removal not run |
+| S1 Game Config page, part 10: Launch argument data-root refusal | passed: mixed-case and quoted `-savedatafolder` / `-logfile` refused naming `env set <name> --user-data <dir>`; a stored legacy override refuses launch, test run and pack launch (dry and real) and writes nothing |
 | S1 A downloaded game's Workshop copies | not run yet |
 | S1 Game Config logs and the running Game Config, part 1: Game Config logs and missing-log verdict (bug 1) | not run yet |
-| S1 Game Config logs and the running Game Config, part 2: Actual running Game Config (bug 2) | not run yet |
-| S1 Game Config logs and the running Game Config, part 3: Sibling process and log ownership | not run yet |
-| S1 Game Config logs and the running Game Config, part 4: A never-launched Game Config has no last run | not run yet |
+| S1 Game Config logs and the running Game Config, part 2: Actual running Game Config (bug 2) | partly passed: with sib or 1.7 selected the CLI names "Game Config 1.6 is running plan:r2"; an unknown `-savedatafolder` game is reported as unknown, launch and dry run refused, Launch says the running config is unknown, saving still allowed (09 §3). TUI not run. A game started elevated from vmrun's batch logon was invisible to the unelevated `archo`, which launched a second game (test setup; `gamerun_windows.go` skips a process it cannot open) |
+| S1 Game Config logs and the running Game Config, part 3: Sibling process and log ownership | partly passed with part 2: an external default-data game is identified, an unknown root reads as unknown Game Config. Log-path sibling case not run |
+| S1 Game Config logs and the running Game Config, part 4: A never-launched Game Config has no last run | passed (zh): never launched, Launch and Can it run say `还没启动过` with no path; after one launch and deleting its `Player.log`, both say the last run's log was not found, with the path (`s1-never-*.png`, `s1-notfound-*.png`). en not run |
 | S1 Upgrade an existing home, part 1: Game/Game Config database split: upgrade an existing home | not run yet |
 | S1 Upgrade an existing home, part 2: Packs and source library under Local | not run yet |
 | S11 Faster checks of big lists | not run yet |
@@ -74,4 +74,16 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 
 ## Bugs
 
-None recorded yet.
+1. **The Launch page covers the "keep my list" question's buttons** (Unreleased feature, 16 §2.5). Repro (real 1.6): have the game reset a played list's `ModsConfig.xml` to Core and DLC (here a first launch of a sibling config whose `KeyPrefs.xml` I had replaced with junk, so the game failed to load and reset its list), then open Launch. The amber bar shows at the top, but the last-game card lies over **use the game's list** and **keep my list**: a hit test at each button lands on the card (1440 × 880 and maximized, zh, `s1-question-overlap.png`, `s1-notfound-home.png`). The editor shows the bar correctly; other pages draw their content over it. The spec places the bar only in the editor, so `#reset` (`index.html`, `#body` row 2) appears to show through the transparent Launch page. Save and launch still ask in a dialog, and Can it run has its own item.
+
+## Also seen
+
+- **Game round (1.6, `archo launch`, list `r25`, 22 Mods):** all 9 Archo Drive steps and the Monitor phases passed (`D:\RimArcho-testoundsound-20261202-171848`). The game log page showed the run's errors (the two test Mods' XML error, 30 missing textures, the code exception) and Can it run's last-run card named both Mods with what their errors cost; the last-save card said the round's deleted save is no longer in the folder.
+- **A reset game list keeps the player's list** (Unreleased): the real game's reset to Core and DLC was recorded as history, the list kept, and `status`, `loadout log`, the editor, Launch and Can it run showed the question.
+
+## Smaller findings
+
+Both are recorded as pre-existing; neither blocks.
+
+1. **Add Game Config page keeps an old label after a switch from the command panel.** With the add page open, switching the Game Config in the command panel left the copy label naming the previous config ("copy the settings of 1.6", "1.6 uses another game folder…") until the page was reopened.
+2. **The window stops following `archo env use` once it has switched Game Config itself.** After a GUI add (`gcur`), a CLI `env use sib2` left the Game Config page and Launch on `gcur`, also after minimise, restore and reopening the page, while `env list` said `sib2`. The window pins its choice by name (`s.a.EnvName = name`, `internal/surface/gui/environment.go`), so only a window that never switched follows. Pre-existing, not a change since 1.1.7 (code read); 16 §8.1 says the window reloads on focus and does not say which Game Config it keeps.
