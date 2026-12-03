@@ -336,3 +336,52 @@ func TestSteamLoginAutomaticallyVerifiesOwnershipAndLogoutFallsBack(t *testing.T
 		})
 	}
 }
+
+// A network failure says nothing about the login (11 §3 "Account management"): a signed-in
+// record stays signed in, in the cached check and in the sign-in window, so the window keeps
+// "log out" and the CLI does not ask for the password again.
+func TestSteamNetworkFailureKeepsSignedIn(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
+	exe := filepath.Join(dir, deps.SteamCMDExecutable())
+	e.WriteFile(exe, "offline fixture")
+	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+	log := filepath.Join(dir, "logs", "console_log.txt")
+	e.MkdirAll(filepath.Dir(log))
+	text := "Logging in user 'fixture-player' to Steam Public...OK\nWaiting for user info...OK\n"
+	e.App.SteamCMDStart = func(_ string, _ []string, _ bool) (app.SteamCMDProc, error) {
+		return accountProc{func() error {
+			f, err := os.OpenFile(log, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+			if err != nil {
+				return err
+			}
+			defer f.Close()
+			_, err = f.WriteString(text)
+			return err
+		}}, nil
+	}
+	if err := e.App.SteamAccountAction("verify"); err != nil {
+		t.Fatal(err)
+	}
+	signedIn := e.App.SteamAccountStatus()
+	if !signedIn.LoggedIn {
+		t.Fatal("not signed in", signedIn)
+	}
+	text = "Logging in user 'fixture-player' to Steam Public...FAILED (No Connection)\n"
+	for _, action := range []string{"verify", "login"} {
+		if err := e.App.SteamAccountAction(action); err == nil {
+			t.Fatal(action, "succeeded offline")
+		}
+		s := e.App.SteamAccountStatus()
+		if s.State != "network error; login status unknown" || !s.LoggedIn || !s.Verified.Equal(signedIn.Verified) {
+			t.Fatal(action, s)
+		}
+	}
+	text = "Logging in user 'fixture-player' to Steam Public...FAILED (Invalid Password)\n"
+	_ = e.App.SteamAccountAction("verify")
+	if s := e.App.SteamAccountStatus(); s.LoggedIn {
+		t.Fatal("still signed in after a refusal", s)
+	}
+}

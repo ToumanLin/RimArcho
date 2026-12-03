@@ -85,7 +85,9 @@ func TestSteamPasswordHints(t *testing.T) {
 }
 
 // #19: a password the sign-in window's SteamCMD refused is named, with the hints, instead
-// of "login required"; the surface is told around the window only.
+// of "login required"; the surface is told around the window only. A window that did not
+// sign in is not followed by the hidden cached check: with no cached login that check sends
+// Steam an empty password, a failed sign-in for the account (V3 round, bug 19).
 func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
@@ -96,7 +98,8 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 		{"refused at once", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamRefusedUntyped},
 		{"password", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamPasswordRefused},
 		{"guard", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Two-factor code mismatch)\n", "Steam did not accept the Steam Guard code"},
-		{"closed", "Logging in user 'dummyPlayer' to Steam Public...\n", "login required; sign in again to complete password and Steam Guard verification"},
+		{"closed", "Logging in user 'dummyPlayer' to Steam Public...\n", "SteamCMD window did not complete; try signing in again"},
+		{"network", "Logging in user 'dummyPlayer' to Steam Public...FAILED (No Connection)\n", "network error; login status unknown; sign in again to complete password and Steam Guard verification"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -110,7 +113,7 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 			rec := &signIns{}
 			e.App.SteamCMDSignIn = rec.hook
 			e.App.SteamCMDStart = func(_ string, args []string, console bool) (app.SteamCMDProc, error) {
-				rec.add("start")
+				rec.add(map[bool]string{true: "start", false: "hidden check"}[console])
 				text := "Cached credentials not found.\n"
 				if console {
 					text = tc.window
@@ -133,10 +136,10 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 				t.Fatalf("got %v, want %q", err, tc.want)
 			}
 			var de *app.DownloadError
-			if (tc.name != "closed") != errors.As(err, &de) {
+			if (tc.name != "closed" && tc.name != "network") != errors.As(err, &de) {
 				t.Fatalf("error type: %T", err)
 			}
-			if got := rec.get(); !slices.Equal(got, []string{"open", "start", "close", "start"}) {
+			if got := rec.get(); !slices.Equal(got, []string{"open", "start", "close"}) {
 				t.Fatalf("surface told: %v", got)
 			}
 			if e.App.SteamAccountStatus().LoggedIn {

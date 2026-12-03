@@ -63,15 +63,22 @@ func (a *App) SteamAccountStatus() SteamAccountStatus {
 	}
 	return s
 }
+
+// steamStateNetwork is the account state after a network failure: the login may still be good.
+const steamStateNetwork = "network error; login status unknown"
+
 func (a *App) steamAccountRecord(exe, account, state string, success bool) {
 	var s SteamAccountStatus
 	key := a.steamRecordKey(exe, account)
 	_ = json.Unmarshal([]byte(a.Store.Meta(key)), &s)
 	s.State = state
-	s.LoggedIn = success && account != "anonymous"
-	if success {
+	switch {
+	case success:
+		s.LoggedIn = account != "anonymous"
 		s.Verified = a.Now().UTC()
-	}
+	case state != steamStateNetwork:
+		s.LoggedIn = false
+	} // a network failure says nothing about the login: keep what was known (11 §3)
 	b, _ := json.Marshal(s)
 	_ = a.Store.SetMeta(key, string(b))
 }
@@ -142,9 +149,26 @@ func (a *App) SteamAccountAction(action string) error {
 		return a.Store.SetMeta("cfg:steamcmd.account", "")
 	}
 	if action == "login" {
-		var done bool
-		if windowErr, done, err = a.steamLoginWindow(i.Path, account); done {
+		var done, signedIn bool
+		if windowErr, signedIn, done, err = a.steamLoginWindow(i.Path, account); done {
 			return err
+		}
+		// The cached check runs only after the window signed in: with no cached login,
+		// SteamCMD asks for a password, reads none and sends Steam an empty one, a failed
+		// sign-in for the account (11 §3 "Account management").
+		if !signedIn {
+			state := "login required"
+			if windowErr != nil && windowErr.Kind == "network" {
+				state = steamStateNetwork
+			}
+			a.steamAccountRecord(i.Path, account, state, false)
+			switch {
+			case windowErr == nil:
+				return errors.New("SteamCMD window did not complete; try signing in again")
+			case windowErr.Kind == "password" || windowErr.Kind == "password-untyped" || windowErr.Kind == "guard":
+				return windowErr
+			}
+			return errors.New(state + "; sign in again to complete password and Steam Guard verification")
 		}
 	}
 	// The cached check never receives a password and cannot prompt in the GUI process.
@@ -171,20 +195,18 @@ func (a *App) SteamAccountAction(action string) error {
 	}
 	state := "login required"
 	if login.err != nil && login.err.Kind == "network" {
-		state = "network error; login status unknown"
+		state = steamStateNetwork
 	}
 	a.steamAccountRecord(i.Path, account, state, false)
-	if windowErr != nil && (windowErr.Kind == "password" || windowErr.Kind == "password-untyped" || windowErr.Kind == "guard") {
-		return windowErr
-	}
 	return errors.New(state + "; sign in again to complete password and Steam Guard verification")
 }
 
 // steamLoginWindow is the sign-in window: SteamCMD `+login <name> +quit` in a console of
 // its own, where RimArcho types the password and the Steam Guard code when they are asked
-// for and given (watchSteamPrompts), else the player does (11 §3). refused is a password or
-// Guard refusal its screen or log showed; done: return err at once.
-func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, done bool, err error) {
+// for and given (watchSteamPrompts), else the player does (11 §3). refused is a login
+// failure its screen or log showed; signedIn: its log shows the login steps and the user
+// info OK; done: return err at once.
+func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, signedIn, done bool, err error) {
 	log := steamCMDConsoleLog(exe)
 	var off int64
 	if st, e := os.Stat(log); e == nil {
@@ -197,33 +219,39 @@ func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, don
 	var libraries *steamCMDLibraryError
 	if err != nil {
 		if errors.As(err, &libraries) {
-			return nil, true, libraries
+			return nil, false, true, libraries
 		}
 		a.steamAccountRecord(exe, account, "login required", false)
-		return nil, true, errors.New("SteamCMD window did not complete; try signing in again")
+		return nil, false, true, errors.New("SteamCMD window did not complete; try signing in again")
 	}
 	// Closing the console with X can return a nonzero exit code even after
-	// authentication. The cached check decides whether login succeeded.
+	// authentication: the log decides, and the cached check confirms it.
 	started := time.Now() // the real time the window was open, not the App's clock
 	stop := a.watchSteamPrompts(p, false)
 	werr := p.Wait()
 	w := stop()
 	if errors.As(werr, &libraries) {
-		return nil, true, libraries
+		return nil, false, true, libraries
+	}
+	tail := &logTail{path: log, off: off}
+	window := steamLogin{account: account}
+	for _, line := range append(tail.lines(), tail.partial) {
+		if !window.ready {
+			window.read(line)
+		}
+	}
+	// The log decides: the screen can show a Guard prompt the watch takes for a refusal.
+	if window.ready {
+		return nil, true, false, nil
 	}
 	refused = w.refused
 	if refused == nil {
-		tail := &logTail{path: log, off: off}
-		window := steamLogin{account: account}
-		for _, line := range append(tail.lines(), tail.partial) {
-			window.read(line)
-		}
 		refused = window.err
 	}
 	if refused != nil && refused.Kind == "password" && steamRefusedUntyped(w, time.Since(started)) {
 		refused = &DownloadError{Kind: "password-untyped", Line: refused.Line}
 	}
-	return refused, false, nil
+	return refused, false, false, nil
 }
 
 // steamQuickClose: a sign-in window that closed sooner than this cannot have had a password

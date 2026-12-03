@@ -88,6 +88,9 @@ func main() {
 		return
 	}
 	fmt.Println("Logging in user 'fixture-player' [U:1:0] to Steam Public...OK")
+	fmt.Println("Waiting for user info...OK")
+	fmt.Fprintln(log, "Logging in user 'fixture-player' [U:1:0] to Steam Public...OK") // as SteamCMD logs it
+	fmt.Fprintln(log, "Waiting for user info...OK")
 	os.WriteFile(filepath.Join(dir, "signed-in"), []byte("1"), 0o644)
 }
 `
