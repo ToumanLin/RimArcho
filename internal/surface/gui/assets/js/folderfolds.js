@@ -28,9 +28,12 @@ export function settingValue(node, it) {
 }
 
 // folderFolds appends g's folds to card, each with its rows (rows[i] are item i's elements);
-// rows in no fold (adding a folder) follow.
+// rows in no fold (adding a folder) follow. The folds share one grid, so every folder row's
+// label, path and buttons stand in the same columns (16 §2.14 "Folders").
 export function folderFolds(card, g, rows) {
   const placed = new Set();
+  const grid = el("div", "folder-grid");
+  card.append(grid);
   for (const f of g.folds) {
     const box = el("div", "folder-fold" + (f.attention ? " attention" : ""));
     box.dataset.fold = f.key;
@@ -80,7 +83,7 @@ export function folderFolds(card, g, rows) {
     // the whole heading folds, except its copy button and the path's text
     head.onclick = (e) => { if (!e.target.closest(".path-copy")) toggle.click(); };
     box.append(head, body);
-    card.append(box);
+    grid.append(box);
   }
   rows.forEach((ns, i) => { if (!placed.has(i)) for (const n of ns) card.append(n); });
 }

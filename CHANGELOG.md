@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Settings › folders and storage: each folder is one line again: its name, its path and “locate” and “move to…” side by side, with paths, copy buttons and buttons lined up down the whole list; a fold's heading keeps its drive meter on the same line, and a folder's note sits under its name.
 - **Fixed: moving the SteamCMD download folder in Settings › Folders had no effect in 1.1.7.** Its only row there was the downloaded Mods' folder, and moving or locating it left the download folder itself on `C:`, so the next download or update made it there again, also after a restart (only `archo config set steamcmd-mods.dir` worked). Since 1.1.8 the row “SteamCMD Mod downloads” is the folder itself; it moves to another folder or drive, or is located after you moved it, and the next download goes there.
 - “move to…” in Settings › Folders now moves a folder into the empty folder you chose, instead of making a folder of its own name inside it (choosing `C:\Tools\SteamCMD` gave `C:\Tools\SteamCMD\steamcmd`). A folder with something in it still gets the moved folder inside it, under its usual name (`steamcmd`, `steamcmd-mods` …). `archo folder move` accepts an empty folder as the destination too.
 - Fixed: moving RimArcho's SteamCMD back to its default folder in Settings › Folders left its path set, so `archo deps` listed it as a configured copy (`config`) instead of RimArcho's own, and Settings › tools showed a needless “use default”.

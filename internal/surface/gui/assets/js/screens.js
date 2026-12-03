@@ -2277,7 +2277,7 @@ async function refreshSettingTasks(values = false) {
       const actions = JSON.stringify(it.actions || []);
       if (row.dataset.settingActions !== actions) {
         row.querySelectorAll("[data-setting-action]").forEach(b => b.remove());
-        renderSettingActions(row.querySelector(".r"), it.actions, settingRunner(settings), it);
+        renderSettingActions(settingActionsBox(row), it.actions, settingRunner(settings), it);
         row.dataset.settingActions = actions;
       }
     }
@@ -2445,11 +2445,17 @@ function renderGroupRows(card, g, again, ids) {
       };
       right.append(s);
     } else if (it.edit === "directory") {
+      // One line: label | path | buttons, on the Folders grid's columns (16 §2.14 "Folders").
+      // The source library's size and its own actions take a second line (.dir-more).
+      row.classList.add("dir-row");
       const value = settingValue(el("span", "muted setting-value"), it);
       const d = { id: it.directory, label: it.label, path: it.value };
       const after = async () => { await ui.reload(); again(); };
-      right.append(value, button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting"),
+      const btns = el("span", "dir-btns");
+      btns.append(button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting"),
         button(T("move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting"));
+      right.append(value, btns);
+      if (it.valueNote) { row.classList.add("has-more"); right.append(el("span", "dir-more")); }
     } else if (it.edit === "path") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
       const adding = it.argv[0] === "folder" && it.argv[1] === "add";
@@ -2483,9 +2489,9 @@ function renderGroupRows(card, g, again, ids) {
     }
     const valueNote = el("span", "muted word-facts setting-value-note", it.valueNote || "");
     valueNote.hidden = !it.valueNote;
-    right.append(valueNote);
-    renderSettingActions(right, it.actions, run, it);
     row.append(left, right);
+    (row.querySelector(".dir-more") || right).append(valueNote);
+    renderSettingActions(settingActionsBox(row), it.actions, run, it);
     settingPathPicker(row, it, again);
     const els = [row];
     if (it.details) els.push(settingDetails(it.details));
@@ -2493,6 +2499,12 @@ function renderGroupRows(card, g, again, ids) {
   }
   if (rows) folderFolds(card, g, rows);
   return restyle;
+}
+
+// settingActionsBox is where a row's actions go: a folder row's second line or its buttons,
+// else the row's right side.
+function settingActionsBox(row) {
+  return row.querySelector(".dir-more") || row.querySelector(".dir-btns") || row.querySelector(".r");
 }
 
 // settingDetails folds text under its row (16 §3.1 rule 7): RimArcho's release notes.
