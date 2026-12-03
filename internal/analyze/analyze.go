@@ -106,8 +106,6 @@ type Input struct {
 	// opens holds one token per file being opened and read: the Readers budget, shared by
 	// the disabled Mods' job and the pipeline beside it (Run makes it)
 	opens chan struct{}
-	// testInactiveFirst: Run waits for the disabled Mods' job before the Patch layer
-	testInactiveFirst bool
 }
 
 // ContentState is the effective content of one instance.
@@ -277,7 +275,7 @@ func Run(in Input) (*Output, error) {
 	// Inactive mods: facts only (cached by effective-content key), read beside the other
 	// layers: only some patch reasons need them before the facts are saved.
 	r.off = r.startInactive(inactive)
-	if in.testInactiveFirst {
+	if testInactiveFirst {
 		r.off.wait()
 	}
 

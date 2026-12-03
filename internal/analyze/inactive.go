@@ -85,6 +85,13 @@ func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 	return j
 }
 
+// Tests: testInactiveFirst makes Run wait for the disabled Mods' job before the Patch
+// layer; testWaiting, if set, is called when a wait for the job begins (it is not done).
+var (
+	testInactiveFirst bool
+	testWaiting       func()
+)
+
 // wait blocks until the job is done and returns how long it blocked.
 func (j *inactiveJob) wait() time.Duration {
 	select {
@@ -93,6 +100,9 @@ func (j *inactiveJob) wait() time.Duration {
 	default:
 	}
 	t := j.now()
+	if testWaiting != nil {
+		testWaiting()
+	}
 	<-j.done
 	return j.now().Sub(t)
 }

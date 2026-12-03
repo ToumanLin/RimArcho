@@ -35,8 +35,10 @@ func outputJSON(t *testing.T, out *Output) string {
 func TestInactiveJobSameOutput(t *testing.T) {
 	f := newFixture(t)
 	in := f.in
-	in.testInactiveFirst = true
+	testInactiveFirst = true
+	t.Cleanup(func() { testInactiveFirst = false })
 	want, err := Run(in)
+	testInactiveFirst = false
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -72,46 +74,42 @@ func TestInactiveJobSameOutput(t *testing.T) {
 	}
 }
 
-// The Patch layer runs while the disabled Mods' files are still being read; Run waits for
-// them before it returns and counts the wait in the Def phase.
+// The Patch and Harmony layers run while the disabled Mods' files are still being read;
+// Run waits for them before it returns and counts the wait in the Def phase. The files are
+// let go only once Run has begun to wait, and each moves the test's clock by a second.
 func TestInactiveJobBesidePatches(t *testing.T) {
 	mods := defLibrary(t, 3)
 	write(t, filepath.Join(mods[0].Dir, "Patches", "P.xml"), patch(`<Operation Class="PatchOperationAdd"><xpath>Defs/ThingDef[defName="T0"]</xpath><value><a/></value></Operation>`))
 	release := make(chan struct{})
-	var patched atomic.Bool
-	in := Input{Mods: mods, MM: "1.6",
+	var patched, early atomic.Bool
+	testWaiting = func() {
+		early.Store(!patched.Load())
+		close(release)
+	}
+	t.Cleanup(func() { testWaiting = nil })
+	c := &testClock{t: time.Unix(1000, 0)}
+	in := Input{Mods: mods, MM: "1.6", now: c.now,
 		read: func(path string, now func() time.Time) fileRead {
 			if !strings.Contains(filepath.ToSlash(path), "/p/") {
-				<-release // a disabled Mod's file: held until the patches have run
+				<-release // a disabled Mod's file: held until Run waits for it
+				c.add(time.Second)
 			}
 			return timedRead(path, now)
 		},
 		Progress: func(l string) {
 			if strings.HasPrefix(l, "patches: 1/1") {
 				patched.Store(true)
-				go func() { time.Sleep(50 * time.Millisecond); close(release) }()
 			}
 		}}
-	done := make(chan *Output)
-	go func() {
-		out, err := Run(in)
-		if err != nil {
-			t.Error(err)
-		}
-		done <- out
-	}()
-	var out *Output
-	select {
-	case out = <-done:
-	case <-time.After(20 * time.Second):
-		close(release)
-		t.Fatal("the Patch layer waited for the disabled Mods' files")
+	out, err := Run(in)
+	if err != nil {
+		t.Fatal(err)
 	}
 	d := out.Stats.DefTimes
-	if !patched.Load() || len(out.NewDefs["q"]) != 1 || len(out.NewDefs["r"]) != 1 || d.Disabled == nil || d.Disabled.Files != 2 {
-		t.Errorf("patched %v, %v %+v", patched.Load(), out.NewDefs, d.Disabled)
+	if early.Load() || !patched.Load() || len(out.NewDefs["q"]) != 1 || len(out.NewDefs["r"]) != 1 || d.Disabled == nil || d.Disabled.Files != 2 {
+		t.Errorf("waited before the patches %v, patched %v, %v %+v", early.Load(), patched.Load(), out.NewDefs, d.Disabled)
 	}
-	if d.Waited < 40*time.Millisecond || out.Stats.DefsMs != d.Total.Milliseconds() || d.Total < d.Waited {
+	if d.Waited != 2*time.Second || d.Total != d.Files+d.Waited || out.Stats.DefsMs != d.Total.Milliseconds() {
 		t.Errorf("DefTimes %+v", d)
 	}
 }
