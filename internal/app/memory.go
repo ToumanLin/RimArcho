@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/loadcost"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 	"github.com/ToumanLin/RimArcho/internal/machine"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // MemoryAssessment is shared by view models and CLI/MCP. Unknown is never zero
@@ -174,7 +176,7 @@ func memoryKey(st *LoadoutState) string {
 func memoryMeta(st *LoadoutState) string {
 	return fmt.Sprintf("memory-estimate:%s:%d", st.Ix.Env.ID, st.Plan.ID)
 }
-func (a *App) saveMemoryEstimate(st *LoadoutState, r *LoadCost) error {
+func (a *App) saveMemoryEstimate(ctx context.Context, st *LoadoutState, r *LoadCost) error {
 	// Keep totals and the few category parts (loadcost.Cap17 needs the texture parts):
 	// retaining raw per-mod measurements would duplicate the disk cache.
 	copy := *r
@@ -185,8 +187,19 @@ func (a *App) saveMemoryEstimate(st *LoadoutState, r *LoadCost) error {
 	if err != nil {
 		return err
 	}
-	return a.Store.SetMeta(memoryMeta(st), string(b))
+	// The measurement read every enabled Mod's files; a check saving its results on a weak
+	// machine can hold the write lock past one busy wait (5 s), and failing here threw the
+	// measurement away with "database is locked". Wait for a few more.
+	for try := 1; ; try++ {
+		err = a.Store.SetMeta(memoryMeta(st), string(b))
+		if err == nil || !store.IsBusy(err) || try == memoryEstimateTries || ctx.Err() != nil {
+			return err
+		}
+	}
 }
+
+// memoryEstimateTries: how many busy waits saving a memory estimate takes before it fails.
+const memoryEstimateTries = 4
 
 // CachedMemoryAssessment reads SQLite totals only. Edits, scans or model changes
 // invalidate the estimate; after an hour it is stale. Measuring files is a background task.

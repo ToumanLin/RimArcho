@@ -169,7 +169,7 @@ func (a *App) PlanLoadCost(ctx context.Context, planID int64, progress func(done
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if err := a.saveMemoryEstimate(ps, r); err != nil {
+	if err := a.saveMemoryEstimate(ctx, ps, r); err != nil {
 		return nil, err
 	}
 	r.Top = topLoadCostMods(run.top)
