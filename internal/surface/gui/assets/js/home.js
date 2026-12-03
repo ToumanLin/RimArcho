@@ -635,6 +635,10 @@ async function apply(r) {
     arrived = false;
     if (S.screen === "home" && data) draw();
     say("fail", errText(e));
+  } finally {
+    // another switch overtook this one (the Game Config page, the command panel): its row is
+    // not pending any more, or the arrows, w and L kept acting on it
+    if (pendingRow === r) pendingRow = null;
   }
 }
 

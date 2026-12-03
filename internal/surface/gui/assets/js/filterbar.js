@@ -14,6 +14,8 @@ import { el, T, Tf, api, keyCaps } from "./state.js";
 import { wireSeparator } from "./separator.js";
 import { suggestions, queryContext, setQueryFilter } from "./searchsuggest.js";
 const LINE = 24; // common values before the expand button
+// paletteKey: ctrl+k reaches the command panel from the bar's input and values too (16 §3.1 rule 4)
+const paletteKey = (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "k";
 let nextBar = 0;
 export function createBar(opts) {
   const b = {
@@ -207,6 +209,7 @@ export function createBar(opts) {
     change(inp.value, true);
   });
   inp.onkeydown = (e) => {
+    if (paletteKey(e)) return;
     e.stopPropagation();
     if (composing || e.isComposing) {
       return;
@@ -536,6 +539,7 @@ export function createBar(opts) {
   }
   // Route keyboard edits to the input owned by the focused group.
   function valueKey(e, gi, vi, v) {
+    if (paletteKey(e)) return;
     if (opts.key?.(e)) {
       return;
     }

@@ -84,6 +84,14 @@ export async function full(from, id) {
 // relang: the language changed; the same Mod, wherever the page was opened from.
 export const relang = () => full(F.from, F.id);
 
+// reopen: the page is opened again after the open list or the Game Config changed. The same
+// game: the Mod read again (a read the switch interrupted leaves no skeleton); another game:
+// the Mod is not its, so the list the page came from, as esc goes (16 §4.2).
+export function reopen() {
+  if (F.id && F.env === S.board?.env) return full(F.from, F.id);
+  return back();
+}
+
 const copies = () => (F.row && F.row.insts) || [];
 const theCopy = () => copies().find((c) => c.ref === F.copy) || null;
 export const fullName = () => (F.d && F.d.name) || (F.row && F.row.name) || "";

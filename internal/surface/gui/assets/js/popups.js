@@ -103,12 +103,15 @@ export function close() {
   p.restoreFocus?.();
 }
 
-// popupKey handles a key while a popup is open; true when it took it.
+// popupKey handles a key while a popup is open; true when it took it. A key the popup does
+// not use goes to its text field when that has the focus (typing), never to the page behind
+// it: a picker without a field used to leave space, w, L and Del to the list (16 §3.1 rule 5).
+// The window's own keys (ctrl+k, ctrl+b, ctrl+\) are taken before this.
 export function popupKey(e) {
   if (!S.popup) return false;
   if (e.key === "Escape") { close(); return true; }
-  if (S.popup.keys) return S.popup.keys(e) !== false;
-  return true;
+  if (!S.popup.keys || S.popup.keys(e) !== false) return true;
+  return !document.activeElement?.matches?.("input, textarea, select, [contenteditable=true]");
 }
 
 // linkOpener points the popup's opener at its list while it is open; closing puts back what it
@@ -298,6 +301,11 @@ export async function tags(items, after) {
     };
     inp.addEventListener("input", filter);
     p.keys = (e) => {
+      // a chip or button reached with Tab keeps its own space and enter (native activation), and
+      // letters typed there stay off the field and the list
+      const ae = document.activeElement;
+      if (ae && ae !== inp && ae.closest?.("button, [role=button], [role=option], [tabindex]") && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        (e.key === " " || e.key === "Enter" || e.key.length === 1)) return true;
       if (["ArrowRight", "ArrowDown"].includes(e.key)) { p.sel = Math.min(p.sel + 1, shown.length - 1); draw(); e.preventDefault(); return true; }
       if (["ArrowLeft", "ArrowUp"].includes(e.key)) { p.sel = Math.max(p.sel - 1, -1); draw(); if (p.sel < 0) inp.focus(); e.preventDefault(); return true; }
       if (e.key === "Enter") {
@@ -307,6 +315,8 @@ export async function tags(items, after) {
         return true;
       }
       if (p.sel >= 0 && e.key.length === 1) { p.sel = -1; draw(); inp.focus(); }
+      // a letter typed with the focus elsewhere in the popup, not on a control, goes to the field
+      else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== inp) inp.focus();
       return false;
     };
     draw();
