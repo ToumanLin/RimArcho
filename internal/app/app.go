@@ -100,8 +100,10 @@ type App struct {
 	// AnalyzeBackground marks an automatic check (16 §8.9): the default runner starts the
 	// child with `--background` (SetAnalyzeBackground). An AnalyzeRunner reads it on from.
 	AnalyzeBackground bool
-	// AnalyzeWorkers caps the analysis's file readers; 0 is the analyzer's default.
+	// AnalyzeWorkers: the analysis's parsing workers; 0 is the analyzer's default.
 	AnalyzeWorkers int
+	// AnalyzeReaders: files the analysis opens at once (0: AnalyzeReaders by disk)
+	AnalyzeReaders int
 	// OpenedIn is how long OpenWith took (the slow-check report's open phase, 16 §2.14).
 	OpenedIn time.Duration
 	// SavesIndexRunner reads saves into the full-read cache (12 §1.7), the given saves

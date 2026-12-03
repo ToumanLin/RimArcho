@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/fsscan"
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -147,7 +148,28 @@ func (a *App) AnalyzeInput(st *LoadoutState, mm string) (analyze.Input, string, 
 	}
 	in.Cached = a.Store.CachedDefs
 	in.Workers = a.AnalyzeWorkers
+	in.Readers = a.AnalyzeReaders
+	if in.Readers <= 0 {
+		in.Readers = AnalyzeReaders(fsscan.DiskType(st.Ix.Env.GameRoot), in.Workers)
+	}
 	return in, a.AnalysisKey(st, mm), nil
+}
+
+// AnalyzeReaders is how many Def and Patch files a check opens at once on a disk of the
+// given type ("ssd", "hdd", "" unknown) with workers parsing them (0: analyze.Run's
+// default). Opening waits on the system, so more readers than workers (18 §2 "Def files
+// opened at once"); a hard disk keeps one per worker, as it seeks between them.
+func AnalyzeReaders(disk string, workers int) int {
+	if workers <= 0 {
+		workers = min(max(2, runtime.NumCPU()), 8) // analyze.Run's default
+	}
+	switch disk {
+	case "hdd":
+		return workers
+	case "ssd":
+		return 16
+	}
+	return analyze.DefaultReaders(workers)
 }
 
 // AnalyzeReport is the outcome of Analyze.
@@ -259,7 +281,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	rp := checkReport(h.ID(), out.Stats, func(inst string) string { return ws[inst] })
-	rp.OpenMs, rp.List, rp.Workers, rp.MemLimitMB = a.OpenedIn.Milliseconds(), list, in.Workers, memLimitMB()
+	rp.OpenMs, rp.List, rp.Workers, rp.Readers, rp.MemLimitMB = a.OpenedIn.Milliseconds(), list, in.Workers, in.Readers, memLimitMB()
 	if rp.Workers <= 0 {
 		rp.Workers = min(max(2, runtime.NumCPU()), 8) // analyze.Run's default
 	}
@@ -504,13 +526,19 @@ func BackgroundWorkers(threads int, gameRunning bool) int {
 
 // SetAnalyzeBackground makes this process an automatic check's (`analyze --background`,
 // 16 §8.9): below normal priority with EcoQoS on Windows (nice 10 elsewhere), at most
-// BackgroundWorkers threads for Go and the file readers. The result is the same; it only
-// takes longer while it stays out of the way of the game and the window.
+// BackgroundWorkers threads for Go. Its file readers mostly wait for the system to open a
+// file (AnalyzeReaders); beside a running game they are two per thread. The result is the
+// same; it only takes longer while it stays out of the way of the game and the window.
 func (a *App) SetAnalyzeBackground() {
 	lowerPriority()
-	n := BackgroundWorkers(runtime.NumCPU(), a.anyGameRunning())
+	game := a.anyGameRunning()
+	n := BackgroundWorkers(runtime.NumCPU(), game)
 	runtime.GOMAXPROCS(n)
 	a.AnalyzeWorkers = n
+	if game {
+		// beside a running game: opening files costs the antivirus's CPU too
+		a.AnalyzeReaders = 2 * n
+	}
 	a.AnalyzeBackground = true // its check row says automatic
 }
 

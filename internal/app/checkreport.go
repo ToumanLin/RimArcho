@@ -33,7 +33,8 @@ type CheckReport struct {
 	ModsRead   int    `json:"mods_read"`   // Mods whose files were read
 	ModsCached int    `json:"mods_cached"` // inactive Mods whose facts came from the cache
 	Workers    int    `json:"workers"`
-	GCMs       int64  `json:"gc_ms"` // CPU time of the garbage collector during the check
+	Readers    int    `json:"readers,omitempty"` // files opened at once (analyze.Input.Readers)
+	GCMs       int64  `json:"gc_ms"`             // CPU time of the garbage collector during the check
 	PeakHeapMB int    `json:"peak_heap_mb"`
 	MemLimitMB int    `json:"mem_limit_mb"` // the process's soft memory limit (AnalyzeMemoryLimit)
 	// While the row was open (checkWatch): the process's CPU time and how long the computer
@@ -109,8 +110,9 @@ func checkReport(row int64, s analyze.Stats, ws func(string) string) CheckReport
 func checkDefs(t *analyze.DefTimes) *feedback.TimingDefs {
 	ms := time.Duration.Milliseconds
 	s := feedback.TimingDefSteps{Folders: ms(t.Folders), DLLs: ms(t.DLLs), List: ms(t.List), Files: ms(t.Files),
-		Cached: ms(t.Cached), DisabledList: ms(t.DisabledList), DisabledFiles: ms(t.DisabledFiles)}
-	s.Other = ms(t.Total) - s.Folders - s.DLLs - s.List - s.Files - s.Cached - s.DisabledList - s.DisabledFiles
+		Waited: ms(t.Waited), Cached: ms(t.Cached), DisabledList: ms(t.DisabledList), DisabledFiles: ms(t.DisabledFiles)}
+	// the disabled Mods' steps run beside the later phases: only Waited is in Total
+	s.Other = ms(t.Total) - s.Folders - s.DLLs - s.List - s.Files - s.Waited
 	d := &feedback.TimingDefs{Ms: ms(t.Total), Steps: s, Lookups: t.Lookups, Enabled: checkFiles(&t.Enabled)}
 	if t.CPU != nil {
 		d.CPUMs = msSince(*t.CPU, 0)

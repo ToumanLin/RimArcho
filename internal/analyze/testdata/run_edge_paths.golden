@@ -2,9 +2,9 @@
  "Progress": [
   "defs: 500/501 files",
   "defs: 501 files, 500 defs from 1 active mods",
-  "defs: 1 inactive mods indexed (1 cached)",
   "patches: 3 files, 1000 operations",
   "patches: 1000/1000 operations",
+  "defs: 1 inactive mods indexed (1 cached)",
   "done: 0 failed operations, 0 findings, \u003ctime\u003e"
  ],
  "After": 1,

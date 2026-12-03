@@ -54,12 +54,17 @@ func mustRun(t *testing.T, in Input) Stats {
 	return out.Stats
 }
 
+// steps are the Def phase's own steps, and the wait for the disabled Mods' facts.
 func (t *DefTimes) steps() time.Duration {
-	return t.Folders + t.DLLs + t.List + t.Files + t.Cached + t.DisabledList + t.DisabledFiles
+	return t.Folders + t.DLLs + t.List + t.Files + t.Waited
 }
+
+// offSteps are the disabled Mods' steps, beside the later layers.
+func (t *DefTimes) offSteps() time.Duration { return t.Cached + t.DisabledList + t.DisabledFiles }
 
 // Each moment of the Def phase is in one step: the time the reads and the cache take (the
 // clock moves nowhere else) is exactly the steps', and the builder's two parts fill Files.
+// The disabled Mods' steps are apart: Total has only the part Run waited for.
 func TestDefTimesSteps(t *testing.T) {
 	c := &testClock{t: time.Unix(1000, 0)}
 	in := Input{Mods: defLibrary(t, 5), MM: "1.6", Workers: 3, now: c.now,
@@ -76,7 +81,10 @@ func TestDefTimesSteps(t *testing.T) {
 	if d.Files != 5*time.Second || d.Cached != 20*time.Second || d.DisabledFiles != time.Second || d.Folders+d.DLLs+d.List+d.DisabledList != 0 {
 		t.Errorf("steps %+v", d)
 	}
-	if d.Total != 26*time.Second || d.steps() != d.Total || st.DefsMs != 26000 {
+	if d.Inactive != 21*time.Second || d.offSteps() != d.Inactive || d.Waited > d.Inactive {
+		t.Errorf("disabled steps %+v", d)
+	}
+	if d.Total != 5*time.Second+d.Waited || d.steps() != d.Total || st.DefsMs != d.Total.Milliseconds() {
 		t.Errorf("total %v, steps %v, DefsMs %d", d.Total, d.steps(), st.DefsMs)
 	}
 	if d.Enabled.Wait+d.Enabled.Build != d.Files || d.Disabled.Wait+d.Disabled.Build != d.DisabledFiles {
@@ -96,7 +104,7 @@ func TestDefTimesRealRun(t *testing.T) {
 		return calls[len(calls)-1], true
 	}})
 	d := st.DefTimes
-	if rest := d.Total - d.steps(); rest < 0 || st.DefsMs != d.Total.Milliseconds() {
+	if rest := d.Total - d.steps(); rest < 0 || st.DefsMs != d.Total.Milliseconds() || d.Inactive-d.offSteps() < 0 {
 		t.Errorf("rest %v of %+v", rest, d)
 	}
 	if len(calls) != 2 || d.CPU == nil || *d.CPU != 7*time.Second {

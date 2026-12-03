@@ -57,7 +57,8 @@ func TestSlowCheckDefs(t *testing.T) {
 	if d == nil || d.Disabled == nil || d.Disabled.Files != 1 || d.Disabled.Bytes == 0 || d.Lookups == 0 || d.Enabled.Files == 0 || d.Enabled.Dirs < 2 || d.Enabled.Failed != 0 {
 		t.Fatalf("first check: %s", body)
 	}
-	if s := d.Steps; s.Folders+s.DLLs+s.List+s.Files+s.Cached+s.DisabledList+s.DisabledFiles+s.Other != d.Ms || s.Other < 0 {
+	// the disabled Mods' steps run beside the later phases: only the wait for them is in ms
+	if s := d.Steps; s.Folders+s.DLLs+s.List+s.Files+s.Waited+s.Other != d.Ms || s.Other < 0 {
 		t.Errorf("the steps do not add up to ms: %+v", d)
 	}
 	if tm.Run.GameAtStart != "yes" || tm.Run.GameSeen != "yes" {

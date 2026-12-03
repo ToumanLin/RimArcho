@@ -578,6 +578,25 @@ test("timings: 1.1.8's defs breakdown reaches the comment whole, zeros too; olde
   }
 });
 
+// TIMINGS_119 adds 1.1.9's readers and the wait for the disabled Mods' steps.
+const TIMINGS_119 = {
+  ...TIMINGS_DEFS,
+  run: { ...TIMINGS_DEFS.run, readers: 16 },
+  defs: { ...TIMINGS_DEFS.defs, steps_ms: { folders: 1200, dlls: 3400, list: 21000, files: 810000, waited: 2400, cached: 2000, disabled_list: 100, disabled_files: 420, other: 3 } },
+};
+
+test("timings: 1.1.9's readers and waited reach the comment in RimArcho's order", async () => {
+  forgetToken();
+  const e = env({ TIMINGS_ISSUE: "50" }), gh = commentHub();
+  assert.deepEqual(await sendTimings(e, gh, TIMINGS_119), { status: 200, data: { ok: true } });
+  const text = gh.calls.find((x) => x.url.endsWith("/issues/50/comments")).body.body;
+  const back = JSON.parse(text.split("```json\n")[1].split("\n```")[0]);
+  assert.deepEqual(back.run, TIMINGS_119.run);
+  const keys = Object.keys(back.run);
+  assert.equal(keys.indexOf("readers"), keys.indexOf("workers") + 1, "after workers, as RimArcho lays it out");
+  assert.equal(JSON.stringify(back.defs.steps_ms), JSON.stringify(TIMINGS_119.defs.steps_ms));
+});
+
 test("timings: the defs breakdown keeps only its numbers and yes, no or unknown", () => {
   const t = cleanTimings({
     ...TIMINGS_DEFS,

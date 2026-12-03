@@ -66,30 +66,62 @@ type defLoc struct {
 	fact DefFact
 }
 
-// knowledge indexes the Def facts of every installed mod, for no-match reasons.
+// knowledge indexes the Def facts of every installed mod, for no-match reasons. The
+// enabled Mods' are indexed at once; the disabled Mods' only when a reason needs them
+// (a failed operation's target that no enabled Mod defines), as the check may still be
+// reading them (inactive, 05 §3).
 type knowledge struct {
 	mods      []*Mod
-	byDefName map[string][]defLoc // defName → definers
-	byName    map[string][]defLoc // Name attribute → definers
+	byDefName map[string][]defLoc // defName → active definers
+	byName    map[string][]defLoc // Name attribute → active definers
 	byPkg     map[string][]*Mod
 	byName2   map[string][]*Mod // display name → mods
+
+	inactive    func() map[string][]DefFact // the disabled Mods' facts, waiting for them
+	offDefName  map[string][]defLoc         // as byDefName for inactive Mods, once loaded
+	offName     map[string][]defLoc
+	inactiveSet bool
 }
 
-func newKnowledge(mods []*Mod, defs map[string][]DefFact) *knowledge {
-	k := &knowledge{mods: mods, byDefName: map[string][]defLoc{}, byName: map[string][]defLoc{}, byPkg: map[string][]*Mod{}, byName2: map[string][]*Mod{}}
+func newKnowledge(mods []*Mod, defs map[string][]DefFact, inactive func() map[string][]DefFact) *knowledge {
+	k := &knowledge{mods: mods, byDefName: map[string][]defLoc{}, byName: map[string][]defLoc{}, byPkg: map[string][]*Mod{}, byName2: map[string][]*Mod{}, inactive: inactive}
 	for _, m := range mods {
 		k.byPkg[m.Pkg] = append(k.byPkg[m.Pkg], m)
 		k.byName2[m.Name] = append(k.byName2[m.Name], m)
-		for _, f := range defs[m.Instance] {
-			if f.DefName != "" {
-				k.byDefName[f.DefName] = append(k.byDefName[f.DefName], defLoc{m, f})
-			}
-			if f.Name != "" {
-				k.byName[f.Name] = append(k.byName[f.Name], defLoc{m, f})
-			}
+		if m.Pos > 0 {
+			indexDefs(m, defs[m.Instance], k.byDefName, k.byName)
 		}
 	}
 	return k
+}
+
+func indexDefs(m *Mod, fs []DefFact, byDefName, byName map[string][]defLoc) {
+	for _, f := range fs {
+		if f.DefName != "" {
+			byDefName[f.DefName] = append(byDefName[f.DefName], defLoc{m, f})
+		}
+		if f.Name != "" {
+			byName[f.Name] = append(byName[f.Name], defLoc{m, f})
+		}
+	}
+}
+
+// loadInactive indexes the disabled Mods' facts, in the Mods' order, the first time.
+func (k *knowledge) loadInactive() {
+	if k.inactiveSet {
+		return
+	}
+	k.inactiveSet = true
+	k.offDefName, k.offName = map[string][]defLoc{}, map[string][]defLoc{}
+	var defs map[string][]DefFact
+	if k.inactive != nil {
+		defs = k.inactive()
+	}
+	for _, m := range k.mods {
+		if m.Pos == 0 {
+			indexDefs(m, defs[m.Instance], k.offDefName, k.offName)
+		}
+	}
 }
 
 type target struct {
@@ -128,18 +160,27 @@ func targets(xp string) []target {
 	return out
 }
 
+// definers are the Mods that define t: the active ones, or when there is none, the
+// inactive ones (who else defines it then decides nothing in reasons).
 func (k *knowledge) definers(t target) []defLoc {
-	src := k.byDefName[t.key]
-	if t.attr {
-		src = k.byName[t.key]
-	}
-	var out []defLoc
-	for _, l := range src {
-		if t.typ == "*" || l.fact.Type == t.typ {
-			out = append(out, l)
+	pick := func(byDefName, byName map[string][]defLoc) []defLoc {
+		src := byDefName[t.key]
+		if t.attr {
+			src = byName[t.key]
 		}
+		var out []defLoc
+		for _, l := range src {
+			if t.typ == "*" || l.fact.Type == t.typ {
+				out = append(out, l)
+			}
+		}
+		return out
 	}
-	return out
+	if out := pick(k.byDefName, k.byName); len(out) > 0 {
+		return out
+	}
+	k.loadInactive()
+	return pick(k.offDefName, k.offName)
 }
 
 func (s *sim) facts(tops []*topOp, k *knowledge) []*PatchFact {

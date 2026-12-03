@@ -92,6 +92,7 @@ func TestTimingsDefsBody(t *testing.T) {
       "dlls": 0,
       "list": 0,
       "files": 838120,
+      "waited": 0,
       "cached": 0,
       "disabled_list": 0,
       "disabled_files": 0,
