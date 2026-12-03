@@ -15,6 +15,10 @@ import (
 // its console to an updater child and exit). stop ends the watch and reports what it saw.
 func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() steamWatch) {
 	p := a.SteamCMDPrompter
+	read, typeIn := steamConsoleRead, steamConsoleType
+	if c := a.steamConsole; c != nil {
+		read, typeIn = c.read, c.typeIn
+	}
 	pp, _ := proc.(interface{ Pid() uint32 })
 	pid := func() uint32 {
 		if pp == nil {
@@ -48,7 +52,7 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 			if !shared && id == 0 {
 				continue
 			}
-			lines, y, err := steamConsoleRead(id, shared)
+			lines, y, err := read(id, shared)
 			if errors.Is(err, errOwnConsole) {
 				return // the player types in the window, as with no prompter
 			}
@@ -88,7 +92,13 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 			if s.Empty() {
 				continue
 			}
-			if steamConsoleType(id, shared, s) == nil && kind == "password" {
+			// The answer can come long after the prompt: type it only where the prompt still
+			// waits, in the console SteamCMD has now (not a process that took over its pid).
+			if ctx.Err() != nil || !shared && pid() != id || !steamPromptWaits(read, id, shared, kind) {
+				s.Wipe()
+				continue
+			}
+			if typeIn(id, shared, s) == nil && kind == "password" {
 				w.typed = true
 			}
 			s.Wipe()
@@ -107,4 +117,16 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 type steamWatch struct {
 	refused                 *DownloadError
 	looked, prompted, typed bool
+}
+
+// steamPromptWaits: SteamCMD's console (id) still shows the prompt kind on its cursor line.
+func steamPromptWaits(read func(uint32, bool) ([]string, int, error), id uint32, shared bool, kind string) bool {
+	lines, _, err := read(id, shared)
+	return err == nil && len(lines) > 0 && steamPromptKind(lines[len(lines)-1]) == kind
+}
+
+// steamConsoleIO reads and types into SteamCMD's console (App.steamConsole).
+type steamConsoleIO struct {
+	read   func(pid uint32, shared bool) ([]string, int, error)
+	typeIn func(pid uint32, shared bool, s *SteamSecret) error
 }

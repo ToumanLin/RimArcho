@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
@@ -360,7 +361,7 @@ type DownloadProgress struct {
 
 // DownloadError is a failed download in plain words.
 type DownloadError struct {
-	Kind string // ownership | anonymous-license | anonymous-login | password | password-untyped | guard | permission | disk | branch | network | login | other
+	Kind string // ownership | anonymous-license | anonymous-login | password | password-untyped | not-signed-in | guard | permission | disk | branch | network | login | other
 	Line string // SteamCMD's line
 }
 
@@ -382,6 +383,8 @@ func (e *DownloadError) Why() string {
 		why = SteamPasswordRefused
 	case "password-untyped":
 		why = SteamRefusedUntyped
+	case "not-signed-in":
+		why = SteamNotSignedIn
 	case "guard":
 		why = "Steam did not accept the Steam Guard code"
 	case "disk":
@@ -539,16 +542,33 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 		progress = func(DownloadProgress) {}
 	}
 	progress(DownloadProgress{State: "starting"})
-	end := a.steamSignIn(SteamCMDSignsIn(account))
+	// hidden: no console to ask in (archo run with its input or output piped, 14 §1): the run
+	// is ended if SteamCMD asks for the password (steamcmdhidden.go).
+	hidden := !spec.Console && !a.callerConsole()
+	end := a.steamSignIn(SteamCMDSignsIn(account) && !hidden)
 	defer end()
-	proc, err := a.steamCMD().start(exe, args, spec.Console)
+	var proc SteamCMDProc
+	if hidden {
+		proc, err = a.startHiddenSignIn(exe, args)
+	} else {
+		proc, err = a.steamCMD().start(exe, args, spec.Console)
+	}
 	if err != nil {
 		return "", fmt.Errorf("starting SteamCMD: %w", err)
 	}
-	if SteamCMDSignsIn(account) {
+	started := time.Now() // the real time SteamCMD ran, not the App's clock
+	watch := func() steamWatch { return steamWatch{} }
+	asked := func() bool { return false }
+	if hidden {
+		asked = a.guardHiddenSignIn(proc, logPath, off)
+	} else if SteamCMDSignsIn(account) {
 		// spec.Console: SteamCMD's own window; else the caller's console (the CLI)
-		defer a.watchSteamPrompts(proc, !spec.Console)()
+		watch = a.watchSteamPrompts(proc, !spec.Console)
 	}
+	stopWatch := sync.OnceValue(watch)
+	defer stopWatch()
+	stopGuard := sync.OnceValue(asked)
+	defer stopGuard()
 	done := make(chan error, 1)
 	go func() { done <- proc.Wait() }()
 	t := &logTail{path: logPath, off: off}
@@ -572,20 +592,43 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 			}
 		}
 	}
+	if err := a.downloadOutcome(exe, account, spec.Console, hidden, &res, werr, stopWatch(), time.Since(started), stopGuard()); err != nil {
+		return "", err
+	}
+	if !env.LooksLikeGameRoot(dir) {
+		return "", fmt.Errorf("SteamCMD says it finished, but %s has no RimWorld", dir)
+	}
+	progress(DownloadProgress{State: "done", Percent: 100})
+	return dir, nil
+}
+
+// downloadOutcome is a finished game download's failure, nil when it succeeded, and what it
+// says of the account: a download that signed in records it signed in, a refusal "login
+// required" (11 §3). w is what the prompt watch saw in SteamCMD's own window (console), open
+// how long it ran; asked: a hidden run was ended because SteamCMD asked for the password.
+func (a *App) downloadOutcome(exe, account string, console, hidden bool, res *steamResult, werr error, w steamWatch, open time.Duration, asked bool) error {
+	if asked && !res.success {
+		a.steamAccountRecord(exe, account, "login required", false)
+		return &DownloadError{Kind: "not-signed-in"}
+	}
 	var libraries *steamCMDLibraryError
 	if !res.success && errors.As(werr, &libraries) {
-		return "", libraries
+		return libraries
+	}
+	if res.loggedIn {
+		a.steamAccountRecord(exe, account, "signed in", true)
+	}
+	if res.err != nil && (res.err.Kind == "password" || res.err.Kind == "guard") {
+		a.steamAccountRecord(exe, account, "login required", false)
+		switch {
+		case hidden && res.err.Kind == "password": // a cached sign-in Steam no longer takes
+			res.err = &DownloadError{Kind: "not-signed-in", Line: res.err.Line}
+		case console && res.err.Kind == "password" && steamRefusedUntyped(w, open):
+			res.err = &DownloadError{Kind: "password-untyped", Line: res.err.Line}
+		}
 	}
 	if res.err != nil {
-		if account == "anonymous" {
-			switch res.err.Kind {
-			case "ownership":
-				res.err.Kind = "anonymous-license"
-			case "login":
-				res.err.Kind = "anonymous-login"
-			}
-		}
-		return "", res.err
+		return res.err
 	}
 	if !res.success {
 		line := res.last
@@ -593,19 +636,11 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 			line = werr.Error()
 		}
 		if !res.loggedIn {
-			kind := "login"
-			if account == "anonymous" {
-				kind = "anonymous-login"
-			}
-			return "", &DownloadError{Kind: kind, Line: line}
+			return &DownloadError{Kind: "login", Line: line}
 		}
-		return "", &DownloadError{Kind: "other", Line: line}
+		return &DownloadError{Kind: "other", Line: line}
 	}
-	if !env.LooksLikeGameRoot(dir) {
-		return "", fmt.Errorf("SteamCMD says it finished, but %s has no RimWorld", dir)
-	}
-	progress(DownloadProgress{State: "done", Percent: 100})
-	return dir, nil
+	return nil
 }
 
 // AddDownloaded adds a downloaded game folder as a environment named spec.Name, else after
@@ -686,19 +721,18 @@ func startSteamCMD(exe string, args []string, console bool) (SteamCMDProc, error
 	if console {
 		return startConsole(exe, args)
 	}
+	if !callerConsole() {
+		// The GUI has no console, so SteamCMD would open one; under `archo mcp`, stdin and
+		// stdout carry the protocol (14 §1). It runs hidden, in a job, its log read instead.
+		return startHiddenSteamCMD(exe, args)
+	}
 	exe, err := steamCMDLaunchPath(exe)
 	if err != nil {
 		return nil, err
 	}
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = filepath.Dir(exe)
-	if callerConsole() {
-		cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
-	} else {
-		// The GUI has no console, so SteamCMD would open one; under `archo mcp`, stdin
-		// and stdout carry the protocol (14 §1). Run it hidden; its log is read instead.
-		hideWindow(cmd)
-	}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -768,6 +802,9 @@ func (r *steamResult) read(line string) (DownloadProgress, bool) {
 		r.err = r.login.err
 	}
 	if r.login.ready {
+		if !r.loggedIn {
+			r.err = nil // a refused attempt SteamCMD retried and signed in with
+		}
 		r.loggedIn = true
 	}
 	if loginProgress {
@@ -802,7 +839,7 @@ func errorKind(low string) string {
 	switch {
 	case containsAny(low, "invalid password", "invalidpassword"):
 		return "password"
-	case containsAny(low, "two-factor", "logon denied", "invalidauthcode", "invalidloginauthcode", "steam guard"):
+	case containsAny(low, "two-factor", "logon denied", "invalidauthcode", "invalid auth code", "invalidloginauthcode", "invalid login auth code", "steam guard"):
 		return "guard"
 	case containsAny(low, "no subscription", "not own", "no license", "nosubscription"):
 		return "ownership"

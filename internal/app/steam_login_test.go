@@ -26,6 +26,14 @@ func TestSteamLoginStepsAndDownloadProgress(t *testing.T) {
 		{name: "connection", text: "Connecting anonymously...\nNo Connection", kind: "network"},
 		{name: "one-line failure", text: "Logging in user 'fixture-player'...FAILED (Invalid Password)", kind: "password"},
 		{name: "failure then unrelated OK", text: "Connecting anonymously...\nFAILED (Invalid Password)\nWaiting for user info...\nOK", kind: "password"},
+		// A Steam Guard banner and the code prompt are steps of the login, not a refusal, and
+		// the OK after the code completes it (state-steamcmd-account).
+		{name: "guard banner", account: "fixture-player", text: "Logging in user 'fixture-player' [U:1:0] to Steam Public...\nThis computer has not been authenticated for your account using Steam Guard.\nPlease check your email for the message from Steam, and enter the Steam Guard\n code from that message.\nSteam Guard code:OK\nWaiting for client config...OK\nWaiting for user info...OK", ready: true},
+		{name: "mobile approval", account: "fixture-player", text: "Logging in user 'fixture-player' [U:1:0] to Steam Public...\nThis account is protected by a Steam Guard mobile authenticator.\nPlease confirm the login in the Steam Mobile app on your phone.\n\nWaiting for confirmation...\nWaiting for confirmation...OK\nWaiting for user info...OK", ready: true},
+		// A refused attempt followed by one that signs in is signed in.
+		{name: "retry signs in", account: "fixture-player", text: "Logging in user 'fixture-player' [U:1:0] to Steam Public...FAILED (Two-factor code mismatch)\nLogging in user 'fixture-player' [U:1:0] to Steam Public...OK\nWaiting for user info...OK", ready: true},
+		// A wrong code from the e-mail is a Steam Guard refusal.
+		{name: "wrong email code", account: "fixture-player", text: "Logging in user 'fixture-player' [U:1:0] to Steam Public...\nFAILED (Invalid Login Auth Code)", kind: "guard"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			text := tc.text

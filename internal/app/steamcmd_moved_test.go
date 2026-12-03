@@ -315,3 +315,31 @@ func TestLocatedSteamCMDStaysExternal(t *testing.T) {
 		})
 	}
 }
+
+// state-steamcmd-account: the account record belongs to RimArcho's SteamCMD, wherever the
+// directories page moves it: signed in before a move, it still is after.
+func TestSteamRecordFollowsMove(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	own := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(own, deps.SteamCMDExecutable()), "stub marker")
+	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+	var starts []steamCMDStart
+	stubSteamCMD(e, &own, &starts)
+	if err := e.App.SteamAccountAction("login"); err != nil {
+		t.Fatal(err)
+	}
+	before := e.App.SteamAccountStatus()
+	if !before.LoggedIn {
+		t.Fatalf("not signed in: %+v", before)
+	}
+	moved := filepath.Join(e.Root, "Tools", "SteamCMD")
+	e.MkdirAll(filepath.Dir(moved))
+	if _, err := e.App.MoveDirectory("steamcmd-tool", moved); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn || !s.Verified.Equal(before.Verified) || s.State != before.State {
+		t.Fatalf("after the move: %+v, before: %+v", s, before)
+	}
+}

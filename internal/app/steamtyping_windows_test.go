@@ -3,6 +3,7 @@ package app_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 	"io/fs"
 	"os"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"sync"
 	"testing"
+	"time"
 	"unicode/utf16"
 
 	"golang.org/x/sys/windows"
@@ -43,13 +45,22 @@ func main() {
 	log, _ := os.OpenFile(filepath.Join(dir, "logs", "console_log.txt"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	defer log.Close()
 	args := strings.Join(os.Args[1:], " ")
-	if strings.Contains(args, "+licenses_print") {
+	if strings.Contains(args, "+licenses_print") || strings.Contains(args, "+app_update") {
 		if b, _ := os.ReadFile(filepath.Join(dir, "signed-in")); len(b) > 0 {
 			fmt.Fprintln(log, "Logging in user 'fixture-player' to Steam Public...OK")
 			fmt.Fprintln(log, "Waiting for user info...OK")
-		} else {
-			fmt.Fprintln(log, "Cached credentials not found.")
+			return
 		}
+		// As SteamCMD does with no cached sign-in (VM round V3 bug 19): it asks, and whatever
+		// it reads, an empty line or the end of its input, goes to Steam as the password.
+		fmt.Fprintln(log, "Cached credentials not found.")
+		fmt.Fprint(log, "password: ")
+		fmt.Print("Cached credentials not found.\npassword: ")
+		bufio.NewReader(os.Stdin).ReadString('\n')
+		os.WriteFile(filepath.Join(dir, "sent-password"), []byte("1"), 0o644)
+		fmt.Fprintln(log, "\nProceeding with login using username/password.")
+		fmt.Fprintln(log, "Logging in user 'fixture-player' [U:1:0] to Steam Public...")
+		fmt.Fprintln(log, "ERROR (Invalid Password)")
 		return
 	}
 	mode, _ := os.ReadFile(filepath.Join(dir, "mode.txt"))
@@ -265,6 +276,57 @@ func TestSteamCMDRefusalWithoutTypingAndHandoff(t *testing.T) {
 			}
 			if len(p.asked) != len(tc.asked) {
 				t.Fatalf("asked %v, want %v", p.asked, tc.asked)
+			}
+		})
+	}
+}
+
+// VM round V3 bug 19: a hidden SteamCMD run that signs in (the account check, a download with
+// no console to ask in) never answers a password prompt. With no cached sign-in it is ended
+// when it asks, nothing goes to Steam, and the account reads "login required"; with no
+// SteamCMD settings at all the check does not start (11 §3 "Account management").
+func TestHiddenSignInNeverSendsPassword(t *testing.T) {
+	for _, tc := range []string{"verify", "download", "nothing cached"} {
+		t.Run(tc, func(t *testing.T) {
+			e := testkit.New(t)
+			e.App.SteamCMDNoPath = true
+			dir := filepath.Join(e.App.LocalDir(), "steamcmd")
+			buildTypingStub(t, dir)
+			if tc != "nothing cached" { // SteamCMD's settings, with no sign-in in them
+				e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "\"InstallConfigStore\"\n{\n}\n")
+			}
+			e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+			e.App.SteamCMDPoll = 50e6
+			start := time.Now()
+			var err error
+			if tc == "download" {
+				_, err = e.App.FetchGame(app.DownloadSpec{Dir: filepath.Join(e.Root, "Games", "New")}, nil)
+			} else {
+				err = e.App.SteamAccountAction("verify")
+			}
+			if err == nil {
+				t.Fatal("signed in with no cached sign-in")
+			}
+			if _, statErr := os.Stat(filepath.Join(dir, "sent-password")); statErr == nil {
+				t.Fatalf("the hidden run answered the password prompt; it said %q", err)
+			}
+			if time.Since(start) > 20*time.Second {
+				t.Fatal("the run was not ended when it asked")
+			}
+			_, started := os.Stat(filepath.Join(dir, "args.txt"))
+			if (started == nil) == (tc == "nothing cached") {
+				t.Fatalf("started SteamCMD: %v", started == nil)
+			}
+			switch tc {
+			case "download":
+				var de *app.DownloadError
+				if !errors.As(err, &de) || de.Kind != "not-signed-in" {
+					t.Fatalf("download error %#v", err)
+				}
+			default:
+				if s := e.App.SteamAccountStatus(); s.LoggedIn || s.State != "login required" {
+					t.Fatalf("account %+v after %v", s, err)
+				}
 			}
 		})
 	}

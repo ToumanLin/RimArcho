@@ -27,6 +27,7 @@ var childWindowAllowed = map[string]string{
 	"internal/surface/tui/detail.go var openURL":               "hands a link to the system browser (rundll32 / open / xdg-open, GUI programs)",
 	"internal/surface/tui/shortcuts.go var openDir":            "opens a folder in explorer / open / xdg-open (GUI programs)",
 	"internal/surface/tui/feedback.go var copyText":            "`clip` from the TUI shares the TUI's console; no window opens",
+	"internal/app/gamedl.go startSteamCMD":                     "a CLI game download gives SteamCMD this same terminal for the login (11 §3); no window opens, and without a console it runs hidden (startHiddenSteamCMD)",
 	"internal/app/agent.go (*App).RunAgent":                    "`archo agent run` runs Pi in the caller's terminal, which the player types into (15 §7.2); the GUI passes console and gets startAgentConsole, a console window of its own",
 	"internal/app/console_other.go startWorkshopCMD":           "Linux and macOS have no console windows; an interactive run uses the caller's terminal (only when it is one), a hidden one its own process group",
 	"internal/textures/todds.go (*Todds).Version":              "hidden through Todds.Prepare, which every textures.Todds sets to hideWindow (TestArchChildWindows checks)",

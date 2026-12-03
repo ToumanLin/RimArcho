@@ -26,6 +26,7 @@ func TestSteamAccountWindowVerificationAndManagedForget(t *testing.T) {
 	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
 	exe := filepath.Join(dir, deps.SteamCMDExecutable())
 	e.WriteFile(exe, "fake executable marker")
+	e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "SteamCMD settings fixture") // else verify does not start
 	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
 	log := filepath.Join(dir, "logs", "console_log.txt")
 	e.MkdirAll(filepath.Dir(log))
@@ -120,6 +121,7 @@ func TestFakeSteamCMDScript(t *testing.T) {
 	e.App.SteamCMDNoPath = true
 	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
 	e.WriteFile(filepath.Join(dir, deps.SteamCMDExecutable()), "stub marker")
+	e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "SteamCMD settings fixture")
 	script := filepath.Join(dir, "fake.cmd")
 	e.WriteFile(script, "@echo off\r\nif not exist logs mkdir logs\r\necho Logging in user 'fixture-player' to Steam Public...OK>>logs\\console_log.txt\r\necho Waiting for user info...OK>>logs\\console_log.txt\r\n")
 	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
@@ -245,6 +247,7 @@ func TestSteamAccountVerificationLogFormats(t *testing.T) {
 			e.App.SteamCMDNoPath = true
 			exe := filepath.Join(e.App.LocalDir(), "steamcmd", deps.SteamCMDExecutable())
 			e.WriteFile(exe, "offline fixture")
+			e.WriteFile(filepath.Join(filepath.Dir(exe), "config", "config.vdf"), "SteamCMD settings fixture")
 			e.MustRun("config", "set", "steamcmd.account", tc.account)
 			sample, err := os.ReadFile(filepath.Join("testdata", "steam-login", tc.sample+".log"))
 			if err != nil {
@@ -347,6 +350,7 @@ func TestSteamNetworkFailureKeepsSignedIn(t *testing.T) {
 	dir := filepath.Join(e.App.LocalDir(), "steamcmd")
 	exe := filepath.Join(dir, deps.SteamCMDExecutable())
 	e.WriteFile(exe, "offline fixture")
+	e.WriteFile(filepath.Join(dir, "config", "config.vdf"), "SteamCMD settings fixture")
 	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
 	log := filepath.Join(dir, "logs", "console_log.txt")
 	e.MkdirAll(filepath.Dir(log))

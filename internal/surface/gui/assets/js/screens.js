@@ -2573,11 +2573,14 @@ function renderSettingActions(right, actions, run, item) {
         const close = () => { form.remove(); steam?.remove(); b.hidden = false; b.focus(); };
         form.append(input, hint); b.hidden = true; right.append(form); input.focus(); input.select();
         if (steam) (right.closest(".set")?.querySelector(".l") || right).append(steam);
-        form.onsubmit = e => {
+        form.onsubmit = async e => {
           e.preventDefault(); e.stopPropagation();
           const name = input.value.trim();
           if (!name || /^(anonymous|\u533f\u540d)$/i.test(name)) { say("fail", T("enter a Steam account name first")); fieldStatusError(input, $("#status")); input.focus(); return; }
-          close(); submit(name);
+          close();
+          // the Steam client's own account: SteamCMD signs the client out, so ask first (11 \u00a73)
+          const note = steam ? await api.SteamSignOutNote(name).catch(() => "") : "";
+          if (note) pop.confirm(a.label, [note], a.label, () => submit(name)); else submit(name);
         };
         form.onkeydown = e => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } else if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); form.requestSubmit(); } };
         return;

@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -206,5 +208,49 @@ func TestAutomaticSessionWarnsWhenServerDoesNotExtendExpiry(t *testing.T) {
 	clock = clock.Add(35 * time.Minute)
 	if !e.App.AutomaticDue("session") {
 		t.Fatal("renewal was not brought forward before expiry")
+	}
+}
+
+// state-steamcmd-account: a sign-in that failed does not replace the saved SteamCMD account
+// with the name typed for it.
+func TestFailedSteamLoginKeepsSavedAccount(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	e.WriteFile(filepath.Join(e.App.LocalDir(), "steamcmd", deps.SteamCMDExecutable()), "offline fixture")
+	e.MustRun("config", "set", "steamcmd.account", "saved-player")
+	e.App.SteamCMDStart = func(string, []string, bool) (app.SteamCMDProc, error) {
+		return waitProc(func() error { return nil }), nil // the window closed with nothing in its log
+	}
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	if _, err := api.SteamLogin("typed-player"); err == nil {
+		t.Fatal("a window that did not sign in succeeded")
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd.account"); got != "saved-player" {
+		t.Fatalf("saved account = %q", got)
+	}
+}
+
+type waitProc func() error
+
+func (p waitProc) Wait() error { return p() }
+
+// state-steamcmd-account: signing in as the account the Steam client uses signs the client
+// out; the accounts row and the download form ask first, with the same note as a Workshop
+// download (11 §3).
+func TestSteamSignOutNote(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamSignedIn = func() (string, bool) { return "Client-Player", true }
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	if got := api.SteamSignOutNote(" client-player "); !strings.Contains(got, "client-player") || !strings.Contains(got, "signed out") {
+		t.Fatalf("no warning for the client's account: %q", got)
+	}
+	for _, name := range []string{"other-player", "anonymous", ""} {
+		if got := api.SteamSignOutNote(name); got != "" {
+			t.Fatalf("%q warned: %q", name, got)
+		}
 	}
 }
