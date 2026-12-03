@@ -5,7 +5,6 @@ import { el, esc, api, T, errText, say } from "./state.js";
 import { icon } from "./icons.js";
 import { addressLabel } from "./address.js";
 import { tagOrderChips } from "./tagorder.js";
-import { voteControl } from "./votes.js";
 import * as rt from "/wails/runtime.js";
 
 const Clipboard = rt.Clipboard || { SetText: () => Promise.reject(new Error("no clipboard")) };
@@ -119,7 +118,8 @@ export function pathContent(node, text, paths = []) {
   return node;
 }
 
-// fieldList draws fields; acts.tags runs the tag bar, acts.folder opens the location,
+// fieldList draws fields; acts.bare leaves out the rows' buttons (the compact details have them
+// in their action area, 16 §4.1); acts.tags runs the tag bar, acts.folder opens the location,
 // acts.tagOrder(list) saves the tags' order after a drag, acts.openTag(tag) shows a tag in
 // the Tag manager (16 §2.9).
 export function fieldList(fields, acts = {}) {
@@ -156,8 +156,6 @@ export function fieldList(fields, acts = {}) {
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
       v.append(t);
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
-      // the player's vote on the item, after its ID (16 §4.1)
-      if (!acts.bare && f.kind === "workshop" && /^\d+$/.test(f.value || "")) v.append(voteControl(f.value));
     }
     r.append(v);
     // acts.bare: the row shows its value only; its actions are in the details' action area

@@ -69,18 +69,18 @@ test("the details' alias and note buttons follow the language; a text being type
   const detail = await loadModules("./detail.js", {
     "./state.js": { S: {}, $: () => host, el, T, Tf: T, errText: String, factText() {}, api: {}, say() {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./fields.js": { fieldList: () => el("div") },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
     "./ops.js": { sorted: () => [] },
   }, { document });
   const f = detail.detailFrame(host, null, { modNote: true });
   f.head("Mod", "", "id");
   f.fields([]);
-  const texts = () => [".md-alias", ".md-note"].map((s) => host.querySelector(s + " button")?.textContent);
+  const texts = () => ["alias", "note"].map((k) => host.querySelector(`.md-bar [data-env-write="${k}"]`)?.textContent);
   assert.deepEqual(texts(), ["zh:add alias", "zh:add note"]);
   l.lang = "en";
   f.fields([]);
   assert.deepEqual(texts(), ["en:add alias", "en:add note"]);
-  host.querySelector(".md-alias button").onclick();
+  host.querySelector('.md-bar [data-env-write="alias"]').onclick();
   host.querySelector(".mod-alias-in").value = "half typed";
   l.lang = "zh";
   f.fields([]);

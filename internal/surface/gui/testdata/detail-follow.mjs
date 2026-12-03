@@ -7,7 +7,7 @@ async function harness(details=null) {
  let next=0;const timers=new Map(),calls=[],detail=deferred();
  const q=await loadModules("./detail.js",{
   "./state.js":{S,$:()=>box,el:(tag,cls,text)=>{const e=new Element(tag,cls,text);return e},esc:String,api:{LibraryCopy:async()=>null,Detail:(...args)=>{calls.push("Detail");return details?details(...args):detail.promise}},T:s=>s,Tf:s=>s,errText:String,say:()=>{},factText:()=>{}},
-  "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},"./fields.js":{fieldList:()=>new Element("div")},"./ops.js":{},
+  "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},"./fields.js":{fieldList:()=>new Element("div"),fieldActions:()=>[],runFieldAction(){}},"./votes.js":{voteControl:()=>new Element("span")},"./ops.js":{},
  },{setTimeout:fn=>{timers.set(++next,fn);return next},clearTimeout:id=>timers.delete(id)});
  return {q,S,box,timers,calls,detail};
 }

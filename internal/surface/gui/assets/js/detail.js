@@ -166,51 +166,49 @@ function editorCopies(it) {
 export function detailFrame(box, sc, o = {}) {
   const parts = [];
   const part = (cls) => { const e = el("div", "md-" + cls); parts.push(e); return e; };
+  // top to bottom; the actions are all in one area under the title (bar), the field rows show
+  // values only (16 §4.1)
   const P = {
-    copies: part("copies"), note: part("note"), head: part("head"), facts: part("facts"), alias: part("alias"),
-    version: part("version"), fields: part("fields"), copyNote: part("copy-note"), acts: part("acts"), desc: part("desc"), hist: part("hist"), more: part("more"),
-    bar: el("div", "md-bar"),
+    copies: part("copies"), head: part("head"), facts: part("facts"), alias: part("alias"), version: part("version"),
+    note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), desc: part("desc"), hist: part("hist"), more: part("more"),
   };
-  // TEMPORARY (mock-ups, removed before merge): localStorage "mock-details" a or b lays the
-  // actions out in one area under the title (a) or in the header and a footer (b).
-  const mock = globalThis.localStorage?.getItem("mock-details") || "";
-  if (mock) {
-    box.classList.add("md-mock-" + mock);
-    parts.length = 0;
-    const order = mock === "a"
-      ? ["copies", "head", "facts", "alias", "version", "note", "bar", "fields", "copyNote", "acts", "desc", "hist", "more"]
-      : ["copies", "head", "facts", "alias", "version", "note", "fields", "copyNote", "acts", "desc", "hist", "more"];
-    for (const k of order) parts.push(P[k]);
-  }
-  let barFields = [];
-  // drawBar: the mock-ups' action area: the pages to open and the vote; the player's data,
-  // the tags and the copy's ops
-  const drawBar = () => {
-    if (!mock) return;
+  let barFields = [], vote = null;
+  // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
+  // Steam page, Mod options) and the player's Workshop vote; one line of what changes the Mod:
+  // the note, the alias and the tags, the copy's ops, then the red ones. focus: the kind whose
+  // button gets the focus back (a note or alias just saved from the keyboard).
+  const drawBar = (focus = "") => {
     const fa = o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {};
-    const links = el("div", "md-links");
-    let vote = null;
+    const links = el("div", "md-links"), pages = el("span", "md-group");
+    let ws = "";
     for (const fl of barFields) {
       for (const a of fieldActions(fl)) {
         if (a.act === "tags" || a.act === "linked") continue;
         const b = el("button", "btn md-link", a.act === "settings" ? fl.label : a.label);
-        b.title = { folder: "ctrl+o", url: "ctrl+w", steam: "ctrl+s" }[a.act] || "";
+        const key = { folder: "ctrl+o", url: "ctrl+w", steam: "ctrl+s" }[a.act];
+        if (key) b.title = key;
         b.onclick = () => runFieldAction(a, fl, fa);
-        links.append(b);
+        pages.append(b);
       }
-      if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) vote = voteControl(fl.value);
+      if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) ws = fl.value;
     }
-    const doRow = el("div", "lib-acts md-do");
-    const mine = el("span", "md-group");
-    const src = (k) => P[k].querySelector(".md-player-action");
+    // the vote control reads Steam once it has stayed: the same one stays while the Mod does
+    if (ws && vote?.dataset.ws !== ws) vote = voteControl(ws);
+    if (!ws) vote = null;
+    if (pages.firstChild) links.append(pages);
+    if (vote) links.append(vote);
+    const doRow = el("div", "md-do"), mine = el("span", "md-group");
+    const own = {};
     for (const k of ["note", "alias"]) {
-      const s0 = src(k);
-      if (!s0) continue;
+      const a = P[k].firstChild?.action;
+      if (!a) continue;
       const b = el("button", "btn md-player-action");
-      b.innerHTML = s0.innerHTML;
-      b.dataset.envWrite = s0.dataset.envWrite || k;
+      b.innerHTML = a.glyph;
+      b.append(el("span", "", a.label));
+      b.dataset.envWrite = k;
       if (k === "note") b.title = "n";
-      b.onclick = () => src(k)?.click();
+      b.onclick = () => a.open();
+      own[k] = b;
       mine.append(b);
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
@@ -224,28 +222,19 @@ export function detailFrame(box, sc, o = {}) {
     if (mine.firstChild) doRow.append(mine);
     const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; })) : [];
     const plain = el("span", "md-group"), danger = el("span", "md-group");
+    const r0 = row;
     for (const c of codes) {
       const x = ops.op(c);
       const b = el("button", "btn" + (x.danger ? " danger" : ""), x.label);
       if (x.group !== 3) b.dataset.envWrite = c;
       if (x.key) b.append(keyCaps(x.key));
-      const r0 = row;
       b.onclick = () => o.run && o.run(c, r0);
       (x.danger ? danger : plain).append(b);
     }
     if (plain.firstChild) doRow.append(plain);
     if (danger.firstChild) doRow.append(danger);
-    if (mock === "a") {
-      if (vote) links.append(vote);
-      P.bar.replaceChildren(...(links.firstChild ? [links] : []), ...(doRow.firstChild ? [doRow] : []));
-      P.acts.replaceChildren();
-    } else {
-      P.head.querySelector(".vote")?.remove();
-      if (vote) P.head.querySelector("h1")?.after(vote);
-      P.facts.querySelector(".md-links")?.remove();
-      if (links.firstChild) P.facts.append(links);
-      P.acts.replaceChildren(...(doRow.firstChild ? [doRow] : []));
-    }
+    P.bar.replaceChildren(...(links.firstChild ? [links] : []), ...(doRow.firstChild ? [doRow] : []));
+    own[focus]?.focus();
   };
   // the Lang values: the language each button was drawn in; another draws it again (16 §2.14)
   const lang = () => globalThis.document?.documentElement?.lang;
@@ -307,6 +296,9 @@ export function detailFrame(box, sc, o = {}) {
       if (w) { w.textContent = authors || ""; w.hidden = !authors; }
     },
     edit(kind) {
+      // the note's and the alias's buttons are in the action area
+      const a = P[kind]?.firstChild?.action;
+      if (a) { a.open(); return true; }
       const button = P[kind].querySelector("button");
       if (!button || button.disabled) return false;
       button.click();
@@ -317,7 +309,7 @@ export function detailFrame(box, sc, o = {}) {
       if (shownNote && shownNote.note === r.note && shownNote.auto === r.auto && shownNote.id === r.id && noteLang === lang()) return;
       shownNote = r;
       noteLang = lang();
-      P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote }));
+      P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote, bar: drawBar }));
       drawBar();
     },
     inst(r) {
@@ -335,20 +327,7 @@ export function detailFrame(box, sc, o = {}) {
           P.copyNote.append(noteEl(r, { saved, details: true, editLabel: "edit copy note" }));
         }
       }
-      if (mock) return drawBar();
-      P.acts.innerHTML = "";
-      const codes = ops.sorted((r.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; }));
-      if (!codes.length) return;
-      const acts = el("div", "lib-acts");
-      for (const c of codes) {
-        const x = ops.op(c);
-        const b = el("button", "btn" + (x.danger ? " danger" : ""), x.label);
-        if (x.group !== 3) b.dataset.envWrite = c;
-        if (x.key) b.append(keyCaps(x.key));
-        b.onclick = () => o.run && o.run(c, r);
-        acts.append(b);
-      }
-      P.acts.append(acts);
+      drawBar();
     },
     detail(d) {
       d0 = d;
@@ -385,14 +364,14 @@ export function detailFrame(box, sc, o = {}) {
         aliasLang = lang();
         aliasName = alias?.value;
         aliasOriginal = alias?.extra;
-        P.alias.replaceChildren(aliasEl(id, alias, () => P.head.querySelector("h1")?.textContent, o.playerDataSaved));
+        P.alias.replaceChildren(aliasEl(id, alias, () => P.head.querySelector("h1")?.textContent, o.playerDataSaved, drawBar));
       }
       if (o.modNote && id) {
         const note = list.find((x) => x.kind === "note");
         f.note({ id, note: note?.value }, (text) => api.SetModNote(id, text));
       }
       const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
-      P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: !!mock }));
+      P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: true }));
       barFields = rest;
       drawBar();
     },
@@ -435,14 +414,22 @@ function playerDataButton(label, glyph) {
   return b;
 }
 
-function aliasEl(id, alias, currentName, saved) {
+// aliasEl: the alias's original name and its editor; bar(focus) draws its add / edit button in
+// the details' action area (box.action), else the button is in the box.
+function aliasEl(id, alias, currentName, saved, bar) {
   const box = el("div", "mod-alias");
   const originalName = alias?.extra || currentName();
   const original = () => el("span", "mod-original-name", Tf("original name: %s", originalName));
   const show = (focus) => {
     box.replaceChildren();
     if (alias) box.append(original());
-    const button = playerDataButton(T(alias ? "edit alias" : "add alias"), alias ? icon.edit : icon.plus);
+    const label = T(alias ? "edit alias" : "add alias"), glyph = alias ? icon.edit : icon.plus;
+    if (bar) {
+      box.action = { label, glyph, open };
+      if (box.isConnected) bar(focus ? "alias" : "");
+      return;
+    }
+    const button = playerDataButton(label, glyph);
     button.dataset.envWrite = "alias";
     button.onclick = open;
     box.append(button);
@@ -500,7 +487,11 @@ export function noteEl(i, o = {}) {
     box.classList.toggle("md-note-action", !!o.details && !i.note && !auto);
     if (!o.details || i.note || auto) box.append(el("div", "txt", i.note || auto || T("write a note")));
     if (!i.note && auto) box.append(el("div", "by", T(o.details ? "by RimArcho" : "by RimArcho, click to edit")));
-    if (o.details && editable) {
+    if (o.details && editable && o.bar) {
+      // the details' action area draws its button (16 §4.1)
+      box.action = { label: T(i.note ? o.editLabel || "edit note" : "add note"), glyph: i.note ? icon.edit : icon.plus, open };
+      if (box.isConnected) o.bar(focus ? "note" : "");
+    } else if (o.details && editable) {
       const b = playerDataButton(T(i.note ? o.editLabel || "edit note" : "add note"), i.note ? icon.edit : icon.plus);
       b.dataset.envWrite = "note";
       b.onclick = open;
