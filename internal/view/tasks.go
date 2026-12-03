@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -47,6 +48,7 @@ const (
 	taskKeyStop          = "x"
 	taskKeyRetry         = "r"
 	taskKeyGoto          = "o"
+	taskKeyFailed        = "O"
 	taskKeyFolder        = "ctrl+o"
 	taskKeyForget        = "Del"
 )
@@ -132,6 +134,8 @@ type TaskAct struct {
 	Key     string `json:"key"`
 	Primary bool   `json:"primary,omitempty"`
 	Danger  bool   `json:"danger,omitempty"`
+	// Query is the Mod library query the action opens with ("failed": the failed items).
+	Query string `json:"query,omitempty"`
 }
 
 // TaskItemRow is one item of a task.
@@ -637,6 +641,37 @@ func TaskTargetName(target string) string {
 	return T("mod library")
 }
 
+// taskFailedRefs are the copies a finished Files or Steam task failed on, for "see the N
+// failed in the mod library" (16 §2.16): the player selects them there and recycles or
+// unsubscribes them together. Items a new task took over (retry) are left out; so are tasks
+// whose items are not library copies (a subscription from the updates page).
+func taskFailedRefs(t *app.Task) []string {
+	if !t.Ended() || (t.Lane != app.LaneFiles && t.Lane != app.LaneSteam) || taskTarget(t) != PageLibrary {
+		return nil
+	}
+	var refs []string
+	for _, it := range t.Items {
+		ref := it.Ref
+		if it.ID != "" {
+			ref = "#" + it.ID // the full ID: the short ref may name another copy by now
+		}
+		if it.State == app.ItemFail && it.Again == "" && ref != "" && !slices.Contains(refs, ref) {
+			refs = append(refs, ref)
+		}
+	}
+	return refs
+}
+
+// LibRefsQuery is the Mod library query that shows exactly these copies: one id: condition
+// per reference (one key's values are alternatives, 16 §3.7).
+func LibRefsQuery(refs []string) string {
+	parts := make([]string, 0, len(refs))
+	for _, r := range refs {
+		parts = append(parts, "id:"+r)
+	}
+	return strings.Join(parts, " ")
+}
+
 // TaskCanStop says which self tasks stop part way (a pack build, a texture run, a game copy).
 func TaskCanStop(kind string) bool {
 	return kind == TaskSourceDecompile || kind == TaskSourceClean || kind == TaskCreditReplace || kind == TaskPack || kind == TaskTextures || kind == TaskTexClean ||
@@ -702,6 +737,9 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 		}
 	}
 	a = append(a, TaskAct{ID: "goto", Label: Tf("go to %s", TaskTargetName(taskTarget(t))), Key: taskKeyGoto})
+	if refs := taskFailedRefs(t); len(refs) > 0 {
+		a = append(a, TaskAct{ID: "failed", Label: Tf("see the %d failed in the mod library", len(refs)), Key: taskKeyFailed, Query: LibRefsQuery(refs)})
+	}
 	if t.Kind == TaskSubscribe && t.Ended() && len(a) == 1 {
 		a[0].Primary = true
 		a[0].Label = T("go to updates")

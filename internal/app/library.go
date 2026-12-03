@@ -1117,6 +1117,9 @@ func (c *libCond) has(l *LibLineage, i *LibInstance, k string, want map[string]b
 		}
 		return false
 	}
+	if k == "id" && i.Mod != nil && want["#"+strings.ToLower(i.Mod.ID)] {
+		return true // the full Instance ID, exactly (a background task's copies, 16 §2.16)
+	}
 	if k == "name" || k == "author" || k == "id" {
 		for _, value := range libValues(l, i, k, c.now) {
 			for v := range want {

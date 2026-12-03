@@ -63,5 +63,6 @@
   "the copy was stopped": "コピーを停止しました",
   "The download didn't finish.": "ダウンロードが完了しませんでした。",
   "see why": "理由を見る",
-  "reached %s %s": "%[1]s へは%[2]s"
+  "reached %s %s": "%[1]s へは%[2]s",
+  "see the %d failed in the mod library": "失敗した%d件をMODライブラリで表示"
 }

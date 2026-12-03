@@ -656,6 +656,10 @@ async function run(act, rows, ref = "") {
     if (r.target === "library") return toLibrary(r.items && r.items.length === 1 ? r.items[0].name : "");
     return ui.go(r.target);
   }
+  if (act === "failed") { // only the failed copies, to select there and recycle or unsubscribe together
+    const q = rows.map((r) => r.acts.find((a) => a.id === "failed")?.query).filter(Boolean).join(" ");
+    return toLibrary(q);
+  }
   try {
     const text = await api.TaskAct(act, rows.map((r) => r.id), ref);
     if (act === "forget" || act === "clear") {
@@ -751,9 +755,11 @@ export function key(e) {
   if (menuKey) { done(); const r = els.rows.querySelector(".tk-row.cur"); if (r) { const b = r.getBoundingClientRect(); taskMenu(b.left + 30, b.bottom, true); } return; }
   const r = current();
   if (!r) return;
+  // O goes by the selection: any selected task with failures counts, not only the cursor's
+  if (k === "O" && !ctrl && targets().some((t) => t.acts.some((a) => a.id === "failed"))) { done(); return run("failed", targets()); }
   const hit = r.acts.find((a) => a.key === (ctrl ? "ctrl+" + k.toLowerCase() : k === "Delete" ? "Del" : k));
   if (hit) { done(); return run(hit.id, targets()); }
-  if ("xrJKo".includes(k) && k.length === 1) { done(); say("", Tf("%s cannot do that now", r.title)); }
+  if ("xrJKoO".includes(k) && k.length === 1) { done(); say("", Tf("%s cannot do that now", r.title)); }
 }
 function itemsKey(e, done, menuKey) {
   const k = e.key, ctrl = e.ctrlKey || e.metaKey;

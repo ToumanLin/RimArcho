@@ -273,5 +273,8 @@
   "installed; %s added to %s": "установлено; %s добавлено в %s",
   "Steam stopped downloading it (no progress for 2 minutes)": "Steam перестал загружать (нет прогресса 2 минуты)",
   "Steam did not finish downloading it within 6 hours": "Steam не закончил загрузку за 6 часов",
-  "Steam did not finish downloading it; check Steam": "Steam не закончил загрузку; проверьте Steam"
+  "Steam did not finish downloading it; check Steam": "Steam не закончил загрузку; проверьте Steam",
+  "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam не загрузил мод; проверьте Steam (нет прогресса загрузки 2 минуты)",
+  "Steam did not finish the download within 6 hours; check Steam": "Steam не завершил загрузку за 6 часов; проверьте Steam",
+  "Steam did not download it (%s); check Steam": "Steam не загрузил мод (%s); проверьте Steam"
 }

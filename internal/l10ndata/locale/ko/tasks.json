@@ -63,5 +63,6 @@
   "the copy was stopped": "복사가 중지됐어요",
   "The download didn't finish.": "다운로드가 끝나지 않았어요.",
   "see why": "이유 보기",
-  "reached %s %s": "%[1]s 연결: %[2]s"
+  "reached %s %s": "%[1]s 연결: %[2]s",
+  "see the %d failed in the mod library": "실패한 %d개를 모드 라이브러리에서 보기"
 }

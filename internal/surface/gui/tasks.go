@@ -140,7 +140,7 @@ func (s *API) submitTask(kind string, refs []string) (string, error) {
 					continue
 				}
 			}
-			it.Name, it.Bytes = m.DisplayName(), m.TotalSize
+			it.ID, it.Name, it.Bytes = m.ID, m.DisplayName(), m.TotalSize
 		}
 		items = append(items, it)
 		names = append(names, it.Name)

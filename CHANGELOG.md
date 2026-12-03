@@ -14,6 +14,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Fixed: the row menu acted on the wrong Mod when the cursor moved while it was open.** Every item, open folder and the Workshop page included, now acts on the rows it was opened on.
 - **Fixed: switching Game Config with a Mod's full details open left the old Mod on screen** (its buttons acting on it in the new game) or a page stuck loading. The page now goes back to its list; when another program changes the open list, the Mod is read again. Changing the open list from outside also no longer clears the Import page's comparison or a migration under way.
 - Fixed: after switching the language in Settings, leaving Settings before the new text was read pulled the window back to Settings. A failed read of a new game log is tried again instead of leaving the last run without its counts. On Start, a pick that another Game Config switch overtook no longer keeps the arrows, `w` and `L` on that pick. A new RimArcho found while Start is shown now puts its line on Start at once.
+- **(#44) Background tasks can show just the failed Mods in the Mod library.** A resubscribe, unsubscribe or recycle that failed on some Mods now offers “see the N failed in the mod library” (`O`): the library opens filtered to only those copies, so you can select them all and delete or unsubscribe them together instead of one by one. The filter is ordinary search text (`id:#…`), cleared with `esc`.
+- Fixed: when Steam did not download a resubscribed Mod, Background tasks gave the reason in English in every language.
 
 ## 1.1.8 — 2026-12-02
 

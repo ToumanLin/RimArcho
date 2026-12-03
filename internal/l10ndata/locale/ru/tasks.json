@@ -63,5 +63,6 @@
   "the copy was stopped": "копирование остановлено",
   "The download didn't finish.": "Скачивание не завершилось.",
   "see why": "почему",
-  "reached %s %s": "связь с %[1]s %[2]s"
+  "reached %s %s": "связь с %[1]s %[2]s",
+  "see the %d failed in the mod library": "неудачные в библиотеке модов: %d"
 }
