@@ -14,7 +14,7 @@ import (
 )
 
 // Version of the scan: reports written by another version are scanned again.
-const Version = 2
+const Version = 3
 
 // Limits of one Mod's scan; past one, the report says the analysis is incomplete.
 const (
@@ -35,9 +35,10 @@ type Report struct {
 	Texts      []TextHit `json:"texts,omitempty"`
 	Incomplete []string  `json:"incomplete,omitempty"`
 	// Hits, Level and Caps are the rating (rate.go), kept with the report
-	Hits  []Hit `json:"hits,omitempty"`
-	Level Level `json:"level"`
-	Caps  Bit   `json:"caps,omitempty"` // what the Mod's code can do, for the details line
+	Hits  []Hit  `json:"hits,omitempty"`
+	Level Level  `json:"level"`
+	Caps  Bit    `json:"caps,omitempty"` // what the Mod's code can do, for the details line
+	Net   NetUse `json:"net,omitempty"`  // how its loaded code uses the network (the worth-knowing item)
 
 	dlls  []*DLL // the DLLs, by DLLs' index (from the cache or just read)
 	texts Bit    // the union of Texts' bits

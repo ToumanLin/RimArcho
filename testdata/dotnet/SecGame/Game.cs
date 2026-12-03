@@ -12,6 +12,9 @@ namespace Verse {
     public static WindowStack WindowStack => null;
   }
   public static class GenFilePaths { public static string SaveDataFolderPath => ""; }
+  public class ModContentPack { }
+  public abstract class Mod { protected Mod(ModContentPack content) { } }
+  [AttributeUsage(AttributeTargets.Class)] public class StaticConstructorOnStartup : Attribute { }
 }
 namespace UnityEngine {
   public static class Application { public static void OpenURL(string url) { } }

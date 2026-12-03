@@ -472,7 +472,7 @@ func (m *model) securityLine() string {
 	s := p.rail.Security
 	found := 0
 	for _, it := range p.base {
-		if strings.HasPrefix(it.Kind, "security.") && it.Into == "" {
+		if strings.HasPrefix(it.Kind, "security.") && it.Kind != "security.network" && it.Into == "" {
 			found++
 		}
 	}

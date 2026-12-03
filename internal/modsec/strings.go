@@ -30,7 +30,7 @@ func encodeStrings(b []byte) []byte {
 var classNames = map[string]Bit{
 	"browser": SBrowser, "discord": SDiscord, "steam": SSteam, "telegram": STelegram, "wallet": SWallet,
 	"autostart": SAutostart, "defender": SDefender, "shell": SShell, "webhook": SWebhook, "telegrambot": STelegramBot,
-	"paste": SPaste, "filehost": SFileHost, "tunnel": STunnel, "invite": SInvite,
+	"paste": SPaste, "filehost": SFileHost, "tunnel": STunnel, "invite": SInvite, "chain": SChain,
 	"inject": Inject, "hook": Hook, "net": Net, "download": Download, "writefile": WriteFile, "process": Process,
 	"loadfile": LoadFile, "credentials": Credentials, "registry": Registry, "upload": Upload,
 }

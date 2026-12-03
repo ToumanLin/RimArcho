@@ -317,3 +317,94 @@ func TestClassify(t *testing.T) {
 		t.Error("trusted hosts")
 	}
 }
+
+// Names hidden as character codes are decoded before they are classified and looked up: a
+// download to a file and ProcessStartInfo / Process.Start found by their assembly-qualified
+// names and run through reflection, from the Mod's constructor, are a high download-run, hidden.
+func TestEncodedNamesAndReflectedStart(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecDecoded")})
+	h := wantHit(t, r, RuleDownloadRun, High)
+	if !h.Hidden || h.Bits&(Process|SShell|Dynamic) != Process|SShell|Dynamic {
+		t.Fatalf("hidden %v bits %v", h.Hidden, h.Bits.Names())
+	}
+	d := r.DLLOf(0)
+	if d.ByName&Process == 0 || d.Startup&Net == 0 || r.Net != NetAtStart {
+		t.Fatalf("by name %v, startup %v, net %q", d.ByName.Names(), d.Startup.Names(), r.Net)
+	}
+}
+
+// Names the scan cannot decode: a download and code called by computed names is medium, and
+// the calls by computed name mark it hidden.
+func TestDynamicInvokeWithDownload(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecDynamic")})
+	h := wantHit(t, r, RuleDownloadRun, Medium)
+	if !h.Hidden || !strings.Contains(strings.Join(h.Evidence, "\n"), "computed name") {
+		t.Fatalf("%+v", h)
+	}
+}
+
+// A JSON-RPC lookup of a blockchain address's transactions with the network is medium on its own.
+func TestBlockchainLookup(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecChain")})
+	wantHit(t, r, RuleChain, Medium)
+	if r.Level != Medium || r.Caps&SChain == 0 {
+		t.Fatalf("level %s caps %v", r.Level, r.Caps.Names())
+	}
+}
+
+// The network and a DLL loaded from a file in one DLL, on any call path, is medium.
+func TestNetworkAndLoadInOneDLL(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, "SecNetload")})
+	wantHit(t, r, RuleDownloadRun, Medium)
+}
+
+// How a clean Mod's code uses the network is kept for the worth-knowing item: at start when a
+// [StaticConstructorOnStartup] type reaches it, else only that it does; never a finding.
+func TestNetworkUse(t *testing.T) {
+	for name, want := range map[string]NetUse{"SecNetstart": NetAtStart, "SecBenign": NetUses, "SecInject": NetNone} {
+		r := scan(t, map[string][]byte{"Assemblies/Mod.dll": fixture(t, name)})
+		if r.Net != want {
+			t.Errorf("%s: net %q, want %q", name, r.Net, want)
+		}
+		if name != "SecInject" && (len(r.Hits) != 0 || r.Level != Info) {
+			t.Errorf("%s: hits %+v level %s", name, r.Hits, r.Level)
+		}
+	}
+	// a DLL the game does not load says nothing
+	if r := scan(t, map[string][]byte{"Source/Mod.dll": fixture(t, "SecNetstart")}); r.Net != NetNone {
+		t.Errorf("not loaded: net %q", r.Net)
+	}
+}
+
+func TestDecodings(t *testing.T) {
+	text := func(s string) []string {
+		var out []string
+		for _, d := range decodings(s) {
+			out = append(out, d.kind+": "+d.text)
+		}
+		return out
+	}
+	for s, want := range map[string]string{
+		"104,116,116,112,115": "character-code: https",
+		"104 116 116 112 115": "character-code: https",
+		"0x68,0x74,0x74,0x70": "hex character-code: http",
+		"68 74 74 70":         "hex character-code: http",
+		strings.ReplaceAll("#u0063#u006d#u0064.exe", "#", `\`): `\u-escaped: cmd.exe`, // # for the backslash
+		"aHR0cHM6Ly9leGFtcGxlLmludmFsaWQ=":                     "base64: https://example.invalid",
+	} {
+		if got := text(s); !contains(got, want) {
+			t.Errorf("%q: %v, want %q", s, got, want)
+		}
+	}
+	for _, s := range []string{"1, 2, 3", "0,0,0,0", "1.6.4633", "10 20 30 40 50", "12,34", `\u00`} {
+		if got := decodings(s); len(got) != 0 {
+			t.Errorf("%q decodes: %v", s, text(s))
+		}
+	}
+	// the assembly qualification is not part of the name looked up
+	for _, s := range []string{"System.Diagnostics.Process, System", "System.Diagnostics.Process, System, Version=4.0.0.0, Culture=neutral"} {
+		if reflected[reflectedName(s)]&Process == 0 {
+			t.Errorf("%q not looked up", s)
+		}
+	}
+}

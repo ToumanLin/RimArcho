@@ -101,7 +101,7 @@ func secCodes(t *testing.T, e *testkit.Env) map[string]*app.Problem {
 	}
 	out := map[string]*app.Problem{}
 	for _, p := range ps.List {
-		if strings.HasPrefix(p.Code, "security.") {
+		if strings.HasPrefix(p.Code, "security.") && p.Code != app.CodeSecurityNetwork {
 			out[p.Code] = p
 		}
 	}
@@ -144,5 +144,49 @@ func TestSecurityLevelsInTheList(t *testing.T) {
 	}
 	if !newIn || copy == nil || len(copy.Subjects) != 2 {
 		t.Fatalf("new in update %v, copy %+v", newIn, copy)
+	}
+}
+
+// 05 §5.7, 16 §5: a clean Mod whose code uses the network is one worth-knowing line, not
+// counted and not asked about at launch; at start when the game runs that code at start.
+func TestNetworkIsWorthKnowing(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.AddWorkshop("3001", testkit.Mod{PackageID: "tester.start", Name: "Starter", Files: map[string]string{"Assemblies/Start.dll": secDLL(t, "SecNetstart")}})
+	e.AddWorkshop("3002", testkit.Mod{PackageID: "tester.benign", Name: "Benign", Files: map[string]string{"Assemblies/Benign.dll": secDLL(t, "SecBenign")}})
+	e.AddWorkshop("3003", testkit.Mod{PackageID: "tester.fixer", Name: "Fixer", Files: map[string]string{"Assemblies/Fixer.dll": secDLL(t, "SecDownloadrun")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.start", "tester.benign", "tester.fixer")
+	e.AddEnv(false)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("scan")
+	if _, _, err := e.App.SecurityScanLibrary(time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var texts []string
+	for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+		if it.Kind != app.CodeSecurityNetwork {
+			continue
+		}
+		if it.Counted || it.Section != view.SectionHint || it.Status != view.StatusHint {
+			t.Errorf("%q: counted %v section %d status %d", it.Text, it.Counted, it.Section, it.Status)
+		}
+		texts = append(texts, it.Text)
+	}
+	// the Mod with a high finding says what it can do there; no network line of its own
+	if strings.Join(texts, "|") != "Starter uses the network when the game starts|Benign uses the network" &&
+		strings.Join(texts, "|") != "Benign uses the network|Starter uses the network when the game starts" {
+		t.Fatalf("network items %q", texts)
+	}
+	if out := e.MustRun("problems"); !strings.Contains(out, "security.network") {
+		t.Fatalf("problems:\n%s", out)
 	}
 }

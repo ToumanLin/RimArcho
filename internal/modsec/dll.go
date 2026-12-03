@@ -14,6 +14,7 @@ import (
 	"math/bits"
 	"os"
 	"sort"
+	"strconv"
 	"strings"
 	"unicode"
 
@@ -40,6 +41,9 @@ type DLL struct {
 	// Roots: the distinct sets of bits one method reaches through the DLL's own calls, with the
 	// method that reaches each set with the least code, and how (05 §5.7 "Call graph")
 	Roots []Root `json:"roots,omitempty"`
+	// Startup: what the methods the game runs at start reach (a Verse.Mod constructor, the static
+	// constructor of a [StaticConstructorOnStartup] type), within reachDepth
+	Startup Bit `json:"startup,omitempty"`
 	// Letters: for each letter or dialog whose buttons open a page or start a program, what
 	// its buttons reach and the strings of the method that builds it
 	Letters []Root `json:"letters,omitempty"`
@@ -360,6 +364,7 @@ func (s *dllScan) calls(m *method, row uint32, ins []dotnet.Instr, ctx methodCtx
 			edge(x.Row)
 		}
 	}
+	var named, used string // Dynamic: a type found by a computed name, then called, created or set
 	for i, in := range ins {
 		switch in.Op {
 		case 0x28, 0x6f, 0x73, 0xfe06, 0xfe07: // call, callvirt, newobj, ldftn, ldvirtftn
@@ -396,8 +401,39 @@ func (s *dllScan) calls(m *method, row uint32, ins []dotnet.Instr, ctx methodCtx
 		if mem.Def != 0 && mem.Owner != "" && t != 0 {
 			continue // the DLL's own method: its own body says what it does
 		}
+		switch {
+		case typeByName(mem) && !stringArg(ins, i):
+			named = mem.Owner + "." + mem.Name
+		case dynamicUse(mem):
+			used = mem.Owner + "." + mem.Name
+		}
 		s.api(m, row, mem, ins, i, ctx)
 	}
+	if named != "" && used != "" {
+		s.set(m, row, Dynamic, named+" with a computed name, then "+used)
+	}
+}
+
+// typeByName: a call that finds a type by its name.
+func typeByName(mem dotnet.Member) bool {
+	return mem.Name == "GetType" && (mem.Owner == "System.Type" || mem.Owner == "System.Reflection.Assembly" || mem.Owner == "System.Reflection.Module") && mem.Params > 0
+}
+
+// dynamicUse: a call that runs, creates or sets what reflection found.
+func dynamicUse(mem dotnet.Member) bool {
+	switch mem.Owner {
+	case "System.Reflection.MethodBase", "System.Reflection.MethodInfo", "System.Reflection.ConstructorInfo":
+		return mem.Name == "Invoke"
+	case "System.Activator":
+		return mem.Name == "CreateInstance"
+	case "System.Reflection.PropertyInfo", "System.Reflection.FieldInfo":
+		return mem.Name == "SetValue"
+	case "System.Type":
+		return mem.Name == "InvokeMember"
+	case "System.Delegate":
+		return mem.Name == "DynamicInvoke"
+	}
+	return false
 }
 
 // pinvokes gives each [DllImport] method the bits of its entry point; its callers reach it.
@@ -580,17 +616,17 @@ func constInt(in dotnet.Instr) (int64, bool) {
 
 // str records the string classes of one string of a method.
 func (s *dllScan) str(m *method, row uint32, str string) {
-	if b, ok := reflected[strings.ToLower(strings.TrimSpace(str))]; ok {
+	if b, ok := reflected[reflectedName(str)]; ok {
 		s.byName = append(s.byName, byName{row, b, str})
 	}
 	b := classify(str)
-	if decoded, ok := decodeBase64(str); ok {
-		if db := classify(decoded) &^ (SLure | SURL); db != 0 {
-			s.set(m, row, db, fmt.Sprintf("base64 string decodes to %q", clip(decoded, 80)))
-			s.addStr(decoded)
+	for _, dec := range decodings(str) {
+		if db := classify(dec.text) &^ (SLure | SURL); db != 0 {
+			s.set(m, row, db, fmt.Sprintf("%s string decodes to %q", dec.kind, clip(dec.text, 80)))
+			s.addStr(dec.text)
 		}
-		if r, ok := reflected[strings.ToLower(strings.TrimSpace(decoded))]; ok {
-			s.byName = append(s.byName, byName{row, r, decoded})
+		if r, ok := reflected[reflectedName(dec.text)]; ok {
+			s.byName = append(s.byName, byName{row, r, dec.text})
 		}
 	}
 	if b == 0 {
@@ -614,6 +650,122 @@ func (s *dllScan) addStr(str string) {
 	if len(s.strs) < 200 {
 		s.strs[clip(str, 120)] = true
 	}
+}
+
+// reflectedName is a string as the reflected table looks it up: lower case, without the
+// assembly qualification a type name may carry ("System.Diagnostics.Process, System,
+// Version=4.0.0.0, …" → "system.diagnostics.process").
+func reflectedName(s string) string {
+	l := strings.ToLower(strings.TrimSpace(s))
+	if i := strings.IndexByte(l, ','); i > 0 {
+		l = strings.TrimSpace(l[:i])
+	}
+	return l
+}
+
+// decoded is the text a string decodes to, and how it was encoded.
+type decoded struct{ kind, text string }
+
+// decodings are the texts a string decodes to by the simple encodings Mods use to hide names
+// and addresses (05 §5.7): base64, character codes in decimal ("104,116,116,112") or hex
+// ("0x68,0x74" or "68 74 74 70"), and \uXXXX escapes. Each must give printable text.
+func decodings(s string) []decoded {
+	var out []decoded
+	if d, ok := decodeBase64(s); ok {
+		out = append(out, decoded{"base64", d})
+	}
+	if d, ok := decodeCharCodes(s, 10); ok {
+		out = append(out, decoded{"character-code", d})
+	}
+	if d, ok := decodeCharCodes(s, 16); ok {
+		out = append(out, decoded{"hex character-code", d})
+	}
+	if d, ok := decodeEscapes(s); ok {
+		out = append(out, decoded{`\u-escaped`, d})
+	}
+	return out
+}
+
+// decodeCharCodes decodes a list of at least four character codes in base (10 or 16)
+// separated by commas, semicolons or spaces. In hex each code is 0x-prefixed or two digits.
+func decodeCharCodes(s string, base int) (string, bool) {
+	if len(s) < 7 || len(s) > 64<<10 {
+		return "", false
+	}
+	if c := s[0]; !(c >= '0' && c <= '9' || c == ' ') {
+		return "", false
+	}
+	toks := strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ';' || r == ' ' || r == '\t' })
+	if len(toks) < 4 {
+		return "", false
+	}
+	var b strings.Builder
+	for _, t := range toks {
+		digits := t
+		if base == 16 {
+			if h, ok := strings.CutPrefix(strings.ToLower(t), "0x"); ok {
+				digits = h
+			} else if len(t) != 2 {
+				return "", false
+			}
+		}
+		if len(digits) == 0 || len(digits) > 6 {
+			return "", false
+		}
+		var v rune
+		for _, c := range digits {
+			var d rune
+			switch {
+			case c >= '0' && c <= '9':
+				d = c - '0'
+			case base == 16 && c >= 'a' && c <= 'f':
+				d = c - 'a' + 10
+			case base == 16 && c >= 'A' && c <= 'F':
+				d = c - 'A' + 10
+			default:
+				return "", false
+			}
+			v = v*rune(base) + d
+		}
+		if !printableRune(v) {
+			return "", false
+		}
+		b.WriteRune(v)
+	}
+	return b.String(), true
+}
+
+// decodeEscapes decodes a string with at least two \uXXXX escapes (decoded at run time, as
+// Regex.Unescape does; the compiler already decodes those in the source).
+func decodeEscapes(s string) (string, bool) {
+	if strings.Count(s, `\u`) < 2 || len(s) > 64<<10 {
+		return "", false
+	}
+	var b strings.Builder
+	n := 0
+	for i := 0; i < len(s); {
+		if s[i] == '\\' && i+6 <= len(s) && s[i+1] == 'u' {
+			if v, err := strconv.ParseUint(s[i+2:i+6], 16, 32); err == nil {
+				if !printableRune(rune(v)) {
+					return "", false
+				}
+				b.WriteRune(rune(v))
+				i += 6
+				n++
+				continue
+			}
+		}
+		b.WriteByte(s[i])
+		i++
+	}
+	if n < 2 {
+		return "", false
+	}
+	return b.String(), true
+}
+
+func printableRune(r rune) bool {
+	return r == '\t' || r == '\n' || r == '\r' || r >= 0x20 && r < 0x7f || r >= 0xa0 && unicode.IsPrint(r)
 }
 
 // decodeBase64 decodes a string that is only base64 and gives mostly printable text.
@@ -877,6 +1029,11 @@ func (s *dllScan) roots() {
 		reach = next
 	}
 	s.reach = reach
+	for v, ok := range s.startupMethods() {
+		if ok {
+			s.d.Startup |= reach[v]
+		}
+	}
 	best := map[Bit]int{}
 	for v := 0; v < n; v++ {
 		b := reach[v] &^ Letter
@@ -930,6 +1087,48 @@ func (s *dllScan) roots() {
 			break
 		}
 	}
+}
+
+// startupMethods marks, by row-1, the methods the game runs at start with no player action:
+// the constructors of the Mod's Verse.Mod subclasses (made while Mods load) and the static
+// constructors of [StaticConstructorOnStartup] types (run after Defs load).
+func (s *dllScan) startupMethods() []bool {
+	a := s.a
+	out := make([]bool, len(s.ms))
+	onStartup := map[uint32]bool{}
+	for _, at := range a.AttributesOf(func(t string) bool {
+		return t == "Verse.StaticConstructorOnStartup" || t == "Verse.StaticConstructorOnStartupAttribute"
+	}) {
+		if at.ParentKind == dotnet.ParentType {
+			onStartup[at.ParentRow] = true
+		}
+	}
+	var isMod func(row uint32, depth int) bool
+	isMod = func(row uint32, depth int) bool {
+		base := a.BaseType(row)
+		switch {
+		case base == "Verse.Mod":
+			return true
+		case base == "" || depth > 8:
+			return false
+		}
+		if r := a.TypeRow(base); r != 0 && r != row {
+			return isMod(r, depth+1)
+		}
+		return false
+	}
+	for t := uint32(1); t <= uint32(a.TypeCount()); t++ {
+		mod := isMod(t, 0)
+		if !mod && !onStartup[t] {
+			continue
+		}
+		for _, x := range a.Methods(t) {
+			if x.Row != 0 && int(x.Row) <= len(out) && (mod && x.Name == ".ctor" || onStartup[t] && x.Name == ".cctor") {
+				out[x.Row-1] = true
+			}
+		}
+	}
+	return out
 }
 
 // untrusted: some method within reachDepth of rows holds a web address not on a trusted host.

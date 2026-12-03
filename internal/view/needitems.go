@@ -201,7 +201,7 @@ func (b *itemBuilder) problem(p *app.Problem) {
 	// what stops the game.
 	if p.Severity != finding.Error && p.Severity != finding.Warning &&
 		p.Code != "order.cycle" && p.Code != "order.violated" && p.Code != "mod.known-error" &&
-		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" {
+		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" && p.Code != app.CodeSecurityNetwork {
 		return // info: technical information only (16 §5)
 	}
 	if p.Code == "combo.known-bad" && app.IsCosmetic(p.Finding) {
@@ -226,6 +226,10 @@ func (b *itemBuilder) problem(p *app.Problem) {
 // item turns one actionable problem into its item, by code.
 func (b *itemBuilder) item(c problemCtx) {
 	st, p, x, y, ids, s, ev, nm := b.st, c.p, c.x, c.y, c.ids, c.s, c.ev, b.nm
+	if p.Code == app.CodeSecurityNetwork {
+		b.networkItem(c) // worth knowing (05 §5.7)
+		return
+	}
 	if strings.HasPrefix(p.Code, "security.") {
 		b.securityItem(c) // 05 §5.7
 		return

@@ -32,6 +32,8 @@ func securityTitle(code, name string) string {
 		return Tf("%s holds programs", name)
 	case modsec.RuleCopy:
 		return Tf("%s is a changed copy of another mod", name)
+	case modsec.RuleChain:
+		return Tf("%s can look up a hidden address on a blockchain", name)
 	}
 	return Tf("%s can do something harmful", name)
 }
@@ -60,6 +62,20 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: short, Counted: true, Mods: c.ids, Status: c.s,
 		Actions:  acts,
 		Evidence: evidence(EvInferred, why)})
+}
+
+// networkItem is the worth-knowing line of a Mod whose code uses the network and meets no rule
+// (05 §5.7, 16 §5): not counted, not a warning; "see what it can do" shows its capabilities.
+func (b *itemBuilder) networkItem(c problemCtx) {
+	st, p, x := b.st, c.p, c.x
+	title := Tf("%s uses the network", b.nm(x))
+	if strings.HasSuffix(p.Claim, "when the game starts") {
+		title = Tf("%s uses the network when the game starts", b.nm(x))
+	}
+	b.add(Need{rank: 9, Group: GroupList, Text: title, Title: title, Counted: false, Mods: c.ids, Status: StatusHint,
+		Why:      T("read from its files before the game runs it; most mods that do this check for updates or use an online service"),
+		Actions:  []Action{viewAction(T("see what it can do"), "security", TokRef(st, x))},
+		Evidence: evidence(EvInferred, T("read from its files before the game runs it"))})
 }
 
 func isNewInUpdate(p *app.Problem) bool {

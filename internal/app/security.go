@@ -39,11 +39,14 @@ const (
 	CodeSecurityFakeLetter  = "security.fake-letter"
 	CodeSecurityPrograms    = "security.program-files"
 	CodeSecurityCopy        = "security.modified-copy"
+	CodeSecurityChain       = "security.blockchain"
+	CodeSecurityNetwork     = "security.network" // info: worth knowing, never counted
 )
 
 // SecurityCodes are the codes above, in the order of 05 §4.3.
 var SecurityCodes = []string{CodeSecurityKnownBad, CodeSecurityDownloadRun, CodeSecurityDataTheft, CodeSecurityExfil,
-	CodeSecurityInjection, CodeSecurityPersistence, CodeSecurityFakeLetter, CodeSecurityPrograms, CodeSecurityCopy}
+	CodeSecurityInjection, CodeSecurityPersistence, CodeSecurityFakeLetter, CodeSecurityPrograms, CodeSecurityCopy,
+	CodeSecurityChain, CodeSecurityNetwork}
 
 const (
 	secCacheUnused = 90 * 24 * time.Hour // reports nothing used; kept long: an update compares with the previous version's
@@ -55,9 +58,18 @@ type secCache struct {
 	mu     sync.Mutex
 	closed atomic.Bool // its scan was left behind (secScan.wait): nothing more is written
 	used   map[string]bool
-	put    bool                    // something was written: the stamp moves
-	levels map[string]modsec.Level // Mod reports written, for the level index
+	put    bool                  // something was written: the stamp moves
+	levels map[string]secIndexed // Mod reports written, for the level index
 }
+
+// secIndexed is what the level index keeps of one Mod report: its level, and how its code
+// uses the network (the worth-knowing item, 05 §5.7), so a check reads no report for either.
+type secIndexed struct {
+	Level modsec.Level  `json:"l"`
+	Net   modsec.NetUse `json:"n,omitempty"`
+}
+
+func indexOf(r *modsec.Report) secIndexed { return secIndexed{r.Level, r.Net} }
 
 func (a *App) securityCache() *secCache {
 	if a.Home == "" {
@@ -162,7 +174,7 @@ func (c *secCache) Mod(key string) (*modsec.Report, bool) {
 
 func (c *secCache) PutMod(key string, r *modsec.Report) {
 	c.write("mod", key, r)
-	c.indexed(key, r.Level)
+	c.indexed(key, indexOf(r))
 }
 
 func (c *secCache) Part(key string) (*modsec.Part, bool) {
@@ -182,16 +194,16 @@ func (c *secCache) DropPart(key string) {
 }
 
 // indexed adds key to the level index at the next stamp.
-func (c *secCache) indexed(key string, lv modsec.Level) {
+func (c *secCache) indexed(key string, lv secIndexed) {
 	c.mu.Lock()
 	if c.levels == nil {
-		c.levels = map[string]modsec.Level{}
+		c.levels = map[string]secIndexed{}
 	}
 	c.levels[key], c.put = lv, true
 	c.mu.Unlock()
 }
 
-// The level index (`levels-v<Version>.json`) is every Mod report's level by key, in one
+// The level index (`levels-v<Version>.json`) is every Mod report's level and network use by key, in one
 // file: a check reads full reports only for Mods at medium or high (05 §5.7). A key it
 // lacks (a scan stopped before its stamp, or another process's write lost) is read from
 // its report.
@@ -199,9 +211,9 @@ func (c *secCache) levelsPath() string {
 	return filepath.Join(c.dir, fmt.Sprintf("levels-v%d.json", modsec.Version))
 }
 
-func (c *secCache) readLevels() map[string]modsec.Level {
+func (c *secCache) readLevels() map[string]secIndexed {
 	secReads.Add(1)
-	l := map[string]modsec.Level{}
+	l := map[string]secIndexed{}
 	if b, err := os.ReadFile(c.levelsPath()); err == nil {
 		json.Unmarshal(b, &l)
 	}
@@ -209,7 +221,7 @@ func (c *secCache) readLevels() map[string]modsec.Level {
 }
 
 // updateLevels merges set into the index and drops gone.
-func (c *secCache) updateLevels(set map[string]modsec.Level, gone []string) {
+func (c *secCache) updateLevels(set map[string]secIndexed, gone []string) {
 	if len(set) == 0 && len(gone) == 0 || c.closed.Load() {
 		return
 	}
@@ -320,8 +332,8 @@ func (a *App) SecurityStamp() string {
 type secMemo struct {
 	stamp  string
 	r      map[string]*modsec.Report
-	levels map[string]modsec.Level // the level index, read on first need
-	copies *copyIndex              // built on first need (copyFinding)
+	levels map[string]secIndexed // the level index, read on first need
+	copies *copyIndex            // built on first need (copyFinding)
 }
 
 // secReports reads reports for one pass: the stamp is read once, not per Mod (a check of
@@ -362,10 +374,10 @@ func (s *secReports) of(key string) *modsec.Report {
 	return r
 }
 
-// level is the level stored for key in the level index (false when the index lacks it).
-func (s *secReports) level(key string) (modsec.Level, bool) {
+// level is what the level index holds for key (false when the index lacks it).
+func (s *secReports) level(key string) (secIndexed, bool) {
 	if key == "" || s.c == nil {
-		return "", false
+		return secIndexed{}, false
 	}
 	s.a.secMu.Lock()
 	defer s.a.secMu.Unlock()
@@ -537,8 +549,8 @@ func (s *secScan) run(ctx context.Context, jobs []secJob, other []string, o secS
 		r, ok := modsec.Cached(j.key, c) // with its DLLs: a pruned DLL report is read again
 		if !ok {
 			again = append(again, j)
-		} else if lv, in := index[j.key]; !in || lv != r.Level {
-			c.indexed(j.key, r.Level)
+		} else if lv, in := index[j.key]; !in || lv != indexOf(r) {
+			c.indexed(j.key, indexOf(r))
 		}
 	}
 	s.mu.Lock()
@@ -657,19 +669,27 @@ func (a *App) SecurityFindings(st *LoadoutState) []*finding.Finding {
 		key := securityKey(m)
 		// The index says most Mods meet no rule: their reports are not read, unless the
 		// known-bad list names files.
-		if lv, ok := rs.level(key); ok && !lv.AtLeast(modsec.Medium) && len(bad.bySHA) == 0 {
+		if lv, ok := rs.level(key); ok && !lv.Level.AtLeast(modsec.Medium) && len(bad.bySHA) == 0 {
 			if f := knownBadFinding(m, nil, bad); f != nil {
+				out = append(out, f)
+			} else if f := networkFinding(m, lv.Net); f != nil {
 				out = append(out, f)
 			}
 			continue
 		}
 		r := rs.of(key)
-		if f := knownBadFinding(m, r, bad); f != nil {
-			out = append(out, f)
+		bf := knownBadFinding(m, r, bad)
+		if bf != nil {
+			out = append(out, bf)
 		}
 		// Most Mods meet no rule: nothing below (a database read, the copy comparison)
 		// runs for them.
 		if r == nil || !r.Level.AtLeast(modsec.Medium) {
+			if r != nil && bf == nil {
+				if f := networkFinding(m, r.Net); f != nil {
+					out = append(out, f)
+				}
+			}
 			continue
 		}
 		prev := a.previousReport(rs, m)
@@ -708,6 +728,22 @@ func securityFinding(m *store.Mod, h modsec.Hit, prev *modsec.Report) *finding.F
 		f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Inferred, Ref: finding.Inst(m.ID), Text: NewInUpdate})
 	}
 	return f
+}
+
+// networkFinding is the worth-knowing note of a Mod whose loaded code uses the network and
+// meets no rule (05 §5.7): information, never counted, never a warning (nil when it does not).
+func networkFinding(m *store.Mod, n modsec.NetUse) *finding.Finding {
+	claim := " uses the network"
+	switch n {
+	case modsec.NetNone:
+		return nil
+	case modsec.NetAtStart:
+		claim = " uses the network when the game starts"
+	}
+	return &finding.Finding{Code: CodeSecurityNetwork, Severity: finding.Info, Layer: SecurityLayer, Confidence: finding.Certain,
+		Key: modsec.RuleNetwork + "/" + string(n), Subjects: []string{finding.Inst(m.ID)}, Claim: finding.Inst(m.ID) + claim,
+		Suggestions: []string{"archo security " + finding.Inst(m.ID)},
+		Evidence:    []finding.Evidence{{Source: finding.Inferred, Ref: finding.Inst(m.ID), Text: "read from its DLLs before the game runs them"}}}
 }
 
 // NewInUpdate is the evidence line of a capability the previous version of the Mod lacked

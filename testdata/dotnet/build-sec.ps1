@@ -5,7 +5,7 @@ $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $out = "$here/bin/sec"
 New-Item -ItemType Directory -Force $out | Out-Null
-foreach ($c in "DOWNLOADRUN", "STEALER", "FAKELETTER", "HIDDEN", "INJECT", "BENIGN", "COPYBASE", "COPYEXTRA", "PERSIST", "THEFTSPLIT", "NOISY") {
+foreach ($c in "DOWNLOADRUN", "STEALER", "FAKELETTER", "HIDDEN", "INJECT", "BENIGN", "COPYBASE", "COPYEXTRA", "PERSIST", "THEFTSPLIT", "NOISY", "DECODED", "DYNAMIC", "CHAIN", "NETSTART", "NETLOAD") {
   $name = "Sec" + $c.Substring(0, 1) + $c.Substring(1).ToLower()
   Remove-Item -Recurse -Force "$here/SecMods/obj" -ErrorAction SilentlyContinue
   dotnet build "$here/SecMods/SecMods.csproj" -c Release -o "$here/obj-out/$c" "-p:SecName=$name" "-p:SecCase=$c" --nologo -v q | Out-Null

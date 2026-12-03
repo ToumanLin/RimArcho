@@ -46,6 +46,20 @@ const (
 	RulePrograms    = "program-files"
 	RuleKnownBad    = "known-bad"     // app: the known-bad list
 	RuleCopy        = "modified-copy" // app: a near copy of another Mod's DLL with more capabilities
+	RuleChain       = "blockchain"    // a public blockchain API and the network: a way to hide a server's address
+	// RuleNetwork is no rule: app's worth-knowing item for a Mod whose code uses the network
+	// (Report.Net), never counted and never a warning
+	RuleNetwork = "network"
+)
+
+// NetUse is how a Mod's loaded code uses the network (Report.Net): what the worth-knowing
+// item says (05 §5.7).
+type NetUse string
+
+const (
+	NetNone    NetUse = ""
+	NetUses    NetUse = "network" // some code uses the network
+	NetAtStart NetUse = "startup" // code the game runs at start reaches the network
 )
 
 // Hit is one rule a Mod meets.
@@ -65,7 +79,7 @@ const evidencePerHit = 6
 
 // capBits are what the details line shows: code capabilities and the strings that matter.
 const capBits = Net | Upload | Process | OpenURL | LoadBytes | LoadFile | Inject | Hook | Registry | Credentials | Letter |
-	sensitive | SWebhook | STelegramBot | SAutostart | SDefender
+	sensitive | SWebhook | STelegramBot | SAutostart | SDefender | SChain
 
 type rater struct {
 	r    *Report
@@ -135,6 +149,14 @@ func (r *Report) rate() {
 			// Outside Assemblies/ (a build folder, a backup): run only if something loads it.
 			x.capped = Medium
 			x.note = f.Rel + " is not in an Assemblies folder: the game does not load it by itself"
+		}
+		if d.Bits&Net != 0 && (loadedByGame(f.Rel, d) || loader) {
+			switch {
+			case d.Startup&Net != 0 && loadedByGame(f.Rel, d):
+				r.Net = NetAtStart
+			case r.Net == NetNone:
+				r.Net = NetUses
+			}
 		}
 		for _, root := range d.Roots {
 			x.root(f.Rel, root)
@@ -230,6 +252,12 @@ func (x *rater) root(file string, root Root) {
 		x.add(RuleDownloadRun, High, "can download code and load it", file, b, via(root)...)
 	case has(SShell) && has(Process) && has(Download):
 		x.add(RuleDownloadRun, High, "can download files and run command shells", file, b, via(root)...)
+	case has(Download) && has(WriteFile) && has(Dynamic):
+		// what it does with the file goes through code whose name the scan cannot read
+		x.add(RuleDownloadRun, Medium, "can download files and call code it names at run time", file, b, via(root)...)
+	}
+	if has(SChain) && has(Net|Upload) {
+		x.add(RuleChain, Medium, "can look up an address stored on a blockchain: a way to hide where a program downloads from", file, b, via(root)...)
 	}
 	switch {
 	case has(sensitive|Credentials) && has(Upload|SWebhook|STelegramBot):
@@ -275,6 +303,11 @@ func (x *rater) letter(file string, l Root) bool {
 	return has(OpenURL | Process)
 }
 
+// netRun: what runs code for the network rule of one DLL (rater.dll). A program started by a
+// name the code holds counts only when found by name (DLL.ByName): clean Mods start
+// PowerShell or the browser beside an update check (the SecNoisy fixture).
+const netRun = LoadBytes | LoadFile | Dynamic
+
 // dll applies the rules that need no call path.
 func (x *rater) dll(file string, d *DLL) {
 	ev := func(b Bit) []string {
@@ -289,6 +322,11 @@ func (x *rater) dll(file string, d *DLL) {
 	if d.Bits&Inject != 0 {
 		x.add(RuleInjection, High, "can write into other programs' memory", file, d.Bits, ev(Inject)...)
 	}
+	// The network and a way to run code in one DLL, on any call path: code loaded from bytes
+	// or files, or called or started by names computed at run time.
+	if start := d.Bits&netRun | d.ByName&Process; d.Bits&Net != 0 && start != 0 {
+		x.add(RuleDownloadRun, Medium, "uses the network and can load code or start programs it names at run time", file, Net|start, append(ev(Net)[:min(1, len(ev(Net)))], ev(start)...)...)
+	}
 	if d.Incomp != "" {
 		x.r.incomplete(file + ": " + d.Incomp)
 	}
@@ -298,6 +336,9 @@ func (x *rater) dll(file string, d *DLL) {
 // encoded strings). Never a finding on its own: it marks the DLL's findings.
 func hidden(d *DLL) []string {
 	signs := append([]string(nil), d.Signs...)
+	if d.Bits&Dynamic != 0 {
+		signs = append(signs, "calls code it names at run time, out of plain sight")
+	}
 	if d.ByName&(Net|Process|Credentials|Inject) != 0 {
 		signs = append(signs, "calls "+strings.Join((d.ByName&(Net|Process|Credentials|Inject)).Names(), ", ")+" by name, out of plain sight")
 	}

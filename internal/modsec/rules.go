@@ -68,17 +68,22 @@ const (
 	SInvite   // Discord, QQ group or Telegram invites
 	SLure     // download / fix / verify wording
 	SObfName  // (assembly level) names that are not readable
+	SChain    // a public blockchain API (RPC hosts, explorer APIs, lookup methods): a place to hide a server's address
+
+	// Dynamic (code): a method gets a type by a name that is not a constant and then calls,
+	// creates or sets through reflection: it calls code it names at run time
+	Dynamic
 )
 
 // stringBits are the string classes (what a method's strings say); the rest is code.
 const stringBits = SBrowser | SDiscord | SSteam | STelegram | SWallet | SAutostart | SDefender | SShell | SWebhook |
-	STelegramBot | SPaste | SFileHost | STunnel | SRawIP | SPayload | SURL | SInvite | SLure | SObfName
+	STelegramBot | SPaste | SFileHost | STunnel | SRawIP | SPayload | SURL | SInvite | SLure | SObfName | SChain
 
 // sensitive: the string classes that name where accounts and passwords are kept.
 const sensitive = SBrowser | SDiscord | SSteam | STelegram | SWallet
 
 // endpoints: places stolen data or payloads usually go to or come from.
-const endpoints = SWebhook | STelegramBot | SPaste | SFileHost | STunnel | SRawIP
+const endpoints = SWebhook | STelegramBot | SPaste | SFileHost | STunnel | SRawIP | SChain
 
 // bitNames are the words the CLI, MCP and the details use for a bit.
 var bitNames = map[Bit]string{
@@ -92,7 +97,7 @@ var bitNames = map[Bit]string{
 	SDefender: "Defender exclusions", SShell: "command shells", SWebhook: "Discord webhook",
 	STelegramBot: "Telegram bot", SPaste: "paste site", SFileHost: "file host", STunnel: "tunnel or dynamic DNS",
 	SRawIP: "numeric web address", SPayload: "link to a program", SURL: "web address", SInvite: "invite link",
-	SLure: "download or fix wording", SObfName: "unreadable names",
+	SLure: "download or fix wording", SObfName: "unreadable names", SChain: "blockchain lookups", Dynamic: "calls code named at run time",
 }
 
 // Names lists the words of the bits set in b, in bit order.
