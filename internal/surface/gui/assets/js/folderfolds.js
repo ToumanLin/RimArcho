@@ -50,20 +50,23 @@ export function folderFolds(card, g, rows) {
     count.id = root.id + "-count";
     toggle.setAttribute("aria-labelledby", root.id + " " + count.id);
     // the heading's text takes the label and path columns, the meter the buttons' (16 §2.14)
-    const title = el("span", "folder-fold-title");
-    title.append(toggle, root, count);
+    // the root takes the free width, its copy button at its end; the count and the mark
+    // follow in a slot as wide on every heading, so the headings' copy buttons line up
+    const title = el("span", "folder-fold-title"), facts = el("span", "folder-fold-facts");
+    facts.append(count);
+    title.append(toggle, root, facts);
     head.append(title);
     if (f.attention) {
       // a row needs attention: the mark says so folded or not; the row says what
       const warn = el("span", "folder-fold-warn");
       warn.innerHTML = icon.warn;
       warn.setAttribute("aria-hidden", "true");
-      title.append(warn);
+      facts.append(warn);
     }
     if (f.size) {
       const size = el("span", "folder-fold-size muted num", f.size);
       if (f.hover) size.title = f.hover;
-      title.append(size);
+      facts.append(size);
     }
     if (f.disk) head.append(diskMeter(f.disk));
     const body = el("div", "folder-fold-rows");

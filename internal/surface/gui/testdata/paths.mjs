@@ -125,4 +125,8 @@ test("middle ellipsis fits measured width and restores the original when there i
     assert.equal(middleEllipsis(text, measure(text), measure), text);
   }
   assert.equal(middleEllipsis("short", 1, measure), "");
+  // of the whole-directory cuts that fit, the widest: not the first one found
+  const root = "D:\\RimArcho-test\\steamcmd-dir-move\\run\\locks\\RimArcho";
+  const want = "D:\\RimArcho-test\\…run\\locks\\RimArcho";
+  assert.equal(middleEllipsis(root, measure(want), measure), want);
 });

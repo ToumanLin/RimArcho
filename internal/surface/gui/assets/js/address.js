@@ -13,17 +13,21 @@ export function middleEllipsis(text, width, measure) {
     if (measure(candidate(mid)) <= width) lo = mid;
     else hi = mid - 1;
   }
-  // Prefer whole directories when they use most of the available space.
+  // Prefer whole directories when they use most of the available space: the widest that
+  // fits, of up to three leading and four trailing directories.
   const cuts = [...text.matchAll(/[\\/]/g)].map(m => m.index + 1);
   const start = /^https?:\/\//i.test(text) ? cuts.findIndex(n => n > text.indexOf("://") + 3) : 0;
+  let best = "", bestWidth = -1;
   for (const head of [cuts[start + 2], cuts[start + 1], cuts[start]]) {
-    for (const tail of [cuts.at(-2), cuts.at(-1)]) {
+    for (const tail of [cuts.at(-4), cuts.at(-3), cuts.at(-2), cuts.at(-1)]) {
       if (!head || !tail || head >= tail) continue;
       const value = text.slice(0, head) + "…" + text.slice(tail);
-      if (Array.from(value).length >= lo * .7 && measure(value) <= width) return value;
+      if (Array.from(value).length < lo * .7) continue;
+      const w = measure(value);
+      if (w <= width && w > bestWidth) { best = value; bestWidth = w; }
     }
   }
-  return candidate(lo);
+  return best || candidate(lo);
 }
 
 let resize, mutations, canvas;
