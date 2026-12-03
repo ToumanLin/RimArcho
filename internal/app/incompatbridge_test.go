@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -101,5 +102,48 @@ func TestIncompatBridge(t *testing.T) {
 				t.Fatalf("why:\n%s", out)
 			}
 		})
+	}
+}
+
+// A bridge the game does not load (here a listed Workshop Mod unsubscribed since, residue)
+// bridges nothing: the pair stays an error and the launch asks about it again. A loaded one
+// is named once by archo why.
+func TestIncompatBridgeLoadable(t *testing.T) {
+	t.Parallel()
+	about := func(e *testkit.Env, id, pkg, body string) {
+		e.AddWorkshop(id, testkit.Mod{PackageID: pkg, Name: pkg, Files: map[string]string{"About/About.xml": "<ModMetaData><packageId>" + pkg +
+			"</packageId><name>" + pkg + "</name><supportedVersions><li>1.6</li></supportedVersions>" + body + "</ModMetaData>"}})
+	}
+	for _, residue := range []bool{false, true} {
+		e := setup(t, false)
+		about(e, "1001", "tester.a", "")
+		about(e, "1002", "tester.b", "<incompatibleWith><li>tester.a</li></incompatibleWith>")
+		about(e, "1003", "tester.bridge", "<loadAfter><li>tester.a</li><li>tester.b</li></loadAfter>")
+		e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.a", "tester.b", "tester.bridge")
+		scanNow(t, e)
+		if residue { // still listed, now residue (mod.unloadable)
+			e.Unsubscribe("1003")
+			scanNow(t, e)
+			if len(byCode(problems(t, e).List, "mod.unloadable")) != 1 {
+				t.Fatal("the bridge is not unloadable")
+			}
+		}
+		ps := problems(t, e)
+		active, bridged := byCode(ps.List, "incompat.active"), byCode(ps.List, "incompat.bridged")
+		asked := false
+		for _, w := range app.LaunchWarningsOf(ps) {
+			asked = asked || w.Check.Code == "incompat.active"
+		}
+		out := e.MustRun("why", "pkg:tester.a", "pkg:tester.b")
+		n := strings.Count(out, "makes them work together")
+		if residue {
+			if len(active) != 1 || len(bridged) != 0 || !asked || n != 0 {
+				t.Fatalf("residue bridge: active %d bridged %d asked %v why:\n%s", len(active), len(bridged), asked, out)
+			}
+			continue
+		}
+		if len(active) != 0 || len(bridged) != 1 || asked || n != 1 {
+			t.Fatalf("bridge: active %d bridged %d asked %v why:\n%s", len(active), len(bridged), asked, out)
+		}
 	}
 }

@@ -19,18 +19,19 @@ type knownProviders struct {
 	st      *LoadoutState
 	byID    map[string]*store.Mod
 	pkgs    map[string]bool     // the enabled packages
-	incompt map[string]bool     // packages an enabled Mod declares incompatible
+	incompt map[string][]string // packages an enabled Mod declares incompatible → those Mods' packages
+	bridges *bridgeIndex        // enabled Mods that make a declared pair work together (05 §4.3)
 	current map[string]bool     // by instance: its facts are of its present content
 	items   map[string][]string // by item: the enabled instances that provide it
 }
 
 func (a *App) newKnownProviders(st *LoadoutState, active []*store.Mod) *knownProviders {
 	k := &knownProviders{a: a, st: st, byID: map[string]*store.Mod{}, pkgs: map[string]bool{},
-		incompt: map[string]bool{}, current: map[string]bool{}, items: map[string][]string{}}
+		incompt: map[string][]string{}, current: map[string]bool{}, items: map[string][]string{}, bridges: newBridgeIndex(st, active)}
 	for _, m := range active {
 		k.byID[m.ID], k.pkgs[dependencyPackage(m.PackageID)] = m, true
 		for _, p := range incompatiblePackages(m, st.GameMM()) {
-			k.incompt[p] = true
+			k.incompt[p] = append(k.incompt[p], dependencyPackage(m.PackageID))
 		}
 	}
 	return k
@@ -47,13 +48,15 @@ func incompatiblePackages(m *store.Mod, mm string) []string {
 }
 
 // conflicts: pkg cannot be added to this list: an enabled Mod declares it incompatible, or
-// every installed copy of it (cands) declares an enabled Mod incompatible.
+// every installed copy of it (cands) declares an enabled Mod incompatible. A pair an enabled
+// Mod bridges (names both, 05 §4.3 incompat.bridged) is no conflict.
 func (k *knownProviders) conflicts(pkg string, cands []*store.Mod) bool {
-	if k.incompt[pkg] {
+	bridged := func(p string) bool { return len(k.bridges.byPkg(p, pkg)) > 0 }
+	if slices.ContainsFunc(k.incompt[pkg], func(p string) bool { return !bridged(p) }) {
 		return true
 	}
 	for _, c := range cands {
-		if !slices.ContainsFunc(incompatiblePackages(c, k.st.GameMM()), func(p string) bool { return k.pkgs[p] }) {
+		if !slices.ContainsFunc(incompatiblePackages(c, k.st.GameMM()), func(p string) bool { return k.pkgs[p] && !bridged(p) }) {
 			return false
 		}
 	}

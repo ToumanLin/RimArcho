@@ -23,8 +23,10 @@ type IncompatBridge struct {
 }
 
 // bridgeIndex maps a package to the enabled Mods that name it, built on first need: most
-// lists have no incompatible pair enabled.
+// lists have no incompatible pair enabled. A Mod the game does not load (whyNotLoadable: a
+// tombstone, residue, a losing duplicate, a source not linked into Mods/) bridges nothing.
 type bridgeIndex struct {
+	st     *LoadoutState
 	active []*store.Mod
 	mm     string
 	refs   map[string][]bridgeRef
@@ -35,13 +37,18 @@ type bridgeRef struct {
 	field string
 }
 
-func newBridgeIndex(active []*store.Mod, mm string) *bridgeIndex {
-	return &bridgeIndex{active: active, mm: mm}
+func newBridgeIndex(st *LoadoutState, active []*store.Mod) *bridgeIndex {
+	return &bridgeIndex{st: st, active: active, mm: st.GameMM()}
 }
 
 func (ix *bridgeIndex) build() {
 	ix.refs = map[string][]bridgeRef{}
+	done := map[string]bool{}
 	for _, m := range ix.active {
+		if done[m.ID] || whyNotLoadable(ix.st, m) != "" {
+			continue
+		}
+		done[m.ID] = true
 		seen := map[string]bool{}
 		add := func(p, field string) {
 			if p = dependencyPackage(p); p != "" && !seen[p] {
@@ -67,13 +74,20 @@ func (ix *bridgeIndex) bridges(x, y *store.Mod) []IncompatBridge {
 	if ix.refs == nil {
 		ix.build()
 	}
-	px, py := dependencyPackage(x.PackageID), dependencyPackage(y.PackageID)
+	return ix.byPkg(dependencyPackage(x.PackageID), dependencyPackage(y.PackageID))
+}
+
+// byPkg are the enabled Mods, other than copies of px and py, that name both packages.
+func (ix *bridgeIndex) byPkg(px, py string) []IncompatBridge {
+	if ix.refs == nil {
+		ix.build()
+	}
 	if px == py {
 		return nil
 	}
 	var out []IncompatBridge
 	for _, rx := range ix.refs[px] {
-		if rx.m.ID == x.ID || rx.m.ID == y.ID || dependencyPackage(rx.m.PackageID) == px || dependencyPackage(rx.m.PackageID) == py {
+		if p := dependencyPackage(rx.m.PackageID); p == px || p == py {
 			continue
 		}
 		for _, ry := range ix.refs[py] {
@@ -89,13 +103,15 @@ func (ix *bridgeIndex) bridges(x, y *store.Mod) []IncompatBridge {
 // details' conflicts row): those whose About.xml names both.
 func (a *App) IncompatBridges(st *LoadoutState, x, y *store.Mod) ([]IncompatBridge, error) {
 	var active []*store.Mod
+	seen := map[string]bool{}
 	for _, e := range st.List {
-		if m := st.Ix.ByID[e.Instance]; m != nil {
+		if m := st.Ix.ByID[e.Instance]; m != nil && !seen[m.ID] {
+			seen[m.ID] = true
 			active = append(active, m)
 		}
 	}
 	if err := a.Store.LoadDecls(active); err != nil {
 		return nil, err
 	}
-	return newBridgeIndex(active, st.GameMM()).bridges(x, y), nil
+	return newBridgeIndex(st, active).bridges(x, y), nil
 }

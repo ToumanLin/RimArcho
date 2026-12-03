@@ -197,3 +197,36 @@ func BenchmarkObservedPrereqProvided(b *testing.B) {
 		})
 	}
 }
+
+// An enabled, loadable Mod that names both sides of a declared incompatibility makes them
+// work together (05 §4.3): the other side may be suggested again.
+func TestObservedPrereqBridgedIncompatible(t *testing.T) { // not parallel: it replaces the dataset
+	defer known.SetForTesting(&known.Data{Prereqs: []*known.Prereq{{Mod: "tester.user", Needs: "tester.lite", Logs: 40, Players: 30, Without: 50, Items: []string{"def ThingDef X"}}}})()
+	e := testkit.New(t)
+	about := func(id, pkg, body string) {
+		e.AddWorkshop(id, testkit.Mod{PackageID: pkg, Name: pkg, Files: map[string]string{"About/About.xml": "<ModMetaData><packageId>" + pkg +
+			"</packageId><name>" + pkg + "</name><supportedVersions><li>1.6</li></supportedVersions>" + body + "</ModMetaData>"}})
+	}
+	about("1001", "tester.user", "")
+	about("1002", "tester.full", "<incompatibleWith><li>tester.lite</li></incompatibleWith>")
+	about("1003", "tester.lite", "")
+	about("1004", "tester.bridge", "<loadAfter><li>tester.full</li><li>tester.lite</li></loadAfter>")
+	reported := func() int {
+		ps, err := e.App.Problems(false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(byCode(ps.List, "dep.observed-missing"))
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.full", "tester.user", "tester.bridge")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if n := reported(); n != 1 {
+		t.Fatalf("with the bridge enabled: %d", n)
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.full", "tester.user")
+	e.MustRun("scan")
+	if n := reported(); n != 0 {
+		t.Fatalf("without the bridge: %d", n)
+	}
+}

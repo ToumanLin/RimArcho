@@ -477,7 +477,7 @@ func (a *App) DeclFindings(st *LoadoutState) ([]*finding.Finding, error) {
 		d.lockedCopy[l.Copy.ID] = l.Upstream.ID
 	}
 	d.deps = a.newDependencyIndex(st, d.activeByPkg)
-	d.bridges = newBridgeIndex(d.active, d.mm)
+	d.bridges = newBridgeIndex(st, d.active)
 	d.installed = d.deps.installed
 
 	for _, m := range d.active {
