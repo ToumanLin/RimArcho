@@ -2454,7 +2454,8 @@ function renderGroupRows(card, g, again, ids) {
       const btns = el("span", "dir-btns");
       btns.append(button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting"),
         button(T("move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting"));
-      right.append(value, btns);
+      // another action ("remove") gets a column of its own, so locate and move line up
+      right.append(value, btns, el("span", "dir-extra"));
       if (it.valueNote) { row.classList.add("has-more"); right.append(el("span", "dir-more")); }
     } else if (it.edit === "path") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
@@ -2501,10 +2502,10 @@ function renderGroupRows(card, g, again, ids) {
   return restyle;
 }
 
-// settingActionsBox is where a row's actions go: a folder row's second line or its buttons,
-// else the row's right side.
+// settingActionsBox is where a row's actions go: a folder row's second line or its column
+// after locate and move, else the row's right side.
 function settingActionsBox(row) {
-  return row.querySelector(".dir-more") || row.querySelector(".dir-btns") || row.querySelector(".r");
+  return row.querySelector(".dir-more") || row.querySelector(".dir-extra") || row.querySelector(".r");
 }
 
 // settingDetails folds text under its row (16 §3.1 rule 7): RimArcho's release notes.
