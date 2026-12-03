@@ -417,6 +417,9 @@ func TestNeedsSavedForTheListTheyWereReadFor(t *testing.T) {
 				if !ran {
 					t.Fatal("nothing was saved")
 				}
+				// under the API's lock: its settled analysis reads the same App on a timer
+				s.mu.Lock()
+				defer s.mu.Unlock()
 				st, err := e.App.Loadout()
 				if err != nil {
 					t.Fatal(err)
@@ -424,8 +427,6 @@ func TestNeedsSavedForTheListTheyWereReadFor(t *testing.T) {
 				if change == "plan use r11" && st.Plan.Name != "r11" {
 					t.Fatalf("current list %s", st.Plan.Name)
 				}
-				s.mu.Lock()
-				defer s.mu.Unlock()
 				c, key := s.cachedNeedsLocked()
 				if n.Plan != st.Plan.ID {
 					t.Errorf("Can it run answers for list %d, the window shows %d", n.Plan, st.Plan.ID)

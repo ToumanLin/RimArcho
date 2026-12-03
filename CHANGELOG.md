@@ -2,6 +2,8 @@
 
 All notable changes to RimArcho. Versions follow semantic versioning; the MVP is 0.5.0.
 
+## Unreleased
+
 ## 1.1.8 — 2026-12-02
 
 - **The Mod security scan sees more of what a harmful Mod hides.** It now decodes names and addresses written as character codes (`104,116,116,112…`, hex or `\u`-escapes) before it reads them, so a program started through reflection under an encoded or assembly-qualified name counts as starting a program: a Mod that downloads a file and starts it this way is high risk. A Mod that downloads a file and calls code by names it computes at run time, and a Mod that uses the network and can load code from files or call code by computed names, are now a warning, and calls by computed names make a finding likely. A Mod that looks up an address stored on a blockchain (a way to hide where it downloads from) is a new warning, `security.blockchain`. Mods whose code uses the network, and meet no rule, are now listed under worth knowing on Can it run ("uses the network", or "… when the game starts"), never counted; `archo problems` and MCP `list_problems` list them as `security.network` (info). Every Mod is read again once after the update.
