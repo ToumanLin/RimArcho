@@ -1814,6 +1814,9 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
 .md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .md-bar .btn { padding: 0 8px; }
+/* the same quiet buttons on Mod library's page as in the editor */
+.page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
+.page .md-bar .btn:hover { background: var(--pill); }
 .md-bar .md-link, .md-bar .md-link:hover { color: var(--accent-11, var(--accent)); }
 .md-note .lib-note { margin: 8px 0 0; }
 .md-note .lib-note.md-note-action:empty, .md-alias .mod-alias:empty { display: none; }
