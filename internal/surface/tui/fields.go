@@ -63,6 +63,9 @@ func fieldLines(fs []view.Field, w int) []string {
 func depLine(x view.Dep, conflict bool) string {
 	switch x.State {
 	case view.DepEnabled:
+		if conflict && x.By != "" {
+			return sOK.Render(markOK) + " " + sText.Render(x.Name) + sDimS.Render(Tf(" (made compatible by %s)", x.By))
+		}
 		if conflict {
 			return sErrS.Render(ic.err) + " " + sText.Render(x.Name)
 		}

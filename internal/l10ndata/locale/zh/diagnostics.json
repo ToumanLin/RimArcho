@@ -621,5 +621,8 @@
   "RAM about %s in Task Manager  VRAM about %s": "内存约 %s（任务管理器）  显存约 %s",
   "Reserved while loading (RAM + page file) %s": "载入时预留（内存 + 页面文件）%s",
   "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "内存是预计的工作集，即进入主菜单一分钟后任务管理器显示的数字。游戏预留的更多（专用字节：分类各行和载入那一行），这部分需要的是内存加页面文件，而不是空闲内存。",
-  "%d more errors: the game log lists every error of the run": "还有 %d 条报错：游戏日志列出本次运行的每一条报错"
+  "%d more errors: the game log lists every error of the run": "还有 %d 条报错：游戏日志列出本次运行的每一条报错",
+  "%s makes %s and %s work together": "%s 让 %s 和 %s 可以一起用",
+  "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "其中一个声明了不兼容，但 %s 依赖或排在这两个之后：它就是为了让两者一起用而做的。不用处理。",
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith，以及同时列出两者的 Mod 的 About.xml"
 }

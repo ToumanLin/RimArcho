@@ -147,7 +147,7 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 	if deps := Deps(a, st, d); len(deps) > 0 {
 		fs = append(fs, Field{Kind: FieldDeps, Label: T("requires"), Value: depNames(deps), Items: deps})
 	}
-	if cs := Conflicts(st, d); len(cs) > 0 {
+	if cs := Conflicts(a, st, mod, d); len(cs) > 0 {
 		fs = append(fs, Field{Kind: FieldConflicts, Label: T("conflicts with"), Value: depNames(cs), Items: cs})
 	}
 	return fs
@@ -163,7 +163,7 @@ func depNames(ds []Dep) string {
 
 // Conflicts: the declared incompatibilities (plus the current version's), each once, with
 // the state of the mod named: enabled (a clash), installed but not enabled, or not here.
-func Conflicts(st *app.LoadoutState, d *DetailData) []Dep {
+func Conflicts(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) []Dep {
 	if d == nil || st == nil {
 		return nil
 	}
@@ -176,6 +176,7 @@ func Conflicts(st *app.LoadoutState, d *DetailData) []Dep {
 		}
 		seen[p] = true
 		x := Dep{Name: p, State: DepMissing}
+		var on *store.Mod
 		for _, m := range st.Ix.Mods {
 			if m.PackageID != p || m.Status != identity.Live {
 				continue
@@ -184,7 +185,13 @@ func Conflicts(st *app.LoadoutState, d *DetailData) []Dep {
 				x = Dep{Name: m.DisplayName(), State: DepDisabled}
 			}
 			if st.List.Index(m.ID) >= 0 {
-				x = Dep{Name: m.DisplayName(), State: DepEnabled}
+				x, on = Dep{Name: m.DisplayName(), State: DepEnabled}, m
+			}
+		}
+		// both enabled: a third enabled Mod may make them work together (05 §4.3)
+		if on != nil && a != nil && mod != nil && st.List.Index(mod.ID) >= 0 {
+			if bs, err := a.IncompatBridges(st, mod, on); err == nil && len(bs) > 0 {
+				x.By = bs[0].Mod.DisplayName()
 			}
 		}
 		out = append(out, x)

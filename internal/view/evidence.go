@@ -236,6 +236,8 @@ func evidenceFor(p *app.Problem) *Evidence {
 		return evidence(EvDeclared, T("About.xml modDependencies"))
 	case "incompat.active":
 		return evidence(EvDeclared, T("About.xml incompatibleWith"))
+	case app.CodeIncompatBridged:
+		return evidence(EvDeclared, T("About.xml incompatibleWith, and the About.xml of the mod that names both"))
 	case "order.violated":
 		kind := evidenceKind(p, EvDeclared)
 		switch kind {

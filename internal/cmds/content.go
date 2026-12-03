@@ -365,6 +365,16 @@ func whyCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if len(rel.Children) == 0 {
 		rel.Add("(nothing between them)")
 	}
+	// A declared incompatibility another enabled Mod makes work together (05 §4.3).
+	if pa > 0 && pb > 0 && declaresIncompat(mm, ma, mb) {
+		bs, err := c.App.IncompatBridges(st, ma, mb)
+		if err != nil {
+			return nil, err
+		}
+		for _, b := range bs {
+			rel.Addf("%s makes them work together: About.xml %s %s, %s %s", ix.Ref(b.Mod.ID), b.Fields[0], ix.Ref(ma.ID), b.Fields[1], ix.Ref(mb.ID))
+		}
+	}
 	// Sort constraints between the two, as the sorter sees them (community and user rules too).
 	if pa > 0 && pb > 0 {
 		if err := whyConstraints(c, st, root, pa, pb); err != nil {
@@ -414,6 +424,21 @@ func whyDeclared(rel *render.Node, ix *app.Index, mm string, x, y *store.Mod) {
 			}
 		}
 	}
+}
+
+// declaresIncompat: x or y declares the other incompatible on game version mm.
+func declaresIncompat(mm string, x, y *store.Mod) bool {
+	names := func(a, b *store.Mod) bool {
+		da := a.Decl()
+		pb := strings.TrimSuffix(strings.ToLower(b.PackageID), "_steam")
+		for _, p := range forVersion(da.IncompatibleWith, da.IncompatibleByVersion, mm) {
+			if strings.TrimSuffix(strings.ToLower(strings.TrimSpace(p)), "_steam") == pb {
+				return true
+			}
+		}
+		return false
+	}
+	return names(x, y) || names(y, x)
 }
 
 // whyConstraints adds the sorter's edges between the enabled positions pa and pb.

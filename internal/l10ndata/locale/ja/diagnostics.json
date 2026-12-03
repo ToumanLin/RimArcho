@@ -621,5 +621,8 @@
   "RAM about %s in Task Manager  VRAM about %s": "RAM 約 %s（タスクマネージャー）  VRAM 約 %s",
   "Reserved while loading (RAM + page file) %s": "読み込み中に確保（RAM＋ページファイル）%s",
   "RAM is the expected working set, what Task Manager shows a minute after the main menu. The game reserves more (private bytes: the category rows and the loading line), which needs RAM plus page file, not free RAM.": "RAMは推定ワーキングセットで、メインメニューの1分後にタスクマネージャーに表示される値です。ゲームはそれ以上を確保します（プライベートバイト：カテゴリの各行と読み込みの行）。これに必要なのは空きRAMではなく、RAMとページファイルの合計です。",
-  "%d more errors: the game log lists every error of the run": "ほかに %d 件のエラー：ゲームログに実行中のすべてのエラーが一覧されます"
+  "%d more errors: the game log lists every error of the run": "ほかに %d 件のエラー：ゲームログに実行中のすべてのエラーが一覧されます",
+  "%s makes %s and %s work together": "%s により %s と %s を一緒に使えます",
+  "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "どちらかが互換性がないと明示していますが、%s が両方を前提MODまたは読み込み順の前として指定しています。両方を一緒に使うためのMODなので、対応は不要です。",
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml の incompatibleWith と、両方を指定しているMODの About.xml"
 }
