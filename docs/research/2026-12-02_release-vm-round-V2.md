@@ -35,13 +35,13 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 | S1 Game Config logs and the running Game Config, part 4: A never-launched Game Config has no last run | passed (zh): never launched, Launch and Can it run say `还没启动过` with no path; after one launch and deleting its `Player.log`, both say the last run's log was not found, with the path (`s1-never-*.png`, `s1-notfound-*.png`). en not run |
 | S1 Upgrade an existing home, part 1: Game/Game Config database split: upgrade an existing home | not run yet |
 | S1 Upgrade an existing home, part 2: Packs and source library under Local | not run yet |
-| S11 Faster checks of big lists | not run yet |
+| S11 Faster checks of big lists | (a) passed against the 1.1.7 release on 1.6: `problems --all` and `patches --all` equal except the analysis line, on lists of 22 and 427 Mods. (b) 427 Mods repeat 3.1 s → 2.1 s (patches 1.3–1.4 s → 0.31 s); not twice against 1.1.7. (g) passed: with 200 `self::` lookups patches 803 ms → 390 ms, same results. (c)–(f) not run. 6 GB, 4 vCPU guest |
 | S11 Harmony cache and the first read of DLLs, part 1: Faster repeated Mod checks: Harmony fact cache | not run yet |
 | S11 Harmony cache and the first read of DLLs, part 2: Faster first read of DLLs in a check | not run yet |
-| S11 Slow check, part 1: Slow check | not run yet |
-| S11 Slow check, part 2: Slow-check detail | not run yet |
-| S11 Slow check, part 3: Slow check: the Def phase's breakdown | not run yet |
-| S11 Sort and list edits on a large library | not run yet |
+| S11 Slow check, part 1: Slow check | partly passed: with `RIMARCHO_SLOWCHECK_AFTER=1s` the corner card shows the time, question, send, always send and what is sent. Nothing sent (sending posts publicly); the rest not run |
+| S11 Slow check, part 2: Slow-check detail | partly passed (a): phases, `run`, `patches.slowest` (relative files, no drive or user path) and `harmony` present. (c) **fails, as in 1.1.7**: disabling one Mod reports `list` "new", not "changed" (smaller finding 3). (b), (d), (e) not run |
+| S11 Slow check, part 3: Slow check: the Def phase's breakdown | partly passed: (a) `defs.steps_ms` add up to `ms` (1,521; the phase reads 1,500), `wait_ms`+`build_ms` within `files`, no `disabled` with every Mod cached, no names in `defs` (not a new data folder). (c) with the game running: `yes`, `yes`; without: `no`, `no`. (e) automatic check: `automatic` true. (i) `always` set by 1.1.7 reads ask in `config get`, and the next slow check asks. (b), (d), (f)–(h) and the sends not run |
+| S11 Sort and list edits on a large library | partly passed on 1.7 (1,316 installed, 36 enabled, an 805-cluster log from a longer list's run): mouse move 259 ms, enable 108 ms, undo 283–363 ms; `S` after four scramble moves 0.5 s, details 176 ms during it; Can it run after the sort equals a fresh window's. The save-wait line never appeared in 40 sorts beside a loop of 53 CLI `scan --force` + `analyze` runs (no lock error either) |
 | S11 Memory estimate 1.7, part 1: Memory estimate: 1.7 texture VRAM/RAM capped at the card's upload watermark, "textures on  | not run yet |
 | S11 Memory estimate 1.7, part 2: RAM in Task Manager's terms | not run yet |
 | S11 Memory estimate 1.7, part 3: Texture-heavy 1.7 lists: RAM estimate and loading reserve | not run yet |
@@ -78,7 +78,9 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 
 ## Also seen
 
-- **Game round (1.6, `archo launch`, list `r25`, 22 Mods):** all 9 Archo Drive steps and the Monitor phases passed (`D:\RimArcho-testoundsound-20261202-171848`). The game log page showed the run's errors (the two test Mods' XML error, 30 missing textures, the code exception) and Can it run's last-run card named both Mods with what their errors cost; the last-save card said the round's deleted save is no longer in the folder.
+- **Game round (1.6, `archo launch`, list `r25`, 22 Mods):** all 9 Archo Drive steps and the Monitor phases passed (`D:\RimArcho-test
+ounds
+ound-20261202-171848`). The game log page showed the run's errors (the two test Mods' XML error, 30 missing textures, the code exception) and Can it run's last-run card named both Mods with what their errors cost; the last-save card said the round's deleted save is no longer in the folder.
 - **A reset game list keeps the player's list** (Unreleased): the real game's reset to Core and DLC was recorded as history, the list kept, and `status`, `loadout log`, the editor, Launch and Can it run showed the question.
 
 ## Smaller findings
@@ -87,3 +89,5 @@ Both are recorded as pre-existing; neither blocks.
 
 1. **Add Game Config page keeps an old label after a switch from the command panel.** With the add page open, switching the Game Config in the command panel left the copy label naming the previous config ("copy the settings of 1.6", "1.6 uses another game folder…") until the page was reopened.
 2. **The window stops following `archo env use` once it has switched Game Config itself.** After a GUI add (`gcur`), a CLI `env use sib2` left the Game Config page and Launch on `gcur`, also after minimise, restore and reopening the page, while `env list` said `sib2`. The window pins its choice by name (`s.a.EnvName = name`, `internal/surface/gui/environment.go`), so only a window that never switched follows. Pre-existing, not a change since 1.1.7 (code read); 16 §8.1 says the window reloads on focus and does not say which Game Config it keeps.
+3. **Slow-check report calls an edited list `new`.** After disabling one Mod, `run.list` was `new`. `internal/app/analysis.go` looks for the previous check by the list's set of Mods (`SetFingerprint`), so any added or removed Mod finds none; `changed` can only mean a new order or version. `checkreport.go` and 16 §2.14 say an edit of the Mods reads `changed`. Same code in `v1.1.7`.
+
