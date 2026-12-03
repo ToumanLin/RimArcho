@@ -27,6 +27,26 @@ test("a picker without a text field keeps the list's keys", async () => {
   const { pop } = await popups();
   pop.choose("lists", ["a", "b"], () => {}, 0);
   for (const k of [" ", "w", "L", "Delete", "t", "J"]) assert.equal(pop.popupKey(event(k)), true, k);
+  for (const [k, more] of [["J", { altKey: true }], ["z", { ctrlKey: true }], ["a", { ctrlKey: true }], [" ", { ctrlKey: true }], ["o", { ctrlKey: true }]])
+    assert.equal(pop.popupKey(event(k, more)), true, k + JSON.stringify(more));
+});
+
+// A chip of the tag popup reached with Tab: space and enter press it (native activation), and a
+// letter typed there does not move to the field.
+test("a focused tag chip keeps its space and enter", async () => {
+  const chip = el("button", "c"), document = { activeElement: chip };
+  const { pop, S } = await popups(document);
+  await pop.tags([{ id: "m", name: "M" }]);
+  const focused = [], was = Element.prototype.focus;
+  Element.prototype.focus = function () { focused.push(this.tag); };
+  try {
+    for (const k of [" ", "Enter", "x"]) {
+      let prevented = false;
+      assert.equal(S.popup.keys(event(k, { preventDefault() { prevented = true; } })), true, k);
+      assert.equal(prevented, false, k + " is the chip's");
+    }
+    assert.deepEqual(focused, [], "the focus stays on the chip");
+  } finally { Element.prototype.focus = was; }
 });
 
 // The tag popup with the focus off its text field (on a chip of its order row): the same.
@@ -63,8 +83,12 @@ test("the problems panel keeps the list's keys while it has the focus", async ()
   const box = made.find((n) => n.className === "prob-pop");
   const press = (key, more = {}) => { let stopped = false; box.dispatchEvent({ type: "keydown", key, code: "", ...more, stopPropagation() { stopped = true; } }); return stopped; };
   for (const k of ["L", "w", " ", "Delete", "t", "ArrowDown", "Enter"]) assert.equal(press(k), true, k);
+  // the list's keys with a modifier stay off it too: alt+J/K, undo/redo, select all, ctrl+space, ctrl+o/w/s
+  for (const [k, more] of [["J", { altKey: true, shiftKey: true }], ["k", { altKey: true }], ["z", { ctrlKey: true }], ["y", { ctrlKey: true }], ["r", { ctrlKey: true }],
+    ["a", { ctrlKey: true }], [" ", { ctrlKey: true }], ["o", { ctrlKey: true }], ["w", { ctrlKey: true }], ["s", { metaKey: true }], ["f", { ctrlKey: true }]]) assert.equal(press(k, more), true, k + JSON.stringify(more));
   // its own toggle, Tab, esc and the window's keys go on
-  for (const [k, more] of [["p"], ["Tab"], ["Escape"], ["k", { ctrlKey: true }], ["!", { shiftKey: true, code: "Digit1" }]]) assert.equal(press(k, more), false, k);
+  for (const [k, more] of [["p"], ["Tab"], ["Tab", { shiftKey: true }], ["Escape"], ["k", { ctrlKey: true }], ["b", { ctrlKey: true }], ["j", { ctrlKey: true }],
+    ["\\", { ctrlKey: true, code: "Backslash" }], ["!", { shiftKey: true, code: "Digit1" }]]) assert.equal(press(k, more), false, k + JSON.stringify(more));
 });
 
 // A details refresh of the Mod shown (a reload, a background check) used to make #detail inert,
@@ -80,10 +104,51 @@ test("a refresh of the shown Mod leaves its details usable", async () => {
     "./ops.js": { sorted: () => [] },
   }, { setTimeout() {}, clearTimeout() {} });
   box.dataset.ref = "a";
+  S.detail = { id: "a", url: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" };
   detail.followDetail({ id: "a" });
   assert.ok(!box.inert, "the same Mod stays usable");
+  assert.equal(S.detail?.id, "a", "its details stay until the new read comes (the Workshop key reads them)");
   detail.followDetail({ id: "b" });
   assert.ok(box.inert, "another Mod's details wait inert");
+  assert.equal(S.detail, null);
+});
+
+// ctrl+k from a note being typed: the command panel takes the focus for a while; the note stays
+// open, unsaved, and gets the focus back when the panel closes. Focus going anywhere else saves it.
+test("a note being typed stays open across the command panel", async () => {
+  const listeners = {}, saved = [];
+  const document = {
+    activeElement: null,
+    addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
+    removeEventListener: (t, fn) => { listeners[t] = (listeners[t] || []).filter((f) => f !== fn); },
+  };
+  const detail = await loadModules("./detail.js", {
+    "./state.js": { S: {}, $: () => null, el, T: s => s, Tf: s => s, errText: String, factText() {}, api: { LibrarySetNote: async (ref, t) => { saved.push(t); return "ok"; } }, say() {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./fields.js": { fieldList: () => el("div") },
+    "./ops.js": { sorted: () => [] },
+  }, { document, setTimeout() {}, clearTimeout() {} });
+  const popup = el("div"), input = el("input"), page = el("div");
+  popup.id = "popup"; popup.append(input);
+  const note = detail.noteEl({ id: "x", ref: "x", note: "" });
+  note.onclick();
+  const ta = note.querySelector("textarea");
+  ta.value = "half a note";
+  const focusin = (target) => { for (const fn of [...(listeners.focusin || [])]) fn({ target }); };
+  ta.onblur({ relatedTarget: input });
+  await flush();
+  assert.deepEqual(saved, []);
+  focusin(input);
+  focusin(ta); // the panel closed: the note has the focus again
+  await flush();
+  assert.deepEqual(saved, []);
+  assert.ok(note.classList.contains("editing"));
+  // again, and this time the panel took the player to another page
+  ta.onblur({ relatedTarget: input });
+  focusin(page);
+  await flush();
+  assert.deepEqual(saved, ["half a note"]);
+  assert.equal(listeners.focusin.length, 0, "nothing left listening");
 });
 
 // ctrl+k reaches the command panel from anywhere (16 §3.1 rule 4), the editors' text boxes too.
@@ -154,6 +219,30 @@ test("the row menu acts on its own row after the cursor moved", async () => {
   await run("unsubscribe");
   assert.deepEqual(seen, [["toggle", "a"], ["edited", "a"]]);
   assert.deepEqual(f.actionContext().sel.map((x) => x.id), ["b"], "afterwards the cursor's row again");
+});
+
+// Every verb the row menu runs takes the menu's rows: the folder, Workshop and Steam ones read
+// the cursor, and "move to" the Mods just placed.
+test("the row menu's folder and move act on its row after the cursor moved", async () => {
+  const A = { id: "a", name: "A" }, B = { id: "b", name: "B" };
+  let cursor = 0, run = null;
+  const opened = [], moved = [];
+  const S = { focus: 1, detail: null, placed: null, cols: [{ items: [] }, { items: [A, B] }, { items: [] }] };
+  const f = sourceFunctions("main.js", ["actionContext", "openRowMenu", "rowOp", "onRows", "verb", { raw: "let menuContext = null;" }], {
+    S, lastList: 1, key: (it) => it.id, idsOf: (sel) => sel.map((x) => x.id), named: () => "",
+    selection: () => [S.cols[1].items[cursor]], cur: (k = 1) => S.cols[k].items[cursor],
+    api: { RowOps: async () => ["folder", "workshop", "steam", "linked", "move-to"], OpenFolder: async (id) => opened.push("folder " + id), OpenWorkshop: async (id) => opened.push("workshop " + id),
+      OpenSteamWorkshop: async (id) => opened.push("steam " + id), ShowLink: async (id) => opened.push("linked " + id) },
+    ops: { openMenu: (x, y, codes, r) => { run = r; }, op: () => ({}) },
+    pop: { position: (obj) => moved.push(obj.ids) },
+    $: () => ({}),
+  });
+  await f.openRowMenu(0, 0, false);
+  cursor = 1;
+  S.placed = ["b"]; // B was just enabled with space
+  for (const c of ["folder", "workshop", "steam", "linked", "move-to"]) await run(c);
+  assert.deepEqual(opened, ["folder a", "workshop a", "steam a", "linked a"]);
+  assert.deepEqual(moved, [["a"]]);
 });
 
 // relang: a page left while the new language was being read stays left; its scroll is not put

@@ -800,7 +800,7 @@ async function verb(name) {
       if (!ids.length) return;
       return edited(() => api.Stage(k, ids), true, ids, () => moveLocal(k, k === 2 ? 1 : 2, sel.filter((it) => it.id).map(key)));
     case "move": {
-      const placed = S.placed;
+      const placed = menuContext ? null : S.placed; // the row menu moves its own rows
       if (placed) return pop.position({ ids: placed, what: placed.length === 1 ? nameOf(placed[0]) : named(placed.map((id) => ({ name: nameOf(id) }))) }, 1);
       if (!ids.length) return;
       return pop.position({ ids, what: named(sel) }, k);
@@ -828,9 +828,10 @@ async function verb(name) {
     case "workshop":
       if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
       return say("", T("not a workshop mod"));
-    // ctrl+o / ctrl+w: the cursor's mod, not the details (they may still be loading)
+    // ctrl+o / ctrl+w: the cursor's mod, not the details (they may still be loading); from the
+    // row menu, its row
     case "folder": case "linked": case "workshop-id": case "steam": {
-      const it = S.focus < 3 ? cur() : sel[0];
+      const it = menuContext || S.focus >= 3 ? sel[0] : cur();
       if (!it || !it.id) return say("", name === "folder" || name === "linked" ? T("RimArcho has not seen this copy: no folder") : T("no Workshop ID: not a Workshop mod"));
       if (name === "folder") return api.OpenFolder(it.id).then(() => say("ok", T("opened the folder")), (e) => say("fail", errText(e)));
       if (name === "linked") return api.ShowLink(it.id).then((t) => say("", t), (e) => say("fail", errText(e)));

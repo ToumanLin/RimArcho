@@ -211,13 +211,16 @@ let listening = false;
 function listen() {
   if (listening) return;
   listening = true;
-  // With the focus inside, the panel is the layer the keys are for: the list's verb keys
-  // (space, w, L, Del, the arrows…) stay off the list behind it; native scrolling and button
-  // activation still work. p (it closes the panel), Tab, esc and the window's keys (ctrl+k,
-  // shift+1–8) go on (16 §3.1 rule 5).
+  // With the focus inside, the panel is the layer the keys are for: the list's keys (space, w,
+  // L, Del, the arrows, alt+J/K, ctrl+z/y/a/space/o/w/s…) stay off the list behind it; native
+  // scrolling and button activation still work. p (it closes the panel), Tab, esc and the
+  // window's own keys go on (16 §3.1 rule 5, §3.5 Global): ctrl+k, ctrl+b, ctrl+j, shift+1–8.
+  // ctrl+\, zoom and alt+←/→ are taken on the window before this.
   box.addEventListener("keydown", (e) => {
-    const own = (e.key === "p" && !e.shiftKey) || e.key === "Tab" || e.key === "Escape" ||
-      e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && /^Digit[1-9]$/.test(e.code || ""));
+    const ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+    const plain = !e.ctrlKey && !e.metaKey && !e.altKey;
+    const own = (plain && !e.shiftKey && e.key === "p") || (plain && (e.key === "Tab" || e.key === "Escape")) ||
+      (ctrl && ["k", "b", "j"].includes(e.key.toLowerCase())) || ((e.ctrlKey || e.metaKey) && e.code === "Backslash") || (plain && e.shiftKey && /^Digit[1-9]$/.test(e.code || ""));
     if (!own) e.stopPropagation();
   });
   // a click outside the panel (and outside its menu and any dialog) closes it

@@ -301,6 +301,11 @@ export async function tags(items, after) {
     };
     inp.addEventListener("input", filter);
     p.keys = (e) => {
+      // a chip or button reached with Tab keeps its own space and enter (native activation), and
+      // letters typed there stay off the field and the list
+      const ae = document.activeElement;
+      if (ae && ae !== inp && ae.closest?.("button, [role=button], [role=option], [tabindex]") && !e.ctrlKey && !e.metaKey && !e.altKey &&
+        (e.key === " " || e.key === "Enter" || e.key.length === 1)) return true;
       if (["ArrowRight", "ArrowDown"].includes(e.key)) { p.sel = Math.min(p.sel + 1, shown.length - 1); draw(); e.preventDefault(); return true; }
       if (["ArrowLeft", "ArrowUp"].includes(e.key)) { p.sel = Math.max(p.sel - 1, -1); draw(); if (p.sel < 0) inp.focus(); e.preventDefault(); return true; }
       if (e.key === "Enter") {
@@ -310,7 +315,7 @@ export async function tags(items, after) {
         return true;
       }
       if (p.sel >= 0 && e.key.length === 1) { p.sel = -1; draw(); inp.focus(); }
-      // a letter typed with the focus elsewhere in the popup (its order row) goes to the field
+      // a letter typed with the focus elsewhere in the popup, not on a control, goes to the field
       else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && document.activeElement !== inp) inp.focus();
       return false;
     };

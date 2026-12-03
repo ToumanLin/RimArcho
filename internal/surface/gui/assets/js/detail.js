@@ -35,12 +35,12 @@ export function veilDetail() { $("#detail").dataset.veiled = ""; }
 export function followDetail(it, staged) {
  clearTimeout(detailTimer);
  ++seq;
- S.detail = null;
- if (!it || it.missing || !it.id) return showDetail(it, staged);
+ if (!it || it.missing || !it.id) { S.detail = null; return showDetail(it, staged); }
  // The Mod shown, read again (a reload, a background check): its actions still act on it, and
- // inert would take the focus out of a note or alias being typed (VM round V3 bug 13).
+ // inert would take the focus out of a note or alias being typed (VM round V3 bug 13); its
+ // details (S.detail, which the Workshop key reads) stay until the new read replaces them.
  const box = $("#detail");
- if (box.dataset.ref !== it.id) stale(box);
+ if (box.dataset.ref !== it.id) { S.detail = null; stale(box); }
  const game = S.envSeq;
  detailTimer = setTimeout(() => {
   if (game === S.envSeq && !S.screen) showDetail(it, staged);
@@ -460,7 +460,18 @@ export function noteEl(i, o = {}) {
       if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); save(); }
       else if (e.key === "Escape") { e.preventDefault(); done = true; show(true); leave(); }
     };
-    ta.onblur = save;
+    // The command panel (ctrl+k) takes the focus for a while: the note stays open and gets the
+    // focus back when the panel closes (its onclose). Focus that goes anywhere else from there
+    // (the panel opened another page) saves it, as leaving the field does.
+    ta.onblur = (e) => {
+      if (!e?.relatedTarget?.closest?.("#popup")) return save();
+      const back = (ev) => {
+        if (ev.target?.closest?.("#popup")) return;
+        document.removeEventListener("focusin", back);
+        if (ev.target !== ta) save();
+      };
+      document.addEventListener("focusin", back);
+    };
   };
   show(false);
   if (editable && !o.details) {

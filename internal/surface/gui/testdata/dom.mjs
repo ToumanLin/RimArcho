@@ -70,6 +70,7 @@ export class Element {
       this.children.length === n.children.length && this.children.every((child, i) => child.isEqualNode(n.children[i]));
   }
   matches(s) {
+    if (s.includes(",")) return s.split(",").some((p) => this.matches(p.trim()));
     if (s.trim().includes(" ")) {
       const parts = s.trim().split(/\s+/), last = parts.pop();
       if (!this.matches(last)) return false;
