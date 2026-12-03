@@ -120,7 +120,7 @@ Every object has stable references that can appear in any output and can be pass
 | --- | --- | --- | --- |
 | `#<id>` | Instance | `#a3f9` | The shortest prefix unique within the environment, at least 4 characters. It is independent of the path and package ID (04). |
 | `L#<id>` | Lineage | `L#7c2e` | Its prefix is calculated separately from Instance prefixes. If the Lineage has several Instances, commands that need one Instance list the candidates. |
-| `pkg:<packageId>` | Matching Instance | `pkg:ceteam.combatextended` | Matching ignores case. If ambiguous, all candidates are listed and none is chosen arbitrarily (I3). A bare packageId means the same (below). |
+| `pkg:<packageId>` | Matching Instance | `pkg:ceteam.combatextended` | Matching ignores case. If ambiguous, all candidates are listed and none is chosen arbitrarily (I3); each `next:` line is the command as given with the reference replaced by one candidate's, in a positional argument or a flag's value (`archo harmony --mod #a`), or `archo mod #a` when the arguments do not hold the reference, so it runs (and over MCP is a tool call). Confirmation flags (`--yes`, `--force`) are left out, so a hint for a change is its dry run, never pre-confirmed (`TestWithRefDropsConfirmation`). A bare packageId means the same (below). |
 | `ws:<Workshop-ID>` | Matching Instance | `ws:2890901044` | It may match several Steam, SteamCMD, or local copies. |
 | `def:<Type>/<defName>` | Def | `def:ThingDef/Gun_Revolver` | The `def` command also accepts `Type/defName`, `Type@Name` for an abstract parent, and a bare defName. |
 | `p:<6-hex-digits>` | Finding | `p:3f2a1c` | The first 3 bytes of sha1(code \| key \| subject Lineage), stable across analyses. |
@@ -436,7 +436,7 @@ Run `archo monitor publish` from the repository root after building the release 
 | --- | --- | --- | --- |
 | I1 | Execute the same command through the CLI and MCP. | The output is byte-for-byte identical except for the suggested commands, which MCP prints as tool calls (`TestCLIParity`: calls through an in-memory transport, the CLI text passed through `cmds.MCPHints`; `TestSaveToolsCLIParity`: the save tools, previews included; `TestMCPLogHintsAreToolCalls`: no `archo` command in an `analyze_log` result). | Pass |
 | I2 | Take any reference from the output. | It can be passed directly as an argument to another command (`TestRefsRoundTrip`: `#id`, `pkg:`, p:, `log:E#`, and `def:`). | Pass |
-| I3 | A pkg reference matches multiple Instances. | List all candidates without choosing one arbitrarily (`TestAmbiguousPackage`). | Pass |
+| I3 | A pkg reference matches multiple Instances. | List all candidates without choosing one arbitrarily (`TestAmbiguousPackage`); every suggested line runs, also for a reference given to a flag (`TestAmbiguousHintRuns`, `TestAmbiguousHintMCP`). | Pass |
 | I5 | Read the default output. | A call returns at most 40 lines and gives an expansion command when truncated (`TestCLIParity` and `TestTruncation`). | Pass |
 | I7 | Find a tool for each player action in §1.2. | Each action has a CLI command and MCP tool, with annotations matching its file writes. | Partial: `list_unplayed` is missing. |
 | I8 | Call `save_loadout` with an unresolved outside conflict, or `save_loadout` or `launch_game` with an open reset question (07 §4.3), `dry_run` included. | Refuse and offer diff, load (or use), and ignore (or keep) commands. Leave the file unchanged. | Pass |

@@ -12,6 +12,13 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
+// zipDir reports a folder entry: the directory attribute, or a name ending in a slash or a
+// backslash. Windows PowerShell 5.1's Compress-Archive writes `Mod\Languages\` with neither
+// the attribute nor a `/` (VM round 2026-12-02).
+func zipDir(f *zip.File) bool {
+	return f.FileInfo().IsDir() || strings.HasSuffix(f.Name, "/") || strings.HasSuffix(f.Name, "\\")
+}
+
 // Import copies a folder or extracts a player-supplied zip. It never follows links.
 // It returns the mod root, which may be the one wrapper directory inside dest.
 func Import(from, dest string) (string, error) {
@@ -66,7 +73,7 @@ func Import(from, dest string) (string, error) {
 				return "", fmt.Errorf("unsafe zip entry %q", f.Name)
 			}
 			p := filepath.Join(dest, clean)
-			if f.FileInfo().IsDir() {
+			if zipDir(f) {
 				err = os.MkdirAll(p, 0o755)
 			} else {
 				r, openErr := f.Open()
@@ -148,7 +155,7 @@ func Probe(from string) error {
 	about := map[string]bool{} // top folder ("" for the root) → has About/About.xml
 	for _, f := range z.File {
 		parts := strings.Split(strings.Trim(strings.ReplaceAll(f.Name, "\\", "/"), "/"), "/")
-		if len(parts) > 1 || f.FileInfo().IsDir() {
+		if len(parts) > 1 || zipDir(f) {
 			tops[parts[0]] = true
 		} else {
 			tops[""] = true

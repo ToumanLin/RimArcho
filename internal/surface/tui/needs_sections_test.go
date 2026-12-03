@@ -10,6 +10,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/logs"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -202,5 +203,55 @@ func TestLibraryAreaKeys(t *testing.T) {
 	press(m, "2")
 	if m.libr.detail || m.libr.full {
 		t.Fatal("2 did not go back to the table")
+	}
+}
+
+// VM round 2026-12-02 (V2 #6): with memory that fits, the memory status line was all the TUI
+// showed, so Archo Monitor's "Last run" sentence was nowhere. It is a muted line under the
+// memory line, whatever the level; a run of another list size shows none (16 §2.4).
+func TestNeedsMemoryLastRunLine(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	m := direct(t, e, 160, 40)
+	press(m, "@")
+	m.prob.reading, m.analyzing = false, false
+	run := &app.LastRunMemory{SameCount: true, Menu: &logs.MemorySample{WorkingSet: 5 << 30}, Play: &logs.MemorySample{WorkingSet: 7 << 30}}
+	want := view.LastRunMemoryText(run)
+	for _, sev := range []string{"ok", "warning"} {
+		m.setNeeds(&view.Needs{Memory: &app.MemoryAssessment{RAMSeverity: sev, VRAMSeverity: "ok", LastRun: run}})
+		s := ansi.Strip(strings.Join(m.needLines(30), "\n"))
+		if want == "" || !strings.Contains(s, want) {
+			t.Fatalf("%s: no %q:\n%s", sev, want, s)
+		}
+	}
+	other := *run
+	other.SameCount = false
+	m.setNeeds(&view.Needs{Memory: &app.MemoryAssessment{RAMSeverity: "ok", VRAMSeverity: "ok", LastRun: &other}})
+	if s := ansi.Strip(strings.Join(m.needLines(30), "\n")); strings.Contains(s, "Archo Monitor") {
+		t.Fatalf("a run of another size is shown:\n%s", s)
+	}
+}
+
+// A severe shortage is an item under cannot start whose text already has the "Last run"
+// sentence (view.MemoryNeed): the muted line under the memory line is left out then, so it
+// shows once (main-session review).
+func TestNeedsMemoryLastRunOnce(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	m := direct(t, e, 160, 40)
+	press(m, "@")
+	m.prob.reading, m.analyzing = false, false
+	run := &app.LastRunMemory{SameCount: true, Menu: &logs.MemorySample{WorkingSet: 5 << 30}}
+	c := app.MemoryAssessment{RAMSeverity: "severe", VRAMSeverity: "ok", LastRun: run, Estimated: true}
+	it := view.MemoryNeed(c, 1)
+	it.ID = "mem"
+	m.setNeeds(&view.Needs{Memory: &c, Count: 1, Items: []view.Need{it}})
+	want := view.LastRunMemoryText(run)
+	if !strings.Contains(it.Text+it.Why, want) {
+		t.Fatalf("the item has no last run: %+v", it)
+	}
+	s := ansi.Strip(strings.Join(m.needLines(30), "\n"))
+	if n := strings.Count(s, want); n > 1 {
+		t.Fatalf("the last run is shown %d times:\n%s", n, s)
 	}
 }

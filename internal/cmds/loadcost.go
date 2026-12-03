@@ -68,6 +68,14 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 		root.KV("RAM, commit available", render.Size(hardware.CommitAvailable)+" (RAM + page file; below the loading budget's lower bound is severe)")
 	}
 	root.KV("VRAM, dedicated capacity", vramAvailable+" ["+capacity.VRAMSeverity+"]")
+	// what the game itself used in the newest run of a list this size (Archo Monitor, 19 §2)
+	if lr := capacity.LastRun; lr != nil && lr.SameCount && lr.Menu != nil {
+		v := render.Size(lr.Menu.InTaskManager()) + " at the main menu"
+		if lr.Play != nil {
+			v += ", " + render.Size(lr.Play.InTaskManager()) + " in play"
+		}
+		root.KV("RAM, last run", v+" (Archo Monitor)")
+	}
 	if len(hardware.Adapters) > 0 {
 		root.KV("GPU candidate", hardware.Adapters[0].Name+" (OS adapter preference; game selection unverified)")
 	}

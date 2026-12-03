@@ -22,6 +22,15 @@ type HistItem struct {
 	Version int   `json:"version,omitempty"` // version: loadout checkout v<n>
 }
 
+// versionSource names how a version was saved; one saved by launching is "launched" (VM
+// round 2026-12-02: the raw "launch" showed in every language).
+func versionSource(src string) string {
+	if t := map[string]string{"user": T("saved"), "external": T("changed outside RimArcho"), "import": T("first seen"), "undo": T("went back"), "launch": T("launched")}[src]; t != "" {
+		return t
+	}
+	return src
+}
+
 // HistoryItems lists the redo steps (furthest first), now, the undo steps (latest first),
 // then the versions (newest first, at most 20).
 func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
@@ -45,11 +54,7 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 		if i == 20 {
 			break
 		}
-		src := map[string]string{"user": T("saved"), "external": T("changed outside RimArcho"), "import": T("first seen"), "undo": T("went back")}[v.Source]
-		if src == "" {
-			src = v.Source
-		}
-		out = append(out, HistItem{Kind: "version", Text: Tf("v%d  %s  %s", v.N, ShortDate(v.Created), src), Version: v.N})
+		out = append(out, HistItem{Kind: "version", Text: Tf("v%d  %s  %s", v.N, ShortDate(v.Created), versionSource(v.Source)), Version: v.N})
 	}
 	return out, nil
 }
