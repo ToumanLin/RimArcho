@@ -1,6 +1,6 @@
 # Release round V3 (VM): fresh home, window, SteamCMD
 
-> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet; bug 15 is in an Unreleased feature.
+> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet; bug 15, in an Unreleased feature, is a duplicate fixed on `master` as 4331adb3.
 
 VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (a linked clone is refused for the encrypted VM; the main session approved the copy), cold booted, with a second 60 GB disk `V3-Data.vmdk` as `D:`. Not deleted. Build `0.0.0-vm`, Archo Monitor 0.14.1. Guest Steam kept shut down; every launch direct; no credentials typed. Evidence and helper scripts: `D:\RimArcho-test\vm-round-v3`.
 
@@ -133,7 +133,7 @@ Bug 15 is in an Unreleased feature ("a game list left without Mods no longer rep
 12. Minor: `config set ui.motion reduced` from the command panel does not apply until a restart or a settings change (`main.js` `relang` applies theme and accent only).
 13. The list editor's open note editor closes when a background Mod check finishes, saving the partial note; keys typed after that act as list shortcuts. Evidence `al-during-check.png`.
 14. Settings opens on the first group with an amber dot only on the first visit after a start; later visits keep the last group (16 §2.14). `screens.js` `settings()`: `beginPageRead` sets `S.screen` before the `again` test.
-15. **The "RimArcho kept your list" banner's buttons cannot be clicked on the Launch page.** The page's own content lies over them: the last-game lines at 1440×880 and maximized, the list title at 960 wide. A real click on "keep my list" opened Game log. Trigger: the game's `ModsConfig.xml` holds only Core and DLCs while the list has Mods. Evidence `banner-launch.png`, `banner-launch-max.png`, `banner-launch-half.png`, `banner-after-click.png`.
+15. **The "RimArcho kept your list" banner's buttons cannot be clicked on the Launch page.** The page's own content lies over them: the last-game lines at 1440×880 and maximized, the list title at 960 wide. A real click on "keep my list" opened Game log. Trigger: the game's `ModsConfig.xml` holds only Core and DLCs while the list has Mods. Evidence `banner-launch.png`, `banner-launch-max.png`, `banner-launch-half.png`, `banner-after-click.png`. **Duplicate** of a bug the V1 and V2 runs found; fixed on `master` as 4331adb3 (Start hides the line, and its launch asks in a dialog), verified by V1 in its guest (reported by the main session; not retested here).
 16. Minor: in Russian at 1440×880 the sidebar's Settings entry is cut to `настро…` beside the update button, and the editor's Disabled column title to `Отключё…` (`ru-zoom.png`).
 17. Minor: `ctrl+k` does nothing while typing in the editor's search box (16 §3.1 rule 4); `searchKey` in `main.js` stops every key.
 18. Minor: at interface size 125 % the Disabled column's "individual \| tags" switch runs past its card and its right edge is cut (`zm-zoom.png`).
