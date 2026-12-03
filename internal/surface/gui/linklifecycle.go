@@ -35,6 +35,14 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 	return lines, nil
 }
 
+// DirectoryMoveTarget is where "move to…" puts the directory for the folder the player
+// chose: that folder when it is empty, else a folder of the directory's name inside it.
+func (s *API) DirectoryMoveTarget(id, chosen string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.a.DirectoryMoveTarget(id, chosen)
+}
+
 func (s *API) PackRemovePreview(name string) ([]string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

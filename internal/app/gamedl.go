@@ -52,8 +52,11 @@ func (a *App) SteamCMDDir() string {
 	if p := a.Store.Meta("cfg:steamcmd.path"); p != "" {
 		return filepath.Dir(p)
 	}
-	return filepath.Join(a.LocalDir(), "steamcmd")
+	return a.defaultSteamCMDDir()
 }
+
+// defaultSteamCMDDir is the folder RimArcho installs its own SteamCMD in.
+func (a *App) defaultSteamCMDDir() string { return filepath.Join(a.LocalDir(), "steamcmd") }
 
 // SteamCMDPath uses the dependency finder's platform discovery order (17 §2.1).
 // It returns an empty path when no SteamCMD is found.

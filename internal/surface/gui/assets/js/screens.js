@@ -2324,10 +2324,12 @@ function directoryPrompt(d, moving, after) {
       } catch (e) { say("fail", errText(e)); }
       return;
     }
-    // Moving chooses the parent folder, then keeps the original preview/confirmation.
-    const path = selected.replace(/[\\/]$/, "") + "/" + d.path.replace(/[\\/]$/, "").split(/[\\/]/).pop();
+    // Moving chooses where the folder goes: an empty folder becomes it, any other gets it
+    // inside under its own name (16 §2.14); then the preview and confirmation.
     const screen = S.screen, epoch = S.screenSeq;
     try {
+      const path = await api.DirectoryMoveTarget(d.id, selected);
+      if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
       const links = await api.DirectoryMovePreview(d.id, path);
       // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
       if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;

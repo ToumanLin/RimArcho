@@ -23,6 +23,7 @@ async function setup(item) {
     ToolInstallOffer: async () => ({url:"https://fixture.invalid/steamcmd.zip",dir:"C:/fixture/steamcmd",bytes:-1}),
     PickProgram: async () => { programPicks++; return await picked; },
     PickFolder: async () => { folderPicks++; return await folder; },
+    DirectoryMoveTarget: async (id, chosen) => { calls.push(["target", id, chosen]); return chosen === "C:/empty" ? chosen : chosen + "/" + id; },
     DirectoryMovePreview: async (...args) => { calls.push(["preview", ...args]); return ["synthetic link remains valid"]; },
   };
   const screens = await loadModules("./screens.js", {
@@ -98,11 +99,19 @@ test("directory relocation applies on choice; moving still requires preview and 
   assert.deepEqual(Array.from(h.calls[0][0]), ["folder","set","locked","{}"]);
   h.calls.length=0;
   await click(h, "move to…"); await flush();
-  assert.equal(h.calls[0][0], "preview"); assert.equal(h.calls[0][2], "C:/new-folder/locked");
-  assert.equal(h.calls.length, 1); assert.match(h.confirmations[0].lines.join(" "), /synthetic link/);
+  assert.deepEqual(h.calls[0], ["target", "locked", "C:/new-folder"]);
+  assert.equal(h.calls[1][0], "preview"); assert.equal(h.calls[1][2], "C:/new-folder/locked");
+  assert.equal(h.calls.length, 2); assert.match(h.confirmations[0].lines.join(" "), /synthetic link/);
   assert.equal(h.popup.querySelector("input"), null);
   await h.confirmations[0].submit();
-  assert.deepEqual(Array.from(h.calls[1][0]), ["folder","move","locked","{}"]);
+  assert.deepEqual(Array.from(h.calls[2][0]), ["folder","move","locked","{}"]);
+  assert.equal(h.calls[2][1], "C:/new-folder/locked");
+  // an empty folder the player chose is the destination itself, with no folder inside it
+  h.calls.length = 0; h.setFolder("C:/empty");
+  await click(h, "move to…"); await flush();
+  assert.equal(h.calls[1][2], "C:/empty");
+  await h.confirmations[1].submit();
+  assert.equal(h.calls[2][1], "C:/empty");
 });
 
 test("URL editor validates before saving and cancel preserves the complete URL", async () => {
@@ -131,7 +140,7 @@ test("a dialog opened during the move preview keeps the confirmation away", asyn
   const other = { kind: "palette" };
   h.S.popup = other;
   await pending; await flush();
-  assert.equal(h.calls[0][0], "preview");
+  assert.equal(h.calls[0][0], "target");
   assert.equal(h.confirmations.length, 0);
   assert.equal(h.S.popup, other);
 });
