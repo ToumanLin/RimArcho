@@ -212,7 +212,8 @@ type workshopDownload struct {
 	existing         bool   // an existing source is updated
 	checkDir         string
 	registrationRoot string
-	activeSource     bool // the content root is a registered, active source
+	activeSource     bool            // the content root is a registered, active source
+	choice           *downloadChoice // the download folder chosen for a new item, stored by register
 	errs             []error
 	changed          bool
 	settled          map[string]bool
@@ -233,14 +234,17 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 	var err error
 	d := &workshopDownload{a: a, ids: ids, root: root}
 	d.resolveDirs()
-	where := ""
 	if !dryRun && (root == "" || d.relocate) {
-		// The first download chooses the folder and stores it (11 §1 item 3).
-		if _, where, err = a.ensureDownloadDir(steamCMDDownloads); err != nil {
-			return nil, err
-		}
+		// The first download chooses the folder; a new item's download stores the choice
+		// once an item is installed (register), an update's staging never does (11 §1
+		// item 3).
+		choice := a.chooseDownloadDir(steamCMDDownloads)
+		defer choice.drop()
 		*d = workshopDownload{a: a, ids: ids, root: root}
 		d.resolveDirs()
+		if root == "" {
+			d.choice = choice
+		}
 	}
 	if err := a.checkRoots(d.checkDir); err != nil {
 		return nil, err
@@ -249,9 +253,6 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		return nil, err
 	}
 	op := &SubscribeOp{Action: "workshop", DryRun: dryRun}
-	if where != "" {
-		op.Notes = append(op.Notes, where)
-	}
 	d.op = op
 	for _, id := range ids {
 		op.Items = append(op.Items, SubscribeItem{Name: "Workshop " + id, Folder: filepath.Join(d.root, id), Record: &subscribe.Record{Kind: "steamcmd", WorkshopID: id}, Result: "would download with SteamCMD"})
@@ -490,11 +491,19 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 	d.changed = true
 }
 
-// register adds the content root as a source when it is not one yet and refreshes the
-// Workshop view, once something changed. An error comes joined with the item failures.
+// register stores the download folder's choice, adds the content root as a source when it
+// is not one yet and refreshes the Workshop view, once something was installed. An error
+// comes joined with the item failures.
 func (d *workshopDownload) register(refresh bool) error {
 	if !d.changed {
 		return nil
+	}
+	note, err := d.choice.keep()
+	if err != nil {
+		return errors.Join(append(d.errs, err)...)
+	}
+	if note != "" {
+		d.op.Notes = append([]string{note}, d.op.Notes...)
 	}
 	if !d.activeSource {
 		if _, err := d.a.FolderAdd(source.SteamCMD, d.registrationRoot); err != nil {

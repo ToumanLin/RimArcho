@@ -38,9 +38,15 @@ func (a *App) SubscribedDir() string { return a.downloadDir(subscribedDownloads)
 // downloadDir is f's folder: the setting; else the folder under the local root when it is
 // in use (it exists, or a source is registered in it: downloads from before the setting
 // was stored stay where they are); else the default on the current game's volume. Reading
-// it never writes: ensureDownloadDir stores the choice.
+// it never writes: chooseDownloadDir chooses, and the first install stores the choice.
 func (a *App) downloadDir(f downloadFolder) string {
 	if p := a.Store.Meta("cfg:" + f.key); p != "" {
+		return p
+	}
+	a.downloadMu.Lock()
+	p := a.downloadPending[f.key]
+	a.downloadMu.Unlock()
+	if p != "" {
 		return p
 	}
 	local := filepath.Join(a.LocalDir(), f.name)
@@ -113,27 +119,82 @@ func (a *App) currentGameRoot() string {
 	return e.GameRoot
 }
 
-// ensureDownloadDir stores f's folder the first time something is downloaded into it, so
-// it stays put when the player switches Game Config or the game moves. A default on the
-// game's drive is created now; when it cannot be (not a fixed drive, no permission, it
+// downloadChoice is f's folder chosen by a download that has not installed anything yet:
+// the folder is used for this download (downloadDir returns it) and stored only once an
+// item is installed in it (keep), so a first download that fails fixes nothing (drop).
+type downloadChoice struct {
+	a       *App
+	f       downloadFolder
+	dir     string
+	note    string // which folder was chosen, for the task's notes
+	created bool   // the folder did not exist when it was chosen
+	kept    bool
+}
+
+// chooseDownloadDir chooses f's folder for the first download into it, so it stays put
+// when the player switches Game Config or the game moves once keep stores it. A default on
+// the game's drive is created now; when it cannot be (not a fixed drive, no permission, it
 // overlaps the data directory, a game or a Mod folder) the folder under the local root is
-// used instead. note says which folder was chosen, for the task's log; "" when the
-// folder was chosen before.
-func (a *App) ensureDownloadDir(f downloadFolder) (dir, note string, err error) {
+// used instead. nil when the folder was stored before.
+func (a *App) chooseDownloadDir(f downloadFolder) *downloadChoice {
 	if p := a.Store.Meta("cfg:" + f.key); p != "" {
-		return p, "", nil
+		return nil
 	}
-	dir = a.downloadDir(f)
+	c := &downloadChoice{a: a, f: f, dir: a.downloadDir(f)}
 	local := filepath.Join(a.LocalDir(), f.name)
-	if env.PathKey(dir) != env.PathKey(local) {
-		if why := a.downloadDirUsable(f, dir); why != nil {
-			note = fmt.Sprintf("Could not use %s on the game's drive (%v); Mods are downloaded to %s instead.", dir, why, local)
-			dir = local
+	if env.PathKey(c.dir) != env.PathKey(local) {
+		_, err := os.Lstat(c.dir)
+		c.created = errors.Is(err, os.ErrNotExist)
+		if why := a.downloadDirUsable(f, c.dir); why != nil {
+			c.note = fmt.Sprintf("Could not use %s on the game's drive (%v); Mods are downloaded to %s instead.", c.dir, why, local)
+			c.dir = local
 		} else {
-			note = fmt.Sprintf("Mods are downloaded to %s, on the game's drive; Settings › Folders can move the folder.", dir)
+			c.note = fmt.Sprintf("Mods are downloaded to %s, on the game's drive; Settings › Folders can move the folder.", c.dir)
 		}
 	}
-	return dir, note, a.Store.SetMeta("cfg:"+f.key, dir)
+	if c.dir == local {
+		_, err := os.Lstat(local)
+		c.created = errors.Is(err, os.ErrNotExist)
+	}
+	a.downloadMu.Lock()
+	if a.downloadPending == nil {
+		a.downloadPending = map[string]string{}
+	}
+	a.downloadPending[f.key] = c.dir
+	a.downloadMu.Unlock()
+	return c
+}
+
+// keep stores the choice: an item is installed in the folder (11 §1 item 3). It returns
+// the note for the task's notes, "" when there is none or it was stored already.
+func (c *downloadChoice) keep() (string, error) {
+	if c == nil || c.kept {
+		return "", nil
+	}
+	if err := c.a.Store.SetMeta("cfg:"+c.f.key, c.dir); err != nil {
+		return "", err
+	}
+	c.kept = true
+	c.forget()
+	return c.note, nil
+}
+
+// drop forgets a choice nothing was installed in, and removes the folder it created while
+// it is still empty.
+func (c *downloadChoice) drop() {
+	if c == nil || c.kept {
+		return
+	}
+	c.forget()
+	if c.created {
+		os.Remove(c.dir) // only an empty folder goes
+	}
+}
+
+func (c *downloadChoice) forget() {
+	c.a.downloadMu.Lock()
+	delete(c.a.downloadPending, c.f.key)
+	c.a.downloadMu.Unlock()
 }
 
 // downloadDirUsable checks a default on the game's drive and creates it (02 §1).

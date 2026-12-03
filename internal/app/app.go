@@ -261,6 +261,10 @@ type App struct {
 
 	logCache          *logCacheEntry
 	subscriptionCache map[string]subscriptionCacheEntry
+	// downloadPending: download folders a running first download chose and has not stored
+	// yet, by setting (downloaddirs.go).
+	downloadMu      sync.Mutex
+	downloadPending map[string]string
 	// fullLogReads: analyse every log from its first byte, reusing nothing (the differential
 	// test of growing logs compares the two ways).
 	fullLogReads bool

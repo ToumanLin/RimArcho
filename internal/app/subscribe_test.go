@@ -117,8 +117,9 @@ func TestSubscribeGit(t *testing.T) {
 		if _, err := e.App.SubscribeGit(g.Bare, "branch", "", false); err == nil || !strings.Contains(err.Error(), "NestedMod") || !strings.Contains(err.Error(), "root has no About/About.xml") {
 			t.Fatalf("nested mod: %v", err)
 		}
+		// a failed first install removes the folder it made (11 §1 item 3)
 		entries, err := os.ReadDir(e.App.SubscribedDir())
-		if err != nil || len(entries) != 0 {
+		if err != nil && !os.IsNotExist(err) || len(entries) != 0 {
 			t.Fatalf("failed clone remains: %v %v", entries, err)
 		}
 		if len(named(t, e, "Git Mod")) != 0 {

@@ -127,6 +127,78 @@ func TestDownloadDirsOnGameDrive(t *testing.T) {
 	}
 }
 
+// A first download that installs nothing chooses nothing: the setting stays unset, no
+// source is registered and the empty folder it made is gone, so the next download chooses
+// again (11 §1 item 3). Git and SteamCMD alike.
+func TestDownloadDirsFailedFirstDownload(t *testing.T) {
+	e := setup(t, false)
+	gameDrives(e, "Steam")
+	drive := filepath.Join(e.Root, "Drive-Steam", "RimArcho")
+	fail := true
+	newFakeWorkshopSteamCMD(t, e, func(_, _ string) string {
+		if fail {
+			return "Timeout"
+		}
+		return ""
+	})
+	op, err := e.App.SubscribeWorkshop([]string{"8100"}, true, false)
+	if err == nil {
+		t.Fatal("the failed download was not reported")
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd-mods.dir"); got != "" || strings.Contains(notes(op), "Mods are downloaded to") {
+		t.Fatalf("a failed download stored %q, notes %q", got, notes(op))
+	}
+	if d := directory(t, e.App, app.SteamCMDModsID); d.Status != "unused" {
+		t.Fatalf("SteamCMD row after a failed download: %+v", d)
+	}
+	bad := testkit.NewGitRepo(t, "Mod") // the root is not a Mod
+	if _, err := e.App.SubscribeGit(bad.Bare, "branch", "", false); err == nil {
+		t.Fatal("a repository without a Mod at its root was installed")
+	}
+	if got := e.App.Store.Meta("cfg:subscribed.dir"); got != "" {
+		t.Fatalf("a failed install stored %q", got)
+	}
+	if d := directory(t, e.App, app.SubscribedLabel); d.Status != "unused" || d.Path != filepath.Join(drive, "subscribed") {
+		t.Fatalf("subscription row after a failed install: %+v", d)
+	}
+	if _, err := os.Stat(filepath.Join(drive, "subscribed")); !os.IsNotExist(err) {
+		t.Fatalf("the failed install left its folder: %v", err)
+	}
+	// Then one that goes stores the folder and says where it is.
+	fail = false
+	op, err = e.App.SubscribeWorkshop([]string{"8100"}, true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(drive, "steamcmd-mods"); e.App.Store.Meta("cfg:steamcmd-mods.dir") != want || !strings.Contains(notes(op), want) {
+		t.Fatalf("stored %q, notes %q", e.App.Store.Meta("cfg:steamcmd-mods.dir"), notes(op))
+	}
+}
+
+// An update of a SteamCMD folder the player added under a name of its own downloads
+// through staging in the download folder, but chooses no folder: updates never do.
+func TestDownloadDirsUpdateDoesNotChoose(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	content := filepath.Join(e.Root, "Mine", "content")
+	e.WriteMod(filepath.Join(content, "8100"), testkit.Sample("old.workshop", "Old"))
+	e.MustRun("folder", "add", "steamcmd", content)
+	scanNow(t, e)
+	gameDrives(e, "Steam")
+	stubDownloadSteamCMD(t, e)
+	ss, err := e.App.Subscriptions()
+	if err != nil || len(ss) != 1 {
+		t.Fatalf("subscriptions %+v %v", ss, err)
+	}
+	op, err := e.App.UpdateSubscriptions([]string{ss[0].Ref}, false)
+	if err != nil || op.Items[0].Result != "downloaded with SteamCMD" {
+		t.Fatalf("update %+v %v", op, err)
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd-mods.dir"); got != "" {
+		t.Fatalf("an update stored %q", got)
+	}
+}
+
 // The game on the local folder's volume keeps the folders under the local root.
 func TestDownloadDirsSameVolume(t *testing.T) {
 	t.Parallel()

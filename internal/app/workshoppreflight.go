@@ -287,6 +287,8 @@ func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, cal
 		case it.Result == "ok" || it.Result == "downloaded with SteamCMD":
 			ti.State, ti.Why, ti.Got = ItemOK, "", ti.Size
 		case w.ctx.Err() != nil && !it.Permanent:
+			// stopped before it went: not done, not failed (13 §1.3)
+			it.Result, it.FailureKind = cancelledResult, ""
 			ti.State, ti.Why = ItemSkip, "cancelled"
 		default:
 			if it.Result == "" {

@@ -56,17 +56,8 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 		if a.pageRepo != nil {
 			repo = a.pageRepo(repo)
 		}
-		op, err := a.SubscribeGit(repo, "branch", "", dryRun)
-		if err != nil || dryRun {
-			return op, err
-		}
-		r := op.Items[0].Record
-		r.URL, r.Repo = pageURL, repo
-		if err := subscribe.Write(op.Items[0].Folder, r); err != nil {
-			return op, err
-		}
-		delete(a.subscriptionCache, op.Items[0].Folder)
-		return op, nil
+		// the page goes into the record before the install, so the row closes after it
+		return a.SubscribeGit(repo, "branch", "", dryRun, pageURL)
 	}
 	op := &SubscribeOp{Action: "page", DryRun: dryRun || from == "", Notes: []string{"Page: " + pageURL, "Version: " + p.Stamp()}}
 	for _, repo := range p.Repos {
@@ -80,11 +71,8 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 	if _, err := a.Env(); err != nil {
 		return nil, err
 	}
-	where, err := a.chooseSubscribedDir(dryRun)
-	if err != nil {
-		return nil, err
-	}
-	op.Notes = append(op.Notes, where...)
+	choice := a.chooseSubscribedDir(dryRun)
+	defer choice.drop()
 	if err := a.subscribedRootReady(); err != nil {
 		return nil, err
 	}
@@ -107,8 +95,11 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 		return op, nil
 	}
 	h := a.subscribeLog(oplog.SubscriptionAdd, []string{pageURL})
-	defer func() { a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr) }()
-	if _, err := a.sharedSource(SubscribedLabel, a.SubscribedDir()); err != nil {
+	defer func() {
+		failUnsettled(op, subscribeErr)
+		a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr)
+	}()
+	if err := a.subscriptionDirReady(a.SubscribedDir()); err != nil {
 		return nil, err
 	}
 	tmp, err := os.MkdirTemp(a.SubscribedDir(), ".archo-tmp-")
@@ -128,11 +119,11 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 		return nil, err
 	}
 	op.Items[0].Record = r
-	if err := a.scanSubscriptionItem(&op.Items[0]); err != nil {
+	op.Items[0].Result = "installed" // on disk: an error after this makes the row partial
+	if err := a.installedSubscription(op, choice); err != nil {
 		return op, err
 	}
-	op.Items[0].Result = "installed"
-	return op, nil
+	return op, a.scanSubscriptionItem(&op.Items[0])
 }
 
 func (a *App) scanSubscriptionItem(it *SubscribeItem) error {
@@ -202,7 +193,10 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 		return op, nil
 	}
 	h := a.subscribeLog(oplog.SubscriptionUpdate, []string{ref})
-	defer func() { a.endSubscribe(h, oplog.SubscriptionUpdate, op, updateErr) }()
+	defer func() {
+		failUnsettled(op, updateErr)
+		a.endSubscribe(h, oplog.SubscriptionUpdate, op, updateErr)
+	}()
 	tmp, err := os.MkdirTemp(a.SubscribedDir(), ".archo-tmp-")
 	if err != nil {
 		return nil, err
@@ -229,11 +223,12 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 			cleanup = false
 			return fmt.Errorf("old folder is in the recycle bin; replacement remains at %s: %w", mod, err)
 		}
+		op.Items[0].Result = "updated" // on disk: an error after this makes the row partial
 		return a.scanSubscriptionItem(&op.Items[0])
 	}); err != nil {
+		delete(a.subscriptionCache, s.Folder)
 		return op, err
 	}
 	delete(a.subscriptionCache, s.Folder)
-	op.Items[0].Result = "updated"
 	return op, nil
 }

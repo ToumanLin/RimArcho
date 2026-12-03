@@ -39,7 +39,7 @@ func (a *App) waitInstalled(op *SubscribeOp, w *workshopTransfer) []error {
 		if it.Result == "ok" && it.Record != nil {
 			ids = append(ids, it.Record.WorkshopID)
 			at[it.Record.WorkshopID] = i
-			// until Steam says otherwise; a stop turns it into "cancelled"
+			// until Steam says otherwise; a stop turns it into cancelledResult (SubscribeWorkshop)
 			op.Items[i].Result = "failed: " + stillDownloading
 		}
 	}
@@ -125,6 +125,10 @@ func (a *App) waitInstalled(op *SubscribeOp, w *workshopTransfer) []error {
 
 // stillDownloading is an item's result while its download is followed.
 const stillDownloading = "Steam did not finish downloading it; check Steam"
+
+// cancelledResult is the result of an item a stop left unfinished: neither ok nor failed,
+// so the row counts it "not done" (13 §1.3).
+const cancelledResult = "cancelled"
 
 // scanWorkshop reads the Workshop folders again, not the other sources (04 §1.1).
 func (a *App) scanWorkshop() error {

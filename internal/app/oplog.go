@@ -213,7 +213,9 @@ func (a *App) endSubscribe(h *oplog.Handle, code string, op *SubscribeOp, err er
 	}
 	result := oplog.OK
 	switch {
-	case went > 0 && (failed > 0 || other > 0):
+	case went > 0 && (failed > 0 || other > 0 || err != nil && !errors.Is(err, context.Canceled)):
+		// every item went, but something after them failed (relinking, the rescan, adding
+		// them to the plan): partial, with the error. After a stop, the error is the stop's.
 		result = oplog.Partial
 	case went == 0 && failed == 0 && other > 0 && (err == nil || errors.Is(err, context.Canceled)):
 		result = oplog.Refused // nothing to do, or stopped before any item went

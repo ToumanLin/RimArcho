@@ -131,17 +131,51 @@ func (a *App) Subscriptions() ([]Subscription, error) {
 	return out, nil
 }
 
-// chooseSubscribedDir stores the subscription folder before the first install (not for
-// a preview) and returns the task log's note on where it is (11 §1 item 3).
-func (a *App) chooseSubscribedDir(dryRun bool) ([]string, error) {
+// chooseSubscribedDir chooses the subscription folder for the first install (not for a
+// preview); the install stores it (installedSubscription, 11 §1 item 3), and drop forgets
+// it otherwise.
+func (a *App) chooseSubscribedDir(dryRun bool) *downloadChoice {
 	if dryRun {
-		return nil, nil
+		return nil
 	}
-	_, note, err := a.ensureDownloadDir(subscribedDownloads)
-	if err != nil || note == "" {
-		return nil, err
+	return a.chooseDownloadDir(subscribedDownloads)
+}
+
+// installedSubscription is a Git or page install whose folder is in place: the
+// subscription folder's choice is stored, with its note, and the folder is registered as
+// src:subscribed.
+func (a *App) installedSubscription(op *SubscribeOp, choice *downloadChoice) error {
+	note, err := choice.keep()
+	if err != nil {
+		return err
 	}
-	return []string{note}, nil
+	if note != "" {
+		op.Notes = append(op.Notes, note)
+	}
+	_, err = a.sharedSource(SubscribedLabel, a.SubscribedDir())
+	return err
+}
+
+// subscriptionDirReady makes the subscription folder for an install whose source is
+// registered only once the Mod is in it (installedSubscription).
+func (a *App) subscriptionDirReady(dir string) error {
+	if err := a.checkRoots(dir); err != nil {
+		return err
+	}
+	return os.MkdirAll(dir, 0o755)
+}
+
+// failUnsettled gives the items an error left without a result that error as their
+// reason, so the row has a failed step for them (13 §1.3).
+func failUnsettled(op *SubscribeOp, err error) {
+	if op == nil || err == nil || errors.Is(err, context.Canceled) {
+		return
+	}
+	for i := range op.Items {
+		if op.Items[i].Result == "" {
+			op.Items[i].Result = "failed: " + err.Error()
+		}
+	}
 }
 
 func (a *App) subscribedRootReady() error {
@@ -156,7 +190,10 @@ func (a *App) subscribedRootReady() error {
 	return a.validateDirectory(d, dir)
 }
 
-func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeOp, subscribeErr error) {
+// SubscribeGit installs a Git subscription. page is the download page that linked the
+// repository (SubscribePage --git): it goes into the record with the install, so the row
+// closes after every write.
+func (a *App) SubscribeGit(url, refType, ref string, dryRun bool, page ...string) (_ *SubscribeOp, subscribeErr error) {
 	if refType == "" {
 		refType = "branch"
 	}
@@ -169,10 +206,8 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 	if _, err := a.Env(); err != nil {
 		return nil, err
 	}
-	where, err := a.chooseSubscribedDir(dryRun)
-	if err != nil {
-		return nil, err
-	}
+	choice := a.chooseSubscribedDir(dryRun)
+	defer choice.drop()
 	if err := a.subscribedRootReady(); err != nil {
 		return nil, err
 	}
@@ -198,13 +233,16 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 	if err != nil {
 		return nil, err
 	}
-	op := &SubscribeOp{Action: "git", DryRun: dryRun, Items: []SubscribeItem{{Name: name, Folder: target}}, Notes: where}
+	op := &SubscribeOp{Action: "git", DryRun: dryRun, Items: []SubscribeItem{{Name: name, Folder: target}}}
 	if dryRun {
 		return op, nil
 	}
 	h := a.subscribeLog(oplog.SubscriptionAdd, []string{url})
-	defer func() { a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr) }()
-	if _, err := a.sharedSource(SubscribedLabel, dir); err != nil {
+	defer func() {
+		failUnsettled(op, subscribeErr)
+		a.endSubscribe(h, oplog.SubscriptionAdd, op, subscribeErr)
+	}()
+	if err := a.subscriptionDirReady(dir); err != nil {
 		return nil, err
 	}
 	tmp, err := os.MkdirTemp(dir, ".archo-tmp-")
@@ -216,29 +254,13 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 	if err != nil {
 		return nil, err
 	}
-	if source.AboutState(tmp) != source.AboutPresent {
-		var mods []string
-		if err := filepath.WalkDir(tmp, func(p string, d fs.DirEntry, err error) error {
-			if err != nil {
-				return err
-			}
-			if !d.IsDir() {
-				return nil
-			}
-			if d.Name() == ".git" || d.Name() == ".rimarcho" {
-				return filepath.SkipDir
-			}
-			if p != tmp && source.AboutState(p) == source.AboutPresent {
-				rel, _ := filepath.Rel(tmp, p)
-				mods = append(mods, rel)
-			}
-			return nil
-		}); err != nil {
-			return nil, err
-		}
-		return nil, fmt.Errorf("repository root has no About/About.xml; mod subdirectories: %s", strings.Join(mods, ", "))
+	if err := gitRootMod(tmp); err != nil {
+		return nil, err
 	}
 	r := &subscribe.Record{Kind: "git", URL: url, RefType: refType, Ref: ref, Installed: commit, InstalledAt: a.Now()}
+	if len(page) > 0 && page[0] != "" {
+		r.URL, r.Repo = page[0], url
+	}
 	if err := subscribe.Write(tmp, r); err != nil {
 		return nil, err
 	}
@@ -256,6 +278,10 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 		return nil, err
 	}
 	op.Items[0].Folder, op.Items[0].To, op.Items[0].Record = target, commit, r
+	op.Items[0].Result = "installed" // on disk: an error after this makes the row partial
+	if err := a.installedSubscription(op, choice); err != nil {
+		return op, err
+	}
 	if _, err := a.Scan(false); err != nil {
 		return op, err
 	}
@@ -266,11 +292,38 @@ func (a *App) SubscribeGit(url, refType, ref string, dryRun bool) (_ *SubscribeO
 	for _, m := range ix.Mods {
 		if subscriptionSource(m) && samePath(ix.ModDir(m), target) {
 			op.Items[0].ID, op.Items[0].Ref, op.Items[0].Name = m.ID, ix.Ref(m.ID), m.DisplayName()
-			op.Items[0].Result = "installed"
 			return op, nil
 		}
 	}
 	return op, fmt.Errorf("installed at %s but scan did not find a live instance", target)
+}
+
+// gitRootMod refuses a cloned repository whose root is not a Mod, naming the Mod
+// subdirectories it holds.
+func gitRootMod(tmp string) error {
+	if source.AboutState(tmp) == source.AboutPresent {
+		return nil
+	}
+	var mods []string
+	if err := filepath.WalkDir(tmp, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if !d.IsDir() {
+			return nil
+		}
+		if d.Name() == ".git" || d.Name() == ".rimarcho" {
+			return filepath.SkipDir
+		}
+		if p != tmp && source.AboutState(p) == source.AboutPresent {
+			rel, _ := filepath.Rel(tmp, p)
+			mods = append(mods, rel)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	return fmt.Errorf("repository root has no About/About.xml; mod subdirectories: %s", strings.Join(mods, ", "))
 }
 
 func subscriptionTarget(dir, name string) (string, error) {
@@ -549,18 +602,23 @@ func (u *subscriptionUpdate) updateGit(i int) error {
 	u.start(i)
 	commit, err := subscribe.Update(context.Background(), s.Folder, s.Record)
 	if err != nil {
+		op.Items[i].Result = "failed: " + err.Error()
 		u.done(i, err)
 		return errors.Join(append(u.failures, err)...)
 	}
 	u.changed = true
 	r := s.Record
 	r.Installed, r.Latest, r.InstalledAt, r.CheckedAt, r.CheckError = commit, commit, a.Now(), a.Now(), ""
-	op.Items[i].To, op.Items[i].Result = commit, "updated"
-	if err := subscribe.Write(s.Folder, r); err != nil {
+	// updated once its record says so: without it the copy is at a commit RimArcho does
+	// not know
+	err = subscribe.Write(s.Folder, r)
+	delete(a.subscriptionCache, s.Folder)
+	if err != nil {
+		op.Items[i].Result = "failed: " + err.Error()
 		u.done(i, err)
 		return errors.Join(append(u.failures, err)...)
 	}
-	delete(a.subscriptionCache, s.Folder)
+	op.Items[i].To, op.Items[i].Result = commit, "updated"
 	u.done(i, nil)
 	return nil
 }
@@ -675,7 +733,11 @@ func (u *subscriptionUpdate) downloadGroup(g *steamCMDGroup) {
 		u.failures = append(u.failures, err)
 	}
 	for _, j := range g.indices {
-		if reported[j] || halted {
+		if reported[j] {
+			continue
+		}
+		if halted {
+			u.op.Items[j].Result = cancelledResult // stopped before it was confirmed: not done
 			continue
 		}
 		if download == nil {
@@ -715,10 +777,10 @@ func (u *subscriptionUpdate) groupTransfer(ctx context.Context, g *steamCMDGroup
 	}
 	transfer.settled = func(item SubscribeItem) {
 		for _, j := range byID[item.Record.WorkshopID] {
-			itemErr := u.apply(j, item)
-			if itemErr != nil && ctx.Err() != nil {
-				continue // stopped before it was confirmed: left as not done
+			if strings.HasPrefix(item.Result, "failed") && ctx.Err() != nil {
+				continue // stopped before it was confirmed: left as not done (downloadGroup)
 			}
+			itemErr := u.apply(j, item)
 			reported[j] = true
 			u.done(j, itemErr)
 		}
