@@ -90,7 +90,7 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 
 ## Also seen
 
-- **The run ended on host memory.** At 21:26 the host's free commit fell to 0.65 GB while another test VM was also running, and the watchdog hard-stopped `RimArcho-V2`, as instructed. The guest was not cleaned afterwards (see Left in the VM).
+- **The run ended on host memory.** At 21:26 the host's free commit fell to 0.65 GB while another test VM was also running, and the watchdog hard-stopped `RimArcho-V2`, as instructed. The session that ran the other VM reported afterwards that it had booted `RimArcho-V3` (4 GB) from about 21:13 to 21:31 for an unrelated download and took that boot to be the cause. The guest was not cleaned afterwards (see Left in the VM).
 - **Archo Monitor's Workshop item:** Updates lists the subscribed copy under Won't update any more; the stored Steam answer for `3835688284` is result 9 (removed or private). I did not check the item's page.
 - **1.7 in this VM:** after "Load anyway" on the baseline save (it has Anomaly and Odyssey, `big` does not) map generation failed, and New colony then threw a `NullReferenceException` in `Page_SelectScenario`. On the next two launches the game stopped redrawing at the main menu (no CPU use; closed normally). Neither was traced to RimArcho.
 - **The test VM's settings file:** my one-line memory edit ran while VMware still held `RimArcho-V2`'s `.vmx` and left it empty. I rebuilt it from `Player-Test`'s (read only) with the clone's own identity; the guest came up with its state intact. To cold boot at 16 GB I also removed the guest's Steam autostart value (saved under `HKCU\Software\RimArchoV2`).
