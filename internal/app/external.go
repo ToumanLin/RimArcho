@@ -109,6 +109,9 @@ func (a *App) readFileChange(st *LoadoutState, mcs *store.ModsConfigState) (*fil
 // loadOutside loads an outside change (c) into the unedited plan ws, from its list cur, in
 // one undoable step.
 func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Workspace, list, cur loadout.List, ref *store.Version, now time.Time) error {
+	// Undo puts back the list as stored, like any edit's undo: cur is how the writer's game
+	// reads it (localized, healed), which would rebind entries other games resolve.
+	stored := ws.Entries
 	ws.Entries, ws.OriginVersion, ws.OriginKind, ws.Conflict = list.Encode(), c.Version, "external", 0
 	note := fmt.Sprintf("ModsConfig.xml changed outside RimArcho: loaded as %s", c.Name(st.Ix.Env))
 	// Mods the change left out are said, here and on the can it run page, until the
@@ -121,7 +124,7 @@ func (a *App) loadOutside(st *LoadoutState, c *ExternalConflict, ws *store.Works
 	}
 	st.Notices = append(st.Notices, note)
 	ws.Updated = now
-	return a.Store.EditWorkspace(ws, cur.Encode(), "external", nil)
+	return a.Store.EditWorkspace(ws, stored, "external", nil)
 }
 
 // holdReset records an outside change (c) that opened, renewed or ended the plan's

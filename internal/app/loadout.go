@@ -1450,6 +1450,9 @@ func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, cred
 		WriterPlan: st.Plan.ID, WriterVersion: n, WriterEnv: e.ID}); err != nil {
 		return err
 	}
+	if err := a.markWriteInRun(e.UserDataRoot, now, st.keepWorkshopLinks); err != nil {
+		return err
+	}
 	if credit {
 		return nil
 	}

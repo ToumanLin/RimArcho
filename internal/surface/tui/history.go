@@ -177,7 +177,7 @@ func (m *model) histGoTo(h view.HistItem) tea.Cmd {
 		}
 		return m.requestDetail()
 	}
-	r, err := m.app.StepTo(h.Steps)
+	r, err := m.app.StepToID(h.Step, h.Kind == "redo")
 	m.reload()
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))

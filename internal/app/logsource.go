@@ -2,6 +2,7 @@ package app
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
 	"time"
 
@@ -11,8 +12,9 @@ import (
 )
 
 // RunSource is what wrote a log or plays a running game (06 §4, 09 §4): the newest launch
-// record that started no later than the moment, else the ModsConfig.xml write record
-// before it (a game started from Steam plays what was last written), else unknown.
+// record that started no later than the moment, unless RimArcho wrote ModsConfig.xml after
+// that launch started and before the moment while no game ran (a game started from Steam
+// plays what was last written); else that write record; else unknown.
 type RunSource struct {
 	Launch  *store.LaunchRecord // the launch it maps to (nil: none)
 	ByWrite bool                // no launch: attributed through the write record (07 §4.3)
@@ -71,11 +73,18 @@ func (a *App) sourceAtIDs(e *env.Environment, reg *loadout.Registry, t time.Time
 		}
 		at = r.Started.Add(-time.Second)
 	}
+	w, werr := a.Store.ModsConfigStateAt(e.UserDataRoot)
+	written := werr == nil && w.WriterPlan != 0 && !w.WrittenAt.IsZero() && !w.WrittenAt.After(t)
+	if l != nil && written && w.WrittenAt.After(l.Started) && !a.writtenInRun(e.UserDataRoot, w.WrittenAt) {
+		// Saved after that launch started, with no game running: a game started since
+		// (from Steam, without a record) plays what was written, not what was launched
+		// (VM round V1 bug 10). A save while the launched game ran changes nothing it plays.
+		l = nil
+	}
 	if l != nil {
 		src.Launch, src.At, src.EnvID, src.PlanID, src.Pack, src.Fingerprint = l, l.Started, l.EnvID, l.PlanID, l.Pack(), l.Fingerprint
 		src.VersionN = l.VersionN
-	} else if w, err := a.Store.ModsConfigStateAt(e.UserDataRoot); err == nil && w.WriterPlan != 0 &&
-		!w.WrittenAt.IsZero() && !w.WrittenAt.After(t) {
+	} else if written {
 		src.ByWrite, src.At, src.PlanID = true, w.WrittenAt, w.WriterPlan
 		if p, _ := a.Store.PlanByID(w.WriterPlan); p != nil {
 			src.EnvID = w.WriterEnv
@@ -196,4 +205,26 @@ func monitorBlind(ix *Index, l loadout.List) string {
 		}
 	}
 	return fingerprintOf(keys)
+}
+
+// writeInRunKey is the meta key holding when a save wrote root's ModsConfig.xml while the
+// game ran (Unix seconds): that write is not what the running game plays.
+func writeInRunKey(root string) string { return "modsconfig-write-in-run:" + store.UserDataKey(root) }
+
+// markWriteInRun records whether the write to root's ModsConfig.xml at at happened while the
+// game ran (a save during a run, 09 §3). Only the newest write counts.
+func (a *App) markWriteInRun(root string, at time.Time, running bool) error {
+	key := writeInRunKey(root)
+	if !running {
+		if a.Store.Meta(key) == "" {
+			return nil
+		}
+		return a.Store.SetMeta(key, "")
+	}
+	return a.Store.SetMeta(key, strconv.FormatInt(at.Unix(), 10))
+}
+
+// writtenInRun reports whether the write at at was a save while the game ran.
+func (a *App) writtenInRun(root string, at time.Time) bool {
+	return a.Store.Meta(writeInRunKey(root)) == strconv.FormatInt(at.Unix(), 10)
 }

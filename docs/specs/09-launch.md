@@ -138,7 +138,7 @@ On Linux, `gamerun_linux.go` reads `/proc/<pid>/exe` and NUL-separated `cmdline`
 
 Detection is not implemented on other systems, where games are always considered stopped.
 
-**Across environments.** The prelaunch check (§1) inspects every environment. A process whose executable is under any registered game directory counts as a running game. The refusal identifies the environment and uses the launch records to name the plan or pack. Read the process list once and compare it with each registered root after resolving filesystem links, using path boundaries (`RimWorld2` is not within `RimWorld`). Both the refusal and `archo status` name the plan (for example, `environment main is running plan:default`) or pack. For a game launched outside RimArcho, display `plan:X (last written to the game)`.
+**Across environments.** The prelaunch check (§1) inspects every environment. A process whose executable is under any registered game directory counts as a running game. The refusal identifies the environment and uses the launch records to name the plan or pack. Read the process list once and compare it with each registered root after resolving filesystem links, using path boundaries (`RimWorld2` is not within `RimWorld`). Both the refusal and `archo status` name the plan (for example, `environment main is running plan:default`) or pack. For a game launched outside RimArcho, display `plan:X (last written to the game)`; this also holds when RimArcho launched earlier and then saved (or switched plans and saved) before the game was started elsewhere: a write newer than the launch, made while no game ran, names the plan (06 §4).
 
 **What is being played.** After finding a process, determine whether it is playing the environment's list or a pack:
 
