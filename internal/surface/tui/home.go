@@ -33,8 +33,12 @@ func (m *model) openHome() tea.Cmd {
 	}
 	h.seq++
 	h.loading = true
-	seq := m.home.seq
-	valid := func(m *model) bool { return m.home.seq == seq && m.tab == tabHome && m.pageKey() == key }
+	seq, scope := m.home.seq, m.pageScope()
+	// A database write during the read does not drop it (V2 #5 of the VM round 2026-12-02:
+	// on a 427-Mod list the read takes about a second, and a running game's records wrote
+	// in every one, so Start kept the previous list for minutes). The read began after that
+	// list changed; it keeps the key it began with, so the next visit reads again.
+	valid := func(m *model) bool { return m.home.seq == seq && m.tab == tabHome && m.pageScope() == scope }
 	return m.bgWhen(valid, func(a *app.App) func(m *model) tea.Cmd {
 		// the page is about the current list, whichever list the editor has open (07 §1.3)
 		a.OpenPlan, a.PlanName = 0, ""

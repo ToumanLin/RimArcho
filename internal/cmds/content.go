@@ -199,7 +199,13 @@ func patchLine(ix *app.Index, p *analyze.PatchFact, withMod bool) string {
 	case analyze.ResultFailed:
 		l += fmt.Sprintf("  hit %d  (patch.no-match: %s)", p.Hits, strings.Join(p.Reasons, ", "))
 	case analyze.ResultUnknown:
-		l += "  (mod-defined class: not simulated)"
+		// unknown is also an operation past the XPath step budget (its Detail, 05 §5.2),
+		// whatever its class (VM round 2026-12-02: a PatchOperationAdd)
+		if strings.Contains(p.Detail, "step budget") {
+			l += "  (too slow to simulate: patch.too-slow)"
+		} else {
+			l += "  (mod-defined class: not simulated)"
+		}
 	default:
 		l += fmt.Sprintf("  hit %d", p.Hits)
 	}

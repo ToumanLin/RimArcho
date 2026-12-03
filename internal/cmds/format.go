@@ -72,7 +72,11 @@ func addMods(c *Ctx, n *render.Node, ix *app.Index, ms []*store.Mod, limit int, 
 }
 
 // ambiguousDoc lists the candidates of a reference that matched several instances (05 I3).
-func ambiguousDoc(ap *app.App, amb *app.Ambiguous, cmd *Command) *render.Doc {
+// Each next step is the command as given (argv after its name) with the reference replaced,
+// in a positional argument or a flag's value, so it runs as it reads ("archo harmony --mod
+// #a", not "archo harmony #a": VM round 2026-12-02). A reference the arguments do not hold
+// (one a command derived) gets "archo mod <ref>".
+func ambiguousDoc(ap *app.App, amb *app.Ambiguous, cmd *Command, argv []string) *render.Doc {
 	c := &Ctx{App: ap}
 	ix, err := ap.Index()
 	if err != nil {
@@ -84,9 +88,28 @@ func ambiguousDoc(ap *app.App, amb *app.Ambiguous, cmd *Command) *render.Doc {
 		if len(d.Next) >= 3 {
 			break
 		}
-		d.AddNext("archo " + cmd.Name + " " + ix.Ref(m.ID))
+		d.AddNext(withRef(cmd, argv, amb.Ref, ix.Ref(m.ID)))
 	}
 	return d
+}
+
+// withRef is "archo <cmd> <argv>" with every argument equal to ref (or a --flag=ref value)
+// replaced by to; "archo mod <to>" when none is.
+func withRef(cmd *Command, argv []string, ref, to string) string {
+	out, hit := []string{"archo", cmd.Name}, false
+	for _, a := range argv {
+		switch {
+		case a == ref:
+			a, hit = to, true
+		case strings.HasPrefix(a, "--") && strings.HasSuffix(a, "="+ref):
+			a, hit = strings.TrimSuffix(a, ref)+to, true
+		}
+		out = append(out, quote(a))
+	}
+	if !hit {
+		return "archo mod " + to
+	}
+	return strings.Join(out, " ")
 }
 
 // quote wraps a value containing spaces for a suggested command line.

@@ -69,6 +69,9 @@ type LogCluster struct {
 	// providerOff: a missing reference whose def an installed mod defines but is not
 	// enabled. That mod is the reason, not a patcher on the stack (06 §3).
 	providerOff bool
+	// providerOn: a missing type that an enabled mod defines. A prefix, postfix or finalizer
+	// on the loader did not hide it; those patchers are listed (demoteLoaderPatchers, 06 §3).
+	providerOn bool
 	// missingTypes: types the log reports missing that no installed mod defines; the XML
 	// naming them is searched for (refQuery.class, 06 §2).
 	missingTypes []string
@@ -1061,6 +1064,7 @@ func (cx *attrCtx) attributeCluster(lc *LogCluster, failAt map[string]analyze.Lo
 	// 6. Who supplied the null (logtrace.go); the lord's AddPawn calls (loglordsites.go).
 	cx.nullTrace(lc)
 	cx.lordSites(lc)
+	demoteLoaderPatchers(lc)
 	lc.order()
 	clusterConfidence(lc)
 }
@@ -1259,7 +1263,50 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 				lc.next("archo mod " + ix.Ref(sh))
 			} else {
 				lc.add(id, RoleMentioned, "provides type "+t+" and is enabled (a version mismatch?)")
+				lc.providerOn = true
 			}
+		}
+	}
+}
+
+// monitorPatchWhy is the evidence suffix of Archo Monitor's own Harmony lines.
+const monitorPatchWhy = "Archo Monitor's own tracking patch: it records what loads and changes nothing"
+
+// loaderPatchWhy is the evidence a loader patcher gets when it is listed (06 §3).
+const loaderPatchWhy = "a patch on the loader; the missing type comes from an enabled Mod"
+
+// monitorPatch reports a patch line of RimArcho's own monitor (19 §6), by Harmony ID or by
+// its patch class's namespace.
+func monitorPatch(p logs.Patch) bool {
+	return strings.HasPrefix(strings.ToLower(p.Owner), MonitorPackage) || strings.HasPrefix(p.PatchType, "ArchoMonitor.")
+}
+
+// demoteLoaderPatchers lists the patchers of a missing type that an enabled mod defines,
+// when all their evidence is a prefix, postfix or finalizer line or the companion's "patches
+// code or defs in this error": wrapping the loader does not lose a type, so they are not
+// candidates (VM round 2026-12-02: Dubs Bad Hygiene and Vanilla Expanded Framework were
+// blamed for Storefront's and Alpha Animals' types). A transpiler rewrites the loader's code
+// and stays a patcher (06 §3).
+func demoteLoaderPatchers(lc *LogCluster) {
+	if !lc.providerOn {
+		return
+	}
+	for _, at := range lc.Attr {
+		if at.Role != RolePatcher {
+			continue
+		}
+		wraps := true
+		for _, ev := range at.Evidence {
+			harmony := strings.HasPrefix(ev, "log harmony:") &&
+				(strings.Contains(ev, "#prefix ") || strings.Contains(ev, "#postfix ") || strings.Contains(ev, "#finalizer "))
+			if !harmony && !strings.HasSuffix(ev, ": patches code or defs in this error") {
+				wraps = false
+				break
+			}
+		}
+		if wraps {
+			at.Role = RoleListed
+			at.Evidence = append(at.Evidence, loaderPatchWhy)
 		}
 	}
 }
@@ -1310,6 +1357,12 @@ func (cx *attrCtx) harmonyLine(lc *LogCluster, i int, target string, p logs.Patc
 	dynamic, listed := false, len(ids) > 0
 	for _, id := range ids {
 		ev := fmt.Sprintf("log harmony:%s#%s %q (%s)", target, p.Kind, "- "+strings.ToUpper(p.Kind)+" "+p.Owner, via)
+		if monitorPatch(p) {
+			// RimArcho's own monitor: XmlTracker's prefix and finalizer on the def loader are in
+			// every load error's stack, and only record what loads (VM round 2026-12-02).
+			lc.add(id, RoleListed, ev+"; "+monitorPatchWhy)
+			continue
+		}
 		if callerPatch(i, throwing, p.Kind, own[id]) {
 			lc.add(id, RoleListed, ev+"; a patch on a caller of the throwing frame, no frame of its own in the stack")
 		} else {

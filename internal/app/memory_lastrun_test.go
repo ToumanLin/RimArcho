@@ -44,6 +44,10 @@ func TestMemoryLastRunFromMonitor(t *testing.T) {
 	if why := view.MemoryNeed(c, st.Plan.ID).Why; !strings.Contains(why, view.Tf("Last run: the game used %s at the main menu and %s in play (Archo Monitor).", view.SizeText(3<<30), view.SizeText(4<<30))) {
 		t.Fatalf("why %q", why)
 	}
+	// `plan cost` prints it too (VM round 2026-12-02, V2 #6: it never did)
+	if out := e.MustRun("plan", "cost"); !strings.Contains(out, "RAM, last run") || !strings.Contains(out, view.SizeText(3<<30)+" at the main menu, "+view.SizeText(4<<30)+" in play (Archo Monitor)") {
+		t.Fatalf("plan cost:\n%s", out)
+	}
 	// a run of another list size is kept but not shown as this list's
 	e.WriteFile(filepath.Join(e.UserData, "ArchoMonitor.log"),
 		`{"timestamp":"2026-11-26 11:00:00.000","level":"INFO","message":"[Archo Monitor] session 0123456789cd","details":"","count":1,"context":{"session":"0123456789cd","version":"0.13.0","game":"1.7.5021 rev1365"},"source":"archo-monitor","schema":1,"kind":"session"}`+"\n"+
@@ -54,5 +58,8 @@ func TestMemoryLastRunFromMonitor(t *testing.T) {
 	}
 	if why := view.MemoryNeed(c, st.Plan.ID).Why; strings.Contains(why, "Last run") {
 		t.Fatalf("another list's run shown: %q", why)
+	}
+	if out := e.MustRun("plan", "cost"); strings.Contains(out, "RAM, last run") {
+		t.Fatalf("plan cost shows another list's run:\n%s", out)
 	}
 }

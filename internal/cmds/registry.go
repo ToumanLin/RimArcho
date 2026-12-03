@@ -345,7 +345,7 @@ func ExecuteContext(ctx context.Context, ap *app.App, argv []string) (string, in
 	if err != nil {
 		var amb *app.Ambiguous
 		if errors.As(err, &amb) {
-			out := ambiguousDoc(ap, amb, c).String()
+			out := ambiguousDoc(ap, amb, c, rest).String()
 			if IsMCP(ctx) {
 				out = MCPHints(out)
 			}

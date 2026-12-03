@@ -348,6 +348,19 @@ func (m *model) memoryLine() string {
 	return mark + " " + sDimS.Render(T("memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
 }
 
+// lastRunMemoryLine is what the game itself used in the last run of a list this size
+// (Archo Monitor), muted under the memory line, whatever the level: memory that fits has no
+// item to carry it (16 §2.4; VM round 2026-12-02).
+func (m *model) lastRunMemoryLine() string {
+	if m.prob.memory == nil {
+		return ""
+	}
+	if l := view.LastRunMemoryText(m.prob.memory.LastRun); l != "" {
+		return "  " + sDimS.Render(l)
+	}
+	return ""
+}
+
 // runLine is the last run in short, or this run while the game runs: its errors and the
 // Mods with the most. The game log (l) lists them.
 func (m *model) runLine() string {
@@ -534,7 +547,7 @@ func (m *model) needLines(n int) []string {
 	if l := lastSaveLine(p.lastSave); l != "" {
 		out = append(out, "  "+sSecond.Render(fit(l, w-2)))
 	}
-	for _, l := range []string{m.memoryLine(), m.runLine()} {
+	for _, l := range []string{m.memoryLine(), m.lastRunMemoryLine(), m.runLine()} {
 		if l != "" {
 			out = append(out, "  "+width.Truncate(l, max(w-2, 0), "…"))
 		}

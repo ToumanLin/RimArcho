@@ -55,12 +55,8 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	}
 	// What the game itself used in the newest recorded run of a list this size (Archo
 	// Monitor, 19 §2): the check the estimate can be held to.
-	if r := c.LastRun; r != nil && r.SameCount && r.Menu != nil {
-		if r.Play != nil {
-			lines = append(lines, Tf("Last run: the game used %s at the main menu and %s in play (Archo Monitor).", SizeText(r.Menu.InTaskManager()), SizeText(r.Play.InTaskManager())))
-		} else {
-			lines = append(lines, Tf("Last run: the game used %s at the main menu (Archo Monitor).", SizeText(r.Menu.InTaskManager())))
-		}
+	if l := LastRunMemoryText(c.LastRun); l != "" {
+		lines = append(lines, l)
 	}
 	if c.Estimated && c.VRAMInRAMHigh > 0 {
 		lines = append(lines, Tf("RAM includes %s of VRAM held in system memory on this computer.", costRange(c.VRAMInRAMLow, c.VRAMInRAMHigh)))
@@ -260,4 +256,17 @@ func joinSentences(lines []string) string {
 		b.WriteString(l)
 	}
 	return b.String()
+}
+
+// LastRunMemoryText is the "Last run: the game used …" sentence: what the game itself used
+// in the newest run Archo Monitor recorded, when that run loaded as many Mods as the list
+// has (16 §2.1); "" otherwise. The TUI shows it under its memory line whatever the level.
+func LastRunMemoryText(r *app.LastRunMemory) string {
+	if r == nil || !r.SameCount || r.Menu == nil {
+		return ""
+	}
+	if r.Play != nil {
+		return Tf("Last run: the game used %s at the main menu and %s in play (Archo Monitor).", SizeText(r.Menu.InTaskManager()), SizeText(r.Play.InTaskManager()))
+	}
+	return Tf("Last run: the game used %s at the main menu (Archo Monitor).", SizeText(r.Menu.InTaskManager()))
 }
