@@ -283,6 +283,8 @@ func (a *App) surveyRimCrow(f ManagerImport, tags ManagerTagNames) []MigrationGr
 				p.State, p.Default, p.New = PartNew, true, 1
 			case strings.HasPrefix(pr.Status, "already imported"):
 				p.State, p.Same, p.Why = PartHad, 1, pr.Environment
+			case pr.Status == CrowProfileRemoved:
+				p.State, p.New = PartNew, 1 // off by default: the player removed it once
 			default:
 				p.State, p.Why = PartBlocked, pr.Status
 			}

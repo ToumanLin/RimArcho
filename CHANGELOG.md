@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Fixed: local Mods stayed in the Mod library after you deleted the game's whole `Mods` folder.** RimArcho took the missing folder for an unplugged drive and kept its Mods as they were, for good. When the game's `Data` is still there, a rescan now counts the Mods as removed (Updates lists them; lists show them missing), and a Mod put back returns as itself. A game folder that is gone entirely is still left alone.
+- **Importing RimCrow profiles now adds RimCrow's own Mod folder** (its "manager download" folder, by default `mods` beside RimCrow) as a Mod folder, so the imported lists find the Mods kept there instead of showing them not installed. The preview and `archo import rimcrow` (`mod-folder`) say so.
+- A RimCrow profile whose Game Config you removed can be brought over again: on the Import page its row is offered unticked; tick it. Importing everything still leaves it out.
+
 - Fixed: measuring a list's memory could fail with "database is locked" on a slow PC when a check was saving its results at the same time; the measurement was thrown away. Saving the estimate now waits longer for the check.
 - Fixed: `archo test run` (and MCP `test_run`) that timed out could give a last log line and phase up to half a second old: what the game logged after the last look at the log. The log is now read once more after the game is stopped.
 - **Fixed: a game started from Steam after you saved the list could show "no errors" over a log full of them.** If you launched from RimArcho once, then saved (or switched lists and saved) and started the game from Steam or its exe, the log was judged against the earlier launch: "the list changed since that run", its errors left out of Can it run and Start. A save after a launch now names what a game started elsewhere plays; Can it run and `archo problems` say "from plan:X as saved at …", and `archo status` names that list while it runs. A save made while a game using the same saves folder was still running, from any Game Config, does not count for that run.

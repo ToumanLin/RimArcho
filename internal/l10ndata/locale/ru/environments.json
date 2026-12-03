@@ -99,5 +99,8 @@
   "no Game Config yet": "конфигураций игры пока нет",
   "no Game Config yet: add one on the Game Configs page": "конфигураций игры пока нет: добавьте её на странице «Конфигурация игры»",
   "Game Config %s is running": "конфигурация игры %s запущена",
-  "installation %s running, Game Config unknown": "запущена установка %s, конфигурация игры неизвестна"
+  "installation %s running, Game Config unknown": "запущена установка %s, конфигурация игры неизвестна",
+  "RimCrow's Mod folder %s is now a Mod folder": "папка Mod RimCrow %s добавлена в папки Mod",
+  "RimCrow's Mod folder %s was not added: %s": "папка Mod RimCrow %s не добавлена: %s",
+  "RimCrow's Mod folder %s becomes a Mod folder": "папка Mod RimCrow %s будет добавлена в папки Mod"
 }

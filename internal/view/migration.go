@@ -24,7 +24,11 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 				if strings.HasPrefix(pr.Status, "already imported") {
 					return Tf("already the Game Config %s", pr.Environment)
 				}
-				return Tf("a Game Config %s", pr.Environment)
+				t := Tf("a Game Config %s", pr.Environment)
+				if f := CrowFolderText(out.Report); f != "" {
+					t += "  " + f
+				}
+				return t
 			}
 		}
 	}

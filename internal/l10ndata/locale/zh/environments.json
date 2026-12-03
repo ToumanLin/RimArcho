@@ -99,5 +99,8 @@
   "no Game Config yet": "还没有游戏配置",
   "no Game Config yet: add one on the Game Configs page": "还没有游戏配置：请在游戏配置页添加",
   "Game Config %s is running": "游戏配置 %s 正在运行",
-  "installation %s running, Game Config unknown": "游戏目录 %s 正在运行，游戏配置未知"
+  "installation %s running, Game Config unknown": "游戏目录 %s 正在运行，游戏配置未知",
+  "RimCrow's Mod folder %s is now a Mod folder": "RimCrow 的 Mod 文件夹 %s 已加入 Mod 文件夹",
+  "RimCrow's Mod folder %s was not added: %s": "RimCrow 的 Mod 文件夹 %s 未加入：%s",
+  "RimCrow's Mod folder %s becomes a Mod folder": "RimCrow 的 Mod 文件夹 %s 将加入 Mod 文件夹"
 }

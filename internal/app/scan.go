@@ -258,6 +258,9 @@ func (a *App) scanSources(srcs []*source.Source, o ScanOptions, gameID string) (
 		status := source.StatusOK
 		if st, err := os.Stat(s.Root); err != nil || !st.IsDir() {
 			status = source.StatusMissing
+			if s.Kind == source.Local && os.IsNotExist(err) && gameDataPresent(srcs, s) {
+				status = source.StatusOK // deleted with the game still there: empty (03 §4.1)
+			}
 		}
 		if status != s.Status {
 			s.Status = status
@@ -272,6 +275,19 @@ func (a *App) scanSources(srcs []*source.Source, o ScanOptions, gameID string) (
 		set.active = append(set.active, s)
 	}
 	return set, nil
+}
+
+// gameDataPresent reports whether the official source (Data) of local source s's game is
+// on disk: then a missing Mods folder was deleted, not taken away with its drive.
+func gameDataPresent(srcs []*source.Source, s *source.Source) bool {
+	for _, o := range srcs {
+		if o.Kind == source.Official && o.EnvID == s.EnvID && o.Status != source.StatusRetired {
+			if st, err := os.Stat(o.Root); err == nil && st.IsDir() {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // scanCollectOptions reads what scan.Collect reuses: the known locations, the previous
