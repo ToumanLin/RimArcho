@@ -461,18 +461,22 @@ const gKey = (m, g) => m.name + "|" + g.kind + "|" + (g.path || "");
 const visible = g => g.parts.filter(p => p.state !== "empty");
 const allParts = m => m.groups.flatMap(visible);
 // usable: what counts towards "N of M"; toggleable: what a box above turns on (a list
-// imported before only comes again when ticked on its own row)
-const toggleable = ps => ps.filter(p => p.state === "new");
-const usable = ps => ps.filter(p => p.state === "new" || (p.state === "listed" && M.on.has(p.id)));
+// imported before, or a profile whose Game Config was removed, only comes again when
+// ticked on its own row: 03 §6.4)
+const removedProfile = p => p.state === "new" && !p.default && String(p.part || "").startsWith("profile:");
+const comesAgain = p => p.state === "listed" || removedProfile(p);
+const toggleable = ps => ps.filter(p => p.state === "new" && !removedProfile(p));
+const usable = ps => ps.filter(p => (p.state === "new" && !removedProfile(p)) || (comesAgain(p) && M.on.has(p.id)));
 const picked = ps => usable(ps).filter(p => M.on.has(p.id)).length;
 const stateOf = ps => { const u = usable(ps), a = u.filter(p => M.on.has(p.id)).length; return a === 0 ? "" : a === u.length ? "checked" : "mixed"; };
 
 function pickLine(m) {
   const ps = allParts(m), tog = toggleable(ps), tOn = tog.filter(p => M.on.has(p.id)).length;
-  const again = ps.filter(p => p.state === "listed" && M.on.has(p.id)).length;
-  if (!tog.length && !again) return T("nothing new");
+  const lists = ps.filter(p => p.state === "listed" && M.on.has(p.id)).length;
+  const configs = ps.filter(p => removedProfile(p) && M.on.has(p.id)).length;
+  if (!tog.length && !lists && !configs) return T("nothing new");
   const first = tOn && tOn === tog.length ? (m.imported ? T("everything new") : T("everything")) : tOn ? Tf("%d of %d parts", tOn, tog.length) : "";
-  return [first, again ? T("lists again") + " " + again : ""].filter(Boolean).join(" + ") || T("nothing");
+  return [first, lists ? T("lists again") + " " + lists : "", configs ? T("profiles") + " " + configs : ""].filter(Boolean).join(" + ") || T("nothing");
 }
 // news: what changed since the manager was imported, for its row
 function news(m) {

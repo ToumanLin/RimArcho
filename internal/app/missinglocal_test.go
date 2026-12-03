@@ -42,3 +42,44 @@ func TestLocalFolderDeletedWithGamePresent(t *testing.T) {
 	sid = scanNow(t, e)
 	wantKinds(t, eventsOf(t, e, sid), map[string]int{identity.EvReappeared: 1})
 }
+
+// 03 §4.1: a Mods folder that is a link to a drive that is away, or a game folder gone
+// entirely, is missing, not deleted: nothing disappears.
+func TestLocalFolderAwayIsNotDeleted(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []string{"dangling link", "whole game gone"} {
+		t.Run(tc, func(t *testing.T) {
+			e := setup(t, false)
+			mods := filepath.Join(e.Game, "Mods")
+			if tc == "dangling link" {
+				target := filepath.Join(e.Root, "OtherDrive", "Mods")
+				e.Remove(mods)
+				e.MkdirAll(target)
+				e.Junction(mods, target)
+				mods = target
+			}
+			for i := 0; i < 2; i++ {
+				e.WriteMod(filepath.Join(mods, fmt.Sprintf("Local%d", i)), testkit.Sample(fmt.Sprintf("tester.l%d", i), fmt.Sprintf("Local %d", i)))
+			}
+			scanNow(t, e)
+			if tc == "dangling link" {
+				e.Remove(mods) // the link's target drive is away; the link stays
+			} else {
+				e.Move(e.Game, filepath.Join(e.Root, "gone"))
+			}
+			sid := scanNow(t, e)
+			wantKinds(t, eventsOf(t, e, sid), map[string]int{})
+			for i := 0; i < 2; i++ {
+				if m := one(t, e, fmt.Sprintf("Local %d", i)); m.Status != identity.Live {
+					t.Fatalf("%s %s", m.Name, m.Status)
+				}
+			}
+			srcs, _ := e.App.Store.AllSources()
+			for _, s := range srcs {
+				if s.Kind == source.Local && s.Status != source.StatusMissing {
+					t.Fatalf("local source %s, want missing", s.Status)
+				}
+			}
+		})
+	}
+}

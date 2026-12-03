@@ -436,3 +436,29 @@ for (const [path, want] of [["C:/RimSort/", "RimSort"], ["C:/RimSort", "RimSort"
   if (want) { assert.ok(!refused, "refused"); assert.ok(h.screen.querySelector(".xc-mrow.on")?.textContent.includes(want)); }
   else assert.ok(refused, "C:/Rim is not C:/Rim2");
 });
+
+test("a profile whose Game Config was removed comes again only when ticked on its own row (03 §6.4)", async () => {
+  const crow = () => [{ name: "RimCrow", groups: [{ kind: "configs", path: "C:/rc/data/mod_manager.db", parts: [
+    { id: "A", part: "profile:a", name: "Colony A", state: "new", new: 1 },
+    { id: "C", part: "profile:c", name: "Colony C", state: "new", default: true, new: 1 }] }] }];
+  const h = await setup({ ImportSurvey: async () => crow() });
+  await h.m.exchange();
+  await flush(); await flush();
+  h.screen.querySelector(".xc-mrow").onclick();
+  const pick = () => h.screen.querySelector(".xc-mrow .pick")?.textContent || "";
+  const ticked = (name) => h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes(name)).querySelectorAll("button")[0].classList.contains("on");
+  h.screen.querySelector(".xc-tn.lv1 .tw").onclick(); // unfold the profiles
+  assert.match(pick(), /everything/);
+  assert.ok(ticked("Colony C") && !ticked("Colony A"));
+  // the kind's box turns off, then on, what is new: never the removed profile
+  const kindBox = () => h.screen.querySelector(".xc-tn.lv1").querySelectorAll("button").find((b) => !b.classList.contains("tw"));
+  kindBox().onclick();
+  assert.ok(!ticked("Colony C") && !ticked("Colony A"));
+  kindBox().onclick();
+  assert.ok(ticked("Colony C") && !ticked("Colony A"));
+  assert.match(pick(), /everything/);
+  // ticked on its own row, it comes too
+  h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes("Colony A")).querySelectorAll("button")[0].onclick();
+  assert.ok(ticked("Colony A"));
+  assert.match(pick(), /everything \+ profiles 1/);
+});

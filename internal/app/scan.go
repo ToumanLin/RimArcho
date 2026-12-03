@@ -258,7 +258,7 @@ func (a *App) scanSources(srcs []*source.Source, o ScanOptions, gameID string) (
 		status := source.StatusOK
 		if st, err := os.Stat(s.Root); err != nil || !st.IsDir() {
 			status = source.StatusMissing
-			if s.Kind == source.Local && os.IsNotExist(err) && gameDataPresent(srcs, s) {
+			if s.Kind == source.Local && rootDeleted(s.Root) && gameDataPresent(srcs, s) {
 				status = source.StatusOK // deleted with the game still there: empty (03 §4.1)
 			}
 		}
@@ -275,6 +275,13 @@ func (a *App) scanSources(srcs []*source.Source, o ScanOptions, gameID string) (
 		set.active = append(set.active, s)
 	}
 	return set, nil
+}
+
+// rootDeleted reports whether root itself is gone. A link (junction, symbolic link) whose
+// target is away, such as an unplugged drive, is not deleted (03 §4.1).
+func rootDeleted(root string) bool {
+	_, err := os.Lstat(root)
+	return os.IsNotExist(err)
 }
 
 // gameDataPresent reports whether the official source (Data) of local source s's game is

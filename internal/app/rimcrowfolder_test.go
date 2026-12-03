@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -123,5 +124,82 @@ func TestRimCrowRemovedProfilePickedAgain(t *testing.T) {
 	}
 	if got, _ := e.App.Store.EnvByName("Crow"); got == nil || e.App.Store.CurrentPlanID(got.ID) == 0 {
 		t.Fatal("picking the profile did not import it again")
+	}
+}
+
+// 03 §6.4: a RimCrow Mod folder the player removed from the Mod folders is not brought back
+// by the next import, and the result says why.
+func TestRimCrowImportLeavesRemovedFolder(t *testing.T) {
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	db, game, mods := crowInstall(t, e, "")
+	if _, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db}); err != nil {
+		t.Fatal(err)
+	}
+	shared, _ := e.App.Store.SharedSources()
+	label := ""
+	for _, s := range shared {
+		if filepath.Clean(s.Root) == mods {
+			label = s.Label
+		}
+	}
+	e.MustRun("folder", "remove", "src:"+label)
+	// a second profile to import
+	user := filepath.Join(e.Root, "Crow data", "q")
+	e.WriteFile(filepath.Join(user, "Config", "ModsConfig.xml"), `<?xml version="1.0"?><ModsConfigData><version>1.6.4633 rev1261</version><activeMods><li>ludeon.rimworld</li></activeMods></ModsConfigData>`)
+	addCrowProfile(t, db, "q", "Second", game, user)
+	for _, dry := range []bool{true, false} {
+		rep, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db, DryRun: dry})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if rep.ModFolder != mods || rep.ModFolderSkipped != app.CrowFolderRemoved || rep.ModFolderAdded != "" {
+			t.Fatalf("dry %v: folder %q skipped %q added %q", dry, rep.ModFolder, rep.ModFolderSkipped, rep.ModFolderAdded)
+		}
+	}
+	shared, _ = e.App.Store.SharedSources()
+	for _, s := range shared {
+		if filepath.Clean(s.Root) == mods && s.Status != source.StatusRetired {
+			t.Fatalf("the removed folder came back as %s", s.Status)
+		}
+	}
+}
+
+// 03 §6.4: a dry run promises the folder only when the import can add it; a relative
+// --db still finds it.
+func TestRimCrowFolderPreviewRefusalAndRelativeDB(t *testing.T) {
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	// RimCrow's folder set to this game's own Mods: folder add refuses it
+	db, _, _ := crowInstall(t, e, filepath.Join(e.Game, "Mods"))
+	dry, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db, DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dry.ModFolder == "" || dry.ModFolderSkipped == "" {
+		t.Fatalf("preview promised a folder it cannot add: %q skipped %q", dry.ModFolder, dry.ModFolderSkipped)
+	}
+	e2 := loadoutEnv(t)
+	scanNow(t, e2)
+	db2, _, mods2 := crowInstall(t, e2, "")
+	t.Chdir(filepath.Dir(db2))
+	rel, err := e2.App.ImportRimCrow(app.RimCrowOptions{DB: filepath.Base(db2), DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if rel.ModFolder != mods2 {
+		t.Fatalf("relative --db: folder %q, want %q", rel.ModFolder, mods2)
+	}
+}
+
+func addCrowProfile(t *testing.T, db, id, name, game, user string) {
+	t.Helper()
+	d, err := sql.Open("sqlite", db)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer d.Close()
+	if _, err := d.Exec(`INSERT INTO gameprofile VALUES(?,?,?,?,'[]',0,1,0)`, id, name, game, user); err != nil {
+		t.Fatal(err)
 	}
 }

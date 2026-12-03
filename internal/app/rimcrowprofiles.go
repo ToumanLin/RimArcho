@@ -44,15 +44,50 @@ func crowModFolder(db string) string {
 	return filepath.Clean(dir)
 }
 
-// isModFolder reports whether dir is a Mod folder already (not one removed).
-func (a *App) isModFolder(dir string) (bool, error) {
+// CrowFolderRemoved is why RimCrow's Mod folder is not added: the player removed that
+// folder from the Mod folders, and an import does not bring it back.
+const CrowFolderRemoved = "removed from the Mod folders earlier; add it again in Settings › folders to use it"
+
+// previewCrowModFolder finds RimCrow's Mod folder beside db and decides whether the import
+// adds it: not when it is a Mod folder already (ModFolder ""), and not when the player
+// removed it or folder add would refuse it (ModFolderSkipped says why), so a dry run
+// promises only what the import does (03 §6.4).
+func (a *App) previewCrowModFolder(db string, rep *RimCrowReport) error {
+	if abs, err := filepath.Abs(db); err == nil {
+		db = abs
+	}
+	dir := crowModFolder(db)
+	if dir == "" {
+		return nil
+	}
 	shared, err := a.Store.SharedSources()
 	if err != nil {
-		return false, err
+		return err
 	}
-	return slices.ContainsFunc(shared, func(s *source.Source) bool {
-		return s.Status != source.StatusRetired && env.PathKey(s.Root) == env.PathKey(dir)
-	}), nil
+	removed := false
+	for _, s := range shared {
+		if env.PathKey(s.Root) != env.PathKey(dir) {
+			continue
+		}
+		if s.Status != source.StatusRetired {
+			return nil // a Mod folder already: nothing to add
+		}
+		removed = true
+	}
+	rep.ModFolder = dir
+	switch {
+	case removed:
+		rep.ModFolderSkipped = CrowFolderRemoved
+	default:
+		if err := a.checkRoots(dir); err != nil {
+			rep.ModFolderSkipped = err.Error()
+		} else if o, err := a.overlapping(dir, nil); err != nil {
+			return err
+		} else if o != nil {
+			rep.ModFolderSkipped = fmt.Sprintf("%s overlaps src:%s (%s); mod folders must not contain each other", dir, o.Label, o.Root)
+		}
+	}
+	return nil
 }
 
 // CrowProfileRemoved is the status of a profile whose imported Game Config the player
@@ -113,20 +148,15 @@ func (a *App) importCrowProfiles(db *sql.DB, opt RimCrowOptions, rep *RimCrowRep
 	}
 	ready := slices.ContainsFunc(rep.Profiles, func(p RCProfile) bool { return p.Status == "ready" })
 	if ready {
-		rep.ModFolder = crowModFolder(opt.DB)
-		if rep.ModFolder != "" {
-			if known, err := a.isModFolder(rep.ModFolder); err != nil {
-				return err
-			} else if known {
-				rep.ModFolder = "" // nothing to add
-			}
+		if err := a.previewCrowModFolder(opt.DB, rep); err != nil {
+			return err
 		}
 	}
 	if opt.DryRun {
 		return nil
 	}
 	scanned := map[string]bool{}
-	if rep.ModFolder != "" {
+	if rep.ModFolder != "" && rep.ModFolderSkipped == "" {
 		ch, err := a.folderAdd(source.Extra, rep.ModFolder)
 		switch {
 		case err != nil:

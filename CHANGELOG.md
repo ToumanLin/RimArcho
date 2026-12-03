@@ -4,9 +4,9 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **Fixed: local Mods stayed in the Mod library after you deleted the game's whole `Mods` folder.** RimArcho took the missing folder for an unplugged drive and kept its Mods as they were, for good. When the game's `Data` is still there, a rescan now counts the Mods as removed (Updates lists them; lists show them missing), and a Mod put back returns as itself. A game folder that is gone entirely is still left alone.
-- **Importing RimCrow profiles now adds RimCrow's own Mod folder** (its "manager download" folder, by default `mods` beside RimCrow) as a Mod folder, so the imported lists find the Mods kept there instead of showing them not installed. The preview and `archo import rimcrow` (`mod-folder`) say so.
-- A RimCrow profile whose Game Config you removed can be brought over again: on the Import page its row is offered unticked; tick it. Importing everything still leaves it out.
+- **Fixed: local Mods stayed in the Mod library after you deleted the game's whole `Mods` folder.** RimArcho took the missing folder for an unplugged drive and kept its Mods as they were, for good. When the game's `Data` is still there, a rescan now counts the Mods as removed (Updates lists them; lists show them missing), and a Mod put back returns as itself. A game folder that is gone entirely, or a `Mods` link whose drive is away, is still left alone.
+- **Importing RimCrow profiles now adds RimCrow's own Mod folder** (its "manager download" folder, by default `mods` beside RimCrow) as a Mod folder, so the imported lists find the Mods kept there instead of showing them not installed. The preview and `archo import rimcrow` (`mod-folder`) say so, or why it is not added; a folder you removed from the Mod folders stays removed.
+- A RimCrow profile whose Game Config you removed can be brought over again: on the Import page its row is offered unticked; tick that row. Importing everything, or the profiles' box, still leaves it out.
 
 - Fixed: measuring a list's memory could fail with "database is locked" on a slow PC when a check was saving its results at the same time; the measurement was thrown away. Saving the estimate now waits longer for the check.
 - Fixed: `archo test run` (and MCP `test_run`) that timed out could give a last log line and phase up to half a second old: what the game logged after the last look at the log. The log is now read once more after the game is stopped.

@@ -151,7 +151,7 @@ type folderCand struct {
 // counting what it saw in st; it returns order with the new real paths appended.
 func listSource(si int, s *source.Source, st *SourceStats, groups map[string][]folderCand, order []string) []string {
 	if s.Kind == source.Local {
-		if _, err := os.Stat(s.Root); os.IsNotExist(err) {
+		if _, err := os.Lstat(s.Root); os.IsNotExist(err) {
 			return order // a game's deleted Mods folder holds nothing (03 §4.1)
 		}
 	}

@@ -102,5 +102,6 @@
   "installation %s running, Game Config unknown": "ゲームフォルダー %s が実行中です。ゲーム構成は不明です",
   "RimCrow's Mod folder %s is now a Mod folder": "RimCrow の Mod フォルダー %s を Mod フォルダーに追加しました",
   "RimCrow's Mod folder %s was not added: %s": "RimCrow の Mod フォルダー %s は追加されませんでした：%s",
-  "RimCrow's Mod folder %s becomes a Mod folder": "RimCrow の Mod フォルダー %s を Mod フォルダーに追加します"
+  "RimCrow's Mod folder %s becomes a Mod folder": "RimCrow の Mod フォルダー %s を Mod フォルダーに追加します",
+  "removed from the Mod folders earlier; add it again in Settings › folders to use it": "以前 Mod フォルダーから外されています。使うには 設定 › フォルダー で追加し直してください"
 }
