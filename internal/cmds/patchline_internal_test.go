@@ -20,3 +20,20 @@ func TestPatchLineTooSlow(t *testing.T) {
 		t.Fatalf("own class: %q", l)
 	}
 }
+
+// A replayed hint never carries a confirmation (main-session review of V2 #4): an ambiguous
+// reference given to a destructive command with --yes or --force comes back as the dry run,
+// so an agent that runs the hint confirms nothing it did not see.
+func TestWithRefDropsConfirmation(t *testing.T) {
+	cmd := &Command{Name: "uninstall"}
+	for argv, want := range map[string]string{
+		"dup --yes":              "archo uninstall #a",
+		"--yes=true dup --force": "archo uninstall #a",
+		"--mod=dup --json":       "archo uninstall --mod=#a --json",
+		"--mod dup":              "archo uninstall --mod #a",
+	} {
+		if got := withRef(cmd, strings.Fields(argv), "dup", "#a"); got != want {
+			t.Errorf("%q: %q, want %q", argv, got, want)
+		}
+	}
+}

@@ -231,3 +231,27 @@ func TestNeedsMemoryLastRunLine(t *testing.T) {
 		t.Fatalf("a run of another size is shown:\n%s", s)
 	}
 }
+
+// A severe shortage is an item under cannot start whose text already has the "Last run"
+// sentence (view.MemoryNeed): the muted line under the memory line is left out then, so it
+// shows once (main-session review).
+func TestNeedsMemoryLastRunOnce(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	m := direct(t, e, 160, 40)
+	press(m, "@")
+	m.prob.reading, m.analyzing = false, false
+	run := &app.LastRunMemory{SameCount: true, Menu: &logs.MemorySample{WorkingSet: 5 << 30}}
+	c := app.MemoryAssessment{RAMSeverity: "severe", VRAMSeverity: "ok", LastRun: run, Estimated: true}
+	it := view.MemoryNeed(c, 1)
+	it.ID = "mem"
+	m.setNeeds(&view.Needs{Memory: &c, Count: 1, Items: []view.Need{it}})
+	want := view.LastRunMemoryText(run)
+	if !strings.Contains(it.Text+it.Why, want) {
+		t.Fatalf("the item has no last run: %+v", it)
+	}
+	s := ansi.Strip(strings.Join(m.needLines(30), "\n"))
+	if n := strings.Count(s, want); n > 1 {
+		t.Fatalf("the last run is shown %d times:\n%s", n, s)
+	}
+}

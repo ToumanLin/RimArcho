@@ -69,9 +69,14 @@ type LogCluster struct {
 	// providerOff: a missing reference whose def an installed mod defines but is not
 	// enabled. That mod is the reason, not a patcher on the stack (06 §3).
 	providerOff bool
-	// providerOn: a missing type that an enabled mod defines. A prefix, postfix or finalizer
-	// on the loader did not hide it; those patchers are listed (demoteLoaderPatchers, 06 §3).
-	providerOn bool
+	// typeProvided: each missing type the message names → whether an enabled mod defines
+	// it (not shadowed); providers: those mods. When every missing type has one, a patch
+	// that only wraps a loader caller did not hide it (demoteLoaderPatchers, 06 §3).
+	typeProvided map[string]bool
+	providers    map[string]bool
+	// wrapEv: Harmony evidence of a wrap that cannot lose a type: a postfix or finalizer,
+	// or a void prefix, on a def-loader method that calls the type lookup (loaderCaller).
+	wrapEv map[string]bool
 	// missingTypes: types the log reports missing that no installed mod defines; the XML
 	// naming them is searched for (refQuery.class, 06 §2).
 	missingTypes []string
@@ -1247,6 +1252,12 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 		}
 		t := m[1] + m[2] + m[3]
 		ids := cx.types(t)
+		if lc.typeProvided == nil {
+			lc.typeProvided, lc.providers = map[string]bool{}, map[string]bool{}
+		}
+		if _, seen := lc.typeProvided[t]; !seen {
+			lc.typeProvided[t] = false
+		}
 		if len(ids) == 0 && !slices.Contains(lc.missingTypes, t) {
 			lc.missingTypes = append(lc.missingTypes, t)
 			if near := cx.nearTypes(t); len(near) > 0 {
@@ -1263,7 +1274,7 @@ func (cx *attrCtx) typeRules(lc *LogCluster) {
 				lc.next("archo mod " + ix.Ref(sh))
 			} else {
 				lc.add(id, RoleMentioned, "provides type "+t+" and is enabled (a version mismatch?)")
-				lc.providerOn = true
+				lc.typeProvided[t], lc.providers[id] = true, true
 			}
 		}
 	}
@@ -1275,39 +1286,93 @@ const monitorPatchWhy = "Archo Monitor's own tracking patch: it records what loa
 // loaderPatchWhy is the evidence a loader patcher gets when it is listed (06 §3).
 const loaderPatchWhy = "a patch on the loader; the missing type comes from an enabled Mod"
 
+// monitorFrames reports a stack with a frame of Archo Monitor's own code (its patch method
+// threw, or code it called): then its patch lines are evidence like any mod's.
+func monitorFrames(e *logs.Entry) bool {
+	for _, fr := range e.Frames {
+		if strings.HasPrefix(fr.Type, "ArchoMonitor.") {
+			return true
+		}
+	}
+	return false
+}
+
 // monitorPatch reports a patch line of RimArcho's own monitor (19 §6), by Harmony ID or by
 // its patch class's namespace.
 func monitorPatch(p logs.Patch) bool {
 	return strings.HasPrefix(strings.ToLower(p.Owner), MonitorPackage) || strings.HasPrefix(p.PatchType, "ArchoMonitor.")
 }
 
-// demoteLoaderPatchers lists the patchers of a missing type that an enabled mod defines,
-// when all their evidence is a prefix, postfix or finalizer line or the companion's "patches
-// code or defs in this error": wrapping the loader does not lose a type, so they are not
-// candidates (VM round 2026-12-02: Dubs Bad Hygiene and Vanilla Expanded Framework were
-// blamed for Storefront's and Alpha Animals' types). A transpiler rewrites the loader's code
-// and stays a patcher (06 §3).
+// loaderCaller reports a def-loader method above the type lookup: the game's XML loading
+// (DirectXmlToObject, DirectXmlToObjectNew, DirectXmlLoader, LoadedModManager,
+// XmlInheritance, PlayDataLoader), not a method that resolves types itself (GenTypes,
+// ParseHelper, a method named …Type…), where a postfix can change the result.
+func loaderCaller(target string) bool {
+	if strings.Contains(target, "Type") {
+		return false
+	}
+	for _, p := range []string{"Verse.DirectXmlToObject.", "Verse.DirectXmlToObjectNew.", "Verse.DirectXmlLoader.", "Verse.LoadedModManager.", "Verse.XmlInheritance.", "Verse.PlayDataLoader."} {
+		if strings.HasPrefix(target, p) {
+			return true
+		}
+	}
+	return false
+}
+
+// cannotSkip reports a patch line that cannot keep the original from running: a postfix or
+// a finalizer, or a prefix the line shows returns void. A bool prefix can skip the loader,
+// and a line without a return type (older Harmony) might: both stay patcher.
+func cannotSkip(p logs.Patch) bool {
+	switch p.Kind {
+	case "postfix", "finalizer":
+		return true
+	case "prefix":
+		_, rest, ok := strings.Cut(p.Text, p.Owner+":")
+		f := strings.Fields(rest)
+		return ok && len(f) > 1 && (f[0] == "Void" || f[0] == "System.Void")
+	}
+	return false
+}
+
+// demoteLoaderPatchers lists the patchers of missing types that enabled mods define, when
+// their evidence is only wraps that cannot lose a type (wrapEv), with at most the
+// companion's "patches code or defs in this error" beside them, which names no method
+// (VM round 2026-12-02: Dubs Bad Hygiene blamed for Storefront's types). A cluster with a
+// missing type no enabled mod defines keeps them: they may be all there is. A provider
+// that also wraps the loader goes back to mentioned, never below it. A transpiler, a bool
+// prefix and a patch on the type lookup itself stay patcher (06 §3).
 func demoteLoaderPatchers(lc *LogCluster) {
-	if !lc.providerOn {
+	if len(lc.typeProvided) == 0 || len(lc.wrapEv) == 0 {
 		return
+	}
+	for _, ok := range lc.typeProvided {
+		if !ok {
+			return
+		}
 	}
 	for _, at := range lc.Attr {
 		if at.Role != RolePatcher {
 			continue
 		}
-		wraps := true
+		wraps, other := 0, false
 		for _, ev := range at.Evidence {
-			harmony := strings.HasPrefix(ev, "log harmony:") &&
-				(strings.Contains(ev, "#prefix ") || strings.Contains(ev, "#postfix ") || strings.Contains(ev, "#finalizer "))
-			if !harmony && !strings.HasSuffix(ev, ": patches code or defs in this error") {
-				wraps = false
-				break
+			switch {
+			case lc.wrapEv[ev]:
+				wraps++
+			case strings.HasSuffix(ev, ": patches code or defs in this error"):
+			case lc.providers[at.Instance] && (strings.HasPrefix(ev, "provides type ") || strings.HasPrefix(ev, "log message names type ")):
+			default:
+				other = true
 			}
 		}
-		if wraps {
-			at.Role = RoleListed
-			at.Evidence = append(at.Evidence, loaderPatchWhy)
+		if wraps == 0 || other {
+			continue
 		}
+		at.Role = RoleListed
+		if lc.providers[at.Instance] {
+			at.Role = RoleMentioned
+		}
+		at.Evidence = append(at.Evidence, loaderPatchWhy)
 	}
 }
 
@@ -1329,6 +1394,12 @@ func (cx *attrCtx) frameRules(lc *LogCluster) (hot bool) {
 			continue
 		}
 		ids := cx.types(fr.Type)
+		if len(ids) == 0 && strings.HasPrefix(fr.Type, "ArchoMonitor.") {
+			// Archo Monitor's own code, also when its DLL was not analysed
+			for _, m := range cx.byPkg[MonitorPackage] {
+				ids = append(ids, m.ID)
+			}
+		}
 		if lib := cx.library(fr.Type); lib != "" {
 			for _, id := range ids {
 				lc.add(id, RoleMentioned, fmt.Sprintf("log frame %d %s (library %s, shipped by %d enabled mods)", i+1, target, lib, len(ids)))
@@ -1357,9 +1428,10 @@ func (cx *attrCtx) harmonyLine(lc *LogCluster, i int, target string, p logs.Patc
 	dynamic, listed := false, len(ids) > 0
 	for _, id := range ids {
 		ev := fmt.Sprintf("log harmony:%s#%s %q (%s)", target, p.Kind, "- "+strings.ToUpper(p.Kind)+" "+p.Owner, via)
-		if monitorPatch(p) {
+		if monitorPatch(p) && !monitorFrames(lc.First) {
 			// RimArcho's own monitor: XmlTracker's prefix and finalizer on the def loader are in
-			// every load error's stack, and only record what loads (VM round 2026-12-02).
+			// every load error's stack, and only record what loads (VM round 2026-12-02). When
+			// its own code is in the stack, it is attributed like any other mod.
 			lc.add(id, RoleListed, ev+"; "+monitorPatchWhy)
 			continue
 		}
@@ -1368,6 +1440,12 @@ func (cx *attrCtx) harmonyLine(lc *LogCluster, i int, target string, p logs.Patc
 		} else {
 			lc.add(id, RolePatcher, ev)
 			listed = false
+			if loaderCaller(target) && cannotSkip(p) {
+				if lc.wrapEv == nil {
+					lc.wrapEv = map[string]bool{}
+				}
+				lc.wrapEv[ev] = true
+			}
 		}
 		if cx.dynamicPatch(id, p.PatchType) {
 			// TargetMethod() the analysis could not read: --target finds no row (MCP eval h4).

@@ -93,11 +93,21 @@ func ambiguousDoc(ap *app.App, amb *app.Ambiguous, cmd *Command, argv []string) 
 	return d
 }
 
+// confirmFlags are the flags that confirm a change (--yes, --force): a replayed hint leaves
+// them out, so it is the dry run or the question, never a pre-confirmed change.
+var confirmFlags = map[string]bool{"yes": true, "force": true}
+
 // withRef is "archo <cmd> <argv>" with every argument equal to ref (or a --flag=ref value)
-// replaced by to; "archo mod <to>" when none is.
+// replaced by to and the confirmation flags left out; "archo mod <to>" when none is.
 func withRef(cmd *Command, argv []string, ref, to string) string {
 	out, hit := []string{"archo", cmd.Name}, false
 	for _, a := range argv {
+		if name, ok := strings.CutPrefix(a, "--"); ok {
+			name, _, _ = strings.Cut(name, "=")
+			if confirmFlags[name] {
+				continue
+			}
+		}
 		switch {
 		case a == ref:
 			a, hit = to, true
