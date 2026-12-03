@@ -28,24 +28,34 @@ func TestSortWaitsForAnotherWriter(t *testing.T) {
 	if _, err := tx.Exec(`CREATE TABLE IF NOT EXISTS hold_writer(x)`); err != nil {
 		t.Fatal(err)
 	}
-	const hold = 5500 * time.Millisecond
-	go func() { time.Sleep(hold); tx.Rollback() }()
-	start := time.Now()
+	// The writer lets go once the window was told the sort waits (or after 30 s): a fixed
+	// hold raced the sort's own work under the race detector, which sometimes reached its
+	// write late enough to find the database free.
+	waited := make(chan bool, 1)
+	go func() {
+		defer tx.Rollback()
+		limit := time.After(30 * time.Second)
+		for {
+			select {
+			case ev := <-events:
+				if strings.HasPrefix(ev, "launch-wait ") && strings.Contains(ev, "finish saving") {
+					waited <- true
+					return
+				}
+			case <-limit:
+				waited <- false
+				return
+			}
+		}
+	}()
 	o, err := api.Run(view.ListSort)
-	took := time.Since(start)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(o.Refused) != 0 || !o.Undo || took < hold {
-		t.Fatalf("after %v: %+v", took, o)
-	}
-	waited := false
-	for len(events) > 0 {
-		if ev := <-events; strings.HasPrefix(ev, "launch-wait ") && strings.Contains(ev, "finish saving") {
-			waited = true
-		}
-	}
-	if !waited {
+	if !<-waited {
 		t.Fatal("the window was not told the sort waits for another writer")
+	}
+	if len(o.Refused) != 0 || !o.Undo {
+		t.Fatalf("%+v", o)
 	}
 }

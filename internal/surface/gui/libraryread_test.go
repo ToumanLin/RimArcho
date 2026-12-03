@@ -39,7 +39,7 @@ func awaitInventory(t *testing.T, started <-chan struct{}) {
 	t.Helper()
 	select {
 	case <-started:
-	case <-time.After(5 * time.Second):
+	case <-time.After(30 * time.Second): // a bound, not a measure: the race detector is slow
 		t.Fatal("reader did not start")
 	}
 }

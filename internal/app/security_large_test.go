@@ -120,7 +120,7 @@ func TestSecurityScanDoesNotHoldTheCheck(t *testing.T) {
 	if err := os.RemoveAll(filepath.Join(e.Home, "cache", "security")); err != nil {
 		t.Fatal(err)
 	}
-	undo := app.SlowSecurityScan(time.Second, 100*time.Millisecond) // reading all: 3 s with 4 workers
+	undo := app.SlowSecurityScan(2*time.Second, 100*time.Millisecond) // reading all: 6 s with 4 workers
 	var lines []string
 	t0 := time.Now()
 	_, err = e.App.Analyze(func(s string) { lines = append(lines, s) })
@@ -129,7 +129,7 @@ func TestSecurityScanDoesNotHoldTheCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if took >= 3*time.Second {
+	if took >= 6*time.Second { // the analysis alone takes 2-3 s under the race detector
 		t.Fatalf("the check took %v: it waited for the security scan", took)
 	}
 	unread := func() int {
