@@ -67,7 +67,8 @@ func TestOpLogSubscribe(t *testing.T) {
 	if err != nil || len(subs) != 2 {
 		t.Fatalf("subscriptions %+v %v", subs, err)
 	}
-	if _, err := e.App.UpdateSubscriptions([]string{subs[0].Ref, subs[1].Ref}, false); err != nil {
+	// --all: no references asked, the row still counts what was selected
+	if _, err := e.App.UpdateSubscriptions(nil, false); err != nil {
 		t.Fatal(err)
 	}
 	u := findOp(opRows(t, e), oplog.SubscriptionUpdate, "")

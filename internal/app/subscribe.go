@@ -417,7 +417,14 @@ func (a *App) UpdateSubscriptionsWith(refs []string, dryRun bool, calls BatchCal
 		return u.op, u.previewGit(gitDry)
 	}
 	// Registered before the refresh below, so the row sees its error too (13 §1.3).
-	h := a.subscribeLog(oplog.SubscriptionUpdate, refs)
+	// --all asks with no references: the row names what was selected instead of "0 mods"
+	asked := refs
+	if len(asked) == 0 {
+		for _, s := range ss {
+			asked = append(asked, s.Ref)
+		}
+	}
+	h := a.subscribeLog(oplog.SubscriptionUpdate, asked)
 	defer func() { a.endSubscribe(h, oplog.SubscriptionUpdate, u.op, updateErr) }()
 	// Git failures still prevent later work. Skipped download-page subscriptions
 	// do not split SteamCMD groups; only Git updates are ordering barriers.
