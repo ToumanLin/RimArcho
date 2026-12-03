@@ -748,6 +748,7 @@
   "the window is closing": "окно закрывается",
   "RimArcho is preparing a launch. Try editing the list again after the launch finishes.": "RimArcho готовит запуск. Попробуйте изменить список снова после завершения запуска.",
   "the open list or Game Config changed. Review the list and try again.": "открытый список или конфигурация игры изменились. Проверьте список и попробуйте снова.",
+  "the history changed; review it and try again": "история изменилась; проверьте её и попробуйте снова",
   "this answer cannot be undone with u": "этот ответ нельзя отменить через u",
   "this copy is already listed independently or is no longer available": "эта копия уже показана отдельно или больше недоступна",
   "this list": "этот список",

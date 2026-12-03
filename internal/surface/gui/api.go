@@ -65,7 +65,9 @@ type API struct {
 	indexRead       logReader
 	detailRead      logReader
 	board           *view.Board
-	slowCheck       string // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
+	historyShown    []view.HistItem // the history rows History last sent; guarded by mu
+	historyPlan     int64           // the plan whose rows historyShown are
+	slowCheck       string          // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
 	boardAt         string
 	needs           *view.Needs
 	needsAt         string // the database state the needs were built at
@@ -766,7 +768,19 @@ func (s *API) History() ([]view.HistItem, error) {
 	if s.board == nil || s.board.St == nil {
 		return nil, nil
 	}
-	return view.HistoryItems(s.a, s.board.St)
+	items, err := view.HistoryItems(s.a, s.board.St)
+	s.adoptHistoryLocked(items, s.board)
+	return items, err
+}
+
+// adoptHistoryLocked records the history rows sent to the page with the board they were
+// read with: HistoryGo maps a clicked row to its step (07 §3.3). Every path that sends rows
+// (History, the workspace read, a Game Config or list switch) records them.
+func (s *API) adoptHistoryLocked(rows []view.HistItem, b *view.Board) {
+	s.historyShown, s.historyPlan = rows, 0
+	if b != nil && b.St != nil && b.St.Plan != nil {
+		s.historyPlan = b.St.Plan.ID
+	}
 }
 
 // HistoryGo moves through the unsaved steps (n > 0 undoes n, n < 0 redoes -n) or, with
@@ -787,11 +801,33 @@ func (s *API) HistoryGo(steps, version int) (*view.Result, error) {
 		}
 		return &view.Result{Text: view.Tf("back at v%d (unsaved)", version), Undo: true}, nil
 	}
-	r, err := s.a.StepTo(steps)
+	// The page sends the row's relative steps; the row it showed names the step itself,
+	// so a stack changed since (another window, the CLI) never lands one off (07 §3.3).
+	// Without such a row (rows of another list, or none sent) the page reads them again.
+	var r *app.EditResult
+	if h := s.shownStepLocked(steps); h != nil {
+		r, err = s.a.StepToID(h.Step, h.Kind == "redo")
+	} else {
+		err = app.ErrHistoryChanged
+	}
 	if err != nil {
-		return nil, err
+		return nil, errors.New(view.Humanize(nil, err.Error()))
 	}
 	return &view.Result{Text: view.Tf("%d changes", len(r.Changes))}, nil
+}
+
+// shownStepLocked is the redo/undo row that steps reaches among the rows History last sent
+// for the list the edit goes to (nil: none, or rows of another list).
+func (s *API) shownStepLocked(steps int) *view.HistItem {
+	if st := s.boardState(); st == nil || st.Plan == nil || st.Plan.ID != s.historyPlan {
+		return nil
+	}
+	for i, h := range s.historyShown {
+		if (h.Kind == "undo" || h.Kind == "redo") && h.Steps == steps && h.Step != 0 {
+			return &s.historyShown[i]
+		}
+	}
+	return nil
 }
 
 // Live reports the running game and the errors its log gained (16 §2.1); the page asks

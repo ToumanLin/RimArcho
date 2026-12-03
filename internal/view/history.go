@@ -13,10 +13,13 @@ import (
 
 // HistItem is one row of the history area.
 type HistItem struct {
-	Kind    string `json:"kind"` // "redo", "now", "undo", "version"
-	Text    string `json:"text"`
-	Steps   int    `json:"steps,omitempty"`   // redo/undo: StepTo(Steps) goes there
-	Version int    `json:"version,omitempty"` // version: loadout checkout v<n>
+	Kind  string `json:"kind"` // "redo", "now", "undo", "version"
+	Text  string `json:"text"`
+	Steps int    `json:"steps,omitempty"` // redo/undo: StepTo(Steps) goes there
+	// Step is the redo/undo row's ID: StepToID(Step, Kind == "redo") goes there even when
+	// the stacks changed since the rows were read (07 §3.3).
+	Step    int64 `json:"step,omitempty"`
+	Version int   `json:"version,omitempty"` // version: loadout checkout v<n>
 }
 
 // HistoryItems lists the redo steps (furthest first), now, the undo steps (latest first),
@@ -28,7 +31,7 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 	}
 	var out []HistItem
 	for i := len(h.Redo) - 1; i >= 0; i-- {
-		out = append(out, HistItem{Kind: "redo", Text: StepText(st, h.Redo[i]), Steps: h.Redo[i].Steps})
+		out = append(out, HistItem{Kind: "redo", Text: StepText(st, h.Redo[i]), Steps: h.Redo[i].Steps, Step: h.Redo[i].ID})
 	}
 	now := T("now  same as the game")
 	if n := len(st.Changes()); n > 0 {
@@ -36,7 +39,7 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 	}
 	out = append(out, HistItem{Kind: "now", Text: now})
 	for _, s := range h.Undo {
-		out = append(out, HistItem{Kind: "undo", Text: StepText(st, s), Steps: s.Steps})
+		out = append(out, HistItem{Kind: "undo", Text: StepText(st, s), Steps: s.Steps, Step: s.ID})
 	}
 	for i, v := range h.Versions {
 		if i == 20 {

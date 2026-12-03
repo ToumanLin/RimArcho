@@ -47,6 +47,9 @@ type LoadoutState struct {
 	// keepWorkshopLinks: a save while the game runs keeps the Workshop links it may have
 	// started with, adding none (09 §3).
 	keepWorkshopLinks bool
+	// savedInRun: a save while a game whose data folder is this list's runs (06 §4): the
+	// write is marked, so that run's log stays with its launch.
+	savedInRun bool
 	// op: this write's operation-log state (13 §1.3): the parent row (a launch) and whether
 	// anything was changed yet. Never carried by the cached copy.
 	op *opWrite
@@ -1175,6 +1178,7 @@ func (a *App) SaveWith(dryRun, move bool) (*SaveResult, error) {
 	if g, _ := a.GameRunning(); g != nil {
 		st.keepWorkshopLinks = true
 	}
+	st.savedInRun = !dryRun && a.gameRunsIn(st.Ix.Env.UserDataRoot)
 	r, err := a.writeGame(st, dryRun, false, move)
 	if err != nil {
 		return nil, err
@@ -1321,7 +1325,7 @@ func (a *App) writeDuplicates(st *LoadoutState, copies []ModsCopy, dups []Duplic
 		if err != nil {
 			return dupWrite{done: true}, err
 		}
-		st2.workshopLinks, st2.keepWorkshopLinks, st2.op = st.workshopLinks, st.keepWorkshopLinks, st.op
+		st2.workshopLinks, st2.keepWorkshopLinks, st2.savedInRun, st2.op = st.workshopLinks, st.keepWorkshopLinks, st.savedInRun, st.op
 		r, err := a.writeGameOnce(st2, false, launch, false)
 		if r != nil {
 			r.Moved = de.Moves
@@ -1448,6 +1452,9 @@ func (a *App) recordGameWrite(st *LoadoutState, r *SaveResult, data []byte, cred
 	h := loadout.Hash(data)
 	if err := a.Store.SetModsConfigStateAt(e.UserDataRoot, &store.ModsConfigState{Written: h, Seen: h, WrittenAt: now,
 		WriterPlan: st.Plan.ID, WriterVersion: n, WriterEnv: e.ID}); err != nil {
+		return err
+	}
+	if err := a.markWriteInRun(e.UserDataRoot, now, st.savedInRun); err != nil {
 		return err
 	}
 	if credit {

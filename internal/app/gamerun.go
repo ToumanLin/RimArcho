@@ -175,10 +175,38 @@ func (a *App) RunningGame() (*RunningGame, error) {
 }
 
 func (a *App) runningGame(probe func(string) *GameRun) (*RunningGame, error) {
+	gs, err := a.runningGames(probe, true)
+	if err != nil || len(gs) == 0 {
+		return nil, err
+	}
+	return gs[0], nil
+}
+
+// gameRunsIn reports whether a game whose data folder is root runs now, in any
+// environment: a save then does not change what that run plays (06 §4). A run whose data
+// folder is not known counts, which keeps its log with its launch.
+func (a *App) gameRunsIn(root string) bool {
+	gs, err := a.runningGames(a.probe(), false)
+	if err != nil {
+		return false
+	}
+	for _, g := range gs {
+		if g.UnknownEnv && !g.Run.ArgsKnown || g.What.UserData != "" && samePath(g.What.UserData, root) {
+			return true
+		}
+	}
+	return false
+}
+
+// runningGames lists the running games, the current environment's first; first stops at
+// the first one found.
+func (a *App) runningGames(probe func(string) *GameRun, first bool) ([]*RunningGame, error) {
 	envs, err := a.Store.Envs()
 	if err != nil {
 		return nil, err
 	}
+	var out []*RunningGame
+	probed := map[string]bool{}
 	if cur, err := a.Env(); err == nil {
 		for i, e := range envs {
 			if e.ID == cur.ID {
@@ -188,6 +216,11 @@ func (a *App) runningGame(probe func(string) *GameRun) (*RunningGame, error) {
 		}
 	}
 	for _, e := range envs {
+		key := env.PathKey(e.GameRoot)
+		if probed[key] {
+			continue
+		}
+		probed[key] = true
 		if r := probe(e.GameRoot); r != nil {
 			g := &RunningGame{Env: e, Run: r, UnknownEnv: true}
 			var siblings []*env.Environment
@@ -238,10 +271,12 @@ func (a *App) runningGame(probe func(string) *GameRun) (*RunningGame, error) {
 			if g.UnknownEnv {
 				g.What.Plan, g.What.Pack = "", ""
 			}
-			return g, nil
+			if out = append(out, g); first {
+				return out, nil
+			}
 		}
 	}
-	return nil, nil
+	return out, nil
 }
 
 // checkNoGame refuses while any environment's game runs (09 §1).
