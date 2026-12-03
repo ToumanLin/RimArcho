@@ -14,18 +14,18 @@ const info = (description = "old", refreshing = true, error = "") => ({
 async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
-  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [];
+  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], scanned = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const guide = await loadModules("./guide.js", {
     "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
     "./state.js": { S, $: () => screen, el, api: {
-      GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
+      GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true }), GuideChoicesDone: async (names) => { if (names.length) writes.push("choices"); },
+      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true }), GuideChoicesDone: async (names) => { choicesDone.push([...names]); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
-      GameConfigLists: async () => [],
+      GameConfigLists: async () => [], GuideDownload: async () => { writes.push("download"); return true; },
       ManagedFolder: async () => folder, FolderSpace: async (path) => space(path), ChooseManagedFolder: async (path) => { chosen.push(path); writes.push("folder"); },
       // as view.GameAt: the version's first name not among the environments or pending
       GuideGame: async (path, pending) => {
@@ -52,7 +52,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
   if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
   return {
-    ui, screen, S, timers, delays, guide, chosen, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choosePath: (value) => pathEditor.done(value),
+    ui, screen, S, timers, delays, guide, chosen, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, scanned, choosePath: (value) => pathEditor.done(value),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -440,4 +440,75 @@ test("after the scan the first run hands over to Import, which ends the guide", 
   await h.ui.afterImport(""); await flush();
   assert.deepEqual(h.went, ["import:first", "home"]);
   assert.ok(!h.S.firstRun, "the sidebar fills in");
+});
+
+// The download way out of "found" (16 §2.15): once the downloaded game is added and read,
+// step 2's back returns to "found" with a way on, not to the finished download with no
+// button (state review 2026-12-02).
+test("back from reading a downloaded game returns to found, with next", async () => {
+  let got = false;
+  const h = await setup({ found: () => got ? { games: [{ name: "1.6", game: "D:\Games\RimWorld", version: "1.6.4871", source: "started directly", env: "1.6" }], managers: [], libraries: 1, folders: [] } : null });
+  h.respond(info("fresh", false));
+  h.tile("download a version").onclick(); await flush();
+  await h.button("download and add").onclick(); await flush();
+  got = true;
+  h.guide.downloadEvent({ end: true, ok: true, env: "1.6" }); await flush();
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
+  h.button("back").onclick(); await flush();
+  assert.match(h.screen.querySelector(".st.cur").textContent, /found/);
+  assert.ok(h.button("next"), "found has a way on: " + h.screen.textContent);
+  assert.ok(h.screen.querySelector(".game.used"), "the downloaded game shows as added");
+  await h.button("next").onclick(); await flush();
+  assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
+});
+
+// Back to "found" and a second game added: both are the guide's games, so step 2's next
+// takes Archo Monitor out of both games' lists; only the new game is read (state review).
+test("a game added after going back joins the games added, and only it is read", async () => {
+  const h = await setup({ found: two() });
+  const second = h.screen.querySelectorAll(".game")[1].querySelector("input");
+  second.checked = false; second.onchange(); await flush();
+  await h.button("add and read Mods").onclick(); await flush();
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  h.button("back").onclick(); await flush();
+  const box = h.screen.querySelectorAll(".game")[1].querySelector("input");
+  box.checked = true; box.onchange(); await flush();
+  await h.button("add and read Mods").onclick(); await flush();
+  assert.deepEqual(plain(h.scanned), [["1.6"], ["1.7"]]);
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  await h.button("next").onclick(); await flush();
+  assert.deepEqual(plain(h.choicesDone.at(-1)), ["1.6", "1.7"]);
+});
+
+test("a scan refused because another runs is not marked read: rescan, and no next", async () => {
+  let refuse = true;
+  const h = await setup({ scan: async () => !refuse, found: two() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  assert.match(h.screen.textContent, /a scan is already running/);
+  assert.notEqual(h.screen.querySelector(".guide-q").textContent, "Your Mods are read");
+  assert.ok(h.button("next").disabled, "nothing was read");
+  refuse = false;
+  await h.button("rescan").onclick(); await flush();
+  assert.equal(h.S.busy.scan, true);
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  assert.equal(h.button("next").disabled, false);
+});
+
+// Import is step 3 (16 §2.15): a way off it other than the guide's own (a pack's "open
+// packs", a list's "create and edit", background tasks) ends the guide in place: the sidebar
+// fills in and the automatic checks may start (V3 bug 2).
+test("endFirstRun ends the guide without leaving the page", async () => {
+  const h = await setup({ found: two() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  await h.button("next").onclick(); await flush();
+  assert.ok(h.S.firstRun && h.ui.afterImport);
+  h.went.length = 0;
+  assert.equal(await h.guide.endFirstRun(), true);
+  assert.ok(!h.S.firstRun, "the sidebar fills in");
+  assert.equal(h.ui.afterImport, null);
+  assert.deepEqual(plain(h.choicesDone.at(-1)), [], "the checks are released");
+  assert.deepEqual(h.went, [], "the page that is opened next stays");
+  assert.equal(await h.guide.endFirstRun(), false, "once");
 });

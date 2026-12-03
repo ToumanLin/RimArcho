@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // 16 §2.18: the survey lists a list file another manager left; moving it in runs as a
@@ -91,5 +92,51 @@ func TestMigrationTask(t *testing.T) {
 		if pl.Name == "Colony" && pl.Open {
 			t.Fatal("updating a list must not open it")
 		}
+	}
+}
+
+// The same source chosen twice (two drops of one folder, the dialog after a drop) is one
+// manager in the survey, so its parts cannot be picked and moved in twice (V3 bug 7).
+func TestImportSurveyTakesAnExtraSourceOnce(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	file := filepath.Join(e.Root, "RimPy", "ModLists", "Colony.xml")
+	os.MkdirAll(filepath.Dir(file), 0o755)
+	os.WriteFile(file, []byte("<ModsConfigData><activeMods><li>ludeon.rimworld</li></activeMods></ModsConfigData>"), 0o644)
+	one := app.ManagerImport{Manager: "RimPy", Kind: "list", Path: file}
+	twice := one
+	twice.Path = strings.ToUpper(file[:1]) + file[1:] + string(filepath.Separator)
+	ms, err := api.ImportSurvey([]app.ManagerImport{one, twice})
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, m := range ms {
+		for _, g := range m.Groups {
+			for _, p := range g.Parts {
+				if strings.EqualFold(filepath.Clean(p.Path), filepath.Clean(file)) {
+					n++
+				}
+			}
+		}
+	}
+	if n != 1 {
+		t.Fatalf("the list is surveyed %d times: %+v", n, ms)
+	}
+}
+
+// A second move-in while one runs (the page left and opened again, 16 §2.18) is refused:
+// the first one's task goes on and the page shows it again.
+func TestStartMigrationRefusedWhileOneRuns(t *testing.T) {
+	t.Parallel()
+	_, api, _ := fixture(t)
+	id := api.tasks.Begin(view.TaskMigrate, "RimPy", func() error { return nil })
+	pick := []MigrationPickIn{{ID: "list|lists|" + filepath.Join(t.TempDir(), "x.xml"), Name: "RimPy: x"}}
+	if second, err := api.StartMigration(pick, "RimPy"); err == nil {
+		t.Fatalf("a second move-in started while one runs: %s", second)
+	}
+	api.tasks.Finish(id, app.TaskDone, "")
+	if _, err := api.StartMigration(pick, "RimPy"); err != nil {
+		t.Fatalf("after the first ended: %v", err)
 	}
 }

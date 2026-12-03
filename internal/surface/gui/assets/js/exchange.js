@@ -12,7 +12,7 @@ import { archoSpot, ARCHO_PAGE } from "./archo.js";
 import { wireSeparator } from "./separator.js";
 import { orderDiff, orderView, legend } from "./listdiff.js";
 import { on } from "./api.js";
-import { guideSteps } from "./guide.js";
+import { guideSteps, endFirstRun } from "./guide.js";
 
 let ui = null;
 export function initExchange(u) {
@@ -39,6 +39,27 @@ export function cancel() {
   ui.afterImport = null;
   return from === "guide" ? ui.resumeGuide() : ui.go(from);
 }
+// away: a way off the page to another page. On the first run (the guide's step 3) it ends
+// the guide first, as "skip" does, so the page it opens has the sidebar and the automatic
+// checks start (16 §2.15).
+const away = (go) => (...a) => { leaveGuide(); return go(...a); };
+// leaveGuide ends the first run. The page, if it stays (a pack added), becomes plain Import:
+// its head loses the step bar, the question and "skip", the game's row reads again, and esc
+// goes to Start, not back to the guide that ended.
+function leaveGuide() {
+  if (!firstRun) return;
+  firstRun = false;
+  if (session?.from === "guide") session.from = "home";
+  endFirstRun();
+  const head = $("#screen .xc-page .page-head");
+  if (!head) return;
+  head.querySelector(".steps")?.remove();
+  head.querySelector(".page-acts")?.remove();
+  const lead = head.querySelector(".lead");
+  if (lead) lead.textContent = T("Drop files or folders anywhere on this window; RimArcho tells what they are.");
+  drawDo();
+  ui.renderWhere(); ui.renderHints();
+}
 export function key(e) {
   if (e.key === "Escape") { e.preventDefault(); return cancel(); }
 }
@@ -56,8 +77,10 @@ const gameConfig = () => (S.board?.environmentRows || []).find(e => e.current)?.
 // first: the first-run guide hands over here after its scan (A1, 16 §2.15): the game's
 // current list is the one filled button, and "skip" ends the guide.
 export async function exchange(first = false) {
-  const from = S.screen === "plan-import" ? session?.from : S.screen || "plan";
-  if (S.screen !== "plan-import") firstRun = first && from === "guide";
+  let from = S.screen === "plan-import" ? session?.from : S.screen || "plan";
+  // opened again while the guide still waits on it (a history replay): still its step 3
+  if (S.screen !== "plan-import") firstRun = (first && from === "guide") || (!!S.firstRun && !!ui.afterImport);
+  if (firstRun) from = "guide";
   const target = from === "plans" ? ui.selectedList() : S.shell?.plan?.id || 0;
   const read = beginPageRead("plan-import", { replace: true });
   session = { from, target, name: S.shell?.plans?.find(p => p.id === target)?.name || "", epoch: S.screenSeq };
@@ -103,6 +126,8 @@ export async function exchange(first = false) {
   placeArcho();
   read.finish(); ui.renderWhere(); ui.renderHints();
   survey();
+  // a move-in that ran on while the page was away is followed again
+  if (M.run?.state === "running") poll(session);
 }
 
 const live = (active) => session === active && S.screen === "plan-import";
@@ -177,9 +202,9 @@ function drawDo() {
   if (g) gr.title = g.path;
   if (!g) gr.querySelector(".sub").textContent = T("the game has no ModsConfig.xml yet");
   const list = doRow("list", "plan", T("Import a Mod list"), T("a share code, a Steam collection link, a list file…"),
-    button(T("import"), "", () => ui.newList("import")));
+    button(T("import"), "", away(() => ui.newList("import"))));
   const subs = doRow("subs", "workshop", T("Import Mod subscriptions"), T("Steam Workshop, LoversLab or GitHub links…"),
-    button(T("import"), "", () => ui.go("subscribe")));
+    button(T("import"), "", away(() => ui.go("subscribe"))));
   // a pack is a list with its Mods' files; it has no other way in (10 §4)
   const pack = doRow("pack", "packs", T("Import a pack"), T("a .archopack file: a list with its Mods, checked file by file"),
     button(T("import"), "", async () => {
@@ -304,22 +329,25 @@ function wireDrop() {
 // with a path (the window) it goes where a chosen file goes; without one (a browser) a list
 // is read from its content and a pack, a database or a folder asks for the dialog.
 export async function dropped(d) {
+  // the first run takes drops on its last step, Import: before it there is no list to bring
+  // anything into, and no page to come back to (16 §2.15)
+  if (S.firstRun && S.screen !== "plan-import") return say("", T("drop it on the last step of getting started"));
   if (d.text && !d.path && !d.name) {
     if (!isLink(d.text)) return;
-    return ui.addWith(d.text.trim());
+    return away(ui.addWith)(d.text.trim());
   }
   let k = dropKind(d.path || d.name, d.dir);
   if (k === "folder" && d.path) k = (await api.DropFolderKind(d.path).catch(() => "folder")) === "mod" ? "mod" : "folder";
   if (k === "mod" && d.path) {
     if (d.more > 0) say("", Tf("one file at a time: reading %s", d.name));
-    return ui.addWith(d.path);
+    return away(ui.addWith)(d.path);
   }
   if (S.screen !== "plan-import") await exchange();
   if (S.screen !== "plan-import") return;
   if (d.more > 0) say("", Tf("one file at a time: reading %s", d.name));
   if (k === "mod") return refuse(d.name, T("a Mod zip needs its path: choose it with “choose zip…” in add a subscription"), "warn");
   if (!k) return refuse(d.name);
-  if (d.path) return k === "folder" ? addManagerSource(d.path) : openPicked(d.path);
+  if (d.path) return k === "folder" ? addManagerSource(d.path, true) : openPicked(d.path);
   if (k === "list") return readFile(d.file);
   // the browser gives no path: the dialog does
   return refuse(d.name, k === "folder" || k === "manager" ? T("add it with “add…” under another manager's data") : T("choose it with “import” in Import a pack"), "warn");
@@ -345,7 +373,9 @@ function refuse(name, why = "", cls = "") {
 // M is the moving-in state of this page: what the survey found, the managers picked above,
 // the parts ticked below and the run in progress.
 let M = null;
-function freshM() { return { managers: null, error: "", shown: new Set(), on: new Set(), mode: new Map(), open: new Set(), extra: M?.extra || [], run: null }; }
+// The sources chosen and a move-in not yet closed outlive a visit: the page opened again
+// shows the move-in, which goes on as a background task (16 §2.18).
+function freshM() { return { managers: null, error: "", shown: new Set(), on: new Set(), mode: new Map(), open: new Set(), extra: M?.extra || [], run: M?.run || null }; }
 
 // managerRows: one card per manager found (drawRows fills them in), then "Not found? Choose
 // its .exe" with its button.
@@ -365,26 +395,46 @@ function managerRows(card) {
 const isExe = f => /\.exe$/i.test(f);
 
 // addManagerSource adds a manager kept elsewhere (the dialog, or a dropped one): its .exe or
-// folder, read like a found install, or one data file; it shows what that holds, and refuses
-// on the right a choice with no manager's data in it.
-async function addManagerSource(f) {
+// folder (dir), read like a found install, or one data file; it shows what that holds, and
+// refuses on the right a choice with no manager's data in it. Only a source that shows
+// something stays among the sources, and only once (V3 bug 7).
+async function addManagerSource(f, dir = false) {
   const active = session;
   const found = await api.ManagerSourcesIn(f).catch(() => null);
   if (!live(active)) return;
-  if (found?.length) M.extra.push(...found);
-  else if (isExe(f)) return refuse(f.replace(/^.*[\\/]/, ""), T("no RimSort, RimCrow, RimPy or RimStack data beside it"));
-  else {
+  const name = f.replace(/^.*[\\/]/, "");
+  let add = found || [];
+  if (!add.length && isExe(f)) return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data beside it"));
+  // a folder holds a manager's data or nothing: it is never one list file
+  if (!add.length && dir) return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data in it"));
+  if (!add.length) {
     const k = await api.ManagerFileKind(f).catch(() => "list");
-    M.extra.push({ manager: k === "list" ? T("a file") : "", kind: k, path: f });
+    if (!live(active)) return;
+    add = [{ manager: k === "list" ? T("a file") : "", kind: k, path: f }];
   }
+  const key = x => x.kind + "|" + norm(x.path);
+  const have = new Set(M.extra.map(key));
+  const fresh = add.filter(x => !have.has(key(x)));
+  M.extra.push(...fresh);
   await survey();
   if (!live(active)) return;
-  const norm = x => String(x || "").replace(/\\/g, "/").toLowerCase();
   const base = norm(isExe(f) ? f.replace(/[\\/][^\\/]*$/, "") : f);
-  const m = M.managers?.find(m => m.groups.some(g => norm(g.path).startsWith(base)));
-  if (!m) return refuse(f.replace(/^.*[\\/]/, ""), T("no RimSort, RimCrow, RimPy or RimStack data in it"));
+  // a saved list's group has no folder of its own: its parts name the files
+  // within the folder: rimsort is not rimsort2
+  const under = (p) => p === base || p.startsWith(base + "/");
+  const m = M.managers?.find(m => m.groups.some(g => [g.path, ...(g.parts || []).map(p => p.path)].some(p => p && under(norm(p)))));
+  if (!m) {
+    if (fresh.length) {
+      M.extra = M.extra.filter(x => !fresh.includes(x));
+      await survey();
+      if (!live(active)) return;
+    }
+    return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data in it"));
+  }
   if (!M.shown.has(mKey(m))) showManager(m);
 }
+// a path compared: forward slashes, lower case, no trailing slash
+const norm = x => String(x || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
 // survey asks what each manager holds (dry runs in their own session); rows fill in.
 async function survey() {
@@ -765,7 +815,7 @@ function drawRun() {
   const f = el("div", "xc-acts");
   if (r.state === "running") {
     f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")),
-      button(T("background tasks"), "", () => ui.go("tasks")),
+      button(T("background tasks"), "", away(() => ui.go("tasks"))),
       button(T("stop"), "", () => api.TaskAct("stop", [r.id], "").catch(e => say("fail", errText(e)))));
   } else if (r.state === "stopped") {
     const rest = r.picks.filter((_, i) => items[i]?.state !== "ok" && items[i]?.state !== "fail");
@@ -775,7 +825,7 @@ function drawRun() {
     const failed = r.picks.filter((_, i) => items[i]?.state === "fail");
     f.append(el("span", "note", (failed.length ? Tf("%d failed; the rest is in RimArcho.", failed.length) : T("Everything is in RimArcho.")) + " " + T("Notes and tags show in the Mod library; lists under lists; Game Configs in the switcher.")));
     if (failed.length) f.append(button(Tf("retry %d", failed.length), "", () => startRun(failed)));
-    if (r.picks.some(p => p.kind === "lists")) f.append(button(T("open lists"), "", () => ui.go("plans")));
+    if (r.picks.some(p => p.kind === "lists")) f.append(button(T("open lists"), "", away(() => ui.go("plans"))));
     f.append(button(T("done"), "", again, "primary"));
   }
   res.append(head, pg, f);
@@ -837,14 +887,17 @@ async function importPack(path, update = null) {
     const pg = el("div", "xc-pg");
     if (!running && t.result) pg.append(el("pre", "lines xc-out" + (t.state === "done" ? "" : " err"), t.result));
     const f = el("div", "xc-acts");
-    if (running) f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")), button(T("background tasks"), "", () => ui.go("tasks")));
-    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("open packs"), "enter", () => ui.go("packs"), "primary"));
+    if (running) f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")), button(T("background tasks"), "", away(() => ui.go("tasks"))));
+    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("open packs"), "enter", away(() => ui.go("packs")), "primary"));
     else f.append(el("span", "note", ""), button(T("close"), "", hideResult), button(T("choose another pack…"), "", async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); }));
     result.append(head, pg, f);
     place();
     if (first) { first = false; reveal(); }
     if (running) setTimeout(tick, 500);
-    else { await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("pack added") : t.result); }
+    else {
+      // a pack brought in on the first run ends the guide (16 §2.15); the page stays
+      if (t.state === "done") leaveGuide();
+      await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("pack added") : t.result); }
   };
   tick();
 }

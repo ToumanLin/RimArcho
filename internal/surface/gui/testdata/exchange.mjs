@@ -20,6 +20,8 @@ async function setup(api = {}) {
   });
   const button = (text, key, run, cls = "") => Object.assign(el("button", "btn " + cls, text), { onclick: run });
   const page = (cls, lead) => { const w = el("div", cls), head = el("div", "page-head"); head.append(el("p", "lead", lead)); w.append(head); return w; };
+  const went = [];
+  const ui = { selectedList: () => 1, renderWhere() {}, renderHints() {}, go: (p) => went.push(["go", p]), addWith: (t) => went.push(["addWith", t]), newList: (f) => went.push(["newList", f]), reload: async () => {}, resumeGuide() {}, manageLists: async (id) => went.push(["manageLists", id]) };
   const docEl = new Element("html"), body = new Element("body"), listeners = {};
   const document = { documentElement: docEl, body, createElement: (t) => new Element(t), querySelector: (s) => body.querySelector(s), addEventListener: (t, f) => { listeners[t] = f; } };
   const m = await loadModules("./exchange.js", {
@@ -35,12 +37,11 @@ async function setup(api = {}) {
     "./motion.js": { still: () => true },
     "./separator.js": { wireSeparator() {} },
     "./api.js": { on() {} },
-    "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)) },
+    "./guide.js": { guideSteps: (cur) => el("div", "steps", "step " + (cur + 1)), endFirstRun: () => { went.push(["endFirstRun"]); const was = !!S.firstRun; S.firstRun = false; ui.afterImport = null; return was; } },
     "./membar.js": { splitBar: () => el("div", "sbar-row"), diffMarks: () => el("span", "dmarks") },
   }, { document, location: { search: "" }, URLSearchParams, navigator: {}, setTimeout: () => 0 });
-  const went = [];
-  m.initExchange({ selectedList: () => 1, renderWhere() {}, renderHints() {}, go: (p) => went.push(["go", p]), addWith: (t) => went.push(["addWith", t]), newList: (f) => went.push(["newList", f]), reload: async () => {}, resumeGuide() {} });
-  return { m, screen, calls, said, listeners, S, body, went };
+  m.initExchange(ui);
+  return { m, screen, calls, said, listeners, S, body, went, ui };
 }
 
 const fileDrop = (name, { dir = false, text = "" } = {}) => ({
@@ -291,4 +292,147 @@ test("outside the first run the page looks for managers at once, with no button 
   await flush();
   assert.equal(surveys, 1);
   assert.ok(!h.screen.querySelectorAll(".xc-mrows button").some((b) => /look for/.test(b.textContent)));
+});
+
+// The first run's step 3 (16 §2.15): every way off the page ends the guide before it goes,
+// so the sidebar fills in and the automatic checks start (V3 bug 2).
+async function firstRun(api = {}) {
+  const h = await setup(api);
+  h.S.screen = "guide"; h.S.firstRun = true;
+  h.ui.afterImport = (text) => h.went.push(["afterImport", text]);
+  await h.m.exchange(true);
+  await flush();
+  return h;
+}
+
+test("on the first run, the page's ways to other pages end the guide first", async () => {
+  for (const [row, want] of [["list", ["newList", "import"]], ["subs", ["go", "subscribe"]]]) {
+    const h = await firstRun();
+    h.screen.querySelector(`.xc-dorow[data-do="${row}"] .btn`).onclick();
+    await flush();
+    assert.deepEqual(h.went, [["endFirstRun"], want], row);
+    assert.ok(!h.S.firstRun);
+  }
+  // outside the first run they only go
+  const h = await setup();
+  await h.m.exchange();
+  h.screen.querySelector('.xc-dorow[data-do="list"] .btn').onclick();
+  await flush();
+  assert.deepEqual(h.went, [["newList", "import"]]);
+});
+
+test("on the first run, a pack added ends the guide, and open packs goes to packs", async () => {
+  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "done", result: "ok" }) });
+  await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
+  for (let i = 0; i < 6; i++) await flush();
+  assert.ok(!h.S.firstRun, "the pack brought in ends the guide (16 §2.15)");
+  h.screen.querySelectorAll(".xc-acts .btn").find((b) => b.textContent === "open packs").onclick();
+  assert.deepEqual(h.went.at(-1), ["go", "packs"]);
+});
+
+test("on the first run, a dropped link ends the guide before it goes to add a subscription", async () => {
+  const h = await firstRun();
+  await h.m.dropped({ text: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" });
+  assert.deepEqual(h.went, [["endFirstRun"], ["addWith", "https://steamcommunity.com/sharedfiles/filedetails/?id=1"]]);
+});
+
+test("before the first run's last step a drop opens nothing", async () => {
+  const h = await setup();
+  h.S.screen = "guide"; h.S.firstRun = true;
+  await h.m.dropped({ name: "Medieval run.xml", path: "D:/Medieval run.xml" });
+  await h.m.dropped({ text: "https://steamcommunity.com/sharedfiles/filedetails/?id=1" });
+  assert.equal(h.S.screen, "guide");
+  assert.deepEqual(h.went, []);
+  assert.ok(h.S.firstRun);
+  assert.ok(h.said.length, "it says why");
+});
+
+test("the first run's Import opened again (back from background tasks) is still the guide's step 3", async () => {
+  const h = await firstRun();
+  h.S.screen = "tasks";
+  await h.m.exchange();
+  await flush();
+  assert.match(h.screen.textContent, /Where does your first list come from/);
+  h.m.cancel();
+  assert.deepEqual(h.went, [["afterImport", ""]]);
+});
+
+// V3 bug 7: a folder with no manager's data is refused, and leaves no card behind
+test("a refused folder leaves no manager card", async () => {
+  const survey = [];
+  const h = await setup({
+    ManagerSourcesIn: async () => [], ManagerFileKind: async () => "list", DropFolderKind: async () => "folder",
+    ImportSurvey: async (extra) => { survey.push(extra.length); return extra.map((x) => ({ name: x.manager, groups: [{ kind: "lists", path: "", parts: [{ id: "x", path: x.path, state: "new", name: "x" }] }] })); },
+  });
+  await h.m.exchange(); await flush();
+  await h.m.dropped({ name: "Screenshots", dir: true, path: "D:/Screenshots" });
+  for (let i = 0; i < 4; i++) await flush();
+  assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "refused");
+  assert.equal(survey.at(-1), 0, "the folder is not surveyed: " + survey);
+  assert.ok(!h.screen.querySelectorAll(".xc-mrow").length, "no card for it");
+});
+
+test("a source chosen twice is surveyed once", async () => {
+  const survey = [];
+  const file = "C:/RimPy/ModLists/Colony.xml";
+  const h = await setup({
+    ManagerSourcesIn: async () => [], ManagerFileKind: async () => "list", PickManagerImport: async () => file,
+    ImportSurvey: async (extra) => { survey.push(extra.map((x) => x.path)); return extra.length ? [{ name: "a file", groups: [{ kind: "lists", path: "", parts: [{ id: "L", path: file, state: "new", name: "Colony", list: { mods: 1 } }] }] }] : []; },
+  });
+  await h.m.exchange(); await flush();
+  const choose = () => h.screen.querySelector(".xc-else .btn").onclick();
+  await choose(); for (let i = 0; i < 4; i++) await flush();
+  assert.notEqual(h.screen.querySelector(".xc-preview").dataset.mode, "refused", "a saved list chosen is shown, not refused");
+  await choose(); for (let i = 0; i < 4; i++) await flush();
+  assert.deepEqual(JSON.parse(JSON.stringify(survey.at(-1))), [file]);
+});
+
+// state review 2026-12-02: the page left while a move-in runs, then opened again, shows it
+test("a move-in running when the page is opened again is shown, not lost", async () => {
+  let starts = 0;
+  const h = await setup({ ImportSurvey: async () => MGR(), StartMigration: async () => { starts++; return "t1"; }, TaskByID: async () => ({ state: "run", done: 0, items: [{ ref: "L1", state: "run" }] }) });
+  await h.m.exchange(); await flush(); await flush();
+  h.screen.querySelector(".xc-mrow").onclick();
+  h.screen.querySelectorAll(".btn").find((b) => b.textContent === "bring over the selected").onclick();
+  for (let i = 0; i < 4; i++) await flush();
+  const run = () => h.screen.querySelector(".xc-run-h")?.textContent || "";
+  assert.match(run(), /moving in/);
+  h.S.screen = "home";
+  const polls = () => h.calls.filter((c) => c[0] === "TaskByID").length, before = polls();
+  await h.m.exchange(); for (let i = 0; i < 4; i++) await flush();
+  assert.match(run(), /moving in/);
+  assert.ok(polls() > before, "its task is followed again");
+  assert.equal(starts, 1);
+});
+
+// review of f760354e: a pack added on the first run ends the guide in place; the page then is
+// plain Import, and esc goes to Start instead of drawing the ended guide again
+test("after a pack ends the first run, the page drops its first-run head and esc goes home", async () => {
+  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "done", result: "ok" }) });
+  let resumed = 0;
+  h.ui.resumeGuide = () => { resumed++; };
+  await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
+  for (let i = 0; i < 6; i++) await flush();
+  assert.ok(!h.S.firstRun);
+  assert.doesNotMatch(h.screen.textContent, /Where does your first list come from|step 3|use this list/);
+  h.m.cancel();
+  assert.equal(resumed, 0, "the ended guide is not drawn again");
+  assert.deepEqual(h.went.at(-1), ["go", "home"]);
+});
+
+// a folder dropped with a trailing separator is not refused; a sibling whose name starts the
+// same (rimsort, rimsort2) is not taken for it
+for (const [path, want] of [["C:/RimSort/", "RimSort"], ["C:/RimSort", "RimSort"], ["C:/Rim", null]]) test(`a manager folder ${JSON.stringify(path)} matches ${want ?? "nothing"}`, async () => {
+  const mgr = (name, dir) => ({ name, groups: [{ kind: "rules", path: dir, parts: [{ id: name, path: "", state: "new", default: true, new: 1 }] }] });
+  const h = await setup({
+    ManagerSourcesIn: async (p) => p.startsWith("C:/RimSort") ? [{ manager: "RimSort", kind: "rimsort-rules", path: "C:/RimSort/userRules.json" }] : [{ manager: "RimSort", kind: "rimsort-rules", path: "C:/Rim2/userRules.json" }],
+    DropFolderKind: async () => "folder",
+    ImportSurvey: async (extra) => extra.length ? [mgr("RimSort", "C:/RimSort"), mgr("Other", "C:/Rim2")] : [],
+  });
+  await h.m.exchange(); await flush();
+  await h.m.dropped({ name: "x", dir: true, path });
+  for (let i = 0; i < 6; i++) await flush();
+  const refused = h.screen.querySelector(".xc-preview")?.dataset.mode === "refused";
+  if (want) { assert.ok(!refused, "refused"); assert.ok(h.screen.querySelector(".xc-mrow.on")?.textContent.includes(want)); }
+  else assert.ok(refused, "C:/Rim is not C:/Rim2");
 });
