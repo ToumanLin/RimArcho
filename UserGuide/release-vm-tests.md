@@ -10,7 +10,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | --- | --- | --- | --- | --- | --- |
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test from `RimArcho-Baseline`, its real 1.6 home | S3, S2, S10 | 26 (62) | about 8 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline` with Game Configs for 1.6 and 1.7 | S1, S11, S4, S9, S8 (S13 skipped) | 24 (53) | about 6.5 h |
-| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 33 (80) | about 10 h |
+| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 34 (81) | about 10 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 | 13 (19) | optional |
 
@@ -29,7 +29,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 14 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
-| S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 23 / 1 |
+| S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 24 / 1 |
 | S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 7 / 3 |
 | S8 Updates, records and automatic checks | [V2](release-vm-tests/v2-two-games.md#s8-updates-records-and-automatic-checks) | 8 / 2 |
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) | 2 / 0 |

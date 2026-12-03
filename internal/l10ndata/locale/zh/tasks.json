@@ -63,5 +63,6 @@
   "the copy was stopped": "复制已停止",
   "The download didn't finish.": "下载没完成。",
   "see why": "看原因",
-  "reached %s %s": "访问 %[1]s 时%[2]s"
+  "reached %s %s": "访问 %[1]s 时%[2]s",
+  "see the %d failed in the mod library": "在 Mod 库里看失败的 %d 个"
 }
