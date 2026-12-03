@@ -64,10 +64,10 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 | S8 Tool in use only from its own folder | not run yet |
 | S8 No Version Warning dataset | not run yet |
 | S8 Catch up with a large followed collection | not run yet |
-| S8 Backup versions: names, the list line, backup this updated version, part 1: Backup versions: names, and what happens to the list | not run yet |
-| S8 Backup versions: names, the list line, backup this updated version, part 2: Backup this updated version (#30, 16 §2.9) | not run yet |
-| S8 What RimArcho did: subscribe and update rows, durations, part 1: Subscribe and update are recorded | not run yet |
-| S8 What RimArcho did: subscribe and update rows, durations, part 2: Operation durations | not run yet |
+| S8 Backup versions: names, the list line, backup this updated version, part 1: Backup versions: names, and what happens to the list | partly passed (zh): names read backup version / backup library; the first line says the list stays for a disabled, a local and a SteamCMD copy, and that it will use the backup for an enabled Workshop Mod; after confirming it does. Stop using this backup names the copy used next and keeps the backup. TUI, locked-folder upgrade, several at once and "do not list as a copy" not run. The preview's `would copy … to` line is English (smaller finding 4) |
+| S8 Backup versions: names, the list line, backup this updated version, part 2: Backup this updated version (#30, 16 §2.9) | partly passed (zh; the Workshop update simulated by adding a file to the Mod's folder): Updates offers backup this updated version, title and button match, the first line is right, the list uses the backup and it holds the new file. The status line then says `备份这个版本…：完成`. TUI, ja, ru, ko and a later real update not run |
+| S8 What RimArcho did: subscribe and update rows, durations, part 1: Subscribe and update are recorded | **fails** (bug 2). Passed: a SteamCMD subscribe from the window stays under Today as complete; `W` and `ops --op subscription` show it with `SteamCMD: 1 ok` and a time; two more with a removed item read partly done with a red step and its reason; with 200 stopped tasks staged a new subscribe stays. `subscribe update --all` records `0 mods`. Steam subscriptions not run (no Mod tagged "I Dont Need It" in this guest) |
+| S8 What RimArcho did: subscribe and update rows, durations, part 2: Operation durations | partly passed (zh, light): launch and check rows carry right-aligned times, rows without a duration none; `ops --op check` lists 20 and the check detail names `1.6, N/M Mods: read … refs …`. Recycle/rename, ja, dark, widths and MCP not run |
 | S8 Sibling credit handoff | not run yet |
 | S8 Updates page | not run yet |
 | S8 Automatic checks | not run yet |
@@ -75,6 +75,8 @@ Build: `scripts/vm/vm.ps1 build` from `f218c129` (`0.0.0-vm`, Archo Monitor 0.14
 ## Bugs
 
 1. **The Launch page covers the "keep my list" question's buttons** (Unreleased feature, 16 §2.5). Repro (real 1.6): have the game reset a played list's `ModsConfig.xml` to Core and DLC (here a first launch of a sibling config whose `KeyPrefs.xml` I had replaced with junk, so the game failed to load and reset its list), then open Launch. The amber bar shows at the top, but the last-game card lies over **use the game's list** and **keep my list**: a hit test at each button lands on the card (1440 × 880 and maximized, zh, `s1-question-overlap.png`, `s1-notfound-home.png`). The editor shows the bar correctly; other pages draw their content over it. The spec places the bar only in the editor, so `#reset` (`index.html`, `#body` row 2) appears to show through the transparent Launch page. Save and launch still ask in a dialog, and Can it run has its own item.
+
+2. **`subscribe update --all` is recorded as `0 mods`** (Unreleased feature: What RimArcho did records updates). After two SteamCMD copies updated, `ops --op subscription` showed `subscription.update ok 0 mods` and the window `0 个 Mod`; the detail names both (`SteamCMD: 2 ok; ok: Allow Tool, More Linkables`). `UpdateSubscriptionsWith` passes the empty `refs` of `--all` to `subscribeLog`, which writes `plural(len(refs), "mod")` (`internal/app/oplog.go`, `subscribe.go`).
 
 ## Also seen
 
@@ -90,4 +92,5 @@ Both are recorded as pre-existing; neither blocks.
 1. **Add Game Config page keeps an old label after a switch from the command panel.** With the add page open, switching the Game Config in the command panel left the copy label naming the previous config ("copy the settings of 1.6", "1.6 uses another game folder…") until the page was reopened.
 2. **The window stops following `archo env use` once it has switched Game Config itself.** After a GUI add (`gcur`), a CLI `env use sib2` left the Game Config page and Launch on `gcur`, also after minimise, restore and reopening the page, while `env list` said `sib2`. The window pins its choice by name (`s.a.EnvName = name`, `internal/surface/gui/environment.go`), so only a window that never switched follows. Pre-existing, not a change since 1.1.7 (code read); 16 §8.1 says the window reloads on focus and does not say which Game Config it keeps.
 3. **Slow-check report calls an edited list `new`.** After disabling one Mod, `run.list` was `new`. `internal/app/analysis.go` looks for the previous check by the list's set of Mods (`SetFingerprint`), so any added or removed Mod finds none; `changed` can only mean a new order or version. `checkreport.go` and 16 §2.14 say an edit of the Mods reads `changed`. Same code in `v1.1.7`.
+4. **The backup preview keeps an English line.** In the zh window the confirmation reads `试运行，没有改动：would copy Allow Tool to …` followed by `files`: `internal/view/accounttext.go` translates the prefix only.
 
