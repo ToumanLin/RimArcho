@@ -67,6 +67,7 @@
   "check interrupted": "確認が中断されました",
   "check interval": "確認間隔",
   "check the Steam password": "Steamのパスワードを確認してください",
+  "Steam refused the sign-in before a password was typed": "パスワードを入力する前にSteamがサインインを拒否しました",
   "check unavailable offline": "オフラインのため確認できません",
   "checked %d sources": "%d件のソースを確認",
   "checked %d sources, the last at %s": "%d件のソースを確認（最終：%s）",

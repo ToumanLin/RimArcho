@@ -20,6 +20,7 @@ import { choiceControl } from "./choices.js";
 import { steamHint } from "./steamhint.js";
 import { page, button, seg, chooseLocalPath, beginPageRead } from "./screens.js";
 import { icon } from "./icons.js";
+import * as pop from "./popups.js";
 import { withEnvironmentSwitch } from "./environment.js";
 import { on } from "./api.js";
 import { archoFigure, archoMode, bootDone } from "./archo.js";
@@ -808,14 +809,19 @@ function download(card) {
   steam.hidden = !signsIn();
   card.append(steam);
   acc.oninput = () => { D.account = acc.value.trim(); steam.hidden = !signsIn(); };
-  const start1 = button(T("download and add"), "", async () => {
-    if (previewing()) return previewDownload();
+  const download = async () => {
     let ok;
     try { ok = await api.GuideDownload(D.branch, D.dir, D.account, ""); } catch (e) { G.error = errText(e); return draw(); }
     if (!ok) { G.error = T("a download is already running"); return draw(); }
     G.error = "";
     D.run = { state: "starting", percent: 0, line: "", end: false };
     draw();
+  };
+  const start1 = button(T("download and add"), "", async () => {
+    if (previewing()) return previewDownload();
+    // the Steam client's own account: SteamCMD signs the client out, so ask first (11 §3)
+    const note = signsIn() ? await api.SteamSignOutNote(D.account || info.account || "").catch(() => "") : "";
+    if (note) pop.confirm(T("download and add"), [note], T("download and add"), download); else download();
   }, "primary");
   start1.disabled = !D.branch || !D.dir;
   acc.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); start1.click(); } };

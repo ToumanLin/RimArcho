@@ -99,6 +99,9 @@ type workshopTransfer struct {
 	okPending string // the item whose success line came last, not yet passed on
 	// settled receives each item downloadWorkshopGroup has finished, success or not.
 	settled func(SubscribeItem)
+	// untyped: the last signed-in run in SteamCMD's own window was refused before a password
+	// can have been typed (steamRefusedUntyped, set by runWorkshopSteamCMD).
+	untyped bool
 }
 
 func workshopObserver(transfers []*workshopTransfer) *workshopTransfer {

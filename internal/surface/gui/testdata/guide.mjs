@@ -11,10 +11,10 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null } = {}) {
+async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "" } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
-  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], scanned = [];
+  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], scanned = [], confirms = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const guide = await loadModules("./guide.js", {
     "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
@@ -25,7 +25,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
-      GameConfigLists: async () => [], GuideDownload: async () => { writes.push("download"); return true; },
+      GameConfigLists: async () => [], GuideDownload: async () => { writes.push("download"); return true; }, SteamSignOutNote: async (name) => signOut(name),
       ManagedFolder: async () => folder, FolderSpace: async (path) => space(path), ChooseManagedFolder: async (path) => { chosen.push(path); writes.push("folder"); },
       // as view.GameAt: the version's first name not among the environments or pending
       GuideGame: async (path, pending) => {
@@ -42,6 +42,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
       chooseLocalPath: (value, done) => { pathEditor = { value, done }; }, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
     },
     "./exchange.js": { exchange() {}, importFrom() {} },
+    "./popups.js": { confirm: (title, lines, label, go) => confirms.push({ lines, go }) },
     "./environment.js": { withEnvironmentSwitch: async (_, run) => { await run(); return true; } },
     "./api.js": { on(name, fn) { handlers[name] = fn; } },
   }, { Date: { now: () => now }, setTimeout: (fn, ms) => { timers.push({fn,ms}); delays.push(ms); } });
@@ -52,7 +53,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
   if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
   return {
-    ui, screen, S, timers, delays, guide, chosen, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, scanned, choosePath: (value) => pathEditor.done(value),
+    ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, scanned, choosePath: (value) => pathEditor.done(value),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -295,6 +296,31 @@ test("the preview shows the first run from finding the game and writes nothing",
   assert.deepEqual(h.went, ["settings"]);
 });
 
+// 11 §3: a download that signs in as the Steam client's own account signs the client out,
+// so it asks first with the same note as the accounts row; another account does not ask.
+test("downloading as the Steam client's account asks first", async () => {
+  const asked = [];
+  const h = await setup({ signOut: async (name) => { asked.push(name); return name === "client-player" ? "signs the client out" : ""; } });
+  h.respond({ ...info("old", false), account: "client-player" });
+  h.guide.start(); await flush(); h.tile("download a version").onclick(); await flush();
+  await h.button("download and add").onclick(); await flush();
+  assert.deepEqual(plain(asked), ["client-player"]);
+  assert.equal(h.confirms.length, 1);
+  assert.deepEqual(plain(h.confirms[0].lines), ["signs the client out"]);
+  assert.ok(!h.writes.includes("download"), "downloaded before the answer");
+  await h.confirms[0].go(); await flush();
+  assert.ok(h.writes.includes("download"));
+});
+
+test("downloading as another account does not ask", async () => {
+  const h = await setup({ signOut: async () => "" });
+  h.respond({ ...info("old", false), account: "other-player" });
+  h.guide.start(); await flush(); h.tile("download a version").onclick(); await flush();
+  await h.button("download and add").onclick(); await flush();
+  assert.equal(h.confirms.length, 0);
+  assert.ok(h.writes.includes("download"));
+});
+
 test("the preview's download plays out without SteamCMD", async () => {
   const h = await setup({ from: "preview" });
   h.respond({ games: "", offer: { bytes: 1e6, dir: "C:\\x" } });
@@ -333,6 +359,7 @@ async function addingSetup({ accept = true } = {}) {
       chooseLocalPath() {}, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }),
     },
     "./exchange.js": { exchange() {}, importFrom() {} },
+    "./popups.js": { confirm() {} },
     "./environment.js": { withEnvironmentSwitch: async (_, run) => { await run(); return accepting; } },
     "./api.js": { on() {} },
   }, { Option: class extends Element { constructor(text, value) { super("option", "", text); this.value = value; } }, setTimeout() {} });

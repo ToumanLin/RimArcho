@@ -67,6 +67,7 @@
   "check interrupted": "检查已中断",
   "check interval": "检查间隔",
   "check the Steam password": "请检查 Steam 密码",
+  "Steam refused the sign-in before a password was typed": "还没输入密码，Steam 就拒绝了登录",
   "check unavailable offline": "暂时无法检查，联网后再试",
   "checked %d sources": "检查过 %d 个来源",
   "checked %d sources, the last at %s": "%[2]s 检查过 %[1]d 个来源",

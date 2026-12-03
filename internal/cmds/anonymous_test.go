@@ -1,7 +1,10 @@
 package cmds_test
 
 import (
+	"context"
+	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -37,5 +40,30 @@ func TestAnonymousConfigAndCLI(t *testing.T) {
 	out, _ := e.Run("env", "download", "public", "--to", filepath.Join(e.Root, "Games", "New"))
 	if account != "" || !strings.Contains(out, "cannot download RimWorld") {
 		t.Fatalf("account %q, %s", account, out)
+	}
+}
+
+// 11 §3: `env download` with the Steam client's own account says first that SteamCMD signs
+// the client out; another account gets no such note.
+func TestEnvDownloadSignOutNote(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.WriteFile(filepath.Join(e.App.SteamCMDDir(), deps.SteamCMDExecutable()), "fake")
+	e.App.SteamCMDNoPath = true
+	e.App.SteamCMDCallerConsole = func() bool { return true }
+	e.App.SteamSignedIn = func() (string, bool) { return "Client-Player", true }
+	var lines []string
+	e.App.SteamCMDStart = func(string, []string, bool) (app.SteamCMDProc, error) {
+		lines = append(lines, "start")
+		return anonymousProc{}, nil
+	}
+	ctx := cmds.WithProgress(context.Background(), func(line string) { lines = append(lines, line) })
+	for i, account := range []string{"client-player", "other-player"} {
+		lines = nil
+		cmds.ExecuteContext(ctx, e.App, []string{"env", "download", "public", "--account", account, "--to", filepath.Join(e.Root, "Games", fmt.Sprint("New", i))})
+		note := "note: " + fmt.Sprintf(app.SteamSignOutNote, account)
+		if want := account == "client-player"; want != (len(lines) > 0 && lines[0] == note) || !slices.Contains(lines, "start") {
+			t.Fatalf("%s: %q", account, lines)
+		}
 	}
 }

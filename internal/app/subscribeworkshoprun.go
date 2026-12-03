@@ -186,6 +186,9 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				return results, errors.Join(processErrors...)
 			}
 			parsed := parseWorkshopOutput(pending, out, err)
+			if w.untyped {
+				untypedRefusals(parsed)
+			}
 			confirmed := 0
 			stopKind := ""
 			w.okPending = "" // the full output decides the batch's last items
@@ -202,7 +205,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 					confirmed++
 				}
 				switch r.kind {
-				case "password", "guard", "login", "anonymous-login":
+				case "password", "password-untyped", "guard", "login", "anonymous-login":
 					stopKind = r.kind
 				}
 				if !r.confirmed && r.err == nil && (r.kind == "network" || r.kind == "crash" || r.kind == "") && attempt < 2 {
@@ -228,6 +231,17 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 		queue = retry
 	}
 	return results, errors.Join(processErrors...)
+}
+
+// untypedRefusals: the signed-in run's window was refused before a password can have been
+// typed (workshopTransfer.untyped), so its password refusals are not wrong passwords (11 §3).
+func untypedRefusals(parsed map[string]workshopOutcome) {
+	for id, r := range parsed {
+		if r.kind == "password" {
+			r.kind = "password-untyped"
+			parsed[id] = r
+		}
+	}
 }
 
 func (a *App) runWorkshopScript(exe, base, account string, ids []string, transfer ...*workshopTransfer) (string, bool, error) {
