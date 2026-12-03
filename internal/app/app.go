@@ -209,6 +209,9 @@ type App struct {
 	FindTool func(name string) (path string, ok bool)
 	pageRepo func(string) string // resolved-repository override in local tests
 	SteamAPI string
+	// SteamClientRoots lists the Steam client folders whose logs/workshop_log.txt names a
+	// refused download (11 §2.3); nil means env.SteamClientRoots (tests replace it).
+	SteamClientRoots func() []string
 	// Texture optimisation (textures.go): TextureEncoder replaces todds, ToddsZip its download URL,
 	// ToddsNoPath leaves PATH out when looking for it (tests).
 	TextureEncoder textures.Encoder

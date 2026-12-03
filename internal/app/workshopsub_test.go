@@ -469,7 +469,8 @@ func TestWorkshopWatchStreamsAfterConfirmedSubscribe(t *testing.T) {
 				result = "failed:download-stalled"
 			}
 			line(steamworks.ItemLine(8100, result, 5))
-			if completions != 1 {
+			// a stall waits for its reason (11 §2.3) and is reported by the end of the watch
+			if completions != 1 && !stall {
 				t.Fatal("item completion not delivered live")
 			}
 			line(steamworks.ItemLine(8200, "ok", 5))

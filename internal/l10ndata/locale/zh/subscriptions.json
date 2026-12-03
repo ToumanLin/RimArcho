@@ -277,5 +277,7 @@
   "Steam did not finish downloading it; check Steam": "Steam 没下载完；请看看 Steam",
   "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam 没有下载它；请看看 Steam（2 分钟没有下载进度）",
   "Steam did not finish the download within 6 hours; check Steam": "Steam 6 小时内没下载完；请看看 Steam",
-  "Steam did not download it (%s); check Steam": "Steam 没有下载它（%s）；请看看 Steam"
+  "Steam did not download it (%s); check Steam": "Steam 没有下载它（%s）；请看看 Steam",
+  "access denied by Steam: the author may have removed it from the Workshop or made it private": "Steam 拒绝访问：作者可能已从创意工坊下架或设为私有",
+  "the previous copy is in the recycle bin": "之前的副本在回收站里"
 }

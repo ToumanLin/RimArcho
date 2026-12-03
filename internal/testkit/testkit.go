@@ -205,6 +205,8 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	// when a detail pane opens, fails at once instead of waiting on the network and writing
 	// into the fixture after the test has ended.
 	a.HTTP = &http.Client{Timeout: 15 * time.Second, Transport: offline}
+	// Never read the host's Steam logs.
+	a.SteamClientRoots = func() []string { return nil }
 	return a, nil
 }
 

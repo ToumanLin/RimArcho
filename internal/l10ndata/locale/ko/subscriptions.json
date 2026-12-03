@@ -277,5 +277,7 @@
   "Steam did not finish downloading it; check Steam": "Steam이 다운로드를 마치지 않았어요; Steam을 확인하세요",
   "Steam did not download it; check Steam (no download progress for 2 minutes)": "Steam이 다운로드하지 않았어요. Steam을 확인하세요 (2분간 다운로드 진행 없음)",
   "Steam did not finish the download within 6 hours; check Steam": "Steam이 6시간 안에 다운로드를 끝내지 못했어요. Steam을 확인하세요",
-  "Steam did not download it (%s); check Steam": "Steam이 다운로드하지 않았어요 (%s). Steam을 확인하세요"
+  "Steam did not download it (%s); check Steam": "Steam이 다운로드하지 않았어요 (%s). Steam을 확인하세요",
+  "access denied by Steam: the author may have removed it from the Workshop or made it private": "Steam이 접근을 거부했어요: 제작자가 창작마당에서 삭제했거나 비공개로 전환했을 수 있어요",
+  "the previous copy is in the recycle bin": "이전 사본은 휴지통에 있어요"
 }

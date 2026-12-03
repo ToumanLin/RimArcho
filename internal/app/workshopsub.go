@@ -47,6 +47,9 @@ type WorkshopItem struct {
 	// show it as missing (16 §2.9).
 	UsedBy []string
 	Links  *LinkLifecyclePlan
+	// recycled: resubscribe moved its old folder to the recycle bin (Steam had not already
+	// deleted it); a stalled download's reason says so (11 §2.3)
+	recycled bool
 }
 
 // SteamUnavailable is ErrSteamUnavailable with why, and the Workshop pages to open instead.
@@ -293,10 +296,12 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 			if it.Result != "ok" {
 				continue
 			}
-			if err := a.recycleWorkshopFolder(it.Folder); err != nil {
+			recycled, err := a.recycleWorkshopFolder(it.Folder)
+			if err != nil {
 				it.Result = "failed:folder cleanup: " + err.Error()
 				continue
 			}
+			it.recycled = recycled
 		}
 		it.Result = "timeout"
 		add = append(add, it.WorkshopID)
@@ -344,31 +349,32 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 // Steam may leave edited or untracked files behind, or still be deleting the folder.
 // Use the shared recycle-bin allow-list and backend, but keep incoming links in place:
 // the download will return at this path with the same recorded identity.
-func (a *App) recycleWorkshopFolder(path string) error {
+func (a *App) recycleWorkshopFolder(path string) (recycled bool, err error) {
 	deadline := time.Now().Add(time.Second)
 	for {
 		if _, err := os.Lstat(path); os.IsNotExist(err) {
-			return nil
+			return false, nil // Steam deleted it already
 		} else if err != nil {
-			return fmt.Errorf("cannot check %s: %w", path, err)
+			return false, fmt.Errorf("cannot check %s: %w", path, err)
 		}
 		if source.IsLink(path) {
-			return fmt.Errorf("%s is a link; resubscribe to the original Workshop folder", path)
+			return false, fmt.Errorf("%s is a link; resubscribe to the original Workshop folder", path)
 		}
 		err := a.recycleTarget(path)
 		if _, checkErr := os.Lstat(path); os.IsNotExist(checkErr) {
-			return nil // Steam may have removed it even when recycling failed.
+			// Steam may have removed it even when recycling failed.
+			return err == nil, nil
 		} else if checkErr != nil {
-			return fmt.Errorf("cannot verify removal of %s: %w", path, checkErr)
+			return false, fmt.Errorf("cannot verify removal of %s: %w", path, checkErr)
 		}
 		if errors.Is(err, ErrNotInTrashList) {
-			return err
+			return false, err
 		}
 		if !time.Now().Before(deadline) {
 			if err != nil {
-				return fmt.Errorf("%s still exists after waiting for the recycle bin; not subscribed: %w", path, err)
+				return false, fmt.Errorf("%s still exists after waiting for the recycle bin; not subscribed: %w", path, err)
 			}
-			return fmt.Errorf("%s still exists after waiting for the recycle bin; not subscribed", path)
+			return false, fmt.Errorf("%s still exists after waiting for the recycle bin; not subscribed", path)
 		}
 		time.Sleep(100 * time.Millisecond) // retry transient sharing violations from Steam
 	}
