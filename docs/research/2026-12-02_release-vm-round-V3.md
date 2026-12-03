@@ -1,12 +1,12 @@
 # Release round V3 (VM): fresh home, window, SteamCMD
 
-> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet; bug 15, in an Unreleased feature, is a duplicate fixed on `master` as 4331adb3.
+> Status: S7 done, S6 partly run, S15 run as far as it goes without a password: the made-up-name sign-in rows passed, moved SteamCMD partly, the password and Steam Guard parts not run. Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict; bug 15, in an Unreleased feature, is a duplicate fixed on `master` as 4331adb3.
 
 VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (a linked clone is refused for the encrypted VM; the main session approved the copy), cold booted, with a second 60 GB disk `V3-Data.vmdk` as `D:`. Not deleted. Build `0.0.0-vm`, Archo Monitor 0.14.1. Guest Steam kept shut down; every launch direct; no credentials typed. Evidence and helper scripts: `D:\RimArcho-test\vm-round-v3`.
 
 Data: RimSort, RimCrow and RimPy data are synthetic (two RimSort instances, a RimCrow database with five profiles and tag groups, two RimPy lists). The maintainer's approval to download RimSort and RimPy reached this session only relayed by another session, so I did not download them. The local RimCrow build crashes on start in the guest (its own `ModuleNotFoundError`), so its Mod link was made by hand.
 
-Disk: the copy and my work files take about 128.2 GB; the cap was raised from 130 to 135 GB by the main session. I first stopped S6 at the old cap, powered the guest off, then booted it again and went on. `D:` on the host had 50 GB free at the end.
+Disk: the copy and my work files take about 128.2 GB; the cap was raised from 130 to 135 GB by the main session. I first stopped S6 at the old cap, powered the guest off, then booted it again and went on. After S15 the VM folder took about 129 GB and `D:` on the host had 48 GB free.
 
 Guest cleanup done: game `Mods\` holds only `Place mods here.txt` (my links and hand-made copy removed), `ModsConfig.xml` restored from the original, RimSort data and the RimCrow database restored from backups, synthetic RimPy data and my drop folders removed, `appmanifest_294100.acf` and `Version.txt` match their backups, no save written by hand. Left as is: the test home in `%APPDATA%\RimArcho` and `%LOCALAPPDATA%\RimArcho`, the snapshot's home as `RimArcho.baseline` beside each (S15 may need its SteamCMD), Steam's autostart entry removed, guest resolution set to 1920×1200. The second S6 session added: the "kept your list" question answered with "keep my list", interface language back to Chinese and size to 100 %, Windows animation effects switched off and back on, a second virtual desktop made and closed, an unsent two-problem feedback draft. My mistake: the shutdown script also emptied the guest's recycle bin (`Clear-RecycleBin`), which I had no need to do; it affects only this copy, not Player-Test.
 
@@ -106,7 +106,41 @@ All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not l
 
 ## S15 SteamCMD with a real account
 
-All three rows **not run**: waiting for the main session's go. No sign-in attempted, nothing typed.
+Run after the main session's go. No password, Steam Guard code or other credential was typed. SteamCMD was a copy of the one in the snapshot's home, without its `config` and user data, in the test home; guest Steam shut down. The sign-in name was made up (`rimarcho_v3_nouser_a7`).
+
+| Row, part | Result |
+| --- | --- |
+| Sign-in that never asks, (a), Windows Terminal as default terminal, zh | passed: the tab appeared within about 7 s, printed `Cached credentials not found.` and `password:`, and stayed until I closed it (waited up to 2.8 min); the corner card asked for the password. After closing, the task failed with the "sign in again to complete password and Steam Guard verification" text, not "closed before any password was typed", as it should with a `password:` prompt shown. Closing the window then sent a sign-in (bug 19) |
+| (a), Windows Console Host, zh; one more in en | passed, the same; English title, hints, card and failure text |
+| (b), both terminal hosts, zh | passed with one change to the steps: removing `package\steam_cmd_win32.installed` alone starts no update (this build keeps `steam_cmd_win64.installed`), so I moved that one aside too. The window downloaded, unpacked, restarted and asked `password:`, and the card asked; "type it myself in the window" changed the card to "type in the SteamCMD window" (checked on screen in Windows Terminal) |
+| (c) | `console_log.txt` after each run: `evidence\s15-*-console_log.txt`; the whole log: `evidence\s15-final.txt` |
+| Moved SteamCMD (a), zh | partly passed: "move to…" with `C:\Tools` picked moved the program folder to `C:\Tools\steamcmd`; accounts showed "log in"; `archo deps` showed that path with `source: config` (it prints no "own" mark). "log in" with the made-up name started `C:\Tools\steamcmd\steamcmd.exe` up to `password:`; I ended RimArcho and SteamCMD instead of closing the window, so nothing was sent to Steam. This row is not marked **Ask first:**; I took the S15 approval of made-up-name attempts to cover it. Password, Guard code and signed-in row: not run |
+| Moved (b) | not run: "log out" is offered only when signed in |
+| Moved (c) | partly passed: with `config set steamcmd.path` on a second copy the accounts row said it uses an external SteamCMD that manages its own login. Signing in from "download a version": not run. That form has no sign-in of its own, only the download with the saved account, and the "sign in in that SteamCMD" refusal comes from account actions alone (`accounts.go`), which the window offers only on the accounts row, hidden for an external copy. The row's wording needs a look |
+| Moved (d) | passed (`uninstall --dry-run`): the moved copy: delete `C:\Tools\steamcmd`; the hand-set copy: left alone |
+| Moved (e) | passed: a copy made by hand and located with `folder set steamcmd-tool` read `source: config` and was left alone in the preview; locating the moved copy again also made it external (accounts row and preview) |
+| Typed password and Steam Guard, parts 1 and 2 | not run: they need the account's real password and Steam Guard |
+| Part 3 (a) anonymous first | passed, zh, with a saved (made-up, never signed in) account: `archo subscribe workshop --steamcmd 3529158770 1742151109` and the window's command panel (1906780517) downloaded with no SteamCMD window, card or hints; the log shows `Connecting anonymously`. No Mod in the VM's homes is tagged "I Dont Need It"; these steps only download into the test home |
+| Part 3 (b)–(d) | not run: no update was available, and no item that anonymous download is denied |
+| Part 3 (e) | passed: with the account cleared, `archo env download public --to …` refused ("anonymous accounts cannot download RimWorld…") without running SteamCMD |
+
+One window and the check after it (`console_log.txt`, Windows Terminal, run (a)):
+
+```text
+[2026-12-02 18:33:08] Cached credentials not found.
+[2026-12-02 18:33:08] 
+password: 
+
+[2026-12-02 18:35:54] Cached credentials not found.
+[2026-12-02 18:35:54] 
+password: 
+[2026-12-02 18:35:54] 
+Proceeding with login using username/password.
+[2026-12-02 18:35:54] Logging in user 'rimarcho_v3_nouser_a7' [U:1:0] to Steam Public...
+[2026-12-02 18:35:54] ERROR (Invalid Password)
+```
+
+Account: afterwards I started the guest's Steam client; it logged on by itself (`connection_log.txt`: `Logged On`, response `OK`), no password or QR code asked, then I shut it down again. Restored: default terminal (no values), language Chinese, `steamcmd.account` and `steamcmd.path` cleared, SteamCMD copied back to the test home's default folder. `C:\Tools\steamcmd`, `steamcmd2` and `steamcmd3` are left in the guest.
 
 ## In-game rounds (1.6)
 
@@ -117,7 +151,7 @@ All three rows **not run**: waiting for the main session's go. No sign-in attemp
 
 ## Bugs
 
-Bug 15 is in an Unreleased feature ("a game list left without Mods no longer replaces your list"); no other failure seen is. 1–10, 12, 14 and 17 are also in 1.1.7 (checked against the tag); 11 partly; 13, 16 and 18 were not compared.
+Bug 15 is in an Unreleased feature ("a game list left without Mods no longer replaces your list"); no other failure seen is. 1–10, 12, 14, 17 and 19 are also in 1.1.7 (checked against the tag); 11 partly; 13, 16 and 18 were not compared.
 
 1. Minor: a game folder picked by hand in the first-run guide shows no "N enabled" (`view.GameAt` never counts the list).
 2. In the first-run guide, "open packs" after adding a pack, and "create and edit" after a pasted Steam collection, leave the guide running: the sidebar shows only list sub-entries on every page until a restart. Evidence `guide-pack-sidebar-broken.png`, `guide-collection-created.png`.
@@ -137,5 +171,6 @@ Bug 15 is in an Unreleased feature ("a game list left without Mods no longer rep
 16. Minor: in Russian at 1440×880 the sidebar's Settings entry is cut to `настро…` beside the update button, and the editor's Disabled column title to `Отключё…` (`ru-zoom.png`).
 17. Minor: `ctrl+k` does nothing while typing in the editor's search box (16 §3.1 rule 4); `searchKey` in `main.js` stops every key.
 18. Minor: at interface size 125 % the Disabled column's "individual \| tags" switch runs past its card and its right edge is cut (`zm-zoom.png`).
+19. **Closing the SteamCMD sign-in window sends Steam a sign-in with an empty password.** The hidden check that follows (`+login <name> +licenses_print +quit`, 11 §3 "Account management") finds no cached sign-in, prints `password:`, and with no console to read from goes on: `Proceeding with login using username/password.` … `ERROR (Invalid Password)`. Seen after each of the 6 windows I closed. The code says this check cannot prompt. Every cancelled sign-in is thus a failed one for that account; I saw no rate limit. It also puts an "Invalid Password" nobody typed into `console_log.txt`, though the task did not report it as a wrong password.
 
-Observations: the RimSort row on Import reads "notes and tags, notes and tags, rules, saved lists 3" for two instances, and their two `Config ModsConfig` lists do not name the instance. Raw English errors for broken files and pack refusals. The Packs list counts 9 Mods for a pack whose page says 4. The command panel keeps the last command in its box. `archo library --search category:…` matches nothing without saying why.
+Observations: "directory moved:" in the window's footer stays English after a folder move, and the path mixes separators (`C:\Tools/steamcmd`). the RimSort row on Import reads "notes and tags, notes and tags, rules, saved lists 3" for two instances, and their two `Config ModsConfig` lists do not name the instance. Raw English errors for broken files and pack refusals. The Packs list counts 9 Mods for a pack whose page says 4. The command panel keeps the last command in its box. `archo library --search category:…` matches nothing without saying why.
