@@ -498,11 +498,11 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .frow .dep { display: flex; align-items: center; gap: 5px; }
 .frow .fact { flex: none; color: var(--accent-11, var(--accent)); font-size: 12px; padding: 0 2px; }
 .frow .fact:hover { text-decoration: underline; }
-/* the Workshop vote (16 §4.1): two thumbs like the copy icon; the cast one filled in the accent,
-   dimmed while Steam is out of reach */
+/* the Workshop vote (16 §4.1): two thumbs the size of the action area's other icons, in its
+   text colour; the cast one filled in the accent, dimmed while Steam is out of reach */
 .vote { display: inline-flex; align-items: center; gap: 2px; flex: none; }
-.vote button { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: var(--r-sm); color: var(--fg-2); cursor: pointer; }
-.vote button svg.i { width: 16px; height: 16px; }
+.vote button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: var(--r-sm); color: var(--ctl-fg); cursor: pointer; }
+.vote button svg.i { width: 14px; height: 14px; }
 .vote button:hover { background: var(--pill-hover); color: var(--fg); }
 .vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
 .vote button[aria-pressed="true"]:hover { background: none; }
@@ -1810,10 +1810,13 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
 /* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
-.md-bar { display: flex; flex-direction: column; gap: 2px; margin: 10px 0 2px -8px; }
-.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 16px; }
-.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
-.md-bar .btn { padding: 0 8px; }
+.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -7px; }
+.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+/* the destructive ones end the line they are on, never alone at its start */
+.md-do .md-danger { margin-left: auto; }
+.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.md-bar .btn { padding: 0 7px; }
+.md-fields .fields { margin-bottom: 0; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
 .page .md-bar .btn:hover { background: var(--pill); }

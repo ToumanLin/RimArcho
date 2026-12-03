@@ -150,39 +150,44 @@ test("add note starts empty with the automatic text as the hint; edit note keeps
 
 // 16 §4.1: the details' actions are in one area under the title, the field rows show values
 // only; the pages and the vote on one line, the note, alias, tags and the copy's ops on the next.
-test("the details' actions are in one area under the title", async () => {
+async function barFrame(table, document = {}) {
   const host = el("div"), opened = [], ran = [];
   const real = await loadModules("./fields.js", {
     "./state.js": { el, esc: (s) => s, api: { OpenURL: async (u) => opened.push(u) }, T: (s) => s, errText: String, say() {} },
     "./icons.js": { icon: { copy: "c", ok: "v", err: "x", warn: "!" } },
     "./address.js": { addressLabel: (t) => el("span", "address-text", t) },
     "./tagorder.js": { tagOrderChips: () => el("span") },
-    "/wails/runtime.js": {},
   });
-  const table = { pin: { code: "pin", label: "backup this version", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", key: "Del", group: 5, danger: true, detail: true } };
   const detail = await loadModules("./detail.js", {
     "./state.js": { S: {}, $: () => host, el, T: s => s, Tf: (s, v) => s.replace("%s", v), errText: String, factText() {}, api: {}, say() {}, keyCaps: (k) => el("kbd", "", k) },
     "./icons.js": { icon: { plus: "+", edit: "pencil" }, sourceIcon: () => "", statusIcon: () => "" },
     "./fields.js": real,
-    "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; return v; } },
+    "./votes.js": { voteControl: (ws) => { const v = el("span", "vote"); v.dataset.ws = ws; for (const dir of ["up", "down"]) { const b = el("button", "vote-" + dir); b.dataset.dir = dir; v.append(b); } return v; } },
     "./ops.js": { sorted: (codes) => Object.keys(table).filter((c) => codes.includes(c)), op: (c) => table[c] },
-  });
+  }, { document });
   const f = detail.detailFrame(host, null, { modNote: true, run: (c) => ran.push(c), fieldActs: () => ({ folder: () => opened.push("folder"), tags: () => opened.push("tags") }) });
   f.head("Mod", "", "id");
-  f.fields([
-    { kind: "path", label: "path", value: "D:\Mods\A", act: "folder", actLabel: "location" },
-    { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "steam page" }] },
-    { kind: "tags", label: "tags", value: "", list: [], act: "tags", actLabel: "edit" },
-  ]);
+  return { host, f, opened, ran };
+}
+const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "folder", actLabel: "location" };
+const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "steam page" }] };
+const tagsField = { kind: "tags", label: "tags", value: "", list: [], act: "tags", actLabel: "edit" };
+
+test("the details' actions are in one area under the title", async () => {
+  const table = { pin: { code: "pin", label: "backup this version", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", key: "Del", group: 5, danger: true, detail: true } };
+  const { host, f, opened, ran } = await barFrame(table);
+  f.fields([pathField, workshopField, tagsField]);
   f.inst({ id: "id", ref: "#id", ops: ["pin", "delete"] });
   // no button and no vote in a field row
   assert.equal(host.querySelector(".md-fields .fact"), null);
   assert.equal(host.querySelector(".md-fields .vote"), null);
   const links = host.querySelector(".md-bar .md-links");
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "web page", "steam page"]);
+  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["ctrl+o", "ctrl+w", "ctrl+s"]);
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
   assert.deepEqual(row.children.map((g) => g.textContent), ["add noteadd aliastags…", "backup this version", "move to the recycle binDel"]);
+  assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();
   row.querySelector('[data-env-write="delete"]').onclick();
@@ -191,4 +196,55 @@ test("the details' actions are in one area under the title", async () => {
   // the row menu's "add note" opens the note under the title
   assert.equal(f.edit("note"), true);
   assert.ok(host.querySelector(".md-note textarea"));
+});
+
+test("a subscription's pages are named by their rows, and only the Workshop's has ctrl+w", async () => {
+  const table = { "subscription-page": { code: "subscription-page", label: "open download page", group: 3, detail: true } };
+  const { host, f, opened } = await barFrame(table);
+  f.fields([
+    { kind: "subscription-url", label: "subscription origin", value: "https://example.org/mod", act: "url", actLabel: "web page", url: "https://example.org/mod" },
+    { kind: "subscription-repo", label: "repository", value: "https://github.com/a/b", act: "url", actLabel: "web page", url: "https://github.com/a/b" },
+    workshopField,
+  ]);
+  let links = host.querySelectorAll(".md-links .md-link");
+  assert.deepEqual(links.map((b) => b.textContent), ["subscription origin", "repository", "web page", "steam page"]);
+  assert.deepEqual(links.map((b) => b.title), ["https://example.org/mod", "https://github.com/a/b", "ctrl+w", "ctrl+s"]);
+  links[1].onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(opened, ["https://github.com/a/b"]);
+  // a download page: its origin is the open download page op, on the pages' line, once
+  f.inst({ id: "id", ref: "#id", ops: ["subscription-page"] });
+  links = host.querySelectorAll(".md-links .md-link");
+  assert.deepEqual(links.map((b) => b.textContent), ["repository", "web page", "steam page", "open download page"]);
+  assert.ok(!host.querySelector(".md-do").textContent.includes("open download page"));
+});
+
+test("a redraw of the action area keeps the focused button", async () => {
+  const document = { activeElement: null };
+  const focus = Element.prototype.focus;
+  Element.prototype.focus = function () { document.activeElement = this; };
+  try {
+    const table = { pin: { code: "pin", label: "backup this version", group: 4 } };
+    const { host, f } = await barFrame(table, document);
+    f.fields([pathField, workshopField, tagsField]);
+    f.inst({ id: "id", ref: "#id", ops: ["pin"] });
+    // the same buttons (a reload, the Workshop page arriving): the very button stays
+    const pin = host.querySelector('.md-bar [data-bar="pin"]');
+    pin.focus();
+    f.fields([pathField, workshopField, tagsField]);
+    f.inst({ id: "id", ref: "#id", ops: ["pin"] });
+    assert.equal(host.querySelector('.md-bar [data-bar="pin"]'), pin);
+    assert.equal(document.activeElement, pin);
+    // other buttons (an op went away): the same action's new button gets the focus
+    const tags = host.querySelector('.md-bar [data-bar="tags"]');
+    tags.focus();
+    f.inst({ id: "id", ref: "#id", ops: [] });
+    assert.notEqual(host.querySelector('.md-bar [data-bar="tags"]'), tags);
+    assert.equal(document.activeElement, host.querySelector('.md-bar [data-bar="tags"]'));
+    // a thumb keeps the focus too
+    const up = host.querySelector(".md-bar .vote [data-dir=\"up\"]");
+    up.focus();
+    f.inst({ id: "id", ref: "#id", ops: ["pin"] });
+    assert.equal(document.activeElement, up);
+  } finally { Element.prototype.focus = focus; }
 });
