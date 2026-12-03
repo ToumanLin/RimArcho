@@ -88,6 +88,13 @@ type Input struct {
 	// Progress receives one line per phase step (may be nil).
 	Progress func(string)
 	Workers  int
+	// Readers open and read the Def and Patch files, beside the Workers that parse them:
+	// opening waits on the system, not the CPU (0: DefaultReaders).
+	Readers int
+	// InactiveLater leaves the disabled Mods' Def facts to Output.FinishInactive: Run
+	// returns without waiting for them unless a patch reason needs them (05 §3). Without
+	// it Run waits for them before it returns.
+	InactiveLater bool
 	// HarmonySkip lists library DLLs (globs) whose Harmony facts are skipped; nil = default.
 	HarmonySkip []string
 	// Assemblies keeps Harmony facts by DLL content between checks; nil reads every DLL.
@@ -119,6 +126,9 @@ type Output struct {
 	Assemblies []*AssemblyFacts
 	Findings   []*Finding
 	Stats      Stats
+
+	off      *inactiveJob // the disabled Mods' Def facts until FinishInactive
+	progress func(f string, a ...any)
 }
 
 // Stats summarise a run.
@@ -167,6 +177,11 @@ type Stats struct {
 	HarmonyTargets           int       `json:"-"`
 	DefTimes                 DefTimes  `json:"-"`
 }
+
+// DefaultReaders is how many files a check opens at once with workers parsing them: more
+// readers than parsers, as an antivirus makes opening slow while the CPU waits (18 §2),
+// and no more than 16, past which opening got slower (fsscan, 18 §2).
+func DefaultReaders(workers int) int { return min(16, max(8, 2*workers)) }
 
 // SlowestOpsKept and SlowestDLLsKept: how many of each Stats keeps.
 const (
@@ -232,6 +247,7 @@ type run struct {
 	allDefs  map[string][]DefFact
 	origin   map[int32]defLoc // top-level node -> where the def came from
 	laps     lapClock         // the Def phase's steps (DefTimes)
+	off      *inactiveJob     // the disabled Mods' Def facts, read beside the other layers
 }
 
 // Run performs the analysis.
@@ -246,6 +262,9 @@ func Run(in Input) (*Output, error) {
 	if in.read == nil {
 		in.read = timedRead
 	}
+	if in.Readers <= 0 {
+		in.Readers = DefaultReaders(in.Workers)
+	}
 	cpu0, cpuKnown := in.cpu()
 	start := in.now()
 	r, inactive := newRun(&in)
@@ -254,9 +273,11 @@ func Run(in Input) (*Output, error) {
 
 	// Def layer: active mods into the merged document, in load order.
 	r.activeDefs()
-	// Inactive mods: facts only (cached by effective-content key).
-	r.inactiveDefs(inactive)
 	r.endDefs(start, cpu0, cpuKnown)
+	// Inactive mods: facts only (cached by effective-content key), read beside the other
+	// layers: only some patch reasons need them before the facts are saved.
+	r.off = r.startInactive(inactive)
+	r.out.off, r.out.progress = r.off, in.progress
 
 	// Patch layer.
 	t1 := time.Now()
@@ -273,7 +294,11 @@ func Run(in Input) (*Output, error) {
 
 	// Facts and findings.
 	r.patchFindings(sim, tops)
-	r.out.Stats.PatchMs = time.Since(t1).Milliseconds()
+	// a reason that waited for the disabled Mods' facts: the wait is the Def phase's
+	r.out.Stats.PatchMs = (time.Since(t1) - r.off.waitedIn).Milliseconds()
+	r.out.Stats.DefTimes.Waited += r.off.waitedIn
+	r.out.Stats.DefTimes.Total += r.off.waitedIn
+	r.out.Stats.DefsMs = r.out.Stats.DefTimes.Total.Milliseconds()
 	// The merged document (most of the heap) is not needed by the Harmony layer: freed
 	// before it, the child's soft memory limit (app.AnalyzeMemoryLimit) does not make the
 	// collector run without pause while the DLLs are read (18 §2).
@@ -284,6 +309,9 @@ func Run(in Input) (*Output, error) {
 	r.readAssemblies()
 	out := r.out
 	out.Stats.HarmonyMs = time.Since(t2).Milliseconds()
+	if !in.InactiveLater {
+		out.FinishInactive()
+	}
 	out.Stats.TotalMs = time.Since(t0).Milliseconds()
 	in.progress("done: %d failed operations, %d findings, %v", out.Stats.Failed, len(out.Findings), time.Since(t0).Round(time.Millisecond))
 	return out, nil
@@ -371,7 +399,7 @@ func (r *run) activeDefs() {
 	jobs, paths, dirs := r.assetJobs(r.active, "Defs")
 	r.laps.lap(&t.List)
 	done := 0
-	t.Enabled = r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
+	t.Enabled = r.in.parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
 		r.out.Content[j.mod.Instance].DefFiles++
 		if err != nil {
@@ -399,60 +427,11 @@ func (r *run) activeDefs() {
 	r.in.progress("defs: %d files, %d defs from %d active mods", len(jobs), r.out.Stats.Defs, len(r.active))
 }
 
-// inactiveDefs takes the inactive Mods' Def facts from the cache, or indexes their files.
-func (r *run) inactiveDefs(inactive []*Mod) {
-	t := &r.out.Stats.DefTimes
-	r.laps.last = r.in.now() // what activeDefs did after its files is in no step
-	var todo []*Mod
-	for _, m := range inactive {
-		if r.in.Cached != nil {
-			t.Lookups++
-			if fs, ok := r.in.Cached(m.Instance, r.out.Content[m.Instance].Key); ok {
-				r.allDefs[m.Instance] = fs
-				r.out.Stats.CachedMods++
-				continue
-			}
-		}
-		todo = append(todo, m)
-	}
-	r.laps.lap(&t.Cached)
-	if len(todo) == 0 {
-		return
-	}
-	for _, m := range todo {
-		r.out.NewDefs[m.Instance] = []DefFact{} // record the key even with no defs
-	}
-	jobs, paths, dirs := r.assetJobs(todo, "Defs")
-	r.laps.lap(&t.DisabledList)
-	ft := r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
-		j := jobs[i]
-		r.out.Content[j.mod.Instance].DefFiles++
-		if err != nil {
-			r.parseFailed(j, err, false)
-			return
-		}
-		scratch := xdoc.New(r.names)
-		sroot := scratch.NewElement("Defs")
-		tops, lines := scratch.Build(sroot, evs, true, false)
-		for k, t := range tops {
-			f := defFact(scratch, t, j.asset.Rel, int(lines[k]))
-			r.allDefs[j.mod.Instance] = append(r.allDefs[j.mod.Instance], f)
-		}
-	})
-	ft.Dirs = dirs
-	t.Disabled = &ft
-	r.laps.lap(&t.DisabledFiles)
-	for _, m := range todo {
-		r.out.NewDefs[m.Instance] = r.allDefs[m.Instance]
-	}
-	r.in.progress("defs: %d inactive mods indexed (%d cached)", len(todo), r.out.Stats.CachedMods)
-}
-
 // parsePatches reads the active Mods' top-level patch operations, in load order.
 func (r *run) parsePatches() []*topOp {
 	jobs, paths, _ := r.assetJobs(r.active, "Patches")
 	var tops []*topOp
-	r.in.parseOrdered(paths, func(i int, evs []xdoc.Event, err error) {
+	r.in.parseOrdered(paths, r.in.Workers, func(i int, evs []xdoc.Event, err error) {
 		j := jobs[i]
 		r.out.Content[j.mod.Instance].PatchFiles++
 		if err != nil {
@@ -525,7 +504,11 @@ func (r *run) simulate(sim *sim, tops []*topOp) {
 // patchFindings builds the patch facts and the Def, parent and patch findings.
 func (r *run) patchFindings(sim *sim, tops []*topOp) {
 	out := r.out
-	kb := newKnowledge(r.in.Mods, r.allDefs)
+	kb := newKnowledge(r.in.Mods, r.allDefs, func() map[string][]DefFact {
+		w := r.off.wait()
+		r.off.waitedIn = w
+		return r.off.defs
+	})
 	out.Patches = sim.facts(tops, kb)
 	for i, p := range out.Patches {
 		if p.Result == ResultFailed {

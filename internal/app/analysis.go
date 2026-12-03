@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/fsscan"
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -147,7 +148,28 @@ func (a *App) AnalyzeInput(st *LoadoutState, mm string) (analyze.Input, string, 
 	}
 	in.Cached = a.Store.CachedDefs
 	in.Workers = a.AnalyzeWorkers
+	in.Readers = a.AnalyzeReaders
+	if in.Readers <= 0 {
+		in.Readers = AnalyzeReaders(fsscan.DiskType(st.Ix.Env.GameRoot), in.Workers)
+	}
 	return in, a.AnalysisKey(st, mm), nil
+}
+
+// AnalyzeReaders is how many Def and Patch files a check opens at once on a disk of the
+// given type ("ssd", "hdd", "" unknown) with workers parsing them (0: analyze.Run's
+// default). Opening waits on the system, so more readers than workers (18 §2 "Def files
+// opened at once"); a hard disk keeps one per worker, as it seeks between them.
+func AnalyzeReaders(disk string, workers int) int {
+	if workers <= 0 {
+		workers = min(max(2, runtime.NumCPU()), 8) // analyze.Run's default
+	}
+	switch disk {
+	case "hdd":
+		return workers
+	case "ssd":
+		return 16
+	}
+	return analyze.DefaultReaders(workers)
 }
 
 // AnalyzeReport is the outcome of Analyze.
@@ -224,6 +246,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	ph.Add("read", lap())
 	in.Progress, in.CPU = progress, processCPU
+	in.InactiveLater = true // the disabled Mods' Defs are read beside the rest (05 §3)
 	cache := a.assemblyCache()
 	if cache != nil {
 		in.Assemblies = cache
@@ -252,6 +275,10 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
 	}
 	ph.Add("security", lap())
+	// The disabled Mods' Def facts, read beside the patch and Harmony layers and the
+	// security scan: saved with the run. The wait is the defs phase's (DefTimes.Waited).
+	waited := out.FinishInactive()
+	lap()
 	ws := map[string]string{}
 	for _, m := range st.Ix.Mods {
 		if id := m.WorkshopID(); id != "" {
@@ -259,7 +286,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	rp := checkReport(h.ID(), out.Stats, func(inst string) string { return ws[inst] })
-	rp.OpenMs, rp.List, rp.Workers, rp.MemLimitMB = a.OpenedIn.Milliseconds(), list, in.Workers, memLimitMB()
+	rp.OpenMs, rp.List, rp.Workers, rp.Readers, rp.MemLimitMB = a.OpenedIn.Milliseconds(), list, in.Workers, in.Readers, memLimitMB()
 	if rp.Workers <= 0 {
 		rp.Workers = min(max(2, runtime.NumCPU()), 8) // analyze.Run's default
 	}
@@ -267,7 +294,8 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	ph.Add("defs", out.Stats.DefsMs)
 	ph.Add("patches", out.Stats.PatchMs)
 	ph.Add("harmony", out.Stats.HarmonyMs)
-	if rest := run - out.Stats.DefsMs - out.Stats.PatchMs - out.Stats.HarmonyMs; rest > 0 {
+	// run is the analysis alone: the wait after the security scan is not in it
+	if rest := run - (out.Stats.DefsMs - waited.Milliseconds()) - out.Stats.PatchMs - out.Stats.HarmonyMs; rest > 0 {
 		ph.Add("cache", rest)
 	}
 	in = analyze.Input{} // release the declarations before writing
@@ -504,13 +532,19 @@ func BackgroundWorkers(threads int, gameRunning bool) int {
 
 // SetAnalyzeBackground makes this process an automatic check's (`analyze --background`,
 // 16 §8.9): below normal priority with EcoQoS on Windows (nice 10 elsewhere), at most
-// BackgroundWorkers threads for Go and the file readers. The result is the same; it only
-// takes longer while it stays out of the way of the game and the window.
+// BackgroundWorkers threads for Go. Its file readers mostly wait for the system to open a
+// file (AnalyzeReaders); beside a running game they are two per thread. The result is the
+// same; it only takes longer while it stays out of the way of the game and the window.
 func (a *App) SetAnalyzeBackground() {
 	lowerPriority()
-	n := BackgroundWorkers(runtime.NumCPU(), a.anyGameRunning())
+	game := a.anyGameRunning()
+	n := BackgroundWorkers(runtime.NumCPU(), game)
 	runtime.GOMAXPROCS(n)
 	a.AnalyzeWorkers = n
+	if game {
+		// beside a running game: opening files costs the antivirus's CPU too
+		a.AnalyzeReaders = 2 * n
+	}
 	a.AnalyzeBackground = true // its check row says automatic
 }
 

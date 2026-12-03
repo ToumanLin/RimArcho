@@ -32,7 +32,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | --- | --- | --- |
 | S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 5 / 1 |
 | S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 5 / 0 |
-| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 15 / 0 |
+| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 16 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
 | S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 24 / 1 |

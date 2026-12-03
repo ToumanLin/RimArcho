@@ -14,8 +14,9 @@ import (
 // "Slow checks"); it changes nothing the analysis does. Three kinds of number, never added
 // to each other:
 //
-//   - The steps (Folders to DisabledFiles) are elapsed time, one after the other, and
-//     cover Total but for small work between them.
+//   - The steps Folders to Files, and Waited, are elapsed time, one after the other, and
+//     cover Total but for small work between them. Cached to DisabledFiles are elapsed
+//     too, beside the later layers (inactiveJob).
 //   - FileTimes.Wait and Build are elapsed time inside the Files or DisabledFiles step.
 //   - FileTimes.Open, Read and Parse are summed over the workers, which overlap each
 //     other and the builder: together they can be several times the step.
@@ -25,13 +26,21 @@ import (
 type DefTimes struct {
 	Total time.Duration
 
-	Folders       time.Duration // resolving every Mod's load folders, with its Def key
-	DLLs          time.Duration // AssemblyKey: listing the enabled Mods' DLLs
-	List          time.Duration // listing the enabled Mods' Def files
-	Files         time.Duration // reading, parsing and building them
+	Folders time.Duration // resolving every Mod's load folders, with its Def key
+	DLLs    time.Duration // AssemblyKey: listing the enabled Mods' DLLs
+	List    time.Duration // listing the enabled Mods' Def files
+	Files   time.Duration // reading, parsing and building them
+	// Waited: the run waited for the disabled Mods' facts, read beside the Patch and
+	// Harmony layers (a patch reason needed them, or Output.FinishInactive came first).
+	// Part of Total; the steps below are not.
+	Waited time.Duration
+
+	// The disabled Mods' steps, one after the other on their own goroutines from the end
+	// of the Def phase (Inactive is all of them): elapsed, never added to Total.
 	Cached        time.Duration // the disabled Mods' Input.Cached calls
 	DisabledList  time.Duration // listing the Def files of the disabled Mods not cached
 	DisabledFiles time.Duration // reading, parsing and indexing them
+	Inactive      time.Duration
 
 	Lookups  int // Input.Cached calls; Stats.CachedMods of them found the Mod's facts
 	Enabled  FileTimes
@@ -181,39 +190,60 @@ func (r *run) endDefs(start time.Time, cpu0 time.Duration, known bool) {
 	}
 }
 
-// parseOrdered reads and tokenises files on several goroutines and calls fn for each in
-// order. At most 2×workers files are held in memory at once. Dirs is left to the caller.
-func (in *Input) parseOrdered(paths []string, fn func(i int, evs []xdoc.Event, err error)) FileTimes {
+// parseOrdered reads files on in.Readers goroutines, tokenises them on workers goroutines
+// and calls fn for each in order. Opening a file waits on the system (an antivirus scans it
+// as it opens: 4–5 ms a file on some players' computers, 18 §2) and uses next to no CPU,
+// so there are more readers than parsers. At most readers + 2×workers files are held in
+// memory at once. Dirs is left to the caller.
+func (in *Input) parseOrdered(paths []string, workers int, fn func(i int, evs []xdoc.Event, err error)) FileTimes {
 	type res struct {
 		evs []xdoc.Event
 		err error
 	}
+	type read struct {
+		i int
+		f fileRead
+	}
+	readers := max(in.Readers, 1)
 	slots := make([]chan res, len(paths))
 	for i := range slots {
 		slots[i] = make(chan res, 1)
 	}
-	sem := make(chan struct{}, in.Workers*2)
+	sem := make(chan struct{}, readers+workers*2)
 	next := make(chan int)
-	var wg sync.WaitGroup
-	parts := make([]FileTimes, in.Workers) // each worker writes its own, when it ends
-	for w := range parts {
-		wg.Add(1)
+	toParse := make(chan read, workers)
+	var rg, pg sync.WaitGroup
+	// each reader and worker writes its own part when it ends
+	parts := make([]FileTimes, readers+workers)
+	for w := range readers {
+		rg.Add(1)
 		go func() {
-			defer wg.Done()
+			defer rg.Done()
 			var t FileTimes
 			for i := range next {
 				f := in.read(paths[i], in.now)
 				t.add(&f)
-				var evs []xdoc.Event
-				err := f.err
-				if err == nil {
-					c := lapClock{now: in.now, last: in.now()}
-					evs, err = xdoc.Parse(f.b)
-					c.lap(&t.Parse)
-				}
-				slots[i] <- res{evs, err}
+				toParse <- read{i, f}
 			}
 			parts[w] = t
+		}()
+	}
+	for w := range workers {
+		pg.Add(1)
+		go func() {
+			defer pg.Done()
+			var t FileTimes
+			for r := range toParse {
+				var evs []xdoc.Event
+				err := r.f.err
+				if err == nil {
+					c := lapClock{now: in.now, last: in.now()}
+					evs, err = xdoc.Parse(r.f.b)
+					c.lap(&t.Parse)
+				}
+				slots[r.i] <- res{evs, err}
+			}
+			parts[readers+w] = t
 		}()
 	}
 	go func() {
@@ -222,6 +252,8 @@ func (in *Input) parseOrdered(paths []string, fn func(i int, evs []xdoc.Event, e
 			next <- i
 		}
 		close(next)
+		rg.Wait()
+		close(toParse)
 	}()
 	var t FileTimes
 	c := lapClock{now: in.now, last: in.now()}
@@ -232,7 +264,7 @@ func (in *Input) parseOrdered(paths []string, fn func(i int, evs []xdoc.Event, e
 		<-sem
 		c.lap(&t.Build)
 	}
-	wg.Wait()
+	pg.Wait()
 	for w := range parts {
 		t.merge(&parts[w])
 	}

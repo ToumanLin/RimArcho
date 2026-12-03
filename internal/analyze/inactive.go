@@ -1,0 +1,124 @@
+package analyze
+
+import (
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/xdoc"
+)
+
+// inactiveJob takes the disabled Mods' Def facts from the cache, or reads their files, on
+// goroutines of its own while the Patch and Harmony layers run (05 §3 "Included
+// Instances"). Only two things need those facts: a failed operation's reasons when no
+// enabled Mod defines its target (target-inactive, unguarded; knowledge.definers) and the
+// saved facts (log queries, missing-parent providers). Everything it writes is its own
+// until done is closed: its maps, and the ContentState of the Mods it reads.
+type inactiveJob struct {
+	done chan struct{}
+
+	defs    map[string][]DefFact // every disabled Mod's facts, cached or read
+	newDefs map[string][]DefFact // those read from their files (Output.NewDefs)
+	cached  int
+	read    int // Mods read from their files
+
+	lookups                         int
+	cachedT, listT, filesT, elapsed time.Duration
+	files                           *FileTimes
+	waitedIn                        time.Duration // Run waited in a patch reason
+	finished                        bool          // FinishInactive merged it
+	now                             func() time.Time
+}
+
+// startInactive starts the job for the inactive Mods. It parses on half the workers (at
+// least one): the simulation uses the others, and opening files, most of the work on a
+// computer that scans every file it opens, uses its own readers.
+func (r *run) startInactive(inactive []*Mod) *inactiveJob {
+	in := r.in
+	j := &inactiveJob{done: make(chan struct{}), defs: map[string][]DefFact{}, newDefs: map[string][]DefFact{}, now: in.now}
+	go func() {
+		defer close(j.done)
+		start := in.now()
+		laps := lapClock{now: in.now, last: start}
+		var todo []*Mod
+		for _, m := range inactive {
+			if in.Cached != nil {
+				j.lookups++
+				if fs, ok := in.Cached(m.Instance, r.out.Content[m.Instance].Key); ok {
+					j.defs[m.Instance] = fs
+					j.cached++
+					continue
+				}
+			}
+			todo = append(todo, m)
+		}
+		laps.lap(&j.cachedT)
+		defer func() { j.elapsed = in.now().Sub(start) }()
+		if len(todo) == 0 {
+			return
+		}
+		j.read = len(todo)
+		jobs, paths, dirs := r.assetJobs(todo, "Defs")
+		laps.lap(&j.listT)
+		names := xdoc.NewNames() // the merged document's table is the simulation's
+		ft := in.parseOrdered(paths, max(1, in.Workers/2), func(i int, evs []xdoc.Event, err error) {
+			job := jobs[i]
+			r.out.Content[job.mod.Instance].DefFiles++
+			if err != nil {
+				r.parseFailed(job, err, false)
+				return
+			}
+			scratch := xdoc.New(names)
+			sroot := scratch.NewElement("Defs")
+			tops, lines := scratch.Build(sroot, evs, true, false)
+			for k, t := range tops {
+				j.defs[job.mod.Instance] = append(j.defs[job.mod.Instance], defFact(scratch, t, job.asset.Rel, int(lines[k])))
+			}
+		})
+		ft.Dirs = dirs
+		j.files = &ft
+		laps.lap(&j.filesT)
+		for _, m := range todo {
+			j.newDefs[m.Instance] = j.defs[m.Instance] // the key is recorded even with no defs
+		}
+	}()
+	return j
+}
+
+// wait blocks until the job is done and returns how long it blocked.
+func (j *inactiveJob) wait() time.Duration {
+	select {
+	case <-j.done:
+		return 0
+	default:
+	}
+	t := j.now()
+	<-j.done
+	return j.now().Sub(t)
+}
+
+// FinishInactive waits for the disabled Mods' Def facts and adds them to the output:
+// NewDefs, Stats.CachedMods and DefTimes. The wait is part of the Def phase (DefTimes.Waited,
+// Stats.DefsMs). Run calls it unless Input.InactiveLater; calling it again does nothing.
+func (out *Output) FinishInactive() time.Duration {
+	j := out.off
+	if j == nil || j.finished {
+		return 0
+	}
+	w := j.wait()
+	j.finished = true
+	for inst, fs := range j.newDefs {
+		out.NewDefs[inst] = fs
+	}
+	st := &out.Stats
+	st.CachedMods += j.cached
+	t := &st.DefTimes
+	t.Lookups += j.lookups
+	t.Cached, t.DisabledList, t.DisabledFiles, t.Inactive = j.cachedT, j.listT, j.filesT, j.elapsed
+	t.Disabled = j.files
+	t.Waited += w
+	t.Total += w
+	st.DefsMs = t.Total.Milliseconds()
+	if j.read > 0 && out.progress != nil {
+		out.progress("defs: %d inactive mods indexed (%d cached)", j.read, j.cached)
+	}
+	return w
+}

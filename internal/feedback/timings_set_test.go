@@ -13,9 +13,10 @@ import (
 func TestTimingsSetFields(t *testing.T) {
 	want := strings.Fields(`
 		version os game active_mods total_mods automatic priority wall_ms phases run.cold run.first
-		run.list run.mods_read run.mods_cached run.workers run.gc_ms run.peak_heap_mb
+		run.list run.mods_read run.mods_cached run.workers run.readers run.gc_ms run.peak_heap_mb
 		run.mem_limit_mb run.cpu_ms run.slept_ms run.game_at_start run.game_seen defs.ms
 		defs.steps_ms.folders defs.steps_ms.dlls defs.steps_ms.list defs.steps_ms.files
+		defs.steps_ms.waited
 		defs.steps_ms.cached defs.steps_ms.disabled_list defs.steps_ms.disabled_files
 		defs.steps_ms.other defs.cpu_ms defs.lookups defs.enabled.dirs defs.enabled.files
 		defs.enabled.failed defs.enabled.bytes defs.enabled.wait_ms defs.enabled.build_ms

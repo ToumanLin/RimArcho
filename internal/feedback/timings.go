@@ -123,9 +123,12 @@ type TimingRun struct {
 	ModsRead   int    `json:"mods_read"`
 	ModsCached int    `json:"mods_cached"`
 	Workers    int    `json:"workers"`
-	GCMs       int64  `json:"gc_ms"` // the garbage collector's CPU time
-	PeakHeapMB int    `json:"peak_heap_mb"`
-	MemLimitMB int    `json:"mem_limit_mb,omitempty"` // the check's soft memory limit
+	// Readers: files the Def and Patch layers open at once (0: a report from before 1.1.9,
+	// when the workers opened them)
+	Readers    int   `json:"readers,omitempty"`
+	GCMs       int64 `json:"gc_ms"` // the garbage collector's CPU time
+	PeakHeapMB int   `json:"peak_heap_mb"`
+	MemLimitMB int   `json:"mem_limit_mb,omitempty"` // the check's soft memory limit
 	// CPUMs: the CPU time of the process that ran the check, all threads; SleptMs: how long
 	// the computer slept during the check, which its times include on Windows and not on
 	// Linux. nil is not known, 0 is none.
@@ -149,13 +152,17 @@ type TimingDefs struct {
 	Disabled *TimingFiles `json:"disabled,omitempty"` // nil: none was read from its files
 }
 
-// TimingDefSteps are the defs phase's steps: elapsed milliseconds, one after the other,
-// that add up to TimingDefs.Ms.
+// TimingDefSteps are the defs phase's steps: elapsed milliseconds, one after the other.
+// Folders, DLLs, List, Files, Waited and Other add up to TimingDefs.Ms. Since 1.1.9 the
+// disabled Mods' steps (Cached, DisabledList, DisabledFiles) run beside the patch and
+// Harmony phases and the security scan, and are not in Ms: Waited is the part of them the
+// check waited for. Before 1.1.9 they were in Ms and Waited was absent.
 type TimingDefSteps struct {
 	Folders       int64 `json:"folders"`        // resolving the Mods' load folders
 	DLLs          int64 `json:"dlls"`           // listing the enabled Mods' DLLs
 	List          int64 `json:"list"`           // listing the enabled Mods' Def files
 	Files         int64 `json:"files"`          // reading, parsing and building them
+	Waited        int64 `json:"waited"`         // waiting for the disabled Mods' steps
 	Cached        int64 `json:"cached"`         // looking the disabled Mods up in the cache
 	DisabledList  int64 `json:"disabled_list"`  // listing the Def files of those not there
 	DisabledFiles int64 `json:"disabled_files"` // reading, parsing and indexing them

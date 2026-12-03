@@ -109,17 +109,18 @@ func TestWatchClocks(t *testing.T) {
 	}
 }
 
-// The steps and Other add up to Ms whatever their rounding, and a missing part stays
-// missing.
+// The Def phase's own steps, the wait for the disabled Mods' and Other add up to Ms
+// whatever their rounding; the disabled Mods' steps, beside the later phases, are not in
+// it; and a missing part stays missing.
 func TestCheckDefs(t *testing.T) {
 	us := func(n int) time.Duration { return time.Duration(n) * time.Microsecond }
-	d := analyze.DefTimes{Total: us(838_123_900), Folders: us(1_900), DLLs: us(2_900), List: us(3_900), Files: us(838_100_900),
-		Cached: us(4_900), DisabledList: us(1_900), DisabledFiles: us(5_900), Lookups: 206,
+	d := analyze.DefTimes{Total: us(838_123_900), Folders: us(1_900), DLLs: us(2_900), List: us(3_900), Files: us(838_090_900),
+		Waited: us(10_900), Cached: us(4_900), DisabledList: us(1_900), DisabledFiles: us(905_900), Lookups: 206,
 		Enabled: analyze.FileTimes{Dirs: 1, Files: 2, Failed: 3, Bytes: 4, Wait: us(5_000), Build: us(6_000), Open: us(7_000),
 			Read: us(8_000), Parse: us(9_000), Longest: us(10_000), LongestBytes: 11, Slow: 12, Stalled: 13}}
 	r := checkDefs(&d)
 	s := r.Steps
-	if sum := s.Folders + s.DLLs + s.List + s.Files + s.Cached + s.DisabledList + s.DisabledFiles + s.Other; sum != r.Ms || r.Ms != 838_123 || s.Other < 0 {
+	if sum := s.Folders + s.DLLs + s.List + s.Files + s.Waited + s.Other; sum != r.Ms || r.Ms != 838_123 || s.Other < 0 || s.Waited != 10 || s.DisabledFiles != 905 {
 		t.Errorf("the steps add up to %d of %d: %+v", sum, r.Ms, s)
 	}
 	if r.CPUMs != nil || r.Disabled != nil || r.Lookups != 206 {

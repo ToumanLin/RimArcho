@@ -411,9 +411,9 @@ const TIMINGS_FIELDS = {
   ram_gb: "int",
   disk: "str",
 };
-const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", gc_ms: "int", peak_heap_mb: "int", mem_limit_mb: "int", cpu_ms: "int", slept_ms: "int", game_at_start: "seen", game_seen: "seen" };
+const TIMINGS_RUN = { cold: "bool", first: "bool", list: "str", mods_read: "int", mods_cached: "int", workers: "int", readers: "int", gc_ms: "int", peak_heap_mb: "int", mem_limit_mb: "int", cpu_ms: "int", slept_ms: "int", game_at_start: "seen", game_seen: "seen" };
 const TIMINGS_DEFS = { ms: "int", cpu_ms: "int", lookups: "int" };
-const TIMINGS_DEF_STEPS = { folders: "int", dlls: "int", list: "int", files: "int", cached: "int", disabled_list: "int", disabled_files: "int", other: "int" };
+const TIMINGS_DEF_STEPS = { folders: "int", dlls: "int", list: "int", files: "int", waited: "int", cached: "int", disabled_list: "int", disabled_files: "int", other: "int" };
 const TIMINGS_DEF_FILES = { dirs: "int", files: "int", failed: "int", bytes: "bytes", wait_ms: "int", build_ms: "int", sum_open_ms: "int", sum_read_ms: "int", sum_parse_ms: "int", longest_ms: "int", longest_bytes: "bytes", over_100ms: "int", over_1s: "int" };
 const TIMINGS_PATCHES = { ops: "int", nodes: "int", too_slow: "int", parse_ms: "int", sim_ms: "int", facts_ms: "int" };
 const TIMINGS_HARMONY = { dlls: "int", cached: "int", patches: "int", methods: "int" };
