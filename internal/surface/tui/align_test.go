@@ -303,10 +303,18 @@ func TestAutoFixKeepsTheUndoHint(t *testing.T) {
 	e.MustRun("scan")
 	checks := 0
 	m := New(Options{App: e.App, Scan: func(string) (string, error) { t.Fatal("scan"); return "", nil },
-		Analyze: func(_ string, progress func(string)) error {
+		Analyze: func(env string, progress func(string)) error {
 			checks++
 			progress("progress: defs")
-			_, err := e.App.Analyze(nil)
+			// Stand-in for the `archo analyze` child: an App of its own, never e.App, which
+			// the page goes on using on its goroutine meanwhile (Store.MM, the caches).
+			a2, err := e.ChildApp()
+			if err != nil {
+				return err
+			}
+			defer a2.Close()
+			a2.EnvName = env
+			_, err = a2.Analyze(nil)
 			return err
 		}}).(*model)
 	m.Init()
