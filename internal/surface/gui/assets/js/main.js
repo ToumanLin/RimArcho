@@ -1619,6 +1619,8 @@ async function start() {
     if (ev.ok) tasksPage.scanned(); // a download that waited for this scan offers its Mods (16 §2.9)
     scr.busyChanged();
     if (S.screen === "home") homePage.home();
+    // folders changed outside (04 §1.6): Can it run reads its verdict again, not only the sidebar
+    else if (ev.ok && S.screen === "needs") scr.needs(true);
   });
   on("analyze", async (ev) => {
     if (ev.line) {
