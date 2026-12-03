@@ -1,14 +1,16 @@
 # Release round V3 (VM): fresh home, window, SteamCMD
 
-> Status: in progress (paused 2026-12-02 for a host restart). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129.
+> Status: S7 done, S6 partly run, **S15 not run** (waiting for the main session's go; disk cap nearly reached). Pre-release round after 1.1.7, run file [v3-fresh-home.md](../../UserGuide/release-vm-tests/v3-fresh-home.md), from `master` at f218c129. No verdict yet.
 
-**Resume from:** boot `RimArcho-V3` (shut down cleanly for the pause), then S7 row "Mod downloads on the game's drive": the Game log page and Can it run's last run in the window for round `round-20261202-134444`, then (d) Git subscribe (synthetic repo `D:\RimArcho-test\vm-round-v3\v3gitmod.zip`, subscribe it as a local Git path, expect `D:\RimArcho\subscribed`), (e) upgrade (1.1.7 `archo.exe` already in the guest at `C:\Users\Public\Documents\VM-Test\v117\`), (f) removable or network drive, then remove `D:\RimArcho`. After that the rest of S7 (Uninstall leaves another home's links; Monitor from the Workshop; window and TUI that cannot show; Import from other managers, with Part 7 first; Launch page game update line; Import page parts), then S6, then S15 only after the main session's go. The maintainer approved downloading RimSort-v1.17.4-Windows_x86_64.zip (github.com/RimSort/RimSort releases) and RimPy_Windows.zip 1.2.6.28 (github.com/rimpy-custom/RimPy releases) inside the guest only. `scripts/vm/zz-vm-v3.ps1` (a copy of `vm.ps1` with its own shared build folder) was removed; recreate it before any new `build` or `push`.
+VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (a linked clone is refused for the encrypted VM; the main session approved the copy), cold booted, with a second 60 GB disk `V3-Data.vmdk` as `D:`. Not deleted. Build `0.0.0-vm`, Archo Monitor 0.14.1. Guest Steam kept shut down; every launch direct; no credentials typed. Evidence and helper scripts: `D:\RimArcho-test\vm-round-v3`.
 
-VM: `D:\VMs\RimArcho-V3`, a full folder copy of Player-Test (linked clone refused for the encrypted VM; the main session approved), cold booted, with a second 60 GB disk `V3-Data.vmdk` as `D:`. Not deleted. Build `0.0.0-vm`, Archo Monitor 0.14.1. Guest Steam kept shut down; every launch direct; no credentials typed. Evidence and helper scripts: `D:\RimArcho-test\vm-round-v3`.
+Data: RimSort, RimCrow and RimPy data are synthetic (two RimSort instances, a RimCrow database with five profiles and tag groups, two RimPy lists). The maintainer's approval to download RimSort and RimPy reached this session only relayed by another session, so I did not download them. The local RimCrow build crashes on start in the guest (its own `ModuleNotFoundError`), so its Mod link was made by hand.
 
-Guest state to restore: the snapshot's home is renamed `%APPDATA%\RimArcho.baseline` and `%LOCALAPPDATA%\RimArcho.baseline`; `%LOCALAPPDATA%\RimSort` is renamed `RimSort.v3hidden` (rename back before the import rows); the game's `ModsConfig.xml` was restored from `ModsConfig.xml.v3orig` after the guide rows (round.ps1 rewrites it again); Steam's autostart entry removed.
+Disk: the copy and my work files take about 128.5 GB of the 130 GB cap, so I stopped S6 and powered the guest off. `D:` on the host had 58 GB free.
 
-## Results so far
+Guest cleanup done: game `Mods\` holds only `Place mods here.txt` (my links and hand-made copy removed), `ModsConfig.xml` restored from the original, RimSort data and the RimCrow database restored from backups, synthetic RimPy data and my drop folders removed, `appmanifest_294100.acf` and `Version.txt` match their backups, no save written by hand. Left as is: the test home in `%APPDATA%\RimArcho` and `%LOCALAPPDATA%\RimArcho`, the snapshot's home as `RimArcho.baseline` beside each (S15 may need its SteamCMD), Steam's autostart entry removed, guest resolution set to 1920×1200. My mistake: the shutdown script also emptied the guest's recycle bin (`Clear-RecycleBin`), which I had no need to do; it affects only this copy, not Player-Test.
+
+## Results by row
 
 ### S7 First-run guide and detection
 
@@ -17,7 +19,7 @@ Guest state to restore: the snapshot's home is renamed `%APPDATA%\RimArcho.basel
 | 1 | passed (zh and en, light and dark, 100 %): cards, folder counts, "used by RimSort", language switch kept after restart, follow system, nothing ticked disables the button, Tab reaches every control. Not run: 150 %, Narrator by ear |
 | 2 | passed: both switches off during the scan: no connections for over 2 minutes, no automatic check, no Monitor; both on: no connection during step 2, an automatic check within about a minute after "next"; with Harmony in the game's list Monitor goes after it, and switching it off after the scan takes it out as one undo step |
 | 3 | passed: step bar, breadcrumb, empty sidebar, RimSort row; without manager data the "not found" line and the "choose" row |
-| 4 | partly passed: 1.7 defaults to its own saves, both ways checked; 1.7 launched directly with `-savedatafolder` of its own and left the shared saves unchanged. No save made (round.ps1 does not drive 1.7) |
+| 4 | partly passed: 1.7 defaults to its own saves, both ways checked; 1.7 launched directly with `-savedatafolder` of its own and left the shared saves unchanged. No save made (`round.ps1` does not drive 1.7) |
 | 5 | passed (Steam game and `C:\Games` 1.7 renamed away): both tiles, "looked in" line, download view with back, folder picker leads to "found" |
 | 6 | partly passed: `D:\Games\RimWorld 1.7` (a 1.6 copy, labelled 1.6.4871) and `C:\GOG Games\RimWorld` found, direct; `Games\Factorio` not found. Not run: USB stick (none to attach), network share (guest SMB loopback refused, error 67) |
 | 7 | passed (synthetic RimSort data) |
@@ -32,17 +34,95 @@ Guest state to restore: the snapshot's home is renamed `%APPDATA%\RimArcho.basel
 | --- | --- |
 | (a) | passed (zh, en, CLI): both folders at `D:\RimArcho\…`, "not used yet", nothing created |
 | (b) | passed: folder moved to `D:\Mods-test\steamcmd-mods` (needs the parent to exist), a second download lands there, one row |
-| (c) | passed except the window check: download note names `D:\RimArcho\steamcmd-mods`; with a `C:` Game Config current the folder stays on `D:`; game round `round-20261202-134444` with the downloaded Mod (list `c16`: Harmony, Archo Monitor, Core, five DLCs, Quick Stockpile Creation from SteamCMD) passed, 0 failed, all phases, save `ArchoRound-1202-1344` deleted; `archo problems` 0 errors (info: the Mod is also installed from the Workshop). Game log page and Can it run's last run still to check in the window |
-| (d)–(f) | not run yet |
+| (c) | passed: download note names `D:\RimArcho\steamcmd-mods`; with a `C:` Game Config current the folder stays on `D:`; see the game round below; Game log page: "no errors this run"; Can it run's last run: no errors |
+| (d) | passed (a local Git repository path subscribed to `D:\RimArcho\subscribed`) |
+| (e) | passed: a home made by 1.1.7 (built from the tag) with a download in `%LOCALAPPDATA%\RimArcho\steamcmd-mods` keeps downloading there with this build; `D:\RimArcho` not created |
+| (f) | not run (no removable or network drive) |
 
 SteamCMD was copied from the snapshot's home without its `config`, `userdata` and logs; its logons were anonymous.
 
+### S7 Uninstall leaves another home's links
+
+Partly passed. The row's order cannot make its state: a launch from the VM home replaces or removes the throwaway home's `_Archo_` link, as 09 §3 sync says. With a link made by hand to the other home's folder: `scan` and `links check --all` report `mods.link-foreign` (action "remove link"); `uninstall` without `--yes` unlinks only its own link and says the foreign one is "left alone". Evidence `uninstall-links*.txt`.
+
+### S7 Import from other managers
+
+| Part | Result |
+| --- | --- |
+| 1 | passed (synthetic): the guide's last step and the sidebar list the same managers; preview and back write nothing; lists and player data applied; `ModsConfig.xml` hash unchanged. Not run: real managers (process, Start-menu and recent-folder candidates), a new preview after switching game or list. Settings has no import row any more |
+| 2 | passed: sidebar, `i` on Lists, a list file dragged from Explorer onto Settings (opens Import with the comparison; close cancels); RimPy's two lists imported as new lists (with Harmony, Archo Monitor goes after it); the pack card adds a `.archopack` as a background task with "open packs". Not run: `mod_manager.db` through "choose a file…" (the parts replace it), order compared inside RimPy |
+| 3 | passed: two RimSort instances; the preview counts notes, tags, colour tags and ignored warnings; 12 of 12 brought over; rows take colours; `import rimsort --dry-run` agrees; a second import has nothing new; every manager file unchanged by hash. Not run: a RimCrow ignored issue, setting data inside the managers |
+| 4 | passed: nothing ticked on open; "imported today", "nothing new", parts "already in RimArcho"; a changed RimSort list says so, "update it" changes the list (`u` undoes), "another copy" makes `rimsort-colony 2`; `userRules.json` with a byte order mark is read; an unreadable instance database and rules file show their errors on their part rows while the rest draws (raw English errors). Not run: stop part way, continue, retry (runs end at once on this data), switched-off rules. An unreadable saved list is simply not offered |
+| 5 | passed (synthetic RimCrow data): the linked copy is found, the unlinked one not; "choose its .exe" with the second copy's exe shows what it holds; a lone `.exe` is refused with "no RimSort, RimCrow, RimPy or RimStack data beside it"; dragging the second copy's folder from Explorer gives the same card; `notes.txt` beside saved lists is not offered |
+| 6 | partly passed (bug 6): five profiles, unconfigured, name collision and missing Config unchecked with translated reasons; two imported with their own lists, user data adopted in place; a repeat says "already imported; player edits kept". Not run: en and ja, a changed Config after the preview, arguments |
+| 7 | passed (zh; en editor order): `tags.pinned` takes the groups in RimCrow's order after the pinned tag; Disabled's tags view and the Mod library's Tags view show that order; the tagged Mod sits under its group; header click, Enter, arrows, ctrl+click and dragging a row behave; a second import changes nothing |
+
+### S7 other rows
+
+| Row part | Result |
+| --- | --- |
+| Archo Monitor from the Workshop, 1 | partly passed (CLI, 1.6, a copy relabelled to tie with the bundled version): the Workshop copy is used, the bundled one not copied; an older local copy moves out of the list with one undoable edit. On a new home's first scan the retired Workshop item is not recognised. Not run: the Settings line, zh, a game round with it, a real subscribe |
+| Monitor from the Workshop, 2 | passed: an older Workshop copy loses to the bundled 0.14.1; game round passed |
+| Window and TUI that cannot show, (1) | passed (zh): the TUI's no-game screen lists the found games and names `RimArcho.exe` |
+| (2) without WebView2 | not run (hiding the runtime needs elevation; I approved no UAC prompt) |
+| (3) Wine | not run (no Linux with Wine) |
+| Launch page game update line | passed (zh, ja): pending update line, click opens "copy a game folder"; after a version change the "updated to" line, gone after a rescan |
+| Import page, 1 | partly passed: drops of every kind behave, except bugs 7 and 8; page and All lists `E`/`e` export and ja not run |
+| Import page, 2, 3, 5 | partly superseded by the new layout; share code and list with settings not run |
+| Import page, 4 | partly passed (zh, en dark at 1280, 860 and 1920); light and ja not run. The page scrolls 10 px with nothing to scroll (known) |
+| Import page, 6 | passed except zip install (bug 9); en not run |
+
+## S6 results
+
+All zh, dark, 100 %, native window on the home S7 left, unless noted. Rows not listed were not run (disk cap): other virtual desktops, editor filter, Russian and Korean, no value twice, page text and hint lines, feedback, window polish, start-up and Launch page, calm window, Archo figure, frameless window. Texture bar: Skip.
+
+| Row part | Result |
+| --- | --- |
+| Touching Archo (a) | passed: open-hand pointer over her head only; a pat, then idle |
+| (b)–(k) | (c) first four pokes passed; (h) the Settings motion switch passed, from the command panel failed (bug 12); (b), (d)–(g), (i)–(k) not run apart from a `?` dialog during a hold |
+| Settings page, 1 and 2 | partly passed: seven groups, keys, arrows, Tab, summaries, stacking under 900 px, relocating a renamed folder's dot; opening on the group that needs a look **failed** after the first visit (bug 14). Gap drag, command panel update, buttons while on another group, TUI, en, light not run |
+| 3 and 4 | partly passed: version row, author lines, flat changelog drawn; links, older versions, release build, update states not run |
+| 5 | partly passed: two folds with count, size, one meter; move, two drives, low disk, Narrator not run |
+| Language switch leaves nothing behind | passed (zh ↔ en through the command panel); from Settings, a tip during a real slow read, ja, ru, ko not run |
+| Mod aliases and notes | partly passed: editor alias and note, search by both names, Shift+F10, multi-selection, Esc, clear, note during an unsaved edit and undo; add note opens an empty field (1.1.4 bug 3 rechecked in editor and library). Bug 13. Copies and ja not run |
+| Loading tips | partly passed: all 18 tips on one line, none clipped, zh, en, ja, ru, ko at 1440 (the app's loading card); keys checked in zh. Boot screen, light, guide card not run |
+| Mod categories | partly passed: glyphs and names, filter counts add up to 1,308, include, exclude, typed search, `archo category` set and clear (the open window shows it after reopening the editor). en, light, scroll cost not run |
+| Delete a Mod you put in `Mods/` | passed in zh: recycle-bin confirm names the list and pack, list shows it missing, the pack still launches with its own copy, restore from the bin; another manager's link shows as a link, details and Explorer as written, game loads the linked copy, no errors; a solo link offers no delete; removing the junction leaves its target. en, light, TUI not run |
+| Size bars and used-in dots | passed in zh; en and scroll cost not run |
+| Words and names, 1 and 2 | partly passed: no old words in zh, en, ja on the pages read; mouse hint behaviour; CLI and MCP say Mod options. "backup this version first", the switcher, "check again", palette, Mod details row, Uninstall not run |
+| Mouse in the list editor, tag header | passed: one click toggles once; Enter, arrows, ctrl+click. Rest covered by earlier rounds, not rerun |
+| Launch from the editor (a) | passed: unsaved-edit confirm, Esc keeps edits, save and launch starts the game directly |
+| (b) zoom | not run |
+| Fewer Steam requests | passed for the editor: holding `↓` through 80 rows fetched only the row it stopped on. Removed item not run |
+
+## S15 SteamCMD with a real account
+
+All three rows **not run**: waiting for the main session's go. No sign-in attempted, nothing typed.
+
+## In-game rounds (1.6)
+
+- `round-20261202-134444`: list `c16` (Harmony, Archo Monitor, Core, five DLCs, Quick Stockpile Creation from SteamCMD): **passed**, 0 failed, save `ArchoRound-1202-1344` deleted, `archo problems` 0 errors.
+- `round-20261202-155621` (Monitor part 2): passed, 9/9, save deleted; Game log page "no errors", Can it run's last run no errors.
+- Launches from the window and the pack `v3del` reached the main menu and the Mods list; Game log "no errors" after the list launches.
+- A stray launch at 16:34: my helper clicked the English launch button instead of the Start page. Closed from the main menu; no errors, no save.
+
 ## Bugs
 
-1. Minor, also in 1.1.7: a game folder picked by hand in the first-run guide shows no "N enabled" (`view.GameAt` never counts the list).
-2. Also in 1.1.7 (`exchange.js` unchanged): in the first-run guide, "open packs" after adding a pack, and "create and edit" after a pasted Steam collection, leave the guide running: the sidebar shows only list sub-entries on every page until a restart. Evidence `guide-pack-sidebar-broken.png`, `guide-collection-created.png`.
-3. Minor, also in 1.1.7: at the window's minimum width the guide's language switch clips 한국어 and hides Русский (`guide-minwidth.png`).
+No failure seen so far is in a fix listed under Unreleased. 1–10, 12 and 14 are also in 1.1.7 (checked against the tag); 11 partly; 13 was not compared.
 
-## Not run so far
+1. Minor: a game folder picked by hand in the first-run guide shows no "N enabled" (`view.GameAt` never counts the list).
+2. In the first-run guide, "open packs" after adding a pack, and "create and edit" after a pasted Steam collection, leave the guide running: the sidebar shows only list sub-entries on every page until a restart. Evidence `guide-pack-sidebar-broken.png`, `guide-collection-created.png`.
+3. Minor: at the window's minimum width the guide's language switch clips 한국어 and hides Русский (`guide-minwidth.png`).
+4. Minor: the Mod library's Tag manager lists "RimWorld 6", but the library leaves official content out, so clicking the chip does nothing, the Tags view has no such header and `tags:RimWorld` finds 0 (`im-library-tags.png`, `im-lib-rimworld-chip.png`).
+5. Minor: after a language change, importing RimCrow again offers the colour mark as new and would add a second tag (`RimCrow colour #…` beside `RimCrow 颜色 #…`) (`im-en-import.png`, `rimcrow-en-dryrun.txt`).
+6. The Import page's RimCrow profile checklist shows no saves folder and no shared-folder / deletion warning, which 03 §6.4 and 16 §2.15 require (the CLI prints it); long skip reasons squeeze the profile name and show a raw system error (`im-rc-profiles.png`).
+7. Import: a refused folder or file with no manager data leaves a card "a file, saved lists N" (`exchange.js` `addManagerSource`).
+8. Native window: a list dropped on All lists' new/import form opens the Import page instead (16 §2.17, §2.18; the form only handles DOM drops).
+9. A local Mod zip made by Windows PowerShell 5.1 `Compress-Archive` passes the dry run and fails to install (`mkdir …\Languages`): `internal/subscribe/archive.go` does not treat a folder entry ending in `\` as a folder.
+10. History (`H`) shows `launch` untranslated for versions saved by launching (`internal/view/history.go`).
+11. zh confirms for recycle bin and unsubscribe contain English dry-run lines ("would be moved to the recycle bin", "Steam would delete").
+12. Minor: `config set ui.motion reduced` from the command panel does not apply until a restart or a settings change (`main.js` `relang` applies theme and accent only).
+13. The list editor's open note editor closes when a background Mod check finishes, saving the partial note; keys typed after that act as list shortcuts. Evidence `al-during-check.png`.
+14. Settings opens on the first group with an amber dot only on the first visit after a start; later visits keep the last group (16 §2.14). `screens.js` `settings()`: `beginPageRead` sets `S.screen` before the `again` test.
 
-All other S7 rows, S6, S15.
+Observations: the RimSort row on Import reads "notes and tags, notes and tags, rules, saved lists 3" for two instances, and their two `Config ModsConfig` lists do not name the instance. Raw English errors for broken files and pack refusals. The Packs list counts 9 Mods for a pack whose page says 4. The command panel keeps the last command in its box. `archo library --search category:…` matches nothing without saying why.
