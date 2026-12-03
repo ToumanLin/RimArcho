@@ -185,6 +185,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     workshop subscribe <ref…>                 subscribe again in Steam to an unsubscribed leftover
     workshop resubscribe <ref…>               resubscribe and wait for Steam to download mods; local edits are lost (refused while the game runs)
     workshop state <ref…>                     ask Steam for item state; without Steam, show local folders with account state unknown
+    workshop vote <ref> [up|down]             show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)
     workshop publish <mod>                    publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Steam running and signed in)
   references: #<id> instance, L#<id> lineage, pkg:<packageId> or the bare packageId, ws:<workshopId>, q:<n> question, src:<label> source, scan:<n>, pattern:<id> error pattern
   global flags: --env <name> (use another Game Config for this command)

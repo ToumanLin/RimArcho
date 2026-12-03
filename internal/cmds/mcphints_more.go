@@ -128,4 +128,5 @@ var cliOnlyHints = map[string]string{
 	"saves index":     "get_save and list_saves read saves on demand",
 	"import rimsort":  "no MCP tool",
 	"textures tool":   "downloading the encoder is not a tool (14 §2)",
+	"workshop vote":   "a vote is cast with the player's Steam account (11 §2.4)",
 }

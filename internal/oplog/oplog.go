@@ -24,6 +24,7 @@ const (
 	SubscriptionUpdate = "subscription.update" // subscriptions updated in place by RimArcho (11 §1)
 	SubscriptionRemove = "subscription.remove"
 	Unsubscribe        = "workshop.unsubscribe"
+	Vote               = "workshop.vote" // a vote cast on a Workshop item with the player's Steam account (11 §2.4)
 	ModsConfigWrite    = "modsconfig.write"
 	LinkCreate         = "link.create"
 	LinkRemove         = "link.remove"
@@ -47,7 +48,7 @@ const (
 )
 
 // Codes lists every op code, in the order the filters show them.
-var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, SubscriptionAdd, SubscriptionUpdate, Unsubscribe, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check}
+var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, SubscriptionAdd, SubscriptionUpdate, Unsubscribe, Vote, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check}
 
 // Permanent begins the detail of a subscription.remove whose folder was deleted for good
 // (quick delete) instead of moved to the recycle bin.

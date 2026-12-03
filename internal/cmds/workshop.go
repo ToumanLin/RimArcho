@@ -3,9 +3,11 @@ package cmds
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
 )
@@ -21,6 +23,47 @@ func init() {
 		MinArgs: 1, MaxArgs: -1, Flags: dry, Run: func(c *Ctx, a *Args) (*render.Doc, error) { return workshopCmd(c, a, steamworks.Resubscribe) }})
 	register(&Command{Name: "workshop state", Args: "<ref…>", Summary: "ask Steam for item state; without Steam, show local folders with account state unknown",
 		MinArgs: 1, MaxArgs: -1, Run: workshopStateCmd})
+	register(&Command{Name: "workshop vote", Args: "<ref> [up|down]", Summary: "show or cast your vote on a Workshop item with your Steam account (player only: refused under MCP and Archo)",
+		MinArgs: 1, MaxArgs: 2, Run: workshopVoteCmd,
+		Notes: []string{"without up or down it shows the current vote; Steam has no way to withdraw a vote, only to change it"}})
+}
+
+// workshopVoteCmd reads or casts a vote (11 §2.4). A vote is public and in the player's name,
+// so it is refused as an MCP call and, typed to archo, in a process whose inherited origin is
+// mcp or agent (one Archo or an MCP server started). That variable can be unset, so it keeps
+// Archo's own shell out, not every agent. The command panels of the window and the TUI are
+// the player's and are never refused, whoever started the window.
+func workshopVoteCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	origin := os.Getenv(oplog.EnvVar)
+	if IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP) {
+		return nil, fmt.Errorf("voting on the Workshop uses the player's Steam account: only the player votes, in RimArcho's window or archo workshop vote")
+	}
+	dir := ""
+	if len(a.Pos) == 2 {
+		dir = a.Pos[1]
+		if dir != steamworks.Up && dir != steamworks.Down {
+			return nil, &UsageError{Msg: "the vote is up or down, not " + dir}
+		}
+	}
+	v, err := c.App.WorkshopVote(a.Pos[0], dir)
+	if err != nil {
+		return nil, steamErr(err)
+	}
+	what := map[string]string{steamworks.Up: "voted up", steamworks.Down: "voted down", steamworks.None: "not voted"}[v.Vote]
+	head := "your vote: " + what
+	if dir != "" {
+		head = what
+	}
+	d, root := render.New(head)
+	item := "ws:" + v.WorkshopID
+	if v.Name != "" {
+		item = v.Name + "  " + item
+	}
+	root.KV("item", item)
+	if dir == "" && v.Vote == steamworks.None {
+		d.AddNext("archo workshop vote " + a.Pos[0] + " up")
+	}
+	return d, nil
 }
 
 func workshopCmd(c *Ctx, a *Args, action string) (*render.Doc, error) {

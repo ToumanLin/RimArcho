@@ -5,6 +5,7 @@ import { el, esc, api, T, errText, say } from "./state.js";
 import { icon } from "./icons.js";
 import { addressLabel } from "./address.js";
 import { tagOrderChips } from "./tagorder.js";
+import { voteControl } from "./votes.js";
 import * as rt from "/wails/runtime.js";
 
 const Clipboard = rt.Clipboard || { SetText: () => Promise.reject(new Error("no clipboard")) };
@@ -155,6 +156,8 @@ export function fieldList(fields, acts = {}) {
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
       v.append(t);
       if (f.extra) v.append(el("span", "dim", `  (${f.extra})`));
+      // the player's vote on the item, after its ID (16 §4.1)
+      if (f.kind === "workshop" && /^\d+$/.test(f.value || "")) v.append(voteControl(f.value));
     }
     r.append(v);
     const actions = [...(f.act ? [{ act: f.act, label: f.actLabel }] : []), ...(f.actions || [])];

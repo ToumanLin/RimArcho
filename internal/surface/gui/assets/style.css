@@ -498,6 +498,17 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .frow .dep { display: flex; align-items: center; gap: 5px; }
 .frow .fact { flex: none; color: var(--accent-11, var(--accent)); font-size: 12px; padding: 0 2px; }
 .frow .fact:hover { text-decoration: underline; }
+/* the Workshop vote (16 §4.1): two thumbs like the copy icon; the cast one filled in the accent,
+   dimmed while Steam is out of reach */
+.frow .vote { display: inline-flex; align-self: center; }
+.frow .vote button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
+.frow .vote button:hover { background: var(--pill-hover); color: var(--fg); }
+.frow .vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
+.frow .vote button[aria-pressed="true"]:hover { background: none; }
+.frow .vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
+.frow .vote button[aria-pressed="true"] .cuff { fill: currentColor; }
+.frow .vote.off button { opacity: .45; }
+.frow .vote[aria-busy="true"] button { cursor: progress; }
 .copied { display: inline-block; max-width: 100%; white-space: normal; vertical-align: baseline; font-size: 12px; line-height: 17px; padding: 0 7px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-fg); pointer-events: none; }
 :is(#detail, .lib-desc, .mod-detail) .link { color: var(--accent-11, var(--accent)); cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .link:hover { text-decoration: underline; }

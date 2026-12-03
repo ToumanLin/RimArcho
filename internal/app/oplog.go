@@ -128,6 +128,24 @@ func (a *App) logUnsubscribe(items []WorkshopItem, rep *steamworks.Report, err e
 	}
 }
 
+// logVote writes the row of a vote cast on a Workshop item (11 §2.4): ok, refused when Steam
+// was out of reach before the call, failed when Steam answered with an error or not at all.
+func (a *App) logVote(v *WorkshopVote, dir string, err error) {
+	subject := v.Name
+	if subject == "" {
+		subject = "Workshop " + v.WorkshopID
+	}
+	r := oplog.Row{Op: oplog.Vote, EnvID: a.opEnv(), Subject: subject, Target: "workshop:" + v.WorkshopID, Result: oplog.OK, Detail: dir}
+	var u *SteamUnavailable
+	switch {
+	case errors.As(err, &u) && u.Kind() != "unfinished":
+		r.Result, r.Detail = oplog.Refused, joinDetail(dir, u.Why)
+	case err != nil:
+		r.Result, r.Detail = oplog.Failed, joinDetail(dir, err.Error())
+	}
+	a.Ops.Add(r)
+}
+
 // subscribeLog opens the row of a subscribe or an update of subscriptions (13 §1.3): op is
 // oplog.SubscriptionAdd or oplog.SubscriptionUpdate, refs what was asked for (Workshop IDs,
 // a repository, a page, Mod references). endSubscribe closes it with the outcome. A nil Ops

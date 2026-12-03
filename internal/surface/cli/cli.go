@@ -211,7 +211,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt)
 		defer stop()
 	}
-	out, code := cmds.ExecuteContext(ctx, ap, rest)
+	out, code := cmds.ExecuteContext(cmds.FromShell(ctx), ap, rest)
 	// A failed test outcome still prints its report to stdout.
 	if code == cmds.ExitError && strings.HasPrefix(out, "error: ") || code == cmds.ExitUsage {
 		io.WriteString(stderr, out)
@@ -385,7 +385,7 @@ func steamWorker(argv []string, stdout io.Writer) int {
 		return steamworks.PublishWorker(r, stdout)
 	}
 	if len(argv) < 2 {
-		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch <workshop id>…"))
+		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch|vote|vote-up|vote-down <workshop id>…"))
 		return cmds.ExitUsage
 	}
 	var ids []uint64
