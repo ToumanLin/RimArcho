@@ -106,10 +106,10 @@ function draw(loading) {
   if (c && (c.ops || []).includes("folder")) acts.push(button(T("open the folder"), "ctrl+o", () => runOp("folder")));
   if (c && (c.ops || []).includes("workshop")) acts.push(button(T("Workshop page"), "ctrl+w", () => runOp("workshop")));
   if (c && (c.ops || []).includes("steam")) acts.push(button(T("steam page"), "ctrl+s", () => runOp("steam")));
+  const w = page("full mod-page", "", ...acts);
   // the player's vote on the Workshop item, after its pages (16 §4.2)
   const ws = F.d?.fields?.find((x) => x.kind === "workshop")?.value || "";
-  if (/^\d+$/.test(ws)) acts.push(voteControl(ws));
-  const w = page("full mod-page", "", ...acts);
+  if (/^\d+$/.test(ws)) w.querySelector(".page-acts")?.append(voteControl(ws));
   sc.append(w);
   if (loading && !F.d) {
     const card = el("section", "card pad");
