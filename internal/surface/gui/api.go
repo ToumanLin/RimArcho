@@ -938,6 +938,7 @@ type Detail struct {
 	Show        string         `json:"show"`
 	Note        string         `json:"note,omitempty"`
 	State       string         `json:"state,omitempty"` // the Workshop page's state
+	Fetch       bool           `json:"fetch,omitempty"` // fetch the Workshop page after the cursor rests (view.WantsFetch)
 	About       []bbcode.Block `json:"about"`
 	Workshop    []bbcode.Block `json:"workshop"`
 	History     string         `json:"history,omitempty"`
@@ -1009,7 +1010,7 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	data := view.LoadDetail(r, st.Ix, mod, fetch, refresh) // off the lock: may use the network
 	d := &Detail{ID: id, Name: mod.DisplayName(), Authors: strings.TrimSpace(mod.Authors), Kind: view.SourceKind(mod), Pos: pos,
 		Header: view.HeaderFacts(mod, pos, staged), Facts: view.Facts(mod, data), Deps: view.Deps(r, st, data), Fields: view.ModFields(r, st, mod, data),
-		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState,
+		Show: data.Desc.Show, Note: view.DescNote(data), State: data.Desc.WorkshopState, Fetch: view.WantsFetch(data),
 		About: data.About, Workshop: data.Workshop, History: view.HistoryLine(data.Events), CanSeparate: st.Ix.CanSeparate(mod)}
 	d.Version = data.Version
 	d.Data = view.DataNotes(n, st, id)

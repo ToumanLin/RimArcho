@@ -101,7 +101,7 @@ export async function showDetail(it, staged, edit = "") {
   f.show();
   if (edit) { await detail; if (current()) f.edit(edit); }
   const d = await detail;
-  if (!current() || d?.state !== "not cached" || !(await fetchRest(current))) return;
+  if (!current() || !d?.fetch || !(await fetchRest(current))) return;
   f.fetching();
   try {
     const d2 = await api.Detail(it.id, !!staged, true, false);

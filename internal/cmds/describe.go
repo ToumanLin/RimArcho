@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
@@ -43,7 +44,7 @@ func describeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	switch {
 	case m.WorkshopID() == "":
 		root.KV("workshop", "not a workshop mod")
-	case d.WorkshopState == "fetched" || d.WorkshopState == "cached":
+	case d.WorkshopState == "fetched" || d.WorkshopState == "cached" || d.WorkshopState == app.TranslationNotCached:
 		root.KV("workshop", fmt.Sprintf("%s (%s, updated %s)", m.WorkshopID(), d.WorkshopState, c.App.FormatDate(d.Updated)))
 	default:
 		root.KV("workshop", fmt.Sprintf("%s (%s)", m.WorkshopID(), d.WorkshopState))

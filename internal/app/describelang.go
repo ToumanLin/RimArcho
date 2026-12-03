@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 	"unicode"
 
 	"golang.org/x/net/html"
@@ -42,6 +43,23 @@ type workshopLangCache struct {
 	// is fresh while the default details have not changed since.
 	TimeUpdated int64 `json:"time_updated"`
 	Fetched     int64 `json:"fetched"`
+	// Failed: the page had no description (an age gate, a sign-in or error page) or Steam
+	// refused it; kept for a day so that the page is not asked for again meanwhile.
+	Failed string `json:"failed,omitempty"`
+}
+
+// langFailedFor is how long a failed page read is kept (like a removed item, 16 §2.16.1 C01).
+const langFailedFor = 24 * time.Hour
+
+// TranslationNotCached is Description.WorkshopState when the default text is shown but its
+// translation into the interface's language has not been read yet: the windows fetch it
+// after the cursor rests, as for "not cached" (16 §4.3 item 7).
+const TranslationNotCached = "translation not cached"
+
+// pageError is a failed page read; keep says whether it is kept in the cache (langFailedFor).
+type pageError struct {
+	error
+	keep bool
 }
 
 func (a *App) workshopLangCachePath(id, lang string) string {
@@ -75,7 +93,8 @@ func (a *App) storeWorkshopLangCache(c *workshopLangCache) {
 // localizeWorkshop replaces d.Workshop (the default text c) with the Workshop page's
 // translation into the interface's language, when the default text is in another language
 // and the page has one. The page is read on the same terms as the details (fetch, workshop.fetch,
-// refresh); a failure keeps the default text and says why in d.WorkshopLangState.
+// refresh); a failure keeps the default text and says why in d.WorkshopLangState. Without
+// fetch, a missing translation sets d.WorkshopState to TranslationNotCached.
 func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh bool) {
 	ui := l10ndata.ResolveLang(a.Store.Meta("cfg:ui.lang"))
 	lang := steamLangs[ui]
@@ -86,17 +105,30 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh b
 		return // already in the interface's language, or no words to translate
 	}
 	lc, ok := a.readWorkshopLangCache(c.ID, lang)
-	fresh := ok && !refresh && lc.TimeUpdated >= c.TimeUpdated
-	if !fresh && fetch && a.WorkshopFetch() {
+	fresh := ok && !refresh && lc.TimeUpdated >= c.TimeUpdated &&
+		(lc.Failed == "" || a.Now().Sub(time.Unix(lc.Fetched, 0)) < langFailedFor)
+	switch {
+	case fresh || !a.WorkshopFetch():
+	case !fetch:
+		if d.WorkshopState == "cached" || d.WorkshopState == "fetched" {
+			d.WorkshopState = TranslationNotCached
+		}
+	default:
 		nl, err := a.fetchWorkshopPage(c, lang)
-		if err != nil {
-			d.WorkshopLangState = err.Error()
-		} else {
+		var pe *pageError
+		switch {
+		case err == nil:
 			lc, ok = *nl, true
 			a.storeWorkshopLangCache(nl)
+		default:
+			d.WorkshopLangState = err.Error()
+			if errors.As(err, &pe) && pe.keep {
+				lc, ok = workshopLangCache{ID: c.ID, Lang: lang, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix(), Failed: err.Error()}, true
+				a.storeWorkshopLangCache(&lc)
+			}
 		}
 	}
-	if ok && !lc.Same && strings.TrimSpace(lc.Description) != "" {
+	if ok && lc.Failed == "" && !lc.Same && strings.TrimSpace(lc.Description) != "" {
 		d.Workshop, d.WorkshopLang = lc.Description, lang
 	}
 }
@@ -127,17 +159,34 @@ func (a *App) fetchWorkshopPage(c workshopCache, lang string) (*workshopLangCach
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
-		return nil, fmt.Errorf("Steam answered %s", resp.Status)
+		// A limit or a server error starts the gate's cooldown instead (11 §2.1).
+		limit := resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden || resp.StatusCode >= 500
+		return nil, &pageError{fmt.Errorf("Steam answered %s", resp.Status), !limit}
 	}
 	title, desc, err := parseWorkshopPage(io.LimitReader(resp.Body, 8<<20))
 	if err != nil {
-		return nil, err
+		return nil, &pageError{err, errors.Is(err, errNoPageDescription)}
 	}
 	out := &workshopLangCache{ID: c.ID, Lang: lang, Title: title, Description: desc, TimeUpdated: c.TimeUpdated, Fetched: a.Now().Unix()}
-	if startText(bbcode.Parse(desc)) == startText(bbcode.Parse(c.Description)) {
+	if sameText(desc, c.Description) {
 		out.Same, out.Description = true, "" // no translation: the default text keeps its own BBCode
 	}
 	return out, nil
+}
+
+// sameText: the page's text is the default text, compared as words without images, spaces
+// or punctuation, since the page's HTML does not turn back into exactly the author's BBCode.
+func sameText(page, def string) bool {
+	norm := func(s string) string {
+		var b strings.Builder
+		for _, r := range startText(bbcode.Parse(s)) {
+			if unicode.IsLetter(r) || unicode.IsDigit(r) {
+				b.WriteRune(unicode.ToLower(r))
+			}
+		}
+		return b.String()
+	}
+	return norm(page) == norm(def)
 }
 
 var errNoPageDescription = errors.New("the Workshop page has no description")
@@ -171,6 +220,11 @@ func parseWorkshopPage(r io.Reader) (title, desc string, err error) {
 	var b strings.Builder
 	toBBCode(&b, descNode)
 	return title, strings.TrimSpace(b.String()), nil
+}
+
+// isEmbed: a [previewyoutube] or similar video Steam draws itself.
+func isEmbed(n *html.Node) bool {
+	return strings.Contains(strings.ToLower(htmlAttr(n, "class")), "youtube")
 }
 
 func hasClass(n *html.Node, class string) bool {
@@ -240,10 +294,7 @@ func nodeBBCode(b *strings.Builder, n *html.Node) {
 	switch n.Type {
 	case html.TextNode:
 		t := strings.NewReplacer("\r", "", "\n", " ", "\t", " ").Replace(n.Data)
-		if strings.Contains(t, "[") && !strings.Contains(strings.ToLower(t), "[/noparse]") {
-			t = "[noparse]" + t + "[/noparse]"
-		}
-		b.WriteString(t)
+		b.WriteString(strings.ReplaceAll(t, "[", "[noparse][[/noparse]")) // a "[" is text, never a tag
 	case html.ElementNode:
 		if tag, isBlock := bbTag(n); tag != "" {
 			wrapBBCode(b, n, tag, isBlock)
@@ -311,7 +362,12 @@ func newLine(b *strings.Builder) {
 // elementBBCode writes the elements that are not a plain tag around their content.
 func elementBBCode(b *strings.Builder, n *html.Node) {
 	switch {
-	case n.Data == "script" || n.Data == "style":
+	case n.Data == "script" || n.Data == "style" || n.Data == "iframe" || hasClass(n, "bb_link_host") || isEmbed(n):
+		// the host after an outside link, a video: Steam adds them, the BBCode has none
+	case n.Data == "img" && hasClass(n, "emoticon"):
+		if alt := htmlAttr(n, "alt"); len(alt) > 2 && strings.HasPrefix(alt, ":") && strings.HasSuffix(alt, ":") {
+			b.WriteString(alt)
+		}
 	case n.Data == "br":
 		b.WriteByte('\n')
 	case n.Data == "a":
@@ -349,9 +405,12 @@ func elementBBCode(b *strings.Builder, n *html.Node) {
 }
 
 // textLang guesses the interface language a description is written in from its letters:
-// "zh", "ja", "ko", "ru", "en", or "" with too few letters to tell. One CJK character
-// counts as much as a short Latin word.
+// "zh", "ja", "ko", "ru", "en", "latin" (a Latin-script language other than English), or ""
+// with too few letters to tell. One CJK character counts as much as a short Latin word.
 func textLang(s string) string {
+	if len(s) > 16000 { // the start is enough, and the details pane is waiting
+		s = strings.ToValidUTF8(s[:16000], "")
+	}
 	plain := []rune(startText(bbcode.Parse(s)))
 	if len(plain) > 4000 {
 		plain = plain[:4000]
@@ -380,11 +439,31 @@ func textLang(s string) string {
 			best, lang = x.n, x.lang
 		}
 	}
-	if lang == "zh" && kana*4 >= han {
-		lang = "ja"
-	}
-	if best < 20 {
+	switch {
+	case best < 20:
 		return ""
+	case lang == "zh" && kana >= 2 && kana*50 >= han+kana: // kana, even among many kanji
+		return "ja"
+	case lang == "en" && !englishWords(string(plain)):
+		return "latin"
 	}
 	return lang
+}
+
+// englishCommon are frequent English words that other Latin-script languages rarely use.
+var englishCommon = map[string]bool{"the": true, "and": true, "of": true, "to": true, "is": true, "it": true,
+	"you": true, "that": true, "for": true, "with": true, "this": true, "are": true, "your": true,
+	"can": true, "will": true, "from": true, "if": true, "have": true, "or": true, "not": true, "be": true}
+
+// englishWords: at least one word in fourteen is a common English word (English prose is
+// about one in four; French, German or Spanish prose almost none).
+func englishWords(s string) bool {
+	words, common := 0, 0
+	for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return r > 0x7f || !unicode.IsLetter(r) }) {
+		words++
+		if englishCommon[w] {
+			common++
+		}
+	}
+	return words > 0 && common*14 >= words
 }

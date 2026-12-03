@@ -10,7 +10,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -24,6 +26,7 @@ type fakeWorkshop struct {
 	updated int64                        // time_updated of every item
 	pages   map[string]map[string]string // id → Steam language → description HTML
 	limit   bool                         // the page answers 429
+	broken  map[string]bool              // id → the page has no description (an age gate)
 	api     int
 	page    map[string]int // "id/l" → requests
 }
@@ -44,6 +47,10 @@ func (f *fakeWorkshop) serve(t *testing.T) *httptest.Server {
 			if f.limit {
 				w.Header().Set("Retry-After", "60")
 				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
+			if f.broken[id] {
+				fmt.Fprint(w, `<html><body><div class="error_ctn">Please sign in to view this item.</div></body></html>`)
 				return
 			}
 			body, title := f.pages[id][l], "Localized title"
@@ -71,18 +78,19 @@ func TestDescribeLanguage(t *testing.T) {
 		t.Skip("ARCHO_LANG overrides ui.lang")
 	}
 	e := testkit.New(t)
-	for _, id := range []string{"3001", "3002", "3003"} {
+	for _, id := range []string{"3001", "3002", "3003", "3004"} {
 		e.AddWorkshop(id, testkit.Sample("tester.m"+id, "Mod "+id))
 		e.SetTimeUpdated(id, 1790000000)
 	}
 	e.AddEnv(false)
 	e.MustRun("scan")
-	english := "[h1]Weapon Station[/h1]\n" + strings.Repeat("A lightweight universal weapon platform. ", 10)
+	english := "[h1]Weapon Station[/h1]\n" + strings.Repeat("A lightweight platform for the weapons that you have. ", 10)
 	chinese := `<div class="bb_h2">武器基站</div>轻量级通用无人武器平台解决方案：<b>武器基站</b>。<br><br>` + strings.Repeat("凡是能被小人装备的，都能被武器基站安装。", 5) +
 		`<ul class="bb_ul"><li>支持模组武器</li><li>支持 <a class="bb_link" href="https://steamcommunity.com/linkfilter/?u=https%3A%2F%2Fexample.invalid%2Fce">CE</a></li></ul>`
 	f := &fakeWorkshop{
-		def:     map[string]string{"3001": english, "3002": english + " No translation.", "3003": "[h1]武器基站[/h1]\n" + strings.Repeat("轻量级通用无人武器平台解决方案。", 10)},
-		defHTML: map[string]string{"3002": `<div class="bb_h1">Weapon Station</div>` + html.EscapeString(strings.Repeat("A lightweight universal weapon platform. ", 10)+" No translation.")},
+		def:     map[string]string{"3001": english, "3002": english + " No translation.", "3003": "[h1]武器基站[/h1]\n" + strings.Repeat("轻量级通用无人武器平台解决方案。", 10), "3004": english},
+		broken:  map[string]bool{"3004": true},
+		defHTML: map[string]string{"3002": `<div class="bb_h1">Weapon Station</div>` + html.EscapeString(strings.Repeat("A lightweight platform for the weapons that you have. ", 10)+" No translation.")},
 		updated: 1790000000,
 		pages:   map[string]map[string]string{"3001": {"schinese": chinese}, "3003": {"english": "<b>Weapon Station</b><br>" + strings.Repeat("An English translation. ", 10)}},
 		page:    map[string]int{},
@@ -108,8 +116,13 @@ func TestDescribeLanguage(t *testing.T) {
 		t.Fatalf("en: %+v api %d page %d", d, api, page)
 	}
 
-	// Chinese interface: the page's translation, once; then from the cache.
+	// Chinese interface: without fetch (the window's first read) the default text and a
+	// state asking for the fetch; then the page's translation, once; then from the cache.
 	e.MustRun("config", "set", "ui.lang", "zh")
+	d = e.App.Describe(ix, mod("3001"), false, false)
+	if _, page := f.counts("3001/schinese"); d.WorkshopState != app.TranslationNotCached || d.WorkshopLang != "" || !strings.Contains(d.Workshop, "lightweight") || page != 0 {
+		t.Fatalf("zh before the fetch: %+v page %d", d, page)
+	}
 	for range 2 {
 		d = e.App.Describe(ix, mod("3001"), true, false)
 		api, page := f.counts("3001/schinese")
@@ -141,6 +154,24 @@ func TestDescribeLanguage(t *testing.T) {
 		if _, page := f.counts("3002/schinese"); d.WorkshopLang != "" || !strings.HasPrefix(d.Workshop, "[h1]Weapon Station[/h1]") || page != 1 {
 			t.Fatalf("no translation: %+v page %d", d, page)
 		}
+	}
+
+	// A page without a description (an age gate, a sign-in page) is kept for a day.
+	for range 2 {
+		d = e.App.Describe(ix, mod("3004"), true, false)
+		if d.WorkshopLang != "" || !strings.Contains(d.Workshop, "lightweight") || pageCount(f, "3004/schinese") != 1 {
+			t.Fatalf("no description: %+v pages %d", d, pageCount(f, "3004/schinese"))
+		}
+	}
+	if d = e.App.Describe(ix, mod("3004"), false, false); d.WorkshopState != "cached" {
+		t.Fatalf("a kept failure asks for a fetch: %+v", d)
+	}
+	e.Advance(25 * time.Hour)
+	if d = e.App.Describe(ix, mod("3004"), false, false); d.WorkshopState != app.TranslationNotCached {
+		t.Fatalf("a day later: %+v", d)
+	}
+	if e.App.Describe(ix, mod("3004"), true, false); pageCount(f, "3004/schinese") != 2 {
+		t.Fatalf("a day later: pages %d", pageCount(f, "3004/schinese"))
 	}
 
 	// A Chinese default in the Chinese interface: no page.

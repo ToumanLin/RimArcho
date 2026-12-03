@@ -215,17 +215,26 @@ func Deps(a *app.App, st *app.LoadoutState, d *DetailData) []Dep {
 	return out
 }
 
+// WantsFetch: the details lack the Workshop page or its translation into the interface's
+// language, which the windows fetch once the cursor has rested (16 §4.3 items 3, 7).
+func WantsFetch(d *DetailData) bool {
+	st := d.Desc.WorkshopState
+	return st == "not cached" || st == app.TranslationNotCached
+}
+
 // DescNote is the faint note after the description heading: the Workshop page's state.
 func DescNote(d *DetailData) string {
 	switch st := d.Desc.WorkshopState; {
-	case d.Fetching && st == "not cached":
+	case d.Fetching && WantsFetch(d):
 		return T("fetching the Workshop page…")
-	case st == "not cached":
+	case WantsFetch(d):
 		return T("the Workshop page is fetched in a moment")
 	case st == "offline":
 		return T("offline (workshop.fetch)")
 	case st != "" && st != "fetched" && st != "cached":
 		return T("Workshop page: ") + Text(st)
+	case d.Desc.WorkshopLangState != "":
+		return T("Workshop page: ") + Text(d.Desc.WorkshopLangState)
 	}
 	return ""
 }

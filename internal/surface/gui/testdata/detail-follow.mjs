@@ -86,7 +86,7 @@ test("back to a Mod before the next one showed builds its own frame, not the nex
 
 test("an uncached Workshop description is fetched only for the Mod the cursor rested on", async()=>{
  const fetched=[];
- const {q,timers}=await harness((id,staged,fetch)=>{if(fetch)fetched.push(id);return Promise.resolve({id,name:id,header:"",show:"about",about:[],state:fetch?"fetched":"not cached"})});
+ const {q,timers}=await harness((id,staged,fetch)=>{if(fetch)fetched.push(id);return Promise.resolve({id,name:id,header:"",show:"about",about:[],state:fetch?"fetched":"not cached",fetch:!fetch})});
  const run=async()=>{for(let i=0;i<5;i++){for(const [k,fn] of [...timers]){timers.delete(k);fn()}await settle()}};
  const a=q.showDetail({id:"a",name:"a"},false);await settle();await settle();
  // the cursor leaves a before it rested
