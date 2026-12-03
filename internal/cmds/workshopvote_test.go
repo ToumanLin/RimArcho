@@ -54,11 +54,15 @@ func TestWorkshopVoteCommand(t *testing.T) {
 	}
 }
 
-// A process Archo started (origin agent) is refused too, even through the CLI.
+// archo typed in a process Archo started (origin agent) is refused; the command panel of a
+// window Archo started is the player's and votes.
 func TestWorkshopVoteRefusesArcho(t *testing.T) {
 	e, calls := voteEnv(t)
 	t.Setenv(oplog.EnvVar, oplog.Agent)
-	if out, code := e.Run("workshop", "vote", "ws:8100", "up"); code != cmds.ExitError || len(*calls) != 0 {
-		t.Fatalf("agent: %d %s %q", code, out, *calls)
+	if out, code := cmds.ExecuteContext(cmds.FromShell(context.Background()), e.App, []string{"workshop", "vote", "ws:8100", "up"}); code != cmds.ExitError || len(*calls) != 0 {
+		t.Fatalf("agent shell: %d %s %q", code, out, *calls)
+	}
+	if out, code := e.Run("workshop", "vote", "ws:8100", "up"); code != cmds.ExitOK || !strings.HasPrefix(out, "voted up") {
+		t.Fatalf("command panel: %d %s", code, out)
 	}
 }

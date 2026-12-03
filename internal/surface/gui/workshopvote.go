@@ -17,14 +17,16 @@ import (
 // WorkshopVoteState is what the vote buttons show.
 type WorkshopVoteState struct {
 	Vote string `json:"vote"` // up, down, none; "" when Steam could not say
-	// State: ok; steam (Steam not running, or no steam_api64.dll); signed-out; failed (Steam
-	// answered the call with an error).
+	// State: ok; steam (the Steam API did not start: Steam closed, or an account that does not
+	// own RimWorld), no-dll, signed-out, offline (these four quiet reads for voteQuiet); unsure
+	// (the call did not finish: the vote may have gone through); failed (Steam answered with
+	// an error).
 	State string `json:"state"`
 	Text  string `json:"text,omitempty"` // the reason, in the interface language
 }
 
-// voteQuiet is how long reads stay away from Steam after it was out of reach: moving through
-// the details would otherwise start a worker for every Mod.
+// voteQuiet is how long reads stay away from Steam after it was out of reach in a way that
+// lasts: moving through the details would otherwise start a worker for every Mod.
 const voteQuiet = 30 * time.Second
 
 // WorkshopVote reads the player's vote on Workshop item ws (digits). After Steam was out of
@@ -66,7 +68,7 @@ func (s *API) vote(ws, dir string) (*WorkshopVoteState, error) {
 		return nil, err
 	}
 	s.voteMu.Lock()
-	if st.State == "steam" || st.State == "signed-out" {
+	if quiets[st.State] {
 		s.voteDown, s.voteDownAt = st, time.Now()
 	} else {
 		s.voteDown = nil
@@ -74,6 +76,9 @@ func (s *API) vote(ws, dir string) (*WorkshopVoteState, error) {
 	s.voteMu.Unlock()
 	return st, nil
 }
+
+// quiets are the states that keep reads away for voteQuiet.
+var quiets = map[string]bool{"steam": true, "no-dll": true, "signed-out": true, "offline": true}
 
 // voteState turns the App's answer into the buttons' state; nil for an error that is not
 // Steam's (the caller returns it).
@@ -83,10 +88,18 @@ func voteState(v *app.WorkshopVote, err error) *WorkshopVoteState {
 	switch {
 	case err == nil:
 		return &WorkshopVoteState{Vote: v.Vote, State: "ok"}
-	case errors.As(err, &u) && u.Why == steamworks.NotSignedIn:
-		return &WorkshopVoteState{State: "signed-out", Text: view.T("sign in to Steam to vote")}
 	case errors.As(err, &u):
-		return &WorkshopVoteState{State: "steam", Text: view.T("start Steam to vote")}
+		switch u.Kind() {
+		case "signed-out":
+			return &WorkshopVoteState{State: "signed-out", Text: view.T("sign in to Steam to vote")}
+		case "offline":
+			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline: go online to vote")}
+		case "no-dll":
+			return &WorkshopVoteState{State: "no-dll", Text: view.T("the game folder has no steam_api64.dll: check the game's files in Steam")}
+		case "unfinished":
+			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time; the vote may have gone through: look again in a moment")}
+		}
+		return &WorkshopVoteState{State: "steam", Text: view.T("start Steam to vote (with an account that owns RimWorld)")}
 	case errors.As(err, &r):
 		return &WorkshopVoteState{State: "failed", Text: voteFailText(r.Result)}
 	}

@@ -29,9 +29,13 @@ func init() {
 }
 
 // workshopVoteCmd reads or casts a vote (11 §2.3). A vote is public and in the player's name,
-// so an agent never casts it: MCP calls and processes Archo started are refused (13 §1.2).
+// so it is refused as an MCP call and, typed to archo, in a process whose inherited origin is
+// mcp or agent (one Archo or an MCP server started). That variable can be unset, so it keeps
+// Archo's own shell out, not every agent. The command panels of the window and the TUI are
+// the player's and are never refused, whoever started the window.
 func workshopVoteCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	if IsMCP(c.Context) || os.Getenv(oplog.EnvVar) == oplog.Agent || os.Getenv(oplog.EnvVar) == oplog.MCP {
+	origin := os.Getenv(oplog.EnvVar)
+	if IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP) {
 		return nil, fmt.Errorf("voting on the Workshop uses the player's Steam account: only the player votes, in RimArcho's window or archo workshop vote")
 	}
 	dir := ""

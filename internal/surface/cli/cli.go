@@ -211,7 +211,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 		ctx, stop = signal.NotifyContext(ctx, os.Interrupt)
 		defer stop()
 	}
-	out, code := cmds.ExecuteContext(ctx, ap, rest)
+	out, code := cmds.ExecuteContext(cmds.FromShell(ctx), ap, rest)
 	// A failed test outcome still prints its report to stdout.
 	if code == cmds.ExitError && strings.HasPrefix(out, "error: ") || code == cmds.ExitUsage {
 		io.WriteString(stderr, out)

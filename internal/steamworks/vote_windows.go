@@ -88,15 +88,21 @@ func (f *flat) waitVote(h uint64, cb uintptr, id uint64, action string) ItemVote
 	return v
 }
 
-// signedIn fails with NotSignedIn unless Steam has a signed-in user.
+// signedIn fails unless Steam has a user connected to Steam: Offline when one is signed in
+// but not connected (BLoggedOn false with a Steam ID: offline mode), NotSignedIn otherwise.
 func signedIn(f *flat) error {
 	user := accessor(f.dll, "SteamAPI_SteamUser_v", 25, 17, "SteamUser")
 	loggedOn, err := f.dll.FindProc("SteamAPI_ISteamUser_BLoggedOn")
 	if err != nil || user == 0 {
 		return fmt.Errorf("%s", NotSignedIn)
 	}
-	if ok, _, _ := loggedOn.Call(user); ok&0xff == 0 {
-		return fmt.Errorf("%s", NotSignedIn)
+	if ok, _, _ := loggedOn.Call(user); ok&0xff != 0 {
+		return nil
 	}
-	return nil
+	if id, err := f.dll.FindProc("SteamAPI_ISteamUser_GetSteamID"); err == nil {
+		if sid, _, _ := id.Call(user); sid != 0 {
+			return fmt.Errorf("%s", Offline)
+		}
+	}
+	return fmt.Errorf("%s", NotSignedIn)
 }

@@ -12,6 +12,11 @@ let reading = null; // the Workshop ID being read
 let next = null; // the Workshop ID to read once that read ends
 const waiting = new Set(); // controls waiting for a read
 let notice = { state: "", text: "" }; // why the last read had no vote
+// Steam out of reach in a way that lasts (API.WorkshopVote): the thumbs are dimmed. "failed"
+// (Steam refused) and "unsure" (the call did not finish) leave them as they are.
+const DIM = new Set(["steam", "signed-out", "offline", "no-dll"]);
+const gen = new Map(); // Workshop ID → votes cast so far: a read that started before one is stale
+const casting = new Set(); // Workshop IDs with a vote on its way: every pair of thumbs waits
 
 function fresh(ws) {
   const k = known.get(ws);
@@ -23,13 +28,16 @@ function draw(box) {
   const ws = box.dataset.ws;
   const k = fresh(ws);
   const vote = k ? k.vote : "";
-  const off = !k && notice.state && notice.state !== "failed";
+  const off = !k && DIM.has(notice.state);
+  const busy = casting.has(ws);
   box.classList.toggle("off", off);
+  if (busy) box.setAttribute("aria-busy", "true"); else box.removeAttribute("aria-busy");
   box.dataset.vote = vote || (off ? notice.state : "unknown");
   for (const b of box.querySelectorAll("button")) {
     const dir = b.dataset.dir;
     const on = vote === dir;
     b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.disabled = busy;
     const what = dir === "up" ? T("vote up") : T("vote down");
     b.title = on ? (dir === "up" ? T("you voted it up") : T("you voted it down")) : off ? notice.text : what;
     b.setAttribute("aria-label", off && !on ? what + ": " + notice.text : b.title);
@@ -44,14 +52,17 @@ function redraw() {
   }
 }
 
-// read asks Steam for ws's vote, one read at a time.
+// read asks Steam for ws's vote, one read at a time; none while a vote for ws is on its way,
+// and an answer that started before a vote is dropped (it may predate it).
 async function read(ws) {
-  if (fresh(ws)) return;
+  if (fresh(ws) || casting.has(ws)) return;
   if (reading) { next = ws; return; }
   reading = ws;
+  const g = gen.get(ws) || 0;
   try {
     const r = await api.WorkshopVote(ws);
-    if (r.state === "ok") { known.set(ws, { vote: r.vote, at: Date.now() }); notice = { state: "", text: "" }; }
+    if ((gen.get(ws) || 0) !== g) { /* a vote was cast meanwhile: its answer stands */ }
+    else if (r.state === "ok") { known.set(ws, { vote: r.vote, at: Date.now() }); notice = { state: "", text: "" }; }
     else notice = { state: r.state, text: r.text || "" };
   } catch { /* the buttons stay as they are; a click says why */ }
   reading = null;
@@ -63,9 +74,10 @@ async function read(ws) {
 
 async function cast(box, dir) {
   const ws = box.dataset.ws;
-  if (fresh(ws)?.vote === dir || box.getAttribute("aria-busy") === "true") return;
-  box.setAttribute("aria-busy", "true");
-  for (const b of box.querySelectorAll("button")) b.disabled = true;
+  if (fresh(ws)?.vote === dir || casting.has(ws)) return;
+  casting.add(ws);
+  gen.set(ws, (gen.get(ws) || 0) + 1);
+  redraw();
   try {
     const r = await api.CastWorkshopVote(ws, dir);
     if (r.state === "ok") {
@@ -73,14 +85,15 @@ async function cast(box, dir) {
       notice = { state: "", text: "" };
       say("ok", r.vote === "up" ? T("voted up on the Workshop") : T("voted down on the Workshop"));
     } else {
-      if (r.state !== "failed") notice = { state: r.state, text: r.text || "" };
+      if (DIM.has(r.state)) notice = { state: r.state, text: r.text || "" };
+      // not finished: the vote may have gone through; forget what was known so the next read asks
+      if (r.state === "unsure") known.delete(ws);
       say("fail", r.text || T("Steam did not take the vote"));
     }
   } catch (e) {
     say("fail", errText(e));
   }
-  box.removeAttribute("aria-busy");
-  for (const b of box.querySelectorAll("button")) b.disabled = false;
+  casting.delete(ws);
   redraw();
 }
 
@@ -98,9 +111,9 @@ export function voteControl(ws) {
     b.onclick = (e) => { e.stopPropagation(); cast(box, dir); };
     box.append(b);
   }
-  draw(box);
   box.born = Date.now();
   waiting.add(box);
+  draw(box);
   if (!fresh(ws)) {
     // read only when the details stay on this Mod (they may be built off screen first)
     let tries = 0;

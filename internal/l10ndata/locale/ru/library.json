@@ -464,7 +464,6 @@
   "from an earlier analysis": "из прежнего анализа",
   "from an earlier analysis in %s": "из прежнего анализа в %s",
   "sign in to Steam to vote": "войдите в Steam, чтобы голосовать",
-  "start Steam to vote": "запустите Steam, чтобы голосовать",
   "Steam did not answer in time": "Steam не ответил вовремя",
   "Steam refused the vote": "Steam отклонил голос",
   "Steam does not know this Workshop item": "Steam не знает этот предмет Мастерской",
@@ -479,5 +478,9 @@
   "voted up on the Workshop": "голос «за» отдан в Мастерской",
   "voted down on the Workshop": "голос «против» отдан в Мастерской",
   "Steam did not take the vote": "Steam не принял голос",
-  "your vote on the Workshop": "ваш голос в Мастерской"
+  "your vote on the Workshop": "ваш голос в Мастерской",
+  "start Steam to vote (with an account that owns RimWorld)": "запустите Steam, чтобы голосовать (с аккаунтом, где есть RimWorld)",
+  "Steam is offline: go online to vote": "Steam не в сети: подключитесь, чтобы голосовать",
+  "the game folder has no steam_api64.dll: check the game's files in Steam": "в папке игры нет steam_api64.dll: проверьте файлы игры в Steam",
+  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam не ответил вовремя; голос мог быть принят: проверьте чуть позже"
 }

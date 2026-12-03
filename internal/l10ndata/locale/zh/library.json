@@ -464,7 +464,6 @@
   "from an earlier analysis": "来自之前的分析",
   "from an earlier analysis in %s": "来自之前在 %s 中的分析",
   "sign in to Steam to vote": "登录 Steam 后才能评价",
-  "start Steam to vote": "启动 Steam 后才能评价",
   "Steam did not answer in time": "Steam 没有及时回应",
   "Steam refused the vote": "Steam 拒绝了这次评价",
   "Steam does not know this Workshop item": "Steam 找不到这个创意工坊物品",
@@ -479,5 +478,9 @@
   "voted up on the Workshop": "已在创意工坊给了好评",
   "voted down on the Workshop": "已在创意工坊给了差评",
   "Steam did not take the vote": "Steam 没有接受这次评价",
-  "your vote on the Workshop": "你在创意工坊的评价"
+  "your vote on the Workshop": "你在创意工坊的评价",
+  "start Steam to vote (with an account that owns RimWorld)": "启动 Steam 后才能评价（账号需拥有 RimWorld）",
+  "Steam is offline: go online to vote": "Steam 处于离线状态：上线后才能评价",
+  "the game folder has no steam_api64.dll: check the game's files in Steam": "游戏文件夹里没有 steam_api64.dll：请在 Steam 中验证游戏文件",
+  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam 没有及时回应，评价可能已经生效：稍后再看一眼"
 }

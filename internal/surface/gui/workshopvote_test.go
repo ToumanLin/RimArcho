@@ -17,6 +17,7 @@ func TestWorkshopVoteGUI(t *testing.T) {
 	e, api, _ := fixture(t)
 	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
 	var calls atomic.Int32
+	nl := string(rune(10))
 	answer := func(args []string) string { return "VOTE " + args[1] + " ok up\nDONE " + args[0] + " 1" }
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {
 		calls.Add(1)
@@ -60,10 +61,28 @@ func TestWorkshopVoteGUI(t *testing.T) {
 		return steamworks.ErrorLine("Steam API did not start; is Steam running and signed in?")
 	}
 	st, err = api.CastWorkshopVote("8300", "up")
-	contract(st, err, `{"vote":"","state":"steam","text":"start Steam to vote"}`)
+	contract(st, err, `{"vote":"","state":"steam","text":"start Steam to vote (with an account that owns RimWorld)"}`)
 	if calls.Load() != before+1 {
 		t.Fatal("a cast did not try Steam")
 	}
+	answer = func([]string) string { return steamworks.ErrorLine(steamworks.Offline) }
+	st, err = api.CastWorkshopVote("8300", "up")
+	contract(st, err, `{"vote":"","state":"offline","text":"Steam is offline: go online to vote"}`)
+	// the worker gave no answer: the vote may have gone through; no quiet period after it
+	answer = func([]string) string { return "" }
+	st, err = api.CastWorkshopVote("8300", "up")
+	contract(st, err, `{"vote":"","state":"unsure","text":"Steam did not answer in time; the vote may have gone through: look again in a moment"}`)
+	before = calls.Load()
+	answer = func(args []string) string { return "VOTE " + args[1] + " ok up" + nl + "DONE " + args[0] + " 1" }
+	st, err = api.WorkshopVote("8300")
+	contract(st, err, `{"vote":"up","state":"ok"}`)
+	if calls.Load() != before+1 {
+		t.Fatal("a read after an unfinished call stayed quiet")
+	}
+	// no steam_api64.dll in the game folder
+	answer = func([]string) string { return steamworks.ErrorLine("no steam_api64.dll in the runtime folder") }
+	st, err = api.WorkshopVote("8500")
+	contract(st, err, `{"vote":"","state":"no-dll","text":"the game folder has no steam_api64.dll: check the game's files in Steam"}`)
 	// Steam is back: a cast clears the quiet period
 	answer = func(args []string) string { return "VOTE " + args[1] + " ok up\nDONE " + args[0] + " 1" }
 	st, err = api.CastWorkshopVote("8300", "up")

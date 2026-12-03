@@ -35,11 +35,29 @@ func (e *VoteRefused) Error() string {
 }
 func (e *VoteRefused) Unwrap() error { return ErrVoteRefused }
 
+// Kind says why Steam was out of reach, for the vote buttons (11 §2.3): no-dll (the game
+// folder has no steam_api64.dll), not-running (the Steam API did not start: Steam closed, or
+// an account that does not own RimWorld; Steam does not say which), signed-out, offline,
+// unfinished (the worker gave no answer: the call may have gone through).
+func (e *SteamUnavailable) Kind() string {
+	switch {
+	case e.Why == steamworks.NotSignedIn:
+		return "signed-out"
+	case e.Why == steamworks.Offline:
+		return "offline"
+	case strings.HasPrefix(e.Why, "the Steam call did not finish"):
+		return "unfinished"
+	case strings.Contains(e.Why, "no steam_api64.dll"):
+		return "no-dll"
+	}
+	return "not-running"
+}
+
 // WorkshopVote reads (dir "") or casts (dir "up" or "down") the player's vote on the Workshop
 // item of ref: a Mod reference whose copies share one Workshop ID, or ws:<id> for an item
-// that is not installed. Steam unavailable or not signed in is *SteamUnavailable (its Why is
-// steamworks.NotSignedIn for a Steam without a user); a refused call is *VoteRefused.
-func (a *App) WorkshopVote(ref, dir string) (*WorkshopVote, error) {
+// that is not installed. Steam out of reach is *SteamUnavailable (SteamUnavailable.Kind says
+// why); a refused call is *VoteRefused. A cast writes an operation-log row (13 §1.3).
+func (a *App) WorkshopVote(ref, dir string) (vote *WorkshopVote, err error) {
 	action := map[string]string{"": steamworks.VoteGet, steamworks.Up: steamworks.VoteUp, steamworks.Down: steamworks.VoteDown}[dir]
 	if action == "" {
 		return nil, fmt.Errorf("unknown vote %q: want up or down", dir)
@@ -47,6 +65,9 @@ func (a *App) WorkshopVote(ref, dir string) (*WorkshopVote, error) {
 	v, err := a.voteItem(ref)
 	if err != nil {
 		return nil, err
+	}
+	if dir != "" {
+		defer func() { a.logVote(v, dir, err) }()
 	}
 	rep, err := a.runSteam(action, []string{v.WorkshopID})
 	if err != nil {

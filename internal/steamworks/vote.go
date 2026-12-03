@@ -12,7 +12,8 @@ import (
 //
 //	VOTE <id> <result> up|down|none   result: ok, failed:<EResult>, timeout
 //
-// and, when Steam runs without a signed-in user, the single line `ERROR <NotSignedIn>`.
+// and, when Steam runs without a connected user, the single line `ERROR <NotSignedIn>` or
+// `ERROR <Offline>`.
 
 // Vote actions.
 const (
@@ -28,8 +29,12 @@ const (
 	None = "none"
 )
 
-// NotSignedIn is the worker's ERROR when Steam runs but no user is signed in.
-const NotSignedIn = "Steam is not signed in"
+// NotSignedIn is the worker's ERROR when Steam runs but no user is signed in; Offline when a
+// user is signed in but Steam is not connected (offline mode, or the connection dropped).
+const (
+	NotSignedIn = "Steam is not signed in"
+	Offline     = "Steam is offline"
+)
 
 // IsVote reports whether action is one of the vote actions.
 func IsVote(action string) bool {

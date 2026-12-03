@@ -20,6 +20,7 @@ var opPrimitives = map[string][]string{
 	"internal/app/subscribepage.go":     {"SubscribePage", "UpdateSubscriptionFrom"},
 	"internal/app/workshoppreflight.go": {"SubscribeWorkshop"},
 	"internal/app/workshopsub.go":       {"Workshop", "resubscribe"},
+	"internal/app/workshopvote.go":      {"WorkshopVote"},
 	"internal/app/loadout.go":           {"writeGame"},
 	"internal/app/linkdeployment.go":    {"applyLinks"},
 	"internal/app/linkhealth.go":        {"applyLinkRepair"},

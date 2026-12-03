@@ -390,6 +390,15 @@ func ForMCP(ctx context.Context) context.Context { return context.WithValue(ctx,
 // IsMCP reports whether ctx is an MCP tool call (ForMCP).
 func IsMCP(ctx context.Context) bool { v, _ := ctx.Value(mcpKey{}).(bool); return v }
 
+type shellKey struct{}
+
+// FromShell marks a command typed to the archo program itself (cli.Run), as opposed to the
+// command panel of the window or the TUI, whose commands are the player's.
+func FromShell(ctx context.Context) context.Context { return context.WithValue(ctx, shellKey{}, true) }
+
+// IsShell reports whether ctx is a command given to the archo program (FromShell).
+func IsShell(ctx context.Context) bool { v, _ := ctx.Value(shellKey{}).(bool); return v }
+
 // Help lists every command.
 func Help() *render.Doc {
 	d, root := render.New("archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)")
