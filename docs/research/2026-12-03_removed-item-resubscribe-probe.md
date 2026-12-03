@@ -28,7 +28,7 @@
 ## What RimArcho does today (from the code)
 
 - `subscribe workshop` asks the public Web API first and reports result 9 as "removed from the Workshop" (`internal/app/workshoppreflight.go`).
-- `workshop resubscribe` has no such check (`internal/app/workshopsub.go`, `resubscribe`). For a copy with a folder it unsubscribes, moves the folder to the recycle bin and then subscribes. Steam's answer to that subscribe is mapped by `WorkshopResultText` where the code is used; the CLI prints the raw `failed:<EResult>`. If the subscribe is accepted but nothing arrives, the watch gives up after 2 minutes without progress: "Steam did not download it".
+- `workshop resubscribe` has no such check (`internal/app/workshopsub.go`, `resubscribe`). For a copy with a folder it unsubscribes, moves the folder to the recycle bin and then subscribes. A refused subscribe shows only the raw code: `failed:<EResult>` in the CLI, "Steam did not confirm it (failed:<EResult>)" in the window's task (`internal/surface/gui/tasks.go`); neither uses `WorkshopResultText`. If the subscribe is accepted but nothing arrives, the watch gives up after 2 minutes without progress: "Steam did not download it".
 
 ## Recommendation for #44 part 2 (provisional)
 
