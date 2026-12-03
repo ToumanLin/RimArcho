@@ -48,6 +48,12 @@ func describeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	default:
 		root.KV("workshop", fmt.Sprintf("%s (%s)", m.WorkshopID(), d.WorkshopState))
 	}
+	if d.WorkshopLang != "" {
+		root.KV("language", d.WorkshopLang+" (the Workshop page's translation)")
+	}
+	if d.WorkshopLangState != "" {
+		root.KV("translation", "not read: "+d.WorkshopLangState)
+	}
 	add := func(title, text string) {
 		n := root.Section(title)
 		body := strings.TrimRight(bbcode.Plain(bbcode.Parse(text)), "\n")

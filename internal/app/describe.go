@@ -42,6 +42,11 @@ type Description struct {
 	// "not cached" (fetch false), or an error message.
 	WorkshopState string
 	Updated       time.Time // Workshop time_updated
+	// WorkshopLang is the Steam language of Workshop when it is the page's translation into
+	// the interface's language (16 §4.3 item 7); "" for the item's default text.
+	WorkshopLang string
+	// WorkshopLangState says why the translation could not be read (an error message), "" otherwise.
+	WorkshopLangState string
 	// Show: which to display (16 §4.3 item 2): "workshop", "about", or "both".
 	Show string
 }
@@ -159,6 +164,7 @@ func (a *App) Describe(ix *Index, m *store.Mod, fetch, refresh bool) *Descriptio
 		if d.WorkshopState != "fetched" && d.WorkshopState != "cached" {
 			d.WorkshopState = "cached" // outdated, but better than nothing while offline
 		}
+		a.localizeWorkshop(d, c, fetch, refresh)
 	}
 	d.Show = choose(d.About, d.Workshop)
 	return d
