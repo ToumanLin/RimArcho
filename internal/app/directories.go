@@ -446,10 +446,16 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 		// as the current location may be any SteamCMD (a tools folder, another manager's):
 		// it is external, like a SteamCMD chosen by hand, wherever that goes later.
 		meta[steamCMDMovedKey] = ""
-		if movedHere && (a.Store.Meta("cfg:steamcmd.path") == "" || a.steamCMDMoved()) {
+		own := a.Store.Meta("cfg:steamcmd.path") == "" || a.steamCMDMoved()
+		if movedHere && own {
 			meta[steamCMDMovedKey] = path
 		}
 		meta["cfg:steamcmd.path"] = steamCMDIn(path)
+		// RimArcho's own copy back in its default folder is as before anything was moved: no
+		// path, no record (17 §2.1). A SteamCMD the player chose by hand stays external there.
+		if own && env.PathKey(path) == env.PathKey(a.defaultSteamCMDDir()) {
+			meta[steamCMDMovedKey], meta["cfg:steamcmd.path"] = "", ""
+		}
 	}
 	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: subscribedDownloads.key, SteamCMDModsID: steamCMDDownloads.key}[d.ID]
 	if key != "" {
@@ -471,8 +477,8 @@ func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
 	if source.IsLink(d.Path) || directoriesOverlap(d.Path, path) {
 		return nil, fmt.Errorf("source is a link or old and new directories overlap")
 	}
-	if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
-		return nil, fmt.Errorf("destination is occupied or inaccessible: %s", path)
+	if _, err := moveDestination(path); err != nil {
+		return nil, err
 	}
 	if err := a.validateDirectory(d, path); err != nil {
 		return nil, err
@@ -505,42 +511,9 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	if _, err := os.Lstat(d.Path); errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool" {
 		return false, a.moveUnusedDirectory(d, path)
 	}
-	if st, err := os.Stat(d.Path); err != nil {
-		return false, fmt.Errorf("old directory: %w; move it manually, then set its new location (archo folder set)", err)
-	} else if !st.IsDir() {
-		return false, fmt.Errorf("old path is not a directory")
-	}
-	if source.IsLink(d.Path) {
-		return false, fmt.Errorf("the old directory is a link; move it manually, then set its new location (archo folder set)")
-	}
-	if directoriesOverlap(d.Path, path) {
-		return false, fmt.Errorf("old and new directories overlap")
-	}
-	if _, err := os.Lstat(path); err == nil {
-		return false, fmt.Errorf("destination %s is occupied", path)
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return false, err
-	}
-	if !dirExists(filepath.Dir(path)) {
-		return false, fmt.Errorf("destination parent directory must exist")
-	}
-	if err := a.validateDirectory(d, path); err != nil {
-		return false, err
-	}
-	es, err := a.Store.Envs()
+	empty, err := a.checkMove(d, path)
 	if err != nil {
 		return false, err
-	}
-	for _, e := range es {
-		if g := a.probe()(e.GameRoot); g != nil {
-			return false, fmt.Errorf("a game is running (pid %d); close it before moving directories", g.PID)
-		}
-	}
-	if d.Kind == "game" && !env.LooksLikeGameRoot(d.Path) {
-		return false, fmt.Errorf("the old directory does not look like a RimWorld installation")
-	}
-	if d.ID == "steamcmd-tool" && steamCMDIn(d.Path) == "" {
-		return false, fmt.Errorf("the old directory contains no SteamCMD program")
 	}
 	same := a.SameVolume
 	if same == nil {
@@ -554,6 +527,24 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	links.Directory = d.ID
 	if err := a.beginLinkLifecycle(links); err != nil {
 		return false, err
+	}
+	if empty {
+		// The empty folder the player chose is replaced by the moved one; a move that
+		// fails puts it back.
+		perm := os.FileMode(0o755)
+		if st, err := os.Stat(path); err == nil {
+			perm = st.Mode().Perm()
+		}
+		if err := os.Remove(path); err != nil {
+			return false, a.abortLinkLifecycle(links, err)
+		}
+		defer func() {
+			if _, e := os.Lstat(path); err != nil && errors.Is(e, os.ErrNotExist) {
+				if e := os.Mkdir(path, perm); e != nil {
+					err = errors.Join(err, fmt.Errorf("the empty folder %s could not be put back: %w", path, e))
+				}
+			}
+		}()
 	}
 	if copied {
 		err = copyChecked(d.Path, path)
@@ -598,6 +589,47 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	return copied, nil
 }
 
+// checkMove checks a move of d, which exists, to path before anything is written; empty:
+// path is an empty folder the move replaces (moveDestination).
+func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error) {
+	if st, err := os.Stat(d.Path); err != nil {
+		return false, fmt.Errorf("old directory: %w; move it manually, then set its new location (archo folder set)", err)
+	} else if !st.IsDir() {
+		return false, fmt.Errorf("old path is not a directory")
+	}
+	if source.IsLink(d.Path) {
+		return false, fmt.Errorf("the old directory is a link; move it manually, then set its new location (archo folder set)")
+	}
+	if directoriesOverlap(d.Path, path) {
+		return false, fmt.Errorf("old and new directories overlap")
+	}
+	if empty, err = moveDestination(path); err != nil {
+		return false, err
+	}
+	if !dirExists(filepath.Dir(path)) {
+		return false, fmt.Errorf("destination parent directory must exist")
+	}
+	if err := a.validateDirectory(d, path); err != nil {
+		return false, err
+	}
+	es, err := a.Store.Envs()
+	if err != nil {
+		return false, err
+	}
+	for _, e := range es {
+		if g := a.probe()(e.GameRoot); g != nil {
+			return false, fmt.Errorf("a game is running (pid %d); close it before moving directories", g.PID)
+		}
+	}
+	if d.Kind == "game" && !env.LooksLikeGameRoot(d.Path) {
+		return false, fmt.Errorf("the old directory does not look like a RimWorld installation")
+	}
+	if d.ID == "steamcmd-tool" && steamCMDIn(d.Path) == "" {
+		return false, fmt.Errorf("the old directory contains no SteamCMD program")
+	}
+	return empty, nil
+}
+
 // moveUnusedDirectory moves a folder RimArcho has not used yet (such as the SteamCMD
 // download folder before the first download): there is nothing to carry, so the new folder
 // is created and recorded, as folder set would.
@@ -605,9 +637,8 @@ func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	if directoriesOverlap(d.Path, path) {
 		return fmt.Errorf("old and new directories overlap")
 	}
-	if _, err := os.Lstat(path); err == nil {
-		return fmt.Errorf("destination %s is occupied", path)
-	} else if !errors.Is(err, os.ErrNotExist) {
+	empty, err := moveDestination(path)
+	if err != nil {
 		return err
 	}
 	if !dirExists(filepath.Dir(path)) {
@@ -615,6 +646,9 @@ func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	}
 	if err := a.validateDirectory(d, path); err != nil {
 		return err
+	}
+	if empty {
+		return a.setDirectoryRecords(d, path, true)
 	}
 	if err := os.Mkdir(path, 0o755); err != nil {
 		return err
@@ -624,6 +658,62 @@ func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	}
 	return nil
 }
+
+// moveDestination checks the folder a directory is moved to: free (empty false), or an
+// empty folder that is not a link, which the move replaces (empty true). Anything else
+// there is refused. os.Remove later removes only an empty folder, so a folder that could
+// not be listed (emptyDir) is never lost.
+func moveDestination(path string) (empty bool, err error) {
+	st, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	} else if err != nil {
+		return false, fmt.Errorf("destination %s is inaccessible: %w", path, err)
+	}
+	if !st.IsDir() || source.IsLink(path) || !emptyDir(path) {
+		return false, fmt.Errorf("destination %s is occupied", path)
+	}
+	return true, nil
+}
+
+// DirectoryMoveTarget is where "move to…" puts directory id when the player chose the
+// folder chosen (16 §2.14): that folder itself when it is empty, since the player made it
+// for this, else a folder of the directory's name inside it (RimArcho's own folders: their
+// default name, ownDirectoryNames). A drive's root or a mount point, or an
+// empty folder the directory may not be (RimArcho's local folder holding its other
+// folders' places, the data directory), is never the directory itself.
+func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
+	d, err := a.managedDirectory(id)
+	if err != nil {
+		return "", err
+	}
+	chosen, err = directoryPath(chosen)
+	if err != nil {
+		return "", err
+	}
+	same := a.SameVolume
+	if same == nil {
+		same = source.SameVolume
+	}
+	// A mount point (a drive mounted on a folder, a bind mount) cannot be replaced: like a
+	// drive's root, it gets the folder inside it.
+	if filepath.Dir(chosen) != chosen && env.PathKey(chosen) != env.PathKey(d.Path) && same(chosen, filepath.Dir(chosen)) {
+		if empty, err := moveDestination(chosen); err == nil && empty && a.validateDirectory(d, chosen) == nil {
+			return chosen, nil
+		}
+	}
+	name := filepath.Base(d.Path)
+	// RimArcho's own folders keep their own name, also after a move into a folder named
+	// otherwise, so moving one back into the local folder lands where it began.
+	if own := ownDirectoryNames[d.ID]; own != "" {
+		name = own
+	}
+	return filepath.Join(chosen, name), nil
+}
+
+// ownDirectoryNames are the names RimArcho's own folders have under its local folder.
+var ownDirectoryNames = map[string]string{"lock": "locked", "source": "source", "packs": "packs", "monitor": "monitor",
+	SubscribedLabel: subscribedDownloads.name, SteamCMDModsID: steamCMDDownloads.name, "steamcmd-tool": "steamcmd"}
 
 // managedRootReady prevents a previously used managed root from silently being
 // recreated at its old location. It is used only before writes, never launch checks.

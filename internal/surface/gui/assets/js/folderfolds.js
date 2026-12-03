@@ -28,9 +28,13 @@ export function settingValue(node, it) {
 }
 
 // folderFolds appends g's folds to card, each with its rows (rows[i] are item i's elements);
-// rows in no fold (adding a folder) follow.
+// rows in no fold (adding a folder) follow. The folds share one grid, so every folder row's
+// label, path and buttons stand in the same columns (16 §2.14 "Folders").
 export function folderFolds(card, g, rows) {
   const placed = new Set();
+  const grid = el("div", "folder-grid");
+  card.classList.add("folder-card"); // the container the grid's narrow layouts measure
+  card.append(grid);
   for (const f of g.folds) {
     const box = el("div", "folder-fold" + (f.attention ? " attention" : ""));
     box.dataset.fold = f.key;
@@ -45,18 +49,21 @@ export function folderFolds(card, g, rows) {
     const count = el("span", "folder-fold-count muted num", f.count);
     count.id = root.id + "-count";
     toggle.setAttribute("aria-labelledby", root.id + " " + count.id);
-    head.append(toggle, root, count);
+    // the heading's text takes the label and path columns, the meter the buttons' (16 §2.14)
+    const title = el("span", "folder-fold-title");
+    title.append(toggle, root, count);
+    head.append(title);
     if (f.attention) {
       // a row needs attention: the mark says so folded or not; the row says what
       const warn = el("span", "folder-fold-warn");
       warn.innerHTML = icon.warn;
       warn.setAttribute("aria-hidden", "true");
-      head.append(warn);
+      title.append(warn);
     }
     if (f.size) {
       const size = el("span", "folder-fold-size muted num", f.size);
       if (f.hover) size.title = f.hover;
-      head.append(size);
+      title.append(size);
     }
     if (f.disk) head.append(diskMeter(f.disk));
     const body = el("div", "folder-fold-rows");
@@ -80,7 +87,7 @@ export function folderFolds(card, g, rows) {
     // the whole heading folds, except its copy button and the path's text
     head.onclick = (e) => { if (!e.target.closest(".path-copy")) toggle.click(); };
     box.append(head, body);
-    card.append(box);
+    grid.append(box);
   }
   rows.forEach((ns, i) => { if (!placed.has(i)) for (const n of ns) card.append(n); });
 }

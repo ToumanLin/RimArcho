@@ -15,7 +15,7 @@ async function setup(item) {
   }
   const el = (tag, cls, text) => new Node(tag, cls, text);
   const screen = el("div"), popup = el("div"), document = { activeElement: null };
-  let groups = [{ title: "external tools", items: [item] }], programPicks = 0, folderPicks = 0, picked = "C:/tools/custom.exe", folder = "C:/new-folder";
+  let groups = [{ title: "external tools", items: [item] }], programPicks = 0, folderPicks = 0, picked = "C:/tools/custom.exe", folder = "C:/new-folder", previewGate = null, filled = false;
   const S = { screen: "settings", screenSeq: 1, busy: {} };
   const api = {
     Settings: async () => groups, Tasks: async () => ({ rows: [] }),
@@ -23,7 +23,8 @@ async function setup(item) {
     ToolInstallOffer: async () => ({url:"https://fixture.invalid/steamcmd.zip",dir:"C:/fixture/steamcmd",bytes:-1}),
     PickProgram: async () => { programPicks++; return await picked; },
     PickFolder: async () => { folderPicks++; return await folder; },
-    DirectoryMovePreview: async (...args) => { calls.push(["preview", ...args]); return ["synthetic link remains valid"]; },
+    DirectoryMoveTarget: async (id, chosen) => { calls.push(["target", id, chosen]); return chosen === "C:/empty" && !filled ? chosen : chosen + "/" + id; },
+    DirectoryMovePreview: async (...args) => { calls.push(["preview", ...args]); if (previewGate) await previewGate.promise; return ["synthetic link remains valid"]; },
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
@@ -41,7 +42,7 @@ async function setup(item) {
   }, { document, URL, requestAnimationFrame: fn => fn() });
   screens.initScreens({ reload: async () => {} });
   await screens.settings();
-  return { screen, popup, calls, confirmations, events, document, screens, S, setPick: value => { picked = value; }, setFolder: value => { folder = value; }, folderPicks: () => folderPicks, programPicks: () => programPicks, setItem: it => { groups = [{ title: "external tools", items: [it] }]; } };
+  return { screen, popup, calls, confirmations, events, document, screens, S, setPick: value => { picked = value; }, setFolder: value => { folder = value; }, gatePreview: () => (previewGate = deferred()), fill: () => { filled = true; }, folderPicks: () => folderPicks, programPicks: () => programPicks, setItem: it => { groups = [{ title: "external tools", items: [it] }]; } };
 }
 
 const click = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent === label).onclick(event(""));
@@ -98,11 +99,30 @@ test("directory relocation applies on choice; moving still requires preview and 
   assert.deepEqual(Array.from(h.calls[0][0]), ["folder","set","locked","{}"]);
   h.calls.length=0;
   await click(h, "move to…"); await flush();
-  assert.equal(h.calls[0][0], "preview"); assert.equal(h.calls[0][2], "C:/new-folder/locked");
-  assert.equal(h.calls.length, 1); assert.match(h.confirmations[0].lines.join(" "), /synthetic link/);
+  assert.deepEqual(h.calls[0], ["target", "locked", "C:/new-folder"]);
+  assert.equal(h.calls[1][0], "preview"); assert.equal(h.calls[1][2], "C:/new-folder/locked");
+  assert.equal(h.calls.length, 2); assert.match(h.confirmations[0].lines.join(" "), /synthetic link/);
   assert.equal(h.popup.querySelector("input"), null);
   await h.confirmations[0].submit();
-  assert.deepEqual(Array.from(h.calls[1][0]), ["folder","move","locked","{}"]);
+  assert.deepEqual(h.calls[2], ["target", "locked", "C:/new-folder"], "checked again at the answer");
+  assert.deepEqual(Array.from(h.calls[3][0]), ["folder","move","locked","{}"]);
+  assert.equal(h.calls[3][1], "C:/new-folder/locked");
+  // an empty folder the player chose is the destination itself, with no folder inside it
+  h.calls.length = 0; h.setFolder("C:/empty");
+  await click(h, "move to…"); await flush();
+  assert.equal(h.calls[1][2], "C:/empty");
+  await h.confirmations[1].submit();
+  assert.equal(h.calls[3][1], "C:/empty");
+  // the folder filled up before the answer: the new place is shown and confirmed again
+  h.calls.length = 0;
+  await click(h, "move to…"); await flush();
+  h.fill();
+  await h.confirmations[2].submit(); await flush();
+  assert.equal(h.calls.filter(c => c[0] === "folder" || Array.isArray(c[0])).length, 0, "nothing moved to the old place");
+  assert.equal(h.confirmations.length, 4);
+  assert.match(h.confirmations[3].lines.join(" "), /C:\/empty\/locked/);
+  await h.confirmations[3].submit();
+  assert.equal(h.calls.at(-1)[1], "C:/empty/locked");
 });
 
 test("URL editor validates before saving and cancel preserves the complete URL", async () => {
@@ -127,11 +147,15 @@ test("URL editor validates before saving and cancel preserves the complete URL",
 // F14: a dialog opened while the move preview is read is not replaced by its confirmation.
 test("a dialog opened during the move preview keeps the confirmation away", async () => {
   const h = await setup({label:"backup library",value:"C:/old/locked",valuePath:true,edit:"directory",directory:"locked"});
+  const gate = h.gatePreview();
   const pending = click(h, "move to…");
+  await flush();
+  assert.equal(h.calls.at(-1)[0], "preview", "the preview is under way");
   const other = { kind: "palette" };
   h.S.popup = other;
+  gate.resolve();
   await pending; await flush();
-  assert.equal(h.calls[0][0], "preview");
+  assert.equal(h.calls[0][0], "target");
   assert.equal(h.confirmations.length, 0);
   assert.equal(h.S.popup, other);
 });
