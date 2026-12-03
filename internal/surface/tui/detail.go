@@ -55,7 +55,7 @@ func (m *model) onData(d *detailData) tea.Cmd {
 		return nil
 	}
 	m.dd = d
-	if d.Desc.WorkshopState == "not cached" {
+	if view.WantsFetch(d) {
 		id := d.ID
 		return tea.Tick(fetchDwell, func(time.Time) tea.Msg { return fetchTick{id} })
 	}

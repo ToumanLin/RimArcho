@@ -785,7 +785,7 @@ async function drawDetail(edit = "") {
   f.show();
   if (edit) { await fields; if (current()) f.edit(edit); }
   const d = await detail;
-  if (!current() || d?.state !== "not cached" || !(await fetchRest(current))) return;
+  if (!current() || !d?.fetch || !(await fetchRest(current))) return;
   f.fetching();
   const d2 = await api.Detail(i.id, false, true, false).catch(() => null);
   if (d2 && current()) f.detail(d2);

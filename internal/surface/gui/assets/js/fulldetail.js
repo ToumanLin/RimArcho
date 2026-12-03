@@ -73,7 +73,7 @@ export async function full(from, id) {
   draw(false);
   read.finish();
   // the Workshop description once the cursor rested on the mod (16 §4.3 item 3)
-  if (d && d.state === "not cached") {
+  if (d && d.fetch) {
     setTimeout(async () => {
       if (n !== F.seq || !read.current()) return;
       try { const f = await api.Detail(id, false, true, false); if (n === F.seq && read.current()) { F.d = f; draw(false); } } catch { /* the note stays */ }
