@@ -50,6 +50,7 @@ type Env struct {
 	Launched   []string // command lines the stub launcher received
 
 	children atomic.Uint64 // ChildApp calls, for each child's ID stream
+	analyses running       // in-process analyses (AnalyzeRunner), waited for before the temp dir goes
 
 	now        time.Time
 	subscribed map[string]bool
@@ -64,6 +65,11 @@ func New(t testing.TB) *Env {
 	t.Helper()
 	root := t.TempDir()
 	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	// A background analysis (EnsureAnalysis with AnalyzeWait) outlives the call that started
+	// it, as the `archo analyze` child does; nothing the surface closes waits for it. Wait
+	// here, after every later cleanup and before the temp dir is removed: on a slow runner
+	// it still had archo.db open ("being used by another process").
+	t.Cleanup(e.analyses.wait)
 	e.Steam = filepath.Join(root, "Steam")
 	e.Game = filepath.Join(e.Steam, "steamapps", "common", "RimWorld")
 	e.Workshop = filepath.Join(e.Steam, "steamapps", "workshop", "content", env.WorkshopAppID)
@@ -188,7 +194,11 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	// Workshop retries do not sleep through the real 5 s / 15 s backoff.
 	a.SteamCMDWait = func(time.Duration) {}
 	// The Def/Patch analysis runs in-process instead of an `archo analyze` child.
-	a.AnalyzeRunner = app.InProcessAnalyze
+	a.AnalyzeRunner = func(from *app.App, progress func(string)) error {
+		e.analyses.add(1)
+		defer e.analyses.add(-1)
+		return app.InProcessAnalyze(from, progress)
+	}
 	a.SavesIndexRunner = app.InProcessSavesIndex(a)
 	// Never go online: a test that needs a remote serves it on loopback (httptest) and points
 	// the matching URL or client there. Anything else, such as a Workshop description fetched
@@ -545,4 +555,32 @@ func (e *Env) ProtonLibrary(name string) (game, userData string) {
 		"\"libraryfolders\"\n{\n\t\"0\"\n\t{\n\t\t\"path\"\t\t%q\n\t}\n\t\"1\"\n\t{\n\t\t\"path\"\t\t%q\n\t}\n}\n",
 		e.Steam, lib))
 	return game, userData
+}
+
+// running counts goroutines that may start while another waits for them, which a
+// sync.WaitGroup does not allow once its count is zero.
+type running struct {
+	mu   sync.Mutex
+	n    int
+	idle *sync.Cond
+}
+
+func (r *running) add(d int) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.idle == nil {
+		r.idle = sync.NewCond(&r.mu)
+	}
+	r.n += d
+	if r.n == 0 {
+		r.idle.Broadcast()
+	}
+}
+
+func (r *running) wait() {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for r.n > 0 {
+		r.idle.Wait()
+	}
 }

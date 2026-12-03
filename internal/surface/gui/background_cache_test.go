@@ -29,6 +29,19 @@ func TestPageReadersRetainIndexAcrossEditorCommits(t *testing.T) {
 		if _, err := api.Library("", nil, "name"); err != nil {
 			t.Fatal(err)
 		}
+		// The pages above start the list's check on entry. Its commits make a read beside
+		// them stale (the window reads again after the check); on a slow runner they
+		// outlasted the read's retries. This test is about the readers, so read after it.
+		// (Not settle: an edit arms the fixture's hour-long settle timer.)
+		for {
+			api.mu.Lock()
+			running := api.busy["analyze"] || api.needsActive.Load() != 0
+			api.mu.Unlock()
+			if !running {
+				break
+			}
+			time.Sleep(5 * time.Millisecond)
+		}
 		api.Workspace(request)
 		if r := environmentResult(t, events, request); r.Error != "" || r.Stale {
 			t.Fatalf("workspace: %+v", r)

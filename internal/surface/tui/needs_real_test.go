@@ -42,8 +42,18 @@ func TestT8NeedsReal(t *testing.T) {
 	a.AnalyzeRunner = app.InProcessAnalyze // never the child: that would be this test binary
 	opened := ""
 	m := New(Options{App: a, OpenURL: func(u string) error { opened = u; return nil },
-		Scan:    func(string) (string, error) { t.Fatal("scan"); return "", nil },
-		Analyze: func(string, func(string)) error { _, err := a.Analyze(nil); return err }}).(*model)
+		Scan: func(string) (string, error) { t.Fatal("scan"); return "", nil },
+		Analyze: func(env string, _ func(string)) error {
+			// the child's stand-in: an App of its own, never a, which the page goes on using
+			a2, err := app.Open(home)
+			if err != nil {
+				return err
+			}
+			defer a2.Close()
+			a2.EnvName = env
+			_, err = a2.Analyze(nil)
+			return err
+		}}).(*model)
 	m.Init()
 	m.update(tea.WindowSizeMsg{Width: 160, Height: 46})
 	m.app.LazyLog, m.app.LogCacheOnly = false, false
