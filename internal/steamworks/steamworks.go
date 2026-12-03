@@ -11,6 +11,7 @@
 //	ITEM <id> <result> <state>       subscribe / unsubscribe: ok, failed:<EResult>, timeout
 //	STATE <id> <state>               state: the item's EItemState flags
 //	PROGRESS <id> <downloaded> <total> <state>  watch: bytes and current flags
+//	VOTE <id> <result> up|down|none  vote, vote-up, vote-down (vote.go)
 //	DONE <action> <n>
 //
 // Maintainer uploads use `steam-worker publish <request.json>` and the separate
@@ -58,6 +59,7 @@ type Item struct {
 type Report struct {
 	Error string // Steam could not be reached
 	Items []Item
+	Votes []ItemVote
 	Done  bool
 }
 
@@ -84,6 +86,10 @@ func Parse(out string) *Report {
 				id, _ := strconv.ParseUint(f[1], 10, 64)
 				st, _ := strconv.ParseUint(f[2], 10, 32)
 				r.Items = append(r.Items, Item{ID: id, State: uint32(st)})
+			}
+		case "VOTE":
+			if v, ok := parseVote(f); ok {
+				r.Votes = append(r.Votes, v)
 			}
 		case "DONE":
 			r.Done = true

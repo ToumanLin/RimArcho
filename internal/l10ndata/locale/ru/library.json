@@ -462,5 +462,22 @@
   "%d XML in Defs": "XML в Defs: %d",
   "only patches: %d XML in Patches, no Defs or DLL": "только патчи: XML в Patches: %d, нет Def и DLL",
   "from an earlier analysis": "из прежнего анализа",
-  "from an earlier analysis in %s": "из прежнего анализа в %s"
+  "from an earlier analysis in %s": "из прежнего анализа в %s",
+  "sign in to Steam to vote": "войдите в Steam, чтобы голосовать",
+  "start Steam to vote": "запустите Steam, чтобы голосовать",
+  "Steam did not answer in time": "Steam не ответил вовремя",
+  "Steam refused the vote": "Steam отклонил голос",
+  "Steam does not know this Workshop item": "Steam не знает этот предмет Мастерской",
+  "this Steam account may not vote on it (it must own RimWorld)": "этот аккаунт Steam не может голосовать (нужна купленная RimWorld)",
+  "Steam is limiting votes; try again later": "Steam ограничивает голоса; попробуйте позже",
+  "the Steam call failed": "вызов Steam не удался",
+  "Steam answered %s": "ответ Steam: %s",
+  "vote up": "голосовать за",
+  "vote down": "голосовать против",
+  "you voted it up": "вы проголосовали за",
+  "you voted it down": "вы проголосовали против",
+  "voted up on the Workshop": "голос «за» отдан в Мастерской",
+  "voted down on the Workshop": "голос «против» отдан в Мастерской",
+  "Steam did not take the vote": "Steam не принял голос",
+  "your vote on the Workshop": "ваш голос в Мастерской"
 }

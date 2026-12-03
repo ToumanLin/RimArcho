@@ -477,6 +477,7 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 			return nil, &SteamUnavailable{Why: "the Steam call did not finish: " + why}
 		}
 		all.Items = append(all.Items, r.Items...)
+		all.Votes = append(all.Votes, r.Votes...)
 	}
 	if action == steamworks.Subscribe {
 		// Any confirmed subscription settles an item an interrupted resubscribe left behind.

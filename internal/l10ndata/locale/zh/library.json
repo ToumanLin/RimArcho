@@ -462,5 +462,22 @@
   "%d XML in Defs": "Defs 里 %d 个 XML",
   "only patches: %d XML in Patches, no Defs or DLL": "只有补丁：Patches 里 %d 个 XML，没有 Def 和 DLL",
   "from an earlier analysis": "来自之前的分析",
-  "from an earlier analysis in %s": "来自之前在 %s 中的分析"
+  "from an earlier analysis in %s": "来自之前在 %s 中的分析",
+  "sign in to Steam to vote": "登录 Steam 后才能评价",
+  "start Steam to vote": "启动 Steam 后才能评价",
+  "Steam did not answer in time": "Steam 没有及时回应",
+  "Steam refused the vote": "Steam 拒绝了这次评价",
+  "Steam does not know this Workshop item": "Steam 找不到这个创意工坊物品",
+  "this Steam account may not vote on it (it must own RimWorld)": "这个 Steam 账号不能评价它（需要拥有 RimWorld）",
+  "Steam is limiting votes; try again later": "Steam 正在限制评价，请稍后再试",
+  "the Steam call failed": "Steam 调用失败",
+  "Steam answered %s": "Steam 返回 %s",
+  "vote up": "好评",
+  "vote down": "差评",
+  "you voted it up": "你给了好评",
+  "you voted it down": "你给了差评",
+  "voted up on the Workshop": "已在创意工坊给了好评",
+  "voted down on the Workshop": "已在创意工坊给了差评",
+  "Steam did not take the vote": "Steam 没有接受这次评价",
+  "your vote on the Workshop": "你在创意工坊的评价"
 }

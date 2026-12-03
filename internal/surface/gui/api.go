@@ -65,16 +65,21 @@ type API struct {
 	indexRead       logReader
 	detailRead      logReader
 	board           *view.Board
-	historyShown    []view.HistItem // the history rows History last sent; guarded by mu
-	historyPlan     int64           // the plan whose rows historyShown are
-	slowCheck       string          // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
-	boardAt         string
-	needs           *view.Needs
-	needsAt         string // the database state the needs were built at
-	content         view.ContentCache
-	busy            map[string]bool // scan, analyze, pack
-	flight          flights         // page reads on their way (flight.go)
-	feedbackAt      time.Time       // the last relay check of FeedbackCheck
+	// voteMu guards voteDown: the last time a Workshop vote found Steam out of reach
+	// (workshopvote.go), so reads stay quiet for a while.
+	voteMu       sync.Mutex
+	voteDown     *WorkshopVoteState
+	voteDownAt   time.Time
+	historyShown []view.HistItem // the history rows History last sent; guarded by mu
+	historyPlan  int64           // the plan whose rows historyShown are
+	slowCheck    string          // the timings the slow-check prompt previews (slowcheck.go); guarded by mu
+	boardAt      string
+	needs        *view.Needs
+	needsAt      string // the database state the needs were built at
+	content      view.ContentCache
+	busy         map[string]bool // scan, analyze, pack
+	flight       flights         // page reads on their way (flight.go)
+	feedbackAt   time.Time       // the last relay check of FeedbackCheck
 	// analyzedKey, analyzedAt: the inputs and end of the last check that succeeded; check
 	// again with the same inputs right after it does not start another (Analyze)
 	analyzedKey     string

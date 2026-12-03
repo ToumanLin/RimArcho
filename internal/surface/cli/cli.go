@@ -385,7 +385,7 @@ func steamWorker(argv []string, stdout io.Writer) int {
 		return steamworks.PublishWorker(r, stdout)
 	}
 	if len(argv) < 2 {
-		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch <workshop id>…"))
+		fmt.Fprintln(stdout, steamworks.ErrorLine("usage: archo steam-worker subscribe|unsubscribe|state|download|watch|vote|vote-up|vote-down <workshop id>…"))
 		return cmds.ExitUsage
 	}
 	var ids []uint64

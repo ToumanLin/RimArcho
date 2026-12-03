@@ -57,6 +57,10 @@ export const icon = {
   // RimArcho's own update in the navigation (16 §2.1): an arrow up, and the × that hides it
   up: svg('<path d="M8 13V3.6M4 7.4l4-4 4 4"/>'),
   close: svg('<path d="M5 5l6 6M11 5l-6 6"/>'),
+  // a Workshop vote (16 §4.1): a thumb up, and the same hand turned over for down; the
+  // buttons fill the hand of the vote the player cast (.vote[aria-pressed=true])
+  thumbUp: svg('<path class="cuff" d="M2.4 7.2h2.4v6.2H2.4z"/><path class="hand" d="M4.8 7.4l2.6-4.6c1 0 1.7.8 1.5 1.8l-.4 2h3.6a1.3 1.3 0 0 1 1.3 1.5l-.8 4.2a1.3 1.3 0 0 1-1.3 1.1H4.8"/>', "thumb"),
+  thumbDown: svg('<g transform="matrix(1 0 0 -1 0 16)"><path class="cuff" d="M2.4 7.2h2.4v6.2H2.4z"/><path class="hand" d="M4.8 7.4l2.6-4.6c1 0 1.7.8 1.5 1.8l-.4 2h3.6a1.3 1.3 0 0 1 1.3 1.5l-.8 4.2a1.3 1.3 0 0 1-1.3 1.1H4.8"/></g>', "thumb"),
   // collapse all / expand all (Mod library's table heading): chevrons closing in, opening out
   fold: svg('<path d="M5 2.5l3 3 3-3M5 13.5l3-3 3 3"/>'),
   unfold: svg('<path d="M5 5.5l3-3 3 3M5 10.5l3 3 3-3"/>'),

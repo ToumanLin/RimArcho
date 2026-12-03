@@ -1,0 +1,102 @@
+//go:build windows && amd64
+
+package steamworks
+
+import (
+	"encoding/binary"
+	"fmt"
+	"io"
+	"time"
+	"unsafe"
+)
+
+// Call-result ids (k_iClientUGCCallbacks 3400 + n) and sizes of the vote calls. Both structs
+// are { PublishedFileId_t; EResult; bool… } with 8-byte packing on Windows: 16 bytes.
+const (
+	cbSetVote = 3408 // SetUserItemVoteResult_t { id; EResult; bool m_bVoteUp }
+	cbGetVote = 3409 // GetUserItemVoteResult_t { id; EResult; bool up, down, skipped }
+	voteSize  = 16
+	voteWait  = 15 * time.Second
+)
+
+// voteWorker reads or casts votes, one item after another (11 §2.3).
+func voteWorker(f *flat, action string, ids []uint64, w io.Writer) int {
+	say := func(s string) { fmt.Fprintln(w, s) }
+	if err := signedIn(f); err != nil {
+		say(ErrorLine(err.Error()))
+		return 3
+	}
+	name := "SteamAPI_ISteamUGC_GetUserItemVote"
+	if action != VoteGet {
+		name = "SteamAPI_ISteamUGC_SetUserItemVote"
+	}
+	call, err := f.dll.FindProc(name)
+	if err != nil {
+		say(ErrorLine("steam_api64.dll has no " + name + " (too old?)"))
+		return 3
+	}
+	for _, id := range ids {
+		var h uintptr
+		cb := uintptr(cbGetVote)
+		if action == VoteGet {
+			h, _, _ = call.Call(f.ugc, uintptr(id))
+		} else {
+			cb = cbSetVote
+			h, _, _ = call.Call(f.ugc, uintptr(id), uintptr(boolNumber(action == VoteUp)))
+		}
+		v := ItemVote{ID: id, Result: "failed:no-call", Vote: None}
+		if h != 0 {
+			v = f.waitVote(uint64(h), cb, id, action)
+		}
+		say(VoteLine(v))
+	}
+	say(DoneLine(action, len(ids)))
+	return 0
+}
+
+// waitVote pumps callbacks until the call's result arrives or voteWait passes.
+func (f *flat) waitVote(h uint64, cb uintptr, id uint64, action string) ItemVote {
+	v := ItemVote{ID: id, Result: "timeout", Vote: None}
+	for end := time.Now().Add(voteWait); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+		f.runCallbacks.Call()
+		var failed byte
+		done, _, _ := f.completed.Call(f.utils, uintptr(h), uintptr(unsafe.Pointer(&failed)))
+		if done&0xff == 0 {
+			continue
+		}
+		var b [voteSize]byte
+		got, _, _ := f.callRslt.Call(f.utils, uintptr(h), uintptr(unsafe.Pointer(&b[0])), voteSize, cb, uintptr(unsafe.Pointer(&failed)))
+		if got&0xff == 0 || failed != 0 {
+			v.Result = "failed:io"
+			return v
+		}
+		if res := int32(binary.LittleEndian.Uint32(b[8:12])); res != resultOK {
+			v.Result = fmt.Sprintf("failed:%d", res)
+			return v
+		}
+		v.Result = "ok"
+		switch action {
+		case VoteGet:
+			v.Vote = voteOf(b[12] != 0, b[13] != 0)
+		case VoteUp:
+			v.Vote = Up
+		default:
+			v.Vote = Down
+		}
+		return v
+	}
+	return v
+}
+
+// signedIn fails with NotSignedIn unless Steam has a signed-in user.
+func signedIn(f *flat) error {
+	user := accessor(f.dll, "SteamAPI_SteamUser_v", 25, 17, "SteamUser")
+	loggedOn, err := f.dll.FindProc("SteamAPI_ISteamUser_BLoggedOn")
+	if err != nil || user == 0 {
+		return fmt.Errorf("%s", NotSignedIn)
+	}
+	if ok, _, _ := loggedOn.Call(user); ok&0xff == 0 {
+		return fmt.Errorf("%s", NotSignedIn)
+	}
+	return nil
+}
