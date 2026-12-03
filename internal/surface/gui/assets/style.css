@@ -1243,6 +1243,9 @@ svg.i.fill { fill: currentColor; }
 }
 #app.photo #screen { background: transparent; }
 #app.photo #board { visibility: hidden; }
+/* the reset question sits over the lists (16 §2.5); Start's see-through screen must not show it
+   under its own lines, where nothing can press it */
+#app.photo #reset { visibility: hidden; }
 :root[data-scheme="dark"] #app.photo #crumbs .crumb.last { text-shadow: 0 1px 8px rgba(0, 0, 0, .5); }
 
 /* Start (16 §2.3) on a 12-column grid: the headline carries the page; under a rule the three
