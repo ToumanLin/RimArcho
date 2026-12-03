@@ -21,9 +21,7 @@ func TestLinuxToolIdle(t *testing.T) {
 	}
 	cmd := exec.Command(exe, "30")
 	cmd.Env = append(os.Environ(), sleeperEnvVar)
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
+	startWritten(t, cmd)
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	if err := toolIdle("steamcmd", dir); err == nil {
 		t.Fatal("running executable under the tool directory was reported idle")

@@ -114,9 +114,7 @@ func TestLinuxArchoProcessesLive(t *testing.T) {
 	}
 	cmd := exec.Command(exe)
 	cmd.Env = append(os.Environ(), sleeperEnvVar)
-	if err := cmd.Start(); err != nil {
-		t.Fatal(err)
-	}
+	startWritten(t, cmd)
 	defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
 	var found *GameRun
 	for _, r := range archoProcesses() {
