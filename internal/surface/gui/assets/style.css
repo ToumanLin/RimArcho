@@ -1812,8 +1812,12 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
 .md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -7px; }
 .md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
-/* the destructive ones end the line they are on, never alone at its start */
-.md-do .md-danger { margin-left: auto; }
+/* line 2 wraps button by button (a group does not take a line of its own); a group starts 10px
+   after the last; the destructive ones end the line they are on, never alone at its start */
+.md-do { gap: 0; }
+.md-do > .md-group { display: contents; }
+.md-do > .md-group + .md-group > :first-child { margin-left: 10px; }
+.md-do > .md-danger > :first-child { margin-left: auto; }
 .md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
 .md-bar .btn { padding: 0 7px; }
 .md-fields .fields { margin-bottom: 0; }
