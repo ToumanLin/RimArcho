@@ -727,8 +727,8 @@ function setFull(v) {
 
 let detailSeq = 0, frame = null;
 // drawDetail: the cursor's copy in the details, laid out as the editor's (detail.js
-// detailFrame): its note, picture and name, where it comes from, Mod library's field list, its
-// actions, the description and history (16 §2.9). A Workshop page not read yet is fetched
+// detailFrame): its picture and name, where it comes from, its note, the action area, Mod
+// library's field list, the description and history (16 §2.9, §4.1). A Workshop page not read yet is fetched
 // once the cursor rested (fetchRest).
 async function drawDetail(edit = "") {
   if (!els) return;

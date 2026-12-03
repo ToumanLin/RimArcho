@@ -100,7 +100,7 @@ test("a refresh of the shown Mod leaves its details usable", async () => {
   const detail = await loadModules("./detail.js", {
     "./state.js": { S, $: () => box, el, T: s => s, Tf: s => s, errText: String, factText() {}, api: {}, say() {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./fields.js": { fieldList: () => el("div") },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
     "./ops.js": { sorted: () => [] },
   }, { setTimeout() {}, clearTimeout() {} });
   box.dataset.ref = "a";
@@ -125,7 +125,7 @@ test("a note being typed stays open across the command panel", async () => {
   const detail = await loadModules("./detail.js", {
     "./state.js": { S: {}, $: () => null, el, T: s => s, Tf: s => s, errText: String, factText() {}, api: { LibrarySetNote: async (ref, t) => { saved.push(t); return "ok"; } }, say() {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./fields.js": { fieldList: () => el("div") },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
     "./ops.js": { sorted: () => [] },
   }, { document, setTimeout() {}, clearTimeout() {} });
   const popup = el("div"), input = el("input"), page = el("div");
@@ -157,7 +157,7 @@ test("ctrl+k leaves the note, alias and filter bar fields", async () => {
   const detail = await loadModules("./detail.js", {
     "./state.js": { S: {}, $: () => host, el, T: s => s, Tf: s => s, errText: String, factText() {}, api: {}, say() {} },
     "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
-    "./fields.js": { fieldList: () => el("div") },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} }, "./votes.js": { voteControl: () => el("span") },
     "./ops.js": { sorted: () => [] },
   }, { setTimeout() {}, clearTimeout() {} });
   const ctrlK = () => { let stopped = false; return { e: event("k", { ctrlKey: true, stopPropagation() { stopped = true; } }), stopped: () => stopped }; };
@@ -168,7 +168,7 @@ test("ctrl+k leaves the note, alias and filter bar fields", async () => {
   const f = detail.detailFrame(host, null, { modNote: true });
   f.head("Mod", "", "id");
   f.fields([]);
-  host.querySelector(".md-alias button").onclick();
+  host.querySelector('.md-bar [data-env-write="alias"]').onclick();
   const alias = host.querySelector(".md-alias input");
   k = ctrlK(); await alias.onkeydown(k.e); assert.equal(k.stopped(), false, "alias");
 

@@ -470,7 +470,7 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 /* after a language change, until they are read again (detail.js veilDetail) */
 #detail[data-veiled] { visibility: hidden; }
 :is(#detail, .lib-desc, .mod-detail) { padding: 10px 18px 40px 16px; -webkit-user-select: text; user-select: text; }
-:is(#detail, .lib-desc, .mod-detail) .thumb { display: block; max-width: min(100%, 480px); max-height: 260px; border-radius: var(--r-sm); margin: 4px 0 12px; border: var(--hairline) solid var(--line-2); }
+:is(#detail, .lib-desc, .mod-detail) img.thumb { display: block; max-width: min(100%, 480px); max-height: 260px; border-radius: var(--r-sm); margin: 4px 0 12px; border: var(--hairline) solid var(--line-2); }
 :is(#detail, .lib-desc, .mod-detail) h1 { font-size: 15px; margin: 0; font-weight: 600; letter-spacing: -.01em; }
 :is(#detail, .lib-desc, .mod-detail) .who { color: var(--muted); margin-top: 2px; }
 :is(#detail, .lib-desc, .mod-detail) .facts { color: var(--faint); margin-top: 4px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; }
@@ -498,17 +498,18 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 .frow .dep { display: flex; align-items: center; gap: 5px; }
 .frow .fact { flex: none; color: var(--accent-11, var(--accent)); font-size: 12px; padding: 0 2px; }
 .frow .fact:hover { text-decoration: underline; }
-/* the Workshop vote (16 §4.1): two thumbs like the copy icon; the cast one filled in the accent,
-   dimmed while Steam is out of reach */
-.frow .vote { display: inline-flex; align-self: center; }
-.frow .vote button { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 24px; border-radius: var(--r-sm); color: var(--muted); cursor: pointer; }
-.frow .vote button:hover { background: var(--pill-hover); color: var(--fg); }
-.frow .vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
-.frow .vote button[aria-pressed="true"]:hover { background: none; }
-.frow .vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
-.frow .vote button[aria-pressed="true"] .cuff { fill: currentColor; }
-.frow .vote.off button { opacity: .45; }
-.frow .vote[aria-busy="true"] button { cursor: progress; }
+/* the Workshop vote (16 §4.1): two thumbs the size of the action area's other icons, in its
+   text colour; the cast one filled in the accent, dimmed while Steam is out of reach */
+.vote { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+.vote button { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 26px; border-radius: var(--r-sm); color: var(--ctl-fg); cursor: pointer; }
+.vote button svg.i { width: 14px; height: 14px; }
+.vote button:hover { background: var(--pill-hover); color: var(--fg); }
+.vote button[aria-pressed="true"] { color: var(--accent-11, var(--accent)); cursor: default; }
+.vote button[aria-pressed="true"]:hover { background: none; }
+.vote button[aria-pressed="true"] .hand { fill: currentColor; fill-opacity: .35; }
+.vote button[aria-pressed="true"] .cuff { fill: currentColor; }
+.vote.off button { opacity: .45; }
+.vote[aria-busy="true"] button { cursor: progress; }
 .copied { display: inline-block; max-width: 100%; white-space: normal; vertical-align: baseline; font-size: 12px; line-height: 17px; padding: 0 7px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-fg); pointer-events: none; }
 :is(#detail, .lib-desc, .mod-detail) .link { color: var(--accent-11, var(--accent)); cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .link:hover { text-decoration: underline; }
@@ -1808,8 +1809,28 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 /* the copies come first: the heading's own 18px top margin (a grid item's margin does not
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
-.md-acts .lib-acts { margin: 12px 0 4px; }
-.md-acts:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty, .md-more:empty { display: none; }
+/* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
+.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -7px; }
+.md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
+/* line 2 wraps button by button (a group does not take a line of its own); a group starts 10px
+   after the last; the destructive ones end the line they are on, never alone at its start */
+.md-do { gap: 0; }
+.md-do > .md-group { display: contents; }
+.md-do > .md-group + .md-group > :first-child { margin-left: 10px; }
+.md-do > .md-danger > :first-child, .md-do > .md-group + .md-danger > :first-child { margin-left: auto; }
+.md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
+.md-bar .btn { padding: 0 7px; }
+.md-fields .fields { margin-bottom: 0; }
+/* the same quiet buttons on Mod library's page as in the editor */
+.page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
+.page .md-bar .btn:hover { background: var(--pill); }
+.md-bar .md-link, .md-bar .md-link:hover { color: var(--accent-11, var(--accent)); }
+.md-note .lib-note { margin: 8px 0 0; }
+.md-note .lib-note.md-note-action:empty, .md-alias .mod-alias:empty { display: none; }
+/* a version warning: its sentence and its button in one quiet block */
+.md-version > .word-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0 0; padding: 3px 3px 3px 10px; border-radius: var(--r-sm); background: var(--pill); }
+.md-version > .word-facts > p { flex: 1 1 auto; min-width: 0; margin: 0; }
+.md-bar:empty, .md-note:empty, .md-alias:empty, .md-copy-note:empty, .md-copies:empty, .md-hist:empty, .md-more:empty { display: none; }
 .lib-fields .fields { margin-top: 4px; }
 .lib-bar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-radius: var(--r-lg); background: var(--card); border: var(--hairline) solid var(--line-2); box-shadow: 0 1px 2px rgba(0, 0, 0, .05); animation: view-in var(--t-enter) var(--ease); }
 .lib-bar > .accent { font-weight: 600; margin-right: 4px; font-size: 12px; }

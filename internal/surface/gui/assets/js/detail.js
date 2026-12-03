@@ -3,7 +3,8 @@
 // elements and textContent only: outside text is never inserted as HTML (16 §8.2).
 import { factText, S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon, sourceIcon, statusIcon } from "./icons.js";
-import { fieldList } from "./fields.js";
+import { fieldList, fieldActions, runFieldAction } from "./fields.js";
+import { voteControl } from "./votes.js";
 
 import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
@@ -149,10 +150,11 @@ function editorCopies(it) {
   }));
 }
 
-// detailFrame lays out a copy's details, the same on the plan editor and on Mod library (06
-// §4.1, §2.9), top to bottom: the copies to choose from (the editor), the copy's note, its
-// picture, name and authors, where it comes from and its version, the field list, the
-// copy's actions, the description, the history. Each part is filled when its data comes:
+// detailFrame lays out a copy's details, the same on the plan editor and on Mod library (16
+// §4.1, §2.9), top to bottom: the copies to choose from (the editor), the picture, name and
+// authors, where it comes from, the alias's original name, the version notice, the note, the
+// action area (drawBar), the field list (values only), the copy note, the description, the
+// history. Each part is filled when its data comes:
 //   head(name, authors, id)  what the row already knows
 //   inst(row)                the copy's library row: its note and its ops
 //   detail(d)                the Detail: header, fields, description, history
@@ -165,9 +167,90 @@ function editorCopies(it) {
 export function detailFrame(box, sc, o = {}) {
   const parts = [];
   const part = (cls) => { const e = el("div", "md-" + cls); parts.push(e); return e; };
+  // top to bottom; the actions are all in one area under the title (bar), the field rows show
+  // values only (16 §4.1)
   const P = {
-    copies: part("copies"), note: part("note"), head: part("head"), facts: part("facts"), alias: part("alias"),
-    version: part("version"), fields: part("fields"), copyNote: part("copy-note"), acts: part("acts"), desc: part("desc"), hist: part("hist"), more: part("more"),
+    copies: part("copies"), head: part("head"), facts: part("facts"), alias: part("alias"), version: part("version"),
+    note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), desc: part("desc"), hist: part("hist"), more: part("more"),
+  };
+  let barFields = [], vote = null, barSig = "";
+  // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
+  // Steam page, a subscription's pages, Mod options) and the player's Workshop vote; one line
+  // of what changes the Mod: the note, the alias and the tags, the copy's ops, then the
+  // destructive ones at the line's end. A redraw that would show the same buttons is skipped,
+  // so a focused button keeps the focus (a reload, the Workshop page arriving); otherwise the
+  // button of the same action gets it back. focus: the kind whose button gets the focus (a
+  // note or alias just saved or cancelled from the keyboard).
+  const drawBar = (focus = "") => {
+    const fa = () => (o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {});
+    const pages = [];
+    let ws = "";
+    for (const fl of barFields) {
+      for (const a of fieldActions(fl)) {
+        if (a.act === "tags" || a.act === "linked") continue;
+        // the Workshop row's web page is the Workshop's (ctrl+w); another address is named by its row
+        const label = a.act === "settings" || (a.act === "url" && fl.kind !== "workshop") ? fl.label : a.label;
+        const key = a.act === "folder" ? "ctrl+o" : a.act === "steam" ? "ctrl+s" : a.act === "url" && fl.kind === "workshop" ? "ctrl+w" : "";
+        pages.push({ id: "page:" + fl.kind + ":" + a.act, label, title: key || (a.act === "url" ? fl.url || "" : ""), run: () => runFieldAction(a, fl, fa()) });
+      }
+      if (fl.kind === "workshop" && /^\d+$/.test(fl.value || "")) ws = fl.value;
+    }
+    const codes = row ? ops.sorted((row.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; })) : [];
+    // a download page opened by its op is the subscription origin's address: one button
+    if (codes.includes("subscription-page")) {
+      const i = pages.findIndex((p) => p.id === "page:subscription-url:url");
+      if (i >= 0) pages.splice(i, 1);
+    }
+    const mine = [];
+    for (const k of ["note", "alias"]) {
+      const a = P[k].firstChild?.action;
+      // (the box's own open at click time: a skipped redraw keeps the button of an earlier box)
+      if (a) mine.push({ id: k, label: a.label, glyph: a.glyph, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
+    }
+    const tags = barFields.find((x) => x.kind === "tags" && x.act);
+    if (tags) mine.push({ id: "tags", label: T("tags") + "…", title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
+    const plain = [], danger = [];
+    for (const c of codes) {
+      const x = ops.op(c);
+      const b = { id: c, label: x.label, key: x.key || "", danger: !!x.danger, write: x.group !== 3, run: () => o.run && o.run(c, row) };
+      // ops that open a page (open download page) go with the pages
+      (x.group === 3 ? pages : x.danger ? danger : plain).push(b);
+    }
+    if (ws && vote?.dataset.ws !== ws) vote = voteControl(ws);
+    if (!ws) vote = null;
+    const sig = JSON.stringify([[pages, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.title, b.key])), ws]);
+    if (sig === barSig && !focus) return;
+    barSig = sig;
+    const active = globalThis.document?.activeElement;
+    const had = active && P.bar.contains(active) ? active.dataset?.bar || (active.closest?.(".vote") ? "vote:" + active.dataset.dir : "") : "";
+    const group = (list, cls = "md-group") => {
+      const g = el("span", cls);
+      for (const x of list) {
+        const b = el("button", "btn" + (x.id.startsWith("page:") || x.id === "subscription-page" ? " md-link" : "") + (x.glyph ? " md-player-action" : "") + (x.danger ? " danger" : ""));
+        if (x.glyph) { b.innerHTML = x.glyph; b.append(el("span", "", x.label)); } else b.textContent = x.label;
+        b.dataset.bar = x.id;
+        if (["note", "alias", "tags"].includes(x.id)) b.dataset.envWrite = x.id;
+        else if (x.write) b.dataset.envWrite = x.id;
+        if (x.title) b.title = x.title;
+        if (x.key) b.append(keyCaps(x.key));
+        b.onclick = () => x.run();
+        g.append(b);
+      }
+      return g;
+    };
+    const lines = [];
+    if (pages.length || vote) {
+      const links = el("div", "md-links");
+      if (pages.length) links.append(group(pages));
+      if (vote) links.append(vote);
+      lines.push(links);
+    }
+    const groups = [mine, plain].filter((g) => g.length).map((g) => group(g));
+    if (danger.length) groups.push(group(danger, "md-group md-danger"));
+    if (groups.length) { const doRow = el("div", "md-do"); doRow.append(...groups); lines.push(doRow); }
+    P.bar.replaceChildren(...lines);
+    const back = focus ? P.bar.querySelector(`[data-bar="${focus}"]`) : had.startsWith("vote:") ? vote?.querySelector(`[data-dir="${had.slice(5)}"]`) : had ? P.bar.querySelector(`[data-bar="${had}"]`) : null;
+    back?.focus();
   };
   // the Lang values: the language each button was drawn in; another draws it again (16 §2.14)
   const lang = () => globalThis.document?.documentElement?.lang;
@@ -229,6 +312,9 @@ export function detailFrame(box, sc, o = {}) {
       if (w) { w.textContent = authors || ""; w.hidden = !authors; }
     },
     edit(kind) {
+      // the note's and the alias's buttons are in the action area
+      const a = P[kind]?.firstChild?.action;
+      if (a) { a.open(); return true; }
       const button = P[kind].querySelector("button");
       if (!button || button.disabled) return false;
       button.click();
@@ -239,7 +325,8 @@ export function detailFrame(box, sc, o = {}) {
       if (shownNote && shownNote.note === r.note && shownNote.auto === r.auto && shownNote.id === r.id && noteLang === lang()) return;
       shownNote = r;
       noteLang = lang();
-      P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote }));
+      P.note.replaceChildren(noteEl(r, { save, saved: o.playerDataSaved, details: true, modNote: o.modNote, bar: drawBar }));
+      drawBar();
     },
     inst(r) {
       row = r;
@@ -256,19 +343,7 @@ export function detailFrame(box, sc, o = {}) {
           P.copyNote.append(noteEl(r, { saved, details: true, editLabel: "edit copy note" }));
         }
       }
-      P.acts.innerHTML = "";
-      const codes = ops.sorted((r.ops || []).filter((c) => { const x = ops.op(c); return x.detail || x.group === 4; }));
-      if (!codes.length) return;
-      const acts = el("div", "lib-acts");
-      for (const c of codes) {
-        const x = ops.op(c);
-        const b = el("button", "btn" + (x.danger ? " danger" : ""), x.label);
-        if (x.group !== 3) b.dataset.envWrite = c;
-        if (x.key) b.append(keyCaps(x.key));
-        b.onclick = () => o.run && o.run(c, r);
-        acts.append(b);
-      }
-      P.acts.append(acts);
+      drawBar();
     },
     detail(d) {
       d0 = d;
@@ -282,6 +357,7 @@ export function detailFrame(box, sc, o = {}) {
       if (d.version) P.version.append(versionNotice(d.version));
       if (d.data?.length) P.version.append(dataNotes(d.data));
       if (!o.ownFields) f.fields(d.fields);
+      else drawBar();
       P.desc.innerHTML = "";
       P.desc.append(description(d));
       P.hist.innerHTML = "";
@@ -304,14 +380,16 @@ export function detailFrame(box, sc, o = {}) {
         aliasLang = lang();
         aliasName = alias?.value;
         aliasOriginal = alias?.extra;
-        P.alias.replaceChildren(aliasEl(id, alias, () => P.head.querySelector("h1")?.textContent, o.playerDataSaved));
+        P.alias.replaceChildren(aliasEl(id, alias, () => P.head.querySelector("h1")?.textContent, o.playerDataSaved, drawBar));
       }
       if (o.modNote && id) {
         const note = list.find((x) => x.kind === "note");
         f.note({ id, note: note?.value }, (text) => api.SetModNote(id, text));
       }
       const rest = list.filter((x) => x.kind !== "alias" && !(o.modNote && x.kind === "note"));
-      P.fields.replaceChildren(fieldList(rest, o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}));
+      P.fields.replaceChildren(fieldList(rest, { ...(o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {}), bare: true }));
+      barFields = rest;
+      drawBar();
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");
@@ -352,14 +430,22 @@ function playerDataButton(label, glyph) {
   return b;
 }
 
-function aliasEl(id, alias, currentName, saved) {
+// aliasEl: the alias's original name and its editor; bar(focus) draws its add / edit button in
+// the details' action area (box.action), else the button is in the box.
+function aliasEl(id, alias, currentName, saved, bar) {
   const box = el("div", "mod-alias");
   const originalName = alias?.extra || currentName();
   const original = () => el("span", "mod-original-name", Tf("original name: %s", originalName));
   const show = (focus) => {
     box.replaceChildren();
     if (alias) box.append(original());
-    const button = playerDataButton(T(alias ? "edit alias" : "add alias"), alias ? icon.edit : icon.plus);
+    const label = T(alias ? "edit alias" : "add alias"), glyph = alias ? icon.edit : icon.plus;
+    if (bar) {
+      box.action = { label, glyph, open };
+      if (box.isConnected) bar(focus ? "alias" : "");
+      return;
+    }
+    const button = playerDataButton(label, glyph);
     button.dataset.envWrite = "alias";
     button.onclick = open;
     box.append(button);
@@ -417,7 +503,11 @@ export function noteEl(i, o = {}) {
     box.classList.toggle("md-note-action", !!o.details && !i.note && !auto);
     if (!o.details || i.note || auto) box.append(el("div", "txt", i.note || auto || T("write a note")));
     if (!i.note && auto) box.append(el("div", "by", T(o.details ? "by RimArcho" : "by RimArcho, click to edit")));
-    if (o.details && editable) {
+    if (o.details && editable && o.bar) {
+      // the details' action area draws its button (16 §4.1)
+      box.action = { label: T(i.note ? o.editLabel || "edit note" : "add note"), glyph: i.note ? icon.edit : icon.plus, open };
+      if (box.isConnected) o.bar(focus ? "note" : "");
+    } else if (o.details && editable) {
       const b = playerDataButton(T(i.note ? o.editLabel || "edit note" : "add note"), i.note ? icon.edit : icon.plus);
       b.dataset.envWrite = "note";
       b.onclick = open;

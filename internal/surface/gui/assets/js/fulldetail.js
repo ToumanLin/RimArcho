@@ -17,6 +17,7 @@ import { closeScreen, page, seg, button, area, beginPageRead } from "./screens.j
 import { shimmer } from "./motion.js";
 import { renderDetail } from "./detail.js";
 import { fieldList, pathContent } from "./fields.js";
+import { voteControl } from "./votes.js";
 import * as pop from "./popups.js";
 import * as ops from "./ops.js";
 import { updateFromForm } from "./subscribe.js";
@@ -106,6 +107,16 @@ function draw(loading) {
   if (c && (c.ops || []).includes("workshop")) acts.push(button(T("Workshop page"), "ctrl+w", () => runOp("workshop")));
   if (c && (c.ops || []).includes("steam")) acts.push(button(T("steam page"), "ctrl+s", () => runOp("steam")));
   const w = page("full mod-page", "", ...acts);
+  // the player's vote on the Workshop item, after its pages (16 §4.2). The Workshop ID is the
+  // Mod's (F.d, the opened Mod), not the copy picked with [ ]: it shows even when no copy
+  // could be read and the head has no page buttons.
+  const ws = F.d?.fields?.find((x) => x.kind === "workshop")?.value || "";
+  if (/^\d+$/.test(ws)) {
+    const head = w.querySelector(".page-head");
+    let pa = w.querySelector(".page-acts");
+    if (!pa && head) { pa = el("div", "page-acts"); head.append(pa); }
+    pa?.append(voteControl(ws));
+  }
   sc.append(w);
   if (loading && !F.d) {
     const card = el("section", "card pad");

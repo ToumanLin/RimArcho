@@ -1,4 +1,4 @@
-// The Workshop vote on the details' Workshop row (16 §4.1, 11 §2.4): a thumb up and a thumb
+// The Workshop vote in the details' action area and the full details' page head (16 §4.1, §4.2, 11 §2.4): a thumb up and a thumb
 // down, the one the player cast filled. The vote is read once the details have stayed on a
 // Mod for a moment (each read starts the Steam worker), and kept for a while; a click casts
 // with the player's Steam account. Steam cannot withdraw a vote, so the cast one does nothing.
