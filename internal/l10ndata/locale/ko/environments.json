@@ -99,5 +99,9 @@
   "no Game Config yet": "아직 게임 구성 없음",
   "no Game Config yet: add one on the Game Configs page": "아직 게임 구성이 없어요. 게임 구성 페이지에서 추가하세요",
   "Game Config %s is running": "게임 구성 %s 실행 중",
-  "installation %s running, Game Config unknown": "설치본 %s 실행 중, 게임 구성 알 수 없음"
+  "installation %s running, Game Config unknown": "설치본 %s 실행 중, 게임 구성 알 수 없음",
+  "RimCrow's Mod folder %s is now a Mod folder": "RimCrow의 Mod 폴더 %s를 Mod 폴더로 추가했어요",
+  "RimCrow's Mod folder %s was not added: %s": "RimCrow의 Mod 폴더 %s를 추가하지 못했어요: %s",
+  "RimCrow's Mod folder %s becomes a Mod folder": "RimCrow의 Mod 폴더 %s를 Mod 폴더로 추가해요",
+  "removed from the Mod folders earlier; add it again in Settings › folders to use it": "이전에 Mod 폴더에서 제거했어요. 다시 쓰려면 설정 › 폴더에서 추가하세요"
 }

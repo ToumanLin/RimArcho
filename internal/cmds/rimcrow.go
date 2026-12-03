@@ -52,6 +52,14 @@ func importRimCrowCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.Add("folders stay shared with RimCrow; launching writes their Config and saves; deleting the profile in RimCrow deletes its saves")
 		root.Add("profile source flags are not imported; list entries decide what loads; check unresolved Mods and which copies are selected")
 	}
+	switch {
+	case rep.ModFolderAdded != "":
+		root.KV("mod-folder", rep.ModFolder+" added as "+rep.ModFolderAdded)
+	case rep.ModFolderSkipped != "":
+		root.KV("mod-folder", rep.ModFolder+" not added: "+rep.ModFolderSkipped)
+	case rep.ModFolder != "":
+		root.KV("mod-folder", rep.ModFolder+" (RimCrow's own; added as a Mod folder on import)")
+	}
 	mapped := rep.ByPath + rep.ByPackage
 	root.KV("mods", fmt.Sprintf("%d with data: %d mapped (%d by path, %d by packageId), %d not mapped", rep.Records, mapped, rep.ByPath, rep.ByPackage, len(rep.Unmapped)))
 	root.KV("aliases", fmt.Sprintf("%d new, %d already set", rep.AliasNew, rep.AliasSame))

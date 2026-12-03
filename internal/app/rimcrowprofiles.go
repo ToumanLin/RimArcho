@@ -13,8 +13,86 @@ import (
 	"unicode"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
+
+// crowFolderUnread marks, among the games an import scanned, that RimCrow's Mod folder was
+// just added and no scan has read it yet.
+const crowFolderUnread = "\x00rimcrow-folder"
+
+// crowModFolder is RimCrow's own Mod folder beside its database <install>/data/mod_manager.db:
+// config.json's self_mods_path, by default <install>/mods (03 §6.4). "" when it is not an
+// absolute folder holding Mods.
+func crowModFolder(db string) string {
+	data := filepath.Dir(db)
+	dir := filepath.Join(filepath.Dir(data), "mods")
+	cfg := filepath.Join(data, "config.json")
+	if st, err := os.Stat(cfg); err == nil && st.Mode().IsRegular() && st.Size() <= 4<<20 {
+		if b, err := os.ReadFile(cfg); err == nil {
+			var c struct {
+				Self string `json:"self_mods_path"`
+			}
+			if json.Unmarshal(trimBOM(b), &c) == nil && strings.TrimSpace(c.Self) != "" {
+				dir = strings.TrimSpace(c.Self)
+			}
+		}
+	}
+	if !filepath.IsAbs(dir) || env.CountModDirs(dir) <= 0 {
+		return ""
+	}
+	return filepath.Clean(dir)
+}
+
+// CrowFolderRemoved is why RimCrow's Mod folder is not added: the player removed that
+// folder from the Mod folders, and an import does not bring it back.
+const CrowFolderRemoved = "removed from the Mod folders earlier; add it again in Settings › folders to use it"
+
+// previewCrowModFolder finds RimCrow's Mod folder beside db and decides whether the import
+// adds it: not when it is a Mod folder already (ModFolder ""), and not when the player
+// removed it or folder add would refuse it (ModFolderSkipped says why), so a dry run
+// promises only what the import does (03 §6.4).
+func (a *App) previewCrowModFolder(db string, rep *RimCrowReport) error {
+	if abs, err := filepath.Abs(db); err == nil {
+		db = abs
+	}
+	dir := crowModFolder(db)
+	if dir == "" {
+		return nil
+	}
+	shared, err := a.Store.SharedSources()
+	if err != nil {
+		return err
+	}
+	removed := false
+	for _, s := range shared {
+		if env.PathKey(s.Root) != env.PathKey(dir) {
+			continue
+		}
+		if s.Status != source.StatusRetired {
+			return nil // a Mod folder already: nothing to add
+		}
+		removed = true
+	}
+	rep.ModFolder = dir
+	switch {
+	case removed:
+		rep.ModFolderSkipped = CrowFolderRemoved
+	default:
+		if err := a.checkRoots(dir); err != nil {
+			rep.ModFolderSkipped = err.Error()
+		} else if o, err := a.overlapping(dir, nil); err != nil {
+			return err
+		} else if o != nil {
+			rep.ModFolderSkipped = fmt.Sprintf("%s overlaps src:%s (%s); mod folders must not contain each other", dir, o.Label, o.Root)
+		}
+	}
+	return nil
+}
+
+// CrowProfileRemoved is the status of a profile whose imported Game Config the player
+// removed: importing everything leaves it out; picking the profile imports it again.
+const CrowProfileRemoved = "previously imported Game Config was removed; not recreated automatically"
 
 // RCProfile is one profile preview, grouped by its physical installation path (03 §6.4).
 type RCProfile struct {
@@ -68,10 +146,26 @@ func (a *App) importCrowProfiles(db *sql.DB, opt RimCrowOptions, rep *RimCrowRep
 			return err
 		}
 	}
+	ready := slices.ContainsFunc(rep.Profiles, func(p RCProfile) bool { return p.Status == "ready" })
+	if ready {
+		if err := a.previewCrowModFolder(opt.DB, rep); err != nil {
+			return err
+		}
+	}
 	if opt.DryRun {
 		return nil
 	}
 	scanned := map[string]bool{}
+	if rep.ModFolder != "" && rep.ModFolderSkipped == "" {
+		ch, err := a.folderAdd(source.Extra, rep.ModFolder)
+		switch {
+		case err != nil:
+			rep.ModFolderSkipped = err.Error()
+		case ch.Action == "added":
+			rep.ModFolderAdded = "src:" + ch.Source.Label
+			scanned[crowFolderUnread] = true // read it before the lists are made
+		}
+	}
 	for i := range rep.Profiles {
 		p := &rep.Profiles[i]
 		if p.Status != "ready" {
@@ -127,7 +221,10 @@ func (a *App) previewCrowProfile(opt RimCrowOptions, rep *RimCrowReport, i int, 
 	}
 	p.Environment = crowEnvironmentName(p.Name)
 	p.key = fmt.Sprintf("import:rimcrow:profile:%x", sha256.Sum256([]byte(canonicalRoot(opt.DB)+"\x00"+p.ID)))
-	if done, err := a.previewMappedCrowProfile(p, rep, pv); err != nil || done {
+	// Picking a profile by name imports it again after its Game Config was removed; an
+	// import of everything leaves it removed (03 §6.4).
+	picked := opt.SelectProfiles && slices.Contains(opt.ProfileIDs, p.ID)
+	if done, err := a.previewMappedCrowProfile(p, rep, pv, picked); err != nil || done {
 		return err
 	}
 	skip, err := a.checkCrowProfile(p, pv)
@@ -157,7 +254,7 @@ func (a *App) previewCrowProfile(opt RimCrowOptions, rep *RimCrowReport, i int, 
 
 // previewMappedCrowProfile handles a profile an earlier import mapped to a Game Config. It
 // reports whether the profile's status is decided; otherwise it is imported afresh.
-func (a *App) previewMappedCrowProfile(p *RCProfile, rep *RimCrowReport, pv *crowProfilePreview) (bool, error) {
+func (a *App) previewMappedCrowProfile(p *RCProfile, rep *RimCrowReport, pv *crowProfilePreview, picked bool) (bool, error) {
 	// The mapping is written before the Game Config is registered, and ":complete"
 	// records the steps done after it ("args", then "yes").
 	mapped := a.Store.Meta(p.key)
@@ -169,8 +266,10 @@ func (a *App) previewMappedCrowProfile(p *RCProfile, rep *RimCrowReport, pv *cro
 		return false, err
 	}
 	switch stage := a.Store.Meta(p.key + ":complete"); {
+	case stage == "yes" && known == nil && picked:
+		return false, nil // registering it again replaces the mapping
 	case stage == "yes" && known == nil:
-		p.Status = "previously imported Game Config was removed; not recreated automatically"
+		p.Status = CrowProfileRemoved
 		return true, nil
 	case stage == "yes":
 		p.Status = "already imported; player edits kept"
@@ -370,11 +469,12 @@ func (a *App) initCrowProfile(reader *App, p *RCProfile, e *env.Environment, had
 	if err != nil {
 		return err
 	}
-	if scan == nil && !scanned[e.GameID] {
+	if scan == nil && !scanned[e.GameID] || scanned[crowFolderUnread] {
 		if _, err := reader.Scan(false); err != nil {
 			return err
 		}
 		scanned[e.GameID] = true
+		delete(scanned, crowFolderUnread) // shared: one scan reads it for every game
 	}
 	ix, err := reader.Index()
 	if err != nil {

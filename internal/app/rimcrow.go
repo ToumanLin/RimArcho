@@ -29,6 +29,10 @@ type RimCrowReport struct {
 	DB, Rules string
 	Profiles  []RCProfile
 	DryRun    bool
+	// ModFolder is RimCrow's own Mod folder, added as a Mod folder when profiles are
+	// imported (03 §6.4); ModFolderAdded is its src: label when this import added it,
+	// ModFolderSkipped why it could not be added.
+	ModFolder, ModFolderAdded, ModFolderSkipped string
 	// NotesAndTags: the source has only notes and tags (RimSort's local database), so a
 	// report leaves out aliases and rules
 	NotesAndTags bool

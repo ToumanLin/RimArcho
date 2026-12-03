@@ -88,10 +88,29 @@ func managerImportText(r *app.RimCrowReport, profiles bool) string {
 			lines = append(lines, fmt.Sprintf("%s  %s  %s  %s", p.Name, p.Game, p.UserData, ProfileStatus(p.Status)))
 		}
 	}
+	if t := CrowFolderText(r); t != "" {
+		lines = append(lines, t)
+	}
 	if len(r.Profiles) > 0 {
 		lines = append(lines, T("folders stay shared with RimCrow; launching writes their Config and saves; deleting the profile in RimCrow deletes its saves"), T("profile source flags are not imported; list entries decide what loads; check unresolved Mods and which copies are selected"))
 	}
 	return strings.Join(lines, "\n")
+}
+
+// CrowFolderText says what a RimCrow import did with RimCrow's own Mod folder (03 §6.4);
+// "" when there was nothing to do.
+func CrowFolderText(r *app.RimCrowReport) string {
+	switch {
+	case r.ModFolder == "":
+		return ""
+	case r.ModFolderAdded != "":
+		return Tf("RimCrow's Mod folder %s is now a Mod folder", r.ModFolder)
+	case r.ModFolderSkipped != "":
+		return Tf("RimCrow's Mod folder %s was not added: %s", r.ModFolder, Text(r.ModFolderSkipped))
+	case r.DryRun:
+		return Tf("RimCrow's Mod folder %s becomes a Mod folder", r.ModFolder)
+	}
+	return ""
 }
 
 // ProfileStatus translates the stable status and leaves diagnostic paths intact.
