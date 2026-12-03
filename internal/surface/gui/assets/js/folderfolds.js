@@ -33,6 +33,7 @@ export function settingValue(node, it) {
 export function folderFolds(card, g, rows) {
   const placed = new Set();
   const grid = el("div", "folder-grid");
+  card.classList.add("folder-card"); // the container the grid's narrow layouts measure
   card.append(grid);
   for (const f of g.folds) {
     const box = el("div", "folder-fold" + (f.attention ? " attention" : ""));

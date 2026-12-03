@@ -163,6 +163,32 @@ func TestMoveIntoEmptyFolder(t *testing.T) {
 	}
 	if to, err := e.App.DirectoryMoveTarget("steamcmd-tool", local); err != nil || to != own {
 		t.Fatalf("target in the local folder: %s %v", to, err)
+	} // An empty folder that is a mount point (a drive mounted there) gets the folder inside it.
+	e.MkdirAll(filepath.Join(e.Root, "Mounted", "Other"))
+	if to, err := e.App.DirectoryMoveTarget(app.SteamCMDModsID, filepath.Join(e.Root, "Mounted", "Other")); err != nil || to != filepath.Join(e.Root, "Mounted", "Other", "steamcmd-mods") {
+		t.Fatalf("target on a mount point: %s %v", to, err)
+	}
+}
+
+// A SteamCMD the player chose by hand stays external when the folders page moves it into
+// RimArcho's default SteamCMD folder (17 §2.1): uninstall and "remove" leave it alone.
+func TestHandSetSteamCMDMovedIntoDefaultStaysExternal(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	tools := filepath.Join(e.Root, "Tools", "steamcmd")
+	exe := filepath.Join(tools, deps.SteamCMDExecutable())
+	e.WriteFile(exe, "stub marker")
+	e.MustRun("config", "set", "steamcmd.path", exe)
+	own := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.MkdirAll(filepath.Dir(own))
+	e.MustRun("folder", "move", "steamcmd-tool", own)
+	if p := e.App.Store.Meta("cfg:steamcmd.path"); p != filepath.Join(own, deps.SteamCMDExecutable()) {
+		t.Fatalf("path %q", p)
+	}
+	if i := e.App.Deps().Status(deps.SteamCMD); i.Own || i.Source != "config" {
+		t.Fatalf("a hand-set SteamCMD became RimArcho's own: %+v", i)
 	}
 }
 

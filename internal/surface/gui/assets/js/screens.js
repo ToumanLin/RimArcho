@@ -2327,20 +2327,27 @@ function directoryPrompt(d, moving, after) {
     // Moving chooses where the folder goes: an empty folder becomes it, any other gets it
     // inside under its own name (16 §2.14); then the preview and confirmation.
     const screen = S.screen, epoch = S.screenSeq;
-    try {
-      const path = await api.DirectoryMoveTarget(d.id, selected);
-      if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
-      const links = await api.DirectoryMovePreview(d.id, path);
-      // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
-      if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
-      pop.confirm(d.label, [T("move this directory and its files to the new path?"), d.path + " → " + path, ...(links || [])], T("confirm move"), async () => {
-        try {
-          const lines = await api.ApplySetting(["folder", "move", d.id, "{}"], path);
-          say("ok", lines?.[0] || T("done"));
-          if (after) await after();
-        } catch (e) { say("fail", errText(e)); }
-      });
-    } catch (e) { say("fail", errText(e)); }
+    // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
+    const stale = () => S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup;
+    const ask = async () => {
+      try {
+        const path = await api.DirectoryMoveTarget(d.id, selected);
+        if (stale()) return;
+        const links = await api.DirectoryMovePreview(d.id, path);
+        if (stale()) return;
+        pop.confirm(d.label, [T("move this directory and its files to the new path?"), d.path + " → " + path, ...(links || [])], T("confirm move"), async () => {
+          try {
+            // the chosen folder filled up meanwhile: the folder goes inside it, which is
+            // shown and confirmed again
+            if (await api.DirectoryMoveTarget(d.id, selected) !== path) return ask();
+            const lines = await api.ApplySetting(["folder", "move", d.id, "{}"], path);
+            say("ok", lines?.[0] || T("done"));
+            if (after) await after();
+          } catch (e) { say("fail", errText(e)); }
+        });
+      } catch (e) { say("fail", errText(e)); }
+    };
+    return ask();
   });
 }
 
@@ -2452,10 +2459,15 @@ function renderGroupRows(card, g, again, ids) {
       const d = { id: it.directory, label: it.label, path: it.value };
       const after = async () => { await ui.reload(); again(); };
       const btns = el("span", "dir-btns");
-      btns.append(button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting"),
-        button(T("move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting"));
-      // another action ("remove") gets a column of its own, so locate and move line up
-      right.append(value, btns, el("span", "dir-extra"));
+      const locate = button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting");
+      const move = button(T("move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting");
+      // every row has the two buttons: each says which folder it acts on
+      locate.setAttribute("aria-label", T("locate") + " " + it.label);
+      move.setAttribute("aria-label", T("move to…") + " " + it.label);
+      btns.append(locate, move);
+      // another action ("remove") has a column of its own before them, so locate and move
+      // line up and end at the card's right edge on every row
+      right.append(value, el("span", "dir-extra"), btns);
       if (it.valueNote) { row.classList.add("has-more"); right.append(el("span", "dir-more")); }
     } else if (it.edit === "path") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));

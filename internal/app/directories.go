@@ -446,13 +446,14 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 		// as the current location may be any SteamCMD (a tools folder, another manager's):
 		// it is external, like a SteamCMD chosen by hand, wherever that goes later.
 		meta[steamCMDMovedKey] = ""
-		if movedHere && (a.Store.Meta("cfg:steamcmd.path") == "" || a.steamCMDMoved()) {
+		own := a.Store.Meta("cfg:steamcmd.path") == "" || a.steamCMDMoved()
+		if movedHere && own {
 			meta[steamCMDMovedKey] = path
 		}
 		meta["cfg:steamcmd.path"] = steamCMDIn(path)
-		// Back in its default folder it is RimArcho's own copy there, as before anything
-		// was moved: no path, no record (17 §2.1).
-		if env.PathKey(path) == env.PathKey(a.defaultSteamCMDDir()) {
+		// RimArcho's own copy back in its default folder is as before anything was moved: no
+		// path, no record (17 §2.1). A SteamCMD the player chose by hand stays external there.
+		if own && env.PathKey(path) == env.PathKey(a.defaultSteamCMDDir()) {
 			meta[steamCMDMovedKey], meta["cfg:steamcmd.path"] = "", ""
 		}
 	}
@@ -530,12 +531,18 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	if empty {
 		// The empty folder the player chose is replaced by the moved one; a move that
 		// fails puts it back.
+		perm := os.FileMode(0o755)
+		if st, err := os.Stat(path); err == nil {
+			perm = st.Mode().Perm()
+		}
 		if err := os.Remove(path); err != nil {
 			return false, a.abortLinkLifecycle(links, err)
 		}
 		defer func() {
 			if _, e := os.Lstat(path); err != nil && errors.Is(e, os.ErrNotExist) {
-				os.Mkdir(path, 0o755)
+				if e := os.Mkdir(path, perm); e != nil {
+					err = errors.Join(err, fmt.Errorf("the empty folder %s could not be put back: %w", path, e))
+				}
 			}
 		}()
 	}
@@ -672,7 +679,7 @@ func moveDestination(path string) (empty bool, err error) {
 // DirectoryMoveTarget is where "move to…" puts directory id when the player chose the
 // folder chosen (16 §2.14): that folder itself when it is empty, since the player made it
 // for this, else a folder of the directory's name inside it (RimArcho's own folders: their
-// default name, ownDirectoryNames). A drive's root, or an
+// default name, ownDirectoryNames). A drive's root or a mount point, or an
 // empty folder the directory may not be (RimArcho's local folder holding its other
 // folders' places, the data directory), is never the directory itself.
 func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
@@ -684,7 +691,13 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if filepath.Dir(chosen) != chosen && env.PathKey(chosen) != env.PathKey(d.Path) {
+	same := a.SameVolume
+	if same == nil {
+		same = source.SameVolume
+	}
+	// A mount point (a drive mounted on a folder, a bind mount) cannot be replaced: like a
+	// drive's root, it gets the folder inside it.
+	if filepath.Dir(chosen) != chosen && env.PathKey(chosen) != env.PathKey(d.Path) && same(chosen, filepath.Dir(chosen)) {
 		if empty, err := moveDestination(chosen); err == nil && empty && a.validateDirectory(d, chosen) == nil {
 			return chosen, nil
 		}
