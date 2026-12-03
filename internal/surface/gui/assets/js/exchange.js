@@ -43,10 +43,22 @@ export function cancel() {
 // the guide first, as "skip" does, so the page it opens has the sidebar and the automatic
 // checks start (16 §2.15).
 const away = (go) => (...a) => { leaveGuide(); return go(...a); };
+// leaveGuide ends the first run. The page, if it stays (a pack added), becomes plain Import:
+// its head loses the step bar, the question and "skip", the game's row reads again, and esc
+// goes to Start, not back to the guide that ended.
 function leaveGuide() {
   if (!firstRun) return;
   firstRun = false;
+  if (session?.from === "guide") session.from = "home";
   endFirstRun();
+  const head = $("#screen .xc-page .page-head");
+  if (!head) return;
+  head.querySelector(".steps")?.remove();
+  head.querySelector(".page-acts")?.remove();
+  const lead = head.querySelector(".lead");
+  if (lead) lead.textContent = T("Drop files or folders anywhere on this window; RimArcho tells what they are.");
+  drawDo();
+  ui.renderWhere(); ui.renderHints();
 }
 export function key(e) {
   if (e.key === "Escape") { e.preventDefault(); return cancel(); }
@@ -66,7 +78,7 @@ const gameConfig = () => (S.board?.environmentRows || []).find(e => e.current)?.
 // current list is the one filled button, and "skip" ends the guide.
 export async function exchange(first = false) {
   let from = S.screen === "plan-import" ? session?.from : S.screen || "plan";
-  // opened again while the guide waits on it (back from background tasks): still its step 3
+  // opened again while the guide still waits on it (a history replay): still its step 3
   if (S.screen !== "plan-import") firstRun = (first && from === "guide") || (!!S.firstRun && !!ui.afterImport);
   if (firstRun) from = "guide";
   const target = from === "plans" ? ui.selectedList() : S.shell?.plan?.id || 0;
@@ -408,7 +420,9 @@ async function addManagerSource(f, dir = false) {
   if (!live(active)) return;
   const base = norm(isExe(f) ? f.replace(/[\\/][^\\/]*$/, "") : f);
   // a saved list's group has no folder of its own: its parts name the files
-  const m = M.managers?.find(m => m.groups.some(g => [g.path, ...(g.parts || []).map(p => p.path)].some(p => p && norm(p).startsWith(base))));
+  // within the folder: rimsort is not rimsort2
+  const under = (p) => p === base || p.startsWith(base + "/");
+  const m = M.managers?.find(m => m.groups.some(g => [g.path, ...(g.parts || []).map(p => p.path)].some(p => p && under(norm(p)))));
   if (!m) {
     if (fresh.length) {
       M.extra = M.extra.filter(x => !fresh.includes(x));
@@ -419,7 +433,8 @@ async function addManagerSource(f, dir = false) {
   }
   if (!M.shown.has(mKey(m))) showManager(m);
 }
-const norm = x => String(x || "").replace(/\\/g, "/").toLowerCase();
+// a path compared: forward slashes, lower case, no trailing slash
+const norm = x => String(x || "").replace(/\\/g, "/").replace(/\/+$/, "").toLowerCase();
 
 // survey asks what each manager holds (dry runs in their own session); rows fill in.
 async function survey() {

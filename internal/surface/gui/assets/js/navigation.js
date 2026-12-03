@@ -46,6 +46,7 @@ export async function go(id, entry = null) {
   } else if (id === "plans" && S.screen === "plans") {
     planManage.restoreHistory({ creating: false, selected: planManage.selected() });
   }
+  leavingGuide(id);
   if (id === "plan:new") return plans.newPlan();
   // "guide:preview": the first-run guide as a new player sees it, writing nothing (16 §2.15)
   let guideFrom = null;
@@ -64,6 +65,13 @@ export async function go(id, entry = null) {
   await openPage(id, plan, entry, save, guideFrom);
   // a page already shown is redrawn in place: its sub-entry and breadcrumb follow too
   ui.renderWhere();
+}
+
+// leavingGuide: the first-run guide's last page, Import, left for another page (the sidebar's
+// background-tasks line too) ends the guide, so that page has the sidebar (16 §2.15). Its
+// steps 1 and 2 may visit Background tasks and come back.
+function leavingGuide(id) {
+  if (S.firstRun && S.screen === "plan-import" && id !== "plan-import" && id !== "import") guide.endFirstRun();
 }
 
 export async function openPage(id, plan = null, entry = null, save = "", guideFrom = null) {

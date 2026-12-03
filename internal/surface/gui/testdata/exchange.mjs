@@ -404,3 +404,35 @@ test("a move-in running when the page is opened again is shown, not lost", async
   assert.ok(polls() > before, "its task is followed again");
   assert.equal(starts, 1);
 });
+
+// review of f760354e: a pack added on the first run ends the guide in place; the page then is
+// plain Import, and esc goes to Start instead of drawing the ended guide again
+test("after a pack ends the first run, the page drops its first-run head and esc goes home", async () => {
+  const h = await firstRun({ PackUpdateOffer: async () => null, StartPackImport: async () => 7, TaskByID: async () => ({ state: "done", result: "ok" }) });
+  let resumed = 0;
+  h.ui.resumeGuide = () => { resumed++; };
+  await h.m.dropped({ name: "M.archopack", path: "D:/M.archopack" });
+  for (let i = 0; i < 6; i++) await flush();
+  assert.ok(!h.S.firstRun);
+  assert.doesNotMatch(h.screen.textContent, /Where does your first list come from|step 3|use this list/);
+  h.m.cancel();
+  assert.equal(resumed, 0, "the ended guide is not drawn again");
+  assert.deepEqual(h.went.at(-1), ["go", "home"]);
+});
+
+// a folder dropped with a trailing separator is not refused; a sibling whose name starts the
+// same (rimsort, rimsort2) is not taken for it
+for (const [path, want] of [["C:/RimSort/", "RimSort"], ["C:/RimSort", "RimSort"], ["C:/Rim", null]]) test(`a manager folder ${JSON.stringify(path)} matches ${want ?? "nothing"}`, async () => {
+  const mgr = (name, dir) => ({ name, groups: [{ kind: "rules", path: dir, parts: [{ id: name, path: "", state: "new", default: true, new: 1 }] }] });
+  const h = await setup({
+    ManagerSourcesIn: async (p) => p.startsWith("C:/RimSort") ? [{ manager: "RimSort", kind: "rimsort-rules", path: "C:/RimSort/userRules.json" }] : [{ manager: "RimSort", kind: "rimsort-rules", path: "C:/Rim2/userRules.json" }],
+    DropFolderKind: async () => "folder",
+    ImportSurvey: async (extra) => extra.length ? [mgr("RimSort", "C:/RimSort"), mgr("Other", "C:/Rim2")] : [],
+  });
+  await h.m.exchange(); await flush();
+  await h.m.dropped({ name: "x", dir: true, path });
+  for (let i = 0; i < 6; i++) await flush();
+  const refused = h.screen.querySelector(".xc-preview")?.dataset.mode === "refused";
+  if (want) { assert.ok(!refused, "refused"); assert.ok(h.screen.querySelector(".xc-mrow.on")?.textContent.includes(want)); }
+  else assert.ok(refused, "C:/Rim is not C:/Rim2");
+});

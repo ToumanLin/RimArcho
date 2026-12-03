@@ -332,3 +332,20 @@ test("an outside change does not open Import again", async () => {
   await outsideChange();
   assert.deepEqual(opened, ["needs"]);
 });
+
+// The first-run guide's last page (Import) left by any page change, the sidebar's background
+// tasks line included, ends the guide (16 §2.15); the guide's own steps and Import itself do not.
+test("leaving the first-run Import page for another page ends the guide", () => {
+  const ended = [];
+  const S = { firstRun: true, screen: "plan-import" };
+  const { leavingGuide } = sourceFunctions("navigation.js", ["leavingGuide"], { S, guide: { endFirstRun: () => { ended.push(1); S.firstRun = false; } } });
+  leavingGuide("plan-import");
+  leavingGuide("import");
+  assert.equal(ended.length, 0);
+  leavingGuide("tasks");
+  assert.equal(ended.length, 1);
+  // the guide's steps 1 and 2 may visit Background tasks and come back
+  Object.assign(S, { firstRun: true, screen: "guide" });
+  leavingGuide("tasks");
+  assert.equal(ended.length, 1);
+});
