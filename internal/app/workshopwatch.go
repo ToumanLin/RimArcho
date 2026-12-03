@@ -88,7 +88,7 @@ func (a *App) watchWorkshop(op *WorkshopOp, ids []string, b BatchCalls) error {
 		if ctx.Err() == nil {
 			recycled := map[string]bool{}
 			for _, id := range batch {
-				recycled[id] = op.Items[byID[id]].Folder != ""
+				recycled[id] = op.Items[byID[id]].recycled
 			}
 			why = a.stallReasons(ctx, batch, recycled, since)
 		}

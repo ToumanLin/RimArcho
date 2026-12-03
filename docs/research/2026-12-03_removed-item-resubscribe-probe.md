@@ -25,7 +25,7 @@ All with the client online unless noted. Times are for the whole worker process.
 | 3114183220 | `steam-worker watch` (download request only, existing subscription) | `PROGRESS 0 0` flags 40, 8, 0; `failed:download-stalled` after 120.5 s; no folder |
 | 3114183220, 3700765558 | Steam's own update job | `Get details for item <id> failed : Access Denied`, `skipping item … Access Denied (15)`, repeated at each job |
 
-Steam's `workshop_log.txt` for the watch of 3114183220:
+Steam's `workshop_log.txt` for the watch of 3114183220, shortened: Steam writes each line as `[2026-12-03 03:15:34] [AppID <app>] Download item …`, with the date and an AppID field (corrected 2026-12-03 after review; code that reads the log must expect them):
 
 ```text
 03:15:33 Download item 3114183220 requested by app

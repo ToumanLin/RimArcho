@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"os"
@@ -50,12 +51,14 @@ func (a *App) stallReasons(ctx context.Context, ids []string, recycled map[strin
 	return why
 }
 
-// workshopLogResult is a line of Steam's logs/workshop_log.txt, with or without the date:
-// "[2026-12-03 03:15:34] Download item 3114183220 result : Access Denied".
-var workshopLogResult = regexp.MustCompile(`^\[?(?:(\d{4}-\d{2}-\d{2}) )?(\d{2}:\d{2}:\d{2})\]?\s+Download item (\d+) result : (.+?)\s*$`)
+// workshopLogResult is a line of Steam's logs/workshop_log.txt:
+// "[2026-12-01 01:55:11] [AppID 294100] Download item 3114183220 result : Access Denied".
+var workshopLogResult = regexp.MustCompile(`^\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})\]\s+(?:\[AppID \d+\]\s+)?Download item (\d+) result : (.+?)\s*$`)
 
-// steamDownloadDenied reads the end of Steam's Workshop log for "Access Denied" answers to
-// the downloads of ids requested since since. Without the log nothing is known.
+// steamDownloadDenied reads Steam's Workshop logs for "Access Denied" answers to the
+// downloads of ids since since: every Steam client folder's workshop_log.txt (a stale
+// install's log may sit beside the one in use) and, when Steam rotated it since since, its
+// workshop_log.previous.txt. The latest answer for an item counts. No log, nothing known.
 func (a *App) steamDownloadDenied(ids []string, since time.Time) map[string]bool {
 	roots := a.SteamClientRoots
 	if roots == nil {
@@ -65,50 +68,43 @@ func (a *App) steamDownloadDenied(ids []string, since time.Time) map[string]bool
 	for _, id := range ids {
 		want[id] = true
 	}
-	denied := map[string]bool{}
+	type answer struct {
+		at     time.Time
+		denied bool
+	}
+	last := map[string]answer{}
+	from := since.Add(-2 * time.Second)
 	for _, root := range roots() {
 		if root == "" {
 			continue
 		}
-		b := readTail(filepath.Join(root, "logs", "workshop_log.txt"), 512<<10)
-		if b == nil {
-			continue
-		}
-		for _, line := range strings.Split(string(b), "\n") {
-			m := workshopLogResult.FindStringSubmatch(strings.TrimRight(line, "\r"))
-			if m == nil || !want[m[3]] {
-				continue
+		dir := filepath.Join(root, "logs")
+		for _, name := range []string{"workshop_log.previous.txt", "workshop_log.txt"} {
+			path := filepath.Join(dir, name)
+			if fi, err := os.Stat(path); err != nil || fi.ModTime().Before(from) {
+				continue // nothing written since the watch began
 			}
-			at, ok := logTime(m[1], m[2], since)
-			if !ok || at.Before(since.Add(-2*time.Second)) {
-				continue
+			for _, line := range strings.Split(string(readTail(path, 512<<10)), "\n") {
+				m := workshopLogResult.FindStringSubmatch(strings.TrimRight(line, "\r"))
+				if m == nil || !want[m[2]] {
+					continue
+				}
+				at, err := time.ParseInLocation("2006-01-02 15:04:05", m[1], since.Location())
+				if err != nil || at.Before(from) || at.Before(last[m[2]].at) {
+					continue
+				}
+				last[m[2]] = answer{at, strings.EqualFold(m[3], "Access Denied")}
 			}
-			// the last answer counts: a later OK clears an earlier refusal
-			denied[m[3]] = strings.EqualFold(m[4], "Access Denied")
 		}
-		return denied
+	}
+	denied := map[string]bool{}
+	for id, ans := range last {
+		denied[id] = ans.denied
 	}
 	return denied
 }
 
-// logTime reads a log line's local time; a line without a date is from since's day, or the
-// day after when that puts it before since by more than 12 hours.
-func logTime(date, clock string, since time.Time) (time.Time, bool) {
-	dated := date != ""
-	if !dated {
-		date = since.Format("2006-01-02")
-	}
-	t, err := time.ParseInLocation("2006-01-02 15:04:05", date+" "+clock, since.Location())
-	if err != nil {
-		return time.Time{}, false
-	}
-	if !dated && t.Before(since.Add(-12*time.Hour)) {
-		t = t.AddDate(0, 0, 1)
-	}
-	return t, true
-}
-
-// readTail is at most the last n bytes of path, or nil.
+// readTail is the whole lines in the last n bytes of path, or nil.
 func readTail(path string, n int64) []byte {
 	f, err := os.Open(path)
 	if err != nil {
@@ -119,7 +115,8 @@ func readTail(path string, n int64) []byte {
 	if err != nil || !fi.Mode().IsRegular() {
 		return nil
 	}
-	if fi.Size() > n {
+	cut := fi.Size() > n
+	if cut {
 		if _, err := f.Seek(fi.Size()-n, io.SeekStart); err != nil {
 			return nil
 		}
@@ -127,6 +124,14 @@ func readTail(path string, n int64) []byte {
 	b, err := io.ReadAll(io.LimitReader(f, n))
 	if err != nil {
 		return nil
+	}
+	if cut {
+		// the first line is a fragment
+		if k := bytes.IndexByte(b, '\n'); k >= 0 {
+			b = b[k+1:]
+		} else {
+			b = nil
+		}
 	}
 	return b
 }

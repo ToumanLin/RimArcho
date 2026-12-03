@@ -29,6 +29,14 @@ const (
 // downloads all stall, a fake Workshop API answering results, and a Steam folder with log.
 func stallFixture(t *testing.T, results map[string]int, log string) (*testkit.Env, *[]string, map[int]string) {
 	t.Helper()
+	return stallFixtureLogs(t, results, map[string]string{"workshop_log.txt": log})
+}
+
+// stallFixtureLogs writes logs (file name in Steam/logs → text) while the watch runs, as
+// Steam does.
+func stallFixtureLogs(t *testing.T, results map[string]int, logs map[string]string) (*testkit.Env, *[]string, map[int]string) {
+	t.Helper()
+	steam := filepath.Join(t.TempDir(), "Steam")
 	e := setup(t, false)
 	for _, id := range []string{"8101", "8201", "8301", "8401"} {
 		e.AddWorkshop(id, testkit.Sample("tester.m"+id, "M"+id))
@@ -40,6 +48,11 @@ func stallFixture(t *testing.T, results map[string]int, log string) (*testkit.En
 	var calls [][]string
 	e.App.SteamWorker = fakeSteamWorker(&calls)
 	e.App.SteamWorkerStream = func(ctx context.Context, _ string, args []string, line func(string)) error {
+		for name, text := range logs {
+			if text != "" {
+				e.WriteFile(filepath.Join(steam, "logs", name), text)
+			}
+		}
 		for _, id := range args[1:] {
 			var n uint64
 			fmt.Sscan(id, &n)
@@ -75,10 +88,6 @@ func stallFixture(t *testing.T, results map[string]int, log string) (*testkit.En
 		t.Cleanup(srv.Close)
 		e.App.SteamAPI = srv.URL
 	}
-	steam := filepath.Join(e.Root, "Steam")
-	if log != "" {
-		e.WriteFile(filepath.Join(steam, "logs", "workshop_log.txt"), log)
-	}
 	e.App.SteamClientRoots = func() []string { return []string{steam} }
 	return e, requests, map[int]string{}
 }
@@ -102,6 +111,11 @@ func resubscribeStalled(t *testing.T, e *testkit.Env, why map[int]string) *app.W
 	return op
 }
 
+// wsLog is a line of Steam's workshop_log.txt as a real client writes it.
+func wsLog(at time.Time, text string) string {
+	return at.Format("[2006-01-02 15:04:05]") + " [AppID 294100] " + text
+}
+
 // 11 §2.3: a stalled resubscribe asks the Workshop API once for all stalled items; result 9
 // says removed, Steam's log "Access Denied" says refused, the rest keeps the stall text.
 // Items whose old folder went to the recycle bin say so; a leftover had none.
@@ -109,10 +123,11 @@ func TestResubscribeStallNamesRemovedAndDenied(t *testing.T) {
 	t.Parallel()
 	now := time.Now()
 	log := strings.Join([]string{
-		now.Add(-time.Hour).Format("[2006-01-02 15:04:05]") + " Download item 8101 result : Access Denied", // before this call
-		now.Add(time.Second).Format("[2006-01-02 15:04:05]") + " Download item 8301 requested by app",
-		now.Add(time.Second).Format("[2006-01-02 15:04:05]") + " Download item 8301 result : Access Denied",
-		now.Add(time.Second).Format("15:04:05") + " Download item 8401 result : Access Denied", // no date: today
+		wsLog(now.Add(-time.Hour), "Download item 8101 result : Access Denied"), // before this call
+		wsLog(now.Add(time.Second), "Download item 8301 requested by app"),
+		wsLog(now.Add(time.Second), "Get details for item 8301 failed : Access Denied"),
+		wsLog(now.Add(time.Second), "Download item 8301 result : Access Denied"),
+		wsLog(now.Add(time.Second), "Download item 8401 result : Access Denied"),
 	}, "\r\n")
 	e, requests, why := stallFixture(t, map[string]int{"8101": 1, "8201": 9, "8301": 1, "8401": 9}, log)
 	op := resubscribeStalled(t, e, why)
@@ -144,8 +159,8 @@ func TestResubscribeStallNamesRemovedAndDenied(t *testing.T) {
 // clears an earlier refusal.
 func TestResubscribeStallUnknownKeepsText(t *testing.T) {
 	t.Parallel()
-	now := time.Now().Add(time.Second).Format("[2006-01-02 15:04:05]")
-	log := now + " Download item 8101 result : Access Denied\n" + now + " Download item 8101 result : OK\n"
+	now := time.Now().Add(time.Second)
+	log := wsLog(now, "Download item 8101 result : Access Denied") + "\n" + wsLog(now, "Download item 8101 result : OK") + "\n"
 	e, requests, why := stallFixture(t, map[string]int{"fail": 1}, log)
 	op := resubscribeStalled(t, e, why)
 	if len(*requests) != 1 {
