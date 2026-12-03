@@ -303,7 +303,7 @@ func (a *App) IgnoreExternal() (int, *LoadoutState, error) {
 	if err != nil {
 		return 0, nil, err
 	}
-	n, err := a.keepList(st.Plan.ID)
+	n, err := a.keepList(st.Plan.ID, st.Ix.Env.UserDataRoot)
 	if err != nil {
 		return 0, nil, err
 	}
@@ -334,7 +334,11 @@ func (a *App) DismissConflict(plan ...string) error {
 	if p == nil {
 		return fmt.Errorf("no list %q", plan[0])
 	}
-	if _, err := a.keepList(p.ID); err != nil {
+	e, err := a.Env()
+	if err != nil {
+		return err
+	}
+	if _, err := a.keepList(p.ID, e.UserDataRoot); err != nil {
 		return err
 	}
 	ws, err := a.Store.Workspace(p.ID)

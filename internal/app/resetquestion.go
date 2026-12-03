@@ -144,6 +144,10 @@ func (a *App) resetChange(c *fileChange) (*resetResult, error) {
 	var here *resetRecord
 	asked := false
 	for _, x := range all {
+		if x.Root != c.root { // another game's file: its own question
+			r.records = append(r.records, x)
+			continue
+		}
 		if !x.Kept {
 			v, err := a.Store.Version(c.plan.ID, x.Version)
 			if err != nil {
@@ -155,11 +159,7 @@ func (a *App) resetChange(c *fileChange) (*resetResult, error) {
 			}
 			asked = true
 		}
-		if x.Root == c.root {
-			here = &x
-		} else {
-			r.records = append(r.records, x)
-		}
+		here = &x
 	}
 	if back, err := a.backToKept(c, here); err != nil {
 		return nil, err
@@ -263,12 +263,12 @@ func (q *ResetQuestion) Choices(from *env.Environment) string {
 	return how
 }
 
-// ResetQuestion is the open question of st's plan, nil when there is none.
+// ResetQuestion is the open question of st's plan in st's game, nil when there is none.
 func (a *App) ResetQuestion(st *LoadoutState) (*ResetQuestion, error) {
 	return a.resetQuestion(st, st.Plan, st.List)
 }
 
-// ResetQuestions lists the open questions of every plan, st's first. It never loads or
+// ResetQuestions lists the open questions of every plan in st's game, st's first. It never loads or
 // synchronizes a list, and reads nothing from st while no plan has a record.
 func (a *App) ResetQuestions(st *LoadoutState) ([]*ResetQuestion, error) {
 	if has, err := a.Store.HasResets(); err != nil || !has {
@@ -304,13 +304,16 @@ func (a *App) ResetQuestions(st *LoadoutState) ([]*ResetQuestion, error) {
 	return out, nil
 }
 
+// resetQuestion is p's question about st's file. A record of another game's file is asked
+// there: this game's file still holds what the plan wrote.
 func (a *App) resetQuestion(st *LoadoutState, p *store.Plan, cur loadout.List) (*ResetQuestion, error) {
 	rs, err := a.resetRecords(p.ID)
 	if err != nil {
 		return nil, err
 	}
+	root := store.UserDataKey(st.Ix.Env.UserDataRoot)
 	for _, r := range slices.Backward(rs) {
-		if r.Kept {
+		if r.Kept || r.Root != root {
 			continue
 		}
 		v, err := a.Store.Version(p.ID, r.Version)
@@ -426,17 +429,18 @@ func (a *App) creditResetOpen(st *LoadoutState, rec *store.ModsConfigState) (*Re
 	return nil, nil
 }
 
-// keepList answers a plan's question with "keep my list". The records stay, marked, while
-// the file holds that list, so the same file does not ask again. It returns the version it
-// answered, 0 when no question was open.
-func (a *App) keepList(plan int64) (int, error) {
+// keepList answers a plan's question about the file in root with "keep my list". The
+// record stays, marked, while the file holds that list, so the same file does not ask
+// again; other games' questions stay open. It returns the version it answered, 0 when no
+// question was open.
+func (a *App) keepList(plan int64, root string) (int, error) {
 	rs, err := a.resetRecords(plan)
 	if err != nil {
 		return 0, err
 	}
-	n := 0
+	n, key := 0, store.UserDataKey(root)
 	for i := range rs {
-		if !rs[i].Kept {
+		if !rs[i].Kept && rs[i].Root == key {
 			n, rs[i].Kept = rs[i].Version, true
 		}
 	}
@@ -444,10 +448,11 @@ func (a *App) keepList(plan int64) (int, error) {
 }
 
 // useOutside settles a plan's question when its list becomes version n, the game's list.
+// Only the question about the file that held n ends; another game's file still differs.
 func (a *App) useOutside(plan int64, n int) error {
 	rs, err := a.resetRecords(plan)
 	if err != nil || !slices.ContainsFunc(rs, func(r resetRecord) bool { return r.Version == n }) {
 		return err
 	}
-	return a.setResetRecords(plan, nil)
+	return a.setResetRecords(plan, slices.DeleteFunc(rs, func(r resetRecord) bool { return r.Version == n }))
 }

@@ -341,7 +341,7 @@ func (a *App) ApplyImport(il *ImportedList, label string, merge bool) (*EditResu
 		return r, err
 	}
 	// A list chosen over both settles the reset question (07 §4.3).
-	if _, err := a.keepList(r.State.Plan.ID); err != nil {
+	if _, err := a.keepList(r.State.Plan.ID, r.State.Ix.Env.UserDataRoot); err != nil {
 		return nil, err
 	}
 	return r, nil

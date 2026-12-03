@@ -516,3 +516,67 @@ func TestResetForgetsTheWrittenHash(t *testing.T) {
 		t.Fatalf("record %+v", mcs)
 	}
 }
+
+// One list in two games with their own user data: a question is about one game's file. The
+// other game neither asks it nor answers it, and its own file follows the ordinary rules.
+func TestResetIsPerGame(t *testing.T) {
+	t.Parallel()
+	e := resetEnv(t)
+	other := filepath.Join(e.Root, "Other", "RimWorld")
+	e.WriteFile(filepath.Join(other, "Version.txt"), resetVer+"\n")
+	e.WriteMod(filepath.Join(other, "Data", "Core"), testkit.Mod{PackageID: "ludeon.rimworld", Name: "Core"})
+	data := filepath.Join(e.Root, "OtherData")
+	e.WriteFile(filepath.Join(data, "Config", "Prefs.xml"), "<PrefsData/>")
+	e.MustRun("env", "add", "second", "--game", other, "--user-data", data, "--workshop", e.Workshop)
+	e.MustRun("env", "use", "second")
+	e.MustRun("scan")
+	e.MustRun("plan", "use", "default")
+	e.MustRun("save")
+	mainFile, otherFile := e.ModsConfig, filepath.Join(data, "Config", "ModsConfig.xml")
+	writeOther := func(active ...string) {
+		e.ModsConfig = otherFile
+		defer func() { e.ModsConfig = mainFile }()
+		e.WriteModsConfig(resetVer, active...)
+	}
+
+	e.MustRun("env", "use", "main")
+	e.WriteModsConfig(resetVer, "ludeon.rimworld")
+	e.MustRun("status")
+	q := question(t, e)
+	if q == nil {
+		t.Fatal("main's reset was not asked")
+	}
+	mainV := q.Version
+
+	// The other game is not asked, saves, and its "keep" does not answer main's question.
+	e.MustRun("env", "use", "second")
+	notAsked(t, e)
+	if out, code := e.Run("save"); code != 0 {
+		t.Fatalf("save in second: exit %d\n%s", code, out)
+	}
+	e.MustRun("loadout", "ignore-external")
+	e.MustRun("env", "use", "main")
+	asked(t, e, mainV, 2, app.ListContent{Core: 1})
+
+	// An ordinary change in the other game's menu is loaded, not held as a question.
+	e.MustRun("env", "use", "second")
+	writeOther("ludeon.rimworld", "brrainz.harmony")
+	e.MustRun("status")
+	notAsked(t, e)
+	listIs(t, e, "Core, Harmony")
+
+	// Each game resets; using main's list leaves the other game's question open.
+	writeOther("ludeon.rimworld", "ludeon.rimworld.royalty")
+	e.MustRun("status")
+	q = question(t, e)
+	if q == nil {
+		t.Fatal("second's reset was not asked")
+	}
+	otherV := q.Version
+	e.MustRun("env", "use", "main")
+	asked(t, e, mainV, 1, app.ListContent{Core: 1})
+	e.MustRun("loadout", "checkout", fmt.Sprintf("v%d", mainV))
+	notAsked(t, e)
+	e.MustRun("env", "use", "second")
+	asked(t, e, otherV, 0, app.ListContent{Core: 1, DLC: 1})
+}
