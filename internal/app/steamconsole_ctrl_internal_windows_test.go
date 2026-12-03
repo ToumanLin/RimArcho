@@ -1,0 +1,40 @@
+package app
+
+import (
+	"testing"
+	"time"
+
+	"golang.org/x/sys/windows"
+)
+
+// state-steamcmd-account: while RimArcho is attached to SteamCMD's console (to read its
+// screen or type the password), a Ctrl+C or Ctrl+Break there reaches every process attached to it. The
+// window has no handler of its own, so the default one ended RimArcho. It is ignored now.
+func TestSteamConsoleCtrlBreakLeavesRimArchoRunning(t *testing.T) {
+	// The window has no console of its own; a test binary may have one.
+	procFreeConsole.Call()
+	p, err := createSteamProcess(`C:\Windows\System32\ping.exe`, []string{"-n", "8", "127.0.0.1"}, windows.CREATE_NO_WINDOW, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cp := p.(*consoleProcess)
+	defer cp.KillTree()
+	time.Sleep(300 * time.Millisecond)
+	for range 2 { // each attach, not only the first
+		before := steamCtrlSeen.Load()
+		err = inConsole(cp.Pid(), false, func() error {
+			r, _, e := windows.NewLazySystemDLL("kernel32.dll").NewProc("GenerateConsoleCtrlEvent").Call(windows.CTRL_BREAK_EVENT, 0)
+			if r == 0 {
+				return e
+			}
+			time.Sleep(500 * time.Millisecond) // the event arrives on a thread of its own
+			return nil
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if steamCtrlSeen.Load() == before {
+			t.Fatal("the Ctrl+Break never arrived; the test proves nothing")
+		}
+	}
+}

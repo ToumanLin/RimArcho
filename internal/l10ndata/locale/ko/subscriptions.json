@@ -67,6 +67,7 @@
   "check interrupted": "확인 중단됨",
   "check interval": "확인 간격",
   "check the Steam password": "Steam 비밀번호를 확인하세요",
+  "Steam refused the sign-in before a password was typed": "비밀번호를 입력하기 전에 Steam이 로그인을 거부했어요",
   "check unavailable offline": "오프라인에서는 확인할 수 없음",
   "checked %d sources": "소스 %d개 확인함",
   "checked %d sources, the last at %s": "소스 %d개 확인함, 마지막: %s",

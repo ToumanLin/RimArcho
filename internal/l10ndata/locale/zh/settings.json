@@ -43,6 +43,7 @@
   "Steam did not accept the Steam Guard code": "Steam 没有接受这个 Steam 令牌",
   "Steam did not accept the password. SteamCMD shows nothing while you type it: switch the input method to English, type the password (or right-click to paste it), then press Enter": "Steam 没有接受这个密码。SteamCMD 输入密码时不显示任何字符：先把输入法切换到英文，输入密码（或右键粘贴），再按回车",
   "SteamCMD's window closed before any password was typed: Steam refused the sign-in on its own (SteamCMD reported a wrong password without asking for one). Try signing in again; if it happens again, send feedback": "还没输入密码，SteamCMD 窗口就关闭了：Steam 自行拒绝了登录（SteamCMD 没有询问密码，就报告密码错误）。请再登录一次；如果再次出现，请发送反馈",
+  "SteamCMD is not signed in to this account and cannot ask for the password here: sign in first (Settings › accounts › log in), or run the command in a terminal": "SteamCMD 没有登录这个账号，这里也没法问你密码：先登录（设置 › 账户 › 登录），或在终端里运行这条命令",
   "Steam does not have this branch (any more)": "Steam 上没有（或不再有）这个分支",
   "Steam has one at %s": "Steam 里有一个：%s",
   "SteamCMD Mod downloads": "SteamCMD 下载的 Mod 目录",

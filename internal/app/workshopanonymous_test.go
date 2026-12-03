@@ -21,6 +21,7 @@ type fakeWorkshopSteamCMD struct {
 	e       *testkit.Env
 	exe     string
 	answer  func(account, id string) string // "" downloads the item; else the ERROR reason
+	refuse  string                          // a signed-in run's login line when Steam refuses it at once
 	runs    []fakeWorkshopRun
 	signIns int
 }
@@ -70,6 +71,9 @@ func (f *fakeWorkshopSteamCMD) download(t *testing.T, args []string, console boo
 	out := []string{"Connecting anonymously to Steam Public...OK"}
 	if account != "anonymous" {
 		out = []string{"Logging in user '" + account + "' to Steam Public...OK"}
+		if f.refuse != "" {
+			return "Logging in user '" + account + "' to Steam Public..." + f.refuse
+		}
 	}
 	out = append(out, "Waiting for user info...OK")
 	for _, id := range ids {
@@ -147,6 +151,32 @@ func TestWorkshopAnonymousFirst(t *testing.T) {
 			if it.State != app.ItemOK {
 				t.Fatalf("task item %+v", it)
 			}
+		}
+	})
+
+	// state-steamcmd-account: Steam refusing the retry's sign-in at once, in a window where
+	// nothing was typed, is not a wrong password the player typed (11 §3 "Refusals").
+	t.Run("retry refused before any password was typed", func(t *testing.T) {
+		e := setup(t, false)
+		e.App.Store.SetMeta("cfg:steamcmd.account", "player")
+		f := newFakeWorkshopSteamCMD(t, e, func(account, id string) string {
+			if account == "anonymous" && id == "8200" {
+				return "AccessDenied"
+			}
+			return ""
+		})
+		f.refuse = "FAILED (Invalid Password)"
+		var last []app.TaskItem
+		_, err := e.App.SubscribeWorkshop(ids, true, false, app.WorkshopCalls{Changed: func(items []app.TaskItem) { last = items }})
+		if err == nil || !strings.Contains(err.Error(), app.SteamRefusedUntyped) {
+			t.Fatalf("error %v", err)
+		}
+		kinds := map[string]string{}
+		for _, it := range last {
+			kinds[it.Ref] = it.FailureKind
+		}
+		if kinds["ws:8200"] != "password-untyped" || kinds["ws:8100"] != "" {
+			t.Fatalf("failure kinds %v", kinds)
 		}
 	})
 

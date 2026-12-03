@@ -108,3 +108,15 @@ func TestSubscriptionNeedsAccountReason(t *testing.T) {
 		t.Fatalf("note %q", got)
 	}
 }
+
+// state-steamcmd-account: a signed-in retry Steam refused before a password can have been
+// typed says so, not "check the Steam password" (11 §3 "Refusals").
+func TestSubscriptionUntypedPasswordReason(t *testing.T) {
+	it := app.TaskItem{Ref: "ws:5", Name: "Denied Mod", State: app.ItemFail, FailureKind: "password-untyped"}
+	if got := subscriptionReason(it, false); got != "Steam refused the sign-in before a password was typed" {
+		t.Fatalf("short %q", got)
+	}
+	if got := subscriptionReason(it, true); got != app.SteamRefusedUntyped {
+		t.Fatalf("full %q", got)
+	}
+}

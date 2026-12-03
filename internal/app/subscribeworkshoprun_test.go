@@ -81,7 +81,8 @@ func TestWorkshopBatchSessionFailureStopsQueue(t *testing.T) {
 		name, output, account, kind string
 		calls                       int
 	}{
-		{"password", "Logging in user 'player'...FAILED (Invalid Password)", "player", "password", 1},
+		// the fake window refuses at once with nothing typed: not a wrong password (11 §3)
+		{"password", "Logging in user 'player'...FAILED (Invalid Password)", "player", "password-untyped", 1},
 		{"guard", "ERROR! InvalidAuthCode", "player", "guard", 1},
 		{"login", "Logging in user 'player'...\nFAILED (Failure)", "player", "login", 1},
 		{"anonymous login", "Connecting anonymously to Steam Public...\nFAILED (Failure)", "anonymous", "anonymous-login", 1},

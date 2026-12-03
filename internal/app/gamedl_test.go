@@ -129,6 +129,7 @@ func (f *fakeSteamCMD) install(t *testing.T, e *testkit.Env) {
 	e.WriteFile(filepath.Join(dir, "logs", "console_log.txt"), "[2026-10-21 10:00:00] an older run\n")
 	e.App.SteamCMDNoPath = true
 	e.App.SteamCMDPoll = time.Millisecond
+	e.App.SteamCMDCallerConsole = func() bool { return true } // the CLI in a terminal
 	e.App.SteamCMDStart = func(exe string, args []string, console bool) (app.SteamCMDProc, error) {
 		f.args = args
 		return fakeSteamCMDProc{f: f, e: e, dir: dir, args: args}, nil
@@ -251,5 +252,46 @@ func TestDownloadGameErrors(t *testing.T) {
 	}
 	if _, err := e.App.DownloadGame(app.DownloadSpec{Dir: dir, Account: "a b"}, nil); err == nil {
 		t.Error("a name with a space is not an account name")
+	}
+}
+
+// state-steamcmd-account: a game download's sign-in is the account's too. A download that
+// signed in records the account as signed in; a refusal records "login required". Steam
+// refusing at once in SteamCMD's own window, with nothing typed, is not a wrong password the
+// player typed; a hidden run (no console to ask in) refused is not signed in.
+func TestDownloadGameAccountRecord(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	f := &fakeSteamCMD{lines: okRun, game: true}
+	f.install(t, e)
+	e.MustRun("config", "set", "steamcmd.account", "player")
+	if _, err := e.App.FetchGame(app.DownloadSpec{Branch: "public", Dir: filepath.Join(e.Root, "Games", "A")}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn || s.Verified.IsZero() {
+		t.Fatalf("a download that signed in left the account %+v", s)
+	}
+	refused := []string{"Logging in user 'player' [U:1:0] to Steam Public...FAILED (Invalid Password)"}
+	for _, tc := range []struct {
+		name    string
+		console bool
+		caller  bool
+		kind    string
+	}{
+		{"window", true, false, "password-untyped"},
+		{"terminal", false, true, "password"},
+		{"hidden", false, false, "not-signed-in"},
+	} {
+		f.lines, f.game = refused, false
+		e.App.SteamCMDCallerConsole = func() bool { return tc.caller }
+		_, err := e.App.FetchGame(app.DownloadSpec{Branch: "public", Dir: filepath.Join(e.Root, "Games", "B"), Console: tc.console}, nil)
+		var de *app.DownloadError
+		if !errors.As(err, &de) || de.Kind != tc.kind {
+			t.Errorf("%s: %v, want %s", tc.name, err, tc.kind)
+		}
+		if s := e.App.SteamAccountStatus(); s.LoggedIn || s.State != "login required" {
+			t.Errorf("%s: account %+v", tc.name, s)
+		}
 	}
 }

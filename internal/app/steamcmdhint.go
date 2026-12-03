@@ -28,6 +28,10 @@ const SteamRefusedUntyped = "SteamCMD's window closed before any password was ty
 
 const SteamPasswordRefused = "Steam did not accept the password. SteamCMD shows nothing while you type it: switch the input method to English, type the password (or right-click to paste it), then press Enter"
 
+// SteamNotSignedIn is the failure text of a signed-in run with no console to ask in, ended
+// because SteamCMD had no cached sign-in and asked for the password (11 §3).
+const SteamNotSignedIn = "SteamCMD is not signed in to this account and cannot ask for the password here: sign in first (Settings › accounts › log in), or run the command in a terminal"
+
 // SteamCMDSignsIn reports whether SteamCMD signs in as account, so it may ask for the
 // password and the Steam Guard code.
 func SteamCMDSignsIn(account string) bool {

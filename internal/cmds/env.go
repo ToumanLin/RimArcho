@@ -473,6 +473,10 @@ func envDownload(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
+	// the Steam client's own account: SteamCMD signs the client out (11 §3)
+	if p := c.progressCtx(); p != nil && c.App.SteamCMDSignsOutSteam(account) {
+		p("note: " + fmt.Sprintf(app.SteamSignOutNote, account))
+	}
 	r, err := c.App.DownloadGame(app.DownloadSpec{Branch: a.Pos[0], Dir: a.Str("to"), Account: account, Name: a.Str("name"), Saves: a.Str("saves")}, nil)
 	if err != nil {
 		return nil, err

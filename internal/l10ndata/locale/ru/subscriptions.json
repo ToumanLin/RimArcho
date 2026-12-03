@@ -67,6 +67,7 @@
   "check interrupted": "проверка прервана",
   "check interval": "интервал проверки",
   "check the Steam password": "проверьте пароль Steam",
+  "Steam refused the sign-in before a password was typed": "Steam отклонил вход ещё до ввода пароля",
   "check unavailable offline": "проверка недоступна без сети",
   "checked %d sources": "проверено источников: %d",
   "checked %d sources, the last at %s": "проверено источников: %d, последний — %s",

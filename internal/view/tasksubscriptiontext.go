@@ -23,6 +23,9 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 	if kind == "password" && full {
 		return T(app.SteamPasswordRefused)
 	}
+	if kind == "password-untyped" && full {
+		return T(app.SteamRefusedUntyped)
+	}
 	if kind == "offline" {
 		if full {
 			return T("the Steam client is offline: restart Steam, then retry (SteamCMD signing in with the same account signs Steam out)")
@@ -33,7 +36,8 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 		"permission": "access denied", "ownership": "account does not own this content",
 		"disk": "not enough disk space or unable to write", "network": "connection failed or timed out",
 		"crash": "SteamCMD exited before confirming the download", "password": "check the Steam password",
-		"guard": "Steam Guard verification required", "login": "Steam login failed", "anonymous-login": "Steam login failed",
+		"password-untyped": "Steam refused the sign-in before a password was typed",
+		"guard":            "Steam Guard verification required", "login": "Steam login failed", "anonymous-login": "Steam login failed",
 		"account": "needs a Steam account",
 		"stalled": "Steam stopped downloading it (no progress for 2 minutes)", "slow": "Steam did not finish downloading it within 6 hours",
 	}[kind]

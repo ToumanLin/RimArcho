@@ -599,8 +599,14 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 	if err != nil {
 		return "", err
 	}
+	w.untyped = false
 	if console {
-		defer a.watchSteamPrompts(p, shared)()
+		watch := a.watchSteamPrompts(p, shared)
+		started := time.Now() // the real time SteamCMD ran, not the App's clock
+		defer func() {
+			// shared: the CLI's terminal, where the player may type without RimArcho knowing
+			w.untyped = !shared && steamRefusedUntyped(watch(), time.Since(started))
+		}()
 	}
 	tail := &logTail{path: log, off: off}
 	var lines []string

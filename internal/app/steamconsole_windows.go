@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
+	"time"
 	"unicode/utf16"
 	"unsafe"
 
@@ -18,12 +20,13 @@ import (
 // ERROR_ACCESS_DENIED and RimArcho leaves the prompt to the player.
 
 var (
-	kernel32Console        = windows.NewLazySystemDLL("kernel32.dll")
-	procAttachConsole      = kernel32Console.NewProc("AttachConsole")
-	procFreeConsole        = kernel32Console.NewProc("FreeConsole")
-	procReadConsoleOutput  = kernel32Console.NewProc("ReadConsoleOutputCharacterW")
-	procWriteConsoleInputW = kernel32Console.NewProc("WriteConsoleInputW")
-	procGetConsoleOutputCP = kernel32Console.NewProc("GetConsoleOutputCP")
+	kernel32Console           = windows.NewLazySystemDLL("kernel32.dll")
+	procAttachConsole         = kernel32Console.NewProc("AttachConsole")
+	procFreeConsole           = kernel32Console.NewProc("FreeConsole")
+	procReadConsoleOutput     = kernel32Console.NewProc("ReadConsoleOutputCharacterW")
+	procWriteConsoleInputW    = kernel32Console.NewProc("WriteConsoleInputW")
+	procGetConsoleOutputCP    = kernel32Console.NewProc("GetConsoleOutputCP")
+	procSetConsoleCtrlHandler = kernel32Console.NewProc("SetConsoleCtrlHandler")
 )
 
 // consoleMu: attaching is process-wide, one console at a time.
@@ -53,7 +56,16 @@ func inConsole(pid uint32, shared bool, f func() error) error {
 		}
 		return err
 	}
-	defer procFreeConsole.Call()
+	// A handler set before the attach is not called for the console's events: set it each time.
+	steamCtrlOnce.Do(func() { steamCtrlCallback = windows.NewCallback(steamCtrlHandler) })
+	procSetConsoleCtrlHandler.Call(steamCtrlCallback, 1)
+	steamAttached.Store(true)
+	defer func() {
+		// detach first: an event that comes before the handler goes still finds it
+		procFreeConsole.Call()
+		procSetConsoleCtrlHandler.Call(steamCtrlCallback, 0)
+		steamAttached.Store(false)
+	}()
 	return f()
 }
 
@@ -185,4 +197,37 @@ func consoleHost(id uint32) bool {
 	}
 	name := strings.ToLower(filepath.Base(windows.UTF16ToString(buf[:n])))
 	return name == "conhost.exe" || name == "openconsole.exe"
+}
+
+// While RimArcho is attached to SteamCMD's console, a Ctrl+C or Ctrl+Break the player presses
+// there, or the window being closed, is sent to every process attached to it. The window has
+// no handler of its own (Go's passes the event on when nothing waits for the signal), so the
+// default one would end RimArcho (state-steamcmd-account). steamCtrlHandler keeps such events
+// from it while attached; at other times it passes them on. A close event cannot be refused:
+// it waits there, and RimArcho, detached by then, is not ended with the console.
+var (
+	steamCtrlOnce     sync.Once
+	steamCtrlCallback uintptr
+	steamAttached     atomic.Bool
+	steamCtrlSeen     atomic.Int32 // the events kept from RimArcho
+)
+
+func steamCtrlHandler(event uint32) uintptr {
+	if !steamAttached.Load() {
+		return 0
+	}
+	steamCtrlSeen.Add(1)
+	switch event {
+	case windows.CTRL_C_EVENT, windows.CTRL_BREAK_EVENT:
+		return 1
+	}
+	// Returning from a close, log-off or shut-down event ends the process, so the handler
+	// does not return. The console waits for its attached processes and, after its timeout
+	// (about 5 s), ends those still attached; RimArcho detaches within milliseconds (inConsole
+	// runs one screen read or one typing). Should Windows end it anyway, that is what the
+	// default handler did at once before; this thread then only waits.
+	for steamAttached.Load() {
+		time.Sleep(10 * time.Millisecond) // not scheduled: waits for inConsole to detach
+	}
+	select {}
 }

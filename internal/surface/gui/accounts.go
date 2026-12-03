@@ -338,13 +338,33 @@ func (s *API) SteamLogin(name string) ([]string, error) {
 		if _, e = a.SteamCMDAccount(name); e != nil {
 			return e
 		}
+		saved := a.Store.Meta("cfg:steamcmd.account")
 		if e = a.Store.SetMeta("cfg:steamcmd.account", name); e != nil {
 			return e
 		}
-		return a.SteamAccountAction("login")
+		// SteamAccountAction signs in the saved account; one whose window did not sign in is
+		// not saved in place of the one before it (11 §3)
+		if e = a.SteamAccountAction("login"); e != nil && !app.SteamWindowSignedIn(e) && !a.SteamAccountStatus().LoggedIn {
+			_ = a.Store.SetMeta("cfg:steamcmd.account", saved)
+		}
+		return e
 	})
 	if err != nil {
 		return nil, errors.New(view.Humanize(nil, err.Error()))
 	}
 	return []string{view.T("account action completed")}, nil
+}
+
+// SteamSignOutNote is the warning before SteamCMD signs in as name, empty when it does not
+// sign the Steam client out: the client is signed in with that same account, and Steam keeps
+// one session per account (app.SteamCMDSignsOutSteam, 11 §3).
+func (s *API) SteamSignOutNote(name string) string {
+	name = strings.TrimSpace(name)
+	s.mu.Lock()
+	a := s.a
+	s.mu.Unlock()
+	if !a.SteamCMDSignsOutSteam(name) {
+		return ""
+	}
+	return view.Tf(app.SteamSignOutNote, name)
 }

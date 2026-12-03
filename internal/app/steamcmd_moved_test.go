@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -313,5 +315,58 @@ func TestLocatedSteamCMDStaysExternal(t *testing.T) {
 				t.Fatal("removal accepted for the located folder")
 			}
 		})
+	}
+}
+
+// state-steamcmd-account: the account record belongs to RimArcho's SteamCMD, wherever the
+// directories page moves it: signed in before a move, it still is after.
+func TestSteamRecordFollowsMove(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	own := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(own, deps.SteamCMDExecutable()), "stub marker")
+	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+	var starts []steamCMDStart
+	stubSteamCMD(e, &own, &starts)
+	if err := e.App.SteamAccountAction("login"); err != nil {
+		t.Fatal(err)
+	}
+	before := e.App.SteamAccountStatus()
+	if !before.LoggedIn {
+		t.Fatalf("not signed in: %+v", before)
+	}
+	moved := filepath.Join(e.Root, "Tools", "SteamCMD")
+	e.MkdirAll(filepath.Dir(moved))
+	if _, err := e.App.MoveDirectory("steamcmd-tool", moved); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn || !s.Verified.Equal(before.Verified) || s.State != before.State {
+		t.Fatalf("after the move: %+v, before: %+v", s, before)
+	}
+}
+
+// Records written before the own SteamCMD's records were kept under its default path were
+// keyed by its moved path: they are still read (and kept) there.
+func TestSteamRecordBeforeMoveKeyIsRead(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	own := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(own, deps.SteamCMDExecutable()), "stub marker")
+	e.MustRun("config", "set", "steamcmd.account", "fixture-player")
+	moved := filepath.Join(e.Root, "Tools", "SteamCMD")
+	e.MkdirAll(filepath.Dir(moved))
+	if _, err := e.App.MoveDirectory("steamcmd-tool", moved); err != nil {
+		t.Fatal(err)
+	}
+	exe := filepath.Join(moved, deps.SteamCMDExecutable())
+	h := sha256.Sum256([]byte(strings.ToLower(exe) + "\x00" + "fixture-player"))
+	legacy := "account:steamcmd:" + hex.EncodeToString(h[:]) + ":"
+	if err := e.App.Store.SetMeta(legacy, `{"state":"signed in","loggedIn":true,"verified":"2026-12-01T10:00:00Z"}`); err != nil {
+		t.Fatal(err)
+	}
+	if s := e.App.SteamAccountStatus(); !s.LoggedIn || s.State != "signed in" {
+		t.Fatalf("a record under the moved path is lost: %+v", s)
 	}
 }

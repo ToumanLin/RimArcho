@@ -184,9 +184,18 @@ type App struct {
 	// CLI, whose prompter asked before SteamCMD started).
 	SteamCMDPrompter     SteamCMDPrompter
 	SteamCMDShareConsole bool
-	SteamCMDRun          func(exe string, args []string) (string, error)
-	SteamCMDZip          string
-	SteamCMDPoll         time.Duration
+	// SteamCMDCallerConsole replaces asking whether this process's input and output are a
+	// console the player types into (tests act out the CLI); a signed-in download without one
+	// runs hidden and is never left at a password prompt (11 §3).
+	SteamCMDCallerConsole func() bool
+	// steamConsole replaces reading and typing into SteamCMD's console; internal tests fake it.
+	steamConsole *steamConsoleIO
+	SteamCMDRun  func(exe string, args []string) (string, error)
+	SteamCMDZip  string
+	SteamCMDPoll time.Duration
+	// SteamCMDStall replaces how long a hidden signed-in run may stay silent before it signed in
+	// (steamHiddenStall); tests shorten it.
+	SteamCMDStall time.Duration
 	// SteamCMDWait replaces the Workshop retry backoff in tests; nil uses time.Sleep.
 	SteamCMDWait   func(time.Duration)
 	SteamCMDNoPath bool
