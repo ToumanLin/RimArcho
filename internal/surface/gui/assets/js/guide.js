@@ -44,7 +44,7 @@ const ADD_STEPS = ["find the game", "read the mods"];
 // "found" step confirms beside the games (view.FirstRunFound), G.off the other managers'
 // folders unticked, G.saves each shared game's saves ("own" or "shared"), G.lang the
 // language row and G.choices step 2's switches.
-const G = { folder: null, folderBusy: false, step: 0, way: 0, games: [], picked: new Set(), added: [], scan: null, typed: "", error: "", errorFrom: null,
+const G = { folder: null, folderBusy: false, step: 0, way: 0, games: [], picked: new Set(), added: [], reading: [], scan: null, typed: "", error: "", errorFrom: null,
   found: null, off: new Set(), saves: new Map(), lang: null, choices: null };
 // The download way: SteamCMD's info (DownloadInfo), the choices, and a run's progress.
 const D = { info: null, loading: false, branch: "", dir: "", dirTyped: false, account: "", run: null };
@@ -86,6 +86,7 @@ export async function start(from = "first") {
   S.guideFrom = from;
   G.step = 0;
   G.added = [];
+  G.reading = [];
   G.scan = null;
   G.error = "";
   G.picked.clear();
@@ -239,6 +240,12 @@ function guideExpression() {
 function go(i) {
   G.step = i;
   G.error = "";
+  // back from reading a downloaded game: the download is done and its game added, so the
+  // first run's step 1 is "found" again, which lists it as added and has "next"
+  if (i === 0 && D.run?.end && D.run.ok) {
+    D.run = null;
+    if (!adding()) G.way = 0;
+  }
   draw();
 }
 
@@ -569,7 +576,7 @@ function noGame(card) {
   const libs = n === 1 ? T("1 Steam library") : Tf("%d Steam libraries", n);
   card.append(el("div", "guide-tried muted", where ? Tf("looked in %s and %s", libs, where) : Tf("looked in %s", libs)));
   languageRow(card);
-  footer(card);
+  footer(card, G.added.length ? button(T("next"), "", () => go(1)) : null);
 }
 
 // pickOne picks game i for Add Game Config; its saves default to the game's default
@@ -661,9 +668,12 @@ async function finishConfig(name) {
   ui.go("env");
 }
 
-// added: environments were added (found, typed or downloaded); read their mods.
+// added: environments were added (found, typed or downloaded); read their mods. G.added
+// keeps every game this guide added (step 2's next takes Archo Monitor out of all their
+// lists); the scan reads only the new ones.
 async function added(names) {
-  G.added = names;
+  G.added = [...new Set([...G.added, ...names])];
+  G.reading = names;
   if (!previewing() && adding()) G.games = (await api.GuideFind()) || G.games;
   else if (!previewing()) { const f = await api.GuideFirstRun(); if (f) { G.found = f; G.games = f.games || G.games; } }
   G.picked.clear();
@@ -859,7 +869,8 @@ function sizeText(n) {
 
 async function scanAll() {
   G.step = 1;
-  G.scan = { rows: G.added.map((n) => ({ env: n, text: T("waiting"), state: "wait" })), done: false, ok: true };
+  const names = G.reading.length ? G.reading : G.added;
+  G.scan = { rows: names.map((n) => ({ env: n, text: T("waiting"), state: "wait" })), done: false, ok: true };
   draw();
   // the first run's two switches, as set now (16 §2.15)
   if (!adding() && !G.choices) api.GuideChoices().then((c) => { G.choices = c; draw(); }).catch(() => {});
@@ -869,8 +880,9 @@ async function scanAll() {
   S.busy.scan = true;
   let started = false;
   try {
-    started = await api.GuideScan(G.added);
-    if (!started) G.error = T("a scan is already running; wait for it to finish");
+    started = await api.GuideScan(names);
+    // refused: nothing was read, so the step is not done; "rescan" tries again
+    if (!started) { G.error = T("a scan is already running; wait for it to finish"); G.scan.ok = false; G.scan.refused = true; }
   } catch (e) {
     G.error = errText(e);
     G.scan.ok = false;
@@ -901,8 +913,9 @@ export function guideEvent(ev) {
 
 function step2(card) {
   const s = G.scan || { rows: [], done: true };
-  // the heading follows the scan: once it ends it no longer says reading (VM 2026-11-22)
-  card.append(el("div", "guide-q", T(!s.done ? "Reading your Mods…" : s.ok === false ? "Some Mods could not be read" : "Your Mods are read")));
+  // the heading follows the scan: once it ends it no longer says reading (VM 2026-11-22);
+  // a refused scan read nothing yet
+  card.append(el("div", "guide-q", T(!s.done || s.refused ? "Reading your Mods…" : s.ok === false ? "Some Mods could not be read" : "Your Mods are read")));
   card.lastChild.title = T("RimArcho reads every mod folder once; later scans only read what changed");
   const list = el("div", "scanlist");
   for (const r of s.rows) {
@@ -925,7 +938,7 @@ function step2(card) {
   const again = s.done && !s.ok ? button(T("rescan"), "", () => scanAll()) : null;
   // Add Game Config chose its list already: the scan is the last step
   const next = adding() ? button(T("done"), "", () => finish(""), "primary") : button(T("next"), "", firstList, "primary");
-  next.disabled = !s.done;
+  next.disabled = !s.done || !!s.refused;
   footer(card, again, next);
 }
 
@@ -972,12 +985,22 @@ async function firstList() {
   return ui.importFirstList();
 }
 
-async function finish(text) {
+// endFirstRun ends the first run where it is: the guide's session closes, the sidebar fills
+// in at the next render and the automatic checks may start (16 §2.15). Import's ways off
+// its first-run view other than its own (a pack's "open packs", a list's "create and edit",
+// background tasks) call it before they go; it says whether there was a guide to end.
+export function endFirstRun() {
+  const was = S.firstRun || !!ui.afterImport;
   activeSession = null;
   ui.afterImport = null;
   G.scan = null;
-  // the sidebar fills in now, as the guide ends (16 §2.15)
   if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([]).catch(() => {}); }
+  return was;
+}
+
+async function finish(text) {
+  // the sidebar fills in now, as the guide ends (16 §2.15)
+  endFirstRun();
   if (previewing()) {
     P.timer = null;
     if (D.run?.preview) D.run = null;

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -22,10 +23,13 @@ func (s *API) ImportSurvey(extra []app.ManagerImport) ([]app.MigrationManager, e
 	for _, f := range found {
 		seen[f.Kind+"|"+strings.ToLower(filepath.Clean(f.Path))] = true
 	}
+	// an extra source chosen twice (two drops, a drop and the dialog) is surveyed once
 	for _, f := range extra {
-		if f.Kind == "" || f.Path == "" || seen[f.Kind+"|"+strings.ToLower(filepath.Clean(f.Path))] {
+		key := f.Kind + "|" + strings.ToLower(filepath.Clean(f.Path))
+		if f.Kind == "" || f.Path == "" || seen[key] {
 			continue
 		}
+		seen[key] = true
 		if f.Manager == "" {
 			f.Manager = map[string]string{"rimcrow": "RimCrow", "rimsort-aux": "RimSort", "rimsort-rules": "RimSort", "rimstack": "RimStack", "rimstack-rules": "RimStack"}[f.Kind]
 		}
@@ -64,11 +68,23 @@ type MigrationPickIn struct {
 	Name string `json:"name"`
 }
 
+// migrationStart makes the check for a running move-in and the start of another one step.
+var migrationStart sync.Mutex
+
 // StartMigration brings the picked parts over as one background task, an item per part;
-// it returns the task's ID. obj names the managers ("RimCrow and RimSort").
+// it returns the task's ID. obj names the managers ("RimCrow and RimSort"). One move-in
+// runs at a time: the Import page left and opened again shows the running one (16 §2.18),
+// and a second start is refused.
 func (s *API) StartMigration(picks []MigrationPickIn, obj string) (string, error) {
 	if len(picks) == 0 {
 		return "", errors.New(view.T("nothing selected"))
+	}
+	migrationStart.Lock()
+	defer migrationStart.Unlock()
+	for _, t := range s.tasks.List() {
+		if t.Kind == view.TaskMigrate && !t.Ended() {
+			return "", errors.New(view.T("moving in is already running"))
+		}
 	}
 	parsed := make([]app.MigrationPick, len(picks))
 	items := make([]app.TaskItem, len(picks))
