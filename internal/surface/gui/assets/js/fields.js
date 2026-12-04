@@ -98,9 +98,12 @@ export function pathContent(node, text, paths = []) {
       let at = 0;
       for (const m of part.matchAll(rooted)) {
         const start = m.index + m[1].length;
-        if (start > at) node.append(part.slice(at, start));
         const hit = urlEnd(m[2]);
-        append(hit); at = start + hit.length;
+        // a path in double quotes (a running game's refusal, 09 §4): the marked path shows
+        // where it ends, so the quotes are left out of the window's text
+        const quoted = m[1] === '"' && part[start + hit.length] === '"';
+        if (start - (quoted ? 1 : 0) > at) node.append(part.slice(at, start - (quoted ? 1 : 0)));
+        append(hit); at = start + hit.length + (quoted ? 1 : 0);
       }
       if (part.slice(at)) node.append(part.slice(at));
     }

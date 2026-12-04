@@ -141,7 +141,10 @@ test("a running game's refusal marks only the quoted folder", async () => {
     [String.raw`launch blocked: a game is already running: installation "C:\Games\RimSim Moved" running, Game Config unknown (pid 4); only one game runs at a time, close it first`, String.raw`C:\Games\RimSim Moved`],
     [String.raw`can't uninstall now: a game is running: Game Config 1.6 is running data folder "D:\ra2extern" (pid 4, since 14:05); close it first`, String.raw`D:\ra2extern`],
   ]) {
-    const marked = h.pathContent(h.el("div"), text).querySelectorAll(".path-copy").map((n) => n.dataset.path);
-    assert.deepEqual(marked, [path], text);
+    const node = h.pathContent(h.el("div"), text);
+    assert.deepEqual(node.querySelectorAll(".path-copy").map((n) => n.dataset.path), [path], text);
+    // the marked path shows where it ends: its quotes are left out of the window's text
+    assert.equal(node.textContent.includes('"'), false, node.textContent);
+    assert.equal(node.textContent.includes(path), true, node.textContent);
   }
 });
