@@ -178,6 +178,7 @@
   "mod folder": "모드 폴더",
   "mod folders": "모드 폴더",
   "move this directory and its files to the new path?": "이 폴더와 파일을 새 경로로 옮길까요?",
+  "the folder is already there; nothing is moved": "폴더가 이미 그곳에 있어 아무것도 옮기지 않습니다",
   "move to…": "옮길 위치…",
   "moving to %s waits for your answer": "%s(으)로 옮기려면 답변이 필요해요",
   "new directory path": "새 폴더 경로",

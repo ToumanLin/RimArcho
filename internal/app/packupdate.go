@@ -3,7 +3,6 @@ package app
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -118,24 +117,24 @@ func (a *App) replacePackContent(name, tmp string) error {
 		os.RemoveAll(aside)
 	}
 	for _, n := range []string{"mods", "pack.json"} {
-		err := os.Rename(filepath.Join(dir, n), filepath.Join(aside, n))
+		err := a.renameSettled(filepath.Join(dir, n), filepath.Join(aside, n))
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
 		if err != nil {
 			undo()
-			return fmt.Errorf("pack %s: %w", name, err)
+			return packPlaced(dir, err)
 		}
 		moved = append(moved, n)
 	}
 	for _, n := range []string{"mods", "pack.json"} {
-		err := os.Rename(filepath.Join(tmp, n), filepath.Join(dir, n))
+		err := a.renameSettled(filepath.Join(tmp, n), filepath.Join(dir, n))
 		if errors.Is(err, os.ErrNotExist) && n == "mods" {
 			continue
 		}
 		if err != nil {
 			undo()
-			return fmt.Errorf("pack %s: %w", name, err)
+			return packPlaced(dir, err)
 		}
 	}
 	os.RemoveAll(tmp)

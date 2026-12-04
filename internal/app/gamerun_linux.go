@@ -42,7 +42,7 @@ func gameProcessesAt(proc string) []*GameRun {
 		}
 		exe = strings.TrimSuffix(exe, " (deleted)")
 		name := strings.ToLower(filepath.Base(exe))
-		if name != "rimworldlinux" && name != "rimworldwin64.exe" && name != "wine" && name != "wine64" && name != "wine-preloader" && name != "wine64-preloader" {
+		if name != "rimworldlinux" && name != "rimworldwin64.exe" && name != "rimworld.exe" && name != "wine" && name != "wine64" && name != "wine-preloader" && name != "wine64-preloader" {
 			continue
 		}
 		line, lineErr := os.ReadFile(filepath.Join(dir, "cmdline"))
@@ -52,7 +52,7 @@ func gameProcessesAt(proc string) []*GameRun {
 			exe = ""
 			for _, arg := range args {
 				p := strings.ReplaceAll(string(arg), `\`, "/")
-				if strings.EqualFold(filepath.Base(p), "RimWorldWin64.exe") {
+				if b := filepath.Base(p); strings.EqualFold(b, "RimWorldWin64.exe") || strings.EqualFold(b, "RimWorld.exe") {
 					exe = winePath(p, dir)
 					break
 				}

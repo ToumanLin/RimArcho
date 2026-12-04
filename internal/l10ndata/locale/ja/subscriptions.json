@@ -337,5 +337,19 @@
   "marker": "マーカー",
   "steam": "Steam",
   "would move to the backup library": "バックアップライブラリへ移動します",
-  "the current list follows the moved copy": "現在のリストは移動したコピーを使います"
+  "the current list follows the moved copy": "現在のリストは移動したコピーを使います",
+  "Steam refused to subscribe again": "Steam が再購読を拒否しました",
+  "Steam did not subscribe it again": "Steam は再購読しませんでした",
+  "Steam deleted the previous copy": "以前のコピーは Steam が削除しました",
+  "restore it from the recycle bin to keep using it": "使い続けるにはごみ箱から元に戻してください",
+  "Steam denied this item's last download (the author may have removed it or made it private); RimArcho did not unsubscribe it, so your copy stays": "Steam はこのアイテムの前回のダウンロードを拒否しました（作者が削除または非公開にした可能性があります）。RimArcho は購読を解除していないので、手元のコピーは残っています",
+  "Steam refused to subscribe to %s again": "Steam が %s の再購読を拒否しました",
+  "dismissed": "この項目を閉じました",
+  "%s: left out, %s does not apply to it": "%s：%s の対象外のため除外",
+  "%s, its %s copy: left out, %s does not apply to it": "%s の %s のコピー：%s の対象外のため除外",
+  "not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead": "ごみ箱に移せません：%s は購読中で読み込める Mod です。Steam で購読を解除してください",
+  "not trashable: %s is in src:%s; RimArcho only moves copies in registered Mods/, SteamCMD or extra folders, and hidden or unsubscribed workshop folders, to the recycle bin": "ごみ箱に移せません：%s は src:%s にあります。RimArcho がごみ箱に移すのは、登録済みの Mods/・SteamCMD・追加フォルダ内のコピーと、非表示または購読解除済みのワークショップフォルダだけです",
+  "not trashable: %s is a link %s made to %s, not a folder; RimArcho does not delete other tools' links: remove it in %s, or delete the link itself in its folder (its target stays)": "ごみ箱に移せません：%s は %s が作った %s へのリンクで、フォルダではありません。RimArcho は他のツールのリンクを削除しません：%s で外すか、リンク自体をそのフォルダで削除してください（リンク先は残ります）",
+  "%s is no longer on disk": "%s はもうディスク上にありません",
+  "could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment": "新しいパックを %s に移せませんでした：別のプログラム（多くはウイルス対策ソフトか検索インデクサー）がまだ中のファイルを使っています。少し待ってからもう一度試してください"
 }

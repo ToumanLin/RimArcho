@@ -2,6 +2,7 @@ package app
 
 import (
 	"bufio"
+	"bytes"
 	"fmt"
 	"io"
 	"os"
@@ -49,39 +50,94 @@ func waylithHeaderData(header []byte) (data string, ok bool) {
 	return filepath.Clean(strings.TrimSpace(v)), true
 }
 
-// waylithHeaderBlock is a Waylith log's startup header: the lines after `=== Waylith log ===`
-// (within the first 50 lines, 06 §1) up to the first blank line; nil for any other log. A
+// waylithHeaderBlock is a Waylith log's startup header: the lines after the first
+// `=== Waylith log ===` up to the first blank line; nil for any other log. A
 // line a Mod logs later, or a 1.6 log, never counts as the header (`Command:` included).
 func waylithHeaderBlock(b []byte) []byte {
 	if monoGamePath.Match(b) { // a Unity (1.6) log, whatever its Mods write
 		return nil
 	}
 	lines := strings.Split(string(b), "\n")
-	for i := 0; i < len(lines) && i < 50; i++ {
-		if !strings.HasPrefix(lines[i], "=== Waylith log ===") {
-			continue
-		}
-		var out []string
-		for _, l := range lines[i+1:] {
-			if strings.TrimSpace(l) == "" {
-				break
-			}
-			out = append(out, l)
-		}
-		return []byte(strings.Join(out, "\n"))
+	i := waylithBanner(lines)
+	if i < 0 {
+		return nil
 	}
-	return nil
+	out := []string{}
+	for _, l := range lines[i+1:] {
+		if strings.TrimSpace(l) == "" {
+			break
+		}
+		out = append(out, l)
+	}
+	return []byte(strings.Join(out, "\n"))
 }
 
-// logHeader is the first 64 KiB of a log, where the startup header is.
+// waylithBanner is the index of the first `=== Waylith log ===` line, -1 when none.
+// Anywhere in the head read (logHeader): a log HugsLib uploaded whose preface has no
+// "Log file contents:" line still has its own lines before it (06 §1, §4).
+func waylithBanner(lines []string) int {
+	for i, l := range lines {
+		if strings.HasPrefix(l, "=== Waylith log ===") {
+			return i
+		}
+	}
+	return -1
+}
+
+// hugsPrefaceMax bounds how far logHeader reads a HugsLib upload's preface looking for the
+// game's log.
+const hugsPrefaceMax = 16 << 20
+
+// logHeader is the first 64 KiB of a log, where the startup header is. A log HugsLib
+// uploaded starts with "Log uploaded on …", its Mod list and Harmony patches, which can be
+// longer than that; the game's log follows "Log file contents:", so the head is read from
+// there, as internal/logs reads it (06 §1). An upload without that line is read from the
+// start.
 func logHeader(path string) []byte {
 	f, err := os.Open(path)
 	if err != nil {
 		return nil
 	}
 	defer f.Close()
+	var from int64
+	r := bufio.NewReaderSize(f, 64<<10)
+	if first, _ := r.Peek(len(hugsUploaded)); string(first) == hugsUploaded {
+		from = max(hugsContentsAt(r), 0)
+	}
+	if _, err := f.Seek(from, io.SeekStart); err != nil {
+		return nil
+	}
 	b, _ := io.ReadAll(io.LimitReader(f, 64<<10))
 	return b
+}
+
+const hugsUploaded = "Log uploaded on "
+
+// hugsContentsAt is the offset just after HugsLib's "Log file contents:" line, -1 when it
+// is not within hugsPrefaceMax.
+func hugsContentsAt(r *bufio.Reader) int64 {
+	var off int64
+	for off < hugsPrefaceMax {
+		l, err := r.ReadSlice('\n')
+		off += int64(len(l))
+		if err == bufio.ErrBufferFull { // the rest of a long line
+			for err == bufio.ErrBufferFull {
+				l, err = r.ReadSlice('\n')
+				off += int64(len(l))
+			}
+			if err != nil {
+				return -1
+			}
+			continue
+		}
+		if bytes.HasPrefix(l, []byte("Log file contents:")) {
+			return off
+		}
+		if err != nil {
+			return -1
+		}
+	}
+	return -1
 }
 
 // waylithCommandRoot is the game folder of the first RimWorld.dll / RimWorld.exe on the
@@ -117,12 +173,7 @@ func waylithCommandRoot(header []byte) string {
 // example) cannot identify a game. Synthetic Waylith fixtures without a `Command:` line use
 // the launch records instead.
 func logGameRoot(path string) string {
-	f, err := os.Open(path)
-	if err != nil {
-		return ""
-	}
-	defer f.Close()
-	b, _ := io.ReadAll(io.LimitReader(f, 64<<10))
+	b := logHeader(path)
 	m := monoGamePath.FindSubmatch(b)
 	if m == nil {
 		// 1.7: every 1.7 game writes the default folder's Logs/Player.log, whatever its
@@ -189,8 +240,14 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 				return true, nil
 			}
 		} else {
-			if e := a.envWithGame(root); e != nil {
-				return false, fmt.Errorf("log belongs to Game Config %s", e.Name)
+			if owners := a.envsWithGame(root, usesData); len(owners) > 0 {
+				return false, a.belongsTo(owners, path)
+			}
+			// Another registered game's run on a data folder none of its Game Configs has (its
+			// exe started by hand with -savedatafolder): no Game Config is named, as on this
+			// game (above), but the log is still not this one's.
+			if a.envWithGame(root) != nil {
+				return false, fmt.Errorf("log belongs to the game in %s, on a data folder no Game Config uses", root)
 			}
 			// A game folder no environment has (a log someone sent, a corpus log, or this
 			// game before it moved): unknown owner, not another environment's. It can be read
@@ -264,35 +321,36 @@ func (a *App) waylithLogOwner(e *env.Environment, game string, usesData func(*en
 	return nil
 }
 
-// waylithLogFile says whether path starts with the 1.7 log header (06 §1: within the
-// first 50 lines).
+// waylithLogFile says whether path is a 1.7 log: its head (logHeader, past a HugsLib
+// preface) has the Waylith banner and no Unity `Mono path[0]`, the search
+// waylithHeaderBlock makes (06 §1).
 func waylithLogFile(path string) bool {
-	f, err := os.Open(path)
-	if err != nil {
-		return false
-	}
-	defer f.Close()
-	sc := bufio.NewScanner(io.LimitReader(f, 64<<10))
-	for i := 0; i < 50 && sc.Scan(); i++ {
-		if strings.HasPrefix(sc.Text(), "=== Waylith log ===") {
-			return true
-		}
-	}
-	return false
+	return waylithHeaderBlock(logHeader(path)) != nil
 }
 
 // envWithGame is the registered environment whose game folder is root (nil: none).
 func (a *App) envWithGame(root string) *env.Environment {
+	if es := a.envsWithGame(root, nil); len(es) > 0 {
+		return es[0]
+	}
+	return nil
+}
+
+// envsWithGame are the registered environments whose game folder is root; with usesData,
+// only those on the data folder the log's header names (none when no Game Config of that
+// game uses it).
+func (a *App) envsWithGame(root string, usesData func(*env.Environment) bool) []*env.Environment {
 	es, err := a.Store.Envs()
 	if err != nil {
 		return nil
 	}
+	var on []*env.Environment
 	for _, e := range es {
-		if sameGameRoot(root, e.GameRoot) {
-			return e
+		if sameGameRoot(root, e.GameRoot) && (usesData == nil || usesData(e)) {
+			on = append(on, e)
 		}
 	}
-	return nil
+	return on
 }
 
 // UnregisteredLogGame is the game folder a log's startup header names when it is neither

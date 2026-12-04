@@ -128,3 +128,26 @@ func TestReadModsConfig(t *testing.T) {
 		t.Fatalf("%+v %v", mc, err)
 	}
 }
+
+// V3 bug 6 (1.1.9 VM round): 1.7 ships RimWorld.exe, not RimWorldWin64.exe. A folder with
+// either is a game folder, and a Steam library game with either and a Proton prefix is a
+// Proton game.
+func TestGameRootWithRimWorldExe(t *testing.T) {
+	for _, exe := range []string{"RimWorldWin64.exe", "RimWorld.exe"} {
+		lib := t.TempDir()
+		game := filepath.Join(lib, "steamapps", "common", "RimWorld")
+		write(t, filepath.Join(game, exe), "")
+		if !LooksLikeGameRoot(game) {
+			t.Fatalf("%s: not a game folder", exe)
+		}
+		if IsProtonGame(game) {
+			t.Fatalf("%s: a Proton game without a prefix", exe)
+		}
+		if err := os.MkdirAll(filepath.Join(lib, "steamapps", "compatdata", WorkshopAppID, "pfx"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if !IsProtonGame(game) {
+			t.Fatalf("%s: not a Proton game with its prefix", exe)
+		}
+	}
+}

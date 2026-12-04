@@ -285,7 +285,7 @@ func TestLibSteam(t *testing.T) {
 		t.Fatalf("unsubscribe op %+v %v", unsub, idle.Ops)
 	}
 	p, err := view.LibPreview(e.App, view.LibUnsub, []string{idle.Ref})
-	if err != nil || !p.Apply || !strings.Contains(strings.Join(p.Lines, "\n"), "would unsubscribe") {
+	if err != nil || !p.Apply || !strings.Contains(strings.Join(p.Lines, "\n"), "Steam would delete") {
 		t.Fatalf("preview %+v %v", p, err)
 	}
 	p, err = view.LibPreview(e.App, view.LibResub, []string{idle.Ref})

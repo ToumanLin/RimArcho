@@ -825,24 +825,11 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 				}
 			}
 		}
-		out, code := cmds.Execute(a, append(libArgv(kind, []string{ref}), "--dry-run"))
-		if code != 0 {
-			p.Lines = append(p.Lines, previewFailure(st, ref, out))
-			continue
+		lines, can := cliPreview(a, st, kind, ref)
+		p.Lines = append(p.Lines, lines...)
+		if can {
+			ok = append(ok, k)
 		}
-		ok = append(ok, k)
-		if kind == LibMove { // a move, not a copy: the folder leaves Mods/
-			if m, err := st.Ix.ResolveOne(ref); err == nil {
-				p.Lines = append(p.Lines, Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", m.DisplayName()))
-			}
-		}
-		p.Lines = append(p.Lines, cliLines(st, ref, out)...)
-		if kind == LibResub {
-			if m, err := st.Ix.ResolveOne(ref); err == nil && !m.Residue {
-				p.Lines = append(p.Lines, T("RimArcho moves the folder to the recycle bin before Steam re-downloads it; local edits are lost"))
-			}
-		}
-		p.Lines = append(p.Lines, usedWarning(a, st, kind, ref)...)
 	}
 	if len(pins) > 0 {
 		lines, switches := []string{PinNote(a, pins)}, 0
@@ -866,6 +853,48 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 		p.Lines = append(p.Lines, Tf("%d of %d cannot be done now and are left out", len(refs)-len(ok), len(refs)))
 	}
 	return p, nil
+}
+
+// cliPreview is one copy's dry run through the CLI, and whether it can go ahead.
+func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, bool) {
+	out, code := cmds.Execute(a, append(libArgv(kind, []string{ref}), "--dry-run"))
+	if code != 0 {
+		return []string{previewFailure(st, ref, out)}, false
+	}
+	if why, refused := resubscribeRefused(kind, out); refused {
+		return []string{previewFailure(st, ref, why)}, false
+	}
+	var p []string
+	if kind == LibMove { // a move, not a copy: the folder leaves Mods/
+		if m, err := st.Ix.ResolveOne(ref); err == nil {
+			p = append(p, Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", m.DisplayName()))
+		}
+	}
+	lines := cliLines(st, ref, out)
+	if (kind == LibResub || kind == LibUnsub) && len(lines) > 0 && strings.HasPrefix(out, "dry run, nothing changed:") {
+		lines = lines[1:] // each copy's "would resubscribe 1 Workshop item": the title says it once
+	}
+	p = append(p, lines...)
+	if kind == LibResub {
+		if m, err := st.Ix.ResolveOne(ref); err == nil && !m.Residue {
+			p = append(p, T("RimArcho moves the folder to the recycle bin before Steam re-downloads it; local edits are lost"))
+		}
+	}
+	return append(p, usedWarning(a, st, kind, ref)...), true
+}
+
+// resubscribeRefused: a resubscribe dry run that leaves the copy alone (Steam denied its last
+// download: 11 §2.3), and why; the preview leaves it out rather than promise it.
+func resubscribeRefused(kind, out string) (string, bool) {
+	if kind != LibResub {
+		return "", false
+	}
+	for _, l := range strings.Split(out, "\n") {
+		if why, ok := strings.CutPrefix(strings.TrimSpace(l), "not resubscribed: "); ok {
+			return why, true
+		}
+	}
+	return "", false
 }
 
 // cliLines is a copy's dry run for the preview: names for #refs, without the next: hints.

@@ -23,7 +23,14 @@ func IsProtonGame(gameRoot string) bool {
 	if _, err := os.Stat(filepath.Join(gameRoot, "RimWorldLinux")); err == nil {
 		return false
 	}
-	if st, err := os.Stat(filepath.Join(gameRoot, "RimWorldWin64.exe")); err != nil || st.IsDir() {
+	// 1.6 ships RimWorldWin64.exe, 1.7 RimWorld.exe
+	win := false
+	for _, n := range []string{"RimWorldWin64.exe", "RimWorld.exe"} {
+		if st, err := os.Stat(filepath.Join(gameRoot, n)); err == nil && !st.IsDir() {
+			win = true
+		}
+	}
+	if !win {
 		return false
 	}
 	return WorkshopRootFor(gameRoot) != "" && isDir(filepath.Join(filepath.Dir(filepath.Dir(gameRoot)), "compatdata", WorkshopAppID, "pfx"))

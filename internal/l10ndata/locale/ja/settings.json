@@ -178,6 +178,7 @@
   "mod folder": "MODフォルダ",
   "mod folders": "MODフォルダ",
   "move this directory and its files to the new path?": "このフォルダと中のファイルを新しい場所に移動しますか？",
+  "the folder is already there; nothing is moved": "フォルダーはすでにそこにあります。何も移動しません",
   "move to…": "移動先…",
   "moving to %s waits for your answer": "%sへの移動には確認が必要です",
   "new directory path": "新しいフォルダのパス",

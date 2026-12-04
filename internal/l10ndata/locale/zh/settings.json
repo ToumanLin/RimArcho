@@ -178,6 +178,7 @@
   "mod folder": "Mod 文件夹",
   "mod folders": "Mod 文件夹",
   "move this directory and its files to the new path?": "将这个目录及其中的文件移动到新路径？",
+  "the folder is already there; nothing is moved": "目录已经在这里，没有移动任何文件",
   "move to…": "移动到…",
   "moving to %s waits for your answer": "移到 %s，等你确认",
   "new directory path": "新目录路径",
