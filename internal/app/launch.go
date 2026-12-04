@@ -131,6 +131,9 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 		return nil, err
 	}
 	r.Warnings = sameWarnings(append(linkWarn, r.Warnings...))
+	// A launch past a warning that may cost a save copies the newest save as the game starts,
+	// even with automatic copies off (12 §4.4).
+	p.copyAlways = launchRisks(r.Warnings, func(id string) bool { return st.List.Index(id) >= 0 })
 	r.Launch = p
 	if dryRun {
 		return r, nil

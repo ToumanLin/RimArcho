@@ -3,6 +3,7 @@ package app
 import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/scan"
+	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
 // keepUnchanged makes an Unchanged scan keep the stored fingerprint of every Mod folder whose
@@ -55,8 +56,8 @@ func (a *App) keepUnchanged(e *env.Environment, o ScanOptions, set *scanSourceSe
 	collect.Reuse = func(l scan.Location) (scan.Kept, bool) {
 		key := l.Key()
 		k, ok := kept[key]
-		if !ok || k.FP.Count == 0 || !unchanged[key] {
-			return scan.Kept{}, false
+		if !ok || k.FP.Count == 0 || !unchanged[key] || k.Decl.Stale(l.Kind == source.Official) {
+			return scan.Kept{}, false // a declaration from before GitHub #50 is read again (04 §1.5)
 		}
 		sem := scan.SemanticSet{}
 		for rel, f := range prev[key] {

@@ -416,8 +416,9 @@ func deployDuplicates(st *LoadoutState, want map[string]*store.Mod, copies []Mod
 	}
 	var out []DuplicateMove
 	for _, m := range want {
-		for _, c := range byPkg[m.PackageID] {
-			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: DeployName(m), Want: m})
+		link := DeployName(m)
+		for _, c := range byPkg[gameID(m, link)] { // the ID the game gives it under its link
+			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: link, Want: m})
 		}
 	}
 	return out

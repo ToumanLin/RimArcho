@@ -15,6 +15,14 @@ func WarningTexts(ws []app.Warning) []string {
 }
 
 func warningText(w app.Warning) string {
+	s := warningBase(w)
+	if w.SaveCopy {
+		s += "; " + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
+	}
+	return s
+}
+
+func warningBase(w app.Warning) string {
 	arg := func(i int) string {
 		if i < len(w.Args) {
 			return w.Args[i]
@@ -36,7 +44,7 @@ func warningText(w app.Warning) string {
 			return Tf("pack %s was built for %s and this game is %s: its Mods may not load, or may log errors", arg(0), arg(3), arg(4))
 		case "dlc":
 			if arg(2) != "" {
-				return Tf("pack %s needs DLC that is not installed (%s): the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone", arg(0), arg(2))
+				return Tf("pack %s needs DLC that is not installed (%s): the Mods that need it will not load", arg(0), arg(2))
 			}
 		case "mods":
 			return Tf("pack %s: a copy could not be verified (%s): the game may fail to load it", arg(0), arg(2))

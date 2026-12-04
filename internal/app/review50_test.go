@@ -27,37 +27,7 @@ func TestDerivedIDsFromAnOldLibrary(t *testing.T) {
 	e.WriteFile(filepath.Join(mods, "Solo", "About", "About.xml"), "<ModMetaData><author>Solo</author></ModMetaData>")
 	scanNow(t, e)
 	db := e.App.Store.DB
-	// what the old code stored: <author>none., no derived prefix
-	rows, err := db.Query(`SELECT id, decl_blob FROM snapshot WHERE package_id LIKE '%none.%'`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	type snap struct {
-		id   int64
-		decl scan.Decl
-	}
-	var snaps []snap
-	for rows.Next() {
-		var s snap
-		var blob string
-		if err := rows.Scan(&s.id, &blob); err != nil {
-			t.Fatal(err)
-		}
-		json.Unmarshal([]byte(blob), &s.decl)
-		snaps = append(snaps, s)
-	}
-	rows.Close()
-	if len(snaps) != 3 {
-		t.Fatalf("derived snapshots: %d", len(snaps))
-	}
-	for _, s := range snaps {
-		old := strings.ToLower(s.decl.Authors[0]) + "none."
-		s.decl.PackageID, s.decl.DerivedPrefix = old, ""
-		b, _ := json.Marshal(s.decl)
-		if _, err := db.Exec(`UPDATE snapshot SET package_id=?, decl_blob=? WHERE id=?`, old, string(b), s.id); err != nil {
-			t.Fatal(err)
-		}
-	}
+	storeOldStyle(t, e, 3)
 	envID := mustIndex(t, e).Env.ID
 	for _, k := range []string{"solonone.", "pack|old@1.0.x|unloadable|solonone."} {
 		if _, err := db.Exec(`INSERT INTO finding_ignore(environment_id, lineage_id, code, key, snapshot_id, created_at) VALUES(?, '', 'pkg.duplicate-mods', ?, 0, 0)`, envID, k); err != nil {
@@ -83,7 +53,11 @@ func TestDerivedIDsFromAnOldLibrary(t *testing.T) {
 		t.Fatalf("the old library's duplicate is not there to begin with:\n%s", out)
 	}
 
-	scanNow(t, e)
+	// the window's automatic rescan (04 §1.6) reuses unchanged folders' declarations; an
+	// old-style one is read again
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
 	if out := e.MustRun("problems", "--code", "pkg.duplicate-mods"); strings.Contains(out, "pkg.duplicate-mods") {
 		t.Fatalf("the old derived ID survived the scan:\n%s", out)
 	}
@@ -244,7 +218,7 @@ func TestPackWithoutDLCCopiesItsSave(t *testing.T) {
 	e.WriteFile(filepath.Join(dir, "userdata", "Saves", "Colony.rws"), "<savegame/>")
 	e.MustRun("config", "set", "saves.launch_copy", "off")
 	out := e.MustRun("pack", "launch", "dlcpack")
-	if !strings.Contains(out, "copies the pack's newest save") {
+	if !strings.Contains(out, "copies the newest save as the game starts") {
 		t.Fatalf("the warning does not say the save is copied:\n%s", out)
 	}
 	e.App.WaitLaunchCopies()
@@ -257,5 +231,152 @@ func TestPackWithoutDLCCopiesItsSave(t *testing.T) {
 	})
 	if !found {
 		t.Fatal("the pack's save was not copied")
+	}
+}
+
+// storeOldStyle makes the stored derived declarations what RimArcho stored before GitHub
+// #50: <author>none., no derived prefix. want is how many there are.
+func storeOldStyle(t *testing.T, e *testkit.Env, want int) {
+	t.Helper()
+	db := e.App.Store.DB
+	rows, err := db.Query(`SELECT id, decl_blob FROM snapshot WHERE package_id LIKE '%none.%'`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	type snap struct {
+		id   int64
+		decl scan.Decl
+	}
+	var snaps []snap
+	for rows.Next() {
+		var s snap
+		var blob string
+		if err := rows.Scan(&s.id, &blob); err != nil {
+			t.Fatal(err)
+		}
+		json.Unmarshal([]byte(blob), &s.decl)
+		snaps = append(snaps, s)
+	}
+	rows.Close()
+	if len(snaps) != want {
+		t.Fatalf("derived snapshots: %d", len(snaps))
+	}
+	for _, s := range snaps {
+		old := strings.ToLower(s.decl.Authors[0]) + "none."
+		s.decl.PackageID, s.decl.DerivedPrefix = old, ""
+		b, _ := json.Marshal(s.decl)
+		if _, err := db.Exec(`UPDATE snapshot SET package_id=?, decl_blob=? WHERE id=?`, old, string(b), s.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// Two Mods shared one old derived ID; a partial scan moves one, a later scan the other.
+// Neither gets what was keyed by the shared ID: the player's ignore and list entry stay
+// as they were, and the second Mod is not put in a list the player never put it in.
+func TestSharedOldIDFollowsNoMod(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	extra := filepath.Join(e.Root, "extra")
+	e.WriteFile(filepath.Join(extra, "Pair A", "About", "About.xml"), "<ModMetaData><author>Twin</author></ModMetaData>")
+	e.MustRun("folder", "add", "extra", extra)
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Pair B", "About", "About.xml"), "<ModMetaData><author>Twin</author></ModMetaData>")
+	scanNow(t, e)
+	storeOldStyle(t, e, 2)
+	db := e.App.Store.DB
+	ix := mustIndex(t, e)
+	if _, err := db.Exec(`INSERT INTO finding_ignore(environment_id, lineage_id, code, key, snapshot_id, created_at) VALUES(?, '', 'pkg.duplicate-mods', 'twinnone.', 0, 0)`, ix.Env.ID); err != nil {
+		t.Fatal(err)
+	}
+	var plan int64
+	var entries string
+	db.QueryRow(`SELECT plan_id, entries FROM workspace LIMIT 1`).Scan(&plan, &entries)
+	entries = strings.TrimSuffix(entries, "]")
+	if entries != "[" {
+		entries += ","
+	}
+	db.Exec(`UPDATE workspace SET entries=? WHERE plan_id=?`, entries+`{"m":"twinnone."}]`, plan)
+	extraID := ""
+	for _, s := range ix.Sources {
+		if s.Label == "extra" {
+			extraID = s.ID
+		}
+	}
+	if _, err := e.App.ScanWith(app.ScanOptions{Sources: []string{extraID}}); err != nil {
+		t.Fatal(err)
+	}
+	scanNow(t, e)
+	var key string
+	db.QueryRow(`SELECT key FROM finding_ignore`).Scan(&key)
+	db.QueryRow(`SELECT entries FROM workspace WHERE plan_id=?`, plan).Scan(&entries)
+	var aliases int
+	db.QueryRow(`SELECT count(*) FROM id_alias WHERE kind='package'`).Scan(&aliases)
+	if key != "twinnone." || !strings.Contains(entries, `"m":"twinnone."`) || aliases != 0 {
+		t.Fatalf("a shared old ID followed a Mod: ignore %q, list %s, aliases %d", key, entries, aliases)
+	}
+	pkgs := map[string]string{}
+	for _, m := range mustIndex(t, e).Mods {
+		pkgs[m.Rel] = m.PackageID
+	}
+	if pkgs["Pair A"] != "twinnone.pairha" || pkgs["Pair B"] != "twinnone.pairhb" {
+		t.Fatalf("IDs: %v", pkgs)
+	}
+}
+
+// A launch past a warning that may cost a save (another version standing in for a list
+// Mod) copies the newest save as the game starts, even with automatic copies off, and
+// says so (12 §4.4).
+func TestRiskyLaunchCopiesTheSave(t *testing.T) {
+	t.Parallel()
+	e := setup(t, true)
+	cmdDir := filepath.Join(e.SteamCMD, "8888")
+	e.WriteMod(cmdDir, testkit.Sample("tester.cmd", "CmdOnly"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	scanNow(t, e)
+	e.MustRun("enable", refOf(t, e, "CmdOnly", ""))
+	old := testkit.Sample("tester.cmd", "CmdOnly")
+	old.Files = map[string]string{"Defs/Old.xml": "<Defs><ThingDef><defName>O</defName></ThingDef></Defs>"}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "CmdOld"), old)
+	scanNow(t, e)
+	g, err := e.App.Env()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(g.UserDataRoot, "Saves", "Colony.rws"), "<savegame/>")
+	e.MustRun("config", "set", "saves.launch_copy", "off")
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	out := e.MustRun("launch")
+	if !strings.Contains(out, "warning: Mods/CmdOld") || !strings.Contains(out, "copies the newest save as the game starts") {
+		t.Fatalf("launch:\n%s", out)
+	}
+	e.App.WaitLaunchCopies()
+	found := false
+	filepath.WalkDir(filepath.Join(e.Home, "backups", "saves"), func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.Name() == "Colony.rws" {
+			found = true
+		}
+		return nil
+	})
+	if !found {
+		t.Fatal("the save was not copied")
+	}
+}
+
+// ignoreCode ignores the current problems with code, as I on Can it run does.
+func ignoreCode(t *testing.T, e *testkit.Env, code string) {
+	t.Helper()
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, p := range ps.List {
+		if p.Code == code {
+			e.MustRun("problems", "ignore", p.Ref)
+			n++
+		}
+	}
+	if n == 0 {
+		t.Fatalf("no %s to ignore", code)
 	}
 }

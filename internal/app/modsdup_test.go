@@ -342,6 +342,9 @@ func TestSaveMovesOtherVersion(t *testing.T) {
 	ref := pr[strings.Index(pr, "(p:")+1:]
 	ref = ref[:strings.Index(ref, ")")]
 	e.MustRun("problems", "ignore", ref)
+	if out := e.MustRun("problems", "ignored"); strings.Contains(out, "was: "+app.CodeCopyInTheWay) || !strings.Contains(out, "holds another copy of CmdOnly") {
+		t.Fatalf("Settings › ignored warnings:\n%s", out)
+	}
 	if out := e.MustRun("save"); strings.Contains(out, "warning:") {
 		t.Fatalf("an ignored warning came back:\n%s", out)
 	}

@@ -188,6 +188,7 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 			if snapID, err = insertSnapshot(tx, a.InstanceID, scanID, ob, prevSnap); err != nil {
 				return err
 			}
+			moved = append(moved, changedMove(a)...)
 			if _, err = tx.Exec(`UPDATE instance SET current_snapshot_id=? WHERE id=?`, snapID, a.InstanceID); err != nil {
 				return err
 			}

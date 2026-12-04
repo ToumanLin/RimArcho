@@ -311,6 +311,12 @@ func derivedPrefix(author, description string) string {
 	return convertToASCII(author+text) + "."
 }
 
+// Stale: a declaration stored before GitHub #50, whose packageId was derived with no name
+// instead of the folder's: a scan must read the folder again, never reuse it.
+func (d Decl) Stale(official bool) bool {
+	return !official && d.PackageIDDerived && d.PackageIDRaw == "" && d.Name == "" && d.DerivedPrefix == ""
+}
+
 // IDUnder is the packageId the game gives this Mod in a Mods/ folder named folder: the
 // declared one, or for a Mod with neither <packageId> nor <name>, the one the game derives
 // from that folder name (a _Archo_ or !ArchoPack_ link is such a folder, GitHub #50).

@@ -643,9 +643,10 @@
   "the link %s is broken: the game does not see %s": "リンク %s が壊れています：ゲームには %s が見えません",
   "the game would not load pack %s's copy of %s: the pack plays without it": "ゲームはパック %s の %s のコピーを読み込みません：パックはそれなしで動きます",
   "pack %s was built for %s and this game is %s: its Mods may not load, or may log errors": "パック %s は %s 向けに作られ、このゲームは %s です：Mod が読み込めないか、エラーを出すかもしれません",
-  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone": "パック %s には未インストールの DLC（%s）が必要です：それを必要とする Mod は読み込まれません。ゲームの起動時に RimArcho がパックの最新セーブをコピーするので、DLC なしで保存したセーブは元に戻せます",
+  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load": "パック %s には未インストールの DLC（%s）が必要です：それを必要とする Mod は読み込まれません",
   "pack %s: a copy could not be verified (%s): the game may fail to load it": "パック %s：コピーを検証できませんでした（%s）：ゲームが読み込めないかもしれません",
   "do not warn about this pack again": "このパックについて今後警告しない",
   "move into the backup library and play": "バックアップライブラリに移して遊ぶ",
-  "what a launch would go past is not known now: %s": "起動が何を越えて進むかは今はわかりません：%s"
+  "what a launch would go past is not known now: %s": "起動が何を越えて進むかは今はわかりません：%s",
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "ゲームの起動時に RimArcho が最新のセーブをコピーするので、今のセーブは元に戻せます"
 }

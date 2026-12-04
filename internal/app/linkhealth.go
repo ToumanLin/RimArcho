@@ -482,7 +482,7 @@ func (a *App) unhealthyLinkWarnings(ix *Index) ([]Warning, error) {
 		if m := ix.ByID[l.Instance]; m != nil {
 			what = m.DisplayName()
 		}
-		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what},
+		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what}, risky: true, inst: l.Instance,
 			Text: fmt.Sprintf("%s: %s; the game does not see %s", l.Path, l.Reason, what)})
 	}
 	return a.unignored(ix.Env.ID, out), nil

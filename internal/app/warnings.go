@@ -31,6 +31,31 @@ type Warning struct {
 	// WarnPackCheck (pack, part, names, pack's game, this game), WarnPackUnloadable (pack, Mod).
 	Kind string   `json:"kind"`
 	Args []string `json:"-"`
+	// SaveCopy: a launch going past this may make a save the player wants back (the game
+	// loads another version of a Mod, does not see one, or lacks DLC or the pack's game),
+	// so the newest save is copied as the game starts even with saves.launch_copy off
+	// (launchRisks, 12 §4.4). The text then says so.
+	SaveCopy bool `json:"save_copy,omitempty"`
+	risky    bool   // the kind of warning SaveCopy is for
+	inst     string // WarnLink: the Mod behind the link, when known
+}
+
+// launchSaveCopy is what a risky warning adds at launch (SaveCopy).
+const launchSaveCopy = "RimArcho copies the newest save as the game starts, so a save made now can be undone"
+
+// launchRisks marks the warnings a launch goes past that may cost a save (a broken link
+// counts when its Mod is in the list launched, inList), and reports whether any did.
+func launchRisks(ws []Warning, inList func(id string) bool) bool {
+	any := false
+	for i := range ws {
+		w := &ws[i]
+		if !w.risky || w.Kind == WarnLink && (w.inst == "" || inList == nil || !inList(w.inst)) {
+			continue
+		}
+		w.SaveCopy, any = true, true
+		w.Text += "; " + launchSaveCopy
+	}
+	return any
 }
 
 // Warning kinds (Warning.Kind).
@@ -77,7 +102,7 @@ func inTheWayWarnings(moves []DuplicateMove, fix string) []Warning {
 			continue
 		}
 		w := Warning{Code: CodeCopyInTheWay, Key: strings.ToLower(m.Want.PackageID), Lineage: m.Want.LineageID, Snap: m.Want.SnapID,
-			Kind: WarnInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Want.DisplayName()},
+			Kind: WarnInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Want.DisplayName()}, risky: true,
 			Text: fmt.Sprintf("Mods/%s holds another copy of %s: RimArcho did not link the list's copy, so the game loads Mods/%s", m.Copy.Name, m.Want.DisplayName(), m.Copy.Name)}
 		switch {
 		case m.Why != "":
@@ -175,7 +200,7 @@ func (a *App) envBrokenWarnings(st *LoadoutState) []Warning {
 		if m := st.Ix.ByID[strings.TrimPrefix(strings.ToLower(filepath.Base(l.Path)), strings.ToLower(envLinkPrefix))]; m != nil {
 			what = m.DisplayName()
 		}
-		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what},
+		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what}, risky: true, inst: l.Instance,
 			Text: fmt.Sprintf("%s: %s; the game does not see %s", l.Path, l.Reason, what)})
 	}
 	return a.unignored(st.Ix.Env.ID, out)

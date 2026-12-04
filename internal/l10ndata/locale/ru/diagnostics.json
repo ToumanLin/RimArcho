@@ -643,9 +643,10 @@
   "the link %s is broken: the game does not see %s": "ссылка %s сломана: игра не видит %s",
   "the game would not load pack %s's copy of %s: the pack plays without it": "игра не загрузит копию %[2]s из сборки %[1]s: сборка запустится без неё",
   "pack %s was built for %s and this game is %s: its Mods may not load, or may log errors": "сборка %s собрана для %s, а эта игра %s: её моды могут не загрузиться или выдавать ошибки",
-  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone": "сборке %s нужно не установленное DLC (%s): моды, которым оно нужно, не загрузятся; при запуске игры RimArcho копирует новейшее сохранение сборки, так что сохранение без DLC можно отменить",
+  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load": "сборке %s нужно не установленное DLC (%s): моды, которым оно нужно, не загрузятся",
   "pack %s: a copy could not be verified (%s): the game may fail to load it": "сборка %s: копию не удалось проверить (%s): игра может не загрузить её",
   "do not warn about this pack again": "больше не предупреждать об этой сборке",
   "move into the backup library and play": "переместить в библиотеку резервных версий и играть",
-  "what a launch would go past is not known now: %s": "сейчас неизвестно, мимо чего пройдёт запуск: %s"
+  "what a launch would go past is not known now: %s": "сейчас неизвестно, мимо чего пройдёт запуск: %s",
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "при запуске игры RimArcho копирует новейшее сохранение, так что сохранение, сделанное сейчас, можно отменить"
 }

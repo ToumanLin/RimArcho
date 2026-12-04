@@ -176,7 +176,7 @@ func packRisk(part string) string {
 	case "game":
 		return "its Mods were made for that version and may not load, or may log errors"
 	case "dlc":
-		return "the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone"
+		return "the Mods that need it will not load, and a save made without it loses that content"
 	case "mods":
 		return "the copy may be damaged or changed; the game may fail to load it"
 	}
@@ -192,7 +192,7 @@ func packCheckWarnings(pack string, c *PackCheck) []Warning {
 	for _, it := range c.Items {
 		if it.Level == finding.Error {
 			out = append(out, Warning{Code: CodePackCheck, Key: packCheckKey(c, it), Text: "pack " + pack + ": " + it.Text + ": " + packRisk(it.Part),
-				Kind: WarnPackCheck, Args: []string{pack, it.Part, strings.Join(it.Names, ", "), c.PackGame, c.Game}})
+				Kind: WarnPackCheck, Args: []string{pack, it.Part, strings.Join(it.Names, ", "), c.PackGame, c.Game}, risky: it.Part == "game" || it.Part == "dlc"})
 		}
 	}
 	return out

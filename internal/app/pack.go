@@ -998,7 +998,12 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	}
 	dir := a.packPath(name)
 	r := &PackLaunch{Pack: p, Check: check, UserData: filepath.Join(dir, "userdata"), DryRun: dryRun}
-	defer func() { r.Warnings = a.unignored(e.ID, append(warn, r.Warnings...)) }()
+	defer func() {
+		r.Warnings = a.unignored(e.ID, append(warn, r.Warnings...))
+		if r.Plan != nil { // the launch was planned: say which warnings make it copy the save
+			launchRisks(r.Warnings, nil)
+		}
+	}()
 	r.ModsConfig = env.ModsConfigPath(r.UserData)
 	copies := a.ModsCopies(st.Ix)
 	pp := planPackEntries(st, p, name, dir, copies, false)
@@ -1010,7 +1015,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 			pp = planPackEntries(st, p, name, dir, copies, true)
 			for _, m := range a.planMoves(st, copies, pp.dups) {
 				w := Warning{Code: CodeCopyInTheWay, Key: packKey(p, e.GameVersion) + "|" + strings.ToLower(m.Copy.PackageID),
-					Kind: WarnPackInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Mod, name},
+					Kind: WarnPackInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Mod, name}, risky: true,
 					Text: fmt.Sprintf("Mods/%s holds another version of %s: the game loads it, not pack %s's copy", m.Copy.Name, m.Mod, name)}
 				if m.Why == "" {
 					w.Fix = "archo pack launch " + quoteRef(name) + " --move-duplicates"
@@ -1046,9 +1051,11 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if r.Plan, err = a.gamePlan(e, r.UserData); err != nil {
 		return nil, err
 	}
-	// Without DLC the pack needs, a save made in it loses that content: its newest save is
-	// copied as the game starts even when automatic copies are off (10 §3).
-	r.Plan.copyAlways = full.MissingDLC()
+	// Without DLC the pack needs, on another game version, or with another version of a Mod
+	// standing in, a save made in it may lose content: its newest save is copied as the game
+	// starts even when automatic copies are off (10 §3, 12 §4.4).
+	risks := a.unignored(e.ID, append(append([]Warning(nil), warn...), r.Warnings...))
+	r.Plan.copyAlways = launchRisks(risks, nil) || full.MissingDLC()
 	settings := a.packSettings(st, p, reg, pp.useLocal, r.UserData)
 	// The pack's own settings (10 §3 step 4): written once per revision, missing files only.
 	folderOf := pp.folderOf(p, reg)
@@ -1147,11 +1154,7 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 				pp.dups = append(pp.dups, DuplicateMove{Copy: c, For: fmt.Sprintf("pack %s's copy of %s", name, pe.Name), Pack: name, Mod: pe.Name, Link: link})
 			}
 			if keep {
-				// the first by name without case, as NTFS lists Mods/ and the game registers it
-				sort.Slice(player, func(i, j int) bool {
-					a, b := strings.ToLower(player[i].Name), strings.ToLower(player[j].Name)
-					return a < b || a == b && player[i].Name < player[j].Name
-				})
+				sortStandIns(player)
 				if player[0].Mod != nil {
 					pp.useLocal[pe.Folder] = player[0].Mod
 				} else {
@@ -1163,6 +1166,15 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 		}
 	}
 	return pp
+}
+
+// sortStandIns orders the folders that could stand in for a pack's copy: the first by name
+// without case, as NTFS lists Mods/ and the game registers it.
+func sortStandIns(player []ModsCopy) {
+	sort.Slice(player, func(i, j int) bool {
+		a, b := strings.ToLower(player[i].Name), strings.ToLower(player[j].Name)
+		return a < b || a == b && player[i].Name < player[j].Name
+	})
 }
 
 // linkPackCopy plans the link to the pack's copy of pe and its candidate.
