@@ -643,8 +643,9 @@
   "the link %s is broken: the game does not see %s": "链接 %s 坏了：游戏看不到 %s",
   "the game would not load pack %s's copy of %s: the pack plays without it": "游戏不会加载整合包 %s 里的 %s：整合包不带它运行",
   "pack %s was built for %s and this game is %s: its Mods may not load, or may log errors": "整合包 %s 是为 %s 打的，这个游戏是 %s：其中的 Mod 可能加载不了，或者报错",
-  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load": "整合包 %s 需要没装的 DLC（%s）：需要它的 Mod 不会加载",
+  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone": "整合包 %s 需要没装的 DLC（%s）：需要它的 Mod 不会加载；游戏启动时 RimArcho 会先备份整合包最新的存档，没有 DLC 时存的档可以撤回",
   "pack %s: a copy could not be verified (%s): the game may fail to load it": "整合包 %s：有副本无法校验（%s）：游戏可能加载不了它",
   "do not warn about this pack again": "不再提醒这个整合包",
-  "move into the backup library and play": "移入备份库并开玩"
+  "move into the backup library and play": "移入备份库并开玩",
+  "what a launch would go past is not known now: %s": "现在不知道启动会越过哪些提醒：%s"
 }

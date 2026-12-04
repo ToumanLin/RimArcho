@@ -69,6 +69,13 @@ func TestBuildPackPageCheck(t *testing.T) {
 	if pg.Warns || pg.Check.Blocked() {
 		t.Fatalf("ignored, still warns: %+v", pg.Check)
 	}
+	// A game running: the launch's dry run cannot run, and the page says so instead of
+	// showing no warnings.
+	view.SetLang("en")
+	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
+	if pg, err = view.BuildPackPage(e.App, p.Name); err != nil || !strings.Contains(pg.Unchecked, "not known now") {
+		t.Fatalf("a running game: %+v %v", pg, err)
+	}
 }
 
 func TestPackPageEntryIdentitySurvivesReordering(t *testing.T) {

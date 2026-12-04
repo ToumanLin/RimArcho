@@ -275,6 +275,9 @@ type PackPage struct {
 	// Moves: the folders in the way that can move into the lock library first (10 §3), for
 	// "move into the backup library and play": the first fix of a version in the way.
 	Moves []string `json:"moves,omitempty"`
+	// Unchecked: why what a launch would go past is not known now (a game running, say):
+	// the page says so rather than showing no warnings.
+	Unchecked string `json:"unchecked,omitempty"`
 }
 
 // BuildPackPage reads a pack for its page.
@@ -313,9 +316,11 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 			}
 		}
 		pg.Warns = pg.Warns || len(pg.Warnings) > 0
-	}
-	if r, err := a.LaunchPackWith(p.Name, true, true); err == nil && len(r.Moved) > 0 {
-		pg.Moves = MoveLines(&app.DuplicatesError{Moves: r.Moved})
+		if r, err := a.LaunchPackWith(p.Name, true, true); err == nil && len(r.Moved) > 0 {
+			pg.Moves = MoveLines(&app.DuplicatesError{Moves: r.Moved})
+		}
+	} else {
+		pg.Unchecked = Tf("what a launch would go past is not known now: %s", Text(err.Error()))
 	}
 	carried := 0
 	for _, e := range p.Entries {

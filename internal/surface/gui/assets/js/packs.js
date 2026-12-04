@@ -146,6 +146,8 @@ export async function pack(name) {
     }));
     w.querySelector(".page-head").after(note);
   }
+  // a dry run that could not run (a game is running): say so, not "no warnings"
+  if (P.unchecked) w.querySelector(".page-head").after(el("p", "muted note", P.unchecked));
   const sec = el("section", "sec");
   const heading = el("h2", "label", T("the mods, in load order"));
   heading.id = "pack-mods-heading";

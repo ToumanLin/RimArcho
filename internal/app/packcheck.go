@@ -27,9 +27,20 @@ type PackCheck struct {
 	Items    []PackCheckItem `json:"items"`
 	PackGame string          `json:"packGame"`
 	Game     string          `json:"game"`
+	key      string          // packKey: what its items' ignores are keyed under
 }
 
 func (c *PackCheck) Blocked() bool { return len(c.Errors()) != 0 }
+
+// MissingDLC: the pack needs DLC this game does not have.
+func (c *PackCheck) MissingDLC() bool {
+	for _, it := range c.Items {
+		if it.Part == "dlc" && it.Level == finding.Error {
+			return true
+		}
+	}
+	return false
+}
 
 func (c *PackCheck) Errors() []string {
 	var texts []string
@@ -54,14 +65,14 @@ func installedOfficial(mods []*store.Mod) []*store.Mod {
 }
 
 func (a *App) CheckPack(p *Pack, e *env.Environment, problems []PackProblem) *PackCheck {
-	c := &PackCheck{PackGame: p.Game}
+	c := &PackCheck{PackGame: p.Game, key: packKey(p, "")}
 	add := func(part, level, text string, names []string) {
 		c.Items = append(c.Items, PackCheckItem{Part: part, Level: level, Text: text, Names: names})
 	}
 	if e == nil {
 		add("game", finding.Info, "no game selected", nil)
 	} else {
-		c.Game = e.GameVersion
+		c.Game, c.key = e.GameVersion, packKey(p, e.GameVersion)
 		pv, gv := env.ParseVersion(p.Game), env.ParseVersion(e.GameVersion)
 		same, known := pv.SameBuild(gv)
 		switch {
@@ -147,9 +158,16 @@ func (c *PackCheck) missingMods(entries []PackEntry) {
 // past it with a warning (09 §2, 10 §3); the player may ignore it for the pack.
 const CodePackCheck = "pack.check"
 
-// packCheckKey keys an item's ignore: the pack, the part and what it says (English).
-func packCheckKey(pack string, it PackCheckItem) string {
-	return "pack|" + strings.ToLower(pack) + "|" + it.Part + "|" + it.Text
+// packKey starts the keys of a pack's ignores: pack|<name>@<build>, where the build is the
+// pack's creation time and revision and the game's version, so an ignore holds until the
+// pack or the game changes (16 §2.5).
+func packKey(p *Pack, game string) string {
+	return fmt.Sprintf("pack|%s@%d.%d.%s", strings.ToLower(p.Name), p.Created.Unix(), p.Revision, strings.ToLower(game))
+}
+
+// packCheckKey keys an item's ignore: the pack's key, the part and what it says (English).
+func packCheckKey(c *PackCheck, it PackCheckItem) string {
+	return c.key + "|" + it.Part + "|" + it.Text
 }
 
 // packRisk says plainly what may go wrong when a pack launches past a check item.
@@ -158,7 +176,7 @@ func packRisk(part string) string {
 	case "game":
 		return "its Mods were made for that version and may not load, or may log errors"
 	case "dlc":
-		return "the Mods that need it will not load, and saves made with it may lose content"
+		return "the Mods that need it will not load; RimArcho copies the pack's newest save as the game starts, so a save made without it can be undone"
 	case "mods":
 		return "the copy may be damaged or changed; the game may fail to load it"
 	}
@@ -173,7 +191,7 @@ func packCheckWarnings(pack string, c *PackCheck) []Warning {
 	}
 	for _, it := range c.Items {
 		if it.Level == finding.Error {
-			out = append(out, Warning{Code: CodePackCheck, Key: packCheckKey(pack, it), Text: "pack " + pack + ": " + it.Text + ": " + packRisk(it.Part),
+			out = append(out, Warning{Code: CodePackCheck, Key: packCheckKey(c, it), Text: "pack " + pack + ": " + it.Text + ": " + packRisk(it.Part),
 				Kind: WarnPackCheck, Args: []string{pack, it.Part, strings.Join(it.Names, ", "), c.PackGame, c.Game}})
 		}
 	}
@@ -200,7 +218,7 @@ func (a *App) PackCheckUnignored(pack string, c *PackCheck) *PackCheck {
 	out := *c
 	out.Items = nil
 	for _, it := range c.Items {
-		if (it.Level == finding.Error || it.Level == finding.Warning) && gone[packCheckKey(pack, it)] {
+		if (it.Level == finding.Error || it.Level == finding.Warning) && gone[packCheckKey(c, it)] {
 			continue
 		}
 		out.Items = append(out.Items, it)
@@ -224,15 +242,20 @@ func (a *App) IgnorePackCheck(pack string) (int, error) {
 		return 0, errors.New("no Game Config is selected")
 	}
 	var rows []*store.Ignore
-	for _, it := range a.PackCheckUnignored(pack, a.CheckPack(p, e, nil)).Items {
+	c := a.PackCheckUnignored(pack, a.CheckPack(p, e, nil))
+	for _, it := range c.Items {
 		if it.Level == finding.Error || it.Level == finding.Warning {
-			rows = append(rows, &store.Ignore{Code: CodePackCheck, Key: packCheckKey(pack, it), CreatedAt: a.Now()})
+			rows = append(rows, &store.Ignore{Code: CodePackCheck, Key: packCheckKey(c, it), CreatedAt: a.Now()})
 		}
 	}
 	// and what a launch of it would warn about besides (a version in the way, a copy the
-	// game would not load, a broken game link), read from a dry run
+	// game would not load), read from a dry run. A broken game link is not the pack's: it is
+	// ignored on Can it run, for every launch, not here.
 	if r, err := a.launchPackWith(nil, pack, true, false); err == nil && r != nil {
 		for _, w := range r.Warnings {
+			if w.Kind == WarnLink {
+				continue
+			}
 			if !slices.ContainsFunc(rows, func(g *store.Ignore) bool { return g.Code == w.Code && g.Key == w.Key }) {
 				rows = append(rows, &store.Ignore{LineageID: w.Lineage, SnapshotID: w.Snap, Code: w.Code, Key: w.Key, CreatedAt: a.Now()})
 			}

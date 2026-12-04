@@ -130,6 +130,9 @@ type PackEntry struct {
 	SHA256          string `json:"sha256,omitempty"`
 	WorkshopUpdated int64  `json:"workshop_updated,omitempty"`
 	GitHead         string `json:"git_head,omitempty"` // observed fingerprint, not Git subscription provenance
+	// NamedByFolder: the Mod has neither <packageId> nor <name>, so the game derives its ID
+	// from the folder it sees, the pack's link (scan.Decl.IDUnder, GitHub #50).
+	NamedByFolder bool `json:"named_by_folder,omitempty"`
 }
 
 // PacksDir is where packs are kept: config pack.dir, else <local>/packs (17 §3). Homes from
@@ -190,13 +193,11 @@ func (a *App) ReadPack(name string) (*Pack, error) {
 	return &p, nil
 }
 
-// aliasPack follows IDs merged by migration or an identity answer (04 §2.4): the
+// aliasPack follows IDs merged by migration or an identity answer (04 §2.4), and derived
+// packageIds that a newer derivation corrected (GitHub #50, id_alias kind 'package'): the
 // file on disk is not rewritten.
 func (a *App) aliasPack(p *Pack) {
-	al, err := a.Store.IDAliases()
-	if err != nil || len(al) == 0 {
-		return
-	}
+	al, _ := a.Store.IDAliases()
 	for i := range p.Entries {
 		pe := &p.Entries[i]
 		if n := al[pe.Instance]; n != "" {
@@ -204,6 +205,16 @@ func (a *App) aliasPack(p *Pack) {
 		}
 		if n := al[pe.Lineage]; n != "" {
 			pe.Lineage = n
+		}
+		if pe.Official {
+			continue
+		}
+		// Before 1.1.9 a Mod with no <name> got an ID ending in "." (GitHub #50).
+		if strings.HasSuffix(pe.PackageID, ".") {
+			pe.NamedByFolder = true
+		}
+		if n := al[strings.ToLower(pe.PackageID)]; n != "" {
+			pe.PackageID, pe.NamedByFolder = n, true
 		}
 	}
 }
@@ -434,7 +445,7 @@ func packEntryOf(m *store.Mod) PackEntry {
 	if m.Kind == source.Official {
 		return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Official: true}
 	}
-	return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Lineage: m.LineageID, Instance: m.ID, WorkshopID: m.WorkshopID(), Hash: hex.EncodeToString(m.SnapHash), WorkshopUpdated: m.ACFTimeUpdated, GitHead: m.GitHead}
+	return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Lineage: m.LineageID, Instance: m.ID, WorkshopID: m.WorkshopID(), Hash: hex.EncodeToString(m.SnapHash), WorkshopUpdated: m.ACFTimeUpdated, GitHead: m.GitHead, NamedByFolder: namedByFolder(m)}
 }
 
 // Measure sizes each mod's copy, finds the folders that cannot be read and the free
@@ -974,7 +985,8 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	}
 	// What the check finds goes with the launch as warnings, not a refusal (09 §2): the pack
 	// plays in its own userdata, and the player decides (10 §3).
-	check := a.PackCheckUnignored(name, a.CheckPack(p, e, nil))
+	full := a.CheckPack(p, e, nil)
+	check := a.PackCheckUnignored(name, full)
 	warn, err := a.unhealthyLinkWarnings(st.Ix)
 	if err != nil {
 		return nil, err
@@ -997,7 +1009,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 			// and the launch says so instead of stopping.
 			pp = planPackEntries(st, p, name, dir, copies, true)
 			for _, m := range a.planMoves(st, copies, pp.dups) {
-				w := Warning{Code: CodeCopyInTheWay, Key: "pack|" + strings.ToLower(name) + "|" + strings.ToLower(m.Copy.PackageID),
+				w := Warning{Code: CodeCopyInTheWay, Key: packKey(p, e.GameVersion) + "|" + strings.ToLower(m.Copy.PackageID),
 					Kind: WarnPackInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Mod, name},
 					Text: fmt.Sprintf("Mods/%s holds another version of %s: the game loads it, not pack %s's copy", m.Copy.Name, m.Mod, name)}
 				if m.Why == "" {
@@ -1034,6 +1046,9 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if r.Plan, err = a.gamePlan(e, r.UserData); err != nil {
 		return nil, err
 	}
+	// Without DLC the pack needs, a save made in it loses that content: its newest save is
+	// copied as the game starts even when automatic copies are off (10 §3).
+	r.Plan.copyAlways = full.MissingDLC()
 	settings := a.packSettings(st, p, reg, pp.useLocal, r.UserData)
 	// The pack's own settings (10 §3 step 4): written once per revision, missing files only.
 	folderOf := pp.folderOf(p, reg)
@@ -1081,6 +1096,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 
 // packLaunchPlan is how a pack's Mods meet what Mods/ already holds.
 type packLaunchPlan struct {
+	key        string // packKey: what the launch's pack warnings are keyed under
 	cands      []loadout.Candidate
 	want       map[string]string     // link name (lower) → target
 	useLocal   map[string]*store.Mod // pack folder → the player's copy that stands in
@@ -1104,7 +1120,7 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 	for _, c := range copies {
 		byPkg[c.PackageID] = append(byPkg[c.PackageID], c)
 	}
-	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]bool{}, name: name}
+	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]bool{}, name: name, key: packKey(p, st.Ix.Env.GameVersion)}
 	for _, pe := range p.Entries {
 		if pe.Official {
 			continue
@@ -1131,7 +1147,11 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 				pp.dups = append(pp.dups, DuplicateMove{Copy: c, For: fmt.Sprintf("pack %s's copy of %s", name, pe.Name), Pack: name, Mod: pe.Name, Link: link})
 			}
 			if keep {
-				sort.Slice(player, func(i, j int) bool { return player[i].Name < player[j].Name })
+				// the first by name without case, as NTFS lists Mods/ and the game registers it
+				sort.Slice(player, func(i, j int) bool {
+					a, b := strings.ToLower(player[i].Name), strings.ToLower(player[j].Name)
+					return a < b || a == b && player[i].Name < player[j].Name
+				})
 				if player[0].Mod != nil {
 					pp.useLocal[pe.Folder] = player[0].Mod
 				} else {
@@ -1148,8 +1168,13 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 // linkPackCopy plans the link to the pack's copy of pe and its candidate.
 func (pp *packLaunchPlan) linkPackCopy(name, dir string, pe PackEntry) {
 	link := packLinkName(name, pe.Folder)
-	pp.want[strings.ToLower(link)] = filepath.Join(dir, "mods", pe.Folder)
-	pp.cands = append(pp.cands, loadout.Candidate{ID: "pack:" + pe.Folder, PackageID: pe.PackageID, Kind: source.Local, Folder: link})
+	copyDir := filepath.Join(dir, "mods", pe.Folder)
+	pp.want[strings.ToLower(link)] = copyDir
+	pkg := pe.PackageID
+	if pe.NamedByFolder { // the game names it after the link (GitHub #50)
+		pkg = scan.ReadDecl(copyDir, false).IDUnder(link)
+	}
+	pp.cands = append(pp.cands, loadout.Candidate{ID: "pack:" + pe.Folder, PackageID: pkg, Kind: source.Local, Folder: link})
 }
 
 // tokens lists the pack's ModsConfig.xml entries in r; a pack copy the game would not load
@@ -1174,7 +1199,7 @@ func (pp *packLaunchPlan) tokens(p *Pack, reg *loadout.Registry, r *PackLaunch) 
 		if !reg.Loadable(id) {
 			// Left out and said (09 §2): the rest of the pack still plays.
 			pp.skip[pe.Folder] = true
-			r.Warnings = append(r.Warnings, Warning{Code: CodePackCheck, Key: "pack|" + strings.ToLower(pp.name) + "|unloadable|" + strings.ToLower(pe.PackageID),
+			r.Warnings = append(r.Warnings, Warning{Code: CodePackCheck, Key: pp.key + "|unloadable|" + strings.ToLower(pe.PackageID),
 				Kind: WarnPackUnloadable, Args: []string{pp.name, pe.Name},
 				Text: fmt.Sprintf("the game would not load the pack's copy of %s: the pack plays without it, and Mods that need it may fail", pe.Name)})
 			continue

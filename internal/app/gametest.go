@@ -192,8 +192,17 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if err != nil {
 		return nil, err
 	}
-	if len(links) > 0 {
-		return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: links, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
+	// Only an unfinished operation in RimArcho's own link record stops a run; other broken
+	// links are listed and the run goes on without their Mods (09 §2 "Warnings, not
+	// refusals"), unless the player ignored them.
+	ignored := a.IgnoredLinks()
+	for _, l := range links {
+		if l.Code == CodeLinkRecovery {
+			return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
+		}
+		if !ignored[l.Code+"|"+env.PathKey(l.Path)] && !a.droppedPackLink(l) {
+			c.links = append(c.links, l)
+		}
 	}
 	base := filepath.Join(a.Home, "tests", e.ID)
 	c.data = filepath.Join(base, "userdata")
@@ -282,6 +291,9 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		release()
 	}
 	r, errs := a.reportTestRun(ctx, c, raw)
+	if r != nil {
+		r.Links = c.links
+	}
 	return r, errors.Join(append([]error{runErr, unlinkErr}, errs...)...)
 }
 
@@ -360,6 +372,7 @@ type testRunSetup struct {
 	st      *LoadoutState
 	o       TestRunOptions // with a save run's default ticks
 	save    *TestRunSave
+	links   []*GameLink // broken links in Mods/ the run went past (09 §2)
 	probe   *probeSetup
 	data    string // the run's user data folder
 	runs    string

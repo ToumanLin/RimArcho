@@ -28,9 +28,13 @@ type Dependency struct {
 // Decl is the normalised declaration of a mod: About.xml, PublishedFileId.txt and
 // LoadFolders.xml (04 §1.3). It is stored as snapshot.decl_blob for the analysis layer.
 type Decl struct {
-	PackageIDRaw      string   `json:"package_id_raw,omitempty"`
-	PackageID         string   `json:"package_id,omitempty"` // lower case
-	PackageIDDerived  bool     `json:"package_id_derived,omitempty"`
+	PackageIDRaw     string `json:"package_id_raw,omitempty"`
+	PackageID        string `json:"package_id,omitempty"` // lower case
+	PackageIDDerived bool   `json:"package_id_derived,omitempty"`
+	// DerivedPrefix: for a derived packageId named after its folder (no <name>), the part
+	// before the folder name, so IDUnder can give the ID the game derives under another
+	// folder name (a link in Mods/).
+	DerivedPrefix     string   `json:"derived_prefix,omitempty"`
 	Name              string   `json:"name,omitempty"`
 	Authors           []string `json:"authors,omitempty"`
 	ModVersion        string   `json:"mod_version,omitempty"`
@@ -217,6 +221,7 @@ func readDecl(dir string, official, workshop bool) Decl {
 				if workshop {
 					name = "Workshop mod " + folder
 				}
+				d.DerivedPrefix = derivedPrefix(author, description)
 			}
 			d.PackageID = strings.ToLower(DerivePackageID(author, name, description))
 		}
@@ -288,12 +293,26 @@ func splitAuthors(s string) []string {
 // <packageId> (game 1.7.4982): ConvertToASCII(author + hash3(description)) + "." +
 // ConvertToASCII(name). The result is marked as inferred.
 func DerivePackageID(author, name, description string) string {
+	return derivedPrefix(author, description) + convertToASCII(name)
+}
+
+func derivedPrefix(author, description string) string {
 	text := "none"
 	if description != "" {
 		h := strings.ReplaceAll(strconv.Itoa(int(stableStringHash(description))), "-", "")
 		text = h[:min(3, len(h))]
 	}
-	return convertToASCII(author+text) + "." + convertToASCII(name)
+	return convertToASCII(author+text) + "."
+}
+
+// IDUnder is the packageId the game gives this Mod in a Mods/ folder named folder: the
+// declared one, or for a Mod with neither <packageId> nor <name>, the one the game derives
+// from that folder name (a _Archo_ or !ArchoPack_ link is such a folder, GitHub #50).
+func (d Decl) IDUnder(folder string) string {
+	if d.DerivedPrefix == "" || folder == "" {
+		return d.PackageID
+	}
+	return strings.ToLower(d.DerivedPrefix + convertToASCII(folder))
 }
 
 // stableStringHash is Verse.GenText.StableStringHash over UTF-16 code units with int32 wrap.

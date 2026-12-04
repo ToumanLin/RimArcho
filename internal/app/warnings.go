@@ -2,8 +2,10 @@ package app
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 )
 
@@ -144,6 +146,52 @@ func (a *App) IgnoredLinks() map[string]bool {
 		if strings.HasPrefix(g.Code, "mods.link-") && g.LineageID == "" {
 			out[g.Code+"|"+g.Key] = true
 		}
+	}
+	return out
+}
+
+// envBrokenWarnings are the broken _Archo_env_ links a write went past (planLinks), as the
+// link check words and keys them, so Can it run's ignore of one silences it here too.
+func (a *App) envBrokenWarnings(st *LoadoutState) []Warning {
+	if len(st.envBroken) == 0 {
+		return nil
+	}
+	broken := map[string]bool{}
+	for _, l := range st.envBroken {
+		broken[strings.ToLower(filepath.Base(l.Path))] = true
+	}
+	var out []Warning
+	ws, err := a.unhealthyLinkWarnings(st.Ix)
+	for _, w := range ws {
+		if len(w.Args) > 0 && broken[strings.ToLower(filepath.Base(w.Args[0]))] {
+			out = append(out, w)
+		}
+	}
+	if err == nil {
+		return out
+	}
+	for _, l := range st.envBroken { // the check failed: say it as planLinks saw it
+		what := "the Mod behind it"
+		if m := st.Ix.ByID[strings.TrimPrefix(strings.ToLower(filepath.Base(l.Path)), strings.ToLower(envLinkPrefix))]; m != nil {
+			what = m.DisplayName()
+		}
+		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what},
+			Text: fmt.Sprintf("%s: %s; the game does not see %s", l.Path, l.Reason, what)})
+	}
+	return a.unignored(st.Ix.Env.ID, out)
+}
+
+// sameWarnings drops a warning whose code and key an earlier one has.
+func sameWarnings(ws []Warning) []Warning {
+	seen := map[string]bool{}
+	out := ws[:0:0]
+	for _, w := range ws {
+		k := w.Code + "|" + w.Key
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, w)
 	}
 	return out
 }

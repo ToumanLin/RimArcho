@@ -58,30 +58,12 @@ func (a *App) Problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 	if err != nil || ps.State == nil {
 		return ps, err
 	}
-	// What Mods/ holds now (09 §3, 10 §3): a pack's links left there, and two folders of one
-	// packageId, which the game reports as an error.
 	ix := ps.State.Ix
-	dups := ModsDuplicates(a.ModsCopies(ix))
-	var extra []*finding.Finding
-	ps.GameLinks, err = a.InspectGameLinks()
+	extra, links, err := a.modsFindings(ps.State)
 	if err != nil {
 		return nil, err
 	}
-	for _, l := range ps.GameLinks {
-		if l.Code != "" {
-			extra = append(extra, l.Finding())
-		}
-	}
-	if l := a.LeftPackLinks(ix); l != nil {
-		for _, d := range dups {
-			if d.onlyPacks() {
-				l.Duplicates = append(l.Duplicates, d)
-			}
-		}
-		extra = append(extra, l.Finding())
-	}
-	extra = append(extra, a.duplicateFindings(ps.State, dups)...)
-	extra = append(extra, a.copyInTheWayFindings(ps.State, a.ModsCopies(ix))...)
+	ps.GameLinks = links
 	if len(extra) > 0 {
 		c := *ps
 		c.List = append([]*Problem{}, ps.List...)
@@ -114,6 +96,37 @@ func (a *App) Problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 		ps = &c
 	}
 	return ps, nil
+}
+
+// modsFindings are what Mods/ holds now (09 §3, 10 §3): broken game links, a pack's links
+// left there, two folders of one packageId (which the game reports as an error), and plain
+// folders in the way of the list's links. They are made apart from the cached problem set,
+// so Problems adds them and Settings › ignored warnings reads them (ignoredClaims).
+func (a *App) modsFindings(st *LoadoutState) ([]*finding.Finding, []*GameLink, error) {
+	ix := st.Ix
+	copies := a.ModsCopies(ix)
+	dups := ModsDuplicates(copies)
+	var extra []*finding.Finding
+	links, err := a.InspectGameLinks()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, l := range links {
+		if l.Code != "" {
+			extra = append(extra, l.Finding())
+		}
+	}
+	if l := a.LeftPackLinks(ix); l != nil {
+		for _, d := range dups {
+			if d.onlyPacks() {
+				l.Duplicates = append(l.Duplicates, d)
+			}
+		}
+		extra = append(extra, l.Finding())
+	}
+	extra = append(extra, a.duplicateFindings(st, dups)...)
+	extra = append(extra, a.copyInTheWayFindings(st, copies)...)
+	return extra, links, nil
 }
 
 func sevRank(s string) int {
