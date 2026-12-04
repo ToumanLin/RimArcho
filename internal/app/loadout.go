@@ -67,6 +67,9 @@ type LoadoutState struct {
 	// envBroken: broken _Archo_env_ links planLinks left as they are (09 §3 "Warnings, not
 	// refusals"); the write warns that the game does not see their Mods.
 	envBroken []GameLink
+	// gone: list Mods whose folder went since the last scan; planLinks links nothing for
+	// them and the write warns (09 §2).
+	gone []*store.Mod
 }
 
 // readList is a stored list as this game reads it: another game's Core, DLCs and Mods/
@@ -251,7 +254,7 @@ func (a *App) Loadout() (*LoadoutState, error) {
 		c.op = nil
 		c.leaveOut = nil
 		c.inTheWay = nil
-		c.envBroken = nil
+		c.envBroken, c.gone = nil, nil
 		c.MM = a.GameVersion
 		c.Notices = nil
 		c.List = c.List.Clone()
@@ -1258,14 +1261,14 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		return nil, err
 	}
 	var moved []DuplicateMove
-	warn := a.envBrokenWarnings(st)
+	warn := a.brokenLinkWarnings(st)
 	if len(dups) > 0 {
 		d, err := a.writeDuplicates(st, copies, dups, dryRun, launch, move)
 		if d.done || err != nil {
 			return d.r, err
 		}
 		moved, mods, links = d.moved, d.mods, d.links
-		warn = append(a.envBrokenWarnings(st), d.warn...)
+		warn = append(a.brokenLinkWarnings(st), d.warn...)
 	}
 	// A credit handoff projects the file already in the game, keeping unrelated
 	// pending edits, links and the selected plan intact. Only the old copy's managed

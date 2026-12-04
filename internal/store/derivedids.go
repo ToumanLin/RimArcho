@@ -123,7 +123,19 @@ func derivedHolders(tx *sql.Tx, old string, moved []derivedMove) (map[string]boo
 		ids = append(ids, id)
 	}
 	sort.Strings(ids)
-	_, err := tx.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)`, key, mustJSON(ids))
+	// once no snapshot holds the old ID, no later scan can move a Mod off it: nothing to
+	// remember (each query is a scan of snapshot, about 0.1 ms on 1,356 Mods, and runs only
+	// for a move, once per Mod: no index)
+	var left int
+	if err := tx.QueryRow(`SELECT count(*) FROM snapshot WHERE package_id=?`, old).Scan(&left); err != nil {
+		return nil, err
+	}
+	var err error
+	if left == 0 {
+		_, err = tx.Exec(`DELETE FROM meta WHERE key=?`, key)
+	} else {
+		_, err = tx.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES(?, ?)`, key, mustJSON(ids))
+	}
 	return holders, err
 }
 

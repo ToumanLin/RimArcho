@@ -648,5 +648,6 @@
   "do not warn about this pack again": "이 팩에 대해 다시 경고하지 않기",
   "move into the backup library and play": "백업 라이브러리로 옮기고 플레이",
   "what a launch would go past is not known now: %s": "지금은 실행이 무엇을 넘어갈지 알 수 없습니다: %s",
-  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "게임이 시작될 때 RimArcho 가 최신 저장을 복사하므로, 지금 한 저장은 되돌릴 수 있습니다"
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "게임이 시작될 때 RimArcho 가 최신 저장을 복사하므로, 지금 한 저장은 되돌릴 수 있습니다",
+  "%s is gone: the game does not see %s": "%s 이(가) 없어졌습니다: 게임에서 %s 이(가) 보이지 않습니다"
 }

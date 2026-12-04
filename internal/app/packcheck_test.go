@@ -87,8 +87,13 @@ func TestCheckPack(t *testing.T) {
 				if w.Code != app.CodePackCheck || (tc.dlc && !strings.Contains(w.Text, "Biotech")) || !strings.Contains(w.Text, "may") && !strings.Contains(w.Text, "will not load") {
 					t.Fatalf("warning: %+v", launch.Warnings)
 				}
-				if out := e.MustRun("pack", "launch", base.Name, "--dry-run"); !strings.Contains(out, "warning: pack "+base.Name) {
+				out := e.MustRun("pack", "launch", base.Name, "--dry-run")
+				if !strings.Contains(out, "warning: pack "+base.Name) {
 					t.Fatalf("CLI warning:\n%s", out)
+				}
+				// another game version or missing DLC: the launch copies the save first (12 §4.4)
+				if (tc.name == "different-game" || tc.dlc) && !strings.Contains(out, "copies the newest save as the game starts") {
+					t.Fatalf("no save copy for %s:\n%s", tc.name, out)
 				}
 				e.MustRun("pack", "ignore", base.Name)
 				if out := e.MustRun("pack", "launch", base.Name, "--dry-run"); strings.Contains(out, "warning:") {

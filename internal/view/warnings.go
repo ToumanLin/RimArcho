@@ -36,6 +36,8 @@ func warningBase(w app.Warning) string {
 		return Tf("%s holds another version of %s: the game loads it, not pack %s's copy", arg(0), arg(1), arg(2))
 	case app.WarnLink:
 		return Tf("the link %s is broken: the game does not see %s", arg(0), arg(1))
+	case app.WarnGone:
+		return Tf("%s is gone: the game does not see %s", arg(0), arg(1))
 	case app.WarnPackUnloadable:
 		return Tf("the game would not load pack %s's copy of %s: the pack plays without it", arg(0), arg(1))
 	case app.WarnPackCheck:

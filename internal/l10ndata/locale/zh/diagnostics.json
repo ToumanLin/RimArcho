@@ -648,5 +648,6 @@
   "do not warn about this pack again": "不再提醒这个整合包",
   "move into the backup library and play": "移入备份库并开玩",
   "what a launch would go past is not known now: %s": "现在不知道启动会越过哪些提醒：%s",
-  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "游戏启动时 RimArcho 会备份最新的存档，现在存的档可以撤回"
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "游戏启动时 RimArcho 会备份最新的存档，现在存的档可以撤回",
+  "%s is gone: the game does not see %s": "%s 不见了：游戏看不到 %s"
 }

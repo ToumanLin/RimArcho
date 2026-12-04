@@ -277,7 +277,17 @@ func deployWant(st *LoadoutState) map[string]*store.Mod {
 func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []DuplicateMove, error) {
 	mods := modsDir(st.Ix)
 	want := deployWant(st)
-	st.envBroken = nil
+	st.envBroken, st.gone = nil, nil
+	goneLink := map[string]bool{}
+	for key, m := range want {
+		// a list Mod whose folder went since the last scan: nothing to link, its link (if
+		// any) is left as it is, and the write warns (09 §2 "Warnings, not refusals")
+		if !dirExists(m.RealPath) {
+			st.gone = append(st.gone, m)
+			goneLink[key] = true
+			delete(want, key)
+		}
+	}
 	keep := map[string]*store.Mod{} // Workshop links a running game may use (save only)
 	if st.keepWorkshopLinks {
 		for _, m := range st.workshopMods() {
@@ -329,6 +339,9 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 				return "", nil, nil, copiedLinkError(p)
 			}
 			return "", nil, nil, fmt.Errorf("%s starts with %s but is not a link; RimArcho does not touch it (rename or remove it yourself)", p, DeployPrefix)
+		}
+		if goneLink[strings.ToLower(name)] {
+			continue
 		}
 		m := want[strings.ToLower(name)]
 		if m != nil && sameDir(p, m.RealPath) {

@@ -63,7 +63,7 @@ func TestPackLaunchNoDuplicates(t *testing.T) {
 	e.WriteFile(filepath.Join(e.Game, "Mods", "_2888837973_", "Defs", "New.xml"), "<Defs><ThingDef><defName>N</defName></ThingDef></Defs>")
 	scanNow(t, e)
 	out, code := e.Run("pack", "launch", "Test pack")
-	if code != 0 || !strings.Contains(out, "warning: Mods/_2888837973_ holds another version of Kawaii Hair") || !strings.Contains(out, `fix: archo pack launch "Test pack" --move-duplicates`) {
+	if code != 0 || !strings.Contains(out, "warning: Mods/_2888837973_ holds another version of Kawaii Hair") || !strings.Contains(out, `fix: archo pack launch "Test pack" --move-duplicates`) || !strings.Contains(out, "copies the newest save as the game starts") {
 		t.Fatalf("a changed local copy: exit %d\n%s", code, out)
 	}
 	if ls := packLinksIn(t, e); len(ls) != 0 {

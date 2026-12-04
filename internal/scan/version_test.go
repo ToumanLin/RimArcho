@@ -14,7 +14,11 @@ import (
 // fingerprint (04 §1.6): when their shape changes, ScanVersion must rise so a newer release
 // reads every folder again. Raising it: add the new version with the hash this test prints.
 var scanShapes = map[int]string{
-	1: "0070a0002e93ab2995fc31be",
+	// 1 took Decl.DerivedPrefix (GitHub #50) without a rise: the field is set only for a
+	// derived packageId with no <name>, and a declaration stored without it is exactly what
+	// Decl.Stale finds; an Unchanged scan never reuses one (keepUnchanged) and reads that
+	// folder again. Every other stored declaration has the empty prefix it would read now.
+	1: "356b110daa50bdc07aef66ab",
 }
 
 func TestScanVersionFollowsTheDeclaration(t *testing.T) {

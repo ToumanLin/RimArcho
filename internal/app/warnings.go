@@ -63,6 +63,7 @@ const (
 	WarnInTheWay       = "in-the-way"
 	WarnPackInTheWay   = "pack-in-the-way"
 	WarnLink           = "link"
+	WarnGone           = "gone" // a list Mod's folder went since the last scan
 	WarnPackCheck      = "pack-check"
 	WarnPackUnloadable = "pack-unloadable"
 )
@@ -175,23 +176,40 @@ func (a *App) IgnoredLinks() map[string]bool {
 	return out
 }
 
-// envBrokenWarnings are the broken _Archo_env_ links a write went past (planLinks), as the
-// link check words and keys them, so Can it run's ignore of one silences it here too.
-func (a *App) envBrokenWarnings(st *LoadoutState) []Warning {
-	if len(st.envBroken) == 0 {
+// brokenLinkWarnings are the broken _Archo_env_ links and the gone list Mods a write went
+// past (planLinks), as the link check words and keys them, so Can it run's ignore of one
+// silences it here too.
+func (a *App) brokenLinkWarnings(st *LoadoutState) []Warning {
+	if len(st.envBroken) == 0 && len(st.gone) == 0 {
 		return nil
 	}
 	broken := map[string]bool{}
 	for _, l := range st.envBroken {
 		broken[strings.ToLower(filepath.Base(l.Path))] = true
 	}
+	for _, m := range st.gone {
+		broken[strings.ToLower(DeployName(m))] = true
+	}
 	var out []Warning
 	ws, err := a.unhealthyLinkWarnings(st.Ix)
+	said := map[string]bool{}
 	for _, w := range ws {
 		if len(w.Args) > 0 && broken[strings.ToLower(filepath.Base(w.Args[0]))] {
 			out = append(out, w)
+			said[strings.ToLower(filepath.Base(w.Args[0]))] = true
 		}
 	}
+	// a gone Mod with no broken link to say it: its own warning
+	var own []Warning
+	for _, m := range st.gone {
+		if said[strings.ToLower(DeployName(m))] {
+			continue
+		}
+		own = append(own, Warning{Code: CodeLinkDangling, Key: env.PathKey(filepath.Join(modsDir(st.Ix), DeployName(m))), Fix: "archo scan",
+			Kind: WarnGone, Args: []string{m.RealPath, m.DisplayName()}, risky: true, inst: m.ID,
+			Text: fmt.Sprintf("%s is gone: RimArcho links nothing for %s, and the game does not see it", m.RealPath, m.DisplayName())})
+	}
+	out = append(out, a.unignored(st.Ix.Env.ID, own)...)
 	if err == nil {
 		return out
 	}

@@ -648,5 +648,6 @@
   "do not warn about this pack again": "このパックについて今後警告しない",
   "move into the backup library and play": "バックアップライブラリに移して遊ぶ",
   "what a launch would go past is not known now: %s": "起動が何を越えて進むかは今はわかりません：%s",
-  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "ゲームの起動時に RimArcho が最新のセーブをコピーするので、今のセーブは元に戻せます"
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "ゲームの起動時に RimArcho が最新のセーブをコピーするので、今のセーブは元に戻せます",
+  "%s is gone: the game does not see %s": "%s がありません：ゲームには %s が見えません"
 }

@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/scan"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -305,7 +306,13 @@ func TestSharedOldIDFollowsNoMod(t *testing.T) {
 	if _, err := e.App.ScanWith(app.ScanOptions{Sources: []string{extraID}}); err != nil {
 		t.Fatal(err)
 	}
+	if e.App.Store.Meta("derived-held:twinnone.") == "" {
+		t.Fatal("the first Mod moved off the shared ID is not remembered")
+	}
 	scanNow(t, e)
+	if v := e.App.Store.Meta("derived-held:twinnone."); v != "" {
+		t.Fatalf("nothing holds the old ID any more, yet its record stays: %s", v)
+	}
 	var key string
 	db.QueryRow(`SELECT key FROM finding_ignore`).Scan(&key)
 	db.QueryRow(`SELECT entries FROM workspace WHERE plan_id=?`, plan).Scan(&entries)
@@ -378,5 +385,170 @@ func ignoreCode(t *testing.T, e *testkit.Env, code string) {
 	}
 	if n == 0 {
 		t.Fatalf("no %s to ignore", code)
+	}
+}
+
+// A list Mod's folder deleted after the last scan: the launch goes on without it, names
+// the Mod and the fix, and copies the newest save first (09 §2, 12 §4.4), where it once
+// failed on the link it could not make.
+func TestGoneListModIsAWarning(t *testing.T) {
+	t.Parallel()
+	e, target, _ := linkHealthEnv(t)
+	e.MustRun("enable", "pkg:health.known")
+	e.MustRun("save")
+	g, err := e.App.Env()
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(filepath.Join(g.UserDataRoot, "Saves", "Colony.rws"), "<savegame/>")
+	e.MustRun("config", "set", "saves.launch_copy", "off")
+	if err := os.RemoveAll(target); err != nil {
+		t.Fatal(err)
+	}
+	out, code := e.Run("launch")
+	if code != 0 || !strings.Contains(out, "warning:") || !strings.Contains(out, "Known") || !strings.Contains(out, "fix: archo") || !strings.Contains(out, "copies the newest save") {
+		t.Fatalf("launch: exit %d\n%s", code, out)
+	}
+	e.App.WaitLaunchCopies()
+	found := false
+	filepath.WalkDir(filepath.Join(e.Home, "backups", "saves"), func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.Name() == "Colony.rws" {
+			found = true
+		}
+		return nil
+	})
+	if !found {
+		t.Fatal("the save was not copied")
+	}
+	// never linked: the Mod's own warning
+	e2, target2, _ := linkHealthEnv(t)
+	e2.MustRun("enable", "pkg:health.known")
+	os.RemoveAll(target2)
+	if out, code := e2.Run("save"); code != 0 || !strings.Contains(out, "is gone: RimArcho links nothing for Known") || !strings.Contains(out, "fix: archo scan") {
+		t.Fatalf("save: exit %d\n%s", code, out)
+	}
+}
+
+// planPackEntries itself picks the stand-in by name without case: "a2" before "B1", which
+// a byte order would reverse (10 §3).
+func TestPackStandInIsCaseBlind(t *testing.T) {
+	t.Parallel()
+	e := dupEnv(t)
+	mods := filepath.Join(e.Game, "Mods")
+	os.RemoveAll(filepath.Join(mods, "_2888837973_"))
+	for _, n := range []string{"B1", "a2"} {
+		v := testkit.Sample("hair.Kawaii", "Kawaii Hair")
+		v.Files = map[string]string{"Defs/" + n + ".xml": "<Defs><ThingDef><defName>" + n + "</defName></ThingDef></Defs>"}
+		e.WriteMod(filepath.Join(mods, n), v)
+	}
+	scanNow(t, e)
+	p, err := e.App.ReadPack("Test pack")
+	if err != nil {
+		t.Fatal(err)
+	}
+	folder := ""
+	for _, pe := range p.Entries {
+		if strings.EqualFold(pe.PackageID, "hair.kawaii") {
+			folder = pe.Folder
+		}
+	}
+	if got, err := e.App.StandInFor("Test pack", folder); err != nil || got != "a2" {
+		t.Fatalf("stand-in %q %v", got, err)
+	}
+}
+
+// A Mod whose content changed in the scan that corrects its old derived ID follows the
+// correction too (changedMove); a row already under the new key wins and the old one goes;
+// version mutes and their times follow; a launch record's fingerprint follows its list.
+func TestDerivedRemapDetails(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	solo := filepath.Join(e.Game, "Mods", "Solo")
+	e.WriteFile(filepath.Join(solo, "About", "About.xml"), "<ModMetaData><author>Solo</author></ModMetaData>")
+	scanNow(t, e)
+	storeOldStyle(t, e, 1)
+	db := e.App.Store.DB
+	envID := mustIndex(t, e).Env.ID
+	for _, k := range []string{"solonone.", "solonone.solo"} {
+		db.Exec(`INSERT INTO finding_ignore(environment_id, lineage_id, code, key, snapshot_id, created_at) VALUES(?, '', 'pkg.duplicate-mods', ?, 0, 0)`, envID, k)
+	}
+	db.Exec(`INSERT INTO finding_ignore(environment_id, lineage_id, code, key, snapshot_id, created_at) VALUES(?, '', 'mod.unsupported', 'solonone.', 0, 0)`, envID)
+	db.Exec(`INSERT INTO version_mute(package_id, game_mm) VALUES('solonone.', '1.6'), ('solonone.solo', '1.6'), ('solonone.', '1.5')`)
+	db.Exec(`INSERT OR REPLACE INTO meta(key, value) VALUES('version_mute.at', '{"1.5|solonone.":7}')`)
+	var plan int64
+	var entries string
+	db.QueryRow(`SELECT plan_id, entries FROM workspace LIMIT 1`).Scan(&plan, &entries)
+	entries = strings.TrimSuffix(entries, "]")
+	if entries != "[" {
+		entries += ","
+	}
+	entries += `{"m":"solonone."}]`
+	db.Exec(`UPDATE workspace SET entries=? WHERE plan_id=?`, entries, plan)
+	fp := store.EntriesFingerprint(entries)
+	db.Exec(`INSERT INTO launch(environment_id, started_at, method, command, plan_id, fingerprint) VALUES(?, 1, 'direct', 'x', ?, ?)`, envID, plan, fp)
+	// the content changes in the same scan as the correction
+	e.WriteFile(filepath.Join(solo, "Defs", "New.xml"), "<Defs><ThingDef><defName>N</defName></ThingDef></Defs>")
+	scanNow(t, e)
+
+	var keys []string
+	rows, _ := db.Query(`SELECT code||' '||key FROM finding_ignore ORDER BY code, key`)
+	for rows.Next() {
+		var k string
+		rows.Scan(&k)
+		keys = append(keys, k)
+	}
+	rows.Close()
+	if strings.Join(keys, ", ") != "mod.unsupported solonone.solo, pkg.duplicate-mods solonone.solo" {
+		t.Fatalf("ignores: %v", keys)
+	}
+	var mutes []string
+	rows, _ = db.Query(`SELECT package_id||' '||game_mm FROM version_mute ORDER BY 1`)
+	for rows.Next() {
+		var k string
+		rows.Scan(&k)
+		mutes = append(mutes, k)
+	}
+	rows.Close()
+	if strings.Join(mutes, ", ") != "solonone.solo 1.5, solonone.solo 1.6" {
+		t.Fatalf("mutes: %v", mutes)
+	}
+	if at := e.App.Store.Meta("version_mute.at"); at != `{"1.5|solonone.solo":7}` {
+		t.Fatalf("mute times: %s", at)
+	}
+	db.QueryRow(`SELECT entries FROM workspace WHERE plan_id=?`, plan).Scan(&entries)
+	var now string
+	db.QueryRow(`SELECT fingerprint FROM launch WHERE plan_id=?`, plan).Scan(&now)
+	if strings.Contains(entries, `"m":"solonone."`) || now != store.EntriesFingerprint(entries) || now == fp {
+		t.Fatalf("list %s, launch fingerprint %s (was %s)", entries, now, fp)
+	}
+}
+
+// A Mod with no <packageId> and no <name>, linked by RimArcho, collides with a Mods/
+// folder holding the ID the game gives it under its link: the save goes on with the
+// in-the-way warning, never linking it beside that folder (deployDuplicates by gameID).
+func TestNamelessModInTheWayByItsLinkID(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	extra := filepath.Join(e.Root, "extra")
+	e.WriteFile(filepath.Join(extra, "Nameless", "About", "About.xml"), "<ModMetaData><author>Maker</author></ModMetaData>")
+	e.MustRun("folder", "add", "extra", extra)
+	scanNow(t, e)
+	var id string
+	for _, m := range mustIndex(t, e).Mods {
+		if m.Rel == "Nameless" {
+			id = m.ID
+		}
+	}
+	link := app.DeployName(mustIndex(t, e).ByID[id])
+	gameID := strings.ToLower(scan.DerivePackageID("Maker", link, ""))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Squatter"), testkit.Sample(gameID, "Squatter"))
+	scanNow(t, e)
+	e.MustRun("enable", "#"+id)
+	out, code := e.Run("save")
+	if code != 0 || !strings.Contains(out, "warning: Mods/Squatter") {
+		t.Fatalf("save: exit %d\n%s", code, out)
+	}
+	if _, err := os.Lstat(filepath.Join(e.Game, "Mods", link)); err == nil {
+		t.Fatal("linked beside the folder with its ID")
 	}
 }

@@ -648,5 +648,6 @@
   "do not warn about this pack again": "больше не предупреждать об этой сборке",
   "move into the backup library and play": "переместить в библиотеку резервных версий и играть",
   "what a launch would go past is not known now: %s": "сейчас неизвестно, мимо чего пройдёт запуск: %s",
-  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "при запуске игры RimArcho копирует новейшее сохранение, так что сохранение, сделанное сейчас, можно отменить"
+  "RimArcho copies the newest save as the game starts, so a save made now can be undone": "при запуске игры RimArcho копирует новейшее сохранение, так что сохранение, сделанное сейчас, можно отменить",
+  "%s is gone: the game does not see %s": "%s больше нет: игра не видит %s"
 }
