@@ -123,6 +123,7 @@ func RefreshMemory(a *app.App, st *app.LoadoutState, old *Needs) *Needs {
 	c := a.CachedMemoryAssessment(st)
 	n.Memory = &c
 	n.Items = append(n.Items, MemoryNeed(c, st.Plan.ID))
+	playersChoice(n.Items, a.DismissedNeeds()) // a severe shortage's I (16 §2.4)
 	sort.SliceStable(n.Items, func(i, j int) bool {
 		if n.Items[i].Section != n.Items[j].Section {
 			return n.Items[i].Section < n.Items[j].Section

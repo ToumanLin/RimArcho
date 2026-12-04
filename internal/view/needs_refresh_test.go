@@ -30,6 +30,7 @@ func TestRefreshDirectoriesReplacesCheckFailure(t *testing.T) {
 	if got := failed(n); got != 1 {
 		t.Fatalf("after two failed checks: %d items", got)
 	}
+	requireChoice(t, n) // a refreshed item keeps its I (16 §2.4)
 	if _, err := db.Exec(`ALTER TABLE environment_away RENAME TO environment`); err != nil {
 		t.Fatal(err)
 	}

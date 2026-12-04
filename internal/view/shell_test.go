@@ -32,7 +32,7 @@ func shellEnv(t *testing.T) (*testkit.Env, *view.Board, *view.Needs) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return e, b, view.BuildNeeds(e.App, b.St, ps)
+	return e, b, checkedNeeds(t, e.App, b.St, ps)
 }
 
 func TestNavAndPath(t *testing.T) {

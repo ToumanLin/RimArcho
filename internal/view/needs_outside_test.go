@@ -19,7 +19,7 @@ func needsOf(t *testing.T, e *testkit.Env) *view.Needs {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return view.BuildNeeds(e.App, b.St, ps)
+	return checkedNeeds(t, e.App, b.St, ps)
 }
 
 // GitHub #10 part b: entries Steam is still downloading are a warning of their own, "still
@@ -57,7 +57,7 @@ func TestDownloadingEntriesAreNotMissing(t *testing.T) {
 	e.Unsubscribe("3002")
 	for _, it := range needsOf(t, e).Items {
 		if strings.Contains(it.Text, "still downloading") {
-			if it.Text != "Chess is still downloading in Steam" || len(it.Actions) != 2 || it.Actions[1].Kind != view.ActDisable {
+			if it.Text != "Chess is still downloading in Steam" || len(it.Actions) != 3 || it.Actions[1].Kind != view.ActDisable || it.Actions[2].Kind != view.ActIgnore {
 				t.Fatalf("one downloading: %+v", it)
 			}
 			return

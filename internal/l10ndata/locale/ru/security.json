@@ -50,5 +50,7 @@
   "%s uses the network when the game starts": "%s использует сеть при запуске игры",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "прочитано из его файлов до того, как игра его запустит; большинство модов, которые так делают, проверяют обновления или используют онлайн-сервис",
   "blockchain lookups": "запросы к блокчейну",
-  "%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it": "%s нельзя игнорировать: мод в списке известных вредоносных (его вредность подтверждена); отключите или удалите его"
+  "%s is on the known-bad list: others have confirmed it is harmful. Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.": "%s в списке известных вредоносных: другие подтвердили, что он вреден. Игнорирование убирает предупреждение и вопрос при запуске, пока мод не изменится; безопасным мод от этого не станет.",
+  "%s is on the known-bad list: others have confirmed it is harmful (%s). Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.": "%s в списке известных вредоносных: другие подтвердили, что он вреден (%s). Игнорирование убирает предупреждение и вопрос при запуске, пока мод не изменится; безопасным мод от этого не станет.",
+  "press I again to ignore a Mod on the known-bad list": "нажмите I ещё раз, чтобы игнорировать мод из списка известных вредоносных"
 }

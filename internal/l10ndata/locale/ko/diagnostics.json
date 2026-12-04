@@ -625,5 +625,9 @@
   "%d more errors: the game log lists every error of the run": "오류 %d개 더 있음: 게임 로그에 이번 실행의 모든 오류가 나열됩니다",
   "%s makes %s and %s work together": "%s 덕분에 %s와 %s를 함께 쓸 수 있어요",
   "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "둘 중 하나가 호환되지 않는다고 선언하지만, %s가 둘 다 필요로 하거나 둘 다 뒤에 로드돼요. 둘을 함께 쓰게 하려고 만든 모드라서 할 일은 없어요.",
-  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith, 그리고 둘 다 지정한 모드의 About.xml"
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith, 그리고 둘 다 지정한 모드의 About.xml",
+  "hide it until it changes": "바뀔 때까지 숨기기",
+  "hidden until it changes": "숨김. 바뀌면 다시 표시됨",
+  "show it again": "다시 표시",
+  "shown again": "다시 표시함"
 }

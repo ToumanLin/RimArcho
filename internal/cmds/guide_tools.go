@@ -183,7 +183,7 @@ Example: manage_rules {"action": "add", "kind": "after", "a": "#76gh", "b": "pkg
   r:1 added
     r:1  after  L#gpto B  L#u2mx Harmony  needs its patches
   next:`},
-	{"ignore_problem", `Ignore a problem (ref = p:<hex> from list_problems) so it leaves the default lists and counts until the files of its mod change; undo=true stops ignoring it. Use when the player has looked at a problem and decided it is fine (a known-harmless warning, a deliberate override) — ask them first, never just to make a list look clean. A Mod on the known-bad list (security.known-bad) cannot be ignored: the call fails; disable or remove the Mod instead. list_problems ignored=true lists what is ignored. Writes RimArcho's database only.
+	{"ignore_problem", `Ignore a problem (ref = p:<hex> from list_problems) so it leaves the default lists and counts until the files of its mod change; undo=true stops ignoring it. Use when the player has looked at a problem and decided it is fine (a known-harmless warning, a deliberate override) — ask them first, never just to make a list look clean. Ignoring a Mod on the known-bad list (security.known-bad) works, but tell the player first that others have confirmed it harmful and that ignoring does not make it safe. list_problems ignored=true lists what is ignored. Writes RimArcho's database only.
 Example: ignore_problem {"ref": "p:c86d19"}
   ignored p:c86d19 mod.hidden
     #z3bw Alone is hidden from the game (About.xml renamed, probably by another mod manager)

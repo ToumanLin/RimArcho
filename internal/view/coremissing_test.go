@@ -47,13 +47,13 @@ func TestListWithoutCore(t *testing.T) {
 		t.Fatal(err)
 	}
 	var item *view.Need
-	for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 		if it.Title == "Core is not in the list" {
 			item = &it
 		}
 	}
 	if item == nil || !item.Counted || item.Status != view.StatusErr || item.Section != view.SectionStart ||
-		len(item.Actions) != 1 || item.Actions[0].Kind != view.ActSort {
+		len(item.Actions) != 2 || item.Actions[0].Kind != view.ActSort || item.Actions[1].Kind != view.ActIgnore {
 		t.Fatalf("item %+v", item)
 	}
 

@@ -66,7 +66,7 @@ func TestPhaseGroupsAndLogSeparators(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ns := view.BuildNeeds(e.App, ps.State, ps)
+	ns := checkedNeeds(t, e.App, ps.State, ps)
 	var phases []string
 	for _, n := range ns.Items {
 		if n.Phase != "" {

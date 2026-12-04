@@ -27,7 +27,7 @@ func TestGameNotAllowedNeed(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		n := view.BuildNeeds(e.App, b.St, ps)
+		n := checkedNeeds(t, e.App, b.St, ps)
 		for i := range n.Items {
 			if strings.Contains(n.Items[i].Text, "the game now is") {
 				return &n.Items[i]
@@ -41,7 +41,7 @@ func TestGameNotAllowedNeed(t *testing.T) {
 	e.MustRun("plan", "versions", "default", "1.4-1.5")
 	it := find()
 	if it == nil || it.Text != "default allows 1.4–1.5; the game now is 1.6" || it.Section != view.SectionOf(view.GroupConfirm) || !it.Counted ||
-		len(it.Actions) != 2 || it.Actions[0].Kind != view.ActAddVersion || it.Actions[1].Kind != view.ActManageLists {
+		len(it.Actions) != 3 || it.Actions[0].Kind != view.ActAddVersion || it.Actions[1].Kind != view.ActManageLists || it.Actions[2].Kind != view.ActDismiss {
 		t.Fatalf("item: %+v", it)
 	}
 	done, err := view.Do(e.App, it.Actions[0], 0)

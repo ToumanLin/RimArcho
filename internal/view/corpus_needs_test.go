@@ -46,7 +46,7 @@ func TestCorpusNeeds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	find := func(sub string) *view.Need {
 		for i := range n.Items {
 			if strings.Contains(n.Items[i].Text, sub) {

@@ -20,7 +20,7 @@ func launchHint(items []Need) *LaunchHint {
 		n := 0
 		for i := range items {
 			it := &items[i]
-			if it.code != c.Code || !it.Counted || !BreakGroup(it.Group) {
+			if it.code != c.Code || !it.Counted && !it.Dismissed || !BreakGroup(it.Group) { // a dismissed item still asks
 				continue
 			}
 			if first == nil {

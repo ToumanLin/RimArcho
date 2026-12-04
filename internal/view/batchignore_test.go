@@ -64,7 +64,7 @@ func TestIgnoreMergedDependency(t *testing.T) {
 		t.Fatal(err)
 	}
 	var action view.Action
-	for _, item := range view.BuildNeeds(e.App, ps.State, ps).Items {
+	for _, item := range checkedNeeds(t, e.App, ps.State, ps).Items {
 		for _, candidate := range item.Actions {
 			if candidate.Kind == view.ActIgnore && len(candidate.Refs) > len(action.Refs) {
 				action = candidate

@@ -511,6 +511,10 @@ func problemIgnoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	d, root := render.New("ignored " + p.Ref + " " + p.Code)
 	root.Add(expand(ix, p.Claim, p.SubjectInstance()))
 	root.KV("until", "the mod changes (ignores are kept per lineage and expire when its files change)")
+	if p.Code == app.CodeSecurityKnownBad {
+		// the player's choice (16 §2.4), said plainly: the list's verdict stands
+		root.KV("note", "this Mod is on the known-bad list: others have confirmed it is harmful; ignoring it stops the warning and the launch's question, it does not make the Mod safe")
+	}
 	d.AddNext("archo problems unignore " + p.Ref)
 	return d, nil
 }

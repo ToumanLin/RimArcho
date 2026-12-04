@@ -49,7 +49,7 @@ func TestDirectorySettingsAndWarning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, st, ps)
+	n := checkedNeeds(t, e.App, st, ps)
 	var id string
 	for _, it := range n.Items {
 		for _, act := range it.Actions {
@@ -70,7 +70,7 @@ func TestDirectorySettingsAndWarning(t *testing.T) {
 	if err := e.App.SetDirectory(id, moved); err != nil {
 		t.Fatal(err)
 	}
-	n = view.BuildNeeds(e.App, st, ps)
+	n = checkedNeeds(t, e.App, st, ps)
 	for _, it := range n.Items {
 		for _, act := range it.Actions {
 			if act.Kind == view.ActLocateDirectory && act.Refs[0] == id {

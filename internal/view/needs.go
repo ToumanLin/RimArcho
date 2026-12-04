@@ -75,6 +75,8 @@ const (
 	ActTexClean        = "textures-clean" // Refs: delete the DDS RimArcho wrote (confirm first)
 	ActAddVersion      = "add-version"    // Refs[0]: the list's name, Refs[1]: a game version to allow (07 §1.6)
 	ActManageLists     = "manage-lists"   // the list management page (16 §2.17); Argv: the CLI's view of it
+	ActDismiss         = "dismiss"        // Refs: item IDs; hidden on Can it run until the item changes (16 §2.4)
+	ActUndismiss       = "undismiss"      // Refs: item IDs; shown and counted again
 )
 
 // Option is one choice of a choose-disable action.
@@ -137,6 +139,9 @@ type Need struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	Actions  []Action  `json:"actions"`
 	Counted  bool      `json:"counted"` // in the top bar's number; false for the folded stale log
+	// Dismissed: the player dismissed it (ActDismiss, 16 §2.4): shown under worth knowing,
+	// not counted on the page; the launch's question and the row marks still have it.
+	Dismissed bool `json:"dismissed,omitempty"`
 	// Logged: the last run showed it: a may-cause-errors item its errors moved to handle
 	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
@@ -424,12 +429,14 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 				n.Items[i].Section = SectionHint
 			}
 		}
+		offerChoice(&n.Items[i]) // before fill, which lets the item's problems go
 		names.fill(&n.Items[i])
 		identifyNeed(&n.Items[i])
 		n.Items[i].DataMod = dataMod(st, &n.Items[i])
 	}
 	n.Items = promoteLogged(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	mergeIntoSort(n.Items)
+	playersChoice(n.Items, a.DismissedNeeds())
 	currentLinksFirst(n.Items, st.Ix.Env.GameRoot)
 	sort.SliceStable(n.Items, func(i, j int) bool {
 		if n.Items[i].Section != n.Items[j].Section {
@@ -498,8 +505,8 @@ func indexNeeds(n *Needs) {
 	// Count actionable problems; also retain uncounted corpus hints on rows (16 §5).
 	for _, it := range n.Items {
 		// (and what may cause errors: a Mod's row keeps its version or replacement mark)
-		if !it.Counted && it.Status != StatusHint && it.Section != SectionErrors {
-			continue
+		if !it.Counted && !it.Dismissed && it.Status != StatusHint && it.Section != SectionErrors {
+			continue // (a dismissed item keeps its row marks, 16 §2.4)
 		}
 		// Hidden mods are housekeeping, not something that stops the game: they are listed
 		// on the page but not counted in the sidebar's number (16 §2.1). The last run's
@@ -892,6 +899,8 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		if err = ignoreProblems(a, act); err != nil {
 			return "", err
 		}
+	case ActDismiss, ActUndismiss:
+		err = a.SetNeedsDismissed(act.Refs, act.Kind == ActDismiss)
 	case ActVersionMute, ActVersionUnmute:
 		err = a.SetVersionMute(act.Refs, act.GameVersion, act.Kind == ActVersionMute)
 	case ActUnlinkPacks:

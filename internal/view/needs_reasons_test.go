@@ -27,7 +27,7 @@ func TestRowIconsHaveReasons(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	if len(n.Status) == 0 {
 		t.Fatalf("no row icons: %+v", n.Items)
 	}

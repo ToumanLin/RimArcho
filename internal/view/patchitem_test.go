@@ -44,7 +44,7 @@ func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		n := view.BuildNeeds(e.App, ps.State, ps)
+		n := checkedNeeds(t, e.App, ps.State, ps)
 		id := ""
 		for _, m := range ps.State.Ix.Mods {
 			if m.PackageID == "tester.stale" {
@@ -108,7 +108,7 @@ func TestPatchesThatFindNothingFoldForManyMods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, ps.State, ps)
+	n := checkedNeeds(t, e.App, ps.State, ps)
 	var items []view.Need
 	for _, it := range n.Items {
 		if it.Kind == "patch.no-match" {
@@ -154,7 +154,7 @@ func TestPatchTargetLoadedOnlyWithAnotherMod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, ps.State, ps).Items {
 		if strings.Contains(it.Text, "Prog") {
 			if !strings.Contains(it.Text, "part of Prog does not take effect without Props") || !strings.Contains(it.Why, "load only when Props is enabled") {
 				t.Fatalf("item: %q / %q", it.Text, it.Why)
@@ -202,7 +202,7 @@ file: %s
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, ps.State, ps)
+	n := checkedNeeds(t, e.App, ps.State, ps)
 	for _, it := range n.Items {
 		if it.Kind != "patch.no-match" {
 			continue
@@ -251,7 +251,7 @@ func TestLoggedPatchFailureCanBeIgnored(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return view.BuildNeeds(e.App, ps.State, ps)
+		return checkedNeeds(t, e.App, ps.State, ps)
 	}
 	item := func(n *view.Needs) *view.Need {
 		for i := range n.Items {

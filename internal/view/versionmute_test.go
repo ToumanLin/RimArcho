@@ -27,7 +27,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return view.BuildNeeds(e.App, ps.State, ps), ps
+		return checkedNeeds(t, e.App, ps.State, ps), ps
 	}
 	n, ps := build()
 	var merged *view.Need
@@ -222,7 +222,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := json.Marshal(view.BuildNeeds(e.App, ps.State, ps))
+	data, err := json.Marshal(checkedNeeds(t, e.App, ps.State, ps))
 	if err != nil || strings.Contains(string(data), `"entries":`) || strings.Contains(string(data), `"rows":`) {
 		t.Fatalf("eager panel payload: %s %v", data, err)
 	}

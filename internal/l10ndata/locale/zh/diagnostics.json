@@ -625,5 +625,9 @@
   "%d more errors: the game log lists every error of the run": "还有 %d 条报错：游戏日志列出本次运行的每一条报错",
   "%s makes %s and %s work together": "%s 让 %s 和 %s 可以一起用",
   "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "其中一个声明了不兼容，但 %s 依赖或排在这两个之后：它就是为了让两者一起用而做的。不用处理。",
-  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith，以及同时列出两者的 Mod 的 About.xml"
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith，以及同时列出两者的 Mod 的 About.xml",
+  "hide it until it changes": "隐藏，直到它有变化",
+  "hidden until it changes": "已隐藏；有变化时会重新显示",
+  "show it again": "重新显示",
+  "shown again": "已重新显示"
 }
