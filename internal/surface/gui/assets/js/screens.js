@@ -1315,7 +1315,7 @@ async function runAction(it, act, here = false) {
       try { await api.OpenURL(act.url); say("ok", act.done); } catch (e) { say("fail", errText(e)); }
       return;
     case "locate-directory":
-      return directoryPrompt({ id: act.refs[0], label: it.title || act.label, path: act.lines?.[0] || "" }, false, async () => { await ui.reload(); needs(true); });
+      return directoryPrompt({ id: act.refs[0], label: it.title || act.label, path: act.lines?.[0] || "", configs: act.lines?.slice(1) }, false, async () => { await ui.reload(); needs(true); });
     case "problem":
       return pop.problem(act.problem, (fix) => runAction(it, fix), actionWrite);
     case "game-log":
@@ -2306,7 +2306,8 @@ export async function checkDirectories() {
   for (const d of missing) {
     const row = el("div", "set");
     const left = el("div", "l");
-    const choose = () => directoryPrompt(d, false, async () => { await ui.reload(); checkDirectories(); });
+    // cancelling a confirmation goes back to this panel, with the folders still to locate
+    const choose = () => directoryPrompt(d, false, async () => { await ui.reload(); checkDirectories(); }, () => checkDirectories());
     left.append(el("div", "name", d.label), editablePath(copyablePath(el("div", "sub", d.path), d.path), choose));
     row.append(left, button(T("locate"), "", choose));
     body.append(row);
@@ -2314,17 +2315,24 @@ export async function checkDirectories() {
   pop.panel(T("some directories need their new location"), body, T("skip for now"), () => {});
 }
 
-function directoryPrompt(d, moving, after) {
+// back: where a cancelled confirmation returns (the startup panel); null stays closed.
+function directoryPrompt(d, moving, after, back = null) {
   const popup = S.popup;
   return chooseLocalPath(d.path, async selected => {
     if (!moving) {
-      try {
-        const lines = await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
-        if (S.popup === popup) pop.close();
-        say("ok", lines?.[0] || T("done"));
-        if (after) await after();
-      } catch (e) { say("fail", errText(e)); }
-      return;
+      const set = async () => {
+        try {
+          const lines = await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
+          if (S.popup === popup) pop.close();
+          say("ok", lines?.[0] || T("done"));
+          if (after) await after();
+        } catch (e) { say("fail", errText(e)); }
+      };
+      // A game folder several Game Configs share moves for all of them: say which (03 §6).
+      if ((d.configs?.length || 0) > 1) {
+        return pop.confirm(d.label, [T("every Game Config on this game folder moves with it:"), d.configs.join(", "), d.path + " → " + selected], T("locate"), set, "apply", back);
+      }
+      return set();
     }
     // Moving chooses where the folder goes: an empty folder becomes it, any other gets it
     // inside under its own name (16 §2.14); then the preview and confirmation.
@@ -2357,7 +2365,7 @@ function directoryPrompt(d, moving, after) {
 function settingPathPicker(row, it, again) {
   if (it.edit !== "directory" && it.edit !== "path") return;
   const choose = it.edit === "directory"
-    ? () => directoryPrompt({ id: it.directory, label: it.label, path: it.value }, false, async () => { await ui.reload(); again(); })
+    ? () => directoryPrompt({ id: it.directory, label: it.label, path: it.value, configs: it.configs }, false, async () => { await ui.reload(); again(); })
     : () => chooseLocalPath(it.editValue ?? it.value ?? "", value => applyPathSetting(it, value, again), { file: !!it.file });
   editablePath(row.querySelector(".setting-value"), choose, !!it.file);
   if (it.file) editablePath(row.querySelector(".setting-note"), choose, true);
@@ -2459,7 +2467,7 @@ function renderGroupRows(card, g, again, ids) {
       // The source library's size and its own actions take a second line (.dir-more).
       row.classList.add("dir-row");
       const value = settingValue(el("span", "muted setting-value"), it);
-      const d = { id: it.directory, label: it.label, path: it.value };
+      const d = { id: it.directory, label: it.label, path: it.value, configs: it.configs };
       const after = async () => { await ui.reload(); again(); };
       const btns = el("span", "dir-btns");
       const locate = button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting");

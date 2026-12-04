@@ -86,3 +86,28 @@ test("the tag bar makes a new tag when there are no tags at all", async () => {
   }
   assert.deepEqual(fails, []);
 });
+
+// Review of finding 1: cancelling the "every Game Config moves with it" confirmation goes back
+// to the startup panel (onCancel); its go button does not.
+test("a confirmation's onCancel runs on cancel, not on go", async () => {
+  const app = new Element("div"), popup = new Element("div");
+  app.id = "app"; popup.id = "popup"; app.append(popup);
+  const S = {};
+  const pop = await loadModules("./popups.js", {
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n },
+    "./state.js": { S, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), el: (t, c, x) => new Element(t, c, x), api: {}, Tf: s => s, errText: String, say() {} },
+    "./command-panel.js": { buildCommandPanel() {} },
+  }, { document: { activeElement: null }, setTimeout: (f) => f() });
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  let back = 0, went = 0;
+  const buttons = () => popup.querySelectorAll("button");
+  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  buttons().find(b => b.className !== "go").onclick();
+  assert.equal(back, 1, "cancel goes back");
+  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  buttons().find(b => b.className === "go").onclick();
+  await new Promise(r => setImmediate(r));
+  assert.equal(back, 1, "go does not go back");
+  assert.equal(went, 1);
+});

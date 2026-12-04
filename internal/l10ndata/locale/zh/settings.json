@@ -168,6 +168,7 @@
   "locate": "重新定位",
   "locate %s": "重新定位：%s",
   "locate directory": "重新定位",
+  "every Game Config on this game folder moves with it:": "这个游戏目录上的所有游戏配置都会一起移动：",
   "locate it after moving it yourself, or move it to a new location": "自行移动后重新定位，或让 RimArcho 移动到新位置",
   "backup library": "备份库",
   "backup library (%s, older)": "备份库（%s，旧）",

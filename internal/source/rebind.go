@@ -27,7 +27,8 @@ type RebindResult struct {
 	Accept  bool
 }
 
-// EvaluateRebind samples up to RebindSamples mod folders under newRoot and compares their
+// EvaluateRebind samples up to RebindSamples mod folders under newRoot (not RimArcho's own
+// links) and compares their
 // semantic fingerprints to the old source's instances with the same relative path
 // (old is keyed by lower-cased directory name). Sampling is evenly spaced over the sorted
 // directory list rather than random, so the outcome is reproducible.
@@ -40,6 +41,11 @@ func EvaluateRebind(newRoot string, old map[string]SemanticSet,
 	}
 	var mods []Entry
 	for _, e := range entries {
+		// RimArcho's own links (_Archo_…) are other folders' Mods, never this source's: they
+		// would count as unmatched (VM 2026-12-03).
+		if e.IsLink && DeployLink(e.Name) {
+			continue
+		}
 		if HasAbout(e.Path) {
 			mods = append(mods, e)
 		}

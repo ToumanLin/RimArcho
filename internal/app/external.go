@@ -171,15 +171,27 @@ type fileWriter struct {
 // the index and registry of the game that wrote it: the record's writer when it still exists,
 // else the current plan.
 func (a *App) writerPlan(st *LoadoutState, mcs *store.ModsConfigState) (*fileWriter, error) {
-	if mcs.WriterPlan == 0 || mcs.WriterPlan == st.Plan.ID && (mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID) {
+	if mcs.WriterPlan == st.Plan.ID && mcs.WriterPlan != 0 && (mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID) {
 		return &fileWriter{st.Plan, st.Ix, st.Reg}, nil
 	}
-	p, err := a.Store.PlanByID(mcs.WriterPlan)
-	if err != nil {
-		return nil, err
+	var p *store.Plan
+	if mcs.WriterPlan != 0 {
+		var err error
+		if p, err = a.Store.PlanByID(mcs.WriterPlan); err != nil {
+			return nil, err
+		}
 	}
-	if p == nil { // the writer was deleted
-		return &fileWriter{st.Plan, st.Ix, st.Reg}, nil
+	if p == nil {
+		// No usable record (none yet, or the writer was deleted): the game's current list,
+		// not a list the session opened (07 §4.3; VM 2026-12-03).
+		cur, err := a.Store.CurrentPlan(st.Ix.Env.ID)
+		if err != nil {
+			return nil, err
+		}
+		if cur == nil {
+			cur = st.Plan
+		}
+		return &fileWriter{cur, st.Ix, st.Reg}, nil
 	}
 	// Lists are shared by every game: the entries are read as the game that wrote them.
 	if mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID {

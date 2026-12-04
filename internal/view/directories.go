@@ -64,7 +64,7 @@ func DirectoryGroup(a *app.App) SettingGroup {
 			note = T("not used yet")
 		}
 		item := SettingItem{Label: DirectoryLabel(d), Value: d.Path, ValuePath: true, Edit: "directory", Directory: d.ID,
-			Argv: []string{"folder", "set", d.ID, "{}"}, MoveArgv: []string{"folder", "move", d.ID, "{}"}, Note: note}
+			Argv: []string{"folder", "set", d.ID, "{}"}, MoveArgv: []string{"folder", "move", d.ID, "{}"}, Note: note, Configs: d.Configs}
 		if !DirectoryNeedsLocation(d) {
 			item.Disk = diskMeter(d.Path)
 		}
@@ -143,7 +143,7 @@ func directoryNeeds(a *app.App) []Need {
 		title := Tf("locate %s", DirectoryLabel(d))
 		why := T("the saved directory is unavailable or has changed; enter its new location in settings. You can keep playing")
 		out = append(out, Need{code: directoryCode, Group: GroupConfirm, Title: title, Text: title + "  " + d.Path, Why: why + "  " + d.Path,
-			Status: StatusWarn, Counted: true, Actions: []Action{{Kind: ActLocateDirectory, Key: "o", Label: T("locate directory"), Refs: []string{d.ID}, Lines: []string{d.Path}},
+			Status: StatusWarn, Counted: true, Actions: []Action{{Kind: ActLocateDirectory, Key: "o", Label: T("locate directory"), Refs: []string{d.ID}, Lines: append([]string{d.Path}, d.Configs...)},
 				{Kind: ActView, Key: "v", Label: T("directory details"), Argv: []string{"folder", "check"}}}})
 	}
 	return out

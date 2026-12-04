@@ -261,13 +261,7 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		// directly instead of Steam starting first. Proton games always need Steam.
 		method, p.SteamOff = "direct", true
 	}
-	defaultUserData := a.DefaultUserData(e.GameRoot)
-	if goos == "linux" {
-		defaultUserData = a.DefaultUserData()
-		if method == "steam" || proton {
-			defaultUserData = a.DefaultUserData(e.GameRoot)
-		}
-	}
+	defaultUserData := a.launchDefaultUserData(e.GameRoot, method)
 	if proton && method != "steam" {
 		return nil, fmt.Errorf("%w: Proton games must launch through Steam; use archo env set --launch steam", ErrLaunchBlocked)
 	}
@@ -351,4 +345,28 @@ func (a *App) steamRunning() bool {
 		return a.SteamRunning()
 	}
 	return steamClientRunning()
+}
+
+// launchDefaultUserData is the folder a launch by method leaves without -savedatafolder:
+// the game's default, except that a native Linux game started directly (not through
+// Steam's runtime) uses the home's default.
+func (a *App) launchDefaultUserData(gameRoot, method string) string {
+	goos := a.Detect.GOOS
+	if goos == "" {
+		goos = runtime.GOOS
+	}
+	if goos == "linux" && method != "steam" && !env.IsProtonGame(gameRoot) {
+		return a.DefaultUserData()
+	}
+	return a.DefaultUserData(gameRoot)
+}
+
+// launchDefaultUserDatas is every folder launchDefaultUserData gives for gameRoot, by any
+// method: what a log header without -savedatafolder can mean.
+func (a *App) launchDefaultUserDatas(gameRoot string) []string {
+	d := a.launchDefaultUserData(gameRoot, "steam")
+	if o := a.launchDefaultUserData(gameRoot, "direct"); env.PathKey(o) != env.PathKey(d) {
+		return []string{d, o}
+	}
+	return []string{d}
 }

@@ -700,3 +700,23 @@ func TestEnvRemoveAndSourceRemove(t *testing.T) {
 		t.Fatal("the shared Workshop folder must stay")
 	}
 }
+
+// A4 (VM 2026-12-03 V2 bug 2): RimArcho's own _Archo_ links in Mods/ are not the player's
+// Mods; they never count in the relocation sample. A moved game whose Mods/ holds one Mod and
+// two of them re-binds its local source instead of waiting (1 of 3 matched before the fix).
+func TestA4RebindIgnoresArchoLinks(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Local0"), testkit.Sample("tester.l0", "Local 0"))
+	for i, id := range []string{"1001", "1002"} {
+		ws := e.AddWorkshop(id, testkit.Sample(fmt.Sprintf("tester.w%d", i), fmt.Sprintf("Workshop %d", i)))
+		e.Junction(filepath.Join(e.Game, "Mods", "_Archo_workshop_"+id), ws)
+	}
+	scanNow(t, e)
+	newGame := filepath.Join(e.Root, "OtherDrive", "Games", "RimWorld")
+	e.Move(e.Game, newGame)
+	out := e.MustRun("env", "set", "main", "--game", newGame)
+	if !strings.Contains(out, "src:local  rebound") {
+		t.Fatalf("the local source waits for a re-bind:\n%s", out)
+	}
+}

@@ -100,7 +100,13 @@ func (m *model) actionKey(a view.Action, text string) needKey {
 	case view.ActOpenURL:
 		k.run = func(m *model) tea.Cmd { return m.open(a.URL) }
 	case view.ActLocateDirectory:
-		k.run = func(m *model) tea.Cmd { return m.locateDirectory(a.Refs[0], a.Label) }
+		k.run = func(m *model) tea.Cmd {
+			var configs []string // Lines: the path, then the Game Configs that move with it
+			if len(a.Lines) > 1 {
+				configs = a.Lines[1:]
+			}
+			return m.locateDirectory(a.Refs[0], a.Label, configs)
+		}
 	case view.ActView:
 		if len(a.Argv) >= 2 && a.Argv[0] == "plan" && a.Argv[1] == "cost" {
 			k.run = func(m *model) tea.Cmd { return m.startMemoryEstimate(true) }
