@@ -49,5 +49,6 @@
   "%s uses the network": "%s はネットワークを使います",
   "%s uses the network when the game starts": "%s はゲーム起動時にネットワークを使います",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "ゲームが実行する前にファイルから読み取りました。こうする Mod の多くは更新の確認やオンラインサービスの利用のためです",
-  "blockchain lookups": "ブロックチェーンの照会"
+  "blockchain lookups": "ブロックチェーンの照会",
+  "%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it": "%s は無視できません：この Mod は既知の有害リストに載っています（有害と確認済み）。無効にするか削除してください"
 }
