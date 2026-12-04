@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/ToumanLin/RimArcho/internal/loadcost"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
 
@@ -79,7 +80,12 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 	if len(hardware.Adapters) > 0 {
 		root.KV("GPU candidate", hardware.Adapters[0].Name+" (OS adapter preference; game selection unverified)")
 	}
-	root.KV("capacity caveat", "Unity 1.6 calibrated in a VM without dedicated VRAM; the RAM / VRAM split on a real graphics card is inferred, and the 1.7 loading reserve is uncalibrated. Excludes saves and arbitrary mod allocations; shortage is a risk, not proof of a crash.")
+	// The caveat names the game version the estimate is for (the view's notes, 16 §2.17).
+	caveat := "Unity 1.6 calibrated in a VM without dedicated VRAM; the RAM / VRAM split on a real graphics card is inferred."
+	if r.Game == loadcost.Game17 {
+		caveat = "1.7 measured on one PC with a real graphics card; the 1.7 loading reserve is uncalibrated."
+	}
+	root.KV("capacity caveat", caveat+" Excludes saves and arbitrary mod allocations; shortage is a risk, not proof of a crash.")
 	root.KV("RAM, mods only", rangeText(f.RAMLow-f.HeldLow-r.Baseline.RAM, f.RAMHigh-f.HeldHigh-r.Baseline.RAM))
 	root.KV("VRAM, mods only", rangeText(f.VRAMLow-r.Baseline.VRAM, f.VRAMHigh-r.Baseline.VRAM))
 	root.KV("vanilla + all DLC baseline", "RAM "+render.Size(r.Baseline.RAM)+", VRAM "+render.Size(r.Baseline.VRAM))

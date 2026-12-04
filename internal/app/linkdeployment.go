@@ -20,10 +20,18 @@ func (a *App) applyLinks(mods string, changes []LinkChange) error {
 
 // applyLinkChanges carries out changes; each attempted step reports to step.
 func (a *App) applyLinkChanges(mods string, changes []LinkChange, step func(LinkChange, error)) error {
-	mods = realOrAbs(mods)
 	if len(changes) == 0 {
 		return nil
 	}
+	for _, c := range changes {
+		if c.Op == "add" {
+			if err := EnsureModsDir(mods); err != nil {
+				return err
+			}
+			break
+		}
+	}
+	mods = realOrAbs(mods)
 	unlock, err := lockGameLinks(mods)
 	if err != nil {
 		return err
@@ -117,4 +125,22 @@ func (p *LinkLifecyclePlan) Lines() []string {
 		out = append(out, fmt.Sprintf("%s: %s -> %s; %s", l.Game, filepath.Join(l.Mods, l.Name), l.Target, action))
 	}
 	return out
+}
+
+// EnsureModsDir creates a game's missing Mods/ folder before the first link or local Mod goes
+// into it, or before the window opens it (09 §3): RimWorld 1.7 ships no Mods/, and Steam removes an empty one when it updates a game
+// to 1.7. Only that folder: its game folder must already exist. Anything else at the path
+// is left for the link steps to report.
+func EnsureModsDir(mods string) error {
+	if _, err := os.Lstat(mods); !os.IsNotExist(err) {
+		return nil
+	}
+	game := filepath.Dir(mods)
+	if fi, err := os.Stat(game); err != nil || !fi.IsDir() {
+		return fmt.Errorf("cannot create %s: the game folder %s is not there", mods, game)
+	}
+	if err := os.Mkdir(mods, 0o755); err != nil && !os.IsExist(err) {
+		return fmt.Errorf("cannot create the game's Mods folder %s: %v", mods, err)
+	}
+	return nil
 }

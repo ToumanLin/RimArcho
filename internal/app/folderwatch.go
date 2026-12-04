@@ -74,8 +74,9 @@ func (a *App) recordFolderPrints(prints map[string]string) {
 }
 
 // ModFoldersChanged says whether a mod folder of the current environment changed since the
-// last scan read it (04 §1.6): a folder added, removed or renamed, or the Steam manifest
-// rewritten. False before the first scan (the first-run guide scans). It reads one folder
+// last scan read it (04 §1.6): a folder added, removed or renamed, the Steam manifest
+// rewritten, or the game updated (its Version.txt names another version than the scan
+// recorded). False before the first scan (the first-run guide scans). It reads one folder
 // listing per source and stats one file: a few milliseconds for a thousand mods.
 func (a *App) ModFoldersChanged() (bool, error) {
 	e, err := a.Env()
@@ -84,6 +85,9 @@ func (a *App) ModFoldersChanged() (bool, error) {
 	}
 	if sc, _, err := a.LastScan(e.GameID); err != nil || sc == nil {
 		return false, err
+	}
+	if v := env.ReadGameVersion(e.GameRoot); v != "" && e.GameVersion != "" && v != e.GameVersion {
+		return true, nil
 	}
 	srcs, err := a.watchedSources(e)
 	if err != nil {

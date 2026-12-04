@@ -62,9 +62,15 @@ func (a *App) testRunLinks(st *LoadoutState) (string, []LinkChange, []testHidden
 		return "", nil, nil, blocked
 	}
 	mods := modsDir(st.Ix)
+	why := "the game has no Mods/ folder to link it into"
+	if mods != "" {
+		if err := EnsureModsDir(mods); err != nil { // 1.7 ships no Mods/ (09 §3)
+			why = err.Error()
+		}
+	}
 	if fi, err := os.Stat(mods); mods == "" || err != nil || !fi.IsDir() {
 		for _, m := range want {
-			blocked[m.ID] = "the game has no Mods/ folder to link it into"
+			blocked[m.ID] = why
 		}
 		return "", nil, nil, blocked
 	}

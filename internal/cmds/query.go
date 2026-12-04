@@ -225,6 +225,12 @@ func statusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("last-scan", fmt.Sprintf("scan:%d %s, %s", sc.ID, c.App.FormatTime(sc.Started), app.Elapsed(st.DurationMS)))
 		root.KV("changes", fmt.Sprintf("%s (archo changes)", eventSummary(st.Events)))
 	}
+	// A game Steam updated since the last scan: until a scan, the list, its checks and the
+	// game log use the version the scan recorded (04 §1.6).
+	if live := app.LiveGameVersion(e); sc != nil && e.GameVersion != "" && live != e.GameVersion {
+		root.KV("warning", fmt.Sprintf("the game was updated to %s since the last scan; checks still use %s until archo scan", versionText(live), versionText(e.GameVersion)))
+		d.AddNext("archo scan")
+	}
 	qs, err := c.App.Store.Questions(e.GameID, false)
 	if err != nil {
 		return nil, err

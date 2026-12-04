@@ -309,6 +309,7 @@
   "the choices changed since this count; 扫描统计 counts again": "選択肢が変更されました。再集計するには「スキャン統計」を押してください",
   "the current list now uses %s": "現在のリストは%sを使用しています",
   "the folder is not there": "フォルダが存在しません",
+  "could not create the game's Mods folder: %s": "ゲームの Mods フォルダを作成できません：%s",
   "this copy is no longer in the Mod library": "このコピーはMODライブラリに存在しません",
   "the game ignores this copy": "ゲームはこのコピーを無視します",
   "the game may show its old textures: convert them again, or remove them": "ゲームに古いテクスチャが表示される可能性があります。再変換するかDDSを削除してください",

@@ -30,7 +30,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 
 | Session | File | Rows (to run / skipped) |
 | --- | --- | --- |
-| S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 5 / 1 |
+| S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 6 / 1 |
 | S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 5 / 0 |
 | S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 16 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
