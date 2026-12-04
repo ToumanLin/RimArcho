@@ -66,6 +66,17 @@ func TestDismissKeyIgnoresWords(t *testing.T) {
 	if dismissKey("e", &a) == dismissKey("f", &a) {
 		t.Error("the key is the same in another Game Config")
 	}
+	// a RAM warning and a VRAM warning look alike (status, code, actions): hiding one is
+	// not hiding the other
+	warn := func(ram, vram string) Need {
+		n := MemoryNeed(app.MemoryAssessment{RAMSeverity: ram, VRAMSeverity: vram, Hardware: machine.Memory{TotalRAM: 16 << 30}}, 1)
+		offerChoice(&n)
+		return n
+	}
+	ramW, vramW := warn("warning", "ok"), warn("ok", "warning")
+	if ramW.Status != vramW.Status || dismissKey("e", &ramW) == dismissKey("e", &vramW) {
+		t.Error("a hidden RAM warning would hide a VRAM warning")
+	}
 	other := a
 	other.Status = StatusWarn
 	if dismissKey("e", &a) == dismissKey("e", &other) {

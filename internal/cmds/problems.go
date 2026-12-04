@@ -549,7 +549,11 @@ func problemUnignoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(ps) == 1 && n == 0 {
+	if len(refs) == 1 && len(ids) == 0 && !all {
+		if len(ps) == 0 {
+			d, _ := render.New("not ignored: " + refs[0])
+			return d, nil
+		}
 		d, _ := render.New("no longer ignored: " + ps[0].Ref + " " + ps[0].Code)
 		return d, nil
 	}

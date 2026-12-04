@@ -84,8 +84,9 @@ func dismissScope(a *app.App) string {
 	return ""
 }
 
-// dismissKey is what a dismissal is kept by: the item's kind, Mods, status, DismissKey and
-// its actions' references and commands, in no language, so new words (a memory figure, another
+// dismissKey is what a dismissal is kept by: the item's code (not Kind, which only BuildNeeds
+// sets: a partial rebuild must give the same key), Mods, status, DismissKey and its actions'
+// references and commands (not a process's tokens), in no language, so new words (a memory figure, another
 // interface language) do not bring it back, and a change of what it is about does.
 func dismissKey(scope string, it *Need) string {
 	type act struct {
@@ -96,17 +97,20 @@ func dismissKey(scope string, it *Need) string {
 		Options                                   [][]string
 	}
 	k := struct {
-		Scope, Code, Kind, Phase, Target, Extra string
-		Status, Group                           int
-		Mods                                    []string
-		Acts                                    []act
-	}{Scope: scope, Code: it.code, Kind: it.Kind, Phase: it.Phase, Target: it.Target, Extra: it.DismissKey, Status: it.Status, Group: it.Group}
+		Scope, Code, Phase, Target, Extra string
+		Status, Group                     int
+		Mods                              []string
+		Acts                              []act
+	}{Scope: scope, Code: it.code, Phase: it.Phase, Target: it.Target, Extra: it.DismissKey, Status: it.Status, Group: it.Group}
 	k.Mods = slices.Sorted(slices.Values(it.Mods))
 	for _, x := range it.Actions {
 		if settles(x) {
 			continue
 		}
 		y := act{Kind: x.Kind, Rule: x.Rule, Problem: x.Problem, Cluster: x.Cluster, GameVersion: x.GameVersion, Refs: x.Refs, Argv: x.Argv, Version: x.Version, QID: x.QID}
+		if x.Kind == ActRepairLinks {
+			y.Refs = nil // a token of this process (RememberLinkRepair); DismissKey names the links
+		}
 		for _, o := range x.Options {
 			y.Options = append(y.Options, o.Refs)
 		}

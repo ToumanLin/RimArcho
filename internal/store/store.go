@@ -281,12 +281,32 @@ func (s *Store) UpdateMeta(key string, f func(old string) (string, error)) error
 // ignores, hidden Can it run items, version mutes, rules): Can it run's cache keys include it,
 // as their database change counter is each connection's own (16 §2.4).
 func (s *Store) ChoicesStamp() string {
-	var v string
-	s.DB.QueryRow(`SELECT (SELECT count(*) || ':' || coalesce(sum(id), 0) FROM finding_ignore) || '|' ||
-		(SELECT count(*) || ':' || coalesce(sum(length(package_id) + length(game_mm)), 0) FROM version_mute) || '|' ||
-		(SELECT count(*) || ':' || coalesce(sum(id), 0) FROM user_rule)`).Scan(&v)
-	h := sha256.Sum256([]byte(s.Meta("needs.dismissed")))
-	return fmt.Sprintf("%s|%x", v, h[:8])
+	// the rows themselves, hashed: a count or a sum of ids misses an ignore renewed in place,
+	// an id reused after a delete, or one mute swapped for another (the tables are small)
+	h := sha256.New()
+	for _, q := range []string{
+		`SELECT environment_id, id, lineage_id, code, key, snapshot_id FROM finding_ignore ORDER BY id`,
+		`SELECT package_id, game_mm, '', '', '', '' FROM version_mute ORDER BY package_id, game_mm`,
+		`SELECT environment_id, id, kind, a_lineage, b_lineage, target FROM user_rule ORDER BY id`,
+	} {
+		rows, err := s.DB.Query(q)
+		if err != nil {
+			fmt.Fprintf(h, "error %v\x00", err)
+			continue
+		}
+		for rows.Next() {
+			var c [6]any
+			if err := rows.Scan(&c[0], &c[1], &c[2], &c[3], &c[4], &c[5]); err != nil {
+				fmt.Fprintf(h, "error %v\x00", err)
+				break
+			}
+			fmt.Fprintf(h, "%v\x00%v\x00%v\x00%v\x00%v\x00%v\x01", c[0], c[1], c[2], c[3], c[4], c[5])
+		}
+		rows.Close()
+		h.Write([]byte{2})
+	}
+	h.Write([]byte(s.Meta("needs.dismissed")))
+	return fmt.Sprintf("%x", h.Sum(nil)[:12])
 }
 
 // ChangeKey changes whenever the database content may have changed: this connection's

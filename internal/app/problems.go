@@ -461,7 +461,8 @@ func (a *App) IgnoreProblem(ref string, undo bool) (*Problem, error) {
 }
 
 // PrepareUnignore resolves p: refs of ignored problems to stop ignoring, all before any
-// changes: an unknown ref is a RefError and nothing is done. The returned func applies it.
+// changes: an unknown ref is a RefError and nothing is done. The returned func applies it and
+// returns the problems it restored (a ref to a problem that was not ignored is not one).
 func (a *App) PrepareUnignore(refs []string) (func() ([]*Problem, error), error) {
 	if len(refs) == 0 {
 		return func() ([]*Problem, error) { return nil, nil }, nil
@@ -489,8 +490,12 @@ func (a *App) PrepareUnignore(refs []string) (func() ([]*Problem, error), error)
 			if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
 				lin = m.LineageID
 			}
-			if _, err := a.Store.RemoveIgnore(ps.State.Ix.Env.ID, lin, p.Code, p.Key); err != nil {
+			removed, err := a.Store.RemoveIgnore(ps.State.Ix.Env.ID, lin, p.Code, p.Key)
+			if err != nil {
 				return out, err
+			}
+			if !removed {
+				continue // it was not ignored: nothing restored
 			}
 			r := *p
 			r.Ignored = false

@@ -375,6 +375,33 @@ func TestExpiredIgnoreLeavesTheList(t *testing.T) {
 	if out := e.MustRun(append([]string{"problems", "unignore"}, refs...)...); !strings.Contains(out, "restored 2") {
 		t.Fatalf("unignore of two refs:\n%s", out)
 	}
+	// p: refs and list ids in one call; a ref to a problem not ignored restores nothing
+	e.MustRun("problems", "ignore", refs[0])
+	if err := e.App.SetVersionMute([]string{"pkg:tester.needy"}, "1.6", true); err != nil {
+		t.Fatal(err)
+	}
+	vid := ""
+	es, _ := e.App.Ignored()
+	for _, x := range es {
+		if x.Kind == app.IgnoredVersion {
+			vid = x.ID
+		}
+	}
+	if out, code := e.Run("problems", "unignore", refs[0], vid, "d:0123456789abcdef"); code == 0 {
+		t.Fatalf("a bad id among good ones succeeded:\n%s", out)
+	}
+	if es, _ := e.App.Ignored(); len(es) != 2 {
+		t.Fatalf("a refused call changed the list: %+v", es)
+	}
+	if out := e.MustRun("problems", "unignore", refs[0], refs[1], vid); !strings.Contains(out, "restored 2") {
+		t.Fatalf("mixed unignore:\n%s", out)
+	}
+	if es, _ := e.App.Ignored(); len(es) != 0 {
+		t.Fatalf("left after the mixed unignore: %+v", es)
+	}
+	if out := e.MustRun("problems", "unignore", refs[1]); !strings.Contains(out, "not ignored") {
+		t.Fatalf("unignore of a problem not ignored:\n%s", out)
+	}
 	e.MustRun("problems", "ignore", refs[0])
 	if es, _ := e.App.Ignored(); len(es) != 1 {
 		t.Fatalf("listed: %+v", es)

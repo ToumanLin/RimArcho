@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -68,7 +69,13 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 			actions = append(actions, act)
 		}
 	}
-	return []Need{{code: "mods.link-health", Group: GroupList, Counted: true, Status: StatusErr, Title: T("game mod links need attention"), Text: T("game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups}}
+	// what the item is about, for a dismissal (dismissKey): the broken links, not the repair's token
+	var which []string
+	for _, l := range issues {
+		which = append(which, l.Code+" "+l.Path)
+	}
+	slices.Sort(which)
+	return []Need{{code: "mods.link-health", DismissKey: strings.Join(which, "|"), Group: GroupList, Counted: true, Status: StatusErr, Title: T("game mod links need attention"), Text: T("game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups}}
 }
 
 // LinkGroup is shared by the needs panel and its repair confirmation.
