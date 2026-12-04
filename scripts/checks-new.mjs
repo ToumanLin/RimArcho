@@ -43,26 +43,34 @@ export function normalize(line) {
 // with nothing parsed is a failure of its own.
 export function failures(out, status = 0) {
   const found = [], failed = [];
-  let test = "", running = "", last = null, inPkg = 0, panicking = false;
+  let test = "", running = "", last = null, inPkg = 0, panicking = false, unnamed = null, listing = false;
   for (const raw of out.split(/\r?\n/)) {
     const run = raw.match(/^\s*=== (?:RUN|CONT|NAME)\s+(\S+)/);
     if (run) { running = run[1]; last = null; continue; }
     const fail = raw.match(/^\s*--- FAIL: (\S+)/);
-    if (fail) { test = fail[1]; failed.push(test); last = null; continue; }
+    if (fail) { test = fail[1]; failed.push(test); last = null; inPkg++; continue; }
     const panic = raw.match(/^panic: (.*)$/);
     if (panic && !panicking) { // the first line names it; the goroutine dump that follows does not
       panicking = true;
-      found.push(last = { test: test || running || "panic", text: "panic: " + panic[1].replace(/ \[recovered.*$/, ""), indent: 0 });
+      found.push(last = { test: test || running || "", text: "panic: " + panic[1].replace(/ \[recovered.*$/, ""), indent: 0 });
+      unnamed = last.test ? null : last; // a timeout names its tests below, its package at FAIL
       inPkg++;
       continue;
+    }
+    if (panicking && unnamed) { // a timeout's "running tests:" list
+      if (/^\s*running tests:/.test(raw)) { listing = true; continue; }
+      const named = listing && raw.match(/^\s+(Test\S+) \(/);
+      if (named) { unnamed.test = unnamed.test ? unnamed.test + " " + named[1] : named[1]; continue; }
+      if (listing) { listing = false; if (unnamed.test) unnamed = null; }
     }
     const pkgFail = raw.match(/^FAIL\s+(\S+)(?:\s|$)/);
     if (pkgFail) {
       if (!inPkg) found.push({ test: "package", text: "FAIL " + pkgFail[1] + (raw.includes("[") ? " " + raw.slice(raw.indexOf("[")) : "") });
-      inPkg = 0; test = ""; running = ""; last = null; panicking = false;
+      if (unnamed && !unnamed.test) unnamed.test = "panic in " + pkgFail[1];
+      inPkg = 0; test = ""; running = ""; last = null; panicking = false; unnamed = null; listing = false;
       continue;
     }
-    if (/^ok\s/.test(raw)) { inPkg = 0; test = ""; running = ""; last = null; panicking = false; continue; }
+    if (/^ok\s/.test(raw)) { inPkg = 0; test = ""; running = ""; last = null; panicking = false; unnamed = null; listing = false; continue; }
     if (panicking) continue;
     if (/^\s*(--- PASS|--- SKIP|PASS$|FAIL$|\?\s)/.test(raw)) { last = null; continue; }
     const msg = raw.match(/^(\s+)(\S+\.go:\d+: .*)$/);
@@ -71,9 +79,11 @@ export function failures(out, status = 0) {
     if (build) { last = null; found.push({ test: "build", text: build[1] }); inPkg++; continue; }
     if (last && raw.trim() && raw.match(/^\s*/)[0].length > last.indent) last.text += "\n" + raw.trim();
   }
-  for (const t of failed) { // a test that failed with nothing said (t.Fail(), a failed subtest says it)
+  for (const t of failed) { // a test that failed with nothing said (t.Fail()); a parent of a failed subtest is not one
+    if (failed.some((o) => o.startsWith(t + "/"))) continue;
     if (!found.some((f) => f.test === t || f.test.startsWith(t + "/"))) found.push({ test: t, text: "failed without a message" });
   }
+  for (const f of found) f.test ||= "panic"; // a panic whose test and package never showed
   if (status && !found.length) found.push({ test: "go test", text: `exited with status ${status} and printed no failure` });
   return found.map((f) => ({ test: f.test, text: f.text, key: f.test + " " + normalize(f.text) }));
 }

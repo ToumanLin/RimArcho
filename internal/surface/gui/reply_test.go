@@ -12,6 +12,8 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -394,6 +396,9 @@ func TestReplyTransport(t *testing.T) {
 	if w := serve(`{"object":0,"method":0,"args":"`+strings.Repeat("x", replyMaxBody)+`"}`, nil); w.Code != http.StatusRequestEntityTooLarge {
 		t.Errorf("an oversized body: %d", w.Code)
 	}
+	if w := serve(strings.Repeat("x", replyMaxChunk+1), map[string]string{"x-wails-chunk-id": "big", "x-wails-chunk-index": "0", "x-wails-chunk-total": "2"}); w.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("an oversized chunk: %d", w.Code)
+	}
 	if w := serve(`{"method":0}`, nil); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("no object: %d %s", w.Code, w.Body)
 	}
@@ -408,4 +413,113 @@ func TestReplyTransport(t *testing.T) {
 	if !passed {
 		t.Error("a page request did not reach the asset handler")
 	}
+}
+
+// A field tagged `json:"-,"` is a field named "-" for encoding/json, and filled.
+func TestReplyDashField(t *testing.T) {
+	// built at run time: staticcheck (SA5008) refuses the tag in source, encoding/json takes it
+	v := reflect.New(reflect.StructOf([]reflect.StructField{
+		{Name: "Dash", Type: reflect.TypeFor[[]string](), Tag: `json:"-,"`},
+		{Name: "Gone", Type: reflect.TypeFor[[]string](), Tag: `json:"-"`},
+	})).Elem().Interface()
+	if got, _ := ReplyJSON(v); string(got) != `{"-":[]}` {
+		t.Errorf("got %s", got)
+	}
+}
+
+// Replies of a type nobody has replied with yet are built from many goroutines at once
+// (the window calls methods concurrently): a plan is stored only once it is final, so a
+// reply never walks one that another goroutine is still trimming. Each round makes new
+// types with reflect.StructOf, so every round is a first use. Run with -race where the
+// race detector works; without it a half-trimmed plan shows as a panic or a wrong reply.
+func TestReplyPlansConcurrently(t *testing.T) {
+	for round := range 200 {
+		suffix := fmt.Sprint(freshTypes.Add(1))
+		inner := reflect.StructOf([]reflect.StructField{
+			{Name: "X" + suffix, Type: reflect.TypeFor[[]string](), Tag: `json:"x"`},
+			{Name: "N", Type: reflect.TypeFor[int](), Tag: `json:"n"`},
+			{Name: "Q", Type: reflect.TypeFor[string](), Tag: `json:"q"`}, // a field without a plan: trimmed
+		})
+		outer := reflect.StructOf([]reflect.StructField{
+			{Name: "Rows", Type: reflect.SliceOf(inner), Tag: `json:"rows"`},
+			{Name: "One", Type: reflect.PointerTo(inner), Tag: `json:"one"`},
+			{Name: "Ints", Type: reflect.TypeFor[[]int](), Tag: `json:"ints,omitempty"`},
+			{Name: "Name", Type: reflect.TypeFor[string](), Tag: `json:"name"`},
+		})
+		v := reflect.New(outer).Elem()
+		v.Field(0).Set(reflect.MakeSlice(reflect.SliceOf(inner), 3, 3))
+		v.Field(1).Set(reflect.New(inner))
+		value := v.Interface()
+		const want = `{"rows":[{"x":[],"n":0,"q":""},{"x":[],"n":0,"q":""},{"x":[],"n":0,"q":""}],"one":{"x":[],"n":0,"q":""},"name":""}`
+		start := make(chan struct{})
+		errs := make(chan string, 8)
+		var wg sync.WaitGroup
+		for range 8 {
+			wg.Go(func() {
+				defer func() {
+					if p := recover(); p != nil {
+						errs <- fmt.Sprint("panic: ", p)
+					}
+				}()
+				<-start
+				if got, err := ReplyJSON(value); err != nil || string(got) != want {
+					errs <- fmt.Sprintf("%s %v", got, err)
+				}
+			})
+		}
+		close(start)
+		wg.Wait()
+		close(errs)
+		for e := range errs {
+			t.Fatalf("round %d: %s", round, e)
+		}
+	}
+}
+
+// A stored plan, and every plan it leads to, is final: what TestReplyPlansConcurrently
+// relies on, checked without the race detector (it cannot start on some Windows hosts).
+func TestReplyPlansFinalWhenStored(t *testing.T) {
+	var seen []*fillPlan
+	var at []string
+	planStored = func(p *fillPlan) { seen = append(seen, p); at = append(at, planShape(p, map[*fillPlan]bool{})) }
+	defer func() { planStored = nil }()
+	for round := range 50 { // new types each round (plans are kept per type); map order varies
+		n := fmt.Sprint(freshTypes.Add(1))
+		leaf := reflect.StructOf([]reflect.StructField{{Name: "Q" + n, Type: reflect.TypeFor[string]()}}) // nothing to fill
+		kid := reflect.StructOf([]reflect.StructField{
+			{Name: "X", Type: reflect.TypeFor[[]string]()}, {Name: "L", Type: leaf}, {Name: "M", Type: reflect.MapOf(reflect.TypeFor[string](), leaf)},
+		})
+		top := reflect.StructOf([]reflect.StructField{
+			{Name: "Kids", Type: reflect.SliceOf(kid)}, {Name: "K", Type: reflect.PointerTo(kid)}, {Name: "L", Type: leaf},
+			{Name: "Ints", Type: reflect.TypeFor[[]int](), Tag: `json:",omitempty"`},
+		})
+		seen, at = nil, nil
+		if planFor(top) == nil || len(seen) == 0 {
+			t.Fatal("no plan built")
+		}
+		for i, p := range seen {
+			if now := planShape(p, map[*fillPlan]bool{}); now != at[i] {
+				t.Fatalf("round %d: a plan changed after it was stored: %s, now %s", round, at[i], now)
+			}
+		}
+	}
+}
+
+// freshTypes names the reflect.StructOf types of these tests apart, so each is new to
+// planFor also when the tests run again in one process (-count).
+var freshTypes atomic.Int64
+
+func planShape(p *fillPlan, seen map[*fillPlan]bool) string {
+	if p == nil {
+		return "nil"
+	}
+	if seen[p] {
+		return "^"
+	}
+	seen[p] = true
+	s := fmt.Sprintf("%v{elem:%s", p.kind, planShape(p.elem, seen))
+	for _, f := range p.fields {
+		s += fmt.Sprintf(" %d:%s", f.index, planShape(f.plan, seen))
+	}
+	return s + "}"
 }

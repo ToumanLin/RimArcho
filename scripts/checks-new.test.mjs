@@ -76,8 +76,12 @@ ok  	github.com/ToumanLin/RimArcho/internal/speccheck	0.8s
 goroutine 1 [chan receive]:
 FAIL	github.com/ToumanLin/RimArcho/internal/speccheck	600.2s
 `;
-  assert.deepEqual(failures(timeout, 1).map((x) => [x.test, x.text]), [["panic", "panic: test timed out after 10m0s"]]);
-  assert.deepEqual(failures("=== RUN   TestSpecReferences\n" + timeout, 1).map((x) => x.test), ["TestSpecReferences"]);
+  assert.deepEqual(failures(timeout, 1).map((x) => [x.test, x.text]), [["TestSpecReferences", "panic: test timed out after 10m0s"]]);
+  // without the list, the package names it: a timeout at the base hides no timeout elsewhere
+  const bare = (pkg) => `panic: test timed out after 10m0s\n\ngoroutine 1 [chan receive]:\nFAIL\tgithub.com/ToumanLin/RimArcho/internal/${pkg}\t600.2s\n`;
+  assert.deepEqual(failures(bare("speccheck"), 1).map((x) => x.test), ["panic in github.com/ToumanLin/RimArcho/internal/speccheck"]);
+  assert.equal(fresh(failures(bare("archlint"), 1), failures(bare("speccheck"), 1).map((x) => x.key)).length, 1);
+  assert.equal(fresh(failures(timeout.replace("TestSpecReferences", "TestSpecCitedTests"), 1), failures(timeout, 1).map((x) => x.key)).length, 1);
 
   const silent = `--- FAIL: TestUIRules (0.01s)
     --- FAIL: TestUIRules/press (0.00s)
@@ -90,6 +94,16 @@ FAIL	github.com/ToumanLin/RimArcho/internal/surface/gui	1.1s
     ["TestUIRules/press", "ui_rules_test.go:9: 16 §3.1: no press feedback"],
     ["TestStyleRules", "failed without a message"],
   ]);
+
+  // only message-less failures: no package line besides them; a failed subtest without a
+  // message stands for its parent
+  const quiet = `--- FAIL: TestUIRules (0.01s)
+    --- FAIL: TestUIRules/press (0.00s)
+--- FAIL: TestStyleRules (0.02s)
+FAIL
+FAIL	github.com/ToumanLin/RimArcho/internal/surface/gui	1.1s
+`;
+  assert.deepEqual(failures(quiet, 1).map((x) => x.test), ["TestUIRules/press", "TestStyleRules"]);
 
   // a package that failed with nothing else said (setup failed, TestMain exited)
   assert.deepEqual(failures("FAIL\tgithub.com/ToumanLin/RimArcho/internal/app [setup failed]\n", 1).map((x) => x.text),

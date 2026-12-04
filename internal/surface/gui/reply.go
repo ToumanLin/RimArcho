@@ -59,6 +59,9 @@ var (
 	plansMu       sync.Mutex // serialises building plans
 )
 
+// planStored, set by a test, sees each plan as it is stored.
+var planStored func(*fillPlan)
+
 // fillPlan says, once per type, where its values can hold a slice to fill, so walking a
 // reply follows pointers to plans and never looks a type up per value (16 §10: a Mod
 // library reply of 1,354 rows is walked on every read).
@@ -95,18 +98,23 @@ func planFor(t reflect.Type) *fillPlan {
 		}
 		return p != nil
 	}
+	// Trim every new plan before storing any: a stored plan is read without the lock (a
+	// reply walking it while this build goes on), so it is never changed afterwards.
 	for bt, bp := range building { // drop the parts that can fill nothing
-		if bp != nil {
-			if !useful[bp] {
-				bp = nil
-			} else {
-				if !ok(bp.elem) {
-					bp.elem = nil
-				}
-				bp.fields = slices.DeleteFunc(bp.fields, func(f fieldPlan) bool { return !ok(f.plan) })
-			}
+		if bp == nil || !useful[bp] {
+			building[bt] = nil
+			continue
 		}
+		if !ok(bp.elem) {
+			bp.elem = nil
+		}
+		bp.fields = slices.DeleteFunc(bp.fields, func(f fieldPlan) bool { return !ok(f.plan) })
+	}
+	for bt, bp := range building {
 		plans.LoadOrStore(bt, bp)
+		if planStored != nil {
+			planStored(bp)
+		}
 	}
 	p, _ := plans.Load(t)
 	return p.(*fillPlan)
@@ -140,8 +148,8 @@ func buildPlan(t reflect.Type, building map[reflect.Type]*fillPlan) *fillPlan {
 	case reflect.Struct:
 		for i := range t.NumField() {
 			f := t.Field(i)
-			name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
-			if !f.IsExported() || (name == "-" && opts == "") {
+			name, opts, comma := strings.Cut(f.Tag.Get("json"), ",")
+			if !f.IsExported() || (name == "-" && !comma) { // `json:"-,"` is a field named "-"
 				continue
 			}
 			if fp := buildPlan(f.Type, building); fp != nil {
@@ -356,7 +364,7 @@ func (t *replyTransport) body(rw http.ResponseWriter, r *http.Request) ([]byte, 
 	}
 	b, err := io.ReadAll(http.MaxBytesReader(rw, r.Body, limit))
 	if err != nil {
-		if size := (*http.MaxBytesError)(nil); errors.As(err, &size) && id == "" { // as Wails answers
+		if size := (*http.MaxBytesError)(nil); errors.As(err, &size) { // as Wails answers a whole body; a chunk too
 			http.Error(rw, "runtime request body exceeds "+strconv.FormatInt(size.Limit>>20, 10)+" MiB", http.StatusRequestEntityTooLarge)
 			return nil, false
 		}
@@ -383,9 +391,14 @@ func (t *replyTransport) body(rw http.ResponseWriter, r *http.Request) ([]byte, 
 	c := v.(*replyChunks)
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if c.total != total || c.size+len(b) > replyMaxBody {
+	if c.size+len(b) > replyMaxBody {
 		t.chunks.Delete(id)
-		replyError(rw, errors.New("inconsistent or oversized chunks"))
+		http.Error(rw, "runtime request body exceeds "+strconv.Itoa(replyMaxBody>>20)+" MiB", http.StatusRequestEntityTooLarge)
+		return nil, false
+	}
+	if c.total != total {
+		t.chunks.Delete(id)
+		replyError(rw, errors.New("inconsistent chunk total"))
 		return nil, false
 	}
 	c.parts[index] = b
