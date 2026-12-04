@@ -148,3 +148,24 @@ test("a running game's refusal marks only the quoted folder", async () => {
     assert.equal(node.textContent.includes(path), true, node.textContent);
   }
 });
+
+// An apostrophe inside a folder name is part of the path; only a closing quote ends it
+// (2026-12-04: C:\Users\O'Brien\saves was cut to C:\Users\O, quoted or not).
+test("an apostrophe inside a path keeps the whole path", async () => {
+  const h = await setup();
+  const path = String.raw`C:\Users\O'Brien\saves`;
+  for (const text of [
+    `backed up 2 saves to ${path}`,
+    `cannot write "${path}": denied`,
+    `cannot write '${path}': denied`,
+    `saves are in ${path}; nothing moved`,
+    `${path}`,
+  ]) {
+    const node = h.pathContent(h.el("div"), text);
+    assert.deepEqual(node.querySelectorAll(".path-copy").map((n) => n.dataset.path), [path], text);
+    assert.equal(node.textContent.includes(path), true, node.textContent);
+  }
+  // a quoted path without an apostrophe still ends at its closing quote
+  const node = h.pathContent(h.el("div"), String.raw`moved 'D:\Mods\A B' aside`);
+  assert.deepEqual(node.querySelectorAll(".path-copy").map((n) => n.dataset.path), [String.raw`D:\Mods\A B`]);
+});

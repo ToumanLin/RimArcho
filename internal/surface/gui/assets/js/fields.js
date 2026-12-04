@@ -91,17 +91,19 @@ export function pathContent(node, text, paths = []) {
   };
   const plain = value => {
     // Legacy command/task text has no metadata. Rooted paths and web addresses
-    // need a clear boundary; shortcuts do not qualify.
-    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|["'?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
+    // need a clear boundary; shortcuts do not qualify. An apostrophe ends a path only where
+    // a closing quote would (before a space, punctuation or the end): C:\Users\O'Brien\saves
+    // is one path (a sibling-branch check, 2026-12-04, cut it to C:\Users\O).
+    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|'(?=[\s.,;:!?)\uff09\uff1f\u3002\uff1b\uff0c]|$)|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
     for (const part of value.split(/( {2,}|\n| → )/)) {
       if (!part) continue;
       let at = 0;
       for (const m of part.matchAll(rooted)) {
         const start = m.index + m[1].length;
         const hit = urlEnd(m[2]);
-        // a path in double quotes (a running game's refusal, 09 §4): the marked path shows
+        // a path in quotes (a running game's refusal, 09 §4): the marked path shows
         // where it ends, so the quotes are left out of the window's text
-        const quoted = m[1] === '"' && part[start + hit.length] === '"';
+        const quoted = (m[1] === '"' || m[1] === "'") && part[start + hit.length] === m[1];
         if (start - (quoted ? 1 : 0) > at) node.append(part.slice(at, start - (quoted ? 1 : 0)));
         append(hit); at = start + hit.length + (quoted ? 1 : 0);
       }
