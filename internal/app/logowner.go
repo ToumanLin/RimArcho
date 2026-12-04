@@ -24,7 +24,41 @@ var (
 	waylithCommandLine = regexp.MustCompile(`(?mi)^Command:[ \t]+(.+)$`)
 	waylithProgram     = regexp.MustCompile(`(?i)[\\/]RimWorld\.(?:dll|exe)(?:"|[ \t]|$)`)
 	absPathStart       = regexp.MustCompile(`(?:^|[\s"])(\\\\|[A-Za-z]:[\\/]|/)`)
+	// -savedatafolder=<path> or -savedatafolder <path>, unquoted (spaces included) up to the
+	// next argument, or quoted (the path, or the whole argument).
+	waylithSaveData = regexp.MustCompile(`(?i)(?:^|\s)"?-savedatafolder(?:=|\s+)(?:"([^"]*)"|(.+?))(?:"|\s+-[A-Za-z]|\s*$)`)
 )
+
+// waylithHeaderData is the user data folder a Waylith header's Command: line started the
+// game with: the -savedatafolder argument, or "" for the game's default folder. ok is false
+// when the header has no Command: line (nothing is known).
+func waylithHeaderData(header []byte) (data string, ok bool) {
+	m := waylithCommandLine.FindSubmatch(header)
+	if m == nil {
+		return "", false
+	}
+	line := strings.TrimRight(string(m[1]), "\r")
+	d := waylithSaveData.FindStringSubmatch(line)
+	if d == nil {
+		return "", true
+	}
+	v := d[1]
+	if v == "" {
+		v = d[2]
+	}
+	return filepath.Clean(strings.TrimSpace(v)), true
+}
+
+// logHeader is the first 64 KiB of a log, where the startup header is.
+func logHeader(path string) []byte {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil
+	}
+	defer f.Close()
+	b, _ := io.ReadAll(io.LimitReader(f, 64<<10))
+	return b
+}
 
 // waylithCommandRoot is the game folder of the first RimWorld.dll / RimWorld.exe on the
 // header's Command: line (the program; later ones are arguments), starting at the last
@@ -96,6 +130,10 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 		return false, nil
 	}
 	game := "" // the game folder the header names, when it is this one
+	// 1.7: the data folder the header's command line names; only the Game Configs on that
+	// folder can own the log (03 §6.3, 06 §4; VM 2026-12-03).
+	data, hasData := waylithHeaderData(logHeader(path))
+	usesData := func(o *env.Environment) bool { return !hasData || a.sameUserData(o, data) }
 	if root := logGameRoot(path); root != "" {
 		if sameGameRoot(root, st.Ix.Env.GameRoot) {
 			game = root
@@ -103,9 +141,19 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 			if err != nil {
 				return false, err
 			}
+			if !usesData(st.Ix.Env) {
+				for _, e := range es {
+					if e.GameID == st.Ix.Env.GameID && usesData(e) {
+						return false, fmt.Errorf("log belongs to Game Config %s", e.Name)
+					}
+				}
+				// Another data folder on this game that no Game Config has (the exe started
+				// by hand with -savedatafolder): unknown owner, never this Game Config's run.
+				return false, nil
+			}
 			siblings := 0
 			for _, e := range es {
-				if e.GameID == st.Ix.Env.GameID {
+				if e.GameID == st.Ix.Env.GameID && usesData(e) {
 					siblings++
 				}
 			}
@@ -128,7 +176,7 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 		}
 	}
 	if fi, err := os.Stat(path); err == nil {
-		if o := a.waylithLogOwner(st.Ix.Env, game, path, fi.ModTime()); o != nil {
+		if o := a.waylithLogOwner(st.Ix.Env, game, usesData, path, fi.ModTime()); o != nil {
 			return false, fmt.Errorf("log belongs to Game Config %s", o.Name)
 		}
 		src := a.logSource(st, path, fi.ModTime())
@@ -157,8 +205,9 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 // writes: the newest Waylith launch before the file (e's own included) owns it. This is the
 // fallback when the log's header names no registered game (03 §6.3). When the header names
 // this game's folder (game, with siblings on it), only that folder's Game Configs compete:
-// another 1.7 game's later launch never takes a log its header says this game wrote.
-func (a *App) waylithLogOwner(e *env.Environment, game, path string, mod time.Time) *env.Environment {
+// another 1.7 game's later launch never takes a log its header says this game wrote. Only
+// Game Configs on the data folder the header names compete (usesData).
+func (a *App) waylithLogOwner(e *env.Environment, game string, usesData func(*env.Environment) bool, path string, mod time.Time) *env.Environment {
 	if !waylithLogFile(path) || isWaylith(e) && !strings.EqualFold(filepath.Base(filepath.Dir(path)), "Logs") {
 		return nil
 	}
@@ -168,7 +217,7 @@ func (a *App) waylithLogOwner(e *env.Environment, game, path string, mod time.Ti
 	}
 	var ids []string
 	for _, o := range envs {
-		if isWaylith(o) && (game == "" || sameGameRoot(game, o.GameRoot)) {
+		if isWaylith(o) && (game == "" || sameGameRoot(game, o.GameRoot)) && usesData(o) {
 			ids = append(ids, o.ID)
 		}
 	}
@@ -280,4 +329,13 @@ func (a *App) EnsureAttributionAnalysis(st *LoadoutState, path, textVersion stri
 // junctions and symbolic links (a game folder reached by another path).
 func sameGameRoot(a, b string) bool {
 	return env.PathKey(a) == env.PathKey(b) || env.PathKey(realOrAbs(a)) == env.PathKey(realOrAbs(b))
+}
+
+// sameUserData says whether o plays with the user data folder data, as a Waylith header
+// names it ("" is the game's default folder).
+func (a *App) sameUserData(o *env.Environment, data string) bool {
+	if data == "" {
+		return o.UserDataRoot == "" || sameGameRoot(o.UserDataRoot, a.DefaultUserData(o.GameRoot))
+	}
+	return o.UserDataRoot != "" && sameGameRoot(data, o.UserDataRoot)
 }

@@ -29,3 +29,27 @@ func TestWaylithCommandRoot(t *testing.T) {
 		}
 	}
 }
+
+// 06 §4: the data folder of a Waylith header's Command: line ("" the default folder).
+func TestWaylithHeaderData(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("Windows paths")
+	}
+	for line, want := range map[string]string{
+		`Command:   C:\G\RimWorld.dll -quicktest`:                                     ``,
+		`Command:   C:\G\RimWorld.dll -savedatafolder=C:\ra2extern`:                   `C:\ra2extern`,
+		`Command:   C:\G\RimWorld.dll -savedatafolder=C:\My Data\x -logfile C:\l.log`: `C:\My Data\x`,
+		`Command:   C:\G\RimWorld.dll "-savedatafolder=C:\My Data\x" -quicktest`:      `C:\My Data\x`,
+		`Command:   C:\G\RimWorld.dll -savedatafolder="C:\My Data\x" -quicktest`:      `C:\My Data\x`,
+		`Command:   C:\G\RimWorld.dll -SaveDataFolder C:\U\sib2 -quicktest`:           `C:\U\sib2`,
+		`Command:   C:\G\RimWorld.dll -quicktest -savedatafolder=C:\U\sib2`:           `C:\U\sib2`,
+	} {
+		got, ok := waylithHeaderData([]byte("=== Waylith log ===\n" + line + "\r\n\n"))
+		if !ok || got != want {
+			t.Errorf("%s: %q %v, want %q", line, got, ok, want)
+		}
+	}
+	if _, ok := waylithHeaderData([]byte("=== Waylith log ===\nVersion: 1.7\n")); ok {
+		t.Error("no Command: line is unknown")
+	}
+}

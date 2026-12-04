@@ -158,11 +158,23 @@ func TestWaylithLogOwnerFromCommandLine(t *testing.T) {
 	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: main.ID, Started: e.Now().Add(-30 * time.Minute), Method: "direct"}); err != nil {
 		t.Fatal(err)
 	}
-	header := func(game string) string {
+	own17 := filepath.Join(e.Root, "own17")
+	// The header of a run of game with the data folder data ("" the default).
+	headerData := func(game, data string) string {
+		arg := ""
+		if data != "" {
+			arg = " -savedatafolder=" + data
+		}
 		return "=== Waylith log ===\nStarted:   2026-12-03 15:52:12.641 -08:00\nVersion:   1.7.5014.1195\n" +
 			"Log file:  " + filepath.Join(e.UserData, "Logs", "Player.log") + "\n" +
-			"Command:   " + filepath.Join(game, "RimWorld.dll") + " -savedatafolder=" + filepath.Join(e.Root, "own17") + " -quicktest\n\n" +
+			"Command:   " + filepath.Join(game, "RimWorld.dll") + arg + " -quicktest\n\n" +
 			"2026-12-03 15:52:13.000 ERROR [Verse] Exception ticking CopyPawn: System.NullReferenceException: copy-only\n"
+	}
+	header := func(game string) string { // copy17 runs with own17, main with the default
+		if sameDir(game, e.Game) {
+			return headerData(game, "")
+		}
+		return headerData(game, own17)
 	}
 	log := filepath.Join(e.UserData, "Logs", "Player.log")
 	writeLogAt(t, e, log, header(other), e.Now())
@@ -193,13 +205,14 @@ func TestWaylithLogOwnerFromCommandLine(t *testing.T) {
 	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: copy17.ID, Started: e.Now().Add(-10 * time.Minute), Method: "direct"}); err != nil {
 		t.Fatal(err)
 	}
-	writeLogAt(t, e, log, header(filepath.Join(e.Root, "moved")), e.Now())
+	writeLogAt(t, e, log, headerData(filepath.Join(e.Root, "moved"), own17), e.Now())
 	if err := e.App.CheckLogOwner(st, log); err == nil || !strings.Contains(err.Error(), "copy17") {
 		t.Fatalf("an unregistered folder after the other game's launch: %v", err)
 	}
 	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: main.ID, Started: e.Now().Add(-5 * time.Minute), Method: "direct"}); err != nil {
 		t.Fatal(err)
 	}
+	writeLogAt(t, e, log, headerData(filepath.Join(e.Root, "moved"), ""), e.Now())
 	if own, err := app.LogOwner(e.App, st, log); own || err != nil {
 		t.Fatalf("an unregistered folder after this game's launch is an unknown owner: own=%v %v", own, err)
 	}
@@ -238,6 +251,69 @@ func TestWaylithLogOwnerSiblingKeepsItsLog(t *testing.T) {
 	}
 	if err := e.App.CheckLogOwner(st, log); err != nil {
 		t.Fatalf("this game's log given to another game: %v", err)
+	}
+}
+
+// 06 §4 (VM 2026-12-03 V2 bug 4): sibling Game Configs on one 1.7 folder. The header's
+// -savedatafolder says which data folder the run used: a run with a folder no Game Config
+// has (the exe started by hand) is no Game Config's run, even right after a sibling's
+// launch; a run with a sibling's folder is that sibling's.
+func TestWaylithLogOwnerFromSaveDataFolder(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	scanNow(t, e)
+	e.MustRun("env", "add", "sib2", "--like", "main")
+	sib2, _ := e.App.Store.EnvByName("sib2")
+	main, _ := e.App.Store.EnvByName("main")
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: sib2.ID, Started: e.Now().Add(-10 * time.Minute), Method: "direct"}); err != nil {
+		t.Fatal(err)
+	}
+	log := filepath.Join(e.UserData, "Logs", "Player.log")
+	write := func(data string) {
+		arg := ""
+		if data != "" {
+			arg = " -savedatafolder=" + data
+		}
+		writeLogAt(t, e, log, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+arg+" -logfile x\n\n", e.Now())
+	}
+	owner := func(name string) (bool, error) {
+		e.App.EnvName = name
+		defer func() { e.App.EnvName = "" }()
+		st, err := e.App.Loadout()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app.LogOwner(e.App, st, log)
+	}
+	// Started by hand with a folder of its own, with spaces in it.
+	write(filepath.Join(e.Root, "ra2 extern"))
+	for _, n := range []string{"sib2", "main"} {
+		if own, err := owner(n); own || err != nil {
+			t.Fatalf("%s claims a run of another data folder: own=%v %v", n, own, err)
+		}
+	}
+	e.App.EnvName = "sib2"
+	out := e.MustRun("status")
+	e.App.EnvName = ""
+	if strings.Contains(out, "current (from the launch") {
+		t.Fatalf("status calls another data folder's run current:\n%s", out)
+	}
+	// sib2's own folder: sib2's, never main's.
+	write(sib2.UserDataRoot)
+	if own, err := owner("sib2"); !own || err != nil {
+		t.Fatalf("sib2's own run: own=%v %v", own, err)
+	}
+	if own, err := owner("main"); own || err == nil || !strings.Contains(err.Error(), "sib2") {
+		t.Fatalf("main takes sib2's run: own=%v %v", own, err)
+	}
+	// The default folder: main's, though sib2 launched last.
+	write("")
+	if own, err := owner("main"); !own || err != nil {
+		t.Fatalf("main's run with the default folder: own=%v %v", own, err)
+	}
+	if own, err := owner("sib2"); own || err == nil || !strings.Contains(err.Error(), main.Name) {
+		t.Fatalf("sib2 takes main's run: own=%v %v", own, err)
 	}
 }
 
@@ -288,3 +364,5 @@ func TestProbeRunCreatesMissingModsFolder(t *testing.T) {
 		t.Fatalf("Mods/ not created: %v", err)
 	}
 }
+
+func sameDir(a, b string) bool { return strings.EqualFold(filepath.Clean(a), filepath.Clean(b)) }
