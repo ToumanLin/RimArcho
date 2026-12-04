@@ -17,6 +17,7 @@ import { queryParts } from "./searchsuggest.js";
 import { GRID, gridLayout, visibleRows, stepCard, scrollFor, texURL } from "./looksgrid.js";
 import { applyGate, CONFIRMED_KEY, STYLES_CONFIRMED_KEY, applyLines, addLines } from "./looksconfirm.js";
 import * as editor from "./lookseditor.js";
+import { held } from "./press.js";
 
 const VIEW_KEY = "ui.gui.plan.view", SCOPE_KEY = "ui.gui.looks.scope";
 const FILTERS = ["overridden", "overriding", "mixed", "chosen", "nodef"];
@@ -833,11 +834,11 @@ function drawPref() {
   for (const x of g.absent || []) {
     const b = el("button", "btn small", T("undo"));
     b.dataset.envWrite = "looks";
-    b.onclick = async () => {
+    b.onclick = held(async () => {
       let d;
       try { d = await api.LooksUndo(x.id, x.scope); } catch (e) { return say("fail", errText(e)); }
       wrote(d);
-    };
+    });
     const why = x.mod ? Tf(x.state === "broken" ? "%s no longer has this look" : "%s is not in this list", x.mod) : T("its Mod is not installed");
     const line = el("p", "lk-pnote lk-pabsent");
     line.append(el("span", "id", x.id), el("span", x.state === "broken" ? "bad" : "", T(x.state)), el("span", "", why), b);
@@ -996,12 +997,12 @@ function applyMany(ids, m, done) {
     preview: () => (done ? Promise.resolve(done) : api.LooksApplyPreview(ids, m.ref, [], scope)),
     facts: (d) => [[T("looks"), num(d.done)], [T("from"), m.name], [T("for"), scopeWord(scope)]],
     title: ids.length === 1 ? T("apply this look in game?") : Tf("apply %s looks in game?", num(ids.length)),
-    run: async () => {
+    run: held(async () => {
       let d;
       try { d = await api.LooksApplyMany(ids, m.ref, scope); } catch (e) { return say("fail", errText(e)); }
       clearPicked();
       wrote(d);
-    },
+    }),
   });
 }
 

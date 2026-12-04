@@ -14,6 +14,7 @@ import { wireSeparator } from "./separator.js";
 import { texURL } from "./looksgrid.js";
 import { addPick } from "./looksconfirm.js";
 import * as pop from "./popups.js";
+import { held } from "./press.js";
 
 const E = {
   ctx: null, shown: false,
@@ -646,13 +647,13 @@ function apply() {
     preview: () => api.LooksApplyPreview([id], m.ref, slots, scope),
     title: T("apply this look in game?"),
     facts: () => [[T("look"), d.title], [T("from"), m.name], [T("what"), targetLabel(t)], [T("for"), E.ctx.scopeWord(scope)]],
-    run: async () => {
+    run: held(async () => {
       let r;
       try { r = await api.LooksApply(id, m.ref, slots, scope); } catch (e) { return say("fail", errText(e)); }
       E.changed = true;
       E.ctx.wrote(r);
       reload();
-    },
+    }),
   });
 }
 
@@ -677,13 +678,13 @@ function addStyle() {
     kind: c.kind,
     facts: () => [[T("look"), d.title], [T("from"), m.name], [T("as"), c.label + (random ? ", " + T("also at random on new items") : "")],
       [T("for"), T("all lists (styles are shared)")]],
-    run: async () => {
+    run: held(async () => {
       let r;
       try { r = await api.LookStyleAdd(...args); } catch (e) { return say("fail", errText(e)); }
       if (r.added) E.changed = true;
       E.ctx.wroteStyle(r);
       reload();
-    },
+    }),
   });
 }
 

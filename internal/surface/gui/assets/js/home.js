@@ -494,6 +494,7 @@ function launchStep(f) {
   const severity = ramShown(f);
   const b = el("button", "hm-go" + (severity ? " memory-" + severity : "") + (live ? " running" : "") + (starting ? " starting" : "") + (arrived ? " arrived" : ""));
   b.dataset.envWrite = "launch";
+  b.dataset.ownProgress = ""; // "starting…" is its progress (press.js: no spinner over it)
   arrived = false;
   const top = el("div", "top");
   const title = el("span", "title", live ? (S.live.blocked || S.live.owner || T("the game is running")) : starting ? T("starting…") : T(severity === "severe" ? "launch with RAM risk" : severity === "warning" ? "launch with limited RAM" : "launch the game"));

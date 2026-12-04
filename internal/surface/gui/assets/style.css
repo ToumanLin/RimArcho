@@ -319,10 +319,34 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .btn:disabled { opacity: .6; pointer-events: none; }
 .btn .ic { display: inline-flex; margin-right: 5px; }
 .btn .ic.spin svg { animation: spin .9s linear infinite; }
-/* a button whose action is still on its way (the editor's sort after 200 ms, 16 §6): it turns while it runs */
-.btn.working { cursor: progress; }
-.btn.working .icon.spin { display: inline-flex; width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
-.btn.working .icon.spin svg { width: 12px; height: 12px; }
+
+/* ---- press feedback (16 §7.1 "Press feedback"; press.js) ----
+   Pressed: every control darkens inside its own shape, with a shade along its top edge, the
+   moment it is pressed and for as long as it is held; nothing moves (no transform, no
+   transition), so motion settings change nothing. .key-press is the same look for the key
+   echo: a key that runs an on-screen button's action shows that button pressed for 120 ms.
+   A row or card holding a pressed button stays as it is: only the button darkens. */
+:root { --press-tint: rgba(0, 0, 0, .09); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .16); }
+:root[data-scheme="dark"] { --press-tint: rgba(0, 0, 0, .32); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .5); }
+:is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
+  .address-pick, .cl-more, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-pending]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
+.key-press:not(:disabled) {
+  box-shadow: inset 0 0 0 100vmax var(--press-tint), var(--press-shade) !important;
+  transition: none !important;
+}
+/* Pending (press.js busy): a button waiting for its reply shows the spinner in place of its
+   content after 180 ms; done: the reply's check, green, for 1.2 s, in the same place. The
+   content stays in the layout unseen, so the button keeps its size and nothing beside it moves. */
+[data-pending], .working { cursor: progress; }
+:is(button, [role=button], [role=menuitem]).press-hold { color: transparent !important; text-shadow: none !important; }
+:is(button, [role=button], [role=menuitem]).press-hold > :not(.press-mark) { visibility: hidden; }
+:is(button, [role=button], [role=menuitem]) > .press-mark.icon { position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; display: flex; background: none; color: var(--press-fg); pointer-events: none; }
+:is(button, [role=button], [role=menuitem]) > .press-mark svg { width: 13px; height: 13px; }
+:is(button, [role=button], [role=menuitem]) > .press-done.icon { color: var(--green); }
+:is(.primary, .go, .hm-go, .hm-save) > .press-done.icon { color: var(--press-fg); }
+:is(button, [role=button], [role=menuitem]).press-side.working > :not(.press-mark) { opacity: .5; }
+:is(button, [role=button], [role=menuitem]).press-side > .press-mark.icon { inset: 0 auto 0 auto; right: calc(100% + 8px); color: var(--muted); }
+:is(button, [role=button], [role=menuitem]).press-side > .press-done.icon { color: var(--green); }
 
 /* the enabled list's own actions in its head: sort, save (launch is the top bar's) */
 .area .head .acts { margin-left: auto; display: flex; align-items: center; gap: 4px; align-self: center; }
@@ -1127,6 +1151,12 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #hints { flex: 0 100000 auto; min-width: min(25%, 240px); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 #hints kbd, #hints .keys { margin: 0 4px 0 0; } #hints kbd { color: var(--fg-2); }
 #hints .sep { color: var(--faint); margin: 0 6px; }
+/* ? all keys, always at the bar's right end (16 §2.1 "Hints"): never wraps away, never pushes
+   the status sentence (it is narrow and the hints before it give way first) */
+#hints-help { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 6px; margin-right: -6px; border-radius: var(--r-sm); font-size: 12px; color: var(--muted); white-space: nowrap; }
+#hints-help:hover { background: var(--pill); color: var(--fg); }
+#hints-help kbd { margin: 0 4px 0 0; color: var(--fg-2); }
+#app:has(.page.home) #hints-help kbd { color: var(--fg); }
 
 /* ---- popups (16 §3.1 rule 5) and the context menu: magpie's popovers ---- */
 .env-progress { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .22); cursor: progress; outline: none; }
@@ -3679,8 +3709,8 @@ button.msw-val:hover { background: var(--pill); }
 
 /* Uninstall owns the page until its report (16 §2.14). */
 .uninstall-exclusive :is(#nav, #nav-settings, #nav-feedback, #tasks-line, #self-update) { pointer-events: none; opacity: .45; }
-.uninstall-exclusive #crumbs, .uninstall-exclusive #hints { pointer-events: none; }
-.uninstall-exclusive #hints { visibility: hidden; }
+.uninstall-exclusive #crumbs, .uninstall-exclusive #hints, .uninstall-exclusive #hints-help { pointer-events: none; }
+.uninstall-exclusive #hints, .uninstall-exclusive #hints-help { visibility: hidden; }
 .un-progress-page { width: min(640px, 100%); margin-inline: auto; padding: 0 20px 24px; min-height: 65vh; justify-content: center; }
 .un-progress { display: flex; flex-direction: column; gap: var(--card-gap); padding: 24px; text-align: center; }
 .un-progress p { margin: 0; }

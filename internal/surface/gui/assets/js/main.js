@@ -6,7 +6,7 @@
 //   4. the hint line lists what you can do with the object now;
 //   5. few popups, each closed with esc, never nested.
 import { phase as perfPhase } from "./perf.js";
-import { hintLine } from "./hintline.js";
+import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
 import { lookAgain } from "./outsidechange.js";
 import { api, on, setText } from "./api.js";
@@ -34,6 +34,7 @@ import * as library from "./library.js";
 import { updateFromForm } from "./subscribe.js";
 import { initExchange, exchange, key as importKey, hintList as importHints } from "./exchange.js";
 import { icon } from "./icons.js";
+import { wirePress, pending } from "./press.js";
 import * as motion from "./motion.js";
 import { setTagColors, tagColors } from "./tagcolor.js";
 import * as ops from "./ops.js";
@@ -449,20 +450,32 @@ function actions() {
   return out;
 }
 
-// keyboard mode (16 §3.1 rule 4): the hint line shows only after a key outside a text field
-// (or tab, an arrow, enter or esc anywhere) and goes at the next mouse press; a mouse player
-// never reads it, ? and the command panel still list every key.
+// keyboard mode (16 §3.1 rule 4): the hint line shows only after a navigation key (tab, an
+// arrow, Page, Home / End, ?: hintline.js entersKeyboardMode) and goes at the next mouse
+// press; a shortcut acts without bringing it up, so the bar does not flash. A mouse player
+// never reads it; the bar's ? (renderHints) and the command panel still list every key.
 let keyboardMode = false;
 function wireKeyboardMode() {
   const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
-  const navKey = /^(Tab|Arrow|Enter$|Escape$|F\d|Page|Home$|End$)/;
   document.addEventListener("keydown", (e) => {
-    if (keyboardMode || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-    if (typing(e.target) && !navKey.test(e.key)) return;
+    if (keyboardMode || !entersKeyboardMode(e, typing(e.target))) return;
     keyboardMode = true;
     renderHints();
   }, true);
   document.addEventListener("pointerdown", () => { if (keyboardMode) { keyboardMode = false; renderHints(); } }, true);
+  // The bar's ? opens the list of every key itself, not by sending the key: a search field
+  // with the focus takes ? as text. A mouse press leaves the focus where it was (the editor's
+  // row, the search field): the help is opened from there and closes back to it, and the next
+  // enter acts on the row, not on this button again.
+  $("#hints-help").onpointerdown = (e) => e.preventDefault();
+  $("#hints-help").onclick = openHelp;
+}
+
+// openHelp: the list of every key for the page shown, as ? opens it (onKey).
+function openHelp() {
+  if (S.popup) return;
+  if (!S.screen && looksView.active()) return looksView.help();
+  return pop.help(S.screen || "plan");
 }
 
 function renderHints() {
@@ -490,8 +503,15 @@ function renderHints() {
   const c = S.focus < 3 ? col() : null;
   const selected = c && c.sel.size && !S.screen && !looksView.active();
   if (selected) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
+  // ? all keys: at the bar's right end in both modes, in its own place so a narrow bar that
+  // hides hint groups never hides it (16 §2.1 "Hints"); the line itself leaves it out
+  const help = helpOf(list, { key: "?", label: T("all keys") });
+  const hb = $("#hints-help");
+  hb.replaceChildren(keyCaps("?"), " " + help.label);
+  hb.title = help.label;
+  hb.setAttribute("aria-label", help.label);
   if (!keyboardMode) return;
-  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).forEach((a) => {
+  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
     const group = el("span", "hint-group");
     group.append(keyCaps(a.key), " " + a.label);
     h.append(group);
@@ -885,7 +905,8 @@ async function run(what, anyway = false) {
   if (what === "sort" && sorting) return; // one sort at a time; the button says it runs
   const before = motion.snapshot();
   let o;
-  const done = what === "sort" ? sortWorking() : () => {};
+  // save and launch: their buttons wait for the reply too (press.js); sort also says so
+  const done = what === "sort" ? sortWorking() : pending($$(`[data-env-write="${what}"]`));
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { done(); return say("fail", errText(e)); }
   done();
   if (o.reset) return askAgain(what, o.reset);
@@ -915,29 +936,13 @@ async function run(what, anyway = false) {
 }
 
 // sortWorking shows a sort still on its way after the response target (16 §6, §10): the
-// sort button turns, the status line says "sorting…". It returns the function that ends it.
+// sort buttons turn, the status line says "sorting…" (press.js pending, the same for every
+// button). It returns the function that ends it.
 let sorting = false;
-const SORT_SHOW_MS = 200;
 function sortWorking() {
   sorting = true;
-  let shown = false;
-  const t = setTimeout(() => {
-    shown = true;
-    for (const b of $$('[data-cmd="sort"]')) {
-      b.setAttribute("aria-busy", "true"); b.classList.add("working");
-      const spin = el("span", "icon spin sort-spin"); spin.innerHTML = icon.rescan; b.prepend(spin);
-    }
-    say("busy", T("sorting…"));
-  }, SORT_SHOW_MS);
-  return () => {
-    sorting = false;
-    clearTimeout(t);
-    if (!shown) return;
-    for (const b of $$('[data-cmd="sort"]')) {
-      b.removeAttribute("aria-busy"); b.classList.remove("working");
-      b.querySelector(".sort-spin")?.remove();
-    }
-  };
+  const end = pending($$('[data-cmd="sort"]'), T("sorting…"));
+  return () => { sorting = false; end(); };
 }
 
 // askAgain asks which list to save or launch, then runs the action again with the answer.
@@ -1582,6 +1587,7 @@ async function start() {
   looksView.initLooks(ui); // after the splits: the rules card it borrows keeps its gap in the editor
   document.addEventListener("keydown", onKey);
   wireKeyboardMode();
+  wirePress();
   wireZoom(); // ctrl+wheel, ctrl+'+' / '-' / '0': interface size on every page (16 §2.14)
   // a Can it run item's or a Mod's flag (js/reportmark.js): Feedback with the report filled in
   document.addEventListener("feedback-report", (e) => { S.feedbackPrefill = e.detail; go("feedback"); });

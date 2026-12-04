@@ -30,6 +30,7 @@ import { folderFolds, headMeters, settingValue } from "./folderfolds.js";
 import { drawSettings, openingGroup } from "./settingspage.js";
 import { authorCard, changelogView } from "./about.js";
 import { openVersionList } from "./versionpanel.js";
+import { held } from "./press.js";
 
 let ui = null;
 // hintsChanged redraws the hint line after a page's own state changed what it lists.
@@ -835,10 +836,10 @@ function lastSaveCard(v) {
   const acts = el("div", "acts");
   if (v.ref) acts.append(button(T("open in saves"), "", () => ui.go("save:" + v.ref), lvl === "err" || lvl === "warn" ? "primary need-save-open" : "need-save-open"));
   if (v.chosen) {
-    const b = button(T("check the last loaded save"), "", async () => {
+    const b = button(T("check the last loaded save"), "", held(async () => {
       try { say("ok", await api.SaveChoose("", false, true)); } catch (e) { say("fail", errText(e)); return; }
       needs(true);
-    });
+    }));
     b.title = T("the save was chosen on Saves; this goes back to the save the last run loaded");
     acts.append(b);
   }
@@ -1477,6 +1478,7 @@ function checkState(d) {
 // while the shown check is current (drawNeeds labels it "up to date" then).
 function markAgain(b) {
   if (!b) return;
+  b.dataset.ownProgress = ""; // the running check is its progress (press.js)
   b.disabled = !!S.busy.analyze || checkCurrent(N.data);
   if (S.busy.analyze) b.setAttribute("aria-busy", "true");
   else b.removeAttribute("aria-busy");
@@ -1656,11 +1658,11 @@ function drawGameLog() {
     if (p.selected) { /* its errors are on Can it run already: nothing to say */ }
     // the game still writes it: listed as this run, as the last run once the game exits
     else if (p.live) right.push(el("span", "muted", T("the game is writing it: its errors join Can it run when it exits")));
-    else right.push(button(T("add its errors to Can it run"), "", async () => {
+    else right.push(button(T("add its errors to Can it run"), "", held(async () => {
       try { say("ok", await api.SelectLog(p.path)); } catch (e) { say("fail", errText(e)); }
       await ui.reload();
       gameLog(p.path);
-    }));
+    })));
   }
   const w = logPage("log", "", ...right);
   const files = (p && p.files) || [];
@@ -1832,17 +1834,17 @@ const isArcho = (mon) => !!mon && /^ArchoMonitor/i.test(mon.label || "");
 function noMonitor(p) {
   const n = el("div", "lognote");
   n.append(el("span", "", p.noMonitor));
-  if (p.addMonitor) n.append(button(T("add Archo Monitor"), "", async () => {
+  if (p.addMonitor) n.append(button(T("add Archo Monitor"), "", held(async () => {
     try { say("ok", await api.AddMonitor(), true); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     gameLog(L.path);
-  }, "small", "add-monitor"));
-  if (p.installMonitor) n.append(button(T("install it"), "", async () => {
+  }), "small", "add-monitor"));
+  if (p.installMonitor) n.append(button(T("install it"), "", held(async () => {
     say("busy", T("installing Archo Monitor…"));
     try { say("ok", await api.InstallMonitor()); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     gameLog(L.path);
-  }, "small", "install-monitor"));
+  }), "small", "install-monitor"));
   return n;
 }
 
@@ -2436,6 +2438,7 @@ function renderGroupRows(card, g, again, ids) {
       right.append(appearanceControl(it, () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
+      s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw
       if (it.note) {
         note.id = s.id + "-note";
         s.setAttribute("aria-describedby", note.id);
@@ -2550,7 +2553,7 @@ function renderSettingActions(right, actions, run, item) {
     }
     // A file the player downloaded: the native dialog picks it, then {} in argv is its path.
     if (a.pick) {
-      const b = button(a.label, "", async () => {
+      const b = button(a.label, "", held(async () => {
         let path = "";
         try { path = await api.PickUpdateZip(); } catch (e) { say("fail", errText(e)); return; }
         if (!path) return;
@@ -2560,7 +2563,7 @@ function renderSettingActions(right, actions, run, item) {
           return run(argv, "", null, !!a.task);
         };
         if (a.confirm) pop.confirm(a.label, [a.confirm, path], a.label, go); else go();
-      }, "", a.argv.join(" "));
+      }), "", a.argv.join(" "));
       b.dataset.settingAction = a.argv.join(" ");
       if (a.task) { b.dataset.settingTask = a.task; b.dataset.label = a.label; b.dataset.pending = a.pending; }
       right.append(b);
@@ -2587,7 +2590,7 @@ function renderSettingActions(right, actions, run, item) {
       if (a.task) { b.disabled = true; b.textContent = a.pending; }
       return run(a.argv, "", null, !!a.task);
     };
-    const b = button(a.label, "", async () => {
+    const b = button(a.label, "", held(async () => {
       if (a.input !== undefined) {
         if (right.querySelector(".account-login")) { right.querySelector(".account-login input").focus(); return; }
         const form = el("form", "account-login subscribe-row"), input = el("input", "field small");
@@ -2633,7 +2636,7 @@ function renderSettingActions(right, actions, run, item) {
         return;
       }
       if (a.confirm) pop.confirm(a.label, [a.confirm], a.label, () => submit()); else submit();
-    }, "", a.argv.join(" "));
+    }), "", a.argv.join(" "));
     b.dataset.settingAction = a.argv.join(" ");
     if (a.task) {
       b.dataset.settingTask = a.task;
@@ -2768,9 +2771,9 @@ export async function environment() {
   // reading it (the TUI's Game Config picker shows the same notice)
   for (const notice of p.notices || []) {
     const n = el("p", "notice", notice);
-    n.append(" ", button(T("got it"), "", async () => {
+    n.append(" ", button(T("got it"), "", held(async () => {
       try { await api.AcknowledgeAliasNotice(); n.remove(); } catch (e) { say("fail", errText(e)); }
-    }, "quiet"));
+    }), "quiet"));
     w.append(n);
   }
   renderGroups(w, p.groups || [], environment);

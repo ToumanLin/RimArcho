@@ -23,6 +23,7 @@ const stubs = {
  'api.js': `export const on=()=>{};`,
  'fields.js': `export const pathContent=()=>{},editablePath=()=>{};`,
  'popups.js': `export const menuOpener=n=>n; export const confirm=(...a)=>window.confirmations.push(a);`,
+ 'press.js': `export const held=fn=>fn, busy=(b,w)=>Promise.resolve(w()), label=()=>'';`,
  'separator.js': `export const wireSeparator=()=>{};`,
  'detail.js': `export function detailFrame(box,sc,o={}){return {box,head(){},inst(i){box.textContent=i.label;},fields(){},detail(){},error(){},fetching(){},settle:()=>Promise.resolve(),show(){o.mount?.();}};} export function noteEl(){return document.createElement('div');} export function stale(){} export const fetchRest=()=>Promise.resolve(false);`,
  'filterbar.js': `import {el} from './state.js';export function createBar(){const input=el('input'),root=el('div','fbar'),row=el('div','fbar-row');row.append(input);root.append(row);return {el:root,input,search:'',filters:[],draw(){},focus(){input.focus();}};}`,

@@ -102,6 +102,8 @@ Five durations are defined in `style.css` :root. Entry and movement use the ease
 | `--t-layout` | 250ms | Row movement, sidebar highlight, expansion, number pulse |
 | `--t-flash` | 400ms | The fading flash on changed rows and Launch's arrival |
 
+**Press feedback** (§3.1 rule 9, `style.css` "press feedback"): pressed is a darker tint inside the control's own shape (`--press-tint`, black 9% light, 32% dark) with a 2 px shade along its top edge (`--press-shade`), shown at once and held while pressed, with no transform and no transition, so motion settings change nothing; the key echo (`.key-press`) is the same look for 120 ms. Pending and done replace the control's content with a 14 px spinner or the check (`icon.ok`, green; on an accent button its own text colour), keeping its size; switches and choices keep their content and show the mark 8 px before them. The spinner exists only while work runs (`endlessWhileWorking`).
+
 A delay after the duration is free, for staggered entries. Endless loops (spinners, shimmer) set their own period and follow `endlessWhileWorking`. A few animations keep their own timing by design, such as a Can it run item's 1.6s highlight after a jump and Launch's fill; the checks list each one.
 
 Menu closing and card-content collapse use the exit duration and ease-in curve. Layout movement and FLIP in `motion.js` share the 250ms timing.

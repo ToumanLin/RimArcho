@@ -13,6 +13,7 @@ import { wireSeparator } from "./separator.js";
 import { orderDiff, orderView, legend } from "./listdiff.js";
 import { on } from "./api.js";
 import { guideSteps, endFirstRun } from "./guide.js";
+import { held } from "./press.js";
 
 let ui = null;
 export function initExchange(u) {
@@ -207,11 +208,11 @@ function drawDo() {
     button(T("import"), "", away(() => ui.go("subscribe"))));
   // a pack is a list with its Mods' files; it has no other way in (10 §4)
   const pack = doRow("pack", "packs", T("Import a pack"), T("a .archopack file: a list with its Mods, checked file by file"),
-    button(T("import"), "", async () => {
+    button(T("import"), "", held(async () => {
       let f = "";
       try { f = await api.PickPackFile(); } catch (e) { return say("fail", errText(e)); }
       if (f && S.screen === "plan-import") importPack(f);
-    }));
+    })));
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);
@@ -380,12 +381,12 @@ function freshM() { return { managers: null, error: "", shown: new Set(), on: ne
 // managerRows: one card per manager found (drawRows fills them in), then "Not found? Choose
 // its .exe" with its button.
 function managerRows(card) {
-  const more = button(T("choose…"), "", async () => {
+  const more = button(T("choose…"), "", held(async () => {
     let f = "";
     try { f = await api.PickManagerImport(); } catch (e) { return say("fail", errText(e)); }
     if (!f || S.screen !== "plan-import") return;
     addManagerSource(f);
-  });
+  }));
   more.title = T("RimCrow's, RimSort's or RimStack's .exe or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read");
   const elsewhere = el("div", "xc-else");
   elsewhere.append(el("span", "", T("Not found? Choose its .exe")), more);
@@ -893,7 +894,7 @@ async function importPack(path, update = null) {
     const f = el("div", "xc-acts");
     if (running) f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")), button(T("background tasks"), "", away(() => ui.go("tasks"))));
     else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("open packs"), "enter", away(() => ui.go("packs")), "primary"));
-    else f.append(el("span", "note", ""), button(T("close"), "", hideResult), button(T("choose another pack…"), "", async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); }));
+    else f.append(el("span", "note", ""), button(T("close"), "", hideResult), button(T("choose another pack…"), "", held(async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); })));
     result.append(head, pg, f);
     place();
     if (first) { first = false; reveal(); }

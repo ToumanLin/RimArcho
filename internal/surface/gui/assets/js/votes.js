@@ -107,6 +107,8 @@ export function voteControl(ws) {
     const b = el("button", "vote-" + dir);
     b.type = "button";
     b.dataset.dir = dir;
+    b.dataset.confirm = ""; // the cast vote gets the check (press.js) …
+    b.pressOk = (r) => r?.state === "ok"; // … only when Steam took it: a refusal is a reply, not an error
     b.innerHTML = dir === "up" ? icon.thumbUp : icon.thumbDown;
     b.onclick = (e) => { e.stopPropagation(); cast(box, dir); };
     box.append(b);

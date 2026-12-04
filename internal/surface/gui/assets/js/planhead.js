@@ -61,6 +61,7 @@ export function planActions(x) {
     out.push(c);
   } else {
     const l = btn(T("launch"), "L", x.launch, "primary", "launch");
+    l.dataset.ownProgress = ""; // launch shows "starting…" itself (press.js)
     l.title = T("starts the game with this list") + T("; ") + "L";
     out.push(l);
   }

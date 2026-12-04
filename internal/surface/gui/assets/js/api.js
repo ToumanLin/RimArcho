@@ -37,8 +37,14 @@ on("environment", (result) => {
   else p.resolve(p.method === "GuideAdd" ? result.names || [] : result);
 });
 
+// A call made while a button's press is being handled marks that button pending until the
+// reply (press.js wirePress, 16 §3.1 rule 9): every button that asks the service waits the
+// same way without each handler wiring it.
+let callWatch = (method, p) => p;
+export function setCallWatch(fn) { callWatch = fn; }
+
 export const api = new Proxy({}, {
-  get: (_, method) => (...args) => perfCall(method, () => {
+  get: (_, method) => (...args) => callWatch(method, perfCall(method, () => {
     const reason = writesGame.has(method) && actionGuard();
     if (reason) return Promise.reject(new Error(reason));
     if (!["UseEnv", "HomeApply", "GuideAdd", "Workspace"].includes(method)) return Call.ByName(SVC + method, ...args);
@@ -49,7 +55,7 @@ export const api = new Proxy({}, {
         if (!ok) { pending.delete(id); reject(new Error(T("the window is closing"))); }
       }, (error) => { pending.delete(id); reject(error); });
     });
-  }),
+  })),
 });
 
 // on subscribes to a Go event; the handler gets its data.

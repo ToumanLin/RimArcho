@@ -15,6 +15,7 @@ import * as pop from "./popups.js";
 import { createTable } from "./datatable.js";
 import { packColumns, packModColumns } from "./tabledefs.js";
 import { sizeBar } from "./membar.js";
+import { held } from "./press.js";
 
 let ui = null;
 export function initPacks(u) { ui = u; }
@@ -235,9 +236,9 @@ function buildCard(u) {
   left.append(el("div", "name", u.running ? Tf("creating pack %s", u.name) : u.name), el("div", "sub word-facts", u.facts || ""));
   const right = el("div", "r");
   if (u.running) {
-    right.append(button(T("stop"), "", async () => {
+    right.append(button(T("stop"), "", held(async () => {
       try { say("ok", await api.PackStop(u.name)); } catch (e) { say("fail", errText(e)); }
-    }));
+    })));
   } else {
     right.append(button(T("create again"), "", () => startBuild(u.name), "", "pack-build"));
     right.append(button(T("delete what it copied"), "", () => pop.confirm(T("delete what it copied"), [Tf("the unfinished pack %s and what it copied (%s) are deleted; your mods are not touched", u.name, u.copied || "?")], T("delete what it copied"), async () => {
@@ -520,9 +521,9 @@ function drawBuild() {
     // this window's build: where it is, and stop (what it copied is removed)
     const pw = el("div", "progwrap bd-prog");
     const name = S.packBuild.name;
-    pw.append(progressBox(S.packBuild, why), button(T("stop"), "", async () => {
+    pw.append(progressBox(S.packBuild, why), button(T("stop"), "", held(async () => {
       try { say("ok", await api.PackStop(name)); } catch (e) { say("fail", errText(e)); }
-    }));
+    })));
     sc2.append(pw);
   }
   steps.append(sc2);
