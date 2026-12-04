@@ -325,16 +325,14 @@
   "not a Mod zip: no About/About.xml at the root or inside one top-level folder": "不是 Mod 压缩包：根目录和唯一的顶层文件夹里都没有 About/About.xml",
   "would be moved to the recycle bin": "将移到回收站",
   "would be renamed": "将重命名",
-  "would move to the lock library": "将移入备份库",
   "renamed (same volume)": "直接改名（同一个盘）",
   "copied to the other volume and checked, then the original goes to the recycle bin": "复制到另一个盘并校验，然后原文件夹移到回收站",
   ".rimarcho/origin.json would be written (the folder has none)": "将写入 .rimarcho/origin.json（文件夹里还没有）",
   ".rimarcho/origin.json written (the folder had none)": "已写入 .rimarcho/origin.json（文件夹里原来没有）",
-  "the current plan follows the moved copy": "当前列表跟着移动后的副本",
   "to": "移到",
   "how": "方式",
   "marker": "标记",
-  "plans": "列表",
-  "plan": "列表",
-  "steam": "Steam"
+  "steam": "Steam",
+  "would move to the backup library": "将移入备份库",
+  "the current list follows the moved copy": "当前列表跟着移动后的副本"
 }

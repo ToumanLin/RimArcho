@@ -325,16 +325,14 @@
   "not a Mod zip: no About/About.xml at the root or inside one top-level folder": "это не zip мода: нет About/About.xml ни в корне, ни в единственной папке верхнего уровня",
   "would be moved to the recycle bin": "будет перемещено в корзину",
   "would be renamed": "будет переименовано",
-  "would move to the lock library": "будет перемещено в библиотеку резервных версий",
   "renamed (same volume)": "переименование (тот же том)",
   "copied to the other volume and checked, then the original goes to the recycle bin": "копируется на другой том и проверяется, затем оригинал уходит в корзину",
   ".rimarcho/origin.json would be written (the folder has none)": "будет записан .rimarcho/origin.json (в папке его нет)",
   ".rimarcho/origin.json written (the folder had none)": "записан .rimarcho/origin.json (в папке его не было)",
-  "the current plan follows the moved copy": "текущий список следует за перемещённой копией",
   "to": "куда",
   "how": "как",
   "marker": "метка",
-  "plans": "списки",
-  "plan": "список",
-  "steam": "Steam"
+  "steam": "Steam",
+  "would move to the backup library": "будет перемещено в библиотеку резервных версий",
+  "the current list follows the moved copy": "текущий список следует за перемещённой копией"
 }

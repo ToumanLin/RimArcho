@@ -48,7 +48,7 @@ func TestModSettingsPage(t *testing.T) {
 	if v := hd.Values[1]; v.Key != "Mode" || v.Text != `"Normal"` || v.Default != "" || !v.AtDefault {
 		t.Fatalf("a HugsLib value at its default: %+v", v)
 	}
-	if !strings.Contains(strings.Join(hd.Notes, "\n"), "1 settings the Mod keeps out of its window") {
+	if !strings.Contains(strings.Join(hd.Notes, "\n"), "1 setting the Mod keeps out of its window") {
 		t.Fatalf("HugsLib notes: %q", hd.Notes)
 	}
 	r := p.Rows[0]

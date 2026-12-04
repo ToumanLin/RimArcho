@@ -120,6 +120,10 @@ func Text(s string) string {
 	return s
 }
 
+// cliWords are the CLI's words for what the window calls otherwise (16 §7.2), said before a
+// CLI line is matched against the window's strings.
+var cliWords = strings.NewReplacer("the current plan", "the current list", "the lock library", "the backup library")
+
 // Lines is Text for each line (a link plan's lines, a CLI note list).
 func Lines(lines []string) []string {
 	out := make([]string, len(lines))
@@ -144,7 +148,7 @@ func CLILine(st *app.LoadoutState, s string) string {
 	s = strings.TrimSpace(s)
 	// "#ref Name dry run, nothing changed: would …" too (library move-to-locked)
 	if i := strings.Index(s, "dry run, nothing changed: "); i >= 0 {
-		out := T("dry run, nothing changed") + T(": ") + CLILine(st, s[i+len("dry run, nothing changed: "):])
+		out := T("dry run, nothing changed") + T(": ") + CLILine(st, cliWords.Replace(s[i+len("dry run, nothing changed: "):]))
 		if head := strings.TrimSpace(s[:i]); head != "" {
 			out = Humanize(st, head) + " " + out
 		}
@@ -154,7 +158,11 @@ func CLILine(st *app.LoadoutState, s string) string {
 		return T(m[1]) + T(": ") + Tf("%s subscriptions", m[2])
 	}
 	if m := cliKVRe.FindStringSubmatch(s); m != nil {
-		return T(m[1]) + T(": ") + Humanize(st, m[2])
+		label := map[string]string{"plans": "lists", "plan": "list"}[m[1]]
+		if label == "" {
+			label = m[1]
+		}
+		return T(label) + T(": ") + Humanize(st, cliWords.Replace(m[2]))
 	}
 	return Humanize(st, s)
 }

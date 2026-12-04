@@ -38,7 +38,7 @@ func TestFocusedProblemAPIAndEnable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(panel.Title, "1 added things cannot load") || len(panel.Affected) != 1 {
+	if !strings.Contains(panel.Title, "1 added thing cannot load") || len(panel.Affected) != 1 {
 		t.Fatalf("panel %+v", panel)
 	}
 	if !panel.Searching {

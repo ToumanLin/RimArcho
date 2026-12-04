@@ -325,16 +325,14 @@
   "not a Mod zip: no About/About.xml at the root or inside one top-level folder": "모드 zip이 아니에요: 루트에도, 하나뿐인 최상위 폴더 안에도 About/About.xml이 없어요",
   "would be moved to the recycle bin": "휴지통으로 옮겨요",
   "would be renamed": "이름을 바꿔요",
-  "would move to the lock library": "백업 라이브러리로 옮겨요",
   "renamed (same volume)": "이름 변경(같은 볼륨)",
   "copied to the other volume and checked, then the original goes to the recycle bin": "다른 볼륨으로 복사해 확인한 뒤 원본은 휴지통으로",
   ".rimarcho/origin.json would be written (the folder has none)": ".rimarcho/origin.json을 써요(폴더에 아직 없어요)",
   ".rimarcho/origin.json written (the folder had none)": ".rimarcho/origin.json을 썼어요(폴더에 없었어요)",
-  "the current plan follows the moved copy": "현재 목록은 옮긴 사본을 따라가요",
   "to": "대상",
   "how": "방법",
   "marker": "표시",
-  "plans": "목록",
-  "plan": "목록",
-  "steam": "Steam"
+  "steam": "Steam",
+  "would move to the backup library": "백업 라이브러리로 옮겨요",
+  "the current list follows the moved copy": "현재 목록은 옮긴 사본을 따라가요"
 }
