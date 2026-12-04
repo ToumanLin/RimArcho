@@ -1033,7 +1033,8 @@ function leftOut(copies, among, label) {
   const sel = among;
   if (sel.length <= copies.length) return [];
   const has = new Set(copies.map((i) => i.ref));
-  const names = sel.filter((i) => !has.has(i.ref)).map((i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref))?.name || i.label || i.ref);
+  // a Mod's copies left out together are one line
+  const names = [...new Set(sel.filter((i) => !has.has(i.ref)).map((i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref))?.name || i.label || i.ref))];
   const out = names.slice(0, 5).map((n) => Tf("%s: left out, %s does not apply to it", n, label));
   if (names.length > 5) out.push(Tf("and %d more", names.length - 5));
   return out;
