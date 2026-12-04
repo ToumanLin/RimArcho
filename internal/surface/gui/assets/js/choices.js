@@ -76,8 +76,10 @@ export function choiceControl(label, options, value) {
     close(true);
     b.value = next;
     if (changed) {
-      // the choice is this control's press, from its menu or its keys (press.js: it waits for the reply)
-      b.dispatchEvent(new Event("choicepress", { bubbles: true }));
+      // a setting's choice (data-confirm) is this control's press, from its menu or its keys
+      // (press.js: it waits for the reply and gets the check); filter, sort and view choices
+      // answer by redrawing, and are not pending (16 §3.1 rule 9)
+      if (b.dataset.confirm != null) b.dispatchEvent(new Event("choicepress", { bubbles: true }));
       b.dispatchEvent(new Event("input", { bubbles: true }));
       b.dispatchEvent(new Event("change", { bubbles: true }));
     }

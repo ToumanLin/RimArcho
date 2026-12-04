@@ -61,13 +61,22 @@ test("the bar: ? at rest, the line after an arrow, nothing new after a shortcut"
     looksView: { active: () => false }, foldShortcuts: (l) => l, hintLine, entersKeyboardMode, helpOf,
     actions: () => [], KeyboardEvent: class { constructor(type, o) { Object.assign(this, o, { type }); } },
   };
-  const f = sourceFunctions("main.js", [{ raw: "let keyboardMode = false;" }, "wireKeyboardMode", "renderHints"], scope);
+  const f = sourceFunctions("main.js", [{ raw: "let keyboardMode = false;" }, "wireKeyboardMode", "openHelp", "renderHints"], scope);
   f.wireKeyboardMode();
   const groups = () => nodes["#hints"].children.filter((n) => n.className === "hint-group").length;
   const helpText = () => nodes["#hints-help"].textContent;
   let kept = false;
   nodes["#hints-help"].onpointerdown({ preventDefault() { kept = true; } });
   assert.ok(kept, "a mouse press on ? leaves the focus where it was (enter then acts on the row, not on ?)");
+  // with a search field focused (? would be its text), the click still opens the help itself
+  scope.document.activeElement = { tagName: "INPUT" };
+  const helps = () => scope.calls.filter((c) => c === "pop.help").length;
+  nodes["#hints-help"].onclick();
+  assert.equal(helps(), 1, "the click opens the help directly, not by sending ?");
+  scope.S.popup = { kind: "help" };
+  nodes["#hints-help"].onclick();
+  assert.equal(helps(), 1, "not over an open dialog");
+  scope.S.popup = null;
   f.renderHints();
   assert.equal(groups(), 0, "mouse mode: no line");
   assert.match(nodes["#hints-help"].getAttribute("aria-label") || "", /all keys/, "? has its name");

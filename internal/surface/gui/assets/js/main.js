@@ -463,11 +463,19 @@ function wireKeyboardMode() {
     renderHints();
   }, true);
   document.addEventListener("pointerdown", () => { if (keyboardMode) { keyboardMode = false; renderHints(); } }, true);
-  // the bar's ? opens the list of every key, as the key does (a key the page sends: no keyboard mode)
-  // A mouse press leaves the focus where it was (the editor's row): the help closes back
-  // there, and the next enter acts on the row, not on this button again.
+  // The bar's ? opens the list of every key itself, not by sending the key: a search field
+  // with the focus takes ? as text. A mouse press leaves the focus where it was (the editor's
+  // row, the search field): the help is opened from there and closes back to it, and the next
+  // enter acts on the row, not on this button again.
   $("#hints-help").onpointerdown = (e) => e.preventDefault();
-  $("#hints-help").onclick = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true }));
+  $("#hints-help").onclick = openHelp;
+}
+
+// openHelp: the list of every key for the page shown, as ? opens it (onKey).
+function openHelp() {
+  if (S.popup) return;
+  if (!S.screen && looksView.active()) return looksView.help();
+  return pop.help(S.screen || "plan");
 }
 
 function renderHints() {

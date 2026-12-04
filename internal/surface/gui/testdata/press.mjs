@@ -232,3 +232,38 @@ test("a choice made in a control's menu is that control's press", async () => {
   assert.match(sel.mark(), /press-done/);
   await advance(1300);
 });
+
+// review 2026-12-03 (2): enter on a waiting button, and only a setting's choice is a press
+
+test("enter on a focused button that waits asks nothing again and shows no press", async () => {
+  const save = new Button("save");
+  page.activeElement = save;
+  const end = m.pending([save], "");
+  let blocked = 0;
+  for (const fn of listeners.keydown) fn({ key: "Enter", preventDefault() { blocked++; }, stopImmediatePropagation() { blocked++; } });
+  assert.equal(blocked, 2);
+  assert.ok(!save.className.includes("key-press"));
+  end();
+  for (const fn of listeners.keydown) fn({ key: "Enter", preventDefault() { blocked++; }, stopImmediatePropagation() { blocked++; } });
+  assert.equal(blocked, 2, "given back: enter acts");
+  assert.ok(save.className.includes("key-press"), "and shows its press");
+  page.activeElement = null;
+  await advance(200);
+});
+
+test("a settings choice is its control's press; a filter or sort choice is not", async () => {
+  const { Element } = await import("./dom.mjs");
+  const doc = { createElement: (tag) => new Element(tag), addEventListener() {} };
+  const { choiceControl } = await loadModules("./choices.js", { "./icons.js": { icon: {} } }, { document: doc, Event: class { constructor(type) { this.type = type; } } });
+  const presses = (confirm) => {
+    const b = choiceControl("x", [{ value: "off", label: "off" }, { value: "on", label: "on" }], "off");
+    if (confirm) b.dataset.confirm = "";
+    let n = 0;
+    b.addEventListener("choicepress", () => n++);
+    for (const fn of b.listeners.keydown) fn({ key: "ArrowRight", preventDefault() {}, stopPropagation() {} });
+    assert.equal(b.value, "on", "the choice is taken");
+    return n;
+  };
+  assert.equal(presses(true), 1, "a setting (data-confirm): its press");
+  assert.equal(presses(false), 0, "a filter / sort choice: no press, no pending");
+});

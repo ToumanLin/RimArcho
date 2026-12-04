@@ -253,7 +253,11 @@ export function wirePress() {
     if (e.isComposing || e.repeat) return;
     const a = document.activeElement;
     // a focused button's own enter / space (native activation; space also sets :active)
-    if (e.key === "Enter" && a?.matches?.("button, [role=button], [role=menuitem]") && !e.ctrlKey && !e.altKey) return echo(a);
+    if (e.key === "Enter" && a?.matches?.("button, [role=button], [role=menuitem]") && !e.ctrlKey && !e.altKey) {
+      // waiting for its reply: enter asks nothing again and shows no press
+      if (a.dataset.pending != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      return echo(a);
+    }
     if (a?.matches?.("input, textarea, select, [contenteditable=true]") && !(e.ctrlKey || e.metaKey)) return;
     const name = keyName(e);
     const b = keyButton(name);
