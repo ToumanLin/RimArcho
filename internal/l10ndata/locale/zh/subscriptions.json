@@ -307,5 +307,18 @@
   "unexpected answer from GitLab: %s": "GitLab 的回应看不懂：%s",
   "%s unreachable: %s": "连不上 %s：%s",
   "%s answered %s": "%s 返回 %s",
-  "the Workshop page has no change notes": "创意工坊页面上没有更新说明"
+  "the Workshop page has no change notes": "创意工坊页面上没有更新说明",
+  "Steam refused to subscribe again": "Steam 拒绝重新订阅",
+  "Steam did not subscribe it again": "Steam 没有重新订阅它",
+  "Steam deleted the previous copy": "之前的副本已被 Steam 删除",
+  "restore it from the recycle bin to keep using it": "要继续使用，请从回收站还原",
+  "Steam denied this item's last download (the author may have removed it or made it private); RimArcho did not unsubscribe it, so your copy stays": "Steam 拒绝了这个条目的上一次下载（作者可能已删除或设为私密）；RimArcho 没有退订它，你的副本还在",
+  "Steam refused to subscribe to %s again": "Steam 拒绝重新订阅 %s",
+  "dismissed": "已移除这条提示",
+  "%s: left out, %s does not apply to it": "%s：不适用“%s”，已略过",
+  "not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead": "不能移到回收站：%s 是已订阅、可加载的 Mod；请在 Steam 里退订",
+  "not trashable: %s is in src:%s; RimArcho only moves copies in registered Mods/, SteamCMD or extra folders, and hidden or unsubscribed workshop folders, to the recycle bin": "不能移到回收站：%s 在 src:%s 中；RimArcho 只把登记过的 Mods/、SteamCMD 或额外文件夹里的副本，以及隐藏或已退订的工坊文件夹移到回收站",
+  "not trashable: %s is a link %s made to %s, not a folder; RimArcho does not delete other tools' links: remove it in %s, or delete the link itself in its folder (its target stays)": "不能移到回收站：%s 是 %s 建的指向 %s 的链接，不是文件夹；RimArcho 不删除其他工具的链接：请在 %s 里移除，或在所在文件夹里直接删除这个链接（目标会保留）",
+  "%s is no longer on disk": "%s 已不在磁盘上",
+  "could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment": "无法把新的整合包移到 %s：另一个程序（通常是杀毒软件或搜索索引）还占着其中的文件；请稍后再试"
 }

@@ -52,7 +52,7 @@ func TestResubscribeStallReadsEveryAndRotatedLog(t *testing.T) {
 	stale := filepath.Join(t.TempDir(), "OldSteam")
 	log := filepath.Join(stale, "logs", "workshop_log.txt")
 	e.WriteFile(log, wsLog(now, "Download item 8301 result : Access Denied")+"\n")
-	old := time.Now().Add(-48 * time.Hour)
+	old := time.Now().Add(-40 * 24 * time.Hour) // older than the look-back before a resubscribe too
 	if err := os.Chtimes(log, old, old); err != nil {
 		t.Fatal(err)
 	}

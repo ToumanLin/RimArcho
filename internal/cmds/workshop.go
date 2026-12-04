@@ -138,7 +138,9 @@ func workshopCmd(c *Ctx, a *Args, action string) (*render.Doc, error) {
 		for _, line := range it.Links.Lines() {
 			n.KV("affected link", line)
 		}
-		if it.Result != "" {
+		if it.Reason != "" {
+			n.KV("not resubscribed", it.Reason)
+		} else if it.Result != "" {
 			n.KV("steam", it.Result+" · "+steamworks.StateText(it.State))
 		}
 	}

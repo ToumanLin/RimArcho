@@ -602,7 +602,7 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 			os.RemoveAll(tmp)
 			return nil, err
 		}
-	} else if err := renameSettled(tmp, r.Dir); err != nil {
+	} else if err := placePack(tmp, r.Dir); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err
 	}
@@ -1380,6 +1380,28 @@ func quoteRef(s string) string {
 		return `"` + s + `"`
 	}
 	return s
+}
+
+// packPlaceDenied: a new pack folder still denied after renameSettled's retries.
+const packPlaceDenied = "could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment"
+
+// PackPlaceError is a pack folder that could not be moved into place; Error is the reason
+// in words (the system's own text is English on every Windows: VM round 1.1.9 V3 bug 1).
+type PackPlaceError struct {
+	Dir string
+	Err error
+}
+
+func (e *PackPlaceError) Error() string { return fmt.Sprintf(packPlaceDenied, e.Dir) }
+func (e *PackPlaceError) Unwrap() error { return e.Err }
+
+// placePack moves a pack's extracted folder to its place, through renameSettled.
+func placePack(from, to string) error {
+	err := renameSettled(from, to)
+	if errors.Is(err, fs.ErrPermission) {
+		return &PackPlaceError{Dir: to, Err: err}
+	}
+	return err
 }
 
 // renameSettled renames a freshly written folder. On Windows a virus scanner or the search

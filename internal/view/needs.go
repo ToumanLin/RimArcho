@@ -75,6 +75,7 @@ const (
 	ActTexClean        = "textures-clean" // Refs: delete the DDS RimArcho wrote (confirm first)
 	ActAddVersion      = "add-version"    // Refs[0]: the list's name, Refs[1]: a game version to allow (07 §1.6)
 	ActManageLists     = "manage-lists"   // the list management page (16 §2.17); Argv: the CLI's view of it
+	ActForgetRefused   = "forget-refused" // Refs: Workshop IDs whose refused resubscribe the player has seen
 )
 
 // Option is one choice of a choose-disable action.
@@ -697,9 +698,10 @@ func keepHidden(p *app.Problem) Action {
 // resubscribe left unsubscribed (16 §2.9): RimArcho closed, or Steam went away, between
 // the unsubscribe and the subscribe.
 func resubscribeNeeds(a *app.App, st *app.LoadoutState) []Need {
+	out := refusedNeeds(a, st)
 	items := a.ResubscribePending(st)
 	if len(items) == 0 {
-		return nil
+		return out
 	}
 	ids, names := make([]string, len(items)), make([]string, len(items))
 	for i, it := range items {
@@ -709,9 +711,29 @@ func resubscribeNeeds(a *app.App, st *app.LoadoutState) []Need {
 		}
 	}
 	title := T("a resubscribe was cut short")
-	return []Need{{Group: GroupConfirm, Title: title, Text: title + ": " + strings.Join(names, ", "),
+	return append(out, Need{Group: GroupConfirm, Title: title, Text: title + ": " + strings.Join(names, ", "),
 		Why:    T("RimArcho unsubscribed these Workshop mods to download them again, but closed or lost Steam before subscribing again; they are no longer subscribed") + ": " + strings.Join(names, ", "),
-		Status: StatusWarn, Counted: true, Actions: []Action{subscribeAction(ids, T("subscribe again"))}}}
+		Status: StatusWarn, Counted: true, Actions: []Action{subscribeAction(ids, T("subscribe again"))}})
+}
+
+// refusedNeeds says, for each item Steam refused to subscribe again after a resubscribe,
+// what happened and where the old copy went (11 §2.3): its Workshop page, and "got it" to
+// dismiss; no "subscribe again", which Steam would refuse.
+func refusedNeeds(a *app.App, st *app.LoadoutState) []Need {
+	var out []Need
+	for _, r := range a.RefusedResubscribes(st) {
+		name := r.Name
+		if name == "" {
+			name = r.WorkshopID
+		}
+		title := Tf("Steam refused to subscribe to %s again", name)
+		acts := []Action{
+			{Kind: ActOpenURL, Key: "o", Label: T("open the Workshop page"), URL: "https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.WorkshopID},
+			{Kind: ActForgetRefused, Key: "x", Label: T("got it"), Refs: []string{r.WorkshopID}, Done: T("dismissed")},
+		}
+		out = append(out, Need{Group: GroupConfirm, Title: title, Text: title, Why: Text(r.Reason), Status: StatusWarn, Counted: true, Actions: acts})
+	}
+	return out
 }
 
 // subscribeAction subscribes to Workshop items (the interface asks Steam or SteamCMD).
@@ -882,6 +904,8 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		err = a.KeepOutsideChange()
 	case ActAnswer:
 		_, err = a.ResolveQuestion(act.QID, act.Answer)
+	case ActForgetRefused:
+		err = a.ForgetRefusedResubscribe(act.Refs...)
 	case ActUnhide:
 		_, err = a.Unhide(act.Refs[0], false)
 	case ActUnpin:

@@ -1022,7 +1022,19 @@ async function run(code, copies) {
   if (code === "subscription-remove") return pop.libraryConfirm(code, refs, o.label, done);
   let p;
   try { p = await api.LibraryPreview(code, refs); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(p.title, p.lines, o.label, p.apply ? () => done(api.LibraryDo(code, pop.previewOk(p, refs))) : null);
+  pop.confirm(p.title, [...p.lines, ...leftOut(copies, o.label)], o.label, p.apply ? () => done(api.LibraryDo(code, pop.previewOk(p, refs))) : null);
+}
+
+// leftOut: the selected copies an op does not apply to, named in its confirmation, never
+// left out without a word (VM round 1.1.9 V3: a resubscribe of a mixed selection).
+function leftOut(copies, label) {
+  const sel = selected();
+  if (sel.length <= copies.length) return [];
+  const has = new Set(copies.map((i) => i.ref));
+  const names = sel.filter((i) => !has.has(i.ref)).map((i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref))?.name || i.label || i.ref);
+  const out = names.slice(0, 5).map((n) => Tf("%s: left out, %s does not apply to it", n, label));
+  if (names.length > 5) out.push(Tf("and %d more", names.length - 5));
+  return out;
 }
 
 // ---- keys (16 §3.5): the plan editor's table; the arrows only move ----

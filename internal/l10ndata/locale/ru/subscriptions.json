@@ -307,5 +307,18 @@
   "unexpected answer from GitLab: %s": "непонятный ответ GitLab: %s",
   "%s unreachable: %s": "%s недоступен: %s",
   "%s answered %s": "%s ответил %s",
-  "the Workshop page has no change notes": "на странице Мастерской нет описаний обновлений"
+  "the Workshop page has no change notes": "на странице Мастерской нет описаний обновлений",
+  "Steam refused to subscribe again": "Steam отказался подписаться снова",
+  "Steam did not subscribe it again": "Steam не подписался на него снова",
+  "Steam deleted the previous copy": "прежнюю копию удалил Steam",
+  "restore it from the recycle bin to keep using it": "чтобы пользоваться им дальше, восстановите его из корзины",
+  "Steam denied this item's last download (the author may have removed it or made it private); RimArcho did not unsubscribe it, so your copy stays": "Steam отклонил последнюю загрузку этого предмета (автор мог удалить его или скрыть); RimArcho не отписался от него, ваша копия на месте",
+  "Steam refused to subscribe to %s again": "Steam отказался снова подписаться на %s",
+  "dismissed": "пункт скрыт",
+  "%s: left out, %s does not apply to it": "%s: пропущен, действие «%s» к нему неприменимо",
+  "not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead": "нельзя переместить в корзину: %s — подписанный загружаемый мод; отпишитесь от него в Steam",
+  "not trashable: %s is in src:%s; RimArcho only moves copies in registered Mods/, SteamCMD or extra folders, and hidden or unsubscribed workshop folders, to the recycle bin": "нельзя переместить в корзину: %s находится в src:%s; RimArcho перемещает в корзину только копии из зарегистрированных папок Mods/, SteamCMD и дополнительных папок, а также скрытые или отписанные папки Мастерской",
+  "not trashable: %s is a link %s made to %s, not a folder; RimArcho does not delete other tools' links: remove it in %s, or delete the link itself in its folder (its target stays)": "нельзя переместить в корзину: %s — ссылка, созданная %s на %s, а не папка; RimArcho не удаляет ссылки других программ: уберите её в %s или удалите саму ссылку в её папке (цель останется)",
+  "%s is no longer on disk": "%s больше нет на диске",
+  "could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment": "не удалось переместить новую сборку в %s: другая программа (обычно антивирус или служба индексирования) ещё держит в ней файл; повторите чуть позже"
 }

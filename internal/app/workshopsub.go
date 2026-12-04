@@ -41,8 +41,11 @@ type WorkshopItem struct {
 	WorkshopID string
 	Folder     string // folder to remove before resubscribing (empty for residue)
 	Result     string // ok, failed:<EResult>, timeout
-	State      uint32
-	Installed  bool // local fallback: the folder exists now, not a Steam account state
+	// Reason: why a resubscribe did not get the item back, in words (Steam's refusal, a
+	// known denial), and where the old copy went (resubscribeRefusal)
+	Reason    string
+	State     uint32
+	Installed bool // local fallback: the folder exists now, not a Steam account state
 	// unsubscribe: the plans that use it. The player's word goes: it still goes, and they
 	// show it as missing (16 §2.9).
 	UsedBy []string
@@ -92,6 +95,9 @@ func (a *App) Workshop(action string, refs []string, dryRun bool, callbacks ...B
 			return nil, err
 		}
 		op.Items = append(op.Items, it)
+	}
+	if dryRun && action == steamworks.Resubscribe {
+		a.skipKnownDenied(op) // said before anything is unsubscribed
 	}
 	if dryRun || len(op.Items) == 0 {
 		return op, nil
@@ -248,10 +254,11 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 	if b.Stopped != nil && b.Stopped() {
 		return op, context.Canceled
 	}
+	a.skipKnownDenied(op)
 	var remove []string
 	pending := map[string]string{}
 	for _, it := range op.Items {
-		if it.Folder != "" {
+		if it.Folder != "" && it.Result == "" {
 			remove = append(remove, it.WorkshopID)
 			pending[it.WorkshopID] = it.Name
 		}
@@ -264,7 +271,7 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 		rep, err := a.runSteam(steamworks.Unsubscribe, remove)
 		var gone []WorkshopItem
 		for _, it := range op.Items {
-			if it.Folder != "" {
+			if it.Folder != "" && it.Result == "" {
 				gone = append(gone, it)
 			}
 		}
@@ -288,6 +295,9 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 	var add []string
 	for k := range op.Items {
 		it := &op.Items[k]
+		if it.Reason != "" {
+			continue // known denied: left as it was (skipKnownDenied)
+		}
 		it.Result = "timeout"
 		if it.Folder != "" {
 			if r, ok := removed[it.WorkshopID]; ok {
@@ -319,6 +329,7 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 				}
 			}
 		}
+		a.recordRefusals(op)
 	}
 
 	var download []string
@@ -326,7 +337,7 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 		if it.Result == "ok" {
 			download = append(download, it.WorkshopID)
 		} else if b.Done != nil {
-			b.Done(i, fmt.Errorf("Steam did not confirm it (%s)", it.Result))
+			b.Done(i, resubscribeFailure(it))
 		}
 	}
 	if len(download) > 0 {
@@ -337,7 +348,11 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 	var failed []string
 	for _, it := range op.Items {
 		if it.Result != "ok" {
-			failed = append(failed, fmt.Sprintf("%s (%s)", it.Name, it.Result))
+			why := it.Result
+			if it.Reason != "" {
+				why = it.Reason
+			}
+			failed = append(failed, fmt.Sprintf("%s (%s)", it.Name, why))
 		}
 	}
 	if len(failed) > 0 {
@@ -494,6 +509,7 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 			}
 		}
 		a.settleResubscribePending(ok)
+		a.settleRefused(ok)
 	}
 	return all, nil
 }
