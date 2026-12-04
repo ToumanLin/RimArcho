@@ -8,7 +8,7 @@ const out = `=== RUN   TestArchBranchRecords
     records_test.go:90: second message
         continued below it
 --- FAIL: TestSpecReferences (1.20s)
-    refs_test.go:12: docs/specs/16-interface/README.md:40: 16 §9.9 points nowhere
+    refs_test.go:12: docs/specs/16-interface/README.md:40: 16 §8.2 is stale
 FAIL
 FAIL	github.com/ToumanLin/RimArcho/internal/archlint	0.512s
 # github.com/ToumanLin/RimArcho/internal/view
@@ -20,7 +20,7 @@ test("failures reads each failing test's messages and build errors", () => {
   const f = failures(out);
   assert.deepEqual(f.map((x) => x.test), ["TestArchBranchRecords", "TestArchBranchRecords", "TestSpecReferences", "build"]);
   assert.equal(f[1].text, "records_test.go:90: second message\ncontinued below it");
-  assert.equal(f[2].key, "TestSpecReferences refs_test.go: docs/specs/16-interface/README.md: 16 §9.9 points nowhere");
+  assert.equal(f[2].key, "TestSpecReferences refs_test.go: docs/specs/16-interface/README.md: 16 §8.2 is stale");
 });
 
 test("a failure the base has is not new, even when its lines moved", () => {
