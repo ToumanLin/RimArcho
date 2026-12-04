@@ -70,3 +70,62 @@ func TestGameUpdateLine(t *testing.T) {
 		t.Fatalf("version changed: %+v", l)
 	}
 }
+
+// VM 2026-12-03 V2 bug 5: adding a config with "the game's current list" and its own saves
+// replaced the list open in the window (not the current one) with the game's list. The new
+// data folder has no write record; its copied ModsConfig.xml is the new config's own first
+// list, never an outside change of the list the session has open (07 §1.4, §4.3).
+func TestAddGameConfigLeavesTheOpenListAlone(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("plan", "new", "other")
+	other, _ := e.App.Store.PlanByName("other")
+	if other == nil {
+		t.Fatal("no list other")
+	}
+	if _, err := e.App.OpenPlanID(other.ID); err != nil {
+		t.Fatal(err)
+	}
+	before, _ := e.App.Store.LatestVersion(other.ID)
+	st, err := e.App.Loadout()
+	if err != nil || st.Plan.ID != other.ID {
+		t.Fatalf("the open list: %v %+v", err, st)
+	}
+	entries := st.WS.Entries
+	var found *view.GameFound
+	for _, g := range view.FindGames(e.App) {
+		if g.Current {
+			found = &g
+		}
+	}
+	one := *found
+	one.Name, one.AddConfig, one.Saves, one.Like, one.GameList = "own-copy", true, app.SavesOwn, "main", true
+	if _, err := view.CreateGames(e.App, []view.GameFound{one}); err != nil {
+		t.Fatal(err)
+	}
+	ne, _ := e.App.Store.EnvByName("own-copy")
+	// The window reads the new config (a switch, a background read) with the list still open.
+	e.App.EnvName = "own-copy"
+	if _, err := e.App.Loadout(); err != nil {
+		t.Fatal(err)
+	}
+	e.App.EnvName = "main"
+	if _, err := e.App.Loadout(); err != nil {
+		t.Fatal(err)
+	}
+	after, _ := e.App.Store.LatestVersion(other.ID)
+	if after.N != before.N {
+		t.Fatalf("the open list got a version: v%d → v%d (%s)", before.N, after.N, after.Note)
+	}
+	if ws, _ := e.App.Store.Workspace(other.ID); ws == nil || ws.Entries != entries {
+		t.Fatalf("the open list changed")
+	}
+	p, _ := e.App.Store.CurrentPlan(ne.ID)
+	if p == nil || p.ID == other.ID {
+		t.Fatalf("the new config's first list: %+v", p)
+	}
+	if v, _ := e.App.Store.LatestVersion(p.ID); v == nil || v.Source != "import" {
+		t.Fatalf("the new config's list is not the game's: %+v", v)
+	}
+}

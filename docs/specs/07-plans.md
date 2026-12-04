@@ -270,8 +270,8 @@ Several plans and environments can share one ModsConfig.xml (the default user da
    - From another plan, "can it run" shows the marked plan's card ("list X keeps it as v<n>, not used yet") with **ignore it** for that plan (`App.DismissConflict(<plan>)`, without switching) and **go to list management**; that plan's launch is not stopped.
    - The marker shows in `archo status`, `archo loadout log`, the status bar and the plan page.
 
-- Without a write record (a new user data directory or a lost record), the change is attributed to the current environment's current plan and handled as in the two cases above; that plan becomes the writer. The same applies if the writer plan was deleted.
-- The first read with no plan imports under §1.4; it is not an outside change. Import does not mark the file "seen", so if a file written by another environment's plan is then changed, the change is still attributed to that plan.
+- Without a write record (a new user data directory or a lost record), the change is attributed to the current environment's current plan (not the list the session has open) and handled as in the two cases above; that plan becomes the writer. The same applies if the writer plan was deleted.
+- The first read with no plan imports under §1.4; it is not an outside change. A game with no current plan (a Game Config just added, with "the game's current list" copied into its own saves folder) imports first even when the session has another list open: neither the import nor a change without a write record ever goes to the open list (`TestAddGameConfigLeavesTheOpenListAlone`; VM 2026-12-03, where adding such a config replaced the open list). Import does not mark the file "seen", so if a file written by another environment's plan is then changed, the change is still attributed to that plan.
 
 **Reset.** The game can empty its list when Mods fail to load, and a player who turns every Mod off in its menu leaves the same file. The file does not say which happened, so RimArcho claims neither: it keeps its list and asks.
 

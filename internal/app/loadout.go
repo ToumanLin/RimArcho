@@ -411,9 +411,15 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 	if err != nil {
 		return err
 	}
-	plan, err := a.planFor(e.ID)
-	if err != nil {
-		return err
+	// A game without a current list gets its own first (07 §1.4) before the list this
+	// session has open counts: a new Game Config's copied ModsConfig.xml is its first list,
+	// never an outside change of the open one (VM 2026-12-03).
+	var plan *store.Plan
+	firstUse := a.Store.CurrentPlanID(e.ID) == 0
+	if !firstUse {
+		if plan, err = a.planFor(e.ID); err != nil {
+			return err
+		}
 	}
 	if plan == nil {
 		if plan, err = a.adoptPlan(st, mcs, h); err != nil {
@@ -471,6 +477,13 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 		}
 		if err := a.Store.SetModsConfigStateAt(e.UserDataRoot, mcs); err != nil {
 			return err
+		}
+	}
+	if firstUse { // the game has its list now: the session's open list again
+		if p, err := a.planFor(e.ID); err != nil {
+			return err
+		} else if p != nil {
+			plan, st.Plan = p, p
 		}
 	}
 	ws, err := a.planWorkspace(plan)
