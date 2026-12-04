@@ -34,6 +34,7 @@ import * as library from "./library.js";
 import { updateFromForm } from "./subscribe.js";
 import { initExchange, exchange, key as importKey, hintList as importHints } from "./exchange.js";
 import { icon } from "./icons.js";
+import { wirePress, pending } from "./press.js";
 import * as motion from "./motion.js";
 import { setTagColors, tagColors } from "./tagcolor.js";
 import * as ops from "./ops.js";
@@ -885,7 +886,8 @@ async function run(what, anyway = false) {
   if (what === "sort" && sorting) return; // one sort at a time; the button says it runs
   const before = motion.snapshot();
   let o;
-  const done = what === "sort" ? sortWorking() : () => {};
+  // save and launch: their buttons wait for the reply too (press.js); sort also says so
+  const done = what === "sort" ? sortWorking() : pending($$(`[data-env-write="${what}"]`));
   try { o = await (anyway ? api.RunAnyway(what) : api.Run(what)); } catch (e) { done(); return say("fail", errText(e)); }
   done();
   if (o.reset) return askAgain(what, o.reset);
@@ -915,29 +917,13 @@ async function run(what, anyway = false) {
 }
 
 // sortWorking shows a sort still on its way after the response target (16 §6, §10): the
-// sort button turns, the status line says "sorting…". It returns the function that ends it.
+// sort buttons turn, the status line says "sorting…" (press.js pending, the same for every
+// button). It returns the function that ends it.
 let sorting = false;
-const SORT_SHOW_MS = 200;
 function sortWorking() {
   sorting = true;
-  let shown = false;
-  const t = setTimeout(() => {
-    shown = true;
-    for (const b of $$('[data-cmd="sort"]')) {
-      b.setAttribute("aria-busy", "true"); b.classList.add("working");
-      const spin = el("span", "icon spin sort-spin"); spin.innerHTML = icon.rescan; b.prepend(spin);
-    }
-    say("busy", T("sorting…"));
-  }, SORT_SHOW_MS);
-  return () => {
-    sorting = false;
-    clearTimeout(t);
-    if (!shown) return;
-    for (const b of $$('[data-cmd="sort"]')) {
-      b.removeAttribute("aria-busy"); b.classList.remove("working");
-      b.querySelector(".sort-spin")?.remove();
-    }
-  };
+  const end = pending($$('[data-cmd="sort"]'), T("sorting…"));
+  return () => { sorting = false; end(); };
 }
 
 // askAgain asks which list to save or launch, then runs the action again with the answer.
@@ -1582,6 +1568,7 @@ async function start() {
   looksView.initLooks(ui); // after the splits: the rules card it borrows keeps its gap in the editor
   document.addEventListener("keydown", onKey);
   wireKeyboardMode();
+  wirePress();
   wireZoom(); // ctrl+wheel, ctrl+'+' / '-' / '0': interface size on every page (16 §2.14)
   // a Can it run item's or a Mod's flag (js/reportmark.js): Feedback with the report filled in
   document.addEventListener("feedback-report", (e) => { S.feedbackPrefill = e.detail; go("feedback"); });

@@ -1,0 +1,182 @@
+// Instant feedback for every press (16 §3.1 rule 9, §7.1 "Press feedback"), in three layers:
+//   1. pressed: style.css's :active rule, at once and with no motion;
+//   2. key echo: a key that runs an on-screen button's action shows that button pressed for
+//      ECHO_MS (echoKeys, one listener for every page);
+//   3. pending: busy(button, work) marks the button busy and blocks repeats at once, shows it
+//      working (its spinner, the status line's "…") only once the reply has taken PENDING_MS,
+//      and on success confirms with the check icon what nothing else on screen shows.
+// Nothing here pretends an action succeeded: the check follows the reply, never the press.
+import { $, el, say, T } from "./state.js";
+import { icon } from "./icons.js";
+
+export const ECHO_MS = 120;
+export const PENDING_MS = 180;
+export const DONE_MS = 1200;
+
+// label: the words a button shows, without its key caps and counts.
+export function label(b) {
+  const own = b.getAttribute("aria-label");
+  if (own) return own.split(",")[0].trim();
+  let s = "";
+  for (const n of b.childNodes) {
+    if (n.nodeType === Node.TEXT_NODE) s += n.textContent;
+    else if (n.nodeType === Node.ELEMENT_NODE && !n.matches("kbd, .keys, .unwritten, .icon, .ic, svg, .press-mark")) s += n.textContent;
+  }
+  return s.trim() || b.title || "";
+}
+
+// hold puts a mark (the spinner, the check) in place of a button's content, which stays in
+// the layout unseen: the button keeps its size and nothing beside it moves. The mark takes the
+// colour the content had. release undoes it.
+const SIDE = "[role=switch], [role=checkbox], [role=radio], .choice-control";
+function hold(b, mark) {
+  release(b);
+  if (getComputedStyle(b).position === "static") { b.style.position = "relative"; b.dataset.pressPos = ""; }
+  b.style.setProperty("--press-fg", getComputedStyle(b).color);
+  // a control whose content is its state (a switch, a choice) keeps it in view: the mark
+  // stands just before it instead, outside its box
+  b.classList.add(b.matches(SIDE) ? "press-side" : "press-hold");
+  b.append(mark);
+}
+function release(b) {
+  b.querySelector(":scope > .press-mark")?.remove();
+  b.classList.remove("press-hold", "press-side");
+  b.style.removeProperty("--press-fg");
+  if (b.dataset.pressPos != null) { b.style.position = ""; delete b.dataset.pressPos; }
+  if (!b.getAttribute("style")) b.removeAttribute("style");
+}
+const doneTimers = new WeakMap();
+
+// pending marks buttons as waiting for a reply (layer 3). At once: aria-busy, and the window
+// ignores their clicks (wirePress). After PENDING_MS: the spinner in place of the content and,
+// when text is given, the status line's "…". It returns end(ok): ok with confirm shows the check.
+export function pending(buttons, text = "", confirm = false) {
+  const bs = buttons.filter(Boolean);
+  for (const b of bs) { b.setAttribute("aria-busy", "true"); b.dataset.pending = ""; }
+  let shown = false;
+  const t = setTimeout(() => {
+    shown = true;
+    for (const b of bs) {
+      if (!b.isConnected) continue;
+      clearTimeout(doneTimers.get(b));
+      const spin = el("span", "icon spin press-mark press-spin"); spin.innerHTML = icon.rescan;
+      b.classList.add("working");
+      hold(b, spin);
+    }
+    if (text) say("busy", text);
+  }, PENDING_MS);
+  return (ok = false) => {
+    clearTimeout(t);
+    for (const b of bs) {
+      b.removeAttribute("aria-busy"); delete b.dataset.pending;
+      b.classList.remove("working");
+      if (ok && confirm && b.isConnected) done(b); else if (b.querySelector(":scope > .press-spin")) release(b);
+    }
+    // the "…" goes once the reply is here; the caller's own sentence comes next
+    const s = $("#status");
+    if (shown && text && s?.dataset.kind === "busy" && s.dataset.message === text) say("", "");
+  };
+}
+
+// done shows the check in place of a button's content for DONE_MS: the result of an action
+// nothing else shows (a saved note, a vote, a setting). It follows the reply, never the press.
+export function done(b) {
+  clearTimeout(doneTimers.get(b));
+  const ok = el("span", "icon press-mark press-done"); ok.innerHTML = icon.ok;
+  ok.append(el("span", "vis-hidden", T("done")));
+  ok.setAttribute("role", "status");
+  hold(b, ok);
+  doneTimers.set(b, setTimeout(() => release(b), DONE_MS));
+}
+
+// busy runs work (a function returning a promise) for button: one at a time, pending while it
+// runs. A repeat while it runs gets the same promise, so the action is asked for once. A failure
+// gives the button back and is thrown on, to show where the caller shows errors.
+// opts: text — the status line's words while it waits (default: the button's label + "…");
+// confirm — check the button on success.
+const running = new WeakMap();
+export function busy(button, work, opts = {}) {
+  if (!button) return Promise.resolve().then(work);
+  const now = running.get(button);
+  if (now) return now;
+  const text = opts.text ?? (label(button) ? label(button) + "…" : "");
+  const end = pending([button], text, !!opts.confirm);
+  const p = (async () => {
+    try { const r = await work(); end(r !== false); return r; }
+    catch (e) { end(false); throw e; }
+    finally { running.delete(button); }
+  })();
+  running.set(button, p);
+  return p;
+}
+
+// ---- layer 2: key echo ----
+
+// keyName: the key caps' words for a key press ("n", "S", "del", "ctrl+w", "enter").
+const NAMED = { Delete: "del", Enter: "enter", Escape: "esc", " ": "space", Backspace: "backspace", F2: "f2", Tab: "" };
+export function keyName(e) {
+  const k = e.key;
+  if (!k || ["Shift", "Control", "Alt", "Meta"].includes(k) || /^Arrow|^Page|^Home$|^End$/.test(k)) return "";
+  let base = k in NAMED ? NAMED[k] : k.length === 1 ? k : /^F\d+$/.test(k) ? k.toLowerCase() : "";
+  if (!base) return "";
+  const ctrl = e.ctrlKey || e.metaKey;
+  if (ctrl) base = "ctrl+" + base.toLowerCase();
+  if (e.altKey) base = "alt+" + base;
+  return base;
+}
+const capName = (t) => { const s = t.replace(/\s*↵\s*$/, "").trim(); return s.length > 1 ? s.toLowerCase().replace(/^delete$/, "del") : s; };
+const shown = (n) => n.checkVisibility ? n.checkVisibility({ checkOpacity: false, checkVisibilityCSS: true }) : !!n.offsetParent;
+
+// keyButton: the one on-screen button whose key caps (or aria-keyshortcuts) name the key: a
+// shown cap wins over a hidden one (quiet page actions hide theirs), and two shown ones are
+// ambiguous, so neither echoes. An open dialog or menu holds the keys, so only its buttons count.
+export function keyButton(name) {
+  if (!name) return null;
+  const pop = $("#popup:not([hidden])") || $("#menu:not([hidden])");
+  const scope = pop || document;
+  const seen = [], hiddenCap = [];
+  for (const b of scope.querySelectorAll("button, [role=button], [role=menuitem]")) {
+    if (b.disabled || b.getAttribute("aria-disabled") === "true" || !shown(b)) continue;
+    const caps = [...b.querySelectorAll("kbd")].filter((k) => capName(k.textContent) === name);
+    // a key named only in the tooltip: the whole title ("g") or its last part ("rescan, R")
+    const tip = (b.title || "").split(/[;；,，]\s*/).pop().trim();
+    const aria = (b.getAttribute("aria-keyshortcuts") || "").split(" ").some((s) => capName(s.replace(/^Control\+/i, "ctrl+").replace(/^Delete$/, "del")) === name) ||
+      (/^[\x21-\x7e]{1,6}$/.test(tip) && capName(tip) === name);
+    if (!caps.length && !aria) continue;
+    if (caps.some(shown) || aria) seen.push(b); else hiddenCap.push(b);
+  }
+  if (seen.length === 1) return seen[0];
+  if (!seen.length && hiddenCap.length === 1) return hiddenCap[0];
+  return null;
+}
+
+// echo shows b pressed for ECHO_MS, as if clicked (the :active look, style.css .key-press).
+export function echo(b) {
+  if (!b) return;
+  b.classList.add("key-press");
+  setTimeout(() => b.classList.remove("key-press"), ECHO_MS);
+}
+
+// wirePress: the key echo for every page and the repeat guard for pending buttons. Both listen
+// in the capture phase, before any page's own handler, so the button is found before its
+// action redraws it; a button the action replaced echoes in its new copy.
+export function wirePress() {
+  addEventListener("keydown", (e) => {
+    if (e.isComposing || e.repeat) return;
+    const a = document.activeElement;
+    // a focused button's own enter / space (native activation; space also sets :active)
+    if (e.key === "Enter" && a?.matches?.("button, [role=button], [role=menuitem]") && !e.ctrlKey && !e.altKey) return echo(a);
+    if (a?.matches?.("input, textarea, select, [contenteditable=true]") && !(e.ctrlKey || e.metaKey)) return;
+    const name = keyName(e);
+    const b = keyButton(name);
+    if (!b) return;
+    const at = b.dataset.cmd || b.dataset.envWrite || "";
+    echo(b);
+    setTimeout(() => { if (!b.isConnected) echo(keyButton(name) || (at && document.querySelector(`[data-cmd="${at}"], [data-env-write="${at}"]`))); }, 0);
+  }, true);
+  // a pending button takes no second press: the reply to the first is on its way
+  addEventListener("click", (e) => {
+    const b = e.target.closest?.("[data-pending]");
+    if (b) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+}
