@@ -224,3 +224,26 @@ test("one plain click on a tag group's header opens it once; a plain click on a 
   assert.deepEqual(calls, [[1, true], [1, false]]);
   assert.deepEqual([...c.sel], ["a"]);
 });
+
+// The filter bar hiding every row of Disabled or Enabled: the column says nothing matches, not
+// "every installed mod is enabled" or "nothing enabled yet" under 0 / 1306 (VM 12-03 V3 bug 11).
+test("a column the filter bar empties says nothing matches", async () => {
+  const key=it=>it.id||it.ref;
+  const boxes=[new Element("div"),new Element("div"),new Element("div")];
+  for (const b of boxes) { b.appendChild=(n)=>{ b.append(n); return n; }; Object.defineProperty(b,"firstElementChild",{get:()=>b.children[0]||null}); b.scrollTop=0; b.clientHeight=600; }
+  const cols=[{items:[{id:"a"}],view:[],cursor:0,sel:new Set()},{items:[{id:"b"}],view:[],cursor:0,sel:new Set()},{items:[],view:[],cursor:0,sel:new Set()}];
+  const S={cols,screen:"",bar:{active:()=>true}};
+  const lists=await loadModules("./lists.js", {
+    "./state.js":{S,key,cur:()=>null,col:k=>S.cols[k],$:(sel,root)=>{if(root) return root.querySelector(sel); const m=/data-area="(\d)"/.exec(sel); return m?boxes[+m[1]]:null;},$$:()=>[],el:(tag,cls,text)=>new Element(tag,cls,text),factText:()=>{},esc:String,api:{},T:s=>s,Tf:s=>s,AREAS:[],ROW_H:28,slideThumb:()=>{}},
+    "./icons.js":{icon:{},sourceIcon:()=>"",statusIcon:()=>""},
+    "./badgepop.js":{wireBadges:()=>{},rowDrag:()=>{}},"./motion.js":{bump:()=>{}},
+    "./screens.js":{beginPageRead:()=>{},pageLoading:()=>false},
+  });
+  const said=(k)=>{ lists.renderRows(k); return boxes[k].querySelector(".empty")?.textContent; };
+  assert.equal(said(0),"nothing matches");
+  assert.equal(said(1),"nothing matches");
+  assert.equal(said(2),"staging is empty, t puts the selected mods here","Staging has no filter bar");
+  S.bar={active:()=>false};
+  assert.equal(said(0),"every installed mod is enabled");
+  cols[1].items=[]; assert.equal(said(1),"nothing enabled yet");
+});

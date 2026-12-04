@@ -51,7 +51,7 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 		}
 		return T("download was not confirmed")
 	}
-	return Humanize(nil, strings.TrimPrefix(it.Why, "failed: "))
+	return Humanize(nil, strings.TrimPrefix(itemWhy(it), "failed: "))
 }
 
 func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int) {

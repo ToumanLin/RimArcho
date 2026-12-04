@@ -152,7 +152,7 @@ func TestLibraryDo(t *testing.T) {
 		t.Fatal("enable did not add it")
 	}
 	msg, err := view.LibDo(e.App, view.LibRemove, []string{idle.Ref})
-	if err != nil || !strings.Contains(msg, "1 lists") {
+	if err != nil || !strings.Contains(msg, "1 list,") {
 		t.Fatalf("remove: %q %v", msg, err)
 	}
 	cp := libRow(t, libPage(t, e, ""), "Lockable").Insts[1]
@@ -345,5 +345,44 @@ func TestLibraryLinkedWorkshopCannotResubscribe(t *testing.T) {
 	p, err := view.LibPreview(e.App, view.LibResub, []string{i.Ref})
 	if err != nil || p.Apply {
 		t.Fatalf("linked copy preview: %+v %v", p, err)
+	}
+}
+
+// Full details of Core (or a DLC) list its copy and the lists that use it, though the Mod
+// library's pages leave official content out (VM 12-03 V3 bug 12: "0 copies on this
+// computer" while it was enabled); nothing on it deletes or moves the game's files.
+func TestFullDetailsOfficialCopy(t *testing.T) {
+	t.Parallel()
+	e := libEnv(t)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var core string
+	for _, m := range st.Ix.Mods {
+		if m.PackageID == "ludeon.rimworld" {
+			core = m.ID
+		}
+	}
+	lib, err := e.App.LibraryFor(core)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := view.BuildLibrary(lib, "", nil, "")
+	if err != nil || len(p.Rows) != 1 || len(p.Rows[0].Insts) != 1 {
+		t.Fatalf("Core's full details: %+v %v", p, err)
+	}
+	c := p.Rows[0].Insts[0]
+	if c.ID != core || !c.InPlan || len(c.UsedIn) == 0 {
+		t.Fatalf("Core's copy: %+v", c)
+	}
+	for _, op := range c.Ops {
+		if slices.Contains([]string{view.LibTrash, view.LibMove, view.LibUnsub, view.LibResub, view.OpTextures, view.OpTexClean}, op) {
+			t.Fatalf("Core offers %s: %v", op, c.Ops)
+		}
+	}
+	// the library itself still leaves it out
+	if all, _ := e.App.Library(); slices.ContainsFunc(all.Lineages, func(l *app.LibLineage) bool { return l.Name == "Core" }) {
+		t.Fatal("the Mod library lists Core")
 	}
 }

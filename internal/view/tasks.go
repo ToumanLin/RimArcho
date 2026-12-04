@@ -368,7 +368,7 @@ func sortStable(rows []TaskRow, less func(a, b TaskRow) bool) {
 // taskRow is one task's row in the Tasks page: its state, progress, items and actions.
 func taskRow(t *app.Task, now time.Time) TaskRow {
 	r := TaskRow{ID: t.ID, Kind: t.Kind, Lane: t.Lane, State: t.State, StateText: TaskStateText(t.State),
-		Title: TaskTitle(t.Kind), Obj: t.Obj, Seen: t.Seen}
+		Title: TaskTitle(t.Kind), Obj: Render(t.ObjText, t.Obj), Seen: t.Seen}
 	r.LaneText, r.LaneNote = TaskLaneText(t.Lane)
 	if t.Kind == TaskSourceCheck && len(t.Args) > 1 {
 		// queued as "RimArcho" (VM 2026-11-23: "check for updates  RimArcho: 259 have
@@ -451,6 +451,9 @@ func taskProgress(t *app.Task, r *TaskRow) {
 // taskResult is how the task ended in words; a detached task's row also says it went on.
 func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 	result := Text(t.Result)
+	if len(t.ResultText) > 0 {
+		result = Render(t.ResultText, t.Result) // in the language of the moment, not the one it ended in
+	}
 	if t.Lane != app.LaneSelf && len(t.Items) > 0 && result == "" {
 		switch {
 		case t.State == app.TaskDone && len(t.Items) == 1:
@@ -462,7 +465,7 @@ func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 		case t.State == app.TaskStopped:
 			result = Tf("%d done, %d left untouched", c[app.ItemOK], c[app.ItemSkip])
 		case c[app.ItemOK] == 0 && len(t.Items) == 1:
-			result = Humanize(nil, t.Items[0].Why) // as its row says it
+			result = Humanize(nil, itemWhy(t.Items[0])) // as its row says it
 		default:
 			result = Tf("%d done, %d failed", c[app.ItemOK], c[app.ItemFail])
 		}
@@ -538,9 +541,12 @@ func packTaskSteps(t *app.Task) []TaskStep {
 	return steps
 }
 
+// itemWhy is a failed item's reason in the language of the moment (TaskItem.WhyText).
+func itemWhy(it app.TaskItem) string { return Render(it.WhyText, it.Why) }
+
 // taskItemRow is one item's row under its task.
 func taskItemRow(t *app.Task, it app.TaskItem) TaskItemRow {
-	row := TaskItemRow{Ref: it.Ref, Name: it.Name, State: it.State, StateText: itemStateText(it.State), Rank: itemRank[it.State], Why: Humanize(nil, it.Why), Bytes: it.Bytes, Got: it.Got, DownloadSize: it.Size}
+	row := TaskItemRow{Ref: it.Ref, Name: it.Name, State: it.State, StateText: itemStateText(it.State), Rank: itemRank[it.State], Why: Humanize(nil, itemWhy(it)), Bytes: it.Bytes, Got: it.Got, DownloadSize: it.Size}
 	row.Permanent = it.Permanent
 	if it.Again != "" {
 		row.Why = joinFacts(row.Why, T("handed to a new task"))

@@ -54,6 +54,9 @@ func (s *API) ImportSurvey(extra []app.ManagerImport) ([]app.MigrationManager, e
 				if p := &g.Parts[k]; p.State == app.PartBlocked && p.Why != "" {
 					p.Why = view.ProfileStatus(p.Why)
 				}
+				if p := &g.Parts[k]; p.ModFolderWhy != "" {
+					p.ModFolderWhy = view.Humanize(nil, p.ModFolderWhy) // why RimCrow's Mod folder is not added, in the interface language
+				}
 			}
 		}
 	}

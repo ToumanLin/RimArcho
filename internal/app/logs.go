@@ -970,10 +970,11 @@ func (cx *attrCtx) dirOwner(path string) (string, string) {
 var (
 	bracketRe = regexp.MustCompile(`^(?:<color=[^>]*>)?\[([^\]]{2,80})\](?:</color>)?`)
 	xmlExtRe  = regexp.MustCompile(`^Verse\.PatchOperation\w*\(xpath="(.*)"\): Failed`)
-	winPathRe = regexp.MustCompile(`[A-Za-z]:[\\/][^"'<>|\r\n]*?\.(?:xml|dll|png|txt|mp3|ogg|wav|dds|jpg|jpeg|tga|asset|bundle)`)
+	// An apostrophe belongs to a folder's name (D:\Games\Bob's Mods\X\Defs\a.xml).
+	winPathRe = regexp.MustCompile(`[A-Za-z]:[\\/][^"<>|\r\n]*?\.(?:xml|dll|png|txt|mp3|ogg|wav|dds|jpg|jpeg|tga|asset|bundle)`)
 	// A native Linux path starts after a boundary, so a relative Defs/a/b.xml and a URL
 	// are not cut into absolute paths. Spaces inside a path belong to the path.
-	unixPathRe   = regexp.MustCompile(`(?:^|[\s"'(\[=])/[^"'<>|\r\n]*?\.(?:xml|dll|png|txt|mp3|ogg|wav|dds|jpg|jpeg|tga|asset|bundle)`)
+	unixPathRe   = regexp.MustCompile(`(?:^|[\s"'(\[=])/[^"<>|\r\n]*?\.(?:xml|dll|png|txt|mp3|ogg|wav|dds|jpg|jpeg|tga|asset|bundle)`)
 	xrefRe       = regexp.MustCompile(`No ([\w.]+) named (\S+) found to give to (\S+)|cross-reference to ([\w.]+) named (\S+)|reference to ([\w.]+) named (\S+)`)
 	forDefRe     = regexp.MustCompile(` for def '([^']+)'`)
 	ctxDefNameRe = regexp.MustCompile(`(?:Context|Full node): [\s\S]*?<defName>([^<\s]+)</defName>`)

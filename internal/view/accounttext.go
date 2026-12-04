@@ -25,8 +25,29 @@ var interfaceFormats = []interfaceFormat{
 	interfaceFormatFor("no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted"),
 }
 
+// cliFormats are lines of the CLI's dry runs and refusals that the window shows in its
+// confirmations and status line (VM rounds 12-02 and 12-03: English lines in the Chinese
+// interface). Their arguments are translated in turn ("1 Workshop item").
+var cliFormats = []string{
+	"would unsubscribe %s", "would resubscribe %s", "would subscribe %s", "%d Workshop items",
+	"Steam would delete %s", "Steam deletes %s",
+	"RimArcho would move to the recycle bin before Steam re-downloads; local edits are lost: %s",
+	"RimArcho moves to the recycle bin before Steam re-downloads; local edits are lost: %s",
+	"%s keep it: the same instance; affected game links are restored during the move",
+	"no game executable in %s", "install local: %s", "%d local Mods",
+	// patch analysis claims (analyze/facts.go), counted
+	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
+	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",
+}
+
 func init() {
-	for _, key := range []string{"detach and reattach -> %s", "create link -> %s", "%s: only part of it was deleted (%s); the game links to it were removed, delete the rest yourself", ".rimarcho/origin.json could not be written in %s; nothing was moved: %w", "the record could not follow the move; nothing was moved: %w", "the copy of %s is incomplete; nothing was moved", "the copy of %s differs at %s; nothing was moved", "%s already exists; nothing was moved", "%s is not an exact copy of %s; nothing was moved (move it out of Mods/ yourself if you do not need it)", "cannot tell which linked repository is the mod (%d: %s); subscribe to it with archo subscribe git <repository>", "cannot rule out an incoming link at %s: %s; leave it alone and resolve the check failure first", "moving or removing %s would break foreign link %s -> %s (%s); detach it yourself first", "unfinished link operation: %s; review archo links repair --all --dry-run first", "the game is running (pid %d); close it before updating subscriptions", "%s is not a page subscription; --from is only for page subscriptions", "included link is not a prefixed entry in the selected game scope: %s", "old folder is in the recycle bin; replacement remains at %s: %w", "repository root has no About/About.xml; mod subdirectories: %s", "Workshop %s: Steam did not confirm subscription (%s); %s", "Steam did not download it (%s); check Steam", "installed at %s but scan did not find a live instance", "game is running: %s; stop it before repairing links", "install SteamCMD in Settings; Workshop pages: %s", "SteamCMD download directory overlaps src:%s (%s)", "%s is not directly inside a subscription source", "SteamCMD item %s has no About/About.xml at %s", "new link path is occupied or inaccessible: %s", "%s: updating %s requires --from <zip|folder>", "%s: update check unavailable offline for %s", "incoming link changed since preview: %s", "%s (%s %q) is subscribed already at %s", "%s Workshop items could not be checked", "cannot check incoming links in %s: %w", "scan did not find subscription at %s", "link recovery remains pending: %s", "target changed since preview: %s", "page is subscribed already: %s", "link changed since preview: %s", "Steam request failed (code %s)", "Steam is limiting requests; RimArcho asks again after %s", "affected game is running: %s", "%s is not a subscription", "SteamCMD item %s: %s; %s", "invalid repair entry: %s", "not a Workshop URL: %s", "invalid Workshop ID %q", "cannot reattach %s: %s", "unknown instance: %s", "subscription %s: %w", "game is running: %s", "check failed: %s", "Repository: %s", "Version: %s", "failed: %s", "Page: %s"} {
+	for _, key := range cliFormats {
+		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
+	}
+}
+
+func init() {
+	for _, key := range []string{"detach and reattach -> %s", "create link -> %s", "%s: only part of it was deleted (%s); the game links to it were removed, delete the rest yourself", ".rimarcho/origin.json could not be written in %s; nothing was moved: %w", "the record could not follow the move; nothing was moved: %w", "the copy of %s is incomplete; nothing was moved", "the copy of %s differs at %s; nothing was moved", "%s already exists; nothing was moved", "%s is not an exact copy of %s; nothing was moved (move it out of Mods/ yourself if you do not need it)", "cannot tell which linked repository is the mod (%d: %s); subscribe to it with archo subscribe git <repository>", "cannot rule out an incoming link at %s: %s; leave it alone and resolve the check failure first", "moving or removing %s would break foreign link %s -> %s (%s); detach it yourself first", "unfinished link operation: %s; review archo links repair --all --dry-run first", "the game is running (pid %d); close it before updating subscriptions", "%s is not a page subscription; --from is only for page subscriptions", "included link is not a prefixed entry in the selected game scope: %s", "old folder is in the recycle bin; replacement remains at %s: %w", "repository root has no About/About.xml; mod subdirectories: %s", "Workshop %s: Steam did not confirm subscription (%s); %s", "Steam did not download it (%s); check Steam", "installed at %s but scan did not find a live instance", "game is running: %s; stop it before repairing links", "install SteamCMD in Settings; Workshop pages: %s", "SteamCMD download directory overlaps src:%s (%s)", app.CrowFolderOverlap, "data directory %s overlaps %s; RimArcho never writes into game or mod folders", "%s is not directly inside a subscription source", "SteamCMD item %s has no About/About.xml at %s", "new link path is occupied or inaccessible: %s", "%s: updating %s requires --from <zip|folder>", "%s: update check unavailable offline for %s", "incoming link changed since preview: %s", "%s (%s %q) is subscribed already at %s", "%s Workshop items could not be checked", "cannot check incoming links in %s: %w", "scan did not find subscription at %s", "link recovery remains pending: %s", "target changed since preview: %s", "page is subscribed already: %s", "link changed since preview: %s", "Steam request failed (code %s)", "Steam is limiting requests; RimArcho asks again after %s", "affected game is running: %s", "%s is not a subscription", "SteamCMD item %s: %s; %s", "invalid repair entry: %s", "not a Workshop URL: %s", "invalid Workshop ID %q", "cannot reattach %s: %s", "unknown instance: %s", "subscription %s: %w", "game is running: %s", "check failed: %s", "Repository: %s", "Version: %s", "failed: %s", "Page: %s"} {
 		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
 	}
 }
@@ -54,11 +75,22 @@ func Text(s string) string {
 	for _, f := range interfaceFormats {
 		if match := f.re.FindStringSubmatch(s); match != nil {
 			if Lang() == "en" {
+				// a count of 1 in its singular ("1 operation was not simulated")
+				if _, ok := l10ndata.EnglishOneRules()[f.key]; ok {
+					args := make([]any, len(match)-1)
+					for i, v := range match[1:] {
+						args[i] = v
+					}
+					return fmt.Sprintf(strings.NewReplacer("%d", "%s", "%w", "%s").Replace(l10ndata.EnglishOne(f.key, T(f.key), args)), args...)
+				}
 				return s
 			}
 			args := make([]any, len(match)-1)
 			for i, v := range match[1:] {
 				args[i] = v
+				if t, ok := knownText(v); ok {
+					args[i] = t // "1 Workshop item", a nested reason; never a Mod's name or a path
+				}
 			}
 			format := strings.NewReplacer("%d", "%s", "%w", "%s").Replace(T(f.key))
 			return fmt.Sprintf(format, args...)
@@ -88,10 +120,60 @@ func Text(s string) string {
 	return s
 }
 
+// knownText is s translated when the interface knows it as a whole: a string of its own, a
+// count phrase, a registered format, or "; " parts that are all known. A Mod's name, a path
+// or Steam's own words are not, and stay as written even when they contain an interface
+// phrase ("Tweaks; setting saved").
+func knownText(s string) (string, bool) {
+	if s == "" {
+		return s, false
+	}
+	if countPhraseRe.MatchString(s) {
+		return Text(s), true
+	}
+	if v := T(s); v != s {
+		return v, true
+	}
+	for _, f := range interfaceFormats {
+		if f.re.MatchString(s) {
+			return Text(s), true
+		}
+	}
+	if !strings.Contains(s, "; ") {
+		return s, false
+	}
+	parts := strings.Split(s, "; ")
+	for i, part := range parts {
+		t, ok := knownText(part)
+		if !ok {
+			return s, false
+		}
+		parts[i] = t
+	}
+	return strings.Join(parts, T("; ")), true
+}
+
+// countPhraseRe is an argument that is itself a count phrase ("14 Workshop items"), the only
+// kind Text translates inside another string: a Mod's name stays as its author wrote it.
+var countPhraseRe = regexp.MustCompile(`^\d[\d,]* [^\\/]+$`)
+
+// cliWords are the CLI's words for what the window calls otherwise (16 §7.2), said before a
+// CLI line is matched against the window's strings.
+var cliWords = strings.NewReplacer("the current plan", "the current list", "the lock library", "the backup library")
+
+// Lines is Text for each line (a link plan's lines, a CLI note list).
+func Lines(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = Text(l)
+	}
+	return out
+}
+
 // cliKVRe is a `label: value` line of the CLI's output (render KV), and cliCountRe its
 // subscription head ("workshop: 1 subscriptions").
 var (
-	cliKVRe    = regexp.MustCompile(`^(folder|result|note|version|warning|affected link|state): (.*)$`)
+	cliKVRe    = regexp.MustCompile(`^(folder|result|note|version|warning|affected link|state|from|to|how|marker|plans|plan|steam): (.*)$`)
 	cliCountRe = regexp.MustCompile(`^(workshop|git|page|update|remove|check): (\d+) subscriptions?$`)
 )
 
@@ -101,14 +183,23 @@ var (
 // Chinese interface).
 func CLILine(st *app.LoadoutState, s string) string {
 	s = strings.TrimSpace(s)
-	if rest, ok := strings.CutPrefix(s, "dry run, nothing changed: "); ok {
-		return T("dry run, nothing changed") + T(": ") + CLILine(st, rest)
+	// "#ref Name dry run, nothing changed: would …" too (library move-to-locked)
+	if i := strings.Index(s, "dry run, nothing changed: "); i >= 0 {
+		out := T("dry run, nothing changed") + T(": ") + CLILine(st, cliWords.Replace(s[i+len("dry run, nothing changed: "):]))
+		if head := strings.TrimSpace(s[:i]); head != "" {
+			out = Humanize(st, head) + " " + out
+		}
+		return out
 	}
 	if m := cliCountRe.FindStringSubmatch(s); m != nil {
 		return T(m[1]) + T(": ") + Tf("%s subscriptions", m[2])
 	}
 	if m := cliKVRe.FindStringSubmatch(s); m != nil {
-		return T(m[1]) + T(": ") + Humanize(st, m[2])
+		label := map[string]string{"plans": "lists", "plan": "list", "from": "source folder"}[m[1]] // "from" alone reads as the source of an operation in Japanese
+		if label == "" {
+			label = m[1]
+		}
+		return T(label) + T(": ") + Humanize(st, cliWords.Replace(m[2]))
 	}
 	return Humanize(st, s)
 }

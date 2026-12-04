@@ -629,5 +629,7 @@
   "hide it until it changes": "隐藏，直到它有变化",
   "hidden until it changes": "已隐藏；有变化时会重新显示",
   "show it again": "重新显示",
-  "shown again": "已重新显示"
+  "shown again": "已重新显示",
+  "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": "%d 个操作没有模拟：它们的 XPath 在这个列表上计算太久，效果未知",
+  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "%d 个操作用了 Mod 自定义的类，无法模拟，效果未知"
 }

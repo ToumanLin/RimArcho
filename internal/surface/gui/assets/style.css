@@ -1473,7 +1473,12 @@ svg.i.fill { fill: currentColor; }
 /* ---- settings › Start page background (16 §2.14): the launch page in small, the controls beside it, the
    images by group below ---- */
 .bg-card { padding: 18px 20px; display: flex; flex-direction: column; }
-.bg-head { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 28px; }
+/* the preview and the controls side by side while both fit, else the controls under it: a
+   fixed two-column grid left them 100 px at a 1120 px window and the focus buttons scrolled
+   the pane sideways (VM 12-03 V3 bug 14) */
+.bg-head { display: flex; flex-wrap: wrap; gap: 20px 28px; }
+.bg-head > :first-child { flex: 1 1 260px; max-width: 420px; min-width: 0; }
+.bg-head > .bg-ctl { flex: 1 1 260px; min-width: 0; }
 .bg-pv { position: relative; aspect-ratio: 16 / 9.6; border-radius: var(--r-sm); overflow: hidden; border: var(--hairline) solid var(--line-2); background: var(--bg); }
 .bg-pv.plain { background: var(--bg); }
 .bg-pv .img { position: absolute; inset: 0; background-size: cover; }
@@ -1497,7 +1502,7 @@ svg.i.fill { fill: currentColor; }
 .bg-ctl .tg { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .bg-ctl .tg input[type=checkbox] { flex: none; width: 15px; height: 15px; padding: 0; margin: 0; accent-color: var(--accent); }
 .bg-ctl .tg small { color: var(--muted); font-size: 12px; }
-.bg-seg { grid-column: 2 / 4; display: inline-flex; gap: 2px; padding: 6px; border-radius: var(--r-lg); background: var(--pill); width: max-content; }
+.bg-seg { grid-column: 2 / 4; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-radius: var(--r-lg); background: var(--pill); width: max-content; max-width: 100%; }
 .bg-seg button { padding: 3px 12px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 12px; }
 .bg-seg button.on { background: var(--card); color: var(--fg); box-shadow: var(--seg-edge); }
 .bg-rule { height: var(--hairline); background: var(--line-2); margin: 18px 0 12px; }

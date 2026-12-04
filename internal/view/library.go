@@ -813,7 +813,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 			for _, skipped := range r.Copy.Skipped {
 				p.Lines = append(p.Lines, Tf("skip link: %s", skipped))
 			}
-			p.Lines = append(p.Lines, r.Links.Lines()...)
+			p.Lines = append(p.Lines, Lines(r.Links.Lines())...)
 			continue
 		}
 		if kind == OpSubUpdate {

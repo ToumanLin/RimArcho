@@ -70,7 +70,7 @@ func TestCorpusNeeds(t *testing.T) {
 	if own.Counted || !own.Dim || own.Section != view.SectionHint || !strings.Contains(own.Why, "not your list's") {
 		t.Errorf("known error: %+v", own)
 	}
-	weak := find("weaker order preferences")
+	weak := find("weaker order preference")
 	if weak.Counted || !weak.Dim || len(weak.Parts) != 1 || !strings.Contains(weak.Parts[0], "Other should load after User") {
 		t.Errorf("weak order: %+v", weak)
 	}

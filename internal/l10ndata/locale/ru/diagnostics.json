@@ -629,5 +629,7 @@
   "hide it until it changes": "скрыть, пока не изменится",
   "hidden until it changes": "скрыто; появится снова, когда изменится",
   "show it again": "показать снова",
-  "shown again": "показано снова"
+  "shown again": "показано снова",
+  "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": "операций не смоделировано: %d — их XPath слишком долго вычисляется на этом списке; их действие неизвестно",
+  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "операций с классами из модов, которые нельзя смоделировать: %d; их действие неизвестно"
 }

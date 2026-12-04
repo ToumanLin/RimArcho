@@ -59,17 +59,18 @@ type TaskItem struct {
 	// ID is the copy's full Instance ID when the task was queued: Ref is its shortest unique
 	// prefix then, which a later scan can shorten or make ambiguous (16 §2.16 "see the N
 	// failed"). Records written before it have none.
-	ID          string `json:"id,omitempty"`
-	Name        string `json:"name"`
-	Bytes       int64  `json:"bytes,omitempty"`
-	Got         int64  `json:"got,omitempty"`
-	Size        int64  `json:"size,omitempty"`
-	State       string `json:"state"`
-	Why         string `json:"why,omitempty"`  // a failure's reason
-	Note        string `json:"note,omitempty"` // what a done item came to (a migration's part)
-	FailureKind string `json:"failureKind,omitempty"`
-	Permanent   bool   `json:"permanent,omitempty"`
-	Again       string `json:"again,omitempty"` // the task that took this item over (retry, continue the rest)
+	ID          string     `json:"id,omitempty"`
+	Name        string     `json:"name"`
+	Bytes       int64      `json:"bytes,omitempty"`
+	Got         int64      `json:"got,omitempty"`
+	Size        int64      `json:"size,omitempty"`
+	State       string     `json:"state"`
+	Why         string     `json:"why,omitempty"`     // a failure's reason
+	WhyText     []TaskText `json:"whyText,omitempty"` // Why as the interface strings it was made from (Tasks.Source)
+	Note        string     `json:"note,omitempty"`    // what a done item came to (a migration's part)
+	FailureKind string     `json:"failureKind,omitempty"`
+	Permanent   bool       `json:"permanent,omitempty"`
+	Again       string     `json:"again,omitempty"` // the task that took this item over (retry, continue the rest)
 	// Steam: the Steam client is downloading it after confirming the subscription (Got and
 	// Size are its bytes so far and in all, 16 §2.16).
 	Steam bool `json:"steam,omitempty"`
@@ -84,7 +85,11 @@ type Task struct {
 	State  string `json:"state"`
 	Phase  string `json:"phase,omitempty"`  // what it does now
 	Result string `json:"result,omitempty"` // its end in a sentence (self tasks; the lanes' is counted from the items)
-	Closed bool   `json:"closed,omitempty"` // stopped because the window closed
+	// ObjText and ResultText are Obj and Result as the interface strings they were made from
+	// (Tasks.Source), so the window shows them in the language of the moment.
+	ObjText    []TaskText `json:"objText,omitempty"`
+	ResultText []TaskText `json:"resultText,omitempty"`
+	Closed     bool       `json:"closed,omitempty"` // stopped because the window closed
 	// Detached: the work runs in its own process and goes on when the window closes (a
 	// pack build, 10 §2): closing ends the record here but does not call its stop.
 	Detached bool       `json:"detached,omitempty"`
@@ -104,6 +109,13 @@ type Task struct {
 	// Net: requests this process made while the task ran that answered only on a later
 	// route, as "host route" (17 §2.2: "github.com mirror gh-proxy.com").
 	Net []string `json:"net,omitempty"`
+}
+
+// TaskText is one interface string with its arguments (Key "": Raw, text that is none).
+type TaskText struct {
+	Key  string   `json:"k,omitempty"`
+	Args []string `json:"a,omitempty"`
+	Raw  string   `json:"r,omitempty"`
 }
 
 // Ended reports whether the task has finished one way or another.
@@ -151,8 +163,11 @@ type Tasks struct {
 	// Batch, when it takes the kind (true), runs a whole task at once: it may check every
 	// item first, work on several together and rescan once at the end. It reports each item
 	// through b; an item it never reports was not touched.
-	Batch   func(kind string, refs []string, b BatchCalls) bool
-	Gate    func(lane string) bool
+	Batch func(kind string, refs []string, b BatchCalls) bool
+	Gate  func(lane string) bool
+	// Source, when set, finds the interface strings a task's text was made from (view.Source):
+	// called as a result, a reason or the object is recorded.
+	Source  func(string) []TaskText
 	Changed func()
 	Ended   func(t Task)
 
@@ -254,8 +269,9 @@ func (ts *Tasks) find(id string) *Task {
 // Submit queues a task of the files or steam lane on items (their Ref and Name; the rest
 // is filled in) and starts the lane's runner if it is idle.
 func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
+	objText := ts.source(obj) // matching runs outside the lock
 	ts.mu.Lock()
-	t := &Task{ID: ts.newID(), Kind: kind, Lane: lane, Obj: obj, State: TaskQueued, Queued: ts.stamp(), Total: len(items), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: lane, Obj: obj, ObjText: objText, State: TaskQueued, Queued: ts.stamp(), Total: len(items), Owner: ts.owner}
 	for _, it := range items {
 		it.State, it.Why, it.Again = ItemWait, "", ""
 		it.Got, it.Size = 0, 0
@@ -276,8 +292,9 @@ func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
 // Begin records a self task that has started; stop (nil: it cannot be stopped) is what x
 // does to it.
 func (ts *Tasks) Begin(kind, obj string, stop func() error) string {
+	objText := ts.source(obj)
 	ts.mu.Lock()
-	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: objText, State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner}
 	ts.list = append([]*Task{t}, ts.list...)
 	if stop != nil {
 		ts.stops[t.ID] = stop
@@ -317,6 +334,7 @@ func (ts *Tasks) BeginOnce(kind, obj string, stop func() error) string {
 // is returned and nothing more is queued (16 §8.9). So repeated clicks give at most one
 // run after the one running, never a line of the same work.
 func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Task {
+	objText := ts.source(request.Obj)
 	ts.mu.Lock()
 	if ts.selfRuns == nil {
 		ts.selfRuns = map[string]func(string) (string, error){}
@@ -330,7 +348,7 @@ func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Tas
 			}
 		}
 	}
-	t := &Task{ID: ts.newID(), Kind: request.Kind, Lane: LaneSelf, Obj: request.Obj, Args: slices.Clone(request.Args), Env: request.Env, State: TaskQueued, Queued: ts.stamp(), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: request.Kind, Lane: LaneSelf, Obj: request.Obj, ObjText: objText, Args: slices.Clone(request.Args), Env: request.Env, State: TaskQueued, Queued: ts.stamp(), Owner: ts.owner}
 	if prior := ts.find(request.ID); prior != nil && prior.WorkshopSubscription() {
 		if prior.State != TaskStopped {
 			cp := *prior
@@ -341,9 +359,10 @@ func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Tas
 		// window runs it now, whichever started it.
 		t = prior
 		t.State, t.End, t.Result, t.Closed, t.Phase, t.Owner = TaskQueued, 0, "", false, "", ts.owner
+		t.ResultText = nil
 		for i := range t.Items {
 			if t.Items[i].State == ItemSkip {
-				t.Items[i].State, t.Items[i].Why = ItemWait, ""
+				t.Items[i].State, t.Items[i].Why, t.Items[i].WhyText = ItemWait, "", nil
 			}
 		}
 	} else {
@@ -435,6 +454,7 @@ func (ts *Tasks) Update(id string, f func(t *Task)) {
 
 // Finish ends a self task: done, fail or stop, with its result in a sentence.
 func (ts *Tasks) Finish(id, state, result string) {
+	resultText := ts.source(result)
 	ts.mu.Lock()
 	t := ts.find(id)
 	if t == nil || t.Ended() {
@@ -442,6 +462,7 @@ func (ts *Tasks) Finish(id, state, result string) {
 		return
 	}
 	t.State, t.Result, t.End, t.Phase = state, result, ts.ms(), ""
+	t.ResultText = resultText
 	if t.Start > 0 {
 		for _, u := range netcfg.FallbacksSince(time.UnixMilli(t.Start)) {
 			t.Net = append(t.Net, u.Host+" "+u.Route)
@@ -788,9 +809,16 @@ func (ts *Tasks) runTask(t *Task) {
 		} else {
 			err = ts.do(t.Kind, ref)
 		}
+		var why string
+		var whyText []TaskText
+		if err != nil {
+			why = err.Error()
+			whyText = ts.source(why)
+		}
 		ts.mu.Lock()
 		if err != nil {
-			t.Items[i].State, t.Items[i].Why = ItemFail, err.Error()
+			t.Items[i].State, t.Items[i].Why = ItemFail, why
+			t.Items[i].WhyText = whyText
 		} else {
 			t.Items[i].State = ItemOK
 		}
@@ -866,10 +894,17 @@ func (ts *Tasks) runBatch(t *Task) bool {
 			ts.changed()
 		},
 		Done: func(i int, err error) {
+			var why string
+			var whyText []TaskText
+			if err != nil {
+				why = err.Error()
+				whyText = ts.source(why) // matching runs outside the lock
+			}
 			ts.mu.Lock()
 			if i >= 0 && i < len(t.Items) && (t.Items[i].State == ItemWait || t.Items[i].State == ItemRun) {
 				if err != nil {
-					t.Items[i].State, t.Items[i].Why = ItemFail, err.Error()
+					t.Items[i].State, t.Items[i].Why = ItemFail, why
+					t.Items[i].WhyText = whyText
 				} else {
 					t.Items[i].State = ItemOK
 				}
@@ -931,6 +966,14 @@ func (ts *Tasks) do(kind, ref string) (err error) {
 func panicError(kind string, r any) error {
 	log.Printf("task %s panicked: %v\n%s", kind, r, debug.Stack())
 	return fmt.Errorf("%v", r)
+}
+
+// source is Source when set.
+func (ts *Tasks) source(s string) []TaskText {
+	if ts.Source == nil || s == "" {
+		return nil
+	}
+	return ts.Source(s)
 }
 
 // saveLocked writes the record (taskfile.go): everything running or waiting and the newest

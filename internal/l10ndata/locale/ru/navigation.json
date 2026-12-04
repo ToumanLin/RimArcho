@@ -97,5 +97,6 @@
   "game versions on this computer": "версии игры на этом компьютере",
   "game version: a copy of RimWorld downloaded on your computer": "версия игры: копия RimWorld, загруженная на ваш компьютер",
   "not added yet": "ещё не добавлена",
-  "Game Configs using this game: %s": "Конфигурации игры с этой версией игры: %s"
+  "Game Configs using this game: %s": "Конфигурации игры с этой версией игры: %s",
+  "no game executable in %s": "в %s нет исполняемого файла игры"
 }

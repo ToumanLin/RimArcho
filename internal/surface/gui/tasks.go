@@ -37,6 +37,7 @@ func (s *API) startTasks() {
 	ts := app.OpenTasks(path)
 	ts.Do = s.taskItem
 	ts.Batch = s.taskBatch
+	ts.Source = view.Source // results stay keys and arguments, shown in the language of the moment
 	ts.Gate = func(lane string) bool {
 		if lane != app.LaneFiles {
 			return true

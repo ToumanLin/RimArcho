@@ -707,7 +707,7 @@ func TestChangesView(t *testing.T) {
 	tm := start(t, e, scans, 120, 30)
 	waitFor(t, tm, "Enabled")
 	keys(tm, "R")
-	waitFor(t, tm, "1 mods updated")
+	waitFor(t, tm, "1 mod updated")
 	keys(tm, "c")
 	waitFor(t, tm, "a "+T("every mod")) // Beta is not in the plan
 	keys(tm, "a")

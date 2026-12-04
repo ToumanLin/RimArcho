@@ -629,5 +629,7 @@
   "hide it until it changes": "変わるまで隠す",
   "hidden until it changes": "隠しました。変わると再表示されます",
   "show it again": "再表示",
-  "shown again": "再表示しました"
+  "shown again": "再表示しました",
+  "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": "%d件の操作はシミュレートしていません：このリストではXPathの評価に時間がかかりすぎるため、効果は不明です",
+  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "%d件の操作はMOD独自のクラスを使うためシミュレートできず、効果は不明です"
 }

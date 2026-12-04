@@ -1,0 +1,2284 @@
+{
+ "%d DDS whose PNG changed or is gone, in %d mods: the game may show the old texture": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d Def uses": [
+  {
+   "a": 0,
+   "f": " Def uses",
+   "t": " Def use"
+  }
+ ],
+ "%d Defs in the save come from no installed Mod": [
+  {
+   "a": 0,
+   "f": " Defs in the save come",
+   "t": " Def in the save comes"
+  }
+ ],
+ "%d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d Mods in another order": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d Mods supply it": [
+  {
+   "a": 0,
+   "f": " Mods supply",
+   "t": " Mod supplies"
+  }
+ ],
+ "%d Steam libraries": [
+  {
+   "a": 0,
+   "f": " Steam libraries",
+   "t": " Steam library"
+  }
+ ],
+ "%d Workshop items": [
+  {
+   "a": 0,
+   "f": " Workshop items",
+   "t": " Workshop item"
+  }
+ ],
+ "%d aliases": [
+  {
+   "a": 0,
+   "f": " aliases",
+   "t": " alias"
+  }
+ ],
+ "%d attach rules": [
+  {
+   "a": 0,
+   "f": " attach rules",
+   "t": " attach rule"
+  }
+ ],
+ "%d bool prefixes from %d mods can skip methods other mods also patch": [
+  {
+   "a": 0,
+   "f": " bool prefixes",
+   "t": " bool prefix"
+  },
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d change places": [
+  {
+   "a": 0,
+   "f": " change places",
+   "t": " change place"
+  }
+ ],
+ "%d changes": [
+  {
+   "a": 0,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
+ "%d checks failed": [
+  {
+   "a": 0,
+   "f": " checks",
+   "t": " check"
+  }
+ ],
+ "%d colonies": [
+  {
+   "a": 0,
+   "f": " colonies",
+   "t": " colony"
+  }
+ ],
+ "%d colonies  %d saves": [
+  {
+   "a": 0,
+   "f": " colonies",
+   "t": " colony"
+  },
+  {
+   "a": 1,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "%d colonies  1 save": [
+  {
+   "a": 0,
+   "f": " colonies",
+   "t": " colony"
+  }
+ ],
+ "%d coloured tags": [
+  {
+   "a": 0,
+   "f": " coloured tags",
+   "t": " coloured tag"
+  }
+ ],
+ "%d content files are identical": [
+  {
+   "a": 0,
+   "f": " content files are",
+   "t": " content file is"
+  }
+ ],
+ "%d content files match (%d%% overlap)": [
+  {
+   "a": 0,
+   "f": " content files match",
+   "t": " content file matches"
+  }
+ ],
+ "%d copies": [
+  {
+   "a": 0,
+   "f": " copies",
+   "t": " copy"
+  }
+ ],
+ "%d copies into %s's Mods folder, as ordinary mods": [
+  {
+   "a": 0,
+   "f": " copies",
+   "t": " copy"
+  }
+ ],
+ "%d copies to the recycle bin": [
+  {
+   "a": 0,
+   "f": " copies",
+   "t": " copy"
+  }
+ ],
+ "%d download pages need a file first; they are not updated now": [
+  {
+   "a": 0,
+   "f": " download pages need a file first; they are not updated now",
+   "t": " download page needs a file first; it is not updated now"
+  }
+ ],
+ "%d downloaded game folders to the recycle bin": [
+  {
+   "a": 0,
+   "f": " downloaded game folders",
+   "t": " downloaded game folder"
+  }
+ ],
+ "%d enabled mods do not list %s": [
+  {
+   "a": 0,
+   "f": " enabled mods do",
+   "t": " enabled mod does"
+  }
+ ],
+ "%d enabled mods; loading order is kept": [
+  {
+   "a": 0,
+   "f": " enabled mods",
+   "t": " enabled mod"
+  }
+ ],
+ "%d entries  %s": [
+  {
+   "a": 0,
+   "f": " entries",
+   "t": " entry"
+  }
+ ],
+ "%d entries, in the pack's order": [
+  {
+   "a": 0,
+   "f": " entries",
+   "t": " entry"
+  }
+ ],
+ "%d errors": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%d errors in the analysed sections": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%d errors in the last run": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%d errors in this run": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%d errors last time": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%d files": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "%d files to copy from %s, %d replacing a file here": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "%d files, %s": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "%d findings to look at": [
+  {
+   "a": 0,
+   "f": " findings",
+   "t": " finding"
+  }
+ ],
+ "%d folders": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": [
+  {
+   "a": 0,
+   "f": " folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)",
+   "t": " folder has About.xml.disabled; enable it in RimCrow, then scan again (%d disabled in RimCrow)"
+  }
+ ],
+ "%d folders kept": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "%d folders moved into the backup library": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "%d folders named like them are not links: left alone": [
+  {
+   "a": 0,
+   "f": " folders named like them are not links",
+   "t": " folder named like it is not a link"
+  }
+ ],
+ "%d group tags on Mods": [
+  {
+   "a": 0,
+   "f": " group tags",
+   "t": " group tag"
+  }
+ ],
+ "%d hidden mods or backup versions are in the Mod library": [
+  {
+   "a": 0,
+   "f": " hidden mods or backup versions are",
+   "t": " hidden mod or backup version is"
+  }
+ ],
+ "%d installed Mods require it, and it ships a DLL": [
+  {
+   "a": 0,
+   "f": " installed Mods require",
+   "t": " installed Mod requires"
+  }
+ ],
+ "%d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "%d items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s": [
+  {
+   "a": 0,
+   "f": " items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s",
+   "t": " item needs the Steam account: anonymous download was denied, so SteamCMD signs in as %s for it: %s"
+  }
+ ],
+ "%d lines": [
+  {
+   "a": 0,
+   "f": " lines",
+   "t": " line"
+  }
+ ],
+ "%d lines analysed": [
+  {
+   "a": 0,
+   "f": " lines",
+   "t": " line"
+  }
+ ],
+ "%d load-order rules": [
+  {
+   "a": 0,
+   "f": " load-order rules",
+   "t": " load-order rule"
+  }
+ ],
+ "%d local Mods": [
+  {
+   "a": 0,
+   "f": " local Mods",
+   "t": " local Mod"
+  }
+ ],
+ "%d looks have a mixed result": [
+  {
+   "a": 0,
+   "f": " looks have",
+   "t": " look has"
+  }
+ ],
+ "%d looks now come from %s": [
+  {
+   "a": 0,
+   "f": " looks now come",
+   "t": " look now comes"
+  }
+ ],
+ "%d matches": [
+  {
+   "a": 0,
+   "f": " matches",
+   "t": " match"
+  }
+ ],
+ "%d matches collected; narrow the search": [
+  {
+   "a": 0,
+   "f": " matches",
+   "t": " match"
+  }
+ ],
+ "%d matches in %d files of %d mods": [
+  {
+   "a": 0,
+   "f": " matches",
+   "t": " match"
+  },
+  {
+   "a": 1,
+   "f": " files",
+   "t": " file"
+  },
+  {
+   "a": 2,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d matches in %d files of %d mods \u00b7 %s s": [
+  {
+   "a": 0,
+   "f": " matches",
+   "t": " match"
+  },
+  {
+   "a": 1,
+   "f": " files",
+   "t": " file"
+  },
+  {
+   "a": 2,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mod updates available": [
+  {
+   "a": 0,
+   "f": " mod updates",
+   "t": " mod update"
+  }
+ ],
+ "%d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods  %s": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods  %s  %s  created %s": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods are no longer on the Workshop (deleted or private)": [
+  {
+   "a": 0,
+   "f": " mods are",
+   "t": " mod is"
+  }
+ ],
+ "%d mods are out of order": [
+  {
+   "a": 0,
+   "f": " mods are",
+   "t": " mod is"
+  }
+ ],
+ "%d mods are removed from the Workshop (the author deleted it or made it private)": [
+  {
+   "a": 0,
+   "f": " mods are",
+   "t": " mod is"
+  }
+ ],
+ "%d mods cannot be read": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods cannot be read.": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods change to %s": [
+  {
+   "a": 0,
+   "f": " mods change",
+   "t": " mod changes"
+  }
+ ],
+ "%d mods change to %s (%d already had it)": [
+  {
+   "a": 0,
+   "f": " mods change",
+   "t": " mod changes"
+  }
+ ],
+ "%d mods changed": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods changed, %d need attention": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods confirmed working on %s by community data (No Version Warning)": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods do not list %s": [
+  {
+   "a": 0,
+   "f": " mods do",
+   "t": " mod does"
+  }
+ ],
+ "%d mods do not list %s as supported": [
+  {
+   "a": 0,
+   "f": " mods do",
+   "t": " mod does"
+  }
+ ],
+ "%d mods do not list %s as supported (%d of them list %s)": [
+  {
+   "a": 0,
+   "f": " mods do",
+   "t": " mod does"
+  }
+ ],
+ "%d mods do not list game version %s": [
+  {
+   "a": 0,
+   "f": " mods do",
+   "t": " mod does"
+  }
+ ],
+ "%d mods do not list game version %s.": [
+  {
+   "a": 0,
+   "f": " mods do",
+   "t": " mod does"
+  }
+ ],
+ "%d mods enabled": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods found": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods gone": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods in its Data and Mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods in the list are not installed": [
+  {
+   "a": 0,
+   "f": " mods in the list are",
+   "t": " mod in the list is"
+  }
+ ],
+ "%d mods in the list are still downloading in Steam": [
+  {
+   "a": 0,
+   "f": " mods in the list are",
+   "t": " mod in the list is"
+  }
+ ],
+ "%d mods in the list can use copies already installed": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods logged errors in the last run": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods not read yet": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods of %s have settings": [
+  {
+   "a": 0,
+   "f": " mods of %s have",
+   "t": " mod of %s has"
+  }
+ ],
+ "%d mods removed": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods updated": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods' %s warnings are ignored": [
+  {
+   "a": 0,
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "%d mods' %s warnings are restored": [
+  {
+   "a": 0,
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "%d mods' converted textures are out of date": [
+  {
+   "a": 0,
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "%d mods, such as %s": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods: %s": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d mods; the current list stays as it is": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d more Def uses": [
+  {
+   "a": 0,
+   "f": " more Def uses",
+   "t": " more Def use"
+  }
+ ],
+ "%d more Mods are installed but not in the list": [
+  {
+   "a": 0,
+   "f": " more Mods are",
+   "t": " more Mod is"
+  }
+ ],
+ "%d more errors: the game log lists every error of the run": [
+  {
+   "a": 0,
+   "f": " more errors",
+   "t": " more error"
+  }
+ ],
+ "%d more notes": [
+  {
+   "a": 0,
+   "f": " more notes",
+   "t": " more note"
+  }
+ ],
+ "%d new mods": [
+  {
+   "a": 0,
+   "f": " new mods",
+   "t": " new mod"
+  }
+ ],
+ "%d new subscriptions": [
+  {
+   "a": 0,
+   "f": " new subscriptions",
+   "t": " new subscription"
+  }
+ ],
+ "%d notes": [
+  {
+   "a": 0,
+   "f": " notes",
+   "t": " note"
+  }
+ ],
+ "%d of %d mods": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d of %d mods  %s of %s": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d of %d parts": [
+  {
+   "a": 1,
+   "f": " parts",
+   "t": " part"
+  }
+ ],
+ "%d of %d parts brought over": [
+  {
+   "a": 1,
+   "f": " parts",
+   "t": " part"
+  }
+ ],
+ "%d of %d parts brought over; stopped": [
+  {
+   "a": 1,
+   "f": " parts",
+   "t": " part"
+  }
+ ],
+ "%d of %d textures": [
+  {
+   "a": 1,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "%d of %d textures  %d of %d mods": [
+  {
+   "a": 1,
+   "f": " textures",
+   "t": " texture"
+  },
+  {
+   "a": 3,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "%d operations use mod-defined classes that cannot be simulated; their effect is not known": [
+  {
+   "a": 0,
+   "f": " operations use mod-defined classes that cannot be simulated; their effect is not known",
+   "t": " operation uses a mod-defined class that cannot be simulated; its effect is not known"
+  }
+ ],
+ "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": [
+  {
+   "a": 0,
+   "f": " operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
+   "t": " operation was not simulated: its XPath takes too long to evaluate on this list; its effect is not known"
+  }
+ ],
+ "%d other Def uses": [
+  {
+   "a": 0,
+   "f": " other Def uses",
+   "t": " other Def use"
+  }
+ ],
+ "%d other Game Configs use this folder and will change too: %s": [
+  {
+   "a": 0,
+   "f": " other Game Configs use",
+   "t": " other Game Config uses"
+  }
+ ],
+ "%d other messages": [
+  {
+   "a": 0,
+   "f": " other messages",
+   "t": " other message"
+  }
+ ],
+ "%d other mods change place": [
+  {
+   "a": 0,
+   "f": " other mods change",
+   "t": " other mod changes"
+  }
+ ],
+ "%d packs belong to other games (archo pack list)": [
+  {
+   "a": 0,
+   "f": " packs belong",
+   "t": " pack belongs"
+  }
+ ],
+ "%d packs belong to other games; switch the game to see them": [
+  {
+   "a": 0,
+   "f": " packs belong to other games; switch the game to see them",
+   "t": " pack belongs to other games; switch the game to see it"
+  }
+ ],
+ "%d parts of %s build on definitions no enabled mod provides; a dependency may be missing": [
+  {
+   "a": 0,
+   "f": " parts of %s build",
+   "t": " part of %s builds"
+  }
+ ],
+ "%d parts of %s may be missing a dependency": [
+  {
+   "a": 0,
+   "f": " parts",
+   "t": " part"
+  }
+ ],
+ "%d patches of %s do not take effect": [
+  {
+   "a": 0,
+   "f": " patches of %s do",
+   "t": " patch of %s does"
+  }
+ ],
+ "%d patches of %s do not take effect: %s, which they target, is not enabled": [
+  {
+   "a": 0,
+   "f": " patches of %s do not take effect: %s, which they target, is not enabled",
+   "t": " patch of %s does not take effect: %s, which it targets, is not enabled"
+  }
+ ],
+ "%d patches of %s find nothing": [
+  {
+   "a": 0,
+   "f": " patches of %s find",
+   "t": " patch of %s finds"
+  }
+ ],
+ "%d patches of %s for %s find nothing": [
+  {
+   "a": 0,
+   "f": " patches of %s for %s find",
+   "t": " patch of %s for %s finds"
+  }
+ ],
+ "%d problems": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "%d problems break the game": [
+  {
+   "a": 0,
+   "f": " problems break",
+   "t": " problem breaks"
+  }
+ ],
+ "%d problems in this list": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "%d problems still break the game; fix them first. The load order is sorted when the pack is created.": [
+  {
+   "a": 0,
+   "f": " problems still break the game; fix them first. The load order is sorted when the pack is created.",
+   "t": " problem still breaks the game; fix it first. The load order is sorted when the pack is created."
+  }
+ ],
+ "%d save folders to the recycle bin": [
+  {
+   "a": 0,
+   "f": " save folders",
+   "t": " save folder"
+  }
+ ],
+ "%d saves": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "%d settings the Mod keeps out of its window are not shown": [
+  {
+   "a": 0,
+   "f": " settings the Mod keeps out of its window are",
+   "t": " setting the Mod keeps out of its window is"
+  }
+ ],
+ "%d steps": [
+  {
+   "a": 0,
+   "f": " steps",
+   "t": " step"
+  }
+ ],
+ "%d steps failed; RimArcho's data stays so you can run it again": [
+  {
+   "a": 0,
+   "f": " steps",
+   "t": " step"
+  }
+ ],
+ "%d stored values": [
+  {
+   "a": 0,
+   "f": " stored values",
+   "t": " stored value"
+  }
+ ],
+ "%d tags": [
+  {
+   "a": 0,
+   "f": " tags",
+   "t": " tag"
+  }
+ ],
+ "%d tags on Mods": [
+  {
+   "a": 0,
+   "f": " tags",
+   "t": " tag"
+  }
+ ],
+ "%d tags picked": [
+  {
+   "a": 0,
+   "f": " tags",
+   "t": " tag"
+  }
+ ],
+ "%d things need fixing first (\u9700\u8981\u5904\u7406)": [
+  {
+   "a": 0,
+   "f": " things need",
+   "t": " thing needs"
+  }
+ ],
+ "%d tool updates available; see Settings": [
+  {
+   "a": 0,
+   "f": " tool updates",
+   "t": " tool update"
+  }
+ ],
+ "%d types are missing": [
+  {
+   "a": 0,
+   "f": " types are",
+   "t": " type is"
+  }
+ ],
+ "%d unsaved changes": [
+  {
+   "a": 0,
+   "f": " unsaved changes",
+   "t": " unsaved change"
+  }
+ ],
+ "%d unused folders, %s": [
+  {
+   "a": 0,
+   "f": " unused folders",
+   "t": " unused folder"
+  }
+ ],
+ "%d updates are waiting": [
+  {
+   "a": 0,
+   "f": " updates are",
+   "t": " update is"
+  }
+ ],
+ "%d updates available": [
+  {
+   "a": 0,
+   "f": " updates",
+   "t": " update"
+  }
+ ],
+ "%d updates came out since": [
+  {
+   "a": 0,
+   "f": " updates",
+   "t": " update"
+  }
+ ],
+ "%d updates without notes": [
+  {
+   "a": 0,
+   "f": " updates",
+   "t": " update"
+  }
+ ],
+ "%d uses": [
+  {
+   "a": 0,
+   "f": " uses",
+   "t": " use"
+  }
+ ],
+ "%d uses of %s": [
+  {
+   "a": 0,
+   "f": " uses",
+   "t": " use"
+  }
+ ],
+ "%d versions: read them in the window (archo gui) or in CHANGELOG.md": [
+  {
+   "a": 0,
+   "f": " versions: read them in the window (archo gui) or in CHANGELOG.md",
+   "t": " version: read it in the window (archo gui) or in CHANGELOG.md"
+  }
+ ],
+ "%d warnings": [
+  {
+   "a": 0,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "%d weaker order preferences are not met": [
+  {
+   "a": 0,
+   "f": " weaker order preferences are",
+   "t": " weaker order preference is"
+  }
+ ],
+ "%s  %d items": [
+  {
+   "a": 1,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "%s can run; %d things below are worth a look.": [
+  {
+   "a": 1,
+   "f": " things below are",
+   "t": " thing below is"
+  }
+ ],
+ "%s has %d lists": [
+  {
+   "a": 1,
+   "f": " lists",
+   "t": " list"
+  }
+ ],
+ "%s is not safe to play yet: %d to handle before you start, %d error groups in the last run": [
+  {
+   "a": 2,
+   "f": " error groups",
+   "t": " error group"
+  }
+ ],
+ "%s is not safe to play yet: fix the %d problems below.": [
+  {
+   "a": 1,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "%s \u2192 %s: %d changes": [
+  {
+   "a": 2,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
+ "%s, %d changes": [
+  {
+   "a": 1,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
+ "%s, %d checks failed": [
+  {
+   "a": 1,
+   "f": " checks",
+   "t": " check"
+  }
+ ],
+ "%s, %d saves": [
+  {
+   "a": 1,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "%s: %d added things cannot load": [
+  {
+   "a": 1,
+   "f": " added things",
+   "t": " added thing"
+  }
+ ],
+ "%s: %d entries": [
+  {
+   "a": 1,
+   "f": " entries",
+   "t": " entry"
+  }
+ ],
+ "%s: %d error groups in the last run": [
+  {
+   "a": 1,
+   "f": " error groups",
+   "t": " error group"
+  }
+ ],
+ "%s: %d errors in the last run": [
+  {
+   "a": 1,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "%s: %d mods, %d installed, %d not installed": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "(%d kinds)": [
+  {
+   "a": 0,
+   "f": " kinds",
+   "t": " kind"
+  }
+ ],
+ "1 colony  %d saves": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "; the database has no data on these %d Mods": [
+  {
+   "a": 0,
+   "bf": "these ",
+   "bt": "this ",
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "Can it run: %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "Core and %d DLCs from the game": [
+  {
+   "a": 0,
+   "f": " DLCs",
+   "t": " DLC"
+  }
+ ],
+ "Mod check: finished %s, %d operations in %d ms": [
+  {
+   "a": 1,
+   "f": " operations",
+   "t": " operation"
+  }
+ ],
+ "Mod options of %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "Mod options of %d mods: only those the pack has none of yet": [
+  {
+   "a": 0,
+   "f": " mods: only those the pack has none of yet",
+   "t": " mod: only if the pack has none of its options yet"
+  }
+ ],
+ "Mod options: %d files written": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "Mod options: %d files written, %d failed": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "Mods/ has %d folders with packageId %s: the game reports an error and ignores all but one": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "ModsConfig.xml enables %d mods; that becomes your first list": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "Only what %s loads is kept: %d mods carry folders for other game versions; leaving them out saves %s.": [
+  {
+   "a": 1,
+   "f": " mods carry",
+   "t": " mod carries"
+  }
+ ],
+ "Player.log, %d error groups": [
+  {
+   "a": 0,
+   "f": " error groups",
+   "t": " error group"
+  }
+ ],
+ "Records what %d mods are now and copies them: Workshop updates no longer change the pack.": [
+  {
+   "a": 0,
+   "f": " mods are now and copies them: Workshop updates no longer change the pack.",
+   "t": " mod is now and copies it: Workshop updates no longer change the pack."
+  }
+ ],
+ "RimArcho Looks Preference rebuilt: %d files": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "RimArcho forgets this Game Config's %d launch records, settings and finding ignores; lists stay": [
+  {
+   "a": 0,
+   "f": " launch records",
+   "t": " launch record"
+  }
+ ],
+ "RimArcho forgets this environment's %d launch records, settings and finding ignores; lists stay": [
+  {
+   "a": 0,
+   "f": " launch records",
+   "t": " launch record"
+  }
+ ],
+ "RimArcho forgets: %d launch records, %d mods read from its Data/ and Mods/, its history; lists are shared by every game and stay": [
+  {
+   "a": 0,
+   "f": " launch records",
+   "t": " launch record"
+  },
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "RimArcho kept your list: %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "Steam will download these %d Workshop updates": [
+  {
+   "a": 0,
+   "bf": "these ",
+   "bt": "this ",
+   "f": " Workshop updates",
+   "t": " Workshop update"
+  }
+ ],
+ "The current list will use %d of the %d new backups": [
+  {
+   "a": 1,
+   "f": " new backups",
+   "t": " new backup"
+  }
+ ],
+ "The current list will use the %d new backups": [
+  {
+   "a": 0,
+   "f": " new backups",
+   "t": " new backup"
+  }
+ ],
+ "a tag on %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "add %d games": [
+  {
+   "a": 0,
+   "f": " games",
+   "t": " game"
+  }
+ ],
+ "add %d games and read Mods": [
+  {
+   "a": 0,
+   "f": " games",
+   "t": " game"
+  }
+ ],
+ "after changing 1\u20133 mods it went away in %d%% of %d repeat uploads": [
+  {
+   "a": 1,
+   "f": " repeat uploads",
+   "t": " repeat upload"
+  }
+ ],
+ "all %d textures": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "also %s: %d links to handle": [
+  {
+   "a": 1,
+   "f": " links",
+   "t": " link"
+  }
+ ],
+ "also meets %d weaker order preferences": [
+  {
+   "a": 0,
+   "f": " weaker order preferences",
+   "t": " weaker order preference"
+  }
+ ],
+ "an unfinished pack, stopped at %d of %d mods (%s copied), %s": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "and %d more files": [
+  {
+   "a": 0,
+   "f": " more files",
+   "t": " more file"
+  }
+ ],
+ "apply the Mod options of %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "at most %d problems at once": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "back up %d saves (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "backed up %d saves to %s": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "checked %d mods; the code of %d is not read yet": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "checked %d sources": [
+  {
+   "a": 0,
+   "f": " sources",
+   "t": " source"
+  }
+ ],
+ "checked %d sources, the last at %s": [
+  {
+   "a": 0,
+   "f": " sources",
+   "t": " source"
+  }
+ ],
+ "checked all %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "continue %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "converted %d textures to DDS (%s written)": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "converting %d of %d textures": [
+  {
+   "a": 1,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "copied %d settings files from %s": [
+  {
+   "a": 0,
+   "f": " settings files",
+   "t": " settings file"
+  }
+ ],
+ "copy %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "database maintenance: would remove %d old file records and compact the database": [
+  {
+   "a": 0,
+   "f": " old file records",
+   "t": " old file record"
+  }
+ ],
+ "defs: %d files, %d defs from %d active mods": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  },
+  {
+   "a": 1,
+   "f": " defs",
+   "t": " def"
+  },
+  {
+   "a": 2,
+   "f": " active mods",
+   "t": " active mod"
+  }
+ ],
+ "defs: %d inactive mods indexed (%d cached)": [
+  {
+   "a": 0,
+   "f": " inactive mods",
+   "t": " inactive mod"
+  }
+ ],
+ "defs: %d/%d files": [
+  {
+   "a": 1,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "delete %d links in the games' Mods folders; the folders they point to stay": [
+  {
+   "a": 0,
+   "f": " links in the games' Mods folders; the folders they point to stay",
+   "t": " link in the games' Mods folders; the folder it points to stays"
+  }
+ ],
+ "delete %d unfinished packs": [
+  {
+   "a": 0,
+   "f": " unfinished packs",
+   "t": " unfinished pack"
+  }
+ ],
+ "delete it (%d versions)": [
+  {
+   "a": 0,
+   "f": " versions",
+   "t": " version"
+  }
+ ],
+ "delete its database, settings and caches (%d folders)": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "delete recorded DDS in %d mod folders; original textures stay": [
+  {
+   "a": 0,
+   "f": " mod folders",
+   "t": " mod folder"
+  }
+ ],
+ "disable %s (%d enabled mods need it: %s)": [
+  {
+   "a": 1,
+   "f": " enabled mods need",
+   "t": " enabled mod needs"
+  }
+ ],
+ "disabled %s in %d lists, each list's u undoes it": [
+  {
+   "a": 1,
+   "f": " lists",
+   "t": " list"
+  }
+ ],
+ "disabled %s; %d mods that need it lack it now": [
+  {
+   "a": 1,
+   "f": " mods that need it lack it now",
+   "t": " mod that needs it lacks it now"
+  }
+ ],
+ "done: %d failed operations, %d findings, %s": [
+  {
+   "a": 0,
+   "f": " failed operations",
+   "t": " failed operation"
+  },
+  {
+   "a": 1,
+   "f": " findings",
+   "t": " finding"
+  }
+ ],
+ "done: %d of %d parts": [
+  {
+   "a": 1,
+   "f": " parts",
+   "t": " part"
+  }
+ ],
+ "enabled %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "errors when %s and %d more saves were last loaded": [
+  {
+   "a": 1,
+   "f": " more saves",
+   "t": " more save"
+  }
+ ],
+ "every %d days": [
+  {
+   "a": 0,
+   "f": " days",
+   "t": " day"
+  }
+ ],
+ "every %d hours": [
+  {
+   "a": 0,
+   "f": " hours",
+   "t": " hour"
+  }
+ ],
+ "every %d weeks": [
+  {
+   "a": 0,
+   "f": " weeks",
+   "t": " week"
+  }
+ ],
+ "fix %d problems first": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "game running since %s, %d errors": [
+  {
+   "a": 1,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "get %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "ignore these %d mods' %s warnings": [
+  {
+   "a": 0,
+   "bf": "these ",
+   "bt": "this ",
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "in %d lists": [
+  {
+   "a": 0,
+   "f": " lists",
+   "t": " list"
+  }
+ ],
+ "it runs; look at %d items before you play": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "keep %d game folders downloaded with SteamCMD": [
+  {
+   "a": 0,
+   "f": " game folders",
+   "t": " game folder"
+  }
+ ],
+ "keep %d save folders: moved to the folder below": [
+  {
+   "a": 0,
+   "f": " save folders",
+   "t": " save folder"
+  }
+ ],
+ "keeps the last %d copies in backups/saves; your own backups stay": [
+  {
+   "a": 0,
+   "f": " copies",
+   "t": " copy"
+  }
+ ],
+ "kept %d days, at most %d rows": [
+  {
+   "a": 0,
+   "f": " days",
+   "t": " day"
+  },
+  {
+   "a": 1,
+   "f": " rows",
+   "t": " row"
+  }
+ ],
+ "last run, %d errors could not be tied to a mod": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "last run, %d warnings could not be tied to a mod": [
+  {
+   "a": 0,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "last run, %s reported %d errors": [
+  {
+   "a": 1,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "last run, %s reported %d warnings": [
+  {
+   "a": 1,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "list \u201c%s\u201d, %d mods": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "log analyzed: %d problems": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "log analyzed: %d problems from a stale log, not counted": [
+  {
+   "a": 0,
+   "f": " problems",
+   "t": " problem"
+  }
+ ],
+ "measuring %d mods\u2026": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "mixed result: %d textures still from %s": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "move %d files (%s) to the recycle bin\u2026": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "move %d saves to the recycle bin (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "move %d settings files to the recycle bin?": [
+  {
+   "a": 0,
+   "f": " settings files",
+   "t": " settings file"
+  }
+ ],
+ "moved %d saves to the recycle bin": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "moved %d settings files to the recycle bin": [
+  {
+   "a": 0,
+   "f": " settings files",
+   "t": " settings file"
+  }
+ ],
+ "needed by %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "nested, %d fields": [
+  {
+   "a": 0,
+   "f": " fields",
+   "t": " field"
+  }
+ ],
+ "new list %s: %d mods; the game's list is unchanged until you save or launch": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted": [
+  {
+   "a": 1,
+   "f": " Mod inventory records",
+   "t": " Mod inventory record"
+  }
+ ],
+ "note: %d items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s": [
+  {
+   "a": 0,
+   "f": " items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s",
+   "t": " item needs the Steam account: anonymous download was denied, so SteamCMD signs in as %s for it: %s"
+  }
+ ],
+ "once RimArcho has closed, delete its database, settings and caches (%d folders)": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "patches of %d Mods failed in the last run": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "patches of %d Mods find nothing": [
+  {
+   "a": 0,
+   "f": " Mods find",
+   "t": " Mod finds"
+  }
+ ],
+ "patches: %d files, %d operations": [
+  {
+   "a": 0,
+   "f": " files",
+   "t": " file"
+  },
+  {
+   "a": 1,
+   "f": " operations",
+   "t": " operation"
+  }
+ ],
+ "patches: %d/%d operations": [
+  {
+   "a": 1,
+   "f": " operations",
+   "t": " operation"
+  }
+ ],
+ "queued %d update checks": [
+  {
+   "a": 0,
+   "f": " update checks",
+   "t": " update check"
+  }
+ ],
+ "read %d / %d mods": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "read %d saves": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "read %d saves; %d could not be read: %s": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "remove %s from %d mods": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "removed %d folders (%s)": [
+  {
+   "a": 0,
+   "f": " folders",
+   "t": " folder"
+  }
+ ],
+ "removed %d mods from the list": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "removed %s from %d mods": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "removing %d of %d textures the game would not show": [
+  {
+   "a": 1,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "renamed tag %s to %s on %d mods": [
+  {
+   "a": 2,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "repeated %d times": [
+  {
+   "a": 0,
+   "f": " times",
+   "t": " time"
+  }
+ ],
+ "replace at: %s (%d files, %s)": [
+  {
+   "a": 1,
+   "f": " files",
+   "t": " file"
+  }
+ ],
+ "replacement library: %d entries, %s": [
+  {
+   "a": 0,
+   "f": " entries",
+   "t": " entry"
+  }
+ ],
+ "retry %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "save %d changes": [
+  {
+   "a": 0,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
+ "saved as v%d; %d Mods/ links updated": [
+  {
+   "a": 1,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "saving the %d mods read from %s\u2026": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "scan complete, %d changes, c shows them": [
+  {
+   "a": 0,
+   "f": " changes, c shows them",
+   "t": " change, c shows it"
+  }
+ ],
+ "searching %d of %d mods \u00b7 %d matches so far": [
+  {
+   "a": 1,
+   "f": " mods",
+   "t": " mod"
+  },
+  {
+   "a": 2,
+   "f": " matches",
+   "t": " match"
+  }
+ ],
+ "send %d reports": [
+  {
+   "a": 0,
+   "f": " reports",
+   "t": " report"
+  }
+ ],
+ "settings of %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "shared-log data %s, %s; %s, %d logs": [
+  {
+   "a": 3,
+   "f": " logs",
+   "t": " log"
+  }
+ ],
+ "show all %d changes": [
+  {
+   "a": 0,
+   "f": " changes",
+   "t": " change"
+  }
+ ],
+ "show the full list (%d Mods)": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "sorting keeps the strongest constraints in a cycle of %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "stopped: %d matches in %d of %d mods": [
+  {
+   "a": 0,
+   "f": " matches",
+   "t": " match"
+  },
+  {
+   "a": 2,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "stopped: %d textures converted, %d not": [
+  {
+   "a": 0,
+   "f": " textures",
+   "t": " texture"
+  }
+ ],
+ "stopping %d tasks": [
+  {
+   "a": 0,
+   "f": " tasks",
+   "t": " task"
+  }
+ ],
+ "subscribing to %d mods in the background": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "the %d selected mods": [
+  {
+   "a": 0,
+   "f": " selected mods",
+   "t": " selected mod"
+  }
+ ],
+ "the Workshop copy has updated %d times since": [
+  {
+   "a": 0,
+   "f": " times",
+   "t": " time"
+  }
+ ],
+ "the choices for %d looks were removed": [
+  {
+   "a": 0,
+   "f": " looks were",
+   "t": " look was"
+  }
+ ],
+ "the cycle of %d mods is settled by priority; %s": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "the game finds %d copies of %s in Mods/: it reports an error and uses only one": [
+  {
+   "a": 0,
+   "f": " copies",
+   "t": " copy"
+  }
+ ],
+ "the game's current list (%d Mods)": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "the game's list changed: %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "the last load logged %d errors": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "the last load logged %d errors and %d warnings": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  },
+  {
+   "a": 1,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "the last load logged %d errors and 1 warning": [
+  {
+   "a": 0,
+   "f": " errors",
+   "t": " error"
+  }
+ ],
+ "the last load logged %d warnings": [
+  {
+   "a": 0,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "the last load logged 1 error and %d warnings": [
+  {
+   "a": 0,
+   "f": " warnings",
+   "t": " warning"
+  }
+ ],
+ "the order requirements of %d mods contradict each other": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "this is the last Game Config using this folder: its records and %d Mod inventory records are removed": [
+  {
+   "a": 0,
+   "f": " Mod inventory records",
+   "t": " Mod inventory record"
+  }
+ ],
+ "this is the last Game Config: the installation's records and %d Mod inventory records are removed": [
+  {
+   "a": 0,
+   "f": " Mod inventory records",
+   "t": " Mod inventory record"
+  }
+ ],
+ "this is the last environment: the installation's records and %d Mod inventory records are removed": [
+  {
+   "a": 0,
+   "f": " Mod inventory records",
+   "t": " Mod inventory record"
+  }
+ ],
+ "this save's %d Mods": [
+  {
+   "a": 0,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "wealth and colonists over %d days, %d saves": [
+  {
+   "a": 0,
+   "f": " days",
+   "t": " day"
+  },
+  {
+   "a": 1,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "wrote %s (%s, %d mods) to %s": [
+  {
+   "a": 2,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "your locked version stays behind (%d updates)": [
+  {
+   "a": 0,
+   "f": " updates",
+   "t": " update"
+  }
+ ],
+ "\u2026 %d more error groups": [
+  {
+   "a": 0,
+   "f": " more error groups",
+   "t": " more error group"
+  }
+ ],
+ "\u2026 %d more lines": [
+  {
+   "a": 0,
+   "f": " more lines",
+   "t": " more line"
+  }
+ ]
+}

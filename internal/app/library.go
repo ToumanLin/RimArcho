@@ -291,7 +291,10 @@ func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool)
 		return nil, err
 	}
 	for _, m := range b.ix.Mods {
-		if !b.selected(m) || m.Status != identity.Live || (!search && m.Kind == source.Official) || b.srcKind[m.SourceID] == "" {
+		// official content is left out of the library's pages, not out of one Mod's full
+		// details (only): Core and the DLCs have their copy and the lists that use them
+		// (VM 12-03 V3 bug 12: "0 copies on this computer" while enabled)
+		if !b.selected(m) || m.Status != identity.Live || (!search && only == "" && m.Kind == source.Official) || b.srcKind[m.SourceID] == "" {
 			continue
 		}
 		b.add(m, b.instance(m))
@@ -406,7 +409,7 @@ func (b *libBuild) gatherCopies() error {
 		return err
 	}
 	b.srcKind = a.libSourceKinds(ix)
-	if b.search {
+	if b.search || b.only != "" {
 		for _, s := range ix.Sources {
 			if s.Kind == source.Official {
 				b.srcKind[s.ID] = "official"

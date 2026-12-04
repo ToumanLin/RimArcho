@@ -91,19 +91,39 @@ export function pathContent(node, text, paths = []) {
   };
   const plain = value => {
     // Legacy command/task text has no metadata. Rooted paths and web addresses
-    // need a clear boundary; shortcuts do not qualify.
-    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|["'?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
+    // need a clear boundary; shortcuts do not qualify. An apostrophe is part of a folder's
+    // name (C:\Users\O'Brien\saves, C:\Mods\Players' Pack\x; review of 2026-12-04): a path
+    // in double quotes ends only at the closing ", one in single quotes at the last ' that a
+    // boundary follows, and one without quotes before a quote that opens (" 'Alpha'").
+    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|\s'|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
+    // where a quoted path ends: the index of its closing quote in part, or -1
+    const closing = (part, start, quote) => {
+      if (quote === '"') return part.indexOf('"', start);
+      const opens = part.slice(start).search(/\s'/); // another quoted text begins
+      const limit = opens < 0 ? part.length : start + opens;
+      let last = -1;
+      for (let i = part.indexOf("'", start); i >= 0 && i < limit; i = part.indexOf("'", i + 1)) {
+        if (i + 1 === part.length || /[\s.,;:!?)\uff09\uff1f\u3002\uff1b\uff0c]/.test(part[i + 1])) last = i;
+      }
+      return last;
+    };
     for (const part of value.split(/( {2,}|\n| → )/)) {
       if (!part) continue;
-      let at = 0;
-      for (const m of part.matchAll(rooted)) {
+      let at = 0, m;
+      rooted.lastIndex = 0;
+      while ((m = rooted.exec(part))) {
         const start = m.index + m[1].length;
-        const hit = urlEnd(m[2]);
-        // a path in double quotes (a running game's refusal, 09 §4): the marked path shows
+        let hit = urlEnd(m[2]);
+        // a path in quotes (a running game's refusal, 09 §4): the marked path shows
         // where it ends, so the quotes are left out of the window's text
-        const quoted = m[1] === '"' && part[start + hit.length] === '"';
+        const quote = (m[1] === '"' || m[1] === "'") && !/^https?:/i.test(hit) ? m[1] : "";
+        const close = quote ? closing(part, start, quote) : -1;
+        if (close > start) hit = part.slice(start, close);
+        const quoted = quote !== "" && part[start + hit.length] === quote;
         if (start - (quoted ? 1 : 0) > at) node.append(part.slice(at, start - (quoted ? 1 : 0)));
         append(hit); at = start + hit.length + (quoted ? 1 : 0);
+        rooted.lastIndex = Math.max(rooted.lastIndex, at);
+        if (m[0] === "") rooted.lastIndex++;
       }
       if (part.slice(at)) node.append(part.slice(at));
     }

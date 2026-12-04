@@ -245,7 +245,7 @@ func TestLookDetailAxesAndPreview(t *testing.T) {
 	if got := targets(d); got != "all=apply slot:south=mixed slot:east=inGame slot:north=mixed" {
 		t.Fatalf("gun targets for Alpha: %s", got)
 	}
-	if p := d.Targets[1].Preview; p.Still != 1 || strings.Join(p.StillFrom, ",") != "Bravo" || p.Text != "mixed result: 1 textures still from Bravo" {
+	if p := d.Targets[1].Preview; p.Still != 1 || strings.Join(p.StillFrom, ",") != "Bravo" || p.Text != "mixed result: 1 texture still from Bravo" {
 		t.Fatalf("south from Alpha: %+v", p)
 	}
 	// Bravo lacks east: the entire look stays mixed. Charlie's only texture is in the game already.
