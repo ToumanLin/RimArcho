@@ -464,6 +464,9 @@ function wireKeyboardMode() {
   }, true);
   document.addEventListener("pointerdown", () => { if (keyboardMode) { keyboardMode = false; renderHints(); } }, true);
   // the bar's ? opens the list of every key, as the key does (a key the page sends: no keyboard mode)
+  // A mouse press leaves the focus where it was (the editor's row): the help closes back
+  // there, and the next enter acts on the row, not on this button again.
+  $("#hints-help").onpointerdown = (e) => e.preventDefault();
   $("#hints-help").onclick = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true }));
 }
 
@@ -498,6 +501,7 @@ function renderHints() {
   const hb = $("#hints-help");
   hb.replaceChildren(keyCaps("?"), " " + help.label);
   hb.title = help.label;
+  hb.setAttribute("aria-label", help.label);
   if (!keyboardMode) return;
   hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
     const group = el("span", "hint-group");

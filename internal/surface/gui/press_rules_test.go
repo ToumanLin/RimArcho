@@ -95,6 +95,11 @@ func pressStyleProblems(css string, scripts map[string]string, html string) []st
 	if regexp.MustCompile(`\b(transform|translate|scale|animation)\b`).MatchString(body) || !strings.Contains(body, "transition: none") {
 		problems = append(problems, "style.css: the pressed rule must not move (no transform or animation, transition: none)")
 	}
+	// pending and done hold the size of every kind press.js marks, not only <button> (a
+	// [role=button] span grew by the spinner before)
+	if strings.Contains(css, ".press-hold") && !strings.Contains(css, ":is(button, [role=button], [role=menuitem]).press-hold") {
+		problems = append(problems, "style.css: the pending / done rules (.press-hold) must cover button, [role=button] and [role=menuitem]")
+	}
 	listed := map[string]bool{}
 	for _, part := range strings.Split(m[1], ",") {
 		listed[strings.TrimSpace(part)] = true
@@ -224,11 +229,26 @@ func pressCovered(subject string, listed map[string]bool, made map[string]map[st
 }
 
 // pressScriptProblems: the service calls wait on the pressed button — api.js routes every call
-// through the press hook, press.js sets it, main.js wires it — and a click handler that calls
-// the service only after awaiting something else (the hook no longer knows the press then)
-// goes through busy() or is listed with the reason.
-var clickHandler = regexp.MustCompile(`(?:\.onclick\s*=|addEventListener\(\s*"click"\s*,)\s*(?:async\s*)?(?:\([^)]*\)|\w+)\s*=>\s*\{`)
-var lateAwait = regexp.MustCompile(`\bawait\s+(?:api\.)?`)
+// through the press hook, press.js sets it, main.js wires it — and a button's handler that
+// calls the service after an await (the press' window has ended then, even after an awaited
+// api call) goes through busy() or closeThen(), or is listed with the reason. The check reads
+// the handler's own body, not the functions it calls.
+var arrowBlock = regexp.MustCompile(`(?:async\s*)?(?:\([^()]*\)|\w+)\s*=>\s*\{`)
+var handlerLead = regexp.MustCompile(`(?:\.onclick\s*=|addEventListener\(\s*"click"\s*,|\brun:|\b(?:btn|button|tool)\([^;]*,)\s*$`)
+
+// pressHandlers: the arrow functions a button runs: an onclick, a click listener, a menu
+// item's run:, or the action given to the button helpers (btn, button, tool), as the
+// [start, just after "{"] of each block.
+func pressHandlers(s string) [][]int {
+	var out [][]int
+	for _, loc := range arrowBlock.FindAllStringIndex(s, -1) {
+		lineStart := strings.LastIndex(s[:loc[0]], "\n") + 1
+		if handlerLead.MatchString(s[lineStart:loc[0]]) {
+			out = append(out, loc)
+		}
+	}
+	return out
+}
 
 // pressLate: click handlers that call the service after another await without busy(), and why
 // that is right ("file.js: the handler's first words" → reason).
@@ -254,20 +274,22 @@ func pressScriptProblems(scripts map[string]string) []string {
 	sort.Strings(files)
 	for _, f := range files {
 		s := scripts[f]
-		for _, loc := range clickHandler.FindAllStringIndex(s, -1) {
+		for _, loc := range pressHandlers(s) {
 			body := blockAt(s, loc[1])
-			call := regexp.MustCompile(`\bapi\.\w+\(`).FindStringIndex(body)
-			if call == nil || strings.Contains(body, "busy(") {
+			if strings.Contains(body, "busy(") || strings.Contains(body, "closeThen(") {
 				continue
 			}
-			late := false
-			for _, w := range lateAwait.FindAllStringIndex(body, -1) {
-				if w[0] < call[0] && !strings.HasPrefix(body[w[1]-4:], "api.") {
-					late = true
-					break
-				}
+			// the press' window ends at the first await: a call after it is no longer the button's
+			first := regexp.MustCompile(`\bawait\b`).FindStringIndex(body)
+			if first == nil {
+				continue
 			}
-			if !late {
+			rest := body[first[1]:]
+			// the awaited call itself is made at once, in the press
+			if m := regexp.MustCompile(`^\s*api\.\w+\(`).FindStringIndex(rest); m != nil {
+				rest = rest[m[1]:]
+			}
+			if !regexp.MustCompile(`\bapi\.\w+\(`).MatchString(rest) {
 				continue
 			}
 			key := f + ": " + strings.Join(strings.Fields(body), " ")
@@ -278,7 +300,7 @@ func pressScriptProblems(scripts map[string]string) []string {
 				continue
 			}
 			line := strings.Count(s[:loc[0]], "\n") + 1
-			problems = append(problems, fmt.Sprintf("%s:%d: a click handler calls the service after another await: wrap the work in busy(button, …) (press.js) or list %q in pressLate with the reason", f, line, key))
+			problems = append(problems, fmt.Sprintf("%s:%d: a button's handler calls the service after an await: wrap the work in busy(button, …) (press.js) or list %q in pressLate with the reason", f, line, key))
 		}
 	}
 	return problems
@@ -331,8 +353,20 @@ func TestUIPressFeedbackDetection(t *testing.T) {
 		t.Fatalf("a late call through busy() is fine: %v", got)
 	}
 	late["y.js"] = `b.onclick = async () => { const r = await api.Read(); await api.Write(r); };`
+	if got := strings.Join(pressScriptProblems(late), "\n"); !strings.Contains(got, "y.js:1") {
+		t.Fatalf("a write after an awaited read is past the press: it must be named: %s", got)
+	}
+	late["y.js"] = `b.onclick = held(async () => { const r = await api.Read(); await api.Write(r); });`
 	if got := pressScriptProblems(late); len(got) != 0 {
-		t.Fatalf("a first call made at once is the hook's: %v", got)
+		t.Fatalf("a handler held() whole is fine: %v", got)
+	}
+	late["y.js"] = `b.onclick = async () => { await api.Write(id); say("ok"); };`
+	if got := pressScriptProblems(late); len(got) != 0 {
+		t.Fatalf("one call made at once is the hook's: %v", got)
+	}
+	late["y.js"] = "const tool = (x) => x;\nconst b = btn(T(\"go\"), \"g\", async () => { await ask(); await api.Delete(id); });"
+	if got := strings.Join(pressScriptProblems(late), "\n"); !strings.Contains(got, "y.js:2") {
+		t.Fatalf("a handler given to a button helper counts too: %s", got)
 	}
 	if got := strings.Join(pressScriptProblems(map[string]string{}), "\n"); !strings.Contains(got, "callWatch") || !strings.Contains(got, "wirePress()") {
 		t.Fatalf("an unwired hook must be named: %s", got)

@@ -15,6 +15,7 @@ import { wireSeparator } from "./separator.js";
 import * as motion from "./motion.js";
 import { memBars } from "./membar.js";
 import { showImportSummary, showImportContents, getAll, workshopIDs } from "./exchange.js";
+import { held } from "./press.js";
 
 let ui = null;
 export function initPlanManage(u) { ui = u; }
@@ -779,7 +780,7 @@ function follows(p) {
   inp.spellcheck = false;
   const go = el("button", "btn", T("follow"));
   go.dataset.envWrite = "plan-follow";
-  go.onclick = async () => {
+  go.onclick = held(async () => {
     const link = inp.value.trim();
     if (!link) return inp.focus();
     go.disabled = true;
@@ -788,7 +789,7 @@ function follows(p) {
     try { t = await api.PlanFollow(p.id, link, "add"); } catch (e) { go.disabled = false; say("fail", errText(e)); fieldStatusError(inp, $("#status")); return; }
     await open();
     say("ok", t);
-  };
+  });
   inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); go.click(); } });
   add.append(inp, go);
   s.append(add);
@@ -806,12 +807,12 @@ function collection(p, f) {
   ext.onclick = () => api.OpenURL(f.link).catch((e) => say("fail", errText(e)));
   const un = el("button", "btn link", T("stop following"));
   un.dataset.envWrite = "plan-unfollow";
-  un.onclick = async () => {
+  un.onclick = held(async () => {
     let tx;
     try { tx = await api.PlanUnfollow(p.id, f.id); } catch (e) { return say("fail", errText(e)); }
     await open();
     say("ok", tx);
-  };
+  });
   r.append(ext, un);
   t.append(r);
   c.append(t);
@@ -845,7 +846,7 @@ function collection(p, f) {
     see.onclick = () => { M.open.has(key) ? M.open.delete(key) : M.open.add(key); draw(); };
     const sync = el("button", "btn primary small", T("catch up"));
     sync.dataset.envWrite = "plan-sync";
-    sync.onclick = async () => {
+    sync.onclick = held(async () => {
       sync.disabled = true;
       sync.classList.add("busy");
       say("busy", T("catching up…"));
@@ -856,7 +857,7 @@ function collection(p, f) {
       await open();
       // one undoable edit of that list: the undo link is the current list's only
       say("ok", tx, p.current);
-    };
+    });
     chg.append(see, el("span", "sp"), sync);
     c.append(chg);
     if (M.open.has(key)) {

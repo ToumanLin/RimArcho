@@ -65,8 +65,12 @@ test("the bar: ? at rest, the line after an arrow, nothing new after a shortcut"
   f.wireKeyboardMode();
   const groups = () => nodes["#hints"].children.filter((n) => n.className === "hint-group").length;
   const helpText = () => nodes["#hints-help"].textContent;
+  let kept = false;
+  nodes["#hints-help"].onpointerdown({ preventDefault() { kept = true; } });
+  assert.ok(kept, "a mouse press on ? leaves the focus where it was (enter then acts on the row, not on ?)");
   f.renderHints();
   assert.equal(groups(), 0, "mouse mode: no line");
+  assert.match(nodes["#hints-help"].getAttribute("aria-label") || "", /all keys/, "? has its name");
   assert.match(helpText(), /\?.*all keys/, "mouse mode: ? all keys");
   listeners.keydown({ key: "n", isTrusted: true, target: {} });
   assert.equal(groups(), 0, "a shortcut brings no line");

@@ -76,6 +76,8 @@ export function choiceControl(label, options, value) {
     close(true);
     b.value = next;
     if (changed) {
+      // the choice is this control's press, from its menu or its keys (press.js: it waits for the reply)
+      b.dispatchEvent(new Event("choicepress", { bubbles: true }));
       b.dispatchEvent(new Event("input", { bubbles: true }));
       b.dispatchEvent(new Event("change", { bubbles: true }));
     }

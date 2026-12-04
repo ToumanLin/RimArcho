@@ -15,6 +15,7 @@ import { page, button, area, beginPageRead } from "./screens.js";
 import { archoSpot, ARCHO_PAGE } from "./archo.js";
 import { wireSeparator } from "./separator.js";
 import { sync } from "./shell.js";
+import { held } from "./press.js";
 
 const MAX_SPLIT = 3; // feedback.MaxSplit
 const PARTS = ["mods", "paths", "log", "ops", "problems"];
@@ -616,12 +617,12 @@ function drawSimilar() {
     const t = button(r.title, "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "link fb-sim-t");
     t.title = T("open on GitHub");
     row.append(t, el("span", "fb-rep-num num", "#" + r.number));
-    const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", async () => {
+    const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", held(async () => {
       plus.disabled = true;
       try { r.plus = await api.FeedbackPlus(r.number); r.given = true; say("ok", Tf("+1 for #%d", r.number)); }
       catch (e) { say("fail", errText(e)); }
       drawSimilar();
-    }, "fb-plus" + (r.given ? " given" : ""));
+    }), "fb-plus" + (r.given ? " given" : ""));
     plus.disabled = !!r.given;
     plus.title = r.given ? T("you gave this request a +1") : T("+1: you want this too");
     row.append(plus);

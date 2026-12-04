@@ -7,6 +7,7 @@ import { pathContent, editablePath } from "./fields.js";
 import { el, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import * as pop from "./popups.js";
 import { libraryLink } from "./librarylink.js";
+import { held } from "./press.js";
 
 // button runs an action once at a time: disabled with "…" while it runs.
 const button = (label, run, cls = "", enabled = () => true) => {
@@ -73,7 +74,7 @@ export function loversLabFiles(pageURL, ref, done) {
   const show = p => {
     info.textContent = p?.reason || p?.agreement || (p?.files?.length ? T("Choose a file. Site agreements are shown before downloading.") : T("no files on this page"));
     choices.replaceChildren();
-    for (const file of p?.files || []) choices.append(button([T(file.name), file.size, file.date].filter(Boolean).join("  "), async () => {
+    for (const file of p?.files || []) choices.append(button([T(file.name), file.size, file.date].filter(Boolean).join("  "), held(async () => {
       const follow = async () => {
         const result = await api.LoverFollow(pageURL, file.id, !!p.agreement);
         if (!current()) return;
@@ -87,7 +88,7 @@ export function loversLabFiles(pageURL, ref, done) {
       };
       if (p.agreement) pop.confirm(T("site download agreement"), [p.agreement], T("I agree, continue"), follow);
       else await follow();
-    }, "line"));
+    }), "line"));
     if (p?.reason) choices.append(button(T("open the page"), () => api.OpenURL(pageURL)));
   };
   const read = async () => { info.textContent = T("reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) show(p); };
@@ -115,14 +116,14 @@ export function importPicker(onChange = () => {}) {
 export function pageUpdate(ref, done) {
   const root = el("div", "subscribe-update");
   const files = importPicker();
-  const fromFiles = button(T("update from these files"), async () => {
+  const fromFiles = button(T("update from these files"), held(async () => {
     const from = files.value();
     if (!from) return say("fail", T("choose downloaded files first"));
     const p = await api.SubscriptionFromPreview(ref, from);
     pop.confirm(p.title, p.lines, T("update subscription"), p.apply ? async () => {
       try { say("ok", await api.SubscriptionFrom(ref, from)); done(); } catch (e) { say("fail", errText(e)); }
     } : null);
-  }, "line");
+  }), "line");
   const manual = el("div", "subscribe-manual");
   manual.append(el("div", "muted", T("or files downloaded in the browser")), files.el, fromFiles);
   root.append(manual);
@@ -172,7 +173,7 @@ export function addForm(ctx = {}) {
   };
   local.append(el("span", "word-facts", T("Local mods need no subscription: drop a Mod folder or zip on the window, or choose one, to install it.")),
     button(T("choose zip…"), pickLocal(false), "link"), button(T("choose folder…"), pickLocal(true), "link"),
-    button(T("open the Mods folder"), async () => { await api.OpenModsFolder(); say("ok", T("opened the folder")); }, "link"));
+    button(T("open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("opened the folder")); }), "link"));
   below.append(tiles, local);
   const recent = ctx.data?.recent || [];
   if (recent.length) {
@@ -206,12 +207,12 @@ export function addForm(ctx = {}) {
     const preview = el("pre", "subscribe-preview word-facts");
     const foot = el("div", "subscribe-foot");
     let ready = "", args = () => null, own = false;
-    const sub = button(kind === "local" ? T("install it") : T("subscribe"), async () => {
+    const sub = button(kind === "local" ? T("install it") : T("subscribe"), held(async () => {
       const req = args();
       if (!req || ready !== JSON.stringify(req)) return;
       say("ok", await api.Subscribe(req));
       field.value = ""; recognise(); ctx.done?.();
-    }, "primary", () => !!ready && ready === JSON.stringify(args()));
+    }), "primary", () => !!ready && ready === JSON.stringify(args()));
     sub.disabled = true;
     sub.append(keyCaps("enter"));
     const cancel = button(T("cancel"), () => { field.value = ""; recognise(); field.focus(); });

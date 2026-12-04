@@ -13,6 +13,7 @@ import { beginPageRead, pageLoading, page, button } from "./screens.js";
 import * as pop from "./popups.js";
 import { createTable } from "./datatable.js";
 import { textureColumns } from "./tabledefs.js";
+import { held } from "./press.js";
 
 // info: the encoder and the mods (no texture read); page: the last count, at: what it was
 // counted with; old: the textures changed since (a run, a clean).
@@ -294,9 +295,9 @@ function foot(I, p) {
     bar.append(fill);
     const text = el("div", "ptext word-facts", X.prog.text || T("converting textures"));
     w.append(bar, text); progress(bar, text, Number.isFinite(X.prog.frac) ? X.prog.frac : undefined, 1);
-    f.append(w, button(T("stop"), "", async () => {
+    f.append(w, button(T("stop"), "", held(async () => {
       try { say("ok", await api.TexturesStop()); } catch (e) { say("fail", errText(e)); }
-    }));
+    })));
     return f;
   }
   let note = "";

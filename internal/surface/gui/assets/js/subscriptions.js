@@ -13,6 +13,7 @@ import { wireSeparator } from "./separator.js";
 import { addForm, pageUpdate } from "./subscribe.js";
 import { libraryLink, openLibraryInstance } from "./librarylink.js";
 import { revealSetting } from "./settingspage.js";
+import { held } from "./press.js";
 
 let ui = null;
 // the page helpers of screens.js (given at init: screens.js re-exports this module)
@@ -327,10 +328,10 @@ function sourcesDetail(card) {
     for (const g of s.failures || []) {
       for (const item of g.items) l.append(el("div", "word-facts", item));
     }
-    const check = button(T("check"), "", async () => {
+    const check = button(T("check"), "", held(async () => {
       try { say("ok", await api.CheckSubscriptionSource(s.key)); }
       catch (e) { say("fail", errText(e)); }
-    }, "small");
+    }), "small");
     r.append(l, check);
     box.append(r);
   }

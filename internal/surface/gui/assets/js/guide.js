@@ -24,6 +24,7 @@ import * as pop from "./popups.js";
 import { withEnvironmentSwitch } from "./environment.js";
 import { on } from "./api.js";
 import { archoFigure, archoMode, bootDone } from "./archo.js";
+import { held } from "./press.js";
 
 let ui = null;
 export function initGuide(u) {
@@ -286,7 +287,7 @@ function folderStep(card) {
   if (info.low) space.append(el("span", "warn", T("Less than 10 GB is free on this drive.")));
   card.append(space);
   if (info.error) card.append(el("div", "dl-note err", info.error));
-  const use = button(T("use this folder"), "", async () => {
+  const use = button(T("use this folder"), "", held(async () => {
     G.folderBusy = true; draw();
     try {
       if (!previewing()) await api.ChooseManagedFolder(info.path);
@@ -295,7 +296,7 @@ function folderStep(card) {
       G.step = 0;
     } catch (e) { G.error = errText(e); }
     finally { G.folderBusy = false; draw(); }
-  }, "primary");
+  }), "primary");
   use.disabled = G.folderBusy || !!info.error;
   footer(card, use);
 }
@@ -636,7 +637,7 @@ function configChoices(card) {
     savesRow.append(editablePath(copyablePath(el("span", "", A.path || T("choose a user data folder")), A.path), choose), button(T("change…"), "", choose));
   }
   card.append(box);
-  const add = button(T("add Game Config"), "", async () => {
+  const add = button(T("add Game Config"), "", held(async () => {
     if (!g) return;
     if (!g.name) { G.error = T("enter a Game Config name"); return draw(); }
     if (A.saves === "custom" && !A.path) { G.error = T("choose a user data folder"); return draw(); }
@@ -653,7 +654,7 @@ function configChoices(card) {
     // a game already read is ready at once; a new one is read first (step 2)
     if (g.known) return finishConfig(names?.[0] || one.name);
     await added(names || []);
-  }, "primary");
+  }), "primary");
   add.disabled = !g;
   footer(card, add);
 }
@@ -758,7 +759,7 @@ function download(card) {
     const o = info.offer || {};
     const size = o.bytes > 0 ? sizeText(o.bytes) : T("size unknown");
     card.append(pathContent(el("div", "dl-note"), Tf("RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?", size, o.dir || ""), [o.dir]));
-    const get = button(T("download SteamCMD"), "", async () => {
+    const get = button(T("download SteamCMD"), "", held(async () => {
       if (previewing()) { D.info = { ...info, steamcmd: "preview", games: info.games || "C:\\Games", branches: PREVIEW_BRANCHES }; return applyDownloadInfo(); }
       get.disabled = true;
       C.submitting = true; C.row = null;
@@ -771,7 +772,7 @@ function download(card) {
       if (!C.id) return draw();
       G.error = "";
       updateSteamCMD();
-    }, "primary");
+    }), "primary");
     return footer(card, get);
   }
   if (info.error && !(info.branches || []).length) {
@@ -817,12 +818,12 @@ function download(card) {
     D.run = { state: "starting", percent: 0, line: "", end: false };
     draw();
   };
-  const start1 = button(T("download and add"), "", async () => {
+  const start1 = button(T("download and add"), "", held(async () => {
     if (previewing()) return previewDownload();
     // the Steam client's own account: SteamCMD signs the client out, so ask first (11 §3)
     const note = signsIn() ? await api.SteamSignOutNote(D.account || info.account || "").catch(() => "") : "";
     if (note) pop.confirm(T("download and add"), [note], T("download and add"), download); else download();
-  }, "primary");
+  }), "primary");
   start1.disabled = !D.branch || !D.dir;
   acc.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); start1.click(); } };
   footer(card, start1);
@@ -1126,7 +1127,7 @@ function copyGame(card) {
   } else if (K.planning) space.append(el("span", "", T("checking…")));
   card.append(space);
   card.append(el("div", "dl-note muted", Tf("The copy plays %s's Mod list and starts with the game's own exe, so Steam never updates it. RimArcho's Mod links are made again when it launches.", K.from)));
-  const go = button(T("copy and add"), "", async () => {
+  const go = button(T("copy and add"), "", held(async () => {
     go.disabled = true;
     let ok;
     try { ok = await api.GuideCopy(K.from, K.dir, K.name, K.mods, K.own); } catch (e) { G.error = errText(e); return draw(); }
@@ -1134,7 +1135,7 @@ function copyGame(card) {
     G.error = "";
     K.run = { bytes: 0, total: p.bytes, end: false };
     draw();
-  }, "primary");
+  }), "primary");
   go.disabled = !p || p.low || K.planning;
   footer(card, go);
 }

@@ -8,6 +8,7 @@ import { editablePath, copyablePath } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say } from "./state.js";
 import { openScreen, page, button, chooseLocalPath, beginPageRead } from "./screens.js";
 import { archoSpot } from "./archo.js";
+import { held } from "./press.js";
 
 const fresh = () => ({ keepLocked: false, lockedTo: "", removePacks: false, packsTo: "", removeSaves: false, savesTo: "", removeGames: false, restoreBackup: false });
 const U = { choice: fresh(), page: null, running: false, prog: null, loading: false };
@@ -142,9 +143,9 @@ function items(s) {
 function foot(pg) {
   const f = el("div", "un-foot");
   if (pg.ran && !pg.failed) {
-    f.append(button(T("close RimArcho"), "", async () => {
+    f.append(button(T("close RimArcho"), "", held(async () => {
       if (!(await api.Quit().catch(() => false))) say("", T("close the window: RimArcho deletes its data and the program once it has closed"));
-    }, "primary"));
+    }), "primary"));
     return f;
   }
   if (pg.ran) {

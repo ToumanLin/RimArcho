@@ -26,6 +26,16 @@ export function label(b) {
   return s.trim() || b.title || "";
 }
 
+// succeeded: whether a reply is a success. Some calls answer a failure as a reply, not an
+// error: false, { ok: false }, a refusal ({ refused: [...] }, view.Outcome) or, for a button
+// that says how (b.pressOk, e.g. a vote: { state: "ok" } only), any other. No check then.
+export function succeeded(r, b) {
+  if (b?.pressOk) return !!b.pressOk(r);
+  if (r === false) return false;
+  if (r && typeof r === "object" && (r.ok === false || r.OK === false || (Array.isArray(r.refused) && r.refused.length) || r.error)) return false;
+  return true;
+}
+
 // hold puts a mark (the spinner, the check) in place of a button's content, which stays in
 // the layout unseen: the button keeps its size and nothing beside it moves. The mark takes the
 // colour the content had. release undoes it.
@@ -52,7 +62,9 @@ const doneTimers = new WeakMap();
 // ignores their clicks (wirePress). After PENDING_MS: the spinner in place of the content and,
 // when text is given, the status line's "…". It returns end(ok): ok with confirm shows the check.
 export function pending(buttons, text = "", confirm = false) {
-  const bs = buttons.filter(Boolean);
+  // a control with a progress of its own (launch's "starting…", check again while a check
+  // runs) keeps it: no spinner over it, and its handler blocks repeats itself
+  const bs = buttons.filter((b) => b && !b.matches?.(OWN_PROGRESS));
   for (const b of bs) { b.setAttribute("aria-busy", "true"); b.dataset.pending = ""; }
   let shown = false;
   const t = setTimeout(() => {
@@ -120,18 +132,26 @@ const find = (at) => document.getElementById(at.id)?.querySelectorAll(at.sel)[at
 // confirm — check the button on success.
 const running = new WeakMap();
 export function busy(button, work, opts = {}) {
-  if (!button) return Promise.resolve().then(work);
-  const now = running.get(button);
+  const now = button && running.get(button);
   if (now) return now;
-  const text = opts.text ?? (label(button) ? label(button) + "…" : "");
-  const end = pending([button], text, !!opts.confirm);
+  // a target that cannot wait (none, a row, navigation, gone) leaves the status words only
+  const b = button && button.isConnected !== false && pressable(button) ? button : null;
+  const text = opts.text ?? (b && label(b) ? label(b) + "…" : "");
+  const end = pending(b ? [b] : [], text, !!opts.confirm);
   const p = (async () => {
-    try { const r = await work(); end(r !== false); return r; }
+    try { const r = await work(); end(succeeded(r, b) && (!opts.ok || opts.ok(r))); return r; }
     catch (e) { end(false); throw e; }
-    finally { running.delete(button); }
+    finally { if (b) running.delete(b); }
   })();
-  running.set(button, p);
+  if (b) running.set(b, p);
   return p;
+}
+
+// held wraps a button's handler whose calls go on after an await (a read, then a write):
+// the whole handler runs as busy() for the button whose press started it, so every call it
+// makes waits on that button, not only those before its first await.
+export function held(fn) {
+  return function (...args) { return busy(pressing, () => fn.apply(this, args)); };
 }
 
 // ---- layer 2: key echo ----
@@ -189,6 +209,7 @@ export function echo(b) {
 // included, are the button's. A call made later (after a confirmation, a timer) goes through
 // busy() at its call site (TestUIPressFeedback).
 let pressing = null;
+const OWN_PROGRESS = "[data-own-progress], [data-own-progress] *, [aria-busy=true]:not([data-pending])";
 const NOT_PENDING = [
   // navigation and views: the page or its loading card answers, not the button
   "#side *", "#crumbs *", ".seg button", "[role=tab]", "[role=row]", "[role=treeitem]", "[aria-expanded]", "summary",
@@ -210,7 +231,7 @@ const watch = (method, p) => {
   // a handler that marked its button busy itself (launch's starting, analyze) shows its own progress
   if (b.getAttribute("aria-busy") === "true") return p;
   const end = pending([b], label(b) ? label(b) + "…" : "", b.dataset.confirm != null);
-  p.then((r) => end(r !== false), () => end(false));
+  p.then((r) => end(succeeded(r, b)), () => end(false));
   return p;
 };
 
@@ -221,6 +242,13 @@ const watch = (method, p) => {
 export function wirePress() {
   setCallWatch(watch);
   addEventListener("click", (e) => pressStart(e.target.closest?.("button, [role=button], [role=menuitem], [role=menuitemcheckbox]")), true);
+  // a choice made in a choice control's own menu or by its keys (choices.js commit) is that
+  // control's press, though the control is a disclosure the clicks above leave out
+  addEventListener("choicepress", (e) => {
+    const b = e.target;
+    pressing = b && !b.matches?.(OWN_PROGRESS) ? b : null;
+    if (pressing) setTimeout(() => { if (pressing === b) pressing = null; }, 0);
+  }, true);
   addEventListener("keydown", (e) => {
     if (e.isComposing || e.repeat) return;
     const a = document.activeElement;
@@ -230,6 +258,8 @@ export function wirePress() {
     const name = keyName(e);
     const b = keyButton(name);
     if (!b) return;
+    // its action is on its way: the key does not ask again (a second save on w), and no echo
+    if (b.dataset.pending != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     const at = b.dataset.cmd || b.dataset.envWrite || "";
     echo(b);
     pressStart(b);

@@ -121,6 +121,9 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   if (entry !== "./archo.js") deps["./archo.js"] ||= { ARCHO_PAGE: 176, archoMode: () => "off", setMode() {}, archoLetGo() {}, bootLive() {}, bootDone() {}, tipLine: () => () => {},
     archoWait: () => ({ end() {}, set() {} }), archoFigure: () => ({ end() {}, set() {} }),
     archoSpot: () => ({ slot: new Element("div", "archo-spot"), peek() {}, stand() {}, set() {}, end() {} }) };
+  // Press feedback (press.js) is its own suite's; elsewhere a handler held() or busy() just runs.
+  if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
+    pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
   const state = deps["./state.js"];
   if (state) { state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => (state.el ? state.el("kbd", "", k) : new Element("kbd")); }
   const document = globals.document || {};

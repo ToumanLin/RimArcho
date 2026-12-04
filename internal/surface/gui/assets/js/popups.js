@@ -9,6 +9,7 @@ import { memBars } from "./membar.js";
 import { tagOrderChips } from "./tagorder.js";
 import { icon } from "./icons.js";
 import { archoLetGo } from "./archo.js";
+import { busy, label } from "./press.js";
 
 const MODALS = new Set(["url", "memory", "uninstall-confirm", "plan-rename", "ask"]);
 let ui = null;
@@ -351,7 +352,7 @@ export function tagTarget(title, tags, pick) {
     optionList(pop, p, [], (d, o) => {
       d.append(el("span", "", o.label));
       if (o.note) d.append(el("span", "d", o.note));
-    }, (o) => { close(); pick(o.tag); }, inp);
+    }, (o) => closeThen(() => pick(o.tag), o.label), inp);
     const fill = () => {
       const q = inp.value.trim(), ql = q.toLowerCase();
       const opts = tags.filter((t) => !ql || t.tag.toLowerCase().includes(ql)).map((t) => ({ tag: t.tag, label: t.tag, note: Tf("%d mods", t.n) }));
@@ -436,6 +437,16 @@ export async function libraryConfirm(kind, refs, label, done) {
 }
 
 // panel is a confirmation whose body is an element (the pack build's steps); cls widens it.
+// closeThen closes the dialog, then runs its action as the dialog's opener's press (press.js
+// busy, 16 §3.1 rule 9): the button that opened it waits for the reply and takes no second
+// press; an opener that is not a button leaves only the status line's "words…". The dialog
+// goes first, as before: an action may open the next one.
+export function closeThen(fn, words = "") {
+  const o = S.popup?.opener;
+  close();
+  return busy(o, async () => fn(), { text: words ? words + "…" : "" }).catch((e) => say("fail", errText(e)));
+}
+
 export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
   open("confirm", title, (pop, p) => {
     p.modal = !!go;
@@ -453,7 +464,7 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
       const yes = el("button", "go", goLabel);
       yes.append(keyCaps("enter"));
       if (envWrite) yes.dataset.envWrite = envWrite;
-      yes.onclick = () => { close(); go(); };
+      yes.onclick = () => closeThen(go, label(yes));
       btns.append(yes);
     }
     pop.append(btns);
@@ -535,7 +546,7 @@ export async function security(ref, disable, run) {
       yes = el("button", "go", disable.label);
       yes.append(keyCaps("enter"));
       yes.dataset.envWrite = "disable";
-      yes.onclick = () => { close(); run(); };
+      yes.onclick = () => closeThen(run, label(yes));
       btns.append(yes);
     }
     pop.append(btns);
@@ -574,14 +585,14 @@ export function securityLaunch(o, disableAndLaunch, anyway) {
     no.onclick = close;
     const go = el("button", "", T("launch anyway"));
     go.dataset.envWrite = "launch";
-    go.onclick = () => { close(); anyway(); };
+    go.onclick = () => closeThen(anyway, label(go));
     btns.append(no, go);
     let safe = null;
     if (o.disable) {
       safe = el("button", "go", o.disable.label);
       safe.append(keyCaps("enter"));
       safe.dataset.envWrite = "launch";
-      safe.onclick = () => { close(); disableAndLaunch(); };
+      safe.onclick = () => closeThen(disableAndLaunch, label(safe));
       btns.append(safe);
     }
     pop.append(btns);
@@ -641,7 +652,7 @@ export async function identity(question, run) {
     leave.append(keyCaps("esc"));
     leave.onclick = close; btns.append(leave);
     const answers = el("div", "identity-answer-buttons");
-    const pick = (action) => { close(); run(action); };
+    const pick = (action) => closeThen(() => run(action), action?.label || "");
     for (const action of data.answers || []) {
       const b = el("button", "", action.label);
       b.title = action.title;
@@ -671,7 +682,7 @@ export async function identity(question, run) {
 export function choose(title, labels, pick, current = 0, other = null) {
   open("choose", title, (pop, p) => {
     pop.append(el("div", "ttl", title));
-    optionList(pop, p, labels.map((l, i) => ({ l, i, disabled:typeof l === "object" && l.disabled })), (d, o) => d.append(el("span", "word-facts", typeof o.l === "string" ? o.l : o.l.name)), (o) => { if(o.disabled)return;close(); pick(o.i); });
+    optionList(pop, p, labels.map((l, i) => ({ l, i, disabled:typeof l === "object" && l.disabled })), (d, o) => d.append(el("span", "word-facts", typeof o.l === "string" ? o.l : o.l.name)), (o) => { if(o.disabled)return; closeThen(() => pick(o.i), typeof o.l === "string" ? o.l : o.l.name); });
     if (other) {
       const btns = el("div", "btns");
       const b = el("button", "", other.label);
@@ -839,7 +850,7 @@ export async function problem(ref, run, actionWrite) {
         const b = el("button", detail.primary && i === 0 ? "go" : "", act.label);
         const write = actionWrite(act);
         if (write) b.dataset.envWrite = write;
-        b.onclick = () => { close(); run(act); };
+        b.onclick = () => closeThen(() => run(act), label(b));
         btns.append(b);
       }
       const back = el("button", "", T("close"));
@@ -906,7 +917,7 @@ export function memoryConfirm(memory, go) {
     yes.dataset.envWrite = "launch";
     cancel.onclick = close;
     let accepted = false;
-    yes.onclick = () => { if (accepted || S.popup !== p) return; accepted = true; close(); go(); };
+    yes.onclick = () => { if (accepted || S.popup !== p) return; accepted = true; closeThen(go, label(yes)); };
     buttons.append(cancel, yes); pop.append(buttons);
     cancel.focus();
     p.keys = e => {
