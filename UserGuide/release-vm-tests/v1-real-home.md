@@ -2,7 +2,7 @@
 
 Part of the [pre-release VM tests](../release-vm-tests.md): everything this run needs is here and in [scripts/vm/README.md](../../scripts/vm/README.md).
 
-**VM and home:** Player-Test as it is, its real home: **no revert** (reverting Player-Test is the maintainer's call). Since 2026-12-03 its Steam game is public 1.7 (1.7.5028, Game Config `1.6`, named before the update) beside the own-folder `1.7` (1.7.5014); there is no 1.6 left in it ([Game versions since 2026-12-03](../release-vm-tests.md#game-versions-since-2026-12-03)). Where a row says "real 1.6 home", use this home on Steam's 1.7. Parts that need 1.6 itself (the 1.6 halves of S10 and of S3 "A game list left without Mods" (i)) run in V2's clone, which has a 1.6 copy, or are recorded "not run: no 1.6 in Player-Test". Rows that need a revert say **Needs a revert** and wait for the maintainer.
+**VM and home:** Player-Test as it is, its real home: **no revert** (reverting Player-Test is the maintainer's call; it was reverted to `RimArcho-Baseline` on 2026-12-03 for this round). Its games ([Game versions since 2026-12-03](../release-vm-tests.md#game-versions-since-2026-12-03)): Steam's game is public 1.7 (Game Config `1.6`, named before the update), `1.6-copy` is the snapshot's 1.6.4871 copied to `C:\Games\RimWorld-1.6` before Steam updated (shared saves, direct), and `1.7` is the own-folder 1.7.5014 (own saves). Where a row says "real 1.6 home", use this home on Steam's 1.7; parts that need 1.6 itself (the 1.6 halves of S10 and of S3 "A game list left without Mods" (i)) use `1.6-copy`. Rows that need a revert say **Needs a revert** and wait for the maintainer.
 
 **Order:** S3 Can it run, Mod checks and the game log, then S2 Saves, then S10 Mod settings, Archo Monitor and looks in the game. One game round per session unless a row asks for more.
 
@@ -58,7 +58,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md): everything this run 
 
 ## S10 Mod settings, Archo Monitor and looks in the game
 
-**Setup:** Real 1.6 and 1.7 games (Player-Test has only 1.7 since 2026-12-03: the 1.6 halves run in V2's clone with its 1.6 copy), Mods with settings, HugsLib, retexture Mods and Ideology; in-game windows through the RimWorld Probe skill, never screenshot clicks.
+**Setup:** Real 1.6 and 1.7 games (1.6 is `1.6-copy` since 2026-12-03, Steam's game is 1.7), Mods with settings, HugsLib, retexture Mods and Ideology; in-game windows through the RimWorld Probe skill, never screenshot clicks.
 
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |

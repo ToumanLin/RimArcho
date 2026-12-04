@@ -8,7 +8,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 
 | Run | File | VM and home | Sessions, in order | Rows to run (parts) | Estimate |
 | --- | --- | --- | --- | --- | --- |
-| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home; Steam's game is 1.7 | S3, S2, S10 | 31 (68) | about 9 h |
+| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 31 (68) | about 9 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 26 (61) | about 8.5 h |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (103) | about 13 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
@@ -19,7 +19,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 RimWorld 1.7 went public on 2026-12-03 (1.7.5028). The snapshot `RimArcho-Baseline` still holds 1.6.4871 in Steam's folder, but the guest's Steam updates it to 1.7 within minutes of the guest coming online, in Player-Test after a revert and in every new clone. The rows' "real 1.6 home" means the real home (Steam's Workshop Mods, the saves, the lists); its game is now 1.7. So:
 
 - **1.7** is tested on Steam's install, through the Game Config the snapshot named `1.6` (its name stays: a player's Game Config keeps its name when Steam updates the game). The own-folder `1.7` Game Config (`C:\Games\RimWorld-1.7`, 1.7.5014) is the second 1.7 game.
-- **1.6** comes from a copy made before Steam's update, as a player keeps 1.6: in a **new clone**, untick "Connect at power on" for its network adapter in the VMware GUI before its first start, so Steam starts offline and cannot update. Then `archo env copy 1.6 --to C:\Games\RimWorld-1.6 --name 1.6-copy` (shared saves, the default; the Game Config page's "copy the game folder…" does the same), check `archo env list` shows `1.6.4871` for it, and connect the adapter again. V2 and V3 do this first. Player-Test (V1) has no 1.6 left: its 1.6 parts run in V2's clone, or after a revert, which is the maintainer's call.
+- **1.6** comes from a copy made before Steam's update, as a player keeps 1.6: in a **new clone**, untick "Connect at power on" for its network adapter in the VMware GUI before its first start, so Steam starts offline and cannot update. Then `archo env copy 1.6 --to C:\Games\RimWorld-1.6 --name 1.6-copy` (shared saves, the default; the Game Config page's "copy the game folder…" does the same), check `archo env list` shows `1.6.4871` for it, and connect the adapter again. V2 and V3 do this first. Player-Test (V1) got its `1.6-copy` the same way after its revert on 2026-12-03.
 - `archo env download version-1.6` would also give 1.6, but it signs SteamCMD in with the real account (Session Replaced, see S15): **Ask first**.
 - A row's 1.6 part that has no 1.6 game is recorded "not run: no 1.6 in this VM", never passed on 1.7.
 
