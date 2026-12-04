@@ -35,7 +35,7 @@ type Warning struct {
 	// loads another version of a Mod, does not see one, or lacks DLC or the pack's game),
 	// so the newest save is copied as the game starts even with saves.launch_copy off
 	// (launchRisks, 12 §4.4). The text then says so.
-	SaveCopy bool `json:"save_copy,omitempty"`
+	SaveCopy bool   `json:"save_copy,omitempty"`
 	risky    bool   // the kind of warning SaveCopy is for
 	inst     string // WarnLink: the Mod behind the link, when known
 }
