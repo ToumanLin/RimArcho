@@ -17,9 +17,14 @@ import (
 // messages or stack frames: those may refer to a mod author's build machine.
 var monoGamePath = regexp.MustCompile(`(?m)^Mono path\[0\] = '([^'\r\n]+)'`)
 
-// logGameRoot reads only the startup header. Relative placeholders (the synthetic
-// fixture's 'x', for example) cannot identify a game. The 1.7 Waylith fixtures have a
-// version line but no game path; those use the launch records instead.
+// Waylith (1.7) names the program it started in its header: `Command:   <game>\RimWorld.dll
+// <arguments>`. Arguments follow unquoted, and the game folder may hold spaces.
+var waylithCommand = regexp.MustCompile(`(?mi)^Command:[ \t]+"?([^"\r\n]*?[\\/])RimWorld\.(?:dll|exe)\b`)
+
+// logGameRoot reads only the startup header: Unity's `Mono path[0]` (1.6 and earlier) or
+// Waylith's `Command:` line (1.7). Relative placeholders (the synthetic fixture's 'x', for
+// example) cannot identify a game. Synthetic Waylith fixtures without a `Command:` line use
+// the launch records instead.
 func logGameRoot(path string) string {
 	f, err := os.Open(path)
 	if err != nil {
@@ -29,6 +34,14 @@ func logGameRoot(path string) string {
 	b, _ := io.ReadAll(io.LimitReader(f, 64<<10))
 	m := monoGamePath.FindSubmatch(b)
 	if m == nil {
+		// 1.7: every 1.7 game writes the default folder's Logs/Player.log, whatever its
+		// -savedatafolder or -logfile (03 §6.3), so two 1.7 games overwrite one file.
+		if w := waylithCommand.FindSubmatch(b); w != nil {
+			p := filepath.Clean(filepath.FromSlash(strings.ReplaceAll(string(w[1]), `\`, "/")))
+			if filepath.IsAbs(p) {
+				return p
+			}
+		}
 		return ""
 	}
 	p := filepath.FromSlash(strings.ReplaceAll(string(m[1]), `\`, "/"))

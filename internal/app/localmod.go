@@ -30,7 +30,14 @@ func (a *App) InstallLocalMod(from string, dryRun bool) (*SubscribeOp, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("the Game Config has no Mods folder")
 	}
-	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
+	if !dryRun {
+		if err := EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
+			return nil, err
+		}
+	}
+	fi, err := os.Stat(dir)
+	willCreate := dryRun && os.IsNotExist(err) // the install itself creates Mods/
+	if !willCreate && (err != nil || !fi.IsDir()) {
 		return nil, fmt.Errorf("the Mods folder is not there: %s", dir)
 	}
 	var name string

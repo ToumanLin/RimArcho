@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -146,6 +147,9 @@ func (s *API) OpenModsFolder() error {
 		return err
 	}
 	dir := filepath.Join(ix.Env.GameRoot, "Mods")
+	if ix.Env.GameRoot != "" {
+		app.EnsureModsDir(dir) // 1.7 ships no Mods/ (09 §3)
+	}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		return errors.New(view.T("the folder is not there"))
 	}

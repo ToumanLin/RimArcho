@@ -1,0 +1,166 @@
+package app_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// 09 §3: RimWorld 1.7 ships no Mods/ folder, and Steam removes an empty one when it updates
+// a 1.6 game to 1.7 (seen on public 1.7.5028, 2026-12-03). The scan reads the missing folder as
+// empty; the first write that links a Mod creates Mods/ (only that folder) instead of
+// failing "cannot link ... the Mods/ volume must support junctions".
+func TestLinkDeploymentCreatesMissingModsFolder(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	cmdDir := filepath.Join(e.SteamCMD, "8888")
+	e.WriteMod(cmdDir, testkit.Sample("tester.cmd", "CmdOnly"))
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	if err := os.RemoveAll(mods); err != nil {
+		t.Fatal(err)
+	}
+	scanNow(t, e)
+	if out := e.MustRun("status"); strings.Contains(out, "root missing") {
+		t.Fatalf("a game without Mods/ is no missing source:\n%s", out)
+	}
+	e.MustRun("enable", refOf(t, e, "CmdOnly", ""))
+	if out := e.MustRun("save", "--dry-run"); !strings.Contains(out, "+ _Archo_steamcmd_8888") {
+		t.Fatalf("dry run does not list the link:\n%s", out)
+	}
+	if _, err := os.Lstat(mods); !os.IsNotExist(err) {
+		t.Fatal("a dry run created Mods/")
+	}
+	e.MustRun("save")
+	if !source.IsLink(filepath.Join(mods, "_Archo_steamcmd_8888")) {
+		t.Fatal("save did not create Mods/ and the link")
+	}
+}
+
+// The folder is created only inside an existing game folder.
+func TestLinkDeploymentNeedsTheGameFolder(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteMod(filepath.Join(e.SteamCMD, "8888"), testkit.Sample("tester.cmd", "CmdOnly"))
+	scanNow(t, e)
+	e.MustRun("enable", refOf(t, e, "CmdOnly", ""))
+	gone := e.Game + "-gone"
+	if err := os.Rename(e.Game, gone); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Rename(gone, e.Game)
+	if out, code := e.Run("save"); code == 0 {
+		t.Fatalf("save without a game folder succeeded:\n%s", out)
+	}
+	if _, err := os.Stat(e.Game); !os.IsNotExist(err) {
+		t.Fatal("the game folder was created")
+	}
+}
+
+// subscribe local (16 §2.9) also creates a missing Mods/; its dry run names the folder
+// without creating it.
+func TestInstallLocalModCreatesModsFolder(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.WriteModsConfig("1.7.5028 rev893", "ludeon.rimworld")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	mods := filepath.Join(e.Game, "Mods")
+	if err := os.RemoveAll(mods); err != nil {
+		t.Fatal(err)
+	}
+	src := filepath.Join(e.Root, "Downloads", "Colony Tweaks")
+	e.WriteMod(src, testkit.Sample("tester.tweaks", "Colony Tweaks"))
+	dry, err := e.App.InstallLocalMod(src, true)
+	if err != nil || dry.Items[0].Folder != filepath.Join(mods, "Colony Tweaks") {
+		t.Fatalf("dry run: %+v %v", dry, err)
+	}
+	if _, err := os.Lstat(mods); !os.IsNotExist(err) {
+		t.Fatal("a dry run created Mods/")
+	}
+	if op, err := e.App.InstallLocalMod(src, false); err != nil || op.Items[0].Result != "installed" {
+		t.Fatalf("install: %+v %v", op, err)
+	}
+	if _, err := os.Stat(filepath.Join(mods, "Colony Tweaks", "About", "About.xml")); err != nil {
+		t.Fatal("the Mod is not in the new Mods folder:", err)
+	}
+}
+
+// 04 §1.6: Steam updates the game (1.6 to 1.7 on 2026-12-03) without any Mod folder changing.
+// The window's folder check sees the new Version.txt and rescans; until then archo status
+// warns that its checks use the old version.
+func TestGameUpdateIsAFolderChange(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	if foldersChanged(t, e) {
+		t.Fatal("changed right after a scan")
+	}
+	if out := e.MustRun("status"); strings.Contains(out, "updated to") {
+		t.Fatalf("status warns before any update:\n%s", out)
+	}
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	if !foldersChanged(t, e) {
+		t.Fatal("a game update is not noticed")
+	}
+	out := e.MustRun("status")
+	if !strings.Contains(out, "warning: the game was updated to 1.7.5028 rev893 since the last scan; checks still use 1.6") || !strings.Contains(out, "archo scan") {
+		t.Fatalf("status:\n%s", out)
+	}
+	scanNow(t, e)
+	if foldersChanged(t, e) {
+		t.Fatal("still changed after the rescan")
+	}
+	if out := e.MustRun("status"); strings.Contains(out, "updated to") || !strings.Contains(out, "RimWorld 1.7.5028 rev893") {
+		t.Fatalf("status after the rescan:\n%s", out)
+	}
+}
+
+// 06 §4, 03 §6.3: every 1.7 game writes the default folder's Logs/Player.log, whatever its
+// -savedatafolder. Once Steam's game is 1.7 too, a second 1.7 Game Config (a copy, a download,
+// an own-folder config) overwrites the Steam config's log. Waylith's header names the game it
+// started (`Command:`), so the log belongs to that game, not to the newest launch before it
+// (VM 2026-12-03: the Steam config called the other config's log "current").
+func TestWaylithLogOwnerFromCommandLine(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	scanNow(t, e)
+	other := filepath.Join(e.Root, "Games", "RimWorld 1.7 copy")
+	e.WriteFile(filepath.Join(other, "RimWorld.exe"), "")
+	e.WriteFile(filepath.Join(other, "Version.txt"), "1.7.5014 rev1195\n")
+	e.MustRun("env", "add", "copy17", "--game", other, "--user-data", filepath.Join(e.Root, "own17"))
+	e.MustRun("env", "use", "main")
+	main, _ := e.App.Store.EnvByName("main")
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: main.ID, Started: e.Now().Add(-30 * time.Minute), Method: "direct"}); err != nil {
+		t.Fatal(err)
+	}
+	header := func(game string) string {
+		return "=== Waylith log ===\nStarted:   2026-12-03 15:52:12.641 -08:00\nVersion:   1.7.5014.1195\n" +
+			"Log file:  " + filepath.Join(e.UserData, "Logs", "Player.log") + "\n" +
+			"Command:   " + filepath.Join(game, "RimWorld.dll") + " -savedatafolder=" + filepath.Join(e.Root, "own17") + " -quicktest\n\n" +
+			"2026-12-03 15:52:13.000 ERROR [Verse] Exception ticking CopyPawn: System.NullReferenceException: copy-only\n"
+	}
+	log := filepath.Join(e.UserData, "Logs", "Player.log")
+	writeLogAt(t, e, log, header(other), e.Now())
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.App.CheckLogOwner(st, log); err == nil || !strings.Contains(err.Error(), "copy17") {
+		t.Fatalf("the other game's log is not excluded: %v", err)
+	}
+	if out := e.MustRun("status"); strings.Contains(out, "current (from the launch") || strings.Contains(out, "CopyPawn") {
+		t.Fatalf("status claims the other game's run:\n%s", out)
+	}
+	writeLogAt(t, e, log, header(e.Game), e.Now())
+	if err := e.App.CheckLogOwner(st, log); err != nil {
+		t.Fatalf("its own log: %v", err)
+	}
+}
