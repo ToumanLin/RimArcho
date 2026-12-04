@@ -584,6 +584,7 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 	if err := a.attribute(&copy, rep, lf, fails, nil, nil); err != nil {
 		return err
 	}
+	listed := testRunListed(rep.Clusters)
 	for _, lc := range rep.Clusters {
 		class := lc.Class
 		settings := gametest.SettingsError(lc.First)
@@ -603,7 +604,7 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 		}
 		r.ClustersTotal++
 		r.clusterKeys = append(r.clusterKeys, lc.Key)
-		if len(r.Clusters) == 30 || lc.ConsequenceOf != "" {
+		if !listed[lc] {
 			continue
 		}
 		mods := []string{}
@@ -628,6 +629,56 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 		r.Clusters = append(r.Clusters, TestRunCluster{key: lc.Key, Class: class, Message: firstLine(lc.First.Message), Count: lc.Count, Mods: mods, Confidence: confidence, Note: note, Consequences: lc.Consequences})
 	}
 	return nil
+}
+
+// testRunClusterLimit is how many error clusters a test run lists (20 §2).
+const testRunClusterLimit = 30
+
+// testRunListed picks the error clusters a test run lists: up to testRunClusterLimit, the
+// most severe first (testRunSeverity), the log's order within a rank, so that an exception
+// is never left out behind warnings (VM round 1.1.9 V2 bug 6); the listed ones keep the
+// log's order. Consequences of another cluster are not listed.
+func testRunListed(cs []*LogCluster) map[*LogCluster]bool {
+	var errs []*LogCluster
+	for _, lc := range cs {
+		class := lc.Class
+		if gametest.SettingsError(lc.First) {
+			class = gametest.ClassSettings
+		}
+		if logs.Informational(class) || lc.ConsequenceOf != "" {
+			continue
+		}
+		errs = append(errs, lc)
+	}
+	sev := func(lc *LogCluster) int {
+		if gametest.SettingsError(lc.First) {
+			return testRunSeverity(gametest.ClassSettings)
+		}
+		return testRunSeverity(lc.Class)
+	}
+	slices.SortStableFunc(errs, func(x, y *LogCluster) int { return sev(x) - sev(y) })
+	out := map[*LogCluster]bool{}
+	for _, lc := range errs[:min(len(errs), testRunClusterLimit)] {
+		out[lc] = true
+	}
+	return out
+}
+
+// testRunSeverity ranks a cluster's class for the listed clusters, 0 the most severe: code
+// that threw, then errors that break content or saves, then failed patches and settings,
+// then rendering.
+func testRunSeverity(class string) int {
+	switch class {
+	case logs.ClassException, logs.ClassHarmony:
+		return 0
+	case logs.ClassGameError, logs.ClassSave, logs.ClassXMLLoad, logs.ClassXrefMissing:
+		return 1
+	case logs.ClassPatchFailed, gametest.ClassSettings:
+		return 2
+	case logs.ClassMaterial, logs.ClassTexture:
+		return 4
+	}
+	return 3
 }
 
 // testRunMods names a cluster's candidate mods in attribution order. A mod only named by

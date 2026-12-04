@@ -49,5 +49,6 @@
   "%s uses the network": "%s использует сеть",
   "%s uses the network when the game starts": "%s использует сеть при запуске игры",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "прочитано из его файлов до того, как игра его запустит; большинство модов, которые так делают, проверяют обновления или используют онлайн-сервис",
-  "blockchain lookups": "запросы к блокчейну"
+  "blockchain lookups": "запросы к блокчейну",
+  "%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it": "%s нельзя игнорировать: мод в списке известных вредоносных (его вредность подтверждена); отключите или удалите его"
 }

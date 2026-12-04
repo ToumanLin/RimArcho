@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/known"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -189,5 +190,16 @@ func TestCosmeticCombosAreNoItems(t *testing.T) { // not parallel: it replaces t
 	e.MustRun("scan")
 	if items := itemsOf(t, e, "combo.known-bad"); len(items) != 1 || items[0].Title != "user and mixed often fail together" {
 		t.Fatalf("items %+v", items)
+	}
+}
+
+// The refusal to ignore a known-bad Mod reads in the player's language, its ref kept.
+func TestNotIgnorableTranslated(t *testing.T) {
+	defer SetLang("en")
+	SetLang("zh")
+	got := Text((&app.NotIgnorableError{Ref: "p:abc123", Code: app.CodeSecurityKnownBad}).Error())
+	want := strings.Replace(T("%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it"), "%s", "p:abc123", 1)
+	if got != want || strings.Contains(got, "cannot be ignored") {
+		t.Fatal(got)
 	}
 }

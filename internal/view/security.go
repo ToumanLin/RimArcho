@@ -38,6 +38,11 @@ func securityTitle(code, name string) string {
 	return Tf("%s can do something harmful", name)
 }
 
+// The refusal to ignore a known-bad Mod (app.NotIgnorableError) in the player's language.
+func init() {
+	interfaceFormats = append(interfaceFormats, interfaceFormatFor("%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it"))
+}
+
 // securityItem is the Can it run item of one security finding: at the top of the list, with
 // "disable it", "see what it can do" and, unless others confirmed it is harmful, "ignore it":
 // an ignored finding is no item, so the launch does not ask about it either (09 §2).

@@ -328,7 +328,7 @@ func (a *App) finishProblems(ps *ProblemSet, all []*finding.Finding, fromLog map
 				}
 			}
 		}
-		if g := ig[igKey{lin, f.Code, f.Key}]; g != nil {
+		if g := ig[igKey{lin, f.Code, f.Key}]; g != nil && Ignorable(f.Code) { // an ignore of a known-bad Mod (1.1.8) hides nothing
 			if g.SnapshotID == snap {
 				p.Ignored = true
 			} else {
@@ -416,6 +416,10 @@ func (a *App) IgnoreProblems(refs []string) ([]*Problem, error) {
 			err = unknownProblemRef(ref)
 			break
 		}
+		if !Ignorable(p.Code) {
+			err = &NotIgnorableError{Ref: ref, Code: p.Code}
+			break
+		}
 		row := &store.Ignore{Code: p.Code, Key: p.Key, CreatedAt: a.Now()}
 		if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
 			row.LineageID, row.SnapshotID = m.LineageID, m.SnapID
@@ -429,6 +433,18 @@ func (a *App) IgnoreProblems(refs []string) ([]*Problem, error) {
 		return nil, writeErr
 	}
 	return ignored, err
+}
+
+// Ignorable: a problem of this code can be ignored. A Mod on the known-bad list (05 §5.7)
+// cannot: others confirmed it is harmful, so it stays a problem until it is disabled or
+// removed (VM round 1.1.9 V1 bug 2).
+func Ignorable(code string) bool { return code != CodeSecurityKnownBad }
+
+// NotIgnorableError refuses to ignore a problem that cannot be (Ignorable).
+type NotIgnorableError struct{ Ref, Code string }
+
+func (e *NotIgnorableError) Error() string {
+	return e.Ref + " cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it"
 }
 
 // IgnoreProblem changes the ignore for a single ref.
