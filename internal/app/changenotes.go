@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"sync/atomic"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -218,19 +218,23 @@ func (a *App) LastUpdate(id string) (before, after int64, ok bool) { return a.St
 // NotesPrefetch is how many updates PrefetchChangeNotes reads at most.
 const NotesPrefetch = 5
 
-// notesPrefetching: one prefetch at a time in the process, whoever starts it.
-var notesPrefetching atomic.Bool
+// notesPrefetching: one prefetch at a time per RimArcho home in the process, whoever starts
+// it (home → struct{}).
+var notesPrefetching sync.Map
 
 // PrefetchChangeNotes reads, in the background after a scan or a Git check, the notes of
 // the newest n updates and of up to n Git updates waiting (16 §2.9), so that the Updates page
 // has them offline. A source already cached is not asked again; the reads go through the
 // origins' gates, skip a Mod whose source failed and stop when an origin limits requests.
-// One runs at a time: a call while another runs reads nothing. It returns how many were read.
+// One runs at a time for a home: a call while another runs reads nothing. It returns how many were read.
 func (a *App) PrefetchChangeNotes(n int) int {
-	if !a.WorkshopFetch() || n <= 0 || !notesPrefetching.CompareAndSwap(false, true) {
+	if !a.WorkshopFetch() || n <= 0 {
 		return 0
 	}
-	defer notesPrefetching.Store(false)
+	if _, busy := notesPrefetching.LoadOrStore(a.Home, struct{}{}); busy {
+		return 0
+	}
+	defer notesPrefetching.Delete(a.Home)
 	read := 0
 	try := func(id string, before, after int64) bool {
 		x, err := a.ChangeNotesOf(id, before, after, true)

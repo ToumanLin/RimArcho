@@ -300,5 +300,12 @@
   "1 update without notes": "1 次更新没写说明",
   "which commits this update brought is not known": "不知道这次更新带来了哪些提交",
   "GitHub is limiting requests; RimArcho asks again later": "GitHub 正在限制请求，RimArcho 稍后再试",
-  "GitLab is limiting requests; RimArcho asks again later": "GitLab 正在限制请求，RimArcho 稍后再试"
+  "GitLab is limiting requests; RimArcho asks again later": "GitLab 正在限制请求，RimArcho 稍后再试",
+  "Steam unreachable: %s": "连不上 Steam：%s",
+  "unexpected answer from Steam: %s": "Steam 的回应看不懂：%s",
+  "unexpected answer from GitHub: %s": "GitHub 的回应看不懂：%s",
+  "unexpected answer from GitLab: %s": "GitLab 的回应看不懂：%s",
+  "%s unreachable: %s": "连不上 %s：%s",
+  "%s answered %s": "%s 返回 %s",
+  "the Workshop page has no change notes": "创意工坊页面上没有更新说明"
 }

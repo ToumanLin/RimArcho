@@ -300,5 +300,12 @@
   "1 update without notes": "1 обновление без описания",
   "which commits this update brought is not known": "неизвестно, какие коммиты принесло это обновление",
   "GitHub is limiting requests; RimArcho asks again later": "GitHub ограничивает запросы; RimArcho повторит позже",
-  "GitLab is limiting requests; RimArcho asks again later": "GitLab ограничивает запросы; RimArcho повторит позже"
+  "GitLab is limiting requests; RimArcho asks again later": "GitLab ограничивает запросы; RimArcho повторит позже",
+  "Steam unreachable: %s": "Steam недоступен: %s",
+  "unexpected answer from Steam: %s": "непонятный ответ Steam: %s",
+  "unexpected answer from GitHub: %s": "непонятный ответ GitHub: %s",
+  "unexpected answer from GitLab: %s": "непонятный ответ GitLab: %s",
+  "%s unreachable: %s": "%s недоступен: %s",
+  "%s answered %s": "%s ответил %s",
+  "the Workshop page has no change notes": "на странице Мастерской нет описаний обновлений"
 }

@@ -300,5 +300,12 @@
   "1 update without notes": "説明のない更新 1 件",
   "which commits this update brought is not known": "この更新でどのコミットが入ったかは不明です",
   "GitHub is limiting requests; RimArcho asks again later": "GitHub がリクエストを制限しています。RimArcho は後で再試行します",
-  "GitLab is limiting requests; RimArcho asks again later": "GitLab がリクエストを制限しています。RimArcho は後で再試行します"
+  "GitLab is limiting requests; RimArcho asks again later": "GitLab がリクエストを制限しています。RimArcho は後で再試行します",
+  "Steam unreachable: %s": "Steam に接続できません：%s",
+  "unexpected answer from Steam: %s": "Steam から想定外の応答：%s",
+  "unexpected answer from GitHub: %s": "GitHub から想定外の応答：%s",
+  "unexpected answer from GitLab: %s": "GitLab から想定外の応答：%s",
+  "%s unreachable: %s": "%s に接続できません：%s",
+  "%s answered %s": "%s の応答：%s",
+  "the Workshop page has no change notes": "ワークショップのページに更新内容がありません"
 }

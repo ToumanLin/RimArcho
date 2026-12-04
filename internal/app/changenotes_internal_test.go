@@ -424,3 +424,41 @@ func TestWorkshopNotesNoNoteForCopy(t *testing.T) {
 		t.Fatalf("a newer copy: %d requests, want 2", hits)
 	}
 }
+
+// A page read soon after the upload, with no entry for it, may have been a stale copy: it
+// is read once more 6 hours later; a read made 6 hours after the upload stands.
+func TestWorkshopNotesStaleRightAfterUpload(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		if hits == 1 { // served from before the upload
+			w.Write([]byte(`<div class="changeLogCtn"><p id="500">v1</p></div>`))
+			return
+		}
+		w.Write([]byte(`<div class="changeLogCtn"><p id="` + strconv.FormatInt(now.Unix()-60, 10) + `">v2</p></div><div class="changeLogCtn"><p id="500">v1</p></div>`))
+	}))
+	t.Cleanup(srv.Close)
+	a := notesApp(t, now)
+	a.SteamAPI = srv.URL + "/api"
+	a.HTTP = &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{}}
+	hi := now.Unix() - 60 // uploaded a minute ago
+	if n := a.workshopNotes("44", 500, hi, 0, false, true); hits != 1 || len(n.Entries) != 0 {
+		t.Fatalf("first read: %+v (%d)", n, hits)
+	}
+	a.Now = func() time.Time { return now.Add(time.Hour) }
+	a.workshopNotes("44", 500, hi, 0, false, true)
+	if hits != 1 {
+		t.Fatalf("read again within 6 hours: %d", hits)
+	}
+	a.Now = func() time.Time { return now.Add(7 * time.Hour) }
+	if n := a.workshopNotes("44", 500, hi, 0, false, true); hits != 2 || len(n.Entries) != 1 {
+		t.Fatalf("the re-read: %+v (%d)", n, hits)
+	}
+	a.Now = func() time.Time { return now.Add(30 * time.Hour) }
+	a.workshopNotes("44", 500, hi, 0, false, true)
+	if hits != 2 {
+		t.Fatalf("read a third time: %d", hits)
+	}
+}

@@ -146,11 +146,18 @@ func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.
 		}
 		return age < notesStale
 	}
-	if c.Entries[0].Time < hi && c.Fetched < hi {
-		return false // the update is newer than the cache
+	if c.Entries[0].Time < hi {
+		if c.Fetched < hi {
+			return false // the update is newer than the cache
+		}
+		// read after the copy's time but no entry that late: the author changed the
+		// description or the preview (time_updated moves, no change note). A page read soon
+		// after the upload may have been stale: read once more when that read is 6 hours
+		// old; a read made 6 hours after the upload stands.
+		if c.Fetched-hi < int64(notesStale/time.Second) && age > notesStale {
+			return false
+		}
 	}
-	// read after the copy's time but no entry that late: the author changed the description
-	// or the preview (time_updated moves, no change note), so the page has no more to say
 	return lo == 0 || !c.More || c.Pages >= workshopNotesPages || c.Entries[len(c.Entries)-1].Time <= lo
 }
 

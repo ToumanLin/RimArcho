@@ -37,6 +37,16 @@ type ChangeNoteEntry struct {
 	URL    string         `json:"url,omitempty"`
 }
 
+// The reasons a change notes read fails (app/changenotes_*.go): translated with their data
+// (a status, a host, an error) kept as it is.
+func init() {
+	for _, key := range []string{"Steam unreachable: %s", "unexpected answer from Steam: %s",
+		"unexpected answer from GitHub: %s", "unexpected answer from GitLab: %s", "Steam answered %s",
+		"%s unreachable: %s", "%s answered %s"} {
+		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
+	}
+}
+
 // BuildChangeNotes words n for the windows.
 func BuildChangeNotes(a *app.App, n *app.ChangeNotes) *ChangeNotes {
 	tx := changeText(a)

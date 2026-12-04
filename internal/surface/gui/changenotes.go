@@ -38,7 +38,7 @@ func (s *API) ChangeNotes(id, which string, before, after int64, fetch bool) (*v
 }
 
 // prefetchNotes reads the newest updates' notes after a scan or a Git check (16 §2.9), on
-// a session of its own; one runs at a time in the process (app.PrefetchChangeNotes).
+// a session of its own; one runs at a time for the home (app.PrefetchChangeNotes).
 func (s *API) prefetchNotes() {
 	s.mu.Lock()
 	r, err := s.readInventorySession()
