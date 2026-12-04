@@ -28,6 +28,7 @@ Investigations, measurements and open questions; once a report's conclusions are
 | [2026-10-26_page-load-time-and-optimization.md](2026-10-26_page-load-time-and-optimization.md) | Backend load times of every page on real data, with ranked optimizations | Open: P1–P3 done, P4–P8 not all done (§7) |
 | [2026-10-27_batch-operation-timing-audit.md](2026-10-27_batch-operation-timing-audit.md) | Timing of every batch action and the causes of slow previews | Open: recommendations in §8 not all done |
 | [2026-11-24_archo-animation-cpu.md](2026-11-24_archo-animation-cpu.md) | Archo's animated figure on Can it run, native window on a real GPU: animated / still / off at device scale 1.0 and 1.5, software rendering, smaller frames, 10 fps loops, a slower idle | Measured; the choice (§5) is the player's |
+| [2026-12-04_slow-check-34-patch-facts-and-save.md](2026-12-04_slow-check-34-patch-facts-and-save.md) | #34: the patch phase remainder (failed targets × folder walks, profiled, prototype 10×) and the minutes-long save (waiting, reproduced by a competing writer) | Open: fixes and timing fields proposed (§1.5, §1.7, §2.6, §2.7) |
 
 ## Steam, SteamCMD and downloads
 

@@ -1,0 +1,86 @@
+diff --git a/internal/analyze/facts.go b/internal/analyze/facts.go
+index f1e1d879..1261c22b 100644
+--- a/internal/analyze/facts.go
++++ b/internal/analyze/facts.go
+@@ -81,6 +81,7 @@ type knowledge struct {
+ 	offDefName  map[string][]defLoc         // as byDefName for inactive Mods, once loaded
+ 	offName     map[string][]defLoc
+ 	inactiveSet bool
++	protoOwn    map[string][]string // PROTOTYPE slow34: instance|attr -> names
+ }
+ 
+ func newKnowledge(mods []*Mod, defs map[string][]DefFact, inactive func() map[string][]DefFact) *knowledge {
+@@ -381,7 +382,15 @@ func (s *sim) otherVersion(m *Mod, tg target, k *knowledge, g guard, deps map[st
+ 		needle = []byte(`Name="` + tg.key + `"`)
+ 	}
+ 	for _, c := range cands {
+-		for _, a := range content.OtherXML(c.Dir, s.folders(c), "Defs") {
++		as, ok := s.protoOther[c.Dir]
++		if !ok {
++			if s.protoOther == nil {
++				s.protoOther = map[string][]content.Asset{}
++			}
++			as = content.OtherXML(c.Dir, s.folders(c), "Defs")
++			s.protoOther[c.Dir] = as
++		}
++		for _, a := range as {
+ 			b, err := s.readOnce(a.Path)
+ 			if err == nil && bytes.Contains(b, needle) {
+ 				return finding.Inst(c.Instance) + " " + a.Rel
+@@ -468,19 +477,36 @@ func similar(tg target, owners []*Mod, k *knowledge) []string {
+ 		src = k.byName
+ 	}
+ 	limit := max(3, len(tg.key)/3)
+-	for name, locs := range src {
+-		if seen[name] || abs(len(name)-len(tg.key)) > limit {
+-			continue
++	if k.protoOwn == nil {
++		k.protoOwn = map[string][]string{}
++		for name, locs := range k.byDefName {
++			for _, l := range locs {
++				k.protoOwn[l.mod.Instance+"|d|"+l.fact.Type] = append(k.protoOwn[l.mod.Instance+"|d|"+l.fact.Type], name)
++				k.protoOwn[l.mod.Instance+"|d|*"] = append(k.protoOwn[l.mod.Instance+"|d|*"], name)
++			}
++		}
++		for name, locs := range k.byName {
++			for _, l := range locs {
++				k.protoOwn[l.mod.Instance+"|n|"+l.fact.Type] = append(k.protoOwn[l.mod.Instance+"|n|"+l.fact.Type], name)
++				k.protoOwn[l.mod.Instance+"|n|*"] = append(k.protoOwn[l.mod.Instance+"|n|*"], name)
++			}
+ 		}
+-		for _, l := range locs {
+-			if !inOwner[l.mod.Instance] || (tg.typ != "*" && l.fact.Type != tg.typ) {
++	}
++	_ = src
++	kind := "|d|"
++	if tg.attr {
++		kind = "|n|"
++	}
++	lk := strings.ToLower(tg.key)
++	for _, m := range owners {
++		for _, name := range k.protoOwn[m.Instance+kind+tg.typ] {
++			if seen[name] || abs(len(name)-len(tg.key)) > limit {
+ 				continue
+ 			}
+-			if d := editDistance(strings.ToLower(name), strings.ToLower(tg.key)); d <= limit {
++			if d := editDistance(strings.ToLower(name), lk); d <= limit {
+ 				cs = append(cs, cand{name, d})
+ 				seen[name] = true
+ 			}
+-			break
+ 		}
+ 	}
+ 	sort.Slice(cs, func(i, j int) bool {
+diff --git a/internal/analyze/sim.go b/internal/analyze/sim.go
+index 3424f476..7af7947b 100644
+--- a/internal/analyze/sim.go
++++ b/internal/analyze/sim.go
+@@ -92,6 +92,8 @@ type sim struct {
+ 	// read: files readOnce kept, readBytes their size
+ 	read      map[string][]byte
+ 	readBytes int
++	protoOther map[string][]content.Asset // PROTOTYPE slow34
++	protoNames map[string][]string
+ }
+ 
+ var errRuntime = errors.New("runtime exception")
