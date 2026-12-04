@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -153,4 +154,119 @@ func (a *App) WorkshopPending() map[string]bool {
 func workshopDownloads(contentRoot string) string {
 	root := filepath.Clean(contentRoot)
 	return filepath.Join(filepath.Dir(filepath.Dir(root)), "downloads", filepath.Base(root))
+}
+
+func folderEntriesKey(sourceID string) string { return "folderentries:" + sourceID }
+
+// folderEntries is a signature of each direct subfolder of a source (lower-cased name →
+// signature): the folder's own time, its About/About.xml's size and time and, for
+// Workshop-type sources, its item in the Steam manifest (size, time updated, manifest). Steam
+// rewrites the item when it updates a Mod, so an automatic rescan reads only the folders
+// whose signature differs from the last scan's (04 §1.6). A change deep inside a local Mod
+// that leaves all three alone is not seen: R rescans everything.
+func folderEntries(s *source.Source) map[string]string {
+	des, err := os.ReadDir(s.Root)
+	if err != nil {
+		return nil
+	}
+	var acf *scan.ACF
+	if s.Kind.WorkshopLike() {
+		acf = scan.ReadACF(s.Root)
+	}
+	out := make(map[string]string, len(des))
+	for _, de := range des {
+		var mt int64
+		if fi, err := de.Info(); err == nil {
+			mt = fi.ModTime().UnixNano()
+		}
+		var asz, amt int64 = -1, 0
+		if fi, err := os.Stat(filepath.Join(s.Root, de.Name(), "About", "About.xml")); err == nil {
+			asz, amt = fi.Size(), fi.ModTime().UnixNano()
+		}
+		sig := fmt.Sprintf("%d|%d|%d", mt, asz, amt)
+		if acf != nil {
+			if it := acf.Items[de.Name()]; it != nil {
+				sig += fmt.Sprintf("|%s|%d|%d|%v", it.Manifest, it.TimeUpdated, it.Size, it.Subscribed)
+			}
+		}
+		out[strings.ToLower(de.Name())] = sig
+	}
+	return out
+}
+
+// storedFolderEntries is what the last scan recorded for a source (nil: none yet).
+func (a *App) storedFolderEntries(sourceID string) map[string]string {
+	raw := a.Store.Meta(folderEntriesKey(sourceID))
+	if raw == "" {
+		return nil
+	}
+	var m map[string]string
+	if json.Unmarshal([]byte(raw), &m) != nil {
+		return nil
+	}
+	return m
+}
+
+// recordFolderEntries stores the folder signatures a scan started from.
+func (a *App) recordFolderEntries(entries map[string]map[string]string) {
+	for id, m := range entries {
+		if m == nil {
+			continue
+		}
+		if b, err := json.Marshal(m); err == nil {
+			a.Store.SetMeta(folderEntriesKey(id), string(b))
+		}
+	}
+}
+
+// changedFolders lists the folder names whose signature differs between two records:
+// added, removed or changed, sorted.
+func changedFolders(before, now map[string]string) []string {
+	var out []string
+	for k, v := range now {
+		if b, ok := before[k]; !ok || b != v {
+			out = append(out, k)
+		}
+	}
+	for k := range before {
+		if _, ok := now[k]; !ok {
+			out = append(out, k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ownWrite is called before RimArcho itself adds or removes a folder in dir (an `_Archo_`
+// link in a game's Mods, 09 §3); the function it returns is called after. When dir is a Mod
+// folder of the current environment that matched the last scan before the write, the folder's
+// new print and signatures are recorded, so the window does not take RimArcho's own write for
+// an outside change and rescan (04 §1.6). A folder that had changed outside already keeps the
+// old record: its rescan still comes.
+func (a *App) ownWrite(dir string) func() {
+	if a.Store == nil {
+		return func() {}
+	}
+	e, err := a.Env()
+	if err != nil || e == nil {
+		return func() {}
+	}
+	srcs, err := a.watchedSources(e)
+	if err != nil {
+		return func() {}
+	}
+	var mine []*source.Source
+	for _, s := range srcs {
+		if samePath(s.Root, dir) && a.Store.Meta(folderPrintKey(s.ID)) == folderPrint(s) {
+			mine = append(mine, s)
+		}
+	}
+	return func() {
+		for _, s := range mine {
+			a.Store.SetMeta(folderPrintKey(s.ID), folderPrint(s))
+			if a.storedFolderEntries(s.ID) != nil {
+				a.recordFolderEntries(map[string]map[string]string{s.ID: folderEntries(s)})
+			}
+		}
+	}
 }

@@ -26,7 +26,7 @@ func TestAnalyzeLimits(t *testing.T) {
 		threads int
 		game    bool
 		want    int
-	}{{2, false, 2}, {4, false, 2}, {8, false, 2}, {12, false, 3}, {16, false, 4}, {32, false, 4}, {32, true, 2}, {2, true, 2}} {
+	}{{1, false, 1}, {2, false, 1}, {3, false, 1}, {4, false, 2}, {8, false, 2}, {12, false, 3}, {16, false, 4}, {32, false, 4}, {32, true, 2}, {2, true, 1}, {4, true, 2}} {
 		if got := BackgroundWorkers(c.threads, c.game); got != c.want {
 			t.Errorf("BackgroundWorkers(%d, %v) = %d, want %d", c.threads, c.game, got, c.want)
 		}

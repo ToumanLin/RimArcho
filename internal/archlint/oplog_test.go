@@ -34,6 +34,7 @@ var opPrimitives = map[string][]string{
 	"internal/app/looks.go":             {"LooksApply", "LooksUndo"},
 	"internal/app/generated.go":         {"genRebuild"},
 	"internal/app/styles.go":            {"StyleAdd", "StyleRemove"},
+	"internal/app/scan.go":              {"scanEnvironment"}, // not a file write: a scan row (13 §1.3)
 }
 
 // permanentDeletes are the functions that delete a player's folder for good, skipping the

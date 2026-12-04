@@ -45,10 +45,14 @@ const (
 	// player file; it is recorded for its duration and phases, and only the newest MaxChecks
 	// are kept.
 	Check = "check"
+	// Scan is a scan of the Mod folders (04 §1): it changes no player file; it is recorded
+	// with its trigger, the folders that changed and its duration, and only the newest
+	// MaxScans are kept, so the window's automatic rescans never push file actions out.
+	Scan = "scan"
 )
 
 // Codes lists every op code, in the order the filters show them.
-var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, SubscriptionAdd, SubscriptionUpdate, Unsubscribe, Vote, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check}
+var Codes = []string{Launch, ModsConfigWrite, LinkCreate, LinkRemove, Trash, Delete, SubscriptionAdd, SubscriptionUpdate, Unsubscribe, Vote, SubscriptionRemove, SaveRename, SaveCopy, SaveBackup, SaveTrash, UpdateApply, UpdateRollback, Uninstall, PlanSync, LooksChoice, LooksBuild, LooksStyle, StylesBuild, Check, Scan}
 
 // Permanent begins the detail of a subscription.remove whose folder was deleted for good
 // (quick delete) instead of moved to the recycle bin.
@@ -89,6 +93,7 @@ const (
 	// MaxChecks: only the newest check rows are kept, so automatic checks never push the
 	// file actions out of MaxRows.
 	MaxChecks = 20
+	MaxScans  = 20 // the same for scan rows
 )
 
 // Row is one recorded action.
@@ -197,10 +202,10 @@ func (l *Log) Add(r Row) int64 {
 		return 0
 	}
 	id, _ := res.LastInsertId()
-	if r.Op == Check {
-		// one small delete on a row that is written at most once per check
-		if _, err := l.db.Exec(`DELETE FROM op_log WHERE op = ? AND id <= COALESCE((SELECT id FROM op_log WHERE op = ? ORDER BY id DESC LIMIT 1 OFFSET ?), 0)`, Check, Check, MaxChecks); err != nil {
-			log.Printf("operation log: prune checks: %v", err)
+	if keep := map[string]int{Check: MaxChecks, Scan: MaxScans}[r.Op]; keep > 0 {
+		// one small delete on a row that is written at most once per check or scan
+		if _, err := l.db.Exec(`DELETE FROM op_log WHERE op = ? AND id <= COALESCE((SELECT id FROM op_log WHERE op = ? ORDER BY id DESC LIMIT 1 OFFSET ?), 0)`, r.Op, r.Op, keep); err != nil {
+			log.Printf("operation log: prune %s rows: %v", r.Op, err)
 		}
 	}
 	return id

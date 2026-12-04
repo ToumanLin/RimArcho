@@ -1,13 +1,17 @@
 package app
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -71,6 +75,24 @@ type ScanOptions struct {
 	// folders and these). Like GameOnly, the sources left out keep their instances: Archo
 	// Monitor's folder just installed is read alone (19 §6).
 	Sources []string
+	// Unchanged reads only the Mod folders that changed since the last scan (04 §1.6): a
+	// folder whose signature (folderEntries) is the one the last scan recorded keeps its
+	// stored fingerprint. The window's automatic rescans; not after a game update, and not
+	// before a scan has recorded the signatures.
+	Unchanged bool
+	// Trigger says why the scan runs, for its operation-log row (13 §1.3): "by hand",
+	// "window start", "window focus", "Steam download"; "" is a scan another action ran.
+	Trigger string
+}
+
+// scanRun is what a scan's operation-log row reports beyond ScanStats.
+type scanRun struct {
+	read, kept int // Mod folders walked, and kept from the last scan unwalked
+	keptN      atomic.Int64
+	background bool
+	changed    []string // folders that changed since the last scan's record
+	full       bool     // the last scan's record was not used
+	why        string   // why every folder was read, when Unchanged was asked
 }
 
 // ScanProgress is how far a scan is.
@@ -103,7 +125,58 @@ func (a *App) ScanWith(o ScanOptions) (*ScanReport, error) {
 	return a.scanEnvironment(e, o)
 }
 
-func (a *App) scanEnvironment(e *env.Environment, o ScanOptions) (*ScanReport, error) {
+// scanEnvironment runs a scan and records it in the operation log (13 §1.3): its trigger,
+// the folders that changed, how many it read and how long it took.
+func (a *App) scanEnvironment(e *env.Environment, o ScanOptions) (rep *ScanReport, err error) {
+	h := a.Ops.Begin(oplog.Row{Op: oplog.Scan, EnvID: a.opEnv(), Subject: e.Name})
+	run := &scanRun{background: a.Background > 0}
+	defer func() {
+		if h == nil {
+			return
+		}
+		result := oplog.OK
+		if err != nil {
+			result = oplog.Failed
+		}
+		h.End(result, joinDetail(run.detail(o), errText(err)))
+	}()
+	return a.scanEnvironmentRun(e, o, run)
+}
+
+// detail is the operation-log row's detail: "window focus, 3 of 1,900 Mod folders read
+// (1,897 unchanged), changed: 1001, 1002, @local".
+func (r *scanRun) detail(o ScanOptions) string {
+	var parts []string
+	if o.Trigger != "" {
+		parts = append(parts, o.Trigger)
+	}
+	if o.Full {
+		parts = append(parts, "full")
+	}
+	if r.background {
+		parts = append(parts, "background")
+	}
+	total := r.read + r.kept
+	if r.kept > 0 {
+		parts = append(parts, fmt.Sprintf("%d of %d Mod folders read (%d unchanged)", r.read, total, r.kept))
+	} else {
+		parts = append(parts, fmt.Sprintf("%d Mod folders read", total))
+	}
+	if r.why != "" {
+		parts = append(parts, "all read: "+r.why)
+	}
+	if n := len(r.changed); n > 0 && !r.full {
+		shown := r.changed[:min(n, 5)]
+		s := "changed: " + strings.Join(shown, ", ")
+		if n > len(shown) {
+			s += fmt.Sprintf(" (+%d)", n-len(shown))
+		}
+		parts = append(parts, s)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun) (*ScanReport, error) {
 	defer a.forgetCorpus() // a Workshop Monitor may have come or gone (05 §4.6)
 	if o.Progress == nil {
 		o.Progress = a.ScanProgress
@@ -131,9 +204,11 @@ func (a *App) scanEnvironment(e *env.Environment, o ScanOptions) (*ScanReport, e
 
 	// What the folders look like as this scan starts (04 §1.6): recorded once it succeeds.
 	prints := map[string]string{}
+	entries := map[string]map[string]string{}
 	for _, s := range set.listed {
 		if s.Status != source.StatusRetired && s.Status != source.StatusRebindPending {
 			prints[s.ID] = folderPrint(s)
+			entries[s.ID] = folderEntries(s)
 		}
 	}
 	known, err := a.Store.Known(e.GameID)
@@ -148,7 +223,15 @@ func (a *App) scanEnvironment(e *env.Environment, o ScanOptions) (*ScanReport, e
 	if err != nil {
 		return nil, err
 	}
+	if a.Background > 0 {
+		collect.Readers = a.Background // background work reads few folders at once (04 §1.6)
+	}
+	if err := a.keepUnchanged(e, o, set, entries, &collect, run); err != nil {
+		return nil, err
+	}
 	obs, sstats := scan.Collect(set.active, collect)
+	run.kept = int(run.keptN.Load())
+	run.read = len(obs) - run.kept
 	if o.Progress != nil {
 		o.Progress(ScanProgress{Saving: true, Done: len(obs), Total: len(obs)})
 	}
@@ -206,6 +289,7 @@ func (a *App) scanEnvironment(e *env.Environment, o ScanOptions) (*ScanReport, e
 		return nil, err
 	}
 	a.recordFolderPrints(prints)
+	a.recordFolderEntries(entries)
 	if st.Snapshots > 0 {
 		a.Store.TruncateWAL() // new snapshots wrote their file lists through the WAL (04 §4)
 	}

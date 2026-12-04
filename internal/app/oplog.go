@@ -374,6 +374,7 @@ func (a *App) logModsConfig(st *LoadoutState, r *SaveResult, err error, credit b
 // belong to the parent row h. The log gets counts: one link.remove and one link.create row
 // for what was done, and a failed row of its own for the link that failed.
 func (a *App) applyLinksIn(h *oplog.Handle, mods string, changes []LinkChange) error {
+	defer a.ownWrite(mods)() // RimArcho's own links are not an outside change (04 §1.6)
 	done := map[string]int{}
 	err := a.applyLinkChanges(mods, changes, func(c LinkChange, err error) {
 		op := oplog.LinkCreate
