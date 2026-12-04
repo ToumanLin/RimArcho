@@ -54,6 +54,11 @@ type MigrationPart struct {
 	Why     string         `json:"why,omitempty"`
 	Default bool           `json:"default"` // picking the manager turns it on
 	List    *MigrationList `json:"list,omitempty"`
+	// ModFolder is RimCrow's own Mod folder that bringing a profile over adds as a Mod folder
+	// (03 §6.4), ModFolderWhy why it would not be added; the Import page names it (VM 12-03
+	// V3 bug 7: the window's preview left it out).
+	ModFolder    string `json:"modFolder,omitempty"`
+	ModFolderWhy string `json:"modFolderWhy,omitempty"`
 }
 
 // MigrationList is a list file's facts and what became of it before.
@@ -287,6 +292,9 @@ func (a *App) surveyRimCrow(f ManagerImport, tags ManagerTagNames) []MigrationGr
 				p.State, p.New = PartNew, 1 // off by default: the player removed it once
 			default:
 				p.State, p.Why = PartBlocked, pr.Status
+			}
+			if p.State == PartNew {
+				p.ModFolder, p.ModFolderWhy = rep.ModFolder, rep.ModFolderSkipped
 			}
 			g.Parts = append(g.Parts, p)
 		}

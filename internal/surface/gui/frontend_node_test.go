@@ -24,6 +24,7 @@ var frontendNodeSuites = []string{
 	"testdata/detail-follow.mjs",
 	"testdata/editorfilter.mjs",
 	"testdata/editorlaunch.mjs",
+	"testdata/englishone.mjs",
 	"testdata/envnotice.mjs",
 	"testdata/envswitch.mjs",
 	"testdata/exchange.mjs",

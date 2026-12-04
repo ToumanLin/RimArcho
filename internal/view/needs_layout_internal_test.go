@@ -85,7 +85,7 @@ func TestNeedsElsewhereAndLinks(t *testing.T) {
 	}
 	got := elsewhere(items)
 	if len(got) != 2 || got[0].Page != "library" || got[0].Count != 2 || !strings.Contains(got[0].Query, "state:hidden") ||
-		got[1].Page != "textures" || got[1].Count != 1 || got[1].Text != "1 mods' converted textures are out of date" {
+		got[1].Page != "textures" || got[1].Count != 1 || got[1].Text != "1 mod's converted textures are out of date" {
 		t.Fatalf("elsewhere: %+v", got)
 	}
 	cur, other := filepath.Join(t.TempDir(), "Game"), filepath.Join(t.TempDir(), "Other")

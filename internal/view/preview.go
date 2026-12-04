@@ -136,7 +136,13 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 		o.Refused = []string{o.Text}
 		return o
 	}
-	o.Refused = RefusalLines(Humanize(st, err.Error()))
+	// the error kind goes before the reason is translated (VM V3 bug 10: "no game executable
+	// in …" stayed English behind "launch blocked: ")
+	msg := err.Error()
+	for _, pre := range []string{app.ErrLaunchBlocked.Error() + ": ", app.ErrExternalConflict.Error() + ": "} {
+		msg = strings.TrimPrefix(msg, pre)
+	}
+	o.Refused = RefusalLines(Humanize(st, msg))
 	o.Text = o.Refused[0]
 	if errors.Is(err, app.ErrSteamNotFound) {
 		o.Text, o.Direct = T("Steam isn't running or installed."), true

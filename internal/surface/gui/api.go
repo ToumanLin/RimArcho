@@ -762,9 +762,14 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	}
 	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
 	if code != cmds.ExitOK {
-		return nil, fmt.Errorf("%s", strings.Join(lines, " "))
+		return nil, errors.New(view.Humanize(nil, strings.Join(lines, " ")))
 	}
-	return lines, nil
+	// the status line reads the first line: never the CLI's own ("set ui.lang = zh",
+	// "env:sim updated [current]"; VM rounds 12-03)
+	if len(run) >= 2 && (run[0] == "config" && run[1] == "set" || run[0] == "env" && run[1] == "set") {
+		return []string{view.T("setting saved")}, nil
+	}
+	return view.Lines(lines), nil
 }
 
 // History is the history area (16 §2.5): unsaved steps around now, then the versions.

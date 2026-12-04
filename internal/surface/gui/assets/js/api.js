@@ -65,10 +65,30 @@ export function on(name, fn) {
 
 // The interface text: English keys, the Chinese table from Go (view.Table).
 let table = {};
-export function setText(t, extra) { table = Object.assign(t || {}, extra || {}); }
+export function setText(t, extra) {
+  table = Object.assign(t || {}, extra || {});
+  try { oneRules = table["@one"] ? JSON.parse(table["@one"]) : null; } catch { oneRules = null; }
+}
 export function T(s) { return table[s] || s; }
 export function Tf(f, ...a) {
   // %[n]s takes the nth argument, as in Go, so a translation may reorder them
   let i = 0;
-  return T(f).replace(/%(?:\[(\d+)\])?[sdv]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++]));
+  return englishOne(f, T(f), a).replace(/%(?:\[(\d+)\])?[sdv]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++]));
+}
+
+// englishOne: English counts of 1 take their singular, by the rules Go sends in English only
+// (l10ndata.EnglishOne, english-one.json): "1 mod does not list 1.6", not "1 mods do not".
+let oneRules = null;
+export function englishOne(key, text, args) {
+  const rules = oneRules?.[key];
+  if (!rules) return text;
+  const verbs = [...text.replaceAll("%%", "\0\0").matchAll(/%(?:\[\d+\])?[sdvq]/g)].map((m) => [m.index, m.index + m[0].length]);
+  for (const r of [...rules].sort((x, y) => y.a - x.a)) {
+    const v = args[r.a];
+    if (r.a >= verbs.length || !(v === 1 || v === "1")) continue;
+    const [start, end] = verbs[r.a];
+    if (text.startsWith(r.f, end)) text = text.slice(0, end) + r.t + text.slice(end + r.f.length);
+    if (r.bf && text.slice(0, start).endsWith(r.bf)) text = text.slice(0, start - r.bf.length) + r.bt + text.slice(start);
+  }
+  return text;
 }

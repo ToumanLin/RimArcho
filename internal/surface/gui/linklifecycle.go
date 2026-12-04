@@ -16,7 +16,7 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	lines := p.Lines()
+	lines := view.Lines(p.Lines()) // "detach and reattach -> …" in the interface language (VM V3 bug 8)
 	if strings.HasPrefix(id, "game:") {
 		e, err := s.a.Store.EnvByID(strings.TrimPrefix(id, "game:"))
 		if err != nil {
@@ -54,5 +54,5 @@ func (s *API) PackRemovePreview(name string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	return p.Lines(), nil
+	return view.Lines(p.Lines()), nil
 }

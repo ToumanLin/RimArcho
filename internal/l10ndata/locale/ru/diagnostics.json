@@ -624,5 +624,7 @@
   "%d more errors: the game log lists every error of the run": "ещё ошибок: %d; журнал игры показывает все ошибки запуска",
   "%s makes %s and %s work together": "%s позволяет использовать %s и %s вместе",
   "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "один из них заявляет о несовместимости, но %s требует оба или загружается после обоих: он создан, чтобы они работали вместе. Ничего делать не нужно.",
-  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith и About.xml мода, который указывает оба"
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith и About.xml мода, который указывает оба",
+  "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": "операций не смоделировано: %d — их XPath слишком долго вычисляется на этом списке; их действие неизвестно",
+  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "операций с классами из модов, которые нельзя смоделировать: %d; их действие неизвестно"
 }

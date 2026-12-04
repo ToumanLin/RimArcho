@@ -572,7 +572,12 @@ function partLabel(g, p) {
   return PART()[p.part] || p.part;
 }
 function partBecomes(g, p) {
-  if (g.kind === "configs") return T("a Game Config with its list");
+  if (g.kind === "configs") {
+    // RimCrow's own Mod folder comes with its first profile (03 §6.4)
+    if (p.modFolder && p.modFolderWhy) return T("a Game Config with its list") + T("; ") + Tf("RimCrow's Mod folder %s was not added: %s", p.modFolder, T(p.modFolderWhy));
+    if (p.modFolder) return T("a Game Config with its list") + T("; ") + Tf("RimCrow's Mod folder %s becomes a Mod folder", p.modFolder);
+    return T("a Game Config with its list");
+  }
   if (g.kind === "lists") {
     if (p.state === "listed") return M.mode.get(p.id) === "update" ? Tf("changes to your list %s; undoable", p.list.name) : T("another copy");
     return T("a new list");

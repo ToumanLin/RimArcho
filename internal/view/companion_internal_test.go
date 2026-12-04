@@ -20,7 +20,7 @@ func TestCompanionChip(t *testing.T) {
 	if ev := logEvidence([]*app.Problem{p, q}, ""); ev.Source != "file Defs/ThingDefs/a.xml and 1 more  ArchoMonitor.log" {
 		t.Fatalf("two files: %+v", ev)
 	}
-	if ev := logEvidence([]*app.Problem{{Finding: &finding.Finding{Claim: "log:E3 x1: x"}}}, ""); ev.Source != "Player.log, 1 error groups" {
+	if ev := logEvidence([]*app.Problem{{Finding: &finding.Finding{Claim: "log:E3 x1: x"}}}, ""); ev.Source != "Player.log, 1 error group" {
 		t.Fatalf("no file: %+v", ev)
 	}
 }

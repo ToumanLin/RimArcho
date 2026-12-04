@@ -49,6 +49,18 @@ func TestRimCrowImportAddsItsModFolder(t *testing.T) {
 			if dry.ModFolder != mods || dry.ModFolderAdded != "" {
 				t.Fatalf("preview folder %q added %q, want %q", dry.ModFolder, dry.ModFolderAdded, mods)
 			}
+			// the Import page's profile row names it too (VM 12-03 V3 bug 7)
+			named := false
+			for _, m := range e.App.SurveyMigration([]app.ManagerImport{{Kind: "rimcrow", Path: db}}, app.ManagerTagNames{}) {
+				for _, g := range m.Groups {
+					for _, p := range g.Parts {
+						named = named || strings.HasPrefix(p.Part, "profile:") && p.ModFolder == mods && p.ModFolderWhy == ""
+					}
+				}
+			}
+			if !named {
+				t.Fatal("the Import page's profile row does not name RimCrow's Mod folder")
+			}
 			rep, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db})
 			if err != nil {
 				t.Fatal(err)

@@ -387,7 +387,9 @@ export function renderRows(k) {
   let empty = $(".empty", box);
   if (!c.view.length) {
     if (!empty) box.appendChild(empty = el("div", "empty"));
-    empty.textContent = c.query ? T("nothing matches") : [T("every installed mod is enabled"), T("nothing enabled yet"), T("staging is empty, t puts the selected mods here")][k];
+    // the filter bar hides them all too (Disabled and Enabled, 16 §3.7): not an empty column (VM V3 bug 11)
+    const filtered = c.query || (k < 2 && c.items.length > 0 && barOn());
+    empty.textContent = filtered ? T("nothing matches") : [T("every installed mod is enabled"), T("nothing enabled yet"), T("staging is empty, t puts the selected mods here")][k];
   } else if (empty) empty.remove();
   const first = Math.max(0, rowAt(layout,box.scrollTop) - 4);
   const last = Math.min(c.view.length, rowAt(layout,box.scrollTop+box.clientHeight) + 5);

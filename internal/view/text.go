@@ -79,15 +79,21 @@ var enText = map[string]string{
 	"the build was stopped":                         "stopped; what it copied is deleted",
 }
 
-// Tf translates a format string, then formats.
-func Tf(f string, a ...any) string { return fmt.Sprintf(T(f), a...) }
+// Tf translates a format string, then formats; English counts of 1 take their singular
+// (l10ndata.EnglishOne).
+func Tf(f string, a ...any) string {
+	if selectedLocale.Load() == nil {
+		return fmt.Sprintf(l10ndata.EnglishOne(f, T(f), a), a...)
+	}
+	return fmt.Sprintf(T(f), a...)
+}
 
 // ExtraText holds translations for English keys replacing older mixed-language keys.
 // Table retains every original key so existing callers and translation audits stay stable.
 func ExtraText() map[string]string {
 	table := selectedLocale.Load()
 	if table == nil {
-		return nil
+		return map[string]string{"@one": l10ndata.EnglishOneJSON()} // the window's Tf (api.js)
 	}
 	extra := map[string]string{}
 	for key, value := range table.ExtraText {

@@ -97,5 +97,6 @@
   "game versions on this computer": "このPCのゲームバージョン",
   "game version: a copy of RimWorld downloaded on your computer": "ゲームバージョン：このPCにダウンロードしたRimWorld",
   "not added yet": "未追加",
-  "Game Configs using this game: %s": "このゲームバージョンを使うゲーム構成：%s"
+  "Game Configs using this game: %s": "このゲームバージョンを使うゲーム構成：%s",
+  "no game executable in %s": "%sにゲームの実行ファイルがありません"
 }
