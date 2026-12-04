@@ -1,6 +1,6 @@
 # 01 · Scope and status
 
-> Status: the latest release is 1.1.8 (`CHANGELOG.md` lists every release). What each version includes and excludes, and what is still open.
+> Status: the latest release is 1.1.9 (`CHANGELOG.md` lists every release). What each version includes and excludes, and what is still open.
 > Basis: 00 (positioning, three questions, principles), 00a (architecture). Each feature's own specification governs its details.
 
 ## 1. Version scope
