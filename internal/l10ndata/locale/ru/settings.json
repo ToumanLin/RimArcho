@@ -168,6 +168,7 @@
   "locate": "указать расположение",
   "locate %s": "указать расположение: %s",
   "locate directory": "указать расположение папки",
+  "every Game Config on this game folder moves with it:": "вместе с этой папкой игры переедут все её конфигурации игры:",
   "locate it after moving it yourself, or move it to a new location": "укажите расположение, если переместили сами, или переместите в новое место",
   "backup library": "библиотека резервных версий",
   "backup library (%s, older)": "библиотека резервных версий (%s, старая)",

@@ -1315,7 +1315,7 @@ async function runAction(it, act, here = false) {
       try { await api.OpenURL(act.url); say("ok", act.done); } catch (e) { say("fail", errText(e)); }
       return;
     case "locate-directory":
-      return directoryPrompt({ id: act.refs[0], label: it.title || act.label, path: act.lines?.[0] || "" }, false, async () => { await ui.reload(); needs(true); });
+      return directoryPrompt({ id: act.refs[0], label: it.title || act.label, path: act.lines?.[0] || "", configs: act.lines?.slice(1) }, false, async () => { await ui.reload(); needs(true); });
     case "problem":
       return pop.problem(act.problem, (fix) => runAction(it, fix), actionWrite);
     case "game-log":
@@ -2318,13 +2318,19 @@ function directoryPrompt(d, moving, after) {
   const popup = S.popup;
   return chooseLocalPath(d.path, async selected => {
     if (!moving) {
-      try {
-        const lines = await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
-        if (S.popup === popup) pop.close();
-        say("ok", lines?.[0] || T("done"));
-        if (after) await after();
-      } catch (e) { say("fail", errText(e)); }
-      return;
+      const set = async () => {
+        try {
+          const lines = await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
+          if (S.popup === popup) pop.close();
+          say("ok", lines?.[0] || T("done"));
+          if (after) await after();
+        } catch (e) { say("fail", errText(e)); }
+      };
+      // A game folder several Game Configs share moves for all of them: say which (03 §6).
+      if ((d.configs?.length || 0) > 1) {
+        return pop.confirm(d.label, [T("every Game Config on this game folder moves with it:"), d.configs.join(", "), d.path + " → " + selected], T("locate"), set);
+      }
+      return set();
     }
     // Moving chooses where the folder goes: an empty folder becomes it, any other gets it
     // inside under its own name (16 §2.14); then the preview and confirmation.

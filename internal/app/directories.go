@@ -25,6 +25,9 @@ type ManagedDirectory struct {
 	Path   string `json:"path"`
 	Status string `json:"status"`
 	Note   string `json:"note"`
+	// Configs: a game folder's Game Configs when it has several; locating it moves them all
+	// (03 §6: "the confirmation names them").
+	Configs []string `json:"configs,omitempty"`
 }
 
 // ManagedDirectories reads directory metadata only. It never scans mods, creates
@@ -59,6 +62,15 @@ func (a *App) gameDirectories(es []*env.Environment, ss []*source.Source) []Mana
 		d := a.directoryState("game:"+e.ID, "game", e.Name, e.GameRoot, true)
 		if d.Status == "ok" && !env.LooksLikeGameRoot(e.GameRoot) {
 			d.Status, d.Note = "changed", "This directory no longer looks like a RimWorld installation. Choose its current location."
+		}
+		var names []string
+		for _, o := range es {
+			if o.GameID == e.GameID {
+				names = append(names, o.Name)
+			}
+		}
+		if len(names) > 1 {
+			d.Configs = names
 		}
 		for _, s := range ss {
 			if s.EnvID == e.GameID && s.Status == source.StatusRebindPending {

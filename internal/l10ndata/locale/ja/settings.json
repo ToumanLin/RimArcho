@@ -168,6 +168,7 @@
   "locate": "場所を指定",
   "locate %s": "%sの場所を指定",
   "locate directory": "フォルダの場所を指定",
+  "every Game Config on this game folder moves with it:": "このゲームフォルダーのゲーム構成はすべて一緒に移動します：",
   "locate it after moving it yourself, or move it to a new location": "自分で移動済みなら移動先を指定するか、新しい場所へ移動してください",
   "backup library": "バックアップライブラリ",
   "backup library (%s, older)": "バックアップライブラリ（%s、旧版）",
