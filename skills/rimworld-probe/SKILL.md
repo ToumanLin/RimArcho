@@ -7,54 +7,26 @@ description: Check how RimWorld mods actually behave in the real game. Build a s
 
 A probe is a tiny test mod. It loads with the mods under test, sets up a situation on a quicktest map, lets the game run, logs what happens and exits. You write one class; the skeleton and `scripts/probe.mjs` do the rest.
 
-## Files
-
-| Path | What it is |
-| --- | --- |
-| `template/src/Scenario.cs` | The only file you edit. The default is a smoke test. |
-| `template/src/ProbeRunner.cs` | Lifecycle, logging, screenshot, exit and helpers. Do not edit. |
-| `template/Probe.csproj`, `template/About/About.xml`, `template/LoadFolders.xml` | Builds against the local game's own assemblies, offline, into `1.6/` or `1.7/`. Change the packageId with `new --id`. |
-| `scripts/probe.mjs` | `new`, `build`, `run`, `clean`. Usage is in its header. |
+Edit only `template/src/Scenario.cs` (the default is a smoke test). `template/src/ProbeRunner.cs` runs the lifecycle; do not edit it, but read its `ProbeScenario` doc comments before writing a scenario: they list the hooks in order, the end conditions, `Step` / `Errors` and the helpers. `scripts/probe.mjs` (`new`, `build`, `run`, `clean`) lists its options and the sandbox layout in its header.
 
 ## Workflow
 
-1. **Locate** the game folder (has `Version.txt`; `RimWorldWin64.exe` in 1.6, `RimWorld.exe` and `Waylith.dll` in 1.7), the Harmony mod folder (packageId `brrainz.harmony`) and each mod under test (folder with `About/About.xml`; read its packageId and `modDependencies`).
+1. **Locate** the game folder (has `Version.txt`), the Harmony mod folder (packageId `brrainz.harmony`) and each mod under test (read its packageId and `modDependencies`).
 2. **Create** the probe outside the game and mod folders: `node scripts/probe.mjs new <work>/probe`.
 3. **Smoke test first.** Build and run the unchanged probe with only Harmony. Expect `[Probe] RESULT smoke ok ...`. If this fails, fix the environment before writing any scenario.
-4. **Write the scenario** in `Scenario.cs` (see the next section), then `build`. `build` reads the game version and builds for it; to test both versions, build once against each game. The game that runs the probe may be on another machine: build against any copy of the same version.
-5. **Run each configuration** with its own `--name`:
-   `node scripts/probe.mjs run --game <game> --work <work> --name <cfg> --mods "brrainz.harmony=<dir>,<pkg>=<dir>,probe.scenario=<work>/probe"`.
-   `--mods` is the load order of the non-official mods; official content comes first, after Harmony. `--before-core <pkgId>,...` loads those mods before the official content, where mods with `loadBefore Ludeon.RimWorld` sit for players (Archo Monitor). `--lang <folder>` starts the game in that language, by its folder name, e.g. `"ChineseSimplified (简体中文)"`.
-6. **Read the output**: the `[Probe]` lines print to the console and go to `<work>/runs/<name>/probe-lines.txt`. The full log is `Player.log` next to it, and the screenshots `probe.png` (the end) and `probe-<name>.png` (yours). Look at them when the claim is visual.
-   **Where node or a second game copy is missing** (a test VM, a player's machine with RimArcho): build here, copy the probe folder there, and run `archo test run --probe <probe folder> --json` in a signed-in desktop session; it follows the same line contract and keeps the run's files in its run folder.
-7. **Clean up**: `node scripts/probe.mjs clean --work <work>` removes the sandbox junctions safely and keeps the run logs.
+4. **Write the scenario**, then `build`. It builds for the game version it is given; to test 1.6 and 1.7, build once against each. Any copy of the same version will do.
+5. **Run each configuration** with its own `--name`; `--mods` is the load order of every non-official mod, Harmony and the probe included.
+6. **Read** `<work>/runs/<name>/`: `probe-lines.txt`, `Player.log` and the screenshots. Look at the screenshots when the claim is visual.
+   **Where node or a second game copy is missing** (a test VM, a player's machine): build here, copy the probe folder there, and run `archo test run --probe <probe folder> --json` in a signed-in desktop session.
+7. **Clean up** with `node scripts/probe.mjs clean --work <work>`.
 
-A run takes 1 to 3 minutes; the first 1.7 run in a work folder takes longer while the game builds its shader and texture caches in the sandbox user data. Run commands in the background if your tool has a short timeout.
+A run takes 1 to 3 minutes (the first 1.7 run in a work folder longer, while it builds shader caches). Run it in the background if your tool has a short timeout.
 
 ## Writing the scenario
 
-```csharp
-public class Scenario : ProbeScenario
-{
-    public override void OnStartup() { }                      // game start, in load order: record patch state
-    public override void Setup(Map map) { }                   // map ready: build the situation
-    public override void OnFrame(Map map, int frame) { }      // every frame, also while paused: UI work
-    public override string Observe(Map map, int tick) { }     // while time runs: one state line, logged when it changes
-    public override bool Done(Map map, int tick) { }          // true ends the run
-    public override string Finish(Map map, int tick) { }      // the RESULT summary
-    public override TimeSpeed Speed => TimeSpeed.Paused;      // for UI-only checks; default runs Ultrafast
-    public override int MaxTicks => 30000;                    // 2500 ticks = 1 game hour
-    public override int MaxFrames => 36000;                   // about 60 frames per second
-}
-```
+A paused scenario (`Speed => TimeSpeed.Paused`) works in `OnFrame`, one small action per frame (open a window this frame, switch its tab the next, read it the one after), because windows draw between frames. Call `Step("name")` before each part, so the RESULT line says which part each error came from. Errors logged before the probe loads, such as XML load errors, are only in `Player.log`.
 
-The run ends when `Done` returns true, a hook calls `EndNow()`, or `MaxTicks` / `MaxFrames` is reached. `Observe` runs only while the clock runs; a paused scenario works in `OnFrame`, one small action per frame (open a window this frame, switch its tab the next, read it the one after), because windows draw between frames.
-
-**Steps and errors.** Call `Step("name")` before each part of the scenario. Every error and exception the game logs from then on counts against that step, and the RESULT line ends with `errors=[setup:0 open-card:2 ...]`, with the first lines of each listed above it. `ErrorCount(step)` and `Errors(step)` read them inside the scenario. Steps before your first call are `startup` (from the probe's load), `setup` and `run`. Errors logged before the probe loads, such as XML load errors, are only in `Player.log`.
-
-Helpers on the base class: `Log`, `Patches(method)` (Harmony owners on a method), `Colonists(map, n)` (spawned colonists, generates more if needed), `SpawnBuilding(map, defName, stuff)`, `ClearSpot`, `CompNamed(thing, typeName)` (a comp from another mod without referencing it), `Call` / `Get` / `Set` (private members by name), `LoadOrder()`, `Screenshot(name, target)` (saves `probe-<name>.png` at the end of the frame, one per frame; with a target, selects and centers on it), and `ScreenshotTarget` (what the final screenshot selects and centers on). A window still open at the end shows in the screenshot.
-
-Do not reference the assemblies of the mods under test. Reach their types by name with `CompNamed`, `Call`, `Get`, `Set`, `AccessTools.TypeByName`. The probe then builds with the game alone and runs in every configuration.
+Do not reference the assemblies of the mods under test. Reach their types by name (`CompNamed`, `Call`, `Get`, `Set`, `AccessTools.TypeByName`), so the probe builds with the game alone and runs in every configuration.
 
 ## Finding the code to call
 
@@ -91,11 +63,10 @@ Mods change these paths. `Patches(method)` shows who patched a method you call o
 
 ## Line contract
 
-A probe logs messages that start with `[Probe] `, ends with exactly one `[Probe] RESULT …` or `[Probe] EXCEPTION …` line, and quits the game after it when `-probequit` is on the command line. `ProbeRunner.cs` keeps this contract; keep it too if you write a probe by other means. Any runner that follows it can run the probe: `scripts/probe.mjs run`, or RimArcho's `archo test run --probe <probe folder>` (MCP `test_run` with `probe`), which also attributes the run's errors to mods. Build the probe against the game the runner starts (`build` picks 1.6 or 1.7).
+A probe logs lines starting with `[Probe] `, ends with exactly one `[Probe] RESULT …` or `[Probe] EXCEPTION …` line, and quits after it when `-probequit` is given. `ProbeRunner.cs` keeps this; keep it too if you write a probe by other means, and any runner (`probe.mjs run`, `archo test run --probe`, MCP `test_run`) can run it.
 
 ## Limits
 
-- 1.7 runs on Waylith (.NET 10): the probe builds for net10.0 against `UnityStubs.dll`, and the game log is its console output (`-NoFileLog`), because its file log always goes to the player's folder. Code under `#if RW_WAYLITH` / `#if RW_UNITY` builds for one version only.
+- 1.7 runs on Waylith (.NET 10). Code under `#if RW_WAYLITH` / `#if RW_UNITY` builds for one version only.
 - 1.6 and 1.7 differ in game code too. Check a method exists in both decompiles before relying on it in a scenario meant for both.
-- The game runs windowed at 1280x720 with sound off; the screenshot is the game window.
 - `-quicktest` builds a small colony with a random world each run. Results that depend on the world need several runs or a scenario that sets the condition itself.

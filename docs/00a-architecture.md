@@ -70,7 +70,7 @@ The same source links into two programs (17 §5):
 
 ## 3. Technical principles
 
-1. **One core, multiple surfaces.** GUI, TUI, CLI, MCP and Archo use the same queries and commands. Business rules belong only in application and view-model layers. "If this is a Workshop Mod…" in the interface layer is a defect.
+1. **One core, multiple surfaces.** GUI, TUI, CLI, MCP and Archo use the same queries and commands; business rules belong only in application and view-model layers (16 §1).
 2. **Referenceable entities.** Every object has a stable reference (`#a3f9`, `def:ThingDef/Gun_Revolver`, `log:E42`, `p:3f2a1c`, etc.; full list in 13 §2), usable in any output and directly in the next command.
 3. **Conclusions require evidence.** Every finding states the conclusion, evidence references and source types (declaration, inference, log, community data, player) (05 §4).
 4. **Undoable changes.** Every plan edit enters the undo stack; historical versions can be restored (07 §3). Actions that cannot be undone (deletion other than game-file writes, identity merges) require confirmation (16 §6).

@@ -257,7 +257,7 @@ func TestSourceLanguage(t *testing.T) {
 		}
 		markdown := strings.EqualFold(filepath.Ext(path), ".md")
 		for _, line := range sourceLanguageLines(data, markdown) {
-			t.Errorf("%s:%d: CJK text belongs in language resources or documented test data (Markdown may quote a name in `code`)", path, line)
+			t.Errorf("%s:%d: write it in English: CJK text belongs only in language resources, documented exceptions (sourceLanguageFiles) and files whose name contains zh-CN; Markdown may quote a name in `code`", path, line)
 		}
 	}
 }
