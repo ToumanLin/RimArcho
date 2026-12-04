@@ -111,7 +111,7 @@
   "follow system (%s)": "시스템 따르기 (%s)",
   "No RimWorld found": "RimWorld를 찾지 못했습니다",
   "choose its folder": "게임 폴더 선택",
-  "the folder with RimWorldWin64.exe": "RimWorldWin64.exe가 있는 폴더",
+  "the folder with RimWorld.exe or RimWorldWin64.exe": "RimWorld.exe 또는 RimWorldWin64.exe가 있는 폴더",
   "from Valve, with SteamCMD": "SteamCMD로 Valve에서",
   "1 Steam library": "Steam 라이브러리 1개",
   "%d Steam libraries": "Steam 라이브러리 %d개",

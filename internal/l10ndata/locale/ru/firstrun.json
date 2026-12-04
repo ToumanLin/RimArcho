@@ -111,7 +111,7 @@
   "follow system (%s)": "как в системе (%s)",
   "No RimWorld found": "RimWorld не найден",
   "choose its folder": "выбрать папку игры",
-  "the folder with RimWorldWin64.exe": "папка, где лежит RimWorldWin64.exe",
+  "the folder with RimWorld.exe or RimWorldWin64.exe": "папка, где лежит RimWorld.exe или RimWorldWin64.exe",
   "from Valve, with SteamCMD": "от Valve, через SteamCMD",
   "1 Steam library": "1 библиотеке Steam",
   "%d Steam libraries": "библиотеках Steam (%d)",

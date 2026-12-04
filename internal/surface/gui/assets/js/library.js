@@ -942,7 +942,7 @@ function drawBar() {
     if (copies.length < L.sel.size) b.append(el("span", "faint", " " + copies.length));
     if (o.group !== 3) b.dataset.envWrite = c;
     if (o.key) b.append(keyCaps(o.key));
-    b.onclick = () => run(c, copies);
+    b.onclick = () => run(c, copies, selected());
     bar.append(b);
   }
   const x = el("button", "btn quiet", T("clear the selection"));
@@ -956,7 +956,7 @@ function menuAt(x, y, keys = false) {
   const copies = selected(), by = opsOf(copies);
   const i = copies.length === 1 && copies[0].id ? copies[0] : null;
   const row = i && L.page.rows.find((r) => r.insts.some((c) => c.ref === i.ref));
-  ops.openMenu(x, y, [...by.keys()], (c) => run(c, c === "alias" ? [i] : by.get(c)), keys, {
+  ops.openMenu(x, y, [...by.keys()], (c) => run(c, c === "alias" ? [i] : by.get(c), copies), keys, {
     name: L.flat[L.cur]?.r?.name, opener: els.rows,
     playerData: i && { alias: i.originalName || row?.originalName, note: i.note },
   });
@@ -974,14 +974,16 @@ function menuAtCursor() {
 function byKey(k) {
   const by = opsOf(selected());
   const c = ops.keyed([...by.keys()], k);
-  if (c) return run(c, by.get(c));
+  if (c) return run(c, by.get(c), selected());
   const i = cursorCopy();
   if (k === "ctrl+w" || k === "ctrl+s") return say("", T("no Workshop ID: not a Workshop mod"));
   if (k === "ctrl+o") return say("", i && i.id ? T("the folder is not there") : T("RimArcho has not seen this copy: no folder"));
   say("", T("nothing to do with this row"));
 }
 
-async function run(code, copies) {
+// among: the selection the op was asked of (the bar, the row menu, a key), whose copies it
+// does not apply to the confirmation names; a details button acts on its one copy only.
+async function run(code, copies, among = copies) {
   const refs = copies.map((i) => i.ref);
   const i0 = copies[0];
   const o = ops.op(code);
@@ -1022,7 +1024,29 @@ async function run(code, copies) {
   if (code === "subscription-remove") return pop.libraryConfirm(code, refs, o.label, done);
   let p;
   try { p = await api.LibraryPreview(code, refs); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(p.title, p.lines, o.label, p.apply ? () => done(api.LibraryDo(code, pop.previewOk(p, refs))) : null);
+  pop.confirm(p.title, [...p.lines, ...leftOut(copies, among, o.label)], o.label, p.apply ? () => done(api.LibraryDo(code, pop.previewOk(p, refs))) : null);
+}
+
+// leftOut: the selected copies an op does not apply to, named in its confirmation, never
+// left out without a word (VM round 1.1.9 V3: a resubscribe of a mixed selection). A Mod
+// none of whose copies the op takes is one line by its name; a Mod it takes another copy of
+// names the copy by its source, so the line does not read as the whole Mod left out.
+function leftOut(copies, among, label) {
+  if (among.length <= copies.length) return [];
+  const has = new Set(copies.map((i) => i.ref));
+  const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
+  const lines = [];
+  for (const i of among) {
+    if (has.has(i.ref)) continue;
+    const r = rowOf(i);
+    const name = r?.name || i.label || i.ref;
+    const taken = r && r.insts.some((x) => has.has(x.ref));
+    const line = taken ? Tf("%s, its %s copy: left out, %s does not apply to it", name, i.label, label) : Tf("%s: left out, %s does not apply to it", name, label);
+    if (!lines.includes(line)) lines.push(line);
+  }
+  const out = lines.slice(0, 5);
+  if (lines.length > 5) out.push(Tf("and %d more", lines.length - 5));
+  return out;
 }
 
 // ---- keys (16 §3.5): the plan editor's table; the arrows only move ----

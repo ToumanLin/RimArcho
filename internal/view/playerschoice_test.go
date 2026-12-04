@@ -18,7 +18,7 @@ import (
 
 // stopKinds are the actions with which the player stops an item (16 §2.4 "Ignore and dismiss").
 var stopKinds = []string{view.ActIgnore, view.ActDismiss, view.ActUndismiss, view.ActVersionMute, view.ActIgnoreRule,
-	view.ActDismissConflict, view.ActKeepOutside, view.ActAnswer}
+	view.ActDismissConflict, view.ActKeepOutside, view.ActAnswer, view.ActForgetRefused}
 
 // requireChoice fails for a warning or error of Can it run the player cannot stop: every one
 // has an ignore or a dismiss (or settles itself), whatever the last run showed. The run's

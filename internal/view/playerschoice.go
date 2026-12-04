@@ -124,7 +124,7 @@ func dismissKey(scope string, it *Need) string {
 // settles: an action that already lets the player stop the item.
 func settles(a Action) bool {
 	switch a.Kind {
-	case ActIgnore, ActIgnoreRule, ActVersionMute, ActDismissConflict, ActKeepOutside, ActAnswer, ActDismiss, ActUndismiss:
+	case ActIgnore, ActIgnoreRule, ActVersionMute, ActDismissConflict, ActKeepOutside, ActAnswer, ActDismiss, ActUndismiss, ActForgetRefused:
 		return true
 	}
 	return false

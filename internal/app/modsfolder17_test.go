@@ -461,3 +461,33 @@ func TestWaylithLogOwnerFromLaunchedDataFolder(t *testing.T) {
 		t.Fatalf("main's refusal of sib3's run: %v", err)
 	}
 }
+
+// 06 §4 (review of the V2 fixes): a log whose header names another game's folder is refused
+// in the name of the Game Config on that game that uses the header's data folder, not the
+// first Game Config on that game.
+func TestForeignGameLogNamesItsDataFolderOwner(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	other := e.OtherGame("RimWorld 1.7", "1.7.5028 rev893")
+	e.MustRun("env", "add", "g17", "--game", other, "--saves", "own", "--launch", "direct")
+	e.MustRun("env", "add", "g17b", "--like", "g17")
+	g17b, _ := e.App.Store.EnvByName("g17b")
+	log := filepath.Join(e.UserData, "Logs", "Player.log")
+	writeLogAt(t, e, log, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   "+filepath.Join(other, "RimWorld.dll")+" -savedatafolder="+g17b.UserDataRoot+" -logfile x\n\n", e.Now())
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// g17b alone: not g17 (the first Game Config on that game) and not "g17 or g17b"
+	if own, err := app.LogOwner(e.App, st, log); own || err == nil || err.Error() != "log belongs to Game Config g17b" {
+		t.Fatalf("main's refusal of g17b's run: own=%v %v", own, err)
+	}
+	// review of the V3 fixes: a data folder none of that game's Game Configs uses names none
+	// of them (not "g17 or g17b"), and the log is still not main's
+	hand := filepath.Join(t.TempDir(), "by hand")
+	writeLogAt(t, e, log, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   "+filepath.Join(other, "RimWorld.dll")+" -savedatafolder="+hand+"\n\n", e.Now().Add(time.Minute))
+	if own, err := app.LogOwner(e.App, st, log); own || err == nil || strings.Contains(err.Error(), "g17") || !strings.Contains(err.Error(), other) {
+		t.Fatalf("a data folder no Game Config uses: own=%v %v", own, err)
+	}
+}

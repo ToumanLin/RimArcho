@@ -2345,6 +2345,8 @@ function directoryPrompt(d, moving, after, back = null) {
       try {
         const path = await api.DirectoryMoveTarget(d.id, selected);
         if (stale()) return;
+        // the folder it is in already (or itself): nothing to move (VM 2026-12-03 V3 bug 9)
+        if (path === d.path) return say("ok", T("the folder is already there; nothing is moved"));
         const links = await api.DirectoryMovePreview(d.id, path);
         if (stale()) return;
         pop.confirm(d.label, [T("move this directory and its files to the new path?"), d.path + " → " + path, ...(links || [])], T("confirm move"), async () => {

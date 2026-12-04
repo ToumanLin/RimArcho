@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -81,12 +82,12 @@ func (a *App) steamDownloadDenied(ids []string, since time.Time) map[string]bool
 		dir := filepath.Join(root, "logs")
 		for _, name := range []string{"workshop_log.previous.txt", "workshop_log.txt"} {
 			path := filepath.Join(dir, name)
-			if fi, err := os.Stat(path); err != nil || fi.ModTime().Before(from) {
+			fi, err := os.Stat(path)
+			if err != nil || fi.ModTime().Before(from) {
 				continue // nothing written since the watch began
 			}
-			for _, line := range strings.Split(string(readTail(path, 512<<10)), "\n") {
-				m := workshopLogResult.FindStringSubmatch(strings.TrimRight(line, "\r"))
-				if m == nil || !want[m[2]] {
+			for _, m := range workshopLogResults(path, fi) {
+				if !want[m[2]] {
 					continue
 				}
 				at, err := time.ParseInLocation("2006-01-02 15:04:05", m[1], since.Location())
@@ -102,6 +103,44 @@ func (a *App) steamDownloadDenied(ids []string, since time.Time) map[string]bool
 		denied[id] = ans.denied
 	}
 	return denied
+}
+
+// workshopLogCache keeps the result lines of each Steam Workshop log as last read, by size
+// and time: a preview of a selection runs one dry run per copy, and each would otherwise
+// read up to 512 KB of the log again.
+var workshopLogCache struct {
+	sync.Mutex
+	m map[string]workshopLogRead
+}
+
+type workshopLogRead struct {
+	size    int64
+	mod     time.Time
+	results [][]string // workshopLogResult's submatches
+}
+
+// workshopLogResults is the "Download item" result lines in the last 512 KB of the log path.
+func workshopLogResults(path string, fi os.FileInfo) [][]string {
+	c := &workshopLogCache
+	c.Lock()
+	r, ok := c.m[path]
+	c.Unlock()
+	if ok && r.size == fi.Size() && r.mod.Equal(fi.ModTime()) {
+		return r.results
+	}
+	r = workshopLogRead{size: fi.Size(), mod: fi.ModTime()}
+	for _, line := range strings.Split(string(readTail(path, 512<<10)), "\n") {
+		if m := workshopLogResult.FindStringSubmatch(strings.TrimRight(line, "\r")); m != nil {
+			r.results = append(r.results, m)
+		}
+	}
+	c.Lock()
+	if c.m == nil || len(c.m) > 16 {
+		c.m = map[string]workshopLogRead{}
+	}
+	c.m[path] = r
+	c.Unlock()
+	return r.results
 }
 
 // readTail is the whole lines in the last n bytes of path, or nil.

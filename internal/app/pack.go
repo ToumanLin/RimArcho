@@ -602,7 +602,7 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 			os.RemoveAll(tmp)
 			return nil, err
 		}
-	} else if err := renameSettled(tmp, r.Dir); err != nil {
+	} else if err := a.placePack(tmp, r.Dir); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err
 	}
@@ -1382,17 +1382,45 @@ func quoteRef(s string) string {
 	return s
 }
 
+// packPlaceDenied: a new pack folder still denied after renameSettled's retries.
+const packPlaceDenied = "could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment"
+
+// PackPlaceError is a pack folder that could not be moved into place; Error is the reason
+// in words (the system's own text is English on every Windows: VM round 1.1.9 V3 bug 1).
+type PackPlaceError struct {
+	Dir string
+	Err error
+}
+
+func (e *PackPlaceError) Error() string { return fmt.Sprintf(packPlaceDenied, e.Dir) }
+func (e *PackPlaceError) Unwrap() error { return e.Err }
+
+// placePack moves a pack's extracted folder to its place, through renameSettled.
+func (a *App) placePack(from, to string) error { return packPlaced(to, a.renameSettled(from, to)) }
+
+// packPlaced words a lasting denial of moving something into pack folder dir.
+func packPlaced(dir string, err error) error {
+	if errors.Is(err, fs.ErrPermission) {
+		return &PackPlaceError{Dir: dir, Err: err}
+	}
+	return err
+}
+
 // renameSettled renames a freshly written folder. On Windows a virus scanner or the search
 // indexer can still hold one of its new files for a moment, and the rename is then denied;
 // it is tried again for up to 3 s before the error counts (VM round 2026-11-18).
-func renameSettled(from, to string) error {
-	err := os.Rename(from, to)
+func (a *App) renameSettled(from, to string) error {
+	rename := os.Rename
+	if a.RenameFunc != nil {
+		rename = a.RenameFunc
+	}
+	err := rename(from, to)
 	for i := 0; err != nil && runtime.GOOS == "windows" && i < 30; i++ {
 		if _, statErr := os.Stat(to); statErr == nil {
 			break // the target exists: waiting does not help
 		}
 		time.Sleep(100 * time.Millisecond)
-		err = os.Rename(from, to)
+		err = rename(from, to)
 	}
 	return err
 }
