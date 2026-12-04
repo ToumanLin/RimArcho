@@ -138,8 +138,9 @@ export function keyButton(name) {
   for (const b of scope.querySelectorAll("button, [role=button], [role=menuitem]")) {
     if (b.disabled || b.getAttribute("aria-disabled") === "true" || !shown(b)) continue;
     const caps = [...b.querySelectorAll("kbd")].filter((k) => capName(k.textContent) === name);
-    // a key named only in the tooltip: the whole title ("g") or its last part ("rescan, R")
-    const tip = (b.title || "").split(/[;；,，]\s*/).pop().trim();
+    // a key named only in the tooltip: the whole title ("g") or its last part ("rescan, R"; the
+    // Chinese comma and semicolon too)
+    const tip = (b.title || "").split(/[;\uFF1B,\uFF0C]\s*/).pop().trim();
     const aria = (b.getAttribute("aria-keyshortcuts") || "").split(" ").some((s) => capName(s.replace(/^Control\+/i, "ctrl+").replace(/^Delete$/, "del")) === name) ||
       (/^[\x21-\x7e]{1,6}$/.test(tip) && capName(tip) === name);
     if (!caps.length && !aria) continue;
