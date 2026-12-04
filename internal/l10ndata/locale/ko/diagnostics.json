@@ -245,6 +245,7 @@
   "a patch of %s for %s finds nothing": "%s의 %s용 패치 1개가 바꿀 대상을 찾지 못합니다",
   "%d patches of %s for %s find nothing": "%[2]s의 %[3]s용 패치 %[1]d개가 바꿀 대상을 찾지 못합니다",
   "; the red error in the last run is this": "; 지난 실행의 빨간 오류가 이것입니다",
+  "; the rest of the Mod is not affected: if it plays fine, you can stop this warning": "; 모드의 나머지는 영향이 없어요: 잘 플레이된다면 이 경고를 끌 수 있어요",
   "pictures or sounds are missing: it looks wrong, but plays": "그림이나 소리가 없습니다: 모양은 이상하지만 플레이됩니다",
   "drawing errors: some things may look wrong": "그리기 오류: 일부가 이상하게 보일 수 있습니다",
   "it refers to things that are not there: that content is left out": "없는 것을 참조합니다: 그 내용은 빠집니다",

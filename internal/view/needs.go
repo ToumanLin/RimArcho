@@ -1192,8 +1192,16 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	if defs != "" {
 		title += " (" + defs + ")"
 	}
+	// I: the player who plays the Mod fine stops the warning until the Mod changes (16 §2.4
+	// "Ignore and dismiss"; issue 48: a patch the Mod's author left broken, which no update
+	// of the player's fixes)
+	refs := make([]string, 0, len(problems))
+	for _, p := range problems {
+		refs = append(refs, p.Ref)
+	}
+	ignore := Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: refs, Problem: problems[0].Ref, Done: T("ignored until the mod changes")}
 	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + why, Why: why,
-		Actions: []Action{problemAction(problems[0].Ref)}, Mods: []string{finding.InstID(x)},
+		Actions: []Action{problemAction(problems[0].Ref), ignore}, Mods: []string{finding.InstID(x)},
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
@@ -1201,7 +1209,8 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 				n.Why = why + T("; the red error in the last run is this")
 			} else {
 				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
-				n.Why = T("it failed in the last run") + T("; ") + why
+				// only the changes that failed are skipped: the game loads the rest of the Mod
+				n.Why = T("it failed in the last run") + T("; ") + why + T("; the rest of the Mod is not affected: if it plays fine, you can stop this warning")
 			}
 			n.Text = title + T(": ") + n.Why
 			break
