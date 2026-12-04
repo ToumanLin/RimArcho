@@ -1150,6 +1150,12 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 #hints { flex: 0 100000 auto; min-width: min(25%, 240px); color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
 #hints kbd, #hints .keys { margin: 0 4px 0 0; } #hints kbd { color: var(--fg-2); }
 #hints .sep { color: var(--faint); margin: 0 6px; }
+/* ? all keys, always at the bar's right end (16 §2.1 "Hints"): never wraps away, never pushes
+   the status sentence (it is narrow and the hints before it give way first) */
+#hints-help { flex: none; display: inline-flex; align-items: center; height: 22px; padding: 0 6px; margin-right: -6px; border-radius: var(--r-sm); font-size: 12px; color: var(--muted); white-space: nowrap; }
+#hints-help:hover { background: var(--pill); color: var(--fg); }
+#hints-help kbd { margin: 0 4px 0 0; color: var(--fg-2); }
+#app:has(.page.home) #hints-help kbd { color: var(--fg); }
 
 /* ---- popups (16 §3.1 rule 5) and the context menu: magpie's popovers ---- */
 .env-progress { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .22); cursor: progress; outline: none; }
@@ -3702,8 +3708,8 @@ button.msw-val:hover { background: var(--pill); }
 
 /* Uninstall owns the page until its report (16 §2.14). */
 .uninstall-exclusive :is(#nav, #nav-settings, #nav-feedback, #tasks-line, #self-update) { pointer-events: none; opacity: .45; }
-.uninstall-exclusive #crumbs, .uninstall-exclusive #hints { pointer-events: none; }
-.uninstall-exclusive #hints { visibility: hidden; }
+.uninstall-exclusive #crumbs, .uninstall-exclusive #hints, .uninstall-exclusive #hints-help { pointer-events: none; }
+.uninstall-exclusive #hints, .uninstall-exclusive #hints-help { visibility: hidden; }
 .un-progress-page { width: min(640px, 100%); margin-inline: auto; padding: 0 20px 24px; min-height: 65vh; justify-content: center; }
 .un-progress { display: flex; flex-direction: column; gap: var(--card-gap); padding: 24px; text-align: center; }
 .un-progress p { margin: 0; }

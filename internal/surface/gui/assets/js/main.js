@@ -6,7 +6,7 @@
 //   4. the hint line lists what you can do with the object now;
 //   5. few popups, each closed with esc, never nested.
 import { phase as perfPhase } from "./perf.js";
-import { hintLine } from "./hintline.js";
+import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
 import { lookAgain } from "./outsidechange.js";
 import { api, on, setText } from "./api.js";
@@ -450,20 +450,21 @@ function actions() {
   return out;
 }
 
-// keyboard mode (16 §3.1 rule 4): the hint line shows only after a key outside a text field
-// (or tab, an arrow, enter or esc anywhere) and goes at the next mouse press; a mouse player
-// never reads it, ? and the command panel still list every key.
+// keyboard mode (16 §3.1 rule 4): the hint line shows only after a navigation key (tab, an
+// arrow, Page, Home / End, ?: hintline.js entersKeyboardMode) and goes at the next mouse
+// press; a shortcut acts without bringing it up, so the bar does not flash. A mouse player
+// never reads it; the bar's ? (renderHints) and the command panel still list every key.
 let keyboardMode = false;
 function wireKeyboardMode() {
   const typing = (t) => t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ""));
-  const navKey = /^(Tab|Arrow|Enter$|Escape$|F\d|Page|Home$|End$)/;
   document.addEventListener("keydown", (e) => {
-    if (keyboardMode || ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
-    if (typing(e.target) && !navKey.test(e.key)) return;
+    if (keyboardMode || !entersKeyboardMode(e, typing(e.target))) return;
     keyboardMode = true;
     renderHints();
   }, true);
   document.addEventListener("pointerdown", () => { if (keyboardMode) { keyboardMode = false; renderHints(); } }, true);
+  // the bar's ? opens the list of every key, as the key does (a key the page sends: no keyboard mode)
+  $("#hints-help").onclick = () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "?", bubbles: true, cancelable: true }));
 }
 
 function renderHints() {
@@ -491,8 +492,14 @@ function renderHints() {
   const c = S.focus < 3 ? col() : null;
   const selected = c && c.sel.size && !S.screen && !looksView.active();
   if (selected) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
+  // ? all keys: at the bar's right end in both modes, in its own place so a narrow bar that
+  // hides hint groups never hides it (16 §2.1 "Hints"); the line itself leaves it out
+  const help = helpOf(list, { key: "?", label: T("all keys") });
+  const hb = $("#hints-help");
+  hb.replaceChildren(keyCaps("?"), " " + help.label);
+  hb.title = help.label;
   if (!keyboardMode) return;
-  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).forEach((a) => {
+  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
     const group = el("span", "hint-group");
     group.append(keyCaps(a.key), " " + a.label);
     h.append(group);
