@@ -23,7 +23,7 @@ This specification holds the measured values that other specifications reference
 | --- | --- | --- | --- | --- |
 | Focus, nothing changed (the print check) | 10 ms | 40 ms | 10 ms | 40 ms |
 | Focus after RimArcho's own `_Archo_` link | a rescan of every folder: 2.0 s, 6.1 s CPU, 3.0 of 4 cores (76–78%) | no scan: the print check only, 10 ms | 1.06 s, 11.1–11.3 s CPU, 10.5–10.6 cores (33%) | 10 ms |
-| Focus after Steam updated one Mod (a new Def, a new manifest time) | 2.0 s, 6.1 s CPU, 3.0 cores | 1 of 6,577 folders read: 0.70–0.71 s, 0.75–0.77 s CPU, 1.1 cores (26–27%) | 1.06 s, 11.1–11.3 s CPU, 10.5 cores | 0.71–0.72 s, 0.77–0.83 s CPU, 1.1 cores (3–4%) |
+| Focus after Steam updated one Mod (a new Def, a new manifest time) | 2.0 s, 6.1 s CPU, 3.0 cores | 1 of 6,577 folders read: 0.93–1.18 s, 1.0–1.1 s CPU, 1.1 cores (26–28%), with the fuller signature below (0.70–0.71 s, 0.75–0.77 s CPU before it) | 1.06 s, 11.1–11.3 s CPU, 10.5 cores | 0.71–0.73 s, 1.3 s CPU, 1.9 cores (6%), with the fuller signature (0.71–0.72 s, 0.77–0.83 s CPU before it) |
 | Full scan by hand (`--full`) | 2.9–3.0 s, 8.5–8.6 s CPU, 2.9 cores | 2.9 s, 8.4–8.5 s CPU, 2.9 cores (unchanged) | 1.6–1.8 s, 15.7–16.4 s CPU | 1.6 s, 16.0–16.1 s CPU |
 | Automatic rescan that reads every folder (the game was updated) | as above | 4.2–4.6 s, 7.4–8.3 s CPU, 1.7–1.8 cores (43–45%) | as above | 3.3–3.5 s, 10.5–10.8 s CPU, 3.0–3.2 cores (10%) |
 
