@@ -32,7 +32,7 @@ func TestSettingsGroupsHaveSummaries(t *testing.T) {
 			t.Errorf("group %q: a group of sections has rows or a note of its own, or another key", g.Title)
 		}
 	}
-	want := []string{view.GroupAbout, view.GroupInterface, view.GroupUpdates, view.GroupAccounts, view.GroupFolders, view.GroupTools, view.GroupUninstall}
+	want := []string{view.GroupAbout, view.GroupInterface, view.GroupUpdates, view.GroupAccounts, view.GroupFolders, view.GroupTools, view.GroupIgnored, view.GroupUninstall}
 	if strings.Join(keys, " ") != strings.Join(want, " ") {
 		t.Errorf("groups %v, want %v", keys, want)
 	}
@@ -47,7 +47,7 @@ func TestSettingsGroupsHaveSummaries(t *testing.T) {
 	}
 	sections := strings.Join([]string{view.GroupAbout, view.GroupAuthor, view.GroupChangelog, view.GroupInterface, view.GroupUpdates, view.GroupData, view.GroupAccounts, view.GroupNetwork,
 		view.GroupFolders, view.GroupStorage, view.GroupTools, view.GroupLog}, " ")
-	if got := strings.Join(order, " "); got != sections+" "+view.GroupUninstall && got != sections+" "+view.GroupAgent+" "+view.GroupUninstall {
+	if got := strings.Join(order, " "); got != sections+" "+view.GroupIgnored+" "+view.GroupUninstall && got != sections+" "+view.GroupAgent+" "+view.GroupIgnored+" "+view.GroupUninstall {
 		t.Errorf("sections %s", got)
 	}
 }

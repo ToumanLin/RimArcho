@@ -172,7 +172,7 @@ func TestNetworkIsWorthKnowing(t *testing.T) {
 		t.Fatal(err)
 	}
 	var texts []string
-	for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 		if it.Kind != app.CodeSecurityNetwork {
 			continue
 		}

@@ -31,7 +31,7 @@ func TestLastRunNamesLeftOutMod(t *testing.T) {
 		t.Fatal(err)
 	}
 	var got []string
-	for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 		if it.Group != view.GroupLastRun {
 			continue
 		}

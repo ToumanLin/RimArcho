@@ -16,6 +16,7 @@ func RefreshDirectories(a *app.App, old *Needs) *Needs {
 		identifyNeed(&it)
 		n.Items = append(n.Items, it)
 	}
+	playersChoice(a, n.Items) // the refreshed items' I (16 §2.4)
 	indexNeeds(&n)
 	return &n
 }
@@ -35,6 +36,7 @@ func RebindNeedsLinks(a *app.App, n *Needs, links []*app.GameLink) *Needs {
 			copy.Items = append(copy.Items, fresh)
 		}
 		copy.Items = append(copy.Items, n.Items[i+1:]...)
+		playersChoice(a, copy.Items) // the rebound items' I (16 §2.4)
 		indexNeeds(&copy)
 		return &copy
 	}

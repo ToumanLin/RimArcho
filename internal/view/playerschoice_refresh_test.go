@@ -1,0 +1,92 @@
+package view_test
+
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
+)
+
+// hideAndRefresh hides the item that has an action of kind, then checks it stays hidden
+// after a full rebuild and after refresh, a partial rebuild that makes the item anew (the
+// window runs RebindNeedsLinks on every save, 16 §2.4).
+func hideAndRefresh(t *testing.T, e *testkit.Env, kind string, refresh func(*view.Needs) *view.Needs) {
+	t.Helper()
+	find := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			for _, a := range n.Items[i].Actions {
+				if a.Kind == kind {
+					return &n.Items[i]
+				}
+			}
+		}
+		t.Fatalf("no item with %s: %+v", kind, n.Items)
+		return nil
+	}
+	n := needsOf(t, e)
+	hidden := false
+	for _, a := range find(n).Actions {
+		if a.Kind == view.ActDismiss {
+			if _, err := view.Do(e.App, a, 0); err != nil {
+				t.Fatal(err)
+			}
+			hidden = true
+		}
+	}
+	if !hidden {
+		t.Fatal("no dismiss")
+	}
+	n = needsOf(t, e)
+	if !find(n).Dismissed {
+		t.Fatal("not hidden after a full rebuild")
+	}
+	for i := 0; i < 2; i++ {
+		if n = refresh(n); !find(n).Dismissed {
+			t.Fatalf("shown again by partial refresh %d: %+v", i+1, find(n))
+		}
+	}
+	if es, _ := e.App.Ignored(); len(es) != 1 {
+		t.Fatalf("list: %+v", es)
+	}
+}
+
+func TestHiddenDirectoryItemSurvivesRefresh(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	dirs, err := e.App.ManagedDirectories()
+	if err != nil || len(dirs) == 0 {
+		t.Fatalf("dirs %v %v", dirs, err)
+	}
+	// an unfinished location change makes the directory need locating (app.ManagedDirectories)
+	if err := e.App.Store.SetMeta("directory.links:"+dirs[0].ID, "x"); err != nil {
+		t.Fatal(err)
+	}
+	hideAndRefresh(t, e, view.ActLocateDirectory, func(n *view.Needs) *view.Needs { return view.RefreshDirectories(e.App, n) })
+}
+
+func TestHiddenLinkItemSurvivesRebind(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.Junction(filepath.Join(e.Game, "Mods", "_Archo_env_old-id"), filepath.Join(e.Root, "missing-target"))
+	hideAndRefresh(t, e, view.ActRepairLinks, func(n *view.Needs) *view.Needs {
+		// the repair's token is a process's counter: another process (here a reader session
+		// whose counter is one ahead) gives the same links another token
+		r, err := e.App.ReadSession()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { r.Close() })
+		r.RememberLinkRepair(&app.LinkRepairPlan{})
+		links, err := r.InspectGameLinks()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return view.RebindNeedsLinks(r, n, links)
+	})
+}

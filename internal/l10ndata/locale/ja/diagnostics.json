@@ -245,6 +245,7 @@
   "a patch of %s for %s finds nothing": "%s の %s 向けパッチ 1 件が対象を見つけられません",
   "%d patches of %s for %s find nothing": "%[2]s の %[3]s 向けパッチ %[1]d 件が対象を見つけられません",
   "; the red error in the last run is this": "；前回の赤いエラーはこれです",
+  "; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning": "；ゲームはこの変更を飛ばして、MODのほかの部分を読み込みます：問題なく遊べているなら、この警告は止められます",
   "pictures or sounds are missing: it looks wrong, but plays": "画像や音がありません：見た目は崩れますが遊べます",
   "drawing errors: some things may look wrong": "描画エラー：一部の見た目が崩れることがあります",
   "it refers to things that are not there: that content is left out": "存在しないものを参照しています：その内容は除かれます",
@@ -624,5 +625,9 @@
   "%d more errors: the game log lists every error of the run": "ほかに %d 件のエラー：ゲームログに実行中のすべてのエラーが一覧されます",
   "%s makes %s and %s work together": "%s により %s と %s を一緒に使えます",
   "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "どちらかが互換性がないと明示していますが、%s が両方を前提MODまたは読み込み順の前として指定しています。両方を一緒に使うためのMODなので、対応は不要です。",
-  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml の incompatibleWith と、両方を指定しているMODの About.xml"
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml の incompatibleWith と、両方を指定しているMODの About.xml",
+  "hide it until it changes": "変わるまで隠す",
+  "hidden until it changes": "隠しました。変わると再表示されます",
+  "show it again": "再表示",
+  "shown again": "再表示しました"
 }

@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -82,11 +83,11 @@ func TestNeedsMergePerMod(t *testing.T) {
 			Claim:    "Verse.ThingDef " + def + ` inherits ParentName="BaseThing", which no loaded def has as its Name (after patches)`,
 			Evidence: []finding.Evidence{{Source: finding.Inferred, Text: "x"}}}}
 	}
-	one := view.BuildNeeds(e.App, b.St, &app.ProblemSet{List: []*app.Problem{parent("A_Def")}})
+	one := checkedNeeds(t, e.App, b.St, &app.ProblemSet{List: []*app.Problem{parent("A_Def")}})
 	if len(one.Items) != 2 || one.Items[1].Kind != "memory.capacity" || one.Items[0].Fold || one.Items[0].Evidence != nil {
 		t.Fatalf("one %+v", one.Items)
 	}
-	three := view.BuildNeeds(e.App, b.St, &app.ProblemSet{List: []*app.Problem{parent("A_Def"), parent("B_Def"), parent("C_Def")}})
+	three := checkedNeeds(t, e.App, b.St, &app.ProblemSet{List: []*app.Problem{parent("A_Def"), parent("B_Def"), parent("C_Def")}})
 	if len(three.Items) != 2 || three.Items[1].Kind != "memory.capacity" || three.Count != 1 {
 		t.Fatalf("merged into %d items, count %d", len(three.Items), three.Count)
 	}
@@ -94,7 +95,7 @@ func TestNeedsMergePerMod(t *testing.T) {
 	if !it.Fold || len(it.Parts) != 3 || it.Title != "Alpha: 3 added things cannot load" || it.Evidence != nil || strings.Contains(it.Why, ". ") || !strings.Contains(it.Why, "16%") {
 		t.Fatalf("merged %+v %+v", it, it.Evidence)
 	}
-	if last := it.Actions[len(it.Actions)-1]; last.Kind != view.ActFold {
+	if !slices.ContainsFunc(it.Actions, func(a view.Action) bool { return a.Kind == view.ActFold }) {
 		t.Fatalf("no fold action: %+v", it.Actions)
 	}
 }

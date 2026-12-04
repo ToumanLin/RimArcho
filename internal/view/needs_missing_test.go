@@ -27,7 +27,7 @@ func TestMissingEntriesAreOneItem(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	var missing []view.Need
 	for _, it := range n.Items {
 		if strings.Contains(it.Text, "not installed") {
@@ -45,7 +45,7 @@ func TestMissingEntriesAreOneItem(t *testing.T) {
 	for _, a := range it.Actions {
 		kinds = append(kinds, a.Kind)
 	}
-	if strings.Join(kinds, " ") != "disable fold" {
+	if strings.Join(kinds, " ") != "disable fold ignore" {
 		t.Fatalf("actions (no Workshop IDs known, so no subscribe): %v", kinds)
 	}
 	if got := it.Actions[0].Refs; len(got) != 2 {

@@ -2260,10 +2260,12 @@ async function refreshSettingTasks(values = false) {
     if (S.screen !== "settings" || S.screenSeq !== epoch) return;
     if (n === settingTaskRead) markSettingTasks(tasks);
     if (!groups || v !== settingValueRead) return;
-    const rows = [...$("#screen").querySelectorAll("[data-setting-row]")];
+    // each row by its record, not its label: labels repeat (a Mod ignored twice)
+    const rows = [...$("#screen").querySelectorAll("[data-setting-row]")], used = new Set();
     for (const g of groups.flatMap(g => g.sections?.length ? g.sections : [g])) for (const it of g.items || []) {
-      const row = rows.find(r => r.dataset.settingRow === g.title + "/" + it.label);
+      const id = settingIdentity(g, it), row = rows.find(r => r.dataset.settingId === id && !used.has(r));
       if (!row) continue;
+      used.add(row);
       const note = row.querySelector(".setting-note"), value = row.querySelector(".setting-value");
       if (note) { factText(note, { text: it.note || "", paths: it.notePaths }); note.hidden = !it.note; }
       if (value) settingValue(value, it);
@@ -2409,6 +2411,12 @@ function renderGroups(w, groups, again) {
 // renderGroupRows draws one group's rows into box; true when the window's accent or theme
 // differs from the one set, so the caller restyles once.
 // ids holds the row ids of the whole page, so each is unique.
+// settingIdentity is a row's record: its key, directory, command or link; the group's title
+// and the label only as a last resort (labels repeat: the ignored-warnings rows are Mods).
+function settingIdentity(g, it) {
+  return it.key || it.directory || JSON.stringify(it.argv || it.actions?.[0]?.argv) || it.url || JSON.stringify(it.links?.map(l => l.url)) || g.title + "/" + it.label;
+}
+
 function renderGroupRows(card, g, again, ids) {
   const run = settingRunner(again);
   let restyle = false;
@@ -2418,7 +2426,8 @@ function renderGroupRows(card, g, again, ids) {
     const row = el("div", "set");
     row.dataset.settingRow = g.title + "/" + it.label;
     // The row's record: its key, directory, command or link; the label only as a last resort.
-    const identity = it.key || it.directory || JSON.stringify(it.argv || it.actions?.[0]?.argv) || it.url || JSON.stringify(it.links?.map(l => l.url)) || row.dataset.settingRow;
+    const identity = settingIdentity(g, it);
+    row.dataset.settingId = identity;
     row.id = "setting-row-" + encodeURIComponent(identity);
     for (let n = 2; ids.has(row.id); n++) row.id = "setting-row-" + encodeURIComponent(identity) + "-" + n;
     ids.add(row.id);

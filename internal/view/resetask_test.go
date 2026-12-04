@@ -33,7 +33,7 @@ func TestResetQuestionIsAskedEverywhere(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+		for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 			if strings.Contains(it.Title, "left the list") {
 				t.Fatalf("the left the list card is shown too: %+v", it)
 			}
@@ -124,7 +124,7 @@ func otherQuestion(t *testing.T, e *testkit.Env) *view.Need {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 		if strings.Contains(it.Title, "kept your list") {
 			return &it
 		}

@@ -6,14 +6,14 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// A Mod on the known-bad list cannot be ignored (05 §5.7): archo problems ignore (MCP
-// ignore_problem) refuses and says why, and an ignore 1.1.8 recorded hides nothing (VM round
-// 1.1.9 V1 bug 2).
-func TestKnownBadCannotBeIgnored(t *testing.T) {
+// A Mod on the known-bad list can be ignored, like every other problem (the player's choice,
+// 16 §2.4): archo problems ignore (MCP ignore_problem) accepts it without a question or a
+// lecture; the finding leaves the list and shows under --ignored. (1.1.9 refused it for a while; the maintainer reversed that on
+// 2026-12-04.)
+func TestKnownBadCanBeIgnored(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	e.AddWorkshop("3000000501", testkit.Mod{PackageID: "tester.bad", Name: "Bad"})
@@ -38,26 +38,14 @@ func TestKnownBadCannotBeIgnored(t *testing.T) {
 	if p == nil {
 		t.Fatal("no security.known-bad problem")
 	}
-	out, code := e.Run("problems", "ignore", p.Ref)
-	if code == 0 || !strings.Contains(out, "cannot be ignored: the Mod is on the known-bad list") {
-		t.Fatalf("ignore accepted (%d):\n%s", code, out)
+	out := e.MustRun("problems", "ignore", p.Ref)
+	if !strings.Contains(out, "ignored "+p.Ref) || strings.Contains(out, "note") {
+		t.Fatalf("ignore did not say what it ignores:\n%s", out)
 	}
-	if known() == nil {
-		t.Fatal("the finding left the list")
+	if known() != nil {
+		t.Fatal("the ignored finding is still listed")
 	}
-	if out := e.MustRun("problems", "--ignored"); strings.Contains(out, "security.known-bad") {
-		t.Fatalf("listed as ignored:\n%s", out)
-	}
-	// an ignore recorded by 1.1.8 hides nothing
-	ix, err := e.App.Index()
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := ix.ByID[p.SubjectInstance()]
-	if err := e.App.Store.SetIgnores(ix.Env.ID, []*store.Ignore{{Code: p.Code, Key: p.Key, LineageID: m.LineageID, SnapshotID: m.SnapID, CreatedAt: e.Now()}}); err != nil {
-		t.Fatal(err)
-	}
-	if known() == nil {
-		t.Fatal("a stored ignore hid the finding")
+	if out := e.MustRun("problems", "--ignored"); !strings.Contains(out, "security.known-bad") {
+		t.Fatalf("not listed as ignored:\n%s", out)
 	}
 }

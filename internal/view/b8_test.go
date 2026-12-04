@@ -60,7 +60,7 @@ func TestOutsideChangeThatDropsModsIsSaid(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		for _, it := range view.BuildNeeds(e.App, st, ps).Items {
+		for _, it := range checkedNeeds(t, e.App, st, ps).Items {
 			if strings.Contains(it.Title, "left the list") {
 				return &it
 			}

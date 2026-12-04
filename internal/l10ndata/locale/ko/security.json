@@ -49,6 +49,5 @@
   "%s uses the network": "%s은(는) 네트워크를 사용합니다",
   "%s uses the network when the game starts": "%s은(는) 게임이 시작될 때 네트워크를 사용합니다",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "게임이 실행하기 전에 파일에서 읽었습니다. 이렇게 하는 모드는 대부분 업데이트를 확인하거나 온라인 서비스를 사용합니다",
-  "blockchain lookups": "블록체인 조회",
-  "%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it": "%s 은(는) 무시할 수 없습니다: 이 Mod는 알려진 유해 목록에 있습니다(유해함이 확인됨). 비활성화하거나 제거하세요"
+  "blockchain lookups": "블록체인 조회"
 }

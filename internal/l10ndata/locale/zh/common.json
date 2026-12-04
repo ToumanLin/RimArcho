@@ -812,5 +812,12 @@
   "a Mod's own report": "Mod 自己的报告",
   "a known harmless line": "已知无害的消息",
   "how sure is this?": "有多可靠？",
-  " (made compatible by %s)": "（已由 %s 兼容）"
+  " (made compatible by %s)": "（已由 %s 兼容）",
+  "nothing ignored": "没有忽略的警告",
+  "warnings you ignore or hide on Can it run are listed here, to bring back": "在“能不能跑”里忽略或隐藏的警告会列在这里，可以随时恢复",
+  "%d ignored": "已忽略 %d 项",
+  "Can it run item": "“能不能跑”里的一项",
+  "load-order rule": "加载顺序规则",
+  "ignored %s": "%s 忽略",
+  "no longer reported": "已不再出现"
 }

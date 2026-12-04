@@ -74,6 +74,8 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	} else if c.RAMSeverity == "warning" || c.VRAMSeverity == "warning" {
 		it.Status = StatusWarn
 	}
+	// a hidden RAM warning does not hide a later VRAM one (dismissKey)
+	it.DismissKey = "ram:" + c.RAMSeverity + " vram:" + c.VRAMSeverity
 	if c.RAMSeverity == "warning" {
 		lines = append(lines, T("RAM is tight: closing other apps leaves more room."))
 	}
@@ -123,6 +125,7 @@ func RefreshMemory(a *app.App, st *app.LoadoutState, old *Needs) *Needs {
 	c := a.CachedMemoryAssessment(st)
 	n.Memory = &c
 	n.Items = append(n.Items, MemoryNeed(c, st.Plan.ID))
+	playersChoice(a, n.Items) // a severe shortage's I (16 §2.4)
 	sort.SliceStable(n.Items, func(i, j int) bool {
 		if n.Items[i].Section != n.Items[j].Section {
 			return n.Items[i].Section < n.Items[j].Section

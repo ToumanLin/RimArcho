@@ -3,6 +3,7 @@
 package store
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	_ "embed"
 	"errors"
@@ -248,6 +249,64 @@ func (s *Store) Meta(key string) string {
 func (s *Store) SetMeta(key, value string) error {
 	_, err := s.DB.Exec(`INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
 	return err
+}
+
+// UpdateMeta rewrites a meta value from its current one in one transaction, so two writers
+// (the window and the CLI) do not lose each other's change. The first statement writes, which
+// takes the write lock (waiting as busy_timeout says) before the value is read.
+func (s *Store) UpdateMeta(key string, f func(old string) (string, error)) error {
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`INSERT INTO meta(key, value) VALUES(?, '') ON CONFLICT(key) DO NOTHING`, key); err != nil {
+		return err
+	}
+	var old string
+	if err := tx.QueryRow(`SELECT value FROM meta WHERE key=?`, key).Scan(&old); err != nil {
+		return err
+	}
+	v, err := f(old)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE meta SET value=? WHERE key=?`, v, key); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// ChoicesStamp changes when the player ignores, hides, mutes or restores something (finding
+// ignores, hidden Can it run items, version mutes, rules): Can it run's cache keys include it,
+// as their database change counter is each connection's own (16 §2.4).
+func (s *Store) ChoicesStamp() string {
+	// the rows themselves, hashed: a count or a sum of ids misses an ignore renewed in place,
+	// an id reused after a delete, or one mute swapped for another (the tables are small)
+	h := sha256.New()
+	for _, q := range []string{
+		`SELECT environment_id, id, lineage_id, code, key, snapshot_id FROM finding_ignore ORDER BY id`,
+		`SELECT package_id, game_mm, '', '', '', '' FROM version_mute ORDER BY package_id, game_mm`,
+		`SELECT environment_id, id, kind, a_lineage, b_lineage, target FROM user_rule ORDER BY id`,
+	} {
+		rows, err := s.DB.Query(q)
+		if err != nil {
+			fmt.Fprintf(h, "error %v\x00", err)
+			continue
+		}
+		for rows.Next() {
+			var c [6]any
+			if err := rows.Scan(&c[0], &c[1], &c[2], &c[3], &c[4], &c[5]); err != nil {
+				fmt.Fprintf(h, "error %v\x00", err)
+				break
+			}
+			fmt.Fprintf(h, "%v\x00%v\x00%v\x00%v\x00%v\x00%v\x01", c[0], c[1], c[2], c[3], c[4], c[5])
+		}
+		rows.Close()
+		h.Write([]byte{2})
+	}
+	h.Write([]byte(s.Meta("needs.dismissed")))
+	return fmt.Sprintf("%x", h.Sum(nil)[:12])
 }
 
 // ChangeKey changes whenever the database content may have changed: this connection's

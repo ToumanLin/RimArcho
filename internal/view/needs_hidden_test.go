@@ -26,7 +26,7 @@ func TestHiddenModsNotCounted(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	hidden, other := 0, 0
 	for _, it := range n.Items {
 		if !it.Counted {

@@ -32,7 +32,7 @@ func TestPackLinksNeed(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return view.BuildNeeds(e.App, b.St, ps)
+		return checkedNeeds(t, e.App, b.St, ps)
 	}
 	n := build()
 	var it *view.Need
@@ -41,7 +41,7 @@ func TestPackLinksNeed(t *testing.T) {
 			it = &n.Items[i]
 		}
 	}
-	if it == nil || it.Section != view.SectionOf(view.GroupConfirm) || !it.Counted || len(it.Actions) != 1 || it.Actions[0].Kind != view.ActUnlinkPacks || it.Actions[0].Confirm != "" {
+	if it == nil || it.Section != view.SectionOf(view.GroupConfirm) || !it.Counted || len(it.Actions) != 2 || it.Actions[0].Kind != view.ActUnlinkPacks || it.Actions[0].Confirm != "" || it.Actions[1].Kind != view.ActIgnore {
 		t.Fatalf("item: %+v", it)
 	}
 	if view.PackLinksText(n) == "" || view.BreakCount(n) != 0 {
@@ -86,11 +86,11 @@ func TestModsDuplicateNeed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	kinds := map[string]string{}
 	for _, it := range n.Items {
 		if strings.HasPrefix(it.Title, "Mods/ holds") {
-			if it.Section != view.SectionStart || !it.Counted || len(it.Actions) != 2 {
+			if it.Section != view.SectionStart || !it.Counted || len(it.Actions) != 3 || it.Actions[2].Kind != view.ActIgnore {
 				t.Fatalf("item: %+v", it)
 			}
 			kinds[it.Title] = it.Actions[0].Kind

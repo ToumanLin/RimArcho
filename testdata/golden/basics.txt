@@ -23,7 +23,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     problems                                  problems: declarations, Defs, Patches, Harmony and the newest log
     problems show <p:ref>                     one problem with its evidence
     problems ignore <p:ref>                   ignore a problem until its mod changes
-    problems unignore <p:ref>                 stop ignoring a problem
+    problems unignore <p:ref|id>…             stop ignoring: a problem, or anything archo problems ignored lists (--all: all of it)
     files search <pattern>                    search the effective content of enabled mods
     source <ref>                              decompile a mod's assemblies into the Source library (ilspycmd)
     source search <pattern>                   search decompiled C# (uncached assemblies are decompiled first)
@@ -143,6 +143,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     plan sync <name> [<collection>]           catch a plan up with a collection it follows (one undoable edit; uses the network)
     functional <ref>                          mark a mod functional (interface, performance, framework, library, translation: nothing a save can show), so Play review leaves it out of never seen; --not marks it not functional, --clear lets detection decide (12 §3.3)
     category <ref> [<category>]               show a mod's category (worked out from its files: game, library, content, code, patches, translation, textures) and why; with a category, set it for all its copies; --clear gives it back to the automatic one (16 §2.5)
+    problems ignored                          everything ignored, hidden or muted, in every Game Config, newest first; restore with archo problems unignore <id>
     problems mute-version <mod>…              ignore version warnings for these packages in every list and game; survives updates
     problems unmute-version <mod>…            restore version warnings for these packages
     import rimsort                            import RimSort's notes, tags, colours and ignored warnings (as tags) from an instance's aux_metadata.db; repeatable

@@ -43,7 +43,7 @@ func TestNeedsSortMergeEndToEnd(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, b.St, ps)
+	n := checkedNeeds(t, e.App, b.St, ps)
 	var host *view.Need
 	for i := range n.Items {
 		it := &n.Items[i]

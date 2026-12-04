@@ -102,6 +102,12 @@ func RulesArgv(in RuleIn) []string {
 
 // IgnoreArgv maps ignore_problem to problems ignore / unignore.
 func IgnoreArgv(in IgnoreIn) []string {
+	if in.List {
+		return []string{"problems", "ignored"}
+	}
+	if in.Undo && in.Ref == "all" {
+		return []string{"problems", "unignore", "--all"}
+	}
 	if in.Undo {
 		return argv("problems", "unignore").pos(in.Ref).a
 	}
@@ -212,8 +218,9 @@ func first(refs []string) string {
 
 type IgnoreIn struct {
 	Env  string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Ref  string `json:"ref" jsonschema:"the problem: p:<hex> as printed by list_problems"`
+	Ref  string `json:"ref,omitempty" jsonschema:"the problem: p:<hex> as printed by list_problems; with undo, also an id from list=true (i:, d:, v:, r:), or all"`
 	Undo bool   `json:"undo,omitempty" jsonschema:"stop ignoring it (problems unignore)"`
+	List bool   `json:"list,omitempty" jsonschema:"list everything ignored, hidden or muted, with the ids undo takes (problems ignored)"`
 }
 
 type ScanIn struct {

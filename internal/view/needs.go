@@ -75,6 +75,8 @@ const (
 	ActTexClean        = "textures-clean" // Refs: delete the DDS RimArcho wrote (confirm first)
 	ActAddVersion      = "add-version"    // Refs[0]: the list's name, Refs[1]: a game version to allow (07 §1.6)
 	ActManageLists     = "manage-lists"   // the list management page (16 §2.17); Argv: the CLI's view of it
+	ActDismiss         = "dismiss"        // Refs: item IDs; hidden on Can it run until the item changes (16 §2.4)
+	ActUndismiss       = "undismiss"      // Refs: item IDs; shown and counted again
 	ActForgetRefused   = "forget-refused" // Refs: Workshop IDs whose refused resubscribe the player has seen
 )
 
@@ -138,6 +140,14 @@ type Need struct {
 	Evidence *Evidence `json:"evidence,omitempty"`
 	Actions  []Action  `json:"actions"`
 	Counted  bool      `json:"counted"` // in the top bar's number; false for the folded stale log
+	// Dismissed: the player dismissed it (ActDismiss, 16 §2.4): shown under worth knowing,
+	// not counted on the page; the launch's question and the row marks still have it.
+	Dismissed bool `json:"dismissed,omitempty"`
+	// DismissKey: what, besides its code, Mods, status and its actions' references, tells this
+	// item apart in no language (dismissKey); a change of it shows a dismissed item again.
+	DismissKey string `json:"-"`
+	// undo is the item's place before playersChoice dismissed it, to put it back.
+	undo *needPlace
 	// Logged: the last run showed it: a may-cause-errors item its errors moved to handle
 	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
@@ -425,12 +435,14 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 				n.Items[i].Section = SectionHint
 			}
 		}
+		offerChoice(&n.Items[i]) // before fill, which lets the item's problems go
 		names.fill(&n.Items[i])
 		identifyNeed(&n.Items[i])
 		n.Items[i].DataMod = dataMod(st, &n.Items[i])
 	}
 	n.Items = promoteLogged(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	mergeIntoSort(n.Items)
+	playersChoice(a, n.Items)
 	currentLinksFirst(n.Items, st.Ix.Env.GameRoot)
 	sort.SliceStable(n.Items, func(i, j int) bool {
 		if n.Items[i].Section != n.Items[j].Section {
@@ -499,8 +511,8 @@ func indexNeeds(n *Needs) {
 	// Count actionable problems; also retain uncounted corpus hints on rows (16 §5).
 	for _, it := range n.Items {
 		// (and what may cause errors: a Mod's row keeps its version or replacement mark)
-		if !it.Counted && it.Status != StatusHint && it.Section != SectionErrors {
-			continue
+		if !it.Counted && !it.Dismissed && it.Status != StatusHint && it.Section != SectionErrors {
+			continue // (a dismissed item keeps its row marks, 16 §2.4)
 		}
 		// Hidden mods are housekeeping, not something that stops the game: they are listed
 		// on the page but not counted in the sidebar's number (16 §2.1). The last run's
@@ -916,6 +928,8 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		if err = ignoreProblems(a, act); err != nil {
 			return "", err
 		}
+	case ActDismiss, ActUndismiss:
+		_, err = a.SetNeedsDismissed(act.Refs, act.Title, act.Kind == ActDismiss)
 	case ActVersionMute, ActVersionUnmute:
 		err = a.SetVersionMute(act.Refs, act.GameVersion, act.Kind == ActVersionMute)
 	case ActUnlinkPacks:
@@ -1216,8 +1230,16 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 	if defs != "" {
 		title += " (" + defs + ")"
 	}
+	// I: the player who plays the Mod fine stops the warning until the Mod changes (16 §2.4
+	// "Ignore and dismiss"; issue 48: a patch the Mod's author left broken, which no update
+	// of the player's fixes)
+	refs := make([]string, 0, len(problems))
+	for _, p := range problems {
+		refs = append(refs, p.Ref)
+	}
+	ignore := Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: refs, Problem: problems[0].Ref, Done: T("ignored until the mod changes")}
 	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + why, Why: why,
-		Actions: []Action{problemAction(problems[0].Ref)}, Mods: []string{finding.InstID(x)},
+		Actions: []Action{problemAction(problems[0].Ref), ignore}, Mods: []string{finding.InstID(x)},
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
@@ -1225,7 +1247,8 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 				n.Why = why + T("; the red error in the last run is this")
 			} else {
 				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
-				n.Why = T("it failed in the last run") + T("; ") + why
+				// the game skips the failed change (in a sequence, the rest of that sequence) and loads the rest of the Mod
+				n.Why = T("it failed in the last run") + T("; ") + why + T("; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning")
 			}
 			n.Text = title + T(": ") + n.Why
 			break

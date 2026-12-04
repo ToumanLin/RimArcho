@@ -245,6 +245,7 @@
   "a patch of %s for %s finds nothing": "патч %s для %s не находит, что менять",
   "%d patches of %s for %s find nothing": "патчей %[2]s для %[3]s, которые не находят, что менять: %[1]d",
   "; the red error in the last run is this": "; красная ошибка прошлого запуска — это она",
+  "; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning": "; игра пропускает это изменение и загружает остальной мод: если он играется нормально, это предупреждение можно отключить",
   "pictures or sounds are missing: it looks wrong, but plays": "нет картинок или звуков: выглядит неверно, но играть можно",
   "drawing errors: some things may look wrong": "ошибки отрисовки: что-то может выглядеть неверно",
   "it refers to things that are not there: that content is left out": "ссылается на то, чего нет: это содержимое пропущено",
@@ -624,5 +625,9 @@
   "%d more errors: the game log lists every error of the run": "ещё ошибок: %d; журнал игры показывает все ошибки запуска",
   "%s makes %s and %s work together": "%s позволяет использовать %s и %s вместе",
   "one of them says they do not work together, but %s requires or loads after both: it exists to make them work together. Nothing to do.": "один из них заявляет о несовместимости, но %s требует оба или загружается после обоих: он создан, чтобы они работали вместе. Ничего делать не нужно.",
-  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith и About.xml мода, который указывает оба"
+  "About.xml incompatibleWith, and the About.xml of the mod that names both": "About.xml incompatibleWith и About.xml мода, который указывает оба",
+  "hide it until it changes": "скрыть, пока не изменится",
+  "hidden until it changes": "скрыто; появится снова, когда изменится",
+  "show it again": "показать снова",
+  "shown again": "показано снова"
 }

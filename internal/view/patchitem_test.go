@@ -44,7 +44,7 @@ func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		n := view.BuildNeeds(e.App, ps.State, ps)
+		n := checkedNeeds(t, e.App, ps.State, ps)
 		id := ""
 		for _, m := range ps.State.Ix.Mods {
 			if m.PackageID == "tester.stale" {
@@ -108,7 +108,7 @@ func TestPatchesThatFindNothingFoldForManyMods(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, ps.State, ps)
+	n := checkedNeeds(t, e.App, ps.State, ps)
 	var items []view.Need
 	for _, it := range n.Items {
 		if it.Kind == "patch.no-match" {
@@ -154,7 +154,7 @@ func TestPatchTargetLoadedOnlyWithAnotherMod(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+	for _, it := range checkedNeeds(t, e.App, ps.State, ps).Items {
 		if strings.Contains(it.Text, "Prog") {
 			if !strings.Contains(it.Text, "part of Prog does not take effect without Props") || !strings.Contains(it.Why, "load only when Props is enabled") {
 				t.Fatalf("item: %q / %q", it.Text, it.Why)
@@ -202,7 +202,7 @@ file: %s
 	if err != nil {
 		t.Fatal(err)
 	}
-	n := view.BuildNeeds(e.App, ps.State, ps)
+	n := checkedNeeds(t, e.App, ps.State, ps)
 	for _, it := range n.Items {
 		if it.Kind != "patch.no-match" {
 			continue
@@ -214,4 +214,79 @@ file: %s
 		return
 	}
 	t.Fatalf("no patch item: %+v", n.Items)
+}
+
+// Issue 48: a patch inside PatchOperationFindMod whose target Mod is active, in the Mod's
+// 1.6/ folder, matches nothing, and the game logs it failing (BamStructure's
+// IdeologyPatch.xml, the same on 1.6 and 1.7: the Mod's own bug). The counted warning says
+// the game skips this change and loads the rest of the Mod and offers I, which ignores it until the Mod changes;
+// the ignore holds after the next analysis.
+func TestLoggedPatchFailureCanBeIgnored(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Lib"), testkit.Mod{PackageID: "tester.lib", Name: "Lib", Author: "Tester", Files: map[string]string{
+		"Defs/Lib.xml": "<Defs>\n  <ThingDef><defName>Lib_Station</defName></ThingDef>\n</Defs>\n"}})
+	patch := filepath.Join(mods, "Deco", "1.6", "Patches", "LibPatch.xml")
+	e.WriteMod(filepath.Join(mods, "Deco"), testkit.Mod{PackageID: "tester.deco", Name: "Deco", Author: "Tester", Files: map[string]string{
+		"1.6/Defs/Deco.xml": "<Defs>\n  <ThingDef><defName>Deco_Lamp</defName></ThingDef>\n</Defs>\n",
+		"1.6/Patches/LibPatch.xml": "<Patch>\n  <Operation Class=\"PatchOperationFindMod\">\n    <mods><li>Lib</li></mods>\n    <match Class=\"PatchOperationAdd\">\n" +
+			"      <xpath>Defs/ThingDef[defName=\"Lib_Station\"]/comps/li[@Class=\"CompProperties_Styling\"]/styles</xpath>\n      <value><li>Deco_Lamp</li></value>\n    </match>\n  </Operation>\n</Patch>\n"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.lib", "tester.deco")
+	os.Chtimes(e.ModsConfig, e.Now().Add(-time.Hour), e.Now().Add(-time.Hour))
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	e.RecordLaunch(e.Now().Add(-30 * time.Minute))
+	logPath := filepath.Join(e.UserData, "Player.log")
+	e.WriteFile(logPath, fmt.Sprintf("Mono path[0] = 'x'\nRimWorld 1.6.4633 rev1261\n\n"+
+		"[Deco] Patch operation Verse.PatchOperationFindMod(Lib) failed\nfile: %s\n\n", patch))
+	os.Chtimes(logPath, e.Now(), e.Now())
+	needs := func() *view.Needs {
+		t.Helper()
+		e.App.LazyLog, e.App.LogCacheOnly = false, false
+		ps, err := e.App.Problems(false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return checkedNeeds(t, e.App, ps.State, ps)
+	}
+	item := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			if n.Items[i].Kind == "patch.no-match" {
+				return &n.Items[i]
+			}
+		}
+		return nil
+	}
+	n := needs()
+	it := item(n)
+	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "it failed in the last run") ||
+		!strings.Contains(it.Why, "the game skips this change and loads the rest of the Mod") {
+		t.Fatalf("logged item: %+v", it)
+	}
+	var ignore *view.Action
+	for i := range it.Actions {
+		if it.Actions[i].Kind == view.ActIgnore {
+			ignore = &it.Actions[i]
+		}
+	}
+	if ignore == nil || ignore.Key != "I" || len(ignore.Refs) != 1 {
+		t.Fatalf("no ignore action: %+v", it.Actions)
+	}
+	if _, err := view.Do(e.App, *ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	if it := item(needs()); it != nil {
+		t.Fatalf("ignored item still shown: %+v", *it)
+	}
+	// the next check: the ignore holds while the Mod is unchanged
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	if it := item(needs()); it != nil {
+		t.Fatalf("ignore lost after the next analysis: %+v", *it)
+	}
 }

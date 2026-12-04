@@ -812,5 +812,12 @@
   "a Mod's own report": "собственный отчёт мода",
   "a known harmless line": "известная безвредная строка",
   "how sure is this?": "насколько это точно?",
-  " (made compatible by %s)": " (совместимы благодаря %s)"
+  " (made compatible by %s)": " (совместимы благодаря %s)",
+  "nothing ignored": "ничего не скрыто",
+  "warnings you ignore or hide on Can it run are listed here, to bring back": "предупреждения, скрытые или проигнорированные в «проверке запуска», собраны здесь, чтобы их можно было вернуть",
+  "%d ignored": "скрыто: %d",
+  "Can it run item": "пункт «проверки запуска»",
+  "load-order rule": "правило порядка загрузки",
+  "ignored %s": "скрыто %s",
+  "no longer reported": "больше не появляется"
 }

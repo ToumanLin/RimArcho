@@ -328,7 +328,7 @@ func (a *App) finishProblems(ps *ProblemSet, all []*finding.Finding, fromLog map
 				}
 			}
 		}
-		if g := ig[igKey{lin, f.Code, f.Key}]; g != nil && Ignorable(f.Code) { // an ignore of a known-bad Mod (1.1.8) hides nothing
+		if g := ig[igKey{lin, f.Code, f.Key}]; g != nil {
 			if g.SnapshotID == snap {
 				p.Ignored = true
 			} else {
@@ -416,10 +416,6 @@ func (a *App) IgnoreProblems(refs []string) ([]*Problem, error) {
 			err = unknownProblemRef(ref)
 			break
 		}
-		if !Ignorable(p.Code) {
-			err = &NotIgnorableError{Ref: ref, Code: p.Code}
-			break
-		}
 		row := &store.Ignore{Code: p.Code, Key: p.Key, CreatedAt: a.Now()}
 		if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
 			row.LineageID, row.SnapshotID = m.LineageID, m.SnapID
@@ -433,18 +429,6 @@ func (a *App) IgnoreProblems(refs []string) ([]*Problem, error) {
 		return nil, writeErr
 	}
 	return ignored, err
-}
-
-// Ignorable: a problem of this code can be ignored. A Mod on the known-bad list (05 §5.7)
-// cannot: others confirmed it is harmful, so it stays a problem until it is disabled or
-// removed (VM round 1.1.9 V1 bug 2).
-func Ignorable(code string) bool { return code != CodeSecurityKnownBad }
-
-// NotIgnorableError refuses to ignore a problem that cannot be (Ignorable).
-type NotIgnorableError struct{ Ref, Code string }
-
-func (e *NotIgnorableError) Error() string {
-	return e.Ref + " cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it"
 }
 
 // IgnoreProblem changes the ignore for a single ref.
@@ -474,6 +458,51 @@ func (a *App) IgnoreProblem(ref string, undo bool) (*Problem, error) {
 		return &result, err
 	}
 	return nil, unknownProblemRef(ref)
+}
+
+// PrepareUnignore resolves p: refs of ignored problems to stop ignoring, all before any
+// changes: an unknown ref is a RefError and nothing is done. The returned func applies it and
+// returns the problems it restored (a ref to a problem that was not ignored is not one).
+func (a *App) PrepareUnignore(refs []string) (func() ([]*Problem, error), error) {
+	if len(refs) == 0 {
+		return func() ([]*Problem, error) { return nil, nil }, nil
+	}
+	ps, err := a.Problems(false, nil)
+	if err != nil {
+		return nil, err
+	}
+	by := map[string]*Problem{}
+	for _, p := range ps.All() {
+		by[p.Ref] = p
+	}
+	var todo []*Problem
+	for _, ref := range refs {
+		p := by[ref]
+		if p == nil {
+			return nil, unknownProblemRef(ref)
+		}
+		todo = append(todo, p)
+	}
+	return func() ([]*Problem, error) {
+		var out []*Problem
+		for _, p := range todo {
+			lin := ""
+			if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
+				lin = m.LineageID
+			}
+			removed, err := a.Store.RemoveIgnore(ps.State.Ix.Env.ID, lin, p.Code, p.Key)
+			if err != nil {
+				return out, err
+			}
+			if !removed {
+				continue // it was not ignored: nothing restored
+			}
+			r := *p
+			r.Ignored = false
+			out = append(out, &r)
+		}
+		return out, nil
+	}, nil
 }
 
 func unknownProblemRef(ref string) error {

@@ -849,7 +849,7 @@ func (b *itemBuilder) planVersionItem() {
 		return
 	}
 	name, allowed := st.Plan.Name, app.FormatVersions(pv.Allowed)
-	b.add(Need{Group: GroupConfirm, Counted: true, Status: StatusWarn,
+	b.add(Need{Group: GroupConfirm, Counted: true, Status: StatusWarn, DismissKey: strings.Join(pv.Allowed, ","),
 		Text:     Tf("%s allows %s; the game now is %s", name, allowed, pv.Game),
 		Title:    Tf("%s allows %s; the game now is %s", name, allowed, pv.Game),
 		Why:      T("the list says which game versions it is for; add this one if you play it here. Launching is not stopped."),

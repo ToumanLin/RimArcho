@@ -49,6 +49,5 @@
   "%s uses the network": "%s 会联网",
   "%s uses the network when the game starts": "%s 在游戏启动时会联网",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "在游戏运行它之前从它的文件中读出；这样做的 Mod 大多是在检查更新或使用在线服务",
-  "blockchain lookups": "区块链查询",
-  "%s cannot be ignored: the Mod is on the known-bad list (others confirmed it is harmful); disable it or remove it": "%s 不能忽略：这个 Mod 在已知恶意列表上（已有人确认它有害）；请停用或移除它"
+  "blockchain lookups": "区块链查询"
 }

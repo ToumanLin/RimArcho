@@ -27,7 +27,9 @@ func init() {
 			{Name: "severity", Value: "<error|warning|info>"}, {Name: "all"}, {Name: "detail"}, {Name: "ignored"}, {Name: "include-muted", Help: "also list ignored version warnings and those community data confirms, marked"}, {Name: "no-analyze", Help: "do not rebuild a stale analysis"}, {Name: "min-severity", Value: "<error|warning|info>"}, gameVersionFlag}})
 	register(&Command{Name: "problems show", Args: "<p:ref>", Summary: "one problem with its evidence", MinArgs: 1, MaxArgs: 1, Run: problemShowCmd})
 	register(&Command{Name: "problems ignore", Args: "<p:ref>", Summary: "ignore a problem until its mod changes", MinArgs: 1, MaxArgs: 1, Run: problemIgnoreCmd})
-	register(&Command{Name: "problems unignore", Args: "<p:ref>", Summary: "stop ignoring a problem", MinArgs: 1, MaxArgs: 1, Run: problemUnignoreCmd})
+	register(&Command{Name: "problems unignore", Args: "<p:ref|id>…", Summary: "stop ignoring: a problem, or anything archo problems ignored lists (--all: all of it)", MinArgs: 0, MaxArgs: -1, Run: problemUnignoreCmd,
+		Flags: []Flag{{Name: "all", Help: "restore everything ignored, hidden or muted"}}})
+	register(&Command{Name: "problems ignored", Summary: "everything ignored, hidden or muted, in every Game Config, newest first; restore with archo problems unignore <id>", MinArgs: 0, MaxArgs: 0, Run: problemsIgnoredCmd})
 	register(&Command{Name: "problems mute-version", Args: "<mod>…", Summary: "ignore version warnings for these packages in every list and game; survives updates", MinArgs: 1, MaxArgs: -1, Run: problemMuteVersionCmd, Flags: []Flag{gameVersionFlag}})
 	register(&Command{Name: "problems unmute-version", Args: "<mod>…", Summary: "restore version warnings for these packages", MinArgs: 1, MaxArgs: -1, Run: problemUnmuteVersionCmd, Flags: []Flag{gameVersionFlag}})
 }
@@ -214,6 +216,9 @@ func problemsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		head = "ignored problems: " + severityCounts(counted)
 	}
 	d, root := render.New(head)
+	if a.Bool("ignored") {
+		alsoIgnored(c, root)
+	}
 	if len(ps.Muted) > 0 {
 		root.KV("ignored-version-warnings", fmt.Sprintf("%d version warnings (archo problems --include-muted --code version.unsupported)", len(ps.Muted)))
 	}
@@ -516,11 +521,75 @@ func problemIgnoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
 }
 
 func problemUnignoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	p, err := c.App.IgnoreProblem(a.Pos[0], true)
+	all := a.Bool("all")
+	if all == (len(a.Pos) > 0) {
+		return nil, &UsageError{Msg: "give p:<ref> or ids from archo problems ignored, or --all"}
+	}
+	// each argument a p:<ref> of the current Game Config or an id of the list; every one is
+	// checked before any is restored
+	var refs, ids []string
+	for _, x := range a.Pos {
+		if strings.HasPrefix(x, "p:") {
+			refs = append(refs, x)
+		} else {
+			ids = append(ids, x)
+		}
+	}
+	apply, err := c.App.PrepareUnignore(refs)
 	if err != nil {
 		return nil, err
 	}
-	d, _ := render.New("no longer ignored: " + p.Ref + " " + p.Code)
+	n := 0
+	if len(ids) > 0 || all {
+		if n, err = c.App.RestoreIgnored(ids, all); err != nil {
+			return nil, err
+		}
+	}
+	ps, err := apply()
+	if err != nil {
+		return nil, err
+	}
+	if len(refs) == 1 && len(ids) == 0 && !all {
+		if len(ps) == 0 {
+			d, _ := render.New("not ignored: " + refs[0])
+			return d, nil
+		}
+		d, _ := render.New("no longer ignored: " + ps[0].Ref + " " + ps[0].Code)
+		return d, nil
+	}
+	d, _ := render.New(fmt.Sprintf("restored %d", n+len(ps)))
+	return d, nil
+}
+
+// problemsIgnoredCmd lists Settings › ignored warnings (16 §2.14): every ignore, hidden item,
+// version mute and ignore rule, with the id that restores it.
+func problemsIgnoredCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	es, err := c.App.Ignored()
+	if err != nil {
+		return nil, err
+	}
+	d, root := render.New(fmt.Sprintf("ignored: %d", len(es)))
+	for _, e := range es {
+		when := "-"
+		if !e.At.IsZero() {
+			when = e.At.In(c.App.Loc).Format("2006-01-02 15:04")
+		}
+		line := e.ID + "  " + e.Kind
+		if e.Code != "" {
+			line += " " + e.Code
+		}
+		n := root.Add(line + "  " + when)
+		n.KV("game config", e.Env)
+		n.KV("mod", e.Mod)
+		n.KV("was", e.What)
+		if e.Gone {
+			n.KV("note", "no longer reported; the ignore waits in case it comes back")
+		}
+	}
+	if len(es) > 0 {
+		d.AddNext("archo problems unignore " + es[0].ID)
+		d.AddNext("archo problems unignore --all")
+	}
 	return d, nil
 }
 
@@ -759,4 +828,16 @@ func logExpandCmd(r *app.LogRun) string {
 		return "archo problems --code log --all"
 	}
 	return "archo problems --code log"
+}
+
+// alsoIgnored points problems --ignored at what it does not list: hidden items, version mutes
+// and ignore rules are not problems, and archo problems ignored has them all (16 §2.14).
+func alsoIgnored(c *Ctx, root *render.Node) {
+	es, err := c.App.IgnoredOthers()
+	if err != nil {
+		return
+	}
+	if other := len(es); other > 0 {
+		root.KV("also-ignored", fmt.Sprintf("%d hidden items, version mutes and ignore rules (archo problems ignored; restore: archo problems unignore <id>|--all)", other))
+	}
 }
