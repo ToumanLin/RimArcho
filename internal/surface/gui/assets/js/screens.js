@@ -2436,6 +2436,7 @@ function renderGroupRows(card, g, again, ids) {
       right.append(appearanceControl(it, () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
+      s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw
       if (it.note) {
         note.id = s.id + "-note";
         s.setAttribute("aria-describedby", note.id);

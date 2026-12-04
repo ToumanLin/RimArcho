@@ -7,6 +7,7 @@
 //      and on success confirms with the check icon what nothing else on screen shows.
 // Nothing here pretends an action succeeded: the check follows the reply, never the press.
 import { $, el, say, T } from "./state.js";
+import { setCallWatch } from "./api.js";
 import { icon } from "./icons.js";
 
 export const ECHO_MS = 120;
@@ -63,7 +64,8 @@ export function pending(buttons, text = "", confirm = false) {
       b.classList.add("working");
       hold(b, spin);
     }
-    if (text) say("busy", text);
+    // a status sentence of the work's own ("analyzing…") stays; an older outcome gives way
+    if (text && $("#status")?.dataset.kind !== "busy") say("busy", text);
   }, PENDING_MS);
   return (ok = false) => {
     clearTimeout(t);
@@ -80,14 +82,36 @@ export function pending(buttons, text = "", confirm = false) {
 
 // done shows the check in place of a button's content for DONE_MS: the result of an action
 // nothing else shows (a saved note, a vote, a setting). It follows the reply, never the press.
+// A page that redraws after the reply (Settings) replaces the button: the check moves to the
+// new one, found by the nearest ancestor with an id and the button's place in it.
 export function done(b) {
   clearTimeout(doneTimers.get(b));
-  const ok = el("span", "icon press-mark press-done"); ok.innerHTML = icon.ok;
-  ok.append(el("span", "vis-hidden", T("done")));
-  ok.setAttribute("role", "status");
-  hold(b, ok);
-  doneTimers.set(b, setTimeout(() => release(b), DONE_MS));
+  const mark = () => {
+    const ok = el("span", "icon press-mark press-done"); ok.innerHTML = icon.ok;
+    ok.append(el("span", "vis-hidden", T("done")));
+    ok.setAttribute("role", "status");
+    return ok;
+  };
+  hold(b, mark());
+  let left = DONE_MS;
+  const at = locate(b);
+  const tick = () => {
+    if ((left -= 100) <= 0) return release(b);
+    if (!b.isConnected && at) {
+      const now = find(at);
+      if (now && now !== b) { b = now; hold(b, mark()); }
+    }
+    doneTimers.set(b, setTimeout(tick, 100));
+  };
+  doneTimers.set(b, setTimeout(tick, 100));
 }
+function locate(b) {
+  const host = b.parentElement?.closest("[id]");
+  if (!host) return null;
+  const sel = b.tagName.toLowerCase() + (b.classList[0] ? "." + CSS.escape(b.classList[0]) : "");
+  return { id: host.id, sel, i: [...host.querySelectorAll(sel)].indexOf(b) };
+}
+const find = (at) => document.getElementById(at.id)?.querySelectorAll(at.sel)[at.i] || null;
 
 // busy runs work (a function returning a promise) for button: one at a time, pending while it
 // runs. A repeat while it runs gets the same promise, so the action is asked for once. A failure
@@ -158,10 +182,45 @@ export function echo(b) {
   setTimeout(() => b.classList.remove("key-press"), ECHO_MS);
 }
 
-// wirePress: the key echo for every page and the repeat guard for pending buttons. Both listen
-// in the capture phase, before any page's own handler, so the button is found before its
-// action redraws it; a button the action replaced echoes in its new copy.
+// ---- the press being handled: every service call made for it marks its button pending ----
+
+// pressing: the button whose click (or echoed key) is being handled, from the capture phase to
+// the end of that task; calls the handler makes before then, its own awaited continuations
+// included, are the button's. A call made later (after a confirmation, a timer) goes through
+// busy() at its call site (TestUIPressFeedback).
+let pressing = null;
+const NOT_PENDING = [
+  // navigation and views: the page or its loading card answers, not the button
+  "#side *", "#crumbs *", ".seg button", "[role=tab]", "[role=row]", "[role=treeitem]", "[aria-expanded]", "summary",
+  // controls with a progress of their own, and copies (fields.js copy checks them itself)
+  "[aria-busy]", "[data-own-progress]", "[data-own-progress] *", ".address-copy", "#hints-help",
+].join(", ");
+export function pressable(b) {
+  return !!b && b.matches?.("button, [role=button], [role=menuitem], [role=menuitemcheckbox]") && !b.matches(NOT_PENDING) && !b.disabled;
+}
+function pressStart(b) {
+  pressing = pressable(b) ? b : null;
+  if (pressing) setTimeout(() => { if (pressing === b) pressing = null; }, 0);
+}
+// watch: the api.js hook. A call during a press marks the pressed button pending, with its
+// label and "…" in the status line after 180 ms, unless it is already waiting.
+const watch = (method, p) => {
+  const b = pressing;
+  if (!b || !b.isConnected || b.dataset.pending != null || !p || typeof p.then !== "function") return p;
+  // a handler that marked its button busy itself (launch's starting, analyze) shows its own progress
+  if (b.getAttribute("aria-busy") === "true") return p;
+  const end = pending([b], label(b) ? label(b) + "…" : "", b.dataset.confirm != null);
+  p.then((r) => end(r !== false), () => end(false));
+  return p;
+};
+
+// wirePress: the key echo for every page, the press that service calls belong to, and the
+// repeat guard for pending buttons. They listen in the capture phase, before any page's own
+// handler, so the button is found before its action redraws it; a button the action replaced
+// echoes in its new copy.
 export function wirePress() {
+  setCallWatch(watch);
+  addEventListener("click", (e) => pressStart(e.target.closest?.("button, [role=button], [role=menuitem], [role=menuitemcheckbox]")), true);
   addEventListener("keydown", (e) => {
     if (e.isComposing || e.repeat) return;
     const a = document.activeElement;
@@ -173,6 +232,7 @@ export function wirePress() {
     if (!b) return;
     const at = b.dataset.cmd || b.dataset.envWrite || "";
     echo(b);
+    pressStart(b);
     setTimeout(() => { if (!b.isConnected) echo(keyButton(name) || (at && document.querySelector(`[data-cmd="${at}"], [data-env-write="${at}"]`))); }, 0);
   }, true);
   // a pending button takes no second press: the reply to the first is on its way
