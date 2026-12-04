@@ -81,7 +81,7 @@ Part of the [pre-release VM tests](../release-vm-tests.md): everything this run 
 
 ## S15 SteamCMD with a real account
 
-**Setup:** Managed SteamCMD, the test account with Steam Guard, the guest's Chinese IME on. Signing SteamCMD in with the account signs its Steam client out everywhere (Session Replaced): start only when the other VMs no longer need Steam signed in, then restart Steam in every guest.
+**Setup:** Managed SteamCMD, the test account with Steam Guard, the guest's Chinese IME on. Signing SteamCMD in does not sign the account out on other machines (only a game started while the account is in a game elsewhere does); this guest's own Steam client may log off (`Session Replaced`): restart it afterwards if a later step needs it.
 
 | Added | Row (specification) | How to test in the VM | Checks already done |
 | --- | --- | --- | --- |
