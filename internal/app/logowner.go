@@ -49,15 +49,17 @@ func waylithHeaderData(header []byte) (data string, ok bool) {
 	return filepath.Clean(strings.TrimSpace(v)), true
 }
 
-// waylithHeaderBlock is a Waylith log's startup header: the lines after `=== Waylith log ===`
-// (within the first 50 lines, 06 §1) up to the first blank line; nil for any other log. A
+// waylithHeaderBlock is a Waylith log's startup header: the lines after the first
+// `=== Waylith log ===` up to the first blank line; nil for any other log. A
 // line a Mod logs later, or a 1.6 log, never counts as the header (`Command:` included).
 func waylithHeaderBlock(b []byte) []byte {
 	if monoGamePath.Match(b) { // a Unity (1.6) log, whatever its Mods write
 		return nil
 	}
 	lines := strings.Split(string(b), "\n")
-	for i := 0; i < len(lines) && i < 50; i++ {
+	// Anywhere in the head read (logHeader, 64 KiB): a log HugsLib uploaded has its own
+	// lines first, so the banner can be far below line 50 (06 §1, §4).
+	for i := 0; i < len(lines); i++ {
 		if !strings.HasPrefix(lines[i], "=== Waylith log ===") {
 			continue
 		}
@@ -189,8 +191,8 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 				return true, nil
 			}
 		} else {
-			if e := a.envWithGame(root); e != nil {
-				return false, fmt.Errorf("log belongs to Game Config %s", e.Name)
+			if owners := a.envsWithGame(root, usesData); len(owners) > 0 {
+				return false, a.belongsTo(owners, path)
 			}
 			// A game folder no environment has (a log someone sent, a corpus log, or this
 			// game before it moved): unknown owner, not another environment's. It can be read
@@ -283,16 +285,33 @@ func waylithLogFile(path string) bool {
 
 // envWithGame is the registered environment whose game folder is root (nil: none).
 func (a *App) envWithGame(root string) *env.Environment {
+	if es := a.envsWithGame(root, nil); len(es) > 0 {
+		return es[0]
+	}
+	return nil
+}
+
+// envsWithGame are the registered environments whose game folder is root. With usesData,
+// those on the data folder the log's header names; when none is, all of them (the log is
+// still that game's, of a data folder no Game Config has).
+func (a *App) envsWithGame(root string, usesData func(*env.Environment) bool) []*env.Environment {
 	es, err := a.Store.Envs()
 	if err != nil {
 		return nil
 	}
+	var on, data []*env.Environment
 	for _, e := range es {
 		if sameGameRoot(root, e.GameRoot) {
-			return e
+			on = append(on, e)
+			if usesData != nil && usesData(e) {
+				data = append(data, e)
+			}
 		}
 	}
-	return nil
+	if len(data) > 0 {
+		return data
+	}
+	return on
 }
 
 // UnregisteredLogGame is the game folder a log's startup header names when it is neither
