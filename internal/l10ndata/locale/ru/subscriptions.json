@@ -316,6 +316,7 @@
   "Steam refused to subscribe to %s again": "Steam отказался снова подписаться на %s",
   "dismissed": "пункт скрыт",
   "%s: left out, %s does not apply to it": "%s: пропущен, действие «%s» к нему неприменимо",
+  "%s, its %s copy: left out, %s does not apply to it": "%s, копия «%s»: пропущена, действие «%s» к ней неприменимо",
   "not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead": "нельзя переместить в корзину: %s — подписанный загружаемый мод; отпишитесь от него в Steam",
   "not trashable: %s is in src:%s; RimArcho only moves copies in registered Mods/, SteamCMD or extra folders, and hidden or unsubscribed workshop folders, to the recycle bin": "нельзя переместить в корзину: %s находится в src:%s; RimArcho перемещает в корзину только копии из зарегистрированных папок Mods/, SteamCMD и дополнительных папок, а также скрытые или отписанные папки Мастерской",
   "not trashable: %s is a link %s made to %s, not a folder; RimArcho does not delete other tools' links: remove it in %s, or delete the link itself in its folder (its target stays)": "нельзя переместить в корзину: %s — ссылка, созданная %s на %s, а не папка; RimArcho не удаляет ссылки других программ: уберите её в %s или удалите саму ссылку в её папке (цель останется)",

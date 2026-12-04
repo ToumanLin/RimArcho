@@ -316,6 +316,7 @@
   "Steam refused to subscribe to %s again": "Steam が %s の再購読を拒否しました",
   "dismissed": "この項目を閉じました",
   "%s: left out, %s does not apply to it": "%s：%s の対象外のため除外",
+  "%s, its %s copy: left out, %s does not apply to it": "%s の %s のコピー：%s の対象外のため除外",
   "not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead": "ごみ箱に移せません：%s は購読中で読み込める Mod です。Steam で購読を解除してください",
   "not trashable: %s is in src:%s; RimArcho only moves copies in registered Mods/, SteamCMD or extra folders, and hidden or unsubscribed workshop folders, to the recycle bin": "ごみ箱に移せません：%s は src:%s にあります。RimArcho がごみ箱に移すのは、登録済みの Mods/・SteamCMD・追加フォルダ内のコピーと、非表示または購読解除済みのワークショップフォルダだけです",
   "not trashable: %s is a link %s made to %s, not a folder; RimArcho does not delete other tools' links: remove it in %s, or delete the link itself in its folder (its target stays)": "ごみ箱に移せません：%s は %s が作った %s へのリンクで、フォルダではありません。RimArcho は他のツールのリンクを削除しません：%s で外すか、リンク自体をそのフォルダで削除してください（リンク先は残ります）",

@@ -329,7 +329,7 @@ func (a *App) resubscribe(op *WorkshopOp, b BatchCalls) (*WorkshopOp, error) {
 				}
 			}
 		}
-		a.recordRefusals(op)
+		a.recordRefusals(op, add)
 	}
 
 	var download []string

@@ -55,3 +55,14 @@ func TestResubscribeAndTrashReasonsZh(t *testing.T) {
 		}
 	}
 }
+
+// A joined reason whose last part is a whole-line format is split first: each part is
+// translated, not the whole taken as one name. Not parallel: it sets the interface language.
+func TestJoinedReasonSplitBeforeWholeLine(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("zh")
+	got := view.Text("the Steam client is offline; Gone Mod is no longer on disk")
+	if strings.Contains(got, "offline") || strings.Contains(got, "no longer") || !strings.Contains(got, "Gone Mod") {
+		t.Fatalf("zh: %q", got)
+	}
+}

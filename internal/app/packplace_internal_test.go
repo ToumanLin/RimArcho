@@ -43,7 +43,7 @@ func TestPlacePackWaitsForAHeldFile(t *testing.T) {
 		time.Sleep(300 * time.Millisecond)
 		f.Close()
 	}()
-	if err := placePack(from, to); err != nil {
+	if err := (&App{}).placePack(from, to); err != nil {
 		t.Fatalf("not moved once the file was let go: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(to, "pack.json")); err != nil {
@@ -52,7 +52,7 @@ func TestPlacePackWaitsForAHeldFile(t *testing.T) {
 
 	from, to, f = heldPack(t)
 	defer f.Close()
-	err := placePack(from, to)
+	err := (&App{}).placePack(from, to)
 	var placed *PackPlaceError
 	if !errors.As(err, &placed) || placed.Dir != to || !errors.Is(err, fs.ErrPermission) || err.Error() != "could not move the new pack into "+to+": another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment" {
 		t.Fatalf("held for good: %v", err)

@@ -1028,15 +1028,24 @@ async function run(code, copies, among = copies) {
 }
 
 // leftOut: the selected copies an op does not apply to, named in its confirmation, never
-// left out without a word (VM round 1.1.9 V3: a resubscribe of a mixed selection).
+// left out without a word (VM round 1.1.9 V3: a resubscribe of a mixed selection). A Mod
+// none of whose copies the op takes is one line by its name; a Mod it takes another copy of
+// names the copy by its source, so the line does not read as the whole Mod left out.
 function leftOut(copies, among, label) {
-  const sel = among;
-  if (sel.length <= copies.length) return [];
+  if (among.length <= copies.length) return [];
   const has = new Set(copies.map((i) => i.ref));
-  // a Mod's copies left out together are one line
-  const names = [...new Set(sel.filter((i) => !has.has(i.ref)).map((i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref))?.name || i.label || i.ref))];
-  const out = names.slice(0, 5).map((n) => Tf("%s: left out, %s does not apply to it", n, label));
-  if (names.length > 5) out.push(Tf("and %d more", names.length - 5));
+  const rowOf = (i) => (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
+  const lines = [];
+  for (const i of among) {
+    if (has.has(i.ref)) continue;
+    const r = rowOf(i);
+    const name = r?.name || i.label || i.ref;
+    const taken = r && r.insts.some((x) => has.has(x.ref));
+    const line = taken ? Tf("%s, its %s copy: left out, %s does not apply to it", name, i.label, label) : Tf("%s: left out, %s does not apply to it", name, label);
+    if (!lines.includes(line)) lines.push(line);
+  }
+  const out = lines.slice(0, 5);
+  if (lines.length > 5) out.push(Tf("and %d more", lines.length - 5));
   return out;
 }
 

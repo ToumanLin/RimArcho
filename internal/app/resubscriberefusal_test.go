@@ -216,3 +216,65 @@ func TestResubscribeSkipsKnownDenied(t *testing.T) {
 		t.Fatalf("CLI dry run:\n%s", out)
 	}
 }
+
+// An item whose unsubscribe Steam refused (15) was never unsubscribed: it keeps its copy and
+// its plain result, and is no "refused to subscribe again" in the task or in Can it run
+// (review of VM round 1.1.9 V3).
+func TestResubscribeUnsubscribeRefusedIsNoRefusal(t *testing.T) {
+	t.Parallel()
+	e, calls := refusalFixture(t, "ok")
+	sub := e.App.SteamWorker
+	e.App.SteamWorker = func(dir string, args []string) (string, error) {
+		if args[0] != steamworks.Unsubscribe {
+			return sub(dir, args)
+		}
+		*calls = append(*calls, append([]string{dir}, args...))
+		var out []string
+		for _, id := range args[1:] {
+			if id == "8100" {
+				out = append(out, steamworks.ItemLine(8100, "failed:15", steamworks.ItemSubscribed|steamworks.ItemInstalled))
+			} else {
+				out = append(out, steamworks.ItemLine(8200, "ok", 0))
+			}
+		}
+		return strings.Join(append(out, steamworks.DoneLine(args[0], len(args)-1)), "\n"), nil
+	}
+	op, why := resubscribeBoth(t, e)
+	if op.Items[0].Result != "failed:15" || op.Items[0].Reason != "" || strings.Contains(why[0], "refused to subscribe") || op.Items[1].Result != "ok" {
+		t.Fatalf("items %+v, task %q", op.Items, why[0])
+	}
+	scanNow(t, e)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r := e.App.RefusedResubscribes(st); len(r) != 0 {
+		t.Fatalf("recorded as refused: %+v", r)
+	}
+	for _, n := range canItRun(t, e) {
+		if strings.Contains(n.Title, "Gone") {
+			t.Fatalf("Can it run: %+v", n)
+		}
+	}
+}
+
+// A refusal the player never dismissed leaves Can it run after 30 days.
+func TestRefusedResubscribeExpires(t *testing.T) {
+	t.Parallel()
+	e, _ := refusalFixture(t, "failed:15")
+	resubscribeBoth(t, e)
+	scanNow(t, e)
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := e.App.Now()
+	e.App.Now = func() time.Time { return now.Add(29 * 24 * time.Hour) }
+	if r := e.App.RefusedResubscribes(st); len(r) != 1 {
+		t.Fatalf("day 29: %+v", r)
+	}
+	e.App.Now = func() time.Time { return now.Add(31 * 24 * time.Hour) }
+	if r := e.App.RefusedResubscribes(st); len(r) != 0 {
+		t.Fatalf("day 31: %+v", r)
+	}
+}

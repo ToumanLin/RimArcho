@@ -673,7 +673,7 @@ func (a *App) extractPackArchive(ar *packArchive, update bool) (*PackMatch, erro
 			return nil, err
 		}
 		up.Applied = true
-	} else if err := placePack(tmp, dir); err != nil {
+	} else if err := a.placePack(tmp, dir); err != nil {
 		return nil, err
 	}
 	e, _ := a.Env() // importing on a new installation can precede choosing a game

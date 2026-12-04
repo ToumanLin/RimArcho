@@ -602,7 +602,7 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 			os.RemoveAll(tmp)
 			return nil, err
 		}
-	} else if err := placePack(tmp, r.Dir); err != nil {
+	} else if err := a.placePack(tmp, r.Dir); err != nil {
 		os.RemoveAll(tmp)
 		return nil, err
 	}
@@ -1396,10 +1396,12 @@ func (e *PackPlaceError) Error() string { return fmt.Sprintf(packPlaceDenied, e.
 func (e *PackPlaceError) Unwrap() error { return e.Err }
 
 // placePack moves a pack's extracted folder to its place, through renameSettled.
-func placePack(from, to string) error {
-	err := renameSettled(from, to)
+func (a *App) placePack(from, to string) error { return packPlaced(to, a.renameSettled(from, to)) }
+
+// packPlaced words a lasting denial of moving something into pack folder dir.
+func packPlaced(dir string, err error) error {
 	if errors.Is(err, fs.ErrPermission) {
-		return &PackPlaceError{Dir: to, Err: err}
+		return &PackPlaceError{Dir: dir, Err: err}
 	}
 	return err
 }
@@ -1407,14 +1409,18 @@ func placePack(from, to string) error {
 // renameSettled renames a freshly written folder. On Windows a virus scanner or the search
 // indexer can still hold one of its new files for a moment, and the rename is then denied;
 // it is tried again for up to 3 s before the error counts (VM round 2026-11-18).
-func renameSettled(from, to string) error {
-	err := os.Rename(from, to)
+func (a *App) renameSettled(from, to string) error {
+	rename := os.Rename
+	if a.RenameFunc != nil {
+		rename = a.RenameFunc
+	}
+	err := rename(from, to)
 	for i := 0; err != nil && runtime.GOOS == "windows" && i < 30; i++ {
 		if _, statErr := os.Stat(to); statErr == nil {
 			break // the target exists: waiting does not help
 		}
 		time.Sleep(100 * time.Millisecond)
-		err = os.Rename(from, to)
+		err = rename(from, to)
 	}
 	return err
 }

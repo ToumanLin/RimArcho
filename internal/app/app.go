@@ -139,6 +139,9 @@ type App struct {
 	TestGameStart func(*exec.Cmd) error
 	// TrashFunc moves a folder to the recycle bin; nil means source.Trash (tests replace it).
 	TrashFunc func(path string) error
+	// RenameFunc renames a pack folder or file into place; nil means os.Rename (tests replace
+	// it to stand for a file another program holds).
+	RenameFunc func(from, to string) error
 	// Ops is the operation log (13 §1.3); nil records nothing (a bare App in tests).
 	Ops *oplog.Log
 	// SameVolume says whether a folder can be renamed from one path to another (MoveDirectory);

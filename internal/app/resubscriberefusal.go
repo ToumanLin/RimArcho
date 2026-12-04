@@ -3,9 +3,11 @@ package app
 import (
 	"encoding/json"
 	"errors"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/identity"
@@ -25,6 +27,9 @@ const (
 	// resubscribeDeniedWindow: how far back Steam's Workshop log is read for a denied download
 	// before a resubscribe (the latest answer for the item counts).
 	resubscribeDeniedWindow = 30 * 24 * time.Hour
+
+	// refusedKept: how long Can it run shows a refusal the player has not dismissed.
+	refusedKept = 30 * 24 * time.Hour
 
 	refusedHead     = "Steam refused to subscribe again"
 	notAgainHead    = "Steam did not subscribe it again" // a refusal a retry may change (offline, limits)
@@ -68,12 +73,16 @@ func (a *App) skipKnownDenied(op *WorkshopOp) {
 }
 
 // recordRefusals words each failed subscribe answer, and moves the refused items from the
-// "cut short" record to the refused one.
-func (a *App) recordRefusals(op *WorkshopOp) {
+// "cut short" record to the refused one. Only the items sent to subscribe (sent) count: one
+// whose unsubscribe failed keeps its copy and its plain result.
+func (a *App) recordRefusals(op *WorkshopOp, sent []string) {
 	refused := map[string]RefusedResubscribe{}
 	var ids []string
 	for k := range op.Items {
 		it := &op.Items[k]
+		if !slices.Contains(sent, it.WorkshopID) {
+			continue
+		}
 		code, final := refusedResult(it.Result)
 		if code == 0 {
 			continue
@@ -98,6 +107,8 @@ func (a *App) recordRefusals(op *WorkshopOp) {
 		return
 	}
 	a.settleResubscribePending(ids)
+	refusedMu.Lock()
+	defer refusedMu.Unlock()
 	m := a.readRefused()
 	for id, r := range refused {
 		m[id] = r
@@ -119,13 +130,17 @@ func resubscribeFailure(it WorkshopItem) error {
 	return errors.New("Steam did not confirm it (" + it.Result + ")")
 }
 
+// refusedMu serializes the read-modify-write of the refused record (a resubscribe finishing
+// while the player dismisses another item).
+var refusedMu sync.Mutex
+
 // RefusedResubscribe is an item Steam would not subscribe again after a resubscribe.
 type RefusedResubscribe struct {
 	WorkshopID string `json:"workshopId"`
 	Name       string `json:"name"`
 	Reason     string `json:"reason"`             // the refusal in words, and where the old copy went
 	Recycled   bool   `json:"recycled,omitempty"` // the old copy is in the recycle bin
-	At         int64  `json:"at"`
+	At         int64  `json:"at"`                 // when, Unix seconds: shown for 30 days (refusedKept)
 }
 
 func (a *App) readRefused() map[string]RefusedResubscribe {
@@ -150,6 +165,8 @@ func (a *App) writeRefused(m map[string]RefusedResubscribe) error {
 
 // settleRefused forgets refused items: subscribed since, or the player dismissed them.
 func (a *App) settleRefused(ids []string) error {
+	refusedMu.Lock()
+	defer refusedMu.Unlock()
 	m := a.readRefused()
 	n := len(m)
 	for _, id := range ids {
@@ -164,12 +181,18 @@ func (a *App) settleRefused(ids []string) error {
 // ForgetRefusedResubscribe dismisses refused items from Can it run (the player has seen it).
 func (a *App) ForgetRefusedResubscribe(ids ...string) error { return a.settleRefused(ids) }
 
-// RefusedResubscribes lists the items Steam refused to subscribe again, leaving out those
-// back since in another way (a live, non-residue Workshop copy).
+// RefusedResubscribes lists the items Steam refused to subscribe again in the last 30 days,
+// leaving out those back since in another way (a live, non-residue Workshop copy).
 func (a *App) RefusedResubscribes(st *LoadoutState) []RefusedResubscribe {
 	m := a.readRefused()
 	if len(m) == 0 {
 		return nil
+	}
+	old := a.Now().Add(-refusedKept).Unix()
+	for id, r := range m {
+		if r.At < old {
+			delete(m, id)
+		}
 	}
 	if st != nil && st.Ix != nil {
 		for _, mod := range st.Ix.Mods {

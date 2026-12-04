@@ -1,8 +1,14 @@
 package view
 
+import (
+	"regexp"
+	"strings"
+)
+
 // A background task's failure reason, Can it run's refused resubscribe and a pack that could
 // not be put in place, in the interface language (VM round 1.1.9 V3): whole lines, with
-// names and paths kept verbatim.
+// names and paths kept verbatim. Their names and paths hold no "; " or line break, so a
+// joined reason ("…; Gone is no longer on disk") is split first and each part translated.
 func init() {
 	for _, key := range []string{
 		"not trashable: %s is a subscribed, loadable mod; unsubscribe it in Steam instead",
@@ -13,6 +19,9 @@ func init() {
 		"Steam refused to subscribe to %s again",
 		"could not move the new pack into %s: another program (often an antivirus or the search indexer) still holds a file in it; try again in a moment",
 	} {
-		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
+		f := interfaceFormatFor(key)
+		f.re = regexp.MustCompile(strings.ReplaceAll(f.re.String(), "(.+?)", `([^;
+]+?)`))
+		interfaceFormats = append(interfaceFormats, f)
 	}
 }
