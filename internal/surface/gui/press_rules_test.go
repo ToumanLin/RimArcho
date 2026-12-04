@@ -272,6 +272,13 @@ func pressScriptProblems(scripts map[string]string) []string {
 		files = append(files, f)
 	}
 	sort.Strings(files)
+	// press.js' waiting marker is its own: a page's data-* of that name turned every click of
+	// Settings' task buttons off (1.1.9 VM round, when the marker was data-pending)
+	for _, f := range files {
+		if f != "press.js" && regexp.MustCompile(`\bpressWait\b|data-press-wait`).MatchString(scripts[f]) {
+			problems = append(problems, f+": only press.js sets or reads its waiting marker (data-press-wait): a page's own attribute of that name blocks the button's clicks (16 §3.1 rule 9)")
+		}
+	}
 	for _, f := range files {
 		s := scripts[f]
 		for _, loc := range pressHandlers(s) {
@@ -367,6 +374,10 @@ func TestUIPressFeedbackDetection(t *testing.T) {
 	late["y.js"] = "const tool = (x) => x;\nconst b = btn(T(\"go\"), \"g\", async () => { await ask(); await api.Delete(id); });"
 	if got := strings.Join(pressScriptProblems(late), "\n"); !strings.Contains(got, "y.js:2") {
 		t.Fatalf("a handler given to a button helper counts too: %s", got)
+	}
+	late["y.js"] = `b.dataset.pressWait = a.pending;`
+	if got := strings.Join(pressScriptProblems(late), "\n"); !strings.Contains(got, "y.js: only press.js") {
+		t.Fatalf("a page using press.js' waiting marker must be named: %s", got)
 	}
 	if got := strings.Join(pressScriptProblems(map[string]string{}), "\n"); !strings.Contains(got, "callWatch") || !strings.Contains(got, "wirePress()") {
 		t.Fatalf("an unwired hook must be named: %s", got)

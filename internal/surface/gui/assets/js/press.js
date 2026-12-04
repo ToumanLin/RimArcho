@@ -58,14 +58,15 @@ function release(b) {
 }
 const doneTimers = new WeakMap();
 
-// pending marks buttons as waiting for a reply (layer 3). At once: aria-busy, and the window
-// ignores their clicks (wirePress). After PENDING_MS: the spinner in place of the content and,
+// pending marks buttons as waiting for a reply (layer 3). At once: aria-busy and data-press-wait,
+// press.js's own marker (a page's data-* of the same name must never turn its clicks off), and
+// the window ignores their clicks (wirePress). After PENDING_MS: the spinner in place of the content and,
 // when text is given, the status line's "…". It returns end(ok): ok with confirm shows the check.
 export function pending(buttons, text = "", confirm = false) {
   // a control with a progress of its own (launch's "starting…", check again while a check
   // runs) keeps it: no spinner over it, and its handler blocks repeats itself
   const bs = buttons.filter((b) => b && !b.matches?.(OWN_PROGRESS));
-  for (const b of bs) { b.setAttribute("aria-busy", "true"); b.dataset.pending = ""; }
+  for (const b of bs) { b.setAttribute("aria-busy", "true"); b.dataset.pressWait = ""; }
   let shown = false;
   const t = setTimeout(() => {
     shown = true;
@@ -82,7 +83,7 @@ export function pending(buttons, text = "", confirm = false) {
   return (ok = false) => {
     clearTimeout(t);
     for (const b of bs) {
-      b.removeAttribute("aria-busy"); delete b.dataset.pending;
+      b.removeAttribute("aria-busy"); delete b.dataset.pressWait;
       b.classList.remove("working");
       if (ok && confirm && b.isConnected) done(b); else if (b.querySelector(":scope > .press-spin")) release(b);
     }
@@ -209,7 +210,7 @@ export function echo(b) {
 // included, are the button's. A call made later (after a confirmation, a timer) goes through
 // busy() at its call site (TestUIPressFeedback).
 let pressing = null;
-const OWN_PROGRESS = "[data-own-progress], [data-own-progress] *, [aria-busy=true]:not([data-pending])";
+const OWN_PROGRESS = "[data-own-progress], [data-own-progress] *, [aria-busy=true]:not([data-press-wait])";
 const NOT_PENDING = [
   // navigation and views: the page or its loading card answers, not the button
   "#side *", "#crumbs *", ".seg button", "[role=tab]", "[role=row]", "[role=treeitem]", "[aria-expanded]", "summary",
@@ -227,7 +228,7 @@ function pressStart(b) {
 // label and "…" in the status line after 180 ms, unless it is already waiting.
 const watch = (method, p) => {
   const b = pressing;
-  if (!b || !b.isConnected || b.dataset.pending != null || !p || typeof p.then !== "function") return p;
+  if (!b || !b.isConnected || b.dataset.pressWait != null || !p || typeof p.then !== "function") return p;
   // a handler that marked its button busy itself (launch's starting, analyze) shows its own progress
   if (b.getAttribute("aria-busy") === "true") return p;
   const end = pending([b], label(b) ? label(b) + "…" : "", b.dataset.confirm != null);
@@ -255,7 +256,7 @@ export function wirePress() {
     // a focused button's own enter / space (native activation; space also sets :active)
     if (e.key === "Enter" && a?.matches?.("button, [role=button], [role=menuitem]") && !e.ctrlKey && !e.altKey) {
       // waiting for its reply: enter asks nothing again and shows no press
-      if (a.dataset.pending != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+      if (a.dataset.pressWait != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
       return echo(a);
     }
     if (a?.matches?.("input, textarea, select, [contenteditable=true]") && !(e.ctrlKey || e.metaKey)) return;
@@ -263,7 +264,7 @@ export function wirePress() {
     const b = keyButton(name);
     if (!b) return;
     // its action is on its way: the key does not ask again (a second save on w), and no echo
-    if (b.dataset.pending != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
+    if (b.dataset.pressWait != null) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     const at = b.dataset.cmd || b.dataset.envWrite || "";
     echo(b);
     pressStart(b);
@@ -271,7 +272,7 @@ export function wirePress() {
   }, true);
   // a pending button takes no second press: the reply to the first is on its way
   addEventListener("click", (e) => {
-    const b = e.target.closest?.("[data-pending]");
+    const b = e.target.closest?.("[data-press-wait]");
     if (b) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
 }

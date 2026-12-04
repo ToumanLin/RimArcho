@@ -329,7 +329,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :root { --press-tint: rgba(0, 0, 0, .09); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .16); }
 :root[data-scheme="dark"] { --press-tint: rgba(0, 0, 0, .32); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .5); }
 :is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
-  .address-pick, .cl-more, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-pending]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
+  .address-pick, .cl-more, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
 .key-press:not(:disabled) {
   box-shadow: inset 0 0 0 100vmax var(--press-tint), var(--press-shade) !important;
   transition: none !important;
@@ -337,7 +337,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 /* Pending (press.js busy): a button waiting for its reply shows the spinner in place of its
    content after 180 ms; done: the reply's check, green, for 1.2 s, in the same place. The
    content stays in the layout unseen, so the button keeps its size and nothing beside it moves. */
-[data-pending], .working { cursor: progress; }
+[data-press-wait], .working { cursor: progress; }
 :is(button, [role=button], [role=menuitem]).press-hold { color: transparent !important; text-shadow: none !important; }
 :is(button, [role=button], [role=menuitem]).press-hold > :not(.press-mark) { visibility: hidden; }
 :is(button, [role=button], [role=menuitem]) > .press-mark.icon { position: absolute; inset: 0; margin: auto; width: 14px; height: 14px; display: flex; background: none; color: var(--press-fg); pointer-events: none; }
