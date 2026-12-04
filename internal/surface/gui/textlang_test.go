@@ -19,7 +19,8 @@ import (
 // englishWords finds English words left in a line once its paths and names are taken out.
 var (
 	englishWords = regexp.MustCompile(`\b[a-z]{4,}\b`)
-	pathTok      = regexp.MustCompile(`[A-Za-z]:\\[^\s;\x{ff0c}\x{ff1b}]*|_Archo_\S*|src:\S+`)
+	// Windows and POSIX paths (CI's linux-gui job runs these tests under /tmp)
+	pathTok = regexp.MustCompile(`[A-Za-z]:\\[^\s;\x{ff0c}\x{ff1b}]*|(?:^|\s)/[^\s;\x{ff0c}\x{ff1b}]*|_Archo_\S*|src:\S+`)
 )
 
 func englishIn(line string, names ...string) string {
