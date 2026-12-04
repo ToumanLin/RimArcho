@@ -78,6 +78,7 @@ var opWhat = map[string]string{
 	oplog.LooksStyle:         "added or removed a style of a look",
 	oplog.StylesBuild:        "rebuilt RimArcho Styles Preference",
 	oplog.Check:              "checked whether the list can run",
+	oplog.Scan:               "read the Mod folders",
 }
 
 var opIcon = map[string]string{
@@ -85,7 +86,7 @@ var opIcon = map[string]string{
 	oplog.SaveRename: "saves", oplog.SaveCopy: "saves", oplog.SaveBackup: "saves", oplog.SaveTrash: "bin",
 	oplog.UpdateApply: "rescan", oplog.UpdateRollback: "rescan", oplog.Uninstall: "close", oplog.Launch: "play", oplog.PlanSync: "workshop",
 	oplog.LooksChoice: "plan", oplog.LooksBuild: "link", oplog.LooksStyle: "plan", oplog.StylesBuild: "link",
-	oplog.Check: "needs",
+	oplog.Check: "needs", oplog.Scan: "rescan",
 }
 
 var opResult = map[string]string{

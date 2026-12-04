@@ -100,6 +100,9 @@ type App struct {
 	// AnalyzeBackground marks an automatic check (16 §8.9): the default runner starts the
 	// child with `--background` (SetAnalyzeBackground). An AnalyzeRunner reads it on from.
 	AnalyzeBackground bool
+	// Background is the threads of background work (SetBackground: a rescan or check the
+	// player did not start); 0 is work the player started.
+	Background int
 	// AnalyzeWorkers: the analysis's parsing workers; 0 is the analyzer's default.
 	AnalyzeWorkers int
 	// AnalyzeReaders: files the analysis opens at once (0: AnalyzeReaders by disk)

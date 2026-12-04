@@ -185,6 +185,9 @@ type API struct {
 	branchCancel context.CancelFunc
 	// ScanRunner scans an environment in place of the child process (tests).
 	ScanRunner func(env string) (string, error)
+	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
+	// app.ChildScanProgress (tests: the flags a scan starts with).
+	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)
 
 	subRevision atomic.Uint64 // completed tasks may change files without a DB write
 	command     commandWorker
@@ -254,7 +257,7 @@ func (s *API) checkMonitor() {
 	go func() {
 		// Then the mod folders: what changed while RimArcho was closed (04 §1.6). After the
 		// Monitor, so the two never scan at once.
-		defer s.RescanIfChanged()
+		defer s.rescanIfChanged("window start")
 		var out string
 		var err error
 		if exe != "" {
@@ -2091,14 +2094,17 @@ func (s *API) SelectLog(path string) (string, error) {
 func (s *API) Scan() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.startScanLocked(false)
+	return s.startScanLocked("")
 }
 
 // RescanIfChanged rescans, as Scan does, when a mod folder changed outside RimArcho since the
 // last scan (04 §1.6): Steam finished a new subscription, another tool added or removed a
 // mod. The window calls it when it starts and when it gets the focus; while Steam is still
 // downloading items it is also called every 20 s. False: nothing changed, or a scan runs.
-func (s *API) RescanIfChanged() bool {
+func (s *API) RescanIfChanged() bool { return s.rescanIfChanged("window focus") }
+
+// rescanIfChanged is RescanIfChanged; why is the trigger its operation-log row names.
+func (s *API) rescanIfChanged(why string) bool {
 	if s.a == nil || s.a.Store == nil {
 		return false
 	}
@@ -2110,7 +2116,7 @@ func (s *API) RescanIfChanged() bool {
 	if changed, err := s.a.ModFoldersChanged(); err != nil || !changed {
 		return false
 	}
-	return s.startScanLocked(true)
+	return s.startScanLocked(why)
 }
 
 // watchDownloads calls RescanIfChanged every 20 s while Steam has subscribed items that are
@@ -2129,13 +2135,15 @@ func (s *API) watchDownloads() {
 		pending := len(s.a.WorkshopPending()) > 0
 		s.mu.Unlock()
 		if pending {
-			s.RescanIfChanged()
+			s.rescanIfChanged("Steam download")
 		}
 	}
 }
 
-// startScanLocked starts a scan; auto: started by RescanIfChanged, which says so when done.
-func (s *API) startScanLocked(auto bool) bool {
+// startScanLocked starts a scan. auto is the trigger of one RescanIfChanged started ("" a
+// scan the player asked for): it says so when done, and runs as background work that reads
+// only the Mod folders that changed (`scan --background --why <auto>`, 04 §1.6, 16 §10).
+func (s *API) startScanLocked(auto string) bool {
 	if s.busy["scan"] {
 		return false
 	}
@@ -2151,11 +2159,19 @@ func (s *API) startScanLocked(auto bool) bool {
 			exe, _ = os.Executable()
 		}
 		var meter scanMeter
-		out, err = app.ChildScanProgress(exe, home, env, func(p app.ScanProgress) {
+		var flags []string
+		if auto != "" {
+			flags = append(flags, "--background", "--why", auto) // the player did not start it (16 §10)
+		}
+		child := s.ScanChild
+		if child == nil {
+			child = app.ChildScanProgress
+		}
+		out, err = child(exe, home, env, func(p app.ScanProgress) {
 			if frac, text := meter.step(p, env); text != "" {
 				s.tasks.Update(task, func(t *app.Task) { t.Phase, t.Frac = text, frac })
 			}
-		})
+		}, flags...)
 		s.filesMu.Unlock()
 		s.mu.Lock()
 		s.busy["scan"], s.board, s.needs = false, nil, nil
@@ -2167,7 +2183,7 @@ func (s *API) startScanLocked(auto bool) bool {
 			s.endSelf(task, errors.New(reason), "")
 		} else {
 			ev["text"] = view.T("scan complete")
-			if auto {
+			if auto != "" {
 				ev["text"], ev["auto"] = view.T("mod folders changed outside RimArcho: the library is up to date"), true
 			}
 			s.endSelf(task, nil, ev["text"].(string))

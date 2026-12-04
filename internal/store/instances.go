@@ -421,3 +421,38 @@ func (s *Store) CurrentFiles(gameID string) (map[string]map[string]scan.File, er
 	}
 	return out, rows.Err()
 }
+
+// CurrentKept loads what the current snapshot of every live Instance of an environment
+// recorded, keyed by location (scan.LocKey): what a rescan keeps for a folder that has not
+// changed (04 §1.6). Semantic file hashes come from CurrentFiles.
+func (s *Store) CurrentKept(gameID string) (map[string]scan.Kept, error) {
+	rows, err := s.DB.Query(`SELECT i.source_id, i.rel_path, n.snapshot_hash, n.file_count, n.total_size, n.decl_blob,
+		coalesce(n.origin, ''), coalesce(n.git_head, '') FROM instance i
+		JOIN snapshot n ON n.id = i.current_snapshot_id WHERE i.game_id IN ('', ?) AND i.status = 'live'`, gameID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]scan.Kept{}
+	for rows.Next() {
+		var src, rel, decl, origin string
+		var h []byte
+		var k scan.Kept
+		if err := rows.Scan(&src, &rel, &h, &k.FP.Count, &k.FP.TotalSize, &decl, &origin, &k.GitHead); err != nil {
+			return nil, err
+		}
+		if json.Unmarshal([]byte(decl), &k.Decl) != nil {
+			continue // read the folder again
+		}
+		if origin != "" {
+			var og scan.Origin
+			if json.Unmarshal([]byte(origin), &og) != nil {
+				continue
+			}
+			k.Origin = &og
+		}
+		copy(k.FP.SnapshotHash[:], h)
+		out[scan.LocKey(src, rel)] = k
+	}
+	return out, rows.Err()
+}
