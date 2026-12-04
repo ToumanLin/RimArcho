@@ -8,7 +8,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 
 | Run | File | VM and home | Sessions, in order | Rows to run (parts) | Estimate |
 | --- | --- | --- | --- | --- | --- |
-| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 31 (68) | about 9 h |
+| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 26 (63) | about 9 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 26 (61) | about 8.5 h |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (103) | about 13 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
@@ -26,7 +26,7 @@ RimWorld 1.7 went public on 2026-12-03 (1.7.5028). The snapshot `RimArcho-Baseli
 
 S15 signs SteamCMD in with the real account, which signs that account's Steam client out everywhere (Session Replaced): V3 starts it only after V1 and V2 have no step left that needs Steam signed in, then Steam is restarted in every guest.
 
-Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 30 h of VM time, about 13 h with the three VMs side by side (counted 2026-12-03: 104 rows to run, 232 parts). Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
+Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 30 h of VM time, about 13 h with the three VMs side by side (counted 2026-12-03: 99 rows to run, 227 parts). Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
 
 ## Sessions
 
@@ -35,8 +35,8 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | Session | File | Rows (to run / skipped) |
 | --- | --- | --- |
 | S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 6 / 1 |
-| S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 5 / 0 |
-| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 19 / 0 |
+| S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 4 / 0 |
+| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 15 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 2 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
 | S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 33 / 0 |
