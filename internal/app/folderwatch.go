@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -27,14 +29,16 @@ func folderPrintKey(sourceID string) string { return "folderprint:" + sourceID }
 // for Workshop-type sources, of the Steam manifest's size and time. A folder added, removed
 // or renamed changes its parent's listing; Steam rewrites the manifest when it finishes or
 // updates an item. Changes deep inside a mod folder are not seen (rescan by hand: R).
-func folderPrint(s *source.Source) string {
-	des, err := os.ReadDir(s.Root)
-	if err != nil {
+func folderPrint(s *source.Source) string { return printOf(s, listing(s.Root)) }
+
+// printOf is folderPrint from a listing already read (nil: the folder is missing).
+func printOf(s *source.Source, l map[string]int64) string {
+	if l == nil {
 		return "missing"
 	}
-	lines := make([]string, 0, len(des)+1)
-	for _, de := range des {
-		lines = append(lines, fmt.Sprintf("%s\x00%d", strings.ToLower(de.Name()), entryTime(s.Root, de)))
+	lines := make([]string, 0, len(l)+1)
+	for name, mt := range l {
+		lines = append(lines, fmt.Sprintf("%s\x00%d", name, mt))
 	}
 	sort.Strings(lines)
 	if s.Kind.WorkshopLike() {
@@ -158,7 +162,7 @@ func folderEntriesKey(sourceID string) string { return "folderentries:" + source
 // record of another version counts as none, so the next rescan reads every folder: raise it
 // whenever what a scan keeps for an unchanged folder would come out differently, such as
 // when scan.ReadDecl or the fingerprint changes (scan.ScanVersion), or the signature below.
-var folderEntriesVersion = fmt.Sprintf("%d.%d", scan.ScanVersion, 1)
+var folderEntriesVersion = fmt.Sprintf("%d.%d", scan.ScanVersion, 2)
 
 // folderEntriesVersionKey holds the version in a record; no folder name starts with NUL.
 const folderEntriesVersionKey = "\x00version"
@@ -167,16 +171,28 @@ const folderEntriesVersionKey = "\x00version"
 // signature, folderSig). Steam rewrites a Workshop item's manifest entry when it updates a
 // Mod, so an automatic rescan reads only the folders whose signature differs from the last
 // scan's (04 §1.6). A change deep inside a local Mod that leaves the signature alone is not
-// seen: R rescans everything.
-func folderEntries(s *source.Source) map[string]string {
+// seen: R rescans everything. Workers folders are signed at once (at least one): the work
+// is mostly waiting for the file system.
+func folderEntries(s *source.Source, workers int) map[string]string {
 	des, err := os.ReadDir(s.Root)
 	if err != nil {
 		return nil
 	}
 	acf := sourceACF(s)
+	sigs := make([]string, len(des))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range max(1, min(workers, len(des))) {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(des); i = int(next.Add(1)) - 1 {
+				sigs[i] = folderSig(s.Root, des[i], acf)
+			}
+		})
+	}
+	wg.Wait()
 	out := make(map[string]string, len(des))
-	for _, de := range des {
-		out[strings.ToLower(de.Name())] = folderSig(s.Root, de, acf)
+	for i, de := range des {
+		out[strings.ToLower(de.Name())] = sigs[i]
 	}
 	return out
 }
@@ -189,19 +205,50 @@ func sourceACF(s *source.Source) *scan.ACF {
 	return nil
 }
 
-// folderSig is one folder's signature: its own time; the size and time of About/About.xml,
-// About/PublishedFileId.txt and LoadFolders.xml (the files a Mod's declaration is read
-// from, 04 §1.3); and, with a manifest, its item there (size, time updated, manifest,
-// subscribed).
+// folderSig is one folder's signature: its own time; the size and time of each file a
+// scan reads besides the fingerprint (scan.ReadDecl's About/About.xml, its fallback
+// About/About.xml.disabled, About/PublishedFileId.txt and LoadFolders.xml, found as
+// ReadDecl finds them, in any case; the origin marker .rimarcho/origin.json; a git work
+// tree's HEAD and the ref it names); and, with a manifest, its item there (size, time
+// updated, manifest, subscribed). Two folder listings a Mod: on Windows a listing carries
+// each entry's size and time, so a file costs nothing more, present or not.
 func folderSig(root string, de os.DirEntry, acf *scan.ACF) string {
-	mt := entryTime(root, de)
+	dir := filepath.Join(root, de.Name())
 	var b strings.Builder
-	fmt.Fprintf(&b, "%d", mt)
-	for _, rel := range []string{"About/About.xml", "About/PublishedFileId.txt", "LoadFolders.xml"} {
-		if fi, err := os.Stat(filepath.Join(root, de.Name(), filepath.FromSlash(rel))); err == nil {
+	fmt.Fprintf(&b, "%d", entryTime(root, de))
+	stamp := func(fi os.FileInfo) {
+		if fi != nil {
 			fmt.Fprintf(&b, "|%d:%d", fi.Size(), fi.ModTime().UnixNano())
 		} else {
 			b.WriteString("|-")
+		}
+	}
+	stat := func(path string) os.FileInfo {
+		fi, _ := os.Stat(path)
+		return fi
+	}
+	top := listFolder(dir)
+	var about listedFolder
+	if d := top.find("About"); d != nil {
+		if fi := top.info(d); fi != nil && fi.IsDir() {
+			about = listFolder(filepath.Join(dir, d.Name()))
+		}
+	}
+	for _, n := range []string{"About.xml", "About.xml.disabled", "PublishedFileId.txt"} {
+		stamp(about.info(about.find(n)))
+	}
+	stamp(top.info(top.find("LoadFolders.xml")))
+	if top.find(".rimarcho") != nil {
+		stamp(stat(filepath.Join(dir, filepath.FromSlash(scan.OriginFile))))
+	}
+	if top.find(".git") != nil {
+		g := filepath.Join(dir, ".git")
+		if raw, err := os.ReadFile(filepath.Join(g, "HEAD")); err == nil {
+			stamp(stat(filepath.Join(g, "HEAD")))
+			if ref, ok := strings.CutPrefix(strings.TrimSpace(string(raw)), "ref: "); ok {
+				stamp(stat(filepath.Join(g, filepath.FromSlash(ref))))
+				stamp(stat(filepath.Join(g, "packed-refs")))
+			}
 		}
 	}
 	if acf != nil {
@@ -210,6 +257,46 @@ func folderSig(root string, de os.DirEntry, acf *scan.ACF) string {
 		}
 	}
 	return b.String()
+}
+
+// listedFolder is a folder's entries, read once (none when it is missing).
+type listedFolder struct {
+	dir string
+	des []os.DirEntry
+}
+
+func listFolder(dir string) listedFolder {
+	des, _ := os.ReadDir(dir)
+	return listedFolder{dir, des}
+}
+
+// find picks an entry as scan.ReadDecl's findCI does: the exact spelling, else the first
+// entry of that name in any case (nil: none).
+func (f listedFolder) find(name string) os.DirEntry {
+	var ci os.DirEntry
+	for _, de := range f.des {
+		if de.Name() == name {
+			return de
+		}
+		if ci == nil && strings.EqualFold(de.Name(), name) {
+			ci = de
+		}
+	}
+	return ci
+}
+
+// info is an entry's size and time (nil: no entry); a link is followed, as a read would.
+func (f listedFolder) info(de os.DirEntry) os.FileInfo {
+	if de == nil {
+		return nil
+	}
+	var fi os.FileInfo
+	if de.Type()&os.ModeSymlink != 0 {
+		fi, _ = os.Stat(filepath.Join(f.dir, de.Name()))
+	} else {
+		fi, _ = de.Info()
+	}
+	return fi
 }
 
 // storedFolderEntries is what the last scan recorded for a source (nil: none yet, or a
@@ -330,8 +417,13 @@ func (a *App) ownWrite(dir string, names []string) func() {
 	}
 	var ms []mine
 	for _, s := range srcs {
-		if samePath(s.Root, dir) && a.Store.Meta(folderPrintKey(s.ID)) == folderPrint(s) {
-			ms = append(ms, mine{s, listing(s.Root)})
+		if !samePath(s.Root, dir) {
+			continue
+		}
+		// one listing for both the check and "before", and one for "after" and the new
+		// print: a folder another tool adds between two readings is never taken for ours
+		if before := listing(s.Root); a.Store.Meta(folderPrintKey(s.ID)) == printOf(s, before) {
+			ms = append(ms, mine{s, before})
 		}
 	}
 	return func() {
@@ -340,7 +432,7 @@ func (a *App) ownWrite(dir string, names []string) func() {
 			if !onlyNames(m.before, after, touched) {
 				continue // something else changed too: the rescan reads it
 			}
-			a.Store.SetMeta(folderPrintKey(m.s.ID), folderPrint(m.s))
+			a.Store.SetMeta(folderPrintKey(m.s.ID), printOf(m.s, after))
 			stored := a.storedFolderEntries(m.s.ID)
 			if stored == nil {
 				continue
@@ -351,7 +443,7 @@ func (a *App) ownWrite(dir string, names []string) func() {
 				delete(stored, n)
 			}
 			for _, de := range des {
-				if n := strings.ToLower(de.Name()); touched[n] {
+				if n := strings.ToLower(de.Name()); touched[n] && after[n] != 0 {
 					stored[n] = folderSig(m.s.Root, de, acf)
 				}
 			}

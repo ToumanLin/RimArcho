@@ -205,10 +205,14 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	// What the folders look like as this scan starts (04 §1.6): recorded once it succeeds.
 	prints := map[string]string{}
 	entries := map[string]map[string]string{}
+	signers := 8 // folder listings, mostly waiting for the disk
+	if a.Background > 0 {
+		signers = a.Background
+	}
 	for _, s := range set.listed {
 		if s.Status != source.StatusRetired && s.Status != source.StatusRebindPending {
 			prints[s.ID] = folderPrint(s)
-			entries[s.ID] = folderEntries(s)
+			entries[s.ID] = folderEntries(s, signers)
 		}
 	}
 	known, err := a.Store.Known(e.GameID)
