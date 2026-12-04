@@ -4,7 +4,7 @@
 // and HugsLib choices change there while no game runs; the rest in the game. The table
 // follows 16 §3.9; the gap between the cards drags (16 §3.1).
 import { pathContent } from "./fields.js";
-import { S, $, el, api, T, Tf, errText, say } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, reply } from "./state.js";
 import { choiceControl } from "./choices.js";
 import { beginPageRead, page, area, act, seg } from "./screens.js";
 import { createTable } from "./datatable.js";
@@ -45,7 +45,7 @@ export async function open() {
   if (view) return openFiles();
   const read = beginPageRead("mod-settings", { retry: open });
   let p;
-  try { [p] = await Promise.all([api.ModSettings(), table.load()]); } catch (e) { read.fail(e); return; }
+  try { [p] = await Promise.all([api.ModSettings(), table.load()]); reply(p); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   X.page = p;
   p.rows ||= [];

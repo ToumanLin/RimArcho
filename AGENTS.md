@@ -11,11 +11,11 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 
 ## Interface changes
 
-Deliver before-and-after screenshots of every affected GUI or TUI state with the report (not committed): same page, data and size, taken on synthetic data (the offline memprobe host, never a real home), and say which states you could not capture.
+Deliver before-and-after screenshots of every affected state with the report (not committed), taken on synthetic data (the offline memprobe host, never a real home); `node scripts/checks-new.mjs` and the edit hook print the commands when your branch touches rendering files. Say which states you could not capture.
 
 ## Tests
 
-- Static checks: `go test -count=1 -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`
-- Everything: `go test -count=1 ./...` and `node --test "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
+- Static checks: `go test -count=1 -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`; `node scripts/checks-new.mjs` lists only the failures the merge base with master does not have (no `git stash`).
+- Everything: `go test -count=1 ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
 - Tests use only synthetic data (`internal/testkit`). Real games, Mods and `%APPDATA%\RimArcho` are touched only inside the VM ([scripts/vm/README.md](scripts/vm/README.md), 17 §4).
 - Performance targets: 16 §10; baselines: 18.

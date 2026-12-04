@@ -7,7 +7,7 @@ import { steamHint } from "./steamhint.js";
 import { choiceControl } from "./choices.js";
 import { linkRows } from "./linkrows.js";
 import { copyablePath, editablePath, pathContent } from "./fields.js";
-import { factText, S, $, el, api, T, Tf, errText, say, cur, slideThumb, keyCaps } from "./state.js";
+import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps } from "./state.js";
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
@@ -459,7 +459,7 @@ function orderNeeds() {
 export async function needs(keepCursor, shellRead = false) {
   const read = beginPageRead("needs");
   let data;
-  try { data = await api.Needs(); } catch (e) { read.fail(e); return; }
+  try { data = reply(await api.Needs()); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   // Another process changed the lists (archo plan use, an agent) while the window stayed in
   // front, so no focus read brought it: the read checks a list the sidebar does not show as
@@ -1591,7 +1591,7 @@ export async function gameLog(path, open = false) {
   const read = beginPageRead("log", { replace: L.loading, label: "reading the log…", retry: () => gameLog(path, true) });
   const current = read.current;
   let p;
-  try { p = await api.LogPage(path || ""); } catch (e) {
+  try { p = reply(await api.LogPage(path || "")); } catch (e) {
     if (current()) { L.loading = false; L.error = errText(e); read.fail(e); }
     return;
   }
@@ -2704,7 +2704,7 @@ export async function pickFolder(start, then) {
 export async function environment() {
   const read = beginPageRead("env");
   let p;
-  try { p = await api.Environment(); } catch (e) { read.fail(e); return; }
+  try { p = reply(await api.Environment()); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   const sc = S.screen === "env" ? $("#screen") : openScreen("env");
   const top = sc.scrollTop;

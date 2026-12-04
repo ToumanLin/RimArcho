@@ -19,6 +19,7 @@ const stubs = {
  export const keyCaps=k=>el('kbd','',k);
  export const T=s=>s, Tf=(s,...a)=>{let i=0;return s.replace(/%[sd]/g,()=>a[i++]);};
  export const errText=e=>e.message, say=(...a)=>window.messages.push(a);
+ export const reply=r=>{if(r==null)throw new Error('nothing back');return r;}, list=x=>Array.isArray(x)?x:[];
  export const api=new Proxy({},{get:(_,name)=>(...a)=>window.api[name](...a)});`,
  'api.js': `export const on=()=>{};`,
  'fields.js': `export const pathContent=()=>{},editablePath=()=>{};`,

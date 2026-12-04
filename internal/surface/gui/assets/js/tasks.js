@@ -6,7 +6,7 @@
 // changed; a lane task that ended also brings its result for the status line.
 import { progress } from "./feedbacksemantics.js";
 import { pathContent, copy as copyText } from "./fields.js";
-import { factText, S, $, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { factText, S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { beginPageRead, page, act as pageAct, area } from "./screens.js";
 import { createBar } from "./filterbar.js";
 import * as pop from "./popups.js";
@@ -154,6 +154,7 @@ async function load(read = null) {
   let p, saved;
   try {
     [p, saved] = await Promise.all([api.Tasks(), X.cols ? null : api.Setting(COLS_KEY).catch(() => "")]);
+    reply(p);
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   foot(p);

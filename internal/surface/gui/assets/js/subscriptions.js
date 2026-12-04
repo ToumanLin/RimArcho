@@ -4,7 +4,7 @@
 // days). A scope bar above it picks the current list or every mod; one line under it sums
 // up the sources. Mod library › add a subscription is its own page (openAdd). Data: API.SubscriptionsPage
 // (view.BuildSubscriptions, the history from modchanges.Build).
-import { S, $, el, api, T, Tf, say, errText } from "./state.js";
+import { S, $, el, api, T, Tf, say, errText, reply } from "./state.js";
 import { pathContent } from "./fields.js";
 import * as pop from "./popups.js";
 import { icon } from "./icons.js";
@@ -72,7 +72,7 @@ export async function changes(of) {
   if (of !== undefined && (of && of.id) !== (V.of && V.of.id)) { V.of = of; V.sel = ""; V.days.clear(); }
   const read = beginPageRead("changes");
   let p;
-  try { p = await api.SubscriptionsPage(V.library, V.of ? V.of.id : ""); } catch (e) { read.fail(e); return; }
+  try { p = reply(await api.SubscriptionsPage(V.library, V.of ? V.of.id : "")); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   V.data = p;
   draw();

@@ -8,7 +8,7 @@
 // its ops (view.CopyOps), the labels and keys are the page's op table, sent once. The table
 // draws only the rows in view, so 1350+ Lineages stay smooth. The Tags view (v) groups the
 // rows under a header row per tag; on a header the details become the Tag manager.
-import { S, $, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { on } from "./api.js";
 import { icon } from "./icons.js";
 import { detailFrame, fetchRest, stale } from "./detail.js";
@@ -130,6 +130,7 @@ async function load(fresh, focusRef, read = null, focusID = "") {
       L.view ? null : api.Setting(VIEW_KEY).catch(() => ""),
       tagList(),
     ]);
+    reply(p);
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   L.page = p;

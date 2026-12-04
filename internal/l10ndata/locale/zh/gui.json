@@ -22,6 +22,7 @@
   "ModsConfig.xml enables %d mods; that becomes your first list": "ModsConfig.xml 里启用了 %d 个 Mod，直接用作第一个列表",
   "OK": "确定",
   "RimArcho reads every mod folder once; later scans only read what changed": "RimArcho 把每个 Mod 目录读一遍，以后的扫描只读变了的部分",
+  "RimArcho sent nothing back; try again": "RimArcho 没有返回内容；请重试",
   "Steam did not confirm it (%s)": "Steam 没有确认（%s）",
   "SteamCMD copy already removed": "SteamCMD 副本已移走",
   "SteamCMD copy is no longer live": "SteamCMD 副本已不在磁盘上",

@@ -31,6 +31,7 @@ function cardContext(calls) {
     setCur() {}, snapshot: () => calls.push(['snapshot']), doAction: (a, o) => calls.push(['do', a.kind, o]),
     runAction: (it, a, here) => calls.push(['run', a.kind, here]), actionWrite: (a) => a.kind,
     confirmYes: () => calls.push(['yes']), drawNeeds: () => calls.push(['draw']),
+    reply: (r) => { if (r == null) throw new Error('nothing back'); return r; },
     button: (label, key, run, cls = '', write) => { const b = el('button', `btn ${cls}`, label); b.onclick = run; b.key = key; if (write) b.dataset.envWrite = write; return b; },
   });
   runInContext(part('function needCard(', '// markNeeds moves') + part('function confirmRow(', 'function confirmYes(') +
@@ -105,7 +106,7 @@ function layoutContext() {
   // the status line: what a sort said, with its undo link
   const status = { childNodes: [{ nodeName: '#text', textContent: 'sorted, 2 moved ' }, { nodeName: 'A', textContent: 'undo' }],
     querySelector: (s) => (s === 'a' ? {} : null) };
-  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s, SEC_START: 0, SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1], SEC_ICON: ["err", "warnFill", "warn", "hint"], SEC_HIC: ["err", "warn", "soft", "quiet"],
+  const context = createContext({ N: freshN(), S: { live: null, board: { env: 'e' } }, T: (s) => s, reply: (r) => { if (r == null) throw new Error('nothing back'); return r; }, SEC_START: 0, SEC_BEFORE: 1, SEC_HINT: 3, SEC_RUN: 4, SEC_STATUS: [4, 2, 2, -1], SEC_ICON: ["err", "warnFill", "warn", "hint"], SEC_HIC: ["err", "warn", "soft", "quiet"],
     $: (s) => (s === '#status' ? status : s === '#screen' ? { dataset: {} } : null) });
   context.status = status;
   runInContext(part('// railItem:', 'export async function needs(') +

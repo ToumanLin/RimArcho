@@ -125,7 +125,10 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
   const state = deps["./state.js"];
-  if (state) { state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => (state.el ? state.el("kbd", "", k) : new Element("kbd")); }
+  if (state) {
+    state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => (state.el ? state.el("kbd", "", k) : new Element("kbd"));
+    state.reply ||= r => { if (r == null) throw new Error("RimArcho sent nothing back; try again"); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
+  }
   const document = globals.document || {};
   document.createElement ||= state?.el || (tag => new Element(tag));
   globals = { ...globals, document };
@@ -137,19 +140,26 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
     factFactory = new SourceTextModule('import { pathContent } from "./fields.js";\n' + helper, { context });
     state.factText = (...args) => factFactory.namespace.factText(...args);
   }
-  async function get(name) {
-    if (cache.has(name)) return cache.get(name);
-    let module;
-    if (deps[name]) module = new SyntheticModule(Object.keys(deps[name]), function () {
-      for (const [key, value] of Object.entries(deps[name])) this.setExport(key, value);
-    }, { context });
-    else module = new SourceTextModule(await readFile(new URL("../assets/js/" + name.replace(/^\.\//, ""), import.meta.url), "utf8"), { context });
-    cache.set(name, module);
-    await module.link(get);
-    return module;
+  // one module per name, also when two importers ask while its file is still being read;
+  // link() links what the linker returns, cycles included, so get only makes modules
+  const making = new Map();
+  function get(name) {
+    if (making.has(name)) return making.get(name);
+    const made = (async () => {
+      let module;
+      if (deps[name]) module = new SyntheticModule(Object.keys(deps[name]), function () {
+        for (const [key, value] of Object.entries(deps[name])) this.setExport(key, value);
+      }, { context });
+      else module = new SourceTextModule(await readFile(new URL("../assets/js/" + name.replace(/^\.\//, ""), import.meta.url), "utf8"), { context });
+      cache.set(name, module);
+      return module;
+    })();
+    making.set(name, made);
+    return made;
   }
   if (factFactory) { await factFactory.link(get); await factFactory.evaluate(); }
   const module = await get(entry);
+  if (module.status === "unlinked") await module.link(get);
   await module.evaluate();
   for (const [name, m] of cache) loaded[name] = m.namespace;
   return module.namespace;

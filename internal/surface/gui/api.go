@@ -211,9 +211,10 @@ func newAPI(a *app.App) *API {
 // setEmit sets where events go; nil drops them. Safe while background tasks send.
 func (s *API) setEmit(f func(name string, data any)) { s.emitFn.Store(&f) }
 
+// send emits an event to the page; its data goes through Reply like a method's reply.
 func (s *API) send(name string, data any) {
 	if f := s.emitFn.Load(); f != nil && *f != nil {
-		(*f)(name, data)
+		(*f)(name, Reply(data))
 	}
 }
 

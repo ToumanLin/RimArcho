@@ -3,7 +3,7 @@ import { closeChoiceMenu } from "./choices.js";
 // confirmation, a text or choice panel, help. Each has a title, shows in the position
 // line, closes with esc, and never nests: opening one closes the other.
 import { pathContent, copyablePath } from "./fields.js";
-import { S, $, el, esc, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, $, el, esc, api, T, Tf, errText, say, keyCaps, list } from "./state.js";
 import { buildCommandPanel } from "./command-panel.js";
 import { memBars } from "./membar.js";
 import { tagOrderChips } from "./tagorder.js";
@@ -722,7 +722,7 @@ export function ask(title, placeholder, done, value = null) {
 // editor and Mod library share one table, then each page's own.
 export async function help(page = "plan") {
   let rows = [];
-  try { rows = await api.Keys(page === "full" ? "plan" : page); } catch { rows = []; }
+  try { rows = list(await api.Keys(page === "full" ? "plan" : page)); } catch { rows = []; }
   open("help", T("all keys"), (pop) => {
     pop.append(el("div", "ttl", T("the arrows only move; keys that change things act at once, u undoes")));
     const body = el("div", "body help");

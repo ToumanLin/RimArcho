@@ -22,6 +22,7 @@
   "ModsConfig.xml enables %d mods; that becomes your first list": "ModsConfig.xml에서 활성화된 모드 %d개로 첫 목록을 만듭니다",
   "OK": "확인",
   "RimArcho reads every mod folder once; later scans only read what changed": "RimArcho는 처음에 모든 모드 폴더를 한 번 읽고, 이후에는 바뀐 부분만 스캔합니다",
+  "RimArcho sent nothing back; try again": "RimArcho에서 응답이 없습니다. 다시 시도하세요",
   "Steam did not confirm it (%s)": "Steam에서 확인되지 않았습니다 (%s)",
   "SteamCMD copy already removed": "SteamCMD 사본은 이미 제거되었습니다",
   "SteamCMD copy is no longer live": "SteamCMD 사본을 더 이상 사용할 수 없습니다",

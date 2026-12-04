@@ -47,7 +47,7 @@ Invoke-Step "go vet" { go vet @pkgs }
 Invoke-Step "staticcheck" { go run "honnef.co/go/tools/cmd/$staticcheck" @pkgs }
 if (-not $Quick) {
     Invoke-Step "go test" { go test -count=1 -timeout 20m @pkgs }
-    Invoke-Step "node --test" { node --test "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs" }
+    Invoke-Step "node --test" { node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs" }
 }
 
 # Linux: cross-vet always; vet, staticcheck and tests in WSL unless skipped.

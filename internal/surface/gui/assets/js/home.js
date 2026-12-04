@@ -10,7 +10,7 @@
 // Data: API.Home (view.BuildHome, view.AddOtherEnvs, view.PickFeatured) and
 // API.HomeBackground (the image, its dimming, blur and focus; 16 §2.14).
 import { progress } from "./feedbacksemantics.js";
-import { S, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { openScreen, page, changesPlan, beginPageRead } from "./screens.js";
 import { launchPack } from "./packs.js";
 import { withEnvironmentSwitch } from "./environment.js";
@@ -120,6 +120,7 @@ async function readHome({ keep = false, all = false } = {}) {
   let next, backdrop, h;
   try {
     [next, backdrop, h] = await Promise.all([homeRead, bgRead, hidden == null ? api.Setting(HIDDEN_KEY).catch(() => "") : hidden]);
+    reply(next);
   } catch (e) { read.fail(e); retryHome(); return; }
   if (!read.current()) return;
   // An empty page while games exist is a read that failed (a background job holding the
