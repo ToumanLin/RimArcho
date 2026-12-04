@@ -28,12 +28,14 @@ var SectionTitles = []string{"cannot start", "handle before launch", "may cause 
 
 // startCodes are the items with which the game does not start with this list (SectionStart):
 // it resets the list (no Core, official content out of place, entries or required Mods it
-// cannot load), sees two copies of one packageId in Mods/, or its Mod links are broken.
-// Memory that cannot be reserved joins them in MemoryNeed.
+// cannot load), or its Mod links are broken. Memory that cannot be reserved joins them in
+// MemoryNeed. Two copies of one packageId in Mods/ are not among them: the game starts,
+// logs an error and uses the first (GitHub #50), so pkg.duplicate-mods is handled before
+// launch.
 var startCodes = map[string]bool{
 	app.CodeCoreMissing: true, "official.order": true, "entry.missing": true,
 	"dep.missing": true, "dep.inactive": true,
-	app.CodeModsDuplicate: true, "mods.link-health": true,
+	"mods.link-health": true,
 }
 
 // errorCodes are the items that may cause errors but that nothing confirms (SectionErrors,

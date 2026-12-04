@@ -50,7 +50,8 @@ type modsCopiesCache struct {
 }
 
 // ModsCopies lists the mods in the environment's Mods/ folder as the game sees them: every
-// folder and link with an About.xml, with its packageId. The list is kept until Mods/ or the
+// folder and link with an About/About.xml, with its packageId. A folder without one is no
+// Mod (04 §1.1): the game names it anonymousnone.<folder>, which nothing enables. The list is kept until Mods/ or the
 // index changes (a folder added or removed changes the folder's time).
 func (a *App) ModsCopies(ix *Index) []ModsCopy {
 	return a.modsCopiesIn(ix, modsDir(ix))
@@ -115,6 +116,12 @@ func (a *App) modsCopiesIn(ix *Index, mods string) []ModsCopy {
 			}
 			c.PackageID = c.Mod.PackageID
 		default:
+			// A folder with no About.xml (RimArcho's own monitor, steamcmd or todds
+			// folder when its local folder is Mods/, GitHub #50) holds no Mod: the game
+			// lists it as an empty anonymousnone.<folder> and nothing can enable it.
+			if !scan.HasAbout(p) {
+				continue
+			}
 			d := scan.ReadDecl(p, false)
 			if d.PackageID == "" {
 				continue
@@ -178,7 +185,8 @@ func (d ModsDuplicate) Names() string {
 }
 
 // duplicateFindings are the Mods/ duplicates the pack links finding does not cover: each a
-// pkg.duplicate-mods error (16 §2.4 Will cause errors).
+// pkg.duplicate-mods error, as the game logs one; Can it run handles it before launch, as a
+// warning the player may ignore (16 §2.4): the game starts and uses the first copy.
 func (a *App) duplicateFindings(st *LoadoutState, dups []ModsDuplicate) []*finding.Finding {
 	var out []*finding.Finding
 	copies := a.ModsCopies(st.Ix)

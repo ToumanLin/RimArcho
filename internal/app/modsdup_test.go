@@ -153,6 +153,40 @@ func TestPlayerDuplicatesReported(t *testing.T) {
 	}
 }
 
+// GitHub #50: RimArcho's local folder was the game's Mods/, so Mods/ held its monitor,
+// steamcmd and todds folders, none with an About.xml. The game lists each as an empty
+// anonymousnone.<folder>; RimArcho derived anonymousnone. for all three and reported
+// "won't start". They are no Mods: no copy, no duplicate, no library entry. Two old Mods
+// with an author but no name or packageId are named by their folders, as the game does.
+func TestNoAboutFoldersAreNotDuplicates(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "monitor", "ArchoMonitor_1.2.0"), testkit.Sample("rimarcho.archomonitor", "Archo Monitor"))
+	e.WriteFile(filepath.Join(mods, "steamcmd", "steamcmd.exe"), "x")
+	e.WriteFile(filepath.Join(mods, "todds", "todds.exe"), "x")
+	e.WriteFile(filepath.Join(mods, "locked", "readme.txt"), "x")
+	for _, n := range []string{"Old A", "Old B"} {
+		e.WriteFile(filepath.Join(mods, n, "About", "About.xml"), "<ModMetaData><author>Someone</author></ModMetaData>")
+	}
+	scanNow(t, e)
+	if out := e.MustRun("problems", "--code", "pkg.duplicate-mods"); strings.Contains(out, "pkg.duplicate-mods") {
+		t.Fatalf("problems:\n%s", out)
+	}
+	pkgs := map[string]string{}
+	for _, c := range e.App.ModsCopies(mustIndex(t, e)) {
+		pkgs[c.Name] = c.PackageID
+	}
+	if len(pkgs) != 2 || pkgs["Old A"] != "someonenone.oldha" || pkgs["Old B"] != "someonenone.oldhb" {
+		t.Fatalf("Mods/ copies: %v", pkgs)
+	}
+	for _, m := range mustIndex(t, e).Mods {
+		if r := strings.ToLower(m.Rel); r == "monitor" || r == "steamcmd" || r == "todds" || r == "locked" {
+			t.Fatalf("a non-Mod folder became an instance: %+v", m)
+		}
+	}
+}
+
 // A pack whose copy shares a packageId with a plan's _Archo_ link: the link goes for the run.
 func TestPackDropsDuplicateDeploy(t *testing.T) {
 	t.Parallel()

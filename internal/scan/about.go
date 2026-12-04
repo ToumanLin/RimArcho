@@ -136,7 +136,15 @@ func parseXML(b []byte) (*node, error) {
 // ReadDecl reads a mod folder's declarations. official marks Data/ sources, whose missing
 // packageId falls back to ludeon.rimworld.<folder>. Errors are recorded in ParseError, never
 // returned: a broken About.xml still yields an Instance.
-func ReadDecl(dir string, official bool) Decl {
+func ReadDecl(dir string, official bool) Decl { return readDecl(dir, official, false) }
+
+// HasAbout: dir has About/About.xml (any case), what makes a folder a Mod (04 §1.1).
+func HasAbout(dir string) bool {
+	fi, err := os.Stat(findCI(dir, "About", "About.xml"))
+	return err == nil && !fi.IsDir()
+}
+
+func readDecl(dir string, official, workshop bool) Decl {
 	var d Decl
 	aboutPath := findCI(dir, "About", "About.xml")
 	if _, err := os.Stat(aboutPath); err != nil {
@@ -200,7 +208,17 @@ func ReadDecl(dir string, official bool) Decl {
 			if author == "" {
 				author = "Anonymous" // ModMetaDataInternal.author default
 			}
-			d.PackageID = strings.ToLower(DerivePackageID(author, d.Name, description))
+			// ModMetaData.Init names a Mod without <name> after its folder before it
+			// derives the ID (GitHub #50: folders with no About.xml are each their own
+			// anonymousnone.<folder>, not one shared anonymousnone.).
+			name := d.Name
+			if name == "" {
+				name = folder
+				if workshop {
+					name = "Workshop mod " + folder
+				}
+			}
+			d.PackageID = strings.ToLower(DerivePackageID(author, name, description))
 		}
 		d.PackageIDDerived = true
 	}

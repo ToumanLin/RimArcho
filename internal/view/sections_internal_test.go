@@ -10,7 +10,8 @@ import (
 
 // 16 §2.4: an item's section says what happens if the player launches anyway. The game does
 // not start with the list (it resets the list, or refuses) for no Core, official content out
-// of place, entries and required Mods it cannot load, two copies in Mods/ and broken links;
+// of place, entries and required Mods it cannot load, and broken links; with two copies in
+// Mods/ it starts and uses the first (GitHub #50), so that is handled before launch;
 // Mods that do not list the game's version and Mods with a replacement may cause errors;
 // everything else of the list's own groups, and what the player must answer, is handled
 // before launch. The run's errors and hidden Mods follow their group.
@@ -25,7 +26,7 @@ func TestSectionFor(t *testing.T) {
 		{GroupList, "entry.missing", SectionStart},
 		{GroupDeps, "dep.missing", SectionStart},
 		{GroupDeps, "dep.inactive", SectionStart},
-		{GroupList, app.CodeModsDuplicate, SectionStart},
+		{GroupList, app.CodeModsDuplicate, SectionBefore},
 		{GroupList, "mods.link-health", SectionStart},
 		{GroupConflict, "incompat.active", SectionBefore},
 		{GroupList, "pkg.duplicate-active", SectionBefore},

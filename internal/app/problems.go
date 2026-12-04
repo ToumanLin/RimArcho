@@ -84,12 +84,26 @@ func (a *App) Problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 	if len(extra) > 0 {
 		c := *ps
 		c.List = append([]*Problem{}, ps.List...)
+		// These are made after the cached set, so they meet the player's ignores here, as
+		// the cached ones did in problems (16 §2.4: an ignore never comes back by itself).
+		ignores, err := a.Store.Ignores(ix.Env.ID)
+		if err != nil {
+			return nil, err
+		}
 		for _, f := range extra {
-			lin := ""
+			lin, snap := "", int64(0)
 			if m := ix.ByID[f.SubjectInstance()]; m != nil {
-				lin = m.LineageID
+				lin, snap = m.LineageID, m.SnapID
 			}
 			p := &Problem{Finding: f, Ref: ProblemRef(f, lin)}
+			if i := slices.IndexFunc(ignores, func(g *store.Ignore) bool { return g.LineageID == lin && g.Code == f.Code && g.Key == f.Key }); i >= 0 {
+				if ignores[i].SnapshotID == snap {
+					p.Ignored = true
+					c.Ignored = append(slices.Clip(c.Ignored), p)
+					continue
+				}
+				p.IgnoreExpired = true
+			}
 			i := 0
 			for i < len(c.List) && sevRank(c.List[i].Severity) <= sevRank(f.Severity) {
 				i++

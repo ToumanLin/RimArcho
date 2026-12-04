@@ -110,6 +110,7 @@ ConvertToASCII(author + hash3(description)) + "." + ConvertToASCII(name)
 ```
 
 - Default author: `Anonymous`.
+- Default name: the folder name, or `Workshop mod <folder>` for a Steam Workshop item (`ModMetaData.Init` sets it before deriving the ID). A folder in `Mods/` with no `About.xml` is therefore `anonymousnone.<folder>` to the game, one ID per folder (GitHub #50: three such folders were once all `anonymousnone.` and read as duplicates).
 - `hash3`: nothing for an empty description; otherwise compute `GenText.StableStringHash` (initial 23, over UTF-16 code units `n = n*31 + c`, with int32 wraparound), in decimal, drop the minus sign and take the first 3 digits.
 - `ConvertToASCII`: per UTF-16 code unit, keep letters and digits and replace any other `c` with `c % 25 + 65`.
 - The result is lowercased into `package_id`.

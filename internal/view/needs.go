@@ -617,7 +617,8 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 		}
 		where = append(where, t)
 	}
-	n := Need{Group: GroupList, rank: 3, Counted: true, Status: StatusErr, Mods: ids,
+	// A warning, not a refusal: the game starts and uses the first copy (GitHub #50).
+	n := Need{Group: GroupList, rank: 3, Counted: true, Status: StatusWarn, Mods: ids,
 		Title:    Tf("Mods/ holds %s twice", TokName(st, "pkg:"+pkg)),
 		Text:     Tf("the game finds %d copies of %s in Mods/: it reports an error and uses only one", len(where), TokName(st, "pkg:"+pkg)),
 		Evidence: evidence(EvInferred, strings.Join(where, ", "))}

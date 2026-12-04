@@ -305,7 +305,7 @@ func sourceIndex(sources []*source.Source, id string) int {
 
 func observe(ob *Observation, o Options) {
 	dir := ob.Loc.Path
-	ob.Decl = ReadDecl(dir, ob.Loc.Kind == source.Official)
+	ob.Decl = readDecl(dir, ob.Loc.Kind == source.Official, ob.Loc.Kind == source.Workshop)
 	if ob.Loc.Kind.WorkshopLike() {
 		ob.WorkshopID = ob.Loc.Rel
 	} else {
