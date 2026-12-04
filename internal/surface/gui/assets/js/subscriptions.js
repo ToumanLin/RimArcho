@@ -14,6 +14,9 @@ import { addForm, pageUpdate } from "./subscribe.js";
 import { libraryLink, openLibraryInstance } from "./librarylink.js";
 import { revealSetting } from "./settingspage.js";
 import { held } from "./press.js";
+// the change notes (16 §2.9) load with the first update shown: changenotes.js draws with
+// detail.js's blocks, so a static import would make the two modules a cycle
+const notesSection = (...args) => import("./changenotes.js").then((m) => m.notesSection(...args)).catch(() => {});
 
 let ui = null;
 // the page helpers of screens.js (given at init: screens.js re-exports this module)
@@ -414,6 +417,9 @@ function pendingDetail(card, r) {
   add(T("last check"), r.checked);
   s.append(kv);
   if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update; RimArcho asks it to.")));
+  const notes = el("div", "cn-wrap");
+  notesSection(notes, r.id, { which: "pending", noLink: !!r.opens });
+  body.append(notes);
   if (r.kind === "page") {
     const f = section(body, T("which file"));
     f.append(pageUpdate(r.ref, () => changes()));
@@ -445,6 +451,10 @@ function changeDetail(card, r) {
   const notes = r.workshopId ? button(T("Workshop change notes"), "ctrl+w", () => changeAct(r, "workshop"), "line") : null;
   detailHead(card, r.mod, facts, notes);
   const body = el("div", "scroll");
+  // the author's notes first (16 §2.9), then what the files say
+  const said = el("div", "cn-wrap");
+  notesSection(said, r.id, { before: r.before, after: r.after, noLink: !!r.workshopId });
+  body.append(said);
   const s = section(body, T("what it means"));
   s.append(el("div", "subs-say word-facts", r.text));
   if (r.tier === 1) {

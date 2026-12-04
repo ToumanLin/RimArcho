@@ -608,6 +608,9 @@ func (u *subscriptionUpdate) updateGit(i int) error {
 	}
 	u.changed = true
 	r := s.Record
+	if commit != r.Installed {
+		r.Previous, r.PreviousAt = r.Installed, r.InstalledAt
+	}
 	r.Installed, r.Latest, r.InstalledAt, r.CheckedAt, r.CheckError = commit, commit, a.Now(), a.Now(), ""
 	// updated once its record says so: without it the copy is at a commit RimArcho does
 	// not know

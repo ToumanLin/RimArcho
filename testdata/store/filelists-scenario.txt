@@ -16,26 +16,31 @@ changes: 6 mods (pkg:test.alpha)
       #6olp  Alpha  Defs changed; textures changed
         Defs 1 changed; textures +26 B · in all +26 B
         updated on the Workshop Jan 1
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 15:00:
     worth a look:
       #6olp  Alpha  Defs changed; textures, translations changed
         Defs 1 changed; textures +25 B; translations 2 new, 2 deleted · in all +25 B
         updated on the Workshop Jan 1
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 14:00:
     worth a look:
       #6olp  Alpha  code changed; Defs changed; textures, sounds changed
         code 1 changed; Defs 1 changed; textures +24 B; sounds −300 B · in all −274 B
         updated on the Workshop Jan 1
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 13:00:
     worth a look:
       #6olp  Alpha  code changed; Defs changed; textures changed
         code 1 new; Defs 1 changed; textures +11 B · in all +16 B
         updated on the Workshop Jan 1
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 12:00:
     worth a look:
       #6olp  Alpha  Defs changed; textures changed
         Defs 1 changed; textures +22 B · in all +23 B
         updated on the Workshop Jan 1
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 11:00:
     1 new subscription: Alpha:
       #6olp  Alpha  new subscription from Workshop

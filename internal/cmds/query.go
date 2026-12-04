@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
@@ -822,12 +823,7 @@ func changesCmd(c *Ctx, a *Args) (*render.Doc, error) {
 				continue
 			}
 			shown++
-			n := parent.Add(l)
-			for _, x := range rs[i].Details {
-				if !strings.Contains(rs[i].Text, x) {
-					n.Add(x)
-				}
-			}
+			rowLines(parent.Add(l), c.App, rs[i], len(a.Pos) == 1)
 		}
 	}
 	tiered := func(parent *render.Node, rs []modchanges.Row) {
@@ -1027,4 +1023,79 @@ func envsStatus(c *Ctx, root *render.Node, cur *env.Environment) error {
 		n.Add(line)
 	}
 	return nil
+}
+
+// notesLines are an update's change notes for the CLI and MCP (16 §2.9, 13 §3): one line
+// for the source, then an entry a line, its text's first words; three entries with fetch
+// (one Mod, saying also why there are none), else the newest from the cache, if any.
+func notesLines(a *app.App, id string, before, after int64, fetch bool) []string {
+	n, err := a.ChangeNotesOf(id, before, after, fetch)
+	if err != nil || n.Source == "" || !fetch && len(n.Entries) == 0 {
+		return nil // a list says only what it has read
+	}
+	from := n.Source
+	if n.File != "" {
+		from = n.File
+	}
+	shown := 1
+	if fetch {
+		shown = 3
+	}
+	var out []string
+	for i, e := range n.Entries {
+		if i >= shown {
+			break
+		}
+		line := strings.Join(strings.Fields(bbcode.Plain(bbcode.Parse(e.Text))), " ")
+		if e.Title != "" {
+			line = strings.TrimSpace(e.Title + ": " + line)
+		}
+		if e.Time != 0 {
+			line = time.Unix(e.Time, 0).In(a.Loc).Format("Jan 2") + "  " + line
+		}
+		out = append(out, "  "+trimRunes(line, 160))
+	}
+	head := "notes (" + from + ")"
+	switch {
+	case len(n.Entries) == 0 && n.State == "":
+		head += ": none written for this update"
+	case len(n.Entries) == 0 && n.State == app.NotesNoRange:
+		head += ": which commits this update brought is not known"
+	case len(n.Entries) == 0:
+		head += ": " + n.State
+	}
+	if more := len(n.Entries) - len(out) + n.Older; more > 0 {
+		head += fmt.Sprintf(", %d more", more)
+	}
+	if n.Silent > 0 {
+		head += fmt.Sprintf(", %d without notes", n.Silent)
+	}
+	if n.Link != "" && (len(n.Entries) == 0 || fetch) {
+		head += "  " + n.Link
+	}
+	return append([]string{head}, out...)
+}
+
+// trimRunes cuts s to n characters, ending in "…" when it was longer.
+func trimRunes(s string, n int) string {
+	r := []rune(s)
+	if len(r) <= n {
+		return s
+	}
+	return strings.TrimSpace(string(r[:n-1])) + "…"
+}
+
+// rowLines are a change row's lines under it: the details its sentence left out, then the
+// author's notes (16 §2.9): from the cache, read with fetch for one Mod only (no mass reads).
+func rowLines(n *render.Node, a *app.App, r modchanges.Row, fetch bool) {
+	for _, x := range r.Details {
+		if !strings.Contains(r.Text, x) {
+			n.Add(x)
+		}
+	}
+	if r.HasFiles() {
+		for _, x := range notesLines(a, r.ID, r.Before, r.After, fetch) {
+			n.Add(x)
+		}
+	}
 }

@@ -137,7 +137,13 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 				return subscribe.ReadPage(context.Background(), a.HTTP, page)
 			})
 		}
-		return view.SourceCheckResult(a, argv[1])
+		out, err := view.SourceCheckResult(a, argv[1])
+		if err == nil && argv[1] == app.LibGit {
+			if n, _ := a.PendingSubscriptionUpdates(); n > 0 {
+				go s.prefetchNotes() // the waiting updates' notes (16 §2.9), after the check
+			}
+		}
+		return out, err
 	case view.TaskWorkshopUpdate:
 		return view.T("Steam will download this Workshop update"), a.UpdateWorkshopClients(argv[1:], false)
 	case view.TaskSubscribe, view.TaskSubscriptionFrom:

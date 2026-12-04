@@ -129,6 +129,17 @@ func (g *steamGate) limited(retryAfter time.Duration) time.Time {
 	return g.until
 }
 
+// hold starts a cooldown that ends at until, however far: not capped like limited (an
+// origin that says when its limit resets: GitHub's X-RateLimit-Reset).
+func (g *steamGate) hold(until time.Time) time.Time {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if until.After(g.until) {
+		g.until = until
+	}
+	return g.until
+}
+
 // observe records an answer: a limit starts a cooldown, a success ends the doubling.
 func (g *steamGate) observe(resp *http.Response) (until time.Time, started bool) {
 	switch code := resp.StatusCode; {

@@ -3019,6 +3019,45 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .subs-alert .ic { display: inline-flex; color: var(--amber); }
 .subs-detail pre.lines.files { padding: 6px 0; border-top: 0; max-height: 360px; overflow: auto; }
 .page .btn.link { border-color: transparent; background: none; box-shadow: none; }
+/* change notes (16 §2.9, §4.1; js/changenotes.js): the author's words about an update. The
+   Updates detail lists the entries under a hairline; the Mod details give one line an entry */
+.cn { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cn-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; }
+.cn-title { color: var(--muted); font-size: 12px; font-weight: 500; letter-spacing: .04em; }
+.cn-from { color: var(--faint); font-size: 12px; }
+.cn-head .cn-open { margin-left: auto; }
+.cn-say { color: var(--fg-2); font-size: 13px; }
+.cn-say.off { color: var(--muted); }
+.cn-more { color: var(--muted); font-size: 12px; }
+.cn-list { display: flex; flex-direction: column; gap: 12px; min-width: 0; padding-left: 12px; border-left: var(--hairline) solid var(--line); }
+.cn-entry { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cn-top { display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 8px; min-width: 0; }
+.cn-date { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.cn-name { font-size: 13px; color: var(--fg); }
+.cn-body { font-size: 13px; color: var(--fg-2); min-width: 0; }
+.cn-body p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.cn-body p.gap { height: 6px; }
+.cn-body h3 { font-size: 13px; margin: 6px 0 2px; }
+.cn-body .item { display: flex; gap: 6px; }
+.cn-body img { display: block; max-width: min(100%, 480px); border-radius: var(--r-sm); margin: 6px 0; }
+.cn-body .link { color: var(--accent-11, var(--accent)); cursor: pointer; }
+.cn-body.clamp { max-height: calc(var(--cn-lines, 8) * 1.55em); overflow: hidden;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2.2em), transparent); }
+.cn-unfold { align-self: flex-start; }
+.cn-compact { gap: 4px; }
+.cn-compact .sub { margin-bottom: 4px; }
+.cn-list.cn-lines { gap: 0; padding-left: 0; border-left: 0; border-top: var(--hairline) solid var(--line-2); }
+.cn-line { border-bottom: var(--hairline) solid var(--line-2); min-width: 0; }
+.cn-row { display: flex; align-items: baseline; gap: 10px; width: 100%; padding: 6px 2px; text-align: left; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; min-width: 0; }
+.cn-row:hover:not(:disabled) { background: var(--card-2); }
+.cn-row:disabled { cursor: default; }
+.cn-row .cn-date { width: 64px; }
+.cn-first { flex: 1; min-width: 0; font-size: 13px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cn-row .chev { color: var(--muted); font-size: 12px; flex: none; }
+.cn-line.open .cn-first { font-weight: 600; }
+.cn-line .cn-body { padding: 0 2px 10px 2px; }
+.subs-detail .cn-wrap { padding: 12px 16px 4px; }
+.subs-detail .cn-wrap:empty { display: none; }
 
 /* ---- Library › Saves (16 §2.11): colonies and their saves, the selected save, the playthrough ---- */
 .page.fill.saves { display: flex; flex-direction: column; }
