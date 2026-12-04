@@ -6,7 +6,7 @@ import { choiceControl } from "./choices.js";
 // (Library / Lists / <list> / export). Editing what a list holds stays in the editor (16 §2.5).
 // Data: API.PlanManage (view.BuildPlanManage), API.PlanExport (view.BuildPlanExport).
 import { pathContent, copyablePath, editablePath, copy as copyText } from "./fields.js";
-import { S, $, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { openScreen, page, button, act, area, seg, beginPageRead } from "./screens.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
@@ -51,7 +51,7 @@ export async function open(id) {
   if (id !== undefined) M.sel = id;
   const read = beginPageRead("plans");
   let d;
-  try { d = await api.PlanManage(M.sel || 0); } catch (e) { read.fail(e); return; }
+  try { d = reply(await api.PlanManage(M.sel || 0)); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   M.data = d;
   M.sel = d.sel ? d.sel.id : 0;
@@ -982,7 +982,7 @@ async function exportPage() {
   if (!X.format) X.format = await api.Setting(FORMAT_KEY).catch(() => "") || "";
   if (!read.current()) return;
   let d, info;
-  try { [d, info] = await Promise.all([api.PlanExport(X.id, X.format, !!X.settings), X.info ? X.info : api.ExchangeInfo()]); } catch (e) { read.fail(e); return; }
+  try { [d, info] = (await Promise.all([api.PlanExport(X.id, X.format, !!X.settings), X.info ? X.info : api.ExchangeInfo()])).map(reply); } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   X.data = d; X.info = info; X.format = d.format;
   drawExport();

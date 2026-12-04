@@ -182,4 +182,14 @@ export function slideThumb(box, on) {
   if (first) requestAnimationFrame(() => { th.style.transition = ""; });
 }
 
+// reply and list guard what Go sends (16 §8.2). Lists already arrive as [], but a reply
+// may still be null (a nil pointer with no error). reply(r) throws for it inside a page
+// read's try, so the page shows its failed read and retry instead of breaking half drawn;
+// list(x) is [] for anything that is not an array.
+export function reply(r) {
+  if (r == null) throw new Error(T("RimArcho sent nothing back; try again"));
+  return r;
+}
+export const list = (x) => (Array.isArray(x) ? x : []);
+
 export { api, T, Tf };

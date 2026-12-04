@@ -35,6 +35,7 @@ var frontendNodeSuites = []string{
 	"testdata/home-reads.mjs",
 	"testdata/nativemenu.mjs",
 	"testdata/needs.mjs",
+	"testdata/nullreplies.mjs",
 	"testdata/outsidechange.mjs",
 	"testdata/firstrun.mjs",
 	"testdata/gamelog.mjs",

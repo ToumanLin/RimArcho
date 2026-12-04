@@ -80,6 +80,7 @@
   "copies  %d": "копий  %d",
   "copy the name": "копировать название",
   "could not read the games right now (a background task may be busy); trying again…": "сейчас не удалось прочитать игры (возможно, занята фоновая задача); повторная попытка…",
+  "RimArcho sent nothing back; try again": "RimArcho ничего не вернул; попробуйте ещё раз",
   "create a pack": "создать сборку",
   "default columns": "столбцы по умолчанию",
   "different from the last saved list; launching or saving saves these changes to the game": "отличается от последнего сохранённого списка; запуск или сохранение запишет эти изменения в игру",

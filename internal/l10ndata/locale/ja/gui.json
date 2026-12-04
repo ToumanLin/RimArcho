@@ -80,6 +80,7 @@
   "copies  %d": "コピー：%d件",
   "copy the name": "名前をコピー",
   "could not read the games right now (a background task may be busy); trying again…": "ゲーム情報を読み込めませんでした（バックグラウンド処理中の可能性があります）。再試行中…",
+  "RimArcho sent nothing back; try again": "RimArcho から応答がありませんでした。もう一度お試しください",
   "create a pack": "MODパックを作成",
   "default columns": "既定の列",
   "different from the last saved list; launching or saving saves these changes to the game": "前回保存したリストから変更されています。起動または保存するとゲームに反映されます",

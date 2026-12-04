@@ -80,6 +80,7 @@
   "copies  %d": "这台电脑上的 %d 份",
   "copy the name": "复制名字",
   "could not read the games right now (a background task may be busy); trying again…": "暂时读不到游戏（可能有后台任务正在占用）；正在重试…",
+  "RimArcho sent nothing back; try again": "RimArcho 没有返回内容；请重试",
   "create a pack": "创建整合包",
   "default columns": "恢复默认列",
   "different from the last saved list; launching or saving saves these changes to the game": "与上次保存的列表不同；启动或保存时会把修改保存到游戏",
