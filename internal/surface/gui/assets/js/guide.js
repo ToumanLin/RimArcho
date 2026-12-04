@@ -459,7 +459,7 @@ function gameCard(g, i) {
   if (other) {
     const row = el("div", "saves");
     const own = savesOf(g) === "own";
-    const sw = seg([Tf("shared with %s", other.map((o) => o.name).join(", ")), T("its own")], own ? 1 : 0, (k) => { G.saves.set(g.game, k ? "own" : "shared"); draw(); });
+    const sw = seg([Tf("shared with %s", other.map((o) => o.name).join(T(", "))), T("its own")], own ? 1 : 0, (k) => { G.saves.set(g.game, k ? "own" : "shared"); draw(); });
     sw.title = T("its own: RimArcho keeps this game's saves, Mod settings and Mod list in a folder of its own; shared: both versions write the same ones");
     // a click on the switch is not a click on the card's box
     sw.addEventListener("click", (e) => e.preventDefault());
