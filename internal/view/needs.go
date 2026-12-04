@@ -142,6 +142,11 @@ type Need struct {
 	// Dismissed: the player dismissed it (ActDismiss, 16 §2.4): shown under worth knowing,
 	// not counted on the page; the launch's question and the row marks still have it.
 	Dismissed bool `json:"dismissed,omitempty"`
+	// DismissKey: what, besides its code, Mods, status and its actions' references, tells this
+	// item apart in no language (dismissKey); a change of it shows a dismissed item again.
+	DismissKey string `json:"-"`
+	// undo is the item's place before playersChoice dismissed it, to put it back.
+	undo *needPlace
 	// Logged: the last run showed it: a may-cause-errors item its errors moved to handle
 	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
@@ -436,7 +441,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	}
 	n.Items = promoteLogged(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	mergeIntoSort(n.Items)
-	playersChoice(n.Items, a.DismissedNeeds())
+	playersChoice(a, n.Items)
 	currentLinksFirst(n.Items, st.Ix.Env.GameRoot)
 	sort.SliceStable(n.Items, func(i, j int) bool {
 		if n.Items[i].Section != n.Items[j].Section {
@@ -900,7 +905,7 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 			return "", err
 		}
 	case ActDismiss, ActUndismiss:
-		err = a.SetNeedsDismissed(act.Refs, act.Title, act.Kind == ActDismiss)
+		_, err = a.SetNeedsDismissed(act.Refs, act.Title, act.Kind == ActDismiss)
 	case ActVersionMute, ActVersionUnmute:
 		err = a.SetVersionMute(act.Refs, act.GameVersion, act.Kind == ActVersionMute)
 	case ActUnlinkPacks:
@@ -1218,8 +1223,8 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 				n.Why = why + T("; the red error in the last run is this")
 			} else {
 				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
-				// only the changes that failed are skipped: the game loads the rest of the Mod
-				n.Why = T("it failed in the last run") + T("; ") + why + T("; the rest of the Mod is not affected: if it plays fine, you can stop this warning")
+				// the game skips the failed change (in a sequence, the rest of that sequence) and loads the rest of the Mod
+				n.Why = T("it failed in the last run") + T("; ") + why + T("; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning")
 			}
 			n.Text = title + T(": ") + n.Why
 			break

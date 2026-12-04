@@ -245,7 +245,7 @@
   "a patch of %s for %s finds nothing": "патч %s для %s не находит, что менять",
   "%d patches of %s for %s find nothing": "патчей %[2]s для %[3]s, которые не находят, что менять: %[1]d",
   "; the red error in the last run is this": "; красная ошибка прошлого запуска — это она",
-  "; the rest of the Mod is not affected: if it plays fine, you can stop this warning": "; остальной мод работает: если он играется нормально, это предупреждение можно отключить",
+  "; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning": "; игра пропускает это изменение и загружает остальной мод: если он играется нормально, это предупреждение можно отключить",
   "pictures or sounds are missing: it looks wrong, but plays": "нет картинок или звуков: выглядит неверно, но играть можно",
   "drawing errors: some things may look wrong": "ошибки отрисовки: что-то может выглядеть неверно",
   "it refers to things that are not there: that content is left out": "ссылается на то, чего нет: это содержимое пропущено",

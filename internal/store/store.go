@@ -3,6 +3,7 @@
 package store
 
 import (
+	"crypto/sha256"
 	"database/sql"
 	_ "embed"
 	"errors"
@@ -248,6 +249,44 @@ func (s *Store) Meta(key string) string {
 func (s *Store) SetMeta(key, value string) error {
 	_, err := s.DB.Exec(`INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)
 	return err
+}
+
+// UpdateMeta rewrites a meta value from its current one in one transaction, so two writers
+// (the window and the CLI) do not lose each other's change. The first statement writes, which
+// takes the write lock (waiting as busy_timeout says) before the value is read.
+func (s *Store) UpdateMeta(key string, f func(old string) (string, error)) error {
+	tx, err := s.DB.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.Exec(`INSERT INTO meta(key, value) VALUES(?, '') ON CONFLICT(key) DO NOTHING`, key); err != nil {
+		return err
+	}
+	var old string
+	if err := tx.QueryRow(`SELECT value FROM meta WHERE key=?`, key).Scan(&old); err != nil {
+		return err
+	}
+	v, err := f(old)
+	if err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE meta SET value=? WHERE key=?`, v, key); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// ChoicesStamp changes when the player ignores, hides, mutes or restores something (finding
+// ignores, hidden Can it run items, version mutes, rules): Can it run's cache keys include it,
+// as their database change counter is each connection's own (16 §2.4).
+func (s *Store) ChoicesStamp() string {
+	var v string
+	s.DB.QueryRow(`SELECT (SELECT count(*) || ':' || coalesce(sum(id), 0) FROM finding_ignore) || '|' ||
+		(SELECT count(*) || ':' || coalesce(sum(length(package_id) + length(game_mm)), 0) FROM version_mute) || '|' ||
+		(SELECT count(*) || ':' || coalesce(sum(id), 0) FROM user_rule)`).Scan(&v)
+	h := sha256.Sum256([]byte(s.Meta("needs.dismissed")))
+	return fmt.Sprintf("%s|%x", v, h[:8])
 }
 
 // ChangeKey changes whenever the database content may have changed: this connection's

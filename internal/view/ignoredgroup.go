@@ -2,7 +2,6 @@ package view
 
 import (
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/finding"
 )
 
 // GroupIgnored is Settings › ignored warnings (16 §2.14).
@@ -24,10 +23,6 @@ func IgnoredGroup(a *app.App, st *app.LoadoutState) SettingGroup {
 		return g
 	}
 	g.Summary = facts(Tf("%d ignored", len(es)))
-	if st == nil {
-		// the window's Settings page has no state at hand: a finding's words name Mods by token
-		st, _ = a.Loadout()
-	}
 	g.Items = append(g.Items, SettingItem{Key: "ignored.all", Label: Tf("%d ignored", len(es)),
 		Actions: []SettingAction{{Label: T("restore all"), Argv: []string{"problems", "unignore", "--all"}}}})
 	for _, e := range es {
@@ -41,9 +36,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	label, what := e.Mod, e.What
 	switch e.Kind {
 	case app.IgnoredProblem:
-		if e.Here && st != nil {
-			what = Humanize(st, finding.Expand(e.What, st.Ix.Ref))
-		}
+		what = Humanize(st, e.What) // app.Ignored names the Mods already
 		if label == "" {
 			label = T("this list")
 		}

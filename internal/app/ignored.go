@@ -2,11 +2,13 @@ package app
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -27,14 +29,14 @@ type IgnoredEntry struct {
 	Kind string    `json:"kind"`
 	Code string    `json:"code,omitempty"` // a finding's code
 	Env  string    `json:"env,omitempty"`  // its Game Config's name; "" for every Game Config
-	Here bool      `json:"here,omitempty"` // in the current Game Config: What uses its Mod tokens
 	Mod  string    `json:"mod,omitempty"`  // the Mod it is about, by name
 	What string    `json:"what"`           // what the warning said
 	At   time.Time `json:"at,omitempty"`   // when; zero when not recorded (mutes before 1.1.9)
 	Gone bool      `json:"gone,omitempty"` // a finding no longer reported (its ignore waits)
 }
 
-// Ignored is everything the player stopped, in every Game Config, newest first.
+// Ignored is everything the player stopped, in every Game Config, newest first. An ignore
+// whose Mod has changed since is over (the warning is back on Can it run) and not listed.
 func (a *App) Ignored() ([]IgnoredEntry, error) {
 	envs, err := a.Store.Envs()
 	if err != nil {
@@ -48,17 +50,7 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 	if e, err := a.Store.CurrentEnv(); err == nil && e != nil {
 		cur = e.ID
 	}
-	// the current Game Config's ignored findings say what they were in the analysis's words
-	claims := map[string]string{}
-	if ps, err := a.Problems(false, nil); err == nil && ps.State != nil {
-		for _, p := range ps.Ignored {
-			lin := ""
-			if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
-				lin = m.LineageID
-			}
-			claims[lin+"|"+p.Code+"|"+p.Key] = p.Claim
-		}
-	}
+	claims := a.ignoredClaims()
 	var out []IgnoredEntry
 	all, err := a.Store.AllIgnores()
 	if err != nil {
@@ -71,15 +63,41 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 				e.Mod = a.Store.LineageName(g.LineageID)
 			}
 			if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
-				e.What, e.Here = c, true
+				e.What = c
 			} else {
 				e.What, e.Gone = g.Code+" "+g.Key, envID == cur
 			}
 			out = append(out, e)
 		}
 	}
+	rest, err := a.IgnoredOthers()
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, rest...)
+	sort.SliceStable(out, func(i, j int) bool {
+		if !out[i].At.Equal(out[j].At) {
+			return out[i].At.After(out[j].At)
+		}
+		return out[i].ID < out[j].ID
+	})
+	return out, nil
+}
+
+// IgnoredOthers is what Ignored lists besides ignored findings: hidden items, version mutes
+// and ignore rules. It reads no problem set (problems --ignored counts them).
+func (a *App) IgnoredOthers() ([]IgnoredEntry, error) {
+	envs, err := a.Store.Envs()
+	if err != nil {
+		return nil, err
+	}
+	names := map[string]string{}
+	for _, e := range envs {
+		names[e.ID] = e.Name
+	}
+	var out []IgnoredEntry
 	for _, d := range a.DismissedList() {
-		out = append(out, IgnoredEntry{ID: "d:" + strings.TrimPrefix(d.ID, "need:"), Kind: IgnoredDismissed, What: d.Text, At: d.At})
+		out = append(out, IgnoredEntry{ID: "d:" + strings.TrimPrefix(d.ID, "need:"), Kind: IgnoredDismissed, Env: names[d.Env], What: d.Text, At: d.At})
 	}
 	mutes, err := a.Store.AllVersionMutes()
 	if err != nil {
@@ -108,67 +126,93 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			out = append(out, IgnoredEntry{ID: fmt.Sprintf("r:%d", r.ID), Kind: IgnoredRule, What: r.Target, At: r.Created})
 		}
 	}
-	sort.SliceStable(out, func(i, j int) bool {
-		if !out[i].At.Equal(out[j].At) {
-			return out[i].At.After(out[j].At)
-		}
-		return out[i].ID < out[j].ID
-	})
 	return out, nil
 }
 
-// RestoreIgnored brings back what these entries stopped (Ignored's IDs); all restores every
-// one. It reports how many it restored and stops at the first ID it does not know.
-func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
-	if all {
-		es, err := a.Ignored()
-		if err != nil {
-			return 0, err
+// ignoredClaims: what the current list's ignored findings say, by lineage|code|key, Mods by
+// name. It reads the stored problem set (PlanProblems, kept until something changes), never
+// an analysis.
+func (a *App) ignoredClaims() map[string]string {
+	out := map[string]string{}
+	p, err := a.CurrentPlan()
+	if err != nil || p == nil {
+		return out
+	}
+	ps, err := a.PlanProblems(p)
+	if err != nil || ps.State == nil {
+		return out
+	}
+	ix := ps.State.Ix
+	name := func(id string) string {
+		if m := ix.ByID[id]; m != nil {
+			return m.Name
 		}
+		return id
+	}
+	for _, pr := range ps.Ignored {
+		lin := ""
+		if m := ix.ByID[pr.SubjectInstance()]; m != nil {
+			lin = m.LineageID
+		}
+		out[lin+"|"+pr.Code+"|"+pr.Key] = finding.Expand(pr.Claim, name)
+	}
+	return out
+}
+
+// RestoreIgnored brings back what these entries stopped (Ignored's IDs); all restores every
+// one. Every ID is checked against the list first: one it does not hold is a RefError and
+// nothing is restored. It reports how many it restored.
+func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
+	es, err := a.Ignored()
+	if err != nil {
+		return 0, err
+	}
+	listed := map[string]bool{}
+	for _, e := range es {
+		listed[e.ID] = true
+	}
+	if all {
 		ids = ids[:0]
 		for _, e := range es {
 			ids = append(ids, e.ID)
 		}
 	}
-	n := 0
-	var dismissed []string
+	var todo []string
 	for _, id := range ids {
+		if !listed[id] {
+			return 0, &RefError{Ref: id, Hint: "archo problems ignored lists what can be restored"}
+		}
+		if !slices.Contains(todo, id) {
+			todo = append(todo, id)
+		}
+	}
+	var dismissed []string
+	for n, id := range todo {
 		kind, rest, _ := strings.Cut(id, ":")
-		var ok bool
 		var err error
 		switch kind {
 		case "i":
-			var k int64
-			if k, err = strconv.ParseInt(rest, 10, 64); err == nil {
-				ok, err = a.Store.RemoveIgnoreID(k)
-			}
+			k, _ := strconv.ParseInt(rest, 10, 64)
+			_, err = a.Store.RemoveIgnoreID(k)
 		case "d":
-			dismissed, ok = append(dismissed, "need:"+rest), true
+			dismissed = append(dismissed, "need:"+rest)
 		case "v":
-			mm, pkg, cut := strings.Cut(rest, ":")
-			if ok = cut && mm != "" && pkg != ""; ok {
-				if err = a.Store.SetVersionMutes([]string{pkg}, mm, false); err == nil {
-					err = a.stampVersionMutes([]string{store.VersionMuteKey(pkg)}, mm, false)
-				}
+			mm, pkg, _ := strings.Cut(rest, ":")
+			if err = a.Store.SetVersionMutes([]string{pkg}, mm, false); err == nil {
+				err = a.stampVersionMutes([]string{store.VersionMuteKey(pkg)}, mm, false)
 			}
 		case "r":
-			var k int64
-			if k, err = strconv.ParseInt(rest, 10, 64); err == nil {
-				ok, err = a.Store.RemoveRule(store.Shared, k)
-			}
+			k, _ := strconv.ParseInt(rest, 10, 64)
+			_, err = a.Store.RemoveRule(store.Shared, k)
 		}
 		if err != nil {
 			return n, err
 		}
-		if !ok {
-			return n, &RefError{Ref: id, Hint: "archo problems ignored lists what can be restored"}
-		}
-		n++
 	}
 	if len(dismissed) > 0 {
-		if err := a.SetNeedsDismissed(dismissed, "", false); err != nil {
-			return n, err
+		if _, err := a.SetNeedsDismissed(dismissed, "", false); err != nil {
+			return len(todo) - len(dismissed), err
 		}
 	}
-	return n, nil
+	return len(todo), nil
 }

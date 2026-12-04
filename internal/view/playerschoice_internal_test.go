@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/machine"
 )
 
 // The page's own items with no problem behind them, which a synthetic home does not stage
@@ -21,18 +22,58 @@ func TestPageItemsCanBeDismissed(t *testing.T) {
 	}
 	for i := range items {
 		offerChoice(&items[i])
-		identifyNeed(&items[i])
 	}
 	for i, it := range items {
-		var kinds []string
+		var keys []string
 		for _, a := range it.Actions {
 			if a.Kind == ActDismiss {
-				kinds = append(kinds, a.Key+":"+a.Refs[0])
+				keys = append(keys, a.Key)
 			}
 		}
 		want := it.Status == StatusErr || it.Status == StatusWarn
-		if want != (len(kinds) == 1) || want && kinds[0] != "I:"+it.ID {
-			t.Errorf("item %d %q (status %d): dismiss %v", i, it.Text, it.Status, kinds)
+		if want != (len(keys) == 1) || want && keys[0] != "I" {
+			t.Errorf("item %d %q (status %d): dismiss %v", i, it.Text, it.Status, keys)
 		}
+	}
+}
+
+// A dismissal is kept by what the item is about, not by its words (16 §2.4): the free RAM a
+// refresh measures and the interface language leave the key alone; another Game Config, another
+// status or other Mods do not.
+func TestDismissKeyIgnoresWords(t *testing.T) {
+	mem := func(free int64, title string) Need {
+		n := MemoryNeed(app.MemoryAssessment{RAMSeverity: "severe", Estimated: true, WorkingSetLow: 6 << 30, WorkingSetHigh: 7 << 30,
+			RAMBudget: free, Hardware: machine.Memory{TotalRAM: 16 << 30}}, 1)
+		if title != "" {
+			n.Title, n.Text = title, title
+			for i := range n.Actions {
+				n.Actions[i].Label = title
+			}
+		}
+		offerChoice(&n)
+		return n
+	}
+	a, b := mem(5<<30, ""), mem(3<<30, "")
+	if a.Text == b.Text {
+		t.Fatal("the test needs texts that differ")
+	}
+	if dismissKey("e", &a) != dismissKey("e", &b) {
+		t.Error("a new free-RAM figure changed the key")
+	}
+	if c := mem(5<<30, "RAM / VRAM in another language"); dismissKey("e", &a) != dismissKey("e", &c) {
+		t.Error("another interface language changed the key")
+	}
+	if dismissKey("e", &a) == dismissKey("f", &a) {
+		t.Error("the key is the same in another Game Config")
+	}
+	other := a
+	other.Status = StatusWarn
+	if dismissKey("e", &a) == dismissKey("e", &other) {
+		t.Error("another status kept the key")
+	}
+	other = a
+	other.Mods = []string{"x"}
+	if dismissKey("e", &a) == dismissKey("e", &other) {
+		t.Error("other Mods kept the key")
 	}
 }

@@ -70,7 +70,7 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 	if cs := s.a.SaveChoiceStamp(st.Ix.Env.ID); cs != "" {
 		dh = sha256.Sum256([]byte(string(dh[:]) + cs))
 	}
-	key = fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%x|%v", scope, s.a.Store.ChangeKey(), list, s.a.AnalysisKey(st, ""), fileNeedsStamp(cur), fileNeedsStamp(prev), fileNeedsStamp(s.a.ProblemLog(st)), lh, err) + fmt.Sprintf("|%x", dh)
+	key = fmt.Sprintf("%s|%s|%s|%s|%s|%s|%s|%x|%v", scope, s.a.Store.ChangeKey(), list, s.a.AnalysisKey(st, ""), fileNeedsStamp(cur), fileNeedsStamp(prev), fileNeedsStamp(s.a.ProblemLog(st)), lh, err) + fmt.Sprintf("|%x|%s", dh, s.a.Store.ChoicesStamp())
 	return
 }
 

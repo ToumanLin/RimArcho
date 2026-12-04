@@ -58,17 +58,17 @@ func (a *App) versionMuteTimes() map[string]int64 {
 }
 
 func (a *App) stampVersionMutes(packages []string, mm string, muted bool) error {
-	at := a.versionMuteTimes()
-	for _, pkg := range packages {
-		if muted {
-			at[mm+"|"+pkg] = a.Now().Unix()
-		} else {
-			delete(at, mm+"|"+pkg)
+	return a.Store.UpdateMeta(versionMuteTimesKey, func(old string) (string, error) {
+		at := map[string]int64{}
+		json.Unmarshal([]byte(old), &at)
+		for _, pkg := range packages {
+			if muted {
+				at[mm+"|"+pkg] = a.Now().Unix()
+			} else {
+				delete(at, mm+"|"+pkg)
+			}
 		}
-	}
-	b, err := json.Marshal(at)
-	if err != nil {
-		return err
-	}
-	return a.Store.SetMeta(versionMuteTimesKey, string(b))
+		b, err := json.Marshal(at)
+		return string(b), err
+	})
 }

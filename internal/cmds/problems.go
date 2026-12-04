@@ -525,20 +525,35 @@ func problemUnignoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if all == (len(a.Pos) > 0) {
 		return nil, &UsageError{Msg: "give p:<ref> or ids from archo problems ignored, or --all"}
 	}
-	// a p:<ref> of the current Game Config, as before; anything else is an id of the list
-	if len(a.Pos) == 1 && strings.HasPrefix(a.Pos[0], "p:") {
-		p, err := c.App.IgnoreProblem(a.Pos[0], true)
-		if err != nil {
-			return nil, err
+	// each argument a p:<ref> of the current Game Config or an id of the list; every one is
+	// checked before any is restored
+	var refs, ids []string
+	for _, x := range a.Pos {
+		if strings.HasPrefix(x, "p:") {
+			refs = append(refs, x)
+		} else {
+			ids = append(ids, x)
 		}
-		d, _ := render.New("no longer ignored: " + p.Ref + " " + p.Code)
-		return d, nil
 	}
-	n, err := c.App.RestoreIgnored(a.Pos, all)
+	apply, err := c.App.PrepareUnignore(refs)
 	if err != nil {
 		return nil, err
 	}
-	d, _ := render.New(fmt.Sprintf("restored %d", n))
+	n := 0
+	if len(ids) > 0 || all {
+		if n, err = c.App.RestoreIgnored(ids, all); err != nil {
+			return nil, err
+		}
+	}
+	ps, err := apply()
+	if err != nil {
+		return nil, err
+	}
+	if len(ps) == 1 && n == 0 {
+		d, _ := render.New("no longer ignored: " + ps[0].Ref + " " + ps[0].Code)
+		return d, nil
+	}
+	d, _ := render.New(fmt.Sprintf("restored %d", n+len(ps)))
 	return d, nil
 }
 
@@ -814,17 +829,11 @@ func logExpandCmd(r *app.LogRun) string {
 // alsoIgnored points problems --ignored at what it does not list: hidden items, version mutes
 // and ignore rules are not problems, and archo problems ignored has them all (16 §2.14).
 func alsoIgnored(c *Ctx, root *render.Node) {
-	es, err := c.App.Ignored()
+	es, err := c.App.IgnoredOthers()
 	if err != nil {
 		return
 	}
-	other := 0
-	for _, e := range es {
-		if e.Kind != app.IgnoredProblem {
-			other++
-		}
-	}
-	if other > 0 {
+	if other := len(es); other > 0 {
 		root.KV("also-ignored", fmt.Sprintf("%d hidden items, version mutes and ignore rules (archo problems ignored; restore: archo problems unignore <id>|--all)", other))
 	}
 }

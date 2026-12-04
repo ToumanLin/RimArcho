@@ -245,7 +245,7 @@
   "a patch of %s for %s finds nothing": "%s 给 %s 的一个补丁找不到要改的东西",
   "%d patches of %s for %s find nothing": "%[2]s 给 %[3]s 的 %[1]d 个补丁找不到要改的东西",
   "; the red error in the last run is this": "；上次运行里的红字就是它",
-  "; the rest of the Mod is not affected: if it plays fine, you can stop this warning": "；其余部分不受影响：要是玩着没问题，可以不再提醒",
+  "; the game skips this change and loads the rest of the Mod: if it plays fine, you can stop this warning": "；游戏会跳过这处改动，照常加载这个 Mod 的其余部分：要是玩着没问题，可以不再提醒",
   "pictures or sounds are missing: it looks wrong, but plays": "缺图片或声音：显示不对，但能玩",
   "drawing errors: some things may look wrong": "绘制出错：有些东西可能显示不对",
   "it refers to things that are not there: that content is left out": "它引用的东西不存在：这部分内容被丢掉",

@@ -219,7 +219,7 @@ file: %s
 // Issue 48: a patch inside PatchOperationFindMod whose target Mod is active, in the Mod's
 // 1.6/ folder, matches nothing, and the game logs it failing (BamStructure's
 // IdeologyPatch.xml, the same on 1.6 and 1.7: the Mod's own bug). The counted warning says
-// the rest of the Mod is not affected and offers I, which ignores it until the Mod changes;
+// the game skips this change and loads the rest of the Mod and offers I, which ignores it until the Mod changes;
 // the ignore holds after the next analysis.
 func TestLoggedPatchFailureCanBeIgnored(t *testing.T) {
 	t.Parallel()
@@ -264,7 +264,7 @@ func TestLoggedPatchFailureCanBeIgnored(t *testing.T) {
 	n := needs()
 	it := item(n)
 	if it == nil || !it.Counted || it.Status != view.StatusWarn || !strings.HasPrefix(it.Why, "it failed in the last run") ||
-		!strings.Contains(it.Why, "the rest of the Mod is not affected") {
+		!strings.Contains(it.Why, "the game skips this change and loads the rest of the Mod") {
 		t.Fatalf("logged item: %+v", it)
 	}
 	var ignore *view.Action

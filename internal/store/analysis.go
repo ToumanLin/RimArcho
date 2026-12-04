@@ -792,9 +792,13 @@ func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact
 	return out, nil
 }
 
-// AllIgnores returns every environment's ignore records, by environment ID.
+// AllIgnores returns every environment's ignore records that still hold, by environment ID.
 func (s *Store) AllIgnores() (map[string][]*Ignore, error) {
-	rows, err := s.DB.Query(`SELECT environment_id, id, lineage_id, code, key, snapshot_id, created_at FROM finding_ignore ORDER BY id`)
+	// an ignore holds while its Mod is the copy it was made on: one whose Mod changed is over
+	// (05 §4.2, the warning is back) and is not listed
+	rows, err := s.DB.Query(`SELECT environment_id, id, lineage_id, code, key, snapshot_id, created_at FROM finding_ignore g
+		WHERE lineage_id = '' OR EXISTS (SELECT 1 FROM instance i WHERE i.lineage_id = g.lineage_id AND i.current_snapshot_id = g.snapshot_id AND i.tombstone_at IS NULL)
+		ORDER BY id`)
 	if err != nil {
 		return nil, err
 	}

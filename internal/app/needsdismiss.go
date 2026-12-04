@@ -19,6 +19,7 @@ const maxDismissed = 500
 type DismissedNeed struct {
 	ID   string    `json:"id"`
 	Text string    `json:"text,omitempty"`
+	Env  string    `json:"env,omitempty"` // the Game Config it was dismissed in (the ID is scoped by it)
 	At   time.Time `json:"at"`
 }
 
@@ -39,25 +40,37 @@ func (a *App) DismissedNeeds() map[string]bool {
 }
 
 // SetNeedsDismissed dismisses these items (on, text says what they were) or shows them
-// again (!on).
-func (a *App) SetNeedsDismissed(ids []string, text string, on bool) error {
-	var cur []DismissedNeed
-	for _, d := range a.DismissedList() {
-		if !slices.Contains(ids, d.ID) {
+// again (!on). It reports how many of ids it changed: an ID not dismissed is not shown again.
+func (a *App) SetNeedsDismissed(ids []string, text string, on bool) (int, error) {
+	env := ""
+	if e, err := a.Store.CurrentEnv(); err == nil && e != nil {
+		env = e.ID
+	}
+	n := 0
+	err := a.Store.UpdateMeta(needsDismissedKey, func(old string) (string, error) {
+		var list, cur []DismissedNeed
+		json.Unmarshal([]byte(old), &list)
+		n = 0
+		for _, d := range list {
+			if slices.Contains(ids, d.ID) {
+				if !on {
+					n++
+				}
+				continue
+			}
 			cur = append(cur, d)
 		}
-	}
-	if on {
-		for _, id := range ids {
-			cur = append(cur, DismissedNeed{ID: id, Text: text, At: a.Now().UTC()})
+		if on {
+			for _, id := range ids {
+				cur = append(cur, DismissedNeed{ID: id, Text: text, Env: env, At: a.Now().UTC()})
+			}
+			n = len(ids)
 		}
-	}
-	if len(cur) > maxDismissed {
-		cur = cur[len(cur)-maxDismissed:]
-	}
-	b, err := json.Marshal(cur)
-	if err != nil {
-		return err
-	}
-	return a.Store.SetMeta(needsDismissedKey, string(b))
+		if len(cur) > maxDismissed {
+			cur = cur[len(cur)-maxDismissed:]
+		}
+		b, err := json.Marshal(cur)
+		return string(b), err
+	})
+	return n, err
 }

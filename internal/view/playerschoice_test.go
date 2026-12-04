@@ -136,7 +136,7 @@ func TestEveryWarningCanBeStopped(t *testing.T) {
 			dismiss = a
 		}
 	}
-	if dismiss.Key != "I" || len(dismiss.Refs) != 1 || dismiss.Refs[0] != it.ID {
+	if dismiss.Key != "I" || len(dismiss.Refs) != 1 || !strings.HasPrefix(dismiss.Refs[0], "need:") {
 		t.Fatalf("dismiss: %+v", dismiss)
 	}
 	if _, err := view.Do(e.App, dismiss, 0); err != nil {
@@ -270,8 +270,21 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 	if out := e.MustRun("problems", "--ignored"); !strings.Contains(out, "dep.missing") || !strings.Contains(out, "also-ignored") {
 		t.Fatalf("problems --ignored does not lead to the rest:\n%s", out)
 	}
-	if out := e.MustRun("problems", "ignored"); strings.Count(out, "\n") < 4 {
+	// the CLI list says what each was in words, Mods by name
+	if out := e.MustRun("problems", "ignored"); strings.Contains(out, "@{") || !strings.Contains(out, "Needy requires tester.absent") ||
+		!strings.Contains(out, "allows 1.4–1.5") || !strings.Contains(out, "mod: Old") || !strings.Contains(out, "decl:old:loadafter:tester.x") {
 		t.Fatalf("problems ignored:\n%s", out)
+	}
+	// an id the list does not hold, or a bad one, restores nothing, not even the good ones
+	before := len(g.Items)
+	depID := depRow.Actions[0].Argv[2]
+	for _, bad := range [][]string{{"d:0123456789abcdef"}, {"v:1.6:tester.none"}, {"i:abc"}, {"r:999"}, {depID, "d:0123456789abcdef"}} {
+		if out, code := e.Run(append([]string{"problems", "unignore"}, bad...)...); code == 0 {
+			t.Errorf("unignore %v succeeded:\n%s", bad, out)
+		}
+		if got := len(group().Items); got != before {
+			t.Fatalf("unignore %v changed the list: %d → %d", bad, before, got)
+		}
 	}
 	run(depRow.Actions[0].Argv)
 	if n = needsOf(t, e); item(n, "dep.missing", "tester.absent") == nil || item(n, "", "allows 1.4–1.5") != nil {
@@ -286,5 +299,139 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 	}
 	if muted, _ := e.App.Store.VersionMutes("1.6"); len(muted) != 0 {
 		t.Fatalf("version mute left: %v", muted)
+	}
+}
+
+// Switching the interface language keeps what was dismissed dismissed, and the list holds one
+// entry for it (16 §2.4: a dismissal is kept by what the item is about, not its words). Not
+// parallel: the language is the process's.
+func TestDismissSurvivesLanguageSwitch(t *testing.T) {
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old", Author: "Tester", Supported: []string{"1.6"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.old")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("plan", "versions", "default", "1.4-1.5")
+	defer view.SetLang("en")
+	version := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			for _, a := range n.Items[i].Actions {
+				if a.Kind == view.ActAddVersion {
+					return &n.Items[i]
+				}
+			}
+		}
+		t.Fatalf("no game-version item: %+v", n.Items)
+		return nil
+	}
+	it := version(needsOf(t, e))
+	for _, a := range it.Actions {
+		if a.Kind == view.ActDismiss {
+			if _, err := view.Do(e.App, a, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	view.SetLang("zh")
+	if it := version(needsOf(t, e)); !it.Dismissed {
+		t.Fatalf("shown again after the language changed: %q", it.Text)
+	}
+	if es, err := e.App.Ignored(); err != nil || len(es) != 1 {
+		t.Fatalf("ignored list: %+v %v", es, err)
+	}
+}
+
+// An ignore whose Mod changed is over: the warning is back on Can it run, and the list no
+// longer holds it (05 §4.2). unignore takes several p: refs at once (13 §4.2).
+func TestExpiredIgnoreLeavesTheList(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	write := func(desc string) {
+		e.WriteMod(filepath.Join(mods, "Needy"), testkit.Mod{PackageID: "tester.needy", Name: "Needy", Author: desc,
+			Deps: []string{"tester.absent", "tester.gone"}})
+	}
+	write("one")
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.needy")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var refs []string
+	for _, p := range ps.List {
+		if p.Code == "dep.missing" {
+			refs = append(refs, p.Ref)
+		}
+	}
+	if len(refs) != 2 {
+		t.Fatalf("dep.missing refs %v", refs)
+	}
+	for _, r := range refs {
+		e.MustRun("problems", "ignore", r)
+	}
+	if out := e.MustRun(append([]string{"problems", "unignore"}, refs...)...); !strings.Contains(out, "restored 2") {
+		t.Fatalf("unignore of two refs:\n%s", out)
+	}
+	e.MustRun("problems", "ignore", refs[0])
+	if es, _ := e.App.Ignored(); len(es) != 1 {
+		t.Fatalf("listed: %+v", es)
+	}
+	write("two") // the Mod changes: its ignore is over
+	e.MustRun("scan")
+	if es, _ := e.App.Ignored(); len(es) != 0 {
+		t.Fatalf("an expired ignore is still listed: %+v", es)
+	}
+}
+
+// A partial refresh (RefreshDirectories keeps the items it does not rebuild) puts an item
+// shown again back where it was, and leaves the cached Needs it started from as they were.
+func TestShowAgainAfterPartialRefresh(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old", Author: "Tester", Supported: []string{"1.6"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.old")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("plan", "versions", "default", "1.4-1.5")
+	version := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			for _, a := range n.Items[i].Actions {
+				if a.Kind == view.ActAddVersion {
+					return &n.Items[i]
+				}
+			}
+		}
+		t.Fatalf("no game-version item: %+v", n.Items)
+		return nil
+	}
+	first := needsOf(t, e)
+	count := first.Count
+	var key string
+	for _, a := range version(first).Actions {
+		if a.Kind == view.ActDismiss {
+			key = a.Refs[0]
+			if _, err := view.Do(e.App, a, 0); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	cached := needsOf(t, e)
+	if it := version(cached); !it.Dismissed || cached.Count != count-1 {
+		t.Fatalf("not dismissed (count %d → %d)", count, cached.Count)
+	}
+	if _, err := e.App.SetNeedsDismissed([]string{key}, "", false); err != nil {
+		t.Fatal(err)
+	}
+	fresh := view.RefreshDirectories(e.App, cached)
+	if it := version(fresh); it.Dismissed || !it.Counted || fresh.Count != count {
+		t.Fatalf("still dismissed after a partial refresh (count %d, want %d): %+v", fresh.Count, count, it)
+	}
+	it := version(cached)
+	if !it.Dismissed || !slices.ContainsFunc(it.Actions, func(a view.Action) bool { return a.Kind == view.ActUndismiss }) {
+		t.Fatalf("the cached Needs changed: %+v", it)
 	}
 }

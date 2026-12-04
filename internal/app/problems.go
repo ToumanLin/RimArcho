@@ -460,6 +460,46 @@ func (a *App) IgnoreProblem(ref string, undo bool) (*Problem, error) {
 	return nil, unknownProblemRef(ref)
 }
 
+// PrepareUnignore resolves p: refs of ignored problems to stop ignoring, all before any
+// changes: an unknown ref is a RefError and nothing is done. The returned func applies it.
+func (a *App) PrepareUnignore(refs []string) (func() ([]*Problem, error), error) {
+	if len(refs) == 0 {
+		return func() ([]*Problem, error) { return nil, nil }, nil
+	}
+	ps, err := a.Problems(false, nil)
+	if err != nil {
+		return nil, err
+	}
+	by := map[string]*Problem{}
+	for _, p := range ps.All() {
+		by[p.Ref] = p
+	}
+	var todo []*Problem
+	for _, ref := range refs {
+		p := by[ref]
+		if p == nil {
+			return nil, unknownProblemRef(ref)
+		}
+		todo = append(todo, p)
+	}
+	return func() ([]*Problem, error) {
+		var out []*Problem
+		for _, p := range todo {
+			lin := ""
+			if m := ps.State.Ix.ByID[p.SubjectInstance()]; m != nil {
+				lin = m.LineageID
+			}
+			if _, err := a.Store.RemoveIgnore(ps.State.Ix.Env.ID, lin, p.Code, p.Key); err != nil {
+				return out, err
+			}
+			r := *p
+			r.Ignored = false
+			out = append(out, &r)
+		}
+		return out, nil
+	}, nil
+}
+
 func unknownProblemRef(ref string) error {
 	return &RefError{Ref: ref, Hint: "archo problems lists the current problems with their p: refs"}
 }
