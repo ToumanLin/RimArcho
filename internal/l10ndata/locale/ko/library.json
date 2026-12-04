@@ -309,6 +309,7 @@
   "the choices changed since this count; 扫描统计 counts again": "이 집계 이후 선택이 바뀌었어요. “텍스처 세기”로 다시 세세요",
   "the current list now uses %s": "현재 목록이 이제 %s를 써요",
   "the folder is not there": "폴더가 없어요",
+  "could not create the game's Mods folder: %s": "게임의 Mods 폴더를 만들 수 없어요: %s",
   "this copy is no longer in the Mod library": "이 사본은 더 이상 모드 라이브러리에 없어요",
   "the game ignores this copy": "게임이 이 사본을 무시해요",
   "the game may show its old textures: convert them again, or remove them": "게임이 옛 텍스처를 보여 줄 수 있어요: 다시 변환하거나 제거하세요",

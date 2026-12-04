@@ -200,8 +200,44 @@ func TestWaylithLogOwnerFromCommandLine(t *testing.T) {
 	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: main.ID, Started: e.Now().Add(-5 * time.Minute), Method: "direct"}); err != nil {
 		t.Fatal(err)
 	}
+	if own, err := app.LogOwner(e.App, st, log); own || err != nil {
+		t.Fatalf("an unregistered folder after this game's launch is an unknown owner: own=%v %v", own, err)
+	}
+	writeLogAt(t, e, log, header(e.Game), e.Now())
+	if own, err := app.LogOwner(e.App, st, log); !own || err != nil {
+		t.Fatalf("its own log is a positive match: own=%v %v", own, err)
+	}
+}
+
+// 06 §4: a header naming this game's folder keeps the log with that folder's Game Configs,
+// even when this game has a sibling (no early positive match) and another 1.7 game launched
+// later: that launch did not write it.
+func TestWaylithLogOwnerSiblingKeepsItsLog(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	scanNow(t, e)
+	e.MustRun("env", "add", "sib", "--like", "main")
+	other := filepath.Join(e.Root, "Games", "RimWorld 1.7 copy")
+	e.WriteFile(filepath.Join(other, "RimWorld.exe"), "")
+	e.WriteFile(filepath.Join(other, "Version.txt"), "1.7.5014 rev1195\n")
+	e.MustRun("env", "add", "copy17", "--game", other, "--user-data", filepath.Join(e.Root, "own17"))
+	e.MustRun("env", "use", "main")
+	main, _ := e.App.Store.EnvByName("main")
+	copy17, _ := e.App.Store.EnvByName("copy17")
+	for env, ago := range map[string]time.Duration{main.ID: 30 * time.Minute, copy17.ID: 10 * time.Minute} {
+		if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: env, Started: e.Now().Add(-ago), Method: "direct"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	log := filepath.Join(e.UserData, "Logs", "Player.log")
+	writeLogAt(t, e, log, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+" -quicktest\n\n", e.Now())
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
 	if err := e.App.CheckLogOwner(st, log); err != nil {
-		t.Fatalf("an unregistered folder after this game's launch: %v", err)
+		t.Fatalf("this game's log given to another game: %v", err)
 	}
 }
 

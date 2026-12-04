@@ -18,6 +18,8 @@ func TestWaylithCommandRoot(t *testing.T) {
 		`Command:   C:\x\dotnet.exe D:\Games\RimWorld\RimWorld.dll`:                                       `D:\Games\RimWorld`,
 		`Command:   "C:\Games\RimWorld\RimWorld.exe" -quicktest`:                                          `C:\Games\RimWorld`,
 		`Command:   C:\Games\RimWorld\RimWorld.dll.bak`:                                                   ``,
+		`Command:   D:\Games\RimWorld\RimWorld.dll -logfile D:\Other\RimWorld.exe`:                        `D:\Games\RimWorld`,
+		`Command:   \\nas\games\RimWorld 1.7\RimWorld.dll -quicktest`:                                     `\\nas\games\RimWorld 1.7`,
 		`Command:   RimWorld.dll`: ``,
 		`Version:   1.7.5028.893`: ``,
 	} {

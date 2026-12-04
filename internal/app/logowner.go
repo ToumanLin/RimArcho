@@ -23,11 +23,12 @@ var monoGamePath = regexp.MustCompile(`(?m)^Mono path\[0\] = '([^'\r\n]+)'`)
 var (
 	waylithCommandLine = regexp.MustCompile(`(?mi)^Command:[ \t]+(.+)$`)
 	waylithProgram     = regexp.MustCompile(`(?i)[\\/]RimWorld\.(?:dll|exe)(?:"|[ \t]|$)`)
-	absPathStart       = regexp.MustCompile(`(?:^|[\s"])([A-Za-z]:[\\/]|/)`)
+	absPathStart       = regexp.MustCompile(`(?:^|[\s"])(\\\\|[A-Za-z]:[\\/]|/)`)
 )
 
-// waylithCommandRoot is the game folder of the last RimWorld.dll / RimWorld.exe on the
-// header's Command: line, starting at the last absolute path before it ("" when none).
+// waylithCommandRoot is the game folder of the first RimWorld.dll / RimWorld.exe on the
+// header's Command: line (the program; later ones are arguments), starting at the last
+// absolute path before it, a drive, UNC or Unix path ("" when none).
 func waylithCommandRoot(header []byte) string {
 	m := waylithCommandLine.FindSubmatch(header)
 	if m == nil {
@@ -38,12 +39,15 @@ func waylithCommandRoot(header []byte) string {
 	if progs == nil {
 		return ""
 	}
-	end := progs[len(progs)-1][0] // the separator before RimWorld.dll
+	end := progs[0][0] // the separator before RimWorld.dll
 	starts := absPathStart.FindAllStringSubmatchIndex(line[:end], -1)
 	if starts == nil {
 		return ""
 	}
-	p := filepath.Clean(filepath.FromSlash(strings.ReplaceAll(line[starts[len(starts)-1][2]:end], `\`, "/")))
+	p := filepath.Clean(line[starts[len(starts)-1][2]:end])
+	if !strings.HasPrefix(p, `\\`) {
+		p = filepath.Clean(filepath.FromSlash(strings.ReplaceAll(p, `\`, "/")))
+	}
 	if !filepath.IsAbs(p) {
 		return ""
 	}
@@ -91,8 +95,10 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 	if path == "" {
 		return false, nil
 	}
+	game := "" // the game folder the header names, when it is this one
 	if root := logGameRoot(path); root != "" {
 		if sameGameRoot(root, st.Ix.Env.GameRoot) {
+			game = root
 			es, err := a.Store.Envs()
 			if err != nil {
 				return false, err
@@ -122,7 +128,7 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 		}
 	}
 	if fi, err := os.Stat(path); err == nil {
-		if o := a.waylithLogOwner(st.Ix.Env, path, fi.ModTime()); o != nil {
+		if o := a.waylithLogOwner(st.Ix.Env, game, path, fi.ModTime()); o != nil {
 			return false, fmt.Errorf("log belongs to Game Config %s", o.Name)
 		}
 		src := a.logSource(st, path, fi.ModTime())
@@ -149,8 +155,10 @@ func (a *App) logOwner(st *LoadoutState, path string) (own bool, err error) {
 //
 // For a 1.7+ e the same holds for the default folder's Logs/Player.log, which every 1.7 game
 // writes: the newest Waylith launch before the file (e's own included) owns it. This is the
-// fallback when the log's header names no registered game (03 §6.3).
-func (a *App) waylithLogOwner(e *env.Environment, path string, mod time.Time) *env.Environment {
+// fallback when the log's header names no registered game (03 §6.3). When the header names
+// this game's folder (game, with siblings on it), only that folder's Game Configs compete:
+// another 1.7 game's later launch never takes a log its header says this game wrote.
+func (a *App) waylithLogOwner(e *env.Environment, game, path string, mod time.Time) *env.Environment {
 	if !waylithLogFile(path) || isWaylith(e) && !strings.EqualFold(filepath.Base(filepath.Dir(path)), "Logs") {
 		return nil
 	}
@@ -160,7 +168,7 @@ func (a *App) waylithLogOwner(e *env.Environment, path string, mod time.Time) *e
 	}
 	var ids []string
 	for _, o := range envs {
-		if isWaylith(o) {
+		if isWaylith(o) && (game == "" || sameGameRoot(game, o.GameRoot)) {
 			ids = append(ids, o.ID)
 		}
 	}
