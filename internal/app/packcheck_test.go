@@ -2,7 +2,6 @@ package app_test
 
 import (
 	"encoding/json"
-	"errors"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -79,12 +78,23 @@ func TestCheckPack(t *testing.T) {
 			e.WriteFile(filepath.Join(e.App.PacksDir(), base.Name, "pack.json"), string(b))
 			launch, err := e.App.LaunchPack(base.Name, true)
 			if tc.blocked {
-				if !errors.Is(err, app.ErrLaunchBlocked) {
-					t.Fatalf("launch refusal: %v", err)
+				// What the check finds no longer stops the launch (09 §2, 10 §3): the pack
+				// plays in its own userdata, and the launch says plainly what may go wrong.
+				if err != nil || launch == nil || len(launch.Warnings) == 0 {
+					t.Fatalf("launch past the check: %+v %v", launch, err)
 				}
-				if tc.dlc && !strings.Contains(err.Error(), "Biotech") {
-					t.Fatal(err)
+				w := launch.Warnings[len(launch.Warnings)-1]
+				if w.Code != app.CodePackCheck || (tc.dlc && !strings.Contains(w.Text, "Biotech")) || !strings.Contains(w.Text, "may") && !strings.Contains(w.Text, "will not load") {
+					t.Fatalf("warning: %+v", launch.Warnings)
 				}
+				if out := e.MustRun("pack", "launch", base.Name, "--dry-run"); !strings.Contains(out, "warning: pack "+base.Name) {
+					t.Fatalf("CLI warning:\n%s", out)
+				}
+				e.MustRun("pack", "ignore", base.Name)
+				if out := e.MustRun("pack", "launch", base.Name, "--dry-run"); strings.Contains(out, "warning:") {
+					t.Fatalf("an ignored check came back:\n%s", out)
+				}
+				e.MustRun("problems", "unignore", "--all")
 			} else {
 				if err != nil {
 					t.Fatal(err)

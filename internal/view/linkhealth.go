@@ -11,12 +11,28 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
+// codeLinkHealth is the game links item's code when no link operation waits for recovery.
+const codeLinkHealth = "mods.link-health"
+
 func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 	var issues []*app.GameLink
+	var probs []*app.Problem // what Ignore covers: every issue but an unfinished link operation
+	ignored := a.IgnoredLinks()
+	recovery := false
 	for _, l := range links {
-		if l.Code != "" {
-			issues = append(issues, l)
+		if l.Code == "" {
+			continue
 		}
+		if l.Code == app.CodeLinkRecovery {
+			recovery = true
+		} else {
+			if ignored[l.Code+"|"+env.PathKey(l.Path)] {
+				continue // ignored (16 §2.4): the launch goes past it without a word too
+			}
+			f := l.Finding()
+			probs = append(probs, &app.Problem{Finding: f, Ref: app.ProblemRef(f, "")})
+		}
+		issues = append(issues, l)
 	}
 	if len(issues) == 0 {
 		return nil
@@ -75,7 +91,13 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 		which = append(which, l.Code+" "+l.Path)
 	}
 	slices.Sort(which)
-	return []Need{{code: "mods.link-health", DismissKey: strings.Join(which, "|"), Group: GroupList, Counted: true, Status: StatusErr, Title: T("game mod links need attention"), Text: T("game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups}}
+	// A broken link is a warning the launch goes past (the game does not see the Mod behind
+	// it, 09 §2); only an unfinished link operation still stops a launch (cannot start).
+	code, status := codeLinkHealth, StatusWarn
+	if recovery {
+		code, status = app.CodeLinkRecovery, StatusErr
+	}
+	return []Need{{code: code, DismissKey: strings.Join(which, "|"), Group: GroupList, Counted: true, Status: status, Title: T("game mod links need attention"), Text: T("game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups, linkProblems: probs}}
 }
 
 // LinkGroup is shared by the needs panel and its repair confirmation.

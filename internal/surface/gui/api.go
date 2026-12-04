@@ -652,6 +652,14 @@ func (s *API) PackLaunch(name string, move bool) (*view.Outcome, error) {
 	return view.LaunchPack(r, name, move), nil
 }
 
+// PackIgnore stops a pack's warnings (16 §2.5): one press, no question.
+func (s *API) PackIgnore(name string) (string, error) {
+	defer s.subRevision.Add(1)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return view.IgnorePack(s.a, name)
+}
+
 // PackRemove moves a pack to the recycle bin.
 func (s *API) PackRemove(name string) (string, error) {
 	defer s.subRevision.Add(1)

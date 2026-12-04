@@ -60,6 +60,9 @@ type Outcome struct {
 	// Moves: refused because Mods/ holds another version that can move into the lock
 	// library (09 §3): what moving them does, for the one confirmation; RunMoving goes on.
 	Moves []string `json:"moves,omitempty"`
+	// Warnings: what the save or launch went past and did anyway (09 §2), one line each in
+	// the interface language; the window shows the outcome as a warning, never a refusal.
+	Warnings []string `json:"warnings,omitempty"`
 	// Confirm: nothing was done; a launch with required mods missing asks first (RunAsking):
 	// what will go wrong, then the missing ones.
 	Confirm []string `json:"confirm,omitempty"`
@@ -96,7 +99,9 @@ func run(a *app.App, what string, move bool) *Outcome {
 			o.SortNotices = r.SortNotices
 		}
 	} else {
-		text, err = apply(a, what, move)
+		var ws []app.Warning
+		text, ws, err = apply(a, what, move)
+		o.Warnings = WarningTexts(ws)
 	}
 	if err != nil {
 		return refused(a, o, err)
@@ -202,23 +207,30 @@ func DryRun(a *app.App, what string) (*Preview, error) {
 }
 
 // Apply runs sort, save or launch and says what it did.
-func Apply(a *app.App, what string) (string, error) { return apply(a, what, false) }
+func Apply(a *app.App, what string) (string, error) {
+	text, ws, err := apply(a, what, false)
+	for _, w := range WarningTexts(ws) {
+		text += "  " + w
+	}
+	return text, err
+}
 
-func apply(a *app.App, what string, move bool) (string, error) {
+// apply carries out the action; ws are what a save or a launch went past (09 §2).
+func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, err error) {
 	switch what {
 	case ListSort:
 		r, err := a.Sort(false)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
-		return sortResultText(r), nil
+		return sortResultText(r), nil, nil
 	case ListSave:
 		r, err := a.SaveWith(false, move)
 		if err != nil {
-			return "", err
+			return "", nil, err
 		}
 		if r.Unchanged {
-			return T("no changes to save"), nil
+			return T("no changes to save"), r.Warnings, nil
 		}
 		msg := Tf("saved as v%d", r.Version)
 		if len(r.Links) > 0 {
@@ -227,19 +239,20 @@ func apply(a *app.App, what string, move bool) (string, error) {
 		if r.Running != nil {
 			msg += "  " + T("the game reads it on its next start")
 		}
-		return msg, nil
+		return msg, r.Warnings, nil
 	case ListLaunch:
-		if _, err := a.LaunchWith(false, move); err != nil {
-			return "", err
+		r, err := a.LaunchWith(false, move)
+		if err != nil {
+			return "", nil, err
 		}
 		// The most likely trouble goes with it (16 §2.3, never blocking): the TUI has no
 		// launch page, so its status line is where the player reads it.
 		if h := launchHintNow(a); h != nil {
-			return T("the game is starting") + "  " + Tf("watch for: %s", h.Text), nil
+			return T("the game is starting") + "  " + Tf("watch for: %s", h.Text), r.Warnings, nil
 		}
-		return T("the game is starting"), nil
+		return T("the game is starting"), r.Warnings, nil
 	}
-	return "", fmt.Errorf("no action %s", what)
+	return "", nil, fmt.Errorf("no action %s", what)
 }
 
 // UndoRedo steps the workspace back or forward.
@@ -292,6 +305,7 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	if len(r.Moved) > 0 {
 		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
+	o.Warnings = WarningTexts(r.Warnings)
 	return o
 }
 

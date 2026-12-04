@@ -631,5 +631,20 @@
   "show it again": "показать снова",
   "shown again": "показано снова",
   "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": "операций не смоделировано: %d — их XPath слишком долго вычисляется на этом списке; их действие неизвестно",
-  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "операций с классами из модов, которые нельзя смоделировать: %d; их действие неизвестно"
+  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": "операций с классами из модов, которые нельзя смоделировать: %d; их действие неизвестно",
+  "the game uses %s for %s": "игра использует %s как %s",
+  "%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder": "в %s лежит другая копия %s: RimArcho не делает ссылку на копию из списка, и игра загружает эту папку",
+  "saving and launching go on; move the folder into the backup library to play the list's copy": "сохранение и запуск идут дальше; чтобы играть с копией из списка, переместите папку в библиотеку резервных версий",
+  "RimArcho does not move this folder; saving and launching go on, and the game loads it": "RimArcho не перемещает эту папку; сохранение и запуск идут дальше, и игра загружает её",
+  "nothing to ignore": "нечего игнорировать",
+  "ignored until the pack or the game changes": "игнорируется, пока не изменится сборка или игра",
+  "%s holds another copy of %s: the game loads that folder, not the list's copy": "в %s лежит другая копия %s: игра загружает эту папку, а не копию из списка",
+  "%s holds another version of %s: the game loads it, not pack %s's copy": "в %s лежит другая версия %s: игра загружает её, а не копию из сборки %s",
+  "the link %s is broken: the game does not see %s": "ссылка %s сломана: игра не видит %s",
+  "the game would not load pack %s's copy of %s: the pack plays without it": "игра не загрузит копию %[2]s из сборки %[1]s: сборка запустится без неё",
+  "pack %s was built for %s and this game is %s: its Mods may not load, or may log errors": "сборка %s собрана для %s, а эта игра %s: её моды могут не загрузиться или выдавать ошибки",
+  "pack %s needs DLC that is not installed (%s): the Mods that need it will not load": "сборке %s нужно не установленное DLC (%s): моды, которым оно нужно, не загрузятся",
+  "pack %s: a copy could not be verified (%s): the game may fail to load it": "сборка %s: копию не удалось проверить (%s): игра может не загрузить её",
+  "do not warn about this pack again": "больше не предупреждать об этой сборке",
+  "move into the backup library and play": "переместить в библиотеку резервных версий и играть"
 }

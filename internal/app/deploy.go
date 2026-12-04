@@ -218,7 +218,7 @@ type LinkChange struct {
 func deployWant(st *LoadoutState) map[string]*store.Mod {
 	want := map[string]*store.Mod{}
 	for _, e := range st.List {
-		if m := st.Ix.ByID[e.Instance]; m != nil && st.Deployable(m) && !st.leaveOut[m.ID] {
+		if m := st.Ix.ByID[e.Instance]; m != nil && st.Deployable(m) && !st.leaveOut[m.ID] && !st.inTheWay[m.ID] {
 			want[strings.ToLower(DeployName(m))] = m
 		}
 	}
@@ -379,7 +379,7 @@ func deployDuplicates(st *LoadoutState, want map[string]*store.Mod, copies []Mod
 	var out []DuplicateMove
 	for _, m := range want {
 		for _, c := range byPkg[m.PackageID] {
-			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: DeployName(m)})
+			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: DeployName(m), Want: m})
 		}
 	}
 	return out

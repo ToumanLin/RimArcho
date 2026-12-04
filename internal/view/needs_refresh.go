@@ -25,7 +25,7 @@ func RefreshDirectories(a *app.App, old *Needs) *Needs {
 // receiving App. Only server-owned snapshots cross this boundary, never GUI JSON.
 func RebindNeedsLinks(a *app.App, n *Needs, links []*app.GameLink) *Needs {
 	for i, it := range n.Items {
-		if it.code != "mods.link-health" {
+		if it.code != codeLinkHealth && it.code != app.CodeLinkRecovery {
 			continue
 		}
 		copy := *n

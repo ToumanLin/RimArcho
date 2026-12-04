@@ -232,11 +232,13 @@ func TestLinkHealthLaunchAndTestRunPreflight(t *testing.T) {
 	link := filepath.Join(e.Game, "Mods", "_Archo_old_missing")
 	e.Junction(link, filepath.Join(e.Root, "gone"))
 	before := e.ReadModsConfig()
-	if _, err := e.App.Launch(false); !errors.Is(err, app.ErrLaunchBlocked) {
-		t.Fatalf("launch: %v", err)
+	// A broken link no longer stops a launch (09 §2): it goes on and says which Mod the game
+	// does not see. Dry runs here, so the test run's preflight below finds the game as it was.
+	if r, err := e.App.LaunchWith(true, false); err != nil || len(r.Warnings) != 1 || r.Warnings[0].Code != app.CodeLinkDangling || !strings.Contains(r.Warnings[0].Text, link) {
+		t.Fatalf("launch: %+v %v", r, err)
 	}
-	if _, err := e.App.LaunchPack("healthpack", false); !errors.Is(err, app.ErrLaunchBlocked) {
-		t.Fatalf("pack launch: %v", err)
+	if r, err := e.App.LaunchPackWith("healthpack", true, false); err != nil || len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0].Text, "the game does not see") {
+		t.Fatalf("pack launch: %+v %v", r, err)
 	}
 	started := false
 	e.App.TestGameStart = func(*exec.Cmd) error { started = true; return errors.New("must not start") }
@@ -283,6 +285,53 @@ func TestLinkHealthLaunchAndTestRunPreflight(t *testing.T) {
 	}
 	if _, err := os.Lstat(link); !os.IsNotExist(err) {
 		t.Fatal("confirmed action did not remove link")
+	}
+}
+
+// A broken link is a warning the player may ignore (16 §2.4): Can it run's item offers I,
+// and once pressed neither the item nor the launch's warning comes back.
+func TestBrokenLinkCanBeIgnored(t *testing.T) {
+	t.Parallel()
+	e, _, _ := linkHealthEnv(t)
+	link := filepath.Join(e.Game, "Mods", "_Archo_old_missing")
+	e.Junction(link, filepath.Join(e.Root, "gone"))
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var item *view.Need
+	needs := view.BuildNeeds(e.App, ps.State, ps)
+	for i := range needs.Items {
+		if needs.Items[i].Title == "game mod links need attention" {
+			item = &needs.Items[i]
+		}
+	}
+	if item == nil || item.Section != view.SectionBefore || item.Status != view.StatusWarn {
+		t.Fatalf("links item: %+v", item)
+	}
+	var ignore *view.Action
+	for i, a := range item.Actions {
+		if a.Kind == view.ActIgnore {
+			ignore = &item.Actions[i]
+		}
+	}
+	if ignore == nil || ignore.Confirm != "" {
+		t.Fatalf("no one-press ignore: %+v", item.Actions)
+	}
+	if _, err := view.Do(e.App, *ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	ps, _ = e.App.Problems(false, nil)
+	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+		if it.Title == "game mod links need attention" && !it.Dim {
+			t.Fatalf("still there after ignore: %+v", it)
+		}
+	}
+	if r, err := e.App.LaunchWith(true, false); err != nil || len(r.Warnings) != 0 {
+		t.Fatalf("launch after ignore: %+v %v", r, err)
+	}
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "broken game link") {
+		t.Fatalf("not listed:\n%s", out)
 	}
 }
 

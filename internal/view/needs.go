@@ -659,6 +659,34 @@ func modsDuplicateNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need 
 	return n
 }
 
+// copyInTheWayNeed: a plain Mods/ folder holds the packageId of a Mod RimArcho would link
+// for the list (09 §3). Saves and launches go on without the link and the game loads that
+// folder: a warning handled before launch, whose first action moves the folder into the
+// lock library when it can, so the list's copy is linked next time.
+func copyInTheWayNeed(st *app.LoadoutState, p *app.Problem, ids []string) Need {
+	folder := ""
+	if len(p.Evidence) > 0 {
+		folder = strings.TrimSuffix(p.Evidence[0].Text, " (a folder)")
+	}
+	name := TokName(st, p.Subjects[0])
+	n := Need{Group: GroupList, rank: 3, Counted: true, Status: StatusWarn, Mods: ids,
+		Title:    Tf("the game uses %s for %s", folder, name),
+		Text:     Tf("%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder", folder, name),
+		Why:      T("saving and launching go on; move the folder into the backup library to play the list's copy"),
+		Evidence: evidence(EvInferred, folder)}
+	if len(p.Suggestions) > 0 {
+		if tok, ok := strings.CutPrefix(p.Suggestions[0], "archo library move-to-locked "); ok {
+			n.Actions = []Action{{Kind: ActMoveLocked, Key: "M", Label: T("move into the backup library"), Refs: []string{TokRef(st, tok)},
+				Confirm: T("press M again to move the folder into the backup library"),
+				Warn:    Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", TokName(st, tok)),
+				Done:    Tf("%s is in the backup library", TokName(st, tok))}}
+		}
+	} else {
+		n.Why = T("RimArcho does not move this folder; saving and launching go on, and the game loads it")
+	}
+	return n
+}
+
 func questionNeed(st *app.LoadoutState, q *store.Question) Need {
 	nm := func(id string) string { return TokName(st, finding.Inst(id)) }
 	x, y := nm(q.InstanceID), nm(q.CandidateID)

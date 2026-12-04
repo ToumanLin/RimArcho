@@ -41,7 +41,7 @@ func TestBuildPackPageCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if pg.Check == nil || pg.Blocked || pg.Check.Blocked() || len(pg.Check.Items) != 1 || pg.Check.Items[0].Level != finding.Warning {
+	if pg.Check == nil || !pg.Warns || pg.Check.Blocked() || len(pg.Check.Items) != 1 || pg.Check.Items[0].Level != finding.Warning {
 		t.Fatalf("page comparison (must not hash missing copy): %+v", pg)
 	}
 	if !strings.Contains(pg.Check.Items[0].Text, "1.6.4633 rev1261") {
@@ -54,8 +54,20 @@ func TestBuildPackPageCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !pg.Blocked || !pg.Check.Blocked() || !strings.Contains(pg.Why, "缺 DLC：Biotech") || !strings.Contains(pg.Check.Items[0].Text, "为 1.6.4633 rev1261 创建") {
-		t.Fatalf("translated blocked page: %+v", pg)
+	// Missing DLC no longer disables Play (09 §2, 10 §3): the page warns, and one press of
+	// "do not warn about this pack again" stops it (16 §2.5).
+	if !pg.Warns || !pg.Check.Blocked() || !strings.Contains(strings.Join(pg.Check.Errors(), "; "), "缺 DLC：Biotech") || !strings.Contains(pg.Check.Items[0].Text, "为 1.6.4633 rev1261 创建") {
+		t.Fatalf("translated page with errors: %+v", pg)
+	}
+	if _, err := view.IgnorePack(e.App, p.Name); err != nil {
+		t.Fatal(err)
+	}
+	pg, err = view.BuildPackPage(e.App, p.Name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pg.Warns || pg.Check.Blocked() {
+		t.Fatalf("ignored, still warns: %+v", pg.Check)
 	}
 }
 

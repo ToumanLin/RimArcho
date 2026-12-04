@@ -28,14 +28,15 @@ var SectionTitles = []string{"cannot start", "handle before launch", "may cause 
 
 // startCodes are the items with which the game does not start with this list (SectionStart):
 // it resets the list (no Core, official content out of place, entries or required Mods it
-// cannot load), or its Mod links are broken. Memory that cannot be reserved joins them in
-// MemoryNeed. Two copies of one packageId in Mods/ are not among them: the game starts,
-// logs an error and uses the first (GitHub #50), so pkg.duplicate-mods is handled before
-// launch.
+// cannot load), or a link operation of RimArcho's waits for recovery (the launch refuses
+// it). Memory that cannot be reserved joins them in MemoryNeed. Two copies of one packageId
+// in Mods/ are not among them: the game starts, logs an error and uses the first (GitHub
+// #50), so pkg.duplicate-mods is handled before launch; nor are broken links, which the
+// launch goes past (the game does not see the Mod behind one, 09 §2).
 var startCodes = map[string]bool{
 	app.CodeCoreMissing: true, "official.order": true, "entry.missing": true,
 	"dep.missing": true, "dep.inactive": true,
-	"mods.link-health": true,
+	app.CodeLinkRecovery: true,
 }
 
 // errorCodes are the items that may cause errors but that nothing confirms (SectionErrors,

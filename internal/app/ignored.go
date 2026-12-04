@@ -64,6 +64,8 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			}
 			if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
 				e.What = c
+			} else if w := ignoredWarningWhat(g); w != "" {
+				e.What = w // a pack's warning or a game link: no list item to read it from
 			} else {
 				e.What, e.Gone = g.Code+" "+g.Key, envID == cur
 			}
@@ -215,4 +217,24 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 		}
 	}
 	return len(todo), nil
+}
+
+// ignoredWarningWhat says what an ignored pack warning or game link was ("" for others):
+// pack|<name>|<part>|<text>, pack|<name>|unloadable|<pkg>, pack|<name>|<pkg>, or a path.
+func ignoredWarningWhat(g *store.Ignore) string {
+	switch {
+	case strings.HasPrefix(g.Key, "pack|"):
+		f := strings.SplitN(g.Key, "|", 4)
+		switch {
+		case len(f) == 4 && f[2] == "unloadable":
+			return "pack " + f[1] + ": the game would not load its copy of " + f[3]
+		case len(f) == 4:
+			return "pack " + f[1] + ": " + f[3]
+		case len(f) == 3:
+			return "pack " + f[1] + ": Mods/ holds another version of " + f[2]
+		}
+	case strings.HasPrefix(g.Code, "mods.link-"):
+		return "broken game link " + g.Key
+	}
+	return ""
 }

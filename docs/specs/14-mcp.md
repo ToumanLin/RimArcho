@@ -60,7 +60,7 @@ Annotations follow the MCP specification; the external harness decides whether t
 | `mute_version_warnings` | `problems mute-version` or `unmute-version` (refs, `game_version`, and undo); see 05 §4.2 for the scope. | false | false |
 | `scan` | scan (full) | false | false |
 | `exchange_list` | `loadout export/import` (`settings` → `--settings`), `collection [--import]` | false | false |
-| `manage_packs` | `pack list/build/launch/export/import/remove/stop/unlink` (build: `no_settings`, `update`; import: `update`) | false | true |
+| `manage_packs` | `pack list/build/launch/export/import/remove/stop/unlink/ignore` (build: `no_settings`, `update`; import: `update`; launch goes past the check's errors with `warning:` lines, 09 §2; ignore stops them, 10 §3) | false | true |
 | `manage_textures` | `textures status/optimize/clean` (refs, plan, all, scale; force for optimize; `dry_run` for optimize and clean); see 13 §4.2 and 10 §2. Downloading the encoder is not a tool. | false | true |
 | `resolve_identity` | `identity list/why/resolve` (`resolve_identity action=why question=q:<n>` is read-only), and `lineage split/merge` | false | true |
 | `manage_hidden` | unhide and trash | false | true |

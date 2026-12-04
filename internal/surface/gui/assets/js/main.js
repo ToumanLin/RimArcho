@@ -929,7 +929,8 @@ async function run(what, anyway = false) {
   if (o.refused) {
     say("fail", o.text);
     if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
-  } else say("ok", o.text, !!o.undo);
+  } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
+  else say("ok", o.text, !!o.undo);
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);

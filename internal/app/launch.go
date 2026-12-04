@@ -110,7 +110,8 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 			}
 		}()
 	}
-	if err := a.refuseUnhealthyLinks(modsDir(st.Ix)); err != nil {
+	linkWarn, err := a.unhealthyLinkWarnings(st.Ix)
+	if err != nil {
 		return nil, err
 	}
 	if e.UserDataRoot == "" {
@@ -126,6 +127,7 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	if err != nil {
 		return nil, err
 	}
+	r.Warnings = append(linkWarn, r.Warnings...)
 	r.Launch = p
 	if dryRun {
 		return r, nil

@@ -59,6 +59,11 @@ type LoadoutState struct {
 	// although the list has them (RimArcho Looks Preference when its rebuild failed, 21 §4). Never
 	// carried by the cached copy.
 	leaveOut map[string]bool
+	// inTheWay: deployable instances of the list whose packageId a plain Mods/ folder
+	// already holds (09 §3). This write links none of them and removes their old link, so
+	// the game loads that folder in their place; the list still names them. Never carried
+	// by the cached copy.
+	inTheWay map[string]bool
 }
 
 // readList is a stored list as this game reads it: another game's Core, DLCs and Mods/
@@ -239,6 +244,7 @@ func (a *App) Loadout() (*LoadoutState, error) {
 		c := *a.stCache
 		c.op = nil
 		c.leaveOut = nil
+		c.inTheWay = nil
 		c.MM = a.GameVersion
 		c.Notices = nil
 		c.List = c.List.Clone()
@@ -1159,6 +1165,10 @@ type SaveResult struct {
 	// (09 §2 step 7).
 	Unchanged bool
 	Links     []LinkChange // Mods/ links created or removed first (09 §3)
+	// Warnings: what the write went past, in English, one line each (09 §2 "Warnings,
+	// not refusals"): a Mods/ folder standing in for a Mod RimArcho would link, a broken
+	// game link. The player's ignores are left out (05 §4.2).
+	Warnings []Warning
 	// Settings: Mod settings copied to the file names the Mods' folders now give them
 	// (09 §3); in a dry run, the ones that would be.
 	Settings []SettingsCarry
@@ -1241,12 +1251,13 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		return nil, err
 	}
 	var moved []DuplicateMove
+	var warn []Warning
 	if len(dups) > 0 {
 		d, err := a.writeDuplicates(st, copies, dups, dryRun, launch, move)
 		if d.done || err != nil {
 			return d.r, err
 		}
-		moved, mods, links = d.moved, d.mods, d.links
+		moved, mods, links, warn = d.moved, d.mods, d.links, d.warn
 	}
 	// A credit handoff projects the file already in the game, keeping unrelated
 	// pending edits, links and the selected plan intact. Only the old copy's managed
@@ -1259,6 +1270,7 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		return nil, err
 	}
 	r.LooksError, r.StylesError = looksErr, stylesErr
+	r.Warnings = append(r.Warnings, a.unignored(st.Ix.Env.ID, warn)...)
 	settings := a.listSettings(st, nil, filepath.Dir(st.FilePath))
 	if dryRun {
 		r.Settings = planModSettings(settings)
@@ -1317,21 +1329,34 @@ type dupWrite struct {
 	moved []DuplicateMove
 	mods  string
 	links []LinkChange
+	warn  []Warning
 }
 
-// writeDuplicates handles packageId duplicates in Mods/: refused unless move is set and
-// they are movable; moved, then the game written from the state after the move; or, in
-// a dry run, the links planned without the copies that would move.
+// writeDuplicates handles plain Mods/ folders holding the packageId of a Mod the write
+// would link (09 §3): with move set and every folder movable, they move into the lock
+// library and the game is written from the state after the move (in a dry run, the links
+// planned without them); otherwise the write goes on without those links, the folders
+// stand in for the Mods, and each is a warning (09 §2 "Warnings, not refusals").
 func (a *App) writeDuplicates(st *LoadoutState, copies []ModsCopy, dups []DuplicateMove, dryRun, launch, move bool) (dupWrite, error) {
 	de := &DuplicatesError{Moves: a.planMoves(st, copies, dups), Fix: "archo save --move-duplicates"}
 	if launch {
 		de.Fix = "archo launch --move-duplicates"
 	}
 	if !move || !de.Movable() {
-		if !de.Movable() {
-			de.Fix = ""
+		st.inTheWay = map[string]bool{}
+		for _, m := range de.Moves {
+			if m.Want != nil {
+				st.inTheWay[m.Want.ID] = true
+			}
 		}
-		return dupWrite{done: true}, de
+		mods, links, rest, err := planLinks(st, copies)
+		if err != nil {
+			return dupWrite{done: true}, err
+		}
+		if len(rest) > 0 {
+			return dupWrite{done: true}, fmt.Errorf("Mods/ still holds %d folder(s) in the way after leaving their links out", len(rest))
+		}
+		return dupWrite{mods: mods, links: links, warn: inTheWayWarnings(de.Moves, de.Fix)}, nil
 	}
 	if !dryRun {
 		// Move them, then write from the state after the move (the instances moved).

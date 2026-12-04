@@ -4,7 +4,6 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -68,25 +67,55 @@ func TestHiddenDirectoryItemSurvivesRefresh(t *testing.T) {
 	hideAndRefresh(t, e, view.ActLocateDirectory, func(n *view.Needs) *view.Needs { return view.RefreshDirectories(e.App, n) })
 }
 
-func TestHiddenLinkItemSurvivesRebind(t *testing.T) {
+// A broken link is a warning with Ignore (16 §2.4, 09 §2): once ignored, the links item is
+// gone after a full rebuild and after RebindNeedsLinks, which makes it anew from the links.
+func TestIgnoredLinkItemSurvivesRebind(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	e.AddEnv(false)
 	e.MustRun("scan")
 	e.Junction(filepath.Join(e.Game, "Mods", "_Archo_env_old-id"), filepath.Join(e.Root, "missing-target"))
-	hideAndRefresh(t, e, view.ActRepairLinks, func(n *view.Needs) *view.Needs {
-		// the repair's token is a process's counter: another process (here a reader session
-		// whose counter is one ahead) gives the same links another token
-		r, err := e.App.ReadSession()
-		if err != nil {
-			t.Fatal(err)
+	links := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			if len(n.Items[i].LinkGroups) > 0 && !n.Items[i].Dim {
+				return &n.Items[i]
+			}
 		}
-		t.Cleanup(func() { r.Close() })
-		r.RememberLinkRepair(&app.LinkRepairPlan{})
-		links, err := r.InspectGameLinks()
-		if err != nil {
-			t.Fatal(err)
+		return nil
+	}
+	n := needsOf(t, e)
+	it := links(n)
+	if it == nil {
+		t.Fatal("no links item")
+	}
+	ignored := false
+	for _, a := range it.Actions {
+		if a.Kind == view.ActIgnore {
+			if _, err := view.Do(e.App, a, 0); err != nil {
+				t.Fatal(err)
+			}
+			ignored = true
 		}
-		return view.RebindNeedsLinks(r, n, links)
-	})
+	}
+	if !ignored {
+		t.Fatalf("no ignore: %+v", it.Actions)
+	}
+	if n = needsOf(t, e); links(n) != nil {
+		t.Fatal("shown after a full rebuild")
+	}
+	r, err := e.App.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { r.Close() })
+	ls, err := r.InspectGameLinks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if links(view.RebindNeedsLinks(r, n, ls)) != nil {
+		t.Fatal("shown again by the rebind")
+	}
+	if es, _ := e.App.Ignored(); len(es) != 1 {
+		t.Fatalf("list: %+v", es)
+	}
 }
