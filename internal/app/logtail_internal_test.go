@@ -50,6 +50,20 @@ func TestLogTailFollowsRotation(t *testing.T) {
 	if got := tail.lines(); strings.Join(got, "|") != "done" {
 		t.Fatalf("after the rotation, next read: %q", got)
 	}
+	// Review of the V3 fixes: a rotation by copy and truncate keeps the same file, shorter;
+	// the rest is read from the copy.
+	appendTo(log, "before the copy\n")
+	cur, _ := os.ReadFile(log)
+	if err := os.WriteFile(rotatedLog(log), cur, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Truncate(log, 0); err != nil {
+		t.Fatal(err)
+	}
+	appendTo(log, "after\n")
+	if got := strings.Join(tail.lines(), "|"); got != "before the copy|after" {
+		t.Fatalf("copy and truncate: %q", got)
+	}
 	// A new, smaller log without a rotated file (deleted): read from the start.
 	os.Remove(rotatedLog(log))
 	os.Remove(log)

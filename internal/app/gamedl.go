@@ -788,9 +788,12 @@ func (t *logTail) lines() []string {
 	}
 	var b []byte
 	if t.seen != nil && !os.SameFile(st, t.seen) || st.Size() < t.off {
-		// SteamCMD started a new log: the rest of the old one, if it is still there.
+		// SteamCMD started a new log: the rest of the old one, if it is still there. It moves
+		// the old file aside; a rotation by copy and truncate leaves the same file, shorter,
+		// and the copy is the old one. (A copy and truncate that grows past the old offset
+		// before the next read is not seen: a known limit, 11 §2.)
 		if old, err := os.Open(rotatedLog(t.path)); err == nil {
-			if ost, err := old.Stat(); err == nil && (t.seen == nil || os.SameFile(ost, t.seen)) && ost.Size() >= t.off {
+			if ost, err := old.Stat(); err == nil && (t.seen == nil || os.SameFile(ost, t.seen) || os.SameFile(st, t.seen)) && ost.Size() >= t.off {
 				if _, err := old.Seek(t.off, io.SeekStart); err == nil {
 					b, _ = io.ReadAll(old)
 				}

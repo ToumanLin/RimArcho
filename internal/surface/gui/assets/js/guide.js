@@ -379,14 +379,15 @@ const pickedGames = () => [...G.picked].sort((a, b) => a - b).map((i) => G.games
 // sharesWith: the picked games before g that use its user data folder (saves,
 // ModsConfig.xml, Mod settings), when one of them is another version; else null. Only the
 // later game asks (16 §2.15); a Proton game keeps its own prefix's folder anyway. The answer
-// names every game on the folder: a third game shares it with all of them, not only with the
-// other version (VM 2026-12-03 V3 bug 2: the own-folder 1.7 offered "shared with 1.6", but
-// the folder is Steam's 1.7's too).
+// names every earlier game that stays on the folder: one that was asked and keeps its own
+// saves is not there (VM 2026-12-03 V3 bug 2: the own-folder 1.7 offered "shared with 1.6",
+// but the folder is Steam's 1.7's; with the 1.6 copy on its own folder there is no other
+// version left on it, so nothing is asked).
 function sharesWith(g) {
   const ps = pickedGames(), at = ps.indexOf(g);
   if (at <= 0 || !g.userData || /proton/i.test(g.source)) return null;
   const key = g.userData.toLowerCase(), v = majorMinor(g.version);
-  const on = ps.slice(0, at).filter((o) => o.userData && o.userData.toLowerCase() === key);
+  const on = ps.slice(0, at).filter((o) => o.userData && o.userData.toLowerCase() === key && (!sharesWith(o) || savesOf(o) === "shared"));
   return on.some((o) => majorMinor(o.version) !== v) ? on : null;
 }
 const majorMinor = (v) => (String(v || "").match(/^\d+\.\d+/) || [""])[0];
