@@ -423,6 +423,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 
 	tools, log := DependencyGroup(a), GameLogGroup(a, onOff)
 	toolSections := []SettingGroup{tools, log}
+	if g, ok := MCPGroup(a); ok {
+		toolSections = append(toolSections, g)
+	}
 	if g, ok := AgentGroup(a); ok {
 		toolSections = append(toolSections, g)
 	}

@@ -52,3 +52,20 @@ func TestDevUpgradeCheck(t *testing.T) {
 		t.Fatal("older schema not refused:", err)
 	}
 }
+
+// `archo mcp config` (14 §4) prints the client configuration without serving MCP and without
+// opening the data folder, as `archo version`.
+func TestMCPConfigNeedsNoDataFolder(t *testing.T) {
+	home := t.TempDir()
+	t.Setenv("RIMARCHO_HOME", home)
+	var out, errb bytes.Buffer
+	if code := Run([]string{"mcp", "config", "--json"}, &out, &errb); code != 0 {
+		t.Fatal(code, errb.String())
+	}
+	if !strings.Contains(out.String(), `"mcpServers"`) || !strings.Contains(out.String(), `"args": ["mcp"]`) {
+		t.Fatal(out.String())
+	}
+	if _, err := os.Stat(filepath.Join(home, "archo.db")); !os.IsNotExist(err) {
+		t.Fatal("mcp config created or opened the database", err)
+	}
+}

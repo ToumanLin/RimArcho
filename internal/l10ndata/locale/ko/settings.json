@@ -468,5 +468,11 @@
   "slow check": "느린 검사",
   "what is sent": "보내는 내용",
   "not in the game log now": "지금 게임 로그에 없음",
-  "setting saved": "설정을 저장했어요"
+  "setting saved": "설정을 저장했어요",
+  "MCP server": "MCP 서버",
+  "copy MCP config": "MCP 설정 복사",
+  "AI clients (MCP)": "AI 클라이언트(MCP)",
+  "paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files.": "AI 클라이언트의 MCP 설정에 붙여 넣으세요(Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho는 클라이언트 파일을 바꾸지 않습니다.",
+  "in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that": "Steam 창작마당 폴더에 있음: RimArcho가 옮겨지면 이 경로는 더 이상 작동하지 않으니 옮긴 뒤에 복사하세요",
+  "development build: the path changes with each build": "개발 빌드: 빌드할 때마다 경로가 바뀝니다"
 }

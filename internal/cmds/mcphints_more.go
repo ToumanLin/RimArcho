@@ -120,6 +120,7 @@ var cliOnlyHints = map[string]string{
 	"folder set":      "shared folders are the player's",
 	"gui":             "the window",
 	"mcp":             "the MCP server itself",
+	"mcp config":      "the client configuration is the player's",
 	"update":          "updating RimArcho is the player's",
 	"monitor":         "Archo Monitor installation is the player's",
 	"monitor install": "Archo Monitor installation is the player's",

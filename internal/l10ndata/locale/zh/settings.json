@@ -468,5 +468,11 @@
   "slow check": "检查较慢",
   "what is sent": "发送的内容",
   "not in the game log now": "现在不在游戏日志里",
-  "setting saved": "设置已保存"
+  "setting saved": "设置已保存",
+  "MCP server": "MCP 服务",
+  "copy MCP config": "复制 MCP 配置",
+  "AI clients (MCP)": "AI 客户端（MCP）",
+  "paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files.": "粘贴到你的 AI 客户端的 MCP 设置里（Claude Desktop、Claude Code、Codex、Cursor、VS Code、Cline、Roo Code）。RimArcho 不改动任何客户端的文件。",
+  "in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that": "位于 Steam 创意工坊文件夹：RimArcho 移出后这个路径就失效了，请移出后再复制",
+  "development build: the path changes with each build": "开发版：每次构建路径都会变"
 }

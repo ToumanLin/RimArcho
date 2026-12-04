@@ -6,7 +6,7 @@ import { fieldError, fieldStatusError } from "./feedbacksemantics.js";
 import { steamHint } from "./steamhint.js";
 import { choiceControl } from "./choices.js";
 import { linkRows } from "./linkrows.js";
-import { copyablePath, editablePath, pathContent } from "./fields.js";
+import { copy, copyablePath, editablePath, pathContent } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps } from "./state.js";
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
@@ -2568,6 +2568,14 @@ function renderSettingActions(right, actions, run, item) {
       b.dataset.settingAction = "open " + a.url;
       right.append(b);
       if (a.note) right.append(a.copy ? copyablePath(el("span", "muted", a.note), a.copy) : el("span", "muted", a.note));
+      continue;
+    }
+    // Text for the player to paste elsewhere (the MCP client configuration, 14 §4): the
+    // button copies it and runs nothing; argv is what the TUI shows instead.
+    if (a.copy) {
+      const b = button(a.label, "", () => copy(a.copy, b));
+      b.dataset.settingAction = "copy " + a.argv.join(" ");
+      right.append(b);
       continue;
     }
     // A file the player downloaded: the native dialog picks it, then {} in argv is its path.

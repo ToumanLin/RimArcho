@@ -148,7 +148,7 @@ Every object has stable references that can appear in any output and can be pass
 
 ### 3.1 Rules
 
-1. Output is outline text with references, rather than JSON. The exceptions, for scripts, are `log --follow --json`, which emits one JSON line per new cluster (06 §6), and the whole result of `sort --json` (the changes and sort notices), `plan cost --json` (the report with per-Mod raw measurements), `links check --json`, `links repair --json` and `test run --json`.
+1. Output is outline text with references, rather than JSON. The exceptions, for scripts, are `log --follow --json`, which emits one JSON line per new cluster (06 §6), and the whole result of `sort --json` (the changes and sort notices), `plan cost --json` (the report with per-Mod raw measurements), `links check --json`, `links repair --json`, `test run --json` and `mcp config --json` (the snippet to paste into a client: JSON, Codex's TOML, 14 §4).
 2. The first line names the subject: `<reference>` `<name>`, optionally followed by a short status.
 3. Use two-space indentation for hierarchy. Each line is either `key: value` or a list item.
 4. Always include references for entities (§2) so they can be passed directly to the next command.
@@ -245,6 +245,7 @@ next:
 | `archo` (no arguments), `archo tui` | Open the TUI in the current terminal. Double-clicking `archo.exe` uses the Windows default terminal (16 §9.2). `archo --here` does the same. |
 | `archo gui` | Open the desktop window (16 §8.1). Delegate to the adjacent GUI program (`RimArcho.exe` on Windows, `rimarcho` on Linux) and return immediately if it exists; otherwise run in-process. A build without the GUI (the static Linux `archo`) with no `rimarcho` beside it returns an error explaining that this build has no window and the text interface (`archo`) has the same features. |
 | `archo mcp [--tools core\|all]` | Run the stdio MCP server (14) with the core tools (default) or all tools (14 §1). |
+| `archo mcp config [--client <name>] [--json]` | Print the configuration that connects an AI client to this program's `archo mcp`, and where each client keeps it (14 §4). Like `archo version`, it opens no data folder. Text only: it writes no file. |
 | `archo <command> [arguments]` | Execute one command and exit. |
 | `--env <name>` / `--env=<name>` | Use another environment for this command only. A game version (`1.7`, `1.6.4871`) selects the only environment whose game (its `Version.txt`) has it; several are an error naming them. A name that selects none is an error listing every environment with its game version (`app.envNamed`). |
 | `--open-plan <name>` / `--open-plan=<name>` | Use another plan for this command only, without changing the current plan (07 §1.3; used by GUI analysis and pack subprocesses). Saving or launching makes that plan current. |
