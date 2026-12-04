@@ -38,6 +38,7 @@ var frontendNodeSuites = []string{
 	"testdata/nullreplies.mjs",
 	"testdata/outsidechange.mjs",
 	"testdata/firstrun.mjs",
+	"testdata/fulldetail.mjs",
 	"testdata/gamelog.mjs",
 	"testdata/gamelog-tools.mjs",
 	"testdata/packs.mjs",

@@ -17,7 +17,8 @@ const all = (node) => [node, ...node.children.flatMap(all)];
 
 function launchContext(live = null) {
   const calls = [];
-  const context = createContext({ el, keyCaps: (k) => el("kbd", "", k), T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),
+  // pathContent: the title's text (its folder marks are home-reads.mjs's)
+  const context = createContext({ el, keyCaps: (k) => el("kbd", "", k), pathContent: (n, text) => { n.textContent = text; return n; }, T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),
     S: { live, busy: {} }, launching: 0, arrived: false, note: () => null,
     running: () => !!(live && (live.running || live.blocked)), launch: () => calls.push('launch'), save: () => calls.push('save'),
     step: (n, cls) => el('section', 'hm-step ' + cls) });
