@@ -177,7 +177,7 @@ func main() {
 			time.Sleep(d) // GUIDEV_DELAY: a slow read on demand, to see the waits (16 §7.1)
 		}
 		res, err := call(api, req.M, req.A)
-		out := map[string]any{"result": res}
+		out := map[string]any{"result": gui.Reply(res)} // as the window receives it
 		if err != nil {
 			out = map[string]any{"error": err.Error()}
 		}

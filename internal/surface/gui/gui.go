@@ -66,6 +66,7 @@ func Run(o Options) error {
 		Name:       "RimArcho",
 		Icon:       ico, // used when the exe has no icon resource (development builds, 16 §8.6)
 		Services:   []application.Service{application.NewService(api)},
+		Transport:  newReplyTransport(), // replies reach the page through Reply (reply.go)
 		Assets:     application.AssetOptions{Handler: page},
 		ShouldQuit: api.allowClose,
 		Windows: application.WindowsOptions{
