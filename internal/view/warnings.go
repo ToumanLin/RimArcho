@@ -19,7 +19,7 @@ func WarningTexts(ws []app.Warning) []string {
 func warningText(w app.Warning) string {
 	s := warningBase(w)
 	if w.SaveCopy {
-		s += "; " + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
+		s += T("; ") + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
 	}
 	return s
 }

@@ -292,6 +292,15 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 			p = x
 		}
 	}
+	if p == nil { // another game's pack, opened from its page: its size and last play all the same
+		if all, err := a.Packs(); err == nil {
+			for _, x := range all {
+				if x.Name == name {
+					p = x
+				}
+			}
+		}
+	}
 	if p == nil {
 		pk, err := a.ReadPack(name)
 		if err != nil {
@@ -320,7 +329,13 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 			pg.Moves = MoveLines(&app.DuplicatesError{Moves: r.Moved})
 		}
 	} else {
-		pg.Unchecked = Tf("what a launch would go past is not known now: %s", Text(err.Error()))
+		// the reason in the interface language, not the CLI's "launch blocked: …" (1.1.9 VM round)
+		why := RefusalLines(Humanize(nil, err.Error()))[0]
+		var running *app.GameRunningError
+		if errors.As(err, &running) {
+			why = T("a game is already running")
+		}
+		pg.Unchecked = Tf("what a launch would go past is not known now: %s", why)
 	}
 	carried := 0
 	for _, e := range p.Entries {

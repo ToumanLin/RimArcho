@@ -342,7 +342,6 @@
   "in shared logs, mods with missing base content were error sources in 16% of logs (4.1% by chance)": "共有ログでは、基本コンテンツが不足したMODが16%のログでエラー原因になりました（無作為の場合は4.1%）",
   "in the last run: %s": "前回の実行：%s",
   "include explicitly to remove link": "リンクを削除する対象として明示的に含める",
-  "include unproven link: %s": "未確認のリンクを含める：%s",
   "inferred": "推定値",
   "installed copy for %s is no longer available": "%sのインストール済みコピーが見つかりません",
   "it builds on a definition no enabled mod provides.": "継承元の定義を提供する有効なMODがありません。",
@@ -653,5 +652,13 @@
   "move into the backup library and play": "バックアップライブラリに移して遊ぶ",
   "what a launch would go past is not known now: %s": "起動が何を越えて進むかは今はわかりません：%s",
   "RimArcho copies the newest save as the game starts, so a save made now can be undone": "ゲームの起動時に RimArcho が最新のセーブをコピーするので、今のセーブは元に戻せます",
-  "%s is gone: the game does not see %s": "%s がありません：ゲームには %s が見えません"
+  "%s is gone: the game does not see %s": "%s がありません：ゲームには %s が見えません",
+  "include unproven link: %s in %s": "未確認のリンクを含める：%s（%s）",
+  "ignored; Settings › ignored warnings brings it back": "無視しました。設定 › 無視した警告 から戻せます",
+  "game link": "ゲームのリンク",
+  "broken game link %s": "壊れたゲームのリンク %s",
+  "pack %s: the game would not load its copy of %s": "パック %s：ゲームはその %s を読み込みません",
+  "pack %s: Mods/ holds another version of %s": "パック %s：Mods/ に別バージョンの %s があります",
+  "pack %s: %s": "パック %s：%s",
+  "restored %d": "%d 件を戻しました"
 }

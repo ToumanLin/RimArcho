@@ -2,12 +2,15 @@ package app
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -33,6 +36,12 @@ type IgnoredEntry struct {
 	What string    `json:"what"`           // what the warning said
 	At   time.Time `json:"at,omitempty"`   // when; zero when not recorded (mutes before 1.1.9)
 	Gone bool      `json:"gone,omitempty"` // a finding no longer reported (its ignore waits)
+	// About: "link" (a game link) or "pack" (a pack's warning) for an ignore with no Mod.
+	About string `json:"about,omitempty"`
+	// Format and Args are What's parts, for the interface to say in its language ("" when
+	// What is a finding's claim).
+	Format string   `json:"-"`
+	Args   []string `json:"-"`
 }
 
 // Ignored is everything the player stopped, in every Game Config, newest first. An ignore
@@ -62,10 +71,17 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			if g.LineageID != "" {
 				e.Mod = a.Store.LineageName(g.LineageID)
 			}
-			if w := ignoredWarningWhat(g); w != "" {
-				e.What = w // a pack's warning or a game link, said shortly
+			if w := ignoredWarningWhat(g); w.what != "" {
+				e.What, e.Format, e.Args, e.About = w.what, w.format, w.args, w.about // a pack's warning or a game link, said shortly
+				if w.about == "link" {                                                // the Game Config whose Mods/ holds it, the path as on disk
+					e.Args[0] = pathOnDisk(e.Args[0])
+					e.What = fmt.Sprintf(e.Format, e.Args[0])
+					if n := linkEnvName(envs, e.Args[0]); n != "" {
+						e.Env = n
+					}
+				}
 			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
-				e.What = c
+				e.What, e.Format, e.Args = c.what, c.format, c.args
 			} else {
 				e.What, e.Gone = g.Code+" "+g.Key, envID == cur
 			}
@@ -134,8 +150,8 @@ func (a *App) IgnoredOthers() ([]IgnoredEntry, error) {
 // ignoredClaims: what the current list's ignored findings say, by lineage|code|key, Mods by
 // name. It reads the stored problem set (PlanProblems, kept until something changes), never
 // an analysis.
-func (a *App) ignoredClaims() map[string]string {
-	out := map[string]string{}
+func (a *App) ignoredClaims() map[string]ignoredText {
+	out := map[string]ignoredText{}
 	p, err := a.CurrentPlan()
 	if err != nil || p == nil {
 		return out
@@ -156,7 +172,15 @@ func (a *App) ignoredClaims() map[string]string {
 		if m := ix.ByID[f.SubjectInstance()]; m != nil {
 			lin = m.LineageID
 		}
-		out[lin+"|"+f.Code+"|"+f.Key] = finding.Expand(f.Claim, name)
+		t := ignoredText{what: finding.Expand(f.Claim, name)}
+		switch {
+		case f.Code == CodeCopyInTheWay && len(f.Evidence) > 0:
+			t.format, t.args = "%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder",
+				[]string{strings.TrimSuffix(f.Evidence[0].Text, " (a folder)"), name(f.SubjectInstance())}
+		case f.Code == CodeModsDuplicate && f.SubjectInstance() != "":
+			t.format, t.args = "Mods/ holds %s twice", []string{name(f.SubjectInstance())}
+		}
+		out[lin+"|"+f.Code+"|"+f.Key] = t
 	}
 	for _, pr := range ps.Ignored {
 		add(pr.Finding)
@@ -229,9 +253,23 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 	return len(todo), nil
 }
 
-// ignoredWarningWhat says what an ignored pack warning or game link was ("" for others):
+// ignoredText is what an ignore stopped: in English, and as a format and its arguments.
+type ignoredText struct {
+	what, format, about string
+	args                []string
+}
+
+func ignoredAs(about, format string, args ...string) ignoredText {
+	a := make([]any, len(args))
+	for i, v := range args {
+		a[i] = v
+	}
+	return ignoredText{what: fmt.Sprintf(format, a...), format: format, args: args, about: about}
+}
+
+// ignoredWarningWhat says what an ignored pack warning or game link was (empty for others):
 // pack|<name>@<build>|<part>|<text>, …|unloadable|<pkg>, …|<pkg> (packKey), or a path.
-func ignoredWarningWhat(g *store.Ignore) string {
+func ignoredWarningWhat(g *store.Ignore) ignoredText {
 	switch {
 	case strings.HasPrefix(g.Key, "pack|"):
 		f := strings.SplitN(g.Key, "|", 4)
@@ -240,14 +278,53 @@ func ignoredWarningWhat(g *store.Ignore) string {
 		}
 		switch {
 		case len(f) == 4 && f[2] == "unloadable":
-			return "pack " + f[1] + ": the game would not load its copy of " + f[3]
+			return ignoredAs("pack", "pack %s: the game would not load its copy of %s", f[1], f[3])
 		case len(f) == 4:
-			return "pack " + f[1] + ": " + f[3]
+			return ignoredAs("pack", "pack %s: %s", f[1], f[3])
 		case len(f) == 3:
-			return "pack " + f[1] + ": Mods/ holds another version of " + f[2]
+			return ignoredAs("pack", "pack %s: Mods/ holds another version of %s", f[1], f[2])
 		}
 	case strings.HasPrefix(g.Code, "mods.link-"):
-		return "broken game link " + g.Key
+		return ignoredAs("link", "broken game link %s", g.Key)
+	}
+	return ignoredText{}
+}
+
+// linkEnvName is the Game Config whose game folder holds the Mods/ of link path ("" none).
+func linkEnvName(envs []*env.Environment, path string) string {
+	game := env.PathKey(filepath.Dir(filepath.Dir(path)))
+	for _, e := range envs {
+		if e.GameRoot != "" && (env.PathKey(e.GameRoot) == game || env.PathKey(realOrAbs(e.GameRoot)) == game) {
+			return e.Name
+		}
 	}
 	return ""
+}
+
+// pathOnDisk is path (a lower-cased key) as the disk spells it, as far as its folders exist.
+func pathOnDisk(path string) string {
+	vol := filepath.VolumeName(path)
+	parts := strings.FieldsFunc(path[len(vol):], func(r rune) bool { return r == '/' || r == 0x5c })
+	cur := vol + string(filepath.Separator)
+	if vol == "" {
+		cur = string(filepath.Separator)
+	}
+	if len(vol) == 2 {
+		cur = strings.ToUpper(vol) + string(filepath.Separator)
+	}
+	for i, part := range parts {
+		ents, err := os.ReadDir(cur)
+		if err != nil {
+			return filepath.Join(append([]string{cur}, parts[i:]...)...)
+		}
+		name := part
+		for _, de := range ents {
+			if strings.EqualFold(de.Name(), part) {
+				name = de.Name()
+				break
+			}
+		}
+		cur = filepath.Join(cur, name)
+	}
+	return cur
 }

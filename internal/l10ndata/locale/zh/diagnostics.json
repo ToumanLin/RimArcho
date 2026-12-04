@@ -342,7 +342,6 @@
   "in shared logs, mods with missing base content were error sources in 16% of logs (4.1% by chance)": "分享的日志里，有这类问题的 Mod 在 16% 的日志中引起报错（随机挑选一个 Mod 是 4.1%）",
   "in the last run: %s": "上次运行：%s",
   "include explicitly to remove link": "归属未证实；须明确纳入后才移除",
-  "include unproven link: %s": "明确纳入归属未证实的链接：%s",
   "inferred": "推断",
   "installed copy for %s is no longer available": "%s 的已安装副本已不可用",
   "it builds on a definition no enabled mod provides.": "它继承的定义没有任何已启用的 Mod 提供。",
@@ -653,5 +652,13 @@
   "move into the backup library and play": "移入备份库并开玩",
   "what a launch would go past is not known now: %s": "现在不知道启动会越过哪些提醒：%s",
   "RimArcho copies the newest save as the game starts, so a save made now can be undone": "游戏启动时 RimArcho 会备份最新的存档，现在存的档可以撤回",
-  "%s is gone: the game does not see %s": "%s 不见了：游戏看不到 %s"
+  "%s is gone: the game does not see %s": "%s 不见了：游戏看不到 %s",
+  "include unproven link: %s in %s": "纳入未确认的链接：%s（%s）",
+  "ignored; Settings › ignored warnings brings it back": "已忽略；可在 设置 › 已忽略的提醒 里恢复",
+  "game link": "游戏链接",
+  "broken game link %s": "坏掉的游戏链接 %s",
+  "pack %s: the game would not load its copy of %s": "整合包 %s：游戏不会加载它的 %s",
+  "pack %s: Mods/ holds another version of %s": "整合包 %s：Mods/ 里有另一个版本的 %s",
+  "pack %s: %s": "整合包 %s：%s",
+  "restored %d": "已恢复 %d 项"
 }

@@ -342,7 +342,6 @@
   "in shared logs, mods with missing base content were error sources in 16% of logs (4.1% by chance)": "в общих журналах моды без базового контента были источником ошибок в 16% журналов (случайно — 4,1%)",
   "in the last run: %s": "в прошлом запуске: %s",
   "include explicitly to remove link": "принадлежность не доказана; удаляется только при явном включении",
-  "include unproven link: %s": "явно включить недоказанную ссылку: %s",
   "inferred": "предположение",
   "installed copy for %s is no longer available": "установленная копия для %s больше недоступна",
   "it builds on a definition no enabled mod provides.": "он строится на определении, которого нет ни в одном включённом моде.",
@@ -653,5 +652,13 @@
   "move into the backup library and play": "переместить в библиотеку резервных версий и играть",
   "what a launch would go past is not known now: %s": "сейчас неизвестно, мимо чего пройдёт запуск: %s",
   "RimArcho copies the newest save as the game starts, so a save made now can be undone": "при запуске игры RimArcho копирует новейшее сохранение, так что сохранение, сделанное сейчас, можно отменить",
-  "%s is gone: the game does not see %s": "%s больше нет: игра не видит %s"
+  "%s is gone: the game does not see %s": "%s больше нет: игра не видит %s",
+  "include unproven link: %s in %s": "включить неподтверждённую ссылку: %s в %s",
+  "ignored; Settings › ignored warnings brings it back": "проигнорировано; вернуть можно в Настройки › игнорируемые предупреждения",
+  "game link": "ссылка игры",
+  "broken game link %s": "сломанная ссылка игры %s",
+  "pack %s: the game would not load its copy of %s": "сборка %s: игра не загрузит её копию %s",
+  "pack %s: Mods/ holds another version of %s": "сборка %s: в Mods/ другая версия %s",
+  "pack %s: %s": "сборка %s: %s",
+  "restored %d": "восстановлено: %d"
 }
