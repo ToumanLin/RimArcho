@@ -28,7 +28,7 @@ func TagCandidates(a *app.App, envID string, selected [][]string) []TagCand {
 			have[strings.ToLower(t)]++
 		}
 	}
-	var out []TagCand
+	out := []TagCand{} // none is an empty list, not null: the tag bar reads it (GitHub #47)
 	seen := map[string]bool{}
 	add := func(tag string, n int) {
 		k := strings.ToLower(tag)
