@@ -78,7 +78,9 @@ func hasKeyValue(lit *ast.CompositeLit, key, value string) bool {
 	return false
 }
 
-func hasSuffix(s, suffix string) bool { return len(s) >= len(suffix) && s[len(s)-len(suffix):] == suffix }
+func hasSuffix(s, suffix string) bool {
+	return len(s) >= len(suffix) && s[len(s)-len(suffix):] == suffix
+}
 
 // exprString writes the few expression shapes these checks compare.
 func exprString(e ast.Expr) string {

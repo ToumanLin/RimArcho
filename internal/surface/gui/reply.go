@@ -195,8 +195,8 @@ func fillSlices(v reflect.Value) (reflect.Value, bool) {
 // stop, assets) to the embedded transport.
 type replyTransport struct {
 	*application.HTTPTransport
-	mp     *application.MessageProcessor
-	chunks sync.Map // chunk id → *replyChunks
+	handle func(context.Context, *application.RuntimeRequest) (any, error) // the message processor's
+	chunks sync.Map                                                        // chunk id → *replyChunks
 }
 
 func newReplyTransport() *replyTransport {
@@ -204,7 +204,7 @@ func newReplyTransport() *replyTransport {
 }
 
 func (t *replyTransport) Start(ctx context.Context, mp *application.MessageProcessor) error {
-	t.mp = mp
+	t.handle = mp.HandleRuntimeCallWithIDs
 	return t.HTTPTransport.Start(ctx, mp)
 }
 
@@ -315,12 +315,15 @@ func (t *replyTransport) call(rw http.ResponseWriter, r *http.Request, body []by
 			_ = req.Args.UnmarshalJSON([]byte(a))
 		}
 	}
+	if req.Args == nil {
+		req.Args = &application.Args{} // Wails' own transport never passes nil: its logging reads it
+	}
 	if req.Object == nil || req.Method == nil {
 		replyError(rw, errors.New("missing object or method"))
 		return
 	}
 	window, _ := strconv.Atoi(r.Header.Get("x-wails-window-id"))
-	resp, err := t.mp.HandleRuntimeCallWithIDs(r.Context(), &application.RuntimeRequest{
+	resp, err := t.handle(r.Context(), &application.RuntimeRequest{
 		Object: *req.Object, Method: *req.Method, Args: req.Args,
 		WebviewWindowID: uint32(window), WebviewWindowName: r.Header.Get("x-wails-window-name"),
 		ClientID: r.Header.Get("x-wails-client-id"),

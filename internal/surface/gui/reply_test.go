@@ -3,8 +3,11 @@
 package gui
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"slices"
 	"sort"
@@ -13,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type replyInner struct {
@@ -29,7 +33,6 @@ type replyOuter struct {
 	Hidden []string `json:"-"`
 	Kept   []string `json:"kept,omitempty"`
 	Map    map[string]string
-	when   []int
 }
 
 func TestReplyFillsNilSlices(t *testing.T) {
@@ -299,5 +302,60 @@ func walkFields(m map[string]any, t reflect.Type, path string, out *[]string, de
 		if v, ok := m[name]; ok {
 			walkNulls(v, f.Type, path+"."+name, out, depth+1)
 		}
+	}
+}
+
+// The window's transport answers runtime calls itself, plain and in chunks, encodes the
+// reply through Reply and passes every other request on. Every request reaches the message
+// processor with Args set (a nil Args once crashed the window at its first runtime call).
+func TestReplyTransport(t *testing.T) {
+	tr := newReplyTransport()
+	var got []*application.RuntimeRequest
+	tr.handle = func(_ context.Context, r *application.RuntimeRequest) (any, error) {
+		got = append(got, r)
+		switch r.Method {
+		case 1:
+			return "text", nil
+		case 2:
+			return nil, fmt.Errorf("refused")
+		}
+		return struct{ Rows []string }{}, nil
+	}
+	passed := false
+	h := tr.Handler()(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { passed = true }))
+	serve := func(body string, hdr map[string]string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/wails/runtime", strings.NewReader(body))
+		for k, v := range hdr {
+			r.Header.Set(k, v)
+		}
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	if w := serve(`{"object":0,"method":0}`, map[string]string{"x-wails-window-id": "3"}); w.Code != 200 || w.Body.String() != `{"Rows":[]}` {
+		t.Errorf("a list reply: %d %s", w.Code, w.Body)
+	}
+	if r := got[0]; r.Args == nil || r.WebviewWindowID != 3 {
+		t.Errorf("request reached the processor as %+v", r)
+	}
+	if w := serve(`{"object":0,"method":1,"args":{"x":1}}`, nil); w.Body.String() != "text" || w.Header().Get("Content-Type") != "text/plain" {
+		t.Errorf("a text reply: %s %s", w.Header().Get("Content-Type"), w.Body)
+	}
+	if w := serve(`{"object":0,"method":2}`, nil); w.Code != http.StatusUnprocessableEntity || w.Body.String() != "refused" {
+		t.Errorf("an error: %d %s", w.Code, w.Body)
+	}
+	if w := serve(`{"method":0}`, nil); w.Code != http.StatusUnprocessableEntity {
+		t.Errorf("no object: %d %s", w.Code, w.Body)
+	}
+	body := `{"object":0,"method":0,"args":{}}`
+	for i, part := range []string{body[10:], body[:10]} { // the second piece first
+		w := serve(part, map[string]string{"x-wails-chunk-id": "c1", "x-wails-chunk-index": fmt.Sprint(1 - i), "x-wails-chunk-total": "2"})
+		if want := []string{"", `{"Rows":[]}`}[i]; w.Body.String() != want {
+			t.Errorf("chunk %d: %d %q, want %q", i, w.Code, w.Body, want)
+		}
+	}
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/index.html", nil))
+	if !passed {
+		t.Error("a page request did not reach the asset handler")
 	}
 }
