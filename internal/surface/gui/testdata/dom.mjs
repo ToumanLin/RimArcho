@@ -127,7 +127,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   const state = deps["./state.js"];
   if (state) {
     state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => (state.el ? state.el("kbd", "", k) : new Element("kbd"));
-    state.reply ||= r => r ?? {}; state.list ||= x => (Array.isArray(x) ? x : []);
+    state.reply ||= r => { if (r == null) throw new Error("RimArcho sent nothing back; try again"); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
   }
   const document = globals.document || {};
   document.createElement ||= state?.el || (tag => new Element(tag));

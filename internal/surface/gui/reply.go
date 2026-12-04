@@ -8,10 +8,13 @@ import (
 	"encoding"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -25,14 +28,21 @@ import (
 
 // Reply returns v with every nil slice inside it (struct fields, pointers, map values,
 // interfaces, elements) replaced by an empty one. v itself is never changed: the parts
-// that change are copied, so a cached view model can be passed in. Byte slices, which
-// JSON writes as strings, and values that marshal themselves are left as they are; so
-// are nil maps and nil pointers, which the page reads as "none".
+// that change are copied, so a cached view model can be passed in. Left as they are: byte
+// slices (JSON strings), values that marshal themselves, nil maps and nil pointers (the
+// page reads them as "none"), and nil slices in omitempty fields, which JSON drops anyway.
+// Fields of embedded exported structs are filled like their own; those of unexported
+// embedded structs are not (Reply cannot set them on a copy).
 func Reply(v any) any {
 	if v == nil {
 		return nil
 	}
-	out, changed := fillSlices(reflect.ValueOf(v))
+	rv := reflect.ValueOf(v)
+	p := planFor(rv.Type())
+	if p == nil {
+		return v
+	}
+	out, changed := p.fill(rv)
 	if !changed {
 		return v
 	}
@@ -45,120 +55,216 @@ func ReplyJSON(v any) ([]byte, error) { return json.Marshal(Reply(v)) }
 var (
 	jsonMarshaler = reflect.TypeFor[json.Marshaler]()
 	textMarshaler = reflect.TypeFor[encoding.TextMarshaler]()
-	sliceTypes    sync.Map // reflect.Type → bool: holdsSlice's answers
+	plans         sync.Map   // reflect.Type → *fillPlan, nil when the type holds no slice to fill
+	plansMu       sync.Mutex // serialises building plans
 )
 
-// holdsSlice tells whether a value of type t can contain a slice Reply would fill.
-func holdsSlice(t reflect.Type) bool {
-	if v, ok := sliceTypes.Load(t); ok {
-		return v.(bool)
-	}
-	sliceTypes.Store(t, true) // a recursive type asks again while being worked out
-	r := holdsSliceUncached(t)
-	sliceTypes.Store(t, r)
-	return r
+// fillPlan says, once per type, where its values can hold a slice to fill, so walking a
+// reply follows pointers to plans and never looks a type up per value (16 §10: a Mod
+// library reply of 1,354 rows is walked on every read).
+type fillPlan struct {
+	kind    reflect.Kind
+	elem    *fillPlan // slice, array, pointer and map elements; nil: nothing to fill there
+	fields  []fieldPlan
+	slice   bool // a slice (not of bytes): nil is filled
+	dynamic bool // an interface: the plan of the value inside
 }
 
-func holdsSliceUncached(t reflect.Type) bool {
-	if t.Implements(jsonMarshaler) || t.Implements(textMarshaler) {
-		return false
+type fieldPlan struct {
+	index     int
+	omitEmpty bool
+	plan      *fillPlan
+}
+
+// planFor returns t's plan, nil when no value of t holds a slice to fill.
+func planFor(t reflect.Type) *fillPlan {
+	if p, ok := plans.Load(t); ok {
+		return p.(*fillPlan)
 	}
+	plansMu.Lock()
+	defer plansMu.Unlock()
+	building := map[reflect.Type]*fillPlan{}
+	buildPlan(t, building)
+	useful := map[*fillPlan]bool{}
+	for _, bp := range building {
+		useful[bp] = bp.useful(map[*fillPlan]bool{})
+	}
+	ok := func(p *fillPlan) bool { // a plan from an earlier build is already pruned
+		if u, seen := useful[p]; seen {
+			return u
+		}
+		return p != nil
+	}
+	for bt, bp := range building { // drop the parts that can fill nothing
+		if bp != nil {
+			if !useful[bp] {
+				bp = nil
+			} else {
+				if !ok(bp.elem) {
+					bp.elem = nil
+				}
+				bp.fields = slices.DeleteFunc(bp.fields, func(f fieldPlan) bool { return !ok(f.plan) })
+			}
+		}
+		plans.LoadOrStore(bt, bp)
+	}
+	p, _ := plans.Load(t)
+	return p.(*fillPlan)
+}
+
+func buildPlan(t reflect.Type, building map[reflect.Type]*fillPlan) *fillPlan {
+	if p, ok := plans.Load(t); ok {
+		return p.(*fillPlan)
+	}
+	if p, ok := building[t]; ok {
+		return p // a recursive type: the plan being built
+	}
+	if t.Implements(jsonMarshaler) || t.Implements(textMarshaler) {
+		building[t] = nil
+		return nil
+	}
+	p := &fillPlan{kind: t.Kind()}
+	building[t] = p
 	switch t.Kind() {
 	case reflect.Slice:
-		return t.Elem().Kind() != reflect.Uint8
+		if t.Elem().Kind() == reflect.Uint8 {
+			building[t] = nil
+			return nil
+		}
+		p.slice = true
+		p.elem = buildPlan(t.Elem(), building)
 	case reflect.Array, reflect.Pointer, reflect.Map:
-		return holdsSlice(t.Elem())
+		p.elem = buildPlan(t.Elem(), building)
 	case reflect.Interface:
-		return true
+		p.dynamic = true
 	case reflect.Struct:
 		for i := range t.NumField() {
-			if f := t.Field(i); jsonField(f) && holdsSlice(f.Type) {
-				return true
+			f := t.Field(i)
+			name, opts, _ := strings.Cut(f.Tag.Get("json"), ",")
+			if !f.IsExported() || (name == "-" && opts == "") {
+				continue
 			}
+			if fp := buildPlan(f.Type, building); fp != nil {
+				p.fields = append(p.fields, fieldPlan{index: i, omitEmpty: hasOpt(opts, "omitempty"), plan: fp})
+			}
+		}
+	default:
+		building[t] = nil
+		return nil
+	}
+	return p
+}
+
+func hasOpt(opts, want string) bool {
+	for o := range strings.SplitSeq(opts, ",") {
+		if o == want {
+			return true
 		}
 	}
 	return false
 }
 
-// jsonField: encoding/json writes the field (exported, or an embedded struct whose
-// exported fields it promotes) and Reply can set it on a copy.
-func jsonField(f reflect.StructField) bool {
-	return f.IsExported() && f.Tag.Get("json") != "-"
+// useful: the plan can fill something (recursive plans built before their parts were
+// known are pruned here).
+func (p *fillPlan) useful(seen map[*fillPlan]bool) bool {
+	if p == nil {
+		return false
+	}
+	if p.slice || p.dynamic || seen[p] {
+		return true // seen: a recursive type, kept to be safe
+	}
+	seen[p] = true
+	if p.elem != nil && p.elem.useful(seen) {
+		return true
+	}
+	for _, f := range p.fields {
+		if f.plan.useful(seen) {
+			return true
+		}
+	}
+	return false
 }
 
-// fillSlices returns v with its nil slices filled, and whether anything changed.
-func fillSlices(v reflect.Value) (reflect.Value, bool) {
-	if !v.IsValid() || !holdsSlice(v.Type()) {
-		return v, false
-	}
-	t := v.Type()
-	switch v.Kind() {
+// fill returns v with its nil slices filled, and whether anything changed.
+func (p *fillPlan) fill(v reflect.Value) (reflect.Value, bool) {
+	switch p.kind {
 	case reflect.Slice:
 		if v.IsNil() {
-			return reflect.MakeSlice(t, 0, 0), true
+			return reflect.MakeSlice(v.Type(), 0, 0), true
+		}
+		if p.elem == nil {
+			return v, false
 		}
 		var out reflect.Value
 		for i := range v.Len() {
-			e, changed := fillSlices(v.Index(i))
+			e, changed := p.elem.fill(v.Index(i))
 			if !changed {
 				continue
 			}
 			if !out.IsValid() {
-				out = reflect.MakeSlice(t, v.Len(), v.Len())
+				out = reflect.MakeSlice(v.Type(), v.Len(), v.Len())
 				reflect.Copy(out, v)
 			}
 			out.Index(i).Set(e)
 		}
 		return out, out.IsValid()
 	case reflect.Array:
+		if p.elem == nil {
+			return v, false
+		}
 		var out reflect.Value
 		for i := range v.Len() {
-			e, changed := fillSlices(v.Index(i))
+			e, changed := p.elem.fill(v.Index(i))
 			if !changed {
 				continue
 			}
 			if !out.IsValid() {
-				out = reflect.New(t).Elem()
+				out = reflect.New(v.Type()).Elem()
 				out.Set(v)
 			}
 			out.Index(i).Set(e)
 		}
 		return out, out.IsValid()
 	case reflect.Pointer:
-		if v.IsNil() {
+		if v.IsNil() || p.elem == nil {
 			return v, false
 		}
-		e, changed := fillSlices(v.Elem())
+		e, changed := p.elem.fill(v.Elem())
 		if !changed {
 			return v, false
 		}
-		p := reflect.New(t.Elem())
-		p.Elem().Set(e)
-		return p, true
+		n := reflect.New(v.Type().Elem())
+		n.Elem().Set(e)
+		return n, true
 	case reflect.Interface:
 		if v.IsNil() {
 			return v, false
 		}
-		e, changed := fillSlices(v.Elem())
+		inner := v.Elem()
+		ip := planFor(inner.Type())
+		if ip == nil {
+			return v, false
+		}
+		e, changed := ip.fill(inner)
 		if !changed {
 			return v, false
 		}
-		out := reflect.New(t).Elem()
+		out := reflect.New(v.Type()).Elem()
 		out.Set(e)
 		return out, true
 	case reflect.Map:
-		if v.IsNil() {
+		if v.IsNil() || p.elem == nil {
 			return v, false
 		}
 		var out reflect.Value
 		it := v.MapRange()
 		for it.Next() {
-			e, changed := fillSlices(it.Value())
+			e, changed := p.elem.fill(it.Value())
 			if !changed {
 				continue
 			}
 			if !out.IsValid() {
-				out = reflect.MakeMapWithSize(t, v.Len())
+				out = reflect.MakeMapWithSize(v.Type(), v.Len())
 				all := v.MapRange()
 				for all.Next() {
 					out.SetMapIndex(all.Key(), all.Value())
@@ -169,19 +275,20 @@ func fillSlices(v reflect.Value) (reflect.Value, bool) {
 		return out, out.IsValid()
 	case reflect.Struct:
 		var out reflect.Value
-		for i := range t.NumField() {
-			if !jsonField(t.Field(i)) {
-				continue
+		for _, f := range p.fields {
+			fv := v.Field(f.index)
+			if f.omitEmpty && f.plan.slice && fv.IsNil() {
+				continue // JSON drops it either way
 			}
-			e, changed := fillSlices(v.Field(i))
+			e, changed := f.plan.fill(fv)
 			if !changed {
 				continue
 			}
 			if !out.IsValid() {
-				out = reflect.New(t).Elem()
+				out = reflect.New(v.Type()).Elem()
 				out.Set(v)
 			}
-			out.Field(i).Set(e)
+			out.Field(f.index).Set(e)
 		}
 		return out, out.IsValid()
 	}
@@ -249,6 +356,10 @@ func (t *replyTransport) body(rw http.ResponseWriter, r *http.Request) ([]byte, 
 	}
 	b, err := io.ReadAll(http.MaxBytesReader(rw, r.Body, limit))
 	if err != nil {
+		if size := (*http.MaxBytesError)(nil); errors.As(err, &size) && id == "" { // as Wails answers
+			http.Error(rw, "runtime request body exceeds "+strconv.FormatInt(size.Limit>>20, 10)+" MiB", http.StatusRequestEntityTooLarge)
+			return nil, false
+		}
 		replyError(rw, err)
 		return nil, false
 	}
@@ -322,7 +433,15 @@ func (t *replyTransport) call(rw http.ResponseWriter, r *http.Request, body []by
 		replyError(rw, errors.New("missing object or method"))
 		return
 	}
-	window, _ := strconv.Atoi(r.Header.Get("x-wails-window-id"))
+	window := 0
+	if h := r.Header.Get("x-wails-window-id"); h != "" {
+		n, err := strconv.Atoi(h)
+		if err != nil {
+			replyError(rw, fmt.Errorf("error decoding windowId value: %w", err))
+			return
+		}
+		window = n
+	}
 	resp, err := t.handle(r.Context(), &application.RuntimeRequest{
 		Object: *req.Object, Method: *req.Method, Args: req.Args,
 		WebviewWindowID: uint32(window), WebviewWindowName: r.Header.Get("x-wails-window-name"),

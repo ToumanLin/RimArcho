@@ -11,7 +11,7 @@ This codebase is yours: what it's for and how it's built are your call, and you'
 
 ## Interface changes
 
-Deliver before-and-after screenshots of every affected state with the report (not committed); `node scripts/checks-new.mjs` and the edit hook print the commands when your branch touches rendering files. Say which states you could not capture.
+Deliver before-and-after screenshots of every affected state with the report (not committed), taken on synthetic data (the offline memprobe host, never a real home); `node scripts/checks-new.mjs` and the edit hook print the commands when your branch touches rendering files. Say which states you could not capture.
 
 ## Tests
 

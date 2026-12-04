@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
@@ -61,6 +62,20 @@ func TestReplyFillsNilSlices(t *testing.T) {
 	same := &replyInner{Names: []string{"a"}, Tags: map[string][]int{}}
 	if Reply(same) != any(same) {
 		t.Error("a reply without nil slices was copied")
+	}
+	quiet := &struct {
+		Tags []string `json:"tags,omitempty"`
+		Rows []replyInner
+	}{Rows: []replyInner{{Names: []string{}, Tags: map[string][]int{}}}}
+	if Reply(quiet) != any(quiet) {
+		t.Error("a reply whose only nil slices are omitempty was copied")
+	}
+	type tree struct {
+		Kids []tree
+		Next *tree
+	}
+	if got, _ := ReplyJSON(tree{Kids: []tree{{}}, Next: &tree{}}); string(got) != `{"Kids":[{"Kids":[],"Next":null}],"Next":{"Kids":[],"Next":null}}` {
+		t.Errorf("a recursive type = %s", got)
 	}
 	if got, _ := ReplyJSON(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)); string(got) != `"2026-01-02T03:04:05Z"` {
 		t.Errorf("a value that marshals itself = %s", got)
@@ -125,31 +140,44 @@ func replyArgs(e *testkit.Env) map[string][]any {
 		"TagPreview":           {[]string{"a"}, "b"},
 		"Inspect":              {[]string{"problems"}},
 		"LibraryPreview":       {"disable", []string{core}},
+		"MoveBy":               {[]string{core}, 1},
+		"MoveShown":            {[]string{core}, 1, []int{}},
+		"Preview":              {view.ListLaunch},
 	}
 }
 
 // TestNoNullArraysOnEmptyHome calls every method of API whose reply can hold a list on
-// a new data directory and on one with a game installation and only Core, and fails on
-// any list the page would receive as null (16 §8.2). Methods that need state the empty
-// home lacks reply with an error, which is fine; the page shows the error.
+// three homes: a new data directory, a game installation with only Core, and one with
+// three Mods and a list (api_test.go's fixture); it fails on any list the page would
+// receive as null (16 §8.2). A call that replies with an error is not checked (the page
+// shows the error); the log lists them and how many methods were checked, and fewer than
+// replyCheckedFloor fails.
 func TestNoNullArraysOnEmptyHome(t *testing.T) {
 	for _, k := range []string{"APPDATA", "LOCALAPPDATA", "USERPROFILE", "HOME"} {
 		t.Setenv(k, t.TempDir()) // nothing a method reads or writes reaches the host
 	}
-	for _, state := range []string{"new", "core-only"} {
+	checked := map[string]bool{}
+	methods := replyMethods()
+	for _, state := range []string{"new", "core-only", "mods"} {
 		t.Run(state, func(t *testing.T) {
-			e := testkit.New(t)
-			if state == "core-only" {
-				e.AddEnv(false)
-				e.MustRun("scan")
+			var e *testkit.Env
+			var api *API
+			if state == "mods" { // Harmony, Alpha and Beta, a list with Alpha (api_test.go's fixture)
+				e, api, _ = fixture(t)
+			} else {
+				e = testkit.New(t)
+				if state == "core-only" {
+					e.AddEnv(false)
+					e.MustRun("scan")
+				}
+				api = NewAPI(e.App, func(string, any) {})
+				api.analyzeSettle = time.Hour
+				t.Cleanup(api.Close)
 			}
-			api := NewAPI(e.App, func(string, any) {})
-			api.analyzeSettle = time.Hour
 			api.open = func(string) error { return nil }
 			api.openDir = func(string) error { return nil }
-			defer api.Close()
 			var raw, failed []string
-			for _, m := range replyMethods() {
+			for _, m := range methods {
 				if replySkip[m.Name] != "" {
 					continue
 				}
@@ -158,6 +186,7 @@ func TestNoNullArraysOnEmptyHome(t *testing.T) {
 					failed = append(failed, m.Name+": "+err.Error())
 					continue
 				}
+				checked[m.Name] = true
 				if res == nil {
 					continue
 				}
@@ -176,10 +205,25 @@ func TestNoNullArraysOnEmptyHome(t *testing.T) {
 			}
 			sort.Strings(raw)
 			t.Logf("lists that json.Marshal alone would send as null (Reply sends []): %d\n  %s", len(raw), strings.Join(raw, "\n  "))
-			t.Logf("methods that replied with an error on this home: %d\n  %s", len(failed), strings.Join(failed, "\n  "))
+			t.Logf("methods that replied with an error on this home (their replies are not checked): %d\n  %s", len(failed), strings.Join(failed, "\n  "))
 		})
 	}
+	var never []string
+	for _, m := range methods {
+		if !checked[m.Name] && replySkip[m.Name] == "" {
+			never = append(never, m.Name)
+		}
+	}
+	t.Logf("checked %d of %d methods whose reply can hold a list (%d skipped); never without an error: %s",
+		len(checked), len(methods), len(replySkip), strings.Join(never, " "))
+	// a floor, so a change that makes most calls fail (a broken fixture) cannot pass quietly
+	if len(checked) < replyCheckedFloor {
+		t.Errorf("only %d methods replied without an error on the three homes (floor %d); give the failing ones arguments in replyArgs", len(checked), replyCheckedFloor)
+	}
 }
+
+// replyCheckedFloor: how many methods TestNoNullArraysOnEmptyHome checks at least.
+const replyCheckedFloor = 95
 
 // replyMethods are the exported methods of API whose first result can hold a slice.
 func replyMethods() []reflect.Method {
@@ -187,7 +231,7 @@ func replyMethods() []reflect.Method {
 	at := reflect.TypeFor[*API]()
 	for i := range at.NumMethod() {
 		m := at.Method(i)
-		if m.Type.NumOut() > 0 && m.Type.Out(0) != reflect.TypeFor[error]() && holdsSlice(m.Type.Out(0)) {
+		if m.Type.NumOut() > 0 && m.Type.Out(0) != reflect.TypeFor[error]() && planFor(m.Type.Out(0)) != nil {
 			out = append(out, m)
 		}
 	}
@@ -343,6 +387,12 @@ func TestReplyTransport(t *testing.T) {
 	}
 	if w := serve(`{"object":0,"method":2}`, nil); w.Code != http.StatusUnprocessableEntity || w.Body.String() != "refused" {
 		t.Errorf("an error: %d %s", w.Code, w.Body)
+	}
+	if w := serve(`{"object":0,"method":0}`, map[string]string{"x-wails-window-id": "x"}); w.Code != http.StatusUnprocessableEntity || len(got) != 3 {
+		t.Errorf("a bad window id: %d %s, %d calls", w.Code, w.Body, len(got))
+	}
+	if w := serve(`{"object":0,"method":0,"args":"`+strings.Repeat("x", replyMaxBody)+`"}`, nil); w.Code != http.StatusRequestEntityTooLarge {
+		t.Errorf("an oversized body: %d", w.Code)
 	}
 	if w := serve(`{"method":0}`, nil); w.Code != http.StatusUnprocessableEntity {
 		t.Errorf("no object: %d %s", w.Code, w.Body)

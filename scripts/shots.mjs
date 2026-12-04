@@ -11,9 +11,9 @@
 // The host's main is the memprobe harness's (D:\RimArcho-test\memprobe\harness, or
 // MEMPROBE_DIR): never a hand-written one, which once opened a window per helper process.
 import { execFileSync, spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, copyFileSync, openSync } from "node:fs";
-import os from "node:os";
+import { cpSync, existsSync, mkdirSync, rmSync, copyFileSync, openSync } from "node:fs";
 import path from "node:path";
+import { pruneStale, tempWorktree } from "./checks-new.mjs";
 import { connect, sleep } from "./vm/cdp.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith("--") ? [...a, [v.slice(2), all[i + 1]]] : a), []));
@@ -33,72 +33,85 @@ const out = path.resolve(args.out || path.join("D:\\RimArcho-test\\shots", branc
 mkdirSync(out, { recursive: true });
 const exe = path.join(out, `host-${label}.exe`);
 
-// build the host at rev
-let src = root, wt = null;
-if (rev !== "worktree") {
-  wt = mkdtempSync(path.join(os.tmpdir(), "rimarcho-shots-"));
-  git(root, "worktree", "add", "--detach", "--quiet", path.join(wt, "src"), rev);
-  src = path.join(wt, "src");
-}
-const hostDir = path.join(src, "tmp", `shothost-${process.pid}`); // tmp/ is ignored
+const hosts = () => (spawnSync("tasklist", ["/FI", `IMAGENAME eq host-${label}.exe`, "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"/gm) || []).length;
+const kill = (pid) => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window at a time).`); process.exit(2); }
+
+// build the host at rev, in a folder `go list ./...` skips (a name starting with _), never
+// left behind: the worktree goes on Ctrl+C too, and a killed run's on the next one
+pruneStale(root);
+const wt = rev === "worktree" ? null : tempWorktree(root, rev, "rimarcho-shots-", "src");
+const src = wt ? wt.dir : root;
+const hostDir = path.join(src, "tmp", `_shothost-${process.pid}`);
+let built = false;
 try {
   mkdirSync(hostDir, { recursive: true });
   copyFileSync(harness, path.join(hostDir, "main.go"));
   console.log(`building the memprobe host at ${rev}…`);
   const b = spawnSync("go", ["build", "-ldflags", "-H windowsgui", "-o", exe, "./" + path.relative(src, hostDir).split(path.sep).join("/")], { cwd: src, encoding: "utf8" });
-  if (b.status !== 0) { console.error(b.stdout + b.stderr); process.exit(1); }
+  if (b.status === 0) built = true;
+  else console.error(b.stdout + b.stderr);
 } finally {
   rmSync(hostDir, { recursive: true, force: true });
-  if (wt) { spawnSync("git", ["worktree", "remove", "--force", path.join(wt, "src")], { cwd: root }); rmSync(wt, { recursive: true, force: true }); }
+  wt?.clean();
+}
+if (!built) {
+  process.exitCode = 1;
+} else {
+  await shoot();
 }
 
-// a fresh copy of the synthetic home, sandboxed
-const run = path.join(out, `run-${label}`);
-rmSync(run, { recursive: true, force: true });
-for (const d of ["home", "fixture"]) cpSync(path.join(memprobe, d), path.join(run, d), { recursive: true });
-for (const d of ["appdata", "localappdata", "tmp"]) mkdirSync(path.join(run, d), { recursive: true });
-const port = 19400 + Math.floor(Math.random() * 90);
-const env = {
-  ...process.env, APPDATA: path.join(run, "appdata"), LOCALAPPDATA: path.join(run, "localappdata"), TEMP: path.join(run, "tmp"), TMP: path.join(run, "tmp"),
-  RIMARCHO_HOME: path.join(run, "home"), MEMPROBE_ROOT: run, RIMARCHO_DEVTOOLS_PORT: String(port), RIMARCHO_MEMPROBE: "host",
-};
-for (const [k, v] of [["ui.theme", theme], ["ui.lang", lang]]) spawnSync(exe, ["config", "set", k, v], { env, encoding: "utf8" });
+async function shoot() {
+  // a fresh copy of the synthetic home, sandboxed
+  const run = path.join(out, `run-${label}`);
+  rmSync(run, { recursive: true, force: true });
+  for (const d of ["home", "fixture"]) cpSync(path.join(memprobe, d), path.join(run, d), { recursive: true });
+  for (const d of ["appdata", "localappdata", "tmp"]) mkdirSync(path.join(run, d), { recursive: true });
+  const port = 19400 + Math.floor(Math.random() * 90);
+  const env = {
+    ...process.env, APPDATA: path.join(run, "appdata"), LOCALAPPDATA: path.join(run, "localappdata"), TEMP: path.join(run, "tmp"), TMP: path.join(run, "tmp"),
+    RIMARCHO_HOME: path.join(run, "home"), MEMPROBE_ROOT: run, RIMARCHO_DEVTOOLS_PORT: String(port), RIMARCHO_MEMPROBE: "host",
+  };
+  for (const [k, v] of [["ui.theme", theme], ["ui.lang", lang]]) spawnSync(exe, ["config", "set", k, v], { env, encoding: "utf8" });
 
-const hosts = () => (spawnSync("tasklist", ["/FI", `IMAGENAME eq host-${label}.exe`, "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"/gm) || []).length;
-const kill = (pid) => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
-if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window at a time).`); process.exit(2); }
-const log = openSync(path.join(out, `host-${label}.log`), "w");
-const host = spawn(exe, [], { env, stdio: ["ignore", log, log] });
-let code = 0, c;
-try {
-  for (let i = 0; i < 40 && !c; i++) {
-    await sleep(1000);
-    if (hosts() > 3) throw new Error(`STOP: ${hosts()} host processes; the host is starting windows`);
-    c = await connect("127.0.0.1:" + port, { timeoutMs: 20000 }).catch(() => null);
+  const log = openSync(path.join(out, `host-${label}.log`), "w");
+  const host = spawn(exe, [], { env, stdio: ["ignore", log, log] });
+  const stop = (sig) => { kill(host.pid); rmSync(run, { recursive: true, force: true }); process.exit(sig === "SIGINT" ? 130 : 143); };
+  process.once("SIGINT", stop);
+  process.once("SIGTERM", stop);
+  let code = 0, c;
+  try {
+    for (let i = 0; i < 40 && !c; i++) {
+      await sleep(1000);
+      if (hosts() > 3) throw new Error(`STOP: ${hosts()} host processes; the host is starting windows`);
+      c = await connect("127.0.0.1:" + port, { timeoutMs: 20000 }).catch(() => null);
+    }
+    if (!c) throw new Error("the window's DevTools never answered");
+    await c.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+    const until = async (cond, ms = 30000) => { for (let t = 0; t < ms; t += 200) { if (await c.evaluate(cond)) return true; await sleep(200); } return false; };
+    if (!(await until(`!!document.querySelector('#nav [data-id]')`))) throw new Error("the sidebar never drew");
+    // a copied home's folders moved: its start-up panel is skipped, as a player may
+    await sleep(1500);
+    await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "skip for now"
+    const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
+    if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
+    await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);
+    await sleep(2500);
+    if (args.js) await c.evaluate(`(async () => { ${args.js} })()`);
+    await sleep(800);
+    const file = path.join(out, `${label}-${page.replace(/\W+/g, "_")}-${theme}-${lang}.png`);
+    await c.shot(file);
+    console.log(file);
+  } catch (e) {
+    console.error(String(e.message || e));
+    code = 1;
+  } finally {
+    c?.close();
+    kill(host.pid);
+    await sleep(500);
+    process.off("SIGINT", stop);
+    process.off("SIGTERM", stop);
+    if (!code) rmSync(run, { recursive: true, force: true }); // kept for a look when it failed
   }
-  if (!c) throw new Error("the window's DevTools never answered");
-  await c.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
-  const until = async (cond, ms = 30000) => { for (let t = 0; t < ms; t += 200) { if (await c.evaluate(cond)) return true; await sleep(200); } return false; };
-  if (!(await until(`!!document.querySelector('#nav [data-id]')`))) throw new Error("the sidebar never drew");
-  // a copied home's folders moved: its start-up panel is skipped, as a player may
-  await sleep(1500);
-  await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "skip for now"
-  const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
-  if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
-  await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);
-  await sleep(2500);
-  if (args.js) await c.evaluate(`(async () => { ${args.js} })()`);
-  await sleep(800);
-  const file = path.join(out, `${label}-${page.replace(/\W+/g, "_")}-${theme}-${lang}.png`);
-  await c.shot(file);
-  console.log(file);
-} catch (e) {
-  console.error(String(e.message || e));
-  code = 1;
-} finally {
-  c?.close();
-  kill(host.pid);
-  await sleep(500);
-  if (!code) rmSync(run, { recursive: true, force: true }); // kept for a look when it failed
+  process.exitCode = code;
 }
-process.exit(code);

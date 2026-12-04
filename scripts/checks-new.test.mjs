@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { failures, fresh, normalize, RENDERING, shotsAdvice } from "./checks-new.mjs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { failures, fresh, normalize, pruneStale, RENDERING, shotsAdvice, tempWorktree } from "./checks-new.mjs";
 
 const out = `=== RUN   TestArchBranchRecords
 --- FAIL: TestArchBranchRecords (0.31s)
@@ -50,4 +54,78 @@ test("screenshots are asked for rendering files only", () => {
   assert.match(gui, /--rev worktree --label after/);
   assert.doesNotMatch(gui, /TUI/);
   assert.match(shotsAdvice(".", "0123456789abcdef", ["internal/surface/tui/home.go"]), /TUI: render the model's View\(\)/);
+});
+
+test("a panic, a timeout and a failure without a message are failures", () => {
+  const panic = `--- FAIL: TestArchGUIReplies (0.00s)
+panic: runtime error: index out of range [3] with length 3 [recovered, repanicked]
+
+goroutine 7 [running]:
+testing.tRunner.func1.2({0x1, 0x2})
+	C:/go/src/testing/testing.go:2125 +0x239
+FAIL	github.com/ToumanLin/RimArcho/internal/archlint	0.512s
+ok  	github.com/ToumanLin/RimArcho/internal/speccheck	0.8s
+`;
+  const p = failures(panic, 1);
+  assert.deepEqual(p.map((x) => [x.test, x.text]), [["TestArchGUIReplies", "panic: runtime error: index out of range [3] with length 3"]]);
+
+  const timeout = `panic: test timed out after 10m0s
+	running tests:
+		TestSpecReferences (10m0s)
+
+goroutine 1 [chan receive]:
+FAIL	github.com/ToumanLin/RimArcho/internal/speccheck	600.2s
+`;
+  assert.deepEqual(failures(timeout, 1).map((x) => [x.test, x.text]), [["panic", "panic: test timed out after 10m0s"]]);
+  assert.deepEqual(failures("=== RUN   TestSpecReferences\n" + timeout, 1).map((x) => x.test), ["TestSpecReferences"]);
+
+  const silent = `--- FAIL: TestUIRules (0.01s)
+    --- FAIL: TestUIRules/press (0.00s)
+        ui_rules_test.go:9: 16 §3.1: no press feedback
+--- FAIL: TestStyleRules (0.02s)
+FAIL
+FAIL	github.com/ToumanLin/RimArcho/internal/surface/gui	1.1s
+`;
+  assert.deepEqual(failures(silent, 1).map((x) => [x.test, x.text]), [
+    ["TestUIRules/press", "ui_rules_test.go:9: 16 §3.1: no press feedback"],
+    ["TestStyleRules", "failed without a message"],
+  ]);
+
+  // a package that failed with nothing else said (setup failed, TestMain exited)
+  assert.deepEqual(failures("FAIL\tgithub.com/ToumanLin/RimArcho/internal/app [setup failed]\n", 1).map((x) => x.text),
+    ["FAIL github.com/ToumanLin/RimArcho/internal/app [setup failed]"]);
+  // a non-zero exit with nothing parsed at all
+  assert.deepEqual(failures("something unexpected\n", 2).map((x) => x.test), ["go test"]);
+  assert.deepEqual(failures("ok  \tgithub.com/x\t0.1s\n", 0), []);
+});
+
+test("a temporary worktree goes with its clean-up, and one whose process died goes on the next run", () => {
+  const repo = mkdtempSync(path.join(os.tmpdir(), "checks-new-test-"));
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", ...a], { cwd: repo, encoding: "utf8" }).trim();
+  try {
+    git("init", "-q");
+    writeFileSync(path.join(repo, "a.txt"), "a");
+    git("add", "a.txt");
+    git("commit", "-qm", "a");
+    const sha = git("rev-parse", "HEAD");
+    const live = tempWorktree(repo, sha, "rimarcho-base-", "wt");
+    assert.ok(existsSync(path.join(live.dir, "a.txt")));
+    live.clean();
+    assert.ok(!existsSync(live.dir));
+    assert.ok(!git("worktree", "list").includes("rimarcho-base-"));
+
+    const dead = tempWorktree(repo, sha, "rimarcho-base-", "wt");
+    writeFileSync(path.join(path.dirname(dead.dir), "owner.pid"), "999999"); // a process that is gone
+    pruneStale(repo);
+    assert.ok(!existsSync(dead.dir));
+    assert.ok(!git("worktree", "list").includes("rimarcho-base-"));
+    dead.clean();
+
+    const mine = tempWorktree(repo, sha, "rimarcho-base-", "wt"); // this process: kept
+    pruneStale(repo);
+    assert.ok(existsSync(mine.dir));
+    mine.clean();
+  } finally {
+    rmSync(repo, { recursive: true, force: true });
+  }
 });
