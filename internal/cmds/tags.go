@@ -132,7 +132,7 @@ func TagList(a *app.App) ([]TagInfo, error) {
 	if err != nil {
 		return nil, err
 	}
-	var out []TagInfo
+	out := []TagInfo{} // none is an empty list, not null (GitHub #47)
 	seen := map[string]bool{}
 	byKey := map[string]TagInfo{}
 	for _, c := range counts {

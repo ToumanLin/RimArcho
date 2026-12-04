@@ -230,7 +230,8 @@ export async function tags(items, after) {
   const ids = items.filter((x) => x.id).map((x) => x.id);
   if (!ids.length) return;
   let cands;
-  try { cands = await api.TagCandidates(ids); } catch (e) { say("fail", errText(e)); return; }
+  // no tags at all comes as an empty list; an older reply said null (GitHub #47)
+  try { cands = (await api.TagCandidates(ids)) || []; } catch (e) { say("fail", errText(e)); return; }
   open("tags", T("tags"), (pop, p) => {
     pop.append(el("div", "ttl", Tf("tags of %s", items.length === 1 ? items[0].name : Tf("%d mods", items.length))));
     const inp = inputLine(pop, "✎", T("type a new tag, or pick one"));

@@ -52,3 +52,37 @@ test("the keys skip disabled options", async () => {
   key("Home"); assert.equal(p.sel, 1);
   key("Enter"); assert.deepEqual(picked, [1]);
 });
+
+// GitHub #47: with every tag deleted (and none kept on top) Go sent no candidates as null; the
+// tag bar then threw on enter, so a typed name never became a tag. The tag bar opens the same
+// from the row menu, g and the details' tags… button.
+test("the tag bar makes a new tag when there are no tags at all", async () => {
+  const app = new Element("div"), popup = new Element("div");
+  app.id = "app"; popup.id = "popup"; app.append(popup);
+  const el = (t, c, x) => { const n = new Element(t, c, x); if (t === "input") n.value = ""; return n; };
+  const S = { cols: [] }, sets = [], fails = [];
+  for (const none of [null, []]) {
+    sets.length = 0;
+    const pop = await loadModules("./popups.js", {
+      "./choices.js": { closeChoiceMenu() {} },
+      "./fields.js": { pathContent: n => n, copyablePath: n => n },
+      "./state.js": {
+        S, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), el, T: s => s, Tf: (s, v) => s.replace("%s", v), errText: String,
+        say: (kind, msg) => { if (kind === "fail") fails.push(msg); },
+        api: { TagCandidates: async () => none, SetTag: async (...args) => { sets.push(args); return "ok"; } },
+      },
+      "./command-panel.js": { buildCommandPanel() {} },
+    }, { document: { activeElement: null }, setTimeout() {}, requestAnimationFrame() {} });
+    pop.initPopups({ renderWhere() {}, renderHeads() {}, reload() {} });
+    await pop.tags([{ id: "m", name: "M", tags: [] }]);
+    const p = S.popup, inp = popup.querySelector("input");
+    assert.ok(p, JSON.stringify(none) + ": the tag bar opens");
+    inp.value = "Weapons";
+    inp.dispatchEvent({ type: "input" });
+    assert.match(popup.querySelector(".tag-new").textContent, /Weapons/, "it offers the new tag");
+    assert.equal(p.keys({ key: "Enter", preventDefault() {} }), true);
+    await new Promise(r => setImmediate(r));
+    assert.deepEqual(sets, [[["m"], "Weapons", false]], JSON.stringify(none) + ": enter makes the tag");
+  }
+  assert.deepEqual(fails, []);
+});

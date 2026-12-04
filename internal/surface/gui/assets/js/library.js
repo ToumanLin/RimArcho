@@ -158,7 +158,7 @@ async function load(fresh, focusRef, read = null, focusID = "") {
 
 // tagList reads every tag (API.TagList); a failure leaves the groups in row order.
 // tagList reads the tags; their colours mark the rows (tagcolor.js)
-const tagList = () => Promise.resolve().then(() => api.TagList()).then((t) => { fromTagList(t); return t; }).catch(() => []);
+const tagList = () => Promise.resolve().then(() => api.TagList()).then((t) => { t ||= []; fromTagList(t); return t; }).catch(() => []);
 
 // flatten lists the rows: a Lineage, and its copies when it is open (or when the filters
 // show only some of them); a Lineage of one copy is that copy's row.
