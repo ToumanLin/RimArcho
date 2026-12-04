@@ -96,3 +96,95 @@ func lastScanRow(t *testing.T, e *testkit.Env) oplog.Row {
 	}
 	return rows[0]
 }
+
+// 04 §1.6 (#49 review): RimArcho's own link write records only its own names. A Mod edited
+// in place before the save (its About.xml) keeps its old signature, so the next automatic
+// rescan still reads it; a folder another tool adds while the links are written leaves the
+// print alone, so the window rescans.
+func TestOwnLinksKeepOtherChanges(t *testing.T) {
+	e := loadoutEnv(t)
+	e.WriteMod(filepath.Join(e.SteamCMD, "8888"), testkit.Sample("tester.cmd", "CmdOnly"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "DevMod"), testkit.Sample("tester.dev", "DevMod"))
+	scanNow(t, e)
+	scanNow(t, e) // records the folders' signatures
+	ref := refOf(t, e, "CmdOnly", "")
+
+	// the modder renames their Mod in its About.xml, in place, then saves a list
+	about := filepath.Join(e.Game, "Mods", "DevMod", "About", "About.xml")
+	dev := testkit.Sample("tester.dev", "DevMod Renamed")
+	e.WriteFile(about, dev.AboutXML())
+	e.MustRun("enable", ref)
+	e.MustRun("save")
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
+	if row := lastScanRow(t, e); !strings.Contains(row.Detail, "changed: ") || !strings.Contains(row.Detail, "devmod") {
+		t.Errorf("rescan row %q: DevMod's About.xml changed", row.Detail)
+	}
+	if len(named(t, e, "DevMod Renamed")) != 1 {
+		t.Error("the automatic rescan kept DevMod's old name")
+	}
+	if row := lastScanRow(t, e); strings.Contains(strings.ToLower(row.Detail), "_archo_") {
+		t.Errorf("rescan row %q names RimArcho's own link", row.Detail)
+	}
+
+	// another tool adds a folder while the save writes the links
+	create := app.CreateLink
+	t.Cleanup(func() { app.CreateLink = create })
+	app.CreateLink = func(link, target string) error {
+		e.WriteMod(filepath.Join(e.Game, "Mods", "Arrived"), testkit.Sample("tester.arrived", "Arrived"))
+		return create(link, target)
+	}
+	e.MustRun("disable", ref)
+	e.MustRun("save")
+	e.MustRun("enable", ref)
+	e.MustRun("save")
+	if changed, err := e.App.ModFoldersChanged(); err != nil || !changed {
+		t.Fatalf("a folder added during the link write: ModFoldersChanged = %v, %v", changed, err)
+	}
+}
+
+// 04 §1.6 (#49 review): an automatic rescan reads a folder whose PublishedFileId.txt or
+// LoadFolders.xml changed in place, and every folder when the record is of another version
+// (a release that reads Mods differently).
+func TestAutomaticRescanSignatureAndVersion(t *testing.T) {
+	e := setup(t, false)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "L1"), testkit.Sample("tester.l1", "L1"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "L2"), testkit.Sample("tester.l2", "L2"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "L3"), testkit.Sample("tester.l3", "L3"))
+	scanNow(t, e)
+	scanNow(t, e)
+	auto := func() string {
+		t.Helper()
+		if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+			t.Fatal(err)
+		}
+		return lastScanRow(t, e).Detail
+	}
+	e.WriteFile(filepath.Join(e.Game, "Mods", "L1", "About", "PublishedFileId.txt"), "123456")
+	e.WriteFile(filepath.Join(e.Game, "Mods", "L2", "LoadFolders.xml"), "<loadFolders><v1.6><li>/</li></v1.6></loadFolders>")
+	if d := auto(); !strings.Contains(d, "2 of ") || !strings.Contains(d, "l1") || !strings.Contains(d, "l2") {
+		t.Errorf("PublishedFileId.txt and LoadFolders.xml edits: %q", d)
+	}
+	if d := auto(); !strings.Contains(d, "0 of ") {
+		t.Errorf("nothing changed: %q", d)
+	}
+	defer app.SetFolderEntriesVersion("old")()
+	if d := auto(); strings.Contains(d, "unchanged") || !strings.Contains(d, "all read") {
+		t.Errorf("a record of another version: %q", d)
+	}
+}
+
+// 04 §1.6: a scan leaves nothing for the next check to find. On Windows a folder listing
+// reports a folder's time from the parent's index, updated only once something opens the
+// folder (the scan reading it): the print reads each folder's own time (#49 review).
+func TestScanLeavesNoChangeBehind(t *testing.T) {
+	e := setup(t, false)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "L1"), testkit.Sample("tester.l1", "L1"))
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(e.Game, "Mods", "L1", "LoadFolders.xml"), "<loadFolders/>")
+	scanNow(t, e)
+	if changed, err := e.App.ModFoldersChanged(); err != nil || changed {
+		t.Fatalf("right after a scan: ModFoldersChanged = %v, %v", changed, err)
+	}
+}

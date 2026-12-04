@@ -25,6 +25,12 @@ type Dependency struct {
 	Alternatives     []string `json:"alternative_package_ids,omitempty"`
 }
 
+// ScanVersion counts changes to what a scan reads from a Mod folder: ReadDecl (About.xml,
+// PublishedFileId.txt, LoadFolders.xml) and the fingerprint. Raise it with such a change: a
+// rescan then reads every folder again instead of keeping what an older version stored for
+// the unchanged ones (04 §1.6).
+const ScanVersion = 1
+
 // Decl is the normalised declaration of a mod: About.xml, PublishedFileId.txt and
 // LoadFolders.xml (04 §1.3). It is stored as snapshot.decl_blob for the analysis layer.
 type Decl struct {

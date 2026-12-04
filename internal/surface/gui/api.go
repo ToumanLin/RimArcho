@@ -185,6 +185,9 @@ type API struct {
 	branchCancel context.CancelFunc
 	// ScanRunner scans an environment in place of the child process (tests).
 	ScanRunner func(env string) (string, error)
+	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
+	// app.ChildScanProgress (tests: the flags a scan starts with).
+	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)
 
 	subRevision atomic.Uint64 // completed tasks may change files without a DB write
 	command     commandWorker
@@ -2160,7 +2163,11 @@ func (s *API) startScanLocked(auto string) bool {
 		if auto != "" {
 			flags = append(flags, "--background", "--why", auto) // the player did not start it (16 §10)
 		}
-		out, err = app.ChildScanProgress(exe, home, env, func(p app.ScanProgress) {
+		child := s.ScanChild
+		if child == nil {
+			child = app.ChildScanProgress
+		}
+		out, err = child(exe, home, env, func(p app.ScanProgress) {
 			if frac, text := meter.step(p, env); text != "" {
 				s.tasks.Update(task, func(t *app.Task) { t.Phase, t.Frac = text, frac })
 			}
