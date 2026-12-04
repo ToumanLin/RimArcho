@@ -88,8 +88,8 @@ func Text(s string) string {
 			args := make([]any, len(match)-1)
 			for i, v := range match[1:] {
 				args[i] = v
-				if countPhraseRe.MatchString(v) {
-					args[i] = Text(v) // "1 Workshop item"; never a Mod's name or a path
+				if t, ok := knownText(v); ok {
+					args[i] = t // "1 Workshop item", a nested reason; never a Mod's name or a path
 				}
 			}
 			format := strings.NewReplacer("%d", "%s", "%w", "%s").Replace(T(f.key))
@@ -118,6 +118,39 @@ func Text(s string) string {
 		return T(s[:i]) + s[i:]
 	}
 	return s
+}
+
+// knownText is s translated when the interface knows it as a whole: a string of its own, a
+// count phrase, a registered format, or "; " parts that are all known. A Mod's name, a path
+// or Steam's own words are not, and stay as written even when they contain an interface
+// phrase ("Tweaks; setting saved").
+func knownText(s string) (string, bool) {
+	if s == "" {
+		return s, false
+	}
+	if countPhraseRe.MatchString(s) {
+		return Text(s), true
+	}
+	if v := T(s); v != s {
+		return v, true
+	}
+	for _, f := range interfaceFormats {
+		if f.re.MatchString(s) {
+			return Text(s), true
+		}
+	}
+	if !strings.Contains(s, "; ") {
+		return s, false
+	}
+	parts := strings.Split(s, "; ")
+	for i, part := range parts {
+		t, ok := knownText(part)
+		if !ok {
+			return s, false
+		}
+		parts[i] = t
+	}
+	return strings.Join(parts, T("; ")), true
 }
 
 // countPhraseRe is an argument that is itself a count phrase ("14 Workshop items"), the only

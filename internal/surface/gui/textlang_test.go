@@ -3,11 +3,13 @@
 package gui
 
 import (
+	"encoding/json"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -118,6 +120,46 @@ func TestPackRemovePreviewLanguage(t *testing.T) {
 	for _, l := range lines {
 		if left := englishIn(l, "RimWorld", "Steam", "Mods", "steamapps", "common", "packs"); left != "" {
 			t.Errorf("English in %q: %s", l, left)
+		}
+	}
+}
+
+// The Import page says in the interface language why RimCrow's Mod folder is not added:
+// the reason goes through ImportSurvey (VM 12-03 V3 bug 7; review of 12-04).
+func TestImportSurveyRimCrowFolderWhyLanguage(t *testing.T) {
+	e, api, _ := fixture(t)
+	install := filepath.Join(e.Root, "RimCrow")
+	self := filepath.Join(e.Game, "Mods") // a Mod folder already: it overlaps and is refused
+	conf, _ := json.Marshal(map[string]string{"self_mods_path": self})
+	e.WriteFile(filepath.Join(install, "data", "config.json"), string(conf))
+	game := e.OtherGame("crowgame", "1.6.4633 rev1261")
+	user := filepath.Join(e.Root, "Crow data", "p")
+	e.WriteFile(filepath.Join(user, "Config", "ModsConfig.xml"), `<?xml version="1.0"?><ModsConfigData><version>1.6.4633 rev1261</version><activeMods><li>ludeon.rimworld</li></activeMods></ModsConfigData>`)
+	db := filepath.Join(install, "data", "mod_manager.db")
+	e.MkdirAll(filepath.Dir(db))
+	testkit.RimCrowProfiles(t, db, testkit.CrowProfile{ID: "p", Name: "Crow", Game: game, UserData: user})
+	view.SetLang("zh")
+	defer view.SetLang("en")
+	ms, err := api.ImportSurvey([]app.ManagerImport{{Manager: "RimCrow", Kind: "rimcrow", Path: db}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var why []string
+	for _, m := range ms {
+		for _, g := range m.Groups {
+			for _, p := range g.Parts {
+				if p.ModFolderWhy != "" {
+					why = append(why, p.ModFolderWhy)
+				}
+			}
+		}
+	}
+	if len(why) == 0 {
+		t.Fatalf("no reason for the refused folder: %+v", ms)
+	}
+	for _, w := range why {
+		if left := englishIn(w, "RimWorld", "Steam", "Mods", "steamapps", "common"); left != "" {
+			t.Errorf("English in %q: %s", w, left)
 		}
 	}
 }

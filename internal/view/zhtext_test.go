@@ -210,6 +210,17 @@ func TestTextKeepsModNames(t *testing.T) {
 	if got := view.Text("would unsubscribe 3 Workshop items"); strings.Contains(got, "Workshop items") {
 		t.Errorf("the count phrase stayed English: %q", got)
 	}
+	// a nested reason the interface knows is translated whole (review of 12-04: these kept
+	// their English tail)
+	for _, s := range []string{
+		"failed: Steam did not download it (timeout); check Steam",
+		"check failed: game is running: env:sim (pid 5); stop it before repairing links",
+		"check failed: the game is running (pid 5); close it before updating subscriptions",
+	} {
+		if left := englishLeft(view.Text(s), "Steam", "env:sim", "timeout"); left != "" {
+			t.Errorf("%q in Chinese: %q (English %q)", s, view.Text(s), left)
+		}
+	}
 }
 
 // A folder move's "from:" line names the folder it leaves, not an operation's source
