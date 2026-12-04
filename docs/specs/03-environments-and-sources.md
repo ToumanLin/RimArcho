@@ -187,7 +187,7 @@ Every source has its own `source_id`. Instances record only `source_id + relativ
 **When to evaluate**: `env set --game` changes the game directory (both official and local; the Workshop directory also changes by §3.2 item 3 if the new game is in another Steam library), `folder add workshop` changes the Workshop directory, or paths change on the environment or settings pages (16 §2.14).
 
 **Evaluation**:
-1. List the subdirectories with `About/About.xml` under the new root, sort them by name, and take up to 20 **evenly spaced** samples (not random, so reproducible).
+1. List the subdirectories with `About/About.xml` under the new root, leaving out RimArcho's own links (`_Archo_…`, 09 §3: other folders' Mods linked in, never this source's; `TestA4RebindIgnoresArchoLinks`, VM 2026-12-03, where two of them kept a moved game's local source waiting at 1 of 3), sort them by name, and take up to 20 **evenly spaced** samples (not random, so reproducible).
 2. Compute each sample's semantic fingerprint (04 §1.4) and find an Instance in the old source with the same relative path (case-insensitive); a similarity ≥ 0.9 counts as a match.
 3. Match rate = matches / samples. At ≥ 80%, treat it as the same source and update only the root path. If the old source has no Instances, bind directly.
 4. Below the threshold, do not bind automatically. Mark the source `rebind-pending`, record the new path in `pending_root`, and ask "is this the original source?" with the match rate and examples. The player answers with `archo env rebind src:<label> yes|no`:

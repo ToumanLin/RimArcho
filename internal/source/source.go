@@ -136,6 +136,14 @@ type Entry struct {
 // the environment and List skips them.
 const PackLinkPrefix = "!ArchoPack_"
 
+// DeployLinkPrefix marks the links RimArcho makes in a game's Mods/ (09 §3; app.DeployPrefix).
+const DeployLinkPrefix = "_Archo_"
+
+// DeployLink says whether name is one of RimArcho's own Mods/ links.
+func DeployLink(name string) bool {
+	return strings.HasPrefix(strings.ToLower(name), strings.ToLower(DeployLinkPrefix))
+}
+
 // List enumerates the sub-directories of root, following junctions and symlinks the way the
 // game's DirectoryInfo.GetDirectories does. realRoot is root with links resolved.
 func List(root string) (entries []Entry, realRoot string, err error) {
