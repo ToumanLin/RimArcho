@@ -27,14 +27,19 @@ const (
 
 // stallFixture: four Workshop copies (8401 is an unsubscribed leftover) whose resubscribe
 // downloads all stall, a fake Workshop API answering results, and a Steam folder with log.
-func stallFixture(t *testing.T, results map[string]int, log string) (*testkit.Env, *[]string, map[int]string) {
+func stallFixture(t *testing.T, results map[string]int, log logAt) (*testkit.Env, *[]string, map[int]string) {
 	t.Helper()
-	return stallFixtureLogs(t, results, map[string]string{"workshop_log.txt": log})
+	return stallFixtureLogs(t, results, map[string]logAt{"workshop_log.txt": log})
 }
 
+// logAt is a log's text, its lines stamped from now: the time Steam writes it.
+type logAt func(now time.Time) string
+
 // stallFixtureLogs writes logs (file name in Steam/logs → text) while the watch runs, as
-// Steam does.
-func stallFixtureLogs(t *testing.T, results map[string]int, logs map[string]string) (*testkit.Env, *[]string, map[int]string) {
+// Steam does. Their times come from the clock at that moment, never from before the
+// fixture's setup: under load the setup outlasted the 2 s the log reader allows, and a
+// refusal stamped earlier counted as older than the watch.
+func stallFixtureLogs(t *testing.T, results map[string]int, logs map[string]logAt) (*testkit.Env, *[]string, map[int]string) {
 	t.Helper()
 	steam := filepath.Join(t.TempDir(), "Steam")
 	e := setup(t, false)
@@ -48,8 +53,12 @@ func stallFixtureLogs(t *testing.T, results map[string]int, logs map[string]stri
 	var calls [][]string
 	e.App.SteamWorker = fakeSteamWorker(&calls)
 	e.App.SteamWorkerStream = func(ctx context.Context, _ string, args []string, line func(string)) error {
-		for name, text := range logs {
-			if text != "" {
+		now := time.Now()
+		for name, log := range logs {
+			if log == nil {
+				continue
+			}
+			if text := log(now); text != "" {
 				e.WriteFile(filepath.Join(steam, "logs", name), text)
 			}
 		}
@@ -121,14 +130,15 @@ func wsLog(at time.Time, text string) string {
 // Items whose old folder went to the recycle bin say so; a leftover had none.
 func TestResubscribeStallNamesRemovedAndDenied(t *testing.T) {
 	t.Parallel()
-	now := time.Now()
-	log := strings.Join([]string{
-		wsLog(now.Add(-time.Hour), "Download item 8101 result : Access Denied"), // before this call
-		wsLog(now.Add(time.Second), "Download item 8301 requested by app"),
-		wsLog(now.Add(time.Second), "Get details for item 8301 failed : Access Denied"),
-		wsLog(now.Add(time.Second), "Download item 8301 result : Access Denied"),
-		wsLog(now.Add(time.Second), "Download item 8401 result : Access Denied"),
-	}, "\r\n")
+	log := func(now time.Time) string {
+		return strings.Join([]string{
+			wsLog(now.Add(-time.Hour), "Download item 8101 result : Access Denied"), // before this call
+			wsLog(now, "Download item 8301 requested by app"),
+			wsLog(now, "Get details for item 8301 failed : Access Denied"),
+			wsLog(now, "Download item 8301 result : Access Denied"),
+			wsLog(now, "Download item 8401 result : Access Denied"),
+		}, "\r\n")
+	}
 	e, requests, why := stallFixture(t, map[string]int{"8101": 1, "8201": 9, "8301": 1, "8401": 9}, log)
 	op := resubscribeStalled(t, e, why)
 	if len(*requests) != 1 || (*requests)[0] != "4" {
@@ -159,8 +169,9 @@ func TestResubscribeStallNamesRemovedAndDenied(t *testing.T) {
 // clears an earlier refusal.
 func TestResubscribeStallUnknownKeepsText(t *testing.T) {
 	t.Parallel()
-	now := time.Now().Add(time.Second)
-	log := wsLog(now, "Download item 8101 result : Access Denied") + "\n" + wsLog(now, "Download item 8101 result : OK") + "\n"
+	log := func(now time.Time) string {
+		return wsLog(now, "Download item 8101 result : Access Denied") + "\n" + wsLog(now, "Download item 8101 result : OK") + "\n"
+	}
 	e, requests, why := stallFixture(t, map[string]int{"fail": 1}, log)
 	op := resubscribeStalled(t, e, why)
 	if len(*requests) != 1 {
@@ -176,7 +187,7 @@ func TestResubscribeStallUnknownKeepsText(t *testing.T) {
 // A stall is reported while the other downloads go on: shortly after it, not at the end.
 func TestResubscribeStallReportedWhileOthersDownload(t *testing.T) {
 	t.Parallel()
-	e, requests, why := stallFixture(t, map[string]int{"8101": 9}, "")
+	e, requests, why := stallFixture(t, map[string]int{"8101": 9}, nil)
 	reported := make(chan string, 4)
 	e.App.SteamWorkerStream = func(ctx context.Context, _ string, args []string, line func(string)) error {
 		line(steamworks.ItemLine(8101, "failed:download-stalled", 0))

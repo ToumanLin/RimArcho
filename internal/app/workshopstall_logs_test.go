@@ -13,7 +13,7 @@ import (
 // after the unsubscribe is gone.
 func TestResubscribeStallBinNoteOnlyWhenRecycled(t *testing.T) {
 	t.Parallel()
-	e, _, why := stallFixture(t, map[string]int{"8101": 9, "8201": 9}, "")
+	e, _, why := stallFixture(t, map[string]int{"8101": 9, "8201": 9}, nil)
 	op, err := e.App.Workshop(steamworks.Resubscribe, []string{"ws:8201"}, true)
 	if err != nil {
 		t.Fatal(err)
@@ -44,10 +44,10 @@ func TestResubscribeStallBinNoteOnlyWhenRecycled(t *testing.T) {
 // rotated to workshop_log.previous.txt during the watch counts.
 func TestResubscribeStallReadsEveryAndRotatedLog(t *testing.T) {
 	t.Parallel()
-	now := time.Now().Add(time.Second)
-	e, _, why := stallFixtureLogs(t, map[string]int{"8101": 1, "8201": 1, "8301": 1, "8401": 1}, map[string]string{
-		"workshop_log.previous.txt": wsLog(now, "Download item 8101 result : Access Denied") + "\r\n",
-		"workshop_log.txt":          wsLog(now, "Download item 8201 result : Access Denied") + "\r\n",
+	now := time.Now()
+	e, _, why := stallFixtureLogs(t, map[string]int{"8101": 1, "8201": 1, "8301": 1, "8401": 1}, map[string]logAt{
+		"workshop_log.previous.txt": func(at time.Time) string { return wsLog(at, "Download item 8101 result : Access Denied") + "\r\n" },
+		"workshop_log.txt":          func(at time.Time) string { return wsLog(at, "Download item 8201 result : Access Denied") + "\r\n" },
 	})
 	stale := filepath.Join(t.TempDir(), "OldSteam")
 	log := filepath.Join(stale, "logs", "workshop_log.txt")
