@@ -328,7 +328,8 @@ Compress-Archive -Force -Path $files -DestinationPath "$run\evidence.zip"
     Remove-Item -Force $zip, $roundTxt -ErrorAction SilentlyContinue
 }
 
-if (Test-Path (Join-Path $evidence 'drive.log')) {
+# Also without drive.log: round-check then fails "the game never loaded ArchoDrive.dll".
+if ($started -and (Test-Path (Join-Path $evidence 'round.txt'))) {
     node (Join-Path $PSScriptRoot 'round-check.mjs') $evidence | ForEach-Object { if ($_ -notmatch '^(PASS|FAIL) round:') { Say $_ } }
 }
 Say "NOTE evidence: $evidence (problems.txt and log.txt are what RimArcho says about the run)"

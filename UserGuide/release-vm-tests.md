@@ -8,21 +8,25 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 
 | Run | File | VM and home | Sessions, in order | Rows to run (parts) | Estimate |
 | --- | --- | --- | --- | --- | --- |
-| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test from `RimArcho-Baseline`, its real 1.6 home | S3, S2, S10 | 27 (63) | about 8 h |
-| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline` with Game Configs for 1.6 and 1.7 | S1, S11, S4, S9, S8 (S13 skipped) | 24 (53) | about 6.5 h |
-| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 35 (84) | about 10 h |
-| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test from `RimArcho-Baseline`, its real 1.6 home | S3, S2, S10 | 26 (62) | about 8 h |
-| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline` with Game Configs for 1.6 and 1.7 | S1, S11, S4, S9, S8 (S13 skipped) | 25 (56) | about 6.5 h |
-| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 35 (86) | about 10 h |
-| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test from `RimArcho-Baseline`, its real 1.6 home | S3, S2, S10 | 26 (63) | about 8 h |
-| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline` with Game Configs for 1.6 and 1.7 | S1, S11, S4, S9, S8 (S13 skipped) | 24 (56) | about 6.5 h |
-| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 34 (84) | about 10 h |
+| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 31 (68) | about 9 h |
+| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 26 (61) | about 8.5 h |
+| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (103) | about 13 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 | 13 (19) | optional |
 
+### Game versions since 2026-12-03
+
+RimWorld 1.7 went public on 2026-12-03 (1.7.5028). The snapshot `RimArcho-Baseline` still holds 1.6.4871 in Steam's folder, but the guest's Steam updates it to 1.7 within minutes of the guest coming online, in Player-Test after a revert and in every new clone. The rows' "real 1.6 home" means the real home (Steam's Workshop Mods, the saves, the lists); its game is now 1.7. So:
+
+- **1.7** is tested on Steam's install, through the Game Config the snapshot named `1.6` (its name stays: a player's Game Config keeps its name when Steam updates the game). The own-folder `1.7` Game Config (`C:\Games\RimWorld-1.7`, 1.7.5014) is the second 1.7 game.
+- **1.6** comes from a copy made before Steam's update, as a player keeps 1.6: in a **new clone**, untick "Connect at power on" for its network adapter in the VMware GUI before its first start, so Steam starts offline and cannot update. Then `archo env copy 1.6 --to C:\Games\RimWorld-1.6 --name 1.6-copy` (shared saves, the default; the Game Config page's "copy the game folder…" does the same), check `archo env list` shows `1.6.4871` for it, and connect the adapter again. V2 and V3 do this first. Player-Test (V1) got its `1.6-copy` the same way after its revert on 2026-12-03.
+- The snapshot predates `net accounts /maxpwage:unlimited`: a new clone (and Player-Test after a revert) starts at "your password has expired" and vmrun's guest operations fail with "Unknown error". The maintainer changes Player's password back to its old value in the VMware window and runs that command as administrator, then closes that console: an elevated window in front blocks `input.mjs`.
+- `archo env download version-1.6` would also give 1.6, but it signs SteamCMD in with the real account (Session Replaced, see S15): **Ask first**.
+- A row's 1.6 part that has no 1.6 game is recorded "not run: no 1.6 in this VM", never passed on 1.7.
+
 S15 signs SteamCMD in with the real account, which signs that account's Steam client out everywhere (Session Replaced): V3 starts it only after V1 and V2 have no step left that needs Steam signed in, then Steam is restarted in every guest.
 
-Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 24.5 h of VM time, about 10 h with the three VMs side by side. Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
+Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 30 h of VM time, about 13 h with the three VMs side by side (counted 2026-12-03: 104 rows to run, 232 parts). Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
 
 ## Sessions
 
@@ -32,11 +36,11 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | --- | --- | --- |
 | S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 6 / 1 |
 | S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 5 / 0 |
-| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 16 / 0 |
-| S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
+| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 19 / 0 |
+| S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 2 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
-| S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 30 / 1 |
-| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 8 / 3 |
+| S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 33 / 0 |
+| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 10 / 3 |
 | S8 Updates, records and automatic checks | [V2](release-vm-tests/v2-two-games.md#s8-updates-records-and-automatic-checks) | 9 / 2 |
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) | 2 / 0 |
 | S10 Mod settings, Archo Monitor and looks in the game | [V1](release-vm-tests/v1-real-home.md#s10-mod-settings-archo-monitor-and-looks-in-the-game) | 7 / 0 |
@@ -58,7 +62,7 @@ Earlier rounds: [1.0.9](../docs/research/2026-11-10_release-1.0.9-vm-round.md), 
 
 ## Skip
 
-A row that does not need the VM for this release stays in its file, and its last column starts with **Skip:** and the reason, one of: `covered by <test>` (a named synthetic test checks exactly this), `covered by real releases` (every release runs it, and the last ones did), `unchanged since <version> and not touched by Unreleased changes` (no commit since that release touches the code the reason names), `passed in <round>`, or `not applicable` with why. Before a round, the session that starts it checks each reason again (`git log v<last release>..HEAD -- <the paths named>`, and CHANGELOG's Unreleased section): a row whose reason no longer holds loses its Skip and runs. A row whose behavior an Unreleased entry changes is never skipped, and a new or changed row starts without one.
+A row that does not need the VM for this release stays in its file, and its last column starts with **Skip:** and the reason, one of: `covered by <test>` (a named synthetic test checks exactly this), `covered by real releases` (every release runs it, and the last ones did), `unchanged since <version> and not touched by Unreleased changes` (no commit since that release touches the code the reason names), `passed in <round>`, or `not applicable` with why. Before a round, the session that starts it checks each reason again (`git log v<last release>..HEAD -- <the paths named>`, and CHANGELOG's Unreleased section): a row whose reason no longer holds loses its Skip and runs. Last checked on 2026-12-03 against `v1.1.8..master`: the S6 texture bar lost its Skip (press feedback changed `textures.js`); the LoversLab row now names `internal/subscribe/loverslab.go`, the file its reason is about. A row whose behavior an Unreleased entry changes is never skipped, and a new or changed row starts without one.
 
 ## Rules every run follows
 
