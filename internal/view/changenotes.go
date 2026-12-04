@@ -82,7 +82,7 @@ func BuildChangeNotes(a *app.App, n *app.ChangeNotes) *ChangeNotes {
 	case n.State == "offline":
 		out.Say = T("offline: notes are not read (workshop.fetch is off)")
 	default:
-		out.Say = Tf("could not read the notes: %s", T(n.State))
+		out.Say = Tf("could not read the notes: %s", Text(n.State)) // a cooldown's time, a status (11 §2.1)
 	}
 	if n.Source == "" && n.State == "" {
 		out.Say = ""

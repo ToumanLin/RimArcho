@@ -7,15 +7,16 @@ import { blocks } from "./detail.js";
 
 const REST = 450; // ms the cursor rests before the network is asked
 
-// notesSection fills host with the notes of an update. A later call for the same kind of
-// host drops the earlier answer (the cursor moved). opts: which ("update", "pending",
+// notesSection fills host with the notes of an update. A later call for the same host drops
+// the earlier answer, and a host taken off the page (the cursor moved on) asks nothing more;
+// sections on screen together do not cancel each other. opts: which ("update", "pending",
 // "latest"), before, after (an update's snapshots), compact (the Mod details' three lines),
 // noLink (the head already opens the change notes).
-const gens = { full: 0, compact: 0 };
+const gens = new WeakMap(); // host → its newest call
 export function notesSection(host, id, opts = {}) {
-  const kind = opts.compact ? "compact" : "full";
-  const my = ++gens[kind];
-  const live = () => my === gens[kind];
+  const my = (gens.get(host) || 0) + 1;
+  gens.set(host, my);
+  const live = () => gens.get(host) === my && host.isConnected !== false;
   const ask = async (fetch) => api.ChangeNotes(id, opts.which || "update", opts.before || 0, opts.after || 0, fetch);
   ask(false).then((n) => {
     if (!live()) return;

@@ -129,8 +129,8 @@ func (g *steamGate) limited(retryAfter time.Duration) time.Time {
 	return g.until
 }
 
-// hold starts a cooldown that ends at until, however far (an origin that says when its
-// limit resets: GitHub's X-RateLimit-Reset, at most an hour away).
+// hold starts a cooldown that ends at until, however far: not capped like limited (an
+// origin that says when its limit resets: GitHub's X-RateLimit-Reset).
 func (g *steamGate) hold(until time.Time) time.Time {
 	g.mu.Lock()
 	defer g.mu.Unlock()

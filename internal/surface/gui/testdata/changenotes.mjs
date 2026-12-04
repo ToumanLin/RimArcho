@@ -12,6 +12,7 @@ async function draw(n, opts) {
     "./detail.js": { blocks: (d, bs) => d.append(el("p", "", bs.map((b) => b.t).join(" "))) },
   }, { setTimeout: () => 0, requestAnimationFrame: () => 0 });
   const host = new Element("div");
+  new Element("body").append(host); // on the page
   q.notesSection(host, "m1", opts);
   await new Promise((r) => setImmediate(r));
   return host;
@@ -36,4 +37,26 @@ test("a Git update whose commits are not known says so, not as a failure", async
   const say = host.querySelector(".cn-say");
   assert.equal(say.textContent, "which commits this update brought is not known");
   assert.ok(!say.classList.contains("off"));
+});
+
+test("two sections on screen draw both; a newer call for one host drops its older answer", async () => {
+  const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+  const answers = [];
+  const q = await loadModules("./changenotes.js", {
+    "./state.js": { el, T: (s) => s, Tf: (s) => s, api: { ChangeNotes: (id) => new Promise((r) => answers.push({ id, r })), OpenURL: async () => {} }, say() {}, errText: String },
+    "./detail.js": { blocks: (d) => d.append(el("p", "", "text")) },
+  }, { setTimeout: () => 0, requestAnimationFrame: () => 0 });
+  const a = new Element("div"), b = new Element("div"), gone = new Element("div");
+  new Element("body").append(a, b);
+  const notes = (title) => ({ source: "workshop", from: "Workshop change notes", entries: [{ date: "Nov 1", title, blocks: [{}] }] });
+  q.notesSection(a, "m1", { compact: true });
+  q.notesSection(b, "m2", { compact: true });
+  q.notesSection(a, "m3", { compact: true }); // the cursor moved in a
+  q.notesSection(gone, "m4", { compact: true }); // a host no longer on the page
+  for (const x of answers) x.r(notes(x.id));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(gone.querySelector(".cn-first"), null, "a host off the page draws nothing");
+  assert.equal(b.querySelector(".cn-first").textContent, "m2", "the other section still draws");
+  assert.equal(a.querySelector(".cn-first").textContent, "m3", "the newer call wins");
+  assert.equal(a.querySelectorAll(".cn-line").length, 1);
 });

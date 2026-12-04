@@ -388,3 +388,39 @@ func TestNotesWorkshopID(t *testing.T) {
 		}
 	}
 }
+
+// A copy newer than the newest change note (the author changed the description or the
+// preview: time_updated moves, no note is written): a page read after that time answers,
+// and the page is not asked again on every look.
+func TestWorkshopNotesNoNoteForCopy(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 3, 12, 0, 0, 0, time.UTC)
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits++
+		w.Write([]byte(`<div class="changeLogCtn"><p id="900">v2: new things</p></div><div class="changeLogCtn"><p id="500">v1</p></div>`))
+	}))
+	t.Cleanup(srv.Close)
+	a := notesApp(t, now)
+	a.SteamAPI = srv.URL + "/api"
+	a.HTTP = &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{}}
+	hi := now.Add(-time.Hour).Unix() // the copy's time, later than every entry
+	for i := range 5 {
+		n := a.workshopNotes("43", 500, hi, 0, false, true)
+		if hits != 1 || len(n.Entries) != 1 || n.State != "" {
+			t.Fatalf("look %d: %+v (%d requests)", i, n, hits)
+		}
+	}
+	if n := a.workshopNotes("43", 500, hi, 0, false, false); n.State != "" || len(n.Entries) != 1 {
+		t.Fatalf("without fetch: %+v", n)
+	}
+	// a copy newer than the read: read again, once
+	a.Now = func() time.Time { return now.Add(2 * time.Hour) }
+	newer := now.Add(time.Hour).Unix()
+	for range 3 {
+		a.workshopNotes("43", 500, newer, 0, false, true)
+	}
+	if hits != 2 {
+		t.Fatalf("a newer copy: %d requests, want 2", hits)
+	}
+}
