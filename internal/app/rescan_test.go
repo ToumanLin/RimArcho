@@ -188,3 +188,51 @@ func TestScanLeavesNoChangeBehind(t *testing.T) {
 		t.Fatalf("right after a scan: ModFoldersChanged = %v, %v", changed, err)
 	}
 }
+
+// 04 §1.6: a LoadFolders.xml edited in place (the folder's time stays) is read again; so is
+// About.xml.disabled, the declaration's fallback, and a git work tree whose branch moved
+// (#49 follow-up).
+func TestAutomaticRescanSeesDeclarationFilesInPlace(t *testing.T) {
+	e := setup(t, false)
+	lf := testkit.Sample("tester.lf", "LF")
+	lf.Files["LoadFolders.xml"] = "<loadFolders><v1.6><li>/</li></v1.6></loadFolders>"
+	e.WriteMod(filepath.Join(e.Game, "Mods", "LF"), lf)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Other"), testkit.Sample("tester.other", "Other"))
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Off", "About", "About.xml.disabled"), testkit.Sample("tester.off", "Off").AboutXML())
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Git"), testkit.Sample("tester.git", "Git"))
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Git", ".git", "HEAD"), "ref: refs/heads/main\n")
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Git", ".git", "refs", "heads", "main"), strings.Repeat("a", 40)+"\n")
+	scanNow(t, e)
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(e.Game, "Mods", "LF", "LoadFolders.xml"), "<loadFolders><v1.6><li>/</li><li>1.6</li></v1.6></loadFolders>")
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Off", "About", "About.xml.disabled"), testkit.Sample("tester.off", "Off Renamed").AboutXML())
+	e.WriteFile(filepath.Join(e.Game, "Mods", "Git", ".git", "refs", "heads", "main"), strings.Repeat("b", 40)+"\n\n")
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
+	if d := lastScanRow(t, e).Detail; !strings.Contains(d, "lf") || !strings.Contains(d, "off") || !strings.Contains(d, "git") || strings.Contains(d, "other") {
+		t.Errorf("rescan row %q: want LF, Off and Git read, Other kept", d)
+	}
+}
+
+// 04 §1.6: when a save writes its link into a folder that had already changed outside, the
+// write records nothing; the rescan that follows names the outside folder, never the link.
+func TestRescanRowLeavesOutOwnLinks(t *testing.T) {
+	e := loadoutEnv(t)
+	e.WriteMod(filepath.Join(e.SteamCMD, "8888"), testkit.Sample("tester.cmd", "CmdOnly"))
+	scanNow(t, e)
+	scanNow(t, e)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Outside"), testkit.Sample("tester.outside", "Outside"))
+	e.MustRun("enable", refOf(t, e, "CmdOnly", ""))
+	e.MustRun("save")
+	if changed, _ := e.App.ModFoldersChanged(); !changed {
+		t.Fatal("the outside folder was recorded by the save")
+	}
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
+	d := lastScanRow(t, e).Detail
+	if !strings.Contains(d, "outside") || strings.Contains(strings.ToLower(d), "_archo_") {
+		t.Errorf("rescan row %q: want the outside folder and not the link", d)
+	}
+}
