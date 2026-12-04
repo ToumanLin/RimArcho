@@ -28,6 +28,12 @@ func TestPackLinksLeft(t *testing.T) {
 	if out := e.MustRun("problems", "--code", "pack"); !strings.Contains(out, "warning pack.links-left") || !strings.Contains(out, "fix: archo pack unlink") {
 		t.Fatalf("problems:\n%s", out)
 	}
+	// ignored, Settings › ignored warnings says what it was (16 §2.1), not its code
+	ignoreCode(t, e, "pack.links-left")
+	if out := e.MustRun("problems", "ignored"); strings.Contains(out, "was: pack.links-left") || !strings.Contains(out, "first") {
+		t.Fatalf("ignored:\n%s", out)
+	}
+	e.MustRun("problems", "unignore", "--all")
 
 	// The pack is being played (its save folder on the command line): the links are in use.
 	userdata := filepath.Join(e.App.PacksDir(), "first", "userdata")

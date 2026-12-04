@@ -49,7 +49,7 @@ type Options struct {
 
 type Result struct {
 	Links        []*source.LinkInfo `json:"links,omitempty"`
-	Status       string             // menu, map, save, probe, timeout, exited, start-failed or links-blocked
+	Status       string             // menu, map, save, probe, timeout, exited or start-failed
 	ExitCode     *int
 	LoadSeconds  float64 // launch to arrival: the menu marker, a quiet map or save, the first autosave, or the probe's last line
 	TotalSeconds float64
@@ -89,9 +89,8 @@ func Run(ctx context.Context, o Options) (result *Result, runErr error) {
 	if err != nil {
 		return nil, err
 	}
-	if len(links) > 0 {
-		return &Result{Status: "links-blocked", Links: links}, nil
-	}
+	// Broken links do not stop a run (09 §2 "Warnings, not refusals"): the game does not see
+	// their Mods, and the result lists them.
 	if err := preparePaths(&o); err != nil {
 		return nil, err
 	}
@@ -122,7 +121,7 @@ func Run(ctx context.Context, o Options) (result *Result, runErr error) {
 		return nil, err
 	}
 	g.launch = o.Now()
-	g.result = &Result{Status: "start-failed", LogPath: g.logPath, Args: g.args, Exe: g.exe, Waylith: g.waylith}
+	g.result = &Result{Status: "start-failed", LogPath: g.logPath, Args: g.args, Exe: g.exe, Waylith: g.waylith, Links: links}
 	g.tail = logTail{probe: o.Probe}
 	defer func() {
 		if err := g.saveResult(); err != nil {

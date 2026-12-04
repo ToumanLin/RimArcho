@@ -47,6 +47,14 @@ func TestPackLinksNeed(t *testing.T) {
 	if view.PackLinksText(n) == "" || view.BreakCount(n) != 0 {
 		t.Fatalf("home: %q, breaks %d", view.PackLinksText(n), view.BreakCount(n))
 	}
+	// Its ignore holds (16 §2.4); restored, it is back.
+	e.MustRun("problems", "ignore", it.Actions[1].Problem)
+	for _, x := range build().Items {
+		if strings.Contains(x.Text, "left its links") && !x.Dim {
+			t.Fatalf("still there after ignore: %+v", x)
+		}
+	}
+	e.MustRun("problems", "unignore", "--all")
 	if _, err := view.Do(e.App, it.Actions[0], 0); err != nil {
 		t.Fatal(err)
 	}
@@ -61,7 +69,7 @@ func TestPackLinksNeed(t *testing.T) {
 	}
 }
 
-// Two folders of one packageId in Mods/ (09 §3): an item in Will cause errors; with RimArcho's link
+// Two folders of one packageId in Mods/ (09 §3): a warning handled before launch; with RimArcho's link
 // among them the action changes the plan, with only the player's folders it lists them.
 func TestModsDuplicateNeed(t *testing.T) {
 	t.Parallel()
@@ -90,7 +98,9 @@ func TestModsDuplicateNeed(t *testing.T) {
 	kinds := map[string]string{}
 	for _, it := range n.Items {
 		if strings.HasPrefix(it.Title, "Mods/ holds") {
-			if it.Section != view.SectionStart || !it.Counted || len(it.Actions) != 3 || it.Actions[2].Kind != view.ActIgnore {
+			// GitHub #50: the game starts and uses the first copy, so a duplicate is a
+			// warning handled before launch, never "cannot start", and one press ignores it.
+			if it.Section != view.SectionBefore || it.Status != view.StatusWarn || !it.Counted || len(it.Actions) != 3 || it.Actions[2].Kind != view.ActIgnore || it.Actions[2].Confirm != "" {
 				t.Fatalf("item: %+v", it)
 			}
 			kinds[it.Title] = it.Actions[0].Kind
@@ -99,5 +109,20 @@ func TestModsDuplicateNeed(t *testing.T) {
 	// move into the lock library first, for the player's folders and beside RimArcho's link alike (09 §3)
 	if kinds["Mods/ holds Same twice"] != view.ActMoveLocked || kinds["Mods/ holds CmdOnly twice"] != view.ActMoveLocked {
 		t.Fatalf("first actions: %v", kinds)
+	}
+	// One ignore, no question: the item leaves Can it run (16 §2.4 "Ignore and dismiss").
+	for _, it := range n.Items {
+		if it.Title == "Mods/ holds Same twice" {
+			e.MustRun("problems", "ignore", it.Actions[2].Problem)
+		}
+	}
+	ps, err = e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range checkedNeeds(t, e.App, b.St, ps).Items {
+		if it.Title == "Mods/ holds Same twice" && !it.Dim {
+			t.Fatalf("still there after ignore: %+v", it)
+		}
 	}
 }

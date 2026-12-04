@@ -297,6 +297,8 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.add(packLinksNeed(p))
 	case app.CodeModsDuplicate:
 		b.modsDuplicate(c)
+	case app.CodeCopyInTheWay:
+		b.add(copyInTheWayNeed(b.st, c.p, c.ids))
 	case "def.parent-missing":
 		if !b.parentSeen[x] {
 			b.parentSeen[x] = true

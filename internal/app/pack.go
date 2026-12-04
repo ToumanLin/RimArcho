@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"sort"
 	"strings"
 	"time"
 	"unicode"
@@ -129,6 +130,9 @@ type PackEntry struct {
 	SHA256          string `json:"sha256,omitempty"`
 	WorkshopUpdated int64  `json:"workshop_updated,omitempty"`
 	GitHead         string `json:"git_head,omitempty"` // observed fingerprint, not Git subscription provenance
+	// NamedByFolder: the Mod has neither <packageId> nor <name>, so the game derives its ID
+	// from the folder it sees, the pack's link (scan.Decl.IDUnder, GitHub #50).
+	NamedByFolder bool `json:"named_by_folder,omitempty"`
 }
 
 // PacksDir is where packs are kept: config pack.dir, else <local>/packs (17 §3). Homes from
@@ -189,13 +193,11 @@ func (a *App) ReadPack(name string) (*Pack, error) {
 	return &p, nil
 }
 
-// aliasPack follows IDs merged by migration or an identity answer (04 §2.4): the
+// aliasPack follows IDs merged by migration or an identity answer (04 §2.4), and derived
+// packageIds that a newer derivation corrected (GitHub #50, id_alias kind 'package'): the
 // file on disk is not rewritten.
 func (a *App) aliasPack(p *Pack) {
-	al, err := a.Store.IDAliases()
-	if err != nil || len(al) == 0 {
-		return
-	}
+	al, _ := a.Store.IDAliases()
 	for i := range p.Entries {
 		pe := &p.Entries[i]
 		if n := al[pe.Instance]; n != "" {
@@ -203,6 +205,16 @@ func (a *App) aliasPack(p *Pack) {
 		}
 		if n := al[pe.Lineage]; n != "" {
 			pe.Lineage = n
+		}
+		if pe.Official {
+			continue
+		}
+		// Before 1.1.9 a Mod with no <name> got an ID ending in "." (GitHub #50).
+		if strings.HasSuffix(pe.PackageID, ".") {
+			pe.NamedByFolder = true
+		}
+		if n := al[strings.ToLower(pe.PackageID)]; n != "" {
+			pe.PackageID, pe.NamedByFolder = n, true
 		}
 	}
 }
@@ -433,7 +445,7 @@ func packEntryOf(m *store.Mod) PackEntry {
 	if m.Kind == source.Official {
 		return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Official: true}
 	}
-	return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Lineage: m.LineageID, Instance: m.ID, WorkshopID: m.WorkshopID(), Hash: hex.EncodeToString(m.SnapHash), WorkshopUpdated: m.ACFTimeUpdated, GitHead: m.GitHead}
+	return PackEntry{PackageID: m.PackageID, Name: m.DisplayName(), Lineage: m.LineageID, Instance: m.ID, WorkshopID: m.WorkshopID(), Hash: hex.EncodeToString(m.SnapHash), WorkshopUpdated: m.ACFTimeUpdated, GitHead: m.GitHead, NamedByFolder: namedByFolder(m)}
 }
 
 // Measure sizes each mod's copy, finds the folders that cannot be read and the free
@@ -873,9 +885,12 @@ type PackLaunch struct {
 	UserData   string
 	Plan       *LaunchPlan
 	DryRun     bool
-	Copied     []string        // settings files copied from the environment on the first run
-	InMods     []string        // mods whose copy already in Mods/ (the same content) stands in for the pack's
-	Moved      []DuplicateMove // folders moved into the lock library first (or, in a dry run, to move)
+	Copied     []string // settings files copied from the environment on the first run
+	InMods     []string // mods whose copy already in Mods/ stands in for the pack's (the same content, or another version the player keeps there)
+	// Warnings: what the launch went past (09 §2): the check's errors, broken game links,
+	// a version in the way, a copy the game would not load; the player's ignores left out.
+	Warnings []Warning
+	Moved    []DuplicateMove // folders moved into the lock library first (or, in a dry run, to move)
 	// Settings: Mod settings copied to the file names the pack's links give them (09 §3,
 	// 10 §3 step 4); in a dry run, the ones that would be.
 	Settings []SettingsCarry
@@ -968,30 +983,50 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if err := a.recoverInstallationTestLinks(modsDir(st.Ix), dryRun); err != nil {
 		return nil, err
 	}
-	check := a.CheckPack(p, e, nil)
-	if err := a.refuseUnhealthyLinks(modsDir(st.Ix)); err != nil {
+	// What the check finds goes with the launch as warnings, not a refusal (09 §2): the pack
+	// plays in its own userdata, and the player decides (10 §3).
+	full := a.CheckPack(p, e, nil)
+	check := a.PackCheckUnignored(name, full)
+	warn, err := a.unhealthyLinkWarnings(st.Ix)
+	if err != nil {
 		return nil, err
 	}
-	if check.Blocked() {
-		return nil, fmt.Errorf("%w: pack %q: %s", ErrLaunchBlocked, name, strings.Join(check.Errors(), "; "))
-	}
+	warn = append(warn, packCheckWarnings(name, check)...)
 	mods := modsDir(st.Ix)
 	if mods == "" {
 		return nil, fmt.Errorf("%w: the Game Config has no Mods/ folder", ErrLaunchBlocked)
 	}
 	dir := a.packPath(name)
 	r := &PackLaunch{Pack: p, Check: check, UserData: filepath.Join(dir, "userdata"), DryRun: dryRun}
+	defer func() {
+		r.Warnings = a.unignored(e.ID, append(warn, r.Warnings...))
+		if r.Plan != nil { // the launch was planned: say which warnings make it copy the save
+			launchRisks(r.Warnings, nil)
+		}
+	}()
 	r.ModsConfig = env.ModsConfigPath(r.UserData)
 	copies := a.ModsCopies(st.Ix)
-	pp := planPackEntries(st, p, name, dir, copies)
+	pp := planPackEntries(st, p, name, dir, copies, false)
 	if len(pp.dups) > 0 {
 		de := &DuplicatesError{Moves: a.planMoves(st, copies, pp.dups), Fix: "archo pack launch " + quoteRef(name) + " --move-duplicates"}
 		if !move || !de.Movable() {
-			if !de.Movable() {
-				de.Fix = ""
+			// The player's folder stands in for the pack's copy (10 §3): the game loads it,
+			// and the launch says so instead of stopping.
+			pp = planPackEntries(st, p, name, dir, copies, true)
+			for _, m := range a.planMoves(st, copies, pp.dups) {
+				w := Warning{Code: CodeCopyInTheWay, Key: packKey(p, e.GameVersion) + "|" + strings.ToLower(m.Copy.PackageID),
+					Kind: WarnPackInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Mod, name}, risky: true,
+					Text: fmt.Sprintf("Mods/%s holds another version of %s: the game loads it, not pack %s's copy", m.Copy.Name, m.Mod, name)}
+				if m.Why == "" {
+					w.Fix = "archo pack launch " + quoteRef(name) + " --move-duplicates"
+				}
+				warn = append(warn, w)
 			}
-			return nil, de
+			pp.dups = nil
 		}
+	}
+	if len(pp.dups) > 0 {
+		de := &DuplicatesError{Moves: a.planMoves(st, copies, pp.dups), Fix: "archo pack launch " + quoteRef(name) + " --move-duplicates"}
 		if !dryRun {
 			// Move them, then launch from the state after the move.
 			o.begin()
@@ -1016,6 +1051,11 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if r.Plan, err = a.gamePlan(e, r.UserData); err != nil {
 		return nil, err
 	}
+	// Without DLC the pack needs, on another game version, or with another version of a Mod
+	// standing in, a save made in it may lose content: its newest save is copied as the game
+	// starts even when automatic copies are off (10 §3, 12 §4.4).
+	risks := a.unignored(e.ID, append(append([]Warning(nil), warn...), r.Warnings...))
+	r.Plan.copyAlways = launchRisks(risks, nil) || full.MissingDLC()
 	settings := a.packSettings(st, p, reg, pp.useLocal, r.UserData)
 	// The pack's own settings (10 §3 step 4): written once per revision, missing files only.
 	folderOf := pp.folderOf(p, reg)
@@ -1063,11 +1103,15 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 
 // packLaunchPlan is how a pack's Mods meet what Mods/ already holds.
 type packLaunchPlan struct {
+	key        string // packKey: what the launch's pack warnings are keyed under
 	cands      []loadout.Candidate
 	want       map[string]string     // link name (lower) → target
 	useLocal   map[string]*store.Mod // pack folder → the player's copy that stands in
+	standIn    map[string]string     // pack folder → packageId of a player's folder with no instance yet that stands in
+	skip       map[string]bool       // pack folders the game would not load: left out (09 §2)
 	dropDeploy map[string]bool       // _Archo_ link names (lower) that would duplicate
 	dups       []DuplicateMove
+	name       string
 }
 
 // planPackEntries works out, for each of the pack's Mods, what Mods/ holds besides this
@@ -1076,12 +1120,14 @@ type packLaunchPlan struct {
 // player's (a folder, or another tool's link) with the same content stands in for the
 // pack's; with other content the launch is refused. A plan's _Archo_ link of the same
 // packageId is removed for the run (writing the plan to the game makes it again).
-func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsCopy) *packLaunchPlan {
+// With keep, another version in the way stands in for the pack's copy (the first by
+// folder name, the one the game loads) instead of being listed in dups to move.
+func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsCopy, keep bool) *packLaunchPlan {
 	byPkg := map[string][]ModsCopy{}
 	for _, c := range copies {
 		byPkg[c.PackageID] = append(byPkg[c.PackageID], c)
 	}
-	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, dropDeploy: map[string]bool{}}
+	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]bool{}, name: name, key: packKey(p, st.Ix.Env.GameVersion)}
 	for _, pe := range p.Entries {
 		if pe.Official {
 			continue
@@ -1107,17 +1153,40 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 			for _, c := range player {
 				pp.dups = append(pp.dups, DuplicateMove{Copy: c, For: fmt.Sprintf("pack %s's copy of %s", name, pe.Name), Pack: name, Mod: pe.Name, Link: link})
 			}
+			if keep {
+				sortStandIns(player)
+				if player[0].Mod != nil {
+					pp.useLocal[pe.Folder] = player[0].Mod
+				} else {
+					pp.standIn[pe.Folder] = strings.ToLower(pe.PackageID)
+				}
+				continue
+			}
 			pp.linkPackCopy(name, dir, pe)
 		}
 	}
 	return pp
 }
 
+// sortStandIns orders the folders that could stand in for a pack's copy: the first by name
+// without case, as NTFS lists Mods/ and the game registers it.
+func sortStandIns(player []ModsCopy) {
+	sort.Slice(player, func(i, j int) bool {
+		a, b := strings.ToLower(player[i].Name), strings.ToLower(player[j].Name)
+		return a < b || a == b && player[i].Name < player[j].Name
+	})
+}
+
 // linkPackCopy plans the link to the pack's copy of pe and its candidate.
 func (pp *packLaunchPlan) linkPackCopy(name, dir string, pe PackEntry) {
 	link := packLinkName(name, pe.Folder)
-	pp.want[strings.ToLower(link)] = filepath.Join(dir, "mods", pe.Folder)
-	pp.cands = append(pp.cands, loadout.Candidate{ID: "pack:" + pe.Folder, PackageID: pe.PackageID, Kind: source.Local, Folder: link})
+	copyDir := filepath.Join(dir, "mods", pe.Folder)
+	pp.want[strings.ToLower(link)] = copyDir
+	pkg := pe.PackageID
+	if pe.NamedByFolder { // the game names it after the link (GitHub #50)
+		pkg = scan.ReadDecl(copyDir, false).IDUnder(link)
+	}
+	pp.cands = append(pp.cands, loadout.Candidate{ID: "pack:" + pe.Folder, PackageID: pkg, Kind: source.Local, Folder: link})
 }
 
 // tokens lists the pack's ModsConfig.xml entries in r; a pack copy the game would not load
@@ -1133,9 +1202,19 @@ func (pp *packLaunchPlan) tokens(p *Pack, reg *loadout.Registry, r *PackLaunch) 
 			r.InMods = append(r.InMods, pe.Name)
 			continue
 		}
+		if pkg := pp.standIn[pe.Folder]; pkg != "" {
+			r.Tokens = append(r.Tokens, pkg)
+			r.InMods = append(r.InMods, pe.Name)
+			continue
+		}
 		id := "pack:" + pe.Folder
 		if !reg.Loadable(id) {
-			return fmt.Errorf("%w: the game would not load the pack's copy of %s", ErrLaunchBlocked, pe.Name)
+			// Left out and said (09 §2): the rest of the pack still plays.
+			pp.skip[pe.Folder] = true
+			r.Warnings = append(r.Warnings, Warning{Code: CodePackCheck, Key: pp.key + "|unloadable|" + strings.ToLower(pe.PackageID),
+				Kind: WarnPackUnloadable, Args: []string{pp.name, pe.Name},
+				Text: fmt.Sprintf("the game would not load the pack's copy of %s: the pack plays without it, and Mods that need it may fail", pe.Name)})
+			continue
 		}
 		r.Tokens = append(r.Tokens, reg.Token(id))
 	}
@@ -1166,7 +1245,7 @@ func (pp *packLaunchPlan) linkChanges(p *Pack, name, dir, mods string, r *PackLa
 		r.Links = append(r.Links, LinkChange{Op: "remove", Name: n, Target: tgt})
 	}
 	for _, pe := range p.Entries {
-		if pe.Official || pp.useLocal[pe.Folder] != nil {
+		if pe.Official || pp.useLocal[pe.Folder] != nil || pp.standIn[pe.Folder] != "" || pp.skip[pe.Folder] {
 			continue
 		}
 		link := packLinkName(name, pe.Folder)

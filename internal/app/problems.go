@@ -58,16 +58,60 @@ func (a *App) Problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 	if err != nil || ps.State == nil {
 		return ps, err
 	}
-	// What Mods/ holds now (09 §3, 10 §3): a pack's links left there, and two folders of one
-	// packageId, which the game reports as an error.
 	ix := ps.State.Ix
-	dups := ModsDuplicates(a.ModsCopies(ix))
-	var extra []*finding.Finding
-	ps.GameLinks, err = a.InspectGameLinks()
+	extra, links, err := a.modsFindings(ps.State)
 	if err != nil {
 		return nil, err
 	}
-	for _, l := range ps.GameLinks {
+	ps.GameLinks = links
+	if len(extra) > 0 {
+		c := *ps
+		c.List = append([]*Problem{}, ps.List...)
+		// These are made after the cached set, so they meet the player's ignores here, as
+		// the cached ones did in problems (16 §2.4: an ignore never comes back by itself).
+		ignores, err := a.Store.Ignores(ix.Env.ID)
+		if err != nil {
+			return nil, err
+		}
+		for _, f := range extra {
+			lin, snap := "", int64(0)
+			if m := ix.ByID[f.SubjectInstance()]; m != nil {
+				lin, snap = m.LineageID, m.SnapID
+			}
+			p := &Problem{Finding: f, Ref: ProblemRef(f, lin)}
+			if i := slices.IndexFunc(ignores, func(g *store.Ignore) bool { return g.LineageID == lin && g.Code == f.Code && g.Key == f.Key }); i >= 0 {
+				if ignores[i].SnapshotID == snap {
+					p.Ignored = true
+					c.Ignored = append(slices.Clip(c.Ignored), p)
+					continue
+				}
+				p.IgnoreExpired = true
+			}
+			i := 0
+			for i < len(c.List) && sevRank(c.List[i].Severity) <= sevRank(f.Severity) {
+				i++
+			}
+			c.List = append(c.List[:i], append([]*Problem{p}, c.List[i:]...)...)
+		}
+		ps = &c
+	}
+	return ps, nil
+}
+
+// modsFindings are what Mods/ holds now (09 §3, 10 §3): broken game links, a pack's links
+// left there, two folders of one packageId (which the game reports as an error), and plain
+// folders in the way of the list's links. They are made apart from the cached problem set,
+// so Problems adds them and Settings › ignored warnings reads them (ignoredClaims).
+func (a *App) modsFindings(st *LoadoutState) ([]*finding.Finding, []*GameLink, error) {
+	ix := st.Ix
+	copies := a.ModsCopies(ix)
+	dups := ModsDuplicates(copies)
+	var extra []*finding.Finding
+	links, err := a.InspectGameLinks()
+	if err != nil {
+		return nil, nil, err
+	}
+	for _, l := range links {
 		if l.Code != "" {
 			extra = append(extra, l.Finding())
 		}
@@ -80,25 +124,9 @@ func (a *App) Problems(ensure bool, progress func(string)) (*ProblemSet, error) 
 		}
 		extra = append(extra, l.Finding())
 	}
-	extra = append(extra, a.duplicateFindings(ps.State, dups)...)
-	if len(extra) > 0 {
-		c := *ps
-		c.List = append([]*Problem{}, ps.List...)
-		for _, f := range extra {
-			lin := ""
-			if m := ix.ByID[f.SubjectInstance()]; m != nil {
-				lin = m.LineageID
-			}
-			p := &Problem{Finding: f, Ref: ProblemRef(f, lin)}
-			i := 0
-			for i < len(c.List) && sevRank(c.List[i].Severity) <= sevRank(f.Severity) {
-				i++
-			}
-			c.List = append(c.List[:i], append([]*Problem{p}, c.List[i:]...)...)
-		}
-		ps = &c
-	}
-	return ps, nil
+	extra = append(extra, a.duplicateFindings(st, dups)...)
+	extra = append(extra, a.copyInTheWayFindings(st, copies)...)
+	return extra, links, nil
 }
 
 func sevRank(s string) int {

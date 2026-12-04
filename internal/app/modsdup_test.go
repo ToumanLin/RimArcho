@@ -58,15 +58,25 @@ func TestPackLaunchNoDuplicates(t *testing.T) {
 	}
 
 	// The local copy changed since the build: the pack's copy is not the same mod any more,
-	// and linking it would put two in Mods/: refused, naming the folder.
+	// and linking it would put two in Mods/. The launch goes on with the local copy standing
+	// in and says so, naming the fix (09 §2); the pack's ignore silences it.
 	e.WriteFile(filepath.Join(e.Game, "Mods", "_2888837973_", "Defs", "New.xml"), "<Defs><ThingDef><defName>N</defName></ThingDef></Defs>")
 	scanNow(t, e)
 	out, code := e.Run("pack", "launch", "Test pack")
-	if code == 0 || !strings.Contains(out, "Mods/_2888837973_") || !strings.Contains(out, "another version") || !strings.Contains(out, "--move-duplicates") {
+	if code != 0 || !strings.Contains(out, "warning: Mods/_2888837973_ holds another version of Kawaii Hair") || !strings.Contains(out, `fix: archo pack launch "Test pack" --move-duplicates`) || !strings.Contains(out, "copies the newest save as the game starts") {
 		t.Fatalf("a changed local copy: exit %d\n%s", code, out)
 	}
 	if ls := packLinksIn(t, e); len(ls) != 0 {
-		t.Fatalf("a refused launch made links: %v", ls)
+		t.Fatalf("pack links next to the local copy: %v", ls)
+	}
+	if out := e.MustRun("pack", "ignore", "Test pack"); !strings.Contains(out, "1 warnings ignored") {
+		t.Fatalf("pack ignore:\n%s", out)
+	}
+	if out := e.MustRun("pack", "launch", "Test pack", "--dry-run"); strings.Contains(out, "warning:") {
+		t.Fatalf("an ignored pack warning came back:\n%s", out)
+	}
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "pack test pack: Mods/ holds another version of hair.kawaii") {
+		t.Fatalf("problems ignored does not list it:\n%s", out)
 	}
 }
 
@@ -127,15 +137,18 @@ func TestDeployNoDuplicates(t *testing.T) {
 	if !strings.Contains(out, "fix: archo swap") && !strings.Contains(out, "fix: archo disable") {
 		t.Fatalf("no fix:\n%s", out)
 	}
-	// Writing the plan again keeps the existing link (it is replaced only when it changes),
-	// but a new link next to a copy is refused: drop the link and write.
+	// Without the link, a write goes on and links nothing next to the copy: the copy stands
+	// in, and the save says so (09 §2 "Warnings, not refusals").
 	os.Remove(filepath.Join(mods, "_Archo_steamcmd_8888"))
 	scanNow(t, e)
-	if out, code := e.Run("save"); code == 0 || !strings.Contains(out, "Mods/CmdCopy") {
+	if out, code := e.Run("save"); code != 0 || !strings.Contains(out, "warning: Mods/CmdCopy holds another copy of CmdOnly") || !strings.Contains(out, "fix: archo save --move-duplicates") {
 		t.Fatalf("save next to a copy: exit %d\n%s", code, out)
 	}
 	if _, err := os.Lstat(filepath.Join(mods, "_Archo_steamcmd_8888")); err == nil {
-		t.Fatal("the refused save made the link")
+		t.Fatal("the save made the link next to the copy")
+	}
+	if dups := app.ModsDuplicates(e.App.ModsCopies(mustIndex(t, e))); len(dups) != 0 {
+		t.Fatalf("duplicates: %+v", dups)
 	}
 }
 
@@ -150,6 +163,40 @@ func TestPlayerDuplicatesReported(t *testing.T) {
 	out := e.MustRun("problems", "--code", "pkg.duplicate-mods")
 	if !strings.Contains(out, "Mods/A1, Mods/A2") || !strings.Contains(out, "move all but one") {
 		t.Fatalf("problems:\n%s", out)
+	}
+}
+
+// GitHub #50: RimArcho's local folder was the game's Mods/, so Mods/ held its monitor,
+// steamcmd and todds folders, none with an About.xml. The game lists each as an empty
+// anonymousnone.<folder>; RimArcho derived anonymousnone. for all three and reported
+// "won't start". They are no Mods: no copy, no duplicate, no library entry. Two old Mods
+// with an author but no name or packageId are named by their folders, as the game does.
+func TestNoAboutFoldersAreNotDuplicates(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "monitor", "ArchoMonitor_1.2.0"), testkit.Sample("rimarcho.archomonitor", "Archo Monitor"))
+	e.WriteFile(filepath.Join(mods, "steamcmd", "steamcmd.exe"), "x")
+	e.WriteFile(filepath.Join(mods, "todds", "todds.exe"), "x")
+	e.WriteFile(filepath.Join(mods, "locked", "readme.txt"), "x")
+	for _, n := range []string{"Old A", "Old B"} {
+		e.WriteFile(filepath.Join(mods, n, "About", "About.xml"), "<ModMetaData><author>Someone</author></ModMetaData>")
+	}
+	scanNow(t, e)
+	if out := e.MustRun("problems", "--code", "pkg.duplicate-mods"); strings.Contains(out, "pkg.duplicate-mods") {
+		t.Fatalf("problems:\n%s", out)
+	}
+	pkgs := map[string]string{}
+	for _, c := range e.App.ModsCopies(mustIndex(t, e)) {
+		pkgs[c.Name] = c.PackageID
+	}
+	if len(pkgs) != 2 || pkgs["Old A"] != "someonenone.oldha" || pkgs["Old B"] != "someonenone.oldhb" {
+		t.Fatalf("Mods/ copies: %v", pkgs)
+	}
+	for _, m := range mustIndex(t, e).Mods {
+		if r := strings.ToLower(m.Rel); r == "monitor" || r == "steamcmd" || r == "todds" || r == "locked" {
+			t.Fatalf("a non-Mod folder became an instance: %+v", m)
+		}
 	}
 }
 
@@ -237,15 +284,19 @@ func TestPackLaunchMovesOtherVersion(t *testing.T) {
 }
 
 // What never moves: another tool's link (RimCrow's _Link_), and a folder such a link points
-// at. The refusal stays, says why, and offers no --move-duplicates.
+// at. The launch goes on with the link standing in for the pack's copy, says so, and offers
+// no --move-duplicates (09 §2).
 func TestPackLaunchNeverMovesLinks(t *testing.T) {
 	t.Parallel()
 	e := dupEnv(t)
 	e.WriteFile(filepath.Join(e.Root, "RimCrow", "Companion", "Defs", "New.xml"), "<Defs><ThingDef><defName>N</defName></ThingDef></Defs>")
 	scanNow(t, e)
 	out, code := e.Run("pack", "launch", "Test pack", "--move-duplicates")
-	if code == 0 || !strings.Contains(out, "Mods/_Link_RimCrowCompanion") || !strings.Contains(out, "a link another tool made") || strings.Contains(out, "archo pack launch") {
+	if code != 0 || !strings.Contains(out, "warning: Mods/_Link_RimCrowCompanion holds another version of RimCrow Companion") || strings.Contains(out, "fix: archo pack launch") {
 		t.Fatalf("a link in the way: exit %d\n%s", code, out)
+	}
+	if ls := packLinksIn(t, e); len(ls) != 0 {
+		t.Fatalf("pack links next to the link: %v", ls)
 	}
 	if _, err := os.Lstat(filepath.Join(e.Game, "Mods", "_Link_RimCrowCompanion")); err != nil {
 		t.Fatal("the link was touched")
@@ -276,9 +327,32 @@ func TestSaveMovesOtherVersion(t *testing.T) {
 	old.Files = map[string]string{"Defs/Old.xml": "<Defs><ThingDef><defName>O</defName></ThingDef></Defs>"}
 	e.WriteMod(filepath.Join(mods, "CmdOld"), old)
 	scanNow(t, e)
-	if out, code := e.Run("save"); code == 0 || !strings.Contains(out, "archo save --move-duplicates") || !strings.Contains(out, "archo library move-to-locked") {
+	// Without --move-duplicates the save goes on, the folder stands in, and the warning
+	// names the fix; an ignore of Can it run's item silences it at save and launch (05 §4.2).
+	if out, code := e.Run("save"); code != 0 || !strings.Contains(out, "warning: Mods/CmdOld") || !strings.Contains(out, "fix: archo save --move-duplicates") {
 		t.Fatalf("save: exit %d\n%s", code, out)
 	}
+	if _, err := os.Lstat(filepath.Join(mods, "_Archo_steamcmd_8888")); err == nil {
+		t.Fatal("the save linked the list's copy next to the folder")
+	}
+	pr := e.MustRun("problems", "--code", app.CodeCopyInTheWay)
+	if !strings.Contains(pr, "warning "+app.CodeCopyInTheWay) || !strings.Contains(pr, "fix: archo library move-to-locked") {
+		t.Fatalf("problems:\n%s", pr)
+	}
+	ref := pr[strings.Index(pr, "(p:")+1:]
+	ref = ref[:strings.Index(ref, ")")]
+	e.MustRun("problems", "ignore", ref)
+	if out := e.MustRun("problems", "ignored"); strings.Contains(out, "was: "+app.CodeCopyInTheWay) || !strings.Contains(out, "holds another copy of CmdOnly") {
+		t.Fatalf("Settings › ignored warnings:\n%s", out)
+	}
+	if out := e.MustRun("save"); strings.Contains(out, "warning:") {
+		t.Fatalf("an ignored warning came back:\n%s", out)
+	}
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	if out := e.MustRun("launch", "--dry-run"); strings.Contains(out, "warning:") {
+		t.Fatalf("an ignored warning came back at launch:\n%s", out)
+	}
+	e.MustRun("problems", "unignore", "--all")
 	out := e.MustRun("save", "--move-duplicates")
 	if !strings.Contains(out, "moved into the lock library first") || !strings.Contains(out, "+ _Archo_steamcmd_8888") {
 		t.Fatalf("save --move-duplicates:\n%s", out)

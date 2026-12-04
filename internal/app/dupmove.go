@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Another version in the way (09 §3, 10 §3): RimArcho must link a copy into Mods/ (a pack's,
@@ -29,6 +30,7 @@ type DuplicateMove struct {
 	Why   string // "" when it can move; else why RimArcho leaves it
 	Ref   string // the folder's instance ref, for archo library move-to-locked
 	Links *LinkLifecyclePlan
+	Want  *store.Mod // the list's instance that needs the link (a plan's write)
 }
 
 // DuplicatesError is a launch or a write refused because Mods/ holds other versions.

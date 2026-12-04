@@ -125,9 +125,7 @@ export async function pack(name) {
   const sc = S.screen === "packs" && S.packFocus === name ? $("#screen") : openScreen("packs");
   sc.innerHTML = "";
   const play = act(T("play"), "play", () => launch(), "L", "pack-launch");
-  play.classList.add("primary");
-  play.disabled = P.blocked;
-  if (P.blocked) play.title = P.why;
+  play.classList.add("primary"); // never disabled: the launch goes past what the check finds (09 §2)
   const w = page("packs pack-page", P.facts.join("  "), button(T("export"), "e", () => exportPack(false)),
     button(T("export the list"), "E", () => exportPack(true)), button(T("move to the recycle bin"), "Del", () => removePack(), "danger", "pack-remove"), play);
   sc.append(w);
@@ -135,12 +133,21 @@ export async function pack(name) {
   const tooltip = items.map((item) => item.text).join("\n");
   const facts = w.querySelector(".page-head .lead");
   if (facts && tooltip) facts.title = tooltip;
-  const visible = items.filter((item) => item.level === "warning" || item.level === "error");
+  const visible = [...items.filter((item) => item.level === "warning" || item.level === "error").map((item) => item.text), ...(P.warnings || [])];
   if (visible.length) {
-    const note = el("p", "note word-facts " + (P.blocked ? "err" : "warn"), visible.map((item) => item.text).join("; "));
+    const note = el("p", "note word-facts warn", visible.join("; "));
+    // a version in the way: moving it first is the first fix (10 §3), then the ignore
+    if (P.moves) note.append(" ", button(T("move into the backup library and play"), "M", () => moveAndLaunch(P.name, P.moves)));
     note.title = tooltip;
+    // one press, no question (16 §2.4, §2.5); Settings › ignored warnings brings them back
+    if (P.warns) note.append(" ", button(T("do not warn about this pack again"), "I", async () => {
+      try { say("ok", await api.PackIgnore(P.name)); } catch (e) { return say("fail", errText(e)); }
+      pack(P.name);
+    }));
     w.querySelector(".page-head").after(note);
   }
+  // a dry run that could not run (a game is running): say so, not "no warnings"
+  if (P.unchecked) w.querySelector(".page-head").after(el("p", "muted note", P.unchecked));
   const sec = el("section", "sec");
   const heading = el("h2", "label", T("the mods, in load order"));
   heading.id = "pack-mods-heading";
@@ -156,7 +163,7 @@ export async function pack(name) {
 }
 
 async function launch() {
-  if (!P || P.blocked) return;
+  if (!P) return;
   await launchPack(P.name);
 }
 
@@ -166,19 +173,23 @@ async function launch() {
 export async function launchPack(name) {
   let o;
   try { o = await api.PackLaunch(name, false); } catch (e) { return say("fail", errText(e)); }
-  if (o.moves) {
-    pop.confirm(T("move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
-      say("busy", T("moving into the backup library…"));
-      let o2;
-      try { o2 = await api.PackLaunch(name, true); } catch (e) { return say("fail", errText(e)); }
-      say(o2.refused ? "fail" : "ok", o2.text);
-      if (o2.refused && o2.refused.length > 1) pop.text(T("launch"), o2.refused);
-      ui.reload();
-    });
-    return;
-  }
+  if (o.moves) return moveAndLaunch(name, o.moves);
   if (o.direct) return ui.offerDirect(o, () => launchPack(name));
-  say(o.refused ? "fail" : "ok", o.text);
+  sayLaunched(o);
+}
+
+// moveAndLaunch: one confirmation lists the moves, then the pack launches after them (10 §3).
+function moveAndLaunch(name, moves) {
+  pop.confirm(T("move the other versions into the backup library"), moves, T("move and go on"), async () => {
+    say("busy", T("moving into the backup library…"));
+    let o2;
+    try { o2 = await api.PackLaunch(name, true); } catch (e) { return say("fail", errText(e)); }
+    sayLaunched(o2);
+  });
+}
+
+function sayLaunched(o) {
+  say(o.refused ? "fail" : o.warnings ? "warn" : "ok", [o.text, ...(o.warnings || [])].join("  "));
   if (o.refused && o.refused.length > 1) pop.text(T("launch"), o.refused);
   ui.reload();
 }

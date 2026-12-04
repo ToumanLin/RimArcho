@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, event } from "./dom.mjs";
 
-async function setup(items, blocked) {
-  const screen = new Element("div"), launches = [];
+async function setup(items, warns) {
+  const screen = new Element("div"), launches = [], ignores = [];
   const S = { screen: "packs", screenSeq: 1 };
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const $ = (sel) => sel === "#screen" ? screen : screen.querySelector(sel);
-  const report = { name: "test", facts: ["2 mods", "created today"], mods: [], dir: "packs/test", check: { items }, blocked, why: blocked ? "missing DLC: Biotech" : "" };
+  const report = { name: "test", facts: ["2 mods", "created today"], mods: [], dir: "packs/test", check: { items }, warns };
   const button = (text, key, run, cls) => Object.assign(el("button", cls, text), { onclick: run });
   const page = (cls, lead, ...actions) => {
     const w = el("div", cls), head = el("div", "page-head");
@@ -16,7 +16,7 @@ async function setup(items, blocked) {
     return w;
   };
   const packs = await loadModules("./packs.js", {
-    "./state.js": { S, $, el, api: { Pack: async () => report, PackLaunch: async (...args) => { launches.push(args); return {}; } }, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {} },
+    "./state.js": { S, $, el, api: { Pack: async () => report, PackLaunch: async (...args) => { launches.push(args); return {}; }, PackIgnore: async (name) => { ignores.push(name); return "ignored"; } }, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {} },
     "./motion.js": { shimmer() {} },
     "./screens.js": { page, button, act: (text, icon, run) => button(text, "", run), area() {}, openScreen: () => screen, beginPageRead: () => ({ current: () => true, finish() {}, fail(e) { throw e; } }) },
     "./popups.js": { confirm() {}, text() {} },
@@ -25,7 +25,7 @@ async function setup(items, blocked) {
   });
   packs.initPacks({ renderHints() {}, reload() {} });
   await packs.pack("test");
-  return { screen, packs, launches, play: screen.querySelector(".primary") };
+  return { screen, packs, launches, ignores, play: screen.querySelector(".primary") };
 }
 
 test("build warnings appear after the header and leave launch enabled", async () => {
@@ -42,14 +42,21 @@ test("build warnings appear after the header and leave launch enabled", async ()
   assert.equal(h.launches.length, 1);
 });
 
-test("missing DLC is red and blocks both the button and keyboard launch", async () => {
+// 09 §2, 10 §3: what the check finds no longer blocks the launch; it warns, Play stays, and
+// one press ignores it for the pack (16 §2.5).
+test("missing DLC warns, leaves launch enabled, and one press ignores it", async () => {
   const h = await setup([{ level: "error", text: "missing DLC: Biotech" }], true);
-  assert.equal(h.screen.querySelector(".err").textContent, "missing DLC: Biotech");
-  assert.equal(h.play.disabled, true);
-  assert.equal(h.play.title, "missing DLC: Biotech");
+  const note = h.screen.querySelector(".warn");
+  assert.ok(note.textContent.startsWith("missing DLC: Biotech"));
+  assert.equal(h.screen.querySelector(".err"), null);
+  assert.equal(h.play.disabled, false);
   await h.play.onclick();
   await h.packs.packsKey(event("L"));
-  assert.equal(h.launches.length, 0);
+  assert.equal(h.launches.length, 2);
+  const ignore = note.children.find((c) => c.textContent === "do not warn about this pack again");
+  assert.ok(ignore, "the note offers the ignore");
+  await ignore.onclick();
+  assert.deepEqual(h.ignores, ["test"]);
 });
 
 test("an informational report adds no visible comparison line", async () => {

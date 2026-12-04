@@ -62,7 +62,9 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			if g.LineageID != "" {
 				e.Mod = a.Store.LineageName(g.LineageID)
 			}
-			if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
+			if w := ignoredWarningWhat(g); w != "" {
+				e.What = w // a pack's warning or a game link, said shortly
+			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
 				e.What = c
 			} else {
 				e.What, e.Gone = g.Code+" "+g.Key, envID == cur
@@ -149,12 +151,22 @@ func (a *App) ignoredClaims() map[string]string {
 		}
 		return id
 	}
-	for _, pr := range ps.Ignored {
+	add := func(f *finding.Finding) {
 		lin := ""
-		if m := ix.ByID[pr.SubjectInstance()]; m != nil {
+		if m := ix.ByID[f.SubjectInstance()]; m != nil {
 			lin = m.LineageID
 		}
-		out[lin+"|"+pr.Code+"|"+pr.Key] = finding.Expand(pr.Claim, name)
+		out[lin+"|"+f.Code+"|"+f.Key] = finding.Expand(f.Claim, name)
+	}
+	for _, pr := range ps.Ignored {
+		add(pr.Finding)
+	}
+	// what Mods/ holds is not in the stored set (Problems adds it): read it here too, so its
+	// ignores (a copy in the way, two copies in Mods/, a pack's links left) say what they were
+	if extra, _, err := a.modsFindings(ps.State); err == nil {
+		for _, f := range extra {
+			add(f)
+		}
 	}
 	return out
 }
@@ -215,4 +227,27 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 		}
 	}
 	return len(todo), nil
+}
+
+// ignoredWarningWhat says what an ignored pack warning or game link was ("" for others):
+// pack|<name>@<build>|<part>|<text>, …|unloadable|<pkg>, …|<pkg> (packKey), or a path.
+func ignoredWarningWhat(g *store.Ignore) string {
+	switch {
+	case strings.HasPrefix(g.Key, "pack|"):
+		f := strings.SplitN(g.Key, "|", 4)
+		if i := strings.LastIndex(f[1], "@"); i >= 0 { // pack|<name>@<build>|… (packKey)
+			f[1] = f[1][:i]
+		}
+		switch {
+		case len(f) == 4 && f[2] == "unloadable":
+			return "pack " + f[1] + ": the game would not load its copy of " + f[3]
+		case len(f) == 4:
+			return "pack " + f[1] + ": " + f[3]
+		case len(f) == 3:
+			return "pack " + f[1] + ": Mods/ holds another version of " + f[2]
+		}
+	case strings.HasPrefix(g.Code, "mods.link-"):
+		return "broken game link " + g.Key
+	}
+	return ""
 }

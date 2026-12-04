@@ -20,6 +20,7 @@ func init() {
 	register(&Command{Name: "pack list", Summary: "the packs: mods, size, game version, last played", MaxArgs: 0, Run: packListCmd})
 	register(&Command{Name: "pack launch", Args: "<name>", Summary: "play a pack: link its mods into Mods/, its own list and saves, start the game", MinArgs: 1, MaxArgs: 1, Run: packLaunchCmd,
 		Flags: []Flag{dry, {Name: "move-duplicates", Help: "first move plain Mods/ folders holding another version of a pack's mod into the lock library"}}})
+	register(&Command{Name: "pack ignore", Args: "<name>", Summary: "stop the pack's warnings (its check, a version in the way, a copy the game would not load) until the pack or the game changes; problems ignored lists them", MinArgs: 1, MaxArgs: 1, Run: packIgnoreCmd})
 	register(&Command{Name: "pack export", Args: "<name> <file>", Summary: "write a pack to a file (.archopack tar + zstd, or with --list its list as a RimArcho list .archolist.json)", MinArgs: 2, MaxArgs: 2, Run: packExportCmd,
 		Flags: []Flag{{Name: "list", Help: "only the list, each mod with its version, no files"}}})
 	register(&Command{Name: "pack import", Args: "<file>", Summary: "unpack a .archopack, or compare a RimArcho list (.archolist.json) with the installed mods", MinArgs: 1, MaxArgs: 1, Run: packImportCmd,
@@ -249,6 +250,7 @@ func packLaunchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	d, root := render.New(head)
 	addPackCheck(root, r.Check)
+	warningsKV(root, r.Warnings)
 	movedKV(root, r.Moved, r.DryRun)
 	ln := root.KV("links", fmt.Sprintf("%d changes in Mods/", len(r.Links)))
 	for _, l := range r.Links {
@@ -260,7 +262,7 @@ func packLaunchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	ln.Truncate(10, "")
 	if len(r.InMods) > 0 {
-		n := root.KV("from Mods/", fmt.Sprintf("%d mods: the same version is already in Mods/, so the pack's copy is not linked next to it", len(r.InMods)))
+		n := root.KV("from Mods/", fmt.Sprintf("%d mods: Mods/ already has them, so the pack's copy is not linked next to it", len(r.InMods)))
 		for _, m := range r.InMods {
 			n.Add(m)
 		}
@@ -407,6 +409,15 @@ func addPackCheck(root *render.Node, check *app.PackCheck) {
 			n.Add(item.Level + ": " + item.Text)
 		}
 	}
+}
+
+func packIgnoreCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	n, err := c.App.IgnorePackCheck(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	d, _ := render.New(fmt.Sprintf("pack %s: %d warnings ignored", a.Pos[0], n))
+	return d, nil
 }
 
 func packRemoveCmd(c *Ctx, a *Args) (*render.Doc, error) {

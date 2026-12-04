@@ -52,6 +52,43 @@ func TestReadDeclTolerant(t *testing.T) {
 	}
 }
 
+// GitHub #50: ModMetaData.Init names a Mod without <name> after its folder ("Workshop mod
+// <folder>" for a Workshop item) before TryParsePackageId derives the ID, so folders with
+// no About.xml are each anonymousnone.<folder>, never one shared anonymousnone.
+func TestDerivedIDUsesFolderName(t *testing.T) {
+	root := t.TempDir()
+	for _, n := range []string{"monitor", "steamcmd", "todds"} {
+		if err := os.MkdirAll(filepath.Join(root, n, "sub"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		d := ReadDecl(filepath.Join(root, n), false)
+		if want := "anonymousnone." + n; d.PackageID != want || !d.PackageIDDerived || d.Name != "" {
+			t.Fatalf("%s: %q (derived %v, name %q), want %q", n, d.PackageID, d.PackageIDDerived, d.Name, want)
+		}
+		if HasAbout(filepath.Join(root, n)) {
+			t.Fatalf("%s has no About.xml", n)
+		}
+	}
+	// An About.xml with an author but no name or packageId: the folder names it.
+	old := filepath.Join(root, "Old Thing")
+	if err := os.MkdirAll(filepath.Join(old, "about"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(old, "about", "about.xml"), []byte("<ModMetaData><author>Someone</author></ModMetaData>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if !HasAbout(old) {
+		t.Fatal("about/about.xml is an About.xml")
+	}
+	if d := ReadDecl(old, false); d.PackageID != lower(DerivePackageID("Someone", "Old Thing", "")) || d.PackageID != "someonenone.oldhthing" {
+		t.Fatalf("named by its folder: %q", d.PackageID)
+	}
+	// A Workshop item without a name is "Workshop mod <folder>".
+	if d := readDecl(old, false, true); d.PackageID != lower(DerivePackageID("Someone", "Workshop mod Old Thing", "")) {
+		t.Fatalf("workshop: %q", d.PackageID)
+	}
+}
+
 func lower(s string) string {
 	b := []byte(s)
 	for i, c := range b {

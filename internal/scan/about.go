@@ -34,9 +34,13 @@ const ScanVersion = 1
 // Decl is the normalised declaration of a mod: About.xml, PublishedFileId.txt and
 // LoadFolders.xml (04 §1.3). It is stored as snapshot.decl_blob for the analysis layer.
 type Decl struct {
-	PackageIDRaw      string   `json:"package_id_raw,omitempty"`
-	PackageID         string   `json:"package_id,omitempty"` // lower case
-	PackageIDDerived  bool     `json:"package_id_derived,omitempty"`
+	PackageIDRaw     string `json:"package_id_raw,omitempty"`
+	PackageID        string `json:"package_id,omitempty"` // lower case
+	PackageIDDerived bool   `json:"package_id_derived,omitempty"`
+	// DerivedPrefix: for a derived packageId named after its folder (no <name>), the part
+	// before the folder name, so IDUnder can give the ID the game derives under another
+	// folder name (a link in Mods/).
+	DerivedPrefix     string   `json:"derived_prefix,omitempty"`
 	Name              string   `json:"name,omitempty"`
 	Authors           []string `json:"authors,omitempty"`
 	ModVersion        string   `json:"mod_version,omitempty"`
@@ -142,7 +146,15 @@ func parseXML(b []byte) (*node, error) {
 // ReadDecl reads a mod folder's declarations. official marks Data/ sources, whose missing
 // packageId falls back to ludeon.rimworld.<folder>. Errors are recorded in ParseError, never
 // returned: a broken About.xml still yields an Instance.
-func ReadDecl(dir string, official bool) Decl {
+func ReadDecl(dir string, official bool) Decl { return readDecl(dir, official, false) }
+
+// HasAbout: dir has About/About.xml (any case), what makes a folder a Mod (04 §1.1).
+func HasAbout(dir string) bool {
+	fi, err := os.Stat(findCI(dir, "About", "About.xml"))
+	return err == nil && !fi.IsDir()
+}
+
+func readDecl(dir string, official, workshop bool) Decl {
 	var d Decl
 	aboutPath := findCI(dir, "About", "About.xml")
 	if _, err := os.Stat(aboutPath); err != nil {
@@ -206,7 +218,18 @@ func ReadDecl(dir string, official bool) Decl {
 			if author == "" {
 				author = "Anonymous" // ModMetaDataInternal.author default
 			}
-			d.PackageID = strings.ToLower(DerivePackageID(author, d.Name, description))
+			// ModMetaData.Init names a Mod without <name> after its folder before it
+			// derives the ID (GitHub #50: folders with no About.xml are each their own
+			// anonymousnone.<folder>, not one shared anonymousnone.).
+			name := d.Name
+			if name == "" {
+				name = folder
+				if workshop {
+					name = "Workshop mod " + folder
+				}
+				d.DerivedPrefix = derivedPrefix(author, description)
+			}
+			d.PackageID = strings.ToLower(DerivePackageID(author, name, description))
 		}
 		d.PackageIDDerived = true
 	}
@@ -276,12 +299,32 @@ func splitAuthors(s string) []string {
 // <packageId> (game 1.7.4982): ConvertToASCII(author + hash3(description)) + "." +
 // ConvertToASCII(name). The result is marked as inferred.
 func DerivePackageID(author, name, description string) string {
+	return derivedPrefix(author, description) + convertToASCII(name)
+}
+
+func derivedPrefix(author, description string) string {
 	text := "none"
 	if description != "" {
 		h := strings.ReplaceAll(strconv.Itoa(int(stableStringHash(description))), "-", "")
 		text = h[:min(3, len(h))]
 	}
-	return convertToASCII(author+text) + "." + convertToASCII(name)
+	return convertToASCII(author+text) + "."
+}
+
+// Stale: a declaration stored before GitHub #50, whose packageId was derived with no name
+// instead of the folder's: a scan must read the folder again, never reuse it.
+func (d Decl) Stale(official bool) bool {
+	return !official && d.PackageIDDerived && d.PackageIDRaw == "" && d.Name == "" && d.DerivedPrefix == ""
+}
+
+// IDUnder is the packageId the game gives this Mod in a Mods/ folder named folder: the
+// declared one, or for a Mod with neither <packageId> nor <name>, the one the game derives
+// from that folder name (a _Archo_ or !ArchoPack_ link is such a folder, GitHub #50).
+func (d Decl) IDUnder(folder string) string {
+	if d.DerivedPrefix == "" || folder == "" {
+		return d.PackageID
+	}
+	return strings.ToLower(d.DerivedPrefix + convertToASCII(folder))
 }
 
 // stableStringHash is Verse.GenText.StableStringHash over UTF-16 code units with int32 wrap.

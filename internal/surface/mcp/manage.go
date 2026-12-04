@@ -156,6 +156,8 @@ func PackArgv(in PackIn) []string {
 		return argv("pack", "stop").pos(in.Name).a
 	case "unlink":
 		return argv("pack", "unlink").flag("dry-run", in.DryRun).a
+	case "ignore":
+		return argv("pack", "ignore").pos(in.Name).a
 	}
 	return unknown("manage_packs", in.Action)
 }
@@ -241,7 +243,7 @@ type ExchangeIn struct {
 
 type PackIn struct {
 	Env            string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action         string `json:"action" jsonschema:"list, check, build, launch, export, import, remove, stop or unlink"`
+	Action         string `json:"action" jsonschema:"list, check, build, launch, export, import, remove, stop, unlink or ignore (stop the pack's warnings; a launch goes past them anyway)"`
 	Name           string `json:"name,omitempty" jsonschema:"the pack (check, build, launch, export, remove, stop)"`
 	File           string `json:"file,omitempty" jsonschema:"check: an archive; export: the new file; import: the file"`
 	List           bool   `json:"list,omitempty" jsonschema:"export: only the pack's list (RimArcho list, no files)"`

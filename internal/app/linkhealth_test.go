@@ -9,9 +9,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
-	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -232,35 +232,42 @@ func TestLinkHealthLaunchAndTestRunPreflight(t *testing.T) {
 	link := filepath.Join(e.Game, "Mods", "_Archo_old_missing")
 	e.Junction(link, filepath.Join(e.Root, "gone"))
 	before := e.ReadModsConfig()
-	if _, err := e.App.Launch(false); !errors.Is(err, app.ErrLaunchBlocked) {
-		t.Fatalf("launch: %v", err)
+	// A broken link no longer stops a launch (09 §2): it goes on and says which Mod the game
+	// does not see. Dry runs here, so the test run's preflight below finds the game as it was.
+	if r, err := e.App.LaunchWith(true, false); err != nil || len(r.Warnings) != 1 || r.Warnings[0].Code != app.CodeLinkDangling || !strings.Contains(r.Warnings[0].Text, link) {
+		t.Fatalf("launch: %+v %v", r, err)
 	}
-	if _, err := e.App.LaunchPack("healthpack", false); !errors.Is(err, app.ErrLaunchBlocked) {
-		t.Fatalf("pack launch: %v", err)
+	if r, err := e.App.LaunchPackWith("healthpack", true, false); err != nil || len(r.Warnings) != 1 || !strings.Contains(r.Warnings[0].Text, "the game does not see") {
+		t.Fatalf("pack launch: %+v %v", r, err)
 	}
+	// Nor a test run (20 §2): it goes on, lists the link and says the game did not see its
+	// Mod. The start fails here, so no game runs.
 	started := false
-	e.App.TestGameStart = func(*exec.Cmd) error { started = true; return errors.New("must not start") }
-	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{})
-	if err != nil || r == nil || r.Status != "links-blocked" || len(r.Links) != 1 || started {
-		t.Fatalf("test run: %+v %v started=%v", r, err, started)
-	}
-	out, code := cmds.Execute(e.App, []string{"test", "run", "--json"})
-	if code == 0 || !json.Valid([]byte(out)) || !strings.Contains(out, "mods.link-dangling") {
-		t.Fatalf("structured refusal: %d %s", code, out)
-	}
-	if _, err := os.Stat(filepath.Join(e.Home, "tests")); !os.IsNotExist(err) {
-		t.Fatal("test preflight prepared data")
+	e.App.TestGameStart = func(*exec.Cmd) error { started = true; return errors.New("no game in a test") }
+	r, _ := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: time.Second, Settle: time.Millisecond})
+	if r == nil || r.Status == "links-blocked" || len(r.Links) != 1 || !started || !strings.Contains(r.Verdict(), "broken link") {
+		t.Fatalf("test run: %+v started=%v", r, started)
 	}
 	if len(e.Launched) > 0 || e.ReadModsConfig() != before || !source.IsLink(link) {
-		t.Fatal("preflight changed game state")
+		t.Fatal("the test run changed the player's game state")
 	}
-	low, err := gametest.Run(context.Background(), gametest.Options{GameRoot: e.Game, DataDir: filepath.Join(e.Root, "should-not-exist"), Start: e.App.TestGameStart})
-	if err != nil || low.Status != "links-blocked" || started {
-		t.Fatalf("low-level preflight: %+v %v", low, err)
+	started = false
+	low, _ := gametest.Run(context.Background(), gametest.Options{GameRoot: e.Game, DataDir: filepath.Join(e.Root, "lowdata"), RunDir: filepath.Join(e.Root, "lowrun"), Start: e.App.TestGameStart})
+	if low == nil || low.Status == "links-blocked" || len(low.Links) != 1 || !started {
+		t.Fatalf("low-level run: %+v started=%v", low, started)
 	}
-	if _, err := os.Stat(filepath.Join(e.Root, "should-not-exist")); !os.IsNotExist(err) {
-		t.Fatal("runner prepared data")
+	// Ignored, the link is not listed any more.
+	if ps, err := e.App.Problems(false, nil); err == nil {
+		for _, p := range ps.List {
+			if p.Code == app.CodeLinkDangling {
+				e.MustRun("problems", "ignore", p.Ref)
+			}
+		}
 	}
+	if r, _ := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: time.Second, Settle: time.Millisecond}); r == nil || len(r.Links) != 0 {
+		t.Fatalf("an ignored link in the test run: %+v", r)
+	}
+	e.MustRun("problems", "unignore", "--all")
 	ps, err := e.App.Problems(false, nil)
 	if err != nil {
 		t.Fatal(err)
@@ -283,6 +290,53 @@ func TestLinkHealthLaunchAndTestRunPreflight(t *testing.T) {
 	}
 	if _, err := os.Lstat(link); !os.IsNotExist(err) {
 		t.Fatal("confirmed action did not remove link")
+	}
+}
+
+// A broken link is a warning the player may ignore (16 §2.4): Can it run's item offers I,
+// and once pressed neither the item nor the launch's warning comes back.
+func TestBrokenLinkCanBeIgnored(t *testing.T) {
+	t.Parallel()
+	e, _, _ := linkHealthEnv(t)
+	link := filepath.Join(e.Game, "Mods", "_Archo_old_missing")
+	e.Junction(link, filepath.Join(e.Root, "gone"))
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var item *view.Need
+	needs := view.BuildNeeds(e.App, ps.State, ps)
+	for i := range needs.Items {
+		if needs.Items[i].Title == "game mod links need attention" {
+			item = &needs.Items[i]
+		}
+	}
+	if item == nil || item.Section != view.SectionBefore || item.Status != view.StatusWarn {
+		t.Fatalf("links item: %+v", item)
+	}
+	var ignore *view.Action
+	for i, a := range item.Actions {
+		if a.Kind == view.ActIgnore {
+			ignore = &item.Actions[i]
+		}
+	}
+	if ignore == nil || ignore.Confirm != "" {
+		t.Fatalf("no one-press ignore: %+v", item.Actions)
+	}
+	if _, err := view.Do(e.App, *ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	ps, _ = e.App.Problems(false, nil)
+	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+		if it.Title == "game mod links need attention" && !it.Dim {
+			t.Fatalf("still there after ignore: %+v", it)
+		}
+	}
+	if r, err := e.App.LaunchWith(true, false); err != nil || len(r.Warnings) != 0 {
+		t.Fatalf("launch after ignore: %+v %v", r, err)
+	}
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "broken game link") {
+		t.Fatalf("not listed:\n%s", out)
 	}
 }
 

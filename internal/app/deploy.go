@@ -99,8 +99,53 @@ func packageBase(p string) string {
 	return p
 }
 
+// envLinkHave marks the list's Mods a _Archo_env_ link serves. A broken one is left as it
+// is, with a warning that the game does not see that Mod (09 §3 "Warnings, not refusals"):
+// nothing is linked in its place; archo links repair is the way out.
+func envLinkHave(st *LoadoutState, mods, name string, want map[string]*store.Mod, have map[string]bool) {
+	path := filepath.Join(mods, name)
+	l, err := source.ReadLink(path)
+	if err != nil || l.State != source.TargetPresent || (l.Kind != "junction" && l.Kind != "symlink") {
+		g := GameLink{Path: path, Code: CodeLinkDangling, Reason: "target is missing"}
+		if err != nil {
+			g.Code, g.Reason = CodeLinkUnknown, err.Error()
+		} else if l.State != source.TargetMissing {
+			g.Code, g.Reason = CodeLinkUnknown, "the link cannot be read"
+		}
+		st.envBroken = append(st.envBroken, g)
+		have[strings.ToLower(name)] = true
+		return
+	}
+	for key, m := range want {
+		if sameDir(path, m.RealPath) {
+			have[key] = true
+		}
+	}
+}
+
 func deployCandidate(m *store.Mod) loadout.Candidate {
-	return loadout.Candidate{ID: m.ID, PackageID: m.PackageID, Lineage: m.LineageID, Kind: source.Local, Folder: DeployName(m)}
+	name := DeployName(m)
+	return loadout.Candidate{ID: m.ID, PackageID: gameID(m, name), Lineage: m.LineageID, Kind: source.Local, Folder: name}
+}
+
+// namedByFolder: m has neither <packageId> nor <name>, so the game derives its ID from the
+// folder it sees it in (scan.Decl.IDUnder, GitHub #50).
+func namedByFolder(m *store.Mod) bool {
+	return m.Kind != source.Official && m.PackageIDRaw == "" && m.Name == ""
+}
+
+// gameID is the packageId the game gives m in a Mods/ folder named folder: m's own, or for
+// a Mod named after its folder, the one derived from that name. Only such Mods load their
+// declaration here.
+func gameID(m *store.Mod, folder string) string {
+	if !namedByFolder(m) {
+		return m.PackageID
+	}
+	d := m.Decl()
+	if d.PackageID == "" || d.DerivedPrefix == "" { // a planned copy not read yet, or a stored declaration from before the prefix
+		return m.PackageID
+	}
+	return d.IDUnder(folder)
 }
 
 // deploySet picks the deployable instances the registry should treat as present in Mods/:
@@ -218,7 +263,7 @@ type LinkChange struct {
 func deployWant(st *LoadoutState) map[string]*store.Mod {
 	want := map[string]*store.Mod{}
 	for _, e := range st.List {
-		if m := st.Ix.ByID[e.Instance]; m != nil && st.Deployable(m) && !st.leaveOut[m.ID] {
+		if m := st.Ix.ByID[e.Instance]; m != nil && st.Deployable(m) && !st.leaveOut[m.ID] && !st.inTheWay[m.ID] {
 			want[strings.ToLower(DeployName(m))] = m
 		}
 	}
@@ -232,6 +277,17 @@ func deployWant(st *LoadoutState) map[string]*store.Mod {
 func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []DuplicateMove, error) {
 	mods := modsDir(st.Ix)
 	want := deployWant(st)
+	st.envBroken, st.gone = nil, nil
+	goneLink := map[string]bool{}
+	for key, m := range want {
+		// a list Mod whose folder went since the last scan: nothing to link, its link (if
+		// any) is left as it is, and the write warns (09 §2 "Warnings, not refusals")
+		if !dirExists(m.RealPath) {
+			st.gone = append(st.gone, m)
+			goneLink[key] = true
+			delete(want, key)
+		}
+	}
 	keep := map[string]*store.Mod{} // Workshop links a running game may use (save only)
 	if st.keepWorkshopLinks {
 		for _, m := range st.workshopMods() {
@@ -269,15 +325,7 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 			continue
 		}
 		if envLink(name) && source.IsLink(filepath.Join(mods, name)) {
-			l, err := source.ReadLink(filepath.Join(mods, name))
-			if err != nil || l.State != source.TargetPresent || (l.Kind != "junction" && l.Kind != "symlink") {
-				return "", nil, nil, fmt.Errorf("unhealthy Game Config link: %s; inspect and confirm repair with archo links repair --dry-run", filepath.Join(mods, name))
-			}
-			for key, m := range want {
-				if sameDir(filepath.Join(mods, name), m.RealPath) {
-					have[key] = true
-				}
-			}
+			envLinkHave(st, mods, name, want, have)
 			continue // healthy local mods stay installed across plan changes
 		}
 		p := filepath.Join(mods, name)
@@ -291,6 +339,9 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 				return "", nil, nil, copiedLinkError(p)
 			}
 			return "", nil, nil, fmt.Errorf("%s starts with %s but is not a link; RimArcho does not touch it (rename or remove it yourself)", p, DeployPrefix)
+		}
+		if goneLink[strings.ToLower(name)] {
+			continue
 		}
 		m := want[strings.ToLower(name)]
 		if m != nil && sameDir(p, m.RealPath) {
@@ -378,8 +429,9 @@ func deployDuplicates(st *LoadoutState, want map[string]*store.Mod, copies []Mod
 	}
 	var out []DuplicateMove
 	for _, m := range want {
-		for _, c := range byPkg[m.PackageID] {
-			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: DeployName(m)})
+		link := DeployName(m)
+		for _, c := range byPkg[gameID(m, link)] { // the ID the game gives it under its link
+			out = append(out, DuplicateMove{Copy: c, For: st.Ix.Ref(m.ID) + " " + m.DisplayName(), Link: link, Want: m})
 		}
 	}
 	return out

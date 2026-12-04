@@ -120,11 +120,14 @@ func (p *TestRunProbe) Brief() *TestRunProbe {
 // clusters.
 func (r *TestRunReport) Verdict() string {
 	if r.Status == "links-blocked" {
-		return "not run: Mods/ has links that need repair first (links)"
+		return "not run: RimArcho's own link record has an unfinished operation; check archo links check (links)"
 	}
 	var parts []string
 	if r.NotTested != "" {
 		parts = append(parts, "NOT TESTED: "+r.NotTested)
+	}
+	if len(r.Links) > 0 {
+		parts = append(parts, fmt.Sprintf("%d broken link(s) in Mods/: the game did not see their Mods (links)", len(r.Links)))
 	}
 	if p := r.Probe; p != nil {
 		switch p.Outcome {

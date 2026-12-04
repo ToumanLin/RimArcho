@@ -342,7 +342,7 @@ func observe(ob *Observation, o Options) {
 		}
 	}
 	dir := ob.Loc.Path
-	ob.Decl = ReadDecl(dir, ob.Loc.Kind == source.Official)
+	ob.Decl = readDecl(dir, ob.Loc.Kind == source.Official, ob.Loc.Kind == source.Workshop)
 	ob.WorkshopID = workshopIDOf(ob)
 	var prev map[string]File
 	if o.PrevFiles != nil {

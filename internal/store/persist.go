@@ -45,6 +45,26 @@ func declReparsed(prev, now scan.Decl) bool {
 	return !reflect.DeepEqual(prev.Dependencies, now.Dependencies) || !reflect.DeepEqual(prev.DependenciesByVersion, now.DependenciesByVersion)
 }
 
+// refreshDecl brings an unchanged snapshot's stored declaration up to date in place after a
+// parser or derivation upgrade (declReparsed, derivedMoved), adding a changed derived ID to
+// moved.
+func refreshDecl(tx *sql.Tx, a *identity.Assignment, moved []derivedMove) ([]derivedMove, error) {
+	prev, now := a.Prev.Decl, a.Obs.Decl
+	switch {
+	case derivedMoved(prev, now):
+		blob, _ := json.Marshal(now)
+		if _, err := tx.Exec(`UPDATE snapshot SET decl_blob=?, package_id=? WHERE id=?`, string(blob), now.PackageID, a.Prev.ID); err != nil {
+			return moved, err
+		}
+		return append(moved, derivedMove{old: prev.PackageID, new: now.PackageID, instance: a.InstanceID}), nil
+	case declReparsed(prev, now):
+		blob, _ := json.Marshal(now)
+		_, err := tx.Exec(`UPDATE snapshot SET decl_blob=? WHERE id=?`, string(blob), a.Prev.ID)
+		return moved, err
+	}
+	return moved, nil
+}
+
 // insertSnapshot writes a snapshot and its manifest; returns the snapshot ID. A released
 // manifest (unchanged content, new external state) is copied from prevSnap.
 func insertSnapshot(tx *sql.Tx, instanceID string, scanID int64, ob *scan.Observation, prevSnap int64) (int64, error) {
@@ -118,6 +138,7 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 	}
 	instEnv := map[string]string{}
 	snapOf := map[*identity.Assignment]int64{}
+	var moved []derivedMove
 	// Refresh aliases only in the sources actually enumerated. This also drops
 	// vanished links of shared instances that did not appear in this partial scan.
 	if len(scanned) > 0 {
@@ -167,16 +188,14 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 			if snapID, err = insertSnapshot(tx, a.InstanceID, scanID, ob, prevSnap); err != nil {
 				return err
 			}
+			moved = append(moved, changedMove(a)...)
 			if _, err = tx.Exec(`UPDATE instance SET current_snapshot_id=? WHERE id=?`, snapID, a.InstanceID); err != nil {
 				return err
 			}
 		default:
 			snapID = a.Prev.ID
-			if declReparsed(a.Prev.Decl, ob.Decl) {
-				blob, _ := json.Marshal(ob.Decl)
-				if _, err = tx.Exec(`UPDATE snapshot SET decl_blob=? WHERE id=?`, string(blob), snapID); err != nil {
-					return err
-				}
+			if moved, err = refreshDecl(tx, a, moved); err != nil {
+				return err
 			}
 			if ob.FP.Hashed > 0 && ob.FP.Files != nil {
 				// Same content, newer mtimes: refresh the cache so the next scan can skip hashing.
@@ -195,6 +214,9 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 				return err
 			}
 		}
+	}
+	if err = remapDerivedIDs(tx, moved); err != nil {
+		return err
 	}
 	for _, k := range res.Disappeared {
 		if _, err = tx.Exec(`UPDATE instance SET status=?, tombstone_at=? WHERE id=?`, identity.Tombstone, ts, k.ID); err != nil {

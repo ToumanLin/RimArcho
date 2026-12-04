@@ -130,6 +130,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     pack build <name>                         compile the workspace into a pack: checked, sorted, each mod copied without the version folders this game does not load
     pack list                                 the packs: mods, size, game version, last played
     pack launch <name>                        play a pack: link its mods into Mods/, its own list and saves, start the game
+    pack ignore <name>                        stop the pack's warnings (its check, a version in the way, a copy the game would not load) until the pack or the game changes; problems ignored lists them
     pack export <name> <file>                 write a pack to a file (.archopack tar + zstd, or with --list its list as a RimArcho list .archolist.json)
     pack import <file>                        unpack a .archopack, or compare a RimArcho list (.archolist.json) with the installed mods
     pack check <name|file>                    verify a pack's copies or check an archive without extracting it

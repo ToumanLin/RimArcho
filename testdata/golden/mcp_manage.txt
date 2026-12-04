@@ -268,7 +268,7 @@ pack launch: dry run, nothing written
   mods: no differences reported
   links: 1 changes in Mods/
     + !ArchoPack_first_2009463077
-  from Mods/: 1 mods: the same version is already in Mods/, so the pack's copy is not linked next to it
+  from Mods/: 1 mods: Mods/ already has them, so the pack's copy is not linked next to it
     A
   list: $ROOT/LocalAppData/RimArcho/packs/first/userdata/Config/ModsConfig.xml (3 entries; the Game Config's ModsConfig.xml is not touched)
   saves: $ROOT/LocalAppData/RimArcho/packs/first/userdata
@@ -281,7 +281,7 @@ pack first: the game is starting
   mods: no differences reported
   links: 1 changes in Mods/
     + !ArchoPack_first_2009463077
-  from Mods/: 1 mods: the same version is already in Mods/, so the pack's copy is not linked next to it
+  from Mods/: 1 mods: Mods/ already has them, so the pack's copy is not linked next to it
     A
   list: $ROOT/LocalAppData/RimArcho/packs/first/userdata/Config/ModsConfig.xml (3 entries; the Game Config's ModsConfig.xml is not touched)
   saves: $ROOT/LocalAppData/RimArcho/packs/first/userdata

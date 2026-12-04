@@ -50,10 +50,10 @@ type LaunchCopyResult struct {
 }
 
 // startLaunchCopy starts the automatic copy of savesDir's newest save in the background
-// (when the setting is on); WaitLaunchCopies or Close waits for it. The time and the
+// (when the setting is on, or always); WaitLaunchCopies or Close waits for it. The time and the
 // environment are read here, so the copy touches nothing the caller goes on changing.
-func (a *App) startLaunchCopy(savesDir string) {
-	if savesDir == "" || !a.LaunchCopyOn() {
+func (a *App) startLaunchCopy(savesDir string, always bool) {
+	if savesDir == "" || !always && !a.LaunchCopyOn() {
 		return
 	}
 	stamp, envID := a.Now().In(a.Loc).Format(backupStamp), a.opEnv()

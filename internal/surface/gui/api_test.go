@@ -508,12 +508,18 @@ func TestPackLaunchMovesConfirm(t *testing.T) {
 	e.MustRun("pack", "build", "p")
 	e.WriteFile(filepath.Join(e.Game, "Mods", "B", "Defs", "New.xml"), "<Defs/>")
 	e.MustRun("scan")
+	// the pack page offers the move first, with the warning (10 §3)
+	pg, err := view.BuildPackPage(e.App, "p")
+	if err != nil || len(pg.Moves) < 2 || !strings.Contains(strings.Join(pg.Moves, "\n"), "Mods/B →") || len(pg.Warnings) != 1 || !pg.Warns {
+		t.Fatalf("page: %+v %v", pg, err)
+	}
+	// a launch without the move goes on with Mods/B standing in, and says so (09 §2)
 	o, err := api.PackLaunch("p", false)
-	if err != nil || len(o.Moves) < 2 || !strings.Contains(strings.Join(o.Moves, "\n"), "Mods/B →") {
+	if err != nil || o.Refused != nil || len(o.Moves) != 0 || len(o.Warnings) != 1 || !strings.Contains(o.Warnings[0], "Mods/B") {
 		t.Fatalf("first: %+v %v", o, err)
 	}
 	if _, err := os.Stat(filepath.Join(e.Game, "Mods", "B")); err != nil {
-		t.Fatal("moved before the confirmation")
+		t.Fatal("moved without the confirmation")
 	}
 	o, err = api.PackLaunch("p", true)
 	if err != nil || o.Refused != nil {

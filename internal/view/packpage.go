@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
@@ -265,8 +266,18 @@ type PackPage struct {
 	Mods     []PackPageEntry `json:"mods"`
 	Exported string          `json:"exportDir"` // where export offers to write
 	Check    *app.PackCheck  `json:"check"`
-	Blocked  bool            `json:"blocked"`
-	Why      string          `json:"why,omitempty"`
+	// Warns: the check found what the player may ignore for this pack (the launch goes past
+	// it either way, 09 §2, 10 §3); the page offers "do not warn about this pack again".
+	Warns bool `json:"warns,omitempty"`
+	// Warnings: what a launch of it now would go past besides the check (a version in the
+	// way, a copy the game would not load, a broken game link), from a dry run.
+	Warnings []string `json:"warnings,omitempty"`
+	// Moves: the folders in the way that can move into the lock library first (10 §3), for
+	// "move into the backup library and play": the first fix of a version in the way.
+	Moves []string `json:"moves,omitempty"`
+	// Unchecked: why what a launch would go past is not known now (a game running, say):
+	// the page says so rather than showing no warnings.
+	Unchecked string `json:"unchecked,omitempty"`
 }
 
 // BuildPackPage reads a pack for its page.
@@ -293,9 +304,24 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 	}
 	pg := &PackPage{Name: p.Name, Dir: p.Dir, Exported: DefaultExportDir()}
 	e, _ := a.Env() // no game chosen yet: CheckPack says so instead of failing the page
-	pg.Check = PackCheckOf(a.CheckPack(p.Pack, e, nil))
-	pg.Blocked = pg.Check.Blocked()
-	pg.Why = strings.Join(pg.Check.Errors(), "; ")
+	pg.Check = PackCheckOf(a.PackCheckUnignored(p.Name, a.CheckPack(p.Pack, e, nil)))
+	for _, it := range pg.Check.Items {
+		pg.Warns = pg.Warns || it.Level == finding.Error || it.Level == finding.Warning
+	}
+	// what a launch would go past besides the check, and the moves that would avoid it
+	if r, err := a.LaunchPackWith(p.Name, true, false); err == nil {
+		for _, w := range r.Warnings {
+			if w.Kind != app.WarnPackCheck {
+				pg.Warnings = append(pg.Warnings, warningText(w))
+			}
+		}
+		pg.Warns = pg.Warns || len(pg.Warnings) > 0
+		if r, err := a.LaunchPackWith(p.Name, true, true); err == nil && len(r.Moved) > 0 {
+			pg.Moves = MoveLines(&app.DuplicatesError{Moves: r.Moved})
+		}
+	} else {
+		pg.Unchecked = Tf("what a launch would go past is not known now: %s", Text(err.Error()))
+	}
 	carried := 0
 	for _, e := range p.Entries {
 		if !e.Official {
@@ -352,4 +378,18 @@ func sp() string {
 		return ""
 	}
 	return " "
+}
+
+// IgnorePack stops the pack's warnings, in one press and without a question (16 §2.5):
+// what its check finds and what a launch of it would warn about. Settings › ignored
+// warnings lists them, each with restore.
+func IgnorePack(a *app.App, name string) (string, error) {
+	n, err := a.IgnorePackCheck(name)
+	if err != nil {
+		return "", err
+	}
+	if n == 0 {
+		return T("nothing to ignore"), nil
+	}
+	return T("ignored until the pack or the game changes"), nil
 }

@@ -1,0 +1,240 @@
+package app
+
+import (
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/finding"
+)
+
+// Warnings, not refusals (09 §2): what a save or a launch goes past instead of stopping
+// for. RimArcho is not the player's parent; it refuses only what would lose or corrupt
+// data or break RimArcho itself. Each warning rests on a finding Can it run shows, and the
+// player's ignore of that finding leaves the warning out (05 §4.2).
+
+// CodeCopyInTheWay: a plain Mods/ folder holds the packageId of a Mod RimArcho would link
+// for the list; the write links nothing for it and the game loads that folder (09 §3).
+const CodeCopyInTheWay = "mods.copy-in-the-way"
+
+// Warning is one thing a write or a launch went past.
+type Warning struct {
+	Code    string `json:"code"`
+	Key     string `json:"key"`
+	Lineage string `json:"-"`
+	Snap    int64  `json:"-"`
+	Text    string `json:"text"`          // English, for the CLI and MCP
+	Fix     string `json:"fix,omitempty"` // the command that resolves it
+	// Kind and Args are the text's parts, for the interface to say in its language:
+	// WarnInTheWay (folder, Mod), WarnPackInTheWay (folder, Mod, pack), WarnLink (link, Mod),
+	// WarnPackCheck (pack, part, names, pack's game, this game), WarnPackUnloadable (pack, Mod).
+	Kind string   `json:"kind"`
+	Args []string `json:"-"`
+	// SaveCopy: a launch going past this may make a save the player wants back (the game
+	// loads another version of a Mod, does not see one, or lacks DLC or the pack's game),
+	// so the newest save is copied as the game starts even with saves.launch_copy off
+	// (launchRisks, 12 §4.4). The text then says so.
+	SaveCopy bool   `json:"save_copy,omitempty"`
+	risky    bool   // the kind of warning SaveCopy is for
+	inst     string // WarnLink: the Mod behind the link, when known
+}
+
+// launchSaveCopy is what a risky warning adds at launch (SaveCopy).
+const launchSaveCopy = "RimArcho copies the newest save as the game starts, so a save made now can be undone"
+
+// launchRisks marks the warnings a launch goes past that may cost a save (a broken link
+// counts when its Mod is in the list launched, inList), and reports whether any did.
+func launchRisks(ws []Warning, inList func(id string) bool) bool {
+	any := false
+	for i := range ws {
+		w := &ws[i]
+		if !w.risky || w.Kind == WarnLink && (w.inst == "" || inList == nil || !inList(w.inst)) {
+			continue
+		}
+		w.SaveCopy, any = true, true
+		w.Text += "; " + launchSaveCopy
+	}
+	return any
+}
+
+// Warning kinds (Warning.Kind).
+const (
+	WarnInTheWay       = "in-the-way"
+	WarnPackInTheWay   = "pack-in-the-way"
+	WarnLink           = "link"
+	WarnGone           = "gone" // a list Mod's folder went since the last scan
+	WarnPackCheck      = "pack-check"
+	WarnPackUnloadable = "pack-unloadable"
+)
+
+// unignored leaves out the warnings whose finding the player ignored in the environment
+// (the same (Lineage, code, key) and snapshot as an ignore of Can it run's item).
+func (a *App) unignored(envID string, ws []Warning) []Warning {
+	if len(ws) == 0 {
+		return nil
+	}
+	ignores, err := a.Store.Ignores(envID)
+	if err != nil {
+		return ws
+	}
+	var out []Warning
+	for _, w := range ws {
+		gone := false
+		for _, g := range ignores {
+			if g.LineageID == w.Lineage && g.Code == w.Code && g.Key == w.Key && g.SnapshotID == w.Snap {
+				gone = true
+				break
+			}
+		}
+		if !gone {
+			out = append(out, w)
+		}
+	}
+	return out
+}
+
+// inTheWayWarnings: one warning per Mod of the list a Mods/ folder stands in for; fix is
+// the write again with --move-duplicates, for a folder that can move.
+func inTheWayWarnings(moves []DuplicateMove, fix string) []Warning {
+	var out []Warning
+	for _, m := range moves {
+		if m.Want == nil {
+			continue
+		}
+		w := Warning{Code: CodeCopyInTheWay, Key: strings.ToLower(m.Want.PackageID), Lineage: m.Want.LineageID, Snap: m.Want.SnapID,
+			Kind: WarnInTheWay, Args: []string{"Mods/" + m.Copy.Name, m.Want.DisplayName()}, risky: true,
+			Text: fmt.Sprintf("Mods/%s holds another copy of %s: RimArcho did not link the list's copy, so the game loads Mods/%s", m.Copy.Name, m.Want.DisplayName(), m.Copy.Name)}
+		switch {
+		case m.Why != "":
+			w.Text += " (" + m.Why + ")"
+		default:
+			w.Fix = fix
+		}
+		out = append(out, w)
+	}
+	return out
+}
+
+// copyInTheWayFindings are Can it run's side of inTheWayWarnings: for the current list,
+// each Mod RimArcho would link whose packageId a plain Mods/ folder holds, a warning whose
+// first suggestion moves the folder into the lock library when it can. A pair already in
+// Mods/ (RimArcho's link beside the folder) is pkg.duplicate-mods instead.
+func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*finding.Finding {
+	dups := deployDuplicates(st, deployWant(st), copies)
+	if len(dups) == 0 {
+		return nil
+	}
+	linked := map[string]bool{}
+	for _, c := range copies {
+		if c.By == CopyDeploy {
+			linked[c.PackageID] = true
+		}
+	}
+	var out []*finding.Finding
+	seen := map[string]bool{}
+	for _, m := range a.planMoves(st, copies, dups) {
+		pkg := strings.ToLower(m.Want.PackageID)
+		if linked[pkg] || seen[pkg+"|"+m.Copy.Name] {
+			continue
+		}
+		seen[pkg+"|"+m.Copy.Name] = true
+		f := &finding.Finding{Code: CodeCopyInTheWay, Severity: finding.Warning, Key: pkg, Layer: "decl", Confidence: finding.Certain,
+			Subjects: []string{finding.Inst(m.Want.ID)},
+			Claim:    fmt.Sprintf("Mods/%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads Mods/%s", m.Copy.Name, m.Want.DisplayName(), m.Copy.Name),
+			Evidence: []finding.Evidence{{Source: finding.Inferred, Text: "Mods/" + m.Copy.Name + " (a folder)"}}}
+		if m.Copy.Mod != nil {
+			f.Subjects = append(f.Subjects, finding.Inst(m.Copy.Mod.ID))
+		}
+		if m.Why == "" && m.Copy.Mod != nil {
+			f.Suggestions = []string{"archo library move-to-locked " + finding.Inst(m.Copy.Mod.ID)}
+		} else if m.Why != "" {
+			f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Inferred, Text: "it stays: " + m.Why})
+		}
+		out = append(out, f)
+	}
+	return out
+}
+
+// IgnoredLinks are the game link findings the player ignored in the current Game Config,
+// by code|path key: Can it run leaves them out of its links item.
+func (a *App) IgnoredLinks() map[string]bool {
+	out := map[string]bool{}
+	e, err := a.Env()
+	if err != nil || e == nil {
+		return out
+	}
+	ignores, err := a.Store.Ignores(e.ID)
+	if err != nil {
+		return out
+	}
+	for _, g := range ignores {
+		if strings.HasPrefix(g.Code, "mods.link-") && g.LineageID == "" {
+			out[g.Code+"|"+g.Key] = true
+		}
+	}
+	return out
+}
+
+// brokenLinkWarnings are the broken _Archo_env_ links and the gone list Mods a write went
+// past (planLinks), as the link check words and keys them, so Can it run's ignore of one
+// silences it here too.
+func (a *App) brokenLinkWarnings(st *LoadoutState) []Warning {
+	if len(st.envBroken) == 0 && len(st.gone) == 0 {
+		return nil
+	}
+	broken := map[string]bool{}
+	for _, l := range st.envBroken {
+		broken[strings.ToLower(filepath.Base(l.Path))] = true
+	}
+	for _, m := range st.gone {
+		broken[strings.ToLower(DeployName(m))] = true
+	}
+	var out []Warning
+	ws, err := a.unhealthyLinkWarnings(st.Ix)
+	said := map[string]bool{}
+	for _, w := range ws {
+		if len(w.Args) > 0 && broken[strings.ToLower(filepath.Base(w.Args[0]))] {
+			out = append(out, w)
+			said[strings.ToLower(filepath.Base(w.Args[0]))] = true
+		}
+	}
+	// a gone Mod with no broken link to say it: its own warning
+	var own []Warning
+	for _, m := range st.gone {
+		if said[strings.ToLower(DeployName(m))] {
+			continue
+		}
+		own = append(own, Warning{Code: CodeLinkDangling, Key: env.PathKey(filepath.Join(modsDir(st.Ix), DeployName(m))), Fix: "archo scan",
+			Kind: WarnGone, Args: []string{m.RealPath, m.DisplayName()}, risky: true, inst: m.ID,
+			Text: fmt.Sprintf("%s is gone: RimArcho links nothing for %s, and the game does not see it", m.RealPath, m.DisplayName())})
+	}
+	out = append(out, a.unignored(st.Ix.Env.ID, own)...)
+	if err == nil {
+		return out
+	}
+	for _, l := range st.envBroken { // the check failed: say it as planLinks saw it
+		what := "the Mod behind it"
+		if m := st.Ix.ByID[strings.TrimPrefix(strings.ToLower(filepath.Base(l.Path)), strings.ToLower(envLinkPrefix))]; m != nil {
+			what = m.DisplayName()
+		}
+		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what}, risky: true, inst: l.Instance,
+			Text: fmt.Sprintf("%s: %s; the game does not see %s", l.Path, l.Reason, what)})
+	}
+	return a.unignored(st.Ix.Env.ID, out)
+}
+
+// sameWarnings drops a warning whose code and key an earlier one has.
+func sameWarnings(ws []Warning) []Warning {
+	seen := map[string]bool{}
+	out := ws[:0:0]
+	for _, w := range ws {
+		k := w.Code + "|" + w.Key
+		if seen[k] {
+			continue
+		}
+		seen[k] = true
+		out = append(out, w)
+	}
+	return out
+}

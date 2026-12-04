@@ -45,6 +45,9 @@ type LaunchPlan struct {
 	// saves is the Saves folder the game will use; its newest save is copied when the game
 	// starts (12 §4.4).
 	saves string
+	// copyAlways: copy the newest save even when saves.launch_copy is off (a pack launched
+	// without DLC it needs, 10 §3: a save made then can be undone).
+	copyAlways bool
 }
 
 // Command renders the plan as a command line.
@@ -110,7 +113,8 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 			}
 		}()
 	}
-	if err := a.refuseUnhealthyLinks(modsDir(st.Ix)); err != nil {
+	linkWarn, err := a.unhealthyLinkWarnings(st.Ix)
+	if err != nil {
 		return nil, err
 	}
 	if e.UserDataRoot == "" {
@@ -126,6 +130,10 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	if err != nil {
 		return nil, err
 	}
+	r.Warnings = sameWarnings(append(linkWarn, r.Warnings...))
+	// A launch past a warning that may cost a save copies the newest save as the game starts,
+	// even with automatic copies off (12 §4.4).
+	p.copyAlways = launchRisks(r.Warnings, func(id string) bool { return st.List.Index(id) >= 0 })
 	r.Launch = p
 	if dryRun {
 		return r, nil
@@ -180,7 +188,7 @@ func (a *App) startGame(p *LaunchPlan) error {
 	}
 	// The newest save is copied alongside the start, never before it (12 §4.4): a copy
 	// that fails or is slow does not hold the game back.
-	a.startLaunchCopy(p.saves)
+	a.startLaunchCopy(p.saves, p.copyAlways)
 	launcher := a.Launcher
 	if launcher == nil {
 		launcher = ExecLauncher

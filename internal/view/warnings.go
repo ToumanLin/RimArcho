@@ -1,0 +1,56 @@
+package view
+
+import (
+	"github.com/ToumanLin/RimArcho/internal/app"
+)
+
+// WarningTexts says what a save or a launch went past (09 §2 "Warnings, not refusals") in
+// the interface language, one line each.
+func WarningTexts(ws []app.Warning) []string {
+	var out []string
+	for _, w := range ws {
+		out = append(out, warningText(w))
+	}
+	return out
+}
+
+func warningText(w app.Warning) string {
+	s := warningBase(w)
+	if w.SaveCopy {
+		s += "; " + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
+	}
+	return s
+}
+
+func warningBase(w app.Warning) string {
+	arg := func(i int) string {
+		if i < len(w.Args) {
+			return w.Args[i]
+		}
+		return ""
+	}
+	switch w.Kind {
+	case app.WarnInTheWay:
+		return Tf("%s holds another copy of %s: the game loads that folder, not the list's copy", arg(0), arg(1))
+	case app.WarnPackInTheWay:
+		return Tf("%s holds another version of %s: the game loads it, not pack %s's copy", arg(0), arg(1), arg(2))
+	case app.WarnLink:
+		return Tf("the link %s is broken: the game does not see %s", arg(0), arg(1))
+	case app.WarnGone:
+		return Tf("%s is gone: the game does not see %s", arg(0), arg(1))
+	case app.WarnPackUnloadable:
+		return Tf("the game would not load pack %s's copy of %s: the pack plays without it", arg(0), arg(1))
+	case app.WarnPackCheck:
+		switch arg(1) {
+		case "game":
+			return Tf("pack %s was built for %s and this game is %s: its Mods may not load, or may log errors", arg(0), arg(3), arg(4))
+		case "dlc":
+			if arg(2) != "" {
+				return Tf("pack %s needs DLC that is not installed (%s): the Mods that need it will not load", arg(0), arg(2))
+			}
+		case "mods":
+			return Tf("pack %s: a copy could not be verified (%s): the game may fail to load it", arg(0), arg(2))
+		}
+	}
+	return Humanize(nil, w.Text)
+}

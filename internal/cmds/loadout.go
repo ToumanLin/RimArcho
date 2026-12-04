@@ -495,6 +495,7 @@ func settingsKV(root *render.Node, cs []app.SettingsCarry, dryRun bool) {
 // writeBody is what save and launch write (09 §2, one preview for both dry runs): the file,
 // its version rewrite, the entries, the Mods/ links and the changes since the newest version.
 func writeBody(c *Ctx, root *render.Node, r *app.SaveResult) {
+	warningsKV(root, r.Warnings)
 	movedKV(root, r.Moved, r.DryRun)
 	root.KV("path", r.Path)
 	if r.Backup != "" {
@@ -867,6 +868,18 @@ func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	addLaunchChecks(c, root, r.State.Ix)
 	return d, nil
+}
+
+// warningsKV lists what a save or a launch went past (09 §2 "Warnings, not refusals"): it
+// went on anyway; each line says what may go wrong and, when there is one, the fix. No
+// --force exists or is needed; `archo problems ignore` on Can it run's item stops one.
+func warningsKV(root *render.Node, ws []app.Warning) {
+	for _, w := range ws {
+		n := root.KV("warning", w.Text)
+		if w.Fix != "" {
+			n.Add("fix: " + w.Fix)
+		}
+	}
 }
 
 // movedKV lists the Mods/ folders moved into the lock library first (--move-duplicates).

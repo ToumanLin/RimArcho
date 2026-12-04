@@ -82,8 +82,9 @@ func TestNeedsLinkRowsAndRepairPreview(t *testing.T) {
 	if row.Name != filepath.Base(path) || filepath.Base(row.Path) != filepath.Base(path) || row.Target != target || row.Reason != "目标不存在" || row.Action != "保留" {
 		t.Fatalf("row: %+v", row)
 	}
-	// the repair, then I: hide it until it changes (16 §2.4)
-	if len(item.Actions) != 2 || len(item.Actions[0].LinkGroups) != 1 || item.Actions[1].Kind != view.ActDismiss {
+	// the repair, then I: do not warn about it again (16 §2.4); a broken link is a warning
+	// the launch goes past (09 §2)
+	if len(item.Actions) != 2 || len(item.Actions[0].LinkGroups) != 1 || item.Actions[1].Kind != view.ActIgnore || item.Section != view.SectionBefore {
 		t.Fatal("no structured repair preview")
 	}
 	preview := item.Actions[0].LinkGroups[0].Rows[0]
