@@ -105,6 +105,7 @@ function panelContext(read) {
     copyablePath: (node, path) => { node.title = path; node.dataset.path = path; },
     open: (kind, title, build) => { root = el('div'); const state = { kind, title }; context.S.popup = state; build(root, state); },
     close: () => { context.S.popup = null; }, say: () => assert.fail('unexpected error'), errText: String,
+    closeThen: (fn) => { context.S.popup = null; return Promise.resolve(fn()); }, // popups.js: close, then the action
     run: (action) => { assert.equal(context.S.popup, null, 'comparison closes before confirmation'); picked.push(action); },
   });
   runInContext(part(source('popups'), 'export async function identity(', '// choose offers').replace('export ', ''), context);
