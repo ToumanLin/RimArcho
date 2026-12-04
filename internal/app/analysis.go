@@ -514,26 +514,13 @@ func memLimitMB() int {
 	return int(l >> 20)
 }
 
-// BackgroundWorkers is how many threads an automatic check uses on a computer with
-// threads logical processors (16 §8.9): two while a game runs, else a quarter of them,
-// at least two and at most four.
-func BackgroundWorkers(threads int, gameRunning bool) int {
-	if gameRunning {
-		return 2
-	}
-	return max(2, min(4, threads/4))
-}
-
 // SetAnalyzeBackground makes this process an automatic check's (`analyze --background`,
-// 16 §8.9): below normal priority with EcoQoS on Windows (nice 10 elsewhere), at most
-// BackgroundWorkers threads for Go. Its file readers mostly wait for the system to open a
-// file (AnalyzeReaders); beside a running game they are two per thread. The result is the
-// same; it only takes longer while it stays out of the way of the game and the window.
+// 16 §8.9): background work (SetBackground) whose parsing workers are its threads. Its
+// file readers mostly wait for the system to open a file (AnalyzeReaders); beside a
+// running game they are two per thread. The result is the same; it only takes longer
+// while it stays out of the way of the game and the window.
 func (a *App) SetAnalyzeBackground() {
-	lowerPriority()
-	game := a.anyGameRunning()
-	n := BackgroundWorkers(runtime.NumCPU(), game)
-	runtime.GOMAXPROCS(n)
+	n, game := a.SetBackground()
 	a.AnalyzeWorkers = n
 	if game {
 		// beside a running game: opening files costs the antivirus's CPU too

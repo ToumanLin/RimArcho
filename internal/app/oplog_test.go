@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,13 +15,15 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
+// opRows are the operation log's rows of file actions: not the scans, which the fixtures run
+// and which change no file (13 §1.3 `scan`).
 func opRows(t *testing.T, e *testkit.Env) []oplog.Row {
 	t.Helper()
 	rows, err := e.App.Operations(oplog.Query{})
 	if err != nil {
 		t.Fatal(err)
 	}
-	return rows
+	return slices.DeleteFunc(rows, func(r oplog.Row) bool { return r.Op == oplog.Scan })
 }
 
 func findOp(rows []oplog.Row, op, result string) *oplog.Row {

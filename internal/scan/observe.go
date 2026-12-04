@@ -98,6 +98,14 @@ type Options struct {
 	// cased paths relative to it), left out of the fingerprint.
 	Generated func(realDir string) map[string]bool
 	Workers   int // per-source concurrency; default fsscan.Workers(source root)
+	// Readers, when above zero, caps the mod folders read at once across all sources: a
+	// background scan's few threads (04 §1.6). Goroutines blocked in a file system call do
+	// not count against GOMAXPROCS, so the per-source pools alone do not bound the CPU the
+	// system spends opening files.
+	Readers int
+	// Reuse, when set, may hand over what the last scan stored for a location: the caller
+	// knows the folder has not changed since (04 §1.6), so nothing in it is read.
+	Reuse func(loc Location) (Kept, bool)
 	// Progress is called once before reading (0, total) and after each mod folder is read,
 	// from the reading goroutines; it must be cheap and safe for concurrent use.
 	Progress func(done, total int)
@@ -263,11 +271,18 @@ func readObservations(sources []*source.Source, obs []*Observation, o Options) {
 		o.Progress(0, total)
 		report = func() { o.Progress(int(read.Add(1)), total) }
 	}
+	var gate chan struct{}
+	if o.Readers > 0 {
+		gate = make(chan struct{}, o.Readers)
+	}
 	var wg sync.WaitGroup
 	for id, list := range bySource {
 		workers := o.Workers
 		if workers <= 0 {
 			workers = fsscan.Workers(sources[sourceIndex(sources, id)].Root)
+		}
+		if o.Readers > 0 {
+			workers = min(workers, o.Readers)
 		}
 		wg.Add(1)
 		go func(list []*Observation, workers int) {
@@ -279,7 +294,13 @@ func readObservations(sources []*source.Source, obs []*Observation, o Options) {
 				go func() {
 					defer inner.Done()
 					for ob := range jobs {
+						if gate != nil {
+							gate <- struct{}{}
+						}
 						observe(ob, o)
+						if gate != nil {
+							<-gate
+						}
 						report()
 					}
 				}()
@@ -303,14 +324,26 @@ func sourceIndex(sources []*source.Source, id string) int {
 	return len(sources)
 }
 
+// Kept is what a scan stored for a Mod folder and a later scan takes over unread
+// (Options.Reuse): its fingerprint (Files released), declaration, origin marker and git head.
+type Kept struct {
+	FP      Fingerprint
+	Decl    Decl
+	Origin  *Origin
+	GitHead string
+}
+
 func observe(ob *Observation, o Options) {
+	if o.Reuse != nil {
+		if k, ok := o.Reuse(ob.Loc); ok {
+			ob.Decl, ob.FP, ob.Origin, ob.GitHead = k.Decl, k.FP, k.Origin, k.GitHead
+			ob.WorkshopID = workshopIDOf(ob)
+			return
+		}
+	}
 	dir := ob.Loc.Path
 	ob.Decl = readDecl(dir, ob.Loc.Kind == source.Official, ob.Loc.Kind == source.Workshop)
-	if ob.Loc.Kind.WorkshopLike() {
-		ob.WorkshopID = ob.Loc.Rel
-	} else {
-		ob.WorkshopID = ob.Decl.PublishedFileID
-	}
+	ob.WorkshopID = workshopIDOf(ob)
 	var prev map[string]File
 	if o.PrevFiles != nil {
 		prev = o.PrevFiles(ob.Loc)
@@ -332,6 +365,14 @@ func observe(ob *Observation, o Options) {
 		}
 	}
 	ob.GitHead = gitHead(dir)
+}
+
+// workshopIDOf is the folder name for Workshop-type sources, else PublishedFileId.txt.
+func workshopIDOf(ob *Observation) string {
+	if ob.Loc.Kind.WorkshopLike() {
+		return ob.Loc.Rel
+	}
+	return ob.Decl.PublishedFileID
 }
 
 // gitHead returns the commit at HEAD if dir is a git work tree, else "".

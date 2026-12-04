@@ -22,7 +22,9 @@ func init() {
 	register(&Command{Name: "scan", Summary: "scan sources and reconcile identities", MaxArgs: 0,
 		Flags: []Flag{{Name: "full", Help: "re-hash every semantic file"},
 			{Name: "game-only", Help: "only the game's own Data/ and Mods/, not the shared mod folders"},
-			{Name: "progress", Help: "progress lines on stderr: mod folders read, then saving"}}, Run: scanCmd})
+			{Name: "progress", Help: "progress lines on stderr: mod folders read, then saving"},
+			{Name: "background", Help: "a rescan the player did not start: below normal priority, a few threads, only the Mod folders that changed"},
+			{Name: "why", Value: "<trigger>", Help: "why it runs, for the operation log (default: by hand)"}}, Run: scanCmd})
 	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd})
 	register(&Command{Name: "list", Summary: "list mods", MaxArgs: 0,
 		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> or words"},
@@ -55,13 +57,21 @@ func eventSummary(counts map[string]int) string {
 }
 
 func scanCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if a.Bool("background") {
+		c.App.SetBackground() // a rescan the player did not start (04 §1.6)
+	}
 	// Archo Monitor (19 §6) is installed first, so this one scan reads its folder too; a
 	// Monitor-only rescan after it reports through App.ScanProgress.
 	progress := scanProgress(a.Bool("progress"))
 	old := c.App.ScanProgress
 	c.App.ScanProgress = progress
 	defer func() { c.App.ScanProgress = old }()
-	r, m, err := c.App.ScanWithMonitor(app.ScanOptions{Full: a.Bool("full"), GameOnly: a.Bool("game-only"), Progress: progress})
+	why := a.Str("why")
+	if why == "" {
+		why = "by hand"
+	}
+	r, m, err := c.App.ScanWithMonitor(app.ScanOptions{Full: a.Bool("full"), GameOnly: a.Bool("game-only"), Progress: progress,
+		Unchanged: a.Bool("background"), Trigger: why})
 	if err != nil {
 		return nil, err
 	}

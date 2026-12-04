@@ -3,6 +3,7 @@ package app
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -33,11 +34,7 @@ func folderPrint(s *source.Source) string {
 	}
 	lines := make([]string, 0, len(des)+1)
 	for _, de := range des {
-		var mt int64
-		if fi, err := de.Info(); err == nil {
-			mt = fi.ModTime().UnixNano()
-		}
-		lines = append(lines, fmt.Sprintf("%s\x00%d", strings.ToLower(de.Name()), mt))
+		lines = append(lines, fmt.Sprintf("%s\x00%d", strings.ToLower(de.Name()), entryTime(s.Root, de)))
 	}
 	sort.Strings(lines)
 	if s.Kind.WorkshopLike() {
@@ -153,4 +150,227 @@ func (a *App) WorkshopPending() map[string]bool {
 func workshopDownloads(contentRoot string) string {
 	root := filepath.Clean(contentRoot)
 	return filepath.Join(filepath.Dir(filepath.Dir(root)), "downloads", filepath.Base(root))
+}
+
+func folderEntriesKey(sourceID string) string { return "folderentries:" + sourceID }
+
+// folderEntriesVersion is stored with each record (the key folderEntriesVersionKey). A
+// record of another version counts as none, so the next rescan reads every folder: raise it
+// whenever what a scan keeps for an unchanged folder would come out differently, such as
+// when scan.ReadDecl or the fingerprint changes (scan.ScanVersion), or the signature below.
+var folderEntriesVersion = fmt.Sprintf("%d.%d", scan.ScanVersion, 1)
+
+// folderEntriesVersionKey holds the version in a record; no folder name starts with NUL.
+const folderEntriesVersionKey = "\x00version"
+
+// folderEntries is a signature of each direct subfolder of a source (lower-cased name →
+// signature, folderSig). Steam rewrites a Workshop item's manifest entry when it updates a
+// Mod, so an automatic rescan reads only the folders whose signature differs from the last
+// scan's (04 §1.6). A change deep inside a local Mod that leaves the signature alone is not
+// seen: R rescans everything.
+func folderEntries(s *source.Source) map[string]string {
+	des, err := os.ReadDir(s.Root)
+	if err != nil {
+		return nil
+	}
+	acf := sourceACF(s)
+	out := make(map[string]string, len(des))
+	for _, de := range des {
+		out[strings.ToLower(de.Name())] = folderSig(s.Root, de, acf)
+	}
+	return out
+}
+
+// sourceACF is a Workshop-type source's Steam manifest (nil for others or when unreadable).
+func sourceACF(s *source.Source) *scan.ACF {
+	if s.Kind.WorkshopLike() {
+		return scan.ReadACF(s.Root)
+	}
+	return nil
+}
+
+// folderSig is one folder's signature: its own time; the size and time of About/About.xml,
+// About/PublishedFileId.txt and LoadFolders.xml (the files a Mod's declaration is read
+// from, 04 §1.3); and, with a manifest, its item there (size, time updated, manifest,
+// subscribed).
+func folderSig(root string, de os.DirEntry, acf *scan.ACF) string {
+	mt := entryTime(root, de)
+	var b strings.Builder
+	fmt.Fprintf(&b, "%d", mt)
+	for _, rel := range []string{"About/About.xml", "About/PublishedFileId.txt", "LoadFolders.xml"} {
+		if fi, err := os.Stat(filepath.Join(root, de.Name(), filepath.FromSlash(rel))); err == nil {
+			fmt.Fprintf(&b, "|%d:%d", fi.Size(), fi.ModTime().UnixNano())
+		} else {
+			b.WriteString("|-")
+		}
+	}
+	if acf != nil {
+		if it := acf.Items[de.Name()]; it != nil {
+			fmt.Fprintf(&b, "|%s|%d|%d|%v", it.Manifest, it.TimeUpdated, it.Size, it.Subscribed)
+		}
+	}
+	return b.String()
+}
+
+// storedFolderEntries is what the last scan recorded for a source (nil: none yet, or a
+// record of another folderEntriesVersion).
+func (a *App) storedFolderEntries(sourceID string) map[string]string {
+	raw := a.Store.Meta(folderEntriesKey(sourceID))
+	if raw == "" {
+		return nil
+	}
+	var m map[string]string
+	if json.Unmarshal([]byte(raw), &m) != nil || m[folderEntriesVersionKey] != folderEntriesVersion {
+		return nil
+	}
+	delete(m, folderEntriesVersionKey)
+	return m
+}
+
+// recordFolderEntries stores the folder signatures a scan started from.
+func (a *App) recordFolderEntries(entries map[string]map[string]string) {
+	for id, m := range entries {
+		if m == nil {
+			continue
+		}
+		rec := make(map[string]string, len(m)+1)
+		for k, v := range m {
+			rec[k] = v
+		}
+		rec[folderEntriesVersionKey] = folderEntriesVersion
+		if b, err := json.Marshal(rec); err == nil {
+			a.Store.SetMeta(folderEntriesKey(id), string(b))
+		}
+	}
+}
+
+// changedFolders lists the folder names whose signature differs between two records:
+// added, removed or changed, sorted. RimArcho's own links (`_Archo_`, `!ArchoPack_`) are
+// left out: they are not Mods (09 §3).
+func changedFolders(before, now map[string]string) []string {
+	var out []string
+	add := func(k string) {
+		if !ownLinkName(k) {
+			out = append(out, k)
+		}
+	}
+	for k, v := range now {
+		if b, ok := before[k]; !ok || b != v {
+			add(k)
+		}
+	}
+	for k := range before {
+		if _, ok := now[k]; !ok {
+			add(k)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+// ownLinkName reports whether a (lower-cased) folder name is one of RimArcho's links.
+func ownLinkName(name string) bool {
+	return strings.HasPrefix(name, strings.ToLower(source.DeployLinkPrefix)) || strings.HasPrefix(name, strings.ToLower(source.PackLinkPrefix))
+}
+
+// entryTime is a direct entry's modification time, read from the entry itself (Lstat): on
+// Windows the time a folder listing reports comes from the parent's index, which NTFS
+// updates lazily, so a folder whose files changed showed a new time only after something
+// opened it, such as the scan reading it, and the next check saw a change again.
+func entryTime(root string, de os.DirEntry) int64 {
+	if fi, err := os.Lstat(filepath.Join(root, de.Name())); err == nil {
+		return fi.ModTime().UnixNano()
+	}
+	if fi, err := de.Info(); err == nil {
+		return fi.ModTime().UnixNano()
+	}
+	return 0
+}
+
+// listing is a folder's direct entries: lower-cased name → modification time.
+func listing(dir string) map[string]int64 {
+	des, err := os.ReadDir(dir)
+	if err != nil {
+		return nil
+	}
+	out := make(map[string]int64, len(des))
+	for _, de := range des {
+		out[strings.ToLower(de.Name())] = entryTime(dir, de)
+	}
+	return out
+}
+
+// ownWrite is called before RimArcho itself adds or removes the folders names in dir (its
+// `_Archo_` links in a game's Mods, 09 §3); the function it returns is called after. When
+// dir is a Mod folder of the current environment that matched the last scan before the
+// write, and the write changed nothing in it but those names, the folder's new print is
+// recorded, and of its signatures only those of names: RimArcho's own write is not an outside
+// change, and the window does not rescan for it (04 §1.6). Anything else keeps the old record
+// (an outside change before the write, another tool's folder added meanwhile), so its rescan
+// still comes, and every other folder keeps the signature the last scan read it with.
+func (a *App) ownWrite(dir string, names []string) func() {
+	if a.Store == nil || len(names) == 0 {
+		return func() {}
+	}
+	e, err := a.Env()
+	if err != nil || e == nil {
+		return func() {}
+	}
+	srcs, err := a.watchedSources(e)
+	if err != nil {
+		return func() {}
+	}
+	touched := map[string]bool{}
+	for _, n := range names {
+		touched[strings.ToLower(n)] = true
+	}
+	type mine struct {
+		s      *source.Source
+		before map[string]int64
+	}
+	var ms []mine
+	for _, s := range srcs {
+		if samePath(s.Root, dir) && a.Store.Meta(folderPrintKey(s.ID)) == folderPrint(s) {
+			ms = append(ms, mine{s, listing(s.Root)})
+		}
+	}
+	return func() {
+		for _, m := range ms {
+			after := listing(m.s.Root)
+			if !onlyNames(m.before, after, touched) {
+				continue // something else changed too: the rescan reads it
+			}
+			a.Store.SetMeta(folderPrintKey(m.s.ID), folderPrint(m.s))
+			stored := a.storedFolderEntries(m.s.ID)
+			if stored == nil {
+				continue
+			}
+			des, _ := os.ReadDir(m.s.Root)
+			acf := sourceACF(m.s)
+			for n := range touched {
+				delete(stored, n)
+			}
+			for _, de := range des {
+				if n := strings.ToLower(de.Name()); touched[n] {
+					stored[n] = folderSig(m.s.Root, de, acf)
+				}
+			}
+			a.recordFolderEntries(map[string]map[string]string{m.s.ID: stored})
+		}
+	}
+}
+
+// onlyNames reports whether two listings differ only in the names of touched.
+func onlyNames(before, after map[string]int64, touched map[string]bool) bool {
+	for n, t := range after {
+		if bt, ok := before[n]; (!ok || bt != t) && !touched[n] {
+			return false
+		}
+	}
+	for n := range before {
+		if _, ok := after[n]; !ok && !touched[n] {
+			return false
+		}
+	}
+	return true
 }

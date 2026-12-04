@@ -22,6 +22,7 @@
 | GUI: a single interaction, including the call and redraw | ≤ 50 ms |
 | GUI: launch background (§2.3, §2.14) | No change in Go idle memory |
 | GUI: process-tree CPU at rest, no work running, window visible, over 20 seconds | ≤ 2% of one core |
+| Background work: rescans and checks the player did not start (§8.9; 04 §1.6) | Never every core: below normal priority (EcoQoS on Windows; nice 10 and the lowest best-effort I/O priority on Linux), at most half the processor's threads and at most four (two while a RimWorld process runs), a scan reading no more Mod folders at once (`app.SetBackground`, `app.BackgroundWorkers`); a rescan reads only the Mod folders that changed (04 §1.6) and never follows RimArcho's own links |
 | Mod check, repeated, of a 720-Mod list on the reference desktop (18 §2), check and save | ≤ 4 seconds and ≤ 10 seconds of CPU; automatic (two to four threads, §8.9) ≤ 6 seconds and ≤ 8 seconds of CPU; the first check ≤ 15 seconds |
 
 - The GUI's 80 MB target covers only the Go process, because WebView2 cannot fit within it; the total has its own target. The TUI figure excludes the player's terminal process (§9.2).
