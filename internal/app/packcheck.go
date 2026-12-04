@@ -253,7 +253,7 @@ func (a *App) IgnorePackCheck(pack string) (int, error) {
 	// ignored on Can it run, for every launch, not here.
 	if r, err := a.launchPackWith(nil, pack, true, false); err == nil && r != nil {
 		for _, w := range r.Warnings {
-			if w.Kind == WarnLink {
+			if linkKind(w.Kind) {
 				continue
 			}
 			if !slices.ContainsFunc(rows, func(g *store.Ignore) bool { return g.Code == w.Code && g.Key == w.Key }) {

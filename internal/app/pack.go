@@ -987,11 +987,15 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	// plays in its own userdata, and the player decides (10 §3).
 	full := a.CheckPack(p, e, nil)
 	check := a.PackCheckUnignored(name, full)
-	warn, err := a.unhealthyLinkWarnings(st.Ix)
+	// Broken links out of Mods/ first: the game would not start with them (09 §3).
+	cleared, err := a.clearBrokenLinks(st.Ix, dryRun)
 	if err != nil {
 		return nil, err
 	}
-	warn = append(warn, packCheckWarnings(name, check)...)
+	if err := cleared.refusal(); err != nil {
+		return nil, err
+	}
+	warn := packCheckWarnings(name, check)
 	mods := modsDir(st.Ix)
 	if mods == "" {
 		return nil, fmt.Errorf("%w: the Game Config has no Mods/ folder", ErrLaunchBlocked)
@@ -999,7 +1003,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	dir := a.packPath(name)
 	r := &PackLaunch{Pack: p, Check: check, UserData: filepath.Join(dir, "userdata"), DryRun: dryRun}
 	defer func() {
-		r.Warnings = a.unignored(e.ID, append(warn, r.Warnings...))
+		r.Warnings = append(cleared.Warnings, a.unignored(e.ID, append(warn, r.Warnings...))...)
 		if r.Plan != nil { // the launch was planned: say which warnings make it copy the save
 			launchRisks(r.Warnings, nil)
 		}

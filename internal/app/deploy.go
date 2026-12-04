@@ -99,9 +99,9 @@ func packageBase(p string) string {
 	return p
 }
 
-// envLinkHave marks the list's Mods a _Archo_env_ link serves. A broken one is left as it
-// is, with a warning that the game does not see that Mod (09 §3 "Warnings, not refusals"):
-// nothing is linked in its place; archo links repair is the way out.
+// envLinkHave marks the list's Mods a _Archo_env_ link serves. A broken one links nothing in
+// its place, with a warning that the game does not see that Mod (09 §3): one whose target is
+// gone was taken out of Mods/ before this (clearBrokenLinks) unless this is a dry run.
 func envLinkHave(st *LoadoutState, mods, name string, want map[string]*store.Mod, have map[string]bool) {
 	path := filepath.Join(mods, name)
 	l, err := source.ReadLink(path)

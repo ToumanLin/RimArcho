@@ -188,19 +188,19 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 			c.o.Ticks = testRunSaveTicks
 		}
 	}
-	links, err := a.CheckGameLinks(modsDir(st.Ix))
+	// Only an unfinished operation in RimArcho's own link record stops a run. A link whose
+	// target is gone is taken out of Mods/ first, ignored or not, as the game would not start
+	// with it (09 §3); the report lists it, and an unreadable one unless the player ignored it.
+	cleared, err := a.clearBrokenLinks(st.Ix, false)
 	if err != nil {
 		return nil, err
 	}
-	// Only an unfinished operation in RimArcho's own link record stops a run; other broken
-	// links are listed and the run goes on without their Mods (09 §2 "Warnings, not
-	// refusals"), unless the player ignored them.
+	if l := cleared.Recovery; l != nil {
+		return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
+	}
 	ignored := a.IgnoredLinks()
-	for _, l := range links {
-		if l.Code == CodeLinkRecovery {
-			return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
-		}
-		if !ignored[l.Code+"|"+env.PathKey(l.Path)] && !a.droppedPackLink(l) {
+	for _, l := range cleared.Out {
+		if (l.Action != "keep" || !ignored[l.Code+"|"+env.PathKey(l.Path)]) && !a.droppedPackLink(l) {
 			c.links = append(c.links, l)
 		}
 	}

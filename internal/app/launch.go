@@ -113,10 +113,6 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 			}
 		}()
 	}
-	linkWarn, err := a.unhealthyLinkWarnings(st.Ix)
-	if err != nil {
-		return nil, err
-	}
 	if e.UserDataRoot == "" {
 		return nil, errors.New("the Game Config has no user data directory; set one with archo env set --user-data <dir>")
 	}
@@ -130,7 +126,7 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	if err != nil {
 		return nil, err
 	}
-	r.Warnings = sameWarnings(append(linkWarn, r.Warnings...))
+	r.Warnings = sameWarnings(r.Warnings)
 	// A launch past a warning that may cost a save copies the newest save as the game starts,
 	// even with automatic copies off (12 §4.4).
 	p.copyAlways = launchRisks(r.Warnings, func(id string) bool { return st.List.Index(id) >= 0 })
