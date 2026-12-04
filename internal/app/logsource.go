@@ -133,7 +133,7 @@ func (a *App) logSource(st *LoadoutState, path string, mod time.Time) *RunSource
 	if root := logGameRoot(path); root != "" && src.EnvID != "" {
 		if es, err := a.Store.Envs(); err == nil {
 			for _, e := range es {
-				if e.ID == src.EnvID && env.PathKey(root) != env.PathKey(e.GameRoot) {
+				if e.ID == src.EnvID && !sameGameRoot(root, e.GameRoot) {
 					return &RunSource{Unknown: true}
 				}
 			}

@@ -1,12 +1,14 @@
 package app_test
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -90,6 +92,21 @@ func TestInstallLocalModCreatesModsFolder(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(mods, "Colony Tweaks", "About", "About.xml")); err != nil {
 		t.Fatal("the Mod is not in the new Mods folder:", err)
 	}
+
+	// Without the game folder neither the dry run nor the install promises or makes Mods/.
+	gone := e.Game + "-gone"
+	if err := os.Rename(e.Game, gone); err != nil {
+		t.Fatal(err)
+	}
+	defer os.Rename(gone, e.Game)
+	for _, dry := range []bool{true, false} {
+		if _, err := e.App.InstallLocalMod(src, dry); err == nil || !strings.Contains(err.Error(), "game folder") {
+			t.Fatalf("dry=%v without a game folder: %v", dry, err)
+		}
+	}
+	if _, err := os.Stat(e.Game); !os.IsNotExist(err) {
+		t.Fatal("the game folder was created")
+	}
 }
 
 // 04 §1.6: Steam updates the game (1.6 to 1.7 on 2026-12-03) without any Mod folder changing.
@@ -162,5 +179,76 @@ func TestWaylithLogOwnerFromCommandLine(t *testing.T) {
 	writeLogAt(t, e, log, header(e.Game), e.Now())
 	if err := e.App.CheckLogOwner(st, log); err != nil {
 		t.Fatalf("its own log: %v", err)
+	}
+
+	// The other game reached through a junction is still that game.
+	alias := filepath.Join(e.Root, "alias17")
+	e.Junction(alias, other)
+	writeLogAt(t, e, log, header(alias), e.Now())
+	if err := e.App.CheckLogOwner(st, log); err == nil || !strings.Contains(err.Error(), "copy17") {
+		t.Fatalf("a junction to the other game: %v", err)
+	}
+	// A folder no Game Config has (the game moved since): the newest 1.7 launch decides.
+	copy17, _ := e.App.Store.EnvByName("copy17")
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: copy17.ID, Started: e.Now().Add(-10 * time.Minute), Method: "direct"}); err != nil {
+		t.Fatal(err)
+	}
+	writeLogAt(t, e, log, header(filepath.Join(e.Root, "moved")), e.Now())
+	if err := e.App.CheckLogOwner(st, log); err == nil || !strings.Contains(err.Error(), "copy17") {
+		t.Fatalf("an unregistered folder after the other game's launch: %v", err)
+	}
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: main.ID, Started: e.Now().Add(-5 * time.Minute), Method: "direct"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.App.CheckLogOwner(st, log); err != nil {
+		t.Fatalf("an unregistered folder after this game's launch: %v", err)
+	}
+}
+
+// 20 §2, §3, 09 §3: a test run and a probe run on a game without Mods/ (1.7) create it to
+// link the plan's linked Mods and the probe, instead of reporting them missing.
+func TestTestRunCreatesMissingModsFolder(t *testing.T) {
+	t.Parallel()
+	e := testRunEnv(t)
+	e.WriteMod(filepath.Join(e.SteamCMD, "1002"), testkit.Sample("test.cmd", "CmdOnly"))
+	e.MustRun("scan")
+	e.MustRun("enable", "pkg:test.cmd")
+	mods := filepath.Join(e.Game, "Mods")
+	if err := os.RemoveAll(mods); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("scan")
+	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: 5 * time.Second, Settle: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Missing) != 0 || len(r.Linked) != 1 {
+		t.Fatalf("missing %+v, linked %v", r.Missing, r.Linked)
+	}
+	if fi, err := os.Stat(mods); err != nil || !fi.IsDir() {
+		t.Fatalf("Mods/ not created: %v", err)
+	}
+}
+
+func TestProbeRunCreatesMissingModsFolder(t *testing.T) {
+	t.Parallel()
+	e := testRunEnv(t)
+	probe := filepath.Join(e.Root, "work", "probe")
+	e.WriteMod(probe, testkit.Mod{PackageID: "Probe.Scenario", Name: "Probe", Author: "probe"})
+	mods := filepath.Join(e.Game, "Mods")
+	if err := os.RemoveAll(mods); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("scan")
+	e.App.TestGameStart = fakeTestGame(t, "probe", probeLog)
+	r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Probe: probe, Timeout: 5 * time.Second, Settle: time.Millisecond})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Probe == nil || r.Probe.Outcome == "none" {
+		t.Fatalf("probe report %+v", r.Probe)
+	}
+	if fi, err := os.Stat(mods); err != nil || !fi.IsDir() {
+		t.Fatalf("Mods/ not created: %v", err)
 	}
 }

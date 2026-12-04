@@ -132,6 +132,11 @@ func (a *App) checkProbe(st *LoadoutState, o TestRunOptions) (*probeSetup, error
 		}
 	}
 	mods := modsDir(st.Ix)
+	if mods != "" {
+		if err := EnsureModsDir(mods); err != nil { // 1.7 ships no Mods/ (09 §3)
+			return nil, fmt.Errorf("test run: %v", err)
+		}
+	}
 	if fi, err := os.Stat(mods); mods == "" || err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("test run: the game has no Mods/ folder to link the probe into")
 	}

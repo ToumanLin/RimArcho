@@ -148,7 +148,9 @@ func (s *API) OpenModsFolder() error {
 	}
 	dir := filepath.Join(ix.Env.GameRoot, "Mods")
 	if ix.Env.GameRoot != "" {
-		app.EnsureModsDir(dir) // 1.7 ships no Mods/ (09 §3)
+		if err := app.EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
+			return err
+		}
 	}
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
 		return errors.New(view.T("the folder is not there"))

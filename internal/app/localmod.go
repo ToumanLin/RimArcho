@@ -30,14 +30,14 @@ func (a *App) InstallLocalMod(from string, dryRun bool) (*SubscribeOp, error) {
 	if dir == "" {
 		return nil, fmt.Errorf("the Game Config has no Mods folder")
 	}
-	if !dryRun {
-		if err := EnsureModsDir(dir); err != nil { // 1.7 ships no Mods/ (09 §3)
-			return nil, err
-		}
-	}
+	// 1.7 ships no Mods/ (09 §3): the install creates it, only inside an existing game folder.
 	fi, err := os.Stat(dir)
-	willCreate := dryRun && os.IsNotExist(err) // the install itself creates Mods/
-	if !willCreate && (err != nil || !fi.IsDir()) {
+	create := os.IsNotExist(err)
+	if create {
+		if gi, gerr := os.Stat(filepath.Dir(dir)); gerr != nil || !gi.IsDir() {
+			return nil, fmt.Errorf("cannot create %s: the game folder %s is not there", dir, filepath.Dir(dir))
+		}
+	} else if err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("the Mods folder is not there: %s", dir)
 	}
 	var name string
@@ -58,6 +58,17 @@ func (a *App) InstallLocalMod(from string, dryRun bool) (*SubscribeOp, error) {
 	if dryRun {
 		return op, nil
 	}
+	if create {
+		if err := EnsureModsDir(dir); err != nil {
+			return nil, err
+		}
+	}
+	installed := false
+	defer func() {
+		if create && !installed {
+			os.Remove(dir) // the Mods/ this install made, still empty: nothing was installed
+		}
+	}()
 	tmp, err := os.MkdirTemp(dir, ".archo-tmp-")
 	if err != nil {
 		return nil, err
@@ -70,6 +81,7 @@ func (a *App) InstallLocalMod(from string, dryRun bool) (*SubscribeOp, error) {
 	if err := os.Rename(mod, target); err != nil {
 		return nil, err
 	}
+	installed = true
 	if _, err := a.Scan(false); err != nil {
 		return op, err
 	}
