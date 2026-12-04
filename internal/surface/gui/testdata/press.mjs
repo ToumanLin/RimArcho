@@ -49,7 +49,7 @@ class Button extends Node0 {
   matches(s) {
     if (s.startsWith("button")) return true;
     // OWN_PROGRESS: its own progress, or busy by its own handler
-    if (s.startsWith("[data-own-progress]")) return "ownProgress" in this.dataset || (this.attrs["aria-busy"] === "true" && !("pending" in this.dataset));
+    if (s.startsWith("[data-own-progress]")) return "ownProgress" in this.dataset || (this.attrs["aria-busy"] === "true" && !("pressWait" in this.dataset));
     return false;
   }
   querySelectorAll(s) { return s === "kbd" ? this.kids.filter((k) => k.tagName === "KBD") : []; }
@@ -84,7 +84,7 @@ test("pending: busy at once, the spinner and the status' … only after 180 ms, 
   const b = new Button("sort"); said.length = 0;
   const end = m.pending([b], "sorting…");
   assert.equal(b.getAttribute("aria-busy"), "true");
-  assert.ok("pending" in b.dataset, "repeats are blocked at once");
+  assert.ok("pressWait" in b.dataset, "repeats are blocked at once");
   await advance(179);
   assert.equal(b.mark(), "", "a fast reply shows nothing");
   assert.equal(said.length, 0);
@@ -95,7 +95,7 @@ test("pending: busy at once, the spinner and the status' … only after 180 ms, 
   end();
   assert.equal(b.getAttribute("aria-busy"), null);
   assert.equal(b.mark(), "");
-  assert.ok(!("pending" in b.dataset));
+  assert.ok(!("pressWait" in b.dataset));
   assert.deepEqual(said.at(-1), ["", ""], "its own … goes with the reply");
 });
 
@@ -266,4 +266,50 @@ test("a settings choice is its control's press; a filter or sort choice is not",
   };
   assert.equal(presses(true), 1, "a setting (data-confirm): its press");
   assert.equal(presses(false), 0, "a filter / sort choice: no press, no pending");
+});
+
+// 1.1.9 VM round V2: Settings' task buttons (community data "update now", database "back up")
+// did nothing: they kept their waiting words in data-pending, press.js's marker then, so the
+// window's repeat guard took every click. Each kind of Settings action, clicked through the
+// window's own capture listeners, reaches the service.
+test("every kind of Settings action, clicked, reaches the service", async () => {
+  const { sourceFunctions, Element } = await import("./dom.mjs");
+  if (!listeners.click) m.wirePress();
+  const calls = [];
+  const scope = {
+    el: (tag, cls = "", text) => new Element(tag, cls, text), keyCaps: (k) => new Element("kbd", "", k),
+    held: m.held, T: (s) => s, Tf: (s) => s, say() {}, errText: String,
+    pop: { confirm: (_t, _l, _g, go) => go() }, // the confirmation answered yes
+    api: { OpenURL: async (u) => calls.push(["open", u]), PickUpdateZip: async () => "C:/x/update.zip" },
+    ui: { importManagers: () => calls.push(["import-managers"]), go: (p) => calls.push(["go", p]) },
+    removeEnv: (n) => calls.push(["env remove", n]),
+  };
+  const f = sourceFunctions("screens.js", ["button", "renderSettingActions"], scope);
+  const run = (argv, value, _after, background) => { calls.push([argv.join(" "), !!background]); return Promise.resolve(); };
+  const actions = [
+    { label: "update now", argv: ["data", "update"], task: "data-update", pending: "updating…", confirm: "about 50 MB" },
+    { label: "back up", argv: ["db", "backup"], task: "db-backup", pending: "backing up…" },
+    { label: "compact", argv: ["db", "compact"], task: "db-compact", pending: "compacting…", confirm: "takes a moment" },
+    { label: "clear", argv: ["cache", "clear", "thumbs"] },
+    { label: "install from zip…", argv: ["update", "install", "{}"], pick: true, task: "self-update", pending: "installing…" },
+    { label: "open the page", url: "https://example.invalid/" },
+    { label: "import…", argv: ["import-managers"] },
+  ];
+  const right = new Element("div");
+  f.renderSettingActions(right, actions, run, {});
+  const buttons = right.children.filter((b) => b.tag === "button");
+  assert.equal(buttons.length, actions.length);
+  for (const b of buttons) {
+    let stopped = false;
+    const e = { target: b, preventDefault() {}, stopImmediatePropagation() { stopped = true; } };
+    for (const fn of listeners.click) fn(e);
+    assert.equal(stopped, false, `${b.textContent}: the window lets the click through`);
+    b.onclick({ stopPropagation() {} });
+    await flush(); await flush();
+    await advance(0);
+  }
+  await flush();
+  assert.deepEqual(calls.map((c) => c[0]), ["data update", "db backup", "db compact", "cache clear thumbs", "update install C:/x/update.zip", "open", "import-managers"]);
+  assert.deepEqual(calls.filter((c) => c[1] === true).map((c) => c[0]), ["data update", "db backup", "db compact", "update install C:/x/update.zip"], "the task ones go to the background queue");
+  await advance(2000);
 });

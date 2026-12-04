@@ -2291,7 +2291,7 @@ function markSettingTasks(tasks) {
   const active = new Set((tasks?.rows || []).filter(t => t.state === "queue" || t.state === "run").map(t => t.kind));
   for (const b of $("#screen").querySelectorAll("button[data-setting-task]")) {
     b.disabled = active.has(b.dataset.settingTask);
-    b.textContent = b.disabled ? b.dataset.pending : b.dataset.label;
+    b.textContent = b.disabled ? b.dataset.pendingLabel : b.dataset.label;
   }
 }
 
@@ -2565,7 +2565,7 @@ function renderSettingActions(right, actions, run, item) {
         if (a.confirm) pop.confirm(a.label, [a.confirm, path], a.label, go); else go();
       }), "", a.argv.join(" "));
       b.dataset.settingAction = a.argv.join(" ");
-      if (a.task) { b.dataset.settingTask = a.task; b.dataset.label = a.label; b.dataset.pending = a.pending; }
+      if (a.task) { b.dataset.settingTask = a.task; b.dataset.label = a.label; b.dataset.pendingLabel = a.pending; }
       right.append(b);
       continue;
     }
@@ -2641,7 +2641,7 @@ function renderSettingActions(right, actions, run, item) {
     if (a.task) {
       b.dataset.settingTask = a.task;
       b.dataset.label = a.label;
-      b.dataset.pending = a.pending;
+      b.dataset.pendingLabel = a.pending; // the words while its task runs (not press.js's marker)
     }
     right.append(b);
   }
