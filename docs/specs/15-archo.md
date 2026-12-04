@@ -1,6 +1,6 @@
 # 15 · Archo (built-in AI assistant)
 
-> Status: designed for 1.1. Implemented but **not in 1.1**: Archo Agent (§7), a separate download that runs in a console window of its own; 1.1 is built without it (hidden behind `buildinfo.Agent`, §7.0). Not implemented: the right panel, one-click tasks (§4.2), OCR (§5), per-task consent (§3.2) and confirmation inside RimArcho's tool layer (§2.3). External agents connect to `archo mcp` (14) as before.
+> Status: designed for 1.1. Implemented but **not in 1.1**: Archo Agent (§7), a separate download that runs in a console window of its own; 1.1 is built without it (hidden behind `buildinfo.Agent`, §7.0). Not implemented: the right panel, one-click tasks (§4.2), OCR (§5), per-task consent (§3.2) and confirmation inside RimArcho's tool layer (§2.3). External agents connect to `archo mcp` (14).
 > Basis: 00 (§2, §3.2, §4), 00a, 13, 14, 16.
 
 Archo is RimArcho's built-in AI assistant. Its image is the project icon, `internal/icon/portrait.svg`; at small sizes, the bow on the portrait serves as its mark (16 §7). Wherever the interface refers to the AI assistant, it uses this name and portrait, for example "Ask Archo to analyze this error". External agents (Claude Code, Codex, etc.) that connect through MCP keep their own names.

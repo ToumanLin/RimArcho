@@ -1,6 +1,6 @@
 # 01 · Scope and status
 
-> Status: 1.0.0 was released on 2026-11-02, 1.0.5 and 1.0.6 on 2026-11-07, 1.0.7 and 1.0.8 on 2026-11-08, 1.0.9 on 2026-11-10, 1.1.0 and 1.1.1 on 2026-11-23, 1.1.2 and 1.1.3 on 2026-11-24, 1.1.4 on 2026-11-25, 1.1.5 and 1.1.6 on 2026-11-27, 1.1.7 on 2026-11-28, 1.1.8 on 2026-12-02 (`CHANGELOG.md`). What each version includes and excludes, and what is still open.
+> Status: the latest release is 1.1.8 (`CHANGELOG.md` lists every release). What each version includes and excludes, and what is still open.
 > Basis: 00 (positioning, three questions, principles), 00a (architecture). Each feature's own specification governs its details.
 
 ## 1. Version scope
@@ -73,7 +73,7 @@ Listed by who can do what; status refers to the current code.
 ### 4.1 Open work
 
 - **1.1**: extracting the Defs a save references and mapping them back to the Mods that provide them (12 §1.4, §1.5); the content catalog (12 §2, draft); unused content and its page (12 §3, 16 §2.11); built-in Archo (15). Later versions: §1.
-- **Environments sharing a game installation** (03 §6, decided 2026-11-11): four phases, each ending green. 1) **Implemented:** split the store into game installation and environment, keeping IDs, with no visible change for existing players. 2) **Implemented at CLI/MCP/core level:** several environments per installation: add with copy or empty, same-installation switch without scan or link work, run and log attribution by user data folder, SteamCMD handoff per user data folder, test-run journals and compatible pack visibility. 3) **Implemented:** Game Config terminology, flat switchers, per-config creation/settings/removal, and RimCrow profile import. Legacy aliases have a one-time same-folder notice only (03 §6.5). 4) VM: where Player.log goes with `-savedatafolder` on 1.6 and 1.7, launches of two environments of one game, packs, test runs, the upgrade. Estimate and test list: research 2026-11-11_environments-share-a-game §9.
+- **Environments sharing a game installation** (03 §6): four phases, each ending green. 1) **Implemented:** split the store into game installation and environment, keeping IDs, with no visible change for existing players. 2) **Implemented at CLI/MCP/core level:** several environments per installation: add with copy or empty, same-installation switch without scan or link work, run and log attribution by user data folder, SteamCMD handoff per user data folder, test-run journals and compatible pack visibility. 3) **Implemented:** Game Config terminology, flat switchers, per-config creation/settings/removal, and RimCrow profile import. Legacy aliases have a one-time same-folder notice only (03 §6.5). 4) VM: where Player.log goes with `-savedatafolder` on 1.6 and 1.7, launches of two environments of one game, packs, test runs, the upgrade. Estimate and test list: research 2026-11-11_environments-share-a-game §9.
 - **Defects not yet fixed**: those found in the 1.0.1 VM round are listed under "Open items" in research 2026-11-05_release-1.0.1-vm-round. One needs a decision: a test run compares with the newest Player.log even when that log came from an unrelated, older list (20 §2); either compare only with a log of the same plan, or say how old the log is.
 - **Operation log, the rest of the writes** (13 §1.3): Mod settings writes, resets and copies; packs (build, update, remove, import); the lock library (move, lock, rename, unhide); environments, folders and plan removal; game and tool downloads, texture optimisation; Steam client updates of Workshop copies and the gradual replacement by Steam subscriptions; `config set` for keys that change files or network behaviour (keys only, never secrets).
 - **Workshop favorites** (11 §2.4): adding and removing are single `ISteamUGC` calls, but showing whether an item is a favorite needs a paged query of the player's favorites list.
@@ -81,8 +81,6 @@ Listed by who can do what; status refers to the current code.
 - Work not yet decided is tracked on the workspace ToDo board (`../todo-board/board.json`, project `rimarcho`; `ToDo.md` points there) and in docs/research/, not here.
 
 ### 4.2 Implemented, not yet validated
-
-Validated by the player on 2026-11-10 and removed from this table: SteamCMD game download, SteamCMD Workshop download, Steam unsubscribe and resubscribe, uninstall.
 
 | Item | How to validate | Who |
 | --- | --- | --- |
