@@ -91,10 +91,12 @@ namespace ArchoDrive
                     return;
                 }
                 h.Patch(autosave, prefix: new HarmonyMethod(AccessTools.Method(typeof(Driver), nameof(NoAutosave))));
-#if RW_UNITY
                 // Keep frames coming when RimArcho or the desktop has the focus; not saved to Prefs.
-                try { UnityEngine.Application.runInBackground = true; } catch { }
-#endif
+                // PrefsData.Apply sets it back to the player's choice once the game has loaded
+                // (1.7 then stops updating an unfocused window at the main menu): run again after it.
+                KeepRunning();
+                var apply = AccessTools.Method(typeof(PrefsData), nameof(PrefsData.Apply));
+                if (apply != null) h.Patch(apply, postfix: new HarmonyMethod(AccessTools.Method(typeof(Driver), nameof(KeepRunning))));
             }
             catch (Exception e)
             {
@@ -154,6 +156,11 @@ namespace ArchoDrive
             {
                 Fail("driver: " + e);
             }
+        }
+
+        static void KeepRunning()
+        {
+            try { UnityEngine.Application.runInBackground = true; } catch { }
         }
 
         static bool NoAutosave()
