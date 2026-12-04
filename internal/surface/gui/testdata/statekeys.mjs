@@ -282,11 +282,13 @@ test("full details are read again when the page is opened again", async () => {
   const { openPage } = sourceFunctions("navigation.js", ["openPage"], { S: {}, fullPage: { reopen: () => called.push("reopen") } });
   await openPage("full");
   assert.deepEqual(called, ["reopen"]);
-  const F = { from: "library", id: "m", env: "a" }, S = { board: { env: "a" } }, did = [];
-  const { reopen } = sourceFunctions("fulldetail.js", ["reopen"], { F, S, full: (from, id) => did.push(["full", from, id]), back: () => did.push(["back"]) });
-  reopen();
-  S.board.env = "b";
-  reopen();
+  // the current game is asked (API.CurrentEnv), not taken from a board that may be the old one's
+  const F = { from: "library", id: "m", env: "a" }, S = { screen: "full", board: { env: "a" } }, did = [];
+  let current = "a";
+  const { reopen } = sourceFunctions("fulldetail.js", ["reopen"], { F, S, api: { CurrentEnv: async () => current }, full: (from, id) => did.push(["full", from, id]), back: () => did.push(["back"]) });
+  await reopen();
+  current = "b";
+  await reopen();
   assert.deepEqual(did, [["full", "library", "m"], ["back"]]);
 });
 

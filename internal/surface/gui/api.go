@@ -876,6 +876,20 @@ func (s *API) liveStateLocked() *app.LoadoutState {
 	return s.liveSt
 }
 
+// CurrentEnv is the current Game Config's name, read now ("" when there is none). A page that
+// must know which game it shows asks this, not the board on screen: a board read is skipped
+// while a switch runs, edits are on their way or the data is held, so after a switch the board
+// can still be the old game's (fulldetail.js reopen, 16 §4.2).
+func (s *API) CurrentEnv() string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	e, err := s.a.Env()
+	if err != nil || e == nil {
+		return ""
+	}
+	return e.Name
+}
+
 func (s *API) Stamp() string {
 	s.mu.Lock()
 	defer s.mu.Unlock()

@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/render"
@@ -39,10 +40,22 @@ func folderCheck(c *Ctx, a *Args) (*render.Doc, error) {
 }
 
 func folderSet(c *Ctx, a *Args) (*render.Doc, error) {
+	// A game folder several Game Configs share moves for all of them: say which (03 §6).
+	var configs []string
+	if dirs, err := c.App.ManagedDirectories(); err == nil {
+		for _, dir := range dirs {
+			if dir.ID == a.Pos[0] {
+				configs = dir.Configs
+			}
+		}
+	}
 	if err := c.App.SetDirectory(a.Pos[0], a.Pos[1]); err != nil {
 		return nil, err
 	}
-	d, _ := render.New("directory located: " + a.Pos[1])
+	d, root := render.New("directory located: " + a.Pos[1])
+	if len(configs) > 1 {
+		root.KV("Game Configs moved with it", strings.Join(configs, ", "))
+	}
 	return d, nil
 }
 

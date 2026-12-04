@@ -11,6 +11,9 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 27 (64) | about 9 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 27 (62) | about 8.5 h |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (104) | about 13 h |
+| V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 26 (63) | about 9 h |
+| V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 28 (63) | about 8.5 h |
+| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (103) | about 13 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 | 13 (19) | optional |
 
@@ -34,7 +37,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 
 | Session | File | Rows (to run / skipped) |
 | --- | --- | --- |
-| S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 6 / 1 |
+| S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 8 / 1 |
 | S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 4 / 0 |
 | S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 16 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |

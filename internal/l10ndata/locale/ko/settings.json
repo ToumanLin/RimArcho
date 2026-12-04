@@ -168,6 +168,7 @@
   "locate": "위치 지정",
   "locate %s": "%s 위치 지정",
   "locate directory": "폴더 위치 지정",
+  "every Game Config on this game folder moves with it:": "이 게임 폴더의 모든 게임 구성이 함께 이동합니다:",
   "locate it after moving it yourself, or move it to a new location": "직접 옮겼다면 위치를 지정하거나, 새 위치로 옮기세요",
   "backup library": "백업 라이브러리",
   "backup library (%s, older)": "백업 라이브러리(%s, 이전)",

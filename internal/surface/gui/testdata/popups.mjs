@@ -86,3 +86,96 @@ test("the tag bar makes a new tag when there are no tags at all", async () => {
   }
   assert.deepEqual(fails, []);
 });
+
+// Review of finding 1: cancelling the "every Game Config moves with it" confirmation goes back
+// to the startup panel (onCancel); its go button does not.
+test("a confirmation's onCancel runs on cancel, not on go", async () => {
+  const app = new Element("div"), popup = new Element("div");
+  app.id = "app"; popup.id = "popup"; app.append(popup);
+  const S = {};
+  const pop = await loadModules("./popups.js", {
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n },
+    "./state.js": { S, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), el: (t, c, x) => new Element(t, c, x), api: {}, Tf: s => s, errText: String, say() {} },
+    "./command-panel.js": { buildCommandPanel() {} },
+  }, { document: { activeElement: null }, setTimeout: (f) => f() });
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  let back = 0, went = 0;
+  const buttons = () => popup.querySelectorAll("button");
+  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  buttons().find(b => b.className !== "go").onclick();
+  assert.equal(back, 1, "cancel goes back");
+  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  buttons().find(b => b.className === "go").onclick();
+  await new Promise(r => setImmediate(r));
+  assert.equal(back, 1, "go does not go back");
+  assert.equal(went, 1);
+});
+
+// A dialog that is not a confirmation starts on the button that shows the enter cap, so Enter
+// presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
+// closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens
+// through the real modal setup; the RAM warning's kind (no enter cap) still starts on Cancel.
+test("a dialog starts on its enter button: the sort steps' enter applies step after step", async () => {
+  const app = new Element("div"), popup = new Element("div"), page = new Element("main");
+  app.id = "app"; popup.id = "popup"; app.append(page, popup);
+  const doc = { activeElement: null, querySelector: () => null };
+  class Node extends Element { focus() { doc.activeElement = this; } click() { if (!this.disabled) this.onclick?.({ stopPropagation() {} }); } }
+  const el = (t, c, x) => new Node(t, c, x);
+  const S = { popup: null }, applied = [];
+  const api = {
+    // enable, then use copies, then a replace that cannot apply (its button is off)
+    SortSteps: async () => {
+      const all = [
+        { kind: "enable", items: [{ change: "add", name: "Dep", for: ["User"] }], preview: true },
+        { kind: "use-installed", items: [{ change: "copy", name: "One" }], preview: true },
+        { kind: "replace", items: [{ change: "replace", name: "New", old: "Old" }], error: "the new one is not installed" },
+      ].filter((st) => !applied.includes(st.kind));
+      return { steps: all, current: 0, unfixable: [] };
+    },
+    ApplySortStep: async (kind) => { applied.push(kind); return { text: "did " + kind }; },
+  };
+  const state = { S, el, api, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), T: s => s, Tf: s => s, errText: String, say() {} };
+  const deps = {
+    "./state.js": state,
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n },
+    "./command-panel.js": { buildCommandPanel() {} },
+    "./membar.js": { memBars: () => el("div") },
+    "./tagorder.js": { tagOrderChips: () => el("div") },
+    "./icons.js": { icon: {} },
+    "./credit.js": { getChoices: () => ["Steam", "SteamCMD"] },
+  };
+  const loaded = {};
+  const steps = await loadModules("./sortsteps.js", deps, { document: doc }, loaded);
+  const pop = loaded["./popups.js"];
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  pop.wireModalFocus();
+  steps.initSortSteps({ edited: async (call) => call(), showMod() {} });
+  await steps.offerAfterSort({ text: "sorted", undo: true });
+  for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  assert.equal(S.popup?.kind, "sort-steps");
+  const first = popup.querySelector(".btns button");
+  assert.equal(first.textContent.startsWith("stop here"), true, "stop here stays first in the row");
+  assert.equal(doc.activeElement?.className, "go", "the dialog starts on the button with the enter cap, not stop here");
+  const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
+  doc.activeElement.click();
+  await settle();
+  assert.deepEqual(applied, ["enable"], "enter applies the step");
+  // the redraw took the button away: the focus is on the next step's button, so enter goes on
+  assert.equal(doc.activeElement?.className, "go");
+  assert.equal(popup.contains(doc.activeElement), true, "a button of the dialog now shown");
+  doc.activeElement.click();
+  await settle();
+  assert.deepEqual(applied, ["enable", "use-installed"], "enter again applies the next step");
+  // a step whose button is off: the focus is on stop here, and enter stops
+  assert.equal(doc.activeElement?.textContent.startsWith("stop here"), true, doc.activeElement?.textContent);
+
+  // no enter cap: the first button, as the RAM warning and uninstall always had
+  pop.close();
+  pop.open("url", "t", (box, p) => {
+    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "launch anyway");
+    btns.append(no, yes); box.append(btns);
+  });
+  assert.equal(doc.activeElement?.textContent, "cancel");
+});

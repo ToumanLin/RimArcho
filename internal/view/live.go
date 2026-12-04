@@ -30,6 +30,10 @@ type Live struct {
 	// Blocked is set while another environment's game runs: launching is refused until it
 	// exits (09 §1), so the interfaces disable launch and say why.
 	Blocked string `json:"blocked,omitempty"`
+	// Paths are the folders Owner and Blocked name (the installation of a game whose Game
+	// Config is unknown), so a window marks and copies the folder alone, not the words after
+	// it (VM round V2 2026-12-03: "C:\Games\RimSim running, Game Config unknown" was one path).
+	Paths []PathText `json:"paths,omitempty"`
 	// NewLog is the "analyse this run's log" hint (09 §2 "after the game exits"): set while no game runs
 	// and Player.log is newer than the last launch and the last log the player looked at.
 	// The TUI shows it in its status line; the GUI reads that log at once (API.ReadNewLog).
@@ -69,7 +73,7 @@ func (t *LiveTracker) Update(a *app.App, st *app.LoadoutState) (*Live, error) {
 			t.lv, t.pid = nil, 0
 		}
 		if g != nil {
-			return newLog(a, st, &Live{Blocked: runningOwner(g)}), nil
+			return newLog(a, st, &Live{Blocked: runningOwner(g), Paths: runningPaths(g)}), nil
 		}
 		return newLog(a, st, &Live{}), nil
 	}
@@ -82,14 +86,14 @@ func (t *LiveTracker) Update(a *app.App, st *app.LoadoutState) (*Live, error) {
 		t.what = a.WhatRuns(st.Ix.Env, run)
 		path := a.RunLog(st, t.what)
 		if path == "" {
-			return &Live{Running: true, Owner: runningOwner(g), Since: run.Started.In(a.Loc).Format("15:04"), Pack: t.what.Pack, Guess: t.what.Guess}, nil
+			return &Live{Running: true, Owner: runningOwner(g), Paths: runningPaths(g), Since: run.Started.In(a.Loc).Format("15:04"), Pack: t.what.Pack, Guess: t.what.Guess}, nil
 		}
 		t.lv, t.pid = a.FollowRun(path, a.RunDataRoot(st, t.what)), run.PID
 	}
 	if _, err := t.lv.Poll(a); err != nil {
 		return nil, err
 	}
-	l := &Live{Running: true, Owner: runningOwner(g), Since: run.Started.In(a.Loc).Format("15:04"), Pack: t.what.Pack, Guess: t.what.Guess}
+	l := &Live{Running: true, Owner: runningOwner(g), Paths: runningPaths(g), Since: run.Started.In(a.Loc).Format("15:04"), Pack: t.what.Pack, Guess: t.what.Guess}
 	l.Items = LiveNeeds(st, t.lv.Clusters())
 	l.Errors = len(l.Items)
 	if t.lv.OmittedBytes > 0 {
@@ -119,6 +123,14 @@ func runningOwner(g *app.RunningGame) string {
 		return Tf("installation %s running, Game Config unknown", g.Env.GameRoot)
 	}
 	return Tf("Game Config %s is running", g.Env.Name)
+}
+
+// runningPaths are the folders runningOwner names: the installation, when it names one.
+func runningPaths(g *app.RunningGame) []PathText {
+	if !g.UnknownEnv || g.Env.GameRoot == "" {
+		return nil
+	}
+	return []PathText{{Text: g.Env.GameRoot, Path: g.Env.GameRoot}}
 }
 
 // LiveNeeds turns the running game's clusters into Can it run items, newest first.

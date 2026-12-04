@@ -41,7 +41,7 @@ var GroupTitles = []string{"this list", "missing dependencies", "conflicts", "la
 
 // Action kinds. An action is data; each interface binds it to a key or a button.
 const (
-	ActLocateDirectory = "locate-directory" // Refs[0]: managed directory ID; Lines[0]: old path
+	ActLocateDirectory = "locate-directory" // Refs[0]: managed directory ID; Lines[0]: old path; Lines[1:]: the Game Configs it moves (a shared game folder)
 	ActSort            = "sort"             // open the sort preview (S)
 	ActSave            = "save"             // open the save preview (w)
 	ActMove            = "move"

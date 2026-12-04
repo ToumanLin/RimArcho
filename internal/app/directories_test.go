@@ -588,3 +588,24 @@ func TestNewHomeDataFoldersAreLocal(t *testing.T) {
 		}
 	}
 }
+
+// 03 §6 "Move the installation": locating a game folder moves every Game Config on it, so
+// its directory row names them for the confirmation (VM 2026-12-03 V2 finding 1: the
+// startup dialog moved a sibling without naming it).
+func TestGameDirectoryNamesItsGameConfigs(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(false)
+	main, _ := e.App.Store.EnvByName("main")
+	if d := directory(t, e.App, "game:"+main.ID); len(d.Configs) != 0 {
+		t.Fatalf("one Game Config needs no names: %+v", d.Configs)
+	}
+	e.MustRun("env", "add", "sib", "--like", "main")
+	sib, _ := e.App.Store.EnvByName("sib")
+	for _, id := range []string{main.ID, sib.ID} {
+		d := directory(t, e.App, "game:"+id)
+		if strings.Join(d.Configs, ",") != "main,sib" && strings.Join(d.Configs, ",") != "sib,main" {
+			t.Fatalf("%s names %v", d.Label, d.Configs)
+		}
+	}
+}

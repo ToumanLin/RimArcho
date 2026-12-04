@@ -42,6 +42,10 @@ func TestLiveTracker(t *testing.T) {
 	if !l.Running || l.Errors == 0 || l.Items[0].Group != view.GroupThisRun {
 		t.Fatalf("running: %+v", l)
 	}
+	// the run of a known Game Config, its log followed: named, no folder to mark (16 §2.1)
+	if l.Paths != nil {
+		t.Fatalf("a known Game Config's run has no paths: %+v", l.Paths)
+	}
 	found := false
 	for _, it := range l.Items {
 		if strings.Contains(it.Text, "500×") {

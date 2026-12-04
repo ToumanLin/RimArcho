@@ -58,12 +58,19 @@ function modal(pop, p) {
     target?.focus({ preventScroll: true, focusVisible: target === opener && p.openerFocusVisible });
   };
   // A confirmation starts on the dialog itself: Enter confirms, as its enter key cap says, and
-  // no button is pre-selected; Tab reaches Cancel. A prompt starts in its field; the RAM warning
-  // and uninstall on their Cancel, as they always have.
+  // no button is pre-selected; Tab reaches Cancel. A prompt starts in its field. Any other dialog
+  // starts on the button that shows the enter cap, so Enter presses it, wherever it stands in
+  // the row (the sort steps put "stop here" first: V1 2026-12-03); the RAM warning and uninstall,
+  // with no enter cap, on their Cancel, as they always have.
   if (p.kind === "confirm") pop.tabIndex = -1;
-  const initial = p.kind === "confirm" ? pop : pop.querySelector('input:not([type=checkbox]):not([type=radio])') || pop.querySelector(".btns button");
+  const initial = p.kind === "confirm" ? pop : pop.querySelector('input:not([type=checkbox]):not([type=radio])') || enterButton(pop) || pop.querySelector(".btns button");
   if (initial?.matches("input")) requestAnimationFrame(() => { if (S.popup === p) initial.focus({ preventScroll: true }); });
   else initial?.focus({ preventScroll: true, focusVisible: false });
+}
+
+// enterButton: the dialog's button that shows the enter key cap (state.js keyCaps), if it can be pressed
+export function enterButton(pop) {
+  return [...pop.querySelectorAll(".btns button")].find(b => !b.disabled && b.querySelector('kbd[data-cap="enter"]')) || null;
 }
 
 export function initPopups(u) { ui = u; }
@@ -373,8 +380,8 @@ export function previewOk(p, list) {
   return Array.isArray(p && p.ok) ? list.filter((_, i) => p.ok.includes(i)) : list;
 }
 
-export function confirm(title, lines, goLabel, go, envWrite = "apply") {
-  panel(title, confirmBody(lines), goLabel, go, "", envWrite);
+export function confirm(title, lines, goLabel, go, envWrite = "apply", onCancel = null) {
+  panel(title, confirmBody(lines), goLabel, go, "", envWrite, onCancel);
 }
 
 // confirmBody: a confirmation's lines in the body type (16 §7.3), not a log. A line
@@ -448,8 +455,12 @@ export function closeThen(fn, words = "") {
   return busy(o, async () => fn(), { text: words ? words + "…" : "" }).catch((e) => say("fail", errText(e)));
 }
 
-export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
+// onCancel runs after the panel closes any way but its go button (cancel, Esc, a click
+// outside): to go back to where it was opened from.
+export function panel(title, content, goLabel, go, cls = "", envWrite = "", onCancel = null) {
+  let went = false;
   open("confirm", title, (pop, p) => {
+    if (onCancel) p.onclose = () => { if (!went) setTimeout(onCancel); };
     p.modal = !!go;
     if (cls) pop.classList.add(cls);
     pop.append(el("div", "ttl", title));
@@ -465,7 +476,7 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "") {
       const yes = el("button", "go", goLabel);
       yes.append(keyCaps("enter"));
       if (envWrite) yes.dataset.envWrite = envWrite;
-      yes.onclick = () => closeThen(go, label(yes));
+      yes.onclick = () => { went = true; closeThen(go, label(yes)); };
       btns.append(yes);
     }
     pop.append(btns);

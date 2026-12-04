@@ -21,7 +21,7 @@ var CreateLink = source.CreateLink
 
 // DeployPrefix marks the Mods/ links RimArcho manages (09 §3). It only ever creates or
 // removes entries with this prefix.
-const DeployPrefix = "_Archo_"
+const DeployPrefix = source.DeployLinkPrefix
 
 // DeployName is the Mods/ link name of a deployed instance.
 func DeployName(m *store.Mod) string {
