@@ -64,7 +64,7 @@ func DirectoryGroup(a *app.App) SettingGroup {
 			note = T("not used yet")
 		}
 		item := SettingItem{Label: DirectoryLabel(d), Value: d.Path, ValuePath: true, Edit: "directory", Directory: d.ID,
-			Argv: []string{"folder", "set", d.ID, "{}"}, MoveArgv: []string{"folder", "move", d.ID, "{}"}, Note: note}
+			Argv: []string{"folder", "set", d.ID, "{}"}, MoveArgv: []string{"folder", "move", d.ID, "{}"}, Note: note, Configs: d.Configs}
 		if !DirectoryNeedsLocation(d) {
 			item.Disk = diskMeter(d.Path)
 		}

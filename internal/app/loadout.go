@@ -420,6 +420,11 @@ func (a *App) syncLocked(st *LoadoutState, now time.Time) error {
 		if plan, err = a.planFor(e.ID); err != nil {
 			return err
 		}
+	} else if a.OpenPlan == 0 && a.PlanName != "" {
+		// --plan is resolved before anything is written: a mistyped name creates no list.
+		if _, err := a.findPlan(a.PlanName); err != nil {
+			return err
+		}
 	}
 	if plan == nil {
 		if plan, err = a.adoptPlan(st, mcs, h); err != nil {

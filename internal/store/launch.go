@@ -176,6 +176,25 @@ func (s *Store) Launches(envID string, limit int) ([]*LaunchRecord, error) {
 	return out, rows.Err()
 }
 
+// LaunchUserDataRoots lists the user data folders an environment's launches recorded
+// (plans' and packs', before and after a change of the environment's folder; "" left out).
+func (s *Store) LaunchUserDataRoots(envID string) ([]string, error) {
+	rows, err := s.DB.Query(`SELECT DISTINCT user_data_root FROM launch WHERE environment_id=? AND user_data_root<>''`, envID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []string
+	for rows.Next() {
+		var r string
+		if err := rows.Scan(&r); err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
 // LastLaunch returns the environment's newest launch time (zero if never).
 func (s *Store) LastLaunch(envID string) time.Time {
 	var t sql.NullInt64

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -366,3 +367,97 @@ func TestProbeRunCreatesMissingModsFolder(t *testing.T) {
 }
 
 func sameDir(a, b string) bool { return strings.EqualFold(filepath.Clean(a), filepath.Clean(b)) }
+
+// 06 §4 (review of the V2 bug 4 fix): the data folder is read from a Waylith header only. A
+// 1.6 log whose Mod writes a line starting with `Command:` (here a fake -savedatafolder) stays
+// its Game Config's: the line is no header.
+func TestUnityLogStrayCommandLine(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.MustRun("env", "add", "sib", "--like", "main")
+	sib, _ := e.App.Store.EnvByName("sib")
+	log := filepath.Join(sib.UserDataRoot, "Player.log")
+	head := "Mono path[0] = '" + filepath.ToSlash(filepath.Join(e.Game, "RimWorldWin64_Data", "Managed")) + "'\nRimWorld 1.6.4633 rev1261\n" +
+		"=== Waylith log === (a Mod quoting another log)\n" +
+		"Command:   " + filepath.Join(e.Game, "RimWorld.dll") + " -savedatafolder=" + e.UserData + "\n"
+	writeLogAt(t, e, log, head, e.Now())
+	e.App.EnvName = "sib"
+	st, err := e.App.Loadout()
+	e.App.EnvName = ""
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.App.CheckLogOwner(st, log); err != nil {
+		t.Fatalf("a 1.6 log with a stray Command: line was refused: %v", err)
+	}
+	if _, ok := app.WaylithHeaderData([]byte(head)); ok {
+		t.Fatal("a 1.6 log has no Waylith header")
+	}
+	// The plain stray line, without anything that looks like a header around it.
+	head = strings.Replace(head, "=== Waylith log === (a Mod quoting another log)\n", "", 1)
+	writeLogAt(t, e, log, head, e.Now())
+	if err := e.App.CheckLogOwner(st, log); err != nil {
+		t.Fatalf("a 1.6 log with a stray Command: line was refused: %v", err)
+	}
+}
+
+// 06 §4, 10 §3 (review of the V2 bug 4 fix): a header's data folder also matches the folders
+// a Game Config's launches recorded, so a pack's run (its own userdata) and a run before
+// `env set --user-data` stay that Game Config's. When two Game Configs share the header's
+// folder, the refusal names the one that launched last before the log.
+func TestWaylithLogOwnerFromLaunchedDataFolder(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+	scanNow(t, e)
+	e.MustRun("env", "add", "sib2", "--like", "main")
+	sib2, _ := e.App.Store.EnvByName("sib2")
+	main, _ := e.App.Store.EnvByName("main")
+	log := filepath.Join(e.UserData, "Logs", "Player.log")
+	write := func(data string) {
+		writeLogAt(t, e, log, "=== Waylith log ===\nVersion:   1.7.5028.893\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+" -savedatafolder="+data+" -logfile x\n\n", e.Now())
+	}
+	owner := func(name string) (bool, error) {
+		e.App.EnvName = name
+		defer func() { e.App.EnvName = "" }()
+		st, err := e.App.Loadout()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return app.LogOwner(e.App, st, log)
+	}
+	launch := func(o *env.Environment, method, data string, ago time.Duration) {
+		t.Helper()
+		if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: o.ID, GameID: o.GameID, UserDataRoot: data, Started: e.Now().Add(-ago), Method: method}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// sib2 played a pack, with the pack's own userdata.
+	pack := filepath.Join(e.Root, "packs", "Big Pack", "userdata")
+	launch(sib2, "pack:Big Pack", pack, 10*time.Minute)
+	write(pack)
+	if own, err := owner("sib2"); !own || err != nil {
+		t.Fatalf("sib2's pack run: own=%v %v", own, err)
+	}
+	if own, err := owner("main"); own || err == nil || !strings.Contains(err.Error(), "sib2") {
+		t.Fatalf("main takes sib2's pack run: own=%v %v", own, err)
+	}
+	// main played with a folder it has since left (env set --user-data).
+	old := filepath.Join(e.Root, "old data")
+	launch(main, "direct", old, 20*time.Minute)
+	write(old)
+	if own, err := owner("main"); !own || err != nil {
+		t.Fatalf("main's run before its folder changed: own=%v %v", own, err)
+	}
+	// Two Game Configs on the header's folder (sib3 played on sib2's folder before it got its
+	// own): the refusal names the one that launched last before the log.
+	e.MustRun("env", "add", "sib3", "--like", "main")
+	sib3, _ := e.App.Store.EnvByName("sib3")
+	launch(sib2, "direct", sib2.UserDataRoot, 30*time.Minute)
+	launch(sib3, "direct", sib2.UserDataRoot, 5*time.Minute)
+	write(sib2.UserDataRoot)
+	if _, err := owner("main"); err == nil || !strings.Contains(err.Error(), "sib3") || strings.Contains(err.Error(), "sib2") {
+		t.Fatalf("main's refusal of sib3's run: %v", err)
+	}
+}

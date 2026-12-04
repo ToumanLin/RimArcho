@@ -39,9 +39,12 @@ type SettingItem struct {
 	Argv         []string `json:"argv,omitempty"`
 	MoveArgv     []string `json:"moveArgv,omitempty"`
 	Directory    string   `json:"directory,omitempty"`
-	Note         string   `json:"note,omitempty"`
-	Hover        string   `json:"hover,omitempty"`
-	ValueNote    string   `json:"valueNote,omitempty"`
+	// Configs: a game folder's Game Configs when several share it; locating it moves them
+	// all, and the confirmation names them (03 §6).
+	Configs   []string `json:"configs,omitempty"`
+	Note      string   `json:"note,omitempty"`
+	Hover     string   `json:"hover,omitempty"`
+	ValueNote string   `json:"valueNote,omitempty"`
 	// Custom labels a last swatch that picks any #rrggbb colour, which Value may then be
 	// (16 §2.14 accent colour); empty offers only Choices.
 	Custom string `json:"custom,omitempty"`

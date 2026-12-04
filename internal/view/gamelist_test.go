@@ -3,6 +3,7 @@ package view_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -127,5 +128,93 @@ func TestAddGameConfigLeavesTheOpenListAlone(t *testing.T) {
 	}
 	if v, _ := e.App.Store.LatestVersion(p.ID); v == nil || v.Source != "import" {
 		t.Fatalf("the new config's list is not the game's: %+v", v)
+	}
+}
+
+// 07 §4.3 (review of the V2 bug 5 fix, writerPlan): a Game Config whose current list was
+// imported has no write record. A real outside edit of its ModsConfig.xml, read while the
+// session has another list open, goes to the Game Config's current list, never the open one.
+func TestOutsideEditWithoutRecordGoesToTheCurrentList(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.WriteMod(filepath.Join(e.Workshop, "4242"), testkit.Sample("test.outside", "Outside"))
+	e.MustRun("scan")
+	var found *view.GameFound
+	for _, g := range view.FindGames(e.App) {
+		if g.Current {
+			found = &g
+		}
+	}
+	one := *found
+	one.Name, one.AddConfig, one.Saves, one.Like, one.GameList = "own-copy", true, app.SavesOwn, "main", true
+	if _, err := view.CreateGames(e.App, []view.GameFound{one}); err != nil {
+		t.Fatal(err)
+	}
+	ne, _ := e.App.Store.EnvByName("own-copy")
+	e.App.EnvName = "own-copy"
+	if _, err := e.App.Loadout(); err != nil { // first use: the game's list is imported
+		t.Fatal(err)
+	}
+	cur, _ := e.App.Store.CurrentPlan(ne.ID)
+	if v, _ := e.App.Store.LatestVersion(cur.ID); v == nil || v.Source != "import" {
+		t.Fatalf("own-copy's current list is not imported: %+v", v)
+	}
+	if mcs, _ := e.App.Store.ModsConfigStateAt(ne.UserDataRoot); mcs != nil && mcs.WriterPlan != 0 {
+		t.Fatalf("an imported list has a write record: %+v", mcs)
+	}
+	e.MustRun("plan", "new", "other")
+	other, _ := e.App.Store.PlanByName("other")
+	if _, err := e.App.OpenPlanID(other.ID); err != nil {
+		t.Fatal(err)
+	}
+	otherWS, _ := e.App.Store.Workspace(other.ID)
+	// The player enables a Mod in the game (an outside edit of own-copy's file).
+	e.ModsConfig = filepath.Join(ne.UserDataRoot, "Config", "ModsConfig.xml")
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "test.outside")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if st.Plan.ID != other.ID {
+		t.Fatalf("the open list is no longer open: %+v", st.Plan)
+	}
+	if ws, _ := e.App.Store.Workspace(other.ID); ws.Entries != otherWS.Entries {
+		t.Fatal("the outside edit went to the open list")
+	}
+	if ws, _ := e.App.Store.Workspace(cur.ID); !strings.Contains(ws.Entries, "test.outside") {
+		t.Fatalf("own-copy's current list missed the outside edit: %s", ws.Entries)
+	}
+}
+
+// Review of the V2 bug 5 fix: --plan is resolved before a Game Config's first use imports
+// its ModsConfig.xml, so a mistyped name is refused and creates no list. (The registry's
+// deploy set already resolves it first; syncLocked checks it too, so a change there keeps
+// this.)
+func TestFirstUseResolvesPlanFirst(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	var found *view.GameFound
+	for _, g := range view.FindGames(e.App) {
+		if g.Current {
+			found = &g
+		}
+	}
+	one := *found
+	one.Name, one.AddConfig, one.Saves, one.Like, one.GameList = "own-copy", true, app.SavesOwn, "main", true
+	if _, err := view.CreateGames(e.App, []view.GameFound{one}); err != nil {
+		t.Fatal(err)
+	}
+	ne, _ := e.App.Store.EnvByName("own-copy")
+	plans, _ := e.App.Store.Plans()
+	e.App.EnvName, e.App.PlanName = "own-copy", "no-such-list"
+	if _, err := e.App.Loadout(); err == nil {
+		t.Fatal("a mistyped --plan was accepted")
+	}
+	if id := e.App.Store.CurrentPlanID(ne.ID); id != 0 {
+		t.Fatalf("a mistyped --plan imported a list: %d", id)
+	}
+	if after, _ := e.App.Store.Plans(); len(after) != len(plans) {
+		t.Fatalf("a mistyped --plan created a list: %d → %d", len(plans), len(after))
 	}
 }
