@@ -12,7 +12,7 @@ async function setup({ live = {}, open = { id: 2, current: false }, severity = "
   const { editorLauncher } = await loadModules("./editorlaunch.js", {}, {});
   const launch = editorLauncher({
     S, T: (s) => s,
-    say: (kind, text) => calls.push(["say", kind, text]),
+    say: (kind, text, undo, paths) => calls.push(paths?.length ? ["say", kind, text, paths] : ["say", kind, text]),
     unsavedConfirm: (count, go) => { calls.push(["unsaved confirm", count]); proceed = go; },
     usePlan: async (id) => { calls.push(["use", id]); return true; },
     homeMemory: async () => { calls.push(["memory"]); return { token: "t", assessment: { ramSeverity: severity } }; },
@@ -33,6 +33,18 @@ test("a running game is refused before the open list becomes current or RAM is a
     await h.launch();
     assert.deepEqual(h.calls, [["say", "fail", live.blocked || "the game is running: close it first"]]);
   }
+});
+
+// An unknown installation's game: the refusal names its folder, which goes to the status line
+// as a path of its own (Live.paths), so only the folder is marked (VM round V2 2026-12-03 bug 3).
+test("the refusal for an unknown installation's game marks its folder alone", async () => {
+  const root = String.raw`C:\Games\RimSimMoved`, blocked = `installation ${root} running, Game Config unknown`;
+  const h = await setup({ live: { blocked, paths: [{ text: root, path: root }] } });
+  await h.launch();
+  assert.deepEqual(h.calls, [["say", "fail", blocked, [{ text: root, path: root }]]]);
+  const own = await setup({ live: { running: true, paths: [{ text: root, path: root }] } });
+  await own.launch();
+  assert.deepEqual(own.calls, [["say", "fail", "the game is running: close it first"]], "its own sentence has no folder");
 });
 
 test("with no game running, another list becomes current, then the RAM check, then the launch", async () => {

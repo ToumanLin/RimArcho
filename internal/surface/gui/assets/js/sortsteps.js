@@ -96,6 +96,10 @@ function keys(flow, node, e) {
 
 function draw(flow, node) {
   const data = flow.data;
+  // the redraw takes the focused button away: focus that was in the dialog (or fell to the
+  // page) comes back to the next step's button, so Enter goes on step by step (V1 2026-12-03)
+  const active = document.activeElement;
+  const hadFocus = !active || active === document.body || node.contains(active);
   node.replaceChildren();
   node.setAttribute("aria-label", T("after the sort"));
   node.append(strip(flow, node));
@@ -108,6 +112,8 @@ function draw(flow, node) {
   if (body.children.length) node.append(body);
   node.append(buttons(flow, node, step));
   node.setAttribute("aria-busy", flow.busy ? "true" : "false");
+  // the button with the enter cap; when it cannot be pressed (the step has an error), "stop here"
+  if (hadFocus && S.popup?.kind === "sort-steps") (pop.enterButton(node) || node.querySelector(".btns button"))?.focus({ preventScroll: true, focusVisible: false });
 }
 
 // strip: one chip per step: state mark, the kind's icon, its count; hover says it in words.

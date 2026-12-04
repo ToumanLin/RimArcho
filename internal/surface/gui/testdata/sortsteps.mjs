@@ -38,6 +38,7 @@ async function setup(p, shown = []) {
     "./popups.js": {
       open: (kind, title, build) => { popup.replaceChildren(); S.popup = { kind, title }; build(popup, S.popup); },
       close: () => { S.popup = null; popup.replaceChildren(); },
+      enterButton: () => null, // the focus after a redraw is popups.mjs's
     },
     "./credit.js": { getChoices: () => ["from Steam", "from SteamCMD"] },
   });

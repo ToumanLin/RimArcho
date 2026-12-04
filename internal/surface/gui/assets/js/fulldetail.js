@@ -90,9 +90,14 @@ export const relang = () => reopen();
 
 // reopen: the page is opened again after the open list or the Game Config changed. The same
 // game: the Mod read again (a read the switch interrupted leaves no skeleton); another game:
-// the Mod is not its, so the list the page came from, as esc goes (16 §4.2).
-export function reopen() {
-  if (F.id && F.env === S.board?.env) return full(F.from, F.id);
+// the Mod is not its, so the list the page came from, as esc goes (16 §4.2). Which game is
+// current is asked now (API.CurrentEnv): the board on screen may still be the old game's, as
+// a board read is skipped while a switch runs, edits are on their way or the data is held.
+export async function reopen() {
+  let env = S.board?.env;
+  try { env = await api.CurrentEnv(); } catch { /* the board's, then */ }
+  if (S.screen !== "full") return; // the player left the page meanwhile
+  if (F.id && F.env === env) return full(F.from, F.id);
   return back();
 }
 

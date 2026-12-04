@@ -70,7 +70,7 @@ function modal(pop, p) {
 
 // enterButton: the dialog's button that shows the enter key cap (state.js keyCaps), if it can be pressed
 export function enterButton(pop) {
-  return [...pop.querySelectorAll(".btns button")].find(b => !b.disabled && b.querySelector('kbd[data-key="enter"]')) || null;
+  return [...pop.querySelectorAll(".btns button")].find(b => !b.disabled && b.querySelector('kbd[data-cap="enter"]')) || null;
 }
 
 export function initPopups(u) { ui = u; }

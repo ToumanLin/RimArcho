@@ -1,44 +1,92 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { readFileSync } from "node:fs";
-import { sourceFunctions } from "./dom.mjs";
+import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
 
 // Full details after a Game Config switch (16 §4.2). Every command run from the command panel
-// ends in relang (main.js commandDone), so ctrl+k `env use …` reached the page through relang,
-// which read the same Mod in the new game: empty cards, or the old Mod after switching back
-// (V2 2026-12-03 bug 1). relang now goes as reopen: the same game reads the Mod again, another
-// game goes back to where the page was opened from.
-const src = readFileSync(new URL("../assets/js/fulldetail.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const relangLine = /\nexport const relang = [^\n]*\n/.exec(src)[0].replace("\nexport ", "\n");
+// ends in main.js relang, which reloads the board and reopens the page (fullPage.relang). The
+// page read the same Mod in the new game: empty cards, or the old Mod after switching back
+// (V2 2026-12-03 bug 1). It now asks which game is current (API.CurrentEnv), since reload may
+// leave the old game's board on screen (a switch running, edits on their way, a held read).
+const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
 
-function page(env, from) {
-  const reads = [], went = [];
-  const scope = {
-    S: { board: { env: "1.6" } },
-    F: { from, id: "mod:royalty", env },
-    full: (f, id) => { reads.push([f, id, scope.S.board.env]); },
-    ui: { go: (id) => went.push(id), detailFollow() {} },
-    closeScreen: () => went.push("closed"),
+async function setup({ env = "1.6", current = env, from = "library" } = {}) {
+  const S = { screen: "full", board: { env }, busy: {}, shell: {}, bar: { relang() {} } }, screen = el("div"), reads = [], went = [];
+  let closed = 0;
+  const api = {
+    Detail: async (id) => { reads.push([id, current]); return null; },
+    ModCopies: async () => ({ row: null }),
+    Sections: async () => [],
+    CurrentEnv: async () => { if (current instanceof Error) throw current; return current; },
   };
-  const fns = sourceFunctions("fulldetail.js", ["reopen", "back"], scope);
-  return { scope, reads, went, fns };
+  const read = { current: () => true, finish() {}, fail(e) { throw e; } };
+  const fp = await loadModules("./fulldetail.js", {
+    "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s) => s, errText: String, say() {}, cur: () => null, keyCaps: (k) => el("kbd", "", k) },
+    "./screens.js": { closeScreen: () => { closed++; S.screen = ""; }, page: () => el("div", "page"), seg: () => el("div"), button: (t) => el("button", "", t), area: () => el("div"), beginPageRead: () => read },
+    "./motion.js": { shimmer: () => el("div") },
+    "./detail.js": { renderDetail() {} },
+    "./fields.js": { fieldList: () => el("div"), pathContent: (n) => n },
+    "./votes.js": { voteControl: () => el("span") },
+    "./popups.js": {},
+    "./ops.js": { setTable() {} },
+    "./subscribe.js": { updateFromForm() {} },
+  }, { document: { addEventListener() {} } });
+  // the window's other hooks (hints, breadcrumbs) only draw: no-ops here
+  const ui = { go: (id) => { went.push(id); S.screen = id; } };
+  fp.initFull(new Proxy(ui, { get: (t, k) => t[k] ?? (() => {}) }));
+  // the page is open on a Mod of the game shown
+  await fp.full(from, "mod:royalty");
+  await flush();
+  reads.length = 0;
+  return { S, fp, reads, went, closed: () => closed, setCurrent: (v) => { current = v; } };
 }
 
-test("relang after ctrl+k env use goes back, never reads the Mod in the other game", () => {
-  for (const [from, after] of [["plan", "closed"], ["library", "library"]]) {
-    const p = page("1.6", from);
-    const relang = new Function("scope", `with (scope) { ${relangLine}; return relang; }`)(Object.assign(p.scope, p.fns));
-    p.scope.S.board.env = "1.6-copy"; // the command switched the game, the board was read again
-    relang();
-    assert.deepEqual(p.reads, [], from + ": the Mod is not read in the new game");
-    assert.deepEqual(p.went, [after], from + ": the page goes back where it came from");
+// main.js's relang and reload, run alone: reload is skipped as it is while a switch runs
+// (S.busy.env), so the board stays the old game's.
+function mainRelang(h) {
+  return sourceFunctions("main.js", ["relang", "reload", { raw: "let langSeq = 0, reloadSeq = 0, editsPending = false, reloadWanted = false, editEpoch = 0;" }], {
+    S: h.S, api: { Init: async () => ({ lang: "en" }) }, document: { documentElement: {} }, $: () => ({ scrollTop: 0 }),
+    fullPage: h.fp, openPage: async () => assert.fail("full details reopen themselves"),
+  }).relang;
+}
+
+test("ctrl+k env use with full details open: the page goes back, the Mod is not read in the new game", async () => {
+  for (const [from, after] of [["plan", null], ["library", "library"]]) {
+    const h = await setup({ from });
+    h.S.busy.env = true; // the board read is skipped: S.board is still the old game's
+    h.setCurrent("1.6-copy");
+    await mainRelang(h)();
+    await flush();
+    assert.deepEqual(h.reads, [], from + ": no read of the Mod in the new game");
+    if (after) assert.deepEqual(h.went, [after], from + ": back to where it came from");
+    else assert.equal(h.closed(), 1, from + ": back to the editor");
   }
 });
 
-test("relang in the same game reads the same Mod again", () => {
-  const p = page("1.6", "library");
-  const relang = new Function("scope", `with (scope) { ${relangLine}; return relang; }`)(Object.assign(p.scope, p.fns));
-  relang();
-  assert.deepEqual(p.reads, [["library", "mod:royalty", "1.6"]]);
-  assert.deepEqual(p.went, []);
+test("a language switch or an outside list change in the same game reads the same Mod again", async () => {
+  const h = await setup({ from: "library" });
+  await mainRelang(h)();
+  await flush();
+  assert.deepEqual(h.reads, [["mod:royalty", "1.6"]]);
+  assert.deepEqual(h.went, []);
+});
+
+test("when the current game cannot be asked, the board decides", async () => {
+  const h = await setup({ from: "library" });
+  h.setCurrent(new Error("busy"));
+  await h.fp.reopen();
+  await flush();
+  assert.equal(h.reads.length, 1, "same board: the Mod read again");
+  h.S.board = { env: "1.6-copy" };
+  await h.fp.reopen();
+  assert.deepEqual(h.went, ["library"]);
+});
+
+test("a page left while the game was asked is not taken over", async () => {
+  const h = await setup({ from: "library" });
+  h.setCurrent("1.6-copy");
+  const p = h.fp.reopen();
+  h.S.screen = "settings";
+  await p;
+  assert.deepEqual(h.went, []);
+  assert.deepEqual(h.reads, []);
 });

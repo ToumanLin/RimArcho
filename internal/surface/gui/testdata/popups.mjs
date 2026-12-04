@@ -91,7 +91,7 @@ test("the tag bar makes a new tag when there are no tags at all", async () => {
 // presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
 // closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens
 // through the real modal setup; the RAM warning's kind (no enter cap) still starts on Cancel.
-test("a dialog starts on its enter button: the sort steps' enter applies the step", async () => {
+test("a dialog starts on its enter button: the sort steps' enter applies step after step", async () => {
   const app = new Element("div"), popup = new Element("div"), page = new Element("main");
   app.id = "app"; popup.id = "popup"; app.append(page, popup);
   const doc = { activeElement: null, querySelector: () => null };
@@ -99,7 +99,15 @@ test("a dialog starts on its enter button: the sort steps' enter applies the ste
   const el = (t, c, x) => new Node(t, c, x);
   const S = { popup: null }, applied = [];
   const api = {
-    SortSteps: async () => ({ steps: [{ kind: "enable", items: [{ change: "add", name: "Dep", for: ["User"] }], preview: true }], current: 0, unfixable: [] }),
+    // enable, then use copies, then a replace that cannot apply (its button is off)
+    SortSteps: async () => {
+      const all = [
+        { kind: "enable", items: [{ change: "add", name: "Dep", for: ["User"] }], preview: true },
+        { kind: "use-installed", items: [{ change: "copy", name: "One" }], preview: true },
+        { kind: "replace", items: [{ change: "replace", name: "New", old: "Old" }], error: "the new one is not installed" },
+      ].filter((st) => !applied.includes(st.kind));
+      return { steps: all, current: 0, unfixable: [] };
+    },
     ApplySortStep: async (kind) => { applied.push(kind); return { text: "did " + kind }; },
   };
   const state = { S, el, api, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), T: s => s, Tf: s => s, errText: String, say() {} };
@@ -125,9 +133,18 @@ test("a dialog starts on its enter button: the sort steps' enter applies the ste
   const first = popup.querySelector(".btns button");
   assert.equal(first.textContent.startsWith("stop here"), true, "stop here stays first in the row");
   assert.equal(doc.activeElement?.className, "go", "the dialog starts on the button with the enter cap, not stop here");
+  const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
   doc.activeElement.click();
-  for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  await settle();
   assert.deepEqual(applied, ["enable"], "enter applies the step");
+  // the redraw took the button away: the focus is on the next step's button, so enter goes on
+  assert.equal(doc.activeElement?.className, "go");
+  assert.equal(popup.contains(doc.activeElement), true, "a button of the dialog now shown");
+  doc.activeElement.click();
+  await settle();
+  assert.deepEqual(applied, ["enable", "use-installed"], "enter again applies the next step");
+  // a step whose button is off: the focus is on stop here, and enter stops
+  assert.equal(doc.activeElement?.textContent.startsWith("stop here"), true, doc.activeElement?.textContent);
 
   // no enter cap: the first button, as the RAM warning and uninstall always had
   pop.close();

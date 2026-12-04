@@ -130,3 +130,18 @@ test("middle ellipsis fits measured width and restores the original when there i
   const want = "D:\\RimArcho-test\\…run\\locks\\RimArcho";
   assert.equal(middleEllipsis(root, measure(want), measure), want);
 });
+
+// A running game's refusal is plain error text (app.RunningGame.Describe, pinned by
+// TestRunningGameDescribeQuotesFolders): its folder is quoted, so the fallback ends the path at
+// the quote, not at "running, Game Config unknown" or inside "since 14:05" (VM round V2
+// 2026-12-03 bug 3; the refusals of a pack launch, uninstall, Mod settings and textures).
+test("a running game's refusal marks only the quoted folder", async () => {
+  const h = await setup();
+  for (const [text, path] of [
+    [String.raw`launch blocked: a game is already running: installation "C:\Games\RimSim Moved" running, Game Config unknown (pid 4); only one game runs at a time, close it first`, String.raw`C:\Games\RimSim Moved`],
+    [String.raw`can't uninstall now: a game is running: Game Config 1.6 is running data folder "D:\ra2extern" (pid 4, since 14:05); close it first`, String.raw`D:\ra2extern`],
+  ]) {
+    const marked = h.pathContent(h.el("div"), text).querySelectorAll(".path-copy").map((n) => n.dataset.path);
+    assert.deepEqual(marked, [path], text);
+  }
+});

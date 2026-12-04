@@ -146,6 +146,28 @@ test("a running installation's folder is the only path in its sentence", async (
   }
 });
 
+// The game of a known Game Config running: its owner and this run's errors, no folder marked
+// (home.js activity's running branch passes Live.paths too, empty for a known Game Config).
+test("a known Game Config's running game: owner and errors, no path", async () => {
+  const h = await setup();
+  h.S.screen = "home";
+  const run = h.q.home();
+  await h.answer();
+  await run;
+  h.S.live = { running: true, owner: "Game Config 1.6 is running", errors: 2 };
+  h.q.liveChanged();
+  const title = h.screen.querySelector(".hm-go .title"), line = h.screen.querySelector(".hm-actline .x");
+  assert.ok(title.textContent.includes("Game Config 1.6 is running"), title.textContent);
+  assert.ok(line.textContent.includes("Game Config 1.6 is running") && line.textContent.includes("2 errors"), line.textContent);
+  for (const n of [title, line]) assert.deepEqual(n.querySelectorAll("[data-path]"), [], n.textContent);
+  // the same running branch with a folder given: only that folder is marked
+  const root = String.raw`C:\Games\RimSim`;
+  h.S.live = { running: true, owner: `installation ${root} running, Game Config unknown`, paths: [{ text: root, path: root }], errors: 1 };
+  h.q.liveChanged();
+  const marked = h.screen.querySelector(".hm-actline .x").querySelectorAll("[data-path]").map((x) => x.dataset.path);
+  assert.deepEqual(marked, [root]);
+});
+
 // 16 §2.3 01 Game: picking another Game Config applies its current list, not the list played
 // last anywhere (lists are shared; VM round 2A 2026-11-23: picking 1.7 made r11, played last
 // in a 1.6 Game Config, the 1.7 one's list).

@@ -3,6 +3,7 @@ package app_test
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -134,6 +135,19 @@ func TestRunningSiblingAttribution(t *testing.T) {
 			}
 		} else if g.UnknownEnv || g.Env.Name != tc.want {
 			t.Fatalf("wanted %s: %+v", tc.want, g)
+		}
+		// 16 §2.1: the installation an unknown run names is the sentence's one path, so the
+		// window copies the folder alone; a known Game Config is named, with no path, at
+		// each of Update's returns (blocked, running with and without a log to follow)
+		wantPaths := []view.PathText(nil)
+		if tc.want == "" {
+			wantPaths = []view.PathText{{Text: g.Env.GameRoot, Path: g.Env.GameRoot}}
+			if !strings.Contains(live.Blocked, g.Env.GameRoot) {
+				t.Fatalf("the sentence names the installation: %q", live.Blocked)
+			}
+		}
+		if !reflect.DeepEqual(live.Paths, wantPaths) {
+			t.Fatalf("paths of %q: %+v, want %+v", live.Blocked+live.Owner, live.Paths, wantPaths)
 		}
 	}
 	r := &store.LaunchRecord{EnvID: main.ID, GameID: main.GameID, EnvName: main.Name, UserDataRoot: main.UserDataRoot, Method: "direct", Started: e.Now().Add(-time.Second)}

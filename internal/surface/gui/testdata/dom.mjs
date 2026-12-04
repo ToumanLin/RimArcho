@@ -125,7 +125,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
   const state = deps["./state.js"];
-  if (state) { state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.key = k; return c; }; }
+  if (state) { state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.cap = k; return c; }; }
   const document = globals.document || {};
   document.createElement ||= state?.el || (tag => new Element(tag));
   globals = { ...globals, document };

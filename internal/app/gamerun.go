@@ -130,10 +130,12 @@ type RunningGame struct {
 }
 
 // Describe names what runs for a refusal or a status line: the environment and the list or
-// pack it plays.
+// pack it plays. A folder it names is in double quotes: refusals reach the window as plain
+// error text, and the quotes end the path there, so the window marks and copies the folder
+// alone, not "running, Game Config unknown" or the start time after it (16 §2.1).
 func (g *RunningGame) Describe(loc *time.Location) string {
 	if g.UnknownEnv {
-		return fmt.Sprintf("installation %s running, Game Config unknown (pid %d)", g.Env.GameRoot, g.Run.PID)
+		return fmt.Sprintf(`installation "%s" running, Game Config unknown (pid %d)`, g.Env.GameRoot, g.Run.PID)
 	}
 	what := g.What.PlanText()
 	if g.What.Pack != "" {
@@ -144,7 +146,7 @@ func (g *RunningGame) Describe(loc *time.Location) string {
 	} else if g.What.Test {
 		what = "a test run"
 	} else if g.What.UserData != "" && env.PathKey(g.What.UserData) != env.PathKey(g.Env.UserDataRoot) {
-		what = "data folder " + g.What.UserData
+		what = `data folder "` + g.What.UserData + `"`
 	}
 	s := fmt.Sprintf("Game Config %s is running %s (pid %d", g.Env.Name, what, g.Run.PID)
 	if !g.Run.Started.IsZero() {
