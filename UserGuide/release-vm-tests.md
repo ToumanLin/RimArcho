@@ -13,6 +13,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 26 (63) | about 9 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 28 (63) | about 8.5 h |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 47 (103) | about 13 h |
+| V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 49 (108) | about 13 h |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 | 13 (19) | optional |
 
@@ -28,7 +29,7 @@ RimWorld 1.7 went public on 2026-12-03 (1.7.5028). The snapshot `RimArcho-Baseli
 
 S15 signs SteamCMD in with the real account. A sign-in does not sign the account out on other machines; only starting a game while the same account is in a game elsewhere does (the maintainer, 2026-12-04). In the same guest, the Steam client did log off with `Session Replaced` after a SteamCMD sign-in (2026-10-24, 10-27): restart that guest's Steam afterwards if a later step needs it.
 
-Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 30 h of VM time, about 13 h with the three VMs side by side (counted 2026-12-03: 99 rows to run, 227 parts). Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
+Estimate: about 7 minutes a part (a merged row's parts share its setup) plus 15 minutes a game round: about 30 h of VM time, about 13 h with the three VMs side by side (counted 2026-12-04: 101 rows to run, 232 parts). Before the 2026-12-02 consolidation the table had 321 rows, 86 of them copies left by the 1.1 round's three lanes: about 53 h on one VM.
 
 ## Sessions
 
@@ -42,7 +43,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
 | S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 33 / 0 |
-| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 10 / 3 |
+| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 11 / 3 |
 | S8 Updates, records and automatic checks | [V2](release-vm-tests/v2-two-games.md#s8-updates-records-and-automatic-checks) | 9 / 2 |
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) | 2 / 0 |
 | S10 Mod settings, Archo Monitor and looks in the game | [V1](release-vm-tests/v1-real-home.md#s10-mod-settings-archo-monitor-and-looks-in-the-game) | 7 / 0 |
@@ -50,7 +51,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S12 Linux (experimental) | [Linux](release-vm-tests/linux.md#s12-linux-experimental-does-not-block-a-release) | 10 / 0 |
 | S13 Network | [V2](release-vm-tests/v2-two-games.md#s13-network) | 0 / 1 |
 | S14 Linux window (experimental) | [Linux](release-vm-tests/linux.md#s14-linux-window-experimental-does-not-block-a-release) | 3 / 0 |
-| S15 SteamCMD with a real account | [V3](release-vm-tests/v3-fresh-home.md#s15-steamcmd-with-a-real-account) | 4 / 0 |
+| S15 SteamCMD with a real account | [V3](release-vm-tests/v3-fresh-home.md#s15-steamcmd-with-a-real-account) | 5 / 0 |
 | H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) | 3 / 3 |
 
 Earlier rounds: [1.0.9](../docs/research/2026-11-10_release-1.0.9-vm-round.md), [Game Configs](../docs/research/2026-11-12_game-configs-vm-round.md), [1.1](../docs/research/2026-11-22_release-1.1-vm-round.md), round 2 [A](../docs/research/2026-11-23_release-1.1-vm-round2-A.md) / [B](../docs/research/2026-11-23_release-1.1-vm-round2-B.md) / [C](../docs/research/2026-11-23_release-1.1-vm-round2-C.md), [1.1.4](../docs/research/2026-11-25_release-1.1.4-vm-round.md), [1.1.7](../docs/research/2026-11-28_release-1.1.7-vm-round.md), [after 1.1.7](../docs/research/2026-12-02_release-vm-round-V1.md) V1 / [V2](../docs/research/2026-12-02_release-vm-round-V2.md) / [V3](../docs/research/2026-12-02_release-vm-round-V3.md).

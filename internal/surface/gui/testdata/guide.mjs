@@ -11,7 +11,7 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "" } = {}) {
+async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "", tf = (s) => s } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
   const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], scanned = [], confirms = [];
@@ -34,7 +34,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
         for (let i = 3; pending.includes(name); i++) name = "1.6-" + i;
         return { name, game: path, version: "1.6.4871", launch: "direct" };
       },
-    }, T: s => s, Tf: s => s, errText: String, say() {} },
+    }, T: s => s, Tf: tf, errText: String, say() {} },
     "./screens.js": {
       page: () => el("div"),
       button: (label, _, action) => { const b = el("button", "", label); b.onclick = action; return b; },
@@ -208,6 +208,25 @@ test("found: game cards, Mod folders and the second version's own saves by defau
   const [g16, g17] = h.added[0];
   assert.deepEqual(plain([g16.saves, g16.gameList, g16.extra]), ["", false, ["E:\\RimMods"]]);
   assert.deepEqual(plain([g17.saves, g17.gameList, g17.extra]), ["own", true, []]);
+});
+
+// VM 2026-12-03 V3 bug 2: Steam's 1.7, a 1.6 copy and a 1.7 of its own all on the default
+// folder. The third card's folder is Steam's 1.7's too, not only the 1.6 copy's.
+test("found: a third game on the folder names every game it would share it with", async () => {
+  const fill = (s, ...a) => a.reduce((t, x) => t.replace(/%[sd]/, x), s);
+  const three = () => ({
+    libraries: 1, folders: [], managers: [],
+    games: [
+      { name: "1.7", game: "D:\\S\\RimWorld", version: "1.7.5028 rev893", source: "Steam", launch: "steam", userData: "C:\\LL\\RimWorld", workshop: "D:\\S\\ws", workshopMods: 12, mods: 3, gameMods: 13 },
+      { name: "1.6-copy", game: "D:\\Games\\RimWorld 1.6", version: "1.6.4633 rev1261", source: "started directly", launch: "direct", userData: "c:\\ll\\rimworld", mods: 0, gameMods: 13 },
+      { name: "1.7-2", game: "D:\\Games\\RimWorld 1.7", version: "1.7.5014 rev1300", source: "started directly", launch: "direct", userData: "C:\\LL\\RimWorld", mods: 0, gameMods: 13 },
+    ],
+  });
+  const h = await setup({ found: three(), tf: fill });
+  const cards = h.screen.querySelectorAll(".game");
+  assert.equal(cards[0].querySelectorAll(".saves").length, 0, "the first game asks nothing");
+  assert.equal(cards[1].querySelector(".saves .seg").textContent, "shared with 1.7|its own");
+  assert.equal(cards[2].querySelector(".saves .seg").textContent, "shared with 1.7, 1.6-copy|its own");
 });
 
 test("found: shared saves and an unticked manager folder are what gets added", async () => {

@@ -376,14 +376,18 @@ async function addPath(path) {
 
 const pickedGames = () => [...G.picked].sort((a, b) => a - b).map((i) => G.games[i]).filter((g) => g && !g.env);
 
-// sharesWith: the picked game that game g would share its user data folder with (saves,
-// ModsConfig.xml, Mod settings) while being another version, or null. Only the later game
-// of the two asks (16 §2.15); a Proton game keeps its own prefix's folder anyway.
+// sharesWith: the picked games before g that use its user data folder (saves,
+// ModsConfig.xml, Mod settings), when one of them is another version; else null. Only the
+// later game asks (16 §2.15); a Proton game keeps its own prefix's folder anyway. The answer
+// names every game on the folder: a third game shares it with all of them, not only with the
+// other version (VM 2026-12-03 V3 bug 2: the own-folder 1.7 offered "shared with 1.6", but
+// the folder is Steam's 1.7's too).
 function sharesWith(g) {
   const ps = pickedGames(), at = ps.indexOf(g);
   if (at <= 0 || !g.userData || /proton/i.test(g.source)) return null;
   const key = g.userData.toLowerCase(), v = majorMinor(g.version);
-  return ps.slice(0, at).find((o) => o.userData && o.userData.toLowerCase() === key && majorMinor(o.version) !== v) || null;
+  const on = ps.slice(0, at).filter((o) => o.userData && o.userData.toLowerCase() === key);
+  return on.some((o) => majorMinor(o.version) !== v) ? on : null;
 }
 const majorMinor = (v) => (String(v || "").match(/^\d+\.\d+/) || [""])[0];
 const savesOf = (g) => G.saves.get(g.game) || "own";
@@ -455,7 +459,7 @@ function gameCard(g, i) {
   if (other) {
     const row = el("div", "saves");
     const own = savesOf(g) === "own";
-    const sw = seg([Tf("shared with %s", other.name), T("its own")], own ? 1 : 0, (k) => { G.saves.set(g.game, k ? "own" : "shared"); draw(); });
+    const sw = seg([Tf("shared with %s", other.map((o) => o.name).join(", ")), T("its own")], own ? 1 : 0, (k) => { G.saves.set(g.game, k ? "own" : "shared"); draw(); });
     sw.title = T("its own: RimArcho keeps this game's saves, Mod settings and Mod list in a folder of its own; shared: both versions write the same ones");
     // a click on the switch is not a click on the card's box
     sw.addEventListener("click", (e) => e.preventDefault());
@@ -571,7 +575,7 @@ function noGame(card) {
     b.onclick = run;
     tiles.append(b);
   };
-  tile("local", T("choose its folder"), T("the folder with RimWorldWin64.exe"), () => chooseLocalPath(G.typed, addPath));
+  tile("local", T("choose its folder"), T("the folder with RimWorld.exe or RimWorldWin64.exe"), () => chooseLocalPath(G.typed, addPath));
   tile("import", T("download a version"), T("from Valve, with SteamCMD"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
   card.append(tiles);
   const f = G.found || {}, n = f.libraries || 0, where = (f.folders || []).join(", ");

@@ -99,3 +99,55 @@ func TestGameBranchesRunnerAndInstanceLock(t *testing.T) {
 		t.Fatalf("removed tool: %v", err)
 	}
 }
+
+// exit7 is how SteamCMD ends the run in which it updated itself.
+type exit7 struct{}
+
+func (exit7) Error() string { return "exit status 7" }
+func (exit7) ExitCode() int { return 7 }
+
+// 11 §3 (VM 2026-12-03 V3 bug 5): the first branch query after installing SteamCMD ran while
+// SteamCMD updated itself and failed with a raw "exit status 7". It runs once more; output
+// that lists the branches is used as it is.
+func TestGameBranchesAfterSteamCMDUpdatedItself(t *testing.T) {
+	t.Parallel()
+	out, err := os.ReadFile(filepath.Join("..", "..", "testdata", "steamcmd", "app_info_print_294100.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, listed := range []bool{false, true} {
+		e := testkit.New(t)
+		exe := filepath.Join(e.App.SteamCMDDir(), deps.SteamCMDExecutable())
+		e.WriteFile(exe, "fake")
+		e.App.SteamCMDNoPath = true
+		calls := 0
+		e.App.SteamCMDRun = func(string, []string) (string, error) {
+			calls++
+			if calls == 1 {
+				if listed {
+					return string(out), exit7{}
+				}
+				return "Update complete, launching Steamcmd...", exit7{}
+			}
+			return string(out), nil
+		}
+		bs, err := e.App.GameBranches()
+		want := 2
+		if listed {
+			want = 1
+		}
+		if err != nil || len(bs) == 0 || calls != want {
+			t.Fatalf("listed=%v: %d branches, %v, %d runs (want %d)", listed, len(bs), err, calls, want)
+		}
+	}
+	// Exit 7 twice in a row is reported.
+	e := testkit.New(t)
+	exe := filepath.Join(e.App.SteamCMDDir(), deps.SteamCMDExecutable())
+	e.WriteFile(exe, "fake")
+	e.App.SteamCMDNoPath = true
+	calls := 0
+	e.App.SteamCMDRun = func(string, []string) (string, error) { calls++; return "", exit7{} }
+	if _, err := e.App.GameBranches(); err == nil || calls != 2 {
+		t.Fatalf("exit 7 twice: %v, %d runs", err, calls)
+	}
+}

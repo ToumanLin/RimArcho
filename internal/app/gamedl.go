@@ -245,13 +245,25 @@ func (a *App) GameBranchesCachedContext(ctx context.Context, exe string) ([]Game
 		args := []string{"+login", "anonymous", "+app_info_update", "1", "+app_info_print", env.WorkshopAppID, "+quit"}
 		var out string
 		var err error
-		if run != nil {
-			out, err = run(exe, args)
-		} else {
-			out, err = runBranchSteamCMD(ctx, exe, args)
-		}
-		if ctx.Err() != nil {
-			return nil, ctx.Err()
+		// The first run after SteamCMD is installed updates SteamCMD and exits 7 (VM
+		// 2026-12-03 V3 bug 5): its output is used when it lists the branches, else it runs
+		// once more (11 §3).
+		for try := 0; try < 2; try++ {
+			if run != nil {
+				out, err = run(exe, args)
+			} else {
+				out, err = runBranchSteamCMD(ctx, exe, args)
+			}
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
+			}
+			if !steamCMDUpdatedItself(err) {
+				break
+			}
+			if len(ParseBranches(out)) > 0 {
+				err = nil
+				break
+			}
 		}
 		if err != nil {
 			return nil, fmt.Errorf("SteamCMD could not read RimWorld's branches: %v", err)
@@ -746,11 +758,22 @@ func startSteamCMD(exe string, args []string, console bool) (SteamCMDProc, error
 	return cmd, nil
 }
 
-// logTail reads the lines appended to SteamCMD's console log since off.
+// logTail reads the lines appended to SteamCMD's console log since off. SteamCMD rotates
+// the log at 1 MB (console_log.txt becomes console_log.previous.txt): the lines written to
+// the old file after the last read are read from there first, then the new file from its
+// start (11 §2; VM 2026-12-03 V3 bug 17, a sign-in whose lines went into the old file was
+// reported as "login required").
 type logTail struct {
 	path    string
 	off     int64
 	partial string
+	seen    os.FileInfo // the file off counts in (nil: not read yet)
+}
+
+// rotatedLog is where SteamCMD moves a console log when it starts a new one.
+func rotatedLog(path string) string {
+	ext := filepath.Ext(path)
+	return strings.TrimSuffix(path, ext) + ".previous" + ext
 }
 
 func (t *logTail) lines() []string {
@@ -759,14 +782,30 @@ func (t *logTail) lines() []string {
 		return nil
 	}
 	defer f.Close()
-	if st, err := f.Stat(); err == nil && st.Size() < t.off {
-		t.off, t.partial = 0, "" // SteamCMD started a new log
+	st, err := f.Stat()
+	if err != nil {
+		return nil
 	}
+	var b []byte
+	if t.seen != nil && !os.SameFile(st, t.seen) || st.Size() < t.off {
+		// SteamCMD started a new log: the rest of the old one, if it is still there.
+		if old, err := os.Open(rotatedLog(t.path)); err == nil {
+			if ost, err := old.Stat(); err == nil && (t.seen == nil || os.SameFile(ost, t.seen)) && ost.Size() >= t.off {
+				if _, err := old.Seek(t.off, io.SeekStart); err == nil {
+					b, _ = io.ReadAll(old)
+				}
+			}
+			old.Close()
+		}
+		t.off = 0
+	}
+	t.seen = st
 	if _, err := f.Seek(t.off, io.SeekStart); err != nil {
 		return nil
 	}
-	b, _ := io.ReadAll(f)
-	t.off += int64(len(b))
+	nb, _ := io.ReadAll(f)
+	t.off += int64(len(nb))
+	b = append(b, nb...)
 	s := t.partial + string(b)
 	var out []string
 	sc := bufio.NewScanner(strings.NewReader(s))
