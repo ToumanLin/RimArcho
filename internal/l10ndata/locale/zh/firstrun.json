@@ -111,7 +111,7 @@
   "follow system (%s)": "跟随系统（%s）",
   "No RimWorld found": "没有找到 RimWorld",
   "choose its folder": "选择游戏目录",
-  "the folder with RimWorldWin64.exe": "有 RimWorldWin64.exe 的那个目录",
+  "the folder with RimWorld.exe or RimWorldWin64.exe": "有 RimWorld.exe 或 RimWorldWin64.exe 的那个目录",
   "from Valve, with SteamCMD": "用 SteamCMD 从 Valve 下载",
   "1 Steam library": "1 个 Steam 库",
   "%d Steam libraries": "%d 个 Steam 库",

@@ -1,9 +1,11 @@
 package app_test
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -223,5 +225,31 @@ func TestSteamCMDBackInDefaultFolder(t *testing.T) {
 		if d := directory(t, e.App, "steamcmd-tool"); d.Path != own || d.Status != "ok" {
 			t.Fatalf("%s back: row %+v", back, d)
 		}
+	}
+}
+
+// 16 §2.14 (VM 2026-12-03 V3 bug 9): "move to…" given the folder itself, or the folder that
+// already holds it, moves nothing and says so, instead of "source is a link or old and new
+// directories overlap".
+func TestMoveToWhereItIs(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.App.SteamCMDNoPath = true
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	own := filepath.Join(e.App.LocalDir(), "steamcmd")
+	e.WriteFile(filepath.Join(own, deps.SteamCMDExecutable()), "stub marker")
+	for _, chosen := range []string{own, e.App.LocalDir()} {
+		if got, err := e.App.DirectoryMoveTarget("steamcmd-tool", chosen); err != nil || got != own {
+			t.Fatalf("target for %s: %s %v; want %s", chosen, got, err, own)
+		}
+	}
+	if _, err := e.App.PlanDirectoryMove("steamcmd-tool", own); !errors.Is(err, app.ErrMoveInPlace) {
+		t.Fatalf("plan: %v", err)
+	}
+	if _, err := e.App.MoveDirectory("steamcmd-tool", own); !errors.Is(err, app.ErrMoveInPlace) {
+		t.Fatalf("move: %v", err)
+	}
+	if out := e.MustRun("folder", "move", "steamcmd-tool", own); !strings.Contains(out, "nothing moved") {
+		t.Fatalf("folder move:\n%s", out)
 	}
 }

@@ -178,6 +178,7 @@
   "mod folder": "папка мода",
   "mod folders": "папки модов",
   "move this directory and its files to the new path?": "переместить эту папку и её файлы по новому пути?",
+  "the folder is already there; nothing is moved": "папка уже там; ничего не перемещается",
   "move to…": "переместить в…",
   "moving to %s waits for your answer": "перемещение в %s ждёт вашего ответа",
   "new directory path": "новый путь к папке",

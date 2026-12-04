@@ -111,7 +111,7 @@
   "follow system (%s)": "システムに従う（%s）",
   "No RimWorld found": "RimWorld が見つかりません",
   "choose its folder": "フォルダーを選ぶ",
-  "the folder with RimWorldWin64.exe": "RimWorldWin64.exe があるフォルダー",
+  "the folder with RimWorld.exe or RimWorldWin64.exe": "RimWorld.exe または RimWorldWin64.exe があるフォルダー",
   "from Valve, with SteamCMD": "SteamCMD で Valve から",
   "1 Steam library": "Steam ライブラリ 1 個",
   "%d Steam libraries": "Steam ライブラリ %d 個",

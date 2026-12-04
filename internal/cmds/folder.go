@@ -1,6 +1,7 @@
 package cmds
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -61,6 +62,10 @@ func folderSet(c *Ctx, a *Args) (*render.Doc, error) {
 
 func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
 	preview, err := c.App.PlanDirectoryMove(a.Pos[0], a.Pos[1])
+	if errors.Is(err, app.ErrMoveInPlace) {
+		d, _ := render.New("directory already at " + a.Pos[1] + "; nothing moved")
+		return d, nil
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -486,6 +486,9 @@ func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
 	if err != nil {
 		return nil, err
 	}
+	if env.PathKey(path) == env.PathKey(d.Path) {
+		return nil, ErrMoveInPlace
+	}
 	if source.IsLink(d.Path) || directoriesOverlap(d.Path, path) {
 		return nil, fmt.Errorf("source is a link or old and new directories overlap")
 	}
@@ -519,6 +522,9 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	path, err = directoryPath(path)
 	if err != nil {
 		return false, err
+	}
+	if env.PathKey(path) == env.PathKey(d.Path) {
+		return false, ErrMoveInPlace
 	}
 	if _, err := os.Lstat(d.Path); errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool" {
 		return false, a.moveUnusedDirectory(d, path)
@@ -689,7 +695,8 @@ func moveDestination(path string) (empty bool, err error) {
 }
 
 // DirectoryMoveTarget is where "move to…" puts directory id when the player chose the
-// folder chosen (16 §2.14): that folder itself when it is empty, since the player made it
+// folder chosen (16 §2.14): where it is already when chosen is the directory itself or the
+// folder that holds it (nothing to move, ErrMoveInPlace), that folder itself when it is empty, since the player made it
 // for this, else a folder of the directory's name inside it (RimArcho's own folders: their
 // default name, ownDirectoryNames). A drive's root or a mount point, or an
 // empty folder the directory may not be (RimArcho's local folder holding its other
@@ -702,6 +709,9 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 	chosen, err = directoryPath(chosen)
 	if err != nil {
 		return "", err
+	}
+	if env.PathKey(chosen) == env.PathKey(d.Path) {
+		return d.Path, nil // the directory itself: it stays (VM 2026-12-03 V3 bug 9)
 	}
 	same := a.SameVolume
 	if same == nil {
@@ -720,8 +730,14 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 	if own := ownDirectoryNames[d.ID]; own != "" {
 		name = own
 	}
-	return filepath.Join(chosen, name), nil
+	if t := filepath.Join(chosen, name); env.PathKey(t) != env.PathKey(d.Path) {
+		return t, nil
+	}
+	return d.Path, nil
 }
+
+// ErrMoveInPlace: "move to…" was given the directory's own place; nothing is moved.
+var ErrMoveInPlace = errors.New("the folder is already there; nothing is moved")
 
 // ownDirectoryNames are the names RimArcho's own folders have under its local folder.
 var ownDirectoryNames = map[string]string{"lock": "locked", "source": "source", "packs": "packs", "monitor": "monitor",
