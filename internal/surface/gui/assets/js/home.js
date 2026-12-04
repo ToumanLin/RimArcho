@@ -10,7 +10,8 @@
 // Data: API.Home (view.BuildHome, view.AddOtherEnvs, view.PickFeatured) and
 // API.HomeBackground (the image, its dimming, blur and focus; 16 §2.14).
 import { progress } from "./feedbacksemantics.js";
-import { S, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, el, api, T, Tf, errText, say, keyCaps, factText } from "./state.js";
+import { pathContent } from "./fields.js";
 import { openScreen, page, changesPlan, beginPageRead } from "./screens.js";
 import { launchPack } from "./packs.js";
 import { withEnvironmentSwitch } from "./environment.js";
@@ -497,7 +498,8 @@ function launchStep(f) {
   b.dataset.ownProgress = ""; // "starting…" is its progress (press.js: no spinner over it)
   arrived = false;
   const top = el("div", "top");
-  const title = el("span", "title", live ? (S.live.blocked || S.live.owner || T("the game is running")) : starting ? T("starting…") : T(severity === "severe" ? "launch with RAM risk" : severity === "warning" ? "launch with limited RAM" : "launch the game"));
+  // a running game's sentence marks only the folder it names (Live.paths), not the words after it
+  const title = pathContent(el("span", "title"), live ? (S.live.blocked || S.live.owner || T("the game is running")) : starting ? T("starting…") : T(severity === "severe" ? "launch with RAM risk" : severity === "warning" ? "launch with limited RAM" : "launch the game"), live ? S.live.paths || [] : []);
   if (live) title.prepend(el("span", "dot"));
   top.append(title);
   if (!live) top.append(keyCaps("L"));
@@ -679,7 +681,7 @@ function activity() {
     : live ? (S.live.owner || T("the game is running")) + "  " + (S.live.errors ? errs(S.live.errors) : T("no errors yet"))
     : data.missingLog || (data.lastRunDay || data.lastRun || "") + "  " +
       (data.lastRunPending ? T("reading the log…") : count);
-  const last = actLine(T("last game"), runText, () => ui.go("log"));
+  const last = actLine(T("last game"), runText, () => ui.go("log"), live ? S.live.paths || [] : []);
   last.classList.add("hm-last-run");
   // only part of the log was read: a mark after the count says how much, the sentence in
   // its tooltip and the line's (16 §2.3)
@@ -723,11 +725,12 @@ function activity() {
   return box;
 }
 
-function actLine(title, text, go) {
+function actLine(title, text, go, paths = []) {
   const b = el("button", "hm-actline");
-  // title and text wrap inside .tx; → stays on the first line at the right (16 §2.3)
+  // title and text wrap inside .tx; → stays on the first line at the right (16 §2.3); paths:
+  // the folders the text names, marked and copied alone
   const tx = el("span", "tx");
-  tx.append(el("span", "t", title), el("span", "x word-facts", text));
+  tx.append(el("span", "t", title), factText(el("span", "x"), { text, paths }));
   b.append(tx, el("span", "go", "→"));
   b.title = text;
   b.onclick = go;

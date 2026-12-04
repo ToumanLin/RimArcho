@@ -122,6 +122,30 @@ test("another Game Config's running game shows on the last game line too", async
   assert.ok(line && line.textContent === "Game Config Other is running", line && line.textContent);
 });
 
+// A game from an installation no Game Config owns: the sentence names its folder, and the
+// folder alone is the path (Live.paths), whatever words follow it. The words after it were read
+// as part of the path, copied and broken inside (VM round V2 2026-12-03 bug 3).
+test("a running installation's folder is the only path in its sentence", async () => {
+  const root = String.raw`C:\Games\RimSimMoved`;
+  // the zh form's shape too: the folder, a space and a word, with no punctuation to end the path
+  // (the path no longer depends on the words around it, so English words stand for them)
+  for (const blocked of [`installation ${root} running, Game Config unknown`, `${root} running`]) {
+    const h = await setup();
+    h.S.screen = "home";
+    const run = h.q.home();
+    await h.answer();
+    await run;
+    h.S.live = { running: false, blocked, paths: [{ text: root, path: root }], errors: 0 };
+    h.q.liveChanged();
+    for (const sel of [".hm-go .title", ".hm-actline .x"]) {
+      const node = h.screen.querySelector(sel);
+      const paths = node.querySelectorAll("[data-path]").map((n) => n.dataset.path);
+      assert.deepEqual(paths, [root], `${sel} in "${blocked}": the folder alone is copied`);
+      assert.equal(node.textContent.replace(/\s+/g, " ").includes(blocked.replace(/\s+/g, " ")), true, `${sel}: the sentence is whole`);
+    }
+  }
+});
+
 // 16 §2.3 01 Game: picking another Game Config applies its current list, not the list played
 // last anywhere (lists are shared; VM round 2A 2026-11-23: picking 1.7 made r11, played last
 // in a 1.6 Game Config, the 1.7 one's list).

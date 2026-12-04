@@ -33,7 +33,8 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const KEY_TEXT = { enter: "enter ↵" };
 export function keyCaps(keys) {
   const parts = String(keys).split(" ").filter(Boolean);
-  const cap = (k) => el("kbd", "", KEY_TEXT[k] || k);
+  // data-key names the key whatever the cap says: a dialog starts on the button whose cap is enter
+  const cap = (k) => { const c = el("kbd", "", KEY_TEXT[k] || k); c.dataset.key = k; return c; };
   if (parts.length === 1) return cap(parts[0]);
   const s = el("span", "keys");
   s.append(...parts.map(cap));

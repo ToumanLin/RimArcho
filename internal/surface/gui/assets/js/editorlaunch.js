@@ -23,7 +23,7 @@ export function editorLauncher(d) {
     const busy = d.busy();
     if (busy) return d.say("busy", busy);
     const live = d.S.live;
-    if (live && (live.running || live.blocked)) return d.say("fail", live.blocked || d.T("the game is running: close it first"));
+    if (live && (live.running || live.blocked)) return d.say("fail", live.blocked || d.T("the game is running: close it first"), false, live.blocked ? live.paths || [] : []);
     if (launching) return;
     const unsaved = d.S.board?.unsaved;
     // a list not chosen yet (S.board.reset) is asked about by run itself: one question

@@ -82,8 +82,11 @@ export async function full(from, id) {
   }
 }
 
-// relang: the language changed; the same Mod, wherever the page was opened from.
-export const relang = () => full(F.from, F.id);
+// relang: the language changed; the same Mod, wherever the page was opened from. It also ends
+// every command run from the command panel (main.js commandDone), which may have switched the
+// Game Config (ctrl+k `env use`): then the Mod is not the new game's, and the page goes back
+// as reopen does, never reads it there (V2 2026-12-03 bug 1).
+export const relang = () => reopen();
 
 // reopen: the page is opened again after the open list or the Game Config changed. The same
 // game: the Mod read again (a read the switch interrupted leaves no skeleton); another game:

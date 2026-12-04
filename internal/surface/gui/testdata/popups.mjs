@@ -86,3 +86,54 @@ test("the tag bar makes a new tag when there are no tags at all", async () => {
   }
   assert.deepEqual(fails, []);
 });
+
+// A dialog that is not a confirmation starts on the button that shows the enter cap, so Enter
+// presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
+// closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens
+// through the real modal setup; the RAM warning's kind (no enter cap) still starts on Cancel.
+test("a dialog starts on its enter button: the sort steps' enter applies the step", async () => {
+  const app = new Element("div"), popup = new Element("div"), page = new Element("main");
+  app.id = "app"; popup.id = "popup"; app.append(page, popup);
+  const doc = { activeElement: null, querySelector: () => null };
+  class Node extends Element { focus() { doc.activeElement = this; } click() { if (!this.disabled) this.onclick?.({ stopPropagation() {} }); } }
+  const el = (t, c, x) => new Node(t, c, x);
+  const S = { popup: null }, applied = [];
+  const api = {
+    SortSteps: async () => ({ steps: [{ kind: "enable", items: [{ change: "add", name: "Dep", for: ["User"] }], preview: true }], current: 0, unfixable: [] }),
+    ApplySortStep: async (kind) => { applied.push(kind); return { text: "did " + kind }; },
+  };
+  const state = { S, el, api, $: s => s === "#app" ? app : s === "#popup" ? popup : app.querySelector(s), T: s => s, Tf: s => s, errText: String, say() {} };
+  const deps = {
+    "./state.js": state,
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: n => n, copyablePath: n => n },
+    "./command-panel.js": { buildCommandPanel() {} },
+    "./membar.js": { memBars: () => el("div") },
+    "./tagorder.js": { tagOrderChips: () => el("div") },
+    "./icons.js": { icon: {} },
+    "./credit.js": { getChoices: () => ["Steam", "SteamCMD"] },
+  };
+  const loaded = {};
+  const steps = await loadModules("./sortsteps.js", deps, { document: doc }, loaded);
+  const pop = loaded["./popups.js"];
+  pop.initPopups({ renderWhere() {}, renderHeads() {} });
+  pop.wireModalFocus();
+  steps.initSortSteps({ edited: async (call) => call(), showMod() {} });
+  await steps.offerAfterSort({ text: "sorted", undo: true });
+  for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  assert.equal(S.popup?.kind, "sort-steps");
+  const first = popup.querySelector(".btns button");
+  assert.equal(first.textContent.startsWith("stop here"), true, "stop here stays first in the row");
+  assert.equal(doc.activeElement?.className, "go", "the dialog starts on the button with the enter cap, not stop here");
+  doc.activeElement.click();
+  for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(applied, ["enable"], "enter applies the step");
+
+  // no enter cap: the first button, as the RAM warning and uninstall always had
+  pop.close();
+  pop.open("url", "t", (box, p) => {
+    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "launch anyway");
+    btns.append(no, yes); box.append(btns);
+  });
+  assert.equal(doc.activeElement?.textContent, "cancel");
+});
