@@ -1,0 +1,60 @@
+[
+ {
+  "tag_name": "v3.0.4.0",
+  "name": "Synthetic Framework v3.0.4.0",
+  "body": "Updates Synthetic Framework for RimWorld 1.7.\n\nFixes a crash when two tweaks patched the same **work table**.\n\n- [notes](https://example.invalid/synthetic-framework/wiki)",
+  "published_at": "2026-11-18T01:19:53Z",
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/v3.0.4.0",
+  "draft": false,
+  "prerelease": false,
+  "target_commitish": "main"
+ },
+ {
+  "tag_name": "v9.9.9",
+  "name": "Draft",
+  "body": "draft",
+  "published_at": null,
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/untagged",
+  "draft": true
+ },
+ {
+  "tag_name": "v3.0.3.0",
+  "name": "Synthetic Framework v3.0.3.0",
+  "body": "For authors: a patch that takes `__args` now gets the current values.\n\n- New hook for work givers\n- Faster startup",
+  "published_at": "2026-11-17T07:15:42Z",
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/v3.0.3.0",
+  "draft": false,
+  "prerelease": false,
+  "target_commitish": "main"
+ },
+ {
+  "tag_name": "v3.0.2.0",
+  "name": "Synthetic Framework v3.0.2.0",
+  "body": "Generic methods can be patched.",
+  "published_at": "2026-11-06T22:50:32Z",
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/v3.0.2.0",
+  "draft": false,
+  "prerelease": false,
+  "target_commitish": "main"
+ },
+ {
+  "tag_name": "v3.0.1.0",
+  "name": "Synthetic Framework v3.0.1.0",
+  "body": "Faster loading while mods install their patches.",
+  "published_at": "2026-10-15T12:03:11Z",
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/v3.0.1.0",
+  "draft": false,
+  "prerelease": false,
+  "target_commitish": "main"
+ },
+ {
+  "tag_name": "v3.0.0.0",
+  "name": "Synthetic Framework v3.0.0.0",
+  "body": "Adds RimWorld 1.7 support.",
+  "published_at": "2026-10-12T17:19:24Z",
+  "html_url": "https://github.com/synthetic-author/synthetic-framework/releases/tag/v3.0.0.0",
+  "draft": false,
+  "prerelease": false,
+  "target_commitish": "main"
+ }
+]

@@ -10,6 +10,9 @@ import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
 import { reportMark } from "./reportmark.js";
 import { evidenceMark } from "./needtext.js";
+// the change notes (16 §2.9) load with the first update shown: changenotes.js draws with
+// detail.js's blocks, so a static import would make the two modules a cycle
+const notesSection = (...args) => import("./changenotes.js").then((m) => m.notesSection(...args)).catch(() => {});
 
 let seq = 0, detailTimer;
 // paletteKey: ctrl+k, which reaches the command panel from anywhere (16 §3.1 rule 4): the
@@ -359,6 +362,12 @@ export function detailFrame(box, sc, o = {}) {
       if (!o.ownFields) f.fields(d.fields);
       else drawBar();
       P.desc.innerHTML = "";
+      // the newest update's notes above the description (16 §4.1)
+      if (d.updated) {
+        const notes = el("div", "md-notes");
+        notesSection(notes, d.id, { which: "latest", compact: true });
+        P.desc.append(notes);
+      }
       P.desc.append(description(d));
       P.hist.innerHTML = "";
       if (d.history) {
@@ -627,6 +636,12 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
       tags: () => document.dispatchEvent(new CustomEvent("verb", { detail: "tags" })),
       folder: () => api.OpenFolder(d.id).catch((e) => say("fail", errText(e))),
     }));
+  }
+  // the newest update's notes above the description (16 §4.1)
+  if (d.updated) {
+    const notes = el("div", "md-notes");
+    notesSection(notes, d.id, { which: "latest", compact: true });
+    box.append(notes);
   }
   // description (16 §4.3 item 2)
   const desc = el("div", "desc");

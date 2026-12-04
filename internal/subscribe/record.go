@@ -22,6 +22,10 @@ type Record struct {
 	Latest      string    `json:"latest,omitempty"`
 	CheckedAt   time.Time `json:"checked_at,omitempty,omitzero"`
 	CheckError  string    `json:"check_error,omitempty"`
+	// Previous and PreviousAt: the version an update replaced and when it had been
+	// installed, so that the change notes of that update can be read (16 §2.9).
+	Previous   string    `json:"previous,omitempty"`
+	PreviousAt time.Time `json:"previous_at,omitempty,omitzero"`
 }
 
 func (r *Record) GitURL() string {

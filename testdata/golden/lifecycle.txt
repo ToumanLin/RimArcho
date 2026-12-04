@@ -51,6 +51,7 @@ changes: 2 mods (#a6o7)
         About/LoadFolders 1 changed
         renamed from Beta
         author: Tester → New Author
+        notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/3000000003
   Oct 1 10:00:
     1 new subscription: Beta Reborn:
       #a6o7  Beta Reborn  new subscription from Workshop

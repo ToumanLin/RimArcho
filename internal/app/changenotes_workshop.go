@@ -1,0 +1,267 @@
+package app
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"strconv"
+	"strings"
+	"time"
+
+	"golang.org/x/net/html"
+)
+
+// The Workshop's change notes page (steamcommunity.com/sharedfiles/filedetails/changelog/<id>)
+// lists ten updates a page, newest first. Each is a div.changeLogCtn whose <p id> is the
+// update's time_updated in Unix seconds, which places it exactly between two copies' ACF
+// times; its HTML turns back into BBCode as the description page's does (describelang.go).
+// The notes are the author's, in one language: there is nothing to translate.
+
+// workshopNotesCache is cache/changenotes/ws-<id>.json: the entries read so far.
+type workshopNotesCache struct {
+	ID      string         `json:"id"`
+	Entries []workshopNote `json:"entries"` // newest first
+	Pages   int            `json:"pages"`   // pages read
+	More    bool           `json:"more,omitempty"`
+	Fetched int64          `json:"fetched"`
+	Failed  string         `json:"failed,omitempty"`
+}
+
+type workshopNote struct {
+	Time int64  `json:"t"`
+	Text string `json:"text,omitempty"` // BBCode; "" for Steam's placeholder
+}
+
+// workshopNotesPages is the most pages one update reads (30 updates back).
+const workshopNotesPages = 3
+
+// notesStale: a cache read this long ago is read again when the range has no end (the
+// update waiting, or an unknown time).
+const notesStale = 6 * time.Hour
+
+// notesRecheck: an update waits but the cache has no entry newer than the copy; it is read
+// again once it is this old.
+const notesRecheck = 15 * time.Minute
+
+// notesFailedFor is how long a failed read is not tried again.
+const notesFailedFor = time.Hour
+
+// autoNote: the text Steam's uploader writes when the author wrote none.
+func autoNote(s string) bool {
+	s = strings.TrimSpace(s)
+	return s == "" || strings.HasPrefix(s, "[Auto-generated text]") || strings.HasPrefix(s, "[noparse][[/noparse]Auto-generated text]")
+}
+
+func (a *App) workshopNotesURL(id string, page int) string {
+	base := workshopPage
+	if a.SteamAPI != "" {
+		if u, err := url.Parse(a.SteamAPI); err == nil && u.Host != "" {
+			base = steamOrigin(u)
+		}
+	}
+	u := base + "/sharedfiles/filedetails/changelog/" + id
+	if page > 1 {
+		u += "?p=" + strconv.Itoa(page)
+	}
+	return u
+}
+
+// workshopNotes are item id's notes for the range (lo, hi]: hi 0 is open (the update
+// waiting), lo 0 unknown (only the newest entry up to hi then). known is when the update
+// waiting was found (0: unknown): a cache read before it does not hold its notes.
+func (a *App) workshopNotes(id string, lo, hi, known int64, pending, fetch bool) *ChangeNotes {
+	n := &ChangeNotes{Source: "workshop", Link: "https://steamcommunity.com/sharedfiles/filedetails/changelog/" + id}
+	var c workshopNotesCache
+	ok := a.readNotesCache("ws-"+id, &c) && c.ID == id
+	now := a.Now()
+	covered := func() bool { return ok && c.covers(lo, hi, known, pending, now) }
+	failedLately := ok && c.Failed != "" && now.Sub(time.Unix(c.Fetched, 0)) < notesFailedFor
+	switch {
+	case covered():
+	case !a.WorkshopFetch():
+		n.State = "offline"
+	case !fetch || failedLately:
+		n.State = NotesNotCached
+		if failedLately {
+			n.State = c.Failed
+		}
+	default:
+		nc, err := a.fetchWorkshopNotes(id, lo)
+		if err != nil {
+			n.State = err.Error()
+			var pe *pageError
+			if !isSteamBusy(err) && (!errors.As(err, &pe) || pe.keep) {
+				c.ID, c.Failed, c.Fetched = id, err.Error(), now.Unix()
+				a.storeNotesCache("ws-"+id, &c) // its entries stay
+			}
+		} else {
+			c, ok = *nc, true
+			a.storeNotesCache("ws-"+id, &c)
+		}
+	}
+	if !ok || c.Fetched == 0 {
+		return n
+	}
+	if c.Failed == "" {
+		n.Fetched = c.Fetched // a failed read says why, not when
+	}
+	in := func(t int64) bool { return t > lo && (hi == 0 || t <= hi) }
+	if lo == 0 && !pending {
+		in = func(t int64) bool { return hi == 0 || t <= hi }
+		n.Latest = true
+	}
+	for _, e := range c.Entries {
+		if !in(e.Time) {
+			continue
+		}
+		switch {
+		case e.Text == "":
+			n.Silent++
+		case len(n.Entries) >= notesShown:
+			n.Older++
+		default:
+			n.Entries = append(n.Entries, ChangeNote{Time: e.Time, Text: e.Text})
+		}
+		if n.Latest {
+			break // the newest one is all an unknown range shows
+		}
+	}
+	return n
+}
+
+// covers: the cache holds the whole range (see workshopNotes).
+func (c *workshopNotesCache) covers(lo, hi, known int64, pending bool, now time.Time) bool {
+	if c.Failed != "" {
+		return false
+	}
+	age := now.Sub(time.Unix(c.Fetched, 0))
+	if hi == 0 || len(c.Entries) == 0 {
+		if known != 0 && c.Fetched < known {
+			return false // read before the update was found
+		}
+		if pending && known == 0 && (len(c.Entries) == 0 || c.Entries[0].Time <= lo) && age > notesRecheck {
+			return false // an update waits, so the page has an entry newer than the copy
+		}
+		return age < notesStale
+	}
+	if c.Entries[0].Time < hi {
+		return false // the update is newer than the cache
+	}
+	return lo == 0 || !c.More || c.Pages >= workshopNotesPages || c.Entries[len(c.Entries)-1].Time <= lo
+}
+
+// fetchWorkshopNotes reads pages until one reaches back to lo (or workshopNotesPages).
+func (a *App) fetchWorkshopNotes(id string, lo int64) (*workshopNotesCache, error) {
+	out := &workshopNotesCache{ID: id, Fetched: a.Now().Unix()}
+	for page := 1; page <= workshopNotesPages; page++ {
+		es, more, err := a.fetchWorkshopNotesPage(id, page)
+		if err != nil {
+			if page > 1 {
+				break // what the first pages said stands
+			}
+			return nil, err
+		}
+		out.Entries, out.Pages, out.More = append(out.Entries, es...), page, more
+		if !more || len(es) == 0 || lo == 0 || es[len(es)-1].Time <= lo {
+			break
+		}
+	}
+	return out, nil
+}
+
+func (a *App) fetchWorkshopNotesPage(id string, page int) ([]workshopNote, bool, error) {
+	req, err := http.NewRequestWithContext(a.subscriptionContext(), "GET", a.workshopNotesURL(id, page), nil)
+	if err != nil {
+		return nil, false, err
+	}
+	req.Header.Set("User-Agent", UserAgent)
+	resp, err := a.steamDo(req)
+	if isSteamBusy(err) {
+		return nil, false, err
+	}
+	if err != nil {
+		return nil, false, fmt.Errorf("Steam unreachable: %v", shortErr(err))
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		limit := resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode == http.StatusForbidden || resp.StatusCode >= 500
+		return nil, false, &pageError{fmt.Errorf("Steam answered %s", resp.Status), !limit}
+	}
+	return parseWorkshopNotes(io.LimitReader(resp.Body, 8<<20), id, page)
+}
+
+var errNoChangeNotes = errors.New("the Workshop page has no change notes")
+
+// parseWorkshopNotes reads one change notes page: its entries, newest first, and whether
+// a next page exists.
+func parseWorkshopNotes(r io.Reader, id string, page int) ([]workshopNote, bool, error) {
+	doc, err := html.Parse(r)
+	if err != nil {
+		return nil, false, fmt.Errorf("unexpected answer from Steam: %v", err)
+	}
+	var out []workshopNote
+	more, found := false, false
+	next := "/changelog/" + id + "?p=" + strconv.Itoa(page+1)
+	var walk func(n *html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.ElementNode {
+			switch {
+			case n.Data == "div" && hasClass(n, "changeLogCtn"):
+				found = true
+				if e, ok := changeLogEntry(n); ok {
+					out = append(out, e)
+				}
+				return
+			case n.Data == "div" && hasClass(n, "workshopBrowsePaging"):
+				found = true
+			case n.Data == "a" && strings.Contains(htmlAttr(n, "href"), next):
+				more = true
+			}
+		}
+		for ch := n.FirstChild; ch != nil; ch = ch.NextSibling {
+			walk(ch)
+		}
+	}
+	walk(doc)
+	if !found {
+		return nil, false, &pageError{errNoChangeNotes, true}
+	}
+	return out, more, nil
+}
+
+// changeLogEntry is one div.changeLogCtn: the <p> whose id is the update's time.
+func changeLogEntry(box *html.Node) (workshopNote, bool) {
+	var p *html.Node
+	var find func(n *html.Node)
+	find = func(n *html.Node) {
+		for ch := n.FirstChild; ch != nil && p == nil; ch = ch.NextSibling {
+			if ch.Type == html.ElementNode && ch.Data == "p" && isDigits(htmlAttr(ch, "id")) {
+				p = ch
+				return
+			}
+			find(ch)
+		}
+	}
+	find(box)
+	if p == nil {
+		return workshopNote{}, false
+	}
+	t, err := strconv.ParseInt(htmlAttr(p, "id"), 10, 64)
+	if err != nil || t <= 0 {
+		return workshopNote{}, false
+	}
+	var b strings.Builder
+	toBBCode(&b, p)
+	// a list or a quote in the notes closes the <p> in an HTML parser: what follows it up to
+	// the discussion link is the entry's too
+	for x := p.NextSibling; x != nil && !(x.Type == html.ElementNode && hasClass(x, "commentsLink")); x = x.NextSibling {
+		nodeBBCode(&b, x)
+	}
+	text := clip(b.String())
+	if autoNote(text) {
+		text = ""
+	}
+	return workshopNote{Time: t, Text: text}, true
+}

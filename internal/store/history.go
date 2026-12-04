@@ -251,3 +251,39 @@ func (s *Store) Lineages(gameID string) (map[string]*Lineage, error) {
 	}
 	return out, rows.Err()
 }
+
+// LastUpdate is the snapshots of Instance id's newest "updated" event.
+func (s *Store) LastUpdate(id string) (before, after int64, ok bool) {
+	err := s.DB.QueryRow(`SELECT coalesce(before_snapshot, 0), coalesce(after_snapshot, 0) FROM change_event
+		WHERE instance_id = ? AND kind = 'updated' ORDER BY id DESC LIMIT 1`, id).Scan(&before, &after)
+	return before, after, err == nil && after != 0
+}
+
+// Update is one "updated" change event's Instance and snapshots.
+type Update struct {
+	InstanceID    string
+	Before, After int64
+}
+
+// RecentUpdates is the newest n "updated" events, one per Instance, newest first.
+func (s *Store) RecentUpdates(n int) ([]Update, error) {
+	rows, err := s.DB.Query(`SELECT instance_id, coalesce(before_snapshot, 0), coalesce(after_snapshot, 0) FROM change_event
+		WHERE kind = 'updated' ORDER BY id DESC LIMIT ?`, 4*n)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []Update
+	seen := map[string]bool{}
+	for rows.Next() && len(out) < n {
+		var u Update
+		if err := rows.Scan(&u.InstanceID, &u.Before, &u.After); err != nil {
+			return nil, err
+		}
+		if !seen[u.InstanceID] && u.After != 0 {
+			seen[u.InstanceID] = true
+			out = append(out, u)
+		}
+	}
+	return out, rows.Err()
+}

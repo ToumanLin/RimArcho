@@ -211,6 +211,9 @@ type App struct {
 	FindTool func(name string) (path string, ok bool)
 	pageRepo func(string) string // resolved-repository override in local tests
 	SteamAPI string
+	// GitHubAPI and GitLabAPI reach the repositories' change notes (16 §2.9); "" means
+	// the public APIs. Tests point them at fake servers.
+	GitHubAPI, GitLabAPI string
 	// SteamClientRoots lists the Steam client folders whose logs/workshop_log.txt names a
 	// refused download (11 §2.3); nil means env.SteamClientRoots (tests replace it).
 	SteamClientRoots func() []string

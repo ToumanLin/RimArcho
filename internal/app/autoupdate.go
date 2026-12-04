@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/accounts"
@@ -197,7 +198,7 @@ func (a *App) runAutomatic(ctx context.Context, kind string, run func(context.Co
 func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, error) {
 	switch kind {
 	case "mods":
-		unlock := accounts.Lock(a.AccountsDir())
+		unlock := sync.OnceFunc(accounts.Lock(a.AccountsDir()))
 		defer unlock()
 		var ll *subscribe.LoversLab
 		if a.Store.Meta("account:loverslab:enabled") == "true" {
@@ -218,6 +219,10 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 			}))
 		}
 		pending, err := a.PendingSubscriptionUpdates()
+		unlock() // the notes need no account
+		if pending > 0 && ctx.Err() == nil {
+			a.PrefetchChangeNotes(NotesPrefetch) // the waiting updates' notes (16 §2.9); one at a time
+		}
 		joined := errors.Join(append(failures, err)...)
 		state := "check complete"
 		if joined != nil {

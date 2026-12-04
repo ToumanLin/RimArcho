@@ -279,6 +279,16 @@ func HistoryLine(evs []*store.Event) string {
 	return strings.Join(parts, "  ")
 }
 
+// HasUpdate: the events hold an update (its change notes can exist, 16 §2.9).
+func HasUpdate(evs []*store.Event) bool {
+	for _, e := range evs {
+		if e.Kind == "updated" {
+			return true
+		}
+	}
+	return false
+}
+
 // ---- the full detail's sub-sections (16 §4.2) ----
 
 // PathText keeps the displayed relative name separate from the full copy target.
