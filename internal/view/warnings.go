@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
@@ -29,8 +31,20 @@ func warningBase(w app.Warning) string {
 		}
 		return ""
 	}
-	if linkWarning(w.Kind) && arg(1) == "the Mod behind it" { // a link whose Mod is not known
-		w.Args = append([]string{arg(0), T("the Mod behind it")}, w.Args[2:]...)
+	if linkWarning(w.Kind) {
+		// One line in the status bar (16 §6): the link by its name in Mods/, where it went by
+		// its name beside Mods/; the full paths are in the CLI text and the operation log.
+		args := append([]string(nil), w.Args...)
+		if len(args) > 0 {
+			args[0] = "Mods/" + lastPart(args[0])
+		}
+		if len(args) > 1 && args[1] == "the Mod behind it" { // a link whose Mod is not known
+			args[1] = T("the Mod behind it")
+		}
+		if len(args) > 2 {
+			args[2] = lastPart(parentOf(args[2])) + "/" + lastPart(args[2])
+		}
+		w.Args = args
 	}
 	switch w.Kind {
 	case app.WarnInTheWay:
@@ -66,4 +80,14 @@ func warningBase(w app.Warning) string {
 
 func linkWarning(kind string) bool {
 	return kind == app.WarnLink || kind == app.WarnLinkOut || kind == app.WarnLinkRemoved || kind == app.WarnLinkMoved
+}
+
+// lastPart and parentOf split a path from another system too (a Windows path read on Linux).
+func lastPart(p string) string { return p[strings.LastIndexAny(p, `/\`)+1:] }
+
+func parentOf(p string) string {
+	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
+		return p[:i]
+	}
+	return ""
 }
