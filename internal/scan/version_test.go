@@ -13,6 +13,9 @@ import (
 // Origin) for each ScanVersion. A rescan keeps an unchanged folder's stored declaration and
 // fingerprint (04 §1.6): when their shape changes, ScanVersion must rise so a newer release
 // reads every folder again. Raising it: add the new version with the hash this test prints.
+// This sees only the shapes. A change in what ReadDecl, the fingerprint or the origin and
+// git readers make of the same files (a new fallback, another default, different parsing)
+// keeps the shapes and passes here: raise ScanVersion by hand in that change (04 §1.6).
 var scanShapes = map[int]string{
 	1: "0070a0002e93ab2995fc31be",
 }

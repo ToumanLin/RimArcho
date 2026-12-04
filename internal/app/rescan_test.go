@@ -1,12 +1,14 @@
 package app_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
+	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -234,5 +236,90 @@ func TestRescanRowLeavesOutOwnLinks(t *testing.T) {
 	d := lastScanRow(t, e).Detail
 	if !strings.Contains(d, "outside") || strings.Contains(strings.ToLower(d), "_archo_") {
 		t.Errorf("rescan row %q: want the outside folder and not the link", d)
+	}
+}
+
+// 04 §1.6: an own write compares and records from the same listings. A folder another tool
+// adds right after the first listing, or right after the one that shows the link, is never
+// taken for RimArcho's own: the check, "before", "after" and the new print come from two
+// listings, not four.
+func TestOwnWriteRaceWithAnotherTool(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		when func(l map[string]int64) bool // the listing after which the other tool writes (nil: none)
+	}{
+		{"no other tool", nil},
+		{"after the first listing", func(map[string]int64) bool { return true }},
+		{"after the listing with the link", func(l map[string]int64) bool { _, ok := l["_archo_race"]; return ok }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := setup(t, false)
+			mods := filepath.Join(e.Game, "Mods")
+			e.WriteMod(filepath.Join(mods, "Kept"), testkit.Sample("tester.kept", "Kept"))
+			scanNow(t, e)
+			scanNow(t, e)
+			done := false
+			defer app.SetListed(func(dir string, l map[string]int64) {
+				if !done && tc.when != nil && strings.EqualFold(filepath.Clean(dir), filepath.Clean(mods)) && tc.when(l) {
+					done = true
+					e.WriteMod(filepath.Join(mods, "Racer"), testkit.Sample("tester.racer", "Racer"))
+				}
+			})()
+			after := e.App.OwnWrite(mods, []string{"_Archo_race"})
+			if err := os.MkdirAll(filepath.Join(mods, "_Archo_race"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			after()
+			changed, err := e.App.ModFoldersChanged()
+			switch {
+			case err != nil:
+				t.Fatal(err)
+			case tc.when == nil && changed:
+				t.Error("RimArcho's own link alone counted as an outside change")
+			case tc.when != nil && !done:
+				t.Fatal("the other tool never wrote")
+			case tc.when != nil && !changed:
+				t.Error("the folder another tool added was recorded as RimArcho's own")
+			}
+		})
+	}
+}
+
+// 04 §1.6: on a case-sensitive file system ReadDecl finds about/about.xml in any case, and
+// so does the signature: editing it in place makes the rescan read the folder. Windows and
+// macOS match any case anyway, so only a Linux run (CI, or WSL) can fail here.
+func TestAutomaticRescanSeesAboutInAnyCase(t *testing.T) {
+	e := setup(t, false)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteFile(filepath.Join(mods, "Lower", "about", "about.xml"), testkit.Sample("tester.lower", "Lower").AboutXML())
+	e.WriteMod(filepath.Join(mods, "Other"), testkit.Sample("tester.other", "Other"))
+	scanNow(t, e)
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(mods, "Lower", "about", "about.xml"), testkit.Sample("tester.lower", "Lower Renamed").AboutXML())
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
+	if d := lastScanRow(t, e).Detail; !strings.Contains(d, "lower") || strings.Contains(d, "other") {
+		t.Errorf("rescan row %q: want Lower read, Other kept", d)
+	}
+}
+
+// 04 §1.6: the origin marker is kept for an unchanged folder, so a new one makes the
+// rescan read the folder.
+func TestAutomaticRescanSeesOriginMarker(t *testing.T) {
+	e := setup(t, false)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Copy"), testkit.Sample("tester.copy", "Copy"))
+	e.WriteMod(filepath.Join(mods, "Other"), testkit.Sample("tester.other", "Other"))
+	origin := filepath.Join(mods, "Copy", filepath.FromSlash(scan.OriginFile))
+	e.WriteFile(origin, `{"origin_instance":"a"}`)
+	scanNow(t, e)
+	scanNow(t, e)
+	e.WriteFile(origin, `{"origin_instance":"a","origin_lineage":"b"}`)
+	if _, err := e.App.ScanWith(app.ScanOptions{Unchanged: true, Trigger: "window focus"}); err != nil {
+		t.Fatal(err)
+	}
+	if d := lastScanRow(t, e).Detail; !strings.Contains(d, "copy") || strings.Contains(d, "other") {
+		t.Errorf("rescan row %q: want Copy read, Other kept", d)
 	}
 }

@@ -384,8 +384,15 @@ func listing(dir string) map[string]int64 {
 	for _, de := range des {
 		out[strings.ToLower(de.Name())] = entryTime(dir, de)
 	}
+	if listed != nil {
+		listed(dir, out)
+	}
 	return out
 }
+
+// listed, when set (tests only), sees each listing as it is taken: another tool may change
+// the folder right after.
+var listed func(dir string, l map[string]int64)
 
 // ownWrite is called before RimArcho itself adds or removes the folders names in dir (its
 // `_Archo_` links in a game's Mods, 09 §3); the function it returns is called after. When
