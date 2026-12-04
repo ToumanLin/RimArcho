@@ -111,11 +111,11 @@ func declaresVersion(m *store.Mod, mm string) bool {
 func versionBatch(st *app.LoadoutState, ps []*app.Problem, muted bool) Action {
 	mm := st.GameMM()
 	a := Action{Kind: ActVersionMute, Key: "M", Label: Tf("ignore these %d mods' %s warnings", len(ps), mm), GameVersion: mm,
-		Done: Tf("%d mods' %s warnings are ignored", len(ps), mm), Confirm: T("press M again to ignore these version warnings"),
-		Warn: Tf("Ignore these %d mods' %s warnings in every list and game? You can restore them from the ignored list.", len(ps), mm)}
+		// one press, no question: ignoring never asks (16 §2.4); Settings › ignored warnings restores
+		Done: Tf("%d mods' %s warnings are ignored", len(ps), mm)}
 	if muted {
 		a.Kind, a.Key, a.Label = ActVersionUnmute, "U", T("restore all")
-		a.Done, a.Confirm, a.Warn = Tf("%d mods' %s warnings are restored", len(ps), mm), "", ""
+		a.Done = Tf("%d mods' %s warnings are restored", len(ps), mm)
 	}
 	for _, p := range ps {
 		if m := st.Ix.ByID[p.SubjectInstance()]; m != nil {

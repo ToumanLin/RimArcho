@@ -812,5 +812,12 @@
   "a Mod's own report": "모드 자체 보고",
   "a known harmless line": "알려진 무해한 줄",
   "how sure is this?": "얼마나 확실한가요?",
-  " (made compatible by %s)": " (%s로 호환)"
+  " (made compatible by %s)": " (%s로 호환)",
+  "nothing ignored": "무시한 경고 없음",
+  "warnings you ignore or hide on Can it run are listed here, to bring back": "실행 점검에서 무시하거나 숨긴 경고가 여기 나오고, 다시 되돌릴 수 있어요",
+  "%d ignored": "%d개 무시 중",
+  "Can it run item": "실행 점검 항목",
+  "load-order rule": "로드 순서 규칙",
+  "ignored %s": "%s에 무시함",
+  "no longer reported": "더 이상 보고되지 않음"
 }

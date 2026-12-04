@@ -900,7 +900,7 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 			return "", err
 		}
 	case ActDismiss, ActUndismiss:
-		err = a.SetNeedsDismissed(act.Refs, act.Kind == ActDismiss)
+		err = a.SetNeedsDismissed(act.Refs, act.Title, act.Kind == ActDismiss)
 	case ActVersionMute, ActVersionUnmute:
 		err = a.SetVersionMute(act.Refs, act.GameVersion, act.Kind == ActVersionMute)
 	case ActUnlinkPacks:

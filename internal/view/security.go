@@ -40,9 +40,9 @@ func securityTitle(code, name string) string {
 
 // securityItem is the Can it run item of one security finding: at the top of the list, with
 // "disable it", "see what it can do" and "ignore it": an ignored finding is no item, so the
-// launch does not ask about it either (09 §2). A Mod on the known-bad list can be ignored too
-// (the player's choice, 16 §2.4), after a confirmation that names it, says it is on the list
-// and gives the list's reason.
+// launch does not ask about it either (09 §2). A Mod on the known-bad list can be ignored too,
+// with one press and no question (the player's choice, 16 §2.4); what the list says stays in
+// the item and its details.
 func (b *itemBuilder) securityItem(c problemCtx) {
 	st, p, x := b.st, c.p, c.x
 	title := securityTitle(p.Code, b.nm(x))
@@ -58,12 +58,7 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 		short = T("its latest update added this; ") + short
 	}
 	acts := []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))}
-	ignore := ignoreIt(p, b.nm(x))
-	if p.Code == "security."+modsec.RuleKnownBad {
-		ignore.Confirm = T("press I again to ignore a Mod on the known-bad list")
-		ignore.Warn = knownBadWarn(b.nm(x), p)
-	}
-	acts = append(acts, ignore)
+	acts = append(acts, ignoreIt(p, b.nm(x)))
 	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: short, Counted: true, Mods: c.ids, Status: c.s,
 		Actions:  acts,
 		Evidence: evidence(EvInferred, why)})
@@ -155,17 +150,4 @@ func securityField(a *app.App, mod *store.Mod) *Field {
 		f.List = append(f.List, T(c))
 	}
 	return f
-}
-
-// knownBadWarn is what ignoring a Mod on the known-bad list asks first: the Mod, that it is on
-// the list, the list's reason, and what ignoring it does.
-func knownBadWarn(name string, p *app.Problem) string {
-	why := ""
-	if _, r, ok := strings.Cut(p.Claim, " is on the known-bad list: "); ok {
-		why = strings.TrimSpace(r)
-	}
-	if why == "" {
-		return Tf("%s is on the known-bad list: others have confirmed it is harmful. Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.", name)
-	}
-	return Tf("%s is on the known-bad list: others have confirmed it is harmful (%s). Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.", name, why)
 }

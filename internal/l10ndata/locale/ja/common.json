@@ -812,5 +812,12 @@
   "a Mod's own report": "Mod 自身の報告",
   "a known harmless line": "既知の無害な行",
   "how sure is this?": "どのくらい確か？",
-  " (made compatible by %s)": "（%sで互換化）"
+  " (made compatible by %s)": "（%sで互換化）",
+  "nothing ignored": "無視した警告はありません",
+  "warnings you ignore or hide on Can it run are listed here, to bring back": "「起動前チェック」で無視・非表示にした警告はここに並び、元に戻せます",
+  "%d ignored": "%d 件を無視中",
+  "Can it run item": "「起動前チェック」の項目",
+  "load-order rule": "読み込み順ルール",
+  "ignored %s": "%s に無視",
+  "no longer reported": "もう報告されていません"
 }

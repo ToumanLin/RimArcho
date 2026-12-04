@@ -428,6 +428,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	}
 	out = append(out, mergeGroups(T("tools"), slices.Concat(log.Summary, tools.Summary), toolSections...))
 
+	// what the player stopped on Can it run, to bring back (16 §2.14)
+	out = append(out, IgnoredGroup(a, st))
+
 	// Last: its own page with the plan (the interfaces open it; archo uninstall is not a
 	// settings command).
 	out = append(out, SettingGroup{Key: GroupUninstall, Title: T("uninstall"), Summary: facts(T("remove RimArcho from this computer")), Attention: AttentionNone, Items: []SettingItem{
@@ -625,7 +628,7 @@ func SettingCommand(argv []string) error {
 		two += " " + argv[1]
 	}
 	switch two {
-	case "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile":
+	case "problems unignore", "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile":
 		return nil
 	}
 	if argv[0] == "gc" {

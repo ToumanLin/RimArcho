@@ -10,9 +10,8 @@ import (
 )
 
 // A Mod on the known-bad list can be ignored, like every other problem (the player's choice,
-// 16 §2.4): archo problems ignore (MCP ignore_problem) accepts it and says plainly that the
-// Mod is on the list and that ignoring does not make it safe; the finding leaves the list and
-// shows under --ignored. (1.1.9 refused it for a while; the maintainer reversed that on
+// 16 §2.4): archo problems ignore (MCP ignore_problem) accepts it without a question or a
+// lecture; the finding leaves the list and shows under --ignored. (1.1.9 refused it for a while; the maintainer reversed that on
 // 2026-12-04.)
 func TestKnownBadCanBeIgnored(t *testing.T) {
 	t.Parallel()
@@ -40,7 +39,7 @@ func TestKnownBadCanBeIgnored(t *testing.T) {
 		t.Fatal("no security.known-bad problem")
 	}
 	out := e.MustRun("problems", "ignore", p.Ref)
-	if !strings.Contains(out, "on the known-bad list") || !strings.Contains(out, "does not make the Mod safe") {
+	if !strings.Contains(out, "ignored "+p.Ref) || strings.Contains(out, "note") {
 		t.Fatalf("ignore did not say what it ignores:\n%s", out)
 	}
 	if known() != nil {

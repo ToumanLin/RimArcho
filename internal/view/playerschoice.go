@@ -25,8 +25,12 @@ func offerChoice(it *Need) {
 	if it.ID == "" {
 		identifyNeed(it)
 	}
+	what := it.Title // what Settings › ignored warnings says it was (16 §2.14)
+	if what == "" {
+		what = it.Text
+	}
 	it.Actions = append(it.Actions, withID(Action{Kind: ActDismiss, Key: freeKey(it.Actions, "I", "i"),
-		Label: T("hide it until it changes"), Refs: []string{it.ID}, Done: T("hidden until it changes")}))
+		Label: T("hide it until it changes"), Refs: []string{it.ID}, Title: what, Done: T("hidden until it changes")}))
 }
 
 // playersChoice offers the choice to the items made after the first pass (promoteLogged's),

@@ -49,8 +49,5 @@
   "%s uses the network": "%s은(는) 네트워크를 사용합니다",
   "%s uses the network when the game starts": "%s은(는) 게임이 시작될 때 네트워크를 사용합니다",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "게임이 실행하기 전에 파일에서 읽었습니다. 이렇게 하는 모드는 대부분 업데이트를 확인하거나 온라인 서비스를 사용합니다",
-  "blockchain lookups": "블록체인 조회",
-  "%s is on the known-bad list: others have confirmed it is harmful. Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.": "%s은(는) 알려진 악성 목록에 있어요: 다른 사람들이 해롭다고 확인했어요. 무시하면 모드가 바뀔 때까지 경고와 실행 시 질문이 멈추지만, 모드가 안전해지지는 않아요.",
-  "%s is on the known-bad list: others have confirmed it is harmful (%s). Ignoring it stops the warning and the launch's question until the Mod changes; it does not make the Mod safe.": "%s은(는) 알려진 악성 목록에 있어요: 다른 사람들이 해롭다고 확인했어요(%s). 무시하면 모드가 바뀔 때까지 경고와 실행 시 질문이 멈추지만, 모드가 안전해지지는 않아요.",
-  "press I again to ignore a Mod on the known-bad list": "알려진 악성 목록의 모드를 무시하려면 I를 한 번 더 누르세요"
+  "blockchain lookups": "블록체인 조회"
 }

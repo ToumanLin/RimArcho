@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -40,5 +41,34 @@ func (a *App) SetVersionMute(refs []string, mm string, muted bool) error {
 		}
 		packages = append(packages, pkg)
 	}
-	return a.Store.SetVersionMutes(packages, mm, muted)
+	if err := a.Store.SetVersionMutes(packages, mm, muted); err != nil {
+		return err
+	}
+	return a.stampVersionMutes(packages, mm, muted)
+}
+
+// versionMuteTimesKey: when each version mute was made, "<mm>|<package>" → Unix seconds, for
+// Settings › ignored warnings (16 §2.14). Mutes made before 1.1.9 have no time.
+const versionMuteTimesKey = "version_mute.at"
+
+func (a *App) versionMuteTimes() map[string]int64 {
+	out := map[string]int64{}
+	json.Unmarshal([]byte(a.Store.Meta(versionMuteTimesKey)), &out)
+	return out
+}
+
+func (a *App) stampVersionMutes(packages []string, mm string, muted bool) error {
+	at := a.versionMuteTimes()
+	for _, pkg := range packages {
+		if muted {
+			at[mm+"|"+pkg] = a.Now().Unix()
+		} else {
+			delete(at, mm+"|"+pkg)
+		}
+	}
+	b, err := json.Marshal(at)
+	if err != nil {
+		return err
+	}
+	return a.Store.SetMeta(versionMuteTimesKey, string(b))
 }

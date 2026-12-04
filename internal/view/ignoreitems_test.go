@@ -104,8 +104,8 @@ func TestSecurityItemCanBeIgnored(t *testing.T) {
 	if len(bad) != 1 {
 		t.Fatalf("known-bad items %+v", bad)
 	}
-	// it can be ignored too (16 §2.4), after a confirmation that says what it is
-	if a, _ := ignoreOf(bad[0]); a.Kind != ActIgnore || a.Confirm == "" || !strings.Contains(a.Warn, "Fixer is on the known-bad list") || !strings.Contains(a.Warn, "(test)") {
+	// it can be ignored too, with one press: no question (16 §2.4)
+	if a, _ := ignoreOf(bad[0]); a.Kind != ActIgnore || a.Confirm != "" || a.Warn != "" {
 		t.Fatalf("known-bad ignore: %+v", a)
 	}
 }

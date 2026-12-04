@@ -791,3 +791,51 @@ func (s *Store) DefsInFile(base string, only map[string]bool) ([]analyze.DefFact
 	}
 	return out, nil
 }
+
+// AllIgnores returns every environment's ignore records, by environment ID.
+func (s *Store) AllIgnores() (map[string][]*Ignore, error) {
+	rows, err := s.DB.Query(`SELECT environment_id, id, lineage_id, code, key, snapshot_id, created_at FROM finding_ignore ORDER BY id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string][]*Ignore{}
+	for rows.Next() {
+		var env string
+		var g Ignore
+		var at int64
+		if err := rows.Scan(&env, &g.ID, &g.LineageID, &g.Code, &g.Key, &g.SnapshotID, &at); err != nil {
+			return nil, err
+		}
+		g.CreatedAt = time.Unix(at, 0).UTC()
+		out[env] = append(out[env], &g)
+	}
+	return out, rows.Err()
+}
+
+// RemoveIgnoreID deletes one ignore record by its ID; it reports whether one existed.
+func (s *Store) RemoveIgnoreID(id int64) (bool, error) {
+	r, err := s.DB.Exec(`DELETE FROM finding_ignore WHERE id=?`, id)
+	if err != nil {
+		return false, err
+	}
+	n, _ := r.RowsAffected()
+	return n > 0, nil
+}
+
+// LineageName is a lineage's display name: its newest instance's About.xml name ("" when
+// none is known).
+func (s *Store) LineageName(lineageID string) string {
+	var name string
+	s.DB.QueryRow(`SELECT s.name FROM instance i JOIN snapshot s ON s.id = i.current_snapshot_id
+		WHERE i.lineage_id = ? AND s.name <> '' ORDER BY i.last_seen DESC LIMIT 1`, lineageID).Scan(&name)
+	return name
+}
+
+// PackageName is the newest About.xml name stored for a package ID ("" when none is known).
+func (s *Store) PackageName(pkg string) string {
+	var name string
+	s.DB.QueryRow(`SELECT name FROM snapshot WHERE lower(package_id) IN (?, ?) AND name <> '' ORDER BY id DESC LIMIT 1`,
+		strings.ToLower(pkg), strings.ToLower(pkg)+"_steam").Scan(&name)
+	return name
+}

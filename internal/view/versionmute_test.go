@@ -41,7 +41,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 		t.Fatalf("merged: %+v", merged)
 	}
 	batch := merged.Actions[1]
-	if batch.Kind != view.ActVersionMute || batch.Confirm == "" || batch.Warn == "" || len(batch.Refs) != 2 {
+	if batch.Kind != view.ActVersionMute || batch.Confirm != "" || batch.Warn != "" || len(batch.Refs) != 2 {
 		t.Fatalf("batch: %+v", batch)
 	}
 	if merged.Actions[0].Kind != view.ActVersionList || merged.Actions[0].GameVersion != "1.7" {
@@ -181,14 +181,14 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if panel.Title != "does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm == "" || len(panel.All.Refs) != 5 {
+	if panel.Title != "does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm != "" || len(panel.All.Refs) != 5 {
 		t.Fatalf("panel: %+v", panel)
 	}
 	if panel.Groups[0].Title != "lists 1.6  2" || panel.Groups[1].Title != "only lists 1.5 or earlier  2" {
 		t.Fatalf("groups: %+v", panel.Groups)
 	}
 	for _, group := range panel.Groups {
-		if group.Action.Confirm == "" || len(group.Action.Refs) != len(group.Rows) {
+		if group.Action.Confirm != "" || len(group.Action.Refs) != len(group.Rows) {
 			t.Fatalf("group action: %+v", group)
 		}
 		for _, row := range group.Rows {
