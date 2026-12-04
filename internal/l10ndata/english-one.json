@@ -173,8 +173,8 @@
  "%d download pages need a file first; they are not updated now": [
   {
    "a": 0,
-   "f": " download pages need",
-   "t": " download page needs"
+   "f": " download pages need a file first; they are not updated now",
+   "t": " download page needs a file first; it is not updated now"
   }
  ],
  "%d downloaded game folders to the recycle bin": [
@@ -285,8 +285,8 @@
  "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": [
   {
    "a": 0,
-   "f": " folders have",
-   "t": " folder has"
+   "f": " folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)",
+   "t": " folder has About.xml.disabled; enable it in RimCrow, then scan again (%d disabled in RimCrow)"
   }
  ],
  "%d folders kept": [
@@ -341,8 +341,8 @@
  "%d items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s": [
   {
    "a": 0,
-   "f": " items need",
-   "t": " item needs"
+   "f": " items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s",
+   "t": " item needs the Steam account: anonymous download was denied, so SteamCMD signs in as %s for it: %s"
   }
  ],
  "%d lines": [
@@ -800,15 +800,15 @@
  "%d operations use mod-defined classes that cannot be simulated; their effect is not known": [
   {
    "a": 0,
-   "f": " operations use",
-   "t": " operation uses"
+   "f": " operations use mod-defined classes that cannot be simulated; their effect is not known",
+   "t": " operation uses a mod-defined class that cannot be simulated; its effect is not known"
   }
  ],
  "%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known": [
   {
    "a": 0,
-   "f": " operations were",
-   "t": " operation was"
+   "f": " operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
+   "t": " operation was not simulated: its XPath takes too long to evaluate on this list; its effect is not known"
   }
  ],
  "%d other Def uses": [
@@ -849,8 +849,8 @@
  "%d packs belong to other games; switch the game to see them": [
   {
    "a": 0,
-   "f": " packs belong",
-   "t": " pack belongs"
+   "f": " packs belong to other games; switch the game to see them",
+   "t": " pack belongs to other games; switch the game to see it"
   }
  ],
  "%d parts of %s build on definitions no enabled mod provides; a dependency may be missing": [
@@ -877,8 +877,8 @@
  "%d patches of %s do not take effect: %s, which they target, is not enabled": [
   {
    "a": 0,
-   "f": " patches of %s do",
-   "t": " patch of %s does"
+   "f": " patches of %s do not take effect: %s, which they target, is not enabled",
+   "t": " patch of %s does not take effect: %s, which it targets, is not enabled"
   }
  ],
  "%d patches of %s find nothing": [
@@ -919,8 +919,8 @@
  "%d problems still break the game; fix them first. The load order is sorted when the pack is created.": [
   {
    "a": 0,
-   "f": " problems still break",
-   "t": " problem still breaks"
+   "f": " problems still break the game; fix them first. The load order is sorted when the pack is created.",
+   "t": " problem still breaks the game; fix it first. The load order is sorted when the pack is created."
   }
  ],
  "%d save folders to the recycle bin": [
@@ -1066,8 +1066,8 @@
  "%d versions: read them in the window (archo gui) or in CHANGELOG.md": [
   {
    "a": 0,
-   "f": " versions",
-   "t": " version"
+   "f": " versions: read them in the window (archo gui) or in CHANGELOG.md",
+   "t": " version: read it in the window (archo gui) or in CHANGELOG.md"
   }
  ],
  "%d warnings": [
@@ -1245,8 +1245,8 @@
  "Mod options of %d mods: only those the pack has none of yet": [
   {
    "a": 0,
-   "f": " mods",
-   "t": " mod"
+   "f": " mods: only those the pack has none of yet",
+   "t": " mod: only if the pack has none of its options yet"
   }
  ],
  "Mod options: %d files written": [
@@ -1294,8 +1294,8 @@
  "Records what %d mods are now and copies them: Workshop updates no longer change the pack.": [
   {
    "a": 0,
-   "f": " mods are",
-   "t": " mod is"
+   "f": " mods are now and copies them: Workshop updates no longer change the pack.",
+   "t": " mod is now and copies it: Workshop updates no longer change the pack."
   }
  ],
  "RimArcho Looks Preference rebuilt: %d files": [
@@ -1556,8 +1556,8 @@
  "delete %d links in the games' Mods folders; the folders they point to stay": [
   {
    "a": 0,
-   "f": " links",
-   "t": " link"
+   "f": " links in the games' Mods folders; the folders they point to stay",
+   "t": " link in the games' Mods folders; the folder it points to stays"
   }
  ],
  "delete %d unfinished packs": [
@@ -1605,8 +1605,8 @@
  "disabled %s; %d mods that need it lack it now": [
   {
    "a": 1,
-   "f": " mods that need",
-   "t": " mod that needs"
+   "f": " mods that need it lack it now",
+   "t": " mod that needs it lacks it now"
   }
  ],
  "done: %d failed operations, %d findings, %s": [
@@ -1869,8 +1869,8 @@
  "note: %d items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s": [
   {
    "a": 0,
-   "f": " items need",
-   "t": " item needs"
+   "f": " items need the Steam account: anonymous download was denied, so SteamCMD signs in as %s for them: %s",
+   "t": " item needs the Steam account: anonymous download was denied, so SteamCMD signs in as %s for it: %s"
   }
  ],
  "once RimArcho has closed, delete its database, settings and caches (%d folders)": [
@@ -2035,8 +2035,8 @@
  "scan complete, %d changes, c shows them": [
   {
    "a": 0,
-   "f": " changes",
-   "t": " change"
+   "f": " changes, c shows them",
+   "t": " change, c shows it"
   }
  ],
  "searching %d of %d mods \u00b7 %d matches so far": [

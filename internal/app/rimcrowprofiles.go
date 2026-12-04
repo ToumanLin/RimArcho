@@ -84,11 +84,15 @@ func (a *App) previewCrowModFolder(db string, rep *RimCrowReport) error {
 		} else if o, err := a.overlapping(dir, nil); err != nil {
 			return err
 		} else if o != nil {
-			rep.ModFolderSkipped = fmt.Sprintf("%s overlaps src:%s (%s); mod folders must not contain each other", dir, o.Label, o.Root)
+			rep.ModFolderSkipped = fmt.Sprintf(CrowFolderOverlap, dir, o.Label, o.Root)
 		}
 	}
 	return nil
 }
+
+// CrowFolderOverlap is why RimCrow's Mod folder is not added when it overlaps a Mod folder;
+// the window translates it (an interface string, 16 §9).
+const CrowFolderOverlap = "%s overlaps src:%s (%s); mod folders must not contain each other"
 
 // CrowProfileRemoved is the status of a profile whose imported Game Config the player
 // removed: importing everything leaves it out; picking the profile imports it again.

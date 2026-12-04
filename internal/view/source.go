@@ -58,8 +58,10 @@ func sourceFor() *sourceTable {
 			}
 			continue
 		}
-		if f, ok := formatFor(k, text); ok {
-			t.formats = append(t.formats, f)
+		for _, v := range countForms(lang, k, text) {
+			if f, ok := formatFor(k, v); ok {
+				t.formats = append(t.formats, f)
+			}
 		}
 	}
 	sort.SliceStable(t.formats, func(i, j int) bool { return t.formats[i].fixed > t.formats[j].fixed })
@@ -83,6 +85,48 @@ func catalogKeys() []string {
 	return keys
 }
 
+// countForms is text and, in English, the forms its counts of 1 take (l10ndata.EnglishOne:
+// "retry %d items" is also written "retry %d item"), each count alone and together.
+func countForms(lang, key, text string) []string {
+	forms := []string{text}
+	rules := l10ndata.EnglishOneRules()[key]
+	if lang != "en" || len(rules) == 0 {
+		return forms
+	}
+	n := len(verbRe.FindAllString(text, -1))
+	counts := map[int]bool{}
+	for _, r := range rules {
+		if r.A < n {
+			counts[r.A] = true
+		}
+	}
+	idx := make([]int, 0, len(counts))
+	for a := range counts {
+		idx = append(idx, a)
+	}
+	sort.Ints(idx)
+	if len(idx) > 4 {
+		idx = idx[:4]
+	}
+	seen := map[string]bool{text: true}
+	for mask := 1; mask < 1<<len(idx); mask++ {
+		args := make([]any, n)
+		for i := range args {
+			args[i] = 2
+		}
+		for b, a := range idx {
+			if mask&(1<<b) != 0 {
+				args[a] = 1
+			}
+		}
+		if v := l10ndata.EnglishOne(key, text, args); !seen[v] {
+			seen[v] = true
+			forms = append(forms, v)
+		}
+	}
+	return forms
+}
+
 func formatFor(key, text string) (sourceFormat, bool) {
 	f := sourceFormat{key: key}
 	var b strings.Builder
@@ -92,7 +136,11 @@ func formatFor(key, text string) (sourceFormat, bool) {
 		lit := text[last:m[0]]
 		f.fixed += len(lit)
 		b.WriteString(regexp.QuoteMeta(lit))
-		b.WriteString("(.+?)")
+		if strings.HasSuffix(text[m[0]:m[1]], "d") {
+			b.WriteString(`(\d[\d,]*)`) // a count is a number: "retry 1 item" is no "retry %d"
+		} else {
+			b.WriteString("(.+?)")
+		}
 		arg := next
 		if m[2] >= 0 {
 			n, _ := strconv.Atoi(text[m[2]:m[3]])
@@ -176,7 +224,8 @@ func sourceArg(v string) string {
 }
 
 // Render writes text kept by Source in the current language; raw is the text as it was
-// written, for a record that has none.
+// written, for a record that has none or whose arguments do not fit their key (a record of
+// an older version): never a %!d.
 func Render(msgs []app.TaskText, raw string) string {
 	if len(msgs) == 0 {
 		return raw
@@ -202,9 +251,11 @@ func Render(msgs []app.TaskText, raw string) string {
 			}
 			args := make([]any, len(m.Args))
 			for j, a := range m.Args {
-				n, err := strconv.Atoi(a)
+				n, err := strconv.Atoi(strings.ReplaceAll(a, ",", ""))
 				switch {
-				case ints[j] && err == nil:
+				case ints[j] && err != nil:
+					return raw
+				case ints[j]:
 					args[j] = n
 				case strings.Contains(a, " "):
 					args[j] = T(a) // "1 Workshop item"

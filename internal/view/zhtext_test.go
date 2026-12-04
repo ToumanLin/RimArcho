@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"archive/zip"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -10,6 +11,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -127,5 +129,113 @@ func TestTaskTextFollowsLanguage(t *testing.T) {
 	view.SetLang("ko")
 	if got := view.Render(src[0].text, src[0].raw); got != view.Tf("%d done, %d failed", 3, 1) {
 		t.Errorf("in Korean: %q", got)
+	}
+}
+
+// A count of 1 in English is written in the singular ("retry 1 item"); the record still
+// finds its key, and Render never writes a %!d (review of 12-04: "retry 1 item" fell onto
+// "retry %d" and Chinese showed %!d(string=1 item)).
+func TestTaskTextSingularEnglish(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("en")
+	var texts []string
+	var srcs [][]app.TaskText
+	for _, s := range []string{view.Tf("retry %d items", 1), view.Tf("%d done, %d failed", 1, 1), view.Tf("%d mods", 1), view.Tf("%d done, %d failed", 1, 2)} {
+		texts = append(texts, s)
+		srcs = append(srcs, view.Source(s))
+	}
+	view.SetLang("zh")
+	for i, s := range texts {
+		got := view.Render(srcs[i], s)
+		if strings.Contains(got, "%!") || got == s {
+			t.Errorf("%q in Chinese: %q (%+v)", s, got, srcs[i])
+		}
+	}
+	// an argument that does not fit its verb gives the text as written, never %!d
+	if got := view.Render([]app.TaskText{{Key: "retry %d items", Args: []string{"all"}}}, "retry all"); got != "retry all" {
+		t.Errorf("unfit argument: %q", got)
+	}
+}
+
+// Every English count string written with a count of 1 is found again and renders in
+// Chinese without a %! (all of english-one.json, not only the samples above).
+func TestEverySingularFindsItsKey(t *testing.T) {
+	defer view.SetLang("en")
+	verb := regexp.MustCompile(`%(?:\[\d+\])?[sdvq]`)
+	type sample struct{ key, text string }
+	var all []sample
+	view.SetLang("en")
+	for key := range l10ndata.EnglishOneRules() {
+		var args []any
+		for _, v := range verb.FindAllString(strings.ReplaceAll(view.T(key), "%%", ""), -1) {
+			if strings.HasSuffix(v, "d") {
+				args = append(args, 1)
+			} else {
+				args = append(args, "Alpha")
+			}
+		}
+		all = append(all, sample{key, view.Tf(key, args...)})
+	}
+	srcs := make([][]app.TaskText, len(all))
+	for i, s := range all {
+		srcs[i] = view.Source(s.text)
+	}
+	view.SetLang("zh")
+	missed := 0
+	for i, s := range all {
+		got := view.Render(srcs[i], s.text)
+		if strings.Contains(got, "%!") {
+			t.Errorf("%q in Chinese: %q", s.text, got)
+		}
+		if len(srcs[i]) == 0 {
+			missed++
+			t.Logf("not found: %q (%s)", s.text, s.key)
+		}
+	}
+	if missed > 0 {
+		t.Errorf("%d of %d singular strings not found", missed, len(all))
+	}
+}
+
+// A Mod's name inside a translated line stays as its author wrote it, even when it contains
+// an interface phrase; only a count phrase is translated inside another string.
+func TestTextKeepsModNames(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("zh")
+	name := "Tweaks; setting saved"
+	got := view.Text("would unsubscribe " + name)
+	if !strings.Contains(got, name) {
+		t.Errorf("the name was translated: %q", got)
+	}
+	if got := view.Text("would unsubscribe 3 Workshop items"); strings.Contains(got, "Workshop items") {
+		t.Errorf("the count phrase stayed English: %q", got)
+	}
+}
+
+// A folder move's "from:" line names the folder it leaves, not an operation's source
+// (Japanese read it as the source of an operation).
+func TestCLIFromIsAFolder(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("ja")
+	got := view.CLILine(nil, `from: D:\Mods\Old`)
+	if want := view.T("source folder"); !strings.HasPrefix(got, want) || strings.HasPrefix(got, view.T("from")) {
+		t.Errorf("from line in Japanese: %q", got)
+	}
+}
+
+// The Import page says in the interface language why RimCrow's Mod folder is not added
+// (review of 12-04: the reason came as English text).
+func TestRimCrowFolderWhyChinese(t *testing.T) {
+	defer view.SetLang("en")
+	view.SetLang("zh")
+	for _, why := range []string{
+		fmt.Sprintf(app.CrowFolderOverlap, `D:\RimCrow\mods`, "2", `D:\RimCrow`),
+		`data directory D:\RimArcho overlaps D:\RimCrow\mods; RimArcho never writes into game or mod folders`,
+		app.CrowFolderRemoved,
+	} {
+		got := view.Humanize(nil, why)
+		if left := englishLeft(got); left != "" {
+			t.Errorf("%q in Chinese: %q (English %q)", why, got, left)
+		}
 	}
 }

@@ -169,3 +169,23 @@ test("an apostrophe inside a path keeps the whole path", async () => {
   const node = h.pathContent(h.el("div"), String.raw`moved 'D:\Mods\A B' aside`);
   assert.deepEqual(node.querySelectorAll(".path-copy").map((n) => n.dataset.path), [String.raw`D:\Mods\A B`]);
 });
+
+// An apostrophe that ends a word ("Players' Pack") is part of the folder too, and a path
+// does not run into a quoted name after it (review of 2026-12-04).
+test("a quote ends a path only where it closes one", async () => {
+  const h = await setup();
+  const pack = String.raw`C:\Mods\Players' Pack\x`;
+  for (const [text, paths] of [
+    [`moved ${pack}; nothing else changed`, [pack]],
+    [`cannot write "${pack}": denied`, [pack]],
+    [`cannot write '${pack}': denied`, [pack]],
+    [`cannot write '${pack}'`, [pack]],
+    [String.raw`copied C:\Mods\X to 'Alpha'`, [String.raw`C:\Mods\X to`]],
+    [String.raw`'C:\Users\O'Brien\saves' and 'Alpha'`, [String.raw`C:\Users\O'Brien\saves`]],
+    [String.raw`"C:\Mods\it's: here" was moved`, [String.raw`C:\Mods\it's: here`]],
+  ]) {
+    const node = h.pathContent(h.el("div"), text);
+    assert.deepEqual(node.querySelectorAll(".path-copy").map((n) => n.dataset.path), paths, text);
+    assert.equal(node.textContent.includes("Alpha") || !text.includes("Alpha"), true, node.textContent);
+  }
+});

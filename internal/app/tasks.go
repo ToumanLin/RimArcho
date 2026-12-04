@@ -269,8 +269,9 @@ func (ts *Tasks) find(id string) *Task {
 // Submit queues a task of the files or steam lane on items (their Ref and Name; the rest
 // is filled in) and starts the lane's runner if it is idle.
 func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
+	objText := ts.source(obj) // matching runs outside the lock
 	ts.mu.Lock()
-	t := &Task{ID: ts.newID(), Kind: kind, Lane: lane, Obj: obj, ObjText: ts.source(obj), State: TaskQueued, Queued: ts.stamp(), Total: len(items), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: lane, Obj: obj, ObjText: objText, State: TaskQueued, Queued: ts.stamp(), Total: len(items), Owner: ts.owner}
 	for _, it := range items {
 		it.State, it.Why, it.Again = ItemWait, "", ""
 		it.Got, it.Size = 0, 0
@@ -291,8 +292,9 @@ func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
 // Begin records a self task that has started; stop (nil: it cannot be stopped) is what x
 // does to it.
 func (ts *Tasks) Begin(kind, obj string, stop func() error) string {
+	objText := ts.source(obj)
 	ts.mu.Lock()
-	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: ts.source(obj), State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: kind, Lane: LaneSelf, Obj: obj, ObjText: objText, State: TaskRunning, Queued: ts.stamp(), Start: ts.ms(), Owner: ts.owner}
 	ts.list = append([]*Task{t}, ts.list...)
 	if stop != nil {
 		ts.stops[t.ID] = stop
@@ -332,6 +334,7 @@ func (ts *Tasks) BeginOnce(kind, obj string, stop func() error) string {
 // is returned and nothing more is queued (16 §8.9). So repeated clicks give at most one
 // run after the one running, never a line of the same work.
 func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Task {
+	objText := ts.source(request.Obj)
 	ts.mu.Lock()
 	if ts.selfRuns == nil {
 		ts.selfRuns = map[string]func(string) (string, error){}
@@ -345,7 +348,7 @@ func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Tas
 			}
 		}
 	}
-	t := &Task{ID: ts.newID(), Kind: request.Kind, Lane: LaneSelf, Obj: request.Obj, ObjText: ts.source(request.Obj), Args: slices.Clone(request.Args), Env: request.Env, State: TaskQueued, Queued: ts.stamp(), Owner: ts.owner}
+	t := &Task{ID: ts.newID(), Kind: request.Kind, Lane: LaneSelf, Obj: request.Obj, ObjText: objText, Args: slices.Clone(request.Args), Env: request.Env, State: TaskQueued, Queued: ts.stamp(), Owner: ts.owner}
 	if prior := ts.find(request.ID); prior != nil && prior.WorkshopSubscription() {
 		if prior.State != TaskStopped {
 			cp := *prior
@@ -451,6 +454,7 @@ func (ts *Tasks) Update(id string, f func(t *Task)) {
 
 // Finish ends a self task: done, fail or stop, with its result in a sentence.
 func (ts *Tasks) Finish(id, state, result string) {
+	resultText := ts.source(result)
 	ts.mu.Lock()
 	t := ts.find(id)
 	if t == nil || t.Ended() {
@@ -458,7 +462,7 @@ func (ts *Tasks) Finish(id, state, result string) {
 		return
 	}
 	t.State, t.Result, t.End, t.Phase = state, result, ts.ms(), ""
-	t.ResultText = ts.source(result)
+	t.ResultText = resultText
 	if t.Start > 0 {
 		for _, u := range netcfg.FallbacksSince(time.UnixMilli(t.Start)) {
 			t.Net = append(t.Net, u.Host+" "+u.Route)
@@ -805,10 +809,16 @@ func (ts *Tasks) runTask(t *Task) {
 		} else {
 			err = ts.do(t.Kind, ref)
 		}
+		var why string
+		var whyText []TaskText
+		if err != nil {
+			why = err.Error()
+			whyText = ts.source(why)
+		}
 		ts.mu.Lock()
 		if err != nil {
-			t.Items[i].State, t.Items[i].Why = ItemFail, err.Error()
-			t.Items[i].WhyText = ts.source(t.Items[i].Why)
+			t.Items[i].State, t.Items[i].Why = ItemFail, why
+			t.Items[i].WhyText = whyText
 		} else {
 			t.Items[i].State = ItemOK
 		}
@@ -884,11 +894,17 @@ func (ts *Tasks) runBatch(t *Task) bool {
 			ts.changed()
 		},
 		Done: func(i int, err error) {
+			var why string
+			var whyText []TaskText
+			if err != nil {
+				why = err.Error()
+				whyText = ts.source(why) // matching runs outside the lock
+			}
 			ts.mu.Lock()
 			if i >= 0 && i < len(t.Items) && (t.Items[i].State == ItemWait || t.Items[i].State == ItemRun) {
 				if err != nil {
-					t.Items[i].State, t.Items[i].Why = ItemFail, err.Error()
-					t.Items[i].WhyText = ts.source(t.Items[i].Why)
+					t.Items[i].State, t.Items[i].Why = ItemFail, why
+					t.Items[i].WhyText = whyText
 				} else {
 					t.Items[i].State = ItemOK
 				}

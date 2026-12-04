@@ -377,7 +377,7 @@ func TestFullDetailsOfficialCopy(t *testing.T) {
 		t.Fatalf("Core's copy: %+v", c)
 	}
 	for _, op := range c.Ops {
-		if slices.Contains([]string{view.LibTrash, view.LibMove, view.LibUnsub, view.LibResub}, op) {
+		if slices.Contains([]string{view.LibTrash, view.LibMove, view.LibUnsub, view.LibResub, view.OpTextures, view.OpTexClean}, op) {
 			t.Fatalf("Core offers %s: %v", op, c.Ops)
 		}
 	}
