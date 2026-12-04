@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - **A broken link in the game's `Mods/` no longer leaves RimWorld on a black screen.** 1.1.9 launched past a link whose target is gone and said only that the game does not see the Mod behind it, but RimWorld stops on such a link (`DirectoryNotFoundException`) and never reaches the menu. Now every launch, pack launch, test run and save first takes it out of `Mods/`, also when you ignored the links item on Can it run: a broken `_Archo_` link is RimArcho's own and is removed; a broken link of your own is moved to `_ArchoMovedLinks\` beside `Mods\`, so you can put it back. The status line and `warning:` say what was removed or moved, and `archo ops --op link.remove` records each with its target. A link RimArcho cannot read stays, with a warning to move it out if the game does not start. In Chinese, Japanese, Russian and Korean a link warning no longer says "the Mod behind it" in English.
+- **A folder standing in for a list Mod is one item on Can it run.** With a Mod locked and a copy of its folder in `Mods/`, Can it run also said "the game cannot load <Mod> — disable it" (disabling would drop the Mod the game does load), and before the next start "Mods/ holds <Mod> twice". Now it shows only "the game uses Mods/<folder> for <Mod>".
 
 ## 1.1.9 — 2026-12-04
 

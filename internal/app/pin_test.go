@@ -10,6 +10,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // pinFixture: one enabled workshop mod and one installed but not enabled.
@@ -311,4 +312,46 @@ func TestPinPlainModsFolder(t *testing.T) {
 	if links := archoLinks(t, e); len(links) != 1 || !strings.EqualFold(links["_Archo_locked_Local_local"], mustReal(t, filepath.Join(library(e), "Local_local"))) {
 		t.Fatalf("links: %v", links)
 	}
+}
+
+// A folder standing in for a locked list Mod is one item on Can it run, "the game uses
+// Mods/<folder>": not also "the game cannot load <Mod>" (disabling it would drop the Mod the
+// game does load) and, before the next start removes RimArcho's link for it, not "Mods/
+// holds <Mod> twice" (1.1.9 VM round).
+func TestStandInIsTheOnlyItem(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Local"), testkit.Sample("tester.local", "Local"))
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.local")
+	e.AddEnv(false)
+	scanNow(t, e)
+	e.MustRun("pin", refOf(t, e, "Local", ""))
+	e.MustRun("save", "--move-duplicates")
+	e.WriteMod(filepath.Join(e.Game, "Mods", "LocalOther"), testkit.Sample("tester.local", "Local"))
+	scanNow(t, e)
+	codes := func(when string) {
+		t.Helper()
+		out := e.MustRun("problems")
+		if !strings.Contains(out, app.CodeCopyInTheWay) || strings.Contains(out, "pkg.duplicate-mods") || strings.Contains(out, "mod.unloadable") {
+			t.Fatalf("%s:\n%s", when, out)
+		}
+		ps, err := e.App.Problems(false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+			if strings.Contains(it.Title, "cannot load") || strings.Contains(it.Text, "twice") {
+				t.Fatalf("%s: %q / %q", when, it.Title, it.Text)
+			}
+		}
+	}
+	codes("with RimArcho's link still beside the folder")
+	if links := archoLinks(t, e); len(links) != 1 {
+		t.Fatalf("links: %v", links)
+	}
+	e.MustRun("save")
+	if links := archoLinks(t, e); len(links) != 0 {
+		t.Fatalf("the save kept the link beside the folder: %v", links)
+	}
+	codes("after the save")
 }

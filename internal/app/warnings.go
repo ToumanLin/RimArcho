@@ -135,9 +135,13 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 	if len(dups) == 0 {
 		return nil
 	}
+	// RimArcho's link for another Mod of that packageId: the duplicate item says it. Its link
+	// for the very Mod the folder stands in for is what the next start removes, so the
+	// folder standing in is the one item (standIns).
 	linked := map[string]bool{}
 	for _, c := range copies {
-		if c.By == CopyDeploy {
+		if c.By == CopyDeploy && c.Mod != nil {
+			linked[c.PackageID+"|"+c.Mod.ID] = true
 			linked[c.PackageID] = true
 		}
 	}
@@ -145,7 +149,7 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 	seen := map[string]bool{}
 	for _, m := range a.planMoves(st, copies, dups) {
 		pkg := strings.ToLower(m.Want.PackageID)
-		if linked[pkg] || seen[pkg+"|"+m.Copy.Name] {
+		if linked[pkg] && !linked[pkg+"|"+m.Want.ID] || seen[pkg+"|"+m.Copy.Name] {
 			continue
 		}
 		seen[pkg+"|"+m.Copy.Name] = true
@@ -164,6 +168,51 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 		out = append(out, f)
 	}
 	return out
+}
+
+// standIns are the list's Mods that one Mods/ folder stands in for (09 §3, a folder in the
+// way), by instance ID, with that folder's name. The game loads the folder: the Mod is not
+// "enabled but not loadable", and RimArcho's own link for it beside the folder, which the
+// next start removes, is not a second copy to choose from (Can it run shows one item).
+func standIns(st *LoadoutState, copies []ModsCopy) map[string]string {
+	out := map[string]string{}
+	n := map[string]int{}
+	for _, m := range deployDuplicates(st, deployWant(st), copies) {
+		n[m.Want.ID]++
+		out[m.Want.ID] = m.Copy.Name
+	}
+	for id, k := range n {
+		if k > 1 {
+			delete(out, id)
+		}
+	}
+	return out
+}
+
+// standInGroup: duplicate group d is one folder standing in for a list Mod and, at most,
+// RimArcho's own link for that Mod.
+func standInGroup(d ModsDuplicate, stand map[string]string) bool {
+	want := ""
+	for id, name := range stand {
+		for _, c := range d.Copies {
+			if c.By == CopyPlayer && strings.EqualFold(c.Name, name) {
+				want = id
+			}
+		}
+	}
+	if want == "" {
+		return false
+	}
+	players := 0
+	for _, c := range d.Copies {
+		switch {
+		case c.By == CopyPlayer:
+			players++
+		case c.By != CopyDeploy || c.Mod == nil || c.Mod.ID != want:
+			return false
+		}
+	}
+	return players == 1
 }
 
 // IgnoredLinks are the game link findings the player ignored in the current Game Config,
