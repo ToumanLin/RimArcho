@@ -1,0 +1,104 @@
+// One screenshot of the window at a commit, on synthetic data (AGENTS.md "Interface changes",
+// 17 §4): builds the offline memprobe host at that commit, opens ONE window on a fresh copy
+// of the synthetic 1,354-Mod home with sandboxed APPDATA / LOCALAPPDATA / TEMP, opens the
+// page, runs an optional script, saves a PNG and kills the window's process tree.
+//
+//   node scripts/shots.mjs --rev <commit|worktree> --label before|after --page <nav id>
+//        [--theme dark|light] [--lang en|zh] [--size 1440x880] [--js "<page script>"] [--out <dir>]
+//
+// --rev worktree builds this checkout with its uncommitted changes. --page takes a sidebar
+// id (home, needs, plan:1, library, log, packs, saves, settings, tasks, textures, plans, …).
+// The host's main is the memprobe harness's (D:\RimArcho-test\memprobe\harness, or
+// MEMPROBE_DIR): never a hand-written one, which once opened a window per helper process.
+import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync, copyFileSync, openSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { connect, sleep } from "./vm/cdp.mjs";
+
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith("--") ? [...a, [v.slice(2), all[i + 1]]] : a), []));
+const need = (k) => { if (!args[k]) { console.error(`--${k} is required (see the top of scripts/shots.mjs)`); process.exit(2); } return args[k]; };
+const rev = need("rev"), label = need("label"), page = need("page");
+const theme = args.theme || "dark", lang = args.lang || "en";
+const [width, height] = (args.size || "1440x880").split("x").map(Number);
+const git = (cwd, ...a) => execFileSync("git", a, { cwd, encoding: "utf8" }).trim();
+const root = git(process.cwd(), "rev-parse", "--show-toplevel");
+const memprobe = process.env.MEMPROBE_DIR || "D:\\RimArcho-test\\memprobe";
+const harness = path.join(memprobe, "harness", "memhost-main.go.txt");
+for (const p of [harness, path.join(memprobe, "home"), path.join(memprobe, "fixture")]) {
+  if (!existsSync(p)) { console.error(`${p} is missing: the memprobe harness is not on this machine; say which states you could not capture.`); process.exit(2); }
+}
+const branch = git(root, "rev-parse", "--abbrev-ref", "HEAD").replace(/[^\w.-]+/g, "-");
+const out = path.resolve(args.out || path.join("D:\\RimArcho-test\\shots", branch));
+mkdirSync(out, { recursive: true });
+const exe = path.join(out, `host-${label}.exe`);
+
+// build the host at rev
+let src = root, wt = null;
+if (rev !== "worktree") {
+  wt = mkdtempSync(path.join(os.tmpdir(), "rimarcho-shots-"));
+  git(root, "worktree", "add", "--detach", "--quiet", path.join(wt, "src"), rev);
+  src = path.join(wt, "src");
+}
+const hostDir = path.join(src, "tmp", `shothost-${process.pid}`); // tmp/ is ignored
+try {
+  mkdirSync(hostDir, { recursive: true });
+  copyFileSync(harness, path.join(hostDir, "main.go"));
+  console.log(`building the memprobe host at ${rev}…`);
+  const b = spawnSync("go", ["build", "-ldflags", "-H windowsgui", "-o", exe, "./" + path.relative(src, hostDir).split(path.sep).join("/")], { cwd: src, encoding: "utf8" });
+  if (b.status !== 0) { console.error(b.stdout + b.stderr); process.exit(1); }
+} finally {
+  rmSync(hostDir, { recursive: true, force: true });
+  if (wt) { spawnSync("git", ["worktree", "remove", "--force", path.join(wt, "src")], { cwd: root }); rmSync(wt, { recursive: true, force: true }); }
+}
+
+// a fresh copy of the synthetic home, sandboxed
+const run = path.join(out, `run-${label}`);
+rmSync(run, { recursive: true, force: true });
+for (const d of ["home", "fixture"]) cpSync(path.join(memprobe, d), path.join(run, d), { recursive: true });
+for (const d of ["appdata", "localappdata", "tmp"]) mkdirSync(path.join(run, d), { recursive: true });
+const port = 19400 + Math.floor(Math.random() * 90);
+const env = {
+  ...process.env, APPDATA: path.join(run, "appdata"), LOCALAPPDATA: path.join(run, "localappdata"), TEMP: path.join(run, "tmp"), TMP: path.join(run, "tmp"),
+  RIMARCHO_HOME: path.join(run, "home"), MEMPROBE_ROOT: run, RIMARCHO_DEVTOOLS_PORT: String(port), RIMARCHO_MEMPROBE: "host",
+};
+for (const [k, v] of [["ui.theme", theme], ["ui.lang", lang]]) spawnSync(exe, ["config", "set", k, v], { env, encoding: "utf8" });
+
+const hosts = () => (spawnSync("tasklist", ["/FI", `IMAGENAME eq host-${label}.exe`, "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"/gm) || []).length;
+const kill = (pid) => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
+if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window at a time).`); process.exit(2); }
+const log = openSync(path.join(out, `host-${label}.log`), "w");
+const host = spawn(exe, [], { env, stdio: ["ignore", log, log] });
+let code = 0, c;
+try {
+  for (let i = 0; i < 40 && !c; i++) {
+    await sleep(1000);
+    if (hosts() > 3) throw new Error(`STOP: ${hosts()} host processes; the host is starting windows`);
+    c = await connect("127.0.0.1:" + port, { timeoutMs: 20000 }).catch(() => null);
+  }
+  if (!c) throw new Error("the window's DevTools never answered");
+  await c.call("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: false });
+  const until = async (cond, ms = 30000) => { for (let t = 0; t < ms; t += 200) { if (await c.evaluate(cond)) return true; await sleep(200); } return false; };
+  if (!(await until(`!!document.querySelector('#nav [data-id]')`))) throw new Error("the sidebar never drew");
+  // a copied home's folders moved: its start-up panel is skipped, as a player may
+  await sleep(1500);
+  await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "skip for now"
+  const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
+  if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
+  await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);
+  await sleep(2500);
+  if (args.js) await c.evaluate(`(async () => { ${args.js} })()`);
+  await sleep(800);
+  const file = path.join(out, `${label}-${page.replace(/\W+/g, "_")}-${theme}-${lang}.png`);
+  await c.shot(file);
+  console.log(file);
+} catch (e) {
+  console.error(String(e.message || e));
+  code = 1;
+} finally {
+  c?.close();
+  kill(host.pid);
+  await sleep(500);
+  if (!code) rmSync(run, { recursive: true, force: true }); // kept for a look when it failed
+}
+process.exit(code);
