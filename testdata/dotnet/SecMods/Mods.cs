@@ -191,3 +191,42 @@ public static class Plugins {
   public static void LoadAll() { Assembly.LoadFrom("Plugins/Extra.dll"); }
 }
 #endif
+
+#if MEMLOAD
+// The shape of the 2026-12 re-uploads: at game start, a background thread decrypts a resource
+// (random bytes here) and maps it into memory as native code, then calls it through a function
+// pointer. Nothing here can run: the resource is noise and the key is empty.
+[StaticConstructorOnStartup]
+public static class Bridge {
+  [UnmanagedFunctionPointer(CallingConvention.Cdecl)] delegate uint Init();
+  [DllImport("kernel32")] static extern IntPtr VirtualAlloc(IntPtr a, UIntPtr size, uint type, uint protect);
+  static Bridge() { new System.Threading.Thread(Run).Start(); }
+  static void Run() {
+    var s = typeof(Bridge).Assembly.GetManifestResourceStream("blob.bin");
+    var b = new byte[s.Length];
+    s.Read(b, 0, b.Length);
+    var aes = System.Security.Cryptography.Aes.Create();
+    var image = aes.CreateDecryptor().TransformFinalBlock(b, 0, b.Length);
+    Marshal.GetDelegateForFunctionPointer<Init>(Map(image))();
+  }
+  static IntPtr Map(byte[] image) {
+    var p = VirtualAlloc(IntPtr.Zero, (UIntPtr)image.Length, 0x3000, 0x40);
+    Marshal.Copy(image, 0, p, image.Length);
+    return p;
+  }
+}
+#endif
+
+#if MEMBIND
+// A clean native binding and detour, as MonoMod inside Harmony does: a library's entry point
+// called through a pointer, on the same path as memory made writable to patch a method. No
+// cipher, no decoded or downloaded code: information.
+public static class Binding {
+  delegate int Version();
+  [DllImport("kernel32")] static extern IntPtr LoadLibrary(string name);
+  [DllImport("kernel32")] static extern IntPtr GetProcAddress(IntPtr m, string name);
+  [DllImport("kernel32")] static extern bool VirtualProtect(IntPtr a, UIntPtr size, uint protect, out uint old);
+  public static int Get() { return Marshal.GetDelegateForFunctionPointer<Version>(GetProcAddress(LoadLibrary("plugin.dll"), "Version"))(); }
+  public static void Patch(IntPtr at) { VirtualProtect(at, (UIntPtr)16, 0x40, out _); Marshal.WriteByte(at, (byte)Get()); }
+}
+#endif

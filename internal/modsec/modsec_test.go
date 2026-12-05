@@ -408,3 +408,25 @@ func TestDecodings(t *testing.T) {
 		}
 	}
 }
+
+// 05 §5.7 memory-run: a resource decrypted, mapped into memory as native code and called through
+// a pointer from a [StaticConstructorOnStartup] type (the re-uploads of 2026-12-06) is high, and
+// the encrypted-looking resource marks it likely. A clean binding and detour (a library's entry
+// point called by pointer on the same path as memory made writable, no cipher; MonoMod in
+// Harmony 2.3+ does this) stays information.
+func TestMemoryRunLoader(t *testing.T) {
+	r := scan(t, map[string][]byte{"Assemblies/Bridge.dll": fixture(t, "SecMemload")})
+	h := wantHit(t, r, RuleMemoryRun, High)
+	ev := strings.Join(h.Evidence, "\n")
+	if r.Level != High || !h.Hidden || !strings.Contains(ev, "Bridge.Run") || !strings.Contains(ev, "VirtualAlloc") {
+		t.Fatalf("level %s hidden %v evidence:\n%s", r.Level, h.Hidden, ev)
+	}
+	b := scan(t, map[string][]byte{"Assemblies/Binding.dll": fixture(t, "SecMembind")})
+	if len(b.Hits) != 0 || b.Level != Info {
+		t.Fatalf("clean binding: %+v level %s", b.Hits, b.Level)
+	}
+	d := b.DLLOf(0)
+	if d.Bits&(MapNative|CallPtr) != MapNative|CallPtr || d.Bits&Decrypt != 0 || len(d.Roots) == 0 || d.Roots[0].Bits&(MapNative|CallPtr) != MapNative|CallPtr {
+		t.Fatalf("binding bits %v roots %+v", d.Bits.Names(), d.Roots)
+	}
+}

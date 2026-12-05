@@ -126,7 +126,39 @@ The fixtures that must still be caught (`testdata/dotnet/SecMods/Mods.cs`):
 | A near copy that adds download-and-run (`SecCopyextra` beside `SecCopybase`) | modified-copy warning, download-run high, new in the update |
 | Program named `.png`; script that downloads and starts | program-files high |
 | Keyed letter text with a lure and an untrusted link | fake-letter medium, high with code that opens letters |
-| What clean Mods do (`SecBenign`, `SecNoisy`) | information |
+| A resource decrypted, mapped as native code and called by pointer at start (`SecMemload`) | memory-run high, marked hidden (the resource looks encrypted) |
+| The same re-uploaded inside a copy of another Mod (`view.TestReuploadWithAddedDLL`) | modified-copy warning naming the original |
+| What clean Mods do (`SecBenign`, `SecNoisy`, `SecMembind`) | information |
+
+## The first real samples (2026-12-06)
+
+A Tieba post reported four Workshop re-uploads of other authors' Mods (AI cover art, comments
+closed), from two accounts within 80 minutes. Each kept the original's packageId, author and
+files and added one DLL, the same file under four names. That DLL, from a
+`[StaticConstructorOnStartup]` type, starts a thread that reads an AES-encrypted resource, checks
+its SHA-256, maps the plain text (a Windows x64 DLL) into memory with its own PE loader
+(`VirtualAlloc`, imports through `LoadLibraryW` / `GetProcAddress`) and calls an export through
+`Marshal.GetDelegateForFunctionPointer`. The native DLL was read statically only: it rewrites the
+Steam client's UI scripts to show fake Steam Support alerts and chats and to block copying their
+links (a support-scam aimed at Steam accounts), reads `loginusers.vdf`, and downloads and starts a
+further program with a hidden PowerShell. Analysis, hashes and names are kept locally, not here.
+
+What the scan said: "nothing that combines into a risk" for all four, only "loads DLLs from
+files". Nothing it looked for was there: no managed network, no `Process`, no `Assembly.Load`.
+What was there: native memory placed and called by pointer, with a cipher in front.
+`security.memory-run` (high) is that combination. The pair without the cipher is information:
+MonoMod in Harmony 2.3+ (the Harmony Mod's 1.7 build) calls `mprotect` and `calli` on one path,
+and a first version that made the pair alone medium flagged Harmony. On the 1,306 Workshop Mods
+of the development machine the final rule changes nothing (fp3, local).
+
+The modified-copy check missed them too: it compares DLL by DLL, skips identical files and the
+same packageId, and wants the copy's DLL to add capabilities. A re-upload adds a DLL instead, so
+the Mod as a whole is compared now (05 §4.3). The per-item known-bad entries match by Workshop ID,
+and by the added DLL's SHA-256 alone, which also catches it under another name in another Mod.
+
+What this sample would still pass: the same loader with a home-made cipher (XOR) and no base64
+(no `Decrypt` bit); mapping split across more than two calls from the method that calls it; a
+loader that writes the program to a file and starts it with a native `CreateProcess`.
 
 ## Known-bad list: distribution (not implemented)
 

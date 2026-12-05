@@ -73,6 +73,12 @@ const (
 	// Dynamic (code): a method gets a type by a name that is not a constant and then calls,
 	// creates or sets through reflection: it calls code it names at run time
 	Dynamic
+
+	// Native code a Mod places in memory itself (05 §5.7 "memory-run"): the pieces of a hand-made
+	// loader that runs a program without it ever being a file the game, Windows or antivirus sees.
+	MapNative // native calls that allocate or unprotect memory (VirtualAlloc, VirtualProtect, mprotect)
+	CallPtr   // calls native code through a pointer (Marshal.GetDelegateForFunctionPointer, calli)
+	Decrypt   // decrypts data with a cipher (SymmetricAlgorithm.CreateDecryptor)
 )
 
 // stringBits are the string classes (what a method's strings say); the rest is code.
@@ -98,6 +104,7 @@ var bitNames = map[Bit]string{
 	STelegramBot: "Telegram bot", SPaste: "paste site", SFileHost: "file host", STunnel: "tunnel or dynamic DNS",
 	SRawIP: "numeric web address", SPayload: "link to a program", SURL: "web address", SInvite: "invite link",
 	SLure: "download or fix wording", SObfName: "unreadable names", SChain: "blockchain lookups", Dynamic: "calls code named at run time",
+	MapNative: "places machine code in memory", CallPtr: "calls native code by pointer", Decrypt: "decrypts data",
 }
 
 // Names lists the words of the bits set in b, in bit order.
@@ -170,6 +177,8 @@ var apiRules = []apiRule{
 	{"Microsoft.Win32.Registry", "SetValue", Registry},
 	{"System.Security.Cryptography.ProtectedData", "Unprotect", Credentials},
 	{"System.Convert", "FromBase64String", Base64},
+	{"System.Runtime.InteropServices.Marshal", "GetDelegateForFunctionPointer", CallPtr},
+	{"System.Security.Cryptography.", "CreateDecryptor", Decrypt},
 	{"Verse.LetterStack", "ReceiveLetter", Letter},
 	{"Verse.LetterMaker", "MakeLetter", Letter},
 	{"Verse.Dialog_MessageBox", "", Letter},

@@ -40,13 +40,14 @@ const (
 	CodeSecurityPrograms    = "security.program-files"
 	CodeSecurityCopy        = "security.modified-copy"
 	CodeSecurityChain       = "security.blockchain"
+	CodeSecurityMemoryRun   = "security.memory-run"
 	CodeSecurityNetwork     = "security.network" // info: worth knowing, never counted
 )
 
 // SecurityCodes are the codes above, in the order of 05 §4.3.
 var SecurityCodes = []string{CodeSecurityKnownBad, CodeSecurityDownloadRun, CodeSecurityDataTheft, CodeSecurityExfil,
 	CodeSecurityInjection, CodeSecurityPersistence, CodeSecurityFakeLetter, CodeSecurityPrograms, CodeSecurityCopy,
-	CodeSecurityChain, CodeSecurityNetwork}
+	CodeSecurityChain, CodeSecurityMemoryRun, CodeSecurityNetwork}
 
 const (
 	secCacheUnused = 90 * 24 * time.Hour // reports nothing used; kept long: an update compares with the previous version's
@@ -859,7 +860,113 @@ func (a *App) copyFinding(rs *secReports, st *LoadoutState, m *store.Mod, r *mod
 			}
 		}
 	}
-	return nil
+	return a.addedCopy(rs, ci, st, m, r)
+}
+
+// addedCopy: m is another installed Mod copied whole, with DLLs added that carry its medium or
+// high rules (the re-uploads of 2026-12-06 kept the original's packageId, author and DLLs, and
+// added one DLL). Most of m's other DLLs match the other Mod's, by SHA-256 or method names,
+// and most of the other Mod's DLLs are in m; none of the DLLs behind the rules is. Libraries
+// (libraries.json) do not count. nil when there is no such Mod.
+func (a *App) addedCopy(rs *secReports, ci *copyIndex, st *LoadoutState, m *store.Mod, r *modsec.Report) *finding.Finding {
+	added := map[string]bool{} // the DLLs behind m's medium and high rules
+	for _, h := range r.Hits {
+		if h.Level.AtLeast(modsec.Medium) {
+			for _, f := range h.Files {
+				added[f] = true
+			}
+		}
+	}
+	var own, flagged []int // m's DLLs: the rest, and those behind the rules
+	for i := range r.DLLs {
+		d := r.DLLOf(i)
+		switch {
+		case d == nil || d.Library != "":
+		case added[r.DLLs[i].Rel]:
+			flagged = append(flagged, i)
+		case len(d.MinHash) > 0:
+			own = append(own, i)
+		}
+	}
+	if len(own) == 0 || len(flagged) == 0 {
+		return nil
+	}
+	if ci == nil {
+		ci = a.copies(rs, st.Ix)
+	}
+	same := func(x, y *modsec.DLL) bool {
+		secCompares.Add(1)
+		return x.SHA256 == y.SHA256 || modsec.Similarity(x, y) >= copyThreshold
+	}
+	byMod := map[string][]copyDLL{}
+	var order []string
+	for _, c := range ci.dlls {
+		if c.m.ID == m.ID || c.d.Library != "" || m.DeclaredWorkshop != "" && c.m.DeclaredWorkshop == m.DeclaredWorkshop {
+			continue
+		}
+		if byMod[c.m.ID] == nil {
+			order = append(order, c.m.ID)
+		}
+		byMod[c.m.ID] = append(byMod[c.m.ID], c)
+	}
+	var best *store.Mod
+	var bestShared, bestExact int // the most DLLs in common; identical files first
+	var bestRel string
+	for _, id := range order {
+		theirs := byMod[id]
+		shared, exact, covered := 0, 0, map[int]bool{}
+		rel := ""
+		for _, i := range own {
+			k := -1 // an identical file, else the first near copy
+			for j, c := range theirs {
+				if r.DLLOf(i).SHA256 == c.d.SHA256 {
+					k = j
+					exact++
+					break
+				}
+			}
+			for j := 0; k < 0 && j < len(theirs); j++ {
+				if same(r.DLLOf(i), theirs[j].d) {
+					k = j
+				}
+			}
+			if k >= 0 {
+				shared++
+				covered[k] = true
+				if rel == "" {
+					rel = r.DLLs[i].Rel
+				}
+			}
+		}
+		if shared*2 < len(own) || len(covered)*2 < len(theirs) || exact < bestExact || exact == bestExact && shared <= bestShared {
+			continue
+		}
+		inOther := false
+		for _, i := range flagged {
+			for _, c := range theirs {
+				if same(r.DLLOf(i), c.d) {
+					inOther = true
+				}
+			}
+		}
+		if !inOther {
+			best, bestShared, bestExact, bestRel = theirs[0].m, shared, exact, rel
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	var names []string
+	for _, i := range flagged {
+		names = append(names, r.DLLs[i].Rel)
+	}
+	return &finding.Finding{Code: "security." + modsec.RuleCopy, Severity: finding.Warning, Layer: SecurityLayer, Confidence: finding.Possible,
+		Key: modsec.RuleCopy, Subjects: []string{finding.Inst(m.ID), finding.Inst(best.ID)},
+		Claim: fmt.Sprintf("%s is a copy of %s with DLLs added: %s", finding.Inst(m.ID), finding.Inst(best.ID), strings.Join(names, ", ")),
+		Evidence: []finding.Evidence{
+			{Source: finding.Inferred, Ref: finding.Inst(m.ID), Text: fmt.Sprintf("%d of its %d other DLLs are %s's (%s …)", bestShared, len(own), finding.Inst(best.ID), bestRel)},
+			{Source: finding.Inferred, Ref: finding.Inst(m.ID), Text: "added, and not in " + finding.Inst(best.ID) + ": " + strings.Join(names, ", ")}},
+		Suggestions: []string{"archo security " + finding.Inst(m.ID), "archo security " + finding.Inst(best.ID)}}
 }
 
 // SecuritySummary is the Mod's capability line for its details (16 §4.1): its level and what
