@@ -110,6 +110,18 @@ func TestAPIMissingItem(t *testing.T) {
 // it is gone (05 §4.3 dll.api-order).
 func TestAPIOrderItem(t *testing.T) {
 	t.Parallel()
+	apiOrderCase(t, false, "Old Mod needs a newer library than the one Early loads first", "move Early after Lib")
+}
+
+// The Mod that needs the library ships the old copy itself, ahead of its own DLL: the finding
+// has two subjects (the Mod, the Mod with the newer copy), and the item moves the Mod itself
+// after that one.
+func TestAPIOrderItemOwnCopy(t *testing.T) {
+	t.Parallel()
+	apiOrderCase(t, true, "Old Mod needs a newer library than the one Old Mod loads first", "move Old Mod after Lib")
+}
+
+func apiOrderCase(t *testing.T, own bool, title, moveLabel string) {
 	view.SetLang("en")
 	e := testkit.New(t)
 	bin := filepath.Join(testkit.DotnetBin(), "api")
@@ -124,13 +136,25 @@ func TestAPIOrderItem(t *testing.T) {
 	e.WriteFile(filepath.Join(managed, "Assembly-CSharp.dll"), read("old", "Assembly-CSharp.dll"))
 	e.WriteFile(filepath.Join(managed, "Facade.dll"), read("old", "Facade.dll"))
 	mods := filepath.Join(e.Game, "Mods")
-	e.WriteMod(filepath.Join(mods, "Early"), testkit.Mod{PackageID: "tester.early", Name: "Early", Author: "Tester",
-		Files: map[string]string{"Assemblies/Renamed.dll": read("new", "LibMod.dll")}})
+	order := []string{"ludeon.rimworld"}
+	oldFiles := map[string]string{"Assemblies/ApiMod.dll": read("mod", "ApiMod.dll")}
+	if own {
+		// "Assemblies/0Bundled.dll" sorts before ApiMod.dll: the Mod's own old copy loads first
+		oldFiles["Assemblies/0Bundled.dll"] = read("new", "LibMod.dll")
+	} else {
+		e.WriteMod(filepath.Join(mods, "Early"), testkit.Mod{PackageID: "tester.early", Name: "Early", Author: "Tester",
+			Files: map[string]string{"Assemblies/Renamed.dll": read("new", "LibMod.dll")}})
+		order = append(order, "tester.early")
+	}
 	e.WriteMod(filepath.Join(mods, "Lib"), testkit.Mod{PackageID: "tester.lib", Name: "Lib", Author: "Tester",
 		Files: map[string]string{"Assemblies/LibMod.dll": read("old", "LibMod.dll")}})
-	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old Mod", Author: "Tester",
-		Files: map[string]string{"Assemblies/ApiMod.dll": read("mod", "ApiMod.dll")}})
-	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.early", "tester.lib", "tester.old")
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old Mod", Author: "Tester", Files: oldFiles})
+	if own {
+		order = append(order, "tester.old", "tester.lib")
+	} else {
+		order = append(order, "tester.lib", "tester.old")
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", order...)
 	e.AddEnv(false)
 	e.MustRun("scan")
 	if _, err := e.App.EnsureAnalysis(nil); err != nil {
@@ -154,8 +178,11 @@ func TestAPIOrderItem(t *testing.T) {
 		t.Fatalf("blamed as missing game code: %+v", got)
 	}
 	items := needs("dll.api-order")
-	if len(items) != 1 || !items[0].Counted || items[0].Title != "Old Mod needs a newer library than the one Early loads first" {
+	if len(items) != 1 || !items[0].Counted || items[0].Title != title {
 		t.Fatalf("items %+v", items)
+	}
+	if n := len(items[0].Mods); own && n != 2 || !own && n != 3 {
+		t.Fatalf("subjects %v", items[0].Mods)
 	}
 	var move, ignore *view.Action
 	for i, a := range items[0].Actions {
@@ -168,7 +195,7 @@ func TestAPIOrderItem(t *testing.T) {
 			t.Fatalf("offers to disable: %+v", a)
 		}
 	}
-	if move == nil || move.Label != "move Early after Lib" || ignore == nil || ignore.Confirm != "" {
+	if move == nil || move.Label != moveLabel || ignore == nil || ignore.Confirm != "" {
 		t.Fatalf("actions %+v", items[0].Actions)
 	}
 	show := e.MustRun("problems", "show", ignore.Refs[0])
