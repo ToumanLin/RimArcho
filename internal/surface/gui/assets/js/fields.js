@@ -156,7 +156,9 @@ export function fieldList(fields, acts = {}) {
         const line = el("span", "dep " + x.state);
         // a conflict another enabled Mod makes work together (x.by) is fine (05 §4.3)
         const ic = { enabled: f.kind === "conflicts" && !x.by ? icon.err : icon.ok, disabled: icon.warn, missing: f.kind === "conflicts" ? icon.ok : icon.err }[x.state] || "";
-        const note = x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.by ? T(" (made compatible by %s)").replace("%s", x.by) : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
+        // a translation pack on the Workshop (05 §5.8): its subscribers, the number first
+        const note = x.state === "available" ? (x.count ? "  " + T("%s subscribers").replace("%s", x.count.toLocaleString()) : "  " + T("on the Workshop")) :
+          x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.by ? T(" (made compatible by %s)").replace("%s", x.by) : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
         line.innerHTML = ic + `<span class="n">${esc(x.name)}</span>` + (note ? `<span class="dim">${esc(note)}</span>` : "");
         v.append(line);
       }

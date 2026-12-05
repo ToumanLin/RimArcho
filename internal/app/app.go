@@ -217,6 +217,9 @@ type App struct {
 	FindTool func(name string) (path string, ok bool)
 	pageRepo func(string) string // resolved-repository override in local tests
 	SteamAPI string
+	// WorkshopSearch is the Workshop's search page the translation-pack fallback reads
+	// (05 §5.8); "" means the public one. Tests point it at a fake server.
+	WorkshopSearch string
 	// GitHubAPI and GitLabAPI reach the repositories' change notes (16 §2.9); "" means
 	// the public APIs. Tests point them at fake servers.
 	GitHubAPI, GitLabAPI string

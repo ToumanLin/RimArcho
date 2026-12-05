@@ -49,6 +49,7 @@ func (a *App) TranslationLanguage(e *env.Environment) TransLang {
 type LangFacts struct {
 	Own   bool          // ships the language in a loaded folder (05 §5.8)
 	Text  bool          // has something a pack could translate: Defs, a DLL or any language folder
+	Code  bool          // has Defs or a DLL: content of its own, not only languages
 	Langs []string      // the language folders of its loaded folders, as named on disk
 	Auto  langpack.Tier // what the rules say it is
 	Tier  langpack.Tier // what it is after the player's word
@@ -139,14 +140,24 @@ func (ix *Index) liveMods() []*store.Mod {
 }
 
 func (ix *Index) loadTranslations(lang TransLang, steamName func(string) string) *Translations {
-	t := &Translations{Lang: lang, ByID: map[string]*LangFacts{}}
 	mods := ix.liveMods()
 	ids := make([]int64, len(mods))
 	for i, m := range mods {
 		ids[i] = m.SnapID
 	}
-	layouts := snapLayouts(ix.store, ids)
-	mm := env.MajorMinor(ix.Env.GameVersion)
+	return buildTranslations(mods, snapLayouts(ix.store, ids), env.MajorMinor(ix.Env.GameVersion), lang, steamName)
+}
+
+// MeasureTranslations is buildTranslations for the research measurement over a Mods folder
+// (docs/research/2026-12-04_translation-pack-detection.md §9): the same facts the product
+// works out, before the player's word.
+func MeasureTranslations(mods []*store.Mod, layouts map[int64]*store.SnapLayout, mm string, lang TransLang, steamName func(string) string) *Translations {
+	return buildTranslations(mods, layouts, mm, lang, steamName)
+}
+
+// buildTranslations works out the facts of live Mod copies for one language.
+func buildTranslations(mods []*store.Mod, layouts map[int64]*store.SnapLayout, mm string, lang TransLang, steamName func(string) string) *Translations {
+	t := &Translations{Lang: lang, ByID: map[string]*LangFacts{}}
 	in := make(map[string]langpack.Mod, len(mods))
 	byPkg := map[string]*store.Mod{}
 	installed := map[string]bool{}
@@ -156,11 +167,17 @@ func (ix *Index) loadTranslations(lang TransLang, steamName func(string) string)
 	for _, m := range mods {
 		lm, all := packInput(m, layouts[m.SnapID], mm, func(p string) bool { return installed[p] || langpack.Ignored(p) })
 		in[m.ID] = lm
-		f := &LangFacts{Langs: all, Own: slices.Contains(lm.Langs, lang.Key), Text: lm.Defs || lm.DLL || len(all) > 0}
-		if (lang.Key == "english" && f.Text) || langpack.Ignored(lm.PackageID) {
-			// English: the language Defs are written in; official content: the game ships
-			// its languages as archives, and no pack is wanted (05 §5.8)
+		f := &LangFacts{Langs: all, Own: slices.Contains(lm.Langs, lang.Key), Text: lm.Defs || lm.DLL || len(all) > 0, Code: lm.Defs || lm.DLL}
+		switch {
+		case langpack.Ignored(lm.PackageID):
+			// official content: the game ships its languages as archives, and no pack is
+			// wanted (05 §5.8)
 			f.Own, f.Text = true, true
+		case lang.Key == langpack.English && f.Text:
+			// English is the language Defs are written in; only a sure English pack for
+			// the Mod says otherwise (below). A Mod's name in another script is right only
+			// about half the time (study §9)
+			f.Own = true
 		}
 		f.Auto = langpack.Classify(lm, lang.Key)
 		f.Tier = f.Auto
@@ -188,6 +205,19 @@ func (ix *Index) loadTranslations(lang TransLang, steamName func(string) string)
 			cands = append(cands, c)
 		}
 		f.Targets, f.Also = langpack.Targets(in[m.ID], cands)
+	}
+	if lang.Key == langpack.English {
+		// a Mod a sure English pack translates is not in English, unless it ships
+		// Languages/English (then the pack completes it and loads after it)
+		for _, m := range mods {
+			if f := t.ByID[m.ID]; f.Auto == langpack.Sure {
+				for _, p := range f.Targets {
+					if o := byPkg[p]; o != nil && !slices.Contains(in[o.ID].Langs, langpack.English) {
+						t.ByID[o.ID].Own = false
+					}
+				}
+			}
+		}
 	}
 	return t
 }
@@ -505,6 +535,24 @@ func (b *libBuild) markPacks() {
 	if err != nil {
 		return
 	}
+	installed, pm := installedWorkshop(b.ix), b.a.TranslationMap()
+	offer := func(i *LibInstance) {
+		if len(b.a.MapPacks(b.ix, t, i.Mod, installed, pm)) > 0 {
+			i.PackOffer = true
+			if i.Lang == "own" { // English: a pack on the Workshop says it is not in English
+				i.Lang = "none"
+			}
+		}
+	}
+	defer func() {
+		for _, l := range b.lib.Lineages {
+			for _, i := range l.Instances {
+				if i.Mod != nil && (i.Lang == "none" || i.Lang == "own" && t.Lang.Key == langpack.English) {
+					offer(i)
+				}
+			}
+		}
+	}()
 	for _, l := range b.lib.Lineages {
 		for _, i := range l.Instances {
 			if i.Mod == nil {

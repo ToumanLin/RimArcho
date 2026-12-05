@@ -556,5 +556,6 @@
   "choose another folder…": "다른 폴더 선택…",
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam 라이브러리와 일반 폴더에서 RimWorld를 찾지 못했습니다. 아래에서 게임 폴더를 선택하세요",
   "translation of %s": "%s 번역",
-  "maybe a translation of %s": "%s 번역일 수도 있음"
+  "maybe a translation of %s": "%s 번역일 수도 있음",
+  "%s subscribers": "구독자 %s명"
 }

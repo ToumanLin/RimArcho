@@ -1,6 +1,6 @@
 # Translation-pack detection from local files
 
-> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6); a Workshop title search is less precise (§6.1), usage pairs from logs or verified player uploads can rank and confirm candidates (§6.2), and players can fill steamDB's missing packageIds (§6.3). Not for 1.1.9.
+> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6; built and measured per language in §6.4); a Workshop title search is less precise (§6.1), usage pairs from logs or verified player uploads can rank and confirm candidates (§6.2), and players can fill steamDB's missing packageIds (§6.3). Not for 1.1.9.
 
 ## 1. Question
 
@@ -191,6 +191,34 @@ The packageId is only inside the item's files; the Web API does not return it. A
 - **Distribution**: the verified additions go into the weekly bundle in Monitor's `Corpus/` folder, read where RimArcho reads `steamDB.index.json` (08 §2.3), steamDB winning where both have an entry.
 - **Upstream**: steamDB is RimSort's public GitHub repository. The verified additions can also be offered there as a weekly pull request, so other managers gain from them and RimArcho keeps no fork. Whether upstream takes bulk additions is not checked yet.
 
+### 6.4 The map as built, and the title search (phase 2, 2026-12-05)
+
+Phase 2 (05 §5.8 "Packs that are not installed") builds the map from the same steamDB (2026-09-25 copy), for every language `langpack` has words for: an item whose title names the language (the maybe rule's words and script guards), whose required items include the Mod it is named after (§3.2's target rule, among required items that are not themselves packs for that language), and whose language word is not part of that Mod's own name. Three rules came from labelling: Spanish packs titled "… en Español" are not English (`EN` counts only in a title that names no other language), a family tag such as "[KR] Star Wars …" is not Korean (a word the original's name has too says nothing), and an add-on's pack names both the add-on and its base fully ("ReGrowth 2: Aspen" and "ReGrowth 2"), so the base, whose words are all in the add-on's name, is only linked. The last rule also changes one installed Chinese pack's target in the library, correctly.
+
+| Language | Packs | Targets | Pairs | Pairs labelled | Right |
+| --- | --- | --- | --- | --- | --- |
+| Chinese (Simplified) | 4,955 | 4,117 | 5,183 | 40 random | 38 (two add-on packs given the base or a sibling) |
+| Japanese | 682 | 654 | 694 | 40 random | 40 |
+| Korean | 16 | 16 | 16 | all 16 | 13 (a "[KR]" family item for RimThemes, a "Korean cuisine" add-on, a "Korean Police" badge) |
+| Russian | 3,043 | 2,465 | 3,077 | 40 random | 40 |
+| English | 35 | 34 | 35 | all 35 | 35 |
+
+Labels are mine, from the two titles (and the required item's), one pass. A first draw of 40, before the add-on rule, had Chinese 39, Japanese 36 and Russian 39 right; all its errors but one were add-on packs given their base. The map is about 1 MB for all languages. Of the library's Mods without the language and with a Workshop ID, the map offers a pack for 42% (Chinese), 25% (Russian), 6% (Japanese) and under 1% (Korean); the English and Korean rows are small because few such packs list required items in this steamDB copy, not because the rule drops them (12 more titles with an English word and required items stay out, all on the name match: the original's name is in Chinese or run together ("SilkMothMOD"), or the pack names only part of it ("Outerm" for "[Aya]Outerm Race"); 3 of the 12 are not packs anyway).
+
+Ranking uses `subscriptions` from the keyless `GetPublishedFileDetails` (Workshop IDs only, one request per 100 packs, kept 7 days with the Workshop page cache). No ranking accuracy is measured: the most subscribed pack is what players already pick most.
+
+**Title search, as shipped** (§6.1's recommendation): only for a Mod the map knows no pack for, while its details load; for an English player only for a Mod named mostly in another script. Query `<Mod name> <language's English name>` on the Workshop's search page, first 30 results, each kept when its title names the language, says translation (a translation word, a native language word, the language's English name, or the Translation tag), takes no language word from the Mod's name, and holds the Mod's name (one or two words as an unbroken phrase; one word must be all the title says besides language words; longer names every word). Measured live (anonymous search pages, 3 s apart) on library Mods, 12 per language:
+
+| Language | Mods the map knows (search with the map hidden): results kept | of them right | the map's pack found | Mods the map does not know: results kept |
+| --- | --- | --- | --- | --- |
+| Chinese | 8 | 7 | 6 of 12 | 0 of 12 |
+| Japanese | 11 | 11 | 9 of 12 | 0 of 12 |
+| Korean | 6 | 6 | 4 of 10 right map pairs | 0 of 12 |
+| Russian | 7 | 7 (one newer pack the map does not have) | 6 of 12 | 1 of 12, for a Chinese pack (packs are no longer searched for) |
+| English | 9 | 9 | 8 of 12 | 0 of 12 |
+
+So the fallback keeps few results and they are almost all right (40 of 41); it finds about half the packs the map knows, which is the point of leading with the map. For the random Mods without a map pack it kept nothing in 59 searches: in this sample those Mods mostly have no pack at all, so this measures false hits, not recall. The one Chinese miss was "Destiny 2 Exotic Weapons" for "Destiny Exotic Weapons" (every word present, a different Mod).
+
 ## 7. Recommendation
 
 ### 7.1 Rule set
@@ -250,3 +278,19 @@ Rule fixes found while labelling, all in 05 §5.8:
 4. **Other scripts**: a name in another language's script rules a language out (kana or Hangul for Chinese, Hangul for Japanese, kana for Korean, Ukrainian letters for Russian), so a Japanese title is not a Chinese maybe pack.
 
 No language was clearly worse in a way a rule could fix, so none was tuned further.
+
+### 9.1 English (phase 2, 2026-12-05)
+
+The user asked for English too: some Chinese and Japanese Mods have separate English translation Mods. The trap is that almost every Mod ships `Languages/English` (Defs are written in English). Run of the phase 1 rules for English on the library: 13 sure and 6 maybe hits, 2 of them packs ("Rabbie The Moonrabbit - English Patch", "WRelicK's English Ayameduki Race Translations"); the rest are English text patches, content Mods with only English keys, and Chinese packs that also ship English.
+
+Rule added (05 §5.8): for English a pack must also say English in its About name or packageId (`English`, `Eng`, the native words for English in Chinese, Japanese, Korean and Russian; bare `EN` only in a name that names no other language), and another language's translation word (Chinese-only words, Japanese and Korean words) rules English out. A searched name list found only those 2 English packs in the 4,095 Mods (any About name or Workshop title with an English word and a pack's shape).
+
+| Language | Sure hits | Packs | Targets found | Wrong targets | Maybe hits |
+| --- | --- | --- | --- | --- | --- |
+| English | 2 | 2 | 2 (1 and 5 Mods) | 0 | 0 |
+
+Precision is 2 of 2, which matters because the population that could produce false hits (every Mod shipping English, about 3,900 here) is fully present; recall can't be measured on this library (2 English packs). The Workshop map gives a larger English sample (§6.4: 35 of 35 pairs right).
+
+Which Mods are "not in English": every Mod with text counts as its own English unless a sure English pack translates it and it ships no `Languages/English` (the race Mod above; the Ayameduki races ship partial English and stay "own"). A name in another script was tried as a second signal and dropped: of 195 library Mods named mostly in Han, kana, Hangul or Cyrillic, 162 have no Def labels at all, and of the other 33 only 17 have labels mostly in that script (52%). It still decides whether an English player's details may run the title search (§6.4), where a wrong guess costs one cached search.
+
+Detection for Chinese, Japanese, Korean and Russian is unchanged from §9 except the add-on rule (§6.4), which moved one Chinese pack's target from the base to the add-on it translates.

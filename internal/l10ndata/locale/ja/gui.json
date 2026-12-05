@@ -556,5 +556,6 @@
   "choose another folder…": "別のフォルダーを選択…",
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam ライブラリやよく使うフォルダーに RimWorld が見つかりません。下でそのフォルダーを選んでください",
   "translation of %s": "%s の翻訳",
-  "maybe a translation of %s": "%s の翻訳かもしれない"
+  "maybe a translation of %s": "%s の翻訳かもしれない",
+  "%s subscribers": "購読者 %s 人"
 }

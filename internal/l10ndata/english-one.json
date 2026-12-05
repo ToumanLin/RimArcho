@@ -1,4 +1,11 @@
 {
+ "%d subscribers": [
+  {
+   "a": 0,
+   "f": " subscribers",
+   "t": " subscriber"
+  }
+ ],
  "%s has %d translation packs that are off": [
   {
    "a": 1,

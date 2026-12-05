@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -13,6 +14,67 @@ import (
 func init() {
 	register(&Command{Name: "translations", Summary: "the list's Mods in the game's language: their own, from a translation pack, or missing (05 §5.8)", MaxArgs: 0,
 		Flags: []Flag{{Name: "missing", Help: "only enabled Mods with neither (with Workshop IDs)"}, {Name: "all", Help: "no truncation"}}, Run: translationsCmd})
+	register(&Command{Name: "translations subscribe", Args: "[ref…]", Summary: "subscribe to the best Workshop translation pack of each Mod (default: every enabled Mod missing the language)",
+		MaxArgs: -1, Flags: []Flag{{Name: "dry-run", Help: "show what would happen"}}, Run: translationsSubscribeCmd,
+		Notes: []string{"Packs come from the translation map (steamDB required items) or, for a Mod it does not know, a Workshop title search; the one with the most subscribers wins (05 §5.8)."}})
+}
+
+// translationsSubscribeCmd subscribes to the best pack on the Workshop for each named Mod,
+// or each enabled Mod that lacks the language, through subscribe workshop (13 §4.2).
+func translationsSubscribeCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	st := c.Loadout()
+	if st == nil {
+		return nil, fmt.Errorf("no Game Config (archo env add)")
+	}
+	var mods []*store.Mod
+	if len(a.Pos) == 0 {
+		for _, e := range st.List {
+			if m := st.Ix.ByID[e.Instance]; m != nil {
+				mods = append(mods, m)
+			}
+		}
+	}
+	for _, r := range a.Pos {
+		m, err := st.Ix.ResolveOne(r)
+		if err != nil {
+			return nil, err
+		}
+		mods = append(mods, m)
+	}
+	var ids, lines []string
+	for _, m := range mods {
+		offers, err := c.App.PackOffers(st.Ix, m, true)
+		if err != nil {
+			return nil, err
+		}
+		if len(offers) == 0 {
+			if len(a.Pos) > 0 {
+				lines = append(lines, st.Ix.Ref(m.ID)+" "+m.DisplayName()+": no translation pack found")
+			}
+			continue
+		}
+		o := offers[0]
+		if !slices.Contains(ids, o.WorkshopID) {
+			ids = append(ids, o.WorkshopID)
+		}
+		lines = append(lines, fmt.Sprintf("%s %s ← ws:%s %s (%d subscribers, %s)", st.Ix.Ref(m.ID), m.DisplayName(), o.WorkshopID, o.Title, o.Subs, o.From))
+	}
+	if len(ids) == 0 {
+		d, root := render.New("translations subscribe: no translation pack to subscribe to")
+		for _, l := range lines {
+			root.Add(l)
+		}
+		return d, nil
+	}
+	op, err := c.App.SubscribeWorkshop(ids, false, a.Bool("dry-run"), app.WorkshopCalls{})
+	d, err := subscriptionDoc(op, err)
+	if d != nil && len(d.Nodes) > 0 {
+		n := d.Nodes[0].Section("packs")
+		for _, l := range lines {
+			n.Add(l)
+		}
+	}
+	return d, err
 }
 
 // translationsCmd lists the enabled Mods by where the game's language comes from, and the
@@ -47,7 +109,7 @@ func translationsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		case enabledPack(st, t, m, on) != "":
 			packed = append(packed, modLine(st, m)+"  ← "+enabledPack(st, t, m, on))
 		default:
-			none = append(none, modLine(st, m)+installedPacks(st, t, m))
+			none = append(none, modLine(st, m)+installedPacks(st, t, m)+workshopPack(c.App, st, m))
 		}
 	}
 	lang := t.Lang.Folder
@@ -113,6 +175,20 @@ func installedPacks(st *app.LoadoutState, t *app.Translations, m *store.Mod) str
 		return ""
 	}
 	return "  installed: " + strings.Join(out, ", ")
+}
+
+// workshopPack names the best Workshop pack the translation map (or a cached search) knows
+// for m, without asking Steam (05 §5.8).
+func workshopPack(a *app.App, st *app.LoadoutState, m *store.Mod) string {
+	offers, err := a.PackOffers(st.Ix, m, false)
+	if err != nil || len(offers) == 0 {
+		return ""
+	}
+	s := "  workshop pack: ws:" + offers[0].WorkshopID + " " + offers[0].Title
+	if n := len(offers) - 1; n > 0 {
+		s += fmt.Sprintf(" (+%d more)", n)
+	}
+	return s
 }
 
 // packLine is an enabled pack: its tier, what it translates and whether that is on.

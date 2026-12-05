@@ -154,6 +154,18 @@ func (s *API) LibraryDo(kind string, refs []string) (string, error) {
 	if kind == view.OpTexClean {
 		return s.cleanTextures("", refs)
 	}
+	if kind == view.OpPackSub { // the best pack of each, as Can it run subscribes (05 §5.8)
+		s.mu.Lock()
+		ids, err := view.PackSubscribeIDs(s.a, refs)
+		s.mu.Unlock()
+		if err != nil {
+			return "", err
+		}
+		if len(ids) == 0 {
+			return "", errors.New(view.T("no translation pack found on the Workshop"))
+		}
+		return s.Subscribe(SubscriptionRequest{Kind: "workshop", URL: strings.Join(ids, " "), Batch: true})
+	}
 	if view.TaskLane(kind) != "" && len(refs) > 0 {
 		return s.submitTask(kind, refs)
 	}

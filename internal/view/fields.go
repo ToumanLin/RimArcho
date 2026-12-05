@@ -8,6 +8,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/langpack"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -154,11 +155,12 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 	}
 	if a != nil && mod.SnapID != 0 {
 		if ls, err := a.Store.Languages(mod.SnapID); err == nil && len(ls) > 0 {
+			ls = languageNames(ls)
 			fs = append(fs, Field{Kind: FieldLanguages, Label: T("languages"), Value: strings.Join(ls, "  "), List: ls})
 		}
 	}
 	if a != nil && st != nil {
-		fs = append(fs, TranslationFields(a, st, mod)...)
+		fs = append(fs, TranslationFields(a, st, mod, d)...)
 	}
 	if deps := Deps(a, st, d); len(deps) > 0 {
 		fs = append(fs, Field{Kind: FieldDeps, Label: T("requires"), Value: depNames(deps), Items: deps})
@@ -312,4 +314,21 @@ func LongDate(t time.Time) string {
 		return t.Format(layout)
 	}
 	return t.Format("Jan 2, 2006")
+}
+
+// languageNames shows language folders as their languages in the interface language
+// ("ChineseSimplified" → "Chinese (Simplified)"), each once; a folder that is none of the
+// game's languages keeps its name.
+func languageNames(folders []string) []string {
+	var out []string
+	for _, f := range folders {
+		n := f
+		if en := langpack.Name(f); en != "" {
+			n = T(en)
+		}
+		if !slices.Contains(out, n) {
+			out = append(out, n)
+		}
+	}
+	return out
 }

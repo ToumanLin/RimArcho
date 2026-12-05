@@ -64,6 +64,9 @@ const (
 	OpSubCheck  = "subscription-check"
 	OpSubUpdate = "subscription-update"
 	OpSubPage   = "subscription-page"
+	// OpPackSub subscribes to the best Workshop translation pack of each copy that lacks
+	// the language (05 §5.8): app.PackOffers' first, through subscribe workshop.
+	OpPackSub = "translation-subscribe"
 	// OpLinked stands where delete would: the copy is a link another tool made (RimCrow
 	// `_Link_`), which RimArcho never deletes (09 §3); it opens the folder holding the link
 	// and says whose it is (16 §2.9).
@@ -98,6 +101,7 @@ var opTable = []Op{
 	{Code: OpUnhide, Group: 5, Confirm: true, Detail: true},
 	{Code: OpTextures, Group: 5, Confirm: true, Detail: true},
 	{Code: OpTexClean, Group: 5, Confirm: true, Detail: true},
+	{Code: OpPackSub, Group: 5, Detail: true},
 	{Code: OpResub, Group: 5, Confirm: true, Detail: true},
 	{Code: OpSubCheck, Group: 5, Detail: true},
 	{Code: OpSubUpdate, Group: 5, Confirm: true, Detail: true},
@@ -120,6 +124,7 @@ func opLabel(code string) string {
 		OpPin:   T("backup this version"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
 		OpMove: T("move into the backup library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
 		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
+		OpPackSub:  T("subscribe translation pack"),
 		OpTextures: T("convert textures to DDS"), OpTexClean: T("remove the converted textures"),
 	}[code]
 }
@@ -200,6 +205,9 @@ func CopyOps(lib *app.Library, l *app.LibLineage, i *app.LibInstance, page strin
 	ks := f.placeOps()
 	ks = f.copyOps(ks)
 	ks = f.diskOps(ks)
+	if f.live && i.PackOffer {
+		ks = append(ks, OpPackSub) // a translation pack on the Workshop (05 §5.8)
+	}
 	return sortOps(ks)
 }
 

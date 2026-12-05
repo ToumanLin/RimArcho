@@ -227,6 +227,13 @@ func (a *App) stageDataInfo(res []*DataUpdate, ready *[]stagedDataFile) error {
 				if err := stage(a.steamIndexPath(), index); err != nil {
 					return err
 				}
+				// the translation map (05 §5.8): a map that cannot be built leaves the
+				// update alone; TranslationMap builds it later
+				if pm, err := packMapData(file.tmp); err == nil {
+					if err := stage(a.packMapPath(), pm); err != nil {
+						return err
+					}
+				}
 				break
 			}
 		}

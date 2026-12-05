@@ -1063,6 +1063,12 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		return Tf("%s is now listed independently", m.DisplayName()), nil
 	case LibUnsub, LibResub:
 		return libSteam(a, kind, refs, what)
+	case OpPackSub: // the window queues it as a subscribe task instead (API.LibraryDo)
+		out, code := cmds.Execute(a, append([]string{"translations", "subscribe"}, refs...))
+		if code != 0 {
+			return "", errors.New(strings.TrimSpace(out))
+		}
+		return Tf("subscribing to translation packs for %s", what), nil
 	case OpAdd, OpEnable, OpTakeOut, OpDisable, OpPutBack, OpStage, OpUse, OpSwap:
 		r, err := LibPlan(a, kind, refs)
 		if err != nil {
@@ -1241,7 +1247,7 @@ func SetModNote(a *app.App, ref, text string) (string, error) {
 // disk ops); the rest are the interface's own (a page, a folder, a note, a position).
 func LibDoes(kind string) bool {
 	switch kind {
-	case OpSubCheck, OpSubPage, OpSeparate, LibUnsub, LibResub, LibRemove, OpAdd, OpEnable, OpTakeOut, OpDisable, OpPutBack, OpStage, OpUse, OpSwap:
+	case OpSubCheck, OpSubPage, OpSeparate, LibUnsub, LibResub, OpPackSub, LibRemove, OpAdd, OpEnable, OpTakeOut, OpDisable, OpPutBack, OpStage, OpUse, OpSwap:
 		return true
 	}
 	return libConfirm[kind]

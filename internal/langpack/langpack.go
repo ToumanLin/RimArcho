@@ -96,6 +96,9 @@ func Classify(m Mod, lang string) Tier {
 		return None
 	}
 	ships := slices.Contains(m.Langs, lang)
+	if lang == English {
+		return classifyEnglish(m, ships)
+	}
 	if ships && !m.Defs && !m.DLL {
 		return Sure
 	}
@@ -115,6 +118,34 @@ func Classify(m Mod, lang string) Tier {
 	return None
 }
 
+// English is the language key of English.
+const English = "english"
+
+// classifyEnglish: almost every Mod ships Languages/English (Defs are written in English),
+// so the folder alone says nothing. A pack for an English player must also say so in a name
+// (About name or packageId): a word for English, and no marker of another language's
+// translation (study §9).
+func classifyEnglish(m Mod, ships bool) Tier {
+	for _, n := range m.Names {
+		if Contradicts(n, English) {
+			return None
+		}
+	}
+	named := false
+	for _, n := range append(slices.Clip(m.Names), m.PackageID) {
+		named = named || NamesLanguage(n, English)
+	}
+	switch {
+	case !named:
+		return None
+	case ships && !m.Defs && !m.DLL:
+		return Sure
+	case m.Defs || m.DLL:
+		return Maybe
+	}
+	return None
+}
+
 // NamesLanguage reports whether a Mod name carries a word for the language (study §3.1).
 func NamesLanguage(name, lang string) bool {
 	w, ok := words[lang]
@@ -127,12 +158,42 @@ func NamesLanguage(name, lang string) bool {
 			return true
 		}
 	}
-	for _, t := range tokens(low) {
+	toks := tokens(low)
+	for _, t := range toks {
 		if slices.Contains(w.tok, t) {
 			return true
 		}
 	}
+	// "EN" says English only when the name names no other language: "en Español" is
+	// Spanish for "in Spanish"
+	if lang == English && slices.Contains(toks, "en") {
+		for k := range words {
+			if k != English && NamesLanguage(name, k) {
+				return false
+			}
+		}
+		return true
+	}
 	return false
+}
+
+// Without is name without the words other also has (case-insensitive): a language word in
+// a Mod family's tag ("[KR] Star Wars", "Korean cuisine") is in the original's name too, so
+// it says nothing about the pack's language.
+func Without(name, other string) string {
+	drop := map[string]bool{}
+	for _, t := range tokens(strings.ToLower(other)) {
+		drop[t] = true
+	}
+	var b strings.Builder
+	low := strings.ToLower(name)
+	for _, t := range strings.FieldsFunc(low, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !drop[t] {
+			b.WriteString(t)
+			b.WriteByte(' ')
+		}
+	}
+	return b.String()
 }
 
 // Contradicts reports whether a name is written for another language than lang: kana is
@@ -157,9 +218,11 @@ func Contradicts(name, lang string) bool {
 	case lang == "japanese":
 		return hangul || containsAny(low, chineseOnly)
 	case lang == "korean":
-		return kana
+		return kana || containsAny(low, chineseOnly)
 	case lang == "russian":
 		return uk
+	case lang == English:
+		return containsAny(low, nativeMarks)
 	}
 	return false
 }
@@ -190,4 +253,64 @@ func namesTranslation(name string) bool {
 // tokens splits a lower-case name at everything but letters and digits.
 func tokens(s string) []string {
 	return strings.FieldsFunc(s, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) })
+}
+
+// Languages are the language keys langpack has words for, sorted.
+func Languages() []string {
+	out := make([]string, 0, len(words))
+	for k := range words {
+		out = append(out, k)
+	}
+	slices.Sort(out)
+	return out
+}
+
+// TitleNamesPack reports whether a Workshop title names a translation pack for lang (the
+// translation map, study §6): a word for the language and none of another's script. For
+// English the title must also say translation (a word, or the Workshop's Translation tag):
+// "English" alone is in many titles that are not packs.
+func TitleNamesPack(title string, tagged bool, lang string) bool {
+	if !NamesLanguage(title, lang) {
+		return false
+	}
+	if lang == English {
+		// a word for English on its own ("English", "Eng", or a native word); "EN" only with a
+		// translation word or the tag
+		return tagged || namesTranslation(title) || strongEnglish(title)
+	}
+	return true
+}
+
+// strongEnglish: the name carries an English word other than "EN".
+func strongEnglish(name string) bool {
+	low := strings.ToLower(name)
+	if containsAny(low, words[English].sub) {
+		return true
+	}
+	return slices.ContainsFunc(tokens(low), func(t string) bool { return slices.Contains(words[English].tok, t) })
+}
+
+// SearchWord is the word added to a Mod's name in a Workshop search for its packs: the
+// language's English name ("chinese", "japanese").
+func SearchWord(lang string) string {
+	if w := words[lang]; len(w.tok) > 0 {
+		return w.tok[0]
+	}
+	return lang
+}
+
+// ForeignScript reports whether a name is written mostly in a script other than Latin (Han,
+// kana, Hangul, Cyrillic). Too weak to say a Mod is not in English (right about half the
+// time, study §9), it only lets the title search run for an English player (05 §5.8).
+func ForeignScript(name string) bool {
+	latin, other := 0, 0
+	for _, r := range stripBrackets(name) {
+		switch {
+		case r < 0x250 && unicode.IsLetter(r):
+			latin++
+		case unicode.In(r, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul, unicode.Cyrillic):
+			other++
+		}
+	}
+	return other > 0 && other*4 >= latin+2
 }
