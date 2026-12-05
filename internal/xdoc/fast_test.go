@@ -108,6 +108,8 @@ var fastExprs = []string{
 	`(/Defs/ThingDef[defName="A"]/comps/li | /Defs/ThingDef[@Name="BaseA"]/comps/li | /Defs/ThingDef[@Name="Named"]/comps/li)[@Class="C2" or @Class="CompA"]`,
 	`(/Defs/ThingDef[defName="B"]/comps/li | /Defs/ThingDef[defName="A"]/comps/li)[@Class="C2"]/linkableFacilities/li`, `(Defs//li)[ancestor::comps][not(@Class)]`,
 	`(Defs/*[defName="B"] | Defs/*[defName="A"])[label]//li`, `(Defs/ThingDef | Defs/ThingDef/comps/li)[@Class]`, `(//li | //defName)[. = "B"]`,
+	`//li[.="ToolCabinet"]`, `//li[. = "Steel" or . = "Nothing"]`, `Defs//li["VitalsMonitor" = .]`, `//comps[.="ToolCabinetMultiAnalyzer"]`, `//defName[.="B"]/..`,
+	`//thingDefs[. = "Steel" and ../count = 3]`, `//li[.=""]`, `//ThingDef[. = "Aa"]`, `//li[. = "ToolCabinet"][not(@Class)]`, `Defs//costList[. = "40"]/Steel`,
 	`Defs//li[ancestor :: li]`, `Defs//li[ancestor::li | ancestor::ThingDef]`, `Defs//li[ancestor::li][ancestor::ThingDef]`, `Defs//li[ancestor::Defs/ThingDef[defName="B"]]`,
 }
 
@@ -442,7 +444,9 @@ func TestTextIs(t *testing.T) {
 // move between Defs, change while detached, and arrive in copies.
 func TestFastNamesFollowChanges(t *testing.T) {
 	exprs := []string{`//rare`, `Defs//rare`, `//rare/..`, `//comps/li`, `//li[rare]`, `//rare[count(*) = 0]`, `//li[count(x) = 0]`, `//ThingDef`,
-		`//defName`, `//x`, `/Defs/ThingDef//rare`, `//*[self::rare]`, `//NoSuch`}
+		`//defName`, `//x`, `/Defs/ThingDef//rare`, `//*[self::rare]`, `//NoSuch`,
+		// string values (Index.MayHoldText), as texts change and move
+		`//li[. = "Steel"]`, `//rare[. = "Steel" or . = "a"]`, `//x[.="ab"]`, `//li[. = ""]`, `//comps[. = "Steelab"]`, `//label[.="a"]`, `//defName[. = "Bx"]`}
 	r := rand.New(rand.NewSource(5))
 	d := fastDoc(t, true)
 	var loose []int32 // detached subtrees
@@ -461,7 +465,7 @@ func TestFastNamesFollowChanges(t *testing.T) {
 	}
 	for step := 0; step < 800; step++ {
 		var what string
-		switch r.Intn(8) {
+		switch r.Intn(9) {
 		case 0:
 			n := inner()
 			e := d.NewElement([]string{"rare", "li", "x", "comps"}[r.Intn(4)])
@@ -470,6 +474,13 @@ func TestFastNamesFollowChanges(t *testing.T) {
 			}
 			d.AppendChild(n, e)
 			what = "add inside"
+		case 8:
+			n := inner()
+			d.AppendChild(n, d.NewText([]string{"Steel", "a", "b", ""}[r.Intn(4)]))
+			if r.Intn(2) == 0 {
+				d.Normalize(n)
+			}
+			what = "text inside"
 		case 1:
 			if n := inner(); d.at(n).parent != d.DocElement() {
 				d.Detach(n)

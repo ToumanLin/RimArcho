@@ -130,6 +130,9 @@ type fstep struct {
 	// keys: every node the predicates accept has one of these defName / Name values
 	// (nil: no such guarantee)
 	keys []fastKey
+	// texts: every node the predicates accept has one of these string values (hashes,
+	// TextHash; nil: no such guarantee), for Index.MayHoldText
+	texts []uint64
 }
 
 // ---- parser ----
@@ -550,6 +553,13 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 			st.byParent = true
 		}
 	}
+	if st.axis == axDesc && st.test == ntName {
+		for _, x := range st.preds {
+			if h, ok := textsOf(x); ok && (st.texts == nil || len(h) < len(st.texts)) {
+				st.texts = h
+			}
+		}
+	}
 	if st.axis == axChild && (st.test == ntName || st.test == ntAny) {
 		for _, x := range st.preds {
 			if k, ok := keysOf(x); ok && (st.keys == nil || len(k) < len(st.keys)) {
@@ -675,6 +685,49 @@ func numeric(x *fexpr) bool {
 		}
 	}
 	return false
+}
+
+// textsOf: the string values one of which a node must have for x to hold: `. = "…"`,
+// `"…" = .` and `or` of them.
+func textsOf(x *fexpr) ([]uint64, bool) {
+	switch x.kind {
+	case kCmp:
+		if x.op != opEq {
+			return nil, false
+		}
+		a, b := x.args[0], x.args[1]
+		if b.kind == kStr && isDot(a) {
+			return []uint64{TextHash(b.str)}, true
+		}
+		if a.kind == kStr && isDot(b) {
+			return []uint64{TextHash(a.str)}, true
+		}
+	case kOr:
+		a, ok := textsOf(x.args[0])
+		if !ok {
+			return nil, false
+		}
+		b, ok := textsOf(x.args[1])
+		if !ok {
+			return nil, false
+		}
+		return append(append([]uint64(nil), a...), b...), true
+	case kAnd:
+		if a, ok := textsOf(x.args[0]); ok {
+			return a, true
+		}
+		return textsOf(x.args[1])
+	}
+	return nil, false
+}
+
+// isDot: x is `.`, the context node itself.
+func isDot(x *fexpr) bool {
+	if x.kind != kPath || x.path.abs || x.path.start != nil || len(x.path.steps) != 1 {
+		return false
+	}
+	st := x.path.steps[0]
+	return st.axis == axSelf && st.test == ntNode && len(st.preds) == 0
 }
 
 // keysOf: the defName / Name values one of which a node must have for x to hold.
@@ -1082,7 +1135,7 @@ func (e *feval) descendants(fp *fpath, i int, st *fstep, n int32, sk *sink) bool
 	for c != None {
 		e.tick()
 		// a Def with nothing of the name in its subtree: on to its next sibling
-		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) {
+		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) && (st.texts == nil || ix.MayHoldText(c, st.texts)) {
 			if st.byParent {
 				if !e.childrenOf(fp, i, st, c, sk) {
 					return false
