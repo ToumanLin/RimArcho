@@ -96,6 +96,11 @@ type Input struct {
 	HarmonySkip []string
 	// Assemblies keeps Harmony facts by DLL content between checks; nil reads every DLL.
 	Assemblies AssemblyCache
+	// Managed is the game's Managed folder: the enabled Mods' DLLs are bound against it
+	// (05 §5.3 "Missing game API"); "" skips that check (another game version is analysed)
+	Managed string
+	// APIs keeps that check's result by DLL content and game build; nil checks every DLL
+	APIs APICache
 	// CPU is this process's CPU time so far, for DefTimes.CPU (nil: not measured).
 	CPU func() (time.Duration, bool)
 	// AfterSimulation is called with the merged document still live (diagnostics).
@@ -158,6 +163,10 @@ type Stats struct {
 	Assemblies, AssemblyErrors int
 	HarmonyPatches, Types      int
 	HarmonyMs                  int64
+	// APIMs: the missing game API check (05 §5.3); APIDLLs DLLs checked, APICached of them
+	// from the cache, APIFlagged with a reference that binds nowhere
+	APIMs                          int64 `json:",omitempty"`
+	APIDLLs, APICached, APIFlagged int   `json:",omitempty"`
 	// Guards: the run marks guarded operations (PatchVersion ≥ 1); the app's quick patch
 	// check between runs trusts only such runs (05 §4.4 "Between checks")
 	Guards bool `json:",omitempty"`
@@ -309,6 +318,9 @@ func Run(in Input) (*Output, error) {
 	r.readAssemblies()
 	out := r.out
 	out.Stats.HarmonyMs = time.Since(t2).Milliseconds()
+	t3 := time.Now()
+	r.checkAPI()
+	out.Stats.APIMs = time.Since(t3).Milliseconds()
 	// the rest of the disabled Mods' facts: before Run returns, so that nothing of the job
 	// runs beside the check's security scan (05 §5.7)
 	r.finishInactive()

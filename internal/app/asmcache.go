@@ -40,6 +40,35 @@ func (c *asmCache) note(key string) {
 	c.mu.Unlock()
 }
 
+// apiCache keeps the missing game API check's result of each DLL (analyze.APICache, 05
+// §5.3) in <data>/cache/apicheck/, by the same rules as the Harmony facts.
+type apiCache struct{ c *asmCache }
+
+func (a *App) apiCheckCache() *apiCache {
+	if a.Home == "" {
+		return nil
+	}
+	return &apiCache{&asmCache{dir: a.cacheDir("apicheck"), used: map[string]bool{}}}
+}
+
+// Get reads the result stored under key.
+func (c *apiCache) Get(key string) ([]byte, bool) {
+	c.c.note(key)
+	p := c.c.file(key)
+	b, err := os.ReadFile(p)
+	if err != nil {
+		return nil, false
+	}
+	if fi, err := os.Stat(p); err == nil && time.Since(fi.ModTime()) > asmCacheTouch {
+		now := time.Now()
+		os.Chtimes(p, now, now)
+	}
+	return b, true
+}
+
+// Put stores a result; a failed write only costs the next check a read.
+func (c *apiCache) Put(key string, b []byte) { c.c.write(key, b) }
+
 // Get reads the facts stored under key.
 func (c *asmCache) Get(key string) (*harmony.Assembly, bool) {
 	c.note(key)
@@ -61,9 +90,16 @@ func (c *asmCache) Get(key string) (*harmony.Assembly, bool) {
 
 // Put stores the facts of a DLL; a failed write only costs the next check a read.
 func (c *asmCache) Put(key string, asm *harmony.Assembly) {
-	c.note(key)
 	b, err := json.Marshal(asm)
-	if err != nil || os.MkdirAll(c.dir, 0o755) != nil {
+	if err != nil {
+		return
+	}
+	c.write(key, b)
+}
+
+func (c *asmCache) write(key string, b []byte) {
+	c.note(key)
+	if os.MkdirAll(c.dir, 0o755) != nil {
 		return
 	}
 	tmp, err := os.CreateTemp(c.dir, "*.tmp")

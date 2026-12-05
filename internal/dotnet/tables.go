@@ -14,6 +14,9 @@ type extTables struct {
 	asmRefs []pe.AssemblyRefTableRow
 	asm     []pe.AssemblyTableRow
 	declSec []pe.DeclSecurityTableRow // access.go
+	// apiref.go: forwarded types
+	exported []pe.ExportedTypeTableRow
+	forwards map[string]string
 }
 
 func (a *Assembly) readExt(f *pe.File) {
@@ -21,6 +24,7 @@ func (a *Assembly) readExt(f *pe.File) {
 	a.ext.asmRefs = table[pe.AssemblyRefTableRow](f, pe.AssemblyRef)
 	a.ext.asm = table[pe.AssemblyTableRow](f, pe.Assembly)
 	a.ext.declSec = table[pe.DeclSecurityTableRow](f, pe.DeclSecurity)
+	a.ext.exported = table[pe.ExportedTypeTableRow](f, pe.ExportedType)
 }
 
 // ParamNames returns the declared parameter names of MethodDef row (1-based), in order,

@@ -260,6 +260,12 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.entryMissing(c)
 	case "mod.replaced":
 		b.modReplaced(c)
+	case "dll.api-missing":
+		// built against another game or framework version (05 §5.3 "Missing game API"):
+		// the game loads it and throws when that code runs; an update of the mod is the fix
+		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s uses game code that is not there", nm(x)),
+			Actions: []Action{disable(st, x, T("disable it")), viewAction(T("see what is missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
+			Title: Tf("%s uses game code that is not there", nm(x)), Why: T("its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it."), Evidence: ev})
 	case "mod.unloadable":
 		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s is enabled, but the game cannot load it", nm(x)), Actions: []Action{disable(st, x, T("disable it"))}, Counted: true, Mods: ids, Status: s,
 			Title: Tf("the game cannot load %s", nm(x)), Why: T("it is enabled, but the game skips it; disabling it changes nothing in play"), Evidence: ev})
