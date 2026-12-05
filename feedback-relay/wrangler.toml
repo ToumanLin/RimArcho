@@ -16,6 +16,10 @@ PER_DAY = "30"         # reports a day from everyone; 0 stops sending
 TIMINGS_ISSUE = "34"
 TIMINGS_PER_IP_DAY = "2"  # timings a day from one sender
 TIMINGS_PER_DAY = "100"   # timings a day from everyone
+# the daily usage count (README "Usage count"): "on" stores counts in the D1 database USAGE
+# below and answers /mine and /forget; anything else answers 404, which RimArcho takes quietly
+PING = "on"
+PING_PER_IP_DAY = "50"    # counts a day from one sender; more go only to the capped total
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]
@@ -34,3 +38,15 @@ tag = "v1"
 new_sqlite_classes = ["SendGate"]
 
 # secret, never in this file: GITHUB_APP_KEY, the App's private key (README step 4)
+
+# the usage count's totals (README step 9). Until this block is filled in and
+# deployed, POST /ping answers 404 and RimArcho counts nothing.
+# [[d1_databases]]
+# binding = "USAGE"
+# database_name = "rimarcho-usage"
+# database_id = "<the id npx wrangler d1 create rimarcho-usage prints>"
+
+# once a day: usage-count days older than the retention period (180 days, RETENTION_DAYS in
+# worker.mjs) become totals without IDs and their rows are deleted (worker.mjs retire)
+[triggers]
+crons = ["17 3 * * *"]

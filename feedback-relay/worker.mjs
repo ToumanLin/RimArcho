@@ -22,6 +22,10 @@ export default {
   fetch(request, env) {
     return handle(request, env);
   },
+  // the daily retention run of the usage count (retire, below)
+  scheduled(event, env, ctx) {
+    ctx.waitUntil(retire(env));
+  },
 };
 
 // handle answers POST /report with {number, url, token, issues} of the new issue (or issues:
@@ -30,7 +34,9 @@ export default {
 // bad_json, empty, too_long, slow_down, ip_daily, daily, github. GET /status/<n>?t=<token> is
 // the sender's read of that issue (status); GET /requests lists the open feature requests and
 // POST /plus/<n> adds a +1 to one (requests and plus, below); POST /timings appends a slow
-// check's timings to the one issue TIMINGS_ISSUE (timings, below).
+// check's timings to the one issue TIMINGS_ISSUE (timings, below); POST /ping stores one daily
+// usage count, POST /mine and /forget show and delete what is stored under an install ID
+// (ping, mine, forget, below).
 export async function handle(request, env, deps = {}) {
   const fetchFn = deps.fetch || fetch;
   const now = deps.now || Date.now;
@@ -39,6 +45,9 @@ export async function handle(request, env, deps = {}) {
   if (path === "/requests") return requests(request, env, fetchFn, now);
   if (path.startsWith("/plus/")) return plus(request, env, fetchFn, now);
   if (path === "/timings") return timings(request, env, fetchFn, now);
+  if (path === "/ping") return ping(request, env, now);
+  if (path === "/mine") return mine(request, env, now);
+  if (path === "/forget") return forget(request, env, now);
   if (path !== "/report") return reply(404, { error: "not_found" });
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.APP_ID || !env.GITHUB_APP_KEY || !env.REPO || !env.COUNTS || !env.GATE) {
@@ -252,7 +261,8 @@ export class SendGate {
       if (s.n > 0) await this.storage.put("s", { ...s, n: Math.max(0, s.n - k) });
       return Response.json({});
     }
-    if (s.last && now - s.last < MINUTE) return Response.json({ error: "slow_down" });
+    // minute=0: no minute rule (the usage count: players behind one address start together)
+    if (u.searchParams.get("minute") !== "0" && s.last && now - s.last < MINUTE) return Response.json({ error: "slow_down" });
     if (s.n + k > limit(u.searchParams.get("perSender"), 5)) return Response.json({ error: "ip_daily" });
     if (!s.n) await this.storage.setAlarm(now + 2 * 86400e3);
     await this.storage.put("s", { last: now, prev: s.last, n: s.n + k });
@@ -615,6 +625,204 @@ async function timings(request, env, fetchFn, now) {
     return reply(502, { error: "github", detail: String(e?.message || e).slice(0, 200) });
   }
   return reply(200, { ok: true });
+}
+
+// ---- the daily usage count (16 §2.14 "Usage count"; README "Usage count") ----
+
+export const PING_MAX_BYTES = 1024;
+const PING_PER_IP_DAY = 50;
+const ID_CALLS_PER_IP_DAY = 20; // /mine and /forget
+export const RETENTION_DAYS = 180;
+const PING_OS = new Set(["windows-10", "windows-11", "windows-other", "linux", "other"]);
+const LANG_TAG = /^(?:[a-z]{2,3}(?:-(?:Hans|Hant))?|und)$/;
+export const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+// cleanPing checks a count: {error} for one that cannot be counted (not a ping, no install
+// ID, no semantic version, a format it does not know), else the row's values. A value it does
+// not know becomes "other", so a new language or system is counted, not lost; a field it does
+// not know is dropped.
+export function cleanPing(p) {
+  if (!p || typeof p !== "object" || Array.isArray(p) || p.kind !== "ping") return { error: "bad_json" };
+  if (!Number.isInteger(p.format) || p.format < 1 || p.format > 99) return { error: "bad_json" };
+  if (typeof p.id !== "string" || !ID_RE.test(p.id)) return { error: "bad_json" };
+  if (typeof p.app !== "string" || p.app.length > 32 || !/^\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,20})?$/.test(p.app)) return { error: "bad_json" };
+  const one = (v, ok) => (typeof v === "string" && ok(v) ? v : "other");
+  let games = Array.isArray(p.games) ? p.games : [];
+  const bad = games.some((g) => typeof g !== "string" || !/^1\.\d{1,2}$/.test(g));
+  games = [...new Set(games.filter((g) => typeof g === "string" && /^1\.\d{1,2}$/.test(g)))].sort().slice(0, 4);
+  if (bad) games.push("other");
+  return {
+    id: p.id,
+    app: p.app,
+    build: one(p.build, (v) => v === "stable" || v === "prerelease"),
+    surface: one(p.surface, (v) => v === "gui" || v === "tui"),
+    os: one(p.os, (v) => PING_OS.has(v)),
+    lang: one(p.lang, (v) => LANG_TAG.test(v)),
+    lang_auto: p.lang_auto === true ? 1 : 0,
+    sys_lang: one(p.sys_lang, (v) => LANG_TAG.test(v)),
+    games: games.join("+"),
+    format: p.format,
+  };
+}
+
+const DIMS = ["app", "build", "surface", "os", "lang", "lang_auto", "sys_lang", "games", "format"];
+// one row per install and UTC day; a second count the same day replaces the first. first: the
+// install had no earlier day within the retention period (new, or back after it)
+export const PING_UPSERT =
+  `INSERT INTO ping (id, day, ${DIMS.join(", ")}, first) VALUES (?, ?, ${DIMS.map(() => "?").join(", ")}, ` +
+  `NOT EXISTS (SELECT 1 FROM ping WHERE id = ? AND day < ?)) ` +
+  `ON CONFLICT (id, day) DO UPDATE SET ${DIMS.map((c) => `${c} = excluded.${c}`).join(", ")}`;
+// counts over the per-sender cap: only the day's totals, never an ID
+const CAPPED_UPSERT =
+  `INSERT INTO ping_day (day, ${DIMS.join(", ")}, pings, first, capped) VALUES (?, ${DIMS.map(() => "?").join(", ")}, 0, 0, 1) ` +
+  `ON CONFLICT (day, ${DIMS.join(", ")}) DO UPDATE SET capped = capped + 1`;
+// what the retention leaves: a day older than RETENTION_DAYS becomes totals without IDs
+export const ROLLUP = [
+  `INSERT INTO ping_day (day, ${DIMS.join(", ")}, pings, first, capped) ` +
+    `SELECT day, ${DIMS.join(", ")}, COUNT(*), SUM(first), 0 FROM ping WHERE day < ? GROUP BY day, ${DIMS.join(", ")} ` +
+    `ON CONFLICT (day, ${DIMS.join(", ")}) DO UPDATE SET pings = pings + excluded.pings, first = first + excluded.first`,
+  `DELETE FROM ping WHERE day < ?`,
+];
+
+const today = (now) => new Date(now()).toISOString().slice(0, 10);
+const daysBefore = (now, n) => new Date(now() - n * 86400e3).toISOString().slice(0, 10);
+
+// usageOff: the routes answer 404 (RimArcho stops for the day without a word) when PING is
+// not "on" or there is no database.
+const usageOff = (env) => String(env.PING || "").trim() !== "on" || !env.USAGE;
+
+// ping answers POST /ping with 204 after storing the day's count under the install's ID in
+// D1 (USAGE, table ping). Each sender (the day's hash of the IP, as for reports, never stored)
+// is counted up to PING_PER_IP_DAY times a day, with no minute rule; a count over that is
+// still answered 204 (so the client does not try again) and only adds to the day's capped
+// total, without its ID. 503 when D1 fails: RimArcho tries again later.
+async function ping(request, env, now) {
+  if (usageOff(env)) return reply(404, { error: "not_found" });
+  if (request.method !== "POST") return reply(405, { error: "method" });
+  if (!env.GITHUB_APP_KEY || !env.GATE) return reply(503, { error: "not_configured" });
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
+  const raw = await request.text();
+  if (raw.length > PING_MAX_BYTES) return reply(413, { error: "too_long" });
+  let c;
+  try {
+    c = cleanPing(JSON.parse(raw));
+  } catch {
+    return reply(400, { error: "bad_json" });
+  }
+  if (c.error) return reply(400, { error: c.error });
+
+  const day = today(now);
+  const gate = await senderGate(request, env, now, "ping:");
+  const claimed = await (await gate.fetch(`https://gate/claim?now=${now()}&perSender=${limit(env.PING_PER_IP_DAY, PING_PER_IP_DAY)}&n=1&minute=0`, { method: "POST" })).json();
+  try {
+    if (claimed.error) {
+      await env.USAGE.prepare(CAPPED_UPSERT).bind(day, ...DIMS.map((k) => c[k])).run();
+    } else {
+      await env.USAGE.prepare(PING_UPSERT).bind(c.id, day, ...DIMS.map((k) => c[k]), c.id, daysBefore(now, 0)).run();
+    }
+  } catch (e) {
+    if (!claimed.error) await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
+    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+  }
+  return new Response(null, { status: 204 });
+}
+
+async function senderGate(request, env, now, prefix) {
+  const who = await sender(request.headers.get("cf-connecting-ip") || "", today(now), env.GITHUB_APP_KEY);
+  return env.GATE.get(env.GATE.idFromName(prefix + who));
+}
+
+// idRequest reads {id} for /mine and /forget, within ID_CALLS_PER_IP_DAY a day per sender.
+async function idRequest(request, env, now) {
+  if (usageOff(env)) return { res: reply(404, { error: "not_found" }) };
+  if (request.method !== "POST") return { res: reply(405, { error: "method" }) };
+  if (!env.GITHUB_APP_KEY || !env.GATE) return { res: reply(503, { error: "not_configured" }) };
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return { res: reply(403, { error: "client" }) };
+  const raw = await request.text();
+  let id;
+  try {
+    id = raw.length <= PING_MAX_BYTES ? JSON.parse(raw)?.id : "";
+  } catch {
+    id = "";
+  }
+  if (typeof id !== "string" || !ID_RE.test(id)) return { res: reply(400, { error: "bad_json" }) };
+  const gate = await senderGate(request, env, now, "id:");
+  const claimed = await (await gate.fetch(`https://gate/claim?now=${now()}&perSender=${ID_CALLS_PER_IP_DAY}&n=1&minute=0`, { method: "POST" })).json();
+  if (claimed.error) return { res: reply(429, { error: claimed.error }) };
+  return { id };
+}
+
+// mine answers POST /mine {id} with what the relay holds under the ID: its daily counts (as
+// one line each, newest first), their first and last day, the shared Mod facts sent under it,
+// and the retention period. Anyone who has the ID can ask; the ID lives only in that install.
+async function mine(request, env, now) {
+  const { id, res } = await idRequest(request, env, now);
+  if (res) return res;
+  try {
+    const rows = (await env.USAGE.prepare(`SELECT day, ${DIMS.join(", ")} FROM ping WHERE id = ? ORDER BY day DESC`).bind(id).all()).results || [];
+    const facts = await countFacts(env, id);
+    return reply(200, {
+      days: rows.length,
+      first: rows.length ? rows[rows.length - 1].day : "",
+      last: rows.length ? rows[0].day : "",
+      facts,
+      retention_days: RETENTION_DAYS,
+      rows: rows.map((r) => [r.day, ...DIMS.map((k) => (k === "lang_auto" ? (r[k] ? "auto" : "chosen") : r[k]))].join(" ")),
+    });
+  } catch (e) {
+    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+  }
+}
+
+// forget answers POST /forget {id} with {deleted}: every count and shared fact stored under
+// the ID is deleted at once. Totals already rolled up hold no ID and stay.
+async function forget(request, env, now) {
+  const { id, res } = await idRequest(request, env, now);
+  if (res) return res;
+  try {
+    const r = await env.USAGE.prepare(`DELETE FROM ping WHERE id = ?`).bind(id).run();
+    const f = await forgetFacts(env, id);
+    return reply(200, { deleted: (r.meta?.changes ?? r.changes ?? 0) + f });
+  } catch (e) {
+    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+  }
+}
+
+// countFacts and forgetFacts reach the shared Mod facts (facts, below) stored under an ID; 0
+// before that table exists.
+async function countFacts(env, id) {
+  try {
+    const r = await env.USAGE.prepare(`SELECT COUNT(*) AS n FROM fact_upload WHERE id = ?`).bind(id).all();
+    return r.results?.[0]?.n ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function forgetFacts(env, id) {
+  try {
+    const r = await env.USAGE.prepare(`DELETE FROM fact_upload WHERE id = ?`).bind(id).run();
+    return r.meta?.changes ?? r.changes ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
+// retire is the daily cron (wrangler.toml [triggers]): days older than RETENTION_DAYS become
+// totals without IDs, and their rows go.
+export async function retire(env, now = Date.now) {
+  if (!env.USAGE) return;
+  const cutoff = daysBefore(now, RETENTION_DAYS);
+  for (const sql of ROLLUP) await env.USAGE.prepare(sql).bind(cutoff).run();
+  await retireFacts(env, cutoff);
+}
+
+async function retireFacts(env, cutoff) {
+  try {
+    await env.USAGE.prepare(`DELETE FROM fact_upload WHERE day < ?`).bind(cutoff).run();
+  } catch {
+    // no facts table yet
+  }
 }
 
 let cached = null; // {repo, token, until}: an installation token lasts an hour

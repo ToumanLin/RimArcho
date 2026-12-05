@@ -77,5 +77,12 @@ func (s *API) automaticCycle(parent context.Context) {
 		if parent.Err() == nil {
 			s.send("automatic-update", map[string]any{"kind": kind, "notice": view.AutomaticNotice(r, before, after)})
 		}
-	})
+	}) // the daily usage count, quietly (16 §2.14 "Usage count", §2.16.1 A17), and once its
+	// question for an install that never chose
+	if parent.Err() == nil {
+		_, _ = r.SendUsagePing(ctx, "gui")
+		if c := view.UsageCardOf(r, "gui"); c != nil {
+			s.send("usage-card", c)
+		}
+	}
 }

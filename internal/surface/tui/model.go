@@ -294,6 +294,13 @@ func Run(o Options) error {
 				prog.Send(automaticDoneMsg{kind: kind, before: before, after: r.AutomaticStatus(kind)})
 			}
 		})
+		// the daily usage count, quietly, and once its question (16 §2.14 "Usage count")
+		if parent.Err() == nil {
+			_, _ = r.SendUsagePing(checkCtx, "tui")
+			if c := view.UsageCardOf(r, "tui"); c != nil {
+				prog.Send(bgMsg{apply: func(m *model) tea.Cmd { return m.offerUsageCard(c) }})
+			}
+		}
 	})
 	_, err := prog.Run()
 	// Terminal loss must not interrupt file work.

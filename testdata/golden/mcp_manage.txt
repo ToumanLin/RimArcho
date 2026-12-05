@@ -39,6 +39,7 @@ settings
   updates.auto: on
   updates.interval: normal
   updates.source: auto
+  usage.ping: ask
   workshop.fetch: on
   workshop.images: on
 

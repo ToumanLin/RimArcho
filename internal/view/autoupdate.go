@@ -47,6 +47,7 @@ func AboutGroup(a *app.App) SettingGroup {
 	g := SettingGroup{Key: GroupAbout, Title: T("about"), Summary: facts(self.Value), Attention: AttentionNone, Items: []SettingItem{
 		self,
 		{Label: T("automatically check for updates"), Value: cmds.Setting(a, "updates.auto"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "updates.auto", "{}"}},
+		UsagePingItem(a), // 16 §2.14 "Usage count"
 		// the community links moved to the Feedback page (16 §2.14, 2026-11-22)
 	}}
 	// "1.1.4  1.1.5 available" with an accent dot, or "1.1.4  up to date"

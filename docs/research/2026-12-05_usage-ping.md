@@ -1,6 +1,6 @@
 # Anonymous usage count (design)
 
-> Status: design only, 2026-12-05 (master at 8415205d). Nothing implemented or deployed. Question: how many installs are active per day and week, which interface language they use and which RimArcho version they run, optionally the OS and game versions. Answer: a daily count sent through the feedback relay, gated by `updates.auto` and by its own switch the player has seen, carrying no install ID: the client marks each count as the first of its week and month, which gives DAU, WAU and MAU without anything that links one day to the next. The relay keeps only per-day totals in D1, never a single record and never the IP. Free on Cloudflare's free plan at today's scale. Decided by the maintainer on 2026-12-05: the guide row starts on, reachability from mainland China is not a release concern, and the interactive TUI sends too (§8).
+> Status: implemented, with one change from this design: **on 2026-12-06 the user chose a random install ID** (§10), so the record carries an ID instead of the first-of-week flags of §3.1, and the relay keeps per-ID rows for 180 days. Specification: 16 §2.14 "Usage count", §2.16.1 A17; relay route `POST /ping` (with `/mine`, `/forget` and a daily retention run) in `feedback-relay/`; not deployed (feedback-relay/README.md step 9). Other differences: the count runs after each automatic cycle rather than as a category of it, so it never makes a task row; the Settings row is in About; the TUI prints the preview under the row. Designed on 2026-12-05 (master at 8415205d); §3.1–§3.5 below describe the design before the decision.
 
 ## 1. What the maintainer has today
 
@@ -54,7 +54,7 @@ These numbers stay useful after the count ships: the ratio of counted weekly ins
 
 ## 3. Design
 
-### 3.1 No install ID: the client marks first-of-period
+### 3.1 No install ID: the client marks first-of-period (superseded by §10)
 
 The proposed shape was a random UUID kept in the config. Evaluated against what the maintainer wants, the ID is not needed:
 
@@ -337,3 +337,24 @@ Maintenance: one table, one route of about 80 lines in `worker.mjs` with tests i
 - Relay: `worker.test.mjs` for `cleanPing` (unknown values become `other`, unknown fields dropped, bad `app` refused), the gate without a minute rule, `capped`, the upsert, 404 with `PING` off.
 - VM (`UserGuide/release-vm-tests`): a fresh home passes the guide with the row on and sends one ping to a local sink (`RIMARCHO_USAGE_PING` pointing at a guest-loopback server, as the update rehearsal's release server); an updated home shows the card once; `updates.auto off` sends nothing. VM homes must never reach the real `/ping`: the VM scripts set `RIMARCHO_USAGE_PING` (to the sink, or `off`) in every guest, or VM rounds will be counted as players.
 - Interface: before/after screenshots of the guide's "while you wait", the card, the Settings row in its three states and the preview, on the memprobe host (AGENTS.md).
+
+## 10. Decision: a random install ID (2026-12-06)
+
+The user chose option B over §3.1: every install has a random ID, sent with the daily count and with the shared Mod facts (part 2). It is a version 4 UUID from `crypto/rand`, made the first time it is shown or sent and stored in meta `usage:id`; nothing about the computer, the player, an account or a path goes into it.
+
+**What it enables.** The relay counts distinct IDs, so daily, weekly and monthly active installs come straight from `COUNT(DISTINCT id)` without the client's flags; and **retention cohorts**: of the installs first seen in a week, how many are still active N weeks later (the query is in feedback-relay/README.md). It also counts distinct uploaders of a shared fact (part 2) without keeping an IP hash.
+
+**What it obliges, and how each is met.** With an ID every stored record is pseudonymous personal data (GDPR Recital 30), so:
+
+| Obligation | Implementation |
+| --- | --- |
+| Say plainly what the ID is and is not | The guide row, the one-time card, the Settings row and the preview say it is random, made on this computer, not the Steam account, the computer or the player's name, and how long it is kept (16 §2.14 "Usage count"; texts in all bundled languages) |
+| Let the player cut the link | "reset my ID" / `archo usage reset-id`: a new ID; the old one's records are no longer linked to the install and expire |
+| Answer "what do you hold about me" | "what the relay holds" / `archo usage held` → `POST /mine {id}`: each stored day as one line, the first and last day, the shared facts, the retention period. Whoever has the ID can ask; it exists only in that install's database |
+| Delete on request | "delete my data" / `archo usage forget` → `POST /forget {id}`: every row under the ID is deleted at once (rolled-up totals hold no ID); then the install takes a new ID |
+| A stated retention period | **180 days**: long enough for half-year cohorts and to compare a release with the one before, short enough that a stopped install leaves nothing after half a year. A daily cron rolls older days into `ping_day` totals without IDs and deletes their rows (`retire`) |
+| Never store the IP | Unchanged: the IP is hashed with the day for the rate limit only, in a Durable Object that deletes itself after two days; no table has an IP or sender column (tested) |
+
+**Abuse.** As §2 said, an ID does not make counts trustworthy: anyone can mint IDs. The per-address cap stays (50 a day); counts over it are kept only as an ID-less `capped` total.
+
+**What is not done.** The relay is not deployed; the user decides that (feedback-relay/README.md step 9). The privacy text in README.md and README.zh-CN.md ("RimArcho sends nothing to its author except a feedback report you send") is the user's to rewrite: it is no longer true once a player says yes.
