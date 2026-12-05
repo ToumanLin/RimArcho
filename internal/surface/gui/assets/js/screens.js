@@ -1333,6 +1333,9 @@ async function runAction(it, act, here = false) {
       }
       try { pop.text(act.label, await api.Inspect(act.argv)); } catch (e) { say("fail", errText(e)); }
       return;
+    case "report-suspect":
+      // send for review (16 §4.5): the report dialog shows what is sent before it is
+      return pop.suspect(act.refs[0]);
     case "list":
       return pop.text(act.title, act.lines);
     case "version-list":

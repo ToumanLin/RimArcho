@@ -119,6 +119,8 @@ func (m *model) actionKey(a view.Action, text string) needKey {
 		k.run = func(m *model) tea.Cmd { m.openPanel(a.Title, strings.Join(a.Lines, "\n")); return nil }
 	case view.ActVersionList:
 		k.run = func(m *model) tea.Cmd { return m.openVersionWarnings(a) }
+	case view.ActReportSuspect: // send for review (16 §4.5): what is sent, then a note and send
+		k.run = func(m *model) tea.Cmd { return m.reportSuspect(a.Refs[0]) }
 	case view.ActSubscribe: // add a subscription with the Workshop IDs: Steam or SteamCMD, the dry run, enter
 		k.run = func(m *model) tea.Cmd { return m.openAdd(strings.Join(a.Refs, " ")) }
 	case view.ActFold:

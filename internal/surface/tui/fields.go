@@ -31,6 +31,15 @@ func fieldLines(fs []view.Field, w int) []string {
 				v = sDimS.Render(T("none, g adds"))
 			}
 			vals = []string{v}
+		case view.FieldSecurity:
+			v := f.Value
+			// a Workshop Mod can be reported from its details (16 §4.5): the command names it
+			for _, a := range f.Actions {
+				if a.Act == view.FieldActSuspect {
+					v += sDimS.Render("   :security report " + a.Arg)
+				}
+			}
+			vals = []string{v}
 		case view.FieldWorkshop:
 			vals = []string{f.Value + sDimS.Render("  ctrl+w "+T("web page")+"   ctrl+s "+T("steam page"))}
 		case view.FieldAlias:

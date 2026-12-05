@@ -269,6 +269,7 @@ RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你�
 
 | 内容 | 发往 | 发送什么 | 关闭方式 |
 | --- | --- | --- | --- |
+| 举报可疑 Mod，只在你按“发送”时 | 反馈中转 `rimarcho-feedback.toumanlin.workers.dev` | 这个 Mod 的工坊 ID、RimArcho 版本、安全扫描的结果、它的 DLL 的 SHA-256 和你的备注，发送前全部给你看；绝不发送文件、路径、Mod 列表或账号 | 你不发送就不会发 |
 | 选中 Mod 时读取它的工坊介绍 | `api.steampowered.com` | 它的工坊 ID | `workshop.fetch off` |
 | 介绍里的图片 | Mod 作者使用的图床 | 普通的图片请求 | `workshop.images off`（或 `workshop.fetch off`） |
 | 合集：导入合集，以及打开“全部列表”时重新读取列表关注的合集 | `api.steampowered.com` | 合集 ID | 没有开关（取消关注该合集） |

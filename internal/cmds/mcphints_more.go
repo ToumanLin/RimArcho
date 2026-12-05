@@ -107,6 +107,7 @@ func init() {
 var cliOnlyHints = map[string]string{
 	"analyze":         "the tools that need the analysis run it themselves",
 	"security":        "get_mod has the summary line and list_problems the security.* findings with their evidence; the check reads the list's Mods",
+	"security report": "sending a mod report is the player's: it shows what is sent and asks first (16 §4.5)",
 	"config set":      "settings are the player's (13 §1.2)",
 	"env add":         "Game Config setup is the player's (13 §1.2)",
 	"env copy":        "Game Config setup is the player's",

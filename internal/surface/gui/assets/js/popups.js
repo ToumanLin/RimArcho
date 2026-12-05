@@ -11,7 +11,7 @@ import { icon } from "./icons.js";
 import { archoLetGo } from "./archo.js";
 import { busy, label } from "./press.js";
 
-const MODALS = new Set(["url", "memory", "uninstall-confirm", "plan-rename", "ask"]);
+const MODALS = new Set(["url", "memory", "uninstall-confirm", "plan-rename", "ask", "suspect"]);
 let ui = null;
 let modalFocus = null;
 // Wire browser focus separately from popup construction, as with lists and history.
@@ -553,6 +553,12 @@ export async function security(ref, disable, run) {
     leave.append(keyCaps("esc"));
     leave.onclick = close;
     btns.append(leave);
+    if (d.report) {
+      // a Workshop Mod can go to RimArcho's author for review (16 §4.5)
+      const rep = el("button", "", T("report suspicious mod…"));
+      rep.onclick = () => suspect(d.report);
+      btns.append(rep);
+    }
     let yes = null;
     if (disable) {
       yes = el("button", "go", disable.label);
@@ -572,6 +578,88 @@ export async function security(ref, disable, run) {
   } catch (e) {
     if (S.popup === state) { close(); say("fail", errText(e)); }
   }
+}
+
+// suspect is "report suspicious mod" (16 §4.5): what is sent, whole, as it will be sent (the
+// note goes into it as it is typed), an optional note, and send. Once sent: that it is
+// reviewed by hand, that nothing in RimArcho changes because of it, and Steam's own report on
+// the item's Workshop page. A refusal stays in the dialog with the note.
+export async function suspect(ref) {
+  let pop, state;
+  open("suspect", T("report suspicious mod"), (node, p) => {
+    pop = node; state = p;
+    p.modal = true;
+    pop.append(el("div", "ttl", T("report suspicious mod")), el("div", "body", T("loading…")));
+  });
+  let d;
+  try { d = await api.SuspectPreview(ref, ""); } catch (e) { if (S.popup === state) { close(); say("fail", errText(e)); } return; }
+  if (S.popup !== state) return;
+  pop.classList.add("suspect-view");
+  const body = el("div", "body");
+  const head = el("div", "sec-head");
+  head.append(el("span", "sec-name", d.name));
+  body.append(head, el("p", "sec-sub", d.intro));
+  const note = el("textarea", "field suspect-note");
+  note.maxLength = 500;
+  note.rows = 2;
+  note.placeholder = T("note for the author (optional)");
+  note.setAttribute("aria-label", note.placeholder);
+  const pre = el("pre", "lines suspect-body", d.body);
+  // the preview is the request itself: the note is put in as the relay will keep it
+  const base = JSON.parse(d.body);
+  note.oninput = () => {
+    const v = note.value.replace(/[\u0000-\u001f\u007f\u00a0 ]+/g, " ").trim().slice(0, 500);
+    const o = { ...base };
+    if (v) o.note = v; else delete o.note;
+    pre.textContent = JSON.stringify(o, null, 2);
+  };
+  const err = el("div", "suspect-err");
+  err.hidden = true;
+  body.append(note, el("div", "sec-sub", T("what is sent")), pre, err);
+  pop.replaceChildren(el("div", "ttl", T("report suspicious mod")), body);
+  const btns = el("div", "btns");
+  const no = el("button", "", T("cancel"));
+  no.append(keyCaps("esc"));
+  no.onclick = close;
+  const go = el("button", "go", T("send for review"));
+  go.append(keyCaps("ctrl+enter"));
+  btns.append(no, go);
+  pop.append(btns);
+  const sent = (r) => {
+    const done = el("div", "body");
+    const line = el("div", "sec-line suspect-done");
+    line.innerHTML = icon.ok;
+    line.append(el("span", "", r.done));
+    done.append(line, el("p", "sec-sub", r.after));
+    const b2 = el("div", "btns");
+    const steam = el("button", "", T("report it on Steam too"));
+    steam.onclick = () => api.OpenURL(r.steam).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
+    const ok = el("button", "go", T("close"));
+    ok.append(keyCaps("esc"));
+    ok.onclick = close;
+    b2.append(steam, ok);
+    pop.replaceChildren(el("div", "ttl", T("report suspicious mod")), done, b2);
+    state.keys = () => true;
+    ok.focus();
+  };
+  go.onclick = async () => {
+    go.disabled = no.disabled = true;
+    err.hidden = true;
+    try {
+      const r = await api.SuspectSend(ref, note.value);
+      if (S.popup === state) sent(r);
+    } catch (e) {
+      if (S.popup !== state) return;
+      go.disabled = no.disabled = false;
+      err.textContent = errText(e);
+      err.hidden = false;
+    }
+  };
+  state.keys = (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || document.activeElement !== note)) { e.preventDefault(); if (!go.disabled) go.click(); }
+    return true;
+  };
+  note.focus();
 }
 
 // securityLaunch is the launch question for Mods that can do harm (09 §2): each Mod with its

@@ -1610,6 +1610,8 @@ async function start() {
   document.addEventListener("verb", (e) => { const v = e.detail; v === "needs" ? go("needs") : verb(v); });
   // a detail's settings row: Mod library › Mod settings at that Mod's files (16 §2.9)
   document.addEventListener("open-mod-settings", (e) => { modSettings.focusMod(e.detail); go("mod-settings"); });
+  // a details' "report suspicious mod…" (fields.js, 16 §4.5)
+  document.addEventListener("report-suspect", (e) => pop.suspect(e.detail));
   document.addEventListener("editor-full",()=>fullPage.full("plan",S.detail?.id));
   // a Mod's tags were reordered in its details: the rows' colour marks follow (16 §2.9)
   document.addEventListener("tags-changed", () => reload());

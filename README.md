@@ -352,6 +352,7 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 
 | What | Where | What is sent | Turned off by |
 | --- | --- | --- | --- |
+| Reporting a suspicious Mod, only when you press send | the feedback relay, `rimarcho-feedback.toumanlin.workers.dev` | the Mod's Workshop ID, RimArcho's version, what the security scan found, its DLLs' SHA-256 and your note, all shown before sending; never files, paths, your Mod list or accounts | not sent unless you send it |
 | A Mod's Workshop description, when you select the Mod | `api.steampowered.com` | its Workshop ID | `workshop.fetch off` |
 | Pictures in that description | the image hosts the Mod's author used | an ordinary image request | `workshop.images off` (or `workshop.fetch off`) |
 | Collections: importing one, and re-reading those your lists follow when you open All lists | `api.steampowered.com` | the collection IDs | no switch (unfollow the collection) |

@@ -18,6 +18,9 @@ type SecurityPanel struct {
 	Findings []SecurityFinding `json:"findings,omitempty"`
 	Unread   []string          `json:"unread,omitempty"` // what could not be read
 	Note     string            `json:"note"`
+	// Report is the Mod's reference when it can be reported to the maintainer (a Workshop
+	// Mod not on the known-bad list, 16 §4.5); the panel then offers "report suspicious mod…".
+	Report string `json:"report,omitempty"`
 }
 
 // SecurityFinding is one rule the Mod meets.
@@ -49,6 +52,9 @@ func BuildSecurityPanel(a *app.App, ref string) (*SecurityPanel, error) {
 		Note: T("RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.")}
 	for _, c := range s.Caps {
 		p.Caps = append(p.Caps, T(c))
+	}
+	if IsNumber(mod.WorkshopID()) && s.KnownBad == "" {
+		p.Report = st.Ix.Ref(mod.ID)
 	}
 	switch {
 	case s.KnownBad != "":

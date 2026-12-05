@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/knownbad"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/render"
@@ -216,4 +217,63 @@ func securityLine(s app.SecuritySummary, ref string) string {
 		l += " (archo security " + ref + ")"
 	}
 	return l
+}
+
+func init() {
+	register(&Command{Name: "security report", Args: "<ref>", Summary: "report a suspicious Workshop mod to RimArcho's author for review: shows what is sent, --send sends it", MinArgs: 1, MaxArgs: 1,
+		Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note for the author (one line, at most 500 characters)"},
+			{Name: "send", Help: "send it; without, only show what would be sent"}},
+		Notes: []string{"What is sent: the Workshop ID, RimArcho's version, the security scan's level and rules, the SHA-256 of each DLL, and the note. Never the mod's files, folders, your mod list or accounts.",
+			"It is reviewed by hand; nothing in RimArcho changes because of a report (16 §4.5)."},
+		Run: securityReportCmd})
+}
+
+// securityReportCmd shows the report of a Workshop Mod (16 §4.5) and, with --send, sends it.
+func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	ctx := c.Context
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	st := c.Loadout()
+	if st == nil {
+		return nil, c.stErr
+	}
+	m, err := st.Ix.ResolveOne(a.Pos[0])
+	if err != nil {
+		return nil, err
+	}
+	s, err := c.App.SuspectFor(m, a.Str("note"))
+	if err != nil {
+		return nil, err
+	}
+	ref := st.Ix.Ref(m.ID)
+	if !a.Bool("send") {
+		d, root := render.New("report suspicious mod: " + modLabel(st.Ix, m.ID) + " (would send; nothing was sent)")
+		root.Add("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")
+		root.Add(s.Body())
+		next := "archo security report " + ref + " --send"
+		if s.Note != "" {
+			next += " --note " + quoteArg(s.Note)
+		}
+		d.AddNext(next)
+		return d, nil
+	}
+	if err := c.App.SendSuspect(ctx, s); err != nil {
+		var re *feedback.RelayError
+		if errors.As(err, &re) {
+			switch re.Code {
+			case "slow_down":
+				return nil, errors.New("one report a minute; send it again in a moment")
+			case "ip_daily", "daily":
+				return nil, errors.New("enough mod reports for today; send it tomorrow")
+			case "not_found":
+				return nil, errors.New("the feedback relay does not take mod reports yet")
+			}
+		}
+		return nil, fmt.Errorf("could not send the report: %w", err)
+	}
+	d, root := render.New("report suspicious mod: " + modLabel(st.Ix, m.ID) + ": sent for review")
+	root.Add("Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does.")
+	root.KV("report it to Steam too", feedback.WorkshopItemURL(s.Workshop))
+	return d, nil
 }

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -60,6 +61,13 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 		short = T("its latest update added this; ") + short
 	}
 	acts := []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))}
+	// a high finding of a Workshop Mod can go to the maintainer for review (16 §4.5); a listed
+	// one is already known
+	if c.s == StatusErr && p.Code != "security."+modsec.RuleKnownBad {
+		if m := st.Ix.ByID[finding.InstID(x)]; m != nil && IsNumber(m.WorkshopID()) && (b.a == nil || b.a.Security(m).KnownBad == "") {
+			acts = append(acts, reportSuspect(st, x))
+		}
+	}
 	acts = append(acts, ignoreIt(p, b.nm(x)))
 	b.add(Need{rank: -1, Group: GroupList, Text: title, Title: title, Why: short, Counted: true, Mods: c.ids, Status: c.s,
 		Actions:  acts,
@@ -128,12 +136,18 @@ const FieldSecurity = "security"
 
 // securityField is the Mod's capability line: an icon by level (Extra) and what its code can
 // do (List); nil when the Mod's files were never read.
-func securityField(a *app.App, mod *store.Mod) *Field {
+func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 	if a == nil || mod.SnapID == 0 {
 		return nil
 	}
 	s := a.Security(mod)
 	f := &Field{Kind: FieldSecurity, Label: T("can do"), Extra: string(s.Level)}
+	// a Workshop Mod can be reported to the maintainer from its details (16 §4.5); Arg is
+	// ws:<id>, the reference the TUI's command names (only the Archo ID field shows a #ref,
+	// 16 §4.1)
+	if IsNumber(mod.WorkshopID()) {
+		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
+	}
 	switch {
 	case s.KnownBad != "":
 		f.Extra, f.Value = string(modsec.High), T("on the known-bad list: ")+s.KnownBad
