@@ -2,66 +2,143 @@ package app
 
 import (
 	"bytes"
+	"crypto/ed25519"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/knownbad"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // The known-bad list (05 §5.7 "Known-bad list"): Mods others have confirmed malicious, by
-// Workshop ID and by file SHA-256. RimArcho matches against a local file; how a signed list
-// reaches players through the update channel is designed in docs/design/2026-11-28_mod-
-// security-scan.md and not implemented.
+// Workshop ID and by file SHA-256. Two files are matched: the signed list RimArcho downloads
+// (knownbadfetch.go), checked against the embedded key every time it is read, and the
+// player's own known-bad.json. The signed list's entry wins where both name the same Mod.
 
-// KnownBadFile is the local list in the data directory.
-const KnownBadFile = "known-bad.json"
+// KnownBadFile is the player's own list in the data directory; KnownBadSignedFile and
+// KnownBadSignedSig are the downloaded list and its signature, written only by FetchKnownBad.
+const (
+	KnownBadFile       = "known-bad.json"
+	KnownBadSignedFile = "known-bad.signed.json"
+	KnownBadSignedSig  = KnownBadSignedFile + ".sig"
+)
 
 // BadEntry is one listed Mod or file.
-type BadEntry struct {
-	SHA256   string `json:"sha256,omitempty"`
-	Workshop string `json:"workshop,omitempty"`
-	Name     string `json:"name,omitempty"`
-	Reason   string `json:"reason"`
-	Source   string `json:"source,omitempty"` // who confirmed it (a link)
-}
+type BadEntry = knownbad.Entry
 
 type badList struct {
 	stamp       string
 	bySHA, byWS map[string]*BadEntry
-	err         error // the file is there but could not be read: nothing is matched against it
+	err         error // the local file is there but could not be read: nothing in it is matched
+	signedErr   error // the signed list is there but not valid: nothing in it is matched
+	signed      *knownbad.List
+	local       int // entries of the player's own file
 }
 
-// KnownBadError says why known-bad.json is there but matches nothing (nil when it reads, or
-// when there is none). A list that protects nobody must not look like one that found nothing.
-func (a *App) KnownBadError() error { return a.knownBad().err }
+// KnownBadError says why a known-bad file is there but matches nothing (nil when both read,
+// or when there are none). A list that protects nobody must not look like one that found nothing.
+func (a *App) KnownBadError() error {
+	l := a.knownBad()
+	return errors.Join(l.signedErr, l.err)
+}
 
-// knownBad reads the list once per change of the file.
+// KnownBadInUse says which lists are matched: the signed list's publication time and size
+// (zero without one) and the number of entries in the player's own file.
+type KnownBadInUse struct {
+	Published time.Time
+	Signed    int
+	Local     int
+}
+
+// KnownBadLists reports the lists in use.
+func (a *App) KnownBadLists() KnownBadInUse {
+	l := a.knownBad()
+	u := KnownBadInUse{Local: l.local}
+	if l.signed != nil {
+		u.Published, u.Signed = l.signed.Published, len(l.signed.Entries)
+	}
+	return u
+}
+
+// knownBadKey is the key the signed list must carry (nil when this build has none).
+func (a *App) knownBadKey() ed25519.PublicKey {
+	if a.KnownBadKey != nil {
+		return a.KnownBadKey
+	}
+	k, _ := knownbad.Key(knownbad.PublicKey)
+	return k
+}
+
+// knownBadStamp changes with either file (part of SecurityStamp, so the problem cache
+// follows the lists).
+func (a *App) knownBadStamp() string {
+	stamp := ""
+	for _, n := range []string{KnownBadFile, KnownBadSignedFile, KnownBadSignedSig} {
+		if fi, err := os.Stat(filepath.Join(a.Home, n)); err == nil {
+			stamp += n + fi.ModTime().String() + strconv.FormatInt(fi.Size(), 10) + ";"
+		}
+	}
+	return stamp
+}
+
+// readSignedKnownBad reads the stored signed list; nil, nil when there is none.
+func (a *App) readSignedKnownBad() (*knownbad.List, error) {
+	b, err := os.ReadFile(filepath.Join(a.Home, KnownBadSignedFile))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	sig, err := os.ReadFile(filepath.Join(a.Home, KnownBadSignedSig))
+	if err != nil {
+		return nil, err
+	}
+	return knownbad.Verify(b, sig, a.knownBadKey())
+}
+
+// knownBad reads the lists once per change of their files.
 func (a *App) knownBad() *badList {
 	if a.Home == "" {
 		return &badList{}
 	}
-	p := filepath.Join(a.Home, KnownBadFile)
-	stamp := ""
-	if fi, err := os.Stat(p); err == nil {
-		stamp = fi.ModTime().String() + fi.Name()
-	}
+	stamp := a.knownBadStamp()
 	a.secMu.Lock()
 	defer a.secMu.Unlock()
 	if a.badList != nil && a.badList.stamp == stamp {
 		return a.badList
 	}
 	l := &badList{stamp: stamp, bySHA: map[string]*BadEntry{}, byWS: map[string]*BadEntry{}}
+	add := func(e *BadEntry) {
+		if e.SHA256 != "" && l.bySHA[strings.ToLower(e.SHA256)] == nil {
+			l.bySHA[strings.ToLower(e.SHA256)] = e
+		}
+		if e.Workshop != "" && l.byWS[e.Workshop] == nil {
+			l.byWS[e.Workshop] = e
+		}
+	}
+	signed, err := a.readSignedKnownBad()
+	if err != nil {
+		l.signedErr = fmt.Errorf("%s: %w", KnownBadSignedFile, err)
+	} else if signed != nil {
+		l.signed = signed
+		for i := range signed.Entries {
+			add(&signed.Entries[i])
+		}
+	}
 	var doc struct {
 		Entries []*BadEntry `json:"entries"`
 	}
-	b, err := os.ReadFile(p)
+	b, err := os.ReadFile(filepath.Join(a.Home, KnownBadFile))
 	if err == nil {
 		// Notepad and PowerShell 5's Out-File save UTF-8 with a byte order mark,
 		// which encoding/json refuses as an invalid character.
@@ -73,11 +150,9 @@ func (a *App) knownBad() *badList {
 		l.err = fmt.Errorf("%s: %w", KnownBadFile, err)
 	default:
 		for _, e := range doc.Entries {
-			if e.SHA256 != "" {
-				l.bySHA[strings.ToLower(e.SHA256)] = e
-			}
-			if e.Workshop != "" {
-				l.byWS[e.Workshop] = e
+			if e != nil {
+				l.local++
+				add(e)
 			}
 		}
 	}

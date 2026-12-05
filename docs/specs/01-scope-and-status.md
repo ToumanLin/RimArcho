@@ -77,7 +77,7 @@ Listed by who can do what; status refers to the current code.
 - **Defects not yet fixed**: those found in the 1.0.1 VM round are listed under "Open items" in research 2026-11-05_release-1.0.1-vm-round. One needs a decision: a test run compares with the newest Player.log even when that log came from an unrelated, older list (20 §2); either compare only with a log of the same plan, or say how old the log is.
 - **Operation log, the rest of the writes** (13 §1.3): Mod settings writes, resets and copies; packs (build, update, remove, import); the lock library (move, lock, rename, unhide); environments, folders and plan removal; game and tool downloads, texture optimisation; Steam client updates of Workshop copies and the gradual replacement by Steam subscriptions; `config set` for keys that change files or network behaviour (keys only, never secrets).
 - **Workshop favorites** (11 §2.4): adding and removing are single `ISteamUGC` calls, but showing whether an item is a favorite needs a paged query of the player's favorites list.
-- **Mod security scan** (05 §5.7): distributing a signed known-bad list through the update channel (design 2026-11-28_mod-security-scan); uploader traits as context; call paths between two DLLs of one Mod.
+- **Mod security scan** (05 §5.7): uploader traits as context; call paths between two DLLs of one Mod.
 - Work not yet decided is tracked on the workspace ToDo board (`../todo-board/board.json`, project `rimarcho`; `ToDo.md` points there) and in docs/research/, not here.
 
 ### 4.2 Implemented, not yet validated

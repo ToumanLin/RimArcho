@@ -1,11 +1,14 @@
 package cmds
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/knownbad"
 	"github.com/ToumanLin/RimArcho/internal/modsec"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -15,7 +18,8 @@ func init() {
 	register(&Command{Name: "security", Args: "[<ref>]", Summary: "what a mod's code and files can do (network, starting programs, fake letters …), read before the game starts", MaxArgs: 1,
 		Flags: []Flag{{Name: "scan", Help: "read the mod (or the current list's mods) now: those not read yet, or all of them again with --rescan"},
 			{Name: "rescan", Help: "with --scan: read again even when a report is stored"},
-			{Name: "all", Help: "without a ref: every mod of the list, not only those with findings"}},
+			{Name: "all", Help: "without a ref: every mod of the list, not only those with findings"},
+			{Name: "update-list", Help: "download the signed known-bad list now (otherwise it comes with the daily update check)"}},
 		Run: securityCmd})
 }
 
@@ -28,6 +32,16 @@ func securityCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, c.stErr
 	}
 	ix := st.Ix
+	var fetched *app.KnownBadFetch
+	var fetchErr error
+	if a.Bool("update-list") {
+		ctx := c.Context
+		if ctx == nil {
+			ctx = context.Background()
+		}
+		f, err := c.App.FetchKnownBad(ctx, true)
+		fetched, fetchErr = &f, err
+	}
 	var mods []*store.Mod
 	if len(a.Pos) == 1 {
 		m, err := ix.ResolveOne(a.Pos[0])
@@ -49,10 +63,32 @@ func securityCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			p(fmt.Sprintf("security: %d mods read in %s", n, time.Since(t0).Round(time.Millisecond)))
 		}
 	}
+	var d *render.Doc
 	if len(a.Pos) == 1 {
-		return securityMod(c, ix, mods[0]), nil
+		d = securityMod(c, ix, mods[0])
+	} else {
+		d = securityList(c, ix, mods, a.Bool("all"))
 	}
-	return securityList(c, ix, mods, a.Bool("all")), nil
+	if fetched != nil {
+		d.Nodes[0].KV("known-bad download", knownBadFetchLine(*fetched, fetchErr))
+		if fetchErr != nil && fetched.State != "older than the list in use" {
+			c.ExitCode = 1
+		}
+	}
+	return d, nil
+}
+
+// knownBadFetchLine says what --update-list did.
+func knownBadFetchLine(f app.KnownBadFetch, err error) string {
+	switch {
+	case errors.Is(err, knownbad.ErrNoKey):
+		return "this RimArcho has no key for the signed list; only your own known-bad.json is used"
+	case f.State == "updated" || f.State == "up to date":
+		return f.State + " (from " + f.Source + ")"
+	case err != nil:
+		return f.State + ": " + err.Error()
+	}
+	return f.State
 }
 
 // levelWord is the level as the CLI and MCP say it.
@@ -132,6 +168,9 @@ func securityList(c *Ctx, ix *app.Index, mods []*store.Mod, all bool) *render.Do
 	}
 	d, root := render.New(title)
 	knownBadErr(c, root)
+	if l := knownBadInUse(c.App.KnownBadLists(), c.App.KnownBadFetchInfo()); l != "" {
+		root.KV("known-bad list", l)
+	}
 	root.AddColumns(rows)
 	root.Add(SecurityNote)
 	if counts["not read yet"] > 0 {
@@ -145,6 +184,22 @@ func knownBadErr(c *Ctx, root *render.Node) {
 	if err := c.App.KnownBadError(); err != nil {
 		root.KV("known-bad list", "not read, nothing is matched against it: "+err.Error())
 	}
+}
+
+// knownBadInUse names the lists matched (the signed list's date and size, the player's own)
+// and the last download attempt.
+func knownBadInUse(u app.KnownBadInUse, f app.KnownBadFetch) string {
+	var parts []string
+	if !u.Published.IsZero() {
+		parts = append(parts, fmt.Sprintf("signed list of %s, %d entries", u.Published.UTC().Format("2006-01-02"), u.Signed))
+	}
+	if u.Local > 0 {
+		parts = append(parts, fmt.Sprintf("your known-bad.json, %d entries", u.Local))
+	}
+	if !f.Checked.IsZero() {
+		parts = append(parts, "last download "+f.Checked.Local().Format("2006-01-02 15:04")+": "+f.State)
+	}
+	return strings.Join(parts, "; ")
 }
 
 // securityLine is the mod command's (and MCP get_mod's) line: the level, the first rule and
