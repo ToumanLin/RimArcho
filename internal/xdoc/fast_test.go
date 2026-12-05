@@ -83,7 +83,7 @@ var fastExprs = []string{
 	`Defs/ThingDef[(label | defName) = "A"]`, `Defs/ThingDef[(comps/li | statBases)/@Class = "C2"]`, `Defs/ThingDef[comps/li/@Class = comps/li/@Class]`,
 	`Defs/ThingDef[@Name = @Name]`, `Defs/ThingDef[@Name != defName]`, `Defs/ThingDef[statBases/Mass < costList/Steel]`, `Defs/ThingDef[defName="A"or defName="B"]`,
 	`Defs/ThingDef[or]`, `Defs/ThingDef[div or mod or and]`, `Defs/ThingDef[label="a"and defName]`, `Defs/ResearchProjectDef[researchViewX=1.]`, `Defs/ResearchProjectDef[researchViewX>.5]`,
-	`Defs/ThingDef[contains(defName, "")]`, `Defs/ThingDef[starts-with("Abc", "A")]`, `Defs/ThingDef[translate(defName, "AB", "b") = "b"]`, `Defs/ThingDef[normalize-space(" a  b ") = "a b"]`,
+	`Defs/ThingDef[contains(defName, "")]`, `Defs/ThingDef[starts-with("Abc", "A")]`, `Defs/ThingDef[translate(defName, "AB", "b") = "b"]`, `Defs/ThingDef[translate(defName, "AAB", "xyz") = "x"]`, `Defs/ThingDef[translate(defName, defName, "z") = ""]`, `Defs/ThingDef[normalize-space(" a  b ") = "a b"]`,
 	`Defs/ThingDef[string() = "Aa"]`, `Defs/ThingDef[string(statBases/Mass) = "2.5"]`, `Defs/ThingDef[string(1 = 1) = "true"]`, `Defs/ThingDef[concat(count(defName), "") = "2"]`,
 	`Defs/ThingDef[number("x") != number("x")]`, `Defs/ThingDef[statBases/Mass = true()]`, `Defs/ThingDef[true() = statBases/Mass]`, `Defs/ThingDef[1 = statBases/Mass]`,
 	`Defs/ThingDef[not("")]`, `Defs/ThingDef[not(1)]`, `Defs/ThingDef[boolean("") or boolean(0)]`, `Defs/ThingDef[boolean("x") and boolean(2)]`, `Defs/ThingDef[1 = 1 and "a" = "a"]`,

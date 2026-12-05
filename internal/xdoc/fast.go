@@ -82,6 +82,10 @@ type fexpr struct {
 	free bool
 	// paren: written in parentheses
 	paren bool
+	// tr: translate()'s replacer when its second and third arguments are literals, built
+	// once instead of for each context node (#34: Defs//*[translate(@MayRequire, …)=…]
+	// built one per node of the document, 2 s on a 5.5 million node list)
+	tr *strings.Replacer
 }
 
 type fpath struct {
@@ -698,7 +702,26 @@ func (p *fparser) call() *fexpr {
 	for _, a := range args {
 		free = free && a.free
 	}
-	return &fexpr{kind: kFunc, typ: f.typ, fn: f.fn, args: args, free: free}
+	x := &fexpr{kind: kFunc, typ: f.typ, fn: f.fn, args: args, free: free}
+	if f.fn == fnTranslate && args[1].kind == kStr && args[2].kind == kStr {
+		x.tr = translateReplacer(args[1].str, args[2].str)
+	}
+	return x
+}
+
+// translateReplacer maps each character of src to the one at its position in dst, or to
+// nothing past dst's end; the first of a repeated character wins (XPath translate).
+func translateReplacer(src, dst string) *strings.Replacer {
+	d := []rune(dst)
+	rep := make([]string, 0, 2*utf8.RuneCountInString(src))
+	for i, s := range []rune(src) {
+		t := ""
+		if i < len(d) {
+			t = string(d[i])
+		}
+		rep = append(rep, string(s), t)
+	}
+	return strings.NewReplacer(rep...)
 }
 
 // ---- evaluation ----
@@ -1178,16 +1201,11 @@ func (e *feval) strv(x *fexpr, n int32) string {
 		}
 		return b.String()
 	case fnTranslate:
-		str, src, dst := e.asString(x.args[0], n), e.asString(x.args[1], n), []rune(e.asString(x.args[2], n))
-		rep := make([]string, 0, 2*utf8.RuneCountInString(src))
-		for i, s := range []rune(src) {
-			t := ""
-			if i < len(dst) {
-				t = string(dst[i])
-			}
-			rep = append(rep, string(s), t)
+		str := e.asString(x.args[0], n)
+		if x.tr != nil {
+			return x.tr.Replace(str)
 		}
-		return strings.NewReplacer(rep...).Replace(str)
+		return translateReplacer(e.asString(x.args[1], n), e.asString(x.args[2], n)).Replace(str)
 	case fnConcat:
 		var b strings.Builder
 		for _, a := range x.args {
