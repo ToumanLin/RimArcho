@@ -804,8 +804,22 @@ func (a *App) PacksOf(e *env.Environment) (mine []*PackInfo, others int, err err
 	if err != nil {
 		return nil, 0, err
 	}
+	// a pack for a game version no Game Config has (built for 1.5, say) has no other game to
+	// be listed in: it is listed here, where its page plays it with a warning (10 §3). A pack
+	// with no game version is no game's; without the Game Configs, only the game's own.
+	es, err := a.Store.Envs()
+	if err != nil {
+		return nil, 0, err
+	}
+	known := map[string]bool{}
+	for _, x := range es {
+		if mm := env.MajorMinor(x.GameVersion); mm != "" {
+			known[mm] = true
+		}
+	}
 	for _, p := range all {
-		ok := env.MajorMinor(p.Game) != "" && env.MajorMinor(p.Game) == env.MajorMinor(e.GameVersion)
+		mm := env.MajorMinor(p.Game)
+		ok := mm != "" && (mm == env.MajorMinor(e.GameVersion) || !known[mm])
 		if ok {
 			mine = append(mine, p)
 		} else {
@@ -987,19 +1001,29 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	// plays in its own userdata, and the player decides (10 §3).
 	full := a.CheckPack(p, e, nil)
 	check := a.PackCheckUnignored(name, full)
-	warn, err := a.unhealthyLinkWarnings(st.Ix)
-	if err != nil {
-		return nil, err
-	}
-	warn = append(warn, packCheckWarnings(name, check)...)
+	warn := packCheckWarnings(name, check)
 	mods := modsDir(st.Ix)
 	if mods == "" {
 		return nil, fmt.Errorf("%w: the Game Config has no Mods/ folder", ErrLaunchBlocked)
 	}
 	dir := a.packPath(name)
+	// The command first: a missing executable refuses before anything in Mods/ changes.
+	plan, err := a.gamePlan(e, filepath.Join(dir, "userdata"))
+	if err != nil {
+		return nil, err
+	}
+	// Broken links out of Mods/ before the pack is planned: the game would not start with
+	// them (09 §3). Their rows go under the launch.
+	cleared, err := a.clearBrokenLinks(st.Ix, dryRun, func() *oplog.Handle { o.begin(); return o.parent() })
+	if err != nil {
+		return nil, err
+	}
+	if err := cleared.refusal(); err != nil {
+		return nil, err
+	}
 	r := &PackLaunch{Pack: p, Check: check, UserData: filepath.Join(dir, "userdata"), DryRun: dryRun}
 	defer func() {
-		r.Warnings = a.unignored(e.ID, append(warn, r.Warnings...))
+		r.Warnings = append(cleared.Warnings, a.unignored(e.ID, append(warn, r.Warnings...))...)
 		if r.Plan != nil { // the launch was planned: say which warnings make it copy the save
 			launchRisks(r.Warnings, nil)
 		}
@@ -1048,9 +1072,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if err := pp.linkChanges(p, name, dir, mods, r); err != nil {
 		return nil, err
 	}
-	if r.Plan, err = a.gamePlan(e, r.UserData); err != nil {
-		return nil, err
-	}
+	r.Plan = plan
 	// Without DLC the pack needs, on another game version, or with another version of a Mod
 	// standing in, a save made in it may lose content: its newest save is copied as the game
 	// starts even when automatic copies are off (10 §3, 12 §4.4).

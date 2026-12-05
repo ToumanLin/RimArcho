@@ -127,7 +127,7 @@ func (r *TestRunReport) Verdict() string {
 		parts = append(parts, "NOT TESTED: "+r.NotTested)
 	}
 	if len(r.Links) > 0 {
-		parts = append(parts, fmt.Sprintf("%d broken link(s) in Mods/: the game did not see their Mods (links)", len(r.Links)))
+		parts = append(parts, fmt.Sprintf("%d broken link(s) in Mods/, taken out before the game started (or unreadable): the game did not see their Mods (links)", len(r.Links)))
 	}
 	if p := r.Probe; p != nil {
 		switch p.Outcome {

@@ -97,6 +97,11 @@ func TestModsDuplicateNeed(t *testing.T) {
 	n := checkedNeeds(t, e.App, b.St, ps)
 	kinds := map[string]string{}
 	for _, it := range n.Items {
+		// CmdCopy beside RimArcho's link for CmdOnly stands in for it: one item, the folder the
+		// game uses, whose first action is the same move (the next start removes the link)
+		if it.Title == "the game uses Mods/CmdCopy for CmdOnly" && len(it.Actions) > 0 {
+			kinds[it.Title] = it.Actions[0].Kind
+		}
 		if strings.HasPrefix(it.Title, "Mods/ holds") {
 			// GitHub #50: the game starts and uses the first copy, so a duplicate is a
 			// warning handled before launch, never "cannot start", and one press ignores it.
@@ -107,7 +112,7 @@ func TestModsDuplicateNeed(t *testing.T) {
 		}
 	}
 	// move into the lock library first, for the player's folders and beside RimArcho's link alike (09 §3)
-	if kinds["Mods/ holds Same twice"] != view.ActMoveLocked || kinds["Mods/ holds CmdOnly twice"] != view.ActMoveLocked {
+	if kinds["Mods/ holds Same twice"] != view.ActMoveLocked || kinds["the game uses Mods/CmdCopy for CmdOnly"] != view.ActMoveLocked || kinds["Mods/ holds CmdOnly twice"] != "" {
 		t.Fatalf("first actions: %v", kinds)
 	}
 	// One ignore, no question: the item leaves Can it run (16 §2.4 "Ignore and dismiss").

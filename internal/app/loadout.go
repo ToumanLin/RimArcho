@@ -1254,6 +1254,25 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	if err := a.checkGameWritable(st, dryRun); err != nil {
 		return nil, err
 	}
+	// Broken links out of Mods/ first: the game would not start with them (09 §3).
+	// under the launch's row; a save's link rows stand alone, as applyLinksIn's
+	cleared, err := a.clearBrokenLinks(st.Ix, dryRun, func() *oplog.Handle {
+		if st.op == nil {
+			return nil
+		}
+		return st.op.h
+	})
+	if err != nil {
+		return nil, err
+	}
+	if cleared.changed() && st.op != nil {
+		st.op.wrote = true // Mods/ changed: a later error is a failure, not a refusal
+	}
+	if launch {
+		if err := cleared.refusal(); err != nil {
+			return nil, err
+		}
+	}
 	looksErr, stylesErr := a.generatedForWrite(st, dryRun)
 	copies := a.ModsCopies(st.Ix)
 	mods, links, dups, err := planLinks(st, copies)
@@ -1265,6 +1284,9 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	if len(dups) > 0 {
 		d, err := a.writeDuplicates(st, copies, dups, dryRun, launch, move)
 		if d.done || err != nil {
+			if d.r != nil {
+				d.r.Warnings = sameWarnings(append(cleared.Warnings, d.r.Warnings...))
+			}
 			return d.r, err
 		}
 		moved, mods, links = d.moved, d.mods, d.links
@@ -1281,7 +1303,7 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		return nil, err
 	}
 	r.LooksError, r.StylesError = looksErr, stylesErr
-	r.Warnings = append(r.Warnings, a.unignored(st.Ix.Env.ID, warn)...)
+	r.Warnings = sameWarnings(append(append(cleared.Warnings, r.Warnings...), a.unignored(st.Ix.Env.ID, warn)...))
 	settings := a.listSettings(st, nil, filepath.Dir(st.FilePath))
 	if dryRun {
 		r.Settings = planModSettings(settings)

@@ -1,6 +1,8 @@
 package view
 
 import (
+	"strings"
+
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
@@ -17,7 +19,7 @@ func WarningTexts(ws []app.Warning) []string {
 func warningText(w app.Warning) string {
 	s := warningBase(w)
 	if w.SaveCopy {
-		s += "; " + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
+		s += T("; ") + T("RimArcho copies the newest save as the game starts, so a save made now can be undone")
 	}
 	return s
 }
@@ -29,13 +31,34 @@ func warningBase(w app.Warning) string {
 		}
 		return ""
 	}
+	if linkWarning(w.Kind) {
+		// One line in the status bar (16 §6): the link by its name in Mods/, where it went by
+		// its name beside Mods/; the full paths are in the CLI text and the operation log.
+		args := append([]string(nil), w.Args...)
+		if len(args) > 0 {
+			args[0] = "Mods/" + lastPart(args[0])
+		}
+		if len(args) > 1 && args[1] == "the Mod behind it" { // a link whose Mod is not known
+			args[1] = T("the Mod behind it")
+		}
+		if len(args) > 2 {
+			args[2] = lastPart(parentOf(args[2])) + "/" + lastPart(args[2])
+		}
+		w.Args = args
+	}
 	switch w.Kind {
 	case app.WarnInTheWay:
 		return Tf("%s holds another copy of %s: the game loads that folder, not the list's copy", arg(0), arg(1))
 	case app.WarnPackInTheWay:
 		return Tf("%s holds another version of %s: the game loads it, not pack %s's copy", arg(0), arg(1), arg(2))
 	case app.WarnLink:
-		return Tf("the link %s is broken: the game does not see %s", arg(0), arg(1))
+		return Tf("RimArcho cannot read the link %s and leaves it: if the game does not start, move it out of Mods/; the game may not see %s", arg(0), arg(1))
+	case app.WarnLinkOut:
+		return Tf("the link %s is broken and the game would not start with it: the start takes it out of Mods/ first, and the game does not see %s", arg(0), arg(1))
+	case app.WarnLinkRemoved:
+		return Tf("removed the broken link %s, as the game would not start with it: the game does not see %s", arg(0), arg(1))
+	case app.WarnLinkMoved:
+		return Tf("moved the broken link %s to %s, as the game would not start with it (move it back once its target is there): the game does not see %s", arg(0), arg(2), arg(1))
 	case app.WarnGone:
 		return Tf("%s is gone: the game does not see %s", arg(0), arg(1))
 	case app.WarnPackUnloadable:
@@ -53,4 +76,18 @@ func warningBase(w app.Warning) string {
 		}
 	}
 	return Humanize(nil, w.Text)
+}
+
+func linkWarning(kind string) bool {
+	return kind == app.WarnLink || kind == app.WarnLinkOut || kind == app.WarnLinkRemoved || kind == app.WarnLinkMoved
+}
+
+// lastPart and parentOf split a path from another system too (a Windows path read on Linux).
+func lastPart(p string) string { return p[strings.LastIndexAny(p, `/\`)+1:] }
+
+func parentOf(p string) string {
+	if i := strings.LastIndexAny(p, `/\`); i >= 0 {
+		return p[:i]
+	}
+	return ""
 }

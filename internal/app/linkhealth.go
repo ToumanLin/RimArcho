@@ -43,7 +43,9 @@ type GameLink struct {
 	Pack     string `json:"pack,omitempty"`
 	// Copy: a real folder under the link's name that holds the same files as the folder
 	// RimArcho links there (Action "recycle copy").
-	Copy     string `json:"copy,omitempty"`
+	Copy string `json:"copy,omitempty"`
+	// MovedTo: where a launch moved this broken link (clearBrokenLinks, MovedLinksDir).
+	MovedTo  string `json:"moved_to,omitempty"`
 	recovery *linkRecovery
 }
 
@@ -460,32 +462,28 @@ func (a *App) CheckGameLinks(mods string) ([]*GameLink, error) {
 	return out, nil
 }
 
-// unhealthyLinkWarnings: the selected game's broken Mod links, as warnings a launch goes
-// past (09 §2 "Warnings, not refusals"): the game simply does not see a Mod behind a link
-// whose target is gone or cannot be read. An unfinished link operation of RimArcho's own
-// still refuses: going on would write links over a ledger entry not yet recovered, and
-// break RimArcho's record of its own links (09 §3).
+// unhealthyLinkWarnings: the selected game's broken Mod links as the next start handles
+// them (clearBrokenLinks, dry): a link whose target is gone is taken out of Mods/ first, as
+// the game would not start with it; an unreadable one stays, with a warning. An unfinished
+// link operation of RimArcho's own still refuses: going on would write links over a ledger
+// entry not yet recovered, and break RimArcho's record of its own links (09 §3).
 func (a *App) unhealthyLinkWarnings(ix *Index) ([]Warning, error) {
-	links, err := a.CheckGameLinks(modsDir(ix))
+	c, err := a.clearBrokenLinks(ix, true, nil)
 	if err != nil {
 		return nil, err
 	}
-	var out []Warning
-	for _, l := range links {
-		if a.droppedPackLink(l) {
-			continue
-		}
-		if l.Code == CodeLinkRecovery {
-			return nil, fmt.Errorf("%w: %s: %s; check archo links check and confirm a repair", ErrLaunchBlocked, l.Path, l.Reason)
-		}
-		what := "the Mod behind it"
-		if m := ix.ByID[l.Instance]; m != nil {
-			what = m.DisplayName()
-		}
-		out = append(out, Warning{Code: l.Code, Key: env.PathKey(l.Path), Fix: "archo links repair --dry-run", Kind: WarnLink, Args: []string{l.Path, what}, risky: true, inst: l.Instance,
-			Text: fmt.Sprintf("%s: %s; the game does not see %s", l.Path, l.Reason, what)})
+	if err := c.refusal(); err != nil {
+		return nil, err
 	}
-	return a.unignored(ix.Env.ID, out), nil
+	return c.Warnings, nil
+}
+
+// refusal is the launch refusal for an unfinished link operation, if there is one.
+func (c *clearedLinks) refusal() error {
+	if l := c.Recovery; l != nil {
+		return fmt.Errorf("%w: %s: %s; check archo links check and confirm a repair", ErrLaunchBlocked, l.Path, l.Reason)
+	}
+	return nil
 }
 
 // droppedPackLink: a pack's link to a folder a newer revision of that pack left out (10 §3).

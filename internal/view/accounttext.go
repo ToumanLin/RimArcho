@@ -35,6 +35,7 @@ var cliFormats = []string{
 	"RimArcho moves to the recycle bin before Steam re-downloads; local edits are lost: %s",
 	"%s keep it: the same instance; affected game links are restored during the move",
 	"no game executable in %s", "install local: %s", "%d local Mods",
+	"restored %d", // archo problems unignore, Settings › ignored warnings' restore
 	// patch analysis claims (analyze/facts.go), counted
 	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
 	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",

@@ -20,8 +20,12 @@ func offerChoice(it *Need) {
 		return
 	}
 	if refs := problemRefs(it); len(refs) > 0 {
+		done := T("ignored until the mod changes")
+		if len(it.Mods) == 0 { // a game link, a pack's links: no Mod to change
+			done = T("ignored; Settings › ignored warnings brings it back")
+		}
 		it.Actions = append(it.Actions, withID(Action{Kind: ActIgnore, Key: freeKey(it.Actions, "I", "i"),
-			Label: T("do not warn about this again"), Refs: refs, Problem: refs[0], Done: T("ignored until the mod changes")}))
+			Label: T("do not warn about this again"), Refs: refs, Problem: refs[0], Done: done}))
 		return
 	}
 	what := it.Title // what Settings › ignored warnings says it was (16 §2.14)

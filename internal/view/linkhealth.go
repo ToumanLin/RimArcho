@@ -60,7 +60,7 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 		case recovery:
 			label = T("repair the previewed links")
 		case include != "":
-			label = Tf("include unproven link: %s", filepath.Base(include))
+			label = Tf("include unproven link: %s in %s", filepath.Base(include), linkGame(a, include))
 		case removes && copies:
 			label = T("repair the previewed links")
 		case copies:
@@ -168,4 +168,17 @@ func realViewPath(p string) string {
 		return real
 	}
 	return filepath.Clean(p)
+}
+
+// linkGame is the name of the Game Config whose Mods/ holds link path (its game folder's
+// name when none does): two games may hold links of one name.
+func linkGame(a *app.App, path string) string {
+	game := filepath.Dir(filepath.Dir(path))
+	es, _ := a.Store.Envs()
+	for _, e := range es {
+		if env.PathKey(realViewPath(e.GameRoot)) == env.PathKey(realViewPath(game)) {
+			return e.Name
+		}
+	}
+	return filepath.Base(game)
 }

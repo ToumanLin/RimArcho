@@ -49,7 +49,7 @@ func TestReplacedCardCanBeIgnored(t *testing.T) {
 			ignore = a
 		}
 	}
-	if ignore.Key != "I" || ignore.Label != "ignore it" {
+	if ignore.Key != "I" || ignore.Label != "do not warn about this again" {
 		t.Fatalf("ignore %+v", ignore)
 	}
 	if r, err := e.App.Sort(false); err != nil || len(r.Replacements) != 1 {

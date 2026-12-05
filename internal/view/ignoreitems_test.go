@@ -34,7 +34,7 @@ func itemsOf(t *testing.T, e *testkit.Env, prefix string) []Need {
 func ignoreOf(it Need) (Action, bool) {
 	for _, a := range it.Actions {
 		if a.Kind == ActIgnore {
-			return a, a.Key == "I" && a.Label == "ignore it" && len(a.Refs) > 0
+			return a, a.Key == "I" && a.Label == "do not warn about this again" && len(a.Refs) > 0
 		}
 	}
 	return Action{}, false

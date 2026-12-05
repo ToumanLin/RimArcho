@@ -130,12 +130,11 @@ func TestDeployNoDuplicates(t *testing.T) {
 	// Another copy of the same package appears in Mods/ (copied by hand, say).
 	e.WriteMod(filepath.Join(mods, "CmdCopy"), testkit.Sample("tester.cmd", "CmdOnly"))
 	scanNow(t, e)
-	out := e.MustRun("problems", "--code", "pkg.duplicate-mods")
-	if !strings.Contains(out, "error pkg.duplicate-mods") || !strings.Contains(out, "Mods/_Archo_steamcmd_8888") || !strings.Contains(out, "Mods/CmdCopy") {
+	// The copy stands in for the list's Mod, and the next start removes the link beside it:
+	// one item, the folder standing in, not "Mods/ holds it twice" (1.1.9 VM round).
+	out := e.MustRun("problems")
+	if strings.Contains(out, "pkg.duplicate-mods") || !strings.Contains(out, app.CodeCopyInTheWay) || !strings.Contains(out, "Mods/CmdCopy holds another copy of CmdOnly") {
 		t.Fatalf("problems:\n%s", out)
-	}
-	if !strings.Contains(out, "fix: archo swap") && !strings.Contains(out, "fix: archo disable") {
-		t.Fatalf("no fix:\n%s", out)
 	}
 	// Without the link, a write goes on and links nothing next to the copy: the copy stands
 	// in, and the save says so (09 §2 "Warnings, not refusals").

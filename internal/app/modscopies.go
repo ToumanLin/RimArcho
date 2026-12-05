@@ -190,8 +190,9 @@ func (d ModsDuplicate) Names() string {
 func (a *App) duplicateFindings(st *LoadoutState, dups []ModsDuplicate) []*finding.Finding {
 	var out []*finding.Finding
 	copies := a.ModsCopies(st.Ix)
+	stand := standIns(st, copies)
 	for _, d := range dups {
-		if d.onlyPacks() {
+		if d.onlyPacks() || standInGroup(d, stand) {
 			continue
 		}
 		f := &finding.Finding{Code: CodeModsDuplicate, Severity: finding.Error, Key: d.PackageID, Layer: "decl", Confidence: finding.Certain,

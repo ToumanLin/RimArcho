@@ -539,7 +539,7 @@ func unknownProblemRef(ref string) error {
 
 // DeclFindings computes the declaration layer (05 §4.3) for the workspace.
 func (a *App) DeclFindings(st *LoadoutState) ([]*finding.Finding, error) {
-	d := &declRun{a: a, st: st, mm: st.GameMM(), activePos: map[string]int{}, activeByPkg: map[string][]*store.Mod{}}
+	d := &declRun{a: a, st: st, mm: st.GameMM(), activePos: map[string]int{}, activeByPkg: map[string][]*store.Mod{}, standIn: standIns(st, a.ModsCopies(st.Ix))}
 	d.listFindings()
 	if err := a.Store.LoadDecls(d.active); err != nil {
 		return nil, err
@@ -582,6 +582,7 @@ type declRun struct {
 	deps        *dependencyIndex
 	bridges     *bridgeIndex
 	installed   map[string][]*store.Mod
+	standIn     map[string]string // list Mods a Mods/ folder stands in for (standIns)
 	// the sort of the list, for the order findings
 	in order.Input
 	r  order.Result
@@ -673,7 +674,8 @@ func (d *declRun) modFindings(m *store.Mod) {
 		}
 		d.add(f)
 	}
-	if why := whyNotLoadable(st, m); why != "" {
+	// a Mods/ folder stands in for it: the game loads that, and Can it run says so instead
+	if why := whyNotLoadable(st, m); why != "" && d.standIn[m.ID] == "" {
 		d.add(&finding.Finding{Code: "mod.unloadable", Severity: finding.Error, Key: "active", Subjects: []string{inst(m.ID)},
 			Claim:       fmt.Sprintf("%s is enabled but the game will not load it: %s", inst(m.ID), why),
 			Suggestions: []string{"archo disable " + inst(m.ID)}})

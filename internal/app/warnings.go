@@ -27,7 +27,8 @@ type Warning struct {
 	Text    string `json:"text"`          // English, for the CLI and MCP
 	Fix     string `json:"fix,omitempty"` // the command that resolves it
 	// Kind and Args are the text's parts, for the interface to say in its language:
-	// WarnInTheWay (folder, Mod), WarnPackInTheWay (folder, Mod, pack), WarnLink (link, Mod),
+	// WarnInTheWay (folder, Mod), WarnPackInTheWay (folder, Mod, pack), WarnLink, WarnLinkOut
+	// and WarnLinkRemoved (link, Mod), WarnLinkMoved (link, Mod, where it went),
 	// WarnPackCheck (pack, part, names, pack's game, this game), WarnPackUnloadable (pack, Mod).
 	Kind string   `json:"kind"`
 	Args []string `json:"-"`
@@ -49,7 +50,7 @@ func launchRisks(ws []Warning, inList func(id string) bool) bool {
 	any := false
 	for i := range ws {
 		w := &ws[i]
-		if !w.risky || w.Kind == WarnLink && (w.inst == "" || inList == nil || !inList(w.inst)) {
+		if !w.risky || linkKind(w.Kind) && (w.inst == "" || inList == nil || !inList(w.inst)) {
 			continue
 		}
 		w.SaveCopy, any = true, true
@@ -58,12 +59,21 @@ func launchRisks(ws []Warning, inList func(id string) bool) bool {
 	return any
 }
 
+// linkKind: a warning about a broken link (WarnLink…), which may cost a save only when its
+// Mod is in the list.
+func linkKind(k string) bool {
+	return k == WarnLink || k == WarnLinkOut || k == WarnLinkRemoved || k == WarnLinkMoved
+}
+
 // Warning kinds (Warning.Kind).
 const (
 	WarnInTheWay       = "in-the-way"
 	WarnPackInTheWay   = "pack-in-the-way"
-	WarnLink           = "link"
-	WarnGone           = "gone" // a list Mod's folder went since the last scan
+	WarnLink           = "link"         // a link RimArcho cannot read: it stays
+	WarnLinkOut        = "link-out"     // a broken link the start takes out of Mods/ (dry run)
+	WarnLinkRemoved    = "link-removed" // a broken link of RimArcho's own, removed before the start
+	WarnLinkMoved      = "link-moved"   // a broken link of unproven owner, moved beside Mods/
+	WarnGone           = "gone"         // a list Mod's folder went since the last scan
 	WarnPackCheck      = "pack-check"
 	WarnPackUnloadable = "pack-unloadable"
 )
@@ -125,9 +135,13 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 	if len(dups) == 0 {
 		return nil
 	}
+	// RimArcho's link for another Mod of that packageId: the duplicate item says it. Its link
+	// for the very Mod the folder stands in for is what the next start removes, so the
+	// folder standing in is the one item (standIns).
 	linked := map[string]bool{}
 	for _, c := range copies {
-		if c.By == CopyDeploy {
+		if c.By == CopyDeploy && c.Mod != nil {
+			linked[c.PackageID+"|"+c.Mod.ID] = true
 			linked[c.PackageID] = true
 		}
 	}
@@ -135,7 +149,7 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 	seen := map[string]bool{}
 	for _, m := range a.planMoves(st, copies, dups) {
 		pkg := strings.ToLower(m.Want.PackageID)
-		if linked[pkg] || seen[pkg+"|"+m.Copy.Name] {
+		if linked[pkg] && !linked[pkg+"|"+m.Want.ID] || seen[pkg+"|"+m.Copy.Name] {
 			continue
 		}
 		seen[pkg+"|"+m.Copy.Name] = true
@@ -154,6 +168,51 @@ func (a *App) copyInTheWayFindings(st *LoadoutState, copies []ModsCopy) []*findi
 		out = append(out, f)
 	}
 	return out
+}
+
+// standIns are the list's Mods that one Mods/ folder stands in for (09 §3, a folder in the
+// way), by instance ID, with that folder's name. The game loads the folder: the Mod is not
+// "enabled but not loadable", and RimArcho's own link for it beside the folder, which the
+// next start removes, is not a second copy to choose from (Can it run shows one item).
+func standIns(st *LoadoutState, copies []ModsCopy) map[string]string {
+	out := map[string]string{}
+	n := map[string]int{}
+	for _, m := range deployDuplicates(st, deployWant(st), copies) {
+		n[m.Want.ID]++
+		out[m.Want.ID] = m.Copy.Name
+	}
+	for id, k := range n {
+		if k > 1 {
+			delete(out, id)
+		}
+	}
+	return out
+}
+
+// standInGroup: duplicate group d is one folder standing in for a list Mod and, at most,
+// RimArcho's own link for that Mod.
+func standInGroup(d ModsDuplicate, stand map[string]string) bool {
+	want := ""
+	for id, name := range stand {
+		for _, c := range d.Copies {
+			if c.By == CopyPlayer && strings.EqualFold(c.Name, name) {
+				want = id
+			}
+		}
+	}
+	if want == "" {
+		return false
+	}
+	players := 0
+	for _, c := range d.Copies {
+		switch {
+		case c.By == CopyPlayer:
+			players++
+		case c.By != CopyDeploy || c.Mod == nil || c.Mod.ID != want:
+			return false
+		}
+	}
+	return players == 1
 }
 
 // IgnoredLinks are the game link findings the player ignored in the current Game Config,

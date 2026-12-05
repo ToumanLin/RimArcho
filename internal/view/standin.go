@@ -135,12 +135,12 @@ func depActions(st *app.LoadoutState, p *app.Problem, first Action, pkg, name st
 
 // ignoreIt hides a problem until its Mod, named name, changes (05 §4.2).
 func ignoreIt(p *app.Problem, name string) Action {
-	return Action{Kind: ActIgnore, Key: "I", Label: T("ignore it"), Refs: []string{p.Ref}, Problem: p.Ref,
+	return Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
 		Done: Tf("ignored; shown again when %s changes", name)}
 }
 
 // ignoreDep hides a missing dependency until the mod that needs it changes (05 §4.2).
 func ignoreDep(p *app.Problem) Action {
-	return Action{Kind: ActIgnore, Key: "I", Label: T("ignore it"), Refs: []string{p.Ref}, Problem: p.Ref,
+	return Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
 		Done: T("ignored; shown again when the mod that needs it changes")}
 }

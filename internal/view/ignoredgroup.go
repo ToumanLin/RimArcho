@@ -37,7 +37,20 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	switch e.Kind {
 	case app.IgnoredProblem:
 		what = Humanize(st, e.What) // app.Ignored names the Mods already
-		if label == "" {
+		if e.Format != "" {         // a game link, a pack's warning, what Mods/ holds: in the interface language
+			args := make([]any, len(e.Args))
+			for i, v := range e.Args {
+				args[i] = Text(v) // a pack check's reason; names and paths stay as they are
+			}
+			what = Tf(e.Format, args...)
+		}
+		switch {
+		case label != "":
+		case e.About == "link":
+			label = T("game link")
+		case e.About == "pack":
+			label = T("pack")
+		default:
 			label = T("this list")
 		}
 	case app.IgnoredDismissed:

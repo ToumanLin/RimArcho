@@ -9,6 +9,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/scan"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
@@ -130,17 +131,19 @@ func TestNamelessModLinkedUnderItsLinkName(t *testing.T) {
 	}
 }
 
-// A broken link to another game's Mod (_Archo_env_) does not stop a save: it stays as it
-// is, and the save says the game does not see that Mod (09 §3).
+// A broken link to another game's Mod (_Archo_env_) does not stop a save: the save takes it
+// out of Mods/ (its owner unproven, it is moved beside Mods/, not deleted), as the game would
+// not start with it, and says the game does not see that Mod (09 §3).
 func TestBrokenEnvLinkIsAWarning(t *testing.T) {
 	t.Parallel()
 	e, _, _ := linkHealthEnv(t)
 	link := filepath.Join(e.Game, "Mods", "_Archo_env_gone")
 	e.Junction(link, filepath.Join(e.Root, "gone"))
 	out, code := e.Run("save")
-	if code != 0 || !strings.Contains(out, "_Archo_env_gone: target does not exist") || !strings.Contains(out, "the game does not see") {
+	if code != 0 || !strings.Contains(out, "moved the broken link "+link) || !strings.Contains(out, "the game does not see") || source.IsLink(link) {
 		t.Fatalf("save: exit %d\n%s", code, out)
 	}
+	e.Junction(link, filepath.Join(e.Root, "gone"))
 	if out := e.MustRun("launch", "--dry-run"); strings.Count(out, "_Archo_env_gone:") != 1 {
 		t.Fatalf("launch: one warning for the link:\n%s", out)
 	}
