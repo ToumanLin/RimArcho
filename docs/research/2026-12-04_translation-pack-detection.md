@@ -1,6 +1,6 @@
 # Translation-pack detection from local files
 
-> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6); a Workshop title search is less precise (§6.1), and usage pairs from logs or player uploads can rank and confirm candidates (§6.2). Not for 1.1.9.
+> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6); a Workshop title search is less precise (§6.1), usage pairs from logs or verified player uploads can rank and confirm candidates (§6.2), and players can fill steamDB's missing packageIds (§6.3). Not for 1.1.9.
 
 ## 1. Question
 
@@ -171,10 +171,25 @@ What the logs alone give today: of the Chinese packs that steamDB knows by packa
 Player uploads, with consent, would widen the head beyond HugsLib uploaders. To keep them cheap and safe:
 
 - **Minimal record**: (pack Workshop ID, target Workshop ID, language folder), both IDs public; no list, no paths, no account. The consent, the endpoint (the feedback relay is the existing one) and the switch go in 02 §1's network list and the settings.
-- **Confirm, never create**: the weekly build keeps an uploaded pair only when the local rules (§7.1) or the required-items map already make it plausible, and only above a floor of distinct uploads like the corpus's 5 players; counting distinct uploads without an identifier needs a design of its own.
+- **Verify, never trust**: an uploaded pair is a lead, not a fact. The weekly build downloads the pack anonymously (anonymous SteamCMD can download RimWorld Workshop items, 11 §3) and keeps the pair only when the pack passes the local rules (§7.1) for that target; a pair the required-items map already holds needs no download. Identity is therefore not what makes the data trustworthy, and the number of distinct uploaders only orders the verification queue. A random install ID with a per-IP limit at the relay is enough for that count (the same mechanism as the usage count designed in `docs/research/2026-12-05_usage-ping.md`, branch `claude/bold-lichterman-d036f2`). A hash of the SteamID is ruled out: SteamID64 is small enough to enumerate. A key pair adds nothing: keys cost nothing to make, so they do not stop one person posing as many.
+- **Ranking** of competing packs uses public signals: Workshop subscriptions (keyless `GetPublishedFileDetails`, 100 items per request) and the log co-occurrence above, not uploader counts.
 - **Order**: ship the required-items map and the log confirmation first (no new privacy surface); add uploads when the long tail is shown to be missing.
 
-The map serves both purposes in §1: marking packs and translated Mods (the local rules still decide what is installed), and offering candidates to subscribe to without per-Mod Workshop searches, which is what gets players rate limited ([2026-11-18_steam-request-rate.md](2026-11-18_steam-request-rate.md)).
+The map serves both purposes in §1: marking packs and translated Mods (the local rules still decide what is installed), and offering candidates to subscribe to without per-Mod Workshop searches, which is what gets players rate limited ([2026-11-18_steam-request-rate.md](2026-11-18_steam-request-rate.md)). A title search (§6.1) runs only for a Mod the map does not know, when the player asks for that Mod.
+
+### 6.3 Completing steamDB's packageIds
+
+The map, missing-Mod links and dependency completion all go from packageId to Workshop ID through steamDB, and steamDB is incomplete:
+
+- Of the 4,803 library Mods that steamDB lists, it has no packageId for 1,059 (22%); where it has one, 7 of 3,744 disagree with the Mod's About (0.2%).
+- In the 40,703 logs, 75% of Mod occurrences (not counting the game and DLC) resolve to a Workshop ID; of the 26,648 packageIds seen in at least 5 logs, 37% resolve. Some of the rest are local Mods with no Workshop item.
+
+The packageId is only inside the item's files; the Web API does not return it. A player's machine knows it exactly for every installed Workshop Mod: the folder name is the Workshop ID and About gives the packageId, both read by every scan.
+
+- **Record**: (Workshop ID, packageId, the item's `time_updated` at scan), public facts only, sent through the same consented switch and relay as §6.2, so a player agrees once to "share public Mod facts".
+- **Verification**: as in §6.2, a new or changed claim is checked by an anonymous download of the item and a read of its About before it enters the data; the result is cached by `time_updated`. Large items cost a full download, so the weekly build caps the bytes it downloads and takes the most-uploaded claims first. A claim that contradicts steamDB is held for the maintainer's weekly review, never applied silently: a wrong mapping would send "subscribe to the missing Mod" to someone else's item.
+- **Distribution**: the verified additions go into the weekly bundle in Monitor's `Corpus/` folder, read where RimArcho reads `steamDB.index.json` (08 §2.3), steamDB winning where both have an entry.
+- **Upstream**: steamDB is RimSort's public GitHub repository. The verified additions can also be offered there as a weekly pull request, so other managers gain from them and RimArcho keeps no fork. Whether upstream takes bulk additions is not checked yet.
 
 ## 7. Recommendation
 
