@@ -1,4 +1,11 @@
 {
+ "%s has %d translation packs that are off": [
+  {
+   "a": 1,
+   "f": " translation packs that are off",
+   "t": " translation pack that is off"
+  }
+ ],
  "%d DDS whose PNG changed or is gone, in %d mods: the game may show the old texture": [
   {
    "a": 1,

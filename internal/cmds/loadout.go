@@ -243,6 +243,8 @@ func constraintText(st *app.LoadoutState, in order.Input, e order.Edge) (evidenc
 		return fmt.Sprintf("community pkg:%s %s pkg:%s", in.Nodes[e.C.Owner].PackageID, e.C.Field, e.C.Target), e.C.Ref
 	case order.KindUser:
 		return fmt.Sprintf("rule r:%d %s %s pkg:%s", e.C.RuleID, owner, e.C.Field, e.C.Target), fmt.Sprintf("archo rule remove r:%d", e.C.RuleID)
+	case order.KindTranslation:
+		return fmt.Sprintf("translation %s translates or links pkg:%s", owner, e.C.Target), "translation:" + owner
 	default:
 		// The stored reference is keyed by lineage; print it with the declaring instance,
 		// which `rule add ignore` resolves back to the same lineage.

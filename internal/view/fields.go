@@ -39,6 +39,11 @@ const (
 	// FieldLinked is another manager's link that brings the Mod into the game (RimCrow
 	// `_Link_<id>`): not a copy, so a line of the Mod's details (04 §5, 16 §2.9)
 	FieldLinked = "linked"
+	// FieldTranslation is a Mod's translation facts for the game's language (05 §5.8): the
+	// Mods a pack translates, or where a Mod's language comes from; FieldTranslationNote a
+	// line about it
+	FieldTranslation     = "translation"
+	FieldTranslationNote = "translation-note"
 )
 
 // Field acts: what the row's button does.
@@ -50,6 +55,13 @@ const (
 	ActLinked = "linked" // open the folder holding Target's link and say whose it is (OpLinked)
 	// ActSettings opens Mod library › Mod settings at Target's files (16 §2.9)
 	ActSettings = "settings"
+	// Translation packs (05 §5.8): Target is the Mod. Yes: it is a pack of Arg (a
+	// translates rule); no: it is not one (an ignore rule); undo: remove rule Arg; point:
+	// choose the Mod it translates (the rule form; Arg is the Mod's name).
+	ActPackYes   = "pack-yes"
+	ActPackNo    = "pack-no"
+	ActPackUndo  = "pack-undo"
+	ActPackPoint = "pack-point"
 )
 
 // Field is one row of the field list.
@@ -73,6 +85,7 @@ type Field struct {
 type FieldAction struct {
 	Act   string `json:"act"`
 	Label string `json:"label"`
+	Arg   string `json:"arg,omitempty"`
 }
 
 func workshopField(id string) Field {
@@ -143,6 +156,9 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 		if ls, err := a.Store.Languages(mod.SnapID); err == nil && len(ls) > 0 {
 			fs = append(fs, Field{Kind: FieldLanguages, Label: T("languages"), Value: strings.Join(ls, "  "), List: ls})
 		}
+	}
+	if a != nil && st != nil {
+		fs = append(fs, TranslationFields(a, st, mod)...)
 	}
 	if deps := Deps(a, st, d); len(deps) > 0 {
 		fs = append(fs, Field{Kind: FieldDeps, Label: T("requires"), Value: depNames(deps), Items: deps})

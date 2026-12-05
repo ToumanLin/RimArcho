@@ -56,6 +56,8 @@ export function initLibrary(u) {
   // A scan, or another process (the CLI, an agent), changes what is there.
   on("scan", () => { if (S.screen === "library") load(); });
   addEventListener("focus", () => { if (S.screen === "library") load(); });
+  // a translation pack's answer in the details (05 §5.8) changes its row and its original's
+  document.addEventListener("rules-changed", () => { if (S.screen === "library") load(true); });
   // a background task on the copies ended (16 §2.16): what is there changed
   document.addEventListener("task-ended", (e) => {
     if (S.screen !== "library") return;
@@ -168,9 +170,14 @@ const tagList = () => Promise.resolve().then(() => api.TagList()).then((t) => { 
 function flatten() {
   const keep = L.flat[L.cur] && rowKey(L.flat[L.cur]);
   const out = [];
+  // a translation pack right after its original (or the original's other packs) hangs
+  // under it with the copies' └ (05 §5.8); the server puts it there (app.packsUnder)
+  let above = null;
   const push = (r, gk) => {
-    if (r.single) { out.push({ t: "inst", r, i: r.insts[0], lone: true, gk }); return; }
-    out.push({ t: "lin", r, gk });
+    const under = !!r.packOf && gk == null && !!above && (above.id === r.packOf || above.packOf === r.packOf);
+    above = r;
+    if (r.single) { out.push({ t: "inst", r, i: r.insts[0], lone: true, gk, under }); return; }
+    out.push({ t: "lin", r, gk, under });
     if (L.open.has(r.id) || r.insts.length < r.copies) for (const i of r.insts) out.push({ t: "inst", r, i, gk });
   };
   if (L.view === "tags") {
@@ -412,7 +419,7 @@ function useDots(cell, n, words) {
 
 function rowEl(x, k) {
   if (x.t === "grp") return groupEl(x, k);
-  const r = el("div", "lib-row " + x.t + (x.lone ? " lone" : "") + (x.gk != null ? " in" : "") + (k === L.cur ? " cur" : ""));
+  const r = el("div", "lib-row " + x.t + (x.lone ? " lone" : "") + (x.gk != null ? " in" : "") + (x.under ? " pack-under" : "") + (x.r.packMaybe ? " pack-maybe" : "") + (k === L.cur ? " cur" : ""));
   r.id = "library-row-" + encodeURIComponent(rowKey(x));
   r.setAttribute("aria-level", String((x.t === "lin" || x.lone ? 1 : 2) + (x.gk != null ? 1 : 0)));
   r.style.top = HEAD + k * ROW + "px";
@@ -506,6 +513,11 @@ function nameCell(x, k) {
   const left = el("span", "c name");
   left.append(el("span", "m"));
   paintLibMark(left.firstChild, k);
+  if (x.under) {
+    const branch = el("span", "tree", "└");
+    branch.setAttribute("aria-hidden", "true");
+    left.append(branch);
+  }
   if (x.t === "lin") {
     const c = el("span", "chev" + (L.open.has(x.r.id) || x.r.insts.length < x.r.copies ? " down" : ""));
     c.innerHTML = icon.chev;

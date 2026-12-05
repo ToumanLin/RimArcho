@@ -552,5 +552,7 @@
   "all": "전체",
   "bar colours": "막대 색상",
   "in order": "순서대로",
-  "by Mod": "Mod별"
+  "by Mod": "Mod별",
+  "translation of %s": "%s 번역",
+  "maybe a translation of %s": "%s 번역일 수도 있음"
 }

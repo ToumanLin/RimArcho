@@ -831,6 +831,19 @@ func (m *model) libraryLines(n int) []string {
 	return out
 }
 
+// packTree is "└ " for a translation pack whose row comes right after its original's
+// Lineage, or after another pack of it (16 §2.9, 05 §5.8); "" otherwise.
+func (l *libState) packTree(ri int) string {
+	r := l.page.Rows[ri]
+	if r.PackOf == "" || ri == 0 {
+		return ""
+	}
+	if prev := l.page.Rows[ri-1]; prev.ID == r.PackOf || prev.PackOf == r.PackOf {
+		return "└ "
+	}
+	return ""
+}
+
 // libRowLine: a Lineage (its copies' count, open or not) or a copy (└ its folder); then
 // the default columns: size, state, source, used in (16 §2.9).
 func (m *model) libRowLine(i, w, right int) string {
@@ -847,7 +860,7 @@ func (m *model) libRowLine(i, w, right int) string {
 	switch {
 	case x.lone:
 		cells = r.Insts[0].LibCells
-		name = "  " + r.Name
+		name = "  " + l.packTree(x.row) + r.Name
 		if r.New {
 			dim = T("new")
 			name += "  " + dim
@@ -861,7 +874,7 @@ func (m *model) libRowLine(i, w, right int) string {
 		if r.New {
 			dim = T("new") + "  " + dim
 		}
-		name = chev + r.Name + "  " + dim
+		name = chev + l.packTree(x.row) + r.Name + "  " + dim
 	default:
 		in := r.Insts[x.inst]
 		cells = in.LibCells

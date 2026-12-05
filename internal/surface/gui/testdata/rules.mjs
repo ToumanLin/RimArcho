@@ -16,7 +16,7 @@ test("enter twice in the rule form saves the rule once", async () => {
     "./state.js": { $: (s, root) => s === ".rulesarea" ? area : (root || area).querySelector(s), el: (t, c, x) => new Element(t, c, x), api, T: s => s, errText: String, say() {} },
     "./icons.js": { icon: {} },
     "./screens.js": { seg: () => new Element("div") },
-  }, { document: { activeElement: null }, requestAnimationFrame: () => {}, setTimeout, clearTimeout });
+  }, { document: { activeElement: null, addEventListener() {} }, requestAnimationFrame: () => {}, setTimeout, clearTimeout });
   rules.initRules({ reload() {} });
   await rules.refreshRules();
   rules.startRule({ id: "mod-a", name: "Mod A" }); await flush();

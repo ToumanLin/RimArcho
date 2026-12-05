@@ -552,5 +552,7 @@
   "all": "すべて",
   "bar colours": "バーの色",
   "in order": "順番どおり",
-  "by Mod": "Mod 別"
+  "by Mod": "Mod 別",
+  "translation of %s": "%s の翻訳",
+  "maybe a translation of %s": "%s の翻訳かもしれない"
 }

@@ -76,6 +76,11 @@ type Item struct {
 	Cat    string `json:"cat,omitempty"`
 	CatSet bool   `json:"catSet,omitempty"`
 
+	// Pack marks a translation pack's row (05 §5.8, 16 §2.5); Lang is its lang: value (own,
+	// pack, none; "" for a pack itself or a Mod with nothing to translate).
+	Pack *PackMark `json:"pack,omitempty"`
+	Lang string    `json:"-"`
+
 	Lower string `json:"-"` // sort key
 	// New: a scan first found the Mod within app.NewFor, after the game's first scan
 	// (16 §2.5); added are its added: values.
@@ -205,6 +210,7 @@ func BuildBoard(a *app.App) (*Board, error) {
 			}
 		}
 	}
+	markPacks(a, b)
 	sortDisabled(st, b.Cols[Inactive], added, a.Store.Meta(DisabledSortKey))
 	if c, err := a.Store.TagColors(); err == nil && len(c) > 0 {
 		b.TagColors = c

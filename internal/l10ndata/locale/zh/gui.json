@@ -552,5 +552,7 @@
   "all": "全部",
   "bar colours": "进度条颜色",
   "in order": "按顺序",
-  "by Mod": "按 Mod"
+  "by Mod": "按 Mod",
+  "translation of %s": "%s 的翻译",
+  "maybe a translation of %s": "可能是 %s 的翻译"
 }

@@ -108,6 +108,14 @@ The order decides something only when two Mods' patches act on the same node: th
 - **Not reported** (not stored): a patch that selects a node only another Mod's patch creates, and works because it loads later. When it loads earlier it fails, and `patch.no-match` reports it with the reason `target-later` (05 §4.4).
 - **Harmony patches** are not used: two Mods patching the same method imply no order between them (`harmony.shared-target`, 05 §4.3).
 
+### 1.7 Translation packs: after their Mod, silently
+
+A translation pack (05 §5.8: a sure pack, or the player's `translates` rule) goes right after the last of the Mods it translates and links, as if it had `loadAfter` on each and `attach` to the last (`Input.Translations`, edge kind `translation`). The game merges every Mod's `Languages` whatever the order, and for a key two Mods translate the later one wins, so a pack after its Mod overrides the Mod's own text in that language: what the player who installs a pack wants.
+
+- **Weakest edge**: added after every other constraint, and left out when it would close a cycle, so it never moves a Mod against a declaration, rule or community rule.
+- **Never reported**: a translation edge is never `order.violated`, and neither is a pack's own declared `loadAfter` or dependency on a Mod it translates; the sort preview names it only as a move.
+- **Ignore**: `ignore translation:<#pack>` (§2.2) says the Mod is no pack, which also drops the edges. A maybe pack (05 §5.8) gets no edge until the player says yes.
+
 ## 2. Rules and community data
 
 ### 2.1 User rules
@@ -120,13 +128,14 @@ User rules are global and belong to Lineages, shared by all games and plans (03 
 | `before A B` | A before B |
 | `incompatible A B` | Cannot enable A and B together (finding analysis only, not sorting) |
 | `attach A B` | A immediately after B (translations, patches) |
+| `translates A B` | A is a translation pack for B (05 §5.8): a maybe pack confirmed, or a pack pointed at a Mod; sorts like a found pack (§1.7) |
 | `top A` / `bottom A` | A as early/late as constraints permit (§1.5; preference, not constraint) |
 | `replaces A B` | A stands in for package B: a Mod requiring B counts the dependency as met while A is enabled and B is not, and loads after A (§1.1 stand-ins). B is `pkg:<id>`, which need not be installed, or a Mod reference, whose packageId is stored (`target`); A is a Lineage. Refused when A is B's package itself. Not a sorting rule otherwise. Can it run offers it on a missing dependency (16 §5) |
 | `ignore <constraint ref>` | Suppress a declaration, community rule or built-in official order |
 
 | Command | Description |
 | --- | --- |
-| `archo rule add after\|before\|incompatible\|attach <A> <B> [--note <text>]` | References resolve to Lineages; reject same-Lineage pair |
+| `archo rule add after\|before\|incompatible\|attach\|translates <A> <B> [--note <text>]` | References resolve to Lineages; reject same-Lineage pair |
 | `archo rule add replaces <A> <B\|pkg:id> [--note <text>]` | A resolves to a Lineage; B to a packageId |
 | `archo rule add top\|bottom <A> [--note <text>]` | One reference |
 | `archo rule add ignore <constraint ref> [--note <text>]` | Use constraint syntax printed by `archo sort` |
@@ -146,6 +155,7 @@ User rules are global and belong to Lineages, shared by all games and plans (03 
 | `official:<#instance>` | Built-in official-order constraint on this Mod | `official:<Lineage>` |
 | `community:<pkg>:<field>:<pkg>` | Community rule, field `loadafter` or `loadbefore` | Same |
 | `community:<pkg>:loadtop`, `community:<pkg>:loadbottom` | Mod's community top/bottom tier (§1.5) | Extra trailing `:` |
+| `translation:<#instance>` | Not a constraint: this Mod is not a translation pack (05 §5.8), which drops its translation edges (§1.7) | `translation:<Lineage>` |
 | `contested:<#a>:<#b>` | Not a constraint: hides the same-patch-target notes of one pair (§1.6) | `contested:<Lineage>:<Lineage>`, the two sorted |
 
 The printed form names the Lineage's primary Instance; the stored form names the Lineage, so a suppression survives changes of copy or package ID. Printed references work unchanged in `rule add ignore` (`TestPrintedIgnoreRefsRoundTrip`).

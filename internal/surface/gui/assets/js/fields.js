@@ -211,6 +211,8 @@ export function runFieldAction(a, f, acts = {}) {
   if (a.act === "settings") return document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: f.target }));
   // another manager's link into the game: open where it is and say whose (16 §2.9)
   if (a.act === "linked") return api.ShowLink(f.target).then((t) => say("", t), (e) => say("fail", errText(e)));
+  // a translation pack's answers (05 §5.8): user rules, remembered; rules.js does them
+  if (a.act.startsWith("pack-")) return document.dispatchEvent(new CustomEvent("pack-answer", { detail: { act: a.act, target: f.target, arg: a.arg } }));
   if (acts[a.act]) return acts[a.act](f);
 }
 

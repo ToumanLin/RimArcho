@@ -552,5 +552,7 @@
   "all": "все",
   "bar colours": "цвета полос",
   "in order": "по порядку",
-  "by Mod": "по модам"
+  "by Mod": "по модам",
+  "translation of %s": "перевод %s",
+  "maybe a translation of %s": "возможно, перевод %s"
 }
