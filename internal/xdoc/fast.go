@@ -1045,25 +1045,33 @@ func (e *feval) childrenOf(fp *fpath, i int, st *fstep, p int32, sk *sink) bool 
 	return true
 }
 
-// descendants runs a `//` step: every node below n, in document order.
+// descendants runs a `//` step: every node below n, in document order. Below the indexed
+// root it passes over a Def whose subtree holds no element of the step's name (MayHold).
 func (e *feval) descendants(fp *fpath, i int, st *fstep, n int32, sk *sink) bool {
 	d := e.d
 	if st.byParent && !e.childrenOf(fp, i, st, n, sk) {
 		return false
 	}
+	ix := d.ix
+	if st.test != ntName || st.id < 0 {
+		ix = nil
+	}
 	c := d.at(n).first
 	for c != None {
 		e.tick()
-		if st.byParent {
-			if !e.childrenOf(fp, i, st, c, sk) {
+		// a Def with nothing of the name in its subtree: on to its next sibling
+		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) {
+			if st.byParent {
+				if !e.childrenOf(fp, i, st, c, sk) {
+					return false
+				}
+			} else if e.match(st, c) && e.preds(st, c) && !e.walk(fp, i+1, c, sk) {
 				return false
 			}
-		} else if e.match(st, c) && e.preds(st, c) && !e.walk(fp, i+1, c, sk) {
-			return false
-		}
-		if f := d.at(c).first; f != None {
-			c = f
-			continue
+			if f := d.at(c).first; f != None {
+				c = f
+				continue
+			}
 		}
 		for {
 			if nx := d.at(c).next; nx != None {

@@ -425,3 +425,83 @@ func TestTextIs(t *testing.T) {
 		}
 	}
 }
+
+// TestFastNamesFollowChanges: `//name` passes over Defs whose subtree holds no such element
+// (Index.MayHold), and stays right as elements of the name come and go deep inside Defs,
+// move between Defs, change while detached, and arrive in copies.
+func TestFastNamesFollowChanges(t *testing.T) {
+	exprs := []string{`//rare`, `Defs//rare`, `//rare/..`, `//comps/li`, `//li[rare]`, `//rare[count(*) = 0]`, `//li[count(x) = 0]`, `//ThingDef`,
+		`//defName`, `//x`, `/Defs/ThingDef//rare`, `//*[self::rare]`, `//NoSuch`}
+	r := rand.New(rand.NewSource(5))
+	d := fastDoc(t, true)
+	var loose []int32 // detached subtrees
+	inner := func() int32 {
+		// a random element inside a random Def
+		tops := d.Children(d.DocElement())
+		n := tops[r.Intn(len(tops))]
+		for r.Intn(3) != 0 {
+			cs := d.Children(n)
+			if len(cs) == 0 {
+				break
+			}
+			n = cs[r.Intn(len(cs))]
+		}
+		return n
+	}
+	for step := 0; step < 800; step++ {
+		var what string
+		switch r.Intn(8) {
+		case 0:
+			n := inner()
+			e := d.NewElement([]string{"rare", "li", "x", "comps"}[r.Intn(4)])
+			if r.Intn(2) == 0 {
+				d.AppendChild(e, d.NewElement("rare"))
+			}
+			d.AppendChild(n, e)
+			what = "add inside"
+		case 1:
+			if n := inner(); d.at(n).parent != d.DocElement() {
+				d.Detach(n)
+				loose = append(loose, n)
+			}
+			what = "detach inside"
+		case 2:
+			if len(loose) > 0 {
+				l := loose[len(loose)-1]
+				loose = loose[:len(loose)-1]
+				if r.Intn(2) == 0 {
+					d.AppendChild(l, d.NewElement("rare")) // changed while detached
+				}
+				d.AppendChild(inner(), l)
+			}
+			what = "attach a detached subtree"
+		case 3:
+			d.AppendChild(inner(), d.Clone(d, inner()))
+			what = "copy inside"
+		case 4:
+			if len(loose) > 0 {
+				if r.Intn(2) == 0 {
+					d.AppendChild(loose[0], d.NewElement("rare")) // changed while detached
+				}
+				d.AppendChild(d.DocElement(), loose[0])
+				loose = loose[1:]
+			}
+			what = "a detached subtree as a Def"
+		case 5:
+			if tops := d.Children(d.DocElement()); len(tops) > 6 {
+				n := tops[r.Intn(len(tops))]
+				d.Detach(n)
+				loose = append([]int32{n}, loose...)
+			}
+			what = "detach a Def, keep it"
+		default:
+			what = mutate(d, r, r.Intn(12))
+		}
+		for _, x := range exprs {
+			sameAsEngine(t, d, x, fmt.Sprintf("step %d (%s): ", step, what))
+		}
+		if t.Failed() {
+			return
+		}
+	}
+}

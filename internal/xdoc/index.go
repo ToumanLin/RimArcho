@@ -30,6 +30,11 @@ type Index struct {
 	queued  map[int32]struct{}
 	pending []int32
 
+	// names: for a child of root, a set of bits (name id mod 64) holding the bit of every
+	// element name in its subtree, itself included; built on first use, dropped when
+	// anything below the child changes (MayHold)
+	names map[int32]uint64
+
 	gen uint64
 
 	// Builds counts whole passes over the root's children; Hits counts keyed lookups.
@@ -60,6 +65,11 @@ func (ix *Index) touch(p, n, attr int32) {
 		return
 	}
 	d := ix.d
+	if attr < 0 {
+		if p == ix.root {
+			delete(ix.names, n)
+		}
+	}
 	if attr >= 0 {
 		if p == ix.root && attr == ix.nameID {
 			ix.unkey(n)
@@ -87,6 +97,7 @@ func (ix *Index) touch(p, n, attr int32) {
 		}
 		below, top = top, pp
 	}
+	delete(ix.names, top)
 	if bn := d.at(below); bn.kind == KindElement && bn.name == ix.defNameID {
 		ix.unkey(top)
 	}
@@ -162,6 +173,7 @@ func (ix *Index) build() {
 	ix.byType = map[int32][]int32{}
 	ix.queued = map[int32]struct{}{}
 	ix.pending = ix.pending[:0]
+	ix.names = map[int32]uint64{}
 	var o int64
 	for t := d.at(ix.root).first; t != None; t = d.at(t).next {
 		o += ordGap
@@ -301,6 +313,38 @@ func (ix *Index) ByName(v string) []int32 {
 }
 
 // OfType returns the root's element children named by id, in document order (shared).
+// MayHold reports whether the subtree of t, a child of the root, may hold an element named
+// id; false means it holds none (#34: a `//ResearchProjectDef[…]` walked all 5.5 million
+// nodes of a large list, 0.1–0.2 s for each such patch operation, to find nodes that are
+// below a few Defs).
+func (ix *Index) MayHold(t, id int32) bool {
+	if !ix.built {
+		ix.build() // from here on touch keeps the sets current
+	}
+	set, ok := ix.names[t]
+	if !ok {
+		set = ix.nameSet(t)
+		ix.names[t] = set
+	}
+	return set&nameBit(id) != 0
+}
+
+func nameBit(id int32) uint64 { return 1 << (uint32(id) & 63) }
+
+func (ix *Index) nameSet(t int32) uint64 {
+	d := ix.d
+	var set uint64
+	if tn := d.at(t); tn.kind == KindElement {
+		set = nameBit(tn.name)
+	}
+	for c := d.at(t).first; c != None; c = d.at(c).next {
+		if d.at(c).kind == KindElement {
+			set |= ix.nameSet(c)
+		}
+	}
+	return set
+}
+
 func (ix *Index) OfType(id int32) []int32 {
 	ix.sync()
 	return ix.byType[id]
