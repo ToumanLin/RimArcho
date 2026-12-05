@@ -47,6 +47,7 @@ const (
 	RuleKnownBad    = "known-bad"     // app: the known-bad list
 	RuleCopy        = "modified-copy" // app: a near copy of another Mod's DLL with more capabilities
 	RuleChain       = "blockchain"    // a public blockchain API and the network: a way to hide a server's address
+	RuleMemoryRun   = "memory-run"    // native code placed in memory and called by pointer: a program that is never a file
 	// RuleNetwork is no rule: app's worth-knowing item for a Mod whose code uses the network
 	// (Report.Net), never counted and never a warning
 	RuleNetwork = "network"
@@ -99,7 +100,8 @@ func (x *rater) add(rule string, lv Level, claim, file string, bits Bit, ev ...s
 		h = &Hit{Rule: rule, Level: lv, Claim: claim}
 		x.hits[rule] = h
 	} else if lv.rank() > h.Level.rank() {
-		h.Level, h.Claim = lv, claim
+		// the evidence of the higher level comes first
+		h.Level, h.Claim, h.Evidence = lv, claim, nil
 	}
 	h.Bits |= bits
 	if file != "" && !contains(h.Files, file) {
@@ -256,6 +258,14 @@ func (x *rater) root(file string, root Root) {
 		// what it does with the file goes through code whose name the scan cannot read
 		x.add(RuleDownloadRun, Medium, "can download files and call code it names at run time", file, b, via(root)...)
 	}
+	// A hand-made loader (memory-run): native code placed in memory and called through a pointer,
+	// with what it maps decrypted, decoded or downloaded first: a program the Mod hides, never a
+	// file the game, Windows or antivirus sees (the re-uploads of 2026-12-06: an encrypted
+	// resource mapped as a Windows DLL at game start). Memory placed and called by pointer alone
+	// is information: MonoMod inside Harmony 2.3+ does it (mprotect and calli) to patch methods.
+	if has(MapNative) && has(CallPtr) && has(Decrypt|Base64|Download|LoadBytes) {
+		x.add(RuleMemoryRun, High, "can decrypt a program it carries and run it from memory, where it is never a file", file, b, via(root)...)
+	}
 	if has(SChain) && has(Net|Upload) {
 		x.add(RuleChain, Medium, "can look up an address stored on a blockchain: a way to hide where a program downloads from", file, b, via(root)...)
 	}
@@ -326,6 +336,10 @@ func (x *rater) dll(file string, d *DLL) {
 	// or files, or called or started by names computed at run time.
 	if start := d.Bits&netRun | d.ByName&Process; d.Bits&Net != 0 && start != 0 {
 		x.add(RuleDownloadRun, Medium, "uses the network and can load code or start programs it names at run time", file, Net|start, append(ev(Net)[:min(1, len(ev(Net)))], ev(start)...)...)
+	}
+	// The pieces of a memory-run loader in one DLL on any call path, with a cipher.
+	if d.Bits&(MapNative|CallPtr|Decrypt) == MapNative|CallPtr|Decrypt {
+		x.add(RuleMemoryRun, Medium, "can decrypt data and place native code in memory to run it", file, MapNative|CallPtr|Decrypt, ev(MapNative|CallPtr|Decrypt)...)
 	}
 	if d.Incomp != "" {
 		x.r.incomplete(file + ": " + d.Incomp)

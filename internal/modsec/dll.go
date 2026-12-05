@@ -368,6 +368,9 @@ func (s *dllScan) calls(m *method, row uint32, ins []dotnet.Instr, ctx methodCtx
 	for i, in := range ins {
 		switch in.Op {
 		case 0x28, 0x6f, 0x73, 0xfe06, 0xfe07: // call, callvirt, newobj, ldftn, ldvirtftn
+		case 0x29: // calli: a call through a function pointer (C# delegate* unmanaged)
+			s.set(m, row, CallPtr, "calli (a call through a function pointer)")
+			continue
 		case 0x7b, 0x7c, 0x7d: // a struct state machine is started by setting its fields
 			if mem, ok := a.Member(uint32(in.Arg)); ok {
 				if t := a.TypeRow(mem.Owner); t != 0 && s.special[t] == stateMachine {

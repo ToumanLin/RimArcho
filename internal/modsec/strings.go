@@ -32,7 +32,7 @@ var classNames = map[string]Bit{
 	"autostart": SAutostart, "defender": SDefender, "shell": SShell, "webhook": SWebhook, "telegrambot": STelegramBot,
 	"paste": SPaste, "filehost": SFileHost, "tunnel": STunnel, "invite": SInvite, "chain": SChain,
 	"inject": Inject, "hook": Hook, "net": Net, "download": Download, "writefile": WriteFile, "process": Process,
-	"loadfile": LoadFile, "credentials": Credentials, "registry": Registry, "upload": Upload,
+	"loadfile": LoadFile, "credentials": Credentials, "registry": Registry, "upload": Upload, "mapnative": MapNative,
 }
 
 // nameRule is a name and the bits it gives.

@@ -115,6 +115,11 @@ native	process	ShellExecute
 native	process	WinExec
 native	process	CreateProcess
 native	loadfile	LoadLibrary
+native	mapnative	VirtualAlloc
+native	mapnative	VirtualProtect
+native	mapnative	NtAllocateVirtualMemory
+native	mapnative	NtProtectVirtualMemory
+native	mapnative	mprotect
 native	credentials	CryptUnprotectData
 native	registry	RegSetValue
 native	registry	RegCreateKey

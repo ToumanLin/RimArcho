@@ -190,3 +190,41 @@ func TestNetworkIsWorthKnowing(t *testing.T) {
 		t.Fatalf("problems:\n%s", out)
 	}
 }
+
+// 05 §5.7 "Modified copies": a re-upload of another installed Mod, with its packageId and DLLs
+// and one DLL added that runs a hidden program from memory (the re-uploads of 2026-12-06), is
+// memory-run high and a modified copy naming the original; a Mod that shares only one DLL with
+// it is not the original.
+func TestReuploadWithAddedDLL(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	e.AddWorkshop("4001", testkit.Mod{PackageID: "author.tweaks", Name: "Tweaks", Files: map[string]string{
+		"Assemblies/Tweaks.dll": secDLL(t, "SecCopybase"), "Assemblies/Helper.dll": secDLL(t, "SecBenign")}})
+	e.AddWorkshop("4002", testkit.Mod{PackageID: "other.mod", Name: "Other", Files: map[string]string{"Assemblies/Helper.dll": secDLL(t, "SecBenign"), "Assemblies/Own.dll": secDLL(t, "SecNoisy")}})
+	// (the real re-uploads kept the original's packageId; two in one folder, the game loads one)
+	e.AddWorkshop("4003", testkit.Mod{PackageID: "author.tweaksplus", Name: "Tweaks (re-upload)", Files: map[string]string{
+		"Assemblies/Tweaks.dll": secDLL(t, "SecCopybase"), "Assemblies/Helper.dll": secDLL(t, "SecBenign"), "Assemblies/Maple.dll": secDLL(t, "SecMemload")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
+	e.AddEnv(false)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.MustRun("scan")
+	e.MustRun("enable", "ws:4003")
+	got := secCodes(t, e)
+	run, copy := got["security.memory-run"], got["security.modified-copy"]
+	if run == nil || run.Severity != "error" {
+		t.Fatalf("memory-run %+v (all %v)", run, got)
+	}
+	if copy == nil || len(copy.Subjects) != 2 || !strings.Contains(copy.Claim, "Maple.dll") {
+		t.Fatalf("copy %+v", copy)
+	}
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	orig, err1 := st.Ix.ResolveOne("ws:4001")
+	other, err2 := st.Ix.ResolveOne("ws:4002")
+	if err1 != nil || err2 != nil || !strings.Contains(strings.Join(copy.Subjects, " "), orig.ID) || strings.Contains(strings.Join(copy.Subjects, " "), other.ID) {
+		t.Fatalf("copy subjects %v, want the original: %s %+v", copy.Subjects, copy.Claim, copy.Evidence)
+	}
+}

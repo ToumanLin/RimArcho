@@ -14,7 +14,7 @@ import (
 )
 
 // Version of the scan: reports written by another version are scanned again.
-const Version = 3
+const Version = 4
 
 // Limits of one Mod's scan; past one, the report says the analysis is incomplete.
 const (

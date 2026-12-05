@@ -34,6 +34,8 @@ func securityTitle(code, name string) string {
 		return Tf("%s is a changed copy of another mod", name)
 	case modsec.RuleChain:
 		return Tf("%s can look up a hidden address on a blockchain", name)
+	case modsec.RuleMemoryRun:
+		return Tf("%s can run a hidden program from memory", name)
 	}
 	return Tf("%s can do something harmful", name)
 }
