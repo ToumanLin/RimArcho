@@ -76,7 +76,8 @@ let editorCovered = false;
 export function syncPageAccessibility() {
   const screen = $("#screen"), board = $("#board");
   if (!screen || !board) return;
-  const covered = !screen.hidden;
+  // a list switch keeps the old lists on screen but out of reach (lists.js openEditor)
+  const covered = !screen.hidden || board.classList.contains("switching");
   // the looks view stands in the board's place (looks.js): covered and exposed with it
   const looks = $("#looks");
   if (covered && !editorCovered && (board.contains(document.activeElement) || looks?.contains(document.activeElement) || $("#planhead")?.contains(document.activeElement))) editorFocus = document.activeElement;

@@ -84,6 +84,15 @@ A check's "save" phase was 9–13.7 s in every automatic check of the player's o
 
 `localundo.mjs` (frontend suite) checks that the kept lists are used only while they match Go's stack.
 
+**Switching lists** (2026-12-05, same harness; three 485-Mod lists, the two added with `archo plan new --from current`; click on a list in the sidebar to the new list drawn, and to the page settled). The same player reported switching lists as sticky, a loading card flashing in and the page jumping. v1.1.9 and master measured alike, so no commit made it slower here either: the switch emptied the page at once for the read (`OpenPlan`, `Workspace` 30–100 ms, `BarFilter`, `Rules` in series) and faded the editor back in; the card itself shows only after 0.21 s, so it appeared on the first, cold switch (217 ms) and will on any home whose `Workspace` is slower (301 ms on the player copy above). Now the old lists stay, inert, until the new ones are drawn (16 §8.2) and the lists do not wait for `BarFilter`.
+
+| Sidebar list switch | before (master `73320f14`) | after |
+| --- | --- | --- |
+| page emptied for the read | at once, every switch | never |
+| new list drawn | 105–217 ms | 67–110 ms |
+| settled | 289–448 ms | 168–227 ms |
+| All lists › make current, page redrawn | 177–195 ms | 138–166 ms |
+
 **Cold check** (2026-11-28; same host and laptop and the same harness rules as "Patch simulation of large lists"; real Mods read in place, the fixture game holding the official Defs and Patches, the operating system's file cache warm). A player reported "sort, cold 52 s" from the slow-check card (16 §2.14) on 1.1.6 with a 1.7 list while the game ran: the automatic check that follows a list edit (a sort reorders the list, so its check is "cold": `list` changed, 16 §2.14), not the sort. The sort itself, in a fresh process, takes 0.1–0.3 s on every list below, the steps after it 0.03–0.11 s. An automatic check with a game running is two threads at low priority; 1.1.6 had a 300 MiB limit, master the limit by memory (1.5 GiB on both machines). "Cold": an empty store and Harmony fact cache (a first check, or the first after the cache is lost); "changed": the list checked before the sort. Check row phases in seconds (defs / patches / harmony / save), wall time from the start of `analyze.Run` to the end of saving:
 
 | List | 1.1.6 | master `d7b0aea2` (#34) | after |

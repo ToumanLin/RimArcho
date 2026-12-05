@@ -17,8 +17,15 @@ const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
 // The editor lives under the page overlay; old virtual rows must stay inert until its
 // new object is ready, including after a failed read (16 §8.2).
 export async function openEditor(load, replace = false, ready = () => {}) {
-  const read = beginPageRead(null, { replace, retry: () => openEditor(load, replace, ready) });
   const board = $("#board");
+  // Another list from the editor: the lists shown stay, inert, until the new ones are drawn,
+  // dimmed only when that takes longer than a placeholder's delay (style.css #board.switching).
+  // Emptying the page for the read flashed it on every switch (16 §8.2).
+  const swap = replace && !S.screen && !S.busy.env && !!board?.querySelector(".row") && !!$("#screen")?.hidden;
+  const read = beginPageRead(null, { replace: replace && !swap, keep: swap, retry: () => openEditor(load, replace, ready) });
+  const mine = swap ? ++switches : 0;
+  const reach = (on) => { for (const e of [board, $("#looks"), $("#planhead"), $("#reset")]) if (e) e.inert = !on; };
+  if (swap) { board.classList.add("switching"); reach(false); }
   if (pageLoading()) for (const k of [0, 1, 2]) {
     rowsEl(k)?.replaceChildren();
     pools[k].clear();
@@ -33,6 +40,7 @@ export async function openEditor(load, replace = false, ready = () => {}) {
       e.addEventListener("animationend", end);
     }
     read.finish();
+    board?.classList.remove("switching");
     $("#screen").replaceChildren();
     $("#screen").hidden = true;
     if (board) board.inert = false;
@@ -40,8 +48,15 @@ export async function openEditor(load, replace = false, ready = () => {}) {
     for (const e of [$("#planhead"), $("#reset")]) if (e) e.inert = false;
     ready();
     return true;
-  } catch (e) { read.fail(e); }
+  } catch (e) {
+    // the kept lists are no longer the list asked for: the error takes their place
+    if (swap && read.current()) { board.classList.remove("switching"); beginPageRead(null, { replace: true, retry: () => openEditor(load, replace, ready) }).fail(e); } else read.fail(e);
+  } finally {
+    // the latest switch only: an earlier one's end must not undo a later one's
+    if (swap && mine === switches && board.classList.contains("switching")) { board.classList.remove("switching"); reach(!!$("#screen")?.hidden); }
+  }
 }
+let switches = 0;
 
 // ---- building the views ----
 

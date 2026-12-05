@@ -62,3 +62,32 @@ test("a step made elsewhere, a refusal or lists drawn ahead of Go wait for Go", 
   u.read(hist(4, 1), false);
   assert.equal(u.state().exact, false);
 });
+
+// Switching lists (16 §8.2): the old lists stay on screen, out of reach, until the new ones
+// are drawn; the page is not emptied for the read.
+test("another list keeps the old lists, inert, until the new ones are drawn", async () => {
+  const { Element } = await import("./dom.mjs");
+  const board = new Element("div"), screen = new Element("div"), head = new Element("div");
+  board.querySelector = (s) => (s === ".row" ? {} : null);
+  screen.hidden = true; screen.replaceChildren = () => {};
+  const els = { "#board": board, "#screen": screen, "#planhead": head };
+  const S = { cols: [{ items: [] }, { items: [] }, { items: [] }], busy: {} };
+  const reads = [];
+  const lists = await loadModules("./lists.js", {
+    "./state.js": { S, key: (it) => it.id, cur: () => null, col: (k) => S.cols[k], $: (s) => els[s] || null, $$: () => [], el: (tag) => new Element(tag), factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./screens.js": { beginPageRead: (_, o) => { reads.push(o); return { current: () => true, finish() {}, fail() {} }; }, pageLoading: () => false },
+  });
+  let during;
+  const done = await lists.openEditor(async () => { during = { cls: board.classList.contains("switching"), inert: board.inert, head: head.inert }; return true; }, true);
+  assert.equal(done, true);
+  assert.deepEqual(reads.map((o) => [o.replace, o.keep]), [[false, true]], "no placeholder: the read keeps the page");
+  assert.deepEqual(during, { cls: true, inert: true, head: true });
+  assert.equal(board.classList.contains("switching"), false);
+  assert.equal(board.inert, false);
+  // from another page (the screen shown) the placeholder stays as before
+  screen.hidden = false; reads.length = 0;
+  await lists.openEditor(async () => true, true);
+  assert.deepEqual(reads.map((o) => [o.replace, o.keep]), [[true, false]]);
+});
