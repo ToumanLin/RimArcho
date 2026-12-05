@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/content"
@@ -364,19 +365,44 @@ func newRun(in *Input) (*run, []*Mod) {
 	return r, inactive
 }
 
-// resolveContent resolves every Mod's load folders and records its content state.
+// resolveContent resolves every Mod's load folders and records its content state. The
+// Mods are resolved on the workers (each reads its LoadFolders.xml and lists its folder,
+// a few thousand system calls on a large library, before anything else can start; #34),
+// then recorded in their order.
 func (r *run) resolveContent() {
 	r.folders = map[string][]string{}
 	r.requires = map[string]map[string][]string{}
 	r.skipped = map[string][]content.Skipped{}
 	t := &r.out.Stats.DefTimes
-	for _, m := range r.in.Mods {
-		res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
+	type resolved struct {
+		res         content.Resolved
+		key, defKey string
+	}
+	all := make([]resolved, len(r.in.Mods))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range max(1, r.in.Workers) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				m := r.in.Mods[i]
+				res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
+				all[i] = resolved{res, res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix()}
+			}
+		}()
+	}
+	for i := range r.in.Mods {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	for i, m := range r.in.Mods {
+		res := all[i].res
 		r.folders[m.Instance] = res.Folders
 		r.requires[m.Instance] = res.Requires
 		r.skipped[m.Instance] = res.Skipped
-		r.out.Content[m.Instance] = &ContentState{Key: res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(),
-			DefKey: res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix(), Folders: res.Folders}
+		r.out.Content[m.Instance] = &ContentState{Key: all[i].key, DefKey: all[i].defKey, Folders: res.Folders}
 		if m.Pos > 0 {
 			r.laps.lap(&t.Folders)
 			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)
