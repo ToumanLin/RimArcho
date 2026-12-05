@@ -408,7 +408,7 @@ func (s *sim) inactiveFolder(m *Mod, tg target, k *knowledge, g guard, deps map[
 	}
 	for _, c := range append([]*Mod{m}, s.intendedOwners(g, deps, k)...) {
 		for _, sk := range s.skippedOf[c.Instance] {
-			for _, a := range content.Assets(c.Dir, []string{sk.Folder}, "Defs") {
+			for _, a := range s.folderDefs(c, sk.Folder) {
 				b, err := s.readOnce(a.Path)
 				if err != nil || !bytes.Contains(b, needle) {
 					continue
@@ -488,6 +488,21 @@ func (s *sim) otherDefs(m *Mod) []content.Asset {
 	}
 	as := content.OtherXML(m.Dir, s.folders(m), "Defs")
 	s.otherXML[m.Instance] = as
+	return as
+}
+
+// folderDefs is content.Assets of one conditional folder's Defs, listed once per run
+// (inactiveFolder; #34).
+func (s *sim) folderDefs(m *Mod, folder string) []content.Asset {
+	k := [2]string{m.Instance, folder}
+	if as, ok := s.skippedXML[k]; ok {
+		return as
+	}
+	if s.skippedXML == nil {
+		s.skippedXML = map[[2]string][]content.Asset{}
+	}
+	as := content.Assets(m.Dir, []string{folder}, "Defs")
+	s.skippedXML[k] = as
 	return as
 }
 

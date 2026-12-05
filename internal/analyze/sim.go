@@ -94,6 +94,9 @@ type sim struct {
 	readBytes int
 	// otherXML: content.OtherXML of each instance, listed once per run (otherVersion; #34)
 	otherXML map[string][]content.Asset
+	// skippedXML: the Defs of an instance's conditional folder that does not load
+	// (folderDefs), listed once per run
+	skippedXML map[[2]string][]content.Asset
 	// allocs: the operations that allocated nodes, by allocFrom (creator; built once)
 	allocs []*topOp
 }

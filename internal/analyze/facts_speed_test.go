@@ -153,3 +153,27 @@ func TestOtherDefsListsOnce(t *testing.T) {
 		t.Fatalf("second call listed the folder again: %+v", again)
 	}
 }
+
+// folderDefs lists a conditional folder once per run: later failed targets reuse it.
+func TestFolderDefsListsOnce(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "Mods", "VE", "Defs", "A.xml")
+	if err := os.MkdirAll(filepath.Dir(f), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(f, []byte("<Defs/>"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m := &Mod{Instance: "a", Dir: dir}
+	s := &sim{}
+	folder := filepath.Join(dir, "Mods", "VE")
+	if first := s.folderDefs(m, folder); len(first) != 1 {
+		t.Fatalf("folderDefs = %+v", first)
+	}
+	if err := os.RemoveAll(filepath.Join(dir, "Mods")); err != nil {
+		t.Fatal(err)
+	}
+	if again := s.folderDefs(m, folder); len(again) != 1 {
+		t.Fatalf("second call listed the folder again: %+v", again)
+	}
+}

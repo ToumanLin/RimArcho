@@ -38,7 +38,9 @@ func (s *Store) ContentKeys() (map[string]string, error) {
 	return out, rows.Err()
 }
 
-// CachedDefs returns an instance's Def facts if they were built for key.
+// CachedDefs returns an instance's Def facts if they were built for key, without their
+// Content: the analysis reads them only for disabled Mods, to say who defines a target,
+// and decoding every cached Def's content fields was a fifth of the lookups (#34).
 func (s *Store) CachedDefs(instanceID, key string) ([]analyze.DefFact, bool) {
 	// The analysis reads every inactive mod's set once: its list comes with the set, not
 	// through the cache (setfiles.go). Keep the set and its rows in one snapshot.
@@ -49,17 +51,26 @@ func (s *Store) CachedDefs(instanceID, key string) ([]analyze.DefFact, bool) {
 	defer tx.Rollback()
 	var id int64
 	var data string
-	// A set a version view uses, or the one kept from the Mod's previous load folders
-	// (previousFolders); never one being written or deleted.
-	if err := tx.QueryRow(`SELECT id, files FROM fact_set WHERE instance_id=? AND kind='def' AND content_key=?
-		AND (EXISTS(SELECT 1 FROM content_state WHERE def_set_id=fact_set.id) OR `+previousFolders+`)`, instanceID, key).Scan(&id, &data); err != nil {
+	if err := tx.QueryRow(`SELECT id, files FROM fact_set WHERE instance_id=? AND kind='def' AND content_key=?`, instanceID, key).Scan(&id, &data); err != nil {
 		return nil, false
+	}
+	// A set a version view uses, or the one kept from the Mod's previous load folders
+	// (previousFolders); never one being written or deleted. The second is asked only
+	// when the first is not so: it costs more.
+	var usable bool
+	if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM content_state WHERE def_set_id=?1)`, id).Scan(&usable); err != nil {
+		return nil, false
+	}
+	if !usable {
+		if err := tx.QueryRow(`SELECT EXISTS(SELECT 1 FROM fact_set WHERE id=?1 AND `+previousFolders+`)`, id).Scan(&usable); err != nil || !usable {
+			return nil, false
+		}
 	}
 	files, err := decodeFiles(id, data)
 	if err != nil {
 		return nil, false
 	}
-	rows, err := tx.Query(`SELECT ? AS instance_id,`+defFields+` FROM def_fact f WHERE f.set_id=? ORDER BY f.rowid`, instanceID, id)
+	rows, err := tx.Query(`SELECT ? AS instance_id,`+defFieldsNoContent+` FROM def_fact f WHERE f.set_id=? ORDER BY f.rowid`, instanceID, id)
 	if err != nil {
 		return nil, false
 	}
@@ -70,6 +81,9 @@ func (s *Store) CachedDefs(instanceID, key string) ([]analyze.DefFact, bool) {
 // defFields: file_ix indexes the set's file list (05 §3); scanDefs turns it into the path.
 const defFields = `f.set_id, f.def_type, f.def_name, f.name, f.parent, f.abstract, f.file_ix, f.line, f.may_require, f.may_require_any, f.content_fields`
 const defCols = `c.instance_id, ` + defFields
+
+// defFieldsNoContent is defFields with no content fields (CachedDefs).
+const defFieldsNoContent = `f.set_id, f.def_type, f.def_name, f.name, f.parent, f.abstract, f.file_ix, f.line, f.may_require, f.may_require_any, '' AS content_fields`
 const defView = ` FROM def_fact f JOIN content_state c ON c.def_set_id=f.set_id `
 
 // defByName is defView for lookups by name: CROSS JOIN keeps the name index as the outer
