@@ -113,9 +113,21 @@ type Input struct {
 	opens chan struct{}
 }
 
+// FactKey is the key of the instance's Def fact set (DefKey, else Key).
+func (c *ContentState) FactKey() string {
+	if c.DefKey != "" {
+		return c.DefKey
+	}
+	return c.Key
+}
+
 // ContentState is the effective content of one instance.
 type ContentState struct {
-	Key         string
+	Key string
+	// DefKey names the Def fact set: Key without the folders only a condition loads that
+	// hold no facts (content.Resolved.DefKey; "" is Key). Key stays the version view's key,
+	// which decides whether a disabled Mod keeps its DLL view (05 §1 "Cache key").
+	DefKey      string
 	AssemblyKey string // snapshot, effective DLL files, analyzer and skip policy
 	Folders     []string
 	DefFiles    int
@@ -363,7 +375,8 @@ func (r *run) resolveContent() {
 		r.folders[m.Instance] = res.Folders
 		r.requires[m.Instance] = res.Requires
 		r.skipped[m.Instance] = res.Skipped
-		r.out.Content[m.Instance] = &ContentState{Key: res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix(), Folders: res.Folders}
+		r.out.Content[m.Instance] = &ContentState{Key: res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(),
+			DefKey: res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix(), Folders: res.Folders}
 		if m.Pos > 0 {
 			r.laps.lap(&t.Folders)
 			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)

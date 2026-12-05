@@ -40,6 +40,7 @@
  "Content": {
   "p": {
    "Key": "(varies with file times)",
+   "DefKey": "(varies with file times)",
    "AssemblyKey": "70|dll497bd37880cf5cd58b02a7157535104a616149803388cef4436c65e11b50f277|a12",
    "Folders": [
     "<root>/p"
@@ -53,6 +54,7 @@
   },
   "q": {
    "Key": "(varies with file times)",
+   "DefKey": "(varies with file times)",
    "AssemblyKey": "",
    "Folders": [
     "<root>/q"
@@ -63,6 +65,7 @@
   },
   "r": {
    "Key": "(varies with file times)",
+   "DefKey": "(varies with file times)",
    "AssemblyKey": "",
    "Folders": [
     "<root>/r"

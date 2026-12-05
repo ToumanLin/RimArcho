@@ -44,7 +44,7 @@ func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 		for _, m := range inactive {
 			if in.Cached != nil {
 				j.lookups++
-				if fs, ok := in.Cached(m.Instance, r.out.Content[m.Instance].Key); ok {
+				if fs, ok := in.Cached(m.Instance, r.out.Content[m.Instance].FactKey()); ok {
 					j.defs[m.Instance] = fs
 					j.cached++
 					continue
