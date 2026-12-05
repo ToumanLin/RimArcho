@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/fsscan"
 	"github.com/ToumanLin/RimArcho/internal/machine"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -122,6 +123,10 @@ func (a *App) AnalysisKey(st *LoadoutState, mm string) string {
 	all, pos := analysisMods(st)
 	h := sha256.New()
 	fmt.Fprintf(h, "v%d|c%d|p%d|%s\n", analyze.Version, analyze.DefContentVersion, analyze.PatchVersion, mm)
+	if mm == env.MajorMinor(st.Ix.Env.GameVersion) {
+		// the missing game API check binds against this build (05 §5.3)
+		fmt.Fprintf(h, "game %s a%d\n", st.Ix.Env.GameVersion, analyze.APICacheVersion)
+	}
 	for _, m := range all {
 		fmt.Fprintf(h, "%s %x %d\n", m.ID, m.SnapHash, pos[m.ID])
 	}
@@ -250,12 +255,23 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	if cache != nil {
 		in.Assemblies = cache
 	}
+	apis := a.apiCheckCache()
+	if in.MM == env.MajorMinor(st.Ix.Env.GameVersion) {
+		// the DLLs are bound against the installed game, so only for its own version
+		in.Managed = env.ManagedDir(st.Ix.Env.GameRoot)
+		if apis != nil {
+			in.APIs = apis
+		}
+	}
 	started := a.Now()
 	out, err := runAnalysis(in)
 	if err != nil {
 		return nil, err
 	}
 	cache.prune()
+	if apis != nil {
+		apis.c.prune()
+	}
 	run := lap()
 	if progress != nil {
 		progress("security: reading what the enabled mods can do")
@@ -289,7 +305,8 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	ph.Add("defs", out.Stats.DefsMs)
 	ph.Add("patches", out.Stats.PatchMs)
 	ph.Add("harmony", out.Stats.HarmonyMs)
-	if rest := run - out.Stats.DefsMs - out.Stats.PatchMs - out.Stats.HarmonyMs; rest > 0 {
+	ph.Add("api", out.Stats.APIMs)
+	if rest := run - out.Stats.DefsMs - out.Stats.PatchMs - out.Stats.HarmonyMs - out.Stats.APIMs; rest > 0 {
 		ph.Add("cache", rest)
 	}
 	in = analyze.Input{} // release the declarations before writing

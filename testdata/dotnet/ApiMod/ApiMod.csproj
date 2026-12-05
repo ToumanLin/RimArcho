@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>netstandard2.0</TargetFramework><AssemblyName>ApiMod</AssemblyName><Deterministic>true</Deterministic><Optimize>true</Optimize></PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Assembly-CSharp"><HintPath>$(OldDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="Facade"><HintPath>$(OldDir)/Facade.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="LibMod"><HintPath>$(OldDir)/LibMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BaseLib"><HintPath>$(OldDir)/BaseLib.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="SoftDep"><HintPath>$(OldDir)/SoftDep.dll</HintPath><Private>false</Private></Reference>
+  </ItemGroup>
+</Project>

@@ -157,15 +157,21 @@ func compressed(b []byte) (uint32, int) {
 	return 0, 0
 }
 
+// maxNesting bounds the enclosing types followed for a nested type's name: a crafted
+// NestedClass or TypeRef table can make a type enclose itself.
+const maxNesting = 32
+
 // typeDefName returns the full name of TypeDef row (1-based), nested types joined with '+'.
-func (a *Assembly) typeDefName(row uint32) string {
-	if row == 0 || int(row) > len(a.typeDefs) {
+func (a *Assembly) typeDefName(row uint32) string { return a.typeDefNameAt(row, 0) }
+
+func (a *Assembly) typeDefNameAt(row uint32, depth int) string {
+	if row == 0 || int(row) > len(a.typeDefs) || depth > maxNesting {
 		return "?"
 	}
 	t := a.typeDefs[row-1]
 	name := a.str(t.TypeName)
 	if enc, ok := a.nestedIn[row]; ok {
-		return a.typeDefName(enc) + "+" + name
+		return a.typeDefNameAt(enc, depth+1) + "+" + name
 	}
 	if ns := a.str(t.TypeNamespace); ns != "" {
 		return ns + "." + name
@@ -173,15 +179,17 @@ func (a *Assembly) typeDefName(row uint32) string {
 	return name
 }
 
-func (a *Assembly) typeRefName(row uint32) string {
-	if row == 0 || int(row) > len(a.typeRefs) {
+func (a *Assembly) typeRefName(row uint32) string { return a.typeRefNameAt(row, 0) }
+
+func (a *Assembly) typeRefNameAt(row uint32, depth int) string {
+	if row == 0 || int(row) > len(a.typeRefs) || depth > maxNesting {
 		return "?"
 	}
 	t := a.typeRefs[row-1]
 	name := a.str(t.TypeName)
 	// ResolutionScope tag 3 = TypeRef → nested type reference.
 	if t.ResolutionScope&3 == 3 {
-		return a.typeRefName(t.ResolutionScope>>2) + "+" + name
+		return a.typeRefNameAt(t.ResolutionScope>>2, depth+1) + "+" + name
 	}
 	if ns := a.str(t.TypeNamespace); ns != "" {
 		return ns + "." + name
