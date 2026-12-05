@@ -344,6 +344,7 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 | Community data: sort rules, Steam database, replacements | `raw.githubusercontent.com` | nothing of yours | `data.rules.url`, `data.steamdb.url`, `data.replacements.url` set to a local file |
 | Archo Monitor update | `api.steampowered.com`, then SteamCMD signed in anonymously | nothing of yours | — |
 | [Daily usage count](#daily-usage-count) (once a UTC day) | the feedback relay, `rimarcho-feedback.toumanlin.workers.dev` | a random ID made on your PC, RimArcho's version, window or TUI, Windows version or Linux, interface and system language, your games' versions | `usage.ping off` (Settings › About) |
+| [Shared Mod facts](#daily-usage-count), only if you turned them on (once a UTC day, at most 5) | the feedback relay | under the same random ID: a Workshop item's ID and the packageId it declares, where the community database lacks it; a translation pack's Workshop ID, the Mod's it translates and the language | `facts.share off` (off unless you turn it on) |
 | Replies to feedback you sent (at window start and on the Feedback page) | the feedback relay, `rimarcho-feedback.toumanlin.workers.dev` | the report's number and its reply token | `feedback.replies off` |
 
 **When you look at or do something:**
@@ -381,6 +382,12 @@ in the first-run guide (or on a one-time card) before anything is sent; the comm
   the relay holds under your ID (`archo usage held`), delete all of it at once (`archo usage forget`),
   or start over with a new ID (`archo usage reset-id`). With automatic checks off
   (`updates.auto off`) nothing is sent either.
+- **Shared Mod facts** are a separate choice, off until you turn them on (Settings › About, "share
+  public Mod facts"). They fill gaps in the community database for other players: which packageId
+  a Workshop item declares, and which Mod a translation pack translates. Only Workshop IDs,
+  packageIds and a language, at most 5 a day, under the same ID, so the relay learns which of these
+  items your copy has. They are kept 180 days and deleted with the rest by `archo usage forget`.
+  Before anything enters RimArcho's data, I check each fact against the Workshop myself.
 
 **How it connects.** Through the Windows proxy by default (`network.proxy`: `system`, `off` or a
 proxy URL). A GitHub request that fails is retried through public GitHub mirrors (`gh-proxy.com`,
