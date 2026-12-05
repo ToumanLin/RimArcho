@@ -38,6 +38,9 @@ type Resolved struct {
 	// Skipped are the picked tag's conditional folders that do not load with this list,
 	// with their conditions (for `folder-inactive`: a patch whose target is only there).
 	Skipped []Skipped
+	// Conditional: loaded folders that only a condition loads (no unconditional entry
+	// names them), for DefKey.
+	Conditional map[string]bool
 }
 
 // Skipped is a conditional LoadFolders folder that does not load: Needs are the packageIds
@@ -53,6 +56,36 @@ type Skipped struct {
 // resolved into Folders; it must not prevent sharing identical content across versions.
 func (r *Resolved) Key(snapHash []byte, _ string) string {
 	return FolderKey(snapHash, r.Folders)
+}
+
+// DefKey is Key over the folders that can hold facts: a folder only a condition loads and
+// that has no Defs, Assemblies or Lunar/Components folder (patches, textures, languages)
+// adds no Def or DLL fact, so the facts of the two lists it is in or out of are the same,
+// and so is this key (#34: a Mod with IfModActive patch folders got a new key, and was
+// read, written and deleted again, whenever a list change flipped one). has reports
+// whether a folder has one of those (HasFactFolders); nil keeps every folder.
+func (r *Resolved) DefKey(snapHash []byte, has func(dir string) bool) string {
+	if has == nil || len(r.Conditional) == 0 {
+		return FolderKey(snapHash, r.Folders)
+	}
+	kept := make([]string, 0, len(r.Folders))
+	for _, f := range r.Folders {
+		if !r.Conditional[f] || has(f) {
+			kept = append(kept, f)
+		}
+	}
+	return FolderKey(snapHash, kept)
+}
+
+// HasFactFolders reports whether dir has a Defs, Assemblies or Lunar/Components folder:
+// the folders the Def and DLL facts are read from (Assets, CodeFiles).
+func HasFactFolders(dir string) bool {
+	for _, sub := range []string{"Defs", "Assemblies", "Lunar/Components"} {
+		if fi, err := os.Stat(filepath.Join(dir, filepath.FromSlash(sub))); err == nil && fi.IsDir() {
+			return true
+		}
+	}
+	return false
 }
 
 // FolderKey preserves priority and duplicate entries: both affect resource enumeration.
@@ -88,6 +121,7 @@ func ResolveFS(root, loadFoldersXML, mm string, active Active, readDir func(stri
 		if pick, ok := lf[tag]; ok {
 			r.Tag = tag
 			var conds []string
+			plain := map[string]bool{}
 			for i := len(pick) - 1; i >= 0; i-- {
 				e := pick[i]
 				ok := shouldLoad(e, active)
@@ -105,6 +139,14 @@ func ResolveFS(root, loadFoldersXML, mm string, active Active, readDir func(stri
 				if ok {
 					f := filepath.Join(root, e.folder)
 					r.Folders = append(r.Folders, f)
+					if e.condText == "" {
+						plain[f] = true
+					} else {
+						if r.Conditional == nil {
+							r.Conditional = map[string]bool{}
+						}
+						r.Conditional[f] = true
+					}
 					if req := append(append([]string{}, e.anyOf...), e.allOf...); len(req) > 0 {
 						if r.Requires == nil {
 							r.Requires = map[string][]string{}
@@ -112,6 +154,9 @@ func ResolveFS(root, loadFoldersXML, mm string, active Active, readDir func(stri
 						r.Requires[f] = req
 					}
 				}
+			}
+			for f := range plain {
+				delete(r.Conditional, f)
 			}
 			sort.Strings(conds)
 			r.Conds = strings.Join(conds, ";")

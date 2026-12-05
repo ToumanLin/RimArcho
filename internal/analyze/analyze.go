@@ -363,7 +363,7 @@ func (r *run) resolveContent() {
 		r.folders[m.Instance] = res.Folders
 		r.requires[m.Instance] = res.Requires
 		r.skipped[m.Instance] = res.Skipped
-		r.out.Content[m.Instance] = &ContentState{Key: res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), Folders: res.Folders}
+		r.out.Content[m.Instance] = &ContentState{Key: res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix(), Folders: res.Folders}
 		if m.Pos > 0 {
 			r.laps.lap(&t.Folders)
 			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)

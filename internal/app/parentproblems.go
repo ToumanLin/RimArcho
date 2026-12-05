@@ -256,14 +256,15 @@ func (a *App) candidateFixes(st *LoadoutState, m *store.Mod, fx *parentFixes, ac
 // parentIndex compares a mod's stored Name facts with what it would load: current means
 // the analysis indexed its present content; sameWhenEnabled means enabling it changes no
 // load-folder condition. Both hold for a mod whose facts already answer "who defines this
-// Name", so a file search cannot find more there. No directory is enumerated.
+// Name", so a file search cannot find more there. No directory is enumerated (DefKey
+// only looks whether a folder only a condition loads has a Defs or Assemblies folder).
 func parentIndex(st *LoadoutState, mod *store.Mod, key string, isActive func(string) bool) (current, sameWhenEnabled bool, afterEnable func(string) bool) {
 	noDirs := func(string) ([]fs.DirEntry, error) { return nil, nil }
 	resolved := content.ResolveFS(st.Ix.ModDir(mod), mod.Decl().LoadFolders, st.GameMM(), isActive, noDirs)
 	afterEnable = func(pkg string) bool {
 		return dependencyPackage(pkg) == dependencyPackage(mod.PackageID) || isActive(pkg)
 	}
-	matches := key == resolved.Key(mod.SnapHash, st.GameMM())+analyze.DefKeySuffix()
+	matches := key == resolved.DefKey(mod.SnapHash, content.HasFactFolders)+analyze.DefKeySuffix()
 	// Without LoadFolders there are no plan-dependent directories. The snapshot guards
 	// the version-directory layout, which this fast path deliberately does not enumerate.
 	if mod.Decl().LoadFolders == "" {

@@ -68,7 +68,7 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 	// Checkpoint less often while saving: at the default (a checkpoint every ~4 MB of WAL)
 	// the save copied the same index pages back into the database again and again, about
 	// a third of its time on a large library (#34). The caller truncates the WAL after the
-	// save (App.analyze), which writes each page once.
+	// save (App.AnalyzeContext), which writes each page once.
 	if _, err := s.DB.ExecContext(ctx, `PRAGMA wal_autocheckpoint=`+saveCheckpointPages); err == nil {
 		defer s.DB.Exec(`PRAGMA wal_autocheckpoint=` + defaultCheckpointPages)
 	}
