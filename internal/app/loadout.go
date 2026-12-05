@@ -1255,9 +1255,18 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		return nil, err
 	}
 	// Broken links out of Mods/ first: the game would not start with them (09 §3).
-	cleared, err := a.clearBrokenLinks(st.Ix, dryRun)
+	// under the launch's row; a save's link rows stand alone, as applyLinksIn's
+	cleared, err := a.clearBrokenLinks(st.Ix, dryRun, func() *oplog.Handle {
+		if st.op == nil {
+			return nil
+		}
+		return st.op.h
+	})
 	if err != nil {
 		return nil, err
+	}
+	if cleared.changed() && st.op != nil {
+		st.op.wrote = true // Mods/ changed: a later error is a failure, not a refusal
 	}
 	if launch {
 		if err := cleared.refusal(); err != nil {

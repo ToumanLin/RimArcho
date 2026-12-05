@@ -191,7 +191,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	// Only an unfinished operation in RimArcho's own link record stops a run. A link whose
 	// target is gone is taken out of Mods/ first, ignored or not, as the game would not start
 	// with it (09 §3); the report lists it, and an unreadable one unless the player ignored it.
-	cleared, err := a.clearBrokenLinks(st.Ix, false)
+	cleared, err := a.clearBrokenLinks(st.Ix, false, nil) // a test run has no row of its own: rows stand alone
 	if err != nil {
 		return nil, err
 	}

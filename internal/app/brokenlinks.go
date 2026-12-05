@@ -28,18 +28,32 @@ type clearedLinks struct {
 	Recovery *GameLink
 }
 
+// changed: a link was removed or moved.
+func (c *clearedLinks) changed() bool {
+	for _, l := range c.Out {
+		if l.Action == "removed" || l.Action == "moved" {
+			return true
+		}
+	}
+	return false
+}
+
 // clearBrokenLinks takes every link in the game's Mods/ whose target is gone out of Mods/
 // before a save, launch, pack launch or test run (09 §3 "Broken links before a start").
 // RimWorld's ModLister throws DirectoryNotFoundException on such a link, ModsConfig never
 // initialises and the game stays on a black screen (1.6 and 1.7, the 1.1.9 VM round), so
-// an ignore of Can it run's links item does not keep one there. A link under RimArcho's
-// prefix (_Archo_, !ArchoPack_) is RimArcho's own, and is removed through the link ledger
-// (the operation-log row keeps its target); the player's own junction, whose ownership is
-// unproven, is not deleted but moved into MovedLinksDir, beside Mods/, so it can be put
-// back. Each change is an operation-log row. A dry run, or a write while the
-// game runs, only says what the start would do. A link that cannot be read stays, with a
-// warning.
-func (a *App) clearBrokenLinks(ix *Index, dryRun bool) (*clearedLinks, error) {
+// an ignore of Can it run's links item does not keep one there. A link RimArcho proves its
+// own (the link ledger, a known Instance or pack, or a pack link to a folder a newer
+// revision left out) is removed through the ledger, as a repair removes it; any other — a
+// prefixed link whose owner is not proven, the player's own junction — is never deleted but
+// moved into MovedLinksDir, beside Mods/, so it can be put back. Each change is an
+// operation-log row under parent() (the launch, asked for only when a link goes; nil or a
+// nil handle: a row of its own, as for a save), with the link's
+// kind and target, and RimArcho's own write is not an outside change (ownWrite, 04 §1.6).
+// A dry run, a write while the game runs, or an unfinished link operation in the ledger
+// (Recovery: the launch refuses; a save leaves the ledger to its repair) changes nothing
+// and says what the start will do. A link that cannot be read stays, with a warning.
+func (a *App) clearBrokenLinks(ix *Index, dryRun bool, parent func() *oplog.Handle) (*clearedLinks, error) {
 	out := &clearedLinks{}
 	mods := modsDir(ix)
 	if mods == "" || ix.Env == nil {
@@ -52,15 +66,10 @@ func (a *App) clearBrokenLinks(ix *Index, dryRun bool) (*clearedLinks, error) {
 	var unknown []Warning
 	var take []*GameLink
 	for _, l := range links {
-		if a.droppedPackLink(l) {
-			take = append(take, l) // the launch's own unused pack link: removed, unsaid
-			continue
-		}
-		switch l.Code {
-		case CodeLinkRecovery:
+		switch {
+		case l.Code == CodeLinkRecovery:
 			out.Recovery = l
-			return out, nil
-		case CodeLinkDangling:
+		case a.droppedPackLink(l), l.Code == CodeLinkDangling:
 			take = append(take, l)
 		default:
 			out.Out = append(out.Out, l)
@@ -72,13 +81,18 @@ func (a *App) clearBrokenLinks(ix *Index, dryRun bool) (*clearedLinks, error) {
 	if len(take) == 0 {
 		return out, nil
 	}
-	act := !dryRun && a.probe()(ix.Env.GameRoot) == nil
+	act := !dryRun && out.Recovery == nil && a.probe()(ix.Env.GameRoot) == nil
 	if act {
 		unlock, err := lockGameLinks(realOrAbs(mods))
 		if err != nil {
 			return nil, err
 		}
 		defer unlock()
+		names := make([]string, len(take))
+		for i, l := range take {
+			names[i] = filepath.Base(l.Path)
+		}
+		defer a.ownWrite(mods, names)() // RimArcho's own change, not an outside one (04 §1.6)
 	}
 	var said []Warning
 	for _, l := range take {
@@ -89,7 +103,11 @@ func (a *App) clearBrokenLinks(ix *Index, dryRun bool) (*clearedLinks, error) {
 			}
 			continue
 		}
-		if err := a.takeOutLink(ix, l); err != nil {
+		var h *oplog.Handle
+		if parent != nil {
+			h = parent()
+		}
+		if err := a.takeOutLink(ix, l, h); err != nil {
 			return nil, fmt.Errorf("taking the broken link %s out of Mods/ (the game would not start with it): %w", l.Path, err)
 		}
 		out.Out = append(out.Out, l)
@@ -160,35 +178,46 @@ func playerBrokenLinks(mods string) []*GameLink {
 	return out
 }
 
-// takeOutLink removes broken link l when it has RimArcho's prefix (through the ledger, as a
-// repair does), and otherwise moves it beside Mods/ (MovedLinksDir); one log row either way.
-func (a *App) takeOutLink(ix *Index, l *GameLink) error {
+// takeOutLink removes broken link l when RimArcho proves it its own (through the ledger, as
+// a repair does), and otherwise moves it beside Mods/ (MovedLinksDir); one log row either way.
+func (a *App) takeOutLink(ix *Index, l *GameLink, h *oplog.Handle) error {
 	if l.snapshot == nil {
 		return fmt.Errorf("the link was not read")
 	}
 	if err := verifyBrokenLink(l); err != nil {
 		return err
 	}
-	if name := filepath.Base(l.Path); managedLink(name) || packLink(name) {
+	if l.Owned || a.droppedPackLink(l) {
 		plan := &LinkRepairPlan{}
 		if err := a.removeRepairLink(plan, l); err != nil {
 			return err
 		}
 		l.Action = "removed"
-		a.logTakenOut(ix, l, "removed before the game started")
+		a.logTakenOut(ix, l, h, "removed before the game started")
 		return nil
 	}
 	dir := filepath.Join(filepath.Dir(l.Mods), MovedLinksDir)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	dest := filepath.Join(dir, freeName(dir, filepath.Base(l.Path)))
+	dest := movedName(dir, filepath.Base(l.Path))
 	if err := os.Rename(l.Path, dest); err != nil {
 		return err
 	}
 	l.Action, l.MovedTo = "moved", dest
-	a.logTakenOut(ix, l, "moved to "+dest+" before the game started; move it back once its target is there")
+	a.logTakenOut(ix, l, h, "moved to "+dest+" before the game started; move it back once its target is there")
 	return nil
+}
+
+// movedName is dir/name, or dir/name-2, -3… when that is taken (09 §3).
+func movedName(dir, name string) string {
+	p := filepath.Join(dir, name)
+	for i := 2; ; i++ {
+		if _, err := os.Lstat(p); os.IsNotExist(err) {
+			return p
+		}
+		p = filepath.Join(dir, fmt.Sprintf("%s-%d", name, i))
+	}
 }
 
 // verifyBrokenLink checks that l is still the dangling link that was read.
@@ -203,10 +232,12 @@ func verifyBrokenLink(l *GameLink) error {
 	return source.VerifyLink(l.snapshot)
 }
 
-func (a *App) logTakenOut(ix *Index, l *GameLink, what string) {
+// logTakenOut is one link.remove row: Subject the link's path, Target where it pointed
+// (what a link made again needs), Detail its kind, why and what was done.
+func (a *App) logTakenOut(ix *Index, l *GameLink, h *oplog.Handle, what string) {
 	if a.Ops == nil {
 		return
 	}
-	a.Ops.Add(oplog.Row{Op: oplog.LinkRemove, EnvID: ix.Env.ID, Subject: filepath.Base(l.Path), Target: l.Path,
-		Detail: "broken link (" + strings.TrimSpace(l.Reason) + "; target " + l.Target + "): the game would not start with it; " + what})
+	a.opAdd(h, oplog.Row{Op: oplog.LinkRemove, EnvID: ix.Env.ID, Subject: l.Path, Target: l.Target,
+		Detail: l.Kind + "; broken (" + strings.TrimSpace(l.Reason) + "): the game would not start with it; " + what})
 }

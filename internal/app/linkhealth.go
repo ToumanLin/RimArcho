@@ -468,7 +468,7 @@ func (a *App) CheckGameLinks(mods string) ([]*GameLink, error) {
 // link operation of RimArcho's own still refuses: going on would write links over a ledger
 // entry not yet recovered, and break RimArcho's record of its own links (09 §3).
 func (a *App) unhealthyLinkWarnings(ix *Index) ([]Warning, error) {
-	c, err := a.clearBrokenLinks(ix, true)
+	c, err := a.clearBrokenLinks(ix, true, nil)
 	if err != nil {
 		return nil, err
 	}
