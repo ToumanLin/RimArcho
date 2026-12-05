@@ -1,6 +1,7 @@
 package store_test
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -59,6 +60,15 @@ func TestPreviousFoldersSetKept(t *testing.T) {
 	fs, ok := reader.CachedDefs("mod", a)
 	if !ok || len(fs) != 1 || fs[0].DefName != "D"+a {
 		t.Fatalf("CachedDefs(previous) = %+v, %v", fs, ok)
+	}
+	// CachedDefsMany answers as CachedDefs does: the current set, the kept one, and no
+	// set for a key never written
+	for _, k := range []string{a, b, c} {
+		want, wok := reader.CachedDefs("mod", k)
+		got, gok := reader.CachedDefsMany(map[string]string{"mod": k, "nothing": k})["mod"]
+		if wok != gok || fmt.Sprint(got) != fmt.Sprint(want) {
+			t.Fatalf("CachedDefsMany(%s) = %+v, %v; CachedDefs %+v, %v", k, got, gok, want, wok)
+		}
 	}
 	// back to a: nothing rebuilt, the kept set is used again and b is kept in its place
 	save(a, false)

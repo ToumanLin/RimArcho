@@ -177,3 +177,49 @@ func TestBuilderClockStartsFirst(t *testing.T) {
 		}
 	}
 }
+
+// CachedMany, when the input has it, answers every disabled Mod's lookup in one call, and
+// the output is the one the per-Mod Cached gives (#34).
+func TestInactiveCachedMany(t *testing.T) {
+	f := newFixture(t)
+	first, err := Run(f.in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	store := map[string][]DefFact{}
+	keys := map[string]string{}
+	for inst, fs := range first.NewDefs {
+		store[inst], keys[inst] = fs, first.Content[inst].FactKey()
+	}
+	one := f.in
+	one.Cached = func(inst, key string) ([]DefFact, bool) {
+		fs, ok := store[inst]
+		return fs, ok && keys[inst] == key
+	}
+	want, err := Run(one)
+	if err != nil {
+		t.Fatal(err)
+	}
+	calls := 0
+	many := one
+	many.CachedMany = func(want map[string]string) map[string][]DefFact {
+		calls++
+		out := map[string][]DefFact{}
+		for inst, key := range want {
+			if fs, ok := one.Cached(inst, key); ok {
+				out[inst] = fs
+			}
+		}
+		return out
+	}
+	got, err := Run(many)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if calls != 1 || got.Stats.CachedMods == 0 || got.Stats.CachedMods != want.Stats.CachedMods || got.Stats.DefTimes.Lookups != want.Stats.DefTimes.Lookups {
+		t.Fatalf("CachedMany: %d calls, cached %d (per Mod %d), lookups %d (%d)", calls, got.Stats.CachedMods, want.Stats.CachedMods, got.Stats.DefTimes.Lookups, want.Stats.DefTimes.Lookups)
+	}
+	if outputJSON(t, got) != outputJSON(t, want) {
+		t.Errorf("output differs from the per-Mod lookups")
+	}
+}

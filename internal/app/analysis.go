@@ -152,6 +152,7 @@ func (a *App) AnalyzeInput(st *LoadoutState, mm string) (analyze.Input, string, 
 		})
 	}
 	in.Cached = a.Store.CachedDefs
+	in.CachedMany = a.Store.CachedDefsMany
 	in.Workers = a.AnalyzeWorkers
 	in.Readers = a.AnalyzeReaders
 	if in.Readers <= 0 {

@@ -41,8 +41,23 @@ func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 		start := in.now()
 		laps := lapClock{now: in.now, last: start}
 		var todo []*Mod
+		var many map[string][]DefFact
+		if in.CachedMany != nil && len(inactive) > 0 {
+			keys := make(map[string]string, len(inactive))
+			for _, m := range inactive {
+				keys[m.Instance] = r.out.Content[m.Instance].FactKey()
+			}
+			many = in.CachedMany(keys)
+		}
 		for _, m := range inactive {
-			if in.Cached != nil {
+			if many != nil {
+				j.lookups++
+				if fs, ok := many[m.Instance]; ok {
+					j.defs[m.Instance] = fs
+					j.cached++
+					continue
+				}
+			} else if in.Cached != nil {
 				j.lookups++
 				if fs, ok := in.Cached(m.Instance, r.out.Content[m.Instance].FactKey()); ok {
 					j.defs[m.Instance] = fs

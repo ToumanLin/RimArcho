@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"path"
+	"sort"
 	"strings"
 	"time"
 
@@ -140,6 +141,84 @@ func (s *Store) scanDefsWith(rows *sql.Rows, lists func(set int64) []string) ([]
 		at[i].to = &out[i].File
 	}
 	return out, s.resolveFiles(at)
+}
+
+// CachedDefsMany is CachedDefs for many instances (instance → key) at once: the found
+// ones, in chunks of cachedDefsChunk, each one read transaction with its statements
+// prepared once. A check looks up every disabled Mod of the library; one transaction and
+// three preparations per Mod made that 1.2–1.5 s of a check on a 5,464-Mod library,
+// longer than the Patch layer it runs beside on most lists (#34). Between chunks other
+// users of the store's one connection get their turn.
+func (s *Store) CachedDefsMany(keys map[string]string) map[string][]analyze.DefFact {
+	insts := make([]string, 0, len(keys))
+	for inst := range keys {
+		insts = append(insts, inst)
+	}
+	sort.Strings(insts)
+	out := map[string][]analyze.DefFact{}
+	for len(insts) > 0 {
+		n := min(cachedDefsChunk, len(insts))
+		s.cachedDefsChunk(insts[:n], keys, out)
+		insts = insts[n:]
+	}
+	return out
+}
+
+const cachedDefsChunk = 256
+
+func (s *Store) cachedDefsChunk(insts []string, keys map[string]string, out map[string][]analyze.DefFact) {
+	tx, err := s.DB.BeginTx(context.Background(), &sql.TxOptions{ReadOnly: true})
+	if err != nil {
+		return
+	}
+	defer tx.Rollback()
+	var stmts []*sql.Stmt
+	prep := func(q string) *sql.Stmt {
+		st, err := tx.Prepare(q)
+		if err != nil {
+			return nil
+		}
+		stmts = append(stmts, st)
+		return st
+	}
+	defer func() {
+		for _, st := range stmts {
+			st.Close()
+		}
+	}()
+	set := prep(`SELECT id, files FROM fact_set WHERE instance_id=? AND kind='def' AND content_key=?`)
+	used := prep(`SELECT EXISTS(SELECT 1 FROM content_state WHERE def_set_id=?1)`)
+	prev := prep(`SELECT EXISTS(SELECT 1 FROM fact_set WHERE id=?1 AND ` + previousFolders + `)`)
+	facts := prep(`SELECT ? AS instance_id,` + defFieldsNoContent + ` FROM def_fact f WHERE f.set_id=? ORDER BY f.rowid`)
+	if set == nil || used == nil || prev == nil || facts == nil {
+		return
+	}
+	for _, inst := range insts {
+		// the same steps and conditions as CachedDefs
+		var id int64
+		var data string
+		if set.QueryRow(inst, keys[inst]).Scan(&id, &data) != nil {
+			continue
+		}
+		var usable bool
+		if used.QueryRow(id).Scan(&usable) != nil {
+			continue
+		}
+		if !usable && (prev.QueryRow(id).Scan(&usable) != nil || !usable) {
+			continue
+		}
+		files, err := decodeFiles(id, data)
+		if err != nil {
+			continue
+		}
+		rows, err := facts.Query(inst, id)
+		if err != nil {
+			continue
+		}
+		if fs, err := s.scanDefsWith(rows, func(int64) []string { return files }); err == nil {
+			out[inst] = fs
+		}
+	}
 }
 
 // DefsOf returns the Def facts of one instance, in file order.
