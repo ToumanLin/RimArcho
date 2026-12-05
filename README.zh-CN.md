@@ -240,7 +240,7 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 
 **它从不做什么**
 
-- 没有遥测、没有统计、没有崩溃上报。所有联网行为以及关闭方法见下文。
+- 没有崩溃上报；统计只有一项[每日使用计数](#每日使用计数)，发送前由你选择开或关。所有联网行为以及关闭方法见下文。
 - Steam 密码和 Steam 令牌验证码只会输入到你电脑上的 SteamCMD 窗口里。SteamCMD 要求输入时，你可以交给 RimArcho 代为输入到那个窗口（也可以自己在窗口里输入）。它们从不保存、不写入日志、不经网络发送，也不会出现在反馈报告里。LoversLab 只在网站自己的页面里登录。
 - 从不永久删除你的内容：移除的 Mod、存档、整合包和设置文件都进回收站，列表的每次改动都能撤销。
 - AI agent 的改动和你的一样，只有在列表保存或启动时才会写入游戏；agent 也被要求在任何写入前先征得你的同意。
@@ -248,7 +248,7 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 
 ### 哪些内容会联网
 
-除了你亲自发送的反馈报告，RimArcho 不向作者发送任何东西。它的全部联网行为都列在这里。大多数请求带有请求头 `RimArcho (+https://github.com/ToumanLin/RimArcho)`，和任何连接一样也会带上你的 IP 地址。开关在设置里，或用 `archo config set <键> <值>` 设置。
+RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你同意发送的慢检查耗时，以及你没关掉的[每日使用计数](#每日使用计数)。它的全部联网行为都列在这里。大多数请求带有请求头 `RimArcho (+https://github.com/ToumanLin/RimArcho)`，和任何连接一样也会带上你的 IP 地址。开关在设置里，或用 `archo config set <键> <值>` 设置。
 
 **自动进行的**，只在窗口或 `archo tui` 打开时（命令行和 `archo mcp` 从不）：自动检查在启动 20 秒后开始，除注明外每项每天最多一次。`updates.auto off`（设置 › 关于，“自动检查更新”）会全部停止。它们不能逐项关闭；`updates.interval` 只改变频率。
 
@@ -260,6 +260,7 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 | 工具版本（每周；只查 RimArcho 安装的工具） | Valve 的 SteamCMD 更新服务器、`api.github.com`（todds） | 不含你的信息 | — |
 | 社区数据：排序规则、Steam 数据库、替代 Mod | `raw.githubusercontent.com` | 不含你的信息 | 把 `data.rules.url`、`data.steamdb.url`、`data.replacements.url` 设为本地文件 |
 | Archo Monitor 更新 | `api.steampowered.com`，然后 SteamCMD 匿名登录 | 不含你的信息 | — |
+| [每日使用计数](#每日使用计数)（每个 UTC 日一次） | 反馈中转站 `rimarcho-feedback.toumanlin.workers.dev` | 这台电脑上生成的随机编号、RimArcho 版本、窗口还是 TUI、Windows 版本或 Linux、界面和系统语言、游戏配置的游戏版本 | `usage.ping off`（设置 › 关于） |
 | 你发送过的反馈的回复（窗口启动时和打开反馈页时） | 反馈中转站 `rimarcho-feedback.toumanlin.workers.dev` | 报告编号和它的回复令牌 | `feedback.replies off` |
 
 **你查看或操作时才会进行的：**
@@ -275,6 +276,15 @@ RimArcho 的设计原则是尊重你的文件。它会写入的全部内容，�
 | 反馈报告 | 反馈中转站，它会建成一个**公开的** GitHub issue | 你写的内容、你留的联系方式（不放进 issue），以及你勾选的信息：版本、系统、启用的 Mod、日志错误、隐去用户名的路径 | 你看过内容并点发送 |
 | 写功能建议时列出已有建议 | 反馈中转站 | 不含你的信息 | 没有开关 |
 | 导入 Rentry 列表 | `rentry.co` | 页面 ID | 由你发起 |
+
+#### 每日使用计数
+
+为了知道有多少人在用 RimArcho、用哪些版本和语言、有没有继续用，窗口或 `archo tui` 开着时，RimArcho 每天发送一条很小的记录。发送前你会在首次使用引导（或一次性的提示卡片）里选择开或关；命令行和 `archo mcp` 从不发送，AI 代理也不能把它打开。
+
+- **编号**：第一次时在你电脑上随机生成。它不是你的 Steam 账号，也不是你电脑或你本人的名字，RimArcho 别处也不用它。它只用来让一份安装每天算一次，并在下次被认出来。
+- **发送的内容**：这个编号、RimArcho 版本和是否预发布版、窗口还是 TUI、Windows 10、11 或 Linux、界面语言和系统语言、各游戏配置的游戏版本。不含 Mod、列表、路径、存档、账号或硬件信息。设置 › 关于 › “发送的内容”可以看到下一条记录的原文。
+- **中转站保存什么**：每个编号每天一行，保留 180 天；之后只留不带编号的总数。和任何连接一样，它能看到你的 IP 地址，只用来限制同一地址每天最多 50 条；地址和它的哈希都不保存。
+- **你能做的**（设置 › 关于，或 `archo usage`）：关掉（`usage.ping off`）、查看中转站在你编号下存了什么（`archo usage held`）、一次删掉全部（`archo usage forget`）、换一个新编号（`archo usage reset-id`）。关掉自动检查（`updates.auto off`）时也不会发送。
 
 **怎样连接。** 默认走 Windows 代理（`network.proxy`：`system`、`off` 或代理地址）。GitHub 请求失败时会改走公共 GitHub 镜像（`gh-proxy.com`、`ghfast.top`、`ghproxy.net`），镜像能看到所请求的 GitHub 地址；RimArcho 自身的更新信息和校验文件从不经过镜像。`network.github_mirror off` 可关闭。请求失败且没有设置代理时，RimArcho 会试探你本机（127.0.0.1）上常见的代理端口。蓝奏云直接连接、不走代理；RimArcho 会回答它简单的防机器人校验（固定计算，不运行网页脚本），并且和读取你订阅的下载页时一样，发送浏览器的 User-Agent。从 Git 订阅的 Mod 检查更新时不使用代理设置。你打开的链接交给你的浏览器。
 

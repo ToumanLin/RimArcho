@@ -39,12 +39,11 @@ new_sqlite_classes = ["SendGate"]
 
 # secret, never in this file: GITHUB_APP_KEY, the App's private key (README step 4)
 
-# the usage count's totals (README step 9). Until this block is filled in and
-# deployed, POST /ping answers 404 and RimArcho counts nothing.
-# [[d1_databases]]
-# binding = "USAGE"
-# database_name = "rimarcho-usage"
-# database_id = "<the id npx wrangler d1 create rimarcho-usage prints>"
+# the usage count's totals (README step 9; created and deployed 2026-12-06).
+[[d1_databases]]
+binding = "USAGE"
+database_name = "rimarcho-usage"
+database_id = "517b2cbd-3283-41fa-8d3e-62e148f1a21d"
 
 # once a day: usage-count days older than the retention period (180 days, RETENTION_DAYS in
 # worker.mjs) become totals without IDs and their rows are deleted (worker.mjs retire)

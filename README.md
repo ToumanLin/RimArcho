@@ -310,8 +310,9 @@ reverses each write, is in [02 · File writes and uninstall](docs/specs/02-file-
 
 **What it never does**
 
-- No telemetry, no analytics, no crash reports. Everything that goes over the network, and how to
-  turn it off, is listed below.
+- No crash reports and no analytics beyond one [daily usage count](#daily-usage-count), which you
+  choose on or off before anything is sent. Everything that goes over the network, and how to turn
+  it off, is listed below.
 - Your Steam password and Steam Guard code go only into SteamCMD's window on your PC. When SteamCMD
   asks for them, you can give them to RimArcho, which types them into that window for you (or you
   type them there yourself). They are never stored, logged, sent over the network or put in a
@@ -324,8 +325,8 @@ reverses each write, is in [02 · File writes and uninstall](docs/specs/02-file-
 
 ### What goes over the network
 
-RimArcho sends nothing to its author except a feedback report you send. Everything it does online is
-listed here. Most requests carry the header `RimArcho (+https://github.com/ToumanLin/RimArcho)`
+RimArcho sends its author only a feedback report you send, a slow check's timings if you agree, and
+the [daily usage count](#daily-usage-count) if you leave it on. Everything it does online is listed here. Most requests carry the header `RimArcho (+https://github.com/ToumanLin/RimArcho)`
 and, like any connection, your IP address. Switches are set in Settings or with
 `archo config set <key> <value>`.
 
@@ -342,6 +343,7 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 | Tool versions (weekly; only tools RimArcho installed) | Valve's SteamCMD update server, `api.github.com` (todds) | nothing of yours | — |
 | Community data: sort rules, Steam database, replacements | `raw.githubusercontent.com` | nothing of yours | `data.rules.url`, `data.steamdb.url`, `data.replacements.url` set to a local file |
 | Archo Monitor update | `api.steampowered.com`, then SteamCMD signed in anonymously | nothing of yours | — |
+| [Daily usage count](#daily-usage-count) (once a UTC day) | the feedback relay, `rimarcho-feedback.toumanlin.workers.dev` | a random ID made on your PC, RimArcho's version, window or TUI, Windows version or Linux, interface and system language, your games' versions | `usage.ping off` (Settings › About) |
 | Replies to feedback you sent (at window start and on the Feedback page) | the feedback relay, `rimarcho-feedback.toumanlin.workers.dev` | the report's number and its reply token | `feedback.replies off` |
 
 **When you look at or do something:**
@@ -357,6 +359,28 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 | A feedback report | the feedback relay, which files it as a **public** GitHub issue | your text, a contact if you give one (kept out of the issue), and only the details you tick: versions, OS, enabled Mods, log errors, paths with your user name replaced | you press Send, after seeing it |
 | The open feature requests, while you write one | the feedback relay | nothing of yours | no switch |
 | Importing a Rentry list | `rentry.co` | the page ID | you start it |
+
+#### Daily usage count
+
+So I know how many people use RimArcho, which versions and languages, and whether they come back,
+RimArcho sends one small record a day while the window or `archo tui` is open. You choose on or off
+in the first-run guide (or on a one-time card) before anything is sent; the command line and
+`archo mcp` never send it, and an AI agent cannot turn it on.
+
+- **The ID** is a random number made on your PC the first time. It is not your Steam account, your
+  computer's or your own name, and nothing else in RimArcho knows it. It only lets one install count
+  once a day and be recognised the next time.
+- **What is sent:** that ID, RimArcho's version and whether it is a prerelease, window or TUI, Windows
+  10, 11 or Linux, the interface language and your system's language, and the game versions of your
+  Game Configs. No Mods, lists, paths, saves, accounts or hardware. Settings › About › "what is sent"
+  shows the exact next record.
+- **What the relay keeps:** one row per ID and day for 180 days; after that, only totals without IDs.
+  It sees your IP address, as any connection does, and uses it only to allow at most 50 records a day
+  from one address; it stores neither the address nor a hash of it.
+- **Your controls** (Settings › About, or `archo usage`): turn it off (`usage.ping off`), see what
+  the relay holds under your ID (`archo usage held`), delete all of it at once (`archo usage forget`),
+  or start over with a new ID (`archo usage reset-id`). With automatic checks off
+  (`updates.auto off`) nothing is sent either.
 
 **How it connects.** Through the Windows proxy by default (`network.proxy`: `system`, `off` or a
 proxy URL). A GitHub request that fails is retried through public GitHub mirrors (`gh-proxy.com`,
