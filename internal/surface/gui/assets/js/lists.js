@@ -87,7 +87,10 @@ export async function refilter(k, keepKey) {
   const c = S.cols[k], gameRequest = S.envSeq, items = c.items;
   const current = () => gameRequest === S.envSeq && c.items === items;
   if (k < 2) {
-    const r = await fetchBar();
+    // With no search or filter and the panel closed every row shows: the bar's answer only
+    // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
+    const waits = barOn() || !!S.bar?.open;
+    const r = waits ? await fetchBar() : (fetchBar(), null);
     if (!current()) return;
     c.view = barOn() && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
