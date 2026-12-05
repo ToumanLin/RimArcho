@@ -1,6 +1,6 @@
 # Anonymous usage count (design)
 
-> Status: design only, 2026-12-05 (master at 8415205d). Nothing implemented or deployed. Question: how many installs are active per day and week, which interface language they use and which RimArcho version they run, optionally the OS and game versions. Answer: a daily count sent through the feedback relay, gated by `updates.auto` and by its own switch the player has seen, carrying no install ID: the client marks each count as the first of its week and month, which gives DAU, WAU and MAU without anything that links one day to the next. The relay keeps only per-day totals in D1, never a single record and never the IP. Free on Cloudflare's free plan at today's scale.
+> Status: design only, 2026-12-05 (master at 8415205d). Nothing implemented or deployed. Question: how many installs are active per day and week, which interface language they use and which RimArcho version they run, optionally the OS and game versions. Answer: a daily count sent through the feedback relay, gated by `updates.auto` and by its own switch the player has seen, carrying no install ID: the client marks each count as the first of its week and month, which gives DAU, WAU and MAU without anything that links one day to the next. The relay keeps only per-day totals in D1, never a single record and never the IP. Free on Cloudflare's free plan at today's scale. Decided by the maintainer on 2026-12-05: the guide row starts on, and reachability from mainland China is not a release concern (§8).
 
 ## 1. What the maintainer has today
 
@@ -186,7 +186,7 @@ The count is a lower bound of active installs that allowed it. What it misses or
 | Effect | Direction | Size, and how to check |
 | --- | --- | --- |
 | `updates.auto off` or `usage.ping` off or never chosen | miss | Unknown. Compare WAU with a release's first-week self-update downloads (`.sha256` counts, §1) and with Monitor subscriptions. |
-| Relay unreachable (mainland China without a proxy, §3.7) | miss, biased by language | Possibly large for `zh-CN`; check before trusting language shares. |
+| Relay unreachable (mainland China without a proxy, §3.7) | miss, biased by language | Possibly large for `zh-CN`; accepted (§3.7), read `zh-CN` shares as lower bounds. |
 | Offline for a whole UTC day | miss that day | Small; WAU is not affected unless offline all week. |
 | Clock off by a day, or a ping at 23:59 local vs UTC | double at most once | Negligible. |
 | Copied data folder | double | Rare. |
@@ -196,12 +196,7 @@ The count is a lower bound of active installs that allowed it. What it misses or
 
 ### 3.7 Reachability from mainland China
 
-The relay is at `rimarcho-feedback.toumanlin.workers.dev`. `*.workers.dev` is commonly reported as blocked or DNS-polluted in mainland China, and 0 of the relay's 38 issues contain any Chinese text while RimArcho ships a Chinese README, Chinese interface and a Lanzou channel for Chinese players. If the relay is unreachable there, the count would show few `zh-CN` installs, which is the opposite of the truth and exactly the number the maintainer wants. Before reading language shares:
-
-1. Test `GET /requests` from a mainland network without a proxy (a player who offers to, or a mainland VPS).
-2. If it fails: put the Worker on a custom domain (a Workers route on a domain the maintainer owns; for example `zixianz.com`), which is not blocked as a name, though Cloudflare's free-plan routes to China can be slow. The same fix helps feedback reports.
-
-Until then, report `zh-CN` shares with "lower bound; relay reachability from China unverified".
+The relay is at `rimarcho-feedback.toumanlin.workers.dev`. `*.workers.dev` is commonly reported as blocked or DNS-polluted in mainland China, and 0 of the relay's 38 issues contain any Chinese text while RimArcho ships a Chinese README, Chinese interface and a Lanzou channel for Chinese players. If the relay is unreachable there, the count would show few `zh-CN` installs, which is the opposite of the truth and exactly the number the maintainer wants. **Decided (2026-12-05): not a release concern.** The relay stays on `workers.dev`; no custom domain and no test from a mainland network before release. Mainland players without a proxy may go uncounted, so the language split is read with that in mind: `zh-CN` (and `sys_lang` `zh-Hans`) shares are lower bounds, and a report of them says "mainland China may be undercounted (relay on workers.dev)". If the question ever matters, the options were a test of `GET /requests` from a mainland network and a custom-domain route for the Worker.
 
 ## 4. Consent
 
@@ -209,12 +204,12 @@ Until then, report `zh-CN` shares with "lower bound; relay reachability from Chi
 
 The rule: **nothing is sent until the player has seen the choice on screen.**
 
-- **New installs**: a third row in the first-run guide's "while you wait" section (16 §2.15), beside "check for updates" and "Archo Monitor", shown on like them, with "what is sent" opening the exact record. Passing step 2 records what the switch showed (`usage.ping on:<PingSet>` or `off`). A guide left before step 2 records nothing, which counts as not chosen.
+- **New installs**: a third row in the first-run guide's "while you wait" section (16 §2.15), beside "check for updates" and "Archo Monitor", shown on like them (decided, §8 Q1), with "what is sent" opening the exact record. Passing step 2 records what the switch showed (`usage.ping on:<PingSet>` or `off`). A guide left before step 2 records nothing, which counts as not chosen.
 - **Existing installs** (anyone updating from 1.1.9 or earlier, whose `usage.ping` is not set): one quiet card, once (§4.2). Until answered, nothing is sent. Closing the card is not an answer: it is not shown again, and the Settings row says "not chosen".
 - **Settings › About › RimArcho**: a row to change it at any time, with "last sent" and "what is sent".
 - **Scope of the yes**: as for slow-check timings (16 §2.14 "always holds only for the kinds of data it was given for"), `on` is stored as `on:<PingSet>`. A version that sends a new kind of data raises `feedback.PingSet`; then the stored yes reads as not chosen, nothing is sent, and the one-time card asks again, once, naming what is new. A stored `off` is final until the player changes it: a no is never asked again.
 - **Who may say yes**: only the player. `config set usage.ping on` refuses the `mcp` origin and an inherited agent origin (as `workshop vote` refuses agents, 13 §1.2); `off` is always accepted.
-- **Legal footing, open**: a switch shown on is not consent in the GDPR sense (pre-ticked boxes, CJEU Planet49). The design relies instead on the record carrying no identifier and the IP being used only transiently for the limit, with the choice in plain sight. If the maintainer wants consent proper, the guide row starts off; that is a one-word change and costs counts (§8 Q1).
+- **Legal footing**: a switch shown on is not consent in the GDPR sense (pre-ticked boxes, CJEU Planet49). The design relies instead on the record carrying no identifier and the IP being used only transiently for the limit, with the choice in plain sight. The maintainer chose the row on (§8 Q1); starting it off would be a one-word change.
 
 Why not plain opt-in everywhere: the slow-check prompt shows that a well-placed ask gets answers, but a default-off row in a guide is rarely touched, and the count would then measure who flips switches rather than who plays. Why not on silently for existing installs: they never saw it, which breaks the rule above.
 
@@ -327,8 +322,8 @@ Maintenance: one table, one route of about 80 lines in `worker.mjs` with tests i
 
 ## 8. Open questions
 
-1. **Guide row on or off by default?** Proposed: shown on, with the rule "nothing sent until seen" (§4.1). Off is the stricter reading of consent and will count fewer installs by an unknown factor. The maintainer decides.
-2. **China reachability** (§3.7): test before release; a custom domain if `workers.dev` is blocked. Without it the language numbers are wrong in the direction that matters most.
+1. **Guide row on or off by default?** Decided 2026-12-05: on, keeping the rule "nothing sent until seen" (§4.1): a guide left before step 2 and an existing install that has not answered the card send nothing.
+2. **China reachability** (§3.7): decided 2026-12-05: not a release concern. No custom domain, no pre-release test from a mainland network; mainland players may be undercounted, and the language split is read with that in mind.
 3. **Retention cohorts**: not provided. If wanted later, a weekly-rotating random ID is the smallest addition; it would raise `PingSet` and ask again.
 4. **TUI**: included (§3.3) against the brief's "window only". Drop it by removing `tui` from the sending surfaces if the maintainer prefers.
 5. **`PING_PER_IP_DAY` = 50**: a guess for internet cafés and campus NAT. Watch `capped` for the first weeks.
