@@ -103,6 +103,7 @@ var fastExprs = []string{
 	`Defs//li[ancestor::comps/../defName = "A"]`, `Defs//li[ancestor::li = /Defs/ThingDef/comps/li]`, `//x[boolean(ancestor::subNodes)]`,
 	`Defs//*[ancestor::ThinkTreeDef or ancestor::RecipeDef]/@Class`, `Defs//li[not(ancestor::li[contains(@Class, 'C') or ancestor::ThinkTreeDef])]`,
 	`/Defs/ThingDef[defName != 'B']/comps//li[. and (contains(@Class, 'C') or ancestor::li[contains(@Class, 'C')])]`, `Defs//li[ancestor::li/@Class != "C2"]`,
+	`Defs/ThingDef[. = "Aa"]`, `Defs/ThingDef[. != "Aa"]/defName`, `//li[. = "ToolCabinetMultiAnalyzer"]`, `//comps[. = ""]`, `//li[. != "Steel"]`, `Defs/*[statBases = "110"]`, `Defs/*[. = ""]`,
 	`Defs//li[ancestor :: li]`, `Defs//li[ancestor::li | ancestor::ThingDef]`, `Defs//li[ancestor::li][ancestor::ThingDef]`, `Defs//li[ancestor::Defs/ThingDef[defName="B"]]`,
 }
 
@@ -405,5 +406,22 @@ func TestFastBudget(t *testing.T) {
 	}
 	if out, err := d.SelectFast(f, false, 1000); err != nil || len(out) == 0 || d.Steps() == 0 || d.Steps() > 1000 {
 		t.Errorf("budget 1000: %d nodes, %v, %d steps", len(out), err, d.Steps())
+	}
+}
+
+// TestTextIs: TextIs agrees with InnerText on every node, for its own text, a prefix,
+// a longer string and another string.
+func TestTextIs(t *testing.T) {
+	d := fastDoc(t, false)
+	for i := int32(0); i < int32(d.Len()); i++ {
+		txt := d.InnerText(i)
+		for _, s := range []string{txt, txt + "x", "", "x" + txt, "Steel"} {
+			if got := d.TextIs(i, s); got != (txt == s) {
+				t.Errorf("node %d (%q): TextIs(%q) = %v", i, txt, s, got)
+			}
+		}
+		if len(txt) > 1 && d.TextIs(i, txt[:len(txt)-1]) {
+			t.Errorf("node %d (%q): TextIs of a prefix", i, txt)
+		}
 	}
 }

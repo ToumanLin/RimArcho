@@ -859,7 +859,14 @@ func (e *feval) emit(sk *sink, r Ref) bool {
 		sk.hit, sk.first = true, r
 		return false
 	case skCmpStr:
-		if cmpStr(sk.op, e.value(r), sk.s) {
+		if sk.op <= opNe && r.A < 0 {
+			// an element's text compared without building it (#34: //li[.="…"] built
+			// the text of every li with a subtree, a few per patch op on a large list)
+			if e.d.TextIs(r.N, sk.s) == (sk.op == opEq) {
+				sk.hit = true
+				return false
+			}
+		} else if cmpStr(sk.op, e.value(r), sk.s) {
 			sk.hit = true
 			return false
 		}
