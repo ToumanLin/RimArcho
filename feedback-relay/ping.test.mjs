@@ -5,14 +5,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { DatabaseSync } from "node:sqlite";
-import { handle, cleanPing, retire, SendGate, PING_MAX_BYTES, RETENTION_DAYS } from "./worker.mjs";
+import { handle, cleanPing, cleanFacts, retire, SendGate, PING_MAX_BYTES, RETENTION_DAYS } from "./worker.mjs";
 
 const NOW = Date.parse("2026-12-05T12:00:00Z");
 const DAY = 86400e3;
 const ID = "0f8e2a3c-1b2d-4e5f-8a9b-0c1d2e3f4a5b";
 const ID2 = "11111111-2222-4333-9444-555555555555";
 
-export function d1() {
+function d1() {
   const db = new DatabaseSync(":memory:");
   db.exec(fs.readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
   return {
@@ -31,7 +31,7 @@ export function d1() {
   };
 }
 
-export function gates() {
+function gates() {
   const objects = new Map();
   const storage = () => {
     const m = new Map();
@@ -174,4 +174,55 @@ test("reports keep their minute rule", async () => {
   assert.deepEqual(await at(NOW), {});
   assert.deepEqual(await at(NOW + 1000), { error: "slow_down" });
   assert.deepEqual(await at(NOW + 2000, "&minute=0"), {});
+});
+
+// ---- shared Mod facts (16 §2.14 "Shared Mod facts") ----
+
+const fenv = (over = {}) => ({ PING: "on", FACTS: "on", GITHUB_APP_KEY: "secret", USAGE: d1(), GATE: gates(), ...over });
+const pkg = { kind: "pkg", a: "2002", b: "tester.content", c: "1790000000" };
+const pack = { kind: "pack", a: "2003", b: "2002", c: "chinesesimplified" };
+const upload = (facts, id = ID) => ({ format: 1, id, facts });
+const fcall = (e, path, body, { ip = "203.0.113.9", at = NOW } = {}) =>
+  handle(new Request("https://relay.example" + path, { method: "POST", headers: { "user-agent": "RimArcho/1.2.0", "cf-connecting-ip": ip }, body: JSON.stringify(body) }), e, { now: () => at });
+const rows = (e) => e.USAGE.db.prepare("SELECT id, day, kind, a, b, c FROM fact_upload ORDER BY id, kind, a").all().map((r) => ({ ...r }));
+
+test("facts are stored per install ID; the export counts distinct IDs, never names them", async () => {
+  const e = fenv();
+  assert.equal((await fcall(e, "/facts", upload([pkg, pack]))).status, 204);
+  assert.equal((await fcall(e, "/facts", upload([pkg]), { at: NOW + DAY })).status, 204, "the same fact again only moves its day");
+  assert.equal((await fcall(e, "/facts", upload([pkg], ID2), { ip: "198.51.100.7" })).status, 204);
+  assert.deepEqual(rows(e).map((r) => [r.id === ID ? "A" : "B", r.day, r.kind]), [["A", "2026-12-05", "pack"], ["A", "2026-12-06", "pkg"], ["B", "2026-12-05", "pkg"]]);
+  const exp = e.USAGE.db.prepare("SELECT kind, a, b, c, COUNT(*) AS uploads, COUNT(DISTINCT id) AS senders, MIN(day) AS first_day, MAX(day) AS last_day FROM fact_upload GROUP BY kind, a, b, c ORDER BY kind").all().map((r) => ({ ...r }));
+  assert.deepEqual(exp.map((r) => [r.kind, r.senders]), [["pack", 1], ["pkg", 2]]);
+});
+
+test("cleanFacts: only pkg and pack facts of the right shape; at most 5", () => {
+  assert.deepEqual(cleanFacts(upload([pkg, { kind: "list", a: "1", b: "2", c: "x" }, { kind: "pkg", a: "C:\Users\me", b: "x", c: "1" }])).facts, [pkg]);
+  assert.equal(cleanFacts(upload([])).error, "bad_json");
+  assert.equal(cleanFacts(upload(Array(6).fill(pkg))).error, "bad_json");
+  assert.equal(cleanFacts(upload([pkg], "not-an-id")).error, "bad_json");
+  assert.equal(cleanFacts({ ...upload([pkg]), format: 0 }).error, "bad_json");
+  assert.deepEqual(cleanFacts(upload([{ ...pack, b: "2003" }])).facts, [], "a pack does not translate itself");
+});
+
+test("/mine counts them, /forget deletes them, retention drops them", async () => {
+  const e = fenv();
+  await fcall(e, "/facts", upload([pkg, pack]));
+  await fcall(e, "/facts", upload([pkg], ID2), { ip: "198.51.100.7" });
+  const mine = await (await fcall(e, "/mine", { id: ID })).json();
+  assert.equal(mine.facts, 2);
+  assert.deepEqual(await (await fcall(e, "/forget", { id: ID })).json(), { deleted: 2 });
+  assert.equal(rows(e).length, 1);
+  await retire(e, () => NOW + (RETENTION_DAYS + 1) * DAY);
+  assert.equal(rows(e).length, 0);
+});
+
+test("off unless FACTS and PING are on; per-sender limit", async () => {
+  assert.equal((await fcall(fenv({ FACTS: "" }), "/facts", upload([pkg]))).status, 404);
+  assert.equal((await fcall(fenv({ PING: "off" }), "/facts", upload([pkg]))).status, 404);
+  const e = fenv();
+  for (let i = 0; i < 20; i++) assert.equal((await fcall(e, "/facts", upload([pkg]))).status, 204);
+  assert.equal((await fcall(e, "/facts", upload([pkg]))).status, 429);
+  e.USAGE.fail = true;
+  assert.equal((await fcall(fenv({ USAGE: e.USAGE }), "/facts", upload([pkg]), { ip: "192.0.2.1" })).status, 503);
 });

@@ -133,3 +133,19 @@ func TestUsagePingConsent(t *testing.T) {
 		t.Fatalf("MCP off: %d %s", code, out)
 	}
 }
+
+// Sharing Mod facts is its own yes (16 §2.14 "Shared Mod facts"); agents cannot give it.
+func TestFactsShareConsent(t *testing.T) {
+	e := testkit.New(t)
+	if got := cmds.Setting(e.App, "facts.share"); got != "ask" {
+		t.Fatal("not chosen reads", got)
+	}
+	mcp := cmds.ForMCP(context.Background())
+	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "facts.share", "on"}); code != cmds.ExitError || !strings.Contains(out, "only the player") {
+		t.Fatalf("MCP on: %d %s", code, out)
+	}
+	e.MustRun("config", "set", "facts.share", "on")
+	if got := e.App.Store.Meta("cfg:facts.share"); got != fmt.Sprintf("on:%d", feedback.FactSet) || cmds.Setting(e.App, "usage.ping") != "ask" {
+		t.Fatal(got)
+	}
+}

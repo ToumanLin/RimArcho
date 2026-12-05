@@ -95,3 +95,31 @@ func SetUsagePing(a *app.App, on bool) error {
 	}
 	return cmds.SetSetting(a, "usage.ping", v)
 }
+
+// FactsPreview is exactly what the next facts upload would send, then where it goes.
+func FactsPreview(a *app.App) string {
+	host := "-"
+	if u, err := url.Parse(feedback.FactsURL()); err == nil && u.Host != "" {
+		host = u.Host + u.Path
+	}
+	return a.BuildFacts().Body() + "\n\n" +
+		Tf("sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"", feedback.FactsPerDay, host, feedback.PingRetentionDays)
+}
+
+// FactsShareItem is the Settings › About row of the shared Mod facts (16 §2.14): a separate
+// yes, never on by default.
+func FactsShareItem(a *app.App) SettingItem {
+	value := cmds.Setting(a, "facts.share")
+	it := SettingItem{Key: "facts.share", Label: T("share public Mod facts"), Value: value, Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "facts.share", "{}"},
+		Details: &SettingDetails{Summary: T("what is sent"), Text: FactsPreview(a)}}
+	if value == "ask" {
+		it.Value, it.ValueNote = "", T("not chosen")
+	}
+	note := Tf("Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
+	if !a.AutomaticEnabled() {
+		note += " " + T("Nothing is sent while automatic checks are off.")
+	}
+	it.Note = note
+	return it
+}

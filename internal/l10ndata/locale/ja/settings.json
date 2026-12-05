@@ -495,5 +495,8 @@
   "reset my ID": "ID をリセット",
   "what the relay holds": "中継サーバーが持っているもの",
   "delete my data": "データを削除",
-  "Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.": "中継サーバーがこの RimArcho の ID で保存しているものをすべて削除しますか？その後、この RimArcho には新しい ID が付きます。"
+  "Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.": "中継サーバーがこの RimArcho の ID で保存しているものをすべて削除しますか？その後、この RimArcho には新しい ID が付きます。",
+  "share public Mod facts": "公開 Mod 情報を共有",
+  "Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.": "他のプレイヤーの役に立ちます：1 日最大 %d 件、コミュニティデータベースにない場合にワークショップアイテムが宣言する packageId と、翻訳パックがどの Mod を翻訳しているか。ワークショップ ID、packageId、言語のみ。使用カウントと同じランダム ID で送るため、中継サーバーはこのコピーがそれらのどのアイテムを持つか分かります。",
+  "sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"": "1 日 1 回、最大 %d 件を使用カウントと同じ ID で %s に送信。中継サーバーは %d 日保存し、「データを削除」で一緒に削除されます"
 }

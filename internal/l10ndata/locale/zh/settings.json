@@ -495,5 +495,8 @@
   "reset my ID": "重置我的编号",
   "what the relay holds": "中转站保存了什么",
   "delete my data": "删除我的数据",
-  "Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.": "删除反馈中转站在这份 RimArcho 编号下保存的全部记录？之后这份 RimArcho 会换一个新编号。"
+  "Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.": "删除反馈中转站在这份 RimArcho 编号下保存的全部记录？之后这份 RimArcho 会换一个新编号。",
+  "share public Mod facts": "分享公开的 Mod 信息",
+  "Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.": "帮助其他玩家：每天最多 %d 条，社区数据库缺少时告诉它你的创意工坊物品声明的 packageId，以及汉化包翻译的是哪个 Mod。只含创意工坊编号、packageId 和语言。和使用计数用同一个随机编号发送，所以中转站能看到这份 RimArcho 有其中哪些物品。",
+  "sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"": "每天一次，最多 %d 条，以和使用计数相同的编号发送到 %s；中转站保存 %d 天，“删除我的数据”会一并删除"
 }

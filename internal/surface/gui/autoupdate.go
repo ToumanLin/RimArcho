@@ -81,6 +81,7 @@ func (s *API) automaticCycle(parent context.Context) {
 	// question for an install that never chose
 	if parent.Err() == nil {
 		_, _ = r.SendUsagePing(ctx, "gui")
+		_, _ = r.SendFacts(ctx, "gui")
 		if c := view.UsageCardOf(r, "gui"); c != nil {
 			s.send("usage-card", c)
 		}

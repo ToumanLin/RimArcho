@@ -41,6 +41,10 @@ type Bundle struct {
 	Data      string              `json:"data"` // ISO week of the newest section, e.g. 2026-W47
 	Generated string              `json:"generated,omitempty"`
 	Sections  map[string]*Section `json:"sections"` // by game major.minor
+	// Facts are the checked shared Mod facts (16 §2.14 "Shared Mod facts"): {"pkg": {Workshop
+	// id: packageId}, "packs": [[pack, target, language key]]}. Carried, not read by the program
+	// yet: using them belongs with steamDB's packageIds and translation-pack detection.
+	Facts json.RawMessage `json:"facts,omitempty"`
 }
 
 // Section is the data of one game version.

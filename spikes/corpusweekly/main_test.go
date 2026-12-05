@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/corpus"
@@ -18,5 +20,18 @@ func TestWeekStart(t *testing.T) {
 		if err != nil || corpus.Week(s) != w || s.Weekday() != 1 {
 			t.Fatalf("%s: %v %v", w, s, err)
 		}
+	}
+}
+
+// The bundle carries only checked shapes of the shared Mod facts (16 §2.14 "Shared Mod facts").
+func TestBundleFacts(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "facts.json")
+	in := `{"pkg": {"200": "author.addon", "C:/Users/me": "x", "300": "Not A Pkg"}, "packs": [["500", "100", "chinesesimplified"], ["500", "500", "japanese"], ["1", "2", "Bad Lang"]], "added": {"pkg": 1, "packs": 1}}`
+	if err := os.WriteFile(p, []byte(in), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := bundleFacts(p)
+	if err != nil || string(got) != `{"pkg":{"200":"author.addon"},"packs":[["500","100","chinesesimplified"]]}` {
+		t.Fatal(string(got), err)
 	}
 }

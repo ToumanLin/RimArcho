@@ -41,3 +41,17 @@ CREATE TABLE IF NOT EXISTS ping_day (
   capped INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (day, app, build, surface, os, lang, lang_auto, sys_lang, games, format)
 ) WITHOUT ROWID;
+
+-- shared Mod facts (16 §2.14 "Shared Mod facts"): one row per install ID and fact, with the
+-- last day it was sent; kept RETENTION_DAYS, deleted by POST /forget. The corpus exports
+-- per-fact counts (COUNT(DISTINCT id)), never the IDs (README "Shared Mod facts").
+CREATE TABLE IF NOT EXISTS fact_upload (
+  id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  kind TEXT NOT NULL,
+  a TEXT NOT NULL,
+  b TEXT NOT NULL,
+  c TEXT NOT NULL,
+  PRIMARY KEY (id, kind, a, b, c)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS fact_upload_day ON fact_upload (day);

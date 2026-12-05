@@ -358,3 +358,7 @@ The user chose option B over §3.1: every install has a random ID, sent with the
 **Abuse.** As §2 said, an ID does not make counts trustworthy: anyone can mint IDs. The per-address cap stays (50 a day); counts over it are kept only as an ID-less `capped` total.
 
 **What is not done.** The relay is not deployed; the user decides that (feedback-relay/README.md step 9). The privacy text in README.md and README.zh-CN.md ("RimArcho sends nothing to its author except a feedback report you send") is the user's to rewrite: it is no longer true once a player says yes.
+
+### 10.1 Shared Mod facts under the same ID (built 2026-12-05)
+
+Part 2 of the brief uses the same relay and ID with a separate yes (`facts.share`, never on by default, no card): 16 §2.14 "Shared Mod facts", 16 §2.16.1 A18, feedback-relay/README.md "Shared Mod facts". Because facts go under the persistent ID, the relay learns, over time, which of the uploaded items an install has: only items steamDB lacks or maps elsewhere and sure translation packs, at most 5 a day, each once. The Settings text says so. Weekly, the corpus exports per-fact counts (`COUNT(DISTINCT id)`, never the IDs) and `RimArcho-corpus/scripts/facts.py` checks each against the item itself; checked facts ride in the Corpus bundle's `facts`, which the program carries but does not read yet: using them belongs with steamDB's packageId lookups and translation-pack detection (internal/langpack), which another session owns.
