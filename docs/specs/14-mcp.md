@@ -147,7 +147,31 @@ The following table gives the highlights of the tool guides. `internal/cmds/guid
 | `publish_mod` | Publish or update the user's own Mod on the Workshop. Show the preview (item, visibility, texts, warnings; `show=files` for the whole list), get approval for it, then confirm with its token; after any change, preview and ask again. Never confirm on the token alone. |
 | `manage_rules` | Ignore wrong-direction About.xml or community constraints to break `order.cycle`; `replaces` A B when A is a continuation of a required Mod B under another packageId. Rules affect sorting and order findings but do not themselves reorder the plan. |
 
-## 4. Acceptance
+## 4. Connecting a client
+
+`archo mcp config` (`cmds.mcpConfigCommand`, `app.MCPConfig`) prints what a player pastes into their own AI client to connect it to this install's `archo mcp`. It reads no client's file and writes none; RimArcho never edits another program's configuration. Like `archo version`, it runs without opening the data folder (`cmds.MCPConfigOffline`), so it works before the first run and next to a running window.
+
+- **The entry.** Server name `rimarcho` (`app.MCPServerName`, the name the server reports, §1), `command` the absolute path of the `archo` program beside the running one (`App.SelfProgramDir`), `args` `["mcp"]`. The core tools are served; the text ends by saying that the arguments `mcp --tools all` serve all of them (§1).
+- **Clients** (`app.MCPClientNames`, the `--client` values), each with where its configuration lives and the snippet in its own format, as each client's documentation gave it in December 2026:
+
+| `--client` | Where | Snippet |
+| --- | --- | --- |
+| `claude-desktop` | Settings › Developer › Edit Config: `claude_desktop_config.json` (Windows `%APPDATA%\Claude\`, the Microsoft Store build `%LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\`, macOS `~/Library/Application Support/Claude/`, Linux `~/.config/Claude/`); restart it after | `mcpServers` |
+| `claude-code` | `claude mcp add --transport stdio --scope user rimarcho '--' '<archo>' mcp`, or the snippet in a project's `.mcp.json` | `mcpServers` |
+| `codex` | `codex mcp add rimarcho '--' '<archo>' mcp`, or `~/.codex/config.toml` | TOML `[mcp_servers.rimarcho]`; the path is a basic string (`"…"`, backslashes doubled) |
+| `cursor` | `~/.cursor/mcp.json`, or `.cursor/mcp.json` in a project | `mcpServers` with `"type": "stdio"` |
+| `vscode` | "MCP: Open User Configuration", or `.vscode/mcp.json` in a workspace | `servers` with `"type": "stdio"` |
+| `cline` | MCP Servers › Configure › "Configure MCP Servers" (`cline_mcp_settings.json`) | `mcpServers` |
+| `roo` | MCP › "Edit Global MCP" (`mcp_settings.json`), or `.roo/mcp.json` in a project | `mcpServers` |
+
+- **Commands** (`run in PowerShell:`, `app.PSQuote`) are for PowerShell, the Windows default. Each argument is in single quotes, inside which PowerShell expands nothing, `$` included; a `'` in the path is doubled. The `--` is quoted as `'--'`, because PowerShell drops a bare `--` on its way into a script, and npm installs `codex` as a `codex.ps1` shim (checked with PowerShell 7 and a shim that prints its arguments). In cmd, paste the snippet instead.
+- **Only ASCII in the snippets.** Every non-ASCII character of a path is written `\uXXXX`, in the JSON and in Codex's TOML (`app.asciiEscape`). PowerShell decodes a piped or redirected `archo` with the console's code page (936 on a Chinese system), so `archo mcp config --json > mcp.json` or `| clip` would otherwise garble `C:\Users\张三`. The `program:` and `run in PowerShell:` lines keep the path as it is, because they are for reading in the console.
+- **Output.** Without flags: the program, the common `mcpServers` snippet, then each client with its command or place, and its own snippet where it differs. `--client <name>` shows that client with its snippet; another name is a usage error (exit 2) listing the names. `--json` prints only the snippet: the common one, or with `--client` that client's (Codex's is TOML).
+- **A path that will move.** A `warning:` line when the program is in a Steam Workshop folder (`selfupdate.InWorkshopFolder`: RimArcho moves out of it on the next start of RimArcho.exe, 17 §5.1, and the pasted path stops working) or is a development build (`buildinfo.Version` `dev`: each build has its own path).
+- **In the window.** Settings › tools › AI clients (MCP) has the program's path and "copy MCP config", which copies the common snippet (16 §2.14).
+- **Not an MCP tool** (`cliOnlyHints`): connecting a client is the player's.
+
+## 5. Acceptance
 
 | # | Scenario | Expected | Status |
 | --- | --- | --- | --- |

@@ -468,5 +468,11 @@
   "slow check": "медленная проверка",
   "what is sent": "что отправляется",
   "not in the game log now": "сейчас этого нет в журнале игры",
-  "setting saved": "настройка сохранена"
+  "setting saved": "настройка сохранена",
+  "MCP server": "Сервер MCP",
+  "copy MCP config": "Копировать настройки MCP",
+  "AI clients (MCP)": "ИИ-клиенты (MCP)",
+  "paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files.": "Вставьте это в настройки MCP вашего ИИ-клиента (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho не меняет файлы клиентов.",
+  "in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that": "в папке Мастерской Steam: этот путь перестанет работать, когда RimArcho переместится; скопируйте после переноса",
+  "development build: the path changes with each build": "сборка для разработки: путь меняется с каждой сборкой"
 }

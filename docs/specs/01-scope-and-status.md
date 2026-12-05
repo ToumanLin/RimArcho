@@ -85,7 +85,7 @@ Listed by who can do what; status refers to the current code.
 | Item | How to validate | Who |
 | --- | --- | --- |
 | T4 new-user usability | A new player enables, sorts and launches within 5 minutes | Player arranges |
-| I4 real agent | Run a diagnosis in Claude Code or Codex following README (14 §4) | Player or agent |
+| I4 real agent | Run a diagnosis in Claude Code or Codex following README (14 §5) | Player or agent |
 | `_steam` rule | With a local and a Workshop copy sharing a package ID, check in the game that both register, the Workshop copy becomes `<package-id>_steam`, and no error appears (the rule from decompilation: 17 §6 item 3) | Player enters game |
 | Native-window-only behavior | `ctrl+w`, the menu key / `shift+F10` | Player |
 | TUI | Use the editor, Mod library and change history keys in a real terminal (Windows Terminal) | Player or agent |

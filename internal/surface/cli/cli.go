@@ -69,7 +69,7 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	}
 	// `archo mcp [--tools core|all]` (14 §1); `archo mcp --help` runs as a command. A bad
 	// flag fails before the data folder is opened.
-	serveMCP := len(rest) > 0 && rest[0] == "mcp" && !(len(rest) > 1 && (rest[len(rest)-1] == "--help" || rest[len(rest)-1] == "-h"))
+	serveMCP := len(rest) > 0 && rest[0] == "mcp" && !cmds.MCPConfigOffline(rest) && !(len(rest) > 1 && (rest[len(rest)-1] == "--help" || rest[len(rest)-1] == "-h"))
 	var group mcp.Group
 	if serveMCP {
 		if group, err = mcpGroup(rest); err != nil {
@@ -90,7 +90,8 @@ func Run(argv []string, stdout, stderr io.Writer) int {
 	// `archo version` needs only the folder's path: it never opens, creates or upgrades the
 	// database (17 §5: release.ps1 runs it on a fresh build, which once upgraded the
 	// maintainer's real database to an unreleased schema).
-	if len(rest) == 1 && rest[0] == "version" {
+	// `archo mcp config` prints this program's client configuration (14 §4): no data folder.
+	if len(rest) == 1 && rest[0] == "version" || cmds.MCPConfigOffline(rest) {
 		out, code := cmds.ExecuteContext(context.Background(), &app.App{Home: home}, rest)
 		io.WriteString(stdout, out)
 		return code

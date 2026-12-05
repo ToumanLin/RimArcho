@@ -46,7 +46,7 @@ func TestSettingsGroupsHaveSummaries(t *testing.T) {
 		order = append(order, s.Key)
 	}
 	sections := strings.Join([]string{view.GroupAbout, view.GroupAuthor, view.GroupChangelog, view.GroupInterface, view.GroupUpdates, view.GroupData, view.GroupAccounts, view.GroupNetwork,
-		view.GroupFolders, view.GroupStorage, view.GroupTools, view.GroupLog}, " ")
+		view.GroupFolders, view.GroupStorage, view.GroupTools, view.GroupLog, view.GroupMCP}, " ")
 	if got := strings.Join(order, " "); got != sections+" "+view.GroupIgnored+" "+view.GroupUninstall && got != sections+" "+view.GroupAgent+" "+view.GroupIgnored+" "+view.GroupUninstall {
 		t.Errorf("sections %s", got)
 	}

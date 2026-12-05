@@ -140,7 +140,7 @@ OCR therefore reads the titles and showcased content in these images; it does mo
 | Consent | By task type (§3.2) | Agent's responsibility | — |
 
 - The TUI is the keyboard version of the plan editor (16 §9.1). It has no Archo panel or "Ask Archo to …" buttons; whether it will get them is undecided.
-- External agents can do as much as Archo: Archo has no private tools. This keeps MCP a first-class interface. The external-agent acceptance test (I4 in 14 §4) also checks whether the tools available to Archo are enough.
+- External agents can do as much as Archo: Archo has no private tools. This keeps MCP a first-class interface. The external-agent acceptance test (I4 in 14 §5) also checks whether the tools available to Archo are enough.
 
 ## 7. Archo Agent
 
