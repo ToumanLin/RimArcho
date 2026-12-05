@@ -480,6 +480,36 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	if !p.selfAxis(st) {
 		return false
 	}
+	if !p.nodeTest(st, axis) {
+		return false
+	}
+	for p.take('[', false) {
+		if st.axis == axAttr {
+			return false
+		}
+		x := p.orExpr()
+		if p.bad || x == nil || !p.take(']', false) {
+			return false
+		}
+		if x.typ == tNum || st.axis == axAnc && numeric(x) {
+			return false // a position
+		}
+		st.preds = append(st.preds, x)
+		if st.axis == axDesc && numeric(x) {
+			st.byParent = true
+		}
+	}
+	st.hints()
+	if st.test == ntName {
+		p.steps = append(p.steps, st)
+	}
+	fp.anc = fp.anc || st.axis == axAnc
+	fp.steps = append(fp.steps, st)
+	return true
+}
+
+// nodeTest parses st's node test: `.`, `..`, `@name`, `*`, a name, `text()` or `node()`.
+func (p *fparser) nodeTest(st *fstep, axis uint8) bool {
 	t := p.peek()
 	switch {
 	case t.k == '.' && !t.two:
@@ -537,22 +567,13 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	default:
 		return false
 	}
-	for p.take('[', false) {
-		if st.axis == axAttr {
-			return false
-		}
-		x := p.orExpr()
-		if p.bad || x == nil || !p.take(']', false) {
-			return false
-		}
-		if x.typ == tNum || st.axis == axAnc && numeric(x) {
-			return false // a position
-		}
-		st.preds = append(st.preds, x)
-		if st.axis == axDesc && numeric(x) {
-			st.byParent = true
-		}
-	}
+	return true
+}
+
+// hints records what lets a step skip nodes without evaluating its predicates: the
+// string values a descendant step's node must have (texts), or the defName/@Name keys a
+// child step's Def must have (keys).
+func (st *fstep) hints() {
 	if st.axis == axDesc && st.test == ntName {
 		for _, x := range st.preds {
 			if h, ok := textsOf(x); ok && (st.texts == nil || len(h) < len(st.texts)) {
@@ -567,12 +588,6 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 			}
 		}
 	}
-	if st.test == ntName {
-		p.steps = append(p.steps, st)
-	}
-	fp.anc = fp.anc || st.axis == axAnc
-	fp.steps = append(fp.steps, st)
-	return true
 }
 
 // selfAxis takes a `self::` or `ancestor::` written before st's node test; false when what
