@@ -3558,6 +3558,11 @@ button.msw-val:hover { background: var(--pill); }
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
 .row.copy-group-start {padding-top:28px;}
+/* a translation pack right after its original in Enabled hangs under it with the copies' └,
+   in the copies' quieter colour (05 §5.8, 16 §2.5) */
+.row.pack-item:not(.dimmed) .t {color:var(--fg-2);}
+.lib-row.pack-under .name .t {color:var(--fg-2);}
+.lib-row.pack-maybe .name {opacity:.6;}
 
 @media (max-width:680px) {
  #board {grid-template-rows:auto minmax(0,1fr);row-gap:var(--card-gap);}

@@ -424,7 +424,7 @@ export function renderRows(k) {
     const mk = markAt(i);
     const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
     const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
-    const sig = rowSig(k, i, it) + `:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}`;
+    const sig = rowSig(k, i, it) + `:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}`;
     if (d && d.dataset.sig === sig) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
@@ -441,7 +441,7 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing ? " dimmed" : "");
+    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
       // no source icon in Disabled (16 §2.5): the copy shows in details and source: filters
       (k === 0 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
@@ -463,6 +463,11 @@ export function renderRows(k) {
         d.prepend(head);
       }
     }
+    // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
+    if (k === 1 && it.pack?.under) {
+      d.classList.add("pack-item");
+      $(".t", d).textContent = "└ " + it.name;
+    }
     if (original) {
       const mark = el("span", "mod-alias-mark");
       mark.setAttribute("aria-hidden", "true");
@@ -482,7 +487,7 @@ export function renderRows(k) {
     else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
-    d.title = it.name + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
   }
   const active = pool.get(c.cursor);
   if (active) {

@@ -565,6 +565,9 @@ func (a *App) DeclFindings(st *LoadoutState) ([]*finding.Finding, error) {
 	if err := d.orderFindings(); err != nil {
 		return nil, err
 	}
+	if err := d.translationFindings(); err != nil {
+		return nil, err
+	}
 	return d.out, nil
 }
 
@@ -993,8 +996,8 @@ func (d *declRun) violationFindings() {
 	var official []finding.Evidence
 	officialSubject := ""
 	for _, e := range r.Edges {
-		if e.From < e.To || inCycle[e.From] && inCycle[e.To] {
-			continue
+		if e.From < e.To || inCycle[e.From] && inCycle[e.To] || packAfter(in, e) {
+			continue // a translation pack's order is never a warning (05 §5.8)
 		}
 		ev, ig := edgeText(st, in, e)
 		if e.C.Kind == order.KindOfficial {
@@ -1016,6 +1019,12 @@ func (d *declRun) violationFindings() {
 	if len(official) > 0 {
 		d.officialFinding(official, officialSubject)
 	}
+}
+
+// packAfter: edge e only puts a translation pack after a Mod it translates or links, which
+// the game does not need (05 §5.8), declared or not.
+func packAfter(in order.Input, e order.Edge) bool {
+	return e.C.Kind == order.KindTranslation || slices.Contains(in.Translations[e.To], e.From)
 }
 
 // violation is the order.violated finding of edge e, assessed as as; ev and ig are its
@@ -1183,6 +1192,8 @@ func edgeText(st *LoadoutState, in order.Input, e order.Edge) (evidence, ignore 
 		return fmt.Sprintf("community pkg:%s %s pkg:%s", in.Nodes[e.C.Owner].PackageID, e.C.Field, e.C.Target), e.C.Ref
 	case order.KindUser:
 		return fmt.Sprintf("rule r:%d %s %s pkg:%s", e.C.RuleID, owner, e.C.Field, e.C.Target), fmt.Sprintf("archo rule remove r:%d", e.C.RuleID)
+	case order.KindTranslation:
+		return fmt.Sprintf("translation %s translates or links pkg:%s", owner, e.C.Target), "translation:" + owner
 	}
 	ig := e.C.Ref
 	if parts := strings.Split(e.C.Ref, ":"); len(parts) == 4 {

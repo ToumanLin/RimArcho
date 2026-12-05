@@ -55,7 +55,7 @@ const (
 var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, LibExtra, LibMonitor, LibLooks}
 
 // Library filter keys (LibQuery Include / Exclude are "key:value").
-var LibKeys = []string{"lists", "tag", "source", "location", "version", "state", "used", "updated", "added", "content", "has", "name", "author", "id"}
+var LibKeys = []string{"lists", "tag", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
 
 // LibAges are the updated: values (16 §2.9): within a week, a month, half a year, and
 // older. They nest: a copy updated three days ago is in week, month and half-year.
@@ -138,6 +138,9 @@ type LibInstance struct {
 	Link, LinkedBy string
 	// PNG: the copy has PNGs under a Textures/ folder (its last scan), so optimise textures applies.
 	PNG bool
+	// Lang is its lang: value (05 §5.8, 16 §3.7): the game's language its own, from an
+	// installed translation pack, or none; "" for a pack or a Mod with nothing to translate.
+	Lang string
 }
 
 // Missing reports a subscribed item with no folder.
@@ -164,9 +167,13 @@ type LibLineage struct {
 	Linked []*LibInstance
 	// Added: when a scan first found the Mod (its earliest copy, app.Added); New: within
 	// NewFor and after the environment's first scan (16 §2.9).
-	Added  time.Time
-	New    bool
-	search string // lower-cased names, package ids, authors, ids, folders, player data
+	Added time.Time
+	New   bool
+	// PackOf: it is a translation pack of this installed Lineage (05 §5.8), shown right under
+	// it; PackMaybe when the rules are not sure.
+	PackOf    string
+	PackMaybe bool
+	search    string // lower-cased names, package ids, authors, ids, folders, player data
 }
 
 // All is its copies and the other managers' links folded out of them (Linked): the plan
@@ -308,6 +315,7 @@ func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool)
 		b.missingWorkshop(s)
 	}
 	b.finishLineages()
+	b.markPacks()
 	sortLineages(b.lib.Lineages, "name")
 	return b.lib, nil
 }
@@ -990,6 +998,11 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 			return []string{"xml", "language"}
 		}
 		return []string{"xml"}
+	case "lang":
+		if i.Lang != "" {
+			return []string{i.Lang}
+		}
+		return nil
 	case "has":
 		var vs []string
 		if len(i.States) > 0 {
@@ -1257,6 +1270,7 @@ func (lib *Library) Filter(q LibQuery) (*LibResult, error) {
 		order[l] = j
 	}
 	sort.SliceStable(res.Matches, func(x, y int) bool { return order[res.Matches[x].LibLineage] < order[res.Matches[y].LibLineage] })
+	res.Matches = packsUnder(res.Matches)
 	return res, nil
 }
 

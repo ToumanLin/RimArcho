@@ -38,6 +38,14 @@ const shown = () => (R.data ? R.data.rows : []).filter((r) => R.all || r.inList 
 export function initRules(u) {
   ui = u;
   const a = area();
+  // a translation pack's answer in its details (fields.js, 05 §5.8): yes and no are rules,
+  // undo removes the answer's rule, point opens the form at a translates rule
+  document.addEventListener("pack-answer", ({ detail: d }) => {
+    if (d.act === "pack-yes") saveRuleNow({ kind: "translates", a: d.target, b: d.arg });
+    else if (d.act === "pack-no") saveRuleNow({ kind: "ignore", target: "translation:" + d.target });
+    else if (d.act === "pack-undo") removeRuleNow(Number(d.arg));
+    else if (d.act === "pack-point") startRule({ id: d.target, name: d.arg || "" }, "translates");
+  });
   $(".hbar", a).addEventListener("click", () => setOpen(!R.open));
   // Keys typed in the fold are the fold's: the editor's verbs (space, letters) must not
   // act on the lists while a button or a field here has the focus.
@@ -89,10 +97,11 @@ export function showRules() {
   requestAnimationFrame(() => $(".rules-scope button.on", area())?.focus({ preventScroll: true }));
 }
 
-// startRule is r (and the fold's add a rule): the form for a new rule about mod it.
-export function startRule(it) {
+// startRule is r (and the fold's add a rule): the form for a new rule about mod it, of kind
+// (after unless given; a pack's details start "translates", 05 §5.8).
+export function startRule(it, kind = "after") {
   if (!it || !it.id) return say("", T("choose a mod in the lists first"));
-  R.form = { id: 0, kind: "after", a: { ref: it.id, name: it.name }, b: null, note: "" };
+  R.form = { id: 0, kind, a: { ref: it.id, name: it.name }, b: null, note: "" };
   if (!R.open) setOpen(true); else draw();
   focusForm();
 }
@@ -295,6 +304,23 @@ async function save() {
   say("ok", text);
   await refreshRules();
   ui.reload();
+}
+
+// saveRuleNow adds a rule without the form (a pack's yes / no in its details, 05 §5.8),
+// says what it added and reloads the pages that show it.
+async function saveRuleNow(spec) {
+  let text;
+  try { text = await api.SaveRule(0, { note: "", a: "", b: "", target: "", ...spec }); } catch (e) { return say("fail", errText(e)); }
+  say("ok", text);
+  await refreshRules();
+  ui?.reload();
+  document.dispatchEvent(new CustomEvent("rules-changed"));
+}
+
+// removeRuleNow removes rule id from outside the fold (a pack's "undo your answer").
+async function removeRuleNow(id) {
+  await remove(id);
+  document.dispatchEvent(new CustomEvent("rules-changed"));
 }
 
 async function remove(id) {

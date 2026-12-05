@@ -18,7 +18,7 @@ import (
 // of 16 §3.7 and may hold tag: type: has: version: words of its own.
 
 // BarKeys are the editor bar's groups in the order shown.
-var BarKeys = []string{"lists", "tag", "source", "location", "version", "category", "content", "has", "added"}
+var BarKeys = []string{"lists", "tag", "source", "location", "version", "category", "lang", "content", "has", "added"}
 
 // barValues are the fixed values of a group, in the order shown (tags and versions come
 // from the rows).
@@ -26,6 +26,7 @@ var barValues = map[string][]string{
 	"source":   {"workshop", "steamcmd", "local", "locked", "official", "other"},
 	"content":  {"assembly", "xml", "language"},
 	"category": app.CategoryKeys,
+	"lang":     LangValues,
 	"has":      {"problem", "error", "note", "alias", "notag"},
 	"added":    app.LibAdded,
 }
@@ -341,7 +342,7 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "content": T("content"), "category": T("category"), "has": T("has"), "added": T("added")}[k]
+	return map[string]string{"lists": T("lists"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "content": T("content"), "category": T("category"), "lang": T("game language"), "has": T("has"), "added": T("added")}[k]
 }
 
 func barValueText(k, v string) string {
@@ -354,6 +355,8 @@ func barValueText(k, v string) string {
 		return T(map[string]string{"assembly": "with a DLL", "xml": "XML only", "language": "language pack"}[v])
 	case "category":
 		return CategoryText(v)
+	case "lang":
+		return LangValueText(v)
 	case "has":
 		return T(map[string]string{"problem": "a problem", "error": "an error", "note": "a note", "alias": "an alias", "notag": "no tag"}[v])
 	case "added":

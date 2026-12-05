@@ -110,6 +110,10 @@ type LibRow struct {
 	New          bool         `json:"new,omitempty"` // a scan first found it lately (app.IsNew)
 	Insts        []LibInstRow `json:"insts"`
 	Copies       int          `json:"copies"` // all copies (Insts are the matching ones)
+	// PackOf: a translation pack of the Lineage with this ID, the row right above when it is
+	// shown (05 §5.8): drawn under it with └; PackMaybe dims it.
+	PackOf    string `json:"packOf,omitempty"`
+	PackMaybe bool   `json:"packMaybe,omitempty"`
 }
 
 // LibInstRow is one copy.
@@ -232,7 +236,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added")}[k]
+	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -437,7 +441,8 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 	p := &LibPage{Total: res.Total, Shown: len(res.Matches), Sort: sort, Search: search, Complete: CompleteLibrary(search, lib), Ops: OpTable()}
 	var bytes int64
 	for _, m := range res.Matches {
-		r := LibRow{ID: m.ID, Ref: m.Ref, Name: m.Name, OriginalName: m.OriginalName, Tags: m.Tags, Copies: len(m.Instances), Single: len(m.Instances) == 1, New: m.New}
+		r := LibRow{ID: m.ID, Ref: m.Ref, Name: m.Name, OriginalName: m.OriginalName, Tags: m.Tags, Copies: len(m.Instances), Single: len(m.Instances) == 1, New: m.New,
+			PackOf: m.PackOf, PackMaybe: m.PackMaybe}
 		r.Added = libDate(m.Added)
 		if m.Instances[0].Mod == nil {
 			r.Name = Tf("Workshop item %s", m.Instances[0].WorkshopID)
@@ -516,7 +521,7 @@ func libraryGroups(lib *app.Library, res *app.LibResult) []LibGroup {
 		g := LibGroup{Key: f.Key, Title: libKeyTitle(f.Key)}
 		for _, v := range f.Values {
 			label := libValueText(f.Key, v.Value, lib.GameMM)
-			if f.Key == "content" || f.Key == "has" {
+			if f.Key == "content" || f.Key == "has" || f.Key == "lang" {
 				label = barValueText(f.Key, v.Value)
 			}
 			if f.Key == "source" {

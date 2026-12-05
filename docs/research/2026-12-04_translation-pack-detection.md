@@ -226,3 +226,27 @@ The "missing Chinese" filter should have three states per enabled content Mod: h
 - The target rule is a name match: it fails for packs whose title is only in Chinese, and for "collection" packs.
 - Order figures count pairs the library can resolve; a misorder is counted whether or not it changed any shown text.
 - steamDB is a third-party snapshot; Workshop numbers move with it.
+
+## 9. Japanese, Korean and Russian (phase 1, 2026-12-05)
+
+The rules of §7.1 as shipped (05 §5.8, `internal/langpack`), run on the same library (4,095 Mods with an About, game 1.6) for each language, with `tmp/langmeasure`. One labeller; every sure and maybe hit for Japanese, Korean and Russian was labelled by hand, and 40 Chinese sure hits drawn at random.
+
+| Language | Sure hits | Labelled | Packs | False | Targets found | Wrong targets | Maybe hits with a target | Right |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Chinese | 360 | 40 (sample) | 40 | 0 | 35 | 1 extra | 34 | not labelled |
+| Russian | 81 | 81 | 81 | 0 | 79 | 0 | 4 | 4 |
+| Japanese | 10 | 10 | 8 | 2 | 8 | 0 | 1 | 1 |
+| Korean | 2 | 2 | 1 | 1 | 1 (a collection) | 0 | 0 | — |
+
+- **Russian**: no false hit; sure-tier recall about 92% (81 of 88 packs found by any means). The 3 packs missed are language-only packs that declare no link at all (packs for RimHUD, HugsLib and Dubs Mint Menus); steamDB's required items (§6) would link them, which the index does not hold yet.
+- **Japanese and Korean**: the false hits are content Mods with no Defs and no DLL that ship text in a few languages (a Japanese-only patch Mod; one add-on shipping three languages, counted for both). No keyword rule separates them from packs: their names carry no language word. The player's "not a translation pack" answer covers them. The samples are tiny because this library is Chinese-heavy; a Japanese or Korean player's library would give real numbers.
+- **Chinese**: the 40 sampled hits are all packs; one names an extra target (a second linked Mod whose name also matched).
+
+Rule fixes found while labelling, all in 05 §5.8:
+
+1. **Conditional folders**: most collection packs and Vanilla Expanded packs keep each translation in a `LoadFolders.xml` folder loaded only with its Mod (`IfModActive`). Folders are now resolved against the installed Mods (official content always counts as installed), and a folder loaded with one named Mod counts as a link to it and, when no linked name matches, as a target.
+2. **Framework links**: links to libraries (Harmony, HugsLib) were dropped as "not a target", which hid packs *for* those libraries. Only links to official content are dropped now.
+3. **DLC-gated content**: a Mod whose Defs sit only in folders loaded with a DLC looked like a pack when DLC folders were treated as unloaded.
+4. **Other scripts**: a name in another language's script rules a language out (kana or Hangul for Chinese, Hangul for Japanese, kana for Korean, Ukrainian letters for Russian), so a Japanese title is not a Chinese maybe pack.
+
+No language was clearly worse in a way a rule could fix, so none was tuned further.

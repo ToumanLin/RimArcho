@@ -554,5 +554,7 @@
   "Import local game": "로컬 게임 가져오기",
   "RimWorld in a folder outside Steam, or another version: added as a Game Config": "Steam 밖 폴더의 RimWorld 또는 다른 버전: 게임 구성으로 추가",
   "choose another folder…": "다른 폴더 선택…",
-  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam 라이브러리와 일반 폴더에서 RimWorld를 찾지 못했습니다. 아래에서 게임 폴더를 선택하세요"
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam 라이브러리와 일반 폴더에서 RimWorld를 찾지 못했습니다. 아래에서 게임 폴더를 선택하세요",
+  "translation of %s": "%s 번역",
+  "maybe a translation of %s": "%s 번역일 수도 있음"
 }

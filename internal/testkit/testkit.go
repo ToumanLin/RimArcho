@@ -382,6 +382,7 @@ type Mod struct {
 	Author    string
 	Supported []string
 	Deps      []string
+	LoadAfter []string
 	Workshop  string            // About/PublishedFileId.txt
 	Files     map[string]string // extra files by relative path (Defs, Patches, textures …)
 }
@@ -412,6 +413,13 @@ func (m Mod) AboutXML() string {
 			fmt.Fprintf(&sb, "    <li>\n      <packageId>%s</packageId>\n      <displayName>%s</displayName>\n    </li>\n", d, d)
 		}
 		sb.WriteString("  </modDependencies>\n")
+	}
+	if len(m.LoadAfter) > 0 {
+		sb.WriteString("  <loadAfter>\n")
+		for _, p := range m.LoadAfter {
+			fmt.Fprintf(&sb, "    <li>%s</li>\n", p)
+		}
+		sb.WriteString("  </loadAfter>\n")
 	}
 	sb.WriteString("</ModMetaData>\n")
 	return sb.String()

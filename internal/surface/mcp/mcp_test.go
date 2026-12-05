@@ -80,7 +80,7 @@ func TestToolsAndAnnotations(t *testing.T) {
 		// 0.9: launching, plans and their history.
 		"launch_game": "destructive", "manage_plans": "destructive", "plan_history": "ro",
 		// 16 §2.9: Mod library.
-		"list_library": "ro", "manage_library": "destructive",
+		"list_library": "ro", "manage_library": "destructive", "list_translations": "ro",
 		// 11 §1: subscriptions RimArcho installs and updates (Git, download pages, SteamCMD).
 		"manage_subscriptions": "destructive",
 		// Uninstall: only its dry run (14 §2).
@@ -242,6 +242,7 @@ func TestCLIParity(t *testing.T) {
 		{"list_library", map[string]any{"search": "mod", "include": []string{"source:local", "used:none"}, "exclude": []string{"tag:x"}, "sort": "size"},
 			[]string{"library", "--search", "mod", "--include", "source:local", "--include", "used:none", "--exclude", "tag:x", "--sort", "size"}},
 		{"list_library", map[string]any{"facets": true}, []string{"library", "--facets"}},
+		{"list_translations", map[string]any{"missing": true}, []string{"translations", "--missing"}},
 		{"list_library", map[string]any{"lineage": modA}, []string{"library", "--lineage", modA}},
 		{"manage_library", map[string]any{"action": "move_to_locked", "refs": []string{modA}, "dry_run": true}, []string{"library", "move-to-locked", modA, "--dry-run"}},
 	}

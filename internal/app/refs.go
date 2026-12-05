@@ -32,6 +32,9 @@ type Index struct {
 	// cats are the Mods' categories, worked out on first use; copies of the index (ReadIndex)
 	// share them, as they share the Mods.
 	cats *indexCategories
+	// trans are the translation facts by language (05 §5.8), worked out on first use and
+	// shared the same way.
+	trans *indexTranslations
 }
 
 // OwnCopy is this game's own Mods/ copy of a packageId (not a RimArcho link), or nil. A list
@@ -118,7 +121,7 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 			m.Alias, m.Note, m.Category, m.Tags = p.Alias, p.Note, p.Category, slices.Clip(p.Tags)
 		}
 	}
-	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{},
+	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{},
 		corpus: func() *corpus.Active { return a.CorpusData(e) }}
 	var iids, lids []string
 	ix.own = map[string]*store.Mod{}

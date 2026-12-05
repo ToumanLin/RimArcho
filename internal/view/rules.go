@@ -64,6 +64,7 @@ var ruleKinds = []RuleKind{
 	{order.RuleAttach, "%s loads right after %s", true},
 	{order.RuleIncompatible, "%s is incompatible with %s", true},
 	{order.RuleReplaces, "%s stands in for %s", true},
+	{order.RuleTranslates, "%s translates %s", true},
 	{order.RuleTop, "%s loads as early as it can", false},
 	{order.RuleBottom, "%s loads as late as it can", false},
 }
@@ -158,6 +159,9 @@ func ignoreParts(st *app.LoadoutState, target string, row *RuleRow) []RulePart {
 	case p[0] == "official" && len(p) == 2:
 		row.A = ruleModOf(st, p[1])
 		return splitParts(T("ignore that %s loads after the official content"), 1)
+	case p[0] == "translation" && len(p) == 2:
+		row.A = ruleModOf(st, p[1])
+		return splitParts(T("%s is not a translation pack"), 1)
 	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadtop"):
 		return []RulePart{{Text: Tf("ignore the community rule: %s loads first", pkgName(p[1]))}}
 	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadbottom"):

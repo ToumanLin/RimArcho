@@ -143,6 +143,8 @@ func Assess(in Input, e Edge) Assessment {
 		return Assessment{Strong, ""}
 	case KindOfficial:
 		return Assessment{Strong, ""}
+	case KindTranslation:
+		return Assessment{Harmless, "the game merges translations in any order (05 §5.8)"}
 	}
 	if o, harmful := LookupObserved(in.observed(), e.C.Kind, from, to); o != nil {
 		if harmful {

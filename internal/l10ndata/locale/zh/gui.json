@@ -554,5 +554,7 @@
   "Import local game": "导入本地游戏",
   "RimWorld in a folder outside Steam, or another version: added as a Game Config": "Steam 以外文件夹里的 RimWorld，或其他版本：添加为游戏配置",
   "choose another folder…": "选择其他文件夹…",
-  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "在 Steam 库和常见目录里没找到 RimWorld，请在下面选择游戏文件夹"
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "在 Steam 库和常见目录里没找到 RimWorld，请在下面选择游戏文件夹",
+  "translation of %s": "%s 的翻译",
+  "maybe a translation of %s": "可能是 %s 的翻译"
 }

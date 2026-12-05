@@ -202,7 +202,7 @@ func (b *itemBuilder) problem(p *app.Problem) {
 	if p.Severity != finding.Error && p.Severity != finding.Warning &&
 		p.Code != "order.cycle" && p.Code != "order.violated" && p.Code != "mod.known-error" &&
 		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" && p.Code != app.CodeSecurityNetwork &&
-		p.Code != app.CodeIncompatBridged {
+		p.Code != app.CodeIncompatBridged && p.Code != app.CodeTranslationOrphan && p.Code != app.CodeTranslationAvailable {
 		return // info: technical information only (16 §5)
 	}
 	if p.Code == "combo.known-bad" && app.IsCosmetic(p.Finding) {
@@ -278,6 +278,8 @@ func (b *itemBuilder) item(c problemCtx) {
 			Title: Tf("missing dependency: %s", nm(y)), Why: Tf("%s needs it, but it is not enabled.", nm(x)), Evidence: ev})
 	case "dep.observed-missing": // undeclared, seen in shared logs (internal/known)
 		b.depObservedMissing(c)
+	case app.CodeTranslationOrphan, app.CodeTranslationAvailable:
+		b.translationItem(c)
 	case "combo.known-bad":
 		b.comboKnownBad(c)
 	case "patch.no-match":

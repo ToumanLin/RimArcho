@@ -9,7 +9,17 @@ func libraryTools() []tool {
 		// Moving a folder out of Mods/ changes the game's folder (a recycle-bin copy on another
 		// volume), so the tool is marked destructive.
 		reg("manage_library", false, true, descManageLibrary, func(in ManageLibraryIn) []string { return ManageLibraryArgv(in) }).allOnly(),
+		// the list's Mods in the game's language and the translation packs (05 §5.8)
+		reg("list_translations", true, false, descTranslations, func(in TranslationsIn) []string {
+			return argv("translations").flag("missing", in.Missing).flag("all", in.All).a
+		}).allOnly(),
 	}
+}
+
+type TranslationsIn struct {
+	Env     string `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
+	Missing bool   `json:"missing,omitempty" jsonschema:"only Mods lacking the language"`
+	All     bool   `json:"all,omitempty" jsonschema:"no truncation"`
 }
 
 // LibraryArgv maps list_library to archo library.
@@ -48,7 +58,7 @@ type LibraryIn struct {
 	Sort    string  `json:"sort,omitempty" jsonschema:"name (default), size, state, source, used, updated, version, author, tags, changed or played; a leading - reverses"`
 	Lineage string  `json:"lineage,omitempty" jsonschema:"one mod (L#…, #…, pkg:…, ws:…): every copy with path, states, plans and last launch"`
 	Facets  bool    `json:"facets,omitempty" jsonschema:"list each filter's values with counts instead of the mods"`
-	All     bool    `json:"all,omitempty" jsonschema:"do not truncate the list"`
+	All     bool    `json:"all,omitempty" jsonschema:"no truncation"`
 }
 
 type ManageLibraryIn struct {

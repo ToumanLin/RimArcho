@@ -554,5 +554,7 @@
   "Import local game": "ローカルのゲームを取り込む",
   "RimWorld in a folder outside Steam, or another version: added as a Game Config": "Steam 以外のフォルダーにある RimWorld や別のバージョン：ゲーム構成として追加します",
   "choose another folder…": "別のフォルダーを選択…",
-  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam ライブラリやよく使うフォルダーに RimWorld が見つかりません。下でそのフォルダーを選んでください"
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam ライブラリやよく使うフォルダーに RimWorld が見つかりません。下でそのフォルダーを選んでください",
+  "translation of %s": "%s の翻訳",
+  "maybe a translation of %s": "%s の翻訳かもしれない"
 }

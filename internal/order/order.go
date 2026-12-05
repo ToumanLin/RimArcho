@@ -48,6 +48,9 @@ const (
 	// and it is not enabled (08 §1.1, §2.1). Not a sorting rule by itself: the dependency
 	// orders after A (Input.Replacements).
 	RuleReplaces = "replaces"
+	// RuleTranslates: A is a translation pack of B (05 §5.8): it hangs under B and loads
+	// right after it (Input.Translations), with no warning when it does not.
+	RuleTranslates = "translates"
 )
 
 // Rule is a user rule; A and B are lineage IDs, Target an ignore reference.
@@ -113,6 +116,9 @@ type Input struct {
 	// Observed: the log corpus's measured constraints for this game version (05 §4.6), from
 	// the caller's corpus choice; nil uses the embedded 1.6 file.
 	Observed ObservedSet
+	// Translations: for a translation pack's node, the nodes of the Mods it translates and
+	// links (05 §5.8, 08 §1.7): it loads after all of them, right after the last.
+	Translations map[int][]int
 }
 
 // Constraint kinds.
@@ -125,6 +131,9 @@ const (
 	KindForceAft   = "forceLoadAfter"
 	KindCommunity  = "community"
 	KindUser       = "user"
+	// KindTranslation: a translation pack after the Mods it translates and links (08 §1.7).
+	// Never reported when broken, and the first to give in a cycle.
+	KindTranslation = "translation"
 )
 
 // Constraint records where an edge came from, for cycle reports and `ignore` rules.
@@ -156,6 +165,8 @@ type Cycle struct {
 // rules.
 func kindRank(k string) int {
 	switch k {
+	case KindTranslation:
+		return -1
 	case KindCommunity:
 		return 0
 	case KindLoadAfter:
@@ -361,6 +372,7 @@ func Sort(in Input) Result {
 		s.communityEdges()
 	}
 	attach := s.userEdges()
+	s.translationEdges(attach)
 	comp, members, seen := s.dropOfficialFirst()
 	nComp := len(members)
 	s.cycles(comp, members)
@@ -584,6 +596,54 @@ func (s *sorter) userEdges() map[int][]int {
 		}
 	}
 	return attach
+}
+
+// translationEdges puts each translation pack after the Mods it translates and links, and
+// asks for it right after the last of them (attach). An edge that would close a cycle with
+// the other constraints is left out: the game merges translations in any order (05 §5.8).
+func (s *sorter) translationEdges(attach map[int][]int) {
+	if len(s.in.Translations) == 0 {
+		return
+	}
+	adj := make([][]int, s.n)
+	for _, e := range s.res.Edges {
+		adj[e.From] = append(adj[e.From], e.To)
+	}
+	packs := make([]int, 0, len(s.in.Translations))
+	for p := range s.in.Translations {
+		packs = append(packs, p)
+	}
+	slices.Sort(packs)
+	for _, p := range packs {
+		for _, t := range s.in.Translations[p] {
+			if t == p || t < 0 || t >= s.n || reaches(adj, p, t) {
+				continue
+			}
+			s.res.Edges = append(s.res.Edges, Edge{From: t, To: p, C: Constraint{Kind: KindTranslation, Owner: p, Field: "translation", Target: s.in.Nodes[t].PackageID}})
+			adj[t] = append(adj[t], p)
+			attach[t] = append(attach[t], p)
+		}
+	}
+}
+
+// reaches reports whether node to can be reached from node from along adj.
+func reaches(adj [][]int, from, to int) bool {
+	seen := map[int]bool{from: true}
+	stack := []int{from}
+	for len(stack) > 0 {
+		n := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		if n == to {
+			return true
+		}
+		for _, m := range adj[n] {
+			if !seen[m] {
+				seen[m] = true
+				stack = append(stack, m)
+			}
+		}
+	}
+	return false
 }
 
 // dropOfficialFirst drops each rule that puts a mod before official content in a cycle

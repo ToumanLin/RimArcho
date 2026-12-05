@@ -229,6 +229,10 @@ func fromView(st *app.LoadoutState, v view.Item) item {
 	it := item{v: v, id: v.ID, ref: v.Ref, name: v.Name, lower: v.Lower, pos: v.Pos, unsaved: v.Unsaved, dim: v.Dim, missing: v.Missing}
 	it.pkg, it.ws, it.tags, it.note, it.alias = v.Package, v.Workshop, v.Tags, v.Note, v.Alias
 	it.kind, it.steamcmd = v.Kind, v.SteamCMD
+	if v.Pack != nil && v.Pack.Under { // a translation pack under its original (16 §2.5)
+		it.name = "└ " + it.name
+		it.dim = it.dim || v.Pack.Maybe
+	}
 	if mod := st.Ix.ByID[v.ID]; mod != nil {
 		it.icon = sourceIcon(mod)
 	}
