@@ -31,6 +31,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/spikes/internal/jsonl"
 )
@@ -195,7 +196,50 @@ type Result struct {
 	Sort       *RSort     `json:"sort,omitempty"`
 	Harmony    *RHarmony  `json:"harmony,omitempty"`  // G3; absent in results written before it
 	Findings   []RFinding `json:"findings,omitempty"` // G4; absent in results written before it
+	Check      *RCheck    `json:"check,omitempty"`    // the check's own timings; absent in results written before it
 	Err        string     `json:"err,omitempty"`
+}
+
+// RCheck is the analysis's check row and report, as a slow-check report carries them
+// (#34): which phase the time went to, per loadout of the corpus.
+type RCheck struct {
+	Phases     map[string]int64 `json:"phases"` // ms per phase (defs, patches, harmony, save, …)
+	ParseMs    int64            `json:"patch_parse_ms"`
+	SimMs      int64            `json:"patch_sim_ms"`
+	FactsMs    int64            `json:"patch_facts_ms"` // patches − parse − sim, as the report derives it
+	Ops        int              `json:"ops"`
+	Nodes      int              `json:"nodes"`
+	ModsRead   int              `json:"mods_read"`
+	ModsCached int              `json:"mods_cached"`
+	DLLs       int              `json:"dlls"`
+	DLLsCached int              `json:"dlls_cached"`
+	CPUMs      int64            `json:"cpu_ms,omitempty"`
+	PeakHeapMB int              `json:"peak_heap_mb"`
+}
+
+// checkOf reads the check row the analysis wrote since began, and its report.
+func checkOf(a *app.App, began time.Time) *RCheck {
+	rows, err := a.Ops.Recent(oplog.Query{Op: oplog.Check, Since: began.Add(-2 * time.Second), Limit: 1})
+	if err != nil || len(rows) == 0 {
+		return nil
+	}
+	p, ok := app.ParseCheckPhases(rows[0].Detail)
+	if !ok {
+		return nil
+	}
+	c := &RCheck{Phases: map[string]int64{}}
+	for _, ph := range p.Phases {
+		c.Phases[ph.Name] += ph.Ms
+	}
+	if rep, ok := a.CheckReportOf(rows[0].ID); ok {
+		c.ParseMs, c.SimMs, c.Ops, c.Nodes = rep.PatchParseMs, rep.PatchSimMs, rep.Ops, rep.Nodes
+		c.FactsMs = max(0, c.Phases["patches"]-rep.PatchParseMs-rep.PatchSimMs)
+		c.ModsRead, c.ModsCached, c.DLLs, c.DLLsCached, c.PeakHeapMB = rep.ModsRead, rep.ModsCached, rep.DLLs, rep.DLLsCached, rep.PeakHeapMB
+		if rep.CPUMs != nil {
+			c.CPUMs = *rep.CPUMs
+		}
+	}
+	return c
 }
 
 type RCluster struct {
@@ -386,6 +430,7 @@ func one(a *app.App, userData, corpus string, r record) *Result {
 	as, err := a.EnsureAnalysis(nil)
 	res.AnalysisMS = time.Since(t).Milliseconds()
 	res.AnalysisOK = err == nil
+	res.Check = checkOf(a, t)
 	if err != nil {
 		res.Err = "analysis: " + err.Error()
 	}
