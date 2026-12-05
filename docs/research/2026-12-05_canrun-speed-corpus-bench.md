@@ -7,6 +7,7 @@ I took the W49 weekly corpus run (real players' lists, replayed against the rese
 - **Result**: p99 analysis time of all bench logs is 0.47 of base on 1.7 and 0.39 on 1.6. Per group: 1.7 slow-analysis 0.49, slow-facts 0.32, slow-save 0.64, median 0.70; 1.6 slow-analysis 0.39, slow-facts 0.37, slow-save 0.38, median 0.63 (p99 = the slowest log of the group; median of two runs each).
 - **Correctness**: findings, clusters, Harmony owners and sort order are the same for every log, except two kinds of difference, both explained below: four 1.7 logs and three 1.6 logs lose a `patch.too-slow` note because the operation now finishes inside the step budget, and one 1.7 log (L1) has a Harmony finding that differs between the two base runs as well.
 - **Stop condition** ("top groups' p99 ≤ 50 % of base"): met for slow-analysis and slow-facts on both versions, for 1.6 slow-save, and for all logs together on both; not met for 1.7 slow-save (0.64) and the median groups (0.70, 0.63), where the save, the API check and the Def phase, each about a second, are what is left and none of them halves by the changes here.
+- **Round 2** (section 8): head `641377fb` against round 1's `def28285`, 1.7 median group 0.70 (p50) and 0.71 (p99), all logs 0.69; 1.6 median 0.89. The 0.5 target of the median groups is not met: the save's remaining churn needs a Def fact set per load folder. The #52 operation went from 9.9 s to milliseconds, and the L1 Harmony difference was a Workshop update between runs.
 
 The bench is the research setup, not a player's machine: one host (Ryzen 9 7950X, NVMe, Windows 11 with real-time antivirus), a library of 5,464 Mods (1.6) and its 1.7 counterpart, each log's list replayed after the previous one in the same home. Ids, Mod names and results stay in the private corpus repository; this report names logs only as L1, L2 … (the mapping to log ids is in the private corpus repository, `bench/34/report-labels.txt`).
 
@@ -324,3 +325,90 @@ CPU profile of the whole 1.7 bench run (`-cpuprofile`, all 56 logs and the warm-
 - The slowest 1.7 list (L2, 2,069 Mods, 22,499 operations) spends most of its simulation on `//li[…]` searches of the whole document, which the per-Def name sets cannot narrow (nearly every Def has an `li`). An index of elements by name in document order would, but it has to follow every insertion in the middle of the document.
 - The Harmony fact cache has the same one-file-per-DLL shape as the API cache had (4,147 files on the bench): 0.4 s on the slowest list.
 - The nondeterministic Harmony finding of L1 (follow-up).
+
+## 8. Round 2 (2026-12-05)
+
+Branch `claude/heuristic-rosalind-02a0ad`, forked from master `90444c25` (round 1's end point is `def28285` in product code). Same bench, sets and seeds as round 1; two runs per revision, alternated, nothing else heavy on the machine.
+
+### Method changes
+
+- **Warm API cache.** Round 1's runs started from the weekly home's API cache in the old per-DLL format, so every log moved files into the pack (section 5). Round 2 runs a revision once over every id to build a warm `cache/apicheck/pack.txt` per version and copies it into each run's home before the warm-up log (`scripts/bench34r2.ps1 -Overlay`, private corpus repository). Revisions before the pack format ignore it.
+- **Workshop updates.** The research home's Steam client keeps updating the Workshop items the 1.7 home reads. Each run now records the newest Workshop folder time before and after (`<out>.ws.txt`). Two of the ten main runs saw an update during the run (base `8415205d` run 1, head run 2); base run 1 was also about 60 % slower than base run 2 on every group, so the base comparison below uses run 2 and round 1's base runs.
+- **Def steps and slowest operations.** `spikes/corpusrun` records `defs` (the Def phase's steps) and `slow_ops` (each check's slowest patch operations) per log.
+
+### Results
+
+1.7, round 1's end point `def28285` ×2 against head `641377fb` ×2 (ms; p50 and p99 per group, p99 is the group's slowest log):
+
+| group | analysis p50 | p99 | defs p50 | api p50 | harmony p50 | refs p50 | save p50 | save p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| slow-analysis (25) | 6111 → 4970 | 17218 → 11933 | 1300 → 1056 | 656 → 558 | 126 → 72 | 402 → 0 | 2300 → 1850 | 4700 → 5100 |
+| slow-facts (15) | 4688 → 2505 | 12388 → 7490 | 996 → 624 | 146 → 114 | 64 → 50 | 290 → 0 | 986 → 404 | 3800 → 3050 |
+| slow-save (15) | 8096 → 5238 | 17107 → 8878 | 1400 → 1036 | 890 → 684 | 249 → 129 | 328 → 0 | 3250 → 2200 | 7000 → 3250 |
+| median (15) | 6497 → 4548 | 10064 → 7174 | 1396 → 996 | 720 → 590 | 290 → 123 | 196 → 0 | 2950 → 2550 | 4600 → 3350 |
+| all (56) | 6876 → 4738 | 17218 → 11933 | 1350 → 996 | 760 → 578 | 186 → 84 | 350 → 0 | 2850 → 2050 | 7000 → 5100 |
+
+1.6, `def28285` ×2 against head ×2:
+
+| group | analysis p50 | p99 | defs p50 | api p50 | harmony p50 | refs p50 | save p50 | save p99 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| slow-analysis (25) | 4882 → 4084 | 9408 → 5604 | 1300 → 1000 | 368 → 358 | 202 → 54 | 249 → 0 | 2150 → 2000 | 2950 → 2750 |
+| slow-facts (15) | 5304 → 4408 | 6648 → 5604 | 1300 → 1100 | 378 → 362 | 156 → 54 | 249 → 0 | 2250 → 2200 | 2950 → 2750 |
+| slow-save (15) | 4789 → 3952 | 5601 → 4944 | 1300 → 1000 | 361 → 307 | 146 → 40 | 128 → 0 | 2200 → 2050 | 2950 → 2750 |
+| median (15) | 3800 → 3365 | 5065 → 4438 | 1050 → 926 | 284 → 286 | 84 → 25 | 116 → 0 | 1950 → 1900 | 2500 → 2350 |
+| all (49) | 4547 → 3942 | 9408 → 5604 | 1250 → 970 | 348 → 332 | 126 → 40 | 168 → 0 | 2150 → 2000 | 2950 → 2750 |
+
+1.7 slow-save against base `8415205d`: analysis p99 17107 → 8878 against base run 2 alone (0.52; p50 8694 → 5238, 0.60), 13208 → 8878 against round 1's two base runs (0.67), and 20660 → 8878 against both of today's base runs (0.43, inflated by run 1). The save phase alone: p99 9100 → 3250 (today's base) and 5250 → 3250 (round 1's base).
+
+1.7, the five slowest logs after (median of two runs, ms; `def28285` in parentheses): L3 11933 (17218), L2 11413 (14032), L6 9039 (12120), L4 8878 (17107), L12 8384 (13247).
+
+### Targets
+
+- **Median groups ≤ 0.5× of `def28285`**: not met. 1.7 analysis p50 0.70, p99 0.71; 1.6 p50 0.89, p99 0.88. The floor is below.
+- **1.7 slow-save ≤ 0.5× of base `8415205d`**: met only against today's disturbed base runs (0.43); 0.52 against the undisturbed one and 0.67 against round 1's. Its save phase is at 0.36–0.62 of base.
+- **Harmony finding deterministic**: yes (item 5 below). Head's two 1.7 runs are identical on every log in findings, clusters, Harmony owners and sort order.
+
+**Floor of the median groups.** On the 1.7 median group, head's 4.5 s (p50) is the save 2.55 s, the Def phase 1.0 s and the API check 0.6 s; the simulation and patch facts are below 0.3 s together. Of the save, about 40 % is the 20 ms pause every 30 ms (`yieldAnalysisWrite`, by design so other writers get in), and most of the rest is the churn of disabled Mods whose conditional load folders flip between two strangers' lists: over 57 logs `saveDefs` took about 40 s and `cleanFactSet` about 38 s of CPU, about 1.35 s a log. Reaching 0.5× (3.25 s) would need that churn gone. A trace of the misses over 15 logs found 1,812 re-read Def sets in 732 Mods, with up to 11 different keys per Mod; only 133 repeated an (Instance, key) pair seen earlier, so keeping more than one previous set per Mod would save under 8 %. What would remove it is a Def fact set per load folder instead of per Mod, a new table layout and migration, which I did not attempt in this round. A player's consecutive checks share most of their list, so they flip far fewer conditions than this bench, and on 1.6 (fewer conditional Mods in the library) the save already moved less. The Def phase is now reading the enabled Mods' cached facts and building the document; the API check is now hashing nothing twice and reading one pack.
+
+### Correctness
+
+Head against `def28285`, on the same Workshop state (`def28285` run 2 and head run 1): 1.7 has 13 differing fields in 11 logs, 1.6 has 7 in 6 logs. All come from master's translation packs, phase 1 (`1ae810c6`, #46), which reached this branch with the fork point and sorts a translation pack after its Mod: `sort` gains `translation` edges (1–113 per log) and one more moved Mod; L2 and L9 gain a `translation.orphan` info finding (a pack whose Mod is not in the list); L5 loses one `order.violated` warning between a Mod and its translation pack, which the new edge orders. Head against the fork point `90444c25`, run back to back on one Workshop state: no difference on any log, in 1.7 (56) or 1.6 (49).
+
+Between the two `def28285` runs, 6 1.7 logs (L2, L3, L5 among them) differ in findings or Harmony owners, and a Workshop update fell between those runs; between the two head runs nothing differs.
+
+### Changes
+
+| Commit | Change | Measured effect |
+| --- | --- | --- |
+| fec0df33 | Save: an Instance whose version view is unchanged is not staged; the save reads the current views with their sets' keys first | 1.7 profile, 57 logs: `stageContentKnown` without `saveDefs` 30.6 → 20.7 s CPU, `publishAnalysis` 12.1 → under 10 s CPU; save p50 of the 1.7 median group 2950 → 2550 ms with the commits below |
+| 6ad5ee88 | Missing game API: each DLL's sum comes from the Harmony layer, which already reads and hashes it | 1.7 API p50 720 → 590 ms (median group), 760 → 578 ms (all) |
+| cc17079e | The reference index is built beside the save (it reads Mod files and no fact the save writes) | `refs` 196–402 ms p50 → 0 on every group, both versions |
+| f0f4d6f9 | `(A | B | C)[pred]` with a predicate that does not count positions is evaluated as a `self::node()` step in the fast evaluator (#52) | the #52 list: see below |
+| 40827c07 | The disabled Mods' cached Def facts are looked up in batches of 256 (`Store.CachedDefsMany`) | Def phase p50 1396 → 996 ms (1.7 median group), 1050 → 926 ms (1.6) |
+| 641377fb | A `//name` step whose predicates need the node's string value to be one of some literals skips Defs whose 1,024-bit value-hash set holds none of them (`Index.MayHoldText`) | L2: the `//li[.="…"]` operations of 120–220 ms each drop below 68 ms except the first (159 ms, which builds the sets); L2's whole simulation 4580 → 4549 ms, within noise |
+| 68a14ebe, 4705e54c | Bench harness: `defs` steps and `slow_ops` per check | — |
+
+The Harmony phase is also lower on every group (1.7 median 290 → 123 ms p50); no commit touches it, and I attribute it to the API check no longer reading the same DLLs at the same time (6ad5ee88).
+
+### Item 5: the Harmony finding that changed between base runs (L1)
+
+Not a product bug. The research home's Steam client updates Workshop items while the bench runs, and the 1.7 home reads them in place: a `harmony.shared-target` finding gains or loses a subject when one of its Mods is updated between two runs. In the main bench every Harmony and findings difference between two runs of the same revision lines up with a Workshop update between them, and the runs with no update between them have none. The bench now records the Workshop state per run (above).
+
+### #52: Milira Race FULL CE Patch
+
+A player's 1.1.8 report on RimWorld 1.7.5028: 12,181 patch operations, 15.3 s of Mod file check, one operation 9,931 ms, `Common/BasePatches/Patches/Ordered/010_CoreBase.xml:12850` of Milira Race FULL CE Patch. The Mod is not in the research library; I downloaded it with anonymous SteamCMD into a scratch folder, checked its packageId, timed it with a harness (`spikes/op52`) on a list of 12 Mods it patches, and deleted the download afterwards. Its slow part is a Sequence of 1,337 operations holding 97 expressions of the shape `(/Defs/ThingDef[defName="…"]/comps/li | /Defs/ThingDef[@Name="…"]/comps/li | …)[compClass="…"]`. The `self::` shapes of round 1 were already fast; these went to the general engine, which walks the whole document for each: 0.08–0.8 s each. After f0f4d6f9 the fast evaluator takes them.
+
+| List | without f0f4d6f9 | with it |
+| --- | ---: | ---: |
+| 12 Mods the patch needs | 1.9–3.6 s for the Sequence | 25–38 ms |
+| the same plus 700 research-library Mods (13,106 operations) | 22.5 s | under 60 ms |
+
+### Item 4: one file for the Harmony cache
+
+Not done. The Harmony phase on head is 25–129 ms p50 per group and at most 910 ms on the slowest log, the cache is about 35 MB in 4,147 files, and a pack would be read whole and written whole by every check that adds a DLL. The API pack paid off because each DLL had two small files that the antivirus scanned; the Harmony phase does not show that cost any more.
+
+### What is left
+
+- The save churn of conditional load folders (per-folder Def fact sets; a schema change).
+- The Def phase's remaining second on the median lists.
+- The slowest 1.7 lists' simulation (L2, L3: 1.7–3.4 s) and patch facts.
