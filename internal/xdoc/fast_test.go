@@ -98,17 +98,27 @@ var fastExprs = []string{
 	`Defs/*[self::ThingDef/defName="A"]`, `Defs/*[self::ThingDef = "Aa"]`, `Defs/*[count(self::ThingDef) = 1]`, `Defs/*[name(self::ThingDef) = "ThingDef"]`,
 	`Defs/*[boolean(self::ThingDef) = true()]`, `Defs/*[self::ThingDef[defName="A"] or self::RecipeDef]`, `Defs/*[self::ThingDef | self::RecipeDef]`,
 	`(Defs/ThingDef | Defs/RecipeDef)/self::RecipeDef`, `Defs/self`, `Defs/*[self or self::ThingDef]`,
+	`//li[not(ancestor::li)]`, `//li[ancestor::li[@Class="ThinkNode_Tagger"]]`, `Defs//li[ancestor::ThingDef[defName="A"] and not(@Class)]`,
+	`//li[(contains(@Class, 'Job') or (ancestor::li[contains(@Class, 'Tagger')] and x))]/@Class`, `Defs//li[ancestor::*/@Class = "C2"]`,
+	`Defs//li[ancestor::comps/../defName = "A"]`, `Defs//li[ancestor::li = /Defs/ThingDef/comps/li]`, `//x[boolean(ancestor::subNodes)]`,
+	`Defs//*[ancestor::ThinkTreeDef or ancestor::RecipeDef]/@Class`, `Defs//li[not(ancestor::li[contains(@Class, 'C') or ancestor::ThinkTreeDef])]`,
+	`/Defs/ThingDef[defName != 'B']/comps//li[. and (contains(@Class, 'C') or ancestor::li[contains(@Class, 'C')])]`, `Defs//li[ancestor::li/@Class != "C2"]`,
+	`Defs//li[ancestor :: li]`, `Defs//li[ancestor::li | ancestor::ThingDef]`, `Defs//li[ancestor::li][ancestor::ThingDef]`, `Defs//li[ancestor::Defs/ThingDef[defName="B"]]`,
 }
 
 // notFastExprs are outside the subset: the engine evaluates them.
 var notFastExprs = []string{
 	`Defs/ThingDef[1]`, `Defs/ThingDef[last()]`, `Defs/ThingDef[position()=2]`, `Defs/ThingDef/comps/li[2]`, `Defs/ThingDef[defName="A"]/comps/li[last()-1]`,
-	`Defs/ThingDef/label/following-sibling::*[1]`, `Defs/ThingDef/comps/li/parent::comps`, `//li[not(ancestor::li)]`, `Defs/ThingDef[count(comps/li) + 1 = 3]`,
+	`Defs/ThingDef/label/following-sibling::*[1]`, `Defs/ThingDef/comps/li/parent::comps`, `Defs/ThingDef[count(comps/li) + 1 = 3]`,
 	`Defs/ThingDef[statBases/Mass * 2 = 5]`, `Defs/ThingDef[-1 < 0]`, `(Defs/ThingDef)[1]`, `(Defs/ThingDef | Defs/RecipeDef)[label]`, `Defs/ThingDef[count(defName)]`,
 	`Defs/ThingDef[ends-with(defName, "A")]`, `Defs/ThingDef[lower-case(defName)="a"]`, `Defs/ThingDef[substring(defName,1,1)="A"]`, `Defs/ThingDef[contains(label, defName)]`,
 	`Defs/ThingDef/@Name/..`, `Defs/ThingDef/@Name[.="BaseA"]`, `Defs/ThingDef[defName="A"`, `Defs/ThingDef[defName=$x]`, `Defs/ns:ThingDef`, `Defs/ThingDef[sum(statBases/Mass) > 1]`,
 	`Defs//self::ThingDef`, `//self::*`, `Defs/*[self::@Name]`, `Defs/*[self::.]`, `Defs/*[self::..]`, `Defs/*[self::]`, `Defs/*[self::self::ThingDef]`, `Defs/*[self::child::label]`,
 	`Defs/*[self::a:ThingDef]`, `Defs/*[self::comment()]`, `Defs/*[child::label]`, `Defs/*[attribute::Name]`, `Defs/*[descendant-or-self::li]`, `Defs/@Name/self::node()`,
+	`Defs//li/ancestor::*`, `Defs//li/ancestor::li`, `Defs//li[count(ancestor::*) = 3]`, `Defs//li[string(ancestor::li/@Class) = "C2"]`, `Defs//li[ancestor::li[1]]`,
+	`Defs//li[ancestor::node()]`, `Defs//li[ancestor::text()]`, `//ancestor::li`, `Defs//li[contains(ancestor::li/@Class, "C")]`, `Defs//li[true() = ancestor::li]`,
+	`Defs//li["C2" = ancestor::li/@Class]`, `Defs//li[ancestor::li = true()]`, `Defs//li[name(ancestor::*) = "comps"]`, `(Defs//li/ancestor::li)/x`, `Defs//li[ancestor::li[last()]]`,
+	`Defs//li[ancestor::@Class]`, `Defs//li[ancestor-or-self::li]`, `Defs//li[ancestor::li[count(x) = 1]]`,
 	`"text"`, `count(Defs/ThingDef)`, `Defs/ThingDef[string-length() > 0]`, `Defs/ThingDef = "x"`, `/`, "Defs/\u7269\u54c1[defName=\"A\"]", `Defs/ThingDef[defName="A"] | 3`,
 }
 
@@ -308,7 +318,8 @@ func randomExpressions(t *testing.T, seed int64) {
 		`boolean(li) = true()`, `number(.) > 2`, `(label or x)`, `(count(li) > 1)`, `Mass = 1 or Mass = "2.5"`, `not(text())`, `../../@Name`, `concat(name(), "x") = "lix"`, `li[x]`, `li[not(@Class="C1")]/linkableFacilities`,
 		`self::ThingDef`, `self::li`, `self::ThingDef or self::RecipeDef`, `not(self::li)`, `self::*`, `self::text()`, `self::ThingDef/defName="A"`, `self::li[x]`, `count(self::li) = 1`, `(self::ThingDef or self::li) and defName="A"`,
 		`count(li | x) = 2`, `(li | comps/li)/@Class = "C2"`, `(label | defName) = "A"`, `@Class = ../@Class`, `Mass < ../costList/Steel`, `string() = "A"`, `translate(., "AB", "ba") = "b"`,
-		`not("")`, `boolean(0)`, `1 = Mass`, `"A" != defName`, `true() = li`, `li = true()`, `count(.//li) > count(li)`, `1 < 2 < 3`, `(@Class = "C2") = (count(*) > 0)`}
+		`not("")`, `boolean(0)`, `1 = Mass`, `"A" != defName`, `true() = li`, `li = true()`, `count(.//li) > count(li)`, `1 < 2 < 3`, `(@Class = "C2") = (count(*) > 0)`,
+		`ancestor::li`, `not(ancestor::li[@Class="C2"])`, `ancestor::*/@Class = "C2"`, `ancestor::ThingDef[defName="A"] and li`, `contains(@Class, "C") or ancestor::li[x]`}
 	pred := func() string {
 		a := atoms[r.Intn(len(atoms))]
 		switch r.Intn(6) {
