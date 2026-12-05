@@ -805,18 +805,21 @@ func (a *App) PacksOf(e *env.Environment) (mine []*PackInfo, others int, err err
 		return nil, 0, err
 	}
 	// a pack for a game version no Game Config has (built for 1.5, say) has no other game to
-	// be listed in: it is listed here, where its page plays it with a warning (10 §3)
+	// be listed in: it is listed here, where its page plays it with a warning (10 §3). A pack
+	// with no game version is no game's; without the Game Configs, only the game's own.
+	es, err := a.Store.Envs()
+	if err != nil {
+		return nil, 0, err
+	}
 	known := map[string]bool{}
-	if es, err := a.Store.Envs(); err == nil {
-		for _, x := range es {
-			if mm := env.MajorMinor(x.GameVersion); mm != "" {
-				known[mm] = true
-			}
+	for _, x := range es {
+		if mm := env.MajorMinor(x.GameVersion); mm != "" {
+			known[mm] = true
 		}
 	}
 	for _, p := range all {
 		mm := env.MajorMinor(p.Game)
-		ok := mm != "" && mm == env.MajorMinor(e.GameVersion) || !known[mm]
+		ok := mm != "" && (mm == env.MajorMinor(e.GameVersion) || !known[mm])
 		if ok {
 			mine = append(mine, p)
 		} else {

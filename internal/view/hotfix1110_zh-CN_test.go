@@ -46,13 +46,16 @@ func TestPackPageRunningGameInZh(t *testing.T) {
 	}
 }
 
-// A pack for a game version no Game Config has stays on the packs page (its page plays it).
+// A pack for a game version no Game Config has stays on the packs page (its page plays it);
+// one with no game version does not join every game's.
 func TestPackForAnotherVersionIsListed(t *testing.T) {
 	view.SetLang("en")
 	e := hotfixEnv(t)
 	writePack(t, e, app.Pack{Format: 2, Name: "old", Game: "1.5.4104 rev435", Entries: []app.PackEntry{{PackageID: "ludeon.rimworld", Name: "Core", Official: true}}})
+	// a pack with no game version is no game's: not listed for every game
+	writePack(t, e, app.Pack{Format: 2, Name: "unknown", Entries: []app.PackEntry{{PackageID: "ludeon.rimworld", Name: "Core", Official: true}}})
 	rows, others, err := view.PackRows(e.App)
-	if err != nil || others != 0 || len(rows) != 1 {
+	if err != nil || others != 1 || len(rows) != 1 || rows[0].Name != "old" {
 		t.Fatalf("rows %+v, others %d, %v", rows, others, err)
 	}
 	pg, err := view.BuildPackPage(e.App, "old")
