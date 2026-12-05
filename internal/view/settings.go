@@ -420,6 +420,11 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			folders.Items = append(folders.Items, item)
 		}
 	}
+	// A game outside Steam is added on the Game Config page, not here: players looked for it
+	// among the folders (zohryu, 2026-12-04), so the row points there (16 §2.14 "Folders").
+	folders.Items = append(folders.Items, SettingItem{Key: "folders.game", Label: T("game installs"),
+		Note:    T("a game outside Steam, or another version, is added on the Game Config page; its Mods folder comes with it"),
+		Actions: []SettingAction{{Label: T("add a game"), Argv: []string{"game-page"}}}})
 	storage := StorageGroup(a)
 	out = append(out, mergeGroups(T("folders and storage"), slices.Concat(folders.Summary, storage.Summary[:1]), folders, storage))
 

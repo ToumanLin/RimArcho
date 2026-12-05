@@ -474,5 +474,7 @@
   "AI clients (MCP)": "AI 客户端（MCP）",
   "paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files.": "粘贴到你的 AI 客户端的 MCP 设置里（Claude Desktop、Claude Code、Codex、Cursor、VS Code、Cline、Roo Code）。RimArcho 不改动任何客户端的文件。",
   "in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that": "位于 Steam 创意工坊文件夹：RimArcho 移出后这个路径就失效了，请移出后再复制",
-  "development build: the path changes with each build": "开发版：每次构建路径都会变"
+  "development build: the path changes with each build": "开发版：每次构建路径都会变",
+  "game installs": "游戏安装",
+  "a game outside Steam, or another version, is added on the Game Config page; its Mods folder comes with it": "Steam 之外的游戏或另一个版本，请在游戏配置页添加；它的 Mods 文件夹会一起读取"
 }

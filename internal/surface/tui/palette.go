@@ -285,6 +285,10 @@ func settingsText(b *strings.Builder, g view.SettingGroup, in string) {
 				fmt.Fprintf(b, "%s    %s  : archo gui\n", in, a.Label)
 				continue
 			}
+			if a.Argv[0] == "game-page" { // the Game Config page; from the command line, env add
+				fmt.Fprintf(b, "%s    %s  : archo env add <name> --game <folder>\n", in, a.Label)
+				continue
+			}
 			if a.Argv[0] == "feedback" { // a panel, not a command (16 §2.14)
 				fmt.Fprintf(b, "%s    %s  ctrl+k %s\n", in, a.Label, T("feedback"))
 				continue

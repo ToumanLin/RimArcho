@@ -474,5 +474,7 @@
   "AI clients (MCP)": "AI 클라이언트(MCP)",
   "paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files.": "AI 클라이언트의 MCP 설정에 붙여 넣으세요(Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho는 클라이언트 파일을 바꾸지 않습니다.",
   "in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that": "Steam 창작마당 폴더에 있음: RimArcho가 옮겨지면 이 경로는 더 이상 작동하지 않으니 옮긴 뒤에 복사하세요",
-  "development build: the path changes with each build": "개발 빌드: 빌드할 때마다 경로가 바뀝니다"
+  "development build: the path changes with each build": "개발 빌드: 빌드할 때마다 경로가 바뀝니다",
+  "game installs": "게임 설치",
+  "a game outside Steam, or another version, is added on the Game Config page; its Mods folder comes with it": "Steam 밖의 게임이나 다른 버전은 게임 구성 페이지에서 추가합니다. 그 Mods 폴더도 함께 읽습니다"
 }

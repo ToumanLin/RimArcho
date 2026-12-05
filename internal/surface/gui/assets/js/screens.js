@@ -2600,6 +2600,10 @@ function renderSettingActions(right, actions, run, item) {
     if (a.argv[0] === "import-managers") {
       right.append(button(a.label, "", () => ui.importManagers())); continue;
     }
+    // a game outside Steam is added on the Game Config page (16 §2.14 "Folders")
+    if (a.argv[0] === "game-page") {
+      right.append(button(a.label, "", () => ui.go("env"))); continue;
+    }
     if (a.argv[0] === "guide-preview") {
       right.append(button(a.label, "", () => ui.go("guide:preview"))); continue;
     }
