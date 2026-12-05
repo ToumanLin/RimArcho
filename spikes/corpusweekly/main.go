@@ -33,6 +33,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -62,6 +63,7 @@ func main() {
 	prev := fs.String("prev", "", "bundle: last week's corpus.json.gz (the summary's baseline)")
 	summary := fs.String("summary", "", "bundle: change summary to write (Markdown)")
 	steamdb := fs.String("steamdb", "", "bundle: RimSort steamDB.json (packageId → Workshop id) for \"may be fixed\"")
+	facts := fs.String("facts", "", "bundle: the checked shared Mod facts (RimArcho-corpus scripts/facts.py <out>/facts.json), carried as the bundle's facts")
 	fresh := fs.Int("fresh", 12, "bundle: drop entries without a supporting log in this many weeks")
 	since := fs.String("since", "", "features: only logs uploaded in this ISO week or later")
 	tracked := fs.String("tracked", "", "prune: file listing the raw logs committed to the corpus repository (git ls-files); only those are deleted")
@@ -92,7 +94,7 @@ func main() {
 	case "prune":
 		err = prune(*corpusDir, *features, *tracked, *since, *keep, *dry)
 	case "bundle":
-		err = bundle(*week, *gen, *prev, *out, *summary, *steamdb, *fresh)
+		err = bundle(*week, *gen, *prev, *out, *summary, *steamdb, *facts, *fresh)
 	default:
 		err = fmt.Errorf("unknown command %q", os.Args[1])
 	}
@@ -427,7 +429,7 @@ func prune(dir, features, tracked, since string, keep int, dry bool) error {
 
 // ---- bundle ----
 
-func bundle(week, gen, prevPath, out, summaryPath, steamdb string, freshWeeks int) error {
+func bundle(week, gen, prevPath, out, summaryPath, steamdb, factsPath string, freshWeeks int) error {
 	if !corpus.ValidWeek(week) || gen == "" || out == "" {
 		return fmt.Errorf("-week, -gen and -out are required")
 	}
@@ -469,6 +471,11 @@ func bundle(week, gen, prevPath, out, summaryPath, steamdb string, freshWeeks in
 		}
 		b.Sections[mm] = s
 	}
+	if factsPath != "" {
+		if b.Facts, err = bundleFacts(factsPath); err != nil {
+			return fmt.Errorf("facts: %w", err)
+		}
+	}
 	if len(b.Sections) == 0 && len(held) == 0 {
 		return fmt.Errorf("%s has no generator output", gen)
 	}
@@ -501,6 +508,45 @@ func bundle(week, gen, prevPath, out, summaryPath, steamdb string, freshWeeks in
 		return os.WriteFile(summaryPath, []byte(summarize(b, prev, held, stats, freshWeeks)), 0o644)
 	}
 	return nil
+}
+
+// bundleFacts is the bundle's facts from facts.py's facts.json: the checked packageIds by
+// Workshop id and the checked [pack, target, language] triples, nothing else (16 §2.14
+// "Shared Mod facts"). Every id and packageId is checked again here, so a hand-edited file
+// cannot carry a path or free text into the bundle.
+func bundleFacts(p string) (json.RawMessage, error) {
+	raw, err := os.ReadFile(p)
+	if err != nil {
+		return nil, err
+	}
+	var in struct {
+		Pkg   map[string]string `json:"pkg"`
+		Packs [][3]string       `json:"packs"`
+	}
+	if err := json.Unmarshal(raw, &in); err != nil {
+		return nil, err
+	}
+	digits := regexp.MustCompile(`^[0-9]{1,20}$`)
+	pkgRe := regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,99}$`)
+	lang := regexp.MustCompile(`^[a-z]{2,40}$`)
+	out := struct {
+		Pkg   map[string]string `json:"pkg"`
+		Packs [][3]string       `json:"packs"`
+	}{Pkg: map[string]string{}, Packs: [][3]string{}}
+	for w, pkg := range in.Pkg {
+		if digits.MatchString(w) && pkgRe.MatchString(pkg) {
+			out.Pkg[w] = pkg
+		}
+	}
+	for _, t := range in.Packs {
+		if digits.MatchString(t[0]) && digits.MatchString(t[1]) && t[0] != t[1] && lang.MatchString(t[2]) {
+			out.Packs = append(out.Packs, t)
+		}
+	}
+	if len(out.Pkg) == 0 && len(out.Packs) == 0 {
+		return nil, nil
+	}
+	return json.Marshal(out)
 }
 
 func readText(p string) string {

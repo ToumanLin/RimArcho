@@ -48,6 +48,7 @@ export async function handle(request, env, deps = {}) {
   if (path === "/ping") return ping(request, env, now);
   if (path === "/mine") return mine(request, env, now);
   if (path === "/forget") return forget(request, env, now);
+  if (path === "/facts") return facts(request, env, now);
   if (path !== "/report") return reply(404, { error: "not_found" });
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.APP_ID || !env.GITHUB_APP_KEY || !env.REPO || !env.COUNTS || !env.GATE) {
@@ -788,7 +789,66 @@ async function forget(request, env, now) {
   }
 }
 
-// countFacts and forgetFacts reach the shared Mod facts (facts, below) stored under an ID; 0
+// ---- shared Mod facts (16 §2.14 "Shared Mod facts"; README "Shared Mod facts") ----
+
+export const FACTS_PER_UPLOAD = 5;
+const FACTS_PER_IP_DAY = 20;
+const FACT_DIGITS = /^[0-9]{1,20}$/;
+const FACT_PKG = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+const FACT_LANG = /^[a-z]{2,40}$/;
+
+// cleanFacts checks an upload {format, id, facts: [{kind, a, b, c}]}: {error}, or the ID and
+// the facts it may store. A fact of an unknown kind or shape is dropped, not stored.
+export function cleanFacts(u) {
+  if (!u || typeof u !== "object" || Array.isArray(u)) return { error: "bad_json" };
+  if (!Number.isInteger(u.format) || u.format < 1 || u.format > 99) return { error: "bad_json" };
+  if (typeof u.id !== "string" || !ID_RE.test(u.id)) return { error: "bad_json" };
+  if (!Array.isArray(u.facts) || u.facts.length < 1 || u.facts.length > FACTS_PER_UPLOAD) return { error: "bad_json" };
+  const out = [];
+  for (const f of u.facts) {
+    if (!f || typeof f !== "object") continue;
+    const { kind, a, b, c } = f;
+    if ([a, b, c].some((v) => typeof v !== "string")) continue;
+    if (kind === "pkg" && FACT_DIGITS.test(a) && FACT_PKG.test(b) && FACT_DIGITS.test(c)) out.push({ kind, a, b, c });
+    else if (kind === "pack" && FACT_DIGITS.test(a) && FACT_DIGITS.test(b) && a !== b && FACT_LANG.test(c)) out.push({ kind, a, b, c });
+  }
+  return { id: u.id, facts: out };
+}
+
+export const FACT_UPSERT = `INSERT INTO fact_upload (id, day, kind, a, b, c) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (id, kind, a, b, c) DO UPDATE SET day = excluded.day`;
+
+// facts answers POST /facts with 204 after storing each fact under the install's ID (table
+// fact_upload; deleted by /forget, counted by /mine, dropped after RETENTION_DAYS). Off (404)
+// unless FACTS is "on" as well as the usage count. Over FACTS_PER_IP_DAY uploads a day from
+// one sender: 429.
+async function facts(request, env, now) {
+  if (usageOff(env) || String(env.FACTS || "").trim() !== "on") return reply(404, { error: "not_found" });
+  if (request.method !== "POST") return reply(405, { error: "method" });
+  if (!env.GITHUB_APP_KEY || !env.GATE) return reply(503, { error: "not_configured" });
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
+  const raw = await request.text();
+  if (raw.length > 4096) return reply(413, { error: "too_long" });
+  let c;
+  try {
+    c = cleanFacts(JSON.parse(raw));
+  } catch {
+    return reply(400, { error: "bad_json" });
+  }
+  if (c.error) return reply(400, { error: c.error });
+  const gate = await senderGate(request, env, now, "facts:");
+  const claimed = await (await gate.fetch(`https://gate/claim?now=${now()}&perSender=${FACTS_PER_IP_DAY}&n=1&minute=0`, { method: "POST" })).json();
+  if (claimed.error) return reply(429, { error: claimed.error });
+  const day = today(now);
+  try {
+    for (const f of c.facts) await env.USAGE.prepare(FACT_UPSERT).bind(c.id, day, f.kind, f.a, f.b, f.c).run();
+  } catch (e) {
+    await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
+    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+  }
+  return new Response(null, { status: 204 });
+}
+
+// countFacts and forgetFacts reach the shared Mod facts (facts, above) stored under an ID; 0
 // before that table exists.
 async function countFacts(env, id) {
   try {

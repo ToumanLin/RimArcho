@@ -20,6 +20,8 @@ TIMINGS_PER_DAY = "100"   # timings a day from everyone
 # below and answers /mine and /forget; anything else answers 404, which RimArcho takes quietly
 PING = "on"
 PING_PER_IP_DAY = "50"    # counts a day from one sender; more go only to the capped total
+# shared Mod facts (README "Shared Mod facts"): "on" stores them in USAGE too; needs PING on
+FACTS = "on"
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]
@@ -39,7 +41,7 @@ new_sqlite_classes = ["SendGate"]
 
 # secret, never in this file: GITHUB_APP_KEY, the App's private key (README step 4)
 
-# the usage count's totals (README step 9; created and deployed 2026-12-06).
+# the usage count and shared Mod facts (README step 9; created and deployed 2026-12-06)
 [[d1_databases]]
 binding = "USAGE"
 database_name = "rimarcho-usage"

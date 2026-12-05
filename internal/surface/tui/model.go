@@ -297,6 +297,7 @@ func Run(o Options) error {
 		// the daily usage count, quietly, and once its question (16 §2.14 "Usage count")
 		if parent.Err() == nil {
 			_, _ = r.SendUsagePing(checkCtx, "tui")
+			_, _ = r.SendFacts(checkCtx, "tui")
 			if c := view.UsageCardOf(r, "tui"); c != nil {
 				prog.Send(bgMsg{apply: func(m *model) tea.Cmd { return m.offerUsageCard(c) }})
 			}
