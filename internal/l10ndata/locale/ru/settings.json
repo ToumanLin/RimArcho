@@ -3,7 +3,6 @@
   "Archo animation": "анимация Archo",
   "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "фигура Archo при загрузке страниц и в первом руководстве; в статичном режиме — одна картинка на выражение",
   "back up the newest save at launch": "делать резервную копию последнего сохранения при запуске",
-  "keeps the last %d copies in backups/saves; your own backups stay": "в backups/saves хранятся последние копии: %d; ваши собственные резервные копии остаются",
   "still": "статично",
   "animated": "анимация",
   "motion": "движение",
@@ -507,5 +506,7 @@
   "your ID": "ваш ID",
   "new ID": "новый ID",
   "packageIds and translation packs the database lacks": "packageId и пакеты перевода, которых нет в базе",
-  "when RimArcho starts and when Feedback opens": "при запуске RimArcho и открытии «Обратной связи»"
+  "when RimArcho starts and when Feedback opens": "при запуске RimArcho и открытии «Обратной связи»",
+  "save backups": "резервные копии сохранений",
+  "keeps the last %d copies in the save backups folder; your own backups stay": "в папке резервных копий сохранений хранятся последние копии: %d; ваши собственные резервные копии остаются"
 }

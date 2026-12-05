@@ -3,7 +3,6 @@
   "Archo animation": "Archo 애니메이션",
   "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "페이지를 불러오는 동안과 첫 실행 안내에 나오는 Archo의 모습. 정지 상태에서는 표정마다 그림 한 장만 보여 줘요",
   "back up the newest save at launch": "실행할 때 최신 저장 파일 백업",
-  "keeps the last %d copies in backups/saves; your own backups stay": "backups/saves에 최근 사본 %d개를 보관해요. 직접 만든 백업은 그대로예요",
   "still": "정지",
   "animated": "애니메이션",
   "motion": "움직임",
@@ -507,5 +506,7 @@
   "your ID": "내 ID",
   "new ID": "새 ID",
   "packageIds and translation packs the database lacks": "데이터베이스에 없는 packageId와 번역 팩",
-  "when RimArcho starts and when Feedback opens": "RimArcho 시작 시와 피드백을 열 때"
+  "when RimArcho starts and when Feedback opens": "RimArcho 시작 시와 피드백을 열 때",
+  "save backups": "저장 파일 백업",
+  "keeps the last %d copies in the save backups folder; your own backups stay": "저장 파일 백업 폴더에 최근 사본 %d개를 보관해요. 직접 만든 백업은 그대로예요"
 }

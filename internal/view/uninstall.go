@@ -218,6 +218,7 @@ func uninstallText(p *app.UninstallPlan, s *app.UninstallStep) string {
 		add(app.DoTrash, "%d to the recycle bin")
 		add(app.DoDelete, "delete %d unfinished packs")
 	case app.UnSaves:
+		add(app.DoKeep, "keep %d save folders where they are")
 		add(app.DoMove, "keep %d save folders: moved to the folder below")
 		add(app.DoTrash, "%d save folders to the recycle bin")
 	case app.UnGames:

@@ -379,5 +379,6 @@
   "the Archo Monitor folder": "Archo Monitor 폴더",
   "the subscriptions folder": "구독 폴더",
   "the folder %s": "폴더 %s",
-  "your list is kept; save or launch puts it in the game": "내 목록을 유지했어요. 저장하거나 실행하면 게임에 기록돼요"
+  "your list is kept; save or launch puts it in the game": "내 목록을 유지했어요. 저장하거나 실행하면 게임에 기록돼요",
+  "keep %d save folders where they are": "저장 파일 폴더 %d개를 현재 위치에 유지"
 }

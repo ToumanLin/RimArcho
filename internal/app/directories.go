@@ -119,13 +119,15 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 }
 
 // fixedDirectories is RimArcho's own folders: lock and source libraries, packs, Archo
-// Monitor, subscriptions and SteamCMD downloads. The last two are listed before anything
-// is downloaded, at the folder the first download will use (11 §1 item 3).
+// Monitor, subscriptions, SteamCMD downloads and the save backups (12 §4.4). The two
+// download folders are listed before anything is downloaded, at the folder the first
+// download will use (11 §1 item 3); the save backups before the first backup.
 func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
 	var out []ManagedDirectory
-	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}} {
-		configuredPack := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != ""
-		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configuredPack || a.Store.Meta(directoryKey(x.id)) != "")
+	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}, {SaveBackupsID, "Save backups", a.SaveBackupDir()}} {
+		// a folder set by its setting is in use: missing, it is unavailable, not "not used yet"
+		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
+		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")
 		for _, s := range ss {
 			if s.Status == source.StatusRetired {
 				continue
@@ -242,6 +244,11 @@ func (a *App) validateDirectory(d *ManagedDirectory, path string) error {
 		// Homes from before 1.1 keep these as their own child of Home (store schema 42).
 		if directoriesOverlap(path, a.Home) && env.PathKey(path) != env.PathKey(filepath.Join(a.Home, d.ID)) {
 			return fmt.Errorf("the %s directory overlaps the data directory", d.ID)
+		}
+	} else if d.ID == SaveBackupsID {
+		// In the data directory only at its default place, <data>/backups/saves.
+		if directoriesOverlap(path, a.Home) && env.PathKey(path) != env.PathKey(a.defaultSaveBackupDir()) {
+			return fmt.Errorf("the save backups directory overlaps the data directory")
 		}
 	} else if directoriesOverlap(path, a.Home) {
 		return fmt.Errorf("the directory overlaps the data directory")
@@ -469,9 +476,12 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 			meta[steamCMDMovedKey], meta["cfg:steamcmd.path"] = "", ""
 		}
 	}
-	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: subscribedDownloads.key, SteamCMDModsID: steamCMDDownloads.key}[d.ID]
+	key := map[string]string{"lock": "lock.dir", "source": "source.dir", "packs": "pack.dir", "monitor": "monitor.dir", SubscribedLabel: subscribedDownloads.key, SteamCMDModsID: steamCMDDownloads.key, SaveBackupsID: saveBackupKey}[d.ID]
 	if key != "" {
 		meta["cfg:"+key] = path
+	}
+	if d.ID == SaveBackupsID && env.PathKey(path) == env.PathKey(a.defaultSaveBackupDir()) {
+		meta["cfg:"+key] = "" // back at its default place: as before anything was moved
 	}
 	return moves
 }
@@ -525,6 +535,12 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 	}
 	if env.PathKey(path) == env.PathKey(d.Path) {
 		return false, ErrMoveInPlace
+	}
+	if d.ID == SaveBackupsID && env.PathKey(path) == env.PathKey(a.defaultSaveBackupDir()) {
+		// back to <data>/backups/saves: <data>/backups is RimArcho's, made when missing
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			return false, err
+		}
 	}
 	if _, err := os.Lstat(d.Path); errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool" {
 		return false, a.moveUnusedDirectory(d, path)
@@ -724,6 +740,14 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 			return chosen, nil
 		}
 	}
+	// The save backups' only place in the data directory is their default one: a folder
+	// there (backups, the data directory itself) takes them back to it.
+	if d.ID == SaveBackupsID && directoriesOverlap(chosen, a.Home) {
+		if t := a.defaultSaveBackupDir(); env.PathKey(t) != env.PathKey(d.Path) {
+			return t, nil
+		}
+		return d.Path, nil
+	}
 	name := filepath.Base(d.Path)
 	// RimArcho's own folders keep their own name, also after a move into a folder named
 	// otherwise, so moving one back into the local folder lands where it began.
@@ -741,7 +765,7 @@ var ErrMoveInPlace = errors.New("the folder is already there; nothing is moved")
 
 // ownDirectoryNames are the names RimArcho's own folders have under its local folder.
 var ownDirectoryNames = map[string]string{"lock": "locked", "source": "source", "packs": "packs", "monitor": "monitor",
-	SubscribedLabel: subscribedDownloads.name, SteamCMDModsID: steamCMDDownloads.name, "steamcmd-tool": "steamcmd"}
+	SubscribedLabel: subscribedDownloads.name, SteamCMDModsID: steamCMDDownloads.name, "steamcmd-tool": "steamcmd", SaveBackupsID: "RimArcho save backups"}
 
 // managedRootReady prevents a previously used managed root from silently being
 // recreated at its old location. It is used only before writes, never launch checks.
