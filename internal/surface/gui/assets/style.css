@@ -560,6 +560,8 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#screen, .rows, .lib-rows, .needcol > .scroll, .page-scroll, .cols .col .scroll, .tk-rows, .tk-sum, .subs-list > .scroll, .subs-detail > .scroll, .sv-body, .ms-body, .pm-list .scroll) { scrollbar-gutter: stable; }
 /* focus lands on the page or a confirmation itself only to keep it in the dialog or page (16 §11 A1, A6); no ring */
 #board:focus, #screen:focus, .pop:focus { outline: none; }
+/* another list on its way (lists.js openEditor): the old lists stay, dimmed only after a placeholder's delay */
+#board.switching { opacity: .5; transition: opacity var(--t-enter) var(--ease) 210ms; }
 .page { padding: 0 max(20px, calc(50% - 600px)) 24px; display: flex; flex-direction: column; gap: var(--card-gap); }
 /* a new page fades in and rises 4px; a redraw of the page shown does not */
 .page.enter, :is(#board, #planhead).enter { animation: view-in var(--t-enter) var(--ease); }

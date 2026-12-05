@@ -35,6 +35,7 @@ var frontendNodeSuites = []string{
 	"testdata/home-memory.mjs",
 	"testdata/home-reads.mjs",
 	"testdata/leftout.mjs",
+	"testdata/localundo.mjs",
 	"testdata/nativemenu.mjs",
 	"testdata/needs.mjs",
 	"testdata/nullreplies.mjs",
