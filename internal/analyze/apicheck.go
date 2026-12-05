@@ -530,6 +530,9 @@ func (w *apiWorld) laterCopyHas(name string, ref dotnet.APIRef, deps map[string]
 	return ""
 }
 
+// readAPISum reads a DLL whose sum the caller did not give (tests count the reads).
+var readAPISum = os.ReadFile
+
 // apiKey names a DLL's cached result for this game build.
 func apiKey(sum, gameFP string) string {
 	return sum + "-g" + gameFP + "-v" + strconv.Itoa(APICacheVersion)
@@ -556,7 +559,7 @@ func CheckAPI(in APIInput) ([]*APIResult, APIStats) {
 			for i := range next {
 				d := in.DLLs[i]
 				if d.Sum == "" {
-					if b, err := os.ReadFile(d.Path); err == nil {
+					if b, err := readAPISum(d.Path); err == nil {
 						s := sha256.Sum256(b)
 						d.Sum = hex.EncodeToString(s[:])
 					}

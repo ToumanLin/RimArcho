@@ -39,7 +39,7 @@ func (r *run) checkAPI() {
 		// known libraries (harmony.DefaultSkip: 0Harmony, HugsLib …) are not checked, but the
 		// game loads them like any DLL: they stay providers, and a skipped first copy is the
 		// copy every Mod gets
-		dlls = append(dlls, APIDLL{Instance: a.Instance, File: a.File, Path: filepath.Join(dirs[a.Instance], filepath.FromSlash(a.File)), NoCheck: a.Skipped})
+		dlls = append(dlls, APIDLL{Instance: a.Instance, File: a.File, Path: filepath.Join(dirs[a.Instance], filepath.FromSlash(a.File)), Sum: a.Sum, NoCheck: a.Skipped})
 	}
 	rs, st := CheckAPI(APIInput{Managed: r.in.Managed, DLLs: dlls, Cache: r.in.APIs, Workers: r.in.Workers})
 	out.Stats.APIDLLs, out.Stats.APICached, out.Stats.APIFlagged = st.Checked, st.Cached, 0
