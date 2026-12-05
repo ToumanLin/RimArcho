@@ -836,6 +836,22 @@ func (s *Store) LineageName(lineageID string) string {
 	return name
 }
 
+// LineageInstalled reports whether a copy of the lineage is installed (a live instance).
+func (s *Store) LineageInstalled(lineageID string) bool {
+	var n int
+	s.DB.QueryRow(`SELECT count(*) FROM instance WHERE lineage_id = ? AND status = 'live'`, lineageID).Scan(&n)
+	return n > 0
+}
+
+// InstalledPackageName is the About.xml name of an installed Mod with this package ID; ok
+// is false when none is installed.
+func (s *Store) InstalledPackageName(pkg string) (name string, ok bool) {
+	err := s.DB.QueryRow(`SELECT s.name FROM instance i JOIN snapshot s ON s.id = i.current_snapshot_id
+		WHERE i.status = 'live' AND lower(s.package_id) IN (?, ?) ORDER BY s.name = '', i.last_seen DESC LIMIT 1`,
+		strings.ToLower(pkg), strings.ToLower(pkg)+"_steam").Scan(&name)
+	return name, err == nil
+}
+
 // PackageName is the newest About.xml name stored for a package ID ("" when none is known).
 func (s *Store) PackageName(pkg string) string {
 	var name string

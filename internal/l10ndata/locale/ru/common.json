@@ -824,5 +824,12 @@
   "Can it run item": "пункт «проверки запуска»",
   "load-order rule": "правило порядка загрузки",
   "ignored %s": "скрыто %s",
-  "no longer reported": "больше не появляется"
+  "no longer reported": "больше не появляется",
+  "%s should load after Core and the DLCs": "%s должен загружаться после Core и DLC",
+  "%s and %s change the same game data": "%s и %s меняют одни и те же данные игры",
+  "%s should load first": "%s должен загружаться первым",
+  "%s should load last": "%s должен загружаться последним",
+  "a warning about %s": "предупреждение о %s",
+  "a warning about this list": "предупреждение об этом списке",
+  "a Mod that is not installed": "неустановленный мод"
 }

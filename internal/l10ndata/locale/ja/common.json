@@ -824,5 +824,12 @@
   "Can it run item": "「起動前チェック」の項目",
   "load-order rule": "読み込み順ルール",
   "ignored %s": "%s に無視",
-  "no longer reported": "もう報告されていません"
+  "no longer reported": "もう報告されていません",
+  "%s should load after Core and the DLCs": "%sはCoreとDLCの後に読み込むべきです",
+  "%s and %s change the same game data": "%sと%sが同じゲームデータを変更します",
+  "%s should load first": "%sは最初に読み込むべきです",
+  "%s should load last": "%sは最後に読み込むべきです",
+  "a warning about %s": "%sについての警告",
+  "a warning about this list": "このリストについての警告",
+  "a Mod that is not installed": "インストールされていない Mod"
 }

@@ -45,6 +45,9 @@ type SettingItem struct {
 	Note      string   `json:"note,omitempty"`
 	Hover     string   `json:"hover,omitempty"`
 	ValueNote string   `json:"valueNote,omitempty"`
+	// Emph are words in Value the GUI sets apart (Settings › ignored warnings: the Mods'
+	// names, so two rows of one kind differ at a glance).
+	Emph []string `json:"emph,omitempty"`
 	// Custom labels a last swatch that picks any #rrggbb colour, which Value may then be
 	// (16 §2.14 accent colour); empty offers only Choices.
 	Custom string `json:"custom,omitempty"`

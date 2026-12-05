@@ -86,7 +86,7 @@ The first time the window opens, a guide sets you up.
 **Managed folders.** First it asks: "Where should RimArcho keep SteamCMD, downloaded Mods and tools?" The default is `%LOCALAPPDATA%\RimArcho`. Pick a drive with room if you plan to download many Mods, then **use this folder** (or **not now**).
 
 **Step 1 — find the game.** "Which RimWorld installs should RimArcho manage?"
-- **a game you have**: tick the installs it found (you can add several), or **add this folder** to pick one yourself. Then **add and continue** (or **add N games**).
+- **a game you have**: tick the installs it found (you can add several), or **choose folder…** to pick one yourself in the folder picker. Then **add and continue** (or **add N games**).
 - **download a version**: if SteamCMD is missing, **download SteamCMD** first (it shows the size and destination). Choose a game branch, a **game folder**, optionally a **SteamCMD account**, then **download and add**. Passwords and Steam Guard codes are typed only into SteamCMD's own window; RimArcho never sees them.
 
 **Step 2 — read the mods.** RimArcho reads every Mod folder once and shows progress per game. Later scans only read what changed. **scan again** retries after a failure; **next** continues.

@@ -32,12 +32,16 @@ func IgnoredGroup(a *app.App, st *app.LoadoutState) SettingGroup {
 }
 
 // ignoredRow is one entry: who (the Mod, or what kind of item), what it said, when and where.
+// What it is stored by (a rule's target, a finding's code and key) is only its hover.
 func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	label, what := e.Mod, e.What
+	var names []string
 	switch e.Kind {
 	case app.IgnoredProblem:
 		what = Humanize(st, e.What) // app.Ignored names the Mods already
-		if e.Format != "" {         // a game link, a pack's warning, what Mods/ holds: in the interface language
+		if len(e.Mods) > 0 {
+			what, names = ignoredModsText(e)
+		} else if e.Format != "" { // a game link, a pack's warning, what Mods/ holds: in the interface language
 			args := make([]any, len(e.Args))
 			for i, v := range e.Args {
 				args[i] = Text(v) // a pack check's reason; names and paths stay as they are
@@ -58,9 +62,14 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	case app.IgnoredVersion:
 		what = Tf("does not list %s as supported", e.What)
 	case app.IgnoredRule:
-		label, what = T("load-order rule"), T("ignore")+" "+e.What
+		label = T("load-order rule")
+		if len(e.Mods) > 0 { // in Can it run's words: "<A> should load after <B>"
+			what, names = ignoredModsText(e)
+		} else {
+			what = T("ignore") + " " + e.What
+		}
 	}
-	it := SettingItem{Key: "ignored." + e.ID, Label: label, Value: what,
+	it := SettingItem{Key: "ignored." + e.ID, Label: label, Value: what, Emph: names, Hover: e.Key,
 		Actions: []SettingAction{{Label: T("restore"), Argv: []string{"problems", "unignore", e.ID}}}}
 	var when []string
 	if !e.At.IsZero() {
@@ -79,4 +88,24 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		it.ValueNote += w
 	}
 	return it
+}
+
+// ignoredModsText is an entry's Format with its Mods in the interface language: a Mod no
+// longer installed says so (never its id). names are the Mods' names as Value has them.
+func ignoredModsText(e app.IgnoredEntry) (string, []string) {
+	args := make([]any, len(e.Mods))
+	var names []string
+	for i, m := range e.Mods {
+		switch {
+		case m.Installed && m.Name != "":
+			args[i] = m.Name
+		case m.Name != "":
+			args[i] = m.Name + T(" (not installed)")
+		default:
+			args[i] = T("a Mod that is not installed")
+			continue
+		}
+		names = append(names, m.Name)
+	}
+	return Tf(e.Format, args...), names
 }
