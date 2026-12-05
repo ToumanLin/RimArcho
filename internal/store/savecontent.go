@@ -14,7 +14,21 @@ import (
 type analysisChunk func(func(*sql.Tx) error) error
 
 func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
+	return stageContentKnown(chunk, run, out, nil)
+}
+
+// stageContentKnown is stageContent; stored reports the sets already written (nil: none
+// known), so that linking one counts as one row of a chunk, not as its rows: an enabled
+// Mod's Def facts are rebuilt by every check, and counted in full they split the links of
+// a large library into dozens of chunks, each with its pause (#34).
+func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stored func(inst, kind, key string) bool) error {
 	b := &smallSets{chunk: chunk}
+	rowsOf := func(inst, kind, key string, rows int) int {
+		if stored != nil && stored(inst, kind, key) {
+			return 0
+		}
+		return rows
+	}
 	grouped := map[string][]*analyze.AssemblyFacts{}
 	instances := make([]string, 0, len(out.Content))
 	for _, a := range out.Assemblies {
@@ -40,7 +54,7 @@ func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
 				cs.Key, strings.Join(cs.Folders, "\n"), cs.DefFiles, cs.PatchFiles, strings.Join(cs.ParseErrors, "\n"), id)
 			return err
 		}
-		if err := stageFactSet(b, inst, "def", cs.Key, len(fs), linkDef, func(exec factExec, id int64) error {
+		if err := stageFactSet(b, inst, "def", cs.Key, rowsOf(inst, "def", cs.Key, len(fs)), linkDef, func(exec factExec, id int64) error {
 			if !rebuilt {
 				return fmt.Errorf("missing rebuilt Def facts for %s", inst)
 			}
@@ -69,7 +83,7 @@ func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
 			_, err := tx.Exec(`UPDATE analysis_stage_content SET dll_set_id=? WHERE analysis_id=? AND instance_id=?`, id, run, inst)
 			return err
 		}
-		if err := stageFactSet(b, inst, "dll", key, rows, linkDLL, func(exec factExec, id int64) error {
+		if err := stageFactSet(b, inst, "dll", key, rowsOf(inst, "dll", key, rows), linkDLL, func(exec factExec, id int64) error {
 			return saveHarmony(exec, asms, id)
 		}); err != nil {
 			return err

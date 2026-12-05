@@ -101,7 +101,7 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 			}
 		}
 	}()
-	if err := stageContent(chunk, id, out); err != nil {
+	if err := stageContentKnown(chunk, id, out, s.storedSets(ctx)); err != nil {
 		return 0, err
 	}
 	for patches := range slices.Chunk(out.Patches, analysisChunkRows) {
@@ -132,6 +132,29 @@ const (
 	saveCheckpointPages    = "65536"
 	defaultCheckpointPages = "1000"
 )
+
+// storedSets reads which fact sets exist (nil if it cannot): stageContentKnown counts
+// only the rows it may write. A set deleted meanwhile is written as before.
+func (s *Store) storedSets(ctx context.Context) func(inst, kind, key string) bool {
+	rows, err := s.DB.QueryContext(ctx, `SELECT instance_id, kind, content_key FROM fact_set`)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	type set struct{ inst, kind, key string }
+	have := map[set]bool{}
+	for rows.Next() {
+		var inst, kind, key string
+		if rows.Scan(&inst, &kind, &key) != nil {
+			return nil
+		}
+		have[set{inst, kind, key}] = true
+	}
+	if rows.Err() != nil {
+		return nil
+	}
+	return func(inst, kind, key string) bool { return have[set{inst, kind, key}] }
+}
 
 func yieldAnalysisWrite(ctx context.Context, last *time.Time) error {
 	if time.Since(*last) < 30*time.Millisecond {
