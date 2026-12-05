@@ -1804,6 +1804,28 @@ func (s *API) SecurityPanel(ref string) (*view.SecurityPanel, error) {
 	return view.BuildSecurityPanel(r, ref)
 }
 
+// SuspectPreview is "report suspicious mod" before sending (16 §4.5): exactly what is sent,
+// the note included. Read-only.
+func (s *API) SuspectPreview(ref, note string) (*view.SuspectPreview, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.BuildSuspect(r, ref, note)
+}
+
+// SuspectSend sends the report the player saw to the feedback relay (16 §4.5); it changes
+// nothing in RimArcho.
+func (s *API) SuspectSend(ref, note string) (*view.SuspectPreview, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.SendSuspect(context.Background(), r, ref, note)
+}
+
 // IdentityWhy is a read-only comparison requested by the player.
 func (s *API) IdentityWhy(qid int64) (*view.IdentityPanel, error) {
 	s.mu.Lock()

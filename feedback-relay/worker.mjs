@@ -36,7 +36,8 @@ export default {
 // POST /plus/<n> adds a +1 to one (requests and plus, below); POST /timings appends a slow
 // check's timings to the one issue TIMINGS_ISSUE (timings, below); POST /ping stores one daily
 // usage count, POST /mine and /forget show and delete what is stored under an install ID
-// (ping, mine, forget, below).
+// (ping, mine, forget, below); POST /suspect stores a player's report of a suspicious Mod for
+// the maintainer, never public (suspect, below).
 export async function handle(request, env, deps = {}) {
   const fetchFn = deps.fetch || fetch;
   const now = deps.now || Date.now;
@@ -49,6 +50,7 @@ export async function handle(request, env, deps = {}) {
   if (path === "/mine") return mine(request, env, now);
   if (path === "/forget") return forget(request, env, now);
   if (path === "/facts") return facts(request, env, now);
+  if (path === "/suspect") return suspect(request, env, now);
   if (path !== "/report") return reply(404, { error: "not_found" });
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.APP_ID || !env.GITHUB_APP_KEY || !env.REPO || !env.COUNTS || !env.GATE) {
@@ -868,6 +870,80 @@ async function forgetFacts(env, id) {
   }
 }
 
+// ---- suspicious Mod reports (16 §4.5 "Report a suspicious Mod"; README "Suspicious Mod reports") ----
+
+export const SUSPECT_MAX_BYTES = 8192;
+export const SUSPECT_NOTE = 500; // characters of the player's note
+const SUSPECT_PER_IP_DAY = 3; // reports a day from one sender
+const SUSPECT_PER_DAY = 200; // reports a day from everyone
+const SUSPECT_RULES = 40;
+const SUSPECT_DLLS = 64;
+const SUSPECT_LEVELS = new Set(["high", "medium", "info", "unknown", "none", "unscanned"]);
+const SUSPECT_RULE = /^[a-z][a-z0-9-]{0,39}$/;
+const SUSPECT_SHA = /^[0-9a-f]{64}$/;
+const SUSPECT_APP = /^(?:\d{1,4}\.\d{1,4}\.\d{1,4}(?:-[0-9A-Za-z.]{1,20})?|dev)$/;
+
+// cleanSuspect checks a report {format, workshop, app, level, rules: [{rule, level}], dlls:
+// [sha256], note}: {error}, or exactly the fields it may store. A rule or hash of another
+// shape is dropped; a note keeps one paragraph of plain text.
+export function cleanSuspect(s) {
+  if (!s || typeof s !== "object" || Array.isArray(s)) return { error: "bad_json" };
+  if (s.format !== 1) return { error: "bad_json" };
+  if (typeof s.workshop !== "string" || !/^[0-9]{1,20}$/.test(s.workshop)) return { error: "bad_json" };
+  if (typeof s.app !== "string" || !SUSPECT_APP.test(s.app)) return { error: "bad_json" };
+  const level = SUSPECT_LEVELS.has(s.level) ? s.level : "unknown";
+  const rules = [];
+  for (const r of Array.isArray(s.rules) ? s.rules.slice(0, SUSPECT_RULES) : []) {
+    if (r && SUSPECT_RULE.test(r.rule) && SUSPECT_LEVELS.has(r.level)) rules.push({ rule: r.rule, level: r.level });
+  }
+  const dlls = [...new Set((Array.isArray(s.dlls) ? s.dlls : []).filter((d) => typeof d === "string" && SUSPECT_SHA.test(d)))].slice(0, SUSPECT_DLLS);
+  let note = typeof s.note === "string" ? s.note.replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim() : "";
+  if (note.length > SUSPECT_NOTE) return { error: "too_long" };
+  return { workshop: s.workshop, app: s.app, level, rules, dlls, note };
+}
+
+export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note) VALUES (?, ?, ?, ?, ?, ?, ?)`;
+
+// suspect answers POST /suspect with {ok: true} after storing one report in D1 (USAGE, table
+// suspect_report): never a GitHub issue, never public. No IP, sender hash or install ID is
+// stored. Limits: SUSPECT_PER_IP_DAY a day and one a minute per sender (a SendGate of its own,
+// suspect:<hash>), SUSPECT_PER_DAY for everyone (KV counter suspect:<day>). Off (404) without
+// the database or with SUSPECT set to "off".
+async function suspect(request, env, now) {
+  if (!env.USAGE || String(env.SUSPECT || "on").trim() === "off") return reply(404, { error: "not_found" });
+  if (request.method !== "POST") return reply(405, { error: "method" });
+  if (!env.GITHUB_APP_KEY || !env.GATE) return reply(503, { error: "not_configured" });
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
+  const raw = await request.text();
+  if (raw.length > SUSPECT_MAX_BYTES) return reply(413, { error: "too_long" });
+  let c;
+  try {
+    c = cleanSuspect(JSON.parse(raw));
+  } catch {
+    return reply(400, { error: "bad_json" });
+  }
+  if (c.error) return reply(c.error === "too_long" ? 413 : 400, { error: c.error });
+  const day = today(now);
+  const gate = await senderGate(request, env, now, "suspect:");
+  const claimed = await (await gate.fetch(`https://gate/claim?now=${now()}&perSender=${limit(env.SUSPECT_PER_IP_DAY, SUSPECT_PER_IP_DAY)}&n=1`, { method: "POST" })).json();
+  if (claimed.error) return reply(429, { error: claimed.error });
+  if (env.COUNTS) {
+    const cap = await count(env, day, 1, "suspect", limit(env.SUSPECT_PER_DAY, SUSPECT_PER_DAY));
+    if (cap) {
+      await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
+      return reply(429, { error: cap });
+    }
+  }
+  try {
+    await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note).run();
+  } catch (e) {
+    await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
+    if (env.COUNTS) await uncount(env, day, 1, "suspect").catch(() => {});
+    return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+  }
+  return reply(200, { ok: true });
+}
+
 // retire is the daily cron (wrangler.toml [triggers]): days older than RETENTION_DAYS become
 // totals without IDs, and their rows go.
 export async function retire(env, now = Date.now) {
@@ -875,6 +951,15 @@ export async function retire(env, now = Date.now) {
   const cutoff = daysBefore(now, RETENTION_DAYS);
   for (const sql of ROLLUP) await env.USAGE.prepare(sql).bind(cutoff).run();
   await retireFacts(env, cutoff);
+  await retireSuspects(env, cutoff);
+}
+
+async function retireSuspects(env, cutoff) {
+  try {
+    await env.USAGE.prepare(`DELETE FROM suspect_report WHERE day < ?`).bind(cutoff).run();
+  } catch {
+    // no suspect_report table yet
+  }
 }
 
 async function retireFacts(env, cutoff) {

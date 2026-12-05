@@ -106,7 +106,7 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	if mod.SnapID != 0 && (mod.FileCount > 0 || mod.TotalSize > 0) {
 		fs = append(fs, Field{Kind: FieldSize, Label: T("size"), Value: render.Size(mod.TotalSize)})
 	}
-	if f := securityField(a, mod); f != nil {
+	if f := securityField(a, st, mod); f != nil {
 		fs = append(fs, *f) // what its code can do (05 §5.7)
 	}
 	fs = append(fs, Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("edit")})
@@ -247,6 +247,11 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 	add(FieldUsed, T("used in"), strings.Join(uses, "  "), uses)
 	if i.Sized {
 		add(FieldSize, T("size"), render.Size(i.Bytes), nil)
+	}
+	if i.Mod != nil {
+		if f := securityField(a, st, i.Mod); f != nil {
+			fs = append(fs, *f) // what its code can do, and the report (05 §5.7, 16 §4.5)
+		}
 	}
 	add(FieldVersions, T("supported versions"), strings.Join(i.Versions, " "), nil)
 	if !i.Updated.IsZero() {

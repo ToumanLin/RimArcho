@@ -50,5 +50,18 @@
   "%s uses the network when the game starts": "%s использует сеть при запуске игры",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "прочитано из его файлов до того, как игра его запустит; большинство модов, которые так делают, проверяют обновления или используют онлайн-сервис",
   "blockchain lookups": "запросы к блокчейну",
-  "%s can run a hidden program from memory": "%s может запускать скрытую программу из памяти"
+  "%s can run a hidden program from memory": "%s может запускать скрытую программу из памяти",
+  "report suspicious mod…": "сообщить о подозрительном моде…",
+  "report suspicious mod": "сообщить о подозрительном моде",
+  "only a Steam Workshop mod can be reported": "сообщить можно только о моде из Мастерской Steam",
+  "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "Автор RimArcho проверит это вручную. Отправляется только то, что ниже: без файлов, папок, списков модов и учётных записей.",
+  "sent for review": "отправлено на проверку",
+  "Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. You can also report it to Steam on its Workshop page.": "Само сообщение ничего в RimArcho не меняет: меняет только подтверждённая запись в подписанном списке известных вредоносных модов. О моде можно сообщить и в Steam на его странице в Мастерской.",
+  "this computer has sent enough mod reports today; send it tomorrow": "с этого компьютера сегодня отправлено достаточно сообщений о модах; отправьте завтра",
+  "RimArcho has had too many mod reports today; send it tomorrow": "сегодня RimArcho получил слишком много сообщений о модах; отправьте завтра",
+  "the feedback relay does not take mod reports yet": "сервер отзывов пока не принимает сообщения о модах",
+  "could not send the report (%s)": "не удалось отправить сообщение (%s)",
+  "send for review": "отправить на проверку",
+  "note for the author (optional)": "заметка для автора (необязательно)",
+  "report it on Steam too": "сообщить и в Steam"
 }

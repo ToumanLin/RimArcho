@@ -257,7 +257,13 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		}
 		return 0, "available", err
 	case "self":
-		return a.CheckSelfUpdate(ctx)
+		pending, state, err := a.CheckSelfUpdate(ctx)
+		// The signed known-bad list rides the same check, at most daily (05 §5.7); its own
+		// failure is recorded in meta "known-bad" and does not fail the update check.
+		if ctx.Err() == nil {
+			_, _ = a.FetchKnownBad(ctx, false)
+		}
+		return pending, state, err
 	case "data":
 		_, err := a.UpdateData(nil, false)
 		// Archo Monitor's corpus data for players without the Workshop item (19 §6).

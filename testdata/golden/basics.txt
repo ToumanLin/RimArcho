@@ -161,6 +161,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     saves backup <save…>                      copy saves into RimArcho's backups folder (confirm with --yes)
     saves trash <save…>                       move saves to the recycle bin (confirm with --yes; refused while the game runs)
     security [<ref>]                          what a mod's code and files can do (network, starting programs, fake letters …), read before the game starts
+    security report <ref>                     report a suspicious Workshop mod to RimArcho's author for review: shows what is sent, --send sends it
     db status                                 the database: path, size, backups
     db backup                                 write a consistent copy of the database to <data>/backups
     db vacuum                                 clean old file lists and compact the database

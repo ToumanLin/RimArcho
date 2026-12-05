@@ -214,6 +214,8 @@ export function runFieldAction(a, f, acts = {}) {
   // another manager's link into the game: open where it is and say whose (16 §2.9)
   if (a.act === "linked") return api.ShowLink(f.target).then((t) => say("", t), (e) => say("fail", errText(e)));
   // a translation pack's answers (05 §5.8): user rules, remembered; rules.js does them
+  // report a suspicious Workshop Mod (16 §4.5): main.js opens the report dialog
+  if (a.act === "suspect") return document.dispatchEvent(new CustomEvent("report-suspect", { detail: a.arg }));
   if (a.act.startsWith("pack-")) return document.dispatchEvent(new CustomEvent("pack-answer", { detail: { act: a.act, target: f.target, arg: a.arg } }));
   if (acts[a.act]) return acts[a.act](f);
 }

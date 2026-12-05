@@ -255,6 +255,7 @@ RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你�
 | 内容 | 发往 | 发送什么 | 另可关闭的方式 |
 | --- | --- | --- | --- |
 | RimArcho 更新检查 | `api.github.com`；Windows 上还有 `api.steampowered.com`（Archo Monitor 物品的介绍）和蓝奏云分享（`rimarcho.lanzn.com`、`apifile.woozooo.com`、`developer4.lanrar.com`） | 不含你的信息 | `updates.source github` 只用 GitHub |
+| 已知恶意 Mod 名单（随更新检查，每天至多一次） | `github.com`（发布 `known-bad`），不通时蓝奏云分享 | 不含你的信息 | `updates.source github` 只用 GitHub |
 | Mod 更新检查 | `api.steampowered.com`；你从 Git、下载页、LoversLab 订阅的 Mod 所在的网站 | 用 SteamCMD 下载的 Mod 的工坊 ID；对 LoversLab，若你连接了账号，会带上你的 LoversLab 会话 | — |
 | LoversLab 会话续期（每 4 小时） | `www.loverslab.com` | 你的 LoversLab 会话，仅在你连接了账号时 | 断开账号 |
 | 工具版本（每周；只查 RimArcho 安装的工具） | Valve 的 SteamCMD 更新服务器、`api.github.com`（todds） | 不含你的信息 | — |
@@ -268,6 +269,7 @@ RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你�
 
 | 内容 | 发往 | 发送什么 | 关闭方式 |
 | --- | --- | --- | --- |
+| 举报可疑 Mod，只在你按“发送”时 | 反馈中转 `rimarcho-feedback.toumanlin.workers.dev` | 这个 Mod 的工坊 ID、RimArcho 版本、安全扫描的结果、它的 DLL 的 SHA-256 和你的备注，发送前全部给你看；绝不发送文件、路径、Mod 列表或账号 | 你不发送就不会发 |
 | 选中 Mod 时读取它的工坊介绍 | `api.steampowered.com` | 它的工坊 ID | `workshop.fetch off` |
 | 介绍里的图片 | Mod 作者使用的图床 | 普通的图片请求 | `workshop.images off`（或 `workshop.fetch off`） |
 | 合集：导入合集，以及打开“全部列表”时重新读取列表关注的合集 | `api.steampowered.com` | 合集 ID | 没有开关（取消关注该合集） |

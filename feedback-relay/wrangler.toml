@@ -22,6 +22,11 @@ PING = "on"
 PING_PER_IP_DAY = "50"    # counts a day from one sender; more go only to the capped total
 # shared Mod facts (README "Shared Mod facts"): "on" stores them in USAGE too; needs PING on
 FACTS = "on"
+# suspicious Mod reports (README "Suspicious Mod reports"): stored in USAGE for the maintainer,
+# never public; "off" answers 404
+SUSPECT = "on"
+SUSPECT_PER_IP_DAY = "3"  # reports a day from one sender (and one a minute)
+SUSPECT_PER_DAY = "200"   # reports a day from everyone
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]

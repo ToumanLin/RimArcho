@@ -50,5 +50,18 @@
   "%s uses the network when the game starts": "%s은(는) 게임이 시작될 때 네트워크를 사용합니다",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "게임이 실행하기 전에 파일에서 읽었습니다. 이렇게 하는 모드는 대부분 업데이트를 확인하거나 온라인 서비스를 사용합니다",
   "blockchain lookups": "블록체인 조회",
-  "%s can run a hidden program from memory": "%s은(는) 메모리에서 숨겨진 프로그램을 실행할 수 있습니다"
+  "%s can run a hidden program from memory": "%s은(는) 메모리에서 숨겨진 프로그램을 실행할 수 있습니다",
+  "report suspicious mod…": "의심스러운 모드 신고…",
+  "report suspicious mod": "의심스러운 모드 신고",
+  "only a Steam Workshop mod can be reported": "Steam 창작마당 모드만 신고할 수 있어요",
+  "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho 제작자가 직접 검토해요. 아래 내용만 보내고 파일, 폴더, 모드 목록, 계정은 보내지 않아요.",
+  "sent for review": "검토를 위해 보냈어요",
+  "Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. You can also report it to Steam on its Workshop page.": "신고만으로는 RimArcho에서 아무것도 바뀌지 않아요. 서명된 알려진 악성 목록에 확인된 항목이 올라야 바뀌어요. 창작마당 페이지에서 Steam에도 신고할 수 있어요.",
+  "this computer has sent enough mod reports today; send it tomorrow": "이 컴퓨터는 오늘 모드 신고를 충분히 보냈어요. 내일 보내 주세요",
+  "RimArcho has had too many mod reports today; send it tomorrow": "오늘은 RimArcho에 모드 신고가 너무 많아요. 내일 보내 주세요",
+  "the feedback relay does not take mod reports yet": "피드백 중계 서버가 아직 모드 신고를 받지 않아요",
+  "could not send the report (%s)": "신고를 보내지 못했어요(%s)",
+  "send for review": "검토 요청 보내기",
+  "note for the author (optional)": "제작자에게 남길 메모(선택)",
+  "report it on Steam too": "Steam에도 신고"
 }

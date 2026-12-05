@@ -316,11 +316,17 @@ func securityKey(m *store.Mod) string {
 	return hex.EncodeToString(m.SnapHash)
 }
 
-// SecurityStamp changes whenever a scan writes reports (part of the problem cache key).
+// SecurityStamp changes whenever a scan writes reports (part of the problem cache key), and
+// whenever a known-bad list changes.
 func (a *App) SecurityStamp() string {
 	if a.Home == "" {
 		return ""
 	}
+	return a.securityScanStamp() + a.knownBadStamp()
+}
+
+// securityScanStamp changes whenever a scan writes reports.
+func (a *App) securityScanStamp() string {
 	fi, err := os.Stat(filepath.Join(a.cacheDir("security"), "stamp"))
 	if err != nil {
 		return ""
@@ -350,7 +356,7 @@ func (a *App) securityReports() *secReports {
 	if c == nil {
 		return &secReports{a: a}
 	}
-	st := a.SecurityStamp()
+	st := a.securityScanStamp()
 	a.secMu.Lock()
 	defer a.secMu.Unlock()
 	if a.secMemo == nil || a.secMemo.stamp != st {

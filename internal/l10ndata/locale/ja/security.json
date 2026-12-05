@@ -50,5 +50,18 @@
   "%s uses the network when the game starts": "%s はゲーム起動時にネットワークを使います",
   "read from its files before the game runs it; most mods that do this check for updates or use an online service": "ゲームが実行する前にファイルから読み取りました。こうする Mod の多くは更新の確認やオンラインサービスの利用のためです",
   "blockchain lookups": "ブロックチェーンの照会",
-  "%s can run a hidden program from memory": "%s はメモリ上で隠されたプログラムを実行できます"
+  "%s can run a hidden program from memory": "%s はメモリ上で隠されたプログラムを実行できます",
+  "report suspicious mod…": "不審な Mod を報告…",
+  "report suspicious mod": "不審な Mod を報告",
+  "only a Steam Workshop mod can be reported": "報告できるのは Steam ワークショップの Mod だけです",
+  "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho の作者が手作業で確認します。送るのは下の内容だけで、ファイル、フォルダー、Mod リスト、アカウントは送りません。",
+  "sent for review": "確認のため送信しました",
+  "Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. You can also report it to Steam on its Workshop page.": "報告だけでは RimArcho は何も変わりません。変わるのは、署名付きの既知の悪質リストに確認済みの項目が載ったときだけです。ワークショップのページから Steam にも報告できます。",
+  "this computer has sent enough mod reports today; send it tomorrow": "このコンピューターからの今日の Mod 報告は上限に達しました。明日送ってください",
+  "RimArcho has had too many mod reports today; send it tomorrow": "今日は RimArcho への Mod 報告が多すぎます。明日送ってください",
+  "the feedback relay does not take mod reports yet": "フィードバック送信先はまだ Mod の報告を受け付けていません",
+  "could not send the report (%s)": "報告を送れませんでした（%s）",
+  "send for review": "確認に送る",
+  "note for the author (optional)": "作者へのメモ（任意）",
+  "report it on Steam too": "Steam にも報告"
 }

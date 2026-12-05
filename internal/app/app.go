@@ -257,6 +257,12 @@ type App struct {
 	SelfVersionOf func(ctx context.Context, exe string) (string, error)
 	SelfOthers    func(dir string) []*GameRun
 	SelfWaitPoll  time.Duration
+	// The signed known-bad list (knownbadfetch.go, 05 §5.7), for tests: KnownBadKey replaces
+	// the embedded public key, KnownBadBase the GitHub download folder, KnownBadLanzou the
+	// Lanzou mirror.
+	KnownBadKey    []byte
+	KnownBadBase   string
+	KnownBadLanzou KnownBadMirror
 
 	analyzing *pendingAnalysis
 

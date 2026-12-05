@@ -119,6 +119,9 @@ func (m *model) handleWork(msg tea.Msg) (cmd tea.Cmd, done bool) {
 			return m.openHome(), true
 		}
 		return nil, true
+	case suspectSentMsg:
+		m.suspectSent(msg)
+		return nil, true
 	case feedbackSentMsg:
 		if msg.err != nil {
 			m.say(sayFail, msg.err.Error())

@@ -55,3 +55,21 @@ CREATE TABLE IF NOT EXISTS fact_upload (
   PRIMARY KEY (id, kind, a, b, c)
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS fact_upload_day ON fact_upload (day);
+
+-- suspicious Mod reports (16 §4.5 "Report a suspicious Mod"; README "Suspicious Mod reports"):
+-- what the player saw before sending, one row per report: the Workshop ID, RimArcho's version,
+-- the scan's level, its rules and levels (JSON [{rule, level}]), the SHA-256 of each DLL (JSON
+-- array) and the optional note. No IP, sender hash or install ID. Leads for the maintainer,
+-- never public, kept RETENTION_DAYS like the usage count.
+CREATE TABLE IF NOT EXISTS suspect_report (
+  n INTEGER PRIMARY KEY,
+  day TEXT NOT NULL,
+  workshop TEXT NOT NULL,
+  app TEXT NOT NULL,
+  level TEXT NOT NULL,
+  rules TEXT NOT NULL,
+  dlls TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS suspect_report_workshop ON suspect_report (workshop);
+CREATE INDEX IF NOT EXISTS suspect_report_day ON suspect_report (day);

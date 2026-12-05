@@ -160,26 +160,58 @@ What this sample would still pass: the same loader with a home-made cipher (XOR)
 (no `Decrypt` bit); mapping split across more than two calls from the method that calls it; a
 loader that writes the program to a file and starts it with a native `CreateProcess`.
 
-## Known-bad list: distribution (not implemented)
+## Known-bad list: distribution (implemented)
 
-RimArcho matches a local `known-bad.json` in the data directory (Workshop IDs and SHA-256s, each
-with a reason and a source). The design for shipping it:
+Specified in 05 §5.7 "Known-bad list" (format, merge with the player's `known-bad.json`) and
+17 §5.1 "Known-bad list" (fetching, rollback, the release). In short:
 
 - **Format**: `{"version":1,"published":"…","entries":[{"workshop","sha256","name","reason","source"}]}`
-  plus `known-bad.json.sig`, an Ed25519 signature of the exact bytes by a key whose public half
-  is embedded in RimArcho. A list without a valid signature is not used; a list older than the
-  one in use is not used (rollback).
-- **Channel**: the same sources as the self-update check (17 §5.1): a GitHub release asset
-  `known-bad.json` and its signature, mirrored in the Lanzou folder. Checked with the update
-  check, at most daily; a failed check keeps the list in use.
+  plus `known-bad.json.sig`, an Ed25519 signature of the exact bytes (base64) by a key whose public
+  half is embedded in RimArcho (`internal/knownbad`, `PublicKey`). A list without a valid
+  signature is not used; a list older than the one in use is not used (rollback).
+- **Channel**: a GitHub release of its own, tag `known-bad` (prerelease, never latest, so the
+  self-update check never sees it), with the two files as assets; on Lanzou one ZIP
+  `known-bad-YYYYMMDD-HHMM.zip` holding both (Lanzou takes no `.json`). Fetched with the update
+  check, at most daily; a failed fetch keeps the list in use. The release scripts are unchanged.
+- **Public** (the maintainer, 2026-12-06): the rules are open source, so a secret list would
+  protect no one and would need players' Mod lists uploaded to match them. Reasons stay one short
+  line, without analysis details.
 - **Entries** come only from public reports with a source (the RimWorld Discord's announcements,
-  Workshop removals), never from RimArcho's own rules: a rule hit is "can", the list is "did".
+  Workshop removals, a player report the maintainer confirmed), never from RimArcho's own rules:
+  a rule hit is "can", the list is "did". Player reports ("report suspicious mod", 16 §4.5,
+  the relay's `/suspect`, read with the queries in `feedback-relay/README.md`) are private leads;
+  nothing is listed because of a report alone.
 - **What a match does**: `security.known-bad` (error), the launch question, and it blocks pack
-  builds (05 §5.7).
+  builds unless ignored (05 §5.7).
+
+### Going live (the maintainer)
+
+Nothing here has been done; no key exists yet.
+
+1. **Key pair**, once, on the maintainer's machine:
+   `node scripts/knownbad.mjs keygen --out <a path outside the repository>` writes the private
+   key (PKCS#8 PEM) and prints only the public key. Keep a backup of the private key offline;
+   whoever has it can list any Mod for every player, and losing it means a new key in a new
+   release (old releases then keep the last list they verified).
+2. **Embed the public key**: set `var PublicKey = "<printed base64>"` in
+   `internal/knownbad/knownbad.go`, commit, release. Until a release carries the key, RimArcho
+   downloads nothing.
+3. **First list**: write `known-bad.json` with `entries` (Workshop ID and/or the DLL's SHA-256, a
+   one-line public reason, a source), then
+   `node scripts/knownbad.mjs sign --key <private key> known-bad.json` (stamps `published` with
+   the current time, rewrites the file, writes `known-bad.json.sig`; refuses a key that is not the
+   embedded one) and `node scripts/knownbad.mjs verify known-bad.json`.
+4. **Release assets**: `node scripts/knownbad.mjs prepare --out dist/known-bad known-bad.json`
+   writes the two assets and the Lanzou ZIP and prints the commands. First time:
+   `gh release create known-bad <json> <sig> --prerelease --latest=false …`; later
+   `gh release upload known-bad <json> <sig> --clobber`. Never mark it latest: a client's
+   `/releases/latest` would return it and find no RimArcho. Upload the ZIP to the RimArcho
+   Lanzou folder in the console and delete older `known-bad-*.zip` there.
+5. **Every change**: edit, sign, verify, prepare, upload. Each signing must be later than the
+   last (clients refuse an older `published`).
 
 ## Left open
 
-- Signed list distribution (above).
 - Uploader traits (a new, private, one-item account) as context text: the Workshop details
   RimArcho fetches anonymously do not include the uploader's other items or account age.
 - Cross-DLL call paths inside one Mod (download in one DLL, start in another).
