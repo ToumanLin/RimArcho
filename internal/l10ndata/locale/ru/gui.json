@@ -50,7 +50,6 @@
   "add a game": "добавить игру",
   "add an image…": "добавить изображение…",
   "add and continue": "добавить и продолжить",
-  "add this folder": "добавить эту папку",
   "added as %s": "добавлено как %s",
   "already replaced with Workshop": "уже заменено версией из Мастерской",
   "among the %d starred": "среди избранных (%d)",
@@ -150,7 +149,6 @@
   "needs attention": "требует внимания",
   "new list / import": "новый список / импорт",
   "next": "далее",
-  "no RimWorld found in the Steam libraries or the usual folders; add its folder below": "RimWorld не найден в библиотеках Steam и обычных папках; добавьте его папку ниже",
   "no changes recorded": "изменений не записано",
   "no copy on this machine": "на этом компьютере копии нет",
   "no errors yet": "ошибок пока нет",
@@ -552,5 +550,9 @@
   "all": "все",
   "bar colours": "цвета полос",
   "in order": "по порядку",
-  "by Mod": "по модам"
+  "by Mod": "по модам",
+  "Import local game": "Импорт локальной игры",
+  "RimWorld in a folder outside Steam, or another version: added as a Game Config": "RimWorld в папке вне Steam или другая версия: добавляется как конфигурация игры",
+  "choose another folder…": "выбрать другую папку…",
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "RimWorld не найден в библиотеках Steam и обычных папках; выберите его папку ниже"
 }

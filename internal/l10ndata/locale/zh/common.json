@@ -824,5 +824,12 @@
   "Can it run item": "“能不能跑”里的一项",
   "load-order rule": "加载顺序规则",
   "ignored %s": "%s 忽略",
-  "no longer reported": "已不再出现"
+  "no longer reported": "已不再出现",
+  "%s should load after Core and the DLCs": "%s 应该排在 Core 和 DLC 之后",
+  "%s and %s change the same game data": "%s 和 %s 修改同一处游戏数据",
+  "%s should load first": "%s 应该排在最前",
+  "%s should load last": "%s 应该排在最后",
+  "a warning about %s": "关于 %s 的警告",
+  "a warning about this list": "关于这个列表的警告",
+  "a Mod that is not installed": "一个未安装的 Mod"
 }

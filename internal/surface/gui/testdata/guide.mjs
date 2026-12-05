@@ -173,7 +173,7 @@ test("no game found: two tiles, where RimArcho looked, and the download has a wa
 test("two folders of one version added in one pass get different names", async () => {
   const h = await setup({ found: { games: [], managers: [], libraries: 1, folders: [] } });
   h.tile("choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
-  h.button("add another folder").onclick(); await h.choosePath("D:\\Game3"); await flush();
+  h.button("choose another folder…").onclick(); await h.choosePath("D:\\Game3"); await flush();
   assert.deepEqual(h.gameCalls.map(([, pending]) => pending), [[], ["1.6-2"]]);
   // no name fields: the names are the versions (16 §2.15)
   assert.equal(h.screen.querySelectorAll(".game .field").length, 0);

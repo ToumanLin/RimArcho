@@ -73,10 +73,12 @@ test("the page has no export; the left column lists the ways in, two of them ope
   await flush();
   assert.deepEqual(h.calls.map((c) => c[0]).filter((k) => /export|^Packs$/i.test(k)), []);
   assert.ok(!/export/i.test(h.screen.textContent), h.screen.textContent);
-  assert.deepEqual(h.screen.querySelectorAll(".xc-dorow").map((b) => b.dataset.do), ["game", "list", "subs", "pack", "db"]);
+  assert.deepEqual(h.screen.querySelectorAll(".xc-dorow").map((b) => b.dataset.do), ["game", "list", "subs", "pack", "local", "db"]);
   h.screen.querySelector('.xc-dorow[data-do="list"] .btn').onclick();
   h.screen.querySelector('.xc-dorow[data-do="subs"] .btn').onclick();
-  assert.deepEqual(h.went, [["newList", "import"], ["go", "subscribe"]]);
+  // a game outside Steam is added on Add Game Config (16 §2.18 "Import local game")
+  h.screen.querySelector('.xc-dorow[data-do="local"] .btn').onclick();
+  assert.deepEqual(h.went, [["newList", "import"], ["go", "subscribe"], ["go", "guide"]]);
   // empty, the right is the drop pane and says so
   assert.ok(h.screen.querySelector(".xc-preview").hidden);
   assert.match(h.screen.querySelector(".xc-empty").textContent, /Drop/);
@@ -270,6 +272,7 @@ test("the first run is the guide's step 3: its step bar, and the managers looked
   assert.equal(surveys, 1);
   assert.match(h.screen.textContent, /step 3/);
   assert.match(h.screen.textContent, /Where does your first list come from/);
+  assert.ok(!h.screen.querySelector('.xc-dorow[data-do="local"]'), "the first run has just added its game");
   assert.ok(!h.screen.querySelectorAll(".xc-mrows button").some((b) => /look for/.test(b.textContent)));
   // a manager found: its row, and neither "Not found? Choose its .exe" nor the row's long line
   assert.ok(h.screen.querySelectorAll(".xc-mrow").some((b) => /RimSort/.test(b.textContent)));

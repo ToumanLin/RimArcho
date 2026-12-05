@@ -582,6 +582,9 @@ func problemsIgnoredCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		n.KV("game config", e.Env)
 		n.KV("mod", e.Mod)
 		n.KV("was", e.What)
+		if e.Key != "" && e.Key != e.What { // what it is stored by: a rule's target, a finding's code and key
+			n.KV("key", e.Key)
+		}
 		if e.Gone {
 			n.KV("note", "no longer reported; the ignore waits in case it comes back")
 		}

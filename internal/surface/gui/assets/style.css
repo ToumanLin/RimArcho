@@ -3802,6 +3802,22 @@ button.msw-val:hover { background: var(--pill); }
   .settings .set { flex-wrap: wrap; gap: 6px; }
   .settings .set .l, .settings .set .r { flex-basis: 100%; }
 }
+/* Settings › ignored warnings (16 §2.14): every row on one grid, kind | what it said | when |
+   restore, on the first line's baseline; the words wrap between words, the Mods' names in
+   the text colour so two rows of one kind differ by their Mods. A narrow card puts when
+   under what it said. */
+.settings .set.ignored-row { display: grid; grid-template-columns: minmax(5em, 8.5em) minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 2px; align-items: baseline; }
+.settings .set.ignored-row > .l, .settings .set.ignored-row > .r { display: contents; }
+.settings .set.ignored-row .name { grid-column: 1; overflow-wrap: break-word; color: var(--fg-2); }
+.settings .set.ignored-row .r > .setting-value { grid-column: 2; white-space: normal; overflow: visible; overflow-wrap: break-word; word-break: normal; text-align: start; line-height: 1.45; }
+.settings .set.ignored-row .setting-value .em { color: var(--fg); }
+.settings .set.ignored-row .r > .setting-value-note { grid-column: 3; white-space: nowrap; font-size: 12px; }
+.settings .set.ignored-row .r > .btn { grid-column: 4; }
+@media (max-width: 1180px) {
+  .settings .set.ignored-row { grid-template-columns: minmax(5em, 8.5em) minmax(0, 1fr) auto; }
+  .settings .set.ignored-row .r > .setting-value-note { grid-column: 2; grid-row: 2; }
+  .settings .set.ignored-row .r > .btn { grid-column: 3; grid-row: 1; }
+}
 
 /* RAM comparison and launch risk (16 §2.3–2.4). */
 .hm-go.memory-warning { background: var(--amber-soft); color: var(--amber); }

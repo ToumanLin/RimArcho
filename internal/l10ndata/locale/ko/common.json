@@ -824,5 +824,12 @@
   "Can it run item": "실행 점검 항목",
   "load-order rule": "로드 순서 규칙",
   "ignored %s": "%s에 무시함",
-  "no longer reported": "더 이상 보고되지 않음"
+  "no longer reported": "더 이상 보고되지 않음",
+  "%s should load after Core and the DLCs": "%s은(는) Core와 DLC 뒤에 로드되어야 함",
+  "%s and %s change the same game data": "%s와(과) %s이(가) 같은 게임 데이터를 바꿈",
+  "%s should load first": "%s은(는) 맨 앞에 로드되어야 함",
+  "%s should load last": "%s은(는) 맨 뒤에 로드되어야 함",
+  "a warning about %s": "%s에 관한 경고",
+  "a warning about this list": "이 목록에 관한 경고",
+  "a Mod that is not installed": "설치되지 않은 모드"
 }
