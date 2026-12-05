@@ -19,6 +19,7 @@ const (
 	GroupFolders   = "folders"
 	GroupLog       = "log"
 	GroupNetwork   = "network"
+	GroupPrivacy   = "privacy"
 	GroupAgent     = "agent"
 	GroupTools     = "tools"
 	GroupData      = "data"

@@ -1055,6 +1055,11 @@ pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: 
 .settings .group-note { padding: 8px 14px; font-size: 12px; color: var(--muted); border-bottom: var(--hairline) solid var(--line-2); }
 /* RimArcho's release notes, folded under its row (17 §5.1) */
 .settings .setting-details { padding: 0 14px 10px; font-size: 12px; }
+/* Settings › accounts and network › privacy's ID row (16 §2.14): its actions as quiet links, spaced, not buttons */
+.settings .set.quiet-acts .r { gap: 16px; }
+.settings .set.quiet-acts .r > .btn { height: auto; padding: 0; border-color: transparent; background: none; box-shadow: none; color: var(--muted); font-size: 12px; }
+.settings .set.quiet-acts .r > .btn:hover, .settings .set.quiet-acts .r > .btn:focus-visible { color: var(--fg); text-decoration: underline; }
+.settings .set.quiet-acts .name .num { color: var(--muted); font-weight: 400; font-variant-numeric: tabular-nums; }
 .settings .setting-details > summary { cursor: pointer; color: var(--muted); width: max-content; }
 .settings .setting-details > pre { margin: 6px 0; max-height: 320px; overflow: auto; white-space: pre-wrap; font: inherit; }
 .settings .setting-details > a { color: var(--muted); }
@@ -3743,6 +3748,8 @@ button.msw-val:hover { background: var(--pill); }
 .choice-switch { --choice-inset: 3px; padding: var(--choice-inset); gap: 2px; }
 .choice-part { display: flex; align-items: center; justify-content: center; height: 100%; min-width: 38px; padding: 0 10px; border-radius: calc(var(--r-lg) - var(--choice-inset)); color: var(--ctl-fg); }
 .choice-part.on { color: var(--fg); background: var(--seg-thumb); box-shadow: var(--seg-edge); }
+/* not chosen yet (16 §2.14 "Privacy"): no thumb, a dashed frame */
+.choice-switch.choice-unset { border-style: dashed; border-color: var(--muted); background: none; }
 .choice-select { justify-content: space-between; gap: 12px; padding: 0 10px; text-align: left; }
 .choice-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .choice-arrow { display: inline-flex; align-items: center; justify-content: center; flex: none; color: var(--muted); transform: rotate(90deg); }
