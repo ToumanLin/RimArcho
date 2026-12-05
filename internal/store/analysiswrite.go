@@ -65,6 +65,13 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 	if err != nil {
 		return 0, err
 	}
+	// Checkpoint less often while saving: at the default (a checkpoint every ~4 MB of WAL)
+	// the save copied the same index pages back into the database again and again, about
+	// a third of its time on a large library (#34). The caller truncates the WAL after the
+	// save (App.analyze), which writes each page once.
+	if _, err := s.DB.ExecContext(ctx, `PRAGMA wal_autocheckpoint=`+saveCheckpointPages); err == nil {
+		defer s.DB.Exec(`PRAGMA wal_autocheckpoint=` + defaultCheckpointPages)
+	}
 	lastYield := time.Now()
 	chunk := func(write func(*sql.Tx) error) error {
 		if err := yieldAnalysisWrite(ctx, &lastYield); err != nil {
@@ -117,6 +124,14 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 	_ = s.cleanAnalysisWrites()
 	return id, nil
 }
+
+// The WAL pages between automatic checkpoints during an analysis save (256 MiB of 4 KiB
+// pages; a first check of thousands of Mods writes more, which still checkpoints), and
+// SQLite's default restored after it.
+const (
+	saveCheckpointPages    = "65536"
+	defaultCheckpointPages = "1000"
+)
 
 func yieldAnalysisWrite(ctx context.Context, last *time.Time) error {
 	if time.Since(*last) < 30*time.Millisecond {

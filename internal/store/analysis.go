@@ -49,8 +49,10 @@ func (s *Store) CachedDefs(instanceID, key string) ([]analyze.DefFact, bool) {
 	defer tx.Rollback()
 	var id int64
 	var data string
+	// A set a version view uses, or the one kept from the Mod's previous load folders
+	// (previousFolders); never one being written or deleted.
 	if err := tx.QueryRow(`SELECT id, files FROM fact_set WHERE instance_id=? AND kind='def' AND content_key=?
-		AND EXISTS(SELECT 1 FROM content_state WHERE def_set_id=fact_set.id)`, instanceID, key).Scan(&id, &data); err != nil {
+		AND (EXISTS(SELECT 1 FROM content_state WHERE def_set_id=fact_set.id) OR `+previousFolders+`)`, instanceID, key).Scan(&id, &data); err != nil {
 		return nil, false
 	}
 	files, err := decodeFiles(id, data)
