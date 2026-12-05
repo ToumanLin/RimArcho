@@ -104,6 +104,10 @@ type API struct {
 	// check started and the last list edit; with analysis.auto "save" only then does a
 	// settled refresh check (an edit's refresh never does, 16 §8.9).
 	needsAsked bool
+	// stepped: an undo or redo changed the list since the last workspace read was sent. It
+	// computed no problem summary (16 §2.5): that read brings the list's problems, as after
+	// a history jump, and then the refresh an edit's summary starts (refreshAfterStep).
+	stepped bool
 	// autoMode is analysis.auto as last read outside s.mu (noteAnalysisAuto): the store has
 	// one connection, so the setting is never read while s.mu is held
 	autoMode      atomic.Pointer[string]
@@ -1200,14 +1204,16 @@ func (s *API) text(t string, err error) (string, error) {
 	return t, nil
 }
 
-// Undo and Redo step the workspace (u, ctrl+r).
+// Undo and Redo step the workspace (u, ctrl+r). Like a history jump they answer without
+// the edit's problem summary, which held the edit lock and the page lock for most of the
+// step (18 §2 "Editor undo"); the read that follows brings the problems (stepDone).
 func (s *API) Undo() (string, error) {
 	release, err := s.lockEdit()
 	if err != nil {
 		return "", err
 	}
 	defer release()
-	return s.text(view.UndoRedo(s.a, false))
+	return s.stepDone(view.UndoRedo(s.a, false))
 }
 
 // Redo steps the workspace forward.
@@ -1217,7 +1223,21 @@ func (s *API) Redo() (string, error) {
 		return "", err
 	}
 	defer release()
-	return s.text(view.UndoRedo(s.a, true))
+	return s.stepDone(view.UndoRedo(s.a, true))
+}
+
+// stepDone ends an undo or redo: as text, without the problem summary. The next workspace
+// read computes the list's problems on its own reader, as after a history jump, and then
+// starts the background refresh (refreshAfterStep).
+func (s *API) stepDone(t string, err error) (string, error) {
+	s.board = nil
+	if err != nil {
+		return "", errors.New(view.Humanize(s.boardState(), err.Error()))
+	}
+	s.listEdits++
+	s.needsAsked = false
+	s.stepped = true
+	return t, nil
 }
 
 // StageAll is T: every enabled mod but Core and the DLCs goes to staging (one undo step).
@@ -1709,6 +1729,7 @@ func (s *API) needsLocked() *view.Needs {
 		s.needs = c.n
 		return c.n
 	}
+	defer perftrace.Span("Needs-compute")()
 	ps, err := s.a.Problems(false, nil)
 	if err != nil {
 		return &view.Needs{Status: map[string]int{}, Error: err.Error()}
