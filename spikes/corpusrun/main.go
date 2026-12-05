@@ -218,6 +218,8 @@ type RCheck struct {
 	PeakHeapMB int              `json:"peak_heap_mb"`
 	// Defs: the Def phase's steps as a slow-check report sends them (round 2 of #34)
 	Defs *feedback.TimingDefs `json:"defs,omitempty"`
+	// SlowOps: the check's slowest patch operations (round 2 of #34)
+	SlowOps []app.CheckOp `json:"slow_ops,omitempty"`
 }
 
 // checkOf reads the check row the analysis wrote since began, and its report.
@@ -242,6 +244,7 @@ func checkOf(a *app.App, began time.Time) *RCheck {
 			c.CPUMs = *rep.CPUMs
 		}
 		c.Defs = rep.Defs
+		c.SlowOps = rep.SlowestOps
 	}
 	return c
 }
