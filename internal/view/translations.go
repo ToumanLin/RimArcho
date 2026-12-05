@@ -1,0 +1,262 @@
+package view
+
+import (
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/langpack"
+	"github.com/ToumanLin/RimArcho/internal/order"
+	"github.com/ToumanLin/RimArcho/internal/store"
+)
+
+// translationItem is a translation pack's quiet hint on Can it run (05 §5.8, 16 §5): worth
+// knowing, never counted, each with one press to stop it. A pack whose Mods are all off
+// offers to enable them (never to disable the pack); installed packs that are off while
+// their Mod is on are each offered for enabling, so with two or more the player picks.
+func (b *itemBuilder) translationItem(c problemCtx) {
+	st, p, nm := b.st, c.p, b.nm
+	acts := []Action{}
+	for _, s := range p.Suggestions {
+		if tok, ok := strings.CutPrefix(s, "archo enable "); ok {
+			acts = append(acts, enable(st, tok))
+		}
+	}
+	acts = append(acts, Action{Kind: ActIgnore, Key: "I", Label: T("do not show this again"), Refs: []string{p.Ref}, Problem: p.Ref,
+		Done: T("hidden until the mod changes")})
+	n := Need{Group: GroupList, Status: StatusHint, Dim: true, Mods: c.ids, Actions: acts, Evidence: c.ev}
+	if p.Code == app.CodeTranslationOrphan {
+		n.Mods = c.ids[:1] // the mark goes on the pack's row
+		n.Text = Tf("%s translates %s, which is off", nm(c.x), nm(c.y))
+		n.Why = T("the game loads the pack, but it has nothing to translate; nothing is disabled for you")
+	} else {
+		n.Text = Tf("%s has a translation pack that is off", nm(c.x))
+		n.Why = T("enable a pack to play this mod in your language; with several, pick one")
+		if len(c.subj) > 2 {
+			n.Text = Tf("%s has %d translation packs that are off", nm(c.x), len(c.subj)-1)
+		}
+	}
+	n.Title = n.Text
+	b.add(n)
+}
+
+// PackMark is how a translation pack's row looks (16 §2.5, §2.9): under its original, the
+// way a Mod's copies hang under it, dimmed while the rules are not sure.
+type PackMark struct {
+	// Under: in Enabled, the row right above is its original (or another pack of it), so
+	// it is drawn indented with └.
+	Under bool `json:"under,omitempty"`
+	// Maybe: the rules are not sure (a DLL or Defs too); the player says yes or no in the
+	// details. Never enabled for the player.
+	Maybe bool   `json:"maybe,omitempty"`
+	Of    string `json:"of,omitempty"` // the original's name
+}
+
+// markPacks gives the board's rows their pack marks and lang: values. Enabled's packs hang
+// under the row above when that row is what they translate.
+func markPacks(a *app.App, b *Board) {
+	st := b.St
+	t, err := a.Translations(st.Ix)
+	if err != nil {
+		return
+	}
+	on := map[string]bool{} // enabled packages
+	for _, e := range st.List {
+		if m := st.Ix.ByID[e.Instance]; m != nil {
+			on[app.PackageKey(m.PackageID)] = true
+		}
+	}
+	for k := range b.Cols {
+		for i := range b.Cols[k] {
+			it := &b.Cols[k][i]
+			m := st.Ix.ByID[it.ID]
+			if m == nil {
+				continue
+			}
+			it.Pack, it.Lang = packMark(st, t, m.ID), langValue(st, t, m.ID, m.PackageID, on)
+		}
+	}
+	hangUnder(st, t, b.Cols[Active])
+}
+
+// packMark is the mark of a pack (sure, confirmed or maybe) with an installed original.
+func packMark(st *app.LoadoutState, t *app.Translations, id string) *PackMark {
+	f := t.Of(id)
+	if f == nil || f.Tier == langpack.None {
+		return nil
+	}
+	for _, p := range f.Targets {
+		if o := st.Ix.OwnOrAny(p); o != nil {
+			return &PackMark{Maybe: !f.IsPack(), Of: o.DisplayName()}
+		}
+	}
+	return nil
+}
+
+// langValue is a Mod's lang: value: its own language, an enabled pack, or neither (16 §3.7).
+func langValue(st *app.LoadoutState, t *app.Translations, id, pkg string, on map[string]bool) string {
+	f := t.Of(id)
+	switch {
+	case f == nil || f.Tier != langpack.None || !f.Text:
+		return ""
+	case f.Own:
+		return "own"
+	}
+	for _, pid := range t.PacksFor(pkg) {
+		if pm := st.Ix.ByID[pid]; pm != nil && t.Of(pid).IsPack() && on[app.PackageKey(pm.PackageID)] {
+			return "pack"
+		}
+	}
+	return "none"
+}
+
+// hangUnder marks Enabled's packs whose row above is their original, or another pack of it.
+func hangUnder(st *app.LoadoutState, t *app.Translations, rows []Item) {
+	for i := range rows {
+		if rows[i].Pack == nil {
+			continue
+		}
+		targets := t.Of(rows[i].ID).Targets
+		for j := i - 1; j >= 0; j-- {
+			m := st.Ix.ByID[rows[j].ID]
+			if m == nil {
+				break
+			}
+			if slices.Contains(targets, app.PackageKey(m.PackageID)) {
+				rows[i].Pack.Under = true
+				break
+			}
+			if rows[j].Pack == nil || !sharesTarget(t.Of(rows[j].ID).Targets, targets) {
+				break
+			}
+		}
+	}
+}
+
+func sharesTarget(a, b []string) bool {
+	return slices.ContainsFunc(a, func(p string) bool { return slices.Contains(b, p) })
+}
+
+// LangValueText is a lang: value in words.
+func LangValueText(v string) string {
+	return T(map[string]string{"own": "ships it", "pack": "from a translation pack", "none": "not translated"}[v])
+}
+
+// TranslationFields are a Mod's translation rows in its details (05 §5.8, 16 §4.1): for a
+// pack, the Mods it translates with their state, and the player's yes / no; for a Mod with
+// text, where the game's language comes from: its own, its packs with their state, or
+// missing.
+func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod) []Field {
+	t, err := a.Translations(st.Ix)
+	if err != nil {
+		return nil
+	}
+	f := t.Of(mod.ID)
+	if f == nil {
+		return nil
+	}
+	lang, _, _ := strings.Cut(t.Lang.Folder, " (")
+	if f.Tier != langpack.None || f.Player == "no" {
+		return packFields(a, st, t, mod, f, lang)
+	}
+	if looksLikePack(st, mod, f) {
+		return []Field{{Kind: FieldTranslation, Label: T("translates"), Value: T("no Mod found that it translates"), Target: mod.ID,
+			Actions: []FieldAction{{Act: ActPackPoint, Label: T("it translates…"), Arg: mod.DisplayName()}}}}
+	}
+	if !f.Text || langpack.Ignored(mod.PackageID) { // official content ships the game's languages
+		return nil
+	}
+	row := Field{Kind: FieldTranslation, Label: T("translation"), Target: mod.ID}
+	if f.Own {
+		row.Items = []Dep{{Name: T("ships it"), State: DepEnabled}}
+	}
+	for _, id := range t.PacksFor(mod.PackageID) {
+		if pm := st.Ix.ByID[id]; pm != nil && t.Of(id).Tier != langpack.None {
+			row.Items = append(row.Items, Dep{Name: pm.DisplayName(), State: depState(st, pm)})
+		}
+	}
+	if len(row.Items) == 0 {
+		row.Value = T("not translated")
+	}
+	return []Field{row}
+}
+
+// looksLikePack: a Mod with only language folders (its category says translation) that the
+// rules did not match to any Mod, so the player may point it at one.
+func looksLikePack(st *app.LoadoutState, mod *store.Mod, f *app.LangFacts) bool {
+	return f.Tier == langpack.None && f.Player == "" && st.Ix.CategoryFor(mod.ID).Auto == "translation"
+}
+
+func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *store.Mod, f *app.LangFacts, lang string) []Field {
+	label := T("translates")
+	if f.Tier == langpack.Maybe {
+		label = T("translates?")
+	}
+	row := Field{Kind: FieldTranslation, Label: label, Target: mod.ID}
+	var originals []*store.Mod
+	for _, p := range f.Targets {
+		if o := st.Ix.OwnOrAny(p); o != nil {
+			originals = append(originals, o)
+			row.Items = append(row.Items, Dep{Name: o.DisplayName(), State: depState(st, o)})
+		} else {
+			row.Items = append(row.Items, Dep{Name: PackageName(a, st.Ix, p), State: DepMissing})
+		}
+	}
+	switch {
+	case f.Player != "":
+		if id := packRule(a, st, mod, f.Player); id != "" {
+			row.Actions = []FieldAction{{Act: ActPackUndo, Label: T("undo your answer"), Arg: id}}
+		}
+		if f.Player == "no" {
+			row.Label, row.Items, row.Value = T("translation"), nil, T("not a translation pack (your answer)")
+		}
+	case f.Tier == langpack.Maybe && len(originals) > 0:
+		row.Actions = []FieldAction{{Act: ActPackYes, Label: T("is a translation pack"), Arg: originals[0].ID}, {Act: ActPackNo, Label: T("is not")}}
+	case len(originals) > 0:
+		row.Actions = []FieldAction{{Act: ActPackNo, Label: T("not a translation pack")}}
+	default:
+		row.Actions = []FieldAction{{Act: ActPackPoint, Label: T("it translates…"), Arg: mod.DisplayName()}}
+	}
+	out := []Field{row}
+	if len(row.Items) > 1 {
+		out[0].Items = row.Items[:1]
+		out = append(out, Field{Kind: FieldTranslation, Label: T("also"), Items: row.Items[1:], Target: mod.ID})
+	}
+	for _, o := range originals {
+		if of := t.Of(o.ID); of != nil && of.Own {
+			out = append(out, Field{Kind: FieldTranslationNote, Label: "", Value: Tf("%s ships %s too; the pack loads after it and wins", o.DisplayName(), lang)})
+			break
+		}
+	}
+	return out
+}
+
+// depState is an installed Mod's state in the list.
+func depState(st *app.LoadoutState, m *store.Mod) string {
+	if st.List.Index(m.ID) >= 0 {
+		return DepEnabled
+	}
+	for _, e := range st.List {
+		if x := st.Ix.ByID[e.Instance]; x != nil && x.LineageID == m.LineageID {
+			return DepEnabled
+		}
+	}
+	return DepDisabled
+}
+
+// packRule is the r:<n> of the player's rule behind answer ("yes": a translates rule of
+// the Mod, "no": its ignore rule), "" when none is found.
+func packRule(a *app.App, st *app.LoadoutState, mod *store.Mod, answer string) string {
+	rs, err := a.Store.Rules(st.Ix.Env.ID)
+	if err != nil {
+		return ""
+	}
+	for _, r := range rs {
+		if answer == "yes" && r.Kind == order.RuleTranslates && r.A == mod.LineageID ||
+			answer == "no" && r.Kind == order.RuleIgnore && r.Target == app.TranslationRefPrefix+mod.LineageID {
+			return strconv.FormatInt(r.ID, 10)
+		}
+	}
+	return ""
+}

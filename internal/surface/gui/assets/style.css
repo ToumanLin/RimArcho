@@ -560,6 +560,8 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#screen, .rows, .lib-rows, .needcol > .scroll, .page-scroll, .cols .col .scroll, .tk-rows, .tk-sum, .subs-list > .scroll, .subs-detail > .scroll, .sv-body, .ms-body, .pm-list .scroll) { scrollbar-gutter: stable; }
 /* focus lands on the page or a confirmation itself only to keep it in the dialog or page (16 §11 A1, A6); no ring */
 #board:focus, #screen:focus, .pop:focus { outline: none; }
+/* another list on its way (lists.js openEditor): the old lists stay, dimmed only after a placeholder's delay */
+#board.switching { opacity: .5; transition: opacity var(--t-enter) var(--ease) 210ms; }
 .page { padding: 0 max(20px, calc(50% - 600px)) 24px; display: flex; flex-direction: column; gap: var(--card-gap); }
 /* a new page fades in and rises 4px; a redraw of the page shown does not */
 .page.enter, :is(#board, #planhead).enter { animation: view-in var(--t-enter) var(--ease); }
@@ -3556,6 +3558,11 @@ button.msw-val:hover { background: var(--pill); }
 .editor-full-link {color:var(--accent-11,var(--accent));white-space:nowrap;margin-left:auto;font-size:12px;}
 
 .row.copy-group-start {padding-top:28px;}
+/* a translation pack right after its original in Enabled hangs under it with the copies' └,
+   in the copies' quieter colour (05 §5.8, 16 §2.5) */
+.row.pack-item:not(.dimmed) .t {color:var(--fg-2);}
+.lib-row.pack-under .name .t {color:var(--fg-2);}
+.lib-row.pack-maybe .name {opacity:.6;}
 
 @media (max-width:680px) {
  #board {grid-template-rows:auto minmax(0,1fr);row-gap:var(--card-gap);}
@@ -3801,6 +3808,22 @@ button.msw-val:hover { background: var(--pill); }
 @media (max-width: 620px) {
   .settings .set { flex-wrap: wrap; gap: 6px; }
   .settings .set .l, .settings .set .r { flex-basis: 100%; }
+}
+/* Settings › ignored warnings (16 §2.14): every row on one grid, kind | what it said | when |
+   restore, on the first line's baseline; the words wrap between words, the Mods' names in
+   the text colour so two rows of one kind differ by their Mods. A narrow card puts when
+   under what it said. */
+.settings .set.ignored-row { display: grid; grid-template-columns: minmax(5em, 8.5em) minmax(0, 1fr) auto auto; column-gap: 16px; row-gap: 2px; align-items: baseline; }
+.settings .set.ignored-row > .l, .settings .set.ignored-row > .r { display: contents; }
+.settings .set.ignored-row .name { grid-column: 1; overflow-wrap: break-word; color: var(--fg-2); }
+.settings .set.ignored-row .r > .setting-value { grid-column: 2; white-space: normal; overflow: visible; overflow-wrap: break-word; word-break: normal; text-align: start; line-height: 1.45; }
+.settings .set.ignored-row .setting-value .em { color: var(--fg); }
+.settings .set.ignored-row .r > .setting-value-note { grid-column: 3; white-space: nowrap; font-size: 12px; }
+.settings .set.ignored-row .r > .btn { grid-column: 4; }
+@media (max-width: 1180px) {
+  .settings .set.ignored-row { grid-template-columns: minmax(5em, 8.5em) minmax(0, 1fr) auto; }
+  .settings .set.ignored-row .r > .setting-value-note { grid-column: 2; grid-row: 2; }
+  .settings .set.ignored-row .r > .btn { grid-column: 3; grid-row: 1; }
 }
 
 /* RAM comparison and launch risk (16 §2.3–2.4). */

@@ -76,7 +76,10 @@ func TestRunEdgePaths(t *testing.T) {
 		if cs.Key == "" {
 			t.Error("a content state without a key")
 		}
-		cs.Key = "(varies with file times)"
+		if cs.DefKey != cs.Key {
+			t.Errorf("Def key %q differs from the key %q with no conditional folder", cs.DefKey, cs.Key)
+		}
+		cs.Key, cs.DefKey = "(varies with file times)", "(varies with file times)"
 	}
 	for k, v := range out.NewDefs {
 		view.NewDefs[k] = len(v)

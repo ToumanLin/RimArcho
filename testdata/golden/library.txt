@@ -19,6 +19,7 @@ library: 5 mods, 6 copies, 2.6 KB (env:main · 1.6)
     updated: week 2, month 4, half-year 4
     added: week 4, month 4, half-year 4
     content: xml 4
+    lang: own 3
     has: error 1, notag 4, problem 2, tag 1
     name: Gone 1, Idle 1, Lockable 1, Oldie 1, Workshop item 5300 1
     author: Tester 4
@@ -65,6 +66,7 @@ library: 1 of 5 mods match (tag:QoL)
     updated: week 0, month 1, half-year 1
     added: week 1, month 1, half-year 1
     content: xml 1
+    lang: own 1
     has: error 0, notag 0, problem 0, tag 1
     name: Gone 0, Idle 1, Lockable 0, Oldie 0, Workshop item 5300 0
     author: Tester 1
@@ -102,7 +104,7 @@ ws:5300 Workshop item 5300  [1 copy, —]
     states: subscribed, not on disk
 
 $ archo library --include colour:red
-error: bad filter "colour:red": want key:value with key lists, tag, source, location, version, state, used, updated, added, content, has, name, author, id
+error: bad filter "colour:red": want key:value with key lists, tag, source, location, version, state, used, updated, added, content, lang, has, name, author, id
 [exit 1]
 
 $ archo library --include state:hidden

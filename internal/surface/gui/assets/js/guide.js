@@ -329,7 +329,7 @@ function step1(card) {
   if (G.way === 1) return download(card);
   if (G.way === 2) return copyGame(card);
   const list = el("div", "games");
-  if (!G.games.length) list.append(el("div", "empty-state", T("no RimWorld found in the Steam libraries or the usual folders; add its folder below")));
+  if (!G.games.length) list.append(el("div", "empty-state", T("no RimWorld found in the Steam libraries or the usual folders; choose its folder below")));
   G.games.forEach((g, i) => {
     // Add Game Config: one game, a used one too
     const r = el("label", "game");
@@ -349,7 +349,7 @@ function step1(card) {
   });
   card.append(list);
   const typed = el("div", "typed");
-  typed.append(button(T("add this folder"), "", () => chooseLocalPath(G.typed, addPath)));
+  typed.append(button(T("choose folder…"), "", () => chooseLocalPath(G.typed, addPath)));
   card.append(typed);
   configChoices(card);
 }
@@ -426,7 +426,7 @@ function found(card) {
   const n = pickedGames().length;
   const next = button(n > 1 ? Tf("add %d games and read Mods", n) : T("add and read Mods"), "", () => addPicked(next), "primary");
   next.disabled = !n;
-  footerWith(card, [button(T("add another folder"), "", () => chooseLocalPath(G.typed, addPath)),
+  footerWith(card, [button(T("choose another folder…"), "", () => chooseLocalPath(G.typed, addPath)),
     button(T("download a version"), "", () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); })],
   G.added.length ? button(T("next"), "", () => go(1)) : null, next);
 }

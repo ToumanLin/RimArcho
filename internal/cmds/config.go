@@ -99,6 +99,9 @@ var freeKeys = map[string]struct {
 	// the tags offered first by the tag bar, comma separated; the default is the preset of
 	// the display language (DefaultPinnedTags)
 	"tags.pinned": {"", func(string) error { return nil }},
+	// 05 §5.8: the language folder translation packs are recognised for; "" follows the
+	// game's own language
+	app.LangSetting: {"", func(string) error { return nil }},
 	// the lock library (07 §5): "" is %LOCALAPPDATA%\RimArcho\locked
 	"lock.dir": {"", func(v string) error {
 		if !filepath.IsAbs(v) {

@@ -19,7 +19,7 @@ type term struct {
 	neg   bool
 }
 
-var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true}
+var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true, "lang": true}
 
 // Query is a parsed column search.
 type Query struct{ terms []term }
@@ -172,6 +172,8 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return slices.Contains(it.added, v)
 	case "category":
 		return it.Cat == v
+	case "lang":
+		return it.Lang == v // own, pack, none (05 §5.8)
 	case "has":
 		return hasMatch(v, it, f)
 	}
@@ -302,14 +304,19 @@ func TagMatch(tag, v string) bool { return app.TagMatch(tag, v) }
 func isTagSep(c byte) bool { return app.IsTagSep(c) }
 
 // queryFieldOrder is the order completion offers fields in when several share a prefix.
-var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category"}
+var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang"}
 
 // queryValues are the fixed values of type: and has: (16 §3.7), in the order offered.
 var queryValues = map[string][]string{
 	"type":     {"workshop", "local", "official", "copy", "git", "steamcmd", "assembly", "xml", "language"},
 	"has":      {"problem", "error", "tag", "notag", "note", "alias"},
 	"category": app.CategoryKeys,
+	"lang":     LangValues,
 }
+
+// LangValues are the lang: values (16 §3.7): the game's language its own, from an enabled
+// translation pack, or missing.
+var LangValues = []string{"own", "pack", "none"}
 
 // CompleteQuery is the grey text to show after the search box's last word, which tab
 // accepts (16 §3.7), from the second letter on: "au" → "thor:", "-ta" → "g:", "type:wo" → "rkshop", "tag:fac" →

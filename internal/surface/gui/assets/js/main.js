@@ -36,6 +36,7 @@ import { initExchange, exchange, key as importKey, hintList as importHints } fro
 import { icon } from "./icons.js";
 import { wirePress, pending } from "./press.js";
 import * as motion from "./motion.js";
+import * as localUndo from "./localundo.js";
 import { setTagColors, tagColors } from "./tagcolor.js";
 import * as ops from "./ops.js";
 import * as uninst from "./uninstall.js";
@@ -121,6 +122,7 @@ async function reload(snapshot = null, read = null) {
   const keep = [0, 1, 2].map((k) => setItems(k, cols[k] || []));
   await Promise.all([0, 1, 2].map((k) => refilter(k, keep[k])));
   if (!current()) return;
+  localUndo.read(history, !editsPending);
   if (!read) { render(); detailFollow(); }
   // the tags view follows the Tag manager's order, read again when the data changed
   if (grouped() || S.tagView) refreshOrder().then((changed) => { if (changed && current()) { if (grouped()) regroup(); renderLists(); if (S.tagView) detailFollow(true); } });
@@ -636,10 +638,12 @@ function viewChanged() {
 // that starts the verb: the verbs go to Go one after another, in the order given, and the
 // page reads the lists again once, after the last (a key held down does not wait on each
 // step). local, when given, changes the lists here at once, before Go answers. answered, when
-// given, runs once Go has done the last edit, while the lists are read again.
+// given, runs once Go has done the last edit, while the lists are read again. step: u or
+// ctrl+r, whose local draws the lists from before the edit (localundo.js).
 let editChain = Promise.resolve(), editsPending = 0, reloadWanted = false, editEpoch = 0;
-async function edited(call, undoable = true, ids = null, local = null, answered = null) {
+async function edited(call, undoable = true, ids = null, local = null, answered = null, step = false) {
   const before = motion.snapshot();
+  const undo = step ? null : localUndo.edit();
   editEpoch++;
   editsPending++;
   S.editing = editsPending;
@@ -652,6 +656,7 @@ async function edited(call, undoable = true, ids = null, local = null, answered 
   });
   editChain = mine;
   const { r, e } = await mine;
+  if (undo && undoable) localUndo.done(undo, !e);
   editsPending--;
   S.editing = editsPending;
   if (e) say("fail", errText(e));
@@ -672,6 +677,15 @@ async function edited(call, undoable = true, ids = null, local = null, answered 
 }
 
 // ---- the lists changed here at once (edited's local) ----
+
+// undoStep is u (or ctrl+r): the lists from before the edit at once when this window kept
+// them, then Go's step and the read (localundo.js).
+function undoStep(redo) {
+  const lists = localUndo.step(redo);
+  const call = () => (redo ? api.Redo() : api.Undo()).catch((e) => { localUndo.failed(); throw e; });
+  const local = lists && (() => lists.forEach((l, k) => { const keep = curKey(k); S.cols[k].items = l.items; relist(k, l.shown, keep, S.cols[k].cursor); }));
+  return edited(call, false, null, local || null, null, true);
+}
 
 // take removes the rows with these keys from column k, in the column's order.
 function take(k, keys) {
@@ -867,8 +881,8 @@ async function verb(name) {
       focusArea(3);
       return showDetail(it, k === 2, name);
     }
-    case "undo": return edited(() => api.Undo(), false);
-    case "redo": return edited(() => api.Redo(), false);
+    case "undo": return undoStep(false);
+    case "redo": return undoStep(true);
     case "restore-all":
       if (!S.cols[2].items.length) return say("", T("staging is empty"));
       return edited(() => api.RestoreAll());

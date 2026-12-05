@@ -252,7 +252,7 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 			depRow = it
 		case strings.HasPrefix(k, "Can it run item | ") && strings.Contains(k, "allows 1.4–1.5"):
 		case k == "Old | does not list 1.6 as supported":
-		case k == "load-order rule | ignore decl:old:loadafter:tester.x":
+		case k == "load-order rule | a Mod that is not installed should load after a Mod that is not installed" && it.Hover == "decl:old:loadafter:tester.x":
 		default:
 			t.Errorf("row %q", k)
 		}

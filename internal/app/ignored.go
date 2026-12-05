@@ -38,10 +38,36 @@ type IgnoredEntry struct {
 	Gone bool      `json:"gone,omitempty"` // a finding no longer reported (its ignore waits)
 	// About: "link" (a game link) or "pack" (a pack's warning) for an ignore with no Mod.
 	About string `json:"about,omitempty"`
+	// Key is what the ignore is stored by (a rule's target, a finding's code and key): for
+	// an agent and a hover, never a row's text.
+	Key string `json:"key,omitempty"`
+	// Mods are the Mods an ignore rule or a finding no longer reported is about, in the
+	// order Format names them; Args holds their English text.
+	Mods []IgnoredMod `json:"mods,omitempty"`
 	// Format and Args are What's parts, for the interface to say in its language ("" when
 	// What is a finding's claim).
 	Format string   `json:"-"`
 	Args   []string `json:"-"`
+}
+
+// IgnoredMod is a Mod an ignore names: its name, and whether it is installed. A Mod no
+// longer installed keeps the name last seen, or steamDB's; Name is "" when neither knows it.
+type IgnoredMod struct {
+	Name      string `json:"name,omitempty"`
+	Package   string `json:"package,omitempty"`
+	Installed bool   `json:"installed"`
+}
+
+// Text is the Mod in English: its name, "(not installed)" after one that is gone, or "a
+// Mod that is not installed" when its name is not known either (never its id).
+func (m IgnoredMod) Text() string {
+	switch {
+	case m.Installed && m.Name != "":
+		return m.Name
+	case m.Name != "":
+		return m.Name + " (not installed)"
+	}
+	return "a Mod that is not installed"
 }
 
 // Ignored is everything the player stopped, in every Game Config, newest first. An ignore
@@ -67,7 +93,7 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 	}
 	for envID, rows := range all {
 		for _, g := range rows {
-			e := IgnoredEntry{ID: fmt.Sprintf("i:%d", g.ID), Kind: IgnoredProblem, Code: g.Code, Env: names[envID], At: g.CreatedAt}
+			e := IgnoredEntry{ID: fmt.Sprintf("i:%d", g.ID), Kind: IgnoredProblem, Code: g.Code, Key: g.Code + " " + g.Key, Env: names[envID], At: g.CreatedAt}
 			if g.LineageID != "" {
 				e.Mod = a.Store.LineageName(g.LineageID)
 			}
@@ -83,7 +109,11 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
 				e.What, e.Format, e.Args = c.what, c.format, c.args
 			} else {
-				e.What, e.Gone = g.Code+" "+g.Key, envID == cur
+				// not in the current list's problems: said from what it is stored by, never
+				// as its code and key
+				e.Gone = envID == cur
+				t, mods := a.ignoredFindingWhat(g)
+				e.What, e.Format, e.Args, e.Mods = t.what, t.format, t.args, mods
 			}
 			out = append(out, e)
 		}
@@ -141,7 +171,11 @@ func (a *App) IgnoredOthers() ([]IgnoredEntry, error) {
 	}
 	for _, r := range rules {
 		if r.Kind == "ignore" {
-			out = append(out, IgnoredEntry{ID: fmt.Sprintf("r:%d", r.ID), Kind: IgnoredRule, What: r.Target, At: r.Created})
+			e := IgnoredEntry{ID: fmt.Sprintf("r:%d", r.ID), Kind: IgnoredRule, Key: r.Target, What: r.Target, At: r.Created}
+			if t, mods := a.ignoredRuleWhat(r.Target); t.format != "" {
+				e.What, e.Format, e.Args, e.Mods = t.what, t.format, t.args, mods
+			}
+			out = append(out, e)
 		}
 	}
 	return out, nil
@@ -327,4 +361,81 @@ func pathOnDisk(path string) string {
 		cur = filepath.Join(cur, name)
 	}
 	return cur
+}
+
+// ignoredMod names a Mod an ignore is about, by its lineage or else its packageId.
+func (a *App) ignoredMod(lineage, pkg string) IgnoredMod {
+	m := IgnoredMod{Package: pkg}
+	if lineage != "" {
+		m.Name, m.Installed = a.Store.LineageName(lineage), a.Store.LineageInstalled(lineage)
+		return m
+	}
+	if n, ok := a.Store.InstalledPackageName(pkg); ok {
+		m.Name, m.Installed = n, true
+		if m.Name == "" {
+			m.Name = pkg // installed with no name: the game shows its packageId too
+		}
+		return m
+	}
+	if m.Name = a.Store.PackageName(pkg); m.Name == "" {
+		if w, ok := a.WorkshopFor(pkg); ok {
+			m.Name = w.Name
+		}
+	}
+	return m
+}
+
+// ignoredSays is an ignore's text from a format with Mods for its %s.
+func ignoredSays(format string, mods ...IgnoredMod) (ignoredText, []IgnoredMod) {
+	args := make([]string, len(mods))
+	for i, m := range mods {
+		args[i] = m.Text()
+	}
+	return ignoredAs("", format, args...), mods
+}
+
+// ignoredRuleWhat says what an ignore rule (08 §2.2, stored form) stops in the words Can it
+// run used for it: "<A> should load after <B>" for a declared or community order, whichever
+// way the declaration runs. Empty for a target it cannot read.
+func (a *App) ignoredRuleWhat(target string) (ignoredText, []IgnoredMod) {
+	p := strings.Split(target, ":")
+	byLin := func(l string) IgnoredMod { return a.ignoredMod(l, "") }
+	byPkg := func(pkg string) IgnoredMod { return a.ignoredMod("", pkg) }
+	after := func(owner IgnoredMod, field, pkg string) (ignoredText, []IgnoredMod) {
+		switch strings.ToLower(field) {
+		case "loadbefore", "forceloadbefore": // the other Mod should come after it
+			return ignoredSays("%s should load after %s", byPkg(pkg), owner)
+		case "loadafter", "forceloadafter", "dependency":
+			return ignoredSays("%s should load after %s", owner, byPkg(pkg))
+		}
+		return ignoredText{}, nil
+	}
+	switch {
+	case p[0] == "decl" && len(p) == 4:
+		return after(byLin(p[1]), p[2], p[3])
+	case p[0] == "official" && len(p) == 2:
+		return ignoredSays("%s should load after Core and the DLCs", byLin(p[1]))
+	case p[0] == "contested" && len(p) == 3:
+		return ignoredSays("%s and %s change the same game data", byLin(p[1]), byLin(p[2]))
+	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadtop"):
+		return ignoredSays("%s should load first", byPkg(p[1]))
+	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadbottom"):
+		return ignoredSays("%s should load last", byPkg(p[1]))
+	case p[0] == "community" && len(p) == 4:
+		return after(byPkg(p[1]), p[2], p[3])
+	}
+	return ignoredText{}, nil
+}
+
+// ignoredFindingWhat says an ignored finding the current problems do not hold (another
+// Game Config's, or one no longer reported): an order warning by its two Mods, any other as
+// a warning about its Mod.
+func (a *App) ignoredFindingWhat(g *store.Ignore) (ignoredText, []IgnoredMod) {
+	if from, to, ok := strings.Cut(g.Key, ">"); ok && g.Code == "order.violated" { // key <from>><to>: to loads after from
+		return ignoredSays("%s should load after %s", a.ignoredMod("", to), a.ignoredMod("", from))
+	}
+	if g.LineageID != "" {
+		return ignoredSays("a warning about %s", a.ignoredMod(g.LineageID, ""))
+	}
+	return ignoredAs("", "a warning about this list"), nil
 }

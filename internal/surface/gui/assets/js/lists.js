@@ -17,8 +17,15 @@ const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
 // The editor lives under the page overlay; old virtual rows must stay inert until its
 // new object is ready, including after a failed read (16 §8.2).
 export async function openEditor(load, replace = false, ready = () => {}) {
-  const read = beginPageRead(null, { replace, retry: () => openEditor(load, replace, ready) });
   const board = $("#board");
+  // Another list from the editor: the lists shown stay, inert, until the new ones are drawn,
+  // dimmed only when that takes longer than a placeholder's delay (style.css #board.switching).
+  // Emptying the page for the read flashed it on every switch (16 §8.2).
+  const swap = replace && !S.screen && !S.busy.env && !!board?.querySelector(".row") && !!$("#screen")?.hidden;
+  const read = beginPageRead(null, { replace: replace && !swap, keep: swap, retry: () => openEditor(load, replace, ready) });
+  const mine = swap ? ++switches : 0;
+  const reach = (on) => { for (const e of [board, $("#looks"), $("#planhead"), $("#reset")]) if (e) e.inert = !on; };
+  if (swap) { board.classList.add("switching"); reach(false); }
   if (pageLoading()) for (const k of [0, 1, 2]) {
     rowsEl(k)?.replaceChildren();
     pools[k].clear();
@@ -33,6 +40,7 @@ export async function openEditor(load, replace = false, ready = () => {}) {
       e.addEventListener("animationend", end);
     }
     read.finish();
+    board?.classList.remove("switching");
     $("#screen").replaceChildren();
     $("#screen").hidden = true;
     if (board) board.inert = false;
@@ -40,8 +48,15 @@ export async function openEditor(load, replace = false, ready = () => {}) {
     for (const e of [$("#planhead"), $("#reset")]) if (e) e.inert = false;
     ready();
     return true;
-  } catch (e) { read.fail(e); }
+  } catch (e) {
+    // the kept lists are no longer the list asked for: the error takes their place
+    if (swap && read.current()) { board.classList.remove("switching"); beginPageRead(null, { replace: true, retry: () => openEditor(load, replace, ready) }).fail(e); } else read.fail(e);
+  } finally {
+    // the latest switch only: an earlier one's end must not undo a later one's
+    if (swap && mine === switches && board.classList.contains("switching")) { board.classList.remove("switching"); reach(!!$("#screen")?.hidden); }
+  }
 }
+let switches = 0;
 
 // ---- building the views ----
 
@@ -87,7 +102,10 @@ export async function refilter(k, keepKey) {
   const c = S.cols[k], gameRequest = S.envSeq, items = c.items;
   const current = () => gameRequest === S.envSeq && c.items === items;
   if (k < 2) {
-    const r = await fetchBar();
+    // With no search or filter and the panel closed every row shows: the bar's answer only
+    // refreshes the panel's values, so the lists do not wait for it (about 0.1 s on 1,354 Mods).
+    const waits = barOn() || !!S.bar?.open;
+    const r = waits ? await fetchBar() : (fetchBar(), null);
     if (!current()) return;
     c.view = barOn() && r ? r.rows[k] || [] : c.items.map((_, i) => i);
     c.others = null;
@@ -406,7 +424,7 @@ export function renderRows(k) {
     const mk = markAt(i);
     const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
     const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
-    const sig = rowSig(k, i, it) + `:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}`;
+    const sig = rowSig(k, i, it) + `:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}`;
     if (d && d.dataset.sig === sig) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
@@ -423,7 +441,7 @@ export function renderRows(k) {
     d.style.top = layout.tops[i] + "px";
     d.style.height = layout.heights[i] + "px";
     const st = S.board && S.board.status ? rowStatus(it) : 0;
-    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing ? " dimmed" : "");
+    d.className = "row" + (i === c.cursor ? " cur" : "") + (c.sel.has(key(it)) ? " sel" : "") + (it.dim || it.missing || it.pack?.maybe ? " dimmed" : "");
     d.innerHTML = `<span class="m"></span>` + (k === 1 ? `<span class="p">${it.pos || ""}</span>` : "") +
       // no source icon in Disabled (16 §2.5): the copy shows in details and source: filters
       (k === 0 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
@@ -445,6 +463,11 @@ export function renderRows(k) {
         d.prepend(head);
       }
     }
+    // a translation pack right after its original hangs under it, as a Mod's copies do (05 §5.8)
+    if (k === 1 && it.pack?.under) {
+      d.classList.add("pack-item");
+      $(".t", d).textContent = "└ " + it.name;
+    }
     if (original) {
       const mark = el("span", "mod-alias-mark");
       mark.setAttribute("aria-hidden", "true");
@@ -464,7 +487,7 @@ export function renderRows(k) {
     else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
-    d.title = it.name + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
   }
   const active = pool.get(c.cursor);
   if (active) {

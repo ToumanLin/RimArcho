@@ -76,7 +76,8 @@ let editorCovered = false;
 export function syncPageAccessibility() {
   const screen = $("#screen"), board = $("#board");
   if (!screen || !board) return;
-  const covered = !screen.hidden;
+  // a list switch keeps the old lists on screen but out of reach (lists.js openEditor)
+  const covered = !screen.hidden || board.classList.contains("switching");
   // the looks view stands in the board's place (looks.js): covered and exposed with it
   const looks = $("#looks");
   if (covered && !editorCovered && (board.contains(document.activeElement) || looks?.contains(document.activeElement) || $("#planhead")?.contains(document.activeElement))) editorFocus = document.activeElement;
@@ -2434,6 +2435,10 @@ function renderGroupRows(card, g, again, ids) {
     row.setAttribute("role", "group");
     row.dataset.settingActions = JSON.stringify(it.actions || []);
     row.title = it.hover || "";
+    // Settings › ignored warnings: kind, what it said (its Mods set apart), when, restore, on
+    // one grid (16 §2.14); the first row, with restore all, is an ordinary row
+    const ignoredRow = g.key === "ignored" && it.key !== "ignored.all";
+    if (ignoredRow) row.classList.add("ignored-row");
     const left = el("div", "l");
     const label = el("div", "name", it.label);
     // About's version row reads "version 1.1.4" at its left, its one button at the right (16 §2.14)
@@ -2519,6 +2524,8 @@ function renderGroupRows(card, g, again, ids) {
       const b = button("↗", "", () => api.OpenURL(it.url).catch(e => say("fail", errText(e))), "link");
       b.title = T("open the web page"); b.setAttribute("aria-label", T("open the web page"));
       right.append(copyablePath(value, it.url), b);
+    } else if (ignoredRow) {
+      right.append(emphText(el("span", "muted setting-value"), it.value || "", it.emph || []));
     } else if (!inline) {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
     }
@@ -2534,6 +2541,21 @@ function renderGroupRows(card, g, again, ids) {
   }
   if (rows) folderFolds(card, g, rows);
   return restyle;
+}
+
+// emphText fills box with text, the words in emph (Mods' names) in their own spans.
+function emphText(box, text, emph) {
+  const words = [...new Set(emph.filter(Boolean))].sort((a, b) => b.length - a.length);
+  let rest = text;
+  while (rest) {
+    let at = -1, word = "";
+    for (const w of words) { const i = rest.indexOf(w); if (i >= 0 && (at < 0 || i < at)) { at = i; word = w; } }
+    if (at < 0) { box.append(rest); break; }
+    if (at > 0) box.append(rest.slice(0, at));
+    box.append(el("span", "em", word));
+    rest = rest.slice(at + word.length);
+  }
+  return box;
 }
 
 // settingActionsBox is where a row's actions go: a folder row's second line or its column

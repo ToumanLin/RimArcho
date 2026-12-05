@@ -9,6 +9,7 @@
 package xdoc
 
 import (
+	"strings"
 	"unsafe"
 )
 
@@ -243,6 +244,33 @@ func (d *Doc) InnerText(i int32) string {
 	var b []byte
 	d.appendText(&b, i)
 	return string(b)
+}
+
+// TextIs reports whether InnerText(i) is s, reading no further than the first difference.
+func (d *Doc) TextIs(i int32, s string) bool {
+	if d.at(i).kind == KindText {
+		return d.Text(i) == s
+	}
+	rest, ok := d.textPrefix(i, s)
+	return ok && rest == ""
+}
+
+// textPrefix: whether the text below i is a prefix of s, and what of s follows it.
+func (d *Doc) textPrefix(i int32, s string) (string, bool) {
+	for c := d.at(i).first; c != None; c = d.at(c).next {
+		if d.at(c).kind == KindText {
+			t := d.Text(c)
+			if !strings.HasPrefix(s, t) {
+				return "", false
+			}
+			s = s[len(t):]
+		} else if r, ok := d.textPrefix(c, s); ok {
+			s = r
+		} else {
+			return "", false
+		}
+	}
+	return s, true
 }
 
 func (d *Doc) appendText(b *[]byte, i int32) {

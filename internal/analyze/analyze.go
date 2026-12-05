@@ -10,6 +10,7 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/content"
@@ -113,9 +114,21 @@ type Input struct {
 	opens chan struct{}
 }
 
+// FactKey is the key of the instance's Def fact set (DefKey, else Key).
+func (c *ContentState) FactKey() string {
+	if c.DefKey != "" {
+		return c.DefKey
+	}
+	return c.Key
+}
+
 // ContentState is the effective content of one instance.
 type ContentState struct {
-	Key         string
+	Key string
+	// DefKey names the Def fact set: Key without the folders only a condition loads that
+	// hold no facts (content.Resolved.DefKey; "" is Key). Key stays the version view's key,
+	// which decides whether a disabled Mod keeps its DLL view (05 §1 "Cache key").
+	DefKey      string
 	AssemblyKey string // snapshot, effective DLL files, analyzer and skip policy
 	Folders     []string
 	DefFiles    int
@@ -352,18 +365,44 @@ func newRun(in *Input) (*run, []*Mod) {
 	return r, inactive
 }
 
-// resolveContent resolves every Mod's load folders and records its content state.
+// resolveContent resolves every Mod's load folders and records its content state. The
+// Mods are resolved on the workers (each reads its LoadFolders.xml and lists its folder,
+// a few thousand system calls on a large library, before anything else can start; #34),
+// then recorded in their order.
 func (r *run) resolveContent() {
 	r.folders = map[string][]string{}
 	r.requires = map[string]map[string][]string{}
 	r.skipped = map[string][]content.Skipped{}
 	t := &r.out.Stats.DefTimes
-	for _, m := range r.in.Mods {
-		res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
+	type resolved struct {
+		res         content.Resolved
+		key, defKey string
+	}
+	all := make([]resolved, len(r.in.Mods))
+	next := make(chan int)
+	var wg sync.WaitGroup
+	for range max(1, r.in.Workers) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				m := r.in.Mods[i]
+				res := content.Resolve(m.Dir, m.Decl.LoadFolders, r.in.MM, r.isActive)
+				all[i] = resolved{res, res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), res.DefKey(m.SnapHash, content.HasFactFolders) + DefKeySuffix()}
+			}
+		}()
+	}
+	for i := range r.in.Mods {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	for i, m := range r.in.Mods {
+		res := all[i].res
 		r.folders[m.Instance] = res.Folders
 		r.requires[m.Instance] = res.Requires
 		r.skipped[m.Instance] = res.Skipped
-		r.out.Content[m.Instance] = &ContentState{Key: res.Key(m.SnapHash, r.in.MM) + DefKeySuffix(), Folders: res.Folders}
+		r.out.Content[m.Instance] = &ContentState{Key: all[i].key, DefKey: all[i].defKey, Folders: res.Folders}
 		if m.Pos > 0 {
 			r.laps.lap(&t.Folders)
 			r.out.Content[m.Instance].AssemblyKey = AssemblyKey(m, res.Folders, r.in.HarmonySkip)

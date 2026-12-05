@@ -50,7 +50,6 @@
   "add a game": "添加游戏配置",
   "add an image…": "添加图片…",
   "add and continue": "添加并继续",
-  "add this folder": "添加这个目录",
   "added as %s": "已添加为 %s",
   "already replaced with Workshop": "已由另一批替换为工坊里的这一份",
   "among the %d starred": "在打星的 %d 张里",
@@ -150,7 +149,6 @@
   "needs attention": "需要处理",
   "new list / import": "新列表 / 导入",
   "next": "下一步",
-  "no RimWorld found in the Steam libraries or the usual folders; add its folder below": "在 Steam 库和常见目录里没找到 RimWorld，请在下面添加游戏目录",
   "no changes recorded": "还没有记录到变化",
   "no copy on this machine": "这台电脑上一份都没有",
   "no errors yet": "还没有报错",
@@ -552,5 +550,11 @@
   "all": "全部",
   "bar colours": "进度条颜色",
   "in order": "按顺序",
-  "by Mod": "按 Mod"
+  "by Mod": "按 Mod",
+  "Import local game": "导入本地游戏",
+  "RimWorld in a folder outside Steam, or another version: added as a Game Config": "Steam 以外文件夹里的 RimWorld，或其他版本：添加为游戏配置",
+  "choose another folder…": "选择其他文件夹…",
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "在 Steam 库和常见目录里没找到 RimWorld，请在下面选择游戏文件夹",
+  "translation of %s": "%s 的翻译",
+  "maybe a translation of %s": "可能是 %s 的翻译"
 }

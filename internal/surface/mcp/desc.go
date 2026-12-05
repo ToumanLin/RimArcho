@@ -89,6 +89,8 @@ const descCheckLinks = `Read fresh health and ownership evidence of RimArcho's l
 
 const descRepairLinks = `Repair RimArcho's links in Mods/: remove eligible links or finish an interrupted operation; never deletes link targets. dry_run=true previews; the real call needs confirm=true after the player approves, and unproven removals need include paths.`
 
+const descTranslations = `Enabled Mods lacking the game's language, with packageId and Workshop ID (missing=true: only those); else also Mods with their own or a pack's, and the packs.`
+
 const descLibrary = `The mod library: every mod on this machine, one line per lineage with its copies, size, state and the plans using it. Filter with search, include, exclude; lineage=<ref> shows every copy. For "what do I have, where, used where" and cleanup.`
 
 const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ copy into the lock library), remove_from_plans, unsubscribe / subscribe / resubscribe Workshop items through Steam, steam_state (read-only). Moves or deletes folders: dry_run=true first and ask.`

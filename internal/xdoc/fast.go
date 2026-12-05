@@ -10,7 +10,8 @@ import (
 
 // Fast is a compiled expression of the XPath subset that a Doc evaluates itself, on its
 // node indices, without the engine's navigator (05 §5.2). The subset is what patches
-// commonly write: child and `//` steps, `.`, `..`, `self::`, attributes, text() and node(), boolean
+// commonly write: child and `//` steps, `.`, `..`, `self::`, attributes, text() and node(),
+// `ancestor::` where only whether a node exists counts (ancestorsOK), boolean
 // predicates (and, or, not, comparisons, starts-with, contains, count, name, …) and unions.
 // For every expression it accepts, SelectFast returns the nodes the engine returns, in the
 // engine's order; CompileFast refuses anything else (positions, arithmetic, other axes,
@@ -82,12 +83,17 @@ type fexpr struct {
 	free bool
 	// paren: written in parentheses
 	paren bool
+	// tr: translate()'s replacer when its second and third arguments are literals, built
+	// once instead of for each context node (#34: Defs//*[translate(@MayRequire, …)=…]
+	// built one per node of the document, 2 s on a 5.5 million node list)
+	tr *strings.Replacer
 }
 
 type fpath struct {
 	abs   bool   // from the document node
 	start *fexpr // a parenthesised node-set the steps continue from
 	steps []*fstep
+	anc   bool // a step is ancestor::
 }
 
 const (
@@ -96,6 +102,7 @@ const (
 	axSelf
 	axParent
 	axAttr
+	axAnc // ancestor::, nearest first
 )
 
 const (
@@ -221,7 +228,7 @@ func CompileFast(expr string) (*Fast, bool) {
 	}
 	p := &fparser{toks: toks}
 	x := p.orExpr()
-	if p.bad || x == nil || p.peek().k != 0 || x.typ != tNodes {
+	if p.bad || x == nil || p.peek().k != 0 || x.typ != tNodes || !ancestorsOK(x, false) {
 		return nil, false
 	}
 	return &Fast{root: x, steps: p.steps}, true
@@ -513,7 +520,7 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 		if p.bad || x == nil || !p.take(']', false) {
 			return false
 		}
-		if x.typ == tNum {
+		if x.typ == tNum || st.axis == axAnc && numeric(x) {
 			return false // a position
 		}
 		st.preds = append(st.preds, x)
@@ -531,22 +538,78 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	if st.test == ntName {
 		p.steps = append(p.steps, st)
 	}
+	fp.anc = fp.anc || st.axis == axAnc
 	fp.steps = append(fp.steps, st)
 	return true
 }
 
-// selfAxis takes a `self::` written before st's node test; false when what follows it, or
-// the `//` before it, is outside the subset.
+// selfAxis takes a `self::` or `ancestor::` written before st's node test; false when what
+// follows it, or the `//` before it, is outside the subset.
 func (p *fparser) selfAxis(st *fstep) bool {
-	if !p.isWord("self") || p.toks[p.i+1].k != ':' {
+	ax := axSelf
+	switch {
+	case p.toks[p.i+1].k != ':':
+		return true
+	case p.isWord("ancestor"):
+		ax = axAnc
+	case !p.isWord("self"):
 		return true
 	}
 	if st.axis == axDesc {
 		return false // `//self::x` tests the context node too
 	}
 	p.i += 2
-	st.axis = axSelf
+	st.axis = ax
+	if ax == axAnc && p.toks[p.i+1].k == '(' {
+		return false // ancestor::node() also selects the document node
+	}
 	return p.is('n', false) || p.is('*', false)
+}
+
+// ancestorsOK reports whether every path with an ancestor:: step in x is read only for
+// whether it selects a node, or compared as a whole: there the order and repetition of its
+// nodes, which the evaluator does not reproduce (ancestors come nearest first, and two
+// context nodes share theirs), cannot change the result (#34: body-part patches test
+// `ancestor::li[contains(def, 'Head')]` for each part, 0.4 s each in the engine).
+// exists: x is read only for whether it selects a node (a predicate, and / or, not(),
+// boolean()).
+func ancestorsOK(x *fexpr, exists bool) bool {
+	ok := func(a *fexpr, ex bool) bool { return ancestorsOK(a, ex) }
+	switch x.kind {
+	case kPath:
+		fp := x.path
+		if fp.anc && !exists || fp.start != nil && !ok(fp.start, exists) {
+			return false
+		}
+		for _, st := range fp.steps {
+			for _, pr := range st.preds {
+				if !ok(pr, true) {
+					return false
+				}
+			}
+		}
+	case kUnion:
+		for _, a := range x.args {
+			if !ok(a, exists) {
+				return false
+			}
+		}
+	case kOr, kAnd:
+		return ok(x.args[0], true) && ok(x.args[1], true)
+	case kCmp:
+		// a node-set on the left against a string, a number or a node-set, or two
+		// node-sets, is compared node by node; anything else reads the first node
+		a, b := x.args[0], x.args[1]
+		return ok(a, b.typ != tBool) && ok(b, a.typ == tNodes && b.typ == tNodes)
+	case kFunc:
+		ex := x.fn == fnNot || x.fn == fnBoolean
+		for _, a := range x.args {
+			if !ok(a, ex) {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // mayBeAttrs reports whether node-set x can hold attributes.
@@ -698,7 +761,26 @@ func (p *fparser) call() *fexpr {
 	for _, a := range args {
 		free = free && a.free
 	}
-	return &fexpr{kind: kFunc, typ: f.typ, fn: f.fn, args: args, free: free}
+	x := &fexpr{kind: kFunc, typ: f.typ, fn: f.fn, args: args, free: free}
+	if f.fn == fnTranslate && args[1].kind == kStr && args[2].kind == kStr {
+		x.tr = translateReplacer(args[1].str, args[2].str)
+	}
+	return x
+}
+
+// translateReplacer maps each character of src to the one at its position in dst, or to
+// nothing past dst's end; the first of a repeated character wins (XPath translate).
+func translateReplacer(src, dst string) *strings.Replacer {
+	d := []rune(dst)
+	rep := make([]string, 0, 2*utf8.RuneCountInString(src))
+	for i, s := range []rune(src) {
+		t := ""
+		if i < len(d) {
+			t = string(d[i])
+		}
+		rep = append(rep, string(s), t)
+	}
+	return strings.NewReplacer(rep...)
 }
 
 // ---- evaluation ----
@@ -777,7 +859,14 @@ func (e *feval) emit(sk *sink, r Ref) bool {
 		sk.hit, sk.first = true, r
 		return false
 	case skCmpStr:
-		if cmpStr(sk.op, e.value(r), sk.s) {
+		if sk.op <= opNe && r.A < 0 {
+			// an element's text compared without building it (#34: //li[.="…"] built
+			// the text of every li with a subtree, a few per patch op on a large list)
+			if e.d.TextIs(r.N, sk.s) == (sk.op == opEq) {
+				sk.hit = true
+				return false
+			}
+		} else if cmpStr(sk.op, e.value(r), sk.s) {
 			sk.hit = true
 			return false
 		}
@@ -893,6 +982,13 @@ func (e *feval) walk(fp *fpath, i int, n int32, sk *sink) bool {
 		if p := d.at(n).parent; p != None && e.match(st, p) && e.preds(st, p) {
 			return e.walk(fp, i+1, p, sk)
 		}
+	case axAnc:
+		for p := d.at(n).parent; p != None; p = d.at(p).parent {
+			e.tick()
+			if e.match(st, p) && e.preds(st, p) && !e.walk(fp, i+1, p, sk) {
+				return false
+			}
+		}
 	case axAttr:
 		nd := d.at(n)
 		if nd.kind != KindElement || nd.attrs == 0 {
@@ -949,25 +1045,33 @@ func (e *feval) childrenOf(fp *fpath, i int, st *fstep, p int32, sk *sink) bool 
 	return true
 }
 
-// descendants runs a `//` step: every node below n, in document order.
+// descendants runs a `//` step: every node below n, in document order. Below the indexed
+// root it passes over a Def whose subtree holds no element of the step's name (MayHold).
 func (e *feval) descendants(fp *fpath, i int, st *fstep, n int32, sk *sink) bool {
 	d := e.d
 	if st.byParent && !e.childrenOf(fp, i, st, n, sk) {
 		return false
 	}
+	ix := d.ix
+	if st.test != ntName || st.id < 0 {
+		ix = nil
+	}
 	c := d.at(n).first
 	for c != None {
 		e.tick()
-		if st.byParent {
-			if !e.childrenOf(fp, i, st, c, sk) {
+		// a Def with nothing of the name in its subtree: on to its next sibling
+		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) {
+			if st.byParent {
+				if !e.childrenOf(fp, i, st, c, sk) {
+					return false
+				}
+			} else if e.match(st, c) && e.preds(st, c) && !e.walk(fp, i+1, c, sk) {
 				return false
 			}
-		} else if e.match(st, c) && e.preds(st, c) && !e.walk(fp, i+1, c, sk) {
-			return false
-		}
-		if f := d.at(c).first; f != None {
-			c = f
-			continue
+			if f := d.at(c).first; f != None {
+				c = f
+				continue
+			}
 		}
 		for {
 			if nx := d.at(c).next; nx != None {
@@ -1178,16 +1282,11 @@ func (e *feval) strv(x *fexpr, n int32) string {
 		}
 		return b.String()
 	case fnTranslate:
-		str, src, dst := e.asString(x.args[0], n), e.asString(x.args[1], n), []rune(e.asString(x.args[2], n))
-		rep := make([]string, 0, 2*utf8.RuneCountInString(src))
-		for i, s := range []rune(src) {
-			t := ""
-			if i < len(dst) {
-				t = string(dst[i])
-			}
-			rep = append(rep, string(s), t)
+		str := e.asString(x.args[0], n)
+		if x.tr != nil {
+			return x.tr.Replace(str)
 		}
-		return strings.NewReplacer(rep...).Replace(str)
+		return translateReplacer(e.asString(x.args[1], n), e.asString(x.args[2], n)).Replace(str)
 	case fnConcat:
 		var b strings.Builder
 		for _, a := range x.args {

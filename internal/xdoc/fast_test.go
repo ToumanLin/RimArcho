@@ -83,7 +83,7 @@ var fastExprs = []string{
 	`Defs/ThingDef[(label | defName) = "A"]`, `Defs/ThingDef[(comps/li | statBases)/@Class = "C2"]`, `Defs/ThingDef[comps/li/@Class = comps/li/@Class]`,
 	`Defs/ThingDef[@Name = @Name]`, `Defs/ThingDef[@Name != defName]`, `Defs/ThingDef[statBases/Mass < costList/Steel]`, `Defs/ThingDef[defName="A"or defName="B"]`,
 	`Defs/ThingDef[or]`, `Defs/ThingDef[div or mod or and]`, `Defs/ThingDef[label="a"and defName]`, `Defs/ResearchProjectDef[researchViewX=1.]`, `Defs/ResearchProjectDef[researchViewX>.5]`,
-	`Defs/ThingDef[contains(defName, "")]`, `Defs/ThingDef[starts-with("Abc", "A")]`, `Defs/ThingDef[translate(defName, "AB", "b") = "b"]`, `Defs/ThingDef[normalize-space(" a  b ") = "a b"]`,
+	`Defs/ThingDef[contains(defName, "")]`, `Defs/ThingDef[starts-with("Abc", "A")]`, `Defs/ThingDef[translate(defName, "AB", "b") = "b"]`, `Defs/ThingDef[translate(defName, "AAB", "xyz") = "x"]`, `Defs/ThingDef[translate(defName, defName, "z") = ""]`, `Defs/ThingDef[normalize-space(" a  b ") = "a b"]`,
 	`Defs/ThingDef[string() = "Aa"]`, `Defs/ThingDef[string(statBases/Mass) = "2.5"]`, `Defs/ThingDef[string(1 = 1) = "true"]`, `Defs/ThingDef[concat(count(defName), "") = "2"]`,
 	`Defs/ThingDef[number("x") != number("x")]`, `Defs/ThingDef[statBases/Mass = true()]`, `Defs/ThingDef[true() = statBases/Mass]`, `Defs/ThingDef[1 = statBases/Mass]`,
 	`Defs/ThingDef[not("")]`, `Defs/ThingDef[not(1)]`, `Defs/ThingDef[boolean("") or boolean(0)]`, `Defs/ThingDef[boolean("x") and boolean(2)]`, `Defs/ThingDef[1 = 1 and "a" = "a"]`,
@@ -98,17 +98,28 @@ var fastExprs = []string{
 	`Defs/*[self::ThingDef/defName="A"]`, `Defs/*[self::ThingDef = "Aa"]`, `Defs/*[count(self::ThingDef) = 1]`, `Defs/*[name(self::ThingDef) = "ThingDef"]`,
 	`Defs/*[boolean(self::ThingDef) = true()]`, `Defs/*[self::ThingDef[defName="A"] or self::RecipeDef]`, `Defs/*[self::ThingDef | self::RecipeDef]`,
 	`(Defs/ThingDef | Defs/RecipeDef)/self::RecipeDef`, `Defs/self`, `Defs/*[self or self::ThingDef]`,
+	`//li[not(ancestor::li)]`, `//li[ancestor::li[@Class="ThinkNode_Tagger"]]`, `Defs//li[ancestor::ThingDef[defName="A"] and not(@Class)]`,
+	`//li[(contains(@Class, 'Job') or (ancestor::li[contains(@Class, 'Tagger')] and x))]/@Class`, `Defs//li[ancestor::*/@Class = "C2"]`,
+	`Defs//li[ancestor::comps/../defName = "A"]`, `Defs//li[ancestor::li = /Defs/ThingDef/comps/li]`, `//x[boolean(ancestor::subNodes)]`,
+	`Defs//*[ancestor::ThinkTreeDef or ancestor::RecipeDef]/@Class`, `Defs//li[not(ancestor::li[contains(@Class, 'C') or ancestor::ThinkTreeDef])]`,
+	`/Defs/ThingDef[defName != 'B']/comps//li[. and (contains(@Class, 'C') or ancestor::li[contains(@Class, 'C')])]`, `Defs//li[ancestor::li/@Class != "C2"]`,
+	`Defs/ThingDef[. = "Aa"]`, `Defs/ThingDef[. != "Aa"]/defName`, `//li[. = "ToolCabinetMultiAnalyzer"]`, `//comps[. = ""]`, `//li[. != "Steel"]`, `Defs/*[statBases = "110"]`, `Defs/*[. = ""]`,
+	`Defs//li[ancestor :: li]`, `Defs//li[ancestor::li | ancestor::ThingDef]`, `Defs//li[ancestor::li][ancestor::ThingDef]`, `Defs//li[ancestor::Defs/ThingDef[defName="B"]]`,
 }
 
 // notFastExprs are outside the subset: the engine evaluates them.
 var notFastExprs = []string{
 	`Defs/ThingDef[1]`, `Defs/ThingDef[last()]`, `Defs/ThingDef[position()=2]`, `Defs/ThingDef/comps/li[2]`, `Defs/ThingDef[defName="A"]/comps/li[last()-1]`,
-	`Defs/ThingDef/label/following-sibling::*[1]`, `Defs/ThingDef/comps/li/parent::comps`, `//li[not(ancestor::li)]`, `Defs/ThingDef[count(comps/li) + 1 = 3]`,
+	`Defs/ThingDef/label/following-sibling::*[1]`, `Defs/ThingDef/comps/li/parent::comps`, `Defs/ThingDef[count(comps/li) + 1 = 3]`,
 	`Defs/ThingDef[statBases/Mass * 2 = 5]`, `Defs/ThingDef[-1 < 0]`, `(Defs/ThingDef)[1]`, `(Defs/ThingDef | Defs/RecipeDef)[label]`, `Defs/ThingDef[count(defName)]`,
 	`Defs/ThingDef[ends-with(defName, "A")]`, `Defs/ThingDef[lower-case(defName)="a"]`, `Defs/ThingDef[substring(defName,1,1)="A"]`, `Defs/ThingDef[contains(label, defName)]`,
 	`Defs/ThingDef/@Name/..`, `Defs/ThingDef/@Name[.="BaseA"]`, `Defs/ThingDef[defName="A"`, `Defs/ThingDef[defName=$x]`, `Defs/ns:ThingDef`, `Defs/ThingDef[sum(statBases/Mass) > 1]`,
 	`Defs//self::ThingDef`, `//self::*`, `Defs/*[self::@Name]`, `Defs/*[self::.]`, `Defs/*[self::..]`, `Defs/*[self::]`, `Defs/*[self::self::ThingDef]`, `Defs/*[self::child::label]`,
 	`Defs/*[self::a:ThingDef]`, `Defs/*[self::comment()]`, `Defs/*[child::label]`, `Defs/*[attribute::Name]`, `Defs/*[descendant-or-self::li]`, `Defs/@Name/self::node()`,
+	`Defs//li/ancestor::*`, `Defs//li/ancestor::li`, `Defs//li[count(ancestor::*) = 3]`, `Defs//li[string(ancestor::li/@Class) = "C2"]`, `Defs//li[ancestor::li[1]]`,
+	`Defs//li[ancestor::node()]`, `Defs//li[ancestor::text()]`, `//ancestor::li`, `Defs//li[contains(ancestor::li/@Class, "C")]`, `Defs//li[true() = ancestor::li]`,
+	`Defs//li["C2" = ancestor::li/@Class]`, `Defs//li[ancestor::li = true()]`, `Defs//li[name(ancestor::*) = "comps"]`, `(Defs//li/ancestor::li)/x`, `Defs//li[ancestor::li[last()]]`,
+	`Defs//li[ancestor::@Class]`, `Defs//li[ancestor-or-self::li]`, `Defs//li[ancestor::li[count(x) = 1]]`,
 	`"text"`, `count(Defs/ThingDef)`, `Defs/ThingDef[string-length() > 0]`, `Defs/ThingDef = "x"`, `/`, "Defs/\u7269\u54c1[defName=\"A\"]", `Defs/ThingDef[defName="A"] | 3`,
 }
 
@@ -308,7 +319,8 @@ func randomExpressions(t *testing.T, seed int64) {
 		`boolean(li) = true()`, `number(.) > 2`, `(label or x)`, `(count(li) > 1)`, `Mass = 1 or Mass = "2.5"`, `not(text())`, `../../@Name`, `concat(name(), "x") = "lix"`, `li[x]`, `li[not(@Class="C1")]/linkableFacilities`,
 		`self::ThingDef`, `self::li`, `self::ThingDef or self::RecipeDef`, `not(self::li)`, `self::*`, `self::text()`, `self::ThingDef/defName="A"`, `self::li[x]`, `count(self::li) = 1`, `(self::ThingDef or self::li) and defName="A"`,
 		`count(li | x) = 2`, `(li | comps/li)/@Class = "C2"`, `(label | defName) = "A"`, `@Class = ../@Class`, `Mass < ../costList/Steel`, `string() = "A"`, `translate(., "AB", "ba") = "b"`,
-		`not("")`, `boolean(0)`, `1 = Mass`, `"A" != defName`, `true() = li`, `li = true()`, `count(.//li) > count(li)`, `1 < 2 < 3`, `(@Class = "C2") = (count(*) > 0)`}
+		`not("")`, `boolean(0)`, `1 = Mass`, `"A" != defName`, `true() = li`, `li = true()`, `count(.//li) > count(li)`, `1 < 2 < 3`, `(@Class = "C2") = (count(*) > 0)`,
+		`ancestor::li`, `not(ancestor::li[@Class="C2"])`, `ancestor::*/@Class = "C2"`, `ancestor::ThingDef[defName="A"] and li`, `contains(@Class, "C") or ancestor::li[x]`}
 	pred := func() string {
 		a := atoms[r.Intn(len(atoms))]
 		switch r.Intn(6) {
@@ -394,5 +406,102 @@ func TestFastBudget(t *testing.T) {
 	}
 	if out, err := d.SelectFast(f, false, 1000); err != nil || len(out) == 0 || d.Steps() == 0 || d.Steps() > 1000 {
 		t.Errorf("budget 1000: %d nodes, %v, %d steps", len(out), err, d.Steps())
+	}
+}
+
+// TestTextIs: TextIs agrees with InnerText on every node, for its own text, a prefix,
+// a longer string and another string.
+func TestTextIs(t *testing.T) {
+	d := fastDoc(t, false)
+	for i := int32(0); i < int32(d.Len()); i++ {
+		txt := d.InnerText(i)
+		for _, s := range []string{txt, txt + "x", "", "x" + txt, "Steel"} {
+			if got := d.TextIs(i, s); got != (txt == s) {
+				t.Errorf("node %d (%q): TextIs(%q) = %v", i, txt, s, got)
+			}
+		}
+		if len(txt) > 1 && d.TextIs(i, txt[:len(txt)-1]) {
+			t.Errorf("node %d (%q): TextIs of a prefix", i, txt)
+		}
+	}
+}
+
+// TestFastNamesFollowChanges: `//name` passes over Defs whose subtree holds no such element
+// (Index.MayHold), and stays right as elements of the name come and go deep inside Defs,
+// move between Defs, change while detached, and arrive in copies.
+func TestFastNamesFollowChanges(t *testing.T) {
+	exprs := []string{`//rare`, `Defs//rare`, `//rare/..`, `//comps/li`, `//li[rare]`, `//rare[count(*) = 0]`, `//li[count(x) = 0]`, `//ThingDef`,
+		`//defName`, `//x`, `/Defs/ThingDef//rare`, `//*[self::rare]`, `//NoSuch`}
+	r := rand.New(rand.NewSource(5))
+	d := fastDoc(t, true)
+	var loose []int32 // detached subtrees
+	inner := func() int32 {
+		// a random element inside a random Def
+		tops := d.Children(d.DocElement())
+		n := tops[r.Intn(len(tops))]
+		for r.Intn(3) != 0 {
+			cs := d.Children(n)
+			if len(cs) == 0 {
+				break
+			}
+			n = cs[r.Intn(len(cs))]
+		}
+		return n
+	}
+	for step := 0; step < 800; step++ {
+		var what string
+		switch r.Intn(8) {
+		case 0:
+			n := inner()
+			e := d.NewElement([]string{"rare", "li", "x", "comps"}[r.Intn(4)])
+			if r.Intn(2) == 0 {
+				d.AppendChild(e, d.NewElement("rare"))
+			}
+			d.AppendChild(n, e)
+			what = "add inside"
+		case 1:
+			if n := inner(); d.at(n).parent != d.DocElement() {
+				d.Detach(n)
+				loose = append(loose, n)
+			}
+			what = "detach inside"
+		case 2:
+			if len(loose) > 0 {
+				l := loose[len(loose)-1]
+				loose = loose[:len(loose)-1]
+				if r.Intn(2) == 0 {
+					d.AppendChild(l, d.NewElement("rare")) // changed while detached
+				}
+				d.AppendChild(inner(), l)
+			}
+			what = "attach a detached subtree"
+		case 3:
+			d.AppendChild(inner(), d.Clone(d, inner()))
+			what = "copy inside"
+		case 4:
+			if len(loose) > 0 {
+				if r.Intn(2) == 0 {
+					d.AppendChild(loose[0], d.NewElement("rare")) // changed while detached
+				}
+				d.AppendChild(d.DocElement(), loose[0])
+				loose = loose[1:]
+			}
+			what = "a detached subtree as a Def"
+		case 5:
+			if tops := d.Children(d.DocElement()); len(tops) > 6 {
+				n := tops[r.Intn(len(tops))]
+				d.Detach(n)
+				loose = append([]int32{n}, loose...)
+			}
+			what = "detach a Def, keep it"
+		default:
+			what = mutate(d, r, r.Intn(12))
+		}
+		for _, x := range exprs {
+			sameAsEngine(t, d, x, fmt.Sprintf("step %d (%s): ", step, what))
+		}
+		if t.Failed() {
+			return
+		}
 	}
 }

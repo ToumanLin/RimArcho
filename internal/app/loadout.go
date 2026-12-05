@@ -997,6 +997,11 @@ func (a *App) SortInput(st *LoadoutState, l loadout.List) (order.Input, error) {
 		in.Nodes = append(in.Nodes, order.Node{Instance: m.ID, PackageID: m.PackageID, Lineage: m.LineageID, Decl: &d})
 	}
 	in.Replacements = a.sortReplacements(st, in.Nodes, enabled)
+	tr, err := a.sortTranslations(st, in.Nodes)
+	if err != nil {
+		return in, err
+	}
+	in.Translations = tr
 	rules, err := a.Store.Rules(st.Ix.Env.ID)
 	if err != nil {
 		return in, err
@@ -1699,7 +1704,7 @@ func (ix *Index) resolveRule(spec RuleSpec) (*store.UserRule, error) {
 	var err error
 	r := &store.UserRule{Kind: spec.Kind, Note: spec.Note}
 	switch spec.Kind {
-	case order.RuleAfter, order.RuleBefore, order.RuleIncompatible, order.RuleAttach:
+	case order.RuleAfter, order.RuleBefore, order.RuleIncompatible, order.RuleAttach, order.RuleTranslates:
 		if r.A, err = ix.ResolveLineage(spec.A); err != nil {
 			return nil, err
 		}
@@ -1733,7 +1738,7 @@ func (ix *Index) resolveRule(spec RuleSpec) (*store.UserRule, error) {
 			}
 		}
 	default:
-		return nil, fmt.Errorf("unknown rule kind %q (after, before, incompatible, attach, top, bottom, replaces, ignore)", spec.Kind)
+		return nil, fmt.Errorf("unknown rule kind %q (after, before, incompatible, attach, top, bottom, replaces, translates, ignore)", spec.Kind)
 	}
 	return r, nil
 }
@@ -1759,10 +1764,20 @@ func (ix *Index) replacedPackage(ref string) (string, error) {
 //
 //	decl:#a3f9:loadafter:brrainz.harmony   official:#a3f9   community:<pkg>:loadafter:<pkg>
 //	contested:#a3f9:#b7c2 (08 §1.6: hides a pair's same-target notes)
+//	translation:#a3f9 (08 §2.2: the Mod is not a translation pack, 05 §5.8)
 func (ix *Index) StoredConstraintRef(ref string) (string, error) {
 	parts := strings.Split(ref, ":")
-	bad := fmt.Errorf("%q is not a constraint reference (decl:<ref>:<field>:<pkg>, official:<ref>, community:<pkg>:<field>:<pkg> or contested:<ref>:<ref>, as printed by archo sort or problems)", ref)
+	bad := fmt.Errorf("%q is not a constraint reference (decl:<ref>:<field>:<pkg>, official:<ref>, community:<pkg>:<field>:<pkg>, contested:<ref>:<ref> or translation:<ref>, as printed by archo sort or problems)", ref)
 	switch strings.ToLower(parts[0]) {
+	case "translation":
+		if len(parts) != 2 {
+			return "", bad
+		}
+		lin, err := ix.ResolveLineage(parts[1])
+		if err != nil {
+			return "", err
+		}
+		return TranslationRefPrefix + lin, nil
 	case "decl":
 		if len(parts) != 4 {
 			return "", bad
@@ -1819,6 +1834,8 @@ func (ix *Index) DisplayConstraintRef(stored string, primaryOf func(lineage stri
 		return "official:" + primaryOf(parts[1])
 	case parts[0] == "contested" && len(parts) == 3:
 		return "contested:" + primaryOf(parts[1]) + ":" + primaryOf(parts[2])
+	case parts[0] == "translation" && len(parts) == 2:
+		return "translation:" + primaryOf(parts[1])
 	}
 	return stored
 }

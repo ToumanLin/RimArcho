@@ -213,10 +213,13 @@ function drawDo() {
       try { f = await api.PickPackFile(); } catch (e) { return say("fail", errText(e)); }
       if (f && S.screen === "plan-import") importPack(f);
     })));
+  // a game outside Steam (or another version) is a Game Config: Add Game Config takes it (16 §2.18)
+  const local = doRow("local", "play", T("Import local game"), T("RimWorld in a folder outside Steam, or another version: added as a Game Config"),
+    button(T("import"), "", away(() => ui.go("guide"))));
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);
-  card.append(gr, list, subs, pack, db);
+  card.append(...[gr, list, subs, pack, firstRun ? null : local, db].filter(Boolean)); // the first run has just added its game
   markShown();
   drawRows();
 }

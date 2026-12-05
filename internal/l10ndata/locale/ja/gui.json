@@ -50,7 +50,6 @@
   "add a game": "ゲーム構成を追加",
   "add an image…": "画像を追加…",
   "add and continue": "追加して続ける",
-  "add this folder": "このフォルダを追加",
   "added as %s": "%sとして追加しました",
   "already replaced with Workshop": "すでにワークショップ版に置き換え済みです",
   "among the %d starred": "お気に入り%d件の中から選択",
@@ -150,7 +149,6 @@
   "needs attention": "要確認",
   "new list / import": "新規作成／インポート",
   "next": "次へ",
-  "no RimWorld found in the Steam libraries or the usual folders; add its folder below": "Steamライブラリや標準の場所にRimWorldが見つかりません。以下からゲームフォルダを追加してください",
   "no changes recorded": "変更履歴はありません",
   "no copy on this machine": "このPCにはコピーがありません",
   "no errors yet": "まだエラーはありません",
@@ -552,5 +550,11 @@
   "all": "すべて",
   "bar colours": "バーの色",
   "in order": "順番どおり",
-  "by Mod": "Mod 別"
+  "by Mod": "Mod 別",
+  "Import local game": "ローカルのゲームを取り込む",
+  "RimWorld in a folder outside Steam, or another version: added as a Game Config": "Steam 以外のフォルダーにある RimWorld や別のバージョン：ゲーム構成として追加します",
+  "choose another folder…": "別のフォルダーを選択…",
+  "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam ライブラリやよく使うフォルダーに RimWorld が見つかりません。下でそのフォルダーを選んでください",
+  "translation of %s": "%s の翻訳",
+  "maybe a translation of %s": "%s の翻訳かもしれない"
 }

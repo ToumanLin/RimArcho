@@ -43,6 +43,7 @@ func init() {
 		{cmd: "saves copy", tool: "manage_saves", fixed: [][2]string{{"action", "copy"}}, posList: true, pos: []string{"saves"}},
 		{cmd: "saves choose", tool: "manage_saves", fixed: [][2]string{{"action", "choose"}}, posList: true, pos: []string{"saves"}},
 		{cmd: "library", tool: "list_library", value: map[string]string{"search": "search"}, flag: map[string]string{"all": "all"}},
+		{cmd: "translations", tool: "list_translations", flag: map[string]string{"missing": "missing", "all": "all"}},
 		{cmd: "library move-to-locked", tool: "manage_library", fixed: [][2]string{{"action", "move_to_locked"}}, posList: true, pos: []string{"refs"},
 			value: map[string]string{"reason": "reason"}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "links check", tool: "check_links", flag: map[string]string{"all": "all"}, ignore: map[string]bool{"json": true}},

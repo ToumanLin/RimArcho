@@ -14,7 +14,21 @@ import (
 type analysisChunk func(func(*sql.Tx) error) error
 
 func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
+	return stageContentKnown(chunk, run, out, nil)
+}
+
+// stageContentKnown is stageContent; stored reports the sets already written (nil: none
+// known), so that linking one counts as one row of a chunk, not as its rows: an enabled
+// Mod's Def facts are rebuilt by every check, and counted in full they split the links of
+// a large library into dozens of chunks, each with its pause (#34).
+func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stored func(inst, kind, key string) bool) error {
 	b := &smallSets{chunk: chunk}
+	rowsOf := func(inst, kind, key string, rows int) int {
+		if stored != nil && stored(inst, kind, key) {
+			return 0
+		}
+		return rows
+	}
 	grouped := map[string][]*analyze.AssemblyFacts{}
 	instances := make([]string, 0, len(out.Content))
 	for _, a := range out.Assemblies {
@@ -34,13 +48,13 @@ func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
 	for _, inst := range instances {
 		cs := out.Content[inst]
 		fs, rebuilt := out.NewDefs[inst]
-		linkDef := func(tx *sql.Tx, id int64) error {
-			_, err := tx.Exec(`INSERT INTO analysis_stage_content(analysis_id,instance_id,content_key,folders,def_files,patch_files,parse_errors,def_set_id)
+		linkDef := func(tx *stageTx, id int64) error {
+			_, err := tx.exec(`INSERT INTO analysis_stage_content(analysis_id,instance_id,content_key,folders,def_files,patch_files,parse_errors,def_set_id)
 				VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(analysis_id,instance_id) DO UPDATE SET def_set_id=excluded.def_set_id`, run, inst,
 				cs.Key, strings.Join(cs.Folders, "\n"), cs.DefFiles, cs.PatchFiles, strings.Join(cs.ParseErrors, "\n"), id)
 			return err
 		}
-		if err := stageFactSet(b, inst, "def", cs.Key, len(fs), linkDef, func(exec factExec, id int64) error {
+		if err := stageFactSet(b, inst, "def", cs.FactKey(), rowsOf(inst, "def", cs.FactKey(), len(fs)), linkDef, func(exec factExec, id int64) error {
 			if !rebuilt {
 				return fmt.Errorf("missing rebuilt Def facts for %s", inst)
 			}
@@ -65,11 +79,11 @@ func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
 		for _, a := range asms {
 			rows += 1 + len(a.Types) + len(a.Patches) + len(a.IDs)
 		}
-		linkDLL := func(tx *sql.Tx, id int64) error {
-			_, err := tx.Exec(`UPDATE analysis_stage_content SET dll_set_id=? WHERE analysis_id=? AND instance_id=?`, id, run, inst)
+		linkDLL := func(tx *stageTx, id int64) error {
+			_, err := tx.exec(`UPDATE analysis_stage_content SET dll_set_id=? WHERE analysis_id=? AND instance_id=?`, id, run, inst)
 			return err
 		}
-		if err := stageFactSet(b, inst, "dll", key, rows, linkDLL, func(exec factExec, id int64) error {
+		if err := stageFactSet(b, inst, "dll", key, rowsOf(inst, "dll", key, rows), linkDLL, func(exec factExec, id int64) error {
 			return saveHarmony(exec, asms, id)
 		}); err != nil {
 			return err
@@ -84,13 +98,57 @@ func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
 // save of a check of 36 enabled Mods among 5,375 take 9–16 s (18 §2).
 type smallSets struct {
 	chunk analysisChunk
-	fns   []func(*sql.Tx) error
+	fns   []func(*stageTx) error
 	rows  int
+}
+
+// stageTx is a chunk's transaction with its statements prepared once: staging links a set
+// for every Mod of the library, three statements each, and preparing them for each Mod was
+// a large part of a save that wrote little (#34).
+type stageTx struct {
+	*sql.Tx
+	stmts map[string]*sql.Stmt
+}
+
+func newStageTx(tx *sql.Tx) *stageTx { return &stageTx{Tx: tx, stmts: map[string]*sql.Stmt{}} }
+
+func (t *stageTx) stmt(q string) (*sql.Stmt, error) {
+	if st := t.stmts[q]; st != nil {
+		return st, nil
+	}
+	st, err := t.Prepare(q)
+	if err != nil {
+		return nil, err
+	}
+	t.stmts[q] = st
+	return st, nil
+}
+
+func (t *stageTx) exec(q string, args ...any) (sql.Result, error) {
+	st, err := t.stmt(q)
+	if err != nil {
+		return nil, err
+	}
+	return st.Exec(args...)
+}
+
+func (t *stageTx) queryRow(q string, args ...any) *sql.Row {
+	st, err := t.stmt(q)
+	if err != nil {
+		return t.QueryRow(q, args...) // reports the same error on Scan
+	}
+	return st.QueryRow(args...)
+}
+
+func (t *stageTx) close() {
+	for _, st := range t.stmts {
+		st.Close()
+	}
 }
 
 // add queues fn, which writes rows rows and a staged content row; a batch never goes
 // past analysisChunkRows unless one set alone does (stageFactSet sends larger ones apart).
-func (b *smallSets) add(rows int, fn func(*sql.Tx) error) error {
+func (b *smallSets) add(rows int, fn func(*stageTx) error) error {
 	if len(b.fns) > 0 && b.rows+rows+1 > analysisChunkRows {
 		if err := b.flush(); err != nil {
 			return err
@@ -108,8 +166,10 @@ func (b *smallSets) flush() error {
 	fns := b.fns
 	b.fns, b.rows = nil, 0
 	return b.chunk(func(tx *sql.Tx) error {
+		st := newStageTx(tx)
+		defer st.close()
 		for _, fn := range fns {
-			if err := fn(tx); err != nil {
+			if err := fn(st); err != nil {
 				return err
 			}
 		}
@@ -119,15 +179,15 @@ func (b *smallSets) flush() error {
 
 // A large set owns a private key until every chunk has committed. Its staged
 // reference keeps pruning away, and another completed set with the same key wins.
-func stageFactSet(b *smallSets, inst, kind, key string, rows int, link func(*sql.Tx, int64) error, save func(factExec, int64) error) error {
+func stageFactSet(b *smallSets, inst, kind, key string, rows int, link func(*stageTx, int64) error, save func(factExec, int64) error) error {
 	if rows <= analysisChunkRows {
-		return b.add(rows, func(tx *sql.Tx) error {
-			id, fresh, err := ensureFactSet(tx, inst, kind, key)
+		return b.add(rows, func(tx *stageTx) error {
+			id, fresh, err := tx.ensureFactSet(inst, kind, key)
 			if err != nil {
 				return err
 			}
 			if fresh {
-				if err := execFacts(tx, func(exec factExec) error { return save(exec, id) }); err != nil {
+				if err := execFacts(tx.Tx, func(exec factExec) error { return save(exec, id) }); err != nil {
 					return err
 				}
 			}
@@ -150,7 +210,9 @@ func stageFactSet(b *smallSets, inst, kind, key string, rows int, link func(*sql
 		if err != nil {
 			return err
 		}
-		return link(tx, id)
+		st := newStageTx(tx)
+		defer st.close()
+		return link(st, id)
 	}); err != nil || privateID == 0 {
 		return err
 	}
@@ -192,7 +254,9 @@ func stageFactSet(b *smallSets, inst, kind, key string, rows int, link func(*sql
 		if err := tx.QueryRow(`SELECT id FROM fact_set WHERE instance_id=? AND kind=? AND content_key=?`, inst, kind, key).Scan(&id); err != nil {
 			return err
 		}
-		return link(tx, id)
+		st := newStageTx(tx)
+		defer st.close()
+		return link(st, id)
 	})
 }
 
