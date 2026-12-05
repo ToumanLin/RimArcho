@@ -33,33 +33,79 @@ func usagePingPreview(a *app.App, surface string) string {
 		Tf("sent once a day to %s with the header RimArcho/%s; the relay keeps each day's record under the ID for %d days, then only totals without it; it sees your IP address and uses it only to allow at most 50 a day from one address", host, a.SelfVersionNow(), feedback.PingRetentionDays)
 }
 
-// UsagePingItem is the Settings › About row (16 §2.14).
+// switchState is a privacy switch's value: on, off, or "" (not chosen) with "ask" stored.
+func switchState(a *app.App, key string) string {
+	if v := cmds.Setting(a, key); v != "ask" {
+		return v
+	}
+	return ""
+}
+
+// stateWord is a privacy switch's state in words, for the group's summary.
+func stateWord(v string) string {
+	switch v {
+	case "on":
+		return T("on")
+	case "off":
+		return T("off")
+	}
+	return T("not chosen")
+}
+
+// UsagePingItem is the Settings › accounts and network › privacy row of the usage count (16 §2.14 "Privacy"): one
+// short line; what is sent, why and for how long fold under "what is sent".
 func UsagePingItem(a *app.App) SettingItem {
-	value := cmds.Setting(a, "usage.ping")
+	value := switchState(a, "usage.ping")
+	full := Tf("Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.", feedback.PingRetentionDays)
+	if last := a.UsagePingState().Last; last != "" {
+		full += " " + Tf("Last sent %s.", last[5:])
+	}
 	it := SettingItem{Key: "usage.ping", Label: T("daily usage count"), Value: value, Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "usage.ping", "{}"},
-		Details: &SettingDetails{Summary: T("what is sent"), Text: UsagePingPreview(a)}}
-	if value == "ask" { // not chosen: neither choice is picked
-		it.Value, it.ValueNote = "", T("not chosen")
+		Note:    T("once a day: a random ID, the version and the languages"),
+		Details: &SettingDetails{Summary: T("what is sent"), Text: full + "\n\n" + UsagePingPreview(a)}}
+	if value == "" {
+		it.ValueNote = T("not chosen")
 	}
-	note := Tf("Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.", feedback.PingRetentionDays)
-	switch last := a.UsagePingState().Last; {
-	case !a.AutomaticEnabled():
-		note += " " + T("Nothing is sent while automatic checks are off.")
-	case last != "":
-		note += " " + Tf("Last sent %s.", last[5:])
-	case value == "on":
-		note += " " + T("Not sent yet.")
-	}
-	it.Note = note
-	// the ID's rights (16 §2.14 "Usage count"): reset it, see what the relay holds, delete it
-	it.Actions = []SettingAction{
-		{Label: T("reset my ID"), Argv: []string{"usage", "reset-id"}},
-		{Label: T("what the relay holds"), Argv: []string{"usage", "held"}},
-		{Label: T("delete my data"), Argv: []string{"usage", "forget"},
-			Confirm: T("Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.")},
+	if !a.AutomaticEnabled() {
+		it.Note = T("Nothing is sent while automatic checks are off.")
 	}
 	return it
+}
+
+// UsageIDItem is the privacy section's last row (16 §2.14 "Privacy"): the install's ID, short,
+// and what the player can do with it, drawn as quiet links.
+func UsageIDItem(a *app.App) SettingItem {
+	id := a.UsageID()
+	short := id
+	if len(id) > 8 {
+		short = id[:4] + "…" + id[len(id)-3:]
+	}
+	return SettingItem{Key: "usage.id", Label: T("your ID"), Value: short, Hover: id, Quiet: true,
+		Actions: []SettingAction{
+			{Label: T("what the relay holds"), Argv: []string{"usage", "held"}},
+			{Label: T("delete my data"), Argv: []string{"usage", "forget"},
+				Confirm: T("Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.")},
+			{Label: T("new ID"), Argv: []string{"usage", "reset-id"}},
+		}}
+}
+
+// PrivacyGroup is Settings › accounts and network › privacy (16 §2.14 "Privacy"): what RimArcho sends on its own,
+// each a switch on one line, then the install's ID.
+func PrivacyGroup(a *app.App) SettingGroup {
+	usage, share := UsagePingItem(a), FactsShareItem(a)
+	replies := SettingItem{Key: "feedback.replies", Label: T("check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Argv:  []string{"config", "set", "feedback.replies", "{}"},
+		Note:  T("when RimArcho starts and when Feedback opens"),
+		Hover: T("asks the feedback relay when RimArcho starts and when Feedback opens; nothing else is sent")}
+	// 16 §2.14 "Slow checks": the prompt's "always send" sets always
+	timings := SettingItem{Key: "feedback.timings", Label: T("send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("ask"), T("always"), T("never")},
+		Argv:    []string{"config", "set", "feedback.timings", "{}"},
+		Note:    T("after a check over 30 s, to a public GitHub issue"),
+		Details: &SettingDetails{Summary: T("what is sent"), Text: T("after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
+	return SettingGroup{Key: GroupPrivacy, Title: T("privacy"), Attention: AttentionNone,
+		Summary: facts(Tf("usage count %s", stateWord(usage.Value)), Tf("Mod facts %s", stateWord(share.Value))),
+		Items:   []SettingItem{usage, share, replies, timings, UsageIDItem(a)}}
 }
 
 // UsageCard is the one-time question for an install that never chose (16 §2.14).
@@ -106,20 +152,20 @@ func FactsPreview(a *app.App) string {
 		Tf("sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"", feedback.FactsPerDay, host, feedback.PingRetentionDays)
 }
 
-// FactsShareItem is the Settings › About row of the shared Mod facts (16 §2.14): a separate
-// yes, never on by default.
+// FactsShareItem is the Settings › accounts and network › privacy row of the shared Mod facts (16 §2.14): a
+// separate yes, never on by default; the long text folds under "what is sent".
 func FactsShareItem(a *app.App) SettingItem {
-	value := cmds.Setting(a, "facts.share")
+	value := switchState(a, "facts.share")
+	full := Tf("Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
 	it := SettingItem{Key: "facts.share", Label: T("share public Mod facts"), Value: value, Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "facts.share", "{}"},
-		Details: &SettingDetails{Summary: T("what is sent"), Text: FactsPreview(a)}}
-	if value == "ask" {
-		it.Value, it.ValueNote = "", T("not chosen")
+		Note:    T("packageIds and translation packs the database lacks"),
+		Details: &SettingDetails{Summary: T("what is sent"), Text: full + "\n\n" + FactsPreview(a)}}
+	if value == "" {
+		it.ValueNote = T("not chosen")
 	}
-	note := Tf("Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
 	if !a.AutomaticEnabled() {
-		note += " " + T("Nothing is sent while automatic checks are off.")
+		it.Note = T("Nothing is sent while automatic checks are off.")
 	}
-	it.Note = note
 	return it
 }

@@ -59,6 +59,8 @@ type SettingItem struct {
 	Disk *DiskMeter `json:"disk,omitempty"`
 	// Rel: a Folders row's folder under its fold's root (FolderFold), shown in its place.
 	Rel string `json:"rel,omitempty"`
+	// Quiet draws the actions as text links (Settings › accounts and network › privacy's ID row, 16 §2.14).
+	Quiet bool `json:"quiet,omitempty"`
 	// Details fold under the row (16 §3.1 rule 7): RimArcho's release notes.
 	Details *SettingDetails `json:"details,omitempty"`
 }
@@ -413,7 +415,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	out = append(out, mergeGroups(T("updates"), slices.Concat(data.Summary, choicesSummary(updates, "updates.interval")), updates, data))
 
 	accounts, network := AccountGroup(a), NetworkGroup(a)
-	out = append(out, mergeGroups(T("accounts and network"), slices.Concat(accounts.Summary, network.Summary[:1]), accounts, network))
+	// with what RimArcho sends on its own, each a switch, and the install's ID (16 §2.14 "Privacy")
+	privacy := PrivacyGroup(a)
+	out = append(out, mergeGroups(T("accounts and network"), slices.Concat(accounts.Summary, network.Summary[:1], privacy.Summary[:1]), accounts, network, privacy))
 
 	// RimArcho's folders, each with relocation controls, then adding a mod folder.
 	folders := DirectoryGroup(a)
@@ -606,13 +610,6 @@ func NetworkGroup(a *app.App) SettingGroup {
 			{Label: T("GitHub mirror"), Value: mv, EditValue: &mirror, Edit: "text", Argv: []string{"config", "set", "network.github_mirror", "{}"},
 				ValueNote: mnow,
 				Hover:     Tf("automatic tries GitHub first, then %s; off never uses a mirror; or one mirror tried first, such as https://gh-proxy.org/. RimArcho's own updates are checked against GitHub's checksum, never one from an automatic mirror", strings.Join(hosts, ", "))},
-			{Key: "feedback.replies", Label: T("check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
-				Argv: []string{"config", "set", "feedback.replies", "{}"},
-				Note: T("asks the feedback relay when RimArcho starts and when Feedback opens; nothing else is sent")},
-			// 16 §2.14 "Slow checks": the prompt's "always send" sets always
-			{Key: "feedback.timings", Label: T("send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("ask"), T("always"), T("never")},
-				Argv: []string{"config", "set", "feedback.timings", "{}"},
-				Note: T("after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts")},
 		}}
 }
 

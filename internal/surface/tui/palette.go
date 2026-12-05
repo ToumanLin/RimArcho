@@ -274,7 +274,7 @@ func settingsText(b *strings.Builder, g view.SettingGroup, in string) {
 		if it.Note != "" {
 			fmt.Fprintf(b, "%s    %s\n", in, it.Note)
 		}
-		if d := it.Details; d != nil && (it.Key == "usage.ping" || it.Key == "facts.share") { // what is sent, in full (16 §2.14)
+		if d := it.Details; d != nil && (it.Key == "usage.ping" || it.Key == "facts.share" || it.Key == "feedback.timings") { // Settings › accounts and network › privacy: what is sent, in full (16 §2.14)
 			fmt.Fprintf(b, "%s    %s:\n", in, d.Summary)
 			for _, line := range strings.Split(d.Text, "\n") {
 				fmt.Fprintf(b, "%s      %s\n", in, line)

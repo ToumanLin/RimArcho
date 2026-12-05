@@ -2272,7 +2272,12 @@ async function refreshSettingTasks(values = false) {
       if (value) settingValue(value, it);
       settingPathPicker(row, it, settings);
       const valueNote = row.querySelector(".setting-value-note");
-      if (valueNote) { valueNote.textContent = it.valueNote || ""; valueNote.hidden = !it.valueNote; }
+      const unset = row.querySelector(".choice-switch");
+      if (unset && it.edit === "choice") {
+        unset.classList.toggle("choice-unset", !it.value);
+        if (!it.value) unset.title = it.valueNote || "";
+      }
+      if (valueNote) { valueNote.textContent = it.valueNote || ""; valueNote.hidden = !it.valueNote || !!row.querySelector(".choice-unset"); }
       const folded = row.nextElementSibling?.classList.contains("setting-details") ? row.nextElementSibling : null;
       if (JSON.stringify(it.details || null) !== (folded?.dataset.details || "null")) {
         const open = !!folded?.open;
@@ -2441,8 +2446,10 @@ function renderGroupRows(card, g, again, ids) {
     if (ignoredRow) row.classList.add("ignored-row");
     const left = el("div", "l");
     const label = el("div", "name", it.label);
-    // About's version row reads "version 1.1.4" at its left, its one button at the right (16 §2.14)
-    const inline = it.key === "archo.version" && !it.edit && !!it.value;
+    // About's version row reads "version 1.1.4" at its left, its one button at the right; the
+    // privacy section's ID row "your ID 70e7…c6f", its links at the right (16 §2.14)
+    const inline = (it.key === "archo.version" || it.key === "usage.id") && !it.edit && !!it.value;
+    if (it.quiet) row.classList.add("quiet-acts");
     if (inline) label.append(" ", el("span", "num", it.value));
     label.id = row.id + "-label";
     row.setAttribute("aria-labelledby", label.id);
@@ -2463,6 +2470,14 @@ function renderGroupRows(card, g, again, ids) {
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
       s.dataset.confirm = ""; // a setting taken gets the check beside it (press.js), across the redraw
+      // a switch the player has not chosen yet (16 §2.14 "Privacy"): no thumb, a dashed frame,
+      // its words as the switch's name and tooltip rather than beside it
+      const unset = !it.value && s.classList.contains("choice-switch");
+      if (unset) {
+        s.classList.add("choice-unset");
+        s.title = it.valueNote || "";
+        s.setAttribute("aria-label", it.label + (it.valueNote ? ", " + it.valueNote : ""));
+      }
       if (it.note) {
         note.id = s.id + "-note";
         s.setAttribute("aria-describedby", note.id);
@@ -2475,6 +2490,7 @@ function renderGroupRows(card, g, again, ids) {
           s.value = it.value;
           return chooseLocalPath(it.note || "", (path) => run(["env", "set", it.argv[2], "--user-data", "{}"], path));
         }
+        s.classList.remove("choice-unset");
         run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : it.argv[2] === "ui.accent" ? () => ui.reaccent() : null);
       };
       right.append(s);
@@ -2530,7 +2546,7 @@ function renderGroupRows(card, g, again, ids) {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
     }
     const valueNote = el("span", "muted word-facts setting-value-note", it.valueNote || "");
-    valueNote.hidden = !it.valueNote;
+    valueNote.hidden = !it.valueNote || !!right.querySelector(".choice-unset");
     row.append(left, right);
     (row.querySelector(".dir-more") || right).append(valueNote);
     renderSettingActions(settingActionsBox(row), it.actions, run, it);

@@ -498,5 +498,14 @@
   "Delete everything the feedback relay holds under this install's ID? This install then gets a new ID.": "Удалить всё, что сервер-посредник хранит под ID этой копии? После этого копия получит новый ID.",
   "share public Mod facts": "делиться открытыми данными о модах",
   "Helps other players: up to %d a day, which packageId a Workshop item of yours declares when the community database lacks it, and which Mod a translation pack translates. Only Workshop ids, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.": "Помогает другим игрокам: до %d в день — какой packageId объявляет ваш предмет Мастерской, если его нет в общей базе, и какой мод переводит пакет перевода. Только ID Мастерской, packageId и язык. Отправляется с тем же случайным ID, что и счётчик использования, поэтому ретранслятор видит, какие из этих предметов есть у этой копии.",
-  "sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"": "раз в день, не больше %d записей, на %s с тем же ID, что и счётчик использования; ретранслятор хранит их %d дней и удаляет по «удалить мои данные»"
+  "sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"": "раз в день, не больше %d записей, на %s с тем же ID, что и счётчик использования; ретранслятор хранит их %d дней и удаляет по «удалить мои данные»",
+  "privacy": "конфиденциальность",
+  "usage count %s": "счётчик: %s",
+  "Mod facts %s": "данные о модах: %s",
+  "once a day: a random ID, the version and the languages": "раз в день: случайный ID, версия и языки",
+  "after a check over 30 s, to a public GitHub issue": "после проверки дольше 30 с, в открытый issue на GitHub",
+  "your ID": "ваш ID",
+  "new ID": "новый ID",
+  "packageIds and translation packs the database lacks": "packageId и пакеты перевода, которых нет в базе",
+  "when RimArcho starts and when Feedback opens": "при запуске RimArcho и открытии «Обратной связи»"
 }
