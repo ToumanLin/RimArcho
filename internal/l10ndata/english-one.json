@@ -1719,6 +1719,13 @@
    "t": " game folder"
   }
  ],
+ "keep %d save folders where they are": [
+  {
+   "a": 0,
+   "f": " save folders",
+   "t": " save folder"
+  }
+ ],
  "keep %d save folders: moved to the folder below": [
   {
    "a": 0,
@@ -1726,7 +1733,7 @@
    "t": " save folder"
   }
  ],
- "keeps the last %d copies in backups/saves; your own backups stay": [
+ "keeps the last %d copies in the save backups folder; your own backups stay": [
   {
    "a": 0,
    "f": " copies",

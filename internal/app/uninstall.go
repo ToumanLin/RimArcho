@@ -654,7 +654,8 @@ func (pl *uninstallPlanner) packItems() []*UninstallItem {
 	return packs
 }
 
-// saveItems lists the own save folders (<data>/userdata/<env>) and save backups.
+// saveItems lists the own save folders (<data>/userdata/<env>) and the save backups
+// (SaveBackupDir, wherever the player moved them).
 func (pl *uninstallPlanner) saveItems() []*UninstallItem {
 	a, o, p := pl.a, pl.o, pl.p
 	var saves []*UninstallItem
@@ -665,7 +666,11 @@ func (pl *uninstallPlanner) saveItems() []*UninstallItem {
 	usedS := map[string]bool{}
 	saveItem := func(path, name string) {
 		it := &UninstallItem{Path: path, Name: name, Bytes: pl.sizeOf(path), Do: DoTrash}
-		if !o.RemoveSaves {
+		switch {
+		case o.RemoveSaves:
+		case !source.Within(path, a.Home) && !source.Within(path, p.Local):
+			it.Do = DoKeep // save backups the player moved out of RimArcho's folders stay there
+		default:
 			it.Do, it.To = DoMove, filepath.Join(p.SavesTo, freeNameUsed(p.SavesTo, name, usedS))
 		}
 		saves = append(saves, it)
@@ -677,7 +682,7 @@ func (pl *uninstallPlanner) saveItems() []*UninstallItem {
 			}
 		}
 	}
-	if bk := filepath.Join(a.Home, "backups", "saves"); !emptyDir(bk) {
+	if bk := a.SaveBackupDir(); !emptyDir(bk) {
 		saveItem(bk, "backups")
 	}
 	return saves

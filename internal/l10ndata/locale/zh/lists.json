@@ -379,5 +379,6 @@
   "the Archo Monitor folder": "Archo Monitor 文件夹",
   "the subscriptions folder": "订阅文件夹",
   "the folder %s": "文件夹 %s",
-  "your list is kept; save or launch puts it in the game": "已保留你的列表；保存或启动时写进游戏"
+  "your list is kept; save or launch puts it in the game": "已保留你的列表；保存或启动时写进游戏",
+  "keep %d save folders where they are": "保留 %d 个存档文件夹，留在原处"
 }

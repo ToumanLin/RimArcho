@@ -31,6 +31,8 @@ func DirectoryLabel(d app.ManagedDirectory) string {
 		return T("SteamCMD Mod downloads")
 	case app.SubscribedLabel:
 		return T("subscription downloads")
+	case app.SaveBackupsID:
+		return T("save backups")
 	default:
 		return d.Label
 	}

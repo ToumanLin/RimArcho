@@ -98,7 +98,7 @@ func (a *App) trash(path string) error {
 //     another mod folder), not the source folder itself;
 //   - a pack: a folder directly in the pack folder;
 //   - saves: inside a game's Saves/, an own save folder (<data>/userdata/<env>), or the save
-//     backups (<data>/backups/saves);
+//     backups (SaveBackupDir: saves.backup_dir, else <data>/backups/saves);
 //   - a game folder downloaded with SteamCMD (uninstall, when the player chose to delete it);
 //   - a Mod settings file Mod_*.xml directly in an environment's user data Config/.
 //
@@ -147,7 +147,7 @@ func (a *App) trashAllowed(path string) error {
 	if inside(a.LockDir()) || child(a.PacksDir()) || child(a.OwnSavesRoot()) {
 		return nil
 	}
-	if bk := filepath.Join(a.Home, "backups", "saves"); inside(bk) || samePath(p, bk) {
+	if bk := a.SaveBackupDir(); inside(bk) || samePath(p, bk) {
 		return nil
 	}
 	// A save in a pack's own folder: <packs>/<pack>/userdata/Saves/<file> (12 §4.4).

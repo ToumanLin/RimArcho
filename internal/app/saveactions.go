@@ -493,10 +493,10 @@ func checkToken(saves []*Save, token string, backup bool) (string, error) {
 	return stamp, nil
 }
 
-// BackupSaves copies saves to <data>/backups/saves/<time>/ (17 §3, 12 §4.4). Without yes it
-// only previews the files and their size, with a Token; a confirmation with that token
-// copies into the preview's time folder (another suffixed -2, -3… when a backup took it),
-// and refuses when the saves changed since. A file whose name another save in this backup
+// BackupSaves copies saves to <save backups>/<time>/ (SaveBackupDir; 17 §3, 12 §4.4).
+// Without yes it only previews the files and their size, with a Token; a confirmation with
+// that token copies into the preview's time folder (another suffixed -2, -3… when a backup
+// took it), and refuses when the saves changed since. A file whose name another save in this backup
 // has goes into a subfolder named after its pack or game.
 func (a *App) BackupSaves(saves []*Save, yes bool, token string) (*SaveFilesResult, error) {
 	saves = statNow(saves)
@@ -510,7 +510,10 @@ func (a *App) BackupSaves(saves []*Save, yes bool, token string) (*SaveFilesResu
 			stamp = st
 		}
 	}
-	root := filepath.Join(a.Home, "backups", "saves")
+	root, err := a.saveBackupReady()
+	if err != nil {
+		return nil, err
+	}
 	r := &SaveFilesResult{Saves: saves, Dir: filepath.Join(root, stamp), Token: SaveFilesToken(saves, stamp)}
 	for _, s := range saves {
 		r.Bytes += s.Size

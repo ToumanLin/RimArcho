@@ -13,9 +13,9 @@ import (
 )
 
 // Automatic save copies at launch (12 §4.4): before the game starts, the newest save of
-// the Saves folder that launch uses is copied into <data>/backups/saves/<time>/, beside the
-// player's own backups and in the same format, with a marker file that tells the
-// copy is automatic. The copy runs alongside the game's start and never delays or blocks
+// the Saves folder that launch uses is copied into <save backups>/<time>/ (SaveBackupDir),
+// beside the player's own backups and in the same format, with a marker file that tells
+// the copy is automatic. The copy runs alongside the game's start and never delays or blocks
 // it; a failure is logged (operation log and app log) and the game plays on.
 
 // LaunchCopyKeep is how many automatic copies are kept; older ones are deleted. Backups
@@ -82,7 +82,12 @@ func (a *App) LaunchCopy(savesDir string) LaunchCopyResult {
 }
 
 func (a *App) launchCopy(savesDir, stamp, envID string) (r LaunchCopyResult) {
-	root := filepath.Join(a.Home, "backups", "saves")
+	root, err := a.saveBackupReady()
+	if err != nil { // a moved folder that is unavailable: the launch goes on without a copy
+		r.Err = err
+		a.logLaunchCopy(&r, envID, filepath.Base(savesDir))
+		return r
+	}
 	newest, fi, err := newestSave(savesDir)
 	if err != nil {
 		r.Err = err

@@ -148,6 +148,14 @@ var freeKeys = map[string]struct {
 		}
 		return nil
 	}},
+	// the save backups (12 §4.4): "" is <data>/backups/saves; folder move save-backups also
+	// carries the backups there
+	"saves.backup_dir": {"", func(v string) error {
+		if !filepath.IsAbs(v) {
+			return fmt.Errorf("saves.backup_dir must be an absolute folder path")
+		}
+		return nil
+	}},
 	"steamcmd-mods.dir": {"", func(v string) error {
 		if !filepath.IsAbs(v) {
 			return fmt.Errorf("steamcmd-mods.dir must be an absolute folder path")

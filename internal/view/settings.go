@@ -488,7 +488,7 @@ func GameLogGroup(a *app.App, onOff func(label, key string) SettingItem) Setting
 		ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "monitor.default", "{}"}, Hover: T("new lists, and every sort")}
 	// 12 §4.4: the newest save is copied before each launch
 	saveCopy := onOff(T("back up the newest save at launch"), "saves.launch_copy")
-	saveCopy.Hover = Tf("keeps the last %d copies in backups/saves; your own backups stay", app.LaunchCopyKeep)
+	saveCopy.Hover = Tf("keeps the last %d copies in the save backups folder; your own backups stay", app.LaunchCopyKeep)
 	if s, err := a.MonitorState(); err == nil {
 		v, path := T("not installed"), s.Dir
 		if s.Newest != nil {
