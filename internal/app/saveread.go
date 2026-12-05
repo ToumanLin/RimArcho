@@ -161,20 +161,16 @@ func (a *App) readSave(s *Save) (*savefile.Facts, error) {
 
 // scanSave reads the whole file at path; before is its state when opened.
 func scanSave(path string) (*savefile.Facts, os.FileInfo, error) {
-	fh, err := os.Open(path)
+	o, err := savefile.Open(path, 256<<10)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer fh.Close()
-	before, err := fh.Stat()
+	defer o.Close()
+	f, err := savefile.ScanSave(o.Reader)
 	if err != nil {
 		return nil, nil, err
 	}
-	f, err := savefile.Scan(bufio.NewReaderSize(fh, 256<<10))
-	if err != nil {
-		return nil, nil, err
-	}
-	return f, before, nil
+	return f, o.Info, nil
 }
 
 // passingReadErr: the read failed for a reason that passes by itself (the file is gone, or

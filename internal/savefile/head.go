@@ -3,7 +3,6 @@
 package savefile
 
 import (
-	"bufio"
 	"bytes"
 	"encoding/xml"
 	"errors"
@@ -24,8 +23,12 @@ type Head struct {
 	ModNames    []string `json:"modNames"` // one per ModIDs entry when the save has them
 	SteamIDs    []string `json:"steamIds"` // Workshop IDs per ModIDs entry; "0" or "" for none
 	// Complete: the last non-space bytes are </savegame>. A file cut off while the game
-	// wrote it (often during a crash) is not complete (12 §4.3).
+	// wrote it (often during a crash) is not complete (12 §4.3). A zstd save is complete
+	// when its frames end with the file; a gzip or deflate one is taken as complete here,
+	// and its full read finds whether it is cut off (12 §1.3).
 	Complete bool `json:"complete"`
+	// Compression is how the file is stored: "" plain, or a compressing Mod's format.
+	Compression Compression `json:"compression,omitempty"`
 }
 
 // Name is the save's name for packageId i, falling back to the id.
@@ -55,21 +58,27 @@ type File struct {
 // time seen before reading; Changed reports whether they moved while reading (the game is
 // writing the file).
 func ReadHead(path string) (*Head, File, bool, error) {
-	f, err := os.Open(path)
+	o, err := Open(path, 0)
 	if err != nil {
 		return nil, File{}, false, err
 	}
-	defer f.Close()
-	fi, err := f.Stat()
-	if err != nil {
-		return nil, File{}, false, err
-	}
-	before := File{Size: fi.Size(), ModTime: fi.ModTime()}
-	h, err := ReadMeta(bufio.NewReader(f))
+	defer o.Close()
+	before := File{Size: o.Info.Size(), ModTime: o.Info.ModTime()}
+	h, err := ReadMeta(o)
 	if err != nil {
 		return nil, before, false, err
 	}
-	h.Complete = endsComplete(f, before.Size)
+	h.Compression = o.Compression
+	switch o.Compression {
+	case Plain:
+		h.Complete = endsComplete(o.File, before.Size)
+	case Zstd:
+		h.Complete = zstdComplete(o.File, before.Size)
+	default:
+		// gzip and raw deflate have no end that shows without inflating the whole file; the
+		// full read finds a cut-off stream (12 §1.3).
+		h.Complete = true
+	}
 	changed := false
 	if fi2, err := os.Stat(path); err != nil || fi2.Size() != before.Size || !fi2.ModTime().Equal(before.ModTime) {
 		changed = true
