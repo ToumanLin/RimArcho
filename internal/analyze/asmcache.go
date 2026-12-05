@@ -28,28 +28,31 @@ const AsmCacheVersion = 1
 // readDLL reads a DLL's Harmony facts (tests count the reads).
 var readDLL = harmony.Read
 
-// readAssembly returns the Harmony facts of the DLL at path, from c or by reading it.
+// readAssembly returns the Harmony facts of the DLL at path, from c or by reading it, and
+// the file's SHA-256 sum when it read the file for the cache ("" without one): the missing
+// game API check takes it from there instead of reading every DLL again (#34).
 // Failures are not cached: they are cheap and rare, and read again with the same error.
-func readAssembly(c AssemblyCache, path string, skipped bool) (a *harmony.Assembly, cached bool, err error) {
+func readAssembly(c AssemblyCache, path string, skipped bool) (a *harmony.Assembly, sum string, cached bool, err error) {
 	if c == nil {
 		a, err = readDLL(path, skipped)
-		return a, false, err
+		return a, "", false, err
 	}
 	b, err := os.ReadFile(path)
 	if err != nil {
 		a, err = readDLL(path, skipped) // the same error as without a cache
-		return a, false, err
+		return a, "", false, err
 	}
-	sum := sha256.Sum256(b)
-	key := AssemblyCacheKey(hex.EncodeToString(sum[:]), skipped)
+	h := sha256.Sum256(b)
+	sum = hex.EncodeToString(h[:])
+	key := AssemblyCacheKey(sum, skipped)
 	if a, ok := c.Get(key); ok {
-		return a, true, nil
+		return a, sum, true, nil
 	}
 	a, err = readDLL(path, skipped)
 	if err == nil {
 		c.Put(key, a)
 	}
-	return a, false, err
+	return a, sum, false, err
 }
 
 // AssemblyCacheKey names the facts of a DLL with SHA-256 sum read with the skip flag, for

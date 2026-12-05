@@ -246,3 +246,47 @@ func TestCheckAPIOrder(t *testing.T) {
 		t.Fatalf("newer copy first: %v", got)
 	}
 }
+
+// A check with the Harmony fact cache passes each DLL's sum to the missing game API check,
+// which then reads no DLL only to hash it again (#34); the results are those of a check
+// that hashes every DLL itself.
+func TestCheckAPISumsFromHarmonyLayer(t *testing.T) {
+	in := apiFixture(t, "new")
+	var mods []*Mod
+	for i, d := range in.DLLs {
+		dir := filepath.Dir(filepath.Dir(d.Path))
+		mods = append(mods, &Mod{Instance: d.Instance, Pkg: d.Pkg, Name: d.Pkg, Pos: i + 1, Dir: dir, SnapHash: []byte(d.Pkg)})
+	}
+	reads := 0
+	var mu sync.Mutex
+	old := readAPISum
+	readAPISum = func(p string) ([]byte, error) { mu.Lock(); reads++; mu.Unlock(); return old(p) }
+	t.Cleanup(func() { readAPISum = old })
+	check := func(asms AssemblyCache) ([]string, int) {
+		t.Helper()
+		reads = 0
+		out, err := Run(Input{Mods: mods, MM: "1.6", Managed: in.Managed, APIs: &mapAPICache{m: map[string][]byte{}}, Assemblies: asms})
+		if err != nil {
+			t.Fatal(err)
+		}
+		var fs []string
+		for _, f := range out.Findings {
+			if strings.HasPrefix(f.Code, "dll.") {
+				fs = append(fs, f.Code+" "+f.Claim)
+			}
+		}
+		sort.Strings(fs)
+		return fs, reads
+	}
+	want, n := check(nil)
+	if n != 3 || len(want) == 0 {
+		t.Fatalf("without a Harmony cache: %d DLLs hashed by the API check, findings %v", n, want)
+	}
+	got, n := check(&memCache{m: map[string][]byte{}})
+	if n != 0 {
+		t.Errorf("with the Harmony cache the API check read %d DLLs, want 0", n)
+	}
+	if strings.Join(got, "\n") != strings.Join(want, "\n") {
+		t.Errorf("findings differ:\n%v\nwant\n%v", got, want)
+	}
+}

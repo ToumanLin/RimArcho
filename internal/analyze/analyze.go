@@ -86,6 +86,9 @@ type Input struct {
 	MM   string // game major.minor
 	// Cached returns stored Def facts of an instance for an effective-content key, if any.
 	Cached func(instance, key string) ([]DefFact, bool)
+	// CachedMany, if set, is Cached for every disabled Mod at once (instance → key; the
+	// found ones): the store answers many lookups faster in a few transactions (#34)
+	CachedMany func(keys map[string]string) map[string][]DefFact
 	// Progress receives one line per phase step (may be nil).
 	Progress func(string)
 	Workers  int

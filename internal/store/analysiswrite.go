@@ -101,7 +101,7 @@ func (s *Store) SaveAnalysisContext(ctx context.Context, gameID, setKey, runKey,
 			}
 		}
 	}()
-	if err := stageContentKnown(chunk, id, out, s.storedSets(ctx)); err != nil {
+	if err := stageContentKnown(chunk, id, out, s.storedSets(ctx), s.currentViews(ctx, mm)); err != nil {
 		return 0, err
 	}
 	for patches := range slices.Chunk(out.Patches, analysisChunkRows) {

@@ -130,6 +130,9 @@ type fstep struct {
 	// keys: every node the predicates accept has one of these defName / Name values
 	// (nil: no such guarantee)
 	keys []fastKey
+	// texts: every node the predicates accept has one of these string values (hashes,
+	// TextHash; nil: no such guarantee), for Index.MayHoldText
+	texts []uint64
 }
 
 // ---- parser ----
@@ -379,14 +382,36 @@ func (p *fparser) pathExpr() *fexpr {
 		if p.bad || !p.take(')', false) {
 			return p.fail()
 		}
+		var filter *fstep
 		if p.is('[', false) {
-			return p.fail() // a predicate on a group counts positions over the group
+			// a predicate on a group: the group's nodes it holds for, in the group's order,
+			// as a self::node() step with the predicates; one that may count positions over
+			// the group stays the engine's (#52: `(/Defs/ThingDef[defName="…"]/comps/li |
+			// /Defs/ThingDef[@Name="…"]/comps/li | …)[compClass="…"]`, 0.1 s an evaluation
+			// on a small list, most of a 9.9 s operation on a large one)
+			if in.typ != tNodes || mayBeAttrs(in) {
+				return p.fail()
+			}
+			filter = &fstep{axis: axSelf, test: ntNode, id: -1}
+			for p.take('[', false) {
+				x := p.orExpr()
+				if p.bad || x == nil || !p.take(']', false) {
+					return p.fail()
+				}
+				if x.typ == tNum || numeric(x) {
+					return p.fail() // a position over the group
+				}
+				filter.preds = append(filter.preds, x)
+			}
 		}
-		if p.is('/', false) || p.is('/', true) {
+		if filter != nil || p.is('/', false) || p.is('/', true) {
 			if in.typ != tNodes {
 				return p.fail()
 			}
 			fp := &fpath{start: in}
+			if filter != nil {
+				fp.steps = append(fp.steps, filter)
+			}
 			if !p.steps_(fp) {
 				return p.fail()
 			}
@@ -455,6 +480,36 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	if !p.selfAxis(st) {
 		return false
 	}
+	if !p.nodeTest(st, axis) {
+		return false
+	}
+	for p.take('[', false) {
+		if st.axis == axAttr {
+			return false
+		}
+		x := p.orExpr()
+		if p.bad || x == nil || !p.take(']', false) {
+			return false
+		}
+		if x.typ == tNum || st.axis == axAnc && numeric(x) {
+			return false // a position
+		}
+		st.preds = append(st.preds, x)
+		if st.axis == axDesc && numeric(x) {
+			st.byParent = true
+		}
+	}
+	st.hints()
+	if st.test == ntName {
+		p.steps = append(p.steps, st)
+	}
+	fp.anc = fp.anc || st.axis == axAnc
+	fp.steps = append(fp.steps, st)
+	return true
+}
+
+// nodeTest parses st's node test: `.`, `..`, `@name`, `*`, a name, `text()` or `node()`.
+func (p *fparser) nodeTest(st *fstep, axis uint8) bool {
 	t := p.peek()
 	switch {
 	case t.k == '.' && !t.two:
@@ -512,20 +567,18 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 	default:
 		return false
 	}
-	for p.take('[', false) {
-		if st.axis == axAttr {
-			return false
-		}
-		x := p.orExpr()
-		if p.bad || x == nil || !p.take(']', false) {
-			return false
-		}
-		if x.typ == tNum || st.axis == axAnc && numeric(x) {
-			return false // a position
-		}
-		st.preds = append(st.preds, x)
-		if st.axis == axDesc && numeric(x) {
-			st.byParent = true
+	return true
+}
+
+// hints records what lets a step skip nodes without evaluating its predicates: the
+// string values a descendant step's node must have (texts), or the defName/@Name keys a
+// child step's Def must have (keys).
+func (st *fstep) hints() {
+	if st.axis == axDesc && st.test == ntName {
+		for _, x := range st.preds {
+			if h, ok := textsOf(x); ok && (st.texts == nil || len(h) < len(st.texts)) {
+				st.texts = h
+			}
 		}
 	}
 	if st.axis == axChild && (st.test == ntName || st.test == ntAny) {
@@ -535,12 +588,6 @@ func (p *fparser) step(fp *fpath, axis uint8) bool {
 			}
 		}
 	}
-	if st.test == ntName {
-		p.steps = append(p.steps, st)
-	}
-	fp.anc = fp.anc || st.axis == axAnc
-	fp.steps = append(fp.steps, st)
-	return true
 }
 
 // selfAxis takes a `self::` or `ancestor::` written before st's node test; false when what
@@ -653,6 +700,49 @@ func numeric(x *fexpr) bool {
 		}
 	}
 	return false
+}
+
+// textsOf: the string values one of which a node must have for x to hold: `. = "…"`,
+// `"…" = .` and `or` of them.
+func textsOf(x *fexpr) ([]uint64, bool) {
+	switch x.kind {
+	case kCmp:
+		if x.op != opEq {
+			return nil, false
+		}
+		a, b := x.args[0], x.args[1]
+		if b.kind == kStr && isDot(a) {
+			return []uint64{TextHash(b.str)}, true
+		}
+		if a.kind == kStr && isDot(b) {
+			return []uint64{TextHash(a.str)}, true
+		}
+	case kOr:
+		a, ok := textsOf(x.args[0])
+		if !ok {
+			return nil, false
+		}
+		b, ok := textsOf(x.args[1])
+		if !ok {
+			return nil, false
+		}
+		return append(append([]uint64(nil), a...), b...), true
+	case kAnd:
+		if a, ok := textsOf(x.args[0]); ok {
+			return a, true
+		}
+		return textsOf(x.args[1])
+	}
+	return nil, false
+}
+
+// isDot: x is `.`, the context node itself.
+func isDot(x *fexpr) bool {
+	if x.kind != kPath || x.path.abs || x.path.start != nil || len(x.path.steps) != 1 {
+		return false
+	}
+	st := x.path.steps[0]
+	return st.axis == axSelf && st.test == ntNode && len(st.preds) == 0
 }
 
 // keysOf: the defName / Name values one of which a node must have for x to hold.
@@ -1060,7 +1150,7 @@ func (e *feval) descendants(fp *fpath, i int, st *fstep, n int32, sk *sink) bool
 	for c != None {
 		e.tick()
 		// a Def with nothing of the name in its subtree: on to its next sibling
-		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) {
+		if ix == nil || d.at(c).parent != ix.root || ix.MayHold(c, st.id) && (st.texts == nil || ix.MayHoldText(c, st.texts)) {
 			if st.byParent {
 				if !e.childrenOf(fp, i, st, c, sk) {
 					return false

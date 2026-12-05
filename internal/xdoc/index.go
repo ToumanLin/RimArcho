@@ -34,6 +34,9 @@ type Index struct {
 	// element name in its subtree, itself included; built on first use, dropped when
 	// anything below the child changes (MayHold)
 	names map[int32]*nameSet
+	// values: the same for the string values (XPath string()) of every element and text
+	// node in the subtree, as 1,024 bits of their hashes (MayHoldText)
+	values map[int32]*valueSet
 
 	gen uint64
 
@@ -68,6 +71,7 @@ func (ix *Index) touch(p, n, attr int32) {
 	if attr < 0 {
 		if p == ix.root {
 			delete(ix.names, n)
+			delete(ix.values, n)
 		}
 	}
 	if attr >= 0 {
@@ -98,6 +102,7 @@ func (ix *Index) touch(p, n, attr int32) {
 		below, top = top, pp
 	}
 	delete(ix.names, top)
+	delete(ix.values, top)
 	if bn := d.at(below); bn.kind == KindElement && bn.name == ix.defNameID {
 		ix.unkey(top)
 	}
@@ -332,6 +337,81 @@ func (ix *Index) MayHold(t, id int32) bool {
 
 // nameSet: 256 bits, a name id's bit at id mod 256 (64 bits left most bits of a large
 // Def's set on, so few Defs were passed over)
+// MayHoldText reports whether the subtree of t, a child of the root, may hold an element
+// or text node whose string value hashes to one of hs (TextHash); false means none does
+// (#34: `//li[.="…"]` read the text of every li of a large list, 0.12–0.22 s for each such
+// patch operation, the slowest operations of the slowest 1.7 list).
+func (ix *Index) MayHoldText(t int32, hs []uint64) bool {
+	if !ix.built {
+		ix.build()
+	}
+	set := ix.values[t]
+	if set == nil {
+		set = &valueSet{}
+		ix.addValues(set, t)
+		if ix.values == nil {
+			ix.values = map[int32]*valueSet{}
+		}
+		ix.values[t] = set
+	}
+	for _, h := range hs {
+		if set.has(h) {
+			return true
+		}
+	}
+	return false
+}
+
+// valueSet: 1,024 bits, two per string value (from two parts of its hash)
+type valueSet [16]uint64
+
+func (s *valueSet) add(h uint64) {
+	a, b := h&1023, h>>32&1023
+	s[a>>6] |= 1 << (a & 63)
+	s[b>>6] |= 1 << (b & 63)
+}
+
+func (s *valueSet) has(h uint64) bool {
+	a, b := h&1023, h>>32&1023
+	return s[a>>6]&(1<<(a&63)) != 0 && s[b>>6]&(1<<(b&63)) != 0
+}
+
+// A string's hash, polynomial mod 2^64, so that a parent's value (its text nodes' texts
+// one after the other) hashes from its children's: hash(ab) = hash(a)·B^len(b) + hash(b).
+const textHashBase = 1099511628211
+
+// TextHash is the hash MayHoldText takes for the string value s.
+func TextHash(s string) uint64 {
+	var h uint64
+	for i := 0; i < len(s); i++ {
+		h = h*textHashBase + uint64(s[i]) + 1
+	}
+	return h
+}
+
+// addValues adds the string value of t and of every node below it to set, and returns t's
+// value's hash and B^len.
+func (ix *Index) addValues(set *valueSet, t int32) (h, pow uint64) {
+	d := ix.d
+	if d.at(t).kind == KindText {
+		s := d.Text(t)
+		h, pow = 0, 1
+		for i := 0; i < len(s); i++ {
+			h = h*textHashBase + uint64(s[i]) + 1
+			pow *= textHashBase
+		}
+		set.add(h)
+		return h, pow
+	}
+	h, pow = 0, 1
+	for c := d.at(t).first; c != None; c = d.at(c).next {
+		ch, cp := ix.addValues(set, c)
+		h, pow = h*cp+ch, pow*cp
+	}
+	set.add(h)
+	return h, pow
+}
+
 type nameSet [4]uint64
 
 func (s *nameSet) add(id int32)      { s[uint32(id)>>6&3] |= 1 << (uint32(id) & 63) }

@@ -31,6 +31,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/spikes/internal/jsonl"
@@ -215,6 +216,10 @@ type RCheck struct {
 	DLLsCached int              `json:"dlls_cached"`
 	CPUMs      int64            `json:"cpu_ms,omitempty"`
 	PeakHeapMB int              `json:"peak_heap_mb"`
+	// Defs: the Def phase's steps as a slow-check report sends them (round 2 of #34)
+	Defs *feedback.TimingDefs `json:"defs,omitempty"`
+	// SlowOps: the check's slowest patch operations (round 2 of #34)
+	SlowOps []app.CheckOp `json:"slow_ops,omitempty"`
 }
 
 // checkOf reads the check row the analysis wrote since began, and its report.
@@ -238,6 +243,8 @@ func checkOf(a *app.App, began time.Time) *RCheck {
 		if rep.CPUMs != nil {
 			c.CPUMs = *rep.CPUMs
 		}
+		c.Defs = rep.Defs
+		c.SlowOps = rep.SlowestOps
 	}
 	return c
 }

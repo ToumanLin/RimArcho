@@ -1,6 +1,7 @@
 package store
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -14,14 +15,52 @@ import (
 type analysisChunk func(func(*sql.Tx) error) error
 
 func stageContent(chunk analysisChunk, run int64, out *analyze.Output) error {
-	return stageContentKnown(chunk, run, out, nil)
+	return stageContentKnown(chunk, run, out, nil, nil)
+}
+
+// viewRow is an Instance's version view row as stageContentKnown would write it: the
+// content key, folders and parse summary, and the keys of the sets it links.
+type viewRow struct {
+	key, folders, parseErrors string
+	defFiles, patchFiles      int
+	defKey, dllKey            string // dllKey "": no DLL set
+}
+
+// currentViews reads the version views of mm with their sets' keys (nil if it cannot).
+func (s *Store) currentViews(ctx context.Context, mm string) map[string]viewRow {
+	rows, err := s.DB.QueryContext(ctx, `SELECT c.instance_id,c.content_key,c.folders,c.def_files,c.patch_files,c.parse_errors,d.content_key,coalesce(l.content_key,'')
+		FROM content_state c JOIN fact_set d ON d.id=c.def_set_id LEFT JOIN fact_set l ON l.id=c.dll_set_id WHERE c.game_mm=?`, mm)
+	if err != nil {
+		return nil
+	}
+	defer rows.Close()
+	out := map[string]viewRow{}
+	for rows.Next() {
+		var inst string
+		var v viewRow
+		if rows.Scan(&inst, &v.key, &v.folders, &v.defFiles, &v.patchFiles, &v.parseErrors, &v.defKey, &v.dllKey) != nil {
+			return nil
+		}
+		out[inst] = v
+	}
+	if rows.Err() != nil {
+		return nil
+	}
+	return out
 }
 
 // stageContentKnown is stageContent; stored reports the sets already written (nil: none
 // known), so that linking one counts as one row of a chunk, not as its rows: an enabled
 // Mod's Def facts are rebuilt by every check, and counted in full they split the links of
 // a large library into dozens of chunks, each with its pause (#34).
-func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stored func(inst, kind, key string) bool) error {
+//
+// current holds the version views when the save began (nil: none known). An Instance whose
+// view already says what this run would publish is not staged at all: publishing it again
+// rewrote the same row, staged and deleted another, for each of a large library's Mods on
+// every check, most of a save that wrote little (#34). Its view stays; a save that changed
+// it meanwhile keeps its own row, which is the Instance's content for another list, as a
+// plan switch leaves it (05 §3 "Plan limitation").
+func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stored func(inst, kind, key string) bool, current map[string]viewRow) error {
 	b := &smallSets{chunk: chunk}
 	rowsOf := func(inst, kind, key string, rows int) int {
 		if stored != nil && stored(inst, kind, key) {
@@ -47,6 +86,13 @@ func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stor
 	}
 	for _, inst := range instances {
 		cs := out.Content[inst]
+		dllKey, err := assemblySetKey(cs, grouped[inst])
+		if err != nil {
+			return err
+		}
+		if cur, ok := current[inst]; ok && cur == wantView(cs, dllKey, cur) {
+			continue
+		}
 		fs, rebuilt := out.NewDefs[inst]
 		linkDef := func(tx *stageTx, id int64) error {
 			_, err := tx.exec(`INSERT INTO analysis_stage_content(analysis_id,instance_id,content_key,folders,def_files,patch_files,parse_errors,def_set_id)
@@ -63,15 +109,7 @@ func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stor
 			return err
 		}
 		asms := grouped[inst]
-		key := cs.AssemblyKey
-		if key == "" && len(asms) > 0 {
-			// Supports producers of Output that supply assembly facts directly.
-			data, err := json.Marshal(asms)
-			if err != nil {
-				return err
-			}
-			key = fmt.Sprintf("%s|output-dll%x", cs.Key, sha256.Sum256(data))
-		}
+		key := dllKey
 		if key == "" {
 			continue
 		}
@@ -90,6 +128,31 @@ func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stor
 		}
 	}
 	return b.flush()
+}
+
+// assemblySetKey is the key of the DLL set staged for an Instance ("": none).
+func assemblySetKey(cs *analyze.ContentState, asms []*analyze.AssemblyFacts) (string, error) {
+	if cs.AssemblyKey != "" || len(asms) == 0 {
+		return cs.AssemblyKey, nil
+	}
+	// Supports producers of Output that supply assembly facts directly.
+	data, err := json.Marshal(asms)
+	if err != nil {
+		return "", err
+	}
+	return fmt.Sprintf("%s|output-dll%x", cs.Key, sha256.Sum256(data)), nil
+}
+
+// wantView is the view row publishContent would leave for cs, its DLL set's key dllKey and
+// the current row cur: without a DLL set staged, the current one stays while the content
+// key does not change.
+func wantView(cs *analyze.ContentState, dllKey string, cur viewRow) viewRow {
+	v := viewRow{key: cs.Key, folders: strings.Join(cs.Folders, "\n"), parseErrors: strings.Join(cs.ParseErrors, "\n"),
+		defFiles: cs.DefFiles, patchFiles: cs.PatchFiles, defKey: cs.FactKey(), dllKey: dllKey}
+	if dllKey == "" && cur.key == cs.Key {
+		v.dllKey = cur.dllKey
+	}
+	return v
 }
 
 // smallSets writes the sets of up to analysisChunkRows rows of several Mods in one chunk.

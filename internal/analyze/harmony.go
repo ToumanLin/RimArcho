@@ -21,6 +21,7 @@ type AssemblyFacts struct {
 	File     string // relative to the mod root
 	Skipped  bool   // known library: Harmony facts not collected
 	Err      string
+	Sum      string `json:"-"` // the file's SHA-256 sum when the Harmony cache read it ("" unknown)
 	*harmony.Assembly
 }
 
@@ -60,7 +61,8 @@ func harmonyLayer(active []*Mod, folders map[string][]string, skip []string, wor
 				j := jobs[i]
 				f := &AssemblyFacts{Instance: j.m.Instance, File: j.a.Rel, Skipped: harmony.SkippedFor(filepath.Base(j.a.Path), j.m.Pkg, skip)}
 				t0 := time.Now()
-				r, cached, err := readAssembly(cache, j.a.Path, f.Skipped)
+				r, sum, cached, err := readAssembly(cache, j.a.Path, f.Skipped)
+				f.Sum = sum
 				times[i] = DLLTime{Instance: j.m.Instance, Pkg: j.m.Pkg, File: j.a.Rel, Cached: cached, Dur: time.Since(t0)}
 				if err != nil {
 					f.Err = err.Error()
