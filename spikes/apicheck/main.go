@@ -29,7 +29,6 @@ import (
 
 type dirCache struct {
 	dir string
-	mu  sync.Mutex
 }
 
 func (c *dirCache) Get(k string) ([]byte, bool) {
