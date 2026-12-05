@@ -1,6 +1,6 @@
 # Anonymous usage count (design)
 
-> Status: design only, 2026-12-05 (master at 8415205d). Nothing implemented or deployed. Question: how many installs are active per day and week, which interface language they use and which RimArcho version they run, optionally the OS and game versions. Answer: a daily count sent through the feedback relay, gated by `updates.auto` and by its own switch the player has seen, carrying no install ID: the client marks each count as the first of its week and month, which gives DAU, WAU and MAU without anything that links one day to the next. The relay keeps only per-day totals in D1, never a single record and never the IP. Free on Cloudflare's free plan at today's scale. Decided by the maintainer on 2026-12-05: the guide row starts on, and reachability from mainland China is not a release concern (§8).
+> Status: design only, 2026-12-05 (master at 8415205d). Nothing implemented or deployed. Question: how many installs are active per day and week, which interface language they use and which RimArcho version they run, optionally the OS and game versions. Answer: a daily count sent through the feedback relay, gated by `updates.auto` and by its own switch the player has seen, carrying no install ID: the client marks each count as the first of its week and month, which gives DAU, WAU and MAU without anything that links one day to the next. The relay keeps only per-day totals in D1, never a single record and never the IP. Free on Cloudflare's free plan at today's scale. Decided by the maintainer on 2026-12-05: the guide row starts on, reachability from mainland China is not a release concern, and the interactive TUI sends too (§8).
 
 ## 1. What the maintainer has today
 
@@ -114,7 +114,7 @@ Deliberately left out: Mod count, list size, DLC, hardware, the update source, t
 
 ### 3.3 When it is sent
 
-- **Who**: only the processes that run the automatic-check loop, `app.AutomaticLoop`: the window (`gui` origin) and the interactive TUI (`tui`). Never the CLI, MCP, or any child process (`archo analyze`, `archo scan`, a test run), whatever origin it inherits. The brief said window only; the interactive TUI is included because it is a person at a terminal (on Linux it is often the only surface), the scheduler only runs there, and agents use MCP or the CLI, not the TUI. The `surface` field keeps the two apart, so dropping `tui` later is a query change.
+- **Who**: only the processes that run the automatic-check loop, `app.AutomaticLoop`: the window (`gui` origin) and the interactive TUI (`tui`). Never the CLI, MCP, or any child process (`archo analyze`, `archo scan`, a test run), whatever origin it inherits. The brief said window only; the maintainer decided on 2026-12-05 that the interactive TUI sends too (§8 Q4), because it is a person at a terminal (on Linux it is often the only surface), the scheduler only runs there, and agents use MCP or the CLI, not the TUI. The `surface` field keeps the two apart, so the two can be counted apart.
 - **Switches**: all of `updates.auto` on, `usage.ping` on (with the current `PingSet`, §4.1), and a relay address (`feedback.Relay` non-empty). `RIMARCHO_USAGE_PING` overrides the address for VM tests; `off` disables it (§9).
 - **Schedule**: a new automatic category `ping`, row A17 in 16 §2.16.1. Due when `usage:ping.last` is not today's UTC day. It runs in the A01 cycle like the others, so it already waits for the first-run guide (`API.GuideHold`), never runs during a cycle-free start-up and has no resident process. It is not scaled by `updates.interval`: the count is daily by definition.
 - **Several windows** sharing one database claim the category through the existing lease (16 §2.16), so one data folder sends one ping a day. Two data folders on one machine are two installs; that is accepted.
@@ -325,7 +325,7 @@ Maintenance: one table, one route of about 80 lines in `worker.mjs` with tests i
 1. **Guide row on or off by default?** Decided 2026-12-05: on, keeping the rule "nothing sent until seen" (§4.1): a guide left before step 2 and an existing install that has not answered the card send nothing.
 2. **China reachability** (§3.7): decided 2026-12-05: not a release concern. No custom domain, no pre-release test from a mainland network; mainland players may be undercounted, and the language split is read with that in mind.
 3. **Retention cohorts**: not provided. If wanted later, a weekly-rotating random ID is the smallest addition; it would raise `PingSet` and ask again.
-4. **TUI**: included (§3.3) against the brief's "window only". Drop it by removing `tui` from the sending surfaces if the maintainer prefers.
+4. **TUI**: decided 2026-12-05: the interactive TUI sends too (`tui` stays among the sending surfaces, §3.3).
 5. **`PING_PER_IP_DAY` = 50**: a guess for internet cafés and campus NAT. Watch `capped` for the first weeks.
 6. **Prereleases**: counted, marked `prerelease`. They could also be left out entirely.
 7. **Older versions**: 1.1.9 and earlier never send; the first weeks show only the new release. Compare against that release's downloads, not against all installs.
