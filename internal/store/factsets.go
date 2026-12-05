@@ -101,15 +101,56 @@ func pruneFactViews(ctx context.Context, tx factDB, now time.Time) error {
 
 func pruneFactSets(tx *sql.Tx) error { return pruneFactSetsOn(context.Background(), tx) }
 
-const unusedFactSet = `NOT EXISTS(SELECT 1 FROM content_state c WHERE c.def_set_id=fact_set.id)
- AND NOT EXISTS(SELECT 1 FROM content_state c WHERE c.dll_set_id=fact_set.id)
- AND NOT EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.def_set_id=fact_set.id)
- AND NOT EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.dll_set_id=fact_set.id)`
+// referencedFactSet: a version view or a pending analysis uses the set.
+const referencedFactSet = `(EXISTS(SELECT 1 FROM content_state c WHERE c.def_set_id=fact_set.id)
+ OR EXISTS(SELECT 1 FROM content_state c WHERE c.dll_set_id=fact_set.id)
+ OR EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.def_set_id=fact_set.id)
+ OR EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.dll_set_id=fact_set.id))`
+
+// keyPart* split a Def set's content key "<snapshot>|f<folders>|a<analyzer>|c<content>"
+// (analyze.ContentState.Key) around its folders: SQL expressions on the key column k.
+func keySnapshot(k string) string { return `substr(` + k + `,1,instr(` + k + `,'|f'))` }
+func keyVersion(k string) string  { return `substr(` + k + `,instr(` + k + `,'|a'))` }
+
+// previousFolders keeps the last other Def set of an Instance's current snapshot (05 §3
+// "Set cleanup"): a Mod whose LoadFolders conditions follow the list (IfModActive …) gets
+// another key when the list changes and its old key back when the list changes back; the
+// set kept is read from the cache then, instead of its files being read, written and
+// deleted again (#34). Only the newest set no version view or pending analysis uses is
+// kept (the newest written), and only while a version view uses another set of the same snapshot and analyzer:
+// a Mod update or a new analyzer version drops it.
+var previousFolders = `(fact_set.kind='def' AND instr(fact_set.content_key,'|f')>1
+ AND EXISTS(SELECT 1 FROM content_state c JOIN fact_set cur ON cur.id=c.def_set_id
+  WHERE c.instance_id=fact_set.instance_id AND cur.id<>fact_set.id
+  AND ` + keySnapshot("cur.content_key") + `=` + keySnapshot("fact_set.content_key") + `
+  AND ` + keyVersion("cur.content_key") + `=` + keyVersion("fact_set.content_key") + `)
+ AND NOT EXISTS(SELECT 1 FROM fact_set n WHERE n.instance_id=fact_set.instance_id AND n.kind='def' AND n.id>fact_set.id
+  AND NOT EXISTS(SELECT 1 FROM content_state c WHERE c.def_set_id=n.id)
+  AND NOT EXISTS(SELECT 1 FROM analysis_stage_content c WHERE c.def_set_id=n.id)))`
+
+// unusedFactSet: a set cleanup may delete (fact_set in the query is the set).
+var unusedFactSet = `NOT ` + referencedFactSet + ` AND NOT ` + previousFolders
 
 func pruneFactSetsOn(ctx context.Context, tx factDB) error {
 	// The child tables have set_id indexes for these cascading deletes.
 	_, err := tx.ExecContext(ctx, `DELETE FROM fact_set WHERE `+unusedFactSet)
 	return err
+}
+
+// ensureFactSet on a chunk's prepared statements: the set is looked up first, as nearly
+// every set a save links is already stored (the chunk holds the write lock, so it cannot
+// appear between the two).
+func (t *stageTx) ensureFactSet(instance, kind, key string) (id int64, fresh bool, err error) {
+	err = t.queryRow(`SELECT id FROM fact_set WHERE instance_id=? AND kind=? AND content_key=?`, instance, kind, key).Scan(&id)
+	if err != sql.ErrNoRows {
+		return id, false, err
+	}
+	res, err := t.exec(`INSERT INTO fact_set(instance_id,kind,content_key) VALUES(?,?,?)`, instance, kind, key)
+	if err != nil {
+		return 0, false, err
+	}
+	id, err = res.LastInsertId()
+	return id, err == nil, err
 }
 
 func ensureFactSet(tx *sql.Tx, instance, kind, key string) (id int64, fresh bool, err error) {

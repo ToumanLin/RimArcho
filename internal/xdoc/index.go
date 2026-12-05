@@ -30,6 +30,11 @@ type Index struct {
 	queued  map[int32]struct{}
 	pending []int32
 
+	// names: for a child of root, a set of bits (name id mod 256) holding the bit of every
+	// element name in its subtree, itself included; built on first use, dropped when
+	// anything below the child changes (MayHold)
+	names map[int32]*nameSet
+
 	gen uint64
 
 	// Builds counts whole passes over the root's children; Hits counts keyed lookups.
@@ -60,6 +65,11 @@ func (ix *Index) touch(p, n, attr int32) {
 		return
 	}
 	d := ix.d
+	if attr < 0 {
+		if p == ix.root {
+			delete(ix.names, n)
+		}
+	}
 	if attr >= 0 {
 		if p == ix.root && attr == ix.nameID {
 			ix.unkey(n)
@@ -87,6 +97,7 @@ func (ix *Index) touch(p, n, attr int32) {
 		}
 		below, top = top, pp
 	}
+	delete(ix.names, top)
 	if bn := d.at(below); bn.kind == KindElement && bn.name == ix.defNameID {
 		ix.unkey(top)
 	}
@@ -162,6 +173,7 @@ func (ix *Index) build() {
 	ix.byType = map[int32][]int32{}
 	ix.queued = map[int32]struct{}{}
 	ix.pending = ix.pending[:0]
+	ix.names = map[int32]*nameSet{}
 	var o int64
 	for t := d.at(ix.root).first; t != None; t = d.at(t).next {
 		o += ordGap
@@ -301,6 +313,42 @@ func (ix *Index) ByName(v string) []int32 {
 }
 
 // OfType returns the root's element children named by id, in document order (shared).
+// MayHold reports whether the subtree of t, a child of the root, may hold an element named
+// id; false means it holds none (#34: a `//ResearchProjectDef[…]` walked all 5.5 million
+// nodes of a large list, 0.1–0.2 s for each such patch operation, to find nodes that are
+// below a few Defs).
+func (ix *Index) MayHold(t, id int32) bool {
+	if !ix.built {
+		ix.build() // from here on touch keeps the sets current
+	}
+	set := ix.names[t]
+	if set == nil {
+		set = &nameSet{}
+		ix.addNames(set, t)
+		ix.names[t] = set
+	}
+	return set.has(id)
+}
+
+// nameSet: 256 bits, a name id's bit at id mod 256 (64 bits left most bits of a large
+// Def's set on, so few Defs were passed over)
+type nameSet [4]uint64
+
+func (s *nameSet) add(id int32)      { s[uint32(id)>>6&3] |= 1 << (uint32(id) & 63) }
+func (s *nameSet) has(id int32) bool { return s[uint32(id)>>6&3]&(1<<(uint32(id)&63)) != 0 }
+
+func (ix *Index) addNames(set *nameSet, t int32) {
+	d := ix.d
+	if tn := d.at(t); tn.kind == KindElement {
+		set.add(tn.name)
+	}
+	for c := d.at(t).first; c != None; c = d.at(c).next {
+		if d.at(c).kind == KindElement {
+			ix.addNames(set, c)
+		}
+	}
+}
+
 func (ix *Index) OfType(id int32) []int32 {
 	ix.sync()
 	return ix.byType[id]

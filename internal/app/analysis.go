@@ -269,9 +269,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		return nil, err
 	}
 	cache.prune()
-	if apis != nil {
-		apis.c.prune()
-	}
+	apis.save()
 	run := lap()
 	if progress != nil {
 		progress("security: reading what the enabled mods can do")

@@ -17,7 +17,7 @@ func TestSmallSetsChunks(t *testing.T) {
 	}}
 	sizes := []int{0, 0, 3000, 999, 1, 3999, 0, 5000, 10}
 	for i, rows := range sizes {
-		if err := b.add(rows, func(*sql.Tx) error {
+		if err := b.add(rows, func(*stageTx) error {
 			chunks[len(chunks)-1] = append(chunks[len(chunks)-1], rows+1)
 			order = append(order, i)
 			return nil
