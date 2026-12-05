@@ -509,7 +509,7 @@ func verdictOf(c *app.SaveCheck) string {
 	case "writing":
 		return T("the game is writing this file; it is read again when it has saved")
 	case app.LevelError:
-		if s.Head == nil || !s.Head.Complete {
+		if s.Head == nil || !s.Head.Complete || c.Has(app.IssueCutOff) {
 			return T("this save cannot be loaded")
 		}
 		return T("will not load cleanly")

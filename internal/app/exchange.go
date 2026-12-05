@@ -245,7 +245,7 @@ func ReadLoadoutFile(path string) (*ImportedList, error) {
 			if err != nil {
 				return nil, err
 			}
-			if !bytes.Contains(b[:min(len(b), 4096)], []byte("<savegame")) {
+			if !bytes.Contains(b[:min(len(b), 4096)], []byte("<savegame")) && savefile.Detect(b[:min(len(b), 4096)]) == savefile.Plain {
 				return ParseList(b)
 			}
 		}
@@ -256,10 +256,15 @@ func ReadLoadoutFile(path string) (*ImportedList, error) {
 	}
 	defer f.Close()
 	br := bufio.NewReader(f)
+	sr, err := savefile.NewReader(br) // a save a Mod compressed (12 §1.3)
+	if err != nil {
+		return nil, err
+	}
+	defer sr.Close()
 	head, _ := br.Peek(4096)
 	switch {
-	case strings.EqualFold(filepath.Ext(path), ".rws") || bytes.Contains(head, []byte("<savegame")):
-		return readSaveMeta(br)
+	case sr.Compression != savefile.Plain || strings.EqualFold(filepath.Ext(path), ".rws") || bytes.Contains(head, []byte("<savegame")):
+		return readSaveMeta(sr)
 	case bytes.Contains(head, []byte("<ModsConfigData")):
 		mc, err := loadout.ReadModsConfig(path)
 		if err != nil {

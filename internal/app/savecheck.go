@@ -102,6 +102,16 @@ type SaveCheck struct {
 	GoneOwns *SaveOwned
 }
 
+// Has reports whether the check found an issue of kind.
+func (c *SaveCheck) Has(kind string) bool {
+	for _, is := range c.Issues {
+		if is.Kind == kind {
+			return true
+		}
+	}
+	return false
+}
+
 // Verdict texts (12 §4.3).
 func (c *SaveCheck) Verdict() string {
 	switch c.Level {
@@ -141,16 +151,18 @@ func (a *App) CheckSave(s *Save) (*SaveCheck, error) {
 		}
 		return fixes
 	}
-	if !s.Head.Complete {
-		c.add(SaveIssue{Kind: IssueCutOff, Level: LevelError, Fixes: unloadable()})
-		c.Quick = &recycle
-	}
 	facts, err := a.SaveFacts(s, false)
 	if err != nil {
 		return nil, err
 	}
+	// A gzip or deflate save's end shows only in the full read (12 §1.3).
+	cutOff := !s.Head.Complete || s.Head.Compression != savefile.Plain && facts != nil && facts.Malformed != nil && facts.Malformed.EOF
+	if cutOff {
+		c.add(SaveIssue{Kind: IssueCutOff, Level: LevelError, Fixes: unloadable()})
+		c.Quick = &recycle
+	}
 	// A file that only ends early has the cut-off row already.
-	if facts != nil && facts.Malformed != nil && !(facts.Malformed.EOF && !s.Head.Complete) {
+	if facts != nil && facts.Malformed != nil && !(facts.Malformed.EOF && cutOff) {
 		c.add(SaveIssue{Kind: IssueMalformed, Level: LevelError, Text: malformedText(facts.Malformed), Fixes: unloadable()})
 		if c.Quick == nil {
 			c.Quick = &recycle

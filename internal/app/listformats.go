@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bufio"
 	"bytes"
 	"compress/zlib"
 	"encoding/base64"
@@ -13,6 +14,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/ToumanLin/RimArcho/internal/savefile"
 	"github.com/ToumanLin/RimArcho/internal/textenc"
 )
 
@@ -42,6 +44,14 @@ const (
 // ParseList reads a list in any supported format. Tokens are lower-case packageIds (with
 // _steam kept); entries known only by workshop ID are in WorkshopOnly.
 func ParseList(b []byte) (*ImportedList, error) {
+	if savefile.Detect(b[:min(len(b), 4096)]) != savefile.Plain { // a save a Mod compressed (12 §1.3)
+		sr, err := savefile.NewReader(bufio.NewReader(bytes.NewReader(b)))
+		if err != nil {
+			return nil, err
+		}
+		defer sr.Close()
+		return readSaveMeta(sr)
+	}
 	b = textenc.UTF8(b)
 	t := bytes.TrimSpace(b)
 	switch {
