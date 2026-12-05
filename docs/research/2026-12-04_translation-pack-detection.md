@@ -1,6 +1,6 @@
 # Translation-pack detection from local files
 
-> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6). Not for 1.1.9.
+> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6); a Workshop title search is less precise (§6.1), and usage pairs from logs or player uploads can rank and confirm candidates (§6.2). Not for 1.1.9.
 
 ## 1. Question
 
@@ -138,6 +138,43 @@ steamDB, which RimArcho already downloads and indexes (08 §2.3), has titles, ta
 - Coverage: of the 2,750 library content Mods with a Workshop ID and no Chinese of their own, 1,583 (58%) have a Chinese pack on the map.
 
 So a generated map is feasible with no new data source: build `target Workshop ID → [pack Workshop IDs]` from steamDB (title marker or `Translation` tag, required items, name match), rank competing packs by subscriptions (keyless `GetPublishedFileDetails`, 100 items per request: about 54 requests for all Chinese packs), and check the downloaded pack with the local rules before ordering it. Misses: packs published after the steamDB snapshot, packs without required items (6%).
+
+### 6.1 Title search instead of required items
+
+Kansikoru's `rimworld-mod-manager` (Rust, checked 2026-12-05) finds translations without required items: for each active Mod it searches the Workshop website for `<Mod name> <language>` (first 12 results), then keeps an item whose title carries the language marker (for Chinese: Han characters or a `zh`/`cn`/`chs`/`汉化`/`中文` marker, and no kana), a translation marker (the `Translation` tag or a title word), and every word of the Mod's name (`matcher.rs`, `title_names_mod`). It costs two requests per Mod (a scraped page and the details).
+
+I replayed that title filter offline over steamDB for the library's 3,877 content Mods (Steam's search ranking and the 12-result cut are not simulated, so this is an upper bound on its recall) and compared it with required items (§6, before the name match):
+
+| Pairs (target, Chinese pack) | Count | Right in a hand check |
+| --- | --- | --- |
+| Found by both | 2,160 | not checked |
+| Title filter only | 1,079 | 13 of 40 (about 33%) |
+| Required items only, pack name matches target | 531 | 28 of 30 |
+| Required items only, no name match | 657 | mostly frameworks; dropped by §6's name match |
+
+Overall about 78% of the title filter's pairs are right, against about 97% for required items with a name match. Where the title filter goes wrong:
+
+- **Japanese packs read as Chinese**: 237 of its 1,079 extra pairs (22%). The "Han characters and no kana" test passes titles such as `日本語翻訳`.
+- **Add-ons and sub-Mods**: a pack for "X - Some Add-on" names every word of X, so it counts as a pack for X.
+- **Short or generic names**: a name that is one common word after brackets are stripped (`[XX] Framework` becomes `framework`) or a symbol-heavy name (`Power++` becomes `power`) matches unrelated packs.
+
+What it finds that required items miss: packs that list no required items (124 of its extra pairs, about a third of its correct ones), and items newer than the steamDB snapshot. What it misses: collection packs whose title names the family, not each member ("X Expanded zh-pack" for every X Expanded module), and titles that glue Han characters to the name (the word split sees one token).
+
+So required items with a name match should lead; a title search is a fallback for a Mod the map does not know, run when the player asks for that one Mod, with two extra guards: reject Japanese markers (kana, `日本語`, `翻訳`) and require a short name to appear as one unbroken phrase.
+
+### 6.2 A shared usage map
+
+The pairs players actually run are the strongest signal: a pack enabled together with its original, in many lists. The weekly corpus build (05 §4.6) already reads 40,703 lists and ships its bundle in Monitor's `Corpus/` folder (19 §6), which players get through Steam or the anonymous SteamCMD fetch, with no Web API request per Mod.
+
+What the logs alone give today: of the Chinese packs that steamDB knows by packageId (1,746; steamDB has packageIds for only a third of its items), 1,362 appear in some log and 1,072 in at least 5. 1,105 (pack, required item) pairs are active together in at least 5 logs, over 858 targets; in 817 the target is active in at least 90% of the pack's lists, which confirms the link by use. That is the popular head, against 4,625 named targets in the required-items map (§6), so usage should rank and confirm candidates, not replace the map.
+
+Player uploads, with consent, would widen the head beyond HugsLib uploaders. To keep them cheap and safe:
+
+- **Minimal record**: (pack Workshop ID, target Workshop ID, language folder), both IDs public; no list, no paths, no account. The consent, the endpoint (the feedback relay is the existing one) and the switch go in 02 §1's network list and the settings.
+- **Confirm, never create**: the weekly build keeps an uploaded pair only when the local rules (§7.1) or the required-items map already make it plausible, and only above a floor of distinct uploads like the corpus's 5 players; counting distinct uploads without an identifier needs a design of its own.
+- **Order**: ship the required-items map and the log confirmation first (no new privacy surface); add uploads when the long tail is shown to be missing.
+
+The map serves both purposes in §1: marking packs and translated Mods (the local rules still decide what is installed), and offering candidates to subscribe to without per-Mod Workshop searches, which is what gets players rate limited ([2026-11-18_steam-request-rate.md](2026-11-18_steam-request-rate.md)).
 
 ## 7. Recommendation
 
