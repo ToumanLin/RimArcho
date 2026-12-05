@@ -104,6 +104,10 @@ var fastExprs = []string{
 	`Defs//*[ancestor::ThinkTreeDef or ancestor::RecipeDef]/@Class`, `Defs//li[not(ancestor::li[contains(@Class, 'C') or ancestor::ThinkTreeDef])]`,
 	`/Defs/ThingDef[defName != 'B']/comps//li[. and (contains(@Class, 'C') or ancestor::li[contains(@Class, 'C')])]`, `Defs//li[ancestor::li/@Class != "C2"]`,
 	`Defs/ThingDef[. = "Aa"]`, `Defs/ThingDef[. != "Aa"]/defName`, `//li[. = "ToolCabinetMultiAnalyzer"]`, `//comps[. = ""]`, `//li[. != "Steel"]`, `Defs/*[statBases = "110"]`, `Defs/*[. = ""]`,
+	`(Defs/ThingDef | Defs/RecipeDef)[label]`, `(Defs/RecipeDef | Defs/ThingDef)[label]/defName`, `(Defs/ThingDef)[defName="B" or @Name="Named"]`,
+	`(/Defs/ThingDef[defName="A"]/comps/li | /Defs/ThingDef[@Name="BaseA"]/comps/li | /Defs/ThingDef[@Name="Named"]/comps/li)[@Class="C2" or @Class="CompA"]`,
+	`(/Defs/ThingDef[defName="B"]/comps/li | /Defs/ThingDef[defName="A"]/comps/li)[@Class="C2"]/linkableFacilities/li`, `(Defs//li)[ancestor::comps][not(@Class)]`,
+	`(Defs/*[defName="B"] | Defs/*[defName="A"])[label]//li`, `(Defs/ThingDef | Defs/ThingDef/comps/li)[@Class]`, `(//li | //defName)[. = "B"]`,
 	`Defs//li[ancestor :: li]`, `Defs//li[ancestor::li | ancestor::ThingDef]`, `Defs//li[ancestor::li][ancestor::ThingDef]`, `Defs//li[ancestor::Defs/ThingDef[defName="B"]]`,
 }
 
@@ -111,7 +115,8 @@ var fastExprs = []string{
 var notFastExprs = []string{
 	`Defs/ThingDef[1]`, `Defs/ThingDef[last()]`, `Defs/ThingDef[position()=2]`, `Defs/ThingDef/comps/li[2]`, `Defs/ThingDef[defName="A"]/comps/li[last()-1]`,
 	`Defs/ThingDef/label/following-sibling::*[1]`, `Defs/ThingDef/comps/li/parent::comps`, `Defs/ThingDef[count(comps/li) + 1 = 3]`,
-	`Defs/ThingDef[statBases/Mass * 2 = 5]`, `Defs/ThingDef[-1 < 0]`, `(Defs/ThingDef)[1]`, `(Defs/ThingDef | Defs/RecipeDef)[label]`, `Defs/ThingDef[count(defName)]`,
+	`Defs/ThingDef[statBases/Mass * 2 = 5]`, `Defs/ThingDef[-1 < 0]`, `(Defs/ThingDef)[1]`, `(Defs/ThingDef | Defs/RecipeDef)[last()]`, `(Defs/ThingDef)[position() = 1]`, `(Defs/ThingDef)[count(comps/li)]`,
+	`(Defs/ThingDef)[label][2]`, `(Defs/ThingDef/@Name)[. = "Named"]`, `(Defs/ThingDef)[string-length(label) = 1]`, `("x")[1]`, `Defs/ThingDef[count(defName)]`,
 	`Defs/ThingDef[ends-with(defName, "A")]`, `Defs/ThingDef[lower-case(defName)="a"]`, `Defs/ThingDef[substring(defName,1,1)="A"]`, `Defs/ThingDef[contains(label, defName)]`,
 	`Defs/ThingDef/@Name/..`, `Defs/ThingDef/@Name[.="BaseA"]`, `Defs/ThingDef[defName="A"`, `Defs/ThingDef[defName=$x]`, `Defs/ns:ThingDef`, `Defs/ThingDef[sum(statBases/Mass) > 1]`,
 	`Defs//self::ThingDef`, `//self::*`, `Defs/*[self::@Name]`, `Defs/*[self::.]`, `Defs/*[self::..]`, `Defs/*[self::]`, `Defs/*[self::self::ThingDef]`, `Defs/*[self::child::label]`,
@@ -372,6 +377,12 @@ func randomExpressions(t *testing.T, seed int64) {
 			x += " | " + path()
 		case 1:
 			x = "(" + x + " | " + path() + ")/" + names[r.Intn(len(names))]
+		case 2:
+			// a predicate on a group (#52), sometimes continued by a step
+			x = "(" + x + " | " + path() + ")[" + pred() + "]"
+			if r.Intn(3) == 0 {
+				x += "/" + names[r.Intn(len(names))]
+			}
 		}
 		f, ok := CompileFast(x)
 		if !ok {

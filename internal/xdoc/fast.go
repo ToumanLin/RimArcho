@@ -379,14 +379,36 @@ func (p *fparser) pathExpr() *fexpr {
 		if p.bad || !p.take(')', false) {
 			return p.fail()
 		}
+		var filter *fstep
 		if p.is('[', false) {
-			return p.fail() // a predicate on a group counts positions over the group
+			// a predicate on a group: the group's nodes it holds for, in the group's order,
+			// as a self::node() step with the predicates; one that may count positions over
+			// the group stays the engine's (#52: `(/Defs/ThingDef[defName="…"]/comps/li |
+			// /Defs/ThingDef[@Name="…"]/comps/li | …)[compClass="…"]`, 0.1 s an evaluation
+			// on a small list, most of a 9.9 s operation on a large one)
+			if in.typ != tNodes || mayBeAttrs(in) {
+				return p.fail()
+			}
+			filter = &fstep{axis: axSelf, test: ntNode, id: -1}
+			for p.take('[', false) {
+				x := p.orExpr()
+				if p.bad || x == nil || !p.take(']', false) {
+					return p.fail()
+				}
+				if x.typ == tNum || numeric(x) {
+					return p.fail() // a position over the group
+				}
+				filter.preds = append(filter.preds, x)
+			}
 		}
-		if p.is('/', false) || p.is('/', true) {
+		if filter != nil || p.is('/', false) || p.is('/', true) {
 			if in.typ != tNodes {
 				return p.fail()
 			}
 			fp := &fpath{start: in}
+			if filter != nil {
+				fp.steps = append(fp.steps, filter)
+			}
 			if !p.steps_(fp) {
 				return p.fail()
 			}
