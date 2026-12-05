@@ -308,18 +308,27 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		ph.Add("cache", rest)
 	}
 	in = analyze.Input{} // release the declarations before writing
+	// The log attribution's reference index for this set (06 §5), so the first query on a
+	// new log does not read every mod file. It reads the enabled Mods' files and no fact
+	// the save writes, so it runs beside the save, which mostly waits on SQLite and its own
+	// pauses (yieldAnalysisWrite): after it, the index took 0.2–0.9 s of a check (#34).
+	// "refs" is what is left of it when the save ends.
+	refs := make(chan struct{})
+	go func() {
+		defer close(refs)
+		a.RefIndex(st)
+	}()
 	id, err := a.Store.SaveAnalysisContext(ctx, st.Ix.Env.GameID, SetFingerprint(st.List), key, st.GameMM(), a.planSetKeys(st), out, started, a.Now())
 	if err != nil {
+		<-refs
 		return nil, err
 	}
 	a.Store.TruncateWAL() // a first analysis writes ~100 MB through the WAL (04 §4)
 	ph.Add("save", lap())
-	// The log attribution's reference index for this set (06 §5), so the first query on a
-	// new log does not read every mod file.
 	if progress != nil {
 		progress("indexing def references")
 	}
-	a.RefIndex(st)
+	<-refs
 	ph.Add("refs", lap())
 	return &AnalyzeReport{ID: id, Key: key, MM: st.GameMM(), Stats: out.Stats}, nil
 }
