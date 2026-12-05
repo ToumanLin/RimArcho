@@ -137,6 +137,22 @@ func pruneFactSetsOn(ctx context.Context, tx factDB) error {
 	return err
 }
 
+// ensureFactSet on a chunk's prepared statements: the set is looked up first, as nearly
+// every set a save links is already stored (the chunk holds the write lock, so it cannot
+// appear between the two).
+func (t *stageTx) ensureFactSet(instance, kind, key string) (id int64, fresh bool, err error) {
+	err = t.queryRow(`SELECT id FROM fact_set WHERE instance_id=? AND kind=? AND content_key=?`, instance, kind, key).Scan(&id)
+	if err != sql.ErrNoRows {
+		return id, false, err
+	}
+	res, err := t.exec(`INSERT INTO fact_set(instance_id,kind,content_key) VALUES(?,?,?)`, instance, kind, key)
+	if err != nil {
+		return 0, false, err
+	}
+	id, err = res.LastInsertId()
+	return id, err == nil, err
+}
+
 func ensureFactSet(tx *sql.Tx, instance, kind, key string) (id int64, fresh bool, err error) {
 	res, err := tx.Exec(`INSERT INTO fact_set(instance_id,kind,content_key) VALUES(?,?,?) ON CONFLICT DO NOTHING`, instance, kind, key)
 	if err != nil {
