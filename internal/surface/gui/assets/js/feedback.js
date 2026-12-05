@@ -7,7 +7,9 @@
 // own attachments; the rest stay behind "change". One report, one topic: "add another problem"
 // keeps a second (and third) problem in the same draft, and send files each as its own issue.
 // The whole text shows (preview) before anything leaves. A body too long for a link is copied
-// and the link says to paste it.
+// and the link says to paste it. "report a suspicious mod" is a kind of its own under the
+// templates: a Workshop Mod, an optional note and the exact record, sent to the relay for the
+// maintainer to review by hand, never an issue (16 §2.14, §4.5).
 import { copy } from "./fields.js";
 import { S, $, el, api, T, Tf, errText, say } from "./state.js";
 import { icon } from "./icons.js";
@@ -28,7 +30,11 @@ const F = {
   probs: [], cur: 0, side: "", contact: "", view: "form", change: false,
   tpls: null, lang: "", choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
   open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: 0,
+  // the suspicious Mod report: the Mod picked (a Workshop ID), the note, the record shown
+  // (view.SuspectPreview), whether "what is sent" is unfolded, and how the last send went
+  sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
 };
+const SUS = "suspect"; // view.FeedbackSuspect
 let seq = 0, typing = 0, retry = 0, simSeq = 0, simTimer = 0;
 
 const tpl = (kind) => F.tpls?.find(t => t.kind === kind) || F.tpls?.[0];
@@ -57,26 +63,29 @@ export async function open() {
     }
     if (!F.probs.length) { F.probs = [fresh(F.tpls[0].kind)]; F.cur = 0; }
     // the community links follow the interface language (the QQ group in Chinese): read each visit
-    const [, mine, com] = await Promise.all([attach(), api.FeedbackReports(), api.Community().catch(() => [])]);
+    const [, mine, com, sus] = await Promise.all([attach(), api.FeedbackReports(), api.Community().catch(() => []), api.SuspectChoices().catch(() => null)]);
     F.mine = mine;
     S.community = com;
+    F.sus.kinds = sus;
   } catch (e) { read.fail(e); return; }
   if (!read.current()) return;
   // came from a Can it run item's or a Mod's flag: that report, filled in (16 §2.4, §2.9)
   const pre = S.feedbackPrefill;
   S.feedbackPrefill = null;
-  const filled = pre && prefill(pre);
+  const suspect = pre?.kind === SUS && F.sus.kinds?.send;
+  const filled = pre && !suspect && prefill(pre);
   if (filled) await attach().catch(() => {});
+  if (suspect) { susPick(pre.mod); await susRead().catch(() => {}); }
   if (!read.current()) return;
   // came for an unseen reply (the sidebar's dot): land on My reports, not on the form
-  const hit = filled ? null : F.mine?.reports.find(r => r.unseen);
+  const hit = filled || suspect ? null : F.mine?.reports.find(r => r.unseen);
   if (F.mine) for (const r of F.mine.reports) if (r.unseen) F.fresh.add(r.number);
   F.landed = hit ? hit.number : 0;
-  F.side = hit ? "mine" : prob().kind;
+  F.side = hit ? "mine" : suspect ? SUS : F.side === SUS && F.sus.kinds?.send ? SUS : prob().kind;
   draw();
   read.finish();
   if (hit) $(`#screen .fb-rep[data-report="${hit.number}"]`)?.scrollIntoView({ block: "center" });
-  else (filled ? openField() : firstField())?.focus({ preventScroll: true });
+  else (F.side === SUS ? (suspect && F.sus.d ? $("#screen .fb-sus-note") : susField()) : filled ? openField() : firstField())?.focus({ preventScroll: true });
   checkReplies();
   loadChoices();
 }
@@ -165,6 +174,7 @@ const reattach = () => attach().then(ok => { if (ok !== false && S.screen === "f
 // sending failed, a wink at a new reply.
 const spot = () => archoSpot("feedback", { size: ARCHO_PAGE, calm: ["neutral", "ponder", "think", "wink", "smirk"] });
 function fbFace() {
+  if (F.side === SUS) return F.sus.sending ? "ponder" : F.sus.failed ? "cry" : F.sus.sent ? "salute" : F.sus.mod || F.sus.note.trim() ? "think" : "neutral";
   if (F.sending) return "ponder";
   if (F.failed) return "cry";
   if (F.sent) return "salute";
@@ -176,7 +186,7 @@ const face = () => { const e = fbFace(); spot().stand($("#screen .fb-bar .fig"),
 
 // crumb: the breadcrumb is "feedback / <template>" or "feedback / my reports" (16 §2.2)
 function crumb() {
-  const c = F.side === "mine" ? T("my reports") : tpl(F.side)?.label || "";
+  const c = F.side === "mine" ? T("my reports") : F.side === SUS ? F.sus.kinds?.label || "" : tpl(F.side)?.label || "";
   if (S.feedbackCrumb === c) return;
   S.feedbackCrumb = c;
   sync();
@@ -239,6 +249,8 @@ function drawSide() {
     if (t.kind === "bug" && F.probs.some(priority)) r.classList.add("prio");
     card.append(r);
   }
+  // the suspicious Mod report, after the templates: only with a relay to send it to
+  if (F.sus.kinds?.send) card.append(kindRow(SUS, F.sus.kinds.label, F.sus.kinds.lead, F.side === SUS));
   const m = F.mine;
   if (m && (F.at?.send || m.reports.length)) {
     const n = m.reports.length;
@@ -266,6 +278,7 @@ function kindRow(kind, name, lead, on) {
 // another template keeps its title; its answers stay for when it comes back.
 function pick(kind) {
   if (kind === "mine") { F.side = "mine"; drawSide(); drawMain(); return; }
+  if (kind === SUS) { F.side = SUS; drawSide(); drawMain(); susField()?.focus({ preventScroll: true }); return; }
   F.side = kind;
   const p = prob();
   if (p.kind !== kind) { p.kind = kind; p.opts = optsFor(kind); F.change = false; }
@@ -286,6 +299,9 @@ function drawMain() {
   if (!main) return;
   main.innerHTML = "";
   crumb();
+  // the page's line says where reports go: a suspicious Mod report is no public issue
+  const lead = $("#screen .fb-page .page-head .lead");
+  if (lead) lead.textContent = F.side === SUS ? T("a suspicious mod report goes to RimArcho's author only; it is not public") : T("reports sent from here become public issues on GitHub");
   const card = el("section", "card fb-card");
   main.append(card);
   if (F.side === "mine") {
@@ -298,6 +314,7 @@ function drawMain() {
     face();
     return;
   }
+  if (F.side === SUS) { drawSuspect(card); return; }
   // the head: the problems, the title, the buttons, with Archo at the right (her height is
   // the head's, so the title fills it rather than empty space)
   const bar = el("div", "fb-bar");
@@ -682,7 +699,7 @@ function firstLine(p) {
 // refresh shows the newest attachments, preview, buttons and face without touching what is
 // being typed.
 function refresh() {
-  if (F.side === "mine" || !F.res) return;
+  if (F.side === "mine" || F.side === SUS || !F.res) return;
   drawProbs();
   drawAtt();
   fillPreview();
@@ -752,6 +769,127 @@ async function openIssue() {
     await api.OpenURL(res.url);
     say("ok", res.full ? T("opened GitHub in the browser") : T("opened GitHub; paste the copied text into the issue"));
   } catch (e) { say("fail", errText(e)); }
+}
+
+// ---- Report a suspicious Mod (16 §2.14, §4.5): laid out as the templates' forms. The head
+// has the Mod picker where a template has its title (Workshop Mods only, picked by name or
+// Workshop ID), send and the status; the body the note and "what is sent", the exact record,
+// folded as the preview's attachments are. Its reports are not in My reports: a report is no
+// issue, so it has no number, address or reply to follow.
+
+// susPick chooses the Mod a picker's value or an entry point names: a Workshop ID, ws:<id>, or
+// a name as the picker lists it. Another Mod starts a new report.
+function susPick(v) {
+  v = String(v || "").trim().replace(/^ws:/i, "");
+  let id = /^\d+$/.test(v) ? v : "";
+  if (!id && v) id = F.sus.kinds?.mods.find(m => m.text.toLowerCase() === v.toLowerCase())?.id || "";
+  if (id !== F.sus.mod) { F.sus.mod = id; F.sus.d = null; }
+  F.sus.sent = null; F.sus.failed = false;
+}
+
+// susRead reads the record of the Mod picked (the note goes in as it is typed, susBody)
+async function susRead() {
+  const id = F.sus.mod;
+  if (!id) { F.sus.d = null; return; }
+  const d = await api.SuspectPreview(id, "");
+  if (id === F.sus.mod) F.sus.d = d;
+}
+
+const susField = () => $("#screen .fb-sus-mod-in") ;
+
+// susBody is the record as it will be sent: the note put in as the relay keeps it (one line,
+// at most 500 characters, feedback.CleanNote)
+function susBody() {
+  const d = F.sus.d;
+  if (!d) return "";
+  const o = JSON.parse(d.body);
+  const v = F.sus.note.replace(/[\u0000-\u001f\u007f\u00a0 ]+/g, " ").trim().slice(0, 500);
+  if (v) o.note = v; else delete o.note;
+  return JSON.stringify(o, null, 2);
+}
+
+function drawSuspect(card) {
+  const k = F.sus.kinds;
+  const bar = el("div", "fb-bar");
+  const pick = el("input", "field fb-title fb-sus-mod-in");
+  pick.value = F.sus.d ? F.sus.d.name : F.sus.mod;
+  pick.spellcheck = false;
+  pick.placeholder = T("a Workshop mod's name or ID");
+  pick.setAttribute("aria-label", T("which mod"));
+  pick.setAttribute("list", "fb-list-suspect");
+  const dl = el("datalist");
+  dl.id = "fb-list-suspect";
+  for (const m of k?.mods || []) { const o = el("option"); o.value = m.text; o.label = m.id; dl.append(o); }
+  pick.oninput = () => {
+    clearTimeout(pick._t);
+    pick._t = setTimeout(() => {
+      const was = F.sus.mod;
+      susPick(pick.value);
+      if (F.sus.mod === was && F.sus.d) return susDraw();
+      susRead().then(susDraw, (e) => { F.sus.d = null; susDraw(); say("fail", errText(e)); });
+    }, 300);
+  };
+  bar.append(el("div", "fb-probs"), field(T("which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
+  const body = el("div", "settings fb-body fb-form fb-sus");
+  card.append(bar, body);
+  area(card, null, () => susField()?.focus());
+  body.append(el("div", "fb-note", F.sus.d?.intro || T("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")));
+  const note = el("textarea", "field fb-text fb-sus-note");
+  note.value = F.sus.note; note.spellcheck = false; note.maxLength = 500; note.rows = 3;
+  note.placeholder = T("why it looks suspicious: a re-upload, what it did, where you saw it");
+  note.setAttribute("aria-label", T("note for the author (optional)"));
+  note.oninput = () => { F.sus.note = note.value; F.sus.sent = null; F.sus.failed = false; susDraw(true); };
+  const nl = el("span", "", T("note for the author")); nl.append(el("span", "fb-opt", T("(optional)")));
+  body.append(field(nl, note, "fb-q"));
+  body.append(el("div", "fb-sus-rec"));
+  susDraw();
+}
+
+// susDraw fills what changes: the record's fold, send and the status, Archo. typing: the note
+// is being written, so the body keeps its fields.
+function susDraw(typing) {
+  if (F.side !== SUS) return;
+  const rec = $("#screen .fb-sus-rec");
+  if (rec) {
+    rec.innerHTML = "";
+    const d = el("details", "fb-p-part");
+    d.open = F.sus.open;
+    d.ontoggle = () => { F.sus.open = d.open; };
+    d.append(el("summary", "fb-p-head", T("what is sent")), el("div", "fb-p-lines fb-sus-lines", F.sus.d ? susBody() : T("choose a Workshop mod first")));
+    rec.append(d);
+    if (F.sus.sent?.after) rec.append(el("div", "fb-note fb-sus-after", F.sus.sent.after));
+  }
+  if (!typing) { const pick = susField(); if (pick && F.sus.d && document.activeElement !== pick) pick.value = F.sus.d.name; }
+  face();
+  const acts = $("#screen .fb-acts");
+  if (!acts) return;
+  acts.innerHTML = "";
+  const m = el("div", "fb-status");
+  const s = F.sus.sent;
+  if (s) {
+    m.append(el("span", "", s.done));
+    m.append(button(T("report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
+  } else if (F.sus.mod && !F.sus.d) m.append(el("span", "", T("reading the mod…")));
+  const send = button(F.sus.sending ? T("sending…") : T("send for review"), "", susSend, "primary fb-send");
+  send.disabled = F.sus.sending || !F.sus.d;
+  acts.append(send, m);
+}
+
+async function susSend() {
+  if (F.sus.sending || !F.sus.d) return;
+  F.sus.sending = true; F.sus.failed = false;
+  susDraw();
+  try {
+    F.sus.sent = await api.SuspectSend(F.sus.mod, F.sus.note);
+    F.sus.note = "";
+    say("ok", F.sus.sent.done);
+  } catch (e) {
+    F.sus.failed = true;
+    say("fail", errText(e));
+  } finally {
+    F.sus.sending = false;
+    if (S.screen === "feedback" && F.side === SUS) drawMain();
+  }
 }
 
 // ---- My reports: the reports sent from here, their state and the developer's replies as

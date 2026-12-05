@@ -54,7 +54,7 @@ func BuildSecurityPanel(a *app.App, ref string) (*SecurityPanel, error) {
 		p.Caps = append(p.Caps, T(c))
 	}
 	if IsNumber(mod.WorkshopID()) && s.KnownBad == "" {
-		p.Report = st.Ix.Ref(mod.ID)
+		p.Report = "ws:" + mod.WorkshopID()
 	}
 	switch {
 	case s.KnownBad != "":

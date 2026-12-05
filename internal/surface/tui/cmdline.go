@@ -349,6 +349,9 @@ func (m *model) cmdSubmit() tea.Cmd {
 	case len(argv) == 3 && argv[0] == "update" && argv[1] == "--from":
 		m.remember(line)
 		return m.startSelfUpdateFrom(argv[2])
+	case len(argv) == 3 && argv[0] == "security" && argv[1] == "report":
+		m.remember(line)
+		return m.reportSuspect(argv[2]) // Feedback's report of a suspicious Mod (16 §2.14)
 	}
 	m.cmdBusy = line // the status line says so while it runs (statusText)
 	snap := m.snapshot()

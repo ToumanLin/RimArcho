@@ -77,8 +77,27 @@ func TestReportSuspiciousMod(t *testing.T) {
 		for _, a := range it.Actions {
 			if a.Kind == view.ActReportSuspect {
 				offered[it.Text] = true
+				// Feedback's kind opens on the Workshop item (16 §2.14)
+				if len(a.Refs) != 1 || a.Refs[0] != "ws:3004" || a.Key != "R" {
+					t.Fatalf("send for review %+v", a)
+				}
 			}
 		}
+	}
+	// Feedback's picker: the Workshop Mods only, by name
+	ch := view.SuspectChoicesOf(st)
+	ids := map[string]string{}
+	for _, c := range ch.Mods {
+		ids[c.ID] = c.Text
+	}
+	if len(ids) != 2 || ids["3004"] != "Fixer" || ids["3005"] != "Listed" || ch.Label == "" {
+		t.Fatalf("choices %+v", ch)
+	}
+	if view.SuspectRef("3004") != "ws:3004" || view.SuspectRef("ws:3004") != "ws:3004" {
+		t.Fatal("SuspectRef")
+	}
+	if p, err := view.BuildSuspect(e.App, view.SuspectRef("3004"), ""); err != nil || p.Name != "Fixer" {
+		t.Fatalf("by Workshop ID: %v %v", p, err)
 	}
 	if !offered["Fixer can download files and start programs"] || len(offered) != 1 {
 		t.Fatalf("send for review offered on %v", offered)

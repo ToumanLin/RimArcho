@@ -52,7 +52,6 @@
   "blockchain lookups": "запросы к блокчейну",
   "%s can run a hidden program from memory": "%s может запускать скрытую программу из памяти",
   "report suspicious mod…": "сообщить о подозрительном моде…",
-  "report suspicious mod": "сообщить о подозрительном моде",
   "only a Steam Workshop mod can be reported": "сообщить можно только о моде из Мастерской Steam",
   "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "Автор RimArcho проверит это вручную. Отправляется только то, что ниже: без файлов, папок, списков модов и учётных записей.",
   "sent for review": "отправлено на проверку",
@@ -63,5 +62,19 @@
   "could not send the report (%s)": "не удалось отправить сообщение (%s)",
   "send for review": "отправить на проверку",
   "note for the author (optional)": "заметка для автора (необязательно)",
-  "report it on Steam too": "сообщить и в Steam"
+  "report it on Steam too": "сообщить и в Steam",
+  "report a suspicious mod": "сообщить о подозрительном моде",
+  "reviewed by hand; not public": "проверяется вручную, не публикуется",
+  "which mod": "какой мод",
+  "choose a Workshop mod first": "сначала выберите мод из Мастерской",
+  "m: choose a Workshop mod by name or ID": "m: выбрать мод из Мастерской по названию или ID",
+  "w: report it on Steam too": "w: сообщить и в Steam",
+  "this build has no feedback relay to send it to": "в этой сборке нет сервера отзывов, отправить некуда",
+  "enter: add a note and send it for review": "enter: добавить заметку и отправить на проверку",
+  "no Workshop mod is called %q": "нет мода из Мастерской с названием %q",
+  "a Workshop mod's name or ID": "название или ID мода из Мастерской",
+  "why it looks suspicious: a re-upload, what it did, where you saw it": "почему он подозрителен: перезалив, что он сделал, где вы это видели",
+  "note for the author": "заметка для автора",
+  "reading the mod…": "чтение мода…",
+  "a suspicious mod report goes to RimArcho's author only; it is not public": "сообщение о подозрительном моде получает только автор RimArcho; оно не публикуется"
 }

@@ -52,7 +52,6 @@
   "blockchain lookups": "区块链查询",
   "%s can run a hidden program from memory": "%s 能在内存里运行隐藏的程序",
   "report suspicious mod…": "举报可疑 Mod…",
-  "report suspicious mod": "举报可疑 Mod",
   "only a Steam Workshop mod can be reported": "只能举报 Steam 创意工坊的 Mod",
   "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho 的作者会人工查看。只发送下面这些：不发送文件、文件夹、Mod 列表或账号。",
   "sent for review": "已发送，等待人工审核",
@@ -63,5 +62,19 @@
   "could not send the report (%s)": "举报没有发出去（%s）",
   "send for review": "发送审核",
   "note for the author (optional)": "给作者的备注（可选）",
-  "report it on Steam too": "也向 Steam 举报"
+  "report it on Steam too": "也向 Steam 举报",
+  "report a suspicious mod": "举报可疑 Mod",
+  "reviewed by hand; not public": "人工审核，不公开",
+  "which mod": "哪个 Mod",
+  "choose a Workshop mod first": "先选一个创意工坊 Mod",
+  "m: choose a Workshop mod by name or ID": "m：按名称或 ID 选一个创意工坊 Mod",
+  "w: report it on Steam too": "w：也向 Steam 举报",
+  "this build has no feedback relay to send it to": "这个版本没有反馈中转，发不出去",
+  "enter: add a note and send it for review": "enter：写备注并发送审核",
+  "no Workshop mod is called %q": "没有叫 %q 的创意工坊 Mod",
+  "a Workshop mod's name or ID": "创意工坊 Mod 的名称或 ID",
+  "why it looks suspicious: a re-upload, what it did, where you saw it": "为什么觉得可疑：是转载、它做了什么、在哪里看到的",
+  "note for the author": "给作者的备注",
+  "reading the mod…": "正在读取 Mod…",
+  "a suspicious mod report goes to RimArcho's author only; it is not public": "可疑 Mod 举报只发给 RimArcho 的作者，不公开"
 }

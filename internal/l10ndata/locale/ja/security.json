@@ -52,7 +52,6 @@
   "blockchain lookups": "ブロックチェーンの照会",
   "%s can run a hidden program from memory": "%s はメモリ上で隠されたプログラムを実行できます",
   "report suspicious mod…": "不審な Mod を報告…",
-  "report suspicious mod": "不審な Mod を報告",
   "only a Steam Workshop mod can be reported": "報告できるのは Steam ワークショップの Mod だけです",
   "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho の作者が手作業で確認します。送るのは下の内容だけで、ファイル、フォルダー、Mod リスト、アカウントは送りません。",
   "sent for review": "確認のため送信しました",
@@ -63,5 +62,19 @@
   "could not send the report (%s)": "報告を送れませんでした（%s）",
   "send for review": "確認に送る",
   "note for the author (optional)": "作者へのメモ（任意）",
-  "report it on Steam too": "Steam にも報告"
+  "report it on Steam too": "Steam にも報告",
+  "report a suspicious mod": "怪しい Mod を報告",
+  "reviewed by hand; not public": "手作業で確認、非公開",
+  "which mod": "どの Mod",
+  "choose a Workshop mod first": "まずワークショップの Mod を選んでください",
+  "m: choose a Workshop mod by name or ID": "m：名前か ID でワークショップの Mod を選ぶ",
+  "w: report it on Steam too": "w：Steam にも報告",
+  "this build has no feedback relay to send it to": "このビルドには送信先のフィードバック中継がありません",
+  "enter: add a note and send it for review": "enter：メモを書いて確認に送る",
+  "no Workshop mod is called %q": "%q という名前のワークショップ Mod はありません",
+  "a Workshop mod's name or ID": "ワークショップ Mod の名前か ID",
+  "why it looks suspicious: a re-upload, what it did, where you saw it": "怪しいと思う理由：無断転載、何をしたか、どこで見たか",
+  "note for the author": "作者へのメモ",
+  "reading the mod…": "Mod を読み込み中…",
+  "a suspicious mod report goes to RimArcho's author only; it is not public": "怪しい Mod の報告は RimArcho の作者だけに届き、公開されません"
 }
