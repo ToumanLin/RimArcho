@@ -41,6 +41,10 @@ func TestEnglishOneCoversCounts(t *testing.T) {
 		"%d XML in Defs": true, "%d error, %d warning from this log; not counted": true, "%d kept yours": true,
 		"copied %d settings file from %s": true, "make revision %d of this pack": true, "move %d settings file to the recycle bin?": true,
 		"moved %d settings file to the recycle bin": true, "only patches: %d XML in Patches, no Defs or DLL": true, "slowest %s, %d ms": true, "v%d is kept": true,
+		// the usage count's retention period (feedback.PingRetentionDays, 180): never one
+		"sent once a day to %s with the header RimArcho/%s; the relay keeps each day's record under the ID for %d days, then only totals without it; it sees your IP address and uses it only to allow at most 50 a day from one address":                                                                                                                                                                                                                           true,
+		"Once a day while it is open, RimArcho would send the author a random ID made on this computer, its version, interface and system language, Windows version and game versions. The ID only counts this copy once: it is not your Steam account, your computer or your name, and Settings can reset it or have everything deleted. No Mod list, no paths. The relay keeps the records %d days; your IP address is used only for a daily limit and not kept.": true,
+		"Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.":                                                                                                                                                                                                                                                                                        true,
 	}
 	for k := range zh.Text {
 		if counted.MatchString(k) && rules[k] == nil && !singular[k] {

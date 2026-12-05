@@ -1656,6 +1656,9 @@ body.first-run :is(#nav, #nav-settings, #nav-feedback) { visibility: hidden; }
 .slow-check-preview { margin: 0; max-height: 420px; overflow: auto; padding: 8px 10px; border-radius: var(--r-sm); background: color-mix(in srgb, var(--fg) 5%, transparent); font-family: var(--code); font-size: 12px; line-height: 1.45; color: var(--fg-2); -webkit-user-select: text; user-select: text; white-space: pre-wrap; overflow-wrap: anywhere; }
 .slow-check-err { color: var(--red); font-size: 12px; }
 .slow-check-sent { color: var(--green); font-size: 13px; }
+.usage-card-head { grid-template-columns: minmax(0, 1fr) auto; }
+.usage-card-ask { color: var(--fg); font-weight: 600; }
+.usage-card-text { color: var(--fg-2); font-size: 12px; line-height: 1.45; }
 .dl-line { margin-top: 8px; font: 12px var(--code); color: var(--muted); overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .prog .bar.busy i { animation: none; } ::view-transition-group(*) { animation: none; } }
 :root[data-motion="reduced"] .prog .bar.busy i { animation: none; } :root[data-motion="reduced"]::view-transition-group(*) { animation: none; }

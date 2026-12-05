@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -12,6 +13,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
 
@@ -42,6 +44,8 @@ var configKeys = map[string][]string{
 	// 16 §2.14 "Slow checks": after a can-it-run check over 30 s, ask to send its timings,
 	// send them without asking, or never
 	"feedback.timings": {"ask", "always", "off"},
+	// 16 §2.14 "Usage count": the daily anonymous count; ask is not chosen yet (nothing sent)
+	"usage.ping": {"ask", "on", "off"},
 	// 16 §2.14: off starts the window's WebView2 without GPU acceleration (less memory,
 	// software drawing); read when the window opens
 	"ui.gpu":          {"on", "off"},
@@ -163,6 +167,7 @@ func DefaultPinnedTags(a *app.App) string {
 // version without this mechanism reads the stored form as unknown, so as its default too.
 var consents = map[string]struct{ value, stored string }{
 	"feedback.timings": {"always", fmt.Sprintf("always:%d", feedback.TimingsSet)},
+	"usage.ping":       {"on", app.UsagePingOn},
 }
 
 // SetSetting stores an allowed value of a setting, with its version when it is one of
@@ -232,7 +237,14 @@ var agentSettingsUsage = map[bool]string{true: "agent.api: openai-completions|an
 
 func init() {
 	register(&Command{Name: "config get", Args: "[<key>]", Summary: "show settings", MaxArgs: 1, Run: configGetCmd})
-	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); tags.pinned: comma-separated tags; monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
+	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (the daily usage count with a random install ID; only the player turns it on); tags.pinned: comma-separated tags; monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
+}
+
+// agentOrigin says whether the command comes from an agent: an MCP call, or typed to archo in a
+// process whose inherited origin is mcp or agent (as workshop vote, 13 §1.2).
+func agentOrigin(c *Ctx) bool {
+	origin := os.Getenv(oplog.EnvVar)
+	return IsMCP(c.Context) || IsShell(c.Context) && (origin == oplog.Agent || origin == oplog.MCP)
 }
 
 // ConfigValue returns a setting, or its default.
@@ -275,6 +287,9 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			}
 			return nil, &UsageError{Msg: fmt.Sprintf("%s must be one of %v", k, allowed)}
 		}
+	}
+	if k == "usage.ping" && v == "on" && agentOrigin(c) {
+		return nil, fmt.Errorf("only the player turns on the usage count: in RimArcho's Settings or archo config set usage.ping on")
 	}
 	if k == "local.dir" {
 		if err := c.App.SetManagedRoot(v); err != nil {

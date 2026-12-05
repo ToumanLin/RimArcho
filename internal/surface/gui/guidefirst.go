@@ -5,6 +5,7 @@ package gui
 import (
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // The first run's choices (16 §2.15): the language on the "found" step, and on "read the
@@ -51,16 +52,21 @@ func languageName(code string) string {
 	return l10ndata.LanguageName(code)
 }
 
-// GuideChoices are step 2's switches as set now: automatic checks and Archo Monitor.
+// GuideChoices are step 2's switches as set now: automatic checks, Archo Monitor and the
+// daily usage count (shown on until the player turns it off), with the record the count
+// would send for "what is sent" (16 §2.14 "Usage count").
 type GuideChoices struct {
-	Updates bool `json:"updates"`
-	Monitor bool `json:"monitor"`
+	Updates      bool   `json:"updates"`
+	Monitor      bool   `json:"monitor"`
+	Usage        bool   `json:"usage"`
+	UsagePreview string `json:"usagePreview"`
 }
 
 func (s *API) GuideChoices() GuideChoices {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault()}
+	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
+		Usage: s.a.Store.Meta("cfg:usage.ping") != "off", UsagePreview: view.UsagePingPreview(s.a)}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run
@@ -71,8 +77,16 @@ func (s *API) GuideHold() { s.guideHold.Store(true) }
 // GuideChoicesDone is step 2's "next" (or the guide's end): the automatic checks may start.
 // With Archo Monitor off, the scan of the games just added (envs) may still have put it in
 // their lists; it comes out again as one undoable edit per list.
+//
+// The usage count's row was on screen: a player who left it on has chosen it now (16 §2.15).
 func (s *API) GuideChoicesDone(envs []string) error {
-	s.guideHold.Store(false)
+	if s.guideHold.Swap(false) {
+		s.mu.Lock()
+		if s.a.Store.Meta("cfg:usage.ping") == "" {
+			_ = view.SetUsagePing(s.a, true)
+		}
+		s.mu.Unlock()
+	}
 	if len(envs) == 0 {
 		return nil
 	}

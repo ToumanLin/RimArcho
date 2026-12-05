@@ -60,7 +60,7 @@ internal/
   render/             Outline text rendering (13 §3)
   surface/cli|mcp|tui|gui/   Surfaces
   deps/               External dependency discovery and versions (todds, SteamCMD, §2.1)
-  feedback/           Feedback: issue body, prefilled links, relay submission (16 §2.14)
+  feedback/           Feedback: issue body, prefilled links, relay submission, slow-check timings and the daily usage count (16 §2.14)
   selfupdate/         RimArcho updates: release information, version comparison, download and verification, extraction, replacement and rollback (§5.1)
   icon/, winres/      Icon rendering (portrait.svg) and Windows resource objects
   buildinfo/          Release version (-ldflags -X)
@@ -141,7 +141,7 @@ Some of RimArcho's hosts are often unreachable in mainland China: `raw.githubuse
 - **Self-update** (§5.1) and the Archo Agent bundle: the release metadata (`api.github.com`) and the checksum file come only by a route without an automatic mirror (`netcfg.WithoutAutoMirror`: direct or the proxy); the ZIP may then come through a mirror and must match that checksum and the asset size, so a mirror can only make the download fail. When the checksum cannot be fetched that way, the GitHub step fails and Lanzou follows, as when GitHub is blocked (its ZIP then rests on CRC-32 and the version check, §5.1). A mirror the player set still serves both, as before: the player trusts it.
 - **todds**: the release zip is pinned by SHA-256 (`textures.ToddsZipSHA256`); a mirror cannot swap it.
 - **Community data** (rules, Steam database, replacements; 08 §2) is parsed and rejected when malformed, but a mirror could serve well-formed wrong data: wrong sort rules, a wrong replacement suggestion or Workshop metadata. It runs no code and changes no list by itself; sorting and replacements are shown before they apply. This is the remaining risk of `auto`; a player who does not accept it sets `off` or a mirror they trust.
-- **Not covered** (they keep their own networking): SteamCMD, the Steam client, the login windows (WebView2: the system proxy only), the feedback relay's host, and the Lanzou resolver (its own transport, §5.1). RimCrow's hosts-file overrides are not adopted.
+- **Not covered** (they keep their own networking): SteamCMD, the Steam client, the login windows (WebView2: the system proxy only), the feedback relay's host (except the daily usage count, which goes through the default transport and so follows the proxy setting, so that players who reach the internet only through a proxy are counted; 16 §2.14 "Usage count"), and the Lanzou resolver (its own transport, §5.1). RimCrow's hosts-file overrides are not adopted.
 
 - Tests: `internal/netcfg` dials only loopback.
 
@@ -260,7 +260,7 @@ In the test VM, `scripts/vm/round.ps1` automates a whole game round (new colony,
   10. **Verify**: an older build's `archo update --check` lists `github`, `monitor` and `lanzou`, each `ok` with the new version ([release VM tests](../../UserGuide/release-vm-tests.md)).
 - The repository is public; do not commit binaries. `internal/icon` generates icons from `portrait.svg` at runtime or release time (16 §8.6).
 - **Building Archo Monitor**: 19 §7.
-- The feedback relay (`feedback-relay/`) is excluded from releases. The repository owner deploys it to Cloudflare following its README and sets its address as `Relay` in `internal/feedback/relay.go` (deployed and set). A build with an empty address offers only "open GitHub". **Before publishing a release whose slow-check report has fields the deployed relay does not list** (the `TIMINGS_*` tables of `worker.mjs`), redeploy the relay: an older one drops them without an error.
+- The feedback relay (`feedback-relay/`) is excluded from releases. The repository owner deploys it to Cloudflare following its README and sets its address as `Relay` in `internal/feedback/relay.go` (deployed and set). A build with an empty address offers only "open GitHub". **Before publishing a release whose slow-check report has fields the deployed relay does not list** (the `TIMINGS_*` tables of `worker.mjs`), redeploy the relay: an older one drops them without an error. The same holds for a release that raises `feedback.PingSet`: add the new field to `cleanPing` and redeploy first, or the relay counts the record without it.
 - GitHub Releases tag `v<version>` (step 7); prereleases (`-rc1`, etc.) are marked as such and stay GitHub-only. Self-update: §5.1 (files change only after player confirmation, never unattended). Executables built locally are unsigned; those from CI are signed by SignPath Foundation once the project is approved (above; README "Code signing policy").
 - No installer: extract and run. Uninstall with `archo uninstall` or Settings › "uninstall RimArcho…" (02 §2); after RimArcho closes, a temporary cmd script deletes the ZIP's files. If an installer is adopted later, its uninstaller becomes the last step and also handles updates (§5.1).
 - Record text output format (13 §5) and MCP tool changes in CHANGELOG.

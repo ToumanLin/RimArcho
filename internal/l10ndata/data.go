@@ -26,6 +26,10 @@ func DefaultPinnedTags(lang string) string {
 	return englishPinnedTags
 }
 
+// SystemLanguage is the system's own language name (zh-Hans-CN, de-DE, en_US.UTF-8), before
+// ResolveLang narrows it to a bundled locale; the usage count reports it (16 §2.14).
+func SystemLanguage() string { return systemLang() }
+
 // ResolveLang turns a ui.lang value into a bundled locale code, or en: ARCHO_LANG overrides
 // the value and auto (or empty) uses the system language.
 func ResolveLang(v string) string {

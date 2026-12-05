@@ -954,10 +954,10 @@ function step2(card) {
   footer(card, again, next);
 }
 
-// whileYouWait: the two defaults that would apply unasked, decided during the scan (16
-// §2.15): automatic checks (updates.auto: RimArcho, Mods, tools and community data) and
-// Archo Monitor (monitor.default). A switch writes the setting at once, so the scan that
-// is running sees it; a preview only shows it.
+// whileYouWait: the defaults that would apply unasked, decided during the scan (16 §2.15):
+// automatic checks (updates.auto: RimArcho, Mods, tools and community data), Archo Monitor
+// (monitor.default) and the daily usage count (usage.ping). A switch writes the setting at
+// once, so the scan that is running sees it; a preview only shows it.
 function whileYouWait(card) {
   const c = G.choices;
   if (!c) return;
@@ -980,6 +980,14 @@ function whileYouWait(card) {
   };
   row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
+  // the daily usage count (16 §2.14 "Usage count"): on unless turned off; passing this step
+  // with it on is the player's yes (API.GuideChoicesDone)
+  row("feedback", T("daily usage count"), T("Once a day, tells the author this copy's version and language, with a random ID made on this computer. No Mods, no paths, no account."), "usage.ping", "usage");
+  if (c.usagePreview) {
+    const what = el("details", "setting-details guide-usage-what");
+    what.append(el("summary", "", T("what is sent")), el("pre", "sub", c.usagePreview));
+    box.append(what);
+  }
   card.append(box);
 }
 

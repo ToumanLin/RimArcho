@@ -1,6 +1,7 @@
 package cmds_test
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -104,5 +105,31 @@ func TestRestoredAlwaysSendAsks(t *testing.T) {
 	}
 	if got := cmds.Setting(e.App, "feedback.timings"); got != "ask" {
 		t.Errorf("the restored always applies as %q", got)
+	}
+}
+
+// The usage count's yes holds only for its kinds of data, and only the player gives it: an
+// MCP call or archo typed by an agent may turn it off, never on (16 §2.14 "Usage count").
+func TestUsagePingConsent(t *testing.T) {
+	e := testkit.New(t)
+	if got := cmds.Setting(e.App, "usage.ping"); got != "ask" {
+		t.Fatal("not chosen reads", got)
+	}
+	e.MustRun("config", "set", "usage.ping", "on")
+	if got := e.App.Store.Meta("cfg:usage.ping"); got != fmt.Sprintf("on:%d", feedback.PingSet) || cmds.Setting(e.App, "usage.ping") != "on" {
+		t.Fatal(got)
+	}
+	for _, stored := range []string{"on", "on:0", fmt.Sprintf("on:%d", feedback.PingSet+1)} {
+		_ = e.App.Store.SetMeta("cfg:usage.ping", stored)
+		if got := cmds.Setting(e.App, "usage.ping"); got != "ask" {
+			t.Errorf("stored %q reads %q", stored, got)
+		}
+	}
+	mcp := cmds.ForMCP(context.Background())
+	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "usage.ping", "on"}); code != cmds.ExitError || !strings.Contains(out, "only the player") {
+		t.Fatalf("MCP on: %d %s", code, out)
+	}
+	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "usage.ping", "off"}); code != cmds.ExitOK || cmds.Setting(e.App, "usage.ping") != "off" {
+		t.Fatalf("MCP off: %d %s", code, out)
 	}
 }

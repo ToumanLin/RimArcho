@@ -21,7 +21,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
     "./state.js": { S, $: () => screen, el, api: {
       GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true }), GuideChoicesDone: async (names) => { choicesDone.push([...names]); if (names.length) writes.push("choices"); },
+      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usage: true, usagePreview: '{"kind": "ping"}' }), GuideChoicesDone: async (names) => { choicesDone.push([...names]); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
@@ -303,15 +303,18 @@ for (const way of ["throws", "refuses"]) test(`a first scan that ${way} gives ba
   if (way === "throws") assert.ok(h.button("rescan"));
 });
 
-test("read the mods: the two switches write their settings at once, and next releases the checks", async () => {
+test("read the mods: the three switches write their settings at once, and next releases the checks", async () => {
   const h = await setup({ found: two() });
   await h.button("add %d games and read Mods").onclick(); await flush();
   assert.match(h.screen.textContent, /while you wait/);
-  const [updates, monitor] = h.segs.filter(s => s.names.join() === "on,off").slice(-2);
+  const [updates, monitor, usage] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
+  assert.equal(usage.on, 0, "the usage count is shown on");
   await updates.action(1); await flush();
-  const [, monitor2] = h.segs.filter(s => s.names.join() === "on,off").slice(-2);
+  const [, monitor2] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
   await monitor2.action(1); await flush();
-  assert.deepEqual(h.settings, [["updates.auto", "off"], ["monitor.default", "off"]]);
+  const [, , usage2] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
+  await usage2.action(1); await flush();
+  assert.deepEqual(h.settings, [["updates.auto", "off"], ["monitor.default", "off"], ["usage.ping", "off"]]);
   assert.equal(monitor.on, 0);
 });
 

@@ -1,0 +1,43 @@
+-- The daily usage count's storage (README "Usage count"; 16 §2.14 "Usage count"). Create it
+-- once, and again after a change (every statement is IF NOT EXISTS):
+--   npx wrangler d1 execute rimarcho-usage --remote --file=schema.sql
+-- No IP and no sender hash is stored anywhere here.
+
+-- one row per install (its random ID, made on the player's computer) and UTC day, kept
+-- RETENTION_DAYS (180) days; POST /forget deletes an ID's rows at once, POST /mine shows them.
+-- first: the ID had no earlier day within the retention period (a new install, or one back
+-- after it). WITHOUT ROWID makes the primary key the table, so a count writes one row.
+CREATE TABLE IF NOT EXISTS ping (
+  id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  app TEXT NOT NULL,
+  build TEXT NOT NULL,
+  surface TEXT NOT NULL,
+  os TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  lang_auto INTEGER NOT NULL,
+  sys_lang TEXT NOT NULL,
+  games TEXT NOT NULL,
+  format INTEGER NOT NULL,
+  first INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (id, day)
+) WITHOUT ROWID;
+
+-- totals without IDs: days older than the retention period (the daily cron rolls them up),
+-- and counts over a sender's daily cap (capped), which are never stored under their ID
+CREATE TABLE IF NOT EXISTS ping_day (
+  day TEXT NOT NULL,
+  app TEXT NOT NULL,
+  build TEXT NOT NULL,
+  surface TEXT NOT NULL,
+  os TEXT NOT NULL,
+  lang TEXT NOT NULL,
+  lang_auto INTEGER NOT NULL,
+  sys_lang TEXT NOT NULL,
+  games TEXT NOT NULL,
+  format INTEGER NOT NULL,
+  pings INTEGER NOT NULL DEFAULT 0,
+  first INTEGER NOT NULL DEFAULT 0,
+  capped INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, app, build, surface, os, lang, lang_auto, sys_lang, games, format)
+) WITHOUT ROWID;
