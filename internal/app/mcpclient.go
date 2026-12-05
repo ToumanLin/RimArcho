@@ -3,9 +3,11 @@ package app
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"path/filepath"
 	"regexp"
 	"strings"
+	"unicode/utf16"
 
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
@@ -16,8 +18,10 @@ import (
 const MCPServerName = "rimarcho"
 
 // MCPClient is one AI client and how it is connected to `archo mcp` (14 §4). Where says
-// where its configuration lives; Run is a command that adds the server, when the client has
-// one; Snippet is what to paste, in the client's own format.
+// where its configuration lives; Run is a PowerShell command that adds the server, when the
+// client has one: arguments in single quotes, in which PowerShell expands nothing, and '--'
+// quoted, because PowerShell drops a bare -- on its way into npm's .ps1 shims (codex.ps1).
+// Snippet is what to paste, in the client's own format.
 type MCPClient struct {
 	Name, Title string
 	Where       string
@@ -63,15 +67,15 @@ func MCPConfigFor(exe string, dev bool) MCPConfig {
 	typed := mcpEntry{Type: "stdio", Command: exe, Args: []string{"mcp"}}
 	c.Snippet = mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: entry}})
 	typedServers := mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: typed}})
-	quoted := `"` + exe + `"`
+	quoted := PSQuote(exe)
 	c.Clients = []MCPClient{
 		{Name: "claude-desktop", Title: "Claude Desktop", JSON: true, Snippet: c.Snippet,
-			Where: `Settings › Developer › Edit Config opens claude_desktop_config.json (Windows %APPDATA%\Claude\, macOS ~/Library/Application Support/Claude/, Linux ~/.config/Claude/); add the entry to its "mcpServers", then restart Claude Desktop`},
+			Where: `Settings › Developer › Edit Config opens claude_desktop_config.json (Windows %APPDATA%\Claude\, the Microsoft Store build %LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\, macOS ~/Library/Application Support/Claude/, Linux ~/.config/Claude/); add the entry to its "mcpServers", then restart Claude Desktop`},
 		{Name: "claude-code", Title: "Claude Code", JSON: true, Snippet: c.Snippet,
-			Run:   "claude mcp add --transport stdio --scope user " + MCPServerName + " -- " + quoted + " mcp",
+			Run:   "claude mcp add --transport stdio --scope user " + MCPServerName + " '--' " + quoted + " mcp",
 			Where: `or put the snippet in .mcp.json at a project's root (project scope)`},
 		{Name: "codex", Title: "Codex", Snippet: codexTOML(exe),
-			Run:   "codex mcp add " + MCPServerName + " -- " + quoted + " mcp",
+			Run:   "codex mcp add " + MCPServerName + " '--' " + quoted + " mcp",
 			Where: `or add the snippet to ~/.codex/config.toml`},
 		{Name: "cursor", Title: "Cursor", JSON: true, Snippet: typedServers,
 			Where: `~/.cursor/mcp.json for every project, or .cursor/mcp.json in one project; key "mcpServers"`},
@@ -110,18 +114,41 @@ func mcpJSON(v any) string {
 	e.SetIndent("", "  ")
 	_ = e.Encode(v)
 	// one line for the short args list, as the clients' own examples write it
-	return argsOnOneLine.ReplaceAllString(b.String(), `["mcp"]`)
+	return asciiEscape(argsOnOneLine.ReplaceAllString(b.String(), `["mcp"]`), false)
 }
+
+// asciiEscape writes every non-ASCII character of a JSON or TOML string as \uXXXX (a
+// surrogate pair above U+FFFF; in TOML, which has no surrogates, \UXXXXXXXX), so the snippet survives a console code page: PowerShell
+// decodes a piped or redirected archo with the OEM code page (936 on a Chinese system),
+// which garbles a path with a Chinese user name. Outside strings the snippets are ASCII.
+func asciiEscape(s string, toml bool) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r < 0x80:
+			b.WriteRune(r)
+		case r > 0xFFFF && toml:
+			fmt.Fprintf(&b, `\U%08x`, r)
+		case r > 0xFFFF:
+			hi, lo := utf16.EncodeRune(r)
+			fmt.Fprintf(&b, `\u%04x\u%04x`, hi, lo)
+		default:
+			fmt.Fprintf(&b, `\u%04x`, r)
+		}
+	}
+	return b.String()
+}
+
+// PSQuote is s as one PowerShell single-quoted argument, in which PowerShell expands
+// nothing (” stands for ').
+func PSQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 var argsOnOneLine = regexp.MustCompile(`\[\s*"mcp"\s*\]`)
 
-// codexTOML is Codex's table for the server. A literal string keeps Windows backslashes as
-// they are; a path with an apostrophe needs a basic string with escapes instead.
+// codexTOML is Codex's table for the server. The path is a TOML basic string (a JSON string
+// is one), with non-ASCII escaped as in the JSON snippets; a literal string cannot escape.
 func codexTOML(exe string) string {
-	s := "'" + exe + "'"
-	if strings.ContainsAny(exe, "'\n") {
-		b, _ := json.Marshal(exe) // a JSON string is a valid TOML basic string
-		s = string(b)
-	}
+	b, _ := json.Marshal(exe)
+	s := asciiEscape(string(b), true)
 	return "[mcp_servers." + MCPServerName + "]\ncommand = " + s + "\nargs = [\"mcp\"]\n"
 }

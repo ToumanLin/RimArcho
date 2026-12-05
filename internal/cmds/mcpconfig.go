@@ -65,14 +65,14 @@ func MCPConfigText(cfg app.MCPConfig, clients []app.MCPClient) string {
 	for _, cl := range clients {
 		b.WriteString("\n" + cl.Title + ":\n")
 		if cl.Run != "" {
-			b.WriteString("  run: " + cl.Run + "\n")
+			b.WriteString("  run in PowerShell: " + cl.Run + "\n")
 		}
 		b.WriteString("  " + cl.Where + "\n")
 		if len(clients) == 1 || cl.Snippet != cfg.Snippet {
 			b.WriteString(indent(cl.Snippet, "    "))
 		}
 	}
-	b.WriteString("\nRimArcho writes none of these files. To serve every tool, not only the core ones, add \"--tools\", \"all\" after \"mcp\" (14 §1).\n")
+	b.WriteString("\nRimArcho writes none of these files. To serve every tool, not only the core ones, give the server the arguments mcp --tools all instead of mcp (14 §1).\n")
 	return b.String()
 }
 

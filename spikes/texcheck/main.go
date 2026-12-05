@@ -1,3 +1,5 @@
+//go:build windows
+
 // Command texcheck measures what a static missing-texture check before launch would cost
 // (docs/research/2026-12-04_missing-texture-check-cost.md). It is a spike: not shipped,
 // not imported by product code.

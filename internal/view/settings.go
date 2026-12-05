@@ -77,6 +77,8 @@ type SettingAction struct {
 	Pending string   `json:"pending,omitempty"`
 	// URL opens a web page instead of running Argv; Note sits beside the button and Copy is
 	// what its copy icon copies (the manual RimArcho update's share and password, 17 §5.1).
+	// Copy without URL makes the button copy it and run nothing; Argv is then only what the
+	// TUI shows (the MCP client configuration, 14 §4).
 	URL  string `json:"url,omitempty"`
 	Note string `json:"note,omitempty"`
 	Copy string `json:"copy,omitempty"`
