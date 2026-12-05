@@ -92,6 +92,10 @@ type sim struct {
 	// read: files readOnce kept, readBytes their size
 	read      map[string][]byte
 	readBytes int
+	// otherXML: content.OtherXML of each instance, listed once per run (otherVersion; #34)
+	otherXML map[string][]content.Asset
+	// allocs: the operations that allocated nodes, by allocFrom (creator; built once)
+	allocs []*topOp
 }
 
 var errRuntime = errors.New("runtime exception")

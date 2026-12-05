@@ -81,7 +81,13 @@ type knowledge struct {
 	offDefName  map[string][]defLoc         // as byDefName for inactive Mods, once loaded
 	offName     map[string][]defLoc
 	inactiveSet bool
+	// owned: the enabled Mods' Def names by instance, built on similar's first call (#34)
+	owned map[string]*ownedNames
 }
+
+// ownedNames are one Mod's Def names (byDefName) and Name attributes (byName), each by
+// Def type and all together ("*"), in no particular order; a name may repeat.
+type ownedNames struct{ defName, name map[string][]string }
 
 func newKnowledge(mods []*Mod, defs map[string][]DefFact, inactive func() map[string][]DefFact) *knowledge {
 	k := &knowledge{mods: mods, byDefName: map[string][]defLoc{}, byName: map[string][]defLoc{}, byPkg: map[string][]*Mod{}, byName2: map[string][]*Mod{}, inactive: inactive}
@@ -246,10 +252,8 @@ func (s *sim) reasons(t *topOp, leaf *Op, k *knowledge, tops []*topOp) ([]string
 	if nodes := s.evalAtEnd(leaf.XPath); len(nodes) > 0 {
 		by := map[string]bool{}
 		for _, n := range nodes {
-			for _, o := range tops {
-				if n.N >= o.allocFrom && n.N < o.allocTo && o.mod.Pos > t.mod.Pos {
-					by[finding.Inst(o.mod.Instance)] = true
-				}
+			if o := s.creator(tops, n.N); o != nil && o.mod.Pos > t.mod.Pos {
+				by[finding.Inst(o.mod.Instance)] = true
 			}
 		}
 		d := "matches once later patches have run"
@@ -381,7 +385,7 @@ func (s *sim) otherVersion(m *Mod, tg target, k *knowledge, g guard, deps map[st
 		needle = []byte(`Name="` + tg.key + `"`)
 	}
 	for _, c := range cands {
-		for _, a := range content.OtherXML(c.Dir, s.folders(c), "Defs") {
+		for _, a := range s.otherDefs(c) {
 			b, err := s.readOnce(a.Path)
 			if err == nil && bytes.Contains(b, needle) {
 				return finding.Inst(c.Instance) + " " + a.Rel
@@ -452,35 +456,93 @@ func (s *sim) condWords(sk content.Skipped, k *knowledge) string {
 
 func (s *sim) folders(m *Mod) []string { return s.folderOf[m.Instance] }
 
-func similar(tg target, owners []*Mod, k *knowledge) []string {
-	inOwner := map[string]bool{}
-	for _, m := range owners {
-		inOwner[m.Instance] = true
+// creator is the top-level operation whose run allocated node n, or nil. The document only
+// grows and the operations run one after another, so their [allocFrom, allocTo) ranges do
+// not overlap: one binary search instead of a pass over every operation per node (#34).
+func (s *sim) creator(tops []*topOp, n int32) *topOp {
+	if s.allocs == nil {
+		s.allocs = make([]*topOp, 0, len(tops))
+		for _, o := range tops {
+			if o.allocTo > o.allocFrom {
+				s.allocs = append(s.allocs, o)
+			}
+		}
+		sort.Slice(s.allocs, func(i, j int) bool { return s.allocs[i].allocFrom < s.allocs[j].allocFrom })
 	}
+	i := sort.Search(len(s.allocs), func(i int) bool { return s.allocs[i].allocTo > n })
+	if i < len(s.allocs) && s.allocs[i].allocFrom <= n {
+		return s.allocs[i]
+	}
+	return nil
+}
+
+// otherDefs is content.OtherXML of the Mod's Defs, listed once per run: each failed target
+// searched the whole folder again (#34, a list of hundreds of failed targets in Mods that
+// depend on a few large frameworks).
+func (s *sim) otherDefs(m *Mod) []content.Asset {
+	if as, ok := s.otherXML[m.Instance]; ok {
+		return as
+	}
+	if s.otherXML == nil {
+		s.otherXML = map[string][]content.Asset{}
+	}
+	as := content.OtherXML(m.Dir, s.folders(m), "Defs")
+	s.otherXML[m.Instance] = as
+	return as
+}
+
+// ownedBy is the index similar reads: every enabled Mod's Def names by owner.
+func (k *knowledge) ownedBy(inst string) *ownedNames {
+	if k.owned == nil {
+		k.owned = map[string]*ownedNames{}
+		add := func(src map[string][]defLoc, pick func(*ownedNames) map[string][]string) {
+			for name, locs := range src {
+				for _, l := range locs {
+					o := k.owned[l.mod.Instance]
+					if o == nil {
+						o = &ownedNames{defName: map[string][]string{}, name: map[string][]string{}}
+						k.owned[l.mod.Instance] = o
+					}
+					m := pick(o)
+					m[l.fact.Type] = append(m[l.fact.Type], name)
+					m["*"] = append(m["*"], name)
+				}
+			}
+		}
+		add(k.byDefName, func(o *ownedNames) map[string][]string { return o.defName })
+		add(k.byName, func(o *ownedNames) map[string][]string { return o.name })
+	}
+	return k.owned[inst]
+}
+
+func similar(tg target, owners []*Mod, k *knowledge) []string {
 	type cand struct {
 		name string
 		d    int
 	}
 	var cs []cand
 	seen := map[string]bool{}
-	src := k.byDefName
-	if tg.attr {
-		src = k.byName
-	}
 	limit := max(3, len(tg.key)/3)
-	for name, locs := range src {
-		if seen[name] || abs(len(name)-len(tg.key)) > limit {
+	key := strings.ToLower(tg.key)
+	// Only the owners' names: a name any owner defines with the target's type (each once).
+	// The result is sorted by distance and name, so the order of this walk does not matter.
+	for _, m := range owners {
+		o := k.ownedBy(m.Instance)
+		if o == nil {
 			continue
 		}
-		for _, l := range locs {
-			if !inOwner[l.mod.Instance] || (tg.typ != "*" && l.fact.Type != tg.typ) {
+		src := o.defName
+		if tg.attr {
+			src = o.name
+		}
+		for _, name := range src[tg.typ] {
+			if seen[name] || abs(len(name)-len(tg.key)) > limit {
 				continue
 			}
-			if d := editDistance(strings.ToLower(name), strings.ToLower(tg.key)); d <= limit {
+			seen[name] = true
+			if d := editDistance(strings.ToLower(name), key); d <= limit {
 				cs = append(cs, cand{name, d})
-				seen[name] = true
 			}
-			break
 		}
 	}
 	sort.Slice(cs, func(i, j int) bool {
@@ -681,14 +743,9 @@ func (s *sim) parentFindings(origin map[int32]defLoc, tops []*topOp, isActive fu
 		if o, ok := origin[t]; ok {
 			f.Subjects = []string{finding.Inst(o.mod.Instance)}
 			f.Evidence = []finding.Evidence{{Source: finding.Declared, Ref: finding.Inst(o.mod.Instance), Text: fmt.Sprintf("%s:%d", o.fact.File, o.fact.Line)}}
-		} else {
-			for _, o := range tops {
-				if t >= o.allocFrom && t < o.allocTo {
-					f.Subjects = []string{finding.Inst(o.mod.Instance)}
-					f.Evidence = []finding.Evidence{{Source: finding.Inferred, Ref: finding.Inst(o.mod.Instance), Text: fmt.Sprintf("added by the patch at %s:%d", o.file, o.op.Line)}}
-					break
-				}
-			}
+		} else if o := s.creator(tops, t); o != nil {
+			f.Subjects = []string{finding.Inst(o.mod.Instance)}
+			f.Evidence = []finding.Evidence{{Source: finding.Inferred, Ref: finding.Inst(o.mod.Instance), Text: fmt.Sprintf("added by the patch at %s:%d", o.file, o.op.Line)}}
 		}
 		if len(f.Subjects) == 0 {
 			continue
