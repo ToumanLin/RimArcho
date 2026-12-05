@@ -75,6 +75,11 @@ func depLine(x view.Dep, conflict bool) string {
 		return sOK.Render(markOK) + " " + sText.Render(x.Name)
 	case view.DepDisabled:
 		return sWarnS.Render(ic.warn) + " " + sText.Render(x.Name) + sDimS.Render(T(" (not enabled)"))
+	case view.DepAvailable: // a translation pack on the Workshop (05 §5.8)
+		if x.Count > 0 {
+			return sText.Render(x.Name) + sDimS.Render("  "+Tf("%d subscribers", x.Count))
+		}
+		return sText.Render(x.Name) + sDimS.Render("  "+T("on the Workshop"))
 	}
 	if conflict {
 		return sOK.Render(markOK) + " " + sText.Render(x.Name) + sDimS.Render(T(" (not installed)"))

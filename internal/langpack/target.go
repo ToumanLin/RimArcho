@@ -28,14 +28,45 @@ func Targets(pack Mod, cands []Candidate) (targets, also []string) {
 		best = max(best, score[i])
 	}
 	byCond := best < MatchShare
+	hit := make([]bool, len(cands))
 	for i, c := range cands {
-		if score[i] >= MatchShare && (score[i] >= 1 || score[i] == best) || byCond && slices.Contains(pack.Cond, c.PackageID) {
+		hit[i] = score[i] >= MatchShare && (score[i] >= 1 || score[i] == best) || byCond && slices.Contains(pack.Cond, c.PackageID)
+	}
+	// an add-on's pack requires the add-on and its base, and names both fully ("ReGrowth 2:
+	// Aspen" and "ReGrowth 2"): the base, whose words are all in the add-on's name, is
+	// linked, not translated
+	for i := range cands {
+		for j := range cands {
+			if hit[i] && hit[j] && i != j && score[i] >= 1 && score[j] >= 1 && within(cands[i], cands[j]) {
+				hit[i] = false
+			}
+		}
+	}
+	for i, c := range cands {
+		if hit[i] {
 			targets = append(targets, c.PackageID)
 		} else {
 			also = append(also, c.PackageID)
 		}
 	}
 	return targets, also
+}
+
+// within reports whether a's first name's significant words are a strict part of b's.
+func within(a, b Candidate) bool {
+	if len(a.Names) == 0 || len(b.Names) == 0 {
+		return false
+	}
+	wa, wb := significant(a.Names[0]), significant(b.Names[0])
+	if len(wa) == 0 || len(wa) >= len(wb) {
+		return false
+	}
+	for _, w := range wa {
+		if !slices.Contains(wb, w) {
+			return false
+		}
+	}
+	return true
 }
 
 // MatchShare is the share of a target's significant words the pack's names must hold.
@@ -162,6 +193,102 @@ func stripBrackets(name string) string {
 			}
 			return r
 		}, name)
+	}
+	return b.String()
+}
+
+// SearchMatch reports whether a Workshop search result titled title may be a pack for lang
+// of the Mod named mod (the title-search fallback, study §6.1): the title names lang (a
+// Japanese title is a mismatch for Chinese and a match for Japanese, NamesLanguage), says
+// translation (a word, a native marker or the Translation tag), does not take its language
+// word from the Mod's own name, and holds the Mod's name: a name of one or two significant
+// words as one unbroken phrase of whole words ("Power++" is not every title with "power"),
+// a longer one every word as a whole word; a one-word name must be all the title says
+// besides language and translation words.
+func SearchMatch(mod, title string, tagged bool, lang string) bool {
+	if !TitleNamesPack(Without(title, mod), tagged, lang) {
+		return false
+	}
+	low := strings.ToLower(title)
+	if !tagged && !namesTranslation(title) && !containsAny(low, words[lang].sub) && !(lang != English && strongWord(title, lang)) {
+		return false
+	}
+	want := significant(mod)
+	if len(want) == 0 {
+		return false
+	}
+	have := scriptTokens(strings.ToLower(stripBrackets(title)))
+	if len(have) == 0 {
+		have = scriptTokens(low)
+	}
+	if len(want) == 1 { // one word ("Power++" is "power"): nothing else in the title
+		got := significant(scriptSplit(title))
+		return len(got) == 1 && got[0] == want[0]
+	}
+	if len(want) <= 2 {
+		for i := 0; i+len(want) <= len(have); i++ {
+			if slices.Equal(have[i:i+len(want)], want) {
+				return true
+			}
+		}
+		return false
+	}
+	for _, w := range want {
+		if !slices.Contains(have, w) {
+			return false
+		}
+	}
+	return true
+}
+
+// strongWord: the title names the language with its English name ("Russian", "Japanese"),
+// not only a code ("ru", "jp").
+func strongWord(title, lang string) bool {
+	w := words[lang]
+	if len(w.tok) == 0 {
+		return false
+	}
+	return slices.Contains(tokens(strings.ToLower(title)), w.tok[0])
+}
+
+// scriptTokens are tokens also split where Latin letters meet another script: titles glue
+// Han characters to the name ("Shuttle Dock<Han>").
+func scriptTokens(s string) []string {
+	var out []string
+	for _, t := range tokens(s) {
+		start, prev := 0, -1
+		for i, r := range t {
+			k := 0
+			if r < 0x250 {
+				k = 1
+			}
+			if prev >= 0 && k != prev {
+				out = append(out, t[start:i])
+				start = i
+			}
+			prev = k
+		}
+		out = append(out, t[start:])
+	}
+	return out
+}
+
+// scriptSplit puts a space where Latin letters meet another script.
+func scriptSplit(s string) string {
+	var b strings.Builder
+	prev := -1
+	for _, r := range s {
+		k := 0
+		if r < 0x250 {
+			k = 1
+		}
+		if prev >= 0 && k != prev && unicode.IsLetter(r) {
+			b.WriteByte(' ')
+		}
+		b.WriteRune(r)
+		if unicode.IsLetter(r) {
+			prev = k
+		}
 	}
 	return b.String()
 }

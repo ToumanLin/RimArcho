@@ -30,6 +30,9 @@ type DetailData struct {
 	Events   []*store.Event // the mod's change events, oldest first
 	Fetching bool           // the Workshop page is being fetched
 	Version  *Reason
+	// Packs are the Workshop translation packs for a Mod that lacks the language, best
+	// first (05 §5.8); read with the network when the details may fetch.
+	Packs []app.PackOffer
 }
 
 // LoadDetail reads the declaration, About.xml and the cached Workshop text; fetch allows
@@ -40,6 +43,7 @@ func LoadDetail(a *app.App, ix *app.Index, mod *store.Mod, fetch, refresh bool) 
 		d.Version, _ = VersionReason(a, st, mod)
 	}
 	d.Desc = a.Describe(ix, mod, fetch, refresh)
+	d.Packs, _ = a.PackOffers(ix, mod, fetch)
 	d.About, d.Workshop = bbcode.Parse(d.Desc.About), bbcode.Parse(d.Desc.Workshop)
 	d.Events, _ = a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{mod.ID}})
 	return d
@@ -145,6 +149,8 @@ const (
 	DepEnabled  = "enabled"
 	DepDisabled = "disabled" // installed, not enabled
 	DepMissing  = "missing"  // not installed
+	// DepAvailable: a translation pack on the Workshop, not installed (05 §5.8)
+	DepAvailable = "available"
 )
 
 // Dep is one declared dependency with its state. For is set when another enabled mod meets
@@ -156,6 +162,8 @@ type Dep struct {
 	// By: an enabled conflict that this enabled Mod makes work together (it names both in
 	// its About.xml, 05 §4.3 incompat.bridged); the row is fine, not a problem.
 	By string `json:"by,omitempty"`
+	// Count: a Workshop translation pack's subscribers (DepAvailable, 05 §5.8); 0 unknown.
+	Count int `json:"count,omitempty"`
 }
 
 // Deps: the declared dependencies (plus the current version's), each once, with their

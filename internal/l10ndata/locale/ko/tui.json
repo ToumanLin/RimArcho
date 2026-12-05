@@ -53,5 +53,6 @@
   "before the first scan, from a terminal:": "첫 스캔 전에 터미널에서:",
   "language (auto follows the system)": "언어 (auto는 시스템을 따름)",
   "no update checks and no community data": "업데이트 확인과 커뮤니티 데이터 끄기",
-  "no Archo Monitor in new lists": "새 목록에 Archo Monitor 넣지 않기"
+  "no Archo Monitor in new lists": "새 목록에 Archo Monitor 넣지 않기",
+  "%d subscribers": "구독자 %d명"
 }

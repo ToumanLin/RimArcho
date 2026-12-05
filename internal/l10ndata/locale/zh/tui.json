@@ -53,5 +53,6 @@
   "before the first scan, from a terminal:": "第一次扫描前，可在终端里设置：",
   "language (auto follows the system)": "语言（auto 跟随系统）",
   "no update checks and no community data": "不检查更新，也不下载社区数据",
-  "no Archo Monitor in new lists": "新列表不加 Archo Monitor"
+  "no Archo Monitor in new lists": "新列表不加 Archo Monitor",
+  "%d subscribers": "%d 人订阅"
 }

@@ -186,11 +186,14 @@ export function detailFrame(box, sc, o = {}) {
   // note or alias just saved or cancelled from the keyboard).
   const drawBar = (focus = "") => {
     const fa = () => (o.fieldActs ? o.fieldActs(d0 || { id: shownID }, row) : {});
-    const pages = [];
+    const pages = [], answers = [];
     let ws = "";
     for (const fl of barFields) {
       for (const a of fieldActions(fl)) {
         if (a.act === "tags" || a.act === "linked") continue;
+        // a translation pack's yes / no change the Mod's rules, not a page to open: line 2,
+        // so line 1 keeps the vote (05 §5.8)
+        if (a.act.startsWith("pack-")) { answers.push({ id: "field:" + a.act, label: a.label, write: true, run: () => runFieldAction(a, fl, fa()) }); continue; }
         // the Workshop row's web page is the Workshop's (ctrl+w); another address is named by its row
         const label = a.act === "settings" || (a.act === "url" && fl.kind !== "workshop") ? fl.label : a.label;
         const key = a.act === "folder" ? "ctrl+o" : a.act === "steam" ? "ctrl+s" : a.act === "url" && fl.kind === "workshop" ? "ctrl+w" : "";
@@ -221,7 +224,7 @@ export function detailFrame(box, sc, o = {}) {
     }
     if (ws && vote?.dataset.ws !== ws) vote = voteControl(ws);
     if (!ws) vote = null;
-    const sig = JSON.stringify([[pages, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.title, b.key])), ws]);
+    const sig = JSON.stringify([[pages, answers, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.title, b.key])), ws]);
     if (sig === barSig && !focus) return;
     barSig = sig;
     const active = globalThis.document?.activeElement;
@@ -248,7 +251,7 @@ export function detailFrame(box, sc, o = {}) {
       if (vote) links.append(vote);
       lines.push(links);
     }
-    const groups = [mine, plain].filter((g) => g.length).map((g) => group(g));
+    const groups = [answers, mine, plain].filter((g) => g.length).map((g) => group(g));
     if (danger.length) groups.push(group(danger, "md-group md-danger"));
     if (groups.length) { const doRow = el("div", "md-do"); doRow.append(...groups); lines.push(doRow); }
     P.bar.replaceChildren(...lines);

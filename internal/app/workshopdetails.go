@@ -158,6 +158,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 				Title       string `json:"title"`
 				Description string `json:"description"`
 				TimeUpdated int64  `json:"time_updated"`
+				Subs        int    `json:"subscriptions"`
 				Tags        []struct {
 					Tag string `json:"tag"`
 				} `json:"tags"`
@@ -173,7 +174,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	limited := false
 	for _, x := range r.Response.Details {
 		limited = limited || limitedResult(x.Result)
-		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Fetched: now, Result: x.Result}
+		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Fetched: now, Result: x.Result, Subs: x.Subs}
 		for _, tag := range x.Tags {
 			out[x.ID].Tags = append(out[x.ID].Tags, tag.Tag)
 		}

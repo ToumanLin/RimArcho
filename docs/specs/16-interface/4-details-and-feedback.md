@@ -32,13 +32,14 @@ size       412 MB                               ← the files the last scan read
 can do     ● nothing that combines into a risk  network  opens web pages   ← 05 §5.7; icon by level, capabilities as chips
  tags      combat   core                         ← g / #
 alias      CE                                   ← TUI field, shown when set
-languages  ChineseSimplified   English          ← Languages/ folders
+languages  Chinese (Simplified)   English      ← Languages/ folders, as their languages in the interface language (`langpack.Name`); a folder that is none of the game's keeps its name
 translates ✓ Combat Extended                   ← a pack (05 §5.8): the Mod it translates, ✓ enabled ! disabled ⨯ not installed; `translates?` for a maybe pack
-           is a translation pack   is not        ← in the action area: a maybe pack's yes/no (08 §2.1 translates, §2.2 translation:); a sure pack has not a translation pack
+           is a translation pack   is not        ← in the action area's second line (what changes the Mod), so the first keeps the vote: a maybe pack's yes/no (08 §2.1 translates, §2.2 translation:); a sure pack has not a translation pack
 also       ✓ CE Guns                            ← the other Mods it translates; the Mods it only links are not listed
            Combat Extended ships ChineseSimplified too; the pack loads after it and wins   ← muted, when the Mod has its own
            it translates…   undo your answer    ← point it at a Mod (a `translates` rule); undo removes the player's word
 translation  ✓ ships it   ! Combat Extended Chinese   ← a Mod with text: its own, its packs; or not translated
+translation  Combat Extended zh-pack  12,345 subscribers   ← no pack installed: up to three Workshop packs, best first (05 §5.8); the action area's subscribe translation pack takes the first. For English no row unless a pack is installed or on the Workshop
 needs      ✓ Harmony                            ← ✓ enabled, ! disabled, ⨯ not installed
            ⨯ Vanilla Expanded Framework (not installed)
            ! Some Library (disabled)

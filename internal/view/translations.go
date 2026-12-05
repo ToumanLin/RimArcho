@@ -61,6 +61,13 @@ func markPacks(a *app.App, b *Board) {
 	if err != nil {
 		return
 	}
+	pm := a.TranslationMap()
+	installed := map[string]bool{} // Workshop IDs, for the map's packs (05 §5.8)
+	for _, m := range st.Ix.Mods {
+		if ws := m.WorkshopID(); ws != "" {
+			installed[ws] = true
+		}
+	}
 	on := map[string]bool{} // enabled packages
 	for _, e := range st.List {
 		if m := st.Ix.ByID[e.Instance]; m != nil {
@@ -75,6 +82,9 @@ func markPacks(a *app.App, b *Board) {
 				continue
 			}
 			it.Pack, it.Lang = packMark(st, t, m.ID), langValue(st, t, m.ID, m.PackageID, on)
+			if it.Lang == "own" && t.Lang.Key == langpack.English && len(a.MapPacks(st.Ix, t, m, installed, pm)) > 0 {
+				it.Lang = "none" // a pack on the Workshop says it is not in English
+			}
 		}
 	}
 	hangUnder(st, t, b.Cols[Active])
@@ -138,6 +148,30 @@ func sharesTarget(a, b []string) bool {
 	return slices.ContainsFunc(a, func(p string) bool { return slices.Contains(b, p) })
 }
 
+// PackSubscribeIDs are the Workshop IDs of the best translation pack of each Mod refs name
+// (05 §5.8, OpPackSub), each once; the network ranks packs whose subscribers are not known.
+func PackSubscribeIDs(a *app.App, refs []string) ([]string, error) {
+	st, err := a.Loadout()
+	if err != nil {
+		return nil, err
+	}
+	var ids []string
+	for _, r := range refs {
+		m, err := st.Ix.ResolveOne(r)
+		if err != nil {
+			return nil, err
+		}
+		offers, err := a.PackOffers(st.Ix, m, true)
+		if err != nil {
+			return nil, err
+		}
+		if len(offers) > 0 && !slices.Contains(ids, offers[0].WorkshopID) {
+			ids = append(ids, offers[0].WorkshopID)
+		}
+	}
+	return ids, nil
+}
+
 // LangValueText is a lang: value in words.
 func LangValueText(v string) string {
 	return T(map[string]string{"own": "ships it", "pack": "from a translation pack", "none": "not translated"}[v])
@@ -147,7 +181,11 @@ func LangValueText(v string) string {
 // pack, the Mods it translates with their state, and the player's yes / no; for a Mod with
 // text, where the game's language comes from: its own, its packs with their state, or
 // missing.
-func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod) []Field {
+//
+// A Mod that lacks the language and has no installed pack lists the Workshop packs d found
+// (the map, or a title search), best first, with their subscribers; the subscribe
+// translation pack op subscribes to the first.
+func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) []Field {
 	t, err := a.Translations(st.Ix)
 	if err != nil {
 		return nil
@@ -156,7 +194,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod) []Field
 	if f == nil {
 		return nil
 	}
-	lang, _, _ := strings.Cut(t.Lang.Folder, " (")
+	lang := languageNames([]string{t.Lang.Folder})[0]
 	if f.Tier != langpack.None || f.Player == "no" {
 		return packFields(a, st, t, mod, f, lang)
 	}
@@ -168,7 +206,8 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod) []Field
 		return nil
 	}
 	row := Field{Kind: FieldTranslation, Label: T("translation"), Target: mod.ID}
-	if f.Own {
+	// for English every Mod is its own unless a pack says otherwise: no row saying so
+	if f.Own && t.Lang.Key != langpack.English {
 		row.Items = []Dep{{Name: T("ships it"), State: DepEnabled}}
 	}
 	for _, id := range t.PacksFor(mod.PackageID) {
@@ -176,11 +215,25 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod) []Field
 			row.Items = append(row.Items, Dep{Name: pm.DisplayName(), State: depState(st, pm)})
 		}
 	}
+	if len(row.Items) == 0 && d != nil {
+		for i, o := range d.Packs {
+			if i == maxOffers {
+				break
+			}
+			row.Items = append(row.Items, Dep{Name: o.Title, State: DepAvailable, Count: o.Subs})
+		}
+	}
 	if len(row.Items) == 0 {
+		if f.Own { // English: no pack on the Workshop says otherwise
+			return nil
+		}
 		row.Value = T("not translated")
 	}
 	return []Field{row}
 }
+
+// maxOffers is how many Workshop packs the details list.
+const maxOffers = 3
 
 // looksLikePack: a Mod with only language folders (its category says translation) that the
 // rules did not match to any Mod, so the player may point it at one.

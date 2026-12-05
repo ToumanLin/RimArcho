@@ -59,6 +59,7 @@ type workshopCache struct {
 	TimeUpdated int64    `json:"time_updated"`
 	Fetched     int64    `json:"fetched"`
 	Result      int      `json:"result"`
+	Subs        int      `json:"subs,omitempty"` // current subscribers (ranks translation packs, 05 §5.8)
 }
 
 func (a *App) httpClient() *http.Client {

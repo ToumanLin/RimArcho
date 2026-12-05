@@ -141,6 +141,9 @@ type LibInstance struct {
 	// Lang is its lang: value (05 §5.8, 16 §3.7): the game's language its own, from an
 	// installed translation pack, or none; "" for a pack or a Mod with nothing to translate.
 	Lang string
+	// PackOffer: the translation map knows a Workshop pack for it that is not installed
+	// (05 §5.8): the subscribe translation pack op.
+	PackOffer bool
 }
 
 // Missing reports a subscribed item with no folder.
