@@ -66,6 +66,8 @@
   "%s is enabled twice": "%s이(가) 두 번 활성화됨",
   "%s uses game code that is not there": "%s이(가) 게임에 없는 코드를 사용합니다",
   "see what is missing": "무엇이 없는지 보기",
+  "%s needs a newer library than the one %s loads first": "%s에는 %s이(가) 먼저 불러오는 것보다 새 라이브러리가 필요합니다",
+  "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "%s에 새 버전이 있습니다. 그것을 먼저 불러오거나 %s을(를) 업데이트하면 보통 해결됩니다.",
   "its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it.": "DLL이 다른 버전용으로 빌드되었습니다. 그 코드가 실행되면 게임에서 오류가 납니다. 대개 모드 업데이트로 해결됩니다.",
   "%s is enabled, but the game cannot load it": "%s이(가) 활성화되어 있지만 게임이 불러올 수 없음",
   "%s is hidden and no longer subscribed; its folder is left over": "%s은(는) 숨겨져 있고 더 이상 구독하지 않음. 폴더만 남아 있음",

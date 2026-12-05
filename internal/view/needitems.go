@@ -266,6 +266,8 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s uses game code that is not there", nm(x)),
 			Actions: []Action{disable(st, x, T("disable it")), viewAction(T("see what is missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
 			Title: Tf("%s uses game code that is not there", nm(x)), Why: T("its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it."), Evidence: ev})
+	case "dll.api-order":
+		b.apiOrder(c)
 	case "mod.unloadable":
 		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s is enabled, but the game cannot load it", nm(x)), Actions: []Action{disable(st, x, T("disable it"))}, Counted: true, Mods: ids, Status: s,
 			Title: Tf("the game cannot load %s", nm(x)), Why: T("it is enabled, but the game skips it; disabling it changes nothing in play"), Evidence: ev})
@@ -317,6 +319,31 @@ func (b *itemBuilder) item(c problemCtx) {
 }
 
 // orderViolated keeps an order constraint for the folded order item, or the weak one.
+// apiOrder: x's DLL needs a newer copy of a library than the one y (an older copy) gives,
+// because y loads first; the copy of the last subject has it (05 §4.3 dll.api-order). The
+// fix is the order or an update of y, never disabling x.
+func (b *itemBuilder) apiOrder(c problemCtx) {
+	// subjects: the Mod, the Mod whose copy wins (left out when it is the Mod itself), the Mod
+	// with the newer copy
+	st, p, x, nm := b.st, c.p, c.x, b.nm
+	y, newer := x, c.y
+	if len(c.subj) > 2 {
+		y, newer = c.y, c.subj[2]
+	}
+	if newer == "" {
+		newer = y
+	}
+	acts := []Action{}
+	if newer != y {
+		acts = append(acts, Action{Kind: ActMove, Key: "m", Label: Tf("move %s after %s", nm(y), nm(newer)), Refs: []string{TokRef(st, y)}, After: TokRef(st, newer), Undo: true})
+	}
+	acts = append(acts, viewAction(T("see what is missing"), "problems", "show", p.Ref))
+	b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s needs a newer library than the one %s loads first", nm(x), nm(y)),
+		Actions: acts, Counted: true, Mods: c.ids, Status: c.s,
+		Title: Tf("%s needs a newer library than the one %s loads first", nm(x), nm(y)),
+		Why:   Tf("%s has the newer copy. Loading it first, or an update of %s, usually fixes it.", nm(newer), nm(y)), Evidence: c.ev})
+}
+
 func (b *itemBuilder) orderViolated(c problemCtx) {
 	st, p, x, y, nm := b.st, c.p, c.x, c.y, b.nm
 	if p.Severity == finding.Info {

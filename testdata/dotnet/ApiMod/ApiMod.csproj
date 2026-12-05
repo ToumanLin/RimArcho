@@ -4,6 +4,7 @@
     <Reference Include="Assembly-CSharp"><HintPath>$(OldDir)/Assembly-CSharp.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Facade"><HintPath>$(OldDir)/Facade.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="LibMod"><HintPath>$(OldDir)/LibMod.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="BaseLib"><HintPath>$(OldDir)/BaseLib.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="SoftDep"><HintPath>$(OldDir)/SoftDep.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
 </Project>

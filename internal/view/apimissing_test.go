@@ -103,3 +103,85 @@ func TestAPIMissingItem(t *testing.T) {
 		t.Fatalf("after the DLL changed: %+v", got)
 	}
 }
+
+// An older copy of a library another Mod loads first (here under another file name) hides
+// the newer copy a Mod needs: the item names the Mod whose copy wins and offers to load it
+// after the Mod with the newer copy, not to disable the Mod that needs it; after the move
+// it is gone (05 §4.3 dll.api-order).
+func TestAPIOrderItem(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	bin := filepath.Join(testkit.DotnetBin(), "api")
+	read := func(p ...string) string {
+		b, err := os.ReadFile(filepath.Join(append([]string{bin}, p...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	managed := filepath.Join(e.Game, "RimWorldWin64_Data", "Managed")
+	e.WriteFile(filepath.Join(managed, "Assembly-CSharp.dll"), read("old", "Assembly-CSharp.dll"))
+	e.WriteFile(filepath.Join(managed, "Facade.dll"), read("old", "Facade.dll"))
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Early"), testkit.Mod{PackageID: "tester.early", Name: "Early", Author: "Tester",
+		Files: map[string]string{"Assemblies/Renamed.dll": read("new", "LibMod.dll")}})
+	e.WriteMod(filepath.Join(mods, "Lib"), testkit.Mod{PackageID: "tester.lib", Name: "Lib", Author: "Tester",
+		Files: map[string]string{"Assemblies/LibMod.dll": read("old", "LibMod.dll")}})
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old Mod", Author: "Tester",
+		Files: map[string]string{"Assemblies/ApiMod.dll": read("mod", "ApiMod.dll")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.early", "tester.lib", "tester.old")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	needs := func(code string) []view.Need {
+		t.Helper()
+		ps, err := e.App.Problems(false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []view.Need
+		for _, it := range checkedNeeds(t, e.App, ps.State, ps).Items {
+			if it.Kind == code {
+				out = append(out, it)
+			}
+		}
+		return out
+	}
+	if got := needs("dll.api-missing"); len(got) != 0 {
+		t.Fatalf("blamed as missing game code: %+v", got)
+	}
+	items := needs("dll.api-order")
+	if len(items) != 1 || !items[0].Counted || items[0].Title != "Old Mod needs a newer library than the one Early loads first" {
+		t.Fatalf("items %+v", items)
+	}
+	var move, ignore *view.Action
+	for i, a := range items[0].Actions {
+		switch a.Kind {
+		case view.ActMove:
+			move = &items[0].Actions[i]
+		case view.ActIgnore:
+			ignore = &items[0].Actions[i]
+		case view.ActDisable:
+			t.Fatalf("offers to disable: %+v", a)
+		}
+	}
+	if move == nil || move.Label != "move Early after Lib" || ignore == nil || ignore.Confirm != "" {
+		t.Fatalf("actions %+v", items[0].Actions)
+	}
+	show := e.MustRun("problems", "show", ignore.Refs[0])
+	if !strings.Contains(show, "Lib.Api::Call() is not in the LibMod of") {
+		t.Fatalf("details:\n%s", show)
+	}
+	if _, err := view.Do(e.App, *move, 0); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := needs("dll.api-order"); len(got) != 0 {
+		t.Fatalf("after the move: %+v", got)
+	}
+}

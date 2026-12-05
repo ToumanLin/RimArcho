@@ -25,7 +25,7 @@ import (
 // not enabled) are left out: the Mod guards them, or the dependency check already says so.
 
 // APICacheVersion is part of every key: it changes when the result of one DLL changes.
-const APICacheVersion = 1
+const APICacheVersion = 3
 
 // APICache keeps one DLL's result between checks; nil computes every DLL.
 type APICache interface {
@@ -40,6 +40,11 @@ type APIDLL struct {
 	File     string // relative to the Mod root
 	Path     string
 	Sum      string // SHA-256 of the file; "" computes it
+	// NoCheck: a provider only, not checked itself (a harmony.DefaultSkip library: 0Harmony,
+	// HugsLib or 0MultiplayerAPI copies, System.*, Newtonsoft …)
+	NoCheck bool
+	// Name is the assembly name (CheckAPI reads it; the file name when the DLL has none)
+	Name string
 }
 
 // APIMissing is one reference that binds nowhere.
@@ -52,6 +57,9 @@ type APIMissing struct {
 	Area  string   // game (Assembly-CSharp*), unity, system, mod (another Mod's assembly), other
 	From  string   // the Instance whose assembly it names ("" for the game)
 	Users []string `json:",omitempty"` // methods using it, up to 3 (members only)
+	// Newer: a later copy of the same assembly (another Mod's, by Instance) has it; the copy
+	// From loads first, so the load order, not the Mod, is the cause
+	Newer string `json:",omitempty"`
 }
 
 // APIResult is the check of one DLL.
@@ -149,8 +157,7 @@ type APIInput struct {
 	Managed string // the game's Managed folder (env.ManagedDir)
 	// Runtime: nil reads it from Managed (ReadAPIRuntime)
 	Runtime *APIRuntime
-	DLLs    []APIDLL // in load order; the first DLL of a file name is the one the game loads
-	Skip    func(d APIDLL) bool
+	DLLs    []APIDLL // in load order; the first DLL of an assembly name is the one the game loads
 	Cache   APICache
 	Workers int
 	// Trace, if set, hears how each reference of a DLL checked now was bound (diagnostics)
@@ -176,7 +183,10 @@ type apiWorld struct {
 	mu      sync.Mutex
 	game    map[string]string // lowercase assembly (file) name → path
 	gameFP  string
-	mods    map[string]*APIDLL // lowercase name → the DLL the game loads under it
+	mods    map[string]*APIDLL          // lowercase name → the DLL the game loads under it
+	copies  map[string][]*APIDLL        // lowercase name → every Mod copy, in load order
+	copyDep map[string]string           // lowercase name → dep of its copies
+	other   map[string]*dotnet.Assembly // later copies opened, by path
 	open    map[string]*dotnet.Assembly
 	failed  map[string]bool
 	types   map[string]*dotnet.APIType // name|type
@@ -185,8 +195,8 @@ type apiWorld struct {
 	rt      APIRuntime
 }
 
-func newAPIWorld(managed string, rt APIRuntime, loaded []*APIDLL) *apiWorld {
-	w := &apiWorld{game: map[string]string{}, mods: map[string]*APIDLL{}, open: map[string]*dotnet.Assembly{},
+func newAPIWorld(managed string, rt APIRuntime, all []*APIDLL) *apiWorld {
+	w := &apiWorld{game: map[string]string{}, mods: map[string]*APIDLL{}, copies: map[string][]*APIDLL{}, other: map[string]*dotnet.Assembly{}, open: map[string]*dotnet.Assembly{},
 		failed: map[string]bool{}, types: map[string]*dotnet.APIType{}, notType: map[string]bool{}, rt: rt}
 	var fp []string
 	if ents, err := os.ReadDir(managed); err == nil {
@@ -205,14 +215,29 @@ func newAPIWorld(managed string, rt APIRuntime, loaded []*APIDLL) *apiWorld {
 	fp = append(fp, rt.Text)
 	sum := sha256.Sum256([]byte(strings.Join(fp, "\n")))
 	w.gameFP = hex.EncodeToString(sum[:12])
-	for _, d := range loaded {
-		n := strings.ToLower(rt.redirect(asmName(d.File)))
+	for _, d := range all {
+		n := strings.ToLower(rt.redirect(d.Name))
 		if _, ok := w.game[n]; ok {
 			continue // the game's own copy is loaded first
 		}
 		if w.mods[n] == nil {
 			w.mods[n] = d
 		}
+		w.copies[n] = append(w.copies[n], d)
+	}
+	w.copyDep = map[string]string{}
+	for n, cs := range w.copies {
+		if len(cs) == 1 {
+			w.copyDep[n] = cs[0].Sum
+			continue
+		}
+		sums := make([]string, len(cs))
+		for i, d := range cs {
+			sums[i] = d.Sum
+		}
+		// the winner first; any copy's change counts (dll.api-order)
+		h := sha256.Sum256([]byte(strings.Join(sums, ",")))
+		w.copyDep[n] = "c" + hex.EncodeToString(h[:12])
 	}
 	return w
 }
@@ -228,8 +253,8 @@ func (w *apiWorld) dep(name string) string {
 	if _, ok := w.game[n]; ok {
 		return "g"
 	}
-	if d := w.mods[n]; d != nil {
-		return d.Sum
+	if d, ok := w.copyDep[n]; ok {
+		return d
 	}
 	return "-"
 }
@@ -268,13 +293,18 @@ func (w *apiWorld) has(name string) bool {
 // typeIn finds type name as bound from assembly scope, following forwarders; the assembly
 // name it is defined in. ok false: scope is there and neither defines nor forwards it;
 // known false: scope is not loaded.
-func (w *apiWorld) typeIn(scope, name string) (t *dotnet.APIType, in string, known, ok bool) {
-	return w.typeInLax(scope, name, w.rt.LaxTypes)
+func (w *apiWorld) typeIn(scope, name string, deps map[string]string) (t *dotnet.APIType, in string, known, ok bool) {
+	return w.typeInLax(scope, name, w.rt.LaxTypes, deps)
 }
 
-func (w *apiWorld) typeInLax(scope, name string, lax bool) (t *dotnet.APIType, in string, known, ok bool) {
+// typeInLax records in deps (when not nil) what every assembly it visits binds to: the
+// result is valid while they do not change.
+func (w *apiWorld) typeInLax(scope, name string, lax bool, deps map[string]string) (t *dotnet.APIType, in string, known, ok bool) {
 	for d := 0; d < 6; d++ {
 		scope = w.rt.redirect(scope)
+		if deps != nil {
+			deps[strings.ToLower(scope)] = w.dep(scope)
+		}
 		a := w.assembly(scope)
 		if a == nil {
 			return nil, scope, d > 0, false
@@ -299,7 +329,7 @@ func (w *apiWorld) typeInLax(scope, name string, lax bool) (t *dotnet.APIType, i
 			if lax && d == 0 {
 				for _, core := range []string{"System.Private.CoreLib", "mscorlib"} {
 					if !strings.EqualFold(scope, core) && w.has(core) {
-						if t, in, _, ok := w.typeInLax(core, name, false); ok {
+						if t, in, _, ok := w.typeInLax(core, name, false, deps); ok {
 							return t, in, true, true
 						}
 					}
@@ -315,7 +345,7 @@ func (w *apiWorld) typeInLax(scope, name string, lax bool) (t *dotnet.APIType, i
 // member looks for key in t and its base types, as Mono does for a MemberRef. ok when found
 // or when a base cannot be read (unknown is not missing); sameName: a member of that name
 // was seen.
-func (w *apiWorld) member(scope string, t *dotnet.APIType, kind byte, name, sig string) (ok, sameName bool, how string) {
+func (w *apiWorld) member(scope string, t *dotnet.APIType, kind byte, name, sig string, deps map[string]string) (ok, sameName bool, how string) {
 	key := dotnet.APIKey(kind, name, sig)
 	lax := ""
 	if w.rt.LaxSignatures {
@@ -345,7 +375,7 @@ func (w *apiWorld) member(scope string, t *dotnet.APIType, kind byte, name, sig 
 		if t.BaseScope != "" {
 			bs = t.BaseScope
 		}
-		bt, in, _, found := w.typeIn(bs, t.Base)
+		bt, in, _, found := w.typeIn(bs, t.Base, deps)
 		if !found {
 			// a root type outside the folders read (System.Object …) holds only its own few
 			// members; any other base that cannot be read may hold anything
@@ -381,7 +411,8 @@ func apiArea(name string, mod bool) string {
 	return "other"
 }
 
-// check binds one DLL's references; it returns what each named assembly bound to.
+// check binds one DLL's references; it returns what each assembly it visited bound to.
+// The world is locked per reference, so that other DLLs' checks go on between them.
 func (w *apiWorld) check(a *dotnet.Assembly, r *APIResult) map[string]string {
 	trace := func(dotnet.APIRef, string) {}
 	if w.trace != nil {
@@ -393,58 +424,17 @@ func (w *apiWorld) check(a *dotnet.Assembly, r *APIResult) map[string]string {
 	noAsm := map[string]bool{}
 	rows := map[uint32]bool{}
 	var memberRows []uint32 // MemberRef row of each member item, by its index in r.Missing
-	w.mu.Lock()
 	for _, ref := range refs {
-		scope := ref.Scope
-		deps[strings.ToLower(scope)] = w.dep(scope)
-		if !w.has(scope) {
-			noAsm[scope] = true
-			trace(ref, "no assembly")
-			continue
-		}
-		t, in, known, ok := w.typeIn(scope, ref.Owner)
-		if !ok && !known {
-			noAsm[in] = true // forwarded to an assembly nothing loads
-			trace(ref, "forwarded to no assembly: "+in)
-			continue
-		}
-		deps[strings.ToLower(in)] = w.dep(in)
-		mod := w.mods[strings.ToLower(in)]
-		m := APIMissing{Ref: ref.Text, Scope: in, Area: apiArea(in, mod != nil)}
-		if mod != nil {
-			m.From = mod.Instance
-		}
-		if !ok {
-			// a member of a missing type is said by the type's own TypeRef
-			trace(ref, "missing type in "+in)
-			if ref.Kind == 'T' {
-				m.Kind = "type"
-				r.Missing = append(r.Missing, m)
-				memberRows = append(memberRows, 0)
+		m, row, how := w.bindLocked(ref, deps, noAsm)
+		trace(ref, how)
+		if m != nil {
+			if row != 0 {
+				rows[row] = true
 			}
-			continue
+			r.Missing = append(r.Missing, *m)
+			memberRows = append(memberRows, row)
 		}
-		if ref.Kind == 'T' || ref.Sig == "?" {
-			if ref.Sig == "?" {
-				trace(ref, "signature not decoded")
-			}
-			continue
-		}
-		found, same, how := w.member(in, t, ref.Kind, ref.Name, ref.Sig)
-		if found {
-			trace(ref, how)
-			continue
-		}
-		trace(ref, "missing member in "+in+" "+how)
-		m.Kind = "member"
-		if same {
-			m.Kind = "signature"
-		}
-		rows[ref.Row] = true
-		r.Missing = append(r.Missing, m)
-		memberRows = append(memberRows, ref.Row)
 	}
-	w.mu.Unlock()
 	if len(rows) > 0 {
 		by := a.RefUsers(0x0A, rows, 3)
 		for i, row := range memberRows {
@@ -459,6 +449,85 @@ func (w *apiWorld) check(a *dotnet.Assembly, r *APIResult) map[string]string {
 	sort.Strings(r.NoAssembly)
 	sort.Slice(r.Missing, func(i, j int) bool { return r.Missing[i].Ref < r.Missing[j].Ref })
 	return deps
+}
+
+func (w *apiWorld) bindLocked(ref dotnet.APIRef, deps map[string]string, noAsm map[string]bool) (*APIMissing, uint32, string) {
+	w.mu.Lock()
+	defer w.mu.Unlock() // also when a malformed DLL panics (checkOne recovers)
+	return w.bind(ref, deps, noAsm)
+}
+
+// bind binds one reference (w.mu held): the item when it binds nowhere, with its MemberRef
+// row for a member, and how it went (Trace).
+func (w *apiWorld) bind(ref dotnet.APIRef, deps map[string]string, noAsm map[string]bool) (*APIMissing, uint32, string) {
+	scope := ref.Scope
+	deps[strings.ToLower(w.rt.redirect(scope))] = w.dep(scope)
+	if !w.has(scope) {
+		noAsm[scope] = true
+		return nil, 0, "no assembly"
+	}
+	t, in, known, ok := w.typeIn(scope, ref.Owner, deps)
+	if !ok && !known {
+		noAsm[in] = true // forwarded to an assembly nothing loads
+		return nil, 0, "forwarded to no assembly: " + in
+	}
+	mod := w.mods[strings.ToLower(in)]
+	m := &APIMissing{Ref: ref.Text, Scope: in, Area: apiArea(in, mod != nil)}
+	if mod != nil {
+		m.From = mod.Instance
+	}
+	if !ok {
+		// a member of a missing type is said by the type's own TypeRef
+		if ref.Kind != 'T' {
+			return nil, 0, "missing type in " + in
+		}
+		m.Kind, m.Ref = "type", ref.Owner
+		m.Newer = w.laterCopyHas(in, ref, deps)
+		return m, 0, "missing type in " + in
+	}
+	if ref.Kind == 'T' {
+		return nil, 0, "bound"
+	}
+	if ref.Sig == "?" {
+		return nil, 0, "signature not decoded"
+	}
+	found, same, how := w.member(in, t, ref.Kind, ref.Name, ref.Sig, deps)
+	if found {
+		return nil, 0, how
+	}
+	m.Kind = "member"
+	if same {
+		m.Kind = "signature"
+	}
+	m.Newer = w.laterCopyHas(in, ref, deps)
+	return m, ref.Row, "missing member in " + in + " " + how
+}
+
+// laterCopyHas names the Mod whose later copy of assembly name has what ref needs, when the
+// copy that loads first does not (w.mu held): the load order is the cause (dll.api-order).
+func (w *apiWorld) laterCopyHas(name string, ref dotnet.APIRef, deps map[string]string) string {
+	cs := w.copies[strings.ToLower(name)]
+	for _, c := range cs[min(1, len(cs)):] {
+		a := w.other[c.Path]
+		if a == nil {
+			x, err := dotnet.Open(c.Path)
+			if err != nil {
+				continue
+			}
+			w.other[c.Path], a = x, x
+		}
+		t := a.APIType(ref.Owner)
+		if t == nil {
+			continue
+		}
+		if ref.Kind == 'T' {
+			return c.Instance
+		}
+		if ok, _, _ := w.member(name, t, ref.Kind, ref.Name, ref.Sig, deps); ok {
+			return c.Instance
+		}
+	}
+	return ""
 }
 
 // apiKey names a DLL's cached result for this game build.
@@ -492,6 +561,9 @@ func CheckAPI(in APIInput) ([]*APIResult, APIStats) {
 						d.Sum = hex.EncodeToString(s[:])
 					}
 				}
+				if d.Name == "" {
+					d.Name = apiAssemblyName(d, in.Cache)
+				}
 				ds[i] = &d
 			}
 		}()
@@ -504,9 +576,9 @@ func CheckAPI(in APIInput) ([]*APIResult, APIStats) {
 	seen := map[string]bool{}
 	var loaded []*APIDLL
 	for _, d := range ds {
-		n := asmName(d.File)
+		n := strings.ToLower(d.Name)
 		if seen[n] {
-			continue
+			continue // a later copy of a name: the game keeps the first
 		}
 		seen[n] = true
 		loaded = append(loaded, d)
@@ -517,16 +589,16 @@ func CheckAPI(in APIInput) ([]*APIResult, APIStats) {
 		r := ReadAPIRuntime(in.Managed)
 		rt = &r
 	}
-	w := newAPIWorld(in.Managed, *rt, loaded)
+	w := newAPIWorld(in.Managed, *rt, ds)
 	w.trace = in.Trace
 	var todo []*APIDLL
 	for _, d := range loaded {
-		if in.Skip != nil && in.Skip(*d) {
+		if d.NoCheck {
 			continue
 		}
 		// a DLL whose name the runtime binds to another assembly is replaced by it
 		// (0PrepatcherAPI → RimWorldWaylith.PrepatcherCompat in 1.7)
-		n := asmName(d.File)
+		n := strings.ToLower(d.Name)
 		if !strings.EqualFold(rt.redirect(n), n) {
 			continue
 		}
@@ -568,8 +640,36 @@ func CheckAPI(in APIInput) ([]*APIResult, APIStats) {
 	return out, st
 }
 
-func (w *apiWorld) checkOne(d *APIDLL, cache APICache) *APIResult {
+// apiAssemblyName is the assembly name of a DLL, as the game matches copies: from the cache
+// by content, else read; the file name when it has none (not a .NET assembly).
+func apiAssemblyName(d APIDLL, cache APICache) string {
+	key := "name-" + d.Sum
+	if cache != nil && d.Sum != "" {
+		if b, ok := cache.Get(key); ok && len(b) > 0 {
+			return string(b)
+		}
+	}
+	n := ""
+	if a, err := dotnet.Open(d.Path); err == nil {
+		n = a.AssemblyName()
+	}
+	if n == "" {
+		return asmName(d.File)
+	}
+	if cache != nil && d.Sum != "" {
+		cache.Put(key, []byte(n))
+	}
+	return n
+}
+
+func (w *apiWorld) checkOne(d *APIDLL, cache APICache) (r *APIResult) {
 	t0 := time.Now()
+	defer func() {
+		// a malformed DLL must not end the check (05 §5.3): it is an error of that DLL
+		if p := recover(); p != nil {
+			r = &APIResult{Instance: d.Instance, Pkg: d.Pkg, File: d.File, Err: fmt.Sprint("cannot read: ", p), Dur: time.Since(t0)}
+		}
+	}()
 	key := apiKey(d.Sum, w.gameFP)
 	if cache != nil && d.Sum != "" {
 		if b, ok := cache.Get(key); ok {
@@ -593,7 +693,7 @@ func (w *apiWorld) checkOne(d *APIDLL, cache APICache) *APIResult {
 			}
 		}
 	}
-	r := &APIResult{Instance: d.Instance, Pkg: d.Pkg, File: d.File}
+	r = &APIResult{Instance: d.Instance, Pkg: d.Pkg, File: d.File}
 	a, err := dotnet.Open(d.Path)
 	if err != nil {
 		r.Err = err.Error()

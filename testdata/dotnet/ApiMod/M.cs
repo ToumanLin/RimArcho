@@ -20,6 +20,7 @@ namespace ApiMod
             Fwd.Value();                 // forwarded from Facade to Assembly-CSharp: binds
             Lib.Api.Keep();              // another Mod: still there
             Lib.Api.Call();              // another Mod: removed
+            new Lib.Derived().Hello();   // another Mod: moved to a base class in a third Mod
         }
 
         public static void Optional()

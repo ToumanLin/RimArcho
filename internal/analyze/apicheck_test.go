@@ -10,7 +10,8 @@ import (
 )
 
 // apiFixture lays out testdata/dotnet/bin/api (build-api.ps1): a game Managed folder of
-// version v (old or new) and the Mods ApiMod and LibMod (LibMod's DLL of version v).
+// version v (old or new) and the Mods BaseLib, LibMod (its DLL of version v; its Derived
+// derives from BaseLib's Base) and ApiMod, in that load order.
 func apiFixture(t *testing.T, v string) APIInput {
 	t.Helper()
 	src := filepath.Join("..", "..", "testdata", "dotnet", "bin", "api")
@@ -29,9 +30,11 @@ func apiFixture(t *testing.T, v string) APIInput {
 	}
 	cp(v+"/Assembly-CSharp.dll", "game/Managed/Assembly-CSharp.dll")
 	cp(v+"/Facade.dll", "game/Managed/Facade.dll")
+	base := cp("base/BaseLib.dll", "mods/base/Assemblies/BaseLib.dll")
 	lib := cp(v+"/LibMod.dll", "mods/lib/Assemblies/LibMod.dll")
 	mod := cp("mod/ApiMod.dll", "mods/mod/Assemblies/ApiMod.dll")
 	return APIInput{Managed: filepath.Join(dir, "game", "Managed"), DLLs: []APIDLL{
+		{Instance: "#base", Pkg: "a.base", File: "Assemblies/BaseLib.dll", Path: base},
 		{Instance: "#lib", Pkg: "a.lib", File: "Assemblies/LibMod.dll", Path: lib},
 		{Instance: "#mod", Pkg: "a.mod", File: "Assemblies/ApiMod.dll", Path: mod},
 	}}
@@ -76,7 +79,7 @@ func TestCheckAPI(t *testing.T) {
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Fatalf("new game:\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
 	}
-	if st.Checked != 2 || st.Flagged != 1 {
+	if st.Checked != 3 || st.Flagged != 1 {
 		t.Fatalf("stats %+v", st)
 	}
 	for _, r := range rs {
@@ -121,14 +124,14 @@ func TestCheckAPICache(t *testing.T) {
 	in.Cache = &mapAPICache{m: map[string][]byte{}}
 	first, _ := CheckAPI(in)
 	again, st := CheckAPI(in)
-	if st.Cached != 2 || strings.Join(apiMissing(first, "#mod"), "|") != strings.Join(apiMissing(again, "#mod"), "|") {
+	if st.Cached != 3 || strings.Join(apiMissing(first, "#mod"), "|") != strings.Join(apiMissing(again, "#mod"), "|") {
 		t.Fatalf("cached %+v: %v vs %v", st, apiMissing(first, "#mod"), apiMissing(again, "#mod"))
 	}
 	old := apiFixture(t, "old")
-	b, _ := os.ReadFile(old.DLLs[0].Path)
-	os.WriteFile(in.DLLs[0].Path, b, 0o644)
+	b, _ := os.ReadFile(old.DLLs[1].Path)
+	os.WriteFile(in.DLLs[1].Path, b, 0o644)
 	rs, st := CheckAPI(in)
-	if st.Cached != 0 {
+	if st.Cached != 1 { // BaseLib uses neither
 		t.Fatalf("a changed LibMod: %+v", st)
 	}
 	for _, m := range apiMissing(rs, "#mod") {
@@ -168,5 +171,78 @@ func TestCheckAPIRuntime(t *testing.T) {
 	rs, _ = CheckAPI(in)
 	if got := apiMissing(rs, "#mod"); len(got) != 7 {
 		t.Fatalf("exact runtime: %v", got)
+	}
+}
+
+// TestCheckAPIBaseDeps: Lib.Derived::Hello() moved to Derived's base class in another Mod
+// (BaseLib); a cached result that bound through that base is checked again when BaseLib
+// changes, and BaseLib without Hello() makes it missing.
+func TestCheckAPIBaseDeps(t *testing.T) {
+	in := apiFixture(t, "new")
+	in.Cache = &mapAPICache{m: map[string][]byte{}}
+	rs, _ := CheckAPI(in)
+	for _, m := range apiMissing(rs, "#mod") {
+		if strings.Contains(m, "Hello") {
+			t.Fatalf("bound through the base: %s", m)
+		}
+	}
+	nohello, err := os.ReadFile(filepath.Join("..", "..", "testdata", "dotnet", "bin", "api", "base-nohello", "BaseLib.dll"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(in.DLLs[0].Path, nohello, 0o644)
+	rs, st := CheckAPI(in)
+	if st.Cached != 0 {
+		t.Fatalf("BaseLib changed, still cached: %+v", st)
+	}
+	if !strings.Contains(strings.Join(apiMissing(rs, "#mod"), "|"), "mod Lib.Derived::Hello()") {
+		t.Fatalf("Hello is gone from the base: %v", apiMissing(rs, "#mod"))
+	}
+}
+
+// TestCheckAPIOrder: copies are matched by assembly name, not file name; a known library
+// that is not checked (NoCheck) still provides, and its copy wins when it loads first. An
+// older LibMod (under another file name, not checked) loading before the one ApiMod needs
+// leaves Lib.Api::Call missing, from the first copy, with Newer naming the Mod whose copy
+// has it; loaded the other way round, nothing is missing.
+func TestCheckAPIOrder(t *testing.T) {
+	in := apiFixture(t, "old") // the game is fine for ApiMod; LibMod old has Call()
+	newer := apiFixture(t, "new")
+	early := filepath.Join(filepath.Dir(newer.DLLs[1].Path), "Renamed.dll")
+	if err := os.Rename(newer.DLLs[1].Path, early); err != nil {
+		t.Fatal(err)
+	}
+	first := APIDLL{Instance: "#early", Pkg: "a.early", File: "Assemblies/Renamed.dll", Path: early, NoCheck: true}
+	in.DLLs = append([]APIDLL{first}, in.DLLs...)
+	rs, st := CheckAPI(in)
+	var hit *APIMissing
+	for _, r := range rs {
+		if r.Instance == "#early" {
+			t.Fatalf("a NoCheck DLL was checked")
+		}
+		for i, m := range r.Missing {
+			if r.Instance == "#mod" && m.Ref == "Lib.Api::Call()" {
+				hit = &r.Missing[i]
+			}
+		}
+	}
+	if hit == nil || hit.From != "#early" || hit.Newer != "#lib" || hit.Area != "mod" {
+		t.Fatalf("order case: %+v (%v)", hit, apiMissing(rs, "#mod"))
+	}
+	if st.DLLs != 3 { // BaseLib, the first LibMod, ApiMod: #lib's copy is not loaded
+		t.Fatalf("stats %+v", st)
+	}
+	fs := apiFindings([]*Mod{{Instance: "#early"}, {Instance: "#base"}, {Instance: "#lib"}, {Instance: "#mod"}}, rs, "1.6")
+	if len(fs) != 1 || fs[0].Code != "dll.api-order" || strings.Join(fs[0].Subjects, ",") != "@{#mod},@{#early},@{#lib}" || fs[0].Confidence != "likely" {
+		t.Fatalf("findings %+v", fs)
+	}
+	if fs := apiFindings(nil, rs, "1.7"); fs[0].Confidence != "possible" {
+		t.Fatalf("1.7: %s", fs[0].Confidence)
+	}
+	// the newer copy first: nothing missing
+	in.DLLs[0], in.DLLs[2] = in.DLLs[2], in.DLLs[0]
+	rs, _ = CheckAPI(in)
+	if got := apiMissing(rs, "#mod"); len(got) != 0 {
+		t.Fatalf("newer copy first: %v", got)
 	}
 }

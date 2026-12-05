@@ -173,14 +173,13 @@ func main() {
 	for _, m := range ms {
 		byInst[m.Dir] = m
 		for _, a := range m.DLLs {
-			dlls = append(dlls, analyze.APIDLL{Instance: m.Dir, Pkg: m.Pkg, File: a.Rel, Path: a.Path})
+			// known libraries are not checked but stay providers (as analyze.checkAPI does)
+			dlls = append(dlls, analyze.APIDLL{Instance: m.Dir, Pkg: m.Pkg, File: a.Rel, Path: a.Path,
+				NoCheck: harmony.SkippedFor(filepath.Base(a.Path), m.Pkg, harmony.DefaultSkip)})
 		}
 	}
 	fmt.Printf("mods %d, DLLs %d, managed %s, listing %v\n", len(ms), len(dlls), managed, time.Since(t0).Round(time.Millisecond))
-	in := analyze.APIInput{Managed: managed, DLLs: dlls, Workers: *workers,
-		Skip: func(d analyze.APIDLL) bool {
-			return harmony.SkippedFor(filepath.Base(d.File), d.Pkg, harmony.DefaultSkip)
-		}}
+	in := analyze.APIInput{Managed: managed, DLLs: dlls, Workers: *workers}
 	if *cache != "" {
 		in.Cache = &dirCache{dir: *cache}
 	}
@@ -232,13 +231,17 @@ func main() {
 		}
 		mi := byInst[r.Instance]
 		from := map[string]string{}
+		newer := map[string]string{}
 		for _, m := range r.Missing {
 			if f := byInst[m.From]; f != nil {
 				from[m.Scope] = f.Pkg + " (" + filepath.Base(f.Dir) + ")"
 			}
+			if f := byInst[m.Newer]; f != nil {
+				newer[m.Scope] = f.Pkg + " (" + filepath.Base(f.Dir) + ")"
+			}
 		}
 		flagged = append(flagged, map[string]any{"pkg": r.Pkg, "name": mi.Name, "dir": filepath.Base(mi.Dir), "file": r.File,
-			"declares": mi.Declares, "tag": mi.Tag, "missing": r.Missing, "noAssembly": r.NoAssembly, "from": from})
+			"declares": mi.Declares, "tag": mi.Tag, "missing": r.Missing, "noAssembly": r.NoAssembly, "from": from, "newer": newer})
 	}
 	var keys []string
 	for k := range area {

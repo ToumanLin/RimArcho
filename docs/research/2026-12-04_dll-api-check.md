@@ -4,9 +4,9 @@ The question: before launch, can RimArcho tell that an enabled Mod's DLL uses a 
 
 ## Method
 
-`analyze.CheckAPI` reads every TypeRef and MemberRef of each loaded DLL (`dotnet.Assembly.APIRefs`) and binds it as the runtime does: by assembly name in the game's Managed folder, then the enabled Mods' DLLs (first copy in load order); type forwarders; the type by full name; the member by name and exact signature on the type and its base types. A reference into an assembly that nothing loads is a soft dependency and is not reported. Results are cached per DLL SHA-256 and game build.
+`analyze.CheckAPI` reads every TypeRef and MemberRef of each loaded DLL (`dotnet.Assembly.APIRefs`) and binds it as the runtime does: by assembly name in the game's Managed folder, then the enabled Mods' DLLs (the first copy of an assembly name in load order, matched by the name in the metadata; known libraries such as `0Harmony` and `HugsLib` are not checked but provide like any DLL); type forwarders; the type by full name; the member by name and exact signature on the type and its base types. A reference into an assembly that nothing loads is a soft dependency and is not reported. Results are cached per DLL SHA-256 and game build, valid while every assembly the binding visited (named, forwarded to, or holding a base type) has the same providers.
 
-Measured with `spikes/apicheck` in the Player-Test VM (4 vCPU, 8 GB): every one of the 1,305 installed Workshop Mods treated as enabled, Harmony first, then each Mod after its dependencies and `loadAfter`, by packageId otherwise; each Mod's load folders resolved for the game version (05 §1). Read-only; results in `D:\RimArcho-test\api-check` (`v5-r17.json`, `v5-r16.json`, `v5-out17.txt` with every flagged member's provider listing).
+Measured with `spikes/apicheck` in the Player-Test VM (4 vCPU, 8 GB): every one of the 1,305 installed Workshop Mods treated as enabled, Harmony first, then each Mod after its dependencies and `loadAfter`, by packageId otherwise; each Mod's load folders resolved for the game version (05 §1). Read-only; results in `D:\RimArcho-test\api-check` (`v5-r17.json`, `v5-r16.json`, `v5-out17.txt` with every flagged member's provider listing; `v6-*`, `v7-*` the re-run after review). The spike calls the same `analyze.CheckAPI` as the app; the app's only extra step is turning results into findings (`apiFindings`). The re-run after review (assembly names instead of file names, base-type dependencies, the narrower lock, `dll.api-order`) flagged exactly the same references as the first run: the spike already treated skipped libraries as providers, as the app now does.
 
 ## What 1.7 changed about binding
 
@@ -24,20 +24,25 @@ What the lax rules really accept is not documented. The arity model is generous:
 | | 1.7.5028 (Steam, Waylith) | 1.6.4871 (copy, Mono) |
 | --- | --- | --- |
 | Mods / effective DLLs | 1,305 / 1,240 | 1,305 / 1,256 |
-| DLLs checked (first copy of a name, not a skipped library, not redirected, not the game's own name) | 1,081 | 1,086 |
-| References bound | 618,374 | 600,042 |
+| DLLs loaded (first copy of an assembly name) | 1,099 | 1,103 |
+| DLLs checked (not a skipped library, not redirected, not the game's own name) | 1,080 | 1,085 |
+| References bound | 618,203 | 599,836 |
 | DLLs flagged (all areas) | 15 | 13 |
 | References flagged: game / mod / system | 11 / 24 / 3 | 15 / 25 / 0 |
-| Cache empty, files not in the system's cache | 22.1 s | 14.3 s |
-| Cache empty, files in the system's cache | 3.1–4.4 s | 2.2–4.5 s |
-| From the cache | 0.28–0.49 s | 0.28–0.58 s |
-| Cache size | 1,083 files, 0.45 MB | similar |
+| of which the load-order case (`dll.api-order`) | 21 | 21 |
+| Cache empty, right after boot (files not in the system's cache) | 23.4 s | 22.6 s |
+| Cache empty, files in the system's cache | 2.5–3.4 s | 2.2–2.5 s |
+| Same, also writing the cache | 5.0 s | 4.1 s |
+| From the cache | 0.33–0.38 s | 0.32–0.38 s |
+| Cache size | 2,217 files, 0.36 MB | 2,218 files, 0.31 MB |
+
+The first run (before review) locked the shared provider state for a whole DLL; locking it per reference took the warm 1.7 time from 3.1–4.4 s to 2.5–3.4 s. Half the cache files are assembly names by content (one line each).
 
 In the app the check runs right after the Harmony layer has read the same DLLs, so the files are in the system's cache: the 3–4 s row is the cold check's cost on this 4-vCPU guest, the 0.3 s row every later check's. The analysis key holds the game build, so a game update checks again once.
 
 How few: of 1,081 DLLs only about 1% use something missing. Most Mods in this library were rebuilt for 1.6, and 1.7's runtime binds old Unity and changed signatures leniently on purpose. The flagged game references are 1.4–1.5 DLLs (SSR Combat ships a 1.4 build with no 1.6 folder; a Dubs Bad Hygiene patch Mod) and Mods built against a later 1.6 build (Milira expansion's `DamageInfo` constructor).
 
-An early run put Mods in packageId order and flagged 4,647 references into `0Harmony` and 63 into `Vehicles`: a Mod listed first shipped an old copy of the library, and the game takes the first copy of a name. With dependencies first those went away. The same effect remains for `0MultiplayerAPI.dll`, which Dubs Bad Hygiene ships in an old version: in the spike's order it loads before Multiplayer's, and 16 references of Multiplayer, Multiplayer Compatibility, Useful Marks, Stack gap and Style Change Anytime do not bind. In a real list the result follows the list's order, as the game does (`asm.duplicate-name` already warns about two copies).
+An early run put Mods in packageId order and flagged 4,647 references into `0Harmony` and 63 into `Vehicles`: a Mod listed first shipped an old copy of the library, and the game takes the first copy of a name. With dependencies first those went away. The same effect remains for `0MultiplayerAPI.dll`, which Dubs Bad Hygiene ships in an old version: in the spike's order it loads before Multiplayer's, and 16 references of Multiplayer, Multiplayer Compatibility, Useful Marks, Stack gap and Style Change Anytime do not bind. In a real list the result follows the list's order. The app reports these as `dll.api-order`, not `dll.api-missing` (see "Load order" below).
 
 ## Hand check (39 unique references, both games)
 
@@ -87,7 +92,15 @@ Each flagged reference was checked against the provider assembly's actual member
 
 **Precision.** 36 of 39 flagged references are really missing for the load order checked (92%); in the areas the finding reports (game and Mod assemblies) 36 of 36. Of these, 16 depend on which copy of `0MultiplayerAPI.dll` loads first; without them, 20 of 23 (87%), 20 of 20 in the reported areas. The three that are not are all in the runtime's own libraries (`system`), which `dll.api-missing` leaves out: `Label::label` binds in 1.7 by `LaxPrivateFieldNames` (not modelled), and `System.Drawing` on 1.7 is unproven either way.
 
+By finding: the 20 order-independent references in the reported areas are `dll.api-missing`, 20 of 20 real; the 16 order-dependent ones are `dll.api-order`, 16 of 16 real for that order (each is absent from the copy that loads first and present in Multiplayer's copy, checked with `-explain`).
+
 **Seen in logs.** 9 of the 23 order-independent references have the same failure in real logs: `RimTalk.Service.PromptService.BuildContext` from RimTalk - Expand Literature itself (3 logs), the 13-parameter `DamageInfo` constructor (4), `Map.get_Tile()`, `RimWorld.CompReloadable`, `RuntimeAudioClipLoader.Manager` (11 on 1.7), and for other Mods the same `FindAllowedDesignator` (1,021 logs), `BestOrderedGotoDestNear` (348), `Command.icon`, `HourOfDay`. A missing member throws only when the method using it runs, so a log shows it only when that code ran.
+
+## Load order: which copy of an assembly wins
+
+The game loads each Mod's DLLs in list order. Under Mono (1.6 and before) an assembly name already loaded is not loaded again, so every Mod gets the first copy (MCP eval h2 showed it in a real 1.6 game; `asm.duplicate-name`). When a Mod needs a member only a later copy has, the Mod that needs it is not at fault: the fix is to load the Mod with the newer copy first, or to update the Mod that ships the old one. `dll.api-order` says that, and offers "move B after C" (B ships the copy that wins, C the newer one) instead of disabling.
+
+Whether 1.7's runtime (Waylith, .NET 10 CoreCLR with `IsolatedLoadsResolveByName` and `LaxAssemblyBinding` in its runtimeconfig) also keeps the first copy is **not shown**. Evidence looked at: the corpus's 1.7 HugsLib logs list each Mod's `0MultiplayerAPI` version (`av:`/`fv:`) in their "Loaded mods" header. Of 539 1.7 logs with two or more copies, the first listed copy was the oldest in 137, the newest in 136, and neither in 266; none shows a `Multiplayer.API` binding error. But none of them has Multiplayer itself enabled, the Mod whose references fail in the spike's order, so the logs cannot tell first-wins from newest-wins. On 1.7 the finding is therefore Possible, not Likely, and its wording says what loads first rather than that the game will fail. A 1.7 game run with Dubs Bad Hygiene listed before Multiplayer would settle it.
 
 ## Caveats
 

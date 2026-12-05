@@ -66,6 +66,8 @@
   "%s is enabled twice": "%s включён дважды",
   "%s uses game code that is not there": "%s использует код, которого нет в игре",
   "see what is missing": "посмотреть, чего не хватает",
+  "%s needs a newer library than the one %s loads first": "%s нужна более новая библиотека, чем та, что %s загружает первой",
+  "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "Новая копия есть в %s. Обычно помогает загрузить её первой или обновить %s.",
   "its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it.": "его DLL собрана для другой версии; когда этот код выполняется, игра выдаёт ошибку. Обычно помогает обновление мода.",
   "%s is enabled, but the game cannot load it": "%s включён, но игра не может его загрузить",
   "%s is hidden and no longer subscribed; its folder is left over": "%s скрыт и без подписки; осталась его папка",

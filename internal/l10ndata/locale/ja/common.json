@@ -66,6 +66,8 @@
   "%s is enabled twice": "%sが重複して有効になっています",
   "%s uses game code that is not there": "%sはゲームに存在しないコードを使っています",
   "see what is missing": "足りないものを見る",
+  "%s needs a newer library than the one %s loads first": "%s には、%s が先に読み込む版より新しいライブラリが必要です",
+  "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "%s に新しい版があります。それを先に読み込むか、%s の更新で通常は直ります。",
   "its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it.": "DLLが別のバージョン向けにビルドされています。そのコードが動くとゲームがエラーを出します。多くはModの更新で直ります。",
   "%s is enabled, but the game cannot load it": "%sは有効ですが、ゲームでは読み込めません",
   "%s is hidden and no longer subscribed; its folder is left over": "%sは非表示でサブスクライブも解除されています。フォルダだけが残っています",

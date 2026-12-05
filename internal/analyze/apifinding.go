@@ -33,10 +33,13 @@ func (r *run) checkAPI() {
 	}
 	var dlls []APIDLL
 	for _, a := range out.Assemblies {
-		if a.Err != "" || a.Skipped || dirs[a.Instance] == "" {
+		if a.Err != "" || dirs[a.Instance] == "" {
 			continue
 		}
-		dlls = append(dlls, APIDLL{Instance: a.Instance, File: a.File, Path: filepath.Join(dirs[a.Instance], filepath.FromSlash(a.File))})
+		// known libraries (harmony.DefaultSkip: 0Harmony, HugsLib …) are not checked, but the
+		// game loads them like any DLL: they stay providers, and a skipped first copy is the
+		// copy every Mod gets
+		dlls = append(dlls, APIDLL{Instance: a.Instance, File: a.File, Path: filepath.Join(dirs[a.Instance], filepath.FromSlash(a.File)), NoCheck: a.Skipped})
 	}
 	rs, st := CheckAPI(APIInput{Managed: r.in.Managed, DLLs: dlls, Cache: r.in.APIs, Workers: r.in.Workers})
 	out.Stats.APIDLLs, out.Stats.APICached, out.Stats.APIFlagged = st.Checked, st.Cached, 0
@@ -53,21 +56,33 @@ func apiFindings(active []*Mod, rs []*APIResult, mm string) []*Finding {
 	for _, m := range active {
 		byInst[m.Instance] = m
 	}
-	type hit struct {
-		file string
-		m    APIMissing
-	}
-	per := map[string][]hit{}
+	per := map[string][]apiHit{}
 	var order []string
+	type orderHit struct {
+		inst, scope, from, newer string
+		hs                       []apiHit
+	}
+	byOrder := map[string]*orderHit{}
+	var orders []string
 	for _, r := range rs {
 		for _, m := range r.Missing {
 			if !apiAreas[m.Area] {
 				continue
 			}
+			if m.Newer != "" && m.From != "" {
+				// a later Mod's copy of the assembly has it: the load order is the cause
+				k := r.Instance + "|" + strings.ToLower(m.Scope)
+				if byOrder[k] == nil {
+					byOrder[k] = &orderHit{inst: r.Instance, scope: m.Scope, from: m.From, newer: m.Newer}
+					orders = append(orders, k)
+				}
+				byOrder[k].hs = append(byOrder[k].hs, apiHit{r.File, m})
+				continue
+			}
 			if per[r.Instance] == nil {
 				order = append(order, r.Instance)
 			}
-			per[r.Instance] = append(per[r.Instance], hit{r.File, m})
+			per[r.Instance] = append(per[r.Instance], apiHit{r.File, m})
 		}
 	}
 	var out []*Finding
@@ -139,7 +154,86 @@ func apiFindings(active []*Mod, rs []*APIResult, mm string) []*Finding {
 			Subjects: subjects, Claim: claim, Evidence: ev,
 			Suggestions: []string{"archo mod " + finding.Inst(inst)}})
 	}
+	for _, k := range orders {
+		o := byOrder[k]
+		out = append(out, apiOrderFinding(o.inst, o.scope, o.from, o.newer, o.hs, mm))
+	}
 	return out
+}
+
+type apiHit struct {
+	file string
+	m    APIMissing
+}
+
+// apiOrderFinding: inst's DLL needs what the copy of assembly scope that loads first (from
+// Mod from) lacks, and a later Mod's copy (newer) has (05 §4.3 dll.api-order). The game
+// keeps the first copy of an assembly name it loads; loading newer first, or an update of
+// from, fixes it. Not inst's fault: no disable.
+func apiOrderFinding(inst, scope, from, newer string, hs []apiHit, mm string) *Finding {
+	var refs, names []string
+	var ev []finding.Evidence
+	for _, h := range hs {
+		refs = append(refs, h.file+"|"+h.m.Kind+"|"+h.m.Ref)
+		if len(names) < 3 {
+			names = append(names, apiShort(h.m.Ref))
+		}
+		if len(ev) < apiEvidenceMax {
+			text := fmt.Sprintf("%s: %s %s is not in the %s of %s, which loads first; the %s of %s has it",
+				path.Base(h.file), apiKindWord(h.m.Kind), h.m.Ref, scope, finding.Inst(from), scope, finding.Inst(newer))
+			if len(h.m.Users) > 0 {
+				text += "; used by " + strings.Join(h.m.Users, ", ")
+			}
+			ev = append(ev, finding.Evidence{Source: finding.Inferred, Ref: finding.Inst(from), Text: text})
+		}
+	}
+	if len(hs) > len(ev) {
+		ev = append(ev, finding.Evidence{Source: finding.Inferred, Text: fmt.Sprintf("+%d more", len(hs)-len(ev))})
+	}
+	sort.Strings(refs)
+	sum := sha256.Sum256([]byte(strings.Join(refs, "\n")))
+	list := strings.Join(names, ", ")
+	if len(hs) > len(names) {
+		list += fmt.Sprintf(" +%d more", len(hs)-len(names))
+	}
+	// Mono (1.6 and before) keeps the first copy of an assembly name; whether the 1.7 runtime
+	// does the same is not shown (docs/research/2026-12-04_dll-api-check.md): Possible there
+	conf := finding.Likely
+	if !apiMonoRuntime(mm) {
+		conf = finding.Possible
+	}
+	subjects := []string{finding.Inst(inst)}
+	if from != inst {
+		subjects = append(subjects, finding.Inst(from))
+	}
+	if newer != inst && newer != from {
+		subjects = append(subjects, finding.Inst(newer))
+	}
+	claim := fmt.Sprintf("%s needs %s from %s that the older copy in %s, which loads first, does not have (%s); the copy in %s has it. Load %s before %s, or update %s",
+		finding.Inst(inst), apiWhat(hs), scope, finding.Inst(from), list, finding.Inst(newer), finding.Inst(newer), finding.Inst(from), finding.Inst(from))
+	return &Finding{Code: "dll.api-order", Layer: "harmony", Severity: finding.Warning, Confidence: conf,
+		Key:      "order|" + strings.ToLower(scope) + "|" + fmt.Sprintf("%x", sum[:4]),
+		Subjects: subjects, Claim: claim, Evidence: ev,
+		Suggestions: []string{"archo mod " + finding.Inst(from)}}
+}
+
+// apiMonoRuntime: the game version runs on Mono (before 1.7's .NET runtime).
+func apiMonoRuntime(mm string) bool {
+	var a, b int
+	if _, err := fmt.Sscanf(mm, "%d.%d", &a, &b); err != nil {
+		return false
+	}
+	return a < 1 || a == 1 && b < 7
+}
+
+func apiWhat(hs []apiHit) string {
+	if len(hs) != 1 {
+		return fmt.Sprintf("%d types and members", len(hs))
+	}
+	if hs[0].m.Kind == "type" {
+		return "a type"
+	}
+	return "a member"
 }
 
 func apiKindWord(k string) string {
