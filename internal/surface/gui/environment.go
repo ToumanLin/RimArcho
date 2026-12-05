@@ -218,8 +218,27 @@ func (s *API) Workspace(request uint64) bool {
 			}
 		}
 		s.send("environment", result)
+		if result != nil && !result.Stale && result.Error == "" {
+			s.refreshAfterStep()
+		}
 	}()
 	return true
+}
+
+// refreshAfterStep starts, once the read after an undo or redo is sent, the refresh an
+// edit's problem summary starts (log attribution for the new order, 16 §8.7). The step
+// computed no summary (stepDone), and opening the refresh's session inside the read held
+// the page lock for about 40 ms more (18 §2 "Editor undo"). It sends list-problems.
+func (s *API) refreshAfterStep() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.stepped {
+		return
+	}
+	s.stepped = false
+	if current, _ := s.cachedNeedsLocked(); current != nil {
+		s.refreshNeedsLocked(current)
+	}
 }
 
 // Analysis/log commits may change the database while rows are read. Re-read those

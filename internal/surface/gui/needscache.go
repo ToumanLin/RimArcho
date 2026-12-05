@@ -13,6 +13,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -208,6 +209,7 @@ func (s *API) ListProblems() *view.ListProblems {
 	return view.ProblemsOf(s.Needs())
 }
 func (s *API) editProblemsLocked() *view.ListProblems {
+	defer perftrace.Span("Edit-problems")()
 	scope, _, index, list := s.needsKeyLocked()
 	previous := s.needsCache[scope]
 	if previous != nil && previous.index == index {

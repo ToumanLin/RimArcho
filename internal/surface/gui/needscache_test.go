@@ -462,3 +462,85 @@ func TestNeedsSavedForTheListTheyWereReadFor(t *testing.T) {
 		}
 	}
 }
+
+// u and ctrl+r answer without the edit's problem summary, as a history jump does (16 §2.5,
+// 18 §2 "Editor undo"); the read after the step brings the list's problems and starts the
+// background refresh an edit starts, which publishes the list's problems again.
+func TestUndoLeavesProblemsToTheRead(t *testing.T) {
+	t.Parallel()
+	e, s, events := fixture(t)
+	b := s.Board()
+	a, _ := b.St.Ix.ResolveOne("pkg:tester.a")
+	if _, err := s.Toggle(int(view.Active), []string{a.ID}, nil); err != nil {
+		t.Fatal(err)
+	}
+	s.needsJobs.Wait()
+	drain := func() (problems int) {
+		for {
+			select {
+			case ev := <-events:
+				if strings.HasPrefix(ev, "list-problems ") {
+					problems++
+				}
+			default:
+				return problems
+			}
+		}
+	}
+	drain()
+	s.mu.Lock()
+	edited, _ := s.cachedNeedsLocked()
+	s.mu.Unlock()
+	if _, err := s.Undo(); err != nil {
+		t.Fatal(err)
+	}
+	s.mu.Lock()
+	c, _ := s.cachedNeedsLocked()
+	stepped := s.stepped
+	s.mu.Unlock()
+	if c != edited || !stepped {
+		t.Fatal("undo computed the problem summary itself")
+	}
+	time.Sleep(50 * time.Millisecond) // a summary would be sent on its own goroutine
+	if drain() != 0 {
+		t.Fatal("undo sent problems before the read")
+	}
+
+	w := &s.environment
+	w.mu.Lock()
+	request := w.readSeq + 1
+	w.mu.Unlock()
+	if !s.Workspace(request) {
+		t.Fatal("no read")
+	}
+	w.wg.Wait()
+	var read *EnvironmentResult
+	for read == nil {
+		select {
+		case ev := <-events:
+			if strings.HasPrefix(ev, "environment ") {
+				read = &EnvironmentResult{}
+				if err := json.Unmarshal([]byte(strings.TrimPrefix(ev, "environment ")), read); err != nil {
+					t.Fatal(err)
+				}
+			}
+		default:
+			t.Fatal("the read sent nothing")
+		}
+	}
+	if read.Stale || read.Error != "" || read.Board == nil || read.Board.Problems == nil {
+		t.Fatalf("read after undo: stale %v, error %q", read.Stale, read.Error)
+	}
+	st, _ := e.App.Loadout()
+	s.mu.Lock()
+	c, _ = s.cachedNeedsLocked()
+	stepped = s.stepped
+	s.mu.Unlock()
+	if c == nil || c.list != app.ListFingerprint(st.List) || stepped {
+		t.Fatal("the read did not bring the undone list's problems")
+	}
+	s.needsJobs.Wait()
+	if drain() == 0 {
+		t.Fatal("no background refresh after the read")
+	}
+}

@@ -84,6 +84,24 @@ A check's "save" phase was 9–13.7 s in every automatic check of the player's o
 
 `localundo.mjs` (frontend suite) checks that the kept lists are used only while they match Go's stack.
 
+Undo without the window's copies (2026-12-05, same harness; also the 6,574-copy home; edits made, then the page reloaded so the window kept none, as after a restart or for steps made in the TUI). The player still found `u` slow next to clicking the same step in the history fold. Both take the step under the edit lock and then read the board, but `Undo` also computed the edit's problem summary while holding it and the page lock (`editProblemsLocked`, 62–94 ms on 1,354 Mods, 178–380 ms on 6,574 copies), where `HistoryGo` answered in 5–15 ms and left the problems to the read. Now `Undo` and `Redo` answer like `HistoryGo`; the read brings the problems and, once sent, starts the background refresh the summary used to start (16 §2.5, §8.7). Starting that refresh inside the read cost the read about 40 ms (its session opens under the page lock), so it starts after. Starting it after a history jump as well made history clicks 40–60 ms slower (the automatic check it leads to ran during the next click), so a history jump stays as it was. The rows still slide and flash after an undo (16 §7.1 "List changes"), so it settles about 0.25 s after a history click, whose rows do not move; the list itself changes as soon. The host was shared with other work, so single presses vary by ±80 ms; three presses each, key or click to the Enabled rows changed:
+
+| 1,354 Mods | before (`acd148ea`) | after |
+| --- | --- | --- |
+| `Undo` / `Redo` call, no copies | 69–118 ms | 5–15 ms |
+| `u` without copies, to the list | 224–273 ms | 174–226 ms |
+| `ctrl+r` without copies, to the list | 228–294 ms | 193–215 ms |
+| history row click, to the list (`HistoryGo` 6–15 ms) | 140–262 ms | 148–295 ms |
+| `u` with copies, to the list | 74–84 ms | 57–85 ms |
+
+| 6,574 copies | before | after |
+| --- | --- | --- |
+| `Undo` call, no copies | 204–400 ms | 7–16 ms |
+| `u` without copies, settled | 973–1,274 ms | 699–734 ms |
+| history row click, settled | 384–508 ms | 381–560 ms |
+
+`TestUndoLeavesProblemsToTheRead` checks that `Undo` leaves the problem summary to the read and that the refresh follows it.
+
 **Switching lists** (2026-12-05, same harness; three 485-Mod lists, the two added with `archo plan new --from current`; click on a list in the sidebar to the new list drawn, and to the page settled). The same player reported switching lists as sticky, a loading card flashing in and the page jumping. v1.1.9 and master measured alike, so no commit made it slower here either: the switch emptied the page at once for the read (`OpenPlan`, `Workspace` 30–100 ms, `BarFilter`, `Rules` in series) and faded the editor back in; the card itself shows only after 0.21 s, so it appeared on the first, cold switch (217 ms) and will on any home whose `Workspace` is slower (301 ms on the player copy above). Now the old lists stay, inert, until the new ones are drawn (16 §8.2) and the lists do not wait for `BarFilter`.
 
 | Sidebar list switch | before (master `73320f14`) | after |
