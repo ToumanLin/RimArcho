@@ -12,6 +12,9 @@
 #     1.7/Assemblies/ArchoMonitor.dll
 #     Corpus/corpus.json.gz  with -Corpus: the weekly log-corpus bundle (05 §4.6); the game
 #                            never loads this folder, and a data-only update keeps modVersion
+#     Corpus/translationmap.json.gz  with -Corpus: the translation map (05 §5.8), built now
+#                            from RimSort's steamDB by scripts/translationmap, or the file
+#                            -TranslationMap names; players who cannot reach GitHub get it here
 #
 # Game assemblies come from NuGet (Krafs.Rimworld.Ref); -RimWorldDir builds the version that
 # game folder holds (read from its Version.txt) against the local game instead. Nothing is
@@ -20,13 +23,18 @@
 #   pwsh monitor/build.ps1
 #   pwsh monitor/build.ps1 -Version 0.9.0 -RimWorldDir D:\SteamLibrary\steamapps\common\RimWorld
 #   pwsh monitor/build.ps1 -Corpus <RimArcho-corpus>\weekly\out\corpus.json.gz
+#   pwsh monitor/build.ps1 -Corpus <corpus.json.gz> -TranslationMap <translationmap.json.gz>
 param(
     [string]$Version = "",
     [string]$RimWorldDir = "",
     [string]$Out = "",
-    [string]$Corpus = ""
+    [string]$Corpus = "",
+    [string]$TranslationMap = ""
 )
 if ($Corpus -and -not (Test-Path -LiteralPath $Corpus)) { throw "-Corpus $Corpus not found" }
+if ($TranslationMap -and -not $Corpus) { throw "-TranslationMap goes with -Corpus: both are the weekly data" }
+if ($TranslationMap -and -not (Test-Path -LiteralPath $TranslationMap)) { throw "-TranslationMap $TranslationMap not found" }
+if ($TranslationMap -and $TranslationMap -notmatch '\.gz$') { throw "-TranslationMap must be the gzip file (go run ./scripts/translationmap -out <file>.json.gz)" }
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
 $repo = Split-Path -Parent $here
@@ -70,6 +78,15 @@ if ($Corpus) {
     $cd = Join-Path $Out "Corpus"
     New-Item -ItemType Directory -Force $cd | Out-Null
     Copy-Item -LiteralPath $Corpus (Join-Path $cd "corpus.json.gz")
+    $tm = Join-Path $cd "translationmap.json.gz"
+    if ($TranslationMap) {
+        Copy-Item -LiteralPath $TranslationMap $tm
+    } else {
+        Write-Host "building the translation map from RimSort's steamDB"
+        Push-Location $repo
+        try { & go run ./scripts/translationmap -out $tm } finally { Pop-Location }
+        if ($LASTEXITCODE -ne 0) { throw "scripts/translationmap failed" }
+    }
 }
 foreach ($png in "ModIcon.png", "Preview.png") {
     Copy-Item -LiteralPath (Join-Path $here "About\$png") (Join-Path $about $png)

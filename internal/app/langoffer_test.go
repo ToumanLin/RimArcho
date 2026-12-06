@@ -1,6 +1,8 @@
 package app_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -192,5 +194,57 @@ func TestEnglishPacks(t *testing.T) {
 	}
 	if !f["tester.plain"].Own {
 		t.Error("an ordinary Mod is not its own English")
+	}
+}
+
+// 05 §5.8: the translation map is the newest of its copies. The cache's (built here from
+// steamDB, or the published one) against Archo Monitor's Corpus/translationmap.json.gz: a
+// newer steamDB wins; from the same steamDB a published copy beats one built here; a Monitor
+// copy that is not a version 1 map is passed over.
+func TestTranslationMapNewestCopy(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	monitors := filepath.Join(e.Root, "monitor")
+	e.MustRun("config", "set", "monitor.dir", monitors)
+	cache := filepath.Join(e.App.Home, "cache", "steamDB.translations.json")
+	monitor := filepath.Join(monitors, "ArchoMonitor-1.0.0", "Corpus", app.PackMapFile)
+	mapOf := func(pack string, steamdb int64, generated string) string {
+		v := map[string]any{"langs": map[string]any{"japanese": map[string][]string{"1001": {pack}}}, "steamdb": steamdb}
+		if generated != "" {
+			v["version"], v["generated"] = 1, generated
+		}
+		b, _ := json.Marshal(v)
+		return string(b)
+	}
+	writeGz := func(path, s string) {
+		var z bytes.Buffer
+		w := gzip.NewWriter(&z)
+		w.Write([]byte(s))
+		w.Close()
+		e.WriteFile(path, z.String())
+	}
+	packOf := func() string {
+		pm := e.App.TranslationMap()
+		if pm == nil {
+			return ""
+		}
+		return strings.Join(pm.Packs("japanese", "1001"), ",")
+	}
+
+	e.WriteFile(cache, mapOf("2001", 100, "")) // built here from steamDB 100
+	if got := packOf(); got != "2001" {
+		t.Fatalf("cache alone: %q", got)
+	}
+	writeGz(monitor, mapOf("2002", 100, "2026-12-06T00:00:00Z")) // published, same steamDB
+	if got := packOf(); got != "2002" {
+		t.Fatalf("a published Monitor copy of the same steamDB lost to a local build: %q", got)
+	}
+	e.WriteFile(cache, mapOf("2003", 101, "")) // a newer steamDB built here
+	if got := packOf(); got != "2003" {
+		t.Fatalf("an older steamDB won: %q", got)
+	}
+	writeGz(monitor, `{"version":2,"steamdb":200,"langs":{"japanese":{"1001":["2004"]}}}`)
+	if got := packOf(); got != "2003" {
+		t.Fatalf("an unusable Monitor copy was taken: %q", got)
 	}
 }

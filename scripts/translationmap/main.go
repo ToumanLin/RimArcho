@@ -4,6 +4,9 @@
 //
 //	go run ./scripts/translationmap -out translationmap.json [-steamdb steamDB.json]
 //
+// An -out ending in .gz is gzip: the copy Archo Monitor carries (Corpus/translationmap.json.gz,
+// monitor/build.ps1).
+//
 // Without -steamdb it downloads RimSort's steamDB (CC0, 08 §2.3).
 package main
 
@@ -16,6 +19,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -27,6 +31,7 @@ const steamDBURL = "https://raw.githubusercontent.com/RimSort/Steam-Workshop-Dat
 type file struct {
 	Version   int                            `json:"version"`
 	Generated string                         `json:"generated"`
+	SteamDB   int64                          `json:"steamdb"` // the steamDB version it was built from: which copy is newest
 	Source    string                         `json:"source"`
 	Counts    map[string]int                 `json:"counts"`
 	Langs     map[string]map[string][]string `json:"langs"`
@@ -52,7 +57,7 @@ func run(out, src string) error {
 	if err != nil {
 		return fmt.Errorf("steamDB: %w", err)
 	}
-	f := file{Version: 1, Generated: time.Now().UTC().Format(time.RFC3339), Source: steamDBURL,
+	f := file{Version: 1, Generated: time.Now().UTC().Format(time.RFC3339), Source: steamDBURL, SteamDB: pm.SteamDB,
 		Counts: map[string]int{}, Langs: pm.Langs, Titles: pm.Titles}
 	for l, m := range pm.Langs {
 		f.Counts[l] = len(m)
@@ -64,8 +69,18 @@ func run(out, src string) error {
 	if err != nil {
 		return err
 	}
+	j = append(j, '\n')
+	if strings.HasSuffix(out, ".gz") {
+		var z bytes.Buffer
+		w, _ := gzip.NewWriterLevel(&z, gzip.BestCompression)
+		w.Write(j)
+		if err := w.Close(); err != nil {
+			return err
+		}
+		j = z.Bytes()
+	}
 	tmp := out + ".tmp"
-	if err := os.WriteFile(tmp, append(j, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(tmp, j, 0o644); err != nil {
 		return err
 	}
 	return os.Rename(tmp, out)

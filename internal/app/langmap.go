@@ -4,16 +4,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/corpus"
 	"github.com/ToumanLin/RimArcho/internal/langpack"
+	"github.com/ToumanLin/RimArcho/internal/source"
 )
 
 // The translation map (05 §5.8, study §6): which Workshop items are translation packs for
@@ -28,6 +32,11 @@ type PackMap struct {
 	Langs map[string]map[string][]string `json:"langs"`
 	// Titles of the packs, by Workshop ID.
 	Titles map[string]string `json:"titles"`
+	// SteamDB is the version (a Unix time) of the steamDB the map was built from: which of
+	// several copies is newest. 0 when unknown.
+	SteamDB int64 `json:"steamdb,omitempty"`
+	// Generated is when a published map was built (RFC 3339); "" for a map built here.
+	Generated string `json:"generated,omitempty"`
 }
 
 // Packs are the Workshop IDs of the packs for language lang of the Mod with Workshop ID ws.
@@ -68,12 +77,14 @@ func mapLanguages() []string { return langpack.Languages() }
 // the whole database (08 §2.3).
 func BuildPackMap(b []byte) (*PackMap, error) {
 	var v struct {
+		Version  looseString                `json:"version"`
 		Database map[string]json.RawMessage `json:"database"`
 	}
 	if err := json.Unmarshal(b, &v); err != nil {
 		return nil, err
 	}
 	pm := &PackMap{Langs: map[string]map[string][]string{}, Titles: map[string]string{}}
+	pm.SteamDB, _ = strconv.ParseInt(string(v.Version), 10, 64)
 	ids := make([]string, 0, len(v.Database))
 	for id := range v.Database {
 		ids = append(ids, id)
@@ -205,7 +216,11 @@ func packMapData(steamDB string) ([]byte, error) {
 	return json.Marshal(pm)
 }
 
-// packMapCache keeps the map read last, by file and community data generation.
+// PackMapFile is a translation map's file inside a Monitor Mod folder (05 §5.8): beside the
+// corpus bundle, in the folder the game never loads.
+const PackMapFile = "translationmap.json.gz"
+
+// packMapCache keeps the map read last, by the files it was chosen from.
 var packMapCache struct {
 	mu   sync.Mutex
 	key  string
@@ -213,36 +228,84 @@ var packMapCache struct {
 	miss bool
 }
 
-// TranslationMap is the translation map, read once per community data generation. With
-// steamDB downloaded before the map existed, it is built from it once (written to the
-// cache like the compact index). nil without steamDB.
-func (a *App) TranslationMap() *PackMap {
-	key := a.packMapPath() + "|" + a.Store.Meta("community:generation")
-	c := &packMapCache
-	c.mu.Lock()
-	defer c.mu.Unlock()
-	if c.key == key && (c.m != nil || c.miss) {
-		return c.m
+// packMapFiles are the copies of the map RimArcho can read: the cache (downloaded with
+// community data, or built here) first, then every version folder of RimArcho's own
+// Monitor directory, then each Workshop-subscribed Monitor.
+func (a *App) packMapFiles() []string {
+	out := []string{a.packMapPath()}
+	dir := a.MonitorDir()
+	for _, v := range installedMonitors(dir) {
+		out = append(out, filepath.Join(dir, monitorFolder+v, corpus.Dir, PackMapFile))
 	}
-	c.key, c.m, c.miss = key, nil, false
-	b, err := os.ReadFile(a.packMapPath())
-	if errors.Is(err, os.ErrNotExist) {
+	rows, err := a.Store.DB.Query(`SELECT i.real_path FROM instance i JOIN source s ON s.id = i.source_id
+		LEFT JOIN snapshot n ON n.id = i.current_snapshot_id
+		WHERE s.kind = ? AND i.status = 'live' AND lower(coalesce(n.package_id, '')) IN (?, ?)`,
+		string(source.Workshop), MonitorPackage, MonitorPackage+"_steam")
+	if err == nil {
+		defer rows.Close()
+		for rows.Next() {
+			var p string
+			if rows.Scan(&p) == nil && p != "" {
+				out = append(out, filepath.Join(p, corpus.Dir, PackMapFile))
+			}
+		}
+	}
+	return out
+}
+
+// newerPackMap: m is a better copy than best. The newer steamDB wins; from the same one, a
+// published map (it may carry corrections) beats one built here, and a later build wins.
+func newerPackMap(m, best *PackMap) bool {
+	if best == nil || m.SteamDB != best.SteamDB {
+		return best == nil || m.SteamDB > best.SteamDB
+	}
+	return m.Generated > best.Generated // "" (built here) sorts first
+}
+
+// TranslationMap is the newest of the map's copies (packMapFiles, newerPackMap), read again
+// only when one of them changed. With steamDB downloaded before the map existed, the cache's
+// copy is built from it once (written like the compact index). nil without any.
+func (a *App) TranslationMap() *PackMap {
+	files := a.packMapFiles()
+	if _, err := os.Stat(files[0]); errors.Is(err, os.ErrNotExist) {
 		if src := a.dataPath(Datasets[1]); fileExists(src) {
-			if b, err = packMapData(src); err == nil {
-				if os.MkdirAll(filepath.Dir(a.packMapPath()), 0o755) == nil {
-					tmp := a.packMapPath() + ".tmp"
-					if os.WriteFile(tmp, b, 0o644) == nil {
-						os.Rename(tmp, a.packMapPath())
-					}
+			if b, err := packMapData(src); err == nil && os.MkdirAll(filepath.Dir(files[0]), 0o755) == nil {
+				tmp := files[0] + ".tmp"
+				if os.WriteFile(tmp, b, 0o644) == nil {
+					os.Rename(tmp, files[0])
 				}
 			}
 		}
 	}
-	var pm PackMap
-	if err != nil || json.Unmarshal(b, &pm) != nil {
-		c.miss = true
-		return nil
+	var key strings.Builder
+	var found []string
+	for _, f := range files {
+		if st, err := os.Stat(f); err == nil && !st.IsDir() {
+			found = append(found, f)
+			fmt.Fprintf(&key, "%s|%d|%d\n", f, st.Size(), st.ModTime().UnixNano())
+		}
 	}
-	c.m = &pm
+	c := &packMapCache
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.key == key.String() && (c.m != nil || c.miss) {
+		return c.m
+	}
+	c.key, c.m, c.miss = key.String(), nil, false
+	for _, f := range found {
+		b, err := readDataFile(f) // a Monitor copy is gzip
+		// a Monitor copy is a published map; the cache's may be one built here (no version)
+		if err != nil || filepath.Base(f) == PackMapFile && !validPackMap(b) {
+			continue
+		}
+		var pm PackMap
+		if json.Unmarshal(b, &pm) != nil {
+			continue
+		}
+		if newerPackMap(&pm, c.m) {
+			c.m = &pm
+		}
+	}
+	c.miss = c.m == nil
 	return c.m
 }

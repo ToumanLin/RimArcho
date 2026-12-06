@@ -97,7 +97,7 @@ The phase hook signatures are checked for each version against the Krafs referen
 
 This section describes Monitor's path from the release package to the game.
 
-**Bundled Monitor.** The release ZIP includes `monitor/ArchoMonitor/`, a complete Mod folder with `About/`, `LoadFolders.xml`, and assemblies for `1.5/`, `1.6/` and `1.7/` (17 §5). A folder may also carry `Corpus/corpus.json.gz`, the log-corpus bundle (05 §4.6; `build.ps1 -Corpus <file>`); the game never loads it. RimArcho searches in this order:
+**Bundled Monitor.** The release ZIP includes `monitor/ArchoMonitor/`, a complete Mod folder with `About/`, `LoadFolders.xml`, and assemblies for `1.5/`, `1.6/` and `1.7/` (17 §5). A folder may also carry `Corpus/corpus.json.gz`, the log-corpus bundle (05 §4.6; `build.ps1 -Corpus <file>`), and beside it `Corpus/translationmap.json.gz`, the translation map (05 §5.8; built by the same `-Corpus` run from RimSort's steamDB, or `-TranslationMap <file>`), which reaches players who cannot reach GitHub; the game never loads the folder, and a newer corpus week copies the whole folder, map included. RimArcho searches in this order:
 
 1. Check `RIMARCHO_MONITOR`, which points to a Mod folder for development and tests.
 2. Check `monitor/ArchoMonitor/` beside the executable.
