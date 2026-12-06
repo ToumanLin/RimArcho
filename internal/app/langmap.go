@@ -1,13 +1,17 @@
 package app
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/langpack"
 )
@@ -122,6 +126,65 @@ func BuildPackMap(b []byte) (*PackMap, error) {
 		}
 	}
 	return pm, nil
+}
+
+// packMapURL is the published translation map (ToumanLin/rimarcho-translationmap): the
+// same map, built every week from RimSort's steamDB by scripts/translationmap.
+var packMapURL = "https://raw.githubusercontent.com/ToumanLin/rimarcho-translationmap/main/translationmap.json"
+
+// publishedPackMap downloads the published map for a community data update whose steamDB
+// comes from steamSrc. nil when steamSrc is not RimSort's (the map would describe another
+// database), or the download fails or is not a version 1 map: the caller builds its own.
+func (a *App) publishedPackMap(steamSrc string) []byte {
+	if steamSrc != Datasets[1].URL {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(a.subscriptionContext(), 2*time.Minute)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, "GET", packMapURL, nil)
+	if err != nil {
+		return nil
+	}
+	req.Header.Set("User-Agent", UserAgent)
+	client := *a.httpClient()
+	client.Timeout = 2 * time.Minute
+	resp, err := client.Do(req)
+	if err != nil {
+		return nil
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil
+	}
+	b, err := io.ReadAll(io.LimitReader(resp.Body, 64<<20))
+	if err != nil || !validPackMap(b) {
+		return nil
+	}
+	return b
+}
+
+// validPackMap: a version 1 map with at least one language, Workshop IDs only.
+func validPackMap(b []byte) bool {
+	var f struct {
+		Version int                            `json:"version"`
+		Langs   map[string]map[string][]string `json:"langs"`
+	}
+	if json.Unmarshal(b, &f) != nil || f.Version != 1 || len(f.Langs) == 0 {
+		return false
+	}
+	for _, m := range f.Langs {
+		for t, packs := range m {
+			if !isDigits(t) || len(packs) == 0 {
+				return false
+			}
+			for _, p := range packs {
+				if !isDigits(p) {
+					return false
+				}
+			}
+		}
+	}
+	return true
 }
 
 // packMapPath is the map's file beside steamDB's compact index.

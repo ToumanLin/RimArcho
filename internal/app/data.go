@@ -215,27 +215,40 @@ func (a *App) stageDataInfo(res []*DataUpdate, ready *[]stagedDataFile) error {
 		if err := stage(a.dataPath(u.Dataset)+".source.json", b); err != nil {
 			return err
 		}
-		if u.Dataset.Key == "steamdb" && !u.Same {
-			for _, file := range *ready {
-				if file.dst != a.dataPath(u.Dataset) {
-					continue
-				}
-				index, err := steamIndexData(file.tmp)
-				if err != nil {
-					return fmt.Errorf("steamDB index: %v", err)
-				}
-				if err := stage(a.steamIndexPath(), index); err != nil {
-					return err
-				}
-				// the translation map (05 §5.8): a map that cannot be built leaves the
-				// update alone; TranslationMap builds it later
+		if u.Dataset.Key != "steamdb" {
+			continue
+		}
+		// the translation map (05 §5.8): the published one when steamDB is RimSort's, even
+		// when steamDB itself did not change; else built here from the new steamDB. A map
+		// that can be neither leaves the update alone: TranslationMap builds it later
+		published := a.publishedPackMap(u.Info.Source)
+		if published != nil {
+			if err := stage(a.packMapPath(), published); err != nil {
+				return err
+			}
+		}
+		if u.Same {
+			continue
+		}
+		for _, file := range *ready {
+			if file.dst != a.dataPath(u.Dataset) {
+				continue
+			}
+			index, err := steamIndexData(file.tmp)
+			if err != nil {
+				return fmt.Errorf("steamDB index: %v", err)
+			}
+			if err := stage(a.steamIndexPath(), index); err != nil {
+				return err
+			}
+			if published == nil {
 				if pm, err := packMapData(file.tmp); err == nil {
 					if err := stage(a.packMapPath(), pm); err != nil {
 						return err
 					}
 				}
-				break
 			}
+			break
 		}
 	}
 	return nil
