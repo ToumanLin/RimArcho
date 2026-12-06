@@ -128,6 +128,15 @@ func TestMigrationByParts(t *testing.T) {
 	if p.State != app.PartListed || p.List.Plan != out.Plan.ID || p.List.Changed || p.Default {
 		t.Fatalf("imported list: %+v %+v", p, p.List)
 	}
+	// the same list picked again without a mode (the window's stale pick, V3 1.1.10 bug 2)
+	// is a repeat: no second list
+	again, err := e.App.MigratePart(app.MigrationPick{Source: "list", Path: list}, app.ManagerTagNames{})
+	if err != nil || again.Plan != nil || again.Had == nil || again.Had.ID != out.Plan.ID {
+		t.Fatalf("repeat: %+v %v", again, err)
+	}
+	if plans := e.MustRun("plan", "list"); strings.Contains(plans, "Main colony 2") {
+		t.Fatalf("a repeat made a second list:\n%s", plans)
+	}
 	writeList("ludeon.rimworld", "tester.alpha", "tester.beta")
 	if p := survey()["RimSort lists Main colony"]; !p.List.Changed {
 		t.Fatal("a changed file should be marked")

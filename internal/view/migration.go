@@ -12,6 +12,8 @@ func MigrationText(p app.MigrationPick, out *app.MigrationOutcome) string {
 	switch {
 	case out == nil:
 		return ""
+	case out.Had != nil:
+		return T("already the list") + " " + out.Had.Name
 	case out.Plan != nil:
 		t := Tf("a new list %s", out.Plan.Name)
 		if out.Missing > 0 {

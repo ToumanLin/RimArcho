@@ -41,6 +41,9 @@ func TestHereCompatibility(t *testing.T) {
 		{[]string{"--env", "main", "--here", "status"}, "main", "status"},
 		{[]string{"list", "--here"}, "", "list --here"},
 		{[]string{"--", "--here"}, "", "-- --here"},
+		// --env after the command and its references (V2 1.1.10 bug 12).
+		{[]string{"enable", "ws:2001", "pkg:a.b", "--env", "1.6-copy"}, "1.6-copy", "enable ws:2001 pkg:a.b"},
+		{[]string{"enable", "--env=other", "ws:2001"}, "other", "enable ws:2001"},
 	} {
 		env, rest, err := globalFlags(tc.argv)
 		if err != nil || env != tc.env || strings.Join(rest, " ") != tc.rest {

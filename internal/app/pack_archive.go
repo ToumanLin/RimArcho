@@ -249,7 +249,7 @@ func readPackManifest(r io.Reader) ([]byte, *Pack, error) {
 		return nil, nil, fmt.Errorf("pack.json exceeds 64 MB")
 	}
 	var p Pack
-	if err := json.Unmarshal(b, &p); err != nil {
+	if err := unmarshalHand(b, &p); err != nil {
 		return nil, nil, fmt.Errorf("pack.json: %w", err)
 	}
 	if _, err := packFolders(&p); err != nil {
@@ -867,5 +867,5 @@ func manifestHasID(dir string) bool {
 	var q struct {
 		ID string `json:"id"`
 	}
-	return json.Unmarshal(b, &q) == nil && q.ID != ""
+	return unmarshalHand(b, &q) == nil && q.ID != ""
 }

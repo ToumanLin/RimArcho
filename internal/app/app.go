@@ -400,7 +400,11 @@ func LoadConfig(path string) (Config, error) {
 	defer f.Close()
 	sc := bufio.NewScanner(f)
 	for line := 1; sc.Scan(); line++ {
-		t := strings.TrimSpace(sc.Text())
+		t := sc.Text()
+		if line == 1 {
+			t = strings.TrimPrefix(t, string(rune(0xFEFF))) // a BOM from Notepad or PowerShell 5 (17 §3)
+		}
+		t = strings.TrimSpace(t)
 		if i := strings.Index(t, "#"); i >= 0 {
 			t = strings.TrimSpace(t[:i])
 		}

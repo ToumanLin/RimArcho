@@ -552,9 +552,20 @@ function drawRows() {
   }
 }
 
-function showManager(m) {
+async function showManager(m) {
   if (M.run && M.run.state === "running") return say("", T("a move is running; stop it or wait"));
-  if (M.run) M.run = null;
+  if (M.run) {
+    // picking a manager after a run closes it as "done" does: the run's picks go and the
+    // managers are read again, so what came in shows as imported and is not ticked again
+    // (V3 1.1.10 bug 2: RimSort's list came in a second time as "rimsort-colony 2")
+    const k = mKey(m), active = session;
+    M.run = null; M.on.clear(); M.mode.clear(); M.shown.clear();
+    hideResult();
+    await survey();
+    if (!live(active)) return;
+    m = M.managers?.find(x => mKey(x) === k);
+    if (!m) return;
+  }
   ++previewSeq;
   const res = $("#screen .xc-preview");
   if (res) res.dataset.mode = "move";
