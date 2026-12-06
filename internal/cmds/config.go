@@ -338,7 +338,7 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 	}
 	if k == "usage.ping" && v == "on" && agentOrigin(c) {
-		return nil, fmt.Errorf("only the player turns on the usage count: in RimArcho's Settings or archo config set usage.ping on")
+		return nil, fmt.Errorf("only the player turns on the usage count: it is part of network.fallback, which the player turns on in RimArcho's Settings or with archo config set network.fallback on")
 	}
 	if k == "facts.share" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on sharing Mod facts: in RimArcho's Settings or archo config set facts.share on")

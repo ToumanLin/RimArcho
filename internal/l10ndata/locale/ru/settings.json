@@ -516,5 +516,13 @@
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "Резервный маршрут GitHub доступен. До включения диагностика и счётчик не отправляются.",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "Публичные сведения из Мастерской отправляются со случайным ID установки. Проверенные сводки могут помочь RimSort/steamDB и RimArcho/translationDB.",
   "GitHub fallback and diagnostics": "Резервный маршрут GitHub и диагностика",
-  "keeps the last %d copies in the save backups folder; your own backups stay": "в папке резервных копий сохранений хранятся последние копии: %d; ваши собственные резервные копии остаются"
+  "keeps the last %d copies in the save backups folder; your own backups stay": "в папке резервных копий сохранений хранятся последние копии: %d; ваши собственные резервные копии остаются",
+  "could not ask the feedback relay: %w": "не удалось спросить сервер-посредник: %w",
+  "feedback relay: %d %s": "сервер-посредник: %d %s",
+  "there is no feedback relay to ask": "нет сервера-посредника, которого можно спросить",
+  "the relay holds nothing under this install's ID": "сервер ничего не хранит под ID этой копии",
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "под ID этой копии сервер хранит дневных отметок: %d (с %s по %s) и общих данных о модах: %d; он хранит их %d дн.",
+  "the relay deleted %d records under this install's ID; this install has a new ID": "сервер удалил записей под ID этой копии: %d; у копии теперь новый ID",
+  "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "новый ID %s; то, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока",
+  "could not reach the feedback relay (%s); try again later": "не удалось связаться с сервером-посредником (%s); попробуйте позже"
 }

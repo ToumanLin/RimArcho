@@ -1,7 +1,9 @@
 package cmds
 
 import (
+	"errors"
 	"fmt"
+	"net/url"
 
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
@@ -33,14 +35,14 @@ func usageResetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	d, _ := render.New("new ID " + id + "; what the relay holds under the old one is no longer linked to this install and expires on its own")
+	d, _ := render.New(fmt.Sprintf("new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own", id))
 	return d, nil
 }
 
 func usageHeldCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	h, err := c.App.UsageHeld(c.Context)
 	if err != nil {
-		return nil, fmt.Errorf("could not ask the feedback relay: %w", err)
+		return nil, relayAskErr(err)
 	}
 	if h.Days == 0 && h.Facts == 0 {
 		d, _ := render.New("the relay holds nothing under this install's ID")
@@ -56,8 +58,19 @@ func usageHeldCmd(c *Ctx, a *Args) (*render.Doc, error) {
 func usageForgetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	n, err := c.App.ForgetUsageData(c.Context)
 	if err != nil {
-		return nil, fmt.Errorf("could not ask the feedback relay: %w", err)
+		return nil, relayAskErr(err)
 	}
 	d, _ := render.New(fmt.Sprintf("the relay deleted %d records under this install's ID; this install has a new ID", n))
 	return d, nil
+}
+
+// relayAskErr says why the relay could not be asked: a connection that never reached it in
+// words, with only the transport's cause (no request line) in parentheses; an answer it gave
+// or a missing relay as they are.
+func relayAskErr(err error) error {
+	var ue *url.Error
+	if errors.As(err, &ue) {
+		return fmt.Errorf("could not reach the feedback relay (%s); try again later", ue.Err)
+	}
+	return fmt.Errorf("could not ask the feedback relay: %w", err)
 }

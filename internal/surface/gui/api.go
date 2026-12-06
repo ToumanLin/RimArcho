@@ -745,6 +745,9 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	if err := view.SettingCommand(argv); err != nil {
 		return nil, err
 	}
+	if argv[0] == "usage" {
+		return s.usageAction(argv)
+	}
 	if len(argv) >= 2 && argv[0] == "env" && argv[1] == "set" {
 		release, err := s.lockEdit()
 		if err != nil {
@@ -783,6 +786,23 @@ func (s *API) ApplySetting(argv []string, value string) ([]string, error) {
 	// "env:sim updated [current]"; VM rounds 12-03)
 	if len(run) >= 2 && (run[0] == "config" && run[1] == "set" || run[0] == "env" && run[1] == "set") {
 		return []string{view.T("setting saved")}, nil
+	}
+	return view.Lines(lines), nil
+}
+
+// usageAction runs one of the privacy section's ID commands (16 §2.14 "Usage count": usage
+// held, forget, reset-id) on a session of its own: held and forget wait up to 15 s for the
+// feedback relay, and the window keeps answering meanwhile.
+func (s *API) usageAction(argv []string) ([]string, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	text, code := cmds.Execute(r, argv)
+	lines := strings.Split(strings.TrimRight(text, "\n"), "\n")
+	if code != cmds.ExitOK {
+		return nil, errors.New(view.Humanize(nil, strings.Join(lines, " ")))
 	}
 	return view.Lines(lines), nil
 }
