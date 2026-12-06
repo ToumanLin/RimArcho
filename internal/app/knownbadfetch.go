@@ -31,7 +31,7 @@ type KnownBadMirror interface {
 type KnownBadFetch struct {
 	Checked time.Time `json:"checked"`
 	// State: "updated", "up to date", "older than the list in use", "failed", or "" (never).
-	State  string `json:"state"`
+	State string `json:"state"`
 	// Source: where the list came from: GitHub, "a GitHub mirror (<host>)" when a mirror
 	// answered for GitHub (17 §2.2), or Lanzou.
 	Source string `json:"source,omitempty"`

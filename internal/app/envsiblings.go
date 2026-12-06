@@ -318,7 +318,7 @@ type GameChange struct {
 	Lines []string // what changes beyond this Game Config's own folder, for the confirmation
 	// Confirm: other Game Configs move with it, or an installation's records are removed;
 	// `env set` without --yes is then a dry run.
-	Confirm bool
+	Confirm  bool
 	reattach *env.Environment // the installation e joins (another Game Config on the folder)
 	split    bool             // e leaves its siblings for an installation of its own
 }
