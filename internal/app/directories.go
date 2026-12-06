@@ -499,8 +499,11 @@ func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
 	if env.PathKey(path) == env.PathKey(d.Path) {
 		return nil, ErrMoveInPlace
 	}
-	if source.IsLink(d.Path) || directoriesOverlap(d.Path, path) {
-		return nil, fmt.Errorf("source is a link or old and new directories overlap")
+	if source.IsLink(d.Path) {
+		return nil, errors.New(ErrMoveOldIsLink)
+	}
+	if directoriesOverlap(d.Path, path) {
+		return nil, errors.New(ErrMoveOverlap)
 	}
 	if _, err := moveDestination(path); err != nil {
 		return nil, err
@@ -632,10 +635,10 @@ func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error
 		return false, fmt.Errorf("old path is not a directory")
 	}
 	if source.IsLink(d.Path) {
-		return false, fmt.Errorf("the old directory is a link; move it manually, then set its new location (archo folder set)")
+		return false, errors.New(ErrMoveOldIsLink)
 	}
 	if directoriesOverlap(d.Path, path) {
-		return false, fmt.Errorf("old and new directories overlap")
+		return false, errors.New(ErrMoveOverlap)
 	}
 	if empty, err = moveDestination(path); err != nil {
 		return false, err
@@ -669,7 +672,7 @@ func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error
 // is created and recorded, as folder set would.
 func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	if directoriesOverlap(d.Path, path) {
-		return fmt.Errorf("old and new directories overlap")
+		return errors.New(ErrMoveOverlap)
 	}
 	empty, err := moveDestination(path)
 	if err != nil {
@@ -759,6 +762,13 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 	}
 	return d.Path, nil
 }
+
+// The refusals of a move whose old folder is a link, or whose new place is inside the old
+// folder or holds it; the window shows them in its language (view.Text).
+const (
+	ErrMoveOldIsLink = "the old directory is a link; move it manually, then set its new location (archo folder set)"
+	ErrMoveOverlap   = "the new location is inside the folder or holds it; choose a folder outside it"
+)
 
 // ErrMoveInPlace: "move to…" was given the directory's own place; nothing is moved.
 var ErrMoveInPlace = errors.New("the folder is already there; nothing is moved")

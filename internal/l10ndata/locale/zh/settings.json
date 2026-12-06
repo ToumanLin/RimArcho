@@ -177,6 +177,8 @@
   "mod folder": "Mod 文件夹",
   "mod folders": "Mod 文件夹",
   "move this directory and its files to the new path?": "将这个目录及其中的文件移动到新路径？",
+  "the old directory is a link; move it manually, then set its new location (archo folder set)": "旧目录是一个链接；请手动移动它，再设置新位置（archo folder set）",
+  "the new location is inside the folder or holds it; choose a folder outside it": "新位置在该目录之内或包含该目录；请选择它之外的文件夹",
   "the folder is already there; nothing is moved": "目录已经在这里，没有移动任何文件",
   "move to…": "移动到…",
   "moving to %s waits for your answer": "移到 %s，等你确认",

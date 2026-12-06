@@ -249,7 +249,11 @@ func TestMoveToWhereItIs(t *testing.T) {
 	if _, err := e.App.MoveDirectory("steamcmd-tool", own); !errors.Is(err, app.ErrMoveInPlace) {
 		t.Fatalf("move: %v", err)
 	}
-	if out := e.MustRun("folder", "move", "steamcmd-tool", own); !strings.Contains(out, "nothing moved") {
-		t.Fatalf("folder move:\n%s", out)
+	// The CLI reads a folder that exists as "move to…" does: the folder holding it too
+	// (VM 2026-12-06 V3 bug 5).
+	for _, chosen := range []string{own, e.App.LocalDir()} {
+		if out := e.MustRun("folder", "move", "steamcmd-tool", chosen); !strings.Contains(out, "nothing moved") {
+			t.Fatalf("folder move %s:\n%s", chosen, out)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package cmds
 import (
 	"errors"
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -61,26 +62,36 @@ func folderSet(c *Ctx, a *Args) (*render.Doc, error) {
 }
 
 func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
-	preview, err := c.App.PlanDirectoryMove(a.Pos[0], a.Pos[1])
+	target := a.Pos[1]
+	if _, err := os.Lstat(target); err == nil {
+		// A folder that exists is read as the window's "move to…" reads it (16 §2.14): the
+		// folder itself when empty, else a folder of the directory's name inside it; the
+		// folder holding the directory leaves it where it is, and the data directory takes
+		// the save backups back to their default place.
+		if target, err = c.App.DirectoryMoveTarget(a.Pos[0], target); err != nil {
+			return nil, err
+		}
+	}
+	preview, err := c.App.PlanDirectoryMove(a.Pos[0], target)
 	if errors.Is(err, app.ErrMoveInPlace) {
-		d, _ := render.New("directory already at " + a.Pos[1] + "; nothing moved")
+		d, _ := render.New("directory already at " + target + "; nothing moved")
 		return d, nil
 	}
 	if err != nil {
 		return nil, err
 	}
 	if a.Bool("dry-run") {
-		d, root := render.New("directory move preview: " + a.Pos[1])
+		d, root := render.New("directory move preview: " + target)
 		for _, line := range preview.Lines() {
 			root.KV("affected link", line)
 		}
 		return d, nil
 	}
-	copied, err := c.App.MoveDirectory(a.Pos[0], a.Pos[1])
+	copied, err := c.App.MoveDirectory(a.Pos[0], target)
 	if err != nil {
 		return nil, err
 	}
-	d, root := render.New("directory moved: " + a.Pos[1])
+	d, root := render.New("directory moved: " + target)
 	if copied {
 		root.KV("how", "copied and checked (another drive; the old directory is in the recycle bin)")
 	} else {
