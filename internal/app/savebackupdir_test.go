@@ -70,6 +70,11 @@ func TestSaveBackupsDirectory(t *testing.T) {
 	if got, _ := e.App.DirectoryMoveTarget(app.SaveBackupsID, e.Home); env.PathKey(got) != env.PathKey(def) {
 		t.Fatalf("target in the data directory: %s", got)
 	}
+	// The CLI agrees with the window: the data directory leaves them at their default place
+	// (VM 2026-12-06 V3 bug 6).
+	if out := e.MustRun("folder", "move", app.SaveBackupsID, e.Home); !strings.Contains(out, "nothing moved") {
+		t.Fatalf("folder move into the data directory: %s", out)
+	}
 	// Anywhere else in the data directory is refused.
 	if _, err := e.App.MoveDirectory(app.SaveBackupsID, filepath.Join(e.Home, "elsewhere")); err == nil || !strings.Contains(err.Error(), "data directory") {
 		t.Fatalf("a move into the data directory: %v", err)

@@ -177,6 +177,8 @@
   "mod folder": "папка мода",
   "mod folders": "папки модов",
   "move this directory and its files to the new path?": "переместить эту папку и её файлы по новому пути?",
+  "the old directory is a link; move it manually, then set its new location (archo folder set)": "старая папка — ссылка; переместите её вручную, затем укажите новое место (archo folder set)",
+  "the new location is inside the folder or holds it; choose a folder outside it": "новое место внутри этой папки или содержит её; выберите папку вне её",
   "the folder is already there; nothing is moved": "папка уже там; ничего не перемещается",
   "move to…": "переместить в…",
   "moving to %s waits for your answer": "перемещение в %s ждёт вашего ответа",

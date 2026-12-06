@@ -44,6 +44,12 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Start's line under the launch block says "N problems in this list" instead of "N problems break the game", which also counted warnings that do not break it.
 - **Your own broken links in `Mods/` show on Can it run.** A start moves a junction whose target is gone beside `Mods/` (the game would not start with it), but only RimArcho's own links were listed; yours are now listed too, with what the start will do, and can be ignored.
 - The slow-check timings add an `overlap` phase when the phases add up to more than the wall time, so they always account for `wall_ms`.
+- `archo folder move <folder> <place>` reads a folder that exists as Settings › folders “move to…” does: an empty one becomes the folder, any other gets it inside under its name, the folder already holding it moves nothing, and the data directory takes the save backups back to `backups\saves` (they said “occupied” or “source is a link or old and new directories overlap”). A move into a folder inside it, or of a folder that is a link, now says so in words.
+- **Deleting RimArcho's Archo Monitor folder no longer looks like a lost drive.** With `%LOCALAPPDATA%\RimArcho\monitor` deleted, every start opened “directories need relocating … Archo Monitor folder” and blocked the window, and `archo monitor install` said “up to date” for the missing folder. RimArcho now makes the folder again and puts Archo Monitor back; with a Workshop copy as new as the bundled one, the lists use the Workshop copy instead of keeping the deleted one.
+- Settings › ignored warnings sets the Mods' names apart in an ignored warning that Can it run still reports ("<Mod> should load after <Mod> but is at 9, before 10"), as it already did for rules.
+- The message box RimArcho.exe shows when the WebView2 runtime is missing is in your interface language, not always English. In `archo.exe` with no game added, the hint on how to add one wraps instead of being cut at the window's edge.
+- `archo config set ui.lang …` typed in a terminal now changes the window's language when its page reloads; the window stayed in the old language while Settings showed the new one.
+- Updating community data when nothing changed says "community data is up to date" instead of "community data updated" (`archo data update`, Settings, the automatic check).
 
 ## 1.1.9 — 2026-12-04
 

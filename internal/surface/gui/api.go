@@ -39,8 +39,11 @@ type API struct {
 	// read from it (16 §2.10); dropped when the player leaves the page.
 	logShown atomic.Pointer[app.LogReport]
 
-	mu       sync.Mutex
-	actionMu sync.Mutex // serializes game actions and save file operations
+	mu sync.Mutex
+	// langSetting is the ui.lang the window last took (Init): another value, set in a
+	// terminal meanwhile, switches the window's language at the page's next load.
+	langSetting string
+	actionMu    sync.Mutex // serializes game actions and save file operations
 	// pinnedNeeds: a workspace reader's problems, taken from the window when they are for
 	// the state as it is (workspaceRead); needsLocked returns them without reading.
 	pinnedNeeds     *needsSnapshot
@@ -202,6 +205,7 @@ func newAPI(a *app.App) *API {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &API{a: a, open: openURL, busy: map[string]bool{}, branchCtx: ctx, branchCancel: cancel}
 	s.noteAnalysisAuto(a)
+	s.langSetting = cmds.Setting(a, "ui.lang")
 	a.TryWorkspaceSync()
 	a.LaunchWait = func(text string) { s.send("launch-wait", map[string]any{"text": view.T(text)}) }
 	// A SteamCMD window that may ask for the password opens or closes (11 §3).
@@ -311,6 +315,12 @@ func (s *API) Init() *Start {
 	defer perftrace.Span("Init")()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// The page asks at every load: a `config set ui.lang` made in a terminal reaches the
+	// window at its next reload, as the accent and theme do (VM 2026-12-06 V1 bug 5).
+	if v := cmds.Setting(s.a, "ui.lang"); v != s.langSetting {
+		s.langSetting = v
+		view.SetLang(v)
+	}
 	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable()}
 }
 

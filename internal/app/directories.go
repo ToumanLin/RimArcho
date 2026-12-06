@@ -128,6 +128,11 @@ func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []Mana
 		// a folder set by its setting is in use: missing, it is unavailable, not "not used yet"
 		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
 		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")
+		if x.id == "monitor" && d.Status == "missing" && a.monitorDirRestorable() {
+			// RimArcho's own cache, deleted: made again at the next Monitor check, never a
+			// folder to locate (19 §6, VM 2026-12-06 V3 bug 3)
+			d.Status, d.Note = "unused", "RimArcho makes this folder again and puts Archo Monitor back in it."
+		}
 		for _, s := range ss {
 			if s.Status == source.StatusRetired {
 				continue
@@ -499,8 +504,11 @@ func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
 	if env.PathKey(path) == env.PathKey(d.Path) {
 		return nil, ErrMoveInPlace
 	}
-	if source.IsLink(d.Path) || directoriesOverlap(d.Path, path) {
-		return nil, fmt.Errorf("source is a link or old and new directories overlap")
+	if source.IsLink(d.Path) {
+		return nil, errors.New(ErrMoveOldIsLink)
+	}
+	if directoriesOverlap(d.Path, path) {
+		return nil, errors.New(ErrMoveOverlap)
 	}
 	if _, err := moveDestination(path); err != nil {
 		return nil, err
@@ -632,10 +640,10 @@ func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error
 		return false, fmt.Errorf("old path is not a directory")
 	}
 	if source.IsLink(d.Path) {
-		return false, fmt.Errorf("the old directory is a link; move it manually, then set its new location (archo folder set)")
+		return false, errors.New(ErrMoveOldIsLink)
 	}
 	if directoriesOverlap(d.Path, path) {
-		return false, fmt.Errorf("old and new directories overlap")
+		return false, errors.New(ErrMoveOverlap)
 	}
 	if empty, err = moveDestination(path); err != nil {
 		return false, err
@@ -669,7 +677,7 @@ func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error
 // is created and recorded, as folder set would.
 func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	if directoriesOverlap(d.Path, path) {
-		return fmt.Errorf("old and new directories overlap")
+		return errors.New(ErrMoveOverlap)
 	}
 	empty, err := moveDestination(path)
 	if err != nil {
@@ -760,6 +768,13 @@ func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
 	return d.Path, nil
 }
 
+// The refusals of a move whose old folder is a link, or whose new place is inside the old
+// folder or holds it; the window shows them in its language (view.Text).
+const (
+	ErrMoveOldIsLink = "the old directory is a link; move it manually, then set its new location (archo folder set)"
+	ErrMoveOverlap   = "the new location is inside the folder or holds it; choose a folder outside it"
+)
+
 // ErrMoveInPlace: "move to…" was given the directory's own place; nothing is moved.
 var ErrMoveInPlace = errors.New("the folder is already there; nothing is moved")
 
@@ -785,6 +800,9 @@ func (a *App) managedRootReady(id, path string) error {
 				return fmt.Errorf("the %s directory has an unresolved location change; locate it in settings before writing to it", id)
 			}
 		}
+	}
+	if id == "monitor" && env.PathKey(path) == env.PathKey(a.MonitorDir()) {
+		a.restoreMonitorDir()
 	}
 	if used && !dirExists(path) {
 		return fmt.Errorf("the %s directory %s is unavailable; enter its new location in settings, or reconnect the drive before writing to it", id, path)

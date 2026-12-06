@@ -177,6 +177,8 @@
   "mod folder": "모드 폴더",
   "mod folders": "모드 폴더",
   "move this directory and its files to the new path?": "이 폴더와 파일을 새 경로로 옮길까요?",
+  "the old directory is a link; move it manually, then set its new location (archo folder set)": "기존 디렉터리가 링크입니다. 직접 옮긴 뒤 새 위치를 설정하세요(archo folder set)",
+  "the new location is inside the folder or holds it; choose a folder outside it": "새 위치가 이 폴더 안에 있거나 이 폴더를 포함합니다. 바깥의 폴더를 고르세요",
   "the folder is already there; nothing is moved": "폴더가 이미 그곳에 있어 아무것도 옮기지 않습니다",
   "move to…": "옮길 위치…",
   "moving to %s waits for your answer": "%s(으)로 옮기려면 답변이 필요해요",

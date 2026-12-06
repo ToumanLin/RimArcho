@@ -351,7 +351,9 @@ func TestMoveDirectoryAndErrors(t *testing.T) {
 	}
 }
 
-func TestMissingMonitorIsNotRecreated(t *testing.T) {
+// 19 §6: the Monitor directory at its default place is RimArcho's cache: moved away by
+// hand, it is made again with the bundled Monitor; "locate" still takes the moved folder.
+func TestMissingMonitorIsRecreated(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	e.AddEnv(false)
@@ -369,11 +371,8 @@ func TestMissingMonitorIsNotRecreated(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Deferred == "" || directory(t, e.App, "monitor").Status != "missing" {
-		t.Fatal("missing monitor not deferred")
-	}
-	if _, err := os.Stat(old); !os.IsNotExist(err) {
-		t.Fatal("monitor was recreated")
+	if r.Deferred != "" || !r.Copied || directory(t, e.App, "monitor").Status != "ok" {
+		t.Fatalf("missing monitor not recreated: %+v", r)
 	}
 	if err := e.App.SetDirectory("monitor", to); err != nil {
 		t.Fatal(err)

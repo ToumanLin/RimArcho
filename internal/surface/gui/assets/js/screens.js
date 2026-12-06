@@ -2308,6 +2308,14 @@ function markSettingTasks(tasks) {
     b.disabled = active.has(b.dataset.settingTask);
     b.textContent = b.disabled ? b.dataset.pendingLabel : b.dataset.label;
   }
+  // A tool being removed no longer reads "installed" (VM 2026-12-06 V2 bug 7); the value
+  // comes back from Settings when the task ends (refreshSettingTasks).
+  const removing = (tasks?.rows || []).filter(t => (t.state === "queue" || t.state === "run") && t.kind === "remove-dependency");
+  for (const t of removing) {
+    const b = $("#screen").querySelector(`button[data-setting-action="deps remove ${CSS.escape(t.obj)}"]`);
+    const value = b?.closest("[data-setting-row]")?.querySelector(".setting-value");
+    if (value) value.textContent = b.dataset.pendingLabel;
+  }
 }
 
 // Each startup checks the disk, including environments other than the selected one.

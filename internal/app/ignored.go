@@ -49,6 +49,9 @@ type IgnoredEntry struct {
 	Format string   `json:"-"`
 	Args   []string `json:"-"`
 	Keys   []int    `json:"-"` // a hidden item's Args that are interface texts (l10ndata.Wording)
+	// Names are the Mods' names in What when the current problems say it (a finding's
+	// claim), for the window to set apart (16 §2.14 "Ignored warnings").
+	Names []string `json:"names,omitempty"`
 }
 
 // IgnoredMod is a Mod an ignore names: its name, and whether it is installed. A Mod no
@@ -101,14 +104,14 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			if w := ignoredWarningWhat(g); w.what != "" {
 				e.What, e.Format, e.Args, e.About = w.what, w.format, w.args, w.about // a pack's warning or a game link, said shortly
 				if w.about == "link" {                                                // the Game Config whose Mods/ holds it, the path as on disk
-					e.Args[0] = pathOnDisk(e.Args[0])
+					e.Args[0] = linkPathOnDisk(e.Args[0])
 					e.What = fmt.Sprintf(e.Format, e.Args[0])
 					if n := linkEnvName(envs, e.Args[0]); n != "" {
 						e.Env = n
 					}
 				}
 			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
-				e.What, e.Format, e.Args = c.what, c.format, c.args
+				e.What, e.Format, e.Args, e.Names = c.what, c.format, c.args, c.names
 			} else {
 				// not in the current list's problems: said from what it is stored by, never
 				// as its code and key
@@ -211,7 +214,12 @@ func (a *App) ignoredClaims() map[string]ignoredText {
 		if m := ix.ByID[f.SubjectInstance()]; m != nil {
 			lin = m.LineageID
 		}
-		t := ignoredText{what: finding.Expand(f.Claim, name)}
+		var names []string
+		t := ignoredText{what: finding.Expand(f.Claim, func(id string) string {
+			n := name(id)
+			names = append(names, n)
+			return n
+		})}
 		switch {
 		case f.Code == CodeCopyInTheWay && len(f.Evidence) > 0:
 			t.format, t.args = "%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder",
@@ -219,6 +227,10 @@ func (a *App) ignoredClaims() map[string]ignoredText {
 		case f.Code == CodeModsDuplicate && f.SubjectInstance() != "":
 			t.format, t.args = "Mods/ holds %s twice", []string{name(f.SubjectInstance())}
 		}
+		if t.format != "" {
+			names = append(names, name(f.SubjectInstance()))
+		}
+		t.names = names
 		out[lin+"|"+f.Code+"|"+f.Key] = t
 	}
 	for _, pr := range ps.Ignored {
@@ -296,6 +308,7 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 type ignoredText struct {
 	what, format, about string
 	args                []string
+	names               []string // the Mods' names in what (IgnoredEntry.Names)
 }
 
 func ignoredAs(about, format string, args ...string) ignoredText {
@@ -338,6 +351,27 @@ func linkEnvName(envs []*env.Environment, path string) string {
 		}
 	}
 	return ""
+}
+
+// linkPathOnDisk is a game link's path (a lower-cased key) as the disk spells it. A link a
+// launch moved out of Mods/ (09 §3 "Broken links before a start") is spelt as its copy in
+// _ArchoMovedLinks beside it (VM 2026-12-06 V1 bug 6: the moved link's name was lower-cased).
+func linkPathOnDisk(path string) string {
+	p := pathOnDisk(path)
+	if _, err := os.Lstat(p); err == nil {
+		return p
+	}
+	mods := filepath.Dir(p)
+	ents, err := os.ReadDir(filepath.Join(filepath.Dir(mods), MovedLinksDir))
+	if err != nil {
+		return p
+	}
+	for _, de := range ents {
+		if strings.EqualFold(de.Name(), filepath.Base(p)) {
+			return filepath.Join(mods, de.Name())
+		}
+	}
+	return p
 }
 
 // pathOnDisk is path (a lower-cased key) as the disk spells it, as far as its folders exist.

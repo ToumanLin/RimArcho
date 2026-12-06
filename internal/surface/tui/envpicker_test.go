@@ -150,6 +150,10 @@ func TestNoGameDetected(t *testing.T) {
 			t.Fatalf("no %q on the empty screen:\n%s", want, s)
 		}
 	}
+	// The hint wraps instead of losing its end at 120 columns (VM 2026-12-06 V3 bug 11).
+	if !strings.Contains(s, "yourself)") {
+		t.Fatalf("the hint is cut:\n%s", s)
+	}
 	key(m, runes("?"))
 	for _, setting := range []string{"monitor.default off", "network.fallback on|off"} {
 		if m.panel == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "archo config set "+setting) {

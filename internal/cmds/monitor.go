@@ -101,7 +101,7 @@ func MonitorLines(r *app.MonitorResult, all bool) []string {
 			out = append(out, fmt.Sprintf("installed %s to %s", r.Bundled.Version, r.Target))
 		case r.Replaced:
 			out = append(out, fmt.Sprintf("replaced %s (a development build changed)", r.Target))
-		case all:
+		case all && r.Deferred == "":
 			out = append(out, fmt.Sprintf("up to date: %s (%s)", r.Bundled.Version, r.Target))
 		}
 	}

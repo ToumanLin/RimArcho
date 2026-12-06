@@ -62,6 +62,9 @@ func dataUpdateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, fmt.Errorf("%s\n%s", msg, d.String())
 	}
 	title := "community data updated"
+	if app.DataUnchanged(res) {
+		title = "community data is up to date" // all unchanged: nothing was replaced
+	}
 	if a.Bool("dry-run") {
 		title = "data update: dry run, nothing downloaded"
 	}

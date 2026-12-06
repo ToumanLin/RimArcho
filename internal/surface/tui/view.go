@@ -43,10 +43,15 @@ func (m *model) View() string {
 		if errors.Is(m.loadErr, app.ErrNoEnv) && len(m.detected) > 0 {
 			content = append(content, m.detectedLines()...)
 		}
-		content = append(content,
-			"  "+sSecond.Render(fit(T("Add a game first: archo env detect, archo env add <name> --detected (or --game <dir> to name the game folder yourself)"), m.w-2)))
+		// The hints wrap: cut at the window's width they lost their end (VM 2026-12-06 V3 bug 11).
+		hints := []string{T("Add a game first: archo env detect, archo env add <name> --detected (or --game <dir> to name the game folder yourself)")}
 		if name := windowNextToUs(); name != "" {
-			content = append(content, "  "+sSecond.Render(fit(Tf("Or open %s in this folder: the window has a guide that finds your games.", name), m.w-2)))
+			hints = append(hints, Tf("Or open %s in this folder: the window has a guide that finds your games.", name))
+		}
+		for _, h := range hints {
+			for _, l := range wrap(h, m.w-4) {
+				content = append(content, "  "+sSecond.Render(fit(l, m.w-2)))
+			}
 		}
 	case m.pal != nil:
 		content = m.paletteLines(body)

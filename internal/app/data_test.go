@@ -202,7 +202,8 @@ func TestCommunityData(t *testing.T) {
 			t.Fatalf("D1 status lacks %q:\n%s", want, out)
 		}
 	}
-	if out := e.MustRun("data", "update"); strings.Count(out, "unchanged") != 4 {
+	// all four unchanged: up to date, not "updated" (VM 2026-12-06 V2 bug 11)
+	if out := e.MustRun("data", "update"); strings.Count(out, "unchanged") != 4 || !strings.HasPrefix(out, "community data is up to date") {
 		t.Fatalf("ETag: %s", out)
 	}
 

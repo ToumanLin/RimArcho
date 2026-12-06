@@ -291,3 +291,29 @@ func TestSecurityUpdateList(t *testing.T) {
 		t.Fatalf("archo security --update-list:\n%s", out)
 	}
 }
+
+// mirrorTransport stands for netcfg's transport taking a GitHub mirror: the request goes to
+// another host, and the response's Request says so.
+type mirrorTransport struct{ to string }
+
+func (m mirrorTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	req := r.Clone(r.Context())
+	req.URL.Host, req.Host = m.to, ""
+	return http.DefaultTransport.RoundTrip(req)
+}
+
+// A list a GitHub mirror served says so, not "from GitHub" (VM 2026-12-06 V1 bug 10).
+func TestKnownBadFromMirror(t *testing.T) {
+	t.Parallel()
+	s := newSignedList(t)
+	s.publish("2026-12-07T09:00:00Z", "3849797523")
+	e := testkit.New(t)
+	s.use(e.App)
+	host := strings.TrimPrefix(s.srv.URL, "http://")
+	e.App.KnownBadBase = "http://github.invalid/known-bad/"
+	e.App.HTTP = &http.Client{Transport: mirrorTransport{to: host}}
+	f, err := e.App.FetchKnownBad(context.Background(), true)
+	if err != nil || f.State != "updated" || f.Source != "a GitHub mirror ("+host+")" {
+		t.Fatalf("fetch: %+v %v", f, err)
+	}
+}

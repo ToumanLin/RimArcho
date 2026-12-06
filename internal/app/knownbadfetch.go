@@ -32,7 +32,9 @@ type KnownBadFetch struct {
 	Checked time.Time `json:"checked"`
 	// State: "updated", "up to date", "older than the list in use", "failed", or "" (never).
 	State  string `json:"state"`
-	Source string `json:"source,omitempty"` // GitHub or Lanzou: where the list came from
+	// Source: where the list came from: GitHub, "a GitHub mirror (<host>)" when a mirror
+	// answered for GitHub (17 §2.2), or Lanzou.
+	Source string `json:"source,omitempty"`
 	Error  string `json:"error,omitempty"`
 }
 
@@ -96,10 +98,14 @@ func (a *App) storeKnownBad(list, sig []byte) error {
 // downloadKnownBad tries GitHub, then Lanzou (unless updates.source is github), and returns
 // the first list whose signature checks.
 func (a *App) downloadKnownBad(ctx context.Context, key []byte) (list, sig []byte, l *knownbad.List, source string, err error) {
-	list, sig, ghErr := a.knownBadGitHub(ctx)
+	list, sig, mirror, ghErr := a.knownBadGitHub(ctx)
 	if ghErr == nil {
 		if l, ghErr = knownbad.Verify(list, sig, key); ghErr == nil {
-			return list, sig, l, "GitHub", nil
+			source = "GitHub"
+			if mirror != "" {
+				source = "a GitHub mirror (" + mirror + ")"
+			}
+			return list, sig, l, source, nil
 		}
 	}
 	if ctx.Err() != nil {
@@ -117,7 +123,9 @@ func (a *App) downloadKnownBad(ctx context.Context, key []byte) (list, sig []byt
 	return nil, nil, nil, "", fmt.Errorf("GitHub: %w; Lanzou: %w", ghErr, lzErr)
 }
 
-func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, err error) {
+// knownBadGitHub downloads the list and its signature from GitHub; mirror is the host of the
+// GitHub mirror that answered instead, "" for GitHub itself.
+func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, mirror string, err error) {
 	base := a.KnownBadBase
 	if base == "" {
 		base = os.Getenv(KnownBadURLEnv)
@@ -144,6 +152,9 @@ func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, err error) 
 			return nil, err
 		}
 		defer resp.Body.Close()
+		if resp.Request != nil && resp.Request.URL != nil && !strings.EqualFold(resp.Request.URL.Host, req.URL.Host) {
+			mirror = resp.Request.URL.Host // the transport took a mirror (netcfg)
+		}
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("%s: HTTP %d", name, resp.StatusCode)
 		}
@@ -154,10 +165,10 @@ func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, err error) 
 		return b, err
 	}
 	if list, err = get(knownbad.ListName, knownbad.MaxList); err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 	sig, err = get(knownbad.SigName, knownbad.MaxSig)
-	return list, sig, err
+	return list, sig, mirror, err
 }
 
 func (a *App) knownBadLanzou(ctx context.Context) (list, sig []byte, err error) {

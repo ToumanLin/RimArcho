@@ -11,6 +11,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 func TestAccentScales(t *testing.T) {
@@ -97,5 +98,25 @@ func TestThemeStartupAndSettings(t *testing.T) {
 	}
 	if api.Init().Theme != "dark" {
 		t.Fatal("invalid theme overwrote saved value")
+	}
+}
+
+// `archo config set ui.lang` made in a terminal reaches the window at the page's next load
+// (VM 2026-12-06 V1 bug 5: the window stayed zh while Settings showed English). Not
+// parallel: it switches the interface language.
+func TestLangFromTerminalAtReload(t *testing.T) {
+	view.SetLang("en")
+	t.Cleanup(func() { view.SetLang("en") })
+	e := testkit.New(t)
+	api := NewAPI(e.App, nil)
+	t.Cleanup(api.Close)
+	if got := api.Init().Lang; got != "en" {
+		t.Fatalf("start: %q", got)
+	}
+	for _, want := range []string{"zh", "en"} {
+		e.MustRun("config", "set", "ui.lang", want)
+		if got := api.Init().Lang; got != want {
+			t.Fatalf("after config set ui.lang %s: %q", want, got)
+		}
 	}
 }
