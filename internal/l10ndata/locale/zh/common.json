@@ -685,6 +685,7 @@
   "stale: older than the Loadout's last change": "旧日志：早于列表最近一次改动",
   "stale: written by %s, the game is %s": "旧日志：由 %s 写入，游戏为 %s",
   "start the game through": "启动方式",
+  "started directly, not through Steam: Steam would look for %s, which this game version does not have": "已直接启动，没有经过 Steam：Steam 会去找 %s，而这个游戏版本没有它",
   "stop": "停止",
   "suggested to ignore (x)": "建议忽略（x）",
   "suggestion": "建议",

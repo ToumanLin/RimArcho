@@ -685,6 +685,7 @@
   "stale: older than the Loadout's last change": "устарел: старше последнего изменения списка",
   "stale: written by %s, the game is %s": "устарел: записан %s, игра — %s",
   "start the game through": "запускать игру через",
+  "started directly, not through Steam: Steam would look for %s, which this game version does not have": "запущено напрямую, не через Steam: Steam ищет %s, а в этой версии игры его нет",
   "stop": "остановить",
   "suggested to ignore (x)": "предлагается игнорировать (x)",
   "suggestion": "предложение",

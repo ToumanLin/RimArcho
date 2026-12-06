@@ -823,6 +823,12 @@ func ruleRemove(c *Ctx, a *Args) (*render.Doc, error) {
 	return d, nil
 }
 
+// steamNoExeText says why a Steam Game Config starts the game directly (09 §2 "Steam's
+// launch entry"): Steam's launch would fail on this game version (GitHub #55).
+func steamNoExeText(p *app.LaunchPlan) string {
+	return "Steam would look for " + p.SteamNoExe + ", which this game version does not have"
+}
+
 func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	dry := a.Bool("dry-run")
 	r, err := c.App.LaunchWith(dry, a.Bool("move-duplicates"))
@@ -833,6 +839,9 @@ func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	head := "launched RimWorld via " + p.Method
 	if p.SteamOff {
 		head = "launched RimWorld directly: Steam is not running"
+	}
+	if p.SteamNoExe != "" {
+		head = "launched RimWorld directly: " + steamNoExeText(p)
 	}
 	if dry {
 		head = "launch: dry run (" + p.Method + "), nothing written"
@@ -850,6 +859,9 @@ func launchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	root.KV("command", p.Command())
 	if p.SteamOff && dry {
 		root.KV("steam", "not running: the game would start directly")
+	}
+	if p.SteamNoExe != "" && dry {
+		root.KV("steam", steamNoExeText(p)+": the game would start directly")
 	}
 	if p.Workshop {
 		n := 0
