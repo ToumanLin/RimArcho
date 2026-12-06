@@ -4,16 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- Settings › Network adds a fallback network switch for failed GitHub requests. It shares an On/Off choice with the daily usage count; only actual fallback attempts send the separate, de-identified network diagnostics. The first-run guide also offers opt-in public Mod facts, off by default.
-
-- Feedback uses the new official domain and can recover direct connection failures over HTTP/3 or TCP with ECH. Cross-transport retries reuse a receipt; an unconfirmed GitHub response no longer suggests creating a second Issue.
-
-- The feedback relay also serves `feedback.zixianz.com`; installed versions keep their existing address.
-
-- Added a maintainer-only synthetic feedback POST rehearsal for timeouts and cross-transport retries. It does not send real feedback or change issue creation.
-
-- The feedback relay can serve its published ECH configuration to the CIR-3 diagnostic over verified HTTPS. RimArcho feedback submission is unchanged.
-
+- **Connections work better on some networks.** Feedback and RimArcho's requests to GitHub get through more often where a direct connection fails (Settings › Network).
+- The first-run guide also offers sharing public Mod facts, off unless you turn it on.
 - **Translation packs: the map comes from a public repository.** Updating community data now takes the translation map from [rimarcho-translationmap](https://github.com/ToumanLin/rimarcho-translationmap), rebuilt every week, and builds it from steamDB itself only when that fails or steamDB comes from another source. Archo Monitor carries a copy too, for players who cannot reach GitHub; RimArcho uses whichever copy is newest.
 - **Start: the top-right card no longer opens on an empty row.** Before a first game, "the current list since you last played" sat under the blank space of the hidden last game line; on a background picture it is now a compact rounded card.
 - **A launch that removes a broken link says how to fix it.** "removed the broken link …" now ends with `fix: archo scan`, which finds out whether the Mod behind it moved or is gone; on Linux it was the only warning shown for a gone Mod, with no fix at all.
