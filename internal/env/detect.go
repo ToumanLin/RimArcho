@@ -371,6 +371,27 @@ func DefaultUserDataFor(o DetectOptions) string {
 	return userDataCandidates(o.GOOS, o.Home)[0]
 }
 
+// SteamGameFolders lists the RimWorld folders the Steam libraries hold now
+// (<library>/steamapps/common/RimWorld that looks like a game, 03 §3.2 item 4).
+func SteamGameFolders(o DetectOptions) []string {
+	if o.GOOS == "" {
+		o.GOOS = runtime.GOOS
+	}
+	if o.Home == "" {
+		o.Home, _ = os.UserHomeDir()
+	}
+	if o.SteamRoots == nil {
+		o.SteamRoots = defaultSteamRoots(o)
+	}
+	var out []string
+	for _, lib := range SteamLibraries(o.SteamRoots) {
+		if g := filepath.Join(lib, "steamapps", "common", "RimWorld"); LooksLikeGameRoot(g) {
+			out = append(out, g)
+		}
+	}
+	return out
+}
+
 // WorkshopFolders lists the RimWorld Workshop content folders found in the Steam libraries
 // (03 §2 item 3): the one in the library that holds the game first.
 func WorkshopFolders(o DetectOptions) []string {

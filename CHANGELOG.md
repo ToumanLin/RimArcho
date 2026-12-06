@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **RimWorld reinstalled through Steam in another library: your Mods are found again by themselves.** After deleting RimWorld and installing it again, Steam may put it, with its Workshop Mods, on another drive. RimArcho kept the old Workshop folder; when Steam left it empty, every subscribed Mod showed "not installed" and stayed that way, even after locating the game folder (locating moved the game but not the Workshop folder). RimArcho now reads Steam's library list: when the game folder is gone and Steam has RimWorld in another library, the Game Config follows it, and when the Workshop folder holds no Mods while Steam's has them, it follows that too; every Mod keeps its list place, tags and notes. `archo scan` says what it followed on a `steam:` line. If the new Workshop folder holds mostly other Mods than before (another account), RimArcho asks first (`archo env rebind src:workshop yes|no`).
+
 ## 1.1.10 — 2026-12-06
 
 - **Connections work better on some networks.** Feedback and RimArcho's requests to GitHub get through more often where a direct connection fails (Settings › Network).

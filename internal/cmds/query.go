@@ -96,6 +96,9 @@ func scanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if st.Questions > 0 {
 		root.KV("questions", fmt.Sprintf("%d new (archo identity list)", st.Questions))
 	}
+	for _, n := range r.Followed {
+		root.KV("steam", n)
+	}
 	for _, n := range r.Notices {
 		root.KV("loadout", n)
 	}
