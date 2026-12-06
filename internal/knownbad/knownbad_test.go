@@ -6,6 +6,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/base64"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -109,5 +110,27 @@ func TestBundle(t *testing.T) {
 	w.Close()
 	if _, _, err := ReadBundle(buf.Bytes()); err == nil {
 		t.Fatal("a bundle without a signature was read")
+	}
+}
+
+// The embedded key verifies the first published list (2026-12-06, the four re-uploads):
+// a build whose key does not match what the maintainer signs fetches nothing usable.
+func TestPublishedListVerifies(t *testing.T) {
+	key, err := Key(PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	list, _ := os.ReadFile("testdata/published-2026-12-06.json")
+	sig, _ := os.ReadFile("testdata/published-2026-12-06.json.sig")
+	l, err := Verify(list, sig, key)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(l.Entries) != 4 {
+		t.Fatalf("%d entries", len(l.Entries))
+	}
+	list[len(list)/2] ^= 1
+	if _, err := Verify(list, sig, key); err == nil {
+		t.Fatal("a changed list verified")
 	}
 }

@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "published": "2026-12-06T13:19:21Z",
+  "entries": [
+    {
+      "workshop": "3851283929",
+      "sha256": "0910c10e348f424b0e39f62eac8e3bfc65cf28c9c0f3d4a4de8b8ba5a91670dc",
+      "name": "More Shader Visuals 更多光影视效 (re-upload; Assemblies/ShadowCypress.dll)",
+      "reason": "re-upload of Workshop item 3835938747 with an added DLL that secretly runs a Windows program when the game starts",
+      "source": "Tieba report 2026-12-06 + RimArcho analysis"
+    },
+    {
+      "workshop": "3851283218",
+      "sha256": "0910c10e348f424b0e39f62eac8e3bfc65cf28c9c0f3d4a4de8b8ba5a91670dc",
+      "name": "耳朵尾巴会随风和走动摆动：身体动态物理（Body Soft Physics） (re-upload; Assemblies/PurpleRiver.dll)",
+      "reason": "re-upload of Workshop item 3850963449 with an added DLL that secretly runs a Windows program when the game starts",
+      "source": "Tieba report 2026-12-06 + RimArcho analysis"
+    },
+    {
+      "workshop": "3851238958",
+      "sha256": "0910c10e348f424b0e39f62eac8e3bfc65cf28c9c0f3d4a4de8b8ba5a91670dc",
+      "name": "[Og] Immersive Filter 沉浸式滤镜 (re-upload; 1.6/Assemblies/AutumnAurora.dll)",
+      "reason": "re-upload of Workshop item 3735827910 with an added DLL that secretly runs a Windows program when the game starts",
+      "source": "Tieba report 2026-12-06 + RimArcho analysis"
+    },
+    {
+      "workshop": "3851268732",
+      "sha256": "0910c10e348f424b0e39f62eac8e3bfc65cf28c9c0f3d4a4de8b8ba5a91670dc",
+      "name": "白银换研究，研究换白银：研究委托（Research Commission） (re-upload; Assemblies/SpringJuniper.dll)",
+      "reason": "re-upload of Workshop item 3822832387 with an added DLL that secretly runs a Windows program when the game starts",
+      "source": "Tieba report 2026-12-06 + RimArcho analysis"
+    }
+  ]
+}

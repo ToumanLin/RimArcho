@@ -38,7 +38,7 @@ const (
 // PublicKey is the maintainer's Ed25519 public key: base64 of its 32 bytes, printed by
 // `node scripts/knownbad.mjs keygen`. Empty means this build has no key: RimArcho fetches no
 // list and uses only the player's own known-bad.json.
-var PublicKey = ""
+var PublicKey = "cxo5Sc64ekwvWvdhFdmdK3A9OHkLU2N1Vq7BpIC2PQU="
 
 // Entry is one listed Mod or file. A Workshop ID, a SHA-256 or both; a reason always.
 type Entry struct {
