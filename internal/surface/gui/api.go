@@ -693,6 +693,14 @@ func (s *API) Directories() ([]app.ManagedDirectory, error) {
 	defer perftrace.Span("Directories")()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	// The startup check (16 §2.14) asks to locate only what Steam cannot tell: a game or
+	// Workshop folder Steam moved (a reinstall into another library) is followed first, as
+	// "folder set" would (03 §3.2 item 4); the next rescan reads it.
+	if notes, err := s.a.FollowSteam(); err != nil {
+		return nil, err
+	} else if len(notes) > 0 {
+		s.board, s.needs = nil, nil
+	}
 	dirs, err := s.a.ManagedDirectories()
 	for i := range dirs {
 		dirs[i].Label = view.DirectoryLabel(dirs[i])

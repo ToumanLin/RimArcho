@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - **(#55) Launching a game on Steam's 1.6 branch works again.** Since RimWorld 1.7, Steam's launch from outside its library starts `RimWorld.exe`, a file the 1.6 branch does not have, so a Game Config that starts the game through Steam got Steam's "missing executable" error. On Windows, RimArcho now starts such a game directly while Steam runs (the game still connects to Steam and loads your Workshop Mods) and says why; once Steam moves the game to 1.7, launches go through Steam again.
+- **RimWorld reinstalled through Steam in another library: your Mods are found again by themselves.** After deleting RimWorld and installing it again, Steam may put it, with its Workshop Mods, on another drive. RimArcho kept the old Workshop folder; when Steam left it empty, every subscribed Mod showed "not installed" and stayed that way, even after locating the game folder (locating moved the game but not the Workshop folder). RimArcho now reads Steam's library list: when the game folder is gone and Steam has RimWorld in another library, the Game Config follows it, and when the Workshop folder holds no Mods while Steam's has them, it follows that too; every Mod keeps its list place, tags and notes. `archo scan` says what it followed on a `steam:` line. If the new Workshop folder holds mostly other Mods than before (another account), RimArcho asks first (`archo env rebind src:workshop yes|no`).
 
 ## 1.1.10 — 2026-12-06
 

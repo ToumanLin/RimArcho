@@ -90,6 +90,11 @@ func (a *App) ModFoldersChanged() (bool, error) {
 	if v := env.ReadGameVersion(e.GameRoot); v != "" && e.GameVersion != "" && v != e.GameVersion {
 		return true, nil
 	}
+	// Steam moved the game or its Workshop folder: the recorded folders may look unchanged
+	// (gone, or emptied, both before and now), so ask Steam's library config (03 §3.2 item 4).
+	if moves, err := a.steamMoves(); err != nil || len(moves) > 0 {
+		return len(moves) > 0, err
+	}
 	srcs, err := a.watchedSources(e)
 	if err != nil {
 		return false, err

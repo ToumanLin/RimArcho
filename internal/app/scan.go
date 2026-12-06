@@ -60,6 +60,8 @@ type ScanReport struct {
 	GameOnly  bool // only the game's own Data/ and Mods/ were read
 	Stats     ScanStats
 	Notices   []string // Loadout sync messages
+	// Followed: the folders Steam moved that this scan followed first (03 §3.2 item 4).
+	Followed []string
 }
 
 // ScanOptions choose what a scan reads.
@@ -183,6 +185,19 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	full := o.Full
 	started := a.Now()
+	// Steam moved the game or its Workshop folder (a reinstall into another library):
+	// follow it before reading, so nothing turns into a tombstone (03 §3.2 item 4).
+	followed, err := a.FollowSteam()
+	if err != nil {
+		return nil, err
+	}
+	if len(followed) > 0 {
+		if moved, err := a.Store.EnvByID(e.ID); err != nil {
+			return nil, err
+		} else if moved != nil {
+			e = moved
+		}
+	}
 	if err := a.adoptGameWorkshops(); err != nil {
 		return nil, err
 	}
@@ -300,7 +315,7 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if err := a.tagOfficial(e.GameID); err != nil {
 		return nil, err
 	}
-	rep := &ScanReport{Env: e, ScanID: scanID, Full: full, GameOnly: o.GameOnly, Stats: st}
+	rep := &ScanReport{Env: e, ScanID: scanID, Full: full, GameOnly: o.GameOnly, Stats: st, Followed: followed}
 	// 07 §4.3: every scan compares ModsConfig.xml with what RimArcho last wrote.
 	if !o.deferLoadout {
 		if ls, err := a.Loadout(); err == nil {
