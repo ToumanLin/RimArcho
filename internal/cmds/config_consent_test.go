@@ -126,7 +126,10 @@ func TestUsagePingConsent(t *testing.T) {
 		}
 	}
 	mcp := cmds.ForMCP(context.Background())
-	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "usage.ping", "on"}); code != cmds.ExitError || !strings.Contains(out, "only the player") {
+	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "usage.ping", "on"}); code != cmds.ExitError || !strings.Contains(out, "only the player") ||
+		// the advice names the switch the player sets, never usage.ping, which is refused once
+		// network.fallback is chosen (VM round 2026-12-06 V3, bug 8)
+		!strings.Contains(out, "config set network.fallback on") || strings.Contains(out, "config set usage.ping") {
 		t.Fatalf("MCP on: %d %s", code, out)
 	}
 	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", "usage.ping", "off"}); code != cmds.ExitOK || cmds.Setting(e.App, "usage.ping") != "off" {

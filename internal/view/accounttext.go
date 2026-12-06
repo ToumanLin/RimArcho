@@ -36,6 +36,11 @@ var cliFormats = []string{
 	"%s keep it: the same instance; affected game links are restored during the move",
 	"no game executable in %s", "install local: %s", "%d local Mods",
 	"restored %d", // archo problems unignore, Settings › ignored warnings' restore
+	// usage held, forget and reset-id: Settings › accounts and network › privacy's ID row
+	"the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days",
+	"the relay deleted %d records under this install's ID; this install has a new ID",
+	"new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own",
+	"could not ask the feedback relay: %w", "feedback relay: %d %s", "could not reach the feedback relay (%s); try again later",
 	// patch analysis claims (analyze/facts.go), counted
 	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
 	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",

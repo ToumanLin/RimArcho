@@ -662,7 +662,9 @@ func SettingCommand(argv []string) error {
 		two += " " + argv[1]
 	}
 	switch two {
-	case "problems unignore", "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile":
+	case "problems unignore", "env set", "env rebind", "folder add", "folder remove", "folder set", "folder move", "config set", "db backup", "db vacuum", "cache clear", "data update", "deps install", "deps remove", "source clean", "source decompile",
+		// the privacy section's ID row (16 §2.14 "Usage count", UsageIDItem)
+		"usage held", "usage forget", "usage reset-id":
 		return nil
 	}
 	if argv[0] == "gc" {

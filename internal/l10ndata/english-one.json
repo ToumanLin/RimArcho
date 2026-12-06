@@ -2301,5 +2301,29 @@
    "f": " more lines",
    "t": " more line"
   }
+ ],
+ "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": [
+  {
+   "a": 0,
+   "f": " daily counts",
+   "t": " daily count"
+  },
+  {
+   "a": 3,
+   "f": " shared Mod facts",
+   "t": " shared Mod fact"
+  },
+  {
+   "a": 4,
+   "f": " days",
+   "t": " day"
+  }
+ ],
+ "the relay deleted %d records under this install's ID; this install has a new ID": [
+  {
+   "a": 0,
+   "f": " records",
+   "t": " record"
+  }
  ]
 }

@@ -516,5 +516,13 @@
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "保留 GitHub 备用线路；开启前不发送诊断或计数。",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "用随机安装 ID 上传公开创意工坊资料，汇总核验后可贡献给 RimSort/steamDB 和 RimArcho/translationDB。",
   "GitHub fallback and diagnostics": "GitHub 备用线路与诊断",
-  "keeps the last %d copies in the save backups folder; your own backups stay": "在存档备份目录中保留最近 %d 份；你自己的备份不会删除"
+  "keeps the last %d copies in the save backups folder; your own backups stay": "在存档备份目录中保留最近 %d 份；你自己的备份不会删除",
+  "could not ask the feedback relay: %w": "没能询问反馈中转站：%w",
+  "feedback relay: %d %s": "反馈中转站：%d %s",
+  "there is no feedback relay to ask": "没有可以询问的反馈中转站",
+  "the relay holds nothing under this install's ID": "中转站在这份 RimArcho 的编号下没有保存任何内容",
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中转站在这份 RimArcho 的编号下保存了 %d 天的使用计数（%s 至 %s）和 %d 条共享的 Mod 信息；保存 %d 天",
+  "the relay deleted %d records under this install's ID; this install has a new ID": "中转站删除了这份 RimArcho 编号下的 %d 条记录；这份 RimArcho 已换了新编号",
+  "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新编号 %s；中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除",
+  "could not reach the feedback relay (%s); try again later": "连不上反馈中转站（%s），请稍后再试"
 }

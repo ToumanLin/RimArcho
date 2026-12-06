@@ -516,5 +516,13 @@
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "GitHub 대체 경로는 유지돼요. 켜기 전에는 진단이나 집계를 보내지 않아요.",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "공개 창작마당 정보를 무작위 설치 ID와 함께 보내요. 검증된 요약은 RimSort/steamDB와 RimArcho/translationDB에 도움이 돼요.",
   "GitHub fallback and diagnostics": "GitHub 대체 경로 및 진단",
-  "keeps the last %d copies in the save backups folder; your own backups stay": "저장 파일 백업 폴더에 최근 사본 %d개를 보관해요. 직접 만든 백업은 그대로예요"
+  "keeps the last %d copies in the save backups folder; your own backups stay": "저장 파일 백업 폴더에 최근 사본 %d개를 보관해요. 직접 만든 백업은 그대로예요",
+  "could not ask the feedback relay: %w": "중계 서버에 물어볼 수 없음: %w",
+  "feedback relay: %d %s": "중계 서버: %d %s",
+  "there is no feedback relay to ask": "물어볼 피드백 중계 서버가 없습니다",
+  "the relay holds nothing under this install's ID": "중계 서버는 이 RimArcho의 ID로 보관한 내용이 없습니다",
+  "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "중계 서버는 이 RimArcho의 ID로 일일 사용 집계 %d일분(%s ~ %s)과 공유 Mod 정보 %d개를 보관하고 있습니다. 보관 기간은 %d일입니다",
+  "the relay deleted %d records under this install's ID; this install has a new ID": "중계 서버가 이 RimArcho의 ID로 보관한 기록 %d개를 삭제했습니다. 이 RimArcho는 새 ID를 받았습니다",
+  "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "새 ID %s. 이전 ID로 중계 서버에 보관된 내용은 더 이상 이 RimArcho와 연결되지 않으며 기간이 지나면 저절로 사라집니다",
+  "could not reach the feedback relay (%s); try again later": "중계 서버에 연결할 수 없음(%s). 잠시 후 다시 시도하세요"
 }

@@ -56,7 +56,7 @@ Window-control initialization allows Wails system information to arrive after th
 - Workshop descriptions and images are external content. Go parses descriptions into BBCode blocks, and the frontend builds elements using `textContent`; it **never inserts external text as HTML**. Images are read only from the local cache through `/img/`, never directly from remote URLs.
 - Links open in the system browser. `OpenURL` refuses non-http(s) URLs.
 - On Windows, Wails intercepts WebView2 resources and opens no TCP port.
-- Settings runs only commands allowed by `view.SettingCommand` (§2.14).
+- Settings runs only commands allowed by `view.SettingCommand` (§2.14); `TestEverySettingCommandIsAllowed` holds every command a Settings or Game Config row offers to it, so a row cannot offer a command the window then refuses.
 
 ### 8.4 Long tasks
 
