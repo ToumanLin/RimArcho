@@ -11,7 +11,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | V1 | [v1-real-home.md](release-vm-tests/v1-real-home.md) | Player-Test as it is (no revert), its real home: Steam's game 1.7, `1.6-copy` and own-folder `1.7` | S3, S2, S10 | 26 (63) | about 9 h |
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`, Game Configs on Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) | 28 (63) | about 8.5 h |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last | 49 (108) | about 13 h |
-| Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 3 | the release itself |
+| Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H | 4 | the release itself |
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 | 13 (19) | optional |
 
 ### Game versions since 2026-12-03
@@ -49,7 +49,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S13 Network | [V2](release-vm-tests/v2-two-games.md#s13-network) | 0 / 1 |
 | S14 Linux window (experimental) | [Linux](release-vm-tests/linux.md#s14-linux-window-experimental-does-not-block-a-release) | 3 / 0 |
 | S15 SteamCMD with a real account | [V3](release-vm-tests/v3-fresh-home.md#s15-steamcmd-with-a-real-account) | 5 / 0 |
-| H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) | 3 / 3 |
+| H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) | 4 / 3 |
 
 Earlier rounds: [1.0.9](../docs/research/2026-11-10_release-1.0.9-vm-round.md), [Game Configs](../docs/research/2026-11-12_game-configs-vm-round.md), [1.1](../docs/research/2026-11-22_release-1.1-vm-round.md), round 2 [A](../docs/research/2026-11-23_release-1.1-vm-round2-A.md) / [B](../docs/research/2026-11-23_release-1.1-vm-round2-B.md) / [C](../docs/research/2026-11-23_release-1.1-vm-round2-C.md), [1.1.4](../docs/research/2026-11-25_release-1.1.4-vm-round.md), [1.1.7](../docs/research/2026-11-28_release-1.1.7-vm-round.md), [after 1.1.7](../docs/research/2026-12-02_release-vm-round-V1.md) V1 / [V2](../docs/research/2026-12-02_release-vm-round-V2.md) / [V3](../docs/research/2026-12-02_release-vm-round-V3.md), 1.1.9 [V1](../docs/research/2026-12-03_release-1.1.9-vm-round-V1.md) / [V2](../docs/research/2026-12-03_release-1.1.9-vm-round-V2.md) / [V3](../docs/research/2026-12-03_release-1.1.9-vm-round-V3.md), [1.1.9 after V3](../docs/research/2026-12-04_release-1.1.9-post-v3-vm-run.md), 1.1.10 [V1](../docs/research/2026-12-06_release-1.1.10-vm-round-V1.md) / [V2](../docs/research/2026-12-06_release-1.1.10-vm-round-V2.md) / [V3](../docs/research/2026-12-06_release-1.1.10-vm-round-V3.md), recheck [R1](../docs/research/2026-12-06_release-1.1.10-recheck-R1.md) / [R2](../docs/research/2026-12-06_release-1.1.10-recheck-R2.md) / [R3](../docs/research/2026-12-06_release-1.1.10-recheck-R3_zh-CN.md).
 

@@ -60,6 +60,7 @@ func TestOpLogLaunch(t *testing.T) {
 	}
 
 	os.Remove(filepath.Join(e.Game, "RimWorldWin64.exe"))
+	os.Remove(filepath.Join(e.Game, "RimWorld.exe"))
 	if _, code := e.Run("launch"); code == 0 {
 		t.Fatal("launch without an executable")
 	}

@@ -79,6 +79,9 @@ func New(t testing.TB) *Env {
 	e.Home = filepath.Join(root, "ArchoHome")
 	e.RecycleBin = filepath.Join(root, "RecycleBin")
 	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64.exe"), "")
+	// The executable Steam's default launch entry starts (09 §2 "Steam's launch entry"),
+	// so a Steam launch of the fixture goes through Steam; a real 1.6 game lacks it.
+	e.WriteFile(filepath.Join(e.Game, "RimWorld.exe"), "")
 	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.6.4633 rev1261\n")
 	e.MkdirAll(filepath.Join(e.Game, "Mods"))
 	e.CopyTemplate("core", filepath.Join(e.Game, "Data", "Core"))

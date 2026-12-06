@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **(#55) Launching a game on Steam's 1.6 branch works again.** Since RimWorld 1.7, Steam's launch from outside its library starts `RimWorld.exe`, a file the 1.6 branch does not have, so a Game Config that starts the game through Steam got Steam's "missing executable" error. On Windows, RimArcho now starts such a game directly while Steam runs (the game still connects to Steam and loads your Workshop Mods) and says why; once Steam moves the game to 1.7, launches go through Steam again.
+
 ## 1.1.10 — 2026-12-06
 
 - **Connections work better on some networks.** Feedback and RimArcho's requests to GitHub get through more often where a direct connection fails (Settings › Network).

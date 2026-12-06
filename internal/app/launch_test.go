@@ -80,6 +80,7 @@ func TestLaunchRefusesBeforeWriting(t *testing.T) {
 	e.MustRun("enable", refOf(t, e, "B", ""))
 	before := e.ReadModsConfig()
 	os.Remove(filepath.Join(e.Game, "RimWorldWin64.exe"))
+	os.Remove(filepath.Join(e.Game, "RimWorld.exe"))
 	if out, code := e.Run("launch"); code == 0 || !strings.Contains(out, "no game executable") {
 		t.Fatalf("exit %d\n%s", code, out)
 	}

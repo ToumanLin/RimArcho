@@ -274,6 +274,9 @@ func packLaunchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("settings", "copied from the Game Config: "+strings.Join(r.Copied, ", "))
 	}
 	settingsKV(root, r.Settings, r.DryRun)
+	if r.Plan.SteamNoExe != "" {
+		root.KV("steam", steamNoExeText(r.Plan)+": the game starts directly")
+	}
 	root.KV("command", r.Plan.Command())
 	return d, nil
 }

@@ -685,6 +685,7 @@
   "stale: older than the Loadout's last change": "古いログ：リストの最終変更より前",
   "stale: written by %s, the game is %s": "古いログ：%sが出力しました（ゲームは%s）",
   "start the game through": "ゲームの起動方法",
+  "started directly, not through Steam: Steam would look for %s, which this game version does not have": "Steam を経由せず直接起動しました：Steam は %s を探しますが、このゲームのバージョンにはありません",
   "stop": "停止",
   "suggested to ignore (x)": "無視を推奨（x）",
   "suggestion": "推奨",

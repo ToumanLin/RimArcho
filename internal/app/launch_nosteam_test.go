@@ -11,6 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // workshopLink is the _Archo_ link name a launch without Steam gives the Workshop copy of
@@ -269,5 +270,83 @@ func TestSaveWhileRunningKeepsWorkshopLinks(t *testing.T) {
 	e.MustRun("save")
 	if exists(link) {
 		t.Fatal("the Workshop link stayed after the game exited")
+	}
+}
+
+// 09 §2 "Steam's launch entry" (GitHub #55): since 1.7, Steam's default launch entry for
+// 294100 starts RimWorld.exe. A Steam game on the 1.6 branch has only RimWorldWin64.exe,
+// so `steam -applaunch 294100` fails with "missing executable"; with Steam running, the
+// game starts directly and says why. Once the folder has RimWorld.exe (1.7), Steam again.
+func TestSteamLaunchWithoutSteamsExecutable(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(e.Steam, "steam.exe"), "")
+	e.MustRun("env", "set", "main", "--launch", "steam")
+	e.App.SteamRunning = func() bool { return true }
+	a := workshopLink(t, e.App, "tester.a")
+	exe17 := filepath.Join(e.Game, "RimWorld.exe")
+	if err := os.Remove(exe17); err != nil {
+		t.Fatal(err)
+	}
+
+	out := e.MustRun("launch", "--dry-run")
+	if !strings.Contains(out, "steam: Steam would look for RimWorld.exe, which this game version does not have: the game would start directly") ||
+		!strings.Contains(out, "dry run (direct)") || strings.Contains(out, "-applaunch") || len(e.Launched) != 0 {
+		t.Fatalf("dry run:\n%s", out)
+	}
+
+	out = e.MustRun("launch")
+	if !strings.Contains(out, "launched RimWorld directly: Steam would look for RimWorld.exe, which this game version does not have") {
+		t.Fatalf("launch output:\n%s", out)
+	}
+	if got := e.Launched[0]; !strings.HasPrefix(got, filepath.Join(e.Game, "RimWorldWin64.exe")) || strings.Contains(got, "-applaunch") {
+		t.Fatalf("launched %q", got)
+	}
+	// Steam runs, so the game attaches to it: steam_appid.txt keeps it from restarting
+	// through Steam (which would fail the same way), and no Workshop links are needed.
+	if !exists(filepath.Join(e.Game, app.AppIDFile)) || exists(filepath.Join(e.Game, "Mods", a)) {
+		t.Fatal("want steam_appid.txt and no Workshop link")
+	}
+	if got := lastLaunch(t, e.App.Store); got != "direct" {
+		t.Fatalf("method %s", got)
+	}
+
+	// The window and the TUI say it in the status line.
+	e.Advance(time.Hour)
+	text, err := view.Apply(e.App, view.ListLaunch)
+	if err != nil || !strings.Contains(text, "started directly, not through Steam: Steam would look for RimWorld.exe") {
+		t.Fatalf("status text %q, %v", text, err)
+	}
+
+	// Steam updates the game to 1.7: the launch goes through Steam again.
+	e.WriteFile(exe17, "")
+	e.Advance(time.Hour)
+	e.MustRun("launch")
+	if got := e.Launched[len(e.Launched)-1]; !strings.Contains(got, "steam.exe -applaunch 294100") {
+		t.Fatalf("launched %q", got)
+	}
+	if got := lastLaunch(t, e.App.Store); got != "steam" {
+		t.Fatalf("method %s", got)
+	}
+}
+
+// A game folder outside a Steam library is not the one Steam starts, so its files say
+// nothing about Steam's launch entry; a Steam Game Config for it still goes through Steam.
+func TestSteamLaunchOutsideSteamLibraryUnchanged(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.WriteFile(filepath.Join(e.Steam, "steam.exe"), "")
+	e.App.SteamRunning = func() bool { return true }
+	copied := filepath.Join(e.Root, "Games", "RimWorld 1.6")
+	e.WriteFile(filepath.Join(copied, "RimWorldWin64.exe"), "")
+	e.WriteFile(filepath.Join(copied, "Version.txt"), "1.6.4633 rev1261\n")
+	e.MkdirAll(filepath.Join(copied, "Mods"))
+	e.CopyTemplate("core", filepath.Join(copied, "Data", "Core"))
+	e.MustRun("env", "add", "copy", "--game", copied, "--launch", "steam")
+	e.MustRun("env", "use", "copy")
+	if out := e.MustRun("launch", "--dry-run"); !strings.Contains(out, "steam.exe -applaunch 294100") {
+		t.Fatalf("dry run:\n%s", out)
 	}
 }

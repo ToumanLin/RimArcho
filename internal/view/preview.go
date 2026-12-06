@@ -247,10 +247,11 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 		}
 		// The most likely trouble goes with it (16 §2.3, never blocking): the TUI has no
 		// launch page, so its status line is where the player reads it.
+		text := T("the game is starting") + steamNoExeNote(r.Launch)
 		if h := launchHintNow(a); h != nil {
-			return T("the game is starting") + "  " + Tf("watch for: %s", h.Text), r.Warnings, nil
+			return text + "  " + Tf("watch for: %s", h.Text), r.Warnings, nil
 		}
-		return T("the game is starting"), r.Warnings, nil
+		return text, r.Warnings, nil
 	}
 	return "", nil, fmt.Errorf("no action %s", what)
 }
@@ -301,12 +302,21 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	if err != nil {
 		return refused(a, o, err)
 	}
-	o.Text = Tf("pack %s: the game is starting", name)
+	o.Text = Tf("pack %s: the game is starting", name) + steamNoExeNote(r.Plan)
 	if len(r.Moved) > 0 {
 		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
 	o.Warnings = WarningTexts(r.Warnings)
 	return o
+}
+
+// steamNoExeNote says why a Steam Game Config's game started directly (09 §2 "Steam's
+// launch entry", GitHub #55): Steam's launch looks for a file this game version lacks.
+func steamNoExeNote(p *app.LaunchPlan) string {
+	if p == nil || p.SteamNoExe == "" {
+		return ""
+	}
+	return "  " + Tf("started directly, not through Steam: Steam would look for %s, which this game version does not have", p.SteamNoExe)
 }
 
 func sortResultText(r *app.SortResult) string {

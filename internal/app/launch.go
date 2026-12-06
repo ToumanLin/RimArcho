@@ -35,6 +35,11 @@ type LaunchPlan struct {
 	// SteamOff: the Game Config launches through Steam, but the Steam client is not
 	// running, so the game starts directly (09 §2 "Without Steam").
 	SteamOff bool
+	// SteamNoExe: the Game Config launches through Steam, but this Steam game folder lacks
+	// the executable Steam's default launch entry starts (steamDefaultExe: RimWorld.exe on
+	// Windows since 1.7), so Steam would fail with "missing executable"; the game starts
+	// directly instead (09 §2 "Steam's launch entry", GitHub #55). Holds that file's name.
+	SteamNoExe string
 	// Workshop: a direct launch without the Steam client, so the list's Workshop Mods are
 	// linked into Mods/ (09 §3); the game cannot list subscriptions without Steam.
 	Workshop bool
@@ -265,6 +270,11 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		// directly instead of Steam starting first. Proton games always need Steam.
 		method, p.SteamOff = "direct", true
 	}
+	if method == "steam" && !proton {
+		if exe := steamDefaultExe(goos); exe != "" && inSteamLibrary(e.GameRoot) && !fileExists(filepath.Join(e.GameRoot, exe)) {
+			method, p.SteamNoExe = "direct", exe
+		}
+	}
 	defaultUserData := a.launchDefaultUserData(e.GameRoot, method)
 	if proton && method != "steam" {
 		return nil, fmt.Errorf("%w: Proton games must launch through Steam; use archo env set --launch steam", ErrLaunchBlocked)
@@ -321,6 +331,25 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		}
 	}
 	return p, nil
+}
+
+// steamDefaultExe is the executable of RimWorld's default Steam launch entry for the
+// system, the one `steam -applaunch 294100` starts (09 §2 "Steam's launch entry"). Since
+// 1.7 (2026-12-03) Steam's app info for 294100 names RimWorld.exe for 64-bit Windows; the
+// 1.6-and-earlier branches have their own entry (RimWorldWin64.exe) that only the library's
+// Play button picks. Other systems: "" (not checked; 1.7's Linux and macOS files unverified).
+func steamDefaultExe(goos string) string {
+	if goos == "windows" {
+		return "RimWorld.exe"
+	}
+	return ""
+}
+
+// inSteamLibrary: the game folder is Steam's own copy (…/steamapps/common/<folder>), the one
+// a Steam launch starts.
+func inSteamLibrary(gameRoot string) bool {
+	common := filepath.Dir(filepath.Clean(gameRoot))
+	return strings.EqualFold(filepath.Base(common), "common") && strings.EqualFold(filepath.Base(filepath.Dir(common)), "steamapps")
 }
 
 // AppIDFile is the file that tells the game's Steamworks it was started on purpose

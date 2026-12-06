@@ -685,6 +685,7 @@
   "stale: older than the Loadout's last change": "오래됨: 목록의 마지막 변경보다 이전",
   "stale: written by %s, the game is %s": "오래됨: %s이(가) 기록함, 게임은 %s",
   "start the game through": "게임 시작 방법",
+  "started directly, not through Steam: Steam would look for %s, which this game version does not have": "Steam을 거치지 않고 바로 시작함: Steam은 %s을(를) 찾지만 이 게임 버전에는 없음",
   "stop": "중지",
   "suggested to ignore (x)": "무시 권장 (x)",
   "suggestion": "제안",
