@@ -31,7 +31,8 @@ var copyText = func(s string) error {
 	return c.Run()
 }
 
-// feedbackPanel is Feedback in the terminal (16 §2.14, §9): 1–5 pick the report's template,
+// feedbackPanel is Feedback in the terminal (16 §2.14, §9): 1–6 pick the report's template
+// (7 is the report of a suspicious Mod, suspectPanel),
 // m / p / l / o / b tick the attachments (the template ticks its own first), the whole text
 // below. s asks the template's questions on the input line and sends it through the feedback
 // relay (only when RimArcho has one); enter opens GitHub with the questions as headings to
@@ -56,6 +57,8 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 		}
 		fmt.Fprintf(&b, "%s %d %s  %s\n", mark, i+1, t.Label, t.Lead)
 	}
+	sus := view.SuspectChoicesOf(m.st)
+	fmt.Fprintf(&b, "  %d %s  %s\n", len(tpls)+1, sus.Label, sus.Lead)
 	if seed := m.fbSeed[p.Kind]; len(seed) > 0 {
 		// filled in from the item W reported: the rest of the questions are the player's
 		fmt.Fprintf(&b, "  %s\n", strings.TrimSpace(seed["mod"]+"  "+seed["finding"]))
@@ -104,6 +107,7 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 		return func(m *model) tea.Cmd { f(); return m.feedbackPanel(p) }
 	}
 	m.panel.keys = map[string]func(*model) tea.Cmd{"r": again(func() {})}
+	m.panel.keys[fmt.Sprint(len(tpls)+1)] = func(m *model) tea.Cmd { return m.suspectPanel("", nil) }
 	for i, t := range tpls {
 		kind := t.Kind
 		m.panel.keys[fmt.Sprint(i+1)] = again(func() {

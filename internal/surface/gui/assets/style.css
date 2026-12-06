@@ -957,13 +957,6 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .security-view .sec-evidence summary { color: var(--muted); cursor: pointer; }
 .security-view .sec-evidence pre.lines { color: var(--muted); padding: 4px 0 2px; }
 /* Report a suspicious Mod (16 §4.4): what is sent, whole, under the note */
-.suspect-view .sec-head { display: flex; align-items: center; gap: 8px; font-weight: 600; margin: 0 0 4px; }
-.suspect-view .sec-sub { color: var(--muted); margin: 4px 0 8px; }
-.suspect-view .suspect-note { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 56px; padding: 7px 9px; resize: vertical; font: inherit; line-height: 1.5; margin: 2px 0 12px; }
-.suspect-view pre.suspect-body { max-height: 240px; overflow: auto; padding: 8px 10px; border-radius: var(--r-sm); background: var(--card-2); color: var(--muted); }
-.suspect-view .suspect-err { color: var(--red); margin: 8px 0 0; }
-.suspect-view .suspect-done { font-weight: 600; }
-.suspect-view .suspect-done svg { color: var(--green); }
 pre.lines { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.55 var(--code); color: var(--fg-2); margin: 0; -webkit-user-select: text; user-select: text; }
 pre.lines.files { padding: 6px 14px 10px 28px; color: var(--muted); border-top: var(--hairline) solid var(--line-2); }
 
@@ -2199,6 +2192,8 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-mine-bar .fb-mine-note { grid-column: 1; grid-row: 1; padding-bottom: 12px; color: var(--muted); font-size: 12px; }
 /* the form: a hint, the title, the questions, the contact, what goes with it */
 .fb-opt { margin-left: 6px; font-weight: 400; color: var(--faint); }
+/* the suspicious Mod report's record (16 §2.14): the exact JSON, as code */
+.fb-sus-lines { font-family: var(--code); line-height: 1.45; -webkit-user-select: text; user-select: text; }
 .fb-note { padding: 8px 10px; border-radius: var(--r-sm); background: var(--card-2); color: var(--fg-2); font-size: 12px; }
 .fb-field .fb-text { min-height: 72px; }
 .fb-q .fb-text { min-height: 64px; }

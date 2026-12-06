@@ -77,6 +77,42 @@ func (s *API) FeedbackChoices() view.FeedbackChoices {
 	return view.FeedbackChoicesOf(st, s.feedbackNeeds())
 }
 
+// SuspectChoices are the Workshop Mods Feedback's "report a suspicious mod" offers (16 §2.14).
+func (s *API) SuspectChoices() (view.SuspectChoices, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return view.SuspectChoices{}, err
+	}
+	defer r.Close()
+	st, err := r.Loadout()
+	if err != nil {
+		return view.SuspectChoices{}, err
+	}
+	return view.SuspectChoicesOf(st), nil
+}
+
+// SuspectPreview is the report of a suspicious Mod before sending (16 §2.14, §4.5): exactly
+// what is sent, the note included. mod is a Workshop ID or a reference. Read-only.
+func (s *API) SuspectPreview(mod, note string) (*view.SuspectPreview, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.BuildSuspect(r, view.SuspectRef(mod), note)
+}
+
+// SuspectSend sends the report the player saw to the feedback relay; it changes nothing in
+// RimArcho.
+func (s *API) SuspectSend(mod, note string) (*view.SuspectPreview, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.SendSuspect(context.Background(), r, view.SuspectRef(mod), note)
+}
+
 // FeedbackRefNums are the reference numbers a translation fix names (ctrl+\), as the window
 // recorded them: the page shows each code's current text beside the player's wording.
 func (s *API) FeedbackRefNums(codes []string) []view.RefNum {

@@ -65,7 +65,7 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	// one is already known
 	if c.s == StatusErr && p.Code != "security."+modsec.RuleKnownBad {
 		if m := st.Ix.ByID[finding.InstID(x)]; m != nil && IsNumber(m.WorkshopID()) && (b.a == nil || b.a.Security(m).KnownBad == "") {
-			acts = append(acts, reportSuspect(st, x))
+			acts = append(acts, reportSuspect(m.WorkshopID()))
 		}
 	}
 	acts = append(acts, ignoreIt(p, b.nm(x)))

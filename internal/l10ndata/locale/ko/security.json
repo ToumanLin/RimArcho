@@ -52,7 +52,6 @@
   "blockchain lookups": "블록체인 조회",
   "%s can run a hidden program from memory": "%s은(는) 메모리에서 숨겨진 프로그램을 실행할 수 있습니다",
   "report suspicious mod…": "의심스러운 모드 신고…",
-  "report suspicious mod": "의심스러운 모드 신고",
   "only a Steam Workshop mod can be reported": "Steam 창작마당 모드만 신고할 수 있어요",
   "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho 제작자가 직접 검토해요. 아래 내용만 보내고 파일, 폴더, 모드 목록, 계정은 보내지 않아요.",
   "sent for review": "검토를 위해 보냈어요",
@@ -63,5 +62,19 @@
   "could not send the report (%s)": "신고를 보내지 못했어요(%s)",
   "send for review": "검토 요청 보내기",
   "note for the author (optional)": "제작자에게 남길 메모(선택)",
-  "report it on Steam too": "Steam에도 신고"
+  "report it on Steam too": "Steam에도 신고",
+  "report a suspicious mod": "의심스러운 Mod 신고",
+  "reviewed by hand; not public": "직접 검토, 비공개",
+  "which mod": "어떤 Mod",
+  "choose a Workshop mod first": "먼저 창작마당 Mod를 고르세요",
+  "m: choose a Workshop mod by name or ID": "m: 이름이나 ID로 창작마당 Mod 고르기",
+  "w: report it on Steam too": "w: Steam에도 신고",
+  "this build has no feedback relay to send it to": "이 빌드에는 보낼 피드백 중계 서버가 없음",
+  "enter: add a note and send it for review": "enter: 메모를 쓰고 검토 요청 보내기",
+  "no Workshop mod is called %q": "%q(이)라는 창작마당 Mod가 없음",
+  "a Workshop mod's name or ID": "창작마당 Mod의 이름이나 ID",
+  "why it looks suspicious: a re-upload, what it did, where you saw it": "의심스러운 이유: 무단 재업로드, 한 일, 본 곳",
+  "note for the author": "제작자에게 남길 메모",
+  "reading the mod…": "Mod 읽는 중…",
+  "a suspicious mod report goes to RimArcho's author only; it is not public": "의심스러운 Mod 신고는 RimArcho 제작자에게만 가며 공개되지 않음"
 }

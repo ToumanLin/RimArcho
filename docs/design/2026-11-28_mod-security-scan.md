@@ -178,7 +178,7 @@ Specified in 05 §5.7 "Known-bad list" (format, merge with the player's `known-b
   line, without analysis details.
 - **Entries** come only from public reports with a source (the RimWorld Discord's announcements,
   Workshop removals, a player report the maintainer confirmed), never from RimArcho's own rules:
-  a rule hit is "can", the list is "did". Player reports ("report suspicious mod", 16 §4.5,
+  a rule hit is "can", the list is "did". Player reports (Feedback's "report a suspicious mod", 16 §2.14, §4.5,
   the relay's `/suspect`, read with the queries in `feedback-relay/README.md`) are private leads;
   nothing is listed because of a report alone.
 - **What a match does**: `security.known-bad` (error), the launch question, and it blocks pack
