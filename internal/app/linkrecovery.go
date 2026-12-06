@@ -84,8 +84,8 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 					l.Action = "complete recovery"
 				}
 			}
-		} else if state == source.TargetMissing && row.Target == "" && row.From == "" && a.closeDeadAdd(r, l) {
-			// handled: the creation's target is gone
+		} else if state == source.TargetMissing && (row.Target == "" && row.From == "" || inPlace(row)) && a.closeDeadAdd(r, l) {
+			// handled: the creation's or the in-place replacement's target is gone
 		} else {
 			l.Reason += "; " + reason
 		}
@@ -94,7 +94,14 @@ func (a *App) linkRecoveries(rows []store.ManagedLink) ([]*GameLink, error) {
 	return out, nil
 }
 
-// closeDeadAdd offers to close an interrupted link creation whose target is gone. There is
+// inPlace reports whether row is part of a replacement in place (a SteamCMD update, a
+// download page update): the target keeps its path, nothing moves.
+func inPlace(row store.ManagedLink) bool {
+	return row.From != "" && row.Directory == "" && env.PathKey(row.From) == env.PathKey(row.To)
+}
+
+// closeDeadAdd offers to close an interrupted link creation, or a replacement in place,
+// whose target is gone (a Mod folder deleted, by Steam or the player, before the repair). There is
 // nothing to finish, and without this the record could never be cleared and would block
 // launch for good (mods.link-recovery). The record is closed as rolled back; a link the
 // creation left (now dangling) stays for the ordinary link check, which offers to remove it.
@@ -113,7 +120,7 @@ func (a *App) closeDeadAdd(r *linkRecovery, l *GameLink) bool {
 	return true
 }
 
-func (a *App) applyLinkRecoveries(p *LinkRepairPlan) error {
+func (a *App) applyLinkRecoveries(p *LinkRepairPlan, probe func(string) *GameRun) error {
 	var selected []*GameLink
 	operations := map[string]bool{}
 	for _, l := range p.Links {
@@ -157,7 +164,7 @@ func (a *App) applyLinkRecoveries(p *LinkRepairPlan) error {
 			unlocks = append(unlocks, unlock)
 			locked[l.Mods] = true
 		}
-		if err := a.verifyRecovery(l, current); err != nil {
+		if err := a.verifyRecovery(l, current, probe); err != nil {
 			return err
 		}
 		seen[l.recovery.row.Operation]++
@@ -167,7 +174,7 @@ func (a *App) applyLinkRecoveries(p *LinkRepairPlan) error {
 			return fmt.Errorf("operation affects other games; use links repair --all: %s", op)
 		}
 	}
-	if err := a.finishRecoveries(selected); err != nil {
+	if err := a.finishRecoveries(selected, probe); err != nil {
 		return err
 	}
 	a.modsCopies = nil
@@ -176,12 +183,12 @@ func (a *App) applyLinkRecoveries(p *LinkRepairPlan) error {
 
 // verifyRecovery checks that recovery entry l is as the preview saw it (current holds the
 // ledger rows now), its game is not running and its target and path are as expected.
-func (a *App) verifyRecovery(l *GameLink, current map[int64]store.ManagedLink) error {
+func (a *App) verifyRecovery(l *GameLink, current map[int64]store.ManagedLink, probe func(string) *GameRun) error {
 	r := l.recovery
 	if current[r.row.ID] != r.row {
 		return fmt.Errorf("recovery changed since preview: %s", l.Path)
 	}
-	if a.probe()(l.Game) != nil {
+	if probe(l.Game) != nil {
 		return fmt.Errorf("affected game is running: %s", l.Game)
 	}
 	if r.target != "" {
@@ -206,7 +213,7 @@ func (a *App) verifyRecovery(l *GameLink, current map[int64]store.ManagedLink) e
 
 // finishRecoveries updates the records of completed moves once per operation, marks them
 // records-updated, recreates the links to recover and records each entry's phase.
-func (a *App) finishRecoveries(selected []*GameLink) error {
+func (a *App) finishRecoveries(selected []*GameLink, probe func(string) *GameRun) error {
 	updated := map[string]bool{}
 	for _, l := range selected {
 		r := l.recovery
@@ -231,7 +238,7 @@ func (a *App) finishRecoveries(selected []*GameLink) error {
 	for _, l := range selected {
 		r := l.recovery
 		if l.Action == "recover link" {
-			if a.probe()(l.Game) != nil {
+			if probe(l.Game) != nil {
 				return fmt.Errorf("affected game is running: %s", l.Game)
 			}
 			if err := CreateLink(r.path, r.target); err != nil {

@@ -97,6 +97,8 @@ type workshopTransfer struct {
 	// its batch ends; downloadWorkshopGroup finishes the item then.
 	confirmed func(id string)
 	okPending string // the item whose success line came last, not yet passed on
+	// landed is where each success line said its item went (Workshop ID → folder).
+	landed map[string]string
 	// settled receives each item downloadWorkshopGroup has finished, success or not.
 	settled func(SubscribeItem)
 	// untyped: the last signed-in run in SteamCMD's own window was refused before a password
@@ -124,6 +126,7 @@ func (w *workshopTransfer) line(line string) {
 	id, state, kind := "", ItemRun, ""
 	if m := workshopSuccess.FindStringSubmatch(line); m != nil {
 		id, state = m[1], ItemOK
+		w.land(id, m[2])
 	} else if m := workshopFailure.FindStringSubmatch(line); m != nil {
 		id, state, kind = m[1], ItemFail, workshopErrorKind(strings.ToLower(m[0]))
 	} else if m := workshopCurrent.FindStringSubmatch(line); m != nil {
@@ -176,6 +179,18 @@ func (w *workshopTransfer) line(line string) {
 
 // passOn confirms the item whose success line came last unless it is next (the same item
 // again); its output is complete once SteamCMD reports another one.
+// land records where SteamCMD said it put item id; "" (a line naming no folder) records
+// nothing.
+func (w *workshopTransfer) land(id, folder string) {
+	if folder == "" {
+		return
+	}
+	if w.landed == nil {
+		w.landed = map[string]string{}
+	}
+	w.landed[id] = folder
+}
+
 func (w *workshopTransfer) passOn(next string) {
 	if id := w.okPending; id != "" && id != next {
 		w.okPending = ""

@@ -613,7 +613,7 @@ func (a *App) applyLinkRepair(plan *LinkRepairPlan) (err error) {
 			locked[l.Mods] = true
 		}
 	}
-	probe := a.probe()
+	probe := a.stepProbe()
 	for _, l := range plan.Links {
 		if l.Action == "recycle copy" {
 			if err := verifyRepairCopy(l, probe); err != nil {
@@ -626,17 +626,17 @@ func (a *App) applyLinkRepair(plan *LinkRepairPlan) (err error) {
 			}
 		}
 	}
-	if err := a.applyLinkRecoveries(plan); err != nil {
+	if err := a.applyLinkRecoveries(plan, probe); err != nil {
 		return err
 	}
 	for _, l := range plan.Links {
 		if l.Action == "remove link" {
-			if err := a.removeRepairLink(plan, l); err != nil {
+			if err := a.removeRepairLink(plan, l, probe); err != nil {
 				return err
 			}
 		}
 		if l.Action == "recycle copy" {
-			if a.probe()(l.Game) != nil {
+			if probe(l.Game) != nil {
 				return fmt.Errorf("game is running: %s", l.Game)
 			}
 			if err := a.ToTrash(l.Path); err != nil {
@@ -699,8 +699,8 @@ func verifyRepairLink(l *GameLink, probe func(string) *GameRun) error {
 
 // removeRepairLink removes one link through the managed link ledger: the intent is
 // recorded first, and a failed removal is settled.
-func (a *App) removeRepairLink(plan *LinkRepairPlan, l *GameLink) error {
-	if a.probe()(l.Game) != nil {
+func (a *App) removeRepairLink(plan *LinkRepairPlan, l *GameLink, probe func(string) *GameRun) error {
+	if probe(l.Game) != nil {
 		return fmt.Errorf("game is running: %s", l.Game)
 	}
 	state, _ := source.ProbeTarget(l.snapshot.Target)

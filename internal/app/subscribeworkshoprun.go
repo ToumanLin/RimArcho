@@ -22,7 +22,8 @@ const WorkshopNeedsAccount = "anonymous download was denied; this item needs a S
 const workshopBatchSize = 25
 
 var (
-	workshopSuccess = regexp.MustCompile(`(?i)Success[.!]\s+Downloaded (?:workshop )?item\s+(\d+)\b`)
+	// The second group is where SteamCMD says it put the item (`to "<folder>"`).
+	workshopSuccess = regexp.MustCompile(`(?i)Success[.!]\s+Downloaded (?:workshop )?item\s+(\d+)\b(?:\s+to\s+"([^"\r\n]*)")?`)
 	workshopFailure = regexp.MustCompile(`(?i)ERROR!\s+(?:Download(?:ing)? (?:workshop )?item|Timeout downloading (?:workshop )?item)\s+(\d+)\b[^\r\n]*`)
 	workshopCurrent = regexp.MustCompile(`(?i)Downloading (?:workshop )?item\s+(\d+)\b`)
 )
@@ -30,7 +31,8 @@ var (
 type workshopOutcome struct {
 	confirmed bool
 	kind      string
-	err       error // local preparation errors retain their path and OS reason
+	err       error  // local preparation errors retain their path and OS reason
+	landed    string // where SteamCMD's success line says the item went, "" when it names none
 }
 
 func (o workshopOutcome) why() string {
@@ -65,7 +67,7 @@ func parseWorkshopOutput(ids []string, out string, runErr error) map[string]work
 			continue
 		}
 		if m := workshopSuccess.FindStringSubmatch(line); m != nil {
-			results[m[1]] = workshopOutcome{confirmed: true}
+			results[m[1]] = workshopOutcome{confirmed: true, landed: m[2]}
 			continue
 		}
 		low := strings.ToLower(strings.TrimSpace(stampRe.ReplaceAllString(line, "")))
@@ -198,6 +200,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				if w.ctx.Err() == nil || r.confirmed || workshopPermanent(r.kind) {
 					w.outcome(id, r)
 				}
+				w.land(id, r.landed)
 				if r.confirmed && w.confirmed != nil {
 					w.confirmed(id)
 				}

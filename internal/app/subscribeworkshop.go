@@ -266,12 +266,13 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 	}
 	var incoming *LinkLifecyclePlan
 	if d.existing {
-		incoming, err = a.PlanIncomingLinks(d.root, d.root)
+		var parts []*LinkLifecyclePlan
+		incoming, parts, err = a.planItemLinks(d.root, ids)
 		if err != nil {
 			return nil, err
 		}
 		for i := range op.Items {
-			op.Items[i].Links = incoming
+			op.Items[i].Links = parts[i]
 		}
 	}
 	if dryRun {
@@ -290,7 +291,7 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 	if err := os.MkdirAll(d.base, 0o755); err != nil {
 		return nil, err
 	}
-	lifecycle := incoming != nil && !d.relocate
+	lifecycle := incoming != nil && len(incoming.Links) > 0 && !d.relocate
 	if lifecycle {
 		if err := a.beginLinkLifecycle(incoming); err != nil {
 			for i := range op.Items {
@@ -319,6 +320,45 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		}
 	}
 	return op, nil
+}
+
+// landedElsewhere is the folder SteamCMD said it put item id in when that is a real folder
+// other than the one RimArcho asked for (force_install_dir's steamapps/workshop/content/
+// 294100/<id>), "" otherwise. SteamCMD can download into a folder of its own: an old copy
+// in the asked folder then looked updated, and a new item was "not downloaded" with no word
+// of where it went (GitHub #56). A path that is not a folder on disk (relative, or garbled
+// text in the log) is left to the About.xml check.
+func (d *workshopDownload) landedElsewhere(id, landed string) string {
+	if landed == "" || !filepath.IsAbs(landed) {
+		return ""
+	}
+	if st, err := os.Stat(landed); err != nil || !st.IsDir() {
+		return ""
+	}
+	if samePath(landed, filepath.Join(d.base, "steamapps", "workshop", "content", env.WorkshopAppID, id)) {
+		return ""
+	}
+	return filepath.Clean(landed)
+}
+
+// planItemLinks is the incoming links of the items an update downloads into the content root
+// root, one part per item folder, from one read of the games' Mods/ folders. Only these
+// items' links are detached while SteamCMD runs: the links of every Mod in the folder were,
+// so updating one Mod detached and made again hundreds of links, and the game could not see
+// any of them until it ended (GitHub #56).
+func (a *App) planItemLinks(root string, ids []string) (*LinkLifecyclePlan, []*LinkLifecyclePlan, error) {
+	check, err := a.readIncomingLinks()
+	if err != nil {
+		return nil, nil, err
+	}
+	parts := make([]*LinkLifecyclePlan, len(ids))
+	for i, id := range ids {
+		dir := filepath.Join(root, id)
+		if parts[i], err = a.planIncomingLinks(dir, dir, check); err != nil {
+			return nil, nil, err
+		}
+	}
+	return joinLinkPlans(parts), parts, nil
 }
 
 // resolveDirs works out where SteamCMD downloads (base), the content root and the folder
@@ -390,7 +430,7 @@ func (d *workshopDownload) run(exe string, login workshopAccount, transfer []*wo
 			before(id)
 		}
 		if i, ok := index[id]; ok && !d.settled[id] {
-			d.settle(w, i, workshopOutcome{confirmed: true})
+			d.settle(w, i, workshopOutcome{confirmed: true, landed: w.landed[id]})
 		}
 	}
 	first := login.account
@@ -464,6 +504,12 @@ func (d *workshopDownload) settle(w *workshopTransfer, i int, outcome workshopOu
 		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s: %s; %s", id, why, workshopURL(id)))
 		return
 	}
+	if elsewhere := d.landedElsewhere(id, outcome.landed); elsewhere != "" {
+		why := fmt.Sprintf("SteamCMD put it in %s, not in the download folder %s; nothing was updated (move or delete that folder yourself, and check the SteamCMD download folder in Settings › folders)", elsewhere, d.base)
+		it.Result, it.FailureKind = "failed: "+why, "elsewhere"
+		d.errs = append(d.errs, fmt.Errorf("SteamCMD item %s: %s", id, why))
+		return
+	}
 	if d.relocate {
 		downloaded := filepath.Join(d.base, "steamapps", "workshop", "content", env.WorkshopAppID, id)
 		if err := a.replaceWorkshopImport(downloaded, it.Folder); err != nil {
@@ -526,11 +572,19 @@ func (a *App) refreshWorkshop(op *SubscribeOp) error {
 	if err != nil {
 		return err
 	}
+	// Each folder's real path is resolved once: comparing every item with every Mod resolved
+	// both again for each pair, minutes of file-system calls for an update of a large library.
+	at := make(map[string][]int, len(op.Items))
 	for i := range op.Items {
-		for _, m := range ix.Mods {
-			if subscriptionSource(m) && samePath(ix.ModDir(m), op.Items[i].Folder) {
-				op.Items[i].ID, op.Items[i].Ref = m.ID, ix.Ref(m.ID)
-			}
+		key := env.PathKey(realOrAbs(op.Items[i].Folder))
+		at[key] = append(at[key], i)
+	}
+	for _, m := range ix.Mods {
+		if !subscriptionSource(m) {
+			continue
+		}
+		for _, i := range at[env.PathKey(realOrAbs(ix.ModDir(m)))] {
+			op.Items[i].ID, op.Items[i].Ref = m.ID, ix.Ref(m.ID)
 		}
 	}
 	return nil

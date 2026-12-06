@@ -37,8 +37,9 @@ func (a *App) applyLinkChanges(mods string, changes []LinkChange, step func(Link
 		return err
 	}
 	defer unlock()
+	probe := a.stepProbe()
 	for _, c := range changes {
-		if a.probe()(filepath.Dir(mods)) != nil {
+		if probe(filepath.Dir(mods)) != nil {
 			return fmt.Errorf("affected game is running: %s", filepath.Dir(mods))
 		}
 		var id [16]byte

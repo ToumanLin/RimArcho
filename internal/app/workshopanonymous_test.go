@@ -82,8 +82,10 @@ func (f *fakeWorkshopSteamCMD) download(t *testing.T, args []string, console boo
 			out = append(out, "ERROR! Download item "+id+" failed ("+why+").")
 			continue
 		}
-		f.e.WriteMod(filepath.Join(args[1], "steamapps", "workshop", "content", "294100", id), testkit.Sample("anon"+id+".mod", "Mod "+id))
-		out = append(out, "Success. Downloaded item "+id+" to \""+args[1]+"\" (100 bytes)")
+		dir := filepath.Join(args[1], "steamapps", "workshop", "content", "294100", id)
+		f.e.WriteMod(dir, testkit.Sample("anon"+id+".mod", "Mod "+id))
+		// as SteamCMD writes it: the item's own folder, lower-cased
+		out = append(out, "Success. Downloaded item "+id+" to \""+strings.ToLower(dir)+"\" (100 bytes)")
 	}
 	return strings.Join(out, "\n")
 }
