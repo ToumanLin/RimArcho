@@ -142,7 +142,7 @@ func (a *App) linkWarning(ix *Index, l *GameLink, kind string) Warning {
 		w.Text = fmt.Sprintf("%s: %s; the game would not start with it, so the start takes it out of Mods/ first; the game does not see %s", l.Path, why, what)
 	case WarnLinkRemoved:
 		w.Fix = "archo scan" // the Mod behind it moved or went: a scan finds out which
-		w.Text =fmt.Sprintf("removed the broken link %s (%s): the game would not start with it; the game does not see %s", l.Path, why, what)
+		w.Text = fmt.Sprintf("removed the broken link %s (%s): the game would not start with it; the game does not see %s", l.Path, why, what)
 	case WarnLinkMoved:
 		w.Args = append(w.Args, l.MovedTo)
 		w.Text = fmt.Sprintf("moved the broken link %s to %s (%s): the game would not start with it; move it back once its target is there; the game does not see %s", l.Path, l.MovedTo, why, what)
