@@ -39,7 +39,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	var names []string
 	switch e.Kind {
 	case app.IgnoredProblem:
-		what = Humanize(st, e.What) // app.Ignored names the Mods already
+		what, names = Humanize(st, e.What), e.Names // app.Ignored names the Mods already
 		if len(e.Mods) > 0 {
 			what, names = ignoredModsText(e)
 		} else if e.Format != "" { // a game link, a pack's warning, what Mods/ holds: in the interface language
