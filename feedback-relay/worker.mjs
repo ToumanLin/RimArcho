@@ -14,6 +14,7 @@
 // with a fake GitHub, KV and Durable Object namespace.
 
 import { echBootstrap } from "./ech-bootstrap.mjs";
+import { POST_PROBE_PATH, syntheticPost, recordSyntheticPost } from "./synthetic-post.mjs";
 
 const API = "https://api.github.com";
 
@@ -45,6 +46,7 @@ export async function handle(request, env, deps = {}) {
   const now = deps.now || Date.now;
   const path = new URL(request.url).pathname;
   if (path === "/health") return health(request);
+  if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
   if (path === "/ech-config") return echBootstrap(request, env.ECH_BOOTSTRAP_HOST, {
     fetchFn, now, cache: deps.cache ?? globalThis.caches?.default,
   });
@@ -271,6 +273,7 @@ export class SendGate {
 
   async fetch(request) {
     const u = new URL(request.url);
+    if (u.pathname === "/synthetic-post") return recordSyntheticPost(this.storage, request);
     const now = Number(u.searchParams.get("now")) || Date.now();
     const s = (await this.storage.get("s")) || { last: 0, prev: 0, n: 0 };
     const k = Math.max(1, limit(u.searchParams.get("n"), 1));

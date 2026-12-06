@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Added a maintainer-only synthetic feedback POST rehearsal for timeouts and cross-transport retries. It does not send real feedback or change issue creation.
+
 - The feedback relay can serve its published ECH configuration to the CIR-3 diagnostic over verified HTTPS. RimArcho feedback submission is unchanged.
 
 - **Start: the top-right card no longer opens on an empty row.** Before a first game, "the current list since you last played" sat under the blank space of the hidden last game line; on a background picture it is now a compact rounded card.

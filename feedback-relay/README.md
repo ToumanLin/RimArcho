@@ -1,6 +1,8 @@
 # Feedback relay (Cloudflare Worker)
 
 CIR-3 diagnostics: see 17 §5 for the read-only `/health` and `/ech-config` routes. The latter is enabled by `ECH_BOOTSTRAP_HOST` in `wrangler.toml` and is not a general DNS relay.
+A maintainer can rehearse a committed POST with a lost response on the isolated `/diagnostics/post` route. Set a fresh, random 32-byte hex `CIR_POST_PROBE_TOKEN` with Wrangler and supply the same secret to the operator's CIR-3 probe through its environment; remove the Worker secret after the rehearsal. This route accepts no feedback body and never opens a GitHub issue. It uses distinct Durable Object names and one short-lived receipt per test key (17 §5).
+
 
 "send" in Settings › Feedback passes the report to this Worker, which opens a public issue in [ToumanLin/RimArcho](https://github.com/ToumanLin/RimArcho) using a GitHub App with write access only to Issues. Players need no GitHub account. The GitHub App private key lives only in a Worker secret, never in RimArcho. Specification: 16 §2.14; code structure: 17 §2.
 
