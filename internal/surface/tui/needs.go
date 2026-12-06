@@ -8,6 +8,7 @@ import (
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/charmbracelet/lipgloss"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -350,6 +351,8 @@ func (m *model) memoryLine() string {
 		mark, text = statusIcon(statusWarn), T("RAM is tight")
 	case a.VRAMSeverity == "warning":
 		mark, text = statusIcon(statusWarn), T("VRAM is tight")
+	case a.RAMSeverity == app.RAMWhileRunning:
+		mark, text = " ", T("RAM is compared once the game exits")
 	case a.RAMSeverity != "ok":
 		mark, text = " ", T("not estimated yet")
 	}

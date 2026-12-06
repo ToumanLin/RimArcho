@@ -45,7 +45,11 @@ type GameLink struct {
 	// RimArcho links there (Action "recycle copy").
 	Copy string `json:"copy,omitempty"`
 	// MovedTo: where a launch moved this broken link (clearBrokenLinks, MovedLinksDir).
-	MovedTo  string `json:"moved_to,omitempty"`
+	MovedTo string `json:"moved_to,omitempty"`
+	// Player: a link without a RimArcho prefix (the player's own or another tool's) whose
+	// target is gone (playerBrokenLinks). Can it run lists it with RimArcho's, as the next
+	// start moves it beside Mods/; a repair keeps it (Action "keep").
+	Player   bool `json:"player,omitempty"`
 	recovery *linkRecovery
 }
 

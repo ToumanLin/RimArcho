@@ -290,7 +290,7 @@ type HomeRow struct {
 	Kind        string        `json:"kind"`
 	Name        string        `json:"name"`
 	Env         string        `json:"env"`   // the environment chip
-	State       string        `json:"state"` // "2 problems break the game", "ready to play", "not checked yet"
+	State       string        `json:"state"` // "2 problems in this list", "ready to play", "not checked yet"
 	Level       string        `json:"level"` // LevelBad, HomeOK, or "" for not checked
 	// Facts: "312 mods"; Mode how its mods change: a plan follows Workshop updates, a pack
 	// keeps its versions (10). Unsaved: the current plan's entries not written to the
@@ -468,10 +468,10 @@ func planState(k int, checked, stale bool) (string, string) {
 	case !checked:
 		return T("not checked yet"), ""
 	case k > 0:
-		if k == 1 {
-			return T("1 problem breaks the game"), LevelBad
-		}
-		return Tf("%d problems break the game", k), LevelBad
+		// k is BreakCount: the list's own counted items (BreakGroup), errors and warnings
+		// alike, so not "breaks the game" (VM 2026-12-06: said of a warning), and not every
+		// item Can it run counts (a folder to locate is not the list's)
+		return Tf("%d problems in this list", k), LevelBad // "1 problem in this list" (english-one.json)
 	case stale:
 		return T("the files changed since the last check"), ""
 	default:

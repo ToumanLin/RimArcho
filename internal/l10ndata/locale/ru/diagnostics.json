@@ -660,5 +660,10 @@
   "pack %s: the game would not load its copy of %s": "сборка %s: игра не загрузит её копию %s",
   "pack %s: Mods/ holds another version of %s": "сборка %s: в Mods/ другая версия %s",
   "pack %s: %s": "сборка %s: %s",
-  "restored %d": "восстановлено: %d"
+  "restored %d": "восстановлено: %d",
+  "Last run: the game used %s as the main menu appeared and %s in play (Archo Monitor).": "Прошлый запуск: игра использовала %s при появлении главного меню и %s в игре (Archo Monitor).",
+  "Last run: the game used %s as the main menu appeared (Archo Monitor).": "Прошлый запуск: игра использовала %s при появлении главного меню (Archo Monitor).",
+  "The game is running and holds part of this RAM now: RAM is compared once it exits.": "Игра запущена и занимает часть ОЗУ: ОЗУ сравнивается после её выхода.",
+  "RAM is compared once the game exits": "ОЗУ сравнивается после выхода из игры",
+  "moved beside Mods/ at the next start": "при следующем запуске переносится рядом с Mods/"
 }

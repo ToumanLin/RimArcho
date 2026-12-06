@@ -234,7 +234,7 @@ func TestHomePerPlan(t *testing.T) {
 	for _, r := range h.Rows {
 		order = append(order, r.Name+"="+r.State)
 	}
-	want := "Beta=not checked yet,Pack=checked when created,default=not checked yet,Alpha=1 problem breaks the game,Zeta=not checked yet"
+	want := "Beta=not checked yet,Pack=checked when created,default=not checked yet,Alpha=1 problem in this list,Zeta=not checked yet"
 	if strings.Join(order, ",") != want {
 		t.Fatalf("order\n got %v\nwant %s", order, want)
 	}
@@ -252,7 +252,7 @@ func TestHomePerPlan(t *testing.T) {
 		return 0, true, id != def0
 	}
 	h = view.BuildHome(a, b, n, plans, packs)
-	if h.Rows[0].State != "2 problems break the game" || h.Rows[2].State != "ready to play" {
+	if h.Rows[0].State != "2 problems in this list" || h.Rows[2].State != "ready to play" {
 		t.Fatalf("hooked %+v", h.Rows)
 	}
 	// A check older than the list never says "ready to play": not for another plan, nor

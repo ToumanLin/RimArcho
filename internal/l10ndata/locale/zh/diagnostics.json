@@ -660,5 +660,10 @@
   "pack %s: the game would not load its copy of %s": "整合包 %s：游戏不会加载它的 %s",
   "pack %s: Mods/ holds another version of %s": "整合包 %s：Mods/ 里有另一个版本的 %s",
   "pack %s: %s": "整合包 %s：%s",
-  "restored %d": "已恢复 %d 项"
+  "restored %d": "已恢复 %d 项",
+  "Last run: the game used %s as the main menu appeared and %s in play (Archo Monitor).": "上次运行：游戏刚到主菜单时用了 %s，进入游戏后用了 %s（Archo Monitor）。",
+  "Last run: the game used %s as the main menu appeared (Archo Monitor).": "上次运行：游戏刚到主菜单时用了 %s（Archo Monitor）。",
+  "The game is running and holds part of this RAM now: RAM is compared once it exits.": "游戏正在运行，占着一部分内存：等它退出后再比较内存。",
+  "RAM is compared once the game exits": "游戏退出后再比较内存",
+  "moved beside Mods/ at the next start": "下次启动时移到 Mods/ 旁边"
 }

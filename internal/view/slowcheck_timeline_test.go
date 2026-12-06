@@ -38,4 +38,11 @@ func TestCheckTimeline(t *testing.T) {
 	if len(got) != 3 || got[2].Name != "other" || got[2].Ms != 600 {
 		t.Fatalf("in process: %v", got)
 	}
+
+	// phases that add up to more than the wall time say by how much (VM 2026-12-06):
+	// the named ones less overlap are the wall time
+	got = checkTimeline(&app.CheckClock{Began: t0}, row, p, app.CheckReport{}, 850*time.Millisecond)
+	if len(got) != 3 || got[2].Name != "overlap" || got[2].Ms != 50 {
+		t.Fatalf("overlap: %v", got)
+	}
 }

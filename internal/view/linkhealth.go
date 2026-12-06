@@ -154,6 +154,9 @@ func linkRows(a *app.App, links []*app.GameLink) ([]LinkGroup, []string) {
 		case "recover link", "complete recovery":
 			action = T(l.Action)
 		}
+		if l.Player { // not RimArcho's: the repair keeps it, the next start moves it aside
+			action = T("moved beside Mods/ at the next start")
+		}
 		row := LinkRow{Name: filepath.Base(l.Path), Path: l.Path, Target: l.Target, Reason: LinkReason(l), Action: action}
 		if l.Copy != "" {
 			row.Target = l.Copy // the folder the link points at again once the copy is gone

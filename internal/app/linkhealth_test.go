@@ -83,8 +83,16 @@ func TestLinkHealthClassificationFreshAndRepair(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ps.GameLinks) != len(links) {
-		t.Fatal("Problems lost links")
+	// the inspected links, plus the player's own broken one the next start moves aside
+	// (Can it run lists it, 09 §3)
+	var players []string
+	for _, l := range ps.GameLinks {
+		if l.Player {
+			players = append(players, filepath.Base(l.Path))
+		}
+	}
+	if len(ps.GameLinks) != len(links)+1 || len(players) != 1 || players[0] != "OtherManager" {
+		t.Fatalf("Problems lost links: %d of %d, the player's %v", len(ps.GameLinks), len(links), players)
 	}
 	// Delete only synthetic target content; Mods mtime does not change.
 	if err := os.RemoveAll(target); err != nil {

@@ -39,6 +39,11 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **`archo env rebind src:local` names whose game it means.** Several games each have a `src:local`; without `--env` it answered for the current Game Config's game even when the waiting one was another's. It now refuses then, naming the Game Configs; `--env <Game Config>` picks one, and the `next:` line after a move already carries it.
 - **Add Game Config from a game "not added yet"** on the Game Config page now has that game picked, not the current Game Config's.
 - **The terminal follows a switch made elsewhere.** After `archo env use` in another terminal (or a switch in the window), an open `archo` TUI kept the old Game Config in its header until you switched again; it now switches with it within two seconds. A TUI opened with `--env` stays where it is.
+- **Can it run no longer says "cannot start" because of the game you are playing.** While a game ran, the memory it held counted against the free RAM, and a small list could show red "memory may be short". While a game runs, RAM is now compared once it exits, and the memory card says so; VRAM is still checked.
+- **The window's memory card shows the last run.** "Last run: the game used … (Archo Monitor)" was in the terminal's Can it run but in the window only when memory was tight; it is now under the bars. When a run left the main menu within a minute, its menu figure is named "as the main menu appeared" (here and in `archo plan cost`): the estimate is for a minute later, so the two are not the same moment.
+- Start's line under the launch block says "N problems in this list" instead of "N problems break the game", which also counted warnings that do not break it.
+- **Your own broken links in `Mods/` show on Can it run.** A start moves a junction whose target is gone beside `Mods/` (the game would not start with it), but only RimArcho's own links were listed; yours are now listed too, with what the start will do, and can be ignored.
+- The slow-check timings add an `overlap` phase when the phases add up to more than the wall time, so they always account for `wall_ms`.
 
 ## 1.1.9 — 2026-12-04
 

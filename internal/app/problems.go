@@ -111,6 +111,12 @@ func (a *App) modsFindings(st *LoadoutState) ([]*finding.Finding, []*GameLink, e
 	if err != nil {
 		return nil, nil, err
 	}
+	// The selected game's links without a RimArcho prefix whose target is gone: the next
+	// start moves them aside too (clearBrokenLinks), so the links item names them (VM
+	// 2026-12-06: the player's own junction was moved but never listed).
+	if mods := modsDir(ix); mods != "" {
+		links = append(links, playerBrokenLinks(mods)...)
+	}
 	for _, l := range links {
 		if l.Code != "" {
 			extra = append(extra, l.Finding())
