@@ -54,7 +54,7 @@ test('every action is a button at the foot, one per option of a choice, none beh
   // the flag (16 §2.4): last on the foot, about this item; no data behind it, so no Mod
   const flag = foot.children.at(-1);
   assert.equal(flag.className, 'icon report-mark');
-  assert.deepEqual(plain(flag.report), { finding: 'n1', mod: '' });
+  assert.deepEqual(plain(flag.report), { finding: 'n1', mod: '', suspect: '' });
   const bs = buttons(foot).filter((b) => b !== flag);
   assert.deepEqual(bs.map((b) => b.textContent), ['disable A', 'disable B', 'details']);
   assert.ok(!bs.some((b) => /more/.test(b.className)));
@@ -97,7 +97,13 @@ test('a confirmation is asked in the item, in place of its buttons', () => {
   no.onclick(); assert.equal(context.N.ask, null);
   // an item from the replacement library: the flag also knows its Mod
   const data = context.needCard({ id: 'n4', kind: 'mod.replaced', text: 'A has a maintained replacement', dataMod: 'a.pkg', section: 0, actions: [] }, 0, 2);
-  assert.deepEqual(plain(data.children.find((n) => n.className === 'need-foot').children.at(-1).report), { finding: 'n4', mod: 'a.pkg' });
+  assert.deepEqual(plain(data.children.find((n) => n.className === 'need-foot').children.at(-1).report), { finding: 'n4', mod: 'a.pkg', suspect: '' });
+  // a high security item: "report suspicious mod…" is in the flag's menu, not a button
+  const sec = context.needCard({ id: 'n5', kind: 'mod.security', text: 'A runs a downloader', section: 0,
+    actions: [{ kind: 'report-suspect', key: 'R', label: 'send for review', refs: ['ws:123'] }] }, 0, 3);
+  const secFoot = sec.children.find((n) => n.className === 'need-foot');
+  assert.deepEqual(plain(secFoot.children.at(-1).report), { finding: 'n5', mod: '', suspect: 'ws:123' });
+  assert.ok(!buttons(secFoot).some((b) => b.textContent === 'send for review'));
   // another item's card keeps its buttons
   assert.ok(context.needCard({ ...it, id: 'n3' }, 0, 1).children.some((n) => n.className === 'need-foot'));
 });
