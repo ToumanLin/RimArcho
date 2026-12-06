@@ -135,3 +135,74 @@ func TestSaveCopyJoinInZh(t *testing.T) {
 		t.Fatalf("%q", got)
 	}
 }
+
+// Links of one name in two games (the 1.1.9 VM round had three games): the include buttons
+// name each Game Config, and once ignored each Settings row names the Game Config whose Mods/
+// holds it, with its path as on disk, in Chinese.
+func TestSameNamedLinksInTwoGames(t *testing.T) {
+	view.SetLang("en")
+	t.Cleanup(func() { view.SetLang("en") })
+	e := hotfixEnv(t)
+	other := e.OtherGame("OtherGame", "1.5.4409 rev1118")
+	e.MustRun("env", "add", "second", "--game", other, "--saves", "own")
+	e.MustRun("env", "use", "main")
+	links := []string{filepath.Join(e.Game, "Mods", "_Archo_Same_Missing"), filepath.Join(other, "Mods", "_Archo_Same_Missing")}
+	for _, l := range links {
+		e.Junction(l, filepath.Join(e.Root, "gone"))
+	}
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var item *view.Need
+	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
+		if it.Title == "game mod links need attention" {
+			item = &it
+		}
+	}
+	if item == nil {
+		t.Fatal("no links item")
+	}
+	labels := map[string]bool{}
+	var ignore *view.Action
+	for i, a := range item.Actions {
+		if a.Kind == view.ActIgnore {
+			ignore = &item.Actions[i]
+		}
+		if strings.HasPrefix(a.Label, "include unproven link") {
+			if labels[a.Label] {
+				t.Fatalf("two buttons read %q", a.Label)
+			}
+			labels[a.Label] = true
+		}
+	}
+	if !labels["include unproven link: _Archo_Same_Missing in main"] || !labels["include unproven link: _Archo_Same_Missing in second"] || ignore == nil {
+		t.Fatalf("actions: %+v", item.Actions)
+	}
+	if _, err := view.Do(e.App, *ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	view.SetLang("zh")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	where := map[string]bool{}
+	for _, it := range view.IgnoredGroup(e.App, st).Items {
+		if !strings.HasPrefix(it.Key, "ignored.i:") {
+			continue
+		}
+		if it.Label != "游戏链接" || !strings.Contains(it.Value, "坏掉的游戏链接") {
+			t.Fatalf("row: %+v", it)
+		}
+		for i, l := range links {
+			tail := filepath.Join(filepath.Base(filepath.Dir(filepath.Dir(l))), "Mods", "_Archo_Same_Missing")
+			if strings.HasSuffix(it.Value, tail) { // as the disk spells it, not lower-cased
+				where[[]string{"main", "second"}[i]] = strings.Contains(it.ValueNote, []string{"main", "second"}[i])
+			}
+		}
+	}
+	if !where["main"] || !where["second"] {
+		t.Fatalf("rows by Game Config: %v", where)
+	}
+}
