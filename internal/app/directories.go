@@ -128,6 +128,11 @@ func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []Mana
 		// a folder set by its setting is in use: missing, it is unavailable, not "not used yet"
 		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
 		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")
+		if x.id == "monitor" && d.Status == "missing" && a.monitorDirRestorable() {
+			// RimArcho's own cache, deleted: made again at the next Monitor check, never a
+			// folder to locate (19 §6, VM 2026-12-06 V3 bug 3)
+			d.Status, d.Note = "unused", "RimArcho makes this folder again and puts Archo Monitor back in it."
+		}
 		for _, s := range ss {
 			if s.Status == source.StatusRetired {
 				continue
@@ -795,6 +800,9 @@ func (a *App) managedRootReady(id, path string) error {
 				return fmt.Errorf("the %s directory has an unresolved location change; locate it in settings before writing to it", id)
 			}
 		}
+	}
+	if id == "monitor" && env.PathKey(path) == env.PathKey(a.MonitorDir()) {
+		a.restoreMonitorDir()
 	}
 	if used && !dirExists(path) {
 		return fmt.Errorf("the %s directory %s is unavailable; enter its new location in settings, or reconnect the drive before writing to it", id, path)

@@ -357,10 +357,16 @@ func (a *App) prepareMonitorFrom(r *MonitorResult, b *MonitorBundled, dryRun boo
 	}
 	dir := a.MonitorDir()
 	r.Target = filepath.Join(dir, monitorFolder+b.Version)
+	restored := !dryRun && a.restoreMonitorDir()
 	if v := a.workshopMonitorAtLeast(ix, b.Version); v != "" {
 		// The subscribed copy wins anyway (Workshop wins a version tie): a local copy would
 		// only be a duplicate in the library. One already installed stays (plans may use it).
 		r.Workshop = v
+		if src := monitorSourceOf(ix); restored && src != nil {
+			// The folder was deleted with the copies in it: reading it again retires their
+			// Instances, so the plans move to the Workshop copy (VM 2026-12-06 V3 bug 7).
+			return src.ID, nil
+		}
 		return "", nil
 	}
 	if err := a.managedRootReady("monitor", dir); err != nil {
@@ -391,6 +397,31 @@ func (a *App) prepareMonitorFrom(r *MonitorResult, b *MonitorBundled, dryRun boo
 		return src.ID, nil
 	}
 	return "", nil
+}
+
+// restoreMonitorDir makes the Monitor directory again when it is RimArcho's own cache at its
+// default place (`monitor.dir` unset, 19 §6) and was deleted while the local folder holding it
+// is there: everything in it comes from the bundled or downloaded Monitor, so it is
+// recreated like any cache, never treated as a moved or unplugged folder. It reports whether
+// it made the folder. A folder set by `monitor.dir` is the player's place and is never made.
+func (a *App) restoreMonitorDir() bool {
+	if !a.monitorDirRestorable() {
+		return false
+	}
+	return os.Mkdir(a.MonitorDir(), 0o755) == nil
+}
+
+// monitorDirRestorable: the Monitor directory is missing from its default place inside an
+// existing local folder (restoreMonitorDir).
+func (a *App) monitorDirRestorable() bool {
+	if a.Store.Meta("cfg:monitor.dir") != "" {
+		return false
+	}
+	dir := a.MonitorDir()
+	if _, err := os.Lstat(dir); !errors.Is(err, os.ErrNotExist) {
+		return false
+	}
+	return dirExists(filepath.Dir(dir))
 }
 
 // workshopMonitorAtLeast is the version of a Workshop-subscribed Archo Monitor of the
