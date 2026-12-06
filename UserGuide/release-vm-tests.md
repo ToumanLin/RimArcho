@@ -43,7 +43,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
 | S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 33 / 0 |
-| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 12 / 3 |
+| S7 Fresh home, import and Workshop distribution | [V3](release-vm-tests/v3-fresh-home.md#s7-fresh-home-import-and-workshop-distribution) | 10 / 3 |
 | S8 Updates, records and automatic checks | [V2](release-vm-tests/v2-two-games.md#s8-updates-records-and-automatic-checks) | 9 / 2 |
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) | 2 / 0 |
 | S10 Mod settings, Archo Monitor and looks in the game | [V1](release-vm-tests/v1-real-home.md#s10-mod-settings-archo-monitor-and-looks-in-the-game) | 7 / 0 |
@@ -54,7 +54,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S15 SteamCMD with a real account | [V3](release-vm-tests/v3-fresh-home.md#s15-steamcmd-with-a-real-account) | 5 / 0 |
 | H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) | 3 / 3 |
 
-Earlier rounds: [1.0.9](../docs/research/2026-11-10_release-1.0.9-vm-round.md), [Game Configs](../docs/research/2026-11-12_game-configs-vm-round.md), [1.1](../docs/research/2026-11-22_release-1.1-vm-round.md), round 2 [A](../docs/research/2026-11-23_release-1.1-vm-round2-A.md) / [B](../docs/research/2026-11-23_release-1.1-vm-round2-B.md) / [C](../docs/research/2026-11-23_release-1.1-vm-round2-C.md), [1.1.4](../docs/research/2026-11-25_release-1.1.4-vm-round.md), [1.1.7](../docs/research/2026-11-28_release-1.1.7-vm-round.md), [after 1.1.7](../docs/research/2026-12-02_release-vm-round-V1.md) V1 / [V2](../docs/research/2026-12-02_release-vm-round-V2.md) / [V3](../docs/research/2026-12-02_release-vm-round-V3.md), 1.1.9 [V1](../docs/research/2026-12-03_release-1.1.9-vm-round-V1.md) / [V2](../docs/research/2026-12-03_release-1.1.9-vm-round-V2.md) / [V3](../docs/research/2026-12-03_release-1.1.9-vm-round-V3.md), [1.1.9 after V3](../docs/research/2026-12-04_release-1.1.9-post-v3-vm-run.md).
+Earlier rounds: [1.0.9](../docs/research/2026-11-10_release-1.0.9-vm-round.md), [Game Configs](../docs/research/2026-11-12_game-configs-vm-round.md), [1.1](../docs/research/2026-11-22_release-1.1-vm-round.md), round 2 [A](../docs/research/2026-11-23_release-1.1-vm-round2-A.md) / [B](../docs/research/2026-11-23_release-1.1-vm-round2-B.md) / [C](../docs/research/2026-11-23_release-1.1-vm-round2-C.md), [1.1.4](../docs/research/2026-11-25_release-1.1.4-vm-round.md), [1.1.7](../docs/research/2026-11-28_release-1.1.7-vm-round.md), [after 1.1.7](../docs/research/2026-12-02_release-vm-round-V1.md) V1 / [V2](../docs/research/2026-12-02_release-vm-round-V2.md) / [V3](../docs/research/2026-12-02_release-vm-round-V3.md), 1.1.9 [V1](../docs/research/2026-12-03_release-1.1.9-vm-round-V1.md) / [V2](../docs/research/2026-12-03_release-1.1.9-vm-round-V2.md) / [V3](../docs/research/2026-12-03_release-1.1.9-vm-round-V3.md), [1.1.9 after V3](../docs/research/2026-12-04_release-1.1.9-post-v3-vm-run.md), 1.1.10 [V3](../docs/research/2026-12-06_release-1.1.10-vm-round-V3.md).
 
 ## Adding a row
 
