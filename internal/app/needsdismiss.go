@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"slices"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 )
 
 // needsDismissedKey holds the Can it run items the player dismissed (16 §2.4 "Ignore and
@@ -17,10 +19,15 @@ const maxDismissed = 500
 
 // DismissedNeed is one dismissed Can it run item.
 type DismissedNeed struct {
-	ID   string    `json:"id"`
-	Text string    `json:"text,omitempty"`
-	Env  string    `json:"env,omitempty"` // the Game Config it was dismissed in (the ID is scoped by it)
-	At   time.Time `json:"at"`
+	ID   string `json:"id"`
+	Text string `json:"text,omitempty"` // as shown, in the language it was hidden in
+	// Format and Args: the English format Text was made from (l10ndata.WordingOf), so the
+	// item is said in the current language; empty when none was found (Text is kept).
+	Format string    `json:"format,omitempty"`
+	Args   []string  `json:"args,omitempty"`
+	Keys   []int     `json:"keys,omitempty"` // the Args that are interface texts (Wording.Keys)
+	Env    string    `json:"env,omitempty"`  // the Game Config it was dismissed in (the ID is scoped by it)
+	At     time.Time `json:"at"`
 }
 
 // DismissedList is every dismissed item, oldest first.
@@ -39,9 +46,20 @@ func (a *App) DismissedNeeds() map[string]bool {
 	return out
 }
 
-// SetNeedsDismissed dismisses these items (on, text says what they were) or shows them
-// again (!on). It reports how many of ids it changed: an ID not dismissed is not shown again.
-func (a *App) SetNeedsDismissed(ids []string, text string, on bool) (int, error) {
+// Wording is what a hidden item said: its English format and arguments, else empty.
+func (d DismissedNeed) Wording() (l10ndata.Wording, bool) {
+	if d.Format != "" {
+		return l10ndata.Wording{Format: d.Format, Args: d.Args, Keys: d.Keys}, true
+	}
+	// hidden before 1.1.10: only the text, in a language not recorded
+	return l10ndata.WordingIn(l10ndata.LanguageCodes()[1:], d.Text)
+}
+
+// SetNeedsDismissed dismisses these items (on, text says what they were, in the interface
+// language lang) or shows them again (!on). It reports how many of ids it changed: an ID not
+// dismissed is not shown again.
+func (a *App) SetNeedsDismissed(ids []string, text, lang string, on bool) (int, error) {
+	w, _ := l10ndata.WordingOf(lang, text)
 	env := ""
 	if e, err := a.Store.CurrentEnv(); err == nil && e != nil {
 		env = e.ID
@@ -62,7 +80,7 @@ func (a *App) SetNeedsDismissed(ids []string, text string, on bool) (int, error)
 		}
 		if on {
 			for _, id := range ids {
-				cur = append(cur, DismissedNeed{ID: id, Text: text, Env: env, At: a.Now().UTC()})
+				cur = append(cur, DismissedNeed{ID: id, Text: text, Format: w.Format, Args: w.Args, Keys: w.Keys, Env: env, At: a.Now().UTC()})
 			}
 			n = len(ids)
 		}
