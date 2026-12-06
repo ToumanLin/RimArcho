@@ -33,16 +33,20 @@ func writePack(t *testing.T, e *testkit.Env, p app.Pack) {
 	e.WriteFile(filepath.Join(e.App.PacksDir(), p.Name, "pack.json"), string(b))
 }
 
-// With a game running, the pack page's note is all in Chinese, not "launch blocked: …".
+// With a game running, the pack page's note is all in the interface language, not "launch
+// blocked: …": in each of the five.
 func TestPackPageRunningGameInZh(t *testing.T) {
-	view.SetLang("zh")
 	t.Cleanup(func() { view.SetLang("en") })
 	e := hotfixEnv(t)
 	writePack(t, e, app.Pack{Format: 2, Name: "page", Game: "1.6.4633 rev1261", Entries: []app.PackEntry{{PackageID: "ludeon.rimworld", Name: "Core", Official: true}}})
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
-	pg, err := view.BuildPackPage(e.App, "page")
-	if err != nil || !strings.Contains(pg.Unchecked, "已有游戏在运行") || strings.Contains(pg.Unchecked, "launch blocked") || strings.Contains(pg.Unchecked, "running") {
-		t.Fatalf("%q %v", pg.Unchecked, err)
+	for _, lang := range []string{"en", "zh", "ja", "ko", "ru"} {
+		view.SetLang(lang)
+		want := view.Tf("what a launch would go past is not known now: %s", view.T("a game is already running"))
+		pg, err := view.BuildPackPage(e.App, "page")
+		if err != nil || pg.Unchecked != want || strings.Contains(pg.Unchecked, "launch blocked") || lang != "en" && strings.Contains(pg.Unchecked, "running") {
+			t.Fatalf("%s: %q, want %q %v", lang, pg.Unchecked, want, err)
+		}
 	}
 }
 
