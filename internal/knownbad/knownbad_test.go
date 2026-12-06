@@ -120,8 +120,8 @@ func TestPublishedListVerifies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	list, _ := os.ReadFile("testdata/published-2026-12-06.json")
-	sig, _ := os.ReadFile("testdata/published-2026-12-06.json.sig")
+	list, _ := os.ReadFile("testdata/published-2026-12-06_zh-CN.json")
+	sig, _ := os.ReadFile("testdata/published-2026-12-06_zh-CN.json.sig")
 	l, err := Verify(list, sig, key)
 	if err != nil {
 		t.Fatal(err)
