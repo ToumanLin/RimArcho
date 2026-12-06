@@ -246,22 +246,14 @@ func (a *App) brokenLinkWarnings(st *LoadoutState) []Warning {
 	for _, l := range st.envBroken {
 		broken[strings.ToLower(filepath.Base(l.Path))] = true
 	}
-	gone := map[string]bool{}
 	for _, m := range st.gone {
 		broken[strings.ToLower(DeployName(m))] = true
-		gone[strings.ToLower(DeployName(m))] = true
 	}
 	var out []Warning
 	ws, err := a.unhealthyLinkWarnings(st.Ix)
 	said := map[string]bool{}
 	for _, w := range ws {
 		if len(w.Args) > 0 && broken[strings.ToLower(filepath.Base(w.Args[0]))] {
-			// a link the check removed or moved has no fix of its own; for a gone list Mod
-			// the fix is the one its own warning gives (where the link check runs after the
-			// link is gone, as on Windows, that warning is the one shown)
-			if w.Fix == "" && gone[strings.ToLower(filepath.Base(w.Args[0]))] {
-				w.Fix = "archo scan"
-			}
 			out = append(out, w)
 			said[strings.ToLower(filepath.Base(w.Args[0]))] = true
 		}

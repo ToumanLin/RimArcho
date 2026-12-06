@@ -153,7 +153,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		got = string(b)
 		if r.URL.Path != "/suspect" || !strings.HasPrefix(r.Header.Get("User-Agent"), "RimArcho/") {
-			http.Error(w, `{"error":"client"}`, 403)
+			http.Error(w, `{"error":"client"}`, http.StatusForbidden)
 			return
 		}
 		if strings.Contains(got, "slow") {
