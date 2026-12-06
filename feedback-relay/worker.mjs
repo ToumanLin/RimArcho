@@ -13,6 +13,8 @@
 // handle, SendGate and the helpers are exported for worker.test.mjs, which runs them in Node
 // with a fake GitHub, KV and Durable Object namespace.
 
+import { echBootstrap } from "./ech-bootstrap.mjs";
+
 const API = "https://api.github.com";
 
 // LIMITS are in JavaScript string length (UTF-16 units); GitHub takes 65,536 for a body.
@@ -42,6 +44,10 @@ export async function handle(request, env, deps = {}) {
   const fetchFn = deps.fetch || fetch;
   const now = deps.now || Date.now;
   const path = new URL(request.url).pathname;
+  if (path === "/health") return health(request);
+  if (path === "/ech-config") return echBootstrap(request, env.ECH_BOOTSTRAP_HOST, {
+    fetchFn, now, cache: deps.cache ?? globalThis.caches?.default,
+  });
   if (path.startsWith("/status/")) return status(request, env, fetchFn, now, deps.random);
   if (path === "/requests") return requests(request, env, fetchFn, now);
   if (path.startsWith("/plus/")) return plus(request, env, fetchFn, now);
@@ -183,6 +189,18 @@ function same(a, b) {
   let d = 0;
   for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return d === 0;
+}
+
+// Already deployed: the read-only connectivity probe exposes only coarse network metadata.
+function health(request) {
+  if (request.method !== "GET" && request.method !== "HEAD") return reply(405, { error: "method" });
+  const cf = request.cf || {};
+  return reply(200, {
+    ok: true,
+    country: typeof cf.country === "string" ? cf.country : "",
+    asn: Number.isInteger(cf.asn) ? cf.asn : 0,
+    colo: typeof cf.colo === "string" ? cf.colo : "",
+  });
 }
 
 function reply(status, data) {

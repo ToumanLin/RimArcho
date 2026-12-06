@@ -6,6 +6,7 @@ compatibility_date = "2026-09-01"
 workers_dev = true
 
 [vars]
+ECH_BOOTSTRAP_HOST = "rimarcho-feedback.toumanlin.workers.dev" # CIR-3 diagnostics only; omit to disable
 REPO = "ToumanLin/RimArcho"
 APP_ID = "5556617"            # the GitHub App's App ID (README step 2)
 LABEL = "feedback"     # put on each issue; dropped when GitHub refuses it
