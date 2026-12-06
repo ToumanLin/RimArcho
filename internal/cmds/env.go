@@ -32,11 +32,16 @@ func init() {
 	register(&Command{Name: "env add", Args: "<name>", Summary: "add a Game Config with separate saves and settings", MinArgs: 1, MaxArgs: 1,
 		Flags: append([]Flag{{Name: "list", Value: "<plan>", Help: "select an existing global plan"}, {Name: "new-list", Help: "create a Core and DLC plan named after the Game Config"}, {Name: "detected", Help: "use the paths env detect finds"}, {Name: "like", Value: "<config>", Help: "copy its game folder, launch and settings; select its current plan (defaults to own saves)"}}, append(envFlags, launchArgsFlag)...), Run: envAdd})
 	register(&Command{Name: "env set", Args: "<name>", Summary: "change a Game Config's game folder, saves or launch (re-binds a moved game)", MinArgs: 1, MaxArgs: 1,
-		Flags: append(append([]Flag{{Name: "name", Value: "<name>", Help: "rename only this Game Config; folders and launch history stay"}}, envFlags...), removeSourceFlag, launchArgsFlag), Run: envSet})
+		Flags: envSetFlags(), Run: envSet})
 	register(&Command{Name: "env remove", Args: "<name>", Summary: "forget a Game Config (RimArcho data only; no game files)", MinArgs: 1, MaxArgs: 1,
 		Flags: []Flag{{Name: "yes", Help: "remove (without it: the dry run)"}}, Run: envRemove})
 	register(&Command{Name: "env use", Args: "<name>", Summary: "select the current Game Config", MinArgs: 1, MaxArgs: 1, Run: envUse})
-	register(&Command{Name: "env rebind", Args: "<src:label> yes|no", Summary: "answer a pending source re-binding", MinArgs: 2, MaxArgs: 2, Run: envRebind})
+	register(&Command{Name: "env rebind", Args: "<src:label> yes|no", Summary: "answer a pending source re-binding (--env names the Game Config whose game folder it is)", MinArgs: 2, MaxArgs: 2, Run: envRebind})
+}
+
+func envSetFlags() []Flag {
+	return append(append([]Flag{{Name: "name", Value: "<name>", Help: "rename only this Game Config; folders and launch history stay"}}, envFlags...), removeSourceFlag, launchArgsFlag,
+		Flag{Name: "yes", Help: "apply a --game change that moves other Game Configs or removes an installation's records (without it: the dry run)"})
 }
 
 func envRef(e *env.Environment) string { return "env:" + e.Name }
@@ -265,11 +270,21 @@ func envSet(c *Ctx, a *Args) (*render.Doc, error) {
 	// leaves (16 §2.14), read before the change.
 	var gameChange []string
 	if a.Str("game") != "" {
-		lines, err := c.App.EnvGameChangePreview(a.Pos[0], a.Str("game"))
+		plan, err := c.App.EnvGameChangePlan(a.Pos[0], a.Str("game"))
 		if err != nil {
 			return nil, err
 		}
-		gameChange = lines
+		gameChange = plan.Lines
+		// Other Game Configs move, or records go: say so first, as the window does (03 §6.2).
+		if plan.Confirm && !a.Bool("yes") {
+			d, root := render.New("env set: dry run, nothing changed")
+			root.KV("game", a.Str("game"))
+			for _, line := range plan.Lines {
+				root.Add(line)
+			}
+			d.AddNext(commandLine("env set", a, envSetFlags()) + " --yes")
+			return d, nil
+		}
 	}
 	e, changes, err := c.App.EnvSet(a.Pos[0], specFromArgs(a))
 	if err != nil {
@@ -298,6 +313,27 @@ func envSet(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 	}
 	return d, nil
+}
+
+// commandLine is the command as given: its positional arguments, then its flags in the
+// command's order.
+func commandLine(name string, a *Args, flags []Flag) string {
+	parts := []string{"archo", name}
+	for _, p := range a.Pos {
+		parts = append(parts, quoteArg(p))
+	}
+	for _, f := range flags {
+		for _, v := range a.flags[f.Name] {
+			parts = append(parts, "--"+f.Name)
+			if f.Value != "" {
+				if v == "" {
+					v = `""`
+				}
+				parts = append(parts, quoteArg(v))
+			}
+		}
+	}
+	return strings.Join(parts, " ")
 }
 
 func envDoc(c *Ctx, e *env.Environment, verb string, changes []app.SourceChange) *render.Doc {
@@ -355,7 +391,8 @@ func envDoc(c *Ctx, e *env.Environment, verb string, changes []app.SourceChange)
 		}
 	}
 	for _, p := range pending {
-		d.AddNext("archo env rebind " + p + " yes|no")
+		// --env names the installation: another one may wait under the same label
+		d.AddNext("archo env rebind " + p + " yes|no --env " + quoteArg(e.Name))
 	}
 	d.AddNext("archo scan")
 	return d
@@ -379,6 +416,11 @@ func envRebind(c *Ctx, a *Args) (*render.Doc, error) {
 	e, err := c.App.Env()
 	if err != nil {
 		return nil, err
+	}
+	if c.App.EnvName == "" { // the current Game Config, unless that guesses (03 §4.2)
+		if err := c.App.EnvRebindAmbiguous(e, a.Pos[0]); err != nil {
+			return nil, err
+		}
 	}
 	old, created, err := c.App.EnvRebind(e, a.Pos[0], ans == "yes")
 	if err != nil {

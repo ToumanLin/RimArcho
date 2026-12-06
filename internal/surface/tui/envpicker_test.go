@@ -170,3 +170,40 @@ func TestNoGameDetected(t *testing.T) {
 		t.Fatalf("envs %d", len(envs))
 	}
 }
+
+// VM 2026-12-06 V2 bug 9: `archo env use` in another terminal switches the open TUI at its
+// next poll: the header names the new Game Config (16 §9.1); --env keeps the TUI on its own.
+func TestTUIFollowsOutsideEnvUse(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	e.MustRun("env", "add", "copy", "--like", "main")
+	e.MustRun("env", "use", "main")
+	m := direct(t, e, 160, 40)
+	if m.envName != "main" {
+		t.Fatalf("start on %q", m.envName)
+	}
+	if err := e.App.Store.SetCurrentEnv(envID(t, e, "copy")); err != nil { // another process
+		t.Fatal(err)
+	}
+	m.Update(liveTick{})
+	if m.envName != "copy" || !strings.Contains(screen(m), "copy") {
+		t.Fatalf("header kept %q after an outside env use", m.envName)
+	}
+	m.app.EnvName = "copy" // opened with --env copy
+	if err := e.App.Store.SetCurrentEnv(envID(t, e, "main")); err != nil {
+		t.Fatal(err)
+	}
+	m.Update(liveTick{})
+	if m.envName != "copy" {
+		t.Fatalf("--env followed an outside switch to %q", m.envName)
+	}
+}
+
+func envID(t *testing.T, e *testkit.Env, name string) string {
+	t.Helper()
+	x, err := e.App.Store.EnvByName(name)
+	if err != nil || x == nil {
+		t.Fatalf("env %s: %v", name, err)
+	}
+	return x.ID
+}

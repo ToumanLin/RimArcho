@@ -2802,7 +2802,7 @@ export async function environment() {
     row.append(l);
     const uses = el("div", "uses");
     if (g.detected) {
-      uses.append(el("span", "chip", T("not added yet")), button(T("Add Game Config"), "", () => ui.go("guide"), "quiet"));
+      uses.append(el("span", "chip", T("not added yet")), button(T("Add Game Config"), "", () => ui.go("guide:game:" + g.path), "quiet"));
     } else {
       // the configs as chips, the one in use tinted; the sentence is for hover and readers
       visTip(uses, Tf("Game Configs using this game: %s", g.configs.join(", ")), "group", false);
@@ -2874,12 +2874,13 @@ export async function removeEnv(name) {
 // what the change does.
 async function applyPathSetting(it, value, again) {
   const screen = S.screen, epoch = S.screenSeq, popup = S.popup;
-  const run = () => settingRunner(again)(it.argv, value);
+  const run = (argv = it.argv) => settingRunner(again)(argv, value);
   if (it.argv?.[0] !== "env" || !it.argv.includes("--game")) return run();
   try {
     const lines = await api.EnvGameChangePreview(it.argv[2], value);
     // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
     if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
-    pop.confirm(T("game folder"), [...lines, value], T("apply"), run);
+    // confirmed here: env set applies what it would otherwise only preview (03 §6.2)
+    pop.confirm(T("game folder"), [...lines, value], T("apply"), () => run([...it.argv, "--yes"]));
   } catch (e) { say("fail", errText(e)); }
 }

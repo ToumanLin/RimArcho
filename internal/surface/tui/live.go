@@ -24,6 +24,9 @@ func (m *model) pollLive() {
 	if m.st == nil || m.loadErr != nil {
 		return
 	}
+	if m.followOutsideSwitch() {
+		return
+	}
 	l, err := m.liveTr.Update(m.app, m.st)
 	if err != nil {
 		return // the next poll tries again
@@ -45,4 +48,29 @@ func liveKey(l *view.Live) string {
 		k += it.Text + "\n"
 	}
 	return k
+}
+
+// followOutsideSwitch: another process (`archo env use`, the window) chose another current
+// Game Config; the TUI switches with it as E does, unless it was opened with --env (16 §9.1).
+func (m *model) followOutsideSwitch() bool {
+	if m.app.EnvName != "" || m.st.Ix == nil || m.st.Ix.Env == nil {
+		return false
+	}
+	cur, err := m.app.Store.CurrentEnv()
+	if err != nil || cur == nil || cur.ID == m.st.Ix.Env.ID {
+		return false
+	}
+	m.reload()
+	m.switched()
+	m.say(sayOK, Tf("switched to %s", cur.Name))
+	return true
+}
+
+// switched resets what belonged to the previous Game Config after a switch.
+func (m *model) switched() {
+	for k := range m.cols {
+		m.cols[k].cursor, m.cols[k].off, m.cols[k].filter = 0, 0, ""
+		m.refilterCol(colKind(k), "")
+	}
+	m.detailRef, m.prob.loaded = "", false
 }

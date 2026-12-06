@@ -61,6 +61,13 @@ const adding = () => S.guideFrom === "env";
 // The copy way (03 §3.5): which Game Config's game, where, the new config's name, what comes
 // along, the plan the backend checked (GuideCopyPlan) and a run's progress.
 const K = { from: "", dir: "", dirTyped: false, name: "", mods: false, own: false, plan: null, planning: false, run: null, seq: 0 };
+// game folders compare without a trailing separator, and a Windows path (a drive letter)
+// without case or slash direction (the Game Config page and detection may spell one apart)
+const pathKey = (p) => {
+  const k = (p || "").replace(/[\\/]+$/, "");
+  return /^[A-Za-z]:/.test(k) ? k.replace(/\//g, "\\").toLowerCase() : k;
+};
+const samePath = (a, b) => pathKey(a) === pathKey(b);
 const addedConfigs = () => (S.board && S.board.envs) || [];
 
 // The guide follows the same durable task as the background page (16 §2.15, 16 §2.16).
@@ -110,7 +117,9 @@ export async function start(from = "first") {
   P.timer = null;
   A.from = from === "env" ? S.board?.env || "" : "";
   A.copy = !!A.from; A.list = ""; A.listPicked = false; A.lists = []; A.saves = ""; A.path = "";
-  await find(from !== "env");
+  // a "not added yet" row's Add Game Config picks its own game, not the current config's
+  const game = S.guideGame || ""; S.guideGame = null;
+  await find(from !== "env", game);
   bootDone();
 }
 
@@ -143,7 +152,7 @@ async function find(first = false, keep = "") {
   if (!A.list && A.lists.length) A.list = A.lists[0];
   if (adding()) {
     // one game: the one kept, else the current config's, else the first found
-    const kept = keep ? G.games.findIndex((g) => g.game === keep) : -1;
+    const kept = keep ? G.games.findIndex((g) => samePath(g.game, keep)) : -1;
     const cur = G.games.findIndex((g) => g.current);
     if (G.games.length) pickOne(kept >= 0 ? kept : cur >= 0 ? cur : 0);
   } else G.games.forEach((g, i) => { if (!g.env) G.picked.add(i); });

@@ -154,8 +154,13 @@ func TestEnvSiblingMoveAndReattach(t *testing.T) {
 	e.MustRun("env", "add", "sibling", "--game", e.Game, "--saves", "own")
 	main, _ := e.App.Env()
 	moved := filepath.Join(e.Root, "moved-game")
-	e.CopyTree(e.Game, moved)
+	e.Move(e.Game, moved)
+	// the sibling moves too: without --yes env set only says so (03 §6.2)
 	out := e.MustRun("env", "set", "main", "--game", moved)
+	if sibling, _ := e.App.Store.EnvByName("sibling"); sibling.GameRoot == moved || !strings.Contains(out, "dry run") || !strings.Contains(out, "sibling") || !strings.Contains(out, "--yes") {
+		t.Fatalf("installation move applied without --yes: %s", out)
+	}
+	out = e.MustRun("env", "set", "main", "--game", moved, "--yes")
 	sibling, _ := e.App.Store.EnvByName("sibling")
 	if sibling.GameRoot != moved || sibling.GameID != main.GameID || !strings.Contains(out, "env:sibling") {
 		t.Fatalf("move did not follow installation: %+v %s", sibling, out)
@@ -261,5 +266,103 @@ func TestEnvAddNewListBeforeFirstScan(t *testing.T) {
 		if got := st.Ix.ByID[st.List[i].Instance].PackageID; got != pkg {
 			t.Fatalf("official order: %s != %s", got, pkg)
 		}
+	}
+}
+
+// VM 2026-12-06 V2 bug 1: pointing one Game Config of an installation at a game folder no
+// Game Config uses, while its siblings' game is still there, moves only that one: it gets
+// an installation of its own, and the siblings keep theirs (03 §6.2).
+func TestEnvSetLeavesSiblingsOnTheirGame(t *testing.T) {
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.MustRun("env", "add", "sibling", "--game", e.Game, "--saves", "own")
+	before, _ := e.App.Store.EnvByName("sibling")
+	otherGame := secondGame(e, "other-game")
+	// step 1 of the VM report: main joins an installation another Game Config has
+	e.MustRun("env", "add", "other", "--game", otherGame, "--saves", "own")
+	if out := e.MustRun("env", "set", "main", "--game", otherGame); strings.Contains(out, "dry run") {
+		t.Fatalf("a reattach that leaves a sibling needs no --yes: %s", out)
+	}
+	// step 2: back to a folder no installation has any more... here, a fresh game folder
+	fresh := secondGame(e, "fresh-game")
+	lines, err := e.App.EnvGameChangePreview("main", fresh)
+	if err != nil || len(lines) != 1 || !strings.Contains(lines[0], "only Game Config main") {
+		t.Fatalf("preview: %v %v", lines, err)
+	}
+	out := e.MustRun("env", "set", "main", "--game", fresh)
+	main, _ := e.App.Store.EnvByName("main")
+	other, _ := e.App.Store.EnvByName("other")
+	sibling, _ := e.App.Store.EnvByName("sibling")
+	if strings.Contains(out, "dry run") || main.GameRoot != fresh || other.GameRoot != otherGame || main.GameID == other.GameID {
+		t.Fatalf("other Game Configs moved along: main %+v other %+v\n%s", main, other, out)
+	}
+	if sibling.GameRoot != e.Game || sibling.GameID != before.GameID {
+		t.Fatalf("sibling changed: %+v", sibling)
+	}
+	srcs, err := e.App.Store.Sources(main.GameID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	roots := map[source.Kind]string{}
+	for _, s := range srcs {
+		if s.EnvID == main.GameID {
+			roots[s.Kind] = s.Root
+		}
+	}
+	if roots[source.Official] != filepath.Join(fresh, "Data") || roots[source.Local] != filepath.Join(fresh, "Mods") {
+		t.Fatalf("new installation's sources: %v", roots)
+	}
+	if g, err := e.App.Store.GameByID(main.GameID); err != nil || g == nil || g.GameRoot != fresh {
+		t.Fatalf("game row: %+v %v", g, err)
+	}
+	if osrc, _ := e.App.Store.Sources(other.GameID); len(osrc) == 0 {
+		t.Fatal("the other installation lost its sources")
+	}
+}
+
+// VM 2026-12-06 V2 bug 2: `env rebind src:local` without --env refuses when the label waits
+// in another installation than the current Game Config's, naming the Game Configs; --env
+// picks one (03 §4.2).
+func TestEnvRebindNamesTheInstallation(t *testing.T) {
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	otherGame := secondGame(e, "other-game")
+	for i := 0; i < 5; i++ {
+		e.WriteMod(filepath.Join(otherGame, "Mods", "Local"+string(rune('0'+i))), testkit.Sample("tester.l"+string(rune('0'+i)), "Local "+string(rune('0'+i))))
+	}
+	e.MustRun("env", "add", "other", "--game", otherGame, "--saves", "own")
+	e.App.EnvName = "other" // the global --env (cmdline)
+	e.MustRun("scan")
+	e.App.EnvName = ""
+	// other's game folder moves to a game whose Mods/ differ: its src:local waits
+	elsewhere := secondGame(e, "elsewhere")
+	for i := 0; i < 5; i++ {
+		e.WriteMod(filepath.Join(elsewhere, "Mods", "Other"+string(rune('0'+i))), testkit.Sample("tester.o"+string(rune('0'+i)), "Other "+string(rune('0'+i))))
+	}
+	e.MustRun("env", "set", "other", "--game", elsewhere)
+	other, _ := e.App.Store.EnvByName("other")
+	pending := false
+	srcs, _ := e.App.Store.Sources(other.GameID)
+	for _, s := range srcs {
+		pending = pending || s.Label == "local" && s.Status == source.StatusRebindPending
+	}
+	if !pending {
+		t.Fatal("setup: other's src:local should wait for a re-binding")
+	}
+	out, code := e.Run("env", "rebind", "src:local", "no")
+	if code == 0 || !strings.Contains(out, "env:other") || !strings.Contains(out, "--env") {
+		t.Fatalf("rebind guessed the current Game Config's source: %d %s", code, out)
+	}
+	main, _ := e.App.Store.EnvByName("main")
+	msrc, _ := e.App.Store.Sources(main.GameID)
+	for _, s := range msrc {
+		if s.EnvID == main.GameID && s.Status != source.StatusOK {
+			t.Fatalf("main's source changed: %+v", s)
+		}
+	}
+	e.App.EnvName = "other"
+	out = e.MustRun("env", "rebind", "src:local", "no")
+	if !strings.Contains(out, "new source") {
+		t.Fatalf("rebind --env: %s", out)
 	}
 }

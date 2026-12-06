@@ -570,6 +570,10 @@ func (a *App) EnvSet(name string, spec EnvSpec) (*env.Environment, []SourceChang
 			return nil, nil, err
 		}
 	}
+	newGame := gameChanged && !reattach && e.GameID == "" // split: an installation of its own
+	if newGame {
+		e.GameID = a.NewID()
+	}
 	if err := a.setEnvUserData(e, spec, gameChanged); err != nil {
 		return nil, nil, err
 	}
@@ -596,6 +600,7 @@ func (a *App) EnvSet(name string, spec EnvSpec) (*env.Environment, []SourceChang
 	// The environment row and its game folders change together: an error leaves the
 	// environment on its old game with its sources there (03 §4.2). Shared folders below
 	// are separate changes.
+	// A new GameID (newGame) is inserted with them.
 	if err := a.Store.MoveRecords(e, moves, nil); err != nil {
 		return nil, nil, err
 	}
@@ -634,16 +639,22 @@ func (a *App) renameEnv(e *env.Environment, rename string) error {
 }
 
 // setEnvGame points e at another game folder; it reports whether that folder is another
-// installation's, which e joins (reattach).
+// installation's, which e joins (reattach). When e leaves its siblings for a game folder
+// no installation has (03 §6.2), its GameID is cleared for a new installation.
 func (a *App) setEnvGame(e *env.Environment, gameRoot string) (reattach bool, err error) {
 	if !env.LooksLikeGameRoot(gameRoot) {
 		return false, fmt.Errorf("%s does not look like a RimWorld install (no executable or Data/Core)", gameRoot)
 	}
-	if o, err := a.envOfGame(gameRoot); err != nil {
+	c, err := a.gameChange(e, gameRoot)
+	if err != nil {
 		return false, err
-	} else if o != nil && o.GameID != e.GameID {
-		e.GameID = o.GameID
+	}
+	switch {
+	case c.reattach != nil:
+		e.GameID = c.reattach.GameID
 		reattach = true
+	case c.split:
+		e.GameID = ""
 	}
 	e.GameRoot = gameRoot
 	e.GameVersion = env.ReadGameVersion(gameRoot)
@@ -731,6 +742,9 @@ func (a *App) envGameSourceMoves(e *env.Environment, srcs []*source.Source, want
 		s := byKind[kind]
 		if s == nil {
 			s = &source.Source{ID: a.NewID(), EnvID: e.GameID, Kind: kind, Label: nextLabel(srcs, kind), Root: root, Status: source.StatusOK}
+			if !dirExists(root) {
+				s.Status = source.StatusMissing
+			}
 			moves = append(moves, store.SourceMove{Src: s, Insert: true})
 			srcs = append(srcs, s)
 			changes = append(changes, SourceChange{Source: s, Action: "added"})
@@ -851,6 +865,45 @@ func (a *App) evalRebind(s *source.Source, newRoot string) (SourceChange, store.
 	s.Status, s.PendingRoot = source.StatusRebindPending, newRoot
 	ch.Action = "rebind-pending"
 	return ch, store.SourceMove{Src: s}, nil
+}
+
+// EnvRebindAmbiguous refuses `env rebind src:<label>` without --env when the label is a
+// game's own source and its re-binding is not only the current Game Config's to answer:
+// several installations have one waiting, or only another installation does (03 §4.2).
+// Each installation is named by its Game Configs, the --env that picks it.
+func (a *App) EnvRebindAmbiguous(cur *env.Environment, label string) error {
+	label = strings.TrimPrefix(label, "src:")
+	all, err := a.Store.AllSources()
+	if err != nil {
+		return err
+	}
+	es, err := a.Store.Envs()
+	if err != nil {
+		return err
+	}
+	var waiting []string
+	mine := false
+	for _, s := range all {
+		if s.Label != label || s.EnvID == store.Shared || s.Status != source.StatusRebindPending {
+			continue
+		}
+		mine = mine || s.EnvID == cur.GameID
+		var names []string
+		for _, e := range es {
+			if e.GameID == s.EnvID {
+				names = append(names, "env:"+e.Name)
+			}
+		}
+		waiting = append(waiting, fmt.Sprintf("%s (%s → %s)", strings.Join(names, ", "), s.Root, s.PendingRoot))
+	}
+	fix := fmt.Sprintf("name the Game Config: archo env rebind src:%s yes|no --env <name>", label)
+	switch {
+	case len(waiting) > 1:
+		return fmt.Errorf("src:%s waits for a re-binding in %d games: %s; %s", label, len(waiting), strings.Join(waiting, "; "), fix)
+	case len(waiting) == 1 && !mine:
+		return fmt.Errorf("src:%s waits for a re-binding in another game than env:%s's: %s; %s", label, cur.Name, waiting[0], fix)
+	}
+	return nil
 }
 
 // EnvRebind answers a pending re-binding. yes: the new root is the same source. no: the old

@@ -69,7 +69,7 @@ env:main  updated  [current]
         Different  no old instance
   installation Game Configs: env:main
 next:
-  archo env rebind src:local yes|no
+  archo env rebind src:local yes|no --env main
   archo scan
 
 $ archo env list

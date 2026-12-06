@@ -47,8 +47,24 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	if !last.LastSibling || !strings.Contains(strings.Join(view.EnvRemovalLines(last), " "), "last Game Config") {
 		t.Fatalf("last preview: %+v", last)
 	}
-	move, err := e.App.EnvGameChangePreview("main", e.Root+"/relocated")
+	// while the siblings' game is there, another folder is a game of main's own (03 §6.2)
+	split, err := e.App.EnvGameChangePreview("main", e.Root+"/relocated")
 	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(strings.Join(split, " "), "only Game Config main") {
+		t.Fatal(split)
+	}
+	// the game folder moved: its Game Configs follow
+	relocated := filepath.Join(e.Root, "relocated")
+	if err := os.Rename(e.Game, relocated); err != nil {
+		t.Fatal(err)
+	}
+	move, err := e.App.EnvGameChangePreview("main", relocated)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(relocated, e.Game); err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(strings.Join(move, " "), "1 other Game Configs use this folder and will change too: sibling") {

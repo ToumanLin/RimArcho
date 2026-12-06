@@ -876,12 +876,7 @@ func (m *model) chooseEnv() tea.Cmd {
 		}
 		m.app.EnvName = ""
 		if m.act(Tf("switched to %s", name), "env", "use", name) {
-			for k := range m.cols {
-				m.cols[k].cursor, m.cols[k].off, m.cols[k].filter = 0, 0, ""
-				m.refilterCol(colKind(k), "")
-			}
-			m.detailRef = ""
-			m.prob.loaded = false
+			m.switched()
 		}
 		return m.requestDetail()
 	}

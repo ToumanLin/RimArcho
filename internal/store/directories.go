@@ -2,7 +2,9 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"path/filepath"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -90,7 +92,14 @@ func (s *Store) MoveRecords(e *env.Environment, moves []SourceMove, meta map[str
 	err := s.inTx(func(tx *sql.Tx) error {
 		if e != nil {
 			var gameName, previousGame string
-			if err := tx.QueryRow(`SELECT name FROM game WHERE id=?`, e.GameID).Scan(&gameName); err != nil {
+			switch err := tx.QueryRow(`SELECT name FROM game WHERE id=?`, e.GameID).Scan(&gameName); {
+			case errors.Is(err, sql.ErrNoRows):
+				// a Game Config leaving its siblings for a game of its own (03 §6.2)
+				gameName = e.Name
+				if err := insertGame(tx, &Game{ID: e.GameID, Name: gameName, GameRoot: e.GameRoot, GameVersion: e.GameVersion, CreatedAt: time.Now()}); err != nil {
+					return err
+				}
+			case err != nil:
 				return err
 			}
 			if err := tx.QueryRow(`SELECT game_id FROM environment WHERE id=?`, e.ID).Scan(&previousGame); err != nil {
