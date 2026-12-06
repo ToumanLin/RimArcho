@@ -206,3 +206,31 @@ func TestSameNamedLinksInTwoGames(t *testing.T) {
 		t.Fatalf("rows by Game Config: %v", where)
 	}
 }
+
+// An ignored pack warning is titled "pack" in Settings › ignored warnings, not "this list",
+// and says what it was in the interface language (1.1.9 VM round).
+func TestIgnoredPackRowInZh(t *testing.T) {
+	view.SetLang("en")
+	t.Cleanup(func() { view.SetLang("en") })
+	e := hotfixEnv(t)
+	writePack(t, e, app.Pack{Format: 2, Name: "old", Game: "1.5.4104 rev435", Entries: []app.PackEntry{{PackageID: "ludeon.rimworld", Name: "Core", Official: true}}})
+	e.MustRun("pack", "ignore", "old")
+	view.SetLang("zh")
+	st, err := e.App.Loadout()
+	if err != nil {
+		t.Fatal(err)
+	}
+	n := 0
+	for _, it := range view.IgnoredGroup(e.App, st).Items {
+		if !strings.HasPrefix(it.Key, "ignored.i:") {
+			continue
+		}
+		n++
+		if it.Label != view.T("pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") {
+			t.Fatalf("row: %+v", it)
+		}
+	}
+	if n == 0 {
+		t.Fatal("no pack row")
+	}
+}
