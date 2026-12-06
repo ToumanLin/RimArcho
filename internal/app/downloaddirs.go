@@ -49,11 +49,73 @@ func (a *App) downloadDir(f downloadFolder) string {
 	if p != "" {
 		return p
 	}
+	if f == steamCMDDownloads {
+		if lib := a.steamCMDLibrary(); lib != "" {
+			return lib
+		}
+	}
 	local := filepath.Join(a.LocalDir(), f.name)
 	if a.downloadDirInUse(f, local) {
 		return local
 	}
 	return a.gameDriveDir(f.name, local)
+}
+
+// steamCMDLibrary is the SteamCMD download folder (force_install_dir) of the SteamCMD
+// library that already holds the player's SteamCMD Mods, "" when there is none (11 §1 item
+// 3). A library is a SteamCMD source that is not retired, laid out as SteamCMD lays it out
+// (<folder>/steamapps/workshop/content/294100) and whose folder overlaps no game, the data
+// directory or another of RimArcho's folders. Of several, the one holding the most live
+// Mods; a tie goes to the folder first by path, case ignored. New downloads went to a
+// folder on the game's drive instead, beside the library, and that folder followed the
+// current Game Config until the first download stored it (GitHub #56).
+func (a *App) steamCMDLibrary() string {
+	ss, err := a.Store.AllSources()
+	if err != nil {
+		return ""
+	}
+	counts, err := a.Store.LiveCounts()
+	if err != nil {
+		return ""
+	}
+	best, most := "", -1
+	for _, s := range ss {
+		if s.Kind != source.SteamCMD || s.Status == source.StatusRetired {
+			continue
+		}
+		base := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(s.Root))))
+		if !samePath(s.Root, filepath.Join(base, "steamapps", "workshop", "content", env.WorkshopAppID)) || a.libraryOverlaps(base) {
+			continue
+		}
+		if n := counts[s.ID]; n > most || n == most && env.PathKey(base) < env.PathKey(best) {
+			best, most = base, n
+		}
+	}
+	return best
+}
+
+// libraryOverlaps reports whether a SteamCMD library's folder holds or is held by a game,
+// the data directory or another of RimArcho's folders: a game's own SteamCMD content
+// (03 §2 item 3) or a library inside the SteamCMD program folder is no download folder.
+func (a *App) libraryOverlaps(dir string) bool {
+	if directoriesOverlap(dir, a.Home) {
+		return true
+	}
+	es, err := a.Store.Envs()
+	if err != nil {
+		return true
+	}
+	for _, e := range es {
+		if directoriesOverlap(dir, e.GameRoot) {
+			return true
+		}
+	}
+	for _, p := range []string{a.LockDir(), a.SourceDir(), a.PacksDir(), a.MonitorDir(), a.SteamCMDDir(), a.LooksDir(), a.downloadDir(subscribedDownloads)} {
+		if p != "" && directoriesOverlap(dir, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func (a *App) downloadDirInUse(f downloadFolder, local string) bool {
@@ -129,6 +191,7 @@ type downloadChoice struct {
 	note    string // which folder was chosen, for the task's notes
 	created bool   // the folder did not exist when it was chosen
 	kept    bool
+	err     error // the folder cannot be used: the download fails
 }
 
 // chooseDownloadDir chooses f's folder for the first download into it, so it stays put
@@ -142,7 +205,14 @@ func (a *App) chooseDownloadDir(f downloadFolder) *downloadChoice {
 	}
 	c := &downloadChoice{a: a, f: f, dir: a.downloadDir(f)}
 	local := filepath.Join(a.LocalDir(), f.name)
-	if env.PathKey(c.dir) != env.PathKey(local) {
+	if f == steamCMDDownloads && env.PathKey(c.dir) == env.PathKey(a.steamCMDLibrary()) && c.dir != "" {
+		// the library the player's SteamCMD Mods are in: used where it is, never replaced
+		// by another folder; a library that is not there fails the download (11 §1 item 3)
+		if _, err := os.Stat(c.dir); err != nil {
+			c.err = fmt.Errorf("the SteamCMD library %s, which holds your SteamCMD Mods, is unavailable (%v); reconnect its drive, or choose the SteamCMD download folder in Settings › folders", c.dir, err)
+		}
+		c.note = fmt.Sprintf("Mods are downloaded to %s, the SteamCMD folder that already holds your SteamCMD Mods; Settings › Folders can move it.", c.dir)
+	} else if env.PathKey(c.dir) != env.PathKey(local) {
 		_, err := os.Lstat(c.dir)
 		c.created = errors.Is(err, os.ErrNotExist)
 		if why := a.downloadDirUsable(f, c.dir); why != nil {

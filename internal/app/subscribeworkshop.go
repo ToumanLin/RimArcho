@@ -240,6 +240,9 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		// item 3).
 		choice := a.chooseDownloadDir(steamCMDDownloads)
 		defer choice.drop()
+		if choice != nil && choice.err != nil {
+			return nil, choice.err
+		}
 		*d = workshopDownload{a: a, ids: ids, root: root}
 		d.resolveDirs()
 		if root == "" {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/deps"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -343,5 +344,117 @@ func TestSubscribedDirOnGameDrive(t *testing.T) {
 	}
 	if d := directory(t, e.App, app.SubscribedLabel); d.Status != "ok" || d.Path != want {
 		t.Fatalf("row: %+v", d)
+	}
+}
+
+// steamCMDLib writes a SteamCMD library at dir with the given Workshop IDs and adds it as a
+// SteamCMD folder; it returns the library's content root.
+func steamCMDLib(t *testing.T, e *testkit.Env, dir string, ids ...string) string {
+	t.Helper()
+	content := filepath.Join(dir, "steamapps", "workshop", "content", "294100")
+	for _, id := range ids {
+		e.WriteMod(filepath.Join(content, id), testkit.Sample("lib.workshop"+id, "Library "+id))
+	}
+	e.MustRun("folder", "add", "steamcmd", content)
+	return content
+}
+
+// 11 §1 item 3: with the setting unset, new SteamCMD downloads go into the SteamCMD library
+// that already holds the player's SteamCMD Mods, not into a new folder on the game's drive
+// (GitHub #56), and the first download stores it, so a later Game Config switch keeps it.
+func TestDownloadDirsReuseLibrary(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	lib := filepath.Join(e.Root, "My SteamCMD")
+	content := steamCMDLib(t, e, lib, "8100")
+	scanNow(t, e)
+	gameDrives(e, "Steam", "Other")
+	stubDownloadSteamCMD(t, e)
+	if got := e.App.SteamCMDModsDir(); !strings.EqualFold(got, lib) {
+		t.Fatalf("download folder %s, want the library %s", got, lib)
+	}
+	if d := directory(t, e.App, app.SteamCMDModsID); !strings.EqualFold(d.Path, lib) {
+		t.Fatalf("folders page row: %+v", d)
+	}
+	op, err := e.App.SubscribeWorkshop([]string{"8200"}, true, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(content, "8200")); err != nil {
+		t.Fatalf("not in the library: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(e.Root, "Drive-Steam")); !os.IsNotExist(err) {
+		t.Fatal("a folder was made on the game's drive")
+	}
+	if n := notes(op); !strings.Contains(n, "already holds your SteamCMD Mods") {
+		t.Fatalf("notes: %q", n)
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd-mods.dir"); !strings.EqualFold(got, lib) {
+		t.Fatalf("stored %q", got)
+	}
+	folders, err := e.App.Folders()
+	if err != nil {
+		t.Fatal(err)
+	}
+	steamcmd := 0
+	for _, f := range folders {
+		if f.Kind == source.SteamCMD && f.Status != source.StatusRetired {
+			steamcmd++
+		}
+	}
+	if steamcmd != 1 {
+		t.Fatalf("SteamCMD folders: %d, want the one library", steamcmd)
+	}
+}
+
+// Of several SteamCMD libraries the one holding the most live Mods is the download folder;
+// a tie goes to the folder first by path. Adding a Mod elsewhere does not move a choice the
+// first download stored.
+func TestDownloadDirsLibraryOfSeveral(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	small := filepath.Join(e.Root, "A SteamCMD")
+	big := filepath.Join(e.Root, "B SteamCMD")
+	steamCMDLib(t, e, small, "8100")
+	steamCMDLib(t, e, big, "8200", "8300")
+	scanNow(t, e)
+	gameDrives(e, "Steam")
+	if got := e.App.SteamCMDModsDir(); !strings.EqualFold(got, big) {
+		t.Fatalf("most Mods: %s", got)
+	}
+	tie := setup(t, false)
+	steamCMDLib(t, tie, filepath.Join(tie.Root, "Z SteamCMD"), "8100")
+	steamCMDLib(t, tie, filepath.Join(tie.Root, "M SteamCMD"), "8200")
+	scanNow(t, tie)
+	if got := tie.App.SteamCMDModsDir(); !strings.EqualFold(got, filepath.Join(tie.Root, "M SteamCMD")) {
+		t.Fatalf("tie: %s", got)
+	}
+}
+
+// A library that is not there (its drive unplugged) fails the download with its path;
+// nothing goes to another folder and nothing is stored.
+func TestDownloadDirsLibraryUnavailable(t *testing.T) {
+	t.Parallel()
+	e := setup(t, false)
+	lib := filepath.Join(e.Root, "Removable SteamCMD")
+	steamCMDLib(t, e, lib, "8100")
+	scanNow(t, e)
+	gameDrives(e, "Steam")
+	stubDownloadSteamCMD(t, e)
+	if err := os.Rename(lib, lib+" (unplugged)"); err != nil {
+		t.Fatal(err)
+	}
+	_, err := e.App.SubscribeWorkshop([]string{"8200"}, true, false)
+	if err == nil || !strings.Contains(err.Error(), "unavailable") || !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(lib)) {
+		t.Fatalf("want the library named as unavailable: %v", err)
+	}
+	if _, err := os.Stat(lib); !os.IsNotExist(err) {
+		t.Fatal("the missing library was made again")
+	}
+	if _, err := os.Stat(filepath.Join(e.Root, "Drive-Steam")); !os.IsNotExist(err) {
+		t.Fatal("a folder was made on the game's drive")
+	}
+	if got := e.App.Store.Meta("cfg:steamcmd-mods.dir"); got != "" {
+		t.Fatalf("stored %q", got)
 	}
 }
