@@ -2,6 +2,7 @@ package view
 
 import (
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 )
 
 // GroupIgnored is Settings › ignored warnings (16 §2.14).
@@ -59,6 +60,9 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		}
 	case app.IgnoredDismissed:
 		label = T("Can it run item")
+		if e.Format != "" { // said in the interface language, whatever it was hidden in
+			what = wordingText(e.Format, e.Args, e.Keys)
+		}
 	case app.IgnoredVersion:
 		what = Tf("does not list %s as supported", e.What)
 	case app.IgnoredRule:
@@ -108,4 +112,19 @@ func ignoredModsText(e app.IgnoredEntry) (string, []string) {
 		names = append(names, m.Name)
 	}
 	return Tf(e.Format, args...), names
+}
+
+// wordingText is a stored wording (l10ndata.Wording) in the interface language: an argument
+// that is an interface text of its own (keys) is translated too; names and paths stay.
+func wordingText(format string, args []string, keys []int) string {
+	if len(args) == 0 {
+		return T(format)
+	}
+	out := l10ndata.FormatArgs(format, args)
+	for _, i := range keys {
+		if i < len(args) {
+			out[i] = T(args[i])
+		}
+	}
+	return Tf(format, out...)
 }

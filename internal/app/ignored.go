@@ -48,6 +48,7 @@ type IgnoredEntry struct {
 	// What is a finding's claim).
 	Format string   `json:"-"`
 	Args   []string `json:"-"`
+	Keys   []int    `json:"-"` // a hidden item's Args that are interface texts (l10ndata.Wording)
 }
 
 // IgnoredMod is a Mod an ignore names: its name, and whether it is installed. A Mod no
@@ -145,7 +146,11 @@ func (a *App) IgnoredOthers() ([]IgnoredEntry, error) {
 	}
 	var out []IgnoredEntry
 	for _, d := range a.DismissedList() {
-		out = append(out, IgnoredEntry{ID: "d:" + strings.TrimPrefix(d.ID, "need:"), Kind: IgnoredDismissed, Env: names[d.Env], What: d.Text, At: d.At})
+		e := IgnoredEntry{ID: "d:" + strings.TrimPrefix(d.ID, "need:"), Kind: IgnoredDismissed, Env: names[d.Env], What: d.Text, At: d.At}
+		if w, ok := d.Wording(); ok { // said in English here; the window says it in its language
+			e.What, e.Format, e.Args, e.Keys = w.English(), w.Format, w.Args, w.Keys
+		}
+		out = append(out, e)
 	}
 	mutes, err := a.Store.AllVersionMutes()
 	if err != nil {
@@ -280,7 +285,7 @@ func (a *App) RestoreIgnored(ids []string, all bool) (int, error) {
 		}
 	}
 	if len(dismissed) > 0 {
-		if _, err := a.SetNeedsDismissed(dismissed, "", false); err != nil {
+		if _, err := a.SetNeedsDismissed(dismissed, "", "", false); err != nil {
 			return len(todo) - len(dismissed), err
 		}
 	}

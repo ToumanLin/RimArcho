@@ -128,6 +128,18 @@ func (s *API) shellLocked(n *view.Needs) *Shell {
 	for _, id := range ids {
 		out.Crumbs[id] = view.NavPath(out.Nav, id)
 	}
+	// a pack with no sidebar row (another game's, open from before a switch or a launch;
+	// one past the sidebar's newest) still has its name as the page's title (1.1.9 VM round):
+	// the packs folder's names, not a read of every pack
+	if ents, err := os.ReadDir(s.a.PacksDir()); err == nil {
+		base := view.NavPath(out.Nav, view.PagePacks)
+		for _, de := range ents {
+			id := "pack:" + de.Name()
+			if _, ok := out.Crumbs[id]; !ok && de.IsDir() && len(base) > 0 {
+				out.Crumbs[id] = append(base[:len(base):len(base)], view.Crumb{Label: de.Name(), ID: id})
+			}
+		}
+	}
 	return out
 }
 

@@ -342,6 +342,103 @@ func TestDismissSurvivesLanguageSwitch(t *testing.T) {
 	}
 }
 
+// A hidden item is said in the current language, not the one it was hidden in: Settings ›
+// ignored warnings in the window, and in English in `archo problems ignored` (16 §2.14). An
+// item hidden before its wording was kept (text only) is found again from that text. Not
+// parallel: the language is the process's.
+func TestHiddenItemFollowsTheLanguage(t *testing.T) {
+	e := testkit.New(t)
+	mods := filepath.Join(e.Game, "Mods")
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old", Author: "Tester", Supported: []string{"1.6"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.old")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	e.MustRun("plan", "versions", "default", "1.4-1.5")
+	defer view.SetLang("en")
+	version := func(n *view.Needs) *view.Need {
+		for i := range n.Items {
+			for _, a := range n.Items[i].Actions {
+				if a.Kind == view.ActAddVersion {
+					return &n.Items[i]
+				}
+			}
+		}
+		t.Fatalf("no game-version item: %+v", n.Items)
+		return nil
+	}
+	said := map[string]string{}
+	for _, lang := range []string{"en", "ja", "zh"} {
+		view.SetLang(lang)
+		it := version(needsOf(t, e))
+		said[lang] = it.Title
+		if lang == "zh" {
+			for _, a := range it.Actions {
+				if a.Kind == view.ActDismiss {
+					if _, err := view.Do(e.App, a, 0); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+		}
+	}
+	if said["en"] == said["zh"] || said["en"] == "" {
+		t.Fatalf("titles: %q", said)
+	}
+	row := func() string {
+		t.Helper()
+		st, err := e.App.Loadout()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, it := range view.IgnoredGroup(e.App, st).Items {
+			if strings.HasPrefix(it.Key, "ignored.d:") {
+				return it.Value
+			}
+		}
+		t.Fatal("no hidden row")
+		return ""
+	}
+	cli := func() string {
+		t.Helper()
+		es, err := e.App.Ignored()
+		if err != nil || len(es) != 1 {
+			t.Fatalf("ignored: %+v %v", es, err)
+		}
+		return es[0].What
+	}
+	for _, lang := range []string{"zh", "en", "ja"} {
+		view.SetLang(lang)
+		if got := row(); got != said[lang] {
+			t.Fatalf("%s row: %q, want %q", lang, got, said[lang])
+		}
+	}
+	if got := cli(); got != said["en"] {
+		t.Fatalf("CLI: %q, want %q", got, said["en"])
+	}
+
+	// hidden by 1.1.9: the Chinese text alone
+	list := e.App.DismissedList()
+	if len(list) != 1 || list[0].Format == "" {
+		t.Fatalf("wording not kept: %+v", list)
+	}
+	if _, err := e.App.SetNeedsDismissed([]string{list[0].ID}, "", "", false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.SetNeedsDismissed([]string{list[0].ID}, said["zh"], "", true); err != nil {
+		t.Fatal(err)
+	}
+	if l := e.App.DismissedList(); len(l) != 1 || l[0].Format != "" {
+		t.Fatalf("not a text-only entry: %+v", l)
+	}
+	view.SetLang("en")
+	if got := row(); got != said["en"] {
+		t.Fatalf("text-only row: %q, want %q", got, said["en"])
+	}
+	if got := cli(); got != said["en"] {
+		t.Fatalf("text-only CLI: %q", got)
+	}
+}
+
 // An ignore whose Mod changed is over: the warning is back on Can it run, and the list no
 // longer holds it (05 §4.2). unignore takes several p: refs at once (13 §4.2).
 func TestExpiredIgnoreLeavesTheList(t *testing.T) {
@@ -450,7 +547,7 @@ func TestShowAgainAfterPartialRefresh(t *testing.T) {
 	if it := version(cached); !it.Dismissed || cached.Count != count-1 {
 		t.Fatalf("not dismissed (count %d → %d)", count, cached.Count)
 	}
-	if _, err := e.App.SetNeedsDismissed([]string{key}, "", false); err != nil {
+	if _, err := e.App.SetNeedsDismissed([]string{key}, "", "", false); err != nil {
 		t.Fatal(err)
 	}
 	fresh := view.RefreshDirectories(e.App, cached)

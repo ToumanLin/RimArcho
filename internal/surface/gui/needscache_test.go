@@ -96,11 +96,11 @@ func TestNeedsCacheKeyInputs(t *testing.T) {
 		}
 	}
 	choice("dismiss", func() error {
-		_, err := e.App.SetNeedsDismissed([]string{"need:0011223344556677"}, "x", true)
+		_, err := e.App.SetNeedsDismissed([]string{"need:0011223344556677"}, "x", "en", true)
 		return err
 	})
 	choice("show again", func() error {
-		_, err := e.App.SetNeedsDismissed([]string{"need:0011223344556677"}, "", false)
+		_, err := e.App.SetNeedsDismissed([]string{"need:0011223344556677"}, "", "", false)
 		return err
 	})
 	choice("version mute", func() error { return e.App.SetVersionMute([]string{"pkg:tester.a"}, "1.6", true) })
