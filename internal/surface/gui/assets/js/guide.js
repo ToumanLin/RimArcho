@@ -47,7 +47,7 @@ const ADD_STEPS = ["find the game", "read the mods"];
 // folders unticked, G.saves each shared game's saves ("own" or "shared"), G.lang the
 // language row and G.choices step 2's switches.
 const G = { folder: null, folderBusy: false, step: 0, way: 0, games: [], picked: new Set(), added: [], reading: [], scan: null, typed: "", error: "", errorFrom: null,
-  found: null, off: new Set(), saves: new Map(), lang: null, choices: null };
+  found: null, off: new Set(), saves: new Map(), lang: null, choices: null, loadingChoices: false, choiceError: "", confirming: false };
 // The download way: SteamCMD's info (DownloadInfo), the choices, and a run's progress.
 const D = { info: null, loading: false, branch: "", dir: "", dirTyped: false, account: "", run: null };
 const C = { id: "", row: null, submitting: false };
@@ -93,6 +93,7 @@ export async function start(from = "first") {
   G.error = "";
   G.picked.clear();
   G.off.clear(); G.saves.clear(); G.choices = null;
+  G.loadingChoices = false; G.choiceError = ""; G.confirming = false;
   // the first run keeps the sidebar empty until the guide ends (16 §2.15), and the
   // automatic checks wait for step 2's choice (16 §2.16.1 A01)
   S.firstRun = from === "first";
@@ -218,7 +219,7 @@ export function guideSteps(cur) {
     if (k) bar.append(el("span", "line" + (i <= cur ? " on" : "")));
     const b = el("button", "st" + (i === cur ? " cur" : i < cur ? " done" : ""));
     b.append(el("span", "n", i < cur ? "✓" : String(k + 1)), el("span", "t", T(s)));
-    b.disabled = i >= cur || cur > 1 || (i === 1 && !G.added.length);
+    b.disabled = i >= cur || cur > 1 || G.confirming || (i === 1 && !G.added.length);
     b.onclick = () => go(i);
     bar.append(b);
   });
@@ -259,7 +260,11 @@ function footerWith(card, left, ...btns) {
   for (const b of left) { b.classList.add("quiet"); f.append(b); }
   if (G.error) f.append(el("span", "err grow", G.error)); else f.append(el("span", "grow"));
   if (previewing()) f.append(button(T("end the preview"), "", () => finish("")));
-  if (G.step > (G.folder ? -1 : 0)) f.append(button(T("back"), "", () => go(G.step - 1)));
+  if (G.step > (G.folder ? -1 : 0)) {
+    const back = button(T("back"), "", () => go(G.step - 1));
+    back.disabled = G.confirming;
+    f.append(back);
+  }
   // the first run's download is a way out of "found": back returns to it
   else if (G.step === 0 && G.way === 1 && !adding() && !D.run && !C.id && !C.submitting) f.append(button(T("back"), "", () => { G.way = 0; G.error = ""; draw(); }));
   for (const b of btns) if (b) f.append(b);
@@ -883,9 +888,8 @@ async function scanAll() {
   G.step = 1;
   const names = G.reading.length ? G.reading : G.added;
   G.scan = { rows: names.map((n) => ({ env: n, text: T("waiting"), state: "wait" })), done: false, ok: true };
+  if (!adding()) loadChoices();
   draw();
-  // the first run's two switches, as set now (16 §2.15)
-  if (!adding() && !G.choices) api.GuideChoices().then((c) => { G.choices = c; draw(); }).catch(() => {});
   if (previewing()) return previewScan();
   // A scan that did not start gives the flag back as it was (another scan may still run).
   const was = S.busy.scan;
@@ -904,6 +908,20 @@ async function scanAll() {
       G.scan.done = true;
       draw();
     }
+  }
+}
+
+async function loadChoices() {
+  if (G.choices || G.loadingChoices) return;
+  const own = activeSession;
+  G.loadingChoices = true;
+  try {
+    const c = await api.GuideChoices();
+    if (own === activeSession) G.choices = { ...c, fallback: previewing() || c.fallback, modFacts: !previewing() && c.modFacts };
+  } catch (e) {
+    if (own === activeSession) G.choiceError = errText(e);
+  } finally {
+    if (own === activeSession) { G.loadingChoices = false; draw(); }
   }
 }
 
@@ -948,19 +966,24 @@ function step2(card) {
   card.append(prog);
   if (!adding()) whileYouWait(card);
   const again = s.done && !s.ok ? button(T("rescan"), "", () => scanAll()) : null;
+  if (again) again.disabled = G.confirming;
   // Add Game Config chose its list already: the scan is the last step
   const next = adding() ? button(T("done"), "", () => finish(""), "primary") : button(T("next"), "", firstList, "primary");
-  next.disabled = !s.done || !!s.refused;
+  next.disabled = !s.done || !!s.refused || (!adding() && (!G.choices || G.confirming));
   footer(card, again, next);
 }
 
 // whileYouWait: the defaults that would apply unasked, decided during the scan (16 §2.15):
-// automatic checks (updates.auto: RimArcho, Mods, tools and community data), Archo Monitor
-// (monitor.default) and the daily usage count (usage.ping). A switch writes the setting at
-// once, so the scan that is running sees it; a preview only shows it.
+// Updates and Monitor write at once. Network fallback and Mod facts are drafts
+// until step 2's "next". Preview switches only change the display.
 function whileYouWait(card) {
   const c = G.choices;
-  if (!c) return;
+  if (!c) {
+    if (G.choiceError && !G.loadingChoices) {
+      card.append(el("p", "err", G.choiceError), button(T("try again"), "", loadChoices));
+    }
+    return;
+  }
   section(card, T("while you wait"));
   const box = el("div", "fbox settings");
   const row = (ic, name, sub, key, prop) => {
@@ -968,26 +991,34 @@ function whileYouWait(card) {
     const i = el("span", "fic");
     i.innerHTML = icon[ic] || "";
     l.append(i, el("span", "t", name), el("span", "d", sub));
-    rr.append(seg([T("on"), T("off")], c[prop] ? 0 : 1, async (k) => {
-      if (c[prop] === !k) return;
+    const control = seg([T("on"), T("off")], c[prop] ? 0 : 1, async (k) => {
+      if (G.confirming || c[prop] === !k) return;
       c[prop] = !k;
       draw();
-      if (previewing()) return;
+      if (!key || previewing()) return;
       try { await api.ApplySetting(["config", "set", key, "{}"], k ? "off" : "on"); } catch (e) { c[prop] = !!k; G.error = errText(e); draw(); }
-    }));
+    });
+    control.setAttribute("role", "group");
+    control.setAttribute("aria-label", name);
+    if (G.confirming) for (const b of control.querySelectorAll("button")) b.disabled = true;
+    if (!key) {
+      r.dataset.guideChoice = prop;
+      l.lastChild.id = "guide-" + prop + "-note";
+      control.setAttribute("aria-describedby", l.lastChild.id);
+    }
+    rr.append(control);
     r.append(l, rr);
     box.append(r);
   };
   row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
-  // the daily usage count (16 §2.14 "Usage count"): on unless turned off; passing this step
-  // with it on is the player's yes (API.GuideChoicesDone)
-  row("feedback", T("daily usage count"), T("Once a day, tells the author this copy's version and language, with a random ID made on this computer. No Mods, no paths, no account."), "usage.ping", "usage");
+  row("link", T("fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
   if (c.usagePreview) {
     const what = el("details", "setting-details guide-usage-what");
     what.append(el("summary", "", T("what is sent")), el("pre", "sub", c.usagePreview));
     box.append(what);
   }
+  row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
   card.append(box);
 }
 
@@ -997,10 +1028,20 @@ function whileYouWait(card) {
 // "use this list" / "skip", ends the guide. A preview ends here: it never imports.
 
 async function firstList() {
+  if (!G.choices || !G.scan?.done || G.scan.refused || G.confirming) return;
   if (previewing()) return finish("");
   // step 2's choices hold from here: the automatic checks may start, and Archo Monitor off
   // takes it out of the lists the scan just made
-  try { await api.GuideChoicesDone(G.added); } catch (e) { G.error = errText(e); return draw(); }
+  const own = activeSession;
+  G.confirming = true;
+  draw();
+  try { await api.GuideChoicesDone(G.added, G.choices.fallback ? "on" : "off", G.choices.modFacts ? "on" : "off"); }
+  catch (e) {
+    if (own === activeSession) { G.confirming = false; G.error = errText(e); draw(); }
+    return;
+  }
+  if (own !== activeSession) return;
+  G.confirming = false;
   ui.afterImport = (text) => finish(text || "");
   return ui.importFirstList();
 }
@@ -1014,7 +1055,7 @@ export function endFirstRun() {
   activeSession = null;
   ui.afterImport = null;
   G.scan = null;
-  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([]).catch(() => {}); }
+  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "").catch(() => {}); }
   return was;
 }
 

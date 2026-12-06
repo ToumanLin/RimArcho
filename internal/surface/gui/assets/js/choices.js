@@ -51,7 +51,10 @@ export function choiceControl(label, options, value) {
     const selected = items.find(o => o.value === current);
     b.title = selected?.label || "";
     if (binary) {
-      b.setAttribute("aria-checked", String(current === "on"));
+      // An unanswered setting is a button with neither choice selected, not an Off switch.
+      b.setAttribute("role", current ? "switch" : "button");
+      if (current) b.setAttribute("aria-checked", String(current === "on"));
+      else b.removeAttribute("aria-checked");
       for (const part of b.children) part.classList.toggle("on", part.dataset.value === current);
     } else text.textContent = selected?.label || "";
   };

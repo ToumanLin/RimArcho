@@ -52,6 +52,7 @@ type route struct {
 	proxy  *url.URL // viaProxy; for viaMirror the proxy that reaches the mirror (nil: direct)
 	mirror string   // viaMirror
 	local  bool     // a viaProxy found on a loopback port
+	auto   int      // one-based position in the built-in mirror list; zero for manual
 }
 
 // key names the route for the per-host memory; a found local proxy stays "local".
@@ -110,12 +111,11 @@ func mirrorable(r *http.Request) bool {
 }
 
 // plan is the ordered routes for r, and whether a mirror the player set comes first.
-func plan(r *http.Request) (routes []route, explicitMirror bool) {
+func plan(r *http.Request, s *Settings) (routes []route, explicitMirror bool) {
 	host := strings.ToLower(r.URL.Hostname())
 	if Loopback(host) {
 		return []route{{kind: direct}}, false
 	}
-	s := current()
 	switch p := s.Proxy; p {
 	case "off":
 		routes = []route{{kind: direct}}
@@ -137,11 +137,19 @@ func plan(r *http.Request) (routes []route, explicitMirror bool) {
 		}
 		routes = []route{{kind: viaProxy, proxy: u}}
 	}
+	off := GitHubHost(host) && s.Fallback == "off"
+	if off {
+		routes = routes[:1]
+	}
 	mirrors, explicit := s.mirrors()
-	if len(mirrors) > 0 && mirrorable(r) && (explicit || AutoMirrorAllowed(r.Context())) {
+	if len(mirrors) > 0 && mirrorable(r) && (explicit || !off && AutoMirrorAllowed(r.Context())) {
 		var ms []route
-		for _, m := range mirrors {
-			ms = append(ms, route{kind: viaMirror, mirror: m, proxy: routes[0].proxy})
+		for i, m := range mirrors {
+			rt := route{kind: viaMirror, mirror: m, proxy: routes[0].proxy}
+			if !explicit {
+				rt.auto = i + 1
+			}
+			ms = append(ms, rt)
 		}
 		if explicit {
 			return append(ms, routes...), true
@@ -159,16 +167,34 @@ func plan(r *http.Request) (routes []route, explicitMirror bool) {
 	return routes, false
 }
 
-type transport struct{ base *http.Transport }
+type transport struct {
+	base   *http.Transport
+	report func(*Settings, fallbackDiagnostic)
+}
 
 func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	host := strings.ToLower(r.URL.Hostname())
 	if Loopback(host) {
 		return t.base.RoundTrip(r) // this machine: no routes, nothing remembered or shown
 	}
-	routes, explicitMirror := plan(r)
+	settings := cur.Load()
+	if settings == nil {
+		settings = &Settings{}
+	}
+	routes, explicitMirror := plan(r, settings)
 	if r.Body != nil && r.Body != http.NoBody && r.GetBody == nil {
 		routes = routes[:1] // the body cannot be sent twice
+	}
+	var diagnostic *fallbackDiagnostic
+	if t.report != nil && settings.Fallback == FallbackOn && !explicitMirror && len(routes) > 1 {
+		diagnostic = collectFallback(r, host)
+	}
+	if diagnostic != nil {
+		defer func() {
+			if diagnostic.isFallback() && cur.Load() == settings {
+				t.report(settings, *diagnostic)
+			}
+		}()
 	}
 	start := time.Now()
 	var tried []string
@@ -195,7 +221,16 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 			}
 			rt = route{kind: viaProxy, proxy: p, local: true}
 		}
-		resp, err := t.try(r, rt, limit, i > 0)
+		var phase *attemptPhase
+		var at time.Time
+		if diagnostic != nil {
+			phase = new(attemptPhase)
+			at = time.Now()
+		}
+		resp, err := t.try(r, rt, limit, i > 0, phase)
+		if phase != nil {
+			diagnostic.record(rt, phase, resp, err, time.Since(at))
+		}
 		if err == nil && (final || !fallbackStatus(rt, resp.StatusCode)) {
 			if !explicitMirror {
 				remember(host, rt.key())
@@ -235,9 +270,12 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // try makes one attempt. A positive limit cancels it when no headers came by then; the
 // body, once returned, is not limited.
-func (t *transport) try(r *http.Request, rt route, limit time.Duration, again bool) (*http.Response, error) {
+func (t *transport) try(r *http.Request, rt route, limit time.Duration, again bool, phase *attemptPhase) (*http.Response, error) {
 	ctx, cancel := context.WithCancel(r.Context())
 	ctx = context.WithValue(ctx, routeKey{}, &rt)
+	if phase != nil {
+		ctx = phase.trace(ctx)
+	}
 	req := r.Clone(ctx)
 	if again && r.GetBody != nil {
 		b, err := r.GetBody()

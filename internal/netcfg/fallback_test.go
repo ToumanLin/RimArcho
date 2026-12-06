@@ -113,6 +113,7 @@ func TestAutoMirrorOrderAndMemory(t *testing.T) {
 	OnFallback = func(u Used) { heard = append(heard, u) }
 	c := routed(t, map[string]string{"github.com": "refuse"})
 	target := "http://github.com/a/b/releases/download/v1/x.zip"
+	started := time.Now()
 
 	if got, err := body(t, c, "GET", target); err != nil || got != "mirror" {
 		t.Fatalf("auto: %q %v", got, err)
@@ -124,7 +125,7 @@ func TestAutoMirrorOrderAndMemory(t *testing.T) {
 	if !ok || !u.Fallback || u.Route != "mirror "+addr(good.Server) || len(heard) != 1 {
 		t.Fatalf("last route %+v, heard %v", u, heard)
 	}
-	if f := FallbacksSince(time.Now().Add(-time.Minute)); len(f) != 1 || f[0].Host != "github.com" {
+	if f := FallbacksSince(started); len(f) != 1 || f[0].Host != "github.com" {
 		t.Fatalf("fallbacks: %+v", f)
 	}
 	// The next request starts with the mirror that answered.

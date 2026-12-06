@@ -1,0 +1,86 @@
+//go:build windows || cgo
+
+package gui
+
+import (
+	"testing"
+
+	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// 16 §2.15: reading the choice does not apply it, and only confirming step 2
+// supplies a value. An invalid confirmation keeps the hold and can be retried.
+func TestGuideNetworkFallbackConfirmation(t *testing.T) {
+	for _, want := range []string{"legacy", "on", "off"} {
+		t.Run(want, func(t *testing.T) {
+			e := testkit.New(t)
+			t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+			api := newAPI(e.App)
+			t.Cleanup(api.Close)
+			api.GuideHold()
+			setting := func() string { return cmds.Setting(e.App, "network.fallback") }
+			if draft := api.GuideChoices(); !draft.Fallback || draft.ModFacts || setting() != "legacy" ||
+				e.App.Store.Meta("usage:id") != "" || e.App.UsagePingChosen() {
+				t.Fatalf("reading choices saved %q or didn't preselect On", setting())
+			}
+			if err := api.GuideChoicesDone(nil, "legacy", "off"); err == nil || !api.guideHold.Load() || setting() != "legacy" {
+				t.Fatalf("invalid confirmation: err=%v, hold=%t, setting=%q", err, api.guideHold.Load(), setting())
+			}
+			choice := want
+			if choice == "legacy" {
+				choice = "" // the guide ends without passing step 2
+			}
+			modFacts := "off"
+			if choice == "" {
+				modFacts = ""
+			} else if choice == "off" {
+				modFacts = "on"
+			}
+			if err := api.GuideChoicesDone(nil, choice, modFacts); err != nil {
+				t.Fatal(err)
+			}
+			if got := setting(); got != want || api.guideHold.Load() {
+				t.Fatalf("after ending: setting=%q, want %q; hold=%t", got, want, api.guideHold.Load())
+			}
+			if e.App.FactsChosen() != (modFacts == "on") || e.App.UsagePingChosen() != (want == "on") {
+				t.Fatal("fallback/count and Mod facts were not saved independently")
+			}
+			if api.GuideChoices().Fallback != (want != "off") {
+				t.Fatal("an explicit Off should stay Off when the choices are read again")
+			}
+			if err := api.GuideChoicesDone(nil, "on", "off"); err != nil || setting() != want {
+				t.Fatalf("a confirmation after the guide ended mutated the setting: %v, %q", err, setting())
+			}
+		})
+	}
+}
+
+func TestGuideNetworkFallbackRetriesAfterStoreError(t *testing.T) {
+	e := testkit.New(t)
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	api.GuideHold()
+	db := e.App.Store.DB
+	if _, err := db.Exec(`CREATE TRIGGER fallback_write_error BEFORE INSERT ON meta
+		WHEN NEW.key = 'cfg:facts.share' BEGIN SELECT RAISE(ABORT, 'test store error'); END`); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.GuideChoicesDone(nil, "on", "off"); err == nil {
+		t.Fatal("confirmation succeeded despite the storage error")
+	}
+	if !api.guideHold.Load() || cmds.Setting(e.App, "network.fallback") != "legacy" {
+		t.Fatal("a failed save released automatic checks or recorded the fallback choice")
+	}
+	if _, err := db.Exec("DROP TRIGGER fallback_write_error"); err != nil {
+		t.Fatal(err)
+	}
+	if err := api.GuideChoicesDone(nil, "on", "off"); err != nil {
+		t.Fatal(err)
+	}
+	if api.guideHold.Load() || cmds.Setting(e.App, "network.fallback") != "on" {
+		t.Fatal("retry did not save the fallback choice and release the hold")
+	}
+}

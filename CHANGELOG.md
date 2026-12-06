@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Settings › Network adds a fallback network switch for failed GitHub requests. It shares an On/Off choice with the daily usage count; only actual fallback attempts send the separate, de-identified network diagnostics. The first-run guide also offers opt-in public Mod facts, off by default.
+
 - Feedback uses the new official domain and can recover direct connection failures over HTTP/3 or TCP with ECH. Cross-transport retries reuse a receipt; an unconfirmed GitHub response no longer suggests creating a second Issue.
 
 - The feedback relay also serves `feedback.zixianz.com`; installed versions keep their existing address.

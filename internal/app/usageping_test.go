@@ -15,6 +15,22 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
+func TestUsagePingSharesFallbackChoice(t *testing.T) {
+	e := testkit.New(t)
+	e.App.SelfVersion = "1.2.0"
+	t.Setenv("RIMARCHO_USAGE_PING", "http://127.0.0.1:1/ping")
+	e.MustRun("config", "set", "usage.ping", "off")
+	e.MustRun("config", "set", "network.fallback", "on")
+	if !e.App.UsagePingDue("gui") || e.App.FactsChosen() {
+		t.Fatal("On must enable daily count without a fallback; Mod facts are separate")
+	}
+	e.MustRun("config", "set", "facts.share", "on")
+	e.MustRun("config", "set", "network.fallback", "off")
+	if e.App.UsagePingDue("gui") || !e.App.FactsChosen() {
+		t.Fatal("Off must stop the count without revoking Mod facts")
+	}
+}
+
 // pingRelay is a stand-in for the relay's /ping route: it keeps each body and answers status.
 type pingRelay struct {
 	mu     sync.Mutex
@@ -55,15 +71,9 @@ func TestUsagePingSchedule(t *testing.T) {
 	e.App.SelfVersion = "1.2.0"
 	ctx := context.Background()
 
-	// nothing before the player chose, and the one-time card is due once
+	// nothing before the player chose
 	if e.App.UsagePingDue("gui") {
 		t.Fatal("due before a choice")
-	}
-	if !e.App.UsageCardDue("gui") || e.App.UsageCardDue("cli") {
-		t.Fatal("card")
-	}
-	if err := e.App.UsageCardShown(); err != nil || e.App.UsageCardDue("gui") {
-		t.Fatal("card again", err)
 	}
 
 	e.MustRun("config", "set", "usage.ping", "on")
@@ -149,17 +159,14 @@ func TestUsagePingSchedule(t *testing.T) {
 	}
 	e.App.SelfVersion = "1.2.0"
 	e.MustRun("config", "set", "usage.ping", "off")
-	if e.App.UsagePingDue("gui") || e.App.UsageCardDue("gui") {
+	if e.App.UsagePingDue("gui") {
 		t.Fatal("after no")
 	}
-	// a yes for older kinds of data is not a yes: nothing is sent and the card asks again
+	// a yes for older kinds of data is not a yes: nothing is sent
 	if err := e.App.Store.SetMeta("cfg:usage.ping", "on:0"); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.App.Store.SetMeta("usage:asked", "0"); err != nil {
-		t.Fatal(err)
-	}
-	if e.App.UsagePingDue("gui") || !e.App.UsageCardDue("gui") || !e.App.UsagePingAskedBefore() {
+	if e.App.UsagePingDue("gui") {
 		t.Fatal("an old yes")
 	}
 	if got := e.App.UsagePingState(); got.First == "" || got.Last == "" {

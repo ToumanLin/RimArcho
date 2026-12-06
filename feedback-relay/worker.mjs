@@ -16,6 +16,7 @@
 import { deliveryKeyTime, ReceiptDelivery } from "./report-v2.mjs";
 import { echBootstrap } from "./ech-bootstrap.mjs";
 import { POST_PROBE_PATH, syntheticPost, recordSyntheticPost } from "./synthetic-post.mjs";
+import { NETWORK_FALLBACK_PATH, networkFallback, retireNetworkFallback } from "./network-fallback.mjs";
 
 const API = "https://api.github.com";
 
@@ -26,9 +27,9 @@ export default {
   fetch(request, env) {
     return handle(request, env);
   },
-  // the daily retention run of the usage count (retire, below)
+  // The aggregate diagnostics purge is independent of the usage and feedback tables.
   scheduled(event, env, ctx) {
-    ctx.waitUntil(retire(env));
+    ctx.waitUntil(Promise.all([retire(env), retireNetworkFallback(env)]));
   },
 };
 
@@ -48,6 +49,7 @@ export async function handle(request, env, deps = {}) {
   const path = new URL(request.url).pathname;
   if (path === "/health") return health(request);
   if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
+  if (path === NETWORK_FALLBACK_PATH) return networkFallback(request, env, now);
   if (path === "/ech-config") {
     const hostname = new URL(request.url).hostname;
     const host = [env.ECH_BOOTSTRAP_HOST, env.ECH_BOOTSTRAP_ALIAS].includes(hostname) ? hostname : "";

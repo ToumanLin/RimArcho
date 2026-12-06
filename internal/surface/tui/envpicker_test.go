@@ -151,8 +151,10 @@ func TestNoGameDetected(t *testing.T) {
 		}
 	}
 	key(m, runes("?"))
-	if m.panel == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "archo config set monitor.default off") {
-		t.Fatalf("the help has no config set lines:\n%s", screen(m))
+	for _, setting := range []string{"monitor.default off", "network.fallback on|off"} {
+		if m.panel == nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "archo config set "+setting) {
+			t.Fatalf("the help has no config set line for %s:\n%s", setting, screen(m))
+		}
 	}
 	press(m, "esc")
 	cmd := m.noGameKey("enter")

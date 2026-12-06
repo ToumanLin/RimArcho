@@ -3,14 +3,15 @@
 package gui
 
 import (
+	"fmt"
+
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// The first run's choices (16 §2.15): the language on the "found" step, and on "read the
-// mods" the two defaults that would otherwise apply unasked: automatic checks (updates.auto,
-// which also covers community data) and Archo Monitor (monitor.default).
+// The first run's choices (16 §2.15): the language on "found", and the switches on
+// "read the mods".
 
 // GuideLanguage is the language row: the setting's value, its choices and their labels,
 // and the name of the language "follow system" means here.
@@ -52,21 +53,24 @@ func languageName(code string) string {
 	return l10ndata.LanguageName(code)
 }
 
-// GuideChoices are step 2's switches as set now: automatic checks, Archo Monitor and the
-// daily usage count (shown on until the player turns it off), with the record the count
-// would send for "what is sent" (16 §2.14 "Usage count").
+// GuideChoices are step 2's switches (16 §2.15). Showing a draft does not apply
+// the shared fallback/usage choice or the separate Mod facts choice.
 type GuideChoices struct {
 	Updates      bool   `json:"updates"`
 	Monitor      bool   `json:"monitor"`
-	Usage        bool   `json:"usage"`
 	UsagePreview string `json:"usagePreview"`
+	Fallback     bool   `json:"fallback"`
+	ModFacts     bool   `json:"modFacts"`
 }
 
 func (s *API) GuideChoices() GuideChoices {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	fallback := cmds.Setting(s.a, "network.fallback")
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
-		Usage: s.a.Store.Meta("cfg:usage.ping") != "off", UsagePreview: view.UsagePingPreview(s.a)}
+		UsagePreview: view.UsagePingPreview(s.a),
+		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
+		ModFacts:     s.a.FactsChosen()}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run
@@ -78,15 +82,29 @@ func (s *API) GuideHold() { s.guideHold.Store(true) }
 // With Archo Monitor off, the scan of the games just added (envs) may still have put it in
 // their lists; it comes out again as one undoable edit per list.
 //
-// The usage count's row was on screen: a player who left it on has chosen it now (16 §2.15).
-func (s *API) GuideChoicesDone(envs []string) error {
-	if s.guideHold.Swap(false) {
-		s.mu.Lock()
-		if s.a.Store.Meta("cfg:usage.ping") == "" {
-			_ = view.SetUsagePing(s.a, true)
-		}
-		s.mu.Unlock()
+// Only confirmation supplies the network and Mod facts choices (16 §2.15).
+func (s *API) GuideChoicesDone(envs []string, fallback, modFacts string) error {
+	confirmed := fallback != "" || modFacts != ""
+	if confirmed && ((fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off")) {
+		return fmt.Errorf("network fallback and Mod facts must each be on or off")
 	}
+	if err := s.finishGuideScans(envs); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.guideHold.Load() {
+		if confirmed {
+			if err := cmds.SetGuideNetworkChoices(s.a, fallback, modFacts); err != nil {
+				return err
+			}
+		}
+		s.guideHold.Store(false)
+	}
+	return nil
+}
+
+func (s *API) finishGuideScans(envs []string) error {
 	if len(envs) == 0 {
 		return nil
 	}

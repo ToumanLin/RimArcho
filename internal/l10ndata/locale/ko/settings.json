@@ -510,5 +510,11 @@
   "packageIds and translation packs the database lacks": "데이터베이스에 없는 packageId와 번역 팩",
   "when RimArcho starts and when Feedback opens": "RimArcho 시작 시와 피드백을 열 때",
   "save backups": "저장 파일 백업",
+  "fallback network": "네트워크 대체 경로",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "GitHub에 연결할 수 없으면 대체 경로를 사용하며 이때만 진단을 보내요. 일일 사용 집계도 보내요.",
+  "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "GitHub 대체 경로와 기존 일일 집계는 유지돼요. 대체 경로 진단은 보내지 않아요.",
+  "GitHub fallback stays available. No diagnostics or count until you choose On.": "GitHub 대체 경로는 유지돼요. 켜기 전에는 진단이나 집계를 보내지 않아요.",
+  "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "공개 창작마당 정보를 무작위 설치 ID와 함께 보내요. 검증된 요약은 RimSort/steamDB와 RimArcho/translationDB에 도움이 돼요.",
+  "GitHub fallback and diagnostics": "GitHub 대체 경로 및 진단",
   "keeps the last %d copies in the save backups folder; your own backups stay": "저장 파일 백업 폴더에 최근 사본 %d개를 보관해요. 직접 만든 백업은 그대로예요"
 }

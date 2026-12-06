@@ -1,6 +1,6 @@
 package app
 
-// The daily usage count (16 §2.14 "Usage count", 16 §2.16.1 A17): one anonymous record a
+// The daily usage count (16 §2.14 "Usage count", 16 §2.16.1 A17): one pseudonymous record a
 // UTC day from the window or the interactive TUI, through the feedback relay.
 
 import (
@@ -15,6 +15,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 )
 
@@ -23,9 +24,6 @@ const UsagePingKey = "usage:ping"
 
 // UsageIDKey holds the install's random ID (feedback.NewID), made the first time it is needed.
 const UsageIDKey = "usage:id"
-
-// UsageAskedKey records the PingSet the one-time card asked about (16 §2.14).
-const UsageAskedKey = "usage:asked"
 
 // UsagePingOn is the stored value of a yes for the current kinds of data (cmds.consents).
 var UsagePingOn = fmt.Sprintf("on:%d", feedback.PingSet)
@@ -56,13 +54,17 @@ func (a *App) UsagePingState() UsagePing {
 }
 
 // UsagePingChosen says whether the player said yes to the current kinds of data.
-func (a *App) UsagePingChosen() bool { return a.Store.Meta("cfg:usage.ping") == UsagePingOn }
-
-// UsagePingDecided says whether the player has answered for the current kinds of data: a
-// yes for them, or a no (which is never asked about again).
-func (a *App) UsagePingDecided() bool {
-	v := a.Store.Meta("cfg:usage.ping")
-	return v == UsagePingOn || v == "off"
+func (a *App) UsagePingChosen() bool {
+	switch a.Store.Meta("cfg:network.fallback") {
+	case netcfg.FallbackOn:
+		// This shared consent covers the current ping schema. Expand both
+		// versions together when adding a field (16 §2.14).
+		return feedback.PingSet == 1
+	case "off":
+		return false
+	default:
+		return a.Store.Meta("cfg:usage.ping") == UsagePingOn
+	}
 }
 
 // usagePingRelease: development builds (non-semantic versions) never count.
@@ -146,6 +148,19 @@ func (a *App) UsageHeld(ctx context.Context) (feedback.Held, error) {
 // BuildUsagePing is the record the next count would carry, for surface; the preview ("what
 // is sent") shows it and the send sends its Body.
 func (a *App) BuildUsagePing(surface string) feedback.Ping {
+	return a.usagePing(surface, a.UsageID())
+}
+
+// PreviewUsagePing is read-only, even if this install has no ID yet.
+func (a *App) PreviewUsagePing(surface string) feedback.Ping {
+	id := a.Store.Meta(UsageIDKey)
+	if !feedback.ValidID(id) {
+		id = "<random install ID>"
+	}
+	return a.usagePing(surface, id)
+}
+
+func (a *App) usagePing(surface, id string) feedback.Ping {
 	version := a.SelfVersionNow()
 	build := "stable"
 	if strings.Contains(version, "-") {
@@ -162,7 +177,7 @@ func (a *App) BuildUsagePing(surface string) feedback.Ping {
 		surface = "gui"
 	}
 	return feedback.Ping{
-		Kind: "ping", Format: feedback.PingFormat, ID: a.UsageID(), App: strings.TrimPrefix(version, "v"), Build: build,
+		Kind: "ping", Format: feedback.PingFormat, ID: id, App: strings.TrimPrefix(version, "v"), Build: build,
 		Surface: surface, OS: feedback.PingOS(runtime.GOOS, windowsBuild()),
 		Lang: l10ndata.ResolveLang(uiLang), LangAuto: uiLang == "" || uiLang == "auto",
 		SysLang: feedback.PingSysLang(l10ndata.SystemLanguage()), Games: feedback.PingGames(games),
@@ -211,25 +226,4 @@ func (a *App) SendUsagePing(ctx context.Context, surface string) (bool, error) {
 	}
 	b, _ = json.Marshal(p)
 	return sendErr == nil, errors.Join(sendErr, a.Store.SetMeta(UsagePingKey, string(b)))
-}
-
-// UsageCardDue says whether the one-time card should ask surface's player: automatic checks
-// are on (otherwise nothing would be sent), the player has not answered for the current
-// kinds of data and the card has not asked about them yet.
-func (a *App) UsageCardDue(surface string) bool {
-	return (surface == "gui" || surface == "tui") && a.AutomaticEnabled() && a.usagePingRelease() &&
-		feedback.PingURL() != "" && !a.UsagePingDecided() && a.Store.Meta(UsageAskedKey) != fmt.Sprint(feedback.PingSet)
-}
-
-// UsageCardShown records that the card asked about the current kinds of data, so it never
-// comes again for them, answered or closed.
-func (a *App) UsageCardShown() error {
-	return a.Store.SetMeta(UsageAskedKey, fmt.Sprint(feedback.PingSet))
-}
-
-// UsagePingAskedBefore says whether a yes for earlier kinds of data is stored: the card then
-// names what is new.
-func (a *App) UsagePingAskedBefore() bool {
-	v := a.Store.Meta("cfg:usage.ping")
-	return strings.HasPrefix(v, "on:") && v != UsagePingOn
 }

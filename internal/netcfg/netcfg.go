@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-// Settings are the two network settings (config network.proxy, network.github_mirror).
+// Settings are RimArcho's network settings (17 §2.2).
 type Settings struct {
 	// Proxy: "system" (default: HTTPS_PROXY / HTTP_PROXY, then the Windows system proxy,
 	// with fallback to direct and to a local proxy), "off" (direct only), or a proxy URL
@@ -25,7 +25,13 @@ type Settings struct {
 	// mirror), or one mirror tried before GitHub: a prefix the full URL is appended to
 	// (https://gh-proxy.org/) or a template with {url}.
 	Mirror string
+	// Fallback: "off" disables automatic GitHub recovery; FallbackOn enables it
+	// with diagnostics. Unset and unknown versions keep the routes without reporting.
+	Fallback string
 }
+
+// FallbackOn is consent to the current diagnostic field set (17 §2.2).
+const FallbackOn = "on:2"
 
 // mirrors is the mirror list for these settings and whether the player chose it.
 func (s Settings) mirrors() (list []string, explicit bool) {
@@ -44,7 +50,7 @@ var cur atomic.Pointer[Settings]
 // Configure sets the settings for every request that follows. A change forgets the
 // routes remembered under the old settings.
 func Configure(s Settings) {
-	cur.Store(&s)
+	configureDiagnostics(&s)
 	resetMemory()
 }
 
@@ -61,7 +67,9 @@ var once sync.Once
 func Install() {
 	once.Do(func() {
 		if t, ok := http.DefaultTransport.(*http.Transport); ok {
-			http.DefaultTransport = New(t)
+			next := newTransport(t)
+			next.report = fallbackReports.sender.submit
+			http.DefaultTransport = next
 		}
 	})
 }
@@ -69,6 +77,10 @@ func Install() {
 // New wraps base: its proxy follows the settings, and a failed request falls back to the
 // next route (fallback.go).
 func New(base *http.Transport) http.RoundTripper {
+	return newTransport(base)
+}
+
+func newTransport(base *http.Transport) *transport {
 	b := base.Clone()
 	b.Proxy = routeProxy
 	return &transport{base: b}

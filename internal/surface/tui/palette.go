@@ -274,14 +274,18 @@ func settingsText(b *strings.Builder, g view.SettingGroup, in string) {
 		if it.Note != "" {
 			fmt.Fprintf(b, "%s    %s\n", in, it.Note)
 		}
-		if d := it.Details; d != nil && (it.Key == "usage.ping" || it.Key == "facts.share" || it.Key == "feedback.timings") { // Settings › accounts and network › privacy: what is sent, in full (16 §2.14)
+		if d := it.Details; d != nil && (it.Key == "network.fallback" || it.Key == "facts.share" || it.Key == "feedback.timings") { // Settings › accounts and network › privacy: what is sent, in full (16 §2.14)
 			fmt.Fprintf(b, "%s    %s:\n", in, d.Summary)
 			for _, line := range strings.Split(d.Text, "\n") {
 				fmt.Fprintf(b, "%s      %s\n", in, line)
 			}
 		}
 		if len(it.Argv) > 0 {
-			fmt.Fprintf(b, "%s    : archo %s\n", in, strings.Join(it.Argv, " "))
+			command := strings.Join(it.Argv, " ")
+			if it.Key == "network.fallback" {
+				command = strings.Replace(command, "{}", "on|off", 1)
+			}
+			fmt.Fprintf(b, "%s    : archo %s\n", in, command)
 		}
 		if len(it.MoveArgv) > 0 {
 			fmt.Fprintf(b, "%s    : archo %s\n", in, strings.Join(it.MoveArgv, " "))

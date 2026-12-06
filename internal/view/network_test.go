@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,7 +33,7 @@ func TestNetworkSettings(t *testing.T) {
 		t.Fatalf("the proxy is not in use: %q", got)
 	}
 	net := networkGroup(t, e)
-	if len(net.Items) != 2 { // the feedback switches moved to Settings › accounts and network › privacy (16 §2.14)
+	if len(net.Items) != 3 { // the feedback switches are under privacy (16 §2.14)
 		t.Fatalf("network group: %+v", net)
 	}
 	if p := net.Items[0]; p.Value != "socks5://127.0.0.1:7891" || !strings.Contains(p.ValueNote, "through 127.0.0.1:7891") {
@@ -53,6 +54,34 @@ func TestNetworkSettings(t *testing.T) {
 	e.MustRun("config", "set", "network.proxy", "off")
 	if got := netcfg.Describe("https://github.com/"); got != "direct" {
 		t.Fatalf("off: %q", got)
+	}
+}
+
+func TestNetworkFallbackSettings(t *testing.T) {
+	e := testkit.New(t)
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	for _, value := range []string{"", "on", "off"} {
+		if value != "" {
+			e.MustRun("config", "set", "network.fallback", value)
+		}
+		row := networkGroup(t, e).Items[2]
+		if row.Key != "network.fallback" || row.Label != "fallback network" || row.Edit != "choice" || row.Value != value ||
+			!slices.Equal(row.Choices, []string{"on", "off"}) || !slices.Equal(row.Argv, []string{"config", "set", "network.fallback", "{}"}) {
+			t.Fatalf("value %q: %+v", value, row)
+		}
+		wantNote := "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."
+		if value == "" {
+			wantNote = "GitHub fallback stays available. No diagnostics or count until you choose On."
+		}
+		if row.Note != wantNote {
+			t.Errorf("value %q: note %q, want %q", value, row.Note, wantNote)
+		}
+		if row.Details == nil || !strings.Contains(row.Details.Text, `"kind": "ping"`) {
+			t.Fatal("missing daily usage preview under the combined switch")
+		}
+		if got := row.ValueNote == "not chosen"; got != (value == "") {
+			t.Errorf("value %q: state label %q", value, row.ValueNote)
+		}
 	}
 }
 

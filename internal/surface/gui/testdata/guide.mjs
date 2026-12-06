@@ -11,17 +11,18 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "", tf = (s) => s } = {}) {
+async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
   const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
-  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], scanned = [], confirms = [];
+  const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const guide = await loadModules("./guide.js", {
     "./fields.js": { copyablePath: (n) => n, editablePath: (n) => n, pathContent: (n) => n },
     "./state.js": { S, $: () => screen, el, api: {
       GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usage: true, usagePreview: '{"kind": "ping"}' }), GuideChoicesDone: async (names) => { choicesDone.push([...names]); if (names.length) writes.push("choices"); },
+      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts }),
+      GuideChoicesDone: async (names, choice, facts) => { choicesDone.push([...names]); fallbackDone.push(choice); factsDone.push(facts); await confirmChoices(choice); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
       GuideCopy: async (...args) => { copies.push(args); writes.push("copy"); return true; },
@@ -53,7 +54,8 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
   if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
   return {
-    ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, scanned, choosePath: (value) => pathEditor.done(value),
+    ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
+    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-4),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -303,23 +305,79 @@ for (const way of ["throws", "refuses"]) test(`a first scan that ${way} gives ba
   if (way === "throws") assert.ok(h.button("rescan"));
 });
 
-test("read the mods: the three switches write their settings at once, and next releases the checks", async () => {
+test("read the mods: updates, monitor and usage still write their settings at once", async () => {
   const h = await setup({ found: two() });
   await h.button("add %d games and read Mods").onclick(); await flush();
   assert.match(h.screen.textContent, /while you wait/);
-  const [updates, monitor, usage] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
-  assert.equal(usage.on, 0, "the usage count is shown on");
+  const [updates, monitor, fallback] = h.switches();
+  assert.equal(fallback.on, 0, "the combined fallback switch is shown on");
   await updates.action(1); await flush();
-  const [, monitor2] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
+  const [, monitor2] = h.switches();
   await monitor2.action(1); await flush();
-  const [, , usage2] = h.segs.filter(s => s.names.join() === "on,off").slice(-3);
-  await usage2.action(1); await flush();
-  assert.deepEqual(h.settings, [["updates.auto", "off"], ["monitor.default", "off"], ["usage.ping", "off"]]);
+  assert.deepEqual(h.settings, [["updates.auto", "off"], ["monitor.default", "off"]]);
   assert.equal(monitor.on, 0);
 });
 
+test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", async () => {
+  const h = await setup({ found: two() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  const copy = h.screen.textContent;
+  for (const phrase of ["fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."]) {
+    assert.ok(copy.includes(phrase), phrase);
+  }
+  assert.equal(h.switches()[2].on, 0, "preselected On");
+  assert.equal(h.switches()[3].on, 1, "Mod facts defaults Off");
+  assert.match(copy, /RimSort\/steamDB and RimArcho\/translationDB/);
+  await h.switches()[3].action(0);
+  await h.switches()[2].action(1);
+  assert.equal(h.switches()[2].on, 1, "Off is selected");
+  assert.ok(h.button("next").disabled, "scan not finished");
+  await h.button("next").onclick();
+  assert.deepEqual(h.settings, []);
+  assert.deepEqual(h.fallbackDone, [], "the draft did not reach the backend");
+  h.button("back").onclick();
+  await h.button("next").onclick(); await flush();
+  assert.equal(h.switches()[2].on, 1, "the draft survives going back");
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  await h.button("next").onclick();
+  assert.deepEqual(h.fallbackDone, ["off"]);
+  assert.deepEqual(h.factsDone, ["on"]);
+  assert.deepEqual(h.went, ["import:first"]);
+});
+
+test("fallback confirmation failure leaves the draft on step 2, ready to retry", async () => {
+  const first = deferred();
+  let attempts = 0;
+  const h = await setup({ found: two(), fallback: false, confirmChoices: () => ++attempts === 1 ? first.promise : Promise.resolve() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  assert.equal(h.switches()[2].on, 1, "an existing explicit Off stays Off");
+  h.guide.guideEvent({ done: true, ok: true }); await flush();
+  const save = h.button("next").onclick();
+  assert.ok(h.button("next").disabled && h.button("back").disabled);
+  await h.button("next").onclick();
+  assert.deepEqual(h.fallbackDone, ["off"], "only one confirmation in flight");
+  first.reject(new Error("setting could not be saved"));
+  await save;
+  assert.match(h.screen.textContent, /setting could not be saved/);
+  assert.equal(h.switches()[2].on, 1);
+  assert.equal(h.button("next").disabled, false);
+  assert.deepEqual(h.went, []);
+  await h.button("next").onclick();
+  assert.deepEqual(h.fallbackDone, ["off", "off"]);
+  assert.deepEqual(h.went, ["import:first"]);
+});
+
+test("ending before next does not confirm the fallback draft", async () => {
+  const h = await setup({ found: two() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.switches()[2].action(1);
+  h.guide.endFirstRun();
+  assert.deepEqual(h.settings, []);
+  assert.deepEqual(h.fallbackDone, [""], "end releases the hold without a fallback choice");
+});
+
 test("the preview shows the first run from finding the game and writes nothing", async () => {
-  const h = await setup({ from: "preview", folder: { path: "C:\\RimArcho", free: 50e9, done: false } });
+  const h = await setup({ from: "preview", fallback: false, folder: { path: "C:\\RimArcho", free: 50e9, done: false } });
   // a first run takes the default folder, so the preview has no folder step and chooses none
   assert.equal(h.screen.querySelectorAll(".st").length, 3);
   assert.deepEqual(h.chosen, []);
@@ -331,7 +389,11 @@ test("the preview shows the first run from finding the game and writes nothing",
   assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
   assert.match(h.screen.querySelector(".guide-q").textContent, /Reading your Mods/);
   // the switches show, and a pick writes nothing
-  const updates = h.segs.filter(s => s.names.join() === "on,off").at(-2);
+  const [updates, , fallback, modFacts] = h.switches();
+  assert.equal(fallback.on, 0, "the preview simulates the fresh On draft even if the setting is Off");
+  await fallback.action(1);
+  assert.equal(modFacts.on, 1, "the preview simulates the fresh Off draft for Mod facts");
+  await modFacts.action(0);
   await updates.action(1); await flush();
   for (let i = 0; h.timers.length; i++) { assert.ok(i < 40, "the made-up scan did not end"); await h.tick(); }
   assert.match(h.screen.textContent, /✓/);
@@ -340,6 +402,8 @@ test("the preview shows the first run from finding the game and writes nothing",
   // where the first list comes from is Import (16 §2.15): a preview ends here
   await h.button("next").onclick(); await flush();
   assert.deepEqual(h.writes, []);
+  assert.deepEqual(h.fallbackDone, []);
+  assert.deepEqual(h.factsDone, []);
   assert.deepEqual(h.went, ["settings"]);
 });
 
@@ -510,6 +574,7 @@ test("after the scan the first run hands over to Import, which ends the guide", 
   await next.onclick(); await flush();
   // step 2's choices hold from here (API.GuideChoicesDone), then Import
   assert.deepEqual(h.writes, ["add", "scan", "choices"]);
+  assert.deepEqual(h.fallbackDone, ["on"], "next confirms the untouched default");
   assert.deepEqual(h.went, ["import:first"]);
   await h.ui.afterImport(""); await flush();
   assert.deepEqual(h.went, ["import:first", "home"]);

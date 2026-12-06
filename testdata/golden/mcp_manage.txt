@@ -23,6 +23,7 @@ settings
   feedback.replies: on
   feedback.timings: ask
   monitor.default: on
+  network.fallback: legacy
   network.github_mirror: auto
   network.proxy: system
   saves.launch_copy: on

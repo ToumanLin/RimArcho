@@ -7,6 +7,7 @@ Installed clients can continue to POST to `/report`. The official client's `/rep
 CIR-3 diagnostics: see 17 §5 for the read-only `/health` and `/ech-config` routes. The latter is enabled by `ECH_BOOTSTRAP_HOST` in `wrangler.toml` and is not a general DNS relay.
 A maintainer can rehearse a committed POST with a lost response on the isolated `/diagnostics/post` route. Set a fresh, random 32-byte hex `CIR_POST_PROBE_TOKEN` with Wrangler and supply the same secret to the operator's CIR-3 probe through its environment; remove the Worker secret after the rehearsal. This route accepts no feedback body and never opens a GitHub issue. It uses distinct Durable Object names and one short-lived receipt per test key (17 §5).
 
+Aggregate fallback diagnostics have their own [intake and rollout](#network-fallback-diagnostics), disabled by default.
 
 "send" in Settings › Feedback passes the report to this Worker, which opens a public issue in [ToumanLin/RimArcho](https://github.com/ToumanLin/RimArcho) using a GitHub App with write access only to Issues. Players need no GitHub account. The GitHub App private key lives only in a Worker secret, never in RimArcho. Specification: 16 §2.14; code structure: 17 §2.
 
@@ -99,6 +100,67 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 
 11. **Put it in the program**: set `Relay` in [`internal/feedback/relay.go`](../internal/feedback/relay.go) to this URL (including `/report`), commit and release. The feedback page offers "send" starting with that version.
 
+## Network fallback diagnostics
+
+### Worker contract
+
+- Send `POST https://feedback.zixianz.com/network-fallback/v1` with no query, `Content-Type: application/json`, and an uncompressed UTF-8 body of at most 1,024 bytes. This endpoint is not served on `workers.dev`. Send no credentials, cookies, install ID, or feedback telemetry; never send diagnostics about the diagnostics upload itself. The endpoint is best-effort: do not retry or replay it, and do not follow redirects.
+- Exactly `{target, method, attempts}`; each attempt is exactly `{route, stage, result, latency}`. Duplicate, extra, or missing members and out-of-set values reject the whole body.
+
+  | Field | Values |
+  | --- | --- |
+  | `target` | `api`, `download`, `raw`, `web` |
+  | `method` | `get`, `head`, `options` |
+  | `route` | `direct`, `proxy`, `local-proxy`, `mirror-1`, `mirror-2`, `mirror-3` |
+  | `stage` | `dns`, `connect`, `proxy`, `tls`, `headers`, `http`, `network` |
+  | `result` | `ok`, `redirect`, `4xx`, `5xx`, `other-http`, `timeout`, `canceled`, `error` |
+  | `latency` | `lt250ms`, `lt1s`, `lt3s`, `lt10s`, `gte10s` |
+
+- Send 2–5 **actually attempted** routes, in order. Do not send a sample if an attempted route has no label or the full chain does not fit. Every attempt before the final one must be retryable: `error`, `timeout`, `5xx`, or `4xx` on a numbered mirror only. `other-http` has no retry semantics in v1; like `canceled`, it is accepted only as the final result. The Worker checks the shape and claimed retry boundaries, not whether the attempts really ran.
+- The v1 mirror labels refer to the corresponding built-in slots `gh-proxy.com`, `ghfast.top`, and `ghproxy.net`. Preserve that meaning when updating the routing list or version the diagnostic contract; otherwise a rolling upgrade would mix counts for distinct providers.
+- `204` after aggregation; `404` if disabled, on a different origin or with a query; `405` for other methods; `400` for invalid JSON or values; `413` for excess bytes; `415` for unsupported media type or encoding; `429` for an admission limit; `503` if a required binding is absent or storage/admission fails. Responses are not cached and do not echo request data.
+
+### Storage, limits and retention
+
+- `NETWORK_FALLBACK_DB` is dedicated to this endpoint. In `network_fallback_day`, the Worker increments counts by server UTC receipt day, target, method, and actual attempt position (1 = primary, 2–5 = fallback). Each position contributes to two independent bin families: `route_stage_result` (route, stage, result) and `route_latency` (route, latency bucket). Position 0 is for the separate final-result distribution (`outcome`) and one unsegmented accepted total (`accepted`). Final results describe the last network attempt, not whether the operation ultimately succeeded. Primary and final distributions can be compared, not paired. Counts are not unique clients.
+- No request body, full attempt tuple, sequence, timestamp finer than UTC day, URL, IP, sender hash, client identifier, or request header is stored. There is no event key to pair a stage/result bin with a latency bin. This route has no public read API, makes no GitHub calls, and does not read or join usage, feedback or other datasets. Keep sparse counts private.
+- `NETWORK_FALLBACK_RATE` uses one fixed endpoint key, not a sender key: approximately 60 admissions per minute per Cloudflare location, before reading the body. An atomic shared budget admits at most 1,000 valid submissions per UTC day, regardless of target or location. These limits bound ingestion without tracking senders; they do not authenticate clients or guarantee a representative sample. A sender can consume shared capacity.
+- The daily cron deletes all but the current UTC day and the prior 29 from the live table, even while intake is off. There is no archive or rollup. Cloudflare D1 recovery snapshots can outlive live-table deletion under the account's Time Travel policy; reapply the purge before using any restoration.
+
+### Private queries
+
+Run in the authenticated D1 console for `rimarcho-network-fallback`. For example, compare stages and results by route and attempt position for the API over the last seven UTC days:
+
+```sql
+SELECT attempt, route, stage, result, SUM(n) AS attempts
+FROM network_fallback_day
+WHERE dimension = 'route_stage_result' AND target = 'api'
+  AND day BETWEEN date('now', '-6 days') AND date('now')
+GROUP BY attempt, route, stage, result
+ORDER BY attempt, attempts DESC;
+```
+
+For the matching period's latency distribution:
+
+```sql
+SELECT attempt, route, latency, SUM(n) AS attempts
+FROM network_fallback_day
+WHERE dimension = 'route_latency' AND target = 'api'
+  AND day BETWEEN date('now', '-6 days') AND date('now')
+GROUP BY attempt, route, latency
+ORDER BY attempt, route, latency;
+```
+
+Add `day`, `target`, or `method` to the filter or grouping as needed. Drop fields from the grouping to derive their marginals. Use only one attempt-bin family for route totals to avoid double counting. Use `dimension = 'outcome'` for final results per submission, not per attempt.
+
+### Rollout (repository owner)
+
+Intake is off in `wrangler.toml`. From this directory, when ready to roll out:
+
+1. Create a **separate** database with `npx wrangler d1 create rimarcho-network-fallback`. Apply `npx wrangler d1 execute rimarcho-network-fallback --remote --file=network-fallback-schema.sql`. Add the resulting ID to the documented `NETWORK_FALLBACK_DB` binding in `wrangler.toml`; do not reuse `USAGE`.
+2. Verify that invocation logs, traces, and any edge log export exclude this route, including request URLs, headers, and bodies. The application does not log requests; platform logging is configured separately.
+3. Deploy with `NETWORK_FALLBACK = "off"` and verify the authenticated database view has the new table and the public route returns 404. Only after the schema and both bindings are ready, a subsequent deployment may set `NETWORK_FALLBACK = "on"`. To stop intake, set it back to `"off"` and leave the database bound so retention still runs.
+
 ## Routine operations
 
 - **Read contact details**: `npx wrangler kv key get --binding COUNTS "contact:<issue number>" --remote`
@@ -141,6 +203,7 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 - Installation-token reuse;
 - All three limits: per minute (including a resend after 13 s), per sender per day, total per day; a GitHub failure gives the minute back;
 - Suspicious Mod reports (`suspect.test.mjs`): stored as sent, only the allowed fields and shapes (a path, a Mod list or an account in the request is dropped), nothing about the sender and no GitHub call, one a minute and the daily caps per sender and for everyone, 404 when off, a D1 failure gives the minute back, the retention cron;
+- Network fallback diagnostics (`network-fallback.test.mjs`): strict schema, stream byte limit, separate route-stage-result and route-latency bins, host and flags, location admission, atomic UTC-day cap and writes, independent retention while off;
 - Slow-check timings: one comment on `TIMINGS_ISSUE` with only the allowed fields (a path, user name or Steam ID in the request never reaches GitHub), its first line naming the two slowest phases and the slowest operation in them, the 1.1.5 shape, the detailed one and the one with `defs`, every field's bounds, 404 without an issue, the per-sender and total limits kept apart from reports, a GitHub failure gives the minute back;
 - Rejection cases;
 - Retry without a label if the label is rejected;

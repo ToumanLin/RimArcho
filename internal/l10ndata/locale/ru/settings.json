@@ -510,5 +510,11 @@
   "packageIds and translation packs the database lacks": "packageId и пакеты перевода, которых нет в базе",
   "when RimArcho starts and when Feedback opens": "при запуске RimArcho и открытии «Обратной связи»",
   "save backups": "резервные копии сохранений",
+  "fallback network": "резервный сетевой маршрут",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "Резервный маршрут для GitHub с диагностикой только при переключении. Также отправляется ежедневный счётчик использования.",
+  "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "Резервный маршрут GitHub и существующий счётчик остаются включены. Диагностика маршрута не отправляется.",
+  "GitHub fallback stays available. No diagnostics or count until you choose On.": "Резервный маршрут GitHub доступен. До включения диагностика и счётчик не отправляются.",
+  "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "Публичные сведения из Мастерской отправляются со случайным ID установки. Проверенные сводки могут помочь RimSort/steamDB и RimArcho/translationDB.",
+  "GitHub fallback and diagnostics": "Резервный маршрут GitHub и диагностика",
   "keeps the last %d copies in the save backups folder; your own backups stay": "в папке резервных копий сохранений хранятся последние копии: %d; ваши собственные резервные копии остаются"
 }

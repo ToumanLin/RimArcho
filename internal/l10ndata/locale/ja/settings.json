@@ -510,5 +510,11 @@
   "packageIds and translation packs the database lacks": "データベースにない packageId と翻訳パック",
   "when RimArcho starts and when Feedback opens": "RimArcho の起動時とフィードバックを開いたとき",
   "save backups": "セーブのバックアップ",
+  "fallback network": "ネットワークの代替経路",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "GitHub に接続できないときに代替経路を使用し、その際だけ診断を送信します。利用回数は毎日送信します。",
+  "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "GitHub の代替経路と既存の日次集計は有効です。代替経路の診断は送信しません。",
+  "GitHub fallback stays available. No diagnostics or count until you choose On.": "GitHub の代替経路は有効です。オンにするまで診断と利用回数は送信しません。",
+  "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "公開 Workshop 情報をランダムなインストール ID 付きで送信します。検証済みの集計は RimSort/steamDB と RimArcho/translationDB に役立ちます。",
+  "GitHub fallback and diagnostics": "GitHub の代替経路と診断",
   "keeps the last %d copies in the save backups folder; your own backups stay": "セーブのバックアップフォルダに最新 %d 件を保持。手動のバックアップは消えません"
 }

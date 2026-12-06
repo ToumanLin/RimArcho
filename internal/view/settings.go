@@ -610,7 +610,31 @@ func NetworkGroup(a *app.App) SettingGroup {
 			{Label: T("GitHub mirror"), Value: mv, EditValue: &mirror, Edit: "text", Argv: []string{"config", "set", "network.github_mirror", "{}"},
 				ValueNote: mnow,
 				Hover:     Tf("automatic tries GitHub first, then %s; off never uses a mirror; or one mirror tried first, such as https://gh-proxy.org/. RimArcho's own updates are checked against GitHub's checksum, never one from an automatic mirror", strings.Join(hosts, ", "))},
+			networkFallbackItem(a),
 		}}
+}
+
+// networkFallbackItem distinguishes an unmade choice from an explicit Off (16 §2.14).
+func networkFallbackItem(a *app.App) SettingItem {
+	item := SettingItem{
+		Key: "network.fallback", Label: T("fallback network"), Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Argv:    []string{"config", "set", "network.fallback", "{}"},
+		Note:    T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."),
+		Details: usagePingDetails(a),
+	}
+	switch value := cmds.Setting(a, item.Key); value {
+	case "on", "off":
+		item.Value = value
+	default:
+		item.ValueNote = T("not chosen")
+		if a.UsagePingChosen() {
+			item.Note = T("GitHub fallback and your existing daily count stay on. No fallback diagnostics.")
+		} else {
+			item.Note = T("GitHub fallback stays available. No diagnostics or count until you choose On.")
+		}
+	}
+	return item
 }
 
 // RouteText is a route as netcfg names it (direct, proxy host:port, mirror host) in the

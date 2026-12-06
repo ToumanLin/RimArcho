@@ -317,8 +317,10 @@ func (m *model) helpPage() tea.Cmd {
 			{"archo config set ui.lang zh", T("language (auto follows the system)")},
 			{"archo config set updates.auto off", T("no update checks and no community data")},
 			{"archo config set monitor.default off", T("no Archo Monitor in new lists")},
+			{"archo config set network.fallback on|off", T("GitHub fallback and diagnostics")},
+			{"archo config set facts.share on|off", T("share public Mod facts")},
 		} {
-			b.WriteString("  " + width.FillRight(r[0], 39) + r[1] + "\n")
+			b.WriteString("  " + width.FillRight(r[0], 42) + r[1] + "\n")
 		}
 	}
 	m.openPanel(T("all keys"), b.String())

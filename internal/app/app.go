@@ -469,5 +469,8 @@ func (a *App) FormatDate(t time.Time) string {
 
 // ApplyNetwork hands the network settings to the process's requests (17 §2.2).
 func (a *App) ApplyNetwork() {
-	netcfg.Configure(netcfg.Settings{Proxy: a.Store.Meta("cfg:network.proxy"), Mirror: a.Store.Meta("cfg:network.github_mirror")})
+	netcfg.Configure(netcfg.Settings{
+		Proxy: a.Store.Meta("cfg:network.proxy"), Mirror: a.Store.Meta("cfg:network.github_mirror"),
+		Fallback: a.Store.Meta("cfg:network.fallback"),
+	})
 }

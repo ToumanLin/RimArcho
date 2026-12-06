@@ -510,5 +510,11 @@
   "packageIds and translation packs the database lacks": "数据库缺少的 packageId 和翻译包",
   "when RimArcho starts and when Feedback opens": "RimArcho 启动时和打开反馈页时",
   "save backups": "存档备份目录",
+  "fallback network": "网络备用线路",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "GitHub 连不上时走备用线路，仅在回退时发送脱敏诊断；另发送每日使用计数。",
+  "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "保留 GitHub 备用线路和已开启的每日计数，不发送回退诊断。",
+  "GitHub fallback stays available. No diagnostics or count until you choose On.": "保留 GitHub 备用线路；开启前不发送诊断或计数。",
+  "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "用随机安装 ID 上传公开创意工坊资料，汇总核验后可贡献给 RimSort/steamDB 和 RimArcho/translationDB。",
+  "GitHub fallback and diagnostics": "GitHub 备用线路与诊断",
   "keeps the last %d copies in the save backups folder; your own backups stay": "在存档备份目录中保留最近 %d 份；你自己的备份不会删除"
 }
