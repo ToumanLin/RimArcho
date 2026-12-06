@@ -1,11 +1,16 @@
-# RimArcho's feedback relay (README.md), deployed at rimarcho-feedback.toumanlin.workers.dev.
+# RimArcho's feedback relay (README.md), deployed at feedback.zixianz.com and rimarcho-feedback.toumanlin.workers.dev.
 # After changing this file: `npx wrangler deploy`.
 name = "rimarcho-feedback"
 main = "worker.mjs"
 compatibility_date = "2026-09-01"
 workers_dev = true
 
+[[routes]]
+pattern = "feedback.zixianz.com"
+custom_domain = true
+
 [vars]
+ECH_BOOTSTRAP_ALIAS = "feedback.zixianz.com"
 ECH_BOOTSTRAP_HOST = "rimarcho-feedback.toumanlin.workers.dev" # CIR-3 diagnostics only; omit to disable
 REPO = "ToumanLin/RimArcho"
 APP_ID = "5556617"            # the GitHub App's App ID (README step 2)
@@ -44,6 +49,22 @@ class_name = "SendGate"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["SendGate"]
+
+# The versioned feedback inbox is separate from the legacy sender counter.
+[[durable_objects.bindings]]
+name = "DELIVERY"
+class_name = "FeedbackDelivery"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["FeedbackDelivery"]
+
+
+# Admission only; the sender and daily Issue quotas still use SendGate and KV.
+[[ratelimits]]
+name = "DELIVERY_RATE"
+namespace_id = "10497001"
+simple = { limit = 30, period = 60 }
 
 # secret, never in this file: GITHUB_APP_KEY, the App's private key (README step 4)
 

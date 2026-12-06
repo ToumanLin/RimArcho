@@ -17,7 +17,7 @@ import (
 // Relay is the feedback relay's address (feedback-relay/README.md, 16 §2.14 Feedback): a
 // Cloudflare Worker that files a report as an issue, so a player without a GitHub account
 // can send one. Empty: Feedback offers only the GitHub link.
-var Relay = "https://rimarcho-feedback.toumanlin.workers.dev/report"
+var Relay = "https://feedback.zixianz.com/report"
 
 // RelayURL is where send posts, or "" when there is no relay. RIMARCHO_FEEDBACK_RELAY
 // overrides Relay, to try a deployment before its address is written here.
@@ -71,6 +71,13 @@ func (e *RelayError) Error() string { return fmt.Sprintf("feedback relay: %d %s"
 // Send posts the report to the relay at endpoint (https; http only to this computer, for
 // tests) and returns the new issue. agent is "RimArcho/<version>".
 func Send(ctx context.Context, endpoint, agent string, r Report) (Sent, error) {
+	if target, ok := officialDelivery(endpoint); ok {
+		sent, err := sendOfficial(ctx, target, agent, r, 1)
+		if len(sent) > 0 {
+			return sent[0], err
+		}
+		return Sent{}, err
+	}
 	u, err := url.Parse(endpoint)
 	if err != nil || u.Host == "" || (u.Scheme != "https" && !(u.Scheme == "http" && loopback(u.Hostname()))) {
 		return Sent{}, fmt.Errorf("feedback relay address %q is not https", endpoint)
@@ -133,6 +140,9 @@ func SendAll(ctx context.Context, endpoint, agent string, rs []Report, contact s
 	}{Contact: contact}
 	for _, r := range rs {
 		in.Reports = append(in.Reports, item{r.Title, r.Body, r.Kind, r.Priority})
+	}
+	if target, ok := officialDelivery(endpoint); ok {
+		return sendOfficial(ctx, target, agent, in, len(rs))
 	}
 	var out struct {
 		Issues []struct {

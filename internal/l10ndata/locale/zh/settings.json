@@ -242,6 +242,8 @@
   "the download did not finish": "下载没有完成",
   "the downloaded RimArcho %s does not match its checksum; nothing was changed": "下载的 RimArcho %s 与校验值不符，没有改动任何文件",
   "the errors in Player.log of %s": "%s 的 Player.log 里的错误",
+  "feedback is not yet confirmed; send again without changing the draft to check": "反馈还未确认；请保持草稿不变，再点发送查看结果",
+  "feedback could not be confirmed; check the repository before sending it again": "仍未确认反馈是否送达；再次提交前请先查看 GitHub 仓库",
   "the feedback relay could not file it (%s); open GitHub instead": "反馈中转没能提交（%s），请打开 GitHub 提交",
   "the folder for the game": "游戏放在哪个目录",
   "the game log is still being analysed…": "游戏日志还在分析…",

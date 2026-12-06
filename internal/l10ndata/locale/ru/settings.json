@@ -242,6 +242,8 @@
   "the download did not finish": "загрузка не завершилась",
   "the downloaded RimArcho %s does not match its checksum; nothing was changed": "скачанный RimArcho %s не совпадает с контрольной суммой; ничего не изменено",
   "the errors in Player.log of %s": "ошибки в Player.log игры %s",
+  "feedback is not yet confirmed; send again without changing the draft to check": "Отправка отзыва ещё не подтверждена. Чтобы проверить результат, отправьте черновик без изменений",
+  "feedback could not be confirmed; check the repository before sending it again": "Не удалось подтвердить отправку отзыва. Перед повторной отправкой проверьте репозиторий GitHub",
   "the feedback relay could not file it (%s); open GitHub instead": "сервер отзывов не смог отправить отчёт (%s); откройте GitHub",
   "the folder for the game": "папка для игры",
   "the game log is still being analysed…": "журнал игры ещё анализируется…",

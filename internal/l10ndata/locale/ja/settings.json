@@ -242,6 +242,8 @@
   "the download did not finish": "ダウンロードが完了しませんでした",
   "the downloaded RimArcho %s does not match its checksum; nothing was changed": "ダウンロードしたRimArcho %sのチェックサムが一致しません。変更はありません",
   "the errors in Player.log of %s": "%sのPlayer.logにあるエラー",
+  "feedback is not yet confirmed; send again without changing the draft to check": "フィードバックはまだ確認されていません。下書きを変えずにもう一度送信して結果を確認してください",
+  "feedback could not be confirmed; check the repository before sending it again": "フィードバックの送信を確認できませんでした。再送信の前に GitHub リポジトリを確認してください",
   "the feedback relay could not file it (%s); open GitHub instead": "フィードバックを送信できませんでした（%s）。代わりにGitHubを開いてください",
   "the folder for the game": "ゲームのフォルダ",
   "the game log is still being analysed…": "ゲームログを解析中…",

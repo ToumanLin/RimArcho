@@ -4,6 +4,10 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Feedback uses the new official domain and can recover direct connection failures over HTTP/3 or TCP with ECH. Cross-transport retries reuse a receipt; an unconfirmed GitHub response no longer suggests creating a second Issue.
+
+- The feedback relay also serves `feedback.zixianz.com`; installed versions keep their existing address.
+
 - Added a maintainer-only synthetic feedback POST rehearsal for timeouts and cross-transport retries. It does not send real feedback or change issue creation.
 
 - The feedback relay can serve its published ECH configuration to the CIR-3 diagnostic over verified HTTPS. RimArcho feedback submission is unchanged.

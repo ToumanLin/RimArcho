@@ -13,6 +13,7 @@
 // handle, SendGate and the helpers are exported for worker.test.mjs, which runs them in Node
 // with a fake GitHub, KV and Durable Object namespace.
 
+import { deliveryKeyTime, ReceiptDelivery } from "./report-v2.mjs";
 import { echBootstrap } from "./ech-bootstrap.mjs";
 import { POST_PROBE_PATH, syntheticPost, recordSyntheticPost } from "./synthetic-post.mjs";
 
@@ -47,9 +48,14 @@ export async function handle(request, env, deps = {}) {
   const path = new URL(request.url).pathname;
   if (path === "/health") return health(request);
   if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
-  if (path === "/ech-config") return echBootstrap(request, env.ECH_BOOTSTRAP_HOST, {
-    fetchFn, now, cache: deps.cache ?? globalThis.caches?.default,
-  });
+  if (path === "/ech-config") {
+    const hostname = new URL(request.url).hostname;
+    const host = [env.ECH_BOOTSTRAP_HOST, env.ECH_BOOTSTRAP_ALIAS].includes(hostname) ? hostname : "";
+    return echBootstrap(request, host, {
+      fetchFn, now, cache: deps.cache ?? globalThis.caches?.default,
+    });
+  }
+  if (path === "/report/v2") return reportV2(request, env, now);
   if (path.startsWith("/status/")) return status(request, env, fetchFn, now, deps.random);
   if (path === "/requests") return requests(request, env, fetchFn, now);
   if (path.startsWith("/plus/")) return plus(request, env, fetchFn, now);
@@ -68,20 +74,9 @@ export async function handle(request, env, deps = {}) {
   if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
   const raw = await request.text();
   if (raw.length > LIMITS.request) return reply(413, { error: "too_long" });
-  let input;
-  try {
-    input = JSON.parse(raw);
-  } catch {
-    return reply(400, { error: "bad_json" });
-  }
-  const batch = Array.isArray(input?.reports);
-  if (batch && (input.reports.length < 1 || input.reports.length > MAX_SPLIT)) return reply(400, { error: "bad_json" });
-  const reports = [];
-  for (const one of batch ? input.reports : [input]) {
-    const report = clean(batch ? { ...one, contact: input.contact } : one);
-    if (report.error) return reply(report.status, { error: report.error });
-    reports.push(report);
-  }
+  const parsed = parseReports(raw);
+  if (parsed.error) return reply(parsed.status, { error: parsed.error });
+  const reports = parsed.reports;
   const k = reports.length;
 
   const day = new Date(now()).toISOString().slice(0, 10);
@@ -123,6 +118,130 @@ export async function handle(request, env, deps = {}) {
     issues.push({ number: issue.number, url: issue.html_url, token });
   }
   return reply(200, { ...issues[0], issues });
+}
+
+function parseReports(raw) {
+  let input;
+  try {
+    input = JSON.parse(raw);
+  } catch {
+    return { status: 400, error: "bad_json" };
+  }
+  const batch = Array.isArray(input?.reports);
+  if (batch && (input.reports.length < 1 || input.reports.length > MAX_SPLIT)) return { status: 400, error: "bad_json" };
+  const reports = [];
+  for (const one of batch ? input.reports : [input]) {
+    const report = clean(batch ? { ...one, contact: input.contact } : one);
+    if (report.error) return report;
+    reports.push(report);
+  }
+  return { reports };
+}
+
+async function boundedReportBody(request) {
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const buffer = new Uint8Array(3 * LIMITS.request);
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return new TextDecoder().decode(buffer.subarray(0, size));
+    if (size + value.length > buffer.length) {
+      void reader.cancel().catch(() => {});
+      return null;
+    }
+    buffer.set(value, size);
+    size += value.length;
+  }
+}
+
+async function reportV2(request, env, now) {
+  if (!["GET", "POST"].includes(request.method)) return reply(405, { error: "method" });
+  if (!env.APP_ID || !env.GITHUB_APP_KEY || !env.REPO || !env.COUNTS || !env.GATE || !env.DELIVERY) {
+    return reply(503, { error: "not_configured" });
+  }
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
+  const id = request.headers.get("idempotency-key") || "";
+  const at = now();
+  const keyTime = deliveryKeyTime(id, at);
+  if (keyTime === null) return reply(409, { error: "delivery_key_invalid" });
+  const key = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("delivery-v2:" + id))));
+  const day = new Date(at).toISOString().slice(0, 10);
+  const who = await sender(request.headers.get("cf-connecting-ip") || "", day, env.GITHUB_APP_KEY);
+  if (env.DELIVERY_RATE && !(await env.DELIVERY_RATE.limit({ key: who })).success) {
+    return reply(429, { error: "delivery_busy" });
+  }
+  const stub = env.DELIVERY.get(env.DELIVERY.idFromName(key));
+  if (request.method === "GET") return stub.fetch(new Request("https://delivery/receipt"));
+  const raw = await boundedReportBody(request);
+  if (raw === null || raw.length > LIMITS.request) return reply(413, { error: "too_long" });
+  const parsed = parseReports(raw);
+  if (parsed.error) return reply(parsed.status, { error: parsed.error });
+  const digest = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw))));
+  return stub.fetch(new Request("https://delivery/receipt", {
+    method: "POST",
+    body: JSON.stringify({ digest, key, keyTime, now: at, day, sender: who, reports: parsed.reports }),
+  }));
+}
+
+// The SQLite inbox is distinct from sender limits; the legacy route keeps its wire format.
+export class FeedbackDelivery extends ReceiptDelivery {
+  constructor(state, env, deps = {}) {
+    const fetchFn = deps.fetch || fetch;
+    const now = deps.now || Date.now;
+    const ask = (data, op, n) => {
+      const gate = env.GATE.get(env.GATE.idFromName(data.sender));
+      return gate.fetch(`https://gate/${op}?now=${now()}&perSender=${limit(env.PER_IP_DAY, 5)}&n=${n}`, { method: "POST" });
+    };
+    super(state, {
+      now,
+      async claim(data) {
+        const n = data.items.length;
+        const result = await (await ask(data, "claim", n)).json();
+        if (result.error) return result.error;
+        const cap = await count(env, data.day, n);
+        if (cap) await ask(data, "release", n);
+        return cap;
+      },
+      async refund(data, n, confirmed) {
+        await ask(data, confirmed ? "keep" : "release", n);
+        await uncount(env, data.day, n);
+      },
+      marker: (key, index) => keyed(env.GITHUB_APP_KEY, "delivery-marker", key + ":" + index),
+      create: (report, marker) => createIssue(env, report, fetchFn, now, marker),
+      find: (marker, at) => findDeliveryIssue(env, fetchFn, now, marker, at),
+      async finish(issue, contact, key, index) {
+        const token = (await keyed(env.GITHUB_APP_KEY, "delivery-reply", key + ":" + index)).slice(0, 32);
+        if (contact) await env.COUNTS.put("contact:" + issue.number, contact, { expirationTtl: 180 * 86400 });
+        await env.COUNTS.put("reply:" + issue.number,
+          await keyed(env.GITHUB_APP_KEY, "reply", issue.number + "\n" + token), { expirationTtl: 180 * 86400 });
+        return { number: issue.number, url: issue.html_url, token };
+      },
+    });
+  }
+}
+
+function deliveryMarker(marker) {
+  return `<!-- rimarcho-delivery:${marker} -->`;
+}
+
+async function findDeliveryIssue(env, fetchFn, now, marker, at) {
+  const auth = await installationToken(env, fetchFn, now);
+  const since = encodeURIComponent(new Date(at - 5 * 60_000).toISOString());
+  for (let page = 1; page <= 4; page++) {
+    const res = await github(fetchFn, "GET",
+      `/repos/${env.REPO}/issues?state=all&sort=created&direction=desc&since=${since}&per_page=100&page=${page}`, auth);
+    if (!res.ok) throw new Error("could not read delivery receipts");
+    const issues = await res.json();
+    const issue = issues.find((i) => {
+      const fromApp = i.performed_via_github_app
+        ? Number(i.performed_via_github_app.id) === Number(env.APP_ID)
+        : cached?.appSlug && i.user?.type === "Bot" && i.user.login === cached.appSlug + "[bot]";
+      return fromApp && !i.pull_request && Number.isSafeInteger(i.number) && i.number > 0 &&
+        i.html_url && i.body?.trimEnd().endsWith(deliveryMarker(marker));
+    });
+    if (issue || issues.length < 100) return issue;
+  }
 }
 
 // MAX_SPLIT is how many problems one send may carry (RimArcho's "add another problem").
@@ -307,11 +426,12 @@ function limit(v, dflt) {
 // kind (KIND_LABELS) and PRIORITY_LABEL when files were changed or lost. GitHub refuses the
 // whole issue over a label that does not exist: then it tries LABEL with GitHub's own labels,
 // then none, rather than losing the report.
-export async function createIssue(env, report, fetchFn, now) {
+export async function createIssue(env, report, fetchFn, now, marker) {
   const token = await installationToken(env, fetchFn, now);
   let body = report.body + "\n\n---\n<sub>Sent from RimArcho's Feedback page, without a GitHub account.";
   if (report.contact) body += " The sender left a contact for the maintainer.";
   body += "</sub>\n";
+  if (marker) body += "\n" + deliveryMarker(marker);
   const base = String(env.LABEL || "").split(",").map((s) => s.trim()).filter(Boolean);
   const all = [...base];
   if (report.kind) all.push(KIND_LABELS[report.kind]);
@@ -325,7 +445,11 @@ export async function createIssue(env, report, fetchFn, now) {
     res = await github(fetchFn, "POST", `/repos/${env.REPO}/issues`, token, labels.length ? { ...issue, labels } : issue);
     if (res.status !== 422 || !labels.length) break;
   }
-  if (!res.ok) throw new Error(`creating the issue: ${res.status} ${(await res.text()).slice(0, 120)}`);
+  if (!res.ok) {
+    const error = new Error(`creating the issue: ${res.status} ${(await res.text()).slice(0, 120)}`);
+    if ([400, 401, 403, 404, 410, 422, 429].includes(res.status)) error.definitelyRejected = true;
+    throw error;
+  }
   return res.json();
 }
 
@@ -991,7 +1115,7 @@ async function retireFacts(env, cutoff) {
   }
 }
 
-let cached = null; // {repo, token, until}: an installation token lasts an hour
+let cached = null; // {repo, token, appSlug, until}: an installation token lasts an hour
 
 export function forgetToken() {
   cached = null;
@@ -1004,11 +1128,11 @@ export async function installationToken(env, fetchFn, now) {
   const jwt = await appJWT(env.APP_ID, env.GITHUB_APP_KEY, now());
   let res = await github(fetchFn, "GET", `/repos/${env.REPO}/installation`, jwt);
   if (!res.ok) throw new Error(`finding the App's installation on ${env.REPO}: ${res.status}`);
-  const { id } = await res.json();
+  const { id, app_slug: appSlug } = await res.json();
   res = await github(fetchFn, "POST", `/app/installations/${id}/access_tokens`, jwt);
   if (!res.ok) throw new Error(`getting an installation token: ${res.status}`);
   const t = await res.json();
-  cached = { repo: env.REPO, token: t.token, until: Date.parse(t.expires_at) || now() + 50 * 60000 };
+  cached = { repo: env.REPO, token: t.token, appSlug, until: Date.parse(t.expires_at) || now() + 50 * 60000 };
   return t.token;
 }
 

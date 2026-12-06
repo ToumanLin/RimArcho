@@ -1,5 +1,9 @@
 # Feedback relay (Cloudflare Worker)
 
+The relay uses `feedback.zixianz.com` as a custom domain on the same Worker; keep `workers_dev = true` for installed clients. Bind only the exact feedback subdomain, not the personal website.
+
+Installed clients can continue to POST to `/report`. The official client's `/report/v2` has a SQLite `FeedbackDelivery` binding: deploy its migration before shipping the client. Only Issue reads, not another create, follow an ambiguous dispatch; retain the Issue's opaque HTML marker when editing it. Pending sanitized reports are deleted at completion or by the one-hour job cutoff; confirmed receipts follow the seven-day replay window. See 17 §5.
+
 CIR-3 diagnostics: see 17 §5 for the read-only `/health` and `/ech-config` routes. The latter is enabled by `ECH_BOOTSTRAP_HOST` in `wrangler.toml` and is not a general DNS relay.
 A maintainer can rehearse a committed POST with a lost response on the isolated `/diagnostics/post` route. Set a fresh, random 32-byte hex `CIR_POST_PROBE_TOKEN` with Wrangler and supply the same secret to the operator's CIR-3 probe through its environment; remove the Worker secret after the rehearsal. This route accepts no feedback body and never opens a GitHub issue. It uses distinct Durable Object names and one short-lived receipt per test key (17 §5).
 

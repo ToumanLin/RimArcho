@@ -430,6 +430,7 @@ func SendFeedback(ctx context.Context, title, text, contact string, at *Feedback
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	r := feedback.Report{Title: title, Body: d.SendBody(feedback.MaxBody), Contact: strings.TrimSpace(contact)}
+	ctx = feedback.WithDeliveryIntent(ctx, []any{title, text, contact})
 	s, err := feedback.Send(ctx, relay, "RimArcho/"+buildinfo.Version, r)
 	if err != nil {
 		return s, feedbackSendError(err)
@@ -452,6 +453,10 @@ func feedbackSendError(err error) error {
 		return errors.New(T("RimArcho has had too many reports today; send it tomorrow or open GitHub"))
 	case "too_long":
 		return errors.New(T("the report is too long; untick an attachment or shorten the contact"))
+	case "delivery_pending":
+		return errors.New(T("feedback is not yet confirmed; send again without changing the draft to check"))
+	case "delivery_unconfirmed":
+		return errors.New(T("feedback could not be confirmed; check the repository before sending it again"))
 	case "one_at_a_time":
 		return errors.New(T("the feedback relay takes one problem at a time for now; send them one by one"))
 	}
@@ -624,6 +629,7 @@ func SendFeedbackProblems(ctx context.Context, ps []FeedbackProblem, ats []*Feed
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second*time.Duration(len(rs)))
 	defer cancel()
+	ctx = feedback.WithDeliveryIntent(ctx, []any{ps, strings.TrimSpace(contact)})
 	sent, err := feedback.SendAll(ctx, relay, "RimArcho/"+buildinfo.Version, rs, strings.TrimSpace(contact))
 	if err != nil {
 		return sent, feedbackSendError(err)

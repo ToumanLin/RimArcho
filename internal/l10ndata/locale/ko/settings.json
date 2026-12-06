@@ -242,6 +242,8 @@
   "the download did not finish": "다운로드가 끝나지 않았어요",
   "the downloaded RimArcho %s does not match its checksum; nothing was changed": "다운로드한 RimArcho %s의 체크섬이 맞지 않아요. 아무것도 바뀌지 않았어요",
   "the errors in Player.log of %s": "%s의 Player.log에 있는 오류",
+  "feedback is not yet confirmed; send again without changing the draft to check": "피드백이 아직 확인되지 않았습니다. 초안을 바꾸지 말고 다시 보내 결과를 확인하세요",
+  "feedback could not be confirmed; check the repository before sending it again": "피드백 전송을 확인하지 못했습니다. 다시 보내기 전에 GitHub 저장소를 확인하세요",
   "the feedback relay could not file it (%s); open GitHub instead": "피드백 중계 서버가 접수하지 못했어요(%s). 대신 GitHub을 여세요",
   "the folder for the game": "게임용 폴더",
   "the game log is still being analysed…": "게임 로그를 아직 분석 중…",
