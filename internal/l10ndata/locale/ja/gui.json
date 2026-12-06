@@ -75,6 +75,7 @@
   "column": "列",
   "commands": "コマンド",
   "community data updated": "コミュニティデータを更新しました",
+  "community data is up to date": "コミュニティデータは最新です",
   "community data not updated": "コミュニティデータを更新できませんでした",
   "copied %s": "%sをコピーしました",
   "copies  %d": "コピー：%d件",

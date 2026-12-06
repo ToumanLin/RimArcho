@@ -207,6 +207,9 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			// Nothing was replaced (08 §2.3 D2): never show the downloaded counts as if stored.
 			return "", errors.New(strings.Join(append([]string{err.Error()}, failed...), "  "))
 		}
+		if app.DataUnchanged(res) {
+			return view.T("community data is up to date"), nil
+		}
 		return view.T("community data updated") + "  " + strings.Join(parts, "  "), nil
 	default:
 		return executeSettingTask(a, argv)

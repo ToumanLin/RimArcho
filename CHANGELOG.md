@@ -37,6 +37,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - Settings › ignored warnings sets the Mods' names apart in an ignored warning that Can it run still reports ("<Mod> should load after <Mod> but is at 9, before 10"), as it already did for rules.
 - The message box RimArcho.exe shows when the WebView2 runtime is missing is in your interface language, not always English. In `archo.exe` with no game added, the hint on how to add one wraps instead of being cut at the window's edge.
 - `archo config set ui.lang …` typed in a terminal now changes the window's language when its page reloads; the window stayed in the old language while Settings showed the new one.
+- Updating community data when nothing changed says "community data is up to date" instead of "community data updated" (`archo data update`, Settings, the automatic check).
 
 ## 1.1.9 — 2026-12-04
 

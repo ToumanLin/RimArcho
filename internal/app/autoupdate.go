@@ -265,7 +265,7 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		}
 		return pending, state, err
 	case "data":
-		_, err := a.UpdateData(nil, false)
+		res, err := a.UpdateData(nil, false)
 		// Archo Monitor's corpus data for players without the Workshop item (19 §6).
 		_, ferr := a.FetchMonitorAnonymous(ctx)
 		if err != nil {
@@ -273,6 +273,9 @@ func (a *App) automaticCheck(ctx context.Context, kind string) (int, string, err
 		}
 		if ferr != nil {
 			return 0, "community data updated; Archo Monitor data not fetched", ferr
+		}
+		if DataUnchanged(res) {
+			return 0, "community data is up to date", nil
 		}
 		return 0, "community data updated", nil
 	}

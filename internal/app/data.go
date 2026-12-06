@@ -89,6 +89,17 @@ type DataUpdate struct {
 	Err     error
 }
 
+// DataUnchanged: every dataset of an update came back not modified since its last download,
+// so nothing was replaced ("community data is up to date", not "updated").
+func DataUnchanged(res []*DataUpdate) bool {
+	for _, u := range res {
+		if u.Err != nil || !u.Same {
+			return false
+		}
+	}
+	return len(res) > 0
+}
+
 // UpdateData downloads the datasets (only those named in keys, or all), validates every
 // one, and replaces the stored files only when all succeeded (08 §2.3 D2).
 func (a *App) UpdateData(keys []string, dryRun bool) ([]*DataUpdate, error) {

@@ -75,6 +75,7 @@
   "column": "столбец",
   "commands": "команды",
   "community data updated": "данные сообщества обновлены",
+  "community data is up to date": "данные сообщества актуальны",
   "community data not updated": "данные сообщества не обновлены",
   "copied %s": "скопировано: %s",
   "copies  %d": "копий  %d",
