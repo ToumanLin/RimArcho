@@ -36,6 +36,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - **Deleting RimArcho's Archo Monitor folder no longer looks like a lost drive.** With `%LOCALAPPDATA%\RimArcho\monitor` deleted, every start opened “directories need relocating … Archo Monitor folder” and blocked the window, and `archo monitor install` said “up to date” for the missing folder. RimArcho now makes the folder again and puts Archo Monitor back; with a Workshop copy as new as the bundled one, the lists use the Workshop copy instead of keeping the deleted one.
 - Settings › ignored warnings sets the Mods' names apart in an ignored warning that Can it run still reports ("<Mod> should load after <Mod> but is at 9, before 10"), as it already did for rules.
 - The message box RimArcho.exe shows when the WebView2 runtime is missing is in your interface language, not always English. In `archo.exe` with no game added, the hint on how to add one wraps instead of being cut at the window's edge.
+- `archo config set ui.lang …` typed in a terminal now changes the window's language when its page reloads; the window stayed in the old language while Settings showed the new one.
 
 ## 1.1.9 — 2026-12-04
 
