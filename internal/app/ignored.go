@@ -104,7 +104,7 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 			if w := ignoredWarningWhat(g); w.what != "" {
 				e.What, e.Format, e.Args, e.About = w.what, w.format, w.args, w.about // a pack's warning or a game link, said shortly
 				if w.about == "link" {                                                // the Game Config whose Mods/ holds it, the path as on disk
-					e.Args[0] = pathOnDisk(e.Args[0])
+					e.Args[0] = linkPathOnDisk(e.Args[0])
 					e.What = fmt.Sprintf(e.Format, e.Args[0])
 					if n := linkEnvName(envs, e.Args[0]); n != "" {
 						e.Env = n
@@ -351,6 +351,27 @@ func linkEnvName(envs []*env.Environment, path string) string {
 		}
 	}
 	return ""
+}
+
+// linkPathOnDisk is a game link's path (a lower-cased key) as the disk spells it. A link a
+// launch moved out of Mods/ (09 §3 "Broken links before a start") is spelt as its copy in
+// _ArchoMovedLinks beside it (VM 2026-12-06 V1 bug 6: the moved link's name was lower-cased).
+func linkPathOnDisk(path string) string {
+	p := pathOnDisk(path)
+	if _, err := os.Lstat(p); err == nil {
+		return p
+	}
+	mods := filepath.Dir(p)
+	ents, err := os.ReadDir(filepath.Join(filepath.Dir(mods), MovedLinksDir))
+	if err != nil {
+		return p
+	}
+	for _, de := range ents {
+		if strings.EqualFold(de.Name(), filepath.Base(p)) {
+			return filepath.Join(mods, de.Name())
+		}
+	}
+	return p
 }
 
 // pathOnDisk is path (a lower-cased key) as the disk spells it, as far as its folders exist.

@@ -2,6 +2,7 @@ package view_test
 
 import (
 	"encoding/json"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -180,6 +181,15 @@ func TestSameNamedLinksInTwoGames(t *testing.T) {
 		t.Fatalf("actions: %+v", item.Actions)
 	}
 	if _, err := view.Do(e.App, *ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	// A launch moved one out of Mods/: its row keeps the spelling of the moved copy (VM
+	// 2026-12-06 V1 bug 6).
+	moved := filepath.Join(e.Game, app.MovedLinksDir)
+	if err := os.MkdirAll(moved, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Rename(links[0], filepath.Join(moved, filepath.Base(links[0]))); err != nil {
 		t.Fatal(err)
 	}
 	view.SetLang("zh")
