@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.1.10 — 2026-12-06
+
 - **Connections work better on some networks.** Feedback and RimArcho's requests to GitHub get through more often where a direct connection fails (Settings › Network).
 - The first-run guide also offers sharing public Mod facts, off unless you turn it on.
 - **Translation packs: the map comes from a public repository.** Updating community data now takes the translation map from [rimarcho-translationmap](https://github.com/ToumanLin/rimarcho-translationmap), rebuilt every week, and builds it from steamDB itself only when that fails or steamDB comes from another source. Archo Monitor carries a copy too, for players who cannot reach GitHub; RimArcho uses whichever copy is newest.
