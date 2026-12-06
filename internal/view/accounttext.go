@@ -41,6 +41,8 @@ var cliFormats = []string{
 	"the relay deleted %d records under this install's ID; this install has a new ID",
 	"new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own",
 	"could not ask the feedback relay: %w", "feedback relay: %d %s", "could not reach the feedback relay (%s); try again later",
+	// a pack check's reasons (app.CheckPack), as Settings › ignored warnings shows an ignored one
+	"built for %s, this game is %s", "missing DLC: %s", "installed DLC not used by the pack: %s", "mods not installed: %s",
 	// patch analysis claims (analyze/facts.go), counted
 	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
 	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",

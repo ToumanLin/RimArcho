@@ -110,12 +110,15 @@ func (a *App) Ignored() ([]IgnoredEntry, error) {
 						e.Env = n
 					}
 				}
-			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur {
+			} else if c, ok := claims[g.LineageID+"|"+g.Code+"|"+g.Key]; ok && envID == cur && g.Code != "order.violated" {
 				e.What, e.Format, e.Args, e.Names = c.what, c.format, c.args, c.names
 			} else {
 				// not in the current list's problems: said from what it is stored by, never
 				// as its code and key
-				e.Gone = envID == cur
+				// an order warning still reported is said by its two Mods too: the claim's
+				// "but is at 9, before 10" is English only (1.1.10 recheck R3)
+				_, still := claims[g.LineageID+"|"+g.Code+"|"+g.Key]
+				e.Gone = envID == cur && !still
 				t, mods := a.ignoredFindingWhat(g)
 				e.What, e.Format, e.Args, e.Mods = t.what, t.format, t.args, mods
 			}

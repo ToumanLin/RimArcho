@@ -236,7 +236,7 @@ func TestIgnoredPackRowInZh(t *testing.T) {
 			continue
 		}
 		n++
-		if it.Label != view.T("pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") {
+		if it.Label != view.T("pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") || strings.Contains(it.Value, "built for") || strings.Contains(it.Value, "this game") {
 			t.Fatalf("row: %+v", it)
 		}
 	}
