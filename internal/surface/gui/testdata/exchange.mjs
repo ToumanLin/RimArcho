@@ -408,6 +408,35 @@ test("a move-in running when the page is opened again is shown, not lost", async
   assert.equal(starts, 1);
 });
 
+// V3 1.1.10 bug 2: after RimSort came in, picking RimPy left RimSort ticked and its list came
+// in again as "rimsort-colony 2". Picking a manager after a run closes the run as "done" does.
+test("picking another manager after a run reads the managers again; the finished ones are not sent again", async () => {
+  let surveys = 0;
+  const two = (listed) => [
+    { name: "RimSort", imported: listed ? 2 : 0, groups: [{ kind: "lists", path: "C:/l", parts: [listed
+      ? { id: "L1", state: "listed", default: false, name: "rimsort-colony", list: { mods: 5, plan: 4, name: "rimsort-colony" } }
+      : { id: "L1", state: "new", default: true, name: "rimsort-colony", list: { mods: 5 } }] }] },
+    { name: "RimPy", groups: [{ kind: "lists", path: "C:/p", parts: [{ id: "P1", state: "new", default: true, name: "rimpy-list", list: { mods: 3 } }] }] }];
+  const h = await setup({ ImportSurvey: async () => two(surveys++ > 0), StartMigration: async () => "t" + surveys, TaskByID: async () => ({ state: "done", done: 1, items: [{ ref: "L1", state: "ok", note: "a new list rimsort-colony" }] }) });
+  await h.m.exchange(); await flush(); await flush();
+  const card = (n) => h.screen.querySelectorAll(".xc-mrow").find((b) => b.textContent.includes(n));
+  const bring = () => h.screen.querySelectorAll(".btn").find((b) => b.textContent === "bring over the selected").onclick();
+  card("RimSort").onclick();
+  bring();
+  for (let i = 0; i < 6; i++) await flush();
+  assert.match(h.screen.querySelector(".xc-run-h")?.textContent || "", /done/);
+  const before = surveys;
+  card("RimPy").onclick();
+  for (let i = 0; i < 6; i++) await flush();
+  assert.ok(surveys > before, "the managers are read again");
+  assert.ok(!card("RimSort").classList.contains("on"), "RimSort is no longer picked");
+  assert.ok(card("RimPy").classList.contains("on"));
+  bring();
+  await flush();
+  const starts = h.calls.filter((c) => c[0] === "StartMigration");
+  assert.equal(starts.at(-1)[1].map((p) => p.id).join(","), "P1");
+});
+
 // review of f760354e: a pack added on the first run ends the guide in place; the page then is
 // plain Import, and esc goes to Start instead of drawing the ended guide again
 test("after a pack ends the first run, the page drops its first-run head and esc goes home", async () => {

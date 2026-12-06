@@ -336,16 +336,45 @@ type Ambiguous struct {
 
 func (e *Ambiguous) Error() string { return fmt.Sprintf("%s matches %d instances", e.Ref, len(e.Mods)) }
 
-// ResolveOne resolves a reference that must name exactly one instance.
+// ResolveOne resolves a reference that must name exactly one instance. A reference that
+// may name several (pkg:, a bare packageId, ws:, L#) prefers the live instances: removed
+// copies (tombstones) count only when nothing live matches, so one live copy is the answer
+// and several live ones are the candidates (13 §2). An ID prefix stays exact.
 func (ix *Index) ResolveOne(ref string) (*store.Mod, error) {
 	ms, err := ix.Resolve(ref)
 	if err != nil {
 		return nil, err
 	}
+	if len(ms) > 1 && multiRef(ref) {
+		if live := liveMods(ms); len(live) > 0 {
+			ms = live
+		}
+	}
 	if len(ms) > 1 {
 		return nil, &Ambiguous{Ref: ref, Mods: ms}
 	}
 	return ms[0], nil
+}
+
+// multiRef reports whether a reference may name several instances by design (pkg:, a bare
+// packageId, ws:, L#), as opposed to an ID prefix.
+func multiRef(ref string) bool {
+	if _, ok := PackageRef(ref); ok {
+		return true
+	}
+	lower := strings.ToLower(strings.TrimSpace(ref))
+	return strings.HasPrefix(lower, "ws:") || strings.HasPrefix(lower, "l#")
+}
+
+// liveMods keeps the instances still on disk (not tombstones).
+func liveMods(ms []*store.Mod) []*store.Mod {
+	var out []*store.Mod
+	for _, m := range ms {
+		if m.Status == identity.Live {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // ResolveLineage maps L#…, or any single-instance reference, to a lineage ID.

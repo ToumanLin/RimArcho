@@ -21,7 +21,7 @@ A pack **builds** a plan into a fixed artifact. Each Mod is locked to its Instan
 | `userdata/` | The pack's own user data directory (created on first launch, §3) |
 | `state.json` | `{"last_played": time, "settings_revision": n}`: the last played time, and the revision whose carried settings were written into `userdata/` (§3 step 4) |
 
-**pack.json** currently uses `format` 3, which adds `id`, `revision` and `settings`. Formats 1 and 2 are still read; higher format versions are rejected. A RimArcho list without settings is still written as format 2, so older RimArcho versions read it.
+**pack.json** currently uses `format` 3, which adds `id`, `revision` and `settings`. Formats 1 and 2 are still read; higher format versions are rejected. A player may edit `pack.json`, `state.json` or an exported list by hand: a UTF-8 byte order mark, or UTF-16 with its mark (Windows PowerShell 5 `Set-Content -Encoding UTF8` and `Out-File`), reads as plain UTF-8 (`app.unmarshalHand`, `TestPackJSONWithBOM`); imported lists of other managers already do (`textenc.UTF8`). A RimArcho list without settings is still written as format 2, so older RimArcho versions read it.
 
 | Field | Meaning |
 | --- | --- |

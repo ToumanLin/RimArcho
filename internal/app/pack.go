@@ -183,7 +183,7 @@ func (a *App) ReadPack(name string) (*Pack, error) {
 		return nil, err
 	}
 	var p Pack
-	if err := json.Unmarshal(b, &p); err != nil {
+	if err := unmarshalHand(b, &p); err != nil {
 		return nil, fmt.Errorf("pack %q: %v", name, err)
 	}
 	if p.Format < 1 || p.Format > PackFormat {
@@ -846,7 +846,7 @@ type packState struct {
 func readPackState(dir string) packState {
 	var s packState
 	if b, err := os.ReadFile(filepath.Join(dir, "state.json")); err == nil {
-		_ = json.Unmarshal(b, &s)
+		_ = unmarshalHand(b, &s)
 	}
 	return s
 }
@@ -878,7 +878,7 @@ func (a *App) Packs() ([]*PackInfo, error) {
 		}
 		if b, err := os.ReadFile(filepath.Join(pi.Dir, "state.json")); err == nil {
 			var s packState
-			if json.Unmarshal(b, &s) == nil {
+			if unmarshalHand(b, &s) == nil {
 				pi.LastPlayed = s.LastPlayed
 			}
 		}
@@ -1414,7 +1414,7 @@ func (a *App) ImportPackWith(file string, o PackImport) (*PackMatch, error) {
 		return nil, err
 	}
 	var p Pack
-	if err := json.Unmarshal(b, &p); err != nil || p.Format == 0 {
+	if err := unmarshalHand(b, &p); err != nil || p.Format == 0 {
 		return nil, fmt.Errorf("%s is neither a pack (.archopack) nor a RimArcho list (.archolist.json)", file)
 	}
 	if p.Format < 1 || p.Format > PackFormat {

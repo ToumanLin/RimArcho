@@ -385,16 +385,29 @@ type MigrationOutcome struct {
 	Count   PartCount      // the part's own count
 	Plan    *store.Plan    // a list file's new list
 	Missing int            // its Mods not installed
+	// Had is the list a list file became before, when it came again without a mode: a
+	// repeat makes no second list (07 §6.5).
+	Had *store.Plan
 }
 
 // MigratePart brings one part over and records the import. A list file becomes a new list
 // (Mode "" or "copy"); "update" is the window's (it replaces a list's content in the
-// editor's way).
+// editor's way). A list file imported before whose list is still there comes again only
+// with "copy" (or "update"): without a mode the repeat is deduplicated, Had names that list
+// and nothing is made or recorded.
 func (a *App) MigratePart(p MigrationPick, tags ManagerTagNames) (*MigrationOutcome, error) {
 	out := &MigrationOutcome{}
 	var plan int64
 	switch {
 	case p.Source == "list":
+		if p.Mode == "" {
+			if id := a.ImportedPlan(p.Path); id != 0 {
+				if pl, err := a.Store.PlanByID(id); err == nil && pl != nil {
+					out.Had = pl
+					return out, nil
+				}
+			}
+		}
 		il, err := readListFile(p.Path)
 		if err != nil {
 			return nil, err
