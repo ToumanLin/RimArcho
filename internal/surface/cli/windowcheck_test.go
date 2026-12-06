@@ -43,6 +43,13 @@ func TestGUIPreflight(t *testing.T) {
 	if err == nil || !strings.Contains(windowFailureText(err), "Wine or Proton") || !strings.Contains(windowFailureText(err), "wine archo.exe") {
 		t.Fatalf("under Wine: %v", err)
 	}
+	// In the install's language (runGUI sets it first).
+	view.SetLang("zh")
+	stubMachine(t, false, false, true, false)
+	if text := windowFailureText(guiPreflight()); strings.Contains(text, "which is not installed") || !strings.Contains(text, "WebView2") {
+		t.Fatalf("zh: %q", text)
+	}
+	view.SetLang("en")
 	if got := windowFailureText(errors.New("boom")); got != "RimArcho could not open its window:\nboom" {
 		t.Fatalf("other failure: %q", got)
 	}

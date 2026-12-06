@@ -35,6 +35,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 - `archo folder move <folder> <place>` reads a folder that exists as Settings › folders “move to…” does: an empty one becomes the folder, any other gets it inside under its name, the folder already holding it moves nothing, and the data directory takes the save backups back to `backups\saves` (they said “occupied” or “source is a link or old and new directories overlap”). A move into a folder inside it, or of a folder that is a link, now says so in words.
 - **Deleting RimArcho's Archo Monitor folder no longer looks like a lost drive.** With `%LOCALAPPDATA%\RimArcho\monitor` deleted, every start opened “directories need relocating … Archo Monitor folder” and blocked the window, and `archo monitor install` said “up to date” for the missing folder. RimArcho now makes the folder again and puts Archo Monitor back; with a Workshop copy as new as the bundled one, the lists use the Workshop copy instead of keeping the deleted one.
 - Settings › ignored warnings sets the Mods' names apart in an ignored warning that Can it run still reports ("<Mod> should load after <Mod> but is at 9, before 10"), as it already did for rules.
+- The message box RimArcho.exe shows when the WebView2 runtime is missing is in your interface language, not always English. In `archo.exe` with no game added, the hint on how to add one wraps instead of being cut at the window's edge.
 
 ## 1.1.9 — 2026-12-04
 
