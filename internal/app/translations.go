@@ -117,7 +117,12 @@ func (ix *Index) rawTranslations(lang TransLang, steamName func(string) string) 
 	ix.trans.mu.Lock()
 	defer ix.trans.mu.Unlock()
 	if t := ix.trans.m[lang.Key]; t != nil {
-		t.Lang = lang
+		if t.Lang != lang { // a cached value is shared and read unlocked: replace it, never write to it
+			c := *t
+			c.Lang = lang
+			t = &c
+			ix.trans.m[lang.Key] = t
+		}
 		return t
 	}
 	t := ix.loadTranslations(lang, steamName)

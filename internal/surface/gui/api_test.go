@@ -272,13 +272,20 @@ func TestScanEvent(t *testing.T) {
 	if api.Scan() {
 		t.Fatal("a second scan started")
 	}
-	select {
-	case ev := <-events:
-		if !strings.HasPrefix(ev, "scan ") || !strings.Contains(ev, `"ok":false`) {
-			t.Fatalf("event %s", ev)
+	deadline := time.After(10 * time.Second)
+	for done := false; !done; {
+		select {
+		case ev := <-events:
+			if !strings.HasPrefix(ev, "scan ") {
+				continue // other events (tasks, …) may come first on a busy machine
+			}
+			if !strings.Contains(ev, `"ok":false`) {
+				t.Fatalf("event %s", ev)
+			}
+			done = true
+		case <-deadline:
+			t.Fatal("no scan event")
 		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("no scan event")
 	}
 	_ = e
 }
