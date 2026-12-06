@@ -163,7 +163,14 @@ func TestEnvReattachPreviewNamesForgottenInventory(t *testing.T) {
 	if err != nil || len(lines) != 2 || !strings.Contains(lines[1], "no other Game Config uses "+e.Game) || !strings.Contains(lines[1], "Mod inventory records") {
 		t.Fatalf("last reattach: %v %v", lines, err)
 	}
-	if out := e.MustRun("env", "set", "main", "--game", otherGame); !strings.Contains(out, "no other Game Config uses") {
+	// records go: env set says so and changes nothing without --yes (03 §6.2)
+	if out := e.MustRun("env", "set", "main", "--game", otherGame); !strings.Contains(out, "dry run") || !strings.Contains(out, "no other Game Config uses") {
+		t.Fatalf("env set dry run: %s", out)
+	}
+	if main, _ := e.App.Store.EnvByName("main"); main.GameRoot == otherGame {
+		t.Fatal("the dry run moved main")
+	}
+	if out := e.MustRun("env", "set", "main", "--game", otherGame, "--yes"); !strings.Contains(out, "no other Game Config uses") {
 		t.Fatalf("env set output: %s", out)
 	}
 }

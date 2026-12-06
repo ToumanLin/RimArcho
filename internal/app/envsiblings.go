@@ -313,49 +313,84 @@ func (a *App) LegacyInstallationAliases() []string {
 	return out
 }
 
-// EnvGameChangePreview distinguishes relocating siblings from reattaching one environment,
-// and says when reattaching forgets the inventory of an installation left without one.
-func (a *App) EnvGameChangePreview(name, path string) ([]string, error) {
-	e, err := a.Store.EnvByName(name)
-	if err != nil {
-		return nil, err
-	}
-	if e == nil {
-		return nil, fmt.Errorf("no Game Config named %q", name)
-	}
+// GameChange is what pointing one Game Config at another game folder does (03 §6.2).
+type GameChange struct {
+	Lines []string // what changes beyond this Game Config's own folder, for the confirmation
+	// Confirm: other Game Configs move with it, or an installation's records are removed;
+	// `env set` without --yes is then a dry run.
+	Confirm bool
+	reattach *env.Environment // the installation e joins (another Game Config on the folder)
+	split    bool             // e leaves its siblings for an installation of its own
+}
+
+// gameChange says what pointing e at path does: join the installation already on path
+// (reattach); leave its siblings for an installation of its own when path is no
+// installation's and e's old folder is still a game (split); otherwise the installation
+// moved, and every Game Config on it follows.
+func (a *App) gameChange(e *env.Environment, path string) (GameChange, error) {
+	var c GameChange
 	if canonicalRoot(path) == canonicalRoot(e.GameRoot) {
-		return nil, nil // nothing changes
+		return c, nil // nothing changes
 	}
 	other, err := a.envOfGame(path)
 	if err != nil {
-		return nil, err
+		return c, err
 	}
 	es, err := a.Store.Envs()
 	if err != nil {
-		return nil, err
+		return c, err
 	}
-	if other != nil && other.GameID != e.GameID {
-		lines := []string{"only Game Config " + e.Name + " changes game folder; other Game Configs stay"}
-		for _, o := range es {
-			if o.GameID == e.GameID && o.ID != e.ID {
-				return lines, nil
-			}
+	var siblings []string
+	for _, o := range es {
+		if o.GameID == e.GameID && o.ID != e.ID {
+			siblings = append(siblings, o.Name)
+		}
+	}
+	only := "only Game Config " + e.Name + " changes game folder; other Game Configs stay"
+	switch {
+	case other != nil && other.GameID != e.GameID:
+		c.reattach = other
+		c.Lines = []string{only}
+		if len(siblings) > 0 {
+			return c, nil
 		}
 		// Store.MoveRecords forgets an installation no environment uses any more.
 		var mods int
 		if err := a.Store.DB.QueryRow(`SELECT count(*) FROM instance WHERE game_id=? AND status='live'`, e.GameID).Scan(&mods); err != nil {
-			return nil, err
+			return c, err
 		}
-		return append(lines, fmt.Sprintf("no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted", e.GameRoot, mods)), nil
+		c.Lines = append(c.Lines, fmt.Sprintf("no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted", e.GameRoot, mods))
+		c.Confirm = true
+	case len(siblings) > 0 && env.LooksLikeGameRoot(e.GameRoot):
+		// The siblings' game is still there: path is another game, not where it moved.
+		c.split = true
+		c.Lines = []string{only}
+	case len(siblings) > 0:
+		c.Lines = []string{fmt.Sprintf("%d other Game Configs use this folder and will change too: %s", len(siblings), strings.Join(siblings, ", "))}
+		c.Confirm = true
 	}
-	var names []string
-	for _, o := range es {
-		if o.GameID == e.GameID && o.ID != e.ID {
-			names = append(names, o.Name)
-		}
+	return c, nil
+}
+
+// EnvGameChangePlan is gameChange for the Game Config named name, read before the change.
+func (a *App) EnvGameChangePlan(name, path string) (GameChange, error) {
+	e, err := a.Store.EnvByName(name)
+	if err != nil {
+		return GameChange{}, err
 	}
-	if len(names) == 0 {
-		return nil, nil
+	if e == nil {
+		return GameChange{}, fmt.Errorf("no Game Config named %q", name)
 	}
-	return []string{fmt.Sprintf("%d other Game Configs use this folder and will change too: %s", len(names), strings.Join(names, ", "))}, nil
+	if path, err = absPath(path); err != nil {
+		return GameChange{}, err
+	}
+	return a.gameChange(e, path)
+}
+
+// EnvGameChangePreview is EnvGameChangePlan's lines: relocating siblings, reattaching one
+// environment (and forgetting the inventory of an installation left without one), or
+// giving it a game of its own.
+func (a *App) EnvGameChangePreview(name, path string) ([]string, error) {
+	c, err := a.EnvGameChangePlan(name, path)
+	return c.Lines, err
 }

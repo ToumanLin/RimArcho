@@ -53,6 +53,8 @@ export async function go(id, entry = null) {
   if (id === "guide:preview") { id = "guide"; guideFrom = "preview"; }
   // "guide:copy": Add Game Config on its "copy a game folder" way (03 §3.5)
   if (id === "guide:copy") { id = "guide"; S.guideWay = 2; }
+  // "guide:game:<folder>": Add Game Config with that game picked (a "not added yet" row)
+  if (id.startsWith("guide:game:")) { S.guideGame = id.slice(11); id = "guide"; }
   // "save:<ref>": Saves with that save selected
   let save = "";
   if (id.startsWith("save:")) { save = id.slice(5); id = "saves"; }

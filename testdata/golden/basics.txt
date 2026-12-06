@@ -6,7 +6,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     env add <name>                            add a Game Config with separate saves and settings
     env set <name>                            change a Game Config's game folder, saves or launch (re-binds a moved game)
     env use <name>                            select the current Game Config
-    env rebind <src:label> yes|no             answer a pending source re-binding
+    env rebind <src:label> yes|no             answer a pending source re-binding (--env names the Game Config whose game folder it is)
     env remove <name>                         forget a Game Config (RimArcho data only; no game files)
     scan                                      scan sources and reconcile identities
     status                                    overview of the current Game Config
