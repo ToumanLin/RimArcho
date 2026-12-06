@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -128,5 +129,96 @@ func TestFailedLinkStepRollsBack(t *testing.T) {
 	}
 	if fi, err := os.Lstat(occupied); err != nil || !fi.IsDir() {
 		t.Fatal("the folder in the way changed")
+	}
+}
+
+// Finishing a lifecycle reattaches every link whose target is there; one whose target is
+// gone stays pending alone. The first such link stopped the rest, and every link after it
+// stayed detached with its operation open (GitHub #56).
+func TestFinishReattachesPastAMissingTarget(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	a, err := Open(filepath.Join(root, "data"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer a.Close()
+	a.LockBase = filepath.Join(root, "local")
+	a.GameProbe = func(string) *GameRun { return nil }
+	game := filepath.Join(root, "game")
+	mods := filepath.Join(game, "Mods")
+	if err := a.Store.InsertEnv(&env.Environment{ID: "g", Name: "g", GameRoot: game}); err != nil {
+		t.Fatal(err)
+	}
+	content := filepath.Join(root, "content")
+	names := []string{"a", "b", "c"}
+	var rows []store.ManagedLink
+	for _, n := range names {
+		dir := filepath.Join(content, n)
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(mods, 0755); err != nil {
+			t.Fatal(err)
+		}
+		path := filepath.Join(mods, "_Archo_env_"+n)
+		if err := source.CreateLink(path, dir); err != nil {
+			t.Fatal(err)
+		}
+		info, err := source.ReadLink(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		rows = append(rows, store.ManagedLink{Operation: "made", Mods: realOrAbs(mods), Name: filepath.Base(path), Kind: info.Kind, Instance: n, NextPath: filepath.Join(realOrAbs(mods), filepath.Base(path)), NextTarget: dir})
+	}
+	if err := a.Store.RecordLinkIntent(rows); err != nil {
+		t.Fatal(err)
+	}
+	if err := a.Store.LinkPhase("made", "complete"); err != nil {
+		t.Fatal(err)
+	}
+	var parts []*LinkLifecyclePlan
+	for _, n := range names {
+		dir := filepath.Join(content, n)
+		part, err := a.PlanIncomingLinks(dir, dir)
+		if err != nil || len(part.Links) != 1 {
+			t.Fatalf("%s: %+v %v", n, part, err)
+		}
+		parts = append(parts, part)
+	}
+	p := joinLinkPlans(parts)
+	if err := a.beginLinkLifecycle(p); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.RemoveAll(filepath.Join(content, "a")); err != nil { // sorts first
+		t.Fatal(err)
+	}
+	if err := a.finishLinkLifecycle(p); err == nil || !strings.Contains(err.Error(), "_Archo_env_a") {
+		t.Fatalf("want the missing one named: %v", err)
+	}
+	for _, n := range []string{"b", "c"} {
+		if !source.IsLink(filepath.Join(mods, "_Archo_env_"+n)) {
+			t.Fatalf("%s not reattached", n)
+		}
+	}
+	ledger, err := a.Store.ManagedLinks()
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := 0
+	for _, r := range ledger {
+		if !store.LinkFinished(r.Phase) {
+			open++
+			if r.Name != "_Archo_env_a" {
+				t.Fatalf("%s left open (%s)", r.Name, r.Phase)
+			}
+		}
+	}
+	if open != 1 {
+		t.Fatalf("open entries: %d", open)
+	}
+	rec, err := a.linkRecoveries(ledger)
+	if err != nil || len(rec) != 1 || rec[0].Action != "complete recovery" {
+		t.Fatalf("the gone one should be closable: %+v %v", rec, err)
 	}
 }

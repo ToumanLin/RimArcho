@@ -71,6 +71,29 @@ func (a *App) probe() func(gameRoot string) *GameRun {
 	}
 }
 
+// stepProbeAge is how old the process table a run of link writes checks may be (09 §3
+// "Game-running checks in a run of link steps").
+const stepProbeAge = 250 * time.Millisecond
+
+// stepProbe is probe for one run of link writes that checks before each step whether the
+// game runs: the table is listed again only when the last listing is older than
+// stepProbeAge. Listing it takes tens of milliseconds (a process snapshot), and a check per
+// link listed it three or four times for each of hundreds of links: a SteamCMD update or a
+// link repair over 300 links spent half a minute on it (GitHub #56).
+func (a *App) stepProbe() func(gameRoot string) *GameRun {
+	if a.GameProbe != nil {
+		return a.GameProbe
+	}
+	var procs []*GameRun
+	var at time.Time
+	return func(gameRoot string) *GameRun {
+		if at.IsZero() || time.Since(at) > stepProbeAge {
+			procs, at = gameProcesses(), time.Now()
+		}
+		return processIn(procs, gameRoot)
+	}
+}
+
 // recentProcs is the process table listed for readProbe, with when.
 var recentProcs struct {
 	sync.Mutex

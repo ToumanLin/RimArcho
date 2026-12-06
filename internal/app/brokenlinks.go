@@ -81,7 +81,8 @@ func (a *App) clearBrokenLinks(ix *Index, dryRun bool, parent func() *oplog.Hand
 	if len(take) == 0 {
 		return out, nil
 	}
-	act := !dryRun && out.Recovery == nil && a.probe()(ix.Env.GameRoot) == nil
+	probe := a.stepProbe()
+	act := !dryRun && out.Recovery == nil && probe(ix.Env.GameRoot) == nil
 	if act {
 		unlock, err := lockGameLinks(realOrAbs(mods))
 		if err != nil {
@@ -107,7 +108,7 @@ func (a *App) clearBrokenLinks(ix *Index, dryRun bool, parent func() *oplog.Hand
 		if parent != nil {
 			h = parent()
 		}
-		if err := a.takeOutLink(ix, l, h); err != nil {
+		if err := a.takeOutLink(ix, l, h, probe); err != nil {
 			return nil, fmt.Errorf("taking the broken link %s out of Mods/ (the game would not start with it): %w", l.Path, err)
 		}
 		out.Out = append(out.Out, l)
@@ -181,7 +182,7 @@ func playerBrokenLinks(mods string) []*GameLink {
 
 // takeOutLink removes broken link l when RimArcho proves it its own (through the ledger, as
 // a repair does), and otherwise moves it beside Mods/ (MovedLinksDir); one log row either way.
-func (a *App) takeOutLink(ix *Index, l *GameLink, h *oplog.Handle) error {
+func (a *App) takeOutLink(ix *Index, l *GameLink, h *oplog.Handle, probe func(string) *GameRun) error {
 	if l.snapshot == nil {
 		return fmt.Errorf("the link was not read")
 	}
@@ -190,7 +191,7 @@ func (a *App) takeOutLink(ix *Index, l *GameLink, h *oplog.Handle) error {
 	}
 	if l.Owned || a.droppedPackLink(l) {
 		plan := &LinkRepairPlan{}
-		if err := a.removeRepairLink(plan, l); err != nil {
+		if err := a.removeRepairLink(plan, l, probe); err != nil {
 			return err
 		}
 		l.Action = "removed"

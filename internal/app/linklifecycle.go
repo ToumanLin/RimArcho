@@ -283,8 +283,9 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 			locked[l.Mods] = true
 		}
 	}
+	probe := a.stepProbe()
 	for _, game := range p.Games {
-		if a.probe()(game) != nil {
+		if probe(game) != nil {
 			p.release()
 			return fmt.Errorf("affected game is running: %s", game)
 		}
@@ -296,8 +297,15 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 		parts = []*LinkLifecyclePlan{p}
 	}
 	observed := map[string]*source.LinkInfo{}
+	// One read of the games' Mods/ folders serves every part (a SteamCMD update has one per
+	// Mod): reading them again for each part made an update of many Mods slow.
+	check, err := a.readIncomingLinks()
+	if err != nil {
+		p.release()
+		return err
+	}
 	for _, part := range parts {
-		fresh, err := a.PlanIncomingLinks(part.From, part.To)
+		fresh, err := a.planIncomingLinks(part.From, part.To, check)
 		if err != nil {
 			p.release()
 			return err
@@ -323,7 +331,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 		}
 	}
 	for _, l := range p.Links {
-		if a.probe()(l.Game) != nil {
+		if probe(l.Game) != nil {
 			p.release()
 			return fmt.Errorf("affected game is running: %s", l.Game)
 		}
@@ -351,7 +359,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 	}
 	for _, l := range p.Links {
 		if l.snapshot != nil {
-			if a.probe()(l.Game) != nil {
+			if probe(l.Game) != nil {
 				return a.abortLinkLifecycle(p, fmt.Errorf("affected game is running: %s", l.Game))
 			}
 			if err := source.RemoveLinkChecked(l.snapshot); err != nil {
@@ -374,6 +382,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 func (a *App) abortLinkLifecycle(p *LinkLifecyclePlan, cause error) error {
 	defer p.release()
 	partly := errors.As(cause, new(*partlyRemovedError))
+	probe := a.stepProbe()
 	for _, l := range p.Links {
 		if !l.detached {
 			if l.snapshot == nil && l.From != "" && missingTarget(l.From) {
@@ -387,7 +396,7 @@ func (a *App) abortLinkLifecycle(p *LinkLifecyclePlan, cause error) error {
 			continue
 		}
 		state, _ := source.ProbeTarget(l.Target)
-		if state != source.TargetPresent || a.probe()(l.Game) != nil {
+		if state != source.TargetPresent || probe(l.Game) != nil {
 			cause = errors.Join(cause, fmt.Errorf("link recovery remains pending: %s", filepath.Join(l.Mods, l.Name)))
 			continue
 		}
@@ -400,29 +409,56 @@ func (a *App) abortLinkLifecycle(p *LinkLifecyclePlan, cause error) error {
 	return cause
 }
 
+// finishLinkLifecycle reattaches the links. A link that cannot be reattached (its target is
+// not there, the path is taken) stays pending for recovery and the others are reattached
+// anyway: one stopped the rest, and every link after it stayed detached (GitHub #56). A
+// running game still stops it, leaving the rest pending.
 func (a *App) finishLinkLifecycle(p *LinkLifecyclePlan) error {
 	defer p.release()
 	if err := a.Store.LinkPhase(p.operation, "records-updated"); err != nil {
 		return err
 	}
-	for _, l := range p.Links {
+	probe := a.stepProbe()
+	var pending []error
+	left := map[*LinkTransition]bool{}
+	for i, l := range p.Links {
 		if l.NextTarget == "" {
 			continue
 		}
 		game := filepath.Dir(filepath.Dir(l.NextPath))
-		if a.probe()(game) != nil {
-			return fmt.Errorf("affected game is running: %s", game)
+		if probe(game) != nil {
+			a.modsCopies = nil
+			return a.finishSome(p, append(pending, fmt.Errorf("affected game is running: %s", game)), left, p.Links[i:])
 		}
-		state, reason := source.ProbeTarget(l.NextTarget)
-		if state != source.TargetPresent {
-			return fmt.Errorf("cannot reattach %s: %s", l.NextPath, reason)
+		if state, reason := source.ProbeTarget(l.NextTarget); state != source.TargetPresent {
+			pending, left[l] = append(pending, fmt.Errorf("cannot reattach %s: %s", l.NextPath, reason)), true
+			continue
 		}
 		if err := CreateLink(l.NextPath, l.NextTarget); err != nil {
-			return err
+			pending, left[l] = append(pending, err), true
 		}
 	}
 	a.modsCopies = nil
-	return a.Store.LinkPhase(p.operation, "complete")
+	if len(pending) == 0 {
+		return a.Store.LinkPhase(p.operation, "complete")
+	}
+	return a.finishSome(p, pending, left, nil)
+}
+
+// finishSome closes the entries of p that were reattached, or needed none, and leaves those
+// in left and rest pending (records-updated) for recovery; it returns the reasons.
+func (a *App) finishSome(p *LinkLifecyclePlan, pending []error, left map[*LinkTransition]bool, rest []*LinkTransition) error {
+	for _, l := range rest {
+		if l.NextTarget != "" {
+			left[l] = true
+		}
+	}
+	for _, l := range p.Links {
+		if !left[l] {
+			pending = append(pending, a.Store.LinkEntryPhase(p.operation, l.Mods, l.Name, "complete"))
+		}
+	}
+	return errors.Join(pending...)
 }
 
 // withIncomingLinks brackets a target replacement/removal; update must include any
