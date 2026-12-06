@@ -660,5 +660,10 @@
   "pack %s: the game would not load its copy of %s": "パック %s：ゲームはその %s を読み込みません",
   "pack %s: Mods/ holds another version of %s": "パック %s：Mods/ に別バージョンの %s があります",
   "pack %s: %s": "パック %s：%s",
-  "restored %d": "%d 件を戻しました"
+  "restored %d": "%d 件を戻しました",
+  "Last run: the game used %s as the main menu appeared and %s in play (Archo Monitor).": "前回の実行：ゲームはメインメニューが表示された時点で %s、プレイ中に %s を使用しました（Archo Monitor）。",
+  "Last run: the game used %s as the main menu appeared (Archo Monitor).": "前回の実行：ゲームはメインメニューが表示された時点で %s を使用しました（Archo Monitor）。",
+  "The game is running and holds part of this RAM now: RAM is compared once it exits.": "ゲームが実行中で RAM の一部を使っています。RAM の比較はゲームの終了後に行います。",
+  "RAM is compared once the game exits": "RAM はゲーム終了後に比較します",
+  "moved beside Mods/ at the next start": "次回の起動時に Mods/ の隣へ移動"
 }

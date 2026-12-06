@@ -211,7 +211,23 @@ func (a *App) CachedMemoryAssessment(st *LoadoutState) MemoryAssessment {
 	c := AssessMemory(a.MemorySnapshot(), &saved.Cost)
 	c.Stale = time.Since(saved.At) > time.Hour
 	c.LastRun = a.lastRunMemory(st)
+	if c.RAMSeverity != "unknown" && a.gameRunsNow() {
+		c.RAMSeverity = RAMWhileRunning
+	}
 	return c
+}
+
+// RAMWhileRunning is RAMSeverity while a game runs on this computer (16 §2.4): the free
+// memory then leaves out what that game holds, so it is no measure of the next launch and
+// RAM is not compared until the game exits (VM 2026-12-06: a running 4-Mod game made its
+// own list "cannot start"). VRAM is compared with the card's capacity, as always.
+const RAMWhileRunning = "running"
+
+// gameRunsNow reports whether a game of any registered environment runs, from a process
+// table listed in the last second (readProbe): the memory item is drawn on every read.
+func (a *App) gameRunsNow() bool {
+	g, err := a.runningGame(a.readProbe())
+	return err == nil && g != nil
 }
 
 // MemoryFingerprint changes with the environment, list, scan or calibrated model.

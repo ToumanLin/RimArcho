@@ -963,7 +963,8 @@ function updatesBlock(rail) {
 }
 
 // memoryBlock: RAM and VRAM as the rail's bars (16 §7 principle 9); what else the estimate
-// says shows only when memory is tight. A shortage the system cannot cover is an item.
+// says shows only when memory is tight, and otherwise only its note (the last run, a
+// running game). A shortage the system cannot cover is an item.
 function memoryBlock(d) {
   const it = (d.items || []).find((x) => x.kind === "memory.capacity");
   if (!it || !it.bars?.length) return null;
@@ -977,6 +978,9 @@ function memoryBlock(d) {
     const w = el("div", "why x need-mem-why");
     w.append(sevMark(it.status >= 4 ? "err" : "warn"), el("span", "t", it.barsWhy)); // 4 = StatusErr, 2 = StatusWarn (view/columns.go)
     body.append(w);
+  } else if (it.barsNote) {
+    // fits: the last run's figures, or that RAM waits for the running game, muted
+    body.append(el("div", "why x need-mem-note", it.barsNote));
   }
   const a = (it.actions || [])[0];
   if (a) body.append(button(a.label, "", () => runAction(it, a, true), "go x", actionWrite(a)));

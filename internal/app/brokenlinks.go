@@ -174,7 +174,7 @@ func playerBrokenLinks(mods string) []*GameLink {
 			continue
 		}
 		out = append(out, &GameLink{Game: filepath.Dir(real), Mods: real, Path: path, Target: info.RawTarget, Kind: info.Kind,
-			State: info.State, Code: CodeLinkDangling, Reason: info.Reason, Evidence: "no RimArcho prefix; the player's own", snapshot: info})
+			State: info.State, Code: CodeLinkDangling, Reason: info.Reason, Evidence: "no RimArcho prefix; the player's own", Action: "keep", Player: true, snapshot: info})
 	}
 	return out
 }

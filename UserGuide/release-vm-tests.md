@@ -39,7 +39,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | --- | --- | --- |
 | S1 Upgrades and Game Configs | [V2](release-vm-tests/v2-two-games.md#s1-upgrades-and-game-configs) | 8 / 1 |
 | S2 Saves | [V1](release-vm-tests/v1-real-home.md#s2-saves) | 4 / 0 |
-| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 16 / 0 |
+| S3 Can it run, Mod checks and the game log | [V1](release-vm-tests/v1-real-home.md#s3-can-it-run-mod-checks-and-the-game-log) | 17 / 0 |
 | S4 Agent tools and test runs | [V2](release-vm-tests/v2-two-games.md#s4-agent-tools-and-test-runs) | 3 / 1 |
 | S5 Failure injection | done, see the [1.0.9 round](../docs/research/2026-11-10_release-1.0.9-vm-round.md) | — |
 | S6 Window on the big library | [V3](release-vm-tests/v3-fresh-home.md#s6-window-on-the-big-library) | 33 / 0 |
@@ -47,7 +47,7 @@ Each row starts with its session; a session is one VM setup, run as a block with
 | S8 Updates, records and automatic checks | [V2](release-vm-tests/v2-two-games.md#s8-updates-records-and-automatic-checks) | 9 / 2 |
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) | 2 / 0 |
 | S10 Mod settings, Archo Monitor and looks in the game | [V1](release-vm-tests/v1-real-home.md#s10-mod-settings-archo-monitor-and-looks-in-the-game) | 7 / 0 |
-| S11 1.7, big lists: memory and check speed | [V2](release-vm-tests/v2-two-games.md#s11-17-big-lists-memory-and-check-speed) | 7 / 0 |
+| S11 1.7, big lists: memory and check speed | [V2](release-vm-tests/v2-two-games.md#s11-17-big-lists-memory-and-check-speed) | 8 / 0 |
 | S12 Linux (experimental) | [Linux](release-vm-tests/linux.md#s12-linux-experimental-does-not-block-a-release) | 10 / 0 |
 | S13 Network | [V2](release-vm-tests/v2-two-games.md#s13-network) | 0 / 1 |
 | S14 Linux window (experimental) | [Linux](release-vm-tests/linux.md#s14-linux-window-experimental-does-not-block-a-release) | 3 / 0 |

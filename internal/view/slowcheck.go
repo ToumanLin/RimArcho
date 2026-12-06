@@ -177,7 +177,10 @@ func usMs(us int64) float64 { return float64((us+50)/100) / 10 }
 // process, spawn (starting it), boot (until the check row began, less open: opening the
 // data folder), the row's phases, exit (from the row's end to the child's exit), then what
 // the window or the terminal did after it (clock.After); other is what is left, the
-// rounding and what the row's phases do not name.
+// rounding and what the row's phases do not name. When the named phases add up to more
+// than the wall time (two of them overlap; VM 2026-12-06: 2976 ms against 2903 ms),
+// overlap is the excess, so the phases less overlap still add up to wall_ms. It is a
+// positive number: the relay drops negative ones.
 func checkTimeline(clock *app.CheckClock, r oplog.Row, p app.CheckPhases, rep app.CheckReport, wall time.Duration) feedback.Phases {
 	var out feedback.Phases
 	add := func(name string, ms int64) { out = append(out, feedback.TimingPhase{Name: name, Ms: max(0, ms)}) }
@@ -203,6 +206,8 @@ func checkTimeline(clock *app.CheckClock, r oplog.Row, p app.CheckPhases, rep ap
 	}
 	if rest := wall.Milliseconds() - sum; rest > 0 && (child || r.Ms > 0) {
 		add("other", rest)
+	} else if rest < 0 {
+		add("overlap", -rest)
 	}
 	return out
 }

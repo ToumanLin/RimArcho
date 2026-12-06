@@ -72,6 +72,9 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 	// what the game itself used in the newest run of a list this size (Archo Monitor, 19 §2)
 	if lr := capacity.LastRun; lr != nil && lr.SameCount && lr.Menu != nil {
 		v := render.Size(lr.Menu.InTaskManager()) + " at the main menu"
+		if lr.Menu.After == 0 { // the run left the menu within a minute: not the settled figure the estimate is for
+			v = render.Size(lr.Menu.InTaskManager()) + " as the main menu appeared"
+		}
 		if lr.Play != nil {
 			v += ", " + render.Size(lr.Play.InTaskManager()) + " in play"
 		}

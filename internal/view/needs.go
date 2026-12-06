@@ -190,6 +190,10 @@ type Need struct {
 	// principle 9) and shows BarsWhy, the rest of Why. Text and Why keep every sentence.
 	Bars    []MemoryBar `json:"bars,omitempty"`
 	BarsWhy string      `json:"barsWhy,omitempty"`
+	// BarsNote: what the rail shows, muted, under the bars when memory fits (BarsWhy is
+	// shown only when it is tight, and holds these too): the last run's figures and that
+	// RAM waits for a running game to exit.
+	BarsNote string `json:"barsNote,omitempty"`
 	// Counts: a last-run group's occurrences by kind, drawn in place of Why (V3)
 	Counts *CountBar `json:"counts,omitempty"`
 
