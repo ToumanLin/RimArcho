@@ -1175,6 +1175,7 @@ function needCard(it, ci, i) {
   let main = true;
   for (const a of acts) {
     if (a.kind === "fold") continue;
+    if (a.kind === "report-suspect") continue; // in the flag's menu (16 §2.4), not a button
     if (a.kind === "view" && a.argv?.[0] === "identity" && a.argv?.[1] === "why") {
       // why this question?: a quiet link under the sentence, apart from the three answers
       const b = button(a.label, "", pick(a), "identity-why", actionWrite(a));
@@ -1204,7 +1205,9 @@ function needCard(it, ci, i) {
     foot.append(btns);
     if (it.evidence) foot.append(evidenceMark(it.evidence));
     // the flag: this diagnosis is wrong, or the data behind it is outdated (16 §2.4)
-    if (it.id) foot.append(reportMark({ finding: it.id, mod: it.dataMod || "" }));
+    // and, on a high security item of a Workshop Mod, report it as suspicious (16 §4.5)
+    const sus = acts.find((a) => a.kind === "report-suspect")?.refs?.[0] || "";
+    if (it.id) foot.append(reportMark({ finding: it.id, mod: it.dataMod || "", suspect: sus }));
     row.append(foot);
   }
   row.onclick = () => setCur(ci, i);

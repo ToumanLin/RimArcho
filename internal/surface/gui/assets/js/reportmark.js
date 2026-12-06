@@ -14,15 +14,17 @@ export function startReport(kind, answers) {
 }
 
 // reportMark is the flag. finding: the item's ID (a wrong diagnosis); mod: the Mod's
-// packageId when the item rests on the data (outdated data). With both, a click offers the
-// two; with one, it starts that report at once.
-export function reportMark({ finding = "", mod = "", wrong = true } = {}) {
+// packageId when the item rests on the data (outdated data); suspect: ws:<id> when the Mod
+// can be reported as suspicious (16 §4.5). With more than one, a click opens a small menu of
+// them; with one, it starts that report at once.
+export function reportMark({ finding = "", mod = "", wrong = true, suspect = "" } = {}) {
   const b = el("button", "icon report-mark");
   b.type = "button";
   b.innerHTML = icon.report || "";
   const acts = [];
   if (wrong && finding) acts.push({ label: T("this is wrong"), run: () => startReport("diagnosis", { finding }) });
   if (mod) acts.push({ label: T("the data is outdated"), run: () => startReport("data", finding ? { mod, finding } : { mod }) });
+  if (suspect) acts.push({ label: T("report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
   const name = acts.length > 1 ? T("report it") : acts[0]?.label || "";
   b.title = name;
   b.setAttribute("aria-label", name);
