@@ -8,6 +8,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -218,14 +219,7 @@ type emitted struct {
 
 func TestSpecFindingCatalog(t *testing.T) {
 	t.Parallel()
-	sec, err := Section("05", "4.3")
-	if err != nil {
-		t.Fatal(err)
-	}
-	catalog, catPos := findingCatalog(sec)
-	if len(catalog) < 30 {
-		t.Fatalf("05 §4.3: only %d codes read from the catalog tables", len(catalog))
-	}
+	catalog, catPos := findingCatalog()
 	codes, err := emittedCodes()
 	if err != nil {
 		t.Fatal(err)
@@ -242,33 +236,13 @@ func TestSpecFindingCatalog(t *testing.T) {
 	}
 }
 
-// findingCatalog reads every table of 05 §4.3 whose first column is `code`: code → the
-// severities its Severity cell names.
-func findingCatalog(sec []Line) (map[string]map[string]bool, map[string]string) {
+// findingCatalog reads catalogCodes (catalog_data_test.go): code -> its severities.
+func findingCatalog() (map[string]map[string]bool, map[string]string) {
 	cat, pos := map[string]map[string]bool{}, map[string]string{}
-	for _, tab := range Tables(sec) {
-		if len(tab) < 2 || tab[0].Cells[0] != "`code`" {
-			continue
-		}
-		sevCol := Column(tab[0], "Severity")
-		for _, r := range tab[1:] {
-			sevs := map[string]bool{}
-			if sevCol >= 0 && sevCol < len(r.Cells) {
-				for _, w := range regexp.MustCompile(`[a-z]+`).FindAllString(r.Cells[sevCol], -1) {
-					if w == "error" || w == "warning" || w == "info" {
-						sevs[w] = true
-					}
-				}
-			}
-			// A code may have several rows (the 4.3.1 severity basis splits version.unsupported).
-			for _, c := range Spans(r.Cells[0]) {
-				if cat[c] == nil {
-					cat[c], pos[c] = map[string]bool{}, r.Line.Pos()
-				}
-				for s := range sevs {
-					cat[c][s] = true
-				}
-			}
+	for c, sevs := range catalogCodes {
+		cat[c], pos[c] = map[string]bool{}, "catalogCodes"
+		for _, s := range sevs {
+			cat[c][s] = true
 		}
 	}
 	return cat, pos
@@ -281,19 +255,19 @@ func findingProblems(catalog map[string]map[string]bool, catPos map[string]strin
 		doc, ok := catalog[c]
 		if !ok {
 			if !ex.Has(c) {
-				out = append(out, fmt.Sprintf("05 §4.3: finding code %s is emitted (%s) but missing from the catalog", c, e.pos))
+				out = append(out, fmt.Sprintf("05 §4.3: finding code %s is emitted (%s) but missing from catalogCodes (internal/speccheck/catalog_data_test.go); add it with its severities", c, e.pos))
 			}
 			continue
 		}
 		for _, s := range sortedKeys(e.sev) {
 			if !doc[s] && !ex.Has(c+" "+s) {
-				out = append(out, fmt.Sprintf("05 §4.3: finding code %s is emitted as %s (%s) but its catalog row (%s) says %s", c, s, e.pos, catPos[c], strings.Join(sortedKeys(doc), " / ")))
+				out = append(out, fmt.Sprintf("05 §4.3: finding code %s is emitted as %s (%s) but %s says %s", c, s, e.pos, catPos[c], strings.Join(sortedKeys(doc), " / ")))
 			}
 		}
 	}
 	for _, c := range sortedKeys(catalog) {
 		if _, ok := codes[c]; !ok && !ex.Has(c) {
-			out = append(out, fmt.Sprintf("05 §4.3: finding code %s is in the catalog (%s) but no Finding emits it", c, catPos[c]))
+			out = append(out, fmt.Sprintf("05 §4.3: finding code %s is in %s but no Finding emits it; remove it", c, catPos[c]))
 		}
 	}
 	return out
@@ -549,29 +523,15 @@ var timerExceptions = map[string]string{}
 
 var (
 	rowRefRe   = regexp.MustCompile(`2\.16\.1 ([A-Z]\d\d)\b`)
-	rowIDRe    = regexp.MustCompile(`^([A-Z]\d\d) `)
 	timerRe    = regexp.MustCompile(`\btime\.(NewTicker|Tick|AfterFunc|NewTimer)\(`)
 	notSchedRe = regexp.MustCompile(`//\s*not scheduled:\s*\S`)
 )
 
-type schedRow struct {
-	id   string
-	code []string // "file:func/func" spans
-	line Line
-}
-
 func TestSpecScheduledTable(t *testing.T) {
 	t.Parallel()
-	sec, err := Section("16", "2.16.1")
-	if err != nil {
-		t.Fatal(err)
-	}
-	rows, err := scheduleRows(sec)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(rows) < 40 {
-		t.Fatalf("16 §2.16.1: only %d rows read", len(rows))
+	rows := scheduledBehavior
+	for _, p := range scheduleIDProblems(rows, retiredScheduleIDs) {
+		t.Error(p)
 	}
 	docs, err := Docs()
 	if err != nil {
@@ -580,7 +540,11 @@ func TestSpecScheduledTable(t *testing.T) {
 	for _, p := range scheduleCodeProblems(rows, readSource) {
 		t.Error(p)
 	}
-	for _, p := range scheduleRefProblems(rows, docs) {
+	src, err := sourceLines()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range scheduleRefProblems(rows, append(docs, src...)) {
 		t.Error(p)
 	}
 	ex := NewExceptions("timerExceptions (internal/speccheck/speccheck_test.go)", timerExceptions)
@@ -612,22 +576,48 @@ func TestSpecScheduledTable(t *testing.T) {
 	}
 }
 
-func scheduleRows(sec []Line) ([]schedRow, error) {
-	var out []schedRow
-	for _, tab := range Tables(sec) {
-		col := Column(tab[0], "Code (file:function)")
-		if col < 0 {
-			continue
+// scheduleIDProblems: IDs are unique and never a retired one.
+func scheduleIDProblems(rows []schedRow, retired []string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, r := range rows {
+		if seen[r.id] {
+			out = append(out, fmt.Sprintf("16 §2.16.1: scheduledBehavior has %s twice", r.id))
 		}
-		for _, r := range tab[1:] {
-			m := rowIDRe.FindStringSubmatch(r.Cells[0])
-			if m == nil || col >= len(r.Cells) {
-				return nil, fmt.Errorf("%s: 16 §2.16.1: row without an ID or code cell", r.Line.Pos())
-			}
-			out = append(out, schedRow{id: m[1], code: Spans(r.Cells[col]), line: r.Line})
+		seen[r.id] = true
+		if slices.Contains(retired, r.id) {
+			out = append(out, fmt.Sprintf("16 §2.16.1: %s is a retired ID (retiredScheduleIDs); give the row a new one", r.id))
 		}
 	}
-	return out, nil
+	return out
+}
+
+// sourceLines returns the Go and JS sources under internal/ as documents, so that row
+// references in code comments ("16 §2.16.1 A17") are checked too. This file is left out: its
+// detection test cites made-up rows.
+func sourceLines() ([]*Doc, error) {
+	var out []*Doc
+	err := filepath.WalkDir(filepath.Join(Root(), "internal"), func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		switch filepath.Ext(p) {
+		case ".go", ".js", ".mjs":
+		default:
+			return nil
+		}
+		r := rel(p)
+		if r == "internal/speccheck/speccheck_test.go" || strings.Contains(r, "/testdata/") && !strings.HasSuffix(r, ".mjs") {
+			return nil
+		}
+		doc, err := Read(r)
+		if err != nil {
+			return err
+		}
+		out = append(out, doc)
+		return nil
+	})
+	return out, err
 }
 
 // schedFile maps a table path (relative to internal/, JS/ for the GUI scripts) to a slash
@@ -651,14 +641,14 @@ func scheduleCodeProblems(rows []schedRow, read func(string) (string, bool)) []s
 	var out []string
 	for _, r := range rows {
 		if len(r.code) == 0 {
-			out = append(out, fmt.Sprintf("%s: 16 §2.16.1 %s: the Code column names no file", r.line.Pos(), r.id))
+			out = append(out, fmt.Sprintf("16 §2.16.1 %s: scheduledBehavior names no file", r.id))
 		}
 		for _, c := range r.code {
 			f, funcs, _ := strings.Cut(c, ":")
 			path := schedFile(f)
 			src, ok := read(path)
 			if !ok {
-				out = append(out, fmt.Sprintf("%s: 16 §2.16.1 %s: file %s does not exist", r.line.Pos(), r.id, path))
+				out = append(out, fmt.Sprintf("16 §2.16.1 %s (scheduledBehavior): file %s does not exist", r.id, path))
 				continue
 			}
 			if funcs == "" {
@@ -666,7 +656,7 @@ func scheduleCodeProblems(rows []schedRow, read func(string) (string, bool)) []s
 			}
 			for _, fn := range strings.Split(funcs, "/") {
 				if !definesFunc(path, src, fn) {
-					out = append(out, fmt.Sprintf("%s: 16 §2.16.1 %s: %s does not define %s", r.line.Pos(), r.id, path, fn))
+					out = append(out, fmt.Sprintf("16 §2.16.1 %s (scheduledBehavior): %s does not define %s", r.id, path, fn))
 				}
 			}
 		}
@@ -688,8 +678,8 @@ func definesFunc(path, src, fn string) bool {
 	return re.MatchString(src)
 }
 
-// scheduleRefProblems checks that every "2.16.1 X00" reference in the specifications names
-// a row of the table.
+// scheduleRefProblems checks that every "2.16.1 X00" reference in the specifications and the
+// sources names a row of scheduledBehavior.
 func scheduleRefProblems(rows []schedRow, docs []*Doc) []string {
 	ids := map[string]bool{}
 	for _, r := range rows {
@@ -700,7 +690,7 @@ func scheduleRefProblems(rows []schedRow, docs []*Doc) []string {
 		for _, l := range d.Lines {
 			for _, m := range rowRefRe.FindAllStringSubmatch(l.Text, -1) {
 				if !ids[m[1]] {
-					out = append(out, fmt.Sprintf("%s: %s refers to 16 §2.16.1 %s, which is not a row of the table", l.Pos(), sectionOf(d, l.N), m[1]))
+					out = append(out, fmt.Sprintf("%s: %s refers to 16 §2.16.1 %s, which is not a row of scheduledBehavior (internal/speccheck/catalog_data_test.go)", l.Pos(), sectionOf(d, l.N), m[1]))
 				}
 			}
 		}
@@ -727,7 +717,7 @@ func timerProblems(path, src string, listed map[string]bool, ex *Exceptions) []s
 		if ex.Has(short + ":" + strings.TrimSpace(l)) {
 			continue
 		}
-		out = append(out, fmt.Sprintf("%s:%d: 16 §2.16.1: a timer in a file the scheduled-behaviour table does not list; add a row for it, or a `// not scheduled: <reason>` comment if it is not scheduled behaviour (a UI throttle, a process poll)", path, i+1))
+		out = append(out, fmt.Sprintf("%s:%d: 16 §2.16.1: a timer in a file the scheduled-behaviour table does not list; add a row for it to scheduledBehavior (internal/speccheck/catalog_data_test.go), or a `// not scheduled: <reason>` comment if it is not scheduled behaviour (a UI throttle, a process poll)", path, i+1))
 	}
 	return out
 }
@@ -779,12 +769,10 @@ func TestSpecDetection(t *testing.T) {
 		}
 	}
 
-	cat, pos := findingCatalog([]Line{
-		{Text: "| `code` | Severity | Detection |"}, {Text: "| --- | --- | --- |"},
-		{Text: "| `a.one` | warning / info | x |"}, {Text: "| `a.two`, `a.three` | info, may become warning | x |"},
-	})
-	if len(cat) != 3 || !cat["a.three"]["warning"] || !cat["a.one"]["info"] || cat["a.one"]["error"] {
-		t.Fatalf("catalog %v", cat)
+	cat := map[string]map[string]bool{"a.one": {"warning": true, "info": true}, "a.two": {"info": true}, "a.three": {"info": true, "warning": true}}
+	pos := map[string]string{"a.one": "catalogCodes", "a.two": "catalogCodes", "a.three": "catalogCodes"}
+	if got := scheduleIDProblems([]schedRow{{id: "A01"}, {id: "A01"}, {id: "T04"}}, []string{"T04"}); len(got) != 2 {
+		t.Errorf("schedule IDs: %v", got)
 	}
 	got := findingProblems(cat, pos, map[string]*emitted{
 		"a.one": {sev: map[string]bool{"error": true}}, "a.two": {sev: map[string]bool{}}, "a.new": {sev: map[string]bool{}},
