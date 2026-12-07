@@ -36,8 +36,6 @@ Automatic sorting, user rules and community data. The rules below are the ones n
 
 - Datasets and default sources: `rules` (RimSort Community-Rules-Database), `steamdb` (RimSort Steam-Workshop-Database), `replacements` (Use This Instead), `noversionwarning` (No Version Warning repository zip); see `app.Datasets`.
 - Completing dependencies from steamDB is not implemented.
-- Only `archo data update`, the settings' "update now" and automatic checks go online; page reads are offline.
 - There is no atomicity across files if the process is killed or power is lost.
 - A download is limited to 512 MB and 10 minutes (`app` data fetch).
-- Sidecars written before check times existed use the download time.
-- Manual and automatic updates share a lock; success advances `community:generation`, and the GUI and TUI drop their analysis caches.
+- After an update the GUI and TUI drop their analysis caches.
