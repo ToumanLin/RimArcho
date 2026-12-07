@@ -1,0 +1,95 @@
+id	verdict	mutation	failing_test	fix
+13§1.1#3	held	mcp runMode config get: steamcmd.account line no longer replaced	mcp.TestAccountBoundaryNoSecretsInMCP	
+13§1.1#4	false	cmds build.go: build: help "guide topic=rebuild" -> "guide" (no guard fails; the scope="active" clause held: source.go hint -> "--active --yes" fails app.TestSourceSearchCoverage)	none	KEEP-SHORT unguarded: test pending
+13§1.1#5	held	cmds MCPHints: MCPCall(...) ok -> ok && false (never rewritten)	cmds.TestMCPHintsInText	
+13§1.1#6	held	cmds MCPHints: " (CLI only)" -> ""	cmds.TestMCPHintsInText	
+13§1.2#1	held	mcp runMode config get: steamcmd.account line no longer replaced (tool set itself is exact in TestToolsAndAnnotations)	mcp.TestAccountBoundaryNoSecretsInMCP	
+13§1.2#T1	held	mcp reg launch_game destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T2	held	mcp reg manage_plans destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T4	held	mcp reg plan_history readOnly true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T5	held	mcp edit_loadout ignore_external argv -> loadout diff	mcp.TestResetQuestionRefusal	
+13§1.2#T6	held	mcp reg unpin_mod readOnly false -> true	mcp.TestToolsAndAnnotations	
+13§1.2#T7	false	cmds workshop vote refusal: drop || origin == oplog.MCP	none	new cmds.TestRule13WorkshopVoteRefusesMCPOrigin
+13§1.2#T8	held	mcp openWorld map: publish_mod dropped	mcp.TestToolsAndAnnotations	
+13§1.2#T9	held	mcp reg manage_packs destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T10	held	mcp reg mute_version_warnings readOnly false -> true	mcp.TestToolsAndAnnotations	
+13§1.2#T12	held	mcp reg resolve_identity destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T13	held	mcp reg manage_library destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T14	held	mcp openWorld map: manage_subscriptions dropped	mcp.TestToolsAndAnnotations	
+13§1.2#T15	held	mcp reg manage_hidden destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T16	held	mcp LinksRepairArgv: confirm passes --dry-run instead of --yes	mcp.TestLinkToolsConfirmationAndAnnotations	
+13§1.2#T18	n/a	no one-line way to add a change tool; TestToolsAndAnnotations rejects any tool outside its exact list	none	
+13§1.2#T19	held	mcp reg maintenance destructive true -> false	mcp.TestToolsAndAnnotations	
+13§1.2#T20	false	cmds autoupdate: automatic checks line drops the pending-version part	none	KEEP-SHORT unguarded: test pending
+13§1.2#T21	false	mcp list_looks: .allOnly() dropped (in core)	none	existing mcp.TestToolGroups
+13§1.2#T22	held	mcp reg preview_uninstall readOnly true -> destructive	mcp.TestToolsAndAnnotations	
+13§1.2#T23	false	mcp get_save: .allOnly() added (out of core)	none	existing mcp.TestToolGroups
+13§1.2#5	held	mcp reg maintenance -> readOnly	mcp.TestToolsAndAnnotations	
+13§1.3#2	unchecked	readsession b.Ops = a.Ops did not compile; time cap	none	
+13§1.3#3	held	app deleteTree: logDelete call removed	archlint.TestArchOpLog	
+13§1.3#T2	held	app deleteTree: logDelete call removed	archlint.TestArchOpLog;app.TestOpLogSubscriptionQuickDelete	
+13§1.3#T3	held	app endSubscribe: failed items not h.Child steps (also Refused -> OK for stopped: fails TestOpLogSubscribeStop)	app.TestOpLogSubscribe;app.TestOpLogSubscribeGitFailed;app.TestOpLogSubscribeStop	
+13§1.3#T5	held	app RemoveSubscriptionsWith refuse: if len(ss) == 0 -> if false (no refused row)	app.TestOpLogSubscriptionQuickDelete	
+13§1.3#T7	held	app WorkshopVote: if dir != "" -> if true (a read also logs)	app.TestWorkshopVoteLog
+13§1.3#T8	false	app creditSwitchDeployments: writeGame -> writeGameOnce (credit handoff writes no modsconfig row)	none	new app.TestRule13CreditHandoffWritesModsConfigRow
+13§1.3#T10	false	app TrashSaves: Op oplog.SaveTrash -> oplog.SaveBackup	none	new app.TestRule13SaveBackupAndTrashRows
+13§1.3#T11	false	app logRollback: Op oplog.UpdateRollback -> oplog.UpdateApply	none	new app.TestRule13SelfUpdateRollbackRow
+13§1.3#T13	false	app applyLinksIn: opAdd(h, ...) -> opAdd(nil, ...) (link counts not launch steps)	none	new app.TestRule13LaunchLinksAreSteps
+13§1.3#T14	false	app logLooksChoice: Op oplog.LooksChoice -> oplog.LooksStyle (build-only-when-writes held by TestLooksRebuildLinks)	none	new app.TestRule13LooksApplyWritesChoiceRow
+13§1.3#T15	false	app saveCheckReport: SetMeta(checkReportMeta) skipped (no check:report)	none	existing app.TestCheckWatchEnds
+13§1.3#T17	false	app logPlanSync: Op oplog.PlanSync -> oplog.LooksChoice	none	existing app.TestSyncLargeCollection
+13§1.3#9	held	oplog Handle.End: max(1, ms) -> max(0, ms)	oplog.TestDuration
+13§1.3#11	held	oplog Handle.Child: r.Batch = h.id -> r.Batch = 0	oplog.TestAddBeginRecent;app.TestOpLogLaunch
+13§1.3#12	false	cli Run: default SetOrigin(oplog.CLI) -> SetOrigin(oplog.TUI)	none	new cli.TestRule13CommandProcessOriginIsCLI
+13§1.3#15	false	oplog Prune: cut -MaxAge -> -MaxAge*2	none	new oplog.TestRule13PruneDropsRowsOlderThan90Days
+13§1.3#17	false	oplog Text: "at: " -> "target: ", "back: " -> "undo: "	none	new oplog.TestRule13RowTextLines
+13§2#1	held	cmds logCmd: no TrimPrefix(cluster, "log:")	mcp.TestRefsRoundTrip
+13§2#T3	false	app PackageRef: CutPrefix(ToLower(r), "pkg:") -> CutPrefix(r, "pkg:")	none	new cmds.TestRule13PkgRefIgnoresCase
+13§2#T4	false	app Resolve ws: matches only the first copy	none	new cmds.TestRule13WorkshopRefMatchesEveryCopy
+13§2#T7	false	cmds logCmd: bare E<n> refused	none	new cmds.TestRule13LogClusterBareOrPrefixed
+13§2#T9	held	cmds status: "src:" + label -> "source:" + label	cmds.TestGoldenBasics;cmds.TestGoldenLoadout;cmds.TestGoldenRebind;cmds.TestGoldenLifecycle
+13§2#2	false	app ResolveOne: len(ms) > 1 && multiRef(ref) -> len(ms) > 1 (ID prefixes also prefer live)	none	new app.TestRule13IDPrefixDoesNotPreferLive
+13§2#3	held	app BarePackageID: return letter -> return letter || true	app.TestBarePackageID;app.TestResolveBarePackageID
+13§2#4	held	render ShellSafe: bareRefs(span) -> span (keeps #)	render.TestShellSafe;cmds.TestPrintedCommandsSurviveShells
+13§3.1#R1	held	cmds ops: add a --json flag	cmds.TestSpecJSONCommands
+13§3.1#R3	held	render Doc.String: Repeat("  ", depth) -> Repeat("   ", depth)	cmds.TestGoldenBasics
+13§3.1#R5	false	render DefaultLimit = 30 -> 35	none	new cmds.TestRule13ListShowsAtMost30Items
+13§3.1#R6	held	cmds addProblemDetail: evidence order source,ref -> ref,source	cmds.TestGoldenHarmonyLog
+13§3.1#R7	held	render Doc.String: "next:" -> "then:"	cmds.TestGoldenBasics
+13§3.1#R8	held	render Doc.String: "next:\n" -> ESC[1m + "next:\n"	archlint.TestArchNoANSI
+13§3.2#1	false	cmds problemsCmd: --detail ignored (detail := shown <= 3)	none	new cmds.TestRule13ProblemsDetailExpandsEvidence
+13§3.2#2	held	cmds problemsCmd: --ref passes TrimPrefix(ref, "p:") to show	mcp.TestParentProblemRefParity
+13§3.3#T1	false	cli runOpened: stderr when code == ExitUsage -> code == ExitAmbiguous (ExitUsage 2 -> 4 held by TestGoldenBasics)	none	new cli.TestRule13ExitCodesAndStreams
+13§3.3#1	held	app packageSearch: longest part -> first part	cmds.TestGoldenBasics;app.TestResolveBarePackageID
+13§3.3#2	held	cmds Execute: append " (mcp)" to every MCP error	mcp.TestBarePackageIDTools;mcp.TestCLIParity
+13§3.3#3	held	cmds parse: if takesRef(f.Value) -> if false	cmds.TestMissingRefNamesTheComment
+13§3.3#4	held	cmds refsOrAll: refs+--all case -> case false	cmds.TestMissingRefNamesTheComment
+13§3.3#5	held	mcp edit_loadout restore: drop .flag("all", len(in.Refs) == 0)	mcp.TestRestoreArgv
+13§4.1#T2	false	cli handOver: return c.Start() -> return c.Run()	none	new cli.TestRule13GUIHandOverReturns
+13§4.1#T3	held	mcp ParseGroup: "" / core -> All	mcp.TestParseGroup;cli.TestMCPToolsFlag
+13§4.1#T5	held	app envNamed: len(match) == 1 -> >= 1	mcp.TestEnvByGameVersion
+13§4.1#T6	false	app planFor: PlanName branch also calls SetCurrentPlan	none	new cli.TestRule13OpenPlanLeavesCurrentPlan
+13§4.2#C45	false	cmds workshop vote refusal: drop || origin == oplog.MCP	none	new cmds.TestRule13WorkshopVoteRefusesMCPOrigin
+13§4.2#C58	held	cmds Find: drop || featureOff(c.Name)	view.TestSpecAgentOffBuild
+13§4.2#C59	false	cmds guideCmd: unknown topic UsageError -> fmt.Errorf (exit 1)	none	new cmds.TestRule13GuideUnknownTopicIsUsageError
+13§4.2#S2	false	cmds freeKeys lock.dir: !filepath.IsAbs(v) -> false	none	new cmds.TestRule13FolderKeysAbsoluteAndOnlyPoint
+13§4.2#S3	false	cmds agentOrigin: drop the IsShell && origin agent/mcp clause	none	new cmds.TestRule13ConsentRefusedToAgentOriginShell
+13§4.2#S4	held	cmds Setting: case c.stored: -> case c.stored, c.value: (also unguarded app UsagePingChosen "on" without version, new test)	cmds.TestAlwaysSendNeedsItsVersion;cmds.TestRestoredAlwaysSendAsks;app.TestRule13UsagePingYesNeedsItsVersion
+13§4.3#1	held	cmds planRemove: if !a.Bool("yes") -> if false	cmds.TestGoldenPlans
+13§4.3#3	false	app checkGameWritable: else if c != nil -> c != nil && !dryRun (conflict removal fails app.TestV7ConflictOnEditedWriter)	none	new app.TestRule13OutsideConflictRefusesDryRuns
+13§4.4#2	false	cmds absolutePublishFiles: if !mcp -> if true	none	new mcp.TestRule13PublishModNeedsAbsolutePaths
+13§4.4#3	held	cmds confirmed: drop && !a.Bool("dry-run")	cmds.TestPublishTokenMismatch
+13§4.4#4	held	app PublishMod: drop defer os.RemoveAll(dir)	cmds.TestPublishFirstThenUpdate
+13§4.4#6	false	workshoppublish target: m.ID == RetiredItem -> m.FileID == RetiredItem (Monitor check held by TestPublishRefusesTheseMods)	none	new workshoppublish.TestRule13RetiredItemRefusedByItemFlag
+13§4.4#7	held	app firstDefaults: VisibilityPrivate -> 0 (8,000-byte limit held by cmds.TestPublishRefusesTheseMods)	cmds.TestPublishFirstThenUpdate;cmds.TestPublishRefusesTheseMods
+13§4.4#9	held	workshoppublish walk: if !e.Type().IsRegular() -> if false	workshoppublish.TestReadModLinks
+13§4.4#13	held	cmds registry: if c.Moved != "" && ... -> if false && ... (PublishOffline -> false fails TestPublishFolderAndReference)	cmds.TestPublishOldCommandLines;cmds.TestPublishFolderAndReference
+13§4.5#2	false	cmds monitorPublishOptions: ValidateVersion error ignored with --dry-run	none	new cmds.TestRule13MonitorPublishPrereleaseRefusedInDryRun
+13§4.5#5	false	cmds monitorPublishCmd: if r.Preview == "" -> if true	none	new cmds.TestRule13MonitorPublishPreviewFlagWins
+13§4.5#6	false	cmds monitorPublishCmd: new-item next line if a.Bool("new-item") -> if false	none	new cmds.TestRule13MonitorPublishNewItemNamesUpdateChannel
+13§5#5	held	mcp ArgvFor: also accept copy_local as pin_mod	mcp.TestRemovedAliases
+13§6#I2	held	cmds logCmd: drop TrimPrefix "log:" on --cluster	mcp.TestRefsRoundTrip
+13§6#I3	held	cmds ambiguousDoc: list amb.Mods[:1]	mcp.TestAmbiguousPackage
+13§6#I8	false	app checkGameWritable: else if c != nil -> c != nil && !dryRun	none	new app.TestRule13OutsideConflictRefusesDryRuns
+13§6#I9	held	cmds save doc: if r.Running != nil -> if false	mcp.TestLaunchGameRefusesWhileRunning
+13§6#I10	held	app RemovePlan: len(ps) <= 1 -> < 1	mcp.TestManagePlans
