@@ -19,7 +19,8 @@ import (
 func TestRule164FrontendGuards(t *testing.T) {
 	t.Parallel()
 	rule164W2Node(t, "testdata/rule16_4w2.mjs", "testdata/rule16_7w2.mjs", "testdata/rule16_4w3a.mjs",
-		"testdata/rule16_4w3b.mjs", "testdata/rule16_4w3c.mjs", "testdata/rule16_7w3.mjs")
+		"testdata/rule16_4w3b.mjs", "testdata/rule16_4w3c.mjs", "testdata/rule16_7w3.mjs",
+		"testdata/rule16_47w3f-guards.mjs")
 }
 
 func rule164W2Node(t *testing.T, suites ...string) {
