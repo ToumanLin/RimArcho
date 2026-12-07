@@ -209,7 +209,7 @@ Instances in unscanned sources (missing, `rebind-pending`) are excluded from all
 - An `_Archo_` link appearing or disappearing changes only alias locations, without events (03 §4.3).
 - Events are shown in the GUI's Mod library › updates (16 §2.9), by `archo changes [<reference>] [--since …] [--all]` (latest scan by default, 13 §4), and in MCP.
 
-**When a snapshot is written**: a new snapshot is written only when the snapshot hash, the ACF manifest, the git `HEAD` or the origin marker changes. If only mtimes change, the file mtimes of the current snapshot are updated in place. A change of the ACF manifest alone creates a snapshot without an updated event.
+**When a snapshot is written**: a new snapshot is written only when the snapshot hash, the ACF manifest, the git `HEAD` or the origin marker changes. If only mtimes change, the file mtimes of the current snapshot are updated in place. A change of the ACF manifest alone creates a snapshot without an updated event. If only the ACF `timeupdated` or size changes (the author edited the Workshop page, not the files: same manifest, #57), the current snapshot's `acf_time_updated` and `acf_size` are rewritten in place, with no new snapshot and no event (`identity.Assignment.RefreshACF`, `store.keepSnapshot`): a new snapshot would record an update the Mod never had, and an old time would keep the copy waiting for an update Steam will not download (`TestWorkshopPageEditIsNoUpdate`).
 
 ### 2.4 Identity questions
 

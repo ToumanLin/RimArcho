@@ -365,3 +365,37 @@ func TestAutomaticLeaseSurvivesKillAndOtherWriters(t *testing.T) {
 		t.Fatalf("result dropped: %+v", s)
 	}
 }
+
+// #57 for SteamCMD copies: a newer Workshop time with the manifest the copy's ACF already
+// names is a page edit, not an update; a new manifest is one.
+func TestSteamCMDPageEditIsNotPending(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	e.AddEnv(true)
+	folder := filepath.Join(e.SteamCMD, "1002")
+	e.WriteMod(folder, testkit.Sample("tester.cmdpage", "CMD page edit"))
+	e.WriteFile(filepath.Join(filepath.Dir(filepath.Dir(e.SteamCMD)), "appworkshop_294100.acf"), fmt.Sprintf(
+		"\"AppWorkshop\"\n{\n\t\"appid\"\t\t\"294100\"\n\t\"WorkshopItemsInstalled\"\n\t{\n\t\t\"1002\"\n\t\t{\n\t\t\t\"size\"\t\t\"100\"\n\t\t\t\"timeupdated\"\t\t\"%d\"\n\t\t\t\"manifest\"\t\t\"777\"\n\t\t}\n\t}\n}\n", e.Now().Unix()))
+	if err := subscribe.Write(folder, &subscribe.Record{Kind: "steamcmd", WorkshopID: "1002", InstalledAt: e.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("scan")
+	manifest := "777"
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintf(w, `{"response":{"publishedfiledetails":[{"publishedfileid":"1002","result":1,"time_updated":%d,"hcontent_file":"%s"}]}}`, e.Now().Add(time.Hour).Unix(), manifest)
+	}))
+	defer server.Close()
+	e.App.SteamAPI = server.URL
+	for _, tc := range []struct {
+		manifest string
+		want     int
+	}{{"777", 0}, {"778", 1}} {
+		manifest = tc.manifest
+		if err := e.App.CheckSubscriptionSource(app.LibSteamCMD); err != nil {
+			t.Fatal(err)
+		}
+		if n, err := e.App.PendingSubscriptionUpdates(); err != nil || n != tc.want {
+			t.Fatalf("manifest %s: %d pending (%v), want %d", tc.manifest, n, err, tc.want)
+		}
+	}
+}

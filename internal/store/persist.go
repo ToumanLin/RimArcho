@@ -65,6 +65,30 @@ func refreshDecl(tx *sql.Tx, a *identity.Assignment, moved []derivedMove) ([]der
 	return moved, nil
 }
 
+// keepSnapshot brings the unchanged snapshot of a matched instance up to date in place: its
+// declaration after a parser upgrade (refreshDecl), Steam's ACF time and size after a page-only
+// edit (identity.Assignment.RefreshACF, #57), and the file cache when only mtimes moved.
+func keepSnapshot(tx *sql.Tx, a *identity.Assignment, moved []derivedMove) ([]derivedMove, error) {
+	ob, snapID := a.Obs, a.Prev.ID
+	moved, err := refreshDecl(tx, a, moved)
+	if err != nil {
+		return moved, err
+	}
+	if a.RefreshACF {
+		if _, err = tx.Exec(`UPDATE snapshot SET acf_time_updated=?, acf_size=? WHERE id=?`, ob.ACF.TimeUpdated, ob.ACF.Size, snapID); err != nil {
+			return moved, err
+		}
+	}
+	if ob.FP.Hashed > 0 && ob.FP.Files != nil {
+		// Same content, newer mtimes: refresh the cache so the next scan can skip hashing.
+		if _, err = deleteFiles(tx, `=?`, snapID); err != nil {
+			return moved, err
+		}
+		err = insertFiles(tx, snapID, ob.FP.Files)
+	}
+	return moved, err
+}
+
 // insertSnapshot writes a snapshot and its manifest; returns the snapshot ID. A released
 // manifest (unchanged content, new external state) is copied from prevSnap.
 func insertSnapshot(tx *sql.Tx, instanceID string, scanID int64, ob *scan.Observation, prevSnap int64) (int64, error) {
@@ -194,17 +218,8 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 			}
 		default:
 			snapID = a.Prev.ID
-			if moved, err = refreshDecl(tx, a, moved); err != nil {
+			if moved, err = keepSnapshot(tx, a, moved); err != nil {
 				return err
-			}
-			if ob.FP.Hashed > 0 && ob.FP.Files != nil {
-				// Same content, newer mtimes: refresh the cache so the next scan can skip hashing.
-				if _, err = deleteFiles(tx, `=?`, snapID); err != nil {
-					return err
-				}
-				if err = insertFiles(tx, snapID, ob.FP.Files); err != nil {
-					return err
-				}
 			}
 		}
 		snapOf[a] = snapID

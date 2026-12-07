@@ -57,6 +57,7 @@ type workshopCache struct {
 	Title       string   `json:"title"`
 	Description string   `json:"description"`
 	TimeUpdated int64    `json:"time_updated"`
+	Manifest    string   `json:"manifest,omitempty"` // hcontent_file: the content's manifest ID
 	Fetched     int64    `json:"fetched"`
 	Result      int      `json:"result"`
 	Subs        int      `json:"subs,omitempty"` // current subscribers (ranks translation packs, 05 §5.8)
