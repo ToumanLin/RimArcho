@@ -2,15 +2,9 @@
 
 Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` maps each rule to its test).
 
-## 1. Terms
-
-- Shortest-unique ID prefixes are computed among the Instances this environment sees, separately for Instances and Lineages.
-
 ## 2. Installations and environments
 
-- `env add` of a game in a Steam library with no Workshop folder yet also adds that library's Workshop folder.
-- User rules are global, by Lineage, and apply only when both Mods are enabled.
-- The lock library is one shared folder, `lock.dir` (default `%LOCALAPPDATA%\RimArcho\locked`), registered as `src:locked` (07 §5.1).
+- A user rule applies only when both Mods are enabled.
 - The environment page shows only game folder, version, launch method, saves and arguments; the guide offers "a game you have" and "download a version".
 
 ### 2.2 Interface directory roles and aliases
@@ -21,11 +15,11 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 ### 3.1 Fields
 
-- Without an explicit choice `env add` uses steam launch for a game in a Steam library, otherwise direct.
 - The full version shows on the launch page, environment page, `env list/show` and pack pages; chips and the TUI status line show `Short()`.
 
 ### 3.2 Automatic detection
 
+- Only fixed drives are searched, at most 500 entries per folder.
 - A detected default pair counts as registered only when one environment uses both its installation and its default user data folder.
 
 ### 3.5 Copying a game
@@ -37,7 +31,6 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 ### 4.2 Source identity and rebinding
 
-- The rebinding sample is up to 20 evenly spaced Mod folders by name; a sample matches at the same relative path with similarity ≥ 0.9, and ≥ 80% matches rebind.
 - When the game path changes and Mods were deleted at once, rebind first, then turn unmatched items into identity questions.
 
 ### 4.3 Links and aliases
@@ -50,21 +43,14 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 ## 6. Environments sharing a game installation
 
-### 6.1 Model
-
-- `game.name` starts as the environment name and stays stable across sibling changes.
-- `env set --name` renames only that environment, keeping its user data, plan and launch history names.
-- `--launch-args` refuses `-savedatafolder`; use `--user-data`.
-
 ### 6.2 Adding, moving and removing
 
-- A new empty plan takes the environment name (controls replaced, leading hyphens removed, 56 characters, empty becomes `environment`), with ` 2`, ` 3` for case-insensitive collisions.
 - The GUI Mod list selector defaults to the current plan and offers every plan and New empty list.
+- Cancelling the window's confirmation of a shared game folder's move returns to the startup dialog with the folders still to locate.
 
 ### 6.3 Logs
 
 - Windows 1.6 does not move Unity's log with `-savedatafolder`; Unity truncates `-logfile` output; 1.7 Waylith ignores `-logfile` and writes the default `Logs/Player.log`.
-- Extra launch arguments cannot override `-savedatafolder`.
 
 ### 6.4 RimCrow profiles
 
