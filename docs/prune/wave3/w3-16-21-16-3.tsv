@@ -1,0 +1,26 @@
+id	verdict	mutation	failing_test	fix
+16§2.4#34	held	needs.go: corpus-evidence item no longer moved to SectionHint; evidence.go: mod.replaced dropped from errorCodes	view.TestCorpusNeeds; view.TestSectionFor	-
+16§2.1#8	false	tasks.go taskTarget: TaskTextures/TaskTexClean -> PageLibrary (TestNavAndPath passes)	view.TestRule16216GotoOpensThePageConcerned (existing, not in guard)	added existing view.TestRule16216GotoOpensThePageConcerned to guard
+16§2.4#37	held	evidence.go promoteLogged: it.Errors > 0 dropped (warnings alone promote)	view.TestPromoteLogged	-
+16§2.4#33	held	evidence.go startCodes: mod.unloadable added (cannot start instead of before launch)	view.TestSectionFor	-
+16§2.1#1	held	shell.go Nav: Import also listed under Playing	view.TestNavAndPath	-
+16§2.3#46	held	app/memory.go MemoryFingerprint returns only the env ID (list not bound)	gui.TestHomeMemoryUsesCurrentListAndInvalidatesEdits	-
+16§2.3#41	held	app/problems.go PlanSummary: if !c.summarized -> if true (summary remade every call)	gui.TestPlanSummaryOncePerProblemSet	-
+16§2.4#42	false	playerschoice.go offerChoice: Confirm "ignore it?" on the generic ignore (listed guards pass)	view.TestRule1624w3IgnoringNeverAsks (new)	new view.TestRule1624w3IgnoringNeverAsks (offerChoice ignore/hide, version mute, many-Mod mute: no Confirm/Warn)
+16§2.3#26	held	home.js activity: another config's running line gets the error count appended	home-reads.mjs: "another Game Config's running game shows on the last game line too" (via gui.TestFrontendNodeSuites)	-
+16§2.3#17	held	environment.js withEnvironmentSwitch: clears any busy line, not only its own	envswitch.mjs: "a message put there during the switch stays" (via gui.TestFrontendNodeSuites)	-
+16§3.7#6	false	view/query.go tagname: EqualFold -> substring match (whole view package and editorfilter.mjs pass)	view.TestRule1637w3TagsIsExact (new)	new view.TestRule1637w3TagsIsExact
+16§3.4#6	false	hintline.js HINT_MAX 7 -> 9 (selection line can exceed 7; TestUIHintLines passes)	hints.mjs (existing, not in guard)	added existing hints.mjs cases "the editor's esc goes before ?, and the actions give way to it" and "a long line keeps its first actions and ends with ?" to guard
+16§3.1#35	held	fields.js copyablePath: the copy button copies the display text, not the full path	paths.mjs: "address text has no copy action; its button copies the full payload and resets feedback" (via gui.TestFrontendNodeSuites)	-
+16§3.5#25	false	view/palette.go palTypos: n < 8 -> n < 9 (8-letter words get 1 edit; listed guards pass)	view.TestRule1635w3TypoBudget (new)	new view.TestRule1635w3TypoBudget
+16§3.1#37	held	fields.js editablePath: text click no longer calls choose()	deps.mjs: "editable address text opens the picker, including after a task refresh" (via gui.TestFrontendNodeSuites)	-
+16§3.5#3	held	tui/verbs.go space: focus moves to Enabled after enabling from Disabled	tui.TestEnableMoveSortSaveUndo	-
+16§3.1#40	held	home.js: a label reads "type archo scan first"	gui.TestUINoCLICommands	-
+16§3.9#1	held	home.js: a hand-built el("table") outside createTable	gui.TestUIDataTables	-
+16§3.7#7	held	view/query.go lists: EqualFold -> substring	view.TestParseListsQuery	-
+16§3.4#2	held	select.js pickClick: shift+click no longer clears the selection	select.mjs: "shift+click takes the range from the anchor and replaces the selection" (via gui.TestFrontendNodeSuites)	-
+16§README#4	held	view/shell.go Nav: Saves items folded into the Library group	view.TestNavAndPath	-
+16§1#1	held	app/memory.go imports internal/surface/tui	archlint.TestArchImports	-
+16§1#11	held	gui/api.go needsLocked drops the first BuildNeeds item	gui.TestSameViewModels/Board	-
+16§1#3	held	view/verbs.go PlacedText names "archo enable" (the never-asks half; not running the CLI is a design rule with no one-line mutation: gui imports cmds for the command panel)	gui.TestUINoCLICommands	-
+16§1#2	held	go.mod requires github.com/charmbracelet/bubbles	archlint.TestArchGoMod	-
