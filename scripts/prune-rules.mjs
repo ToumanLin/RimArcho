@@ -78,6 +78,8 @@ export function missingGuard(g) {
     const head = name.split("<")[0]; // templated case names: the fixed part
     return body.includes(name) || (head.length > 8 && body.includes(head)) ? "" : `no case "${name}" in ${js[1]}`;
   }
+  // A whole test file (every case in it guards the rule).
+  if (/^[\w.\-/]+\.(?:test\.)?m?js$/.test(g)) return fs.existsSync(path.join(ROOT, g)) ? "" : `no file ${g}`;
   const m = g.match(/(Test\w+)/);
   if (!m) return `not a test name: ${g}`;
   return goTests.has(m[1]) ? "" : `no func ${m[1]}`;
