@@ -1,0 +1,37 @@
+id	verdict	mutation	failing_test	fix
+10§4#4	held	ExportPack keeps q.Textures in a list	app.TestPackTextures	-
+10§1#7	false	pack copy origin.json marshals an empty scan.Origin{}	app.TestRule10CopyOriginIsLockedFormat	new test
+10§2#28	held	BuildPack cleanup skips os.RemoveAll(tmp)	app.TestPackBuildStopAndSpace	-
+10§6#K27	held	planPack keeps RimArcho Looks Preference (drop !IsLooks)	app.TestPackLooks;app.TestPackGeneratedMods	-
+10§3#17	held	seedSettingsWith copies Mod settings into a settings-carrying pack (drop !mods && isModSettingsName)	app.TestPackCarriesSettings	-
+10§3#6	held	launchPackWith refuses when CheckPack is Blocked	app.TestCheckPack	-
+10§3#12	held	sortStandIns compares folder names with case	app.TestPackStandInIsCaseBlind	-
+10§1#14	held	upgradePackManifest leaves the ID empty	app.TestPackImportFormat1	-
+10§1#11	held	ReadPack uses json.Unmarshal (no BOM handling)	app.TestPackJSONWithBOM	-
+10§6#K1	held	r.Pack.Trimmed not summed from the entries	app.TestPackBuildAndLaunch	-
+10§2#21	held	the dry run skips lp.expect(r)	app.TestPackLooks	-
+10§1#36	held	the carried ludeon.rimworld* check is case-sensitive	app.TestPackImportRejectsGameFiles	-
+11§1#40	held	an invalid ID returns from runWorkshopBatches	app.TestWorkshopInvalidIDDoesNotPoisonBatch	-
+11§2.1#1	held	steamBurst 4 -> 6	app.TestSteamGatePacesRequests	-
+11§1#59	held	branch/tag clone Depth 1 -> 0	subscribe.TestGit	-
+11§3#15	held	steamLogout never forgets the managed sign-in on failure	app.TestSteamLoginAutomaticallyVerifiesOwnershipAndLogoutFallsBack	-
+11§2.4#7	held	vote refusal drops origin == agent	cmds.TestWorkshopVoteRefusesArcho	-
+11§1#10	held	replaceCreditLocked ignores creditLoadableEverywhere	app.TestCreditCrossEnvironmentCandidateRequired	-
+11§1#27	false	source.json tag previous -> prev	subscribe.TestRule11SourceRecordFieldNames	new test
+11§2#20	held	workshop state shows StateText for local items	app.TestWorkshopStateWithoutSteam	-
+11§1#21	false	OwnFolder drops SubscribedLabel (folder remove accepts src:subscribed)	app.TestSubscribeGit	existing test added to guard
+11§1#65	held	Follow skips the agreement page	subscribe.TestLoversLabFileAgreementDownloadAndFallback	-
+11§2#11	held	resubscribe recycles unconfirmed unsubscriptions	app.TestWorkshopResubscribePartialFailure	-
+11§3#11	false	steamAsks drops "cached credentials not found"	app.TestRule11HiddenRunEndsOnNoCachedLogin	new test
+11§1#48	held	taskBatch no longer batches OpSubUpdate	gui.TestSubscriptionUpdateAllIsOneBatch	-
+11§1#5	false	credit batch drops the m.Kind == SteamCMD check	-	KEEP-SHORT untestable
+16§2.5#7	held	resetask.js leaves the buttons enabled while answering	resetask.mjs: "the line shows the question once, its buttons lock while an answer runs, and it goes away"	-
+16§2.5#57	held	EditWorkspace skips pruneStage on the new entries	app.TestStageReenablePersistsAndRestores	-
+16§2.5#55	false	StageKey stage:%d -> staging:%d	app.TestRule1625StagingKeptInMetaPerPlan	new test
+16§2.5#41	false	hangUnder looks past a non-pack row	view.TestRule1625PackElsewhereIsPlainRow	new test
+16§2.5#12	held	localundo read never drops the copies	localundo.mjs: "a step made elsewhere, a refusal or lists drawn ahead of Go wait for Go"	-
+16§2.5#3	false	shell.js inGameMark drops plans.length < 2	gui.TestRule1625W3FrontendGuards	new JS test
+16§2.5#52	held	board rows carry the automatic category	app.TestModCategories	-
+16§2.5#66	false	ruleKinds offers ignore to the form	gui.TestRulesFold	existing test added to guard
+16§2.5#69	false	colPrefsKey drops the env id	tui.TestRule1625TUIWidthsStoredPerGameConfig	new test
+16§2.5#48	false	main.js no tag toggle always sets has:notag	-	KEEP-SHORT untestable
