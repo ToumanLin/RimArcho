@@ -12,7 +12,41 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
+
+// 17 §7.3 "GUI process": the main connection and every page reader's connection keep a
+// 256 KiB SQLite page cache (cache_size -256); leaving the game log or Can it run drops the
+// log links and live Monitor section the page held.
+func TestRule17PageCacheSizeAndLeave(t *testing.T) {
+	e, api, _ := fixture(t)
+	r, err := e.App.ReadSession()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer r.Close()
+	var size int
+	if err := r.Store.DB.QueryRow("PRAGMA cache_size").Scan(&size); err != nil || size != -256 {
+		t.Errorf("page reader cache_size %d (%v), want -256", size, err)
+	}
+	old := debug.SetMemoryLimit(-1)
+	defer debug.SetMemoryLimit(old)
+	tuneProcess(e.App)
+	if err := e.App.Store.DB.QueryRow("PRAGMA cache_size").Scan(&size); err != nil || size != -256 {
+		t.Errorf("main connection cache_size %d (%v), want -256", size, err)
+	}
+	for _, page := range []string{"log", "needs"} {
+		api.mu.Lock()
+		api.logLinks, api.monSent = map[string]string{"x": "y"}, &view.MonitorLog{}
+		api.mu.Unlock()
+		api.Leave(page)
+		api.mu.Lock()
+		if api.logLinks != nil || api.monSent != nil {
+			t.Errorf("leaving %s kept the log page's state", page)
+		}
+		api.mu.Unlock()
+	}
+}
 
 // rule17Import is a static import, a side-effect import or a dynamic import of a module.
 var rule17Import = regexp.MustCompile(`(?m)(?:^\s*import\s[^;"']*?from\s*|^\s*import\s*|\bimport\(\s*)["']([^"']+)["']`)
