@@ -4,7 +4,6 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 ## 2. Installations and environments
 
-- A user rule applies only when both Mods are enabled.
 - The environment page shows only game folder, version, launch method, saves and arguments; the guide offers "a game you have" and "download a version".
 
 ### 2.2 Interface directory roles and aliases
@@ -19,23 +18,12 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 ### 3.2 Automatic detection
 
-- Only fixed drives are searched, at most 500 entries per folder.
-- A detected default pair counts as registered only when one environment uses both its installation and its default user data folder.
+- Only fixed drives are searched for games folders (network, removable and optical drives are skipped).
 
 ### 3.5 Copying a game
 
 - A copy that does not fit on the destination drive is refused.
 - The window proposes `<games folder>\RimWorld <name>`; the GUI runs the copy as a stoppable background task.
-
-## 4. Sources
-
-### 4.2 Source identity and rebinding
-
-- When the game path changes and Mods were deleted at once, rebind first, then turn unmatched items into identity questions.
-
-### 4.3 Links and aliases
-
-- Primary location among aliases: an existing Instance's location, then a non-link, then source order (workshop, steamcmd, official, local, extra), then environment order, then relative path.
 
 ## 5. Acceptance
 
@@ -51,10 +39,6 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 ### 6.3 Logs
 
 - Windows 1.6 does not move Unity's log with `-savedatafolder`; Unity truncates `-logfile` output; 1.7 Waylith ignores `-logfile` and writes the default `Logs/Player.log`.
-
-### 6.4 RimCrow profiles
-
-- The GUI preview detects changes to the source database (and WAL) and each profile's Config before applying.
 
 ### 6.5 Interface
 
