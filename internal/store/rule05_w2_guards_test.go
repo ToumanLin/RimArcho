@@ -62,6 +62,55 @@ func TestRule05DefsNamedOrder(t *testing.T) {
 	}
 }
 
+// 05 §1 / §3: the version view keeps the full content key, and it decides whether a disabled
+// Mod keeps its DLL view: unchanged since it was analysed while enabled, it keeps it; changed
+// while disabled, the next analysis drops it (FactViews says which).
+func TestRule05DisabledModKeepsDLLViewOnlyUnchanged(t *testing.T) {
+	e := testkit.New(t)
+	e.HarmonyLogFixture()
+	e.MustRun("analyze", "--game-version", "1.6")
+	s := e.App.Store
+	s.MM = "1.6"
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := ix.ResolveOne("pkg:tester.modb")
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := func() rule05View {
+		t.Helper()
+		v, err := s.FactViews([]string{r.ID})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return rule05View{v[r.ID].Defs, v[r.ID].DLLs, s.ContentKey(r.ID)}
+	}
+	if v := view(); !v.dlls || v.key == "" {
+		t.Fatalf("enabled: %+v", v)
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "brrainz.harmony", "ludeon.rimworld", "tester.moda", "tester.modc", "tester.manual", "tester.compat", "tester.refer")
+	e.MustRun("scan")
+	e.MustRun("analyze", "--game-version", "1.6")
+	kept := view()
+	if !kept.dlls {
+		t.Fatalf("disabled, unchanged: %+v, want its DLL view kept", kept)
+	}
+	e.WriteFile(filepath.Join(e.Game, "Mods", "ModB", "About", "Extra.txt"), "changed")
+	e.MustRun("scan")
+	e.MustRun("analyze", "--game-version", "1.6")
+	if v := view(); v.dlls || v.key == kept.key {
+		t.Errorf("disabled, changed: %+v, want a new key and no DLL view", v)
+	}
+}
+
+// rule05View is what TestRule05DisabledModKeepsDLLViewOnlyUnchanged reads of one Instance.
+type rule05View struct {
+	defs, dlls bool
+	key        string
+}
+
 // 05 §3 "Publication": a writer's staging whose last heartbeat is less than one hour old
 // stays (a paused or sleeping writer may resume); once the heartbeat is more than an hour old,
 // the next save retires and removes it.
