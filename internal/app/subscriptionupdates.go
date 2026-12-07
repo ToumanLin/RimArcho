@@ -21,6 +21,17 @@ type SourceCheck struct {
 	Result   string
 	Failures []SourceFailure
 	Latest   map[string]int64
+	// Manifests: the content manifest (hcontent_file) Steam named for each Workshop or SteamCMD
+	// copy. Older saved checks have none; Latest decides alone then.
+	Manifests map[string]string `json:",omitempty"`
+}
+
+// Current reports that copy m already has the content the check found: its ACF names the
+// same manifest. An author who edits only the Workshop page moves time_updated, not the
+// manifest (#57), so a newer time alone is no update then.
+func (c SourceCheck) Current(m *store.Mod) bool {
+	h := c.Manifests[m.ID]
+	return h != "" && h == m.ACFManifest
 }
 
 func (a *App) SubscriptionSourceCheck(kind string) SourceCheck {
@@ -86,6 +97,9 @@ func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*
 		if c.Latest == nil {
 			c.Latest = map[string]int64{}
 		}
+		if c.Manifests == nil {
+			c.Manifests = map[string]string{}
+		}
 		var want []*store.Mod
 		var ids []string
 		for _, m := range ix.Mods {
@@ -105,9 +119,15 @@ func (a *App) CheckSubscriptionSource(kind string, pageReader ...func(string) (*
 				c.Failures = append(c.Failures, SourceFailure{ID: m.WorkshopID(), Name: m.DisplayName(), Reason: WorkshopResultText(ans.d.Result), Code: ans.d.Result})
 				if ans.d.Result == 9 {
 					delete(c.Latest, m.ID) // nothing left to update to
+					delete(c.Manifests, m.ID)
 				}
 			default:
 				c.Latest[m.ID] = ans.d.TimeUpdated
+				if ans.d.Manifest != "" {
+					c.Manifests[m.ID] = ans.d.Manifest
+				} else {
+					delete(c.Manifests, m.ID)
+				}
 			}
 		}
 	} else {

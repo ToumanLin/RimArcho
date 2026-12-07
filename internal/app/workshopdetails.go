@@ -153,12 +153,13 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	var r struct {
 		Response struct {
 			Details []struct {
-				ID          string `json:"publishedfileid"`
-				Result      int    `json:"result"`
-				Title       string `json:"title"`
-				Description string `json:"description"`
-				TimeUpdated int64  `json:"time_updated"`
-				Subs        int    `json:"subscriptions"`
+				ID          string  `json:"publishedfileid"`
+				Result      int     `json:"result"`
+				Title       string  `json:"title"`
+				Description string  `json:"description"`
+				TimeUpdated int64   `json:"time_updated"`
+				Manifest    steamID `json:"hcontent_file"` // the content manifest
+				Subs        int     `json:"subscriptions"`
 				Tags        []struct {
 					Tag string `json:"tag"`
 				} `json:"tags"`
@@ -174,7 +175,7 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 	limited := false
 	for _, x := range r.Response.Details {
 		limited = limited || limitedResult(x.Result)
-		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Fetched: now, Result: x.Result, Subs: x.Subs}
+		out[x.ID] = &workshopCache{ID: x.ID, Title: x.Title, Description: x.Description, TimeUpdated: x.TimeUpdated, Manifest: string(x.Manifest), Fetched: now, Result: x.Result, Subs: x.Subs}
 		for _, tag := range x.Tags {
 			out[x.ID].Tags = append(out[x.ID].Tags, tag.Tag)
 		}
@@ -183,4 +184,24 @@ func (a *App) postWorkshopDetails(ctx context.Context, ids []string) (map[string
 		a.steamLimited(api)
 	}
 	return out, nil
+}
+
+// steamID is a 64-bit ID Steam sends as a string ("696437247255675873") or, from some
+// endpoints, as a bare number. Anything else reads as none: one odd field never fails a batch.
+type steamID string
+
+func (v *steamID) UnmarshalJSON(b []byte) error {
+	var s string
+	if json.Unmarshal(b, &s) != nil {
+		var n json.Number
+		if json.Unmarshal(b, &n) != nil {
+			return nil
+		}
+		s = n.String()
+	}
+	if s == "0" {
+		s = ""
+	}
+	*v = steamID(s)
+	return nil
 }

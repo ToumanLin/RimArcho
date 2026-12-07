@@ -312,7 +312,7 @@ func (s *Store) Known(gameID string) ([]*identity.Known, error) {
 	for _, m := range mods {
 		k := &identity.Known{ID: m.ID, LineageID: m.LineageID, SourceID: m.SourceID, Kind: m.Kind, Label: m.SourceLabel, Rel: m.Rel, RealPath: m.RealPath, Status: m.Status}
 		if m.SnapID != 0 {
-			sn := &identity.Snap{ID: m.SnapID, Decl: m.Decl(), WorkshopID: m.WorkshopID(), ACFManifest: m.ACFManifest, GitHead: m.GitHead}
+			sn := &identity.Snap{ID: m.SnapID, Decl: m.Decl(), WorkshopID: m.WorkshopID(), ACFManifest: m.ACFManifest, ACFTime: m.ACFTimeUpdated, ACFSize: m.ACFSize, GitHead: m.GitHead}
 			copy(sn.Hash[:], m.SnapHash)
 			if m.Origin != "" {
 				var og scan.Origin

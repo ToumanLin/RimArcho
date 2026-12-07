@@ -312,14 +312,15 @@ func (a *App) PendingSubscriptionUpdates() (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	latest := a.SubscriptionSourceCheck(LibSteamCMD).Latest
+	check := a.SubscriptionSourceCheck(LibSteamCMD)
+	latest := check.Latest
 	n := 0
 	for _, s := range ss {
 		if s.Record.HasUpdate() {
 			n++
 			continue
 		}
-		if s.Record.Kind == "steamcmd" {
+		if s.Record.Kind == "steamcmd" && !check.Current(s.Mod) {
 			installed := max(s.Mod.ACFTimeUpdated, s.Record.InstalledAt.Unix())
 			if installed > 0 && latest[s.Mod.ID] > installed {
 				n++

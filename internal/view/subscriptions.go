@@ -230,6 +230,9 @@ func pendingUpdate(a *app.App, s *SubscriptionSource, l *app.LibLineage, inst *a
 	if sub := inst.Subscription; sub != nil && sub.HasUpdate() {
 		r.Installed, r.Available = subscriptionValue(a, sub.Kind, sub.Installed), subscriptionValue(a, sub.Kind, sub.Latest)
 	} else if s.Key == app.LibWorkshop || s.Key == app.LibSteamCMD {
+		if checks[s.Key].Current(inst.Mod) {
+			return r, false // same manifest: only the Workshop page changed (#57)
+		}
 		latest := checks[s.Key].Latest[inst.Mod.ID]
 		installed := inst.Mod.ACFTimeUpdated
 		if s.Key == app.LibSteamCMD && inst.Subscription != nil && !inst.Subscription.InstalledAt.IsZero() {

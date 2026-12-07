@@ -56,6 +56,8 @@ type Snap struct {
 	Decl        scan.Decl
 	WorkshopID  string
 	ACFManifest string
+	ACFTime     int64 // ACF timeupdated and size recorded with it
+	ACFSize     int64
 	GitHead     string
 	Origin      *scan.Origin
 }
@@ -104,6 +106,10 @@ type Assignment struct {
 	Rule         string // R1 … R7
 	Prev         *Snap  // previous snapshot (nil for new instances)
 	NeedSnapshot bool   // content or external state changed: write a new snapshot
+	// RefreshACF: same content and manifest, but Steam's timeupdated or size moved (the author
+	// edited only the Workshop page, #57). Prev's ACF fields are brought up to date in place:
+	// a new snapshot would record an update the Mod never had.
+	RefreshACF bool
 }
 
 // Event is a change event; After is the assignment whose new snapshot is the "after" side.
@@ -369,6 +375,7 @@ func (r *reconciler) match(ob *scan.Observation, k *Known, rule string) *Assignm
 	a := &Assignment{Obs: ob, Known: k, InstanceID: k.ID, LineageID: k.LineageID, Rule: rule, Prev: k.Snap}
 	a.NeedSnapshot = k.Snap == nil || k.Snap.Hash != ob.FP.SnapshotHash ||
 		k.Snap.GitHead != ob.GitHead || k.Snap.ACFManifest != acfManifest(ob) || !sameOrigin(k.Snap.Origin, ob.Origin)
+	a.RefreshACF = !a.NeedSnapshot && ob.ACF != nil && (k.Snap.ACFTime != ob.ACF.TimeUpdated || k.Snap.ACFSize != ob.ACF.Size)
 	r.present = append(r.present, a)
 	before := int64(0)
 	if k.Snap != nil {
