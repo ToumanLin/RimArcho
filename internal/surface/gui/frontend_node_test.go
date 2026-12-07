@@ -53,6 +53,7 @@ var frontendNodeSuites = []string{
 	"testdata/press.mjs",
 	"testdata/relang.mjs",
 	"testdata/resetask.mjs",
+	"testdata/rule16_7_accent.mjs",
 	"testdata/review.mjs",
 	"testdata/rule16-211.mjs",
 	"testdata/rules.mjs",
