@@ -1,0 +1,54 @@
+id	verdict	mutation	failing_test	fix
+16§2.16#2	held	view/source.go Render: an int argument that does not parse is formatted anyway (return raw dropped)	view.TestTaskTextSingularEnglish
+16§2.16#5	held	gui/autoupdate.go automaticCycle: check context from context.Background() instead of the window's (close does not cancel requests)	gui.TestAutomaticSlowNetworkDoesNotBlockSettingsAndCloseCancels	(the test hangs: the cancel never reaches the slow server)
+16§2.16#7	false	gui/autoupdate.go automaticCycle: the yield to queued/running player tasks dropped	none	new test: gui.TestRule16216FPlayerTasksGoBeforeAutomaticChecks
+16§2.16#9	held	app/autoupdate.go automaticLeaseTTL 30 -> 60 min	app.TestAutomaticLeaseSurvivesKillAndOtherWriters
+16§2.16#11	held	app/autoupdate.go mods check: download pages (LibPage) left out of the sources	app.TestAutomaticGitAndAuthenticatedPageChecksNeverInstall	added existing guard app.TestAutomaticGitAndAuthenticatedPageChecksNeverInstall (the listed guard passed)
+16§2.16#12	held	app/subscribepage.go refuseSubscriptionGameRunning never refuses	gui.TestSubscriptionSourceTaskAndRunningGuard
+16§2.16#15	held	app/selfupdate.go: recordSelfInstalled dropped (result not recorded before the new version opens)	app.TestSelfUpdateInstallWaitsForOthersThenSwaps
+16§2.16#20	held	store/credit.go: prompt after >=4 game sessions instead of 3	app.TestCreditSessionsAndMergedPrompt
+16§2.16#21b	false	gui credit.js ask: a null or empty prompt answers CreditAnswer(ids, false) (implicit dismiss)	none	new test: gui.TestRule16216FFrontendGuards; gui/testdata/rule16_216f-guards.mjs: "rule16_216f: a null prompt or a busy popup answers nothing (no implicit dismiss)"
+16§2.16#26	unchecked
+16§2.16#28	held	app/tasks.go Submit: one self runner for all kinds (key LaneSelf, not LaneSelf:kind)	app.TestSelfTasksQueueResultsAndConcurrency
+16§2.16#30	held	app/tasks.go updateDownload: the running item's bytes left out of the percentage	gui.TestSteamWatchTaskLiveProgressAndStop
+16§2.16#31	unchecked
+16§2.16#32	unchecked
+16§2.16#34	false	view/tasksubscriptiontext.go subscriptionReason: "failed: " no longer trimmed from non-Workshop reasons	none	new test: view.TestRule16216FSubscriptionReasonsWithoutFailedPrefix
+16§2.16#35	held	view/tasks.go taskActs: permanent failures counted as retryable	view.TestSubscriptionTaskTextAndActions
+16§2.16#37	held	app/tasks.go Files run loop: stops after the first failed item	app.TestTasksItemsGoOnAfterAFailure
+16§2.16#45	false	app/tasks.go TaskLimit 200 -> 199	none	new test: app.TestRule16216FBTaskRecordLimits
+16§2.16#46	false	app/tasks.go closeLocked: items left at close marked ItemFail instead of ItemSkip	none	new test: app.TestRule16216FBCloseMarksNoStepFailed
+16§2.16#47	held	app/tasks.go OpenTasks: a gone owner's unfinished task no longer moved here (t.Owner = ts.owner dropped)	app.TestTasksRecordWithoutOwners
+16§2.16#55	held	app/tasks.go run loop: the ts.stopping checks dropped	app.TestTasksStop
+16§2.16#56	false	app/tasks.go Again: "&& !it.Permanent" dropped (retry takes permanent failures)	none	new test: app.TestRule16216FBRetryTakesOnlyRetryableFailures
+16§2.16#57	false	view/tasks.go taskActs: keys K and J swapped on sooner/later	none	new test: view.TestRule16216FBQueuedTaskMoveKeys
+16§2.16#59	held	view/tasks.go taskFailedRefs: '&& it.Again == ""' dropped (failures a retry took over counted)	view.TestTaskFailedActApplies
+16§2.16#60	held	app/tasks.go ClearDone: removes every ended task, not only complete ones	app.TestTasksRecordAndClose
+16§2.16#65	false	view/oplog.go OpsLimit = oplog.MaxRows -> 5	none	new test: view.TestRule16216FBOperationsNewest500
+16§2.16#68	false	gui oplog.js: the agent origin loses its accent class	none	new test: gui.TestRule16216FBFrontendGuards; gui/testdata/rule16_216f-b-guards.mjs
+16§2.16.1#2	held	app/automaticloop.go: on ctx.Done wait for the timer instead of returning	app.TestAutomaticLoopStartupIntervalAndCancellation
+16§2.16.1#5	false	cmds/config.go: updates.interval default "frequent" instead of "normal" (the updates.auto gate on the usage ping was caught by app.TestUsagePingSchedule)	none	new test: cmds.TestRule162161FAAutomaticDefaults
+16§2.16.1#A07b	held	app/monitorfetch.go: the updates.auto gate dropped	app.TestMonitorAnonymousFetch
+16§2.16.1#A15b	held	app/selfupdate.go CheckSelfUpdate: the dev-build refusal disabled	app.TestRule17W3DevBuildNeitherChecksNorInstalls	added existing guard app.TestRule17W3DevBuildNeitherChecksNorInstalls (the listed guard app.TestSelfUpdateCheck passed)
+16§2.16.1#A18	false	feedback/facts.go FactsPerDay 5 -> 6	none	new test: app.TestRule162161FAAtMostFiveFacts
+16§2.16.1#A08	false	gui/maintenance.go: 30 min between attempts -> 1 min	none	new test: gui.TestRule162161FAMaintenanceAttemptTimes
+16§2.16.1#A10	false	store/maintenance.go: lease TTL 15 -> 60 min	none	new test: store.TestRule162161FALeaseTakenOverAfter15Min
+16§2.16.1#M07	false	gui/idlereaders.go readerIdle 5 -> 50 min	none	new test: gui.TestRule162161FAPageReadersCloseAfterFiveMinutes
+16§2.16.1#G05	false	gui guide.js refreshDownload: a failed refresh goes on polling (return -> continue)	none	new test: gui.TestRule162161FAFrontendGuards; gui/testdata/rule16_216f-a-guards.mjs: "G05: a failed branch refresh stops polling"
+16§2.16.1#Q04	false	app/taskfile.go: the 2 s window after a write dropped (no reread within 2 s)	none	new test: app.TestRule162161FATaskFileRereadWithinTwoSeconds
+16§2.16.1#Q06	false	app/credit.go creditRetry: back-off cap 30 -> 60 min	none	new test: app.TestRule162161FACreditBackoff
+16§2.16.1#P04	false	app/packbuild.go: stop-file throttle 500 ms -> 0; packtextures.go: texture ticker's cancel dropped (both passed)	none	new test: app.TestRule162161FAStopFileChecksHalfSecondApart (throttle only); KEEP-SHORT for the texture-phase cancel
+16§2.16.1#S04	unchecked
+16§2.16.1#S13	false	app/steamgate.go: steamCooldownMax 30 -> 60 min; 403 out of the cooldown; a 200 no longer resets (each passed)	none	new test: app.TestRule162161FASteamCooldowns
+16§2.16.1#C01	unchecked
+16§2.16.1#C02	false	app/gamebranches.go: gameBranchesRetry 30 s -> 5 s; gameBranchesTTL 10 -> 20 min (both passed)	none	KEEP-SHORT: unguarded: test pending
+16§2.16.1#C03	false	app/uninstall_size.go uninstallSizeTTL 1 -> 10 min	none	new test: app.TestRule162161FAUninstallSizeCacheOneMinute
+16§2.16.1#W02	unchecked
+16§2.16.1#W09	false	app/selfupdate.go CleanSelfUpdate: waitExit 10 s -> 1 s	none	KEEP-SHORT: untestable: the child's 10 s wait and the 20 s version report need a live parent process and real waits
+16§2.16.1#W08	false	app/uninstall_windows.go: script wait "geq 300" -> "geq 30"	none	new test: app.TestRule162161FBUninstallScriptWaitsAndRetries
+16§2.16.1#W10	held	mcp/server.go: read_source default budget 10 -> 11 s	mcp.TestCatalogAndArgvFor
+16§2.16.1#W11	false	gui/api.go sortBusyRetry 300 ms -> 3 s	none	new test: gui.TestRule162161FBSortBusyTimings
+16§2.16.1#V02	false	gametest/run.go default Timeout 10 -> 9 min	none	new test: gametest.TestRule162161FBRunDefaults
+16§2.16.1#V03	false	gametest/run.go default Settle 5 -> 4 s	none	new test: gametest.TestRule162161FBRunDefaults
+16§2.16.1#V04	false	gametest/run.go default MapQuiet 15 -> 14 s	none	new test: gametest.TestRule162161FBRunDefaults
+16§2.16.1#V05	false	gametest/run.go probe settle 15 -> 14 s	none	new test: gametest.TestRule162161FBRunDefaults
