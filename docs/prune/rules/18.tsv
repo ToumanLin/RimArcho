@@ -1,0 +1,164 @@
+id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
+18§0#1	18-performance.md	0	desc	Status, basis and intro: 18 holds the measured values other specs reference; they state the targets	none	-	DESC		layout of the doc set; README maintenance rule owns 'keep measurements in 18'
+18§1#1	18-performance.md	1	measurement	Reference machine for baselines: Windows 11, Ryzen 9 7950X, RTX 4090, SSD/NVMe, Go 1.27.2	none	-	KEEP-SHORT	slim 18 §1	baselines are meaningless without it
+18§1#2	18-performance.md	1	measurement	Real environment: RimWorld 1.7.4982, 1354 Mod folders, 485-entry 1.6 list, 20.9 GB, 8.7 MB Player.log	none	-	HISTORY		player's machine snapshot 2026-09/10
+18§1#3	18-performance.md	1	measurement	Research environment: separate data directory, about 3500 Instances	none	-	HISTORY		
+18§1#4	18-performance.md	1	process	Memory means working set (Task Manager Memory = private working set); private commit is recorded, never a threshold; unqualified times are wall-clock	none	-	KEEP-SHORT	slim 18 §1	
+18§1#5	18-performance.md	1	normative	Consider cgo SQLite only if the TUI idle working set exceeds 65 MB	none	-	KEEP-SHORT	slim 18 §1	17 §2 cites 'thresholds in 18 §1'
+18§2#1	18-performance.md	2	measurement	Mod check cost per edit (#24, synthetic b24 harness): one-Mod edit 15-17 s before, 6.7-8.6 s after fast-path forms; automatic 8-9 s	none	-	HISTORY		uncommitted harness; superseded by later #34 numbers
+18§2#2	18-performance.md	2	measurement	XPath shapes census: index covers 94.3% of 94,032 VM expressions (TestXPathCensus, CENSUS_ROOT)	none	-	HISTORY		opt-in real-data census, no threshold
+18§2#3	18-performance.md	2	measurement	Background rescans (#49) table, 4 and 32 threads, before v1.1.8 / after	none	-	HISTORY	slim 18 §2	latest one-Mod and full rescan numbers carried to slim table
+18§2#4	18-performance.md	2	normative	A focus after RimArcho's own _Archo_ link change does not rescan; a rescan reads only changed Mod folders	none	-	KEEP-SHORT	spec 04 §1.6 (owner); 16 §10 table	duplicate of owner rule
+18§2#5	18-performance.md	2	normative	The print check reads each folder's own time (Lstat), so a scan leaves no change behind for the next focus	app.TestScanLeavesNoChangeBehind	read	DELETE		
+18§2#6	18-performance.md	2	rationale	Windows background processing mode is not used (twice the CPU); EcoQoS alone adds ~40% CPU; folder cap scan.Options.Readers is what bounds a background scan	none	-	HISTORY		background policy itself is owned by 16 §10 table
+18§2#7	18-performance.md	2	normative	Fuller signature covers About.xml.disabled, LoadFolders.xml, origin marker and git HEAD; background signs at most 8 folders at once	none	-	KEEP-SHORT	spec 04 §1.6 (owner)	duplicate; measurement part is HISTORY
+18§2#8	18-performance.md	2	measurement	Mod check of a 720-Mod list (2026-11-26): repeat 2.7 s / CPU 6.5 s, automatic 2.8 s / CPU 3.9 s, first 4.4 s	none	-	HISTORY	slim 18 §2	reference-desktop baseline for the 16 §10 Mod check target; latest numbers (2026-11-28) in slim table
+18§2#9	18-performance.md	2	process	Reproduce the 720-Mod check with RIMARCHO_REALCHECK_LIST and TestRealListCheck	none	-	KEEP-SHORT	slim 18 §2	source column of the slim table
+18§2#10	18-performance.md	2	measurement	Observed prerequisites: declaration layer 6.6-9.1 ms (BenchmarkObservedPrereqProvided)	none	-	HISTORY		benchmark-only, no target: compare by running the benchmark on base and branch
+18§2#11	18-performance.md	2	measurement	Missing game API (VM, spikes/apicheck): 1,080 DLLs, 23 s cold, 2.5-3.4 s cached files, 0.33 s from cache	none	-	HISTORY		
+18§2#12	18-performance.md	2	measurement	Mod security scan timings: first scan 19.2 s for 3,761 DLLs; second pass 31-40 s without Mod report cache; reading reports 17.7 s -> 74 ms	none	-	HISTORY		
+18§2#13	18-performance.md	2	normative	Security scan: enabled Mods only, skips Core and DLCs, only changed Mods after the first, media not opened, the check waits at most 10 s, archo scan reads at most 60 s	none	-	KEEP-SHORT	spec 05 §5.7 (owner)	duplicate of owner rules
+18§2#14	18-performance.md	2	measurement	Security scan beside or after the analysis: contention on defs phase (5.6 -> 12.3 s on 2 threads)	none	-	HISTORY		
+18§2#15	18-performance.md	2	measurement	Patch simulation of large lists (#34): reports, 1,473-Mod stress list before 71-110 s, after tables (host, laptop)	none	-	HISTORY	slim 18 §2	latest stress-list and laptop numbers carried to slim table
+18§2#16	18-performance.md	2	measurement	Agreement with the engine: no disagreement over 8-30k evaluations per list and 41,145 distinct expressions	none	-	HISTORY		the evaluator-agreement rule is owned by 05 §5.2; RIMARCHO_REALCHECK_VERIFY is opt-in real data
+18§2#17	18-performance.md	2	measurement	Sort and list edits on the player's database copy: one edit 10.4 s -> 181-211 ms, 12 moves 131.8 s -> 2.0-2.3 s	none	-	HISTORY		
+18§2#18	18-performance.md	2	normative	IncrementalProblems checks a log's owner once per log, not once per log problem	app.TestIncrementalProblemsOneOwnerCheckPerLog	read	DELETE		
+18§2#19	18-performance.md	2	normative	A sort made while another writer saves waits for the save instead of being refused with SQLITE_BUSY	gui.TestSortWaitsForAnotherWriter	read	DELETE		owner 16 §2.16.1 W11
+18§2#20	18-performance.md	2	measurement	Editor undo: u key to list change 182-263 ms -> 41-50 ms; TUI u 63-69 ms	none	-	HISTORY		
+18§2#21	18-performance.md	2	normative	Undo/redo draw the lists kept from before the edit only while they match Go's stack	internal/surface/gui/testdata/localundo.mjs (frontend suite via TestFrontendNodeSuites)	read	DELETE		owner 16 §2.5; guard not opened, cited by spec
+18§2#22	18-performance.md	2	measurement	Undo without the window's copies: Undo call 69-118 -> 5-15 ms (1,354), 204-400 -> 7-16 ms (6,574)	none	-	HISTORY		
+18§2#23	18-performance.md	2	normative	Undo and Redo leave the problem summary to the read and start the refresh after it; a history jump stays as it was	gui.TestUndoLeavesProblemsToTheRead	read	DELETE		also stated in 16 §10
+18§2#24	18-performance.md	2	measurement	Switching lists: new list drawn 105-217 -> 67-110 ms	none	-	HISTORY		
+18§2#25	18-performance.md	2	normative	On a list switch the old lists stay, inert, until the new ones are drawn; lists do not wait for BarFilter	none	-	KEEP-SHORT	spec 16 §8.2 (owner)	duplicate
+18§2#26	18-performance.md	2	measurement	Cold check table (1.1.6 / #34 master / after) on host and laptop lists	none	-	HISTORY	slim 18 §2	720-Mod cold 9.6 s carried (16 §10 first-check target)
+18§2#27	18-performance.md	2	measurement	Cold check prose: Harmony reader profile, harmony.Read of 5,031 DLLs 34.8 -> 27.4 s	none	-	HISTORY		TestMemberAndILMemo guards memo correctness, not its speed
+18§2#28	18-performance.md	2	measurement	self:: in the document's own evaluator: 400 evaluations 3.3 s -> 0.22-0.26 s	none	-	HISTORY		
+18§2#29	18-performance.md	2	measurement	Slow-check timings of the Def phase: no cost distinguishable from noise; one game look 16-19 ms every 10 s	none	-	HISTORY		the 10 s look is owned by 16 §2.14
+18§2#30	18-performance.md	2	measurement	Def files opened at once and disabled Mods beside the check: 4 ms injected open delay table, 16 readers 2.5 s	none	-	HISTORY		
+18§2#31	18-performance.md	2	normative	Disabled Mods' steps run beside the patch and Harmony layers and share the readers' budget, never more than run.readers files open; output unchanged	analyze.TestInactiveJobSameOutput	read	KEEP-SHORT	spec 17 §7.4 (owner)	guard covers output equality only
+18§2#32	18-performance.md	2	desc	Small fact sets of several Mods are saved in one transaction of at most analysisChunkRows rows (smallSets)	none	-	DESC		implementation detail; code is the truth
+18§2#33	18-performance.md	2	measurement	Can it run on real players' lists: corpus bench p99 20.1 -> 9.4 s (1.7), 16.8 -> 6.6 s (1.6), round 2	none	-	USER		numbers from the private research corpus
+18§2#34	18-performance.md	2	measurement	Grouped ignores 2.25-2.69 s -> 24-29 ms; small write during a save 1.45-2.65 s -> 32-49 ms	none	-	HISTORY		
+18§2#35	18-performance.md	2	normative	Ignoring a missing dependency for many Mods is one problem computation and one commit	view.TestIgnoreMergedDependency	read	DELETE		also bounds time at 1.5 s
+18§2#36	18-performance.md	2	normative	A second connection's small write during a large analysis save does not wait for the whole save	store.TestAnalysisYieldsToSmallWrite	read	DELETE		fails above 1 s outside the race build
+18§2#37	18-performance.md	2	measurement	Archo figure CPU: animated idle +1.9-2.3% of one core; cost follows frames per second	none	-	HISTORY	slim 18 §2	latest number carried; the cheap-idle rule is owned by 16 §10
+18§2#38	18-performance.md	2	measurement	Touching Archo: start, page switch, idle CPU 3.48-3.77%, memory and loader runs	none	-	HISTORY		
+18§2#39	18-performance.md	2	measurement	Touch memory tables for <img>, one request per touch, kept Blobs	none	-	HISTORY		
+18§2#40	18-performance.md	2	normative	The figure loader uses ImageDecoder on kept bytes; the Blob way stays where ImageDecoder is missing or cannot decode WebP	none	-	KEEP-SHORT	spec 16 §7.1 / §8 (owner)	ImageDecoder is described in 16 7-visual-design and 8-gui-technology
+18§2#41	18-performance.md	2	measurement	ImageDecoder pixels, memory, first response, acceptance runs and diagnostics; player accepted <=1/255 colour difference	none	-	HISTORY		acceptance decision recorded in 16 §10 'Figure memory'
+18§2#42	18-performance.md	2	measurement	Figure memory: df15d38e grew to ~290 MB; with Network limits 0 +12 MB per 120 expressions	none	-	HISTORY		limits and accepted rate owned by 16 §10, Network limits by 17 §7.3
+18§2#43	18-performance.md	2	measurement	Longer runs: renderer +1.7 MB per 100 expressions, not levelling within 600; accepted 2026-12-01	none	-	HISTORY	slim 18 §2	accepted rate lives in 16 §10; latest slope carried
+18§2#44	18-performance.md	2	measurement	Games folder detection: drive listing ~5 µs, Games folder ~1 ms	none	-	HISTORY		
+18§2#45	18-performance.md	2	measurement	Operation log: 64 µs a row, 500 rows 0.6 MB, read 0.5 ms	none	-	HISTORY		
+18§2#46	18-performance.md	2	normative	Operation log keeps 500 rows; a launch writes two rows; only the list and the feedback attachment (30 rows) read it	none	-	KEEP-SHORT	spec 13 §1.3 (owner)	duplicate
+18§2#47	18-performance.md	2	measurement	Play review catalog sharing table: 98.2% smaller payload, restart review 0.216 s	none	-	HISTORY		
+18§2#48	18-performance.md	2	normative	Restart reviews need neither full reads, evidence attribution nor catalog reconstruction; catalogs shared across colonies	app.TestSaveReviewLibraryCache300x40;app.TestSaveReviewCatalogSharingAndOrder	read	DELETE		
+18§2#49	18-performance.md	2	measurement	TUI page shortcuts table (1,354 / 6,574 homes): slowest key Update+View 5.7 / 21.4 ms	none	-	HISTORY	slim 18 §2	
+18§2#50	18-performance.md	2	normative	Each TUI key/frame and reply/frame <= 50 ms and repeat visits incl. page commands <= 50 ms with 1,354 Mods	tui.TestT1KeyLatency1354;tui.TestPageSwitchLatency	read	DELETE		opt-in (RIMARCHO_SCALE_TESTS / RIMARCHO_TUI_LATENCY_HOME), not in preflight; target owned by 16 §10
+18§2#51	18-performance.md	2	measurement	GUI memory with 6,574 copies: Go 52-74 MB, total 180-289 MB, idle low target falls to 106 MB	none	-	HISTORY	slim 18 §2	
+18§2#52	18-performance.md	2	normative	The window's WebView2 memory target follows focus, minimize and input (M08)	gui.TestMemoryTargetFollowsWindow	read	DELETE		owner 16 §2.16.1 M08
+18§2#53	18-performance.md	2	measurement	GUI CPU at rest: 0.2-1.9% of a core; endless blink 5.4%, pulse 12.6% before the fix	none	-	HISTORY	slim 18 §2	
+18§2#54	18-performance.md	2	normative	No endless animation at rest	gui.TestEndlessAnimationsOnlyWhileWorking	read	DELETE		owner 16 §10
+18§2#55	18-performance.md	2	process	On Windows Go's pprof counts the main thread blocked in GetMessage as busy: measure CPU with OS counters	none	-	KEEP-SHORT	slim 18 §1	
+18§2#56	18-performance.md	2	normative	Image scaling converts the rows under one target row at a time, not the whole picture	app.TestScaleBoxNeedsNoFullCopy	read	DELETE		fails above 2 MB for 2000x2000 PNG
+18§2#57	18-performance.md	2	measurement	SteamCMD updates with 300 linked Mods: update one 34.4 -> 1.9 s, repair 14.4 -> 0.23 s	none	-	HISTORY		
+18§2#58	18-performance.md	2	normative	A SteamCMD update detaches only the links of the Mods it updates	app.TestSteamCMDUpdateDetachesOnlyItsLinks	read	DELETE		owner 11
+18§2#59	18-performance.md	2	measurement	Search files: first streamed result 33.84 ms, full run 1.98 s, retained heap 14 MiB	none	-	HISTORY		the sequential walk is DESC
+18§2#60	18-performance.md	2	measurement	Source library size lookup 0.021 ms; Settings does not walk generated code	none	-	HISTORY		
+18§2#61	18-performance.md	2	measurement	List filters: board 40 ms / 18 MB, editor filter 1.24 ms; filtering performs no database reads	none	-	HISTORY		
+18§2#62	18-performance.md	2	measurement	Updates page headless: draw 121.9 ms, End-key detail 36.4 ms; one SubscriptionsPage call per visit	none	-	HISTORY		
+18§2#63	18-performance.md	2	measurement	Choice controls: creation 0.2-0.5 ms; no menus remain after 100 cycles	none	-	HISTORY		
+18§2#64	18-performance.md	2	measurement	Address component: creation 0.6 ms, insertion 32.9 ms; ResizeObserver targets return	none	-	HISTORY		
+18§2#65	18-performance.md	2	measurement	Window composition hosting on/off: first screen 542/574 ms; product keeps hosting	none	-	HISTORY		
+18§2#66	18-performance.md	2	measurement	Database maintenance 335 -> 34 MiB in 9.42 s	none	-	HISTORY		
+18§2#67	18-performance.md	2	normative	Maintenance pauses before compaction for GUI work and a page never waits for it	gui.TestMaintenanceWaitsForGUIIdle;gui.TestMaintenanceYieldsAndPageDoesNotWait	read	DELETE		owner 16 §2.16.1 A08
+18§2#68	18-performance.md	2	measurement	Facts shared across versions: 66.6 MB, second-version analysis 1.111 s	none	-	HISTORY		
+18§2#69	18-performance.md	2	measurement	Def by name: CROSS JOIN 9.3-11.3 ms vs JOIN 747-914 ms	none	-	HISTORY		query shape is in Store.DefsNamed; 05 §3 owns it
+18§2#70	18-performance.md	2	measurement	Snapshot content-kind columns: 1.4 ms, 0.4 ms	none	-	HISTORY		
+18§2#71	18-performance.md	2	measurement	Compressed file-manifest blocks: research database 156.2 MB and query times	none	-	HISTORY		
+18§2#72	18-performance.md	2	measurement	Name links in Can it run: 3.59 ms / 2.02 MiB (BenchmarkNeeds1354)	none	-	HISTORY		
+18§2#73	18-performance.md	2	measurement	Version warnings: BuildNeeds 2.41 ms with 1,354 warned Mods (BenchmarkVersionWarnings1354)	none	-	HISTORY		
+18§2#T1	18-performance.md	2	measurement	Game log click: interaction <= 50 ms, list virtualized; 2.8 / 6.7 ms, 26 rows mounted	none	-	HISTORY		target owned by 16 §10; virtualization by 16 §2.10
+18§2#T2	18-performance.md	2	table-row	Can it run missing parent-template summary: build < 50 ms, no disabled-Defs scan on page load	view.TestRule18ParentTemplateSummaryUnder50ms	new: time.Sleep(210ms) in view.BuildNeeds -> FAIL	TEST-THEN-DELETE		guards the build time; provider query on details only is 05 §4.3
+18§2#T3	18-performance.md	2	table-row	Missing parent templates: provider search only on explicit detail opening, cancellable, read-limited	none	-	KEEP-SHORT	spec 05 §4.3 (owner)	duplicate
+18§2#T4	18-performance.md	2	table-row	TUI idle memory <= 80 MB after 10 idle minutes (baseline 47.3 MB)	none	-	KEEP-SHORT	slim 18 §2	target owned by 16 §10 / §11 T5; native process memory is a VM check
+18§2#T5	18-performance.md	2	table-row	TUI cold start to interactive list <= 2 s on an index hit (baseline 0.35 s first, 0.10 s after)	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending (needs a process start)
+18§2#T6	18-performance.md	2	table-row	TUI key response <= 50 ms with 1354 Mods	tui.TestT1KeyLatency1354	read	DELETE		opt-in RIMARCHO_SCALE_TESTS; target owned by 16 §10
+18§2#T7	18-performance.md	2	measurement	TUI idle memory without / with the log: 30.8 / 44.8 MB	none	-	HISTORY		
+18§2#T8	18-performance.md	2	table-row	GUI Go process idle <= 80 MB (real copy 22 MB; 6,574 copies 64-69 MB)	none	-	KEEP-SHORT	slim 18 §2	target owned by 16 §10; native memory is a VM check
+18§2#T9	18-performance.md	2	table-row	GUI total memory <= 200 MB (138-151 MB GPU on)	none	-	KEEP-SHORT	slim 18 §2	target owned by 16 §10; VM check
+18§2#T10	18-performance.md	2	measurement	GUI launch background: no change in Go idle memory	none	-	HISTORY		target owned by 16 §10
+18§2#T11	18-performance.md	2	table-row	GUI cold start to interactive list <= 1.5 s (1.50-1.58 s on the player's home)	none	-	KEEP-SHORT	slim 18 §2	target owned by 16 §10; native window
+18§2#T12	18-performance.md	2	table-row	GUI single interaction <= 50 ms (click to details 9 ms)	none	-	KEEP-SHORT	slim 18 §2	target owned by 16 §10 / G2
+18§2#T13	18-performance.md	2	measurement	GUI Mod library: scrolling ~4 ms, filter ~20 ms	none	-	HISTORY		
+18§2#T14	18-performance.md	2	measurement	GUI scrolling: no animations while scrolling	none	-	HISTORY		rule owned by 16 §7.1
+18§2#T15	18-performance.md	2	measurement	GUI editor Disabled tags view scrolls as the plain column	none	-	HISTORY		16 §2.5
+18§2#T16	18-performance.md	2	table-row	Identity questions scan matching: no comparison file manifests read during page construction	gui.TestIdentityComparisonPruningAndStoredHeadline	read	DELETE		renames snapshot_file during page construction
+18§2#T17	18-performance.md	2	table-row	Identity questions page model <= 200 ms with no file-record queries	view.TestRule18IdentityQuestionPageUnder200ms;gui.TestIdentityComparisonPruningAndStoredHeadline	new: time.Sleep(210ms) in view.BuildNeeds -> FAIL	TEST-THEN-DELETE		test scans 400 Mods instead of 1,354
+18§2#T18	18-performance.md	2	table-row	Texture optimisation: first 450-Mod list <= 1 s, interactive while numbers fill	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending (real Workshop folders, guidev)
+18§2#T19	18-performance.md	2	table-row	Texture first estimate fills in the background; unchanged reopen nearly immediate (0.57-0.79 s)	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending
+18§2#T20	18-performance.md	2	measurement	Texture phases: no full-table redraw per Mod; one atomic summary write per page	none	-	HISTORY		write rule owned by 17 §7.3
+18§2#T21	18-performance.md	2	table-row	Texture summaries: bounded concurrency, at most 8 workers (2 on a hard disk), one Mod's file set per worker	none	-	KEEP-SHORT	slim 18 §2	code: app/texturecache.go min(8, fsscan.Workers); unguarded
+18§2#T22	18-performance.md	2	measurement	Size: archo.exe / RimArcho.exe 22.7 MB	none	-	HISTORY		stale: 66.5 MB in the touch measurements
+18§2#T23	18-performance.md	2	table-row	Scan first full pass <= 60 s (cold 12.5 s)	none	-	KEEP-SHORT	slim 18 §2	unguarded: synthetic 400-Mod scan tried, fixture overhead too close to the bound to guard
+18§2#T24	18-performance.md	2	table-row	Incremental scan of unchanged Mods <= 3 s (0.58-0.74 s)	none	-	KEEP-SHORT	slim 18 §2	unguarded: as above
+18§2#T25	18-performance.md	2	measurement	Other scans: scan --full 1.72 s, database after 5 scans 26.8 MB	none	-	HISTORY		
+18§2#T26	18-performance.md	2	measurement	SQLite WAL: without journal_size_limit and checkpoint ~100 MB WAL	none	-	HISTORY		rule owned by 04 §4
+18§2#T27	18-performance.md	2	table-row	SQLite writes: resident <= 50 MB after writing 500 Mods (21.5 MB)	none	-	KEEP-SHORT	slim 18 §2	unguarded: working set not measurable in a Go test
+18§2#T28	18-performance.md	2	table-row	Analysis full Def+Patch(+Harmony) <= 30 s, peak <= 400 MB, child freed on exit (3.9 s, 313 MB)	none	-	KEEP-SHORT	slim 18 §2	unguarded: real list; the 1,473-Mod stress list is above the peak target
+18§2#T29	18-performance.md	2	measurement	Analysis scale: 2.68 M nodes; without indexes 58-70 s	none	-	HISTORY		
+18§2#T30	18-performance.md	2	measurement	Research environment analysis 3.5-13 s	none	-	HISTORY		
+18§2#T31	18-performance.md	2	table-row	XPath compatibility: failure disagreement with logs < 0.5% (0.037%)	none	-	KEEP-SHORT	slim 18 §2	real data
+18§2#T32	18-performance.md	2	table-row	.NET metadata: agreement with ilspycmd >= 95% (100%)	none	-	KEEP-SHORT	slim 18 §2	needs ilspycmd and real DLLs
+18§2#T33	18-performance.md	2	table-row	MCP single indexed query <= 500 ms (<= 3 ms)	mcp.TestRule18IndexedMCPQueriesUnder500ms	new: time.Sleep(510ms) in mcp.Server.runMode -> FAIL	TEST-THEN-DELETE	slim 18 §2	baseline kept in slim; 200 synthetic Mods
+18§2#T34	18-performance.md	2	table-row	MCP first list_problems / analyze_log after a new log <= 500 ms (128-330 ms)	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending (needs large corpus logs)
+18§2#T35	18-performance.md	2	measurement	MCP self-check: 13 calls cold 3.0 s, warm 0.6	none	-	HISTORY		
+18§2#T36	18-performance.md	2	measurement	CLI queries 34-45 ms, 26 MB	none	-	HISTORY		
+18§2#T37	18-performance.md	2	measurement	Log parsing: 8.7 MB -> 153 clusters, archo log 0.57 s	none	-	HISTORY		
+18§2#T38	18-performance.md	2	table-row	Live log follow: new cluster within 1 s; 500,000 identical lines one cluster, growth < 20 MB	app.TestLiveLogResetAndFlood	read	DELETE		L4; L1 and the rule are owned by 06 §9
+18§2#T39	18-performance.md	2	table-row	Sorting 500 Mods <= 1 s (22 ms)	order.TestS5FiveHundred	read	DELETE		
+18§2#T40	18-performance.md	2	table-row	Search effective content (files search) MCP <= 500 ms (100-170 ms); enclosing Def only for the displayed page	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending
+18§2#T41	18-performance.md	2	measurement	Source: read_source 0.7 s cold, game search 0.18 s per call	none	-	HISTORY		
+18§2#T42	18-performance.md	2	measurement	Save reading: 202 saves, extraction 0.11 s	none	-	HISTORY		
+18§2#T43	18-performance.md	2	measurement	Typed save-reference scan: streaming, memory bounded by distinct content	none	-	HISTORY		rule owned by 12 §1.4/§1.7
+18§2#T44	18-performance.md	2	measurement	Compressed saves: plain saves read as fast as before	none	-	HISTORY		12 §1.3
+18§2#T45	18-performance.md	2	measurement	Selected-save content L2: selected save only	none	-	HISTORY		12 §2
+18§2#T46	18-performance.md	2	measurement	Can it load with the full read: saves list within 16 §10	none	-	HISTORY		
+18§2#T47	18-performance.md	2	measurement	Saves page full read: calls <= 100 ms; A18	none	-	HISTORY		owned by 16 §2.11 / A18
+18§2#T48	18-performance.md	2	measurement	Saves page Mod list virtualization: mounted rows do not grow	none	-	HISTORY		16 §2.11
+18§2#T49	18-performance.md	2	measurement	GUI visuals for quantities: page switch medians 25-126 ms (1,354 synthetic)	none	-	HISTORY	slim 18 §2	latest page-switch baseline carried
+18§2#T50	18-performance.md	2	measurement	Settings folders in folds: page switch 95-127 ms	none	-	HISTORY		
+18§2#T51	18-performance.md	2	measurement	Repeated work: the same work never runs twice at once; heavy work once per inputs	none	-	HISTORY		rule owned by 16 §8.9
+18§2#T52	18-performance.md	2	table-row	Current findings, bounded checks: a running check gets at most one after it	gui.TestAutoAnalysisKeepsFindingsCurrent	read	DELETE		owner 16 §8.9; guard cited by the row
+18§2#T53	18-performance.md	2	measurement	Launch page opens at once: first frame 12 ms	none	-	HISTORY		owner 16 §2.3
+18§2#T54	18-performance.md	2	measurement	Oversized Player.log: Launch shown before reading the log (43 s -> 109 ms)	none	-	HISTORY		owner 06 §1 / 16 §2.3
+18§2#T55	18-performance.md	2	table-row	Can it run shows stored findings while Launch reads or a check writes	gui.TestNeedsDoesNotWaitForLaunchRead;gui.TestNeedsReturnsWhileAnalysisHoldsWriteLock	read	DELETE		
+18§2#T56	18-performance.md	2	measurement	Settings ignored warnings: page switch 122-148 ms	none	-	HISTORY		
+18§2#T57	18-performance.md	2	table-row	List edits wait through a brief launch-lock hold; a launch from the same window gives a prompt retry message	gui.TestEditorWaitsForBriefWorkspaceLock;gui.TestEditorWaitDoesNotBlockSettings;gui.TestEditorRefusesDuringWindowLaunch	read	DELETE		owner 16 §8.4
+18§2#T58	18-performance.md	2	table-row	A concurrent page or poll returns while a game or save action is held	gui.TestLaunchActionsLeaveLiveAvailable;gui.TestColdLogsDuringLaunchLock;gui.TestSaveBackupLeavesSettingsAvailable;gui.TestSaveTrashLeavesStampAvailable	read	DELETE		CONFLICT: row says tests require a response under 300 ms; code fails only when the call waits for the held action (heldLockLimit 15 s)
+18§2#T59	18-performance.md	2	table-row	One retained SQLite connection among Launch, Can it run and Game log after idle	gui.TestIdlePageReadersClose;gui.TestGameLogCanReadWhileLaunchBorrowsItsConnection	read	DELETE		owner 17 §7.3
+18§2#T60	18-performance.md	2	measurement	Big run logs while the game runs: Can it run first draw 664 -> 108-204 ms	none	-	HISTORY		superseded by the incremental live log row
+18§2#T61	18-performance.md	2	table-row	Incremental live log: Game log open while the game runs < 300 ms; clicks <= 30 ms; finished open <= 260 ms	none	-	KEEP-SHORT	slim 18 §2	unguarded; not verified on an idle host (plan: re-measure idle)
+18§2#T62	18-performance.md	2	measurement	Automatic save copy at launch never delays the game's start	none	-	HISTORY		owner 12 §4.4
+18§2#T63	18-performance.md	2	measurement	Tag coverage and no tag: page switch 75-94 ms	none	-	HISTORY		
+18§2#T64	18-performance.md	2	measurement	GUI replies without null lists: Reply 0.12 ms	none	-	HISTORY		
+18§2#T65	18-performance.md	2	measurement	Mod categories: Index.Categories 24 ms once; counts only for the open Mod	none	-	HISTORY		
+18§2#T66	18-performance.md	2	measurement	Content kinds in list search: 1.4 ms, cached by database change	none	-	HISTORY		
+18§2#T67	18-performance.md	2	measurement	Can it run counts T8: one plain sentence and action per item	none	-	HISTORY		owned by 16 §11 T8 (TestT8NeedsReal)
+18§2#T68	18-performance.md	2	table-row	Comparison: RimCrow resident 400-500 MB	none	-	KEEP-SHORT	slim 18 §2	16 §10 cites it
+18§2#T69	18-performance.md	2	measurement	Mod folder traversal: no custom native directory-enumeration API; fsscan.Workers SSD 16, HDD 2, unknown 8	none	-	HISTORY		decision rationale in docs/research/2026-10-24; worker counts are code (fsscan.Workers)
+18§2#T70	18-performance.md	2	table-row	Looks index: 720 Mods / 33,000 textures warm <= 3 s (0.32 s); cold dominated by header reads	none	-	KEEP-SHORT	slim 18 §2	unguarded: test pending; 21 §2 cites 18 §2 for the target
+18§2#T71	18-performance.md	2	measurement	Other fsscan users: dirSize 754 ms, ComputeSkip 686 ms	none	-	HISTORY		
+18§2#T72	18-performance.md	2	table-row	Game type index: off the GUI process; an unchanged game costs nothing	none	-	KEEP-SHORT	spec 05 §5.3 (owner)	duplicate
+18§2#T73	18-performance.md	2	measurement	List loading resource use: immediate numbers on reopen; 1.7 measurements	none	-	HISTORY		rule owned by 16 §2.17; 1.6 unmeasured
+18§3#1	18-performance.md	3	measurement	First-scan identity results: 1286 Instances	none	-	HISTORY		04
+18§3#2	18-performance.md	3	measurement	ACF subscriptions: 1269 entries each	none	-	HISTORY		
+18§3#3	18-performance.md	3	measurement	about-disabled: 64 Workshop + 4 local	none	-	HISTORY		04 §1.2
+18§3#4	18-performance.md	3	measurement	Hidden Mods: 69	none	-	HISTORY		09 §5 cites 18 §3
+18§3#5	18-performance.md	3	measurement	Game-list import: 485 entries, 3 missing	none	-	HISTORY		07 §4.2
+18§3#6	18-performance.md	3	measurement	List exchange: Latest_ModList.rml 419 entries	none	-	HISTORY		07 §7 cites 18 §3
+18§3#7	18-performance.md	3	measurement	RimCrow import dry run: 1160 records map to 1105	none	-	HISTORY		07 §6
+18§3#8	18-performance.md	3	measurement	Findings: 1 error, 322 warnings, 339 info	none	-	HISTORY		05
+18§3#9	18-performance.md	3	measurement	Log corpus: 40,743 raw logs	none	-	USER		private corpus counts
+18§3#10	18-performance.md	3	measurement	Workshop description images: 96 of 127 VE entries have >= 3 images	none	-	HISTORY		16 §4 cites 18 §3
+18§3#11	18-performance.md	3	measurement	RimCrow live log: 819 lines	none	-	HISTORY		06
