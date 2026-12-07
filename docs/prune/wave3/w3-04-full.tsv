@@ -1,0 +1,110 @@
+id	verdict	mutation	failing_test	fix
+04§1.1#2	unchecked	-	-	-
+04§1.1#3	unchecked	-	-	-
+04§1.1#4	unchecked	-	-	-
+04§1.1#5	unchecked	-	-	-
+04§1.1#7	unchecked	-	-	-
+04§1.1#8	unchecked	-	-	-
+04§1.1#9	unchecked	-	-	-
+04§1.1#10	unchecked	-	-	-
+04§1.1#11	unchecked	-	-	-
+04§1.1#12	unchecked	-	-	-
+04§1.1#14	false	scan/fingerprint.go: hash reuse checks size only (pf.MTime == f.MTime dropped); app.TestA2WorkshopUpdate also passes	-	scan.TestRule04IncrementalRehashesOnMTime
+04§1.2#1	held	scan/acf.go: it.Subscribed = len(details) == 0 -> false (and -> true)	scan.TestACF	-
+04§1.2#3	unchecked	-	-	-
+04§1.2#4	unchecked	-	-	-
+04§1.2#5	unchecked	-	-	-
+04§1.2#6	unchecked	-	-	-
+04§1.2#7	unchecked	-	-	-
+04§1.2#8	unchecked	-	-	-
+04§1.3#2	false	scan/about.go: PublishedFileId.txt UTF-8 BOM no longer stripped; app.TestA9SteamAndSteamCMD also passes (folder-name half not mutated)	-	scan.TestRule04PublishedFileIDStripsBOMAndSpace
+04§1.3#4	held	textenc/textenc.go: UTF-16 BE BOM (and UTF-8 BOM) branch returns b unchanged; scan.TestReadDeclUTF16 passes (LE only)	textenc.TestUTF8 (add to guard)	-
+04§1.3#5	held	scan/about.go: author -> authors fallback disabled (if false && ...)	scan.TestReadDeclTolerant	-
+04§1.3#9	held	scan/about.go: PackageID = PackageIDRaw (not lowercased)	scan.TestReadDeclTolerant	-
+04§1.3#10	unchecked	-	-	-
+04§1.3#11	held	app/library.go foldLinked: never folds (if own || !own return)	view.TestForeignLinkToUnscannedFolder	-
+04§1.3#12	unchecked	-	-	-
+04§1.4#1	held	scan/fingerprint.go IsSemantic: XML under Patches/ dropped (also About/ dropped)	scan.TestIsSemantic	-
+04§1.4#4	held	fsscan/fsscan.go readDirectory: symlink entries treated as directories (followed); unreadable half not checked: fsscan.TestUnreadableDirectory skips on Windows	fsscan.TestSymlinks	-
+04§1.4#5	unchecked	-	-	-
+04§1.4#7	false	scan/fingerprint.go Similarity: multiset count[h]-- dropped; also the empty-sets 0 -> 1 (max(paths, hashes) -> hashes only is held by scan.TestSimilarity); app.TestSimilarityRestructureAndContentOnly also passes	-	scan.TestRule04SimilarityMultisetAndEmpty
+04§1.5#2	held	scan/about.go: default author Anonymous -> Anon; Workshop mod <folder> name -> folder	scan.TestDerivedIDUsesFolderName	-
+04§1.5#3	unchecked	-	-	-
+04§1.6#2	unchecked	-	-	-
+04§1.6#3	unchecked	-	-	-
+04§1.6#7	unchecked	-	-	-
+04§1.6#8	unchecked	-	-	-
+04§1.6#9	unchecked	-	-	-
+04§2.1#R1	unchecked	-	-	-
+04§2.1#R2	false	reconcile.go:170 R2 loop always continues (R2 disabled); also :220 live-before-tombstone dropped, :217 tombstones excluded (A8 resubscribe hits R1 at the same path; FolderCommands rebinds the same source)	-	identity.TestRule04W3aWorkshopDirectoryID
+04§2.1#R5	held	reconcile.go:179 R5 loop disabled (&& false)	app.TestA6OriginMarker	-
+04§2.1#R3	held	reconcile.go:31 MoveSimilarity 0.85 -> 0.75	app.TestA7LocalRename	-
+04§2.1#R4	false	reconcile.go:32 CopySimilarity 0.6 -> 0.9 (guards use exact copies only)	-	identity.TestRule04W3aCopyThreshold
+04§2.1#R6	held	reconcile.go:260 R6 candidates exclude tombstones (k.Status == Live)	app.TestQuestionResolveSame	-
+04§2.1#R7	held	reconcile.go:400 create() sets NewLineage false (no lineage row); A1 still passes	app.TestA5ManualCopy (add to guard)	-
+04§2.1#3	held	reconcile.go:231 origin() rename match on origin_instance disabled (&& false)	app.TestA6OriginMarker	-
+04§2.1#6	held	evidence.go:95 minCommon 3 -> 2	identity.TestQuestionEvidenceRejectsWeakSets	-
+04§2.1#7	false	reconcile.go:202 fan-out filter == 1 -> >= 1 (several observations per candidate keep their questions); the several-candidates half (reconcile.go:487 count != 1 -> == 0) is held by app.TestIdentityQuestionsAmbiguousContent	-	identity.TestRule04W3aQuestionFanOutIsR7
+04§2.2#1	held	reconcile.go:349 bestPresent skips Instances created this scan	app.TestA5ManualCopy; app.TestA9SteamAndSteamCMD	-
+04§2.2#3	false	reconcile.go:295 vanishing() includes tombstones (R3/R5 rename may match a tombstone)	-	identity.TestRule04W3aTombstoneIsNotRenamed
+04§2.2#4	held	reconcile.go:280 disappeared() ignores Skip	app.TestA4GameFolderMoved; app.TestA4RebindRejected	-
+04§2.3#1	held	reconcile.go:384 reappeared event never emitted	app.TestA8Resubscribe	-
+04§2.3#4	held	scan/observe.go:225 link sorts before the real folder (link becomes primary)	app.TestLinkDeployment	-
+04§2.3#6	false	reconcile.go:377 git HEAD dropped from NeedSnapshot (manifest drop at the same line is held by app.TestManifestOnlyChange)	-	identity.TestRule04W3aSnapshotOnHeadOrOrigin
+04§2.3#7	held	reconcile.go:378 RefreshACF always false	view.TestWorkshopPageEditIsNoUpdate	-
+04§2.4#1	held	store/persist.go:265 saveQuestionSummary skipped (no summary stored); app.TestIdentityQuestionEvidenceAndResolution passes	gui.TestIdentityComparisonPruningAndStoredHeadline (add to guard)	-
+04§2.4#2	held	store/questionevidence.go:137 recheck drops the ambiguity (degree > 1) deletion	app.TestIdentityQuestionsRecheckStored	-
+04§2.4#4	held	cmds/identitytext.go:115 at most 5 shared files -> 6	gui.TestIdentityComparisonPruningAndStoredHeadline	-
+04§2.4#5	false	store/mutate.go:89 same no longer supersedes other open questions (WHERE 0 AND ...)	-	app.TestRule04W3aSameSupersedesOtherQuestions
+04§2.4#6	false	store/mutate.go:133 ResolveCopy basis confirmed -> inferred	-	app.TestRule04W3aCopyAndUnrelatedAnswers
+04§2.5#1	false	store/persist.go:237 tombstoning also resets lineage_id (lineage_id=id)	-	app.TestRule04W3aTombstoneKeepsLineage
+04§2.5#4	held	store/maintenance.go:82 maintenance revives tombstones (UPDATE instance SET status='live')	app.TestMaintenanceRetentionAndHistory	-
+04§3#1	false	reconcile.go:400 new Lineage basis BasisRoot -> BasisInferred	-	identity.TestRule04W3aNewInstanceFoundsLineage
+04§3#3	false	store/mutate.go:189 MergeLineages merges the first into the second (into/from swapped); split-then-rescan also unchecked	-	app.TestRule04W3aSplitKeptMergeIntoFirst
+04§3#6	n/a	ownership is the schema (lineage_data, rules keyed by lineage_id; plan entries by instance id): no one-line mutation breaks it without breaking everything	-	-
+04§3#7	held	reconcile.go:32 CopySimilarity 0.6 -> 0.0 (fork with unrelated content joins the Lineage)	app.TestA10SamePackageIDUnrelated	-
+04§3#8	held	app/copylocal.go:89 origin.json copied_at left empty	app.TestCopyLocal	-
+04§3#10	held	reconcile.go:254 R4 basis inferred -> confirmed	app.TestA5ManualCopy	-
+04§4#3	held	store/store.go:20 SchemaVersion 48 -> 49 without an upgrade step	store.TestSpecSchemaUpgrades	-
+04§4#5	held	store/store.go:228 failed upgrade step commits instead of rolling back	store.TestUpgradeGameEnvironmentRollback	-
+04§4#6	held	store/store.go:204 pre-release bound FirstReleaseSchema -> FirstReleaseSchema-1 (28 accepted)	store.TestPreReleaseDatabaseRefused	-
+04§4#7	held	store/games.go:117 game_assembly dropped from the renamed tables	store.TestUpgradeGameEnvironment	-
+04§4#10	held	app/linklifecycle.go:356 beginLinkLifecycle skips RecordLinkIntent; both guards pass (they write the ledger rows themselves)	app.TestFinishReattachesPastAMissingTarget (add to guard)	-
+04§4#14	held	store/store.go:143 _txlock=immediate -> deferred	store.TestReadThenWriteWhileAnotherWrites	-
+04§4#15	held	store/compact.go:19 wal_checkpoint(TRUNCATE) -> PASSIVE	store.TestTruncateWAL	-
+04§4#16	unchecked	-	-	-
+04§4#19	unchecked	-	-	-
+04§4#21	unchecked	-	-	-
+04§4.1#1	unchecked	-	-	-
+04§4.1#2	unchecked	-	-	-
+04§4.2#3	unchecked	-	-	-
+04§4.2#4	unchecked	-	-	-
+04§4.2#6	unchecked	-	-	-
+04§5#A1	unchecked	-	-	-
+04§5#A2	unchecked	-	-	-
+04§5#A3	unchecked	-	-	-
+04§5#A5	unchecked	-	-	-
+04§5#A8	unchecked	-	-	-
+04§5#A9	unchecked	-	-	-
+04§5#A10	unchecked	-	-	-
+04§5#A11	unchecked	-	-	-
+04§5#A12	unchecked	-	-	-
+04§5#A13	unchecked	-	-	-
+04§5#A14	unchecked	-	-	-
+04§5#A13a	held	app/library.go foldLinked: never folds (if own || !own return)	view.TestForeignLinkToUnscannedFolder	-
+04§5#A13b	unchecked	-	-	-
+04§5#A13c	unchecked	-	-	-
+04§5#A13d	unchecked	-	-	-
+04§5#A14a	unchecked	-	-	-
+04§5#A15	unchecked	-	-	-
+04§5#A17	unchecked	-	-	-
+04§5#A18	unchecked	-	-	-
+04§5#A19	unchecked	-	-	-
+04§5#A20a	unchecked	-	-	-
+04§5#A20b	unchecked	-	-	-
+04§5#A20	unchecked	-	-	-
+04§5#A23	unchecked	-	-	-
+04§5#A25	unchecked	-	-	-
+04§5#A27	held	textenc/textenc.go: UTF-16 BE BOM (and UTF-8 BOM) branch returns b unchanged; scan.TestReadDeclUTF16 passes (LE only)	textenc.TestUTF8 (add to guard)	-
+04§5#A28	unchecked	-	-	-
+04§5#A29	unchecked	-	-	-
