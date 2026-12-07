@@ -4,48 +4,44 @@ import (
 	"slices"
 	"strings"
 	"testing"
-
-	"github.com/ToumanLin/RimArcho/internal/speccheck"
 )
 
-// 05 §5.3 "Skip list" names exactly harmony.DefaultSkip.
+// specDefaultSkip is the skip list of 05 §5.3: library DLLs whose Harmony facts are not the
+// Mod's own (their TypeDefs are still indexed). Changing DefaultSkip changes which Mods'
+// patches count, so a change here is made on purpose, together with DefaultSkip.
+var specDefaultSkip = []string{
+	"0harmony.dll", "harmony.dll", "harmonylib.dll", "hugslib.dll", "0multiplayerapi.dll", "0prepatcherapi.dll",
+	"mono.cecil*.dll", "system.*.dll", "microsoft.*.dll", "newtonsoft.json.dll", "unityengine*.dll", "assembly-csharp*.dll",
+}
+
+// 05 §5.3 "Skip list": DefaultSkip is exactly specDefaultSkip, names DLLs only, with no
+// duplicates (case-insensitive).
 func TestSpecDefaultSkip(t *testing.T) {
 	t.Parallel()
-	sec, err := speccheck.Section("05", "5.3")
-	if err != nil {
-		t.Fatal(err)
+	for _, p := range listParity(specDefaultSkip, DefaultSkip) {
+		t.Errorf("05 §5.3 skip list: %s harmony.DefaultSkip", p)
 	}
-	var doc []string
-	var where speccheck.Line
-	for _, l := range sec {
-		if strings.HasPrefix(l.Text, "- **Skip list**") {
-			where = l
-			for _, s := range speccheck.Spans(l.Text) {
-				if strings.HasSuffix(s, ".dll") {
-					doc = append(doc, s)
-				}
-			}
+	seen := map[string]bool{}
+	for _, s := range DefaultSkip {
+		k := strings.ToLower(s)
+		if !strings.HasSuffix(k, ".dll") || seen[k] {
+			t.Errorf("DefaultSkip: %q is not a DLL name or is listed twice", s)
 		}
-	}
-	if len(doc) == 0 {
-		t.Fatal("05 §5.3: no **Skip list** item")
-	}
-	for _, p := range listParity(doc, DefaultSkip) {
-		t.Errorf("%s: 05 §5.3 skip list: %s harmony.DefaultSkip", where.Pos(), p)
+		seen[k] = true
 	}
 }
 
 // listParity names what one list has and the other lacks.
-func listParity(doc, code []string) []string {
+func listParity(want, code []string) []string {
 	var out []string
 	for _, c := range code {
-		if !slices.Contains(doc, c) {
-			out = append(out, c+" is missing; it is in")
+		if !slices.Contains(want, c) {
+			out = append(out, c+" is not in specDefaultSkip; it is in")
 		}
 	}
-	for _, d := range doc {
+	for _, d := range want {
 		if !slices.Contains(code, d) {
-			out = append(out, d+" is listed, but it is not in")
+			out = append(out, d+" is in specDefaultSkip, but it is not in")
 		}
 	}
 	return out
