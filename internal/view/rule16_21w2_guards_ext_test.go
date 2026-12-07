@@ -2,9 +2,11 @@ package view_test
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/corpus"
 	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -39,6 +41,72 @@ func TestRule1621SelfUpdateLine(t *testing.T) {
 		if app.SelfUpdateSupported() && l.Text != "0.9.1 can be updated" {
 			t.Fatalf("text %q", l.Text)
 		}
+	}
+}
+
+// 16 §2.2: "N unsaved" counts the entries that differ from the last saved list and marks
+// them; the edits stay out of ModsConfig.xml until the list is saved (or launched).
+func TestRule1622UnsavedCountsUnwrittenEdits(t *testing.T) {
+	e, b, _ := shellEnv(t)
+	if b.Unsaved != 0 {
+		t.Fatalf("fresh board: %d unsaved", b.Unsaved)
+	}
+	before := e.ReadModsConfig()
+	e.MustRun("disable", "pkg:tester.a")
+	b, err := view.BuildBoard(e.App)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Unsaved != 1 {
+		t.Fatalf("one edit: %d unsaved", b.Unsaved)
+	}
+	if e.ReadModsConfig() != before {
+		t.Fatal("an edit was written to ModsConfig.xml before saving")
+	}
+	e.MustRun("save")
+	if b, err = view.BuildBoard(e.App); err != nil || b.Unsaved != 0 {
+		t.Fatalf("after save: %d unsaved, %v", b.Unsaved, err)
+	}
+	if strings.Contains(e.ReadModsConfig(), "<li>tester.a</li>") {
+		t.Fatal("save did not write the edit")
+	}
+}
+
+// 16 §2.2: work that ends on its own names itself on the status line, as its task row does:
+// "create a pack  <name>: <reason>" (view.TaskStatus, sent when a task ends).
+func TestRule1622EndedTaskNamesTheJob(t *testing.T) {
+	view.SetLang("en")
+	if s := view.TaskStatus(view.TaskRow{Title: "create a pack", Obj: "Raid", Line: "the disk is full"}); s != "create a pack  Raid: the disk is full" {
+		t.Fatalf("status %q", s)
+	}
+	if s := view.TaskStatus(view.TaskRow{Title: "rescan", Line: "failed"}); !strings.HasPrefix(s, "rescan") {
+		t.Fatalf("status %q", s)
+	}
+}
+
+// 16 §2.2 hint line: Can it run is not among the GUI's hints (its count is in the sidebar);
+// the help lists shift+1–8, which opens it.
+func TestRule1622HelpListsPageKeys(t *testing.T) {
+	view.SetLang("en")
+	found := false
+	for _, r := range view.KeyHelp(view.PageNeeds, false) {
+		found = found || r.Keys == "shift+1–8"
+	}
+	if !found {
+		t.Fatal("the help has no shift+1–8")
+	}
+}
+
+// 16 §2.4: Can it run's shared-log source (Needs.Corpus): the week and game of the corpus in
+// use, its tooltip naming where it comes from and how many logs it holds.
+func TestRule1624CorpusChipFromChoice(t *testing.T) {
+	_, _, n := shellEnv(t)
+	c := n.Corpus
+	if c == nil || c.Week != corpus.ShortWeek(corpus.EmbeddedData) || c.Game != "1.6" || c.Newer {
+		t.Fatalf("chip %+v", c)
+	}
+	if !strings.Contains(c.Tip, "built in") || !strings.Contains(c.Tip, c.Week) || !strings.Contains(c.Tip, " logs") {
+		t.Fatalf("tooltip %q", c.Tip)
 	}
 }
 

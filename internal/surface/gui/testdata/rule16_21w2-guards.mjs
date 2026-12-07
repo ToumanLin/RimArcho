@@ -475,6 +475,30 @@ test("rule16_21: the background tasks row: hidden at start-up, ring while runnin
   assert.equal(b.querySelector(".badge-n"), null);
 });
 
+// 16 §2.1: with the focus in the navigation, shift+1–8 still open the sidebar's entries
+// (main.js onKey, by the physical key) and tab / shift+tab are left to the browser's focus
+// order (the navigation's own keys take only the arrows, enter, space and esc).
+test("rule16_21: shift+1–8 and tab keep working in the navigation", async () => {
+  const went = [];
+  const navBtn = new Element("button", "nav-item");
+  const scope = {
+    S: { focus: 1, screen: "library", popup: null, busy: {} }, document: { activeElement: navBtn }, $: () => ({ hidden: true }),
+    uninst: { locked: () => false }, undoStatus: () => false, clearSay() {},
+    navAt: (n) => (n === "2" ? "needs" : ""), navTarget: (id) => id, go: (id) => went.push(id),
+  };
+  const { sourceFunctions, event } = await import("./dom.mjs");
+  const { onKey } = sourceFunctions("main.js", ["onKey"], scope);
+  onKey(event("@", { shiftKey: true, code: "Digit2", target: navBtn }));
+  assert.deepEqual(went, ["needs"]);
+  const h = await rule1621Shell({ saved: Promise.resolve("") });
+  h.S.shell = { nav: rule1621Nav(), crumbs: {} };
+  h.shell.sync();
+  let prevented = false;
+  const b = h.byId.side.querySelectorAll("button")[0];
+  h.byId.side.dispatchEvent({ type: "keydown", key: "Tab", target: b, preventDefault() { prevented = true; }, stopPropagation() {} });
+  assert.equal(prevented, false, "tab is not taken by the navigation");
+});
+
 // 16 §2.1: ctrl+b moves the navigation between the side and the top, and ctrl+j opens
 // Background tasks, on every page (main.js onKey).
 test("rule16_21: ctrl+b toggles the navigation and ctrl+j opens background tasks", async () => {
