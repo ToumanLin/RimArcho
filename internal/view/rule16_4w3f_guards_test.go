@@ -133,10 +133,10 @@ func TestRule164W3FTranslationItemsAreWorthKnowing(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
 	e.WriteFile(filepath.Join(e.UserData, "Config", "Prefs.xml"),
-		"<PlayerPrefs><langFolderName>ChineseSimplified (简体中文)</langFolderName></PlayerPrefs>")
+		"<PlayerPrefs><langFolderName>ChineseSimplified (\u7b80\u4f53\u4e2d\u6587)</langFolderName></PlayerPrefs>")
 	mods := filepath.Join(e.Game, "Mods")
 	e.WriteMod(filepath.Join(mods, "Content"), testkit.Sample("tester.content", "Big Content"))
-	e.WriteMod(filepath.Join(mods, "Pack"), testkit.Mod{PackageID: "tester.content.zh", Name: "Big Content 汉化",
+	e.WriteMod(filepath.Join(mods, "Pack"), testkit.Mod{PackageID: "tester.content.zh", Name: "Big Content \u6c49\u5316",
 		LoadAfter: []string{"tester.content"}, Files: map[string]string{"Languages/ChineseSimplified/DefInjected/ThingDef/a.xml": "<LanguageData/>"}})
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.content")
 	e.MustRun("scan")

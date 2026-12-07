@@ -306,7 +306,6 @@ func TestRule16214FoldSizeIsRecordedNeverWalked(t *testing.T) {
 	}
 }
 
-
 // 16 §2.14 "My reports": feedback.replies off turns checking off; the list still shows the
 // last answers, but an unseen reply no longer puts a dot anywhere.
 func TestRule16214RepliesOffKeepsAnswersWithoutDot(t *testing.T) {

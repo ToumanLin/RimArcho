@@ -211,6 +211,7 @@ func TestRule16214UsageActionsOwnSession(t *testing.T) {
 	go func() { defer close(done); api.ApplySetting([]string{"usage", "held"}, "") }()
 	rule16214FreeWhile(t, api, "usage held", started, release, done)
 }
+
 // 16 §2.14 "Similar requests": the open feature requests are read through the relay once a
 // visit and again only after 10 minutes; an unreachable relay shows none, quietly.
 func TestRule16214SimilarRequestsReadOnce(t *testing.T) {

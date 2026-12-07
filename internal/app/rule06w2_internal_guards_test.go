@@ -103,7 +103,7 @@ func TestRule06LiveLogCaps(t *testing.T) {
 	lv = rule06w2Live()
 	lines = nil
 	for i := range 2000 {
-		lines = append(lines, "Exception in thing: System.Exception: x",fmt.Sprintf("  at Foo.Type%d.Run () [0x0] in <0>:0", i), "")
+		lines = append(lines, "Exception in thing: System.Exception: x", fmt.Sprintf("  at Foo.Type%d.Run () [0x0] in <0>:0", i), "")
 	}
 	rule06w2Feed(lv, lines...)
 	if n := len(lv.Clusters()); n != 2000 {

@@ -38,30 +38,30 @@ func TestRule163SearchSyntax(t *testing.T) {
 	harmony.Package, harmony.Workshop, harmony.Ref, harmony.Cat, harmony.Lang = "brrainz.harmony", "2009463077", "#c3", "library", "none"
 	items := []Item{hsl, ce, harmony}
 	for q, want := range map[string]string{
-		"COMBAT":                      "Combat Extended",                 // case-insensitive substring of the name
-		"ce":                          "Combat Extended",                 // the alias
-		"brrainz":                     "Harmony",                         // the author
-		"combat huntsman":             "Combat Extended",                 // every free word must match
-		"combat brrainz":              "",                                // AND, not OR
-		"name:brrainz":                "",                                // name: is the name and alias only
-		"name:ce":                     "Combat Extended",                 // name: includes the alias
-		"author:brrainz":              "Harmony",                         // author: only the author
-		"author:harmony":              "",                                // author: not the name
-		"id:combatext":                "Combat Extended",                 // a package ID substring
-		"id:2009463077":               "Harmony",                         // an exact Workshop ID
-		"id:200946":                   "",                                // a Workshop ID is not a substring
-		"id:#a1":                      "Hair Style Lib",                  // a #reference
-		"-harmony":                    "Hair Style Lib,Combat Extended",  // negation
-		`"style lib"`:                 "Hair Style Lib",                  // quoted words stay together
-		`"lib style"`:                 "",                                // a quoted phrase is one substring
-		"has:note":                    "Combat Extended",                 // has:note
-		"has:alias":                   "Combat Extended",                 // has:alias
-		"category:library":            "Harmony",                         // category:
-		"lang:own":                    "Combat Extended",                 // lang:
-		"-lang:none":                  "Hair Style Lib,Combat Extended",  // a negated lang:
-		"hsl":                         "Hair Style Lib",                  // letters in order, as nothing contains hsl
-		"hsl harmony":                 "",                                // the fallback is for one free word only
-		"":                            "Hair Style Lib,Combat Extended,Harmony",
+		"COMBAT":           "Combat Extended",                // case-insensitive substring of the name
+		"ce":               "Combat Extended",                // the alias
+		"brrainz":          "Harmony",                        // the author
+		"combat huntsman":  "Combat Extended",                // every free word must match
+		"combat brrainz":   "",                               // AND, not OR
+		"name:brrainz":     "",                               // name: is the name and alias only
+		"name:ce":          "Combat Extended",                // name: includes the alias
+		"author:brrainz":   "Harmony",                        // author: only the author
+		"author:harmony":   "",                               // author: not the name
+		"id:combatext":     "Combat Extended",                // a package ID substring
+		"id:2009463077":    "Harmony",                        // an exact Workshop ID
+		"id:200946":        "",                               // a Workshop ID is not a substring
+		"id:#a1":           "Hair Style Lib",                 // a #reference
+		"-harmony":         "Hair Style Lib,Combat Extended", // negation
+		`"style lib"`:      "Hair Style Lib",                 // quoted words stay together
+		`"lib style"`:      "",                               // a quoted phrase is one substring
+		"has:note":         "Combat Extended",                // has:note
+		"has:alias":        "Combat Extended",                // has:alias
+		"category:library": "Harmony",                        // category:
+		"lang:own":         "Combat Extended",                // lang:
+		"-lang:none":       "Hair Style Lib,Combat Extended", // a negated lang:
+		"hsl":              "Hair Style Lib",                 // letters in order, as nothing contains hsl
+		"hsl harmony":      "",                               // the fallback is for one free word only
+		"":                 "Hair Style Lib,Combat Extended,Harmony",
 	} {
 		if got := rule163Names(items, q); got != want {
 			t.Errorf("%q: got %q, want %q", q, got, want)

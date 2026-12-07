@@ -12,7 +12,7 @@ func TestRule11HiddenRunEndsOnNoCachedLogin(t *testing.T) {
 		"Cached credentials not found.":                       true,
 		"password: ":                                          true,
 		"[2026-12-01 10:00:00] Logging in user 'fixture-player' to Steam Public...OK": false,
-		"Waiting for user info...OK":                                                  false,
+		"Waiting for user info...OK": false,
 	} {
 		if got := steamAsks(line); got != want {
 			t.Errorf("steamAsks(%q) = %v, want %v", line, got, want)

@@ -121,9 +121,7 @@ func specNumber(path string) string {
 // ---- 2. Cited Go identifiers exist ----
 
 // Backticked identifiers of the form pkg.Ident that are not Go declarations.
-var identExceptions = map[string]string{
-	"tui.cmdline.history": "a database meta key (16 §9.4), not Go",
-}
+var identExceptions = map[string]string{}
 
 var identRe = regexp.MustCompile(`^([A-Za-z][A-Za-z0-9]*)\.([A-Za-z_][A-Za-z0-9_]*)(?:\.([A-Za-z_][A-Za-z0-9_]*))?(?:\(\))?$`)
 

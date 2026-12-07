@@ -65,10 +65,10 @@ func TestRule1625W3PackRowsByGameVersion(t *testing.T) {
 		}
 		e.WriteFile(filepath.Join(e.App.PacksDir(), name, "pack.json"), string(b))
 	}
-	write("mine", "1.6.4871 rev590")  // the current config's major.minor, another build
+	write("mine", "1.6.4871 rev590")    // the current config's major.minor, another build
 	write("theirs", "1.5.4409 rev1118") // the other Game Config's game
-	write("orphan", "1.4.3901 rev1")     // a version no Game Config has
-	write("nogame", "")                  // no game's
+	write("orphan", "1.4.3901 rev1")    // a version no Game Config has
+	write("nogame", "")                 // no game's
 	rows, others, err := view.PackRows(e.App)
 	if err != nil {
 		t.Fatal(err)

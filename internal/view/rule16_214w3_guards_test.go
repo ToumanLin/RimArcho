@@ -76,6 +76,7 @@ func TestRule16214SourceLibraryRow(t *testing.T) {
 	}
 	t.Fatal("no source library row")
 }
+
 // 16 §2.14 "Similar requests": +1 is a POST to the relay's /plus/<n>, with no account, once
 // per request from this computer (feedback-plus.json); the second +1 is refused locally.
 func TestRule16214PlusOncePerRequest(t *testing.T) {

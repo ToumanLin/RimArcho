@@ -213,14 +213,14 @@ func rule16s216StopAfter(n int) (app.BatchCalls, func() int) {
 	var mu sync.Mutex
 	asked, done := 0, 0
 	return app.BatchCalls{
-			Stopped: func() bool { mu.Lock(); defer mu.Unlock(); asked++; return asked >= n },
-			Start:   func(int) {},
-			Done:    func(int, error) { mu.Lock(); done++; mu.Unlock() },
-		}, func() int {
-			mu.Lock()
-			defer mu.Unlock()
-			return done
-		}
+		Stopped: func() bool { mu.Lock(); defer mu.Unlock(); asked++; return asked >= n },
+		Start:   func(int) {},
+		Done:    func(int, error) { mu.Lock(); done++; mu.Unlock() },
+	}, func() int {
+		mu.Lock()
+		defer mu.Unlock()
+		return done
+	}
 }
 
 // 16 §2.16 (Speed): folder moves and unsubscribes run in batches, and stopping takes effect
