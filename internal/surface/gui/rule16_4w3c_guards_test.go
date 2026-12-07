@@ -9,14 +9,6 @@ import (
 	"testing"
 )
 
-// 16 §5 (Can it run's buttons, inline confirmation, completed items, name links, the editor
-// panel, the version list, row icon popovers) and 16 §6 (modal dialogs): testdata/rule16_4w3c.mjs,
-// run on its own so it needs no entry in frontendNodeSuites.
-func TestRule164W3CFrontendGuards(t *testing.T) {
-	t.Parallel()
-	rule164W2Node(t, "testdata/rule16_4w3c.mjs")
-}
-
 // rule164W3CBody is the block that follows the first match of start in src (from its first
 // "{" to the matching "}"), or "" when start is not found.
 func rule164W3CBody(src, start string) string {

@@ -12,29 +12,25 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
-// 16 §4.1 (the Workshop vote: read after 0.7 s on the Mod, kept 10 minutes, the cast vote
-// inert, an unfinished call forgets it, nothing dims but Steam out of reach):
-// testdata/rule16_4w2.mjs, run on its own so it needs no entry in frontendNodeSuites.
-func TestRule164W2FrontendGuards(t *testing.T) {
+// The JS guards of 16 §4–6 and §7 (testdata/rule16_*w*.mjs, each case's comment states its
+// rule): the Workshop vote, details, full details, images, Can it run, dialogs, key caps,
+// accents, the colour picker, page entry and Archo's pause. They run in one node process
+// (no per-file isolation), so they add one node start to the package, not six.
+func TestRule164FrontendGuards(t *testing.T) {
 	t.Parallel()
-	rule164W2Node(t, "testdata/rule16_4w2.mjs")
+	rule164W2Node(t, "testdata/rule16_4w2.mjs", "testdata/rule16_7w2.mjs", "testdata/rule16_4w3a.mjs",
+		"testdata/rule16_4w3b.mjs", "testdata/rule16_4w3c.mjs", "testdata/rule16_7w3.mjs")
 }
 
-// 16 §7.3 rule 13 (key caps), §7.4 (an accent changes only its own variables) and §7.1 (the
-// wait expressions' turn is stored): testdata/rule16_7w2.mjs.
-func TestRule167W2FrontendGuards(t *testing.T) {
-	t.Parallel()
-	rule164W2Node(t, "testdata/rule16_7w2.mjs")
-}
-
-func rule164W2Node(t *testing.T, suite string) {
+func rule164W2Node(t *testing.T, suites ...string) {
 	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is needed for the frontend behavior tests")
 	}
-	if out, err := hide.Cmd(exec.Command(node, "--experimental-vm-modules", "--test", suite)).CombinedOutput(); err != nil {
-		t.Fatalf("%s: %v\n%s", suite, err, out)
+	args := append([]string{"--experimental-vm-modules", "--test", "--test-isolation=none"}, suites...)
+	if out, err := hide.Cmd(exec.Command(node, args...)).CombinedOutput(); err != nil {
+		t.Fatalf("%v: %v\n%s", suites, err, out)
 	}
 }
 

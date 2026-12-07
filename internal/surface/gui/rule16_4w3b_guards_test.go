@@ -7,15 +7,6 @@ import (
 	"testing"
 )
 
-// 16 §4.2 (the full details page: its head's page buttons and vote, Used in, keys, previous
-// and next Mod, breadcrumbs) and 16 §4.4 (description images: lazy <img> through /img, a
-// placeholder when one fails): testdata/rule16_4w3b.mjs, run on its own so it needs no entry
-// in frontendNodeSuites.
-func TestRule164W3BFrontendGuards(t *testing.T) {
-	t.Parallel()
-	rule164W2Node(t, "testdata/rule16_4w3b.mjs")
-}
-
 // 16 §4.4: description images scale proportionally: their rules limit the width only and
 // never set a height.
 func TestRule164W3BDescriptionImagesScaleProportionally(t *testing.T) {
