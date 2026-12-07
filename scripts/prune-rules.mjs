@@ -30,7 +30,17 @@ export function parse(text, src = "rules.tsv") {
 // guardNames splits a guard cell into Go test names (pkg.TestName[/sub]) and JS cases (file.mjs: "case").
 export function guardNames(cell) {
   if (!cell || cell === "none" || cell === "-") return [];
-  return cell.split(";").map((s) => s.trim()).filter(Boolean);
+  // Split on ";" outside quotes: JS case names may contain ";".
+  const out = [];
+  let cur = "", q = "";
+  for (const ch of cell) {
+    if (q) { if (ch === q) q = ""; }
+    else if (ch === '"') q = ch;
+    else if (ch === ";") { out.push(cur); cur = ""; continue; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.map((s) => s.trim()).filter(Boolean);
 }
 
 let goTests = null;
@@ -46,7 +56,7 @@ function indexSources() {
       if (e.isDirectory()) walk(p);
       else if (e.name.endsWith("_test.go")) {
         for (const m of fs.readFileSync(p, "utf8").matchAll(/^func (Test\w+)\(/gm)) goTests.add(m[1]);
-      } else if (/\.(test\.)?m?js$/.test(e.name)) {
+      } else if (/\.(m?js|cs)$/.test(e.name)) {
         jsFiles.set(e.name, (jsFiles.get(e.name) ?? "") + fs.readFileSync(p, "utf8"));
       }
     }
@@ -54,18 +64,19 @@ function indexSources() {
   walk(path.join(ROOT, "internal"));
   walk(path.join(ROOT, "scripts"));
   walk(path.join(ROOT, "cmd"));
-  if (fs.existsSync(path.join(ROOT, "feedback-relay"))) walk(path.join(ROOT, "feedback-relay"));
+  for (const d of ["feedback-relay", "monitor"]) if (fs.existsSync(path.join(ROOT, d))) walk(path.join(ROOT, d));
 }
 
 // missingGuard returns why a guard reference does not resolve, or "".
 export function missingGuard(g) {
   indexSources();
-  const js = g.match(/^([\w.\-/]+\.m?js)\s*:\s*(.+)$/);
+  const js = g.match(/^(?:[\w.\-/]+\s+)?([\w.\-/]+\.(?:m?js|cs))\s*:\s*(.+)$/);
   if (js) {
     const body = jsFiles.get(path.basename(js[1]));
     if (body === undefined) return `no file ${js[1]}`;
-    const name = js[2].trim().replace(/^["'`]|["'`]$/g, "");
-    return body.includes(name) ? "" : `no case "${name}" in ${js[1]}`;
+    const name = js[2].trim().replace(/\s*\(.*\)$/, "").replace(/^["'`]|["'`]$/g, "").replace(/\.\.\.$/, "");
+    const head = name.split("<")[0]; // templated case names: the fixed part
+    return body.includes(name) || (head.length > 8 && body.includes(head)) ? "" : `no case "${name}" in ${js[1]}`;
   }
   const m = g.match(/(Test\w+)/);
   if (!m) return `not a test name: ${g}`;
