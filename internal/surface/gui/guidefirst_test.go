@@ -21,11 +21,11 @@ func TestGuideNetworkFallbackConfirmation(t *testing.T) {
 			t.Cleanup(api.Close)
 			api.GuideHold()
 			setting := func() string { return cmds.Setting(e.App, "network.fallback") }
-			if draft := api.GuideChoices(); !draft.Fallback || draft.ModFacts || setting() != "legacy" ||
+			if draft := api.GuideChoices(); !draft.Fallback || draft.ModFacts || draft.Research || setting() != "legacy" ||
 				e.App.Store.Meta("usage:id") != "" || e.App.UsagePingChosen() {
 				t.Fatalf("reading choices saved %q or didn't preselect On", setting())
 			}
-			if err := api.GuideChoicesDone(nil, "legacy", "off"); err == nil || !api.guideHold.Load() || setting() != "legacy" {
+			if err := api.GuideChoicesDone(nil, "legacy", "off", "off"); err == nil || !api.guideHold.Load() || setting() != "legacy" {
 				t.Fatalf("invalid confirmation: err=%v, hold=%t, setting=%q", err, api.guideHold.Load(), setting())
 			}
 			choice := want
@@ -38,19 +38,27 @@ func TestGuideNetworkFallbackConfirmation(t *testing.T) {
 			} else if choice == "off" {
 				modFacts = "on"
 			}
-			if err := api.GuideChoicesDone(nil, choice, modFacts); err != nil {
+			research := ""
+			if choice != "" {
+				research = "off"
+				if choice == "off" {
+					research = "on"
+				}
+			}
+			if err := api.GuideChoicesDone(nil, choice, modFacts, research); err != nil {
 				t.Fatal(err)
 			}
 			if got := setting(); got != want || api.guideHold.Load() {
 				t.Fatalf("after ending: setting=%q, want %q; hold=%t", got, want, api.guideHold.Load())
 			}
-			if e.App.FactsChosen() != (modFacts == "on") || e.App.UsagePingChosen() != (want == "on") {
-				t.Fatal("fallback/count and Mod facts were not saved independently")
+			if e.App.FactsChosen() != (modFacts == "on") || e.App.UsagePingChosen() != (want == "on") ||
+				e.App.ResearchChosen() != (research == "on") {
+				t.Fatal("fallback/count, Mod facts and research were not saved independently")
 			}
 			if api.GuideChoices().Fallback != (want != "off") {
 				t.Fatal("an explicit Off should stay Off when the choices are read again")
 			}
-			if err := api.GuideChoicesDone(nil, "on", "off"); err != nil || setting() != want {
+			if err := api.GuideChoicesDone(nil, "on", "off", "off"); err != nil || setting() != want {
 				t.Fatalf("a confirmation after the guide ended mutated the setting: %v, %q", err, setting())
 			}
 		})
@@ -68,7 +76,7 @@ func TestGuideNetworkFallbackRetriesAfterStoreError(t *testing.T) {
 		WHEN NEW.key = 'cfg:facts.share' BEGIN SELECT RAISE(ABORT, 'test store error'); END`); err != nil {
 		t.Fatal(err)
 	}
-	if err := api.GuideChoicesDone(nil, "on", "off"); err == nil {
+	if err := api.GuideChoicesDone(nil, "on", "off", "off"); err == nil {
 		t.Fatal("confirmation succeeded despite the storage error")
 	}
 	if !api.guideHold.Load() || cmds.Setting(e.App, "network.fallback") != "legacy" {
@@ -77,7 +85,7 @@ func TestGuideNetworkFallbackRetriesAfterStoreError(t *testing.T) {
 	if _, err := db.Exec("DROP TRIGGER fallback_write_error"); err != nil {
 		t.Fatal(err)
 	}
-	if err := api.GuideChoicesDone(nil, "on", "off"); err != nil {
+	if err := api.GuideChoicesDone(nil, "on", "off", "off"); err != nil {
 		t.Fatal(err)
 	}
 	if api.guideHold.Load() || cmds.Setting(e.App, "network.fallback") != "on" {

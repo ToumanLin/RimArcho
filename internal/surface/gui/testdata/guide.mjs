@@ -21,7 +21,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
     "./state.js": { S, $: () => screen, el, api: {
       GuideFind: async () => [], GuideAdd: async (games) => { writes.push("add"); added.push(games); return games.map((g) => g.name); }, GuideScan: (names) => { writes.push("scan"); scanned.push([...names]); return scan(names); }, GuideDownloadInfo: async () => { calls++; return await response; },
       GuideFirstRun: async () => (typeof found === "function" ? found() : found) || { games: [], managers: [], libraries: 1, folders: [] }, GuideLanguages: async () => lang,
-      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts }),
+      GuideHold: async () => {}, GuideChoices: async () => ({ updates: true, monitor: true, usagePreview: '{"kind": "ping"}', fallback, modFacts, research: false }),
       GuideChoicesDone: async (names, choice, facts) => { choicesDone.push([...names]); fallbackDone.push(choice); factsDone.push(facts); await confirmChoices(choice); if (names.length) writes.push("choices"); },
       ApplySetting: async (argv, value) => { settings.push([argv[2], value]); writes.push("setting"); return ["ok"]; },
       GuideCopyPlan: async (from, dir, name, mods) => ({ dir: dir || "D:\\Games\\RimWorld " + from + "-copy", name: name || from + "-copy", bytes: mods ? 5e9 : 1e9, modBytes: 4e9, free: 50e9, low: false }),
@@ -55,7 +55,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
   return {
     ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
-    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-4),
+    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-5),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),

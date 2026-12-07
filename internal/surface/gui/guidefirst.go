@@ -60,6 +60,7 @@ type GuideChoices struct {
 	Monitor      bool   `json:"monitor"`
 	UsagePreview string `json:"usagePreview"`
 	Fallback     bool   `json:"fallback"`
+	Research     bool   `json:"research"`
 	ModFacts     bool   `json:"modFacts"`
 }
 
@@ -70,7 +71,7 @@ func (s *API) GuideChoices() GuideChoices {
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
 		UsagePreview: view.UsagePingPreview(s.a),
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
-		ModFacts:     s.a.FactsChosen()}
+		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen()}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run
@@ -83,10 +84,10 @@ func (s *API) GuideHold() { s.guideHold.Store(true) }
 // their lists; it comes out again as one undoable edit per list.
 //
 // Only confirmation supplies the network and Mod facts choices (16 §2.15).
-func (s *API) GuideChoicesDone(envs []string, fallback, modFacts string) error {
-	confirmed := fallback != "" || modFacts != ""
-	if confirmed && ((fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off")) {
-		return fmt.Errorf("network fallback and Mod facts must each be on or off")
+func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research string) error {
+	confirmed := fallback != "" || modFacts != "" || research != ""
+	if confirmed && ((fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") || (research != "on" && research != "off")) {
+		return fmt.Errorf("guide choices must each be on or off")
 	}
 	if err := s.finishGuideScans(envs); err != nil {
 		return err
@@ -95,7 +96,7 @@ func (s *API) GuideChoicesDone(envs []string, fallback, modFacts string) error {
 	defer s.mu.Unlock()
 	if s.guideHold.Load() {
 		if confirmed {
-			if err := cmds.SetGuideNetworkChoices(s.a, fallback, modFacts); err != nil {
+			if err := cmds.SetGuideNetworkChoices(s.a, fallback, modFacts, research); err != nil {
 				return err
 			}
 		}

@@ -96,7 +96,7 @@ func PrivacyGroup(a *app.App) SettingGroup {
 		Details: &SettingDetails{Summary: T("what is sent"), Text: T("after a check over 30 s, to a public GitHub issue: versions, Mod counts, hardware, how long each step took, the slowest patches and DLLs with their Mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
 	return SettingGroup{Key: GroupPrivacy, Title: T("privacy"), Attention: AttentionNone,
 		Summary: facts(Tf("Mod facts %s", stateWord(share.Value))),
-		Items:   []SettingItem{share, replies, timings, UsageIDItem(a)}}
+		Items:   []SettingItem{share, researchItem(a), replies, timings, UsageIDItem(a)}}
 }
 
 // FactsPreview is exactly what the next facts upload would send, then where it goes.
@@ -125,4 +125,12 @@ func FactsShareItem(a *app.App) SettingItem {
 		it.Note = T("Nothing is sent while automatic checks are off.")
 	}
 	return it
+}
+
+func researchItem(a *app.App) SettingItem {
+	return SettingItem{Key: "network.research", Label: T("improve network stability"),
+		Value: cmds.Setting(a, "network.research"), Edit: "choice",
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Argv: []string{"config", "set", "network.research", "{}"},
+		Note: T("Occasionally test RimArcho server connections and send results. Recommended in mainland China.")}
 }

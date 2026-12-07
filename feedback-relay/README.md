@@ -7,7 +7,7 @@ Installed clients can continue to POST to `/report`. The official client's `/rep
 CIR-3 diagnostics: see 17 §5 for the read-only `/health` and `/ech-config` routes. The latter is enabled by `ECH_BOOTSTRAP_HOST` in `wrangler.toml` and is not a general DNS relay.
 A maintainer can rehearse a committed POST with a lost response on the isolated `/diagnostics/post` route. Set a fresh, random 32-byte hex `CIR_POST_PROBE_TOKEN` with Wrangler and supply the same secret to the operator's CIR-3 probe through its environment; remove the Worker secret after the rehearsal. This route accepts no feedback body and never opens a GitHub issue. It uses distinct Durable Object names and one short-lived receipt per test key (17 §5).
 
-Aggregate fallback diagnostics have their own [intake and rollout](#network-fallback-diagnostics), disabled by default.
+Aggregate fallback diagnostics have their own [intake and rollout](#network-fallback-diagnostics), independent of the daily usage count.
 
 "send" in Settings › Feedback passes the report to this Worker, which opens a public issue in [ToumanLin/RimArcho](https://github.com/ToumanLin/RimArcho) using a GitHub App with write access only to Issues. Players need no GitHub account. The GitHub App private key lives only in a Worker secret, never in RimArcho. Specification: 16 §2.14; code structure: 17 §2.
 
@@ -155,11 +155,23 @@ Add `day`, `target`, or `method` to the filter or grouping as needed. Drop field
 
 ### Rollout (repository owner)
 
-Intake is off in `wrangler.toml`. From this directory, when ready to roll out:
+Production intake is on; the dedicated database is bound in `wrangler.toml`. For a new environment, start with intake off and run these steps from this directory:
 
 1. Create a **separate** database with `npx wrangler d1 create rimarcho-network-fallback`. Apply `npx wrangler d1 execute rimarcho-network-fallback --remote --file=network-fallback-schema.sql`. Add the resulting ID to the documented `NETWORK_FALLBACK_DB` binding in `wrangler.toml`; do not reuse `USAGE`.
 2. Verify that invocation logs, traces, and any edge log export exclude this route, including request URLs, headers, and bodies. The application does not log requests; platform logging is configured separately.
 3. Deploy with `NETWORK_FALLBACK = "off"` and verify the authenticated database view has the new table and the public route returns 404. Only after the schema and both bindings are ready, a subsequent deployment may set `NETWORK_FALLBACK = "on"`. To stop intake, set it back to `"off"` and leave the database bound so retention still runs.
+
+## Transport research
+
+Opted-in background reports and optional manual CLI reports go to `POST /transport-research/v1` on the official feedback domain. It is separate from fallback diagnostics and usage. Apply `transport-research-schema.sql` to the dedicated `rimarcho-network-fallback` database, not `rimarcho-usage`. With Worker logs, traces and exports disabled, enable `TRANSPORT_RESEARCH` and deploy. This endpoint is off until then. It stores only aggregate bins, retained for 30 UTC days.
+
+```sql
+SELECT kind, bucket, SUM(n) AS reports FROM transport_research_day
+WHERE kind IN ('normal:paired', 'fallback:paired', 'manual:paired') AND day >= date('now', '-6 days')
+GROUP BY kind, bucket ORDER BY reports DESC;
+```
+
+The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is `ok`, `fail` or `skip`. Treat results as volunteer reports, not a population failure rate.
 
 ## Routine operations
 

@@ -221,6 +221,9 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 			}
 			rt = route{kind: viaProxy, proxy: p, local: true}
 		}
+		if i > 0 && !explicitMirror && GitHubHost(host) {
+			markResearchFallback()
+		}
 		var phase *attemptPhase
 		var at time.Time
 		if diagnostic != nil {

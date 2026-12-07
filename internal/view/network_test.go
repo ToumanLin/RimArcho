@@ -33,7 +33,7 @@ func TestNetworkSettings(t *testing.T) {
 		t.Fatalf("the proxy is not in use: %q", got)
 	}
 	net := networkGroup(t, e)
-	if len(net.Items) != 3 { // the feedback switches are under privacy (16 §2.14)
+	if len(net.Items) != 3 {
 		t.Fatalf("network group: %+v", net)
 	}
 	if p := net.Items[0]; p.Value != "socks5://127.0.0.1:7891" || !strings.Contains(p.ValueNote, "through 127.0.0.1:7891") {

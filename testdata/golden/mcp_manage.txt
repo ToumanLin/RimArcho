@@ -26,6 +26,7 @@ settings
   network.fallback: legacy
   network.github_mirror: auto
   network.proxy: system
+  network.research: off
   saves.launch_copy: on
   tags.pinned: RimWorld,framework,visuals,apparel,races,weapons,buildings,furniture,QoL,balance,story,performance,language packs,testing,to delete
   ui.accent: default

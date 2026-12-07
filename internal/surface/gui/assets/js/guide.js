@@ -926,7 +926,7 @@ async function loadChoices() {
   G.loadingChoices = true;
   try {
     const c = await api.GuideChoices();
-    if (own === activeSession) G.choices = { ...c, fallback: previewing() || c.fallback, modFacts: !previewing() && c.modFacts };
+    if (own === activeSession) G.choices = { ...c, fallback: previewing() || c.fallback, modFacts: !previewing() && c.modFacts, research: !previewing() && c.research };
   } catch (e) {
     if (own === activeSession) G.choiceError = errText(e);
   } finally {
@@ -1028,6 +1028,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
+  row("link", T("improve network stability"), T("Occasionally test RimArcho server connections and send results. Recommended in mainland China."), null, "research");
   card.append(box);
 }
 
@@ -1044,7 +1045,7 @@ async function firstList() {
   const own = activeSession;
   G.confirming = true;
   draw();
-  try { await api.GuideChoicesDone(G.added, G.choices.fallback ? "on" : "off", G.choices.modFacts ? "on" : "off"); }
+  try { await api.GuideChoicesDone(G.added, G.choices.fallback ? "on" : "off", G.choices.modFacts ? "on" : "off", G.choices.research ? "on" : "off"); }
   catch (e) {
     if (own === activeSession) { G.confirming = false; G.error = errText(e); draw(); }
     return;
@@ -1064,7 +1065,7 @@ export function endFirstRun() {
   activeSession = null;
   ui.afterImport = null;
   G.scan = null;
-  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "").catch(() => {}); }
+  if (S.firstRun) { S.firstRun = false; api.GuideChoicesDone([], "", "", "").catch(() => {}); }
   return was;
 }
 

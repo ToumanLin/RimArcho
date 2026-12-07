@@ -4,6 +4,18 @@ name = "rimarcho-feedback"
 main = "worker.mjs"
 compatibility_date = "2026-09-01"
 workers_dev = true
+logpush = false
+tail_consumers = []
+
+[observability]
+enabled = false
+
+[observability.logs]
+enabled = false
+invocation_logs = false
+
+[observability.traces]
+enabled = false
 
 [[routes]]
 pattern = "feedback.zixianz.com"
@@ -33,8 +45,10 @@ FACTS = "on"
 SUSPECT = "on"
 SUSPECT_PER_IP_DAY = "3"  # reports a day from one sender (and one a minute)
 SUSPECT_PER_DAY = "200"   # reports a day from everyone
-# Aggregate-only network diagnostics: enable only after dedicated D1 migration (README).
-NETWORK_FALLBACK = "off"
+# Aggregate-only network diagnostics; the dedicated D1 schema is applied (README).
+NETWORK_FALLBACK = "on"
+# Apply transport-research-schema.sql to the diagnostic store before enabling.
+TRANSPORT_RESEARCH = "off"
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]
@@ -82,11 +96,11 @@ binding = "USAGE"
 database_name = "rimarcho-usage"
 database_id = "517b2cbd-3283-41fa-8d3e-62e148f1a21d"
 
-# Add after creating and migrating the dedicated database (never reuse USAGE):
-# [[d1_databases]]
-# binding = "NETWORK_FALLBACK_DB"
-# database_name = "rimarcho-network-fallback"
-# database_id = "<id printed by wrangler>"
+# Dedicated aggregate-only store; never reuse USAGE.
+[[d1_databases]]
+binding = "NETWORK_FALLBACK_DB"
+database_name = "rimarcho-network-fallback"
+database_id = "117c9c6a-3b6c-457f-8d87-d44cea855688"
 
 # once a day: usage-count days older than the retention period (180 days, RETENTION_DAYS in
 # worker.mjs) become totals without IDs; fallback aggregates older than 30 UTC days are deleted

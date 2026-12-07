@@ -45,8 +45,9 @@ var configKeys = map[string][]string{
 	// send them without asking, or never
 	"feedback.timings": {"ask", "always", "off"},
 	// 16 §2.14 "Usage count": the daily anonymous count; ask is not chosen yet (nothing sent)
-	"usage.ping":  {"ask", "on", "off"},
-	"facts.share": {"ask", "on", "off"},
+	"usage.ping":       {"ask", "on", "off"},
+	"facts.share":      {"ask", "on", "off"},
+	"network.research": {"off", "on"},
 	// Unset keeps the GitHub routes but sends no diagnostics (17 §2.2).
 	"network.fallback": {"off", "on"},
 	// 16 §2.14: off starts the window's WebView2 without GPU acceleration (less memory,
@@ -181,6 +182,7 @@ var consents = map[string]struct{ value, stored string }{
 	"usage.ping":       {"on", app.UsagePingOn},
 	"facts.share":      {"on", app.FactsOn},
 	"network.fallback": {"on", netcfg.FallbackOn},
+	"network.research": {"on", app.ResearchOn},
 }
 
 // SetSetting stores an allowed value of a setting, with its version when it is one of
@@ -192,7 +194,7 @@ func SetSetting(a *app.App, key, value string) error {
 	if err := a.Store.SetMeta("cfg:"+key, storedSetting(key, value)); err != nil {
 		return err
 	}
-	if strings.HasPrefix(key, "network.") {
+	if strings.HasPrefix(key, "network.") && key != "network.research" {
 		a.ApplyNetwork()
 	}
 	return nil
@@ -205,14 +207,14 @@ func storedSetting(key, value string) string {
 	return value
 }
 
-// SetGuideNetworkChoices commits both draft choices together (16 §2.15).
-func SetGuideNetworkChoices(a *app.App, fallback, modFacts string) error {
-	if (fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") {
-		return fmt.Errorf("network fallback and Mod facts must each be on or off")
+// SetGuideNetworkChoices commits all draft choices together (16 §2.15).
+func SetGuideNetworkChoices(a *app.App, fallback, modFacts, research string) error {
+	if (fallback != "on" && fallback != "off") || (modFacts != "on" && modFacts != "off") || (research != "on" && research != "off") {
+		return fmt.Errorf("guide choices must each be on or off")
 	}
-	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES ('cfg:network.fallback', ?), ('cfg:facts.share', ?)
+	if _, err := a.Store.DB.Exec(`INSERT INTO meta(key, value) VALUES ('cfg:network.fallback', ?), ('cfg:facts.share', ?), ('cfg:network.research', ?)
 		ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
-		storedSetting("network.fallback", fallback), storedSetting("facts.share", modFacts)); err != nil {
+		storedSetting("network.fallback", fallback), storedSetting("facts.share", modFacts), storedSetting("network.research", research)); err != nil {
 		return err
 	}
 	a.ApplyNetwork()
@@ -286,7 +288,7 @@ var agentSettingsUsage = map[bool]string{true: "agent.api: openai-completions|an
 
 func init() {
 	register(&Command{Name: "config get", Args: "[<key>]", Summary: "show settings", MaxArgs: 1, Run: configGetCmd})
-	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
+	register(&Command{Name: "config set", Args: "<key> <value>", Summary: "change a setting (" + agentSettingsUsage + "local.dir: unused managed-folder root; updates.source: auto|github; updates.auto: on|off; updates.interval: normal|frequent|relaxed; ui.lang: auto or a bundled locale; ui.theme: auto|light|dark; ui.accent: default|indigo|blue|cyan|teal|green|grass|orange|amber|red|crimson|pink|plum|purple|violet|iris or a #rrggbb colour; ui.icons: compat|nerd; ui.mouse: on|off; ui.tui.theme: auto|dark|light; workshop.fetch, workshop.images: on|off; ui.gpu: on|off; ui.archo.motion: off|still|live; ui.motion: auto|reduced; ui.zoom: 100|110|125|150 (the window's interface size in percent); analysis.auto: edit|save|off (when the window checks a list's files by itself); feedback.replies: on|off; feedback.timings: ask|always|off (the timings of a check over 30 s); usage.ping: on|off (legacy daily usage count; read-only after choosing network.fallback; only the player turns it on); facts.share: on|off (send public facts of Workshop items with the same ID; only the player turns it on); tags.pinned: comma-separated tags; monitor.default: on|off; saves.launch_copy: on|off (copy the newest save before each launch); monitor.dir: a folder; looks.dir: the folder of the generated Mod RimArcho Looks Preference, before the first look is applied; steamcmd.account: optional account name, empty or anonymous for anonymous login; steamcmd.path: a steamcmd program; network.proxy: system|off|a proxy URL; network.github_mirror: auto|off or a mirror prefix such as https://gh-proxy.org/; network.research: off|on (opt in to occasional network tests and aggregate reporting); network.fallback: on|off (alternate GitHub routes with fallback-only diagnostics, plus the daily usage count; only the player turns it on)", MinArgs: 2, MaxArgs: 2, Run: configSetCmd})
 }
 
 // agentOrigin says whether the command comes from an agent: an MCP call, or typed to archo in a
@@ -339,6 +341,9 @@ func configSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if k == "usage.ping" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on the usage count: it is part of network.fallback, which the player turns on in RimArcho's Settings or with archo config set network.fallback on")
+	}
+	if k == "network.research" && v == "on" && agentOrigin(c) {
+		return nil, fmt.Errorf("only the player turns on network research")
 	}
 	if k == "facts.share" && v == "on" && agentOrigin(c) {
 		return nil, fmt.Errorf("only the player turns on sharing Mod facts: in RimArcho's Settings or archo config set facts.share on")

@@ -9,11 +9,12 @@ const URL_V1 = "https://feedback.zixianz.com/network-fallback/v1";
 const NOW = Date.parse("2026-12-06T23:59:59Z");
 const DAY_MS = 86400_000;
 const SCHEMA = readFileSync(new URL("./network-fallback-schema.sql", import.meta.url), "utf8");
+const RESEARCH_SCHEMA = readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8");
 
 function setup(t, { migrate = true } = {}) {
   const sql = new DatabaseSync(":memory:");
   t.after(() => sql.close());
-  if (migrate) sql.exec(SCHEMA);
+  if (migrate) sql.exec(SCHEMA + RESEARCH_SCHEMA);
   const keys = [];
   const env = {
     NETWORK_FALLBACK: "on",

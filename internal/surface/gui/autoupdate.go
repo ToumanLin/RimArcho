@@ -81,5 +81,11 @@ func (s *API) automaticCycle(parent context.Context) {
 	if parent.Err() == nil {
 		_, _ = r.SendUsagePing(ctx, "gui")
 		_, _ = r.SendFacts(ctx, "gui")
+		for _, t := range s.tasks.List() {
+			if t.State == app.TaskRunning || t.State == app.TaskQueued {
+				return
+			}
+		}
+		r.SampleTransportResearch(ctx)
 	}
 }

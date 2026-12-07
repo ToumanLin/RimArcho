@@ -526,5 +526,7 @@
   "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中継サーバーはこの RimArcho の ID で %d 日分の利用カウント（%s〜%s）と共有 Mod 情報 %d 件を保存しています。保存期間は %d 日です",
   "the relay deleted %d records under this install's ID; this install has a new ID": "中継サーバーがこの RimArcho の ID の記録 %d 件を削除しました。この RimArcho には新しい ID が付きました",
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
-  "could not reach the feedback relay (%s); try again later": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください"
+  "could not reach the feedback relay (%s); try again later": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
+  "improve network stability": "ネットワークの安定性を改善",
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "RimArcho サーバーへの接続を時々テストし、結果を送信します。中国本土ではオンを推奨します。"
 }

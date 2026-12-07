@@ -526,5 +526,7 @@
   "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "中转站在这份 RimArcho 的编号下保存了 %d 天的使用计数（%s 至 %s）和 %d 条共享的 Mod 信息；保存 %d 天",
   "the relay deleted %d records under this install's ID; this install has a new ID": "中转站删除了这份 RimArcho 编号下的 %d 条记录；这份 RimArcho 已换了新编号",
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新编号 %s；中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除",
-  "could not reach the feedback relay (%s); try again later": "连不上反馈中转站（%s），请稍后再试"
+  "could not reach the feedback relay (%s); try again later": "连不上反馈中转站（%s），请稍后再试",
+  "improve network stability": "改善网络连接",
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "偶尔测试与 RimArcho 服务器的连接并发送结果。建议中国大陆玩家开启。"
 }

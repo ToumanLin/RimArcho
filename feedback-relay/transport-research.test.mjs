@@ -1,0 +1,48 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
+import { test } from "node:test";
+import { transportResearch, retireTransportResearch } from "./transport-research.mjs";
+
+const study = {
+  version: 1, sample: "normal", dns: "ok", config: "unavailable", dns_latency: "lt250ms", config_latency: "lt1s", trials: [
+    {stage: "tls", result: "error", latency: "lt1s"},
+    {stage: "body", result: "ok", latency: "lt250ms"},
+    {stage: "skipped", result: "skipped", latency: "none"},
+    {stage: "skipped", result: "skipped", latency: "none"},
+  ],
+};
+const url = "https://feedback.zixianz.com/transport-research/v1";
+const post = (payload, target = url) => new Request(target, {
+  method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(payload),
+});
+const now = () => Date.parse("2026-12-06T10:00:00Z");
+
+test("transport research keeps paired coarse outcomes, not runs or identifiers", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const env = {
+    TRANSPORT_RESEARCH: "on",
+    NETWORK_FALLBACK_RATE: {limit: async () => ({success: true})},
+    NETWORK_FALLBACK_DB: {prepare: sql => ({bind: (...args) => ({run: () => {
+      const vals = {};
+      args.forEach((value, i) => { vals[(i + 1).toString()] = value; });
+      const stmt = db.prepare(sql);
+      return {success: true, meta: {changes: (sql.includes("?1") ? stmt.run(vals) : stmt.run(...args)).changes}};
+    }})})},
+  };
+  assert.equal((await transportResearch(post(study), {}, now)).status, 404);
+  assert.equal((await transportResearch(post({...study, ip: "192.0.2.1"}), env, now)).status, 400);
+  assert.equal((await transportResearch(post(study, url + "?test"), env, now)).status, 404);
+  assert.equal((await transportResearch(post(study), env, now)).status, 204);
+  assert.equal((await transportResearch(post(study), env, now)).status, 204);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired' AND bucket = 'fail/ok/skip/skip'").get().n, 2);
+  assert.equal((await transportResearch(post(study), {...env, NETWORK_FALLBACK_RATE: {limit: async () => ({success: false})}}, now)).status, 429);
+  db.exec("UPDATE transport_research_day SET n = 1000 WHERE kind = 'accepted'");
+  assert.equal((await transportResearch(post(study), env, now)).status, 429);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired'").get().n, 2);
+  db.exec("INSERT INTO transport_research_day VALUES ('2026-10-01', 'accepted', 'all', 1)");
+  await retireTransportResearch(env, now);
+  assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transport_research_day WHERE day = '2026-10-01'").get().n, 0);
+  db.close();
+});

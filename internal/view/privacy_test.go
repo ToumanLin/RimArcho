@@ -20,11 +20,11 @@ func TestPrivacyGroup(t *testing.T) {
 			t.Errorf("%s: the note is more than one short line: %q", it.Key, it.Note)
 		}
 	}
-	if strings.Join(keys, " ") != "facts.share feedback.replies feedback.timings usage.id" {
+	if strings.Join(keys, " ") != "facts.share network.research feedback.replies feedback.timings usage.id" {
 		t.Fatal(keys)
 	}
-	f, id := g.Items[0], g.Items[3]
-	if f.Value != "" || f.ValueNote != "not chosen" || !strings.Contains(f.Details.Text, "180") {
+	f, id := g.Items[0], g.Items[4]
+	if g.Items[1].Value != "off" || f.Value != "" || f.ValueNote != "not chosen" || !strings.Contains(f.Details.Text, "180") {
 		t.Fatalf("%+v", f)
 	}
 	if strings.Join(g.Summary, "|") != "Mod facts not chosen" {

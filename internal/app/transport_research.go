@@ -1,0 +1,123 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"math/rand/v2"
+	"os"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/feedback"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
+)
+
+const ResearchOn = "on:1"
+const researchScheduleKey = "network:research-schedule"
+
+type researchSchedule struct {
+	Normal, Fallback string
+	Last             time.Time
+}
+
+func (a *App) ResearchChosen() bool { return a.Store.Meta("cfg:network.research") == ResearchOn }
+
+func (a *App) researchEnabled() bool {
+	return a.ResearchChosen() && a.AutomaticEnabled() && a.usagePingRelease()
+}
+
+// SampleTransportResearch is called only by desktop maintenance (17 §2.2). It
+// checks consent again before upload and never writes a queued report to disk.
+func (a *App) SampleTransportResearch(ctx context.Context) {
+	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
+		feedback.RunTransportStudy, feedback.UploadTransportStudy)
+}
+
+func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
+	probe func(context.Context) feedback.TransportStudy,
+	send func(context.Context, feedback.TransportStudy) error) {
+	if ctx.Err() != nil || !a.researchEnabled() {
+		return
+	}
+	// Do not bypass a configured proxy for a background test of the direct path.
+	if !feedback.TransportResearchIsDirect() {
+		return
+	}
+	now := a.Now().UTC()
+	day := now.Format(time.DateOnly)
+	due := func(s researchSchedule) bool {
+		if !s.Last.IsZero() && now.Sub(s.Last) < 7*24*time.Hour {
+			return false
+		}
+		if fallback {
+			return s.Fallback != day
+		}
+		return s.Normal != day
+	}
+	var current researchSchedule
+	_ = json.Unmarshal([]byte(a.Store.Meta(researchScheduleKey)), &current)
+	if !due(current) {
+		return
+	}
+	won := false
+	err := a.Store.UpdateMeta(researchScheduleKey, func(old string) (string, error) {
+		var s researchSchedule
+		_ = json.Unmarshal([]byte(old), &s)
+		if !due(s) {
+			return old, nil
+		}
+		odds := 10
+		if fallback {
+			odds, s.Fallback = 2, day
+		} else {
+			s.Normal = day
+		}
+		if won = pick(odds) == 0; won {
+			s.Last = now
+		}
+		b, err := json.Marshal(s)
+		return string(b), err
+	})
+	if err != nil || !won || ctx.Err() != nil || !a.researchEnabled() {
+		return
+	}
+	q, cancel := context.WithTimeout(ctx, 40*time.Second)
+	done := make(chan struct{})
+	defer func() { cancel(); <-done }()
+	go func() {
+		defer close(done)
+		t := time.NewTicker(time.Second)
+		defer t.Stop()
+		for {
+			select {
+			case <-q.Done():
+				return
+			case <-t.C:
+				if !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+					cancel()
+					return
+				}
+			}
+		}
+	}()
+	s := probe(q)
+	if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+		return
+	}
+	s.Sample = "normal"
+	if fallback {
+		s.Sample = "fallback"
+	}
+	_ = send(q, s)
+}
+
+// SaveTransportResearch creates only the new file the player picked (02 §1).
+func SaveTransportResearch(ctx context.Context, path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return err
+	}
+	enc := json.NewEncoder(f)
+	enc.SetIndent("", "  ")
+	return errors.Join(enc.Encode(feedback.RunTransportStudy(ctx)), f.Close())
+}

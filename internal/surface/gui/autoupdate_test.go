@@ -78,7 +78,7 @@ func TestAutomaticWaitsForTheGuide(t *testing.T) {
 	if n := len(api.tasks.List()); n != 0 {
 		t.Fatalf("%d tasks during the guide", n)
 	}
-	if err := api.GuideChoicesDone(nil, "", ""); err != nil {
+	if err := api.GuideChoicesDone(nil, "", "", ""); err != nil {
 		t.Fatal(err)
 	}
 	api.autoWG.Add(1)

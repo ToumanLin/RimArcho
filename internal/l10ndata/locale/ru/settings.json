@@ -526,5 +526,7 @@
   "the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days": "под ID этой копии сервер хранит дневных отметок: %d (с %s по %s) и общих данных о модах: %d; он хранит их %d дн.",
   "the relay deleted %d records under this install's ID; this install has a new ID": "сервер удалил записей под ID этой копии: %d; у копии теперь новый ID",
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "новый ID %s; то, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока",
-  "could not reach the feedback relay (%s); try again later": "не удалось связаться с сервером-посредником (%s); попробуйте позже"
+  "could not reach the feedback relay (%s); try again later": "не удалось связаться с сервером-посредником (%s); попробуйте позже",
+  "improve network stability": "улучшить стабильность сети",
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho и отправляет результаты. Рекомендуется в материковом Китае."
 }
