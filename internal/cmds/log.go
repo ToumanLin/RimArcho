@@ -15,8 +15,8 @@ import (
 
 func init() {
 	register(&Command{Name: "log", Summary: "attribute Player.log errors to mods (clusters, roles, evidence, next steps)", MaxArgs: 0, Run: logCmd,
-		Flags: []Flag{{Name: "cluster", Value: "<E#>"}, {Name: "file", Value: "<path>"}, {Name: "prev", Help: "Player-prev.log"},
-			{Name: "text", Value: "<log or stack text>"}, {Name: "all", Help: "include informational clusters"},
+		Flags: []Flag{{Name: "cluster", Value: "<E#>", Help: "one cluster in full (E3 or log:E3)"}, {Name: "file", Value: "<path>", Help: "read this log file instead of Player.log"}, {Name: "prev", Help: "Player-prev.log"},
+			{Name: "text", Value: "<log or stack text>", Help: "analyse pasted log or stack text"}, {Name: "all", Help: "include informational clusters"},
 			{Name: "select", Help: "include this log's clusters in archo problems"},
 			{Name: "since", Value: "<cursor>", Help: "only the clusters new or grown since an earlier archo log printed this cursor"},
 			{Name: "follow", Help: "follow Player.log while the game runs: new clusters as they appear"},
@@ -25,7 +25,7 @@ func init() {
 			{Name: "delete", Help: "preview permanently deleting the oversized current log (use --prev for the previous log)"},
 			{Name: "dry-run", Help: "preview a trim or delete"},
 			{Name: "yes", Help: "apply a trim or delete with its preview token"},
-			{Name: "token", Value: "<preview token>"}, {Name: "json", Help: "with --follow: one JSON object per cluster"}, gameVersionFlag}})
+			{Name: "token", Value: "<preview token>", Help: "with --yes: the token the preview printed"}, {Name: "json", Help: "with --follow: one JSON object per cluster"}, gameVersionFlag}})
 }
 
 // loadLog picks the log to analyse: --text, --file, --prev, else the current Player.log.

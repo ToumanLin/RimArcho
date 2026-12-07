@@ -16,7 +16,7 @@ var envFlags = []Flag{
 	{Name: "game", Value: "<dir>", Help: "game install directory"},
 	{Name: "saves", Value: "shared|own", Help: "shared: the game's default user data folder; own: a folder of its own (-savedatafolder)"},
 	{Name: "user-data", Value: "<dir>", Help: "a user data folder of your choice (contains Config/ModsConfig.xml)"},
-	{Name: "launch", Value: "direct|steam"},
+	{Name: "launch", Value: "direct|steam", Help: "direct: start the game's executable; steam: start it through Steam"},
 	{Name: "workshop", Value: "<dir>", Help: "= archo folder add workshop <dir>"},
 	{Name: "steamcmd", Value: "<dir>", Multi: true, Help: "= archo folder add steamcmd <dir>"},
 	{Name: "extra", Value: "<dir>", Multi: true, Help: "= archo folder add extra <dir>"},
@@ -453,7 +453,7 @@ func init() {
 			{Name: "to", Value: "<dir>", Help: "the new game folder"},
 			{Name: "account", Value: "<name>", Help: "override steamcmd.account for this download; anonymous forces anonymous login (the default when no account is set)"},
 			{Name: "name", Value: "<env>", Help: "the Game Config's name (default: the version, e.g. 1.6)"},
-			{Name: "saves", Value: "shared|own"},
+			{Name: "saves", Value: "shared|own", Help: "shared: the game's default user data folder; own: a folder of its own (-savedatafolder)"},
 			steamcmdFlag,
 		}, Run: envDownload})
 }

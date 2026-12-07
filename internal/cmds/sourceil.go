@@ -15,9 +15,9 @@ import (
 
 func init() {
 	register(&Command{Name: "source callers", Args: "<Type.Method>", Summary: "list the calls of a method in the game and the enabled mods, with the shape of each argument", MinArgs: 1, MaxArgs: 1, Run: sourceCallersCmd,
-		Flags: []Flag{{Name: "in", Value: "<ref>", Multi: true, Help: "only these mods (and the game)"}, {Name: "all"}}})
+		Flags: []Flag{{Name: "in", Value: "<ref>", Multi: true, Help: "only these mods (and the game)"}, {Name: "all", Help: "no truncation"}}})
 	register(&Command{Name: "source diff", Args: "<old.dll> <new.dll>", Summary: "compare two builds of an assembly: changed methods, member and assembly references, attributes", MinArgs: 2, MaxArgs: 2, Run: sourceDiffCmd,
-		Flags: []Flag{{Name: "all"}}})
+		Flags: []Flag{{Name: "all", Help: "no truncation"}}})
 }
 
 func sourceCallersCmd(c *Ctx, a *Args) (*render.Doc, error) {
