@@ -13,9 +13,22 @@ import (
 )
 
 // What the scanner extracts, by element path. Paths come from the game's ExposeData
-// methods (RimWorld 1.6); docs/research/2026-11-04_save-format-fields.md lists each one
-// with its source. Scribe omits a value equal to its default, so every default below is
-// the game's.
+// methods (RimWorld 1.6.4871, Assembly-CSharp decompiled 2026-11-04; each path's leading
+// element names its owner, e.g. info/ = GameInfo, storyWatcher/statsRecord = StatsRecord);
+// not yet checked against real saves. How Scribe writes them:
+//   - the file is <savegame> with <meta> then <game>: absolute paths start savegame/game/;
+//   - Scribe_Values omits a value equal to its default, so every default below is the
+//     game's (greatestPopulation 3, Faction.loadID 0, Map.uniqueID −1, WorldObject.ID −1);
+//   - a null def is not written; a null deep object is <x IsNull="True" />;
+//   - a deep object of another type than declared gets Class="…", without namespace for
+//     RimWorld, Verse (and its sub-namespaces), RimWorld.Planet and the like, LudeonTK and
+//     System, with the full name otherwise (all Mod types);
+//   - a reference is the target's GetUniqueLoadID() as text (Thing_Human123, Faction_3) or null;
+//   - lists are <li>; a dictionary is <keys><li>…</li></keys><values><li>…</li></values>,
+//     paired by position;
+//   - a byte array is base64 with line breaks, raw-deflated (RFC 1951) when smaller
+//     (<label>Deflate).
+// The archive keeps at most 200 unpinned archivables (Archive.MaxNonPinnedArchivables).
 
 // Where a pawn under an element is (frame.ctx).
 const (

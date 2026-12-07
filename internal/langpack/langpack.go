@@ -1,5 +1,6 @@
 // Package langpack recognises translation packs from what a Mod ships and declares
-// (05 §5.8; measured in docs/research/2026-12-04_translation-pack-detection.md): whether a
+// (05 §5.8; measured 2026-12-04 on 301 hand-labelled real Mods: the Sure tier about 2% wrong
+// and 96% of packs found): whether a
 // Mod is a translation pack for a language, and which installed Mods it translates. It reads
 // no files: the caller gives each Mod's names, the language folders and content kinds of its
 // loaded folders, and its links.

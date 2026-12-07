@@ -82,7 +82,7 @@ func (r *LoadCost) FitTo(dedicated int64) LoadFit {
 	cutRAMLow, cutRAMHigh, cutVRAMLow, cutVRAMHigh := loadcost.Cap17(r.Game, r.Report, dedicated)
 	f := LoadFit{
 		RAMLow: r.RAMLow - cutRAMLow + r.Baseline.RAM, RAMHigh: r.RAMHigh - cutRAMHigh + r.Baseline.RAM,
-		// a first launch peaks the same on any card (research 2026-10-24 §4.6): no cut
+		// a first launch peaks the same on any card (1.7.5021 on 8, 16 and 24 GB, 2026-11-27): no cut
 		LoadingLow: r.LoadingRAMLow + r.Baseline.RAM, LoadingHigh: r.LoadingRAMHigh + r.Baseline.RAM,
 		VRAMLow: r.VRAMLow - cutVRAMLow + r.Baseline.VRAM, VRAMHigh: r.VRAMHigh - cutVRAMHigh + r.Baseline.VRAM,
 		OnDemand: cutVRAMLow,

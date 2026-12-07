@@ -14,7 +14,10 @@ import (
 // apiAreas are the areas dll.api-missing reports: the game's own assemblies (Assembly-CSharp,
 // Unity or its stand-in), and other Mods' assemblies. References into the runtime's own
 // libraries ("system") are left out: there a missing member is a library's guarded
-// fallback more often than a break (docs/research/2026-12-04_dll-api-check.md).
+// fallback more often than a break. A hand check of the 39 references flagged on 1.6.4871
+// and 1.7.5028 (2026-12-04) found all 36 in game and Mod assemblies really missing; the 3
+// in "system" were 1.7's lenient private-field binding (LaxPrivateFieldNames, not modelled)
+// and System.Drawing, unproven either way.
 var apiAreas = map[string]bool{"game": true, "unity": true, "mod": true, "other": true}
 
 // apiEvidenceMax is how many references one finding names in its evidence.
@@ -197,7 +200,10 @@ func apiOrderFinding(inst, scope, from, newer string, hs []apiHit, mm string) *F
 		list += fmt.Sprintf(" +%d more", len(hs)-len(names))
 	}
 	// Mono (1.6 and before) keeps the first copy of an assembly name; whether the 1.7 runtime
-	// does the same is not shown (docs/research/2026-12-04_dll-api-check.md): Possible there
+	// (Waylith, .NET 10 CoreCLR, IsolatedLoadsResolveByName) does the same is not shown:
+	// the 1.7 logs seen with two copies of 0MultiplayerAPI had no Multiplayer enabled, so
+	// they cannot tell first-wins from newest-wins (a 1.7 run with Dubs Bad Hygiene listed
+	// before Multiplayer would settle it). Possible there
 	conf := finding.Likely
 	if !apiMonoRuntime(mm) {
 		conf = finding.Possible

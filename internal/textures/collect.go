@@ -1,8 +1,19 @@
-// Package textures turns a mod's PNG textures into DDS files the game loads in their place
-// (docs/research/dds-texture-optimization.md). It knows the game's rules (which files are textures,
-// when a .dds shadows a .png, how load folders override each other), measures and
-// estimates, and drives the external encoder todds; it never decides where files may be
-// written (internal/app does).
+// Package textures turns a mod's PNG textures into DDS files the game loads in their place.
+// It knows the game's rules (which files are textures, when a .dds shadows a .png, how load
+// folders override each other), measures and estimates, and drives the external encoder
+// todds; it never decides where files may be written (internal/app does).
+//
+// The game's rules, from Verse.ModContentLoader<Texture2D> and Verse.ModDdsLoader (same in
+// 1.6 and 1.7): textures are .png .jpg .jpeg .psd .dds; within one Mod an x.dds at the same
+// relative path (case-insensitive) keeps x.png / x.jpg / x.psd from loading (the game cuts 4
+// characters and adds ".dds", so x.jpeg is never shadowed); a .dds loads on its own. DDS
+// must have the magic "DDS ", header size 124, pixel-format size 32, and be DXT1, DXT5, BC7
+// (DX10 header, data at byte 148) or uncompressed RGB24/RGBA32/BGR888/RGB565/ARGB4444/Alpha8;
+// anything else becomes the BadTex placeholder. Its mips are used as given, and it uploads
+// bottom-up, so todds runs with mipmaps and -vf (flip). On 1.7 the game encodes PNGs itself
+// and caches them per data folder (TextureCache/v23, a pack's -savedatafolder too), so DDS
+// mainly saves the first launch there. todds 0.4.1 (MPL-2.0) is the final release: its
+// repository was archived on 2026-03-31.
 package textures
 
 import (

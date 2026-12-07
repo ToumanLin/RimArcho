@@ -2,13 +2,14 @@ package loadcost
 
 // LoadingBudget estimates startup peak private bytes, not peak working set.
 // Unity 1.6: 2026-10-31 baseline/light/texture runs and 2026-11-01 heavy
-// textures up to 7.5 GiB payload. The resident curve also shapes this budget.
-// See docs/research/2026-11-01_unity16-heavy-texture-memory.md for fit and limits.
+// textures up to 7.5 GiB payload. The resident curve also shapes this budget; the
+// fixed reserve was fitted on measured peak-minus-resident gaps of 1.6–3.3 GiB. Beyond
+// 7.5 GiB, and for arbitrary Mod allocations, it is extrapolation.
 // 1.6 excludes the texture VRAM, like Estimate; add Spill for the share held in RAM.
 // 1.7 spans a repeat launch (low: textures come from the cache and upload on demand, so
 // no texture term) and a first launch (high: every texture is encoded; the texture and
 // DDS RAM range capped at the payload plus Coef.Tex17LoadHighOver), neither following the
-// card (research 2026-10-24 §4.6), plus the uncalibrated XML/decode reserve. Arbitrary Mod
+// card (1.7.5021 runs on 8, 16 and 24 GB cards, 2026-11-27), plus the uncalibrated XML/decode reserve. Arbitrary Mod
 // allocations, AssetBundles, saves and play growth can exceed either model.
 func LoadingBudget(g Game, r Report, mods []Mod) (low, high int64) {
 	var m Mod

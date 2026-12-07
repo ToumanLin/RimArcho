@@ -6,8 +6,9 @@ import (
 )
 
 // Numeric aggregate fixtures only: no game or Mod files. Source: 2026-10-31 VM
-// private-byte calibration and 2026-11-01 heavy textures; see
-// docs/research/2026-11-01_unity16-heavy-texture-memory.md.
+// private-byte calibration and 2026-11-01 heavy textures (Player-Test VM, 8 GiB, VMware
+// GPU, RimWorld 1.6.4871; payloads 1.8–7.5 GiB). stable is menu private bytes (median
+// 55–85 s after the menu), peak the largest one-second sample before it.
 func TestUnity16CalibrationCoverage(t *testing.T) {
 	for _, tc := range []struct {
 		name         string

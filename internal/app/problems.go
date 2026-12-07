@@ -802,7 +802,7 @@ func (d *declRun) versionFinding(m *store.Mod) {
 			return
 		}
 	}
-	// Measured on 6,734 logs of 1.6 (decisions-corpus §2, G8; 05 §4.5): a mod that
+	// Measured on 6,734 logs of 1.6 (G8; 05 §4.5): a mod that
 	// stops at the previous minor version is an error source 2.6× as often as chance
 	// (its code was built for the previous game): warning. A mod for older versions
 	// that players still run is 0.3× chance (the ones that broke were dropped long

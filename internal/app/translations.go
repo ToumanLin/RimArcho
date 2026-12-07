@@ -153,8 +153,8 @@ func (ix *Index) loadTranslations(lang TransLang, steamName func(string) string)
 	return buildTranslations(mods, snapLayouts(ix.store, ids), env.MajorMinor(ix.Env.GameVersion), lang, steamName)
 }
 
-// MeasureTranslations is buildTranslations for the research measurement over a Mods folder
-// (docs/research/2026-12-04_translation-pack-detection.md §9): the same facts the product
+// MeasureTranslations is buildTranslations for the per-language measurement over a Mods
+// folder (the translation-pack research, GitHub #46): the same facts the product
 // works out, before the player's word.
 func MeasureTranslations(mods []*store.Mod, layouts map[int64]*store.SnapLayout, mm string, lang TransLang, steamName func(string) string) *Translations {
 	return buildTranslations(mods, layouts, mm, lang, steamName)
@@ -402,8 +402,7 @@ func snapLayouts(s *store.Store, ids []int64) map[int64]*store.SnapLayout {
 	return out
 }
 
-// PackInputForMeasure is packInput for the research measurement over a Mods folder
-// (docs/research/2026-12-04_translation-pack-detection.md §9).
+// PackInputForMeasure is packInput for the same per-language measurement over a Mods folder.
 func PackInputForMeasure(m *store.Mod, l *store.SnapLayout, mm string, installed func(string) bool) (langpack.Mod, []string) {
 	return packInput(m, l, mm, installed)
 }

@@ -39,7 +39,7 @@ func TestGoldenHarmonyLog(t *testing.T) {
 		cmd("status"),
 		cmd("problems", "--code", "log"),
 		cmd("problems", "show", "p:4c087a"),
-		// The error pattern library (docs/research/01): the kinds, one kind, a mod's known errors.
+		// The error pattern library (06 §5): the kinds, one kind, a mod's known errors.
 		cmd("pattern"),
 		cmd("pattern", "pattern:g:xml.type-missing"),
 		cmd("pattern", "rt.nre"),

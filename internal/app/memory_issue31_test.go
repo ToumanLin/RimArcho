@@ -46,7 +46,7 @@ func TestMemoryIssue31Shape(t *testing.T) {
 	if c.WorkingSetLow <= 0 || c.WorkingSetHigh > c.RAMHigh || c.WorkingSetLow > c.RAMLow || c.WorkingSetHigh >= c.RAMHigh && c.WorkingSetLow >= c.RAMLow {
 		t.Fatalf("working set %d–%d against commit %d–%d", c.WorkingSetLow, c.WorkingSetHigh, c.RAMLow, c.RAMHigh)
 	}
-	// research §4.6: the texture term saturates, so the fitted working set is about 1.9–7.2 GiB
+	// 1.7.5021 texture-heavy lists (GitHub #31, 2026-11-27): the texture term saturates, so the fitted working set is about 1.9–7.2 GiB
 	// and 8 GB free is enough. While loading it commits 2.2 GiB (repeat launch) to 29.7 GiB
 	// (first launch, textures encoded into the cache), on any card
 	near := func(v int64, want float64) bool {
