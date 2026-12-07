@@ -1,0 +1,182 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
+
+const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
+
+// The shared full details page (js/fulldetail.js) on the test DOM: a Mod with two copies, the
+// first with the page and plan ops, opened from the editor's list (a, an uninstalled row, c).
+const RULE164W3B_OPS = {
+  folder: { label: "open the folder", key: "ctrl+o", group: 3 },
+  workshop: { label: "Workshop page", key: "ctrl+w", group: 3 },
+  steam: { label: "steam page", key: "ctrl+s", group: 3 },
+  add: { label: "add to the list", key: "space", group: 1, detail: true },
+  tags: { label: "tags", key: "t", group: 4, detail: true },
+};
+async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam", "add", "tags"] } = {}) {
+  const S = { screen: "full", board: { env: "1.6" }, busy: {}, shell: {}, bar: { relang() {} } };
+  const screen = el("div");
+  Object.assign(screen, { scrollTop: 0, clientHeight: 500, scrollHeight: 4000 });
+  const calls = [], went = [], menus = [];
+  const list = [{ id: "a" }, { name: "not installed" }, { id: "c" }];
+  let at = 0;
+  const copies = [
+    { id: "a", ref: "#a", label: "Workshop copy", inPlan: true, usedIn: ["default", "pack Main"], ops },
+    { id: "a2", ref: "#a2", label: "local copy", inPlan: false, usedIn: [], ops: ["folder", "add"] },
+  ];
+  const api = {
+    Detail: async (id) => { calls.push(["Detail", id]); return { id, name: "Mod " + id, fields: ws ? [{ kind: "workshop", value: ws }] : [] }; },
+    ModCopies: async () => ({ row: { name: "Mod", insts: copies } }),
+    Sections: async () => [],
+    OpenFolder: async (id) => { calls.push(["OpenFolder", id]); },
+    LibraryDo: async (code, refs) => { calls.push(["LibraryDo", code, ...refs]); return "done"; },
+  };
+  const read = { current: () => true, finish() {}, fail(e) { throw e; } };
+  const button = (t, key, fn, cls = "") => { const b = el("button", "btn " + cls, t); b.dataset.key = key; b.onclick = fn; return b; };
+  const page = (cls, lead, ...right) => {
+    const w = el("div", "page " + cls), head = el("div", "page-head");
+    if (lead) head.append(el("p", "lead", lead));
+    const pa = el("div", "page-acts");
+    for (const r of right) if (r) pa.append(r);
+    if (pa.children.length) head.append(pa);
+    w.append(head);
+    return w;
+  };
+  let areas = 0;
+  const fp = await loadModules("./fulldetail.js", {
+    "./state.js": { S, $: () => screen, el, api, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, cur: () => list[at], keyCaps: (k) => el("kbd", "", k) },
+    "./screens.js": { closeScreen: () => { went.push("close"); S.screen = ""; }, page, seg: () => el("div"), button, area: () => { areas++; }, beginPageRead: () => read },
+    "./motion.js": { shimmer: () => el("div") },
+    "./detail.js": { renderDetail: (d, box) => box.append(el("h1", "", d.name), el("div", "who", "an author")) },
+    "./fields.js": { fieldList: () => el("div"), pathContent() {} },
+    "./votes.js": { voteControl: (w) => { const v = el("span", "vote"); v.dataset.ws = w; return v; } },
+    "./popups.js": {},
+    "./ops.js": {
+      setTable() {}, op: (k) => RULE164W3B_OPS[k] || { label: k }, sorted: (x) => x,
+      keyed: (codes, key) => codes.find((c) => RULE164W3B_OPS[c]?.key === key) || "",
+      menuKey: (e) => e.key === "F10", openMenu: (...a) => { menus.push(a[2]); },
+    },
+    "./subscribe.js": { updateFromForm() {} },
+  }, { document: { addEventListener() {}, querySelector: () => screen.querySelector(".fd-copy.on") } });
+  const ui = { go: (id) => { went.push(id); S.screen = id; }, step: async (d) => { at = Math.max(0, Math.min(list.length - 1, at + d)); }, detailFollow: (x) => went.push("follow " + x) };
+  fp.initFull(new Proxy(ui, { get: (t, k) => t[k] ?? (() => {}) }));
+  await fp.full("plan", "a");
+  await flush();
+  const key = async (k, more = {}) => { await fp.fullKey({ key: k, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, ...more }); await flush(); };
+  return { S, fp, screen, calls, went, menus, key, areas: () => areas, setAt: (i) => { at = i; } };
+}
+const labels = (n) => n.children.map((c) => c.className.includes("vote") ? "vote" : c.text);
+
+// 16 §4.2: the full details' right side has open folder, Workshop page and Steam page for the
+// selected copy, then the vote's thumbs when the Mod has a Workshop ID; the page has no
+// heading text.
+test("rule16_4: full details: folder, Workshop and Steam page, then the vote; no heading text", async () => {
+  const f = await rule164w3bFull();
+  const head = f.screen.querySelector(".page-head");
+  assert.deepEqual(labels(head.querySelector(".page-acts")), ["open the folder", "Workshop page", "steam page", "vote"]);
+  assert.equal(head.querySelector(".page-acts .vote").dataset.ws, "123");
+  assert.equal(head.querySelector(".lead"), null, "no heading text");
+  const none = await rule164w3bFull({ ws: "" });
+  assert.deepEqual(labels(none.screen.querySelector(".page-acts")), ["open the folder", "Workshop page", "steam page"], "no Workshop ID: no thumbs");
+});
+
+// 16 §4.2: the Used in card lists the plans and packs using each copy, says whether the
+// selected copy is in the current list, and offers its space action.
+test("rule16_4: Used in: each copy's lists and packs, current-list presence, the space action", async () => {
+  const f = await rule164w3bFull();
+  const used = f.screen.querySelector(".fd-used");
+  const lines = used.querySelectorAll(".fd-useline").map((l) => l.textContent);
+  assert.deepEqual(lines, ["Workshop copydefault  pack Main", "local copyin no list or pack"]);
+  const now = used.querySelector(".fd-now");
+  assert.match(now.textContent, /^in the current list/);
+  const sp = now.querySelector("button");
+  assert.equal(sp.dataset.key, "space");
+  sp.onclick();
+  await flush();
+  assert.deepEqual(f.calls.find((c) => c[0] === "LibraryDo"), ["LibraryDo", "add", "#a"]);
+  assert.equal(f.screen.querySelectorAll(".fd-h").length, 6, "six numbered cards (1–6 focus them)");
+});
+
+// 16 §4.2: left/right move to the previous/next Mod of the source list, skipping the
+// editor's uninstalled rows; esc goes back to the source page.
+test("rule16_4: right skips an uninstalled row to the next Mod; esc goes back", async () => {
+  const f = await rule164w3bFull();
+  f.calls.length = 0;
+  await f.key("ArrowRight");
+  assert.deepEqual(f.calls.filter((c) => c[0] === "Detail"), [["Detail", "c"]], "the uninstalled row is passed over");
+  await f.key("ArrowLeft");
+  assert.deepEqual(f.calls.filter((c) => c[0] === "Detail").at(-1), ["Detail", "a"]);
+  f.fp.back();
+  assert.deepEqual(f.went.slice(-2), ["close", "follow true"], "back to the editor with its cursor");
+  const lib = await rule164w3bFull();
+  await lib.fp.full("library", "a");
+  lib.fp.back();
+  assert.equal(lib.went.at(-1), "library");
+});
+
+// 16 §4.2: ↑↓ j k PgUp PgDn Home End scroll; [ ] pick another copy; F10 opens the copy's menu;
+// ctrl+o and the copy keys act on the selected copy; the hints list the keys.
+test("rule16_4: full details keys scroll, pick a copy, open the menu and act on the copy", async () => {
+  const f = await rule164w3bFull();
+  const sc = f.screen;
+  await f.key("ArrowDown"); assert.equal(sc.scrollTop, 40);
+  await f.key("j"); assert.equal(sc.scrollTop, 80);
+  await f.key("k"); assert.equal(sc.scrollTop, 40);
+  await f.key("PageDown"); assert.equal(sc.scrollTop, 40 + 450);
+  await f.key("Home"); assert.equal(sc.scrollTop, 0);
+  await f.key("End"); assert.equal(sc.scrollTop, 4000);
+  await f.key("o", { ctrlKey: true });
+  assert.deepEqual(f.calls.at(-1), ["OpenFolder", "a"]);
+  await f.key(" ");
+  assert.deepEqual(f.calls.filter((c) => c[0] === "LibraryDo"), [["LibraryDo", "add", "#a"]]);
+  await f.key("F10");
+  assert.equal(f.menus.length, 1);
+  assert.equal(f.screen.querySelector(".fd-copy.on .lbl").text, "Workshop copy");
+  await f.key("]");
+  assert.equal(f.screen.querySelector(".fd-copy.on .lbl").text, "local copy");
+  await f.key("[");
+  assert.equal(f.screen.querySelector(".fd-copy.on .lbl").text, "Workshop copy");
+  const hints = f.fp.fullHints().map((h) => h.key);
+  for (const k of ["← →", "esc", "space", "[ ]", "F10", "1–6"]) assert.ok(hints.includes(k), "hint " + k);
+});
+
+// 16 §4.2: the breadcrumb of full details is the source page's and then the Mod: library /
+// lists / <plan> / <Mod>, or library / mod library / all mods / <Mod>.
+test("rule16_4: full details' breadcrumbs follow the page they were opened from", async () => {
+  const f = await rule164w3bFull();
+  assert.equal(f.S.fullFrom, "plan");
+  assert.equal(f.S.fullName, "Mod a");
+  const S = {
+    screen: "full", fullName: "Royalty", fullFrom: "library",
+    shell: { plan: { page: "plan:1" }, crumbs: {
+      library: [{ label: "library" }, { label: "mod library" }, { label: "all mods" }],
+      "plan:1": [{ label: "library" }, { label: "lists" }, { label: "default" }],
+    } },
+  };
+  const { crumbs } = sourceFunctions("shell.js", ["current", "crumbs"], { S, T: (s) => s });
+  assert.deepEqual(crumbs().map((c) => c.label), ["library", "mod library", "all mods", "Royalty"]);
+  S.fullFrom = "plan";
+  assert.deepEqual(crumbs().map((c) => c.label), ["library", "lists", "default", "Royalty"]);
+});
+
+// 16 §4.4: description images are <img> elements loaded lazily through the local /img
+// handler; one that does not load (a WebP, a refused or broken picture) becomes a muted
+// [image, <host>] placeholder.
+test("rule16_4: description images load lazily through /img, a failed one is a placeholder", async () => {
+  const d = await loadModules("./detail.js", {
+    "./state.js": { S: { cols: [] }, $: () => el("div"), el, esc: String, api: {}, T: (s) => s, Tf: (s, ...a) => s.replace(/%[sd]/g, () => a.shift()), errText: String, say() {}, factText() {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./fields.js": { fieldList: () => el("div"), fieldActions: () => [], runFieldAction() {} },
+    "./votes.js": { voteControl: () => el("span") }, "./ops.js": {},
+  }, { URL });
+  const root = el("div");
+  d.blocks(root, [{ Kind: 4, URL: "https://i.imgur.com/a.webp" }]);
+  const img = root.children[0];
+  assert.equal(img.tagName, "IMG");
+  assert.equal(img.loading, "lazy");
+  assert.equal(img.src, "/img?u=" + encodeURIComponent("https://i.imgur.com/a.webp"));
+  img.onerror();
+  assert.equal(root.children[0].tagName, "P");
+  assert.ok(root.children[0].classList.contains("dim"));
+  assert.equal(root.children[0].text, "[image, i.imgur.com]");
+});
