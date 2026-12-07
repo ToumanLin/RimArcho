@@ -6,6 +6,7 @@ Slim draft: only the rules no test checks. External facts about Steam and SteamC
 
 - SteamCMD's console reports no bytes: a download it cannot continue holds its batch until SteamCMD's own timeout (about five minutes).
 - gitgud.io is GitLab and allows anonymous https clones with or without `.git`.
+- A credit batch holds only confirmed downloads that scanned as SteamCMD instances.
 
 ## 2. Steam client calls (subscribe and unsubscribe)
 
