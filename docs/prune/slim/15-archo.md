@@ -17,15 +17,16 @@ Built: Archo Agent (§7), off in 1.1 (`buildinfo.Agent`). Planned: right panel, 
 
 ## 2.2 Three permission levels
 
-- Read-only tools run without asking; reversible changes run into the current plan's undo history as "Archo: …"; `destructiveHint` tools are only requested through a confirmation card. Only the player changes environments and settings.
+- Read-only tools run without asking; reversible changes run into the current plan's undo history as "Archo: …"; `destructiveHint` tools are only requested through a confirmation card. Asked to change an environment or setting, Archo answers with a button to the page.
 
 ## 2.3 Archo cannot bypass confirmation
 
-- Plan: the tool layer returns `pending confirmation` and waits for the player's own input in the GUI, for Archo and local Claude Code / Codex alike. External agents on `archo mcp` decide from truthful annotations.
+- Plan: the tool layer returns `pending confirmation` and waits for the player's own input in the GUI, for Archo and local Claude Code / Codex alike.
 
 ## 2.4 Records
 
 - Plan: each Archo tool call expands in the panel to name, parameters and first lines of output.
+- `RunAgent` starts Pi with `ARCHO_ORIGIN=agent` in its environment.
 
 ## 3.1 Model sources
 
@@ -62,6 +63,7 @@ Built: Archo Agent (§7), off in 1.1 (`buildinfo.Agent`). Planned: right panel, 
 
 ## 7.2 Configuration and start
 
+- Defaults: `agent.api` openai-completions, `agent.thinking` high.
 - The key is the credential `RimArcho/agent-api-key` (current user, not roamed), set by `API.SetAgentKey` or one stdin line of `archo agent key`, never a command line; empty or `--clear` removes it.
 - Start needs a bundle, base URL, model and key, and says which is missing. Pi keeps its sessions in `pi/sessions/`, local only.
 
@@ -74,6 +76,7 @@ Built: Archo Agent (§7), off in 1.1 (`buildinfo.Agent`). Planned: right panel, 
 
 | # | Scenario | Expected |
 | --- | --- | --- |
+| AG2 | Install again with no newer release | Says the version is up to date and nothing was downloaded |
 | AG3 | Open the Agent without model or key | Says which is missing; nothing starts |
 | AG4 | Apply an API key | In Credential Manager as `RimArcho/agent-api-key`; in no file under the data dir or `%LOCALAPPDATA%\RimArcho` |
 | AG5 | Ask the Agent about the plan | Console window; Archo tools called; requests carry `<user>` |
