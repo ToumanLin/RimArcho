@@ -56,6 +56,7 @@ var frontendNodeSuites = []string{
 	"testdata/rule16_7_accent.mjs",
 	"testdata/review.mjs",
 	"testdata/rule16-211.mjs",
+	"testdata/rule16_29wB.mjs",
 	"testdata/rules.mjs",
 	"testdata/saves.mjs",
 	"testdata/select.mjs",
