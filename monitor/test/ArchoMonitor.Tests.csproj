@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Tests.cs" />
+    <Compile Include="Rule19Tests.cs" />
     <ProjectReference Include="..\ArchoMonitor.csproj" SetConfiguration="Configuration=Release" />
   </ItemGroup>
 </Project>
