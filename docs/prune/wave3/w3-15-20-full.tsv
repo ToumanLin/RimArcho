@@ -1,0 +1,111 @@
+id	verdict	mutation	failing_test	fix
+15§7.1#2	held	agent.go InstallAgent: .sha256 read err == nil -> err != nil (checksum never checked)	app.TestAgentInstallFromZip	-
+15§7.2#8	false	agent.go agentRedactValues: drop add(cfg:steamcmd.account)	-	app.TestRule15RedactListHoldsSteamCMDAccount
+15§7.0#4	held	cmds/feature.go featureOff: HasPrefix(name, "agent.") -> false (agent.* keys listed)	view.TestSpecAgentOffBuild	-
+15§7.1#5	held	selfupdate/extract.go: total > 500<<20 -> 1000<<20	selfupdate.TestExtractRejectsUnsafeArchives	-
+15§7.1#7	held	agent.go InstallAgent: older bundles not deleted (if false && e.IsDir()...)	app.TestAgentInstallFromZip	-
+15§8#AG0	held	cmds/feature.go featureOff: HasPrefix(name, "agent ") -> false (agent commands listed)	view.TestSpecAgentOffBuild	-
+15§7.0#2	held	view/settings.go SettingCommand: drop buildinfo.AgentOn() gate on agent install/remove/run	view.TestSpecAgentOffBuild	-
+15§7.0#5	held	view/settings.go SettingTask: drop && buildinfo.AgentOn() on agent install task	view.TestSpecAgentOffBuild	-
+15§2.3#4	held	mcp/server.go: reg("save_loadout", false, true -> false, false (destructiveHint off)	mcp.TestToolsAndAnnotations	-
+15§2.2#4	held	mcp/server.go: edit_loadout registered as set_config (a settings tool appears)	mcp.TestToolsAndAnnotations	-
+20§2#10	held	gametest/paths.go executable: RimWorldLinux -> RimWorldLinuxX (test binary cross-built for linux, run in WSL)	gametest.TestExecutable	-
+20§3#11	held	app/gametest.go: Requested counts the probe (+1 when c.probe != nil)	app.TestTestRunProbe	-
+20§2#99	held	app/gametest.go Success: error clusters ignored (n > 0 && false && ...)	app.TestTestRunCLIOutcomes	-
+20§3#3	held	gametest/probe.go ProbeEnd: only RESULT ends a probe (EXCEPTION dropped)	gametest.TestRunProbe	-
+20§2#20	held	gametest/paths.go: both outside-game-root checks dropped (DataDir/RunDir within, and resolved files within); either alone is still caught by the other	gametest.TestRefuseGameRootWrites	-
+20§2#49	false	gametest/settings.go writeRunPreferences: if ticks > 0 -> ticks >= 0 (autosaveIntervalDays in every run); devMode-always mutation was caught by TestRunPreferencesByKind	-	gametest.TestRule20AutosaveIntervalOnlyWithTicks
+20§3#25	held	gametest/probe.go ProbeLine: converted 1.7 prefix not stripped (loc != nil && false)	gametest.TestRunProbe	-
+20§2#117	false	app/testrun_compare.go previousTestRun: drop saveName(report.Save) != saveName(r.Save)	-	app.TestRule20BaselineNeedsSameSave
+20§2#50	false	app/testrun_play.go testRunSave: OrderDiffers always false	-	app.TestRule20SaveOrderDiffers
+20§2#26	held	gametest/console.go consoleMessage: ` {1,2}` -> ` ` (padded level not converted)	gametest.TestConsoleLog	-
+15§7.0#1	held	buildinfo.AgentOn: return true	view.TestSpecAgentOffBuild	-
+20§2#1	held	app/gametest.go TestRun: tests/<e.ID> -> tests/<e.Name> (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#3	held	gametest/settings.go prepareSaves: save moved, not copied (helper A)	app.TestTestRunSave	-
+20§2#4	held	app/testrunlinks.go removeTestLinks: hidden entry not moved back (helper A)	app.TestTestRunLinksBlockedAndLeftover	-
+20§2#6	held	app/gametest.go TestRun: r.Links = nil (helper A)	app.TestLinkHealthLaunchAndTestRunPreflight	-
+20§2#9	held	gametest/run.go Run: Result.Links emptied (helper A)	app.TestLinkHealthLaunchAndTestRunPreflight	-
+20§2#11	held	gametest/paths.go preparePaths: Proton refusal off (false && ...) (test binary cross-built for linux, run in WSL)	gametest.TestProtonRefusesIsolatedRun	-
+20§2#12	held	gametest/run.go buildCommand: -savedatafolder= RunDir instead of DataDir (helper A)	gametest.TestRunMenu	-
+20§2#14	held	app/gametest.go prepareTestConfig: known DLC not appended (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#15	held	app/gametest.go prepareTestConfig: .xml filter dropped (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#16	held	app/gametest.go prepareTestConfig: Mod settings map empty (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#17	held	gametest/run.go prepareData: Knowledge.xml not removed (helper A)	gametest.TestRunMenu	-
+20§2#18	held	gametest/settings.go resetPreferences: nothing removed (helper A)	gametest.TestRunResetsVersionSpecificPreferences	-
+20§2#19	held	gametest/settings.go prepareSaves: Autosave glob never matches (helper A)	gametest.TestRunSaveAndTicks	-
+20§2#22	held	app/gametest.go reportTestRun: report.json renamed; run.go stdout.log renamed (helper A)	app.TestTestRunPlanConfigVisibilityAndReport;gametest.TestRunMenu	-
+20§2#24	held	gametest/run.go buildCommand: -logfile dropped (helper A)	gametest.TestRunMenu	-
+20§2#28	held	app/gametest.go TestRun: no report on cancel; run.go wait: no kill on cancel (helper A)	app.TestTestRunCancelSavesReport;gametest.TestRunCancel	-
+20§2#31	held	gametest/consolehook.go: DOTNET_STARTUP_HOOKS misnamed (helper A)	gametest.TestRunMenu	-
+20§2#32	held	gametest/console.go write: ANSI decode never used (helper A)	gametest.TestConsoleLogEncoding	-
+20§2#33	held	gametest/run.go buildCommand: cmd.Dir = RunDir (helper A)	gametest.TestRunMenu	-
+20§2#34	held	app/gametest.go testRunState: checkNoGame skipped (helper A)	app.TestTestRunGuardAndRunningGame/running	-
+20§2#35	held	gametest/run.go seeMenu: stale Knowledge.xml counts (helper A)	gametest.TestRunTimeout	-
+20§2#38	held	gametest/run.go exited: status exited -> timeout (helper A)	gametest.TestRunExited	-
+20§2#39	held	gametest/run.go saveResult: phase save -> new (helper A)	gametest.TestRunSaveAndTicks	-
+20§2#42	held	gametest/run.go prepareData: devMode off in a save run (helper A)	gametest.TestRunSaveAndTicks	-
+20§2#43	false	gametest/run.go validateOptions: (o.Map || o.Probe) -> (o.Probe), save+map reaches Start (app checkTestRunOptions hides it for app tests)	-	gametest.TestRule20SaveRefusesMapOrProbe
+20§2#44	held	app/testrun_play.go: testRunSaveTicks 4000 -> 3000 (helper A)	app.TestTestRunSave	-
+20§2#45	held	gametest/settings.go writeRunPreferences: ticks/60000 -> ticks/6000 (helper A)	gametest.TestRunSaveAndTicks	-
+20§2#51	held	app/testrun_play.go testRunSave: len(lacking) > 0 -> > 99 (helper A)	app.TestTestRunSave	-
+20§2#53	held	app/testrun_play.go testRunSave: r.Added not appended (helper A)	app.TestTestRunSave	-
+20§2#55	held	app/testrunlinks.go testRunLinks: if st.testNoSteam -> if false (helper A)	app.TestTestRunWithoutSteamLinksWorkshopMods	-
+20§2#56	held	app/testrunlinks.go testRunLinks: link name "x"+DeployName (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#57	held	app/testrunlinks.go testRunLinks: pinned copy not linked (helper A)	app.TestTestRunSeesPinnedCopy	-
+20§2#58	held	app/testrunlinks.go testRunLinks: hide not appended (helper A)	app.TestTestRunLinksBlockedAndLeftover	-
+20§2#61	false	app/testrunlinks.go testRunLinks: blocked[m.ID] = why[:0] (missing without a reason)	-	app.TestRule20NoModsFolderMissingWithReason
+20§2#62	held	app/gametest.go testRunMissing: condition false (helper A)	app.TestTestRunMissingFolders	-
+20§2#63	held	app/testrunlinks.go removeTestLinks: links.json record kept (helper A)	app.TestTestRunPlanConfigVisibilityAndReport	-
+20§2#64	held	app/testrunlinks.go removeTestLinks: sameDir check dropped (helper A)	app.TestTestRunLinksBlockedAndLeftover	-
+20§2#65	held	app/testrunlinks.go removeTestLinks: Mods/ name-free check dropped	app.TestTestRunHiddenRestore	-
+20§2#66	held	app/gametest.go: both the testRunState recoverInstallationTestLinks and the TestRun removeTestLinks call skipped (each alone is covered by the other)	app.TestTestRunLinksBlockedAndLeftover	-
+20§2#67	unchecked	-	-	-
+20§2#68	held	app/gametest.go testRunListed: consequences of a failed def file listed	app.TestFailedDefFileConsequences	-
+20§2#70	false	app/testrun_play.go testRunLoaded: limit testRunListLimit -> +50 (no test has more than 30 loaded Mods)	-	-
+20§2#73	held	app/testrun_play.go runningModsRe: lines with a (incompatible version) suffix no longer match	app.TestRunningModsIncompatibleMark	-
+20§2#75	held	app/testrun_play.go testRunNotTested: reached run with missing Mods not incomplete	app.TestTestRunIncompleteAndTicks	-
+20§2#76	held	app/testrun_play.go testRunNotTested: timeout text drops the last log line	app.TestTestRunTimeoutNotTested	-
+20§2#78	false	gametest/run.go: StallMin 60 s -> 30 s	-	gametest.TestRule20StallReportedFromSixtySeconds
+20§2#81	held	app/testrun_play.go: testRunMinTimeout 10 min -> 5 min	app.TestTestRunTimeoutNotTested	-
+20§2#83	false	gametest/run.go arrived: load_seconds 0 in a ticks run (map-run path is caught by gametest.TestRunMap, not in guard; added)	-	gametest.TestRule20TicksRunLoadSeconds;gametest.TestRunMap
+20§2#84	false	gametest/run.go saveResult: map_seconds measured from launch, not the marker	-	gametest.TestRule20MapSecondsFromMarker
+20§2#87	unchecked	-	-	-
+20§2#88	held	app/gametest.go testRunListed: no 30 cap (errs[:len(errs)])	app.TestTestRunComparisonLimits	-
+20§2#91	held	cmds/test.go testRunMapLine: "ticks played" -> "ticks run"	cmds.TestTestRunText	-
+20§2#92	false	app/testrun_play.go testRunNote: r.Ticks > 0 -> >= 0 (note on runs without ticks)	-	app.TestRule20DeepSavedNoteOnlyWithTicks
+20§2#94	held	cmds/test.go testRunJSONReport: --json clusters not folded (caught only by cmds.TestTestRunJSONSize, added)	cmds.TestTestRunJSONSize	add cmds.TestTestRunJSONSize to guard
+20§2#95	held	cmds/test.go testRunJSONReport: verdict empty	cmds.TestTestRunJSONSize	-
+20§2#97	false	app/testrun_fold.go: foldMin 3 -> 4	-	app.TestRule20ThreeEqualClustersFold
+20§2#100	held	app/gametest.go: informational clusters no longer go to info	app.TestTestRunComparison	-
+20§2#101	held	cmds/test.go testRunJSONReport: args kept in --json	app.TestTestRunComparison	-
+20§2#104	held	app/gametest.go: own-art note dropped	app.TestOwnArtMissing	-
+20§2#105	held	app/gametest.go TestRun: ensureTestAnalysis skipped	app.TestTestRunAttributesTypeToItsAssembly	-
+20§2#111	false	app/testrun_compare.go comparePlayerLog: no Player-prev.log fallback (path = prev[:0])	-	app.TestRule20PlayerLogFallsBackToPrev
+20§2#112	held	app/testrun_compare.go comparePlayerLog: before always absent	app.TestTestRunComparesWithPlayerLog	-
+20§2#114	held	app/testrun_compare.go comparePlayerLog: !reached no longer makes clusters unreached (!reached && false)	app.TestTestRunUnreachedPlayerClusters	-
+20§2#116	held	cmds/test.go testRunCompared: "none found" -> "none"	app.TestTestRunGoneKeepsAttribution	-
+20§2#118	held	app/testrun_compare.go compareTestRun: informational baseline clusters compared	app.TestTestRunComparison	-
+20§2#119	held	app/testrun_compare.go compareTestRun: !reached no longer counts unreached	app.TestTestRunTimeoutGoneIsUnreached	-
+20§2#120	held	app/testrun_compare.go compareTestRun: gone cap 30 -> 35	app.TestTestRunComparisonLimits	-
+20§2#121	held	app/testrun_compare.go compareTestRun: baseline report attribution ignored	app.TestTestRunGoneKeepsAttribution	-
+20§2#122	held	cmds/test.go: "no earlier run of this plan" -> "no earlier run"	app.TestTestRunComparisonBaselineSelection/first	-
+20§2#123	false	app/gametest.go Success: fails when the baseline has gone clusters	-	app.TestRule20ComparisonsKeepExitCode
+20§2#125	held	gametest/settings.go preferenceType: PrefsData -> PrefsDataX	gametest.TestSettingsError	-
+20§3#1	held	app/gametest.go prepareTestConfig: probe not added to tokens	app.TestTestRunProbe	-
+20§3#5	held	gametest/settings.go writeRunPreferences: runInBackground False	gametest.TestRunPreferencesByKind	-
+20§3#6	held	app/testrun_probe.go checkProbe: official packageId accepted	app.TestTestRunProbeChecks	-
+20§3#7	held	app/testrun_probe.go checkProbe: probe never linked (false && !seen)	app.TestTestRunProbe	-
+20§3#9	held	app/gametest.go TestRun: failed probe check ignored (run goes on)	app.TestTestRunProbeChecks	-
+20§3#10	held	app/testrun_probe.go checkProbe: --probe-after with --probe-before accepted	app.TestTestRunProbeChecks	-
+20§3#12	held	gametest/run.go buildCommand: -probequit not added	gametest.TestRunProbe	-
+20§3#14	held	gametest/run.go probeEnded: load_seconds not set at the probe line	gametest.TestRunProbe	-
+20§3#15	held	app/testrun_probe.go checkProbe: Position index (0-based)	app.TestTestRunProbe	-
+20§3#17	held	app/testrun_probe.go: probeLinesHead 10 -> 12	app.TestTestRunProbeOutcomes	-
+20§3#18	held	app/testrun_fold.go: probeBriefLineMax 160 -> 200	cmds.TestTestRunJSONSize	-
+20§3#19	held	app/testrun_probe.go: earlier probe screenshots not removed before launch (Remove(shot+".x"))	app.TestTestRunProbe	-
+20§3#20	held	app/gametest.go: probe's own [Probe] messages kept in info	app.TestTestRunProbe	-
+20§3#22	false	app/gametest.go Success: probe fails only with outcome none (an exception succeeds)	-	app.TestRule20ProbeSuccessNeedsResult
+20§3#23	held	app/testrun_compare.go previousTestRun: probe packageId check dropped	app.TestTestRunProbe	-
+20§5#A1	held	same as 20§2#49 (devMode in every run)	gametest.TestRunPreferencesByKind	-
+20§5#A2	held	same as 20§2#65 (Mods/ name-free check dropped)	app.TestTestRunHiddenRestore	-
+20§5#A5	held	same as 20§3#3 (EXCEPTION no longer ends a probe)	gametest.TestRunProbe	-
