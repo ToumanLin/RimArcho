@@ -1,5 +1,5 @@
 id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
-21§0#1	21-looks.md	0	plan	Status: in test; the page's "add" row for §5 is not implemented; generated XML has not run in a game	none	-	KEEP-SHORT	slim 21 §0	status line
+21§0#1	21-looks.md	0	plan	Status: in test; the page's "add" row for §5 is not implemented; generated XML has not run in a game	none	-	KEEP-SHORT	slim 21 status line	status line
 21§0#2	21-looks.md	0	desc	Intro: which Mod's same-path texture the game shows; Looks lets the player choose without changing load order or touching Mods	none	-	DESC		purpose prose; slim intro keeps one line
 21§1#1	21-looks.md	1	normative	A texture's key is its path under Textures/, lower case, forward slashes, no extension; .png and .dds with one key in one Mod are one texture in two formats	looks.TestGrouping;looks.TestLoadFolderPriority;looks.TestHeaders	read	DELETE		
 21§1#2	21-looks.md	1	normative	A look's id is the lower-case base path; slots are facings, single, body type + facing, or a folder look's file names; masks (_m, <facing>m, _mask) follow their texture	looks.TestGrouping;looks.TestInGameAndMixed	read	DELETE		
