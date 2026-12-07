@@ -1,0 +1,125 @@
+package logs
+
+import (
+	"strings"
+	"testing"
+)
+
+func rule06Parse(t *testing.T, text string) *File {
+	t.Helper()
+	f, err := Parse(strings.NewReader(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return f
+}
+
+// 06 §1: engine status lines (shader fallback, XML Extensions statistics, Curl callback
+// aborted, missing supported versions list) are no error cluster without an exception stack,
+// but stay one with a stack.
+func TestRule06StatusLinesExcludedWithoutStack(t *testing.T) {
+	for _, msg := range []string{
+		"Shader 'Camera+/Bordered': fallback shader 'Diffuse' not found",
+		"[XML Extensions] 17555 total patch operations run in 199805ms, 4 failed",
+		"Curl error 42: Callback aborted",
+		"Mod Some Mod is missing supported versions list in About.xml",
+	} {
+		if Interesting(&Entry{Message: msg}) {
+			t.Errorf("%q without a stack: an error cluster, want excluded", msg)
+		}
+		withStack := &Entry{Message: msg, Frames: []Frame{{Type: "Ns.T", Method: "M"}}}
+		if !Interesting(withStack) {
+			t.Errorf("%q with an exception stack: excluded, want an error cluster", msg)
+		}
+	}
+}
+
+// 06 §1: in a 1.7 log only WARN, WARNING, ERROR, FATAL and CRITICAL count; INFO, DEBUG and
+// TRACE never form error clusters, whatever their words.
+func TestRule06WaylithLevels(t *testing.T) {
+	for lvl, want := range map[string]bool{"WARN": true, "WARNING": true, "ERROR": true, "FATAL": true, "CRITICAL": true,
+		"INFO": false, "DEBUG": false, "TRACE": false} {
+		e := &Entry{Message: "Exception: something failed", Level: lvl}
+		if got := Interesting(e); got != want {
+			t.Errorf("level %s: interesting %v, want %v", lvl, got, want)
+		}
+	}
+}
+
+// 06 §1: lines longer than 4 KiB are cut; `Rethrow as`, `--- End of`, `Object name: ` and
+// `Actual value was ` lines continue the entry; a `(Filename: ` line or a blank line ends it.
+func TestRule06EntryBoundaries(t *testing.T) {
+	long := "Could not load something " + strings.Repeat("x", 6000)
+	text := long + "\n" +
+		"System.ObjectDisposedException: gone\n" +
+		"Object name: 'thing'\n" +
+		"Actual value was 3.\n" +
+		"Rethrow as InvalidOperationException: wrapped\n" +
+		"--- End of inner exception stack trace ---\n" +
+		"(Filename: C:/x.cpp Line: 1)\n" +
+		"Exception in second\n" +
+		"\n" +
+		"Exception in third\n"
+	f := rule06Parse(t, text)
+	if len(f.Entries) != 4 {
+		var ms []string
+		for _, e := range f.Entries {
+			ms = append(ms, e.Message[:min(len(e.Message), 40)])
+		}
+		t.Fatalf("%d entries %q, want 4", len(f.Entries), ms)
+	}
+	if n := len(f.Entries[0].Message); n > 4096 {
+		t.Errorf("first message is %d bytes, want at most 4096", n)
+	}
+	e := f.Entries[1]
+	if len(e.Extra) < 4 {
+		t.Errorf("continuations %q: want Object name, Actual value, Rethrow as, End of", e.Extra)
+	}
+	if f.Entries[2].Message != "Exception in second" || f.Entries[3].Message != "Exception in third" {
+		t.Errorf("entries after (Filename: and a blank line: %q, %q", f.Entries[2].Message, f.Entries[3].Message)
+	}
+}
+
+// 06 §1 clustering, 06 §9 B4: the same exception repeated 500 times is one cluster x500
+// that records only its first 5 line numbers; clusters are numbered E1, E2 … by first
+// appearance; paths, hex addresses and numbers do not split a cluster.
+func TestRule06RepeatsAreOneCluster(t *testing.T) {
+	var b strings.Builder
+	b.WriteString("Exception first kind\n\n")
+	for i := 0; i < 500; i++ {
+		b.WriteString("Exception at C:\\Games\\Mods\\" + itoa(i) + "\\x.xml in 0x7f" + itoa(i) + "ab item " + itoa(i) + "\n\n")
+	}
+	cs := Clusters(rule06Parse(t, b.String()))
+	if len(cs) != 2 {
+		t.Fatalf("%d clusters, want 2", len(cs))
+	}
+	if cs[0].ID != "E1" || cs[0].First.Message != "Exception first kind" || cs[1].ID != "E2" {
+		t.Errorf("IDs %s %s: want E1 for the first appearance", cs[0].ID, cs[1].ID)
+	}
+	if cs[1].Count != 500 || len(cs[1].Lines) != 5 {
+		t.Errorf("count %d, %d line numbers; want 500 and 5", cs[1].Count, len(cs[1].Lines))
+	}
+}
+
+// 06 §1 categories: mod-report, other and noise are informational; the rest are problems.
+// 06 §2: game namespaces are the fixed list Verse., RimWorld., System., UnityEngine.,
+// HarmonyLib., Mono., Unity., MonoMod., Ionic., LudeonTK., Steamworks., Waylith., Brutal.,
+// RimWorldWaylith.
+func TestRule06InformationalAndGameNamespaces(t *testing.T) {
+	for _, c := range Classes {
+		want := c == ClassModReport || c == ClassOther || c == ClassNoise
+		if Informational(c) != want {
+			t.Errorf("Informational(%s) = %v, want %v", c, !want, want)
+		}
+	}
+	for _, ns := range []string{"Verse.", "RimWorld.", "System.", "UnityEngine.", "HarmonyLib.", "Mono.", "Unity.", "MonoMod.", "Ionic.", "LudeonTK.", "Steamworks.", "Waylith.", "Brutal.", "RimWorldWaylith."} {
+		if !GameNamespace(ns + "X") {
+			t.Errorf("%sX is not a game namespace", ns)
+		}
+	}
+	for _, ns := range []string{"VanillaExpanded.X", "RimWorldMod.X", "Harmony.X"} {
+		if GameNamespace(ns) {
+			t.Errorf("%s is a game namespace", ns)
+		}
+	}
+}
