@@ -8,6 +8,10 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/04.tsv` 
 
 - The TUI and GUI run `archo scan` in a subprocess; the interface process never scans.
 
+### 1.4 Provenance
+
+- The provenance line names at most 5 differing paths, then "+K more".
+
 ### 1.6 Outside changes of the Mod folders
 
 - The GUI checks after the Monitor check, on focus, and every 20 s while Steam has pending items; the TUI, CLI and MCP do not check.
