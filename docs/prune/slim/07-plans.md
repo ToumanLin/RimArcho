@@ -5,12 +5,10 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 ## 1.1 What a plan is
 
 - Plans have no saves of their own: every plan uses the environment's saves and settings; packs give separate saves (10).
-- Player data (aliases, tags, notes, categories) belongs to Lineages and is shared by all plans.
 
 ## 1.2 Data owned by each plan
 
 - When an identity merge joins two Mods, the plan records move to the kept ID (04 §2.4).
-- A launch record holds the plan, the list fingerprint and the version number (none for packs).
 
 ## 1.3 Managing plans
 
@@ -33,30 +31,16 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 2.1 Operations
 
-- `enable` skips Mods already enabled with a notice and replaces a missing entry of the same packageId in place.
-- `disable pkg:<id>` removes a missing entry with or without `_steam`.
-- `move` needs exactly one position form; a disabled entry is an error that suggests `archo enable`.
-- `swap` with one reference uses the only other loadable Instance, lists them if several, and refuses different Lineages suggesting `archo lineage merge`.
-- `archo history` shows the latest 10 versions unless `--all`.
-- Plan reads are cached until the database or ModsConfig.xml (size, modification time) changes.
+- `move` needs exactly one position form (open: the code takes the first of several).
 - The SteamCMD batch handoff rewrites Instances in lists, versions, undo, staging and anchors in one transaction with no undo step (11 §1).
-
-## 2.2 Staging
-
-- `stage restore` with `--at`, `--before` or `--after` restores one Mod at that position; it checks loadability first and refuses without references or `--all`.
 
 ## 2.3 Loadability
 
-- Refusals also cover a tombstone, a source the game neither reads nor RimArcho deploys, and another copy of the packageId in the same location.
+- Refusals also cover a source the game neither reads nor RimArcho deploys.
 
 ## 3.1 Versions
 
-- A launch writes source `launch`; if the list equals the latest version no version is made; after a checkout without edits the note is `restored v<n>`.
 - The GUI list editor asks before launching a plan with unsaved changes.
-
-## 3.2 Commands
-
-- `loadout diff` takes `v3` or `3`, and `workspace`, `ws` or `current`.
 
 ## 3.3 History area logic
 
@@ -110,10 +94,8 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 6.1 Player data
 
-- An alias shows in every interface and `find` matches both names; log attribution still uses the About.xml name.
-- Tags are case-insensitive and ordered per Lineage; the first coloured tag colours the Mod's rows.
-- A category is one of 16 §2.5's, for display and filters only; notes are plain text.
-- On a Lineage merge the kept Lineage's alias and category win, else the first other's; a split copies them.
+- Log attribution still matches an aliased Mod's About.xml name.
+- A manual `archo lineage merge` merges player data like an identity merge (open: the code moves instances only).
 
 ## 6.2 RimCrow import
 
@@ -138,28 +120,17 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 7.1 Import destinations
 
-- "Add the ones you lack" adds the missing Mods at the positions the constraints suggest as one reversible edit.
 - A Steam collection import offers "follow this collection from now on", checked by default.
-- The preview shows format, source, name, a game-version warning, totals and installed counts, and for RimArcho lists "another version".
 
 ## 7.2 Import formats
 
-- A RimArcho list with a newer `format` is refused.
-- Save reading stops at `</meta>`.
-- UTF-16 and UTF-8 BOMs are normalized; files under 16 MB are read whole; the first duplicate packageId wins.
-- With no Mods found, the error names the accepted sources.
-- A pasted Rentry link reads `https://rentry.co/<id>/edit`'s text box (Rentry `/raw` needs an access code), at most 4 MB; only Rentry and collection lookups use the network.
+- Rentry's `/raw` needs an access code, so a Rentry link is read from its `/edit` page.
 
 ## 7.3 Export
 
-- Without `--out` export writes to stdout; an existing `--out` file is refused.
 - RimStack finds a saved list by its file name in its `lists/` folder; RimArcho never writes there.
 - Applying a list's Mod settings runs only while no game runs.
 - In the UI, export previews each format, then saves or copies; share codes can only be copied.
-
-## 7.4 RimCrow share codes
-
-- The old `RMM1-` prefix is accepted; a first element other than 1 is refused as an unsupported version.
 
 ## 7.5 Steam collections
 
