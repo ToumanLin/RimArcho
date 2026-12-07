@@ -2,9 +2,9 @@ package loadcost
 
 import "testing"
 
-// 16 §2.17, research 2026-10-24 §4.5: the 1.7 working-set range holds the private working
+// 16 §2.17: the 1.7 working-set range holds the private working
 // sets measured on 1.7.5021 (menu, a minute after loading, first and repeat launches, cards
-// from 2 to 24 GiB), and §4.6 adds texture-heavy lists and the loading peaks. The parts are the estimator's totals for those lists (no Mod data).
+// from 2 to 24 GiB; GitHub #31), plus texture-heavy lists and the loading peaks. The parts are the estimator's totals for those lists (no Mod data).
 func TestWorkingSet17Calibration(t *testing.T) {
 	const gib = 1 << 30
 	report := func(p ...Part) Report {

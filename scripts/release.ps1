@@ -17,7 +17,7 @@
 #
 # The Windows ZIP can come from CI as well (17 §5): CI's windows-release job runs this script
 # with -StageOnly (the folder, no archive), has SignPath sign the executables and Monitor's DLLs
-# once signing is set up (docs/research/2026-11-24_signpath-code-signing.md), then runs it
+# once signing is set up (the SIGNPATH_* repository variables, 17 §5), then runs it
 # with -PackageOnly (archive and checksum of that folder). -FromCI downloads that ZIP for HEAD instead of building it here,
 # and implies -LinuxGUI ci. The local build stays the fallback.
 #

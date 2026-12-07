@@ -112,7 +112,7 @@ func TestMemoryTokenDedicatedVRAMIsUnknown(t *testing.T) {
 	c := assess(2 * gib)
 	_, ramHigh, _, vramHigh := loadcost.Cap17(loadcost.Game17, r, 2*gib)
 	// the loading budget (RAMLow / RAMHigh here) is a first-launch peak, the same on any card
-	// (research 2026-10-24 §4.6); the resident range and the VRAM keep the watermark cap
+	// (1.7.5021, 2026-11-27); the resident range and the VRAM keep the watermark cap
 	if ramHigh == 0 || c.RAMHigh != unknown.RAMHigh || c.VRAMHigh != unknown.VRAMHigh-vramHigh || c.TexturesOnDemand == 0 || c.VRAMSeverity != "ok" {
 		t.Fatalf("2 GiB card not capped as before: %+v", c)
 	}

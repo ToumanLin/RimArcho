@@ -44,8 +44,8 @@ func Scan(r io.Reader) (*Facts, error) {
 }
 
 // Facts is everything one full read of a save yields. It depends only on the file, so it
-// is cached as JSON (12 §1.7). Element paths and their sources are listed in
-// docs/research/2026-11-04_save-format-fields.md. Unless noted, a field the save does
+// is cached as JSON (12 §1.7). Element paths are in scan_rules.go, with how Scribe writes
+// them. Unless noted, a field the save does
 // not contain is left at its zero value; Scan applies the game's own defaults where
 // Scribe omits values equal to them.
 type Facts struct {

@@ -1,7 +1,11 @@
 // Package known holds what the log corpus observed about mods: prerequisites their authors
 // did not declare, and combinations that produce the same error in many shared logs
-// (docs/research/decisions-corpus.md §2, generator spikes/knowndeps). Aggregate counts only: no log
-// ids, no full mod lists; every entry was seen in the logs of at least five different players.
+// (generator spikes/knowndeps). Aggregate counts only: no log ids, no full mod lists; every
+// entry was seen in the logs of at least five different players (mod lists grouped at
+// Jaccard ≥ 0.6, so one player's repeat uploads count once). A prerequisite needs the error
+// in ≥ 25% of logs with A on and B off; a combination ≥ 30% with B, at least 4× the rate
+// without, over ≥ 30 logs; the candidate enabled in ≥ 90% of the error's logs; reporter
+// mods (Mod Error Checker, DefLoadCache, RimDoctor) excluded.
 //
 // The embedded data is the fallback; newer weekly data comes in the corpus bundle shipped
 // with Archo Monitor (internal/corpus, 05 §4.6).

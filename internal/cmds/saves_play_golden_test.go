@@ -16,7 +16,7 @@ import (
 )
 
 // played describes a played colony for testkit.SaveSpec.Body, written at the element paths
-// internal/savefile reads (docs/research/2026-11-04_save-format-fields.md). The player
+// internal/savefile reads (savefile/scan_rules.go). The player
 // faction is the SaveSpec's Faction (Faction_1); everything stands on map 0.
 type played struct {
 	seconds     float64 // real play time

@@ -4,7 +4,9 @@ package loadcost
 // working set: the game's own memory in physical RAM, what Task Manager's Memory column
 // shows and what has to fit in the RAM available now. The Report's RAM ranges are private
 // bytes (commit), which Windows backs with RAM plus the page file and which run higher.
-// Fit and measurements: docs/research/2026-10-24_small-file-reads-and-load-memory.md §4.5–4.6.
+// Fitted on 1.7.5021 private working sets (menu and a minute after loading, first and repeat
+// launches, cards from 2 to 24 GiB, lists to 18.8 GiB of payload; GitHub #31);
+// TestWorkingSet17Calibration holds the measured ranges.
 var WS = struct {
 	Base17                    int64   // vanilla + all DLC at the main menu, 1.7.5021
 	Tex17High                 float64 // per byte of texture + DDS payload, upper bound only

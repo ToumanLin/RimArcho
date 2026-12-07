@@ -84,7 +84,10 @@ type Owned struct {
 	Fresh func(s *Source) bool
 }
 
-// MakePlan decides, key by key, what to encode (docs/research §2.3): a .dds shadows the
+// MakePlan decides, key by key, what to encode. ModContentPack.GetAllFilesForMod merges load
+// folders by priority, first wins, and shadowing is checked on that merge: a Textures/a.dds
+// in the common folder shadows a 1.6/Textures/a.png, and the player sees the old image. So
+// a .dds shadows the
 // texture of the same key in every load folder, so a key is converted as a whole (each of
 // its PNGs, in every folder) or not at all. Keys with a .dds of their own, or with a file
 // the encoder cannot take, are left as they are. force re-encodes fresh ones too.
