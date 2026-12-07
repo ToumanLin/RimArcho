@@ -1,0 +1,41 @@
+id	verdict	mutation	failing_test	fix
+18§2#7	held	folderwatch.go signature drops About.xml.disabled from the About stamps	app.TestAutomaticRescanSeesDeclarationFilesInPlace	-
+18§2#T55	held	needsPage takes launchMu (Can it run waits for Launch's read)	gui.TestNeedsDoesNotWaitForLaunchRead	-
+18§2#54	held	style.css .need.flash animation made infinite	gui.TestEndlessAnimationsOnlyWhileWorking	-
+18§2#48	held	store.SaveReviewCache always misses (query AND 0)	app.TestSaveReviewLibraryCache300x40; app.TestSaveReviewCatalogSharingAndOrder	-
+18§2#T6	held	tui key(): 60 ms sleep on PgDown	tui.TestT1KeyLatency1354 (RIMARCHO_SCALE_TESTS=1)	-
+18§2#T58	held	runListAction holds API.mu while the action runs	gui.TestLaunchActionsLeaveLiveAvailable	-
+18§2#T38	held	LiveLog.take keys clusters by key + raw message	app.TestLiveLogResetAndFlood	-
+18§2#56	held	ScaleBox converts the whole picture into the strip (r := b)	app.TestScaleBoxNeedsNoFullCopy	-
+18§2#T16	held	confirmItems reads IdentityQuestionPanel (file records) per question	gui.TestIdentityComparisonPruningAndStoredHeadline	-
+18§2#T59	held	needsPage retains needsRead instead of releasing it	gui.TestIdlePageReadersClose	-
+19§2#23	held	Mods.Frame looks for _PatchZ instead of _Patch	monitor/test/Tests.cs: "frame Harmony 2 "	-
+19§8#M4	held	monitorSlot puts Monitor at Harmony's index (before it)	app.TestMonitorInstallAndDefault	-
+19§2#19	held	Writer.WriteMemory drops mods	monitor/test/Tests.cs: "memory line"	-
+19§4#2	held	Writer.Open skips Rotate	monitor/test/Tests.cs: "rotated"	-
+19§6#13	held	installMonitor digests include Corpus/ (skip nil)	app.TestMonitorCorpusData	-
+19§4#12	held	Writer.Add stores the whole text (with stack) as message	monitor/test/Tests.cs: "message round trip"	-
+19§4#11	false	Level.Names ERROR -> ERR	-	monitor/test/Rule19W3Tests.cs: "level is ERROR, WARNING, INFO"
+19§6#29	held	installMonitor removes the other version folders	app.TestMonitorUpdate	-
+19§8#M7	held	installMonitor ignores a running game (no deferral)	app.TestMonitorDevReplace	-
+19§8#M1	held	prepareMonitorFrom returns no source to scan after registering	app.TestMonitorInstallAndDefault	-
+16§2.17#13	held	delete disabled only below 1 list	testdata/rule16_217-guards.mjs: "rule16_217: delete is disabled for the last list"	-
+16§2.17#38	false	submit() leaves the fieldset enabled	-	testdata/rule16_217-w3-guards.mjs: "rule16_217 w3: the form is disabled during submission; a failure keeps the input"
+16§2.17#36	held	main button always says create and edit	testdata/planmanage.mjs: "import: the main button previews first, then creates; changed content previews again"	-
+16§2.17#33	held	newList defaults to from current	testdata/planmanage.mjs: "the form starts empty and creates an empty list"	-
+16§2.17#56	held	readCost poll applies results without current()	testdata/planmanage.mjs: "changing lists ignores a late result"	-
+16§2.17#42	held	import name ignores the list's own title (p.name)	testdata/planmanage.mjs: "import names an unnamed list after the imported one"	-
+16§2.17#52	false	FitTo drops the working-set clamp to resident	-	app.TestRule16217W3WorkingSetNotAboveResident
+16§2.17#48	held	missingItem switches on min(len, 1)	view.TestMissingEntriesAreOneItem	-
+16§2.17#61	held	Cap17 room not less the vanilla baseline	loadcost.TestCap17	-
+16§2.17#2	held	NavLists 4 -> 5	view.TestNavRecentLists	-
+16§2.18#9	false	addManagerSource matches the .exe path itself, not its folder	-	testdata/rule16_218-w3-guards.mjs: "rule16_218 w3: a manager's .exe chosen shows the manager whose data is beside it"
+16§2.18#17	held	lcs takes Math.min instead of Math.max	testdata/exchange.mjs: "orderDiff keeps the longest common order and marks the rest as moved, in blocks"	-
+16§2.18#58	held	leaveGuide keeps session.from guide	testdata/exchange.mjs: "after a pack ends the first run, the page drops its first-run head and esc goes home"	-
+16§2.18#49	held	a listed part is ticked by default	app.TestMigrationByParts	-
+16§2.18#32	held	a dropped link calls api.Subscribe	testdata/exchange.mjs: "a dropped Mod folder or zip, or a link, goes to add a subscription to be confirmed there"	-
+16§2.18#63	held	ImportSurvey dedupes on the raw path	gui.TestImportSurveyTakesAnExtraSourceOnce	-
+16§2.18#64	held	an export row on the Import page	testdata/exchange.mjs: "the page has no export; the left column lists the ways in, two of them open their own forms"	-
+16§2.18#14	held	counts.same leaves out shifted Mods	testdata/exchange.mjs: "reading the game's list shows it next to yours, in order, with what is removed, added and moved"	-
+16§2.18#33	held	dropKind drops .rws	testdata/exchange.mjs: "dropKind names lists, packs, managers' data and folders, and nothing else"	-
+16§2.18#5	held	outsideChange redraws plan-import	testdata/statekeys.mjs: "an outside change does not open Import again"	-
