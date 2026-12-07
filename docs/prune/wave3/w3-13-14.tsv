@@ -1,0 +1,22 @@
+id	verdict	mutation	failing_test	fix
+13§1.1#2	held	mcp/server.go runMode: Text: strings.TrimSpace(out)	mcp.TestCLIParity;mcp.TestSaveToolsCLIParity	
+13§1.3#14	held	oplog.Add: dropped the l == nil check	oplog.TestNilLog	
+13§3.1#R11	held	render.commandEnd: dropped the two-spaces end	render.TestCommandSpans	
+13§4.4#11	false	cmds publishListLines 20 -> 40 (also publishListBytes 3000 -> 6000)	cmds.TestRule13PublishPreviewListLimits	new cmds.TestRule13PublishPreviewListLimits
+13§1.3#T1	held	app.toTrash: dropped the refused row (logTrash)	app.TestOpLogTrash	
+13§6#I5	held	render.DefaultLimit 30 -> 45	mcp.TestTruncation	
+13§4.5#3	held	cmds.descriptionFile: BOM no longer trimmed	cmds.TestMonitorPublishDefaultDescriptions	
+13§4.4#8	held	workshoppublish layout.skip: bin/obj dropped even where the game loads	workshoppublish.TestReadModNeverDropsLoadedContent	
+13§1.3#T12	false	app.Uninstall: uninstallItem(nil, ...) instead of the parent handle	app.TestRule13UninstallRowHoldsItsMoves	new app.TestRule13UninstallRowHoldsItsMoves
+13§6#I1	held	cmds.ExecuteContext: MCPHints skipped for MCP	mcp.TestCLIParity;mcp.TestSaveToolsCLIParity;mcp.TestMCPLogHintsAreToolCalls	
+13§1.3#T6	false	app.logUnsubscribe: Steam result other than ok no longer marks the row failed	app.TestRule13UnsubscribeRowCarriesSteamResult	new app.TestRule13UnsubscribeRowCarriesSteamResult
+14§2#14	held	explain_relation argv: game_version dropped	mcp.TestRule14ToolArgv	
+14§2#19	held	FilesArgv: --languages dropped	mcp.TestFilesSchemaAndArgv	
+14§1#5	held	cli.Run: bad mcp flag exits 1 instead of 2	cli.TestMCPToolsFlag	
+14§2#54	held	PublishModArgv: --dry-run dropped	mcp.TestPublishModArgv;mcp.TestPublishModTool	
+14§2#53	held	ManageLooksArgv: --dry-run dropped	mcp.TestGoldenLooksTools	
+14§4#2	held	cli.Run: mcp config no longer offline	cli.TestMCPConfigNeedsNoDataFolder	
+14§2#43	held	maintenance trim/delete_log argv: --dry-run dropped, --yes on confirm alone	mcp.TestMaintenanceLogCleanupConfirmation	
+14§2#16	held	list_changes argv: --since dropped	mcp.TestRule14ToolArgv	
+14§2#34	held	VersionMuteArgv: --game-version dropped	mcp.TestVersionMuteArgv	
+14§2#11	held	get_def argv: game_version dropped	mcp.TestRule14ToolArgv	
