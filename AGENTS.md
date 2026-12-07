@@ -22,6 +22,6 @@ Deliver before-and-after screenshots of every affected state with the report (no
 ## Tests
 
 - Static checks: `go test -count=1 -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`; `node scripts/checks-new.mjs` lists only the failures the merge base with master does not have (no `git stash`).
-- Everything: `go test -count=1 -timeout 30m ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
+- Everything: `go test -count=1 ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
 - Tests use only synthetic data (`internal/testkit`). Real games, Mods and `%APPDATA%\RimArcho` are touched only inside the VM ([scripts/vm/README.md](scripts/vm/README.md), 17 §4).
 - Performance targets and baselines: 18.
