@@ -1,0 +1,6 @@
+id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
+16§README#1	16-interface/README.md	README	desc	Status: GUI implements every §2 page except Worth playing (§2.12) and the Archo panel (§2.13, 1.1); TUI is the plan editor plus secondary screens and text panels (§9.1).	none	-	KEEP-SHORT	slim 16 README	status/open work
+16§README#2	16-interface/README.md	README	desc	Basis: the specs 16 builds on (00, 00a, 01, 05-15).	none	-	DESC		list of references; no behaviour
+16§README#3	16-interface/README.md	README	normative	Players always know where they are, where they can go and how to get back: esc/breadcrumbs go back one level (§3.1 rule 5); every data change is in plan history and undoable (07 §3).	none	-	KEEP-SHORT	slim 16 README	design principle; behaviour owned by §3.1 and 07 §3
+16§README#4	16-interface/README.md	README	normative	The GUI sidebar has Playing, Saves and Library groups.	view.TestNavAndPath	read	DELETE		restates §2.1
+16§README#5	16-interface/README.md	README	process	Files table: which file of 16-interface/ holds which section numbers.	none	-	KEEP-SHORT	slim 16 README	needed to resolve NN §x.y citations (specs README)
