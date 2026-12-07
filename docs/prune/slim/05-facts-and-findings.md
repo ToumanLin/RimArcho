@@ -10,16 +10,13 @@ Slim draft (Prune C2): only the rules no test guards. Guarded rules live in the 
 
 - All content analysis (Def, Patch, assemblies, log reference lookup) uses only the effective content, as the game's `ModContentPack.InitLoadFolders` and `XmlAssetsInModFolder` do (17 §6).
 - The `Patches` of a loaded conditional folder are guarded, with the condition's packages as expected targets (§4.4).
-- The effective-content key is snapshot hash, ordered folder list, `analyze.Version` and `analyze.DefContentVersion`; a stored set is never rewritten, so a content-field change must give new keys.
 - The version view keeps the full key (`content_state.content_key`): it decides whether a disabled Mod keeps its DLL view, and `parentIndex` compares it.
 
 ## 3. Execution and storage
 
-- Layers: declaration (on demand), then Def, then Patch; Harmony is independent. A failed higher layer leaves the lower layers' results; a Harmony failure affects only its own facts.
 - The declaration layer runs in-process, stores nothing, and is cached by `Store.ChangeKey()`, environment ID and ModsConfig.xml size and time.
 - Stale analysis is rebuilt only when Can it run opens, the editor or Launch shows findings, or the CLI or MCP asks for content; mod, status and why use stored results; `--no-analyze` keeps problems from rebuilding.
 - Def, Patch and Harmony run in an `archo analyze` subprocess (`App.EnsureAnalysis`); it reports `progress:` lines on stderr, the Patch step at least every `analyze.ProgressEvery`.
-- One final transaction publishes a run with its version views; canceling before it keeps the previous results; a killed writer's staging stays hidden and is cleaned once its heartbeat is over an hour old.
 - `DefDefiners` and `TypeDefiners` take up to 500 names per query, name index first.
 - Version views are not plan views: the last folders analyzed for (Instance, game version) replace the view, so two plans with opposite LoadFolders conditions can show each other's content in def.
 
@@ -45,12 +42,11 @@ Slim draft (Prune C2): only the rules no test guards. Guarded rules live in the 
 - `dep.observed-missing` never names a Mod as the provider of a Def or parent that Core or a DLC defines, unless it is that DLC.
 - Missing-parent help: uninstalled candidates come from the subject's dependency and load-after declarations and its cached `MayRequire` values; the Workshop requirements link is always offered; the group ignore only when attributed logs are quiet.
 - `asm.duplicate-name` is info when the loaded copy has every type of the others; identical type sets, `System.` and `Microsoft.` types and `harmony.DefaultSkip` libraries do not count.
-- Security rules without a per-rule test: `security.exfil` (webhook or Telegram bot address, also base64, and the network within two calls), `security.injection` (writing another process's memory or threads; keyboard hooks with a send), `security.fake-letter` (a lure letter or dialog to an untrusted link or a program: error; a program link without lure: warning; never from a settings window), `security.program-files` (a program named as media; a script or shortcut that downloads and runs), `security.blockchain` (a public blockchain API and the network within two calls).
 
 ## 4.3.1 Severity basis
 
 - Severity says how strongly a finding predicts log errors, observed against chance: error only when the game will certainly have a problem and the rate is about 2× chance or more (errors block pack builds); warning at about 2× when the player can act; info otherwise.
-- Pre-launch findings (`LaunchChecks`, 09 §2) are chosen by observed against chance, not by severity; `harmony.multi-transpiler` is never one.
+- Pre-launch findings (`LaunchChecks`, 09 §2) are chosen by observed against chance, not by severity.
 
 ## 4.4 `patch.no-match` reasons
 
@@ -109,12 +105,7 @@ Slim draft (Prune C2): only the rules no test guards. Guarded rules live in the 
 ## 5.7 Security scan
 
 - RimArcho reports capabilities with evidence, rated by combination, never a verdict; every output says "can" is not "did"; nothing is run.
-- The whole Mod folder is read (not only effective content), except `.git`, `.svn` and `.rimarcho`.
-- Limits: DLLs up to 64 MB, embedded DLLs one level; scripts' first 256 KB; texts 8 MB per file and 128 MB per Mod; media inside content folders are not opened.
-- A capable API named in a string counts as that capability when the DLL uses reflection.
-- Trusted letter hosts: Steam, GitHub, GitLab, the game's and wiki's sites, except release downloads and raw files.
-- A DLL outside `Assemblies` gives at most medium unless a loaded DLL loads DLLs; copies of game assemblies are not rated; libraries are skipped by SHA-256 only.
-- An incomplete scan is never "nothing found".
+- Limits: DLLs up to 64 MB, embedded DLLs one level; texts 8 MB per file and 128 MB per Mod.
 - Known-bad entries come only from confirmed public reports; a player's report is a lead, never an entry.
 - `archo scan` removes reports unused for 90 days after a complete scan.
 
