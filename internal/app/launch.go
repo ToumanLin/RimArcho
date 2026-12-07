@@ -33,7 +33,10 @@ type LaunchPlan struct {
 	Args   []string
 	Dir    string
 	// SteamOff: the Game Config launches through Steam, but the Steam client is not
-	// running, so the game starts directly (09 §2 "Without Steam").
+	// running, so the game starts directly (09 §2 "Without Steam"). The game itself still
+	// asks at its main menu on every start without Steam (SteamClientMissing in
+	// UIRoot_Entry.Init, Quit / Ignore); RimArcho cannot suppress that without changing the
+	// game, and warns about nothing else a game without Steam lacks. Proton never falls back.
 	SteamOff bool
 	// SteamNoExe: the Game Config launches through Steam, but this Steam game folder lacks
 	// the executable Steam's default launch entry starts (steamDefaultExe: RimWorld.exe on
