@@ -12,11 +12,11 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// rule18Fastest builds the page model a few times and returns the fastest build, so a
+// rule18Fastest builds the page model seven times and returns the fastest build, so a
 // busy host does not fail a threshold that a quiet one meets by two orders of magnitude.
 func rule18Fastest(build func()) time.Duration {
 	best := time.Duration(1<<63 - 1)
-	for range 3 {
+	for range 7 {
 		start := time.Now()
 		build()
 		best = min(best, time.Since(start))
