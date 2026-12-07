@@ -1,0 +1,101 @@
+id	verdict	mutation	failing_test	fix
+16§2#1	held	view/shell.go Nav: Import gets a shift key	view.TestNavAndPath	-
+16§2.1#3	held	view/shell.go navPlans: last-enabled order reversed	view.TestNavRecentLists	-
+16§2.1#4	held	view/shell.go Nav: packs sorted oldest played first	view.TestNavCapsAndCounts	-
+16§2.1#5	false	view/shell.go Nav: Search files dropped from Mod library's sub-entries	view.TestRule1621w3fLibrarySubEntries (new)	new view.TestRule1621w3fLibrarySubEntries
+16§2.1#6	held	view/shell.go navPlans: an open list ranks like the current one	view.TestNavRecentLists	-
+16§2.1#9	held	view/shell.go Nav: game log entry gets the badge too	view.TestNavAndPath	-
+16§2.1#18	false	gui/api.go Live: LiveTracker.Update replaced by an empty Live	gui.TestLiveSeesGameRunningBeforeWindowStart (existing, not in guard)	added existing gui.TestLiveSeesGameRunningBeforeWindowStart to guard
+16§2.1#19	held	gui/api.go liveStateLocked: returns nil when the board is gone	gui.TestLiveSeesGameRunningBeforeWindowStart	-
+16§2.1#20	held	gui/api.go ReadNewLog: returns true without readNeedsChecked	gui.TestReadNewLogCountsTheRun	-
+16§2.1#21	false	main.js readNewLog: newLogWait = 1 (no doubling)	gui.TestRule1621w3fFrontendGuards (new)	new rule16_21w3f-guards.mjs "rule16_21w3f: a failed new-log read waits twice as long each time" via gui.TestRule1621w3fFrontendGuards
+16§2.1#22	held	home.js home: no second page read after readNewLog read nothing	home-reads.mjs: "a pending last run that another read parsed is read again once"	-
+16§2.2#9	held	hintline.js HINT_MAX 7 -> 9	hints.mjs: "a long line keeps its first actions and ends with ?"	-
+16§2.3#6	false	view/shell.go AddOtherEnvs: other Game Configs' packs not listed	none (TestBuildHome checks other configs' plans only)	KEEP-SHORT unguarded: test pending (other configs' packs on Launch; out of time)
+16§2.3#7	held	view/shell.go PickFeatured: applied pack kept although the current plan changed	view.TestPickFeatured	-
+16§2.3#12	held	view/shell.go SortHome: oldest played first	view.TestBuildHome	-
+16§2.3#25	held	view/shell.go LastRunErrors: uncounted items added too	view.TestLastRunErrorsAddsTheItemsErrors	-
+16§2.3#27	held	app/gamerun.go Describe: unknown-config folder not quoted	app.TestRunningGameDescribeQuotesFolders	-
+16§2.3#33	false	view/gameupdate.go steamUpdatePending: TargetBuildID != buildid no longer counts	view.TestRule1621w3fTargetBuildMeansUpdateWaiting (new)	new view.TestRule1621w3fTargetBuildMeansUpdateWaiting
+16§2.3#40	held	view/shell.go planState: unchecked plan says ready to play	view.TestBuildHome	-
+16§2.3#44	held	gui/api.go LaunchDirect: sets launch steam	gui.TestLaunchWithoutSteamOffersDirect	-
+16§2.1#29	unchecked	-	-	-
+16§2.3#3	unchecked	-	-	-
+16§2.3#11	unchecked	-	-	-
+16§2.3#28	unchecked	-	-	-
+16§2.3#29b	unchecked	-	-	-
+16§2.4#1	held	view/evidence.go SectionOf: GroupLastRun no longer maps to SectionRun	view.TestNeedsSectionsAndEvidence	-
+16§2.4#3	held	gui/assets/js/screens.js listChip: pill never gets class "other"	needs.mjs: "the head's list pill shows a list opened over the current one"	-
+16§2.4#7	held	app/linkhealth.go PlanLinkRepair: unproven link promoted to "remove link" without --include	app.TestLinkHealthClassificationFreshAndRepair	-
+16§2.4#8	held	app/linkhealth.go applyLinkRepair: batch preflight verifyRepairLink skipped	app.TestLinkHealthRepairRaceAndRunning	-
+16§2.4#9	false	app/brokenlinks.go clearBrokenLinks: player-made broken links not taken out	app.TestLaunchTakesBrokenLinksOut (existing, not in guard)	added existing app.TestLaunchTakesBrokenLinksOut to guard
+16§2.4#10	held	view/evidence.go startCodes: CodeLinkRecovery removed	view.TestSectionFor	-
+16§2.4#12	held	app/memory.go AssessMemory: severe compares RAMBudget instead of CommitBudget	app.TestMemoryCapacityPolicy	-
+16§2.4#14	held	app/memory.go CachedMemoryAssessment: RAMWhileRunning never set	app.TestMemoryNotComparedWhileGameRuns	-
+16§2.4#15	held	view/memory.go LastRunMemoryText: SameCount check dropped	tui.TestNeedsMemoryLastRunLine	-
+16§2.4#16	false	app/memory.go AssessMemory: VRAM over estimate gives "ok" instead of "warning"	app.TestMemoryCapacityPolicy (existing, not in guard)	added existing app.TestMemoryCapacityPolicy to guard
+16§2.4#17	held	machine/memory.go Memory.VRAM: <MinDedicatedVRAM check becomes <=0	app.TestMemoryTokenDedicatedVRAMIsUnknown	-
+16§2.4#18	held	view/memory.go MemoryNeed: severe item not moved to SectionStart	view.TestMemoryNeedSeverityAndUnknown	-
+16§2.4#19	false	view/memory.go MemoryNeed: Text keeps only lines[0]	view.TestMemoryNeedTextures17OnDemand (existing, not in guard)	added existing view.TestMemoryNeedTextures17OnDemand to guard
+16§2.4#20	held	app/memory.go memoryKey: Mod SnapID/SnapHash dropped from key	app.TestMemoryEstimateCacheTracksPlanAndScan	-
+16§2.4#22	held	machine/memory_proc.go parseMeminfo: RAMAvailableUnknown starts false	machine.TestMeminfo	-
+16§2.4#25	held	tui/needs.go runLine: running game's "errors in this run" branch disabled	tui.TestNeedsSectionsLive	-
+16§2.4#27	held	view/phases.go runBlock: "save" phase mapped to "play" block	view.TestLastRunPhaseSummary	-
+16§2.4#31	false	view/needs.go BuildNeeds: section sort reversed (> instead of <)	view.TestRule1624w3fSectionsWorstFirst (new)	new view.TestRule1624w3fSectionsWorstFirst
+16§2.4#32	held	view/evidence.go startCodes: dep.inactive removed	view.TestSectionFor	-
+16§2.4#35b	held	gui/assets/js/screens.js liveCount: moreCounted not added	needs.mjs: "a ranked list, a row for what is not counted, and the run as a rail block"	-
+16§2.4#38	held	view/playerschoice.go offerChoice: warnings get no ignore/dismiss	view.TestPageItemsCanBeDismissed	-
+16§2.4#39	held	app/problems.go finishProblems: ignore holds after the Mod's snapshot changed	view.TestExpiredIgnoreLeavesTheList	-
+16§2.4#40	held	view/playerschoice.go dismissKey: item Text added to key	view.TestDismissSurvivesLanguageSwitch	-
+16§2.4#41	held	gui/needscache.go: ChoicesStamp dropped from cache key	gui.TestNeedsCacheKeyInputs	-
+16§2.4#43	false	app/ignored.go Ignored: sort oldest first	app.TestRule1624w3fIgnoredNewestFirst (new)	new app.TestRule1624w3fIgnoredNewestFirst
+16§2.4#44	false	view/playerschoice.go settles: ActAnswer removed	view.TestRule1624w3fSettlingItemsNeedNoStop (new)	new view.TestRule1624w3fSettlingItemsNeedNoStop
+16§2.4#45	held	view/evidence.go SectionOf: GroupHidden maps to SectionBefore	view.TestHiddenModsNotCounted	-
+16§2.4#46	false	view/listproblems.go mergeDependencies: later requirers not added to RequiredBy	view.TestDependenciesMergeByCanonicalTarget (existing, not in guard)	added existing view.TestDependenciesMergeByCanonicalTarget to guard
+16§2.4#47	held	view/evidence.go evidenceLabels: EvDeclared label emptied	view.TestNeedsSectionsAndEvidence	-
+16§2.4#57	false	view/needitems.go item: security.network goes through securityItem (counted)	view.TestNetworkIsWorthKnowing (existing, not in guard)	added existing view.TestNetworkIsWorthKnowing to guard
+16§2.4#60	held	view/memory.go MemoryNeed: BarsNote emptied	view.TestMemoryNeedNoteRunningAndLastRun	-
+16§2.4#64	held	view/needs.go indexNeeds: SectionRun items counted in Count	tui.TestNeedsSectionsLive	-
+16§2.4#66	held	tui/problems.go composeNeeds: may-cause-errors always listed without m	tui.TestNeedsStatusLinesAndMore	-
+16§3.1#2	unchecked	-	-	-
+16§3.1#4	unchecked	-	-	-
+16§3.1#5	unchecked	-	-	-
+16§3.1#7	unchecked	-	-	-
+16§3.1#9	unchecked	-	-	-
+16§3.1#14	unchecked	-	-	-
+16§3.1#16	unchecked	-	-	-
+16§3.1#18	unchecked	-	-	-
+16§3.1#19	unchecked	-	-	-
+16§3.1#20	unchecked	-	-	-
+16§3.1#21	unchecked	-	-	-
+16§3.1#24	unchecked	-	-	-
+16§3.1#26	unchecked	-	-	-
+16§3.1#36	unchecked	-	-	-
+16§3.1#38	unchecked	-	-	-
+16§3.1#39	unchecked	-	-	-
+16§3.1#42	unchecked	-	-	-
+16§3.1#43	unchecked	-	-	-
+16§3.4#3	unchecked	-	-	-
+16§3.5#1	unchecked	-	-	-
+16§3.5#4	unchecked	-	-	-
+16§3.5#6	unchecked	-	-	-
+16§3.5#8	unchecked	-	-	-
+16§3.5#12	unchecked	-	-	-
+16§3.5#13b	unchecked	-	-	-
+16§3.5#14b	unchecked	-	-	-
+16§3.5#19	unchecked	-	-	-
+16§3.5#24	unchecked	-	-	-
+16§3.5#26	unchecked	-	-	-
+16§3.5#30	unchecked	-	-	-
+16§3.5#31	unchecked	-	-	-
+16§3.6#3	unchecked	-	-	-
+16§3.7#8	unchecked	-	-	-
+16§3.7#12	unchecked	-	-	-
+16§3.7#14	unchecked	-	-	-
+16§3.7#17	unchecked	-	-	-
+16§3.8#8	unchecked	-	-	-
+16§3.8#10	unchecked	-	-	-
+16§3.8#11	unchecked	-	-	-
+16§3.9#2	unchecked	-	-	-
+16§3.9#3	unchecked	-	-	-
+16§3.9#4	unchecked	-	-	-
