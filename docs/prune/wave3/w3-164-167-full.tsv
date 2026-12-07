@@ -1,0 +1,155 @@
+id	verdict	mutation	failing_test	fix
+16§6.1#3	held	sortnotices.go ignoredReplacements always false	view.TestReplacedCardCanBeIgnored	-
+16§4.1#32	held	ops.go copyFacts.own true for official content	view.TestFullDetailsOfficialCopy	-
+16§4.1#25	held	cmds/content.go patches --mod outside the list no longer answers not analysed	view.TestSectionsOutsideList	-
+16§4.4#9	held	tui/detail.go renderBlocks never writes the [images ×N] line	tui.TestDetailContent	USER: CONFLICT
+16§5#T17	false	view/translations.go translationItem Counted: true (app severity Info->Warning also passed)	-	view.TestRule164W3FTranslationItemsAreWorthKnowing
+16§4.3#6	false	bbcode.go heading spans no longer bold	-	bbcode.TestRule164W3FSpanStyles
+16§5#T1	held	needitems.go Core-missing item loses its sort action	tui.TestRule164W2NeedsPlainWordsOnFixture	-
+16§6.1#7	held	sortsteps.go stepOrder reordered	gui.TestSortStepsOneAtATime	-
+16§5#13	held	versionmute.go mutedVersionsNeed Dim false	view.TestVersionReasonsAndMuteActions	-
+16§5#T18	held	needitems.go incompatBridged Counted true	view.TestIncompatBridgedItem	-
+16§4.1#23	held	fields.go package field dropped	tui.TestDetailContent	-
+16§7.3#0	held	style.css home start marker renamed (exemption lost); a 5th Launch size (21px) passed all guards: new test	gui.TestStyleRules	gui.TestRule167W3FLaunchKeepsItsFontSizes
+16§7.3#4	held	style.css adds font-size: 14px	gui.TestStyleRules	-
+16§7.1#33	held	build.py empty() also clears pat/	gui.TestArchoPackBuildKeepsTouchFiles	-
+16§7.4#4	held	accent.js also sets --red	accent.mjs: "default and unknown settings restore CSS defaults without removing unrelated overrides"; rule16_7w2.mjs: "rule16_7: an accent sets only the accent's variables"	-
+16§7#P5	held	style.css adds font-style: italic	gui.TestUIRules	-
+16§7.4#6	held	accent.js default keeps the inline variables	accent.mjs: "default and unknown settings restore CSS defaults without removing unrelated overrides"	-
+16§7.3#C4	held	needitems.go a Go T literal without Chinese	gui.TestUIGoTextTranslated	-
+16§7.1#27	held	archopat.js second answer at 16 taps	archopat.mjs: "5, 15 and 25 taps in a row play wink, dizzy or surprised and shake, and cry, then start again"	-
+16§7.4#1	held	accent.js MIT notice removed; a 13th light level in indigo	gui.TestAccentScales; gui.TestRule167W2AccentFifteenScalesAndNotice	-
+16§7.1#20	held	archo.js tips read from before a switch is applied	archo.mjs: "tips: a switch reads them again; a read from before it changes nothing; a tip on screen becomes the same tip"	-
+16§4.1#1	held	detail.js drawBar: drop links.append(vote)	playerdata.mjs: "the details' actions are in one area under the title"	-
+16§4.1#2	held	votes.js cast: drop the 'already cast' early return	rule16_4w2.mjs: "rule16_4: clicking the cast vote does nothing, the other thumb casts"	-
+16§4.1#3	held	votes.js draw: thumbs never disabled while casting (also: drop gen check in read)	votes.mjs: "one vote at a time for an item, across both pairs of thumbs"; votes.mjs: "a read that answers after a vote keeps the vote"	-
+16§4.1#5	held	votes.js draw: off=false (never dim); workshopvote.go voteQuiet=0	votes.mjs: "Steam out of reach dims the thumbs; a call that did not finish does not"; gui.TestWorkshopVoteGUI	-
+16§4.1#6	held	votes.js cast: unsure keeps the known vote; workshopvote.go quiets unsure/failed	rule16_4w2.mjs: "rule16_4: an unfinished vote forgets the known vote; neither it nor a refusal dims"; gui.TestWorkshopVoteGUI	-
+16§4.1#9	held	changenotes.js compact: slice(0,3) -> slice(0,4)	changenotes.mjs: "the details' three lines and the server's older entries make one count"	-
+16§4.1#10	held	changenotes.js notesSection: first ask fetches (ask(true))	rule16-2w2-changenotes.mjs: "rule16_2w2: the cache answers on open; not cached asks the network after a 450 ms rest, only for the row still shown"	-
+16§4.1#11	held	fields.go LibFields: drop tailFields append (library loses the shared rows)	view.TestRule164W3AFieldsOrderStandInAndCanDo	-
+16§4.1#12	held	fields.go ModFields: can do row moved after tags	view.TestRule164W3AFieldsOrderStandInAndCanDo	-
+16§4.1#13	held	security.go securityField: report action for every Mod (not only Workshop); drop the never-scanned nil	view.TestReportSuspiciousMod; view.TestRule164W3AFieldsOrderStandInAndCanDo	-
+16§4.1#14	held	fields.go tailFields: settings row when StoredSettingsOf is !ok	gui.TestModSettingsPage	-
+16§4.1#15	held	fields.go Conflicts: drop x.By (bridge); detail.go: stand-in Dep without For	view.TestIncompatBridgedItem; view.TestRule164W3AFieldsOrderStandInAndCanDo	-
+16§4.1#18	held	fields.js: bare ignored (compact rows keep buttons); fulldetail.js Fields card bare:true	playerdata.mjs: "the details' actions are in one area under the title"; rule16_4w3a.mjs: "rule16_4: full details put the vote after the page buttons, and their fields keep their buttons"	-
+16§4.1#19	held	detail.js drawBar: destructive group first (unshift) on line 2	playerdata.mjs: "the details' actions are in one area under the title"	-
+16§4.1#21	held	detail.js drawBar: sig randomized (redraw never skipped)	playerdata.mjs: "a redraw of the action area keeps the focused button"	-
+16§4.1#24	held	tui model.go loadDetail: drop !m.detailTech (mod output loads collapsed); detail.go: technical lines always shown	tui.TestDetailContent; tui.TestRule164W3AFocusedDetailsAndLazyTechnical	-
+16§4.1#26	held	tui detail.go wrapSpans: closing punctuation not glued (kinsoku); path break after separator dropped	tui.TestWrapKinsoku; tui.TestWrap	-
+16§4.1#33	held	detail.js REVEAL_MS 250->600; stale() without inert; style.css [data-stale] delay 200ms->0	gui.TestRule164W2DetailSwapTimes; detail-follow.mjs: "cursor burst retains one timer and makes the old details inert at once"	-
+16§4.1#35	held	style.css .detail .scroll / .lib-detail .scroll: drop scrollbar-gutter: stable	gui.TestUIScrollersStable	-
+16§4.2#4	false	fulldetail.js copyCard: actions on every copy (if (on) -> if (true)); also unsorted ops	-	rule16_47w3f-guards.mjs: "rule16_47w3f: the selected copy alone carries the copy actions, in op table order"
+16§4.2#6	held	view detail.go Sections: drop the rules section (GUI half: fulldetail.js tabs for the first 3 sections only, unguarded before)	tui.TestFullSections	rule16_47w3f-guards.mjs: "rule16_47w3f: the technical card has one tab per section"
+16§4.2#7	held	cmds harmony.go harmonyOutside: list-only reads assemblies (storedOnly ignored); harmonyMod: drop the harmonyManual call; harmonyManual: resolved not counted	cmds.TestHarmonyOutsideList; cmds.TestGoldenHarmonyLog; cmds.TestRule164W3BSecurityReportAndManualHarmony	-
+16§4.2#9	held	fulldetail.js reopen: reads the same Mod whatever the game (F.env check dropped)	fulldetail.mjs: "ctrl+k env use with full details open: the page goes back, the Mod is not read in the new game"	-
+16§4.2#11	held	tui detail.go: tab no longer moves to the next subsection	tui.TestT15FullScreenNext	-
+16§4.3#1	false	app describe.go AboutDescription: descriptionsByVersion entry ignored	-	app.TestRule164W3FAboutDescriptionFollowsTheGameVersion
+16§4.3#2	false	app describe.go choose: short-About threshold 300 -> 30 (image-blind start held: TestChooseAndImageURL)	-	app.TestRule164W3FShortAboutShowsWorkshopOnly
+16§4.3#3	held	app describe.go Describe: fresh when time_updated > (not >=); refresh ignored	app.TestDescribe	-
+16§4.3#4	held	app workshopdetails.go: update check no longer stores received descriptions	app.TestWorkshopDescriptionCacheSavesRequests	-
+16§4.3#5	held	app describe.go WorkshopFetch always true (fetch off ignored)	app.TestDescribe	-
+16§4.3#8	held	app describelang.go elementBBCode: emoticons dropped; [domain] host kept	app.TestWorkshopPageToBBCode; app.TestWorkshopPageFixtures	-
+16§4.3#10	held	app describelang.go localizeWorkshop: page wanted even when already in the interface language	app.TestDescribeLanguage; view.TestDetailFetchesTranslation	-
+16§4.3#11	held	app describelang.go: lang cache fresh only when time_updated > (not >=); Same never set; limit/server error treated as cacheable	app.TestDescribeLanguage	-
+16§4.3#12	held	app describelang.go localizeWorkshop: !fetch fetches the page anyway	app.TestDescribeLanguage	-
+16§4.4#1	held	app preview.go PreviewWidth 360 -> 400	app.TestPreview	-
+16§4.4#2	held	app describe.go imageURL: imgur host kept	app.TestChooseAndImageURL	-
+16§4.4#4	false	app imagecache.go decodeSlots capacity 2 -> 3 (TestDecodeSlots reads cap, so any count passes)	-	app.TestRule164W3FTwoDecodeSlots
+16§4.4#6	held	gui gui.go /preview/: page lock held until the handler returns (defer Unlock)	gui.TestPreviewHandlerDoesNotHoldSharedLock	-
+16§4.4#7	held	gui looks.go serveLookTex: a v stamp no longer makes the answer immutable; stale v served (also: app looktex.go small pictures enlarged, unguarded before)	gui.TestLookTexRoute	app.TestRule164W3FLookTextureNeverEnlarged
+16§4.4#8	held	looks dds.go Shown: any previewable format before the PNG twin	looks.TestShown	-
+16§4.4#10	false	app describe.go WorkshopImages ignores workshop.images	-	app.TestRule164W3FImagesOffDownloadsNothing
+16§4.5#1	held	view security.go: send for review offered for a known-bad (listed) Workshop Mod too	view.TestReportSuspiciousMod	-
+16§4.5#2	false	feedback suspect.go MaxSuspectNote 500 -> 600	-	feedback.TestRule164W3FSuspectPayloadAndNote
+16§4.5#3	held	feedback-relay worker.mjs SUSPECT_PER_IP_DAY 3 -> 4	suspect.test.mjs: "one a minute and a few a day per sender, kept apart from reports and usage counts"	-
+16§5#1	held	view lastrun.go: top three categories instead of two	view.TestLastRunSummary	-
+16§5#2	held	view lastrun.go: game-log action without the cluster ID	view.TestLastRunPhaseSummary	-
+16§5#3	held	view needitems.go add: every item's text and why end with its finding code	tui.TestRule164W2NeedsPlainWordsOnFixture	-
+16§5#4	held	view needlinks.go namedInstance: installed name without its copy ID	view.TestNeedLinksAcrossSurfaces; view.TestNeedLinksLimitedToItem; view.TestMissingAndFoldedNameLinks	-
+16§5#5	held	view evidence.go cutoffChip: the month no longer set on the chip	view.TestCorpusNeeds; view.TestCorpusCutoffComesWithTheFinding	-
+16§5#6	held	view listproblems.go mergeDependencies: corpus items share the declared key	view.TestCorpusAndDeclaredDependenciesStaySeparate	-
+16§5#T2	held	view security.go: a high security item not counted	view.TestSecurityLaunchAsk	-
+16§5#T3	held	view/security.go networkItem Counted false->true	view.TestNetworkIsWorthKnowing	-
+16§5#T4	false	view/needitems.go orderItem adds each strong order item instead of merging	-	view.TestRule164W3FOrderViolationsMergeIntoModsOutOfOrder
+16§5#T6	held	view/needitems.go missingItem remove-all Refs refs->refs[:1]	view.TestMissingEntriesAreOneItem;view.TestMissingRowsOfferRemovingAll	-
+16§5#T8	held	view/needitems.go apiOrder move After newer->x	view.TestAPIOrderItemOwnCopy	-
+16§5#T9	held	view/needitems.go modReplaced drop ignore action	view.TestReplacedCardCanBeIgnored	-
+16§5#T10	held	view/needitems.go versionItem drop versionBatch (M) action	view.TestVersionReasonsAndMuteActions	-
+16§5#T12	held	view/standin.go depActions never adds the R stand-in action	view.TestNeedsStandInAndIgnore	-
+16§5#T13	held	view/needitems.go keep cosmetic combo.known-bad (drop IsCosmetic skip)	view.TestCosmeticCombosAreNoItems	-
+16§5#T14	held	view/needitems.go patchNoMatch drop enable(B) action	view.TestPatchInspectionFocusesAffectedChanges	-
+16§5#T15	held	view/needitems.go patchItems quiet fold threshold >3 -> >5	view.TestPatchesThatFindNothingFoldForManyMods	-
+16§5#T16	held	view/needitems.go def.parent-missing ignore parentSeen (one item per problem)	view.TestNeedsMergePerMod	-
+16§5#T19	held	view/lastrun.go log item action drops Cluster	view.TestLastRunSummary;view.TestLastRunPhaseSummary;gui.TestLastRunSubjectAndNavigation	-
+16§5#T20	held	view/needs.go identity answer Confirm emptied (no second press)	gui.TestIdentityQuestionActionsAndWhy	-
+16§5#T21	held	view/evidence.go SectionOf drops GroupHidden->SectionElsewhere	view.TestSectionFor;view.TestNeedsSectionsAndEvidence	-
+16§5#9	held	gui/problemproviders.go CancelProblemProviders no longer cancels	gui.TestProblemProviderCancellation	-
+16§5#10	false	view/needitems.go versionItem warn==0 -> warn<0 (all-older gets the aggregate)	-	view.TestRule164W3FVersionAggregateOnlyForPreviousVersion
+16§5#11	held	view/versionmute.go VersionReason drops the muted (restore) reason once support is declared	view.TestVersionReasonsAndMuteActions	-
+16§5#12	held	view/query.go has:problem keeps StatusVersion rows	view.TestVersionOnlyRowsAreQuiet	-
+16§5#15	held	view/listproblems.go mergeDependencies never merges by target	view.TestDependenciesMergeByCanonicalTarget;view.TestNeedsStandInAndIgnore	-
+16§5#16	held	view/needs.go indexNeeds counts GroupHidden (elsewhere) items	view.TestHiddenModsNotCounted	-
+16§5#21	held	view/needs_layout.go relateNeeds: the log no longer links back	view.TestNeedsRelated	-
+16§5#22	false	view/needs_layout.go AutoFixCount drops the enable==0 -> 0 rule	-	view.TestRule164W3FAutoFixCountNeedsADependency
+16§5#23	held	gui/assets/js/badgepop.js hover ignores dragging	badgepop.mjs: "hovering a badge shows its popover, but not while a row drag runs"	-
+16§5#24	false	view/needs.go identity answer Warn drops "this answer cannot be undone with u"	-	view.TestRule164W3FIdentityAnswersSayNoUndo
+16§6#1	held	view/preview.go run never sets Outcome.Undo for sort	tui.TestEnableMoveSortSaveUndo	-
+16§6#3	held	gui/api.go sort never retries while busy	gui.TestSortWaitsForAnotherWriter	-
+16§6#5	held	view/needitems.go L (use the outside change) gets a Confirm	tui.TestLoadExternalAtOnce	-
+16§6#6	held	tui/needs.go data action with Confirm runs on the first press	tui.TestRule164W3CTUIPressTwice	-
+16§6#10	held	view/needs.go Humanize writes the ref instead of the Mod name	view.TestSecurityLaunchAsk	-
+16§6#11	held	gui/api.go PackBuild runs watchBuild in the caller (blocks)	gui.TestPackBuildBackground (hangs, timeout)	-
+16§6.1#1	held	app/sortnotices.go replacements json tag loses omitempty	gui.TestSortCycleOutcomeAndNeeds	-
+16§6.1#2	held	app/dependencies.go MissingDependencies keeps ignored ones	app.TestIgnoredDependencyNotOffered	-
+16§6.1#5	false	app/sortnotices.go missingMods never dedups by packageId	-	app.TestRule164W3FMissingModsDedupByPackage
+16§6.1#6	false	app/sortnotices.go canReplace=true for an unloadable replacement	-	app.TestRule164W3FUnloadableReplacementIsBlocked
+16§6.1#8	held	view/sortsteps.go readSortFixes offers a download for a removed Workshop ID	view.TestReadSortFixesDelisted	-
+16§6.1#9	held	gui/assets/js/sortsteps.js offerAfterSort opens with nothing to fix	sortsteps.mjs: "nothing to fix opens nothing"	-
+16§6.1#11	held	gui/assets/js/sortsteps.js removeEntry does not reread the steps	sortsteps.mjs: "Mod names link to their details or Workshop page; a missing entry can be removed"	-
+16§6.1#12	held	view/sortsteps.go current step ignores past (note: dropping step.Error on a failing dry run passes all tests; that branch is unguarded)	gui.TestSortStepsOneAtATime	-
+16§6.1#13	held	gui/assets/js/sortsteps.js stripOf offers undo on every done step, not only the latest	sortsteps.mjs: "undo takes back the latest step only, which becomes current again"; sortsteps.mjs: "stripOf orders chips by step and marks only the latest undoable one"	-
+16§6.1#14	held	cmds/loadout.go complete-dependencies ignores --dry-run	cmds.TestSortNoticesAndRepairCommands	-
+16§6.1#16	false	app/sortnotices.go ReplaceRecommended chain check disabled	-	app.TestRule164W3FReplaceRejectsChains
+16§7#P6	held	view/needitems.go Core-missing item text prefixed with a finding code	tui.TestRule164W2NeedsPlainWordsOnFixture	-
+16§7#P8	held	tui/columns.go fit pads without truncating	tui.TestBreakpointsAndCJK	-
+16§7#P9a	held	gui/assets/js/needtext.js infoMark role img without aria-label	gui.TestUIRules	-
+16§7#3	held	view/logtext.go GameLogColors warning #ffeb04 -> #ffcc00 (note: the same change in style.css --log-warning passes TestStyleRules/TestUI*)	view.TestLogText	-
+16§7#5	held	gui/assets/js/theme.js scheme always follows the OS	accent.mjs: "explicit themes override the OS and auto resumes following it"	-
+16§7#8	held	gui/assets/js/separator.js double-click no longer resets	separators.mjs: "both orientations expose their range; keyboard, reset and restore round trip independently"	-
+16§7#W3	held	view/needitems.go order item text joined with " · "	cli.TestWordingSurfaceLiterals	-
+16§7#W5	held	view/needitems.go a T literal changed to text with no Chinese	gui.TestUIGoTextTranslated	-
+16§7#W6	held	l10ndata/locale/ru/common.json drops %d from a translation	l10ndata.TestLocalesMatchChinese;l10ndata.TestLocaleArgumentOrder	-
+16§7#W7	unchecked	-	-	-
+16§7#W8	unchecked	-	-	-
+16§7#W9	unchecked	-	-	-
+16§7#I1	unchecked	-	-	-
+16§7#I5	unchecked	-	-	-
+16§7#I8	unchecked	-	-	-
+16§7.1#1	unchecked	-	-	-
+16§7.1#2	unchecked	-	-	-
+16§7.1#3	unchecked	-	-	-
+16§7.1#8	unchecked	-	-	-
+16§7.1#9	unchecked	-	-	-
+16§7.1#10	unchecked	-	-	-
+16§7.1#11	unchecked	-	-	-
+16§7.1#13	unchecked	-	-	-
+16§7.1#15	unchecked	-	-	-
+16§7.1#17	unchecked	-	-	-
+16§7.1#22	unchecked	-	-	-
+16§7.1#24	unchecked	-	-	-
+16§7.1#25	unchecked	-	-	-
+16§7.1#26	unchecked	-	-	-
+16§7.1#30	unchecked	-	-	-
+16§7.1#31	unchecked	-	-	-
+16§7.1#32	unchecked	-	-	-
+16§7.1#37	unchecked	-	-	-
+16§7.1#40	unchecked	-	-	-
+16§7.2#3	unchecked	-	-	-
+16§7.3#1	unchecked	-	-	-
+16§7.3#6	unchecked	-	-	-
+16§7.3#10	unchecked	-	-	-
+16§7.3#13	unchecked	-	-	-
+16§7.3#C5	unchecked	-	-	-
+16§7.4#2	unchecked	-	-	-
+16§7.4#5	unchecked	-	-	-
