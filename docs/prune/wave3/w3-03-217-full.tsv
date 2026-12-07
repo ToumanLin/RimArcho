@@ -1,0 +1,97 @@
+id	verdict	mutation	failing_test	fix
+03§1#2	held	ids.go enc: StdPadding instead of NoPadding	ids.TestNewAndShort	-
+03§1#3	held	ids.go: MinPrefix = 3	ids.TestRule13InstancePrefixAtLeastFour	-
+03§2#1	held	store.Sources: game_id = ? (shared folders left out of a game)	app.TestEnvModelSharedWorkshop	-
+03§2#4	held	store.Plans: hides the main Game Config current plan from the list	app.TestPlansSharedAcrossGames	-
+03§2#7	held	store.ApplyScan: new Instance game_id = scanning gameID instead of its source game	app.TestEnvModelSharedWorkshop;store.TestInstanceFilesSharedFolders	-
+03§2#11	held	adoptGameWorkshop: FolderAdd(source.Workshop) instead of SteamCMD	app.TestGameWorkshopIsSteamCMD	-
+03§2#12	held	adoptGameWorkshop: drop explicit (a removed game Workshop folder revives on scans)	app.TestGameWorkshopIsSteamCMD	-
+03§2#13	held	retireMirror: drop the keptKey check (a player-added steamcmd folder is retired); dropping the clientWorkshop check in adoptGameWorkshop passes (retireMirror takes it back at once)	app.TestGameWorkshopMirrorNoDuplicates	-
+03§2#14	held	checkEnvironmentRoot: drop the same installation + same user data refusal	app.TestEnvSiblingsAddCloneAndSwitch	-
+03§2#16	held	store.AddRule writes envID and Rules filters environment_id=? (rules per environment)	store.TestRule08RuleIDsNeverReused	-
+03§2#17	held	store.Ignores: all environments (WHERE ?<>''); idremap: finding_ignore lineage update reversed	app.TestEnvSiblingsAddCloneAndSwitch;app.TestResolveSameMergesLineageData	-
+03§2#18	held	ScanOptions.reads: GameOnly returns true (reads shared folders)	app.TestEnvModelSharedWorkshop	-
+03§2#19	held	LockDir default "lock" instead of "locked"; lockRoot per environment	app.TestPinLibrary	-
+03§2#21	held	LocalMatches: source:local no longer matches local-<game>; LocalValue local_<game>	app.TestOtherGamesModsUsableAnywhere	-
+03§2#24	held	prepareEnvLinks: drop the refusal while the target game runs	app.TestEnvUseLinksLocalAndMonitorBeforeImport	-
+03§2.1#1	held	remapEntries: keep duplicate list entries (if false && seen[id])	app.TestIdentityAnswersPreserveListReferences	-
+03§2.1#2	false	joinText: notes joined with a space, not a blank line; mergeRules: no dedupe (both pass; kept-alias-first sort removal -> store.TestRule07MergePlayerDataKeptWins FAIL)	-	store.TestRule03MergeJoinsNotesAndDedupesRules
+03§2.1#3	false	aliasPack: skip the instance id_alias lookup (renameOriginAliases skip also passes; not covered)	-	app.TestRule03PackReadThroughIDAlias
+03§3.1#2	false	env.executables: drop RimWorldWin.exe / RimWorldMac.app (Data/Core drop -> env.TestGameFoldersInFindsRimWorldStar FAIL)	-	env.TestRule03GameRootMarkers
+03§3.1#3	false	ReadGameVersion: BOM not stripped	-	env.TestRule03ReadGameVersionFirstLine
+03§3.1#4	held	Detect: a Steam library game gets launch direct	env.TestDetect;env.TestLinuxDetection	-
+03§3.1#6	false	ParseVersion: second field need not start with rev	-	env.TestRule03FullVersionNeedsRev
+03§3.1#7	held	SameBuild: known when either has a build (&& for ||)	env.TestSameBuild	-
+03§3.1#9	held	ParseVersion: a short version gets build 0 (not unknown)	env.TestSameBuild	-
+03§3.1#11	held	store.DeleteEnv: keep the Game Config finding ignores	store.TestDeleteEnvironmentKeepsGameUntilLast	-
+03§3.1#12	held	env add: every added Game Config becomes current (if true)	app.TestEnvRemoveCurrent	-
+03§3.2#2	held	SteamLibraries: ignore the old libraryfolders.vdf format entries	env.TestLinuxDetection	-
+03§3.2#3	false	GameParents: ~/GOG Games (and drive GOG Games) dropped	-	env.TestRule03GameParentsIncludeGOGGames
+03§3.2#4	false	userDataCandidates: macOS path Library/RimWorld (dropping the Flatpak path -> env.TestLinuxDetection FAIL)	-	env.TestRule03MacUserDataFolder
+03§3.2#6	false	followWorkshop: known-ID fast path never taken (>= 2 instead of RebindRate); >= 0.1 also passes	-	app.TestRule03SteamWorkshopOfKnownIDsBindsAtOnce
+03§3.2#7	false	cmds scan: followed folders printed under followed: instead of steam:	-	app.TestRule03SteamWorkshopOfKnownIDsBindsAtOnce
+03§3.2#9	false	cmds envDetect: tried locations not listed	-	cmds.TestRule03EnvDetectNothingFoundListsTried
+03§3.2#10	held	userDataCandidates: Flatpak before native on Linux	env.TestLinuxDetection	-
+03§3.2#11	held	LoginUserName: key by account ID, not 64-bit Steam ID (fallback / dead-process clauses: env.TestSteamSignedIn builds only off Windows, not run here)	env.TestLoginUserName	-
+03§3.3#1	held	PlayerLog: first existing candidate wins (no newest); VersionLess compares as strings	env.TestMajorMinorAndPlayerLog	-
+03§3.3#2	false	cmds envList: the player-log line printed as log: (EnvPlayerLog value itself is held by app.TestWaylithOwnConfigReadsDefaultLogs)	-	cmds.TestRule03EnvListPrintsPlayerLog
+03§3.4#1	unchecked	-	-	-
+03§3.5#1	false	CopyGame: --saves own ignored (copy always shares saves)	-	app.TestRule03GameCopySavesSharedUnlessOwn
+03§3.5#2	held	PlanGameCopy: a taken name is not refused	app.TestCopyGameRefuses	-
+03§3.5#4	held	CopyGame: Mods/ copied without --mods	app.TestCopyGame	-
+03§4.1#2	unchecked	-	-	-
+03§4.1#4	unchecked	-	-	-
+03§4.1#5	unchecked	-	-	-
+03§4.1#6	unchecked	-	-	-
+03§4.1#8	unchecked	-	-	-
+03§4.2#1	unchecked	-	-	-
+03§4.2#2	unchecked	-	-	-
+03§4.2#6	unchecked	-	-	-
+03§4.2#8	unchecked	-	-	-
+03§4.2#10	unchecked	-	-	-
+03§4.2#12	unchecked	-	-	-
+03§4.3#2	unchecked	-	-	-
+03§4.3#3	unchecked	-	-	-
+03§4.3#5	unchecked	-	-	-
+03§4.3#6	unchecked	-	-	-
+03§4.3#7	unchecked	-	-	-
+03§4.3#8	unchecked	-	-	-
+03§5#A4	unchecked	-	-	-
+03§5#A16	unchecked	-	-	-
+03§5#A26	unchecked	-	-	-
+03§5#A30	unchecked	-	-	-
+03§5#A31	unchecked	-	-	-
+03§6.1#1	unchecked	-	-	-
+03§6.1#4	unchecked	-	-	-
+03§6.1#5	held	checkEnvironmentRoot: drop the same-installation condition (different installations refused) / drop the refusal	app.TestV8SharedUserData;app.TestEnvSiblingsAddCloneAndSwitch	-
+03§6.1#6	unchecked	-	-	-
+03§6.1#7	held	store.Ignores: all environments (WHERE ?<>'')	app.TestEnvSiblingsAddCloneAndSwitch	-
+03§6.1#8	unchecked	-	-	-
+03§6.2#1	held	checkEnvironmentRoot: drop the same installation + same user data refusal	app.TestEnvSiblingsAddCloneAndSwitch;app.TestEnvModelSharedWorkshop	-
+03§6.2#2	unchecked	-	-	-
+03§6.2#3	unchecked	-	-	-
+03§6.2#6	unchecked	-	-	-
+03§6.2#7	unchecked	-	-	-
+03§6.2#8	unchecked	-	-	-
+03§6.2#9	unchecked	-	-	-
+03§6.2#10	false	store.DeleteEnv: next current = first by name (no sibling first)	-	store.TestRule03RemovingCurrentPrefersSibling
+03§6.3#1	unchecked	-	-	-
+03§6.3#2	unchecked	-	-	-
+03§6.3#4	unchecked	-	-	-
+03§6.4#1	unchecked	-	-	-
+03§6.4#2	unchecked	-	-	-
+03§6.4#3	unchecked	-	-	-
+03§6.4#4	unchecked	-	-	-
+16§2.17#14	unchecked	-	-	-
+16§2.17#15	unchecked	-	-	-
+16§2.17#25	unchecked	-	-	-
+16§2.17#32	unchecked	-	-	-
+16§2.17#34	unchecked	-	-	-
+16§2.17#39	unchecked	-	-	-
+16§2.17#40	unchecked	-	-	-
+16§2.17#44	unchecked	-	-	-
+16§2.17#45	unchecked	-	-	-
+16§2.17#47	unchecked	-	-	-
+16§2.17#51	unchecked	-	-	-
+16§2.17#60	unchecked	-	-	-
+16§2.17#66	unchecked	-	-	-

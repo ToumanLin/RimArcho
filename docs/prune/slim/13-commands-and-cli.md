@@ -9,12 +9,14 @@ The command registry (`archo help`, `archo <command> --help`) is the command tab
 - The TUI and GUI change data through typed `internal/app` / `internal/view` functions, never by building command text to parse again; `cmds.Execute` is only for results that are text by nature (previews, inspect actions, details pagination, commands the player types). (Open: several window actions still run argv, 13§1.1#9.)
 - Command-panel output stays English. (Open: the `feedback <kind>` draft follows the interface language, 13§1.1#10b.)
 - English and the CLI start parse no translations.
+- A Mod's build: block names `guide topic=rebuild` (unguarded: test pending).
 
 ### 1.2 A tool for every player action
 
 - Every player action in the interface gets a CLI command and an MCP tool, labelled read-only or a change, added together with the action.
 - Ask the player before muting version reminders in bulk.
 - Not implemented: `unplayed` and `list_unplayed` (12 §3).
+- Update RimArcho has no tool; status's automatic checks line reports a new version waiting and its sources (unguarded: test pending).
 
 ### 1.3 Operation log
 
