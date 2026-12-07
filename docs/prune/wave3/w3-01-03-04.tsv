@@ -1,0 +1,26 @@
+id	verdict	mutation	failing_test	fix
+01§3#4	held	net.Listen added in internal/surface/mcp/zz_mut.go	archlint.TestArchNetwork	-
+01§4.3#1	held	ConfigEditor fallthrough returns Kind text (lists editable)	app.TestModSettingsSet	-
+03§3.2#8	false	Searched: libraries = 0	-	env.TestRule03SearchedCountsSteamLibraries
+03§6.1#9	held	checkProtonUserData condition false &&	app.TestProtonRegistrationUserData;app.TestLinuxLaunch	-
+03§2.2#1	held	DirectoryAlias: no folder/ prefix on a built-in role label	app.TestDirectorySourceIdentityAndCopyFilters	-
+03§4.2#9	held	MoveDirectory record failure: skip the rename back (back = nil); (dropping the emptyDir check is equivalent: os.Remove still refuses)	app.TestMoveDirectoryRecordFailureMovesBack	-
+03§2#9	held	folder add Workshop: skip rebind (false && ws != nil)	app.TestFolderCommands	-
+03§4.2#11	held	setDirectoryRecords: keep cfg path when moved back to the default	app.TestSaveBackupsDirectory	-
+03§3.2#5	false	WorkshopFolders: other libraries before the game library (append(rest, first...))	-	env.TestRule03WorkshopFoldersGameLibraryFirst
+03§2#2	held	scan: BeginScan(e.ID) instead of the installation GameID	app.TestGameIdentityDistinctFromEnvironment	-
+03§2#6	false	store: one write record for every folder (constant key in ModsConfigStateAt/SetModsConfigStateAt)	-	store.TestRule03WriteRecordPerUserDataFolder
+03§2#3	held	LaunchArgs read by the installation GameID (siblings share args)	app.TestEnvSiblingsAddCloneAndSwitch	-
+04§4#9	false	openFailed: drop view.SetLang("auto") (box keeps the selected language; passes on an English Windows)	-	cli.TestRule04OpenFailureBoxIgnoresSelectedLanguage
+04§2.1#1	held	Reconcile: every observation goes through R4/R6/R7 (if true instead of assigned[i] == nil)	app.TestA9SteamAndSteamCMD	-
+04§4#18	held	listed(): .dll files go into the block (return !hasHash)	app.TestFileListsMatchRows	-
+04§4#13	false	GC: skip pruneFacts after deleting tombstones (env-removal half held: DeleteEnv without pruneFacts -> store.TestFactPruneVisibilitySlotsAndEnvRemoval FAIL)	-	store.TestRule04TombstoneGCPrunesFacts
+04§5#A6	held	R5 origin copy created with BasisInferred	app.TestA6OriginMarker	-
+04§2.1#8	held	persist: new instance stored with lineage_basis inferred always	app.TestA6OriginMarker	-
+04§4#1	held	launch-context upgrade also fills user_data_root from the environment	store.TestUpgradeCapturedLaunchAndCreditRoots	-
+04§1.6#5	held	folderSig: LoadFolders.xml not stamped	app.TestAutomaticRescanSeesDeclarationFilesInPlace	-
+04§1.5#4	held	remapDerivedIDs: keyed data follows when several Mods held the old ID (len(holders) == 0)	app.TestSharedOldIDFollowsNoMod	-
+04§4#20	held	persist: instance.game_id always shared (not its source game)	store.TestInstanceFilesSharedFolders	-
+04§5#A22	held	GC: tombstones held by an open question deleted too (false && held)	app.TestTombstoneGC	-
+04§5#A7	held	match: no updated event on a move (hash check only for R1)	app.TestA7LocalRename	-
+04§4.2#1	held	Maintain: skip step 2 (pruneFactsOn)	store.TestMaintainPrunesFacts	-
