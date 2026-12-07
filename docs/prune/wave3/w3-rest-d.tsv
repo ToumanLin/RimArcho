@@ -1,0 +1,118 @@
+id	verdict	mutation	failing_test	fix
+16§2.9#48	held	PacksUsing matches kind "packX"	view.TestLinkedLocalCopyOps	-
+16§2.9#58	held	modchanges: drop the IsGenerated skip	modchanges.TestGeneratedModIsNoChange	-
+16§2.9#60	held	genLast puts the generated Mod first, not last	app.TestGeneratedModsRefuseModActions	-
+16§2.9#61	held	PinNote: blocked case never taken	view.TestPinNoteSaysWhatPinDoes	-
+16§2.9#63	held	fields.js: bare field rows keep their buttons	playerdata.mjs: "the details' actions are in one area under the title" (gui.TestFrontendNodeSuites)	-
+16§2.9#64	held	detail.js: note textarea hint ignores the automatic text	playerdata.mjs: "add note starts empty with the automatic text as the hint; edit note keeps the player's text" (gui.TestFrontendNodeSuites)	-
+16§2.9#65	held	library row drops a stored note in old words	view.TestCopyNoteWithTheOldWordsStays	-
+16§2.9#69	false	LibPreview drops the "folder leaves Mods/" first line	view.TestRule1629w3rMovePreviewStartsWithTheFolderLeaving	new test
+16§2.9#70	held	MoveToLocked drops the only-copy refusal	app.TestLibraryMoveToLocked	-
+16§2.9#71	held	PinLegacyMove skips the origin.json refusal	app.TestPinLegacyMove	-
+16§2.9#73	false	subscriptions.js buildItems lists removed copies before waiting updates	rule16-29w3r-guards.mjs: "rule16-29w3r: Updates lists waiting, then won't update any more, then already updated"	new test
+16§2.9#75	held	subscriptions.js shownGone ignores list scope	subscriptions.mjs: "removed copies get their own section, scope, explanation and exact-copy actions" (gui.TestFrontendNodeSuites)	-
+16§2.9#77	held	subscriptions.js updateRows keeps download-page rows in U	gui/testdata/rule16-2w2-updates.mjs: "rule16_2w2: update previews its dry run before confirming; Steam downloads Workshop items"	add guard
+16§2.9#78	held	view: a deleted/private (code 9) failure also counts as a failed check	view.TestRemovedWorkshopSectionUsesInstalledCopiesAndSavedChecks	-
+16§2.9#79	false	modchanges: Earlier keyed by scan time, not day (and days oldest first)	view.TestRule1629w3rEarlierOneRowPerDayNewestFirst	new test
+16§2.9#80	held	source summary counts sources without Mods	view.TestSourceSummaryCountsListedSources	-
+16§2.9#81	held	task row keeps RimArcho instead of naming its source	view.TestSourceCheckTaskNamesItsSource	-
+16§2.9#82	held	workshopBatch 100 -> 50 (also: drop busy-code retry)	app.TestWorkshopSourceCheckBatches	-
+16§2.9#83	held	sameManifest always false	view.TestWorkshopPageEditIsNoUpdate; app.TestSteamCMDPageEditIsNotPending	-
+16§2.9#84	held	subscriptions.js pending head repeats installed → available	subscriptions.mjs: "a waiting update names installed and available once, and a download time equal to the version once" (gui.TestFrontendNodeSuites)	-
+16§2.9#86	held	subscribe.js follows a LoversLab file without asking for the agreement	subscribe.mjs: "LoversLab: a refused session keeps the manual route; consent and install each need the player" (gui.TestFrontendNodeSuites)	-
+16§2.9#87	held	GitLab compare URL loses /-/	view.TestSubscriptionSourceURL	-
+16§2.9#89	held	arrival title "1 new mod" without the name	view.TestArrivalGroupNamesTheChange	-
+16§2.9#91	held	markdownBBCode keeps HTML tags	app.TestMarkdownBBCode	-
+16§2.9#92	held	changenotes.js marks "no range" as a failure (off)	changenotes.mjs: "a Git update whose commits are not known says so, not as a failure" (gui.TestFrontendNodeSuites)	-
+16§2.9#93	held	SteamCMD workshop_id taken without the digits check (pages 3->5 passes every guard)	app.TestNotesWorkshopID	-
+16§2.9#94	held	commit notes keep Merge lines (note: the 30 cap -> 40 passes)	app.TestgitNotes	-
+16§2.9#95	false	changelogFile no longer looks in About/	app.TestRule1629w3rChangelogInRootOrAbout	new test
+16§2.9#98	held	notesStale 6 h -> 60 h (note: 15 min recheck and 1 h failure hold pass every guard when changed)	app.TestWorkshopNotesStaleRightAfterUpload	-
+16§2.9#99	held	subscriptions.js gone detail drops "cannot download it again"	subscriptions.mjs: "removed copies get their own section, scope, explanation and exact-copy actions" (gui.TestFrontendNodeSuites)	-
+16§2.9#103	held	subscribe.js detect: space-separated Workshop IDs not recognised	subscribe.mjs: "pasted text is recognised by its source" (gui.TestFrontendNodeSuites)	-
+16§2.9#104	held	DownloadedOffer offers Mods the list already has	gui.TestDownloadedOfferAndAdd	-
+16§2.9#105	held	subscribe.js button runs while already running	subscribe.mjs: "enter twice while subscribing sends one request" (gui.TestFrontendNodeSuites)	-
+16§2.9#106	held	subscribe.js: a branch/tag/commit choice previews without its name	subscribe.mjs: "Git: the default branch previews at once; another ref needs its name; subscribe sends what was previewed" (gui.TestFrontendNodeSuites)	-
+16§2.9#108	false	subscribe.js: the first of several repositories becomes the default	rule16-29w3r-guards.mjs: "rule16-29w3r: a page defaults to Git only for one main repository"	new test
+16§2.9#140	held	modchanges: a first-scan find counts as a change	view.TestChangesPage	-
+16§2.9#142	held	TUI armed line drops the list line	tui.TestPinSaysWhatTheListDoesBeforeTheSecondPress	-
+16§2.9#148	unchecked	-	-	-
+16§2.9#150	held	an unknown files kind is skipped, not an error (also: blank -> Defs only fails)	view.TestFileSearchKinds	-
+16§2.9#152	false	StartFileSearch: a new worker does not wait for the cancelled one (every FileSearch test passes: the decompile lock also serialises them)	-	KEEP-SHORT
+16§2.9#153	false	empty search hint drops "the mods field limits copies"	view.TestRule1629w3rEmptySearchNamesWhatItLeftOut	new test
+16§2.9#154	unchecked	-	-	-
+16§2.9#157	held	oversized (>2 MiB) inputs searched anyway (note: the 2 MiB number 2<<20 -> 8<<20 passes)	view.TestFileSearchCapAndRead	-
+16§2.9#159	unchecked	-	-	-
+16§2.9#160	unchecked	-	-	-
+16§2.9#161	unchecked	-	-	-
+16§2.9#163	unchecked	-	-	-
+16§2.9#164	unchecked	-	-	-
+16§2.9#165	unchecked	-	-	-
+16§2.9#166	false	settingsValuesMax 5000 -> 50000	app.TestRule1629w3rSettingsReadAtMost5000Values	new test
+16§2.9#167	false	keyedKeyMin 4 -> 2 (also keyedLabelMax 120 -> 1200)	app.TestRule1629w3rKeyedLabelBounds	new test
+16§2.9#168	unchecked	-	-	-
+16§2.9#170	held	editConfig writes a value equal to the default (note: dropping the missing-file refusal passes every guard)	app.TestEditConfigAddsWindowValue	-
+16§2.9#171	held	SetModSetting ignores a running game	app.TestModSettingsSet	-
+16§2.9#172	unchecked	-	-	-
+16§2.9#173	false	a Mod_*.xml goes to the shortest folder-name prefix	app.TestRule1629w3rSettingsFileLongestFolderPrefix	new test
+16§2.9#174	held	recycleSettings skips the running-game check (also: game files recyclable fails)	app.TestRecycleModSettings	-
+16§2.9#176	unchecked	-	-	-
+16§2.10#5	unchecked	-	-	-
+16§2.10#7	unchecked	-	-	-
+16§2.10#9	unchecked	-	-	-
+16§2.10#12	unchecked	-	-	-
+16§2.10#13	unchecked	-	-	-
+16§2.10#14	unchecked	-	-	-
+16§2.10#16	unchecked	-	-	-
+16§2.10#19	unchecked	-	-	-
+16§2.10#25	unchecked	-	-	-
+16§2.10#28	unchecked	-	-	-
+16§2.10#30	held	AddMonitor inserts at the top, not after Harmony	app.TestAddMonitor	-
+16§2.10#31	held	warning colour #ffeb04 -> #ffeb00	view.TestLogText	-
+16§2.10#32	held	light theme error colour not adjusted (#ff6666 kept)	view.TestLogText	-
+16§2.10#33	held	colour keeps its alpha (#rrggbbaa); also size tag no longer dropped	logs.TestRichSpans	-
+16§2.10#34	held	minContrast 4.5 -> 3.0	view.TestLogText	-
+16§2.10#35	unchecked	-	-	-
+16§2.11#3	unchecked	-	-	-
+16§2.11#5	unchecked	-	-	-
+16§2.11#9	unchecked	-	-	-
+16§2.11#12	unchecked	-	-	-
+16§2.11#20	unchecked	-	-	-
+16§2.11#21	unchecked	-	-	-
+16§2.11#22	unchecked	-	-	-
+16§2.11#25	unchecked	-	-	-
+16§2.11#27	unchecked	-	-	-
+16§2.11#29	unchecked	-	-	-
+16§2.11#30	unchecked	-	-	-
+16§2.11#31	unchecked	-	-	-
+16§2.11#33	unchecked	-	-	-
+16§2.11#34	unchecked	-	-	-
+16§2.11#35	unchecked	-	-	-
+16§2.11#36	unchecked	-	-	-
+16§2.11#43	held	SplitSaveName keeps the RimSaves prefix in the shown name	app.TestSavesListGroupAndMatch	add guard
+16§2.11#46	unchecked	-	-	-
+16§2.11#48	unchecked	-	-	-
+16§2.11#49	unchecked	-	-	-
+16§2.11#50	unchecked	-	-	-
+16§2.11#53	unchecked	-	-	-
+16§2.11#56	unchecked	-	-	-
+16§2.11#57	unchecked	-	-	-
+16§2.11#59	unchecked	-	-	-
+16§2.11#62	unchecked	-	-	-
+16§2.11#63	unchecked	-	-	-
+16§2.11#64	unchecked	-	-	-
+16§2.11#65	unchecked	-	-	-
+16§2.11#66	unchecked	-	-	-
+16§2.11#71	unchecked	-	-	-
+16§2.11#73	unchecked	-	-	-
+16§2.11#74	unchecked	-	-	-
+16§2.11#78	unchecked	-	-	-
+16§2.11#82	unchecked	-	-	-
+16§2.11#83	unchecked	-	-	-
+16§2.11#84	unchecked	-	-	-
+16§2.11#85	unchecked	-	-	-
+16§2.11#88	unchecked	-	-	-
+16§2.11#96	unchecked	-	-	-
+16§2.11#97	unchecked	-	-	-
+16§2.11#100	unchecked	-	-	-
+16§2.11#101	unchecked	-	-	-
