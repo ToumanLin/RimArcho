@@ -23,7 +23,8 @@ const CONT_GAP = /^\s*(?:,|;|\/|–|—|\u3001|\uff0c|&|and|or|, and|, or)\s*$/u
 const DOCREF = /(?:\.md`?\)?|[\w.-]*\/[\w./-]+|[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+`?|\bresearch|\bcorpus|\bdesign|\bdraft|\bguide)\s*(?:\/\/\s*)?$/u;
 // Text that ends the sentence a ref was named in.
 const SENTENCE_END = /[.!?]\s+[A-Z(]|\n\s*\n|\||\n\s*[-*] |\n#/u;
-const SKIP_FILE = /(^|\/)testdata\/|\.(png|ico|svg|jpg|jpeg|gif|webp|dll|exe|zip|zst|tar|woff2?|ttf|otf|syso|rws|db|pdb|bin)$/i;
+// docs/prune holds the rule inventory: its ids name pseudo-sections (§0 = a preamble).
+const SKIP_FILE = /^docs\/prune\/|(^|\/)testdata\/|\.(png|ico|svg|jpg|jpeg|gif|webp|dll|exe|zip|zst|tar|woff2?|ttf|otf|syso|rws|db|pdb|bin)$/i;
 
 function tracked() {
   const out = cp.execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 1 << 28 }).toString('utf8');
