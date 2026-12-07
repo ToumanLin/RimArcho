@@ -184,7 +184,9 @@ type workshopAccount struct {
 
 // workshopLogin resolves a Workshop download's account like SteamCMDAccount. An explicit
 // account (anonymous included) is used as it is; a saved one signs in only for the items
-// that anonymous download is denied.
+// that anonymous download is denied. Anonymous SteamCMD gets public RimWorld Workshop items
+// but cannot own or download the game (checked 2026-11-21; Archo Monitor's fetch relies on
+// it, 19 §6).
 func (a *App) workshopLogin(override string) (workshopAccount, error) {
 	account, err := a.SteamCMDAccount(override)
 	if err != nil {
@@ -330,7 +332,8 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 // 294100/<id>), "" otherwise. SteamCMD can download into a folder of its own: an old copy
 // in the asked folder then looked updated, and a new item was "not downloaded" with no word
 // of where it went (GitHub #56). A path that is not a folder on disk (relative, or garbled
-// text in the log) is left to the About.xml check.
+// text in the log) is left to the About.xml check. SteamCMD's line is
+// `Success. Downloaded item <id> to "<folder>" (<n> bytes)`, the path lower-cased.
 func (d *workshopDownload) landedElsewhere(id, landed string) string {
 	if landed == "" || !filepath.IsAbs(landed) {
 		return ""

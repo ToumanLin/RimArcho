@@ -8,7 +8,8 @@ import (
 )
 
 // Byte movement, rather than Installed or changing flags, resets the stall deadline.
-// Steam can retain Installed in its manifest after the directory has been recycled.
+// Steam can retain Installed in its manifest after the directory has been recycled: Installed
+// alone may name an old manifest and does not prove a download finished (11 §2).
 const DownloadStall = 2 * time.Minute
 const DownloadLimit = 6 * time.Hour
 

@@ -396,7 +396,9 @@ func (l *LoversLab) Follow(ctx context.Context, page, id string, agreed bool, di
 	return nil, name, nil
 }
 
-// Verify makes exactly one GET; it never follows login redirects or fetches resources.
+// Verify makes exactly one GET; it never follows login redirects or fetches resources. It
+// asks the canonical /settings/: the query URL redirects there with 301, which would read a
+// signed-in session as needing verification (11 §4).
 func (l *LoversLab) Verify(ctx context.Context) error {
 	l.mu.Lock()
 	defer l.mu.Unlock()

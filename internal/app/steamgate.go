@@ -130,7 +130,8 @@ func (g *steamGate) limited(retryAfter time.Duration) time.Time {
 }
 
 // hold starts a cooldown that ends at until, however far: not capped like limited (an
-// origin that says when its limit resets: GitHub's X-RateLimit-Reset).
+// origin that says when its limit resets: GitHub's X-RateLimit-Reset). Unauthenticated
+// GitHub allows 60 requests an hour and resets within the hour; RimArcho has no token (11 §2.1).
 func (g *steamGate) hold(until time.Time) time.Time {
 	g.mu.Lock()
 	defer g.mu.Unlock()
