@@ -29,27 +29,28 @@ var baseSchema string
 var schema = baseSchema + saveReviewSchema + saveReviewCatalogSchema + saveReviewCatalogReference + lineageFunctionalSchema + opLogSchema + analysisStageSchema + looksSchema + stylesSchema
 
 // upgrades[i] upgrades schema FirstReleaseSchema+i to the next version, inside one
-// transaction; report gives progress for slow steps (Done of Total rows).
+// transaction; report gives progress for slow steps (Done of Total rows). Each step's
+// comment says "N → N+1: what it adds, the section that owns it" (TestSpecSchemaUpgrades).
 var upgrades = []func(tx *sql.Tx, report func(done, total int64)) error{
-	upgradeGameTypes,         // 29 → 30
-	upgradeSaveCache,         // 30 → 31
-	upgradeTagNotes,          // 31 → 32
-	upgradeColonyNames,       // 32 → 33
-	upgradeTagOrder,          // 33 → 34
-	upgradeDefContent,        // 34 → 35
-	upgradeSaveReview,        // 35 → 36
-	upgradeSaveReviewCatalog, // 36 → 37
-	upgradeGameEnvironment,   // 37 → 38
-	upgradeLaunchContext,     // 38 → 39
-	upgradeCreditRoots,       // 39 → 40
-	upgradeLineageFunctional, // 40 → 41
-	upgradeDataFolders,       // 41 → 42
-	upgradeOpLog,             // 42 → 43
-	upgradeLineageCategory,   // 43 → 44
-	upgradeAnalysisStage,     // 44 → 45
-	upgradeLooks,             // 45 → 46
-	upgradeStyles,            // 46 → 47
-	upgradeOpLogDuration,     // 47 → 48
+	upgradeGameTypes,         // 29 → 30: game type index, 05 §5.3
+	upgradeSaveCache,         // 30 → 31: save full-read cache, 12 §1.7
+	upgradeTagNotes,          // 31 → 32: tag notes, 07 §6.1
+	upgradeColonyNames,       // 32 → 33: colony names, 12 §4.1
+	upgradeTagOrder,          // 33 → 34: tag order, 07 §6.1
+	upgradeDefContent,        // 34 → 35: Def content fields, 12 §2
+	upgradeSaveReview,        // 35 → 36: persistent per-save review results
+	upgradeSaveReviewCatalog, // 36 → 37: shared content-addressed review catalogs, 12 §3.4
+	upgradeGameEnvironment,   // 37 → 38: game/environment identities, 03 §6.1
+	upgradeLaunchContext,     // 38 → 39: installation, user-data root and environment name of launch records, 09 §1
+	upgradeCreditRoots,       // 39 → 40: credit deployments keyed by user-data root, 11 §1
+	upgradeLineageFunctional, // 40 → 41: the player's functional-Mod marks, 12 §3.3
+	upgradeDataFolders,       // 41 → 42: packs and the source library keep a data-directory folder they had as their folder setting, 17 §3
+	upgradeOpLog,             // 42 → 43: the operation log op_log, 13 §1.3
+	upgradeLineageCategory,   // 43 → 44: the player's Mod category, lineage_data.category, 07 §6.1
+	upgradeAnalysisStage,     // 44 → 45: staged analysis publication, 05 §3
+	upgradeLooks,             // 45 → 46: look choices look_choice and look_file, 21 §3.1, §4
+	upgradeStyles,            // 46 → 47: look_style and style_file, 21 §5
+	upgradeOpLogDuration,     // 47 → 48: how long an operation-log action took, op_log.ms, 13 §1.3
 }
 
 // ErrPreRelease: the database was created by a development build before 1.0.0.
