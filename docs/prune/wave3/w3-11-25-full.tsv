@@ -1,0 +1,187 @@
+id	verdict	mutation	failing_test	fix
+11§1#1	held	subscribe.Update ignores Dirty (if false && dirty)	app.TestSubscribeGitUpdate	-
+11§1#2	held	page reader looks for type application/ld+jsonX	app.TestSubscribePage;subscribe.TestReadPage	-
+11§1#3	held	CheckSubscriptions accepts named steamcmd subscriptions (offline refusal dropped)	app.TestSubscribeWorkshopFallback	-
+11§1#4	held	SubscribeWorkshopBatch drops the !batch check	app.TestCreditBatchCreation	-
+11§1#6	held	credit_session threshold >=3 -> >=4	app.TestCreditSessionsAndMergedPrompt	-
+11§1#7	held	CreditPrompt drops seen[WorkshopID] (counts a Workshop ID per batch)	app.TestCreditSessionsAndMergedPrompt	-
+11§1#8	held	credit subscribe never takes a result as permanent	app.TestCreditOverlappingBatchesSharePermanentFailure;app.TestCreditReplacementResumeAndFailures	-
+11§1#9	false	creditInstalled ignores ItemDownloadPending	app.TestRule11CreditHandoverWaitsForIdleInstall	new test
+11§1#11	false	switchCreditDeployments ignores Reg.Loadable(target) (also: creditStillHeld ignores blocked)	-	KEEP-SHORT, test pending
+11§1#12	held	credit result drops the texture-records note	app.TestCreditNotesAndTextures	-
+11§1#13	held	CreditWait handled as creditRetry (backoff)	app.TestCreditReadinessWaitKeepsAttempts	-
+11§1#14	held	credit subscribe ignores c.stop() after the call	gui.TestCreditCloseBoundsSlowWorkerAndKeepsCheckpoint	-
+11§1#17	held	Steam client errors other than ErrSteamUnavailable fall back to SteamCMD (condition inverted)	app.TestSubscribeWorkshopFallback	-
+11§1#18	held	preflight drops the AppID != 294100 check	app.TestSubscribeWorkshopPreflightBothRoutesAndCredit	-
+11§1#19	held	downloadWorkshopGroup goes on without SteamCMD	app.TestSubscribeWorkshopFallback	-
+11§1#20	held	saved account downloads signed in from the start (anonymousFirst ignored)	app.TestWorkshopAnonymousFirst;app.TestWorkshopUpdateAnonymousFirst	-
+11§1#22	held	the steamcmd-mods folder row no longer owns its SteamCMD sources	app.TestSteamCMDDownloadsMoveAndLocate	-
+11§1#23	held	library tie goes to the path last (< -> >)	app.TestDownloadDirsLibraryOfSeveral	-
+11§1#24	held	gameDriveDir ignores SameVolume	app.TestDownloadDirsSameVolume	-
+11§1#25	held	drop leaves the created empty folder	app.TestDownloadDirsFailedFirstDownload	-
+11§1#26	held	downloadDirUsable skips the fixed-drive check	app.TestDownloadDirsFallback	-
+11§1#28	false	updateGit never writes Previous/PreviousAt	app.TestRule11GitUpdateRecordsPrevious	new test
+11§1#30	held	occupied names get _2 instead of -2	app.TestSubscribeGit;app.TestInstallLocalMod	-
+11§1#31	held	SubscribeGit drops the duplicate URL check	app.TestSubscribeGit	-
+11§1#32	held	HasUpdate ignores an empty latest	app.TestSubscribeGitUpdate;subscribe.TestRecord	-
+11§1#33	held	UpdateSubscriptionsWith ignores the running game	app.TestSubscribeGitUpdate	-
+11§1#34	held	workshopBatchSize 25 -> 100000	app.TestWorkshopBatchesPartialSuccess;app.TestUpdateWorkshopGroups	-
+11§1#35	held	passOn never confirms the previous item	app.TestUpdateWorkshopReportsLiveAndStops	-
+11§1#37	held	settle skips the About/About.xml check	app.TestWorkshopBatchesPartialSuccess	-
+11§1#38	held	settle ignores landedElsewhere	app.TestSteamCMDDownloadLandedElsewhere	-
+11§1#41	held	SteamCMD update groups ignore the content root	app.TestUpdateWorkshopGroups	-
+11§1#42	held	planItemLinks plans the links of the whole content root	app.TestSteamCMDUpdateDetachesOnlyItsLinks	-
+11§1#43	held	crash is not retried	app.TestWorkshopRetryRoundsAndMonotonicProgress	-
+11§1#44	held	workshopErrorKind drops 'file not found' and 'filenotfound' (dropping 'file not found' alone passes)	app.TestWorkshopRetryClassification	-
+11§1#45	held	a login failure with nothing confirmed no longer stops the group	app.TestWorkshopBatchSessionFailureStopsQueue	-
+11§1#46	held	all confirmed + abnormal exit adds no error	app.TestWorkshopSuccessWithProcessError	-
+11§1#49	held	logTail drops the rotated file's rest	app.TestLogTailFollowsRotation	-
+11§1#51	held	workshopTransfer.line no longer publishes	app.TestWorkshopLogProgressBeforeExitAndCancellation	-
+11§1#52	held	runWorkshopScript leaves the script (defer os.Remove dropped)	gui.TestSubscribeCancelPreservesSuccessAndResumesRemaining	-
+11§1#53	n/a	-	-	guard is console_other_test.go (!windows); this host is Windows
+11§1#54	held	the Steam client loop ignores a cancelled context	app.TestSteamSubscribeCancellationKeepsCompletedCalls	-
+11§1#55	held	a Git failure no longer stops the update	app.TestOpLogSubscribeGitFailed;app.TestUpdateWorkshopGitOrdering	-
+11§1#56	held	client update asks Steam for ids[:1]	app.TestUpdateWorkshopClientsOneCall	-
+11§1#57	held	subscription removal always permanent	app.TestSubscribeRemove;app.TestOpLogSubscriptionQuickDelete	-
+11§1#58	false	subscribe update skips refsOrAll	mcp.TestManageSubscriptions	existing test added to guard
+11§1#60	held	ReadPage follows redirects (the guard loops to the 10 min timeout)	subscribe.TestPageNoRedirectOrRetry	-
+11§1#61	held	og:title fallback not read	subscribe.TestReadPage	-
+11§1#63	held	Import drops the only-first-level-folder fallback (the backslash mutation is equivalent on Windows)	subscribe.TestImportFolder;subscribe.TestImportBackslashZip;app.TestSubscribePage	-
+11§1#64	held	page update --from keeps the old installed stamp	app.TestSubscribePage	-
+11§1#66	held	AuthError drops the manual-download advice (the login-redirect and challenge classification in Files are not caught)	subscribe.TestLoversLabFileAgreementDownloadAndFallback	-
+11§1#67	held	request skips session.Save after a response	subscribe.TestLoversLabRotationsPersistAfterEveryAuthenticatedRequest	-
+11§2#5	unchecked	-	-	time cap
+11§2#6	held	Parse ignores DONE	app.TestSteamParse;app.TestWorkshopResubscribeBatches	-
+11§2#7	false	result 3 text no longer says offline (and code 3 -> 33 for FailureKind also passes)	app.TestRule11Result3SaysOffline	new test
+11§2#9	unchecked	-	-	time cap
+11§2#10	false	resubscribe recycles a folder Steam did not unsubscribe	app.TestResubscribeUnsubscribeRefusedIsNoRefusal;app.TestWorkshopResubscribePartialFailure	existing test added to guard
+11§2#12	held	resubscribe skips markResubscribePending	app.TestResubscribeNotFinalStaysPending;app.TestWorkshopResubscribeIsOneUnit	-
+11§2#13	false	refusedResult drops 41 (and 9)	app.TestRule11ResubscribeFinalRefusalCodes	new test
+11§2#14	held	known-denied window starts now	app.TestResubscribeSkipsKnownDenied	-
+11§2#15	unchecked	-	-	time cap
+11§2#16	unchecked	-	-	time cap
+11§2#17	held	installedFolder ignores ItemDownloadPending	steamworks.TestWatchRequiresFolderAndIdleInstalledState	-
+11§2#19	held	CLI reports every progress call	cmds.TestWorkshopCLIProgress	-
+11§2#21	unchecked	-	-	time cap
+11§2.1#3	held	the gate's first cooldown check returns nil (first-check-only drop is equivalent: the second check still answers SteamBusy); TestSteamCooldownAfter429 hangs to the 10 min timeout	app.TestSteamCooldownAfter429;app.TestRule11CooldownAnswersSteamBusy	fast new test added to guard
+11§2.1#4	unchecked	-	-	time cap
+11§2.1#5	held	X-RateLimit-Remaining compared with 00	app.TestGitNotesRateReset	-
+11§2.2#1	unchecked	-	-	time cap
+11§2.2#2	false	scanWorkshop rescans every source	-	KEEP-SHORT, test pending
+11§2.2#3	unchecked	-	-	time cap
+11§2.2#4b	unchecked	-	-	pending test not written (time cap)
+11§2.3#2	false	stallBatch 300 ms -> 0	-	KEEP-SHORT, test pending
+11§2.3#3	held	workshop_log.previous.txt not read	app.TestResubscribeStallReadsEveryAndRotatedLog	-
+11§2.3#5	held	recycle-bin note added when not recycled	app.TestResubscribeStallBinNoteOnlyWhenRecycled;app.TestResubscribeStallNamesRemovedAndDenied	-
+11§2.3#6	unchecked	-	-	time cap
+11§2.4#1	held	a refused vote is taken as cast	app.TestWorkshopVote;gui.TestWorkshopVoteGUI	-
+11§2.4#2	held	Offline kind -> not-running	app.TestSteamUnavailableKind	-
+11§2.4#3	held	signed-out kind -> offline	app.TestSteamUnavailableKind	-
+11§2.4#6	held	voteItem lets a Mod without a Workshop ID through	app.TestWorkshopVote	-
+11§2.4#8	held	a cast writes no oplog row	app.TestWorkshopVoteLog	-
+11§3#1	held	sign-in window runs +login <name> without +quit	app.TestSteamLoginAutomaticallyVerifiesOwnershipAndLogoutFallsBack	-
+11§3#2	held	a window that did not sign in records 'signed in'	app.TestSteamLoginReportsRefusedPassword	-
+11§3#4	held	ownership looks for app 294101	app.TestSteamLicenseApps	-
+11§3#6	held	a network failure clears LoggedIn	app.TestSteamNetworkFailureKeepsSignedIn	-
+11§3#7	held	steamRecordKey ignores steamRecordExe	app.TestSteamRecordFollowsMove	-
+11§3#8	held	a signed-in game download records nothing	app.TestDownloadGameAccountRecord	-
+11§3#9	held	the window keeps the typed account after a failed sign-in	gui.TestFailedSteamLoginKeepsSavedAccount	-
+11§3#10	held	SteamCMDSignsOutSteam always false	app.TestSteamCMDSameAccountAndOffline;gui.TestSteamSignOutNote	-
+11§3#13	held	a stalled hidden check is not a network failure	app.TestSteamHiddenStallIsNotAPrompt	-
+11§3#14	held	verify starts SteamCMD without config.vdf	app.TestHiddenSignInNeverSendsPassword	-
+11§3#16	unchecked	-	-	time cap
+11§3#18	unchecked	-	-	time cap
+11§3#20	held	anonymous runs count as signed in	app.TestWorkshopAnonymousFirst	-
+11§3#21	false	deliver no longer wipes the typed secret	-	KEEP-SHORT, test pending
+11§3#22	unchecked	-	-	time cap
+11§3#23	held	the answer is typed without checking the prompt still waits	app.TestSteamPromptAnswerGoesWhereThePromptWaits	-
+11§3#24	unchecked	-	-	time cap
+11§3#26	held	MarshalJSON serialises the secret	app.TestSteamSecretNeverPrints	-
+11§3#29	unchecked	-	-	time cap
+11§3#30	unchecked	-	-	time cap
+11§3#34	unchecked	-	-	time cap
+11§3#36	unchecked	-	-	time cap
+11§3#39	held	an exit-7 run that listed branches is not used	app.TestGameBranchesAfterSteamCMDUpdatedItself	-
+11§3#43	unchecked	-	-	time cap
+11§3#44	false	CheckDownloadDir accepts a folder that holds the data folder	app.TestRule11GameFolderMayNotHoldDataFolder	new test
+11§3#45	held	SteamCMDAccount ignores the saved account	app.TestSteamCMDAnonymousAndAccountPrecedence;gui.TestGuideAnonymousAccount	-
+11§3#46	held	ownership refusals no longer sign in	app.TestWorkshopAnonymousFirst	-
+11§3#48	held	-beta passed for public	app.TestDownloadGame	-
+11§3#52	false	downloadOutcome ignores res.success in its first switch	-	KEEP-SHORT, test pending
+11§4#2	unchecked	-	-	time cap
+11§4#4	unchecked	-	-	time cap
+11§4#5	unchecked	-	-	time cap
+11§5#A33	held	SubscribeGit drops the duplicate URL check (as 11§1#31)	app.TestSubscribeGit	-
+11§5#A34	held	subscribe.Update ignores Dirty (as 11§1#1)	app.TestSubscribeGitUpdate	-
+11§5#A35	held	fallback condition inverted (as 11§1#17)	app.TestSubscribeWorkshopFallback	-
+11§5#A36	held	removal always permanent (as 11§1#57)	app.TestSubscribeRemove	-
+11§5#A37	held	ld+json type renamed (as 11§1#2)	app.TestSubscribePage	-
+11§5#A38	unchecked	-	-	time cap
+11§5#A39	unchecked	-	-	time cap
+11§5#A40	unchecked	-	-	time cap
+11§5#A41	held	signed-out kind -> offline	app.TestSteamUnavailableKind;gui.TestWorkshopVoteGUI	-
+16§2.5#1	unchecked	-	-	time cap
+16§2.5#2	held	planmanage enables create with a name error	planmanage.mjs: "name validation and a double submission preserve the draft and create at most once"	-
+16§2.5#4	held	planhead marks a conflict also when the reset line shows	planhead.mjs: "the reset question has its own line, so the head does not mark it again"	-
+16§2.5#5	unchecked	-	-	time cap
+16§2.5#6	held	followCurrent never drops the opened plan	gui.TestOpenListFollowsOutsideSwitch	-
+16§2.5#8	held	enter no longer keeps my list	resetask.mjs: "save and launch ask; enter keeps my list, cancel answers nothing"	-
+16§2.5#9	held	the head drops the problems chip	planhead.mjs: "problems, then the tools as icons, then save and launch"	-
+16§2.5#10	held	save stays enabled with nothing unsaved	planhead.mjs: "nothing unsaved: save says no changes and is off; another current list: set current"	-
+16§2.5#13	unchecked	-	-	time cap
+16§2.5#14	unchecked	-	-	pending test not written (time cap)
+16§2.5#16	held	the post-sort steps open with nothing to fix	sortsteps.mjs: "nothing to fix opens nothing"	-
+16§2.5#19	held	editor launch ignores the window's busy reason	editorlaunch.mjs: "a busy window refuses launch before asking about unsaved changes"	-
+16§2.5#20	held	unsaved question also for a list not chosen yet	editorlaunch.mjs: "a list not chosen yet is asked about once, by the launch itself"	-
+16§2.5#20b	held	a plan launch keeps ui.gui.home.pack	gui.TestLaunchForgetsAppliedPack	-
+16§2.5#21	unchecked	-	-	time cap
+16§2.5#24	held	Disabled puts new Mods last	view.TestNewMods	-
+16§2.5#27	unchecked	-	-	time cap
+16§2.5#28	unchecked	-	-	time cap
+16§2.5#29	unchecked	-	-	time cap
+16§2.5#30	unchecked	-	-	time cap
+16§2.5#31	unchecked	-	-	pending test not written (time cap)
+16§2.5#33	held	StepAt no longer discounts moving rows ahead of the target	view.TestStepAt	-
+16§2.5#34b	unchecked	-	-	pending test not written (time cap)
+16§2.5#38	held	NewSince ignores the first finished scan	app.TestNewSinceSkipsGameOnlyScans;view.TestNewMods	-
+16§2.5#42	held	groupRows takes a Mod's last tag	editorfilter.mjs: "the Disabled tags view groups rows under their first tag; a closed group keeps the cursor on its header"	-
+16§2.5#43	held	sortDisabled zeroes the added time	view.TestRule1625W2DisabledNewFirstEveryOrder	-
+16§2.5#45	held	groupRows takes a Mod's last tag	editorfilter.mjs: "the Disabled tags view groups rows under their first tag; a closed group keeps the cursor on its header"	-
+16§2.5#46	unchecked	-	-	time cap
+16§2.5#47b	unchecked	-	-	pending test not written (time cap)
+16§2.5#51	held	LibraryMinDependents 4 -> 5	app.TestModCategories	-
+16§2.5#54	unchecked	-	-	pending test not written (time cap)
+16§2.5#56	false	Restore ignores anchors (and also: sorts todo by position descending)	-	KEEP-SHORT, test pending
+16§2.5#59	unchecked	-	-	time cap
+16§2.5#62	held	rules scope always all	rule16_25-guards.mjs: "rule16_25: rules fold closed by default, current list by default, heading counts the shown rules"	-
+16§2.5#64	unchecked	-	-	time cap
+16§2.5#68	unchecked	-	-	time cap
+16§2.5#70b	unchecked	-	-	pending test not written (time cap)
+16§2.5#73b	unchecked	-	-	pending test not written (time cap)
+16§2.5#75	unchecked	-	-	pending test not written (time cap)
+16§2.5#76	held	GRID overscan 320 -> 1e9 (min 124 -> 100 passes: the case reads GRID)	looks.mjs: "only the rows near the box are drawn"	-
+16§2.5#77b	unchecked	-	-	pending test not written (time cap)
+16§2.5#78	unchecked	-	-	pending test not written (time cap)
+16§2.5#81	unchecked	-	-	time cap
+16§2.5#83b	unchecked	-	-	pending test not written (time cap)
+16§2.5#84	unchecked	-	-	time cap
+16§2.5#86	held	applyGate runs without asking	looks.mjs: "a preview that fails asks nothing and writes nothing; an unkept tick still writes"	-
+16§2.5#87	held	STYLES_CONFIRMED_KEY = ui.gui.looks.confirmed	looks.mjs: "the two confirmations are remembered apart"	-
+16§2.5#88	unchecked	-	-	pending test not written (time cap)
+16§2.5#92	unchecked	-	-	time cap
+16§2.5#93	held	looks index built without the single-flight join	gui.TestLooksIndexIsBuiltOncePerPlanState	-
+16§2.6#1c	unchecked	-	-	pending test not written (time cap)
+16§2.6#4	unchecked	-	-	time cap
+16§2.6#10	false	buildpage skips pl.Measure(dir)	-	KEEP-SHORT, test pending
+16§2.6#11	unchecked	-	-	pending test not written (time cap)
+16§2.7#2	held	Crumbs for a pack folder without a row dropped	gui.TestPackWithoutRowHasItsTitle	-
+16§2.7#3	unchecked	-	-	pending test not written (time cap)
+16§2.7#4	unchecked	-	-	pending test not written (time cap)
+16§2.7#5	unchecked	-	-	time cap
+16§2.7#6b	unchecked	-	-	pending test not written (time cap)
+16§2.7#7	unchecked	-	-	time cap
+16§2.8#2	held	ProtonBadge returns empty	view.TestProtonBadge	-
+16§2.8#3	unchecked	-	-	pending test not written (time cap)
+16§2.8#4	held	GameRows puts detected games first	view.TestGameRows	-
+16§2.8#5	unchecked	-	-	pending test not written (time cap)
+16§2.8#6	unchecked	-	-	time cap
