@@ -2,56 +2,59 @@ package store
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"testing"
-
-	"github.com/ToumanLin/RimArcho/internal/speccheck"
 )
 
-// 04 §4 "Schema and upgrades" lists every step of store.upgrades by the schema it creates:
-// FirstReleaseSchema+1 … SchemaVersion, in order.
+// 04 §4 "Schema and upgrades": store.upgrades has one step per schema since the first
+// release, FirstReleaseSchema+1 … SchemaVersion, in order, and each step's comment in
+// store.go says "N → N+1: what it adds" so the step list lives next to the code.
 func TestSpecSchemaUpgrades(t *testing.T) {
 	t.Parallel()
-	sec, err := speccheck.Section("04", "4")
+	if len(upgrades) != SchemaVersion-FirstReleaseSchema {
+		t.Fatalf("store.upgrades has %d steps for schema %d..%d; add one step per SchemaVersion bump", len(upgrades), FirstReleaseSchema, SchemaVersion)
+	}
+	src, err := os.ReadFile("store.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var para speccheck.Line
-	for _, l := range sec {
-		if strings.HasPrefix(l.Text, "**Schema and upgrades**") {
-			para = l
-		}
-	}
-	if para.Text == "" {
-		t.Fatal("04 §4: no **Schema and upgrades** paragraph")
-	}
-	got, err := upgradeStepsDocumented(para.Text)
+	got, err := upgradeStepsCommented(string(src))
 	if err != nil {
-		t.Fatalf("%s: 04 §4: %v", para.Pos(), err)
-	}
-	if len(upgrades) != SchemaVersion-FirstReleaseSchema {
-		t.Fatalf("store.upgrades has %d steps for schema %d..%d", len(upgrades), FirstReleaseSchema, SchemaVersion)
+		t.Fatalf("store.go: %v", err)
 	}
 	for _, p := range upgradeStepProblems(got, FirstReleaseSchema, SchemaVersion) {
-		t.Errorf("%s: %s", para.Pos(), p)
+		t.Errorf("store.go: %s", p)
 	}
 }
 
-var upgradeListRe = regexp.MustCompile("appends one step to `store\\.upgrades` \\(([^()]*(?:\\([^()]*\\)[^()]*)*)\\)")
-var upgradeStepRe = regexp.MustCompile(`(?:^|; )(\d+): `)
+var upgradesBlockRe = regexp.MustCompile(`(?s)var upgrades = \[\]func[^{]*\{\n(.*?)\n\}`)
+var upgradeStepLineRe = regexp.MustCompile(`^\s*\w+,\s*// (\d+) → (\d+): \S`)
 
-// upgradeStepsDocumented reads the numbers of the step list "(30: …; 31: …)".
-func upgradeStepsDocumented(text string) ([]int, error) {
-	m := upgradeListRe.FindStringSubmatch(text)
+// upgradeStepsCommented reads the schema each line of the upgrades literal creates from its
+// "// N → N+1: what" comment; a line without such a comment is an error.
+func upgradeStepsCommented(src string) ([]int, error) {
+	m := upgradesBlockRe.FindStringSubmatch(src)
 	if m == nil {
-		return nil, fmt.Errorf("no step list after \"appends one step to `store.upgrades`\"")
+		return nil, fmt.Errorf("no `var upgrades = []func…{` literal")
 	}
 	var out []int
-	for _, s := range upgradeStepRe.FindAllStringSubmatch(m[1], -1) {
-		n, _ := strconv.Atoi(s[1])
-		out = append(out, n)
+	for _, line := range strings.Split(m[1], "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		s := upgradeStepLineRe.FindStringSubmatch(line)
+		if s == nil {
+			return nil, fmt.Errorf("upgrade step %q has no \"// N → N+1: what it adds\" comment", strings.TrimSpace(line))
+		}
+		from, _ := strconv.Atoi(s[1])
+		to, _ := strconv.Atoi(s[2])
+		if to != from+1 {
+			return nil, fmt.Errorf("upgrade step %q: %d → %d is not one version", strings.TrimSpace(line), from, to)
+		}
+		out = append(out, to)
 	}
 	return out, nil
 }
@@ -64,16 +67,16 @@ func upgradeStepProblems(got []int, first, last int) []string {
 	}
 	for i, n := range got {
 		if !want[n] {
-			out = append(out, fmt.Sprintf("04 §4: step %d is documented, but store.upgrades creates schema %d..%d", n, first+1, last))
+			out = append(out, fmt.Sprintf("step to %d is commented, but store.upgrades creates schema %d..%d", n, first+1, last))
 		}
 		if i > 0 && n <= got[i-1] {
-			out = append(out, fmt.Sprintf("04 §4: step %d is listed after %d; keep the steps in order", n, got[i-1]))
+			out = append(out, fmt.Sprintf("step to %d is listed after %d; keep the steps in order", n, got[i-1]))
 		}
 		delete(want, n)
 	}
 	for v := first + 1; v <= last; v++ {
 		if want[v] {
-			out = append(out, fmt.Sprintf("04 §4: step %d (store.upgrades[%d]) is not documented in the step list; add what it changes and the section that owns it", v, v-first-1))
+			out = append(out, fmt.Sprintf("step to %d (store.upgrades[%d]) has no \"%d → %d: what it adds\" comment", v, v-first-1, v-1, v))
 		}
 	}
 	return out
@@ -81,14 +84,21 @@ func upgradeStepProblems(got []int, first, last int) []string {
 
 func TestSpecSchemaUpgradesDetection(t *testing.T) {
 	t.Parallel()
-	got, err := upgradeStepsDocumented("A change appends one step to `store.upgrades` (30: a, 05 §5.3; 31: b (x); 33: c). More.")
+	src := "var upgrades = []func(tx *sql.Tx) error{\n\ta, // 29 → 30: x\n\tb, // 30 → 31: y, 05 §1\n\n\tc, // 32 → 33: z\n}\n"
+	got, err := upgradeStepsCommented(src)
 	if err != nil || fmt.Sprint(got) != "[30 31 33]" {
 		t.Fatalf("%v %v", got, err)
 	}
-	if p := upgradeStepProblems(got, 29, 33); len(p) != 1 || !strings.Contains(p[0], "step 32") {
+	if p := upgradeStepProblems(got, 29, 33); len(p) != 1 || !strings.Contains(p[0], "to 32") {
 		t.Errorf("%v", p)
 	}
 	if p := upgradeStepProblems([]int{30, 32, 31, 34}, 29, 32); len(p) != 2 {
 		t.Errorf("%v", p)
+	}
+	if _, err := upgradeStepsCommented("var upgrades = []func() error{\n\ta, // 29 → 30\n}\n"); err == nil {
+		t.Error("a step without what it adds passed")
+	}
+	if _, err := upgradeStepsCommented("var upgrades = []func() error{\n\ta, // 29 → 31: x\n}\n"); err == nil {
+		t.Error("a step over two versions passed")
 	}
 }
