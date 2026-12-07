@@ -16,7 +16,7 @@ import (
 func init() {
 	register(&Command{Name: "import rimstack", Summary: "import RimStack's notes, tags, ignored warnings (as a tag), Loaders/Last categories (as top/bottom rules) and load-order rules; repeatable", MaxArgs: 0, Run: importRimStackCmd,
 		Flags: []Flag{{Name: "dir", Value: "<folder>", Help: `RimStack's data folder (default: %LOCALAPPDATA%\RimStack, ~/.local/share/RimStack); only read`},
-			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "all"}}})
+			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "all", Help: "list every imported item, not only the first 6 of each kind"}}})
 }
 
 // rimStackDir is the folder given, or the first place RimStack keeps its data that holds
