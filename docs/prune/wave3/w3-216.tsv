@@ -1,0 +1,27 @@
+id	verdict	mutation	failing_test	fix
+16§2.16#27	false	tasks.go Submit starts a second runner (start := true); batchSteam skips the per-item check	none	new test: gui.TestRule16216SteamQueueOneTaskAndCheckFirst
+16§2.16#19	false	screens.js Can it run bulk subscribe drops batch:true	none	new test: gui.TestRule16216S216FrontendGuards; gui/testdata/rule16_216s216-guards.mjs: "rule16_216: Can it run's bulk subscribe asks Steam or SteamCMD and passes batch:true"; gui/testdata/rule16_218-guards.mjs: "rule16_217: missing Mods: subscribe all asks Steam or SteamCMD, then one task" (exchange.js getAll without batch:true is caught by rule16_218-guards.mjs; saves.js fix path still unguarded)
+16§2.16#33	false	SetWorkshopProgress Frac without max (also: 99% cap off, transient failure counted done, unknown size weight 1)	none	new test: view.TestRule16216SubscribeAllProgress (byte-weight mutation was already caught by view.TestSubscriptionProgressUsesByteWeights)
+16§2.16#66	false	oplog.Failure drops Partial; a bad step does not mark its action; oplog.js shows the toggle with no failure	none	new test: view.TestRule16216OperationsProblemsCount; gui.TestRule16216S216FrontendGuards; gui/testdata/rule16_216s216-guards.mjs: "rule16_216: What RimArcho did shows the problems toggle only when something went wrong"
+16§2.16#22	held	credit.go permanent subscribe failure saved as pending (retried)	app.TestCreditReplacementResumeAndFailures	
+16§2.16#17	held	UpdateCheckResult returns the state ("check complete") instead of "everything is up to date"	view.TestCheckResultsShowUpdates	
+16§2.16#1	false	view/tasks.go taskResult uses t.Result instead of Render (also Obj, itemWhy)	none	new test: view.TestRule16216TaskRowFollowsLanguage (a mutation inside view.Render was already caught by view.TestTaskTextFollowsLanguage)
+16§2.16#50	held	tasks.js toggle always goes to X.from or plan, never back	tasks.mjs: "ctrl+j on a Tasks page opened another way goes back, not to an old page"	
+16§2.16#8	held	checkInterval writes 24h0m0s instead of daily	view.TestAutomaticSettingsOnlyControlsAndHumanIntervals	
+16§2.16#29	false	batchSteam/batchFiles ignore Stopped during the checks, between folders and between Steam batches	none	new test: gui.TestRule16216BatchStopsBetweenFoldersChecksAndSteamBatches
+16§2.16.1#S05	false	worker_windows.go reply wait 100 ms per ID instead of 500 ms	none	new test: steamworks.TestRule162161WorkerReplyWait (settleTime 1500->500 ms was already caught by steamworks.TestSettleRunsCallbacks; the reply wait is read from the source (needs the Steam client))
+16§2.16.1#S08	false	DownloadStall 2->3 min, DownloadLimit 6->1 h, sample 500 ms->1 s, stop tick 100 ms->2 s (each)	none	new test: steamworks.TestRule162161DownloadWatchTimings; gui.TestRule162161WatchStopIsPrompt (the 100 ms stop check is app/workshopwatch.go watchWorkshop)
+16§2.16.1#M06	false	subscriptionIdle 5->1 min	none	new test: gui.TestRule162161SubscriptionReaderIdleFiveMinutes
+16§2.16.1#P01	false	beatStale 15 s->5 min; beatEvery 2->5 s	none	new test: app.TestRule162161PackBuildHeartbeat (beatEvery is read from the source (a ticker in the build process))
+16§2.16.1#A17	held	pingTries 3->4	app.TestUsagePingSchedule	
+16§2.16.1#A01	held	AutomaticLoop first timer 20 s->10 s	app.TestAutomaticLoopStartupIntervalAndCancellation	
+16§2.16.1#A11	false	ForeignAnalysisRetention 30->60 days	none	new test: store.TestRule162161ForeignSlotsExpireAfter30Days
+16§2.16.1#V01	held	gametest sampling ticker 500 ms->3 s	gametest.TestRunSaveAndTicks	
+16§2.16.1#A16	false	ownWrite does not record the new folder print after RimArcho writes its own links (also: changedFolders keeps own links)	none	new test: app.TestRule162161OwnLinksAreNoFolderChange (CONFLICT: the GUI 20 s ticker (surface/gui/api.go watchDownloads) runs at rest too; it only rescans while items are pending)
+16§2.16.1#M08	false	idleLow 2->10 min (the guards shorten both waits)	none	new test: gui.TestRule162161MemoryTargetWaits
+16§2.13#9	false	textures.js scope select stays enabled while counting; the button keeps "count the textures"	none	new test: gui.TestRule16213S216FrontendGuards; gui/testdata/rule16_213s216-guards.mjs: "rule16_213: while counting both choices wait and the button stops; stopping brings the last count back"
+16§2.13#14	held	textures.js redraws on every poll (if (changed) dropped)	gui/testdata/textures.mjs: "450 rows arrive in batches and unchanged polls create no DOM"	
+16§2.13#13	held	textures fingerprint drops size and mtime	textures.TestFingerprintTracksUnscannedTextureChanges	
+16§2.13#7	false	textures.js hides convert until a count	none	new test: gui.TestRule16213S216FrontendGuards; gui/testdata/rule16_213s216-guards.mjs: "rule16_213: before a count the foot says count first, with count the textures and convert" (CONFLICT: the note reads "Count first to see what converting saves.", not "not counted yet: …")
+16§2.13#6	held	textures.js open() also starts a count	gui/testdata/textures.mjs: "opening reads no texture; changing a choice does not count again"	
+16§2.13#10	false	textures.js scope change starts a count (the scale clause was already caught)	none	new test: gui.TestRule16213S216FrontendGuards; gui/testdata/rule16_213s216-guards.mjs: "rule16_213: changing the scope does not count again; the last figures stay, marked"
