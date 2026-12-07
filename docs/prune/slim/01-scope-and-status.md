@@ -46,6 +46,5 @@ Each feature's own specification governs its details; `CHANGELOG.md` lists relea
 
 ### 4.3 Limits of implemented features
 
-- Mod settings: lists, dictionaries and nested values are read only (16 §2.9).
 - 1.6 memory estimates on discrete GPUs are inferred from a VM calibration; a real-hardware run only if false warnings are reported (16 §2.17).
 - Minimized-window WebView2 memory lowering calls the WebView2 API directly (17 §7.3); recheck it when upgrading Wails.
