@@ -1,0 +1,13 @@
+id	verdict	mutation	failing_test	fix
+17§2#14	false	ChildCommandContext drops c.Env = ChildEnv(home)	-	app.TestRule17W3ChildSpawnsSetChildEnv
+17§2.1#9	false	runSteamCMD/startSteamCMD skip steamCMDLaunchPath; uninstall UnSteamCMD drops removeSteamCMDAliases	-	app.TestRule17W3EverySteamCMDStartUsesLaunchPath
+17§5.1#21	held	wait loop breaks with others running (len(others) >= 0)	app.TestSelfUpdateInstallWaitsForOthersThenSwaps	-
+17§5.1#14	false	CheckSelfUpdate drops the dev-build refusal	-	app.TestRule17W3DevBuildNeitherChecksNorInstalls
+17§3#17	false	MonitorDir default under Home instead of LocalDir	-	app.TestRule17W3ManagedRootSuppliesDefaults
+17§6#15	held	opRemove drops n.IsAttr()	analyze.TestSimulationAndReasons	guard += analyze.TestWorkerOperations (opAdd attribute check was unguarded by the listed test)
+17§4#29	held	devUpgradeCheck v >= 0	cli.TestDevUpgradeCheck	-
+17§2.2#11	held	LocalProxyPorts 10809 -> 1080	netcfg.TestRule17FallbackLimitsAndLists	-
+17§2.2#3	held	ProxyFor proxies loopback	netcfg.TestProxyChoice	-
+17§3#22	false	BackupSuffix .rimarcho.bak -> .archo.bak	-	loadout.TestRule17W3ModsConfigBackupName
+17§1#1	held	go.mod go 1.27.2 -> 1.27.1	archlint.TestArchGoMod	-
+17§5.1#13	held	prerelease per_page=30 -> 10	selfupdate.TestLatestPrerelease	-
