@@ -1,0 +1,81 @@
+id	verdict	mutation	failing_test	fix
+09§1#1	held	checkNoGame never refuses	app.TestOneGameAtATime	-
+09§1#2	held	CLI enable also saves to the game	app.TestLaunchWritesTheList	-
+09§1#3	held	write record WriterEnv empty	app.TestV8SharedUserData	-
+09§1#5	false	launch record UserDataRoot empty	app.TestRule09LaunchRecordSnapshot	new TestRule09LaunchRecordSnapshot
+09§1#6	held	pack launch record method pack:<name> -> direct	app.TestLaunchRecordCarriesPlan	-
+09§2#4	false	writeBlocker never reports a conflict	app.TestV8SharedUserData;app.TestV7ConflictOnEditedWriter	guard += existing app.TestV8SharedUserData;app.TestV7ConflictOnEditedWriter
+09§2#5	false	link plan sorts additions before removals	TestRule09LinkPlanRemovesBeforeCreating	new TestRule09LinkPlanRemovesBeforeCreating
+09§2#6	held	settings not carried after the write	app.TestSettingsFollowDeployedCopy	-
+09§2#8	held	launch Unchanged always false	app.TestLaunchWritesTheList	-
+09§2#9	held	launch copy LaunchCopyOn flipped	app.TestLaunchCopyOffAndEmpty	-
+09§2#11	held	-applaunch 294100 -> 294101	app.TestLaunchPlans	-
+09§2#15	held	no direct fallback when Steam not running	app.TestSteamLaunchFallsBackWithoutSteam	-
+09§2#18	held	Steam copy without RimWorld.exe not detected / inSteamLibrary dropped	app.TestSteamLaunchWithoutSteamsExecutable;app.TestSteamLaunchOutsideSteamLibraryUnchanged	-
+09§2#19	held	direct start never links Workshop Mods	app.TestDirectLaunchWithoutSteam	-
+09§2#24	held	Proton direct method not refused; both launch data checks dropped	app.TestLinuxLaunch	-
+09§2#25	held	writeGameOnce dry run writes	app.TestLaunchWritesTheList	-
+09§2#26	false	log findings not excluded; stale checks: line dropped	app.TestRule09LaunchChecksSkipLogProblems;app.TestRule09LaunchPreviewSaysStaleAnalysis	new TestRule09LaunchChecksSkipLogProblems, TestRule09LaunchPreviewSaysStaleAnalysis (why: line held by cmds.TestLaunchChecksGrouped)
+09§2#28	false	launch ask ignores a refusal	-	KEEP-SHORT slim 09 §2 (refusal-first clause); missing-deps ask held by view.TestLaunchAsksWhenRequiredModsAreMissing (added)
+09§2#30	held	save while running does not report the running game	app.TestOneGameAtATime	-
+09§2#31	held	NewLog hint never set	app.TestNewLogHint	-
+09§2#32	held	unsaved edits block launch	app.TestLaunchPlans	-
+09§2#33	held	a gone list Mod refuses the write	app.TestGoneListModIsAWarning	-
+09§2#34	held	ignores never hide a write warning; fix: line dropped	app.TestSaveMovesOtherVersion	-
+09§3#1	false	foreign incoming link does not refuse a target move/removal	app.TestIncomingTrashAndForeignRefusal	guard += existing app.TestIncomingTrashAndForeignRefusal
+09§3#2	held	finish stops at the first missing target	app.TestFinishReattachesPastAMissingTarget	-
+09§3#3	held	partial deletion reconnects links	app.TestPartialDeletionKeepsLinksRemoved	-
+09§3#4	held	failed step not rolled back; dead creation never closable	app.TestFailedLinkStepRollsBack;app.TestLinkRecoveryClosesCreationWithGoneTarget	-
+09§3#6	false	local source Mods/ roots not inspected	TestRule09LinkCheckReadsLocalSourceMods	new TestRule09LinkCheckReadsLocalSourceMods
+09§3#7	held	link-recovery never refuses; a broken link refuses the write	app.TestBrokenLinksStayWhileTheGameRunsOrALinkWaitsForRecovery;app.TestLinkHealthLaunchAndTestRunPreflight	guard += app.TestBrokenLinksStayWhileTheGameRunsOrALinkWaitsForRecovery (recovery clause)
+09§3#9	held	unproven links deleted not moved; -2 suffix; no op-log row	app.TestLaunchTakesBrokenLinksOut	-
+09§3#10	false	broken links taken out while the game runs	TestRule09SaveWhileRunningWarnsAboutBrokenLinks	new TestRule09SaveWhileRunningWarnsAboutBrokenLinks
+09§3#11	held	live known-instance target no ownership; unproven links planned for removal	app.TestStaleIDLinkKnownLiveTarget;app.TestLinkHealthClassificationFreshAndRepair	-
+09§3#12	held	copy offered without same-files check; recycle without digest match	app.TestCopiedGameChangedCopyKept	-
+09§3#14	held	verifyRepairLink skips the reread and removal ignores the pinned snapshot	app.TestLinkHealthRepairRaceAndRunning	-
+09§3#17	false	link plan sorts additions before removals	TestRule09LinkPlanRemovesBeforeCreating	new TestRule09LinkPlanRemovesBeforeCreating
+09§3#18	false	EnsureModsDir creates the game folder too	TestRule09ModsFolderOnlyInsideExistingGame	new TestRule09ModsFolderOnlyInsideExistingGame
+09§3#20	held	save while running drops Workshop links	app.TestSaveWhileRunningKeepsWorkshopLinks	-
+09§3#21	held	settings overwrite an existing file; first not newest	app.TestCarryModSettings	-
+09§3#24	held	installation switch does not fill links	app.TestEnvUseLinksLocalAndMonitorBeforeImport	-
+09§3#26	held	duplicate-installed not refused; same-package swap not forced	app.TestLinkDeploymentSamePackage	-
+09§3#28	false	another tool's link counted movable	-	KEEP-SHORT slim 09 §3 (never move links); rest held by app.TestSaveMovesOtherVersion
+09§3#29	held	failed junction ignored (no refusal)	app.TestPinNoJunctions	-
+09§3#31	held	scan keeps the link path, not its real target	view.TestOwnLinkStillAlias;app.TestA11Junction	-
+09§3#33	false	other tools' links in Mods/ removed by a save	TestRule09WriteLeavesOtherToolsLinks	new TestRule09WriteLeavesOtherToolsLinks
+09§3#34	held	duplicates need 3 copies	app.TestPlayerDuplicatesReported	-
+09§4#1	held	-savedatafolder / launch records do not identify the environment	app.TestRunningSiblingAttribution	-
+09§4#4	held	Wine Z: not mapped; wine loaders not recognised; unreadable cmdline dropped (linux test binary run in WSL)	app.TestWinePath;app.TestLinuxGameProcesses	guard += app.TestLinuxGameProcesses (loader and unreadable-args clauses)
+09§4#7	held	(last saved) mark dropped	app.TestRunningGameNamesThePlan	-
+09§4#10	held	unknown owner installation not quoted	app.TestRunningGameDescribeQuotesFolders	-
+09§5#1	false	target changes skip the incoming-link plan	app.TestIncomingTrashAndForeignRefusal	guard += existing app.TestIncomingTrashAndForeignRefusal
+09§5#2	held	About.xml.disabled-only folder not unloadable	app.TestAboutDisabled	-
+09§5#3	held	pinned copy not recognised; residue as hidden	app.TestHiddenPinned;app.TestHiddenResidueTrash	-
+09§5#4	held	upstream update keeps info; upstream change never detected	app.TestHiddenPinned	-
+09§5#5	false	residue finding has no trash action; hidden finding has no unhide action	-	KEEP-SHORT slim 09 §5
+09§5#6	held	unhide does not refuse an existing About.xml	app.TestHiddenAlone	-
+09§5#7	false	source-root containment check dropped	-	KEEP-SHORT slim 09 §5 (containment); allow-list and link clauses held by app.TestManagedOwnershipKeepsFileOpBoundaries (added)
+09§8#J1	false	-savedatafolder misspelled	app.TestEnvModelSaves	guard += app.TestEnvModelSaves (named guards passed)
+09§8#J2	held	direct start never links Workshop Mods	app.TestDirectLaunchWithoutSteam	-
+09§8#J21	held	Steam copy without RimWorld.exe not detected	app.TestSteamLaunchWithoutSteamsExecutable	-
+09§8#J17	held	-applaunch id changed; Proton direct not refused	app.TestLinuxLaunch	-
+09§8#J3	held	dry run writes	app.TestLinkDeployment	-
+09§8#J4	n/a	first refusal of a real _Archo_ folder skipped	-	-
+09§8#J18	held	copy offered without same-files check	app.TestCopiedGameChangedCopyKept	-
+09§8#J5	held	duplicate-installed not refused; swap not forced	app.TestLinkDeploymentSamePackage	-
+09§8#J6	held	checkNoGame never refuses	app.TestOneGameAtATime	-
+09§8#J7	held	unsaved edits block launch	app.TestLaunchPlans	-
+09§8#J9	held	write record WriterEnv empty	app.TestV8SharedUserData	-
+09§8#J10	false	writeBlocker never reports a conflict	app.TestV8SharedUserData	guard += existing app.TestV8SharedUserData
+09§8#J11	held	Unchanged always false; fingerprint empty	app.TestLaunchRecordCarriesPlan	-
+09§8#J13	held	NewLog hint never set	app.TestNewLogHint	-
+09§8#J15	held	why: line dropped	cmds.TestLaunchChecksGrouped	-
+09§8#J19	held	Core missing does not ask	view.TestListWithoutCore	-
+09§8#J20	held	security finding does not ask	view.TestSecurityLaunchAsk	-
+09§8#J16	held	settings overwrite / not carried	app.TestSettingsFollowDeployedCopy	-
+09§8#J14	held	quoted value not unquoted; pack not inferred	app.TestSaveDataArg;app.TestWhatRuns	-
+09§8#H1	held	pinned copy not recognised	app.TestHiddenPinned	-
+09§8#H2	held	upstream update keeps info	app.TestHiddenPinned	-
+09§8#H3	held	residue classified as hidden	app.TestHiddenResidueTrash	-
+09§8#H4	held	unhide does not rename	app.TestHiddenAlone	-
+09§8#H5	held	unhide does not refuse an existing About.xml	app.TestHiddenAlone	-
