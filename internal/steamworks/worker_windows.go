@@ -243,7 +243,8 @@ func load(path string) (*flat, error) {
 }
 
 // initAPI: SteamAPI_InitFlat (SDK 1.58 and later, 0 = OK, the reason in a buffer), else
-// the older SteamAPI_Init (true = OK).
+// the older SteamAPI_Init (true = OK). The DLL of game build 1.7.4982 has only
+// SteamAPI_Init, SteamUGC_v016 and SteamUtils_v010 (11 §2).
 func initAPI(dll *syscall.DLL) error {
 	const hint = "is Steam running and signed in?"
 	if p, err := dll.FindProc("SteamAPI_InitFlat"); err == nil {

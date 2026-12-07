@@ -620,7 +620,10 @@ func (a *App) FetchGame(spec DownloadSpec, progress func(DownloadProgress)) (str
 // downloadOutcome is a finished game download's failure, nil when it succeeded, and what it
 // says of the account: a download that signed in records it signed in, a refusal "login
 // required" (11 §3). w is what the prompt watch saw in SteamCMD's own window (console), open
-// how long it ran; ended: why the guard ended a hidden run.
+// how long it ran; ended: why the guard ended a hidden run. SteamCMD's lines: progress
+// `Update state (0x..) downloading|verifying update, progress: P (done / total)`, success
+// `Success! App '294100' fully installed.`, which wins over earlier errors because SteamCMD
+// reconnects by itself after `disconnected from steam with result 3` (11 §3).
 func (a *App) downloadOutcome(exe, account string, console, hidden bool, res *steamResult, werr error, w steamWatch, open time.Duration, ended steamGuardEnd) error {
 	switch {
 	case res.success:

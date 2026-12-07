@@ -20,7 +20,7 @@ func TestRule10PackFolderAndLinkNames(t *testing.T) {
 		{"Mods/My Mod (1)", "My_Mod_1_-2"},
 		{"Mods/my mod [1]", "my_mod_1_-3"},
 		{"Mods/a.b-c_d", "a.b-c_d"},
-		{"Mods/整合", "_"},
+		{"Mods/Ü", "_"},
 	} {
 		if got := packFolder(&store.Mod{Rel: c.rel, PackageID: "x.y"}, used); got != c.want {
 			t.Errorf("packFolder(%q) = %q, want %q", c.rel, got, c.want)
