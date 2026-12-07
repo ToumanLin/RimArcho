@@ -1,6 +1,11 @@
 package modsec
 
-import "testing"
+import (
+	"context"
+	"path/filepath"
+	"strings"
+	"testing"
+)
 
 // rule05Rate rates one loaded DLL (Assemblies/Mod.dll) whose methods reach the given roots
 // and whose letters' buttons reach the given letter roots.
@@ -174,6 +179,45 @@ func TestRule05OutsideAssembliesAndLibraries(t *testing.T) {
 		if knownLibrary(sha) != name || len(sha) != 64 {
 			t.Errorf("libraries.json entry %q %q is not by SHA-256", sha, name)
 		}
+	}
+}
+
+// 05 §5.7 "What is read": a DLL over 64 MB is not read and leaves the scan not fully read;
+// text XML over 8 MB per file, or past 128 MB per Mod, is not read either.
+func TestRule05ScanSizeLimits(t *testing.T) {
+	if MaxDLL != 64<<20 {
+		t.Fatalf("MaxDLL is %d, want 64 MB", MaxDLL)
+	}
+	big := make([]byte, MaxDLL+1)
+	big[0], big[1] = 'M', 'Z'
+	if r := scan(t, map[string][]byte{"Assemblies/Big.dll": big}); r.Level != Unknown || len(r.Incomplete) == 0 {
+		t.Errorf("a DLL over 64 MB: level %q incomplete %v", r.Level, r.Incomplete)
+	}
+	if r := scan(t, map[string][]byte{"Assemblies/Small.dll": big[:MaxDLL]}); len(r.Incomplete) == 0 || strings.Contains(strings.Join(r.Incomplete, " "), "64 MB") {
+		t.Errorf("a 64 MB file is read (and found not .NET): %v", r.Incomplete)
+	}
+	// the text limits, through the size a listing reports (no 128 MB written)
+	dir := modDir(t, map[string][]byte{"Languages/English/Keyed/A.xml": []byte("<LanguageData/>")})
+	p := filepath.Join(dir, "Languages", "English", "Keyed", "A.xml")
+	text := func(before, size int64) []string {
+		s := newModScan(context.Background(), "", nil)
+		s.xml = before
+		if _, err := s.content(p, "Languages/English/Keyed/A.xml", size); err != nil {
+			t.Fatal(err)
+		}
+		return s.r.Incomplete
+	}
+	if inc := text(0, 8<<20); len(inc) != 0 {
+		t.Errorf("an 8 MB text file was not read: %v", inc)
+	}
+	if inc := text(0, 8<<20+1); len(inc) == 0 {
+		t.Error("a text file over 8 MB was read")
+	}
+	if inc := text(128<<20-100, 100); len(inc) != 0 {
+		t.Errorf("128 MB of text was not read: %v", inc)
+	}
+	if inc := text(128<<20-100, 101); len(inc) == 0 {
+		t.Error("text past 128 MB per Mod was read")
 	}
 }
 
