@@ -48,6 +48,15 @@ Invoke-Step "staticcheck" { go run "honnef.co/go/tools/cmd/$staticcheck" @pkgs }
 if (-not $Quick) {
     Invoke-Step "go test" { go test -count=1 -timeout 20m @pkgs }
     Invoke-Step "node --test" { node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs" }
+    # Archo Monitor's C# tests (19 §7). go test skips them without dotnet or its cached
+    # packages; here a missing dotnet fails the run instead of skipping it.
+    Invoke-Step "monitor/test (dotnet)" {
+        if (-not (Get-Command dotnet -ErrorAction SilentlyContinue)) {
+            Write-Host "no dotnet on PATH: install the .NET 10 SDK (monitor/build.ps1)"; $global:LASTEXITCODE = 1; return
+        }
+        Push-Location monitor/test
+        try { dotnet run -c Release -p:GameVersion=1.7 } finally { Pop-Location }
+    }
 }
 
 # Linux: cross-vet always; vet, staticcheck and tests in WSL unless skipped.

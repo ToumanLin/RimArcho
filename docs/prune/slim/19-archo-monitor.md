@@ -2,7 +2,7 @@
 
 > Status: implemented; a few checks need real 1.6 and 1.7 games (§8; 06 §9 L14, L16).
 
-The rest lives in `monitor/src`, `monitor/test` (run with `dotnet run -c Release -p:GameVersion=1.7`), `internal/app/monitor*.go` and their tests.
+The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameVersion=1.7`; go test runs it when dotnet is present, preflight always), `internal/app/monitor*.go` and their tests.
 
 ## 1. Purpose
 
@@ -27,14 +27,12 @@ The rest lives in `monitor/src`, `monitor/test` (run with `dotnet run -c Release
 
 ## 3. Overhead
 
-- File writes: 64 KiB buffer; the first occurrence of an ERROR flushes at once; a timer writes the rest at most once a second; flush on quitting and ProcessExit.
+- A timer writes buffered lines and counts at most once a second; the file is flushed on quitting and ProcessExit.
 - No polling or per-frame work; no stacks, reflection or file writes on the per-error hot path.
 
 ## 4. Files and format
 
 - `ArchoMonitor.log` lives under the save-data root (follows `-savedatafolder`; packs use `<pack>/userdata/`), else `-savedatafolder`, else `persistentDataPath`.
-- UTF-8 without BOM, one JSON object per line ending in `\n`.
-- At 32 MiB write `kind:"full"` and stop new entries; phase changes and exit still write counts and boundaries.
 - An ERROR or WARNING without its own stack gets the stack of the code calling `Verse.Log`, minus Monitor and logging frames.
 - Session line: INFO, `[Archo Monitor] session <id>`, kind session, context session, version, game, dataRoot, playerLog; Player.log gets `[Archo Monitor] <version> session <id>: <path>`.
 - Phase messages also go to Player.log through `Log.Message`, regardless of the info setting.
@@ -49,17 +47,15 @@ The rest lives in `monitor/src`, `monitor/test` (run with `dotnet run -c Release
 ## 6. Installation and updates
 
 - The release ZIP carries `monitor/ArchoMonitor/` with About, LoadFolders and the 1.5 / 1.6 / 1.7 assemblies (17 §5).
-- Bundle search after `RIMARCHO_MONITOR`: `monitor/ArchoMonitor/` beside the executable, then, for dev builds, `monitor/out/ArchoMonitor/` searched upward from the executable and working directories.
 - `monitor/VERSION` is Monitor's version, independent of the launcher's: bump it when Monitor's behaviour or format changes.
-- A failed Monitor check does not fail `archo scan`; it shows as `monitor: error: …`.
-- An anonymous fetch never signs in with the player's account (that would end their Steam session, 11 §3); a game that starts during the download defers the install.
-- Changes that touch only a Monitor's `Corpus/` are not listed under Updates › Changes.
+- An anonymous fetch never signs in with the player's account (that would end their Steam session, 11 §3).
+- A pending SteamCMD update of a Monitor subscription still shows under Updates.
 - FAT, FAT32 and exFAT are recognised by the filesystem name from `GetVolumeInformationW`.
 
 ## 7. Building and testing
 
 - Never commit game assemblies: reference `Krafs.Rimworld.Ref` or `RimWorldDir`; `Lib.Harmony` with `ExcludeAssets=runtime`.
-- In-game behaviour needs game tests; `monitor/test` covers the rest and is not run by CI or preflight.
+- In-game behaviour needs game tests; `monitor/test` covers the rest.
 - Manual round on 1.6 and 1.7 with a test plan: build with `-RimWorldDir` and `RIMARCHO_MONITOR`, install; a test Mod with a missing `label` and a `costList` cross-reference; launch (link right after Harmony); session line and Player.log marker; both errors with the right `inferredType`, files and refs; Can it run shows them; exit line and rotation; a pack's log in `<pack>/userdata/`; load-time overhead within a few seconds; the info-message toggle.
 
 ## 8. Acceptance
@@ -71,7 +67,7 @@ The rest lives in `monitor/src`, `monitor/test` (run with `dotnet run -c Release
 
 - It opens only from "Errors by Mod…" in Monitor's settings or the dev-mode debug action, never by itself; it does not pause the game and can be moved and resized.
 - Closed, nothing runs; open, it copies the entries at most once a second.
-- The game writes "Reached max messages limit…" once after 10,000 engine-log messages and then stops writing Player.log; a later stop moves the mark.
+- The game writes "Reached max messages limit…" once after 10,000 engine-log messages and then stops writing Player.log.
 - Looks: one small font, white or grey text, three muted bar tones, amber only for what came after the stop, no coloured stripes or tag backgrounds.
 - Heading: title, error and Mod counts, a thin rule; amber "Game stopped logging at HH:mm: +N since"; a grey note when the file is full or the table was cleared.
 - One row per Mod, largest first and open: a bar by kind, `×total`, amber `+N`; hover lists the kinds; click toggles. An open row lists up to 40 entries, then "+N more", with Copy, "Loading" and "Also:".
