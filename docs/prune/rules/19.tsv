@@ -1,5 +1,5 @@
 id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
-19§0#1	19-archo-monitor.md	0	plan	Status: implemented; a few checks need real 1.6 and 1.7 games (§8; 06 §9 L14, L16).	none	-	KEEP-SHORT	slim 19 §0	
+19§0#1	19-archo-monitor.md	0	plan	Status: implemented; a few checks need real 1.6 and 1.7 games (§8; 06 §9 L14, L16).	none	-	KEEP-SHORT	slim 19 status line	
 19§0#2	19-archo-monitor.md	0	desc	Intro: what each section covers; reading is 06 §7, plans 07 §1.5.	none	-	DESC		table of contents
 19§1#1	19-archo-monitor.md	1	desc	Monitor records in game what Player.log cannot say (loading file/Def, owner of an assembly or patch, errors after the log limit) as JSON lines in a companion log.	none	-	DESC		purpose; the rules are in §2-§4
 19§1#2	19-archo-monitor.md	1	normative	Monitor's packageId is toumanlin.archomonitor; RimArcho treats only that packageId as Monitor.	app.TestMonitorInstallAndDefault;app.TestMonitorWorkshopSelection	read	DELETE		

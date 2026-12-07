@@ -1,5 +1,5 @@
 id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
-14§0#1	14-mcp.md	0	plan	Status: every §2 tool is implemented in two groups; list_unplayed is not implemented (12 §3).	none	-	KEEP-SHORT	slim 14 §0	plan
+14§0#1	14-mcp.md	0	plan	Status: every §2 tool is implemented in two groups; list_unplayed is not implemented (12 §3).	none	-	KEEP-SHORT	slim 14 status line	plan
 14§0#2	14-mcp.md	0	normative	Each tool runs a CLI command and returns its text unchanged, so agents and players get the same facts; Archo uses the same tools.	mcp.TestCLIParity	read	DELETE		
 14§1#1	14-mcp.md	1	normative	Only stdio is supported; no network port is opened.	none	-	KEEP-SHORT	slim 14 §1	unguarded: test pending
 14§1#2	14-mcp.md	1	normative	stdout carries only protocol messages: no package archo mcp links prints to stdout or hands stdio to a child.	archlint.TestArchMCPStdout;archlint.TestArchMCPStdoutDetection	read	DELETE		
