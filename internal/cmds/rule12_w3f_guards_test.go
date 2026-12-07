@@ -1,0 +1,28 @@
+package cmds_test
+
+import (
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// TestRule12W3FAModsNamesListOnlyAfter: saves show --mods lists the save's Mods in load
+// order, then names the list's Mods the save lacks, marked "only in the list" (12 §4.3).
+func TestRule12W3FAModsNamesListOnlyAfter(t *testing.T) {
+	t.Parallel()
+	e := savesFixture(t)
+	e.WriteSave("Short.rws", testkit.SaveSpec{Mods: []string{"ludeon.rimworld", "tester.alpha"},
+		Names: []string{"Core", "Alpha"}, ModTime: e.Now().Add(-5 * time.Minute)})
+	out := e.MustRun("saves", "show", "Short", "--mods")
+	alpha, beta := strings.Index(out, "Alpha"), -1
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "Beta") && strings.Contains(line, "only in the list") {
+			beta = strings.Index(out, line)
+		}
+	}
+	if alpha < 0 || beta < alpha {
+		t.Fatalf("want Beta marked only in the list after the save's Mods:\n%s", out)
+	}
+}
