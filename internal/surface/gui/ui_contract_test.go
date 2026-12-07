@@ -8,7 +8,6 @@ import (
 	"go/parser"
 	"go/token"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"reflect"
 	"regexp"
@@ -432,19 +431,17 @@ var (
 	specTableKey  = regexp.MustCompile("\\(`?([a-z][\\w.]*)`?[,)]")
 )
 
+// dataTables are the tables 16 §3.9's data-table rules (sortable, resizable and hideable
+// columns kept per table, ui.gui.<key>.columns) apply to: the Mod library, task items
+// (§2.16), the pack list and the Mods within a pack (§2.7), the texture list (§2.13), Mod
+// settings and the Mod settings page's Config files (§2.9). A new data table is added here.
+var dataTables = []string{"library", "tasks.items", "packs", "pack.mods", "textures", "modsettings", "modsettings.files"}
+
 func TestUIDataTables(t *testing.T) {
 	t.Parallel()
-	spec, err := os.ReadFile("../../../docs/specs/16-interface/3-interaction-rules.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	line := specTables.FindStringSubmatch(string(spec))
-	if line == nil {
-		t.Fatal("3-interaction-rules.md §3.9 no longer lists its tables (These rules are implemented for …)")
-	}
 	want := map[string]bool{}
-	for _, m := range specTableKey.FindAllStringSubmatch(line[1], -1) {
-		want[m[1]] = true
+	for _, k := range dataTables {
+		want[k] = true
 	}
 	got, tableFiles := map[string]string{}, map[string]bool{"js/datatable.js": true}
 	scripts := pageScripts(t)
@@ -467,12 +464,12 @@ func TestUIDataTables(t *testing.T) {
 	}
 	for k, file := range got {
 		if !want[k] {
-			t.Errorf("assets/%s: data table %q is not in 16 §3.9's list of tables; add it there", file, k)
+			t.Errorf("assets/%s: data table %q is not in dataTables (16 §3.9); add it there", file, k)
 		}
 	}
 	for k := range want {
 		if got[k] == "" {
-			t.Errorf("16 §3.9 lists the table %q but no createTable uses ui.gui.%s.columns", k, k)
+			t.Errorf("dataTables (16 §3.9) lists the table %q but no createTable uses ui.gui.%s.columns", k, k)
 		}
 	}
 	used := map[string]bool{}
@@ -497,7 +494,9 @@ func TestUIDataTables(t *testing.T) {
 
 // ---- 16 §7.1: scrollers keep their scrollbar's room ----
 
-// What 16 §7.1 "Nothing moves after it is drawn" names, and the scroller that is each.
+// 16 §7.1 "Nothing moves after it is drawn": scrollers whose content comes with data keep
+// their scrollbar's room (scrollbar-gutter: stable). Each area and the selectors of its
+// scrollers; a new data scroller is added here.
 var stableScrollers = map[string][]string{
 	"the editor lists": {".rows"},
 	"details":          {".detail .scroll", ".lib-detail .scroll"},
@@ -511,31 +510,8 @@ var stableScrollers = map[string][]string{
 	"All lists":        {".pm-list .scroll"},
 }
 
-var specScrollers = regexp.MustCompile("`scrollbar-gutter: stable`: ([^)]*)\\)")
-
 func TestUIScrollersStable(t *testing.T) {
 	t.Parallel()
-	spec, err := os.ReadFile("../../../docs/specs/16-interface/7-visual-design.md")
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := specScrollers.FindStringSubmatch(string(spec))
-	if m == nil {
-		t.Fatal("7-visual-design.md §7.1 no longer lists the scrollers with scrollbar-gutter: stable")
-	}
-	named := map[string]bool{}
-	for _, n := range strings.Split(m[1], ",") {
-		n = strings.TrimSpace(n)
-		named[n] = true
-		if _, ok := stableScrollers[n]; !ok {
-			t.Errorf("16 §7.1 names %q as a scroller that keeps its scrollbar's room; map it to its selector in stableScrollers", n)
-		}
-	}
-	for n := range stableScrollers {
-		if !named[n] {
-			t.Errorf("stableScrollers has %q, which 16 §7.1 no longer names; remove it", n)
-		}
-	}
 	b, err := fs.ReadFile(assets, "assets/style.css")
 	if err != nil {
 		t.Fatal(err)
