@@ -314,6 +314,8 @@ const pct = (x) => (num(x) === undefined ? "–" : Math.round(x * 100) + "%");
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const bar = (x, max, cls = "") => `<span class="bar ${cls}"><i style="width:${max > 0 ? Math.max(1, Math.round((100 * x) / max)) : 0}%"></i></span>`;
 const date = (d) => esc(d.slice(0, 16).replace("T", " "));
+// vkey sorts versions as text: 1.1.9 before 1.1.10
+const vkey = (v) => String(v).replace(/\d+/g, (d) => d.padStart(6, "0"));
 const mods = (r) => `${r.active ?? "?"}/${r.total ?? "?"}`;
 
 function reportRow(r, extra) {
@@ -362,7 +364,7 @@ function sectionSlow(title, groups, cols) {
   const rows = groups
     .map(
       (g) =>
-        `<tr><td class="n">${g.count}</td><td class="n">${ms(g.max)}</td><td class="n">${ms(g.median)}</td><td>${bar(g.max, maxMs)}</td>${cols(g)}<td>${esc(g.versions.join(", "))}</td><td>${esc(g.latest)}</td><td>${date(g.last)}</td></tr>`,
+        `<tr><td class="n">${g.count}</td><td class="n" data-v="${g.max}">${ms(g.max)}</td><td class="n" data-v="${g.median}">${ms(g.median)}</td><td data-v="${g.max}">${bar(g.max, maxMs)}</td>${cols(g)}<td>${esc(g.versions.join(", "))}</td><td data-v="${esc(vkey(g.latest))}">${esc(g.latest)}</td><td data-v="${esc(g.last)}">${date(g.last)}</td></tr>`,
     )
     .join("");
   return { maxMs, rows, title };
@@ -399,7 +401,7 @@ function sectionAll(reports) {
   const rows = reports
     .map(
       (r) =>
-        `<tr>${td(r.date, `<a href="${esc(r.url)}">${date(r.date)}</a>`)}${td(r.version, esc(r.version))}${td(r.game, esc(r.game))}${td(r.active, r.active ?? "?", "n")}${td(r.total, r.total ?? "?", "n")}${td(r.automatic ? 1 : 0, r.automatic ? "auto" : "")}${td(r.run ? (r.run.cold ? 1 : 0) : "", r.run ? (r.run.cold ? "cold" : "warm") : "")}${td(r.disk, esc(r.disk))}${td(r.threads, r.threads ?? "?", "n")}${td(r.ram, r.ram ?? "?", "n")}${td(r.wall, ms(r.wall), "n")}${td(defsOf(r), ms(defsOf(r)), "n")}${td(r.phases.patches, ms(r.phases.patches), "n")}${td(r.phases.security, ms(r.phases.security), "n")}${td(r.phases.save, ms(r.phases.save), "n")}${td(top2(r), esc(top2(r)))}</tr>`,
+        `<tr>${td(r.date, `<a href="${esc(r.url)}">${date(r.date)}</a>`)}${td(vkey(r.version), esc(r.version))}${td(r.game, esc(r.game))}${td(r.active, r.active ?? "?", "n")}${td(r.total, r.total ?? "?", "n")}${td(r.automatic ? 1 : 0, r.automatic ? "auto" : "")}${td(r.run ? (r.run.cold ? 1 : 0) : "", r.run ? (r.run.cold ? "cold" : "warm") : "")}${td(r.disk, esc(r.disk))}${td(r.threads, r.threads ?? "?", "n")}${td(r.ram, r.ram ?? "?", "n")}${td(r.wall, ms(r.wall), "n")}${td(defsOf(r), ms(defsOf(r)), "n")}${td(r.phases.patches, ms(r.phases.patches), "n")}${td(r.phases.security, ms(r.phases.security), "n")}${td(r.phases.save, ms(r.phases.save), "n")}${td(top2(r), esc(top2(r)))}</tr>`,
     )
     .join("");
   return `<h2>All reports <span class="muted">(click a header to sort)</span></h2>
@@ -413,14 +415,14 @@ h1{font-size:18px;margin:0 0 4px}h2{font-size:15px;margin:22px 0 6px}h3{font-siz
 .muted,small{color:var(--mut);font-weight:normal}a{color:inherit}
 table{border-collapse:collapse;margin:0 0 8px}th,td{padding:2px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top;white-space:nowrap}
 th{background:var(--head);font-weight:600;position:sticky;top:0}.n{text-align:right;font-variant-numeric:tabular-nums}
-td.x{white-space:normal;max-width:520px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
+td.x{white-space:normal;min-width:320px;max-width:560px;font-family:ui-monospace,Consolas,monospace;font-size:12px;word-break:break-all}
 .sortable th{cursor:pointer}.sortable th:hover{text-decoration:underline}
 .cols{display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start}.wide{overflow-x:auto}
 .bar{display:inline-block;width:90px;height:8px;background:var(--line);vertical-align:middle;margin-left:4px}.bar i{display:block;height:100%;background:var(--bar)}
 .bar.s{width:40px}.bar.s i{background:var(--bar2)}
 details{margin:2px 0}summary{cursor:pointer;padding:2px 0}details.none summary{color:var(--mut);cursor:default}details table{margin:4px 0 10px 18px}`;
 
-const JS = `for(const t of document.querySelectorAll("table.sortable")){const hs=[...t.tHead.rows[0].cells];hs.forEach((h,i)=>h.onclick=()=>{const b=t.tBodies[0],rs=[...b.rows],d=h.dataset.d==="a"?"d":"a";hs.forEach(x=>delete x.dataset.d);h.dataset.d=d;const v=r=>{const c=r.cells[i];const s=c.dataset.v??c.textContent;const n=parseFloat(s);return s!==""&&!isNaN(n)&&/^[-\\d.]/.test(s)?n:s.toLowerCase()};rs.sort((x,y)=>{const a=v(x),c=v(y);const r=typeof a===typeof c?(a<c?-1:a>c?1:0):(typeof a==="number"?-1:1);return d==="a"?r:-r});b.append(...rs)})}`;
+const JS = `for(const t of document.querySelectorAll("table.sortable")){const hs=[...t.tHead.rows[0].cells];hs.forEach((h,i)=>h.onclick=()=>{const b=t.tBodies[0],rs=[...b.rows],d=h.dataset.d==="a"?"d":"a";hs.forEach(x=>delete x.dataset.d);h.dataset.d=d;const v=r=>{const c=r.cells[i];const s=c.dataset.v??c.textContent;const n=Number(s);return s.trim()!==""&&!isNaN(n)?n:s.toLowerCase()};rs.sort((x,y)=>{const a=v(x),c=v(y);const r=typeof a===typeof c?(a<c?-1:a>c?1:0):(typeof a==="number"?-1:1);return d==="a"?r:-r});b.append(...rs)})}`;
 
 export function renderHTML(s, { generated = new Date().toISOString(), filter = "" } = {}) {
   const n = s.reports.length;
