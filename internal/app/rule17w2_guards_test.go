@@ -216,6 +216,33 @@ func TestRule17AnalyzeReaders(t *testing.T) {
 	}
 }
 
+// 17 §7.3 "Loaded state": texture statistics use at most 8 workers, fewer where
+// fsscan.Workers says the disk is slow (2 on a hard disk).
+func TestRule17TextureWorkersAtMostEight(t *testing.T) {
+	b, err := os.ReadFile("texturecache.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "workers = min(8, fsscan.Workers(targets[0].Dir))") {
+		t.Error("texturecache.go: texture statistics no longer use min(8, fsscan.Workers(...)) workers")
+	}
+}
+
+// 17 §2.2 "Trust", not covered: the daily usage count goes through the default transport
+// (netcfg's, so it follows the proxy setting), not a transport of its own.
+func TestRule17UsageCountUsesDefaultTransport(t *testing.T) {
+	if c := (&App{}).httpClient(); c.Transport != nil {
+		t.Errorf("App.httpClient has its own transport %T: requests would bypass netcfg", c.Transport)
+	}
+	b, err := os.ReadFile("usageping.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(b), "feedback.SendPing(sendCtx, a.httpClient(),") {
+		t.Error("usageping.go: the usage count no longer goes through App.httpClient")
+	}
+}
+
 // TestRule17SleepHelper is the old process of TestRule17CleanSelfUpdateWaitsForOldProcess.
 func TestRule17SleepHelper(t *testing.T) {
 	d, err := time.ParseDuration(os.Getenv("RULE17_SLEEP"))

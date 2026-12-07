@@ -11,15 +11,10 @@
 - Business rules live only in `app` or `view`; a surface-layer condition such as "if this is a Workshop Mod" is a defect (16 §1).
 - Test and screenshot hosts pass unknown arguments to `cmds.Execute`, never to the window.
 
-### 2.1 External dependencies (`internal/deps`)
-
-- `app.CheckToolUpdates`: a manual SteamCMD update runs SteamCMD's own updater (never the bootstrap ZIP over an installed copy); install only the todds version the caller supports.
-
 ### 2.2 Network: proxy, GitHub mirrors and fallback (`internal/netcfg`)
 
 - Context: GitHub (and at times Steam) is often unreachable in mainland China; players run a proxy tool or a game accelerator that never sets the Windows proxy, and Go's default transport ignores the system proxy. The defaults must work for both without settings.
-- Not routed through `netcfg`: SteamCMD, the Steam client, login windows, the feedback relay host (except the daily usage count) and the Lanzou resolver.
-- Official feedback (`netcfg.FeedbackTCP`) follows the configured proxy, keeps one submission key across its own retries, uses no mirrors or local-proxy probing, and uses QUIC / ECH only without a configured proxy (16 §2.14).
+- Not routed through `netcfg`: SteamCMD, the Steam client and the login windows (WebView2) keep their own networking.
 
 ## 4. Tests
 
@@ -52,7 +47,6 @@
 
 ### 5.1 RimArcho self-update
 
-- Windows installation happens only after player confirmation (02 §1); checks are automatic.
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
 - A release that 1.0.x clients must install keeps its top-level entries within the old `selfupdate.Files` list (1.0.0 knows only the first six).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
@@ -61,7 +55,7 @@
 - The Archo Monitor item carries only the built Monitor; its description says where to download RimArcho and ends with the version stamp.
 - Monitor publishing needs a running, signed-in Steam client; RimWorld is never started; a translation is a second update; `--dry-run` opens no database and contacts no Steam.
 - Known-bad list release: tag `known-bad`, prerelease, never latest, assets replaced in place; files signed with `scripts/knownbad.mjs`; Lanzou upload by hand.
-- The updater never touches the data directory, game, Mods or `%LOCALAPPDATA%\RimArcho`; to revert, back up the database first (newer schemas are refused by old versions, 04 §4).
+- To revert to an older version, back up the database first (newer schemas are refused by old versions, 04 §4).
 - Self-update tests use fakes; live Lanzou only with `RIMARCHO_LIVE_LANZOU*`; real executable replacement only on self-built host copies; old-to-new upgrades in the VM.
 
 ## 6. Game behavior notes (facts confirmed by decompilation)
@@ -92,19 +86,12 @@ Basis: ilspycmd decompilation of 1.7.4982 `Assembly-CSharp.dll`; "measured" mean
 
 ### 7.3 Memory measures
 
-- TUI startup reads only the stored log report; `status` and `mod` never parse logs.
-- GUI: `cache_size=-256` per connection; `Library` is kept until its reader expires; leaving a page drops its caches.
-- Loaded state: hold the shared API lock only while capturing inputs and publishing results; logs and textures use their own connections; texture statistics use at most 8 workers (2 on an HDD).
-- Page sessions follow 16 §8.4 / §8.9: short-lived connections for small pages; the main App stays cache-only for logs; never keep a second full-library cache for a small page.
 - WebView2 memory target: Wails beta.28's `ICoreWebView2_19` binding is incomplete, so RimArcho calls vtable slot 120 directly; runtimes before 1.0.2210 skip the call.
 
 ### 7.4 Analysis implementation
 
-- One open-files budget (`Input.Readers`) covers the whole run, shared by the disabled Mods' pipeline and the Patch layer; the disabled Mods parse on half the workers; beside a running game an automatic check uses two readers per thread.
 - Go's monotonic clock includes sleep on Windows and excludes it on Linux; `machine.Slept` corrects for it.
-- Not-found reasons read each other-version file once per run (`sim.readOnce`); dependency Mods are searched in package ID order so evidence is stable.
 
 ### 7.5 Other
 
-- `ARCHO_MEMSTATS=1` prints process memory before exit.
 - UI screenshots use Win32 `PrintWindow`, never bringing the player's window forward.
