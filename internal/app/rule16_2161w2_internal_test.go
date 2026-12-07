@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
@@ -58,5 +59,29 @@ func TestRule162161ResearchScheduleGates(t *testing.T) {
 	a.sampleTransportResearch(ctx, false, win, probe, failSend)
 	if probes != 2 || sends != 2 {
 		t.Fatalf("after 7 days: %d probes, %d sends", probes, sends)
+	}
+}
+
+// 16 §2.16 (gradual replacement) and §2.16.1 W02: a launch that waits for the handoff lock says
+// "waiting for background replacement" and reports an error only once its limit has passed.
+func TestRule16216LaunchWaitErrsOnlyOnTimeout(t *testing.T) {
+	t.Parallel()
+	home := t.TempDir()
+	holder := &App{Home: home}
+	unlock, err := holder.lockLaunch()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer unlock()
+	a := &App{Home: home, Now: time.Now, launchWaitLimit: 150 * time.Millisecond}
+	said := ""
+	a.LaunchWait = func(text string) { said = text }
+	start := time.Now()
+	_, err = a.waitLaunch()
+	if took := time.Since(start); err == nil || took < 150*time.Millisecond || !strings.Contains(err.Error(), "timed out") {
+		t.Fatalf("after %v: %v", took, err)
+	}
+	if said != "waiting for background replacement to finish" {
+		t.Fatalf("the wait said %q", said)
 	}
 }

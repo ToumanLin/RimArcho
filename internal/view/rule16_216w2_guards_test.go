@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/oplog"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -41,6 +43,23 @@ func TestRule16216PendingNoticeOncePerCount(t *testing.T) {
 	}
 	if view.AutomaticNotice(nil, app.AutomaticStatus{Kind: "mods", Pending: 2}, app.AutomaticStatus{Kind: "mods", Pending: 3}) == "" {
 		t.Error("mods: 2 -> 3 sent no notice")
+	}
+}
+
+// 16 §2.16 (What RimArcho did): an empty log says "RimArcho has not changed any of your files
+// yet"; can-it-run checks are rows, the newest 20.
+func TestRule16216OperationsEmptyAndChecks(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	if p, err := view.Operations(e.App); err != nil || p.Empty != "RimArcho has not changed any of your files yet" {
+		t.Fatalf("empty log: %+v %v", p, err)
+	}
+	for range 25 {
+		e.App.Ops.Begin(oplog.Row{Op: oplog.Check, Subject: "default"}).End(oplog.OK, "")
+	}
+	p, err := view.Operations(e.App)
+	if err != nil || p.Count != 20 {
+		t.Fatalf("%d check rows, want the newest 20 (%v)", p.Count, err)
 	}
 }
 
