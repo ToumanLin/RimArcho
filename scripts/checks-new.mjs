@@ -242,7 +242,7 @@ function main(argv) {
   const added = fresh(found, keys);
   const old = found.length - added.length;
   if (added.length) {
-    console.log(`${added.length} new static check failure(s) against ${sha.slice(0, 8)} (each names the spec section to read):`);
+    console.log(`${added.length} new static check failure(s) against ${sha.slice(0, 8)} (each says what to fix and cites its section):`);
     for (const f of added) console.log(`  ${f.test}: ${f.text.replace(/\n/g, "\n    ")}`);
   } else {
     console.log(`no new static check failure against ${sha.slice(0, 8)}.`);

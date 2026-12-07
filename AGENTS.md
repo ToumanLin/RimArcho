@@ -3,11 +3,17 @@
 RimArcho: a RimWorld launcher and Mod manager in Go. `RimArcho.exe` is the window; `archo.exe` is the TUI, CLI and MCP. Develop on `master`.
 This codebase is yours: what it's for and how it's built are your call, and you'll keep building on it.
 
+## Where the rules are
+
+- Behaviour lives in tests. Tests named `TestRule*` (spec number next, as in `TestRule06WaylithLevels`) state their rule in the doc comment and cite `NN §x.y`; other tests guard the rest. [docs/prune/rules.tsv](docs/prune/rules.tsv) names the test for every rule that left the specifications.
+- What tests cannot hold (looks, process, outside facts about Steam, RimWorld and Windows, open work) is in the slim specifications, [docs/specs/](docs/specs/README.md), one line per rule under the original section numbers. Product decisions: 00 §6.
+- A `NN §x.y` citation whose section the slim spec lacks names the text before the prune: `node scripts/docs-refs/refs.cjs show NN §x.y` prints it.
+- Where code and a spec line disagree, follow the code and say so in your report.
+
 ## Changing code
 
-- Read [docs/specs/README.md](docs/specs/README.md), then the spec for the area (`NN §x.y`). Where code and spec disagree, follow the code and say so in your report.
-- When behavior changes, update the spec section that owns it in the same commit.
-- Static checks enforce the rest of the house rules (language, references, CHANGELOG and VM-test records, architecture, GUI rules). Each failure names the spec section to read: fix the code or the spec, and add an exception only where the spec allows one.
+- A behaviour change updates the test that guards it (or the slim spec line when no test can) in the same commit. A new rule gets a test, with its rule in the doc comment; text only for what no test can check.
+- Static checks enforce the house rules (language, references, CHANGELOG and VM-test records, architecture, GUI rules). Each failure says what to fix; add an exception only where the check allows one, with its reason.
 
 ## Interface changes
 
@@ -16,6 +22,6 @@ Deliver before-and-after screenshots of every affected state with the report (no
 ## Tests
 
 - Static checks: `go test -count=1 -run 'TestArch|TestSpec|TestStyleRules|TestUI|TestEndlessAnimations|TestSourceLanguage' ./internal/...`; `node scripts/checks-new.mjs` lists only the failures the merge base with master does not have (no `git stash`).
-- Everything: `go test -count=1 ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
+- Everything: `go test -count=1 -timeout 30m ./...` and `node --test "scripts/*.test.mjs" "scripts/vm/*.test.mjs" "feedback-relay/*.test.mjs"`; before pushing, `pwsh scripts/preflight.ps1` (17 §5).
 - Tests use only synthetic data (`internal/testkit`). Real games, Mods and `%APPDATA%\RimArcho` are touched only inside the VM ([scripts/vm/README.md](scripts/vm/README.md), 17 §4).
-- Performance targets: 16 §10; baselines: 18.
+- Performance targets and baselines: 18.
