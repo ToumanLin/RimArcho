@@ -1,0 +1,339 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Element, loadModules, flush, event } from "./dom.mjs";
+
+// Wave-2 guards for 16 §2.9 "Mod settings" (modsettings.js), on a synthetic list of two Mods:
+// A has a Config file and a HugsLib pack, B no file yet.
+class Rule162W2Node extends Element {
+  focus() { rule162W2Doc.activeElement = this; }
+  select() {}
+}
+const rule162W2Doc = { activeElement: null, createTextNode: (t) => new Rule162W2Node("#text", "", t) };
+
+// rule162W2Plain: a value from the page's realm as plain data.
+const rule162W2Plain = (x) => JSON.parse(JSON.stringify(x));
+
+function rule162W2Rows() {
+  return [
+    { key: "i1/AMod", instance: "i1", class: "AMod", name: "A", title: "A options", file: "Mod_1_AMod.xml", exists: true, size: "1 KB", values: "2", count: 2 },
+    { key: "i1/hugslib:a", instance: "i1", class: "hugslib:a", name: "A", title: "HugsLib: A", file: "ModSettings.xml", exists: true, size: "—", values: "1", count: 1 },
+    { key: "i2/BMod", instance: "i2", class: "BMod", name: "B", title: "—", file: "Mod_2_BMod.xml", exists: false, size: "—", values: "defaults", count: 0 },
+  ];
+}
+
+// rule162W2Page opens the page; o.locked: a game runs; o.rows: the table's rows; o.detail(instance, class):
+// what ModSettingsFile answers; o.wanted: focusMod before opening.
+async function rule162W2Page(o = {}) {
+  const el = (tag, cls, text) => new Rule162W2Node(tag, cls, text);
+  const screen = el("div");
+  screen.id = "screen";
+  const calls = [], says = [], pops = [], timers = [], seps = [], windows = [];
+  const files = [
+    { key: "Mod_9_Gone.xml", name: "Mod_9_Gone.xml", status: "orphan", state: "not installed", recyclable: true, bytes: 2048, size: "2.0 KB", modified: "d", mod: "—" },
+    { key: "Mod_3_C.xml", name: "Mod_3_C.xml", status: "unlisted", state: "not in this list", recyclable: true, bytes: 100, size: "100 B", modified: "d", mod: "C" },
+    { key: "Mod_4_D.xml", name: "Mod_4_D.xml", status: "unlisted", state: "not in this list", recyclable: true, bytes: 200, size: "200 B", modified: "d", mod: "D" },
+    { key: "Prefs.xml", name: "Prefs.xml", status: "unlisted", state: "game file", recyclable: false, bytes: 50, size: "50 B", modified: "d", mod: "—" },
+  ];
+  const S = { screen: "mod-settings", busy: {} };
+  const detail = o.detail || ((instance, cls) => ({ key: instance + "/" + cls, name: instance === "i1" ? "A" : "B", title: "A options", type: "A.Settings", stored: 2,
+    path: "C:/cfg/Mod_1_AMod.xml", exists: true, editable: true,
+    values: [
+      { key: "fast", name: "fast", kind: "bool", value: "True", text: "on", edit: "bool", stored: true },
+      { key: "speed", name: "speed", kind: "number", value: "2", text: "2", edit: "integer", stored: true },
+      { key: "mode", name: "mode", kind: "text", value: "Normal", text: "\"Normal\"", edit: "choice", choices: ["Normal", "Hard"], stored: true },
+      { key: "names", kind: "list", value: "", text: "2 items" },
+    ], notes: ["a note"] }));
+  let setReply = null, held = null;
+  const api = {
+    ModSettings: async () => { calls.push(["ModSettings"]); return { plan: "main", locked: o.locked || "", rows: o.rows || rule162W2Rows() }; },
+    ModSettingsFile: async (...a) => {
+      calls.push(["ModSettingsFile", ...a]);
+      const g = held; held = null;
+      if (g) { await g.promise; return { ...structuredClone(detail(...a)), name: "stale" }; }
+      return structuredClone(detail(...a));
+    },
+    SetModSetting: async (...a) => { calls.push(["SetModSetting", ...a]); if (setReply instanceof Error) throw setReply; return setReply; },
+    OpenModSettingsFolder: async () => { calls.push(["OpenModSettingsFolder"]); },
+    ModSettingsFiles: async () => { calls.push(["ModSettingsFiles"]); return { locked: o.locked || "", rows: structuredClone(files) }; },
+    RecycleModSettings: async (keys) => { calls.push(["RecycleModSettings", keys]); return "moved"; },
+    ResetModSettings: async (i) => { calls.push(["ResetModSettings", i]); return "reset"; },
+    ModSettingsSources: async () => ["other"],
+    CopyModSettingsFrom: async (...a) => { calls.push(["CopyModSettingsFrom", ...a]); return { copies: 1, message: "would copy 1", lines: ["A: new"] }; },
+  };
+  const button = (label, run, envWrite = "") => {
+    const b = el("button", "btn", label);
+    if (envWrite) b.dataset.envWrite = envWrite;
+    b.onclick = () => run();
+    return b;
+  };
+  const globals = {
+    document: rule162W2Doc,
+    CSS: { escape: (s) => s },
+    setTimeout: (fn, delay) => { const t = { fn, delay }; timers.push(t); return t; },
+    clearTimeout: (t) => { const i = timers.indexOf(t); if (i >= 0) timers.splice(i, 1); },
+  };
+  const ms = await loadModules("./modsettings.js", {
+    "./state.js": { S, $: (s) => (s === "#screen" ? screen : screen.querySelector(s)), el, api, T: (s) => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[ds]/g, () => a[i++]); },
+      errText: (e) => e.message, say: (...a) => says.push(a) },
+    "./fields.js": { pathContent: (n, p) => { n.text = p; n.dataset.copy = p; return n; } },
+    "./choices.js": { choiceControl: (label, choices, value) => { const s = el("select", "", ""); s.value = value; s.choices = choices; return s; } },
+    "./screens.js": {
+      beginPageRead: () => ({ current: () => true, fail(e) { throw e; }, finish() {} }),
+      page: (cls, lead, ...acts) => { const w = el("div", "page " + cls); const h = el("div", "lead", lead); w.append(h, ...acts.filter(Boolean)); return w; },
+      area() {},
+      act: (label, _ic, run, keyName, envWrite) => { const b = button(label, run, envWrite); b.dataset.key = keyName || ""; return b; },
+      seg: (names, on, pick) => { const s = el("div", "seg"); names.forEach((n, i) => s.append(button(n, () => pick(i)))); s.dataset.on = String(on); return s; },
+    },
+    "./datatable.js": { createTable: () => ({ load: async () => {}, sorted: (rows) => [...rows], draw() {}, visible: () => [{ key: "name" }, { key: "values" }], column: () => ({}), row() {}, key: () => false }) },
+    "./tabledefs.js": { modSettingsColumns: [], configFileColumns: [] },
+    "./popups.js": {
+      confirm: (title, lines, label, run) => pops.push({ kind: "confirm", title, lines, label, run }),
+      choose: (title, items, pick) => pops.push({ kind: "choose", title, items, pick }),
+      text: (title, lines) => pops.push({ kind: "text", title, lines }),
+    },
+    "./separator.js": { wireSeparator: (gap, opts) => seps.push({ gap, opts }) },
+    "./needtext.js": { infoMark: (t) => el("span", "info", t) },
+    "./modsettingswindow.js": { windowView: (w, opts) => { windows.push({ w, opts }); return el("div", "winview"); } },
+    "./icons.js": { icon: { chev: "" } },
+  }, globals);
+  const settle = async () => { for (let i = 0; i < 8; i++) await flush(); };
+  // run: the timers due now (the values' read after the cursor rests)
+  const run = async () => { while (timers.length) { const t = timers.shift(); await t.fn(); } await settle(); };
+  if (o.wanted) ms.focusMod(o.wanted);
+  await ms.open();
+  await settle();
+  await run();
+  return {
+    ms, screen, calls, says, pops, timers, seps, windows, run, settle,
+    setReply: (r) => { setReply = r; },
+    // hold: the next values' read waits until stale(), then answers a stale name
+    hold: () => { let stale; held = { promise: new Promise((r) => { stale = r; }) }; return { stale }; },
+    key: (k, more) => ms.key(event(k, more)),
+    rows: () => screen.querySelectorAll(".ms-table .data-row"),
+    cur: () => screen.querySelector(".ms-table .data-row.cur")?.dataset.key,
+    detail: () => screen.querySelector(".ms-detail"),
+    reads: () => calls.filter((c) => c[0] === "ModSettingsFile"),
+    btn: (text) => screen.querySelectorAll("button").find((b) => b.textContent.includes(text)),
+  };
+}
+
+// 16 §2.9: the head says N mods of <list> have settings with open the Config folder (ctrl+o); a row
+// per settings file, rows without a file muted; area 2 shows the cursor's file (name, title, type,
+// count, copyable path, values typed, notes); reads pass instance and class, never a path; the gap
+// between the cards drags (ui.gui.modsettings.side); a detail's settings row opens on the Mod's first
+// file; no Mod with settings is one card saying so.
+test("rule16_2w2: the Mod settings table, its head and the cursor's file", async () => {
+  const h = await rule162W2Page();
+  assert.equal(h.screen.querySelector(".lead").textContent, "2 mods of main have settings");
+  assert.deepEqual(h.rows().map((r) => r.dataset.key), ["i1/AMod", "i1/hugslib:a", "i2/BMod"]);
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true]);
+  const folder = h.btn("open the Config folder");
+  assert.equal(folder.dataset.key, "ctrl+o");
+  assert.equal(h.key("o", { ctrlKey: true }), true);
+  assert.ok(h.calls.some((c) => c[0] === "OpenModSettingsFolder"));
+  assert.deepEqual(h.reads(), [["ModSettingsFile", "i1", "AMod"]]);
+  const d = h.detail();
+  assert.equal(d.querySelector("h2").textContent, "A");
+  const facts = d.querySelector(".facts").textContent;
+  assert.match(facts, /settings window: A options/);
+  assert.match(facts, /A\.Settings/);
+  assert.match(facts, /2 stored values/);
+  assert.equal(d.querySelector(".ms-path").dataset.copy, "C:/cfg/Mod_1_AMod.xml");
+  assert.equal(d.querySelectorAll(".ms-values dt").length, 4);
+  assert.ok(d.querySelector(".ms-v.list"), "a list value shows read-only, typed");
+  assert.equal(d.querySelector(".ms-v.list").textContent, "2 items");
+  assert.ok(d.querySelectorAll(".ms-note").some((n) => n.textContent === "a note"));
+  assert.equal(h.seps.length, 1);
+  assert.equal(h.seps[0].opts.key, "ui.gui.modsettings.side");
+
+  const focused = await rule162W2Page({ wanted: "i2" });
+  assert.equal(focused.cur(), "i2/BMod");
+  assert.deepEqual(focused.reads(), [["ModSettingsFile", "i2", "BMod"]]);
+
+  const empty = await rule162W2Page({ rows: [] });
+  const cards = empty.screen.querySelectorAll("section");
+  assert.equal(cards.length, 1);
+  assert.match(cards[0].textContent, /no Mod of this list has a settings file/);
+  assert.equal(empty.screen.querySelector(".lead").textContent, "");
+});
+
+// 16 §2.9: arrows, j k, PgUp/PgDn and Home/End move the cursor; the values follow once it rests
+// (80 ms) and an older reply is dropped.
+test("rule16_2w2: Mod settings cursor keys and the values' read after a rest", async () => {
+  const h = await rule162W2Page();
+  h.calls.length = 0;
+  h.key("ArrowDown");
+  assert.equal(h.cur(), "i1/hugslib:a");
+  assert.equal(h.timers.at(-1).delay, 80);
+  h.key("j");
+  assert.equal(h.cur(), "i2/BMod");
+  assert.equal(h.timers.length, 1, "a held arrow reads only where it stops");
+  await h.run();
+  assert.deepEqual(h.reads(), [["ModSettingsFile", "i2", "BMod"]]);
+  h.key("k"); assert.equal(h.cur(), "i1/hugslib:a");
+  h.key("Home"); assert.equal(h.cur(), "i1/AMod");
+  h.key("End"); assert.equal(h.cur(), "i2/BMod");
+  h.key("PageUp"); assert.equal(h.cur(), "i1/AMod");
+  h.key("PageDown"); assert.equal(h.cur(), "i2/BMod");
+  h.key("ArrowUp"); assert.equal(h.cur(), "i1/hugslib:a");
+  // A's read hangs; the cursor leaves and comes back, A is read again: the older reply is dropped
+  h.key("Home");
+  const gate = h.hold();
+  const older = h.timers.shift().fn();
+  h.key("End");
+  h.key("Home");
+  await h.run();
+  assert.equal(h.detail().querySelector("h2").textContent, "A");
+  gate.stale();
+  await older;
+  await h.settle();
+  assert.equal(h.detail().querySelector("h2").textContent, "A");
+});
+
+// 16 §2.9: a value RimArcho can change is a control (a switch, a choice, a button that becomes a
+// field; reset for a stored value); each change writes at once (SetModSetting), the status says the
+// value and the backup, the values are read again and focus returns to the control, the row's count
+// follows; a refusal reads the file again; while a game runs no controls and a note.
+test("rule16_2w2: Mod settings values change at once and a refusal reads again", async () => {
+  const h = await rule162W2Page();
+  const d = h.detail();
+  const sw = d.querySelector(".ms-switch");
+  assert.equal(sw.getAttribute("role"), "switch");
+  assert.ok(d.querySelector(".ms-choice"));
+  assert.ok(d.querySelector(".ms-field"));
+  assert.equal(d.querySelectorAll(".ms-reset").length, 3, "a reset for each stored editable value");
+  const changed = structuredClone({ key: "i1/AMod", name: "A", exists: true, stored: 1, editable: true, values: [{ key: "fast", name: "fast", kind: "bool", value: "False", text: "off", edit: "bool", stored: true }], notes: [] });
+  h.setReply({ message: "fast: off", backup: "C:/cfg/Mod_1_AMod.xml.rimarcho.bak", detail: changed });
+  sw.onclick();
+  await h.settle();
+  assert.deepEqual(h.calls.find((c) => c[0] === "SetModSetting"), ["SetModSetting", "i1", "AMod", "fast", "False", "True", false]);
+  assert.deepEqual(rule162W2Plain(h.says.at(-1)), ["ok", "fast: off", false, ["C:/cfg/Mod_1_AMod.xml.rimarcho.bak"]]);
+  assert.equal(h.detail().querySelector(".ms-switch").textContent, "off");
+  assert.equal(rule162W2Doc.activeElement, h.detail().querySelector(".ms-switch"), "focus returns to the control");
+  assert.equal(h.rows()[0].textContent, "A1", "the row's count follows");
+
+  // the value as a button becomes a field: Esc leaves it, Enter saves
+  const h2 = await rule162W2Page();
+  const field = h2.detail().querySelector(".ms-field");
+  field.onclick();
+  const input = h2.detail().querySelector(".ms-input");
+  input.onkeydown(event("Escape"));
+  assert.ok(h2.detail().querySelector(".ms-field"));
+  h2.detail().querySelector(".ms-field").onclick();
+  h2.setReply(new Error("not a whole number"));
+  h2.calls.length = 0;
+  const in2 = h2.detail().querySelector(".ms-input");
+  in2.value = "2.5";
+  in2.onkeydown(event("Enter"));
+  await h2.settle();
+  await h2.run();
+  assert.deepEqual(h2.calls[0], ["SetModSetting", "i1", "AMod", "speed", "2.5", "2", false]);
+  assert.deepEqual(h2.says.at(-1), ["fail", "not a whole number"]);
+  assert.deepEqual(h2.reads(), [["ModSettingsFile", "i1", "AMod"]], "a refusal reads the file again");
+  h2.detail().querySelectorAll(".ms-reset")[0].onclick();
+  await h2.settle();
+  assert.equal(h2.calls.find((c) => c[0] === "SetModSetting" && c[6] === true)?.[3], "fast");
+
+  const locked = await rule162W2Page({ locked: "the game is running: values change here once it is closed" });
+  const ld = locked.detail();
+  assert.equal(ld.querySelectorAll(".ms-edit").length + ld.querySelectorAll(".ms-reset").length, 0);
+  assert.equal(ld.querySelector(".ms-locked").textContent, "the game is running: values change here once it is closed");
+  assert.equal(locked.btn("reset to defaults…"), undefined);
+});
+
+// 16 §2.9: area 2 shows the window laid out when Monitor saw it, the stored values folded behind
+// "stored in the file (N)"; without a layout the values show openly.
+test("rule16_2w2: Mod settings window and the folded stored values", async () => {
+  const base = (instance, cls) => ({ key: instance + "/" + cls, name: "A", exists: true, editable: true, stored: 1,
+    values: [{ key: "fast", name: "fast", kind: "bool", value: "True", text: "on", edit: "bool", stored: true }], notes: [] });
+  const laid = await rule162W2Page({ detail: (i, c) => ({ ...base(i, c), window: { seen: "Nov 3", layout: [{}], full: true, editable: true, fixed: true } }) });
+  let d = laid.detail();
+  assert.equal(laid.windows.length, 1);
+  assert.match(d.querySelector(".ms-sub").textContent, /in the game's window \(Nov 3\)/);
+  const fold = d.querySelector(".ms-fold");
+  assert.equal(fold.textContent, "stored in the file (1)");
+  assert.equal(fold.getAttribute("aria-expanded"), "false");
+  assert.equal(d.querySelector(".ms-values"), null);
+  fold.onclick();
+  assert.ok(laid.detail().querySelector(".ms-values"));
+  laid.detail().querySelector(".ms-fold").onclick();
+
+  const plain = await rule162W2Page({ detail: (i, c) => ({ ...base(i, c), window: { seen: "Nov 3", controls: [{ kind: "button", label: "Go" }], full: true } }) });
+  d = plain.detail();
+  assert.equal(plain.windows.length, 0);
+  assert.equal(d.querySelector(".ms-fold"), null);
+  assert.ok(d.querySelectorAll(".ms-sub").some((x) => x.textContent === "stored in the file"));
+  assert.ok(d.querySelector(".ms-window"), "the window as a plain list");
+  assert.equal(d.querySelectorAll(".ms-values").length, 2, "the stored values open, after the window");
+});
+
+// 16 §2.9: views alt+1–4 (this list, not in this list, not installed, all files; game files muted);
+// click / ctrl / shift / space / ctrl+a select; "move N files (size) to the recycle bin…" and Delete
+// confirm with each file; reset to defaults… confirms with the files; copy settings from… chooses a
+// Game Config, then every Mod or the cursor's, with a dry-run preview; while a game runs reset and
+// recycle are left out.
+test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", async () => {
+  const h = await rule162W2Page();
+  // reset to defaults on the list's view
+  h.btn("reset to defaults…").onclick();
+  let p = h.pops.at(-1);
+  assert.equal(p.kind, "confirm");
+  assert.ok(p.lines.includes("Mod_1_AMod.xml  1 KB"));
+  assert.ok(!p.lines.some((l) => l.startsWith("ModSettings.xml")), "a HugsLib pack is not moved");
+  await p.run(); await h.settle();
+  assert.ok(h.calls.some((c) => c[0] === "ResetModSettings" && c[1] === "i1"));
+  // copy settings from…
+  h.btn("copy settings from…").onclick();
+  await h.settle();
+  h.pops.at(-1).pick(0);
+  p = h.pops.at(-1);
+  assert.deepEqual(rule162W2Plain(p.items), ["every Mod of this list", "only A"]);
+  p.pick(1);
+  await h.settle();
+  assert.deepEqual(rule162W2Plain(h.calls.find((c) => c[0] === "CopyModSettingsFrom")), ["CopyModSettingsFrom", "other", ["i1"], true]);
+  p = h.pops.at(-1);
+  assert.equal(p.kind, "confirm");
+  await p.run(); await h.settle();
+  assert.deepEqual(rule162W2Plain(h.calls.filter((c) => c[0] === "CopyModSettingsFrom").at(-1)), ["CopyModSettingsFrom", "other", ["i1"], false]);
+
+  // alt+2: not in this list
+  h.key("2", { altKey: true });
+  await h.settle();
+  assert.equal(h.screen.querySelector(".lead").textContent, "3 files, 350 B");
+  assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_3_C.xml", "Mod_4_D.xml", "Prefs.xml"]);
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true], "game files muted");
+  h.rows()[0].onclick({});
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, false, false]);
+  h.rows()[1].onclick({ ctrlKey: true });
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false]);
+  h.rows()[0].onclick({ ctrlKey: true });
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [false, true, false]);
+  h.rows()[0].onclick({});
+  h.rows()[2].onclick({ shiftKey: true });
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false], "a range skips game files");
+  h.key(" ");
+  h.key("a", { ctrlKey: true });
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false]);
+  h.key("Home"); h.key(" ");
+  assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [false, true, false]);
+  assert.equal(h.btn("to the recycle bin…").textContent, "move 1 file (200 B) to the recycle bin…");
+  h.key("a", { ctrlKey: true });
+  assert.equal(h.btn("to the recycle bin…").textContent, "move 2 files (300 B) to the recycle bin…");
+  h.key("Delete");
+  p = h.pops.at(-1);
+  assert.ok(p.lines.includes("Mod_3_C.xml  100 B  not in this list") && p.lines.includes("Mod_4_D.xml  200 B  not in this list"));
+  await p.run(); await h.settle();
+  assert.deepEqual(rule162W2Plain(h.calls.find((c) => c[0] === "RecycleModSettings")), ["RecycleModSettings", ["Mod_3_C.xml", "Mod_4_D.xml"]]);
+  h.key("3", { altKey: true }); await h.settle();
+  assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_9_Gone.xml"]);
+  h.key("4", { altKey: true }); await h.settle();
+  assert.equal(h.rows().length, 4);
+  h.key("1", { altKey: true }); await h.settle(); await h.run();
+  assert.equal(h.rows().length, 3);
+
+  const locked = await rule162W2Page({ locked: "a game runs" });
+  assert.equal(locked.btn("reset to defaults…"), undefined);
+  locked.key("2", { altKey: true }); await locked.settle();
+  assert.equal(locked.btn("to the recycle bin…"), undefined);
+  assert.equal(locked.detail().querySelector(".ms-locked").textContent, "a game runs");
+});
