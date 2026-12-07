@@ -15,6 +15,7 @@
 
 - Context: GitHub (and at times Steam) is often unreachable in mainland China; players run a proxy tool or a game accelerator that never sets the Windows proxy, and Go's default transport ignores the system proxy. The defaults must work for both without settings.
 - Not routed through `netcfg`: SteamCMD, the Steam client and the login windows (WebView2) keep their own networking.
+- The todds release zip is pinned by size and SHA-256 (`textures.ToddsZipSHA256`); a download that differs is refused.
 
 ## 4. Tests
 
@@ -51,7 +52,7 @@
 - A release that 1.0.x clients must install keeps its top-level entries within the old `selfupdate.Files` list (1.0.0 knows only the first six).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
 - Startup cleanup waits at most 10 s for the updated-from process.
-- The retired program item 3835688284 is never published to again.
+- The retired program item 3835688284 is never published to again, nor read as the Monitor stamp source (the update check fails it before any request).
 - The Archo Monitor item carries only the built Monitor; its description says where to download RimArcho and ends with the version stamp.
 - Monitor publishing needs a running, signed-in Steam client; RimWorld is never started; a translation is a second update; `--dry-run` opens no database and contacts no Steam.
 - Known-bad list release: tag `known-bad`, prerelease, never latest, assets replaced in place; files signed with `scripts/knownbad.mjs`; Lanzou upload by hand.
