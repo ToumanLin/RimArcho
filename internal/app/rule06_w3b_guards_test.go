@@ -78,7 +78,8 @@ func TestRule06W3BUnanalysedModsSaid(t *testing.T) {
 }
 
 // 06 §2: a `[Mod name]` prefix names the Mod as source, and an absolute file path (spaces
-// kept) inside an enabled Mod's folder makes that Mod the source by its own folder, not only\n// by a Mods/<folder> name match.
+// kept) inside an enabled Mod's folder makes that Mod the source by its own folder, not only
+// by a Mods/<folder> name match.
 func TestRule06W3BPrefixAndAbsolutePathName(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
