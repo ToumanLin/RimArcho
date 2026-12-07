@@ -1,0 +1,29 @@
+id	verdict	mutation	failing_test	fix
+07§7.2#1	false	listformats.go ParseList: content sniff "<savegame" -> "<savegameX" (plain save read as XML list)	app.TestRule07ListParsingRules	existing test added to guard
+07§8#P2	held	planversions.go PlanVersionsOf: chosen p.Versions ignored (if false && len(p.Versions) > 0)	app.TestPlanVersionsChosen	
+07§7.6#8	false	cmds/planfollow.go: not-installed rows drop the Workshop link (m.Add(itemName(it)))	app.TestRule07CollectionNotInstalledLinks	new test app.TestRule07CollectionNotInstalledLinks
+07§8#X5	held	plan.go NewPlan: v1 Source "import" -> "edit"	app.TestLoadoutImportNewPlan	
+07§1.6#4	held	plan.go NewPlan: copy no longer adopts st.Plan.Versions (case false && ...)	app.TestPlanVersionsChosen	
+07§4.3#9	held	external.go writerPlan: no record falls back to the open list (if cur == nil -> if true)	view.TestOutsideEditWithoutRecordGoesToTheCurrentList	
+07§1.3#1	held	plan.go NewPlan: copy note "copied from %s v%d" -> "copy"	app.TestPlanIsolationAndSwitch	
+07§1.6#1	false	planversions.go PlanVersionsOf: official Mods counted (false && m.Kind == source.Official)	app.TestRule07DefaultVersionsSkipOfficialAndUndeclared	new test app.TestRule07DefaultVersionsSkipOfficialAndUndeclared
+07§8#V9	held	plan.go RemovePlan: len(ps) <= 1 -> < 1 (last plan deletable)	app.TestPlanIsolationAndSwitch	
+07§4.3#8	false	view/plans.go: plan page / nav marker off (ws.Conflict != 0 -> < 0)	view.TestInGameAndMarks	existing test added to guard
+07§5.2#4	false	copylocal.go gitBaseline: fixed message -> "wip" (dropping --force is caught by TestCopyLocal)	app.TestRule07GitBaselineIdentityAndMessage	new test app.TestRule07GitBaselineIdentityAndMessage
+07§8#V3	held	loadout.go Checkout: target list loses its last entry	app.TestHistoryCheckoutUndoSource	
+07§8#V16	held	order.go Place: a mod only others need goes to the end (case before: at = len(seq))	order.TestPlace;app.TestEnablePlacesByConstraints	
+07§3.3#2	held	history.go History: undo step diffed against the current list, not the next state	app.TestHistorySteps	
+07§4.1#13	false	cmds/loadout.go writeBody: missing-entries count dropped (if false && r.Missing > 0)	app.TestRule07SaveDryRunShowsDiffAndMissing	new test app.TestRule07SaveDryRunShowsDiffAndMissing (also fails with the change list dropped)
+07§8#V4	held	external.go attributeExternal: formatting-only early return off	app.TestExternalChangeAndConflict	
+07§8#X9	held	rimstack.go ImportRimStackRules: existing rule never a duplicate	app.TestImportRimStack	
+07§5.1#4	false	problems.go lockedFindings: mod.pinned Info -> Warning; view/detail.go UnloadableWhy: backup text -> "cannot load"	app.TestPinLibrary;app.TestRule07PinnedWorkshopCopyNamesTheBackup	existing app.TestPinLibrary + new test app.TestRule07PinnedWorkshopCopyNamesTheBackup
+08§1.1#4	held	order.go communityEdges: return at once (no community edges)	order.TestCycleSuggestPrefersCommunity;order.TestAssess	
+08§1.1#22	held	order.go officialEdges: exempt[i] = true -> false	order.TestBeforeOfficialKeptWhenSatisfiable	
+08§3#S3	held	order.go add: ignore rules not applied (if false && ...)	order.TestS2CycleAndS3Ignore;app.TestSortCycleIgnoreAttach	
+08§3#D7	held	noversionwarning.go VersionConfirmed: byVersion[mm] -> byVersion["1.6"]; data.go: If-None-Match not sent	app.TestNoVersionWarning;app.TestNoVersionWarningAllConfirmed	
+08§1.5#1	held	order.go tiers: user top/bottom does not override a community tier	order.TestTiers	
+08§1.6#2	held	loadout.go sortList: each patch contest adds an after rule keeping the current winner	app.TestSamePatchTargetIsInformation	
+08§3#S18	held	patchcontest.go contestOf: contested ignore rules not applied	app.TestSamePatchTargetIsInformation	
+08§1.3#12	held	strength.go Assess: observed.json lookup skipped	order.TestAssess	
+08§2.3#17	held	cmds/data.go: failure line shows the downloaded version; all-unchanged title says updated	cmds.TestDataUpdateFailureReportsKeptVersions;app.TestCommunityData	
+08§1.2#10	held	order.go pick: attached component not preferred (!boost); later current position preferred	order.TestS4Attach;order.TestS1SortedIsStable;order.TestTiers	
