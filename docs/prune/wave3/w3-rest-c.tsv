@@ -25,10 +25,10 @@ id	verdict	mutation	failing_test	fix
 03§6.1#1	unchecked	-	-	-
 03§6.1#4	false	envs.go EnvAdd: duplicate Game Config name accepted	app.TestRule03EnvAddRefusesATakenName	new test app.TestRule03EnvAddRefusesATakenName
 03§6.1#6	false	envs.go PrepareEnv: same-installation switch prepares links again	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
-03§6.1#8	unchecked	-	-	-
+03§6.1#8	held	pack.go PacksOf: only the builder's Game Config sees the pack	app.TestSiblingPackVisibilityAndOrigin	-
 03§6.2#2	held	envsiblings.go: ModsConfig.xml copied with Config	app.TestEnvSiblingsAddCloneAndSwitch	-
 03§6.2#3	held	envs.go envAddListAndLike: --list with --new-list accepted	app.TestEnvAddListSelectionValidation	-
-03§6.2#6	unchecked	-	-	-
+03§6.2#6	held	envs.go EnvAdd: a failed registration does not delete the new environment	app.TestEnvAddRollsBackOnFailure	-
 03§6.2#7	held	envsiblings.go gameChange: sibling names dropped from the confirmation line	app.TestEnvSiblingMoveAndReattach	-
 03§6.2#8	unchecked	-	-	-
 03§6.2#9	held	cmds/env.go: env set runs a Confirm change without --yes	app.TestEnvSiblingMoveAndReattach	-
@@ -36,16 +36,16 @@ id	verdict	mutation	failing_test	fix
 03§6.3#2	held	launch.go startGame: Player.log not rotated before launch	app.TestConfigLogLaunchAndRotation	-
 03§6.3#4	false	logs.go waylithRunLogs: a launch by another Game Config also lends its default-folder log	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
 03§6.4#1	unchecked	-	-	-
-03§6.4#2	unchecked	-	-	-
-03§6.4#3	unchecked	-	-	-
+03§6.4#2	false	rimcrowprofiles.go crowModFolder: an empty folder counts as RimCrow's Mod folder	app.TestRule03RimCrowEmptyModFolderIsLeftAlone	new test app.TestRule03RimCrowEmptyModFolderIsLeftAlone
+03§6.4#3	held	rimcrowprofiles.go preflight: a name collision with an existing Game Config is not skipped	app.TestRimCrowProfileConflicts	-
 03§6.4#4	held	settings.go storedLaunchArgs: legacy unpaired quotes refused	app.TestLegacyUnpairedQuoteLaunchArgs	-
 04§1.1#2	held	scan.go: --full still reuses cached hashes	app.TestA1FirstScanManyMods	-
 04§1.1#3	held	scan/observe.go Collect: Readers cap ignored	scan.TestCollectReadersCapAcrossSources	-
 04§1.1#4	held	scan.go detail: trigger left out of the operation-log row	app.TestAutomaticRescanReadsOnlyChangedFolders	-
 04§1.1#5	held	childscan.go: progress line reports done+1	app.TestScanProgressLine	-
-04§1.1#7	unchecked	-	-	-
+04§1.1#7	held	scan.go reads: --game-only reads the shared folders	app.TestEnvModelSharedWorkshop	-
 04§1.1#8	unchecked	-	-	-
-04§1.1#9	unchecked	-	-	-
+04§1.1#9	held	scan.go reads: ScanOptions.Sources reads every source	app.TestMonitorScanOnePass	-
 04§1.1#10	held	scan.go scanSources: missing source not added to skip	app.TestA4GameFolderMoved	-
 04§1.1#11	unchecked	-	-	-
 04§1.1#12	held	source.go AboutState: About.xml.disabled-only folder not a Mod	app.TestAboutDisabled	-
@@ -58,20 +58,20 @@ id	verdict	mutation	failing_test	fix
 04§1.3#10	held	scan/observe.go primaryObservation: real folder no longer preferred over link	view.TestForeignLinkTargetAddedLater	-
 04§1.3#12	held	trash.go trashAllowed: link not refused	app.TestTrashAllowList	guard += app.TestTrashAllowList
 04§1.4#5	false	provenance.go: differing paths not capped at 5 (+K more dropped)	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
-04§1.5#3	unchecked	-	-	-
+04§1.5#3	held	scan/about.go IDUnder: always the declared packageId	app.TestNamelessModLinkedUnderItsLinkName	-
 04§1.6#2	unchecked	-	-	-
 04§1.6#3	held	cmds/query.go: status no longer says the game was updated	app.TestGameUpdateIsAFolderChange	-
-04§1.6#7	unchecked	-	-	-
+04§1.6#7	held	folderwatch.go changedFolders: own link names counted as changes	app.TestRescanRowLeavesOutOwnLinks	-
 04§1.6#8	unchecked	-	-	-
-04§1.6#9	unchecked	-	-	-
+04§1.6#9	held	folderwatch.go WorkshopPending: Steam's downloads folder ignored	app.TestWorkshopPendingDownload	-
 04§2.1#R1	false	scan.LocKey: relative path compared case-sensitively	app.TestRule04CaseOnlyRenameIsTheSameInstance	new test app.TestRule04CaseOnlyRenameIsTheSameInstance
 04§4#16	unchecked	-	-	-
 04§4#19	unchecked	-	-	-
 04§4#21	held	store DeleteEnv: installation records deleted with any environment	store.TestDeleteEnvironmentKeepsGameUntilLast	-
-04§4.1#1	unchecked	-	-	-
+04§4.1#1	held	store maintenance: keeps the before snapshots of the latest 2 updated events, not 3	app.TestMaintenanceRetentionAndHistory	-
 04§4.1#2	held	modchanges.go: no "(file lists no longer stored)" when lists are gone	app.TestMaintenanceRetentionAndHistory	-
 04§4.2#3	false	store/maintenance.go: VACUUM need drops the 64 MiB margin	store.TestRule04VacuumNeedsTwicePagesPlus64MiB	new test store.TestRule04VacuumNeedsTwicePagesPlus64MiB
-04§4.2#4	unchecked	-	-	-
+04§4.2#4	held	store maintenance: a lease blocks even when its process is dead	store.TestMaintenanceLeaseOfDeadProcess	-
 04§4.2#6	held	maintenance.go maintenanceNoGame: running game not refused	app.TestMaintenanceGameRefusalAndReclaimsSpace	-
 04§5#A1	held	identity reconcile: no discovered event for new Instances	app.TestA1FirstScanManyMods	-
 04§5#A2	held	identity reconcile: no updated event	app.TestA2WorkshopUpdate	-
@@ -89,7 +89,7 @@ id	verdict	mutation	failing_test	fix
 04§5#A13d	held	scan/observe.go primaryObservation: real folder no longer preferred over a link seen first	view.TestForeignLinkTargetAddedLater	-
 04§5#A14a	held	scan/observe.go: folders grouped by location, not real path (view.TestOwnLinkStillAlias passes)	app.TestLinkDeployment	guard += app.TestLinkDeployment
 04§5#A15	held	source.go List: !ArchoPack_ links not skipped	app.TestPackBuildAndLaunch	-
-04§5#A17	unchecked	-	-	-
+04§5#A17	held	envsiblings.go: the same game folder and data folder accepted twice	app.TestEnvModelSharedWorkshop	-
 04§5#A18	held	scan/observe.go: residue never set	app.TestResidue	-
 04§5#A19	held	hidden.go Hidden: residue about-disabled not classed HiddenResidue	app.TestHiddenResidueTrash	-
 04§5#A20a	unchecked	-	-	-

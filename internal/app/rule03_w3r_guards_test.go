@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -40,5 +41,23 @@ func TestRule03EnvAddRefusesATakenName(t *testing.T) {
 	}
 	if es, _ := e.App.Store.Envs(); len(es) != 1 {
 		t.Fatalf("%d Game Configs after the refused add", len(es))
+	}
+}
+
+// 03 §6.4: an import adds RimCrow's own Mod folder only when it holds Mods: an empty one is
+// left alone, and the preview names none.
+func TestRule03RimCrowEmptyModFolderIsLeftAlone(t *testing.T) {
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	db, _, mods := crowInstall(t, e, "")
+	if err := os.RemoveAll(filepath.Join(mods, "SelfMod")); err != nil {
+		t.Fatal(err)
+	}
+	dry, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: db, DryRun: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if dry.ModFolder != "" || dry.ModFolderAdded != "" {
+		t.Fatalf("empty folder %s: preview folder %q added %q", mods, dry.ModFolder, dry.ModFolderAdded)
 	}
 }
