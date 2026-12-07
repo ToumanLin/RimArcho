@@ -4,17 +4,9 @@
 
 Looks lets the player choose which Mod's same-path textures the game shows, without changing the load order or touching any Mod.
 
-## 1. Terms
-
-- The interface and the CLI say look, texture and in game; never picture, image or appearance (the game uses "appearance" for `Graphic_Appearances`).
-
 ## 2. The index
 
 - A comparison with the game's own textures is not implemented.
-
-### 2.3 Defs
-
-- Patch operations are not applied: a texture path set only by a patch counts as "no Def".
 
 ## 3. Choices
 
@@ -24,7 +16,6 @@ Looks lets the player choose which Mod's same-path textures the game shows, with
 
 ## 4. `RimArcho Looks Preference`
 
-- Once the source `src:looks` is registered, its folder is the looks directory whatever `looks.dir` says; the first apply creates the folder with `About.xml`, registers the source and scans it alone.
 - Folder looks: a file can replace one the load order gives, never hide one; the interface says so.
 
 ## 5. `RimArcho Styles Preference`
@@ -32,7 +23,6 @@ Looks lets the player choose which Mod's same-path textures the game shows, with
 ### 5.1 Entries
 
 - The game picks a random variant by the item's ID, so items already in a save may change look.
-- A random variant is also refused for `class` (graphic class neither `Graphic_Single` nor `Graphic_Multi`), `official` (the shown texture is no plan Mod's file) and `shape` (the Mod lacks the target's `single` or `south`).
 
 ### 5.3 The generated Mod
 
