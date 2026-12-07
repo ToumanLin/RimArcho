@@ -15,6 +15,10 @@ How RimArcho reads RimWorld's `Player.log`. The behaviour below has no test yet;
 - Known limit: a Steam run after a save marked as made during an earlier run stays attributed to that earlier launch.
 - A stale log's heading adds `not counted` and the expand command (`archo problems --code log --all`; MCP `list_problems code=log`).
 
+## 6. Following a running game
+
+- `archo log --follow` keeps emitting new clusters until the game exits or Ctrl+C.
+
 ## 8. Error pattern library
 
 - Regenerate data with `go run ./spikes/patterns -export internal/patterns/patterns.json`; `-verify` checks matcher and research agree.
