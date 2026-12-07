@@ -10,6 +10,10 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 - "In the game now" shows which plan the write record says the file holds (GUI green dot, TUI status bar).
 
+## 1.7 Plans shared across all games
+
+- On a game switch, the current plan's Mods from the previous game's Mods/ are linked in as `_Archo_env_<ID>` (unguarded: test pending).
+
 ## 2.1 Operations
 
 - `move` needs exactly one position form (open: the code takes the first of several).
@@ -31,6 +35,7 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 - The game registers official content, then `Mods/`, then Workshop content, by folder name; a Workshop duplicate of a non-Workshop copy gets `_steam`; with both enabled it keeps only the plain one.
 - The game discards the whole list when its major.minor differs.
 - UI "save" runs at once and reports "saved as vN"; refusals show reasons and commands without asking.
+- A write records a version, the hash/writer/time, the origin `save`, clears the outside marker and ends the reset record (unguarded: test pending).
 
 ## 4.2 Instance resolution on reading
 
@@ -44,6 +49,10 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 - The classification is recomputed during analysis; about-disabled folders without a copy are hidden Mods (09 §5); pack copies are not locked versions.
 
+## 5.2 Creating
+
+- Another non-Workshop copy in Mods/ gets no link; a plain folder is offered `--move-duplicates`; a link or link target is refused; About.xml is never renamed (unguarded: test pending).
+
 ## 6.1 Player data
 
 - A manual `archo lineage merge` merges player data like an identity merge (open: the code moves instances only).
@@ -54,6 +63,19 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 - Other managers' data locations: RimSort `%LOCALAPPDATA%\RimSort` (also `%APPDATA%`), RimCrow `<install>/data/mod_manager.db` (portable; found through `_Link_` junctions in game `Mods/`), RimPy `LocalLow\RimPy Mod Manager\ModLists`, RimStack `%LOCALAPPDATA%\RimStack`, `$XDG_DATA_HOME/RimStack`, its Flatpak folder and `~/Library/Application Support/RimStack`.
 - Finding installs is read-only and bounded: MuiCache at most 5,000 values, shortcuts four seconds and 200 per root.
 
+## 6.5 Moving in part by part, and the record of earlier imports
+
+- An unreadable source is a group with its error and blocked parts (unguarded: test pending).
+
+## 6.6 RimStack import
+
+- RimStack data is keyed by packageId, lower-case, without `_steam` (unguarded: test pending).
+
+## 7.1 Import destinations
+
+- A new list from an import gets v1 source `import` with an origin note (unguarded: test pending).
+- Copies the game does not see resolve to a linkable copy: same content hash first, then Lineage, else the first (unguarded: test pending).
+
 ## 7.2 Import formats
 
 - Rentry's `/raw` needs an access code, so a Rentry link is read from its `/edit` page.
@@ -62,8 +84,23 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 - RimStack finds a saved list by its file name in its `lists/` folder; RimArcho never writes there.
 - In the UI, export previews each format, then saves or copies; share codes can only be copied.
+- rimstack-text is the copy-paste text form, not the rimstack JSON list (unguarded: test pending).
+- The export's game version is the environment's, else ModsConfig.xml's (unguarded: test pending).
 
 ## 7.5 Steam collections
 
 - `GetCollectionDetails` needs no key; `filetype` 0 is a Mod, 2 a subcollection; `result` other than 1 means not a collection.
 - Subscribing to a whole collection is planned for 1.2.
+
+## 7.6 Following Steam collections
+
+- Following a collection a plan already follows reads nothing again (once per plan) (unguarded: test pending).
+- A check asks the titles of new items only (unguarded: test pending).
+- Subscribe all clears only the missing flags of the items it enabled (unguarded: test pending).
+- Deleting a plan deletes its collection links (unguarded: test pending).
+
+## 8. Acceptance
+
+- V15: restoring 20 staged Mods puts each back at its original position (unguarded: test pending).
+- X4a: a list without official content adds Core when the plan has none (unguarded: test pending).
+- C6: after a catch-up, disabling an arrived Mod is no change (unguarded: test pending).
