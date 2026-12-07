@@ -93,8 +93,10 @@ func TestAnalysisYieldsToSmallWrite(t *testing.T) {
 	if err != nil && !raceBuild {
 		t.Errorf("independent write failed: %v", err)
 	}
-	if !raceBuild && elapsed > 500*time.Millisecond {
-		t.Error("independent write exceeded 500 ms")
+	// 1 s still tells the staged save from the old one (1.45–2.65 s, 18) and leaves a shared CI
+	// runner room: 32–49 ms locally, 549 ms once on CI's Linux runner (2026-12-07).
+	if !raceBuild && elapsed > time.Second {
+		t.Error("independent write exceeded 1 s")
 	}
 	select {
 	case err := <-done:

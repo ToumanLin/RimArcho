@@ -54,7 +54,10 @@ func steamWorkshop(t *testing.T, _ *testkit.Env, api *API) {
 }
 
 func detailPageActions(t *testing.T, e *testkit.Env, api *API) {
+	// under the API's lock: a needs refresh an earlier subtest started reads the same App
+	api.mu.Lock()
 	lib, err := e.App.Library()
+	api.mu.Unlock()
 	if err != nil {
 		t.Fatal(err)
 	}

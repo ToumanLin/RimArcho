@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -125,7 +126,8 @@ func TestAutoMirrorOrderAndMemory(t *testing.T) {
 	if !ok || !u.Fallback || u.Route != "mirror "+addr(good.Server) || len(heard) != 1 {
 		t.Fatalf("last route %+v, heard %v", u, heard)
 	}
-	if f := FallbacksSince(started); len(f) != 1 || f[0].Host != "github.com" {
+	// Other tests may record fallbacks for other hosts meanwhile: count this host's only.
+	if f := slices.DeleteFunc(FallbacksSince(started), func(u Used) bool { return u.Host != "github.com" }); len(f) != 1 {
 		t.Fatalf("fallbacks: %+v", f)
 	}
 	// The next request starts with the mirror that answered.

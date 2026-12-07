@@ -34,7 +34,13 @@ func TestLinuxGameProcesses(t *testing.T) {
 				t.Fatal(err)
 			}
 			defer func() { _ = cmd.Process.Kill(); _ = cmd.Wait() }()
+			// Between exec and the new program's start the kernel already names the new exe
+			// while cmdline is still empty: wait for the arguments.
 			run := processIn(gameProcesses(), game)
+			for deadline := time.Now().Add(2 * time.Second); (run == nil || !run.ArgsKnown) && time.Now().Before(deadline); {
+				time.Sleep(10 * time.Millisecond)
+				run = processIn(gameProcesses(), game)
+			}
 			if run == nil || run.PID != cmd.Process.Pid || run.Exe != want || !run.ArgsKnown || run.Started.IsZero() || time.Since(run.Started) > 5*time.Second {
 				t.Fatalf("live process: %+v", run)
 			}
