@@ -112,7 +112,7 @@ static class Rule19WriterTests
     }
 
     // Rule19WriterOpen resets the static writer and opens it in a new folder.
-    static string Rule19WriterOpen()
+    internal static string Rule19WriterOpen()
     {
         const BindingFlags f = BindingFlags.NonPublic | BindingFlags.Static;
         var t = typeof(Writer);
@@ -151,7 +151,7 @@ static class Rule19WriterTests
     }
 
     // Rule19WriterClose closes the writer and returns the file's text; the folder is deleted.
-    static string Rule19WriterClose(string dir)
+    internal static string Rule19WriterClose(string dir)
     {
         Writer.Close();
         string s = File.ReadAllText(Path.Combine(dir, "ArchoMonitor.log"));

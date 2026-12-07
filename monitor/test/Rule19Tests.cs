@@ -51,6 +51,7 @@ static class Rule19Tests
         // 19 §4 deduplication: hex addresses become <hex>, numbers <num>, whitespace one space.
         Check(Normalize.Fingerprint("At 0xDEAD  Pawn 42\tTick") == "at <hex> pawn <num> tick", "fingerprint: " + Normalize.Fingerprint("At 0xDEAD  Pawn 42\tTick"));
         failed += Rule19WriterTests.Run();
+        failed += Rule19W3Tests.Run();
         return failed;
     }
 }
