@@ -1,0 +1,99 @@
+id	verdict	mutation	failing_test	fix
+11§2#5	held	steamworks/hold.go: drop api.again(id) (no retry of a reverted item)	steamworks.TestHoldChangesAsksAgainForTurnedBack
+11§2#9	held	app/workshopsub.go: the game-running refusal never fires	app.TestWorkshopSubscribe
+11§2#15	held	gui/tasks.go: steamChunk 50 -> 60	gui.TestLibraryResubscribeSteamQueue
+11§2#16	held	identity/reconcile.go: R1 never matches	app.TestReinstallSamePathGoneAndBack
+11§2#21	held	app/workshopsub.go: subscribe accepts a live subscribed copy	app.TestWorkshopSubscribe
+11§2.1#4	held	app/changenotes_git.go: no If-None-Match on the releases list	app.TestGitNotes
+11§2.2#1	held	view/tasks.go: no "downloading N%" item state	view.TestSteamTaskDownloadView
+11§2.2#3	held	app/subscribewait.go: --add filter ignored	app.TestSubscribeAddsOnlyAsked
+11§2.3#6	held	app/workshoppreflight.go: result 9 passes the preflight	app.TestSubscribeWorkshopPreflightBothRoutesAndCredit
+11§3#16	held	app/gamedl.go: branch query skips accounts.Lock	app.TestGameBranchesRunnerAndInstanceLock
+11§3#18	held	app/gamedl.go: branch list signs in as a player, not anonymous	app.TestGameBranchesRunnerAndInstanceLock
+11§3#22	held	app/console_windows.go: Wait ignores the job's updater child	app.TestWorkshopWaitTracksUpdaterChild
+11§3#24	held	app/steamconsole_windows.go: handler returns 0 for Ctrl+C/Break	app.TestSteamConsoleCtrlBreakLeavesRimArchoRunning
+11§3#29	held	app/steamcmdhint.go: steamSignIn never tells the surface	app.TestSteamPasswordHints
+11§3#30	held	app/accounts.go: untyped refusal reported as a wrong password	app.TestSteamLoginReportsRefusedPassword
+11§3#34	held	app/gamedl.go: managed folder steamcmd -> tools	app.TestInstallSteamCMD
+11§3#36	n/a	-	-	Linux-only guards (go:build linux, GOOS branch) cannot run on this Windows host
+11§3#43	held	app/gamebranches.go: a failed refresh drops the old list	app.TestBranchCacheFailureKeepsStale
+11§4#2	false	accounts/protect_windows.go: CryptProtectData with CRYPTPROTECT_LOCAL_MACHINE	accounts.TestRule11SessionDPAPIIsCurrentUserScope	new test
+11§4#4	held	app/uninstall.go: forget-accounts does nothing	app.TestUninstallForgetsSessionsBeforeKeptSteamCMD
+11§4#5	held	subscribe/loverslab.go: signed in without the logout link	subscribe.TestLoversLabGuestPageKeepsLoginState
+11§5#A38	held	app/subscribewait.go: addSubscribed adds nothing	app.TestSubscribeWaitsAndAdds
+11§5#A39	held	app/subscribewait.go: --add filter ignored	app.TestSubscribeAddsOnlyAsked
+11§5#A40	held	view/tasks.go: no "downloading N%" item state	view.TestSubscribeTaskFollowsSteamDownload
+16§2.1#29	false	gui/environment.go: the switch runs a scan after PrepareEnv	gui.TestRule1621SiblingSwitchRunsNoScan	new test
+16§2.3#3	held	home.js: a focus during the start read reads again	home-reads.mjs: "the focus a new window gets during the start's read asks for nothing more"
+16§2.3#11	held	home.js: pickGame takes any list of the config, not its current	home-reads.mjs: "picking another game applies that Game Config's current list"
+16§2.3#28	held	gui/api.go: ReadNewLog ignores a report that no longer matches	gui.TestHomeReadsALogWhoseReportNoLongerMatches
+16§2.3#29b	held	home.js: a pending last run is never read again	home-reads.mjs: "a pending last run that another read parsed is read again once"
+16§2.14#89	false	menubg/shared.go: hash[:12] -> hash[:8]; hash of the packageId as written	menubg.TestRule16214MenuPairNames	new test
+16§2.14#91	false	menubg/dds.go: sides 16384 -> 65536, 40 Mpx -> 400; split.go maxMenuTexture 128 -> 1024 MiB	menubg.TestRule16214DecodingLimits	new test
+16§2.14#93	held	gui/uninstall.go: UninstallPlan ignores the choices	gui.TestUninstallPreviewCachesOnlySizes
+16§2.14#94	held	app/uninstall_source.go: a link inside the source library is not refused	app.TestUninstallRefusesSourceLibraryLinks
+16§2.14#96	held	view/uninstall_confirmation.go: unmeasured size shows "0 B"	view.TestUninstallConfirmation
+16§2.14#98	held	gui/uninstall.go: allowClose always true	gui.TestUninstallGuardsNativeCloseAndQuit
+16§2.14#100	held	gui/command.go: uninstall --yes bypasses startUninstall	gui.TestUninstallGuardsNativeCloseAndQuit
+16§2.14#101	held	tui/update.go: ctrl+c not ignored while the uninstall runs	tui.TestUninstallIgnoresQuitKeysWhileWorkerRuns
+16§2.14#F4	held	feedback/templates.go: bug ticks only log	feedback.TestTemplateAttach
+16§2.14#F5	false	feedback.js: an empty part keeps the template's tick	rule16_214-w3r-guards.mjs: "rule16_214: an empty part is unticked and disabled even when the template ticks it"	new test
+16§2.14#F6	false	view/feedback.go: TitleOrFirst cuts at 80	view.TestRule16214BlankTitleTakesFirstLine60	new test
+16§2.14#F8	held	feedback/templates.go: MachineLangs without ru	view.TestFeedbackTranslationFix
+16§2.14#F10	false	feedback/relay.go: MaxSplit 3 -> 4	feedback.TestRule16214FeedbackLimits	new test
+16§2.14#F13	held	feedback/relay.go: RIMARCHO_FEEDBACK_RELAY not read	feedback.TestRelayURL
+16§2.14#F18	false	feedback/feedback.go: MaxURL 2000 -> 2083	feedback.TestRule16214FeedbackLimits	new test
+16§2.14#F32	false	view/slowcheck.go: SlowCheckAfter 30 s -> 40 s	view.TestRule16214SlowCheckNumbers	new test
+16§2.14#F42	false	view/slowcheck.go: SlowCheckEvery 24 h -> 12 h	view.TestRule16214SlowCheckNumbers	new test
+16§2.14#F44	held	cmds/config.go: always stored with another TimingsSet	view.TestSettingsAlwaysSend
+16§2.14#F53	false	feedback/facts.go: FactsPerDay 5 -> 6	feedback.TestRule16214FeedbackLimits	new test
+16§2.14#F9	unchecked	-	-	time cap
+16§2.14#F14	unchecked	-	-	time cap
+16§2.14#F15	unchecked	-	-	time cap
+16§2.14#F16	unchecked	-	-	time cap
+16§2.14#F19	unchecked	-	-	time cap
+16§2.14#F20	unchecked	-	-	time cap
+16§2.14#F22	unchecked	-	-	time cap
+16§2.14#F23	unchecked	-	-	time cap
+16§2.14#F24	unchecked	-	-	time cap
+16§2.14#F25	unchecked	-	-	time cap
+16§2.14#F26	unchecked	-	-	time cap
+16§2.14#F34	unchecked	-	-	time cap
+16§2.14#F35	unchecked	-	-	time cap
+16§2.14#F39	unchecked	-	-	time cap
+16§2.14#F40	unchecked	-	-	time cap
+16§2.14#F41	unchecked	-	-	time cap
+16§2.14#F43	unchecked	-	-	time cap
+16§2.14#F45	unchecked	-	-	time cap
+16§2.14#F47	unchecked	-	-	time cap
+16§2.14#F48	unchecked	-	-	time cap
+16§2.14#F49	unchecked	-	-	time cap
+16§2.14#F50	unchecked	-	-	time cap
+16§2.14#F51	unchecked	-	-	time cap
+16§2.15#3	unchecked	-	-	time cap
+16§2.15#6	unchecked	-	-	time cap
+16§2.15#9	unchecked	-	-	time cap
+16§2.15#26	unchecked	-	-	time cap
+16§2.15#31	unchecked	-	-	time cap
+16§2.15#32	unchecked	-	-	time cap
+16§2.15#42	unchecked	-	-	time cap
+16§2.5#1	unchecked	-	-	time cap
+16§2.5#5	unchecked	-	-	time cap
+16§2.5#13	unchecked	-	-	time cap
+16§2.5#21	unchecked	-	-	time cap
+16§2.5#27	unchecked	-	-	time cap
+16§2.5#28	unchecked	-	-	time cap
+16§2.5#29	unchecked	-	-	time cap
+16§2.5#30	unchecked	-	-	time cap
+16§2.5#46	unchecked	-	-	time cap
+16§2.5#59	unchecked	-	-	time cap
+16§2.5#64	unchecked	-	-	time cap
+16§2.5#68	unchecked	-	-	time cap
+16§2.5#81	unchecked	-	-	time cap
+16§2.5#84	unchecked	-	-	time cap
+16§2.5#92	unchecked	-	-	time cap
+16§2.6#4	unchecked	-	-	time cap
+16§2.7#4	unchecked	-	-	time cap
+16§2.7#5	unchecked	-	-	time cap
+16§2.7#7	unchecked	-	-	time cap
+16§2.8#6	unchecked	-	-	time cap

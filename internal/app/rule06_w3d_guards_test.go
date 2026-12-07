@@ -24,7 +24,7 @@ func rule06w3dProblems(lv *app.LiveLog) []*app.LiveCluster {
 	return out
 }
 
-// 06 §6.1: live tracking holds an incomplete last line until its newline arrives; a line
+// 06 §6: live tracking holds an incomplete last line until its newline arrives; a line
 // split across two polls is one line.
 func TestRule06W3DLiveHoldsIncompleteLine(t *testing.T) {
 	t.Parallel()
@@ -56,7 +56,7 @@ func TestRule06W3DLiveHoldsIncompleteLine(t *testing.T) {
 	}
 }
 
-// 06 §6.1: live tracking reads at most 8 MiB per poll; the rest comes on the next poll.
+// 06 §6: live tracking reads at most 8 MiB per poll; the rest comes on the next poll.
 func TestRule06W3DLiveReadsAtMost8MiBPerPoll(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -136,7 +136,7 @@ func TestRule06W3DLiveReattributesWithLateCompanion(t *testing.T) {
 	}
 }
 
-// 06 §7.2: without a session marker, generation pairing: Player-prev.log pairs with the
+// 06 §7: without a session marker, generation pairing: Player-prev.log pairs with the
 // previous RimCrow log, never with the current one.
 func TestRule06W3DPrevPairsWithPrevWithoutMarker(t *testing.T) {
 	t.Parallel()

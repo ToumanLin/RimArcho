@@ -1,0 +1,134 @@
+id	verdict	mutation	failing_test	fix
+03§3.4#1	held	logowner.go logOwner: launch-record owner check (src.EnvID != env) disabled	app.TestLogBelongsToLaunch	guard += app.TestLogBelongsToLaunch
+03§4.1#2	false	folders.go FolderRemove: OwnFolder refusal case disabled	app.TestRule03OwnFoldersAreNotRemoved	new test app.TestRule03OwnFoldersAreNotRemoved
+03§4.1#4	held	scan.go scanSources: missing source not added to skip	app.TestA4GameFolderMoved	-
+03§4.1#5	held	scan.go scanSources: rebind-pending case removed (scanned)	app.TestA4RebindRejected	-
+03§4.1#6	held	scan.go scanSources: retired source added to skip	app.TestEnvRemoveAndSourceRemove	-
+03§4.1#8	held	scan.go scanSources: deleted-Mods-with-Data-present stays missing	app.TestLocalFolderDeletedWithGamePresent	-
+03§4.2#1	held	envs.go evalRebind: accepted move inserts a new source ID	app.TestA4GameFolderMoved	-
+03§4.2#2	held	folders.go folderAdd: workshop folder add no longer rebinds	app.TestFolderCommands	-
+03§4.2#6	held	envs.go EnvRebindAmbiguous: only-another-installation case removed	app.TestEnvRebindNamesTheInstallation	-
+03§4.2#8	held	envs.go EnvSet: MoveRecords split into sources write then environment write	app.TestEnvSetGameMoveIsOneWrite	-
+03§4.2#10	false	directories.go: MoveRecords split into sources write then environment+meta write	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+03§4.2#12	held	folders.go: FolderRemove keeps PendingRoot and folderAdd revival keeps it (both; each alone is masked by the other)	app.TestFolderRemoveDropsPendingRebind	-
+03§4.3#2	held	source.go List: links not resolved (IsLink branch off)	app.TestA11Junction	-
+03§4.3#3	false	source.go List: non-directory entries listed (IsDir check dropped)	source.TestRule03ListOnlyDirectories	new test source.TestRule03ListOnlyDirectories
+03§4.3#5	held	source.go List: link entry keeps unresolved RealPath	app.TestA11Junction	-
+03§4.3#6	held	scan/observe.go: folders grouped by location, not real path (links not aliases)	app.TestLinkDeployment	-
+03§4.3#7	held	source.go List: .archo- work folders not skipped	source.TestListSkipsWorkFolders	-
+03§4.3#8	held	fsscan walk: root link not resolved	fsscan.TestSymlinks	-
+03§5#A4	held	envs.go evalRebind: rebind never accepted	app.TestA4GameFolderMoved	-
+03§5#A16	held	logowner.go logOwner: launch-record owner check disabled	app.TestLogBelongsToLaunch	guard += app.TestLogBelongsToLaunch
+03§5#A26	held	folders.go FolderRemove: game-folder (local) refusal removed	app.TestEnvRemoveAndSourceRemove	-
+03§5#A30	held	envs.go: --saves with --user-data accepted	app.TestEnvModelSaves	-
+03§5#A31	held	folders.go folderAdd: overlap (containment) check off	app.TestFolderCommands	-
+03§6.1#1	unchecked	-	-	-
+03§6.1#4	false	envs.go EnvAdd: duplicate Game Config name accepted	app.TestRule03EnvAddRefusesATakenName	new test app.TestRule03EnvAddRefusesATakenName
+03§6.1#6	false	envs.go PrepareEnv: same-installation switch prepares links again	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+03§6.1#8	held	pack.go PacksOf: only the builder's Game Config sees the pack	app.TestSiblingPackVisibilityAndOrigin	-
+03§6.2#2	held	envsiblings.go: ModsConfig.xml copied with Config	app.TestEnvSiblingsAddCloneAndSwitch	-
+03§6.2#3	held	envs.go envAddListAndLike: --list with --new-list accepted	app.TestEnvAddListSelectionValidation	-
+03§6.2#6	held	envs.go EnvAdd: a failed registration does not delete the new environment	app.TestEnvAddRollsBackOnFailure	-
+03§6.2#7	held	envsiblings.go gameChange: sibling names dropped from the confirmation line	app.TestEnvSiblingMoveAndReattach	-
+03§6.2#8	unchecked	-	-	-
+03§6.2#9	held	cmds/env.go: env set runs a Confirm change without --yes	app.TestEnvSiblingMoveAndReattach	-
+03§6.3#1	held	launch.go: own-folder launch without -logfile	app.TestConfigLogLaunchAndRotation	-
+03§6.3#2	held	launch.go startGame: Player.log not rotated before launch	app.TestConfigLogLaunchAndRotation	-
+03§6.3#4	false	logs.go waylithRunLogs: a launch by another Game Config also lends its default-folder log	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+03§6.4#1	unchecked	-	-	-
+03§6.4#2	false	rimcrowprofiles.go crowModFolder: an empty folder counts as RimCrow's Mod folder	app.TestRule03RimCrowEmptyModFolderIsLeftAlone	new test app.TestRule03RimCrowEmptyModFolderIsLeftAlone
+03§6.4#3	held	rimcrowprofiles.go preflight: a name collision with an existing Game Config is not skipped	app.TestRimCrowProfileConflicts	-
+03§6.4#4	held	settings.go storedLaunchArgs: legacy unpaired quotes refused	app.TestLegacyUnpairedQuoteLaunchArgs	-
+04§1.1#2	held	scan.go: --full still reuses cached hashes	app.TestA1FirstScanManyMods	-
+04§1.1#3	held	scan/observe.go Collect: Readers cap ignored	scan.TestCollectReadersCapAcrossSources	-
+04§1.1#4	held	scan.go detail: trigger left out of the operation-log row	app.TestAutomaticRescanReadsOnlyChangedFolders	-
+04§1.1#5	held	childscan.go: progress line reports done+1	app.TestScanProgressLine	-
+04§1.1#7	held	scan.go reads: --game-only reads the shared folders	app.TestEnvModelSharedWorkshop	-
+04§1.1#8	unchecked	-	-	-
+04§1.1#9	held	scan.go reads: ScanOptions.Sources reads every source	app.TestMonitorScanOnePass	-
+04§1.1#10	held	scan.go scanSources: missing source not added to skip	app.TestA4GameFolderMoved	-
+04§1.1#11	unchecked	-	-	-
+04§1.1#12	held	source.go AboutState: About.xml.disabled-only folder not a Mod	app.TestAboutDisabled	-
+04§1.2#3	false	loadout.go: residue passes Candidates and whyNotLoadable (both)	app.TestRule04ResidueAndAboutDisabledCannotBeEnabled	new test app.TestRule04ResidueAndAboutDisabledCannotBeEnabled
+04§1.2#4	false	loadout.go: about-disabled passes Candidates and whyNotLoadable (both)	app.TestRule04ResidueAndAboutDisabledCannotBeEnabled	new test app.TestRule04ResidueAndAboutDisabledCannotBeEnabled
+04§1.2#5	held	hidden.go Hidden: residue about-disabled not classed HiddenResidue	app.TestHiddenResidueTrash	-
+04§1.2#6	held	problems.go: mod.pinned severity warning	app.TestHiddenPinned	-
+04§1.2#7	held	problems.go: mod.hidden-residue severity info	app.TestHiddenResidueTrash	-
+04§1.2#8	held	problems.go: mod.hidden severity info	app.TestHiddenAlone	-
+04§1.3#10	held	scan/observe.go primaryObservation: real folder no longer preferred over link	view.TestForeignLinkTargetAddedLater	-
+04§1.3#12	held	trash.go trashAllowed: link not refused	app.TestTrashAllowList	guard += app.TestTrashAllowList
+04§1.4#5	false	provenance.go: differing paths not capped at 5 (+K more dropped)	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+04§1.5#3	held	scan/about.go IDUnder: always the declared packageId	app.TestNamelessModLinkedUnderItsLinkName	-
+04§1.6#2	unchecked	-	-	-
+04§1.6#3	held	cmds/query.go: status no longer says the game was updated	app.TestGameUpdateIsAFolderChange	-
+04§1.6#7	held	folderwatch.go changedFolders: own link names counted as changes	app.TestRescanRowLeavesOutOwnLinks	-
+04§1.6#8	unchecked	-	-	-
+04§1.6#9	held	folderwatch.go WorkshopPending: Steam's downloads folder ignored	app.TestWorkshopPendingDownload	-
+04§2.1#R1	false	scan.LocKey: relative path compared case-sensitively	app.TestRule04CaseOnlyRenameIsTheSameInstance	new test app.TestRule04CaseOnlyRenameIsTheSameInstance
+04§4#16	unchecked	-	-	-
+04§4#19	unchecked	-	-	-
+04§4#21	held	store DeleteEnv: installation records deleted with any environment	store.TestDeleteEnvironmentKeepsGameUntilLast	-
+04§4.1#1	held	store maintenance: keeps the before snapshots of the latest 2 updated events, not 3	app.TestMaintenanceRetentionAndHistory	-
+04§4.1#2	held	modchanges.go: no "(file lists no longer stored)" when lists are gone	app.TestMaintenanceRetentionAndHistory	-
+04§4.2#3	false	store/maintenance.go: VACUUM need drops the 64 MiB margin	store.TestRule04VacuumNeedsTwicePagesPlus64MiB	new test store.TestRule04VacuumNeedsTwicePagesPlus64MiB
+04§4.2#4	held	store maintenance: a lease blocks even when its process is dead	store.TestMaintenanceLeaseOfDeadProcess	-
+04§4.2#6	held	maintenance.go maintenanceNoGame: running game not refused	app.TestMaintenanceGameRefusalAndReclaimsSpace	-
+04§5#A1	held	identity reconcile: no discovered event for new Instances	app.TestA1FirstScanManyMods	-
+04§5#A2	held	identity reconcile: no updated event	app.TestA2WorkshopUpdate	-
+04§5#A3	held	identity reconcile: no package-id-changed event	app.TestA3PackageIDChange	-
+04§5#A5	held	identity reconcile R4: inferred copy gets a new Lineage	app.TestA5ManualCopy	-
+04§5#A8	held	identity reconcile: no reappeared event	app.TestA8Resubscribe	-
+04§5#A9	held	identity reconcile R4: inferred copy gets a new Lineage	app.TestA9SteamAndSteamCMD	-
+04§5#A10	held	problems.go: pkg.duplicate-installed finding code renamed	app.TestRule05DuplicateInstalledSwapOnlyWhenEnabled	guard += app.TestRule05DuplicateInstalledSwapOnlyWhenEnabled
+04§5#A11	held	scan/observe.go: folders grouped by location, not real path	app.TestA11Junction	-
+04§5#A12	held	copylocal.go: .git copied	app.TestCopyLocal	-
+04§5#A13	held	problems.go: mod.pinned severity warning	app.TestHiddenPinned	-
+04§5#A14	held	scan/observe.go: folders grouped by location, not real path	app.TestLinkDeployment	-
+04§5#A13b	held	scan/observe.go: folders grouped by location, not real path	view.TestForeignLinkToScannedFolder	-
+04§5#A13c	unchecked	-	-	-
+04§5#A13d	held	scan/observe.go primaryObservation: real folder no longer preferred over a link seen first	view.TestForeignLinkTargetAddedLater	-
+04§5#A14a	held	scan/observe.go: folders grouped by location, not real path (view.TestOwnLinkStillAlias passes)	app.TestLinkDeployment	guard += app.TestLinkDeployment
+04§5#A15	held	source.go List: !ArchoPack_ links not skipped	app.TestPackBuildAndLaunch	-
+04§5#A17	held	envsiblings.go: the same game folder and data folder accepted twice	app.TestEnvModelSharedWorkshop	-
+04§5#A18	held	scan/observe.go: residue never set	app.TestResidue	-
+04§5#A19	held	hidden.go Hidden: residue about-disabled not classed HiddenResidue	app.TestHiddenResidueTrash	-
+04§5#A20a	unchecked	-	-	-
+04§5#A20b	unchecked	-	-	-
+04§5#A20	unchecked	-	-	-
+04§5#A23	unchecked	-	-	-
+04§5#A25	unchecked	-	-	-
+04§5#A28	held	scan/about.go derivedPrefix: description hash prefix 4 digits, not 3	scan.TestRule04DerivedIDHashAndASCII	-
+04§5#A29	held	provenance.go: Workshop copies get a provenance line	app.TestModDetailsProvenance	-
+16§2.17#14	held	planmanage.js renameField: Escape commits instead of cancelling	testdata/planmanage.mjs: "esc in the title puts the name back"	-
+16§2.17#15	held	planmanage.js duplicate: rename not started on the copy	testdata/planmanage.mjs: "duplicate copies the list as it is now and offers its name for editing"	-
+16§2.17#25	unchecked	-	-	-
+16§2.17#32	false	planmanage.js submit: draft.submitting never set and its early return dropped (double submission unguarded; button and fieldset disable too)	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+16§2.17#34	false	planmanage.js: a source change keeps the chosen version (both resets dropped)	-	KEEP-SHORT (unguarded: test pending (w3r time cap))
+16§2.17#39	held	planmanage.js readSources: sequence check dropped	testdata/planmanage.mjs: "late source replies never replace a newer selection"	-
+16§2.17#40	held	planmanage.js named(): a draft with its given name counts as named	testdata/planmanage.mjs: "a draft with its given name is dropped on leaving; a named one is kept"	-
+16§2.17#44	held	planmanage.js invalidate: a changed input keeps the old preview	testdata/planmanage.mjs: "import: the main button previews first, then creates; changed content previews again"	-
+16§2.17#45	unchecked	-	-	-
+16§2.17#47	held	loadout.go readList: stored list not healed	app.TestLoadoutImportHealAndEdits	-
+16§2.17#51	unchecked	-	-	-
+16§2.17#60	false	loadcost model.go: UsableVRAM 0.9 -> 1.0	loadcost.TestRule16217SpillBeyondNinetyPercent	new test loadcost.TestRule16217SpillBeyondNinetyPercent
+16§2.17#66	held	loadcost.go PlanLoadCost: version from the plan history's game	app.TestPlanLoadCostUsesSelectedEnvironmentVersion	-
+06§4#5	held	logowner.go waylithHeaderData: unquoted -savedatafolder form ignored	app.TestWaylithHeaderData	-
+06§4#12	unchecked	-	-	-
+06§4#16	held	view/needs.go: never-launched says log not found	app.TestConfigMissingLogIsNotClean	-
+06§4#19	held	logs.go NewLog: seen mark ignored	app.TestNewLogHint	-
+06§4#20	held	logs.go logState: log analysed with the Game Config's version	app.TestLogOwnVersion	-
+06§4#22	held	logsource.go: Monitor swap counts as a list edit	app.TestMonitorUpdateAfterLaunch	guard += app.TestMonitorUpdateAfterLaunch
+06§6#5	unchecked	-	-	-
+06§6#6	false	cmds/follow.go: the follow loop shows no clusters (only --once is tested)	-	KEEP-SHORT (untestable: the loop polls every second until the game exits or Ctrl+C; cmds has no fake clock or probe hook)
+06§6#8	unchecked	-	-	-
+06§7#1	false	livelog.go RunDataRoot: pack run reads the Game Config's data root	app.TestRule06PackRunCompanionInPackUserData	new test app.TestRule06PackRunCompanionInPackUserData
+06§7#4	unchecked	-	-	-
+06§7#5	held	logs/companion.go: relatedFiles not kept as entry files	app.TestLogAnalysisWithMonitor	-
+06§7#6	held	logs/companion.go: settings-window and hugslib rows become entries	logs.TestMonitorSettingsRecord	-
+06§9#B6	held	logs.go logState: log analysed with the Game Config's version	app.TestOwnLogBeforeGameUpgrade	-
+06§9#L5	held	logs/companion.go: bad lines not counted	logs.TestCompanionRimCrow	-
+06§9#L8	held	logs/companion.go: relatedFiles not kept as entry files	app.TestLogAnalysisWithMonitor	-
+06§9#L13	held	logs/companion.go: repeated id keeps the last count and ignores total (sum and total each alone give 9)	logs.TestCompanionMonitor	-
+06§9#L15	unchecked	-	-	-
+06§9#L16	held	logs/companion.go: settings row not stored (becomes an entry)	logs.TestMonitorSettingsRecord	-
+06§9#L17	unchecked	-	-	-

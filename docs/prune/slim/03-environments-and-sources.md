@@ -25,11 +25,21 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 - A copy that does not fit on the destination drive is refused.
 - The window proposes `<games folder>\RimWorld <name>`; the GUI runs the copy as a stoppable background task.
 
+## 4. Mod folders
+
+### 4.2 Rebinding
+
+- Setting a managed directory writes the environment row, its sources and folder settings in one transaction.
+
 ## 5. Acceptance
 
 - A32 (Linux roots, libraries, native / Proton / Flatpak) passes on synthetic data only; the Linux VM check is pending.
 
 ## 6. Environments sharing a game installation
+
+### 6.1 Rules
+
+- Switching between Game Configs of one installation scans nothing, creates no Instances, changes no links and writes no ModsConfig.
 
 ### 6.2 Adding, moving and removing
 
@@ -39,6 +49,7 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 ### 6.3 Logs
 
 - Windows 1.6 does not move Unity's log with `-savedatafolder`; Unity truncates `-logfile` output; 1.7 Waylith ignores `-logfile` and writes the default `Logs/Player.log`.
+- An own-folder 1.7 Game Config borrows the default Logs/Player.log only when the newest Waylith launch before it was its own.
 
 ### 6.5 Interface
 
