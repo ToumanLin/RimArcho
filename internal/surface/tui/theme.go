@@ -15,7 +15,7 @@ import (
 // Visual system (16 §7, §3).
 
 // width uses the same East Asian setting as the CLI renderer
-// (17 §6 item 3, 16 §7): ambiguous-width characters and Nerd Font icons are 1 cell.
+// (17 §7.2, 16 §7): ambiguous-width characters and Nerd Font icons are 1 cell.
 var width = &runewidth.Condition{EastAsianWidth: false}
 
 // Palettes (16 §7): one for dark terminals, one for light ones. SetTheme picks one. Each

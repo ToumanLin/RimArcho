@@ -9,7 +9,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// A helper process RimArcho started never opens a window (17 §3): Run refuses before it
+// A helper process RimArcho started never opens a window (17 §2): Run refuses before it
 // touches the App, so a nil App is enough.
 func TestRunRefusesInChildProcess(t *testing.T) {
 	t.Setenv(app.ChildEnvVar, "1")

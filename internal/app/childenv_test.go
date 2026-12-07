@@ -16,7 +16,7 @@ func TestChildEnvMarksHelper(t *testing.T) {
 }
 
 // Every helper this package starts with a data directory goes through ChildEnv, so none can
-// open a window (17 §3). A new spawn that builds RIMARCHO_HOME by hand fails here.
+// open a window (17 §2). A new spawn that builds RIMARCHO_HOME by hand fails here.
 func TestChildSpawnsUseChildEnv(t *testing.T) {
 	files, _ := filepath.Glob("*.go")
 	// RIMARCHO_HOME as the last entry: no child marker follows it
@@ -30,7 +30,7 @@ func TestChildSpawnsUseChildEnv(t *testing.T) {
 			t.Fatal(err)
 		}
 		if bad.Match(b) {
-			t.Errorf("%s starts a helper without ChildEnv (17 §3)", f)
+			t.Errorf("%s starts a helper without ChildEnv (17 §2)", f)
 		}
 	}
 }
