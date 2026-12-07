@@ -277,10 +277,12 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child,
 	// for at most SecurityCheckWait. After the analysis, not beside it: on the few threads of
-	// an automatic check the two compete (18 §2 "Security scan").
+	// an automatic check the two compete (18 §2 "Security scan"). Not Core and the DLCs:
+	// nothing counts their reports (SecurityCoverage), and on a cold hard disk their
+	// thousands of files alone took the whole wait after a new reports version (#34).
 	var enabled []*store.Mod
 	for _, e := range st.List {
-		if m := st.Ix.ByID[e.Instance]; m != nil {
+		if m := st.Ix.ByID[e.Instance]; m != nil && m.Kind != source.Official {
 			enabled = append(enabled, m)
 		}
 	}

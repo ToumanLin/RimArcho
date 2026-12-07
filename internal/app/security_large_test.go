@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -154,5 +155,52 @@ func TestSecurityScanDoesNotHoldTheCheck(t *testing.T) {
 	e.Open()
 	if k := unread(); k != 0 {
 		t.Fatalf("%d still unread after the next check", k)
+	}
+}
+
+// TestCheckSecurityScanSkipsOfficial: a check after a new reports version reads the list's
+// Mods, not Core and the DLCs, whose files nothing counts (SecurityCoverage). On a cold hard
+// disk their thousands of files took the whole wait of a 6-Mod list (#34).
+func TestCheckSecurityScanSkipsOfficial(t *testing.T) {
+	e := testkit.New(t)
+	for i := 0; i < 20; i++ { // a Core with more files than the template's
+		e.WriteFile(filepath.Join(e.Game, "Data", "Core", "Defs", fmt.Sprintf("Extra%02d.xml", i)),
+			fmt.Sprintf("<Defs><ThingDef><defName>Extra%02d</defName></ThingDef></Defs>", i))
+	}
+	e.AddWorkshop("3300000", testkit.Mod{PackageID: "tester.one", Name: "One", Files: map[string]string{
+		"Defs/One.xml": "<Defs><ThingDef><defName>One</defName></ThingDef></Defs>"}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.one")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	// the update's new reports version has none
+	if err := os.RemoveAll(filepath.Join(e.Home, "cache", "security")); err != nil {
+		t.Fatal(err)
+	}
+	game, err := filepath.EvalSymlinks(e.Game) // the scan reads the long form of a short temp path
+	if err != nil {
+		t.Fatal(err)
+	}
+	core := filepath.Join(game, "Data") + string(filepath.Separator)
+	var mu sync.Mutex
+	var official []string
+	readHook(t, func(p string) {
+		if strings.HasPrefix(p, core) {
+			mu.Lock()
+			official = append(official, p)
+			mu.Unlock()
+			time.Sleep(time.Second) // a cold hard disk
+		}
+	})
+	checkWait(t, 5*time.Second)
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(official) > 0 {
+		t.Fatalf("the check's security scan read %d files of official content, first %s", len(official), official[0])
+	}
+	if e.App.SecurityReport(modByPkg(t, e, "tester.one")) == nil {
+		t.Fatal("the list's Mod was not read")
 	}
 }
