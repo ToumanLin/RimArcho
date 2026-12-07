@@ -1,0 +1,172 @@
+id	verdict	mutation	failing_test	fix
+16§2.10#25	unchecked	-	-	-
+16§2.10#28	unchecked	-	-	-
+16§2.9#171	unchecked	-	-	-
+16§2.9#48	unchecked	-	-	-
+16§2.9#152	unchecked	-	-	-
+16§2.9#140	unchecked	-	-	-
+16§2.9#148	unchecked	-	-	-
+16§2.9#77	unchecked	-	-	-
+16§2.9#93	unchecked	-	-	-
+16§2.10#31	unchecked	-	-	-
+16§2.9#142	unchecked	-	-	-
+16§2.9#70	unchecked	-	-	-
+16§2.11#69	false	view saveSwitch: LevelWarning verdict "loads as it is" instead of "content will be lost"	-	view.TestRule16211W3SwitchLineVerdicts
+16§2.11#33	unchecked	-	-	-
+16§2.11#4	held	review.js drawHead: note.hidden = true	gui/testdata/review.mjs: "each part keeps the fold, the open categories, their scroll and the focus; the lead and note follow"	-
+16§2.11#32	false	gui savereview.go: reviewContexts = 2 -> 3 (reviewContexts = 1 is caught by gui.TestSaveReviewPagesByGameConfig)	-	gui.TestRule16211W3ReviewKeepsTwoContexts
+16§2.11#48	unchecked	-	-	-
+16§2.11#67	held	gui saves_read.go: stored read failure never looked up (if why == "" -> if false)	gui.TestSavesStoredFailure	-
+16§2.11#77	held	view lastLoadText default case: "the last load logged %d errors and %d warnings" (zero errors no longer omitted)	view.TestLastLoadText	-
+16§2.11#102	held	app savecontent.go: stale-parser branch disabled (if false && f.Parser != ParserVersion)	app.TestSaveContentOlderParserRow	-
+16§2.11#68	held	view againstText: case s.Plan != nil && !current	view.TestSaveDetail	-
+16§2.11#19	held	review.js drawRightCards: if (m.library) -> if (false) (no Show in the mod library)	gui/testdata/review.mjs: "a Mod marked functional leaves the map and the pick moves to the next tile"	-
+16§2.13#9	held	textures.js select(): s.disabled = !!X.prog (drops X.loading)	textures.mjs: "opening reads no texture; changing a choice does not count again"	-
+16§2.13#14	held	textures.js count(): draw(true) even when the poll is unchanged	textures.mjs: "450 rows arrive in batches and unchanged polls create no DOM"	-
+16§2.13#13	held	textures.Fingerprint drops f.MTime	textures.TestFingerprintTracksUnscannedTextureChanges	-
+16§2.13#7	held	textures.js foot(): "Count first to see what converting saves." note replaced	textures.mjs: "opening reads no texture; changing a choice does not count again"	-
+16§2.13#6	held	textures.js readInfo() calls count() after TexturesInfo	textures.mjs: "opening reads no texture; changing a choice does not count again"	-
+16§2.13#10	held	textures.js scale onchange calls count() instead of draw()	textures.mjs: "opening reads no texture; changing a choice does not count again"	-
+16§2.9#6	held	library.go BuildLibrary: rows list only m.Shown[:1]	view.TestLibraryPage	-
+16§2.9#9	held	app/library.go sortFacet: current list rank -1 -> 0 (also: count per Instance instead of per Lineage fails)	view.TestListsFilterCopiesAndGroups	-
+16§2.9#10	held	app/library.go passes: an included condition also counts when the first or last Instance of the Lineage holds it	app.TestLibraryLocations	-
+16§2.9#13	false	view/library.go LibColumns: used shown false	-	new view.TestRule1629WALibraryDefaultColumns; added guard datatables.mjs cases (mutated: drop fixed in mergeColumns -> "legacy column settings ... cannot hide the name"; reset menu no-op -> "columns round trip ...")
+16§2.9#17	held	view/library.go libLabel: return i.Path instead of the directory role label (also: dropping LibRow.New fails view.TestNewMods)	view.TestCopyCaptionsAcrossPages; view.TestNewMods	added guard view.TestNewMods (new chip)
+16§2.9#37	false	view/fields.go LibFields: drop the used-in field (also drop last played)	-	new view.TestRule1629WACopyDetailLibraryFields
+16§2.9#39	held	view/ops.go placeOps: drop the LibraryPage early return (editor ops appear in the library)	view.TestLibraryHasOnlyLibraryOps	-
+16§2.9#44	held	view/ops.go copyOps: offer move for any live copy, not only a spare Mods/ copy (order: sortOps returning input order passes, as append order equals table order)	view.TestLibraryPage	-
+16§2.9#45	held	app/workshopsub.go Workshop: skip the game-running refusal for unsubscribe/resubscribe (view.TestLibSteam alone passes)	app.TestWorkshopSubscribe	added guard app.TestWorkshopSubscribe (refused while the game runs)
+16§2.9#46	held	app/hidden.go Trash: FileOp.UsedBy emptied (the confirmation no longer names the lists)	app.TestLibraryTrashNamesPlans	-
+16§2.9#47	false	view/ops.go diskOps: residue no longer offers delete (only hidden)	-	new view.TestRule1629WADeleteAppliesToResidue
+16§2.9#49	held	app/library.go foldLinked: inverted own check (links beside a real copy keep rows, a link-only copy is folded away)	view.TestForeignLinkToUnscannedFolder	-
+16§2.9#50	held	view/ops.go diskOps: a foreign link offers Delete instead of OpLinked	view.TestForeignLinkOnlyCopyEnabled; view.TestLinkedLocalCopyOps	-
+16§2.9#51	held	view/ops.go diskOps: resubscribe offered for any copy with a numeric ID (not only Workshop originals)	view.TestLibraryHasOnlyLibraryOps	-
+16§2.9#52	held	app/workshopwatch.go downloadFailure: stall text no longer says check Steam	app.TestResubscribeStallNamesRemovedAndDenied	-
+16§2.9#53	held	view/resubscribetext.go: drop the "Steam refused to subscribe to %s again" interface format	view.TestResubscribeAndTrashReasonsZh	-
+16§2.9#54	held	gui library.js leftOutLines: show 7 lines before "and N more" (listed Go guards do not cover the 5-line cap)	gui/testdata/leftout.mjs: "at most five lines, then how many more"	added guard gui/testdata/leftout.mjs: "at most five lines, then how many more"
+16§2.9#55	held	view/ops.go copyOps: offer move for any live copy, not only a spare Mods/ copy	view.TestLibraryPage	-
+16§2.9#56	false	view/ops.go copyOps: a backup version no longer offers unpin	-	new view.TestRule1629WABackupVersionOffersUnpin
+16§2.9#58	unchecked	-	-	-
+16§2.9#59	held	app/libraryact.go: move into the lock library skips generatedRefusal	app.TestGeneratedModsRefuseModActions	-
+16§2.9#60	unchecked	-	-	-
+16§2.9#61	unchecked	-	-	-
+16§2.9#63	unchecked	-	-	-
+16§2.9#64	unchecked	-	-	-
+16§2.9#65	unchecked	-	-	-
+16§2.9#69	unchecked	-	-	-
+16§2.9#71	unchecked	-	-	-
+16§2.9#73	unchecked	-	-	-
+16§2.9#75	unchecked	-	-	-
+16§2.9#78	unchecked	-	-	-
+16§2.9#79	unchecked	-	-	-
+16§2.9#80	unchecked	-	-	-
+16§2.9#81	unchecked	-	-	-
+16§2.9#82	unchecked	-	-	-
+16§2.9#83	unchecked	-	-	-
+16§2.9#84	unchecked	-	-	-
+16§2.9#86	unchecked	-	-	-
+16§2.9#87	unchecked	-	-	-
+16§2.9#89	unchecked	-	-	-
+16§2.9#91	unchecked	-	-	-
+16§2.9#92	unchecked	-	-	-
+16§2.9#94	unchecked	-	-	-
+16§2.9#95	unchecked	-	-	-
+16§2.9#98	unchecked	-	-	-
+16§2.9#99	unchecked	-	-	-
+16§2.9#103	unchecked	-	-	-
+16§2.9#104	unchecked	-	-	-
+16§2.9#105	unchecked	-	-	-
+16§2.9#106	unchecked	-	-	-
+16§2.9#108	unchecked	-	-	-
+16§2.9#109	false	subscribe.js tile onclick: drop field.focus()	rule16_29wB.mjs: "rule16_29wB: the empty box's three source cards focus the box when clicked"	new test
+16§2.9#110	held	subscribe.js recognise(): kind = detect(text) (drop localPath route); archive.go Probe: non-Mod folder returns nil	subscribe.mjs: "a Mod folder or zip (dropped or chosen) is installed as a local Mod after its dry run"; app.TestInstallLocalMod	added guard app.TestInstallLocalMod
+16§2.9#111	held	view/subscriptions.go recentSubscriptions: i < 5 -> i < 6	view.TestSubscriptionsThreeSections	added guard view.TestSubscriptionsThreeSections
+16§2.9#112	held	subscribe.js Escape: always ctx.back() (no clearing first)	subscribe.mjs: "esc clears the box first, then goes back"	-
+16§2.9#113	held	app/library.go instance(): drop appending LibSourceUpdate state	view.TestSubscriptionLibrary	-
+16§2.9#114	held	view/subscription.go SubscriptionFields: URL field gets no open action; short commit cut at 70 not 7	view.TestSubscriptionLibrary	added guard view.TestSubscriptionLibrary
+16§2.9#115	held	view/ops.go copy ops: open download page offered for kind "pagex"; update offered without a known update	view.TestSubscriptionLibrary	-
+16§2.9#117	false	view/ops.go: OpSubRemove loses Key "Del"	view.TestRule1629WBSubscriptionRemoveKeyIsDel	new test
+16§2.9#122	false	app/sourcefilter.go LocalMatches: equal values only (source:local stops matching local-<game>)	app.TestRule1629WBSourceLocalMatchesEveryGame	new test
+16§2.9#123	held	loadout/loadout.go NewRegistry: a Workshop duplicate never gets the _steam token (rejected as ignored)	app.TestLibraryStates	-
+16§2.9#126	held	view/library.go row instance: Path json tag "-" -> "path" (path sent to the page)	view.TestLibraryPayload	-
+16§2.9#127	held	app/libraryact.go RemoveFromPlans: current plan edited like another plan (not through a.edit with undo)	app.TestLibraryRemoveFromPlans	-
+16§2.9#133	held	modchanges TierText: Worth a look named "content only"	modchanges.TestModRowBranches	-
+16§2.9#134	false	modchanges launchTier: always TierLaunch (ignores inPlan)	modchanges.TestRule1629WBAffectsLaunchOnlyInPlan	new test
+16§2.9#135	held	modchanges fileFacts: LoadFolders.xml change is TierContent	modchanges.TestModRowsFromScans	-
+16§2.9#136	held	modchanges sayFacts: sentence keeps 4 facts (i == 3 -> i == 4)	modchanges.TestModRowBranches	-
+16§2.9#137	false	modchanges planScope: locked copy's upstream not added to the plan scope (N-updates count: n > 0 -> n > 100 was caught by TestModRowsFromScans)	modchanges.TestRule1629WBPlanScopeIncludesLockedUpstream	new test
+16§2.9#139	false	modchanges planScope: locked copy's upstream not added to the default (plan) scope	modchanges.TestRule1629WBPlanScopeIncludesLockedUpstream	new test
+16§2.9#141	held	modchanges rowActions: sort offered when deps/rules changed even outside the plan	modchanges.TestModRowBranches	-
+16§2.9#146	false	view/changes.go ChangeSummary: "%d mods updated" -> "%d mods changed"	view.TestRule1629WBScanStatusSentence	new test
+16§2.9#150	unchecked	-	-	-
+16§2.9#153	unchecked	-	-	-
+16§2.9#154	unchecked	-	-	-
+16§2.9#157	unchecked	-	-	-
+16§2.9#159	unchecked	-	-	-
+16§2.9#160	unchecked	-	-	-
+16§2.9#161	unchecked	-	-	-
+16§2.9#163	unchecked	-	-	-
+16§2.9#164	unchecked	-	-	-
+16§2.9#165	unchecked	-	-	-
+16§2.9#166	unchecked	-	-	-
+16§2.9#167	unchecked	-	-	-
+16§2.9#168	unchecked	-	-	-
+16§2.9#170	unchecked	-	-	-
+16§2.9#172	unchecked	-	-	-
+16§2.9#173	unchecked	-	-	-
+16§2.9#174	unchecked	-	-	-
+16§2.9#176	unchecked	-	-	-
+16§2.10#5	unchecked	-	-	-
+16§2.10#7	unchecked	-	-	-
+16§2.10#9	unchecked	-	-	-
+16§2.10#12	unchecked	-	-	-
+16§2.10#13	unchecked	-	-	-
+16§2.10#14	unchecked	-	-	-
+16§2.10#16	unchecked	-	-	-
+16§2.10#19	unchecked	-	-	-
+16§2.10#30	unchecked	-	-	-
+16§2.10#32	unchecked	-	-	-
+16§2.10#33	unchecked	-	-	-
+16§2.10#34	unchecked	-	-	-
+16§2.10#35	unchecked	-	-	-
+16§2.11#3	unchecked	-	-	-
+16§2.11#5	unchecked	-	-	-
+16§2.11#9	unchecked	-	-	-
+16§2.11#12	unchecked	-	-	-
+16§2.11#20	unchecked	-	-	-
+16§2.11#21	unchecked	-	-	-
+16§2.11#22	unchecked	-	-	-
+16§2.11#25	unchecked	-	-	-
+16§2.11#27	unchecked	-	-	-
+16§2.11#29	unchecked	-	-	-
+16§2.11#30	unchecked	-	-	-
+16§2.11#31	unchecked	-	-	-
+16§2.11#34	unchecked	-	-	-
+16§2.11#35	unchecked	-	-	-
+16§2.11#36	unchecked	-	-	-
+16§2.11#43	unchecked	-	-	-
+16§2.11#46	unchecked	-	-	-
+16§2.11#49	unchecked	-	-	-
+16§2.11#50	unchecked	-	-	-
+16§2.11#53	unchecked	-	-	-
+16§2.11#56	unchecked	-	-	-
+16§2.11#57	unchecked	-	-	-
+16§2.11#59	unchecked	-	-	-
+16§2.11#62	unchecked	-	-	-
+16§2.11#63	unchecked	-	-	-
+16§2.11#64	unchecked	-	-	-
+16§2.11#65	unchecked	-	-	-
+16§2.11#66	unchecked	-	-	-
+16§2.11#71	unchecked	-	-	-
+16§2.11#73	unchecked	-	-	-
+16§2.11#74	unchecked	-	-	-
+16§2.11#78	unchecked	-	-	-
+16§2.11#82	unchecked	-	-	-
+16§2.11#83	unchecked	-	-	-
+16§2.11#84	unchecked	-	-	-
+16§2.11#85	unchecked	-	-	-
+16§2.11#88	unchecked	-	-	-
+16§2.11#96	unchecked	-	-	-
+16§2.11#97	unchecked	-	-	-
+16§2.11#100	unchecked	-	-	-
+16§2.11#101	unchecked	-	-	-
