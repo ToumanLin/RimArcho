@@ -1,0 +1,167 @@
+id	verdict	mutation	failing_test	fix
+05§1#12	held	content/content.go Resolved.Key ignores the effective folders	analyze.TestLoadFoldersConditions	-
+05§1#13	held	content/content.go DefKey keeps every conditional folder	content.TestDefKeyIgnoresConditionalFoldersWithoutFacts	-
+05§1#16	held	analyze/harmony.go AssemblyKey leaves out the Harmony-skip flag	store.TestFactSetsDifferentAssemblyInputs	-
+05§2#4	held	analyze/defcontent.go DefKeySuffix drops the analyzer version |a%d	analyze.TestRule05ContentKeysCarryContentVersion	add guard: analyze.TestRule05ContentKeysCarryContentVersion
+05§2#5	held	analyze/analyze.go mayRequireOK ignores MayRequire (all-of)	analyze.TestParentAfterPatchesMayRequireAndFolderGuard	-
+05§2#6	held	cmds/content.go archo def marks the first definition as effective	app.TestC3DefOverride	-
+05§3#3	held	app/problems_incremental.go IncrementalProblems drops previous content-layer findings	gui.TestNeedsIncrementalKeepsContentThroughEnableUndo	-
+05§3#7	false	view/feedback.go feedbackCheckLine drops the "N not simulated (too slow)" part (analyze guard still passes)	-	view.TestRule05W3FFeedbackCheckLineCarriesSlowOps
+05§3#9	held	app/analysis.go wait timeout returns nil instead of ErrStillComputing	mcp.TestStillComputing	-
+05§3#12	held	analyze/analyze.go Run always waits for the disabled Mods job before the Patch layer (if true ||)	analyze.TestInactiveJobSameOutput (deadlock, timeout)	-
+05§3#13	held	analyze/inactive.go startInactive never calls Input.CachedMany (if false &&)	analyze.TestInactiveCachedMany	-
+05§3#14	held	cmds/registry.go --game-version leaves App.GameVersion unchanged	store.TestFactSetsShareVersionsAndUpdates	add guard: store.TestFactSetsShareVersionsAndUpdates
+05§3#15	held	store/analysiswrite.go publishing keeps runs of enabled-set slots no longer used (OR 0 AND)	store.TestFactPruneVisibilitySlotsAndEnvRemoval	-
+05§3#16	held	store/savecontent.go stages every view, unchanged or not	store.TestUnchangedViewsNotStaged	-
+05§3#19	held	store/savecontent.go stageFactSet writes facts into an existing set of the same (Instance, kind, key) (if true || fresh); [a lookup ignoring kind was equivalent: def and dll keys never coincide]	store.TestFactSetsShareVersionsAndUpdates; store.TestFactSetsHarmonyViews	-
+05§3#21	held	store/savecontent.go an enabled Instance without DLLs stages no (empty) DLL set	store.TestFactSetsEmptyAssemblyViewReplacesOld	add guard: store.TestFactSetsEmptyAssemblyViewReplacesOld
+05§3#27	false	store/factsets.go pruneFactSets: an unknown game version (n.game_mm='') no longer keeps views	-	store.TestRule05W3FUnknownGameVersionKeepsViews
+05§3#28	false	store/factsets.go previousFolders ignores the analyzer version (keyVersion constant)	-	store.TestRule05W3FNewAnalyzerDropsPreviousSet
+05§4.1#2	held	app/problems.go dep.missing suggestion loses the "subscribe: " prefix	app.TestC1DependencyMissing	-
+05§4.2#3	held	cmds/problems.go no "[ignore expired: the mod changed]" note	app.TestIgnoreExpiresWhenModChanges	-
+05§4.2#4	held	app/problems.go per-call findings never meet a matching ignore (if false &&)	view.TestModsDuplicateNeed	-
+05§4.2#6	false	app/problems.go IgnoreProblems returns on a vanished ref before writing the valid ones	-	app.TestRule05W3FGroupedIgnoreAppliesValidRefsFirst
+05§4.2#7	held	app/pack.go BuildPack checks ignored problems too (ps.All())	app.TestIgnoredKnownBadDoesNotBlockPack	add guard: app.TestIgnoredKnownBadDoesNotBlockPack
+05§4.2#9	held	app/ignored.go RestoreIgnored skips the unlisted-id check (&& false)	view.TestIgnoredWarningsCanBeRestored	-
+05§4.2#10	held	cmds/problems.go drops the "ignored: N (archo problems --ignored)" footer	app.TestIgnoreExpiresWhenModChanges	-
+05§4.2#13	held	cmds/problems.go --include-muted leaves out the muted ones	cmds.TestVersionMuteCLI; mcp.TestVersionMuteTool	-
+05§4.2#15	held	cmds/problems.go never prints confirmed-version-warnings	app.TestNoVersionWarning	-
+05§4.3#A-entry.missing	held	app/problems.go entry.missing severity warning -> info	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-mods.link-dangling	held	app/linkhealth.go GameLink.Finding: mods.link-dangling is a warning	app.TestLinkHealthLaunchAndTestRunPreflight; app.TestLinkHealthClassificationFreshAndRepair	-
+05§4.3#A-mods.link-foreign	false	app/linkhealth.go GameLink.Finding: mods.link-foreign is an error	-	app.TestRule05W3FLinkFindingSeverities
+05§4.3#A-mods.link-check-failed	unchecked	-	-	time cap
+05§4.3#A-mods.link-occupied	false	app/linkhealth.go GameLink.Finding: mods.link-occupied is an error	-	app.TestRule05W3FLinkFindingSeverities
+05§4.3#A-mods.link-recovery	false	app/linkhealth.go GameLink.Finding: mods.link-recovery is a warning	-	app.TestRule05W3FLinkFindingSeverities
+05§4.3#A-mod.unloadable	held	app/problems.go mod.unloadable of an enabled Instance error -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-mod.pinned	held	app/problems.go mod.pinned (locked copy effective) severity info -> warning	app.TestHiddenPinned	-
+05§4.3#A-mod.hidden-residue	held	app/problems.go mod.hidden-residue severity warning -> info	app.TestHiddenResidueTrash	-
+05§4.3#A-mod.hidden	held	app/problems.go mod.hidden severity warning -> info	app.TestHiddenAlone	-
+05§4.3#A-dep.missing	held	app/problems.go dep.missing severity error -> warning	app.TestC1DependencyMissing	-
+05§4.3#A-dep.inactive	held	app/problems.go dep.inactive severity error -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-order.violated	held	app/problems.go order.violated for a weak constraint is a warning, not info	app.TestOrderSeverityAndDLCMove	-
+05§4.3#A-official.order	held	app/problems.go official.order severity warning -> info	app.TestCorpusSeverities	add guard: app.TestCorpusSeverities
+05§4.3#A-official.core-missing	false	app/problems.go coreFinding drops the "archo enable <Core> --at 1" suggestion (also: keeps subject pkg:ludeon.rimworld)	-	app.TestRule05W3FCoreMissingNamesInstalledCore
+05§4.3#A-order.cycle	held	app/problems.go order.cycle severity info -> warning	app.TestCorpusSeverities	add guard: app.TestCorpusSeverities
+05§4.3#A-incompat.active	held	app/problems.go incompat.active severity error -> warning	app.TestIncompatBridge	-
+05§4.3#A-incompat.bridged	held	app/problems.go incompat.bridged severity info -> warning	app.TestIncompatBridge	-
+05§4.3#A-translation.orphan	held	app/translations.go translation.orphan severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-translation.available	held	app/translations.go translation.available severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-version.unsupported	held	app/problems.go version.unsupported stopping at the previous minor is info, not warning	app.TestCorpusSeverities	-
+05§4.3#A-pkg.duplicate-active	held	app/problems.go pkg.duplicate-active severity error -> warning	app.TestC2DuplicateActive	-
+05§4.3#A-pkg.duplicate-mods	held	app/modscopies.go pkg.duplicate-mods severity error -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-mods.copy-in-the-way	held	app/warnings.go mods.copy-in-the-way severity warning -> info	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-pack.check	unchecked	-	-	time cap
+05§4.3#A-pack.links-left	unchecked	-	-	time cap
+05§4.3#A-texture.stale	held	app/problems.go texture.stale severity warning -> info	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-dep.observed-missing	unchecked	-	-	time cap
+05§4.3#A-combo.known-bad	unchecked	-	-	time cap
+05§4.3#A-mod.known-error	held	app/known.go mod.known-error severity info -> warning	app.TestKnownFindings	-
+05§4.3#A-def.override	held	analyze/facts.go def.override severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-def.parent-missing	held	analyze/facts.go parent check ignores Names added by custom operations (drops custom[parent])	analyze.TestParentNamedByCustomOperation	-
+05§4.3#6	unchecked	-	-	time cap
+05§4.3#7	unchecked	-	-	time cap
+05§4.3#A-patch.no-match	held	analyze/facts.go patch.no-match severity warning -> info	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-patch.contested	held	analyze/facts.go patch.contested severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-patch.unknown-op	held	analyze/facts.go patch.unknown-op severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-patch.too-slow	held	analyze/facts.go patch.too-slow severity info -> warning	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#A-harmony.shared-target	held	analyze/harmony.go harmony.shared-target severity info -> warning	analyze.TestHarmonyFindings; cmds.TestGoldenHarmonyLog	-
+05§4.3#A-harmony.skip-prefix	held	analyze/harmony.go harmony.skip-prefix severity info -> warning	analyze.TestHarmonyFindings; app.TestSkipPrefixEscalation	-
+05§4.3#A-harmony.multi-transpiler	held	analyze/harmony.go harmony.multi-transpiler severity info -> warning	analyze.TestHarmonyFindings; cmds.TestGoldenHarmonyLog	-
+05§4.3#A-harmony.manual	held	analyze/harmony.go manualFinding drops the "N of M calls" count from the claim (if false &&)	analyze.TestHarmonyFindings; cmds.TestGoldenHarmonyLog	-
+05§4.3#A-dll.api-missing	held	analyze/apifinding.go dll.api-missing severity warning -> info	view.TestAPIMissingItem	-
+05§4.3#A-dll.api-order	held	analyze/apifinding.go dll.api-order severity warning -> info	speccheck.TestSpecFindingCatalog	add guard: speccheck.TestSpecFindingCatalog
+05§4.3#9	unchecked	-	-	time cap
+05§4.3#A-security.known-bad	unchecked	-	-	time cap
+05§4.3#A-security.download-run	unchecked	-	-	time cap
+05§4.3#A-security.data-theft	unchecked	-	-	time cap
+05§4.3#A-security.modified-copy	unchecked	-	-	time cap
+05§4.3#A-security.memory-run	unchecked	-	-	time cap
+05§4.3#A-security.network	unchecked	-	-	time cap
+05§4.3#A-log	held	app/logs.go logSeverity save-load warning -> error	speccheck.TestSpecFindingCatalog	-
+05§4.4#1	unchecked	-	-	time cap
+05§4.4#2	held	analyze/facts.go reasons: an inactive definer never gives target-inactive (case false &&)	analyze.TestSimulationAndReasons	-
+05§4.4#3	unchecked	-	-	time cap
+05§4.4#4	unchecked	-	-	time cap
+05§4.4#6	unchecked	-	-	time cap
+05§4.4#7	unchecked	-	-	time cap
+05§4.4#9	unchecked	-	-	time cap
+05§4.4#10	unchecked	-	-	time cap
+05§4.4#12	unchecked	-	-	time cap
+05§4.4#13	unchecked	-	-	time cap
+05§4.4#15	unchecked	-	-	time cap
+05§4.4#18	unchecked	-	-	time cap
+05§4.5#1	unchecked	-	-	time cap
+05§4.5#2	false	cmds/problems.go versionSummary leaves the folded row at info when a folded finding is a warning	-	app.TestRule05W3FVersionRowTakesHighestSeverity
+05§4.5#3	unchecked	-	-	time cap
+05§4.5#8	unchecked	-	-	time cap
+05§4.6#3	false	app/corpus.go CorpusCandidates reads only the newest Monitor version folder	-	app.TestRule05W3FEveryMonitorFolderIsASource
+05§4.6#4	unchecked	-	-	time cap
+05§5.1#2	unchecked	-	-	time cap
+05§5.1#4	unchecked	-	-	time cap
+05§5.2#1	unchecked	-	-	time cap
+05§5.2#2	unchecked	-	-	time cap
+05§5.2#3	unchecked	-	-	time cap
+05§5.2#4	unchecked	-	-	time cap
+05§5.2#6	unchecked	-	-	time cap
+05§5.2#8	unchecked	-	-	time cap
+05§5.2#9	unchecked	-	-	time cap
+05§5.3#1	unchecked	-	-	time cap
+05§5.3#3	unchecked	-	-	time cap
+05§5.3#4	held	harmony/harmony.go info.with drops the class-level target (r := info{})	harmony.TestTargetMethodResolved; harmony.TestReadFixtures	-
+05§5.3#5	held	harmony/harmony.go patch kind ignores [HarmonyPrefix/Postfix…] attributes (kind := "")	harmony.TestReadFixtures	-
+05§5.3#6	held	harmony/manual.go callAssembly ignores Harmony.Patch wrappers (if false &&)	harmony.TestManualPatchTargets	-
+05§5.3#7	unchecked	-	-	time cap
+05§5.3#9	held	harmony/harmony.go idCandidates keeps only #US strings NOT shaped like an ID (flip idRe test)	harmony.TestReadFixtures	note: code takes every ID-shaped #US string, not only those passed to new Harmony(...)
+05§5.3#11	unchecked	-	-	time cap
+05§5.3#12	unchecked	-	-	time cap
+05§5.3#13	unchecked	-	-	time cap
+05§5.3#14	unchecked	-	-	time cap
+05§5.3#17	unchecked	-	-	time cap
+05§5.4#10	unchecked	-	-	time cap
+05§5.4#12	unchecked	-	-	time cap
+05§5.4#13	unchecked	-	-	time cap
+05§5.4#16	unchecked	-	-	time cap
+05§5.4#18	held	dotnet/callsites.go CallSites skips newobj (drops 0x73)	dotnet.TestCallSitesShapes; app.TestSourceCallers	-
+05§5.4#19	unchecked	-	-	time cap
+05§5.4#20	unchecked	-	-	time cap
+05§5.5#1	unchecked	-	-	time cap
+05§5.5#2	unchecked	-	-	time cap
+05§5.5#3	unchecked	-	-	time cap
+05§5.5#4	unchecked	-	-	time cap
+05§5.5#6	unchecked	-	-	time cap
+05§5.6#1	unchecked	-	-	time cap
+05§5.6#3	unchecked	-	-	time cap
+05§5.6#4	unchecked	-	-	time cap
+05§5.6#7	unchecked	-	-	time cap
+05§5.6#8	unchecked	-	-	time cap
+05§5.7#8	unchecked	-	-	time cap
+05§5.7#9	unchecked	-	-	time cap
+05§5.7#14	unchecked	-	-	time cap
+05§5.7#17	unchecked	-	-	time cap
+05§5.7#18	unchecked	-	-	time cap
+05§5.7#19	unchecked	-	-	time cap
+05§5.7#20	unchecked	-	-	time cap
+05§5.7#22	unchecked	-	-	time cap
+05§5.8#3	unchecked	-	-	time cap
+05§5.8#4	unchecked	-	-	time cap
+05§5.8#5	unchecked	-	-	time cap
+05§5.8#8	unchecked	-	-	time cap
+05§5.8#9	unchecked	-	-	time cap
+05§6#C1	unchecked	-	-	time cap
+05§6#C2	unchecked	-	-	time cap
+05§6#C3	unchecked	-	-	time cap
+05§6#C4	unchecked	-	-	time cap
+05§6#C5	unchecked	-	-	time cap
+05§6#C6	held	analyze/harmony.go manualFinding claim for a manual-only patcher says "it has no Harmony patches"	analyze.TestHarmonyFindings	-
+05§6#C7	held	analyze/analyze.go content key also depends on whether another Mod is enabled (plan-wide)	analyze.TestLoadFoldersConditions	-
+05§6#C8	held	store/analysiswrite.go publishing retires the same set_key for every game_mm	app.TestAnalysisPerGameVersion	-
+05§6#C9	unchecked	-	-	time cap
+05§6#C10	unchecked	-	-	time cap
+05§6#C12	unchecked	-	-	time cap
+05§6#C13	held	dotnet/callsites.go CallSites skips newobj, so constructor call sites vanish	dotnet.TestCallSitesShapes; app.TestSourceCallers	-
+05§6#C14	unchecked	-	-	time cap
+05§6#C15	unchecked	-	-	time cap
+05§6#C16	unchecked	-	-	time cap
+05§6#C17	unchecked	-	-	time cap
+05§6#C18	unchecked	-	-	time cap
+05§6#C19	unchecked	-	-	time cap
