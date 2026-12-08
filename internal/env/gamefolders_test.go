@@ -30,7 +30,8 @@ func TestGameFoldersInFindsRimWorldStar(t *testing.T) {
 	}
 }
 
-// Off Windows the games folders are ~/Games and ~/GOG Games, when they exist; a folder
+// Off Windows the games folders are ~/Games and ~/GOG Games (and on Linux and macOS the
+// fixed disks' own), when they exist; a folder
 // found there is a direct-launch game for DetectAll.
 func TestGameParentsHomeAndDetectAll(t *testing.T) {
 	home := t.TempDir()
@@ -38,8 +39,8 @@ func TestGameParentsHomeAndDetectAll(t *testing.T) {
 	if got := GameParents("linux", home); !reflect.DeepEqual(got, []string{filepath.Join(home, "Games")}) {
 		t.Fatalf("parents %q", got)
 	}
-	if GameParents("darwin", home) != nil {
-		t.Fatal("macOS has no games folders")
+	if got := GameParents("darwin", home); !reflect.DeepEqual(got, []string{filepath.Join(home, "Games")}) {
+		t.Fatalf("macOS parents %q", got)
 	}
 	all := DetectAll(DetectOptions{SteamRoots: []string{}, Home: home, GOOS: "linux"})
 	if len(all) != 1 || all[0].GameRoot != filepath.Join(home, "Games", "RimWorld 1.7") || all[0].Launch != "direct" {

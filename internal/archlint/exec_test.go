@@ -33,6 +33,7 @@ var childWindowAllowed = map[string]string{
 	"internal/machine/memory_linux.go nvidiaSMI":               "Linux has no console windows; nvidia-smi's output is read through a pipe",
 	"internal/netcfg/system_linux.go gsettingsProxy":           "Linux has no console windows; gsettings' output is read through a pipe",
 	"internal/netcfg/system_darwin.go scutilProxy":             "macOS has no console windows; scutil's output is read through a pipe",
+	"internal/macdisk/macdisk_darwin.go diskutilInfo":          "macOS has no console windows; diskutil's output is read through a pipe",
 	"internal/app/steampty_linux.go startPtySteamCMD":          "Linux has no console windows; SteamCMD runs on a pseudo-terminal RimArcho holds, in a session and process group of its own",
 	"internal/textures/todds.go (*Todds).Version":              "hidden through Todds.Prepare, which every textures.Todds sets to hideWindow (TestArchChildWindows checks)",
 	"internal/textures/todds.go (*Todds).Encode":               "hidden through Todds.Prepare, which every textures.Todds sets to hideWindow (TestArchChildWindows checks)",
