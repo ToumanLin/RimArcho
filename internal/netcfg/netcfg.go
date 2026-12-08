@@ -17,7 +17,8 @@ import (
 
 // Settings are RimArcho's network settings (17 §2.2).
 type Settings struct {
-	// Proxy: "system" (default: HTTPS_PROXY / HTTP_PROXY, then the Windows system proxy,
+	// Proxy: "system" (default: HTTPS_PROXY / HTTP_PROXY, then the system proxy (Windows
+	// Internet Settings; GNOME or KDE settings on Linux),
 	// with fallback to direct and to a local proxy), "off" (direct only), or a proxy URL
 	// such as http://127.0.0.1:7890 or socks5://127.0.0.1:7891 (that proxy only).
 	Proxy string
@@ -185,7 +186,7 @@ func Loopback(host string) bool {
 }
 
 // ProxyFor is the proxy a request starts with: the setting's, or for system the
-// environment's or the Windows system proxy unless that one was just found not running.
+// environment's or the system proxy unless that one was just found not running.
 func ProxyFor(r *http.Request) (*url.URL, error) {
 	if Loopback(r.URL.Hostname()) {
 		return nil, nil
@@ -224,7 +225,8 @@ func Describe(target string) string {
 }
 
 // systemProxySettings is the Windows per-user proxy (Internet Settings): what Clash, v2rayN
-// and similar tools set in system-proxy mode. PAC scripts are not read.
+// and similar tools set in system-proxy mode. PAC scripts are not read. Linux desktops'
+// settings are read into the same shape (sysproxy_desktop.go).
 type systemProxySettings struct {
 	Enabled  bool
 	Server   string // "host:port" or "http=host:port;https=host:port;socks=host:port"
@@ -281,15 +283,21 @@ func pickSystem(s systemProxySettings, u *url.URL) (*url.URL, error) {
 }
 
 // bypassed matches host against the ProxyOverride list: ';'-separated, '*' wildcards,
-// <local> for names without a dot.
+// <local> for names without a dot, and CIDR ranges for IP addresses (Linux desktops'
+// "127.0.0.0/8").
 func bypassed(list, host string) bool {
 	host = strings.ToLower(host)
+	ip := net.ParseIP(host)
 	for _, pat := range strings.Split(strings.ToLower(list), ";") {
 		pat = strings.TrimSpace(pat)
 		switch {
 		case pat == "":
 		case pat == "<local>":
 			if !strings.Contains(host, ".") {
+				return true
+			}
+		case strings.Contains(pat, "/"):
+			if _, n, err := net.ParseCIDR(pat); err == nil && ip != nil && n.Contains(ip) {
 				return true
 			}
 		case wildcard(pat, host):
