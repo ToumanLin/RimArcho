@@ -328,3 +328,43 @@ test("rule16_3w2: the panel keeps its draft and output; ctrl+n/p, ctrl+u, Enter 
   await s.key("u", { ctrlKey: true });
   assert.equal(s.input.value, "", "ctrl+u clears");
 });
+
+// 16 §3.4 (#60): a click selects a row and never scrolls its column. A press in the other
+// column moves the focus there; that focus change must not scroll the column back to its
+// old cursor, which the player had scrolled away from. Moving the focus by keyboard still
+// scrolls the column to its cursor.
+test("rule16_3w2: a click in the other column keeps both columns where they were", async () => {
+  const { pickClick } = await loadModules("./select.js", {});
+  const ROW_H = 20;
+  const box = (k) => ({ k, scrollTop: 0, clientHeight: 100 });
+  const boxes = [box(0), box(1), box(2)];
+  const mods = (p, n) => Array.from({ length: n }, (_, i) => ({ id: p + i, packageId: p + i }));
+  const colOf = (items) => ({ items, view: items.map((_, i) => i), cursor: 0, sel: new Set() });
+  const S = { focus: 1, anchor: -1, cols: [colOf(mods("d", 50)), colOf(mods("e", 50)), colOf([])] };
+  const scope = {
+    S, ROW_H, pickClick, key: (it) => it.packageId, headOf: () => null, col: (k = S.focus) => S.cols[k],
+    $: () => ({ getClientRects: () => [1] }), stagingOpen: () => true,
+    rowsEl: (k) => boxes[k],
+    listGeometry: (items, view) => ({ tops: view.map((_, i) => i * ROW_H), heights: view.map(() => ROW_H) }),
+  };
+  const fns = sourceFunctions("main.js", ["focusArea", "click", "clicked"], scope);
+  Object.assign(scope, sourceFunctions("lists.js", ["ensureVisible"], scope));
+  const press = (k, i) => fns.click(k, i, { shiftKey: false, ctrlKey: false, keep: true });
+  const top = (k) => boxes[k].scrollTop;
+
+  press(1, 2);                            // 1. a Mod in Enabled, near the top
+  boxes[1].scrollTop = 600;               // 2. Enabled scrolled until it is out of view
+  press(0, 3);                            // 3. a Mod in Disabled
+  assert.equal(S.focus, 0);
+  assert.equal(top(1), 600, "Enabled stays where it was scrolled");
+  press(1, 33);                           // 4. a Mod back in Enabled, on screen
+  assert.equal(S.focus, 1);
+  assert.equal(S.cols[1].cursor, 33);
+  assert.equal(S.cols[1].sel.size, 0, "a plain click selects by the cursor alone");
+  assert.equal(top(1), 600, "Enabled does not jump back to the Mod picked in step 1");
+  assert.equal(top(0), 0, "Disabled keeps its place too");
+
+  boxes[0].scrollTop = 400;               // the keyboard still brings the cursor into view
+  fns.focusArea(0);
+  assert.equal(top(0), 60, "moving the focus by key scrolls the column to its cursor");
+});
