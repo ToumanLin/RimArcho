@@ -14,7 +14,7 @@ The command registry (`archo help`, `archo <command> --help`) is the command tab
 ### 1.2 A tool for every player action
 
 - Every player action in the interface gets a CLI command and an MCP tool, labelled read-only or a change, added together with the action.
-- Ask the player before muting version reminders in bulk.
+- Muting version reminders in bulk applies in one press, without asking first (05 §4.2).
 - Not implemented: `unplayed` and `list_unplayed` (12 §3).
 - Update RimArcho has no tool; status's automatic checks line reports a new version waiting and its sources (unguarded: test pending).
 

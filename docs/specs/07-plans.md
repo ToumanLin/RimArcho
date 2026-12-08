@@ -56,7 +56,6 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 6.1 Player data
 
-- A manual `archo lineage merge` merges player data like an identity merge (open: the code moves instances only).
 
 ## 6.2 RimCrow import
 

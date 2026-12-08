@@ -35,7 +35,9 @@
 - **已有测试守着代码的行为，删掉规格文字（DELETE / TEST-THEN-DELETE，4 行）**：05 §4.2 批量忽略一次完成（`view.TestVersionReasonsAndMuteActions`）、05 §4.4 target-missing 作为安静提示（`view.TestRule05TargetMissingStaysQuiet`）、17 §2 `savechoice.go` 的写入是允许的例外（`archlint.TestArchReadOnlyPackages`，例外理由改成“允许”）、16 §7.1 无限动画只改 opacity 和 transform、`hm-bar` 的 `left` 是唯一例外（新测试 `gui.TestRule167EndlessAnimationsOnlyOpacityAndTransform`，删掉例外会失败）。
 - **代码里没有这个功能，句子删掉（DESC，6 行）**：“前四种状态算需要处理”、`M` 键订阅全部、换列表清选择的提示、日志项回车、补丁添加的 Def 归属、存档的殖民地级清理提示。
 
-还剩 49 行 USER：主会话正在问你的 7 行（06§2#3b、07§6.1#4b、08§2.3#16、10§1#25、10§2#11、16§2.16#62b、17§5#23），你自己的文档（05§4.6#6、18§2#33、18§3#9、16§3.9#5、16§7.1#42、docs/design 草稿、research 里的决定和数字、host.md 与 v2/v3 VM 测试行）。完整列表：rules.tsv 里 fate 为 USER 的行。
+另外 7 行（06§2#3b、07§6.1#4b、08§2.3#16、10§1#25、10§2#11、16§2.16#62b、17§5#23）按你的决定改了代码、以规格为准，修在 master 的 53b021b2，各带一个测试；它们在 rules.tsv 里改成 TEST-THEN-DELETE，精简规格里的那几行删掉了。13 §1.2 原来写着“批量静音版本提醒前先问玩家”（给 agent 的指引），已改成和代码一致：一次完成，不先询问。
+
+还剩 42 行 USER，都是你自己的文档：05§4.6#6、18§2#33、18§3#9、16§3.9#5、16§7.1#42、docs/design 草稿、research 里的决定和数字、host.md 与 v2/v3 VM 测试行。完整列表：rules.tsv 里 fate 为 USER 的行。
 
 ## 测试耗时（同一台机器，顺序运行，机器空闲）
 

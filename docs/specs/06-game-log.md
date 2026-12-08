@@ -4,7 +4,6 @@ How RimArcho reads RimWorld's `Player.log`. The behaviour below has no test yet;
 
 ## 2. Evidence
 
-- Core and DLC never become sources through text matches (open: the code still makes Core a source for a `[Core]` prefix).
 
 ## 4. Which launch owns a log
 

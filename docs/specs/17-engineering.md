@@ -44,7 +44,6 @@
 - Record text output format and MCP tool changes in CHANGELOG.
 - Before release, run every non-Skip row of the release VM tests (one file per VM run); a row an Unreleased change touches is never skipped.
 - Linux amd64 is experimental: its tarball ships beside the Windows ZIP; real-game Linux VM rows do not block a release; macOS is not verified.
-- With cgo off, `GOOS=linux go build ./...` and `go vet ./...` pass (`//go:build windows || cgo` on the GUI package and its spikes).
 
 ### 5.1 RimArcho self-update
 
