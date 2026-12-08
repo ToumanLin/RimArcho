@@ -114,7 +114,8 @@ func TestCommunityDataToleratesBadRecords(t *testing.T) {
 	payloads := map[string]string{
 		"rules": `{"timestamp":1,"rules":{}}`,
 		"steamdb": `{"version":1,"database":{"41":"broken","42":{"packageId":"Tester.Gone","name":"Gone"},
-			"43":{"packageId":7,"name":"Numeric"},"294100":{"appid":true,"packageId":"ludeon.rimworld"}}}`,
+			"43":{"packageId":7,"name":"Numeric"},
+			"100000000":{"packageId":"tester.dup","name":"Newer"},"99999999":{"packageId":"Tester.Dup","name":"Older"},"294100":{"appid":true,"packageId":"ludeon.rimworld"}}}`,
 		"replacements": `{"version":"v","rules":[
 			{"oldWorkshopId":"1797397487","oldPackageId":1797397487,"oldName":"Numeric","newWorkshopId":"2195469123","newPackageId":"Tester.Numeric2","newVersions":["1.6"]},
 			{"oldWorkshopId":"1001","oldPackageId":"Tester.A","oldAuthor":null,"newWorkshopId":"9999","newPackageId":"Tester.A2","newName":"A Continued","newVersions":["1.6",1.7]},
@@ -152,6 +153,10 @@ func TestCommunityDataToleratesBadRecords(t *testing.T) {
 	}
 	if w, ok := e.App.WorkshopFor("tester.gone"); !ok || w.WorkshopID != "42" {
 		t.Fatalf("steamDB index dropped by a broken entry: %+v %v", w, ok)
+	}
+	// Duplicates keep the smallest Workshop ID by number, not by text (08 §2.3).
+	if w, ok := e.App.WorkshopFor("tester.dup"); !ok || w.WorkshopID != "99999999" {
+		t.Fatalf("duplicate packageId kept %+v, want ws:99999999", w)
 	}
 	if _, ok := e.App.WorkshopFor("ludeon.rimworld"); ok {
 		t.Fatal("app entry indexed")

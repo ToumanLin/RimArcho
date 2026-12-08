@@ -711,6 +711,15 @@ func (a *App) writePack(st *LoadoutState, p *Pack, dir string, bs *buildState, s
 				continue
 			}
 			src := filepath.Join(root, name)
+			if source.IsLink(src) {
+				// Like copyTree below the root: a link is followed only inside the Mod (10 §2).
+				t, err := source.RealPath(src)
+				if err != nil || !within(root, t) || within(t, root) {
+					res.Skipped = append(res.Skipped, name)
+					continue
+				}
+				src = t
+			}
 			fi, err := os.Stat(src)
 			if err != nil {
 				continue

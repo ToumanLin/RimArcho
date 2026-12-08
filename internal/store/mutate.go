@@ -183,10 +183,24 @@ func (s *Store) SplitLineage(envID, instanceID, newLineageID string, now time.Ti
 	})
 }
 
-// MergeLineages moves every Instance of `from` into `into`.
+// MergeLineages moves every Instance of `from` into `into` and merges the player's data like
+// an identity merge (ResolveSame): alias, note, category, tags, functional marks, rules and
+// ignores move to `into`, and `from` is deleted with an id_alias row.
 func (s *Store) MergeLineages(envID, into, from string) error {
 	return s.inTx(func(tx *sql.Tx) error {
-		if _, err := tx.Exec(`UPDATE instance SET lineage_id=?, lineage_basis=? WHERE lineage_id=?`, into, identity.BasisManual, from); err != nil {
+		if _, err := tx.Exec(`UPDATE instance SET lineage_basis=? WHERE lineage_id=?`, identity.BasisManual, from); err != nil {
+			return err
+		}
+		lineages := map[string]string{from: into}
+		if _, err := tx.Exec(`UPDATE id_alias SET new_id=? WHERE new_id=? AND kind='lineage'`, into, from); err != nil {
+			return err
+		}
+		for _, f := range []func(*sql.Tx, map[string]string) error{rewriteLineages, mergePlayerData, mergeRules} {
+			if err := f(tx, lineages); err != nil {
+				return err
+			}
+		}
+		if err := rewriteOrigins(tx, nil, lineages); err != nil {
 			return err
 		}
 		return recomputePrimaries(tx, envID)

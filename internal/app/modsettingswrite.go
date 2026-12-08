@@ -464,6 +464,7 @@ func checkOld(ed SettingEdit, now string, stored bool) error {
 // or HugsLib's packs) and theirs (values).
 type xmlDoc struct {
 	root  string
+	roots int // top-level elements; a well-formed file has one
 	span  xmlSpan
 	boxes []xmlBox
 }
@@ -524,7 +525,10 @@ func scanSettingsXML(raw []byte) (*xmlDoc, error) {
 			}
 			switch depth {
 			case 1:
-				doc.root = t.Name.Local
+				doc.roots++
+				if doc.roots == 1 {
+					doc.root = t.Name.Local
+				}
 			case 2:
 				doc.boxes = append(doc.boxes, xmlBox{name: t.Name.Local})
 			case 3:

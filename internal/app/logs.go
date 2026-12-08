@@ -20,6 +20,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
+	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -1081,14 +1082,19 @@ func (cx *attrCtx) messageOwners(lc *LogCluster) {
 	e := lc.First
 	// 1. "[Mod Name] …" prefix: the mod logs its own problem. An XML Extensions block names
 	// the mod in full ("[[FSF] Vanilla Bionics Expansion] Verse.PatchOperation…").
+	// Core and the DLCs never become sources through a text match (06 §2): "[Core] …" is
+	// the game's own text about content some Mod changed.
+	prefix := func(name string) {
+		for _, mod := range cx.byName[strings.ToLower(name)] {
+			if mod.Kind != source.Official {
+				lc.add(mod.ID, RoleSource, fmt.Sprintf("log message prefix [%s]", name))
+			}
+		}
+	}
 	if m := blockRe.FindStringSubmatch(e.Message); m != nil {
-		for _, mod := range cx.byName[strings.ToLower(m[1])] {
-			lc.add(mod.ID, RoleSource, fmt.Sprintf("log message prefix [%s]", m[1]))
-		}
+		prefix(m[1])
 	} else if m := bracketRe.FindStringSubmatch(e.Message); m != nil {
-		for _, mod := range cx.byName[strings.ToLower(m[1])] {
-			lc.add(mod.ID, RoleSource, fmt.Sprintf("log message prefix [%s]", m[1]))
-		}
+		prefix(m[1])
 	}
 	// 2. File paths in the message or its continuation lines.
 	texts := append([]string{e.Message}, e.Extra...)
