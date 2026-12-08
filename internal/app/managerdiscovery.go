@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 
@@ -216,18 +217,29 @@ func FindManagerImports(gameMods []string) []ManagerImport {
 		// RimPy keeps its data beside Roaming, in LocalLow
 		loc.RimPy = append(loc.RimPy, filepath.Join(filepath.Dir(roaming), "LocalLow", "RimPy Mod Manager"))
 	}
+	home, _ := os.UserHomeDir()
+	if runtime.GOOS == "linux" {
+		// RimSort's data folder is platformdirs' user data folder: $XDG_DATA_HOME/RimSort
+		if x := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(x) {
+			loc.RimSort = append(loc.RimSort, filepath.Join(x, "RimSort"))
+		} else if home != "" {
+			loc.RimSort = append(loc.RimSort, filepath.Join(home, ".local", "share", "RimSort"))
+		}
+	}
 	// Testing only (17 §4): a sandboxed window reads only the data folders above, which
 	// follow %APPDATA% and %LOCALAPPDATA%: no install folders, processes, registry or shortcuts.
 	if os.Getenv("RIMARCHO_DISCOVERY") == "appdata" {
 		return DiscoverManagerImports(loc)
 	}
-	home, _ := os.UserHomeDir()
 	roots := []string{os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)"), filepath.Join(local, "Programs"), local, filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop"), filepath.Join(home, "Games")}
+	if runtime.GOOS == "linux" && home != "" {
+		roots = append(roots, filepath.Join(home, "Applications"), filepath.Join(home, ".local", "opt"), filepath.Join(home, "opt"), "/opt")
+	}
 	if exe, err := os.Executable(); err == nil {
 		roots = append(roots, filepath.Dir(filepath.Dir(exe)))
 	}
 	for _, root := range roots {
-		if root != "" {
+		if root != "" && filepath.IsAbs(root) {
 			for _, name := range []string{"RimCrow", "RimModManager", "RimSort"} {
 				loc.Installs = append(loc.Installs, filepath.Join(root, name))
 			}
@@ -276,4 +288,10 @@ func (a *App) GameModsDirs() []string {
 		}
 	}
 	return out
+}
+
+// managerExe reports whether an executable's name is RimCrow's, RimModManager's or RimSort's.
+func managerExe(name string) bool {
+	n := strings.ToLower(name)
+	return strings.HasPrefix(n, "rimcrow") || strings.HasPrefix(n, "rimmodmanager") || strings.HasPrefix(n, "rimsort")
 }

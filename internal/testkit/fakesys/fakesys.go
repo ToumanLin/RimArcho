@@ -3,17 +3,14 @@ package fakesys
 
 import (
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
-
-	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // Block writes <sys>/class/block/<disk> with its removable flag ("0" or "1"), and each
 // partition as the kernel lays it out: a folder inside the disk's with a partition file,
-// and <sys>/class/block/<part> a link to it (a junction on Windows).
+// and <sys>/class/block/<part> a symbolic link to it.
 func Block(t testing.TB, sys, disk, removable string, parts ...string) {
 	t.Helper()
 	d := filepath.Join(sys, "class", "block", disk)
@@ -26,9 +23,7 @@ func Block(t testing.TB, sys, disk, removable string, parts ...string) {
 			if runtime.GOOS != "windows" {
 				t.Fatal(err)
 			}
-			if out, err := hide.Cmd(exec.Command("cmd", "/c", "mklink", "/J", link, pd)).CombinedOutput(); err != nil {
-				t.Fatalf("mklink /J %s %s: %v\n%s", link, pd, err, out)
-			}
+			t.Skipf("symbolic links need Developer Mode on Windows: %v", err)
 		}
 	}
 }
