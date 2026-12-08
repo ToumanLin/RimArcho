@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -284,9 +285,6 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 	}
 	var extra []string
 	if userData != "" && env.PathKey(userData) != env.PathKey(defaultUserData) {
-		if proton {
-			return nil, fmt.Errorf("%w: Proton games do not support own or custom saves yet; use archo env set --saves shared", ErrLaunchBlocked)
-		}
 		extra = append(extra, "-savedatafolder="+userData, "-logfile", filepath.Join(userData, "Player.log"))
 	}
 	argv, err := storedLaunchArgs(a.LaunchArgs(e.ID))
@@ -295,11 +293,7 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 	}
 	extra = append(extra, argv...) // 16 §2.14
 	if proton {
-		for _, arg := range extra {
-			if strings.HasPrefix(strings.ToLower(arg), "-savedatafolder") {
-				return nil, fmt.Errorf("%w: Proton games do not support -savedatafolder yet; remove it from the launch arguments", ErrLaunchBlocked)
-			}
-		}
+		extra = protonDataArgs(extra)
 	}
 	switch method {
 	case "steam":
@@ -334,6 +328,32 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		}
 	}
 	return p, nil
+}
+
+// protonDataArgs gives a Proton game its data and log folders as Wine sees them (09 §2):
+// the host path on drive Z:, which every Proton prefix maps to /, so
+// -savedatafolder=/home/me/x becomes -savedatafolder=Z:\home\me\x. Relative and Windows
+// paths are left alone.
+func protonDataArgs(args []string) []string {
+	out := append([]string(nil), args...)
+	z := func(p string) string {
+		if !strings.HasPrefix(p, "/") {
+			return p
+		}
+		return "Z:" + strings.ReplaceAll(path.Clean(p), "/", `\`)
+	}
+	for i := 0; i < len(out); i++ {
+		key := strings.ToLower(out[i])
+		switch {
+		case strings.HasPrefix(key, "-savedatafolder="):
+			n := len("-savedatafolder=")
+			out[i] = out[i][:n] + z(out[i][n:])
+		case (key == "-savedatafolder" || key == "-logfile") && i+1 < len(out):
+			i++
+			out[i] = z(out[i])
+		}
+	}
+	return out
 }
 
 // steamDefaultExe is the executable of RimWorld's default Steam launch entry for the

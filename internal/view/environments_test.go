@@ -85,7 +85,7 @@ func TestPhase3EnvironmentViews(t *testing.T) {
 	t.Log(reattach)
 }
 
-func TestLegacyAliasNoticeAndProtonAdd(t *testing.T) {
+func TestLegacyAliasNoticeAndProtonOwnSaves(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
 	e.MustRun("scan")
@@ -119,10 +119,11 @@ func TestLegacyAliasNoticeAndProtonAdd(t *testing.T) {
 	}
 	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64.exe"), "synthetic")
 	e.App.Detect.GOOS = "linux"
-	// Add Game Config refuses an own saves folder for a Proton game (the page shows why).
+	// Add Game Config no longer refuses an own saves folder for a Proton game (09 §2: the folder
+	// reaches Wine as a Z: path); this home's two legacy installations still ask for --like.
 	own := []view.GameFound{{Name: "proton-own", Game: e.Game, Env: "main", AddConfig: true, Saves: app.SavesOwn}}
-	if _, err := view.CreateGames(e.App, own); err == nil || !strings.Contains(err.Error(), "Proton") {
-		t.Fatalf("Proton own saves: %v", err)
+	if _, err := view.CreateGames(e.App, own); err != nil && strings.Contains(err.Error(), "Proton games") {
+		t.Fatalf("Proton own saves refused: %v", err)
 	}
 }
 
