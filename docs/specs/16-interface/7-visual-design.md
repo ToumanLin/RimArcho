@@ -18,7 +18,7 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - The splitter gap stays visibly 4px with the resize cursor and an accent hairline on hover; the sidebar's right-edge hit area is 6px inside it.
 - The TUI uses the player's terminal font.
 - Wording: the Chinese interface uses short sentences that start with a verb; subheadings are short and muted; an empty state is one sentence naming the key to use.
-- USER (CONFLICT): an unknown value should be a faint —, but the game page and settings show the word unknown for an unknown game version.
+- An unknown game version shows the word unknown (game page, settings).
 - No new icons unless the user asks; an icon that needs explaining carries nothing.
 - On Can it run the warning icon is filled for handle before launch and a half-muted outline for may cause errors; ⓘ is grey for worth knowing; a muted clock marks version-only rows.
 - The app icon is the player-supplied `internal/icon/portrait.svg`; it is also Archo's image.
@@ -27,7 +27,7 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 
 ### 7.1 Motion (GUI)
 
-- USER (CONFLICT): a page replacing its loading placeholder should enter too; the Game Config page clears the screen first, so it does not.
+- A page replacing its loading placeholder enters too, except the Game Config page, which clears the screen first.
 - The sidebar highlight slides (position only); children expand their row and fade in, the arrow turns 90°; collapsed children leave the tab order.
 - Numbers pulse softly on change; the status line fades each sentence in place, never sliding; placeholders shimmer without "loading…" text.
 - The first-run guide's figure is 176px, behind the step card, and its face follows the guide state.
@@ -36,7 +36,6 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - About 15 general tips, for easy-to-miss features: the problem, then how to solve it with the real key or label; two lines at 440px in every language; never "only RimArcho can"; never asks to type a command.
 - On the pages that have her, no control lies under her head at any window size; a page that moves her keeps it so or turns touch off.
 - Placements: five pages keep one figure each across redraws; the expression follows the page state; a figure is never cut (its slot hides until it fits). The per-page placement and state-to-expression lists are a looks decision.
-- USER (CONFLICT): continuous animations change only opacity and transform, but the home page's `hm-bar` animates `left` endlessly.
 - USER: scrollers whose content comes with data keep `scrollbar-gutter: stable` (see 16-7.tsv 16§7.1#42).
 - A filter chip is as wide as its bold label; the list number column holds three digits; placeholders hold their replacement's height; saved sizes are restored before the first drawing.
 - Scrolling triggers no animations.
@@ -56,7 +55,7 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - Align optically: icons centred in row-high boxes, numeric columns right-aligned, round icons 1px larger than square ones, the icon side of a button 2px less padding, one edge per column.
 - Text never overlaps at any width: it wraps or ellipsizes with the full text on hover; right-side controls wrap below in narrow windows.
 - Multi-column pages fill the window with 12px side padding and draggable widths; single-column pages read at 960px; guide, uninstall, build and exchange are 1200px wide. The panes' first cards start on one line.
-- USER (CONFLICT): the TUI should draw key text bold; the hint line draws keys plain (brighter than the label).
+- The TUI hint line draws keys plain (brighter than the label); only the context row's page actions are bold.
 - Run `go test -count=1 -run 'TestStyleRules|TestUI|TestEndlessAnimations' ./internal/surface/gui/` while working; the edit hook runs it, shell edits skip the hook. A rule that can be checked by reading the source goes into these tests in the same commit.
 
 ### 7.4 Accent themes (GUI)

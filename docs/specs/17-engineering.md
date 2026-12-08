@@ -39,7 +39,7 @@
 - Update rehearsal (`scripts/vm/update-rehearsal.ps1`) passes before step 7 of every stable release; `publish-github.ps1` refuses a stable release without its record.
 - Publishing, in order: 7 GitHub (`publish-github.ps1`), 8 Lanzou (`publish-lanzou.mjs`, Windows ZIP only; never kill a run), 9 Workshop (`archo monitor publish` on every stable release), 10 verify with an older build's `archo update --check`. Prereleases do step 7 only and stay GitHub-only.
 - A new way to start an update gets its own install test.
-- The repository is public: commit no binaries.
+- The repository is public: commit no binaries except images (docs/assets, the GUI's archo images, monitor/About, internal/menubg/testdata), the product DLL internal/gametest/consolehook/ArchoConsoleUtf8.dll and test fixtures (testdata/dotnet/bin, testdata/mods/harmony).
 - The feedback relay is excluded from releases; redeploy it before publishing a release whose slow-check report or `feedback.PingSet` adds fields.
 - Record text output format and MCP tool changes in CHANGELOG.
 - Before release, run every non-Skip row of the release VM tests (one file per VM run); a row an Unreleased change touches is never skipped.
@@ -49,7 +49,7 @@
 ### 5.1 RimArcho self-update
 
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
-- A release that 1.0.x clients must install keeps its top-level entries within the old `selfupdate.Files` list (1.0.0 knows only the first six).
+- A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
 - Startup cleanup waits at most 10 s for the updated-from process.
 - The retired program item 3835688284 is never published to again, nor read as the Monitor stamp source (the update check fails it before any request).

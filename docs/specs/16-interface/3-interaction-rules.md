@@ -24,16 +24,19 @@
 
 ### 3.3 Arrows
 
-- GUI: the wheel scrolls the details wherever the pointer is; the description first shows 12 lines (open: the GUI does neither, rows 16§3.3#2c, #5b are the user's call).
+- GUI: the wheel scrolls the pane under the pointer (the browser's own scrolling); the description shows in full, with no 12-line cut.
 
 ### 3.4 Selection
 
-- GUI: the hint warns that changing lists clears the selection (open: the GUI has no such hint, row 16§3.4#4c).
 - Selected rows have a faint accent background, deeper at the cursor; never a vertical bar at a row's left.
 
 ### 3.5 Verb keys
 
 - The command panel dims the whole window and sits above the status line; its prompt and bottom edge are in accent; results grow upward.
+
+### 3.6 Position input (`m`)
+
+- Position input candidates: within a match score they keep list order; subsequence matches come after (`view.PosOptions`).
 
 ### 3.8 Tags
 

@@ -14,3 +14,4 @@ Only the rules no test checks. Everything else is in `internal/app` tests (`Test
 
 - Refuse when the Game Config has no `Mods/` folder.
 - Not yet verified in the real game: whether a pack's Player.log follows `-savedatafolder` / `-logfile` on 1.7, including Waylith (K13).
+- Step 1 refuses only when the Game Config has no game root; a missing `Mods/` is created with the first link (09 §3).

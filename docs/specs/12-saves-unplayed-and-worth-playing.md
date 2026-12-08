@@ -82,6 +82,8 @@
 - Save needs have not been checked on real saves.
 - Loading without the Mod, the game puts soil where its terrain was, the layer's default biome on its tiles and nothing where its rock was, with an error per kind.
 - Limits: a reference means present, not how much. A Mod whose only pawns are animals, mechanoids or prisoners is `loses`. A Def several Mods define counts for the last one. Fixes the game or other Mods offer are not considered.
+- A colony whose latest save matches no list is not grouped apart; the CLI marks it `[matches no list]`.
+- Rule 3 with several matching plans picks the plan whose matching version was created most recently.
 
 ## 5. Playthrough themes and content conflicts (1.2)
 

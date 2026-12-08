@@ -54,3 +54,5 @@ Latest baselines (reference desktop unless noted; "synthetic" = `internal/testki
 | Game log of a running game | < 300 / ≤ 30 / ≤ 260 ms | open 404–891 ms (median 509), clicks 17–37 ms, finished 674–746 ms, on a host at 99 % CPU | 2026-11-28, synthetic | memprobe host |
 | Looks index, 722 Mods | ≤ 3 s warm | 0.32 s warm, 12.0 s cold | 2026-11-26 | manual |
 | RimCrow, for comparison | — | resident 400–500 MB | 2026-10 | manual |
+
+- Only the list, the feedback attachment (30 rows) and the slow-check note (the newest check row, view/slowcheck.go) read the operation log.

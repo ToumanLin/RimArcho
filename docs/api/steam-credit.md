@@ -4,7 +4,7 @@ Subscribe after downloading (11 §1): the Go side is `internal/surface/gui/credi
 
 ## Query and answer
 
-- Preserve unsubmitted answers on API failure. Close this dialog only after API success; dismissed batches never return. (Open: the frontend currently closes the dialog before `CreditAnswer` runs.)
+- Dismissed batches never return. The dialog closes before `CreditAnswer` runs; on failure the player is told and the next check asks again.
 
 ## Limits and validation
 

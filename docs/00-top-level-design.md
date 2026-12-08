@@ -22,7 +22,7 @@ What RimArcho is, who it serves and which questions it answers. Technical struct
 
 - A second kind of user, designed as a user: for every feature, ask what an AI assistant needs to use it.
 - The built-in assistant is **Archo**, shown with `internal/icon/portrait.svg`; the bow at the portrait's top left is the small-size mark (16 §7). External MCP agents use their own names.
-- Two ways to connect, with the same capabilities: RimArcho's built-in AI workbench (on by default, can be disabled); external agents (Claude Code, Codex, etc.) through `archo mcp`.
+- Two ways to connect, with the same capabilities: RimArcho's built-in AI workbench (Archo Agent; not in release builds, 15 §7.0); external agents (Claude Code, Codex, etc.) through `archo mcp`.
 - Every object has a name it can reference; every conclusion has evidence; every player action has a tool; every tool states whether it is read-only or changes things.
 - The same rules as players: changes enter undo history; writing game files needs player confirmation; consent before first sending each task category's content to a model (15 §3).
 

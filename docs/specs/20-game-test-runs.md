@@ -10,6 +10,7 @@
 - The game sees Mods only in `Data/`, `Mods/` (links included) and the Workshop folder, the Workshop only while the Steam client runs.
 - A menu run has no running Mods list.
 - `loaded` lists at most 30 folders (this run's links first); `loaded_total` counts all.
+- A stalled run is not excluded from success: `Stalled` is not used in `Success` or the comparisons, so a stalled run that reaches its target succeeds.
 
 ## 3. Probe runs
 

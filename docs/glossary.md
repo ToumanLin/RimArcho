@@ -4,11 +4,13 @@ Recurring terms, Chinese to the English the documentation, the CLI and MCP use. 
 
 Interface names that differ from the documentation term: identity question = for you to confirm; Lineage = copies of the same mod; Instance = this one / another copy; source = mod folders; plan = list; environment = Game Config; inventory = mod library.
 
-## Open wording conflicts (the user decides)
+## Shipped wording that differs from the tables
 
-- Japanese says ゲーム設定 instead of the fixed ゲーム構成 for Game Config in two texts (the open-list or Game Config changed notice; the oversized Player.log of this Game Config).
-- The interface has two scan verbs: rescan (`重新扫描`, re-read the Mod folders) and check again (`重新检查`, check the list's problems); not scan again, read the mods or check the files again. Some texts still use other verbs (the first-run step says read the mods).
-- Mod options: every interface language uses the game's own name for its Mod options window; not 设置. The first-run texts still say Mod settings (`Mod 设置`) in "saves and Mod settings" and the own/shared saves explanation.
+The shipped texts are correct (decided 2026-12-07); the tables give the usual term.
+
+- Japanese says ゲーム設定 rather than ゲーム構成 for Game Config in two texts (the open-list or Game Config changed notice; the oversized Player.log of this Game Config).
+- Besides rescan (`重新扫描`) and check again (`重新检查`), the interface says read the mods (the first-run step), check the files again (TUI key help) and scan again (RimCrow import).
+- The first-run texts say Mod settings (`Mod 设置`) in "saves and Mod settings" and the own/shared saves explanation; elsewhere the game's own name for its Mod options window is used.
 
 ## Environments and scanning
 

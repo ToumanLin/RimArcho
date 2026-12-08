@@ -19,7 +19,7 @@
 
 ## 可测但还没测的
 
-- 35 行 KEEP-SHORT 备注写着 `unguarded: test pending`：可以测，但限时内没写完测试。它们的文字都留在精简规格里，没有删。
+- 54 行 KEEP-SHORT 备注写着 `unguarded: test pending`：可以测，但限时内没写完测试。它们的文字都留在精简规格里，没有删。
 - 1108 行 KEEP-SHORT 写了具体的不可测原因（原生窗口、真实 Steam/游戏、外观判断、外部事实、未实现的计划、需要 Linux 构建等）。
 
 ## 没有守卫就删掉的
@@ -29,7 +29,13 @@
 
 ## 需要你决定的（USER，原文没删）
 
-93 行。主要是代码和规格不一致、我没有替你选的：例如 16 §2.9 按状态排序把最不急的放前面、详情没有 90 ms 停顿、TUI `n`/`s` 的行为；16 §4.4 GUI 简略详情直接显示图片；16 §7 “unknown” 而不是淡色 —；13 §3.3 未知命令不打印 `usage:`；13 §4.2 `config set <文件夹键> ""` 只有 pack.dir 接受；05 §4.2 批量忽略不再询问；12 §3.2 / §4.x 几条；20 §2#80；术语表三处措辞冲突（日语 ゲーム設定、扫描动词、首次引导里的 Mod 设置）；还有 research 里语料数字、付费标注、待你回答的决定（mod-config、modpacks、environments-share-a-game、signpath、usage-ping、archo 动画 CPU）以及 docs/design 里仍在评审的草稿。完整列表：rules.tsv 里 fate 为 USER 的行。
+原来 93 行。2026-12-07 按你的规则（界面冲突以现在的实现为准，规格和代码不一致时代码对）处理了其中 44 行，备注都写着 `resolved 2026-12-07: code wins`：
+
+- **改写成代码的行为（KEEP-SHORT，34 行）**：例如 16 §4.4 GUI 简略详情直接显示图片、TUI 显示 `[images ×N]`；16 §2.9 按状态排序最不急的在前、详情跟着光标立即刷新、TUI `n` 改光标所在副本、TUI `s` 只管排序；16 §6 排序 180 ms 后显示忙；16 §7 未知游戏版本显示 unknown；13 §1.1 列出仍用命令文本改数据的例外（缩放、订阅、设置任务、库里的翻译订阅）和 `feedback` 草稿跟界面语言；17 §5 列出允许提交的二进制（图片、consolehook 的 DLL、测试用 DLL）；17 §5.1 按 v1.0.0 改正 1.0.0 认识的文件（没有 README.zh-CN.md）；00 §3.2 内置工作台不在发布版里；术语表三处措辞以发布的文字为准；Steam 致谢对话框先关后提交。其中 19 行可测但还没写测试，备注 `unguarded: test pending`。
+- **已有测试守着代码的行为，删掉规格文字（DELETE / TEST-THEN-DELETE，4 行）**：05 §4.2 批量忽略一次完成（`view.TestVersionReasonsAndMuteActions`）、05 §4.4 target-missing 作为安静提示（`view.TestRule05TargetMissingStaysQuiet`）、17 §2 `savechoice.go` 的写入是允许的例外（`archlint.TestArchReadOnlyPackages`，例外理由改成“允许”）、16 §7.1 无限动画只改 opacity 和 transform、`hm-bar` 的 `left` 是唯一例外（新测试 `gui.TestRule167EndlessAnimationsOnlyOpacityAndTransform`，删掉例外会失败）。
+- **代码里没有这个功能，句子删掉（DESC，6 行）**：“前四种状态算需要处理”、`M` 键订阅全部、换列表清选择的提示、日志项回车、补丁添加的 Def 归属、存档的殖民地级清理提示。
+
+还剩 49 行 USER：主会话正在问你的 7 行（06§2#3b、07§6.1#4b、08§2.3#16、10§1#25、10§2#11、16§2.16#62b、17§5#23），你自己的文档（05§4.6#6、18§2#33、18§3#9、16§3.9#5、16§7.1#42、docs/design 草稿、research 里的决定和数字、host.md 与 v2/v3 VM 测试行）。完整列表：rules.tsv 里 fate 为 USER 的行。
 
 ## 测试耗时（同一台机器，顺序运行，机器空闲）
 

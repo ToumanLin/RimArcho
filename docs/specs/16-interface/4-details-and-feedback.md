@@ -23,7 +23,7 @@
 
 ### 4.4 Images
 
-- USER (CONFLICT): the rule says GUI compact details show one muted [images ×N enter …] line; the code draws the images inline.
+- Compact details: the GUI draws description images inline; the TUI shows one muted [images ×N] line and lists [image host] placeholders; full-screen details show the images.
 
 ### 4.5 Report a suspicious Mod
 
@@ -35,7 +35,7 @@
 
 ## 6. Confirmation and feedback
 
-- USER (CONFLICT): a GUI sort still running after 200 ms turns its button busy and says "sorting…"; the code uses 180 ms (`press.js` PENDING_MS).
+- A GUI sort still running after 180 ms (`press.js` PENDING_MS) turns its button busy and says "sorting…"; S while it runs does nothing.
 
 ### 6.1 Sort outcome and completion API
 

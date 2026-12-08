@@ -23,7 +23,6 @@ Only the rules no test guards. Guarded rules live in the tests named in `docs/pr
 
 - When the link check itself fails, the link warnings it saw still honour the same ignores, as does a gone Mod's own warning.
 - Confirmed Mods are one muted, uncounted line with no button of their own (wording: 16 §5).
-- Restoring one Mod's mute applies at once; batch muting asks first (CONFLICT: the code mutes a batch in one press; the user decides).
 
 ## 4.3 Finding catalog
 
@@ -38,8 +37,8 @@ Only the rules no test guards. Guarded rules live in the tests named in `docs/pr
 
 ## 4.4 `patch.no-match` reasons
 
-- Row marks: amber for `target-inactive`, `node-absent`, `target-later` and `unclassified`; muted info for `wrong-version-route` and `stale-name`; none for `target-missing` and `exception` (CONFLICT: the code marks by harmless; the user decides).
-- `target-missing` stays out of player views (CONFLICT: the code shows it as a quiet hint; the user decides). `success=Always` is not a guard for `unguarded-optional`.
+- Row marks follow whether the reason is harmless: `target-missing`, `folder-inactive` and `unguarded-optional` stay a quiet hint even when logged; any other reason is a quiet hint until the log shows it, then a counted warning.
+- `success=Always` is not a guard for `unguarded-optional`.
 
 ## 4.6 Corpus data
 

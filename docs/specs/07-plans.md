@@ -16,7 +16,7 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 2.1 Operations
 
-- `move` needs exactly one position form (open: the code takes the first of several).
+- `move` accepts several position forms and uses the first of `--to`, `--before`, `--after`, `--up`/`--down`.
 
 ## 2.3 Loadability
 
@@ -25,6 +25,7 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 ## 3.1 Versions
 
 - The GUI list editor asks before launching a plan with unsaved changes.
+- Checking out a version equal to the workspace changes nothing (origin, staging, undo), except that it clears the conflict marker when that version is the conflict.
 
 ## 3.3 History area logic
 
