@@ -64,11 +64,13 @@ func TestLogTailFollowsRotation(t *testing.T) {
 	if got := strings.Join(tail.lines(), "|"); got != "before the copy|after" {
 		t.Fatalf("copy and truncate: %q", got)
 	}
-	// A new, smaller log without a rotated file (deleted): read from the start.
+	// A new, smaller log without a rotated file (deleted): read from the start. Smaller than
+	// the 6 bytes read ("after\n"): Linux may give the new file the old one's inode, and then
+	// only the size tells (a same-size new log was once seen as nothing new).
 	os.Remove(rotatedLog(log))
 	os.Remove(log)
-	appendTo(log, "fresh\n")
-	if got := tail.lines(); strings.Join(got, "|") != "fresh" {
+	appendTo(log, "new\n")
+	if got := tail.lines(); strings.Join(got, "|") != "new" {
 		t.Fatalf("a new log: %q", got)
 	}
 }
