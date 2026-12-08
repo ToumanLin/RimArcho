@@ -1,4 +1,4 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 package app
 
@@ -12,7 +12,7 @@ func startWorkshopShared(exe string, args []string, _ bool) (SteamCMDProc, error
 // terminalStart: a console run uses the caller's terminal or runs hidden (console_other.go).
 func (a *App) terminalStart(start steamStart) steamStart { return start }
 
-// SteamCMD runs in the caller's terminal on macOS (11 §3): the player types there;
+// SteamCMD runs in the caller's terminal on other systems (11 §3): the player types there;
 // RimArcho does not type into a terminal.
 var errOwnConsole = errors.New("no SteamCMD console to type into on this platform")
 

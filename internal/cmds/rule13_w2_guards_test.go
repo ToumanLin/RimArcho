@@ -268,7 +268,7 @@ func TestRule13PublishStopsOnUnreadableRecord(t *testing.T) {
 	}
 }
 
-// 13 §4.4: off 64-bit Windows and Linux, `workshop publish --yes` is refused before anything is
+// 13 §4.4: off 64-bit Windows, Linux and macOS, `workshop publish --yes` is refused before anything is
 // copied (a preview still works).
 func TestRule13PublishRefusedWithoutSteamWorker(t *testing.T) {
 	if steamworks.Supported {
@@ -278,7 +278,7 @@ func TestRule13PublishRefusedWithoutSteamWorker(t *testing.T) {
 	token := k.token("--new-item")
 	k.App.SteamWorkerStream = nil
 	out, code := k.run("--new-item", "--yes", "--token", token)
-	if code != cmds.ExitError || !strings.Contains(out, "only on 64-bit Windows and Linux") {
+	if code != cmds.ExitError || !strings.Contains(out, "only on 64-bit Windows, Linux or macOS") {
 		t.Errorf("publish off Windows: exit %d\n%s", code, out)
 	}
 }

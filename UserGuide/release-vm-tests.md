@@ -15,6 +15,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 |
 | macOS game | [macos-game.md](release-vm-tests/macos-game.md) | A Mac with Apple silicon, isolated RimArcho home (does not block a release) | S18 |
 | macOS | [macos.md](release-vm-tests/macos.md) | The maintainer's MacBook over SSH, a throwaway home (does not block a release) | S16, S17 |
+| Mac | [mac.md](release-vm-tests/mac.md) | The maintainer's MacBook over SSH, isolated home (does not block a release) | S16 |
 
 ### Game versions since 2026-12-03
 
@@ -51,6 +52,7 @@ Each row starts with its session tag; a session is one VM setup, run as a block 
 | S18 macOS game (experimental) | [macOS game](release-vm-tests/macos-game.md#s18-macos-game) |
 | S16 macOS system (experimental) | [macOS](release-vm-tests/macos.md#s16-macos-system-experimental-does-not-block-a-release) |
 | S17 macOS window (experimental) | [macOS](release-vm-tests/macos.md#s17-macos-window-experimental-does-not-block-a-release) |
+| S16 macOS Steam: Workshop actions, SteamCMD and the keychain | [Mac](release-vm-tests/mac.md#s16-macos-steam-workshop-actions-steamcmd-and-the-keychain) |
 | H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) |
 
 ## Adding a row

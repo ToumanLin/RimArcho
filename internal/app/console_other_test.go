@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -88,12 +89,16 @@ func TestWorkshopConsoleNeedsTerminal(t *testing.T) {
 }
 
 // Linux SteamCMD writes no console log (11 §3): a hidden run's output goes to the log
-// RimArcho reads, so a download's "Success." line confirms it.
+// RimArcho reads, so a download's "Success." line confirms it. macOS SteamCMD writes its own,
+// as on Windows: RimArcho keeps the output beside it (steamCMDOutputLog), never in it twice.
 func TestWorkshopHiddenRunWritesConsoleLog(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	exe := filepath.Join(dir, "steamcmd.sh")
 	script := "#!/bin/sh\necho 'Success. Downloaded item 2009463077 to \"x\" (7830591 bytes) '\necho 'stderr line' >&2\n"
+	if runtime.GOOS == "darwin" { // SteamCMD's own log line, as the real one writes it
+		script += "mkdir -p logs; echo '[2026-12-08 02:11:20] Success. Downloaded item 2009463077 to \"x\" (7830591 bytes) ' >> logs/console_log.txt\n"
+	}
 	if err := os.WriteFile(exe, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +110,10 @@ func TestWorkshopHiddenRunWritesConsoleLog(t *testing.T) {
 	if !got["2009463077"].confirmed {
 		t.Fatalf("not confirmed from %q", out)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "logs", "console_log.txt")); !strings.Contains(string(b), "stderr line") {
+	if b, _ := os.ReadFile(steamCMDOutputLog(exe)); !strings.Contains(string(b), "stderr line") {
 		t.Fatalf("log %q", b)
+	}
+	if b, _ := os.ReadFile(filepath.Join(dir, "logs", "console_log.txt")); runtime.GOOS == "darwin" && strings.Count(string(b), "Success.") != 1 {
+		t.Fatalf("console log %q: SteamCMD's line once, RimArcho's copy elsewhere", b)
 	}
 }

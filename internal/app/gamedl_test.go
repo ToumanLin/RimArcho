@@ -54,10 +54,14 @@ func TestParseBranches(t *testing.T) {
 
 func steamZip(t *testing.T) []byte {
 	var buf bytes.Buffer
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 		gz := gzip.NewWriter(&buf)
 		tw := tar.NewWriter(gz)
-		for _, name := range []string{deps.SteamCMDExecutable(), "linux32/steamcmd"} {
+		program := "linux32/steamcmd"
+		if runtime.GOOS == "darwin" {
+			program = "steamcmd"
+		}
+		for _, name := range []string{deps.SteamCMDExecutable(), program} {
 			data := []byte("#!/bin/sh\nexit 0\n")
 			if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o755, Size: int64(len(data))}); err != nil {
 				t.Fatal(err)

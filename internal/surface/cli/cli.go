@@ -176,7 +176,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 	cmds.Stream = func(line string) { fmt.Fprintln(stdout, line) }
 	if !serveMCP {
 		// Before a signed-in SteamCMD run may ask for the password (11 §3).
-		// On Windows and Linux the CLI asks for the password itself when the account is not
+		// On Windows, Linux and macOS the CLI asks for the password itself when the account is not
 		// signed in, and types it into SteamCMD, which runs in (or shows in) this terminal (11 §3).
 		prompter := newCLIPrompter()
 		if prompter != nil {

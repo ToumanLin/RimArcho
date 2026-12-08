@@ -245,8 +245,11 @@ func TestAutomaticToolVersionsAndOfflineRetention(t *testing.T) {
 	steam := filepath.Join(e.App.LocalDir(), "steamcmd")
 	e.WriteFile(filepath.Join(steam, deps.SteamCMDExecutable()), "fixture executable")
 	e.WriteFile(filepath.Join(steam, "package", func() string {
-		if runtime.GOOS == "linux" {
+		switch runtime.GOOS {
+		case "linux":
 			return "steam_cmd_linux.installed"
+		case "darwin":
+			return "steam_cmd_osx.installed"
 		}
 		return "steam_cmd_win32.installed"
 	}()), `"steam_cmd_win32" { "version" "100" }`)
@@ -260,7 +263,7 @@ func TestAutomaticToolVersionsAndOfflineRetention(t *testing.T) {
 			return
 		}
 		switch r.URL.Path {
-		case "/steam_cmd_win32", "/steam_cmd_linux":
+		case "/steam_cmd_win32", "/steam_cmd_linux", "/steam_cmd_osx":
 			io.WriteString(w, `"steam_cmd_win32" { "version" "101" }`)
 		case "/repos/todds-encoder/todds/releases/latest":
 			io.WriteString(w, `{"tag_name":"0.5.0"}`)

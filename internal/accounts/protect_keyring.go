@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package accounts
 
 import (
@@ -11,13 +13,14 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/ToumanLin/RimArcho/internal/secret"
 )
 
-// On Linux the session file is sealed with AES-256-GCM under a random key that lives in the
-// desktop's keyring (Secret Service, secret_linux.go), as DPAPI keeps the key out of the file
-// on Windows. Without a keyring there is no session: protect refuses before anything is
+// On Linux and macOS the session file is sealed with AES-256-GCM under a random key that lives
+// in the desktop's keyring (Secret Service, secret_linux.go) or the keychain (secret_darwin.go),
+// as DPAPI keeps the key out of the file on Windows. Without a keyring there is no session: protect refuses before anything is
 // written, and the login window does not open (keyringReady).
 
 // sessionKeyName is the keyring item holding the key of the accounts folder dir
@@ -35,7 +38,14 @@ func sessionKeyName(dir string) string {
 var sealMagic = []byte("RAS1")
 
 // errNoKeyring is the helper-log stage when no keyring can hold the session's key.
-var errNoKeyring = helperFailure("no keyring to protect the session; start GNOME Keyring or KWallet and unlock it", 0)
+var errNoKeyring = helperFailure(noKeyringStage(), 0)
+
+func noKeyringStage() string {
+	if runtime.GOOS == "darwin" {
+		return "no keychain to protect the session; unlock the login keychain in Keychain Access"
+	}
+	return "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it"
+}
 
 // keyStore reads and writes the session key (tests replace it).
 var keyStore = struct {

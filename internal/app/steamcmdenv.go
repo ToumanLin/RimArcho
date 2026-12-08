@@ -9,10 +9,13 @@ import (
 
 // steamCMDEnv is the environment for a SteamCMD process; nil inherits archo's.
 // On Linux SteamCMD otherwise shares the desktop Steam client's ~/.steam and
-// ~/.local/share/Steam, and can rewrite its registry and library list. It gets a
-// home of its own (17 §2.1). Windows SteamCMD keeps its state in its own folder.
+// ~/.local/share/Steam, and can rewrite its registry and library list. On macOS it
+// otherwise writes the client's ~/Library/Application Support/Steam (config/config.vdf,
+// libraryfolders.vdf; seen 2026-12-08), and with HOME moved keeps all of it under that
+// home. Both get a home of their own (17 §2.1); CFFIXED_USER_HOME moves the home that
+// macOS's own frameworks look up. Windows SteamCMD keeps its state in its own folder.
 func steamCMDEnv(exe string) ([]string, error) {
-	if runtime.GOOS != "linux" {
+	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		return nil, nil
 	}
 	home, err := steamCMDHome(exe)
@@ -26,7 +29,11 @@ func steamCMDEnv(exe string) ([]string, error) {
 		}
 	}
 	// exec uses the last value of a duplicated key, so these override archo's.
-	return append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+config, "XDG_DATA_HOME="+data), nil
+	env := append(os.Environ(), "HOME="+home, "XDG_CONFIG_HOME="+config, "XDG_DATA_HOME="+data)
+	if runtime.GOOS == "darwin" {
+		env = append(env, "CFFIXED_USER_HOME="+home)
+	}
+	return env, nil
 }
 
 // steamCMDConsoleLog is the file RimArcho reads SteamCMD's console output from (11 §3):
@@ -42,6 +49,18 @@ func steamCMDConsoleLog(exe string) string {
 		}
 	}
 	return filepath.Join(logs, "console_log.txt")
+}
+
+// steamCMDOutputLog is where RimArcho keeps the output of a run it hides or holds a terminal
+// for: the console log itself on Linux, where SteamCMD writes none; beside it on macOS, whose
+// SteamCMD writes logs/console_log.txt itself as on Windows (seen 2026-12-08), so that the
+// console log does not hold every line twice.
+func steamCMDOutputLog(exe string) string {
+	p := steamCMDConsoleLog(exe)
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(filepath.Dir(p), "rimarcho_output.txt")
+	}
+	return p
 }
 
 // steamCMDHome is "home" next to the program when that folder is writable (RimArcho's

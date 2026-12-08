@@ -1,4 +1,4 @@
-//go:build linux && amd64
+//go:build (linux && amd64) || darwin
 
 package steamworks
 
@@ -10,8 +10,8 @@ import (
 
 // library is libsteam_api.so, opened with purego's dlopen: no cgo. Without cgo purego
 // starts its own C runtime (fakecgo), so archo off Windows links libc dynamically.
-// Darwin can use this file as it is (libsteam_api.dylib, the same 4-byte callback packing,
-// pack_unix.go) once a real Mac has checked it; until then darwin keeps worker_other.go.
+// Darwin uses it too: libsteam_api.dylib, the same 4-byte callback packing (pack_unix.go),
+// and on darwin purego needs no C runtime of its own.
 type library struct{ h uintptr }
 
 // proc is one exported flat API function.

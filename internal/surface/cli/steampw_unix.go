@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package cli
 
 import (
@@ -12,9 +14,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// The CLI's SteamCMD password on Linux (11 §3 "Password prompt"), as on Windows: read from this
+// The CLI's SteamCMD password on Linux and macOS (11 §3 "Password prompt"), as on Windows: read from this
 // terminal with echo off before SteamCMD starts, kept as UTF-16, typed into SteamCMD's terminal
-// (steampty_linux.go, shown in this one) when it asks, then wiped. Only when stdin and stdout
+// (steampty_unix.go, shown in this one) when it asks, then wiped. Only when stdin and stdout
 // are this terminal.
 
 type cliPrompter struct {
@@ -38,7 +40,7 @@ func (p *cliPrompter) Phone() {}
 // ask reads the password before a signed-in run; Enter alone leaves it to SteamCMD's prompt.
 func (p *cliPrompter) ask(prompt func()) {
 	in := int(os.Stdin.Fd())
-	old, err := unix.IoctlGetTermios(in, unix.TCGETS)
+	old, err := unix.IoctlGetTermios(in, termiosGet)
 	if err != nil {
 		return
 	}
@@ -46,12 +48,12 @@ func (p *cliPrompter) ask(prompt func()) {
 	quiet := *old
 	quiet.Lflag &^= unix.ECHO
 	quiet.Lflag |= unix.ICANON | unix.ECHONL
-	if unix.IoctlSetTermios(in, unix.TCSETS, &quiet) != nil {
+	if unix.IoctlSetTermios(in, termiosSet, &quiet) != nil {
 		return
 	}
 	buf := make([]byte, 512)
 	n, err := unix.Read(in, buf)
-	unix.IoctlSetTermios(in, unix.TCSETS, old)
+	unix.IoctlSetTermios(in, termiosSet, old)
 	defer clear(buf)
 	if err != nil || n <= 0 {
 		return
@@ -83,7 +85,7 @@ func (p *cliPrompter) wipe() {
 // newCLIPrompter: the CLI types the password only when stdin and stdout are a terminal.
 func newCLIPrompter() *cliPrompter {
 	for _, f := range []*os.File{os.Stdin, os.Stdout} {
-		if _, err := unix.IoctlGetTermios(int(f.Fd()), unix.TCGETS); err != nil {
+		if _, err := unix.IoctlGetTermios(int(f.Fd()), termiosGet); err != nil {
 			return nil
 		}
 	}

@@ -9,13 +9,16 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/deps"
 )
 
-// Valve's Linux bootstrap has nested linux32/ files. OpenRoot confines writes,
-// including through pre-existing symlinks, to the managed installation directory.
+// Valve's Linux bootstrap has nested linux32/ files; the macOS one has steamcmd at the top
+// and a Breakpad framework whose symbolic links point inside it. OpenRoot confines writes,
+// including through pre-existing symlinks, to the managed installation directory, and a
+// link is made only when its target stays inside the archive's folder.
 func extractSteamCMDTar(b []byte, dir string) (string, error) {
 	gz, err := gzip.NewReader(bytes.NewReader(b))
 	if err != nil {
@@ -67,11 +70,27 @@ func extractSteamCMDTar(b []byte, dir string) (string, error) {
 			if err := errors.Join(copyErr, modeErr, closeErr); err != nil {
 				return "", err
 			}
+		case tar.TypeSymlink:
+			target := filepath.FromSlash(h.Linkname)
+			if filepath.IsAbs(target) || !filepath.IsLocal(filepath.Join(filepath.Dir(name), target)) || strings.ContainsAny(h.Linkname, `\:`) {
+				return "", fmt.Errorf("invalid SteamCMD archive link %q", h.Name)
+			}
+			if err := root.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+				return "", err
+			}
+			_ = root.Remove(name)
+			if err := root.Symlink(target, name); err != nil {
+				return "", err
+			}
 		default:
 			return "", fmt.Errorf("unsupported SteamCMD archive entry %q", h.Name)
 		}
 	}
-	for _, name := range []string{deps.SteamCMDExecutable(), "linux32/steamcmd"} {
+	program := "linux32/steamcmd"
+	if runtime.GOOS == "darwin" {
+		program = "steamcmd"
+	}
+	for _, name := range []string{deps.SteamCMDExecutable(), program} {
 		f, err := root.Open(name)
 		if err != nil {
 			return "", fmt.Errorf("SteamCMD archive missing %s: %w", name, err)

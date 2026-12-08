@@ -11,18 +11,24 @@ import (
 // its system can load: steam_api64.dll on Windows (1.7 beside the executable, older builds
 // with Unity's plugins), libsteam_api.so for the native Linux game (1.7.5028 beside the
 // executable, 1.6 in RimWorldLinux_Data/Plugins). A Windows game under Proton offers no
-// library a Linux process can load. Only Windows x64 and Linux x64 run the worker.
+// library a Linux process can load. On macOS the library is libsteam_api.dylib: 1.7.5028 in
+// RimWorld.app/Contents/MacOS, 1.6 in RimWorldMac.app's steam_api.bundle. Windows x64, Linux
+// x64 and macOS run the worker.
 func TestRule11SteamLibraryPerSystem(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join("games", "RimWorld")
 	want := map[string][]string{
 		"windows": {filepath.Join(root, "steam_api64.dll"), filepath.Join(root, "RimWorldWin64_Data", "Plugins", "x86_64", "steam_api64.dll"), filepath.Join(root, "RimWorldWin64_Data", "Plugins", "steam_api64.dll")},
-		"linux":   {filepath.Join(root, "libsteam_api.so"), filepath.Join(root, "RimWorldLinux_Data", "Plugins", "x86_64", "libsteam_api.so"), filepath.Join(root, "RimWorldLinux_Data", "Plugins", "libsteam_api.so")},
+		"darwin": {filepath.Join(root, "libsteam_api.dylib"), filepath.Join(root, "RimWorld.app", "Contents", "MacOS", "libsteam_api.dylib"),
+			filepath.Join(root, "RimWorldMac.app", "Contents", "PlugIns", "steam_api.bundle", "Contents", "MacOS", "libsteam_api.dylib"),
+			filepath.Join(root, "RimWorldMac.app", "Contents", "Plugins", "steam_api.bundle", "Contents", "MacOS", "libsteam_api.dylib"),
+			filepath.Join(root, "RimWorldMac.app", "Contents", "PlugIns", "libsteam_api.dylib"), filepath.Join(root, "RimWorldMac.app", "Contents", "Plugins", "libsteam_api.dylib")},
+		"linux": {filepath.Join(root, "libsteam_api.so"), filepath.Join(root, "RimWorldLinux_Data", "Plugins", "x86_64", "libsteam_api.so"), filepath.Join(root, "RimWorldLinux_Data", "Plugins", "libsteam_api.so")},
 	}[runtime.GOOS]
 	if want != nil && !slices.Equal(LibCandidates(root), want) {
 		t.Errorf("library candidates on %s:\n%v\nwant\n%v", runtime.GOOS, LibCandidates(root), want)
 	}
-	if got, w := Supported, (runtime.GOOS == "windows" || runtime.GOOS == "linux") && runtime.GOARCH == "amd64"; got != w {
+	if got, w := Supported, (runtime.GOOS == "windows" || runtime.GOOS == "linux") && runtime.GOARCH == "amd64" || runtime.GOOS == "darwin"; got != w {
 		t.Errorf("Supported = %v on %s/%s", got, runtime.GOOS, runtime.GOARCH)
 	}
 }

@@ -19,7 +19,7 @@ import (
 
 // Subscribing and unsubscribing through the Steam client (16 §2.9, 11 §2). The call runs in
 // `archo steam-worker` started in %LOCALAPPDATA%\RimArcho\steam, which holds a copy of the
-// game's Steam API library (steamworks.LibName: steam_api64.dll, on Linux libsteam_api.so) and
+// game's Steam API library (steamworks.LibName: steam_api64.dll, on Linux libsteam_api.so, on macOS libsteam_api.dylib) and
 // steam_appid.txt; RimArcho never writes into the game folder.
 
 // ErrSteamUnavailable: Steam could not be reached (not running, no DLL in the game, the
@@ -518,7 +518,7 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 // SteamRuntime is the worker's folder, %LOCALAPPDATA%\RimArcho\steam: the game's
 // Steam API library (steamworks.LibName) copied in (again when the game's changes) and
 // steam_appid.txt. Windows 1.7 ships the DLL in the game root, older builds and the native
-// Linux game in the Unity plugin folders (steamworks.LibCandidates). While the worker runs
+// Linux game in the Unity plugin folders, the Mac game inside its app (steamworks.LibCandidates). While the worker runs
 // Steam shows the player as playing RimWorld, so downloads are asked for explicitly (11 §2).
 func (a *App) SteamRuntime() (string, error) {
 	e, err := a.Env()
@@ -535,6 +535,9 @@ func (a *App) SteamRuntime() (string, error) {
 	}
 	if src == "" {
 		return "", fmt.Errorf("the game install has no %s", steamworks.LibName)
+	}
+	if err := steamworks.CheckLib(src); err != nil {
+		return "", err
 	}
 	dir := filepath.Join(a.LocalDir(), "steam")
 	if err := os.MkdirAll(dir, 0o755); err != nil {

@@ -220,5 +220,7 @@
   "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "нет связки ключей для защиты сеанса; запустите GNOME Keyring или KWallet и разблокируйте её",
   "the login window needs rimarcho, RimArcho's Linux window": "для окна входа нужен rimarcho — оконная версия RimArcho для Linux",
   "GTK or WebKitGTK 4.1 not available": "GTK или WebKitGTK 4.1 недоступны",
-  "no display for the login window": "нет экрана для окна входа"
+  "no display for the login window": "нет экрана для окна входа",
+  "no keychain to protect the session; unlock the login keychain in Keychain Access": "нет связки ключей для защиты сеанса; разблокируйте связку «вход» в приложении «Связка ключей»",
+  "WebKit not available": "WebKit недоступен"
 }
