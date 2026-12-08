@@ -186,6 +186,9 @@ func (s *Store) ApplyScan(gameID string, scanID int64, now time.Time, res *ident
 		residue := 0
 		if ob.Residue {
 			residue = 1
+			if ob.ResidueUnconfirmed {
+				residue = ResidueUnconfirmed
+			}
 		}
 		unloadable := ob.Unloadable
 		if a.Known == nil {

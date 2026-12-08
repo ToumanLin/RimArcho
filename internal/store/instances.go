@@ -30,10 +30,13 @@ type Mod struct {
 	RealPath     string
 	Status       string
 	Residue      bool
-	Unloadable   string // "about-disabled" etc.
-	FirstSeen    time.Time
-	LastSeen     time.Time
-	TombstoneAt  time.Time
+	// ResidueUnconfirmed: only Steam's manifest says the folder is no longer subscribed;
+	// the Steam client was not running to confirm it (stored as residue = 2, GitHub #59).
+	ResidueUnconfirmed bool
+	Unloadable         string // "about-disabled" etc.
+	FirstSeen          time.Time
+	LastSeen           time.Time
+	TombstoneAt        time.Time
 
 	SnapID            int64
 	SnapHash          []byte
@@ -119,6 +122,10 @@ func (m *Mod) Decl() scan.Decl {
 	return d
 }
 
+// ResidueUnconfirmed is the residue column's value for a folder only the manifest calls
+// unsubscribed (1: Steam's word, or the manifest with no client to ask).
+const ResidueUnconfirmed = 2
+
 const modCols = `i.id, i.lineage_id, i.lineage_basis, i.source_id, s.label, s.kind, i.rel_path, i.real_path, i.status, i.residue, i.unloadable,
 	i.first_seen, i.last_seen, coalesce(i.tombstone_at, 0),
 	coalesce(n.id, 0), coalesce(n.snapshot_hash, x''), coalesce(n.package_id, ''), coalesce(n.package_id_raw, ''), coalesce(n.name, ''),
@@ -142,6 +149,7 @@ func scanMod(row interface{ Scan(...any) error }) (*Mod, error) {
 	}
 	m.Kind = source.Kind(kind)
 	m.Residue = residue != 0
+	m.ResidueUnconfirmed = residue == ResidueUnconfirmed
 	m.FirstSeen, m.LastSeen = time.Unix(first, 0).UTC(), time.Unix(last, 0).UTC()
 	if tomb != 0 {
 		m.TombstoneAt = time.Unix(tomb, 0).UTC()

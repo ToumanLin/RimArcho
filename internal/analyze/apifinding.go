@@ -44,17 +44,44 @@ func (r *run) checkAPI() {
 		// copy every Mod gets
 		dlls = append(dlls, APIDLL{Instance: a.Instance, File: a.File, Path: filepath.Join(dirs[a.Instance], filepath.FromSlash(a.File)), Sum: a.Sum, NoCheck: a.Skipped})
 	}
-	rs, st := CheckAPI(APIInput{Managed: r.in.Managed, DLLs: dlls, Cache: r.in.APIs, Workers: r.in.Workers})
+	rt := ReadAPIRuntime(r.in.Managed)
+	rs, st := CheckAPI(APIInput{Managed: r.in.Managed, Runtime: &rt, DLLs: dlls, Cache: r.in.APIs, Workers: r.in.Workers})
 	out.Stats.APIDLLs, out.Stats.APICached, out.Stats.APIFlagged = st.Checked, st.Cached, 0
-	fs := apiFindings(r.active, rs, r.in.MM)
+	fs := apiFindings(r.active, rs, r.in.MM, builtInMods(out.Assemblies, dirs, rt))
 	out.Stats.APIFlagged = len(fs)
 	out.Findings = append(out.Findings, fs...)
 	r.in.progress("api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there", st.Checked, st.Cached, len(fs))
 }
 
+// builtInMods are the enabled Mods the game has built in: the runtime redirects their own
+// assemblies to one of its own (1.7: Prepatcher's to RimWorldWaylith.PrepatcherCompat), and
+// what is left are known libraries they bundle, such as an older 0Harmony.
+func builtInMods(as []*AssemblyFacts, dirs map[string]string, rt APIRuntime) map[string]bool {
+	redirected, other := map[string]int{}, map[string]bool{}
+	for _, a := range as {
+		if dirs[a.Instance] == "" {
+			continue
+		}
+		name := strings.TrimSuffix(path.Base(a.File), path.Ext(a.File))
+		switch {
+		case !strings.EqualFold(rt.Redirect(name), name):
+			redirected[a.Instance]++
+		case !a.Skipped:
+			other[a.Instance] = true
+		}
+	}
+	out := map[string]bool{}
+	for inst, n := range redirected {
+		if n > 0 && !other[inst] {
+			out[inst] = true
+		}
+	}
+	return out
+}
+
 // apiFindings: one warning per Mod whose loaded DLLs use a type or member no assembly the
-// game loads has (05 §4.3 dll.api-missing).
-func apiFindings(active []*Mod, rs []*APIResult, mm string) []*Finding {
+// game loads has (05 §4.3 dll.api-missing). builtIn: Mods the game has built in (builtInMods).
+func apiFindings(active []*Mod, rs []*APIResult, mm string, builtIn map[string]bool) []*Finding {
 	byInst := map[string]*Mod{}
 	for _, m := range active {
 		byInst[m.Instance] = m
@@ -159,6 +186,10 @@ func apiFindings(active []*Mod, rs []*APIResult, mm string) []*Finding {
 	}
 	for _, k := range orders {
 		o := byOrder[k]
+		if builtIn[o.from] {
+			out = append(out, apiBuiltInFinding(o.inst, o.scope, o.from, o.newer, o.hs, mm))
+			continue
+		}
 		out = append(out, apiOrderFinding(o.inst, o.scope, o.from, o.newer, o.hs, mm))
 	}
 	return out
@@ -221,6 +252,30 @@ func apiOrderFinding(inst, scope, from, newer string, hs []apiHit, mm string) *F
 		Key:      "order|" + strings.ToLower(scope) + "|" + fmt.Sprintf("%x", sum[:4]),
 		Subjects: subjects, Claim: claim, Evidence: ev,
 		Suggestions: []string{"archo mod " + finding.Inst(from)}}
+}
+
+// apiBuiltInFinding: the copy of scope that loads first comes with from, a Mod the game has
+// built in (builtInMods): its own code no longer runs, only the older library it bundles
+// does, and that breaks inst. The fix is disabling from, not the order: from asks to load
+// first (05 §4.3 dll.built-in-mod).
+func apiBuiltInFinding(inst, scope, from, newer string, hs []apiHit, mm string) *Finding {
+	f := apiOrderFinding(inst, scope, from, newer, hs, mm)
+	var names []string
+	for _, h := range hs {
+		if len(names) < 3 {
+			names = append(names, apiShort(h.m.Ref))
+		}
+	}
+	list := strings.Join(names, ", ")
+	if len(hs) > len(names) {
+		list += fmt.Sprintf(" +%d more", len(hs)-len(names))
+	}
+	return &Finding{Code: "dll.built-in-mod", Layer: f.Layer, Severity: finding.Warning, Confidence: f.Confidence,
+		Key:      "builtin|" + strings.TrimPrefix(f.Key, "order|"),
+		Subjects: []string{finding.Inst(from), finding.Inst(inst)},
+		Claim: fmt.Sprintf("RimWorld %s has %s built in and runs its own code instead, but the older %s that %s bundles still loads first: %s needs %s from %s that it does not have (%s). Disable %s on %s",
+			mm, finding.Inst(from), scope, finding.Inst(from), finding.Inst(inst), apiWhat(hs), scope, list, finding.Inst(from), mm),
+		Evidence: f.Evidence, Suggestions: []string{"archo disable " + finding.Inst(from)}}
 }
 
 // apiMonoRuntime: the game version runs on Mono (before 1.7's .NET runtime).

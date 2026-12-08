@@ -232,12 +232,19 @@ func TestCheckAPIOrder(t *testing.T) {
 	if st.DLLs != 3 { // BaseLib, the first LibMod, ApiMod: #lib's copy is not loaded
 		t.Fatalf("stats %+v", st)
 	}
-	fs := apiFindings([]*Mod{{Instance: "#early"}, {Instance: "#base"}, {Instance: "#lib"}, {Instance: "#mod"}}, rs, "1.6")
+	fs := apiFindings([]*Mod{{Instance: "#early"}, {Instance: "#base"}, {Instance: "#lib"}, {Instance: "#mod"}}, rs, "1.6", nil)
 	if len(fs) != 1 || fs[0].Code != "dll.api-order" || strings.Join(fs[0].Subjects, ",") != "@{#mod},@{#early},@{#lib}" || fs[0].Confidence != "likely" {
 		t.Fatalf("findings %+v", fs)
 	}
-	if fs := apiFindings(nil, rs, "1.7"); fs[0].Confidence != "possible" {
+	if fs := apiFindings(nil, rs, "1.7", nil); fs[0].Confidence != "possible" {
 		t.Fatalf("1.7: %s", fs[0].Confidence)
+	}
+	// 05 §4.3 dll.built-in-mod: when the Mod whose older copy loads first is one the game has
+	// built in, the advice is disabling it, not the order
+	if fs := apiFindings(nil, rs, "1.7", map[string]bool{"#early": true}); len(fs) != 1 || fs[0].Code != "dll.built-in-mod" ||
+		strings.Join(fs[0].Subjects, ",") != "@{#early},@{#mod}" || strings.Join(fs[0].Suggestions, ",") != "archo disable @{#early}" ||
+		!strings.Contains(fs[0].Claim, "has @{#early} built in") {
+		t.Fatalf("built-in: %+v", fs)
 	}
 	// the newer copy first: nothing missing
 	in.DLLs[0], in.DLLs[2] = in.DLLs[2], in.DLLs[0]
@@ -288,5 +295,26 @@ func TestCheckAPISumsFromHarmonyLayer(t *testing.T) {
 	}
 	if strings.Join(got, "\n") != strings.Join(want, "\n") {
 		t.Errorf("findings differ:\n%v\nwant\n%v", got, want)
+	}
+}
+
+// TestRule05BuiltInMods (05 §4.3 dll.built-in-mod): a Mod is built into the game when the
+// runtime redirects its own assemblies and all it has left are known libraries it bundles
+// (1.7: Prepatcher and its 0Harmony); a Mod with code of its own is not.
+func TestRule05BuiltInMods(t *testing.T) {
+	rt := APIRuntime{Redirects: [][2]string{{"0PrepatcherAPI", "RimWorldWaylith.PrepatcherCompat"}, {"PrepatcherImpl", "RimWorldWaylith.PrepatcherCompat"}, {"UnityEngine*", "UnityStubs"}}}
+	as := []*AssemblyFacts{
+		{Instance: "#pre", File: "Assemblies/0Harmony.dll", Skipped: true},
+		{Instance: "#pre", File: "Assemblies/0PrepatcherAPI.dll", Skipped: true},
+		{Instance: "#pre", File: "Assemblies/PrepatcherImpl.dll"},
+		{Instance: "#own", File: "Assemblies/PrepatcherImpl.dll"},
+		{Instance: "#own", File: "Assemblies/Own.dll"},
+		{Instance: "#lib", File: "Assemblies/0Harmony.dll", Skipped: true},
+		{Instance: "#off", File: "Assemblies/PrepatcherImpl.dll"},
+	}
+	dirs := map[string]string{"#pre": "a", "#own": "b", "#lib": "c"}
+	got := builtInMods(as, dirs, rt)
+	if !got["#pre"] || got["#own"] || got["#lib"] || got["#off"] || len(got) != 1 {
+		t.Fatalf("built in: %v", got)
 	}
 }

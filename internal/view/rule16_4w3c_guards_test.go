@@ -54,7 +54,7 @@ func rule164W3CTableRows(t *testing.T, e *testkit.Env, st *app.LoadoutState) {
 	}}
 	want := map[string]struct{ kind, key string }{
 		"Alpha is enabled twice":                         {ActChooseDisable, "space"},
-		"Beta is enabled, but the game cannot load it":   {ActDisable, "space"},
+		"the game cannot load Beta":                      {ActDisable, "space"},
 		"the list was saved for 1.5; the game resets it": {ActSave, "w"},
 	}
 	found := map[string]bool{}

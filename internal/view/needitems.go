@@ -237,6 +237,11 @@ func (b *itemBuilder) item(c problemCtx) {
 	}
 	switch p.Code {
 	case app.CodeCoreMissing:
+		if strings.HasPrefix(x, "pkg:") { // not installed either: sorting cannot add it (audit, GitHub #59)
+			b.add(Need{rank: 0, Group: GroupList, Text: T("Core is not installed"), Counted: true, Status: s,
+				Title: T("Core is not installed"), Why: T("the game's own files are incomplete; let Steam verify the game's files"), Evidence: ev})
+			break
+		}
 		b.add(Need{rank: 0, Group: GroupList, Text: T("Core is not in the list"), Actions: []Action{sortAction()}, Counted: true, Status: s, Mods: ids,
 			Title: T("Core is not in the list"), Why: T("the game resets its mod list when it starts and loads Core alone; sort adds Core"), Evidence: ev})
 	case "official.order":
@@ -250,6 +255,12 @@ func (b *itemBuilder) item(c problemCtx) {
 			Actions: []Action{problemAction(p.Ref)}, Mods: ids, Status: StatusWarn, Dim: true,
 			Title: Tf("%s has a known error: this is the mod's own problem", nm(x)), Why: T("not your list's: shared logs show it whatever else is enabled; an update may fix it"), Evidence: ev})
 	case "order.cycle":
+		if strings.HasPrefix(p.Key, "official:") { // no cycle: a rule against the official order (audit, GitHub #59)
+			b.add(Need{rank: 2, Group: GroupList, Text: T("sorting keeps Core and the DLCs first and sets aside a rule against that"),
+				Actions: []Action{cycleView(st, p)}, Counted: false, Dim: true, Mods: ids,
+				Why: cycleResolution(st, p), Evidence: ev})
+			break
+		}
 		b.add(Need{rank: 2, Group: GroupList, Text: Tf("sorting keeps the strongest constraints in a cycle of %d mods", len(c.subj)),
 			Actions: []Action{cycleView(st, p)}, Counted: false, Dim: true, Mods: ids,
 			Why: cycleResolution(st, p), Evidence: ev})
@@ -263,14 +274,39 @@ func (b *itemBuilder) item(c problemCtx) {
 	case "dll.api-missing":
 		// built against another game or framework version (05 §5.3 "Missing game API"):
 		// the game loads it and throws when that code runs; an update of the mod is the fix
-		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s uses game code that is not there", nm(x)),
+		text, why := Tf("%s uses game code that is not there", nm(x)), T("its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it.")
+		if y != "" { // the code is missing from another Mod, not (only) the game (audit, GitHub #59)
+			game := slices.ContainsFunc(p.Evidence, func(e finding.Evidence) bool { return strings.Contains(e.Text, "(the game)") })
+			text, why = Tf("%s uses code that %s does not have", nm(x), nm(y)), Tf("its DLL was built against another version of %s; the game shows an error when that code runs. An update of either usually fixes it.", nm(y))
+			if game {
+				text = Tf("%s uses code that the game and %s do not have", nm(x), nm(y))
+			}
+		}
+		b.add(Need{rank: 4, Group: GroupList, Text: text,
 			Actions: []Action{disable(st, x, T("disable it")), viewAction(T("see what is missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
-			Title: Tf("%s uses game code that is not there", nm(x)), Why: T("its DLL was built for another version; the game shows an error when that code runs. An update of the mod usually fixes it."), Evidence: ev})
+			Title: text, Why: why, Evidence: ev})
 	case "dll.api-order":
 		b.apiOrder(c)
+	case "dll.built-in-mod":
+		// the game has x built in; only x's older bundled library still loads, first, and
+		// breaks y: disable x (05 §4.3; its loadBefore puts it back first, so no move)
+		text := Tf("%s is built into the game: disable it", nm(x))
+		b.add(Need{rank: 4, Group: GroupList, Text: text,
+			Actions: []Action{disable(st, x, T("disable it")), viewAction(T("see what is missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
+			Title: text, Why: Tf("This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.", nm(x), nm(y)), Evidence: ev})
 	case "mod.unloadable":
-		b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s is enabled, but the game cannot load it", nm(x)), Actions: []Action{disable(st, x, T("disable it"))}, Counted: true, Mods: ids, Status: s,
-			Title: Tf("the game cannot load %s", nm(x)), Why: T("it is enabled, but the game skips it; disabling it changes nothing in play"), Evidence: ev})
+		// each cause says itself (GitHub #59): one sentence for five causes said nothing
+		// (the bold line, also on a folded row, says the cause)
+		cause, why := T("the game cannot load it"), T("it is enabled, but the game skips it; disabling it changes nothing in play")
+		if m := st.Ix.ByID[finding.InstID(x)]; m != nil {
+			cause = UnloadableWhy(st, m)
+			if c, _ := app.UnloadableCause(st, m); c == app.CauseNotInSubscriptions {
+				why = T("Steam was not running to check: if Steam still has it subscribed, the game loads it. Start Steam and rescan.")
+			}
+		}
+		text := Tf("the game cannot load %s: %s", nm(x), cause)
+		b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: []Action{disable(st, x, T("disable it"))}, Counted: true, Mods: ids, Status: s,
+			Title: text, Why: why, Evidence: ev})
 	case "dep.missing":
 		b.depMissing(c)
 	case "dep.inactive":
@@ -394,6 +430,15 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 			return
 		}
 	}
+	if officialPkg(c.x) { // a DLC: no Workshop page to look for (audit, GitHub #59)
+		if me.name == pkg {
+			me.name = dlcName(pkg)
+		}
+		me.n.Text = Tf("the list has the %s DLC, but it is not installed", me.name)
+		me.n.Title = Tf("missing DLC: %s", me.name)
+		me.n.Why = T("DLCs come from Steam, not the Workshop")
+		me.n.Actions = []Action{disable(st, "pkg:"+pkg, T("remove it from the list"))}
+	}
 	b.missing = append(b.missing, me)
 }
 
@@ -430,6 +475,12 @@ func (b *itemBuilder) depMissing(c problemCtx) {
 	if dep == strings.TrimPrefix(y, "pkg:") {
 		dep = nm(y)
 	}
+	if officialPkg(y) { // a DLC: not in the Workshop (audit, GitHub #59)
+		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs the %s DLC, which is not installed", nm(x), dep),
+			Actions: []Action{disable(st, x, T("disable it")), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
+			Title: Tf("missing DLC: %s", dep), Why: Tf("%s needs it; DLCs come from Steam, not the Workshop.", nm(x)), Evidence: c.ev})
+		return
+	}
 	b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not installed", nm(x), dep, dep), Actions: depActions(st, p, workshop(p, dep), dependencyTarget(st, y), dep), Counted: true, Mods: c.ids, Status: c.s,
 		Title: Tf("missing dependency: %s", dep), Why: Tf("%s needs it, but it is not installed.", nm(x)), Evidence: c.ev})
 }
@@ -439,8 +490,15 @@ func (b *itemBuilder) depObservedMissing(c problemCtx) {
 	st, p, x, y, nm := b.st, c.p, c.x, c.y, b.nm
 	if strings.HasPrefix(y, "pkg:") {
 		dep := nm(y)
-		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not installed", nm(x), dep), Actions: []Action{workshop(p, dep), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
-			Title: Tf("probably missing: %s", dep), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not installed.", nm(x)), Evidence: c.ev})
+		first, why := workshop(p, dep), Tf("%s does not declare it, but in shared logs it fails without it. It is not installed.", nm(x))
+		if officialPkg(y) { // a DLC comes from Steam, not the Workshop (audit, GitHub #59)
+			first, why = disable(st, x, T("disable it")), Tf("%s does not declare it, but in shared logs it fails without that DLC. It is not installed.", nm(x))
+		}
+		if app.IsCosmetic(p.Finding) {
+			why = Tf("%s does not declare it, but in shared logs its sounds or textures go missing without it. It is not installed.", nm(x))
+		}
+		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not installed", nm(x), dep), Actions: []Action{first, ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
+			Title: Tf("probably missing: %s", dep), Why: why, Evidence: c.ev})
 	} else {
 		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not enabled", nm(x), nm(y)), Actions: []Action{enable(st, y), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("probably missing: %s", nm(y)), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not enabled.", nm(x)), Evidence: c.ev})
@@ -705,6 +763,21 @@ func (b *itemBuilder) mergedItems() {
 				n.Title = Tf("%d patches of %s do not take effect", c, m.x)
 				n.Text = Tf("%d patches of %s do not take effect: %s, which they target, is not enabled", c, m.x, m.y)
 				n.Why = Tf("they change things %s adds, and %s is not enabled.", m.y, m.y)
+				// what some change loads only with that Mod: say so, not that they target it (audit, GitHub #59)
+				folder := 0
+				for _, p := range n.linkProblems {
+					if p != nil && hasReason(p, analyze.ReasonFolderInactive) {
+						folder++
+					}
+				}
+				switch {
+				case folder == len(n.linkProblems):
+					n.Text = Tf("%d patches of %s do not take effect without %s", c, m.x, m.y)
+					n.Why = Tf("they change things that load only when %s is enabled.", m.y)
+				case folder > 0:
+					n.Text = Tf("%d patches of %s do not take effect without %s", c, m.x, m.y)
+					n.Why = Tf("some change things %s adds, others things that load only when %s is enabled.", m.y, m.y)
+				}
 			}
 			n.Parts, n.Fold = m.srcs, true
 			ev := *n.Evidence
@@ -915,4 +988,20 @@ func (b *itemBuilder) otherConflictItems() {
 				}})
 		}
 	}
+}
+
+// officialPkg: a token naming Core or a DLC, which Steam installs with the game, never the
+// Workshop.
+func officialPkg(tok string) bool {
+	p := strings.ToLower(strings.TrimSuffix(strings.TrimPrefix(tok, "pkg:"), "_steam"))
+	return p == "ludeon.rimworld" || strings.HasPrefix(p, "ludeon.rimworld.")
+}
+
+// dlcName is a DLC's name from its packageId: ludeon.rimworld.royalty → Royalty.
+func dlcName(pkg string) string {
+	last := pkg[strings.LastIndex(pkg, ".")+1:]
+	if last == "" {
+		return pkg
+	}
+	return strings.ToUpper(last[:1]) + last[1:]
 }

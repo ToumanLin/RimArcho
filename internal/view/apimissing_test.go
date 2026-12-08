@@ -56,7 +56,7 @@ func TestAPIMissingItem(t *testing.T) {
 		return out
 	}
 	items := needs()
-	if len(items) != 1 || !items[0].Counted || items[0].Status != view.StatusWarn || items[0].Title != "Old Mod uses game code that is not there" {
+	if len(items) != 1 || !items[0].Counted || items[0].Status != view.StatusWarn || items[0].Title != "Old Mod uses code that the game and Lib do not have" {
 		t.Fatalf("items %+v", items)
 	}
 	out := e.MustRun("problems")
@@ -210,5 +210,68 @@ func apiOrderCase(t *testing.T, own bool, title, moveLabel string) {
 	}
 	if got := needs("dll.api-order"); len(got) != 0 {
 		t.Fatalf("after the move: %+v", got)
+	}
+}
+
+// TestRule05BuiltInModItem (05 §4.3 dll.built-in-mod): the Mod whose older library loads first
+// is one the game has built in (its runtime redirects the Mod's own assembly, as 1.7 does with
+// Prepatcher): the item says so and offers to disable that Mod, not a move its loadBefore undoes.
+func TestRule05BuiltInModItem(t *testing.T) {
+	t.Parallel()
+	view.SetLang("en")
+	e := testkit.New(t)
+	bin := filepath.Join(testkit.DotnetBin(), "api")
+	read := func(p ...string) string {
+		b, err := os.ReadFile(filepath.Join(append([]string{bin}, p...)...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(b)
+	}
+	managed := filepath.Join(e.Game, "RimWorldWin64_Data", "Managed")
+	e.WriteFile(filepath.Join(managed, "Assembly-CSharp.dll"), read("old", "Assembly-CSharp.dll"))
+	e.WriteFile(filepath.Join(managed, "Facade.dll"), read("old", "Facade.dll"))
+	e.WriteFile(filepath.Join(managed, "Game.runtimeconfig.json"), `{"runtimeOptions":{"configProperties":{"WaylithClr.AssemblyNameRedirects":"SoftDep=Facade"}}}`)
+	mods := filepath.Join(e.Game, "Mods")
+	// Early: its own code (SoftDep) is redirected to the game's; what is left is a bundled
+	// library under a known library's file name
+	e.WriteMod(filepath.Join(mods, "Early"), testkit.Mod{PackageID: "tester.early", Name: "Early", Author: "Tester",
+		Files: map[string]string{"Assemblies/0Harmony.dll": read("new", "LibMod.dll"), "Assemblies/SoftDep.dll": read("soft", "SoftDep.dll")}})
+	e.WriteMod(filepath.Join(mods, "Lib"), testkit.Mod{PackageID: "tester.lib", Name: "Lib", Author: "Tester",
+		Files: map[string]string{"Assemblies/LibMod.dll": read("old", "LibMod.dll")}})
+	e.WriteMod(filepath.Join(mods, "Old"), testkit.Mod{PackageID: "tester.old", Name: "Old Mod", Author: "Tester",
+		Files: map[string]string{"Assemblies/ApiMod.dll": read("mod", "ApiMod.dll")}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.early", "tester.lib", "tester.old")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if _, err := e.App.EnsureAnalysis(nil); err != nil {
+		t.Fatal(err)
+	}
+	ps, err := e.App.Problems(false, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var items []view.Need
+	for _, it := range checkedNeeds(t, e.App, ps.State, ps).Items {
+		if it.Kind == "dll.api-order" || it.Kind == "dll.built-in-mod" {
+			items = append(items, it)
+		}
+	}
+	if len(items) != 1 || items[0].Kind != "dll.built-in-mod" || items[0].Title != "Early is built into the game: disable it" {
+		t.Fatalf("items %+v", items)
+	}
+	var disable, ignore bool
+	for _, a := range items[0].Actions {
+		switch a.Kind {
+		case view.ActDisable:
+			disable = true
+		case view.ActIgnore:
+			ignore = true
+		case view.ActMove:
+			t.Fatalf("offers a move: %+v", a)
+		}
+	}
+	if !disable || !ignore {
+		t.Fatalf("actions %+v", items[0].Actions)
 	}
 }

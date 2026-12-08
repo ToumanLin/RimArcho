@@ -276,6 +276,17 @@ func evidenceFor(p *app.Problem) *Evidence {
 	case "mod.replaced":
 		return evidence(EvCommunity, T("the community's replacement list"))
 	case "mod.unloadable":
+		// where the cause comes from (whyNotLoadable's claim, GitHub #59)
+		switch c := p.Claim; {
+		case strings.Contains(c, "residue (unconfirmed)"):
+			return evidence(EvInferred, T("Steam's workshop manifest"))
+		case strings.Contains(c, "residue:"):
+			return evidence(EvInferred, T("Steam says it is not subscribed"))
+		case strings.Contains(c, "pkg.duplicate-installed"):
+			return evidence(EvInferred, T("two folders have the same package id"))
+		case strings.Contains(c, "About.xml was renamed"):
+			return evidence(EvInferred, T("About.xml is renamed to About.xml.disabled"))
+		}
 		return evidence(EvInferred, T("RimArcho read its folder"))
 	case "patch.no-match":
 		src := T("a patch matched nothing")
