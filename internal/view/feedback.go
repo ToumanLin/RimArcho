@@ -221,6 +221,11 @@ func feedbackFinding(a *app.App, st *app.LoadoutState, n *Needs, id string) []st
 			if e := it.Evidence; e != nil {
 				out = append(out, strings.TrimSpace("evidence: "+e.Kind+"  "+e.Source))
 			}
+			// the findings' own claims: one sentence on Can it run can stand for several
+			// reasons (GitHub #59), and the claim names which one RimArcho went by
+			for _, c := range needClaims(&it) {
+				out = append(out, "claim: "+truncateRunes(c, 300))
+			}
 			return out
 		}
 	}

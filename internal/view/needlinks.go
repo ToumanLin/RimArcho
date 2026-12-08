@@ -1,6 +1,7 @@
 package view
 
 import (
+	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -275,6 +276,7 @@ func (r *needNameIndex) fill(n *Need) {
 	if len(c.Title)+len(c.Text)+len(c.Why)+len(c.Parts) > 0 {
 		n.Content = c
 	}
+	n.claims = needClaims(n)
 	n.linkProblems = nil
 }
 
@@ -287,4 +289,19 @@ func reasonContent(n Need) *NeedContent {
 		text = n.Content.Title
 	}
 	return &NeedContent{Text: text, Why: n.Content.Why}
+}
+
+// needClaims is the distinct claims of the findings n stands for, at most five, in order;
+// claims already kept (fill ran before) stay.
+func needClaims(n *Need) []string {
+	out := n.claims
+	for _, p := range n.linkProblems {
+		if len(out) == 5 {
+			break
+		}
+		if p != nil && p.Claim != "" && !slices.Contains(out, p.Claim) {
+			out = append(out, p.Claim)
+		}
+	}
+	return out
 }
