@@ -91,7 +91,7 @@ func (s *PackSettings) check() error {
 	for _, h := range s.HugsLib {
 		total += len(h.XML)
 		doc, err := scanSettingsXML([]byte(h.XML))
-		if h.PackageID == "" || h.ID == "" || err != nil || !strings.EqualFold(doc.root, h.ID) || len(h.XML) > settingsFileMax {
+		if h.PackageID == "" || h.ID == "" || err != nil || doc.roots != 1 || !strings.EqualFold(doc.root, h.ID) || len(h.XML) > settingsFileMax {
 			return fmt.Errorf("HugsLib settings of %s: not one <%s> element", h.PackageID, h.ID)
 		}
 	}

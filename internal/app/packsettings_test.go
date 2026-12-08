@@ -244,6 +244,11 @@ func TestHugsLibMerge(t *testing.T) {
 	if _, err := e.App.ApplyListSettings(bad, nil, true, true); err == nil {
 		t.Fatal("an element that is not the pack was accepted")
 	}
+	// 10 §1: exactly one element, named by the pack's id.
+	two := &app.PackSettings{HugsLib: []app.PackHugsLib{{PackageID: "tester.a", ID: "tester.a", XML: "<tester.a><x>1</x></tester.a><tester.a><x>2</x></tester.a>"}}}
+	if _, err := e.App.ApplyListSettings(two, nil, true, true); err == nil {
+		t.Fatal("two root elements were accepted")
+	}
 	badFile := &app.PackSettings{Files: []app.PackSettingsFile{{PackageID: "tester.a", Class: "../x", XML: "<a/>"}}}
 	if _, err := e.App.ApplyListSettings(badFile, nil, true, true); err == nil {
 		t.Fatal("a class with a path was accepted")

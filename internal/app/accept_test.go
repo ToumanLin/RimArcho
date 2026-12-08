@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -557,11 +558,29 @@ func TestLineageSplitMerge(t *testing.T) {
 	if ms[0].LineageID == ms[1].LineageID {
 		t.Fatal("split did not separate")
 	}
+	// The merged-away Lineage's player data moves with its copies (07 §6.1, like an identity merge).
+	into, from := ms[0].LineageID, ms[1].LineageID
+	if err := e.App.Store.SetNote("", from, "keep me"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.App.Store.AddTag("", from, "kept-tag"); err != nil {
+		t.Fatal(err)
+	}
 	ix, _ = e.App.Index()
-	e.MustRun("lineage", "merge", ix.LRef(ms[0].LineageID), ix.Ref(ms[1].ID))
+	e.MustRun("lineage", "merge", ix.LRef(into), ix.Ref(ms[1].ID))
 	ms = named(t, e, "Family")
 	if ms[0].LineageID != ms[1].LineageID {
 		t.Fatal("merge did not join")
+	}
+	pd, err := e.App.Store.PlayerDataAll("")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := pd[into]; d == nil || d.Note != "keep me" || !slices.Contains(d.Tags, "kept-tag") {
+		t.Fatalf("player data did not follow the merge: %+v", d)
+	}
+	if pd[from] != nil {
+		t.Fatalf("the emptied Lineage keeps player data: %+v", pd[from])
 	}
 	// The manual decision survives rescans.
 	scanNow(t, e)

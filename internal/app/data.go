@@ -481,7 +481,7 @@ func steamIndexData(path string) ([]byte, error) {
 		if p == "" || string(e.AppID) == "true" {
 			continue
 		}
-		if prev, ok := m[p]; !ok || id < prev[0] {
+		if prev, ok := m[p]; !ok || lessWorkshopID(id, prev[0]) {
 			m[p] = [2]string{id, string(e.Name)}
 		}
 	}
@@ -489,6 +489,22 @@ func steamIndexData(path string) ([]byte, error) {
 		return nil, errors.New("no readable entry in the database")
 	}
 	return json.Marshal(m)
+}
+
+// lessWorkshopID orders Workshop IDs by number: a shorter run of digits is the smaller ID
+// ("99999999" before "100000000"); text that is not digits sorts after every ID.
+func lessWorkshopID(a, b string) bool {
+	da, db := isDigits(a), isDigits(b)
+	if da != db {
+		return da
+	}
+	if da {
+		a, b = strings.TrimLeft(a, "0"), strings.TrimLeft(b, "0")
+		if len(a) != len(b) {
+			return len(a) < len(b)
+		}
+	}
+	return a < b
 }
 
 // looseString is a community-data text field that tolerates the maintainers' slips: a

@@ -48,3 +48,14 @@ test("ctrl+j on a Tasks page opened another way goes back, not to an old page", 
   assert.equal(h.backs(), 1);
   assert.deepEqual(h.routes, ["tasks", "home", "settings", "tasks"]);
 });
+
+test("16 §2.16: ctrl+o on a task's item opens its folder, o shows it in the library", async () => {
+  const { tasks } = await setup();
+  assert.equal(tasks.itemKeyAction("o", true, {}), "folder");
+  assert.equal(tasks.itemKeyAction("O", true, {}), "folder");
+  assert.equal(tasks.itemKeyAction("o", false, {}), "library");
+  assert.equal(tasks.itemKeyAction("c", true, {}), "copy");
+  assert.equal(tasks.itemKeyAction("r", false, { state: "fail" }), "retry");
+  assert.equal(tasks.itemKeyAction("r", false, { state: "fail", permanent: true }), "");
+  assert.equal(tasks.itemKeyAction("r", false, { state: "done" }), "");
+});

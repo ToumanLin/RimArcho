@@ -184,3 +184,35 @@ func mustIndex(t *testing.T, e *testkit.Env) *app.Index {
 	}
 	return ix
 }
+
+// TestPackSkipsRootLinkOutsideTheMod (10 §2): a link at a Mod's root that points outside the
+// Mod folder is left out of the pack copy, like a link below the root; one inside the Mod is followed.
+func TestPackSkipsRootLinkOutsideTheMod(t *testing.T) {
+	t.Parallel()
+	e := packEnv(t)
+	outside := filepath.Join(e.Root, "outside")
+	e.WriteFile(filepath.Join(outside, "secret.txt"), "not the mod's")
+	mod := filepath.Join(e.Game, "Mods", "Versions")
+	e.Junction(filepath.Join(mod, "Leak"), outside)
+	e.Junction(filepath.Join(mod, "Inner"), filepath.Join(mod, "Common"))
+	e.MustRun("disable", "pkg:gone.mod")
+	e.MustRun("enable", "pkg:tester.versions")
+	e.MustRun("save")
+	e.MustRun("pack", "build", "links")
+	var copy string
+	filepath.WalkDir(filepath.Join(e.App.PacksDir(), "links"), func(p string, d os.DirEntry, err error) error {
+		if err == nil && d.IsDir() && d.Name() == "Common" {
+			copy = filepath.Dir(p)
+		}
+		return nil
+	})
+	if copy == "" {
+		t.Fatal("the Mod's copy is missing from the pack")
+	}
+	if _, err := os.Stat(filepath.Join(copy, "Leak")); !os.IsNotExist(err) {
+		t.Fatalf("a root link outside the Mod was followed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(copy, "Inner", "Textures", "x.txt")); err != nil {
+		t.Fatalf("a root link inside the Mod was not followed: %v", err)
+	}
+}

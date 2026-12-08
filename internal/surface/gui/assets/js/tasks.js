@@ -778,10 +778,22 @@ function itemsKey(e, done, menuKey) {
   if (menuKey) { done(); const r = els.ibody.querySelector(".tk-irow.cur"); if (r) { const b = r.getBoundingClientRect(); itemMenu(b.left + 30, b.bottom, true); } return; }
   const it = rows[X.icur], t = current();
   if (!it) return;
-  if (k === "o") { done(); return toLibrary(it.name); }
-  if (ctrl && k.toLowerCase() === "o") { done(); return run("folder", [t], it.ref); }
-  if (ctrl && k.toLowerCase() === "c") { done(); return copy(it.name); }
-  if (k === "r" && it.state === "fail" && !it.permanent) { done(); return run("retry", [t], it.ref); }
+  const a = itemKeyAction(k, ctrl, it);
+  if (a) done();
+  if (a === "library") return toLibrary(it.name);
+  if (a === "folder") return run("folder", [t], it.ref);
+  if (a === "copy") return copy(it.name);
+  if (a === "retry") return run("retry", [t], it.ref);
+}
+
+// itemKeyAction maps a key on a task's item to its action, as the item menu lists them
+// (16 §2.16): o the library, ctrl+o the folder, ctrl+c the name, r a retry of a failure.
+export function itemKeyAction(k, ctrl, it) {
+  const l = (k || "").toLowerCase();
+  if (ctrl) return l === "o" ? "folder" : l === "c" ? "copy" : "";
+  if (k === "o") return "library";
+  if (k === "r" && it && it.state === "fail" && !it.permanent) return "retry";
+  return "";
 }
 
 // ---- the shell's lines ----
