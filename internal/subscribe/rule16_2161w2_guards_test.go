@@ -43,12 +43,15 @@ func TestRule162161LoversLabRateAndRetryAfter(t *testing.T) {
 	ctx := context.Background()
 	page := siteAction{target: accounts.Site + "files/file/123-fixture/"}
 
+	start := time.Now()
 	resp, err := l.request(ctx, page)
 	if err != nil {
 		t.Fatal(err)
 	}
+	took := time.Since(start)
 	resp.Body.Close()
-	if gap := time.Until(l.next); gap < 900*time.Millisecond || gap > time.Second {
+	// measured from before the request: a loaded runner (CI's race job) spent 0.1 s in it
+	if gap := l.next.Sub(start); gap < time.Second-10*time.Millisecond || gap > time.Second+took {
 		t.Fatalf("next request allowed after %v, want 1 s", gap)
 	}
 
