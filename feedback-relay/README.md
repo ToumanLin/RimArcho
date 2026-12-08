@@ -175,6 +175,7 @@ The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is 
 
 ## Routine operations
 
+- **Everything at once** (is there anything new?): `node scripts/relay-status.mjs` (from the repository root) reads both databases with aggregate queries and writes `D:\RimArcho-test\relay-status\index.html`: installs, shared Mod facts, suspicious Mod reports, network fallback reports and transport research, each a day at a time with this week's breakdowns, and prints what is new since its last run (`state.json` beside the page). `--days`, `--save`/`--file` and `WRANGLER=wrangler@<version>` as its header says. The commands below are for a closer look.
 - **Read contact details**: `npx wrangler kv key get --binding COUNTS "contact:<issue number>" --remote`
 - **Read the usage count** (`npx wrangler d1 execute rimarcho-usage --remote --command "<sql>"`; within the last 180 days from `ping`, older days from `ping_day`):
   - daily active installs, last 30 days: `SELECT day, COUNT(*) FROM ping GROUP BY day ORDER BY day DESC LIMIT 30` (older: `SELECT day, SUM(pings) FROM ping_day GROUP BY day`)

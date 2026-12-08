@@ -1,0 +1,303 @@
+#!/usr/bin/env node
+// Maintainer tooling: what players sent the relay (feedback-relay/README.md), on one page.
+// Reads D1 with aggregate queries only (counts by day, version, system and so on; no install
+// ID leaves D1) and writes nothing there:
+//   - daily usage count (rimarcho-usage: ping, and ping_day for days past retention)
+//   - shared public Mod facts (rimarcho-usage: fact_upload)
+//   - suspicious Mod reports (rimarcho-usage: suspect_report; details: scripts/suspects.mjs)
+//   - network fallback reports (rimarcho-network-fallback: network_fallback_day)
+//   - transport research reports (rimarcho-network-fallback: transport_research_day)
+//
+//   node scripts/relay-status.mjs [--days <n>] [--file <saved.json>] [--save <saved.json>]
+//                                 [--out <file>] [--no-state]
+//
+// It runs `npx wrangler d1 execute <db> --remote --json --command "<queries>"` in
+// feedback-relay/ once per database (wrangler signed in to the relay's Cloudflare account;
+// WRANGLER picks a version, e.g. WRANGLER=wrangler@4.172.0 when npm's newest fails to install).
+// --file reads a copy saved with --save instead ({usage: <wrangler JSON>, network: <...>}).
+// --days is the window of the breakdown tables (default 7). It prints each source's total
+// and what is new since the last run (state.json next to the page; --no-state neither reads
+// nor writes it) and writes one self-contained HTML page (default
+// D:\RimArcho-test\relay-status\index.html when D:\RimArcho-test exists, else
+// <tmp>/rimarcho-relay-status/index.html; never inside the repository).
+//
+// Exit codes: 0 done, 1 failed, 2 usage.
+
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+export class Usage extends Error {}
+
+export const USAGE_DB = "rimarcho-usage";
+export const NETWORK_DB = "rimarcho-network-fallback";
+
+// The dimensions of the usage breakdown; each is a ping column.
+const PING_DIMS = ["app", "build", "surface", "os", "lang", "sys_lang", "games"];
+
+// usageQueries and networkQueries are the statements run in one wrangler call each, in the
+// order readSets expects. since is the first day of the breakdown window (YYYY-MM-DD).
+export function usageQueries(since) {
+  return [
+    // installs a day: recent days by ID, retired days from their totals
+    "SELECT day, COUNT(*) AS n, SUM(first) AS first FROM ping GROUP BY day UNION ALL SELECT day, SUM(pings), SUM(first) FROM ping_day GROUP BY day ORDER BY day",
+    "SELECT COUNT(DISTINCT id) AS n FROM ping",
+    "SELECT day, COUNT(*) AS n, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY day ORDER BY day",
+    "SELECT kind, COUNT(*) AS uploads, COUNT(DISTINCT a || '|' || b || '|' || c) AS facts, COUNT(DISTINCT id) AS senders FROM fact_upload GROUP BY kind",
+    "SELECT day, COUNT(*) AS n, COUNT(DISTINCT workshop) AS items FROM suspect_report GROUP BY day ORDER BY day",
+    // one statement per dimension: D1 refused the seven joined with UNION ALL (API error 7500)
+    ...PING_DIMS.map((d) => `SELECT '${d}' AS k, ${d} AS v, COUNT(DISTINCT id) AS n FROM ping WHERE day >= '${since}' GROUP BY ${d}`),
+  ];
+}
+
+export function networkQueries(since) {
+  return [
+    "SELECT day, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'accepted' GROUP BY day ORDER BY day",
+    `SELECT target, result, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'outcome' AND day >= '${since}' GROUP BY target, result ORDER BY target, n DESC`,
+    `SELECT route, stage, result, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'route_stage_result' AND day >= '${since}' GROUP BY route, stage, result ORDER BY route, n DESC`,
+    `SELECT route, latency, SUM(n) AS n FROM network_fallback_day WHERE dimension = 'route_latency' AND day >= '${since}' GROUP BY route, latency ORDER BY route, latency`,
+    "SELECT day, SUM(n) AS n FROM transport_research_day GROUP BY day ORDER BY day",
+    `SELECT kind, bucket, SUM(n) AS n FROM transport_research_day WHERE day >= '${since}' GROUP BY kind, bucket ORDER BY kind, n DESC`,
+  ];
+}
+
+// readSets takes wrangler's --json output for several statements ([{results: [...]}, ...]) and
+// returns the rows of each, in order. A failed statement is an error.
+export function readSets(text, want) {
+  const v = typeof text === "string" ? JSON.parse(text) : text;
+  if (!Array.isArray(v)) throw new Error("wrangler output is not a list of results");
+  const bad = v.find((x) => x && x.success === false);
+  if (bad) throw new Error(`a query failed: ${JSON.stringify(bad.error || bad).slice(0, 300)}`);
+  if (want !== undefined && v.length !== want) throw new Error(`wrangler returned ${v.length} result sets, want ${want}`);
+  return v.map((x) => (x && Array.isArray(x.results) ? x.results : []));
+}
+
+const num = (x) => Number(x) || 0;
+
+// mergeDays sums rows of the same day (ping and ping_day may both hold one around retirement).
+function mergeDays(rows, keys = ["n"]) {
+  const m = new Map();
+  for (const r of rows) {
+    const d = String(r.day || "");
+    const o = m.get(d) || Object.fromEntries([["day", d], ...keys.map((k) => [k, 0])]);
+    for (const k of keys) o[k] += num(r[k]);
+    m.set(d, o);
+  }
+  return [...m.values()].sort((a, b) => a.day.localeCompare(b.day));
+}
+
+// summarize turns the two databases' result sets into the page's model.
+export function summarize(usage, network, { since, days } = {}) {
+  const [pingDays, pingIds, factDays, factKinds, suspectDays, ...dimSets] = usage;
+  const pingDims = dimSets.flat();
+  const [fbDays, fbOutcome, fbStages, fbLatency, trDays, trBuckets] = network;
+  const dims = {};
+  for (const r of pingDims) (dims[r.k] ||= []).push({ v: String(r.v ?? ""), n: num(r.n) });
+  for (const k of Object.keys(dims)) dims[k].sort((a, b) => b.n - a.n || a.v.localeCompare(b.v));
+  const total = (rows, k = "n") => rows.reduce((s, r) => s + num(r[k]), 0);
+  const last = (rows) => (rows.length ? rows[rows.length - 1].day : "");
+  const src = (key, title, daily, extra = {}) => ({ key, title, daily, total: total(daily), last: last(daily), ...extra });
+  const usageDaily = mergeDays(pingDays, ["n", "first"]);
+  return {
+    since,
+    days,
+    sources: [
+      // the headline is installs (distinct, last 180 days), not the sum of installs a day
+      src("usage", "Installs (daily usage count)", usageDaily, { unit: "installs a day", total: num(pingIds[0]?.n), installs: num(pingIds[0]?.n), active: usageDaily.length ? usageDaily[usageDaily.length - 1].n : 0, firstSeen: total(usageDaily, "first"), dims }),
+      src("facts", "Shared public Mod facts", mergeDays(factDays, ["n", "senders"]), { unit: "uploads a day", kinds: factKinds.map((r) => ({ kind: r.kind, uploads: num(r.uploads), facts: num(r.facts), senders: num(r.senders) })) }),
+      src("suspects", "Suspicious Mod reports", mergeDays(suspectDays, ["n", "items"]), { unit: "reports a day" }),
+      src("fallback", "Network fallback reports", mergeDays(fbDays), { unit: "reports a day", outcome: fbOutcome, stages: fbStages, latency: fbLatency }),
+      src("research", "Transport research reports", mergeDays(trDays), { unit: "reports a day", buckets: trBuckets }),
+    ],
+  };
+}
+
+// diff compares the totals with the last run's state: {key: {total, last}}.
+export function diff(s, state) {
+  return s.sources.map((x) => {
+    const was = state?.[x.key];
+    return { key: x.key, title: x.title, total: x.total, last: x.last, active: x.active, added: was ? x.total - num(was.total) : null };
+  });
+}
+
+export function stateOf(s, at = new Date().toISOString()) {
+  return { at, ...Object.fromEntries(s.sources.map((x) => [x.key, { total: x.total, last: x.last }])) };
+}
+
+export function textSummary(changes, stateAt) {
+  const w = Math.max(...changes.map((c) => c.title.length));
+  const lines = changes.map((c) => {
+    const added = c.added === null ? "" : c.added > 0 ? `  +${c.added} new` : c.added < 0 ? `  ${c.added} (older days retired)` : "  no change";
+    return `${c.title.padEnd(w)}  ${String(c.total).padStart(6)}  ${c.last ? `last ${c.last}` : "none yet  "}${added}`;
+  });
+  return [...lines, stateAt ? `(compared with the run of ${stateAt})` : "(first run: nothing to compare with)"].join("\n");
+}
+
+// ---- the page ----
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
+// One series per chart, so one hue (the reference palette's slot 1, its own step in dark mode),
+// no legend: the heading names it. Text stays in the text inks.
+const CSS = `:root{--fg:#1f2328;--mut:#57606a;--line:#d0d7de;--bg2:#f6f8fa;--surface:#ffffff;--s1:#257de0}
+@media(prefers-color-scheme:dark){:root{--fg:#e6edf3;--mut:#8d96a0;--line:#30363d;--bg2:#161b22;--surface:#191919;--s1:#338ced}body{background:var(--surface)}a{color:#58a6ff}}
+body{font:13px/1.5 system-ui,sans-serif;margin:24px;color:var(--fg);background:var(--surface)}h1{font-size:20px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px;border-bottom:1px solid var(--line)}h3{font-size:13px;margin:14px 0 4px}
+.muted{color:var(--mut)}table{border-collapse:collapse;margin:4px 0}td,th{border-bottom:1px solid var(--line);padding:3px 10px;text-align:left;vertical-align:top}th{background:var(--bg2);font-weight:600}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.tiles{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}.tile{border:1px solid var(--line);border-radius:8px;padding:10px 14px;min-width:170px}.tile .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.tile .t{color:var(--mut)}.tile .d{font-size:12px}
+.chart{display:block;margin:6px 0}.chart rect.bar{fill:var(--s1)}.chart rect.hit{fill:transparent}.chart rect.hit:hover+rect.bar,.chart g:hover rect.bar{opacity:.8}.chart text{fill:var(--mut);font-size:11px}.chart line{stroke:var(--line)}
+.flex{display:flex;flex-wrap:wrap;gap:28px}`;
+
+// dailyChart draws one column a day (gaps for days without rows) with a hover title per day.
+export function dailyChart(daily, { unit = "", width = 720, height = 120 } = {}) {
+  if (!daily.length) return `<p class="muted">Nothing yet.</p>`;
+  const first = new Date(daily[0].day + "T00:00:00Z"), lastD = new Date(daily[daily.length - 1].day + "T00:00:00Z");
+  const nDays = Math.max(1, Math.round((lastD - first) / 864e5) + 1);
+  const by = new Map(daily.map((d) => [d.day, d.n]));
+  const max = Math.max(1, ...daily.map((d) => d.n));
+  const top = 16, base = height - 18, slot = width / nDays, bw = Math.max(2, Math.min(24, slot - 2));
+  let bars = "";
+  for (let i = 0; i < nDays; i++) {
+    const day = new Date(first.getTime() + i * 864e5).toISOString().slice(0, 10);
+    const n = by.get(day) || 0;
+    const h = n ? Math.max(2, ((base - top) * n) / max) : 0;
+    const x = i * slot + (slot - bw) / 2, y = base - h, r = Math.min(4, bw / 2, h);
+    // a 4px rounded top, square at the baseline
+    const path = h ? `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${base}Z` : "";
+    bars += `<g><title>${day}: ${n} ${esc(unit)}</title><rect class="hit" x="${i * slot}" y="${top}" width="${slot}" height="${base - top}"/>${path ? `<path d="${path}" fill="var(--s1)"/>` : ""}</g>`;
+  }
+  const lastN = daily[daily.length - 1].n;
+  return `<svg class="chart" width="${width}" height="${height}" role="img" aria-label="${esc(unit)}, ${daily[0].day} to ${daily[daily.length - 1].day}, highest ${max}">
+<line x1="0" x2="${width}" y1="${base}" y2="${base}"/>${bars}
+<text x="0" y="${height - 4}">${daily[0].day}</text><text x="${width}" y="${height - 4}" text-anchor="end">${daily[daily.length - 1].day}: ${lastN}</text><text x="0" y="11">max ${max}</text></svg>`;
+}
+
+function table(head, rows) {
+  if (!rows.length) return `<p class="muted">No rows in the window.</p>`;
+  return `<table><tr>${head.map((h) => `<th>${esc(h)}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => (typeof c === "number" ? `<td class="n">${c}</td>` : `<td>${esc(c === "" ? "(empty)" : c)}</td>`)).join("")}</tr>`).join("")}</table>`;
+}
+
+function dayTable(daily, cols) {
+  return `<details><summary>By day</summary>${table(["day", ...cols.map((c) => c[1])], [...daily].reverse().map((d) => [d.day, ...cols.map((c) => num(d[c[0]]))]))}</details>`;
+}
+
+export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt } = {}) {
+  const by = Object.fromEntries(s.sources.map((x) => [x.key, x]));
+  const tile = (c) => `<div class="tile"><div class="t">${esc(c.title)}</div><div class="v">${c.total}</div><div class="d">${c.added === null ? "" : c.added > 0 ? `+${c.added} since last run` : "no change since last run"}${c.last ? `<br><span class="muted">last ${esc(c.last)}${c.active !== undefined ? `: ${c.active} active` : ""}</span>` : `<br><span class="muted">none yet</span>`}</div></div>`;
+  const u = by.usage, f = by.facts, sp = by.suspects, fb = by.fallback, tr = by.research;
+  const dimTables = Object.entries(u.dims || {}).map(([k, rows]) => `<div><h3>${esc(k)}</h3>${table([k, "installs"], rows.map((r) => [r.v, r.n]))}</div>`).join("");
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>RimArcho relay status</title><style>${CSS}</style></head><body>
+<h1>RimArcho relay status</h1>
+<p class="muted">Generated ${esc(generated)} from D1 (${USAGE_DB}, ${NETWORK_DB}); aggregate counts only. Breakdowns cover ${s.days} days from ${esc(s.since)}. ${stateAt ? `"Since last run" compares with ${esc(stateAt)}.` : "First run: nothing to compare with."}</p>
+<div class="tiles">${changes.map(tile).join("")}</div>
+
+<h2>Installs (daily usage count)</h2>
+<p>${u.installs} distinct installs in the last 180 days; ${u.firstSeen} first pings (new installs) in all days shown.</p>
+${dailyChart(u.daily, { unit: u.unit })}${dayTable(u.daily, [["n", "installs"], ["first", "new installs"]])}
+<div class="flex">${dimTables || `<p class="muted">No pings in the window.</p>`}</div>
+
+<h2>Shared public Mod facts</h2>
+${dailyChart(f.daily, { unit: f.unit })}${dayTable(f.daily, [["n", "uploads"], ["senders", "senders"]])}
+${table(["kind", "uploads", "distinct facts", "senders"], f.kinds.map((k) => [k.kind, k.uploads, k.facts, k.senders]))}
+<p class="muted">Export for the corpus: the "Export shared Mod facts" command in feedback-relay/README.md.</p>
+
+<h2>Suspicious Mod reports</h2>
+${dailyChart(sp.daily, { unit: sp.unit })}${sp.daily.length ? dayTable(sp.daily, [["n", "reports"], ["items", "items"]]) : ""}
+<p class="muted">Each report with its Mod, rules and DLLs: <code>node scripts/suspects.mjs</code>.</p>
+
+<h2>Network fallback reports</h2>
+${dailyChart(fb.daily, { unit: fb.unit })}${dayTable(fb.daily, [["n", "reports"]])}
+<div class="flex"><div><h3>Outcome by target</h3>${table(["target", "result", "requests"], fb.outcome.map((r) => [r.target, r.result, num(r.n)]))}</div>
+<div><h3>Route, stage and result</h3>${table(["route", "stage", "result", "attempts"], fb.stages.map((r) => [r.route, r.stage, r.result, num(r.n)]))}</div>
+<div><h3>Route latency</h3>${table(["route", "latency", "attempts"], fb.latency.map((r) => [r.route, r.latency, num(r.n)]))}</div></div>
+
+<h2>Transport research reports</h2>
+${dailyChart(tr.daily, { unit: tr.unit })}${tr.daily.length ? dayTable(tr.daily, [["n", "reports"]]) : ""}
+${table(["kind", "bucket (TCP, QUIC, TCP+ECH, QUIC+ECH)", "reports"], tr.buckets.map((r) => [r.kind, r.bucket, num(r.n)]))}
+<p class="muted">Volunteer reports, not a population failure rate.</p>
+</body></html>`;
+}
+
+// ---- running it ----
+
+export function parseArgs(argv) {
+  const o = { days: 7 };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    const take = () => {
+      if (i + 1 >= argv.length) throw new Usage(`${a} needs a value`);
+      return argv[++i];
+    };
+    if (a === "--days") o.days = Number(take());
+    else if (a === "--file") o.file = take();
+    else if (a === "--save") o.save = take();
+    else if (a === "--out") o.out = take();
+    else if (a === "--no-state") o.noState = true;
+    else throw new Usage(`unknown argument ${a}`);
+  }
+  if (!Number.isInteger(o.days) || o.days < 1 || o.days > 180) throw new Usage("--days takes 1 to 180");
+  return o;
+}
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const repoRoot = path.resolve(here, "..");
+
+export function defaultOut() {
+  const test = "D:\\RimArcho-test";
+  const dir = process.platform === "win32" && fs.existsSync(test) ? path.join(test, "relay-status") : path.join(os.tmpdir(), "rimarcho-relay-status");
+  return path.join(dir, "index.html");
+}
+
+export function sinceDay(days, now = new Date()) {
+  return new Date(now.getTime() - (days - 1) * 864e5).toISOString().slice(0, 10);
+}
+
+function wrangler(db, queries) {
+  // One command line through the shell: npx is a .cmd on Windows; the queries use single quotes only.
+  const sql = queries.join("; ");
+  if (sql.includes('"')) throw new Error("a query has a double quote");
+  const w = process.env.WRANGLER || "wrangler";
+  if (!/^wrangler(@[\w.-]+)?$/.test(w)) throw new Usage(`WRANGLER=${w} is not wrangler or wrangler@<version>`);
+  const r = spawnSync(`npx ${w} d1 execute ${db} --remote --json --command "${sql}"`, { cwd: path.join(repoRoot, "feedback-relay"), encoding: "utf8", maxBuffer: 1 << 30, shell: true });
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw new Error(`wrangler (${db}) failed: ${(r.stderr || r.stdout).trim().split("\n").slice(-5).join("\n")}`);
+  const start = r.stdout.indexOf("[");
+  if (start < 0) throw new Error(`wrangler (${db}) printed no JSON: ${r.stdout.trim().slice(0, 300)}`);
+  return JSON.parse(r.stdout.slice(start));
+}
+
+export async function main(argv, { log = console.log, now = new Date(), run = wrangler } = {}) {
+  const o = parseArgs(argv);
+  const out = path.resolve(o.out || defaultOut());
+  const rel = path.relative(repoRoot, out);
+  if (!rel.startsWith("..") && !path.isAbsolute(rel)) throw new Usage(`${out} is inside the repository`);
+  const since = sinceDay(o.days, now);
+  const uq = usageQueries(since), nq = networkQueries(since);
+  const raw = o.file ? JSON.parse(fs.readFileSync(o.file, "utf8")) : { usage: run(USAGE_DB, uq), network: run(NETWORK_DB, nq) };
+  if (o.save) fs.writeFileSync(o.save, JSON.stringify(raw));
+  const s = summarize(readSets(raw.usage, uq.length), readSets(raw.network, nq.length), { since, days: o.days });
+  const statePath = path.join(path.dirname(out), "state.json");
+  let state;
+  if (!o.noState && fs.existsSync(statePath)) {
+    try {
+      state = JSON.parse(fs.readFileSync(statePath, "utf8"));
+    } catch {
+      log(`ignoring an unreadable ${statePath}`);
+    }
+  }
+  const changes = diff(s, state);
+  fs.mkdirSync(path.dirname(out), { recursive: true });
+  fs.writeFileSync(out, renderHTML(s, changes, { generated: now.toISOString(), stateAt: state?.at }));
+  if (!o.noState) fs.writeFileSync(statePath, JSON.stringify(stateOf(s, now.toISOString()), null, 1));
+  log(textSummary(changes, state?.at));
+  log(`wrote ${out}`);
+  return { summary: s, changes };
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main(process.argv.slice(2)).catch((e) => {
+    console.error(e.message);
+    process.exit(e instanceof Usage ? 2 : 1);
+  });
+}
