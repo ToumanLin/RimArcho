@@ -314,9 +314,6 @@ func (a *App) checkCrowProfile(p *RCProfile, pv *crowProfilePreview) (string, er
 	if err := a.checkEnvironmentRoot("", p.Game, p.UserData); err != nil {
 		return "skipped: " + err.Error(), nil
 	}
-	if err := a.checkProtonUserData(p.Game, p.UserData); err != nil {
-		return "skipped: " + err.Error(), nil
-	}
 	if env.IsProtonGame(p.Game) && p.launch != "steam" {
 		return "skipped: Proton requires Steam launch", nil
 	}

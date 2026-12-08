@@ -30,6 +30,8 @@ var childWindowAllowed = map[string]string{
 	"internal/app/gamedl.go startSteamCMD":                     "a CLI game download gives SteamCMD this same terminal for the login (11 §3); no window opens, and without a console it runs hidden (startHiddenSteamCMD)",
 	"internal/app/agent.go (*App).RunAgent":                    "`archo agent run` runs Pi in the caller's terminal, which the player types into (15 §7.2); the GUI passes console and gets startAgentConsole, a console window of its own",
 	"internal/app/console_other.go startWorkshopCMD":           "Linux and macOS have no console windows; an interactive run uses the caller's terminal (only when it is one), a hidden one its own process group",
+	"internal/machine/memory_linux.go nvidiaSMI":               "Linux has no console windows; nvidia-smi's output is read through a pipe",
+	"internal/netcfg/system_linux.go gsettingsProxy":           "Linux has no console windows; gsettings' output is read through a pipe",
 	"internal/textures/todds.go (*Todds).Version":              "hidden through Todds.Prepare, which every textures.Todds sets to hideWindow (TestArchChildWindows checks)",
 	"internal/textures/todds.go (*Todds).Encode":               "hidden through Todds.Prepare, which every textures.Todds sets to hideWindow (TestArchChildWindows checks)",
 }

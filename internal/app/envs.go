@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -141,15 +140,6 @@ func (a *App) DefaultUserData(gameRoot ...string) string {
 		return env.DefaultUserDataForGame(a.Detect, gameRoot[0])
 	}
 	return env.DefaultUserDataFor(a.Detect)
-}
-
-// Proton cannot translate a redirected host data folder into the game's Wine path.
-func (a *App) checkProtonUserData(gameRoot, userData string) error {
-	linux := a.Detect.GOOS == "linux" || a.Detect.GOOS == "" && runtime.GOOS == "linux"
-	if linux && env.IsProtonGame(gameRoot) && env.PathKey(realOrAbs(userData)) != env.PathKey(realOrAbs(a.DefaultUserData(gameRoot))) {
-		return fmt.Errorf("Proton games do not support own or custom saves yet; use --saves shared")
-	}
-	return nil
 }
 
 // Saves tells how an environment keeps its saves: shared, own or custom.
@@ -329,9 +319,6 @@ func (a *App) envAddListAndLike(spec *EnvSpec) (*env.Environment, int64, error) 
 // folders.
 func (a *App) checkEnvAddRoots(spec EnvSpec, user string) error {
 	if err := a.checkEnvironmentRoot("", spec.GameRoot, user); err != nil {
-		return err
-	}
-	if err := a.checkProtonUserData(spec.GameRoot, user); err != nil {
 		return err
 	}
 	if err := a.checkRoots(spec.GameRoot, filepath.Join(spec.GameRoot, "Data"), filepath.Join(spec.GameRoot, "Mods")); err != nil {
@@ -667,9 +654,6 @@ func (a *App) setEnvUserData(e *env.Environment, spec EnvSpec, gameChanged bool)
 	dataSpec := spec
 	dataSpec.GameRoot = e.GameRoot
 	if u := a.userDataFor(e.Name, dataSpec, false); u != "" {
-		if err := a.checkProtonUserData(e.GameRoot, u); err != nil {
-			return err
-		}
 		if err := a.checkUserData(u); err != nil {
 			return err
 		}
@@ -685,9 +669,6 @@ func (a *App) setEnvUserData(e *env.Environment, spec EnvSpec, gameChanged bool)
 	}
 	if gameChanged {
 		if err := a.checkEnvironmentRoot(e.ID, e.GameRoot, e.UserDataRoot); err != nil {
-			return err
-		}
-		if err := a.checkProtonUserData(e.GameRoot, e.UserDataRoot); err != nil {
 			return err
 		}
 	}

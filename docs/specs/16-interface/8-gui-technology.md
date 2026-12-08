@@ -16,6 +16,7 @@
 - WebView2 user data is in `<data directory>/webview2`; WebKitGTK keeps `$XDG_DATA_HOME/rimarcho/` and `$XDG_CACHE_HOME/rimarcho/` (moving them is not implemented: Wails has no Linux data folder option).
 - Edge resizing, Aero Snap, the maximized work area, shadows and corners are Wails' and Windows'; they need VM verification.
 - Linux window: sets `WEBKIT_DISABLE_DMABUF_RENDERER=1` unless set; names the program `rimarcho`; `ui.gpu off` uses `WebviewGpuPolicyNever`; SIGTERM, SIGINT and SIGHUP close through `Window.Close()` (a running uninstall still refuses), a second signal quits; no view transitions off Chromium.
+- Linux window extras: a running uninstall blocks shutdown and sleep through a systemd-logind inhibitor (polkit allows it for local sessions, not over SSH) and logging out through the GNOME session manager, with Windows' reason text. WebView2's memory target, response-body limits and virtual-desktop popup fix have no WebKitGTK counterpart: memory-pressure settings apply only before Wails creates the web context, WebKit frees caches under system memory pressure itself, Wails opens no inspector session, and WebKitGTK opens no top-level window of its own.
 
 ### 8.3 Security
 

@@ -6,6 +6,7 @@ How RimArcho hands a plan to the game. The behaviour below has no test (each lin
 
 - UI entry points: the top-bar launch control, "launch the game" on the Launch page, and `L`; one click launches and the status line gives the result or the refusal with its commands; "preview the launch" is read-only.
 - The window asks before a launch only when the launch would otherwise go ahead: a launch refused anyway (outside change, running game …) says so instead of asking.
+- Proton: own, custom and pack data folders reach the game as `Z:\` paths (every Proton prefix maps `z:` to `/`). Linux-Test VM, 2026-12-08, Proton Experimental, RimWorld 1.6.4871 (Windows build) started directly with Steam closed: Player.log says "Save data folder overridden to Z:\home\…" and the game wrote Config/ and Saves/ into the Linux folder, `-logfile` too. Not seen: a launch through Steam's runtime container (pressure-vessel), which shares the home folder but may hide a data folder outside it (custom saves on `/mnt` …), and a save made there. Isolated test runs stay refused on Proton.
 
 ## 3. Link deployment
 

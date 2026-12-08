@@ -49,23 +49,10 @@ func TestLinuxLaunch(t *testing.T) {
 				t.Fatalf("shared default: %+v", current)
 			}
 			if mode == "own" {
-				if _, _, err := e.App.EnvSet("main", app.EnvSpec{Saves: app.SavesOwn}); err == nil || !strings.Contains(err.Error(), "Proton") {
+				// Proton games keep own saves too: the data folder reaches Wine as a Z: path
+				if _, _, err := e.App.EnvSet("main", app.EnvSpec{Saves: app.SavesOwn}); err != nil {
 					t.Fatalf("own saves: %v", err)
 				}
-				if _, err := os.Stat(filepath.Join(e.Home, "userdata", "main")); !os.IsNotExist(err) {
-					t.Fatal("own saves were created")
-				}
-				otherLib := filepath.Join(e.Root, "second-library")
-				otherGame := filepath.Join(otherLib, "steamapps", "common", "RimWorld")
-				e.WriteFile(filepath.Join(otherGame, "RimWorldWin64.exe"), "")
-				e.MkdirAll(filepath.Join(otherLib, "steamapps", "compatdata", env.WorkshopAppID, "pfx"))
-				if _, _, err := e.App.EnvAdd("own", app.EnvSpec{GameRoot: otherGame, Saves: app.SavesOwn}); err == nil || !strings.Contains(err.Error(), "Proton") {
-					t.Fatalf("adding own saves: %v", err)
-				}
-				if added, _ := e.App.Store.EnvByName("own"); added != nil {
-					t.Fatal("refused Game Config was added")
-				}
-				return
 			}
 			if mode != "missing steam" {
 				e.WriteFile(filepath.Join(e.Steam, "steam.sh"), "never executed")
@@ -74,17 +61,7 @@ func TestLinuxLaunch(t *testing.T) {
 				e.MustRun("env", "set", "main", "--launch", "direct")
 			}
 			if mode == "custom" {
-				if _, code := e.Run("env", "set", "main", "--user-data", e.UserData); code == 0 {
-					t.Fatal("Proton accepted custom user data")
-				}
-				if after, err := e.App.Store.EnvByName("main"); err != nil || after.UserDataRoot != ud {
-					t.Fatalf("refusal changed user data: %+v, %v", after, err)
-				}
-				// Old databases may already contain this unsupported setting.
-				current.UserDataRoot = e.UserData
-				if err := e.App.Store.UpdateEnv(current); err != nil {
-					t.Fatal(err)
-				}
+				e.MustRun("env", "set", "main", "--user-data", e.UserData)
 			}
 			if mode == "argument" {
 				if err := e.App.Store.SetMeta("env:"+current.ID+":launch_args", "-savedatafolder=elsewhere"); err != nil {
@@ -97,8 +74,9 @@ func TestLinuxLaunch(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
+			after, _ := e.App.Store.EnvByName("main")
 			out, code := e.Run("launch", "--dry-run")
-			if mode == "steam" || mode == "native" || strings.HasPrefix(mode, "flatpak") {
+			if mode != "direct" && mode != "missing steam" && mode != "argument" {
 				want := "-applaunch 294100"
 				if mode == "native" || mode == "flatpak direct" {
 					want = "RimWorldLinux"
@@ -106,11 +84,12 @@ func TestLinuxLaunch(t *testing.T) {
 				if mode == "flatpak native" || mode == "flatpak proton" {
 					want = "run com.valvesoftware.Steam -applaunch 294100"
 				}
-				if code != 0 || !strings.Contains(out, want) || strings.Contains(out, "-savedatafolder") != (mode == "flatpak direct") {
+				data := map[string]string{"flatpak direct": ud, "own": winePathFor(after.UserDataRoot), "custom": winePathFor(e.UserData)}[mode]
+				if code != 0 || !strings.Contains(out, want) || strings.Contains(out, "-savedatafolder") != (data != "") {
 					t.Fatalf("launch preview: %d %s", code, out)
 				}
-				if mode == "flatpak direct" && !strings.Contains(out, "-savedatafolder="+ud) {
-					t.Fatalf("Flatpak data argument: %s", out)
+				if data != "" && !strings.Contains(out, "-savedatafolder="+data) {
+					t.Fatalf("data argument %q: %s", data, out)
 				}
 				e.MustRun("launch")
 				if len(e.Launched) != 1 || !strings.Contains(e.Launched[0], want) {
@@ -137,19 +116,30 @@ func TestLinuxLaunch(t *testing.T) {
 				}
 				e.MustRun("disable", "pkg:gone.mod")
 				e.MustRun("pack", "build", "proton-test")
-				for _, dry := range []bool{true, false} {
-					if _, err := e.App.LaunchPack("proton-test", dry); err == nil || !strings.Contains(err.Error(), "Proton") {
-						t.Fatalf("pack launch: %v", err)
-					}
+				// a pack's own data folder reaches the Proton game as a Z: path
+				plan, err := e.App.LaunchPack("proton-test", true)
+				if err != nil {
+					t.Fatalf("pack launch: %v", err)
 				}
-				if _, err := os.Stat(filepath.Join(e.App.PacksDir(), "proton-test", "userdata")); !os.IsNotExist(err) {
-					t.Fatal("refused pack created user data")
+				if want := "-savedatafolder=" + winePathFor(plan.UserData); !strings.Contains(strings.Join(plan.Plan.Args, " "), want) {
+					t.Fatalf("pack launch arguments %q, want %s", plan.Plan.Args, want)
 				}
 			}
 		})
 	}
 }
 
+// winePathFor is how a Linux host path reaches a Proton game (09 §2); on Windows, where these
+// tests also run with GOOS linux, paths are not Linux paths and stay as they are.
+func winePathFor(p string) string {
+	if !strings.HasPrefix(p, "/") {
+		return p
+	}
+	return "Z:" + strings.ReplaceAll(filepath.Clean(p), "/", `\`)
+}
+
+// TestProtonRegistrationUserData: a Proton game takes own and custom saves like any game
+// (09 §2: the data folder reaches Wine as a Z: path).
 func TestProtonRegistrationUserData(t *testing.T) {
 	for _, mode := range []string{"own", "custom", "default"} {
 		t.Run(mode, func(t *testing.T) {
@@ -157,35 +147,32 @@ func TestProtonRegistrationUserData(t *testing.T) {
 			e.App.Detect = env.DetectOptions{GOOS: "linux", Home: e.Root, SteamRoots: []string{e.Steam}, ManualRoots: []string{}, SkipRegistry: true}
 			e.MkdirAll(filepath.Join(e.Steam, "steamapps", "compatdata", env.WorkshopAppID, "pfx"))
 			spec := app.EnvSpec{GameRoot: e.Game}
+			want := e.App.DefaultUserData(e.Game)
 			switch mode {
 			case "own":
 				spec.Saves = app.SavesOwn
 			case "custom":
 				spec.UserDataRoot = filepath.Join(e.Root, "custom-data")
+				want = spec.UserDataRoot
 			case "default":
-				spec.UserDataRoot = e.App.DefaultUserData(e.Game)
+				spec.UserDataRoot = want
 			}
-			_, _, err := e.App.EnvAdd("proton", spec)
-			if mode == "default" {
-				if err != nil {
+			if _, _, err := e.App.EnvAdd("proton", spec); err != nil {
+				t.Fatal(err)
+			}
+			added, err := e.App.Store.EnvByName("proton")
+			if err != nil || added == nil {
+				t.Fatalf("added: %+v, %v", added, err)
+			}
+			if mode == "own" {
+				if e.App.Saves(added) != app.SavesOwn {
+					t.Fatalf("own saves: %+v", added)
+				}
+				if _, err := os.Stat(added.UserDataRoot); err != nil {
 					t.Fatal(err)
 				}
-				return
-			}
-			if err == nil || !strings.Contains(err.Error(), "Proton") {
-				t.Fatalf("expected Proton refusal: %v", err)
-			}
-			if en, err := e.App.Store.EnvByName("proton"); err != nil || en != nil {
-				t.Fatalf("refusal persisted Game Config: %+v, %v", en, err)
-			}
-			games, err := e.App.Store.Games()
-			if err != nil || len(games) != 0 {
-				t.Fatalf("refusal persisted installation: %+v, %v", games, err)
-			}
-			for _, path := range []string{filepath.Join(e.Home, "userdata", "proton"), filepath.Join(e.Root, "custom-data")} {
-				if _, err := os.Stat(path); !os.IsNotExist(err) {
-					t.Fatalf("refusal created %s: %v", path, err)
-				}
+			} else if added.UserDataRoot != want {
+				t.Fatalf("user data %q, want %q", added.UserDataRoot, want)
 			}
 		})
 	}
