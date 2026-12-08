@@ -56,7 +56,7 @@ func TestAPIMissingItem(t *testing.T) {
 		return out
 	}
 	items := needs()
-	if len(items) != 1 || !items[0].Counted || items[0].Status != view.StatusWarn || items[0].Title != "Old Mod uses game code that is not there" {
+	if len(items) != 1 || !items[0].Counted || items[0].Status != view.StatusWarn || items[0].Title != "Old Mod uses code that the game and Lib do not have" {
 		t.Fatalf("items %+v", items)
 	}
 	out := e.MustRun("problems")

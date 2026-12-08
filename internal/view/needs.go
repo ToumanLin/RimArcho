@@ -203,8 +203,8 @@ type Need struct {
 	linkProblems []*app.Problem // original subjects and targets, retained through folding for name links
 	// claims: the findings' own sentences, kept when fill drops linkProblems; a
 	// wrong-diagnosis report quotes them (feedbackFinding, GitHub #59)
-	claims []string
-	rowReasons   map[string]Reason
+	claims     []string
+	rowReasons map[string]Reason
 	// the last run's errors by class and the most frequent one, for the run summary (runSummary)
 	runKinds   map[string]int
 	runSample  string

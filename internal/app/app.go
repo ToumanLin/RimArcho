@@ -291,7 +291,11 @@ type App struct {
 	secMemo            *secMemo
 	badList            *badList // the known-bad list (knownbad.go), read once per stamp
 
-	logCache          *logCacheEntry
+	logCache *logCacheEntry
+	// the Steam client's answers about Workshop folders the manifest calls unsubscribed
+	// (confirmResidue, GitHub #59)
+	residueOnce       sync.Once
+	residueAnswers    *residueAsked
 	subscriptionCache map[string]subscriptionCacheEntry
 	// downloadPending: download folders a running first download chose and has not stored
 	// yet, by setting (downloaddirs.go).

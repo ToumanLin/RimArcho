@@ -478,6 +478,12 @@ func (e *Env) Subscribe(id string) { e.subscribed[id] = true; e.writeACF() }
 // Unsubscribe removes id from the ACF (the folder may stay behind as residue).
 func (e *Env) Unsubscribe(id string) { delete(e.subscribed, id); e.writeACF() }
 
+// DropFromDetails keeps id under WorkshopItemsInstalled but takes it out of
+// WorkshopItemDetails, Steam's subscription list: what Steam writes right after an
+// unsubscribe while the folder stays (VM 2026-11-22), and what GitHub #59's player had for
+// an item the game still loaded.
+func (e *Env) DropFromDetails(id string) { e.subscribed[id] = false; e.writeACF() }
+
 func (e *Env) writeACF() {
 	ids := make([]string, 0, len(e.subscribed))
 	for id := range e.subscribed {
@@ -487,6 +493,9 @@ func (e *Env) writeACF() {
 	var inst, det strings.Builder
 	for i, id := range ids {
 		fmt.Fprintf(&inst, "\t\t%q\n\t\t{\n\t\t\t\"size\"\t\t\"100\"\n\t\t\t\"timeupdated\"\t\t\"%d\"\n\t\t\t\"manifest\"\t\t\"%d\"\n\t\t}\n", id, e.timeUpdated(id, i), e.manifest(id, i))
+		if !e.subscribed[id] { // DropFromDetails: installed only
+			continue
+		}
 		fmt.Fprintf(&det, "\t\t%q\n\t\t{\n\t\t\t\"manifest\"\t\t\"%d\"\n\t\t\t\"subscribedby\"\t\t\"1\"\n\t\t}\n", id, e.manifest(id, i))
 	}
 	e.WriteFile(filepath.Join(e.Steam, "steamapps", "workshop", "appworkshop_294100.acf"), fmt.Sprintf(

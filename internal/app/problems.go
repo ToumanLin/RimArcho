@@ -685,7 +685,13 @@ func (d *declRun) modFindings(m *store.Mod) {
 	}
 	// a Mods/ folder stands in for it: the game loads that, and Can it run says so instead
 	if why := whyNotLoadable(st, m); why != "" && d.standIn[m.ID] == "" {
-		d.add(&finding.Finding{Code: "mod.unloadable", Severity: finding.Error, Key: "active", Subjects: []string{inst(m.ID)},
+		// only Steam's manifest calls it unsubscribed, and the client was not there to ask:
+		// a warning, not an error (GitHub #59)
+		sev := finding.Error
+		if cause, _ := UnloadableCause(st, m); cause == CauseNotInSubscriptions {
+			sev = finding.Warning
+		}
+		d.add(&finding.Finding{Code: "mod.unloadable", Severity: sev, Key: "active", Subjects: []string{inst(m.ID)},
 			Claim:       fmt.Sprintf("%s is enabled but the game will not load it: %s", inst(m.ID), why),
 			Suggestions: []string{"archo disable " + inst(m.ID)}})
 	}

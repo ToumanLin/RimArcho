@@ -69,19 +69,46 @@ func HeaderFacts(mod *store.Mod, pos int, staged bool) []string {
 	return facts
 }
 
-// UnloadableWhy says why the game cannot load a mod; a pinned workshop copy names the copy
-// the game uses instead (09 §5).
+// UnloadableWhy says why the game cannot load a mod, one cause each (GitHub #59): a pinned
+// workshop copy names the copy the game uses instead (09 §5), a losing duplicate the copy
+// that wins.
 func UnloadableWhy(st *app.LoadoutState, mod *store.Mod) string {
-	switch {
-	case mod.Unloadable != "" && st != nil:
-		if h := st.HiddenOf(mod.ID); h != nil && h.Kind == app.HiddenPinned {
-			return Tf("backup version: the game uses %s", h.Copy.DisplayName())
+	cause, winner := "", ""
+	if st != nil && st.Reg != nil {
+		cause, winner = app.UnloadableCause(st, mod)
+	} else {
+		switch {
+		case mod.Status != identity.Live:
+			cause = app.CauseGone
+		case mod.Unloadable != "":
+			cause = app.CauseAboutRenamed
+		case mod.Residue && mod.ResidueUnconfirmed:
+			cause = app.CauseNotInSubscriptions
+		case mod.Residue:
+			cause = app.CauseUnsubscribed
 		}
-		return T("About.xml is renamed: the game cannot load it")
-	case mod.Unloadable != "":
-		return T("About.xml is renamed: the game cannot load it")
-	case mod.Residue:
-		return T("no longer subscribed: the game ignores this folder")
+	}
+	switch cause {
+	case app.CauseGone:
+		return T("its folder is gone")
+	case app.CauseAboutRenamed:
+		if st != nil {
+			if h := st.HiddenOf(mod.ID); h != nil && h.Kind == app.HiddenPinned {
+				return Tf("backup version: the game uses %s", h.Copy.DisplayName())
+			}
+		}
+		return T("About.xml is renamed")
+	case app.CauseUnsubscribed:
+		return T("no longer subscribed")
+	case app.CauseNotInSubscriptions:
+		return T("not in Steam's subscription list")
+	case app.CauseNotRead:
+		return T("the game does not read this folder")
+	case app.CauseDuplicate:
+		if w := st.Ix.ByID[winner]; w != nil {
+			return Tf("%s loads instead (same package id)", w.DisplayName())
+		}
+		return T("another copy loads instead (same package id)")
 	}
 	return T("the game cannot load it")
 }

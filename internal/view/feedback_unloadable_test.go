@@ -23,7 +23,7 @@ func TestFeedbackDiagnosisNamesWhyUnloadable(t *testing.T) {
 	e.AddEnv(false)
 	e.MustRun("scan")
 	// Steam's subscription list (WorkshopItemDetails) no longer has the item; its folder stays.
-	e.Unsubscribe("3000000001")
+	e.DropFromDetails("3000000001")
 	e.MustRun("scan")
 	st, err := e.App.Loadout()
 	if err != nil {
@@ -45,7 +45,7 @@ func TestFeedbackDiagnosisNamesWhyUnloadable(t *testing.T) {
 	}
 	d := FeedbackProblem{Kind: feedback.KindDiagnosis, Answers: map[string]string{"finding": it.ID}}
 	text := FeedbackPreview(d.Text(), FeedbackAttachments(e.App, st, d.Options(), n))
-	for _, want := range []string{"kind: mod.unloadable", "the game cannot load Switch Core", "claim: ", "residue: the workshop folder is no longer subscribed"} {
+	for _, want := range []string{"kind: mod.unloadable", "the game cannot load Switch Core", "claim: ", "residue (unconfirmed): Steam's workshop manifest does not list it"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in the diagnosis report:\n%s", want, text)
 		}

@@ -895,6 +895,13 @@
    "t": " patch of %s does not take effect: %s, which it targets, is not enabled"
   }
  ],
+ "%d patches of %s do not take effect without %s": [
+  {
+   "a": 0,
+   "f": " patches of %s do",
+   "t": " patch of %s does"
+  }
+ ],
  "%d patches of %s find nothing": [
   {
    "a": 0,
