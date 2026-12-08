@@ -173,10 +173,15 @@ func TestLinuxSelfUpdateFromTarball(t *testing.T) {
 	if err := os.WriteFile(tarball+".sha256", []byte(sha256Line(f.zip, "archo-0.9.1-linux-amd64.tar.gz")), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	// Named as the Windows release, it is refused even when a check found the version
+	// and the bytes would match.
+	if _, _, err := e.App.CheckSelfUpdate(context.Background()); err != nil {
+		t.Fatal(err)
+	}
 	windows := filepath.Join(dir, "archo-0.9.1-windows-amd64.zip")
 	os.WriteFile(windows, f.zip, 0o644)
-	if _, err := e.App.InstallSelfUpdateFrom(context.Background(), windows, nil); err == nil {
-		t.Fatal("a Windows ZIP was accepted")
+	if _, err := e.App.InstallSelfUpdateFrom(context.Background(), windows, nil); err == nil || !strings.Contains(err.Error(), "Windows release") {
+		t.Fatal("a Windows ZIP was accepted:", err)
 	}
 	out := e.MustRun("update", "--from", tarball)
 	if !strings.Contains(out, "0.9.1") || f.files(t) != allWith("new") {

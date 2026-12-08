@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -152,7 +153,11 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 	}
 	root.KV("update", "available")
 	root.KV("download", fmt.Sprintf("%s, %s", r.Zip.Name, updateSize(r)))
-	root.KV("integrity", "GitHub SHA-256 when available; ZIP CRC32 and program startup check")
+	integrity := "GitHub SHA-256 when available; ZIP CRC32 and program startup check"
+	if runtime.GOOS == "linux" {
+		integrity = "GitHub SHA-256 (required) and program startup check"
+	}
+	root.KV("integrity", integrity)
 	if program, err := c.App.SelfProgramDir(); err == nil {
 		root.KV("replaces", strings.Join(selfupdate.Files, ", ")+" in "+program)
 		root.KV("keeps", "the data folder "+c.App.Home)

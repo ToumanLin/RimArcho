@@ -249,20 +249,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		}
 		o.end(err, detail)
 	}()
-	if !SelfUpdateSupported() {
-		return nil, errors.New("update RimArcho manually: " + a.SelfUpdateInstructions())
+	if err := a.selfUpdateRefusal(); err != nil {
+		return nil, err
 	}
-	programDir, programErr := a.SelfProgramDir()
-	if programErr != nil {
-		return nil, programErr
-	}
-	if _, ok := selfupdate.InWorkshopFolder(programDir); ok {
-		return nil, errors.New("RimArcho cannot update in a Steam Workshop folder; open RimArcho.exe to move it first")
-	}
-	if how := a.SelfUpdateInstructions(); how != "" {
-		return nil, fmt.Errorf("update RimArcho manually (%s): %s", programDir, how)
-	}
-
 	if step == nil {
 		step = func(SelfUpdateStep) {}
 	}
@@ -272,14 +261,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	r := a.SelfUpdatePending()
 	if picked != "" {
-		version := manualSelfVersion(filepath.Base(picked))
-		if version == "" && r != nil {
-			version = r.Version
+		if r, err = pickedSelfRelease(cur, picked, r); err != nil {
+			return nil, err
 		}
-		if !selfupdate.Newer(cur, version) {
-			return nil, fmt.Errorf("the selected ZIP must name a version newer than RimArcho %s; check for updates if its filename has no version", cur)
-		}
-		r = mirrorSelfRelease(version)
 	}
 	if r == nil {
 		return nil, fmt.Errorf("RimArcho %s is the newest version known; check for updates first", cur)
@@ -383,6 +367,42 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	a.recordSelfInstalled(r.Version)
 	a.cleanSelfWorkshop()
 	return &SelfUpdateResult{From: cur, To: r.Version, Program: program}, nil
+}
+
+// selfUpdateRefusal: this installation cannot replace its own files (a platform without
+// self-update, a Steam Workshop folder, a Linux package or a folder this user cannot write).
+func (a *App) selfUpdateRefusal() error {
+	if !SelfUpdateSupported() {
+		return errors.New("update RimArcho manually: " + a.SelfUpdateInstructions())
+	}
+	programDir, err := a.SelfProgramDir()
+	if err != nil {
+		return err
+	}
+	if _, ok := selfupdate.InWorkshopFolder(programDir); ok {
+		return errors.New("RimArcho cannot update in a Steam Workshop folder; open RimArcho.exe to move it first")
+	}
+	if how := a.SelfUpdateInstructions(); how != "" {
+		return fmt.Errorf("update RimArcho manually (%s): %s", programDir, how)
+	}
+	return nil
+}
+
+// pickedSelfRelease is the release a player-picked archive installs: the version its name
+// gives, else the pending one; it must be newer than cur and for this platform.
+func pickedSelfRelease(cur, picked string, pending *selfupdate.Release) (*selfupdate.Release, error) {
+	name := filepath.Base(picked)
+	if other := manualOtherPlatform(name); other != "" {
+		return nil, fmt.Errorf("%s is the %s release; choose %s", name, other, selfupdate.ArchiveName("<version>", runtime.GOOS, runtime.GOARCH))
+	}
+	version := manualSelfVersion(name)
+	if version == "" && pending != nil {
+		version = pending.Version
+	}
+	if !selfupdate.Newer(cur, version) {
+		return nil, fmt.Errorf("the selected ZIP must name a version newer than RimArcho %s; check for updates if its filename has no version", cur)
+	}
+	return mirrorSelfRelease(version), nil
 }
 
 // swapJournalName is the swap's record in the update folder (selfupdate.ApplyRelease):

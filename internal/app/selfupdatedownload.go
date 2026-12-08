@@ -112,6 +112,21 @@ func manualSelfVersion(name string) string {
 	return m[1]
 }
 
+// manualOtherPlatform names the platform of a picked release archive meant for another
+// one ("Windows", "Linux"), or "".
+func manualOtherPlatform(name string) string {
+	m := manualArchiveName.FindStringSubmatch(name)
+	switch {
+	case m == nil:
+		return ""
+	case strings.HasSuffix(m[2], ".tar.gz") && runtime.GOOS != "linux":
+		return "Linux"
+	case strings.HasSuffix(m[2], ".zip") && runtime.GOOS == "linux":
+		return "Windows"
+	}
+	return ""
+}
+
 // selfArchiveExt is the extension of this platform's release archive.
 func selfArchiveExt() string {
 	if runtime.GOOS == "linux" {
