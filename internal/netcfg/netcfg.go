@@ -18,7 +18,7 @@ import (
 // Settings are RimArcho's network settings (17 §2.2).
 type Settings struct {
 	// Proxy: "system" (default: HTTPS_PROXY / HTTP_PROXY, then the system proxy (Windows
-	// Internet Settings; GNOME or KDE settings on Linux),
+	// Internet Settings; GNOME or KDE settings on Linux; scutil --proxy on macOS),
 	// with fallback to direct and to a local proxy), "off" (direct only), or a proxy URL
 	// such as http://127.0.0.1:7890 or socks5://127.0.0.1:7891 (that proxy only).
 	Proxy string
@@ -226,7 +226,7 @@ func Describe(target string) string {
 
 // systemProxySettings is the Windows per-user proxy (Internet Settings): what Clash, v2rayN
 // and similar tools set in system-proxy mode. PAC scripts are not read. Linux desktops'
-// settings are read into the same shape (sysproxy_desktop.go).
+// settings (sysproxy_desktop.go) and macOS's (sysproxy_mac.go) are read into the same shape.
 type systemProxySettings struct {
 	Enabled  bool
 	Server   string // "host:port" or "http=host:port;https=host:port;socks=host:port"
