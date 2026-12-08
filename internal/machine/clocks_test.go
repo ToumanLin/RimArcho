@@ -42,7 +42,7 @@ func TestSlept(t *testing.T) {
 
 // The real clocks: read only, the computer stays awake.
 func TestRealClocks(t *testing.T) {
-	if runtime.GOOS != "windows" && runtime.GOOS != "linux" {
+	if runtime.GOOS != "windows" && runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("no sleep clocks here")
 	}
 	a, ok := Slept()

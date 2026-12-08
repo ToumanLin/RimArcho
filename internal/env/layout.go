@@ -92,3 +92,27 @@ func flatpakSteamRoot(home, root string) bool {
 	rel, err := filepath.Rel(base, root)
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
+
+// GameLogDir is the folder the game writes its default Player.log to when that is not the
+// user data folder or its Logs/ (03 §6.3), "" elsewhere. On macOS (real install, M4,
+// 2026-12-08) 1.7 (Waylith) writes
+// ~/Library/Application Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log
+// for every data folder, -savedatafolder or not, while its user data stays in
+// ~/Library/Application Support/RimWorld; it also deletes the 1.6 logs on start. 1.6 (Unity)
+// writes ~/Library/Logs/Ludeon Studios/RimWorld by Ludeon Studios/Player.log unless
+// -logfile moves it.
+func GameLogDir(o DetectOptions, waylith bool) string {
+	if o.GOOS == "" {
+		o.GOOS = runtime.GOOS
+	}
+	if o.GOOS != "darwin" {
+		return ""
+	}
+	if o.Home == "" {
+		o.Home, _ = os.UserHomeDir()
+	}
+	if waylith {
+		return filepath.Join(o.Home, "Library", "Application Support", "Ludeon Studios", "RimWorld by Ludeon Studios", "Logs")
+	}
+	return filepath.Join(o.Home, "Library", "Logs", "Ludeon Studios", "RimWorld by Ludeon Studios")
+}

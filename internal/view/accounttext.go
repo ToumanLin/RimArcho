@@ -34,7 +34,7 @@ var cliFormats = []string{
 	"RimArcho would move to the recycle bin before Steam re-downloads; local edits are lost: %s",
 	"RimArcho moves to the recycle bin before Steam re-downloads; local edits are lost: %s",
 	"%s keep it: the same instance; affected game links are restored during the move",
-	"no game executable in %s", "install local: %s", "%d local Mods",
+	"no game executable in %s", "%s has no program in Contents/MacOS", "install local: %s", "%d local Mods",
 	"restored %d", // archo problems unignore, Settings › ignored warnings' restore
 	// usage held, forget and reset-id: Settings › accounts and network › privacy's ID row
 	"the relay holds %d daily counts (%s to %s) and %d shared Mod facts under this install's ID; it keeps them %d days",

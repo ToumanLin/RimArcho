@@ -98,5 +98,6 @@
   "game version: a copy of RimWorld downloaded on your computer": "游戏版本：你的电脑上下载的 RimWorld",
   "not added yet": "未添加",
   "Game Configs using this game: %s": "使用这个游戏版本的游戏配置：%s",
-  "no game executable in %s": "%s 里没有游戏程序"
+  "no game executable in %s": "%s 里没有游戏程序",
+  "%s has no program in Contents/MacOS": "%s 的 Contents/MacOS 里没有游戏程序"
 }

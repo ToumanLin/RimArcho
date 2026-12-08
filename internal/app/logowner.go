@@ -165,7 +165,7 @@ func waylithCommandRoot(header []byte) string {
 	if !filepath.IsAbs(p) {
 		return ""
 	}
-	return p
+	return env.BundleGameRoot(p) // macOS: RimWorld.app/Contents/MacOS/RimWorld.dll
 }
 
 // logGameRoot reads only the startup header: Unity's `Mono path[0]` (1.6 and earlier) or
@@ -181,8 +181,14 @@ func logGameRoot(path string) string {
 		return waylithCommandRoot(b)
 	}
 	p := filepath.FromSlash(strings.ReplaceAll(string(m[1]), `\`, "/"))
-	if !filepath.IsAbs(p) || !strings.EqualFold(filepath.Base(p), "Managed") ||
-		!strings.HasSuffix(strings.ToLower(filepath.Base(filepath.Dir(p))), "_data") {
+	if !filepath.IsAbs(p) || !strings.EqualFold(filepath.Base(p), "Managed") {
+		return ""
+	}
+	// macOS: RimWorldMac.app/Contents/Resources/Data/Managed
+	if root := env.BundleGameRoot(p); root != p {
+		return root
+	}
+	if !strings.HasSuffix(strings.ToLower(filepath.Base(filepath.Dir(p))), "_data") {
 		return ""
 	}
 	return filepath.Dir(filepath.Dir(p))

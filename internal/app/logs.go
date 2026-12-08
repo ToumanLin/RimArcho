@@ -139,6 +139,11 @@ func (a *App) LogPaths(st *LoadoutState) (cur, prev string) {
 	if mm := env.MajorMinor(st.Ix.Env.GameVersion); mm != "" && !env.VersionLess(mm, "1.7") && samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) {
 		dirs[0], dirs[1] = dirs[1], dirs[0]
 	}
+	// macOS: the default folder's runs log outside it (env.GameLogDir); the header's data
+	// folder (CheckLogOwner) keeps an own-folder 1.7 run's log from counting here.
+	if d := a.gameLogDir(st.Ix.Env); d != "" && samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) {
+		dirs = append([]string{d}, dirs...)
+	}
 	waylith := isWaylith(st.Ix.Env)
 	pick := func(name string) string {
 		for _, dir := range dirs {
@@ -176,8 +181,39 @@ func (a *App) EnvPlayerLog(e *env.Environment) string {
 	if p := env.PlayerLog(e.UserDataRoot, e.GameVersion); p != "" {
 		return p
 	}
+	if d := a.gameLogDir(e); d != "" && samePath(e.UserDataRoot, a.DefaultUserData(e.GameRoot)) {
+		if p := filepath.Join(d, "Player.log"); fileExists(p) {
+			return p
+		}
+	}
 	cur, _ := a.waylithRunLogs(e, e.UserDataRoot, "")
 	return cur
+}
+
+// gameLogDir is env.GameLogDir for e's game: where its default-folder runs log when that
+// is not the user data folder (macOS), "" elsewhere.
+func (a *App) gameLogDir(e *env.Environment) string { return env.GameLogDir(a.Detect, isWaylith(e)) }
+
+// waylithLogDir is the folder every 1.7 game writes its log to, whatever its data folder
+// (03 §6.3): the default user data folder's Logs/, on macOS env.GameLogDir.
+func (a *App) waylithLogDir(e *env.Environment) string {
+	if d := env.GameLogDir(a.Detect, true); d != "" {
+		return d
+	}
+	return filepath.Join(a.DefaultUserData(e.GameRoot), "Logs")
+}
+
+// DefaultLogPath is where e's game writes the default folder's Player.log (06 §4: the
+// path a missing log names): <user data>/Player.log, Logs/Player.log from 1.7, or the
+// macOS log folder (env.GameLogDir).
+func (a *App) DefaultLogPath(e *env.Environment) string {
+	if d := a.gameLogDir(e); d != "" {
+		return filepath.Join(d, "Player.log")
+	}
+	if isWaylith(e) {
+		return filepath.Join(e.UserDataRoot, "Logs", "Player.log")
+	}
+	return filepath.Join(e.UserDataRoot, "Player.log")
 }
 
 // waylithRunLogs is waylithDefaultLogs for a run with data folder userData: e's own
@@ -199,7 +235,7 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 		}
 	}
 	owned := func(name string) string {
-		p := filepath.Join(def, "Logs", name)
+		p := filepath.Join(a.waylithLogDir(e), name)
 		fi, err := os.Stat(p)
 		if err != nil || fi.IsDir() {
 			return ""
@@ -219,7 +255,7 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 
 // isWaylith says whether e's game is 1.7 or later (Waylith.dll or its version, 20 §2).
 func isWaylith(e *env.Environment) bool {
-	if _, err := os.Stat(filepath.Join(e.GameRoot, "Waylith.dll")); err == nil {
+	if _, err := os.Stat(filepath.Join(env.ProgramDir(e.GameRoot), "Waylith.dll")); err == nil {
 		return true
 	}
 	mm := env.MajorMinor(e.GameVersion)

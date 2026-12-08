@@ -98,5 +98,6 @@
   "game version: a copy of RimWorld downloaded on your computer": "версия игры: копия RimWorld, загруженная на ваш компьютер",
   "not added yet": "ещё не добавлена",
   "Game Configs using this game: %s": "Конфигурации игры с этой версией игры: %s",
-  "no game executable in %s": "в %s нет исполняемого файла игры"
+  "no game executable in %s": "в %s нет исполняемого файла игры",
+  "%s has no program in Contents/MacOS": "в Contents/MacOS пакета %s нет исполняемого файла игры"
 }

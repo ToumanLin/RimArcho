@@ -332,6 +332,17 @@ func SteamCommand(o DetectOptions) (string, []string) {
 			return p, nil
 		}
 	}
+	if o.GOOS == "darwin" {
+		// The Steam folder in Application Support holds no launcher (real Mac, 2026-12-08):
+		// Steam.app's program takes -applaunch as steam.exe does (a launch through it is not
+		// verified on a Mac yet).
+		for _, app := range []string{"/Applications", filepath.Join(o.Home, "Applications")} {
+			p := filepath.Join(app, "Steam.app", "Contents", "MacOS", "steam_osx")
+			if st, err := os.Stat(p); err == nil && !st.IsDir() {
+				return p, nil
+			}
+		}
+	}
 	for _, r := range roots {
 		if o.GOOS == "linux" && flatpakSteamRoot(o.Home, r) {
 			continue // Scripts inside the Flatpak install need its sandbox.
