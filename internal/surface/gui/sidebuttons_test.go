@@ -26,3 +26,30 @@ func TestSideStep(t *testing.T) {
 		}
 	}
 }
+
+// TestMacSideStep: on macOS back (button 3) and forward (4) step once per press and are
+// swallowed on press and release; the middle button and other events stay the page's
+// (16 §3.1 rule 11).
+func TestMacSideStep(t *testing.T) {
+	const leftDown, down, up = 1, 25, 26
+	for _, tc := range []struct {
+		eventType uint64
+		button    int64
+		step      int
+		swallow   bool
+	}{
+		{down, 3, -1, true},
+		{down, 4, 1, true},
+		{up, 3, 0, true},
+		{up, 4, 0, true},
+		{down, 2, 0, false}, // the middle button
+		{up, 2, 0, false},
+		{down, 5, 0, false},
+		{leftDown, 3, 0, false},
+	} {
+		step, swallow := macSideStep(tc.eventType, tc.button)
+		if step != tc.step || swallow != tc.swallow {
+			t.Errorf("macSideStep(%d, %d) = %d, %v; want %d, %v", tc.eventType, tc.button, step, swallow, tc.step, tc.swallow)
+		}
+	}
+}

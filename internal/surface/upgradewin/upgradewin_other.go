@@ -1,10 +1,10 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 // Package upgradewin shows a small native window while the database upgrades,
 // before the GUI window opens (04 §4, 16 §8.1).
 package upgradewin
 
-// Window is unused outside Windows and Linux. Its methods are safe on a nil receiver.
+// Window is unused outside Windows, Linux and macOS. Its methods are safe on a nil receiver.
 type Window struct{}
 
 // Open returns nil here.
