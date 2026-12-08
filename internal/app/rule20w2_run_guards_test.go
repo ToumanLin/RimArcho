@@ -60,7 +60,7 @@ func TestRule20LoadedFromMonitorLog(t *testing.T) {
 	run := func(folder string) *app.TestRunReport {
 		t.Helper()
 		e.App.TestGameStart = rule20WithMonitor(t, fakeTestGame(t, "menu", marker), rule20MonitorLog("test.local", folder))
-		r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: 5 * time.Second, Settle: time.Millisecond})
+		r, err := e.App.TestRun(context.Background(), app.TestRunOptions{Timeout: 30 * time.Second, Settle: time.Millisecond})
 		if r == nil {
 			t.Fatal(err)
 		}

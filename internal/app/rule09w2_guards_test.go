@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -323,7 +324,8 @@ func TestRule09FailedStartLeavesNoRecord(t *testing.T) {
 }
 
 // 09 §2: -savedatafolder is appended only when the user data folder differs from the
-// game's default, compared as normalized paths (case and a trailing separator do not count).
+// game's default, compared as normalized paths (a trailing separator does not count, nor case
+// where the file system ignores it: Windows and macOS, not Linux).
 func TestRule09SaveDataFolderComparedNormalized(t *testing.T) {
 	t.Parallel()
 	e := loadoutEnv(t)
@@ -333,16 +335,19 @@ func TestRule09SaveDataFolderComparedNormalized(t *testing.T) {
 	if def == "" {
 		t.Fatal("no default user data folder")
 	}
-	spelled := strings.ToUpper(def[:1]) + strings.ToLower(def[1:])
-	if spelled == def {
-		spelled = strings.ToUpper(def)
+	spelled := def
+	if runtime.GOOS != "linux" {
+		spelled = strings.ToUpper(def[:1]) + strings.ToLower(def[1:])
+		if spelled == def {
+			spelled = strings.ToUpper(def)
+		}
 	}
 	e.MustRun("env", "set", "main", "--user-data", spelled+string(filepath.Separator))
 	cur, err := e.App.Env()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := cur.UserDataRoot; got == def {
+	if got := cur.UserDataRoot; got == def && runtime.GOOS != "linux" {
 		t.Fatalf("the folder was stored as the default spelling %q; the test needs another spelling", got)
 	}
 	out := e.MustRun("launch", "--dry-run")
