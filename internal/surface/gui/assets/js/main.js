@@ -531,7 +531,10 @@ export function foldShortcuts(list) {
 
 // ---- moving (navigation only: rule 1) ----
 
-function focusArea(k) {
+// focusArea moves the focus to area k. A list it lands on scrolls to its cursor, unless the
+// focus came with a click (reveal false): the clicked row is on screen, and the column's old
+// cursor may not be, so scrolling to it would jump the list away (#60, 16 §3.4).
+function focusArea(k, reveal = true) {
   if(k===3 && !$('.area[data-area="3"]').getClientRects().length)return verb("full");
   if (k === S.focus) return;
   if (S.focus < 3 && k < 3 && col().sel.size) {
@@ -545,7 +548,7 @@ function focusArea(k) {
   renderLists();
   renderWhere();
   renderHints();
-  if (k < 3) { ensureVisible(k); detailFollow(); }
+  if (k < 3) { if (reveal) ensureVisible(k); detailFollow(); }
 }
 
 function moveCursor(d, extend) {
@@ -586,7 +589,7 @@ async function step(d) {
 function click(k, i, e) {
   const c = S.cols[k];
   const seed = S.focus === k;
-  if (!seed) focusArea(k);
+  if (!seed) focusArea(k, false);
   const g = headOf(c, c.view[i]);
   const ctrl = e.ctrlKey || e.metaKey;
   if (g && !e.shiftKey && !ctrl) { c.cursor = i; S.anchor = i; return toggleGroup(); }
