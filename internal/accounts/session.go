@@ -336,7 +336,7 @@ func safePath(path string) error {
 		if e != nil && !errors.Is(e, os.ErrNotExist) {
 			return ErrSession
 		}
-		if e == nil && fi.Mode()&os.ModeSymlink != 0 {
+		if e == nil && fi.Mode()&os.ModeSymlink != 0 && !systemLink(fi) {
 			return ErrSession
 		}
 		if filepath.Dir(p) == p {

@@ -58,12 +58,26 @@ type Env struct {
 	updated    map[string]int64
 }
 
+// TempDir is t.TempDir() with its links resolved. macOS temp folders sit behind a link
+// (/var is /private/var); real homes do not, and RimArcho resolves the paths it follows, so
+// a resolved root keeps them equal to the ones tests expect. Windows keeps the folder as is.
+func TempDir(t testing.TB) string {
+	t.Helper()
+	root := t.TempDir()
+	if runtime.GOOS != "windows" {
+		if r, err := filepath.EvalSymlinks(root); err == nil {
+			root = r
+		}
+	}
+	return root
+}
+
 // New creates the fixture layout: Core in Data/, empty Mods/, an empty workshop library with
 // an ACF, and user data with a ModsConfig.xml. The app is opened with a fake clock and a
 // seeded ID source so output is reproducible.
 func New(t testing.TB) *Env {
 	t.Helper()
-	root := t.TempDir()
+	root := TempDir(t)
 	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
 	// A background analysis (EnsureAnalysis with AnalyzeWait) outlives the call that started
 	// it, as the `archo analyze` child does; nothing the surface closes waits for it. Wait

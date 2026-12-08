@@ -3,10 +3,25 @@ package env
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
 )
+
+// resolvedTemp is t.TempDir() with links resolved off Windows: Detect follows Steam
+// libraries to their real folders, and macOS temp folders sit behind /var -> /private/var.
+// (testkit.TempDir, which this package's tests cannot import.)
+func resolvedTemp(t *testing.T) string {
+	t.Helper()
+	root := t.TempDir()
+	if runtime.GOOS != "windows" {
+		if r, err := filepath.EvalSymlinks(root); err == nil {
+			root = r
+		}
+	}
+	return root
+}
 
 func write(t *testing.T, p, s string) {
 	t.Helper()
@@ -17,7 +32,7 @@ func write(t *testing.T, p, s string) {
 }
 
 func TestDetect(t *testing.T) {
-	root := t.TempDir()
+	root := resolvedTemp(t)
 	steam := filepath.Join(root, "Steam")
 	lib := filepath.Join(root, "Lib2")
 	game := filepath.Join(lib, "steamapps", "common", "RimWorld")
