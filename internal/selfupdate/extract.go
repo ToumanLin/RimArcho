@@ -21,11 +21,20 @@ import (
 var Files = releaseFiles(runtime.GOOS)
 
 func releaseFiles(goos string) []string {
-	programs := []string{"archo"}
+	return append(Programs(goos), "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills")
+}
+
+// Programs are a release's executables: archo first (the one the install runs to check
+// the new version), then the window. The Linux window, rimarcho, needs GTK and is in the
+// tarball only when CI built it (17 §5).
+func Programs(goos string) []string {
 	if goos == "windows" {
-		programs = []string{"archo.exe", "RimArcho.exe"}
+		return []string{"archo.exe", "RimArcho.exe"}
 	}
-	return append(programs, "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills")
+	if goos == "linux" {
+		return []string{"archo", "rimarcho"}
+	}
+	return []string{"archo"}
 }
 
 // Layout says which top-level entries a zip may have and which files it must contain.
@@ -35,12 +44,20 @@ type Layout struct {
 }
 
 // Extract validates and unpacks a release into a new directory, removing it on failure.
-func Extract(zipPath, dir string) error {
-	programs := []string{"archo"}
-	if runtime.GOOS == "windows" {
-		programs = []string{"archo.exe", "RimArcho.exe"}
+// required are the programs it must contain (Programs on Windows; archo elsewhere, plus
+// the window when that is the program being updated). A .tar.gz is a Linux release
+// (ArchiveName); anything else is read as a zip.
+func Extract(archive, dir string, required ...string) error {
+	if len(required) == 0 {
+		required = Programs(runtime.GOOS)
+		if runtime.GOOS != "windows" {
+			required = required[:1]
+		}
 	}
-	return ExtractLayout(zipPath, dir, Layout{Required: programs})
+	if strings.HasSuffix(strings.ToLower(archive), ".tar.gz") {
+		return ExtractTarGz(archive, dir, Layout{Required: required})
+	}
+	return ExtractLayout(archive, dir, Layout{Required: required})
 }
 
 // ExtractLayout is Extract for another zip's layout (the Archo Agent bundle, 15 §7).

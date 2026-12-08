@@ -197,6 +197,7 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	a.MonitorBundle = app.MonitorNone
 	// The DDS encoder is only what a test brings (Texture optimisation), never one on PATH.
 	a.ToddsNoPath = true
+	a.ToddsSystem = func() bool { return true } // the pinned todds runs; not this machine's libstdc++
 	// The host's own Steam client is never asked who is signed in.
 	a.SteamSignedIn = func() (string, bool) { return "", false }
 	// The host's Steam client is never looked for: it counts as running, so a Steam

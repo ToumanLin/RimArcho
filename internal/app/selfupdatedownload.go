@@ -9,6 +9,8 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
@@ -73,6 +75,10 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 	if ctx.Err() != nil {
 		return "", ctx.Err()
 	}
+	if runtime.GOOS != "windows" {
+		// Lanzou and the browser download carry the Windows ZIP only (17 §5.1).
+		return "", fmt.Errorf("RimArcho %s from GitHub: %w; download %s from %s", r.Version, githubErr, selfupdate.ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH), r.Page)
+	}
 	lanzouErr := errors.New("Lanzou is skipped for GitHub-only updates")
 	if a.Store.Meta("cfg:updates.source") != "github" && !selfPrerelease(a.SelfVersionNow()) {
 		step(SelfUpdateStep{Phase: "download"})
@@ -94,13 +100,24 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 		ErrSelfDownloadManual, r.Version, githubErr, lanzouErr, SelfUpdateManualInstructions(r.Version)), metaErr)
 }
 
-var manualArchiveName = regexp.MustCompile(`^archo-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-windows-amd64(?: \([0-9]+\))?\.zip$`)
+var manualArchiveName = regexp.MustCompile(`^archo-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-(windows-amd64(?: \([0-9]+\))?\.zip|linux-amd64(?: \([0-9]+\))?\.tar\.gz)$`)
 
+// manualSelfVersion is the version a picked archive's name gives, for this platform's
+// archive only (a Windows ZIP is no Linux release).
 func manualSelfVersion(name string) string {
-	if m := manualArchiveName.FindStringSubmatch(name); m != nil {
-		return m[1]
+	m := manualArchiveName.FindStringSubmatch(name)
+	if m == nil || strings.HasSuffix(m[2], ".tar.gz") != (runtime.GOOS == "linux") {
+		return ""
 	}
-	return ""
+	return m[1]
+}
+
+// selfArchiveExt is the extension of this platform's release archive.
+func selfArchiveExt() string {
+	if runtime.GOOS == "linux" {
+		return ".tar.gz"
+	}
+	return ".zip"
 }
 
 // selfChecksum never requests a different version, and bounds metadata + sidecar
@@ -140,6 +157,9 @@ func readSelfSidecar(path string) ([]byte, error) {
 func (a *App) stageSelfUpdate(ctx context.Context, version, picked, dir string, step func(SelfUpdateStep)) (result string, err error) {
 	var sum []byte
 	name := selfupdate.ZipName(version, "windows", "amd64")
+	if runtime.GOOS == "linux" {
+		name = selfupdate.ArchiveName(version, runtime.GOOS, runtime.GOARCH)
+	}
 	for _, path := range []string{picked + ".sha256", filepath.Join(filepath.Dir(picked), name+".sha256")} {
 		sum, err = readSelfSidecar(path)
 		if !errors.Is(err, os.ErrNotExist) {
@@ -170,7 +190,7 @@ func (a *App) stageSelfUpdate(ctx context.Context, version, picked, dir string, 
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	f, err := os.CreateTemp(dir, "manual-*.zip")
+	f, err := os.CreateTemp(dir, "manual-*"+selfArchiveExt())
 	if err != nil {
 		return "", err
 	}

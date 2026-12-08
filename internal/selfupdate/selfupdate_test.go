@@ -119,7 +119,7 @@ func TestLatestInvalidMetadata(t *testing.T) {
 }
 
 func TestPlatformDefaults(t *testing.T) {
-	name := ZipName("1.2.3", runtime.GOOS, runtime.GOARCH)
+	name := ArchiveName("1.2.3", runtime.GOOS, runtime.GOARCH)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"tag_name": "v1.2.3", "assets": []map[string]any{{"name": name, "browser_download_url": "unused"}}})
 	}))
@@ -129,7 +129,7 @@ func TestPlatformDefaults(t *testing.T) {
 	if err != nil || r.Zip.Name != name {
 		t.Fatalf("got %+v, %v", r, err)
 	}
-	if !reflect.DeepEqual(Files, releaseFiles(runtime.GOOS)) || !reflect.DeepEqual(releaseFiles("linux"), []string{"archo", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) ||
+	if !reflect.DeepEqual(Files, releaseFiles(runtime.GOOS)) || !reflect.DeepEqual(releaseFiles("linux"), []string{"archo", "rimarcho", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) ||
 		!reflect.DeepEqual(releaseFiles("windows"), []string{"archo.exe", "RimArcho.exe", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) {
 		t.Fatal("incorrect platform file lists")
 	}

@@ -259,6 +259,9 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	if _, ok := selfupdate.InWorkshopFolder(programDir); ok {
 		return nil, errors.New("RimArcho cannot update in a Steam Workshop folder; open RimArcho.exe to move it first")
 	}
+	if how := a.SelfUpdateInstructions(); how != "" {
+		return nil, fmt.Errorf("update RimArcho manually (%s): %s", programDir, how)
+	}
 
 	if step == nil {
 		step = func(SelfUpdateStep) {}
@@ -325,8 +328,8 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	if err := os.RemoveAll(stage); err != nil {
 		return nil, err
 	}
-	if err := selfupdate.Extract(zip, stage); err != nil {
-		return nil, fmt.Errorf("the release zip cannot be used; nothing was changed: %w", err)
+	if err := selfupdate.Extract(zip, stage, selfRequired(program)...); err != nil {
+		return nil, fmt.Errorf("the release archive cannot be used; nothing was changed: %w", err)
 	}
 	journal := filepath.Join(dir, swapJournalName)
 	defer func() {
@@ -466,8 +469,8 @@ func WaitSelfSwap(limit time.Duration) {
 // stays for the next start. With UpdatedFromEnv set it first waits up to ten seconds for
 // that process, which held the old files, to exit.
 func (a *App) CleanSelfUpdate() {
-	if !SelfUpdateSupported() {
-		return
+	if !SelfUpdateSupported() || !a.SelfUpdateInstallable() {
+		return // a package or a folder this user cannot write keeps what is there
 	}
 	a.cleanSelfWorkshop()
 	program, err := a.SelfProgramDir()
@@ -502,6 +505,23 @@ func (a *App) CleanSelfUpdate() {
 			os.RemoveAll(filepath.Join(dir, n))
 		}
 	}
+}
+
+// selfRequired are the programs the new release must have: both on Windows; on Linux
+// archo, and also the window (rimarcho) when it is installed, since restarting needs it
+// and a release without it would remove it (17 §5).
+func selfRequired(program string) []string {
+	programs := selfupdate.Programs(runtime.GOOS)
+	if runtime.GOOS == "windows" {
+		return programs
+	}
+	required := programs[:1]
+	for _, p := range programs[1:] {
+		if _, err := os.Stat(filepath.Join(program, p)); err == nil {
+			required = append(required, p)
+		}
+	}
+	return required
 }
 
 // SelfRestartProgram is the program to start after an update: the new copy of the one

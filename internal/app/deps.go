@@ -25,6 +25,7 @@ func (a *App) Deps() *deps.Finder {
 	f.LocalDir = a.LocalDir()
 	f.Setting = func(key string) string { return a.Store.Meta("cfg:" + key) }
 	f.MovedSteamCMD = a.Store.Meta(steamCMDMovedKey)
+	f.ToddsInstallable = a.ToddsDownloadable
 	f.LookPath = func(name string) (string, error) {
 		if name == "todds" && a.ToddsNoPath || name == "steamcmd" && a.SteamCMDNoPath {
 			return "", exec.ErrNotFound
@@ -173,7 +174,7 @@ func (a *App) OfferDep(name string) (*SteamCMDOffer, error) {
 		}
 		return offer, err
 	case deps.Todds:
-		if textures.ToddsZipURL == "" {
+		if !a.ToddsDownloadable() {
 			return nil, ErrNoTodds
 		}
 		offer := a.OfferTodds()

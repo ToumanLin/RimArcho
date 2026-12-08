@@ -35,3 +35,7 @@ func waitExit(pid string, limit time.Duration) {
 	defer windows.CloseHandle(h)
 	windows.WaitForSingleObject(h, uint32(limit/time.Millisecond))
 }
+
+// programWritable is not checked on Windows: a folder RimArcho cannot write is reported
+// when the install starts (17 §5.1).
+func programWritable(string) bool { return true }

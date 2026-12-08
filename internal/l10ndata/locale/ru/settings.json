@@ -32,6 +32,7 @@
   "update RimArcho through your RPM package manager": "обновите RimArcho через менеджер пакетов RPM",
   "update RimArcho through your AUR package manager": "обновите RimArcho через менеджер пакетов AUR",
   "download the new Linux tarball from the release page and extract it": "скачайте новый архив для Linux со страницы релиза и распакуйте его",
+  "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "у этого пользователя нет права записи в папку RimArcho; скачайте новый архив для Linux со страницы релиза и распакуйте его",
   "RimArcho %s is the newest version known; check for updates first": "RimArcho %s — новейшая известная версия; сначала проверьте обновления",
   "RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?": "RimArcho скачивает версии игры через SteamCMD от Valve, а его нет на этом компьютере. Скачать его у Valve (%s) в %s?",
   "RimArcho has had too many reports today; send it tomorrow or open GitHub": "сегодня RimArcho получил слишком много отчётов; отправьте завтра или откройте GitHub",

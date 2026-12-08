@@ -32,6 +32,7 @@
   "update RimArcho through your RPM package manager": "请用 RPM 包管理器更新 RimArcho",
   "update RimArcho through your AUR package manager": "请用 AUR 包管理器更新 RimArcho",
   "download the new Linux tarball from the release page and extract it": "请从发布页下载新的 Linux 压缩包并解压",
+  "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "当前用户无法写入 RimArcho 所在的文件夹；请从发布页下载新的 Linux 压缩包并解压",
   "RimArcho %s is the newest version known; check for updates first": "RimArcho %s 已是已知的最新版本，请先检查更新",
   "RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?": "RimArcho 用 Valve 的 SteamCMD 下载游戏版本，这台电脑上还没有。从 Valve 下载（%s）到 %s？",
   "RimArcho has had too many reports today; send it tomorrow or open GitHub": "今天收到的反馈太多了，明天再发，或打开 GitHub 提交",

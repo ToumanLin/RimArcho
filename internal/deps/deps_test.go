@@ -50,7 +50,7 @@ func TestToddsOrderAndCompatibility(t *testing.T) {
 		own          bool
 	}{{configured, "config", false}, {own, "own", true}, {fromPath, "path", false}} {
 		i := f.Status(Todds)
-		if i.Path != tc.path || i.Source != tc.source || i.Own != tc.own || !i.OK || i.Installable != (textures.ToddsZipURL != "") || i.ConfigKey != "textures.todds" {
+		if i.Path != tc.path || i.Source != tc.source || i.Own != tc.own || !i.OK || i.Installable != (textures.ToddsZipURL != "" && textures.ToddsRunsHere()) || i.ConfigKey != "textures.todds" {
 			t.Fatalf("status %+v, want %+v", i, tc)
 		}
 		if err := os.Remove(tc.path); err != nil {

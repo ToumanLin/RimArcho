@@ -1,8 +1,10 @@
 package app_test
 
 import (
+	"archive/tar"
 	"archive/zip"
 	"bytes"
+	"compress/gzip"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -51,25 +53,9 @@ type selfRelease struct {
 func newSelfRelease(t *testing.T) *selfRelease {
 	t.Helper()
 	f := &selfRelease{program: filepath.Join(t.TempDir(), "RimArcho"), description: selfupdate.Stamp("About RimArcho", "0.9.1"), tags: []string{"Mod", "1.6"}, workshopResult: 1}
-	var buf bytes.Buffer
-	z := zip.NewWriter(&buf)
-	for _, name := range selfupdate.Files {
-		entry := name
-		if name == "monitor" {
-			entry = `monitor\ArchoMonitor\About\About.xml` // Windows PowerShell 5 writes "\"
-		}
-		w, err := z.Create(entry)
-		if err != nil {
-			t.Fatal(err)
-		}
-		fmt.Fprintf(w, "new %s", name)
-	}
-	if err := z.Close(); err != nil {
-		t.Fatal(err)
-	}
-	f.zip = buf.Bytes()
+	f.zip = selfReleaseArchive(t, runtime.GOOS)
 	h := sha256.Sum256(f.zip)
-	zipName := selfupdate.ZipName("0.9.1", runtime.GOOS, runtime.GOARCH)
+	zipName := selfupdate.ArchiveName("0.9.1", runtime.GOOS, runtime.GOARCH)
 	f.sum = hex.EncodeToString(h[:]) + "  " + zipName + "\n"
 	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		release := func(tag string, pre bool) string {
@@ -153,6 +139,52 @@ func newSelfRelease(t *testing.T) *selfRelease {
 		}
 	}
 	return f
+}
+
+// selfReleaseArchive is release 0.9.1 as goos publishes it: every entry of
+// selfupdate.Files reads "new <name>"; a zip (as Windows PowerShell 5 writes it) or, on
+// Linux, the tarball scripts/releasetar writes.
+func selfReleaseArchive(t *testing.T, goos string) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if goos == "linux" {
+		gz := gzip.NewWriter(&buf)
+		tw := tar.NewWriter(gz)
+		for _, name := range selfupdate.Files {
+			entry, mode := name, int64(0o644)
+			if name == "monitor" {
+				entry = "monitor/ArchoMonitor/About/About.xml"
+			}
+			if name == "archo" || name == "rimarcho" {
+				mode = 0o755
+			}
+			body := "new " + name
+			if err := tw.WriteHeader(&tar.Header{Name: entry, Mode: mode, Size: int64(len(body)), Typeflag: tar.TypeReg}); err != nil {
+				t.Fatal(err)
+			}
+			tw.Write([]byte(body))
+		}
+		if err := errors.Join(tw.Close(), gz.Close()); err != nil {
+			t.Fatal(err)
+		}
+		return buf.Bytes()
+	}
+	z := zip.NewWriter(&buf)
+	for _, name := range selfupdate.Files {
+		entry := name
+		if name == "monitor" {
+			entry = `monitor\ArchoMonitor\About\About.xml` // Windows PowerShell 5 writes "\"
+		}
+		w, err := z.Create(entry)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fmt.Fprintf(w, "new %s", name)
+	}
+	if err := z.Close(); err != nil {
+		t.Fatal(err)
+	}
+	return buf.Bytes()
 }
 
 // use points the app at the fake: version 0.9.0 running from the program folder, the new
@@ -326,7 +358,7 @@ func TestSelfUpdateFailuresChangeNothing(t *testing.T) {
 		setup      func(f *selfRelease, a *app.App)
 	}{
 		{"checksum", "does not match its checksum", func(f *selfRelease, a *app.App) {
-			f.sum = strings.Repeat("0", 64) + "  " + selfupdate.ZipName("0.9.1", runtime.GOOS, runtime.GOARCH) + "\n"
+			f.sum = strings.Repeat("0", 64) + "  " + selfupdate.ArchiveName("0.9.1", runtime.GOOS, runtime.GOARCH) + "\n"
 		}},
 		{"interrupted download", "download failed; nothing was changed", func(f *selfRelease, a *app.App) { f.cut = true }},
 		{"new program fails", "the new program did not start, so RimArcho 0.9.0 was put back", func(f *selfRelease, a *app.App) {
@@ -402,7 +434,7 @@ func TestSelfUpdateStopWhileWaitingAndOneInstallAtATime(t *testing.T) {
 	}
 	// Nor does a starting RimArcho clean the folder under it.
 	other.CleanSelfUpdate()
-	if zips, _ := filepath.Glob(filepath.Join(f.program, app.UpdateDirName, "download", "*.zip")); len(zips) != 1 {
+	if zips, _ := filepath.Glob(filepath.Join(f.program, app.UpdateDirName, "download", "archo-*")); len(zips) != 1 {
 		t.Fatal("clean-up during an install", zips)
 	}
 	cancel()

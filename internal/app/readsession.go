@@ -79,7 +79,7 @@ func (b *App) ReadOptions(a *App) {
 	b.SteamCMDStart, b.SteamCMDRun, b.SteamCMDPoll = a.SteamCMDStart, a.SteamCMDRun, a.SteamCMDPoll
 	b.SteamCMDWait, b.SteamCMDSignIn = a.SteamCMDWait, a.SteamCMDSignIn
 	b.SteamCMDPrompter, b.SteamCMDShareConsole, b.SteamCMDCallerConsole = a.SteamCMDPrompter, a.SteamCMDShareConsole, a.SteamCMDCallerConsole
-	b.TextureEncoder, b.ToddsNoPath, b.ToddsZip = a.TextureEncoder, a.ToddsNoPath, a.ToddsZip
+	b.TextureEncoder, b.ToddsNoPath, b.ToddsZip, b.ToddsSystem = a.TextureEncoder, a.ToddsNoPath, a.ToddsZip, a.ToddsSystem
 	b.UninstallExe, b.UninstallKeepBase, b.ArchoProbe = a.UninstallExe, a.UninstallKeepBase, a.ArchoProbe
 	b.UninstallLog, b.AfterExitFunc = a.UninstallLog, a.AfterExitFunc
 	b.SelfUpdateAPI, b.SelfVersion, b.SelfProgram = a.SelfUpdateAPI, a.SelfVersion, a.SelfProgram

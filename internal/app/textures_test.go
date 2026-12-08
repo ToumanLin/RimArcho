@@ -353,7 +353,7 @@ func TestTexturesUninstall(t *testing.T) {
 // todds is downloaded from the release (a fake server here) into RimArcho's own folder.
 func TestInstallTodds(t *testing.T) {
 	if textures.ToddsZipURL == "" {
-		t.Skip("automatic installation is Windows-only")
+		t.Skip("no todds download on this platform")
 	}
 	t.Parallel()
 	e := setup(t, false)
