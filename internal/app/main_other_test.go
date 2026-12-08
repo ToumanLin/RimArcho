@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -15,7 +16,8 @@ import (
 // testTrashData is this test process's own XDG data folder. Without it, a test that
 // recycles (trash, pack updates, uninstall) moved its synthetic folders into the real
 // user's ~/.local/share/Trash (Linux-Test VM, 2026-11-23). The tests run in parallel, so
-// t.Setenv cannot do this per test.
+// t.Setenv cannot do this per test. macOS recycles into $HOME/.Trash, so there HOME
+// points at the same folder.
 var testTrashData string
 
 const testTrashPrefix = "archo-app-test-data-"
@@ -33,6 +35,9 @@ func TestMain(m *testing.M) {
 	}
 	testTrashData = dir
 	os.Setenv("XDG_DATA_HOME", dir)
+	if runtime.GOOS == "darwin" {
+		os.Setenv("HOME", dir)
+	}
 	code := m.Run()
 	os.RemoveAll(dir)
 	os.Exit(code)
@@ -50,7 +55,11 @@ func TestRecycleStaysInTestData(t *testing.T) {
 	if !source.SameVolume(filepath.Dir(dir), testTrashData) {
 		t.Skip("the temporary folder is on another file system; its trash is the volume's own")
 	}
-	if _, err := os.Lstat(filepath.Join(testTrashData, "Trash", "files", "recycled-by-test")); err != nil {
+	want := filepath.Join(testTrashData, "Trash", "files", "recycled-by-test")
+	if runtime.GOOS == "darwin" {
+		want = filepath.Join(testTrashData, ".Trash", "recycled-by-test")
+	}
+	if _, err := os.Lstat(want); err != nil {
 		t.Fatalf("not in the test's trash: %v", err)
 	}
 }

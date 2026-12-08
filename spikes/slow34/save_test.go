@@ -1,3 +1,7 @@
+//go:build windows
+
+// The spike measures CPU time with GetProcessTimes: Windows only.
+
 package main
 
 import (

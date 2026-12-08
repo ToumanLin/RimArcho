@@ -17,6 +17,9 @@ func SelfUpdateSupported() bool { return runtime.GOOS == "windows" }
 
 // SelfUpdateInstructions describes the update method for the effective installation.
 func (a *App) SelfUpdateInstructions() string {
+	if runtime.GOOS == "darwin" {
+		return "download it from the release page"
+	}
 	if dir, err := a.SelfProgramDir(); err == nil {
 		b, _ := os.ReadFile(filepath.Join(dir, InstallKindFile))
 		switch strings.TrimSpace(string(b)) {

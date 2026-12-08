@@ -1,6 +1,7 @@
 package app
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -20,7 +21,7 @@ func TestRule12W3FLastLoadTextSingularPlural(t *testing.T) {
 			t.Errorf("got %q, want %q", got, tc.want)
 		}
 	}
-	if got := (&SaveLoad{Errors: 1, Kinds: 1, Log: `C:\x\Player.log`}).text(); !strings.Contains(got, "; Player.log") {
+	if got := (&SaveLoad{Errors: 1, Kinds: 1, Log: filepath.Join("x", "Player.log")}).text(); !strings.Contains(got, "; Player.log") {
 		t.Errorf("log not named by its file: %q", got)
 	}
 }

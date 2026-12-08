@@ -26,8 +26,7 @@ func Trash(path string) error {
 	}
 	name := filepath.Base(abs)
 	if runtime.GOOS == "darwin" {
-		dst := uniqueIn(filepath.Join(home, ".Trash"), name)
-		return os.Rename(abs, dst)
+		return trashMac(abs, home)
 	}
 	data := os.Getenv("XDG_DATA_HOME")
 	if !filepath.IsAbs(data) {
@@ -101,6 +100,39 @@ func Trash(path string) error {
 		}
 		return nil
 	}
+}
+
+// trashMac moves abs into ~/.Trash, or into <volume>/.Trashes/<uid> when abs sits on
+// another volume (Finder's layout): a rename never crosses volumes. A missing ~/.Trash
+// (a fresh or temporary home) is created as Finder creates it, private to the user.
+func trashMac(abs, home string) error {
+	name := filepath.Base(abs)
+	parent, err := filepath.EvalSymlinks(filepath.Dir(abs))
+	if err != nil {
+		return err
+	}
+	abs = filepath.Join(parent, name)
+	if r, err := filepath.EvalSymlinks(home); err == nil {
+		home = r // compare like parent: /var is /private/var
+	}
+	root := filepath.Join(home, ".Trash")
+	if !SameVolume(parent, home) {
+		mount, err := trashMount(parent)
+		if err != nil {
+			return err
+		}
+		root = filepath.Join(mount, ".Trashes", strconv.Itoa(os.Geteuid()))
+	}
+	if Within(abs, root) {
+		return fmt.Errorf("%s is already inside the trash", abs)
+	}
+	if err := os.MkdirAll(root, 0o700); err != nil {
+		return fmt.Errorf("cannot move %s to the trash: %w", abs, err)
+	}
+	if err := os.Rename(abs, uniqueIn(root, name)); err != nil {
+		return fmt.Errorf("cannot move %s to the trash: %w", abs, err)
+	}
+	return nil
 }
 
 // MountRoot is the top folder of the file system holding path (its mount point).

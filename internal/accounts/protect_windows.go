@@ -51,3 +51,6 @@ func privateDir(dir string) error {
 	}
 	return windows.SetNamedSecurityInfo(dir, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION|windows.PROTECTED_DACL_SECURITY_INFORMATION, nil, nil, dacl, nil)
 }
+
+// systemLink: Windows has no system links in a profile path; every link is refused.
+func systemLink(os.FileInfo) bool { return false }

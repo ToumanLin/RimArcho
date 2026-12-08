@@ -171,13 +171,15 @@ func Estimate(g Game, mods []Mod) Report {
 	if g == Game17 {
 		raw = m.PNGRaw16.PixelsMip
 	}
-	png += float64(raw) * (c.RawBytesPerPixel - c.CompressedBytesPerPixel)
-	vLow := png + unknown*c.UnknownPixelsLow
-	vHigh := png + unknown*c.UnknownPixelsHigh
+	// float64(x*y) rounds each product: without it arm64 fuses x*y+z into one
+	// instruction and an estimate differs from amd64 by a byte at a ceiling.
+	png += float64(float64(raw) * (c.RawBytesPerPixel - c.CompressedBytesPerPixel))
+	vLow := png + float64(unknown*c.UnknownPixelsLow)
+	vHigh := png + float64(unknown*c.UnknownPixelsHigh)
 	dLow, dHigh := float64(m.DDS.Bytes), float64(m.DDS.Bytes)
 	// 1.6 keeps small originals resident beside their static atlas copy.
 	if g == Game16 {
-		vHigh += float64(m.PNGSmall512Pixels) * c.AtlasBytesPerPixel
+		vHigh += float64(float64(m.PNGSmall512Pixels) * c.AtlasBytesPerPixel)
 	}
 	rateLow, rateHigh := c.TextureRAM16Low, c.TextureRAM16High
 	if g == Game16 {
@@ -185,14 +187,14 @@ func Estimate(g Game, mods []Mod) Report {
 		rateLow = textureRAM16Rate(vLow+dLow, c.TextureRAM16Low, c.TextureRAM16TailLow)
 		rateHigh = textureRAM16Rate(vHigh+dHigh, c.TextureRAM16High, c.TextureRAM16TailHigh)
 	}
-	tRAMLow, tRAMHigh := vLow*rateLow, vHigh*rateHigh
-	dRAMLow, dRAMHigh := dLow*rateLow, dHigh*rateHigh
+	tRAMLow, tRAMHigh := float64(vLow*rateLow), float64(vHigh*rateHigh)
+	dRAMLow, dRAMHigh := float64(dLow*rateLow), float64(dHigh*rateHigh)
 	if g == Game16 {
 		// The calibrated curve includes the driver's copy (committed GPU memory in the
 		// VM). Report it as VRAM; RAM keeps the engine and Mono share.
 		gpu := c.TextureGPU16
-		tRAMLow, tRAMHigh = math.Max(0, tRAMLow-vLow*gpu), math.Max(0, tRAMHigh-vHigh*gpu)
-		dRAMLow, dRAMHigh = math.Max(0, dRAMLow-dLow*gpu), math.Max(0, dRAMHigh-dHigh*gpu)
+		tRAMLow, tRAMHigh = math.Max(0, tRAMLow-float64(vLow*gpu)), math.Max(0, tRAMHigh-float64(vHigh*gpu))
+		dRAMLow, dRAMHigh = math.Max(0, dRAMLow-float64(dLow*gpu)), math.Max(0, dRAMHigh-float64(dHigh*gpu))
 		vLow, vHigh, dLow, dHigh = vLow*gpu, vHigh*gpu, dLow*gpu, dHigh*gpu
 	}
 	if g == Game17 {
@@ -214,8 +216,8 @@ func Estimate(g Game, mods []Mod) Report {
 	sHigh := float64(residentBytes) * c.Sound17ResidentHigh
 	if g == Game16 {
 		buffer := float64(streamed) * float64(c.Sound16StreamBuffer)
-		sLow = float64(smallPCM)*c.Sound16DecodedLow + buffer
-		sHigh = float64(smallPCM)*c.Sound16DecodedHigh + buffer
+		sLow = float64(float64(smallPCM)*c.Sound16DecodedLow) + buffer
+		sHigh = float64(float64(smallPCM)*c.Sound16DecodedHigh) + buffer
 	}
 	r := Report{Parts: []Part{
 		part("textures", textures, tRAMLow, tRAMHigh, vLow, vHigh),
@@ -243,7 +245,7 @@ func textureRAM16Rate(payload, initial, tail float64) float64 {
 	if payload <= knee {
 		return initial
 	}
-	return (knee*initial + (payload-knee)*tail) / payload
+	return (float64(knee*initial) + float64((payload-knee)*tail)) / payload
 }
 
 func part(key string, files Files, rLow, rHigh, vLow, vHigh float64) Part {

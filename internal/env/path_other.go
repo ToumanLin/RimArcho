@@ -5,14 +5,22 @@ package env
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
+	"strings"
 	"syscall"
 
 	"github.com/ToumanLin/RimArcho/internal/vdf"
 )
 
-// PathKey normalises a path for comparison.
-func PathKey(p string) string { return filepath.Clean(p) }
+// PathKey normalises a path for comparison. macOS volumes (APFS, HFS+) ignore case by
+// default, as Windows does; Linux file systems do not.
+func PathKey(p string) string {
+	if runtime.GOOS == "darwin" {
+		return strings.ToLower(filepath.Clean(p))
+	}
+	return filepath.Clean(p)
+}
 
 func registrySteamPath() string { return "" }
 
@@ -21,7 +29,7 @@ func steamActiveUser() (uint32, string) {
 	if err != nil {
 		return 0, ""
 	}
-	b, err := os.ReadFile(filepath.Join(home, ".steam", "registry.vdf"))
+	b, err := os.ReadFile(steamRegistryFile(home))
 	if err != nil {
 		return 0, ""
 	}
@@ -42,4 +50,13 @@ func steamActiveUser() (uint32, string) {
 		return 0, ""
 	}
 	return uint32(id), steam.Str("AutoLoginUser")
+}
+
+// steamRegistryFile is the Steam client's registry.vdf: ~/.steam on Linux, the Steam
+// folder in Application Support on macOS.
+func steamRegistryFile(home string) string {
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(home, "Library", "Application Support", "Steam", "registry.vdf")
+	}
+	return filepath.Join(home, ".steam", "registry.vdf")
 }

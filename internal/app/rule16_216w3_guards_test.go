@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -95,6 +96,9 @@ func TestRule16216CreditObligationsOutliveTaskHistory(t *testing.T) {
 // 16 §2.16.1 A02: LoversLab session validation takes at most 10 s, and the check warns when less
 // than 24 hours of the login remain.
 func TestRule162161SessionValidationBoundAndWarning(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("LoversLab sessions are saved with Windows DPAPI (02 §1)")
+	}
 	e := testkit.New(t)
 	clock := time.Now()
 	e.App.Now = func() time.Time { return clock } // the cookie jar works on the wall clock
