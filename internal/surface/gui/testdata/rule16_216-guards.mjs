@@ -85,9 +85,8 @@ test("16 §2.16 O: the failed copies as the library's search text", async () => 
   assert.deepEqual(s.searches, ["id:#aaa id:#bbb id:#ccc"]);
 });
 
-// 16 §2.16: on an item, o focuses that copy in the library, r retries only this item if its
-// failure can be retried, ctrl+c copies its name; ← goes back to the tasks. (ctrl+o is not
-// checked here: itemsKey tests "o" first, so ctrl+o also searches the library; row 16§2.16#62b.)
+// 16 §2.16: on an item, o focuses that copy in the library, ctrl+o opens its folder, r retries
+// only this item if its failure can be retried, ctrl+c copies its name; ← goes back to the tasks.
 test("16 §2.16 item keys act on the item", () => {
   const items = [{ name: "RocketMan", ref: "a1", state: "fail" }, { name: "Gone", ref: "b2", state: "fail", permanent: true }];
   const did = [];
@@ -95,12 +94,12 @@ test("16 §2.16 item keys act on the item", () => {
   const s = { X: { icur: 0 }, itemRows: () => items, current: () => task, els: { iscroll: { clientHeight: 300 }, ibody: { querySelector: () => null } },
     table: { key: () => false }, toLibrary: (n) => did.push(["library", n]), run: (a, rows, ref) => did.push([a, rows[0].id, ref]),
     copy: (n) => did.push(["copy", n]), focusList: () => did.push(["list"]), drawItems() {}, ui: { renderWhere() {} } };
-  const { itemsKey } = sourceFunctions("tasks.js", ["itemsKey"], s);
+  const { itemsKey } = sourceFunctions("tasks.js", ["itemsKey", "itemKeyAction"], s);
   const press = (key, more = {}) => itemsKey({ key, ...more }, () => {}, false);
-  press("o"); press("c", { ctrlKey: true }); press("r");
+  press("o"); press("o", { ctrlKey: true }); press("c", { ctrlKey: true }); press("r");
   s.X.icur = 1; press("r");
   press("ArrowLeft");
-  assert.deepEqual(did, [["library", "RocketMan"], ["copy", "RocketMan"], ["retry", "t1", "a1"], ["list"]]);
+  assert.deepEqual(did, [["library", "RocketMan"], ["folder", "t1", "a1"], ["copy", "RocketMan"], ["retry", "t1", "a1"], ["list"]]);
 });
 
 // 16 §2.16 (keys): 1-3 focus the areas; arrows, Home and End move; enter and → enter the items;
