@@ -98,5 +98,6 @@
   "game version: a copy of RimWorld downloaded on your computer": "게임 버전: 이 컴퓨터에 다운로드한 RimWorld 사본",
   "not added yet": "아직 추가 안 함",
   "Game Configs using this game: %s": "이 게임을 쓰는 게임 구성: %s",
-  "no game executable in %s": "%s에 게임 실행 파일이 없어요"
+  "no game executable in %s": "%s에 게임 실행 파일이 없어요",
+  "%s has no program in Contents/MacOS": "%s의 Contents/MacOS에 게임 실행 파일이 없어요"
 }

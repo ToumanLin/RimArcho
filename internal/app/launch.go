@@ -308,12 +308,22 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		p.Args = append(p.Args, extra...)
 	default:
 		p.Method = "direct"
-		names := []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldLinux", "RimWorldMac.app"}
+		names := []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldLinux"}
 		if goos == "linux" {
-			names = []string{"RimWorldLinux", "RimWorldWin64.exe", "RimWorld.exe", "RimWorldMac.app"}
+			names = []string{"RimWorldLinux", "RimWorldWin64.exe", "RimWorld.exe"}
+		}
+		if goos == "darwin" {
+			names = nil
+			// A bundle is a folder: its program is Contents/MacOS/<CFBundleExecutable>,
+			// started as `open` would, with the arguments.
+			if b := env.MacBundle(e.GameRoot, e.GameVersion); b != "" {
+				if p.Exe = env.BundleExecutable(b); p.Exe == "" {
+					return nil, fmt.Errorf("%w: %s has no program in Contents/MacOS", ErrLaunchBlocked, b)
+				}
+			}
 		}
 		for _, name := range names {
-			if _, err := os.Stat(filepath.Join(e.GameRoot, name)); err == nil {
+			if st, err := os.Stat(filepath.Join(e.GameRoot, name)); err == nil && !st.IsDir() {
 				p.Exe = filepath.Join(e.GameRoot, name)
 				break
 			}
@@ -323,7 +333,12 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		}
 		p.Args = extra
 		p.Workshop = !steamOn
-		if appid := filepath.Join(e.GameRoot, AppIDFile); !fileExists(appid) {
+		// Steamworks reads steam_appid.txt from the working folder. 1.7's Mac bundle ships
+		// one beside its program (real Mac, 2026-12-08): the program starts there and
+		// nothing is written.
+		if dir := filepath.Dir(p.Exe); goos == "darwin" && fileExists(filepath.Join(dir, AppIDFile)) {
+			p.Dir = dir
+		} else if appid := filepath.Join(e.GameRoot, AppIDFile); !fileExists(appid) {
 			p.AppID = appid
 		}
 	}
@@ -360,10 +375,14 @@ func protonDataArgs(args []string) []string {
 // system, the one `steam -applaunch 294100` starts (09 §2 "Steam's launch entry"). Since
 // 1.7 (2026-12-03) Steam's app info for 294100 names RimWorld.exe for 64-bit Windows; the
 // 1.6-and-earlier branches have their own entry (RimWorldWin64.exe) that only the library's
-// Play button picks. Other systems: "" (not checked; 1.7's Linux and macOS files unverified).
+// Play button picks. macOS (app info read on the real Mac, 2026-12-08): the default entry is
+// RimWorld.app, "RimWorld (1.6 and earlier)" RimWorldMac.app. Linux: "" (not checked).
 func steamDefaultExe(goos string) string {
-	if goos == "windows" {
+	switch goos {
+	case "windows":
 		return "RimWorld.exe"
+	case "darwin":
+		return "RimWorld.app"
 	}
 	return ""
 }

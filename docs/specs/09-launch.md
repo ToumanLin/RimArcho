@@ -17,7 +17,7 @@ How RimArcho hands a plan to the game. The behaviour below has no test (each lin
 
 ## 4. Running-game detection
 
-- Other systems: detection is not implemented; games count as stopped.
+- macOS (real Mac, 2026-12-08): the game is the process running a program in the game folder (`RimWorld.app/Contents/MacOS/RimWorld`), Steam is `steam_osx` (its `ipcserver` helper outlives the client and does not count); with the screen locked, 1.7 pauses at the main menu unless Run in background is on. Other systems: detection is not implemented; games count as stopped.
 - On exit the log follower is closed, so the run gets the full analysis (06 §6).
 
 ## 5. Hidden Mods

@@ -109,10 +109,13 @@ func ReadGameVersion(gameRoot string) string {
 }
 
 // ManagedDir is the folder holding the game's own managed assemblies: the first of
-// <game_root>/RimWorldWin64_Data/Managed, RimWorldLinux_Data/Managed and the game folder itself (1.7) that contains
-// Assembly-CSharp.dll, or "" when neither does (05 §5.3, §5.4).
+// <game_root>/RimWorldWin64_Data/Managed, RimWorldLinux_Data/Managed,
+// RimWorldMac.app/Contents/Resources/Data/Managed (1.6 on macOS), the game folder itself
+// (1.7) and RimWorld.app/Contents/MacOS (1.7 on macOS) that contains Assembly-CSharp.dll,
+// or "" when none does (05 §5.3, §5.4).
 func ManagedDir(gameRoot string) string {
-	for _, d := range []string{filepath.Join(gameRoot, "RimWorldWin64_Data", "Managed"), filepath.Join(gameRoot, "RimWorldLinux_Data", "Managed"), gameRoot} {
+	for _, d := range []string{filepath.Join(gameRoot, "RimWorldWin64_Data", "Managed"), filepath.Join(gameRoot, "RimWorldLinux_Data", "Managed"),
+		filepath.Join(gameRoot, "RimWorldMac.app", "Contents", "Resources", "Data", "Managed"), gameRoot, filepath.Join(gameRoot, "RimWorld.app", "Contents", "MacOS")} {
 		if _, err := os.Stat(filepath.Join(d, "Assembly-CSharp.dll")); err == nil {
 			return d
 		}
@@ -120,7 +123,7 @@ func ManagedDir(gameRoot string) string {
 	return ""
 }
 
-var executables = []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldWin.exe", "RimWorldLinux", "RimWorldMac.app"}
+var executables = []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldWin.exe", "RimWorldLinux", "RimWorldMac.app", "RimWorld.app"}
 
 // LooksLikeGameRoot reports whether dir contains a RimWorld executable or Data/Core.
 func LooksLikeGameRoot(dir string) bool {

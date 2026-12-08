@@ -40,10 +40,15 @@ func darwinProcs() ([]darwinProc, error) {
 		if p.Proc.P_pid <= 0 {
 			continue
 		}
+		// the name ends at the first NUL: the kernel leaves older bytes after it
+		comm := p.Proc.P_comm[:]
+		if i := bytes.IndexByte(comm, 0); i >= 0 {
+			comm = comm[:i]
+		}
 		out = append(out, darwinProc{
 			pid:     int(p.Proc.P_pid),
 			uid:     p.Eproc.Ucred.Uid,
-			comm:    string(bytes.TrimRight(p.Proc.P_comm[:], "\x00")),
+			comm:    string(comm),
 			started: time.Unix(p.Proc.P_starttime.Sec, int64(p.Proc.P_starttime.Usec)*1000),
 			zombie:  p.Proc.P_stat == darwinZombie,
 		})

@@ -112,7 +112,8 @@ func (a *App) sourceAtIDs(e *env.Environment, reg *loadout.Registry, t time.Time
 // also retain legacy shared-log attribution for launches without an explicit logfile.
 func (a *App) logSource(st *LoadoutState, path string, mod time.Time) *RunSource {
 	root := st.Ix.Env.UserDataRoot
-	plansOnly := root != "" && path != "" && (!samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) || samePath(filepath.Dir(path), filepath.Join(root, "Logs")))
+	plansOnly := root != "" && path != "" && (!samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) || samePath(filepath.Dir(path), filepath.Join(root, "Logs")) ||
+		isWaylith(st.Ix.Env) && samePath(filepath.Dir(path), a.waylithLogDir(st.Ix.Env)))
 	ids := a.sharedEnvs(st.Ix.Env)
 	if es, err := a.Store.Envs(); err == nil {
 		for _, e := range es {

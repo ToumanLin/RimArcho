@@ -1,8 +1,8 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 package app
 
-// gameProcesses is not implemented outside Windows yet: the game counts as not running.
+// gameProcesses is not implemented outside Windows, Linux and macOS: the game counts as not running.
 func gameProcesses() []*GameRun { return nil }
 
 // gameSeen: not known, there is no detection here.

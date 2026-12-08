@@ -490,9 +490,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 			path := filepath.Join(st.Ix.Env.UserDataRoot, "Player.log")
 			same := env.PathKey(a.DefaultUserData(st.Ix.Env.GameRoot)) == env.PathKey(st.Ix.Env.UserDataRoot)
 			if same {
-				if mm := env.MajorMinor(st.Ix.Env.GameVersion); mm != "" && !env.VersionLess(mm, "1.7") {
-					path = filepath.Join(st.Ix.Env.UserDataRoot, "Logs", "Player.log")
-				}
+				path = a.DefaultLogPath(st.Ix.Env)
 			}
 			// Never launched from RimArcho and no log at all: it has no last run, not a
 			// missing log (16 §5). A Game Config with saves of its own runs only from

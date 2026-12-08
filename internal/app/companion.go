@@ -9,15 +9,24 @@ import (
 	"strings"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
 // Companion logs (06 §7): which one belongs to a Player.log, and what its entries add to
 // a cluster's attribution.
 
-// logDataRoot is the save data root a Player.log belongs to: 1.7 writes it under Logs/.
+// logDataRoot is the save data root a Player.log belongs to: 1.7 writes it under Logs/;
+// on macOS 1.7 logs outside every data folder (env.GameLogDir), and the header's
+// -savedatafolder names it, else the default folder.
 func logDataRoot(logPath string) string {
 	dir := filepath.Dir(logPath)
+	if mac := env.GameLogDir(env.DetectOptions{}, true); mac != "" && samePath(dir, mac) {
+		if d, ok := waylithHeaderData(logHeader(logPath)); ok && d != "" {
+			return d
+		}
+		return env.DefaultUserDataFor(env.DetectOptions{})
+	}
 	if strings.EqualFold(filepath.Base(dir), "Logs") {
 		return filepath.Dir(dir)
 	}

@@ -1,4 +1,4 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 // Package procmem reports the current process's memory use.
 package procmem

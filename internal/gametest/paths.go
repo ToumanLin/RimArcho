@@ -79,9 +79,16 @@ func preparePaths(o *Options) error {
 }
 
 func executable(o Options) (string, bool) {
-	_, dllErr := os.Stat(filepath.Join(o.GameRoot, "Waylith.dll"))
+	_, dllErr := os.Stat(filepath.Join(env.ProgramDir(o.GameRoot), "Waylith.dll"))
 	mm := env.MajorMinor(o.GameVersion)
 	waylith := dllErr == nil || mm != "" && !env.VersionLess(mm, "1.7")
+	if runtime.GOOS == "darwin" {
+		if b := env.MacBundle(o.GameRoot, o.GameVersion); b != "" {
+			if exe := env.BundleExecutable(b); exe != "" {
+				return exe, waylith
+			}
+		}
+	}
 	if runtime.GOOS == "linux" {
 		path := filepath.Join(o.GameRoot, "RimWorldLinux")
 		if st, err := os.Stat(path); err == nil && !st.IsDir() {

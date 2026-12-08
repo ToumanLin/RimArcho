@@ -98,5 +98,6 @@
   "game version: a copy of RimWorld downloaded on your computer": "ゲームバージョン：このPCにダウンロードしたRimWorld",
   "not added yet": "未追加",
   "Game Configs using this game: %s": "このゲームバージョンを使うゲーム構成：%s",
-  "no game executable in %s": "%sにゲームの実行ファイルがありません"
+  "no game executable in %s": "%sにゲームの実行ファイルがありません",
+  "%s has no program in Contents/MacOS": "%sのContents/MacOSにゲームの実行ファイルがありません"
 }
