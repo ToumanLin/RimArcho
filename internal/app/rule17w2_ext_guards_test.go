@@ -27,7 +27,7 @@ import (
 // selected after RimArcho installs its own copy.
 func TestRule17InstallKeepsChosenTool(t *testing.T) {
 	if textures.ToddsZipURL == "" {
-		t.Skip("automatic installation is Windows-only")
+		t.Skip("no todds download on this platform")
 	}
 	e := testkit.New(t)
 	e.App.TextureEncoder = &texEnc{}
@@ -87,7 +87,7 @@ func TestRule17SteamCMDUpdateRunsItsOwnUpdater(t *testing.T) {
 // release URL with other bytes is refused and nothing is installed.
 func TestRule17ToddsInstallOnlyPinnedRelease(t *testing.T) {
 	if textures.ToddsZipURL == "" {
-		t.Skip("automatic installation is Windows-only")
+		t.Skip("no todds download on this platform")
 	}
 	e := testkit.New(t)
 	e.App.TextureEncoder = &texEnc{}

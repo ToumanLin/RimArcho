@@ -29,7 +29,7 @@ func SelfUpdateHome(a *app.App) *SelfUpdateLine {
 	if r == nil {
 		return nil
 	}
-	if !app.SelfUpdateSupported() {
+	if !a.SelfUpdateInstallable() {
 		return &SelfUpdateLine{Title: "RimArcho", Text: SelfCheckResult(a), Version: r.Version}
 	}
 	return &SelfUpdateLine{Title: "RimArcho", Text: Tf("%s can be updated", r.Version), Version: r.Version}
@@ -61,7 +61,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 	}
 	it.ValueNote = Tf("new version available: %s", r.Version)
 	it.Details = &SettingDetails{Summary: T("release notes"), Text: strings.TrimSpace(r.Notes), Link: r.Page}
-	if !app.SelfUpdateSupported() {
+	if !a.SelfUpdateInstallable() {
 		it.ValueNote += "  " + T(a.SelfUpdateInstructions())
 		it.Actions = []SettingAction{check}
 		return it
@@ -159,7 +159,7 @@ func SelfUpdatePhase(s app.SelfUpdateStep) string {
 // SelfCheckResult is the check task's result line.
 func SelfCheckResult(a *app.App) string {
 	if r := a.SelfUpdatePending(); r != nil {
-		if !app.SelfUpdateSupported() {
+		if !a.SelfUpdateInstallable() {
 			return Tf("RimArcho %s available", r.Version) + "; " + r.Page + "; " + T(a.SelfUpdateInstructions())
 		}
 		return Tf("RimArcho %s can be updated", r.Version)

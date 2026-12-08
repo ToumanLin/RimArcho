@@ -209,7 +209,7 @@ func TestDepUnknownAndMissingRefusals(t *testing.T) {
 
 func TestInstallDepToddsAndRemove(t *testing.T) {
 	if textures.ToddsZipURL == "" {
-		t.Skip("automatic installation is Windows-only")
+		t.Skip("no todds download on this platform")
 	}
 	t.Parallel()
 	e := testkit.New(t)

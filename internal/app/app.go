@@ -231,8 +231,11 @@ type App struct {
 	TextureEncoder textures.Encoder
 	ToddsZip       string
 	ToddsNoPath    bool
-	depFinder      *deps.Finder
-	depFake        bool
+	// ToddsSystem replaces textures.ToddsRunsHere: whether the pinned todds release runs on
+	// this system (tests; testkit says yes).
+	ToddsSystem func() bool
+	depFinder   *deps.Finder
+	depFake     bool
 	// SteamCollectionAPI reads Workshop collections (07 §7.5); "" is the public endpoint.
 	SteamCollectionAPI string
 	// Uninstall (uninstall.go): UninstallExe is the program to remove ("" this one; a

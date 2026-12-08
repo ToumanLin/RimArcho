@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -44,10 +45,10 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			info.State = "check unavailable offline"
 		}
 		r := c.App.SelfUpdatePending()
-		if a.Bool("check") || r == nil || !app.SelfUpdateSupported() {
+		if a.Bool("check") || r == nil || !c.App.SelfUpdateInstallable() {
 			d, root := render.New("RimArcho " + cur)
 			updateFacts(c, root, info, r)
-			if r != nil && app.SelfUpdateSupported() {
+			if r != nil && c.App.SelfUpdateInstallable() {
 				d.AddNext("archo update")
 			}
 			return d, nil
@@ -136,7 +137,7 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 		root.KV("check", info.State)
 	}
 	root.KV("checked", c.App.FormatTime(info.Checked))
-	if !app.SelfUpdateSupported() {
+	if !c.App.SelfUpdateInstallable() {
 		root.KV("update", "available")
 		root.KV("page", r.Page)
 		root.KV("how", c.App.SelfUpdateInstructions())
@@ -152,7 +153,11 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 	}
 	root.KV("update", "available")
 	root.KV("download", fmt.Sprintf("%s, %s", r.Zip.Name, updateSize(r)))
-	root.KV("integrity", "GitHub SHA-256 when available; ZIP CRC32 and program startup check")
+	integrity := "GitHub SHA-256 when available; ZIP CRC32 and program startup check"
+	if runtime.GOOS == "linux" {
+		integrity = "GitHub SHA-256 (required) and program startup check"
+	}
+	root.KV("integrity", integrity)
 	if program, err := c.App.SelfProgramDir(); err == nil {
 		root.KV("replaces", strings.Join(selfupdate.Files, ", ")+" in "+program)
 		root.KV("keeps", "the data folder "+c.App.Home)

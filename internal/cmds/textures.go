@@ -299,7 +299,7 @@ func texCleanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 
 func texToolCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if a.Bool("install") {
-		if textures.ToddsZipURL == "" {
+		if !c.App.ToddsDownloadable() {
 			return nil, app.ErrNoTodds
 		}
 		o := c.App.OfferTodds()
@@ -318,7 +318,7 @@ func texToolCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	t := c.App.TextureTool()
 	d, root := render.New("the DDS encoder")
 	texToolLine(root, t)
-	if t.Err != "" && textures.ToddsZipURL != "" {
+	if t.Err != "" && c.App.ToddsDownloadable() {
 		o := c.App.OfferTodds()
 		root.KV("download", fmt.Sprintf("todds %s, %s, from %s into %s", o.Version, mb(o.Bytes), o.URL, o.Dir))
 		d.AddNext("archo textures tool --install")

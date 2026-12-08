@@ -133,7 +133,7 @@ func TexturePageInfo(a *app.App, scope string, scale int, tool *app.TextureTool,
 		if t != nil && t.Path != "" {
 			p.Tool = t.Err
 		}
-		if textures.ToddsZipURL == "" {
+		if !a.ToddsDownloadable() {
 			p.Tool = T(textures.ToddsMissing)
 			if t != nil && t.Path != "" {
 				p.Tool = t.Err + "\n" + p.Tool

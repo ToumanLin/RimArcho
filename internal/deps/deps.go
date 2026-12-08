@@ -45,7 +45,17 @@ type Finder struct {
 	// directories page (empty when it never moved). A configured steamcmd.path in this
 	// folder is still RimArcho's own copy; any other configured path stays external.
 	MovedSteamCMD string
-	probes        probeCache
+	// ToddsInstallable says whether RimArcho can download a todds that runs here; nil
+	// asks textures (a pinned release, textures.ToddsRunsHere).
+	ToddsInstallable func() bool
+	probes           probeCache
+}
+
+func (f *Finder) toddsInstallable() bool {
+	if f.ToddsInstallable != nil {
+		return f.ToddsInstallable()
+	}
+	return textures.ToddsZipURL != "" && textures.ToddsRunsHere()
 }
 
 type probeCache struct {
@@ -115,7 +125,7 @@ func (f *Finder) Status(name string) Info {
 	moved := false // SteamCMD: the configured path is in the folder RimArcho moved its own copy to
 	switch name {
 	case Todds:
-		i.ConfigKey, i.Dir, i.Installable = "textures.todds", filepath.Join(f.LocalDir, Todds), textures.ToddsZipURL != ""
+		i.ConfigKey, i.Dir, i.Installable = "textures.todds", filepath.Join(f.LocalDir, Todds), f.toddsInstallable()
 		if !selectPath(textures.FindTodds(setting(i.ConfigKey)), "config") &&
 			!selectPath(textures.FindTodds(i.Dir), "own") {
 			selectPath(path("todds"), "path")

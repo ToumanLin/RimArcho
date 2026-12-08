@@ -1,9 +1,13 @@
 package app_test
 
 import (
+	"archive/zip"
+	"bytes"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -14,8 +18,11 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-func TestLinuxToddsNeverDownloads(t *testing.T) {
+// 10 §2, 17 §2.2: where the system's libstdc++ is too old for the pinned todds release,
+// Linux offers no download and says how to provide todds instead.
+func TestLinuxToddsOldSystemNeverDownloads(t *testing.T) {
 	e := testkit.New(t)
+	e.App.ToddsSystem = func() bool { return false }
 	requests := 0
 	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { requests++ }))
 	defer srv.Close()
@@ -56,5 +63,55 @@ func TestLinuxToddsNeverDownloads(t *testing.T) {
 	output := e.MustRun("textures", "tool")
 	if strings.Contains(output, "--install") || strings.Contains(output, "download:") || !strings.Contains(output, "PATH") {
 		t.Fatal(output)
+	}
+}
+
+// 10 §2, 17 §2.2: where the pinned release runs, Linux downloads it like Windows: the
+// program keeps its executable bit, must report 0.4.1, and a copy that does not start
+// is removed and explained.
+func TestLinuxToddsDownloads(t *testing.T) {
+	for _, tc := range []struct {
+		name, script, want string
+	}{
+		{"runs", "#!/bin/sh\necho 'todds 0.4.1'\n", ""},
+		{"too old a system", "#!/bin/sh\necho \"version GLIBCXX_3.4.32 not found\" >&2\nexit 1\n", "does not start on this system"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := testkit.New(t)
+			var zb bytes.Buffer
+			zw := zip.NewWriter(&zb)
+			w, _ := zw.CreateHeader(&zip.FileHeader{Name: "todds", Method: zip.Deflate})
+			w.Write([]byte(tc.script))
+			zw.Close()
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.Write(zb.Bytes()) }))
+			defer srv.Close()
+			e.App.ToddsZip = srv.URL
+			if offer := e.App.OfferTodds(); offer.URL == "" || offer.Bytes != textures.ToddsZipSize {
+				t.Fatalf("no download offered: %+v", offer)
+			}
+			if tool := e.App.TextureTool(); tool.Err != textures.ToddsNotInstalled {
+				t.Fatal(tool.Err)
+			}
+			exe, err := e.App.InstallDep(deps.Todds, nil)
+			if tc.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "textures.todds") {
+					t.Fatal(err)
+				}
+				if _, statErr := os.Stat(filepath.Join(e.App.ToddsDir(), "todds")); !os.IsNotExist(statErr) {
+					t.Fatal("a todds that does not start was kept")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			info, err := os.Stat(exe)
+			if err != nil || info.Mode()&0o111 == 0 {
+				t.Fatal("not executable", err)
+			}
+			if tool := e.App.TextureTool(); tool.Err != "" || tool.Version != textures.ToddsVersion {
+				t.Fatalf("%+v", tool)
+			}
+		})
 	}
 }

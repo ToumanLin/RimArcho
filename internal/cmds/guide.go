@@ -128,7 +128,7 @@ func textureToolInstallGuide() string {
 }
 
 func textureToolExamplePath() string {
-	if textures.ToddsZipURL == "" {
+	if textures.ToddsExecutable == "todds" {
 		return "/usr/local/bin/todds"
 	}
 	return `C:\Users\me\AppData\Local\RimArcho\todds\todds.exe`

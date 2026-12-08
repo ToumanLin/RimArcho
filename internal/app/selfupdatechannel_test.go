@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -62,7 +63,7 @@ type selfTransport func(*http.Request) (*http.Response, error)
 func (f selfTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestSelfUpdateChannels(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows update channels")
 	}
 	t.Setenv("RIMARCHO_UPDATE_MONITOR_ITEM", "8100")
@@ -132,7 +133,7 @@ func TestSelfUpdateChannels(t *testing.T) {
 }
 
 func TestSelfUpdateChannelRoutingAndOffline(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows update channels")
 	}
 	t.Setenv("RIMARCHO_UPDATE_MONITOR_ITEM", "")
@@ -181,7 +182,7 @@ func TestSelfUpdateChannelRoutingAndOffline(t *testing.T) {
 }
 
 func TestSelfUpdateNotificationAcrossChannels(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows update channels")
 	}
 	t.Setenv("RIMARCHO_UPDATE_MONITOR_ITEM", "")
@@ -211,7 +212,7 @@ func TestSelfUpdateNotificationAcrossChannels(t *testing.T) {
 }
 
 func TestSelfUpdateMirrorInstall(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows replacement")
 	}
 	t.Setenv("RIMARCHO_UPDATE_MONITOR_ITEM", "")
@@ -310,7 +311,7 @@ func TestSelfUpdateMirrorInstall(t *testing.T) {
 }
 
 func TestSelfUpdateManualInstall(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows replacement")
 	}
 	for _, mode := range []string{"renamed", "browser suffix", "own sidecar", "canonical sidecar", "GitHub sum", "CRC only", "wrong sidecar", "wrong version", "downgrade", "CLI", "Workshop"} {
@@ -396,7 +397,7 @@ func TestSelfUpdateManualInstall(t *testing.T) {
 }
 
 func TestSelfUpdateManualClearedByNewerCheckAndLegacyMeta(t *testing.T) {
-	if !app.SelfUpdateSupported() {
+	if runtime.GOOS != "windows" {
 		t.Skip("Windows update channels")
 	}
 	t.Setenv("RIMARCHO_UPDATE_MONITOR_ITEM", "")

@@ -32,6 +32,7 @@
   "update RimArcho through your RPM package manager": "RPMパッケージマネージャーでRimArchoを更新してください",
   "update RimArcho through your AUR package manager": "AURパッケージマネージャーでRimArchoを更新してください",
   "download the new Linux tarball from the release page and extract it": "リリースページからLinux版のtar.gzをダウンロードして展開してください",
+  "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "このユーザーはRimArchoのフォルダーに書き込めません。リリースページからLinux版のtar.gzをダウンロードして展開してください",
   "RimArcho %s is the newest version known; check for updates first": "RimArcho %sは確認済みの最新版です。先に更新を確認してください",
   "RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?": "ゲームのバージョンをダウンロードするValveのSteamCMDが見つかりません。Valve（%s）から%sにダウンロードしますか？",
   "RimArcho has had too many reports today; send it tomorrow or open GitHub": "本日の報告数が上限に達しました。明日再送するかGitHubを開いてください",

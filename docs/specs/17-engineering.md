@@ -50,6 +50,7 @@
 - The Monitor item (3844969469) was created unlisted; until it is public the anonymous API answers result 9 and that source fails on its own.
 - A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
+- Linux installs `archo-<v>-linux-amd64.tar.gz` (checksum `<tarball>.sha256`) from GitHub only (no Lanzou, no Workshop); the GUI restarts `rimarcho`. A package install (`archo-install-kind`) or a program folder the user cannot write shows instructions instead.
 - Startup cleanup waits at most 10 s for the updated-from process.
 - The retired program item 3835688284 is never published to again, nor read as the Monitor stamp source (the update check fails it before any request).
 - The Archo Monitor item carries only the built Monitor; its description says where to download RimArcho and ends with the version stamp.

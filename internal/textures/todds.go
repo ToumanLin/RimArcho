@@ -25,6 +25,9 @@ const (
 	ToddsHome    = "https://github.com/todds-encoder/todds"
 )
 
+// ToddsNotInstalled says todds is missing where RimArcho can download it (ToddsRunsHere).
+const ToddsNotInstalled = "todds (the DDS encoder) is not installed; archo textures tool --install downloads it"
+
 // Encoder writes the DDS of each PNG next to it.
 type Encoder interface {
 	Encode(ctx context.Context, files []string, scale int, mips bool) error

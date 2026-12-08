@@ -35,7 +35,7 @@ func selfNotice(a *app.App, before, after app.AutomaticStatus) string {
 	if after.Pending <= 0 || after.Latest == "" || before.Pending > 0 && before.Latest == after.Latest {
 		return ""
 	}
-	if !app.SelfUpdateSupported() {
+	if !a.SelfUpdateInstallable() {
 		return SelfCheckResult(a)
 	}
 	return Tf("RimArcho %s can be updated; see Settings", after.Latest)

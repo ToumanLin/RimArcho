@@ -56,7 +56,7 @@ type Client struct {
 	API          string
 	UserAgent    string
 	GOOS, GOARCH string
-	// Asset names a release's zip; nil means RimArcho's own (ZipName). The checksum is <zip>.sha256.
+	// Asset names a release's archive; nil means RimArcho's own (ArchiveName). The checksum is <archive>.sha256.
 	Asset func(version, goos, goarch string) string
 }
 
@@ -173,7 +173,7 @@ func (c *Client) release(selected githubRelease) *Release {
 		Name: selected.Name, Notes: selected.Body, Page: selected.Page,
 		Published: selected.Published, Prerelease: selected.Prerelease,
 	}
-	zipName := ZipName
+	zipName := ArchiveName
 	if c.Asset != nil {
 		zipName = c.Asset
 	}
@@ -190,9 +190,18 @@ func (c *Client) release(selected githubRelease) *Release {
 	return r
 }
 
-// ZipName returns the release archive name for a platform.
+// ZipName returns the release zip name for a platform.
 func ZipName(version, goos, goarch string) string {
 	return "archo-" + version + "-" + goos + "-" + goarch + ".zip"
+}
+
+// ArchiveName is the release asset a platform installs: the Linux tarball (release.ps1
+// packs it with the programs' executable bits), the zip elsewhere (17 §5.1).
+func ArchiveName(version, goos, goarch string) string {
+	if goos == "linux" {
+		return "archo-" + version + "-" + goos + "-" + goarch + ".tar.gz"
+	}
+	return ZipName(version, goos, goarch)
 }
 
 func (c *Client) metadataClient() *http.Client {

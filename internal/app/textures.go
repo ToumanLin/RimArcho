@@ -29,8 +29,34 @@ import (
 // BC7 or DXT5 of a PNG). The PNGs stay; RimArcho records every file it writes and only ever
 // deletes those. Packs convert their own copies instead (pack.go) and drop the PNGs.
 
-// ErrNoTodds: the encoder is not on this computer.
+// ErrNoTodds: the encoder is not on this computer, and RimArcho cannot download one that
+// runs here. Where it can, the error says so (errNoTodds) and still matches ErrNoTodds.
 var ErrNoTodds = errors.New(textures.ToddsMissing)
+
+type toddsNotInstalled struct{}
+
+func (toddsNotInstalled) Error() string        { return textures.ToddsNotInstalled }
+func (toddsNotInstalled) Is(target error) bool { return target == ErrNoTodds }
+
+func (a *App) errNoTodds() error {
+	if a.ToddsDownloadable() {
+		return toddsNotInstalled{}
+	}
+	return ErrNoTodds
+}
+
+// ToddsDownloadable reports whether RimArcho offers to download todds here: the
+// platform has a pinned release and this system runs it (on Linux, a new enough
+// libstdc++; textures.ToddsRunsHere).
+func (a *App) ToddsDownloadable() bool {
+	if textures.ToddsZipURL == "" {
+		return false
+	}
+	if a.ToddsSystem != nil {
+		return a.ToddsSystem()
+	}
+	return textures.ToddsRunsHere()
+}
 
 // ToddsDir is where RimArcho keeps the todds it downloads: <LocalDir>/todds.
 func (a *App) ToddsDir() string { return filepath.Join(a.LocalDir(), "todds") }
@@ -55,7 +81,7 @@ func (a *App) TextureTool() *TextureTool {
 	i := a.Deps().Status(deps.Todds)
 	t := &TextureTool{Path: i.Path, Version: i.Version, Err: i.Err}
 	if t.Path == "" {
-		t.Err = ErrNoTodds.Error()
+		t.Err = a.errNoTodds().Error()
 		return t
 	}
 	return t
@@ -68,7 +94,7 @@ func (a *App) encoder(log io.Writer) (textures.Encoder, error) {
 	t := a.TextureTool()
 	if t.Err != "" {
 		if t.Path == "" {
-			return nil, ErrNoTodds
+			return nil, a.errNoTodds()
 		}
 		return nil, errors.New(t.Err)
 	}
@@ -94,11 +120,10 @@ func (a *App) toddsURL() string {
 // OfferTodds says where todds comes from and how big it is, so the player can be asked
 // first (02 §1: RimArcho only goes online when the player asks).
 func (a *App) OfferTodds() *ToddsOffer {
-	url := a.toddsURL()
-	if textures.ToddsZipURL == "" {
-		url = ""
+	if !a.ToddsDownloadable() {
+		return &ToddsOffer{Dir: a.ToddsDir(), Version: textures.ToddsVersion, Home: textures.ToddsHome}
 	}
-	return &ToddsOffer{URL: url, Dir: a.ToddsDir(), Bytes: textures.ToddsZipSize, Version: textures.ToddsVersion, Home: textures.ToddsHome}
+	return &ToddsOffer{URL: a.toddsURL(), Dir: a.ToddsDir(), Bytes: textures.ToddsZipSize, Version: textures.ToddsVersion, Home: textures.ToddsHome}
 }
 
 // InstallTodds downloads the todds release zip (its size must be the release's), unpacks
@@ -110,7 +135,7 @@ func (a *App) InstallTodds() (string, error) {
 
 // InstallToddsProgress reports the download to the task record (16 §2.16).
 func (a *App) InstallToddsProgress(progress func(done, total int64)) (string, error) {
-	if textures.ToddsZipURL == "" {
+	if !a.ToddsDownloadable() {
 		return "", ErrNoTodds
 	}
 	unlock := accounts.Lock(a.ToddsDir())
@@ -178,7 +203,9 @@ func (a *App) InstallToddsProgress(progress func(done, total int64)) (string, er
 	if a.TextureEncoder == nil {
 		td := &textures.Todds{Path: exe, Prepare: hideWindow}
 		if v, err := td.Version(); err != nil {
-			return "", err
+			// A copy that does not start here is not left as RimArcho's own (10 §2).
+			os.Remove(exe)
+			return "", fmt.Errorf("the downloaded todds does not start on this system (%w). %s", err, textures.ToddsMissing)
 		} else if v != textures.ToddsVersion {
 			return "", fmt.Errorf("the download is todds %s, not %s", v, textures.ToddsVersion)
 		}
