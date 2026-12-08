@@ -42,7 +42,7 @@ var catalogCodes = map[string][]string{
 	"mod.known-error":          {"info"},
 	"mod.pinned":               {"info", "warning"},
 	"mod.replaced":             {"warning"},
-	"mod.unloadable":           {"error", "info"},
+	"mod.unloadable":           {"error", "warning", "info"},
 	"mods.copy-in-the-way":     {"warning"},
 	"mods.link-check-failed":   {"error"},
 	"mods.link-dangling":       {"error"},

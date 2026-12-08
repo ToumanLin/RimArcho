@@ -152,6 +152,24 @@ func NewRegistry(cands []Candidate) *Registry {
 // Loadable reports whether the game registers this instance.
 func (r *Registry) Loadable(id string) bool { _, ok := r.token[id]; return ok }
 
+// Winner is the instance the game registers under id's packageId when id itself is
+// rejected as a duplicate ("" when id is registered or unknown).
+func (r *Registry) Winner(id string) string {
+	c := r.byID[id]
+	if c == nil || r.Loadable(id) {
+		return ""
+	}
+	for _, tok := range []string{c.PackageID, c.PackageID + "_steam"} {
+		if w := r.byToken[tok]; w != nil && w.ID != id && w.Kind == c.Kind {
+			return w.ID
+		}
+	}
+	if w := r.byToken[c.PackageID]; w != nil && w.ID != id {
+		return w.ID
+	}
+	return ""
+}
+
 // Known reports whether id is a candidate at all (possibly rejected as a duplicate).
 func (r *Registry) Known(id string) bool { _, ok := r.byID[id]; return ok }
 

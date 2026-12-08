@@ -257,6 +257,7 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if set.partial {
 		sharedLinkObservations(obs, known, srcs, set.present, sstats)
 	}
+	a.confirmResidue(obs)
 	collect = scan.Options{} // release the caches before reconciliation
 	lineages, err := a.Store.LineageIDs(e.GameID)
 	if err != nil {

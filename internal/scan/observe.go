@@ -67,6 +67,9 @@ type Observation struct {
 	// ResidueUnknown: the workshop manifest exists but could not be read, so Residue is
 	// only a guess and the stored value is kept.
 	ResidueUnknown bool
+	// ResidueUnconfirmed: Residue rests on the manifest alone; the Steam client could not
+	// be asked (GitHub #59), so it is reported as a warning, not an error.
+	ResidueUnconfirmed bool
 }
 
 // SourceStats counts what a scan saw under one source.

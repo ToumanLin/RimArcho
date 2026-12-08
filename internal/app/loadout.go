@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
@@ -714,19 +715,57 @@ func insert(l loadout.List, i int, e loadout.Entry) loadout.List {
 
 // whyNotLoadable explains why an instance cannot go into a Loadout ("" if it can).
 func whyNotLoadable(st *LoadoutState, m *store.Mod) string {
-	switch {
-	case m.Status != identity.Live:
+	cause, winner := UnloadableCause(st, m)
+	switch cause {
+	case CauseGone:
 		return "it is a tombstone (no longer on disk)"
-	case m.Unloadable != "":
+	case CauseAboutRenamed:
 		return "unloadable: " + m.Unloadable + " (About.xml was renamed; the game cannot load it)"
-	case m.Residue:
+	case CauseUnsubscribed:
 		return "residue: the workshop folder is no longer subscribed, the game ignores it"
-	case !st.Reg.Known(m.ID) && !st.Deployable(m):
+	case CauseNotInSubscriptions:
+		return "residue (unconfirmed): Steam's workshop manifest does not list it as subscribed, and the Steam client was not running to ask"
+	case CauseNotRead:
 		return fmt.Sprintf("the game does not load mods from src:%s; link or copy it into Mods/", m.SourceLabel)
-	case !st.regWith(m.ID).Loadable(m.ID):
-		return "pkg.duplicate-installed: another copy with packageId " + m.PackageID + " in the same place wins (the game ignores this one)"
+	case CauseDuplicate:
+		why := "pkg.duplicate-installed: another copy with packageId " + m.PackageID + " in the same place wins (the game ignores this one)"
+		if winner != "" {
+			why += "; it loads " + finding.Inst(winner)
+		}
+		return why
 	}
 	return ""
+}
+
+// Why the game cannot load a Mod (UnloadableCause, mod.unloadable): each item names its own
+// cause (GitHub #59).
+const (
+	CauseGone               = "gone"           // the folder is no longer on disk
+	CauseAboutRenamed       = "about-renamed"  // About.xml renamed (hidden, or a backup version)
+	CauseUnsubscribed       = "unsubscribed"   // Steam says it is no longer subscribed
+	CauseNotInSubscriptions = "not-subscribed" // only the manifest says so; Steam was not running to ask
+	CauseNotRead            = "not-read"       // a folder the game does not read, not linked into Mods/
+	CauseDuplicate          = "duplicate"      // another copy with the same packageId wins
+)
+
+// UnloadableCause is why the game cannot load m ("" when it can), and for a duplicate the
+// copy the game loads instead ("" when it is not known).
+func UnloadableCause(st *LoadoutState, m *store.Mod) (cause, winner string) {
+	switch {
+	case m.Status != identity.Live:
+		return CauseGone, ""
+	case m.Unloadable != "":
+		return CauseAboutRenamed, ""
+	case m.Residue && m.ResidueUnconfirmed:
+		return CauseNotInSubscriptions, ""
+	case m.Residue:
+		return CauseUnsubscribed, ""
+	case !st.Reg.Known(m.ID) && !st.Deployable(m):
+		return CauseNotRead, ""
+	case !st.regWith(m.ID).Loadable(m.ID):
+		return CauseDuplicate, st.regWith(m.ID).Winner(m.ID)
+	}
+	return "", ""
 }
 
 // Enable adds instances to the workspace (07 §2.1).

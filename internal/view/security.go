@@ -49,9 +49,16 @@ func securityTitle(code, name string) string {
 func (b *itemBuilder) securityItem(c problemCtx) {
 	st, p, x := b.st, c.p, c.x
 	title := securityTitle(p.Code, b.nm(x))
+	if p.Code == "security."+modsec.RuleCopy && c.y != "" { // name the original (audit, GitHub #59)
+		title = Tf("%s is a changed copy of %s", b.nm(x), b.nm(c.y))
+	}
 	why := T("RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.")
 	if p.Code == "security."+modsec.RuleKnownBad {
 		why = T("others have confirmed it is harmful; disable it and remove it")
+		// the list's own reason for this entry (audit, GitHub #59)
+		if _, r, ok := strings.Cut(p.Claim, " is on the known-bad list: "); ok && strings.TrimSpace(r) != "" {
+			why = Tf("others have confirmed it is harmful (%s); disable it and remove it", strings.TrimSpace(r))
+		}
 	}
 	// one line on the page; what RimArcho is and is not sits behind (i) (16 §5)
 	short := T("read from its files before the game runs it")
