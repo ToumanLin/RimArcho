@@ -68,6 +68,9 @@ func TestSameViewModels(t *testing.T) {
 		{"PreviewAndInspect", previewAndInspect},
 		{"SteamWorkshop", steamWorkshop}, // last: replaces api.open
 	} {
+		// A needs refresh an earlier subtest started holds the home's launch lock; on a slow
+		// runner (CI's race job) it outlasts the 5 s a list call waits, which reads as busy.
+		settle(api)
 		t.Run(c.name, func(t *testing.T) { c.run(t, e, api) })
 	}
 }

@@ -157,8 +157,9 @@ func TestPlansInWindow(t *testing.T) {
 	if err != nil || !strings.HasPrefix(d.Text, "new list Pasted: 2 mods") {
 		t.Fatalf("import as plan %+v %v", d, err)
 	}
-	if names(api.Board().Cols[view.Active]) != "Beta,Core" {
-		t.Fatalf("imported list %s", names(api.Board().Cols[view.Active]))
+	settle(api) // the import's needs refresh holds the launch lock; a busy board has no columns
+	if b := api.Board(); names(b.Cols[view.Active]) != "Beta,Core" {
+		t.Fatalf("imported list %s (error %q)", names(b.Cols[view.Active]), b.Error)
 	}
 	if _, err := api.RenamePlan(def.ID, "pasted"); err == nil {
 		t.Fatal("renamed onto a taken name")
