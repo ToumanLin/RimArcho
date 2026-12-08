@@ -48,7 +48,7 @@ SUSPECT_PER_DAY = "200"   # reports a day from everyone
 # Aggregate-only network diagnostics; the dedicated D1 schema is applied (README).
 NETWORK_FALLBACK = "on"
 # Apply transport-research-schema.sql to the diagnostic store before enabling.
-TRANSPORT_RESEARCH = "off"
+TRANSPORT_RESEARCH = "on"
 
 # daily counters and the contacts senders leave (README step 3)
 [[kv_namespaces]]

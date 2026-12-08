@@ -6,6 +6,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -67,19 +68,22 @@ func TestRule168GUIHandOver(t *testing.T) {
 // writes its progress to stderr (CLI, TUI before it takes the terminal) and how it ended.
 func TestRule168UpgradeProgressOnStderr(t *testing.T) {
 	view.SetLang("en")
-	var quick strings.Builder
-	u := &upgradeReport{dbPath: filepath.Join(t.TempDir(), "archo.db"), stderr: &quick}
-	u.progress(store.UpgradeProgress{From: 1, To: 2, Done: 1, Total: 2})
-	for i := 0; i < 15; i++ { // past the first redraw tick (100 ms), well under 300 ms
-		time.Sleep(10 * time.Millisecond)
-	}
-	u.finish(true)
-	if quick.Len() != 0 {
-		t.Fatalf("a quick upgrade printed %q", quick.String())
-	}
+	dir := t.TempDir()
+	// The quick case runs on synctest's clock: a loaded runner (CI's race job) once took
+	// 0.4 s of real time for 150 ms of sleeps.
+	synctest.Test(t, func(t *testing.T) {
+		var quick strings.Builder
+		u := &upgradeReport{dbPath: filepath.Join(dir, "archo.db"), stderr: &quick}
+		u.progress(store.UpgradeProgress{From: 1, To: 2, Done: 1, Total: 2})
+		time.Sleep(150 * time.Millisecond) // past the first redraw tick (100 ms), under 300 ms
+		u.finish(true)
+		if quick.Len() != 0 {
+			t.Fatalf("a quick upgrade printed %q", quick.String())
+		}
+	})
 
 	var slow strings.Builder
-	u = &upgradeReport{dbPath: filepath.Join(t.TempDir(), "archo.db"), stderr: &slow}
+	u := &upgradeReport{dbPath: filepath.Join(t.TempDir(), "archo.db"), stderr: &slow}
 	u.progress(store.UpgradeProgress{From: 1, To: 2, Done: 1, Total: 2})
 	u.mu.Lock()
 	u.started = time.Now().Add(-upgradeShowAfter - time.Millisecond)
