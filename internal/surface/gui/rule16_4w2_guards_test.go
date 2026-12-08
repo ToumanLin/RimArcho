@@ -29,7 +29,7 @@ func rule164W2Node(t *testing.T, suites ...string) {
 	if err != nil {
 		t.Skip("node is needed for the frontend behavior tests")
 	}
-	args := append([]string{"--experimental-vm-modules", "--test", "--test-isolation=none"}, suites...)
+	args := append([]string{"--experimental-vm-modules", "--test", "--experimental-test-isolation=none"}, suites...)
 	if out, err := hide.Cmd(exec.Command(node, args...)).CombinedOutput(); err != nil {
 		t.Fatalf("%v: %v\n%s", suites, err, out)
 	}

@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -35,10 +36,10 @@ func TestRule162161FAFrontendGuards(t *testing.T) {
 func TestRule162161FAPageReadersCloseAfterFiveMinutes(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var u idleUse
-		closed := 0
+		var closed atomic.Int32 // the timer's goroutine writes it
 		expire := func() {
 			if u.due() {
-				closed++
+				closed.Add(1)
 				u.stop()
 			}
 		}
@@ -47,12 +48,12 @@ func TestRule162161FAPageReadersCloseAfterFiveMinutes(t *testing.T) {
 		u.touch(expire)
 		time.Sleep(5*time.Minute - time.Second)
 		synctest.Wait()
-		if closed != 0 {
+		if closed.Load() != 0 {
 			t.Fatal("closed before 5 unused minutes")
 		}
 		time.Sleep(time.Second)
 		synctest.Wait()
-		if closed != 1 {
+		if closed.Load() != 1 {
 			t.Fatal("not closed after 5 unused minutes")
 		}
 	})
