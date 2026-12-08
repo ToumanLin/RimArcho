@@ -218,6 +218,10 @@ func FindManagerImports(gameMods []string) []ManagerImport {
 		loc.RimPy = append(loc.RimPy, filepath.Join(filepath.Dir(roaming), "LocalLow", "RimPy Mod Manager"))
 	}
 	home, _ := os.UserHomeDir()
+	if runtime.GOOS == "darwin" && home != "" {
+		// RimSort's data folder is platformdirs' user data folder on macOS
+		loc.RimSort = append(loc.RimSort, filepath.Join(home, "Library", "Application Support", "RimSort"))
+	}
 	if runtime.GOOS == "linux" {
 		// RimSort's data folder is platformdirs' user data folder: $XDG_DATA_HOME/RimSort
 		if x := os.Getenv("XDG_DATA_HOME"); filepath.IsAbs(x) {
@@ -234,6 +238,9 @@ func FindManagerImports(gameMods []string) []ManagerImport {
 	roots := []string{os.Getenv("ProgramFiles"), os.Getenv("ProgramFiles(x86)"), filepath.Join(local, "Programs"), local, filepath.Join(home, "Downloads"), filepath.Join(home, "Desktop"), filepath.Join(home, "Games")}
 	if runtime.GOOS == "linux" && home != "" {
 		roots = append(roots, filepath.Join(home, "Applications"), filepath.Join(home, ".local", "opt"), filepath.Join(home, "opt"), "/opt")
+	}
+	if runtime.GOOS == "darwin" && home != "" {
+		roots = append(roots, "/Applications", filepath.Join(home, "Applications"), filepath.Join(home, "Documents"))
 	}
 	if exe, err := os.Executable(); err == nil {
 		roots = append(roots, filepath.Dir(filepath.Dir(exe)))
@@ -294,4 +301,26 @@ func (a *App) GameModsDirs() []string {
 func managerExe(name string) bool {
 	n := strings.ToLower(name)
 	return strings.HasPrefix(n, "rimcrow") || strings.HasPrefix(n, "rimmodmanager") || strings.HasPrefix(n, "rimsort")
+}
+
+// managerNamed is the folder a manager runs from when one of a process's or launcher's
+// paths names it: the executable's folder (RimSort.bin, an AppImage), or the folder named
+// for the manager a script runs from (python …/RimCrow/main.py). "" when none does.
+func managerNamed(p string) string {
+	p = filepath.Clean(p)
+	if !filepath.IsAbs(p) {
+		return ""
+	}
+	if managerExe(filepath.Base(p)) {
+		if st, err := os.Stat(p); err == nil && st.IsDir() {
+			return p
+		}
+		return filepath.Dir(p)
+	}
+	for d := filepath.Dir(p); d != filepath.Dir(d); d = filepath.Dir(d) {
+		if managerExe(filepath.Base(d)) {
+			return d
+		}
+	}
+	return ""
 }
