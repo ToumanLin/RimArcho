@@ -92,8 +92,8 @@ func TestUnity16TextureVRAMSplit(t *testing.T) {
 	}
 }
 
-// The 24 GB card's repeat launches stopped at 15,283 MB of VRAM (research 2026-10-24
-// §4.2); the watermark must reproduce that, and an 8 GiB card keeps far less.
+// The 24 GB card's repeat launches stopped at 15,283 MB of VRAM (1.7, RTX 4090,
+// 2026-10-24); the watermark must reproduce that, and an 8 GiB card keeps far less.
 func TestWatermark17MatchesMeasuredCap(t *testing.T) {
 	const mib = int64(1 << 20)
 	if w := Watermark17(24564 * mib); w < 15000*mib || w > 15600*mib {

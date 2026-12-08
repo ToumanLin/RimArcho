@@ -1,0 +1,101 @@
+id	verdict	mutation	failing_test	fix
+16§2.14#1	held	tui settingsText: the ': archo <command>' line not printed	tui.TestSettingsAboutFirst	
+16§2.14#3	held	view onOff switches lose ChoiceLabels	view.TestAutomaticSettingsOnlyControlsAndHumanIntervals	added view.TestAutomaticSettingsOnlyControlsAndHumanIntervals to guard
+16§2.14#4	held	app.PlanDirectoryMove: in-place check never matches	app.TestMoveToWhereItIs	
+16§2.14#5	held	app.DirectoryMoveTarget: an empty chosen folder is not the folder itself (!empty)	app.TestMoveIntoEmptyFolder	
+16§2.14#14	false	tui settingsTextPanel: Game Config groups inserted after the second group, not the first (whole tui package passes)	tui.TestRule16214W3fTUISettingsGroupOrder	new tui.TestRule16214W3fTUISettingsGroupOrder
+16§2.14#15	held	view.SelfUpdateSources lists unconfigured sources	view.TestSelfUpdateRowSourcesAndManual	
+16§2.14#17	held	view.SelfUpdateManual: no password copy	view.TestSelfUpdateRowSourcesAndManual	
+16§2.14#18	false	tui settingsText: author links printed without their URL (whole tui package passes)	tui.TestRule16214W3fTUIAuthorLinksInFull	new tui.TestRule16214W3fTUIAuthorLinksInFull
+16§2.14#20	held	view.changelogView carries every version's text	view.TestChangelogView;view.TestChangelogEmbedded	
+16§2.14#21	held	about.js renderMarkdown: no bullet lead (lead = null)	about.mjs: "a bullet shows its lead: the bold phrase, else the first sentence; more shows it whole"	
+16§2.14#24	held	view.AboutGroup: the master switch no longer sets updates.auto	view.TestAboutSettingsOrderAndUniqueControls	
+16§2.14#25	held	l10ndata.ResolveLang no longer cuts at _ or .	l10ndata.TestResolveLangKeepsTheLanguage	
+16§2.14#26	held	main.js relang: lists not relabelled	relang.mjs: "a switch refreshes what is kept before the page reads, and the open panel last"	
+16§2.14#28	held	uizoom.js: a cancelled ctrl+wheel still steps	uizoom.mjs: "a wheel the chart took, and a wheel without ctrl, are left alone"	
+16§2.14#32	held	view: the GPU next-time note shown when on	view.TestSettingsWording	
+16§2.14#33	held	cmds: ui.archo.motion default still	cmds.TestArchoMotionSetting	
+16§2.14#36	held	app.SelfUpdateCheck: updates.source github still asks Lanzou and the Workshop	app.TestSelfUpdateChannelRoutingAndOffline	
+16§2.14#37	held	view: community data update now loses its about 50 MB confirmation	gui.TestSettingsConfirmationsAndRefresh	
+16§2.14#38	false	view.AccountGroup: a signed-in SteamCMD still says log in (not log in again)	view.TestRule16214W3fSignedInAccountRow	new view.TestRule16214W3fSignedInAccountRow
+16§2.14#41	held	view.LoversLabLine: an unconfigured LoversLab gets a status line	view.TestCompactAccountRows;view.TestAutomaticDatesBelongToTheirSubjects	
+16§2.14#43	held	subscribe.LoversLab file list drops the size	subscribe.TestLoversLabSelectorFileMetadata	
+16§2.14#45	false	view.NetworkGroup: before any request the route says last: instead of now:	view.TestRule16214W3fRouteBeforeAnyRequest	new view.TestRule16214W3fRouteBeforeAnyRequest
+16§2.14#47	held	app.UsagePingChosen: network.fallback off counts	app.TestUsagePingSharesFallbackChoice	
+16§2.14#48	held	view.FactsShareItem: an unchosen switch loses not chosen	view.TestPrivacyGroup	
+16§2.14#51	held	view.PrivacyGroup: the replies switch left out	view.TestPrivacyGroup	
+16§2.14#52	held	view.UsageIDItem: delete my data loses its confirmation	view.TestPrivacyGroup	
+16§2.14#54	held	app.ManagedDirectories: the SteamCMD Mod downloads row missing before a download	view.TestDownloadFolderRowsBeforeFirstDownload	
+16§2.14#56	held	view: remove old tombstones loses its confirmation	gui.TestSettingsConfirmationsAndRefresh	
+16§2.14#57	held	view: remove offered while SteamCMD holds Mods	view.TestSteamCMDRemovalHiddenWhenItHoldsMods	
+16§2.14#60	held	view.MCPGroup: no path will move note for a dev build	view.TestSettingsCopiesTheMCPConfig	
+16§2.14#62	false	app.Ignored sorts oldest first (Before for After)	view.TestRule16214W3fIgnoredNewestFirst	new view.TestRule16214W3fIgnoredNewestFirst
+16§2.14#63	held	view.ignoredModsText: a Mod no longer installed loses (not installed)	view.TestIgnoredRulesSayWhatTheyStop	
+16§2.14#65	held	view.SettingsPage: uninstall group inserted before Ignored (rename of its argv also fails TestEverySettingCommandIsAllowed)	view.TestSettingsGroupsHaveSummaries	added view.TestSettingsGroupsHaveSummaries to guard
+16§2.14#67	held	l10ndata.ResolveLang ignores ARCHO_LANG	l10ndata.TestRule13LanguageOrderAndLoadOnce	added l10ndata.TestRule13LanguageOrderAndLoadOnce to guard
+16§2.14#69	false	view.DirectoryGroup: a missing folder's row loses directory unavailable… (view package tests for folders pass)	view.TestRule16214W3fFolderRowStatusAndMeter	new view.TestRule16214W3fFolderRowStatusAndMeter
+16§2.14#73	held	view.folderFolds: the player's saved fold choice ignored (the 10 GB limit is not exercised: it reads the real disk)	view.TestDirectoryFolds	
+16§2.14#74	held	view: the import row's action argv import-managers renamed (no longer opens the Import page)	view.TestEverySettingCommandIsAllowed	
+16§2.14#77	held	view: the first-run guide row's action argv guide-preview renamed (no longer opens the guide)	view.TestEverySettingCommandIsAllowed	
+16§2.14#78	held	appearance.js: an arrow key applies the option it moves to	accent.mjs: "appearance options navigate without saving, serialize clicks, and keep failed values unselected"	
+16§2.14#83	held	menubg.catalogDefs takes the first of several candidates	menubg.TestSplitCatalogAmbiguityAndUnsupportedDiagnostic	
+16§2.14#84b	held	gui menu choices: plain moved first	gui.TestMenuBackgroundSettingsAndSharedCache	
+16§2.14#85	held	gui background worker refreshes when the list is unchanged	gui.TestBackgroundEventsOnlyWhenListChanges	
+16§2.14#89	unchecked			
+16§2.14#91	unchecked			
+16§2.14#93	unchecked			
+16§2.14#94	unchecked			
+16§2.14#96	unchecked			
+16§2.14#98	unchecked			
+16§2.14#100	unchecked			
+16§2.14#101	unchecked			
+16§2.14#F4	unchecked			
+16§2.14#F5	unchecked			
+16§2.14#F6	unchecked			
+16§2.14#F8	unchecked			
+16§2.14#F9	unchecked			
+16§2.14#F10	unchecked			
+16§2.14#F13	unchecked			
+16§2.14#F14	unchecked			
+16§2.14#F15	unchecked			
+16§2.14#F16	unchecked			
+16§2.14#F18	unchecked			
+16§2.14#F19	unchecked			
+16§2.14#F20	unchecked			
+16§2.14#F22	unchecked			
+16§2.14#F23	unchecked			
+16§2.14#F24	unchecked			
+16§2.14#F25	unchecked			
+16§2.14#F26	unchecked			
+16§2.14#F32	unchecked			
+16§2.14#F34	unchecked			
+16§2.14#F35	unchecked			
+16§2.14#F39	unchecked			
+16§2.14#F40	unchecked			
+16§2.14#F41	unchecked			
+16§2.14#F42	unchecked			
+16§2.14#F43	unchecked			
+16§2.14#F44	unchecked			
+16§2.14#F45	unchecked			
+16§2.14#F47	unchecked			
+16§2.14#F48	unchecked			
+16§2.14#F49	unchecked			
+16§2.14#F50	unchecked			
+16§2.14#F51	unchecked			
+16§2.14#F53	unchecked			
+16§2.15#1	held	firstrun.js: declining relocation shows no warning line	firstrun.mjs: "declining relocation keeps one warning line and copies nothing"	
+16§2.15#3	unchecked			
+16§2.15#4	held	guide.js: a usable default managed folder is not taken (the folder step shows)	guide.mjs: "a first run takes the default managed folder without asking (16 §2.15)"	
+16§2.15#6	unchecked			
+16§2.15#9	unchecked			
+16§2.15#14	held	guide.js savesOf: a game sharing the folder defaults to shared	guide.mjs: "found: game cards, Mod folders and the second version's own saves by default"	
+16§2.15#15	held	guide.js: other managers' folders start unticked	guide.mjs: "found: game cards, Mod folders and the second version's own saves by default"	
+16§2.15#16	false	guide.js languageRow: a preview's language pick writes ui.lang	gui.TestRule16215W3fFrontendGuards	new rule16_215w3f-guards.mjs: "a preview's language pick only shows it"
+16§2.15#24	held	guide.js: no sign-out note asked before downloading as the Steam client's account	guide.mjs: "downloading as the Steam client's account asks first"	
+16§2.15#26	unchecked			
+16§2.15#31	unchecked			
+16§2.15#32	unchecked			
+16§2.15#35	held	guide.js preview: fallback draft not forced On (dropping the modFacts/research Off override alone passes: the fixture's saved choices are Off)	guide.mjs: "the preview shows the first run from finding the game and writes nothing"	
+16§2.15#36	held	guide.js endFirstRun: the first run never ends (S.firstRun kept)	guide.mjs: "endFirstRun ends the guide without leaving the page"	
+16§2.15#38	false	guide.js Add Game Config: New empty list left out of the list choices	gui.TestRule16215W3fFrontendGuards	new rule16_215w3f-guards.mjs: "Add Game Config offers the current config's lists and a new empty list"
+16§2.15#42	unchecked			

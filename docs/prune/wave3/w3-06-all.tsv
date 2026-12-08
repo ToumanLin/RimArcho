@@ -1,0 +1,113 @@
+id	verdict	mutation	failing_test	fix
+06§1#3	held	HugsLib header ends only at Log file contents: / Waylith banner (version banner dropped)	logs.TestParseHugsLibUpload	
+06§1#5	held	waylithHeaderBlock ignores Mono path[0]	app.TestWaylithHeaderBelowHugsLibPreface;app.TestUnityLogStrayCommandLine	
+06§1#8	held	Parameter name: no longer a continuation	logs.TestParsePastedStack	added test for the Subnode: next-line clause (survived)
+06§1#10	held	Unity-format frames never Caller; plain Unity stack caller without Ref/exception evidence	logs.TestParseUnityStacks;app.TestUnityStackFrames	
+06§1#14	held	IL offset not kept; .ctor split loses the leading dot	logs.TestFrameILOffset;app.TestNullTraceBaseConstructor	
+06§1#16	held	Tried to prefix no longer counts	logs.TestClassifyCorpusLines	added test for the problem-word list (dropping "invalid" survived)
+06§1#17	held	material (_MainTex) no longer detected before xml-load	logs.TestKnownNoise	
+06§1#20	held	known noise not interesting (hidden)	logs.TestKnownNoise;cmds.TestLogKnownNoiseAndCommon;app.TestTestRunKnownNoise	
+06§1#23	held	Cluster.Phase follows the last occurrence	logs.TestPlayerPhases;app.TestLogPhasesFullAndLive	
+06§1#24	held	game marks not recorded	logs.TestGameMarks;app.TestTestRunGameMarksNotFixed	added test: a game mark setting the phase survived
+06§1#27	held	template quote rule removed	logs.TestTemplate	added test: cluster key built from Template survived
+06§3#4	held	file/patch evidence gives likely, not certain	cmds.TestGoldenHarmonyLog;app.TestLogAnalysisWithMonitor	
+06§3#7	held	mentioned Mods become subjects	app.TestLogMentionedModIsNoSubjectAndTwoSourcesFix	
+06§3#8	held	findingKey keeps last two segments	app.TestFindingKeyAudioPaths;app.TestFindingKeyKeepsRelativePaths	
+06§3#9	held	IL dump lines not skipped	app.TestNearMessagesSkipILDump	added test: 5 messages before survived
+06§3#10	held	missing texture ranked with errors	app.TestLogListOrderAndTextureNote	
+06§3#12	held	fixes: line needs 3 sources	app.TestLogMentionedModIsNoSubjectAndTwoSourcesFix	
+06§3#13	false	saves: cap 3 -> 30; MissingSaves no longer skips pasted text (Path "")	-	TestRule06W3ASavesLineCapAndPastedText
+06§3#14	held	pattern tag not printed	cmds.TestClusterPatterns;cmds.TestGoldenHarmonyLog	
+06§3#15	false	pasted text labelled "text"	-	TestRule06W3ASavesLineCapAndPastedText
+06§8#2	held	fallback patterns returned as generic	patterns.TestMatchLog;cmds.TestClusterPatterns	
+06§8#3	held	card summary loses "this kind of error is usually:"	view.TestPatternCard	
+06§8#4	held	CommonShare 0.05 -> 0.5; attributed clusters labelled	patterns.TestCommonUnattributed;cmds.TestLogKnownNoiseAndCommon	
+06§9#B1	held	file/patch evidence gives likely, not certain	cmds.TestGoldenHarmonyLog	
+06§9#B12	held	fallback patterns attached; Mod-specific pattern from non-source Mods	cmds.TestClusterPatterns;cmds.TestGoldenHarmonyLog	
+06§9#B13	held	corpus evidence source Inferred instead of Community	app.TestKnownFindings	
+06§9#B15	held	noise label "material made in code" -> "material"	cmds.TestLogKnownNoiseAndCommon	
+06§2#1	false	own-log path of EnsureAttributionAnalysis (logowner.go) skips EnsureAnalysis	TestRule06W3BOwnLogAnalysesFirst	new test
+06§2#2	false	cmds/log.go analysis: line text changed; also notAnalysed() always empty	TestRule06W3BUnanalysedModsSaid	new test
+06§2#4	false	logs.go messageOwners: bracket-prefix branch disabled	TestRule06W3BPrefixAndAbsolutePathName	new test
+06§2#5	false	logs.go messageOwners: in-Instance absolute path (dirOwner) branch disabled	TestRule06W3BPrefixAndAbsolutePathName	new test
+06§2#7	false	wanter rule disabled (logs.go xrefMissing) and referrer cap 3->30 (logrefs.go) pass; providers-none text change fails TestLogRulesFromCorpus	TestRule06W3BXrefWanterAndReferrerCap	new test
+06§2#9	false	enabled provider -> source and missing-assembly providers-none text changed pass; disabled provider -> mentioned fails TestLogProvidersInSharedFolders	TestRule06W3BFileProvidersEnabledAndNone	new test
+06§2#10	held	logrefs.go textureProviders drops the ownArtNote detail	TestOwnArtMissing	-
+06§2#13	held	logs.go typeRules drops the did-you-mean detail	TestMissingTypeSourceAndNearest	-
+06§2#14	held	logs.go harmonyLine: Archo Monitor patch line patcher instead of listed	TestLoaderPatchersNotBlamedForMissingType	-
+06§2#16	held	loglistmod.go sort ranks non-tick modifiers first	TestListModifiers	cache-per-hash clause was unguarded: covered by new TestRule06W3BListModifierScanCachedPerHash
+06§2#18	false	instantiating-a-mod-of-type clause dropped in logs.go messageTypes and logcallers.go failingTypeRe (implemented twice)	TestRule06W3BMessageTypeSource	new test
+06§2#19	held	logtrace.go null passer yielded as mentioned instead of source	TestNullTraceBaseConstructor;TestNullTraceThroughParameter	-
+06§3#2	held	logs.go order: providerOff no longer ranks the dependency before patchers	TestLogSaveRefPrefersLeftOutProvider	-
+06§3#3	false	logconseq.go consequence clusters get certain instead of possible confidence	TestRule06W3BConsequencesArePossible	new test
+06§9#B2	held	logrefs.go referrerQuery returns nil for every cross-reference	TestLogRulesFromCorpus	-
+06§9#B5	n/a	-	-	-
+06§9#B16	held	logs.go ListRank puts missing textures first (2 -> -1)	TestLogListOrderAndTextureNote	-
+06§9#B17	held	logs.go toFinding keeps mentioned Mods among subjects	TestLogMentionedModIsNoSubjectAndTwoSourcesFix	-
+06§9#B18	held	cmds/log.go savesNote skips a single missing save (len <= 1)	TestLogSaveNotInSaves	-
+06§9#B19	false	loglistmod.go compScan never reads cache/ilscan; also cache keyed by path length+mtime instead of SHA-256	TestRule06W3BListModifierScanCachedPerHash	new test
+06§9#B20	held	logs.go harmonyLine never flags a dynamic patch	TestDynamicPatchNext	-
+06§9#B21	held	logtrace.go null passer yielded as mentioned instead of source	TestNullTraceBaseConstructor;TestNullTraceThroughParameter	-
+06§9#B22	false	loglordsites.go drops the unchecked-site next: lines (passes); call-site check text swap fails TestLordAddPawnSites	-	untestable
+06§9#B23	held	logs.go demoteLoaderPatchers keeps loader patchers as patcher	TestLoaderPatchersNotBlamedForMissingType	-
+06§4#1	held	siblings < 2 -> < 99 (a matching header proves a sibling)	app.TestLogInstallationHeaderDoesNotProveSibling	
+06§4#2	held	CheckLogOwner always nil; analyzeLog without its own CheckLogOwner (gap)	app.TestForeignLogExcludedBeforeAnalysis, app.TestLogOwnerEvidence; gap: app.TestRule06W3DAnalyzeLogRefusesForeign	new test for the AnalyzeLog gap
+06§4#3	held	sameGameRoot without the link comparison; waylithCommandRoot takes the first absolute path	app.TestWaylithLogOwnerFromCommandLine, app.TestWaylithCommandRoot	
+06§4#4	false	waylithLogOwner drops the header-folder filter (game == "" or same game)	none	none (time)
+06§4#5	unverified			
+06§4#6	held	waylithHeaderBlock ignores Mono path[0] (slice A, 06§1#5)	app.TestUnityLogStrayCommandLine	
+06§4#7	held	logOwner returns no refusal for owners on the header's data folder	app.TestForeignGameLogNamesItsDataFolderOwner	
+06§4#8	held	belongsTo ignores launch records among several owners	app.TestWaylithLogOwnerFromLaunchedDataFolder	
+06§4#11	held	logOwner ignores waylithLogOwner	app.TestOlderGameSkipsWaylithRunLog	
+06§4#13	held	CheckLogOwner always nil	app.TestForeignLogExcludedBeforeAnalysis, app.TestLogOwnerEvidence	
+06§4#14	held	a header naming an unregistered game is refused as foreign	app.TestUnknownGameLogAttributedHere, app.TestLogOwnerEvidence	
+06§4#15	false	LogPaths keeps the root first on 1.7 default folders; pre-1.7 accepts Waylith files	none	none (time)
+06§4#16	unverified			
+06§4#18	held	ProblemLog keeps the running game's Player.log as the last run	app.TestProblemLogSkipsTheRunningGamesLog	
+06§4#19	unverified			
+06§4#20	unverified			
+06§4#21	false	EnsureAttributionAnalysis starts the log version's analysis for an unknown-owner log	TestRule06W3DUnknownOwnerStartsNoOtherVersion	new test
+06§4#22	held	OtherGame never set; another plan not stale; a list edit not stale	app.TestStaleLog, app.TestLogBelongsToLaunch	
+06§4#23	held	a newer write never overrides the launch; the in-run mark ignored	app.TestLogAfterSaveBelongsToTheWrite, app.TestLogOfARunSavedDuringStaysTheLaunch, app.TestSavedInRunBySharedDataFolder	
+06§4#25	held	Stale() counts every unknown-source log as stale	app.TestLogWriteRecordAndUnknown	
+06§4#26	held	a stale run keeps escalating skip-prefix; a stale log is counted	app.TestStaleLog	
+06§5#1	held	cache key without the enabled list; without the analysis run	app.TestLogCache, app.TestLogReportRebuiltAfterReanalysis	
+06§5#2	held	a cache-only miss is not Pending	app.TestLogCache	
+06§5#5	false	refIndexKeep 8 -> 80	TestRule06W3DRefIndexKeepsEight	new test
+06§5#6	false	compScan never reads cache/ilscan; key by path length+mtime (slice B, 06§9#B19)	TestRule06W3BListModifierScanCachedPerHash	new test (slice B)
+06§5#7	false	growMax 4 -> 400; growKeep 2 min -> 2 h	TestRule06W3DGrowStateLimits	new test
+06§6#1	held	no reset on a smaller file; no skip to the tail (gaps: incomplete line fed, no 8 MiB cap)	app.TestLiveLogResetAndFlood, app.TestOversizedGameLog; gaps: app.TestRule06W3DLiveHoldsIncompleteLine, app.TestRule06W3DLiveReadsAtMost8MiBPerPoll	new tests for the two gaps
+06§6#2	held	parser state ends the open entry at every batch (Gap before readTo)	app.TestLiveLogMatchesFullAnalysis, app.TestLogPhasesFullAndLive	
+06§6#4	held	new live clusters are not attributed	app.TestLiveLogMatchesFullAnalysis	
+06§6#5	unverified			
+06§6#6	held	follow prints no cluster lines	app.TestLogFollowOnce	
+06§6#7	held	since lists only new clusters, not grown ones; companion prefix not read	app.TestLogSince, app.TestLogSinceMonitor	
+06§6#8	held	expired cursor does not point to Player-prev.log	app.TestLogSince	
+06§7#1	held	the marker's companion path is ignored	app.TestCompanionFor	
+06§7#2	held	no RMM name; no end-of-window bound; no start bound (gap: prev generation without marker)	app.TestCompanionFor, app.TestCompanionRunWindow, app.TestCompanionConservativeStart; gap: app.TestRule06W3DPrevPairsWithPrevWithoutMarker	new test for the gap
+06§7#3	held	uniqueCompanion never yields to the sibling's claim	app.TestCompanionUniqueSession	
+06§7#4	held	companion wait 5 s -> 5 h; Player.log never joins a companion-only cluster; no per-poll re-select (gap: late companion entry not re-attributed)	app.TestLiveLogMonitor, app.TestLiveLogMonitorFirst, app.TestFollowRunDiscoversMonitor; gap: app.TestRule06W3DLiveReattributesWithLateCompanion	new test for the gap
+06§7#5	unverified			
+06§7#6	unverified			
+06§9#B6	unverified			
+06§9#B7	held	OtherGame never set	app.TestStaleLog	
+06§9#B8	held	cache key without the enabled list; cache-only miss not Pending	app.TestLogCache	
+06§9#B9	held	another plan's launch not stale	app.TestLogBelongsToLaunch	
+06§9#B10	held	a list edit since the launch not stale	app.TestLogBelongsToLaunch, app.TestStaleLog	
+06§9#B11	held	a newer write never overrides the launch	app.TestLogAfterSaveBelongsToTheWrite	
+06§9#B14	held	CheckLogOwner always nil	app.TestForeignLogExcludedBeforeAnalysis, app.TestLogOwnerEvidence	
+06§9#L1	held	new live clusters are not attributed	app.TestLiveLogMatchesFullAnalysis	
+06§9#L2	held	Gap before every batch read	app.TestLiveLogMatchesFullAnalysis	
+06§9#L3	held	no reset on a smaller file	app.TestLiveLogResetAndFlood	
+06§9#L4	held	unbounded samples per cluster	app.TestLiveLogResetAndFlood	
+06§9#L5	unverified			
+06§9#L6	held	RMM_Realtime.log dropped from RimCrowLogs	app.TestCompanionFor	
+06§9#L7	held	since lists only new clusters; no Player-prev.log pointer	app.TestLogSince, app.TestLogSinceMonitor	
+06§9#L8	unverified			
+06§9#L9	held	no ArchoMonitor-prev.log candidates	app.TestCompanionFor	
+06§9#L10	held	companion wait 5 s -> 5 h	app.TestLiveLogMonitor	
+06§9#L12	held	the marker's companion path is ignored	app.TestCompanionFor	
+06§9#L13	unverified			
+06§9#L15	held	Player.log never joins a companion-only cluster	app.TestLiveLogMonitorFirst	
+06§9#L16	unverified			
+06§9#L17	unverified			

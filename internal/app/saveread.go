@@ -51,7 +51,7 @@ func summaryRow(f *savefile.Facts) store.SaveSummaryRow {
 // worldIdentity is the key of the world a save plays in: seed, persistent random value
 // and world name. A world generated again from the same seed gets another persistent
 // random value; the player faction's name is left out because the player renames it
-// during play (research note 2026-11-04 §3).
+// during play.
 func worldIdentity(f *savefile.Facts) string {
 	w := f.World
 	if w.Seed == "" && w.PersistentRandomValue == 0 {

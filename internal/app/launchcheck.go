@@ -9,8 +9,7 @@ import (
 )
 
 // LaunchCheck is one row of the pre-launch list (09 §2): a problem code whose mods were error
-// sources in the game's log much more often than chance in the log corpus (decisions-corpus
-// §3, G4/G8). The list never blocks a launch; it says what is likely to go wrong and what to do.
+// sources in the game's log much more often than chance in the log corpus (G4/G8, 05 §4.3). The list never blocks a launch; it says what is likely to go wrong and what to do.
 //
 // To add a code (for example a new missing-dependency finding), add a row here: the launch
 // output, the TUI and GUI previews (which show `launch --dry-run`) pick it up.
@@ -56,7 +55,7 @@ var LaunchChecks = []LaunchCheck{
 		Many: func(n, mods int) string {
 			return fmt.Sprintf("%d dependencies of %s are not installed", n, count(mods, "mod", "mods"))
 		}},
-	// G10 (decisions-corpus §2): learned from shared logs, warning level only. When the next
+	// G10 (internal/known): learned from shared logs, warning level only. When the next
 	// upload changed the mods involved, the error was gone in every case (8/8 and 48/48).
 	{Code: "dep.observed-missing", NoInfo: true,
 		Why: "the mod uses content from a mod that is not enabled, without declaring it: in shared logs it then errored in at least half of the cases",

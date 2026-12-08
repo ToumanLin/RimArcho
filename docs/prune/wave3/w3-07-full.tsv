@@ -1,0 +1,169 @@
+id	verdict	mutation	failing_test	fix
+07§1.1#1	held	internal/app/plan.go:162: "strings.EqualFold(p.Name, n)" -> "p.Name == n"	app.TestPlansSharedAcrossGames	
+07§1.1#2	held	internal/loadout/loadout.go:218: "l = append(l, Entry{Missing: strings.ToLower(strings.TrimSpace(t))})" -> "_ = t"	app.TestLoadoutImportHealAndEdits	
+07§1.1#3	held	internal/loadout/loadout.go:223: "Entry{Instance: x.Instance}" -> "Entry{Missing: strings.ToLower(strings.TrimSpace(t))}"	app.TestSaveSteamSuffixVersionAndBackup	
+07§1.1#5	held	internal/app/loadout.go:661: "st.WS, st.List = &ws, after" -> "st.WS, st.List = &ws, after; a.writeGame(st, false, false, false)"	app.TestSortRestoresCoreWithPreviewAndUndo;app.TestPlanIsolationAndSwitch	
+07§1.1#6	held	internal/store/plan.go:170: "WHERE id=?" -> "WHERE id=? OR 1"	app.TestPlansSharedAcrossGames	
+07§1.2#1	held	internal/store/loadout.go:0: "id,entries,op,staging FROM workspace_undo WHERE plan_id=?" -> "id,entries,op,staging FROM workspace_undo WHERE (plan_id=? OR 1)"	app.TestPlanIsolationAndSwitch	
+07§1.2#5	held	internal/store/loadout.go:188: "WHERE plan_id=?" -> "WHERE plan_id=? OR 1"	app.TestPlanIsolationAndSwitch	
+07§1.2#7	false	internal/store/plan.go:144: ", ResetKey(id))" -> ", StageKey(id))"	store.TestRule07FDeletePlanDropsItsResetRecord	new test store.TestRule07FDeletePlanDropsItsResetRecord
+07§1.2#8	held	internal/app/loadout.go:1535: "WriterPlan: st.Plan.ID" -> "WriterPlan: 0"	app.TestPlanIsolationAndSwitch;app.TestV8SharedUserData	
+07§1.2#9	held	internal/app/launch.go:156: "VersionN: vn}" -> "VersionN: 0*vn}"	app.TestLaunchRecordCarriesPlan	
+07§1.3#2	held	internal/app/plan.go:371: "a.OpenPlan, a.PlanName = 0, """ -> "a.OpenPlan, a.PlanName = 0, ""; a.SaveWith(false, false)"	app.TestPlanIsolationAndSwitch	
+07§1.3#6	held	internal/app/plan.go:455: "if err := a.Store.RenamePlan(p.ID, n); err != nil {" -> "if _, e2 := a.Store.DB.Exec("DELETE FROM loadout_version WHERE plan_id=?", p.ID); e2 != nil || a.Store.RenamePlan(p.ID, n) != nil {"	app.TestPlanIsolationAndSwitch	
+07§1.4#1	held	internal/app/loadout.go:529: "|| !bytes.Equal(h, mcs.Written)" -> "|| true"	app.TestV8SharedUserData	
+07§1.5#2	held	internal/app/monitor.go:647: "if !a.MonitorDefault() {" -> "if false {"	app.TestMonitorDefaultOff	
+07§1.5#3	held	internal/app/monitor.go:644: "if a.Store.Meta(monitorAddedKey(p.ID)) != "" {" -> "if false {"	app.TestMonitorInstallAndDefault	
+07§1.5#4	held	internal/app/loadout.go:951: "return insert(l.Clone(), at, loadout.Entry{Instance: ms[0].Mod.ID}), """ -> "return l, """	app.TestSortAddsMonitor	
+07§1.5#5	held	internal/app/monitor.go:671: "at = i + 1" -> "at = i"	app.TestMonitorInstallAndDefault	
+07§1.5#6	held	internal/app/monitor.go:648: appended "a.Store.SetMeta(monitorAddedKey(p.ID), "1")"	app.TestMonitorDefaultOff	
+07§1.5#7	false	internal/app/monitor.go:657: "MonitorAddOp" -> ""add""	app.TestRule07FMonitorAddIsOneNamedStep	new test app.TestRule07FMonitorAddIsOneNamedStep
+07§1.6#2	held	internal/app/planversions.go:97: "if len(p.Versions) > 0" -> "if false && len(p.Versions) > 0"	app.TestPlanVersionsChosen	
+07§1.6#5	held	internal/view/needitems.go:885: "|| slices.Contains(pv.Allowed, pv.Game) {" -> "|| slices.Contains(pv.Allowed, pv.Game) || true {"	view.TestGameNotAllowedNeed	
+07§1.6#7	held	internal/app/planversions.go:234: "i <= hn" -> "i < hn"	app.TestParseAndFormatVersions;app.TestPlanVersionsChosen	
+07§1.6#8	held	internal/app/planversions.go:108: "} else if mutes[v][packages[i]] {" -> "} else if mutes[v][packages[i]] && false {"	app.TestVersionMuteCountsAndAtomicValidation	
+07§1.7#1	held	internal/store/plan.go:163: "WHERE id=?" -> "WHERE id=? OR 1 ORDER BY current_plan DESC"	app.TestPlansSharedAcrossGames	
+07§1.7#3	held	internal/app/plan.go:69: "for _, p := range ps {" -> "for _, p := range ps { if p.CreatedGame != "" && !strings.HasPrefix(p.CreatedGame, st.GameMM()) { continue }"	app.TestPlansSharedAcrossGames	
+07§1.7#4	held	internal/app/loadout.go:146: "out[i] = loadout.Entry{Missing: f.PackageID}" -> "_ = f"	app.TestPlansSharedAcrossGames;app.TestCrossGameSortUndoPreservesBindings	
+07§1.7#5	false	internal/app/envlinks.go:116: "other = append(other, entry.Instance)" -> "_ = entry"	-	KEEP-SHORT: unguarded: test pending
+07§1.7#6	held	internal/app/refs.go:50: "o != nil {" -> "o != nil && false {"	app.TestOtherGamesModsUsableAnywhere	
+07§1.7#7	held	internal/app/loadout.go:1535: "WriterEnv: e.ID" -> "WriterEnv: """	app.TestV8SharedUserData	
+07§1.7#8	held	internal/store/planglobal.go:71: "l[i], dirty = entry{M: pkg}, true" -> "l[i], dirty = l[i], false"	app.TestPlansSharedAcrossGames	
+07§2.1#1	n/a	a no-op edit is refused twice (editOrigin skips EditWorkspace; Store.EditWorkspace pushes no step when entries and staging are unchanged); each one-line mutation (tried both) leaves behaviour unchanged	-	
+07§2.1#7	held	internal/store/loadout.go:70: "= 100" -> "= 101"	store.TestRule07UndoStackKeeps100Steps	
+07§2.1#9	held	internal/store/store.go:319: "dv, tc)" -> "0*dv, tc)"	app.TestTwoProcessesShareTheWorkspace	
+07§2.1#10	held	internal/app/loadout.go:1149: "step.Entries, a.Now" -> "st.readList(step.Entries).Encode(), a.Now"	app.TestUndoOutsideLoadRestoresTheStoredList;app.TestCrossGameSortUndoPreservesBindings	
+07§2.1#12	held	internal/store/creditremap.go:34: ""workspace", "workspace_undo", "loadout_version"" -> ""workspace", "loadout_version""	app.TestCreditReplacePlansRemapsHistoryAndPreservesUnrelatedLinks;app.TestCreditRealLaunchRemapsRestorableStatesAndRecycles	
+07§2.2#1	false	internal/store/plan.go:32: ""stage:%d", planID" -> ""stage:%d", 0*planID"	app.TestRule1625StagingKeptInMetaPerPlan;app.TestStageHistoryAtomicFailure	existing test added to guard
+07§2.2#2	held	internal/store/stagehistory.go:54: "if list.Index(id) < 0 {" -> "if true || list.Index(id) < 0 {"	app.TestStageReenablePersistsAndRestores	
+07§2.2#3	held	internal/app/stage.go:105: "it.After = anchor(pred)" -> "it.After = anchor(pred)[:0] + pred"	app.TestStageHistoryRoundTrip	
+07§2.2#4	held	internal/app/stage.go:252: "i >= 0 {" -> "i >= 0 && false {"	app.TestStageRestoreOneFollowsAnchor;app.TestStageRestoreAllKeepsPositions;app.TestStageRestoreAllRandomBatches	
+07§2.2#7	held	internal/store/stagehistory.go:89: "op, previous)" -> "op, "")"	app.TestStageHistoryRoundTrip	
+07§2.2#8	false	internal/store/stagehistory.go:130: "after, err = pruneStage(after, w.Entries)" -> "err = nil"	store.TestRule07FLegacyUndoDropsEnabledStaged	new test store.TestRule07FLegacyUndoDropsEnabledStaged
+07§2.3#1	held	internal/app/loadout.go:720: "case m.Unloadable != "":" -> "case false:"	app.TestEnableRefusals	
+07§3.1#1	held	internal/app/loadout.go:471: "Source: "import"" -> "Source: "external""	app.TestLoadoutImportHealAndEdits	
+07§3.1#2	false	internal/app/external.go:40: "Source: "external"" -> "Source: "edit""	app.TestCreditWaitsForTheResetQuestion;app.TestResetKeepsTheList	existing test added to guard
+07§3.1#3	held	internal/app/loadout.go:1508: ""user"" -> ""edit""	app.TestPlanIsolationAndSwitch;app.TestSaveSteamSuffixVersionAndBackup	
+07§3.1#4	held	internal/app/loadout.go:1524: "restored v%d" -> "restored %d"	app.TestHistoryCheckoutUndoSource	
+07§3.1#5	held	internal/app/loadout.go:1504: "r.Unchanged = st.Latest != nil && " -> "r.Unchanged = false && "	app.TestLaunchWritesTheList	
+07§3.1#6	false	internal/app/loadout.go:1157: appended "a.Store.AddVersion(st.Plan.ID, &store.Version{Source: "undo", Entries: step.Entries, Created: a.Now()})"	app.TestRule07FUndoStepsAreNotVersions	new test app.TestRule07FUndoStepsAreNotVersions
+07§3.2#1	held	internal/cmds/loadout.go:563: "addConflicts(c, root, st)" -> "_ = c"	app.TestV7ConflictOnEditedWriter	
+07§3.2#3	held	internal/app/loadout.go:1610: "n, "checkout"" -> "n, "edited""	app.TestHistoryCheckoutUndoSource	
+07§3.2#5	held	internal/loadout/diff.go:51: "lineage(rm.Instance) == lin" -> "lineage(rm.Instance) != lin"	loadout.TestDiff	
+07§3.3#1	held	internal/app/history.go:118: "if !slices.ContainsFunc" -> "if false && !slices.ContainsFunc"	gui.TestHistoryRowAfterTheStackChanged	
+07§4.1#1	n/a	structure: save and launch call the same writeGame; no one-line mutation breaks the sharing without breaking one of them (each path is guarded by its own rows)	-	
+07§4.1#2	held	internal/app/loadout.go:1356: "c != nil {" -> "c != nil && false {"	app.TestV7ConflictOnEditedWriter;app.TestV8SharedUserData	
+07§4.1#4	held	internal/app/loadout.go:1320: "if len(links) > 0 {" -> "if false {"	app.TestPinLibrary;app.TestOtherGamesModsUsableAnywhere	
+07§4.1#5	held	internal/loadout/loadout.go:136: ""_steam"" -> ""_ws""	loadout.TestRegistrySteamSuffix	
+07§4.1#8	held	internal/app/loadout.go:1487: "if r.NewVersion == "" {" -> "if true {"	app.TestSaveSteamSuffixVersionAndBackup	
+07§4.1#10	held	internal/loadout/modsconfig.go:172: "if hasBOM" -> "if hasBOM && false"	loadout.TestRenderPreservesUnknown	
+07§4.1#11	held	internal/loadout/modsconfig.go:211: "if err := writeSync(backup, old)" -> "if _, e := os.Stat(backup); e == nil {} else if err := writeSync(backup, old)"	loadout.TestWriteFileBackupAtomic	
+07§4.1#12	false	internal/app/loadout.go:1547: "n, "save", 0, now" -> "n, "edited", 0, now"	-	KEEP-SHORT: unguarded: test pending
+07§4.1#15	held	internal/app/loadout.go:192: "fv != gv {" -> "fv != gv && false {"	app.TestSaveSteamSuffixVersionAndBackup	
+07§4.2#1	held	internal/loadout/loadout.go:194: "c != nil {" -> "c != nil && false {"	loadout.TestRegistrySteamSuffix	
+07§4.2#2	held	internal/loadout/loadout.go:197: "r.Loadable(c.ID)" -> "r.Loadable(c.ID) && false"	loadout.TestRegistrySteamSuffix	
+07§4.2#3	held	internal/loadout/loadout.go:201: "c != nil {" -> "c != nil && false {"	loadout.TestRegistrySteamSuffix	
+07§4.2#4	held	internal/loadout/loadout.go:123: "return a < b" -> "return a > b"	loadout.TestRegistrySteamSuffix	
+07§4.2#5	held	internal/loadout/loadout.go:219: "case seen[x.Instance]:" -> "case false:"	loadout.TestRegistrySteamSuffix	
+07§4.2#6	false	internal/loadout/loadout.go:246: "out = append(out, e.Missing)" -> "_ = out"	app.TestEnableRefusals	existing test added to guard
+07§4.2#7	held	internal/loadout/loadout.go:261: "if id == "" || l.Index(id) >= 0 {" -> "if true {"	app.TestLoadoutImportHealAndEdits	
+07§4.2#8	held	internal/app/useinstalled.go:53: "if seen[m.ID] {" -> "if false {"	app.TestUseInstalledDeduplicatesAndRejectsEnabledCopy	
+07§4.3#1	held	internal/app/loadout.go:493: "!bytes.Equal(h, mcs.Seen)" -> "false"	app.TestExternalChangeAndConflict;app.TestV8SharedUserData	
+07§4.3#2	held	internal/app/external.go:29: ".Equal(fc.list) {" -> ".Equal(fc.list) && false {"	app.TestV6ExternalGoesToWriter;app.TestExternalChangeAndConflict	
+07§4.3#3	held	internal/app/external.go:178: "if mcs.WriterPlan != 0 {" -> "if false {"	app.TestV6ExternalGoesToWriter;app.TestV8SharedUserData	
+07§4.3#4	held	internal/app/external.go:115: "= list.Encode(), c.Version" -> "= stored, c.Version"	app.TestV6ExternalGoesToWriter;app.TestUndoOutsideLoadRestoresTheStoredList;app.TestExternalChangeAndConflict	
+07§4.3#5	held	internal/app/external.go:119: "dropped > 0" -> "dropped > 999"	view.TestOutsideChangeThatDropsModsIsSaid	
+07§4.3#6	held	internal/app/external.go:52: "= n, now" -> "= 0, now"	app.TestV7ConflictOnEditedWriter	
+07§4.3#7	held	internal/app/external.go:265: "if p.ID == st.Plan.ID {" -> "if true {"	view.TestOtherListOutsideChangeIsSettledHere	
+07§4.3#10	held	internal/app/loadout.go:435: "if !firstUse {" -> "if true {"	view.TestAddGameConfigLeavesTheOpenListAlone	
+07§4.3#11	held	internal/app/resetquestion.go:188: "r.outside.officialOnly() && " -> ""	app.TestNotAReset;app.TestResetJudgesOfficialByTheGame	
+07§4.3#12	held	internal/app/external.go:47: "case reset.held:" -> "case false && reset.held:"	app.TestResetKeepsTheList;app.TestResetOverAConflict	
+07§4.3#13	held	internal/app/resetquestion.go:316: " || r.Root != root" -> " || len(root) < 0"	app.TestResetIsPerGame	
+07§4.3#14	held	internal/app/resetquestion.go:444: "rs[i].Version, true" -> "rs[i].Version, false"	app.TestResetKeptListIsSavableInEveryGame;app.TestResetStopsEveryWrite	
+07§4.3#15	held	internal/app/resetquestion.go:383: "if err != nil || q == nil {" -> "if true {"	app.TestResetSharedUserData;app.TestResetStopsEveryWrite	
+07§4.3#16	held	internal/app/resetquestion.go:217: "return c.read(v.Entries).Equal(c.list), nil" -> "return false, nil"	app.TestResetThenTheFileChangesAgain	
+07§4.3#17	held	internal/app/resetquestion.go:177: ".Equal(c.list) {" -> ".Equal(c.list) && false {"	app.TestResetStopsEveryWrite	
+07§4.3#18	held	internal/app/resetquestion.go:327: "if list.Equal(cur) {" -> "if false {"	app.TestResetSettledAnotherWay	
+07§4.3#20	held	internal/app/resetquestion.go:274: "err != nil || !has" -> "err != nil || false && !has"	app.TestResetQuestionsNeedNoListWithoutARecord	
+07§5#1	held	internal/app/pin.go:51: "if up == nil ||" -> "if true ||"	app.TestPinLibrary	
+07§5.1#2	held	internal/identity/reconcile.go:245: ""R5", lineage," -> ""R5", lineage[:0],"	app.TestPinLegacyMove;app.TestPinLibrary	
+07§5.1#3	held	internal/app/hidden.go:42: "c != nil {" -> "c != nil && false {"	app.TestHiddenPinned	
+07§5.2#3	held	internal/app/copylocal.go:88: "WorkshopID: m.WorkshopID()," -> "WorkshopID: "","	app.TestCopyLocal	
+07§5.2#5	held	internal/app/pin.go:276: "res.Swap, err = a.Swap(ix.Ref(res.Replaced.ID), ix.Ref(res.CopyMod.ID))" -> "res.Swap, err = nil, nil"	app.TestPinLibrary	
+07§5.2#6	false	internal/app/dupmove.go:131: "case c.Link:" -> "case false:"	-	KEEP-SHORT: unguarded: test pending
+07§5.3#1	held	internal/app/pin.go:55: "&& !strings.EqualFold" -> "&& strings.EqualFold"	app.TestPinUpdate	
+07§5.3#2	held	internal/app/hidden.go:332: ""about/about.xml.disabled"/"about\" -> "about.xml.disabledx""	app.TestHiddenPinned	
+07§5.4#1	held	internal/app/pin.go:173: "res.Diff, err = a.DiffInstances(l.Copy, l.Upstream)" -> "res.Diff, err = nil, nil"	app.TestPinUpdate	
+07§5.4#2	held	internal/app/pin.go:176: "if l.Copy.Kind.GameMods() {" -> "if false {"	app.TestPinLegacyMove	
+07§5.4#3	held	internal/app/locklib.go:195: "if err := a.Store.RelocateInstance(m.ID, src.ID, filepath.Base(r.To), r.To); err != nil {" -> "if err := error(nil); err != nil && src != nil {"	app.TestOtherGamesManagedMods;app.TestIncomingLinksLockMove;app.TestLockMoveFailureLeavesFolderAndLinks	
+07§5.5#2	held	internal/app/hidden.go:199: "op.Swap, err = a.Swap(st.Ix.Ref(l.Copy.ID), st.Ix.Ref(l.Upstream.ID))" -> "op.Swap, err = nil, nil"	app.TestUnpinLocked	
+07§6.1#5	held	internal/store/playerdata.go:252: "addNote(t)" -> "_ = addNote"	cmds.TestTagEdits	
+07§6.2#1	held	internal/app/rimcrow.go:680: ""rules", "user_rules.json"" -> ""rules2", "user_rules.json""	app.TestImportRimCrow	
+07§6.2#2	held	internal/app/rimcrow.go:326: "if len(lins) == 1 {" -> "if false {"	app.TestImportRimCrow	
+07§6.2#3	held	internal/app/rimcrow.go:592: "case have != "":" -> "case false:"	app.TestImportRimCrow	
+07§6.2#4	held	internal/app/rimcrow.go:723: "if ci.rep.RulesDisabled && !sc.include {" -> "if false {"	app.TestImportRimCrowRulesSwitchedOff	
+07§6.2#5	held	internal/app/rimcrow.go:310: "ci.rep.AboutDisabled = append(ci.rep.AboutDisabled, m.ID)" -> "ci.rep.AboutDisabled = ci.rep.AboutDisabled"	app.TestImportRimCrow	
+07§6.2#6	held	internal/app/rimcrow.go:623: "if r.Kind == kind && r.A == la && r.B == lb {" -> "if r.Kind == kind && false {"	app.TestImportRimCrow	
+07§6.2#14	held	internal/app/managerdiscovery.go:251: "if !st.IsDir() {" -> "if !st.IsDir() && false {"	app.TestDiscoverPortableManagers	
+07§6.4#1	held	internal/app/rimsortaux.go:62: "if m.note != "" || m.color != "" || m.ignore || len(m.tags) > 0 {" -> "if m.note != "" {"	app.TestImportRimSortAux	
+07§6.4#2	held	internal/app/rimsortaux.go:206: "lin != "" {" -> "lin != "" && false {"	app.TestImportRimSortAux	
+07§6.5#1	held	internal/app/migration.go:263: "c.New, c.Same" -> "c.New, 0"	app.TestMigrationByParts	
+07§6.5#2	false	internal/app/migration.go:327: "PartBlocked, err.Error(), false" -> "PartEmpty, err.Error(), false"	-	KEEP-SHORT: unguarded: test pending
+07§6.5#3	held	internal/app/migration.go:403: "if p.Mode == "" {" -> "if false {"	app.TestMigrationByParts	
+07§6.5#4	held	internal/app/migration.go:358: "r.Sig != FileSignature(f.Path)" -> "false"	app.TestMigrationByParts	
+07§6.6#1	false	internal/app/rimstack.go:91: ""_steam")" -> ""_steamx")"	-	KEEP-SHORT: unguarded: test pending
+07§6.6#2	held	internal/app/rimstack.go:191: "case "", "loaders", "last":" -> "case "", "loaders":"	app.TestImportRimStack	
+07§6.6#4	held	internal/app/rimstack.go:197: "if !wantPart(parts, PartNotes) {" -> "if false {"	app.TestImportRimStackParts	
+07§7.1#1	held	internal/app/exchange.go:349: "if _, err := a.keepList" -> "a.SaveWith(false, false); if _, err := a.keepList"	app.TestLoadoutExchange	
+07§7.1#2	false	internal/app/plan.go:305: "Source: "import"" -> "Source: "edit""	-	KEEP-SHORT: unguarded: test pending
+07§7.1#3	held	internal/app/exchange.go:557: "at, found = k+1, true" -> "at, found = len(out), true"	view.TestImportApplyIsOneStep	
+07§7.1#5	held	internal/app/exchange.go:338: "if merge {" -> "if true {"	app.TestLoadoutExchange	
+07§7.1#7	held	internal/app/exchange.go:505: "if slices.ContainsFunc" -> "if true || slices.ContainsFunc"	app.TestCollection;app.TestImportWithoutOfficialKeepsCoreAndDLC;app.TestExportImportRoundTrip	
+07§7.1#8	held	internal/app/exchange.go:394: "c != "" && list.Index(c) < 0 {" -> "c != "" && false {"	app.TestArchoListPrefersSameContent	
+07§7.1#9	false	internal/app/exchange.go:429: "if hash != "" && SameContent(m, hash) {" -> "if false {"	-	KEEP-SHORT: unguarded: test pending
+07§7.3#2	false	internal/app/exchange.go:145: "return RimStackText(game, tokens, ws, names), nil" -> "return RimStackList(game, tokens), nil"	-	KEEP-SHORT: unguarded: test pending
+07§7.3#6	false	internal/app/exchange.go:109: "game := st.Ix.Env.GameVersion" -> "game := """	-	KEEP-SHORT: unguarded: test pending
+07§7.5#3	held	internal/app/collection.go:188: "if !it.Sub {" -> "if true {"	app.TestCollection	
+07§7.6#3	false	internal/app/planfollow.go:242: "err == nil {" -> "err == nil && false {"	-	KEEP-SHORT: unguarded: test pending
+07§7.6#4	false	internal/app/planfollow.go:360: "if it.Title != "" {" -> "if false {"	-	KEEP-SHORT: unguarded: test pending
+07§7.6#5	held	internal/app/planfollow.go:146: "if !it.Sub && !had[it.WorkshopID] {" -> "if false {"	app.TestFollowCollection	
+07§7.6#6	held	internal/app/planfollow.go:486: "f.Snapshot = snapshotOf(st, f.Seen)" -> "f.Snapshot = f.Snapshot"	app.TestFollowCollection;app.TestSyncLargeCollection	
+07§7.6#7	held	internal/app/planfollow.go:445: "enable[it.WorkshopID] = true" -> "_ = it"	app.TestCatchUpEnablesArrived	
+07§7.6#9	false	internal/app/planfollow.go:564: "if enable[c.Snapshot[i].WorkshopID] {" -> "if true {"	-	KEEP-SHORT: unguarded: test pending
+07§7.6#10	false	internal/store/plan.go:133: "WHERE plan_id=?" -> "WHERE plan_id=?+1000000"	-	KEEP-SHORT: unguarded: test pending
+07§8#V1	held	internal/app/loadout.go:494: "if bytes.Equal(h, mcs.Written) {" -> "if true {"	app.TestExternalChangeAndConflict	
+07§8#V2	held	internal/app/history.go:74: "redo := n < 0" -> "redo := n > 0"	app.TestHistorySteps	
+07§8#V5	held	internal/app/external.go:34: "clean := ref == nil || cur.Equal(fc.read(ref.Entries))" -> "clean := true"	app.TestExternalChangeAndConflict	
+07§8#V6	held	internal/app/external.go:174: "if mcs.WriterPlan == st.Plan.ID && " -> "if true && "	app.TestV6ExternalGoesToWriter	
+07§8#V7	held	internal/app/external.go:288: "if st.WS.Conflict != 0 {" -> "if false {"	app.TestV7ConflictOnEditedWriter	
+07§8#V8	held	internal/app/external.go:197: "if mcs.WriterEnv == "" || mcs.WriterEnv == st.Ix.Env.ID {" -> "if true {"	app.TestV8SharedUserData	
+07§8#V11	held	internal/app/loadout.go:1503: ""launch"" -> ""user""	app.TestLaunchWritesTheList	
+07§8#V12	held	internal/loadout/modsconfig.go:135: "if bytes.Contains(body, []byte("\r\n")) {" -> "if false {"	loadout.TestRenderPreservesUnknown	
+07§8#V13	held	internal/app/loadout.go:83: "return st.Reg.Heal(l)" -> "return l"	app.TestLoadoutImportHealAndEdits	
+07§8#V15	false	internal/app/stage.go:204: "return pi < pj" -> "return pi > pj"	-	KEEP-SHORT: unguarded: test pending
+07§8#V17	held	internal/app/resetquestion.go:105: "m.Kind == source.Official" -> "order.IsOfficial(pkg) || source.Official == """	app.TestResetKeepsTheList	
+07§8#V18	held	internal/app/resetquestion.go:443: "rs[i].Root == key" -> "rs[i].Root != key"	app.TestResetKeptListIsSavableInEveryGame	
+07§8#V19	held	internal/app/resetquestion.go:425: "if q.Plan.ID == rec.WriterPlan || q.Plan.ID == st.Plan.ID {" -> "if false {"	app.TestCreditWaitsForTheResetQuestion	
+07§8#V20	held	internal/app/resetquestion.go:168: "r.conflict = here != nil" -> "r.conflict = false && here != nil"	app.TestResetOverAConflict	
+07§8#V21	held	internal/app/resetquestion.go:147: "if x.Root != c.root {" -> "if false {"	app.TestResetIsPerGame	
+07§8#H11	held	internal/app/pin.go:169: "if !l.Updated {" -> "if l.Updated {"	app.TestPinUpdate	
+07§8#H12	held	internal/app/hidden.go:196: "if dryRun || !op.InPlan {" -> "if true {"	app.TestUnpinLocked	
+07§8#X1	held	internal/app/listformats.go:162: "l.add(id, "", "")" -> "if len(l.Tokens) < 2 { l.add(id, "", "") }"	app.TestParseRimSortFormats	
+07§8#X2	false	internal/app/exchange.go:121: "PackageID: strings.TrimSuffix(e.Missing, "_steam")" -> "PackageID: """	app.TestSortMissingModProvenance	existing test added to guard
+07§8#X3	held	internal/app/listformats.go:411: "; !strings.EqualFold(got, parts[1])" -> "; false && !strings.EqualFold(got, parts[1])"	app.TestRimCrowAndRMLFormats	
+07§8#X4	held	internal/app/exchange.go:386: "list = append(keptOfficial(st, il), list...)" -> "list = append(list, keptOfficial(st, il)...)"	app.TestCollection	
+07§8#X4a	false	internal/app/exchange.go:514: "if len(out) == 0 {" -> "if false {"	-	KEEP-SHORT: unguarded: test pending
+07§8#X6	held	internal/app/exchange.go:349: "if _, err := a.keepList" -> "a.SaveWith(false, false); if _, err := a.keepList"	view.TestImportApplyIsOneStep	
+07§8#X8	held	internal/app/listformats.go:569: "json:"ids"" -> "json:"idz""	app.TestRimStackListFormats;app.TestExportImportRoundTrip	
+07§8#X7	false	internal/app/rimcrow.go:698: "sc.include = opt.IncludeDisabledRules || opt.Parts[PartRulesOff]" -> "sc.include = true"	app.TestImportRimCrowRulesSwitchedOff	existing test added to guard
+07§8#P1	held	internal/app/planversions.go:123: "if made != "" {" -> "if false {"	app.TestPlanVersionsDefault	
+07§8#P3	held	internal/view/needitems.go:895: "Kind: ActAddVersion" -> "Kind: ActManageLists"	view.TestGameNotAllowedNeed	
+07§8#P4	held	internal/app/exchange.go:116: "Versions: a.PlanAllowedVersions(st, st.Plan)}" -> "Versions: nil}"	app.TestPlanVersionsTravelInRimArchoList	
+07§8#C1	held	internal/app/planfollow.go:442: "enable[it.WorkshopID] = true" -> "_ = it"	app.TestFollowCollection	
+07§8#C2	held	internal/app/planfollow.go:457: "if f.Mode == FollowFollow && len(removed) > 0 {" -> "if false {"	app.TestFollowCollection	
+07§8#C3	held	internal/app/planfollow.go:170: " || !waited(s, m, c.Linked)" -> " || (!waited(s, m, c.Linked) && false)"	app.TestFollowCollection	
+07§8#C4	held	internal/app/planfollow.go:297: "_, err = a.Store.DeletePlanCollection(p.ID, c.WorkshopID)" -> "err = nil"	app.TestFollowCollection	
+07§8#C5	held	internal/app/planfollow.go:482: "a.logSync(r, nil)" -> "_ = r"	app.TestSyncLargeCollection	
+07§8#C6	false	internal/app/planfollow.go:565: "c.Snapshot[i].Missing = f2[i].Missing" -> "_ = f2"	-	KEEP-SHORT: unguarded: test pending
+07§8#C7	held	internal/app/planfollow.go:132: "return m.FirstSeen.After(linked)" -> "return true"	app.TestCatchUpArrivedLegacySnapshot	
+07§8#C8	held	internal/app/planfollow.go:551: "if len(enable) == 0 {" -> "if true {"	app.TestCollectionSubscribeAllEnables	

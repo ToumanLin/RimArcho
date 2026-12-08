@@ -13,7 +13,7 @@ import (
 func init() {
 	register(&Command{Name: "import rimsort", Summary: "import RimSort's notes, tags, colours and ignored warnings (as tags) from an instance's aux_metadata.db; repeatable", MaxArgs: 0, Run: importRimSortCmd,
 		Flags: []Flag{{Name: "db", Value: "<path>", Help: `RimSort's instances\<instance>\aux_metadata.db (read from a copy)`},
-			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "all"}}})
+			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "all", Help: "list every imported item, not only the first 6 of each kind"}}})
 }
 
 func importRimSortCmd(c *Ctx, a *Args) (*render.Doc, error) {

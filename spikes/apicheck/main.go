@@ -1,7 +1,8 @@
 // Spike: the missing-game-API check (05 §5.3, analyze.CheckAPI) over every Mod in some
 // folders, all treated as enabled (Harmony first, then by packageId), for a game folder.
 // Read-only apart from -cache and -out. Measures cold and cached time and writes every
-// flagged reference for hand checks (docs/research/2026-12-04_dll-api-check.md).
+// flagged reference for hand checks (the 2026-12-04 hand check is summarised at
+// analyze.apiAreas).
 //
 //	apicheck -game C:\Games\RimWorld-1.7 -mm 1.7 -mods "<workshop>;<game>\Mods" -cache c -out r.json
 package main

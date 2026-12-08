@@ -2,7 +2,7 @@
 
 > Status: measured (2026-11-23). No product change: neither cheap lever (smaller frames, 10 fps) brings the animated figure clearly under 2 % of a core above "off", and the one that does (a slower idle) changes how she looks, so the choice is the player's (§5). Baseline recorded in 18 §2.
 
-VM round 2 lane B ([report](2026-11-23_release-1.1-vm-round2-B.md)) measured Archo animated at 4.2–6.7 % of one core on Can it run, still 1.0 %, off 0.8 %, in a VM without a GPU (software rendering, 4 vCPUs). The target is about 2 % per figure (16 §10 "Nothing moves at rest", 16 §7.1 "Archo figure"). This report measures the same page on the host's real GPU and tries the two cheap levers.
+VM round 2 lane B (report `docs/research/2026-11-23_release-1.1-vm-round2-B.md`, in git history) measured Archo animated at 4.2–6.7 % of one core on Can it run, still 1.0 %, off 0.8 %, in a VM without a GPU (software rendering, 4 vCPUs). The target is about 2 % per figure (16 §10 "Nothing moves at rest", 16 §7.1 "Archo figure"). This report measures the same page on the host's real GPU and tries the two cheap levers.
 
 ## 1. Setup
 

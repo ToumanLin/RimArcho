@@ -1,8 +1,10 @@
 //go:build windows
 
 // Command texcheck measures what a static missing-texture check before launch would cost
-// (docs/research/2026-12-04_missing-texture-check-cost.md). It is a spike: not shipped,
-// not imported by product code.
+// (2026-12-04 verdict: don't build it; 15–40% precision against real log errors, cosmetic
+// findings the game reports better after one launch, and 1.6 would need resources.assets
+// read. The 1.7 texture index itself is cheap and exact, about 1 s warm). It is a spike:
+// not shipped, not imported by product code.
 //
 // It indexes the textures every enabled Mod supplies (Textures/ of each load folder, 05 §1)
 // and the textures the game ships (RimWorld 1.7: the Assets.zip central directories of the

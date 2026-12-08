@@ -1,0 +1,107 @@
+id	verdict	mutation	failing_test	fix
+17§1#2	held	file in internal/scan imports "C"	archlint.TestArchNoCgo	-
+17§1#6	held	go.mod wails/v3 beta.28 -> beta.29	archlint.TestArchGoMod	-
+17§1#8	held	go.mod modernc.org/sqlite v1.60.2; require mattn/go-sqlite3	archlint.TestArchGoMod	-
+17§1#11	false	internal/xdoc imports antchfx/xmlquery (xpath v1.3.10 held by TestArchGoMod)	-	archlint.TestRule17W3AXmlqueryOnlyInSpikes
+17§1#13	held	go.mod saferwall/pe v1.6.6	archlint.TestArchGoMod	-
+17§1#14	held	go.mod go-sdk v1.9.0; net.Listen in internal/surface/mcp	archlint.TestArchGoMod; archlint.TestArchNetwork	-
+17§1#16	held	go.mod zeebo/xxh3 v1.1.1	archlint.TestArchGoMod	-
+17§1#25	held	go.mod requires gin, gorm, mattn/go-sqlite3	archlint.TestArchGoMod	-
+17§2#2	held	internal/order imports internal/surface/gui	archlint.TestArchImports	-
+17§2#3	held	internal/scan imports internal/view	archlint.TestArchImports	-
+17§2#4	held	internal/app imports internal/cmds; imports internal/cmdline	archlint.TestArchImports	-
+17§2#5	held	internal/store imports internal/app	archlint.TestArchImports	-
+17§2#6	held	internal/surface/mcp imports internal/scan	archlint.TestArchImports	-
+17§2#7	held	internal/scan imports spikes/xpathcompat	archlint.TestArchImports	-
+17§2#8	held	internal/cmds imports internal/lanzou; a new internal/app file imports internal/secret	archlint.TestArchImports	-
+17§2#9	held	os.WriteFile in internal/savefile	archlint.TestArchReadOnlyPackages	-
+17§2#10	held	&http.Transport{} in internal/app; net.Listen in internal/surface/mcp	archlint.TestArchNetwork	-
+17§2#11	held	unhidden exec.Command in internal/app	archlint.TestArchChildWindows	-
+17§2#15	held	gui.Run returns nil instead of the refusal error when RIMARCHO_CHILD is set	gui.TestRunRefusesInChildProcess	-
+17§2.1#2	unchecked	-	-	-
+17§2.1#3	unchecked	-	-	-
+17§2.1#4	unchecked	-	-	-
+17§2.1#5	unchecked	-	-	-
+17§2.1#6	held	os.Remove in internal/deps; net/http import in internal/deps	archlint.TestArchReadOnlyPackages	-
+17§2.1#7	unchecked	-	-	-
+17§2.1#8	unchecked	-	-	-
+17§2.1#10	unchecked	-	-	-
+17§2.1#12	unchecked	-	-	-
+17§2.1#13	unchecked	-	-	-
+17§2.1#14	unchecked	-	-	-
+17§2.1#16	unchecked	-	-	-
+17§2.1#17	unchecked	-	-	-
+17§2.2#2	unchecked	-	-	-
+17§2.2#6	unchecked	-	-	-
+17§2.2#8	unchecked	-	-	-
+17§2.2#9	held	SteamHost drops subdomains; drops the -a.akamaihd.net names	netcfg.TestSteamDirectFirst; netcfg.TestRule17FallbackLimitsAndLists	-
+17§2.2#12	held	tls.Config{InsecureSkipVerify}; net.Resolver{PreferGo} in internal/app	archlint.TestArchNetworkTrust	-
+17§2.2#13	false	mirror moves on from 500 instead of 400; OPTIONS no longer retried; non-GET retried after a sent request (GitHub 5xx -> 600 held by TestAutoMirrorOrderAndMemory)	-	netcfg.TestRule17W3AWhatMovesOn
+17§2.2#14	held	RememberFor 10 -> 20 minutes	netcfg.TestRule17FallbackLimitsAndLists	-
+17§2.2#16	unchecked	-	-	-
+17§2.2#17	false	Steam hint dropped; Unwrap returns nil; tried routes dropped (Timeout() -> false held by TestBlockedErrorNamesTheSettings)	-	netcfg.TestRule17W3ABlockedErrorText
+17§2.2#18	unchecked	-	-	-
+17§2.2#20	unchecked	-	-	-
+17§2.2#21	unchecked	-	-	-
+17§2.2#25	unchecked	-	-	-
+17§2.2#26	unchecked	-	-	-
+17§2.2#29	unchecked	-	-	-
+17§3#1	unchecked	-	-	-
+17§3#2	unchecked	-	-	-
+17§3#6	unchecked	-	-	-
+17§3#14	unchecked	-	-	-
+17§3#15	unchecked	-	-	-
+17§3#16	unchecked	-	-	-
+17§3#18	unchecked	-	-	-
+17§3#19	unchecked	-	-	-
+17§4#15	held	recordProblems drops the CHANGELOG check; drops the VM-row check	archlint.TestArchBranchRecordsDetection	-
+17§4#17	held	CJK comment appended to internal/scan/about.go	l10ndata.TestSourceLanguage	-
+17§4#18	held	an API method replies json.RawMessage; Reply leaves nil slices nil	archlint.TestArchGUIReplies; gui.TestNoNullArraysOnEmptyHome	-
+17§4#19	held	152-line function; complexity-42 function in internal/scan	archlint.TestArchFunctionSize	-
+17§4#21	unchecked	-	-	-
+17§4#25	false	a test calls source.Trash directly (TestArchTrash parses no _test.go: repoSource skips tests)	-	archlint.TestRule17W3ATestsNeverTrash
+17§4#28	false	a test runs an unwrapped exec.Command (TestArchTestChildrenHidden parses no _test.go: repoSource skips tests)	-	archlint.TestRule17W3ATestChildrenHidden
+17§5#7	unchecked	-	-	-
+17§5#8	held	internal/app file reads o.opRow	archlint.TestArchOpRowNilSafe	-
+17§5#13	unchecked	-	-	-
+17§5#14	unchecked	-	-	-
+17§5#20	held	first heading "## Unreleased stuff"; 1.1.9 renamed 1.1.10; 1.1.9 before 1.1.10	archlint.TestArchChangelog	-
+17§5#22	unchecked	-	-	-
+17§5.1#3	unchecked	-	-	-
+17§5.1#4	unchecked	-	-	-
+17§5.1#5	held	workshop path regex case-sensitive; 294100 -> 294101; item dir needs a trailing slash	selfupdate.TestInWorkshopFolder	-
+17§5.1#6	unchecked	-	-	-
+17§5.1#7	unchecked	-	-	-
+17§5.1#9	unchecked	-	-	-
+17§5.1#10	unchecked	-	-	-
+17§5.1#11	unchecked	-	-	-
+17§5.1#15	unchecked	-	-	-
+17§5.1#16	unchecked	-	-	-
+17§5.1#17	unchecked	-	-	-
+17§5.1#18	unchecked	-	-	-
+17§5.1#19	held	no leading-slash check; no colon check; symlinks accepted; per-entry limit x10; total 500 -> 5000 MB; programs not required; backslash not a separator; unsafe top-level names accepted (dropping only the dot-dot part check is still caught by EntryNameOK)	selfupdate.TestExtractRejectsUnsafeArchives; selfupdate.TestExtract	-
+17§5.1#22	unchecked	-	-	-
+17§5.1#23	unchecked	-	-	-
+17§5.1#25	unchecked	-	-	-
+17§5.1#27	unchecked	-	-	-
+17§5.1#32	unchecked	-	-	-
+17§5.1#33	unchecked	-	-	-
+17§5.1#36	unchecked	-	-	-
+17§6#6	held	"Workshop mod " -> "Workshop item "; "Anonymous" -> "Anon"; hash *31 -> *37; folder name -> "x"; hash 3 chars -> 4	scan.TestDerivedIDUsesFolderName; scan.TestDerivePackageID; scan.TestRule04DerivedIDHashAndASCII	scan.TestRule04DerivedIDHashAndASCII added (3-char cut)
+17§6#11	held	simulate runs the top-level operations in reverse load order; target-later block skipped	analyze.TestSimulationAndReasons	-
+17§6#12	held	parentFindings counts MayRequire defs of inactive Mods as loaded	analyze.TestParentAfterPatchesMayRequireAndFolderGuard	-
+17§6#13	held	Sequence items ignore MayRequire; top-level Operation honours MayRequire	analyze.TestSimulationAndReasons	-
+17§6#14	held	FindMod matches packageIds instead of display names	analyze.TestSimulationAndReasons	-
+17§6#16	false	Sequence description "count=" -> "n=" (also ", lastFailedOperation=" -> ", lastFailed=")	-	analyze.TestRule17W3AOperationDescriptions
+17§7.1#1	held	go.mod wails/v3 beta.28 -> beta.29	archlint.TestArchGoMod	-
+17§7.3#1	held	Private reads VmRSS instead of RssAnon; malformed field skipped instead of refused	procfs.TestStatus; procfs.TestStatusAt	-
+17§7.3#2	false	TUI GOGC 50 -> 100; cache_size -256 -> -2048; MemoryLimit 256 -> 512 MiB	-	tui.TestRule17W3ATuneProcessSettings
+17§7.3#10	false	readerIdle 5 -> 6 minutes	-	gui.TestRule17W3AReaderIdleFiveMinutes
+17§7.3#11	unchecked	-	-	-
+17§7.3#12	unchecked	-	-	-
+17§7.3#14	unchecked	-	-	-
+17§7.3#15	unchecked	-	-	-
+17§7.3#17	held	--renderer-process-limit=1 -> 2; ui.gpu off drops --disable-gpu	gui.TestBrowserArgs	-
+17§7.3#19	held	maxResourceBufferSize 0 -> 1; devToolsOf skips the webview check; gui.go drops keepNoBodies(win)	gui.TestKeepNoBodies; gui.TestKeepNoBodiesOtherLayout; gui.TestKeepNoBodiesWired	-
+17§7.4#4	unchecked	-	-	-
+17§7.5#4	unchecked	-	-	-

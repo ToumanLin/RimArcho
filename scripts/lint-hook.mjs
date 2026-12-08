@@ -63,7 +63,7 @@ if (r.status !== 0) {
     lines = kept;
   } catch { /* no master here: report everything */ }
   if (lines.length || !old) {
-    process.stderr.write("Static checks failed (docs/specs/17-engineering.md §4 \"Static checks\"). Each line names the spec section to read. Fix the code or the spec; add a reasoned exception only if the spec allows it:\n" + (lines.length ? lines.join("\n") : out) + "\n" +
+    process.stderr.write("Static checks failed (17 §4 \"Static checks\"). Each line says what to fix and cites its section; `node scripts/docs-refs/refs.cjs show NN §x.y` prints a section the slim spec no longer holds. Fix the code, or the Go data or slim spec line the check reads; add a reasoned exception only where the check allows one:\n" + (lines.length ? lines.join("\n") : out) + "\n" +
       (old ? `(${old} failure(s) the merge base with master has too are not listed.)\n` : "") +
       (pending ? "(The merge base's own failures are being worked out in the background; from the next failing edit only yours are listed. `node scripts/checks-new.mjs` tells now.)\n" : ""));
     process.exit(2);

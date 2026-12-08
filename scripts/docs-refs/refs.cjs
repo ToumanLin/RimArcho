@@ -1,6 +1,8 @@
 // Specification references (`NN §x.y`) and links into docs/specs.
 //
 //   node scripts/docs-refs/refs.cjs check                 every reference and spec link resolves
+//   node scripts/docs-refs/refs.cjs show NN §x.y          print a section, from the live spec or the archive
+//   node scripts/docs-refs/refs.cjs archive <commit>      rebuild archive.json from the specs at <commit>
 //   node scripts/docs-refs/refs.cjs remap <map.json> [files…]
 //                                                         rewrite references in code and non-spec docs
 //                                                         from an older numbering (default: all tracked files)
@@ -21,7 +23,8 @@ const CONT_GAP = /^\s*(?:,|;|\/|–|—|\u3001|\uff0c|&|and|or|, and|, or)\s*$/u
 const DOCREF = /(?:\.md`?\)?|[\w.-]*\/[\w./-]+|[A-Za-z0-9]+(?:[-_][A-Za-z0-9]+)+`?|\bresearch|\bcorpus|\bdesign|\bdraft|\bguide)\s*(?:\/\/\s*)?$/u;
 // Text that ends the sentence a ref was named in.
 const SENTENCE_END = /[.!?]\s+[A-Z(]|\n\s*\n|\||\n\s*[-*] |\n#/u;
-const SKIP_FILE = /(^|\/)testdata\/|\.(png|ico|svg|jpg|jpeg|gif|webp|dll|exe|zip|zst|tar|woff2?|ttf|otf|syso|rws|db|pdb|bin)$/i;
+// docs/prune holds the rule inventory: its ids name pseudo-sections (§0 = a preamble).
+const SKIP_FILE = /^docs\/prune\/|(^|\/)testdata\/|\.(png|ico|svg|jpg|jpeg|gif|webp|dll|exe|zip|zst|tar|woff2?|ttf|otf|syso|rws|db|pdb|bin)$/i;
 
 function tracked() {
   const out = cp.execFileSync('git', ['ls-files', '-z'], { cwd: root, maxBuffer: 1 << 28 }).toString('utf8');
@@ -57,7 +60,18 @@ function headings(text) {
   return out;
 }
 
-// Every spec's sections: spec -> { main: file, sections: Map(num -> {file, slug}) }.
+// The specifications were pruned in December 2026: most sections now live as tests
+// (docs/prune/rules.tsv names the test per rule) and the text stays in git history.
+// archive.json lists every section of the specs at the last commit before the prune, so
+// `NN §x.y` citations in code and messages keep resolving (also in shallow clones, which
+// have no history); `refs.cjs show` prints the archived text when history is present.
+const ARCHIVE = path.join(__dirname, 'archive.json');
+function archive() {
+  return fs.existsSync(ARCHIVE) ? JSON.parse(fs.readFileSync(ARCHIVE, 'utf8')) : null;
+}
+
+// Every spec's sections: spec -> { main: file, sections: Map(num -> {file, slug, archived}) }.
+// Live sections win; archived ones fill in the rest.
 function specIndex() {
   const idx = {};
   const add = (spec, file, main) => {
@@ -79,7 +93,57 @@ function specIndex() {
       for (const g of fs.readdirSync(full).filter(g => g.endsWith('.md')).sort()) add(s, `${SPEC_DIR}/${f}/${g}`, g === 'README.md');
     } else add(s, `${SPEC_DIR}/${f}`, true);
   }
+  const a = archive();
+  if (a) {
+    for (const [spec, secs] of Object.entries(a.specs)) {
+      const e = idx[spec] || (idx[spec] = { main: null, sections: new Map() });
+      for (const [num, file] of Object.entries(secs)) {
+        if (!e.sections.has(num)) e.sections.set(num, { file, slug: null, archived: a.commit });
+      }
+    }
+  }
   return idx;
+}
+
+function specFiles(listFn) {
+  return listFn().filter(f => specOfFile(f) && f.endsWith('.md'));
+}
+
+// buildArchive writes archive.json from the specs at a commit.
+function buildArchive(commit) {
+  const sha = cp.execFileSync('git', ['rev-parse', commit], { cwd: root }).toString().trim();
+  const files = cp.execFileSync('git', ['ls-tree', '-r', '--name-only', sha, '--', 'docs'], { cwd: root }).toString().split('\n').filter(Boolean);
+  const specs = {};
+  for (const f of specFiles(() => files).sort()) {
+    const spec = specOfFile(f);
+    const text = cp.execFileSync('git', ['show', `${sha}:${f}`], { cwd: root, maxBuffer: 1 << 26 }).toString('utf8');
+    const e = specs[spec] || (specs[spec] = {});
+    for (const h of headings(text)) if (h.num && !e[h.num]) e[h.num] = f;
+  }
+  fs.writeFileSync(ARCHIVE, JSON.stringify({ commit: sha, note: 'Sections of the specifications before the December 2026 prune; text: git show <commit>:<file>, or refs.cjs show NN §x.y', specs }, null, 1) + '\n');
+  return Object.values(specs).reduce((n, e) => n + Object.keys(e).length, 0);
+}
+
+// sectionText returns the text of section num of spec, from the live file or the archive commit.
+function sectionText(spec, num) {
+  const idx = specIndex();
+  const e = idx[spec] && idx[spec].sections.get(num);
+  if (!e) return null;
+  let text;
+  try {
+    text = e.archived
+      ? cp.execFileSync('git', ['show', `${e.archived}:${e.file}`], { cwd: root, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'ignore'] }).toString('utf8')
+      : fs.readFileSync(path.join(root, e.file), 'utf8');
+  } catch {
+    return `${spec} §${num} is archived in ${e.file} at ${e.archived}, which this clone does not have (shallow?): fetch the history first.`;
+  }
+  const lines = text.split('\n');
+  const hs = headings(text);
+  const i = hs.findIndex(h => h.num === num);
+  if (i < 0) return null;
+  const end = hs.slice(i + 1).find(h => h.level <= hs[i].level);
+  const head = e.archived ? `[archived: ${e.file} at ${e.archived.slice(0, 8)}; the rules now live in tests: see docs/prune/rules.tsv]\n` : `[${e.file}]\n`;
+  return head + lines.slice(hs[i].line, end ? end.line : lines.length).join('\n');
 }
 
 // Words that may stand before a bare § in code when it continues the comment's last spec.
@@ -201,6 +265,15 @@ function rewrite(text, opts) {
   return { text: out + text.slice(pos), report };
 }
 
+// archivedAnchor: a link into a pruned spec whose anchor is an archived section ("3-2-…" -> 3.2).
+function archivedAnchor(target, want) {
+  const a = archive();
+  const spec = specOfFile(target);
+  if (!a || !spec || !a.specs[spec]) return false;
+  const digits = (want.match(/^(\d+)-/) || [])[1];
+  return !!digits && Object.keys(a.specs[spec]).some(n => n.replace(/\./g, '') === digits);
+}
+
 function lineOf(text, at) { return text.slice(0, at).split('\n').length; }
 
 // check: every explicit ref names an existing section; every bare ref in a spec resolves in
@@ -230,7 +303,7 @@ function check() {
       if (m[2] && target.endsWith('.md') && m[2].length > 1) {
         const want = decodeURIComponent(m[2].slice(1));
         const hs = headings(fs.readFileSync(path.join(root, target), 'utf8'));
-        if (!hs.some(h => h.slug === want)) problems.push(`${f}:${lineOf(text, m.index)}: no heading #${want} in ${target}`);
+        if (!hs.some(h => h.slug === want) && !archivedAnchor(target, want)) problems.push(`${f}:${lineOf(text, m.index)}: no heading #${want} in ${target}`);
       }
     }
   }
@@ -261,7 +334,7 @@ function fixAnchors(files) {
   return changed;
 }
 
-module.exports = { root, tracked, specOfFile, slug, headings, specIndex, scan, mapRef, resolveBare, rewrite, check, fixAnchors, lineOf };
+module.exports = { root, tracked, specOfFile, slug, headings, specIndex, scan, mapRef, resolveBare, rewrite, check, fixAnchors, lineOf, buildArchive, sectionText };
 
 if (require.main === module) {
   const [cmd, ...args] = process.argv.slice(2);
@@ -270,6 +343,13 @@ if (require.main === module) {
     for (const l of p) console.log(l);
     console.log(p.length ? `${p.length} problems` : 'all references resolve');
     process.exit(p.length ? 1 : 0);
+  } else if (cmd === 'archive' && args[0]) {
+    console.log(`${buildArchive(args[0])} sections -> scripts/docs-refs/archive.json`);
+  } else if (cmd === 'show' && args.length) {
+    const m = args.join(' ').match(/^(\d\d|00a)\s*§?\s*(\d+(?:\.\d+)*)$/);
+    const t = m && sectionText(m[1], m[2]);
+    if (!t) { console.log('usage: refs.cjs show NN §x.y (no such section)'); process.exit(2); }
+    console.log(t);
   } else if (cmd === 'fix-anchors') {
     console.log(`${fixAnchors(tracked())} files updated`);
   } else if (cmd === 'remap' && args[0]) {
@@ -287,7 +367,7 @@ if (require.main === module) {
     }
     console.log(`${n} files rewritten`);
   } else {
-    console.log('usage: refs.cjs check | fix-anchors | remap <map.json> [files…]');
+    console.log('usage: refs.cjs check | show NN §x.y | archive <commit> | fix-anchors | remap <map.json> [files…]');
     process.exit(2);
   }
 }

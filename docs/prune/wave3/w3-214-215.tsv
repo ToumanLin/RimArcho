@@ -1,0 +1,21 @@
+id	verdict	mutation	failing_test	fix
+16§2.14#F27	held	feedback.StopAfterClose 30 -> 60 days	view.TestFeedbackRecordDue
+16§2.14#86	held	app.BackgroundTargets: no strings.ToLower on the Mod name	gui.TestMenuBackgroundsFollowBackgroundMods
+16§2.14#71	false	view.folderFolds rank: game 2, data 0	view.TestRule16214FoldOrderGameLocalDataOthers	new view.TestRule16214FoldOrderGameLocalDataOthers
+16§2.14#27	held	cmds ui.theme choices light,auto,dark (default light)	view.TestAppearanceThemeRow;gui.TestThemeStartupAndSettings
+16§2.14#F7	held	view FeedbackAttach: a priority bug no longer ticks ops	gui.TestFeedbackSplitAndPriority
+16§2.14#35	held	view.AutomaticGroup note: tools use the mods interval	view.TestAutomaticSettingsOnlyControlsAndHumanIntervals
+16§2.14#31	false	view.SettingsPage: workshop.images row removed (whole view package still passed)	view.TestRule16214WorkshopFetchAndImagesRows	new view.TestRule16214WorkshopFetchAndImagesRows; dropped view.TestAboutSettingsOrderAndUniqueControls from guard
+16§2.14#81	held	menubg.ownedExpansions keeps DLCs without Data/<defName>	menubg.TestSharedCacheByPackageAcrossZIPAndUnityInstalls
+16§2.14#53	held	tui settingsText: feedback.timings details not printed in full	tui.TestSettingsPanelShowsTimingsNote
+16§2.14#10	held	view.mergeGroups: accent overrides amber	view.TestMergeGroupsAttention
+16§2.15#19	held	guide.js noGame: guide-tried line removed	guide.mjs: "no game found: two tiles, where RimArcho looked, and the download has a way back"
+16§2.15#41	held	guide.js addPicked: preview calls GuideAdd	guide.mjs: "the preview shows the first run from finding the game and writes nothing"
+16§2.15#43	held	gui applyManagerImport: source signature check skipped	gui.TestRimCrowProfileConfigInvalidatesPreview
+16§2.15#34	held	guide.js: GuideChoicesDone failure goes on to Import	guide.mjs: "fallback confirmation failure leaves the draft on step 2, ready to retry"
+16§2.15#12	held	guide.js: only the first found game ticked	guide.mjs: "found: game cards, Mod folders and the second version's own saves by default"
+16§2.15#45	held	app.previewCrowProfile ignores the selection	gui.TestRimCrowProfileChecklistSelection
+16§2.15#8	false	guide.js ADD_STEPS gains "first list"	gui.TestRule16215W3sFrontendGuards	new rule16_215w3s-guards.mjs: "Add Game Config has two steps: find the game, read the mods"
+16§2.15#22	false	app.SteamCMDAccount: a blank field skips the settings account	app.TestRule16215DownloadAccountFallsBackToSettings	new app.TestRule16215DownloadAccountFallsBackToSettings
+16§2.15#37	held	app.envAddFromLike takes the --like list even with GameList	view.TestAddGameConfigStartsFromTheGamesList
+16§2.15#39	held	guide.js envChanged never keeps a hand-picked game	guide.mjs: "Add Game Config rereads the current config after a switch"

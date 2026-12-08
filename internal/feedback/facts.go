@@ -10,8 +10,7 @@ import (
 	"strings"
 )
 
-// Shared Mod facts (16 §2.14 "Shared Mod facts"; research 2026-12-04_translation-pack-detection
-// §6.2): public facts about Workshop items, read from the items this install has, sent under
+// Shared Mod facts (16 §2.14 "Shared Mod facts"; GitHub #46): public facts about Workshop items, read from the items this install has, sent under
 // the install's random ID (NewID) once the player agreed. The corpus checks each one against
 // the item itself before using it (RimArcho-corpus scripts/facts.py).
 //

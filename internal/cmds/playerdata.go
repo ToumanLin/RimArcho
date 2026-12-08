@@ -14,9 +14,9 @@ import (
 
 func init() {
 	register(&Command{Name: "alias", Args: "<ref> [<name>]", Summary: "set the name RimArcho shows for a mod (all its copies)", MinArgs: 1, MaxArgs: 2, Run: aliasCmd,
-		Flags: []Flag{{Name: "clear"}}})
+		Flags: []Flag{{Name: "clear", Help: "remove the name; the mod's own shows again"}}})
 	register(&Command{Name: "note", Args: "<ref> [<text>]", Summary: "attach a plain-text note to a mod (all its copies), or with --copy to this copy only", MinArgs: 1, MaxArgs: 2, Run: noteCmd,
-		Flags: []Flag{{Name: "clear"}, {Name: "copy", Help: "this copy's own note (Mod library), not the mod's"}}})
+		Flags: []Flag{{Name: "clear", Help: "remove the note"}, {Name: "copy", Help: "this copy's own note (Mod library), not the mod's"}}})
 	register(&Command{Name: "functional", Args: "<ref>", Summary: "mark a mod functional (interface, performance, framework, library, translation: nothing a save can show), so Play review leaves it out of never seen; --not marks it not functional, --clear lets detection decide (12 §3.3)", MinArgs: 1, MaxArgs: 1, Run: functionalCmd,
 		Flags: []Flag{{Name: "not", Help: "mark it not functional"}, {Name: "clear", Help: "remove the mark"}}})
 	register(&Command{Name: "category", Args: "<ref> [<category>]", Summary: "show a mod's category (worked out from its files: game, library, content, code, patches, translation, textures) and why; with a category, set it for all its copies; --clear gives it back to the automatic one (16 §2.5)", MinArgs: 1, MaxArgs: 2, Run: categoryCmd,

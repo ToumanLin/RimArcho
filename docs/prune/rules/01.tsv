@@ -1,0 +1,71 @@
+id	file	section	kind	rule	guard	guard_check	fate	kept_at	note
+01§0#1	01-scope-and-status.md	0	desc	Status line: latest release 1.1.10; basis 00, 00a; feature specs govern details	none	-	HISTORY		CHANGELOG.md lists releases; the version number goes stale
+01§1#1	01-scope-and-status.md	1	desc	1.0 answers "what am I playing, can it run"; released; its contents list restates 03-16, 19 and their sections	none	-	DESC		list of pointers to other specs; each spec owns its feature
+01§1#2	01-scope-and-status.md	1	plan	1.1 answers "what have I not played": content catalog (12 §2), untouched content (12 §3), built-in Archo (15)	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented
+01§1#3	01-scope-and-status.md	1	desc	Save reading and save management (12 §1, §4) shipped ahead of 1.1, in 1.0.5	none	-	HISTORY		when it shipped; CHANGELOG
+01§1#4	01-scope-and-status.md	1	plan	1.2: Workshop collection subscribe/unsubscribe in one action (07 §7), playthrough themes and content conflicts (12 §5)	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented
+01§1#5	01-scope-and-status.md	1	plan	Long term "what is worth playing": player-shared packs (separate website project), recommendations (12 §6)	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented
+01§1#6	01-scope-and-status.md	1	plan	1.x: runtime-only Harmony.Patch targets, conditional patches as facts, AllComps/icons/materials audit, Def field-type cross-references, full Linux and macOS support	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented; Linux experimental CLI/TUI/MCP from 1.0.9 is history
+01§2#1	01-scope-and-status.md	2	desc	Capabilities are listed by who can do what; status refers to the current code	none	-	DESC		intro
+01§2.1#1	01-scope-and-status.md	2.1	desc	Find game, user data and Workshop folders automatically or by hand	none	-	DESC		restates 03 §3, 16 §2.15
+01§2.1#2	01-scope-and-status.md	2.1	desc	One environment per game folder; shared Mod folders, Monitor and lock library; saves default or own	none	-	DESC		restates 03 §2
+01§2.1#3	01-scope-and-status.md	2.1	desc	Download a game version with SteamCMD as a new environment; validated 2026-11-10	none	-	DESC		restates 11 §3; validation date is history
+01§2.1#4	01-scope-and-status.md	2.1	desc	Switch, create, rename, delete plans; plans shared by all games	none	-	DESC		restates 07 §1, §1.7
+01§2.1#5	01-scope-and-status.md	2.1	desc	One list with enabled state, order and findings; enable, disable, move, stage	none	-	DESC		restates 07 §2, 16 §2.5
+01§2.1#6	01-scope-and-status.md	2.1	desc	Sort in one action and explain conflicting constraints	none	-	DESC		restates 08 §1
+01§2.1#7	01-scope-and-status.md	2.1	desc	Findings for missing dependencies, incompatibilities, versions, duplicate IDs, unmatched patches	none	-	DESC		restates 05 §4
+01§2.1#8	01-scope-and-status.md	2.1	desc	Attribute errors to Mods with evidence	none	-	DESC		restates 06
+01§2.1#9	01-scope-and-status.md	2.1	desc	Keep lists and rules through updates, author renames and package ID changes	none	-	DESC		restates 04 §2, 16 §2.9
+01§2.1#10	01-scope-and-status.md	2.1	desc	Undo and go back to earlier plan versions	none	-	DESC		restates 07 §3
+01§2.1#11	01-scope-and-status.md	2.1	desc	Keep identities, rules and history when the game path changes	none	-	DESC		restates 03 §4.2
+01§2.1#12	01-scope-and-status.md	2.1	desc	Lock a Mod version against Workshop updates	none	-	DESC		restates 07 §5
+01§2.1#13	01-scope-and-status.md	2.1	desc	Import lists from RimCrow, RimSort, RimStack, Steam collections; export them	none	-	DESC		restates 07 §6, §7
+01§2.1#14	01-scope-and-status.md	2.1	desc	Launch a plan, writing it to the game on launch	none	-	DESC		restates 09 §2
+01§2.1#15	01-scope-and-status.md	2.1	desc	Build a plan into a pack with separate saves	none	-	DESC		restates 10
+01§2.1#16	01-scope-and-status.md	2.1	desc	New errors live while the game runs	none	-	DESC		restates 06 §6
+01§2.1#17	01-scope-and-status.md	2.1	desc	Hidden Mods (About.xml.disabled) and unsubscribed residue	none	-	DESC		restates 09 §5
+01§2.1#18	01-scope-and-status.md	2.1	desc	Mod library: copies per Lineage, locations, sizes, usage; GUI/CLI/MCP/TUI entry points	none	-	DESC		restates 16 §2.9, 13, 14
+01§2.1#19	01-scope-and-status.md	2.1	desc	Unsubscribe/resubscribe through Steam; validated 2026-11-10	none	-	DESC		restates 11 §2; date is history
+01§2.1#20	01-scope-and-status.md	2.1	desc	Mod settings: which Mods have settings, simple values editable; TUI read only; real-game check in VM tests	none	-	DESC		restates 16 §2.9
+01§2.1#21	01-scope-and-status.md	2.1	desc	What a Mod's changes mean for the player, by default for the current plan since last play	none	-	DESC		restates 16 §2.9
+01§2.1#22	01-scope-and-status.md	2.1	desc	Record live logs through Archo Monitor	none	-	DESC		restates 19, 06 §7
+01§2.1#23	01-scope-and-status.md	2.1	desc	Everything doable by mouse is doable by keyboard in editor and Mod library	none	-	DESC		restates 16 §3.1
+01§2.1#24	01-scope-and-status.md	2.1	desc	Uninstall and reverse changes; validated on a clean machine 2026-11-10	none	-	DESC		restates 02 §2; date is history
+01§2.1#25	01-scope-and-status.md	2.1	desc	Git and download-page subscriptions (LoversLab: Git if gitgud repo, else zip); SteamCMD Workshop downloads without the client	none	-	DESC		restates 11 §1, 16 §2.9
+01§2.1#26	01-scope-and-status.md	2.1	desc	Manage saves grouped by colony: loads-with-list, fixes, rename, copy, backup, recycle	none	-	DESC		restates 12 §4, 16 §2.11
+01§2.1#27	01-scope-and-status.md	2.1	plan	See Mods and content never played: not implemented (1.1)	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented; same item as 01 §1 1.1 row and §4.1; kept once
+01§2.2#1	01-scope-and-status.md	2.2	desc	Agents query facts and conflicts for Mods, Defs, patches, Harmony	none	-	DESC		restates 14
+01§2.2#2	01-scope-and-status.md	2.2	desc	Given a stack trace, find the Mods owning its Harmony patches and next steps	none	-	DESC		restates 06, 14 §3
+01§2.2#3	01-scope-and-status.md	2.2	desc	Decompile a single Mod on demand and search its source	none	-	DESC		restates 05 §5.4
+01§2.2#4	01-scope-and-status.md	2.2	desc	A tool for every player action; uninstall has only a read-only preview	none	-	DESC		restates 13 §1, 02 §2
+01§2.2#5	01-scope-and-status.md	2.2	plan	Built-in Archo conversations and one-action tasks: not implemented (1.1)	none	-	KEEP-SHORT	slim 01 §1	untestable: plan not implemented; same item as 01 §1 1.1 row
+01§3#1	01-scope-and-status.md	3	plan	No general Workshop browser or Workshop search; worth playing starts from owned Mods and validated packs	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built)
+01§3#2	01-scope-and-status.md	3	plan	No Mod acquisition hub; in scope: local library, Git/download-page subscriptions, SteamCMD Workshop downloads without the client, SteamCMD game downloads with only the account name passed	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built)
+01§3#3	01-scope-and-status.md	3	plan	No update without confirmation (checks automatic, download and replace confirmed, 17 §5.1); no resident background processes	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built); confirmation rule owned by 17 §5.1
+01§3#4	01-scope-and-status.md	3	normative	RimArcho opens no network port; MCP uses only stdio	archlint.TestArchNetwork	mutated: net.Listen added in internal/surface/mcp/zz_mut.go -> archlint.TestArchNetwork	DELETE		listenFuncs; comment cites 01 §3, so keep the §3 heading
+01§3#5	01-scope-and-status.md	3	plan	No sleep screen, no recommendation list export	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built)
+01§3#6	01-scope-and-status.md	3	plan	No code-signing certificate; README explains the SmartScreen prompt	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built)
+01§3#7	01-scope-and-status.md	3	plan	No approving permissions for external agents: their harness decides; tools carry readOnlyHint/destructiveHint; built-in Archo uses RimArcho's confirmation	none	-	KEEP-SHORT	slim 01 §3	untestable: plan (scope decision: not built); annotations owned by 14 §2
+01§4.1#1	01-scope-and-status.md	4.1	plan	1.1 open: save Defs mapped back to Mods (12 §1.4, §1.5), content catalog (12 §2), unused content and its page (12 §3, 16 §2.11), built-in Archo (15)	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented
+01§4.1#2	01-scope-and-status.md	4.1	desc	Environments sharing a game installation: phases 1-3 implemented (store split, siblings at CLI/MCP/core level, Game Config interface and RimCrow import)	none	-	HISTORY		done; 03 §6 describes the result
+01§4.1#3	01-scope-and-status.md	4.1	plan	Environments sharing an installation, phase 4 (VM): Player.log with -savedatafolder on 1.6/1.7, two environments of one game, packs, test runs, upgrade	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented
+01§4.1#4	01-scope-and-status.md	4.1	plan	Open decision: a test run compares with the newest Player.log even from an unrelated older list (20 §2): same-plan log only, or state its age	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented; other 1.0.1 VM defects live in research 2026-11-05
+01§4.1#5	01-scope-and-status.md	4.1	plan	Operation log still lacks: Mod settings writes, packs, lock library, environments/folders/plan removal, downloads, texture optimisation, Steam client updates, config set (keys only)	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented
+01§4.1#6	01-scope-and-status.md	4.1	plan	Workshop favorites: showing favorite state needs a paged query of the favorites list	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented
+01§4.1#7	01-scope-and-status.md	4.1	plan	Mod security scan: uploader traits as context; call paths between two DLLs of one Mod	none	-	KEEP-SHORT	slim 01 §4.1	untestable: plan not implemented
+01§4.1#8	01-scope-and-status.md	4.1	process	Undecided work goes to the ToDo board (project rimarcho) and docs/research/, not here	none	-	KEEP-SHORT	slim 01 §4.1	untestable: process rule for developers
+01§4.2#T4	01-scope-and-status.md	4.2	plan	T4: a new player enables, sorts and launches within 5 minutes (player arranges)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real player and wall-clock timing (planned check)
+01§4.2#I4	01-scope-and-status.md	4.2	plan	I4: a real diagnosis in Claude Code or Codex following README (14 §5)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real external agent (Claude Code or Codex) and a real game (planned check)
+01§4.2#3	01-scope-and-status.md	4.2	plan	_steam rule: local and Workshop copies sharing a package ID both register in game, Workshop one as <package-id>_steam, no error (17 §6 item 3)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real game loading Mods (planned VM check)
+01§4.2#4	01-scope-and-status.md	4.2	plan	Native-window-only keys: ctrl+w, menu key / shift+F10	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs the native window (planned check)
+01§4.2#5	01-scope-and-status.md	4.2	plan	TUI keys of editor, Mod library and change history in a real terminal	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real terminal (planned check)
+01§4.2#6	01-scope-and-status.md	4.2	plan	Cold-cache first scan after reboot, target <= 60 s	none	-	KEEP-SHORT	slim 01 §4.2	untestable: timing on real hardware after a reboot (planned check); target owned by 18
+01§4.2#7	01-scope-and-status.md	4.2	plan	Missing WebView2: double-click RimArcho.exe in a VM without it	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a VM without WebView2 and the native window (planned check)
+01§4.2#8	01-scope-and-status.md	4.2	plan	Pack Player.log location: explicit redirection and previous-log rotation, Waylith ignoring -logfile (03 §6.3, 10 §3)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real game writing Player.log (planned VM check)
+01§4.2#9	01-scope-and-status.md	4.2	plan	Real community data download: archo data update against the real sources (~50 MB)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs the network and the real data sources (planned check)
+01§4.2#10	01-scope-and-status.md	4.2	plan	DDS textures: optimized and slimmed packs look right in game, 1.6 and 1.7 (10 §2)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs a real game and a human judgement of looks (planned check)
+01§4.2#11	01-scope-and-status.md	4.2	plan	GUI accessibility: Narrator; A13 branches needing real files/network/launch; A17 on remaining pages (16 §11)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs the native window, Narrator and real files/network (planned check)
+01§4.2#12	01-scope-and-status.md	4.2	plan	Rows still open in the release VM tests (1.7 parts, real mouse, LoversLab session, in-game settings windows, feedback relay real send)	none	-	KEEP-SHORT	slim 01 §4.2	untestable: needs the release VM rows: real game, real mouse, real accounts (planned check); the VM test index is the list
+01§4.3#1	01-scope-and-status.md	4.3	normative	Mod settings: lists, dictionaries and nested values are read only; they change in the game	app.TestEditConfigBytes;app.TestModSettingsSet	mutated: ConfigEditor fallthrough returns Kind text (lists editable) -> app.TestModSettingsSet	DELETE		owned by 16 §2.9 (16§2.9#168: lists, dictionaries, nested values read only)
+01§4.3#2	01-scope-and-status.md	4.3	external-fact	Memory estimates for 1.6 on discrete GPUs are inferred (calibrated only in a VM); a real-hardware run only if false warnings are reported	none	-	KEEP-SHORT	slim 01 §4.3	untestable: timing and memory on real hardware
+01§4.3#3	01-scope-and-status.md	4.3	process	Minimized-window WebView2 memory lowering calls the WebView2 API directly (17 §7.3); recheck when upgrading Wails	none	-	KEEP-SHORT	slim 01 §4.3	untestable: process rule for developers (recheck when upgrading Wails)

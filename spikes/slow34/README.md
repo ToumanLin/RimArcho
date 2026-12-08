@@ -1,7 +1,7 @@
 # slow34
 
 Harnesses for the two #34 hotspots of 2026-12-04, reported in
-[docs/research/2026-12-04_slow-check-34-patch-facts-and-save.md](../../docs/research/2026-12-04_slow-check-34-patch-facts-and-save.md).
+`docs/research/2026-12-04_slow-check-34-patch-facts-and-save.md` (in git history).
 Synthetic data only; nothing here reads a real game, Mod folder or `%APPDATA%\RimArcho`.
 
 ## Patch facts (`main.go`)

@@ -16,7 +16,9 @@ import (
 
 // After a resubscribe's download stalls (11 §2.3): ask the public Workshop API once, in one
 // request for every item that stalled together, and read Steam's own Workshop log. The
-// public answer 9 does not stop Steam from delivering (research 2026-12-03), so nothing is
+// public answer 9 does not stop Steam from delivering (2026-12-03 VM probe, GitHub #44: six
+// removed items subscribed and installed in 4–6 s; two others got Access Denied (15) at
+// download time, logged by Steam within 1 s), so nothing is
 // refused beforehand; it only names the reason once the download has failed.
 
 const (

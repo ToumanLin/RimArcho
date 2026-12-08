@@ -19,9 +19,11 @@ import (
 
 func init() {
 	register(&Command{Name: "def", Args: "[<Type/defName>]", Summary: "who defines and patches a Def; or the Defs of a mod", MaxArgs: 1, Run: defCmd,
-		Flags: []Flag{{Name: "mod", Value: "<ref>"}, {Name: "all"}, gameVersionFlag}})
+		Flags: []Flag{{Name: "mod", Value: "<ref>", Help: "list every Def this mod defines"}, {Name: "all", Help: "no truncation"}, gameVersionFlag}})
 	register(&Command{Name: "patches", Summary: "Patch operations and their simulated outcome", MaxArgs: 0, Run: patchesCmd,
-		Flags: []Flag{{Name: "mod", Value: "<ref>"}, {Name: "target", Value: "<xpath part | Type/defName>"}, {Name: "failed"}, {Name: "all"}, gameVersionFlag}})
+		Flags: []Flag{{Name: "mod", Value: "<ref>", Help: "only this mod's patch operations"},
+			{Name: "target", Value: "<xpath part | Type/defName>", Help: "Type/defName: the top-level operations that touched that Def, nested ones included; a bare defName also finds operations inside FindMod or Sequence; any other part matches top-level XPaths"},
+			{Name: "failed", Help: "only operations that matched nothing, with the reason"}, {Name: "all", Help: "no truncation"}, gameVersionFlag}})
 	register(&Command{Name: "why", Args: "<A> <B>", Summary: "how two mods relate: order, dependencies, conflicts, overrides, shared patches", MinArgs: 2, MaxArgs: 2, Run: whyCmd, Flags: []Flag{gameVersionFlag}})
 	register(&Command{Name: "files search", Args: "<pattern>", Summary: "search the effective content of enabled mods", MinArgs: 1, MaxArgs: 1, Run: filesSearchCmd,
 		Flags: filesSearchFlags})

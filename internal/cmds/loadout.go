@@ -19,15 +19,15 @@ import (
 
 var placeFlags = []Flag{
 	{Name: "at", Value: "<n>", Help: "1-based position"},
-	{Name: "before", Value: "<ref>"},
-	{Name: "after", Value: "<ref>"},
+	{Name: "before", Value: "<ref>", Help: "just before this mod"},
+	{Name: "after", Value: "<ref>", Help: "just after this mod"},
 }
 
 func init() {
 	register(&Command{Name: "enable", Args: "<ref…>", Summary: "add mods to the workspace Loadout", MinArgs: 1, MaxArgs: -1, Flags: placeFlags, Run: enableCmd})
 	register(&Command{Name: "disable", Args: "<ref…>", Summary: "remove mods from the workspace Loadout", MinArgs: 1, MaxArgs: -1, Run: disableCmd})
 	register(&Command{Name: "move", Args: "<ref>", Summary: "move an enabled mod", MinArgs: 1, MaxArgs: 1,
-		Flags: []Flag{{Name: "to", Value: "<n>"}, {Name: "before", Value: "<ref>"}, {Name: "after", Value: "<ref>"}, {Name: "up", Value: "", Help: "one up"}, {Name: "down", Help: "one down"}}, Run: moveCmd})
+		Flags: []Flag{{Name: "to", Value: "<n>", Help: "1-based position"}, {Name: "before", Value: "<ref>", Help: "just before this mod"}, {Name: "after", Value: "<ref>", Help: "just after this mod"}, {Name: "up", Value: "", Help: "one up"}, {Name: "down", Help: "one down"}}, Run: moveCmd})
 	register(&Command{Name: "swap", Args: "<ref> [<ref>]", Summary: "replace an enabled mod by another instance of its lineage", MinArgs: 1, MaxArgs: 2, Run: swapCmd})
 	register(&Command{Name: "sort", Summary: "sort the workspace by load-order constraints", MaxArgs: 0,
 		Flags: []Flag{{Name: "dry-run", Help: "show the result without changing the workspace"}, {Name: "json", Help: "print changes and sort notices as JSON"}}, Run: sortCmd})
@@ -45,10 +45,10 @@ func init() {
 	register(&Command{Name: "loadout checkout", Args: "<v>", Summary: "load a version into the workspace (save to apply)", MinArgs: 1, MaxArgs: 1, Run: loadoutCheckout})
 	register(&Command{Name: "loadout ignore-external", Summary: "keep the plan's list: ignore the external ModsConfig.xml version that was not loaded, or answer the question about a game list without mods (the version stays in the history)", MaxArgs: 0, Run: loadoutIgnoreExternal})
 	register(&Command{Name: "rule add", Args: "after|before|incompatible|attach <A> <B> | replaces <A> <B|pkg:id> | top|bottom <A> | ignore <constraint>", Summary: "add a user rule",
-		MinArgs: 2, MaxArgs: 3, Flags: []Flag{{Name: "note", Value: "<text>"}}, Run: ruleAdd})
+		MinArgs: 2, MaxArgs: 3, Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note kept with the rule"}}, Run: ruleAdd})
 	register(&Command{Name: "rule list", Summary: "list user rules", MaxArgs: 0, Run: ruleList})
 	register(&Command{Name: "rule edit", Args: "<r:n> after|before|incompatible|attach <A> <B> | replaces <A> <B|pkg:id> | top|bottom <A> | ignore <constraint>", Summary: "replace a user rule; r:<n> stays",
-		MinArgs: 3, MaxArgs: 4, Flags: []Flag{{Name: "note", Value: "<text>"}}, Run: ruleEdit})
+		MinArgs: 3, MaxArgs: 4, Flags: []Flag{{Name: "note", Value: "<text>", Help: "a note kept with the rule"}}, Run: ruleEdit})
 	register(&Command{Name: "rule remove", Args: "<r:n>", Summary: "delete a user rule", MinArgs: 1, MaxArgs: 1, Run: ruleRemove})
 	register(&Command{Name: "launch", Summary: "save the list and start the game (one game at a time)", MaxArgs: 0,
 		Flags: []Flag{{Name: "dry-run", Help: "show what would be written and the command; write nothing"}, {Name: "move-duplicates", Help: "first move plain Mods/ folders holding another version of a mod to link into the lock library"}}, Run: launchCmd})

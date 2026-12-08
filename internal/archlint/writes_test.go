@@ -68,7 +68,7 @@ var readOnlyDirs = map[string]string{
 
 // readOnlyAllowed: existing writes in read-only code. Key: writeKey.
 var readOnlyAllowed = map[string]string{
-	"internal/app/savechoice.go (*App).CopySaveTo os.MkdirAll": "existing; open question: CopySaveTo (12 §4.4) creates the target Saves folder and copies a save, a write that lives in savechoice.go instead of saveactions.go; move it there",
+	"internal/app/savechoice.go (*App).CopySaveTo os.MkdirAll": "allowed (decided 2026-12-07): CopySaveTo (12 §4.4) creates the target Saves folder and copies a save; save writes live in saveactions.go and this one in savechoice.go",
 }
 
 // readOnly reports whether a file is read-only code: a read-only package, or a save file

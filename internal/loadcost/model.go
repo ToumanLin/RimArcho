@@ -13,7 +13,21 @@ const (
 // Coef holds all model coefficients. Texture rates are bytes per pixel; unknown
 // dimensions are pixels per file byte, with a geometric mip-chain multiplier.
 // The Tex17 rates multiply the 1.7 texture payload (BC7 with mips, plus DDS payload);
-// they are measured, not derived: docs/research/2026-10-24_small-file-reads-and-load-memory.md §4.
+// they are measured, not derived (1.7.4985 on an RTX 4090 24 GB, 2026-10-24; 1.7.5021,
+// GitHub #31, 2026-11-26/27).
+// How the game loads (decompiled): 1.6 (Unity) decodes PNGs with LoadImage and compresses
+// them to DXT (1 byte/pixel) when both sides divide by 4 and texture compression is on,
+// else keeps RGBA32 (4 bytes); mips add about 4/3; no CPU copy stays; item textures under
+// 512 px are also copied into static atlases; clips up to 300 KB decode fully, larger ones
+// stream; a .dds uploads as is and shadows the same-name PNG. 1.7 (Waylith, .NET + Vulkan)
+// encodes every PNG/JPG/PSD to BC7 (BC4 for opaque grey; textures at most 16 px on both
+// sides stay RGBA32), full mips, no divide-by-4 rule, cached in <data>/TextureCache/v23/,
+// compression cannot be turned off; textures upload on demand, and past
+// max(budget/2, min(0.8·budget, budget−512 MB)) those unused for 60 frames are evicted;
+// clips whose decoded PCM16 is at most 2 MiB stay resident. In both, the merged XML
+// document is freed after loading and assemblies are never unloaded. Not modelled:
+// language files (counted only), saves, maps and play growth, and Def paths that a
+// higher-priority load folder overrides (counted twice, a small overestimate).
 // RAM rates multiply the texture payload, XML/DLL bytes, or sound bytes.
 // Sound16Decoded rates multiply PCM16 bytes; streamed sounds use a fixed buffer.
 // AIFF-family and unreadable WAV files approximate PCM16 by file size.
@@ -79,12 +93,14 @@ var Coef = struct {
 	// A first launch on 1.7.5021 peaked at 1.3–2.8× the payload in private bytes (beyond the
 	// baseline), less per byte as the payload grows, and the same on 8, 16 and 24 GB cards;
 	// a repeat launch stayed within 1.6 GiB of vanilla. LoadingBudget caps the texture RAM of
-	// its upper bound at the payload plus this; its lower bound has none (research §4.6).
+	// its upper bound at the payload plus this; its lower bound has none.
 	Tex17LoadHighOver: 8 << 30,
 	// Unity 1.6 VM calibration: 2026-10-31 baseline and light/texture groups,
 	// extended on 2026-11-01 to 7.5 GiB combined texture payload. Above the
-	// original 3 GiB coverage, retained private bytes grow more slowly.
-	// See docs/research/2026-11-01_unity16-heavy-texture-memory.md.
+	// original 3 GiB coverage, retained private bytes grow more slowly (effective
+	// coefficients 1.59 → 1.40 from 1.8 to 7.5 GiB). The knee is an empirical bend over
+	// different lists, not a proven mechanism; a linear 1.5–1.7 also fits. Beyond 7.5 GiB
+	// it is extrapolation. TestUnity16CalibrationCoverage holds the measured groups.
 	TextureRAM16Low:      1.6,
 	TextureRAM16High:     1.8,
 	TextureRAM16Knee:     3 << 30,
@@ -94,7 +110,8 @@ var Coef = struct {
 	// the VMware adapter (no dedicated VRAM) commits as process memory. Per payload
 	// byte, committed GPU memory grew by TextureGPU16; Estimate moves it to VRAM and
 	// Spill returns the share that does not fit in UsableVRAM of the dedicated memory.
-	// See docs/research/2026-11-01_unity16-texture-memory-breakdown.md.
+	// Measured in a VM only: whether a real graphics card keeps the same copy in VRAM
+	// (and nothing in RAM) is not yet measured.
 	TextureGPU16:        1.2,
 	UsableVRAM:          0.9, // Assumption: other programs and the desktop keep about a tenth.
 	CompressedPCM16:     11,  // OGG/MP3: roughly 128 kbit/s versus 1411 kbit/s PCM16.

@@ -1,0 +1,102 @@
+id	verdict	mutation	failing_test	fix
+16§3.1#2	held	app editOrigin records history with the new entries as before (undo is a no-op)	gui.TestVerbsAndUndo	
+16§3.1#4	held	hintline.js entersKeyboardMode: any key outside a field enters keyboard mode	hints.mjs: "navigation keys enter keyboard mode; shortcuts do not"	
+16§3.1#5	held	detail.js note textarea drops its paletteKey pass-through (ctrl+k stopped)	statekeys.mjs: "ctrl+k leaves the note, alias and filter bar fields"	
+16§3.1#7	held	popups.js popupKey: a key the popup does not use with no field focused passes to the page	statekeys.mjs: "a picker without a text field keeps the list's keys"	
+16§3.1#9	held	view opTable: remove loses its menu group (no key, no menu)	view.TestOpsReachable	
+16§3.1#14	held	detail.js showDetail: current() drops the request-sequence check	detail-follow.mjs: "a response already in flight cannot refill the pane after the cursor changes"	
+16§3.1#16	held	style.css pressed rule: transform: scale(.98) in place of transition: none	gui.TestUIPressFeedback	
+16§3.1#18	held	press.js PENDING_MS 180 -> 0	press.mjs: "pending: busy at once, the spinner and the status' … only after 180 ms, all gone at the reply"	
+16§3.1#19	held	choices.js: every choice dispatches choicepress, not only data-confirm ones	press.mjs: "a settings choice is its control's press; a filter or sort choice is not"	
+16§3.1#20	held	press.js DONE_MS 1200 -> 2000	press.mjs: "busy with confirm: the check follows the reply, for 1.2 s"	
+16§3.1#21	held	press.js pending: OWN_PROGRESS filter dropped	press.mjs: "a control with its own progress (launch's starting…) gets no spinner over it"	
+16§3.1#24	held	buildpage.go BuildPageResult: superseded ticket id no longer refused	gui.TestBuildPageLatestMeasurementWins	
+16§3.1#26	held	separator.js arrow step 40 -> 20 px	separators.mjs: "both orientations expose their range; keyboard, reset and restore round trip independently"	
+16§3.1#36	false	address.js middleEllipsis: trailing cuts up to three (at(-4) dropped), or leading up to two	rule16_3w3r-guards.mjs: "16 §3.1 rule 12: the middle ellipsis keeps up to three leading and four trailing directories"	new test
+16§3.1#38	held	tui directories.go: the typed path is cut to half before SetDirectory	tui.TestStartupDirectoryPromptCanSkipAndRelocate	
+16§3.1#39	held	style.css body user-select: text -> none	gui.TestUIRules	
+16§3.1#42	held	bg.js tabIndex = 0 -> 3	gui.TestUIRules	
+16§3.1#43	held	view.Commands gains an id main.js cmd() does not handle	gui.TestUICommandsWork	
+16§3.4#3	held	lists.js mousedown: keep: false (a plain press on a selected row clears at once)	editorfilter.mjs: "one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup"	
+16§3.5#1	false	main.js onKey: the focused button/link/summary Enter-Space pass-through removed	rule16_3w3r-guards.mjs: "16 §3.5: a focused button keeps its own enter and space"	new test
+16§3.5#4	false	main.js onKey: t runs move instead of stage (opTable key t -> y also passed)	rule16_3w3r-guards.mjs: "16 §3.5: the editor's verb keys run their verbs"	new test
+16§3.5#6	false	main.js onKey: ctrl+z runs redo (u -> redo also passed)	rule16_3w3r-guards.mjs: "16 §3.5: the editor's verb keys run their verbs"	new test
+16§3.5#8	false	ops.js menuKey: shift+F10 no longer a menu key	rule16_3w3r-guards.mjs: "16 §3.5: Menu and shift+F10 open the context menu at the cursor"	new test
+16§3.5#12	held	gui api.go RestoreAll does nothing (JS T in Staging also pinned by the new verb-key case)	gui.TestStageAll	also added rule16_3w3r-guards.mjs: "16 §3.5: the editor's verb keys run their verbs"
+16§3.5#13b	held	tui update.go: L on the editor returns nil instead of goLaunch	tui.TestEnableMoveSortSaveUndo	
+16§3.5#14b	held	tui needs.go needItemKey skips an item's R	tui.TestNeedItemKeyBeforeGlobal; tui.TestNeedItemKeyRunsOnce	
+16§3.5#19	held	uizoom.js wheel: a wheel another element took (defaultPrevented) still zooms	uizoom.mjs: "a wheel the chart took, and a wheel without ctrl, are left alone"	
+16§3.5#24	false	view CommandEntries: Alias (English name) left empty (and Match without the hyphen swap)	view.TestRule1635w3rPaletteEnglishAlias	new test
+16§3.5#26	held	view PalRankPage: page commands in reverse table order (shorter-name tie flip passed: new test added)	view.TestPalRankPage	also added view.TestRule1635w3rPaletteShorterNameFirst
+16§3.5#30	held	gui command.go: log --follow no longer refused	gui.TestCommandRawOutputHistoryAndGuard	
+16§3.5#31	held	tui palette.go jumpTo: the filter bar search is not cleared when it hides the Mod	tui.TestPalette	
+16§3.6#3	held	app SuggestAt: the official-first edge counts as a constraint	app.TestSuggestAt	
+16§3.7#8	false	view query.go sourceMatch: steamcmd copies no longer match source:steamcmd (or custom aliases / local-<game> never match)	view.TestRule1637w3rSourceRoles	new test
+16§3.7#12	held	view query.go has:notag matches one tag instead of none	view.TestFilterBoardNoTag	
+16§3.7#14	held	view bar.go currentVersion: -version:current loses its minus	view.TestVersionCurrent	
+16§3.7#17	held	view query.go: legacy type: terms never match	view.TestGitSourcePrecedence	added view.TestGitSourcePrecedence to guard
+16§3.8#8	false	view tags.go: tags only some selected Mods have rank with those all have (usage order flip held by TestTagCandidatesOwnFirst)	view.TestRule1638w3rTagCandidatesAllBeforeSome	new test
+16§3.8#10	held	cmds DefaultPinnedTags always English	cmds.TestPinnedTagPresetFollowsLanguage	
+16§3.8#11	held	app officialtag.go: deftag:<lineage> marker ignored (removed tag comes back)	cmds.TestOfficialTag	
+16§3.9#2	held	datatable.js: a second header click no longer reverses	datatables.mjs: "all three tables sort raw values in their natural direction, then reverse"	
+16§3.9#3	held	datatable.js: the name column (fixed) can be hidden by stored settings	datatables.mjs: "legacy column settings survive extraction; malformed settings cannot hide the name"	
+16§3.9#4	held	datatable.js: every table saves its columns under one shared key	datatables.mjs: "columns round trip separately for every table; menus and keyboard reach every gesture"	
+17§2.1#2	held	deps.go: a todds of another version is accepted	deps.TestToddsOrderAndCompatibility	
+17§2.1#3	held	deps.go: PATH searched before the own copy on Windows too	deps.TestSteamCMDOrderWithoutRunningIt	
+17§2.1#4	held	app ToddsDir: <local>/todd instead of <local>/todds	app.TestManagedRootAndWorkshopRefusal	
+17§2.1#5	n/a	dropping the !Own refusal in CheckDepRemoval changes nothing observable: RemoveDep only ever deletes the managed folder (Status.Dir), never the configured copy, and the external-copy test still gets an error from the path check		
+17§2.1#7	unchecked			
+17§2.1#8	n/a	Linux-only code; its guards live in _linux_test.go files that cannot run on this Windows host		
+17§2.1#10	n/a	Linux-only code; its guards live in _linux_test.go files that cannot run on this Windows host		
+17§2.1#12	unchecked			
+17§2.1#13	unchecked			
+17§2.1#14	unchecked			
+17§2.1#16	held	toolbusy_windows.go: a running executable inside the tool directory never refuses	app.TestWindowsToolIdle	
+17§2.1#17	unchecked			
+17§2.2#2	unchecked			
+17§2.2#6	unchecked			
+17§2.2#8	unchecked			
+17§2.2#16	unchecked			
+17§2.2#18	unchecked			
+17§2.2#20	unchecked			
+17§2.2#21	unchecked			
+17§2.2#25	unchecked			
+17§2.2#26	false	textures.ToddsZipSHA256 changed in one hex char: app.TestInstallTodds still passes (tests set ToddsZip, which skips the size and hash checks)		KEEP-SHORT: unguarded: test pending (needs an injected client serving the default URL)
+17§2.2#29	n/a	a rule about the tests themselves (they dial only loopback); no product line to break		
+17§3#1	held	env xdgAppHome: ~/.local/rimarcho instead of ~/.local/share/rimarcho	env.TestXDGAppHome	
+17§3#2	held	env xdgAppHome: a relative XDG_DATA_HOME is accepted	env.TestXDGAppHome	
+17§3#6	unchecked			
+17§3#14	n/a	Linux-only branch of app.LocalDir; its guard (localdir_other_test.go) is built only off Windows and cannot run on this host		
+17§3#15	unchecked			
+17§3#16	unchecked			
+17§3#18	unchecked			
+17§3#19	false	source SameVolume (Windows): every path reads as on the first volume: source.TestSameVolume still passes (it checks only one positive case)	source.TestRule17w3rSameVolumeByVolumeName	new test
+17§4#21	unchecked			
+17§5#7	unchecked			
+17§5#13	unchecked			
+17§5#14	unchecked			
+17§5#22	unchecked			
+17§5.1#3	n/a	Linux-only code; its guards live in _linux_test.go files that cannot run on this Windows host		
+17§5.1#4	n/a	Linux-only code; its guards live in _linux_test.go files that cannot run on this Windows host		
+17§5.1#6	unchecked			
+17§5.1#7	unchecked			
+17§5.1#9	unchecked			
+17§5.1#10	unchecked			
+17§5.1#11	false	updatechannel: MonitorWorkshopItem changed, or monitor.go retired-item refusal dropped: TestMonitorStampAndRetiredItem still passes (the retired ID then fails only at the fetch)		KEEP-SHORT: unguarded: test pending
+17§5.1#15	unchecked			
+17§5.1#16	unchecked			
+17§5.1#17	unchecked			
+17§5.1#18	unchecked			
+17§5.1#22	unchecked			
+17§5.1#23	unchecked			
+17§5.1#25	unchecked			
+17§5.1#27	unchecked			
+17§5.1#32	held	workshoppublish RetiredItem constant changed	workshoppublish.TestAssembleRetiredItem	
+17§5.1#33	unchecked			
+17§5.1#36	unchecked			
+17§7.3#11	unchecked			
+17§7.3#12	unchecked			
+17§7.3#14	unchecked			
+17§7.3#15	unchecked			
+17§7.4#4	held	analyze timedRead: opening no longer timed (no lap after Open)	analyze.TestTimedReadIsReadFile	
+17§7.5#4	n/a	Linux-only code; its guards live in _linux_test.go files that cannot run on this Windows host		

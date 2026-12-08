@@ -175,7 +175,7 @@ Player uploads, with consent, would widen the head beyond HugsLib uploaders. To 
 - **Ranking** of competing packs uses public signals: Workshop subscriptions (keyless `GetPublishedFileDetails`, 100 items per request) and the log co-occurrence above, not uploader counts.
 - **Order**: ship the required-items map and the log confirmation first (no new privacy surface); add uploads when the long tail is shown to be missing.
 
-The map serves both purposes in §1: marking packs and translated Mods (the local rules still decide what is installed), and offering candidates to subscribe to without per-Mod Workshop searches, which is what gets players rate limited ([2026-11-18_steam-request-rate.md](2026-11-18_steam-request-rate.md)). A title search (§6.1) runs only for a Mod the map does not know, when the player asks for that Mod.
+The map serves both purposes in §1: marking packs and translated Mods (the local rules still decide what is installed), and offering candidates to subscribe to without per-Mod Workshop searches, which is what gets players rate limited (`docs/research/2026-11-18_steam-request-rate.md`, in git history). A title search (§6.1) runs only for a Mod the map does not know, when the player asks for that Mod.
 
 ### 6.3 Completing steamDB's packageIds
 

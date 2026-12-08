@@ -2,59 +2,42 @@ package app
 
 import (
 	"slices"
-	"strings"
 	"testing"
-
-	"github.com/ToumanLin/RimArcho/internal/speccheck"
 )
 
-// 12 §4.6 "Defs" lists the generated-Def prefixes and suffixes exactly as impliedPrefixes and
-// impliedSuffixes (saveowners.go) do.
+// 12 §4.6 "Defs": the Defs the game generates at startup (DefGenerator and Biotech's
+// GeneDefGenerator, 1.6) resolve by the Def they are made from. impliedPrefixes and
+// impliedSuffixes are exactly these, and the longer of two overlapping affixes wins
+// (Blueprint_Install_ over Blueprint_, _RoughHewn over _Rough).
 func TestSpecImpliedDefs(t *testing.T) {
 	t.Parallel()
-	sec, err := speccheck.Section("12", "4.6")
-	if err != nil {
-		t.Fatal(err)
-	}
-	var where speccheck.Line
-	var prefixes, suffixes []string
-	for _, l := range sec {
-		if !strings.HasPrefix(l.Text, "- **Defs**") {
-			continue
-		}
-		where = l
-		_, rest, ok := strings.Cut(l.Text, " prefixes ")
-		if !ok {
-			t.Fatalf("%s: 12 §4.6: no prefixes", l.Pos())
-		}
-		pre, suf, _ := strings.Cut(rest, " suffixes ")
-		for _, s := range speccheck.Spans(pre) {
-			if strings.HasSuffix(s, "_") {
-				prefixes = append(prefixes, s)
-			}
-		}
-		for _, s := range speccheck.Spans(suf) {
-			if strings.HasPrefix(s, "_") {
-				suffixes = append(suffixes, s)
-			}
-		}
-	}
-	if len(prefixes) == 0 || len(suffixes) == 0 {
-		t.Fatal("12 §4.6: no **Defs** item with prefixes and suffixes")
-	}
+	prefixes := []string{"Corpse_", "Meat_", "Blueprint_", "Blueprint_Install_", "Frame_", "Techprint_",
+		"Psytrainer_", "Neurotrainer_", "Make_", "Administer_",
+		"AptitudeTerrible_", "AptitudePoor_", "AptitudeStrong_", "AptitudeRemarkable_",
+		"ChemicalDependency_", "AddictionImmune_", "AddictionResistant_"}
+	suffixes := []string{"_Rough", "_RoughHewn", "_Smooth"}
 	for _, c := range []struct {
-		name      string
-		doc, code []string
+		name       string
+		want, code []string
 	}{{"impliedPrefixes", prefixes, impliedPrefixes}, {"impliedSuffixes", suffixes, impliedSuffixes}} {
 		for _, v := range c.code {
-			if !slices.Contains(c.doc, v) {
-				t.Errorf("%s: 12 §4.6: %s (app.%s) is missing", where.Pos(), v, c.name)
+			if !slices.Contains(c.want, v) {
+				t.Errorf("app.%s has %s, which 12 §4.6 does not name", c.name, v)
 			}
 		}
-		for _, v := range c.doc {
+		for _, v := range c.want {
 			if !slices.Contains(c.code, v) {
-				t.Errorf("%s: 12 §4.6 lists %s, which app.%s does not have", where.Pos(), v, c.name)
+				t.Errorf("app.%s lacks %s (12 §4.6)", c.name, v)
 			}
+		}
+	}
+	for name, base := range map[string]string{
+		"Blueprint_Install_Wall": "Wall", "Blueprint_Wall": "Wall", "Corpse_Human": "Human",
+		"AptitudeStrong_Shooting": "Shooting", "Granite_RoughHewn": "Granite", "Granite_Rough": "Granite",
+		"Granite_Smooth": "Granite", "Corpse_": "", "Wall": "",
+	} {
+		if got := impliedBase(name); got != base {
+			t.Errorf("impliedBase(%q) = %q, want %q", name, got, base)
 		}
 	}
 }

@@ -515,7 +515,9 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 }
 
 // SteamRuntime is the worker's folder, %LOCALAPPDATA%\RimArcho\steam: the game's
-// steam_api64.dll copied in (again when the game's changes) and steam_appid.txt.
+// steam_api64.dll copied in (again when the game's changes) and steam_appid.txt. 1.7 ships
+// the DLL in the game root, older builds in the Unity plugin folders. While the worker runs
+// Steam shows the player as playing RimWorld, so downloads are asked for explicitly (11 §2).
 func (a *App) SteamRuntime() (string, error) {
 	e, err := a.Env()
 	if err != nil {

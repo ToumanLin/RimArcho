@@ -53,7 +53,9 @@ const (
 // "password:" in the V3 round), or its console's cursor line shows a prompt (read as the
 // window's watch does, when this process has no console of its own). It also ends a run
 // whose log stays silent before it signed in (steamHiddenStall). stop ends the watch and
-// says why it ended the run.
+// says why it ended the run. A SteamCMD with no cached login that reads an empty line or the
+// end of its input sends that to Steam as the password: a failed sign-in for the account
+// (Steam Guard mails, rate limits; release VM round V3, bug 19).
 func (a *App) guardHiddenSignIn(p SteamCMDProc, log string, off int64) (stop func() steamGuardEnd) {
 	done, quit := make(chan struct{}), make(chan struct{})
 	var once sync.Once

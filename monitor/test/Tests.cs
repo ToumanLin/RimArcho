@@ -229,6 +229,8 @@ static class Tests
         Check(exit.GetProperty("kind").GetString() == "exit", "exit line");
         Directory.Delete(dir, true);
 
+        failed += Rule19Tests.Run();
+
         Console.WriteLine(failed == 0 ? "ok" : failed + " failed");
         return failed == 0 ? 0 : 1;
     }

@@ -13,7 +13,7 @@ import (
 func init() {
 	register(&Command{Name: "import rimcrow", Summary: "import RimCrow profiles, aliases, notes, groups (as tags) and user rules; repeatable", MaxArgs: 0, Run: importRimCrowCmd,
 		Flags: []Flag{{Name: "db", Value: "<path>", Help: `RimCrow's data\mod_manager.db (read from a copy)`}, {Name: "rules", Value: "<path>", Help: `default: data\rules\user_rules.json next to the database`},
-			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "include-disabled-rules", Help: "also import user rules that are switched off in RimCrow"}, {Name: "all"}}})
+			{Name: "dry-run", Help: "report what would be imported; write nothing"}, {Name: "include-disabled-rules", Help: "also import user rules that are switched off in RimCrow"}, {Name: "all", Help: "list every imported item, not only the first 6 of each kind"}}})
 }
 
 func importRimCrowCmd(c *Ctx, a *Args) (*render.Doc, error) {

@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 ## Unreleased
 
 - An optional privacy switch helps improve network stability with occasional TCP/QUIC/ECH comparisons against RimArcho's relay. It is off by default.
+- `archo <command> --help` now explains every flag: 47 flags (such as `patches --target`, `problems --all` and `move --before`) were listed with no description, and `archo config set --help` now names the folder, translation-language, todds and community-data keys too.
 
 - **Merging two Mod families keeps your notes and tags.** `archo lineage merge` moved the copies but left the merged-away family's name, note, category, tags, rules and ignores behind on an empty family, where nothing showed them. They now move with the copies, as when you confirm two copies are the same Mod.
 - **A pack no longer copies files from outside a Mod.** A link at the top of a Mod's folder that points outside the Mod was followed when building a pack, so its target went into the pack; it is now left out, like such a link deeper in the folder.

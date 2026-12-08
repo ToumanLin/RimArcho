@@ -951,6 +951,9 @@ func (a *App) packSettings(st *LoadoutState, p *Pack, reg *loadout.Registry, use
 	return job
 }
 
+// packLinkName names a pack copy's link in Mods/ (10 §3). The game registers Mods/ entries
+// by folder name, so a "!" link sorts first, and it logs an error for every pair of folders
+// with one package ID: a launch never makes such a pair.
 func packLinkName(pack, folder string) string {
 	return source.PackLinkPrefix + unsafeFolder.ReplaceAllString(pack, "_") + "_" + folder
 }

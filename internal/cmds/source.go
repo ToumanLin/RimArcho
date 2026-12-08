@@ -19,17 +19,17 @@ import (
 
 func init() {
 	register(&Command{Name: "source", Args: "<ref>", Summary: "decompile a mod's assemblies into the Source library (ilspycmd)", MinArgs: 1, MaxArgs: 1, Run: sourceCmd,
-		Flags: []Flag{{Name: "type", Value: "<Namespace.Type>"}, {Name: "member", Value: "<name>", Help: "with --type: only this member, with its line numbers"}, {Name: "all"}}})
+		Flags: []Flag{{Name: "type", Value: "<Namespace.Type>", Help: "show one type: whole up to 250 lines and 12 KB, else its first lines and a members: index"}, {Name: "member", Value: "<name>", Help: "with --type: only this member, with its line numbers"}, {Name: "all", Help: "with --type: the whole type"}}})
 	register(&Command{Name: "source game", Summary: "read the current game's code from the Source library", Run: sourceGameCmd,
-		Flags: []Flag{{Name: "type", Value: "<Namespace.Type>"}, {Name: "member", Value: "<name>", Help: "with --type: only this member, with its line numbers"}, {Name: "all"}}})
+		Flags: []Flag{{Name: "type", Value: "<Namespace.Type>", Help: "show one type: whole up to 250 lines and 12 KB, else its first lines and a members: index"}, {Name: "member", Value: "<name>", Help: "with --type: only this member, with its line numbers"}, {Name: "all", Help: "with --type: the whole type"}}})
 	register(&Command{Name: "source decompile", Summary: "decompile the current list's mods into the Source library", Run: sourceDecompileCmd,
 		Flags: []Flag{{Name: "active", Help: "decompile every enabled mod"}}})
 	register(&Command{Name: "source clean", Summary: "preview or remove unused Source library folders", Run: sourceCleanCmd,
 		Flags: []Flag{{Name: "dry-run", Help: "preview folder count and size"}, {Name: "yes", Help: "remove the unused folders"}}})
 	register(&Command{Name: "source search", Args: "<pattern>", Summary: "search decompiled C# (uncached assemblies are decompiled first)", MinArgs: 1, MaxArgs: 1, Run: sourceSearchCmd,
-		Flags: []Flag{{Name: "in", Value: "<ref>", Multi: true}, {Name: "implicated", Help: "the mods the newest log and the Harmony warnings point at"},
+		Flags: []Flag{{Name: "in", Value: "<ref>", Multi: true, Help: "only these mods"}, {Name: "implicated", Help: "the mods the newest log and the Harmony warnings point at"},
 			{Name: "active", Help: "every enabled mod (prints an estimate first; needs --yes)"}, {Name: "yes", Help: "confirm decompiling every enabled mod"},
-			{Name: "game", Help: "include the current game's Assembly-CSharp.dll"}, {Name: "regex"}, {Name: "all"}, {Name: "budget", Value: "<seconds>", Help: "stop starting decompiles after this long; running work finishes"}}})
+			{Name: "game", Help: "include the current game's Assembly-CSharp.dll"}, {Name: "regex", Help: "the pattern is a regular expression"}, {Name: "all", Help: "no truncation"}, {Name: "budget", Value: "<seconds>", Help: "stop starting decompiles after this long; running work finishes"}}})
 }
 
 func noILSpy(err error) error {

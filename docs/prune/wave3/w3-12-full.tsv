@@ -1,0 +1,229 @@
+id	verdict	mutation	failing_test	fix
+12§1.2#1	unchecked	-	-	-
+12§1.2#2	held	saves.go SaveFolders: pack folder userdata/Saves -> userdata/SavesX	app.TestRule12PackSaveUsesLibraryCopyWithoutFacts	-; guard += app.TestRule12PackSaveUsesLibraryCopyWithoutFacts
+12§1.3#2	unchecked	-	-	-
+12§1.3#3	unchecked	-	-	-
+12§1.3#4	unchecked	-	-	-
+12§1.3#5	unchecked	-	-	-
+12§1.3#7	unchecked	-	-	-
+12§1.3#8	unchecked	-	-	-
+12§1.3#10	unchecked	-	-	-
+12§1.3#11	unchecked	-	-	-
+12§1.3#12	unchecked	-	-	-
+12§1.3#13	unchecked	-	-	-
+12§1.4#1	unchecked	-	-	-
+12§1.4#2	unchecked	-	-	-
+12§1.4#3	unchecked	-	-	-
+12§1.4#4	unchecked	-	-	-
+12§1.4#5	unchecked	-	-	-
+12§1.4#6	unchecked	-	-	-
+12§1.4#7	unchecked	-	-	-
+12§1.4#8	unchecked	-	-	-
+12§1.4#10	unchecked	-	-	-
+12§1.4#11	unchecked	-	-	-
+12§1.4#12	unchecked	-	-	-
+12§1.4#14	unchecked	-	-	-
+12§1.4#16	unchecked	-	-	-
+12§1.4#19	unchecked	-	-	-
+12§1.4#20	unchecked	-	-	-
+12§1.4#21	unchecked	-	-	-
+12§1.4#22	unchecked	-	-	-
+12§1.5#1	unchecked	-	-	-
+12§1.5#2	unchecked	-	-	-
+12§1.5#3	unchecked	-	-	-
+12§1.5#5	unchecked	-	-	-
+12§1.5#6	unchecked	-	-	-
+12§1.5#7	unchecked	-	-	-
+12§1.6#1	unchecked	-	-	-
+12§1.6#2	unchecked	-	-	-
+12§1.7#2	unchecked	-	-	-
+12§1.7#3	false	store/savecache.go Valid: c.MTime == mtime -> true	-	app.TestRule12W3FSaveCacheKeyedByMtime
+12§1.7#4	unchecked	-	-	-
+12§1.7#6	unchecked	-	-	-
+12§1.7#7	unchecked	-	-	-
+12§1.7#8	unchecked	-	-	-
+12§1.7#9	unchecked	-	-	-
+12§1.7#10	unchecked	-	-	-
+12§1.7#11	unchecked	-	-	-
+12§1.7#13	unchecked	-	-	-
+12§2.2#1	unchecked	-	-	-
+12§2.2#2	unchecked	-	-	-
+12§2.2#3	unchecked	-	-	-
+12§2.2#4	unchecked	-	-	-
+12§2.2#5	held	savecontent_resolve.go kindOf: drop !truth(b, "isNaturalRock") from the Building case	app.TestSaveContentPredicatesAndInheritance	-
+12§2.2#7	unchecked	-	-	-
+12§2.2#8	unchecked	-	-	-
+12§2.2#10	unchecked	-	-	-
+12§2.3#1	unchecked	-	-	-
+12§2.3#2	unchecked	-	-	-
+12§2.3#3	unchecked	-	-	-
+12§2.3#5	unchecked	-	-	-
+12§2.3#6	unchecked	-	-	-
+12§2.3#7	unchecked	-	-	-
+12§3#1	unchecked	-	-	-
+12§3.1#1	unchecked	-	-	-
+12§3.1#2	unchecked	-	-	-
+12§3.1#3	unchecked	-	-	-
+12§3.1#4	held	savereview.go SaveReview: range saves -> range saves[:1] (newest save only per colony)	app.TestSaveReview	-
+12§3.1#5	unchecked	-	-	-
+12§3.2#1	unchecked	-	-	-
+12§3.2#2	unchecked	-	-	-
+12§3.2#4	unchecked	-	-	-
+12§3.3#1	unchecked	-	-	-
+12§3.3#2	unchecked	-	-	-
+12§3.3#3	unchecked	-	-	-
+12§3.4#1	unchecked	-	-	-
+12§3.4#3	unchecked	-	-	-
+12§3.4#4	unchecked	-	-	-
+12§3.4#5	unchecked	-	-	-
+12§3.4#6	held	savereview_cache.go: catalog key sha256(raw) -> sha256(raw)+pointer (not content-addressed)	app.TestSaveReviewCatalogSharingAndOrder	-
+12§3.4#7	unchecked	-	-	-
+12§3.4#8	unchecked	-	-	-
+12§3.4#10	unchecked	-	-	-
+12§3.4#11	unchecked	-	-	-
+12§3.4#12	held	store/savereview.go PruneSaveReviewFormat: DELETE where prefix differs -> where prefix equals (old embedded format kept)	store.TestUpgradeSharedReviewCatalog	-
+12§4.1#1	held	internal/app/saves.go: rimSavesSep "#§#" -> "#§§#"	app.TestSavesListGroupAndMatch; cmds.TestGoldenSaves	-
+12§4.1#2	held	internal/app/saves.go groupColonies: world key "+s.Summary.Identity" -> "+s.Summary.Identity+s.Summary.Faction" (held); second mutation "if c.By == "world" { // named" -> "if false {" (newest-faction naming) passed all guards	app.TestSavesFullRead	app.TestRule12W3FAColonyNamedAfterNewestFaction
+12§4.1#3	held	internal/app/saves.go groupColonies: worldByName join "c != nil" -> "c != nil && false"	app.TestSavesFullRead	-
+12§4.1#8	held	internal/app/saves.go groupColonies: world case "case s.Summary != nil && ..." -> "case false && ..."	app.TestSavesFullRead; app.TestSaveChoiceColonyKeyChanges	-
+12§4.1#9	false	internal/app/saves.go groupColonies: world-name fallback "c.Name = s.Summary.World" -> "c.Name = """ (also no test in app/cmds/view -run Save|Colon fails)	-	app.TestRule12W3FAColonyNamedAfterWorldWithoutFaction
+12§4.1#10	held	internal/app/saves.go groupColonies: colony sort Latest().ModTime.After -> .Before (also in-colony save sort After -> Before: same tests fail)	app.TestSavesListGroupAndMatch; view.TestSavesRows	-
+12§4.1#11	held	saves.go FindColony: drop the GameName match	app.TestRenameColony	-
+12§4.1#12	held	internal/app/saves.go nameClaims: oldest manual save s.ModTime.Before(t) -> After(t); also nameColonies claims[k] == c -> claims != nil fails	app.TestColonyNamesFollowTheColony	-
+12§4.1#13	held	internal/app/saves.go SettleColonyNames: drop !unread[f] from dead-name filter (held); dropping f.Listed (missing-folder case) passed the guard	app.TestColonyNamesFollowTheColony	app.TestRule12W3FASettleKeepsNamesOfUnreadFolder
+12§4.1#14	held	internal/app/saves.go RenameColony: keys := c.nameKeys -> []string{} (held); second mutation: saves-own-name check -> if false passed the guards	app.TestColonyNamesFollowTheColony	app.TestRule12W3FARenameToSavesOwnNameClears
+12§4.1#15	held	internal/app/saves.go saveMatcher.match: if f.Pack != "" -> if false	cmds.TestGoldenSaves	-
+12§4.2#1	held	internal/app/saves.go saveMatcher.match: if f.Pack != "" -> if false	cmds.TestGoldenSaves	-
+12§4.2#2	held	internal/app/saves.go saveMatcher.match: launch rule "r != nil &&" -> "r != nil && false &&" (also captured-root check -> true: TestSavesLaunchRootSnapshot fails; pack filter dropped: TestRule12PackLaunchDoesNotMatchGameFolderSave fails)	app.TestSavesListGroupAndMatch; app.TestRule12PackLaunchDoesNotMatchGameFolderSave; app.TestSavesLaunchRootSnapshot	-
+12§4.2#4	held	internal/app/saves.go saveMatcher.match: rule 3 "p != nil" -> "p != nil && false" (held); order-blind fingerprint (slices.Sort(norm) in modsFingerprint) passed the guard	app.TestSavesListGroupAndMatch	app.TestRule12W3FASameModsMatchKeepsOrder
+12§4.2#6	held	internal/app/savecheck.go CheckSave: no-list issue "if !sl.hasList {" -> "if false {"	view.TestSaveDetail	-
+12§4.3#1	held	internal/cmds/saves.go matchText: launch rule text " (saved after a launch of it)" dropped	cmds.TestGoldenSaves	-
+12§4.3#2	held	internal/app/savecheck.go loadIssues: game-version row added even when versions agree (drop "&& mm != gm")	app.TestCheckSave; cmds.TestGoldenSaves	-
+12§4.3#3	held	saves.go SameTarget: plan comparison -> return true	view.TestSaveDetailAgainstCurrent	-
+12§4.3#4	held	internal/app/savecheck.go CheckSave: ck.fixRef += " --current" -> += ""	view.TestSaveDetailAgainstCurrent	-
+12§4.3#5	held	internal/app/savecheck.go CheckSave: a.SaveFacts(s, false) -> a.SaveFacts(s, true) (reads in full); guards app.TestCheckSaveOwnership/Unchecked pass	cmds.TestGoldenSaves; cmds.TestGoldenSavesPlay	-; guard += cmds.TestGoldenSaves; cmds.TestGoldenSavesPlay
+12§4.3#6	held	internal/app/savecheck.go CheckSave: cut-off row Level LevelError -> LevelWarning	app.TestCheckSave; view.TestSaveDetail; cmds.TestGoldenSaves	-
+12§4.3#7	held	internal/app/savecheck.go CheckSave: "if s.Writing {" -> "if false && s.Writing {"	cmds.TestGoldenSavesPlay	-
+12§4.3#8	held	savecheck.go malformedText: drop the byte offset	cmds.TestGoldenSavesPlay	-
+12§4.3#9	held	internal/app/savecheck.go modIssues: "if o.Severe() {" -> "if false {" (held); Make-a-list fix "case !m.InList:" -> "case false:" passed every Save/Check/Golden test in app, view, cmds, mcp	app.TestCheckSaveOwnership	app.TestRule12W3FANotInstalledLocalModMakesList
+12§4.3#10	held	internal/app/savecheck.go modIssues: label = "Subscribe" -> "Subscribe and enable"	app.TestFixSave	-
+12§4.3#11	held	internal/app/savecheck.go modIssues: enable fix Action FixEnable -> FixSubscribe	app.TestCheckSaveOwnership	-
+12§4.3#12	held	internal/app/saveowners.go missingRows: class-missing Level LevelError -> LevelWarning (held); per-defining-Mod split (loop cond drop PackageID equality) passed the guard	app.TestCheckSaveOwnership	app.TestRule12W3FAClassMissingRowPerDefiningMod
+12§4.3#13	held	internal/app/savecheck.go loadIssues: "if l.Errors > 0 {" (error level) -> "if l.Errors > 1000 {"	app.TestCheckSaveLastLoad	-
+12§4.3#14	held	internal/app/savecheck.go listIssues: added row dropped ("if false && ck.editable && len(c.ListOnly) > 0"); also Level LevelInfo -> LevelWarning fails	app.TestCheckSaveOwnershipCover	-
+12§4.3#15	held	internal/app/savecheck.go listIssues: reordered row dropped ("if false && ck.editable && len(moved) > 0")	app.TestCheckSave	-
+12§4.3#16	held	internal/app/savecheck.go loadIssues: game-version row Level LevelWarning -> LevelInfo	view.TestSaveDetail; cmds.TestGoldenSaves	-
+12§4.3#17	held	internal/app/saveload.go lastLoadOf: parse the log during the check ("a.AnalyzeLog(p); loads := a.logLoads(p)")	app.TestCheckSaveLastLoad	-
+12§4.3#19	held	internal/app/saveload.go SaveKey: drop strings.ToLower (also dropping TrimSuffix .rws fails)	app.TestLogRunSaves	-
+12§4.3#20	held	internal/app/saveload.go logLoads: "if len(names) > 1 {" -> "> 100"	app.TestCheckSaveLastLoad	-
+12§4.3#22	held	internal/app/saveload.go lastLoadOf: fingerprint mismatch -> false (another list counts); also dropping Fingerprint != "" (unknown source) fails	app.TestCheckSaveLastLoad	-
+12§4.3#23	held	saveload.go: drop the errors-over-warnings preference for the first cluster	app.TestCheckSaveLastLoad	-
+12§4.3#24	false	saveload.go text: render.Plural(l.Kinds, "kind") -> always "N kinds"	-	app.TestRule12W3FLastLoadTextSingularPlural
+12§4.3#26	held	internal/app/savecheck.go CheckSave: verdict level raise "levelRank(is.Level) > levelRank(c.Level)" -> "<"; Verdict text mutation fails only cmds.TestGoldenSaves	app.TestCheckSave; cmds.TestGoldenSaves	-
+12§4.3#27	held	internal/app/savecheck.go CheckSave: cut-off quick "c.Quick = &recycle" -> nil (held); Make-a-list quick "case !sl.hasList:" -> "case false:" passed all guards	app.TestCheckSave; view.TestSaveDetail; cmds.TestGoldenSaves	app.TestRule12W3FANoListQuickFixMakesList
+12§4.3#28	held	view/saves.go verdictOf: warning text "content will be lost" -> "may lose content"	view.TestSaveDetail	-
+12§4.3#30	held	internal/cmds/saves.go fixLine: " (archo " -> " ("	cmds.TestGoldenSaves	-
+12§4.3#31	held	internal/cmds/saves.go consequence: "if o.Inferred {" -> "if false {" (inferred mark dropped)	app.TestCheckSaveOwnership	-
+12§4.3#33	held	internal/cmds/saves.go modMark: "return "moved"" -> "return """ (held); list-only rows after the save Mods (range chk.ListOnly[:0]) passed every Save/Golden/Mods test in cmds and app	cmds.TestGoldenSaves	cmds.TestRule12W3FAModsNamesListOnlyAfter
+12§4.3#34	held	internal/app/savecheck.go compareMods: ListOnly filter "if !inSave[...]" -> "if inSave[...]" (held); _steam-blind list key (inList[m.PackageID] instead of normPkg) passed the guards	app.TestSaveListDifferences; view.TestSaveDetail	app.TestRule12W3FAChangesIgnoreSteamSuffix
+12§4.3#35	held	internal/app/savecheck.go compareMods: c.Mods[i].Library = library(...) -> ""	app.TestSaveListDifferences; view.TestSaveDetail	-
+12§4.3#36	held	internal/cmds/saves_play.go changeText: add("animals", now.animals, was.animals) -> add("animals", 0, 0)	cmds.TestGoldenSavesPlay	-
+12§4.3#37	held	internal/cmds/saves_play.go addPlay: research progress "if v > 0" -> "if v >= 0" (biome omission has no code to mutate)	cmds.TestPlayCountsNewColony	-
+12§4.3#39	held	internal/cmds/saves_play.go countsOf: "case p.Where == savefile.WhereWorld:" -> "case false:"	cmds.TestPlayCountsNewColony	-
+12§4.3#40	held	internal/cmds/saves_play.go changeText: "if d := a - b; d != 0" -> "true" (held: lists only what changed); previousSave -> oldest save, and sinceLine malformed case -> false, both passed every Play/Previous/SavesShow test in cmds and app	cmds.TestGoldenSavesPlay	cmds.TestRule12W3FAPreviousSaveIsNextOlder; cmds.TestRule12W3FAChangeNeedsWellFormedPrevious
+12§4.3#41	held	internal/cmds/saves_play.go addPlay: mark = "died" -> mark = ""	cmds.TestGoldenSavesPlay	-
+12§4.3#42	held	internal/view/saves_play.go SavePlayOf: dead filter "if !c.Dead { continue" -> "if c.Dead"; also dropping Played fails	view.TestSavePlayOf	-
+12§4.4#2	held	internal/app/saveactions.go insertInSaveOrder: "at = k + 1" -> "at = k" (also dropping add for installed Mods fails)	app.TestFixSave; cmds.TestGoldenSaves	-
+12§4.4#3	held	internal/app/saveactions.go FixSave: --order result discarded ("_, r.Reordered = saveOrder(...)") (held); disable-added filter "if !drop[...]" -> "if true" passed both guards	app.TestFixSave	app.TestRule12W3FAFixDisablesAdded
+12§4.4#5	held	internal/app/saveactions.go RenameSave: RimSaves prefix dropped (held); own case-only rename refused ("|| true" after !os.SameFile) fails TestSaveFileActions and TestSaveFilesToken. EqualFold -> != passes on this Windows host (renameNoReplace refuses the case variant anyway); the case-sensitive-volume branch can only be checked on a case-sensitive filesystem	app.TestSaveFileActions; app.TestSaveFilesToken	-
+12§4.4#7	held	internal/app/saveactions.go copySaveInto: "%s (copy %d)" -> "%s (copy%d)" (also ErrExist -> return err fails); note: n -> 2 in that Sprintf passes (only two copies tested)	app.TestSaveFileActions	-
+12§4.4#9	held	internal/app/savechoice.go CopySaveTo: same-folder refusal -> if false (also copySaveInto plainFirst true -> false fails)	app.TestSaveChoiceAcrossGameConfigs	-
+12§4.4#10	held	internal/app/saveactions.go BackupSaves: preview-only "if !yes { return r, nil }" -> "if false"	app.TestSaveFileActions; cmds.TestGoldenSaves	-
+12§4.4#11	held	internal/app/savebackupdir.go saveBackupReady: "&& !dirExists(root)" -> "&& false"	app.TestLaunchCopyMovedFolderUnavailable	-
+12§4.4#12	held	internal/app/saveactions.go TrashSaves: preview-only "if !yes { return r, nil }" -> "if false"	app.TestSaveFileActions; mcp.TestManageSavesActions	-
+12§4.4#13	held	internal/app/saveactions.go BackupSaves: confirmation ignores the preview token time ("stamp = st" -> "_ = st") (held); UTC instead of local (a.Now().UTC()) passed the guards since testkit sets Loc = UTC	app.TestSaveFilesToken	app.TestRule12W3FABackupFolderLocalTime
+12§4.4#14	held	internal/app/saveactions.go BackupSaves: taken folder suffix "%s-%d" -> "%s_%d"	app.TestSaveFilesToken; cmds.TestGoldenSaves	-
+12§4.4#15	unchecked	-	-	-
+12§4.4#16	held	internal/app/saveactions.go checkToken: "if SaveFilesToken(saves, stamp) != token" -> "if false" (held); token without mtime, or without size, each passed the guard	app.TestSaveFilesToken	app.TestRule12W3FATokenCoversSizeAndTime
+12§4.4#17	held	internal/surface/mcp/saves.go: trash token refusal -> if false (held); checkToken "if token == """ -> "if false" fails app.TestSaveFilesToken/TestSaveFileActions/mcp; CLI confirm command without --token fails only cmds.TestGoldenSaves	mcp.TestManageSavesActions; app.TestSaveFilesToken; app.TestSaveFileActions	-; guard += cmds.TestGoldenSaves
+12§4.4#18	held	internal/surface/mcp/saves.go: yes := in.Confirm && !in.DryRun -> !in.DryRun	mcp.TestManageSavesActions	-
+12§4.4#22	held	internal/app/saveactions.go BackupSaves: result keeps requested saves ("r.Saves, r.Bytes = nil, 0" -> "r.Bytes = 0")	app.TestSaveFilesReportOnlySuccesses	-
+12§4.4#23	held	internal/surface/gui/saves.go SaveBackup/SaveTrash: hold s.mu around the action ("s.mu.Lock(); defer s.mu.Unlock();" before BackupSaves/TrashSaves) fails each; note: using s.a instead of the detached session (no lock held) passes both, the guards check the locks only	gui.TestSaveBackupLeavesSettingsAvailable; gui.TestSaveTrashLeavesStampAvailable	-
+12§4.4#25	held	internal/app/savebackupdir.go defaultSaveBackupDir: backups/saves -> backups (also ignoring saves.backup_dir fails)	app.TestSaveBackupsDirectory	-
+12§4.4#26	unchecked	-	-	-
+12§4.4#28	held	internal/app/savelaunchcopy.go newestSave: ModTime().After -> Before (also marker name rimarcho-auto.json -> rimarcho-copy.json fails)	app.TestLaunchCopiesNewestSave	-
+12§4.4#29	held	internal/app/savelaunchcopy.go LaunchCopyOn -> return true (also startLaunchCopy dropping the setting check fails)	app.TestLaunchCopyOffAndEmpty	-
+12§4.4#30	held	internal/app/warnings.go launchRisks: "if !w.risky ||" -> "if true || !w.risky ||" (also dropping the launchSaveCopy text fails); dropping "|| full.MissingDLC()" in pack.go passed every guard	app.TestRiskyLaunchCopiesTheSave; app.TestPackWithoutDLCCopiesItsSave; app.TestRule12IgnoredWarningCopiesNothing	app.TestRule12W3FAMissingDLCCopiesEvenIgnored
+12§4.4#31	held	internal/app/savelaunchcopy.go:launchCopy unchanged check 'c.info.Size == info.Size && ...' -> 'false && ...'	app.TestLaunchCopiesNewestSave	-
+12§4.4#32	unchecked	-	-	-
+12§4.4#33	held	internal/app/launch.go:replace a.startLaunchCopy(...) with synchronous 'if r := a.LaunchCopy(p.saves); r.Err != nil { restore(); return r.Err }'	app.TestLaunchCopyFailureStillLaunches	-
+12§4.4#37	held	internal/app/saveactions.go:pruneLaunchCopies loop 'i := keep' -> 'i := keep + 1'	app.TestLaunchCopiesNewestSave; app.TestSaveBackupsDirectory	-
+12§4.4#38	held	internal/app/savelaunchcopy.go:launchCopies only-check drop '|| (e.Name() != launchCopyMarker && ...)'	app.TestLaunchCopiesNewestSave	-
+12§4.4#39	held	internal/app/oplog.go:logLaunchCopy detail 'automatic, before launch' -> 'before launch'	app.TestLaunchCopiesNewestSave	-
+12§4.4#40	false	internal/cmds/saves.go:savesFixLaunch 'case fa.broken != "":' -> 'case false && fa.broken != "":' (a cut-off save launches; the other half, 'case len(fa.waiting) > 0' -> false, IS held by cmds.TestGoldenSaves)	-	cmds.TestRule12W3FBFixLaunchRefusesBrokenSave
+12§4.4#41	held	internal/cmds/saves.go:savesFixAfter 'if why != "" {' -> 'if false && why != "" {' (stuck Mods counted as waiting)	app.TestFixSaveAlreadyAndStuck; app.TestRule12FailedSubscriptionNotWaitedFor	-
+12§4.4#42	held	internal/app/saveactions.go:FixSave 'case m.InList && m.Instance != "":' -> 'case false && ...'	app.TestFixSaveAlreadyAndStuck	-
+12§4.5#1	held	internal/view/saves_play.go:saveTimeline death marks 'e.Def == "Death"' -> 'e.Def == "Dead"'	view.TestSavePlayOf	-
+12§4.5#3	held	internal/savefile/scan_rules.go:Events sort 'case a.Tick > b.Tick: return -1' -> 'a.Tick < b.Tick' (oldest first); also internal/cmds/saves_play.go summaryEvents 3 -> 4 fails	cmds.TestGoldenSavesPlay	-
+12§4.5#4	held	internal/view/saves_play.go:saveTimeline f.Recorder("FreeColonists") -> f.Recorder("Colonists")	view.TestSavePlayOf	-
+12§4.6#1	false	internal/app/saveowners.go:lost() 'if s.q.loaded[d.Instance] {' -> 'if false && s.q.loaded[d.Instance] {' (a Def a loaded Mod also defines goes to the missing Mod)	-	app.TestRule12W3FBOwnsNothingTheListProvides
+12§4.6#3	false	internal/app/saveowners.go:owner() 'ok && i > best' -> 'ok && (best < 0 || i < best)' (first definer in save order owns)	-	app.TestRule12W3FBLastDefinerInSaveOrderOwns
+12§4.6#4	held	internal/app/saveowners.go:impliedPrefixes drop "Corpse_"	app.TestSpecImpliedDefs; app.TestCheckSaveOwnership	-
+12§4.6#5	held	internal/app/saveowners.go:attributePlainDefs 'd.Uses += uses' -> 'd.Uses++'	app.TestCheckSaveOwnership	-
+12§4.6#6	held	internal/app/saveowners.go:attributeColonists 'if p.Dead {' -> 'if false && p.Dead {' (also 'name := fa.Name' -> 'name := fa.Def' fails it)	app.TestCheckSaveOwnership	-; guard += savefile.TestScanColony; app.TestCheckSaveOwnership
+12§4.6#7	held	internal/app/saveowners.go:loadClasses drop 'strings.HasPrefix(p, "System.") ||'	app.TestCheckSaveOwnership	-
+12§4.6#10	unchecked	-	-	-
+12§4.6#11	held	internal/app/saveowners.go:saveOwnership 'if st.Reg == nil || st.Reg.Known(e.Instance)' -> 'if true' (unseen list entry counts as loaded)	app.TestCheckSaveOwnershipRemovedWhileListed	-
+12§4.6#12	held	internal/app/saveowners.go:saveAttr.facts not-installed branch 'return s.m.pkgView[...]' -> 'return store.FactView{}'	app.TestCheckSaveOwnership	-
+12§4.6#13	false	internal/app/saveowners.go:sharePool defs pool 'o.Among = max(o.Among, len(defPool)-1)' -> 'o.Among = 0' (masked in guards by the class pool's Among whenever the save has an unknown class)	-	app.TestRule12W3FBInferredDefsSharedAmongModsWithoutFacts
+12§4.6#14	unchecked	-	-	-
+12§4.6#15	held	internal/app/saveowners.go:saveOwnership 'cover = map[string]bool{}' -> 'cover = loaded' (list Mods the save lacks needed)	app.TestCheckSaveOwnershipCover	-
+12§4.6#16	held	internal/app/saveowners.go:group defs pool 'max(g.Among, others)' -> 'max(g.Among, others+1)' (also 'g.add(o.alone[i])' -> 'g.add(o.owned[i])' and 'NoFacts = !v.Defs && !v.DLLs' -> 'false' fail)	app.TestCheckSaveOwnership; app.TestCheckSaveOwnershipCover	-
+12§4.6#17	false	internal/app/saveowners.go:OwnedDefs.finish 'names[:min(len(names), OwnedDefNames)]' -> 'names' (most-used-first sort flip IS held by app.TestCheckSaveOwnership)	-	app.TestRule12W3FBOwnedDefNamesBounded
+12§4.6#18	held	internal/app/saveowners.go:SaveOwned.Parts '" of race "' -> '" race "'	app.TestCheckSaveOwnership	-
+12§4.6#20	held	internal/cmds/saves.go:saveHasMod '|| ws[s.Head.SteamID(i)] {' -> '... || i >= 0 {' (every save matches --mod)	cmds.TestGoldenSaves	-
+12§4.7#1	held	internal/app/saveneeds.go:saveNeeds 'case m.Instance == "":' -> 'case m.Instance == "" || !m.InList:' (verdict depends on the checked list)	app.TestSaveNeeds; app.TestSaveNeedsUnnamedGridOwners	-
+12§4.7#3	held	internal/app/saveneeds.go:Severe drop '|| len(n.Weather) > 0'	app.TestSaveNeeds	-
+12§4.7#4	held	internal/app/saveneeds.go:verdict 'if needWorld[c.Key] { return NeedLoses' -> 'return NeedCare'	app.TestSaveNeeds	-; guard += app.TestRule12NeedsCodeFactsAlternativesUncheckedRequirer
+12§4.7#5	held	internal/app/saveneeds.go:verdict 'if care { return NeedCare' -> 'return NeedSafe'	app.TestSaveNeeds	-
+12§4.7#6	held	internal/app/saveneeds.go:verdict final 'return NeedSafe' -> 'return NeedCare'	app.TestSaveNeeds; app.TestSaveNeedsUnnamedGridOwners	-; guard += app.TestRule12NeedsCodeFactsAlternativesUncheckedRequirer
+12§4.7#7	false	internal/app/saveneeds.go:saveNeeds '!ready' case 'NeedUnchecked, NeedWhyNoDefs' -> 'NeedSafe, NeedWhyNoDefs' (grid-unnamed half IS held: 'grid[m.Instance]' -> 'false' fails app.TestSaveNeeds)	-	app.TestRule12W3FBNeedsNoContentFactsUnchecked
+12§4.7#8	held	internal/app/saveneeds.go:saveNeeds world pawns 'c.world++' -> 'c.alive++'	app.TestSaveNeedsUnnamedGridOwners	-
+12§4.7#9	held	internal/app/saveneeds.go:saveNeeds '!code[m.Instance] && !n.Game' -> '!code[m.Instance] && false'	app.TestRule12NeedsCodeFactsAlternativesUncheckedRequirer	-
+12§4.7#10	held	internal/app/saveneeds.go:verdict 'if n.Grid { return NeedLoses' -> 'return NeedCare' (also grid-unnamed 'grid[m.Instance]' -> 'false' fails both guards)	app.TestSaveNeeds	-
+12§4.7#12	held	internal/app/saveneeds.go:needDependents 'if v == NeedSafe {' -> 'if false && v == NeedSafe {' (also alternatives 'met = -2' -> 'met = i' fails app.TestRule12NeedsCodeFactsAlternativesUncheckedRequirer)	app.TestSaveNeeds; app.TestRule12NeedsCodeFactsAlternativesUncheckedRequirer	-
+12§4.7#13	held	internal/app/saveneeds.go:SaveNeed 'Game: strings.HasPrefix(...)' -> '... && false'	app.TestSaveNeeds; cmds.TestSavesShowModGameOnly	-
+12§4.7#15	unchecked	-	-	-
+12§4.8#1	held	internal/app/savechoice.go:Save.SeenBy 'folderHasEnv(s.Folder, e.ID)' -> '(true || folderHasEnv(...))'	app.TestSaveChoiceAcrossGameConfigs	-
+12§4.8#3	held	internal/cmds/saves.go:saves list colony line '[saves of …]' suffix -> ""	cmds.TestGoldenSaves	-
+12§4.8#4	unchecked	-	-	-
+12§4.8#5	unchecked	-	-	-
+12§4.8#6	unchecked	-	-	-
+12§4.8#8	held	internal/cmds/saves.go:saves show 'where += " (Steam Cloud does not sync this folder)"' -> 'where += ""'	cmds.TestGoldenSaves	-
+12§4.8#9	held	internal/app/saveload.go:LastLoadedSave 'name != "" {' -> 'name != "" && false {'	app.TestCheckSaveLastLoad	-
+12§4.8#10	held	internal/app/savechoice.go:saveChoiceKey drops '+ envID' (also ClearSaveChoice -> 'return nil' fails)	app.TestSaveChoiceAcrossGameConfigs	-
+12§4.8#11	held	internal/app/savechoice.go:ChosenSave 'if col.By == "world" && col.Key != ch.Colony' -> 'if false && ...'	app.TestSaveChoiceColonyKeyChanges	-
+12§4.8#12	held	internal/view/needs.go:BuildNeeds gone choice 'v.Gone = ch.Name, true' -> 'false'	app.TestSaveChoiceAcrossGameConfigs	-
+12§4.8#13	held	internal/app/savechoice.go:SaveChoiceStamp per-file 'b.WriteString(stamp(fi))' -> '_ = fi' (also envs.go dropping ForgetSaveChoice fails)	app.TestSaveChoiceStampAndRemoval	-
+12§4.8#14	unchecked	-	-	-
+12§7#SV1	unchecked	-	-	-
+12§7#SV3	held	internal/app/savereview_cache.go:reviewSave 'if len(b) > 0 && ...kept.Read {' -> 'if false && ...' (cache never used)	app.TestSaveReviewCacheInvalidation	-
+12§7#SV4	held	internal/app/savereview.go:reviewSnapshot 'm.Detected = m.Adds == 0' -> 'false'	app.TestSaveReview; app.TestRule12PatchesAndAssembliesOnlyFunctional	-
+12§7#SV5	unchecked	-	-	-
+12§7#SV6	held	internal/app/savereview.go:reviewSnapshot 'm.Colonies = len(st.colonies)' -> 'st.Saves'	app.TestSaveReview	-
+12§7#SV7	unchecked	-	-	-
+12§7#SV8	held	internal/app/saveactions.go:BackupSaves 'if !yes { return r, nil }' -> 'if false && !yes'	app.TestSaveFileActions	-
+12§7#SV8a	held	internal/app/saveactions.go:pruneLaunchCopies 'i := keep' -> 'keep + 1' (same mutations as 12§4.4#31/#33/#37/#38 all fail)	app.TestLaunchCopiesNewestSave; app.TestLaunchCopyFailureStillLaunches; app.TestLaunchCopyOffAndEmpty	-
+12§7#SV9	held	internal/app/saveactions.go:refuseWhileRunning 'if g != nil {' -> 'if false && g != nil {'	app.TestSaveFilesToken	-
+12§7#SV10	held	internal/app/saveactions.go:insertInSaveOrder 'j >= 0 && at == 0' -> '... && false' (added Mods not in save order)	app.TestFixSave	-
+12§7#SV11	unchecked	-	-	-
+12§7#SV12	held	internal/app/savecheck.go:CheckSave 'if s.Writing {' -> 'if false && s.Writing {' fails cmds.TestGoldenSavesPlay (app.TestCheckSave passes); dropping the cut-off c.add fails app.TestCheckSave	cmds.TestGoldenSavesPlay; app.TestCheckSave	-
+12§7#SV13	held	internal/app/saves.go:SplitSaveName 'i >= 0' -> 'i > 100000' (RimSaves separator ignored)	app.TestSavesListGroupAndMatch	-
+12§7#SV14	unchecked	-	-	-
+12§7#SV15	unchecked	-	-	-
+12§7#SV16	unchecked	-	-	-
+12§7#SV17	unchecked	-	-	-
+12§7#SV18	unchecked	-	-	-
+12§7#SV19	held	internal/app/savecontent.go:contentWrapper drop "Corpse_" (note: 'f.Parser != savefile.ParserVersion' -> 'false && ...' is NOT caught by app.TestSaveContentGeneratedAndCache; stale-cache half looks unguarded, not written for lack of time)	app.TestSaveContentGeneratedAndCache	-
+12§7#SV20	unchecked	-	-	-
+12§7#SV21	held	internal/cmds/saves_content.go:content text 'budget-tail-1' -> 'budget-tail+5'	cmds.TestSaveContentTextBudget	-
