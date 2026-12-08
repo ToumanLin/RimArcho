@@ -97,11 +97,47 @@ func TestRule11LinuxWindowTypesIntoSteamCMDTerminal(t *testing.T) {
 	if strings.Contains(string(log), "pässwort") || strings.Contains(string(log), "K7Q2D") {
 		t.Fatalf("an answer reached the console log: %q", log)
 	}
+	// each answer's Enter shows, so SteamCMD's result starts its own line, as on a console
+	tail := &logTail{path: steamCMDConsoleLog(exe)}
+	login := steamLogin{account: "testuser"}
+	for _, l := range tail.lines() {
+		login.read(l)
+	}
+	if !login.ready {
+		t.Fatalf("the sign-in is not read from the log: %q", log)
+	}
 	if !strings.Contains(string(log), "Waiting for user info...OK") {
 		t.Fatalf("the log misses SteamCMD's output: %q", log)
 	}
 	if ptyConsoleOf(proc.(*ptyProcess).Pid()) != nil {
 		t.Fatal("the terminal stayed registered after the run")
+	}
+}
+
+// On Linux nobody can type into the window's terminal: a prompt the player declines to
+// answer ends the run instead of leaving SteamCMD waiting for ever.
+func TestLinuxDeclinedPromptEndsTheRun(t *testing.T) {
+	exe, got := fakeSteamCMD(t)
+	p := &fixedPrompter{answers: map[string]string{}}
+	a := &App{SteamCMDPrompter: p, SteamCMDPoll: 20 * time.Millisecond, SteamCMDCallerConsole: func() bool { return false }}
+	proc, err := a.terminalStart(startWorkshopCMD)(exe, []string{"+login", "testuser", "+quit"}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := a.watchSteamPrompts(proc, false)
+	done := make(chan error, 1)
+	go func() { done <- proc.Wait() }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		steamKill(proc)
+		t.Fatal("SteamCMD kept waiting at a prompt nobody can answer")
+	}
+	if w := stop(); !w.declined {
+		t.Fatalf("watch = %+v, want declined", w)
+	}
+	if _, err := os.Stat(got); err == nil {
+		t.Fatal("SteamCMD read an answer")
 	}
 }
 

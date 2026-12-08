@@ -110,6 +110,9 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 			answered[key] = true
 			s := p.Secret(ctx, kind)
 			if s.Empty() {
+				if w.declined = ctx.Err() == nil && endUnanswerable(proc); w.declined {
+					return
+				}
 				continue
 			}
 			if ctx.Err() != nil {
@@ -136,12 +139,24 @@ func (a *App) watchSteamPrompts(proc SteamCMDProc, shared bool) (stop func() ste
 	}
 }
 
+// endUnanswerable ends a run whose terminal nobody but RimArcho can type into (Linux, the
+// window's run) once the player declined to answer its prompt; it reports whether it did.
+func endUnanswerable(proc SteamCMDProc) bool {
+	u, ok := proc.(interface{ unanswerable() bool })
+	if !ok || !u.unanswerable() {
+		return false
+	}
+	steamKill(proc)
+	return true
+}
+
 // steamWatch is what watchSteamPrompts saw of SteamCMD's console: refused, a password or
 // Guard refusal on its screen; looked, the screen was read at least once; prompted, it showed
-// the password prompt; typed, RimArcho typed a password into it.
+// the password prompt; typed, RimArcho typed a password into it; declined, the player gave no
+// answer for a terminal only RimArcho can type into, and the run was ended.
 type steamWatch struct {
-	refused                 *DownloadError
-	looked, prompted, typed bool
+	refused                           *DownloadError
+	looked, prompted, typed, declined bool
 }
 
 // steamPromptWaits: SteamCMD's console (id) still shows the prompt kind on its cursor line.

@@ -115,14 +115,16 @@ func openPTY() (master, slave *os.File, name string, err error) {
 	return master, slave, name, nil
 }
 
-// quietTerminal turns echo off (typed input never shows in the output) and output
+// quietTerminal turns echo off but for the newline (typed input never shows in the output; an
+// answer's Enter does, so the next line starts on its own, as on a console) and output
 // processing off (the log holds SteamCMD's own bytes, as a hidden run's file does).
 func quietTerminal(fd int) error {
 	t, err := unix.IoctlGetTermios(fd, unix.TCGETS)
 	if err != nil {
 		return err
 	}
-	t.Lflag &^= unix.ECHO | unix.ECHOE | unix.ECHOK | unix.ECHONL
+	t.Lflag &^= unix.ECHO | unix.ECHOE | unix.ECHOK
+	t.Lflag |= unix.ECHONL | unix.ICANON
 	t.Oflag &^= unix.OPOST
 	return unix.IoctlSetTermios(fd, unix.TCSETS, t)
 }
@@ -137,6 +139,10 @@ type ptyProcess struct {
 }
 
 func (p *ptyProcess) Pid() uint32 { return uint32(p.Process.Pid) }
+
+// unanswerable: nobody but RimArcho can type into this terminal (the window's run); a prompt
+// the player declines to answer there would wait for ever.
+func (p *ptyProcess) unanswerable() bool { return p.relay == nil }
 
 func (p *ptyProcess) Wait() error {
 	err := p.workshopProcess.Wait()

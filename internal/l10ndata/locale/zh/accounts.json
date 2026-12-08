@@ -19,7 +19,7 @@
   "Forget the local LoversLab session. Other devices are unaffected.": "忘记本机的 LoversLab 会话，不影响其他设备。",
   "I agree, continue": "我同意并继续",
   "Install the download in the subscriptions folder, replacing this subscription when updating.": "将下载文件安装到订阅目录；更新时替换此订阅的旧文件。",
-  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your Windows user on this device; passwords stay on the site.": "LoversLab 含成人内容，有自己的访问条件与规则。请使用你自己的账号，遵守站点规则与文件许可。登录 Cookie 以当前 Windows 用户加密保存在本机；密码只在原站输入。",
+  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your user on this device; passwords stay on the site.": "LoversLab 含成人内容，有自己的访问条件与规则。请使用你自己的账号，遵守站点规则与文件许可。登录 Cookie 以当前系统用户加密保存在本机；密码只在原站输入。",
   "LoversLab download / install": "LoversLab 下载 / 安装",
   "LoversLab — close this window after login to save the session": "LoversLab — 登录完成后关闭此窗口保存会话",
   "Page: %s": "页面：%s",

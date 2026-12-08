@@ -74,7 +74,7 @@ func AccountGroup(a *app.App) SettingGroup {
 	}
 	confirm := ""
 	if a.Store.Meta("account:loverslab:consent") != "true" && a.Store.Meta("account:loverslab:enabled") != "true" {
-		confirm = "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your Windows user on this device; passwords stay on the site."
+		confirm = "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your user on this device; passwords stay on the site."
 	}
 	ll := SettingItem{Key: "account.loverslab", Label: "LoversLab", Note: line, Actions: []SettingAction{action("loverslab", "login", label, confirm)}}
 	if line != "" {
