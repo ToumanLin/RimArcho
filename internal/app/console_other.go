@@ -33,7 +33,7 @@ func startWorkshopCMD(exe string, args []string, console bool) (SteamCMDProc, er
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		// Linux SteamCMD writes no console log of its own: its output becomes the log
 		// that is read for progress and results (steamCMDConsoleLog).
-		path := steamCMDConsoleLog(exe)
+		path := steamCMDOutputLog(exe)
 		if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 			return nil, err
 		}

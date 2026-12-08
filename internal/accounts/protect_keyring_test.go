@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package accounts
 
 import (
@@ -36,7 +38,7 @@ func memKeys(t *testing.T, keys map[string]string) {
 	keyStore.del = func(n string) error { delete(keys, n); return nil }
 }
 
-// 11 §4 on Linux: the session file is sealed under a key kept in the keyring, one key per
+// 11 §4 on Linux and macOS: the session file is sealed under a key kept in the keyring, one key per
 // accounts folder; it opens only with that key, and forgetting the session deletes the key.
 func TestRule11LinuxSessionSealedWithKeyringKey(t *testing.T) {
 	keys := map[string]string{}
@@ -119,7 +121,8 @@ func TestLinuxSessionNeedsKeyring(t *testing.T) {
 	}
 }
 
-// The real keyring, only where RIMARCHO_REAL_KEYRING=1 (the Linux test VM).
+// The real keyring, only where RIMARCHO_REAL_KEYRING=1 (the Linux test VM); on macOS the
+// keychain that RIMARCHO_KEYCHAIN names (a throwaway one, never the login keychain).
 func TestLinuxSessionRealKeyring(t *testing.T) {
 	if os.Getenv("RIMARCHO_REAL_KEYRING") != "1" {
 		t.Skip("set RIMARCHO_REAL_KEYRING=1 to use this desktop's keyring")
@@ -140,7 +143,7 @@ func TestLinuxSessionRealKeyring(t *testing.T) {
 }
 
 // A session the login window saved on this desktop, only where RIMARCHO_REAL_SESSION names its
-// folder (the Linux test VM): it opens with the keyring's key; then it is forgotten, key and all.
+// folder (the Linux test VM, the Mac with RIMARCHO_KEYCHAIN): it opens with the keyring's key; then it is forgotten, key and all.
 // Only cookie names are printed, never values.
 func TestLinuxSessionRealWindow(t *testing.T) {
 	dir := os.Getenv("RIMARCHO_REAL_SESSION")

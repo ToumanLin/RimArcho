@@ -1,4 +1,4 @@
-//go:build linux
+//go:build linux || darwin
 
 package app
 
@@ -6,16 +6,22 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
 
 // SteamCMD must not see the player's home, where the desktop Steam client keeps
-// its registry and library list.
+// its registry and library list (Linux ~/.steam and ~/.local/share/Steam; macOS
+// ~/Library/Application Support/Steam, also looked up through CFFIXED_USER_HOME).
 func TestSteamCMDOwnHome(t *testing.T) {
-	cache := t.TempDir()
-	t.Setenv("XDG_CACHE_HOME", cache)
-	script := "#!/bin/sh\necho \"HOME=$HOME\"\necho \"CONFIG=$XDG_CONFIG_HOME\"\necho \"DATA=$XDG_DATA_HOME\"\n"
+	t.Setenv("XDG_CACHE_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir()) // macOS's cache folder is under HOME
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	script := "#!/bin/sh\necho \"HOME=$HOME\"\necho \"CONFIG=$XDG_CONFIG_HOME\"\necho \"DATA=$XDG_DATA_HOME\"\necho \"CF=$CFFIXED_USER_HOME\"\n"
 	write := func(dir string) string {
 		exe := filepath.Join(dir, "steamcmd.sh")
 		if err := os.WriteFile(exe, []byte(script), 0o755); err != nil {
@@ -25,7 +31,11 @@ func TestSteamCMDOwnHome(t *testing.T) {
 	}
 	check := func(t *testing.T, out, home string) {
 		t.Helper()
-		for _, want := range []string{"HOME=" + home, "CONFIG=" + filepath.Join(home, ".config"), "DATA=" + filepath.Join(home, ".local", "share")} {
+		want := []string{"HOME=" + home, "CONFIG=" + filepath.Join(home, ".config"), "DATA=" + filepath.Join(home, ".local", "share")}
+		if runtime.GOOS == "darwin" {
+			want = append(want, "CF="+home)
+		}
+		for _, want := range want {
 			if !strings.Contains(out, want+"\n") {
 				t.Fatalf("missing %q in:\n%s", want, out)
 			}

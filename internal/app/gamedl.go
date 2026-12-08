@@ -37,6 +37,10 @@ const SteamCMDURL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd.z
 // SteamCMDLinuxURL is the Linux bootstrap documented by Valve (11 §3).
 const SteamCMDLinuxURL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_linux.tar.gz"
 
+// SteamCMDMacURL is the macOS bootstrap (an x86_64 program that runs under Rosetta 2 on
+// Apple silicon; its Breakpad framework holds symbolic links).
+const SteamCMDMacURL = "https://steamcdn-a.akamaihd.net/client/installer/steamcmd_osx.tar.gz"
+
 // SteamCMDProc is a running SteamCMD.
 type SteamCMDProc interface{ Wait() error }
 
@@ -79,8 +83,11 @@ func (a *App) SteamCMDDownloadURL() string {
 	if a.SteamCMDZip != "" {
 		return a.SteamCMDZip
 	}
-	if runtime.GOOS == "linux" {
+	switch runtime.GOOS {
+	case "linux":
 		return SteamCMDLinuxURL
+	case "darwin":
+		return SteamCMDMacURL
 	}
 	return SteamCMDURL
 }
@@ -142,7 +149,7 @@ func (a *App) installSteamCMDProgress(dir string, progress func(done, total int6
 	if err != nil {
 		return "", fmt.Errorf("downloading SteamCMD: %w", err)
 	}
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 		exe, err := extractSteamCMDTar(b, dir)
 		if err != nil {
 			return "", err
@@ -740,9 +747,9 @@ func runSteamCMD(exe string, args []string) (string, error) {
 }
 
 func startSteamCMD(exe string, args []string, console bool) (SteamCMDProc, error) {
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS == "linux" || runtime.GOOS == "darwin" {
 		if !console && callerConsole() {
-			// the CLI: SteamCMD on a terminal shown in and typed into archo's (steampty_linux.go)
+			// the CLI: SteamCMD on a terminal shown in and typed into archo's (steampty_unix.go)
 			return startWorkshopShared(exe, args, true)
 		}
 		return startWorkshopCMD(exe, args, console)

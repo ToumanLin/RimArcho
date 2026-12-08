@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package app
 
 import (
@@ -8,8 +10,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-// Reading SteamCMD's terminal and typing a password or Steam Guard code into it on Linux
-// (steampty_linux.go). The secret goes from the SteamSecret to the terminal's input and is
+// Reading SteamCMD's terminal and typing a password or Steam Guard code into it on Linux and macOS
+// (steampty_unix.go). The secret goes from the SteamSecret to the terminal's input and is
 // cleared; it is never echoed, so the output, log and screen never hold it.
 
 func ptyConsoleOf(pid uint32) *ptyConsole {

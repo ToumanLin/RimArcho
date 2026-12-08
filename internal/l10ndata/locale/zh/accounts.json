@@ -220,5 +220,7 @@
   "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "没有可保护会话的密钥环；请启动 GNOME 密钥环或 KWallet 并解锁",
   "the login window needs rimarcho, RimArcho's Linux window": "登录窗口需要 rimarcho（RimArcho 的 Linux 窗口程序）",
   "GTK or WebKitGTK 4.1 not available": "找不到 GTK 或 WebKitGTK 4.1",
-  "no display for the login window": "没有可显示登录窗口的桌面"
+  "no display for the login window": "没有可显示登录窗口的桌面",
+  "no keychain to protect the session; unlock the login keychain in Keychain Access": "没有可保护会话的钥匙串；请在“钥匙串访问”中解锁登录钥匙串",
+  "WebKit not available": "找不到 WebKit"
 }

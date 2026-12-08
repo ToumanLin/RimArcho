@@ -34,7 +34,7 @@ func rule17w3Funcs(t *testing.T, windowsOnly bool) map[string][]*ast.FuncDecl {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if windowsOnly && (notWindows.Match(src) || strings.HasSuffix(f, "_other.go") || strings.HasSuffix(f, "_linux.go")) {
+		if windowsOnly && (notWindows.Match(src) || strings.HasSuffix(f, "_other.go") || strings.HasSuffix(f, "_linux.go") || strings.HasSuffix(f, "_darwin.go") || strings.HasSuffix(f, "_unix.go")) {
 			continue
 		}
 		file, err := parser.ParseFile(fset, f, src, 0)

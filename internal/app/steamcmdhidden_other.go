@@ -23,7 +23,7 @@ func startHiddenSteamCMD(exe string, args []string) (SteamCMDProc, error) {
 	}
 	cmd.Env = env
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	path := steamCMDConsoleLog(exe)
+	path := steamCMDOutputLog(exe)
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return nil, err
 	}

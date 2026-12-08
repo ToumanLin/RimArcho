@@ -19,7 +19,7 @@ import (
 
 var workshopPublishCommand = &Command{
 	Name: "workshop publish", Args: "<mod>", MinArgs: 1, MaxArgs: 1,
-	Summary: "publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows or Linux, Steam running and signed in)",
+	Summary: "publish or update your own Mod on the Steam Workshop without starting the game: shows a preview; --yes with its token publishes (Windows, Linux or macOS, Steam running and signed in)",
 	Moved:   "Archo Monitor's release is now archo monitor publish (maintainer), and --mod <folder> is now the argument: archo workshop publish <folder>",
 	Flags: []Flag{
 		{Name: "new-item", Help: "first publish: create the item, private unless --visibility; refused when the Mod already has an item ID"},
@@ -41,7 +41,7 @@ var workshopPublishCommand = &Command{
 		"first publish: archo workshop publish <folder> --new-item, check the preview, then run the same command again with --yes --token <token>; the new item's ID is saved in the Mod's About/PublishedFileId.txt",
 		"update: archo workshop publish <folder> --note <text>, then the same with --yes --token <token>",
 		"if a first publish fails after Steam created the item, run it again without --new-item: it finishes the same item",
-		"publishing needs 64-bit Windows or Linux (a native Linux game), a set-up Game Config with the game installed, and the Steam client running and signed in to the account that owns the game and the item; RimArcho never asks for a password. On other systems you can only preview",
+		"publishing needs 64-bit Windows, Linux (a native Linux game) or macOS, a set-up Game Config with the game installed, and the Steam client running and signed in to the account that owns the game and the item; RimArcho never asks for a password. On other systems you can only preview",
 		"the first time, Steam may ask you to accept the Workshop legal agreement on the item page; the item stays hidden from others until you do",
 	},
 	Run: workshopPublishCmd,
@@ -330,7 +330,7 @@ func modPublishPreviewDoc(p *app.ModPublishPlan, mcp bool) *render.Doc {
 	publishList(n, files, publishPart(p, "files"), publishArg(mcp, "show", "files"))
 	publishList(n, fmt.Sprintf("left out (%d)", len(item.LeftOut)), publishPart(p, "left-out"), publishArg(mcp, "show", "left-out"))
 	publishList(n, fmt.Sprintf("warnings (%d)", len(item.Warnings)), publishPart(p, "warnings"), publishArg(mcp, "show", "warnings"))
-	n.KV("needs", "64-bit Windows or Linux, and Steam running and signed in to the account that owns the item; the first time, accept the Workshop legal agreement on the item page")
+	n.KV("needs", "64-bit Windows, Linux or macOS, and Steam running and signed in to the account that owns the item; the first time, accept the Workshop legal agreement on the item page")
 	n.KV("token", p.Token)
 	again := "run the same command again with --yes --token " + p.Token
 	if mcp {

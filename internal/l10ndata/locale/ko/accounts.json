@@ -220,5 +220,7 @@
   "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "세션을 보호할 키링이 없습니다. GNOME 키링 또는 KWallet을 시작하고 잠금을 해제하세요",
   "the login window needs rimarcho, RimArcho's Linux window": "로그인 창에는 rimarcho(RimArcho의 Linux 창 프로그램)가 필요합니다",
   "GTK or WebKitGTK 4.1 not available": "GTK 또는 WebKitGTK 4.1을 사용할 수 없습니다",
-  "no display for the login window": "로그인 창을 표시할 디스플레이가 없습니다"
+  "no display for the login window": "로그인 창을 표시할 디스플레이가 없습니다",
+  "no keychain to protect the session; unlock the login keychain in Keychain Access": "세션을 보호할 키체인이 없습니다. '키체인 접근'에서 로그인 키체인의 잠금을 해제하세요",
+  "WebKit not available": "WebKit을 찾을 수 없습니다"
 }

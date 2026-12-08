@@ -1,3 +1,5 @@
+//go:build linux || darwin
+
 package app
 
 import (
@@ -64,7 +66,7 @@ func waitFile(t *testing.T, path string) string {
 	}
 }
 
-// 11 §3 "Password prompt" on Linux: the window's signed-in run gets a terminal of RimArcho's;
+// 11 §3 "Password prompt" on Linux and macOS: the window's signed-in run gets a terminal of RimArcho's;
 // when SteamCMD asks for the password and then a Steam Guard code, the window's prompter is
 // asked and its answers are typed in. Neither answer reaches SteamCMD's log (the terminal
 // does not echo), and the watch reports the typed password.
@@ -93,12 +95,13 @@ func TestRule11LinuxWindowTypesIntoSteamCMDTerminal(t *testing.T) {
 	if strings.Join(p.asked, ",") != "password,guard" {
 		t.Fatalf("prompter asked for %v", p.asked)
 	}
-	log, _ := os.ReadFile(steamCMDConsoleLog(exe))
+	// the terminal's copy: the console log on Linux, beside it on macOS (steamCMDOutputLog)
+	log, _ := os.ReadFile(steamCMDOutputLog(exe))
 	if strings.Contains(string(log), "pässwort") || strings.Contains(string(log), "K7Q2D") {
 		t.Fatalf("an answer reached the console log: %q", log)
 	}
 	// each answer's Enter shows, so SteamCMD's result starts its own line, as on a console
-	tail := &logTail{path: steamCMDConsoleLog(exe)}
+	tail := &logTail{path: steamCMDOutputLog(exe)}
 	login := steamLogin{account: "testuser"}
 	for _, l := range tail.lines() {
 		login.read(l)
@@ -114,7 +117,7 @@ func TestRule11LinuxWindowTypesIntoSteamCMDTerminal(t *testing.T) {
 	}
 }
 
-// On Linux nobody can type into the window's terminal: a prompt the player declines to
+// On Linux and macOS nobody can type into the window's terminal: a prompt the player declines to
 // answer ends the run instead of leaving SteamCMD waiting for ever.
 func TestLinuxDeclinedPromptEndsTheRun(t *testing.T) {
 	exe, got := fakeSteamCMD(t)
@@ -193,15 +196,15 @@ func testTerminal(t *testing.T) (master, slave *os.File) {
 		t.Skip("no pseudo-terminals:", err)
 	}
 	// a player's terminal echoes and keeps its line mode
-	tm, _ := unix.IoctlGetTermios(int(s.Fd()), unix.TCGETS)
+	tm, _ := unix.IoctlGetTermios(int(s.Fd()), termiosGet)
 	tm.Lflag |= unix.ECHO | unix.ICANON
 	tm.Oflag |= unix.OPOST
-	unix.IoctlSetTermios(int(s.Fd()), unix.TCSETS, tm)
+	unix.IoctlSetTermios(int(s.Fd()), termiosSet, tm)
 	t.Cleanup(func() { m.Close(); s.Close() })
 	return m, s
 }
 
-// The CLI's run on Linux (App.SteamCMDShareConsole): SteamCMD's terminal shows in archo's and
+// The CLI's run on Linux and macOS (App.SteamCMDShareConsole): SteamCMD's terminal shows in archo's and
 // what the player types there reaches SteamCMD; the prompter types the password it read
 // before, and the player types the Steam Guard code.
 func TestLinuxSharedTerminalRelaysTheGuardCode(t *testing.T) {
@@ -262,10 +265,10 @@ func TestLinuxSharedTerminalRelaysTheGuardCode(t *testing.T) {
 	}
 }
 
-// A real SteamCMD, only where RIMARCHO_REAL_STEAMCMD names one (the Linux test VM): an
+// A real SteamCMD, only where RIMARCHO_REAL_STEAMCMD names one (the Linux test VM, the Mac): an
 // anonymous sign-in on a terminal of RimArcho's signs in without a prompt, and its output
-// reaches the console log. Anonymous only: a SteamCMD sign-in with the account would sign the
-// guest's Steam client out.
+// reaches the console log (written by RimArcho on Linux, by SteamCMD itself on macOS). Anonymous
+// only: a SteamCMD sign-in with the account would sign the guest's Steam client out.
 func TestRealSteamCMDAnonymousOnTerminal(t *testing.T) {
 	exe := os.Getenv("RIMARCHO_REAL_STEAMCMD")
 	if exe == "" {

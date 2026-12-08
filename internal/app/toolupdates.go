@@ -20,8 +20,11 @@ import (
 )
 
 func steamCMDPackage() string {
-	if runtime.GOOS == "linux" {
+	switch runtime.GOOS {
+	case "linux":
 		return "steam_cmd_linux"
+	case "darwin":
+		return "steam_cmd_osx"
 	}
 	return "steam_cmd_win32"
 }

@@ -288,7 +288,7 @@ func (s *Session) Forget() error {
 	if err := os.RemoveAll(s.dir); err != nil {
 		return errors.New("session cleanup failed; close the login window and retry")
 	}
-	forgetKey(s.dir) // Linux: the keyring's key for this folder
+	forgetKey(s.dir) // Linux and macOS: the keyring's key for this folder
 	s.exists, s.revision = false, [32]byte{}
 	return nil
 }
