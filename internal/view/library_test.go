@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -298,7 +299,7 @@ func TestLibSteam(t *testing.T) {
 	if !errors.As(err, &pages) || len(pages.URLs) != 1 || !strings.HasSuffix(pages.URLs[0], "?id=5200") {
 		t.Fatalf("fallback %v", err)
 	}
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	var got []string
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {
 		got = args

@@ -50,7 +50,7 @@ The command registry (`archo help`, `archo <command> --help`) is the command tab
 
 - Every copy of a Mod made for someone else (a Workshop upload, a zip, an export) leaves out version control, editor and system entries (`.git`, `.svn`, …) and hidden dot entries the game does not load, such as `.rimarcho`; reuse `workshoppublish`'s rule (`layout.skip`) instead of a new list.
 - The preview token is not consent, not secret and does not expire; it covers what RimArcho sends, not Steam's state or the temporary folder against programs of the same user.
-- Publishing needs 64-bit Windows, a game with `steam_api64.dll` and Steam signed in to an account owning the game and the item.
+- Publishing needs 64-bit Windows or Linux, a game with the Steam API library (`steam_api64.dll`, natively on Linux `libsteam_api.so`) and Steam signed in to an account owning the game and the item.
 
 ### 4.5 Publishing Archo Monitor (maintainer)
 

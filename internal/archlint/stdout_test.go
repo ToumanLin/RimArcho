@@ -26,7 +26,7 @@ var stdioAllowed = map[string]string{
 	"internal/app/console_windows.go callerConsole os.Stdin":      "only checks whether stdin is a console",
 	"internal/app/console_windows.go callerConsole os.Stdout":     "only checks whether stdout is a console",
 	"internal/machine/host_windows.go TerminalDrawsTUI os.Stdout": "only reads and sets the console mode before the TUI starts; MCP never calls it",
-	"internal/steamworks/worker_windows.go Worker os.Stdin":       "runs in the `steam-worker` child process, whose stdin is a pipe from its parent, never in the MCP server",
+	"internal/steamworks/worker_flat.go Worker os.Stdin":          "runs in the `steam-worker` child process, whose stdin is a pipe from its parent, never in the MCP server",
 }
 
 // stdioProblems: in `archo mcp`, stdout carries only protocol messages (14 §1) and stdin

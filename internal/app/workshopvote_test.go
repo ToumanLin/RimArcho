@@ -144,7 +144,7 @@ func TestSteamUnavailableKind(t *testing.T) {
 	for why, want := range map[string]string{
 		steamworks.NotSignedIn: "signed-out", steamworks.Offline: "offline",
 		"the Steam call did not finish: signal: killed":            "unfinished",
-		"the game install has no steam_api64.dll":                  "no-dll",
+		"the game install has no " + steamworks.LibName:            "no-dll",
 		"Steam API did not start; is Steam running and signed in?": "not-running",
 	} {
 		if got := (&app.SteamUnavailable{Why: why}).Kind(); got != want {

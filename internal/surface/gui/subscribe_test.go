@@ -231,7 +231,7 @@ func TestPageSubscriptionAPITasks(t *testing.T) {
 func TestWorkshopSubscriptionTaskMessage(t *testing.T) {
 	t.Parallel()
 	e, api, events := fixture(t)
-	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64_Data", "Plugins", "x86_64", "steam_api64.dll"), "stand-in")
+	e.WriteFile(steamworks.LibCandidates(e.Game)[1], "stand-in")
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {
 		if strings.Join(args, " ") != "subscribe 1234" {
 			t.Errorf("Steam args: %v", args)

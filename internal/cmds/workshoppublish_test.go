@@ -31,7 +31,7 @@ func newPublishKit(t *testing.T) *publishKit {
 	k := &publishKit{Env: testkit.New(t)}
 	k.mod = filepath.Join(k.Root, "my mods", "Beds")
 	k.AddEnv(false)
-	k.WriteFile(filepath.Join(k.Game, "steam_api64.dll"), "fixture DLL")
+	k.WriteFile(filepath.Join(k.Game, steamworks.LibName), "fixture DLL")
 	k.WriteFile(filepath.Join(k.mod, "About", "About.xml"), "<ModMetaData><name>Synthetic Beds</name><packageId>test.beds</packageId><description>From About &lt;b&gt;</description><supportedVersions><li>1.6</li></supportedVersions></ModMetaData>")
 	k.WriteFile(filepath.Join(k.mod, "Defs", "Beds.xml"), "<Defs/>")
 	k.App.SteamWorkerStream = func(_ context.Context, _ string, args []string, line func(string)) error {

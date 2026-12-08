@@ -1,4 +1,4 @@
-//go:build windows && amd64
+//go:build (windows || linux) && amd64
 
 package steamworks
 
@@ -16,7 +16,7 @@ import (
 	"unsafe"
 )
 
-// PublishWorker uses only exported flat API functions, with Windows' 8-byte packing.
+// PublishWorker uses only exported flat API functions, with the platform's packing (pack_*.go).
 // Missing exports fail before CreateItem, so an old DLL cannot create an empty item.
 func PublishWorker(r PublishRequest, w io.Writer) int {
 	err := publishWorker(r, w)
@@ -32,7 +32,7 @@ func publishWorker(r PublishRequest, w io.Writer) error {
 	if err != nil {
 		return err
 	}
-	f, err := load(filepath.Join(wd, "steam_api64.dll"))
+	f, err := load(filepath.Join(wd, LibName))
 	if err != nil {
 		return err
 	}
@@ -76,16 +76,16 @@ func publishWorker(r PublishRequest, w io.Writer) error {
 }
 
 // findUGCProcs resolves every ISteamUGC export the publish needs, so an old DLL fails before CreateItem.
-func findUGCProcs(f *flat, translations bool) (map[string]*syscall.Proc, error) {
-	procs := map[string]*syscall.Proc{}
+func findUGCProcs(f *flat, translations bool) (map[string]proc, error) {
+	procs := map[string]proc{}
 	names := []string{"CreateItem", "StartItemUpdate", "SetItemContent", "SetItemPreview", "SetItemTags", "SetItemTitle", "SetItemDescription", "SetItemVisibility", "SubmitItemUpdate", "GetItemUpdateProgress"}
 	if translations {
 		names = append(names, "SetItemUpdateLanguage")
 	}
 	for _, name := range names {
-		p, err := f.dll.FindProc("SteamAPI_ISteamUGC_" + name)
+		p, err := f.dll.find("SteamAPI_ISteamUGC_" + name)
 		if err != nil {
-			return nil, fmt.Errorf("steam_api64.dll has no SteamAPI_ISteamUGC_%s (too old?)", name)
+			return nil, fmt.Errorf("%s has no SteamAPI_ISteamUGC_%s (too old?)", LibName, name)
 		}
 		procs[name] = p
 	}
@@ -95,9 +95,9 @@ func findUGCProcs(f *flat, translations bool) (map[string]*syscall.Proc, error) 
 // checkSignedIn fails unless Steam is running with a signed-in user.
 func checkSignedIn(f *flat) error {
 	user := accessor(f.dll, "SteamAPI_SteamUser_v", 25, 17, "SteamUser")
-	loggedOn, err := f.dll.FindProc("SteamAPI_ISteamUser_BLoggedOn")
+	loggedOn, err := f.dll.find("SteamAPI_ISteamUser_BLoggedOn")
 	if err != nil {
-		return errors.New("steam_api64.dll has no SteamAPI_ISteamUser_BLoggedOn")
+		return errors.New(LibName + " has no SteamAPI_ISteamUser_BLoggedOn")
 	}
 	if user == 0 {
 		return errors.New("Steam gave no ISteamUser; Steam must be running and signed in")
@@ -111,7 +111,7 @@ func checkSignedIn(f *flat) error {
 // publisher holds one publish's flat API state: the resolved procs, the current update handle and the live C strings.
 type publisher struct {
 	f       *flat
-	procs   map[string]*syscall.Proc
+	procs   map[string]proc
 	w       io.Writer
 	r       PublishRequest
 	h       uintptr // current update handle
@@ -128,16 +128,16 @@ func (p *publisher) cstr(s string) uintptr {
 // createItem creates a new Workshop item, reports it and persists its ID; it returns whether the legal agreement is pending.
 func (p *publisher) createItem() (bool, error) {
 	h, _, _ := p.procs["CreateItem"].Call(p.f.ugc, AppID, 0) // k_EWorkshopFileTypeCommunity
-	// CreateItemResult_t: EResult at 0, PublishedFileId_t at 8, bool at 16; sizeof 24.
-	b, err := p.f.waitUpload(uint64(h), 3403, 24, time.Minute, nil)
+	// CreateItemResult_t: EResult at 0, then the item ID and the legal flag (pack_*.go).
+	b, err := p.f.waitUpload(uint64(h), 3403, createItemSize, time.Minute, nil)
 	if err != nil {
 		return false, err
 	}
-	p.r.ID = binary.LittleEndian.Uint64(b[8:16])
+	p.r.ID = binary.LittleEndian.Uint64(b[createItemID : createItemID+8])
 	if p.r.ID == 0 {
 		return false, errors.New("Steam created no Workshop item ID")
 	}
-	legal := b[16] != 0
+	legal := b[createItemLegal] != 0
 	fmt.Fprintf(p.w, "CREATED %d %d\n", p.r.ID, boolNumber(legal))
 	if legal {
 		legalMessage(p.w, p.r.ID)
@@ -217,7 +217,7 @@ func (p *publisher) setTags() error {
 	for i, t := range p.r.Tags {
 		values[i] = p.cstr(t)
 	}
-	// SteamParamStringArray_t: const char ** at 0, int32 count at 8, sizeof 16.
+	// SteamParamStringArray_t: const char ** at 0, int32 count at 8 (sizeof 16 on Windows, 12 on Linux).
 	tags := struct {
 		values  *uintptr
 		count   int32

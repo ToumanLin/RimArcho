@@ -8,6 +8,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -16,7 +17,7 @@ func voteEnv(t *testing.T) (*testkit.Env, *[]string) {
 	e.AddWorkshop("8100", testkit.Sample("tester.vote", "Vote Me"))
 	e.AddEnv(false)
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	var calls []string
 	vote := "none"
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {

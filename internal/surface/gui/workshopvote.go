@@ -97,7 +97,7 @@ func voteState(v *app.WorkshopVote, err error) *WorkshopVoteState {
 		case "offline":
 			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline: go online to vote")}
 		case "no-dll":
-			return &WorkshopVoteState{State: "no-dll", Text: view.T("the game folder has no steam_api64.dll: check the game's files in Steam")}
+			return &WorkshopVoteState{State: "no-dll", Text: view.Tf("the game folder has no %s: check the game's files in Steam", steamworks.LibName)}
 		case "unfinished":
 			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time; the vote may have gone through: look again in a moment")}
 		}

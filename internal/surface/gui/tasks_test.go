@@ -153,7 +153,7 @@ func TestLibraryResubscribeSteamQueue(t *testing.T) {
 		refs = append(refs, "ws:"+id)
 	}
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	var calls [][]string
 	var mu sync.Mutex
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {
@@ -203,7 +203,7 @@ func TestSteamWatchTaskLiveProgressAndStop(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	e.App.TrashFunc = os.RemoveAll
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	e.App.SteamWorker = func(_ string, args []string) (string, error) { return "ITEM 1001 ok 1\nDONE " + args[0] + " 1", nil }
 	sampled := make(chan struct{})
 	cancelled := make(chan struct{})

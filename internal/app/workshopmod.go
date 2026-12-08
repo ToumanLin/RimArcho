@@ -197,8 +197,8 @@ func (p *ModPublishPlan) token() (string, error) {
 // PublishMod publishes what the preview with this token showed. It works everything out
 // again on private copies, and starts the Steam worker only when the result is the same.
 func (a *App) PublishMod(ctx context.Context, o ModPublishOptions, token string, progress func(string)) (*ModPublishResult, error) {
-	if (runtime.GOOS != "windows" || runtime.GOARCH != "amd64") && a.SteamWorkerStream == nil && a.SteamWorker == nil {
-		return nil, errors.New("publishing works only on 64-bit Windows, with Steam running and signed in; on this system you can only preview")
+	if !steamworks.Supported && a.SteamWorkerStream == nil && a.SteamWorker == nil {
+		return nil, errors.New("publishing works only on 64-bit Windows and Linux, with Steam running and signed in; on this system you can only preview")
 	}
 	dir, err := os.MkdirTemp("", "archo-workshop-mod-")
 	if err != nil {

@@ -1,9 +1,11 @@
 // Package steamworks subscribes to and unsubscribes from Workshop items, and reads their
 // state, through the Steam client (16 §2.9, 11 §2). The calls run in a bounded worker
 // process (`archo steam-worker <action> <ids>`) started in a runtime folder that holds
-// steam_api64.dll (copied from the game install) and steam_appid.txt. Steam sees RimWorld
+// the Steam API library, LibName (steam_api64.dll on Windows, libsteam_api.so on Linux, copied
+// from the game install), and steam_appid.txt. Steam sees RimWorld
 // as running while a download is watched; DownloadItem explicitly drives it. A crash
-// in the DLL never reaches the window. The worker uses the flat C API through syscall, so there is no cgo.
+// in the DLL never reaches the window. The worker uses the flat C API through syscall on Windows and
+// purego's dlopen on Linux (lib_*.go), so there is no cgo.
 //
 // The worker writes one line per fact on stdout, which Parse reads:
 //

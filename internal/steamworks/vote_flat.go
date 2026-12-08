@@ -1,4 +1,4 @@
-//go:build windows && amd64
+//go:build (windows || linux) && amd64
 
 package steamworks
 
@@ -11,7 +11,8 @@ import (
 )
 
 // Call-result ids (k_iClientUGCCallbacks 3400 + n) and sizes of the vote calls. Both structs
-// are { PublishedFileId_t; EResult; bool… } with 8-byte packing on Windows: 16 bytes.
+// are { PublishedFileId_t; EResult; bool… }: 16 bytes with Windows' 8-byte packing and with
+// Linux's 4-byte packing alike (the EResult at 8, the bools from 12).
 const (
 	cbSetVote = 3408 // SetUserItemVoteResult_t { id; EResult; bool m_bVoteUp }
 	cbGetVote = 3409 // GetUserItemVoteResult_t { id; EResult; bool up, down, skipped }
@@ -30,9 +31,9 @@ func voteWorker(f *flat, action string, ids []uint64, w io.Writer) int {
 	if action != VoteGet {
 		name = "SteamAPI_ISteamUGC_SetUserItemVote"
 	}
-	call, err := f.dll.FindProc(name)
+	call, err := f.dll.find(name)
 	if err != nil {
-		say(ErrorLine("steam_api64.dll has no " + name + " (too old?)"))
+		say(ErrorLine(LibName + " has no " + name + " (too old?)"))
 		return 3
 	}
 	for _, id := range ids {
@@ -92,14 +93,14 @@ func (f *flat) waitVote(h uint64, cb uintptr, id uint64, action string) ItemVote
 // but not connected (BLoggedOn false with a Steam ID: offline mode), NotSignedIn otherwise.
 func signedIn(f *flat) error {
 	user := accessor(f.dll, "SteamAPI_SteamUser_v", 25, 17, "SteamUser")
-	loggedOn, err := f.dll.FindProc("SteamAPI_ISteamUser_BLoggedOn")
+	loggedOn, err := f.dll.find("SteamAPI_ISteamUser_BLoggedOn")
 	if err != nil || user == 0 {
 		return fmt.Errorf("%s", NotSignedIn)
 	}
 	if ok, _, _ := loggedOn.Call(user); ok&0xff != 0 {
 		return nil
 	}
-	if id, err := f.dll.FindProc("SteamAPI_ISteamUser_GetSteamID"); err == nil {
+	if id, err := f.dll.find("SteamAPI_ISteamUser_GetSteamID"); err == nil {
 		if sid, _, _ := id.Call(user); sid != 0 {
 			return fmt.Errorf("%s", Offline)
 		}

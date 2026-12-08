@@ -29,7 +29,7 @@ func TestPublishModTool(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	e.AddEnv(false)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fixture DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fixture DLL")
 	mod := filepath.Join(e.Root, "Beds")
 	defs := filepath.Join(mod, "Defs", "Beds.xml")
 	e.WriteFile(filepath.Join(mod, "About", "About.xml"), "<ModMetaData><name>Synthetic Beds</name><supportedVersions><li>1.6</li></supportedVersions></ModMetaData>")

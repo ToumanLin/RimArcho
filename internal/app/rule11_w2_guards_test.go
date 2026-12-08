@@ -12,13 +12,14 @@ import (
 )
 
 // 11 §2 "Bounded child process": the worker's folder is RimArcho's own steam folder with
-// steam_api64.dll copied from the game (Unity's plugin folder too) and steam_appid.txt
+// the game's Steam API library (steamworks.LibName: steam_api64.dll, on Linux
+// libsteam_api.so) copied from the game (Unity's plugin folder too) and steam_appid.txt
 // 294100; a changed game DLL is copied again; nothing is written to the game folder; the
 // steam-worker command is not listed in help.
 func TestRule11SteamRuntimeCopiesDLL(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
-	src := filepath.Join(e.Game, "RimWorldWin64_Data", "Plugins", "x86_64", "steam_api64.dll")
+	src := steamworks.LibCandidates(e.Game)[1]
 	e.WriteFile(src, "dll one")
 	game := rule11Tree(t, e.Game)
 	dir, err := e.App.SteamRuntime()
@@ -31,14 +32,14 @@ func TestRule11SteamRuntimeCopiesDLL(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(dir, "steam_appid.txt")); string(b) != "294100" {
 		t.Fatalf("steam_appid.txt: %q", b)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "steam_api64.dll")); string(b) != "dll one" {
+	if b, _ := os.ReadFile(filepath.Join(dir, steamworks.LibName)); string(b) != "dll one" {
 		t.Fatalf("copied DLL: %q", b)
 	}
 	e.WriteFile(src, "dll two, after a game update")
 	if _, err := e.App.SteamRuntime(); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := os.ReadFile(filepath.Join(dir, "steam_api64.dll")); string(b) != "dll two, after a game update" {
+	if b, _ := os.ReadFile(filepath.Join(dir, steamworks.LibName)); string(b) != "dll two, after a game update" {
 		t.Fatalf("a changed DLL was not copied again: %q", b)
 	}
 	e.WriteFile(src, "dll one")
