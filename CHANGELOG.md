@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Linux: Can it run knows the graphics card's memory.** The VRAM estimate is now held against the card's own memory on Linux too: an AMD card's from the kernel, an NVIDIA card's from `nvidia-smi`. Integrated graphics keep textures in system memory and count as shared, as on Windows; the card's name is shown under the bars.
 - **macOS: `archo` builds and passes its tests on Apple silicon.** Recycling creates `~/.Trash` when the home has none and uses a volume's own `.Trashes` for folders on another drive; folders are compared as macOS sees them (`/var` is `/private/var`, names ignore case); tool updates and removal check for running copies; uninstall forgets account sessions. The window app (`.app`) is not built yet.
 - An optional privacy switch helps improve network stability with occasional TCP/QUIC/ECH comparisons against RimArcho's relay. It is off by default.
 - `archo <command> --help` now explains every flag: 47 flags (such as `patches --target`, `problems --all` and `move --before`) were listed with no description, and `archo config set --help` now names the folder, translation-language, todds and community-data keys too.

@@ -48,6 +48,6 @@ func parseMeminfo(r io.Reader) (Memory, error) {
 		m.AvailableRAM = max(0, min(m.TotalRAM, available))
 		m.RAMAvailableUnknown = false
 	}
-	// No Linux dedicated-VRAM or comparable Windows commit counter is probed.
+	// Graphics adapters are read by Read (gpu_drm.go); Linux has no Windows-style commit counter.
 	return m, nil
 }
