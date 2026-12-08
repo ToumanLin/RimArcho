@@ -1,8 +1,8 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 package textures
 
-// No todds is downloaded here (macOS is not verified, 17 §5).
+// No todds is downloaded here: no release is pinned for this system (17 §2.2).
 const (
 	ToddsExecutable = "todds"
 	ToddsZipURL     = ""

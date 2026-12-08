@@ -158,6 +158,8 @@ Archo MCP 让 agent 更会找错、修错，token 也用得更少：平均每个
 
 下载 `archo-<版本号>-linux-amd64.tar.gz`，解压到任意位置，运行 `./archo`（终端界面）或 `./rimarcho`（窗口）。Linux 支持刚加入，仍在测试中，可能有些粗糙，请备份好存档和 Mod 列表。Linux 上 RimArcho 不会自动更新；`archo update` 会显示新版本和安装方法。贴图优化需要 `PATH` 上有原生的 `todds`。遇到问题欢迎在 GitHub 反馈。
 
+<!-- TODO(macOS，由维护者撰写)：增加“macOS（实验性）”安装一节：archo-<version>-darwin-arm64.zip、RimArcho.app、Apple 芯片 macOS 13+；未经 Apple 公证，需先移到“应用程序”再右键 › 打开一次（或 `xattr -dr com.apple.quarantine RimArcho.app`）；可自行更新；Mac 版 todds 托管前用 scripts/todds-mac/build.sh 构建。 -->
+
 ### 从源码构建
 
 需要 Go 1.27 或更新：`go build -o archo.exe ./cmd/archo`；或 `pwsh scripts/release.ps1 -Version x.y.z` 生成带版本号的发布 zip。架构和规格在 [docs/](docs/README.md)（英文）。

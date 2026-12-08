@@ -21,11 +21,21 @@ func TestWindowNextTo(t *testing.T) {
 		{"archo.exe", "windows", "RimArcho.exe"},
 		{"rimarcho", "linux", ""},
 		{"RimArcho.exe", "windows", ""},
-		{"archo", "darwin", ""},
 	} {
 		if got := windowNextTo(filepath.Join(dir, c.exe), c.goos); got != c.want {
 			t.Errorf("%s on %s: %q, want %q", c.exe, c.goos, got, c.want)
 		}
+	}
+	// RimArcho.app/Contents/MacOS: the window is RimArcho beside archo.
+	mac := t.TempDir()
+	for _, n := range []string{"archo", "RimArcho"} {
+		os.WriteFile(filepath.Join(mac, n), []byte("x"), 0o755)
+	}
+	if got := windowNextTo(filepath.Join(mac, "archo"), "darwin"); got != "RimArcho" {
+		t.Errorf("archo on darwin: %q", got)
+	}
+	if got := windowNextTo(filepath.Join(mac, "RimArcho"), "darwin"); got != "" {
+		t.Errorf("RimArcho on darwin: %q", got)
 	}
 	empty := t.TempDir()
 	if got := windowNextTo(filepath.Join(empty, "archo"), "linux"); got != "" {

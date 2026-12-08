@@ -208,6 +208,8 @@ keep a backup of your saves and Mod lists. RimArcho does not update itself
 on Linux; `archo update` shows the new version and how to install it. Texture optimisation needs a
 native `todds` on `PATH`. Please report problems on GitHub.
 
+<!-- TODO(macOS, for the maintainer to write): a "macOS (experimental)" install section: archo-<version>-darwin-arm64.zip, RimArcho.app, macOS 13+ on Apple silicon; not notarized, so move it to Applications and right-click › Open once (or `xattr -dr com.apple.quarantine RimArcho.app`); it updates itself; todds via scripts/todds-mac/build.sh until the Mac todds is hosted. The platform badge and the table row above also say Windows | Linux only. -->
+
 ### Build from source
 
 Go 1.27 or newer: `go build -o archo.exe ./cmd/archo`, or `pwsh scripts/release.ps1 -Version x.y.z`

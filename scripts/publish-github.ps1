@@ -1,6 +1,7 @@
 # Publishes a release built by scripts/release.ps1 to GitHub Releases (17 §5 step 7, maintainer
 # only): creates tag v<version> on GitHub at the current commit and uploads the Windows ZIP, the
-# Linux tarball and their .sha256 files. The notes are CHANGELOG.md's "## <version>" section.
+# Linux tarball, the macOS zip when release.ps1 -MacApp put it in -OutputDir (17 §5), and their
+# .sha256 files. The notes are CHANGELOG.md's "## <version>" section.
 # A prerelease (-rc1 and the like) is marked as one. release.ps1 itself never publishes.
 #
 #   pwsh scripts/publish-github.ps1 -Version 1.1.0 -DryRun   # every check, nothing created
@@ -47,6 +48,29 @@ foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-a
     $got = (Get-Content -LiteralPath $sum -Raw).Trim()
     if ($got -ne $want) { throw "$sum does not match $archive" }
     $assets += $path, $sum
+}
+
+# The macOS zip is optional while macOS is experimental; release.ps1 -MacApp checked its
+# programs' version and commit when it copied it here.
+$mac = Join-Path $OutputDir "archo-$Version-darwin-arm64.zip"
+if (Test-Path -LiteralPath $mac) {
+    if (-not (Test-Path -LiteralPath "$mac.sha256")) { throw "$mac.sha256 is missing" }
+    $want = "$((Get-FileHash -Algorithm SHA256 -LiteralPath $mac).Hash.ToLowerInvariant())  $(Split-Path -Leaf $mac)"
+    if ((Get-Content -LiteralPath "$mac.sha256" -Raw).Trim() -ne $want) { throw "$mac.sha256 does not match" }
+    # Built from this commit, not left over from another build of the version.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead($mac)
+    try {
+        $e = $z.GetEntry("RimArcho.app/Contents/MacOS/archo")
+        if (-not $e) { throw "$mac has no RimArcho.app/Contents/MacOS/archo" }
+        $ms = New-Object IO.MemoryStream
+        $st = $e.Open(); $st.CopyTo($ms); $st.Close()
+        $text = [Text.Encoding]::Latin1.GetString($ms.ToArray())
+    } finally { $z.Dispose() }
+    if (-not $text.Contains($Version) -or -not $text.Contains($short)) { throw "$mac was not built as $Version from $short; rerun release.ps1 -MacApp with a new Mac build" }
+    $assets += $mac, "$mac.sha256"
+} else {
+    Write-Host "no macOS zip in $OutputDir (release.ps1 -MacApp); publishing without it"
 }
 
 # The Windows build must report this version and commit, not a dirty or older one.

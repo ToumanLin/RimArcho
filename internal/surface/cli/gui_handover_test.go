@@ -8,7 +8,7 @@ import (
 )
 
 func TestGUIProgram(t *testing.T) {
-	for goos, want := range map[string]string{"windows": "RimArcho.exe", "linux": "rimarcho", "darwin": ""} {
+	for goos, want := range map[string]string{"windows": "RimArcho.exe", "linux": "rimarcho", "darwin": "RimArcho", "freebsd": ""} {
 		if got := guiProgram(goos); got != want {
 			t.Errorf("%s: %q, want %q", goos, got, want)
 		}

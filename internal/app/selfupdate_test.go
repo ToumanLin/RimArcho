@@ -47,12 +47,42 @@ type selfRelease struct {
 	cut            bool         // the zip download breaks off halfway
 	zipHits        atomic.Int32 // zip downloads
 	lists          atomic.Int32 // /releases (prerelease) lookups
-	program        string       // the program folder with the old files
+	program        string       // the program folder with the old files (on macOS the folder RimArcho.app is in)
+	exe            string       // the folder the programs run from: program, or RimArcho.app/Contents/MacOS in it
+}
+
+// selfEntry is one file of the fake release: name is its label ("old <name>", "new
+// <name>"), path its place under the program folder.
+type selfEntry struct{ name, path string }
+
+// selfEntries are the fake release's files on goos: every entry of selfupdate.Files (the
+// Monitor as its About.xml), or on macOS files inside RimArcho.app.
+func selfEntries(goos string) []selfEntry {
+	if goos == "darwin" {
+		var out []selfEntry
+		for _, p := range append(selfupdate.Programs("darwin"), "RimArcho.app/Contents/Resources/README.md", "RimArcho.app/Contents/Resources/monitor/ArchoMonitor/About/About.xml") {
+			out = append(out, selfEntry{name: p, path: p})
+		}
+		return out
+	}
+	var out []selfEntry
+	for _, name := range selfupdate.Files {
+		path := name
+		if name == "monitor" {
+			path = "monitor/ArchoMonitor/About/About.xml"
+		}
+		out = append(out, selfEntry{name: name, path: path})
+	}
+	return out
 }
 
 func newSelfRelease(t *testing.T) *selfRelease {
 	t.Helper()
 	f := &selfRelease{program: filepath.Join(t.TempDir(), "RimArcho"), description: selfupdate.Stamp("About RimArcho", "0.9.1"), tags: []string{"Mod", "1.6"}, workshopResult: 1}
+	f.exe = f.program
+	if runtime.GOOS == "darwin" {
+		f.exe = filepath.Join(f.program, "RimArcho.app", "Contents", "MacOS")
+	}
 	f.zip = selfReleaseArchive(t, runtime.GOOS)
 	h := sha256.Sum256(f.zip)
 	zipName := selfupdate.ArchiveName("0.9.1", runtime.GOOS, runtime.GOARCH)
@@ -128,22 +158,19 @@ func newSelfRelease(t *testing.T) *selfRelease {
 		}
 	}))
 	t.Cleanup(f.srv.Close)
-	for _, name := range selfupdate.Files {
-		path := filepath.Join(f.program, name)
-		if name == "monitor" {
-			path = filepath.Join(path, "ArchoMonitor", "About", "About.xml")
-		}
+	for _, e := range selfEntries(runtime.GOOS) {
+		path := filepath.Join(f.program, filepath.FromSlash(e.path))
 		os.MkdirAll(filepath.Dir(path), 0o755)
-		if err := os.WriteFile(path, []byte("old "+name), 0o644); err != nil {
+		if err := os.WriteFile(path, []byte("old "+e.name), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
 	return f
 }
 
-// selfReleaseArchive is release 0.9.1 as goos publishes it: every entry of
-// selfupdate.Files reads "new <name>"; a zip (as Windows PowerShell 5 writes it) or, on
-// Linux, the tarball scripts/releasetar writes.
+// selfReleaseArchive is release 0.9.1 as goos publishes it: every entry of selfEntries
+// reads "new <name>"; a zip (as Windows PowerShell 5 writes it, or on macOS ditto with
+// RimArcho.app at its top) or, on Linux, the tarball scripts/releasetar writes.
 func selfReleaseArchive(t *testing.T, goos string) []byte {
 	t.Helper()
 	var buf bytes.Buffer
@@ -170,16 +197,16 @@ func selfReleaseArchive(t *testing.T, goos string) []byte {
 		return buf.Bytes()
 	}
 	z := zip.NewWriter(&buf)
-	for _, name := range selfupdate.Files {
-		entry := name
-		if name == "monitor" {
-			entry = `monitor\ArchoMonitor\About\About.xml` // Windows PowerShell 5 writes "\"
+	for _, e := range selfEntries(goos) {
+		entry := e.path
+		if goos == "windows" {
+			entry = strings.ReplaceAll(entry, "/", `\`) // Windows PowerShell 5 writes "\"
 		}
 		w, err := z.Create(entry)
 		if err != nil {
 			t.Fatal(err)
 		}
-		fmt.Fprintf(w, "new %s", name)
+		fmt.Fprintf(w, "new %s", e.name)
 	}
 	if err := z.Close(); err != nil {
 		t.Fatal(err)
@@ -190,7 +217,7 @@ func selfReleaseArchive(t *testing.T, goos string) []byte {
 // use points the app at the fake: version 0.9.0 running from the program folder, the new
 // archo answering 0.9.1, no other RimArcho open.
 func (f *selfRelease) use(a *app.App) {
-	a.SelfVersion, a.SelfUpdateAPI, a.SelfProgram = "0.9.0", f.srv.URL, f.program
+	a.SelfVersion, a.SelfUpdateAPI, a.SelfProgram = "0.9.0", f.srv.URL, f.exe
 	a.SelfVersionOf = func(context.Context, string) (string, error) { return "0.9.1", nil }
 	a.SelfOthers = func(string) []*app.GameRun { return nil }
 	a.SelfWaitPoll = time.Millisecond
@@ -201,12 +228,8 @@ func (f *selfRelease) use(a *app.App) {
 func (f *selfRelease) files(t *testing.T) string {
 	t.Helper()
 	var out []string
-	for _, name := range selfupdate.Files {
-		path := filepath.Join(f.program, name)
-		if name == "monitor" {
-			path = filepath.Join(path, "ArchoMonitor", "About", "About.xml")
-		}
-		b, err := os.ReadFile(path)
+	for _, e := range selfEntries(runtime.GOOS) {
+		b, err := os.ReadFile(filepath.Join(f.program, filepath.FromSlash(e.path)))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -217,8 +240,8 @@ func (f *selfRelease) files(t *testing.T) string {
 
 func allWith(prefix string) string {
 	var out []string
-	for _, name := range selfupdate.Files {
-		out = append(out, prefix+" "+name)
+	for _, e := range selfEntries(runtime.GOOS) {
+		out = append(out, prefix+" "+e.name)
 	}
 	return strings.Join(out, "|")
 }
@@ -310,7 +333,7 @@ func TestSelfUpdateInstallWaitsForOthersThenSwaps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.From != "0.9.0" || res.To != "0.9.1" || res.Program != f.program {
+	if res.From != "0.9.0" || res.To != "0.9.1" || res.Program != f.exe {
 		t.Fatal(res)
 	}
 	if got := strings.Join(phases, " "); got != "download unpack wait replace check" {
@@ -330,7 +353,8 @@ func TestSelfUpdateInstallWaitsForOthersThenSwaps(t *testing.T) {
 	if len(olds) != 1 {
 		t.Fatal(olds)
 	}
-	if b, err := os.ReadFile(filepath.Join(olds[0], selfupdate.Files[0])); err != nil || string(b) != "old "+selfupdate.Files[0] {
+	first := selfEntries(runtime.GOOS)[0] // archo
+	if b, err := os.ReadFile(filepath.Join(olds[0], filepath.FromSlash(first.path))); err != nil || string(b) != "old "+first.name {
 		t.Fatal("old program not kept for the restart", string(b), err)
 	}
 	// The next start removes what the update left; the folder's lock file stays.
@@ -568,4 +592,10 @@ func TestSelfUpdateInstallFromWindowSnapshot(t *testing.T) {
 	if err != nil || len(rows) != 1 || rows[0].Target != f.program {
 		t.Fatal("the window's install is not in the operation log", rows, err)
 	}
+}
+
+// sha256Line is a .sha256 file for b named name.
+func sha256Line(b []byte, name string) string {
+	h := sha256.Sum256(b)
+	return hex.EncodeToString(h[:]) + "  " + name + "\n"
 }

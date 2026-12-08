@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -197,7 +198,7 @@ type SelfUpdateStep struct {
 // SelfUpdateResult says what was installed.
 type SelfUpdateResult struct {
 	From, To string
-	Program  string
+	Program  string // the folder the new programs run from (inside the bundle on macOS)
 }
 
 // OtherArchoIn lists the RimArcho processes other than this one that run from dir.
@@ -274,10 +275,11 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	if err := r.Installable(); err != nil {
 		return nil, fmt.Errorf("%w; download it from %s", err, r.Page)
 	}
-	program, err := a.SelfProgramDir()
+	inst, err := a.selfInstallDir()
 	if err != nil {
 		return nil, err
 	}
+	program := inst.Root
 	dir := filepath.Join(program, UpdateDirName)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, fmt.Errorf("cannot write to the program folder %s; download the new version from %s", program, r.Page)
@@ -288,11 +290,11 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	defer release()
 	// A swap an earlier process was killed in comes first: its folders must stay.
-	switch done, err := a.resumeSelfSwap(program, dir); {
+	switch done, err := a.resumeSelfSwap(inst, dir); {
 	case err != nil:
 		return nil, fmt.Errorf("an earlier update of RimArcho was cut short and cannot be finished or undone; nothing was changed: %w", err)
 	case done != "":
-		return &SelfUpdateResult{From: cur, To: done, Program: program}, nil
+		return &SelfUpdateResult{From: cur, To: done, Program: inst.Programs}, nil
 	}
 
 	var zip string
@@ -312,7 +314,11 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	if err := os.RemoveAll(stage); err != nil {
 		return nil, err
 	}
-	if err := selfupdate.Extract(zip, stage, selfRequired(program)...); err != nil {
+	if err := inst.extract(zip, stage); err != nil {
+		return nil, fmt.Errorf("the release archive cannot be used; nothing was changed: %w", err)
+	}
+	if err := inst.prepareStage(stage); err != nil {
+		os.RemoveAll(stage)
 		return nil, fmt.Errorf("the release archive cannot be used; nothing was changed: %w", err)
 	}
 	journal := filepath.Join(dir, swapJournalName)
@@ -328,7 +334,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		poll = time.Second
 	}
 	for {
-		others := a.OtherArchoIn(program)
+		others := a.OtherArchoIn(inst.Programs)
 		if len(others) == 0 {
 			break
 		}
@@ -348,12 +354,12 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	o.begin()
 	o.note(func(r *oplog.Row) { r.Target = program })
 	old := filepath.Join(dir, fmt.Sprintf("old-%s-%d", cur, time.Now().UnixNano()))
-	swap, err := selfupdate.ApplyRelease(program, stage, old, journal, r.Version)
+	swap, err := inst.apply(stage, old, journal, r.Version)
 	if err != nil {
 		return nil, fmt.Errorf("could not replace the program files; RimArcho %s is unchanged: %w", cur, err)
 	}
 	step(SelfUpdateStep{Phase: "check"})
-	if err := a.checkNewProgram(program, r.Version); err != nil {
+	if err := a.checkNewProgram(inst.archo(), r.Version); err != nil {
 		rb := swap.Rollback()
 		a.logRollback(program, cur, r.Version, err, rb)
 		if rb != nil {
@@ -366,11 +372,12 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 	}
 	a.recordSelfInstalled(r.Version)
 	a.cleanSelfWorkshop()
-	return &SelfUpdateResult{From: cur, To: r.Version, Program: program}, nil
+	return &SelfUpdateResult{From: cur, To: r.Version, Program: inst.Programs}, nil
 }
 
 // selfUpdateRefusal: this installation cannot replace its own files (a platform without
-// self-update, a Steam Workshop folder, a Linux package or a folder this user cannot write).
+// self-update, a Steam Workshop folder, a Linux package, a Mac program outside its bundle
+// or one macOS translocated, or a folder this user cannot write).
 func (a *App) selfUpdateRefusal() error {
 	if !SelfUpdateSupported() {
 		return errors.New("update RimArcho manually: " + a.SelfUpdateInstructions())
@@ -409,13 +416,13 @@ func pickedSelfRelease(cur, picked string, pending *selfupdate.Release) (*selfup
 // present only while program files are being replaced or put back.
 const swapJournalName = "swap.json"
 
-// checkNewProgram runs the program-folder archo and requires version want (17 §5.1 step 6).
-func (a *App) checkNewProgram(program, want string) error {
+// checkNewProgram runs the new archo and requires version want (17 §5.1 step 6).
+func (a *App) checkNewProgram(archo, want string) error {
 	versionOf := a.SelfVersionOf
 	if versionOf == nil {
 		versionOf = selfupdate.VersionOf
 	}
-	got, err := versionOf(context.Background(), filepath.Join(program, selfupdate.Files[0]))
+	got, err := versionOf(context.Background(), archo)
 	if err == nil && got != want {
 		err = fmt.Errorf("it reports version %q", got)
 	}
@@ -441,7 +448,7 @@ func (a *App) recordSelfInstalled(version string) {
 // which the old one cannot open. Only a new program that does not start is rolled back.
 // done is the version now installed when the swap was finished; an error means the
 // journal stays and the folders it needs must not be removed.
-func (a *App) resumeSelfSwap(program, dir string) (done string, err error) {
+func (a *App) resumeSelfSwap(inst selfInstall, dir string) (done string, err error) {
 	journal := filepath.Join(dir, swapJournalName)
 	if _, err := os.Stat(journal); errors.Is(err, os.ErrNotExist) {
 		return "", nil
@@ -453,7 +460,7 @@ func (a *App) resumeSelfSwap(program, dir string) (done string, err error) {
 		return "", err
 	}
 	if err == nil && state == selfupdate.SwapReplacing {
-		if err = a.checkNewProgram(program, swap.Version); err == nil {
+		if err = a.checkNewProgram(inst.archo(), swap.Version); err == nil {
 			if err := swap.Commit(); err != nil {
 				return "", err
 			}
@@ -462,7 +469,7 @@ func (a *App) resumeSelfSwap(program, dir string) (done string, err error) {
 		}
 	}
 	rb := swap.Rollback()
-	a.logRollback(program, "", swap.Version, err, rb)
+	a.logRollback(inst.Root, "", swap.Version, err, rb)
 	if rb != nil {
 		return "", errors.Join(err, rb)
 	}
@@ -493,11 +500,11 @@ func (a *App) CleanSelfUpdate() {
 		return // a package or a folder this user cannot write keeps what is there
 	}
 	a.cleanSelfWorkshop()
-	program, err := a.SelfProgramDir()
+	inst, err := a.selfInstallDir()
 	if err != nil {
 		return
 	}
-	dir := filepath.Join(program, UpdateDirName)
+	dir := filepath.Join(inst.Root, UpdateDirName)
 	if _, err := os.ReadDir(dir); err != nil {
 		return
 	}
@@ -512,7 +519,7 @@ func (a *App) CleanSelfUpdate() {
 	defer release()
 	// A swap cut short is finished (or undone) before anything is removed; one that
 	// cannot be keeps the old and new files it needs for the next start.
-	if _, err := a.resumeSelfSwap(program, dir); err != nil {
+	if _, err := a.resumeSelfSwap(inst, dir); err != nil {
 		return
 	}
 	entries, err := os.ReadDir(dir)
@@ -529,7 +536,8 @@ func (a *App) CleanSelfUpdate() {
 
 // selfRequired are the programs the new release must have: both on Windows; on Linux
 // archo, and also the window (rimarcho) when it is installed, since restarting needs it
-// and a release without it would remove it (17 §5).
+// and a release without it would remove it (17 §5). The Mac bundle has both
+// (selfupdate.ExtractMac).
 func selfRequired(program string) []string {
 	programs := selfupdate.Programs(runtime.GOOS)
 	if runtime.GOOS == "windows" {
@@ -545,12 +553,17 @@ func selfRequired(program string) []string {
 }
 
 // SelfRestartProgram is the program to start after an update: the new copy of the one
-// running (RimArcho.exe for the window, archo.exe for the TUI).
+// running (RimArcho.exe for the window, archo.exe for the TUI) in program, the folder the
+// programs run from (SelfUpdateResult.Program).
 func SelfRestartProgram(program string) string {
+	var names []string
+	for _, p := range selfupdate.Programs(runtime.GOOS) {
+		names = append(names, path.Base(p))
+	}
 	exe, err := os.Executable()
 	name := filepath.Base(exe)
-	if err != nil || !slices.ContainsFunc(selfupdate.Files, func(f string) bool { return strings.EqualFold(f, name) }) {
-		name = selfupdate.Files[0]
+	if err != nil || !slices.ContainsFunc(names, func(f string) bool { return strings.EqualFold(f, name) }) {
+		name = names[0]
 	}
 	return filepath.Join(program, name)
 }
