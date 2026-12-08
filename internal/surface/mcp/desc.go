@@ -99,7 +99,7 @@ const descManageSubscriptions = `Mods RimArcho installs and updates itself (Git 
 
 const descTextures = `Convert mods' PNG textures to DDS next to them for lighter loading and less video memory (the PNGs stay): status (read-only estimate), optimize, clean. optimize: dry_run=true first and ask; refused while a game runs.`
 
-const descPublishMod = `Publish or update the user's own Mod on the Steam Workshop. A call previews and contacts nobody. Show the user the preview and get their approval before calling with confirm=true and its token: the token proves what is sent, not consent. Any change is refused. Windows, Linux or macOS, Steam signed in.`
+const descPublishMod = `Publish or update the user's own Mod on the Steam Workshop. A call previews and contacts nobody. Show the user the preview and get their approval before calling with confirm=true and its token: the token proves what is sent, not consent. Any change is refused. Needs Steam running and signed in.`
 
 const descUninstall = `Preview what uninstalling RimArcho would delete, move or keep (read-only). No tool uninstalls: that is the player's decision alone.`
 
