@@ -1,6 +1,6 @@
 // Package inhibit asks the desktop session not to end (shut down, restart, sleep or log out)
 // while RimArcho does something that must not be cut short, such as an uninstall (02 §2, 16 §8.2).
-// It is the Linux counterpart of Windows' ShutdownBlockReasonCreate.
+// It is the Linux and macOS counterpart of Windows' ShutdownBlockReasonCreate.
 package inhibit
 
 import "sync"

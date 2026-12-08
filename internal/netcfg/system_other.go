@@ -1,6 +1,6 @@
-//go:build !windows && !linux
+//go:build !windows && !linux && !darwin
 
 package netcfg
 
-// Elsewhere (macOS) the environment's proxy variables are the system proxy.
+// Elsewhere the environment's proxy variables are the system proxy.
 func readSystemProxy() systemProxySettings { return systemProxySettings{} }

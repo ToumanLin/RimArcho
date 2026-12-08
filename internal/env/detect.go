@@ -221,7 +221,7 @@ func defaultManualRoots(goos, home string) []string {
 	case "windows":
 		fixed = []string{`C:\Games\RimWorld`, `D:\Games\RimWorld`, `C:\GOG Games\RimWorld`, `D:\GOG Games\RimWorld`, `C:\Program Files\RimWorld`, `C:\Program Files (x86)\RimWorld`}
 	case "darwin":
-		return []string{"/Applications/RimWorld.app", "/Applications/RimWorld"}
+		fixed = []string{"/Applications/RimWorld.app", "/Applications/RimWorld"}
 	default:
 		fixed = []string{filepath.Join(home, "GOG Games", "RimWorld"), filepath.Join(home, "Games", "RimWorld")}
 	}

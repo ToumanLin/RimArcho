@@ -60,9 +60,10 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 ## 6.2 RimCrow import
 
 - Report the About.xml.disabled-only folders by source, with what to do.
-- Other managers' data locations: RimSort `%LOCALAPPDATA%\RimSort` (also `%APPDATA%`; `$XDG_DATA_HOME/RimSort` on Linux), RimCrow `<install>/data/mod_manager.db` (portable; found through `_Link_` junctions in game `Mods/`), RimPy `LocalLow\RimPy Mod Manager\ModLists`, RimStack `%LOCALAPPDATA%\RimStack`, `$XDG_DATA_HOME/RimStack`, its Flatpak folder and `~/Library/Application Support/RimStack`.
+- Other managers' data locations: RimSort `%LOCALAPPDATA%\RimSort` (also `%APPDATA%`; `$XDG_DATA_HOME/RimSort` on Linux, `~/Library/Application Support/RimSort` on macOS), RimCrow `<install>/data/mod_manager.db` (portable; found through `_Link_` junctions in game `Mods/`), RimPy `LocalLow\RimPy Mod Manager\ModLists`, RimStack `%LOCALAPPDATA%\RimStack`, `$XDG_DATA_HOME/RimStack`, its Flatpak folder and `~/Library/Application Support/RimStack`.
 - Finding installs is read-only and bounded: MuiCache at most 5,000 values, shortcuts four seconds and 200 per root.
 - Linux finds installs from running processes (`/proc`: the executable, an AppImage's `APPIMAGE`, a script's folder, python's working folder; at most 5,000 processes) and `.desktop` launchers (XDG applications folders and the desktop, 200 per folder); it has no record of programs run, like MuiCache. RimPy's Linux data folder is not known and is not searched.
+- macOS finds installs from running processes (sysctl `kern.procargs2`: the program, an `.app` bundle's `Contents/MacOS` and a manager-named folder holding it, a script's folder; this user's, at most 5,000) and manager apps in `/Applications` and `~/Applications` (500 entries each); no record of programs run and no process working folder (libproc). RimPy's macOS data folder is not known and is not searched.
 
 ## 6.5 Moving in part by part, and the record of earlier imports
 

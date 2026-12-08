@@ -29,3 +29,34 @@ func sideStep(eventType, button uint32) (step int, swallow bool) {
 	}
 	return step, true
 }
+
+// AppKit event types and button numbers of the mouse side buttons on macOS (NSEvent
+// buttonNumber: 0 left, 1 right, 2 middle, 3 back, 4 forward).
+const (
+	nsOtherMouseDown = 25 // NSEventTypeOtherMouseDown
+	nsOtherMouseUp   = 26 // NSEventTypeOtherMouseUp
+	nsButtonBack     = 3
+	nsButtonForward  = 4
+)
+
+// macSideStep reads an AppKit mouse event on the macOS window (sidebuttons_darwin.go): back
+// and forward are swallowed, press and release, so WKWebView never hands them to the page,
+// and each press takes one step (AppKit sends one press per click, with a click count).
+// Other buttons and events pass through.
+func macSideStep(eventType uint64, button int64) (step int, swallow bool) {
+	if eventType != nsOtherMouseDown && eventType != nsOtherMouseUp {
+		return 0, false
+	}
+	switch button {
+	case nsButtonBack:
+		step = -1
+	case nsButtonForward:
+		step = 1
+	default:
+		return 0, false
+	}
+	if eventType != nsOtherMouseDown {
+		step = 0
+	}
+	return step, true
+}

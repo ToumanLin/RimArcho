@@ -19,28 +19,6 @@ func managerShortcutFolders() []string {
 	return managerDesktopFolders(desktopFileDirs(os.Getenv("HOME"), os.Getenv("XDG_DATA_HOME"), os.Getenv("XDG_DATA_DIRS")))
 }
 
-// managerNamed is the folder a manager runs from when one of a process's or launcher's
-// paths names it: the executable's folder (RimSort.bin, an AppImage), or the folder named
-// for the manager a script runs from (python …/RimCrow/main.py). "" when none does.
-func managerNamed(p string) string {
-	p = filepath.Clean(p)
-	if !filepath.IsAbs(p) {
-		return ""
-	}
-	if managerExe(filepath.Base(p)) {
-		if st, err := os.Stat(p); err == nil && st.IsDir() {
-			return p
-		}
-		return filepath.Dir(p)
-	}
-	for d := filepath.Dir(p); d != filepath.Dir(d); d = filepath.Dir(d) {
-		if managerExe(filepath.Base(d)) {
-			return d
-		}
-	}
-	return ""
-}
-
 // managerProcessFoldersAt reads a proc tree (synthetic in tests): each process's
 // executable, its AppImage, its arguments and its working folder, at most 5,000 processes.
 func managerProcessFoldersAt(proc string) []string {

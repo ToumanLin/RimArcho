@@ -15,7 +15,9 @@ const maxGameFolderEntries = 500
 // GameParents are the folders whose RimWorld* children are candidate non-Steam installs
 // (03 §3.2): `<drive>:\Games` and `<drive>:\GOG Games` on every fixed drive on Windows
 // (never a network, removable or optical drive); `~/Games` and `~/GOG Games` on Linux, then
-// the same two on each fixed disk's mount point; `~/Games` and `~/GOG Games` elsewhere.
+// the same two on each fixed disk's mount point; on macOS `~/Games` and `~/GOG Games`, then
+// Games, GOG Games and Applications on each fixed volume under /Volumes (the system disk's
+// /Applications is a fixed candidate of its own); `~/Games` and `~/GOG Games` elsewhere.
 // Only folders that exist are returned.
 func GameParents(goos, home string) []string {
 	var cands []string
@@ -25,7 +27,16 @@ func GameParents(goos, home string) []string {
 			cands = append(cands, d+`Games`, d+`GOG Games`)
 		}
 	case "darwin":
-		return nil
+		if home != "" {
+			cands = append(cands, filepath.Join(home, "Games"), filepath.Join(home, "GOG Games"))
+		}
+		if goos == runtime.GOOS {
+			for _, d := range fixedDrives() {
+				if d != "/" {
+					cands = append(cands, filepath.Join(d, "Games"), filepath.Join(d, "GOG Games"), filepath.Join(d, "Applications"))
+				}
+			}
+		}
 	default:
 		if home != "" {
 			cands = append(cands, filepath.Join(home, "Games"), filepath.Join(home, "GOG Games"))
