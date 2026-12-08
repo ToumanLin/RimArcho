@@ -4,10 +4,10 @@ import "runtime"
 
 // Upstream publishes no macOS todds. scripts/todds-mac/build.sh builds 0.4.1 for Apple
 // silicon (static libraries, macOS 13 and newer, no regular expressions); the zip it made
-// is pinned here like the upstream releases (17 §2.2) and would be published as an asset
-// of RimArcho's own GitHub release "todds-0.4.1", a prerelease, so RimArcho's update check
-// never takes it for a RimArcho release. Until that asset is published (ToddsMacHosted),
-// RimArcho offers no download and says how to provide todds instead.
+// is pinned here like the upstream releases (17 §2.2) and published as an asset of
+// RimArcho's own GitHub release "todds-0.4.1", a prerelease whose tag is no version, so
+// RimArcho's update check never takes it for a RimArcho release. Without ToddsMacHosted
+// RimArcho would offer no download and say how to provide todds instead.
 const (
 	ToddsExecutable = "todds"
 	ToddsZipURL     = "https://github.com/ToumanLin/RimArcho/releases/download/todds-0.4.1/todds_macOS_arm64_0.4.1.zip"
@@ -16,9 +16,9 @@ const (
 	ToddsMissing    = "Texture optimisation needs todds 0.4.1, which has no macOS release of its own yet. Build it for Apple silicon with scripts/todds-mac/build.sh from RimArcho's source (https://github.com/ToumanLin/RimArcho), then put todds on PATH or set textures.todds to its full path."
 )
 
-// ToddsMacHosted says the pinned zip is published at ToddsZipURL. The maintainer sets it
-// when the release asset exists; a download is never offered before.
-const ToddsMacHosted = false
+// ToddsMacHosted says the pinned zip is published at ToddsZipURL (since 2026-12-08:
+// https://github.com/ToumanLin/RimArcho/releases/tag/todds-0.4.1).
+const ToddsMacHosted = true
 
 // ToddsRunsHere: the pinned build is for Apple silicon and offered once it is hosted.
 func ToddsRunsHere() bool { return ToddsMacHosted && runtime.GOARCH == "arm64" }

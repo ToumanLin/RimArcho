@@ -16,7 +16,7 @@
 - Context: GitHub (and at times Steam) is often unreachable in mainland China; players run a proxy tool or a game accelerator that never sets the Windows proxy, and Go's default transport ignores the system proxy. The defaults must work for both without settings.
 - Not routed through `netcfg`: SteamCMD, the Steam client and the login windows (WebView2) keep their own networking.
 - The todds release zip is pinned by size and SHA-256 (`textures.ToddsZipSHA256`); a download that differs is refused.
-- macOS: upstream has no todds; `scripts/todds-mac/build.sh` builds 0.4.1 for arm64 (static deps, macOS 13+, no regex). Its zip is pinned at a RimArcho release asset (tag `todds-0.4.1`, prerelease) and offered only once `textures.ToddsMacHosted` is set; until then the guidance names the script.
+- macOS: upstream has no todds; `scripts/todds-mac/build.sh` builds 0.4.1 for arm64 (static deps, macOS 13+, no regex). Its zip is pinned at a RimArcho release asset (tag `todds-0.4.1`, prerelease) and offered while `textures.ToddsMacHosted` is set (published 2026-12-08); without it the guidance names the script.
 
 ## 4. Tests
 
