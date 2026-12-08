@@ -593,9 +593,3 @@ func TestSelfUpdateInstallFromWindowSnapshot(t *testing.T) {
 		t.Fatal("the window's install is not in the operation log", rows, err)
 	}
 }
-
-// sha256Line is a .sha256 file for b named name.
-func sha256Line(b []byte, name string) string {
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:]) + "  " + name + "\n"
-}

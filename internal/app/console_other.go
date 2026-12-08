@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sync"
 	"syscall"
 )
@@ -88,4 +89,16 @@ func (p *workshopProcess) KillTree() error {
 		return p.Process.Kill()
 	}
 	return syscall.Kill(-p.Process.Pid, syscall.SIGKILL)
+}
+
+// steamCMDOutputLog is where RimArcho keeps the output of a run it hides or holds a terminal
+// for: the console log itself on Linux, where SteamCMD writes none; beside it on macOS, whose
+// SteamCMD writes logs/console_log.txt itself as on Windows (seen 2026-12-08), so that the
+// console log does not hold every line twice.
+func steamCMDOutputLog(exe string) string {
+	p := steamCMDConsoleLog(exe)
+	if runtime.GOOS == "darwin" {
+		return filepath.Join(filepath.Dir(p), "rimarcho_output.txt")
+	}
+	return p
 }

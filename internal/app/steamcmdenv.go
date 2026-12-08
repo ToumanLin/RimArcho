@@ -51,18 +51,6 @@ func steamCMDConsoleLog(exe string) string {
 	return filepath.Join(logs, "console_log.txt")
 }
 
-// steamCMDOutputLog is where RimArcho keeps the output of a run it hides or holds a terminal
-// for: the console log itself on Linux, where SteamCMD writes none; beside it on macOS, whose
-// SteamCMD writes logs/console_log.txt itself as on Windows (seen 2026-12-08), so that the
-// console log does not hold every line twice.
-func steamCMDOutputLog(exe string) string {
-	p := steamCMDConsoleLog(exe)
-	if runtime.GOOS == "darwin" {
-		return filepath.Join(filepath.Dir(p), "rimarcho_output.txt")
-	}
-	return p
-}
-
 // steamCMDHome is "home" next to the program when that folder is writable (RimArcho's
 // own copy, or one the player unpacked), else under the user cache folder (a
 // distribution's steamcmd in /usr/games). A sign-in is kept there between runs.
