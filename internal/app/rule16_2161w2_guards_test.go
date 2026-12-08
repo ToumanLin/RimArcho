@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync/atomic"
@@ -45,6 +46,9 @@ func TestRule162161IntervalExcludesWorkDuration(t *testing.T) {
 // 16 §2.16.1 A02: when the LoversLab login expires within twice the interval, the session check
 // comes after min(interval, max(5 min, half the time left)).
 func TestRule162161SessionCheckNearExpiry(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("LoversLab sessions are saved with Windows DPAPI (02 §1)")
+	}
 	e := testkit.New(t)
 	// The cookie jar works on the wall clock; so does the App here.
 	clock := time.Now()

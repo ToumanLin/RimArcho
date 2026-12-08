@@ -395,6 +395,8 @@ func TestRule09RefusesModsOverlappingDataDir(t *testing.T) {
 	home := e.App.Home
 	t.Cleanup(func() { e.App.Home = home })
 	e.App.Home = filepath.Join(e.Game, "Mods", "rule09w2-data")
+	// A data directory exists (the Unix launch lock opens it; a missing one reads as busy).
+	e.MkdirAll(e.App.Home)
 	out, code := e.Run("save")
 	if code == 0 || !strings.Contains(out, "overlaps") {
 		t.Fatalf("save into a Mods/ holding the data directory: exit %d\n%s", code, out)

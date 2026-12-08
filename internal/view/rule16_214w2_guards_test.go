@@ -151,6 +151,9 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 	if it := view.SelfUpdateItem(e.App); it.ValueNote != "RimArcho is up to date" || len(it.Actions) != 1 || it.Actions[0].Argv[1] != "--check" {
 		t.Fatalf("up to date: %+v", it)
 	}
+	if !app.SelfUpdateSupported() {
+		t.Skip("RimArcho installs its own updates only on Windows; elsewhere the row says how to update")
+	}
 	zip := selfupdate.Asset{Name: selfupdate.ZipName("1.0.1", "windows", "amd64"), URL: "https://example.invalid/r.zip", Size: 12 << 20}
 	rule16214Record(&selfupdate.Release{Version: "1.0.1", Zip: zip}, "new version available")
 	it := view.SelfUpdateItem(e.App)

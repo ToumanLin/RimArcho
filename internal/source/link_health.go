@@ -196,6 +196,11 @@ func CheckModsLinks(mods string) ([]*LinkInfo, error) {
 		return nil, nil
 	}
 	if err != nil {
+		// A file in Mods/'s place is no Mods folder either (20 §2); macOS reports it as
+		// "not a directory" when opening, Linux and Windows when reading.
+		if fi, statErr := os.Stat(mods); statErr == nil && !fi.IsDir() {
+			return nil, nil
+		}
 		return nil, err
 	}
 	out := []*LinkInfo{}
