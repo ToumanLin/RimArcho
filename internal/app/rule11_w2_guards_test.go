@@ -35,6 +35,9 @@ func TestRule11SteamRuntimeCopiesDLL(t *testing.T) {
 	if b, _ := os.ReadFile(filepath.Join(dir, steamworks.LibName)); string(b) != "dll one" {
 		t.Fatalf("copied DLL: %q", b)
 	}
+	if after := rule11Tree(t, e.Game); !slices.Equal(after, game) {
+		t.Fatalf("the first copy changed the game folder:\n%v\n%v", game, after)
+	}
 	e.WriteFile(src, "dll two, after a game update")
 	if _, err := e.App.SteamRuntime(); err != nil {
 		t.Fatal(err)

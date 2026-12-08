@@ -23,23 +23,6 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// rule16214Unlocked runs fn while the test holds the window's lock (API.mu) and fails if it
-// does not return: fn must not need that lock.
-func rule16214Unlocked(t *testing.T, api *API, what string, fn func()) {
-	t.Helper()
-	done := make(chan struct{})
-	api.mu.Lock()
-	go func() { defer close(done); fn() }()
-	select {
-	case <-done:
-		api.mu.Unlock()
-	case <-time.After(10 * time.Second):
-		api.mu.Unlock()
-		<-done
-		t.Fatalf("%s waited for the window's lock", what)
-	}
-}
-
 // 16 §2.14 "Start page background": dimming defaults to 30 % (0–80), blur to 0 (0–20), the
 // image to the Core planet; values outside the ranges are clamped.
 func TestRule16214BackgroundDefaultsAndRanges(t *testing.T) {

@@ -25,7 +25,7 @@ func TestRule20ProbeDefaults(t *testing.T) {
 // 20 §2 "Report": the peak memory is the highest sample; a sample that cannot be read (the
 // process has gone) does not replace an earlier peak.
 func TestRule20PeakMemoryKeepsEarlierPeak(t *testing.T) {
-	cmd := &exec.Cmd{Path: "unused"} // never started
+	cmd := &exec.Cmd{Path: "unused"}        // never started
 	cmd.Process = &os.Process{Pid: 1 << 30} // no such process: its sample reads 0
 	g := &gameRun{cmd: cmd, result: &Result{PeakMemoryMB: 512}}
 	g.sample()

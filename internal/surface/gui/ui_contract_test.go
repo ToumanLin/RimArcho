@@ -427,8 +427,6 @@ var plainTables = map[string]string{
 var (
 	jsCreateTable = regexp.MustCompile(`createTable\(\{\s*key:\s*("[^"]+"|\w+)`)
 	jsTableRole   = regexp.MustCompile(`role["']?\s*[,:=]\s*"(?:table|grid)"|el\(\s*"table"`)
-	specTables    = regexp.MustCompile("These rules are implemented for (.*)")
-	specTableKey  = regexp.MustCompile("\\(`?([a-z][\\w.]*)`?[,)]")
 )
 
 // dataTables are the tables 16 §3.9's data-table rules (sortable, resizable and hideable

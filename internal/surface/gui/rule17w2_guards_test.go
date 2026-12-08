@@ -51,8 +51,8 @@ func TestRule17PageCacheSizeAndLeave(t *testing.T) {
 // rule17Import is a static import, a side-effect import or a dynamic import of a module.
 var rule17Import = regexp.MustCompile(`(?m)(?:^\s*import\s[^;"']*?from\s*|^\s*import\s*|\bimport\(\s*)["']([^"']+)["']`)
 
-// 17 §1: the window's frontend is plain HTML, CSS and JavaScript ES modules embedded with
-// go:embed: no package manager, framework, build step or generated bindings. Every module
+// 17 §1: the window's frontend is plain HTML, CSS and JavaScript ES modules embedded with go:embed:
+// no package manager, framework, build step or generated bindings. Every module
 // imports only files next to it, besides Wails' own runtime.
 func TestRule17FrontendNoBuildStep(t *testing.T) {
 	filepath.WalkDir("assets", func(p string, d fs.DirEntry, err error) error {

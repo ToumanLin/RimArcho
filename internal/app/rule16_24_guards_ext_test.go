@@ -7,6 +7,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -54,7 +55,7 @@ func TestRule1624LastSaveNotForPackRun(t *testing.T) {
 	if err != nil || got != run || c == nil || c.Save.Name != "Colony1" {
 		t.Fatalf("the list's run: save %+v run %v err %v", c, got, err)
 	}
-	if err := e.App.Store.AddLaunch(st.Ix.Env.ID, e.Now().Add(-time.Minute), "pack:Raid", ""); err != nil {
+	if err := e.App.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: st.Ix.Env.ID, Started: e.Now().Add(-time.Minute), Method: "pack:Raid"}); err != nil {
 		t.Fatal(err)
 	}
 	if c, got, err := e.App.LastLoadedSave(st, []*app.LogRun{run}); err != nil || c != nil || got != nil {
