@@ -64,7 +64,7 @@ func Open(dir string) (*Session, error) {
 		return nil, ErrSession
 	}
 	s.revision, s.exists = sha256.Sum256(b), true
-	b, err = unprotect(b)
+	b, err = unprotect(dir, b)
 	if err != nil {
 		return nil, ErrSession
 	}
@@ -168,7 +168,11 @@ func (s *Session) save() error {
 		return ErrSession
 	}
 	defer clear(b)
-	b, err = protect(b)
+	b, err = protect(s.dir, b)
+	var stage loginHelperError
+	if errors.As(err, &stage) {
+		return err // says why, as no keyring on Linux
+	}
 	if err != nil {
 		return ErrSession
 	}
@@ -284,6 +288,7 @@ func (s *Session) Forget() error {
 	if err := os.RemoveAll(s.dir); err != nil {
 		return errors.New("session cleanup failed; close the login window and retry")
 	}
+	forgetKey(s.dir) // Linux: the keyring's key for this folder
 	s.exists, s.revision = false, [32]byte{}
 	return nil
 }

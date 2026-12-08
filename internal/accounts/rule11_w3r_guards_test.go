@@ -11,7 +11,7 @@ import (
 // DPAPI blob records its flags after the version, provider GUID, master-key version and
 // master-key GUID (offset 40); CRYPTPROTECT_LOCAL_MACHINE (0x4) must not be among them.
 func TestRule11SessionDPAPIIsCurrentUserScope(t *testing.T) {
-	blob, err := protect([]byte("offline-fixture-session-value"))
+	blob, err := protect(t.TempDir(), []byte("offline-fixture-session-value"))
 	if err != nil {
 		t.Fatal(err)
 	}

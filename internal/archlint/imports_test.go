@@ -50,8 +50,8 @@ var importRules = []importRule{
 		}
 		return to == "internal/accounts" || to == "internal/secret" || to == "internal/lanzou"
 	}},
-	{"15 §7.2, 02 §2", "internal/secret (the Archo Agent API key) is imported only by internal/app/agent.go and internal/app/uninstall.go", func(_, file, to string) bool {
-		return to == "internal/secret" && file != "internal/app/agent.go" && file != "internal/app/uninstall.go"
+	{"15 §7.2, 02 §2", "internal/secret (the Archo Agent API key; on Linux also the account sessions' key) is imported only by internal/app/agent.go, internal/app/uninstall.go and internal/accounts/protect_linux.go", func(_, file, to string) bool {
+		return to == "internal/secret" && file != "internal/app/agent.go" && file != "internal/app/uninstall.go" && file != "internal/accounts/protect_linux.go"
 	}},
 	{"14 §1, 13 §1.1, 17 §2", "MCP depends only on internal/cmds: each tool builds a CLI argv and returns cmds' text", func(from, _, to string) bool {
 		return from == "internal/surface/mcp" && under(to, "internal") && to != "internal/cmds"

@@ -7,7 +7,6 @@ package accounts
 import (
 	"math"
 	"net/http"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -22,13 +21,6 @@ import (
 
 func hideLoginHost(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.CREATE_NO_WINDOW}
-}
-
-// capture is called only by the native CookieManager completion handler.
-func (s *Session) capture(cookies []*http.Cookie) error {
-	s.accept(cookies)
-	s.status.State = "login required"
-	return s.save()
 }
 
 type comObject struct{ table *[80]uintptr }
@@ -247,31 +239,6 @@ func readCookie(c *comObject) *http.Cookie {
 	}
 	v.SameSite = cookieSameSite(comInt(c, 12)) // ICoreWebView2Cookie.get_SameSite
 	return v
-}
-
-// cookieSameSite maps WebView2's SameSite kind to http.SameSite; unknown kinds stay unset.
-func cookieSameSite(code int32) http.SameSite {
-	switch code {
-	case 0:
-		return http.SameSiteNoneMode
-	case 1:
-		return http.SameSiteLaxMode
-	case 2:
-		return http.SameSiteStrictMode
-	}
-	return 0
-}
-
-// webViewSameSite maps http.SameSite to WebView2's SameSite kind, Lax unless None or Strict.
-func webViewSameSite(mode http.SameSite) uintptr {
-	sameSite := uintptr(1)
-	if mode == http.SameSiteNoneMode {
-		sameSite = 0
-	}
-	if mode == http.SameSiteStrictMode {
-		sameSite = 2
-	}
-	return sameSite
 }
 
 // createWindow registers the window class and creates and shows the login window.
@@ -500,14 +467,4 @@ func (w *loginWindow) addHandlers() bool {
 		return 0
 	})
 	return w.setup("permission handler failed", w.web.call(23, ptr(permission), ptr(&token))) // ICoreWebView2.add_PermissionRequested
-}
-
-// blockedNavigation reports whether the login window cancels a navigation to raw: anything
-// but plain https to the site, and for a frame also the Cloudflare challenge.
-func blockedNavigation(raw string, frame bool) bool {
-	u, e := url.Parse(raw)
-	if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
-		return true
-	}
-	return !SiteHost(u.Hostname()) && !(frame && u.Hostname() == "challenges.cloudflare.com")
 }

@@ -17,6 +17,8 @@ var secretFiles = map[string]string{
 	"internal/app/steamprompts.go":            "asks the prompter and types the answer, then wipes it",
 	"internal/app/steamconsole_windows.go":    "writes it as console key input",
 	"internal/app/steamconsole_other.go":      "no console to type into",
+	"internal/app/steamconsole_linux.go":      "writes it into SteamCMD's terminal (no echo)",
+	"internal/surface/cli/steampw_linux.go":   "the CLI's no-echo read",
 	"internal/surface/gui/steamprompt.go":     "the window's answer to the waiting run",
 	"internal/surface/cli/steampw_windows.go": "the CLI's no-echo read",
 	"internal/surface/cli/steampw_other.go":   "no CLI read",
@@ -25,6 +27,7 @@ var secretFiles = map[string]string{
 var secretBuffer = map[string]bool{
 	"internal/app/steamsecret.go":          true,
 	"internal/app/steamconsole_windows.go": true,
+	"internal/app/steamconsole_linux.go":   true,
 }
 
 var secretForbiddenImports = []string{"log", "log/slog", "/internal/oplog", "/internal/store", "/internal/perftrace", "/internal/logs"}

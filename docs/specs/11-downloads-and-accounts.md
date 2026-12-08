@@ -23,7 +23,7 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 ## 3. Downloading game versions with SteamCMD
 
 - SteamCMD signed in as the Steam client's account signs the client out; a second SteamCMD in the same folder fails on the files the first holds.
-- The CLI reads the password with echo off and shares its console; the TUI only shows the hints; MCP runs hidden and never prompts. Linux sign-in uses the terminal running `archo`.
+- The CLI reads the password with echo off and shares its console; the TUI only shows the hints; MCP runs hidden and never prompts. On Linux a signed-in run gets a pseudo-terminal RimArcho holds, echo off, as Windows gives it a console: the window types into it, and the CLI shows it in its own terminal and passes on what the player types there.
 - SteamCMD comes from `steamcdn-a.akamaihd.net/client/installer/` (`steamcmd.zip`, `steamcmd_linux.tar.gz`) and updates itself (about 30 MB) on its first run; on Linux the version check reads `steam_cmd_linux` and a manual update runs `+quit`.
 - Since 1.7 became `public` (2026-12-03) Steam lists `public`, `unstable`, `version-1.6`, `version-1.6.4633`, `version-1.5`, …; the window calls `public` and `unstable` "current version" and "test version (unstable)", never by number.
 - A signed-in `app_update` also fills `<directory>/steamapps/workshop/content/294100` with every item the account subscribes to; SteamCMD cannot skip it, and RimArcho neither prevents nor deletes it.
@@ -32,3 +32,4 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 ## 4. Account storage and login window isolation
 
 - The login helper runs with its own WebView2 profile, deleted after it closes; it exposes no host objects, DevTools or script injection, turns off password saving and autofill, and reads cookies only for the allowed domains.
+- On Linux the helper is `rimarcho` with GTK and WebKitGTK 4.1 through purego and an ephemeral (in-memory) profile, under the same limits; the session is sealed with AES-GCM under a per-folder key in the desktop keyring (Secret Service); with no keyring there is no session and the window does not open.

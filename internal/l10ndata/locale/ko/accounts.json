@@ -19,7 +19,7 @@
   "Forget the local LoversLab session. Other devices are unaffected.": "이 기기의 LoversLab 세션을 지워요. 다른 기기에는 영향이 없어요.",
   "I agree, continue": "동의하고 계속",
   "Install the download in the subscriptions folder, replacing this subscription when updating.": "다운로드한 것을 구독 폴더에 설치하고, 업데이트할 때 이 구독을 교체해요.",
-  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your Windows user on this device; passwords stay on the site.": "LoversLab에는 성인 콘텐츠가 있으며 자체 이용 조건과 규칙이 있어요. 본인 계정을 사용하고 사이트 규칙과 파일 라이선스를 지키세요. 로그인 쿠키는 이 기기의 Windows 사용자용으로 암호화되며, 비밀번호는 사이트에만 남아요.",
+  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your user on this device; passwords stay on the site.": "LoversLab에는 성인 콘텐츠가 있으며 자체 이용 조건과 규칙이 있어요. 본인 계정을 사용하고 사이트 규칙과 파일 라이선스를 지키세요. 로그인 쿠키는 이 기기의 사용자용으로 암호화되며, 비밀번호는 사이트에만 남아요.",
   "LoversLab download / install": "LoversLab 다운로드 / 설치",
   "LoversLab — close this window after login to save the session": "LoversLab — 로그인한 뒤 이 창을 닫으면 세션이 저장돼요",
   "Page: %s": "페이지: %s",
@@ -216,5 +216,9 @@
   "type it myself in the window": "창에서 직접 입력",
   "typed into the SteamCMD window": "SteamCMD 창에 입력했어요",
   "type it in the SteamCMD window": "SteamCMD 창에서 입력하세요",
-  "approve the sign-in in the Steam Mobile app on your phone": "휴대폰의 Steam 모바일 앱에서 로그인을 승인하세요"
+  "approve the sign-in in the Steam Mobile app on your phone": "휴대폰의 Steam 모바일 앱에서 로그인을 승인하세요",
+  "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "세션을 보호할 키링이 없습니다. GNOME 키링 또는 KWallet을 시작하고 잠금을 해제하세요",
+  "the login window needs rimarcho, RimArcho's Linux window": "로그인 창에는 rimarcho(RimArcho의 Linux 창 프로그램)가 필요합니다",
+  "GTK or WebKitGTK 4.1 not available": "GTK 또는 WebKitGTK 4.1을 사용할 수 없습니다",
+  "no display for the login window": "로그인 창을 표시할 디스플레이가 없습니다"
 }

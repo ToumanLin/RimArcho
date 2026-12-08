@@ -45,3 +45,14 @@ func TestWebViewSameSite(t *testing.T) {
 		}
 	}
 }
+
+// The Linux window reads two addresses' cookies; a cookie both return is kept once, the later copy.
+func TestMergeCookie(t *testing.T) {
+	a := &http.Cookie{Name: "ips4_member_id", Value: "1", Domain: ".loverslab.com", Path: "/"}
+	b := &http.Cookie{Name: "ips4_member_id", Value: "2", Domain: ".loverslab.com", Path: "/"}
+	c := &http.Cookie{Name: "ips4_member_id", Value: "3", Domain: "www.loverslab.com", Path: "/"}
+	got := mergeCookie(mergeCookie(mergeCookie(nil, a), b), c)
+	if len(got) != 2 || got[0].Value != "2" || got[1].Value != "3" {
+		t.Fatalf("merged = %v", got)
+	}
+}

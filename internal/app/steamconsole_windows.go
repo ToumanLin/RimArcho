@@ -29,6 +29,9 @@ var (
 	procSetConsoleCtrlHandler = kernel32Console.NewProc("SetConsoleCtrlHandler")
 )
 
+// terminalStart: a console run gets a console window of its own (startConsole).
+func (a *App) terminalStart(start steamStart) steamStart { return start }
+
 // consoleMu: attaching is process-wide, one console at a time.
 var consoleMu sync.Mutex
 

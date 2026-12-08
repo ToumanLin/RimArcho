@@ -1,6 +1,8 @@
-// Package secret keeps small secrets (the Archo Agent's model API key, 15 §3.1) in Windows Credential
-// Manager, as generic credentials of the current user. Nothing is written to RimArcho's own files.
-// Other systems have no store yet: Get finds nothing and Set returns ErrUnsupported.
+// Package secret keeps small secrets (the Archo Agent's model API key, 15 §3.1; on Linux also the
+// key that seals account sessions) in the system's store for the current user: Windows Credential
+// Manager as generic credentials, on Linux the desktop keyring through the Secret Service
+// (secret_linux.go). Nothing is written to RimArcho's own files. Other systems have no store
+// yet: Get finds nothing and Set returns ErrUnsupported.
 package secret
 
 import "errors"

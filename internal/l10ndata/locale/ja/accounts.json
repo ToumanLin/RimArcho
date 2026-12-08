@@ -19,7 +19,7 @@
   "Forget the local LoversLab session. Other devices are unaffected.": "このPCのLoversLabセッションを削除します。他の端末には影響しません。",
   "I agree, continue": "同意して続行",
   "Install the download in the subscriptions folder, replacing this subscription when updating.": "ダウンロードをサブスクリプションフォルダにインストールします。更新時は既存のサブスクリプションを置き換えます。",
-  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your Windows user on this device; passwords stay on the site.": "LoversLabには成人向けコンテンツがあり、独自の利用条件や規約があります。ご自身のアカウントで利用し、サイトの規約とファイルのライセンスを守ってください。ログインCookieはこのPCのWindowsユーザー用に暗号化され、パスワードはサイト側で管理されます。",
+  "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your user on this device; passwords stay on the site.": "LoversLabには成人向けコンテンツがあり、独自の利用条件や規約があります。ご自身のアカウントで利用し、サイトの規約とファイルのライセンスを守ってください。ログインCookieはこのPCのユーザー用に暗号化され、パスワードはサイト側で管理されます。",
   "LoversLab download / install": "LoversLabのダウンロード／インストール",
   "LoversLab — close this window after login to save the session": "LoversLab — ログインした後にこのウィンドウを閉じるとセッションを保存します",
   "Page: %s": "ページ：%s",
@@ -216,5 +216,9 @@
   "type it myself in the window": "ウィンドウで自分で入力する",
   "typed into the SteamCMD window": "SteamCMDウィンドウに入力しました",
   "type it in the SteamCMD window": "SteamCMDウィンドウで入力してください",
-  "approve the sign-in in the Steam Mobile app on your phone": "スマートフォンのSteamモバイルアプリでサインインを承認してください"
+  "approve the sign-in in the Steam Mobile app on your phone": "スマートフォンのSteamモバイルアプリでサインインを承認してください",
+  "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "セッションを保護するキーリングがありません。GNOME キーリングまたは KWallet を起動してロックを解除してください",
+  "the login window needs rimarcho, RimArcho's Linux window": "ログインウィンドウには rimarcho（RimArcho の Linux 用ウィンドウ）が必要です",
+  "GTK or WebKitGTK 4.1 not available": "GTK または WebKitGTK 4.1 が見つかりません",
+  "no display for the login window": "ログインウィンドウを表示するディスプレイがありません"
 }
