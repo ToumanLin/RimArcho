@@ -40,6 +40,9 @@ const SteamCMDLinuxURL = "https://steamcdn-a.akamaihd.net/client/installer/steam
 // SteamCMDProc is a running SteamCMD.
 type SteamCMDProc interface{ Wait() error }
 
+// steamStart starts SteamCMD; console: a run the player may have to answer (startSteamCMD).
+type steamStart = func(exe string, args []string, console bool) (SteamCMDProc, error)
+
 // steamCMDRunner starts SteamCMD; console: in a console window of its own (where the
 // player logs in), else hidden with its output returned by run.
 type steamCMDRunner struct {
@@ -709,7 +712,7 @@ func (a *App) steamPoll() time.Duration {
 }
 
 func (a *App) steamCMD() steamCMDRunner {
-	r := steamCMDRunner{start: startSteamCMD, run: runSteamCMD}
+	r := steamCMDRunner{start: a.terminalStart(startSteamCMD), run: runSteamCMD}
 	if a.SteamCMDStart != nil {
 		r.start = a.SteamCMDStart
 	}
@@ -738,6 +741,10 @@ func runSteamCMD(exe string, args []string) (string, error) {
 
 func startSteamCMD(exe string, args []string, console bool) (SteamCMDProc, error) {
 	if runtime.GOOS == "linux" {
+		if !console && callerConsole() {
+			// the CLI: SteamCMD on a terminal shown in and typed into archo's (steampty_linux.go)
+			return startWorkshopShared(exe, args, true)
+		}
 		return startWorkshopCMD(exe, args, console)
 	}
 	if console {

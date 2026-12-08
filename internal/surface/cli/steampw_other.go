@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !linux
 
 package cli
 
@@ -8,7 +8,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// SteamCMD uses this terminal on Linux and macOS; the player types the password there.
+// SteamCMD uses this terminal on macOS; the player types the password there.
 type cliPrompter struct{}
 
 func (*cliPrompter) Secret(context.Context, string) *app.SteamSecret { return nil }

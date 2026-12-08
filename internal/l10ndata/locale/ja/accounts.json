@@ -216,5 +216,9 @@
   "type it myself in the window": "ウィンドウで自分で入力する",
   "typed into the SteamCMD window": "SteamCMDウィンドウに入力しました",
   "type it in the SteamCMD window": "SteamCMDウィンドウで入力してください",
-  "approve the sign-in in the Steam Mobile app on your phone": "スマートフォンのSteamモバイルアプリでサインインを承認してください"
+  "approve the sign-in in the Steam Mobile app on your phone": "スマートフォンのSteamモバイルアプリでサインインを承認してください",
+  "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "セッションを保護するキーリングがありません。GNOME キーリングまたは KWallet を起動してロックを解除してください",
+  "the login window needs rimarcho, RimArcho's Linux window": "ログインウィンドウには rimarcho（RimArcho の Linux 用ウィンドウ）が必要です",
+  "GTK or WebKitGTK 4.1 not available": "GTK または WebKitGTK 4.1 が見つかりません",
+  "no display for the login window": "ログインウィンドウを表示するディスプレイがありません"
 }

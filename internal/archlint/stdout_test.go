@@ -22,6 +22,8 @@ var stdioAllowed = map[string]string{
 	"internal/app/console_other.go startWorkshopCMD os.Stdin":     "an interactive SteamCMD login on Linux uses the caller's terminal only when stdin and stdout are one (callerConsole); under MCP they are pipes and the run is hidden",
 	"internal/app/console_other.go startWorkshopCMD os.Stdout":    "an interactive SteamCMD login on Linux uses the caller's terminal only when stdin and stdout are one (callerConsole); under MCP they are pipes and the run is hidden",
 	"internal/app/console_other.go callerConsole os.Stdin":        "only checks whether stdin is a terminal",
+	"internal/app/steampty_linux.go startPtySteamCMD os.Stdout":   "a shared run (the CLI, whose stdin and stdout are a terminal: newCLIPrompter, callerConsole) shows SteamCMD's terminal in archo's; never under MCP",
+	"internal/app/steampty_linux.go startRelay os.Stdin":          "a shared run (the CLI's terminal only, as above) passes what the player types to SteamCMD; never under MCP",
 	"internal/app/console_other.go callerConsole os.Stdout":       "only checks whether stdout is a terminal",
 	"internal/app/console_windows.go callerConsole os.Stdin":      "only checks whether stdin is a console",
 	"internal/app/console_windows.go callerConsole os.Stdout":     "only checks whether stdout is a console",

@@ -3,6 +3,8 @@ package accounts
 import (
 	"errors"
 	"fmt"
+	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -127,4 +129,58 @@ func LoginCheck() (string, error) {
 		return "", helperFailure("session directory unavailable", 0)
 	}
 	return filepath.Join(dir, "login-helper.log"), runLoginHost(dir, true)
+}
+
+// capture is called only by the native CookieManager completion handler.
+func (s *Session) capture(cookies []*http.Cookie) error {
+	s.accept(cookies)
+	s.status.State = "login required"
+	return s.save()
+}
+
+// blockedNavigation reports whether the login window cancels a navigation to raw: anything
+// but plain https to the site, and for a frame also the Cloudflare challenge.
+func blockedNavigation(raw string, frame bool) bool {
+	u, e := url.Parse(raw)
+	if e != nil || u.Scheme != "https" || u.User != nil || u.Port() != "" {
+		return true
+	}
+	return !SiteHost(u.Hostname()) && !(frame && u.Hostname() == "challenges.cloudflare.com")
+}
+
+// cookieSameSite maps the browser's SameSite kind (WebView2's COREWEBVIEW2_COOKIE_SAME_SITE_KIND and libsoup's SoupSameSitePolicy number them alike) to http.SameSite; unknown kinds stay unset.
+func cookieSameSite(code int32) http.SameSite {
+	switch code {
+	case 0:
+		return http.SameSiteNoneMode
+	case 1:
+		return http.SameSiteLaxMode
+	case 2:
+		return http.SameSiteStrictMode
+	}
+	return 0
+}
+
+// webViewSameSite maps http.SameSite to the browser's SameSite kind (WebView2's COREWEBVIEW2_COOKIE_SAME_SITE_KIND and libsoup's SoupSameSitePolicy number them alike), Lax unless None or Strict.
+func webViewSameSite(mode http.SameSite) uintptr {
+	sameSite := uintptr(1)
+	if mode == http.SameSiteNoneMode {
+		sameSite = 0
+	}
+	if mode == http.SameSiteStrictMode {
+		sameSite = 2
+	}
+	return sameSite
+}
+
+// mergeCookie adds c to cs, replacing a cookie of the same name, domain and path (the Linux
+// window reads the cookies of www.loverslab.com and loverslab.com, which share the domain ones).
+func mergeCookie(cs []*http.Cookie, c *http.Cookie) []*http.Cookie {
+	for i, old := range cs {
+		if old.Name == c.Name && old.Domain == c.Domain && old.Path == c.Path {
+			cs[i] = c
+			return cs
+		}
+	}
+	return append(cs, c)
 }

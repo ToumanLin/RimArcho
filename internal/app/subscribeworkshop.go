@@ -644,7 +644,7 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 		}
 		return out, err
 	}
-	start := startWorkshopCMD
+	start := a.terminalStart(startWorkshopCMD)
 	if a.SteamCMDStart != nil {
 		start = a.SteamCMDStart
 	}

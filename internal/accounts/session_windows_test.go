@@ -14,21 +14,21 @@ import (
 
 func TestDPAPIRoundTripAndSessionRestriction(t *testing.T) {
 	plain := []byte("offline-fixture-session-value")
-	encrypted, err := protect(plain)
+	encrypted, err := protect("", plain)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if bytes.Contains(encrypted, plain) {
 		t.Fatal("plaintext stored")
 	}
-	got, err := unprotect(encrypted)
+	got, err := unprotect("", encrypted)
 	if err != nil || !bytes.Equal(got, plain) {
 		t.Fatal("round trip", err)
 	}
-	if _, err = unprotect([]byte("corrupt")); err == nil {
+	if _, err = unprotect("", []byte("corrupt")); err == nil {
 		t.Fatal("corrupt DPAPI accepted")
 	}
-	if _, err = unprotect(nil); err == nil {
+	if _, err = unprotect("", nil); err == nil {
 		t.Fatal("empty DPAPI accepted")
 	}
 	dir := filepath.Join(t.TempDir(), "accounts")

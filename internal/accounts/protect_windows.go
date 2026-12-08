@@ -27,8 +27,9 @@ func crypt(b []byte, decrypt bool) ([]byte, error) {
 	defer windows.LocalFree(windows.Handle(unsafe.Pointer(out.Data)))
 	return append([]byte(nil), unsafe.Slice(out.Data, out.Size)...), nil
 }
-func protect(b []byte) ([]byte, error)   { return crypt(b, false) }
-func unprotect(b []byte) ([]byte, error) { return crypt(b, true) }
+func protect(_ string, b []byte) ([]byte, error)   { return crypt(b, false) }
+func unprotect(_ string, b []byte) ([]byte, error) { return crypt(b, true) }
+func forgetKey(string)                             {}
 
 func privateDir(dir string) error {
 	if err := safePath(dir); err != nil {

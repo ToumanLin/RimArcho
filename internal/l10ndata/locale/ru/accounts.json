@@ -216,5 +216,9 @@
   "type it myself in the window": "ввести самому в окне",
   "typed into the SteamCMD window": "введено в окно SteamCMD",
   "type it in the SteamCMD window": "введите это в окне SteamCMD",
-  "approve the sign-in in the Steam Mobile app on your phone": "подтвердите вход в приложении Steam Mobile на телефоне"
+  "approve the sign-in in the Steam Mobile app on your phone": "подтвердите вход в приложении Steam Mobile на телефоне",
+  "no keyring to protect the session; start GNOME Keyring or KWallet and unlock it": "нет связки ключей для защиты сеанса; запустите GNOME Keyring или KWallet и разблокируйте её",
+  "the login window needs rimarcho, RimArcho's Linux window": "для окна входа нужен rimarcho — оконная версия RimArcho для Linux",
+  "GTK or WebKitGTK 4.1 not available": "GTK или WebKitGTK 4.1 недоступны",
+  "no display for the login window": "нет экрана для окна входа"
 }
