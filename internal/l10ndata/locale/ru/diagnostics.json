@@ -693,5 +693,7 @@
   "About.xml is renamed": "About.xml переименован",
   "no longer subscribed": "подписки больше нет",
   "%s loads instead (same package id)": "вместо неё загружается %s (тот же package id)",
-  "another copy loads instead (same package id)": "вместо неё загружается другая копия (тот же package id)"
+  "another copy loads instead (same package id)": "вместо неё загружается другая копия (тот же package id)",
+  "%s is built into the game: disable it": "%s встроен в игру: отключите его",
+  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "Эта версия игры запускает свою копию %s. Загружается только старая библиотека из его комплекта, раньше новой, которая нужна %s."
 }

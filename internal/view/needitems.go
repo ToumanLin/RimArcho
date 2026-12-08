@@ -287,6 +287,13 @@ func (b *itemBuilder) item(c problemCtx) {
 			Title: text, Why: why, Evidence: ev})
 	case "dll.api-order":
 		b.apiOrder(c)
+	case "dll.built-in-mod":
+		// the game has x built in; only x's older bundled library still loads, first, and
+		// breaks y: disable x (05 §4.3; its loadBefore puts it back first, so no move)
+		text := Tf("%s is built into the game: disable it", nm(x))
+		b.add(Need{rank: 4, Group: GroupList, Text: text,
+			Actions: []Action{disable(st, x, T("disable it")), viewAction(T("see what is missing"), "problems", "show", p.Ref)}, Counted: true, Mods: ids, Status: s,
+			Title: text, Why: Tf("This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.", nm(x), nm(y)), Evidence: ev})
 	case "mod.unloadable":
 		// each cause says itself (GitHub #59): one sentence for five causes said nothing
 		// (the bold line, also on a folded row, says the cause)

@@ -693,5 +693,7 @@
   "About.xml is renamed": "About.xml 이름이 바뀌었습니다",
   "no longer subscribed": "구독하지 않음",
   "%s loads instead (same package id)": "대신 %s을(를) 불러옵니다(패키지 ID 같음)",
-  "another copy loads instead (same package id)": "대신 다른 사본을 불러옵니다(패키지 ID 같음)"
+  "another copy loads instead (same package id)": "대신 다른 사본을 불러옵니다(패키지 ID 같음)",
+  "%s is built into the game: disable it": "%s은(는) 게임에 내장되어 있습니다: 비활성화하세요",
+  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "이 게임 버전은 내장된 %s을(를) 실행합니다. 함께 들어 있는 오래된 라이브러리만 여전히 먼저 로드되어, %s에 필요한 새 버전보다 앞섭니다."
 }

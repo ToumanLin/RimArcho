@@ -693,5 +693,7 @@
   "About.xml is renamed": "About.xml 被改名了",
   "no longer subscribed": "已取消订阅",
   "%s loads instead (same package id)": "改为加载 %s（包 ID 相同）",
-  "another copy loads instead (same package id)": "改为加载另一份副本（包 ID 相同）"
+  "another copy loads instead (same package id)": "改为加载另一份副本（包 ID 相同）",
+  "%s is built into the game: disable it": "游戏已内置 %s：停用它",
+  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "这个游戏版本运行自带的 %s。它附带的旧版库仍会先加载，排在 %s 需要的新版之前。"
 }

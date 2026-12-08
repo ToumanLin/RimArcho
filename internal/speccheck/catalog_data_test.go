@@ -18,6 +18,7 @@ var catalogCodes = map[string][]string{
 	"dep.observed-missing":     {"info", "warning"},
 	"dll.api-missing":          {"warning"},
 	"dll.api-order":            {"warning"},
+	"dll.built-in-mod":         {"warning"},
 	"entry.missing":            {"warning"},
 	"harmony.manual":           {"info"},
 	"harmony.multi-transpiler": {"info", "warning"},

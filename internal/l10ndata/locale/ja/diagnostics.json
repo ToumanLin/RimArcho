@@ -693,5 +693,7 @@
   "About.xml is renamed": "About.xml の名前が変わっています",
   "no longer subscribed": "購読していません",
   "%s loads instead (same package id)": "代わりに%sが読み込まれます（パッケージIDが同じ）",
-  "another copy loads instead (same package id)": "代わりに別のコピーが読み込まれます（パッケージIDが同じ）"
+  "another copy loads instead (same package id)": "代わりに別のコピーが読み込まれます（パッケージIDが同じ）",
+  "%s is built into the game: disable it": "%s はゲームに内蔵されています：無効にしてください",
+  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "このゲームバージョンは %s を内蔵して実行します。同梱の古いライブラリだけが今も先に読み込まれ、%s が必要とする新しい版より前になります。"
 }
