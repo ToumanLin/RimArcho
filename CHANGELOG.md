@@ -4,6 +4,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Linux: subscribe, unsubscribe, vote and publish through the Steam client.** On Linux these Workshop actions used to stop with "only done on Windows" (publishing: "only on 64-bit Windows"). They now use the native game's `libsteam_api.so`, as Windows uses `steam_api64.dll`, in the window, `archo workshop` and the agent tools alike. A Windows game under Proton has no library a Linux program can load: there the actions still open the Workshop pages instead.
 - **macOS: `archo` builds and passes its tests on Apple silicon.** Recycling creates `~/.Trash` when the home has none and uses a volume's own `.Trashes` for folders on another drive; folders are compared as macOS sees them (`/var` is `/private/var`, names ignore case); tool updates and removal check for running copies; uninstall forgets account sessions. The window app (`.app`) is not built yet.
 - An optional privacy switch helps improve network stability with occasional TCP/QUIC/ECH comparisons against RimArcho's relay. It is off by default.
 - `archo <command> --help` now explains every flag: 47 flags (such as `patches --target`, `problems --all` and `move --before`) were listed with no description, and `archo config set --help` now names the folder, translation-language, todds and community-data keys too.

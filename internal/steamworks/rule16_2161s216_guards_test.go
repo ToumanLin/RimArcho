@@ -55,12 +55,12 @@ func TestRule162161DownloadWatchTimings(t *testing.T) {
 }
 
 // 16 §2.16.1 S05: the Steam worker waits for Steam's replies min(max(2 s, IDs x 500 ms), 15 s)
-// (the wait is inside the Windows worker, which needs the Steam client, so the expression is
+// (the wait is inside the Windows and Linux worker, which needs the Steam client, so the expression is
 // read from the source).
 func TestRule162161WorkerReplyWait(t *testing.T) {
 	t.Parallel()
 	fset := token.NewFileSet()
-	f, err := parser.ParseFile(fset, "worker_windows.go", nil, 0)
+	f, err := parser.ParseFile(fset, "worker_flat.go", nil, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

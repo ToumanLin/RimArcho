@@ -3,6 +3,7 @@ package cmds_test
 import (
 	"context"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"os"
 	"path/filepath"
@@ -31,7 +32,7 @@ func TestWorkshopResubscribeCommand(t *testing.T) {
 	if calls != 0 || strings.Contains(out, "warning: used by") {
 		t.Fatalf("dry run: %s calls=%d", out, calls)
 	}
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	e.App.TrashFunc = os.RemoveAll
 	out = e.MustRun("workshop", "resubscribe", "ws:8100")
 	if calls != 3 || !strings.Contains(out, "resubscribed 1 Workshop item") {
@@ -46,7 +47,7 @@ func TestWorkshopCLIProgress(t *testing.T) {
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.repair")
 	e.AddEnv(false)
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	e.App.TrashFunc = os.RemoveAll
 	e.App.SteamWorker = func(_ string, args []string) (string, error) { return "ITEM 8100 ok 1\nDONE " + args[0] + " 1", nil }
 	var lines []string

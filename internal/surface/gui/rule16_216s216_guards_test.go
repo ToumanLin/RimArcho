@@ -32,7 +32,7 @@ func TestRule16216SteamQueueOneTaskAndCheckFirst(t *testing.T) {
 		e.AddWorkshop(id, testkit.Sample("tester.m"+id, "Mod "+id))
 	}
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	var mu sync.Mutex
 	active, most := 0, 0
 	var seen []string
@@ -139,7 +139,7 @@ func TestRule162161WatchStopIsPrompt(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	e.App.TrashFunc = os.RemoveAll
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	e.App.SteamWorker = func(_ string, args []string) (string, error) { return "ITEM 1001 ok 1\nDONE " + args[0] + " 1", nil }
 	watching := make(chan struct{})
 	cancelled := make(chan time.Time, 1)
@@ -236,7 +236,7 @@ func TestRule16216BatchStopsBetweenFoldersChecksAndSteamBatches(t *testing.T) {
 		refs = append(refs, "ws:"+id)
 	}
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	var mu sync.Mutex
 	var calls [][]string
 	stopNow := false

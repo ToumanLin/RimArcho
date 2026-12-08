@@ -480,6 +480,6 @@
   "your vote on the Workshop": "ワークショップでのあなたの評価",
   "start Steam to vote (with an account that owns RimWorld)": "評価するにはSteamを起動してください（RimWorldを所有するアカウントで）",
   "Steam is offline: go online to vote": "Steamはオフラインです：評価するにはオンラインにしてください",
-  "the game folder has no steam_api64.dll: check the game's files in Steam": "ゲームフォルダーに steam_api64.dll がありません：Steamでゲームファイルを確認してください",
+  "the game folder has no %s: check the game's files in Steam": "ゲームフォルダーに %s がありません：Steamでゲームファイルを確認してください",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steamが時間内に応答しませんでした。評価は反映されたかもしれません：少し後でもう一度確認してください"
 }

@@ -19,7 +19,8 @@ import (
 
 // Subscribing and unsubscribing through the Steam client (16 §2.9, 11 §2). The call runs in
 // `archo steam-worker` started in %LOCALAPPDATA%\RimArcho\steam, which holds a copy of the
-// game's steam_api64.dll and steam_appid.txt; RimArcho never writes into the game folder.
+// game's Steam API library (steamworks.LibName: steam_api64.dll, on Linux libsteam_api.so) and
+// steam_appid.txt; RimArcho never writes into the game folder.
 
 // ErrSteamUnavailable: Steam could not be reached (not running, no DLL in the game, the
 // API did not start). The window then opens the item's Workshop page instead.
@@ -515,8 +516,9 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 }
 
 // SteamRuntime is the worker's folder, %LOCALAPPDATA%\RimArcho\steam: the game's
-// steam_api64.dll copied in (again when the game's changes) and steam_appid.txt. 1.7 ships
-// the DLL in the game root, older builds in the Unity plugin folders. While the worker runs
+// Steam API library (steamworks.LibName) copied in (again when the game's changes) and
+// steam_appid.txt. Windows 1.7 ships the DLL in the game root, older builds and the native
+// Linux game in the Unity plugin folders (steamworks.LibCandidates). While the worker runs
 // Steam shows the player as playing RimWorld, so downloads are asked for explicitly (11 §2).
 func (a *App) SteamRuntime() (string, error) {
 	e, err := a.Env()
@@ -525,18 +527,14 @@ func (a *App) SteamRuntime() (string, error) {
 	}
 	var src string
 	// next to the game's executable (1.7 here), or with Unity's plugins
-	for _, p := range []string{
-		filepath.Join(e.GameRoot, "steam_api64.dll"),
-		filepath.Join(e.GameRoot, "RimWorldWin64_Data", "Plugins", "x86_64", "steam_api64.dll"),
-		filepath.Join(e.GameRoot, "RimWorldWin64_Data", "Plugins", "steam_api64.dll"),
-	} {
+	for _, p := range steamworks.LibCandidates(e.GameRoot) {
 		if fi, err := os.Stat(p); err == nil && !fi.IsDir() {
 			src = p
 			break
 		}
 	}
 	if src == "" {
-		return "", fmt.Errorf("the game install has no steam_api64.dll")
+		return "", fmt.Errorf("the game install has no %s", steamworks.LibName)
 	}
 	dir := filepath.Join(a.LocalDir(), "steam")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -545,11 +543,11 @@ func (a *App) SteamRuntime() (string, error) {
 	if err := os.WriteFile(filepath.Join(dir, "steam_appid.txt"), []byte(strconv.Itoa(steamworks.AppID)), 0o644); err != nil {
 		return "", err
 	}
-	dst := filepath.Join(dir, "steam_api64.dll")
+	dst := filepath.Join(dir, steamworks.LibName)
 	if s, d := statOf(src), statOf(dst); d == nil || s.Size() != d.Size() || s.ModTime().After(d.ModTime()) {
 		os.Remove(dst)
 		if err := copyFile(src, dst, s); err != nil {
-			return "", fmt.Errorf("copying steam_api64.dll: %w", err)
+			return "", fmt.Errorf("copying %s: %w", steamworks.LibName, err)
 		}
 	}
 	return dir, nil

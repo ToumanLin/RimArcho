@@ -141,7 +141,7 @@ var scheduledBehavior = []schedRow{
 	{"S01", "SteamCMD download-log polling", []string{"app/gamedl.go:FetchGame/steamPoll", "app/subscribeworkshop.go:runWorkshopSteamCMD"}},
 	{"S03", "SteamCMD retryable Mod backoff", []string{"app/subscribeworkshoprun.go:runWorkshopBatches"}},
 	{"S04", "Workshop metadata temporary failure retry", []string{"app/workshopdetails.go:workshopDetails/pause"}},
-	{"S05", "Steam worker settling, reply, and compensation", []string{"steamworks/hold.go:settle/holdChanges", "steamworks/worker_windows.go:Worker"}},
+	{"S05", "Steam worker settling, reply, and compensation", []string{"steamworks/hold.go:settle/holdChanges", "steamworks/worker_flat.go:Worker"}},
 	{"S08", "Steam download status, progress, and stop watch", []string{"app/workshopwatch.go:watchWorkshop", "steamworks/watch.go:watchDownloads"}},
 	{"S10", "Workshop residue sharing-conflict retry", []string{"app/workshopsub.go:recycleWorkshopFolder"}},
 	{"S11", "LoversLab request rate and cooldown", []string{"subscribe/loverslab.go:request"}},

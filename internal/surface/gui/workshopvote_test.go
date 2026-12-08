@@ -15,7 +15,7 @@ import (
 func TestWorkshopVoteGUI(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
 	var calls atomic.Int32
 	nl := string(rune(10))
 	answer := func(args []string) string { return "VOTE " + args[1] + " ok up\nDONE " + args[0] + " 1" }
@@ -80,9 +80,11 @@ func TestWorkshopVoteGUI(t *testing.T) {
 		t.Fatal("a read after an unfinished call stayed quiet")
 	}
 	// no steam_api64.dll in the game folder
-	answer = func([]string) string { return steamworks.ErrorLine("no steam_api64.dll in the runtime folder") }
+	answer = func([]string) string {
+		return steamworks.ErrorLine("no " + steamworks.LibName + " in the runtime folder")
+	}
 	st, err = api.WorkshopVote("8500")
-	contract(st, err, `{"vote":"","state":"no-dll","text":"the game folder has no steam_api64.dll: check the game's files in Steam"}`)
+	contract(st, err, `{"vote":"","state":"no-dll","text":"the game folder has no `+steamworks.LibName+`: check the game's files in Steam"}`)
 	// Steam is back: a cast clears the quiet period
 	answer = func(args []string) string { return "VOTE " + args[1] + " ok up\nDONE " + args[0] + " 1" }
 	st, err = api.CastWorkshopVote("8300", "up")

@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -56,7 +57,7 @@ func TestWorkshopSourceCheckKeepsKnownUpdateOnFailure(t *testing.T) {
 	}
 	// The dry run cannot start Steam; execution sends only the requested item.
 	calls := 0
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fixture DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fixture DLL")
 	e.App.SteamWorker = func(_ string, argv []string) (string, error) {
 		calls++
 		if strings.Join(argv, " ") != "download 1001" {
@@ -86,7 +87,7 @@ func TestUpdateWorkshopClientsOneCall(t *testing.T) {
 	}
 	e.AddEnv(false)
 	e.MustRun("scan")
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fixture DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fixture DLL")
 	var calls []string
 	e.App.SteamWorker = func(_ string, argv []string) (string, error) {
 		calls = append(calls, strings.Join(argv, " "))

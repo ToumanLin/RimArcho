@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +16,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/ids"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -268,17 +268,17 @@ func TestRule13PublishStopsOnUnreadableRecord(t *testing.T) {
 	}
 }
 
-// 13 §4.4: off 64-bit Windows, `workshop publish --yes` is refused before anything is
-// copied (a preview still works). It runs in CI's linux job.
-func TestRule13PublishRefusedOffWindows(t *testing.T) {
-	if runtime.GOOS == "windows" && runtime.GOARCH == "amd64" {
+// 13 §4.4: off 64-bit Windows and Linux, `workshop publish --yes` is refused before anything is
+// copied (a preview still works).
+func TestRule13PublishRefusedWithoutSteamWorker(t *testing.T) {
+	if steamworks.Supported {
 		t.Skip("publishing works here; the refusal is for other systems")
 	}
 	k := newPublishKit(t)
 	token := k.token("--new-item")
 	k.App.SteamWorkerStream = nil
 	out, code := k.run("--new-item", "--yes", "--token", token)
-	if code != cmds.ExitError || !strings.Contains(out, "only on 64-bit Windows") {
+	if code != cmds.ExitError || !strings.Contains(out, "only on 64-bit Windows and Linux") {
 		t.Errorf("publish off Windows: exit %d\n%s", code, out)
 	}
 }

@@ -480,6 +480,6 @@
   "your vote on the Workshop": "창작마당에서 내 평가",
   "start Steam to vote (with an account that owns RimWorld)": "평가하려면 Steam을 실행하세요 (RimWorld를 보유한 계정으로)",
   "Steam is offline: go online to vote": "Steam이 오프라인이에요: 평가하려면 온라인으로 전환하세요",
-  "the game folder has no steam_api64.dll: check the game's files in Steam": "게임 폴더에 steam_api64.dll이 없어요: Steam에서 게임 파일을 확인하세요",
+  "the game folder has no %s: check the game's files in Steam": "게임 폴더에 %s 파일이 없어요: Steam에서 게임 파일을 확인하세요",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam이 제때 응답하지 않았어요. 평가가 반영됐을 수도 있어요: 잠시 후 다시 확인하세요"
 }

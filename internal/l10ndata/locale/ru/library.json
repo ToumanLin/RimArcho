@@ -480,6 +480,6 @@
   "your vote on the Workshop": "ваш голос в Мастерской",
   "start Steam to vote (with an account that owns RimWorld)": "запустите Steam, чтобы голосовать (с аккаунтом, где есть RimWorld)",
   "Steam is offline: go online to vote": "Steam не в сети: подключитесь, чтобы голосовать",
-  "the game folder has no steam_api64.dll: check the game's files in Steam": "в папке игры нет steam_api64.dll: проверьте файлы игры в Steam",
+  "the game folder has no %s: check the game's files in Steam": "в папке игры нет %s: проверьте файлы игры в Steam",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam не ответил вовремя; голос мог быть принят: проверьте чуть позже"
 }

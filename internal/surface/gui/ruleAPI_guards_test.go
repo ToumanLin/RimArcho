@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -188,7 +189,7 @@ func TestRuleAPICreditAcceptanceSharesTask(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	batch, _ := guiCreditBatch(t, e)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
 	started, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
 	e.App.SteamWorker = func(string, []string) (string, error) {

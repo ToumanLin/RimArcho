@@ -1,4 +1,4 @@
-//go:build windows && amd64
+//go:build (windows || linux) && amd64
 
 package steamworks
 
@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 	"unsafe"
 )
@@ -22,14 +21,14 @@ const (
 
 // flat is the part of the flat C API the worker uses.
 type flat struct {
-	dll                                                    *syscall.DLL
-	runCallbacks, shutdown                                 *syscall.Proc
-	subscribe, unsubscribe, itemState, completed, callRslt *syscall.Proc
+	dll                                                    *library
+	runCallbacks, shutdown                                 proc
+	subscribe, unsubscribe, itemState, completed, callRslt proc
 	ugc, utils                                             uintptr
 }
 
 // Worker runs one action in this process (the `archo steam-worker` subcommand) and returns
-// the exit code. The current folder must hold steam_api64.dll and steam_appid.txt.
+// the exit code. The current folder must hold LibName and steam_appid.txt.
 func Worker(action string, ids []uint64, w io.Writer) int {
 	say := func(s string) { fmt.Fprintln(w, s) }
 	if action != Subscribe && action != Unsubscribe && action != State && action != Download && action != Watch && !IsVote(action) {
@@ -37,7 +36,7 @@ func Worker(action string, ids []uint64, w io.Writer) int {
 		return 2
 	}
 	wd, _ := os.Getwd()
-	f, err := load(filepath.Join(wd, "steam_api64.dll"))
+	f, err := load(filepath.Join(wd, LibName))
 	if err != nil {
 		say(ErrorLine(err.Error()))
 		return 3
@@ -47,17 +46,17 @@ func Worker(action string, ids []uint64, w io.Writer) int {
 		return voteWorker(f, action, ids, w)
 	}
 	if action == Watch {
-		download, err := f.dll.FindProc("SteamAPI_ISteamUGC_DownloadItem")
+		download, err := f.dll.find("SteamAPI_ISteamUGC_DownloadItem")
 		if err != nil {
 			say(ErrorLine(err.Error()))
 			return 3
 		}
-		info, err := f.dll.FindProc("SteamAPI_ISteamUGC_GetItemDownloadInfo")
+		info, err := f.dll.find("SteamAPI_ISteamUGC_GetItemDownloadInfo")
 		if err != nil {
 			say(ErrorLine(err.Error()))
 			return 3
 		}
-		install, err := f.dll.FindProc("SteamAPI_ISteamUGC_GetItemInstallInfo")
+		install, err := f.dll.find("SteamAPI_ISteamUGC_GetItemInstallInfo")
 		if err != nil {
 			say(ErrorLine(err.Error()))
 			return 3
@@ -94,7 +93,7 @@ func Worker(action string, ids []uint64, w io.Writer) int {
 		return 0
 	}
 	if action == Download {
-		p, err := f.dll.FindProc("SteamAPI_ISteamUGC_DownloadItem")
+		p, err := f.dll.find("SteamAPI_ISteamUGC_DownloadItem")
 		if err != nil {
 			say(ErrorLine(err.Error()))
 			return 3
@@ -190,8 +189,8 @@ func (f *flat) result(h uint64, expect uintptr) (string, bool) {
 	if done&0xff == 0 {
 		return "", false
 	}
-	// { EResult m_eResult; PublishedFileId_t m_nPublishedFileId; }, 8-byte packing on Windows
-	var buf [16]byte
+	// { EResult m_eResult; PublishedFileId_t m_nPublishedFileId; }: pack_*.go
+	var buf [subscribeResultSize]byte
 	got, _, _ := f.callRslt.Call(f.utils, uintptr(h), uintptr(unsafe.Pointer(&buf[0])), uintptr(len(buf)), expect, uintptr(unsafe.Pointer(&failed)))
 	if got&0xff == 0 || failed != 0 {
 		return "failed:io", true
@@ -207,17 +206,17 @@ func (f *flat) result(h uint64, expect uintptr) (string, bool) {
 // versioned (SteamAPI_SteamUGC_v020 …): the first one the DLL has is taken.
 func load(path string) (*flat, error) {
 	if _, err := os.Stat(path); err != nil {
-		return nil, fmt.Errorf("no steam_api64.dll in %s", filepath.Dir(path))
+		return nil, fmt.Errorf("no %s in %s", LibName, filepath.Dir(path))
 	}
-	dll, err := syscall.LoadDLL(path)
+	dll, err := openLibrary(path)
 	if err != nil {
 		return nil, fmt.Errorf("could not load %s: %v", path, err)
 	}
 	f := &flat{dll: dll}
-	need := func(name string) *syscall.Proc {
-		p, e := dll.FindProc(name)
+	need := func(name string) proc {
+		p, e := dll.find(name)
 		if e != nil && err == nil {
-			err = fmt.Errorf("steam_api64.dll has no %s (too old?)", name)
+			err = fmt.Errorf("%s has no %s (too old?)", LibName, name)
 		}
 		return p
 	}
@@ -233,11 +232,11 @@ func load(path string) (*flat, error) {
 	}
 	if f.ugc = accessor(dll, "SteamAPI_SteamUGC_v", 25, 10, "SteamUGC"); f.ugc == 0 {
 		f.shutdown.Call()
-		return nil, fmt.Errorf("steam_api64.dll gave no ISteamUGC")
+		return nil, fmt.Errorf("%s gave no ISteamUGC", LibName)
 	}
 	if f.utils = accessor(dll, "SteamAPI_SteamUtils_v", 12, 7, "SteamUtils"); f.utils == 0 {
 		f.shutdown.Call()
-		return nil, fmt.Errorf("steam_api64.dll gave no ISteamUtils")
+		return nil, fmt.Errorf("%s gave no ISteamUtils", LibName)
 	}
 	return f, nil
 }
@@ -245,9 +244,9 @@ func load(path string) (*flat, error) {
 // initAPI: SteamAPI_InitFlat (SDK 1.58 and later, 0 = OK, the reason in a buffer), else
 // the older SteamAPI_Init (true = OK). The DLL of game build 1.7.4982 has only
 // SteamAPI_Init, SteamUGC_v016 and SteamUtils_v010 (11 §2).
-func initAPI(dll *syscall.DLL) error {
+func initAPI(dll *library) error {
 	const hint = "is Steam running and signed in?"
-	if p, err := dll.FindProc("SteamAPI_InitFlat"); err == nil {
+	if p, err := dll.find("SteamAPI_InitFlat"); err == nil {
 		var msg [1024]byte
 		r, _, _ := p.Call(uintptr(unsafe.Pointer(&msg[0])))
 		if int32(r) != 0 {
@@ -256,9 +255,9 @@ func initAPI(dll *syscall.DLL) error {
 		}
 		return nil
 	}
-	p, err := dll.FindProc("SteamAPI_Init")
+	p, err := dll.find("SteamAPI_Init")
 	if err != nil {
-		return fmt.Errorf("steam_api64.dll has neither SteamAPI_InitFlat nor SteamAPI_Init")
+		return fmt.Errorf("%s has neither SteamAPI_InitFlat nor SteamAPI_Init", LibName)
 	}
 	if r, _, _ := p.Call(); r&0xff == 0 {
 		return fmt.Errorf("Steam API did not start; %s", hint)
@@ -266,15 +265,15 @@ func initAPI(dll *syscall.DLL) error {
 	return nil
 }
 
-func accessor(dll *syscall.DLL, prefix string, hi, lo int, plain string) uintptr {
+func accessor(dll *library, prefix string, hi, lo int, plain string) uintptr {
 	for v := hi; v >= lo; v-- {
-		if p, err := dll.FindProc(fmt.Sprintf("%s%03d", prefix, v)); err == nil {
+		if p, err := dll.find(fmt.Sprintf("%s%03d", prefix, v)); err == nil {
 			if r, _, _ := p.Call(); r != 0 {
 				return r
 			}
 		}
 	}
-	if p, err := dll.FindProc(plain); err == nil {
+	if p, err := dll.find(plain); err == nil {
 		r, _, _ := p.Call()
 		return r
 	}

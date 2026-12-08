@@ -13,6 +13,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
@@ -60,7 +61,7 @@ func TestCreditGUIContractAndDismiss(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	batch, _ := guiCreditBatch(t, e)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
 	e.App.SteamWorker = func(string, []string) (string, error) { return "STATE 8100 5\nDONE state 1", nil }
 	p, err := api.CreditPrompt()
 	if err != nil || p == nil {
@@ -182,7 +183,7 @@ func TestCreditGUIProgressDuringSlowSteamCall(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	batch, _ := guiCreditBatch(t, e)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
 	started, release := make(chan struct{}), make(chan struct{})
 	e.App.SteamWorker = func(string, []string) (string, error) {
 		close(started)
@@ -236,7 +237,7 @@ func TestCreditCloseBoundsSlowWorkerAndKeepsCheckpoint(t *testing.T) {
 	t.Parallel()
 	e, api, _ := fixture(t)
 	batch, _ := guiCreditBatch(t, e)
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake DLL")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
 	started, release := make(chan struct{}), make(chan struct{})
 	e.App.SteamWorker = func(string, []string) (string, error) {
 		close(started)

@@ -480,6 +480,6 @@
   "your vote on the Workshop": "你在创意工坊的评价",
   "start Steam to vote (with an account that owns RimWorld)": "启动 Steam 后才能评价（账号需拥有 RimWorld）",
   "Steam is offline: go online to vote": "Steam 处于离线状态：上线后才能评价",
-  "the game folder has no steam_api64.dll: check the game's files in Steam": "游戏文件夹里没有 steam_api64.dll：请在 Steam 中验证游戏文件",
+  "the game folder has no %s: check the game's files in Steam": "游戏文件夹里没有 %s：请在 Steam 中验证游戏文件",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam 没有及时回应，评价可能已经生效：稍后再看一眼"
 }

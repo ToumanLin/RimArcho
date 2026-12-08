@@ -47,7 +47,7 @@ func savesFixture(t *testing.T) *testkit.Env {
 // fakeSteam answers the Steam worker as a signed-in client that subscribes and starts the
 // downloads (internal/app's fakeSteamWorker).
 func fakeSteam(e *testkit.Env) {
-	e.WriteFile(filepath.Join(e.Game, "steam_api64.dll"), "fake")
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake")
 	e.App.SteamWorker = func(_ string, args []string) (string, error) {
 		var out []string
 		for _, s := range args[1:] {

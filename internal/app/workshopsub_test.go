@@ -43,7 +43,7 @@ func fakeSteamWorker(calls *[][]string) func(dir string, args []string) (string,
 }
 
 func steamDLL(e *testkit.Env) {
-	e.WriteFile(filepath.Join(e.Game, "RimWorldWin64_Data", "Plugins", "x86_64", "steam_api64.dll"), "not really a DLL")
+	e.WriteFile(steamworks.LibCandidates(e.Game)[1], "not really a DLL")
 }
 
 // 16 §2.9: unsubscribe and resubscribe go through the Steam client, in a worker run in a runtime
@@ -101,7 +101,7 @@ func TestWorkshopSubscribe(t *testing.T) {
 	if b, err := os.ReadFile(filepath.Join(dir, "steam_appid.txt")); err != nil || string(b) != "294100" {
 		t.Fatalf("steam_appid.txt %q %v", b, err)
 	}
-	if _, err := os.Stat(filepath.Join(dir, "steam_api64.dll")); err != nil {
+	if _, err := os.Stat(filepath.Join(dir, steamworks.LibName)); err != nil {
 		t.Fatal("the DLL was not copied")
 	}
 	op, err = e.App.Workshop(steamworks.Subscribe, []string{left}, false)
