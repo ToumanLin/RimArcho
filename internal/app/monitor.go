@@ -61,8 +61,9 @@ func (a *App) MonitorDir() string {
 func (a *App) MonitorDefault() bool { return a.Store.Meta("cfg:monitor.default") != "off" }
 
 // FindMonitor finds the bundled monitor (19 §6): RIMARCHO_MONITOR, monitor/ArchoMonitor next
-// to the executable, or, in a development build, monitor/out/ArchoMonitor above the
-// executable or the working directory. tried lists the places looked at.
+// to the executable (in RimArcho.app, Contents/Resources/monitor/ArchoMonitor), or, in a
+// development build, monitor/out/ArchoMonitor above the executable or the working
+// directory. tried lists the places looked at.
 func (a *App) FindMonitor() (b *MonitorBundled, tried []string) {
 	var cands []string
 	switch {
@@ -78,6 +79,9 @@ func (a *App) FindMonitor() (b *MonitorBundled, tried []string) {
 		if exe, err := os.Executable(); err == nil {
 			exeDir = filepath.Dir(exe)
 			cands = append(cands, filepath.Join(exeDir, "monitor", "ArchoMonitor"))
+			if bundle, ok := macBundleOf(exeDir); ok {
+				cands = append(cands, filepath.Join(bundle, "Contents", "Resources", "monitor", "ArchoMonitor"))
+			}
 		}
 		if buildinfo.Version == "dev" {
 			wd, _ := os.Getwd()

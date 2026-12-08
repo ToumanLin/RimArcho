@@ -129,8 +129,14 @@ func TestPlatformDefaults(t *testing.T) {
 	if err != nil || r.Zip.Name != name {
 		t.Fatalf("got %+v, %v", r, err)
 	}
-	if !reflect.DeepEqual(Files, releaseFiles(runtime.GOOS)) || !reflect.DeepEqual(releaseFiles("linux"), []string{"archo", "rimarcho", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) ||
-		!reflect.DeepEqual(releaseFiles("windows"), []string{"archo.exe", "RimArcho.exe", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) {
+	want := releaseFiles(runtime.GOOS)
+	if runtime.GOOS == "darwin" {
+		want = releaseFiles("linux") // the tests' flat layout (layout_darwin_test.go)
+	}
+	if !reflect.DeepEqual(Files, want) || !reflect.DeepEqual(releaseFiles("linux"), []string{"archo", "rimarcho", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) ||
+		!reflect.DeepEqual(releaseFiles("windows"), []string{"archo.exe", "RimArcho.exe", "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills"}) ||
+		!reflect.DeepEqual(releaseFiles("darwin"), []string{"RimArcho.app"}) ||
+		!reflect.DeepEqual(Programs("darwin"), []string{"RimArcho.app/Contents/MacOS/archo", "RimArcho.app/Contents/MacOS/RimArcho"}) {
 		t.Fatal("incorrect platform file lists")
 	}
 }

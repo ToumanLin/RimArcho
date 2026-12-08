@@ -12,12 +12,12 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/deps"
-	"github.com/ToumanLin/RimArcho/internal/selfupdate"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 	"github.com/ToumanLin/RimArcho/internal/textures"
@@ -164,12 +164,8 @@ func TestRule17UpdaterTouchesOnlyTheProgram(t *testing.T) {
 	e.WriteFile(filepath.Join(e.App.LocalDir(), "locked", "keep.txt"), "local")
 	f := newSelfRelease(t)
 	f.use(e.App)
-	for _, name := range selfupdate.Files {
-		p := filepath.Join(f.program, name)
-		if name == "monitor" {
-			p = filepath.Join(p, "ArchoMonitor", "About", "About.xml")
-		}
-		e.WriteFile(p, "old "+name)
+	for _, entry := range selfEntries(runtime.GOOS) {
+		e.WriteFile(filepath.Join(f.program, filepath.FromSlash(entry.path)), "old "+entry.name)
 	}
 	if _, _, err := e.App.CheckSelfUpdate(context.Background()); err != nil {
 		t.Fatal(err)

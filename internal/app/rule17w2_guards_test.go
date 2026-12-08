@@ -262,6 +262,10 @@ func TestRule17CleanSelfUpdateWaitsForOldProcess(t *testing.T) {
 	a := rule17w2App(t)
 	program := t.TempDir()
 	a.SelfProgram = program
+	if runtime.GOOS == "darwin" { // the update folder is beside RimArcho.app
+		a.SelfProgram = filepath.Join(program, "RimArcho.app", "Contents", "MacOS")
+		os.MkdirAll(a.SelfProgram, 0o755)
+	}
 	dir := filepath.Join(program, UpdateDirName)
 	for _, n := range []string{"old-archo.exe", "new-archo.exe", filepath.Join("download", "x.zip")} {
 		rule17w2Write(t, filepath.Join(dir, n), "x")

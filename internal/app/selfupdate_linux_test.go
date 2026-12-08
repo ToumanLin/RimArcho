@@ -7,8 +7,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -209,9 +207,4 @@ func linuxArchiveWithout(t *testing.T, skip string) []byte {
 	tw.Close()
 	gz.Close()
 	return buf.Bytes()
-}
-
-func sha256Line(b []byte, name string) string {
-	h := sha256.Sum256(b)
-	return hex.EncodeToString(h[:]) + "  " + name + "\n"
 }

@@ -38,7 +38,7 @@ func TestRule1621SelfUpdateLine(t *testing.T) {
 		if l.Version != "0.9.1" || l.Title != "RimArcho" {
 			t.Fatalf("line %+v", l)
 		}
-		if app.SelfUpdateSupported() && l.Text != "0.9.1 can be updated" {
+		if e.App.SelfUpdateInstallable() && l.Text != "0.9.1 can be updated" {
 			t.Fatalf("text %q", l.Text)
 		}
 	}

@@ -19,7 +19,11 @@
 # with -StageOnly (the folder, no archive), has SignPath sign the executables and Monitor's DLLs
 # once signing is set up (the SIGNPATH_* repository variables, 17 §5), then runs it
 # with -PackageOnly (archive and checksum of that folder). -FromCI downloads that ZIP for HEAD instead of building it here,
-# and implies -LinuxGUI ci. The local build stays the fallback.
+# and implies -LinuxGUI ci and -MacApp ci. The local build stays the fallback.
+# -MacApp adds the macOS release (17 §5): archo-<version>-darwin-arm64.zip with RimArcho.app,
+# built on a Mac by scripts/release-mac.sh (the window needs cgo and Apple's SDK) or by CI's
+# macos job. Pass that zip's path (its .sha256 beside it), or "ci" for the artifact of the
+# workflow_dispatch run of this commit. It must be this version, built from this commit.
 #
 #   gh workflow run ci.yml --ref <branch> -f version=1.2.0     # after pushing the release commit
 #   pwsh scripts/release.ps1 -Version 1.2.0 -FromCI
@@ -29,6 +33,7 @@ param(
     [ValidateSet("amd64")][string]$GOARCH = "amd64",
     [string]$OutputDir = "dist",
     [string]$LinuxGUI = "",
+    [string]$MacApp = "",
     [switch]$SkipTests,
     [switch]$StageOnly,
     [switch]$PackageOnly,
@@ -46,6 +51,8 @@ if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
 if (@($StageOnly, $PackageOnly, $FromCI | Where-Object { $_ }).Count -gt 1) { throw "-StageOnly, -PackageOnly and -FromCI exclude each other" }
 if (($StageOnly -or $PackageOnly -or $FromCI) -and $GOOS -ne "windows") { throw "-StageOnly, -PackageOnly and -FromCI are for the Windows ZIP only" }
 if ($FromCI -and -not $LinuxGUI) { $LinuxGUI = "ci" }
+if ($FromCI -and -not $MacApp) { $MacApp = "ci" }
+if ($MacApp -and $GOOS -ne "windows") { throw "-MacApp goes with the Windows build (the default)" }
 
 $commit = (git rev-parse --short=12 HEAD 2>$null)
 if (-not $commit) { $commit = "unknown" }
@@ -246,7 +253,52 @@ if ($GOOS -eq "windows" -and $env:OS -eq "Windows_NT") {
     $clean = $commit -replace '-dirty$', ''
     if ($FromCI -and $built -notmatch "^archo $([regex]::Escape($Version)) \($([regex]::Escape($clean)), ") { throw "the CI build says '$built', not $Version at $clean" }
 }
+# The macOS zip (17 §5): checked against its .sha256, RimArcho.app alone at its top, both
+# programs Mach-O arm64, archo carrying this version and commit; copied into -OutputDir.
+function Add-MacApp([string]$from) {
+    $zipName = "archo-$Version-darwin-arm64.zip"
+    if ($from -eq "ci") {
+        $sha = (git rev-parse HEAD)
+        $runs = gh run list --workflow ci.yml --commit $sha --event workflow_dispatch --status success --limit 1 --json databaseId | ConvertFrom-Json
+        if ($LASTEXITCODE -ne 0 -or -not $runs) { throw "no successful workflow_dispatch CI run for $sha; run: gh workflow run ci.yml --ref <branch> -f version=$Version" }
+        $dir = Join-Path ([IO.Path]::GetTempPath()) "archo-darwin-$Version-$($runs[0].databaseId)"
+        if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }
+        gh run download $runs[0].databaseId -n archo-darwin-arm64 -D $dir
+        if ($LASTEXITCODE -ne 0) { throw "gh run download of archo-darwin-arm64 failed (dispatched without -f version?)" }
+        $from = Join-Path $dir $zipName
+    }
+    if ((Split-Path -Leaf $from) -ne $zipName) { throw "-MacApp must be $zipName, not $from" }
+    foreach ($f in $from, "$from.sha256") { if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "$f not found" } }
+    $want = "$((Get-FileHash -Algorithm SHA256 -LiteralPath $from).Hash.ToLowerInvariant())  $zipName"
+    if ((Get-Content -LiteralPath "$from.sha256" -Raw).Trim() -ne $want) { throw "$zipName does not match its .sha256" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $z = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $from).Path)
+    try {
+        $tops = @($z.Entries | ForEach-Object { ($_.FullName -split '/')[0] } | Sort-Object -Unique)
+        if ($tops.Count -ne 1 -or $tops[0] -ne "RimArcho.app") { throw "$zipName must hold RimArcho.app alone, not: $($tops -join ', ')" }
+        foreach ($p in "archo", "RimArcho") {
+            $e = $z.GetEntry("RimArcho.app/Contents/MacOS/$p")
+            if (-not $e) { throw "$zipName has no RimArcho.app/Contents/MacOS/$p" }
+            $ms = New-Object IO.MemoryStream
+            $s = $e.Open(); $s.CopyTo($ms); $s.Close()
+            $b = $ms.ToArray()
+            if ($b.Length -lt 8 -or $b[0] -ne 0xCF -or $b[1] -ne 0xFA -or $b[2] -ne 0xED -or $b[3] -ne 0xFE -or $b[4] -ne 0x0C -or $b[7] -ne 0x01) { throw "$p in $zipName is not an arm64 Mac program" }
+            $text = [Text.Encoding]::Latin1.GetString($b)
+            if (-not $text.Contains($Version)) { throw "$p in $zipName does not carry version $Version" }
+            $clean = $commit -replace '-dirty$', ''
+            if ($clean -ne "unknown" -and -not $text.Contains($clean)) { throw "$p in $zipName was not built from commit $clean" }
+        }
+    } finally { $z.Dispose() }
+    $to = Join-Path $OutputDir $zipName
+    if ([IO.Path]::GetFullPath($from) -ne [IO.Path]::GetFullPath($to)) {
+        Copy-Item -LiteralPath $from $to -Force
+        Copy-Item -LiteralPath "$from.sha256" "$to.sha256" -Force
+    }
+    Write-Host ("macOS: {0} ({1:N0} bytes)" -f $to, (Get-Item -LiteralPath $to).Length)
+}
+
 if ($GOOS -eq "windows" -and -not $PackageOnly) {
+    if ($MacApp) { Add-MacApp $MacApp } else { Write-Host "no -MacApp: no macOS zip (scripts/release-mac.sh on a Mac, or CI's macos job)" }
     & $PSCommandPath -Version $Version -GOOS linux -GOARCH $GOARCH -OutputDir $OutputDir -LinuxGUI $LinuxGUI -SkipTests
     # The publishing steps (17 §5 steps 7-10), in order; this script runs none of them.
     $root = (Get-Location).Path

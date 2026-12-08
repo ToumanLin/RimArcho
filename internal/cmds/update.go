@@ -154,12 +154,12 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 	root.KV("update", "available")
 	root.KV("download", fmt.Sprintf("%s, %s", r.Zip.Name, updateSize(r)))
 	integrity := "GitHub SHA-256 when available; ZIP CRC32 and program startup check"
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS != "windows" {
 		integrity = "GitHub SHA-256 (required) and program startup check"
 	}
 	root.KV("integrity", integrity)
-	if program, err := c.App.SelfProgramDir(); err == nil {
-		root.KV("replaces", strings.Join(selfupdate.Files, ", ")+" in "+program)
+	if replaces, program, err := c.App.SelfUpdateReplaces(); err == nil {
+		root.KV("replaces", replaces)
 		root.KV("keeps", "the data folder "+c.App.Home)
 		if others := c.App.OtherArchoIn(program); len(others) > 0 {
 			root.KV("waits for", othersText(others)+" to close first")

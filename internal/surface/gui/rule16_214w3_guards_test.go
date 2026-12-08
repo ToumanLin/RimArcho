@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -233,6 +234,9 @@ func TestRule16214SimilarRequestsReadOnce(t *testing.T) {
 // says the space needed and free and whether a RimArcho there is replaced; an invalid
 // destination is an error, which disables confirming.
 func TestRule16215InstallOffer(t *testing.T) {
+	if runtime.GOOS == "darwin" {
+		t.Skip("the Workshop item carries the Windows release; the Mac release is RimArcho.app (selfupdate.Files)")
+	}
 	e := testkit.New(t)
 	item := filepath.Join(e.Workshop, "3835688284")
 	for _, name := range []string{"archo.exe", "RimArcho.exe", "CHANGELOG.md", "About/About.xml"} {

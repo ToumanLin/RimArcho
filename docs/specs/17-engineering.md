@@ -16,6 +16,7 @@
 - Context: GitHub (and at times Steam) is often unreachable in mainland China; players run a proxy tool or a game accelerator that never sets the Windows proxy, and Go's default transport ignores the system proxy. The defaults must work for both without settings.
 - Not routed through `netcfg`: SteamCMD, the Steam client and the login windows (WebView2) keep their own networking.
 - The todds release zip is pinned by size and SHA-256 (`textures.ToddsZipSHA256`); a download that differs is refused.
+- macOS: upstream has no todds; `scripts/todds-mac/build.sh` builds 0.4.1 for arm64 (static deps, macOS 13+, no regex). Its zip is pinned at a RimArcho release asset (tag `todds-0.4.1`, prerelease) and offered only once `textures.ToddsMacHosted` is set; until then the guidance names the script.
 
 ## 4. Tests
 
@@ -43,7 +44,8 @@
 - The feedback relay is excluded from releases; redeploy it before publishing a release whose slow-check report or `feedback.PingSet` adds fields.
 - Record text output format and MCP tool changes in CHANGELOG.
 - Before release, run every non-Skip row of the release VM tests (one file per VM run); a row an Unreleased change touches is never skipped.
-- Linux amd64 is experimental: its tarball ships beside the Windows ZIP; real-game Linux VM rows do not block a release; macOS is not verified.
+- Linux amd64 is experimental: its tarball ships beside the Windows ZIP; real-game Linux VM rows do not block a release.
+- macOS arm64 is experimental: `scripts/release-mac.sh` builds `RimArcho.app` on an Apple-silicon Mac (the window needs cgo; Monitor comes from the Windows build), ad-hoc signed (no Developer ID, not notarized; players right-click › Open once), and `archo-<v>-darwin-arm64.zip` (the bundle alone) with its `.sha256`; CI's `macos` job builds it, `release.ps1 -MacApp <zip|ci>` takes it, `publish-github.ps1` uploads it when present. Its rows do not block a release.
 
 ### 5.1 RimArcho self-update
 
@@ -51,6 +53,7 @@
 - A release that 1.0.x clients must install keeps its top-level entries within what 1.0.0 knows: archo.exe, RimArcho.exe, README.md, CHANGELOG.md, LICENSE and monitor (not README.zh-CN.md or skills).
 - Step 7: the GUI restarts the new `RimArcho.exe` (`RIMARCHO_UPDATED_FROM`), the TUI runs the new `archo.exe` in the same terminal, the CLI asks the player to reopen.
 - Linux installs `archo-<v>-linux-amd64.tar.gz` (checksum `<tarball>.sha256`) from GitHub only (no Lanzou, no Workshop); the GUI restarts `rimarcho`. A package install (`archo-install-kind`) or a program folder the user cannot write shows instructions instead.
+- macOS installs `archo-<v>-darwin-arm64.zip` from GitHub only (SHA-256 required): the whole `RimArcho.app` is swapped in the folder it is in (`.archo-update/` beside it, other apps untouched, a renamed bundle keeps its name), the new bundle gets no quarantine attribute, the window restarts the new `Contents/MacOS/RimArcho`. A program outside a bundle, a translocated copy or a folder the user cannot write shows instructions instead.
 - Startup cleanup waits at most 10 s for the updated-from process.
 - The retired program item 3835688284 is never published to again, nor read as the Monitor stamp source (the update check fails it before any request).
 - The Archo Monitor item carries only the built Monitor; its description says where to download RimArcho and ends with the version stamp.

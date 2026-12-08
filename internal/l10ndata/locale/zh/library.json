@@ -424,6 +424,7 @@
   "colour of %s: %s": "%s 的颜色：%s",
   "Texture optimisation needs a Linux todds. The todds 0.4.1 download (https://github.com/todds-encoder/todds/releases/tag/0.4.1) needs a newer system (Ubuntu 24.04, Debian 13, Fedora 39, Arch or newer); on this one, build todds from source. Then put todds on PATH or set textures.todds to its full path.": "贴图优化需要 Linux 版 todds。todds 0.4.1 的下载版（https://github.com/todds-encoder/todds/releases/tag/0.4.1）需要更新的系统（Ubuntu 24.04、Debian 13、Fedora 39、Arch 或更新）；在这个系统上请从源码构建 todds。然后把 todds 放进 PATH，或把 textures.todds 设为它的完整路径。",
   "Texture optimisation needs todds 0.4.1 (https://github.com/todds-encoder/todds/releases/tag/0.4.1). Put todds on PATH or set textures.todds to its full path.": "贴图优化需要 todds 0.4.1（https://github.com/todds-encoder/todds/releases/tag/0.4.1）。把 todds 放进 PATH，或把 textures.todds 设为它的完整路径。",
+  "Texture optimisation needs todds 0.4.1, which has no macOS release of its own yet. Build it for Apple silicon with scripts/todds-mac/build.sh from RimArcho's source (https://github.com/ToumanLin/RimArcho), then put todds on PATH or set textures.todds to its full path.": "贴图优化需要 todds 0.4.1，它还没有自己的 macOS 版。请用 RimArcho 源码中的 scripts/todds-mac/build.sh 为 Apple 芯片构建（https://github.com/ToumanLin/RimArcho），然后把 todds 放进 PATH，或把 textures.todds 设为它的完整路径。",
   "new": "新",
   "added": "加入日期",
   "press T again to convert its textures again": "再按一次 T：重新转换它的贴图",

@@ -21,18 +21,32 @@ import (
 var Files = releaseFiles(runtime.GOOS)
 
 func releaseFiles(goos string) []string {
+	if goos == "darwin" {
+		return []string{MacBundle} // everything is inside the bundle (17 §5)
+	}
 	return append(Programs(goos), "README.md", "README.zh-CN.md", "CHANGELOG.md", "LICENSE", "monitor", "skills")
 }
 
-// Programs are a release's executables: archo first (the one the install runs to check
-// the new version), then the window. The Linux window, rimarcho, needs GTK and is in the
-// tarball only when CI built it (17 §5).
+// MacBundle is the macOS release's one top-level entry: the application bundle with both
+// programs in Contents/MacOS and the README, CHANGELOG, LICENSE, Monitor and skills in
+// Contents/Resources (scripts/release-mac.sh, 17 §5).
+const MacBundle = "RimArcho.app"
+
+// MacPrograms is where the programs are inside a bundle.
+const MacPrograms = "Contents/MacOS"
+
+// Programs are a release's executables, slash-separated from the release's top: archo
+// first (the one the install runs to check the new version), then the window. The Linux
+// window, rimarcho, needs GTK and is in the tarball only when CI built it (17 §5); the
+// macOS ones are inside RimArcho.app.
 func Programs(goos string) []string {
-	if goos == "windows" {
+	switch goos {
+	case "windows":
 		return []string{"archo.exe", "RimArcho.exe"}
-	}
-	if goos == "linux" {
+	case "linux":
 		return []string{"archo", "rimarcho"}
+	case "darwin":
+		return []string{MacBundle + "/" + MacPrograms + "/archo", MacBundle + "/" + MacPrograms + "/RimArcho"}
 	}
 	return []string{"archo"}
 }
@@ -45,19 +59,25 @@ type Layout struct {
 
 // Extract validates and unpacks a release into a new directory, removing it on failure.
 // required are the programs it must contain (Programs on Windows; archo elsewhere, plus
-// the window when that is the program being updated). A .tar.gz is a Linux release
+// the window when that is the program being updated). The Mac bundle has ExtractMac. A .tar.gz is a Linux release
 // (ArchiveName); anything else is read as a zip.
 func Extract(archive, dir string, required ...string) error {
 	if len(required) == 0 {
-		required = Programs(runtime.GOOS)
-		if runtime.GOOS != "windows" {
-			required = required[:1]
+		required = Files[:1]
+		if runtime.GOOS == "windows" {
+			required = Programs(runtime.GOOS)
 		}
 	}
 	if strings.HasSuffix(strings.ToLower(archive), ".tar.gz") {
 		return ExtractTarGz(archive, dir, Layout{Required: required})
 	}
 	return ExtractLayout(archive, dir, Layout{Required: required})
+}
+
+// ExtractMac unpacks the macOS release zip: RimArcho.app alone, with both programs
+// (17 §5).
+func ExtractMac(archive, dir string) error {
+	return ExtractLayout(archive, dir, Layout{Files: []string{MacBundle}, Required: Programs("darwin")})
 }
 
 // ExtractLayout is Extract for another zip's layout (the Archo Agent bundle, 15 §7).

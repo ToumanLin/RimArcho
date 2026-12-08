@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/lanzou"
@@ -100,29 +99,31 @@ func (a *App) downloadSelfUpdate(ctx context.Context, r *selfupdate.Release, dir
 		ErrSelfDownloadManual, r.Version, githubErr, lanzouErr, SelfUpdateManualInstructions(r.Version)), metaErr)
 }
 
-var manualArchiveName = regexp.MustCompile(`^archo-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-(windows-amd64(?: \([0-9]+\))?\.zip|linux-amd64(?: \([0-9]+\))?\.tar\.gz)$`)
+var manualArchiveName = regexp.MustCompile(`^archo-((?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))-((windows)-amd64(?: \([0-9]+\))?\.zip|(linux)-amd64(?: \([0-9]+\))?\.tar\.gz|(darwin)-arm64(?: \([0-9]+\))?\.zip)$`)
+
+// manualPlatform is the GOOS a picked release archive's name is for, or "".
+func manualPlatform(name string) (version, goos string) {
+	m := manualArchiveName.FindStringSubmatch(name)
+	if m == nil {
+		return "", ""
+	}
+	return m[1], m[3] + m[4] + m[5]
+}
 
 // manualSelfVersion is the version a picked archive's name gives, for this platform's
-// archive only (a Windows ZIP is no Linux release).
+// archive only (a Windows ZIP is no Linux or Mac release).
 func manualSelfVersion(name string) string {
-	m := manualArchiveName.FindStringSubmatch(name)
-	if m == nil || strings.HasSuffix(m[2], ".tar.gz") != (runtime.GOOS == "linux") {
-		return ""
+	if version, goos := manualPlatform(name); goos == runtime.GOOS {
+		return version
 	}
-	return m[1]
+	return ""
 }
 
 // manualOtherPlatform names the platform of a picked release archive meant for another
-// one ("Windows", "Linux"), or "".
+// one ("Windows", "Linux", "macOS"), or "".
 func manualOtherPlatform(name string) string {
-	m := manualArchiveName.FindStringSubmatch(name)
-	switch {
-	case m == nil:
-		return ""
-	case strings.HasSuffix(m[2], ".tar.gz") && runtime.GOOS != "linux":
-		return "Linux"
-	case strings.HasSuffix(m[2], ".zip") && runtime.GOOS == "linux":
-		return "Windows"
+	if _, goos := manualPlatform(name); goos != "" && goos != runtime.GOOS {
+		return map[string]string{"windows": "Windows", "linux": "Linux", "darwin": "macOS"}[goos]
 	}
 	return ""
 }
@@ -172,7 +173,7 @@ func readSelfSidecar(path string) ([]byte, error) {
 func (a *App) stageSelfUpdate(ctx context.Context, version, picked, dir string, step func(SelfUpdateStep)) (result string, err error) {
 	var sum []byte
 	name := selfupdate.ZipName(version, "windows", "amd64")
-	if runtime.GOOS == "linux" {
+	if runtime.GOOS != "windows" {
 		name = selfupdate.ArchiveName(version, runtime.GOOS, runtime.GOARCH)
 	}
 	for _, path := range []string{picked + ".sha256", filepath.Join(filepath.Dir(picked), name+".sha256")} {

@@ -424,6 +424,7 @@
   "colour of %s: %s": "%s의 색: %s",
   "Texture optimisation needs a Linux todds. The todds 0.4.1 download (https://github.com/todds-encoder/todds/releases/tag/0.4.1) needs a newer system (Ubuntu 24.04, Debian 13, Fedora 39, Arch or newer); on this one, build todds from source. Then put todds on PATH or set textures.todds to its full path.": "텍스처 최적화에는 Linux용 todds가 필요합니다. todds 0.4.1 다운로드판(https://github.com/todds-encoder/todds/releases/tag/0.4.1)은 더 새로운 시스템(Ubuntu 24.04, Debian 13, Fedora 39, Arch 이상)이 필요합니다. 이 시스템에서는 todds를 소스에서 빌드하세요. 그런 다음 todds를 PATH에 두거나 textures.todds를 전체 경로로 설정하세요.",
   "Texture optimisation needs todds 0.4.1 (https://github.com/todds-encoder/todds/releases/tag/0.4.1). Put todds on PATH or set textures.todds to its full path.": "텍스처 최적화에는 todds 0.4.1(https://github.com/todds-encoder/todds/releases/tag/0.4.1)이 필요합니다. todds를 PATH에 두거나 textures.todds를 전체 경로로 설정하세요.",
+  "Texture optimisation needs todds 0.4.1, which has no macOS release of its own yet. Build it for Apple silicon with scripts/todds-mac/build.sh from RimArcho's source (https://github.com/ToumanLin/RimArcho), then put todds on PATH or set textures.todds to its full path.": "텍스처 최적화에는 todds 0.4.1이 필요한데, 아직 자체 macOS 릴리스가 없습니다. RimArcho 소스(https://github.com/ToumanLin/RimArcho)의 scripts/todds-mac/build.sh로 Apple 실리콘용으로 빌드한 뒤, todds를 PATH에 두거나 textures.todds를 전체 경로로 설정하세요.",
   "new": "새로 추가",
   "added": "추가한 날짜",
   "press T again to convert its textures again": "T를 한 번 더 누르면 텍스처를 다시 변환해요",

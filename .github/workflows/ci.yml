@@ -22,7 +22,7 @@ concurrency:
 
 jobs:
   check:
-    # RimArcho is Windows-only: the GUI (wails/WebView2) and several packages build only there.
+    # The full suite on Windows, the primary platform; Linux and macOS have their own jobs.
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -165,6 +165,72 @@ jobs:
         with:
           name: rimarcho-linux-amd64
           path: rimarcho
+          if-no-files-found: error
+          retention-days: 30
+
+  macos:
+    # The macOS window (16 §8.1, 17 §5): Wails' Cocoa and WebKit code needs cgo and Apple's SDK,
+    # so RimArcho.app is built on a Mac. GitHub's macos-15 runners are Apple silicon (arm64),
+    # the only Mac the release targets. Every push builds a development bundle (no Monitor)
+    # and tests what the Mac release relies on; nothing is uploaded.
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: go vet (window)
+        env:
+          CGO_ENABLED: "1"
+        run: go vet ./cmd/archo ./internal/surface/cli ./internal/surface/gui ./internal/selfupdate ./internal/app
+
+      - name: Build RimArcho.app
+        run: |
+          sh scripts/release-mac.sh dev --no-monitor -o "$RUNNER_TEMP/dist"
+          codesign --verify --strict --deep "$RUNNER_TEMP/dist/archo-dev-darwin-arm64/RimArcho.app"
+
+      - name: go test
+        # The Mac's self-update, todds, icon and bundle code, and the window's packages.
+        run: go test -count=1 -timeout 30m ./internal/selfupdate ./internal/app ./internal/textures ./internal/icon ./internal/surface/cli ./internal/surface/gui ./scripts/macapp
+
+  macos-release:
+    # The macOS release zip (17 §5): scripts/release-mac.sh with Archo Monitor taken from the
+    # Windows ZIP this run built (and signed), so both carry the same Monitor.
+    # release.ps1 -MacApp ci (or -FromCI) downloads it by name.
+    if: github.event_name == 'workflow_dispatch' && inputs.version != ''
+    needs: windows-release
+    runs-on: macos-15
+    timeout-minutes: 40
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: archo-windows-amd64
+          path: ${{ runner.temp }}/windows
+
+      - name: Build the macOS zip
+        run: sh scripts/release-mac.sh "$VERSION" --monitor "$RUNNER_TEMP/windows/archo-$VERSION-windows-amd64.zip"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archo-darwin-arm64
+          path: |
+            dist/archo-${{ inputs.version }}-darwin-arm64.zip
+            dist/archo-${{ inputs.version }}-darwin-arm64.zip.sha256
           if-no-files-found: error
           retention-days: 30
 

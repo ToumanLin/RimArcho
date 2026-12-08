@@ -194,13 +194,15 @@ func (a *App) FinishWorkshopRelocation() error {
 }
 
 // GUIProgram is the window program's file name on goos (16 §8.1): RimArcho.exe on Windows,
-// rimarcho on Linux, none elsewhere.
+// rimarcho on Linux, RimArcho beside archo in RimArcho.app/Contents/MacOS on macOS.
 func GUIProgram(goos string) string {
 	switch goos {
 	case "windows":
 		return "RimArcho.exe"
 	case "linux":
 		return "rimarcho"
+	case "darwin":
+		return "RimArcho"
 	}
 	return ""
 }
