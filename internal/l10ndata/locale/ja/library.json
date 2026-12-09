@@ -500,5 +500,10 @@
   "clean up %s…": "%s を整理…",
   "deleted %s of texture cache the game no longer uses": "ゲームが使わなくなったテクスチャキャッシュ %s を削除しました",
   "never played: the first launch encodes every texture": "未プレイ：初回起動で全テクスチャをエンコードします",
-  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG はそのままコピーします。RimWorld 1.7 が MODパックの初回起動時に自分でエンコードし、MODパックのテクスチャキャッシュに保存します。"
+  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG はそのままコピーします。RimWorld 1.7 が MODパックの初回起動時に自分でエンコードし、MODパックのテクスチャキャッシュに保存します。",
+  "copy into the game's Mods folder": "ゲームのModsフォルダへコピー",
+  "copied into the game's Mods folder on %s": "%sにゲームのModsフォルダへコピー",
+  "The current list will use the copy in the game's Mods folder": "現在のリストはModsフォルダのコピーを使います",
+  "Workshop updates do not change the copy": "コピーはワークショップ更新後も不変",
+  "Later updates do not change the copy": "コピーは今後の更新後も不変"
 }

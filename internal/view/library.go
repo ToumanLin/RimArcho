@@ -160,6 +160,7 @@ const (
 	LibEnable    = OpAdd       // addcurrent list
 	LibRemove    = OpRemove    // disable in every list
 	LibPin       = OpPin       // backup this version
+	LibPinMods   = OpPinMods   // copy into the game's Mods folder
 	LibPinUpdate = OpPinUpdate // update to the Workshop version
 	LibUnpin     = OpUnpin     // stop using this backup
 	LibUnhide    = OpUnhide    // restore
@@ -670,6 +671,8 @@ func CopyNoteAuto(i *app.LibInstance) string {
 		parts = append(parts, Tf("moved into the backup library on %s", ShortDate(made.At))+plans())
 	case made != nil && made.Kind == "pin-update":
 		parts = append(parts, Tf("new backup version made on %s", ShortDate(made.At))+plans())
+	case made != nil && made.Kind == app.MadeIntoMods:
+		parts = append(parts, Tf("copied into the game's Mods folder on %s", ShortDate(made.At))+plans())
 	case made != nil:
 		parts = append(parts, Tf("backup version made on %s", ShortDate(made.At))+plans())
 	case i.Locked != nil && !i.Created.IsZero():
@@ -711,7 +714,7 @@ func CopyNoteAuto(i *app.LibInstance) string {
 }
 
 // libConfirm: the actions that change files (a dry run first); the plan edits are undone with u.
-var libConfirm = map[string]bool{LibPin: true, LibPinUpdate: true, LibUnpin: true, LibUnhide: true, LibMove: true, LibDelete: true, LibUnsub: true, LibResub: true,
+var libConfirm = map[string]bool{LibPin: true, LibPinMods: true, LibPinUpdate: true, LibUnpin: true, LibUnhide: true, LibMove: true, LibDelete: true, LibUnsub: true, LibResub: true,
 	OpTextures: true, OpTexClean: true, OpSubRemove: true, OpSubUpdate: true}
 
 // texArgv is the textures command for copies (all of them in one run).
@@ -731,6 +734,8 @@ func libArgv(kind string, refs []string) []string {
 		return append([]string{"subscribe", "update"}, refs...)
 	case LibPin:
 		return []string{"pin", refs[0]}
+	case LibPinMods:
+		return []string{"pin", refs[0], "--into-mods"}
 	case LibUnpin:
 		return []string{"unpin", refs[0]}
 	case LibUnhide:
@@ -777,8 +782,8 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 	var ok []int
 	var pins []*app.PinResult
 	for k, ref := range refs {
-		if kind == LibPin {
-			r, err := a.Pin(ref, "", false, true)
+		if kind == LibPin || kind == LibPinMods {
+			r, err := a.PinWith(ref, app.PinOpts{DryRun: true, IntoMods: kind == LibPinMods})
 			if err != nil {
 				p.Lines = append(p.Lines, previewFailure(st, ref, err.Error()))
 				continue
@@ -1106,6 +1111,8 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		switch kind {
 		case LibPin:
 			_, err = a.Pin(ref, "", false, false)
+		case LibPinMods:
+			_, err = a.PinWith(ref, app.PinOpts{IntoMods: true})
 		case LibPinUpdate:
 			_, err = a.UpdateToWorkshop(ref, false)
 		case LibUnpin:

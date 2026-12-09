@@ -43,6 +43,8 @@ func PinNote(a *app.App, rs []*app.PinResult) string {
 			return pinOutcome(r)
 		case pinSwitches(r):
 			return pinTail(pinOutcome(r), updates, "Workshop updates do not change it", "Later updates do not change it")
+		case r.IntoMods:
+			return pinTail(pinOutcome(r), updates, "Workshop updates do not change the copy", "Later updates do not change the copy")
 		}
 		return pinTail(pinOutcome(r), updates, "Workshop updates do not change the backup", "Later updates do not change the backup")
 	}
@@ -66,6 +68,8 @@ func PinNote(a *app.App, rs []*app.PinResult) string {
 // pinOutcome is what happens to the list for one copy.
 func pinOutcome(r *app.PinResult) string {
 	switch {
+	case pinSwitches(r) && r.IntoMods:
+		return T("The current list will use the copy in the game's Mods folder")
 	case pinSwitches(r):
 		return T("The current list will use the new backup")
 	case r.Blocked != "":
