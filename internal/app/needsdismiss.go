@@ -21,8 +21,9 @@ const maxDismissed = 500
 type DismissedNeed struct {
 	ID   string `json:"id"`
 	Text string `json:"text,omitempty"` // as shown, in the language it was hidden in
-	// Format and Args: the English format Text was made from (l10ndata.WordingOf), so the
-	// item is said in the current language; empty when none was found (Text is kept).
+	// Format and Args: the English format Text was made from (kept from when the item was
+	// built, else l10ndata.WordingOf), so the item is said in the current language; empty
+	// when none was found (Text is kept).
 	Format string    `json:"format,omitempty"`
 	Args   []string  `json:"args,omitempty"`
 	Keys   []int     `json:"keys,omitempty"` // the Args that are interface texts (Wording.Keys)
@@ -56,10 +57,15 @@ func (d DismissedNeed) Wording() (l10ndata.Wording, bool) {
 }
 
 // SetNeedsDismissed dismisses these items (on, text says what they were, in the interface
-// language lang) or shows them again (!on). It reports how many of ids it changed: an ID not
-// dismissed is not shown again.
-func (a *App) SetNeedsDismissed(ids []string, text, lang string, on bool) (int, error) {
+// language lang) or shows them again (!on). said, when given, is the wording text was made
+// from (its English key and arguments, kept when the item was built); without it the
+// wording is found from text. It reports how many of ids it changed: an ID not dismissed is
+// not shown again.
+func (a *App) SetNeedsDismissed(ids []string, text, lang string, on bool, said ...l10ndata.Wording) (int, error) {
 	w, _ := l10ndata.WordingOf(lang, text)
+	if len(said) > 0 && said[0].Format != "" {
+		w = said[0]
+	}
 	env := ""
 	if e, err := a.Store.CurrentEnv(); err == nil && e != nil {
 		env = e.ID

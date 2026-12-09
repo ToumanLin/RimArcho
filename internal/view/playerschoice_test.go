@@ -1,6 +1,7 @@
 package view_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -557,5 +558,85 @@ func TestShowAgainAfterPartialRefresh(t *testing.T) {
 	it := version(cached)
 	if !it.Dismissed || !slices.ContainsFunc(it.Actions, func(a view.Action) bool { return a.Kind == view.ActUndismiss }) {
 		t.Fatalf("the cached Needs changed: %+v", it)
+	}
+}
+
+// A hidden item keeps the English key and arguments its title was made from, not only the
+// words shown, so Settings › ignored warnings says it in the language of the day and
+// `archo problems ignored` in English, whichever language it was hidden in (16 §2.14). An
+// argument that is an interface text of its own ("locate %s" with "Workshop folder") is said
+// in that language too: found again from the English words alone it stayed English. The
+// window sends the action back as JSON; the wording travels with it. Not parallel: the
+// language is the process's.
+func TestHiddenItemKeepsItsWording(t *testing.T) {
+	defer view.SetLang("en")
+	for _, hideIn := range []string{"en", "zh", "ja"} {
+		e := testkit.New(t)
+		e.AddEnv(false)
+		e.MustRun("scan")
+		dirs, err := e.App.ManagedDirectories()
+		if err != nil {
+			t.Fatal(err)
+		}
+		ws := slices.IndexFunc(dirs, func(d app.ManagedDirectory) bool { return d.Kind == "workshop" })
+		if ws < 0 {
+			t.Fatalf("no Workshop folder: %+v", dirs)
+		}
+		if err := e.App.Store.SetMeta("directory.links:"+dirs[ws].ID, "x"); err != nil { // to be located again
+			t.Fatal(err)
+		}
+		locate := func() *view.Need {
+			t.Helper()
+			n := needsOf(t, e)
+			for i := range n.Items {
+				for _, a := range n.Items[i].Actions {
+					if a.Kind == view.ActLocateDirectory && slices.Equal(a.Refs, []string{dirs[ws].ID}) {
+						return &n.Items[i]
+					}
+				}
+			}
+			t.Fatalf("no Workshop item: %+v", n.Items)
+			return nil
+		}
+		said := map[string]string{}
+		for _, lang := range []string{"en", "zh", "ja", "ru"} {
+			view.SetLang(lang)
+			said[lang] = locate().Title
+		}
+		if said["en"] != "locate Workshop folder" || said["zh"] == said["en"] {
+			t.Fatalf("titles: %q", said)
+		}
+		view.SetLang(hideIn)
+		for _, a := range locate().Actions {
+			if a.Kind == view.ActDismiss {
+				b, _ := json.Marshal(a)
+				var sent view.Action
+				if err := json.Unmarshal(b, &sent); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := view.Do(e.App, sent, 0); err != nil {
+					t.Fatal(err)
+				}
+			}
+		}
+		for _, lang := range []string{"en", "zh", "ja", "ru"} {
+			view.SetLang(lang)
+			st, err := e.App.Loadout()
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := ""
+			for _, it := range view.IgnoredGroup(e.App, st).Items {
+				if strings.HasPrefix(it.Key, "ignored.d:") {
+					got = it.Value
+				}
+			}
+			if got != said[lang] {
+				t.Errorf("hidden in %s, read in %s: %q, want %q", hideIn, lang, got, said[lang])
+			}
+		}
+		if es, err := e.App.Ignored(); err != nil || len(es) != 1 || es[0].What != said["en"] {
+			t.Errorf("hidden in %s, CLI: %+v %v", hideIn, es, err)
+		}
 	}
 }

@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"strings"
+	"sync"
 	"sync/atomic"
 
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
@@ -40,6 +41,14 @@ func SetLang(v string) {
 
 // T translates an interface string, falling back to its English source.
 func T(s string) string {
+	out := t(s)
+	if said.on.Load() {
+		noteSaid(out, s, nil)
+	}
+	return out
+}
+
+func t(s string) string {
 	if table := selectedLocale.Load(); table != nil {
 		if text, ok := table.Text[s]; ok {
 			return text
@@ -82,10 +91,78 @@ var enText = map[string]string{
 // Tf translates a format string, then formats; English counts of 1 take their singular
 // (l10ndata.EnglishOne).
 func Tf(f string, a ...any) string {
+	var out string
 	if selectedLocale.Load() == nil {
-		return fmt.Sprintf(l10ndata.EnglishOne(f, T(f), a), a...)
+		out = fmt.Sprintf(l10ndata.EnglishOne(f, t(f), a), a...)
+	} else {
+		out = fmt.Sprintf(t(f), a...)
 	}
-	return fmt.Sprintf(T(f), a...)
+	if said.on.Load() && l10ndata.Replayable(f) {
+		noteSaid(out, f, a)
+	}
+	return out
+}
+
+// said holds, while Can it run builds its items (sayingWordings), the texts T and Tf made
+// and the English key and arguments each was made from: a hidden item keeps them, so it is
+// said again in the current language (16 §2.14). Other times T and Tf note nothing.
+var said struct {
+	on atomic.Bool
+	mu sync.Mutex
+	n  int // builds under way
+	m  map[string]l10ndata.Wording
+}
+
+// sayingWordings starts noting texts; the func it returns stops (the last one forgets them).
+func sayingWordings() func() {
+	said.mu.Lock()
+	if said.n++; said.n == 1 {
+		said.m = map[string]l10ndata.Wording{}
+		said.on.Store(true)
+	}
+	said.mu.Unlock()
+	return func() {
+		said.mu.Lock()
+		if said.n--; said.n == 0 {
+			said.m = nil
+			said.on.Store(false)
+		}
+		said.mu.Unlock()
+	}
+}
+
+// noteSaid notes that text was made from key with args. An argument that was itself a
+// whole interface text is kept as its key (Wording.Keys), to be said again in turn.
+func noteSaid(text, key string, args []any) {
+	if text == "" {
+		return
+	}
+	w := l10ndata.Wording{Format: key}
+	said.mu.Lock()
+	defer said.mu.Unlock()
+	if said.m == nil {
+		return
+	}
+	if len(args) > 0 {
+		w.Args = make([]string, len(args))
+		for i, v := range args {
+			w.Args[i] = fmt.Sprint(v)
+			if s, ok := v.(string); ok {
+				if inner, ok := said.m[s]; ok && len(inner.Args) == 0 {
+					w.Args[i], w.Keys = inner.Format, append(w.Keys, i)
+				}
+			}
+		}
+	}
+	said.m[text] = w
+}
+
+// saidAs is the wording text was noted with while Can it run builds its items.
+func saidAs(text string) (l10ndata.Wording, bool) {
+	said.mu.Lock()
+	defer said.mu.Unlock()
+	w, ok := said.m[text]
+	return w, ok
 }
 
 // ExtraText holds translations for English keys replacing older mixed-language keys.

@@ -14,9 +14,15 @@ import (
 // are the shown arguments; Keys the ones that were a whole interface text, given as its
 // English key (said again in turn), the rest names, paths and numbers as shown.
 type Wording struct {
-	Format string
-	Args   []string
-	Keys   []int
+	Format string   `json:"format"`
+	Args   []string `json:"args,omitempty"`
+	Keys   []int    `json:"keys,omitempty"`
+}
+
+// Replayable: every verb of format is one a Wording can say again from its shown arguments
+// (%s, %d, %v, %q, %w); a format with %.1f or %% is not.
+func Replayable(format string) bool {
+	return strings.Count(format, "%") == len(verbRe.FindAllStringIndex(format, -1))
 }
 
 // verbRe is a format's verbs: %s, %d, %v, %q, %w, maybe with an explicit argument index.

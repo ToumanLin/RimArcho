@@ -33,8 +33,12 @@ func offerChoice(it *Need) {
 		what = it.Text
 	}
 	// Refs: the item's dismissKey, which playersChoice sets once the item is complete
-	it.Actions = append(slices.Clip(it.Actions), Action{Kind: ActDismiss, Key: freeKey(it.Actions, "I", "i", "H", "h"),
-		Label: T("hide it until it changes"), Title: what, Done: T("hidden until it changes")})
+	x := Action{Kind: ActDismiss, Key: freeKey(it.Actions, "I", "i", "H", "h"),
+		Label: T("hide it until it changes"), Title: what, Done: T("hidden until it changes")}
+	if w, ok := saidAs(what); ok { // the key and arguments it was made from
+		x.Wording = &w
+	}
+	it.Actions = append(slices.Clip(it.Actions), x)
 }
 
 // needPlace is where an item stood before it was dismissed.
@@ -62,9 +66,9 @@ func playersChoice(a *app.App, items []Need) {
 		it.Actions = slices.Clone(it.Actions)
 		x := it.Actions[j]
 		if on {
-			it.Actions[j] = withID(Action{Kind: ActUndismiss, Key: x.Key, Label: T("show it again"), Refs: []string{key}, Title: x.Title, Done: T("shown again")})
+			it.Actions[j] = withID(Action{Kind: ActUndismiss, Key: x.Key, Label: T("show it again"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("shown again")})
 		} else {
-			it.Actions[j] = withID(Action{Kind: ActDismiss, Key: x.Key, Label: T("hide it until it changes"), Refs: []string{key}, Title: x.Title, Done: T("hidden until it changes")})
+			it.Actions[j] = withID(Action{Kind: ActDismiss, Key: x.Key, Label: T("hide it until it changes"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("hidden until it changes")})
 		}
 		switch {
 		case on && !it.Dismissed:
