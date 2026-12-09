@@ -39,6 +39,9 @@ namespace ArchoMonitor
             PhasePatch(h, "Verse.Game", "InitNewGame", prefix: "New");
             PhasePatch(h, "Verse.Game", "FinalizeInit", postfix: "Play");
             SettingsWindow.Install(h);
+#if RW_WAYLITH
+            Perf.Install(h); // only with -archoperf (19 §10)
+#endif
         }
 
         static void PhasePatch(Harmony h, string type, string method, string prefix = null, string postfix = null, Type[] args = null, bool anyArgs = false)

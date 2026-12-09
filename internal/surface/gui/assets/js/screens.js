@@ -785,6 +785,7 @@ function drawNeeds() {
   rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("your last save"), T("no save loaded yet")));
   rbox.append(memoryBlock(d) || emptyBlock(T("memory"), T("not estimated yet")));
   rbox.append(runBlock(d));
+  if (d.lag) rbox.append(lagBlock(d));
   w.append(grid);
   // Archo stands in the summary card (16 §7.1 "Placements")
   needsArcho(needsFace(d), fig);
@@ -987,6 +988,56 @@ function memoryBlock(d) {
   sec.append(body);
   return sec;
 }
+
+// lagBlock: what slows the game (19 §10): the newest lag analysis of this Game Config, the
+// speed it reached at 3x and the Mods that took the most main-thread time, as bars; the one
+// button analyses the last save again. Always there, as the rail's other blocks.
+function lagBlock(d) {
+  const v = d.lag || {};
+  const sec = el("section", "card need-card need-stat need-lag");
+  sec.append(needHead(T("what slows your game"), v.has ? v.when : ""));
+  const body = el("div", "need-stat-body");
+  const save = d.lastSave && !d.lastSave.gone ? d.lastSave.name : "";
+  const go = save && v.supported && !S.busy.lag ? held(async () => {
+    try { await api.LagAnalyze(save); S.busy.lag = true; say("busy", Tf("finding what slows %s…", save)); } catch (e) { say("fail", errText(e)); return; }
+    drawNeeds();
+  }) : null;
+  if (!v.supported) body.append(railLine(v.why || T("needs RimWorld 1.7: older versions have no built-in profiler")));
+  else if (S.busy.lag) body.append(railLine(T("analysing in a test run…")));
+  else if (!v.has) body.append(railLine(save ? T("not analysed yet") : T("load a save in the game once, then analyse it here"), go, T("analyse"), ""));
+  else {
+    if (v.tps) {
+      // ticks per second at 3x against its 180, as a bar
+      body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 180), Tf("%s at 3x: %s ticks per second of 180, %s frames per second", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
+    }
+    if (!v.deep) body.append(railLine(T("no Mod was timed in this analysis")));
+    const top = (v.mods || [])[0]?.share || 0;
+    for (const m of v.mods || []) {
+      const tip = [Tf("%s: %s of the main thread's time", m.name, pct(m.share)), m.top ? Tf("costliest: %s", m.top) : "", m.patch ? T("mostly in its Harmony patches") : ""].filter(Boolean).join("\n");
+      body.append(lagBar(m.name, top ? m.share / top : 0, tip, "", pct(m.share)));
+    }
+    if (v.more > 0) body.append(railLine(Tf("and %d more Mods", v.more)));
+    body.append(railLine(Tf("analysed %s", v.save), go, T("analyse again"), ""));
+  }
+  sec.append(body);
+  return sec;
+}
+
+// lagBar: one row of the lag card: a name, a bar of frac (0..1) and the figure on the right.
+function lagBar(name, frac, tip, cls = "", figure = "") {
+  const r = el("div", "lag-row " + cls);
+  r.append(el("span", "nm", name));
+  const bar = el("span", "lag-bar");
+  const fill = el("span", "fill");
+  fill.style.width = Math.max(2, Math.round(frac * 100)) + "%";
+  bar.append(fill);
+  r.append(bar);
+  r.append(el("span", "num", figure)); // empty keeps the bars in one column
+  visTip(r, tip, "img", false);
+  return r;
+}
+
+function pct(x) { return (x * 100 >= 10 ? Math.round(x * 100) : (x * 100).toFixed(1)) + "%"; }
 
 // runBlock: the last run in short (16 §2.4): its errors, the Mods with the most, and the
 // way to the game log, which lists them all. While the game runs it is this run.

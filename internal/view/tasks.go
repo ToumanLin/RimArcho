@@ -23,6 +23,7 @@ const (
 	TaskAccount          = "account-operation"
 	TaskSiteDownload     = "site-download"
 	TaskAnalyze          = "analyze"
+	TaskLag              = "lag"   // the lag analysis of a save (19 §10)
 	TaskSaves            = "saves" // the Saves page's full read of the saves (16 §2.11, 12 §1.7)
 	TaskPack             = "pack"
 	TaskMigrate          = "migrate"     // moving in from another manager (16 §2.18)
@@ -184,6 +185,8 @@ func TaskTitle(kind string) string {
 		return T("read new Mods for what they can do")
 	case TaskAnalyze:
 		return T("check whether it runs")
+	case TaskLag:
+		return T("find what slows the game")
 	case TaskSaves:
 		return T("read the saves")
 	case TaskPack:
@@ -612,7 +615,7 @@ func taskTarget(t *app.Task) string {
 		return PageSettings
 	case TaskScan, TaskSecurityRead:
 		return PageChanges
-	case TaskAnalyze:
+	case TaskAnalyze, TaskLag:
 		return PageNeeds
 	case TaskSaves:
 		return PageSaves

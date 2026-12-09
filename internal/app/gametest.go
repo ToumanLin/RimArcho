@@ -35,6 +35,9 @@ type TestRunOptions struct {
 	Probe, ProbeAfter, ProbeBefore string
 	Timeout, Settle                time.Duration
 	Progress                       func(string)
+	// GameArgs: more command-line arguments for the game, such as Archo Monitor's lag
+	// analysis switch (19 §10); gametest refuses those it manages itself.
+	GameArgs []string
 }
 
 type TestRunMissing struct {
@@ -277,7 +280,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	}
 	raw, runErr := gametest.Run(ctx, gametest.Options{
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
-		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
+		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart, ExtraArgs: c.o.GameArgs,
 	})
 	// The game has exited (gametest.Run reaps it): take the links away before anything else.
 	unlinkErr := unlink()

@@ -351,6 +351,22 @@ namespace ArchoMonitor
             }
         }
 
+        // WritePerf writes the perf record (19 §10): one line, kind perf, context.perf versioned.
+        internal static void WritePerf(PerfReport r)
+        {
+            var j = new Json().Head(DateTime.Now, "INFO", "[Archo Monitor] perf " + r.Mode + (r.Deep ? " deep" : ""));
+            j.Str("details", "").Num("count", 1);
+            r.Write(j);
+            j.Kind("perf");
+            lock (sync)
+            {
+                if (closed || w == null) return;
+                FlushDirty(true);
+                WriteLine(j.End(), force: true);
+                Flush();
+            }
+        }
+
         // WriteSettings writes the settings record (19 §2): one line, kind settings, with
         // context.settings listing each Mod class's settings file.
         internal static void WriteSettings(IList<SettingsFile> files)
@@ -599,6 +615,14 @@ namespace ArchoMonitor
                 sb.Append(vs[i].ToString(CultureInfo.InvariantCulture));
             }
             sb.Append(']');
+            return this;
+        }
+
+        // Plain writes a value already formatted as JSON after Raw(key) (numbers).
+        internal Json Plain(string v)
+        {
+            sb.Append(v);
+            first = false;
             return this;
         }
 

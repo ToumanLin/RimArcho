@@ -262,6 +262,8 @@ type Needs struct {
 	Run *RunSummary `json:"run,omitempty"`
 	// Corpus is the shared-log data the corpus items use (05 §4.6), a chip in the head.
 	Corpus *CorpusChip `json:"corpus,omitempty"`
+	// Lag is the rail's "what slows your game" card (19 §10): the newest lag analysis.
+	Lag *LagView `json:"lag,omitempty"`
 }
 
 // LastSaveView is the save the last run loaded, checked against the list as it is now
@@ -468,6 +470,7 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 	relateNeeds(n.Items)
 	n.Run = runSummary(n.Items, func(id string) string { return TokName(st, finding.Inst(id)) })
 	staleRun(a, st, ps, n)
+	n.Lag = lagView(a, st)
 	n.Elsewhere = elsewhere(n.Items)
 	n.Launch = launchHint(n.Items)
 	for _, r := range ps.Logs {

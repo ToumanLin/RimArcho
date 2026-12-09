@@ -324,4 +324,11 @@ Example: manage_textures {"action":"optimize","plan":true,"dry_run":true}
     writes: a .dds next to each PNG, in the mods' folders; the PNGs stay; archo textures clean takes them back
   next:
     archo textures optimize --plan`},
+	{"analyze_lag", `Why a colony is slow (19 §10, RimWorld 1.7 only): a test run (test_run) loads the save in isolated data with Archo Monitor's -archoperf switch; Monitor samples paused, 1x and 3x for 12 s each with the game's own profiler, writes a perf record to the run's ArchoMonitor.log and quits. The player's saves and config are not touched. deep=true also times every Mod's Harmony patches and own Tick/Update/Draw/OnGUI methods in batches of 3000 and ranks the Mods by main-thread time (add a few minutes). last=true shows the newest result without running. It needs Archo Monitor 0.15.0 or later in the list. A Mod's share is of the sampled main-thread time; "not attributed" is code two Mods share or none owns.
+Example: analyze_lag {"save":"Colony 1","deep":true}
+  lag analysis: Colony 1  env:main
+    speeds
+      Superfast   36.4 fps  129.8 ticks/s  frame p50 27.5 ms  p99 41.0 ms
+    Mods by main-thread time: 312 timed Mods; 31.2% of the sampled time in Mods' timed code
+      24.6%  astryl.asabovesobelow2   costliest: Patch_GenClosest_ABSameIslandFirst.Prefix`},
 }

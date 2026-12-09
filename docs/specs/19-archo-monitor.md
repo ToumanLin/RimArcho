@@ -72,3 +72,15 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 - Heading: title, error and Mod counts, a thin rule; amber "Game stopped logging at HH:mm: +N since"; a grey note when the file is full or the table was cleared.
 - One row per Mod, largest first and open: a bar by kind, `×total`, amber `+N`; hover lists the kinds; click toggles. An open row lists up to 40 entries, then "+N more", with Copy, "Loading" and "Also:".
 - It uses only `Verse.Window`, `Widgets`, `Text` and `GUIUtility.systemCopyBuffer`, which have the same signatures in 1.5, 1.6 and 1.7.
+
+## 10. Lag analysis
+
+- 1.7 only: Waylith's `FrameProfiler` and `ProfilerInstrumentation` (1.7.5028); 1.5 / 1.6 (Mono) have no built-in profiler and Monitor builds none.
+- Runs only in a game RimArcho starts for it (`-archoperf`, `-archoperf=deep`, through a test run of the save, 20 §2); without the switch nothing is patched, so §3 holds for every ordinary session.
+- No always-on or periodic sampling (host 1.7.5028, 962 Mods, 98 pawns, 2026-12-09): the light profiler names no Mod (engine labels only) for about 1% of ticks per second (within noise); timing 1,556 Harmony patch methods costs 12% of ticks per second at 3x (12 paired samples, −7 to −21%) and 12% more main-thread time per tick, and switching it on freezes the game 70–200 ms (off 4–50 ms). Sampling 5 s every 10 min would average under 0.2% but stutter every time and reach at most 3,000 of 6,514 patch methods.
+- Stages: Paused, 1x, 3x, each 2 s warm-up then 12 s sampled, without method timing; deep adds one 3x stage per batch of at most 3,000 methods (at most 6 batches): first every Mod's Harmony prefix, postfix and finalizer, then the Mods' own Tick, Update, Draw and OnGUI methods.
+- Method timing switches on before a stage's warm-up, never inside a sample; allocation tracking stays off (it cost 22% of ticks per second).
+- A method's self time counts for the one Mod whose assembly holds it; the game's own methods count as the game; shared or unknown code as unattributed. Batches are scaled to the first batch's length so shares add up.
+- Label to method goes through Waylith's private `instrumentedMethods` table (no public lookup in 1.7.5028); without it every method is unattributed, never wrongly attributed.
+- In the analysis game Monitor skips autosaves and the threat slow-down, closes pausing windows, loads `autostart` itself when the menu stays up 20 s, writes one `perf` record (context.perf, version 1) and quits.
+

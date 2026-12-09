@@ -1726,6 +1726,12 @@ async function start() {
     scr.analyzeEvent(ev);
     if (ev.done && S.screen === "home") homePage.home();
   });
+  // a lag analysis ended (19 §10): its card shows the result
+  on("lag", async (ev) => {
+    S.busy.lag = false;
+    say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    if (S.screen === "needs") scr.needs(true);
+  });
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).
   on("history-step", (step) => void travel(step < 0 ? -1 : 1));
   on("pack", (ev) => packsPage.packEvent(ev));

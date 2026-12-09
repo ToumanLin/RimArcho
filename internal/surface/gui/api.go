@@ -195,6 +195,8 @@ type API struct {
 	branchCancel context.CancelFunc
 	// ScanRunner scans an environment in place of the child process (tests).
 	ScanRunner func(env string) (string, error)
+	// LagChild runs the window's lag analyses in place of app.ChildLag (tests).
+	LagChild func(exe, home, env, save string) error
 	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
 	// app.ChildScanProgress (tests: the flags a scan starts with).
 	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)

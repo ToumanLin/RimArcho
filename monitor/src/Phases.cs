@@ -14,7 +14,14 @@ namespace ArchoMonitor
             HugsLibRecord.Queue();
         }
 
-        internal static void Save(string __0) { Change("save", __0); }
+        // LastSave: the file name of the save loaded last this session ("" none), for the perf record.
+        internal static string LastSave = "";
+
+        internal static void Save(string __0)
+        {
+            try { LastSave = Path.GetFileNameWithoutExtension(__0 ?? "") ?? ""; } catch { }
+            Change("save", __0);
+        }
         internal static void New() { Change("new"); }
         internal static void Play()
         {

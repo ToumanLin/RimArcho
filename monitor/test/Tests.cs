@@ -230,6 +230,7 @@ static class Tests
         Directory.Delete(dir, true);
 
         failed += Rule19Tests.Run();
+        failed += PerfTests.Run();
 
         Console.WriteLine(failed == 0 ? "ok" : failed + " failed");
         return failed == 0 ? 0 : 1;
