@@ -7,7 +7,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// A scan reports every folder it reads, then saving; the window shows it (16 §2.15).
+// A scan reports listing the folders, every folder it reads, then saving; the window shows
+// it (16 §2.15).
 func TestScanProgress(t *testing.T) {
 	e := setup(t, false)
 	var mu sync.Mutex
@@ -20,9 +21,10 @@ func TestScanProgress(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(got) < 3 {
+	if len(got) < 4 || got[0] != (app.ScanProgress{Listing: true}) {
 		t.Fatalf("progress = %+v", got)
 	}
+	got = got[1:]
 	total := got[0].Total
 	if got[0].Done != 0 || total == 0 || total > r.Stats.Live {
 		t.Fatalf("first = %+v, live %d", got[0], r.Stats.Live)
@@ -45,7 +47,8 @@ func TestScanProgress(t *testing.T) {
 }
 
 func TestScanProgressLine(t *testing.T) {
-	for _, p := range []app.ScanProgress{{Done: 0, Total: 1200}, {Done: 37, Total: 1200}, {Saving: true, Done: 1200, Total: 1200}} {
+	for _, p := range []app.ScanProgress{{Listing: true}, {Done: 0, Total: 1200}, {Done: 37, Total: 1200}, {Saving: true, Done: 1200, Total: 1200},
+		{Security: true, Done: 3, Total: 40}} {
 		q, ok := app.ParseScanProgress(app.ScanProgressLine(p) + "\r\n")
 		if !ok || q != p {
 			t.Fatalf("%+v -> %q -> %+v %v", p, app.ScanProgressLine(p), q, ok)

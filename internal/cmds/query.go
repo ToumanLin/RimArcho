@@ -12,6 +12,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/render"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -24,7 +25,8 @@ func init() {
 			{Name: "game-only", Help: "only the game's own Data/ and Mods/, not the shared mod folders"},
 			{Name: "progress", Help: "progress lines on stderr: mod folders read, then saving"},
 			{Name: "background", Help: "a rescan the player did not start: below normal priority, a few threads, only the Mod folders that changed"},
-			{Name: "why", Value: "<trigger>", Help: "why it runs, for the operation log (default: by hand)"}}, Run: scanCmd})
+			{Name: "why", Value: "<trigger>", Help: "why it runs, for the operation log (default: by hand)"},
+			{Name: "no-security", Help: "leave reading new mods for what they can do to archo security --scan --library (the window does it as its own task)"}}, Run: scanCmd})
 	register(&Command{Name: "status", Summary: "overview of the current Game Config", MaxArgs: 0, Run: statusCmd})
 	register(&Command{Name: "list", Summary: "list mods", MaxArgs: 0,
 		Flags: []Flag{{Name: "filter", Value: "<expr>", Help: "terms: source:<label|kind> status:live|tombstone|all residue unloadable copies pkg:<id> ws:<id> tag:<tag> or words"},
@@ -109,8 +111,10 @@ func scanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	// New and updated Mods are scanned for what they can do (05 §5.7), within a budget;
 	// the next scan or check reads the rest.
-	if n, left, err := c.App.SecurityScanLibrary(app.SecurityScanBudget); err == nil && left > 0 {
-		root.KV("security", fmt.Sprintf("%d mods read for what they can do, %d left for the next scan", n, left))
+	if !a.Bool("no-security") {
+		if n, left, err := securityLibrary(c, progress); err == nil && left > 0 {
+			root.KV("security", fmt.Sprintf("%d mods read for what they can do, %d left for the next scan", n, left))
+		}
 	}
 	if m.Err != nil {
 		root.KV("monitor", "error: "+m.Err.Error())
@@ -128,6 +132,17 @@ func scanCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	return d, nil
 }
 
+// securityLibrary reads the installed Mods without a security report for what they can do
+// (05 §5.7), within app.SecurityScanBudget, telling progress how many are read.
+func securityLibrary(c *Ctx, progress func(app.ScanProgress)) (scanned, left int, err error) {
+	defer perftrace.Span("scan: security")()
+	var tell func(done, total int)
+	if progress != nil {
+		tell = func(done, total int) { progress(app.ScanProgress{Security: true, Done: done, Total: total}) }
+	}
+	return c.App.SecurityScanLibraryProgress(app.SecurityScanBudget, tell)
+}
+
 // scanProgress writes a scan's progress to Progress (stderr) with --progress, a few lines
 // a second: the window reads them from its child scan (16 §8.4).
 func scanProgress(on bool) func(app.ScanProgress) {
@@ -141,7 +156,7 @@ func scanProgress(on bool) func(app.ScanProgress) {
 		mu.Lock()
 		defer mu.Unlock()
 		now := time.Now()
-		if !p.Saving && p.Done != 0 && p.Done != p.Total && now.Sub(last) < 250*time.Millisecond {
+		if !p.Saving && !p.Listing && p.Done != 0 && p.Done != p.Total && now.Sub(last) < 250*time.Millisecond {
 			return
 		}
 		last = now

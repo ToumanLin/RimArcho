@@ -2332,5 +2332,26 @@
    "f": " records",
    "t": " record"
   }
+ ],
+ "%d of %d Mods": [
+  {
+   "a": 1,
+   "f": " Mods",
+   "t": " Mod"
+  }
+ ],
+ "%d Mods read": [
+  {
+   "a": 0,
+   "f": " Mods read",
+   "t": " Mod read"
+  }
+ ],
+ "%d of %d Mods read, the rest after the next scan": [
+  {
+   "a": 1,
+   "f": " Mods read",
+   "t": " Mod read"
+  }
  ]
 }

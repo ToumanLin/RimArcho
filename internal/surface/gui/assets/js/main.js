@@ -1699,6 +1699,8 @@ async function start() {
   $(".detail .scroll").addEventListener("scroll", () => { if (S.focus === 3) renderWhere(); }, { passive: true });
   $(".detail").addEventListener("mousedown", () => focusArea(3));
   on("scan", async (ev) => {
+    // the security read after a scan read new Mods (05 §5.7): their levels, nothing to say
+    if (ev.quiet) { await reload(); if (S.screen === "needs") scr.needs(true); return; }
     S.busy.scan = false;
     say(ev.ok ? "ok" : "fail", ev.ok ? ev.text : ev.error);
     await reload();

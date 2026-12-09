@@ -559,5 +559,10 @@
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam ライブラリやよく使うフォルダーに RimWorld が見つかりません。下でそのフォルダーを選んでください",
   "translation of %s": "%s の翻訳",
   "maybe a translation of %s": "%s の翻訳かもしれない",
-  "%s subscribers": "購読者 %s 人"
+  "%s subscribers": "購読者 %s 人",
+  "read new Mods for what they can do": "新しいMODができることを読む",
+  "%d of %d Mods": "%d / %d 件のMOD",
+  "%d of %d Mods read, the rest after the next scan": "%d / %d 件のMODを読み込み、残りは次のスキャン後",
+  "%d Mods read": "%d 件のMODを読み込み",
+  "listing the mod folders of %s…": "%s のMODフォルダを一覧中…"
 }

@@ -404,7 +404,7 @@ func (s *API) GuideScan(names []string) bool {
 		if r != nil {
 			defer r.Close()
 		}
-		var flags []string
+		flags := []string{"--no-security"} // read after the guide's scans (readSecurity)
 		if setupErr == nil && !r.SharedUnread() {
 			flags = append(flags, "--game-only")
 		}
@@ -465,13 +465,17 @@ func (s *API) GuideScan(names []string) bool {
 		s.busy["scan"], s.board, s.needs = false, nil, nil
 		s.mu.Unlock()
 		s.send("guide", map[string]any{"done": true, "ok": ok})
+		if ok {
+			s.readSecurity()
+		}
 	}()
 	return true
 }
 
-// scanMeter turns a child scan's progress into a fraction that never goes back: reading
-// the folders is most of it; a second pass (the rescan after Archo Monitor is installed)
-// fills the rest.
+// scanMeter turns a child scan's progress into a fraction that never goes back, through
+// the scan's phases: listing the Mod folders (0), reading them (to 85 %), saving and
+// comparing with the game (90 %); a second pass (the rescan after Archo Monitor is
+// installed) fills the rest. Each phase says what it does.
 type scanMeter struct {
 	pass  int
 	saved bool
@@ -480,8 +484,13 @@ type scanMeter struct {
 
 // step is how far the scan is and what it does, in words ("" when there is nothing to say).
 func (m *scanMeter) step(p app.ScanProgress, env string) (float64, string) {
+	if p.Security {
+		return m.last, "" // not the window's: it reads them as their own task (readSecurity)
+	}
 	f := m.frac(p)
 	switch {
+	case p.Listing:
+		return f, view.Tf("listing the mod folders of %s…", env)
 	case p.Saving:
 		return f, view.Tf("saving the %d mods read from %s…", p.Total, env)
 	case p.Total > 0 && m.pass > 0:
@@ -504,9 +513,14 @@ func (m *scanMeter) frac(p app.ScanProgress) float64 {
 	} else if p.Total > 0 {
 		read = float64(p.Done) / float64(p.Total)
 	}
-	f := 0.9 * read
-	if m.pass > 0 {
+	f := 0.05 + 0.8*read
+	switch {
+	case m.pass > 0:
 		f = 0.9 + 0.1*read
+	case p.Listing:
+		f = 0
+	case p.Saving:
+		f = 0.9
 	}
 	m.last = max(m.last, f)
 	return m.last

@@ -26,6 +26,7 @@ export function call(method, fn) {
 }
 async function measuredCall(method, fn) {
   const at = performance.now();
+  trace.pending = (trace.pending || 0) + 1; // calls not answered yet: a drive waits for none
   try {
     const value = await fn(), end = performance.now(), json = JSON.stringify(value);
     trace.calls.push({ method, at, ms: end - at, bytes: new TextEncoder().encode(json || "").length, sizeMs: performance.now() - end });
@@ -33,5 +34,7 @@ async function measuredCall(method, fn) {
   } catch (e) {
     trace.calls.push({ method, at, ms: performance.now() - at, error: String(e) });
     throw e;
+  } finally {
+    trace.pending--;
   }
 }

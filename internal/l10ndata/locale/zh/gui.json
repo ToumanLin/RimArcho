@@ -559,5 +559,10 @@
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "在 Steam 库和常见目录里没找到 RimWorld，请在下面选择游戏文件夹",
   "translation of %s": "%s 的翻译",
   "maybe a translation of %s": "可能是 %s 的翻译",
-  "%s subscribers": "%s 人订阅"
+  "%s subscribers": "%s 人订阅",
+  "read new Mods for what they can do": "读取新 Mod 能做什么",
+  "%d of %d Mods": "%d / %d 个 Mod",
+  "%d of %d Mods read, the rest after the next scan": "读了 %d / %d 个 Mod，其余在下次扫描后读",
+  "%d Mods read": "读了 %d 个 Mod",
+  "listing the mod folders of %s…": "正在列出 %s 的 Mod 文件夹…"
 }

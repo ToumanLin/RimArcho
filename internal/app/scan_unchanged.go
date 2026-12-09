@@ -49,9 +49,15 @@ func (a *App) keepUnchanged(e *env.Environment, o ScanOptions, set *scanSourceSe
 	if err != nil {
 		return err
 	}
-	prev, err := a.Store.CurrentFiles(e.GameID)
-	if err != nil {
-		return err
+	// the previous file lists the scan's options already hold (scanCollectOptions): loading
+	// them again took a third of an automatic rescan of 5,319 Mods (345,000 files)
+	prevFiles := collect.PrevFiles
+	if prevFiles == nil {
+		prev, err := a.Store.CurrentFiles(e.GameID)
+		if err != nil {
+			return err
+		}
+		prevFiles = func(l scan.Location) map[string]scan.File { return prev[l.Key()] }
 	}
 	collect.Reuse = func(l scan.Location) (scan.Kept, bool) {
 		key := l.Key()
@@ -60,7 +66,7 @@ func (a *App) keepUnchanged(e *env.Environment, o ScanOptions, set *scanSourceSe
 			return scan.Kept{}, false // a declaration from before GitHub #50 is read again (04 §1.5)
 		}
 		sem := scan.SemanticSet{}
-		for rel, f := range prev[key] {
+		for rel, f := range prevFiles(l) {
 			if f.HasHash {
 				sem[rel] = f.Hash
 			}

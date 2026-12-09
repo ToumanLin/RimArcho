@@ -84,7 +84,7 @@ func rule17w3Calls(n ast.Node, names ...string) bool {
 // child sets the command's Env from ChildEnv.
 func TestRule17W3ChildSpawnsSetChildEnv(t *testing.T) {
 	funcs := rule17w3Funcs(t, false)
-	for _, name := range []string{"ChildCommandContext", "ChildMonitorExe", "ChildScanProgress", "ChildAnalyzeClocked"} {
+	for _, name := range []string{"ChildCommandContext", "ChildMonitorExe", "childProgress", "ChildAnalyzeClocked"} {
 		decls := funcs[name]
 		if len(decls) == 0 {
 			t.Errorf("%s is gone: update this test with the function that starts the child now (17 §2)", name)

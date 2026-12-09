@@ -443,6 +443,10 @@ type secScanOptions struct {
 	rescan  bool // read again even when a report is stored
 	verify  bool // after the reads, read every stored report with its DLLs: a Mod whose report or DLL report is gone or broken is read again
 	prune   bool // at the end, when every Mod is read, remove reports nothing uses
+	// progress, when set, hears how many of the Mods to read are read (done of total, the
+	// failed ones counted): the total grows when the stored reports' pass finds one to read
+	// again. Never called for a scan with nothing to read.
+	progress func(done, total int)
 }
 
 // secScan is one security scan under way on its own goroutines. They share only this and the
@@ -453,8 +457,21 @@ type secScan struct {
 	cancel context.CancelFunc
 	done   chan struct{}
 
-	mu            sync.Mutex
-	scanned, left int
+	mu                  sync.Mutex
+	scanned, left, read int // read: Mods done, failed ones included
+}
+
+// tell passes how far the scan is to o.progress.
+func (s *secScan) tell(o secScanOptions) {
+	if o.progress == nil {
+		return
+	}
+	s.mu.Lock()
+	done, total := s.read, s.read+s.left
+	s.mu.Unlock()
+	if total > 0 {
+		o.progress(done, total)
+	}
 }
 
 // secJob is one Mod to scan.
@@ -545,24 +562,17 @@ func (s *secScan) run(ctx context.Context, jobs []secJob, other []string, o secS
 	s.mu.Lock()
 	s.left = len(todo)
 	s.mu.Unlock()
+	s.tell(o)
 	s.scan(ctx, todo, o)
 	c.stamp()
 
-	var again []secJob
-	for _, j := range check {
-		if ctx.Err() != nil {
-			break
-		}
-		r, ok := modsec.Cached(j.key, c) // with its DLLs: a pruned DLL report is read again
-		if !ok {
-			again = append(again, j)
-		} else if lv, in := index[j.key]; !in || lv != indexOf(r) {
-			c.indexed(j.key, indexOf(r))
-		}
+	again := s.verify(ctx, check, index)
+	if len(again) > 0 {
+		s.mu.Lock()
+		s.left += len(again)
+		s.mu.Unlock()
+		s.tell(o)
 	}
-	s.mu.Lock()
-	s.left += len(again)
-	s.mu.Unlock()
 	s.scan(ctx, again, o)
 	c.stamp()
 
@@ -610,14 +620,50 @@ func (s *secScan) scan(ctx context.Context, jobs []secJob, o secScanOptions) {
 				}
 				s.mu.Lock()
 				s.left--
+				s.read++
 				if err == nil {
 					s.scanned++
 				}
 				s.mu.Unlock()
+				s.tell(o)
 			}
 		}()
 	}
 	wg.Wait()
+}
+
+// secVerifiers read stored reports at once in verify: small files, mostly waiting for the
+// disk (one at a time, 5,570 reports and their DLLs took 2.2–2.9 s, 2026-12-09).
+const secVerifiers = 8
+
+// verify reads the stored reports of check with their DLLs, secVerifiers at a time: a Mod
+// whose report or DLL report is gone is returned to be read again (in check's order), and
+// a report the level index lacks or has another level for is indexed.
+func (s *secScan) verify(ctx context.Context, check []secJob, index map[string]secIndexed) []secJob {
+	gone := make([]bool, len(check))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(secVerifiers, len(check)) {
+		wg.Go(func() {
+			for i := int(next.Add(1)) - 1; i < len(check) && ctx.Err() == nil; i = int(next.Add(1)) - 1 {
+				j := check[i]
+				r, ok := modsec.Cached(j.key, s.c) // with its DLLs: a pruned DLL report is read again
+				if !ok {
+					gone[i] = true
+				} else if lv, in := index[j.key]; !in || lv != indexOf(r) {
+					s.c.indexed(j.key, indexOf(r))
+				}
+			}
+		})
+	}
+	wg.Wait()
+	var again []secJob
+	for i, j := range check {
+		if gone[i] {
+			again = append(again, j)
+		}
+	}
+	return again
 }
 
 // SecurityScanBudget is how long a scan spends reading Mods for the security scan.
@@ -626,6 +672,12 @@ var SecurityScanBudget = 60 * time.Second
 // SecurityScanLibrary scans every installed Mod without a report, within budget (0: no
 // limit): what a scan does after it finds new or updated Mods (05 §5.7 "When it runs").
 func (a *App) SecurityScanLibrary(budget time.Duration) (scanned, left int, err error) {
+	return a.SecurityScanLibraryProgress(budget, nil)
+}
+
+// SecurityScanLibraryProgress is SecurityScanLibrary telling progress how many of the Mods
+// to read are read (not called when there is none).
+func (a *App) SecurityScanLibraryProgress(budget time.Duration, progress func(done, total int)) (scanned, left int, err error) {
 	ix, err := a.Index()
 	if err != nil {
 		return 0, 0, err
@@ -633,7 +685,7 @@ func (a *App) SecurityScanLibrary(budget time.Duration) (scanned, left int, err 
 	if budget <= 0 {
 		budget = noLimit
 	}
-	r := a.startSecurityScan(context.Background(), ix, ix.Mods, secScanOptions{workers: securityWorkers, verify: true, prune: true})
+	r := a.startSecurityScan(context.Background(), ix, ix.Mods, secScanOptions{workers: securityWorkers, verify: true, prune: true, progress: progress})
 	scanned, left = r.wait(context.Background(), budget)
 	return scanned, left, nil
 }

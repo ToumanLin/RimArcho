@@ -559,5 +559,10 @@
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "Steam 라이브러리와 일반 폴더에서 RimWorld를 찾지 못했습니다. 아래에서 게임 폴더를 선택하세요",
   "translation of %s": "%s 번역",
   "maybe a translation of %s": "%s 번역일 수도 있음",
-  "%s subscribers": "구독자 %s명"
+  "%s subscribers": "구독자 %s명",
+  "read new Mods for what they can do": "새 모드가 할 수 있는 일 읽기",
+  "%d of %d Mods": "모드 %d / %d개",
+  "%d of %d Mods read, the rest after the next scan": "모드 %d / %d개 읽음, 나머지는 다음 스캔 후",
+  "%d Mods read": "모드 %d개 읽음",
+  "listing the mod folders of %s…": "%s의 모드 폴더 나열 중…"
 }
