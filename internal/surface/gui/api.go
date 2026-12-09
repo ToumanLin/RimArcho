@@ -150,6 +150,7 @@ type API struct {
 	repliesOnce      sync.Once // checkFeedbackReplies (16 §2.14)
 	autoOnce         sync.Once
 	guideHold        atomic.Bool // the first run has not passed "read the mods" (GuideHold)
+	optInsAsked      atomic.Bool // the "not decided yet" popup was asked this start (OptInsAsk)
 	maintenanceOnce  sync.Once
 	maintenanceYield func() // called when the idle monitor cancels a pass (tests; nil otherwise)
 	autoWG           sync.WaitGroup

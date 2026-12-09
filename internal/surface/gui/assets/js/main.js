@@ -53,6 +53,7 @@ import { wireSeparator, relangSeparators } from "./separator.js";
 import { pickClick } from "./select.js";
 import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
 import { checkCredit } from "./credit.js";
+import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { planActions as headActions } from "./planhead.js";
@@ -1787,6 +1788,7 @@ async function start() {
   await shellRead;
   // No environment yet: the first-run guide (16 §2.15); else the home page (16 §2.3).
   const first = !S.shell || !S.shell.envs;
+  if (first) skipThisStart(); // the guide asks the opt-in switches itself (16 §2.15)
   try {
     if (first) { homePage.forgetEarly(); await guide.start("first"); }
     else await go("home");
@@ -1805,7 +1807,8 @@ async function start() {
     if (first) return;
     await scr.checkDirectories();
     if (S.board && S.board.neverScanned) cmd("rescan");
-    checkCredit();
+    // the switches only the player turns on, not chosen yet (16 §2.15): after the credit question
+    Promise.resolve(checkCredit()).finally(checkOptIns);
   } catch (e) { failed(e); }
 }
 
@@ -1822,7 +1825,7 @@ async function outsideChange() {
     });
     if (read && !redrawn && S.screen === "needs") scr.needs(true);
   } catch { /* keep the page */ }
-  checkCredit();
+  Promise.resolve(checkCredit()).finally(checkOptIns);
   // Steam or another tool may have added or removed mod folders meanwhile (04 §1.6): a
   // background scan then, whose "scan" event reloads the page.
   api.RescanIfChanged().catch(() => {});

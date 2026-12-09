@@ -118,5 +118,8 @@
   "looked in %s": "искал в %s",
   "while you wait": "пока ждёте",
   "RimArcho, Mods, tools and community data, about 50 MB once": "RimArcho, моды, инструменты и данные сообщества; в первый раз около 50 МБ",
-  "a helper Mod added to your lists: it names the Mod behind an error": "вспомогательный мод в ваших списках: называет мод, из-за которого ошибка"
+  "a helper Mod added to your lists: it names the Mod behind an error": "вспомогательный мод в ваших списках: называет мод, из-за которого ошибка",
+  "features you have not decided on": "функции, о которых вы ещё не решили",
+  "ask later": "спросить позже",
+  "choices saved": "выбор сохранён"
 }

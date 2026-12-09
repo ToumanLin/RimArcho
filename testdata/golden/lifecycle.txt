@@ -9,6 +9,7 @@ env:main  RimWorld 1.6.4633 rev1261
   loadout: 1 active, same as v1 (import)
   corpus: W43, 1.6; built in, 40326 logs
   automatic checks: on; nothing waiting (not checked yet)
+  undecided: network.fallback, facts.share, network.research (off until the player turns them on: archo config set <key> on|off)
   problems: 0 error, 0 warning, 2 info in declarations; Defs and Patches not analysed yet (archo problems)
 
 $ archo scan
@@ -201,5 +202,6 @@ env:main  RimWorld 1.6.4633 rev1261
   loadout: 1 active, same as v1 (import)
   corpus: W43, 1.6; built in, 40326 logs
   automatic checks: on; nothing waiting (not checked yet)
+  undecided: network.fallback, facts.share, network.research (off until the player turns them on: archo config set <key> on|off)
   problems: 1 error, 0 warning, 2 info in declarations; Defs and Patches not analysed yet (archo problems)
 
