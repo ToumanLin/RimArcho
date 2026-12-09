@@ -282,10 +282,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// The window's problem sets, compared below with the reader's inputs. Only the map is
 	// copied here: working out the window's own key may load an invalidated index, which
 	// must not happen under the page mutex.
-	cache := make(map[string]*needsSnapshot, len(s.needsCache))
-	for k, c := range s.needsCache {
-		cache[k] = c
-	}
+	cache := s.needsCacheCopyLocked()
 	s.mu.Unlock()
 	if err == nil {
 		err = s.refreshPageIndex(r)
@@ -305,11 +302,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// takes them instead of reading the whole list's problems again after an edit or a sort
 	// (18 §2 "Sort and list edits"). Only the database change counter may differ: it is
 	// each connection's own, and any commit moves it.
-	if scope, now, _, _ := reader.needsKeyLocked(); now != "" {
-		if c := cache[scope]; c != nil && sameNeedsInputs(c.key, now) {
-			reader.pinnedNeeds = c
-		}
-	}
+	reader.pinNeeds(cache)
 	result.Board = reader.boardLocked()
 	s.workspaceReader.board, s.workspaceReader.boardAt = reader.board, reader.boardAt
 	if result.Board.Error != "" {

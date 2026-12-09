@@ -288,3 +288,75 @@ func TestT1KeyLatencyReal(t *testing.T) {
 		t.Logf("search %-28q %4d of %d in %v", q, len(c.view), len(c.items), time.Since(t0))
 	}
 }
+
+// 16 §10 for the list's edit keys (space, J, K, u, ctrl+r) on the T1 environment, and on
+// RIMARCHO_EDIT_ENABLED enabled Mods of RIMARCHO_EDIT_MODS (18 §2 "Common operations").
+// Each key is its Update plus the View after it and the commands it returns that read the
+// list (the detail read is debounced and not counted).
+func TestEditKeyLatency(t *testing.T) {
+	if os.Getenv("RIMARCHO_SCALE_TESTS") == "" {
+		t.Skip("set RIMARCHO_SCALE_TESTS=1: builds and scans a synthetic home (about a minute)")
+	}
+	n, enabled := 1354, 485
+	fmt.Sscan(os.Getenv("RIMARCHO_EDIT_MODS"), &n)
+	fmt.Sscan(os.Getenv("RIMARCHO_EDIT_ENABLED"), &enabled)
+	e := testkit.New(t)
+	active := []string{"ludeon.rimworld"}
+	for i := 1; i < n; i++ {
+		pkg := fmt.Sprintf("tester.m%04d", i)
+		e.WriteMod(filepath.Join(e.Game, "Mods", fmt.Sprintf("M%04d", i)), testkit.Sample(pkg, fmt.Sprintf("Mod %04d Harmony Patch Collection", i)))
+		if i < enabled {
+			active = append(active, pkg)
+		}
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", active...)
+	e.AddEnv(false)
+	e.MustRun("scan")
+	m := direct(t, e, 160, 46)
+	m.opts.Analyze = func(string, func(string)) error { return nil }
+	TuneProcess(e.App)
+	m.focus = cActive
+	for i := 0; i < 40; i++ {
+		m.update(tea.KeyMsg{Type: tea.KeyDown})
+	}
+	lat := map[string][]time.Duration{}
+	key := func(name string, msg tea.KeyMsg) {
+		t0 := time.Now()
+		_, cmd := m.update(msg)
+		_ = m.View()
+		for cmd != nil {
+			msg := cmd()
+			cmd = nil
+			if _, ok := msg.(detailTick); ok {
+				break
+			}
+			if b, ok := msg.(tea.BatchMsg); ok {
+				for _, c := range b {
+					if c != nil {
+						if r := c(); r != nil {
+							if _, ok := r.(detailTick); !ok {
+								m.update(r)
+							}
+						}
+					}
+				}
+				break
+			}
+			_, cmd = m.update(msg)
+		}
+		_ = m.View()
+		lat[name] = append(lat[name], time.Since(t0))
+	}
+	runes := func(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
+	for round := 0; round < 5; round++ {
+		key("J", runes("J"))
+		key("K", runes("K"))
+		key("space", tea.KeyMsg{Type: tea.KeySpace, Runes: []rune(" ")})
+		key("u", runes("u"))
+		key("ctrl+r", tea.KeyMsg{Type: tea.KeyCtrlR})
+		key("u", runes("u"))
+	}
+	if worst := report(t, lat); worst > 50*time.Millisecond {
+		t.Logf("slowest edit key %v > 50 ms (16 §10)", worst)
+	}
+}

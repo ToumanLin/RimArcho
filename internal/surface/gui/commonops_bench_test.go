@@ -148,6 +148,28 @@ func BenchmarkCommonOps(b *testing.B) {
 			read()
 		}
 	})
+	// the reads the window makes after each edit (the details pane, the bar's counts, the
+	// rules card, the running game), each after a fresh edit
+	for _, r := range []struct {
+		name string
+		call func() error
+	}{
+		{"detail", func() error { _, err := api.Detail(id, false, false, false); return err }},
+		{"barfilter", func() error { _, err := api.BarFilter("", nil, false); return err }},
+		{"rules", func() error { _, err := api.Rules(); return err }},
+		{"live", func() error { _, err := api.Live(); return err }},
+	} {
+		b.Run("read-"+r.name, func(b *testing.B) {
+			for b.Loop() {
+				b.StopTimer()
+				toggle()
+				b.StartTimer()
+				if err := r.call(); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
 	b.Run("undo", func(b *testing.B) {
 		for b.Loop() {
 			b.StopTimer()

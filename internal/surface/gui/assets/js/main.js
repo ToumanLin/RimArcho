@@ -948,9 +948,23 @@ async function run(what, anyway = false) {
     if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
+  // rows' marks say so at once, not only after the list is read again (seconds on a large
+  // home, when the button stayed lit after its spinner; 18 §2 "Common operations")
+  if (what === "save" && !o.refused) savedNow();
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);
+}
+
+// savedNow marks the open list saved: no unsaved count on the save button, no unsaved mark
+// on a row. The next read of the list says the same.
+function savedNow() {
+  if (!S.board) return;
+  S.board.unsaved = 0;
+  for (const c of S.cols || []) if (c?.items) c.items = c.items.map((it) => (it.unsaved ? { ...it, unsaved: false } : it));
+  renderWhere();
+  render();
 }
 
 // sortWorking shows a sort still on its way after the response target (16 §6, §10): the
