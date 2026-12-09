@@ -54,7 +54,20 @@ func ChildScanExe(exe, home, envName string, flags ...string) (string, error) {
 // ChildScanProgress is ChildScanExe that hands the scan's progress lines to progress as
 // they come (nil ignores them). They are left out of the returned output.
 func ChildScanProgress(exe, home, envName string, progress func(ScanProgress), flags ...string) (string, error) {
-	args := append([]string{"scan"}, flags...)
+	return childProgress(exe, home, envName, append([]string{"scan"}, flags...), progress)
+}
+
+// ChildSecurityRead runs `<exe> security --scan --library --progress --background` (05 §5.7):
+// the installed Mods without a security report read for what they can do, below normal
+// priority, after a window's scan. progress hears Mods read of those to read
+// (ScanProgress.Security).
+func ChildSecurityRead(exe, home, envName string, progress func(ScanProgress)) (string, error) {
+	return childProgress(exe, home, envName, []string{"security", "--scan", "--library", "--background"}, progress)
+}
+
+// childProgress runs a command that writes scan progress lines (--progress, added when
+// progress is set) and hands them to progress as they come.
+func childProgress(exe, home, envName string, args []string, progress func(ScanProgress)) (string, error) {
 	if progress != nil {
 		args = append(args, "--progress")
 	}
@@ -77,7 +90,9 @@ func ChildScanProgress(exe, home, envName string, progress func(ScanProgress), f
 		br := bufio.NewReader(pr)
 		for {
 			line, err := br.ReadString('\n')
-			if p, ok := ParseScanProgress(line); ok {
+			if strings.HasPrefix(line, "F4 ") {
+				os.Stderr.WriteString(line) // the child's RIMARCHO_PERF spans join the window's log
+			} else if p, ok := ParseScanProgress(line); ok {
 				if progress != nil {
 					progress(p)
 				}
@@ -98,13 +113,18 @@ func ChildScanProgress(exe, home, envName string, progress func(ScanProgress), f
 
 // ScanProgressLine is how `archo scan` reports its progress on stderr.
 func ScanProgressLine(p ScanProgress) string {
-	if p.Saving {
+	switch {
+	case p.Listing:
+		return "progress: scan listing"
+	case p.Saving:
 		return fmt.Sprintf("progress: scan saving %d", p.Total)
+	case p.Security:
+		return fmt.Sprintf("progress: scan security %d/%d", p.Done, p.Total)
 	}
 	return fmt.Sprintf("progress: scan mods %d/%d", p.Done, p.Total)
 }
 
-var scanProgressRe = regexp.MustCompile(`^progress: scan (?:mods (\d+)/(\d+)|saving (\d+))$`)
+var scanProgressRe = regexp.MustCompile(`^progress: scan (?:(mods|security) (\d+)/(\d+)|saving (\d+)|(listing))$`)
 
 // ParseScanProgress reads a ScanProgressLine back.
 func ParseScanProgress(line string) (ScanProgress, bool) {
@@ -112,13 +132,16 @@ func ParseScanProgress(line string) (ScanProgress, bool) {
 	if m == nil {
 		return ScanProgress{}, false
 	}
-	if m[3] != "" {
-		n, _ := strconv.Atoi(m[3])
+	switch {
+	case m[5] != "":
+		return ScanProgress{Listing: true}, true
+	case m[4] != "":
+		n, _ := strconv.Atoi(m[4])
 		return ScanProgress{Saving: true, Done: n, Total: n}, true
 	}
-	d, _ := strconv.Atoi(m[1])
-	t, _ := strconv.Atoi(m[2])
-	return ScanProgress{Done: d, Total: t}, true
+	d, _ := strconv.Atoi(m[2])
+	t, _ := strconv.Atoi(m[3])
+	return ScanProgress{Security: m[1] == "security", Done: d, Total: t}, true
 }
 
 // stripScanProgress drops a scan's progress lines from a command's output.

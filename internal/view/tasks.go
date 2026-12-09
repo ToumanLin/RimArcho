@@ -19,6 +19,7 @@ const (
 	TaskAutomatic        = "automatic-check"
 	TaskCreditReplace    = "steam-credit-replace"
 	TaskScan             = "scan"
+	TaskSecurityRead     = "security-read" // new Mods read for what they can do after a scan (05 §5.7)
 	TaskAccount          = "account-operation"
 	TaskSiteDownload     = "site-download"
 	TaskAnalyze          = "analyze"
@@ -179,6 +180,8 @@ func TaskTitle(kind string) string {
 		return T("update subscription")
 	case TaskScan:
 		return T("rescan")
+	case TaskSecurityRead:
+		return T("read new Mods for what they can do")
 	case TaskAnalyze:
 		return T("check whether it runs")
 	case TaskSaves:
@@ -607,7 +610,7 @@ func taskTarget(t *app.Task) string {
 		return PageSettings
 	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck:
 		return PageSettings
-	case TaskScan:
+	case TaskScan, TaskSecurityRead:
 		return PageChanges
 	case TaskAnalyze:
 		return PageNeeds

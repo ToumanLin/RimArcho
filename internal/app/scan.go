@@ -12,6 +12,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -99,8 +100,12 @@ type scanRun struct {
 
 // ScanProgress is how far a scan is.
 type ScanProgress struct {
-	Saving      bool // every folder is read; reconciling and writing the index
-	Done, Total int  // mod folders read of all of them
+	Listing bool // listing the Mod folders and what the last scan kept, before any is read
+	Saving  bool // every folder is read; reconciling, writing the index, comparing with the game
+	// Security: reading the Mods without a security report for what they can do (05 §5.7),
+	// Done of Total, after the scan itself.
+	Security    bool
+	Done, Total int // mod folders read of all of them (Security: Mods read)
 }
 
 // reads reports whether a scan with o reads source s of installation gameID.
@@ -185,6 +190,10 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	full := o.Full
 	started := a.Now()
+	if o.Progress != nil {
+		o.Progress(ScanProgress{Listing: true})
+	}
+	endPrep := perftrace.Span("scan: prepare")
 	// Steam moved the game or its Workshop folder (a reinstall into another library):
 	// follow it before reading, so nothing turns into a tombstone (03 §3.2 item 4).
 	followed, err := a.FollowSteam()
@@ -216,20 +225,9 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if err != nil {
 		return nil, err
 	}
-
-	// What the folders look like as this scan starts (04 §1.6): recorded once it succeeds.
-	prints := map[string]string{}
-	entries := map[string]map[string]string{}
-	signers := 8 // folder listings, mostly waiting for the disk
-	if a.Background > 0 {
-		signers = a.Background
-	}
-	for _, s := range set.listed {
-		if s.Status != source.StatusRetired && s.Status != source.StatusRebindPending {
-			prints[s.ID] = folderPrint(s)
-			entries[s.ID] = folderEntries(s, signers)
-		}
-	}
+	endPrep()
+	prints, entries := a.folderRecords(set)
+	endKnown := perftrace.Span("scan: known and previous files")
 	known, err := a.Store.Known(e.GameID)
 	if err != nil {
 		return nil, err
@@ -248,7 +246,10 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if err := a.keepUnchanged(e, o, set, entries, &collect, run); err != nil {
 		return nil, err
 	}
+	endKnown()
+	endCollect := perftrace.Span("scan: read folders")
 	obs, sstats := scan.Collect(set.active, collect)
+	endCollect()
 	run.kept = int(run.keptN.Load())
 	run.read = len(obs) - run.kept
 	if o.Progress != nil {
@@ -259,6 +260,7 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	a.confirmResidue(obs)
 	collect = scan.Options{} // release the caches before reconciliation
+	endRec := perftrace.Span("scan: reconcile")
 	lineages, err := a.Store.LineageIDs(e.GameID)
 	if err != nil {
 		return nil, err
@@ -276,6 +278,8 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 			return s
 		},
 	})
+	endRec()
+	endApply := perftrace.Span("scan: write")
 	now := a.Now()
 	var scanned []string
 	for _, s := range set.active {
@@ -291,31 +295,12 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	if err := a.indexGameTypes(e); err != nil {
 		return nil, err
 	}
-
+	endApply()
 	st := newScanStats(set, sstats, res, obs)
-	mods, err := a.Store.Mods(e.GameID)
-	if err != nil {
+	if err := a.finishScan(e.GameID, scanID, started, &st, prints, entries); err != nil {
 		return nil, err
 	}
-	for _, m := range mods {
-		if m.Status == identity.Live {
-			st.Live++
-		} else {
-			st.Tombstones++
-		}
-	}
-	st.DurationMS = a.Now().Sub(started).Milliseconds()
-	if err := a.Store.FinishScan(scanID, a.Now(), st); err != nil {
-		return nil, err
-	}
-	a.recordFolderPrints(prints)
-	a.recordFolderEntries(entries)
-	if st.Snapshots > 0 {
-		a.Store.TruncateWAL() // new snapshots wrote their file lists through the WAL (04 §4)
-	}
-	if err := a.tagOfficial(e.GameID); err != nil {
-		return nil, err
-	}
+	defer perftrace.Span("scan: loadout and links")()
 	rep := &ScanReport{Env: e, ScanID: scanID, Full: full, GameOnly: o.GameOnly, Stats: st, Followed: followed}
 	// 07 §4.3: every scan compares ModsConfig.xml with what RimArcho last wrote.
 	if !o.deferLoadout {
@@ -327,6 +312,51 @@ func (a *App) scanEnvironmentRun(e *env.Environment, o ScanOptions, run *scanRun
 	}
 	rep.GameLinks, err = a.InspectGameLinks()
 	return rep, err
+}
+
+// folderRecords is what the folders look like as a scan starts (04 §1.6), recorded once it
+// succeeds: each source's print and its folders' signatures.
+func (a *App) folderRecords(set *scanSourceSet) (prints map[string]string, entries map[string]map[string]string) {
+	defer perftrace.Span("scan: folder signatures")()
+	prints, entries = map[string]string{}, map[string]map[string]string{}
+	signers := 8 // folder listings, mostly waiting for the disk
+	if a.Background > 0 {
+		signers = a.Background
+	}
+	for _, s := range set.listed {
+		if s.Status != source.StatusRetired && s.Status != source.StatusRebindPending {
+			prints[s.ID] = folderPrint(s)
+			entries[s.ID] = folderEntries(s, signers)
+		}
+	}
+	return prints, entries
+}
+
+// finishScan counts the live Mods and tombstones into st, ends scan scanID with it and
+// records the folders as the scan found them.
+func (a *App) finishScan(gameID string, scanID int64, started time.Time, st *ScanStats, prints map[string]string, entries map[string]map[string]string) error {
+	defer perftrace.Span("scan: finish")()
+	mods, err := a.Store.Mods(gameID)
+	if err != nil {
+		return err
+	}
+	for _, m := range mods {
+		if m.Status == identity.Live {
+			st.Live++
+		} else {
+			st.Tombstones++
+		}
+	}
+	st.DurationMS = a.Now().Sub(started).Milliseconds()
+	if err := a.Store.FinishScan(scanID, a.Now(), *st); err != nil {
+		return err
+	}
+	a.recordFolderPrints(prints)
+	a.recordFolderEntries(entries)
+	if st.Snapshots > 0 {
+		a.Store.TruncateWAL() // new snapshots wrote their file lists through the WAL (04 §4)
+	}
+	return a.tagOfficial(gameID)
 }
 
 // scanSourceSet is how a scan treats the installation's sources.

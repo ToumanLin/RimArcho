@@ -559,5 +559,10 @@
   "no RimWorld found in the Steam libraries or the usual folders; choose its folder below": "RimWorld не найден в библиотеках Steam и обычных папках; выберите его папку ниже",
   "translation of %s": "перевод %s",
   "maybe a translation of %s": "возможно, перевод %s",
-  "%s subscribers": "подписчиков: %s"
+  "%s subscribers": "подписчиков: %s",
+  "read new Mods for what they can do": "прочитать, что могут новые моды",
+  "%d of %d Mods": "модов: %d из %d",
+  "%d of %d Mods read, the rest after the next scan": "прочитано модов: %d из %d, остальные после следующего сканирования",
+  "%d Mods read": "прочитано модов: %d",
+  "listing the mod folders of %s…": "список папок модов %s…"
 }

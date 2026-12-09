@@ -253,15 +253,17 @@ func TestOpenListKeepsCurrent(t *testing.T) {
 	}
 }
 
-// A scan's bar never goes back: the rescan after Archo Monitor is installed fills the rest.
+// A scan's bar never goes back and moves through the scan's phases: listing the folders at
+// 0, reading them up to 85 %, saving at 90 %; the rescan after Archo Monitor is installed
+// fills the rest. The security read after a scan is not the scan's (readSecurity).
 func TestScanMeter(t *testing.T) {
 	var m scanMeter
 	var got []float64
-	for _, p := range []app.ScanProgress{{Total: 10}, {Done: 5, Total: 10}, {Done: 10, Total: 10}, {Saving: true, Done: 10, Total: 10},
-		{Total: 13}, {Done: 13, Total: 13}, {Saving: true, Done: 13, Total: 13}} {
+	for _, p := range []app.ScanProgress{{Listing: true}, {Total: 10}, {Done: 5, Total: 10}, {Done: 10, Total: 10}, {Saving: true, Done: 10, Total: 10},
+		{Security: true, Total: 40}, {Listing: true}, {Total: 13}, {Done: 13, Total: 13}, {Saving: true, Done: 13, Total: 13}} {
 		got = append(got, m.frac(p))
 	}
-	want := []float64{0, 0.45, 0.9, 0.9, 0.9, 1, 1}
+	want := []float64{0, 0.05, 0.45, 0.85, 0.9, 0.9, 0.9, 0.9, 1, 1}
 	for i := range want {
 		if d := got[i] - want[i]; d > 1e-9 || d < -1e-9 {
 			t.Fatalf("fractions %v, want %v", got, want)

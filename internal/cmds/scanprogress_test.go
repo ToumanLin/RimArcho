@@ -25,9 +25,20 @@ func TestScanWritesProgress(t *testing.T) {
 	if strings.Contains(out, "progress:") {
 		t.Fatalf("progress in the output:\n%s", out)
 	}
-	if len(lines) < 2 {
+	if len(lines) < 3 {
 		t.Fatalf("progress = %q", lines)
 	}
+	if p, ok := app.ParseScanProgress(lines[0]); !ok || !p.Listing {
+		t.Fatalf("listing = %q", lines[0])
+	}
+	// after the scan, the security read of the Mods without a report (05 §5.7)
+	for len(lines) > 0 {
+		if p, _ := app.ParseScanProgress(lines[len(lines)-1]); !p.Security {
+			break
+		}
+		lines = lines[:len(lines)-1]
+	}
+	lines = lines[1:]
 	first, ok := app.ParseScanProgress(lines[0])
 	if !ok || first.Saving || first.Done != 0 || first.Total == 0 {
 		t.Fatalf("first = %q", lines[0])
@@ -38,5 +49,45 @@ func TestScanWritesProgress(t *testing.T) {
 	}
 	if done, _ := app.ParseScanProgress(lines[len(lines)-2]); done.Done != first.Total {
 		t.Fatalf("the last folder is not reported: %q", lines)
+	}
+}
+
+// 05 §5.7: `archo scan` reads the Mods without a security report after the scan and says
+// how many of how many on its progress; `--no-security` leaves them to
+// `archo security --scan --library`, which reads them with the same progress (the window's
+// background task after its scans).
+func TestScanLeavesSecurityToTheLibraryRead(t *testing.T) {
+	e := testkit.New(t)
+	e.AddEnv(true)
+	var lines []string
+	old := cmds.Progress
+	cmds.Progress = func(l string) { lines = append(lines, l) }
+	defer func() { cmds.Progress = old }()
+	security := func() (reads []app.ScanProgress) {
+		for _, l := range lines {
+			if p, ok := app.ParseScanProgress(l); ok && p.Security {
+				reads = append(reads, p)
+			}
+		}
+		lines = nil
+		return reads
+	}
+	e.MustRun("scan", "--progress", "--no-security")
+	if r := security(); len(r) != 0 {
+		t.Fatalf("scan --no-security read: %+v", r)
+	}
+	if out := e.MustRun("security", "--scan", "--library", "--progress"); strings.Contains(out, "progress:") || !strings.Contains(out, "mods read for what they can do") {
+		t.Fatalf("security --scan --library:\n%s", out)
+	}
+	r := security()
+	if len(r) < 2 || r[0].Done != 0 || r[len(r)-1].Done != r[0].Total {
+		t.Fatalf("security progress %+v", r)
+	}
+	e.MustRun("security", "--scan", "--library", "--progress")
+	if r := security(); len(r) != 0 {
+		t.Fatalf("a second read read again: %+v", r)
+	}
+	if _, code := e.Run("security", "--library"); code == 0 {
+		t.Error("--library without --scan")
 	}
 }

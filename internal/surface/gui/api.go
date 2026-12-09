@@ -197,6 +197,10 @@ type API struct {
 	// ScanChild runs the window's scans (Scan, RescanIfChanged) in place of
 	// app.ChildScanProgress (tests: the flags a scan starts with).
 	ScanChild func(exe, home, env string, progress func(app.ScanProgress), flags ...string) (string, error)
+	// SecurityChild reads new Mods for what they can do after a scan (readSecurity) in place
+	// of app.ChildSecurityRead (tests). With ScanChild set and this nil, nothing is read.
+	SecurityChild func(exe, home, env string, progress func(app.ScanProgress)) (string, error)
+	securityAgain bool // a scan ended while readSecurity ran: once more after it
 
 	subRevision atomic.Uint64 // completed tasks may change files without a DB write
 	command     commandWorker
@@ -2222,7 +2226,8 @@ func (s *API) startScanLocked(auto string) bool {
 	}
 	s.busy["scan"] = true
 	home, env := s.a.Home, s.a.EnvName
-	task := s.beginSelf(view.TaskScan, env, nil)
+	name := s.envNameLocked()
+	task := s.beginSelf(view.TaskScan, name, nil)
 	go func() {
 		s.filesMu.Lock()
 		var out string
@@ -2232,7 +2237,9 @@ func (s *API) startScanLocked(auto string) bool {
 			exe, _ = os.Executable()
 		}
 		var meter scanMeter
-		var flags []string
+		// the security read of new Mods is its own background task after this one (05 §5.7):
+		// the library is up to date without waiting for it, and file jobs need not either
+		flags := []string{"--no-security"}
 		if auto != "" {
 			flags = append(flags, "--background", "--why", auto) // the player did not start it (16 §10)
 		}
@@ -2241,7 +2248,7 @@ func (s *API) startScanLocked(auto string) bool {
 			child = app.ChildScanProgress
 		}
 		out, err = child(exe, home, env, func(p app.ScanProgress) {
-			if frac, text := meter.step(p, env); text != "" {
+			if frac, text := meter.step(p, name); text != "" {
 				s.tasks.Update(task, func(t *app.Task) { t.Phase, t.Frac = text, frac })
 			}
 		}, flags...)
@@ -2252,7 +2259,7 @@ func (s *API) startScanLocked(auto string) bool {
 		ev := map[string]any{"ok": err == nil}
 		if err != nil {
 			reason := view.Humanize(nil, firstLine(out)+" "+err.Error())
-			ev["error"] = failedText(view.TaskScan, env, reason)
+			ev["error"] = failedText(view.TaskScan, name, reason)
 			s.endSelf(task, errors.New(reason), "")
 		} else {
 			ev["text"] = view.T("scan complete")
@@ -2261,6 +2268,7 @@ func (s *API) startScanLocked(auto string) bool {
 			}
 			s.endSelf(task, nil, ev["text"].(string))
 			go s.prefetchNotes()
+			s.readSecurity()
 		}
 		s.free.soon()
 		s.send("scan", ev)

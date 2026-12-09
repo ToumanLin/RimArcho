@@ -20,7 +20,10 @@ func init() {
 		Flags: []Flag{{Name: "scan", Help: "read the mod (or the current list's mods) now: those not read yet, or all of them again with --rescan"},
 			{Name: "rescan", Help: "with --scan: read again even when a report is stored"},
 			{Name: "all", Help: "without a ref: every mod of the list, not only those with findings"},
-			{Name: "update-list", Help: "download the signed known-bad list now (otherwise it comes with the daily update check)"}},
+			{Name: "update-list", Help: "download the signed known-bad list now (otherwise it comes with the daily update check)"},
+			{Name: "library", Help: "with --scan: every installed mod without a report instead of the list's, for at most 60 s, as archo scan does after reading"},
+			{Name: "progress", Help: "with --library: progress lines on stderr (mods read of those to read)"},
+			{Name: "background", Help: "with --library: below normal priority, a few threads (the window's read after a scan)"}},
 		Run: securityCmd})
 }
 
@@ -28,6 +31,29 @@ func init() {
 const SecurityNote = "RimArcho reads what a mod's code can do before the game runs it; it is not an antivirus, and \"can\" is not \"did\""
 
 func securityCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	if a.Bool("library") {
+		if !a.Bool("scan") || len(a.Pos) > 0 {
+			return nil, errors.New("--library reads every installed mod: use it with --scan and no mod")
+		}
+		if a.Bool("background") {
+			c.App.SetBackground()
+		}
+		n, left, err := securityLibrary(c, scanProgress(a.Bool("progress")))
+		if err != nil {
+			return nil, err
+		}
+		d, root := render.New("security: installed mods without a report")
+		switch {
+		case left > 0:
+			root.KV("security", fmt.Sprintf("%d mods read for what they can do, %d left for the next scan", n, left))
+		case n > 0:
+			root.KV("security", fmt.Sprintf("%d mods read for what they can do", n))
+		default:
+			root.KV("security", "every installed mod has a report")
+		}
+		root.Add(SecurityNote)
+		return d, nil
+	}
 	st := c.Loadout()
 	if st == nil {
 		return nil, c.stErr
