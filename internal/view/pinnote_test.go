@@ -259,3 +259,35 @@ func TestCopyNoteWithTheOldWordsStays(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+// The backup preview's lines read in the interface language: "would copy … to …" and the
+// file count were English behind "dry run, nothing changed" (VM round 119-rest, zh). So is
+// the status line after locating a folder ("directory located: …").
+func TestPinPreviewAndLocatedInEveryLanguage(t *testing.T) {
+	t.Cleanup(func() { view.SetLang("en") })
+	e := pinEnv(t)
+	ref := copyRef(t, e, source.Local, "Mine")
+	for _, lang := range []string{"en", "zh", "ja", "ko", "ru"} {
+		view.SetLang(lang)
+		p, err := view.LibPreview(e.App, view.LibPin, []string{ref})
+		if err != nil || len(p.Lines) < 2 {
+			t.Fatalf("%s: %+v %v", lang, p, err)
+		}
+		all := strings.Join(p.Lines, "\n")
+		located := view.Lines([]string{`directory located: D:\Games\RimWorld`})[0]
+		if lang == "en" {
+			if !strings.Contains(all, "would copy") || !strings.Contains(all, "files: ") || located != `directory located: D:\Games\RimWorld` {
+				t.Fatalf("en:\n%s\n%s", all, located)
+			}
+			continue
+		}
+		for _, word := range []string{"would copy", " to ", "files", "dry run"} {
+			if strings.Contains(all, word) {
+				t.Errorf("%s keeps %q:\n%s", lang, word, all)
+			}
+		}
+		if !strings.Contains(all, "MB") || strings.Contains(located, "located") || !strings.HasSuffix(located, `D:\Games\RimWorld`) {
+			t.Errorf("%s:\n%s\n%s", lang, all, located)
+		}
+	}
+}

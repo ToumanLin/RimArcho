@@ -204,7 +204,7 @@ export function addForm(ctx = {}) {
     const head = el("div", "subscribe-head");
     head.append(el("span", "pill", T(KIND[kind])), el("span", "word-facts", text));
     const choices = el("div", "subscribe-choices");
-    const preview = el("pre", "subscribe-preview word-facts");
+    const preview = el("pre", "subscribe-preview");
     const foot = el("div", "subscribe-foot");
     let ready = "", args = () => null, own = false;
     const sub = button(kind === "local" ? T("install it") : T("subscribe"), held(async () => {

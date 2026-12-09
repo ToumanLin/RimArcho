@@ -5,7 +5,7 @@ import { loadModules } from "./dom.mjs";
 // The editor's launch (16 §2.5). VM 2026-11-22: with the game running, L on another list made
 // that list current and asked about RAM the running game was using; Launch's ▶ is disabled
 // then, so the editor refuses first and changes nothing.
-async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, reset = null, busy = "" } = {}) {
+async function setup({ live = {}, open = { id: 2, current: false }, severity = "", unsaved = 0, reset = null, busy = "", fresh } = {}) {
   const calls = [];
   const S = { live, shell: { plan: open }, board: { unsaved, reset } };
   let proceed;
@@ -19,6 +19,7 @@ async function setup({ live = {}, open = { id: 2, current: false }, severity = "
     memoryConfirm: () => calls.push(["confirm"]),
     run: async (id) => { calls.push(["run", id]); },
     busy: () => busy,
+    ...(fresh === undefined ? {} : { live: async () => { calls.push(["live"]); return fresh; } }),
   });
   return {
     launch, calls, S,
@@ -90,4 +91,20 @@ test("confirming unsaved changes rechecks whether the game is running", async ()
   h.S.live.running = true;
   await h.confirm();
   assert.deepEqual(h.calls, [["unsaved confirm", 1], ["say", "fail", "the game is running: close it first"]]);
+});
+
+// The poll is up to two seconds old: with no game in it, the launch reads the running game
+// once more, and a game started meanwhile is refused before anything changes (VM round
+// 119-rest: L did not always say why it did nothing).
+test("a game started since the last poll is refused all the same", async () => {
+  const root = String.raw`C:\Games\RimWorld-1.6`, blocked = `installation "${root}" running, Game Config unknown (pid 4080)`;
+  const h = await setup({ fresh: { blocked, paths: [{ text: root, path: root }] }, unsaved: 2, severity: "severe" });
+  await h.launch();
+  assert.deepEqual(h.calls, [["live"], ["say", "fail", blocked, [{ text: root, path: root }]]]);
+  const none = await setup({ fresh: {} });
+  await none.launch();
+  assert.deepEqual(none.calls, [["live"], ["use", 2], ["memory"], ["say", "busy", "starting…"], ["run", "launch"]]);
+  const polled = await setup({ live: { running: true }, fresh: {} });
+  await polled.launch();
+  assert.deepEqual(polled.calls, [["say", "fail", "the game is running: close it first"]], "a poll that saw it needs no second read");
 });

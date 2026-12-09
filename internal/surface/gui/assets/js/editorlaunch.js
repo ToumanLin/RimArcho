@@ -6,8 +6,13 @@
 // estimate's severe warning asks once (09 §2), run asks about missing required Mods and gives
 // a refusal (outside changes not loaded) in the status line.
 //
+// The window's poll of the running game is up to two seconds old, so with none in it the
+// launch asks once more (live): a game started meanwhile is refused all the same, before the
+// open list becomes current (VM round 119-rest: L did not always say why it did nothing).
+//
 // d: { S, T, say, unsavedConfirm(count, go), usePlan(id), homeMemory(), memoryConfirm(m, go),
-// run(id), busy() } — busy is the window's own reason to refuse, or "".
+// run(id), busy(), live() } — busy is the window's own reason to refuse, or ""; live reads
+// the running game now (api.Live).
 export function editorLauncher(d) {
   let launching = false;
   async function start(approved) {
@@ -22,9 +27,13 @@ export function editorLauncher(d) {
   return async function launch(confirmed = false) {
     const busy = d.busy();
     if (busy) return d.say("busy", busy);
-    const live = d.S.live;
-    if (live && (live.running || live.blocked)) return d.say("fail", live.blocked || d.T("the game is running: close it first"), false, live.blocked ? live.paths || [] : []);
     if (launching) return;
+    const runs = (l) => !!(l && (l.running || l.blocked));
+    let live = d.S.live;
+    if (!runs(live) && d.live) {
+      try { live = (await d.live()) || live; } catch { /* the poll's state stands */ }
+    }
+    if (runs(live)) return d.say("fail", live.blocked || d.T("the game is running: close it first"), false, live.blocked ? live.paths || [] : []);
     const unsaved = d.S.board?.unsaved;
     // a list not chosen yet (S.board.reset) is asked about by run itself: one question
     if (!confirmed && unsaved > 0 && !d.S.board.reset) {

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/view"
+	"github.com/charmbracelet/x/ansi"
 )
 
 func TestStartupDirectoryPromptCanSkipAndRelocate(t *testing.T) {
@@ -85,5 +86,51 @@ func TestLocateSharedGameFolderNamesItsGameConfigs(t *testing.T) {
 	out := e.MustRun("folder", "set", "game:"+main.ID, moved)
 	if !strings.Contains(out, "main") || !strings.Contains(out, "sib") {
 		t.Fatalf("folder set does not name both Game Configs:\n%s", out)
+	}
+}
+
+// The startup prompt wraps to the terminal's width: cut at the edge it lost the Game Configs
+// it names and the input itself (VM round 119-rest). Every row fits; the status line stays
+// above it.
+func TestLocatePromptWrapsToTheWidth(t *testing.T) {
+	t.Parallel()
+	e, _ := fixture(t)
+	e.MustRun("env", "add", "a-long-game-config-name", "--like", "main")
+	e.MustRun("env", "add", "another-long-game-config-name", "--like", "main")
+	main, _ := e.App.Store.EnvByName("main")
+	m := New(Options{App: e.App}).(*model)
+	m.Init()
+	m.panel = nil
+	m.locateDirectory("game:"+main.ID, "game folder (main)  "+e.Game, []string{"main", "a-long-game-config-name", "another-long-game-config-name"})
+	m.prompt.text = `D:\typed`
+	m.say(sayFail, "the last try failed")
+	for _, w := range []int{60, 100, 400} {
+		m.w, m.h = w, 30
+		lines := strings.Split(m.View(), "\n")
+		var bottom []string
+		status := -1
+		for i, l := range lines {
+			if ansi.StringWidth(l) > w {
+				t.Fatalf("width %d: row %d is %d wide", w, i, ansi.StringWidth(l))
+			}
+			if strings.Contains(ansi.Strip(l), "the last try failed") {
+				status = i
+			}
+		}
+		if status < 0 {
+			t.Fatalf("width %d: the status line is gone:\n%s", w, ansi.Strip(m.View()))
+		}
+		for _, l := range lines[status+1:] {
+			bottom = append(bottom, strings.TrimSpace(strings.TrimPrefix(ansi.Strip(l), markPrompt)))
+		}
+		all := strings.Join(bottom, " ")
+		for _, want := range []string{"main", "a-long-game-config-name", "another-long-game-config-name", T("new directory path"), `D:\typed_`} {
+			if !strings.Contains(all, want) {
+				t.Fatalf("width %d: the prompt lost %q:\n%s", w, want, strings.Join(bottom, "\n"))
+			}
+		}
+		if w == 400 && len(bottom) != 1 {
+			t.Fatalf("a prompt that fits takes %d rows: %q", len(bottom), bottom)
+		}
 	}
 }
