@@ -218,3 +218,17 @@ func TestFirstUseResolvesPlanFirst(t *testing.T) {
 		t.Fatalf("a mistyped --plan created a list: %d → %d", len(plans), len(after))
 	}
 }
+
+// The first-run guide's games (16 §2.15, #62): a folder with the game's data but none of
+// its programs is found but marked NoProgram (the guide leaves it unticked and says why), and
+// comes after a game that can start.
+func TestFindGamesMarksFolderWithoutProgram(t *testing.T) {
+	e := testkit.New(t)
+	stray := filepath.Join(e.Root, "Games", "RimWorld")
+	e.CopyTemplate("core", filepath.Join(stray, "Data", "Core"))
+	e.App.Detect.ManualRoots = []string{stray}
+	gs := view.FindGames(e.App)
+	if len(gs) != 2 || gs[0].Game != e.Game || gs[0].NoProgram || gs[1].Game != stray || !gs[1].NoProgram {
+		t.Fatalf("found %+v", gs)
+	}
+}

@@ -155,7 +155,8 @@ async function find(first = false, keep = "") {
     const kept = keep ? G.games.findIndex((g) => samePath(g.game, keep)) : -1;
     const cur = G.games.findIndex((g) => g.current);
     if (G.games.length) pickOne(kept >= 0 ? kept : cur >= 0 ? cur : 0);
-  } else G.games.forEach((g, i) => { if (!g.env) G.picked.add(i); });
+  // a folder without the game's program cannot start: found, but left unticked (#62)
+  } else G.games.forEach((g, i) => { if (!g.env && !g.noProgram) G.picked.add(i); });
   draw();
   read.finish();
 }
@@ -461,6 +462,7 @@ function gameCard(g, i) {
   if (rest) top.append(el("span", "rev", rest));
   top.append(el("span", "chip", g.source));
   if (g.env) top.append(el("span", "chip cur", Tf("added as %s", g.env)));
+  if (g.noProgram) top.append(el("span", "chip mark", T("no game program here")));
   top.append(el("span", "grow"));
   if (g.gameMods) {
     const on = counted("%s enabled", g.gameMods);

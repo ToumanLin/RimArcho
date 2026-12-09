@@ -603,6 +603,9 @@ type GameFound struct {
 	// it is the current config's game (Add Game Config picks it first).
 	Known   bool `json:"known,omitempty"`
 	Current bool `json:"current,omitempty"`
+	// NoProgram: the folder has the game's data but none of its programs, so it cannot start
+	// (env.CanStart); the first-run guide leaves it unticked (#62).
+	NoProgram bool `json:"noProgram,omitempty"`
 
 	// The Add Game Config page's choices (16 §2.15; none on the first run). AddConfig adds
 	// a Game Config for a folder another config already uses. Saves is "shared" (the
@@ -761,6 +764,7 @@ func FindGames(a *app.App) []GameFound {
 		}
 		seen[k] = true
 		g.Env, g.Known, g.Current = used[k], known[k], k == cur
+		g.NoProgram = !env.CanStart(g.Game)
 		g.Source = gameSource(g)
 		if g.UserData != "" {
 			if mc, err := env.ReadModsConfig(env.ModsConfigPath(g.UserData)); err == nil {
@@ -815,6 +819,7 @@ func GameAt(a *app.App, path string, pending ...string) (*GameFound, error) {
 		g.Workshop, g.Launch = ws, "steam"
 	}
 	g.Source = gameSource(*g)
+	g.NoProgram = !env.CanStart(path)
 	g.Name = freeName(env.MajorMinor(g.Version), taken)
 	countGameFolders(g)
 	return g, nil
