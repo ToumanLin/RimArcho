@@ -106,6 +106,21 @@ type PinResult struct {
 	Moved *MoveResult
 	// Reason: why the player (or an agent) made it, kept in the copy's note (16 §2.9).
 	Reason string
+	// IntoMods: the copy is a real folder in the game's Mods/ (PinOpts.IntoMods).
+	IntoMods bool
+}
+
+// PinOpts is how pin makes its copy (07 §5.2).
+type PinOpts struct {
+	Name   string // the folder name ("": the default for where it goes)
+	Git    bool
+	DryRun bool
+	Reason string // kept in the copy's note
+	// IntoMods copies into the current game's Mods/ as a real folder named
+	// "<Mod name>-<Workshop ID>" (ModsCopyName) instead of the lock library, for a player
+	// who edits the copy there by hand (GitHub #54, #63). The game reads it directly, so no
+	// _Archo_ link; another copy of the package in Mods/ or a taken name is refused.
+	IntoMods bool
 }
 
 // Pin creates a locked version (07 §5.2): copy into the lock library with an origin
@@ -117,6 +132,11 @@ func (a *App) Pin(ref, name string, git, dryRun bool) (*PinResult, error) {
 
 // PinFor is Pin with the reason it is made for, kept in the copy's note.
 func (a *App) PinFor(ref, name string, git, dryRun bool, reason string) (*PinResult, error) {
+	return a.PinWith(ref, PinOpts{Name: name, Git: git, DryRun: dryRun, Reason: reason})
+}
+
+// PinWith is Pin with every choice, among them a copy into the game's Mods/.
+func (a *App) PinWith(ref string, o PinOpts) (*PinResult, error) {
 	st, err := a.Loadout()
 	if err != nil {
 		return nil, err
@@ -128,11 +148,11 @@ func (a *App) PinFor(ref, name string, git, dryRun bool, reason string) (*PinRes
 	if err := generatedRefusal(st.Ix, m, "locked or copied"); err != nil {
 		return nil, err
 	}
-	res := &PinResult{From: m, DryRun: dryRun, Reason: reason}
+	res := &PinResult{From: m, DryRun: o.DryRun, Reason: o.Reason, IntoMods: o.IntoMods}
 	if st.List.Index(m.ID) >= 0 {
 		res.Replaced = m
 	}
-	return res, a.makeLock(st, res, name, git)
+	return res, a.makeLock(st, res, o.Name, o.Git)
 }
 
 // PinUpdate remakes a locked version from the upstream's current content (07 §5.4): a
@@ -165,6 +185,9 @@ func (a *App) PinUpdateFor(ref, name string, git, dryRun bool, reason string) (*
 			return nil, fmt.Errorf("%s is locked by another manager (About.xml renamed); archo unpin it, then archo pin it again", st.Ix.Ref(m.ID))
 		}
 		return nil, fmt.Errorf("%s is not a locked version RimArcho made (archo pin %s creates one)", st.Ix.Ref(m.ID), st.Ix.Ref(m.ID))
+	}
+	if a.madeIntoMods(st, l.Copy) {
+		return nil, fmt.Errorf("%s was copied into the game's Mods folder to be kept there; a new copy beside it would have the same package ID, which the game loads only once. Rename or move it first (archo pin %s --move-to-library), or make a copy of the upstream under another name", st.Ix.Ref(l.Copy.ID), st.Ix.Ref(l.Copy.ID))
 	}
 	if !l.Updated {
 		return nil, fmt.Errorf("%s has not changed since %s was copied from it; nothing to update", st.Ix.Ref(l.Upstream.ID), st.Ix.Ref(l.Copy.ID))
@@ -223,7 +246,13 @@ func freeName(root, base string) string {
 // makeLock copies res.From, rescans and swaps the copy in for res.Replaced.
 func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) error {
 	root := a.lockRoot(st.Ix.Env)
-	if !res.DryRun {
+	switch {
+	case res.IntoMods:
+		var err error
+		if root, name, err = a.intoModsTarget(st, res.From, name); err != nil {
+			return err
+		}
+	case !res.DryRun:
 		if _, err := a.lockSource(st.Ix, true); err != nil {
 			return err
 		}
@@ -233,7 +262,13 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 		return err
 	}
 	if res.DryRun {
-		if res.Replaced != nil {
+		switch {
+		case res.Replaced == nil:
+		case res.IntoMods: // the game reads Mods/ itself; another copy there was refused
+			if res.From.Unloadable != "" {
+				res.Blocked = "unloadable: " + res.From.Unloadable
+			}
+		default:
 			res.Blocked = swapBlocker(st, plannedCopy(res.From, res.Copy.Dir), res.Replaced)
 		}
 		return nil
@@ -250,8 +285,11 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 	if res.CopyMod != nil {
 		// The copy's note starts from this (16 §2.9): made when, for which plan, why.
 		made := &store.Made{Kind: "pin", At: a.Now().UTC(), Reason: res.Reason}
-		if res.Old != nil {
+		switch {
+		case res.Old != nil:
 			made.Kind = "pin-update"
+		case res.IntoMods:
+			made.Kind = MadeIntoMods
 		}
 		if res.Replaced != nil && st.Plan != nil {
 			made.Plans = []string{st.Plan.Name}

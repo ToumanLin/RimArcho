@@ -52,6 +52,7 @@ const (
 	OpWorkshop  = "workshop"   // open the Workshop page
 	OpSteam     = "steam"      // Steam client page
 	OpPin       = "pin"        // backup this version
+	OpPinMods   = "pin-mods"   // copy into the game's Mods folder (a backup version there, 07 §5.2)
 	OpPinUpdate = "pin-update" // update to the Workshop version
 	OpUnpin     = "unpin"      // stop using this backup
 	OpMove      = "move"       // move into the backup library
@@ -96,6 +97,7 @@ var opTable = []Op{
 	{Code: OpSteam, Key: "ctrl+s", Group: 3, One: true},
 	{Code: OpSubPage, Group: 3, Detail: true, One: true},
 	{Code: OpPin, Group: 4, Confirm: true},
+	{Code: OpPinMods, Group: 4, Confirm: true},
 	{Code: OpPinUpdate, Group: 4, Confirm: true},
 	{Code: OpUnpin, Group: 4, Confirm: true},
 	{Code: OpMove, Group: 4, Confirm: true, Detail: true},
@@ -122,7 +124,7 @@ func opLabel(code string) string {
 		OpSeparate: T("do not list as a copy"),
 		OpFolder:   T("open the folder"), OpWorkshop: T("open the Workshop page"),
 		OpSteam: T("steam page"),
-		OpPin:   T("backup this version"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
+		OpPin:   T("backup this version"), OpPinMods: T("copy into the game's Mods folder"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
 		OpMove: T("move into the backup library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
 		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
 		OpPackSub:  T("subscribe translation pack"),
@@ -271,6 +273,21 @@ func newCopyFacts(lib *app.Library, l *app.LibLineage, i *app.LibInstance, page 
 	return f
 }
 
+// inMods: the copy, or another copy of its Mod the game reads from Mods/ (a folder or
+// another tool's link), is in the game's Mods/: the game loads one copy of a package from
+// there, so a copy into Mods/ is refused (app.PinOpts.IntoMods) and not offered.
+func (f copyFacts) inMods() bool {
+	if f.i.Source == app.LibLocal {
+		return true
+	}
+	if f.l == nil {
+		return false
+	}
+	return slices.ContainsFunc(f.l.All(), func(o *app.LibInstance) bool {
+		return o.Mod != nil && !o.Missing() && (o.Source == app.LibLocal || o.Link != "")
+	})
+}
+
 // has reports whether the copy has the library state s.
 func (f copyFacts) has(s string) bool { return slices.Contains(f.i.States, s) }
 
@@ -335,6 +352,9 @@ func (f copyFacts) copyOps(ks []string) []string {
 	}
 	if f.loadable && (f.workshop || f.own) && !f.foreign && !f.generated {
 		ks = append(ks, OpPin)
+		if !f.inMods() && !app.IsMonitor(m) { // RimArcho keeps the Monitor's
+			ks = append(ks, OpPinMods)
+		}
 	}
 	if live && f.own && !f.workshop && !f.linked && !f.generated && f.ix() != nil && f.ix().WorkshopUpdateSource(m) != nil {
 		ks = append(ks, OpPinUpdate)

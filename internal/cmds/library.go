@@ -301,7 +301,7 @@ func copyNoteText(c *Ctx, i *app.LibInstance) string {
 	}
 	switch {
 	case made != nil:
-		what := map[string]string{"pin": "locked version made", "pin-update": "new locked version made", "move": "moved into the lock library"}[made.Kind]
+		what := map[string]string{"pin": "locked version made", "pin-update": "new locked version made", "move": "moved into the lock library", app.MadeIntoMods: "copied into the game's Mods folder"}[made.Kind]
 		s := what + " " + c.App.FormatDate(made.At)
 		if len(made.Plans) > 0 {
 			s += " for plan:" + strings.Join(made.Plans, ", plan:")

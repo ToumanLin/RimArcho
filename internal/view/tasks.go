@@ -70,7 +70,7 @@ func TaskLane(kind string) string {
 	switch kind {
 	case LibUnsub, LibResub:
 		return app.LaneSteam
-	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, LibDelete, LibMove, LibUnhide, LibPin, LibPinUpdate, LibUnpin:
+	case OpSubRemove, OpSubRemoveFast, OpSubCheck, OpSubUpdate, LibDelete, LibMove, LibUnhide, LibPin, LibPinMods, LibPinUpdate, LibUnpin:
 		return app.LaneFiles
 	}
 	return ""

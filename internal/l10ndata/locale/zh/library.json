@@ -500,5 +500,10 @@
   "clean up %s…": "清理 %s…",
   "deleted %s of texture cache the game no longer uses": "已删除游戏不再使用的贴图缓存 %s",
   "never played: the first launch encodes every texture": "还没玩过：首次启动要编码全部贴图",
-  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG 原样复制：RimWorld 1.7 会在整合包首次启动时自己编码，并存进整合包的贴图缓存。"
+  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG 原样复制：RimWorld 1.7 会在整合包首次启动时自己编码，并存进整合包的贴图缓存。",
+  "copy into the game's Mods folder": "复制到游戏的 Mods 文件夹",
+  "copied into the game's Mods folder on %s": "%s 复制到游戏的 Mods 文件夹",
+  "The current list will use the copy in the game's Mods folder": "复制后，当前列表会改用 Mods 文件夹里的这一份",
+  "Workshop updates do not change the copy": "工坊更新不会改变这份复制",
+  "Later updates do not change the copy": "之后的更新不会改变这份复制"
 }

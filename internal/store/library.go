@@ -40,7 +40,7 @@ func (s *Store) RelocateInstance(id, sourceID, rel, realPath string) error {
 }
 
 // Made is what RimArcho recorded when it made a copy (16 §2.9): how ("pin", "pin-update",
-// "move"), when, for which plans, and why when it was told.
+// "pin-mods": a copy into the game's Mods/, "move"), when, for which plans, and why when it was told.
 type Made struct {
 	Kind   string    `json:"kind"`
 	At     time.Time `json:"at"`
