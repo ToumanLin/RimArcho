@@ -300,6 +300,9 @@ type App struct {
 	secMu              sync.Mutex              // secMemo (security.go)
 	secMemo            *secMemo
 	badList            *badList // the known-bad list (knownbad.go), read once per stamp
+	// knownBadStoreMu: one compare-and-store of the signed list at a time, downloaded or
+	// taken from a Monitor (knownbadfetch.go, knownbadmonitor.go).
+	knownBadStoreMu sync.Mutex
 
 	logCache *logCacheEntry
 	// the Steam client's answers about Workshop folders the manifest calls unsubscribed

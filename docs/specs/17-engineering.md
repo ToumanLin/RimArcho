@@ -58,7 +58,7 @@
 - The retired program item 3835688284 is never published to again, nor read as the Monitor stamp source (the update check fails it before any request).
 - The Archo Monitor item carries only the built Monitor; its description says where to download RimArcho and ends with the version stamp.
 - Monitor publishing needs a running, signed-in Steam client; RimWorld is never started; a translation is a second update; `--dry-run` opens no database and contacts no Steam.
-- Known-bad list release: tag `known-bad`, prerelease, never latest, assets replaced in place; files signed with `scripts/knownbad.mjs`; Lanzou upload by hand.
+- Known-bad list release: tag `known-bad`, prerelease, never latest, assets replaced in place; files signed with `scripts/knownbad.mjs`; Lanzou upload by hand; Archo Monitor carries the same two files in `Corpus/` (`monitor/build.ps1 -Corpus` takes them from `-KnownBad <folder>` or the current release, and fails on a list `scripts/knownbad.mjs verify` refuses), so the Workshop item is the third way out, published with the weekly data or on its own for an urgent entry. `scripts/knownbad.mjs prepare` prints all three steps. Open: `archo monitor publish` refuses `.gz` files (`workshoppublish.CheckContent`), so a Monitor built with `-Corpus` cannot be published by it yet (2026-12-09).
 - To revert to an older version, back up the database first (newer schemas are refused by old versions, 04 §4).
 - Self-update tests use fakes; live Lanzou only with `RIMARCHO_LIVE_LANZOU*`; real executable replacement only on self-built host copies; old-to-new upgrades in the VM.
 
@@ -139,7 +139,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5.1: Interrupted swap: next Clean/Install settles the journal first; replacing is carried forward (never rolled back once new may have run); rolling-back finished; unsettleable journal blocks
 - §5.1: Manual install from zip: copy into download/, version from file name (also " (1)") else pending check, must be newer; checksum beside it, else GitHub's, else none; mismatch refuses
 - §5.1: Monitor upload: built-Monitor source order; needs About, LoadFolders, 3 assemblies, Languages; refuses exe/zip/sha256/gz and dll outside <N.N>/Assemblies; Preview <1 MB; N.N tag; English text
-- §5.1: Known-bad: GitHub first (20 s, 1 MiB/1 KiB; via mirror names it), Lanzou newest zip second; stored only if signature valid and published later; equal = current, earlier refused; failures keep list
+- §5.1: Known-bad: GitHub first (20 s, 1 MiB/1 KiB; via mirror names it), Lanzou newest zip second; Archo Monitor's Corpus/ copy read without a download (05 §5.7); stored only if signature valid and published later; equal = current, earlier refused; failures keep list
 - §7.3: Shared read-only caches: registries by 128-bit fingerprint, game links by DB path and generation; weak pointers; never mutated (clipped slices)
 - §7.3: Shared index contents: page sessions share warm index Mods; lazy decl via one declaration connection per data dir; App not from Open loads its own index
 - §7.3: HomeMemory reuses Home's session with current list during the 30 s refresh

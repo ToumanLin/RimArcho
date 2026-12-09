@@ -521,9 +521,12 @@ func (a *App) installMonitor(r *MonitorResult, b *MonitorBundled, dryRun bool) (
 	if _, err := os.Stat(r.Target); err == nil {
 		have, err := treeDigestSkip(r.Target, corpusOnly)
 		if err == nil && have == want {
-			// Same Monitor; its corpus data may be newer (data updates keep modVersion).
-			if readCorpusData(b.Dir) > readCorpusData(r.Target) {
-				r.Corpus = readCorpusData(b.Dir)
+			// Same Monitor; its corpus data or known-bad list may be newer (data updates
+			// keep modVersion).
+			if monitorDataNewer(b.Dir, r.Target) {
+				if nw := readCorpusData(b.Dir); nw > readCorpusData(r.Target) {
+					r.Corpus = nw
+				}
 				if dryRun {
 					return false, nil
 				}

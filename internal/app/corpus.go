@@ -82,13 +82,18 @@ func (a *App) corpusFor(e *env.Environment) (corpus.Choice, *corpus.Active) {
 		key += "|" + e.ID
 	}
 	a.corpusMu.Lock()
-	defer a.corpusMu.Unlock()
 	if a.corpusKey == key && a.corpusSet {
+		defer a.corpusMu.Unlock()
 		return a.corpusChoice, a.corpusData
 	}
 	ch := corpus.Choose(a.CorpusCandidates(e), game)
 	a.corpusKey, a.corpusChoice, a.corpusData, a.corpusSet = key, ch, corpus.Activate(ch), true
-	return ch, a.corpusData
+	d := a.corpusData
+	a.corpusMu.Unlock()
+	// The same Monitor folders carry the signed known-bad list (05 §5.7); read when the
+	// choice is made again, outside corpusMu (the store takes its own lock).
+	a.takeMonitorKnownBad(e)
+	return ch, d
 }
 
 // Corpus is the corpus data of the current environment.
@@ -146,14 +151,25 @@ func readCorpusData(dir string) string {
 	return c.Bundle.Data
 }
 
+// monitorDataNewer reports whether from's Corpus folder has newer data than to's: a later
+// corpus week, or a later signed known-bad list (05 §5.7), which can come out of the weekly
+// cycle.
+func monitorDataNewer(from, to string) bool {
+	if nw := readCorpusData(from); nw != "" && nw > readCorpusData(to) {
+		return true
+	}
+	return monitorKnownBadPublished(from).After(monitorKnownBadPublished(to))
+}
+
 // refreshMonitorCorpus copies from's Corpus folder over to's when it is newer (19 §6): data
 // updates keep modVersion, so a Monitor folder of the same version takes new data in place.
-// The game never loads the folder. It returns the new week, "" when nothing changed.
+// The game never loads the folder. It returns from's corpus week ("" when it has none), and
+// "" when nothing changed.
 func refreshMonitorCorpus(from, to string) (string, error) {
-	nw, old := readCorpusData(from), readCorpusData(to)
-	if nw == "" || nw <= old {
+	if !monitorDataNewer(from, to) {
 		return "", nil
 	}
+	nw := readCorpusData(from)
 	src, dst := filepath.Join(from, corpus.Dir), filepath.Join(to, corpus.Dir)
 	tmp := dst + ".archo-tmp"
 	os.RemoveAll(tmp)

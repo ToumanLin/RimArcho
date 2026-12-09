@@ -65,6 +65,8 @@ func (a *App) FetchKnownBad(ctx context.Context, force bool) (KnownBadFetch, err
 	f := KnownBadFetch{Checked: a.Now().UTC()}
 	list, sig, got, source, err := a.downloadKnownBad(ctx, key)
 	f.Source = source
+	a.knownBadStoreMu.Lock()
+	defer a.knownBadStoreMu.Unlock()
 	current, curErr := a.readSignedKnownBad()
 	switch {
 	case err != nil:
@@ -81,6 +83,7 @@ func (a *App) FetchKnownBad(ctx context.Context, force bool) (KnownBadFetch, err
 			f.State, f.Error = "failed", err.Error()
 		} else {
 			f.State = "updated"
+			_ = a.Store.SetMeta(knownBadFromMeta, source)
 		}
 	}
 	b, _ := json.Marshal(f)
@@ -96,7 +99,8 @@ func (a *App) storeKnownBad(list, sig []byte) error {
 }
 
 // downloadKnownBad tries GitHub, then Lanzou (unless updates.source is github), and returns
-// the first list whose signature checks.
+// the first list whose signature checks. A third way in, Archo Monitor's copy, needs no
+// download (knownbadmonitor.go).
 func (a *App) downloadKnownBad(ctx context.Context, key []byte) (list, sig []byte, l *knownbad.List, source string, err error) {
 	list, sig, mirror, ghErr := a.knownBadGitHub(ctx)
 	if ghErr == nil {

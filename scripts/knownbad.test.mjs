@@ -66,6 +66,7 @@ test("sign, verify and prepare round-trip; a changed list or another key is refu
   assert.ok(zip.includes(Buffer.from(LIST)) && zip.includes(Buffer.from(SIG)));
   assert.ok(zip.includes(fs.readFileSync(list)));
   assert.match(said.join("\n"), /--prerelease --latest=false/);
+  assert.match(said.join("\n"), /monitor\/build\.ps1 -Corpus .* -KnownBad /);
 
   fs.writeFileSync(list, fs.readFileSync(list, "utf8").replace("3000000601", "3000000602"));
   assert.throws(() => run(["verify", list], { root, log: () => {} }), /does not match/);

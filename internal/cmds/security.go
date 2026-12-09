@@ -218,7 +218,11 @@ func knownBadErr(c *Ctx, root *render.Node) {
 func knownBadInUse(u app.KnownBadInUse, f app.KnownBadFetch) string {
 	var parts []string
 	if !u.Published.IsZero() {
-		parts = append(parts, fmt.Sprintf("signed list of %s, %d entries", u.Published.UTC().Format("2006-01-02"), u.Signed))
+		s := fmt.Sprintf("signed list of %s, %d entries", u.Published.UTC().Format("2006-01-02"), u.Signed)
+		if u.From != "" {
+			s += ", from " + u.From
+		}
+		parts = append(parts, s)
 	}
 	if u.Local > 0 {
 		parts = append(parts, fmt.Sprintf("your known-bad.json, %d entries", u.Local))

@@ -48,6 +48,7 @@ The rest lives in `monitor/src`, `monitor/test` (`dotnet run -c Release -p:GameV
 
 - The release ZIP carries `monitor/ArchoMonitor/` with About, LoadFolders and the 1.5 / 1.6 / 1.7 assemblies (17 §5).
 - `monitor/VERSION` is Monitor's version, independent of the launcher's: bump it when Monitor's behaviour or format changes.
+- `Corpus/` holds the weekly corpus data, the translation map and the signed known-bad list (`known-bad.json`, `known-bad.json.sig`, 05 §5.7). The game never loads it, the content fingerprint leaves it out, and a Monitor folder of the same version takes a newer corpus week or a later list in place.
 - An anonymous fetch never signs in with the player's account (that would end their Steam session, 11 §3).
 - A pending SteamCMD update of a Monitor subscription still shows under Updates.
 - FAT, FAT32 and exFAT are recognised by the filesystem name from `GetVolumeInformationW`.
