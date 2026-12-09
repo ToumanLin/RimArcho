@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/scan"
 )
@@ -56,8 +57,11 @@ const PreviewAsset = "docs/assets/release-post/workshop-preview.gif"
 // tags RimWorld's own uploader sets.
 type Item struct {
 	Folder, Preview, Monitor, IDFile string
-	ID                               uint64
-	Tags                             []string
+	// Built is when the Monitor folder last changed (its newest file): Assemble takes the
+	// newest of the release folder and monitor/build.ps1's output.
+	Built time.Time
+	ID    uint64
+	Tags  []string
 }
 
 // Options: ID publishes to that item; New ignores the ID files and creates an item.
@@ -106,15 +110,21 @@ func Assemble(root, version string, o Options) (*Item, error) {
 	if err != nil {
 		return nil, err
 	}
+	// The newest build wins: a release folder of the version being published can be older
+	// than monitor/build.ps1's output (an urgent publish of new weekly data keeps the
+	// current release's version), and taking it would leave the new data out.
 	var monitor string
+	var built time.Time
 	for _, p := range []string{
 		filepath.Join(root, "dist", "archo-"+version+"-windows-amd64", "monitor", "ArchoMonitor"),
 		filepath.Join(root, "monitor", "ArchoMonitor"),
 		filepath.Join(root, "monitor", "out", "ArchoMonitor"),
 	} {
-		if _, err := os.Stat(filepath.Join(p, "About", "About.xml")); err == nil {
-			monitor = p
-			break
+		if _, err := os.Stat(filepath.Join(p, "About", "About.xml")); err != nil {
+			continue
+		}
+		if t := newestFile(p); monitor == "" || t.After(built) {
+			monitor, built = p, t
 		}
 	}
 	if monitor == "" {
@@ -201,7 +211,7 @@ func Assemble(root, version string, o Options) (*Item, error) {
 		preview = filepath.Join(folder, "About", "Preview.png")
 	}
 	ok = true
-	return &Item{Folder: folder, Preview: preview, Monitor: monitor, IDFile: idFile, ID: id, Tags: tags}, nil
+	return &Item{Folder: folder, Preview: preview, Monitor: monitor, Built: built, IDFile: idFile, ID: id, Tags: tags}, nil
 }
 
 // CheckContent refuses a folder that holds anything but a Mod: a program (.exe), an archive
@@ -239,6 +249,21 @@ func CheckContent(folder string) error {
 		return fmt.Errorf("the Workshop item may hold only the Archo Monitor Mod, but the staging folder has %s", strings.Join(bad, ", "))
 	}
 	return nil
+}
+
+// newestFile is the latest modification time of a file under dir.
+func newestFile(dir string) time.Time {
+	var t time.Time
+	_ = filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		if fi, err := d.Info(); err == nil && fi.ModTime().After(t) {
+			t = fi.ModTime()
+		}
+		return nil
+	})
+	return t
 }
 
 // maxCorpusData bounds what corpusData unpacks: the weekly data is a few MB.

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/workshoppublish"
 )
@@ -304,5 +305,53 @@ func TestRule17MonitorCorpusData(t *testing.T) {
 				t.Fatalf("got %v", err)
 			}
 		})
+	}
+}
+
+// setTimes gives every file under dir the modification time t.
+func setTimes(t *testing.T, dir string, at time.Time) {
+	t.Helper()
+	err := filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return err
+		}
+		return os.Chtimes(p, at, at)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestRule17MonitorNewestBuild: archo monitor publish uploads the newest built Monitor. An
+// urgent publish of new weekly data keeps the current release's version, whose release
+// folder is older than monitor/build.ps1's output; taking it by name alone left the new
+// data out without a word (17 §5.1).
+func TestRule17MonitorNewestBuild(t *testing.T) {
+	root := fixture(t)
+	release := filepath.Join(root, filepath.FromSlash(strings.TrimSuffix(built, "/")))
+	out := filepath.Join(root, "monitor", "out", "ArchoMonitor")
+	for _, f := range []string{"About/About.xml", "About/Preview.png", "LoadFolders.xml", "LICENSE", "Languages/English/Keyed/Settings.xml",
+		"1.5/Assemblies/ArchoMonitor.dll", "1.6/Assemblies/ArchoMonitor.dll", "1.7/Assemblies/ArchoMonitor.dll"} {
+		b, err := os.ReadFile(filepath.Join(release, filepath.FromSlash(f)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		write(t, filepath.Join(out, filepath.FromSlash(f)), b)
+	}
+	write(t, filepath.Join(out, "Corpus", "corpus.json.gz"), gz(t, `{}`))
+	old, recent := time.Now().Add(-48*time.Hour), time.Now().Add(-time.Hour)
+	setTimes(t, release, old)
+	setTimes(t, out, recent)
+	item, err := workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
+	if err != nil || item.Monitor != out || item.Built.Sub(recent).Abs() > time.Second {
+		t.Fatalf("newer build/out not taken: %+v, %v", item, err)
+	}
+	if _, err := os.Stat(filepath.Join(item.Folder, "Corpus", "corpus.json.gz")); err != nil {
+		t.Fatal("the newer build's weekly data is not in the staging folder")
+	}
+	setTimes(t, release, time.Now())
+	item, err = workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
+	if err != nil || item.Monitor != release {
+		t.Fatalf("newer release folder not taken: %+v, %v", item, err)
 	}
 }

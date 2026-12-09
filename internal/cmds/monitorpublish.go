@@ -196,7 +196,7 @@ func monitorPublishCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	d, n := render.New("Archo Monitor Workshop dry run: assembled and validated; Steam was not contacted")
 	n.KV("content", item.Folder)
-	n.KV("monitor", "built Mod from "+item.Monitor+" (no program, archive or checksum)")
+	n.KV("monitor", "built Mod from "+item.Monitor+", the newest build ("+item.Built.Local().Format("2006-01-02 15:04")+"; no program, archive or checksum)")
 	n.KV("title", r.Title)
 	if r.ID == 0 {
 		n.KV("item", "would create a RimWorld Workshop item (app 294100)")
