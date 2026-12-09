@@ -237,7 +237,14 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 		}
 		add("offline", ok, detail)
 	}
-	if raw.Status == "start-failed" || raw.Status == "offline-failed" || raw.Status == "steam-touched" {
+	if raw.Status == "crashed" {
+		detail := "the game crashed"
+		if raw.CrashReport != "" {
+			detail += "; its report: " + raw.CrashReport
+		}
+		add("no crash", false, detail)
+	}
+	if raw.Status == "start-failed" || raw.Status == "offline-failed" || raw.Status == "steam-touched" || raw.Status == "crashed" {
 		ev.Log = logDigest(r)
 		return
 	}

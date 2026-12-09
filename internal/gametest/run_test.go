@@ -481,6 +481,9 @@ func TestGameHelper(t *testing.T) {
 		}
 		time.Sleep(600 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  ERROR Late error\r\n")
+	case "crash": // 1.7's crash: the report's path, the crash line, then a dialog nobody closes
+		fmt.Fprint(log, "03:36:12  INFO Crash report written to: C:\\Crashes\\crash-1.txt\r\n")
+		fmt.Fprint(log, "RimWorld by Ludeon Studios has crashed!: RimWorld by Ludeon Studios has encountered an unrecoverable error and must shut down.\r\n")
 	case "offline-restart":
 		fmt.Fprintf(log, "03:36:12  INFO %sRimWorld.exe -WaitForExitingPid=1\r\n", restartMarker)
 		// The replacement, which the hook stops before Main, saying so.

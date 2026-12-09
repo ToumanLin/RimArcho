@@ -209,3 +209,18 @@ func TestRule20OfflineRefusesHooksOff(t *testing.T) {
 		t.Fatalf("result %+v, err %v", r, err)
 	}
 }
+
+// 20 §2: a 1.7 game that crashed shows a dialog and stays alive; the run stops at its crash
+// line with status crashed and the crash report's path, instead of waiting out the timeout.
+func TestRule20CrashedGameStopsTheRun(t *testing.T) {
+	t.Parallel()
+	o := testOptions(t, "crash", true)
+	o.Timeout = 25 * time.Second
+	r, err := Run(context.Background(), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Status != "crashed" || r.CrashReport != `C:\Crashes\crash-1.txt` || r.TotalSeconds > 15 || r.LastLine == "" {
+		t.Fatalf("status %s, report %q, after %.1fs, last %q", r.Status, r.CrashReport, r.TotalSeconds, r.LastLine)
+	}
+}

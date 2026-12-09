@@ -78,6 +78,9 @@ type Result struct {
 	// the menu, new-game or load marker), or, in a timeout, until the end; 0 when under
 	// StallMin. A paused window or a hang looks like this (20 §2).
 	StallSeconds float64 `json:",omitempty"`
+	// CrashReport: the report a crashed 1.7 game wrote ("Crash report written to:"); with
+	// status crashed, the game was stopped at its "has crashed!" line (20 §2).
+	CrashReport string `json:",omitempty"`
 	PeakMemoryMB int64
 	LogPath      string
 	Args         []string
@@ -356,7 +359,7 @@ func (g *gameRun) saveResult() error {
 	if !marker.IsZero() {
 		result.MapSeconds = end.Sub(marker).Seconds()
 	}
-	if result.Status == "timeout" || result.Status == "exited" {
+	if result.Status == "timeout" || result.Status == "exited" || result.Status == "crashed" {
 		result.LastLine = tail.last
 	}
 	g.noteStall(end, result.Status == "timeout")
@@ -483,6 +486,12 @@ func (g *gameRun) wait(ctx context.Context) error {
 				return errors.Join(err, g.stop())
 			}
 			g.noteStall(now, false)
+			if g.tail.crashed {
+				// The game shows its crash dialog and waits for a click, which a hidden run
+				// never gets: stop it now (20 §2).
+				g.result.Status, g.result.CrashReport = "crashed", g.tail.crashReport
+				return errors.Join(ctx.Err(), g.stopAndRead())
+			}
 			if !g.checkOffline() {
 				g.result.Status = offlineStatus(g.result.Offline)
 				return errors.Join(ctx.Err(), g.stopAndRead())
@@ -575,6 +584,13 @@ func (g *gameRun) arrived(now time.Time) (bool, error) {
 // restartMarker: 1.7 is about to start a replacement of itself and quit.
 const restartMarker = "Launching replacement: "
 
+// crashMarker and crashReportMarker: 1.7 hit an unrecoverable error; it shows a dialog and
+// stays alive until someone closes it (VM 2026-12-09, a lavapipe Vulkan failure).
+const (
+	crashMarker       = " has crashed!"
+	crashReportMarker = "Crash report written to: "
+)
+
 const (
 	mapMarker  = "Initializing new game with mods"
 	saveMarker = "Loading game from file "
@@ -593,6 +609,9 @@ type logTail struct {
 	probeEnd      string // "result" or "exception" once the probe's last line is read
 	// restart: 1.7 logged that it launches a replacement of itself (Waylith's RestartManager).
 	restart bool
+	// crashed: the game logged its crash line; crashReport: the report it names.
+	crashed     bool
+	crashReport string
 }
 
 // maxLine bounds the unfinished line kept between reads; a longer line is dropped.
@@ -619,6 +638,12 @@ func (t *logTail) lines(chunk []byte, now time.Time) {
 		t.marks(l, now)
 		if strings.Contains(l, restartMarker) {
 			t.restart = true
+		}
+		if strings.Contains(l, crashMarker) {
+			t.crashed = true
+		}
+		if _, path, ok := strings.Cut(l, crashReportMarker); ok && t.crashReport == "" {
+			t.crashReport = strings.TrimSpace(path)
 		}
 		if s := strings.TrimSpace(l); s != "" && !strings.HasPrefix(s, "(Filename: ") {
 			if r := []rune(s); len(r) > 300 {
