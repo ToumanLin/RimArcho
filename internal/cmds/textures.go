@@ -44,6 +44,9 @@ func init() {
 			Flag{Name: "no-mipmaps", Help: "no mipmaps (not recommended: textures shimmer when zoomed out)"}, dry)})
 	register(&Command{Name: "textures clean", Args: "[<mod>...]", Summary: "delete the DDS RimArcho wrote (only those; the game goes back to the PNGs)", MaxArgs: -1, Run: texCleanCmd,
 		Flags: append(slices.Clone(scope), dry)})
+	register(&Command{Name: "textures cache", Summary: "RimWorld 1.7's own texture cache: its size in each data folder (Game Configs, packs), and what cleaning up would delete", MaxArgs: 0, Run: texCacheCmd})
+	register(&Command{Name: "textures cache clean", Summary: "delete the texture caches of packs and Game Configs that are gone and the old cache versions an update left (nothing the game uses)", MaxArgs: 0, Run: texCacheCleanCmd,
+		Flags: []Flag{dry}})
 	toolSummary := "the DDS encoder (todds): where it is, or --install to download it"
 	installHelp := "download todds " + textures.ToddsVersion + " from its GitHub release into RimArcho's own folder"
 	if textures.ToddsZipURL == "" {
@@ -53,6 +56,9 @@ func init() {
 	register(&Command{Name: "textures tool", Summary: toolSummary, MaxArgs: 0, Run: texToolCmd,
 		Flags: []Flag{{Name: "install", Help: installHelp}}})
 }
+
+// game17Note says why 1.7 gets no conversion (10 §2).
+const game17Note = "the game encodes PNG textures itself, picks each one's format and keeps the result in its texture cache (archo textures cache); a DDS next to a PNG skips that, so RimArcho converts nothing for 1.7; archo textures clean --all takes back the DDS it made earlier"
 
 // textureOptions reads --scale (or --texture-scale) and --no-mipmaps.
 func textureOptions(a *Args) (textures.Options, error) {
@@ -133,6 +139,9 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	png, pngBytes, ours, oursBytes, stale := r.Totals()
 	d, root := render.New(fmt.Sprintf("textures of %d mods: %d PNGs (%s); %d DDS made by RimArcho (%s)", len(r.Mods), png, mb(pngBytes), ours, mb(oursBytes)))
+	if c.App.GameEncodesTextures() {
+		root.KV("RimWorld 1.7", game17Note)
+	}
 	texToolLine(root, r.Tool)
 	root.KV(app.TextureLabel(o), TextureEstimateLine(r.Est))
 	if stale > 0 {
@@ -324,4 +333,83 @@ func texToolCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d.AddNext("archo textures tool --install")
 	}
 	return d, nil
+}
+
+func texCacheCmd(c *Ctx, a *Args) (*render.Doc, error) { return texCache(c, false, false) }
+
+func texCacheCleanCmd(c *Ctx, a *Args) (*render.Doc, error) {
+	return texCache(c, true, a.Bool("dry-run"))
+}
+
+func texCache(c *Ctx, clean, dry bool) (*render.Doc, error) {
+	var r *app.TextureCacheReport
+	var err error
+	if clean {
+		r, err = c.App.CleanTextureCaches(dry)
+	} else {
+		r, err = c.App.TextureCaches()
+	}
+	if r == nil {
+		return nil, err
+	}
+	head := fmt.Sprintf("RimWorld 1.7's texture cache: %s in %d data folders", mb(r.Bytes), countCaches(r))
+	switch {
+	case clean && dry:
+		head = fmt.Sprintf("textures cache clean: dry run, would delete %s", mb(r.Clean))
+	case clean:
+		head = fmt.Sprintf("deleted %s of texture cache the game no longer uses", mb(r.Removed))
+	}
+	d, root := render.New(head)
+	for _, f := range r.Folders {
+		line := fmt.Sprintf("%s %s: ", texCacheKind(f.Kind), f.Name)
+		switch {
+		case f.Cache == nil && f.Bakes:
+			line += "none yet: the first launch encodes every texture"
+		case f.Cache == nil:
+			line += "none"
+		default:
+			line += mb(f.Cache.Bytes)
+			if f.Kind == app.CacheGone {
+				line += " (cleaned up)"
+			} else if old := f.Cache.OldBytes(); old > 0 {
+				line += fmt.Sprintf(", of which %s old versions (cleaned up)", mb(old))
+			}
+			if f.Bakes {
+				line += "; the first launch encodes every texture"
+			}
+		}
+		root.KV(line, f.Data)
+	}
+	root.Truncate(render.DefaultLimit, "")
+	if len(r.Folders) == 0 {
+		root.Add("no data folder has one (RimWorld 1.6 has no texture cache)")
+	}
+	if !clean && r.Clean > 0 {
+		root.KV("clean up", mb(r.Clean)+" the game no longer uses")
+		d.AddNext("archo textures cache clean --dry-run")
+	}
+	if clean && dry && r.Clean > 0 {
+		d.AddNext("archo textures cache clean")
+	}
+	return d, err
+}
+
+func countCaches(r *app.TextureCacheReport) int {
+	n := 0
+	for _, f := range r.Folders {
+		if f.Cache != nil {
+			n++
+		}
+	}
+	return n
+}
+
+func texCacheKind(k string) string {
+	switch k {
+	case app.CachePack:
+		return "pack"
+	case app.CacheGone:
+		return "gone"
+	}
+	return "Game Config"
 }

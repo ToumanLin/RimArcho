@@ -249,3 +249,21 @@ func TestWorkshopUpdateCopyOps(t *testing.T) {
 		t.Fatal("missing action translation")
 	}
 }
+
+// TestRule10NoTextureOpOn17: on a 1.7 game the editor offers no texture conversion for a copy
+// with PNGs (the game encodes them itself), while taking RimArcho's DDS back stays (10 §2).
+func TestRule10NoTextureOpOn17(t *testing.T) {
+	t.Parallel()
+	m := &store.Mod{ID: "copy", Kind: source.Workshop, Rel: "123"}
+	i := &app.LibInstance{Mod: m, Source: app.LibWorkshop, WorkshopID: "123", Path: t.TempDir(), PNG: true, Textures: &app.TextureSummary{Files: 1}, InPlan: true}
+	l := &app.LibLineage{Instances: []*app.LibInstance{i}}
+	lib := &app.Library{St: &app.LoadoutState{Ix: &app.Index{ByID: map[string]*store.Mod{"copy": m}}}, Lineages: []*app.LibLineage{l}, GameMM: "1.6"}
+	if got := RowOps(lib, "copy", Active); !slices.Contains(got, OpTextures) {
+		t.Fatalf("1.6: %v", got)
+	}
+	lib.GameMM = "1.7"
+	got := RowOps(lib, "copy", Active)
+	if slices.Contains(got, OpTextures) || !slices.Contains(got, OpTexClean) {
+		t.Fatalf("1.7: %v", got)
+	}
+}

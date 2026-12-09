@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -229,6 +230,17 @@ type copyFacts struct {
 	others    int // the other loadable copies
 }
 
+// convertsTextures: texture optimisation is offered for a copy with PNG textures (not
+// RimArcho's own mod), not on 1.7, whose game encodes them itself (10 §2); taking RimArcho's
+// DDS back (OpTexClean) stays everywhere.
+func (f copyFacts) convertsTextures() bool {
+	i := f.i
+	return f.page != LibraryPage && !f.game17() && f.live && !f.foreign && i.PNG && i.Path != "" && !app.IsMonitor(f.m) && !f.generated && !f.has(app.LibHidden) && !f.has(app.LibResidue)
+}
+
+// game17: the Game Config's game encodes PNG textures itself (1.7, 10 §2).
+func (f copyFacts) game17() bool { return f.lib != nil && env.WaylithVersion(f.lib.GameMM) }
+
 // newCopyFacts reads the copy's facts.
 func newCopyFacts(lib *app.Library, l *app.LibLineage, i *app.LibInstance, page string) copyFacts {
 	f := copyFacts{lib: lib, l: l, i: i, m: i.Mod, page: page}
@@ -342,8 +354,7 @@ func (f copyFacts) copyOps(ks []string) []string {
 // diskOps appends the texture, subscription and disk ops.
 func (f copyFacts) diskOps(ks []string) []string {
 	i, m, live, linked, url := f.i, f.m, f.live, f.linked, f.url
-	// Texture optimisation: a copy with PNG textures (not RimArcho's own mod)
-	if f.page != LibraryPage && live && !f.foreign && i.PNG && i.Path != "" && !app.IsMonitor(m) && !f.generated && !f.has(app.LibHidden) && !f.has(app.LibResidue) {
+	if f.convertsTextures() {
 		ks = append(ks, OpTextures)
 	}
 	if i.Textures != nil && i.Textures.Files > 0 {

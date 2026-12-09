@@ -33,6 +33,13 @@ type TexturePage struct {
 	Scale    int      `json:"scale"`
 	Scales   []int    `json:"scales"`
 	Labels   []string `json:"labels"` // of Scales
+	// Game17: the Game Config's game is 1.7: it encodes PNG textures itself, so the page
+	// offers no conversion and puts taking RimArcho's DDS back first (10 §2).
+	Game17 bool `json:"game17,omitempty"`
+	// Made: every DDS RimArcho made, in all mods (from its records, no texture read): on 1.7
+	// the page offers to take them back so the game encodes those textures itself.
+	Made  string `json:"made,omitempty"` // "3201 DDS  1.2 GB"
+	MadeN int    `json:"madeN,omitempty"`
 	// The encoder: ready, or what is wrong and the offer to download it.
 	Tool     string `json:"tool"`
 	ToolPath string `json:"toolPath,omitempty"`
@@ -123,6 +130,18 @@ func TexturePageContext(ctx context.Context, a *app.App, scope string, scale int
 func TexturePageInfo(a *app.App, scope string, scale int, tool *app.TextureTool, mods int) *TexturePage {
 	p := TexturePageLoading(scope, scale)
 	p.Loading, p.Mods = false, mods
+	p.Game17 = a.GameEncodesTextures()
+	if p.Game17 {
+		var n int
+		var b int64
+		for _, t := range a.TextureSummaries() {
+			n += t.Files
+			b += t.Bytes
+		}
+		if n > 0 {
+			p.Made, p.MadeN = Tf("%d DDS  %s", n, SizeText(b)), n
+		}
+	}
 	if tool != nil {
 		p.ToolPath = tool.Path
 	}
@@ -245,4 +264,51 @@ func TextureField(i *app.LibInstance) string {
 		s += "  " + T("the mod changed since: convert again")
 	}
 	return s
+}
+
+// TextureCachePage is RimWorld 1.7's own texture cache, per data folder (10 §2).
+type TextureCachePage struct {
+	Total string            `json:"total"` // "1.5 GB"
+	Clean string            `json:"clean"` // what cleaning removes ("" nothing)
+	Rows  []TextureCacheRow `json:"rows"`
+}
+
+// TextureCacheRow is one data folder.
+type TextureCacheRow struct {
+	Kind  string `json:"kind"` // app.CacheGame, CachePack, CacheGone
+	Name  string `json:"name"`
+	Data  string `json:"data"`
+	Bytes int64  `json:"bytes"`
+	Size  string `json:"size"` // "" none
+	// Note: what is special here (old versions, gone owner, a first launch that bakes).
+	Note  string `json:"note,omitempty"`
+	Clean bool   `json:"clean,omitempty"` // cleaning removes some of it
+}
+
+// TextureCachePageOf formats the report; folders with no cache that bake nothing are left out.
+func TextureCachePageOf(r *app.TextureCacheReport) *TextureCachePage {
+	p := &TextureCachePage{Total: SizeText(r.Bytes)}
+	if r.Clean > 0 {
+		p.Clean = SizeText(r.Clean)
+	}
+	for _, f := range r.Folders {
+		if f.Cache == nil && !f.Bakes {
+			continue
+		}
+		row := TextureCacheRow{Kind: f.Kind, Name: f.Name, Data: f.Data, Bytes: f.Bytes(), Clean: f.Cleanable() > 0}
+		if f.Cache != nil {
+			row.Size = SizeText(f.Cache.Bytes)
+		}
+		switch {
+		case f.Kind == app.CacheGone:
+			row.Note = T("its pack or Game Config no longer exists")
+		case f.Cache != nil && f.Cache.OldBytes() > 0:
+			row.Note = Tf("%s of old versions an update left", SizeText(f.Cache.OldBytes()))
+		}
+		if f.Bakes {
+			row.Note = T("none yet: the first launch encodes every texture")
+		}
+		p.Rows = append(p.Rows, row)
+	}
+	return p
 }

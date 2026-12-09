@@ -205,6 +205,8 @@ func TestCLIParity(t *testing.T) {
 		{"draft_feedback", map[string]any{"kind": "bug", "title": "T", "answers": map[string]any{"did": "x", "files": "yes"}, "attach": []any{"mods", "ops"}}, []string{"feedback", "bug", "--title", "T", "--did", "x", "--files", "--attach", "mods,ops"}},
 		{"manage_textures", map[string]any{"action": "optimize", "plan": true, "scale": 50, "dry_run": true}, []string{"textures", "optimize", "--plan", "--scale", "50", "--dry-run"}},
 		{"manage_textures", map[string]any{"action": "status", "refs": []string{modA}}, []string{"textures", "status", modA}},
+		{"manage_textures", map[string]any{"action": "cache"}, []string{"textures", "cache"}},
+		{"manage_textures", map[string]any{"action": "cache_clean", "dry_run": true}, []string{"textures", "cache", "clean", "--dry-run"}},
 		{"list_looks", map[string]any{"filter": "overridden", "mod": modA, "all": true}, []string{"looks", "--mod", modA, "--filter", "overridden", "--all"}},
 		{"list_looks", map[string]any{"action": "style_choices", "look": "a/b", "from": modA}, []string{"looks", "style", "choices", "a/b", "--from", modA}},
 		{"manage_looks", map[string]any{"action": "apply", "look": "a/b", "from": modA, "slots": []string{"south", "north"}, "scope": "all", "dry_run": true},

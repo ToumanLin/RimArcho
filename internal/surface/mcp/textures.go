@@ -14,7 +14,7 @@ func textureTools() []tool {
 // TexturesIn is manage_textures.
 type TexturesIn struct {
 	Env    string  `json:"env,omitempty" jsonschema:"Game Config (default: current)"`
-	Action string  `json:"action" jsonschema:"status, optimize or clean"`
+	Action string  `json:"action" jsonschema:"status, optimize, clean, cache or cache_clean"`
 	Refs   StrList `json:"refs,omitempty" jsonschema:"the mods (#id, pkg:…); or plan / all"`
 	Plan   bool    `json:"plan,omitempty" jsonschema:"the current plan's mods"`
 	All    bool    `json:"all,omitempty" jsonschema:"every installed mod"`
@@ -27,6 +27,11 @@ type TexturesIn struct {
 func TexturesArgv(in TexturesIn) []string {
 	act := in.Action
 	switch act {
+	case "cache", "cache_clean":
+		if act == "cache" {
+			return argv("textures", "cache").a
+		}
+		return argv("textures", "cache", "clean").flag("dry-run", in.DryRun).a
 	case "optimize", "clean", "status":
 	default:
 		act = "status"

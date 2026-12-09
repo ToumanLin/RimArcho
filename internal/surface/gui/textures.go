@@ -365,3 +365,35 @@ func (s *API) cleanTextures(scope string, refs []string) (string, error) {
 	}()
 	return view.T("it goes on in the background"), nil
 }
+
+// TextureCaches is RimWorld 1.7's own texture cache in each data folder (10 §2).
+func (s *API) TextureCaches() (*view.TextureCachePage, error) {
+	return join(&s.flight, "TextureCaches", func() (*view.TextureCachePage, error) {
+		a, err := s.detachedReader()
+		if err != nil {
+			return nil, err
+		}
+		defer a.Close()
+		r, err := a.TextureCaches()
+		if err != nil {
+			return nil, err
+		}
+		return view.TextureCachePageOf(r), nil
+	})
+}
+
+// TextureCachesClean deletes the caches of gone packs and Game Configs and the old cache
+// versions; the page shows how much first.
+func (s *API) TextureCachesClean() (string, error) {
+	a, err := s.a.ReadSession()
+	if err != nil {
+		return "", err
+	}
+	defer a.Close()
+	r, err := a.CleanTextureCaches(false)
+	if r == nil {
+		return "", err
+	}
+	text := view.Tf("deleted %s of texture cache the game no longer uses", view.SizeText(r.Removed))
+	return text, err
+}

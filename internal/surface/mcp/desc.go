@@ -97,7 +97,7 @@ const descManageLibrary = `Mod library actions: move_to_locked (a spare Mods/ co
 
 const descManageSubscriptions = `Mods RimArcho installs and updates itself (Git repositories, download pages, Workshop items via SteamCMD): list, add url=…, check (finds updates, installs nothing), update, remove. dry_run=true first for add, update and remove, and ask. Items the Steam client keeps: manage_library.`
 
-const descTextures = `Convert mods' PNG textures to DDS next to them for lighter loading and less video memory (the PNGs stay): status (read-only estimate), optimize, clean. optimize: dry_run=true first and ask; refused while a game runs.`
+const descTextures = `PNG textures to DDS beside them (1.6; PNGs stay): status, optimize, clean. optimize: dry_run first, ask; refused while a game runs and on 1.7. cache, cache_clean: 1.7's texture cache.`
 
 const descPublishMod = `Publish or update the user's own Mod on the Steam Workshop. A call previews and contacts nobody. Show the user the preview and get their approval before calling with confirm=true and its token: the token proves what is sent, not consent. Any change is refused. Needs Steam running and signed in.`
 

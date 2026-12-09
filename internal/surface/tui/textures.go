@@ -17,6 +17,9 @@ import (
 // texturesText is the page as panel text.
 func texturesText(p *view.TexturePage) string {
 	var b strings.Builder
+	if p.Game17 {
+		return textures17Text(p)
+	}
 	fmt.Fprintf(&b, "%s: %s\n", T("encoder"), p.Tool)
 	if !p.ToolOK && p.Offer != "" {
 		fmt.Fprintf(&b, "  %s → %s\n  : archo textures tool --install\n", p.Offer, p.OfferTo)
@@ -59,6 +62,20 @@ func texturesText(p *view.TexturePage) string {
 		b.WriteString(l + "\n")
 	}
 	b.WriteString("\n: archo textures optimize --plan --dry-run\n: archo textures optimize --plan\n: archo textures optimize --plan --scale 50\n: archo textures clean --plan\n")
+	return b.String()
+}
+
+// textures17Text is the panel on RimWorld 1.7 (10 §2): the game encodes PNG textures itself,
+// so nothing is converted; RimArcho's earlier DDS can go back, and the caches are listed.
+func textures17Text(p *view.TexturePage) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "%s\n  %s\n  %s\n", T("the game encodes PNG textures itself"),
+		T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"),
+		T("a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7"))
+	if p.Made != "" {
+		fmt.Fprintf(&b, "\n%s: %s\n  %s\n: archo textures clean --all\n", T("RimArcho's DDS"), p.Made, T("made earlier: remove them and the game encodes those textures itself"))
+	}
+	b.WriteString("\n" + T("the game's texture cache") + "\n: archo textures cache\n: archo textures cache clean --dry-run\n")
 	return b.String()
 }
 
