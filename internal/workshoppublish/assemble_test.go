@@ -1,6 +1,8 @@
 package workshoppublish_test
 
 import (
+	"bytes"
+	"compress/gzip"
 	"errors"
 	"os"
 	"path/filepath"
@@ -250,5 +252,57 @@ func TestAssemblePreviewPrefersRepositoryGIF(t *testing.T) {
 	write(t, gif, []byte(strings.Repeat("G", 1<<20)))
 	if _, err := workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{}); err == nil || !strings.Contains(err.Error(), "smaller than 1 MB") {
 		t.Fatalf("1 MB GIF: %v", err)
+	}
+}
+
+func gz(t *testing.T, parts ...string) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	for _, p := range parts {
+		w := gzip.NewWriter(&b)
+		if _, err := w.Write([]byte(p)); err != nil {
+			t.Fatal(err)
+		}
+		if err := w.Close(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return b.Bytes()
+}
+
+// TestRule17MonitorCorpusData: Archo Monitor's weekly data (corpus, translation map) ships
+// gzip-compressed in Corpus/, so a Monitor built with -Corpus can be published; the content
+// check takes Corpus/<name>.json.gz only when it is one gzip stream of valid JSON, and still
+// refuses every other .gz (17 §5.1).
+func TestRule17MonitorCorpusData(t *testing.T) {
+	root := fixture(t)
+	for _, f := range []string{"Corpus/corpus.json.gz", "Corpus/translationmap.json.gz"} {
+		write(t, filepath.Join(root, filepath.FromSlash(built+f)), gz(t, `{"week":"2026-W50","mods":[1,2]}`))
+	}
+	write(t, filepath.Join(root, filepath.FromSlash(built+"Corpus/known-bad.json")), []byte(`{"version":1}`))
+	if _, err := workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{}); err != nil {
+		t.Fatalf("Monitor with weekly data refused: %v", err)
+	}
+	zip := append([]byte("PK\x03\x04"), make([]byte, 64)...)
+	for name, tc := range map[string]struct {
+		rel  string
+		data []byte
+	}{
+		"outside Corpus":     {"Data/corpus.json.gz", gz(t, `{}`)},
+		"nested in Corpus":   {"Corpus/x/corpus.json.gz", gz(t, `{}`)},
+		"not .json.gz":       {"Corpus/corpus.tar.gz", gz(t, `{}`)},
+		"not JSON inside":    {"Corpus/corpus.json.gz", gz(t, "MZ\x90\x00 a program")},
+		"second gzip stream": {"Corpus/corpus.json.gz", gz(t, `{}`, "MZ")},
+		"bytes after stream": {"Corpus/corpus.json.gz", append(gz(t, `{}`), 'x')},
+		"a zip renamed":      {"Corpus/corpus.json.gz", zip},
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := fixture(t)
+			write(t, filepath.Join(root, filepath.FromSlash(built+tc.rel)), tc.data)
+			_, err := workshoppublish.Assemble(root, "1.2.3", workshoppublish.Options{})
+			if err == nil || !strings.Contains(err.Error(), tc.rel) {
+				t.Fatalf("got %v", err)
+			}
+		})
 	}
 }

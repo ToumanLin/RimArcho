@@ -3,6 +3,9 @@
 package workshoppublish
 
 import (
+	"bytes"
+	"compress/gzip"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -203,7 +206,9 @@ func Assemble(root, version string, o Options) (*Item, error) {
 
 // CheckContent refuses a folder that holds anything but a Mod: a program (.exe), an archive
 // or checksum (.zip, .sha256, .tar.gz, .gz), or a .dll outside a game version's Assemblies
-// folder. Steam removed item 3835688284 for carrying a program (17 §5.1).
+// folder. Steam removed item 3835688284 for carrying a program (17 §5.1). The one compressed
+// file it takes is Monitor's weekly data, Corpus/<name>.json.gz, and only when it unpacks to
+// JSON (corpusData).
 func CheckContent(folder string) error {
 	var bad []string
 	err := filepath.WalkDir(folder, func(path string, d fs.DirEntry, err error) error {
@@ -217,6 +222,7 @@ func CheckContent(folder string) error {
 		rel = filepath.ToSlash(rel)
 		name := strings.ToLower(d.Name())
 		switch {
+		case strings.HasSuffix(name, ".gz") && corpusData(rel, path):
 		case strings.HasSuffix(name, ".exe"), strings.HasSuffix(name, ".zip"), strings.HasSuffix(name, ".sha256"), strings.HasSuffix(name, ".gz"):
 			bad = append(bad, rel)
 		case strings.HasSuffix(name, ".dll"):
@@ -233,6 +239,32 @@ func CheckContent(folder string) error {
 		return fmt.Errorf("the Workshop item may hold only the Archo Monitor Mod, but the staging folder has %s", strings.Join(bad, ", "))
 	}
 	return nil
+}
+
+// maxCorpusData bounds what corpusData unpacks: the weekly data is a few MB.
+const maxCorpusData = 64 << 20
+
+// corpusData reports a Monitor data file: directly in Corpus/, named *.json.gz, a single gzip
+// stream that unpacks to at most maxCorpusData bytes of valid JSON. Anything else with .gz is
+// an archive and stays refused.
+func corpusData(rel, path string) bool {
+	parts := strings.Split(rel, "/")
+	if len(parts) != 2 || parts[0] != "Corpus" || !strings.HasSuffix(parts[1], ".json.gz") {
+		return false
+	}
+	raw, err := readSmall(path, maxCorpusData)
+	if err != nil {
+		return false
+	}
+	br := bytes.NewReader(raw) // a ByteReader: gzip reads no further than its stream
+	zr, err := gzip.NewReader(br)
+	if err != nil {
+		return false
+	}
+	zr.Multistream(false)
+	b, err := io.ReadAll(io.LimitReader(zr, maxCorpusData+1))
+	// nothing may follow the one gzip stream
+	return err == nil && len(b) <= maxCorpusData && json.Valid(b) && br.Len() == 0
 }
 
 // ReadID treats an absent or empty file as a new item, and rejects malformed IDs.
