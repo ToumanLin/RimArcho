@@ -254,17 +254,26 @@ func (s *API) editProblemsLocked() *view.ListProblems {
 		if base == nil {
 			base = previous.ps
 		}
+		end := perftrace.Span("Edit-problems-incremental")
 		ps, err := s.a.IncrementalProblems(base)
+		end()
 		if err == nil {
+			end = perftrace.Span("Edit-problems-build")
 			n := view.BuildNeeds(s.a, ps.State, ps)
-			if c := s.saveNeedsLocked(ps, n, false); c != nil {
+			end()
+			end = perftrace.Span("Edit-problems-keep")
+			c := s.saveNeedsLocked(ps, n, false)
+			end()
+			if c != nil {
 				c.base = base
 				s.refreshNeedsLocked(c)
 			}
 			return s.problemsNowLocked(n)
 		}
 	}
+	end := perftrace.Span("Edit-problems-full")
 	n := s.needsLocked()
+	end()
 	if c := s.needsCache[scope]; c != nil {
 		s.refreshNeedsLocked(c)
 	}

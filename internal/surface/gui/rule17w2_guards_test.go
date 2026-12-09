@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -99,8 +100,10 @@ func TestRule17OnlyWarmPagesKeepTheirDrawing(t *testing.T) {
 	}
 }
 
-// 17 §7.3 "GUI process": the window's Go soft memory limit is 256 MiB, and freed memory is
-// returned to the OS once, a debounce interval after the last heavy work.
+// 17 §7.3 "GUI process": the window's Go soft memory limit starts at 256 MiB, and freed memory
+// is returned to the OS once, a debounce interval after the last heavy work. The release sets
+// the limit to twice the live heap, within 256 MiB and 2 GiB, so a large library's heap does
+// not sit at the limit and collect without pause (18 §2 "Common operations").
 func TestRule17WindowMemorySettings(t *testing.T) {
 	old := debug.SetMemoryLimit(-1)
 	defer debug.SetMemoryLimit(old)
@@ -112,6 +115,25 @@ func TestRule17WindowMemorySettings(t *testing.T) {
 	tuneProcess(a)
 	if got := debug.SetMemoryLimit(-1); got != 256<<20 {
 		t.Errorf("window memory limit %d, want 256 MiB", got)
+	}
+	for _, c := range []struct{ live, want int64 }{{0, 256 << 20}, {100 << 20, 256 << 20}, {240 << 20, 480 << 20}, {3 << 30, 2 << 30}} {
+		if got := memoryLimitFor(uint64(c.live)); got != c.want {
+			t.Errorf("live %d MiB: limit %d MiB, want %d", c.live>>20, got>>20, c.want>>20)
+		}
+	}
+	// a collection that keeps more live than the cap allows for lifts it (watchLive)
+	debug.SetMemoryLimit(256 << 20)
+	held := make([]byte, 160<<20)
+	runtime.GC()
+	raiseLimit()
+	if got := debug.SetMemoryLimit(-1); got < 320<<20 {
+		t.Errorf("160 MiB live: limit %d MiB, want at least 320", got>>20)
+	}
+	runtime.KeepAlive(held)
+	held = nil
+	release()
+	if got := debug.SetMemoryLimit(-1); got != 256<<20 {
+		t.Errorf("limit after a release with little live %d MiB, want 256", got>>20)
 	}
 	r := &releaser{on: true}
 	r.soon()
