@@ -483,5 +483,22 @@
   "start Steam to vote (with an account that owns RimWorld)": "запустите Steam, чтобы голосовать (с аккаунтом, где есть RimWorld)",
   "Steam is offline: go online to vote": "Steam не в сети: подключитесь, чтобы голосовать",
   "the game folder has no %s: check the game's files in Steam": "в папке игры нет %s: проверьте файлы игры в Steam",
-  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam не ответил вовремя; голос мог быть принят: проверьте чуть позже"
+  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam не ответил вовремя; голос мог быть принят: проверьте чуть позже",
+  "RimWorld 1.7 encodes PNG textures itself and keeps them per data folder": "RimWorld 1.7 сама кодирует PNG-текстуры и кэширует их для каждой папки данных",
+  "a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7": "DDS рядом с PNG отменяет этот выбор: для 1.7 RimArcho ничего не конвертирует",
+  "a pack has its own: its first launch encodes every texture": "У сборки свой кэш: при первом запуске кодируются все текстуры",
+  "it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer": "она выбирает формат для каждой текстуры и хранит результат в кэше, поэтому дольше идёт только первый запуск",
+  "its pack or Game Config no longer exists": "его сборки или конфигурации игры больше нет",
+  "made earlier: remove them and the game encodes those textures itself": "созданы раньше: удалите их, и игра сама закодирует эти текстуры",
+  "none yet: the first launch encodes every texture": "пока нет: при первом запуске кодируются все текстуры",
+  "textures on RimWorld 1.7": "Текстуры в RimWorld 1.7",
+  "the caches of packs and Game Configs that no longer exist, and old versions an update left": "кэши сборок и конфигураций игры, которых больше нет, и старые версии после обновления",
+  "the game does not read them; nothing it uses is deleted": "игра их не читает; используемое не удаляется",
+  "the game encodes PNG textures itself": "Игра сама кодирует PNG-текстуры",
+  "the game's texture cache": "Кэш текстур игры",
+  "%s of old versions an update left": "из них %s — старые версии после обновления",
+  "clean up %s…": "Очистить %s…",
+  "deleted %s of texture cache the game no longer uses": "Удалено %s кэша текстур, который игра больше не использует",
+  "never played: the first launch encodes every texture": "ещё не запускалась: при первом запуске кодируются все текстуры",
+  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG копируются как есть: RimWorld 1.7 сама закодирует их при первом запуске сборки и сохранит в кэше текстур сборки."
 }

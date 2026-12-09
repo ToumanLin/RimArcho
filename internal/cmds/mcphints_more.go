@@ -64,6 +64,8 @@ func init() {
 		{cmd: "pack stop", tool: "manage_packs", fixed: [][2]string{{"action", "stop"}}, pos: []string{"name"}},
 		{cmd: "pack unlink", tool: "manage_packs", fixed: [][2]string{{"action", "unlink"}}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "textures optimize", tool: "manage_textures", fixed: [][2]string{{"action", "optimize"}}, posList: true, pos: []string{"refs"}, flag: map[string]string{"dry-run": "dry_run"}},
+		{cmd: "textures cache clean", tool: "manage_textures", fixed: [][2]string{{"action", "cache_clean"}}, flag: map[string]string{"dry-run": "dry_run"}},
+		{cmd: "textures cache", tool: "manage_textures", fixed: [][2]string{{"action", "cache"}}},
 		{cmd: "textures clean", tool: "manage_textures", fixed: [][2]string{{"action", "clean"}}, posList: true, pos: []string{"refs"}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "looks show", tool: "list_looks", fixed: [][2]string{{"action", "show"}}, pos: []string{"look"}},
 		{cmd: "looks style list", tool: "list_looks", fixed: [][2]string{{"action", "styles"}}},

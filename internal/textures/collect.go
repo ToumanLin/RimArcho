@@ -10,10 +10,13 @@
 // must have the magic "DDS ", header size 124, pixel-format size 32, and be DXT1, DXT5, BC7
 // (DX10 header, data at byte 148) or uncompressed RGB24/RGBA32/BGR888/RGB565/ARGB4444/Alpha8;
 // anything else becomes the BadTex placeholder. Its mips are used as given, and it uploads
-// bottom-up, so todds runs with mipmaps and -vf (flip). On 1.7 the game encodes PNGs itself
-// and caches them per data folder (TextureCache/v23, a pack's -savedatafolder too), so DDS
-// mainly saves the first launch there. todds 0.4.1 (MPL-2.0) is the final release: its
-// repository was archived on 2026-03-31.
+// bottom-up, so todds runs with mipmaps and -vf (flip). That is 1.6. 1.7 (Waylith) encodes
+// PNGs itself on the GPU, choosing each texture's format (BC1/BC4, BC7-class or RGBA32 by use,
+// alpha and quality), and caches them per data folder (TextureCache/v<N>, v47 in 1.7.5028; a
+// pack's -savedatafolder has its own: gamecache.go). It decodes a DDS and encodes it again
+// into that cache: measured on 1.7.5028 (2026-12-09), a DDS-converted list loaded slower on
+// its first launch than its PNGs, so RimArcho converts nothing for 1.7. todds 0.4.1 (MPL-2.0)
+// is the final release: its repository was archived on 2026-03-31.
 package textures
 
 import (

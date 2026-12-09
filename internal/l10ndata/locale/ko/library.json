@@ -483,5 +483,22 @@
   "start Steam to vote (with an account that owns RimWorld)": "평가하려면 Steam을 실행하세요 (RimWorld를 보유한 계정으로)",
   "Steam is offline: go online to vote": "Steam이 오프라인이에요: 평가하려면 온라인으로 전환하세요",
   "the game folder has no %s: check the game's files in Steam": "게임 폴더에 %s 파일이 없어요: Steam에서 게임 파일을 확인하세요",
-  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam이 제때 응답하지 않았어요. 평가가 반영됐을 수도 있어요: 잠시 후 다시 확인하세요"
+  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam이 제때 응답하지 않았어요. 평가가 반영됐을 수도 있어요: 잠시 후 다시 확인하세요",
+  "RimWorld 1.7 encodes PNG textures itself and keeps them per data folder": "RimWorld 1.7은 PNG 텍스처를 직접 인코딩하고 데이터 폴더별로 캐시합니다",
+  "a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7": "PNG 옆의 DDS는 이 선택을 건너뜁니다: 1.7에서는 RimArcho가 변환하지 않습니다",
+  "a pack has its own: its first launch encodes every texture": "모드팩은 자체 캐시를 가지며, 첫 실행 때 모든 텍스처를 인코딩합니다",
+  "it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer": "텍스처마다 형식을 고르고 결과를 캐시에 저장하므로, 첫 실행만 더 오래 걸립니다",
+  "its pack or Game Config no longer exists": "해당 모드팩 또는 게임 구성이 더 이상 없습니다",
+  "made earlier: remove them and the game encodes those textures itself": "예전에 만든 것: 지우면 게임이 그 텍스처를 직접 인코딩합니다",
+  "none yet: the first launch encodes every texture": "아직 없음: 첫 실행 때 모든 텍스처를 인코딩합니다",
+  "textures on RimWorld 1.7": "RimWorld 1.7의 텍스처",
+  "the caches of packs and Game Configs that no longer exist, and old versions an update left": "더 이상 없는 모드팩과 게임 구성의 캐시, 업데이트 후 남은 이전 버전",
+  "the game does not read them; nothing it uses is deleted": "게임은 이것을 읽지 않습니다. 쓰는 것은 지우지 않습니다",
+  "the game encodes PNG textures itself": "게임이 PNG 텍스처를 직접 인코딩합니다",
+  "the game's texture cache": "게임의 텍스처 캐시",
+  "%s of old versions an update left": "그중 %s는 업데이트 후 남은 이전 버전",
+  "clean up %s…": "%s 정리…",
+  "deleted %s of texture cache the game no longer uses": "게임이 더 이상 쓰지 않는 텍스처 캐시 %s를 지웠습니다",
+  "never played: the first launch encodes every texture": "아직 플레이 안 함: 첫 실행 때 모든 텍스처를 인코딩합니다",
+  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG는 그대로 복사합니다. RimWorld 1.7이 모드팩 첫 실행 때 직접 인코딩해 모드팩의 텍스처 캐시에 저장합니다."
 }

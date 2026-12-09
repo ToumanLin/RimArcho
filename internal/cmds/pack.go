@@ -270,6 +270,9 @@ func packLaunchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	root.KV("list", fmt.Sprintf("%s (%d entries; the Game Config's ModsConfig.xml is not touched)", r.ModsConfig, len(r.Tokens)))
 	root.KV("saves", r.UserData)
+	if r.FirstBake {
+		root.KV("textures", "first launch on RimWorld 1.7: the game encodes every texture before the main menu (the pack has its own texture cache)")
+	}
 	if len(r.Copied) > 0 {
 		root.KV("settings", "copied from the Game Config: "+strings.Join(r.Copied, ", "))
 	}

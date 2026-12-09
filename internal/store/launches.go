@@ -51,3 +51,33 @@ func (r *LaunchRecord) Pack() string {
 	}
 	return name
 }
+
+// LaunchedDataRoot is a user data folder some launch used, with the newest launch's method
+// and Game Config name.
+type LaunchedDataRoot struct {
+	Root, Method, EnvName string
+}
+
+// LaunchedDataRoots lists the user data folders launches used ("" roots, the game's default,
+// left out), newest launch first. The texture cache page finds the folders of packs and Game
+// Configs that are gone through them (10 §2).
+func (s *Store) LaunchedDataRoots() ([]LaunchedDataRoot, error) {
+	rows, err := s.DB.Query(`SELECT user_data_root, method, env_name FROM launch WHERE user_data_root<>'' ORDER BY started_at DESC, id DESC`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	seen := map[string]bool{}
+	var out []LaunchedDataRoot
+	for rows.Next() {
+		var r LaunchedDataRoot
+		if err := rows.Scan(&r.Root, &r.Method, &r.EnvName); err != nil {
+			return nil, err
+		}
+		if k := PathKey(r.Root); !seen[k] {
+			seen[k] = true
+			out = append(out, r)
+		}
+	}
+	return out, rows.Err()
+}

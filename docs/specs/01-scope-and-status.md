@@ -40,7 +40,7 @@ Each feature's own specification governs its details; `CHANGELOG.md` lists relea
 - Cold-cache first scan after a reboot within 60 s; missing WebView2 in a VM.
 - Pack Player.log redirection and rotation, including Waylith ignoring `-logfile` (03 §6.3, 10 §3).
 - Real community data download (`archo data update`, about 50 MB).
-- DDS textures look right in game on 1.6 and 1.7 (10 §2).
+- DDS textures look right in game on 1.6 (10 §2; 1.7 converts nothing).
 - GUI accessibility with Narrator and the A13/A17 branches of 16 §11.
 - The rows still open in the release VM tests.
 

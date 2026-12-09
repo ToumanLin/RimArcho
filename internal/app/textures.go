@@ -24,10 +24,12 @@ import (
 )
 
 // Texture optimisation (10 §2): the DDS of a mod's PNGs, written next to
-// them. The game (1.6 and 1.7) loads a .dds in place of the .png of the same name: no PNG to
-// decode at start, and opaque textures take half the video memory (BC1, where the game makes
-// BC7 or DXT5 of a PNG). The PNGs stay; RimArcho records every file it writes and only ever
-// deletes those. Packs convert their own copies instead (pack.go) and drop the PNGs.
+// them. 1.6 loads a .dds in place of the .png of the same name: no PNG to decode at start, and
+// opaque textures take half the video memory (BC1, where the game makes DXT5 of a PNG). 1.7
+// encodes PNGs itself and caches them, and decodes a DDS to encode it again: there RimArcho
+// converts nothing (ErrGame17Textures) and offers to take its DDS back (gametexcache.go). The
+// PNGs stay; RimArcho records every file it writes and only ever deletes those. Packs convert
+// their own copies instead (pack.go) and drop the PNGs.
 
 // ErrNoTodds: the encoder is not on this computer, and RimArcho cannot download one that
 // runs here. Where it can, the error says so (errNoTodds) and still matches ErrNoTodds.
@@ -536,6 +538,9 @@ func (a *App) OptimizeTextures(run TextureRun) (*TextureReport, error) {
 	if !run.DryRun {
 		unlock := accounts.Lock(a.ToddsDir())
 		defer unlock()
+	}
+	if !run.DryRun && a.GameEncodesTextures() {
+		return nil, ErrGame17Textures
 	}
 	if g, _ := a.RunningGame(); g != nil && !run.DryRun {
 		return nil, fmt.Errorf("%w: %s; close it first (it may be reading the textures)", ErrGameRuns, g.Describe(nil))

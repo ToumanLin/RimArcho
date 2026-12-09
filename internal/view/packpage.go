@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/source"
 )
@@ -200,6 +201,11 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	// 4 · put it in place
 	place := BuildStep{Key: "place", Title: T("put it in place"), Text: Tf("Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.", plan)}
 	t := textureStep(r, tex)
+	if env.WaylithVersion(mm) {
+		// 1.7 encodes PNGs itself; a DDS would be decoded and encoded again (10 §2)
+		p.Tex, p.TexChoices = 0, nil
+		t = BuildStep{Key: "textures", Title: T("textures"), Kind: "textures", Text: T("The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.")}
+	}
 	if t.Go != "" && p.Why == "" && len(r.Blockers) == 0 {
 		p.Why, p.ToGo = T("install the DDS encoder (todds) first, or create it without converting textures"), t.Go
 	}

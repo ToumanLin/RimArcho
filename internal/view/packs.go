@@ -49,6 +49,9 @@ func packRows(a *app.App, ps []*app.PackInfo) (out []PackRow) {
 		if !p.LastPlayed.IsZero() {
 			r.Played = Tf("played %s", ShortDate(p.LastPlayed))
 			r.PlayedAt = p.LastPlayed
+		} else if env.WaylithVersion(p.Game) {
+			// its own data folder has no texture cache yet (10 §2)
+			r.Played = T("never played: the first launch encodes every texture")
 		}
 		out = append(out, r)
 	}

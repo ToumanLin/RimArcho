@@ -183,6 +183,8 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     textures status [<mod>...]                PNG textures, the DDS RimArcho made (and stale ones), and what converting them would take and save
     textures optimize [<mod>...]              write the DDS of mods' PNG textures next to them (the game loads them instead; the PNGs stay)
     textures clean [<mod>...]                 delete the DDS RimArcho wrote (only those; the game goes back to the PNGs)
+    textures cache                            RimWorld 1.7's own texture cache: its size in each data folder (Game Configs, packs), and what cleaning up would delete
+    textures cache clean                      delete the texture caches of packs and Game Configs that are gone and the old cache versions an update left (nothing the game uses)
     textures tool                             the DDS encoder (todds): where it is, or --install to download it
     translations                              the list's Mods in the game's language: their own, from a translation pack, or missing (05 §5.8)
     translations subscribe [ref…]             subscribe to the best Workshop translation pack of each Mod (default: every enabled Mod missing the language)

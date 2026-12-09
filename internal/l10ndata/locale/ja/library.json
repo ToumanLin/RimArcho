@@ -483,5 +483,22 @@
   "start Steam to vote (with an account that owns RimWorld)": "評価するにはSteamを起動してください（RimWorldを所有するアカウントで）",
   "Steam is offline: go online to vote": "Steamはオフラインです：評価するにはオンラインにしてください",
   "the game folder has no %s: check the game's files in Steam": "ゲームフォルダーに %s がありません：Steamでゲームファイルを確認してください",
-  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steamが時間内に応答しませんでした。評価は反映されたかもしれません：少し後でもう一度確認してください"
+  "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steamが時間内に応答しませんでした。評価は反映されたかもしれません：少し後でもう一度確認してください",
+  "RimWorld 1.7 encodes PNG textures itself and keeps them per data folder": "RimWorld 1.7 は PNG テクスチャを自分でエンコードし、データフォルダごとにキャッシュします",
+  "a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7": "PNG の横の DDS はこの選択を飛ばします：1.7 では RimArcho は変換しません",
+  "a pack has its own: its first launch encodes every texture": "MODパックは専用のキャッシュを持ち、初回起動で全テクスチャをエンコードします",
+  "it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer": "テクスチャごとに形式を選び、結果をキャッシュに保存するので、遅いのは初回起動だけです",
+  "its pack or Game Config no longer exists": "その MODパックまたはゲーム構成はもうありません",
+  "made earlier: remove them and the game encodes those textures itself": "以前作成したもの：削除するとゲームがそのテクスチャを自分でエンコードします",
+  "none yet: the first launch encodes every texture": "まだありません：初回起動で全テクスチャをエンコードします",
+  "textures on RimWorld 1.7": "RimWorld 1.7 のテクスチャ",
+  "the caches of packs and Game Configs that no longer exist, and old versions an update left": "もうない MODパックとゲーム構成のキャッシュ、更新で残った古いバージョン",
+  "the game does not read them; nothing it uses is deleted": "ゲームはこれらを読みません。使っているものは削除しません",
+  "the game encodes PNG textures itself": "ゲームが PNG テクスチャを自分でエンコードします",
+  "the game's texture cache": "ゲームのテクスチャキャッシュ",
+  "%s of old versions an update left": "うち %s は更新で残った古いバージョン",
+  "clean up %s…": "%s を整理…",
+  "deleted %s of texture cache the game no longer uses": "ゲームが使わなくなったテクスチャキャッシュ %s を削除しました",
+  "never played: the first launch encodes every texture": "未プレイ：初回起動で全テクスチャをエンコードします",
+  "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG はそのままコピーします。RimWorld 1.7 が MODパックの初回起動時に自分でエンコードし、MODパックのテクスチャキャッシュに保存します。"
 }

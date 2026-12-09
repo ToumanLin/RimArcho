@@ -21,7 +21,7 @@ const (
 // 512 px are also copied into static atlases; clips up to 300 KB decode fully, larger ones
 // stream; a .dds uploads as is and shadows the same-name PNG. 1.7 (Waylith, .NET + Vulkan)
 // encodes every PNG/JPG/PSD to BC7 (BC4 for opaque grey; textures at most 16 px on both
-// sides stay RGBA32), full mips, no divide-by-4 rule, cached in <data>/TextureCache/v23/,
+// sides stay RGBA32), full mips, no divide-by-4 rule, cached per Mod in <data>/TextureCache/v<N>/ (v47 in 1.7.5028),
 // compression cannot be turned off; textures upload on demand, and past
 // max(budget/2, min(0.8·budget, budget−512 MB)) those unused for 60 frames are evicted;
 // clips whose decoded PCM16 is at most 2 MiB stay resident. In both, the merged XML

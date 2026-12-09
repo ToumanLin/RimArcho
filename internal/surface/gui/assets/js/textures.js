@@ -17,7 +17,7 @@ import { held } from "./press.js";
 
 // info: the encoder and the mods (no texture read); page: the last count, at: what it was
 // counted with; old: the textures changed since (a run, a clean).
-const X = { scope: "plan", scale: 100, info: null, page: null, at: null, old: false, prog: null, ended: false, seq: 0, infoSeq: 0, loading: false, error: "" };
+const X = { cache: null, scope: "plan", scale: 100, info: null, page: null, at: null, old: false, prog: null, ended: false, seq: 0, infoSeq: 0, loading: false, error: "" };
 
 const context = () => JSON.stringify([S.board?.env, S.shell?.plan?.id]);
 // counted: the count on screen is for the choices on screen.
@@ -40,6 +40,7 @@ async function readInfo(entryRead = null) {
     : beginPageRead("textures", { keep: true, label: "loading…", retry: open }));
   const n = ++X.infoSeq;
   const progress = X.prog;
+  readCache();
   try {
     const p = await api.TexturesInfo(X.scope, X.scale);
     if (!read.current() || n !== X.infoSeq) return;
@@ -53,6 +54,62 @@ async function readInfo(entryRead = null) {
   }
   read.finish();
   draw();
+}
+
+// draw17 is the page on RimWorld 1.7 (10 §2): the game encodes PNG textures itself and caches
+// them, so nothing is converted here; RimArcho's earlier DDS can go back, and the game's cache
+// per data folder is shown.
+function draw17(w, I) {
+  w.append(el("div", "label section", T("textures on RimWorld 1.7")));
+  const card = el("section", "card settings");
+  setRow(card, T("the game encodes PNG textures itself"), [T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"), T("a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7")]);
+  if (I.made) {
+    setRow(card, T("RimArcho's DDS"), T("made earlier: remove them and the game encodes those textures itself"),
+      el("span", "muted", I.made), button(T("remove every converted texture…"), "", () => clean("all"), "primary", "textures-clean"));
+  }
+  w.append(card);
+  const cache = cacheSection();
+  if (cache) w.append(cache);
+  else w.append(slot(el("div", "muted"), "convert-label"));
+}
+
+// readCache measures RimWorld 1.7's own texture cache in each data folder (10 §2): quick, it
+// only walks the caches. The section shows once it is there.
+async function readCache() {
+  try { X.cache = await api.TextureCaches(); } catch (e) { X.cache = null; }
+  if (S.screen !== "textures" || !X.info) return;
+  const old = $("#screen .textures [data-tex=\"cache\"]");
+  const next = cacheSection();
+  if (old && next) old.replaceWith(next);
+  else if (old) old.remove();
+  else if (next) $("#screen .textures [data-tex=\"convert-label\"]")?.before(next);
+}
+
+// cacheSection: one row per data folder with a cache (or a 1.7 pack whose first launch encodes
+// every texture), and cleaning up what the game no longer uses.
+function cacheSection() {
+  const c = X.cache;
+  if (!c || !(c.rows || []).length) return null;
+  const box = el("div", "tex-cache");
+  box.append(el("div", "label section", T("the game's texture cache")));
+  const card = el("section", "card settings");
+  setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("a pack has its own: its first launch encodes every texture")]);
+  for (const r of c.rows) {
+    const kind = r.kind === "pack" ? T("pack") : r.kind === "gone" ? T("gone") : T("Game Config");
+    const row = setRow(card, kind + "  " + (r.name || "—"), [{ text: r.data, paths: [r.data] }, r.note], el("span", r.clean ? "warn" : "muted", r.size || "—"));
+    row.dataset.kind = r.kind;
+  }
+  if (c.clean) setRow(card, "", T("the caches of packs and Game Configs that no longer exist, and old versions an update left"),
+    button(Tf("clean up %s…", c.clean), "", () => cleanCache(c), "danger", "texture-caches-clean"));
+  box.append(card);
+  return slot(box, "cache");
+}
+
+function cleanCache(c) {
+  pop.confirm(Tf("clean up %s…", c.clean), [T("the caches of packs and Game Configs that no longer exist, and old versions an update left"), T("the game does not read them; nothing it uses is deleted")], Tf("clean up %s…", c.clean), async () => {
+    try { say("ok", await api.TextureCachesClean()); } catch (e) { say("fail", errText(e)); }
+    readCache();
+  });
 }
 
 // event is a "textures" event: the run's progress, then its end.
@@ -176,6 +233,7 @@ function draw(measurements = false) {
   const error = el("div", "muted", X.error);
   error.hidden = !X.error;
   w.append(slot(error, "error"));
+  if (I.game17) { draw17(w, I); sc.scrollTop = top; return; }
 
   // the encoder
   w.append(el("div", "label section", T("encoder")));
@@ -196,8 +254,11 @@ function draw(measurements = false) {
   ours.hidden = !p || !p.ours || !!p.loading;
   w.append(now);
 
+  const cache = cacheSection();
+  if (cache) w.append(cache);
+
   // what converting does
-  w.append(el("div", "label section", T("what converting does")));
+  w.append(slot(el("div", "label section", T("what converting does")), "convert-label"));
   const est = el("section", "card settings");
   setRow(est, T("scale"), T("scaling shrinks them further; never below 128 px, masks stay full size"),
     select("scale", I.scales, I.labels, X.scale, (v) => { X.scale = Number(v); draw(); }));
@@ -340,9 +401,9 @@ function install(p) {
   });
 }
 
-function clean() {
+function clean(scope = X.scope) {
   pop.confirm(T("remove every converted texture…"), [T("the DDS RimArcho wrote are deleted; the PNGs stay and the game uses them again")], T("remove every converted texture…"), async () => {
-    try { say("ok", await api.TexturesClean(X.scope)); } catch (e) { say("fail", errText(e)); }
+    try { say("ok", await api.TexturesClean(scope)); } catch (e) { say("fail", errText(e)); }
     if (X.page) X.old = true;
     readInfo();
   });

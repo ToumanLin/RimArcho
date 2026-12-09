@@ -506,6 +506,9 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 	if err := checkPackName(name); err != nil {
 		return nil, err
 	}
+	if o.Textures != nil && a.GameEncodesTextures() {
+		return nil, ErrGame17Textures
+	}
 	tmp := a.packPath(name) + TmpSuffix
 	if b := ReadBuildProgress(tmp); b != nil && b.Running() {
 		return nil, fmt.Errorf("%w (%s)", ErrBuildRunning, name)
@@ -917,6 +920,9 @@ type PackLaunch struct {
 	// Settings: Mod settings copied to the file names the pack's links give them (09 §3,
 	// 10 §3 step 4); in a dry run, the ones that would be.
 	Settings []SettingsCarry
+	// FirstBake: a 1.7 game and no texture cache in the pack's data folder yet: this launch
+	// encodes every texture before the main menu (10 §2).
+	FirstBake bool
 }
 
 func packLink(name string) bool {
@@ -984,7 +990,22 @@ func (a *App) LaunchPackWith(name string, dryRun, move bool) (r *PackLaunch, err
 		return nil, err
 	}
 	defer unlock()
-	return a.launchPackWith(o, name, dryRun, move)
+	bake := a.packFirstBake(name) // before the game makes the cache
+	r, err = a.launchPackWith(o, name, dryRun, move)
+	if r != nil {
+		r.FirstBake = bake
+	}
+	return r, err
+}
+
+// packFirstBake: the pack's game is 1.7 and its data folder has no texture cache yet (10 §2).
+func (a *App) packFirstBake(name string) bool {
+	e, err := a.Env()
+	if err != nil || e == nil || !isWaylith(e) {
+		return false
+	}
+	c, _ := textures.ReadGameCache(filepath.Join(a.packPath(name), "userdata"))
+	return c == nil || c.Files == 0
 }
 
 func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLaunch, error) {
