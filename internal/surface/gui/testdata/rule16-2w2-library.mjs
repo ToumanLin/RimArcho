@@ -135,9 +135,9 @@ test("rule16_2w2: the left column and the filter bar's share drag, save and rese
 test("rule16_2w2: headers sort in their natural direction, drag to reorder and resize, and the columns are saved", async () => {
   // 16 §2.9: a header click sorts, again reverses with an arrow; names/source/author/tags start A–Z, the others largest or newest first.
   // 16 §2.9: headers drag to reorder and resize; order, width and visibility are saved in ui.gui.library.columns.
-  const { $, calls } = await rule162W2Library();
+  const { $, calls, fire } = await rule162W2Library();
   const th = (k) => $(`.lib-th .th[data-k="${k}"]`);
-  const click = async (k) => { const c = th(k); c.onpointerdown({ button: 0, clientX: 1, target: c, preventDefault() {} }); c.onpointerup(); await flush(); };
+  const click = async (k) => { const c = th(k); c.onpointerdown({ button: 0, clientX: 1, target: c, preventDefault() {} }); fire("pointerup", {}); await flush(); };
   assert.equal(th("name").querySelector(".arrow").textContent, "▲");
   for (const k of ["source", "author", "tags"]) { await click(k); assert.equal(calls.library.at(-1).sort, k); assert.equal(th(k).querySelector(".arrow").textContent, "▲", k); }
   for (const k of ["size", "state", "updated", "used"]) { await click(k); assert.equal(calls.library.at(-1).sort, k); assert.equal(th(k).querySelector(".arrow").textContent, "▼", k); }
@@ -149,11 +149,11 @@ test("rule16_2w2: headers sort in their natural direction, drag to reorder and r
   // drag "size" (the second header, 100..200) past the middle of the fourth (300..400)
   const size = th("size");
   size.onpointerdown({ button: 0, clientX: 150, target: size, preventDefault() {} });
-  size.onpointermove({ clientX: 360 }); size.onpointerup();
+  fire("pointermove", { clientX: 360 }); fire("pointerup", {});
   assert.deepEqual(saved().map((c) => c.key).slice(0, 4), ["name", "state", "source", "size"]);
   const rz = th("author").querySelector(".rz");
   th("author").onpointerdown({ button: 0, clientX: 500, target: rz, preventDefault() {} });
-  th("author").onpointermove({ clientX: 550 }); th("author").onpointerup();
+  fire("pointermove", { clientX: 550 }); fire("pointerup", {});
   assert.equal(saved().find((c) => c.key === "author").w, 180);
   $(".lib-th").oncontextmenu({ preventDefault() {}, clientX: 0, clientY: 0 });
   calls.menus.at(-1).find((a) => a.label === "tags").run();

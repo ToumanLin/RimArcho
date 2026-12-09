@@ -43,8 +43,13 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
   function size(k, delta) {
     const c = cols().find((c) => c.key === k);
     if (!c) return;
-    c.w = delta === 0 ? def(k).w : Math.max(k === "name" ? 120 : 40, Math.min(2000, c.w + delta));
+    c.w = delta === 0 ? def(k).w : clampW(k, c.w + delta);
     changed();
+  }
+  // Double click on an edge: back to the default width of the column that edge sizes.
+  function edgeReset(k) {
+    const vs = visible(), i = vs.findIndex((c) => c.key === k), next = k === "name" ? vs[i + 1] : null;
+    if (next) { next.w = def(next.key).w; changed(); } else size(k, 0);
   }
   function move(k, target, after = false) {
     const c = cols().find((c) => c.key === k), to = cols().find((c) => c.key === target);
@@ -71,6 +76,71 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
     if (x == null) { const b = (head.querySelector(".th.on") || head).getBoundingClientRect(); x = b.left; y = b.bottom; }
     // the header opens it; esc goes back to the rows, where the keys work (16 §3.9)
     pop.menu(x, y, acts, keys, { name: T(d.title), opener: head.querySelector(`[data-k="${k}"]`) || root, back: focusTable });
+  }
+  // One header drag at a time. It lives on the window, not on the header cell: a running task
+  // redraws the header on every progress tick, and a drag tied to the old cell never ended.
+  // Every drag ends on pointerup, pointercancel, lost capture, a lost window and Esc.
+  let drag = null;
+  const minW = (k) => k === "name" ? 120 : 40;
+  const clampW = (k, w) => Math.max(minW(k), Math.min(2000, Math.round(w)));
+  function startDrag(e, k, grab) {
+    endDrag("cancel");
+    const c = cols().find((col) => col.key === k);
+    if (!c) return;
+    const resizing = grab.classList.contains("rz"), x0 = e.clientX, w0 = c.w;
+    // The name column takes what is left (minmax(w, 1fr)), so its own width only moves its
+    // minimum: its edge follows the pointer by sizing the column to its right instead.
+    const vs = visible(), next = c.key === "name" ? vs[vs.indexOf(c) + 1] : null, n0 = next && next.w;
+    let moving = false, target, after;
+    const cellOf = (key) => head && head.querySelector(`.th[data-k="${key}"]`);
+    const marks = () => { if (head) for (const t of head.querySelectorAll(".th")) t.classList.remove("dragging", "drop-before", "drop-after"); };
+    const move_ = (m) => {
+      if (m.buttons === 0) { endDrag("keep"); return; } // the button came up where no pointerup reached us
+      if (resizing) {
+        if (next) next.w = clampW(next.key, n0 - (m.clientX - x0));
+        else c.w = clampW(c.key, w0 + m.clientX - x0);
+        layout();
+        return;
+      }
+      if (!moving && Math.abs(m.clientX - x0) < 5) return;
+      moving = true;
+      const cells = [...head.querySelectorAll(".th")];
+      for (const t of cells) t.classList.remove("drop-before", "drop-after");
+      const own = cellOf(k); if (own) own.classList.add("dragging");
+      const over = cells.find((t) => m.clientX < t.getBoundingClientRect().right) || cells.at(-1);
+      if (!over) return;
+      target = over.dataset.k;
+      const b = over.getBoundingClientRect(); after = m.clientX > b.left + b.width / 2;
+      over.classList.add(after ? "drop-after" : "drop-before");
+    };
+    const lost = () => { if (grab.isConnected) endDrag("keep"); }; // a redraw that took the edge keeps the drag
+    const key_ = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); endDrag("cancel"); } };
+    const on = [["pointermove", move_], ["pointerup", () => endDrag("up")], ["pointercancel", () => endDrag("cancel")],
+      ["blur", () => endDrag("keep")], ["keydown", key_]];
+    drag = {
+      off() { for (const [t, fn] of on) removeEventListener(t, fn, true); grab.removeEventListener?.("lostpointercapture", lost); },
+      end(how) {
+        marks();
+        if (resizing) {
+          if (how === "cancel") { c.w = w0; if (next) next.w = n0; layout(); } else save();
+        } else if (how === "up") {
+          if (moving) move(k, target, after); else sortBy(k);
+        }
+      },
+    };
+    for (const [t, fn] of on) addEventListener(t, fn, true);
+    grab.addEventListener("lostpointercapture", lost);
+    // Keep resize clicks targeted at the edge so its double click can restore width (16 §3.9).
+    try { grab.setPointerCapture(e.pointerId); } catch { /* the pointer is already gone: the window listeners still end it */ }
+    if (resizing) document.body.classList.add("col-resizing");
+  }
+  function endDrag(how) {
+    const g = drag;
+    if (!g) return;
+    drag = null;
+    g.off();
+    document.body.classList.remove("col-resizing");
+    g.end(how);
   }
   function draw(box, th, options = {}) {
     root = box; head = th;
@@ -103,38 +173,14 @@ export function createTable({ key, columns, state = { cols: null, sort: "name", 
         cell.append(arrow);
       }
       const rz = el("span", "rz");
-      rz.ondblclick = (e) => { e.preventDefault(); e.stopPropagation(); size(c.key, 0); }; // keys: = resets the focused column (16 §3.9)
+      rz.ondblclick = (e) => { e.preventDefault(); e.stopPropagation(); edgeReset(c.key); }; // keys: = resets the focused column (16 §3.9)
       cell.append(rz);
       cell.oncontextmenu = (e) => { e.preventDefault(); e.stopPropagation(); focusTable(); menu(e.clientX, e.clientY, c.key); }; // keys: s opens this menu at the sorted column; Menu, shift+F10
       cell.onpointerdown = (e) => {
         if (e.button !== 0) return;
         focusTable();
         e.preventDefault();
-        const c = cols().find((col) => col.key === d.key);
-        const resizing = e.target === rz, x0 = e.clientX, w0 = c.w;
-        let moving = false, target, after;
-        // Keep resize clicks targeted at the edge so its double click can restore width (16 §3.9).
-        (resizing ? rz : cell).setPointerCapture(e.pointerId);
-        if (resizing) document.body.classList.add("col-resizing");
-        const clear = () => {
-          cell.onpointermove = cell.onpointerup = cell.onpointercancel = null;
-          document.body.classList.remove("col-resizing");
-          for (const t of head.querySelectorAll(".th")) t.classList.remove("dragging", "drop-before", "drop-after");
-        };
-        cell.onpointermove = (m) => {
-          if (resizing) { c.w = Math.max(c.key === "name" ? 120 : 40, Math.min(2000, Math.round(w0 + m.clientX - x0))); layout(); return; }
-          if (!moving && Math.abs(m.clientX - x0) < 5) return;
-          moving = true;
-          const cells = [...head.querySelectorAll(".th")];
-          for (const t of cells) t.classList.remove("drop-before", "drop-after");
-          cell.classList.add("dragging");
-          const over = cells.find((t) => m.clientX < t.getBoundingClientRect().right) || cells.at(-1);
-          target = over.dataset.k;
-          const b = over.getBoundingClientRect(); after = m.clientX > b.left + b.width / 2;
-          over.classList.add(after ? "drop-after" : "drop-before");
-        };
-        cell.onpointerup = () => { clear(); if (resizing) save(); else if (moving) move(c.key, target, after); else sortBy(c.key); };
-        cell.onpointercancel = () => { if (resizing) { c.w = w0; layout(); } clear(); };
+        startDrag(e, d.key, e.target === rz ? rz : cell);
       };
       head.append(cell);
     }
