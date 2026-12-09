@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -180,6 +181,19 @@ func BenchmarkCommonOps(b *testing.B) {
 			}
 		}
 	})
+	// a list switch (18 §2 "List switch"): another list made current, then the page's read;
+	// RIMARCHO_BENCH_PLANS names the two plan ids (default: the current one and a new copy)
+	b.Run("switch", func(b *testing.B) {
+		plans := switchPlans(b, api, a)
+		i := 0
+		for b.Loop() {
+			i++
+			if _, err := api.OpenPlan(plans[i%2]); err != nil {
+				b.Fatal(err)
+			}
+			read()
+		}
+	})
 	b.Run("sort", func(b *testing.B) {
 		for b.Loop() {
 			b.StopTimer()
@@ -193,4 +207,27 @@ func BenchmarkCommonOps(b *testing.B) {
 			}
 		}
 	})
+}
+
+func switchPlans(b *testing.B, api *API, a *app.App) [2]int64 {
+	var p [2]int64
+	if n, _ := fmt.Sscan(os.Getenv("RIMARCHO_BENCH_PLANS"), &p[0], &p[1]); n == 2 {
+		return p
+	}
+	st, err := a.Loadout()
+	if err != nil {
+		b.Fatal(err)
+	}
+	p[0] = st.Plan.ID
+	if out, code := cmds.Execute(a, []string{"plan", "new", "second", "--from", "current"}); code != cmds.ExitOK {
+		b.Fatalf("plan new: %s", out)
+	}
+	if st, err = a.Loadout(); err != nil {
+		b.Fatal(err)
+	}
+	p[1] = st.Plan.ID
+	if p[1] == p[0] {
+		b.Skip("no second list")
+	}
+	return p
 }

@@ -304,6 +304,8 @@ type App struct {
 	residueOnce       sync.Once
 	residueAnswers    *residueAsked
 	subscriptionCache map[string]subscriptionCacheEntry
+	// histSteps are the undo and redo steps History worked out last, by plan (historyKey)
+	histSteps map[int64]historySteps
 	// downloadPending: download folders a running first download chose and has not stored
 	// yet, by setting (downloaddirs.go).
 	downloadMu      sync.Mutex

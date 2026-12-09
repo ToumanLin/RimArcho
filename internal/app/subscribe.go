@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -66,6 +67,11 @@ func (a *App) subscriptionRecord(m *store.Mod, dir string) (*subscribe.Record, e
 		return nil, nil
 	}
 	st, err := os.Stat(filepath.Join(dir, subscribe.File))
+	return a.subscriptionRecordAt(m, dir, st, err)
+}
+
+// subscriptionRecordAt is subscriptionRecord with dir's record file already looked at.
+func (a *App) subscriptionRecordAt(m *store.Mod, dir string, st os.FileInfo, err error) (*subscribe.Record, error) {
 	if errors.Is(err, os.ErrNotExist) {
 		delete(a.subscriptionCache, dir)
 		if m.Kind == source.SteamCMD {
@@ -91,12 +97,52 @@ func (a *App) subscriptionRecord(m *store.Mod, dir string) (*subscribe.Record, e
 	if a.subscriptionCache == nil {
 		a.subscriptionCache = map[string]subscriptionCacheEntry{}
 	}
-	if len(a.subscriptionCache) >= 256 {
+	if len(a.subscriptionCache) >= subscriptionCacheSize {
 		clear(a.subscriptionCache)
 	}
 	a.subscriptionCache[dir] = subscriptionCacheEntry{st.ModTime(), st.Size(), r}
 	copy := *r
 	return &copy, nil
+}
+
+// SubscriptionsOf is SubscriptionOf of each of mods, by ID: the record files are looked at
+// up to 8 at a time (a board of 5,300 Mods looked at about 2,000, 20 ms one at a time; 18
+// §2 "List switch").
+func (a *App) SubscriptionsOf(mods []*store.Mod) map[string]*subscribe.Record {
+	var subs []*store.Mod
+	for _, m := range mods {
+		if subscriptionSource(m) {
+			subs = append(subs, m)
+		}
+	}
+	type look struct {
+		fi  os.FileInfo
+		err error
+	}
+	looks := make([]look, len(subs))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(8, len(subs)/64+1) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= len(subs) {
+					return
+				}
+				looks[i].fi, looks[i].err = os.Stat(filepath.Join(subs[i].RealPath, subscribe.File))
+			}
+		}()
+	}
+	wg.Wait()
+	out := make(map[string]*subscribe.Record, len(subs))
+	for i, m := range subs {
+		if r, _ := a.subscriptionRecordAt(m, m.RealPath, looks[i].fi, looks[i].err); r != nil {
+			out[m.ID] = r
+		}
+	}
+	return out
 }
 
 // SubscriptionOf reads provenance only for live subscriptions. A damaged record is
@@ -1002,3 +1048,8 @@ func (a *App) SubscriptionInventoryKey(ix *Index) string {
 	}
 	return key.String()
 }
+
+// subscriptionCacheSize bounds the records kept by folder. It holds a large library's every
+// subscribed Mod: at 256 a library of 1,000 SteamCMD Mods was read again, a file a Mod, on
+// each board (18 §2 "List switch").
+const subscriptionCacheSize = 16384

@@ -3,6 +3,7 @@ package store
 import (
 	"database/sql"
 	"fmt"
+	"strings"
 	"time"
 )
 
@@ -144,6 +145,27 @@ func (s *Store) Steps(planID int64, stack string) ([]Step, error) {
 		out = append(out, x)
 	}
 	return out, rows.Err()
+}
+
+// StepStacks sums up a plan's undo and redo stacks: each one's size and its oldest and
+// newest ids. Steps are only added at and trimmed from the ends, so it changes whenever
+// what Steps reads does.
+func (s *Store) StepStacks(planID int64) (string, error) {
+	rows, err := s.DB.Query(`SELECT stack, count(*), min(id), max(id) FROM workspace_undo WHERE plan_id=? GROUP BY stack ORDER BY stack`, planID)
+	if err != nil {
+		return "", err
+	}
+	defer rows.Close()
+	var out strings.Builder
+	for rows.Next() {
+		var stack string
+		var n, lo, hi int64
+		if err := rows.Scan(&stack, &n, &lo, &hi); err != nil {
+			return "", err
+		}
+		fmt.Fprintf(&out, "%s:%d:%d:%d;", stack, n, lo, hi)
+	}
+	return out.String(), rows.Err()
 }
 
 // LastStepID is the id of the newest state of a stack (0 when empty).
