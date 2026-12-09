@@ -108,19 +108,34 @@ func ReadGameVersion(gameRoot string) string {
 	return strings.TrimSpace(s)
 }
 
-// ManagedDir is the folder holding the game's own managed assemblies: the first of
+// ManagedDir is the folder holding the game's own managed assemblies, or "" when none does
+// (05 §5.3, §5.4): the first that contains Assembly-CSharp.dll of
 // <game_root>/RimWorldWin64_Data/Managed, RimWorldLinux_Data/Managed,
-// RimWorldMac.app/Contents/Resources/Data/Managed (1.6 on macOS), the game folder itself
-// (1.7) and RimWorld.app/Contents/MacOS (1.7 on macOS) that contains Assembly-CSharp.dll,
-// or "" when none does (05 §5.3, §5.4).
+// RimWorldMac.app/Contents/Resources/Data/Managed (1.6), the game folder itself (1.7) and
+// RimWorld.app/Contents/MacOS (1.7 on macOS). When Version.txt says 1.7 or later the 1.7
+// folders come first: a 1.6 install updated to 1.7 can keep the old Unity folder with its
+// Assembly-CSharp.dll, and reading that one the game's own System.* libraries were never
+// seen, so a Mod's old copy of one was taken for them (#61).
 func ManagedDir(gameRoot string) string {
-	for _, d := range []string{filepath.Join(gameRoot, "RimWorldWin64_Data", "Managed"), filepath.Join(gameRoot, "RimWorldLinux_Data", "Managed"),
-		filepath.Join(gameRoot, "RimWorldMac.app", "Contents", "Resources", "Data", "Managed"), gameRoot, filepath.Join(gameRoot, "RimWorld.app", "Contents", "MacOS")} {
+	unity := []string{filepath.Join(gameRoot, "RimWorldWin64_Data", "Managed"), filepath.Join(gameRoot, "RimWorldLinux_Data", "Managed"),
+		filepath.Join(gameRoot, "RimWorldMac.app", "Contents", "Resources", "Data", "Managed")}
+	waylith := []string{gameRoot, filepath.Join(gameRoot, "RimWorld.app", "Contents", "MacOS")}
+	dirs := append(unity, waylith...)
+	if WaylithVersion(ReadGameVersion(gameRoot)) {
+		dirs = append(waylith, unity...)
+	}
+	for _, d := range dirs {
 		if _, err := os.Stat(filepath.Join(d, "Assembly-CSharp.dll")); err == nil {
 			return d
 		}
 	}
 	return ""
+}
+
+// WaylithVersion: version is 1.7 or later, the builds on the Waylith engine.
+func WaylithVersion(version string) bool {
+	mm := MajorMinor(version)
+	return mm != "" && !VersionLess(mm, "1.7")
 }
 
 var executables = []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldWin.exe", "RimWorldLinux", "RimWorldMac.app", "RimWorld.app"}

@@ -308,9 +308,15 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		p.Args = append(p.Args, extra...)
 	default:
 		p.Method = "direct"
-		names := []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldLinux"}
+		// 1.7 is RimWorld.exe, 1.6 RimWorldWin64.exe; a 1.6 install updated to 1.7 can
+		// keep the old program, which must not start in its place
+		win := []string{"RimWorldWin64.exe", "RimWorld.exe"}
+		if env.WaylithVersion(env.ReadGameVersion(e.GameRoot)) {
+			win = []string{"RimWorld.exe", "RimWorldWin64.exe"}
+		}
+		names := append(win, "RimWorldLinux")
 		if goos == "linux" {
-			names = []string{"RimWorldLinux", "RimWorldWin64.exe", "RimWorld.exe"}
+			names = append([]string{"RimWorldLinux"}, win...)
 		}
 		if goos == "darwin" {
 			names = nil

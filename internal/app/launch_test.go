@@ -89,6 +89,25 @@ func TestLaunchRefusesBeforeWriting(t *testing.T) {
 	}
 }
 
+// A direct launch of a 1.7 game starts RimWorld.exe, also when the folder still holds 1.6's
+// RimWorldWin64.exe from before the update; a 1.6 game starts RimWorldWin64.exe (#61).
+func TestDirectLaunchStartsTheVersionsProgram(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	e.MustRun("env", "set", "main", "--launch", "direct")
+	e.WriteFile(filepath.Join(e.Game, "RimWorld.exe"), "")
+	e.MustRun("launch")
+	if got := e.Launched[len(e.Launched)-1]; !strings.HasPrefix(got, filepath.Join(e.Game, "RimWorldWin64.exe")) {
+		t.Fatalf("1.6 started %q", got)
+	}
+	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5033 rev1153\n")
+	e.MustRun("launch")
+	if got := e.Launched[len(e.Launched)-1]; !strings.HasPrefix(got, filepath.Join(e.Game, "RimWorld.exe")) {
+		t.Fatalf("1.7 started %q", got)
+	}
+}
+
 // One game at a time (09 §1, §4): a game running in any registered environment blocks
 // launch and pack launch, and the refusal names the environment and what it plays. Saving
 // is still allowed and says the game reads it on its next start.
