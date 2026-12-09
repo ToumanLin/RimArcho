@@ -43,8 +43,10 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 // reads nothing).
 func (m *model) update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	mm, cmd := m.handle(msg)
-	m.problemCounts()
-	return mm, cmd
+	if m.uninstallRun != nil || m.app.Uninstalled { // the run removes what Can it run reads
+		return mm, cmd
+	}
+	return mm, tea.Batch(cmd, m.problemCounts())
 }
 
 func (m *model) handle(msg tea.Msg) (tea.Model, tea.Cmd) {

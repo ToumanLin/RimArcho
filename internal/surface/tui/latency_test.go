@@ -291,8 +291,8 @@ func TestT1KeyLatencyReal(t *testing.T) {
 
 // 16 §10 for the list's edit keys (space, J, K, u, ctrl+r) on the T1 environment, and on
 // RIMARCHO_EDIT_ENABLED enabled Mods of RIMARCHO_EDIT_MODS (18 §2 "Common operations").
-// Each key is its Update plus the View after it and the commands it returns that read the
-// list (the detail read is debounced and not counted).
+// A key's frame is its Update plus the View after it; settled adds the commands it returns
+// (Can it run's reload off the screen goroutine; the debounced detail read is not counted).
 func TestEditKeyLatency(t *testing.T) {
 	if os.Getenv("RIMARCHO_SCALE_TESTS") == "" {
 		t.Skip("set RIMARCHO_SCALE_TESTS=1: builds and scans a synthetic home (about a minute)")
@@ -319,11 +319,12 @@ func TestEditKeyLatency(t *testing.T) {
 	for i := 0; i < 40; i++ {
 		m.update(tea.KeyMsg{Type: tea.KeyDown})
 	}
-	lat := map[string][]time.Duration{}
+	lat, settled := map[string][]time.Duration{}, map[string][]time.Duration{}
 	key := func(name string, msg tea.KeyMsg) {
 		t0 := time.Now()
 		_, cmd := m.update(msg)
 		_ = m.View()
+		lat[name] = append(lat[name], time.Since(t0))
 		for cmd != nil {
 			msg := cmd()
 			cmd = nil
@@ -345,7 +346,7 @@ func TestEditKeyLatency(t *testing.T) {
 			_, cmd = m.update(msg)
 		}
 		_ = m.View()
-		lat[name] = append(lat[name], time.Since(t0))
+		settled[name+" settled"] = append(settled[name+" settled"], time.Since(t0))
 	}
 	runes := func(s string) tea.KeyMsg { return tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune(s)} }
 	for round := 0; round < 5; round++ {
@@ -356,6 +357,7 @@ func TestEditKeyLatency(t *testing.T) {
 		key("ctrl+r", tea.KeyMsg{Type: tea.KeyCtrlR})
 		key("u", runes("u"))
 	}
+	report(t, settled)
 	if worst := report(t, lat); worst > 50*time.Millisecond {
 		t.Logf("slowest edit key %v > 50 ms (16 §10)", worst)
 	}
