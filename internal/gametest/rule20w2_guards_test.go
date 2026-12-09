@@ -27,7 +27,7 @@ func TestRule20ProbeDefaults(t *testing.T) {
 func TestRule20PeakMemoryKeepsEarlierPeak(t *testing.T) {
 	cmd := &exec.Cmd{Path: "unused"}        // never started
 	cmd.Process = &os.Process{Pid: 1 << 30} // no such process: its sample reads 0
-	g := &gameRun{cmd: cmd, result: &Result{PeakMemoryMB: 512}}
+	g := &gameRun{cmd: cmd, proc: cmdProcess{cmd}, result: &Result{PeakMemoryMB: 512}}
 	g.sample()
 	if g.result.PeakMemoryMB != 512 {
 		t.Fatalf("peak %d MiB after an unavailable sample", g.result.PeakMemoryMB)

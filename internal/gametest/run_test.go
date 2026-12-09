@@ -64,20 +64,28 @@ func testOptions(t *testing.T, mode string, waylith bool) Options {
 			t.Errorf("old knowledge marker not removed: %v", err)
 		}
 		hook := filepath.Join(o.RunDir, consoleHookName)
-		if hasHook := slices.Contains(cmd.Environ(), "DOTNET_STARTUP_HOOKS="+hook); hasHook != waylith {
+		// The console hook comes first; an offline run names the test hook after it.
+		if hasHook := slices.ContainsFunc(cmd.Environ(), func(kv string) bool {
+			return kv == "DOTNET_STARTUP_HOOKS="+hook || strings.HasPrefix(kv, "DOTNET_STARTUP_HOOKS="+hook+string(os.PathListSeparator))
+		}); hasHook != waylith {
 			t.Errorf("UTF-8 console hook in environment: %t, want %t", hasHook, waylith)
 		}
 		if b, err := os.ReadFile(hook); waylith && (err != nil || !bytes.Equal(b, consoleHook)) {
 			t.Errorf("console hook file: %v", err)
 		}
-		cmd.Env = append(cmd.Environ(), "RIMARCHO_GAME_HELPER="+mode,
-			"RIMARCHO_HELPER_DATA="+o.DataDir, "RIMARCHO_HELPER_LOG="+filepath.Join(o.RunDir, "Player.log"),
-			fmt.Sprintf("RIMARCHO_HELPER_WAYLITH=%t", waylith))
-		cmd.Path = testExe
-		cmd.Args = []string{testExe, "-test.run=^TestGameHelper$"}
+		helperCommand(cmd, testExe, mode, o, waylith)
 		return cmd.Start()
 	}
 	return o
+}
+
+// helperCommand makes cmd start TestGameHelper in mode instead of the game.
+func helperCommand(cmd *exec.Cmd, testExe, mode string, o Options, waylith bool) {
+	cmd.Env = append(cmd.Environ(), "RIMARCHO_GAME_HELPER="+mode,
+		"RIMARCHO_HELPER_DATA="+o.DataDir, "RIMARCHO_HELPER_LOG="+filepath.Join(o.RunDir, "Player.log"),
+		fmt.Sprintf("RIMARCHO_HELPER_WAYLITH=%t", waylith))
+	cmd.Path = testExe
+	cmd.Args = []string{testExe, "-test.run=^TestGameHelper$"}
 }
 
 func assertResult(t *testing.T, o Options, r *Result, status string) {
@@ -439,6 +447,11 @@ func TestGameHelper(t *testing.T) {
 	if mode == "" {
 		return
 	}
+	if mode == "offline-replacement" {
+		time.Sleep(300 * time.Millisecond)
+		os.WriteFile(filepath.Join(os.Getenv("ARCHO_TESTRUN_DIR"), "hook-error.txt"), []byte("InvalidOperationException: the game restarted itself\n"), 0o644)
+		return
+	}
 	var log io.Writer = os.Stdout
 	if os.Getenv("RIMARCHO_HELPER_WAYLITH") != "true" {
 		f, err := os.OpenFile(os.Getenv("RIMARCHO_HELPER_LOG"), os.O_WRONLY|os.O_APPEND, 0o644)
@@ -447,6 +460,12 @@ func TestGameHelper(t *testing.T) {
 		}
 		defer f.Close()
 		log = f
+	}
+	if dir := os.Getenv("ARCHO_TESTRUN_DIR"); dir != "" && strings.HasPrefix(mode, "offline") {
+		offlineHelper(mode, dir) // stands in for the test hook, which runs before any output
+	}
+	if path := os.Getenv("RIMARCHO_HELPER_DESKTOP"); path != "" {
+		os.WriteFile(path, []byte(currentDesktop()), 0o644)
 	}
 	fmt.Fprintln(os.Stdout, "stdout captured")
 	fmt.Fprintln(os.Stderr, "stderr captured")
@@ -462,7 +481,16 @@ func TestGameHelper(t *testing.T) {
 		}
 		time.Sleep(600 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  ERROR Late error\r\n")
-	case "map":
+	case "offline-restart":
+		fmt.Fprintf(log, "03:36:12  INFO %sRimWorld.exe -WaitForExitingPid=1\r\n", restartMarker)
+		// The replacement, which the hook stops before Main, saying so.
+		next := testhide.Cmd(exec.Command(os.Args[0], "-test.run=^TestGameHelper$"))
+		next.Env = append(os.Environ(), "RIMARCHO_GAME_HELPER=offline-replacement")
+		if next.Start() != nil {
+			os.Exit(93)
+		}
+		os.Exit(0)
+	case "map", "offline-map", "offline-nohook":
 		fmt.Fprintf(log, "03:36:12  INFO %s\r\n", mapMarker)
 		time.Sleep(700 * time.Millisecond)
 		fmt.Fprint(log, "03:36:13  INFO Map still loading\r\n")
@@ -520,7 +548,7 @@ func TestStopAfterTheGameQuit(t *testing.T) {
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	g := &gameRun{cmd: cmd, result: &Result{}, done: make(chan error, 1)}
+	g := &gameRun{cmd: cmd, proc: cmdProcess{cmd}, result: &Result{}, done: make(chan error, 1)}
 	g.done <- cmd.Wait()
 	if err := g.stop(); err != nil {
 		t.Fatal(err)

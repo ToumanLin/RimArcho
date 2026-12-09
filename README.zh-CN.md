@@ -380,3 +380,5 @@ RimArcho 不需要任何特殊权限，也从不需要管理员权限。刚下�
 ## 许可证
 
 [MIT](LICENSE) © Touman Lin。RimArcho 是玩家制作的工具，与 Ludeon Studios 无关。
+
+让 1.7 测试运行不连 Steam 的启动钩子改编自 [RimWorld-AutoTest-Harness](https://github.com/xyzf2023/RimWorld-AutoTest-Harness)（MIT；其许可声明在 `internal/gametest/testhook`）。

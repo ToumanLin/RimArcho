@@ -23,6 +23,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/corpus"
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/ids"
 	"github.com/ToumanLin/RimArcho/internal/looks"
 	"github.com/ToumanLin/RimArcho/internal/machine"
@@ -140,6 +141,8 @@ type App struct {
 	GameProbe func(gameRoot string) *GameRun
 	// TestGameStart replaces cmd.Start for isolated test runs (20 §2).
 	TestGameStart func(*exec.Cmd) error
+	// TestGameStartHidden replaces the hidden-desktop start of 1.7 test runs (20 §2).
+	TestGameStartHidden func(*exec.Cmd) (gametest.Process, string, error)
 	// TrashFunc moves a folder to the recycle bin; nil means source.Trash (tests replace it).
 	TrashFunc func(path string) error
 	// RenameFunc renames a pack folder or file into place; nil means os.Rename (tests replace

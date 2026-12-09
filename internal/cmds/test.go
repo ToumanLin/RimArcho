@@ -27,6 +27,8 @@ func init() {
 			{Name: "probe-before", Value: "<packageId>", Help: "load the probe right before this mod"},
 			{Name: "timeout", Value: "<duration>", Help: "maximum run time (default 10m; a map or save run: twice the previous one's, at least 10m)"},
 			{Name: "settle", Value: "<duration>", Help: "wait after the menu marker (default 5s), or for a probe to quit (default 15s)"},
+			{Name: "visible", Help: "1.7: show the game's window (by default it runs on a hidden desktop)"},
+			{Name: "online", Help: "1.7: run as before, where the game may connect to Steam, instead of offline"},
 			{Name: "json", Help: "print the report as JSON"},
 		}, Run: testRunCmd})
 }
@@ -74,6 +76,7 @@ func testRunJSONReport(r *app.TestRunReport) *testRunJSON {
 func testRunDoc(r *app.TestRunReport) *render.Doc {
 	d, root := render.New("test run: " + r.Plan + "  env:" + r.Env)
 	testRunSummary(root, r)
+	testRunEvidenceDoc(root, r)
 	if p := r.Probe; p != nil {
 		testProbe(root, p)
 	}
@@ -93,7 +96,7 @@ func testRunDoc(r *app.TestRunReport) *render.Doc {
 
 // testRunOptions reads and checks the flags of test run.
 func testRunOptions(c *Ctx, args *Args) (app.TestRunOptions, error) {
-	o := app.TestRunOptions{Env: args.Str("env"), Map: args.Bool("map"), Progress: c.progressCtx(), Save: args.Str("save"),
+	o := app.TestRunOptions{Env: args.Str("env"), Map: args.Bool("map"), Progress: c.progressCtx(), Save: args.Str("save"), Visible: args.Bool("visible"), Online: args.Bool("online"),
 		Probe: args.Str("probe"), ProbeAfter: args.Str("probe-after"), ProbeBefore: args.Str("probe-before")}
 	if args.Bool("ticks") {
 		n, err := strconv.Atoi(args.Str("ticks"))
@@ -162,9 +165,13 @@ func testRunSummary(root *render.Node, r *app.TestRunReport) {
 	root.KV("peak memory", fmt.Sprintf("%d MB", r.PeakMemoryMB))
 	root.KV("requested", fmt.Sprint(r.Requested))
 	if len(r.Linked) > 0 {
-		linked := root.Section(fmt.Sprintf("linked for this run (removed after it): %d", len(r.Linked)))
+		title, dir := "linked for this run (removed after it)", "Mods/"
+		if e := r.Evidence; e != nil && e.Offline != nil {
+			title, dir = "linked into the run's own Mods folder", ""
+		}
+		linked := root.Section(fmt.Sprintf("%s: %d", title, len(r.Linked)))
 		for _, name := range r.Linked {
-			linked.Add("Mods/" + name)
+			linked.Add(dir + name)
 		}
 	}
 	if len(r.Hidden) > 0 {
@@ -178,6 +185,69 @@ func testRunSummary(root *render.Node, r *app.TestRunReport) {
 		for _, l := range r.Loaded {
 			loaded.Addf("%s  %s  (%s)", l.PackageID, l.Folder, l.From)
 		}
+	}
+}
+
+// testRunEvidenceDoc adds the short form of the run's evidence (20 §2): offline, window, the
+// failed step, screenshots, the self-checks and the first error.
+func testRunEvidenceDoc(root *render.Node, r *app.TestRunReport) {
+	e := r.Evidence
+	if e == nil {
+		return
+	}
+	offline := e.OfflineNote
+	for _, s := range e.Steps {
+		if s.Step == "offline" {
+			offline = "offline: " + s.Detail
+			if !s.OK {
+				offline = "NOT OFFLINE: " + s.Detail
+			}
+		}
+	}
+	if offline != "" {
+		root.Add(offline)
+	}
+	window := "window: " + e.Window
+	if e.WindowNote != "" {
+		window += " (" + e.WindowNote + ")"
+	}
+	root.Add(window)
+	if e.FailedStep != "" {
+		for _, s := range e.Steps {
+			if s.Step == e.FailedStep {
+				line := "failed step: " + s.Step
+				if s.Detail != "" {
+					line += " (" + s.Detail + ")"
+				}
+				root.Add(line)
+			}
+		}
+	}
+	for _, shot := range e.Screens {
+		root.KV("screenshot", shot)
+	}
+	if sc := r.SelfCheck; sc != nil {
+		if sc.Error != "" {
+			root.KV("self-check", "not run: "+sc.Error)
+		} else {
+			n := root.Section(fmt.Sprintf("self-check (cost lists, recipes): %d new, %d without Mods left out", sc.NewTotal, sc.Baseline))
+			for _, i := range sc.New {
+				line := fmt.Sprintf("%s %s: %s", i.Def, i.Field, i.Issue)
+				if i.Mod != "" {
+					line += "  [" + i.Mod + "]"
+				} else {
+					line += "  [official def, changed by a Mod]"
+				}
+				n.Add(line)
+			}
+		}
+	}
+	if l := e.Log; l != nil && l.First != nil {
+		line := fmt.Sprintf("first error: %s x%d: %s", l.First.Class, l.First.Count, l.First.Message)
+		if len(l.First.Mods) > 0 {
+			line += "  [" + strings.Join(l.First.Mods, ", ") + "]"
+		}
+		root.Add(line)
 	}
 }
 

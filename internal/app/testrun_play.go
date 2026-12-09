@@ -224,6 +224,9 @@ func runningMods(logPath string) map[string]bool {
 // the run's links are there.
 func testRunFolders(st *LoadoutState) map[string]string {
 	mods := modsDir(st.Ix)
+	if st.testOffline != "" {
+		mods = st.testOffline
+	}
 	out := map[string]string{}
 	for id, name := range testRunSeen(st) {
 		if mods != "" && lexists(filepath.Join(mods, name)) {

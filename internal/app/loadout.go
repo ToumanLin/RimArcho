@@ -46,6 +46,8 @@ type LoadoutState struct {
 	// testNoSteam: a test run without the Steam client: its game cannot see the Workshop,
 	// so the run links the list's Workshop Mods into Mods/ like such a launch (20 §2).
 	testNoSteam bool
+	// testOffline: an offline test run's Mods folder, the only one besides Data/ its game sees.
+	testOffline string
 	// keepWorkshopLinks: a save while the game runs keeps the Workshop links it may have
 	// started with, adding none (09 §3).
 	keepWorkshopLinks bool

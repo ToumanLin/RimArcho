@@ -39,12 +39,14 @@ type TestRunIn struct {
 	Probe          string `json:"probe,omitempty" jsonschema:"probe mod folder: test map until its [Probe] RESULT"`
 	ProbeAfter     string `json:"probe_after,omitempty" jsonschema:"probe follows this packageId (default: last)"`
 	ProbeBefore    string `json:"probe_before,omitempty" jsonschema:"probe precedes this packageId"`
-	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"seconds (default 600; map/save: 2x last load)"`
+	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"default 600; map/save: 2x last"`
+	Visible        bool   `json:"visible,omitempty" jsonschema:"show it"`
 }
 
 func TestRunArgv(in TestRunIn) []string {
 	b := argv("test", "run").pos(in.Plan).flag("map", in.Map).str("save", in.Save).
-		str("probe", in.Probe).str("probe-after", in.ProbeAfter).str("probe-before", in.ProbeBefore)
+		str("probe", in.Probe).str("probe-after", in.ProbeAfter).str("probe-before", in.ProbeBefore).
+		flag("visible", in.Visible) // no online: an agent's 1.7 run stays off Steam (20 §2)
 	if in.Ticks != 0 {
 		b.str("ticks", fmt.Sprint(in.Ticks))
 	}
