@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"io"
 	"os"
 	"path/filepath"
@@ -489,7 +490,10 @@ func (a *App) generatedForWrite(st *LoadoutState, dryRun bool) (looksErr, styles
 	if st.op != nil {
 		h = st.op.h
 	}
+	span := perftrace.Span("Write-looks-index")
 	ls, lsErr := a.LooksState(context.Background(), st, nil)
+	span()
+	defer perftrace.Span("Write-looks-rebuild")()
 	fail := func(m *store.Mod, err error) string {
 		if st.leaveOut == nil {
 			st.leaveOut = map[string]bool{}

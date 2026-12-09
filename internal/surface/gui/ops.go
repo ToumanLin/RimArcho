@@ -4,6 +4,7 @@ package gui
 
 import (
 	"errors"
+	"regexp"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -182,13 +183,37 @@ func (s *API) CompleteDependencies() (*view.Result, error) {
 // SortSteps reads the steps after a sort for the open plan (16 §6.1): past are the kinds the
 // player applied or skipped; the first other step comes with a preview of what it changes.
 func (s *API) SortSteps(past []string) (*view.SortSteps, error) {
+	pending := s.subscribing()
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	r, err := view.ReadSortSteps(s.a, past)
+	r, err := view.ReadSortSteps(s.a, past, pending)
 	if err != nil {
 		return nil, errors.New(view.Humanize(s.boardState(), err.Error()))
 	}
 	return r, nil
+}
+
+// workshopID is a Workshop item's ID in a subscription task's arguments (an ID or a URL).
+var workshopID = regexp.MustCompile(`\d{6,}`)
+
+// subscribing is the Workshop IDs of the subscriptions queued or running in this window: the
+// steps after a sort show them in progress instead of asking for them again (16 §6.1).
+func (s *API) subscribing() map[string]bool {
+	out := map[string]bool{}
+	if s.tasks == nil {
+		return out
+	}
+	for _, t := range s.tasks.List() {
+		if t.Kind != view.TaskSubscribe || t.End != 0 {
+			continue
+		}
+		for _, a := range t.Args {
+			for _, id := range workshopID.FindAllString(a, -1) {
+				out[id] = true
+			}
+		}
+	}
+	return out
 }
 
 // ApplySortStep applies one list step after a sort as its own undoable edit (16 §6.1).

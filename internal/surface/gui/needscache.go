@@ -75,6 +75,17 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 	return
 }
 
+// needsListLocked is the scope, index and list parts of needsKeyLocked, which read nothing
+// outside the database: an edit's problem summary decides with them, and the game links
+// the full key reads cost 0.1–0.25 s a look on a large home (18 §2 "Common operations").
+func (s *API) needsListLocked() (scope, index, list string) {
+	st, _ := s.a.LoadoutSnapshot()
+	if st == nil {
+		return
+	}
+	return needsScopeOf(st), s.a.Store.IndexKey(), app.ListFingerprint(st.List)
+}
+
 // sameNeedsInputs: two needs keys (needsKeyOfLocked) that differ at most in the database
 // change counter, the part after the scope's four.
 func sameNeedsInputs(a, b string) bool {
@@ -210,7 +221,7 @@ func (s *API) ListProblems() *view.ListProblems {
 }
 func (s *API) editProblemsLocked() *view.ListProblems {
 	defer perftrace.Span("Edit-problems")()
-	scope, _, index, list := s.needsKeyLocked()
+	scope, index, list := s.needsListLocked()
 	previous := s.needsCache[scope]
 	if previous != nil && previous.index == index {
 		if previous.list == list {

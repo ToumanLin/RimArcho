@@ -5,13 +5,19 @@
 // is said twice: no heading under the chip, no count beside the rows, no icon per row. Each list step is its own undo
 // step: the latest applied one (the sort included) offers undo here. Words are on hover and
 // in aria labels (16 §7 principle 9); the dialog reads the plan again after every step.
+// Downloads already under way are not asked for again: their chip turns while they come and
+// the dialog reads the plan again when they land. When the steps changed the list, closing
+// the dialog sorts it once more, whatever was skipped (skipped problems stay problems).
 import { S, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
 import { getChoices } from "./credit.js";
 
-let ui = null; // { edited, reload }
+let ui = null; // { edited, showMod, sortAgain }
 export function initSortSteps(u) { ui = u; }
+
+// shown: the open dialog's flow and node, for downloadsLanded.
+let shown = null;
 
 const ORDER = ["sort", "use-installed", "replace", "enable", "subscribe"];
 
@@ -50,6 +56,9 @@ export function stripOf(flow) {
     state: i === data.current ? "now" : flow.skipped.has(s.kind) ? "skipped" : "later",
   }));
   for (const d of flow.done) chips.set(d.kind, { kind: d.kind, state: "done", n: d.n || 0, text: d.text });
+  // downloads on their way: in progress until they land, never asked for again
+  const pending = data.pending || [];
+  if (pending.length && !data.steps.some((s) => s.kind === "subscribe")) chips.set("subscribe", { kind: "subscribe", state: "pending", n: pending.length });
   const last = flow.done[flow.done.length - 1];
   const out = ORDER.filter((k) => chips.has(k)).map((k) => chips.get(k));
   for (const c of out) c.undo = !!(last && last.kind === c.kind && last.undo && !flow.busy);
@@ -59,25 +68,41 @@ export function stripOf(flow) {
 // pastOf: the kinds the plan read skips to find the current step.
 export const pastOf = (flow) => [...flow.done.map((d) => d.kind).filter((k) => k !== "sort"), ...flow.skipped];
 
-const mark = (name) => { const s = el("span", "ss-ico"); s.innerHTML = icon[name] || ""; return s; };
+const mark = (name, spin = false) => { const s = el("span", "ss-ico" + (spin ? " icon spin" : "")); s.innerHTML = icon[name] || ""; return s; };
 
 // offerAfterSort opens the steps when the sort left something to do or to know; o is the
 // sort's view.Outcome.
 export async function offerAfterSort(o) {
-  const flow = { sort: { state: "done", text: o.text, undo: !!o.undo }, done: [], skipped: new Set(), data: null, busy: false, error: "" };
+  // changed: a step changed the list after the sort (closing sorts once more)
+  const flow = { sort: { state: "done", text: o.text, undo: !!o.undo }, done: [], skipped: new Set(), data: null, busy: false, error: "", changed: false };
   if (o.undo) flow.done.push({ kind: "sort", n: 0, text: o.text, undo: true });
   try { flow.data = await api.SortSteps([]); } catch (e) { return say("fail", errText(e)); }
-  if (!flow.data.steps.length && !(flow.data.unfixable || []).length) return;
+  if (!flow.data.steps.length && !(flow.data.unfixable || []).length && !(flow.data.pending || []).length) return;
   let node = null;
   pop.open("sort-steps", T("after the sort"), (p, state) => {
     node = p;
     state.modal = true;
     p.classList.add("sort-steps");
     state.keys = (e) => keys(flow, node, e);
+    state.onclose = () => {
+      if (shown?.flow === flow) shown = null;
+      // the steps changed the list after the sort: it is sorted again on the way out, so
+      // the list ends sorted whatever was skipped (an undone sort stays undone)
+      if (flow.changed && flow.sort.state !== "undone") ui.sortAgain?.();
+    };
+    shown = { flow, node: p };
     draw(flow, node);
   });
   // the modal setup names a dialog by its title line; this one has none (the strip is its title)
   node?.setAttribute("aria-label", T("after the sort"));
+}
+
+// downloadsLanded: a subscription ended or a scan found new Mods; an open dialog reads the
+// plan again (what landed leaves the download chip; the list changed, so closing sorts).
+export function downloadsLanded() {
+  if (!shown || S.popup?.kind !== "sort-steps" || !(shown.flow.data?.pending || []).length) return;
+  shown.flow.changed = true;
+  refresh(shown.flow, shown.node);
 }
 
 async function refresh(flow, node) {
@@ -107,6 +132,7 @@ function draw(flow, node) {
   const step = data.current >= 0 ? data.steps[data.current] : null;
   // when every step is done the strip says so; the body keeps only what is left to know
   if (step) body.append(card(step, flow, node));
+  else if ((data.pending || []).length) body.append(pendingCard(data.pending, flow, node));
   if (flow.error) body.append(el("div", "ss-err", flow.error));
   if ((data.unfixable || []).length) body.append(unfixable(data.unfixable, flow, node));
   if (body.children.length) node.append(body);
@@ -126,10 +152,10 @@ function strip(flow, node) {
     chip.setAttribute("role", "listitem");
     chip.dataset.kind = c.kind;
     const what = (c.text || k.say()) + (c.n && !c.text ? " (" + c.n + ")" : "");
-    const where = { done: T("done"), skipped: T("skipped"), now: T("now"), later: T("next"), undone: T("undone") }[c.state];
+    const where = { done: T("done"), skipped: T("skipped"), now: T("now"), later: T("next"), undone: T("undone"), pending: T("downloading") }[c.state];
     chip.title = where + ": " + what;
     chip.setAttribute("aria-label", chip.title);
-    chip.append(mark(c.state === "done" ? "ok" : c.state === "undone" ? "undo" : k.icon));
+    chip.append(c.state === "pending" ? mark("rescan", true) : mark(c.state === "done" ? "ok" : c.state === "undone" ? "undo" : k.icon));
     chip.append(el("span", "ss-name", k.short()));
     if (c.n) chip.append(el("b", "ss-n", String(c.n)));
     if (c.state === "skipped") {
@@ -162,6 +188,18 @@ function card(step, flow, node) {
   // the one thing the rows do not show: Mods outside the step that change place
   if (step.moved) box.append(el("div", "ss-note", Tf("%d other mods change place", step.moved)));
   if (step.error) box.append(el("div", "ss-err", step.error));
+  return box;
+}
+
+// pendingCard: the Mods on their way from the Workshop, one row each; the chip turns.
+function pendingCard(items, flow, node) {
+  const box = el("div", "ss-card ss-pending");
+  box.dataset.kind = "subscribe";
+  box.setAttribute("aria-label", T("downloading from the Workshop"));
+  box.setAttribute("aria-busy", "true");
+  const list = el("ol", "ss-rows");
+  for (const it of items) list.append(row(it, flow, node));
+  box.append(list);
   return box;
 }
 
@@ -216,6 +254,7 @@ async function removeEntry(flow, node, it) {
   const r = await ui.edited(() => api.DoAction(act, 0), true);
   flow.busy = false;
   if (!r) flow.error = T("this step did not apply; the list is unchanged");
+  else flow.changed = true;
   await refresh(flow, node);
 }
 
@@ -271,7 +310,7 @@ async function apply(flow, node, step) {
   draw(flow, node);
   const r = await ui.edited(() => api.ApplySortStep(step.kind), true);
   flow.busy = false;
-  if (r) flow.done.push({ kind: step.kind, n: step.items.length, text: r.text, undo: !!r.undo });
+  if (r) { flow.done.push({ kind: step.kind, n: step.items.length, text: r.text, undo: !!r.undo }); flow.changed ||= !!r.undo; }
   else flow.error = T("this step did not apply; the list is unchanged");
   await refresh(flow, node);
 }

@@ -4,8 +4,10 @@ import { Element, loadModules, flush, event } from "./dom.mjs";
 
 // A synthetic plan after a sort (16 §6.1): each kind has one Mod; applying a kind removes it
 // from what the plan still needs, undo puts the last one back.
-function plan(kinds = ["use-installed", "replace", "enable", "subscribe"], unfixable = []) {
+function plan(kinds = ["use-installed", "replace", "enable", "subscribe"], unfixable = [], pendingAtStart = []) {
   const applied = [], calls = [];
+  // pending: Workshop items on their way (a queued subscription); land() installs them
+  let pending = [...pendingAtStart];
   const item = {
     "use-installed": { change: "copy", name: "One" },
     replace: { change: "replace", name: "New", old: "Old" },
@@ -18,17 +20,17 @@ function plan(kinds = ["use-installed", "replace", "enable", "subscribe"], unfix
       const steps = kinds.filter((k) => !applied.includes(k)).map((k) => ({ kind: k, items: [{ ...item[k] }], workshopIds: k === "subscribe" ? ["7002"] : undefined }));
       const current = steps.findIndex((s) => !past.includes(s.kind));
       if (current >= 0 && steps[current].kind !== "subscribe") { steps[current].preview = true; steps[current].items[0].at = 3; }
-      return { steps, current, unfixable };
+      return { steps, current, unfixable, pending: pending.map((id) => ({ change: "get", name: "Fork", workshopId: id })) };
     },
     ApplySortStep: async (kind) => { calls.push(["ApplySortStep", kind]); applied.push(kind); return { text: "did " + kind, undo: true }; },
     Undo: async () => { calls.push(["Undo"]); applied.pop(); return "undid"; },
-    Subscribe: async (o) => { calls.push(["Subscribe", o]); applied.push("subscribe"); return "queued"; },
+    Subscribe: async (o) => { calls.push(["Subscribe", o]); applied.push("subscribe"); if (o.pend) pending.push(...o.url.split(" ")); return "queued"; },
   };
-  return { api, calls, applied };
+  return { api, calls, applied, pend: () => { api.Subscribe = ((f) => async (o) => f({ ...o, pend: true }))(api.Subscribe); }, land: () => { pending = []; } };
 }
 
 async function setup(p, shown = []) {
-  const S = { popup: null }, said = [];
+  const S = { popup: null }, said = [], sorted = [];
   const popup = new Element("div");
   class Node extends Element { click() { if (!this.disabled) this.onclick?.(event("")); } }
   const el = (tag, cls, text) => new Node(tag, cls, text);
@@ -37,13 +39,13 @@ async function setup(p, shown = []) {
     "./icons.js": { icon: {} },
     "./popups.js": {
       open: (kind, title, build) => { popup.replaceChildren(); S.popup = { kind, title }; build(popup, S.popup); },
-      close: () => { S.popup = null; popup.replaceChildren(); },
+      close: () => { S.popup?.onclose?.(); S.popup = null; popup.replaceChildren(); },
       enterButton: () => null, // the focus after a redraw is popups.mjs's
     },
     "./credit.js": { getChoices: () => ["from Steam", "from SteamCMD"] },
   });
-  mod.initSortSteps({ edited: async (call) => { try { return await call(); } catch { return null; } }, showMod: (id, name) => shown.push([id, name]) });
-  return { mod, S, popup, said };
+  mod.initSortSteps({ edited: async (call) => { try { return await call(); } catch { return null; } }, showMod: (id, name) => shown.push([id, name]), sortAgain: () => sorted.push(1) });
+  return { mod, S, popup, said, sorted };
 }
 
 const chips = (h) => h.popup.querySelectorAll(".ss-chip").map((c) => c.dataset.kind + ":" + c.className.split(" ")[1]);
@@ -199,4 +201,57 @@ test("Mod names link to their details or Workshop page; a missing entry can be r
   await settle();
   assert.equal(JSON.stringify(p.calls.find((c) => c[0] === "OpenURL")), JSON.stringify(["OpenURL", "https://steamcommunity.com/sharedfiles/filedetails/?id=7002"]));
   assert.ok(h.popup.querySelector(".ss-card .ss-remove"), "a Mod to get can be removed from the list instead");
+});
+
+test("a download under way is shown in progress and not asked again; when it lands the dialog reads again", async () => {
+  const p = plan(["subscribe"]), h = await setup(p);
+  p.pend();
+  await h.mod.offerAfterSort({ text: "sorted", undo: true });
+  button(h, ".go").onclick(); await settle();
+  // the subscription is queued: the chip turns, its Mods are listed, nothing offers it again
+  assert.deepEqual(chips(h), ["sort:done", "subscribe:pending"]);
+  assert.ok(h.popup.querySelector(".ss-chip.pending .ss-ico").className.includes("icon spin"));
+  assert.equal(h.popup.querySelector(".ss-pending").textContent, "Fork");
+  assert.equal(h.popup.querySelectorAll(".btns button").length, 1);
+  assert.equal(button(h, ".go").textContent, "closeenter");
+  // Steam installed them: the chip is done, the list changed, closing sorts once more
+  p.land();
+  h.mod.downloadsLanded(); await settle();
+  assert.deepEqual(chips(h), ["sort:done", "subscribe:done"]);
+  assert.equal(h.popup.querySelector(".ss-pending"), null);
+  button(h, ".go").onclick(); await settle();
+  assert.equal(h.sorted.length, 1);
+});
+
+test("a sort that meets downloads already under way opens with them in progress", async () => {
+  const p = plan([], [], ["7002"]), h = await setup(p);
+  await h.mod.offerAfterSort({ text: "sorted", undo: true });
+  assert.deepEqual(chips(h), ["sort:done", "subscribe:pending"]);
+  assert.equal(p.calls.filter((c) => c[0] === "Subscribe").length, 0);
+});
+
+test("closing after a step changed the list sorts once more, whatever was skipped; skipping alone does not", async () => {
+  let p = plan(["replace", "enable"]), h = await setup(p);
+  await h.mod.offerAfterSort({ text: "sorted", undo: true });
+  h.S.popup.keys(event("Enter")); await settle(); // replace
+  h.S.popup.keys(event("s")); await settle(); // skip enable
+  assert.deepEqual(chips(h), ["sort:done", "replace:done", "enable:skipped"]);
+  button(h, ".go").onclick(); await settle();
+  assert.equal(h.sorted.length, 1);
+  p = plan(["replace", "enable"]); h = await setup(p);
+  await h.mod.offerAfterSort({ text: "sorted", undo: true });
+  h.S.popup.keys(event("s")); await settle();
+  h.S.popup.keys(event("s")); await settle();
+  button(h, ".go").onclick(); await settle();
+  assert.equal(h.sorted.length, 0);
+  // an undone sort stays undone
+  p = plan(["replace"]); h = await setup(p);
+  await h.mod.offerAfterSort({ text: "sorted", undo: true });
+  h.S.popup.keys(event("Enter")); await settle();
+  h.popup.querySelector(".ss-undo").onclick(); await settle(); // the replace
+  h.popup.querySelector(".ss-undo").onclick(); await settle(); // the sort
+  assert.equal(chips(h)[0], "sort:undone");
+  h.S.popup.keys(event("s")); await settle();
+  button(h, ".go").onclick(); await settle();
+  assert.equal(h.sorted.length, 0);
 });

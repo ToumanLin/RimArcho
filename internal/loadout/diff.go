@@ -100,7 +100,22 @@ func Diff(a, b List, lineage func(instance string) string) []Change {
 	return out
 }
 
+// lcs is the longest common subsequence of a and b (each without repeats), as a set.
+// The common head and tail are part of it and are taken first: the table is then only as
+// large as the part that changed. A list version against the next one (the history fold,
+// 16 §2.5) differs in a few entries, and the full table of two 1,143-Mod lists cost
+// 0.3 s per read (18 §2 "Common operations"). Without repeats, the head and tail are in
+// the subsequence the full table would choose too.
 func lcs(a, b []string) map[string]bool {
+	keep := map[string]bool{}
+	for len(a) > 0 && len(b) > 0 && a[0] == b[0] {
+		keep[a[0]] = true
+		a, b = a[1:], b[1:]
+	}
+	for len(a) > 0 && len(b) > 0 && a[len(a)-1] == b[len(b)-1] {
+		keep[a[len(a)-1]] = true
+		a, b = a[:len(a)-1], b[:len(b)-1]
+	}
 	n, m := len(a), len(b)
 	dp := make([][]int32, n+1)
 	for i := range dp {
@@ -115,7 +130,6 @@ func lcs(a, b []string) map[string]bool {
 			}
 		}
 	}
-	keep := map[string]bool{}
 	for i, j := 0, 0; i < n && j < m; {
 		switch {
 		case a[i] == b[j]:

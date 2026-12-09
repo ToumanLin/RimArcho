@@ -43,3 +43,38 @@ func TestReadSortFixesDelisted(t *testing.T) {
 		t.Fatalf("local-only: %+v", why["Local Only"])
 	}
 }
+
+// TestRule16SortStepsPendingDownloads: a Mod whose download is already under way (a
+// subscription queued in this window, or one Steam has subscribed but not installed) is
+// not asked for again: it waits in Pending, once, without a remove button; the others are
+// still offered (16 §6.1).
+func TestRule16SortStepsPendingDownloads(t *testing.T) {
+	SetLang("en")
+	n := app.SortNotices{
+		MissingMods: []app.MissingMod{
+			{SortMod: app.SortMod{Name: "On Its Way", PackageID: "tester.way", WorkshopID: "9101"}},
+			{SortMod: app.SortMod{Name: "Not Asked", PackageID: "tester.ask", WorkshopID: "9102"}},
+		},
+		MissingDependencies: []app.MissingDependency{
+			{Kind: "workshop", Name: "Steam Has It", PackageID: "tester.steam", WorkshopID: "9103", RequiredBy: []string{"User"}},
+			{Kind: "workshop", Name: "On Its Way", PackageID: "tester.way", WorkshopID: "9101", RequiredBy: []string{"Other"}},
+		},
+	}
+	f := readSortFixes(n, nil, func(pkg string) string { return "pkg:" + pkg }, map[string]bool{"9101": true}, map[string]bool{"9103": true})
+	if strings.Join(f.wsIDs, ",") != "9102" || len(f.get) != 1 {
+		t.Fatalf("still asked: %v %+v", f.wsIDs, f.get)
+	}
+	var names []string
+	for _, p := range f.pending {
+		names = append(names, p.Name+"/"+p.WorkshopID+"/"+p.Remove)
+	}
+	if strings.Join(names, ",") != "On Its Way/9101/,Steam Has It/9103/" {
+		t.Fatalf("pending: %v", names)
+	}
+	if f.has(StepSubscribe) != true {
+		t.Fatal("the one not under way is a step")
+	}
+	if g := readSortFixes(n, nil, func(string) string { return "" }, map[string]bool{"9101": true, "9102": true, "9103": true}); g.has(StepSubscribe) || len(g.pending) != 3 {
+		t.Fatalf("all under way: no step, three pending: %+v %+v", g.get, g.pending)
+	}
+}

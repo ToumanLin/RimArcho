@@ -102,7 +102,12 @@ func packageBase(p string) string {
 // envLinkHave marks the list's Mods a _Archo_env_ link serves. A broken one links nothing in
 // its place, with a warning that the game does not see that Mod (09 §3): one whose target is
 // gone was taken out of Mods/ before this (clearBrokenLinks) unless this is a dry run.
-func envLinkHave(st *LoadoutState, mods, name string, want map[string]*store.Mod, have map[string]bool) {
+//
+// wantAt maps the resolved folder of each wanted Mod to its keys in want. A Mods/ folder
+// holds hundreds of these links on a large home, so each wanted Mod is resolved once per
+// write, not once per link: comparing every link with every Mod took two file system
+// calls per pair, about 11 s of a 1,143-Mod list's save (18 §2 "Common operations").
+func envLinkHave(st *LoadoutState, mods, name string, wantAt func() map[string][]string, have map[string]bool) {
 	path := filepath.Join(mods, name)
 	l, err := source.ReadLink(path)
 	if err != nil || l.State != source.TargetPresent || (l.Kind != "junction" && l.Kind != "symlink") {
@@ -116,10 +121,30 @@ func envLinkHave(st *LoadoutState, mods, name string, want map[string]*store.Mod
 		have[strings.ToLower(name)] = true
 		return
 	}
-	for key, m := range want {
-		if sameDir(path, m.RealPath) {
-			have[key] = true
+	real, err := source.RealPath(path)
+	if err != nil {
+		return
+	}
+	for _, key := range wantAt()[env.PathKey(real)] {
+		have[key] = true
+	}
+}
+
+// wantByFolder is envLinkHave's wantAt for want, computed on first use.
+func wantByFolder(want map[string]*store.Mod) func() map[string][]string {
+	var at map[string][]string
+	return func() map[string][]string {
+		if at != nil {
+			return at
 		}
+		at = make(map[string][]string, len(want))
+		for key, m := range want {
+			if real, err := source.RealPath(m.RealPath); err == nil {
+				k := env.PathKey(real)
+				at[k] = append(at[k], key)
+			}
+		}
+		return at
 	}
 }
 
@@ -309,6 +334,7 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 	}
 	var out []LinkChange
 	have := map[string]bool{}
+	wantAt := wantByFolder(want)
 	ents, err := os.ReadDir(mods)
 	if err != nil && !os.IsNotExist(err) {
 		return "", nil, nil, err
@@ -325,7 +351,7 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 			continue
 		}
 		if envLink(name) && source.IsLink(filepath.Join(mods, name)) {
-			envLinkHave(st, mods, name, want, have)
+			envLinkHave(st, mods, name, wantAt, have)
 			continue // healthy local mods stay installed across plan changes
 		}
 		p := filepath.Join(mods, name)

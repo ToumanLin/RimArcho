@@ -74,6 +74,7 @@ func (b *App) ReadOptions(a *App) {
 	b.FindTool, b.SteamWorker, b.TrashFunc = a.FindTool, a.SteamWorker, a.TrashFunc
 	b.SteamWorkerStream = a.SteamWorkerStream
 	b.LaunchWait = a.LaunchWait
+	b.LooksScans = a.LooksScans
 	b.pageRepo = a.pageRepo
 	b.SteamCMDZip, b.SteamCMDNoPath = a.SteamCMDZip, a.SteamCMDNoPath
 	b.SteamCMDStart, b.SteamCMDRun, b.SteamCMDPoll = a.SteamCMDStart, a.SteamCMDRun, a.SteamCMDPoll
