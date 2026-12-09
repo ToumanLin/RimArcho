@@ -5,8 +5,10 @@ package gui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -96,5 +98,48 @@ func TestGameFolderLocateAnotherGame(t *testing.T) {
 	// its own place: a plain locate
 	if g, err := api.GameFolderLocate("game:"+cur.ID, other); err != nil || g.Env != "" {
 		t.Fatalf("own folder: %+v, %v", g, err)
+	}
+}
+
+// Settings › Folders: RimArcho's local folder's heading offers "move to…" for the whole
+// folder (FolderFold.Move = local, 17 §3); its preview says which folders move with it and
+// which stay, and the move runs through ApplySetting as a folder's does.
+func TestLocalFolderMovesFromItsHeading(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	e.App.GameProbe = func(string) *app.GameRun { return nil }
+	e.App.SameVolume = func(string, string) bool { return true }
+	var fold *view.FolderFold
+	for _, g := range api.Settings() {
+		for _, sec := range g.Sections {
+			for i, f := range sec.Folds {
+				if f.Move != "" {
+					if fold != nil || f.Key != "local" {
+						t.Fatalf("a second fold moves as a whole: %+v", f)
+					}
+					fold = &sec.Folds[i]
+				}
+			}
+		}
+	}
+	if fold == nil || fold.Move != app.LocalRootID || fold.Root != e.App.LocalDir() {
+		t.Fatalf("local fold: %+v", fold)
+	}
+	e.MkdirAll(e.App.LocalDir())
+	to := filepath.Join(e.Root, "Elsewhere")
+	e.MkdirAll(to) // the empty folder the player chose becomes it
+	target, err := api.DirectoryMoveTarget(fold.Move, to)
+	if err != nil || target != to {
+		t.Fatalf("target %s %v", target, err)
+	}
+	lines, err := api.DirectoryMovePreview(fold.Move, target)
+	if err != nil || len(lines) < 2 || lines[0] != "these move with it:" || !strings.Contains(lines[1], "source library") {
+		t.Fatalf("preview %q %v", lines, err)
+	}
+	if _, err := api.ApplySetting([]string{"folder", "move", fold.Move, "{}"}, target); err != nil {
+		t.Fatal(err)
+	}
+	if e.App.LocalDir() != to || !strings.HasPrefix(e.App.SourceDir(), to) {
+		t.Fatalf("after the move: local %s, source %s", e.App.LocalDir(), e.App.SourceDir())
 	}
 }

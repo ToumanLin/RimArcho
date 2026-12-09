@@ -1,4 +1,7 @@
 {
+  "RimArcho's folder": "RimArcho 的文件夹",
+  "these move with it:": "这些随它一起迁移：",
+  "these stay where they are:": "这些留在原处：",
   "%s free of %s": "%s 可用，共 %s",
   "Archo animation": "Archo 动画",
   "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "页面加载和首次使用引导中的 Archo 形象；静态模式每个表情只显示一张图",

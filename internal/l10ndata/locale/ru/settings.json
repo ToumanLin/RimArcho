@@ -1,4 +1,7 @@
 {
+  "RimArcho's folder": "папка RimArcho",
+  "these move with it:": "переместятся вместе с ней:",
+  "these stay where they are:": "останутся на месте:",
   "%s free of %s": "свободно %s из %s",
   "Archo animation": "анимация Archo",
   "Archo's figure while pages load and in the first-run guide; still shows one picture per expression": "фигура Archo при загрузке страниц и в первом руководстве; в статичном режиме — одна картинка на выражение",

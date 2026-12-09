@@ -29,8 +29,10 @@ export function settingValue(node, it) {
 
 // folderFolds appends g's folds to card, each with its rows (rows[i] are item i's elements);
 // rows in no fold (adding a folder) follow. The folds share one grid, so every folder row's
-// label, path and buttons stand in the same columns (16 §2.14 "Folders").
-export function folderFolds(card, g, rows) {
+// label, path and buttons stand in the same columns (16 §2.14 "Folders"). moveButton(f)
+// makes the heading's "move to…" for a fold that moves as a whole (f.move: RimArcho's local
+// folder), in the rows' button column.
+export function folderFolds(card, g, rows, moveButton = null) {
   const placed = new Set();
   const grid = el("div", "folder-grid");
   card.classList.add("folder-card"); // the container the grid's narrow layouts measure
@@ -69,6 +71,11 @@ export function folderFolds(card, g, rows) {
       facts.append(size);
     }
     if (f.disk) head.append(diskMeter(f.disk));
+    if (f.move && moveButton) {
+      const move = moveButton(f);
+      move.classList.add("folder-fold-move");
+      head.append(move);
+    }
     const body = el("div", "folder-fold-rows");
     for (const i of f.rows) {
       for (const n of rows[i] || []) body.append(n);
@@ -87,8 +94,8 @@ export function folderFolds(card, g, rows) {
       show(f.open);
       keep(f.key, f.open);
     };
-    // the whole heading folds, except its copy button and the path's text
-    head.onclick = (e) => { if (!e.target.closest(".path-copy")) toggle.click(); };
+    // the whole heading folds, except its copy button, the path's text and "move to…"
+    head.onclick = (e) => { if (!e.target.closest(".path-copy, .folder-fold-move")) toggle.click(); };
     box.append(head, body);
     grid.append(box);
   }

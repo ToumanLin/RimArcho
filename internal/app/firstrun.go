@@ -22,7 +22,7 @@ func (a *App) SetManagedRoot(path string) error {
 	current := a.LocalDir()
 	if !strings.EqualFold(directoryReal(current), directoryReal(path)) {
 		if entries, err := os.ReadDir(current); err == nil && len(entries) > 0 && !a.borrowsDefaultLocal() {
-			return errors.New("managed folders are already in use; move them individually in Settings")
+			return errors.New("managed folders are already in use; move them in Settings › Folders")
 		} else if err != nil && !os.IsNotExist(err) {
 			return err
 		}

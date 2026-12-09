@@ -246,6 +246,31 @@ func (s *Store) Meta(key string) string {
 	return v
 }
 
+// MetaWithPrefix reads every meta value whose key starts with one of prefixes.
+func (s *Store) MetaWithPrefix(prefixes ...string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, p := range prefixes {
+		rows, err := s.DB.Query(`SELECT key, value FROM meta WHERE substr(key, 1, ?) = ?`, len(p), p)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var k, v string
+			if err := rows.Scan(&k, &v); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			out[k] = v
+		}
+		err = rows.Err()
+		rows.Close()
+		if err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}
+
 // SetMeta writes a meta value.
 func (s *Store) SetMeta(key, value string) error {
 	_, err := s.DB.Exec(`INSERT INTO meta(key, value) VALUES(?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value`, key, value)

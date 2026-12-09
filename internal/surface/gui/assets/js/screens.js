@@ -2589,7 +2589,12 @@ function renderGroupRows(card, g, again, ids) {
     if (it.details) els.push(settingDetails(it.details));
     if (rows) rows.push(els); else card.append(...els);
   }
-  if (rows) folderFolds(card, g, rows);
+  // RimArcho's local folder moves as a whole from its heading (archo folder move local)
+  if (rows) folderFolds(card, g, rows, (f) => {
+    const b = button(T("move to…"), "", () => directoryPrompt({ id: f.move, label: T("RimArcho's folder"), path: f.root }, true, async () => { await ui.reload(); again(); }), "", "apply-setting");
+    b.setAttribute("aria-label", T("move to…") + " " + T("RimArcho's folder"));
+    return b;
+  });
   return restyle;
 }
 

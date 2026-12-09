@@ -532,6 +532,14 @@ func (a *App) directorySourceMoves(d *ManagedDirectory, path string, ss []*sourc
 
 // PlanDirectoryMove previews the common incoming-link plan without writing files.
 func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
+	if id == LocalRootID {
+		path, err := directoryPath(path)
+		if err != nil {
+			return nil, err
+		}
+		p, _, err := a.planLocalMove(path)
+		return p, err
+	}
 	d, err := a.managedDirectory(id)
 	if err != nil {
 		return nil, err
@@ -565,6 +573,13 @@ func (a *App) PlanDirectoryMove(id, path string) (*LinkLifecyclePlan, error) {
 // MoveDirectory detaches incoming links before a rename or checked copy/recycle,
 // updates the records, then recreates entries at their new locations.
 func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
+	if id == LocalRootID {
+		path, err := directoryPath(path)
+		if err != nil {
+			return false, err
+		}
+		return a.moveLocalRoot(path)
+	}
 	if id == "source" {
 		release, err := a.sourceAccess(context.Background(), true, false)
 		if err != nil {
@@ -765,6 +780,9 @@ func moveDestination(path string) (empty bool, err error) {
 // empty folder the directory may not be (RimArcho's local folder holding its other
 // folders' places, the data directory), is never the directory itself.
 func (a *App) DirectoryMoveTarget(id, chosen string) (string, error) {
+	if id == LocalRootID {
+		return a.localMoveTarget(chosen)
+	}
 	d, err := a.managedDirectory(id)
 	if err != nil {
 		return "", err

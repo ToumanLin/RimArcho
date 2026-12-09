@@ -3,8 +3,10 @@
 package gui
 
 import (
-	"github.com/ToumanLin/RimArcho/internal/view"
 	"strings"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // DirectoryMovePreview only reads the common incoming-link plan. The existing
@@ -17,6 +19,29 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 		return nil, err
 	}
 	lines := view.Lines(p.Lines()) // "detach and reattach -> …" in the interface language (VM V3 bug 8)
+	if id == app.LocalRootID {
+		// RimArcho's local folder as a whole: which of its folders go with it, and which the
+		// player moved elsewhere and stay
+		moves, stay, err := s.a.LocalMoveFolders()
+		if err != nil {
+			return nil, err
+		}
+		head := []string{}
+		for _, part := range []struct {
+			title string
+			dirs  []app.ManagedDirectory
+		}{{"these move with it:", moves}, {"these stay where they are:", stay}} {
+			if len(part.dirs) == 0 {
+				continue
+			}
+			names := make([]string, len(part.dirs))
+			for i, d := range part.dirs {
+				names[i] = view.DirectoryLabel(d)
+			}
+			head = append(head, view.T(part.title), strings.Join(names, view.T(", ")))
+		}
+		lines = append(head, lines...)
+	}
 	if strings.HasPrefix(id, "game:") {
 		e, err := s.a.Store.EnvByID(strings.TrimPrefix(id, "game:"))
 		if err != nil {
