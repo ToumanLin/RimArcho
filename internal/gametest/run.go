@@ -80,7 +80,7 @@ type Result struct {
 	StallSeconds float64 `json:",omitempty"`
 	// CrashReport: the report a crashed 1.7 game wrote ("Crash report written to:"); with
 	// status crashed, the game was stopped at its "has crashed!" line (20 §2).
-	CrashReport string `json:",omitempty"`
+	CrashReport  string `json:",omitempty"`
 	PeakMemoryMB int64
 	LogPath      string
 	Args         []string
