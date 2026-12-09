@@ -46,6 +46,9 @@ var cliFormats = []string{
 	// patch analysis claims (analyze/facts.go), counted
 	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
 	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",
+	// a backup's dry run (archo pin --dry-run) and locating a folder (archo folder set): the
+	// details pane's confirmation and the status line (VM round 119-rest, zh)
+	"would copy %s to %s", "files: %s (%s)", "directory located: %s",
 }
 
 func init() {
@@ -78,6 +81,9 @@ func Text(s string) string {
 	}
 
 	if v := T(s); v != s {
+		return v
+	}
+	if v, ok := runningText(s); ok {
 		return v
 	}
 	for _, f := range interfaceFormats {
@@ -140,6 +146,9 @@ func knownText(s string) (string, bool) {
 		return Text(s), true
 	}
 	if v := T(s); v != s {
+		return v, true
+	}
+	if v, ok := runningText(s); ok {
 		return v, true
 	}
 	for _, f := range interfaceFormats {

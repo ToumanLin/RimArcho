@@ -348,6 +348,7 @@ const launchHere = editorLauncher({
   memoryConfirm: (m, go) => pop.memoryConfirm(m, go),
   run: (id) => run(id),
   busy: () => environmentReason(),
+  live: () => api.Live(),
 });
 
 // planActions: the list's actions in the top bar (planhead.js, 16 §2.5).

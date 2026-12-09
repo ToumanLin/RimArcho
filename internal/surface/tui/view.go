@@ -91,6 +91,16 @@ func (m *model) View() string {
 	}
 	lines[h-2] = m.statusLine()
 	lines[h-1] = m.hintLine()
+	if m.promptOpen() {
+		// a label longer than the window wraps over the body's last rows, the status line
+		// above it (VM round 119-rest: the startup prompt lost the Game Configs it names)
+		if rows := m.promptRows(); len(rows) > 1 {
+			k := min(len(rows), h-3)
+			rows = rows[len(rows)-k:]
+			copy(lines[h-k:], rows)
+			lines[h-k-1] = m.statusLine()
+		}
+	}
 	if m.cmdOn {
 		// the command line over the last lines: candidates, explanation, input (16 §9.4)
 		cl := m.cmdLines()
@@ -216,11 +226,47 @@ func (m *model) statusText(w int) string {
 // hintLine: "key label   key label", only what the object can do now, at most 7 (16 §6,
 // §13.2 rule 4); ? lists everything and is never the one left out.
 func (m *model) hintLine() string {
-	if m.menu == nil && m.pal == nil && m.pos == nil && m.prompt != nil {
-		return sAccent.Render(markPrompt+" ") + sSecond.Render(m.prompt.label) + sText.Render(m.prompt.text+"_")
+	if m.promptOpen() {
+		rows := m.promptRows()
+		return rows[len(rows)-1]
 	}
 	pairs, prefix := m.hintPairs()
 	return m.hintRender(pairs, prefix)
+}
+
+// promptOpen: an input is open and nothing is over it.
+func (m *model) promptOpen() bool {
+	return m.menu == nil && m.pal == nil && m.pos == nil && m.prompt != nil
+}
+
+// promptRows are the open input's rows: its label wrapped to the window's width, then what
+// is typed, on the label's last row when it fits there.
+func (m *model) promptRows() []string {
+	w := max(m.w-2, 8)
+	label := strings.TrimRight(m.prompt.label, " ")
+	if label == "" {
+		return []string{sAccent.Render(markPrompt+" ") + sText.Render(m.prompt.text+"_")}
+	}
+	parts := wrap(label, w)
+	if len(parts) == 0 {
+		parts = []string{label}
+	}
+	input := m.prompt.text + "_"
+	var rows []string
+	for i, p := range parts {
+		lead := "  "
+		if i == 0 {
+			lead = sAccent.Render(markPrompt + " ")
+		}
+		rows = append(rows, lead+sSecond.Render(p))
+	}
+	last := len(rows) - 1
+	if width.StringWidth(parts[last])+1+width.StringWidth(input) <= w {
+		rows[last] += " " + sText.Render(input)
+	} else {
+		rows = append(rows, "  "+sText.Render(input))
+	}
+	return rows
 }
 
 // hintPairs is the hint line's key pairs for what has the keys, and a prefix before them.
