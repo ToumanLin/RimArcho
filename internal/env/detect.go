@@ -135,7 +135,9 @@ func DetectAll(o DetectOptions) []Detected {
 	}
 	// The best-ranked first (gameRank), each rank in search order: the first-run guide makes
 	// the first one the current Game Config (16 §2.15).
-	sort.SliceStable(out, func(i, j int) bool { return gameRank(out[i].GameRoot, out[i].SteamLibrary) > gameRank(out[j].GameRoot, out[j].SteamLibrary) })
+	sort.SliceStable(out, func(i, j int) bool {
+		return gameRank(out[i].GameRoot, out[i].SteamLibrary) > gameRank(out[j].GameRoot, out[j].SteamLibrary)
+	})
 	return out
 }
 
