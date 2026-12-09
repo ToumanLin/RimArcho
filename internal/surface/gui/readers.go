@@ -326,8 +326,9 @@ func (s *API) Close() {
 	s.actionMu.Unlock()
 	s.launchCopies.Wait()
 	s.needsJobs.Wait()
-	s.warm.jobs.Wait() // the running game's log, analysed in the background (livelogwarm.go)
-	s.closeSaves()     // the saves' full read: before the tasks are marked stopped and the readers go
+	s.looksWarm.jobs.Wait() // the looks read after an edit (looks_warm.go); branchCtx ends it
+	s.warm.jobs.Wait()      // the running game's log, analysed in the background (livelogwarm.go)
+	s.closeSaves()          // the saves' full read: before the tasks are marked stopped and the readers go
 	// RimArcho's own update: a swap of the program files that has begun ends whole (W04).
 	app.WaitSelfSwap(30 * time.Second)
 	creditDone := make(chan struct{})

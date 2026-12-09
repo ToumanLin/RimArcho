@@ -15,7 +15,7 @@ function element(tag, cls, text) {
 test('background problem updates use the individual reasons from Go', () => {
   const S = { board: { problems: { environment: 'game', sequence: 1 } }, shell: { plan: { id: 7 } } };
   const context = createContext({ S, el: element, keyCaps: (k) => element("kbd", "", k) });
-  runInContext(js('problems') + '\nglobalThis.applyEvent = event;', context);
+  runInContext(js('reasons') + '\n' + js('problems') + '\nglobalThis.applyEvent = event;', context);
   const reasons = { a: [{ text: 'does not list 1.7 (lists 1.6)', actions: [{ kind: 'version-mute' }] }] };
   const payload = { environment: 'game', plan: 7, sequence: 2, count: 1, status: { a: 2 }, reasons,
     items: [{ counted: true, fold: true, mods: ['a'], text: '365 mods do not list 1.7', actions: [{ kind: 'version-list' }] }] };

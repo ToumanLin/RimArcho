@@ -91,6 +91,7 @@ type API struct {
 	workspace       *workspaceSnapshot
 	needsCache      map[string]*needsSnapshot
 	needsJobs       sync.WaitGroup
+	looksWarm       looksWarm    // the open list's looks, read after its first edit (looks_warm.go)
 	needsActive     atomic.Int32 // needsJobs still running, for waits that may overlap an Add (tests)
 	needsRefreshing bool
 	// needsSaving, if set by a test, runs between a needs read's last check and its save
@@ -334,15 +335,17 @@ type Board struct {
 	*view.Board
 	Status map[string]int `json:"status"` // row icons (16 §7)
 	// Reasons are the items behind each row icon, for its hover / pinned popover (16 §4.2).
-	Reasons         map[string][]view.Reason `json:"reasons,omitempty"`
-	Needs           int                      `json:"needs"` // the top bar's number
-	Stamp           string                   `json:"stamp"` // the database state: the page reloads when it changes
-	EnvironmentRows []view.EnvRow            `json:"environmentRows"`
-	Envs            []string                 `json:"envs"`
-	Error           string                   `json:"error,omitempty"`
-	Scanning        bool                     `json:"scanning"`
-	Analyzing       bool                     `json:"analyzing"`
-	Never           bool                     `json:"neverScanned"`
+	// The page takes them from Problems, which carries the same map: sent twice it was half
+	// of a 93 MB workspace read (18 §2 "Common operations").
+	Reasons         view.ReasonMap `json:"-"`
+	Needs           int            `json:"needs"` // the top bar's number
+	Stamp           string         `json:"stamp"` // the database state: the page reloads when it changes
+	EnvironmentRows []view.EnvRow  `json:"environmentRows"`
+	Envs            []string       `json:"envs"`
+	Error           string         `json:"error,omitempty"`
+	Scanning        bool           `json:"scanning"`
+	Analyzing       bool           `json:"analyzing"`
+	Never           bool           `json:"neverScanned"`
 }
 
 // Board builds the columns (16 §2.5) and the counts from the workspace.
@@ -1166,6 +1169,7 @@ func (s *API) after(r *view.Result, err error) (*view.Result, error) {
 	if r != nil {
 		r.Problems = s.editProblemsLocked()
 	}
+	s.warmLooksLocked()
 	return r, nil
 }
 

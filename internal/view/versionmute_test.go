@@ -80,7 +80,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 		t.Fatal(err)
 	}
 	var event struct {
-		Reasons map[string][]view.Reason `json:"reasons"`
+		Reasons view.ReasonMap `json:"reasons"`
 	}
 	if err := json.Unmarshal(b, &event); err != nil || event.Reasons[alpha][0].Text != n.Reasons[alpha][0].Text {
 		t.Fatalf("event reasons: %s, %v", b, err)

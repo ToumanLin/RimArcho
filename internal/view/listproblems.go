@@ -37,7 +37,7 @@ type ListProblems struct {
 	Mods        map[string]*ModProblems `json:"mods"`
 	Items       []Need                  `json:"items"`
 	Status      map[string]int          `json:"status"`
-	Reasons     map[string][]Reason     `json:"reasons"`
+	Reasons     ReasonMap               `json:"reasons"`
 }
 
 func ProblemsOf(n *Needs) *ListProblems {

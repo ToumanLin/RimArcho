@@ -21,6 +21,7 @@ function harness() {
     runInContext(`(function(){${source}\nObject.assign(globalThis, {${names.join(',')}});})()`, context);
   }
   load('needtext.js', ['initNeedText', 'needText', 'needParts', 'needEvidence']);
+  load('reasons.js', ['reasonMap']);
   context.initNeedText({ go: async page => { calls.push(['go', page]); state.screen = ''; },
     palette: async ref => calls.push(['mod', ref.id]) });
   return { context, state, calls, load };
