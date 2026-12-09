@@ -39,6 +39,7 @@ var frontendNodeSuites = []string{
 	"testdata/nativemenu.mjs",
 	"testdata/needs.mjs",
 	"testdata/nullreplies.mjs",
+	"testdata/oneread.mjs",
 	"testdata/outsidechange.mjs",
 	"testdata/firstrun.mjs",
 	"testdata/fulldetail.mjs",

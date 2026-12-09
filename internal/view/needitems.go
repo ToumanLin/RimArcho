@@ -47,6 +47,35 @@ type itemBuilder struct {
 	missing, installed, downloading []missingEntry
 	missingOwners                   map[string][]ModOwner
 	inList                          map[string]bool
+	// standIns: the stand-in action of each missing package (standInAction), read once
+	// per build: one Mod missing for 600 others compared the whole list 600 times (18 �2
+	// "Common operations": 2.4 s of a toggle that disabled Harmony on a 5,319-Mod home)
+	standIns map[string]standIn
+}
+
+type standIn struct {
+	act Action
+	ok  bool
+}
+
+// depActions is depActions with the stand-in action read once per package and name.
+func (b *itemBuilder) depActions(p *app.Problem, first Action, pkg, name string) []Action {
+	key := pkg + "|" + name
+	s, seen := b.standIns[key]
+	if !seen {
+		s.act, s.ok = standInAction(b.st, pkg, name)
+		if b.standIns == nil {
+			b.standIns = map[string]standIn{}
+		}
+		b.standIns[key] = s
+	}
+	acts := []Action{first}
+	if s.ok {
+		a := s.act
+		a.Options = slices.Clone(a.Options)
+		acts = append(acts, a)
+	}
+	return append(acts, ignoreDep(p))
 }
 
 // mergedNeed is one item standing for several problems of one mod (16 §5's merge rule).
@@ -310,7 +339,7 @@ func (b *itemBuilder) item(c problemCtx) {
 	case "dep.missing":
 		b.depMissing(c)
 	case "dep.inactive":
-		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not enabled", nm(x), nm(y), nm(y)), Actions: depActions(st, p, enable(st, y), dependencyTarget(st, y), nm(y)), Counted: true, Mods: ids, Status: s,
+		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not enabled", nm(x), nm(y), nm(y)), Actions: b.depActions(p, enable(st, y), dependencyTarget(st, y), nm(y)), Counted: true, Mods: ids, Status: s,
 			Title: Tf("missing dependency: %s", nm(y)), Why: Tf("%s needs it, but it is not enabled.", nm(x)), Evidence: ev})
 	case "dep.observed-missing": // undeclared, seen in shared logs (internal/known)
 		b.depObservedMissing(c)
@@ -481,7 +510,7 @@ func (b *itemBuilder) depMissing(c problemCtx) {
 			Title: Tf("missing DLC: %s", dep), Why: Tf("%s needs it; DLCs come from Steam, not the Workshop.", nm(x)), Evidence: c.ev})
 		return
 	}
-	b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not installed", nm(x), dep, dep), Actions: depActions(st, p, workshop(p, dep), dependencyTarget(st, y), dep), Counted: true, Mods: c.ids, Status: c.s,
+	b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not installed", nm(x), dep, dep), Actions: b.depActions(p, workshop(p, dep), dependencyTarget(st, y), dep), Counted: true, Mods: c.ids, Status: c.s,
 		Title: Tf("missing dependency: %s", dep), Why: Tf("%s needs it, but it is not installed.", nm(x)), Evidence: c.ev})
 }
 

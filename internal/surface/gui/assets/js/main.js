@@ -58,6 +58,8 @@ import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
+import { oneAtATime } from "./oneread.js";
+import { reasonMap } from "./reasons.js";
 import * as fileSearch from "./filesearch.js";
 import * as modSettings from "./modsettings.js";
 import * as savesPage from "./saves.js";
@@ -80,6 +82,8 @@ function retryRead() {
   readRetries++;
   readRetryTimer = setTimeout(() => { readRetryTimer = null; reload(); }, wait);
 }
+// one read of the whole workspace at a time (oneread.js)
+const readWorkspace = oneAtATime(() => api.Workspace());
 async function reload(snapshot = null, read = null) {
   if (S.busy.env && !snapshot && !read) return;
   // edits on their way to Go: the lists here are ahead of Go's; the last edit reads them
@@ -90,9 +94,11 @@ async function reload(snapshot = null, read = null) {
   const current = () => seq === reloadSeq && gameRequest === S.envSeq && (read ? read.current() : epoch === editEpoch);
   let b, sh, history;
   try {
-    const result = snapshot || await api.Workspace();
+    const result = snapshot || await readWorkspace();
     if (!current() || result.stale) return;
     b = result.board; sh = result.shell; history = result.history;
+    // the row icons' reasons come with the board's problems (gui.Board.Reasons)
+    if (b) b.reasons = reasonMap(b.problems && b.problems.reasons);
   } catch (e) {
     if (read) throw e;
     // The first-run guide is the page for "no game yet": the read failing then is expected,

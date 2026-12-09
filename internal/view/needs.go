@@ -230,10 +230,10 @@ type Needs struct {
 	Status      map[string]int        `json:"status"` // each mod's row icon
 	// Reasons say why a row has its icon: the items behind it, worst first (16 §4.2: the
 	// badge's hover / pinned popover).
-	Reasons map[string][]Reason `json:"reasons,omitempty"`
-	Count   int                 `json:"count"` // the top bar's number
-	Never   bool                `json:"never"` // the mods' files were never checked
-	Stale   bool                `json:"stale"` // the files changed since the last check
+	Reasons ReasonMap `json:"reasons,omitempty"`
+	Count   int       `json:"count"` // the top bar's number
+	Never   bool      `json:"never"` // the mods' files were never checked
+	Stale   bool      `json:"stale"` // the files changed since the last check
 	// Checked is when the shown check of the files ran ("last checked …"; "" never): the
 	// page shows the last result with its age and reruns only on check again (16 §8.9).
 	Checked string `json:"checked,omitempty"`
@@ -402,6 +402,9 @@ type Reason struct {
 	Why     string   `json:"why,omitempty"`
 	Section int      `json:"section"`
 	Actions []Action `json:"actions,omitempty"`
+	// shared: 1 + the index of the item whose rows all carry this reason (indexNeeds), 0
+	// for a row's own; ReasonMap sends a shared reason once
+	shared int
 }
 
 // BuildNeeds turns the problem set and the environment's open questions into items, and
@@ -519,7 +522,7 @@ func indexNeeds(n *Needs) {
 	n.Count = 0
 	n.Launch = launchHint(n.Items)
 	// Count actionable problems; also retain uncounted corpus hints on rows (16 §5).
-	for _, it := range n.Items {
+	for i, it := range n.Items {
 		// (and what may cause errors: a Mod's row keeps its version or replacement mark)
 		if !it.Counted && !it.Dismissed && it.Status != StatusHint && it.Section != SectionErrors {
 			continue // (a dismissed item keeps its row marks, 16 §2.4)
@@ -540,7 +543,7 @@ func indexNeeds(n *Needs) {
 		}
 		var common Reason
 		if len(it.rowReasons) == 0 {
-			common = Reason{Status: it.Status, Text: text, Why: it.Why, Content: reasonContent(it), Evidence: it.Evidence, Section: it.Section, Actions: popActions(it.Actions)}
+			common = Reason{Status: it.Status, Text: text, Why: it.Why, Content: reasonContent(it), Evidence: it.Evidence, Section: it.Section, Actions: popActions(it.Actions), shared: i + 1}
 		}
 		// A row that only lacks the game's version gets the quiet version icon, so the rows
 		// that need something done stand out (16 §5); the item itself stays a warning.

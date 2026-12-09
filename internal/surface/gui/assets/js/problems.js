@@ -8,6 +8,7 @@ import { statusIcon } from "./icons.js";
 import { needText, needParts, needEvidence } from "./needtext.js";
 import * as pop from "./popups.js";
 import { runNeedAction, needActionWrite } from "./screens.js";
+import { reasonMap } from "./reasons.js";
 
 let ui = null;
 export function initProblems(u) { ui = u; listen(); }
@@ -251,7 +252,8 @@ export function event(p) {
   if (b.problems && b.problems.sequence > p.sequence) return false;
   b.problems = p;
   b.status = p.status || {};
-  b.reasons = p.reasons || {};
+  b.reasons = reasonMap(p.reasons);
   b.needs = p.count;
   return true;
 }
+
