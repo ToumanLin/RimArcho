@@ -103,6 +103,7 @@ func (s *API) GameFolderLocate(id, path string) (*GameFolderLocate, error) {
 	for i, line := range lines {
 		lines[i] = view.Text(line)
 	}
+	lines = append([]string{view.Tf("Game Config %s starts this game from now on", name)}, lines...)
 	return &GameFolderLocate{Env: name, Lines: lines}, nil
 }
 
