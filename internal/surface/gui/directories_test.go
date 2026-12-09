@@ -71,3 +71,30 @@ func TestDirectoryAPIRecoversMovedWorkshop(t *testing.T) {
 		}
 	}
 }
+
+// Settings › Folders: "locate" on a game folder row given another game (the old folder still
+// holds one) asks GameFolderLocate first, which names the Game Config and what the change does,
+// and applies it as the Game Config page does (env set --game --yes), not folder set (#62).
+func TestGameFolderLocateAnotherGame(t *testing.T) {
+	t.Parallel()
+	e, api, _ := fixture(t)
+	cur, _ := e.App.Env()
+	other := e.OtherGame("RimWorld 1.7", "1.7.5028 rev1300")
+	g, err := api.GameFolderLocate("game:"+cur.ID, other)
+	if err != nil || g.Env != cur.Name {
+		t.Fatalf("GameFolderLocate = %+v, %v", g, err)
+	}
+	if _, err := api.ApplySetting([]string{"folder", "set", "game:" + cur.ID, "{}"}, other); err == nil {
+		t.Fatal("folder set took another game as the game folder moved")
+	}
+	if _, err := api.ApplySetting([]string{"env", "set", g.Env, "--game", "{}", "--yes"}, other); err != nil {
+		t.Fatal(err)
+	}
+	if cur, _ = e.App.Env(); cur.GameRoot != other {
+		t.Fatalf("game folder %s, want %s", cur.GameRoot, other)
+	}
+	// its own place: a plain locate
+	if g, err := api.GameFolderLocate("game:"+cur.ID, other); err != nil || g.Env != "" {
+		t.Fatalf("own folder: %+v, %v", g, err)
+	}
+}

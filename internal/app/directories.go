@@ -326,6 +326,13 @@ func (a *App) SetDirectory(id, path string) error {
 	} else if !st.IsDir() {
 		return fmt.Errorf("%s is not a directory", path)
 	}
+	if d.Kind == "game" {
+		if name, err := a.AnotherGameFolder(id, path); err != nil {
+			return err
+		} else if name != "" {
+			return fmt.Errorf("%s is another game, not this game folder moved; to start Game Config %s with it, change its game folder (archo env set %s --game %s)", path, name, quoteName(name), quoteName(path))
+		}
+	}
 	if err := a.validateDirectory(d, path); err != nil {
 		return err
 	}
@@ -344,6 +351,38 @@ func (a *App) SetDirectory(id, path string) error {
 		}
 	}
 	return a.setDirectory(d, path)
+}
+
+// AnotherGameFolder is the name of the Game Config whose game folder is directory id when
+// path, chosen as that folder's current location, is another game rather than the same one
+// moved (#62): the old folder still holds a game, or another installation's Game Config uses
+// path. Locating keeps every record as the same game's (03 §4.2); another game is the Game
+// Config's change of game folder (env set --game, 03 §6.2), which the window confirms with
+// what it does. "" when path is the folder's current location or id is not a game folder.
+func (a *App) AnotherGameFolder(id, path string) (string, error) {
+	if !strings.HasPrefix(id, "game:") {
+		return "", nil
+	}
+	path, err := directoryPath(path)
+	if err != nil {
+		return "", err
+	}
+	e, err := a.Store.EnvByID(strings.TrimPrefix(id, "game:"))
+	if err != nil || e == nil {
+		return "", err
+	}
+	if canonicalRoot(path) == canonicalRoot(e.GameRoot) || !env.LooksLikeGameRoot(path) {
+		return "", nil
+	}
+	if env.LooksLikeGameRoot(e.GameRoot) {
+		return e.Name, nil
+	}
+	if o, err := a.envOfGame(path); err != nil {
+		return "", err
+	} else if o != nil && o.GameID != e.GameID {
+		return e.Name, nil
+	}
+	return "", nil
 }
 
 func (a *App) setDirectory(d *ManagedDirectory, path string) error {

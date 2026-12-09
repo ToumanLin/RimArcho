@@ -56,3 +56,30 @@ func (s *API) PackRemovePreview(name string) ([]string, error) {
 	}
 	return view.Lines(p.Lines()), nil
 }
+
+// GameFolderLocate is what "locate" on Settings' game folder row does with the folder the
+// player chose (#62): another game is the Game Config's change of game folder, as on the
+// Game Config page (03 §6.2): Env names the Game Config and Lines say what the change does,
+// for the confirmation. Env is "" when the folder is this game folder moved (folder set).
+func (s *API) GameFolderLocate(id, path string) (*GameFolderLocate, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name, err := s.a.AnotherGameFolder(id, path)
+	if err != nil || name == "" {
+		return &GameFolderLocate{}, err
+	}
+	lines, err := s.a.EnvGameChangePreview(name, path)
+	if err != nil {
+		return nil, err
+	}
+	for i, line := range lines {
+		lines[i] = view.Text(line)
+	}
+	return &GameFolderLocate{Env: name, Lines: lines}, nil
+}
+
+// GameFolderLocate: see API.GameFolderLocate.
+type GameFolderLocate struct {
+	Env   string   `json:"env,omitempty"`
+	Lines []string `json:"lines,omitempty"`
+}
