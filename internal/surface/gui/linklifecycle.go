@@ -31,12 +31,15 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 			title string
 			dirs  []app.ManagedDirectory
 		}{{"these move with it:", moves}, {"these stay where they are:", stay}} {
-			if len(part.dirs) == 0 {
-				continue
+			var names []string
+			for _, d := range part.dirs {
+				// the backup library is a word to learn only once something is kept (16 §2.14)
+				if d.Kind != "lock" || d.Status != "unused" {
+					names = append(names, view.DirectoryLabel(d))
+				}
 			}
-			names := make([]string, len(part.dirs))
-			for i, d := range part.dirs {
-				names[i] = view.DirectoryLabel(d)
+			if len(names) == 0 {
+				continue
 			}
 			head = append(head, view.T(part.title), strings.Join(names, view.T(", ")))
 		}
