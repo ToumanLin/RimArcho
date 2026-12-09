@@ -131,6 +131,7 @@ func RefreshMemory(a *app.App, st *app.LoadoutState, old *Needs) *Needs {
 	}
 	c := a.CachedMemoryAssessment(st)
 	n.Memory = &c
+	n.Lag = lagView(a, st) // a lag analysis may have ended since (19 §10)
 	n.Items = append(n.Items, MemoryNeed(c, st.Plan.ID))
 	playersChoice(a, n.Items) // a severe shortage's I (16 §2.4)
 	sort.SliceStable(n.Items, func(i, j int) bool {

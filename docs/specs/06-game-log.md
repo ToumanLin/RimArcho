@@ -4,6 +4,7 @@ How RimArcho reads RimWorld's `Player.log`. The behaviour below has no test yet;
 
 ## 2. Evidence
 
+- A lag analysis's `perf` record (19 §10) is read from its test run's `ArchoMonitor.log` only; it is a measurement, not a log entry, and makes no problem.
 
 ## 4. Which launch owns a log
 

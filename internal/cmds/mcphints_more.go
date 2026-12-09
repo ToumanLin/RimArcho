@@ -95,6 +95,7 @@ func init() {
 		{cmd: "import rimstack", tool: "maintenance", fixed: [][2]string{{"action", "import_rimstack"}}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "gc", tool: "maintenance", fixed: [][2]string{{"action", "gc"}}, flag: map[string]string{"dry-run": "dry_run"}},
 		{cmd: "launch", tool: "launch_game", flag: map[string]string{"dry-run": "dry_run"}},
+		{cmd: "lag", tool: "analyze_lag", pos: []string{"save"}, value: map[string]string{"env": "env", "plan": "plan"}, flag: map[string]string{"deep": "deep", "last": "last"}},
 		{cmd: "test run", tool: "test_run", pos: []string{"plan"}, value: map[string]string{"save": "save", "ticks": "ticks", "probe": "probe"}, flag: map[string]string{"map": "map"}},
 		{cmd: "uninstall", tool: "preview_uninstall", ignore: map[string]bool{"dry-run": true}},
 		{cmd: "feedback", tool: "draft_feedback", pos: []string{"kind"}},

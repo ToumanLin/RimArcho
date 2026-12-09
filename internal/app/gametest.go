@@ -39,6 +39,9 @@ type TestRunOptions struct {
 	Visible bool
 	// Online: run a 1.7 game as before, which may connect to Steam, instead of offline (20 §2).
 	Online bool
+	// GameArgs: more command-line arguments for the game, such as Archo Monitor's lag
+	// analysis switch (19 §10); gametest refuses those it manages itself.
+	GameArgs []string
 }
 
 type TestRunMissing struct {
@@ -337,7 +340,7 @@ func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string)
 	o := gametest.Options{
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
 		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
-		Hidden: c.hidden, StartHidden: a.TestGameStartHidden,
+		Hidden: c.hidden, StartHidden: a.TestGameStartHidden, ExtraArgs: c.o.GameArgs,
 	}
 	if !c.offline {
 		return o

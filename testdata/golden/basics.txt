@@ -108,6 +108,7 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     unpin <ref>                               use a locked mod's upstream again in the current plan (a RimCrow-style lock also gets its About.xml back); the copy stays
     trash <ref>                               move a hidden or unsubscribed workshop folder to the recycle bin
     history                                   the workspace's edits (undo/redo) and the saved versions
+    lag [<save>]                              find what slows a save down: run it with Archo Monitor's profiler (1.7) and list the costliest Mods
     links check                               check RimArcho links without changing files
     links repair                              preview or confirm link repair and unfinished-operation recovery
     looks                                     the looks of the current plan: textures that several of its Mods ship at the same path, and which Mod the game shows

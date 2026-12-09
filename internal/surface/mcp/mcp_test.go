@@ -93,6 +93,8 @@ func TestToolsAndAnnotations(t *testing.T) {
 		"list_looks": "ro", "manage_looks": "write",
 		// 13 §4.4: an upload through Steam, so open-world.
 		"publish_mod": "destructive",
+		// 19 §10: the lag analysis starts the game in isolated data, like test_run.
+		"analyze_lag": "write",
 	}
 	openWorld := map[string]bool{"get_description": true, "exchange_list": true, "maintenance": true, "manage_subscriptions": true, "manage_saves": true, "publish_mod": true}
 	seen := map[string]bool{}

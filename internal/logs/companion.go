@@ -136,6 +136,7 @@ type companionLine struct {
 		Window        *SettingsWindow   `json:"window"`
 		HugsLib       []HugsLibPack     `json:"hugslib"`
 		Memory        *MemorySample     `json:"memory"`
+		Perf          *PerfRecord       `json:"perf"`
 	} `json:"context"`
 	Source string `json:"source"`
 	Schema int    `json:"schema"`
@@ -212,7 +213,7 @@ func (c *Companion) line(b []byte) *CompanionEntry {
 			c.Settings = j.Context.Settings
 		}
 		return nil
-	case "settings-window", "hugslib", "memory": // records (ReadMonitorRecords), not entries
+	case "settings-window", "hugslib", "memory", "perf": // records (ReadMonitorRecords), not entries
 		return nil
 	case "phase":
 		if j.Source == "archo-monitor" && ValidPhase(j.Context.Phase) {
@@ -477,6 +478,7 @@ type MonitorRecords struct {
 	HugsLib []HugsLibPack  // nil likewise, and without HugsLib
 	Windows []RecordedWindow
 	Memory  []MemorySample // the memory records (Monitor >= 0.13.0)
+	Perf    []PerfRecord   // the perf records (Monitor >= 0.15.0, 1.7 only)
 	End     int64          // the offset after the last whole line: where the next read starts
 }
 
@@ -496,6 +498,63 @@ type MemorySample struct {
 	PeakPrivate       int64     `json:"peakPrivate,omitempty"`
 	VRAM              int64     `json:"vram,omitempty"`
 	At                time.Time `json:"at"`
+}
+
+// PerfRecord is one Archo Monitor perf record (19 §10, version V): how the game ran in each
+// sampled stage of a lag analysis and, with deep method timing, which Mods' code took the
+// time. Times are milliseconds of main-thread time over all stages; Share is of TotalMs.
+type PerfRecord struct {
+	V            int         `json:"v"`
+	Mode         string      `json:"mode"` // analysis: a game RimArcho started for it
+	Deep         bool        `json:"deep"`
+	Complete     bool        `json:"complete"`
+	Reason       string      `json:"reason,omitempty"`
+	Save         string      `json:"save"`
+	Mods         int         `json:"mods"`
+	Instrumented int         `json:"instrumented,omitempty"`
+	SetupMs      float64     `json:"setupMs,omitempty"`
+	Stages       []PerfStage `json:"stages"`
+	Cost         *PerfCost   `json:"cost,omitempty"`
+	At           time.Time   `json:"at"`
+}
+
+// PerfStage is one sampled game speed: Paused, Normal or Superfast.
+type PerfStage struct {
+	Speed   string  `json:"speed"`
+	Frames  int     `json:"frames"`
+	Ticks   int64   `json:"ticks"`
+	Seconds float64 `json:"seconds"`
+	FPS     float64 `json:"fps"`
+	TPS     float64 `json:"tps"`
+	MeanMs  float64 `json:"meanMs"`
+	P50Ms   float64 `json:"p50Ms"`
+	P95Ms   float64 `json:"p95Ms"`
+	P99Ms   float64 `json:"p99Ms"`
+	MaxMs   float64 `json:"maxMs"`
+}
+
+// PerfCost splits the timed methods' self time: Mods (one owner each), the game's own code
+// and code no single Mod owns.
+type PerfCost struct {
+	TotalMs        float64       `json:"totalMs"`
+	MeasuredMs     float64       `json:"measuredMs"`
+	ModsMs         float64       `json:"modsMs"`
+	GameMs         float64       `json:"gameMs"`
+	UnattributedMs float64       `json:"unattributedMs"`
+	ModCount       int           `json:"modCount"`
+	Mods           []PerfModCost `json:"mods"`
+}
+
+// PerfModCost is one Mod's timed self time; PatchMs is the part in its Harmony patches; Top
+// is its costliest method.
+type PerfModCost struct {
+	ID      string  `json:"id"`
+	Ms      float64 `json:"ms"`
+	Share   float64 `json:"share"`
+	PatchMs float64 `json:"patchMs"`
+	Calls   int64   `json:"calls"`
+	Methods int     `json:"methods"`
+	Top     string  `json:"top"`
 }
 
 // InTaskManager is the figure Task Manager shows: the private working set, or the working
@@ -545,7 +604,7 @@ func ReadMonitorRecords(path string, from map[string]int64) (*MonitorRecords, er
 			return mr, nil
 		}
 		mr.End += int64(len(l))
-		if !bytes.Contains(l, []byte(`"kind":"settings"`)) && !bytes.Contains(l, []byte(`"kind":"settings-window"`)) && !bytes.Contains(l, []byte(`"kind":"hugslib"`)) && !bytes.Contains(l, []byte(`"kind":"memory"`)) {
+		if !bytes.Contains(l, []byte(`"kind":"settings"`)) && !bytes.Contains(l, []byte(`"kind":"settings-window"`)) && !bytes.Contains(l, []byte(`"kind":"hugslib"`)) && !bytes.Contains(l, []byte(`"kind":"memory"`)) && !bytes.Contains(l, []byte(`"kind":"perf"`)) {
 			continue
 		}
 		var j companionLine
@@ -561,6 +620,10 @@ func ReadMonitorRecords(path string, from map[string]int64) (*MonitorRecords, er
 			m := *j.Context.Memory
 			m.At, _ = time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
 			mr.Memory = append(mr.Memory, m)
+		case j.Kind == "perf" && j.Context.Perf != nil && j.Context.Perf.V >= 1:
+			p := *j.Context.Perf
+			p.At, _ = time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
+			mr.Perf = append(mr.Perf, p)
 		case j.Kind == "settings-window" && j.Context.Window != nil:
 			at, _ := time.ParseInLocation("2006-01-02 15:04:05.000", j.Timestamp, time.Local)
 			mr.Windows = append(mr.Windows, RecordedWindow{SettingsWindow: *j.Context.Window, At: at})
