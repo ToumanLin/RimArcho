@@ -4,6 +4,7 @@ package gui
 
 import (
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
@@ -90,5 +91,54 @@ func TestGuideNetworkFallbackRetriesAfterStoreError(t *testing.T) {
 	}
 	if api.guideHold.Load() || cmds.Setting(e.App, "network.fallback") != "on" {
 		t.Fatal("retry did not save the fallback choice and release the hold")
+	}
+}
+
+// 16 §2.15: the window asks the undecided opt-ins once per start, never before a Game
+// Config exists (the first-run guide asks them), not again the day of "later", and save
+// decides every row shown with nothing on unless picked.
+func TestOptInsAskOncePerStart(t *testing.T) {
+	e := testkit.New(t)
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	api := newAPI(e.App)
+	t.Cleanup(api.Close)
+	if rows := api.OptInsAsk(); rows != nil {
+		t.Fatalf("asked with no Game Config: %+v", rows)
+	}
+	e.AddEnv(false)
+	fresh := func() *API { a := newAPI(e.App); t.Cleanup(a.Close); return a }
+	w := fresh()
+	rows := w.OptInsAsk()
+	if len(rows) != len(cmds.OptIns) || rows[0].Key != cmds.OptIns[0].Key || rows[0].Label == "" || rows[0].Note == "" || rows[0].Icon == "" {
+		t.Fatalf("rows: %+v", rows)
+	}
+	if again := w.OptInsAsk(); again != nil {
+		t.Fatal("asked twice in one start")
+	}
+	if err := w.OptInsLater(); err != nil {
+		t.Fatal(err)
+	}
+	if rows := fresh().OptInsAsk(); rows != nil {
+		t.Fatal("asked again the day of later")
+	}
+	e.Advance(24 * time.Hour)
+	w = fresh()
+	rows = w.OptInsAsk()
+	if len(rows) != len(cmds.OptIns) {
+		t.Fatalf("not asked the next day: %+v", rows)
+	}
+	keys := []string{}
+	for _, r := range rows {
+		keys = append(keys, r.Key)
+	}
+	if err := w.OptInsSave(keys, []string{"network.research"}); err != nil {
+		t.Fatal(err)
+	}
+	if e.App.ResearchChosen() != true || e.App.FactsChosen() || cmds.Setting(e.App, "network.fallback") != "off" {
+		t.Fatal("save did not keep exactly the picked on")
+	}
+	e.Advance(48 * time.Hour)
+	if rows := fresh().OptInsAsk(); rows != nil {
+		t.Fatalf("asked after saving: %+v", rows)
 	}
 }

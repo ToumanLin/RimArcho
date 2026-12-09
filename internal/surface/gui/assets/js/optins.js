@@ -1,0 +1,106 @@
+// Features you have not decided on (16 §2.15): the switches only the player turns on
+// (cmds.OptIns), asked once per window start of a player who has not chosen them, as the
+// first-run guide asks a new one. Each row starts at off; save decides every row shown, the
+// ones left off too; later (esc, a click outside) asks again on a later day.
+import { S, el, api, T, errText, say, keyCaps } from "./state.js";
+import { seg, setSeg } from "./screens.js";
+import { icon } from "./icons.js";
+import * as pop from "./popups.js";
+
+let asking = null; // the check in flight, so the triggers share one
+let skip = false; // a start that showed the first-run guide asks nothing
+let asked = false; // the backend answered this start: later calls ask nothing
+
+// skipThisStart: the first-run guide is showing; it asks the same switches itself.
+export function skipThisStart() { skip = true; }
+
+// checkOptIns asks the backend for the undecided switches and shows them. Called when the
+// window is ready and when it gets the focus. Another popup open (the start-up folder panel,
+// the credit question): it asks once that one closes; on a guide page it waits for the next
+// call. The backend answers rows only once per start.
+export function checkOptIns() {
+  if (!asking) asking = ask().finally(() => { asking = null; });
+  return asking;
+}
+
+let waiting = false;
+// afterPopup asks again once the open popup closes; rows already read show then.
+function afterPopup(rows = null) {
+  if (waiting) return;
+  waiting = true;
+  const tick = () => {
+    if (S.popup) return setTimeout(tick, 1000);
+    waiting = false;
+    if (rows) show(rows); else checkOptIns();
+  };
+  setTimeout(tick, 1000);
+}
+
+async function ask() {
+  if (skip || asked || S.screen === "guide") return;
+  if (S.popup) return afterPopup();
+  let rows;
+  try { rows = await api.OptInsAsk(); } catch { return; }
+  asked = true;
+  if (!rows?.length) return;
+  // something opened meanwhile: the rows wait for it to close (not a "later")
+  if (S.popup) return afterPopup(rows);
+  show(rows);
+}
+
+function show(rows) {
+  const title = T("features you have not decided on");
+  const on = new Set(); // nothing turns on unless the player picks on
+  let saved = false;
+  pop.open("ask", title, (box, p) => {
+    box.classList.add("optins");
+    box.append(el("div", "ttl", title));
+    const body = el("div", "body");
+    const list = el("div", "fbox settings");
+    for (const r of rows) {
+      const row = el("div", "set"), l = el("div", "l"), rr = el("div", "r");
+      row.dataset.optin = r.key;
+      const i = el("span", "fic");
+      i.innerHTML = icon[r.icon] || "";
+      const note = el("span", "d", r.note);
+      note.id = "optin-" + r.key.replace(/\W/g, "-");
+      l.append(i, el("span", "t", r.label), note);
+      const control = seg([T("on"), T("off")], 1, (k) => {
+        if (k === 0) on.add(r.key); else on.delete(r.key);
+        setSeg(control, k);
+      });
+      control.setAttribute("role", "group");
+      control.setAttribute("aria-label", r.label);
+      control.setAttribute("aria-describedby", note.id);
+      rr.append(control);
+      row.append(l, rr);
+      list.append(row);
+    }
+    body.append(list);
+    const btns = el("div", "btns");
+    const later = el("button", "", T("ask later"));
+    later.append(keyCaps("esc"));
+    later.onclick = () => pop.close();
+    const save = el("button", "go", T("save"));
+    save.append(keyCaps("enter"));
+    save.onclick = async () => {
+      save.disabled = later.disabled = true;
+      try {
+        await api.OptInsSave(rows.map((r) => r.key), [...on]);
+        saved = true;
+        pop.close();
+        say("ok", T("choices saved"));
+      } catch (e) {
+        save.disabled = later.disabled = false;
+        say("fail", errText(e));
+      }
+    };
+    btns.append(later, save);
+    box.append(body, btns);
+    p.onclose = () => { if (!saved) api.OptInsLater().catch(() => {}); };
+    p.keys = (e) => {
+      if (e.key === "Enter" && !btns.contains(document.activeElement) && !e.target.closest?.("button")) { e.preventDefault(); save.click(); }
+      return true;
+    };
+  });
+}

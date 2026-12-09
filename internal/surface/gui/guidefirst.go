@@ -105,6 +105,48 @@ func (s *API) GuideChoicesDone(envs []string, fallback, modFacts, research strin
 	return nil
 }
 
+// OptInRow is one row of the "not decided yet" popup: a switch only the player turns on,
+// in the interface language, with the guide's icon and one-line meaning.
+type OptInRow struct {
+	Key   string `json:"key"`
+	Icon  string `json:"icon"`
+	Label string `json:"label"`
+	Note  string `json:"note"`
+}
+
+// OptInsAsk is the popup's question (16 §2.15): the opt-ins this player has not decided
+// yet, once per window start, never with no Game Config (the first-run guide asks them
+// there) and not again on the day of a "later". Each later call this start returns none.
+func (s *API) OptInsAsk() []OptInRow {
+	if s.optInsAsked.Swap(true) {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if es, err := s.a.Store.Envs(); err != nil || len(es) == 0 {
+		return nil
+	}
+	var out []OptInRow
+	for _, o := range cmds.OptInsDue(s.a) {
+		out = append(out, OptInRow{Key: o.Key, Icon: o.Icon, Label: view.T(o.Label), Note: view.T(o.Note)})
+	}
+	return out
+}
+
+// OptInsSave is the popup's "save": every key shown counts as decided, on only when in on.
+func (s *API) OptInsSave(shown, on []string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return cmds.SaveOptIns(s.a, shown, on)
+}
+
+// OptInsLater is the popup's "later" (or esc): asked again on a start after today.
+func (s *API) OptInsLater() error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return cmds.OptInsLater(s.a)
+}
+
 func (s *API) finishGuideScans(envs []string) error {
 	if len(envs) == 0 {
 		return nil

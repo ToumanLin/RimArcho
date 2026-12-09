@@ -1599,6 +1599,17 @@ svg.i.fill { fill: currentColor; }
 .guide-card .fbox.lang .set { min-height: 0; padding: 4px 8px; }
 .guide-card .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
 .guide-card .fic svg { width: 16px; height: 16px; }
+/* Features not decided yet (16 §2.15): the guide's switch rows, in a dialog. */
+.pop.optins { width: min(560px, 92vw); }
+#popup .optins .fbox { border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
+#popup .optins .fbox .set { flex-wrap: nowrap; gap: 16px; min-height: 40px; padding: 8px 12px; }
+#popup .optins .fbox .set + .set { border-top: var(--hairline) solid var(--line-2); }
+#popup .optins .fbox .set .l { flex: 1 1 auto; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; align-items: center; min-width: 0; }
+#popup .optins .fbox .set .r { flex: none; }
+#popup .optins .fbox .t { font-weight: 500; overflow-wrap: anywhere; }
+#popup .optins .fbox .d { grid-column: 2; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+#popup .optins .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); }
+#popup .optins .fic svg { width: 16px; height: 16px; }
 .guide-card .okmark { display: inline-flex; width: 15px; justify-content: center; color: var(--green); flex: none; }
 .guide-card .okmark svg { width: 14px; height: 14px; }
 .guide-card .cnt { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
