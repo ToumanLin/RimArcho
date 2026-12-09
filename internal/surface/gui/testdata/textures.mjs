@@ -35,7 +35,11 @@ async function setup() {
     "./popups.js": { menuOpener: n => n, confirm: () => {} },
   };
   const document = { activeElement: null, body: new Element("body") };
-  const tex = await loadModules("./textures.js", deps, { document, setTimeout: (f) => timers.push(f) });
+  // the window: header drags listen here
+  const win = {};
+  const tex = await loadModules("./textures.js", deps, { document, setTimeout: (f) => timers.push(f),
+    addEventListener(t, fn) { (win[t] ||= []).push(fn); }, removeEventListener(t, fn) { const l = win[t] || []; l.splice(l.indexOf(fn) >>> 0, 1); } });
+  const fire = (t, e = {}) => { for (const fn of [...(win[t] || [])]) fn({ type: t, ...e }); };
   const click = (label) => {
     const b = screen.querySelectorAll("button").find((n) => n.textContent === label);
     assert.ok(b, `no button ${label}`);
@@ -43,7 +47,7 @@ async function setup() {
   };
   // open shows the encoder and the mods; count the textures starts the count.
   const count = async () => { h.tex.open(); await flush(); click("count the textures"); };
-  const h = { screen, timers, requests, polls, messages, S, tex, infos, click, count, created: () => created };
+  const h = { screen, timers, requests, polls, messages, S, tex, infos, click, count, created: () => created, fire, win };
   return h;
 
 }
@@ -135,15 +139,16 @@ test("measurement can reorder rows without interrupting a header drag or pending
   const shimmer = h.screen.querySelector('[data-ref="mod-a"]');
   const header = h.screen.querySelector(".lib-th").children[0];
   header.onpointerdown(event("", { target: header, clientX: 20, button: 0, pointerId: 1 }));
-  header.onpointermove({ clientX: 190 });
+  h.fire("pointermove", { clientX: 190 });
   h.timers.shift()(); await flush();
   const next = result(1, true, "Z pending");
   next.rows.push({ ref: "mod-b", name: "B completed", pending: false, savedBytes: 100 });
   h.polls[0].resolve(next); await flush();
   assert.equal(h.screen.querySelector('[data-ref="mod-a"]'), shimmer);
   assert.equal(h.screen.querySelector(".lib-th").children[0], header);
-  assert.equal(typeof header.onpointerup, "function", "drag retains pointer capture target");
-  header.onpointerup();
+  assert.equal(h.win.pointerup.length, 1, "the drag outlives the poll");
+  h.fire("pointerup");
+  assert.equal(h.win.pointerup.length, 0, "pointerup ends the drag");
 });
 
 test("450 rows arrive in batches and unchanged polls create no DOM", async () => {

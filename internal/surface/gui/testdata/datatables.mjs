@@ -20,10 +20,14 @@ async function setup() {
       beginPageRead: (name) => { S.screen = name; return { current: () => S.screen === name, finish() {}, fail(e) { throw e; } }; },
     },
   };
-  const globals = { document, setTimeout, clearTimeout };
+  // the window: header drags listen here, so a redraw of the header cannot strand them
+  const win = { listeners: {}, addEventListener(t, fn) { (this.listeners[t] ||= []).push(fn); },
+    removeEventListener(t, fn) { this.listeners[t] = (this.listeners[t] || []).filter((f) => f !== fn); },
+    fire(t, e = {}) { for (const fn of [...(this.listeners[t] || [])]) fn({ type: t, preventDefault() {}, stopPropagation() {}, ...e }); } };
+  const globals = { document, setTimeout, clearTimeout, addEventListener: win.addEventListener.bind(win), removeEventListener: win.removeEventListener.bind(win) };
   const table = await loadModules("./datatable.js", deps, globals);
   const defs = await loadModules("./tabledefs.js", deps, globals);
-  return { ...table, ...defs, api, saved, menus, screen, S, el, deps, globals };
+  return { ...table, ...defs, api, saved, menus, screen, S, el, deps, globals, win, document };
 }
 
 test("all three tables sort raw values in their natural direction, then reverse", async () => {
@@ -84,12 +88,13 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     const cell = head.children[0], edge = cell.querySelector(".rz");
     cell.onpointerdown(event("", { button: 0, target: edge, clientX: 10, pointerId: 1 }));
     assert.equal(edge.captured, 1, "capture stays on the edge so it receives double clicks");
-    cell.onpointermove({ clientX: 90 }); cell.onpointerup();
-    assert.equal(JSON.parse(h.saved.get(key))[0].w, columns[0].w + 80);
-    edge.ondblclick(event("")); assert.equal(JSON.parse(h.saved.get(key))[0].w, columns[0].w);
+    h.win.fire("pointermove", { clientX: 30 }); h.win.fire("pointerup");
+    // name fills what is left, so its edge sizes the column to its right
+    assert.equal(JSON.parse(h.saved.get(key))[1].w, columns[1].w - 20);
+    edge.ondblclick(event("")); assert.equal(JSON.parse(h.saved.get(key))[1].w, columns[1].w);
     const drag = head.children[0];
     drag.onpointerdown(event("", { button: 0, target: drag, clientX: 20, pointerId: 1 }));
-    drag.onpointermove({ clientX: 190 }); drag.onpointerup();
+    h.win.fire("pointermove", { clientX: 190 }); h.win.fire("pointerup");
     assert.equal(JSON.parse(h.saved.get(key))[1].key, "name");
     assert.ok(draws >= 7);
   }
@@ -181,4 +186,49 @@ test("table positions and cells follow visible columns after moving and hiding",
   t.draw(box, head, { role: "table" });
   paint();
   assert.equal(row.children[0].getAttribute("role"), "cell");
+});
+
+test("every column edge resizes, and every drag ends: up, cancel, lost capture, blur, Esc, a redraw mid-drag", async () => {
+  const h = await setup(), key = "ui.gui.tasks.items.columns", box = h.el("section"), head = h.el("div"); box.append(head);
+  // the background tasks page's items: mod (fills what is left) | result | reason | size
+  const columns = [{ key: "name", title: "mod", w: 150, fixed: true, dir: 1 }, { key: "state", title: "result", w: 160, dir: 1 },
+    { key: "why", title: "reason", w: 220, dir: 1 }, { key: "size", title: "size", w: 76, dir: -1 }];
+  const t = h.createTable({ key, columns, redraw() { t.draw(box, head); } });
+  t.draw(box, head);
+  const width = (k) => t.state.cols.find((c) => c.key === k).w;
+  const grab = (i, x = 100) => { const cell = head.children[i], edge = cell.querySelector(".rz"); cell.onpointerdown(event("", { button: 0, target: edge, clientX: x, pointerId: 7 })); return edge; };
+  const idle = () => { assert.ok(!h.document.body.className.includes("col-resizing"), "the resize cursor is gone"); for (const l of Object.values(h.win.listeners)) assert.equal(l.length, 0, "no drag listener is left"); };
+
+  // the border between mod and result moves: result gives or takes the difference
+  grab(0); h.win.fire("pointermove", { clientX: 60 });
+  assert.equal(width("state"), 200);
+  h.win.fire("pointerup"); idle();
+  assert.equal(JSON.parse(h.saved.get(key))[1].w, 200);
+
+  // the border between result and reason, with the header redrawn by progress mid-drag
+  grab(1); h.win.fire("pointermove", { clientX: 130 });
+  t.draw(box, head); t.draw(box, head);
+  h.win.fire("pointermove", { clientX: 150 });
+  assert.equal(width("state"), 250, "the drag goes on after a redraw");
+  h.win.fire("pointerup"); idle();
+  h.win.fire("pointermove", { clientX: 400 });
+  assert.equal(width("state"), 250, "after pointerup, moving the pointer no longer resizes");
+
+  // cancel and Esc put the width back; blur and lost capture keep it; all of them end the drag
+  grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("pointercancel"); idle();
+  assert.equal(width("why"), 220);
+  grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("keydown", { key: "Escape" }); idle();
+  assert.equal(width("why"), 220);
+  grab(2); h.win.fire("pointermove", { clientX: 150 }); h.win.fire("blur"); idle();
+  assert.equal(width("why"), 270);
+  const edge = grab(3); h.win.fire("pointermove", { clientX: 120 }); edge.dispatchEvent({ type: "lostpointercapture" }); idle();
+  assert.equal(width("size"), 96);
+  // a button released where no pointerup reached the page: the next move ends it
+  grab(3); h.win.fire("pointermove", { clientX: 110, buttons: 1 }); h.win.fire("pointermove", { clientX: 300, buttons: 0 }); idle();
+  assert.equal(width("size"), 106);
+  // a header move drag ends too and never sorts after Esc
+  const sorted = t.state.sort, cell = head.children[2];
+  cell.onpointerdown(event("", { button: 0, target: cell, clientX: 20, pointerId: 7 }));
+  h.win.fire("pointermove", { clientX: 190 }); h.win.fire("keydown", { key: "Escape" }); idle();
+  assert.equal(t.state.sort, sorted); assert.equal(t.state.cols[2].key, "why");
 });
