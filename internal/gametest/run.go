@@ -45,6 +45,17 @@ type Options struct {
 	Now       func() time.Time
 	// Start replaces cmd.Start and must start the supplied command on success.
 	Start func(*exec.Cmd) error
+	// Offline: a 1.7 run that never reaches Steam: the startup hook (testhook/) makes
+	// Offline.Mods the game's Mods folder and skips SteamManager.InitIfNeeded (20 §2). Ignored
+	// for a game without the 1.7 entry point; the caller says so.
+	Offline *Offline
+	// SelfCheck: in an offline run, ask the hook for the cost-list and recipe self-checks on
+	// arrival (20 §2).
+	SelfCheck bool
+	// Hidden: start the game on a desktop of its own (Windows), so no window shows and the
+	// focus is never taken (20 §2). StartHidden replaces that start in tests.
+	Hidden      bool
+	StartHidden func(*exec.Cmd) (Process, string, error)
 }
 
 type Result struct {
@@ -67,11 +78,22 @@ type Result struct {
 	// the menu, new-game or load marker), or, in a timeout, until the end; 0 when under
 	// StallMin. A paused window or a hang looks like this (20 §2).
 	StallSeconds float64 `json:",omitempty"`
+	// CrashReport: the report a crashed 1.7 game wrote ("Crash report written to:"); with
+	// status crashed, the game was stopped at its "has crashed!" line (20 §2).
+	CrashReport  string `json:",omitempty"`
 	PeakMemoryMB int64
 	LogPath      string
 	Args         []string
 	Exe          string
 	Waylith      bool
+	// Offline: an offline run's evidence that Steam was not reached (20 §2).
+	Offline *OfflineEvidence `json:",omitempty"`
+	// Desktop: the hidden desktop the game ran on; "" when it ran visibly.
+	Desktop string `json:",omitempty"`
+	// Screenshots: the game's own screenshots of an offline run, taken on arrival or at a timeout.
+	Screenshots []string `json:",omitempty"`
+	// SelfCheck: the hook's cost-list and recipe self-checks of an offline map run.
+	SelfCheck *SelfCheck `json:",omitempty"`
 }
 
 // Run waits for the menu, a quiet test map or save, the first autosave or a probe's last
@@ -120,8 +142,19 @@ func Run(ctx context.Context, o Options) (result *Result, runErr error) {
 	if err := g.buildCommand(); err != nil {
 		return nil, err
 	}
+	if o.Offline != nil && g.waylith {
+		if err := checkHooksAllowed(o.GameRoot); err != nil {
+			return nil, err
+		}
+		if err := offlineHook(g.cmd, o.RunDir, o.Offline); err != nil {
+			return nil, err
+		}
+	}
 	g.launch = o.Now()
 	g.result = &Result{Status: "start-failed", LogPath: g.logPath, Args: g.args, Exe: g.exe, Waylith: g.waylith, Links: links}
+	if o.Offline != nil && g.waylith {
+		g.result.Offline = &OfflineEvidence{}
+	}
 	g.tail = logTail{probe: o.Probe}
 	defer func() {
 		if err := g.saveResult(); err != nil {
@@ -131,13 +164,34 @@ func Run(ctx context.Context, o Options) (result *Result, runErr error) {
 	if err := g.attachLog(); err != nil {
 		return g.result, err
 	}
-	if err := o.Start(g.cmd); err != nil {
+	if err := g.start(); err != nil {
 		return g.result, fmt.Errorf("gametest: start %q: %w", g.exe, err)
 	}
 	g.done = make(chan error, 1)
-	go func() { g.done <- g.cmd.Wait() }()
+	go func() { g.done <- g.proc.Wait() }()
 	g.sample()
 	return g.result, g.wait(ctx)
+}
+
+// start starts the game visibly or on a hidden desktop.
+func (g *gameRun) start() error {
+	if !g.o.Hidden {
+		if err := g.o.Start(g.cmd); err != nil {
+			return err
+		}
+		g.proc = cmdProcess{g.cmd}
+		return nil
+	}
+	start := g.o.StartHidden
+	if start == nil {
+		start = startHidden
+	}
+	p, desktop, err := start(g.cmd)
+	if err != nil {
+		return err
+	}
+	g.proc, g.result.Desktop = p, desktop
+	return nil
 }
 
 // validateOptions rejects negative durations, contradictory modes and extra arguments that override managed ones.
@@ -223,6 +277,7 @@ type gameRun struct {
 	args                      []string
 	waylith                   bool
 	cmd                       *exec.Cmd
+	proc                      Process
 	console                   *consoleLog
 	done                      chan error
 	launch                    time.Time
@@ -304,7 +359,7 @@ func (g *gameRun) saveResult() error {
 	if !marker.IsZero() {
 		result.MapSeconds = end.Sub(marker).Seconds()
 	}
-	if result.Status == "timeout" || result.Status == "exited" {
+	if result.Status == "timeout" || result.Status == "exited" || result.Status == "crashed" {
 		result.LastLine = tail.last
 	}
 	g.noteStall(end, result.Status == "timeout")
@@ -320,7 +375,7 @@ func (g *gameRun) saveResult() error {
 
 // sample records the game's peak memory so far.
 func (g *gameRun) sample() {
-	g.result.PeakMemoryMB = max(g.result.PeakMemoryMB, peakMemoryMB(g.cmd.Process.Pid))
+	g.result.PeakMemoryMB = max(g.result.PeakMemoryMB, peakMemoryMB(g.proc.Pid()))
 }
 
 // finish flushes the console log and records the exit code of a reaped game.
@@ -328,8 +383,8 @@ func (g *gameRun) finish(waitErr error) error {
 	if g.console != nil {
 		waitErr = errors.Join(waitErr, g.console.flush())
 	}
-	if g.cmd.ProcessState != nil {
-		code := g.cmd.ProcessState.ExitCode()
+	if g.proc.Exited() {
+		code := g.proc.ExitCode()
 		g.result.ExitCode = &code
 	}
 	return waitErr
@@ -338,13 +393,13 @@ func (g *gameRun) finish(waitErr error) error {
 // stop kills and reaps the game.
 func (g *gameRun) stop() error {
 	g.sample()
-	killErr := g.cmd.Process.Kill()
+	killErr := g.proc.Kill()
 	waitErr := <-g.done
 	// A game that quit by itself (a probe quits after its last line) may be reaped by
 	// the wait goroutine first. Kill then fails with ErrProcessDone or, on Windows,
 	// where Wait releases the handle, EINVAL ("invalid argument"); neither is an error
 	// of the run.
-	if g.cmd.ProcessState != nil && (errors.Is(killErr, os.ErrProcessDone) || errors.Is(killErr, syscall.EINVAL)) {
+	if g.proc.Exited() && (errors.Is(killErr, os.ErrProcessDone) || errors.Is(killErr, syscall.EINVAL)) {
 		killErr = nil
 	}
 	var exitErr *exec.ExitError
@@ -422,6 +477,7 @@ func (g *gameRun) wait(ctx context.Context) error {
 			err = g.exited(err)
 			return errors.Join(ctx.Err(), err)
 		case <-deadline.C:
+			g.ask("timeout", false, 10*time.Second) // the screen the game was stuck on
 			return errors.Join(ctx.Err(), g.stopAndRead())
 		case <-ticker.C:
 			g.sample()
@@ -430,11 +486,22 @@ func (g *gameRun) wait(ctx context.Context) error {
 				return errors.Join(err, g.stop())
 			}
 			g.noteStall(now, false)
+			if g.tail.crashed {
+				// The game shows its crash dialog and waits for a click, which a hidden run
+				// never gets: stop it now (20 §2).
+				g.result.Status, g.result.CrashReport = "crashed", g.tail.crashReport
+				return errors.Join(ctx.Err(), g.stopAndRead())
+			}
+			if !g.checkOffline() {
+				g.result.Status = offlineStatus(g.result.Offline)
+				return errors.Join(ctx.Err(), g.stopAndRead())
+			}
 			arrived, err := g.arrived(now)
 			if err != nil {
 				return errors.Join(err, g.stop())
 			}
 			if arrived {
+				g.ask(g.result.Status, g.o.SelfCheck, 30*time.Second)
 				return errors.Join(ctx.Err(), g.stop())
 			}
 		}
@@ -459,6 +526,17 @@ func (g *gameRun) exited(err error) error {
 	now := g.o.Now()
 	err = errors.Join(err, g.tail.read(g.logPath, now), g.seeMenu(now))
 	g.result.Status = "exited"
+	if g.result.Offline != nil && g.tail.restart {
+		// The replacement meets the hook, which stops it before Main (testhook/): wait for its word.
+		for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+			if _, err := os.Stat(filepath.Join(g.o.RunDir, "hook-error.txt")); err == nil {
+				break
+			}
+		}
+	}
+	if g.result.Offline != nil && !g.checkOffline() {
+		g.result.Status = offlineStatus(g.result.Offline)
+	}
 	// A probe quits right after its last line, often before the next sample.
 	if g.o.Probe && g.probeEnded(now) {
 		g.result.Status = "probe"
@@ -503,6 +581,16 @@ func (g *gameRun) arrived(now time.Time) (bool, error) {
 	return false, nil
 }
 
+// restartMarker: 1.7 is about to start a replacement of itself and quit.
+const restartMarker = "Launching replacement: "
+
+// crashMarker and crashReportMarker: 1.7 hit an unrecoverable error; it shows a dialog and
+// stays alive until someone closes it (VM 2026-12-09, a lavapipe Vulkan failure).
+const (
+	crashMarker       = " has crashed!"
+	crashReportMarker = "Crash report written to: "
+)
+
 const (
 	mapMarker  = "Initializing new game with mods"
 	saveMarker = "Loading game from file "
@@ -519,6 +607,11 @@ type logTail struct {
 	line          []byte // the unfinished line
 	probe         bool
 	probeEnd      string // "result" or "exception" once the probe's last line is read
+	// restart: 1.7 logged that it launches a replacement of itself (Waylith's RestartManager).
+	restart bool
+	// crashed: the game logged its crash line; crashReport: the report it names.
+	crashed     bool
+	crashReport string
 }
 
 // maxLine bounds the unfinished line kept between reads; a longer line is dropped.
@@ -543,6 +636,15 @@ func (t *logTail) lines(chunk []byte, now time.Time) {
 		l := strings.TrimRight(string(t.line[:i]), "\r")
 		t.line = t.line[i+1:]
 		t.marks(l, now)
+		if strings.Contains(l, restartMarker) {
+			t.restart = true
+		}
+		if strings.Contains(l, crashMarker) {
+			t.crashed = true
+		}
+		if _, path, ok := strings.Cut(l, crashReportMarker); ok && t.crashReport == "" {
+			t.crashReport = strings.TrimSpace(path)
+		}
 		if s := strings.TrimSpace(l); s != "" && !strings.HasPrefix(s, "(Filename: ") {
 			if r := []rune(s); len(r) > 300 {
 				s = string(r[:297]) + "..."

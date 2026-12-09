@@ -224,6 +224,9 @@ func runningMods(logPath string) map[string]bool {
 // the run's links are there.
 func testRunFolders(st *LoadoutState) map[string]string {
 	mods := modsDir(st.Ix)
+	if st.testOffline != "" {
+		mods = st.testOffline
+	}
 	out := map[string]string{}
 	for id, name := range testRunSeen(st) {
 		if mods != "" && lexists(filepath.Join(mods, name)) {
@@ -334,6 +337,10 @@ func testRunNotTested(r *TestRunReport, mode string) string {
 		return fmt.Sprintf("the game exited before it reached %s%s%s", target, where, last)
 	case "start-failed":
 		return "the game did not start"
+	case "crashed":
+		return fmt.Sprintf("the game crashed before it reached %s%s%s", target, where, last)
+	case "offline-failed", "steam-touched":
+		return "the run was stopped to keep the game off Steam (evidence.offline)"
 	}
 	if r.reached() && len(r.Missing) > 0 {
 		r.Status = "incomplete"

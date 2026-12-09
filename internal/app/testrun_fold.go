@@ -153,6 +153,9 @@ func (r *TestRunReport) Verdict() string {
 		}
 		parts = append(parts, line)
 	}
+	if sc := r.SelfCheck; sc != nil && sc.NewTotal > 0 {
+		parts = append(parts, fmt.Sprintf("%d new self-check issue(s) in cost lists or recipes (self_check)", sc.NewTotal))
+	}
 	return strings.Join(parts, "; ")
 }
 

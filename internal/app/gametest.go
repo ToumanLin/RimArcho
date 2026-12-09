@@ -35,6 +35,10 @@ type TestRunOptions struct {
 	Probe, ProbeAfter, ProbeBefore string
 	Timeout, Settle                time.Duration
 	Progress                       func(string)
+	// Visible: show a 1.7 game's window; by default it runs on a hidden desktop (20 §2).
+	Visible bool
+	// Online: run a 1.7 game as before, which may connect to Steam, instead of offline (20 §2).
+	Online bool
 }
 
 type TestRunMissing struct {
@@ -121,7 +125,11 @@ type TestRunReport struct {
 	Baseline      *TestRunBaseline  `json:"baseline,omitempty"`
 	Gone          []TestRunCluster  `json:"gone,omitempty"`
 	Probe         *TestRunProbe     `json:"probe,omitempty"` // a probe run's lines and result (20 §3)
-	clusterKeys   []string
+	// SelfCheck: an offline map run's cost-list and recipe self-checks, new against no Mods.
+	SelfCheck *TestRunSelfCheck `json:"self_check,omitempty"`
+	// Evidence: offline and hidden or not, the steps, screenshots and a log digest (20 §2).
+	Evidence    *TestRunEvidence `json:"evidence,omitempty"`
+	clusterKeys []string
 	// playerClusters: the player's log's error clusters by key, attributed (comparePlayerLog)
 	playerClusters map[string]TestRunCluster
 }
@@ -137,7 +145,7 @@ func (r *TestRunReport) Success() bool {
 			return false
 		}
 	}
-	return true
+	return r.SelfCheck == nil || r.SelfCheck.NewTotal == 0
 }
 
 // reached: the run got to its target with every plan Mod loaded: the menu, a quiet map
@@ -191,17 +199,22 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	// Only an unfinished operation in RimArcho's own link record stops a run. A link whose
 	// target is gone is taken out of Mods/ first, ignored or not, as the game would not start
 	// with it (09 §3); the report lists it, and an unreadable one unless the player ignored it.
-	cleared, err := a.clearBrokenLinks(st.Ix, false, nil) // a test run has no row of its own: rows stand alone
-	if err != nil {
-		return nil, err
-	}
-	if l := cleared.Recovery; l != nil {
-		return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
-	}
-	ignored := a.IgnoredLinks()
-	for _, l := range cleared.Out {
-		if (l.Action != "keep" || !ignored[l.Code+"|"+env.PathKey(l.Path)]) && !a.droppedPackLink(l) {
-			c.links = append(c.links, l)
+	// An offline run (1.7) neither reads nor writes the game's Mods/ (testrun_offline.go).
+	c.offline = waylithGame(e) && !o.Online
+	c.hidden = hiddenRun(o, waylithGame(e), a.testRunGOOS())
+	if !c.offline {
+		cleared, err := a.clearBrokenLinks(st.Ix, false, nil) // a test run has no row of its own: rows stand alone
+		if err != nil {
+			return nil, err
+		}
+		if l := cleared.Recovery; l != nil {
+			return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
+		}
+		ignored := a.IgnoredLinks()
+		for _, l := range cleared.Out {
+			if (l.Action != "keep" || !ignored[l.Code+"|"+env.PathKey(l.Path)]) && !a.droppedPackLink(l) {
+				c.links = append(c.links, l)
+			}
 		}
 	}
 	base := filepath.Join(a.Home, "tests", e.ID)
@@ -224,26 +237,13 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		return nil, err
 	}
 	// After the old links are gone, so a probe linked by an interrupted run is linked anew.
-	if c.probe, err = a.checkProbe(st, c.o); err != nil {
+	if c.probe, err = a.checkProbe(st, c.o, c.offline); err != nil {
 		return nil, err
 	}
-	// Without the Steam client the game lists no subscriptions: Workshop Mods need links
-	// too, as on a launch without Steam (09 §3).
-	st.testNoSteam = !a.steamRunning()
-	mods, add, hide, blocked := a.testRunLinks(st)
-	if c.probe != nil && c.probe.link != nil {
-		mods = modsDir(st.Ix)
-		add = append(add, *c.probe.link)
-	}
-	unlink, hidden, notMoved, err := a.addTestLinks(base, mods, add, hide)
+	unlink, blocked, err := a.linkTestMods(c, base)
 	if err != nil {
 		return nil, err
 	}
-	for id, why := range notMoved {
-		blocked[id] = why
-	}
-	c.add = slices.DeleteFunc(add, func(c LinkChange) bool { return notMoved[c.Mod] != "" })
-	c.hidden = hidden
 	defer func() { err = errors.Join(err, unlink()) }() // a no-op once removed below
 	if err := a.prepareTestConfig(st, c.data, protected, c.probe); err != nil {
 		return nil, err
@@ -271,14 +271,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if o.Progress != nil {
 		o.Progress(fmt.Sprintf("starting test run; waiting for the game to load (at most %s)", c.timeout))
 	}
-	savePath := ""
-	if c.save != nil {
-		savePath = c.save.Path
-	}
-	raw, runErr := gametest.Run(ctx, gametest.Options{
-		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
-		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
-	})
+	raw, runErr := gametest.Run(ctx, a.testGameOptions(ctx, c, base))
 	// The game has exited (gametest.Run reaps it): take the links away before anything else.
 	unlinkErr := unlink()
 	if raw == nil {
@@ -295,6 +288,69 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		r.Links = c.links
 	}
 	return r, errors.Join(append([]error{runErr, unlinkErr}, errs...)...)
+}
+
+// linkTestMods makes the links of the run: an offline run's own Mods folder, or the game's
+// Mods/ links of the plan's Mods it cannot see (testrunlinks.go). It returns the undo and why
+// Mods stay unseen (by instance ID).
+func (a *App) linkTestMods(c *testRunSetup, base string) (unlink func() error, blocked map[string]string, err error) {
+	st := c.st
+	if c.offline {
+		if c.off, blocked, err = a.planOffline(st, base, c.probe); err != nil {
+			return nil, nil, err
+		}
+		if unlink, err = a.startOffline(base, c.off); err != nil {
+			return nil, nil, err
+		}
+		st.testOffline = c.off.mods
+		c.add = slices.DeleteFunc(slices.Clone(c.off.add), func(l LinkChange) bool { return l.Name == harmonyHelperLink })
+		return unlink, blocked, nil
+	}
+	// Without the Steam client the game lists no subscriptions: Workshop Mods need links
+	// too, as on a launch without Steam (09 §3).
+	st.testNoSteam = !a.steamRunning()
+	mods, add, hide, blocked := a.testRunLinks(st)
+	if c.probe != nil && c.probe.link != nil {
+		mods = modsDir(st.Ix)
+		add = append(add, *c.probe.link)
+	}
+	unlink, moved, notMoved, err := a.addTestLinks(base, mods, add, hide)
+	if err != nil {
+		return nil, nil, err
+	}
+	for id, why := range notMoved {
+		blocked[id] = why
+	}
+	c.add = slices.DeleteFunc(add, func(c LinkChange) bool { return notMoved[c.Mod] != "" })
+	c.moved = moved
+	return unlink, blocked, nil
+}
+
+// testGameOptions are the game's run options; for an offline map run it first gets the
+// self-check baseline without Mods (20 §2).
+func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string) gametest.Options {
+	e := c.st.Ix.Env
+	savePath := ""
+	if c.save != nil {
+		savePath = c.save.Path
+	}
+	o := gametest.Options{
+		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
+		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
+		Hidden: c.hidden, StartHidden: a.TestGameStartHidden,
+	}
+	if !c.offline {
+		return o
+	}
+	o.Offline = &gametest.Offline{Mods: c.off.mods, Harmony: c.off.harmony}
+	if c.mode == "map" && c.probe == nil {
+		o.SelfCheck = true
+		if c.o.Progress != nil {
+			c.o.Progress("self-check baseline: the game's own issues without Mods (once per game build)")
+		}
+		c.baseline, c.baselineErr = a.selfCheckBaseline(ctx, c.st, base, c.off, c.hidden)
+	}
+	return o
 }
 
 // checkTestRunOptions refuses negative durations and options that do not go together.
@@ -381,8 +437,13 @@ type testRunSetup struct {
 	timeout time.Duration
 	missing []TestRunMissing
 	add     []LinkChange
-	hidden  []string
+	moved   []string // Mods/ entries moved aside for the run
 	seen    map[string]string
+	// offline: a 1.7 run kept off Steam, with its Mods folder (off); hidden: on its own desktop.
+	offline, hidden bool
+	off             *offlineSetup
+	baseline        map[string]bool // the self-check issues without Mods
+	baselineErr     error
 }
 
 // reportTestRun builds, attributes and saves the report of a run whose game has exited, and
@@ -394,8 +455,25 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		LoadSeconds: raw.LoadSeconds, TotalSeconds: raw.TotalSeconds, PeakMemoryMB: raw.PeakMemoryMB,
 		TimeoutSeconds: c.timeout.Seconds(), Phase: raw.Phase, MapSeconds: raw.MapSeconds, Ticks: c.o.Ticks,
 		TicksReached: raw.TicksReached, LastLogLine: raw.LastLine, Save: c.save,
-		Requested: len(st.List), Missing: c.missing, Linked: linkNames(c.add), Hidden: c.hidden, RunDir: c.runDir, LogPath: raw.LogPath,
+		Requested: len(st.List), Missing: c.missing, Linked: linkNames(c.add), Hidden: c.moved, RunDir: c.runDir, LogPath: raw.LogPath,
 		Args: raw.Args, Attribution: "tested-plan", Counts: map[string]int{}, Clusters: []TestRunCluster{},
+	}
+	r.Evidence = &TestRunEvidence{Window: "visible"}
+	switch {
+	case !waylithGame(e):
+		r.Evidence.OfflineNote = "not offline: RimWorld 1.6 is no .NET program, so the test hook cannot keep it from Steam"
+		r.Evidence.WindowNote = "1.6 runs keep a visible window"
+	case !c.offline:
+		r.Evidence.OfflineNote = "not offline: --online"
+	}
+	if waylithGame(e) && !c.hidden {
+		r.Evidence.WindowNote = "visible: --visible"
+		if a.testRunGOOS() != "windows" {
+			r.Evidence.WindowNote = "a hidden desktop needs Windows"
+		}
+	}
+	if raw.SelfCheck != nil || (c.offline && c.mode == "map" && c.probe == nil) {
+		r.SelfCheck = newSelfIssues(st, raw.SelfCheck, c.baseline, c.baselineErr)
 	}
 	if c.mode != "menu" && r.MapSeconds > 0 {
 		r.TicksEstimated = int(r.MapSeconds * 60)
@@ -428,6 +506,7 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 	}
 	a.comparePlayerLog(st, r)
 	compareTestRun(r)
+	testRunEvidence(r, raw, c)
 	b, saveErr := json.MarshalIndent(r, "", "  ")
 	if saveErr == nil {
 		saveErr = os.WriteFile(filepath.Join(c.runDir, "report.json"), append(b, '\n'), 0o644)
@@ -479,6 +558,9 @@ func (a *App) prepareTestConfig(st *LoadoutState, data string, protected []strin
 		}
 	}
 	tokens := probe.probeTokens(testRunTokens(st))
+	if st.testOffline != "" {
+		tokens = offlineTokens(st, tokens)
+	}
 	b, err := loadout.Render(nil, st.Ix.Env.GameVersion, tokens, known)
 	if err != nil {
 		return err
@@ -537,12 +619,15 @@ func testRunSeen(st *LoadoutState) map[string]string {
 			roots = append(roots, s.Root)
 		}
 	}
+	modsDir := filepath.Join(st.Ix.Env.GameRoot, "Mods")
+	if st.testOffline != "" { // an offline game sees Data/ and its own Mods folder only
+		roots, modsDir = roots[:1], st.testOffline
+	}
 	for _, root := range roots {
 		if real, err := source.RealPath(root); err == nil {
 			parents[env.PathKey(real)] = true
 		}
 	}
-	modsDir := filepath.Join(st.Ix.Env.GameRoot, "Mods")
 	files, _ := os.ReadDir(modsDir)
 	for _, f := range files {
 		path := filepath.Join(modsDir, f.Name())

@@ -518,3 +518,5 @@ If you find RimArcho useful, a star on GitHub helps more players find it. Thank 
 ## License
 
 [MIT](LICENSE) © Touman Lin. RimArcho is a fan-made tool and is not affiliated with Ludeon Studios.
+
+The startup hook that keeps 1.7 test runs off Steam adapts code from [RimWorld-AutoTest-Harness](https://github.com/xyzf2023/RimWorld-AutoTest-Harness) (MIT; its notice is in `internal/gametest/testhook`).

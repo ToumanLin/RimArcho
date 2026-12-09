@@ -108,3 +108,9 @@ func executable(o Options) (string, bool) {
 	}
 	return path, waylith
 }
+
+// Waylith reports whether the game in root is 1.7's .NET build (RimWorld.exe on Waylith).
+func Waylith(root, version string) bool {
+	_, waylith := executable(Options{GameRoot: root, GameVersion: version})
+	return waylith
+}

@@ -75,7 +75,7 @@ func tokenIndex(tokens []string, pkg string) int {
 
 // checkProbe validates the probe folder and its position before the run links or writes
 // anything (20 §3).
-func (a *App) checkProbe(st *LoadoutState, o TestRunOptions) (*probeSetup, error) {
+func (a *App) checkProbe(st *LoadoutState, o TestRunOptions, offline bool) (*probeSetup, error) {
 	if o.Probe == "" {
 		if o.ProbeAfter != "" || o.ProbeBefore != "" {
 			return nil, fmt.Errorf("test run: probe position given without a probe folder")
@@ -131,6 +131,11 @@ func (a *App) checkProbe(st *LoadoutState, o TestRunOptions) (*probeSetup, error
 			return nil, fmt.Errorf("test run: the tested list has no %s to put the probe before", ref)
 		}
 	}
+	p := &probeSetup{index: index, report: &TestRunProbe{Folder: folder, PackageID: pkg, Position: index + 1, Outcome: "none", Lines: []string{}}}
+	if offline { // linked into the run's own Mods folder (planOffline)
+		p.report.MissingDeps = probeMissingDeps(st, &d, tokens)
+		return p, nil
+	}
 	mods := modsDir(st.Ix)
 	if mods != "" {
 		if err := EnsureModsDir(mods); err != nil { // 1.7 ships no Mods/ (09 §3)
@@ -140,7 +145,6 @@ func (a *App) checkProbe(st *LoadoutState, o TestRunOptions) (*probeSetup, error
 	if fi, err := os.Stat(mods); mods == "" || err != nil || !fi.IsDir() {
 		return nil, fmt.Errorf("test run: the game has no Mods/ folder to link the probe into")
 	}
-	p := &probeSetup{index: index, report: &TestRunProbe{Folder: folder, PackageID: pkg, Position: index + 1, Outcome: "none", Lines: []string{}}}
 	seen := false // Mods/ already holds the folder itself
 	for _, c := range a.ModsCopies(st.Ix) {
 		if c.PackageID != pkg {
@@ -159,16 +163,22 @@ func (a *App) checkProbe(st *LoadoutState, o TestRunOptions) (*probeSetup, error
 		}
 		p.link = &LinkChange{Op: "add", Name: name, Target: real}
 	}
-	// The dependencies the probe declares that the tested list does not have.
+	p.report.MissingDeps = probeMissingDeps(st, &d, tokens)
+	return p, nil
+}
+
+// probeMissingDeps lists the dependencies the probe declares that the tested list does not have.
+func probeMissingDeps(st *LoadoutState, d *scan.Decl, tokens []string) []string {
+	var missing []string
 	deps := append([]scan.Dependency{}, d.Dependencies...)
 	deps = append(deps, d.DependenciesByVersion["v"+st.GameMM()]...)
 	for _, dep := range deps {
 		id := strings.ToLower(dep.PackageID)
-		if tokenIndex(tokens, id) < 0 && !slices.Contains(p.report.MissingDeps, id) {
-			p.report.MissingDeps = append(p.report.MissingDeps, id)
+		if tokenIndex(tokens, id) < 0 && !slices.Contains(missing, id) {
+			missing = append(missing, id)
 		}
 	}
-	return p, nil
+	return missing
 }
 
 // probePackage is a report's probe packageId; "" for a run without a probe.
