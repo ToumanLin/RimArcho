@@ -5,6 +5,7 @@ package gui
 import (
 	"crypto/sha256"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"slices"
@@ -61,8 +62,7 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 	if links == nil {
 		links, err = s.a.InspectGameLinks()
 	}
-	b, _ := json.Marshal(links)
-	lh := sha256.Sum256(b)
+	lh := linksHash(links)
 	dirs, _ := s.a.ManagedDirectories()
 	db, _ := json.Marshal(dirs)
 	dh := sha256.Sum256(db)
@@ -101,15 +101,19 @@ func (s *API) needsCacheCopyLocked() map[string]*needsSnapshot {
 // when they were read for the inputs as they are now, so that its board takes them instead
 // of reading the whole list's problems again. Only the database change counter may differ:
 // it is each connection's own, and any commit moves it.
-// It returns the key it worked out, for the read's save of the problems (saveNeedsReadLocked):
-// the game links are looked at and the key worked out once per workspace read (18 §2
-// "List switch").
-func (s *API) pinNeeds(cache map[string]*needsSnapshot) *needsKey {
-	links, err := s.a.InspectGameLinks()
-	if err != nil {
-		return nil
+// It returns the key it worked out, for the read's save of the problems (saveNeedsReadLocked).
+// links are the game links the window looked at last: the key takes them instead of looking
+// again (about 75 ms with 1,043 links, 18 §2 "List switch"); the workspace read looks after
+// its reply (checkLinksAfterRead). nil looks now.
+func (s *API) pinNeeds(cache map[string]*needsSnapshot, links []*app.GameLink) *needsKey {
+	k := &needsKey{links: links}
+	if links == nil {
+		var err error
+		if links, err = s.a.InspectGameLinks(); err != nil {
+			return nil
+		}
+		k.links, k.fresh = links, true
 	}
-	k := &needsKey{}
 	k.scope, k.key, k.index, k.list = s.needsKeyOfLocked(links)
 	if k.key != "" {
 		if c := cache[k.scope]; c != nil && sameNeedsInputs(c.key, k.key) {
@@ -119,8 +123,52 @@ func (s *API) pinNeeds(cache map[string]*needsSnapshot) *needsKey {
 	return k
 }
 
-// needsKey is needsKeyOfLocked's answer, worked out on a page reader.
-type needsKey struct{ scope, key, index, list string }
+// needsKey is needsKeyOfLocked's answer, worked out on a page reader with links (fresh:
+// looked at for it).
+type needsKey struct {
+	scope, key, index, list string
+	links                   []*app.GameLink
+	fresh                   bool
+}
+
+// checkLinksAfterRead looks at the game links a workspace read took from the window's last
+// look (pinNeeds), after its reply: unchanged, nothing happens; changed (a link removed,
+// its folder gone…), the list's problems are read again and reach the page as list-problems.
+func (s *API) checkLinksAfterRead() {
+	s.mu.Lock()
+	k := s.linksUnchecked
+	s.linksUnchecked = nil
+	s.mu.Unlock()
+	if k == nil {
+		return
+	}
+	w := &s.workspaceReader
+	w.mu.Lock()
+	var links []*app.GameLink
+	err := errors.New("no reader")
+	if w.a != nil {
+		links, err = w.a.InspectGameLinks()
+	}
+	w.mu.Unlock()
+	if err != nil {
+		return
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastLinks = links
+	if linksHash(links) == linksHash(k.links) {
+		return
+	}
+	if c := s.needsCache[k.scope]; c != nil {
+		c.eager = false
+		s.refreshNeedsLocked(c)
+	}
+}
+
+func linksHash(links []*app.GameLink) [32]byte {
+	b, _ := json.Marshal(links)
+	return sha256.Sum256(b)
+}
 
 // on is k on the window's connection: the database change counter is each connection's own
 // (sameNeedsInputs).

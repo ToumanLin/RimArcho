@@ -166,15 +166,21 @@ func TestRule16ModTablePageColumnsMatchGo(t *testing.T) {
 	}
 	before := have
 	tagged := add()
-	if tagged.stamp == before || len(tagged.Tables) != 1 || tagged.Tables[0].Base != before || len(tagged.Tables[0].Rows) != 1 || tagged.Tables[0].Order != nil {
-		t.Fatalf("tag edit: stamp %s→%s, replies %+v", before, tagged.stamp, tagged.Tables)
+	// a change: the edited Mod's row and not the whole table (a copy label that says how
+	// long ago may change between two boards too)
+	small := func(c pageCase, name string) bool {
+		r := c.Tables
+		return len(r) == 1 && r[0].Rows[findID(t, c.want, name)] != nil && len(r[0].Rows) < len(first.want[view.Inactive])
+	}
+	if tagged.stamp == before || tagged.Tables[0].Base != before || tagged.Tables[0].Order != nil || !small(tagged, "zeta") {
+		t.Fatalf("tag edit: stamp %s→%s, rows %s", before, tagged.stamp, rowsOf(tagged.Tables))
 	}
 	if err := e.App.SetAlias("tester.gamma", "Aardvark"); err != nil {
 		t.Fatal(err)
 	}
 	aliased := add()
-	if len(aliased.Tables) != 1 || len(aliased.Tables[0].Rows) != 1 {
-		t.Fatalf("alias: %+v", aliased.Tables)
+	if !small(aliased, "Aardvark") {
+		t.Fatalf("alias: rows %s", rowsOf(aliased.Tables))
 	}
 	// a Mod added by a scan, then one removed: the order comes again, the rows only for it
 	e.AddWorkshop("6900", testkit.Sample("tester.delta", "Delta"))
@@ -267,4 +273,14 @@ func tablePlace(t *testing.T, stamp, id string) int {
 		t.Fatal("table not kept")
 	}
 	return slices.Index(r.Order, id)
+}
+
+func rowsOf(rs []*ModTableReply) string {
+	var out []string
+	for _, r := range rs {
+		for id, row := range r.Rows {
+			out = append(out, id+"="+string(row))
+		}
+	}
+	return strings.Join(out, "\n")
 }

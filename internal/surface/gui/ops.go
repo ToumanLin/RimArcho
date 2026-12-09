@@ -26,7 +26,7 @@ func (s *API) BarFilter(search string, filters []string, groups bool) (*view.Bar
 	defer w.mu.Unlock()
 	s.mu.Lock()
 	r, err := s.inventorySession(w)
-	cache := s.needsCacheCopyLocked()
+	cache, links := s.needsCacheCopyLocked(), s.lastLinks
 	s.mu.Unlock()
 	if err == nil {
 		err = s.refreshPageIndex(r)
@@ -43,7 +43,7 @@ func (s *API) BarFilter(search string, filters []string, groups bool) (*view.Bar
 	// the window's problems when they were read for the inputs as they are now, as the
 	// workspace read takes them: the bar asked after every edit and read the whole list's
 	// problems again (0.8 s on a 1,143-Mod list, 18 §2 "Common operations")
-	reader.pinNeeds(cache)
+	reader.pinNeeds(cache, links)
 	b := reader.boardLocked()
 	w.board, w.boardAt = reader.board, reader.boardAt
 	if b.Error != "" {

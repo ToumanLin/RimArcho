@@ -52,6 +52,7 @@ type BoardWire struct {
 // modTable is one version of the Mod table, kept so a later one can be sent as a change.
 type modTable struct {
 	stamp  string
+	env    string // the Game Config's ID
 	order  []string
 	rows   [][]byte // JSON of each row, in order
 	at     map[string]int
@@ -88,7 +89,9 @@ type boardEntry struct {
 	all *view.Board
 }
 
-const keptTables = 4
+// keptTables: the tables kept per Game Config (a scan, a tag… make the next one; the page
+// asks for the one its board names moments later); keptBoards: the boards' wire forms.
+const keptTables, keptBoards = 4, 32
 
 // keepBoards, set by tests, keeps each entry's board, whose columns restoreCols gives back
 // to boards decoded from events.
@@ -112,8 +115,22 @@ func wireOf(b *view.Board) *BoardWire {
 	tables.Lock()
 	defer tables.Unlock()
 	if !slices.ContainsFunc(tables.byStamp, func(x *modTable) bool { return x.stamp == t.stamp }) {
+		if b.St != nil && b.St.Ix != nil {
+			t.env = b.St.Ix.Env.ID
+		}
 		tables.byStamp = append(tables.byStamp, t)
-		if len(tables.byStamp) > keptTables {
+		// the oldest of this Game Config's when it has more than keptTables
+		n := 0
+		for _, x := range tables.byStamp {
+			if x.env == t.env {
+				n++
+			}
+		}
+		if n > keptTables {
+			at := slices.IndexFunc(tables.byStamp, func(x *modTable) bool { return x.env == t.env })
+			tables.byStamp = slices.Delete(tables.byStamp, at, at+1)
+		}
+		if len(tables.byStamp) > 4*keptBoards {
 			tables.byStamp = tables.byStamp[1:]
 		}
 	}
@@ -122,7 +139,7 @@ func wireOf(b *view.Board) *BoardWire {
 		e.all = b
 	}
 	tables.byBoard = append(tables.byBoard, e)
-	if len(tables.byBoard) > keptTables {
+	if len(tables.byBoard) > keptBoards {
 		tables.byBoard = tables.byBoard[1:]
 	}
 	return w

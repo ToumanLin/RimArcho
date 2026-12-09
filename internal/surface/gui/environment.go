@@ -221,6 +221,7 @@ func (s *API) Workspace(request uint64) bool {
 		if result != nil && !result.Stale && result.Error == "" {
 			s.refreshAfterStep()
 		}
+		s.checkLinksAfterRead()
 	}()
 	return true
 }
@@ -282,7 +283,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// The window's problem sets, compared below with the reader's inputs. Only the map is
 	// copied here: working out the window's own key may load an invalidated index, which
 	// must not happen under the page mutex.
-	cache := s.needsCacheCopyLocked()
+	cache, links := s.needsCacheCopyLocked(), s.lastLinks
 	s.mu.Unlock()
 	if err == nil {
 		err = s.refreshPageIndex(r)
@@ -303,7 +304,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// (18 §2 "Sort and list edits"). Only the database change counter may differ: it is
 	// each connection's own, and any commit moves it.
 	keyDone := perftrace.Span("Workspace-needs-key")
-	pinned := reader.pinNeeds(cache)
+	pinned := reader.pinNeeds(cache, links)
 	keyDone()
 	boardDone := perftrace.Span("Workspace-board")
 	result.Board = reader.boardLocked()
@@ -350,6 +351,13 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	}
 	// Adopt only if no edit or option change overtook this read.
 	s.a.AdoptReadSnapshot(r)
+	if pinned != nil {
+		if pinned.fresh {
+			s.lastLinks = pinned.links
+		} else {
+			s.linksUnchecked = pinned
+		}
+	}
 	s.board, s.boardAt = reader.board, reader.boardAt
 	s.adoptHistoryLocked(result.History, reader.board)
 	result.Board.Stamp = stamp

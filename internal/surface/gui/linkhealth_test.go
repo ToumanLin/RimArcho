@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -105,6 +106,52 @@ func TestNeedsLinkRowsAndRepairPreview(t *testing.T) {
 	} {
 		if got := view.LinkReason(&app.GameLink{Code: tc.code, Owned: tc.owned}); got != tc.want {
 			t.Fatalf("reason: %q", got)
+		}
+	}
+}
+
+// A workspace read takes the game links the window looked at last and looks at them again
+// after its reply (18 §2 "List switch"): a link whose folder went meanwhile still reaches
+// Can it run, as list-problems, without the read looking first.
+func TestWorkspaceReadLooksAtLinksAfterReply(t *testing.T) {
+	t.Parallel()
+	e, api, events := fixture(t)
+	target := filepath.Join(e.Root, "temporary-mod")
+	e.MkdirAll(target)
+	e.Junction(filepath.Join(e.Game, "Mods", "_Archo_unproven"), target)
+	read := func(request uint64) {
+		t.Helper()
+		if !api.Workspace(request) {
+			t.Fatal("workspace rejected")
+		}
+		if r := environmentResult(t, events, request); r.Error != "" || r.Stale {
+			t.Fatalf("workspace: %+v", r)
+		}
+		api.environment.wg.Wait()
+	}
+	read(1)
+	api.mu.Lock()
+	looked := len(api.lastLinks)
+	api.mu.Unlock()
+	if looked == 0 {
+		t.Fatal("the first read kept no links")
+	}
+	if err := os.Remove(target); err != nil {
+		t.Fatal(err)
+	}
+	for len(events) > 0 {
+		<-events
+	}
+	read(2)
+	deadline := time.After(30 * time.Second)
+	for {
+		select {
+		case ev := <-events:
+			if strings.HasPrefix(ev, "list-problems ") && strings.Contains(ev, "temporary-mod") {
+				return
+			}
+		case <-deadline:
+			t.Fatal("the link whose folder went never reached Can it run")
 		}
 	}
 }
