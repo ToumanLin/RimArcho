@@ -7,7 +7,9 @@
 // An -out ending in .gz is gzip: the copy Archo Monitor carries (Corpus/translationmap.json.gz,
 // monitor/build.ps1).
 //
-// Without -steamdb it downloads RimSort's steamDB (CC0, 08 §2.3).
+// Without -steamdb it downloads RimSort's steamDB (CC0, 08 §2.3). It then adds the translation
+// bundles (app.Bundles: which Mods each translates, by Workshop ID, from its published
+// LoadFolders.xml); one it cannot read fails the run, so the published map keeps them.
 package main
 
 import (
@@ -57,6 +59,18 @@ func run(out, src string) error {
 	if err != nil {
 		return fmt.Errorf("steamDB: %w", err)
 	}
+	var bundles []string
+	for _, bd := range app.Bundles {
+		lf, err := get(bd.LoadFolders, 64<<20)
+		if err != nil {
+			return fmt.Errorf("bundle %s: %w", bd.Title, err)
+		}
+		n, err := pm.AddBundle(bd, lf)
+		if err != nil || n == 0 {
+			return fmt.Errorf("bundle %s: %d Mods, %v", bd.Title, n, err)
+		}
+		bundles = append(bundles, bd.LoadFolders)
+	}
 	f := file{Version: 1, Generated: time.Now().UTC().Format(time.RFC3339), Source: steamDBURL, SteamDB: pm.SteamDB,
 		Counts: map[string]int{}, Langs: pm.Langs, Titles: pm.Titles}
 	for l, m := range pm.Langs {
@@ -64,6 +78,9 @@ func run(out, src string) error {
 	}
 	if src != "" {
 		f.Source = "steamDB file " + src
+	}
+	if len(bundles) > 0 {
+		f.Source += "; bundles: " + strings.Join(bundles, ", ")
 	}
 	j, err := json.MarshalIndent(f, "", " ")
 	if err != nil {
@@ -92,16 +109,7 @@ func readSteamDB(src string) ([]byte, error) {
 	if src != "" {
 		b, err = os.ReadFile(src)
 	} else {
-		c := &http.Client{Timeout: 10 * time.Minute}
-		var r *http.Response
-		if r, err = c.Get(steamDBURL); err != nil {
-			return nil, err
-		}
-		defer r.Body.Close()
-		if r.StatusCode != http.StatusOK {
-			return nil, fmt.Errorf("%s: %s", steamDBURL, r.Status)
-		}
-		b, err = io.ReadAll(io.LimitReader(r.Body, 512<<20))
+		b, err = get(steamDBURL, 512<<20)
 	}
 	if err != nil {
 		return nil, err
@@ -116,4 +124,18 @@ func readSteamDB(src string) ([]byte, error) {
 		}
 	}
 	return bytes.TrimPrefix(b, []byte("\xef\xbb\xbf")), nil
+}
+
+// get downloads url, at most limit bytes.
+func get(url string, limit int64) ([]byte, error) {
+	c := &http.Client{Timeout: 10 * time.Minute}
+	r, err := c.Get(url)
+	if err != nil {
+		return nil, err
+	}
+	defer r.Body.Close()
+	if r.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: %s", url, r.Status)
+	}
+	return io.ReadAll(io.LimitReader(r.Body, limit))
 }

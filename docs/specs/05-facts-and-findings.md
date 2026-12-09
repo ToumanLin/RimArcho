@@ -154,6 +154,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5.8: Player's word overlays the facts: translates A B makes A a pack of B; ignore translation:<A> says it is not; a maybe pack is never acted on without the player's yes.
 - §5.8: Translation map: published map first when steamDB is the default source, else built locally; failed map never fails the update; Monitor copy; newest by steamdb then published then generated.
 - §5.8: Map entries per language: title names L, required items include the named Mod, language word not from the Mod's own name.
+- §5.8: Bundles (one item translating many Mods, linking none: RimWorld Mod Korean) enter the published map from their LoadFolders.xml: one-Mod folders named after a Workshop ID, game 1.5 and newer; a map built on the player's machine has no bundles.
 - §6: Enable a Mod whose dependency is not installed: dep.missing with Workshop link.
 - §6: Workshop and local copies of one packageId enabled: pkg.duplicate-active.
 - §6: Two Mods define the same ThingDef: def.override naming the effective definer.
