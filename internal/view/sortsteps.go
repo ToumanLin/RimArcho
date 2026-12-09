@@ -67,6 +67,10 @@ type SortSteps struct {
 	Current int `json:"current"`
 	// Unfixable: what no step can fix here (no known source, a copy or replacement that cannot load).
 	Unfixable []SortStepItem `json:"unfixable,omitempty"`
+	// Pending: Mods to get from the Workshop whose download is already under way (a
+	// subscription RimArcho queued, or one Steam has not installed yet). They are not asked
+	// for again; the interface shows them in progress and reads the steps again once they land.
+	Pending []SortStepItem `json:"pending,omitempty"`
 }
 
 // sortFixes is what each step would do to the plan as it is now.
@@ -77,15 +81,30 @@ type sortFixes struct {
 	get       []SortStepItem
 	wsIDs     []string
 	unfixable []SortStepItem
+	pending   []SortStepItem
 }
 
 // readSortFixes sorts what the sort found into steps. gone holds the Workshop IDs Steam said
 // are removed from the Workshop (delisted, deleted or private): those are never offered for
-// download. removeRef gives a missing list entry's reference for its remove button.
-func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg string) string) sortFixes {
+// download. removeRef gives a missing list entry's reference for its remove button. pending
+// holds the Workshop IDs whose download is under way: those wait, they are not offered again.
+func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg string) string, pending ...map[string]bool) sortFixes {
 	var f sortFixes
+	waiting := map[string]bool{}
+	for _, p := range pending {
+		for id := range p {
+			waiting[id] = true
+		}
+	}
 	addGet := func(it SortStepItem) {
 		if it.WorkshopID == "" || slices.Contains(f.wsIDs, it.WorkshopID) {
+			return
+		}
+		if waiting[it.WorkshopID] {
+			if !slices.ContainsFunc(f.pending, func(p SortStepItem) bool { return p.WorkshopID == it.WorkshopID }) {
+				it.Remove = "" // it is on its way; removing it is the list's business, not this row's
+				f.pending = append(f.pending, it)
+			}
 			return
 		}
 		f.wsIDs = append(f.wsIDs, it.WorkshopID)
@@ -169,14 +188,16 @@ func (f sortFixes) originals() []string {
 }
 
 // ReadSortSteps reads the steps for the open plan. past are the kinds the player has applied
-// or skipped since the sort: the first other step is current and gets a preview.
-func ReadSortSteps(a *app.App, past []string) (*SortSteps, error) {
+// or skipped since the sort: the first other step is current and gets a preview. pending
+// holds the Workshop IDs whose download RimArcho has queued; those Steam has subscribed but
+// not installed yet count as pending too.
+func ReadSortSteps(a *app.App, past []string, pending map[string]bool) (*SortSteps, error) {
 	st, n, err := a.CurrentSortNotices()
 	if err != nil {
 		return nil, err
 	}
-	f := readSortFixes(n, workshopGone(a), func(pkg string) string { return TokRef(st, "pkg:"+pkg) })
-	out := &SortSteps{Steps: []SortStep{}, Current: -1, Unfixable: f.unfixable}
+	f := readSortFixes(n, workshopGone(a), func(pkg string) string { return TokRef(st, "pkg:"+pkg) }, pending, a.WorkshopPending())
+	out := &SortSteps{Steps: []SortStep{}, Current: -1, Unfixable: f.unfixable, Pending: f.pending}
 	for _, kind := range stepOrder {
 		if !f.has(kind) {
 			continue

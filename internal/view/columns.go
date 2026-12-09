@@ -2,6 +2,7 @@ package view
 
 import (
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -182,6 +183,25 @@ func BuildBoard(a *app.App) (*Board, error) {
 	}
 	added, newSince, now := app.Added(st), a.NewSince(st.Ix.Env.GameID), a.Now()
 	cats := st.Ix.Categories()
+	// a directory's role and filter values are the same for each of its Mods, and the local
+	// value reads its Game Config: once per directory, not twice per row (18 §2 "Common
+	// operations": 1,354 queries a redraw)
+	type dirFacts struct {
+		role   string
+		values []string
+	}
+	dirs := map[string]dirFacts{}
+	dirOf := func(s *source.Source) dirFacts {
+		if s == nil {
+			return dirFacts{}
+		}
+		d, ok := dirs[s.ID]
+		if !ok {
+			d = dirFacts{a.DirectoryRole(s), a.DirectoryValues(s)}
+			dirs[s.ID] = d
+		}
+		return d
+	}
 	for k := range b.Cols {
 		for i := range b.Cols[k] {
 			it := &b.Cols[k][i]
@@ -201,11 +221,12 @@ func BuildBoard(a *app.App) (*Board, error) {
 				it.text += " " + it.Lower
 			}
 			it.CopyCount = counts[m.LineageID]
-			it.CopyLabel = CopyCaption(a, st, m)
 			s := st.Ix.Source(m.SourceID)
-			it.Sources = a.DirectoryValues(s)
+			d := dirOf(s)
+			it.CopyLabel = copyCaption(a, m, s, d.role, d.values)
+			it.Sources = slices.Clone(d.values)
 			it.SourceNames = map[string]string{}
-			if s != nil && a.DirectoryRole(s) == "other" {
+			if s != nil && d.role == "other" {
 				it.SourceNames[app.DirectoryAlias(s)] = app.DirectoryName(s)
 			}
 		}

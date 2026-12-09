@@ -157,7 +157,7 @@ func (a *App) LooksIndexJob(st *LoadoutState) (func(ctx context.Context, progres
 	if err != nil {
 		return nil, err
 	}
-	o := looks.Options{CachePath: filepath.Join(a.Home, "cache", "looks-v1.json"), Workers: min(8, fsscan.Workers(st.Ix.Env.GameRoot))}
+	o := looks.Options{CachePath: filepath.Join(a.Home, "cache", "looks-v1.json"), Workers: min(8, fsscan.Workers(st.Ix.Env.GameRoot)), Scans: a.LooksScans}
 	return func(ctx context.Context, progress func(done, total int)) (*looks.Index, error) {
 		o := o
 		o.Progress = progress
@@ -203,7 +203,9 @@ func (a *App) looksMods(st *LoadoutState) ([]looks.Mod, error) {
 		res := content.Resolve(dir, m.Decl().LoadFolders, mm, func(pkg string) bool {
 			return active[packageBase(strings.ToLower(pkg))]
 		})
-		out = append(out, looks.Mod{Pos: i, ID: m.ID, Name: m.DisplayName(), Root: dir, Folders: res.Folders, Official: m.Kind == source.Official})
+		// the scan is of the files as last scanned (SnapID) under these load folders
+		stamp := fmt.Sprintf("%s|%d|%t|%s|%s", m.ID, m.SnapID, m.Kind == source.Official, dir, strings.Join(res.Folders, "|"))
+		out = append(out, looks.Mod{Pos: i, ID: m.ID, Name: m.DisplayName(), Root: dir, Folders: res.Folders, Official: m.Kind == source.Official, Stamp: stamp})
 	}
 	return out, nil
 }

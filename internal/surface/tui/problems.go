@@ -28,6 +28,9 @@ type probState struct {
 	never         bool
 	loaded        bool
 	countsKey     string
+	// countsReading is the change key a reload off the screen goroutine is reading for
+	// (problemCounts); "" none.
+	countsReading string
 	// status is each mod's row icon and need the top bar's number: the counted items of
 	// Can it run (16 §7, §4.2, §7).
 	status map[string]int
@@ -131,10 +134,20 @@ func (m *model) checkProblems() tea.Cmd {
 // loadProblems reads the problems (declaration layer now, Def/Patch layers as stored) and
 // builds the items of Can it run from them (16 §5).
 func (m *model) loadProblems() {
+	key := m.app.Store.ChangeKey()
 	ps, err := m.app.Problems(false, nil)
+	var vn *view.Needs
+	if err == nil {
+		vn = view.BuildNeeds(m.app, m.st, ps)
+	}
+	m.problemsRead(key, vn, err)
+}
+
+// problemsRead holds the items read at change key key, or the failure.
+func (m *model) problemsRead(key string, vn *view.Needs, err error) {
 	p := &m.prob
 	p.loaded = true
-	p.countsKey = m.app.Store.ChangeKey()
+	p.countsKey = key
 	if err != nil {
 		p.base, p.items, p.need, p.status, p.lastRun, p.elsewhere = nil, nil, 0, map[string]int{}, "", nil
 		p.missingLog = ""
@@ -148,8 +161,8 @@ func (m *model) loadProblems() {
 			m.newLog = false
 		}
 	}
-	vn := view.BuildNeeds(m.app, m.st, ps)
 	m.setNeeds(vn)
+	p.countsKey = key
 	// The initial cache-only read is complete when there is no log. Opening the
 	// page still checks its log path/mtime on the worker before reusing these items.
 	p.readKey, p.logKey = m.pageKey(), ""
@@ -215,13 +228,42 @@ func (m *model) needCount() int {
 }
 
 // problemCounts reloads the items when the database changed (an edit, a rule, an answer).
-func (m *model) problemCounts() {
+// The first read is in place, for the first frame; later ones run off the screen goroutine,
+// so an edit key draws its frame before Can it run's number catches up (16 §10). A read
+// that a newer change overtook is dropped, and the next update reads again.
+func (m *model) problemCounts() tea.Cmd {
 	if m.loadErr != nil {
-		return
+		return nil
 	}
-	if !m.prob.loaded || m.prob.countsKey != m.app.Store.ChangeKey() {
+	if !m.prob.loaded {
 		m.loadProblems()
+		return nil
 	}
+	key := m.app.Store.ChangeKey()
+	if m.prob.countsKey == key || m.prob.countsReading == key {
+		return nil
+	}
+	m.prob.countsReading = key
+	return m.bg(func(a *app.App) func(*model) tea.Cmd {
+		st, err := a.Loadout()
+		var vn *view.Needs
+		if err == nil {
+			ps, e := a.Problems(false, nil)
+			if err = e; err == nil {
+				vn = view.BuildNeeds(a, st, ps)
+			}
+		}
+		return func(m *model) tea.Cmd {
+			if m.prob.countsReading == key {
+				m.prob.countsReading = ""
+			}
+			if m.loadErr != nil || m.app.Store.ChangeKey() != key {
+				return nil
+			}
+			m.problemsRead(key, vn, err)
+			return nil
+		}
+	})
 }
 
 func (m *model) startAnalyze() tea.Cmd { return m.startAnalyzeOf(false) }

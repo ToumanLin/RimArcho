@@ -202,13 +202,25 @@ func planModSettings(job settingsJob) []SettingsCarry {
 		byDir[i] = readSettingsFiles(dir, stems)
 	}
 	var out []SettingsCarry
+	// whether the first read folder is the game's own: the same for every Mod, and each
+	// comparison resolves both paths (four file system calls per Workshop Mod of a save)
+	readHave := -1
+	firstIsHave := func() bool {
+		if readHave < 0 {
+			readHave = 0
+			if samePath(job.read[0], job.have) {
+				readHave = 1
+			}
+		}
+		return readHave == 1
+	}
 	for _, m := range job.mods {
 		if m.folder == "" {
 			continue
 		}
 		stem := settingsStem(m.folder)
 		done := map[string]bool{}
-		if m.twin != "" && len(byDir) > 0 && samePath(job.read[0], job.have) {
+		if m.twin != "" && len(byDir) > 0 && firstIsHave() {
 			// The same Mod played under its other name since: its newer file wins.
 			cur := byDir[0][strings.ToLower(stem)]
 			twins := byDir[0][strings.ToLower(settingsStem(m.twin))]

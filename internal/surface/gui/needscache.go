@@ -75,6 +75,40 @@ func (s *API) needsKeyOfLocked(read []*app.GameLink) (scope, key, index, list st
 	return
 }
 
+// needsListLocked is the scope, index and list parts of needsKeyLocked, which read nothing
+// outside the database: an edit's problem summary decides with them, and the game links
+// the full key reads cost 0.1–0.25 s a look on a large home (18 §2 "Common operations").
+func (s *API) needsListLocked() (scope, index, list string) {
+	st, _ := s.a.LoadoutSnapshot()
+	if st == nil {
+		return
+	}
+	return needsScopeOf(st), s.a.Store.IndexKey(), app.ListFingerprint(st.List)
+}
+
+// needsCacheCopyLocked is the window's problem sets, the map only: a reader compares them
+// with its own inputs (pinNeeds) outside the page mutex, since working out its key may load
+// an invalidated index.
+func (s *API) needsCacheCopyLocked() map[string]*needsSnapshot {
+	cache := make(map[string]*needsSnapshot, len(s.needsCache))
+	for k, c := range s.needsCache {
+		cache[k] = c
+	}
+	return cache
+}
+
+// pinNeeds gives a page reader (an API on its own session) the window's problems from cache
+// when they were read for the inputs as they are now, so that its board takes them instead
+// of reading the whole list's problems again. Only the database change counter may differ:
+// it is each connection's own, and any commit moves it.
+func (s *API) pinNeeds(cache map[string]*needsSnapshot) {
+	if scope, now, _, _ := s.needsKeyLocked(); now != "" {
+		if c := cache[scope]; c != nil && sameNeedsInputs(c.key, now) {
+			s.pinnedNeeds = c
+		}
+	}
+}
+
 // sameNeedsInputs: two needs keys (needsKeyOfLocked) that differ at most in the database
 // change counter, the part after the scope's four.
 func sameNeedsInputs(a, b string) bool {
@@ -210,7 +244,7 @@ func (s *API) ListProblems() *view.ListProblems {
 }
 func (s *API) editProblemsLocked() *view.ListProblems {
 	defer perftrace.Span("Edit-problems")()
-	scope, _, index, list := s.needsKeyLocked()
+	scope, index, list := s.needsListLocked()
 	previous := s.needsCache[scope]
 	if previous != nil && previous.index == index {
 		if previous.list == list {
@@ -220,17 +254,26 @@ func (s *API) editProblemsLocked() *view.ListProblems {
 		if base == nil {
 			base = previous.ps
 		}
+		end := perftrace.Span("Edit-problems-incremental")
 		ps, err := s.a.IncrementalProblems(base)
+		end()
 		if err == nil {
+			end = perftrace.Span("Edit-problems-build")
 			n := view.BuildNeeds(s.a, ps.State, ps)
-			if c := s.saveNeedsLocked(ps, n, false); c != nil {
+			end()
+			end = perftrace.Span("Edit-problems-keep")
+			c := s.saveNeedsLocked(ps, n, false)
+			end()
+			if c != nil {
 				c.base = base
 				s.refreshNeedsLocked(c)
 			}
 			return s.problemsNowLocked(n)
 		}
 	}
+	end := perftrace.Span("Edit-problems-full")
 	n := s.needsLocked()
+	end()
 	if c := s.needsCache[scope]; c != nil {
 		s.refreshNeedsLocked(c)
 	}

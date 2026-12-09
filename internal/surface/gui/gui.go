@@ -54,6 +54,7 @@ func Run(o Options) error {
 	api := newAPI(a)
 	defer api.Close()
 	api.free.on = true
+	watchLive()
 	page, err := PageHandler(api)
 	if err != nil {
 		return err

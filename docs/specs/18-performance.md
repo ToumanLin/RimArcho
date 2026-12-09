@@ -22,6 +22,7 @@ Targets owned by 18:
 - Texture optimisation: the first 450-Mod list ≤ 1 s and interactive while numbers fill in the background; an unchanged reopen shows numbers almost at once; summaries use at most 8 workers (2 on a hard disk).
 - Game log of a running game: open < 300 ms, each refresh proportional to the new lines, clicks ≤ 30 ms; a finished log opens in ≤ 260 ms. Not yet verified on an idle host.
 - Looks index of a 720-Mod / 33,000-texture plan: ≤ 3 s warm; cold is dominated by header reads.
+- Common operations on a large list (1,143 enabled of 5,319): save ≤ 1 s in Go and the save button dark within 2 s in the window; sort ≤ 3 s; edit keys ≤ 50 ms to the redrawn list (16 §10). `BenchmarkCommonOps` (RIMARCHO_BENCH_HOME = a disposable copy, or RIMARCHO_SCALE_TESTS for a synthetic home), `TestEditKeyLatency` (TUI) and a CDP drive of the window (`RIMARCHO_PERF` spans) measure them.
 
 Latest baselines (reference desktop unless noted; "synthetic" = `internal/testkit` / memprobe homes):
 
@@ -53,6 +54,10 @@ Latest baselines (reference desktop unless noted; "synthetic" = `internal/testki
 | Texture list, 450 Mods | ≤ 1 s | 133–184 ms; first estimate 2.84 s; reopen 0.57–0.79 s | 2026-10-24, real Workshop | `spikes/guidev/textureperf.cjs` |
 | Game log of a running game | < 300 / ≤ 30 / ≤ 260 ms | open 404–891 ms (median 509), clicks 17–37 ms, finished 674–746 ms, on a host at 99 % CPU | 2026-11-28, synthetic | memprobe host |
 | Looks index, 722 Mods | ≤ 3 s warm | 0.32 s warm, 12.0 s cold | 2026-11-26 | manual |
+| Common operations, Go, 1,143-Mod list of 5,319 | save ≤ 1 s | save 1.37 s (first cold looks index included); save and reread 1.56 s; edit 0.46 s; filter bar after an edit 0.28 s; workspace read 0.47 s; sort 0.25 s; undo 0.26 s; details 57 ms | 2026-12-08, the player's home (copy) | `BenchmarkCommonOps`, 3 runs |
+| Common operations, window, same list | ≤ 2 s / ≤ 3 s / ≤ 50 ms | save to a dark button 0.8–2.2 s (13.8 s the first after start, cold looks index); sort 2.8–2.9 s; edit to the redrawn list 52 ms | 2026-12-08, same | CDP drive, `RIMARCHO_PERF` |
+| Common operations, window, synthetic 1,354 (1,300 enabled) / 400 (200) | ≤ 50 ms edits (16 §10) | edit 34 / 35 ms; undo 42 / 40 ms; save to a dark button 123 / 133 ms; sort 126 / 124 ms; list switch 104 / 71 ms; rescan 555 / 353 ms (medians of 3) | 2026-12-08, synthetic | memprobe host, CDP drive |
+| TUI edit keys (J, K, space, u, ctrl+r), 1,354 Mods, 485 enabled | ≤ 50 ms (16 §10) | frame 12–15 ms; Can it run's number follows at 0.22 s | 2026-12-08, synthetic | `TestEditKeyLatency` |
 | RimCrow, for comparison | — | resident 400–500 MB | 2026-10 | manual |
 
 - Only the list, the feedback attachment (30 rows) and the slow-check note (the newest check row, view/slowcheck.go) read the operation log.

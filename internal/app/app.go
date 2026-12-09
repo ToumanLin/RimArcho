@@ -176,6 +176,10 @@ type App struct {
 	// build, it returns the index kept under that key or builds and keeps it. nil: every
 	// call builds. The window sets it, so an apply reuses the index the page already has.
 	LooksCache func(key string, build func() (*looks.Index, error)) (*looks.Index, error)
+	// LooksScans keeps each Mod's part of the last looks index build, so that the next build
+	// (a save after an edit, with a generated Mod in the list) reads only the Mods that
+	// changed. nil: every build reads every Mod. Sessions share it (ReadOptions).
+	LooksScans *looks.ScanCache
 	// VolumeFS names the file system of a folder's volume; nil means source.VolumeFS
 	// (tests act out exFAT with it).
 	VolumeFS func(dir string) string

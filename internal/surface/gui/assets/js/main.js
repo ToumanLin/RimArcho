@@ -54,7 +54,7 @@ import { pickClick } from "./select.js";
 import { go, openPage, initNavigation, pageEntering, pageEntered, wireHistory, travel } from "./navigation.js";
 import { checkCredit } from "./credit.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
-import { initSortSteps, offerAfterSort } from "./sortsteps.js";
+import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
@@ -949,9 +949,23 @@ async function run(what, anyway = false) {
     if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
+  // rows' marks say so at once, not only after the list is read again (seconds on a large
+  // home, when the button stayed lit after its spinner; 18 §2 "Common operations")
+  if (what === "save" && !o.refused) savedNow();
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);
+}
+
+// savedNow marks the open list saved: no unsaved count on the save button, no unsaved mark
+// on a row. The next read of the list says the same.
+function savedNow() {
+  if (!S.board) return;
+  S.board.unsaved = 0;
+  for (const c of S.cols || []) if (c?.items) c.items = c.items.map((it) => (it.unsaved ? { ...it, unsaved: false } : it));
+  renderWhere();
+  render();
 }
 
 // sortWorking shows a sort still on its way after the response target (16 §6, §10): the
@@ -962,6 +976,22 @@ function sortWorking() {
   sorting = true;
   const end = pending($$('[data-cmd="sort"]'), T("sorting…"));
   return () => { sorting = false; end(); };
+}
+
+// sortAfterSteps sorts once more after the steps of a sort changed the list (16 §6.1): the
+// list ends sorted whatever was skipped. It opens no steps of its own: what is left stays in
+// the list's problems.
+async function sortAfterSteps() {
+  if (sorting) return;
+  const before = motion.snapshot();
+  const done = sortWorking();
+  let o;
+  try { o = await api.Run("sort"); } catch (e) { done(); return say("fail", errText(e)); }
+  done();
+  if (o.refused) say("fail", o.text);
+  else say("ok", o.text, !!o.undo);
+  await reload();
+  motion.play(before, null);
 }
 
 // askAgain asks which list to save or launch, then runs the action again with the answer.
@@ -1555,6 +1585,7 @@ const ui = {
   manageLists: (id = 0) => { planManage.select(id); return go("plans"); },
   edited: (call, undoable = true) => edited(call, undoable),
   showMod: (id, name) => showDetail({ id, name }), // the sort steps' Mod names (16 §6.1)
+  sortAgain: () => sortAfterSteps(), // the steps changed the list: sorted again on closing (16 §6.1)
   ruleTarget: () => (looksView.active() ? looksView.ruleTarget() : actionContext().sel[0]),
   afterImport: null, // the first-run guide's next step once an import is applied
 };
@@ -1666,6 +1697,7 @@ async function start() {
     say(ev.ok ? "ok" : "fail", ev.ok ? ev.text : ev.error);
     await reload();
     if (ev.ok) tasksPage.scanned(); // a download that waited for this scan offers its Mods (16 §2.9)
+    if (ev.ok) downloadsLanded(); // the steps after a sort read the plan again (16 §6.1)
     scr.busyChanged();
     if (S.screen === "home") homePage.home();
     // folders changed outside (04 §1.6): Can it run reads its verdict again, not only the sidebar
@@ -1695,6 +1727,7 @@ async function start() {
   on("slow-check", (ev) => slowCheck(ev));
   document.addEventListener("task-ended", (e) => {
     if (!S.screen && ["subscribe", "subscription-from", "subscription-check", "subscription-update", "subscription-remove"].includes(e.detail?.kind)) reload();
+    if (e.detail?.kind === "subscribe") downloadsLanded();
   });
   // Menu art is prepared after the first draw, outside the task page (16 §2.14).
   // The launch page hears it on every page: one that comes before its first read may be

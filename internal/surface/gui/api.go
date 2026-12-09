@@ -21,6 +21,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/buildinfo"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/looks"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
 	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -214,6 +215,7 @@ func newAPI(a *app.App) *API {
 	a.SteamCMDPrompter = s.prompts
 	a.LooksCache = s.looksBuild
 	s.looks.freed = s.free.soon
+	a.LooksScans = &looks.ScanCache{Idle: readerIdle, Dropped: s.free.soon}
 	s.startTasks()
 	s.startCreditLocked()
 	return s

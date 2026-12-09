@@ -33,6 +33,9 @@ type Mod struct {
 	Root     string   // absolute Mod folder
 	Folders  []string // effective load folders, highest priority first, absolute (content.Resolve)
 	Official bool     // Core or a DLC: Defs are read, textures are not (21 §2)
+	// Stamp names what the Mod's scan is read from (its files as last scanned and its load
+	// folders): a ScanCache reuses a scan of the same stamp. "" = never reused.
+	Stamp string
 }
 
 // Options controls one Build.
@@ -40,6 +43,7 @@ type Options struct {
 	CachePath string // header and hash cache file (fsscan.OpenCache); "" = no cache
 	Workers   int    // 0 = 4
 	Progress  func(done, total int)
+	Scans     *ScanCache // nil = read every Mod
 }
 
 // Index is the looks of one plan.
@@ -136,7 +140,7 @@ func Build(ctx context.Context, mods []Mod, o Options) (*Index, error) {
 	if o.CachePath != "" {
 		cache = fsscan.OpenCache(o.CachePath)
 	}
-	scans, err := scanMods(ctx, mods, cache, workers, o.Progress)
+	scans, err := scanMods(ctx, mods, cache, o.Scans, workers, o.Progress)
 	if err != nil {
 		return nil, err
 	}
@@ -157,6 +161,7 @@ func Build(ctx context.Context, mods []Mod, o Options) (*Index, error) {
 			idx.Warnings = append(idx.Warnings, "looks cache: "+err.Error())
 		}
 	}
+	o.Scans.keep(mods, scans)
 	facts := resolveDefs(scans)
 	group(idx, scans, facts)
 	if err := ctx.Err(); err != nil {
@@ -166,14 +171,17 @@ func Build(ctx context.Context, mods []Mod, o Options) (*Index, error) {
 }
 
 // scanMods reads every Mod's textures and Defs with bounded workers.
-func scanMods(ctx context.Context, mods []Mod, cache *fsscan.Cache, workers int, progress func(done, total int)) ([]*modScan, error) {
+func scanMods(ctx context.Context, mods []Mod, cache *fsscan.Cache, kept *ScanCache, workers int, progress func(done, total int)) ([]*modScan, error) {
 	scans := make([]*modScan, len(mods))
 	var mu sync.Mutex
 	done := 0
 	err := parallel(ctx, len(mods), workers, func(i int) error {
-		s, err := scanMod(ctx, mods[i], cache)
-		if err != nil {
-			return err
+		s := kept.get(mods[i])
+		if s == nil {
+			var err error
+			if s, err = scanMod(ctx, mods[i], cache); err != nil {
+				return err
+			}
 		}
 		scans[i] = s
 		if progress != nil {

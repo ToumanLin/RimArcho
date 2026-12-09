@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -1247,19 +1248,26 @@ func (a *App) Save(dryRun bool) (*SaveResult, error) { return a.SaveWith(dryRun,
 // SaveWith is Save that, with move, first moves plain Mods/ folders in the way of a deployed
 // copy into the lock library (09 §3; --move-duplicates). The dry run lists those moves.
 func (a *App) SaveWith(dryRun, move bool) (*SaveResult, error) {
+	defer perftrace.Span("Save")()
+	lockDone := perftrace.Span("Save-lock")
 	unlock, err := a.lockLaunch()
+	lockDone()
 	if err != nil {
 		return nil, err
 	}
 	defer unlock()
 
+	loadDone := perftrace.Span("Save-loadout")
 	st, err := a.Loadout()
+	loadDone()
 	if err != nil {
 		return nil, err
 	}
+	gameDone := perftrace.Span("Save-game-running")
 	if g, _ := a.GameRunning(); g != nil {
 		st.keepWorkshopLinks = true
 	}
+	gameDone()
 	st.savedInRun = !dryRun && a.gameRunsIn(st.Ix.Env.UserDataRoot)
 	r, err := a.writeGame(st, dryRun, false, move)
 	if err != nil {
@@ -1295,6 +1303,7 @@ type opWrite struct {
 }
 
 func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditFrom ...*store.Mod) (*SaveResult, error) {
+	span := perftrace.Span("Write-checks")
 	if err := a.checkGameWritable(st, dryRun); err != nil {
 		return nil, err
 	}
@@ -1317,9 +1326,14 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 			return nil, err
 		}
 	}
+	span()
+	span = perftrace.Span("Write-generated")
 	looksErr, stylesErr := a.generatedForWrite(st, dryRun)
+	span()
+	span = perftrace.Span("Write-plan-links")
 	copies := a.ModsCopies(st.Ix)
 	mods, links, dups, err := planLinks(st, copies)
+	span()
 	if err != nil {
 		return nil, err
 	}
@@ -1342,13 +1356,17 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	if len(creditFrom) > 0 {
 		links = creditHandoff(st, links, creditFrom[0])
 	}
+	span = perftrace.Span("Write-result")
 	r, data, err := newSaveResult(st, dryRun, launch, moved, links)
+	span()
 	if err != nil {
 		return nil, err
 	}
 	r.LooksError, r.StylesError = looksErr, stylesErr
 	r.Warnings = sameWarnings(append(append(cleared.Warnings, r.Warnings...), a.unignored(st.Ix.Env.ID, warn)...))
+	span = perftrace.Span("Write-settings")
 	settings := a.listSettings(st, nil, filepath.Dir(st.FilePath))
+	span()
 	if dryRun {
 		r.Settings = planModSettings(settings)
 		return r, nil
@@ -1366,14 +1384,18 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 		}
 	}
 	st.op.wrote = true
+	span = perftrace.Span("Write-file")
 	if r.Backup, err = loadout.WriteFile(st.FilePath, data); err != nil {
 		return nil, err
 	}
 	// Settings follow the Mod (09 §3): a Mod seen under a new folder gets its settings.
 	r.Settings = carryModSettings(settings, nil)
+	span()
+	span = perftrace.Span("Write-record")
 	if err := a.recordGameWrite(st, r, data, len(creditFrom) > 0); err != nil {
 		return nil, err
 	}
+	span()
 	return r, nil
 }
 
