@@ -2,6 +2,7 @@ package app
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/gametest"
@@ -50,5 +51,8 @@ func TestRule20EvidenceNamesFailedStep(t *testing.T) {
 	ev := r.Evidence
 	if ev.FailedStep != "self-check" || ev.Window != "hidden" || len(ev.Screens) != 1 || !ev.Steps[1].OK {
 		t.Fatalf("map run: %+v", ev)
+	}
+	if v := r.Verdict(); !strings.Contains(v, "1 new self-check issue") {
+		t.Fatalf("verdict %q", v)
 	}
 }

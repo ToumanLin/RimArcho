@@ -38,7 +38,7 @@ The rules are in the tests named `TestRule20Offline*`, `TestRule20Hidden*`, `Tes
 ## 5. Acceptance
 
 - Real machine: `archo test run` of a small plan on 1.6 or 1.7 leaves LocalLow `Logs/`, `Config/` and the game directory unchanged, status `menu`.
-- Host, 1.7.5028 with Steam signed in (2026-12-09): a plan with Core, the DLCs, Harmony from the Workshop and a synthetic Mod with a cost of 0 ran offline and hidden: `steam_init_skipped`, `steam_initialized: false`, no Steam library in the game process, a screenshot of the map, the self-check naming only the synthetic Mod's def.
+- Host, 1.7.5028 with Steam signed in (2026-12-09): a plan with Core, the DLCs, Harmony from the Workshop and a synthetic Mod with a cost of 0 ran offline and hidden: `steam_init_skipped`, `steam_initialized: false`, no Steam library in the game process, a screenshot of the map, the self-check naming only the synthetic Mod's def (the run without Mods had none), map in 32 s; the game folder, LocalLow `Config/` and the player's `ModsConfig.xml` unchanged byte for byte. LocalLow `Logs/Player.log` was rewritten during the run by another session's 1.7 game restarting itself (Waylith writes LocalLow on a restart despite `-NoFileLog`), not by the test run.
 - VM 1.6: `--save` reaches `save` with `ticks_reached: 4000`; `--map --ticks 3000` reaches `map`; a pinned Mod's `Mods/` original is hidden, and restored by the next run after `archo` was killed. 1.7 untried.
 - VM 1.6: `--probe` with the unchanged smoke probe gives `probe`, `outcome: result`, `smoke ok`, a screenshot, no `_Archo_probe_` link left, LocalLow unchanged.
 - The unchanged template builds with 0 errors for 1.6 and 1.7 into one probe folder.
