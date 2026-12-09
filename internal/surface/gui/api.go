@@ -233,7 +233,11 @@ func (s *API) setEmit(f func(name string, data any)) { s.emitFn.Store(&f) }
 // send emits an event to the page; its data goes through Reply like a method's reply.
 func (s *API) send(name string, data any) {
 	if f := s.emitFn.Load(); f != nil && *f != nil {
-		(*f)(name, Reply(data))
+		fill := perftrace.Span("reply-" + name)
+		r := Reply(data)
+		fill()
+		defer perftrace.Span("emit-" + name)()
+		(*f)(name, r)
 	}
 }
 
@@ -338,6 +342,8 @@ func (s *API) Init() *Start {
 type Board struct {
 	Problems *view.ListProblems `json:"problems,omitempty"`
 	*view.Board
+	// the columns as places in the Mod table (boardwire.go)
+	*BoardWire
 	Status map[string]int `json:"status"` // row icons (16 §7)
 	// Reasons are the items behind each row icon, for its hover / pinned popover (16 §4.2).
 	// The page takes them from Problems, which carries the same map: sent twice it was half
@@ -376,7 +382,9 @@ func (s *API) boardLocked() *Board {
 		}
 	}
 	s.board = b
-	out := &Board{Board: b, Stamp: s.a.Store.ChangeKey(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
+	wireDone := perftrace.Span("board-wire")
+	out := &Board{Board: b, BoardWire: wireOf(b), Stamp: s.a.Store.ChangeKey(), Scanning: s.busy["scan"], Analyzing: s.busy["analyze"]}
+	wireDone()
 	if err != nil {
 		out.Error = view.Humanize(nil, err.Error())
 		return out

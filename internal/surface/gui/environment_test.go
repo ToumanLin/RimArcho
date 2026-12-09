@@ -29,6 +29,7 @@ func environmentResult(t *testing.T, events <-chan string, request uint64) *Envi
 				t.Fatal(err)
 			}
 			if r.Request == request {
+				restoreCols(r.Board)
 				return &r
 			}
 		case <-timeout:
@@ -163,6 +164,29 @@ func TestEnvironmentSiblingSwitch(t *testing.T) {
 		}
 		if name == "sibling" && st.Plan.ID != e.App.Store.CurrentPlanID(sibling.ID) {
 			t.Fatal("sibling inherited another plan")
+		}
+	}
+}
+
+func init() { keepBoards = true }
+
+// restoreCols gives a board decoded from an event Go's own columns: the page receives them
+// as places in the Mod table (boardwire.go), which a test reads back from the boards the
+// package keeps.
+func restoreCols(b *Board) {
+	if b == nil || b.BoardWire == nil {
+		return
+	}
+	tables.Lock()
+	defer tables.Unlock()
+	for i := len(tables.byBoard) - 1; i >= 0; i-- {
+		e := tables.byBoard[i]
+		if e.all != nil && e.w.Table == b.Table && e.w.Dis == b.Dis && len(e.w.On) == len(b.On) && len(e.w.Stage) == len(b.Stage) {
+			if b.Board == nil {
+				b.Board = &view.Board{}
+			}
+			b.Cols = e.all.Cols
+			return
 		}
 	}
 }

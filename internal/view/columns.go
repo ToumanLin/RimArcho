@@ -10,6 +10,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/order"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -87,7 +88,9 @@ type Item struct {
 	// (16 §2.5); added are its added: values.
 	New    bool `json:"new,omitempty"`
 	added  []string
-	sortAt int64 // the Disabled sort's time for its Mod (sortDisabled)
+	sortAt int64 // the Disabled sort's time for its Mod's lineage (sortDisabled)
+	// SortTime is the Mod's own time in the Disabled column's order (disabledTime).
+	SortTime int64 `json:"-"`
 	// search fields (16 §3.7), lower case
 	names, author, text string
 }
@@ -96,7 +99,7 @@ type Item struct {
 type Board struct {
 	Lists       *app.ListMembership `json:"-"`
 	St          *app.LoadoutState   `json:"-"`
-	Cols        [3][]Item           `json:"cols"`
+	Cols        [3][]Item           `json:"-"` // the window sends them as places in its Mod table (gui boardwire.go)
 	EnvName     string              `json:"env"`
 	GameVersion string              `json:"gameVersion"`
 	Unsaved     int                 `json:"unsaved"`   // workspace changes since the last save
@@ -108,6 +111,11 @@ type Board struct {
 	// TagColors is every coloured tag's colour, by lower-cased tag: a row is marked with
 	// its first tag's (16 §2.9 Tag manager)
 	TagColors map[string]string `json:"tagColors,omitempty"`
+	// Lib is every live Mod's row in the index's order, without what depends on the list
+	// (a Disabled row's lineage heading, positions, unsaved marks, a pack's Under): the
+	// window's Mod table (16 §2.5). LibAt is a Mod's place in it.
+	Lib   []Item         `json:"-"`
+	LibAt map[string]int `json:"-"`
 }
 
 // BuildBoard builds the columns from the workspace (synced with ModsConfig.xml) and
@@ -124,6 +132,52 @@ func BuildBoard(a *app.App) (*Board, error) {
 	}
 	b.EnvName, b.GameVersion = st.Ix.Env.Name, st.Ix.Env.GameVersion
 	b.Reset = ResetOf(a, st)
+	rowsDone := perftrace.Span("board-rows")
+	b.libRows(st)
+	inList := b.listRows(a, st)
+	isStaged := map[string]bool{}
+	for _, s := range staged {
+		isStaged[s.Instance] = true
+		b.Cols[Staging] = append(b.Cols[Staging], Item{ID: s.Instance})
+	}
+	rowsDone()
+	marksDone := perftrace.Span("board-marks")
+	mark := rowMarker(a, st)
+	for i := range b.Lib {
+		mark(&b.Lib[i])
+	}
+	b.fillColumns(st, mark, inList, isStaged)
+	b.headDisabled()
+	marksDone()
+	packsDone := perftrace.Span("board-packs")
+	markPacks(a, b)
+	b.libPacks()
+	packsDone()
+	sortDone := perftrace.Span("board-sort")
+	sortDisabled(b.Cols[Inactive])
+	sortDone()
+	b.counts(a, st)
+	return b, nil
+}
+
+// libRows is every live Mod's row once (Lib, the window's Mod table, 16 §2.5): the
+// columns copy theirs from it; a row of a Mod that is no longer live is made for its
+// column alone.
+func (b *Board) libRows(st *app.LoadoutState) {
+	b.LibAt = make(map[string]int, len(st.Ix.Mods))
+	for _, mod := range st.Ix.Mods {
+		if mod.Status != identity.Live {
+			continue
+		}
+		b.LibAt[mod.ID] = len(b.Lib)
+		b.Lib = append(b.Lib, ModItem(st, mod))
+	}
+}
+
+// listRows starts Enabled: an entry with no installed Mod gets its row here, the others
+// their position and unsaved mark (fillColumns gives them their row). It returns the
+// list's instances.
+func (b *Board) listRows(a *app.App, st *app.LoadoutState) map[string]bool {
 	chs := a.Unwritten(st)
 	b.Unsaved = len(chs)
 	unsaved := map[string]bool{}
@@ -149,36 +203,19 @@ func BuildBoard(a *app.App) (*Board, error) {
 		}
 		inList[e.Instance] = true
 		if mod := st.Ix.ByID[e.Instance]; mod != nil {
-			it := ModItem(st, mod)
-			it.Pos, it.Unsaved = i+1, unsaved[e.Key()]
-			b.Cols[Active] = append(b.Cols[Active], it)
+			b.Cols[Active] = append(b.Cols[Active], Item{ID: mod.ID, Pos: i + 1, Unsaved: unsaved[e.Key()]})
 		}
 	}
-	isStaged := map[string]bool{}
-	for _, s := range staged {
-		isStaged[s.Instance] = true
-		b.Cols[Staging] = append(b.Cols[Staging], ModItem(st, st.Ix.ByID[s.Instance]))
-	}
-	for _, mod := range st.Ix.Mods {
-		if inList[mod.ID] || isStaged[mod.ID] || mod.Status != identity.Live {
-			continue
-		}
-		b.Cols[Inactive] = append(b.Cols[Inactive], ModItem(st, mod))
-	}
+	return inList
+}
+
+// rowMarker fills a row's library facts: new, category, copies, copy label, directory
+// values and its Disabled order time.
+func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 	counts := map[string]int{}
 	for _, m := range st.Ix.Mods {
 		if m.Status == identity.Live {
 			counts[m.LineageID]++
-		}
-	}
-	// Different releases can have different About.xml names. Use one heading per
-	// lineage, preferring the name already used in the enabled list.
-	names := map[string]string{}
-	for _, k := range []Column{Active, Staging, Inactive} {
-		for _, it := range b.Cols[k] {
-			if it.Lineage != "" && names[it.Lineage] == "" {
-				names[it.Lineage] = it.Name
-			}
 		}
 	}
 	added, newSince, now := app.Added(st), a.NewSince(st.Ix.Env.GameID), a.Now()
@@ -202,37 +239,100 @@ func BuildBoard(a *app.App) (*Board, error) {
 		}
 		return d
 	}
+	by := a.Store.Meta(DisabledSortKey)
+	subs := a.SubscriptionsOf(st.Ix.Mods)
+	return func(it *Item) {
+		m := st.Ix.ByID[it.ID]
+		if m == nil {
+			return
+		}
+		it.New = app.IsNew(added[m.LineageID], newSince)
+		c := cats[m.ID]
+		it.Cat, it.CatSet = c.Key, c.Player
+		it.added = app.AddedValues(added[m.LineageID], it.New, now)
+		it.CopyCount = counts[m.LineageID]
+		s := st.Ix.Source(m.SourceID)
+		d := dirOf(s)
+		it.CopyLabel = copyCaption(a, m, s, d.role, d.values, subs[m.ID]) // only live Mods have one
+		it.Sources = slices.Clone(d.values)
+		it.SourceNames = map[string]string{}
+		if s != nil && d.role == "other" {
+			it.SourceNames[app.DirectoryAlias(s)] = app.DirectoryName(s)
+		}
+		it.SortTime = disabledTime(st, m, added, by)
+	}
+}
+
+// fillColumns gives Enabled's and Staging's Mods their rows (the library's, or one of
+// their own for a Mod no longer live) and makes Not enabled: the live Mods in neither.
+func (b *Board) fillColumns(st *app.LoadoutState, mark func(*Item), inList, isStaged map[string]bool) {
+	for _, k := range []Column{Active, Staging} {
+		for i := range b.Cols[k] {
+			it := &b.Cols[k][i]
+			if it.Missing {
+				continue
+			}
+			pos, unsaved := it.Pos, it.Unsaved
+			if at, ok := b.LibAt[it.ID]; ok {
+				*it = b.Lib[at]
+			} else {
+				*it = ModItem(st, st.Ix.ByID[it.ID])
+				mark(it)
+			}
+			it.Pos, it.Unsaved = pos, unsaved
+		}
+	}
+	for _, mod := range st.Ix.Mods {
+		if inList[mod.ID] || isStaged[mod.ID] || mod.Status != identity.Live {
+			continue
+		}
+		b.Cols[Inactive] = append(b.Cols[Inactive], b.Lib[b.LibAt[mod.ID]])
+	}
+}
+
+// headDisabled names Not enabled's rows: different releases can have different About.xml
+// names, so one heading per lineage, preferring the name already used in the enabled
+// list. It also gives every row its lists.
+func (b *Board) headDisabled() {
+	names := map[string]string{}
+	for _, k := range []Column{Active, Staging, Inactive} {
+		for _, it := range b.Cols[k] {
+			if it.Lineage != "" && names[it.Lineage] == "" {
+				names[it.Lineage] = it.Name
+			}
+		}
+	}
 	for k := range b.Cols {
 		for i := range b.Cols[k] {
 			it := &b.Cols[k][i]
 			it.Lists = b.Lists.ByInstance[it.ID]
-			m := st.Ix.ByID[it.ID]
-			if m == nil {
-				continue
-			}
-			it.New = app.IsNew(added[m.LineageID], newSince)
-			c := cats[m.ID]
-			it.Cat, it.CatSet = c.Key, c.Player
-			it.added = app.AddedValues(added[m.LineageID], it.New, now)
 			if k == int(Inactive) {
 				it.Name = names[it.Lineage]
 				it.Lower = strings.ToLower(it.Name)
 				it.names += " " + it.Lower
 				it.text += " " + it.Lower
 			}
-			it.CopyCount = counts[m.LineageID]
-			s := st.Ix.Source(m.SourceID)
-			d := dirOf(s)
-			it.CopyLabel = copyCaption(a, m, s, d.role, d.values)
-			it.Sources = slices.Clone(d.values)
-			it.SourceNames = map[string]string{}
-			if s != nil && d.role == "other" {
-				it.SourceNames[app.DirectoryAlias(s)] = app.DirectoryName(s)
+		}
+	}
+}
+
+// libPacks gives the table its pack marks: each live Mod's row is in one column; Under is
+// the list's.
+func (b *Board) libPacks() {
+	for k := range b.Cols {
+		for _, it := range b.Cols[k] {
+			if i, ok := b.LibAt[it.ID]; ok && !it.Missing && it.Pack != nil {
+				p := *it.Pack
+				p.Under = false
+				b.Lib[i].Pack = &p
 			}
 		}
 	}
-	markPacks(a, b)
-	sortDisabled(st, b.Cols[Inactive], added, a.Store.Meta(DisabledSortKey))
+}
+
+// counts are the board's numbers around the columns: tag colours, open questions and the
+// last scan's events.
+func (b *Board) counts(a *app.App, st *app.LoadoutState) {
 	if c, err := a.Store.TagColors(); err == nil && len(c) > 0 {
 		b.TagColors = c
 	}
@@ -245,7 +345,6 @@ func BuildBoard(a *app.App) (*Board, error) {
 			b.Changes += n
 		}
 	}
-	return b, nil
 }
 
 // ModItem is the row of one installed mod.
@@ -322,38 +421,39 @@ const DisabledSortKey = "ui.gui.plan.disabledsort"
 // DisabledSorts are the Disabled column's orders, the default first.
 var DisabledSorts = []string{"name", "updated", "modified", "added"}
 
+// disabledTime is a Mod's own time in the Disabled column's order by (16 §2.5): the
+// Workshop's update time, its folder's modification time (one stat) or when a scan first
+// found it; 0 for the name order and when it has none.
+func disabledTime(st *app.LoadoutState, m *store.Mod, added map[string]time.Time, by string) int64 {
+	switch by {
+	case "updated":
+		return m.ACFTimeUpdated
+	case "modified":
+		if fi, err := os.Stat(st.Ix.ModDir(m)); err == nil {
+			return fi.ModTime().Unix()
+		}
+	case "added":
+		if f := added[m.LineageID]; !f.IsZero() {
+			return f.Unix()
+		}
+	}
+	return 0
+}
+
 // sortDisabled orders Not enabled (16 §2.5): new Mods first in every order, then by the
-// chosen time, newest first (a Mod's newest copy counts, so its copies stay together; Mods
-// without the time follow), then the official ones, by name and by copy. Only "modified"
-// reads the disk, one stat per disabled copy.
-func sortDisabled(st *app.LoadoutState, ina []Item, added map[string]time.Time, by string) {
-	if by != "" && by != "name" {
-		at := map[string]int64{}
-		for i := range ina {
-			m := st.Ix.ByID[ina[i].ID]
-			if m == nil {
-				continue
-			}
-			var t int64
-			switch by {
-			case "updated":
-				t = m.ACFTimeUpdated
-			case "modified":
-				if fi, err := os.Stat(st.Ix.ModDir(m)); err == nil {
-					t = fi.ModTime().Unix()
-				}
-			case "added":
-				if f := added[m.LineageID]; !f.IsZero() {
-					t = f.Unix()
-				}
-			}
-			if t > at[ina[i].Lineage] {
-				at[ina[i].Lineage] = t
-			}
+// chosen time, newest first (a Mod's newest disabled copy counts, so its copies stay
+// together; Mods without the time follow), then the official ones, by name and by copy.
+// The window's page orders the column the same way from its Mod table (lists.js
+// disabledOrder): a change here changes it there.
+func sortDisabled(ina []Item) {
+	at := map[string]int64{}
+	for i := range ina {
+		if t := ina[i].SortTime; t > at[ina[i].Lineage] {
+			at[ina[i].Lineage] = t
 		}
-		for i := range ina {
-			ina[i].sortAt = at[ina[i].Lineage]
-		}
+	}
+	for i := range ina {
+		ina[i].sortAt = at[ina[i].Lineage]
 	}
 	sort.SliceStable(ina, func(i, j int) bool {
 		if ina[i].New != ina[j].New {

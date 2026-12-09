@@ -101,12 +101,35 @@ func (s *API) needsCacheCopyLocked() map[string]*needsSnapshot {
 // when they were read for the inputs as they are now, so that its board takes them instead
 // of reading the whole list's problems again. Only the database change counter may differ:
 // it is each connection's own, and any commit moves it.
-func (s *API) pinNeeds(cache map[string]*needsSnapshot) {
-	if scope, now, _, _ := s.needsKeyLocked(); now != "" {
-		if c := cache[scope]; c != nil && sameNeedsInputs(c.key, now) {
+// It returns the key it worked out, for the read's save of the problems (saveNeedsReadLocked):
+// the game links are looked at and the key worked out once per workspace read (18 §2
+// "List switch").
+func (s *API) pinNeeds(cache map[string]*needsSnapshot) *needsKey {
+	links, err := s.a.InspectGameLinks()
+	if err != nil {
+		return nil
+	}
+	k := &needsKey{}
+	k.scope, k.key, k.index, k.list = s.needsKeyOfLocked(links)
+	if k.key != "" {
+		if c := cache[k.scope]; c != nil && sameNeedsInputs(c.key, k.key) {
 			s.pinnedNeeds = c
 		}
 	}
+	return k
+}
+
+// needsKey is needsKeyOfLocked's answer, worked out on a page reader.
+type needsKey struct{ scope, key, index, list string }
+
+// on is k on the window's connection: the database change counter is each connection's own
+// (sameNeedsInputs).
+func (k *needsKey) on(s *API) (scope, key, index, list string) {
+	parts := strings.SplitN(k.key, "|", 6)
+	if len(parts) == 6 {
+		parts[4] = s.a.Store.ChangeKey()
+	}
+	return k.scope, strings.Join(parts, "|"), k.index, k.list
 }
 
 // sameNeedsInputs: two needs keys (needsKeyOfLocked) that differ at most in the database
@@ -163,16 +186,31 @@ func (s *API) saveFreshNeedsLocked(ps *app.ProblemSet, n *view.Needs, eager bool
 	return s.saveNeedsOfLocked(ps, n, eager, true)
 }
 
+// saveNeedsReadLocked is saveNeedsLocked with the key a page reader worked out moments ago
+// (pinNeeds); nil works it out.
+func (s *API) saveNeedsReadLocked(ps *app.ProblemSet, n *view.Needs, eager bool, k *needsKey) *needsSnapshot {
+	return s.saveNeedsWithLocked(ps, n, eager, nil, k)
+}
+
 func (s *API) saveNeedsOfLocked(ps *app.ProblemSet, n *view.Needs, eager, fresh bool) *needsSnapshot {
+	var read []*app.GameLink
+	if ps != nil && fresh && ps.GameLinks != nil {
+		read = ps.GameLinks
+	}
+	return s.saveNeedsWithLocked(ps, n, eager, read, nil)
+}
+
+func (s *API) saveNeedsWithLocked(ps *app.ProblemSet, n *view.Needs, eager bool, read []*app.GameLink, k *needsKey) *needsSnapshot {
 	if ps == nil {
 		return nil
 	}
 	*n = *view.RebindNeedsLinks(s.a, n, ps.GameLinks)
-	var read []*app.GameLink
-	if fresh && ps.GameLinks != nil {
-		read = ps.GameLinks
+	var scope, key, index, list string
+	if k != nil && k.key != "" {
+		scope, key, index, list = k.on(s)
+	} else {
+		scope, key, index, list = s.needsKeyOfLocked(read)
 	}
-	scope, key, index, list := s.needsKeyOfLocked(read)
 	n.Environment, n.Plan = ps.State.Ix.Env.ID, ps.State.Plan.ID
 	if scope != needsScopeOf(ps.State) {
 		return nil

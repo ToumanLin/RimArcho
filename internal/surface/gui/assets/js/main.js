@@ -5,6 +5,7 @@
 //   3. the position line always says where you are;
 //   4. the hint line lists what you can do with the object now;
 //   5. few popups, each closed with esc, never nested.
+import { boardColumns } from "./modtable.js";
 import { phase as perfPhase } from "./perf.js";
 import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
@@ -97,7 +98,17 @@ async function reload(snapshot = null, read = null) {
   try {
     const result = snapshot || await readWorkspace();
     if (!current() || result.stale) return;
+    perfPhase("workspace-arrived")();
     b = result.board; sh = result.shell; history = result.history;
+    // the columns from the Mod table (modtable.js); a table Go no longer keeps: read again
+    if (b) {
+      const built = perfPhase("board-columns");
+      const cols = await boardColumns(b);
+      built();
+      if (!cols) throw new Error(T("trying again…"));
+      if (!current()) return;
+      b.cols = cols;
+    }
     // the row icons' reasons come with the board's problems (gui.Board.Reasons)
     if (b) b.reasons = reasonMap(b.problems && b.problems.reasons);
   } catch (e) {

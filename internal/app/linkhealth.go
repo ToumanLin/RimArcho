@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
@@ -302,24 +304,98 @@ func (in *linkInspection) inspectRoot(root gameMods, reader *source.LinkReader) 
 		}
 		return append(out, &GameLink{Game: root.game, Mods: root.mods, Path: root.mods, State: source.TargetUnknown, Code: CodeLinkUnknown, Reason: err.Error(), Action: "keep"})
 	}
+	var names []string
 	for _, de := range entries {
-		name := de.Name()
-		if !managedLink(name) && !packLink(name) {
-			continue
+		if name := de.Name(); managedLink(name) || packLink(name) {
+			names = append(names, name)
 		}
-		out = append(out, in.inspectLink(root, name, reader))
+	}
+	read := in.readLinks(root, names, reader)
+	for i, name := range names {
+		out = append(out, in.inspectLink(root, name, read[i]))
 	}
 	return out
 }
 
-// inspectLink reads one link and works out who owns it, what it should point at, and what
+// linkRead is one link as readLinks read it.
+type linkRead struct {
+	info *source.LinkInfo
+	err  error
+}
+
+// readLinks reads the links names in root, up to 8 at a time, and resolves the real paths
+// the checks after it compare (the target, its recorded instance's, the expected targets):
+// each read is a few file-system calls, about 80 ms for 1,043 links one at a time, and a
+// list switch looks at them (18 §2 "List switch").
+func (in *linkInspection) readLinks(root gameMods, names []string, reader *source.LinkReader) []linkRead {
+	out := make([]linkRead, len(names))
+	workers := min(8, len(names)/32+1)
+	if workers <= 1 {
+		for i, name := range names {
+			out[i].info, out[i].err = reader.Read(filepath.Join(root.mods, name))
+		}
+		return out
+	}
+	found := make([]realPaths, workers)
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for w := range workers {
+		found[w] = realPaths{}
+		wg.Add(1)
+		go func(rp realPaths) {
+			defer wg.Done()
+			var r source.LinkReader
+			for {
+				i := int(next.Add(1) - 1)
+				if i >= len(names) {
+					return
+				}
+				p := filepath.Join(root.mods, names[i])
+				out[i].info, out[i].err = r.Read(p)
+				in.realPathsOf(names[i], p, out[i].info, rp)
+			}
+		}(found[w])
+	}
+	wg.Wait()
+	for _, rp := range found {
+		for k, v := range rp {
+			in.real[k] = v
+		}
+	}
+	return out
+}
+
+// realPathsOf resolves into rp the real paths the checks of one link compare. It only
+// reads in's maps, so readers may call it at once.
+func (in *linkInspection) realPathsOf(name, path string, info *source.LinkInfo, rp realPaths) {
+	if info == nil {
+		return
+	}
+	if (info.Kind == "junction" || info.Kind == "symlink") && info.State == source.TargetPresent {
+		if m := in.li.recorded[env.PathKey(rp.of(info.Target))]; m != nil {
+			rp.of(m.RealPath)
+		}
+	}
+	lname := strings.ToLower(name)
+	if m := in.li.byName[lname]; m != nil {
+		rp.of(m.RealPath)
+	}
+	if p, ok := in.expected[lname]; ok {
+		rp.of(p)
+	}
+	if row, ok := in.registered[env.PathKey(path)]; ok {
+		rp.of(row.NextTarget)
+	}
+}
+
+// inspectLink works out who owns the link read, what it should point at, and what
 // repair would do.
-func (in *linkInspection) inspectLink(root gameMods, name string, reader *source.LinkReader) *GameLink {
+func (in *linkInspection) inspectLink(root gameMods, name string, read linkRead) *GameLink {
 	l := &GameLink{Game: root.game, Mods: root.mods, Path: filepath.Join(root.mods, name), Action: "keep", State: source.TargetUnknown, Evidence: "prefix only; ownership is unproven"}
 	if packLink(name) && in.packEvidenceError != "" {
 		l.Evidence += "; " + in.packEvidenceError
 	}
-	info, err := reader.Read(l.Path)
+	info, err := read.info, read.err
 	if err != nil {
 		l.Code, l.Reason = CodeLinkUnknown, err.Error()
 		return l

@@ -302,8 +302,12 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	// takes them instead of reading the whole list's problems again after an edit or a sort
 	// (18 §2 "Sort and list edits"). Only the database change counter may differ: it is
 	// each connection's own, and any commit moves it.
-	reader.pinNeeds(cache)
+	keyDone := perftrace.Span("Workspace-needs-key")
+	pinned := reader.pinNeeds(cache)
+	keyDone()
+	boardDone := perftrace.Span("Workspace-board")
 	result.Board = reader.boardLocked()
+	boardDone()
 	s.workspaceReader.board, s.workspaceReader.boardAt = reader.board, reader.boardAt
 	if result.Board.Error != "" {
 		result.Error = result.Board.Error
@@ -314,7 +318,9 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 		result.Error = result.Shell.Error
 		return result, false
 	}
+	histDone := perftrace.Span("Workspace-history")
 	result.History, err = reader.History()
+	histDone()
 	if err != nil {
 		result.Error = err.Error()
 		return result, false
@@ -325,6 +331,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	defer s.mu.Unlock()
 	w.mu.Lock()
 	defer w.mu.Unlock()
+	defer perftrace.Span("Workspace-adopt")()
 	// before the check: a change after it must still look new to the page
 	stamp := s.a.Store.ChangeKey()
 	result.Stale = w.closed || w.seq != seq || w.readSeq != request || s.listEdits != edits
@@ -349,7 +356,7 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 	result.Board.Scanning, result.Board.Analyzing = s.busy["scan"], s.busy["analyze"]
 	cacheKey := ""
 	if c != nil {
-		saved := s.saveNeedsLocked(c.ps, c.n, c.eager)
+		saved := s.saveNeedsReadLocked(c.ps, c.n, c.eager, pinned)
 		if saved == nil { // another process made another list current since the check above
 			result.Stale = true
 			return result, false
@@ -359,7 +366,11 @@ func (s *API) workspaceRead(request, seq uint64) (*EnvironmentResult, bool) {
 		result.Board.Problems = view.ProblemsOf(c.n)
 	}
 	if cacheKey == "" {
-		_, cacheKey = s.cachedNeedsLocked()
+		if pinned != nil && pinned.key != "" {
+			_, cacheKey, _, _ = pinned.on(s)
+		} else {
+			_, cacheKey = s.cachedNeedsLocked()
+		}
 	}
 	saved := *result
 	// key, not inventoryKey now: a change since the check above makes the next read build it again

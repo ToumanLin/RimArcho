@@ -523,6 +523,7 @@ func TestUndoLeavesProblemsToTheRead(t *testing.T) {
 				if err := json.Unmarshal([]byte(strings.TrimPrefix(ev, "environment ")), read); err != nil {
 					t.Fatal(err)
 				}
+				restoreCols(read.Board)
 			}
 		default:
 			t.Fatal("the read sent nothing")

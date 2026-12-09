@@ -38,25 +38,20 @@ func (a *App) History() (*History, error) {
 		return nil, err
 	}
 	h := &History{}
-	undo, err := a.Store.Steps(st.Plan.ID, "undo")
-	if err != nil {
+	// Each step holds a whole list: working out what 49 steps of a 1,143-Mod list changed
+	// took 30–130 ms of a list switch (18 §2 "List switch"). The stacks change only with
+	// the list, so the steps are kept while the stacks, the list and the index are as they
+	// were.
+	key := a.historyKey(st)
+	if c, ok := a.histSteps[st.Plan.ID]; ok && key != "" && c.key == key {
+		h.Undo, h.Redo = c.undo, c.redo
+	} else if h.Undo, h.Redo, err = a.historySteps(st); err != nil {
 		return nil, err
-	}
-	after := st.List
-	for i, s := range undo {
-		before := st.readList(s.Entries)
-		h.Undo = append(h.Undo, HistoryStep{Op: s.Op, Changes: loadout.Diff(before, after, st.LineageOf), Steps: i + 1, ID: s.ID})
-		after = before
-	}
-	redo, err := a.Store.Steps(st.Plan.ID, "redo")
-	if err != nil {
-		return nil, err
-	}
-	before := st.List
-	for i, s := range redo {
-		next := st.readList(s.Entries)
-		h.Redo = append(h.Redo, HistoryStep{Op: s.Op, Changes: loadout.Diff(before, next, st.LineageOf), Steps: -(i + 1), ID: s.ID})
-		before = next
+	} else if key != "" {
+		if a.histSteps == nil {
+			a.histSteps = map[int64]historySteps{}
+		}
+		a.histSteps[st.Plan.ID] = historySteps{key, h.Undo, h.Redo}
 	}
 	vs, err := a.Store.Versions(st.Plan.ID)
 	if err != nil {
@@ -64,6 +59,46 @@ func (a *App) History() (*History, error) {
 	}
 	h.Versions = vs
 	return h, nil
+}
+
+// historySteps are the steps History keeps for a plan, with what they were worked out from.
+type historySteps struct {
+	key        string
+	undo, redo []HistoryStep
+}
+
+// historyKey is what a plan's steps are worked out from: its stacks (rows are added and
+// trimmed at the ends), the list and the index; "" when the stacks cannot be read.
+func (a *App) historyKey(st *LoadoutState) string {
+	stacks, err := a.Store.StepStacks(st.Plan.ID)
+	if err != nil {
+		return ""
+	}
+	return fmt.Sprintf("%s|%s|%s", stacks, ListFingerprint(st.List), a.Store.IndexKey())
+}
+
+func (a *App) historySteps(st *LoadoutState) (undo, redo []HistoryStep, err error) {
+	us, err := a.Store.Steps(st.Plan.ID, "undo")
+	if err != nil {
+		return nil, nil, err
+	}
+	after := st.List
+	for i, s := range us {
+		before := st.readList(s.Entries)
+		undo = append(undo, HistoryStep{Op: s.Op, Changes: loadout.Diff(before, after, st.LineageOf), Steps: i + 1, ID: s.ID})
+		after = before
+	}
+	rs, err := a.Store.Steps(st.Plan.ID, "redo")
+	if err != nil {
+		return nil, nil, err
+	}
+	before := st.List
+	for i, s := range rs {
+		next := st.readList(s.Entries)
+		redo = append(redo, HistoryStep{Op: s.Op, Changes: loadout.Diff(before, next, st.LineageOf), Steps: -(i + 1), ID: s.ID})
+		before = next
+	}
+	return undo, redo, nil
 }
 
 // StepTo undoes (n > 0) or redoes (n < 0) |n| edits as one move through the history.

@@ -104,3 +104,12 @@ func OfficialMoves(in Input, edges []Edge, limit int) []Move {
 	}
 	return nil
 }
+
+// OfficialRank is the key CompareOfficial compares: the release order of Core and the DLCs,
+// len(Official)+1 for every other package.
+func OfficialRank(pkg string) int {
+	if x := officialRank(pkg); x >= 0 {
+		return x
+	}
+	return len(Official) + 1
+}
