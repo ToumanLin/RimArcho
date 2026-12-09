@@ -17,7 +17,8 @@
 // it is newer than the one a player has), rewrites the file and writes <list.json>.sig.
 // verify checks the signature (with the embedded key unless --pub is given) and the format.
 // prepare verifies, then writes the two release assets and the Lanzou bundle into <folder>
-// and prints the commands that publish them; it runs none of them.
+// and prints the commands that publish them (GitHub, Lanzou and the Archo Monitor Workshop
+// item, whose Corpus/ folder carries the two assets); it runs none of them.
 //
 // Exit codes: 0 done, 1 refused or failed, 2 usage.
 
@@ -258,6 +259,7 @@ export function run(argv, { root = repoRoot, now = () => new Date(), log = conso
       log(`  first time: gh release create ${TAG} "${list}" "${sigPath}" --repo ${REPO} --prerelease --latest=false --title "Known-bad list" --notes "The signed list of Mods confirmed malicious; RimArcho downloads it with its update check."`);
       log(`  later:      gh release upload ${TAG} "${list}" "${sigPath}" --repo ${REPO} --clobber`);
       log(`  Lanzou:     upload ${path.basename(bundle)} to the RimArcho folder in the Lanzou console, then delete older known-bad-*.zip there`);
+      log(`  Monitor:    pwsh monitor/build.ps1 -Corpus <corpus.json.gz> -KnownBad "${path.resolve(flags.out)}", then archo monitor publish (Workshop; with the weekly data, or now for an urgent entry)`);
       return 0;
     }
     default:

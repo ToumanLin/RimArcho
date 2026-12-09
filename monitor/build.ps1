@@ -15,6 +15,10 @@
 #     Corpus/translationmap.json.gz  with -Corpus: the translation map (05 §5.8), built now
 #                            from RimSort's steamDB by scripts/translationmap, or the file
 #                            -TranslationMap names; players who cannot reach GitHub get it here
+#     Corpus/known-bad.json, Corpus/known-bad.json.sig  with -Corpus: the signed known-bad
+#                            list (05 §5.7) from the folder -KnownBad names, else the current
+#                            assets of the GitHub release known-bad (gh release download);
+#                            checked with scripts/knownbad.mjs verify, the build fails if not valid
 #
 # Game assemblies come from NuGet (Krafs.Rimworld.Ref); -RimWorldDir builds the version that
 # game folder holds (read from its Version.txt) against the local game instead. Nothing is
@@ -24,16 +28,20 @@
 #   pwsh monitor/build.ps1 -Version 0.9.0 -RimWorldDir D:\SteamLibrary\steamapps\common\RimWorld
 #   pwsh monitor/build.ps1 -Corpus <RimArcho-corpus>\weekly\out\corpus.json.gz
 #   pwsh monitor/build.ps1 -Corpus <corpus.json.gz> -TranslationMap <translationmap.json.gz>
+#   pwsh monitor/build.ps1 -Corpus <corpus.json.gz> -KnownBad <folder with known-bad.json and .sig>
 param(
     [string]$Version = "",
     [string]$RimWorldDir = "",
     [string]$Out = "",
     [string]$Corpus = "",
-    [string]$TranslationMap = ""
+    [string]$TranslationMap = "",
+    [string]$KnownBad = ""
 )
 if ($Corpus -and -not (Test-Path -LiteralPath $Corpus)) { throw "-Corpus $Corpus not found" }
 if ($TranslationMap -and -not $Corpus) { throw "-TranslationMap goes with -Corpus: both are the weekly data" }
 if ($TranslationMap -and -not (Test-Path -LiteralPath $TranslationMap)) { throw "-TranslationMap $TranslationMap not found" }
+if ($KnownBad -and -not $Corpus) { throw "-KnownBad goes with -Corpus: the list rides with the weekly data" }
+if ($KnownBad -and -not (Test-Path -LiteralPath (Join-Path $KnownBad "known-bad.json.sig"))) { throw "-KnownBad $KnownBad must hold known-bad.json and known-bad.json.sig (node scripts/knownbad.mjs prepare --out <folder>)" }
 if ($TranslationMap -and $TranslationMap -notmatch '\.gz$') { throw "-TranslationMap must be the gzip file (go run ./scripts/translationmap -out <file>.json.gz)" }
 $ErrorActionPreference = "Stop"
 $here = $PSScriptRoot
@@ -86,6 +94,29 @@ if ($Corpus) {
         Push-Location $repo
         try { & go run ./scripts/translationmap -out $tm } finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "scripts/translationmap failed" }
+    }
+    $kb = $KnownBad
+    if (-not $kb) {
+        if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh not found: pass -KnownBad <folder>, or install the GitHub CLI to download the known-bad release" }
+        $kb = Join-Path ([System.IO.Path]::GetTempPath()) ("archo-known-bad-" + [guid]::NewGuid().ToString("N"))
+        New-Item -ItemType Directory -Force $kb | Out-Null
+        Write-Host "downloading the signed known-bad list from the GitHub release known-bad"
+        & gh release download known-bad --repo ToumanLin/RimArcho --pattern known-bad.json --pattern known-bad.json.sig --dir $kb
+        if ($LASTEXITCODE -ne 0) { Remove-Item -Recurse -Force $kb, $Out; throw "gh release download known-bad failed; pass -KnownBad <folder>" }
+    }
+    try {
+        # The embedded public key checks the list before it ships, as RimArcho will. A list
+        # that fails leaves no Monitor folder behind that `archo monitor publish` could take.
+        & node (Join-Path $repo "scripts\knownbad.mjs") verify (Join-Path $kb "known-bad.json") (Join-Path $kb "known-bad.json.sig")
+        if ($LASTEXITCODE -ne 0) {
+            Remove-Item -Recurse -Force $Out
+            throw "the known-bad list is not valid (scripts/knownbad.mjs verify); the Monitor is not built"
+        }
+        foreach ($f in "known-bad.json", "known-bad.json.sig") {
+            Copy-Item -LiteralPath (Join-Path $kb $f) (Join-Path $cd $f)
+        }
+    } finally {
+        if (-not $KnownBad) { Remove-Item -Recurse -Force $kb }
     }
 }
 foreach ($png in "ModIcon.png", "Preview.png") {

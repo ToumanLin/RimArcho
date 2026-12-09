@@ -21,11 +21,12 @@ import (
 
 // The known-bad list (05 §5.7 "Known-bad list"): Mods others have confirmed malicious, by
 // Workshop ID and by file SHA-256. Two files are matched: the signed list RimArcho downloads
-// (knownbadfetch.go), checked against the embedded key every time it is read, and the
+// (knownbadfetch.go) or takes from Archo Monitor (knownbadmonitor.go), checked against the embedded key every time it is read, and the
 // player's own known-bad.json. The signed list's entry wins where both name the same Mod.
 
 // KnownBadFile is the player's own list in the data directory; KnownBadSignedFile and
-// KnownBadSignedSig are the downloaded list and its signature, written only by FetchKnownBad.
+// KnownBadSignedSig are the signed list and its signature, written only by FetchKnownBad and
+// takeMonitorKnownBad.
 const (
 	KnownBadFile       = "known-bad.json"
 	KnownBadSignedFile = "known-bad.signed.json"
@@ -57,6 +58,9 @@ type KnownBadInUse struct {
 	Published time.Time
 	Signed    int
 	Local     int
+	// From names where the signed list came from: "GitHub", "Lanzou", "Workshop Archo
+	// Monitor", … ("" when unknown, as for a list stored before RimArcho recorded it).
+	From string
 }
 
 // KnownBadLists reports the lists in use.
@@ -65,6 +69,9 @@ func (a *App) KnownBadLists() KnownBadInUse {
 	u := KnownBadInUse{Local: l.local}
 	if l.signed != nil {
 		u.Published, u.Signed = l.signed.Published, len(l.signed.Entries)
+		if a.Store != nil {
+			u.From = a.Store.Meta(knownBadFromMeta)
+		}
 	}
 	return u
 }
