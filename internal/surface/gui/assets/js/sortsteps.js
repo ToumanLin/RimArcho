@@ -250,7 +250,7 @@ async function removeEntry(flow, node, it) {
   if (flow.busy) return;
   flow.busy = true; flow.error = "";
   draw(flow, node);
-  const act = { kind: "disable", refs: [it.remove], label: T("remove it from the list"), done: Tf("disabled %s", it.name) };
+  const act = { kind: "disable", refs: [it.remove], label: T("remove it from the list"), done: Tf("removed %s", it.name) };
   const r = await ui.edited(() => api.DoAction(act, 0), true);
   flow.busy = false;
   if (!r) flow.error = T("this step did not apply; the list is unchanged");

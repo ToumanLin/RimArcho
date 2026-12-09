@@ -64,6 +64,10 @@ func TestUseInstalledAPIAndNeedsAction(t *testing.T) {
 					if a.Kind == view.ActDisable && strings.Join(a.Refs, ",") != "pkg:tester.absent" {
 						t.Fatal(a)
 					}
+					// removing an entry that is not installed says so, not "disabled"
+					if a.Kind == view.ActDisable && !strings.HasPrefix(a.Done, map[string]string{"en": "removed ", "zh": "移除了 "}[lang]) {
+						t.Fatalf("done %q", a.Done)
+					}
 				}
 			}
 		}

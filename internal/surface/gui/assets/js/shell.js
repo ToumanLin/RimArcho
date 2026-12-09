@@ -133,6 +133,23 @@ function planMenuButton(b, id) {
   });
 }
 
+// The sub-page last shown under each sidebar entry, kept across starts: the entry opens it
+// again (16 §2.1). Lists keep opening the current list.
+const LAST_KID = "ui.gui.nav.last.";
+
+export function rememberKid(cur) {
+  const it = kidOwner(cur);
+  if (!it || it.id === "plan") return;
+  try { localStorage.setItem(LAST_KID + it.id, cur); } catch { /* storage can be off */ }
+}
+
+// lastKid: the page an entry with sub-pages opens, the one last shown when it is still there.
+export function lastKid(id, kids) {
+  let last = null;
+  try { last = localStorage.getItem(LAST_KID + id); } catch { /* storage can be off */ }
+  return last && kids.some((k) => k.id === last) ? last : id;
+}
+
 // kidOwner: the entry whose sub-pages include the page shown (or that is the page shown).
 function kidOwner(id) {
   for (const g of (S.shell && S.shell.nav) || []) {
@@ -245,6 +262,7 @@ function renderSide() {
   const sh = S.shell;
   if (!sh) return;
   const cur = current();
+  rememberKid(cur);
   const sig = JSON.stringify([sh.nav, cur, S.board && S.board.needs, liveCount(), layout]);
   if (nav.dataset.sig !== sig) {
     nav.dataset.sig = sig;
@@ -289,8 +307,9 @@ function renderSide() {
         let n = null;
         if (badge) b.append(n = el("span", "badge-n num", String(badge)));
         bump("nav:" + it.id, n, badge || 0);
-        // list opens its first sub-entry, the current list (16 §2.1)
-        b.onclick = () => ui.go(it.id === "plan" ? (kids.find((k) => k.current) || kids.find((k) => k.id !== "plans") || { id: "plans" }).id : it.id);
+        // list opens its first sub-entry, the current list; another entry opens the sub-page
+        // last shown under it (16 §2.1)
+        b.onclick = () => ui.go(it.id === "plan" ? (kids.find((k) => k.current) || kids.find((k) => k.id !== "plans") || { id: "plans" }).id : lastKid(it.id, kids));
         nav.append(b);
         if (kids.length) nav.append(kidList(it, kids, cur, hls.get(it.id)));
       }

@@ -175,7 +175,7 @@ test("Mod names link to their details or Workshop page; a missing entry can be r
     return r;
   };
   p.api.OpenURL = async (u) => { p.calls.push(["OpenURL", u]); };
-  p.api.DoAction = async (act, i) => { p.calls.push(["DoAction", act.kind, act.refs, i]); removed = true; return "removed"; };
+  p.api.DoAction = async (act, i) => { p.calls.push(["DoAction", act.kind, act.refs, i]); p.done = act.done; removed = true; return "removed"; };
   const shown = [];
   const h = await setup(p, shown);
   await h.mod.offerAfterSort({ text: "sorted", undo: true });
@@ -191,6 +191,7 @@ test("Mod names link to their details or Workshop page; a missing entry can be r
   rm.click();
   await settle();
   assert.equal(JSON.stringify(p.calls.find((c) => c[0] === "DoAction")), JSON.stringify(["DoAction", "disable", ["pkg:local.only"], 0]));
+  assert.match(p.done, /^removed /, "the status line says the entry was removed, not disabled");
   assert.equal(h.popup.querySelector(".ss-unfix"), null, "the steps are read again after the removal");
   // the Workshop step: its Mod opens its Workshop page, and it can be removed instead
   button(h, ".ss-skip").click();

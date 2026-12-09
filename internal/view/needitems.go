@@ -434,7 +434,7 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 		}
 	}
 	me := missingEntry{pkg: pkg, name: pkg, ref: c.x, n: Need{rank: 4, Group: GroupList, code: p.Code, Text: Tf("the list has %s, but it is not installed", pkg),
-		Actions: []Action{look, disable(st, "pkg:"+pkg, T("remove it from the list"))}, Counted: true, Status: c.s,
+		Actions: []Action{look, removeEntry(st, "pkg:"+pkg)}, Counted: true, Status: c.s,
 		Title: Tf("not installed: %s", pkg), Why: T("the list has it, but no mod folder does"), Evidence: c.ev}}
 	me.n.linkProblems = []*app.Problem{p}
 	if w, ok := b.missingInfo[strings.TrimSuffix(strings.ToLower(pkg), "_steam")]; ok {
@@ -454,7 +454,7 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 			me.n.Text = Tf("%s is still downloading in Steam", me.name)
 			me.n.Title = Tf("still downloading: %s", me.name)
 			me.n.Why = T("Steam has it subscribed, but its folder is not complete yet; RimArcho reads it as soon as Steam is done")
-			me.n.Actions = []Action{look, disable(st, "pkg:"+pkg, T("remove it from the list"))}
+			me.n.Actions = []Action{look, removeEntry(st, "pkg:"+pkg)}
 			b.downloading = append(b.downloading, me)
 			return
 		}
@@ -466,7 +466,7 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 		me.n.Text = Tf("the list has the %s DLC, but it is not installed", me.name)
 		me.n.Title = Tf("missing DLC: %s", me.name)
 		me.n.Why = T("DLCs come from Steam, not the Workshop")
-		me.n.Actions = []Action{disable(st, "pkg:"+pkg, T("remove it from the list"))}
+		me.n.Actions = []Action{removeEntry(st, "pkg:"+pkg)}
 	}
 	b.missing = append(b.missing, me)
 }

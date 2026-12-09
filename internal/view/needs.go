@@ -809,6 +809,15 @@ func disable(st *app.LoadoutState, tok, label string) Action {
 	return Action{Kind: ActDisable, Key: "space", Label: label, Refs: []string{TokRef(st, tok)}, Done: Tf("disabled %s", TokName(st, tok))}
 }
 
+// removeEntry: take a list entry that is not installed out of the list. For the game it is
+// the same edit as disable (the entry leaves ModsConfig.xml), but nothing stays to switch
+// back on, so the status line says it was removed, not disabled.
+func removeEntry(st *app.LoadoutState, tok string) Action {
+	a := disable(st, tok, T("remove it from the list"))
+	a.Done = Tf("removed %s", TokName(st, tok))
+	return a
+}
+
 // disableOne: choose which of two to disable (incompatible mods). Each option says which
 // enabled mods would be left without a required mod (app.DependentsOf), and the one fewer
 // mods need comes first: disabling a library to settle a conflict breaks everything built
