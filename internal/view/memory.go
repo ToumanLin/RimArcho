@@ -118,6 +118,7 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 }
 
 func RefreshMemory(a *app.App, st *app.LoadoutState, old *Needs) *Needs {
+	defer sayingWordings()()
 	if st == nil {
 		return old
 	}

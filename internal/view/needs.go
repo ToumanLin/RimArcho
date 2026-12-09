@@ -17,6 +17,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/identity"
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -103,16 +104,19 @@ type Action struct {
 	Refs    []string `json:"refs,omitempty"`
 	Options []Option `json:"options,omitempty"`
 	Title   string   `json:"title,omitempty"`
-	URL     string   `json:"url,omitempty"`
-	Argv    []string `json:"argv,omitempty"`
-	Lines   []string `json:"lines,omitempty"`
-	Rule    string   `json:"rule,omitempty"`
-	Version int      `json:"version,omitempty"`
-	QID     int64    `json:"question,omitempty"`
-	Answer  string   `json:"answer,omitempty"`
-	Problem string   `json:"problem,omitempty"` // p:<ref> for ignore
-	LogPath string   `json:"logPath,omitempty"`
-	Cluster string   `json:"cluster,omitempty"`
+	// Wording: what Title was made from (a dismiss's), so the hidden item is said in the
+	// language of the day (16 §2.14); nil when Title was not one text of its own.
+	Wording *l10ndata.Wording `json:"wording,omitempty"`
+	URL     string            `json:"url,omitempty"`
+	Argv    []string          `json:"argv,omitempty"`
+	Lines   []string          `json:"lines,omitempty"`
+	Rule    string            `json:"rule,omitempty"`
+	Version int               `json:"version,omitempty"`
+	QID     int64             `json:"question,omitempty"`
+	Answer  string            `json:"answer,omitempty"`
+	Problem string            `json:"problem,omitempty"` // p:<ref> for ignore
+	LogPath string            `json:"logPath,omitempty"`
+	Cluster string            `json:"cluster,omitempty"`
 	// Line: the cluster's normalised first line, for game-log actions whose cluster ids are
 	// not the log page's (the running game's items).
 	Line string `json:"line,omitempty"`
@@ -403,6 +407,7 @@ type Reason struct {
 // BuildNeeds turns the problem set and the environment's open questions into items, and
 // counts them (16 §7, §4.2, §7).
 func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
+	defer sayingWordings()() // what each item says, for its I (16 §2.14)
 	n := &Needs{Status: map[string]int{}, Reasons: map[string][]Reason{}, Corpus: corpusChip(a)}
 	n.Never = ps.Analysis == nil || ps.Analysis.Run == nil
 	n.Stale = !n.Never && !ps.Analysis.Fresh
@@ -963,7 +968,11 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 			return "", err
 		}
 	case ActDismiss, ActUndismiss:
-		_, err = a.SetNeedsDismissed(act.Refs, act.Title, Lang(), act.Kind == ActDismiss)
+		var w []l10ndata.Wording
+		if act.Wording != nil {
+			w = append(w, *act.Wording)
+		}
+		_, err = a.SetNeedsDismissed(act.Refs, act.Title, Lang(), act.Kind == ActDismiss, w...)
 	case ActVersionMute, ActVersionUnmute:
 		err = a.SetVersionMute(act.Refs, act.GameVersion, act.Kind == ActVersionMute)
 	case ActUnlinkPacks:

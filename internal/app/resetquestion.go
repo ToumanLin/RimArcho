@@ -396,25 +396,20 @@ func (a *App) settleReset(plan int64, root string) error {
 }
 
 // creditResetOpen says why a credit handoff must wait: the file it would rewrite holds a
-// list its plan is asked about, or one not read yet that is. Its write would record that
-// list as RimArcho's own, and the question would never be asked. st and rec are the
-// folder's, read without the sync other writes start with.
+// list its plan is asked about, or one not read yet that is. st and rec are the folder's,
+// read without the sync other writes start with, so a change made in the game or another
+// tool since RimArcho last saw the file is recorded here first, as any read records it
+// (07 §4.3): the handoff's write would otherwise record that list as RimArcho's own, and
+// the change — or the reset question — would never reach its list.
 func (a *App) creditResetOpen(st *LoadoutState, rec *store.ModsConfigState) (*ResetError, error) {
-	h := loadout.Hash(st.File.Raw)
-	if !bytes.Equal(h, rec.Seen) && !bytes.Equal(h, rec.Written) {
-		fc, err := a.readFileChange(st, rec)
-		if err != nil {
+	if h := loadout.Hash(st.File.Raw); !bytes.Equal(h, rec.Seen) {
+		if bytes.Equal(h, rec.Written) {
+			rec.Seen = h
+		} else if err := a.attributeExternal(st, rec, h, a.Now().UTC()); err != nil {
 			return nil, err
 		}
-		if r, err := a.resetChange(fc); err != nil {
+		if err := a.Store.SetModsConfigStateAt(st.Ix.Env.UserDataRoot, rec); err != nil {
 			return nil, err
-		} else if r.held {
-			if err := a.attributeExternal(st, rec, h, a.Now().UTC()); err != nil {
-				return nil, err
-			}
-			if err := a.Store.SetModsConfigStateAt(st.Ix.Env.UserDataRoot, rec); err != nil {
-				return nil, err
-			}
 		}
 	}
 	qs, err := a.ResetQuestions(st)
