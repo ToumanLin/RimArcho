@@ -17,7 +17,7 @@ import (
 func init() {
 	register(&Command{Name: "folder check", Summary: "check all managed directories, including games, the lock library and packs", MaxArgs: 0, Run: folderCheck})
 	register(&Command{Name: "folder set", Args: "<directory-id> <dir>", Summary: "locate a directory you moved; keep its mods and lists", MinArgs: 2, MaxArgs: 2, Run: folderSet})
-	register(&Command{Name: "folder move", Args: "<directory-id> <dir>", Summary: "move a managed directory to a new location", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "dry-run", Help: "preview the move and affected links"}}, Run: folderMove})
+	register(&Command{Name: "folder move", Args: "<directory-id>|local <dir>", Summary: "move a managed directory (local: all of RimArcho's local folder) to a new location", MinArgs: 2, MaxArgs: 2, Flags: []Flag{{Name: "dry-run", Help: "preview the move and affected links"}}, Run: folderMove})
 	register(&Command{Name: "folder list", Summary: "list the mod folders every Game Config shares (Workshop, SteamCMD, others)", MaxArgs: 0, Run: folderList})
 	register(&Command{Name: "folder add", Args: "workshop|steamcmd|extra <dir>", Summary: "add a shared mod folder (a second Workshop folder replaces the first)",
 		MinArgs: 2, MaxArgs: 2, Run: folderAdd})
@@ -82,6 +82,7 @@ func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	if a.Bool("dry-run") {
 		d, root := render.New("directory move preview: " + target)
+		localMoveLines(c, root, a.Pos[0])
 		for _, line := range preview.Lines() {
 			root.KV("affected link", line)
 		}
@@ -92,12 +93,31 @@ func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
 		return nil, err
 	}
 	d, root := render.New("directory moved: " + target)
+	localMoveLines(c, root, a.Pos[0])
 	if copied {
 		root.KV("how", "copied and checked (another drive; the old directory is in the recycle bin)")
 	} else {
 		root.KV("how", "renamed (same drive)")
 	}
 	return d, nil
+}
+
+// localMoveLines lists, for a move of RimArcho's local folder (folder move local), the
+// folders that move with it and those the player moved elsewhere, which stay.
+func localMoveLines(c *Ctx, root *render.Node, id string) {
+	if id != app.LocalRootID {
+		return
+	}
+	moves, stay, err := c.App.LocalMoveFolders()
+	if err != nil {
+		return
+	}
+	for _, d := range moves {
+		root.KV("moves with it", d.ID+"  "+d.Path)
+	}
+	for _, d := range stay {
+		root.KV("stays", d.ID+"  "+d.Path)
+	}
 }
 
 func folderList(c *Ctx, a *Args) (*render.Doc, error) {

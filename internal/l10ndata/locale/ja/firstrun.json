@@ -33,7 +33,7 @@
   "disabled RimCrow rules are skipped": "無効なRimCrowルールはスキップします",
   "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": "%d件のフォルダにAbout.xml.disabledがあります。RimCrowで有効化してから再スキャンしてください（RimCrowで無効化中：%d件）",
   "choose an absolute folder path": "絶対パスでフォルダを指定してください",
-  "managed folders are already in use; move them individually in Settings": "管理用フォルダは使用中です。設定から個別に移動してください",
+  "managed folders are already in use; move them in Settings › Folders": "管理用フォルダは使用中です。設定 › フォルダから移動してください",
   "choose an empty folder for RimArcho's managed files": "RimArchoの管理用ファイルを置く空のフォルダを選択してください",
   "the managed folder overlaps RimArcho's data directory": "管理用フォルダがRimArchoのデータフォルダと重複しています",
   "choose a folder outside the Steam Workshop": "Steamワークショップ以外のフォルダを選択してください",

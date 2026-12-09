@@ -2354,6 +2354,22 @@ function directoryPrompt(d, moving, after, back = null) {
           if (after) await after();
         } catch (e) { say("fail", errText(e)); }
       };
+      // Another game, not this game folder moved: the Game Config's change of game folder,
+      // confirmed with what it does, as on the Game Config page (03 §6.2, #62).
+      if (String(d.id).startsWith("game:")) {
+        let other;
+        try { other = await api.GameFolderLocate(d.id, selected); } catch (e) { return say("fail", errText(e)); }
+        if (other?.env) {
+          return pop.confirm(T("game folder"), [...(other.lines || []), d.path + " → " + selected], T("apply"), async () => {
+            try {
+              const lines = await api.ApplySetting(["env", "set", other.env, "--game", "{}", "--yes"], selected);
+              if (S.popup === popup) pop.close();
+              say("ok", lines?.[0] || T("done"));
+              if (after) await after();
+            } catch (e) { say("fail", errText(e)); }
+          }, "apply", back);
+        }
+      }
       // A game folder several Game Configs share moves for all of them: say which (03 §6).
       if ((d.configs?.length || 0) > 1) {
         return pop.confirm(d.label, [T("every Game Config on this game folder moves with it:"), d.configs.join(", "), d.path + " → " + selected], T("locate"), set, "apply", back);
@@ -2573,7 +2589,12 @@ function renderGroupRows(card, g, again, ids) {
     if (it.details) els.push(settingDetails(it.details));
     if (rows) rows.push(els); else card.append(...els);
   }
-  if (rows) folderFolds(card, g, rows);
+  // RimArcho's local folder moves as a whole from its heading (archo folder move local)
+  if (rows) folderFolds(card, g, rows, (f) => {
+    const b = button(T("move to…"), "", () => directoryPrompt({ id: f.move, label: T("RimArcho's folder"), path: f.root }, true, async () => { await ui.reload(); again(); }), "", "apply-setting");
+    b.setAttribute("aria-label", T("move to…") + " " + T("RimArcho's folder"));
+    return b;
+  });
   return restyle;
 }
 

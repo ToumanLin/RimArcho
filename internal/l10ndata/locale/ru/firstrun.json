@@ -33,7 +33,7 @@
   "disabled RimCrow rules are skipped": "отключённые правила RimCrow пропускаются",
   "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": "папок с About.xml.disabled: %d; включите их в RimCrow и просканируйте снова (отключено в RimCrow: %d)",
   "choose an absolute folder path": "выберите абсолютный путь к папке",
-  "managed folders are already in use; move them individually in Settings": "управляемые папки уже используются; перемещайте их по отдельности в настройках",
+  "managed folders are already in use; move them in Settings › Folders": "управляемые папки уже используются; переместите их в Настройки › Папки",
   "choose an empty folder for RimArcho's managed files": "выберите пустую папку для управляемых файлов RimArcho",
   "the managed folder overlaps RimArcho's data directory": "управляемая папка пересекается с папкой данных RimArcho",
   "choose a folder outside the Steam Workshop": "выберите папку вне Мастерской Steam",

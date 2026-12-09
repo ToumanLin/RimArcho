@@ -33,7 +33,7 @@
   "disabled RimCrow rules are skipped": "已跳过 RimCrow 中停用的规则",
   "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": "%d 个目录中存在 About.xml.disabled；请在 RimCrow 中启用后重新扫描（RimCrow 中停用了 %d 个）",
   "choose an absolute folder path": "请选择绝对目录路径",
-  "managed folders are already in use; move them individually in Settings": "托管目录已在使用中；请在设置中分别迁移",
+  "managed folders are already in use; move them in Settings › Folders": "托管目录已在使用中；请在 设置 › 文件夹 中迁移",
   "choose an empty folder for RimArcho's managed files": "请为 RimArcho 的托管文件选择空目录",
   "the managed folder overlaps RimArcho's data directory": "托管目录与 RimArcho 的数据目录重叠",
   "choose a folder outside the Steam Workshop": "请选择 Steam 工坊以外的目录",

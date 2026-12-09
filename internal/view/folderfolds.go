@@ -27,6 +27,9 @@ type FolderFold struct {
 	Attention bool   `json:"attention,omitempty"`
 	Open      bool   `json:"open"` // the player's choice, else Attention
 	Hover     string `json:"hover,omitempty"`
+	// Move: the directory id "move to…" on the heading moves with everything in it
+	// (app.LocalRootID on RimArcho's local folder); "" for a fold without one.
+	Move string `json:"move,omitempty"`
 }
 
 // FoldsKey keeps the player's folds: a JSON object of fold key → open (16 §2.14).
@@ -132,6 +135,9 @@ func folderFolds(a *app.App, items []SettingItem, dirs []app.ManagedDirectory) [
 			f.Count = Tf("%d folders", len(f.Rows))
 			if len(f.Rows) == 1 {
 				f.Count = T("1 folder")
+			}
+			if k == foldLocal {
+				f.Move = app.LocalRootID
 			}
 			f.Open = f.Attention
 			if v, ok := saved[k]; ok {

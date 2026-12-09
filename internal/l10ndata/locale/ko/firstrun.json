@@ -33,7 +33,7 @@
   "disabled RimCrow rules are skipped": "비활성화된 RimCrow 규칙은 건너뛰어요",
   "%d folders have About.xml.disabled; enable them in RimCrow, then scan again (%d disabled in RimCrow)": "폴더 %d개에 About.xml.disabled가 있어요. RimCrow에서 활성화한 뒤 다시 스캔하세요(RimCrow에서 비활성: %d개)",
   "choose an absolute folder path": "절대 폴더 경로를 고르세요",
-  "managed folders are already in use; move them individually in Settings": "관리 폴더가 이미 사용 중이에요. 설정에서 하나씩 옮기세요",
+  "managed folders are already in use; move them in Settings › Folders": "관리 폴더가 이미 사용 중이에요. 설정 › 폴더에서 옮기세요",
   "choose an empty folder for RimArcho's managed files": "RimArcho의 관리 파일을 둘 빈 폴더를 고르세요",
   "the managed folder overlaps RimArcho's data directory": "관리 폴더가 RimArcho의 데이터 폴더와 겹쳐요",
   "choose a folder outside the Steam Workshop": "스팀 창작마당 밖의 폴더를 고르세요",

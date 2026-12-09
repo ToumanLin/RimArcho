@@ -5,6 +5,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/vdf"
@@ -33,7 +34,7 @@ type Detected struct {
 	Tried        []string // locations that were checked, in order
 }
 
-// Detect runs the 03 §3.2 search order; each step stops at the first hit.
+// Detect runs the 03 §3.2 search order and suggests the best-ranked game folder (gameRank).
 func Detect(o DetectOptions) Detected {
 	if o.GOOS == "" {
 		o.GOOS = runtime.GOOS
@@ -48,25 +49,26 @@ func Detect(o DetectOptions) Detected {
 		o.ManualRoots = defaultManualRoots(o.GOOS, o.Home)
 	}
 	var d Detected
+	best := -1
+	// Every Steam library, then the usual folders; the best-ranked folder wins (gameRank),
+	// the first one on a tie, so a Steam install wins over a copy of the same standing.
 	for _, lib := range SteamLibraries(o.SteamRoots) {
 		g := filepath.Join(lib, "steamapps", "common", "RimWorld")
 		d.Tried = append(d.Tried, g)
-		if LooksLikeGameRoot(g) {
-			d.GameRoot, d.Launch, d.SteamLibrary = g, "steam", lib
+		if r := gameRank(g, lib); r > best {
+			best = r
+			d.GameRoot, d.Launch, d.SteamLibrary, d.WorkshopRoot = g, "steam", lib, ""
 			ws := filepath.Join(lib, "steamapps", "workshop", "content", WorkshopAppID)
 			if isDir(ws) {
 				d.WorkshopRoot = ws
 			}
-			break
 		}
 	}
-	if d.GameRoot == "" {
-		for _, g := range o.ManualRoots {
-			d.Tried = append(d.Tried, g)
-			if LooksLikeGameRoot(g) {
-				d.GameRoot, d.Launch = g, "direct"
-				break
-			}
+	for _, g := range o.ManualRoots {
+		d.Tried = append(d.Tried, g)
+		if r := gameRank(g, ""); r > best {
+			best = r
+			d.GameRoot, d.Launch, d.SteamLibrary, d.WorkshopRoot = g, "direct", "", ""
 		}
 	}
 	if d.GameRoot != "" {
@@ -131,7 +133,49 @@ func DetectAll(o DetectOptions) []Detected {
 			add(Detected{GameRoot: g, Launch: "direct"})
 		}
 	}
+	// The best-ranked first (gameRank), each rank in search order: the first-run guide makes
+	// the first one the current Game Config (16 §2.15).
+	sort.SliceStable(out, func(i, j int) bool {
+		return gameRank(out[i].GameRoot, out[i].SteamLibrary) > gameRank(out[j].GameRoot, out[j].SteamLibrary)
+	})
 	return out
+}
+
+// gameRank orders the folders detection finds (03 §3.2, #62): -1 for a folder that does not
+// look like a game; otherwise 4 when it holds the game's program (CanStart), 2 more when it
+// has Version.txt, and 1 more when it is in a Steam library that Steam says holds RimWorld
+// (steamapps/appmanifest_294100.acf). A RimWorld folder with only Data/Core (a stray copy of
+// the game's data, what an uninstall or a broken copy leaves) is found, but a folder that can
+// start the game comes before it.
+func gameRank(dir, library string) int {
+	if !LooksLikeGameRoot(dir) {
+		return -1
+	}
+	r := 0
+	if CanStart(dir) {
+		r += 4
+	}
+	if ReadGameVersion(dir) != "" {
+		r += 2
+	}
+	if library != "" {
+		if _, err := os.Stat(filepath.Join(library, "steamapps", "appmanifest_"+WorkshopAppID+".acf")); err == nil {
+			r++
+		}
+	}
+	return r
+}
+
+// CanStart reports whether dir holds one of the game's programs (RimWorldWin64.exe,
+// RimWorld.exe, RimWorldLinux, RimWorld.app …), so a launch can start it. LooksLikeGameRoot
+// also takes a folder with only Data/Core.
+func CanStart(dir string) bool {
+	for _, e := range executables {
+		if _, err := os.Stat(filepath.Join(dir, e)); err == nil {
+			return true
+		}
+	}
+	return false
 }
 
 // SteamLibraries returns each Steam root plus every library listed in its libraryfolders.vdf,
