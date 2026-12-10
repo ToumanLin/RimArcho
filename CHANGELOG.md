@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **`archo folder move` says when there was nothing to move.** Moving a folder RimArcho had not made yet (the save backups before the first backup, for one) from C: to D: said "how: renamed (same drive)". It now says there was nothing to move and that the folder is made at the new place.
 - **Game log's Archo Monitor tab names the Mod an error is attributed to.** A patch that broke a Core def (VM Slow Patch adding a field to Steel) was listed on the Archo Monitor tab under Core, the Mod of the file, while the Player.log tab and Can it run gave it to VM Slow Patch. An entry that matches a Player.log error now names that error's Mod; its file stays as Archo Monitor wrote it.
 - **Can it run drops another list's done lines.** After a warning was ignored on one list and another list was opened from a terminal (`archo plan use`), Can it run kept the green "ignored until the mod changes" line of the first list's item on the second list's page. Done lines now belong to the list they were done on.
 - **`archo log` says when a log is from a newer Archo Monitor.** Read with `archo log --file`, an `ArchoMonitor.log` written by a newer Monitor printed only "0 clusters"; the game log page already said to update RimArcho. The command now prints "Monitor is newer than RimArcho, update RimArcho" too.
