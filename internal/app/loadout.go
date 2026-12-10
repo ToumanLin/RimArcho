@@ -746,6 +746,27 @@ func whyNotLoadable(st *LoadoutState, m *store.Mod) string {
 	return ""
 }
 
+// inWords names the copies s refers to by @{id} in words, for a message that is not a
+// finding (findings keep the tokens for each surface to render): the reference, the name and
+// where the copy is, so two copies of one name can be told apart.
+func (st *LoadoutState) inWords(s string) string {
+	return finding.Expand(s, func(id string) string { return CopyWords(st.Ix, id) })
+}
+
+// CopyWords is a copy of a Mod in words: "#ref name (Workshop id)", or with its source and
+// folder, "#ref name (monitor, ArchoMonitor-0.14.1)".
+func CopyWords(ix *Index, id string) string {
+	m := ix.ByID[id]
+	if m == nil {
+		return "another copy"
+	}
+	where := m.SourceLabel + ", " + m.Rel
+	if w := m.WorkshopID(); w != "" && m.Kind == source.Workshop {
+		where = "Workshop " + w
+	}
+	return ix.Ref(id) + " " + m.DisplayName() + " (" + where + ")"
+}
+
 // Why the game cannot load a Mod (UnloadableCause, mod.unloadable): each item names its own
 // cause (GitHub #59).
 const (
@@ -833,7 +854,7 @@ refs:
 			return nil, nil, nil, err
 		}
 		if why := whyNotLoadable(st, m); why != "" {
-			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), why)); err != nil {
+			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
 				return nil, nil, nil, err
 			}
 			continue
@@ -1010,7 +1031,7 @@ func swapRefusal(st *LoadoutState, m, other *store.Mod) error {
 		return fmt.Errorf("%s and %s are not in the same lineage (archo lineage merge, or disable + enable)", st.Ix.Ref(m.ID), st.Ix.Ref(other.ID))
 	}
 	if why := swapBlocker(st, other, m); why != "" {
-		return fmt.Errorf("cannot swap in %s: %s", st.Ix.Ref(other.ID), why)
+		return fmt.Errorf("cannot swap in %s: %s", st.Ix.Ref(other.ID), st.inWords(why))
 	}
 	return nil
 }

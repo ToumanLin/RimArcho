@@ -59,6 +59,11 @@ type ModSettingsFile struct {
 	Size     int64     // bytes, when it exists
 	Modified time.Time // when the file was last written, when it exists
 	Seen     time.Time // when Archo Monitor last recorded it (zero: never)
+	// Twin is the same settings under the Mod's other folder name, a Workshop Mod's
+	// Workshop folder or its _Archo_ link for starts without Steam (09 §3), when that file
+	// exists; File and Path are then the newer of the two, which the next start carries
+	// over. Set and reset change both.
+	Twin string
 	// Window is what the settings window drew when the player last opened it (Archo Monitor);
 	// nil when never seen.
 	Window *SeenSettingsWindow
@@ -399,8 +404,14 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 			f.Seen = s.Seen
 		}
 	}
+	twin := settingsTwin(m, folder)
 	for _, fi := range r.files[strings.ToLower(settingsStem(folder))] {
 		add(fi.class)
+	}
+	if twin != "" {
+		for _, fi := range r.files[strings.ToLower(settingsStem(twin))] {
+			add(fi.class)
+		}
 	}
 	// a window the player opened: its class has settings even before Monitor's record of it
 	for i := range r.windows {
@@ -420,6 +431,20 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		f.Path = filepath.Join(r.cfg, f.File)
 		if fi, err := os.Stat(f.Path); err == nil && fi.Mode().IsRegular() {
 			f.Exists, f.Size, f.Modified = true, fi.Size(), fi.ModTime()
+		}
+		if twin != "" {
+			name := SettingsFile(twin, f.Class)
+			p := filepath.Join(r.cfg, name)
+			if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() {
+				if !f.Exists || fi.ModTime().After(f.Modified) {
+					if f.Exists {
+						f.Twin = f.Path
+					}
+					f.File, f.Path, f.Exists, f.Size, f.Modified = name, p, true, fi.Size(), fi.ModTime()
+				} else {
+					f.Twin = p
+				}
+			}
 		}
 		sm.Files = append(sm.Files, *f)
 	}
@@ -498,10 +523,38 @@ func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {
 	for _, f := range allFolders(settingsFolders(st.Ix, st.Aliases)) {
 		stems[strings.ToLower(settingsStem(f))] = true
 	}
+	files := readSettingsFiles(filepath.Join(root, "Config"), stems)
+	newest := map[string]settingsFileInfo{} // class → the newer of the two names' files
+	for class, fi := range files[stem] {
+		newest[class] = fi
+	}
+	if twin := settingsTwin(m, folder); twin != "" {
+		for class, fi := range files[strings.ToLower(settingsStem(twin))] {
+			if cur, ok := newest[class]; !ok || fi.mod.After(cur.mod) {
+				newest[class] = fi
+			}
+		}
+	}
 	var paths []string
-	for _, fi := range readSettingsFiles(filepath.Join(root, "Config"), stems)[stem] {
+	for _, fi := range newest {
 		paths = append(paths, filepath.Join(fi.dir, fi.name))
 	}
 	sort.Strings(paths)
 	return paths
+}
+
+// settingsTwin is the other folder name the game sees m under when folder is one of a
+// Workshop Mod's two: its Workshop folder with Steam, its _Archo_ link without (09 §3).
+// Both names' settings files are the Mod's. "" for any other Mod or folder.
+func settingsTwin(m *store.Mod, folder string) string {
+	if m == nil || m.Kind != source.Workshop || folder == "" {
+		return ""
+	}
+	switch link := DeployName(m); {
+	case strings.EqualFold(folder, m.Rel):
+		return link
+	case strings.EqualFold(folder, link):
+		return m.Rel
+	}
+	return ""
 }

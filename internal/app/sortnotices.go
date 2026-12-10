@@ -236,7 +236,7 @@ func (a *App) ReplacementSuggestions(st *LoadoutState) []ReplacementSuggestion {
 			installed, enabled = true, st.List.Index(c.ID) >= 0
 			// Mods that require the original by packageId keep their dependency met: the
 			// replacement stands in for it (dependencyIndex.standIns, 08 §1.1).
-			blockedReason = swapBlocker(st, c, m)
+			blockedReason = st.inWords(swapBlocker(st, c, m))
 			canReplace = blockedReason == ""
 		}
 		if target.Name == "" {
@@ -279,7 +279,7 @@ func (a *App) replaceRecommended(refs []string, dry bool) (*EditResult, error) {
 				return nil, nil, fmt.Errorf("the recommended replacement for %s is not installed or cannot be loaded", ref)
 			}
 			if why := swapBlocker(st, target, old); why != "" {
-				return nil, nil, fmt.Errorf("cannot replace %s: %s", ref, why)
+				return nil, nil, fmt.Errorf("cannot replace %s: %s", ref, st.inWords(why))
 			}
 			targets[old.ID] = target
 		}

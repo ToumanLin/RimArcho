@@ -136,6 +136,8 @@ type TestRunReport struct {
 	// Evidence: offline and hidden or not, the steps, screenshots and a log digest (20 §2).
 	Evidence    *TestRunEvidence `json:"evidence,omitempty"`
 	clusterKeys []string
+	// patchKeys: each patch-failed cluster's patchMatchKey, by its key (comparePlayerLog)
+	patchKeys map[string]string
 	// playerClusters: the player's log's error clusters by key, attributed (comparePlayerLog)
 	playerClusters map[string]TestRunCluster
 }
@@ -708,6 +710,12 @@ func (a *App) testRunLog(st *LoadoutState, r *TestRunReport) error {
 		}
 		r.ClustersTotal++
 		r.clusterKeys = append(r.clusterKeys, lc.Key)
+		if k := patchMatchKey(class, lc.First.Message); k != "" {
+			if r.patchKeys == nil {
+				r.patchKeys = map[string]string{}
+			}
+			r.patchKeys[lc.Key] = k
+		}
 		if !listed[lc] {
 			continue
 		}

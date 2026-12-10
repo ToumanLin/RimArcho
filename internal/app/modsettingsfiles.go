@@ -100,7 +100,10 @@ func (a *App) ModSettingsFiles() (*ConfigFiles, error) {
 	}
 	for _, en := range st.List {
 		if m := st.Ix.ByID[en.Instance]; m != nil && m.Kind != source.Official && st.Reg.Loadable(m.ID) {
-			addOwner(st.Reg.Folder(m.ID), m, true)
+			folder := st.Reg.Folder(m.ID)
+			addOwner(folder, m, true)
+			// the name the game gives it on a start without Steam, or with it (09 §3)
+			addOwner(settingsTwin(m, folder), m, true)
 		}
 	}
 	// Every folder an installed copy is or was seen under, per package: the package's first
@@ -249,6 +252,11 @@ func (a *App) ResetModSettings(m *store.Mod, dryRun bool) (*SettingsRecycle, err
 		if f.Kind == "" && f.Exists {
 			pick = append(pick, ConfigFile{File: f.File, Path: f.Path, Size: f.Size, Modified: f.Modified, Status: ConfigFileListed,
 				Folder: sm.Folder, Class: f.Class, Mod: sm.Name, Instance: m.ID})
+			// the same settings under the Mod's other folder name (09 §3)
+			if fi, err := os.Stat(f.Twin); f.Twin != "" && err == nil {
+				pick = append(pick, ConfigFile{File: filepath.Base(f.Twin), Path: f.Twin, Size: fi.Size(), Modified: fi.ModTime(), Status: ConfigFileListed,
+					Folder: settingsTwin(m, sm.Folder), Class: f.Class, Mod: sm.Name, Instance: m.ID})
+			}
 		}
 	}
 	if len(pick) == 0 {

@@ -37,7 +37,7 @@ func (a *App) useInstalled(packageIDs []string, dry bool) (*EditResult, error) {
 				return nil, nil, fmt.Errorf("installed copy for %s is no longer available", pkg)
 			}
 			if why := whyNotLoadable(st, m); why != "" {
-				return nil, nil, fmt.Errorf("cannot enable %s: %s", item.Ref, why)
+				return nil, nil, fmt.Errorf("cannot enable %s: %s", item.Ref, st.inWords(why))
 			}
 			for _, e := range l {
 				if other := st.Ix.ByID[e.Instance]; other != nil && dependencyPackage(other.PackageID) == p {
