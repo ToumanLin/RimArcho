@@ -20,7 +20,7 @@ func UnityDataDir(gameRoot string) string {
 // IsProtonGame identifies a Windows game in a Steam library with a Proton prefix.
 // A native executable takes precedence when both builds are present (03 §3.2).
 func IsProtonGame(gameRoot string) bool {
-	if _, err := os.Stat(filepath.Join(gameRoot, "RimWorldLinux")); err == nil {
+	if LinuxProgram(gameRoot) != "" {
 		return false
 	}
 	// 1.6 ships RimWorldWin64.exe, 1.7 RimWorld.exe

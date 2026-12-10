@@ -138,12 +138,37 @@ func WaylithVersion(version string) bool {
 	return mm != "" && !VersionLess(mm, "1.7")
 }
 
-var executables = []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldWin.exe", "RimWorldLinux", "RimWorldMac.app", "RimWorld.app"}
+// executables are the game's programs: Windows 1.6 and 1.7, native Linux 1.6
+// (RimWorldLinux) and 1.7 (RimWorld, an ELF file with no extension), macOS bundles.
+var executables = []string{"RimWorldWin64.exe", "RimWorld.exe", "RimWorldWin.exe", "RimWorldLinux", "RimWorld", "RimWorldMac.app", "RimWorld.app"}
+
+// hasProgram: dir holds the program name; a bundle (.app) is a folder, every other program a
+// file (a folder named RimWorld is not 1.7's Linux program).
+func hasProgram(dir, name string) bool {
+	st, err := os.Stat(filepath.Join(dir, name))
+	return err == nil && (st.IsDir() == strings.HasSuffix(name, ".app"))
+}
+
+// LinuxProgram is the native Linux game's program in gameRoot, "" when there is none: 1.7's
+// RimWorld (Waylith) or 1.6's RimWorldLinux (Unity), the one Version.txt names first, since a
+// 1.6 install updated to 1.7 can keep the old program.
+func LinuxProgram(gameRoot string) string {
+	names := []string{"RimWorldLinux", "RimWorld"}
+	if WaylithVersion(ReadGameVersion(gameRoot)) {
+		names = []string{"RimWorld", "RimWorldLinux"}
+	}
+	for _, n := range names {
+		if hasProgram(gameRoot, n) {
+			return filepath.Join(gameRoot, n)
+		}
+	}
+	return ""
+}
 
 // LooksLikeGameRoot reports whether dir contains a RimWorld executable or Data/Core.
 func LooksLikeGameRoot(dir string) bool {
 	for _, e := range executables {
-		if _, err := os.Stat(filepath.Join(dir, e)); err == nil {
+		if hasProgram(dir, e) {
 			return true
 		}
 	}

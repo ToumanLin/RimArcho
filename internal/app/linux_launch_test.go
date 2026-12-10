@@ -14,8 +14,11 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
+// TestLinuxLaunch: 09 §2, 03 §3.2. On Linux a native game starts directly from its own
+// program: 1.6's RimWorldLinux or 1.7's RimWorld (an ELF file with no extension and no
+// *_Data folder; Steam's native 1.7, VM 2026-12-10), never from a Windows .exe beside it.
 func TestLinuxLaunch(t *testing.T) {
-	for _, mode := range []string{"steam", "direct", "own", "custom", "argument", "missing steam", "native", "flatpak direct", "flatpak native", "flatpak proton"} {
+	for _, mode := range []string{"steam", "direct", "own", "custom", "argument", "missing steam", "native", "native 1.7", "flatpak direct", "flatpak native", "flatpak proton"} {
 		t.Run(mode, func(t *testing.T) {
 			e := loadoutEnv(t)
 			bin := filepath.Join(e.Root, "empty-path")
@@ -25,6 +28,13 @@ func TestLinuxLaunch(t *testing.T) {
 			e.MkdirAll(filepath.Join(e.Steam, "steamapps", "compatdata", env.WorkshopAppID, "pfx"))
 			if mode == "native" || mode == "flatpak direct" || mode == "flatpak native" {
 				e.WriteFile(filepath.Join(e.Game, "RimWorldLinux"), "")
+			}
+			if mode == "native 1.7" {
+				e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.7.5028 rev893")
+				e.WriteFile(filepath.Join(e.Game, "RimWorld"), "")
+				if env.IsProtonGame(e.Game) || env.LinuxProgram(e.Game) != filepath.Join(e.Game, "RimWorld") || !env.CanStart(e.Game) {
+					t.Fatal("Linux 1.7's RimWorld program is not taken for a native game")
+				}
 			}
 			if strings.HasPrefix(mode, "flatpak") {
 				flatRoot := filepath.Join(e.Root, ".var", "app", "com.valvesoftware.Steam", "data", "Steam")
@@ -57,7 +67,7 @@ func TestLinuxLaunch(t *testing.T) {
 			if mode != "missing steam" {
 				e.WriteFile(filepath.Join(e.Steam, "steam.sh"), "never executed")
 			}
-			if mode == "direct" || mode == "native" || mode == "flatpak direct" {
+			if mode == "direct" || mode == "native" || mode == "native 1.7" || mode == "flatpak direct" {
 				e.MustRun("env", "set", "main", "--launch", "direct")
 			}
 			if mode == "custom" {
@@ -80,6 +90,12 @@ func TestLinuxLaunch(t *testing.T) {
 				want := "-applaunch 294100"
 				if mode == "native" || mode == "flatpak direct" {
 					want = "RimWorldLinux"
+				}
+				if mode == "native 1.7" {
+					want = filepath.Join(e.Game, "RimWorld")
+					if strings.Contains(out, "RimWorldLinux") || strings.Contains(out, ".exe") {
+						t.Fatalf("1.7 started another program: %s", out)
+					}
 				}
 				if mode == "flatpak native" || mode == "flatpak proton" {
 					want = "run com.valvesoftware.Steam -applaunch 294100"

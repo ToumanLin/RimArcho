@@ -167,11 +167,11 @@ func gameRank(dir, library string) int {
 }
 
 // CanStart reports whether dir holds one of the game's programs (RimWorldWin64.exe,
-// RimWorld.exe, RimWorldLinux, RimWorld.app …), so a launch can start it. LooksLikeGameRoot
-// also takes a folder with only Data/Core.
+// RimWorld.exe, RimWorldLinux, Linux 1.7's RimWorld, RimWorld.app …), so a launch can start
+// it. LooksLikeGameRoot also takes a folder with only Data/Core.
 func CanStart(dir string) bool {
 	for _, e := range executables {
-		if _, err := os.Stat(filepath.Join(dir, e)); err == nil {
+		if hasProgram(dir, e) {
 			return true
 		}
 	}

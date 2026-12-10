@@ -316,7 +316,11 @@ func (a *App) gamePlan(e *env.Environment, userData string) (*LaunchPlan, error)
 		}
 		names := append(win, "RimWorldLinux")
 		if goos == "linux" {
-			names = append([]string{"RimWorldLinux"}, win...)
+			names = win
+			// native first: 1.7's RimWorld or 1.6's RimWorldLinux (Steam's Linux 1.7, VM 2026-12-10)
+			if exe := env.LinuxProgram(e.GameRoot); exe != "" {
+				names = append([]string{filepath.Base(exe)}, win...)
+			}
 		}
 		if goos == "darwin" {
 			names = nil

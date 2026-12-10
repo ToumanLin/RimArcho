@@ -90,8 +90,7 @@ func executable(o Options) (string, bool) {
 		}
 	}
 	if runtime.GOOS == "linux" {
-		path := filepath.Join(o.GameRoot, "RimWorldLinux")
-		if st, err := os.Stat(path); err == nil && !st.IsDir() {
+		if path := env.LinuxProgram(o.GameRoot); path != "" {
 			return path, waylith
 		}
 	}
