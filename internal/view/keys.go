@@ -83,7 +83,7 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			r("t", "stage / put back"),
 			r("x", "switch version…"),
 			r("u / ctrl+z", "undo"),
-			r("ctrl+y / ctrl+r", "redo"),
+			r(k.pick("ctrl+y / ctrl+shift+z / ctrl+r", "ctrl+y / ctrl+r"), "redo"),
 			r(k.pick("← → / 1–4", "← → / 1–4 / h l"), "go to an area"),
 			r("J K / alt+J K", "move down / up 1 (10); with a filter, past the rows shown"),
 			r("T", "put everything back from staging; elsewhere, stage everything enabled"),

@@ -1513,7 +1513,8 @@ function onKey(e) {
   if (ctrl) {
     // ctrl+w: the Wails window has no accelerator for it (no app menu, WebView2's
     // accelerator keys off), so preventDefault keeps it for RimArcho
-    const m = { k: () => pop.palette(), f: () => startSearch(), z: () => verb("undo"), y: () => verb("redo"), r: () => verb("redo"),
+    // ctrl+shift+z is redo, as in most programs (its key is "Z")
+    const m = { k: () => pop.palette(), f: () => startSearch(), z: () => verb(e.shiftKey ? "redo" : "undo"), y: () => verb("redo"), r: () => verb("redo"),
       o: () => verb("folder"), w: () => verb("workshop-id"), s: () => verb("steam") }[k.toLowerCase()];
     if (m) { handled(); m(); }
     return;
@@ -1707,7 +1708,8 @@ async function start() {
   // the enabled list's head: import / export
   $("#board").addEventListener("click", (e) => {
     const b = e.target.closest(".head [data-cmd]");
-    if (b) { e.stopPropagation(); b.dataset.cmd === "exchange" ? exchange() : run(b.dataset.cmd); }
+    // cmd: the head's undo is the list's undo step, not a run (which knows only sort, save and launch)
+    if (b) { e.stopPropagation(); b.dataset.cmd === "exchange" ? exchange() : cmd(b.dataset.cmd); }
   });
   $(".detail .scroll").addEventListener("scroll", () => { if (S.focus === 3) renderWhere(); }, { passive: true });
   $(".detail").addEventListener("mousedown", () => focusArea(3));

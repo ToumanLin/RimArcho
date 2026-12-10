@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **The list editor's undo button undoes.** The **undo** button in the Enabled column's head answered "✗ no action undo" and changed nothing, on Windows and Linux alike; it now takes back the last change as `u` and `ctrl+z` do. `ctrl+shift+z` now redoes (it undid), beside `ctrl+y` and `ctrl+r`.
+
 - **`archo saves show --content` counts what play review counts.** It counted every name the save holds, so a colony's card in play review said Core's research was 8 of 77 while the terminal said "77 research projects": the save lists every project, also those never begun. The totals and each Mod's line now count what is in the colony, as the card does, and a separate "set up only" line names what the save only sets up (research not begun, bills, what a quest may bring). What removing a Mod costs is unchanged: it still counts both.
 
 - **A version is not said twice.** A Game Config whose name is its version (such as "1.7") showed as "1.7 1.7" beside lists and packs, and the Saves page's game line read "1.7.5028 rev893 1.7 1.7"; the version now follows only a name that does not already say it. A memory estimate whose ends round to the same size reads "1.2 GB", not "1.2 GB–1.2 GB" (Can it run's VRAM bar when the graphics card's size is unknown, and the memory details).

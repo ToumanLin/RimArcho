@@ -200,7 +200,7 @@ func TestLibraryHasOnlyLibraryOps(t *testing.T) {
 	}
 	for _, tui := range []bool{false, true} {
 		for _, row := range KeyHelp(LibraryPage, tui) {
-			if slices.Contains([]string{"space", "m", "t", "x", "u", "u / ctrl+z", "ctrl+y / ctrl+r"}, row.Keys) {
+			if slices.Contains([]string{"space", "m", "t", "x", "u", "u / ctrl+z", "ctrl+y / ctrl+r", "ctrl+y / ctrl+shift+z / ctrl+r"}, row.Keys) {
 				t.Errorf("library help: %v", row)
 			}
 		}
