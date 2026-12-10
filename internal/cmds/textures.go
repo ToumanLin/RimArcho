@@ -139,11 +139,13 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	png, pngBytes, ours, oursBytes, stale := r.Totals()
 	d, root := render.New(fmt.Sprintf("textures of %d mods: %d PNGs (%s); %d DDS made by RimArcho (%s)", len(r.Mods), png, mb(pngBytes), ours, mb(oursBytes)))
-	if c.App.GameEncodesTextures() {
+	game17 := c.App.GameEncodesTextures()
+	if game17 { // nothing to convert: no encoder, estimate or plan (10 §2)
 		root.KV("RimWorld 1.7", game17Note)
+	} else {
+		texToolLine(root, r.Tool)
+		root.KV(app.TextureLabel(o), TextureEstimateLine(r.Est))
 	}
-	texToolLine(root, r.Tool)
-	root.KV(app.TextureLabel(o), TextureEstimateLine(r.Est))
 	if stale > 0 {
 		root.KV("stale", fmt.Sprintf("%d DDS whose PNG changed or is gone: the game may show the old texture", stale))
 	}
@@ -162,7 +164,7 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		if m.Foreign > 0 {
 			line += fmt.Sprintf(", %d DDS of its own", m.Foreign)
 		}
-		if m.Plan != nil && m.Plan.Est.Files > 0 {
+		if m.Plan != nil && m.Plan.Est.Files > 0 && !game17 {
 			line += fmt.Sprintf("; %d to convert (about %s)", m.Plan.Est.Files, mb(m.Plan.Est.DDSBytes))
 		}
 		if m.Err != "" {
@@ -174,7 +176,10 @@ func texStatusCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	if len(n.Children) == 0 {
 		n.Line = "mods: none with textures"
 	}
-	if r.Est.Files > 0 {
+	switch {
+	case game17 && ours > 0:
+		d.AddNext("archo textures clean " + texArgs(a) + " --dry-run")
+	case !game17 && r.Est.Files > 0:
 		d.AddNext("archo textures optimize " + texArgs(a) + " --dry-run")
 	}
 	return d, nil
@@ -230,6 +235,11 @@ func texOptimizeCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			return nil, fmt.Errorf("%w (%s)", err, textures.ToddsHome)
 		}
 		return nil, err
+	}
+	if r.DryRun && c.App.GameEncodesTextures() { // the real run is refused (10 §2)
+		d, root := render.New("textures optimize: RimWorld 1.7 converts nothing")
+		root.KV("RimWorld 1.7", game17Note)
+		return d, nil
 	}
 	if r.DryRun {
 		d, root := render.New(fmt.Sprintf("textures optimize: dry run, nothing written (%s)", app.TextureLabel(o)))

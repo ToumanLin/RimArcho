@@ -320,6 +320,24 @@ func TestTexturesCLI(t *testing.T) {
 	}
 }
 
+// TestRule10Game17CLIPlansNothing: on RimWorld 1.7 the CLI's texture status and optimize dry
+// run say RimArcho converts nothing and plan nothing: no encoder line, no estimate, no "to
+// convert" per mod and no optimize step offered (10 §2).
+func TestRule10Game17CLIPlansNothing(t *testing.T) {
+	t.Parallel()
+	e, _, _ := texSetup(t)
+	e.WriteFile(filepath.Join(e.Game, "Waylith.dll"), "MZ")
+	out := e.MustRun("textures", "status", "pkg:tester.tex")
+	if !strings.Contains(out, "converts nothing for 1.7") || strings.Contains(out, "to convert") || strings.Contains(out, "encoder") ||
+		strings.Contains(out, "DDS; video memory") || strings.Contains(out, "textures optimize") {
+		t.Fatalf("status on 1.7:\n%s", out)
+	}
+	out = e.MustRun("textures", "optimize", "pkg:tester.tex", "--dry-run")
+	if !strings.Contains(out, "converts nothing") || strings.Contains(out, "convert:") || strings.Contains(out, "writes") {
+		t.Fatalf("dry run on 1.7:\n%s", out)
+	}
+}
+
 func realDir(p string) string {
 	if r, err := source.RealPath(p); err == nil {
 		return r
