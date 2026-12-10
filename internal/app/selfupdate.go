@@ -137,11 +137,19 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		}
 	} else {
 		r, err = a.selfClient().Latest(netcfg.WithoutAutoMirror(ctx), selfPrerelease(cur))
+		if err != nil && !errors.Is(err, selfupdate.ErrNoRelease) && ctx.Err() == nil && netcfg.AutoMirrorsOn() {
+			if mr, merr := a.selfMirrorLatest(ctx, selfPrerelease(cur)); merr == nil {
+				r, err = mr, nil
+			}
+		}
 		result := updatechannel.SourceResult{Source: "github", Status: "ok"}
 		if err != nil {
 			result.Status, result.Error = "failed", "GitHub release lookup failed"
 		} else {
-			result.Version, result.HasChecksum = r.Version, r.Sum.URL != ""
+			result.Version, result.HasChecksum, result.Via = r.Version, r.Sum.URL != "", r.Via
+			if r.Via != "" {
+				source = "a GitHub mirror (" + r.Via + ")"
+			}
 		}
 		s.Sources = []updatechannel.SourceResult{result}
 	}

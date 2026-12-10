@@ -89,6 +89,9 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 			switch source.Status {
 			case "ok":
 				value += " " + source.Version
+				if source.Via != "" {
+					value += " through the GitHub mirror " + source.Via
+				}
 			case "unconfigured":
 				value = "not configured"
 			default:

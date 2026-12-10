@@ -117,7 +117,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §2.2: GitHub fallback diagnostics: one best-effort sample per actual alternate route on bodyless GET/HEAD/OPTIONS; allowlisted fields only; no address/ID/URL/credentials/timestamp
 - §2.2: Relay aggregates route-stage-result and latency per day, 30-day retention, separate DB, source address not stored
 - §2.2: Transport research: default-off versioned consent; draws 1/10 and 1/2 per UTC day, 7-day cooldown; four /health trials (TLS1.3, QUIC, each with ECH); report has no address/identity/raw error
-- §2.2: Self-update and Agent bundle metadata and checksum come only by a route without an automatic mirror (WithoutAutoMirror); ZIP may come via mirror and must match checksum and size
+- §2.2: Self-update and Agent bundle metadata and checksum come only by a route without an automatic mirror (WithoutAutoMirror); ZIP may come via mirror and must match checksum and size. Exception, guarded by `TestRule17SelfUpdateCheckThroughMirror`: after GitHub failed, a GitHub-only self check may take a version number (nothing else) from a mirror and names it; the install reads metadata and checksum again without one
 - §3: source/ and packs/ under data dir only in pre-1.1 homes, kept via schema 42 as source.dir / pack.dir; new homes use <local>/source and <local>/packs
 - §3: A home without local.dir/Game Config/Mod folder leaves a default root holding another home's content
 - §3: Configured root must be outside data dir, game/source roots and Workshop; a used root is not abandoned silently

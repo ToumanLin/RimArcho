@@ -107,6 +107,9 @@ func SelfUpdateManual(version string) []SettingAction {
 // SelfUpdateSources is the last check's answer from each source, in one short line:
 // "GitHub 1.0.11  Lanzou 1.0.11  Workshop failed". Sources not set up are left out.
 func SelfUpdateSources(info app.SelfUpdate) string {
+	if len(info.Sources) == 1 && info.Sources[0].Status == "ok" && info.Sources[0].Via != "" {
+		return Tf("through the GitHub mirror %s", info.Sources[0].Via) // GitHub could not be reached (17 §2.2)
+	}
 	if len(info.Sources) < 2 {
 		return "" // GitHub alone: the row already says what it found
 	}
