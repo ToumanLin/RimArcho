@@ -67,6 +67,7 @@ func IsSettingTask(kind string) bool {
 // TaskLane returns the lane a Mod library op runs in ("" when it is not a background task:
 // plan edits run at once).
 func TaskLane(kind string) string {
+	kind, _ = splitKind(kind)
 	switch kind {
 	case LibUnsub, LibResub:
 		return app.LaneSteam
@@ -158,6 +159,7 @@ type TaskItemRow struct {
 
 // TaskTitle names a kind.
 func TaskTitle(kind string) string {
+	kind, _ = splitKind(kind)
 	switch kind {
 	case "command":
 		return T("archo command")

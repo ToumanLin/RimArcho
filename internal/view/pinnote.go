@@ -68,6 +68,8 @@ func PinNote(a *app.App, rs []*app.PinResult) string {
 // pinOutcome is what happens to the list for one copy.
 func pinOutcome(r *app.PinResult) string {
 	switch {
+	case r.Game != "":
+		return Tf("The lists of %s stay as they are: enable the copy there", r.Game)
 	case pinSwitches(r) && r.IntoMods:
 		return T("The current list will use the copy in the game's Mods folder")
 	case pinSwitches(r):

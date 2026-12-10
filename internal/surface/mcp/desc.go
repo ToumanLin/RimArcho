@@ -61,7 +61,7 @@ const descOps = `What RimArcho did to the player's files, newest first (read-onl
 
 const descHistory = `The current plan's history (read-only): log lists its versions (lists saved to or read from the game), diff compares two versions or a version with the current list, steps shows the undo steps. Go back with edit_loadout action=checkout.`
 
-const descPin = `Lock a version of a mod: copy it into RimArcho's lock library and use the copy in the current plan (one undoable edit), so Workshop updates stop reaching it. Do this before editing a mod's files. into_mods=true: into the game's Mods folder. update=true remakes it from the updated upstream; dry_run=true previews.`
+const descPin = `Lock a version of a mod: copy it into RimArcho's lock library and use the copy in the current plan (undoable), so Workshop updates stop reaching it. Do this before editing a mod's files. into_mods=true: into a game's Mods folder (game names it). update=true remakes it from the updated upstream; dry_run=true previews.`
 
 const descUnpin = `Unlock a locked version: the current plan uses the upstream (usually Workshop) copy again; the locked copy stays. dry_run=true previews.`
 

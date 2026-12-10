@@ -13,6 +13,7 @@ func init() {
 	flags := []Flag{{Name: "name", Value: "<folder>", Help: "default <folder>_local"}, {Name: "git", Help: "make the copy a git repository with a baseline commit"},
 		{Name: "update", Help: "remake the locked version from the upstream's current content, in a new folder"}, {Name: "move-to-library", Help: "move a locked copy made in Mods/ before the lock library existed into the library"},
 		{Name: "into-mods", Help: "copy into the game's Mods folder as a real folder named <Mod name>-<Workshop ID>, to edit by hand, instead of the lock library"},
+		{Name: "game", Value: "<Game Config>", Help: "with --into-mods: the Game Config whose game's Mods folder gets the copy (default: the current one); another game's lists are not changed"},
 		{Name: "reason", Value: "<text>", Help: "why it is locked: kept in the copy's note"},
 		{Name: "dry-run", Help: "show what would be copied"}}
 	register(&Command{Name: "pin", Args: "<ref>", Summary: "lock a mod: copy it into the lock library (origin marker) and use the copy in the current plan", MinArgs: 1, MaxArgs: 1, Run: pinCmd, Flags: flags})
@@ -45,10 +46,12 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	switch {
 	case a.Bool("update") && a.Bool("into-mods"):
 		return nil, fmt.Errorf("--update makes its new copy in the lock library; --into-mods is for a first copy")
+	case a.Str("game") != "" && !a.Bool("into-mods"):
+		return nil, fmt.Errorf("--game names the game whose Mods folder gets the copy; use it with --into-mods")
 	case a.Bool("update"):
 		res, err = c.App.PinUpdateFor(a.Pos[0], a.Str("name"), a.Bool("git"), a.Bool("dry-run"), a.Str("reason"))
 	default:
-		res, err = c.App.PinWith(a.Pos[0], app.PinOpts{Name: a.Str("name"), Git: a.Bool("git"), DryRun: a.Bool("dry-run"), Reason: a.Str("reason"), IntoMods: a.Bool("into-mods")})
+		res, err = c.App.PinWith(a.Pos[0], app.PinOpts{Name: a.Str("name"), Git: a.Bool("git"), DryRun: a.Bool("dry-run"), Reason: a.Str("reason"), IntoMods: a.Bool("into-mods"), Game: a.Str("game")})
 	}
 	if err != nil {
 		return nil, err
@@ -67,6 +70,9 @@ func pinCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			next = "archo pin --update " + a.Pos[0]
 		case res.IntoMods:
 			next += " --into-mods"
+			if g := a.Str("game"); g != "" {
+				next += " --game " + quoteArg(g)
+			}
 		}
 		d.AddNext(next)
 	case res.Swap != nil && len(res.Swap.Changes) > 0:
@@ -91,6 +97,9 @@ func pinDoc(ix *app.Index, res *app.PinResult, wantGit bool) (*render.Doc, *rend
 	if res.IntoMods {
 		head = fmt.Sprintf("%s copied into the game's Mods folder: %s", from, res.Copy.Dir)
 	}
+	if res.Game != "" {
+		head = fmt.Sprintf("%s copied into the Mods folder of Game Config %s: %s", from, res.Game, res.Copy.Dir)
+	}
 	if res.DryRun {
 		head = fmt.Sprintf("dry run, nothing changed: would copy %s to %s", from, res.Copy.Dir)
 	}
@@ -105,7 +114,10 @@ func pinDoc(ix *app.Index, res *app.PinResult, wantGit bool) (*render.Doc, *rend
 		}
 		n.Truncate(10, "archo mod "+ix.Ref(res.Old.ID)+" --diff "+ix.Ref(res.From.ID))
 	}
-	if res.CopyMod != nil {
+	switch {
+	case res.CopyMod != nil && res.Game != "":
+		root.KV("copy", "in Game Config "+res.Game+"  (same lineage, origin marker .rimarcho/origin.json)")
+	case res.CopyMod != nil:
 		root.KV("copy", ix.Ref(res.CopyMod.ID)+"  (same lineage, origin marker .rimarcho/origin.json)")
 	}
 	root.KV("files", fmt.Sprintf("%d (%.1f MB)", res.Copy.Files, float64(res.Copy.Bytes)/(1<<20)))
@@ -132,6 +144,8 @@ func pinDoc(ix *app.Index, res *app.PinResult, wantGit bool) (*render.Doc, *rend
 
 func pinPlanText(ix *app.Index, res *app.PinResult) string {
 	switch {
+	case res.Game != "":
+		return fmt.Sprintf("unchanged: the copy is in another game's Mods folder; enable it in a list of Game Config %s", res.Game)
 	case res.Replaced == nil && res.Old != nil:
 		return fmt.Sprintf("unchanged: neither %s nor %s is enabled", ix.Ref(res.Old.ID), ix.Ref(res.From.ID))
 	case res.Replaced == nil:

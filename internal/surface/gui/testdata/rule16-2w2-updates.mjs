@@ -58,7 +58,11 @@ async function rule162W2Setup(overrides = {}) {
   const deps = {
     "./state.js": { S, $: s => doc.querySelector(s), el, api, T: s => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); }, say() {}, errText: e => e.message },
     "./fields.js": { pathContent(pre, text) { pre.textContent = text; } },
-    "./popups.js": { confirm: (...a) => confirms.push(a) },
+    "./popups.js": {
+      confirm: (...a) => confirms.push(a),
+      // backup with the backup library remembered: its dry run, then the confirmation (07 §5.2)
+      backup: async (title, preview, run) => { const p = await preview("pin"); confirms.push([title, p.lines, () => run("pin", p)]); },
+    },
     "./icons.js": { icon: {} }, "./separator.js": { wireSeparator() {} },
     "./subscribe.js": { addForm() {}, pageUpdate: () => el("div") },
     "./librarylink.js": { libraryLink: (id, name) => el("button", "", name), openLibraryInstance: id => went.push(["library", id]) },

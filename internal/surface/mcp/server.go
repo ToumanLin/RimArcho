@@ -608,6 +608,7 @@ type PinIn struct {
 	Update        bool   `json:"update,omitempty" jsonschema:"remake the locked version from the upstream's current content in a new folder; the old copy stays"`
 	MoveToLibrary bool   `json:"move_to_library,omitempty" jsonschema:"move a copy RimArcho made in Mods/ (before the lock library) into the library"`
 	IntoMods      bool   `json:"into_mods,omitempty" jsonschema:"copy into the game's Mods folder as a real folder named <Mod name>-<Workshop ID> (for a player who edits it by hand) instead of the lock library"`
+	Game          string `json:"game,omitempty" jsonschema:"with into_mods: the Game Config whose game's Mods folder gets the copy (default: the current one, env's); another game's lists are not changed"`
 	Reason        string `json:"reason,omitempty" jsonschema:"why it is locked (e.g. the problem it avoids): kept in the copy's note"`
 	DryRun        bool   `json:"dry_run,omitempty" jsonschema:"show what would be copied and swapped without changing anything"`
 }
@@ -700,7 +701,7 @@ func toolList() []tool {
 		reg("set_player_data", false, false, descPlayer, func(in PlayerIn) []string { return PlayerArgv(in) }).allOnly(),
 		reg("set_mod_settings", false, false, descModSettingsSet, func(in ModSettingsSetIn) []string { return ModSettingsSetArgv(in) }).allOnly(),
 		reg("pin_mod", false, false, descPin, func(in PinIn) []string {
-			return argv("pin", in.Ref).str("name", in.Name).flag("git", in.Git).flag("update", in.Update).flag("move-to-library", in.MoveToLibrary).flag("into-mods", in.IntoMods).str("reason", in.Reason).flag("dry-run", in.DryRun).a
+			return argv("pin", in.Ref).str("name", in.Name).flag("git", in.Git).flag("update", in.Update).flag("move-to-library", in.MoveToLibrary).flag("into-mods", in.IntoMods).str("game", in.Game).str("reason", in.Reason).flag("dry-run", in.DryRun).a
 		}),
 		reg("preview_uninstall", true, false, descUninstall, UninstallArgv).allOnly(),
 		reg("draft_feedback", true, false, descFeedback, FeedbackArgv).allOnly(),

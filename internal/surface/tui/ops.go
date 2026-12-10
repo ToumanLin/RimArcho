@@ -95,7 +95,13 @@ func (m *model) libOp(code string, refs []string, what string) tea.Cmd {
 	if !o.Confirm {
 		return m.libDo(code, refs)
 	}
-	p, err := view.LibPreview(m.app, code, refs)
+	run := code
+	if code == view.OpPin { // the window's remembered destination (07 §5.2), else the backup library
+		if k := view.BackupKind(m.app); k != "" {
+			run = k
+		}
+	}
+	p, err := view.LibPreview(m.app, run, refs)
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
@@ -103,7 +109,7 @@ func (m *model) libOp(code string, refs []string, what string) tea.Cmd {
 	pn := &panel{title: o.Label + "  " + what, lines: append([]string{}, p.Lines...)}
 	if p.Apply {
 		pn.lines = append(pn.lines, "", Tf("enter: %s, esc: cancel", o.Label))
-		pn.onEnter = func(m *model) tea.Cmd { return m.libDo(code, refs) }
+		pn.onEnter = func(m *model) tea.Cmd { return m.libDo(run, refs) }
 	} else {
 		pn.lines = append(pn.lines, "", T("this cannot be done now, esc goes back"))
 	}

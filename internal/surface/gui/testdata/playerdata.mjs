@@ -50,7 +50,7 @@ test("alias editing trims and saves on Enter, cancels on Escape, and clears with
     host.querySelector('.md-bar [data-env-write="alias"]').onclick();
     return host.querySelector(".mod-alias-in");
   };
-  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').textContent, "add alias");
+  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "add alias");
   let input = edit();
   input.value = "temporary";
   await input.onkeydown(key("Escape"));
@@ -62,7 +62,7 @@ test("alias editing trims and saves on Enter, cancels on Escape, and clears with
   assert.deepEqual(writes, []);
   await input.onkeydown(key("Enter"));
   assert.equal(host.querySelector(".mod-original-name").textContent, "original name: The original Mod");
-  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').textContent, "edit alias");
+  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "edit alias");
   input = edit();
   assert.equal(input.value, "Custom name");
   input.value = "";
@@ -90,7 +90,7 @@ test("alias editor retains the draft when a write is refused", async () => {
 test("the editor displays the Lineage note and the library displays the copy note", async () => {
   const editor = await frame([], { modNote: true });
   const { host, writes, f } = editor;
-  assert.equal(host.querySelector('.md-bar [data-env-write="note"]').textContent, "add note");
+  assert.equal(host.querySelector('.md-bar [data-env-write="note"]').getAttribute("aria-label"), "add note");
   host.querySelector('.md-bar [data-env-write="note"]').onclick();
   let area = host.querySelector("textarea");
   area.value = "First line\nSecond line";
@@ -174,10 +174,11 @@ const workshopField = { kind: "workshop", label: "workshop", value: "123", act: 
 const tagsField = { kind: "tags", label: "tags", value: "", list: [], act: "tags", actLabel: "edit" };
 
 test("the details' actions are in one area under the title", async () => {
-  const table = { pin: { code: "pin", label: "backup this version", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", key: "Del", group: 5, danger: true, detail: true } };
+  const table = { pin: { code: "pin", label: "backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
+    resubscribe: { code: "resubscribe", label: "resubscribe", group: 5, detail: true } };
   const { host, f, opened, ran } = await barFrame(table);
   f.fields([pathField, workshopField, tagsField]);
-  f.inst({ id: "id", ref: "#id", ops: ["pin", "delete"] });
+  f.inst({ id: "id", ref: "#id", ops: ["pin", "resubscribe", "delete"] });
   // no button and no vote in a field row
   assert.equal(host.querySelector(".md-fields .fact"), null);
   assert.equal(host.querySelector(".md-fields .vote"), null);
@@ -186,7 +187,14 @@ test("the details' actions are in one area under the title", async () => {
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["ctrl+o", "ctrl+w", "ctrl+s"]);
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
-  assert.deepEqual(row.children.map((g) => g.textContent), ["add noteadd aliastags…", "backup this version", "move to the recycle binDel"]);
+  // each change is a word; its full wording is the hover text and the accessible name, the
+  // key stays (16 §4.1); a label that is already a word has neither
+  assert.deepEqual(row.children.map((g) => g.textContent), ["notealiastags", "backupresubscribe", "deleteDel"]);
+  const button = (id) => row.querySelector(`[data-bar="${id}"]`);
+  assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
+    ["add note  n", "add alias", "g", "backup this version", "", "move to the recycle bin"]);
+  assert.deepEqual(["note", "pin", "resubscribe", "delete"].map((id) => button(id).getAttribute("aria-label")),
+    ["add note", "backup this version", null, "move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();

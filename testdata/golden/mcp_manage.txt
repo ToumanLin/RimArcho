@@ -15,6 +15,7 @@ Game Configs: 1
 > status {"show":"settings"}
 settings
   analysis.auto: edit
+  backup.to: ask
   data.noversionwarning.url: https://github.com/emipa606/NoVersionWarning/archive/refs/heads/main.zip
   data.replacements.url: https://raw.githubusercontent.com/emipa606/UseThisInstead/main/replacements.json.gz
   data.rules.url: https://raw.githubusercontent.com/RimSort/Community-Rules-Database/main/communityRules.json

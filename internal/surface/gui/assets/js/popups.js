@@ -384,6 +384,77 @@ export function confirm(title, lines, goLabel, go, envWrite = "apply", onCancel 
   panel(title, confirmBody(lines), goLabel, go, "", envWrite, onCancel);
 }
 
+// backup: "backup" asks where the copy goes (07 §5.2): the backup library or the Mods folder
+// of one of the player's games, with "remember this choice"; the dry run of the place picked
+// shows under the places. A remembered place (Settings › folders › backup goes to) skips the
+// question: the confirmation names it. preview(kind) is the dry run of a backup kind
+// (api.LibraryPreview's), run(kind, p) backs up there; more: lines the confirmation adds.
+export async function backup(title, preview, run, more = []) {
+  let c = null;
+  try { c = await api.BackupTargets(); } catch { /* the backup library alone, as before */ }
+  const targets = c?.targets?.length ? c.targets : [{ id: "library", label: T("the backup library"), kind: "pin", path: "" }];
+  const kept = targets.find((t) => t.id === c?.remembered);
+  if (kept) {
+    let p;
+    try { p = await preview(kept.kind); } catch (e) { return say("fail", errText(e)); }
+    const to = Tf("to: %s", kept.label + (kept.note ? " (" + kept.note + ")" : ""));
+    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › folders › backup goes to changes where backups go")], T("backup"), p.apply ? () => run(kept.kind, p) : null, "library");
+  }
+  const body = el("div", "backup-to");
+  const where = el("div", "backup-places");
+  where.setAttribute("role", "radiogroup");
+  where.setAttribute("aria-label", T("where the copy goes"));
+  const remember = el("input");
+  remember.type = "checkbox";
+  const keep = el("label", "check-row backup-remember");
+  keep.append(remember, document.createTextNode(T("remember this choice")));
+  const lines = el("div", "backup-preview");
+  body.append(el("div", "sub", T("where the copy goes")), where, keep, el("div", "muted backup-hint", T("Settings › folders › backup goes to changes it later")), lines);
+  let pick = targets[0], last = null, ready = false;
+  const show = async () => {
+    const t = pick, ask = (last = {});
+    ready = false;
+    const yes = $("#popup .btns .go");
+    if (yes) yes.disabled = true;
+    lines.replaceChildren(el("div", "muted", T("checking…")));
+    let p;
+    try { p = await preview(t.kind); } catch (e) { if (last === ask) lines.replaceChildren(el("div", "line", errText(e))); return; }
+    if (last !== ask) return;
+    lines.replaceChildren(confirmBody([...(p.lines || []), ...more]));
+    ready = !!p.apply;
+    t.p = p;
+    if (yes) yes.disabled = !ready;
+  };
+  for (const [i, t] of targets.entries()) {
+    const row = el("label", "check-row backup-place");
+    const r = el("input");
+    r.type = "radio";
+    r.name = "backup-to";
+    r.checked = i === 0;
+    r.onchange = () => { if (r.checked) { pick = t; show(); } };
+    const text = el("span", "backup-place-text");
+    text.append(el("span", "lbl", t.label));
+    const facts = [t.current ? T("current game") : "", t.note].filter(Boolean).join("  ");
+    if (facts) text.append(el("span", "muted word-facts", facts));
+    if (t.path) text.append(el("span", "muted backup-path", t.path));
+    row.append(r, text);
+    where.append(row);
+  }
+  panel(title, body, T("backup"), async () => {
+    if (!ready || !pick.p) return;
+    if (remember.checked) {
+      try { await api.ApplySetting(["config", "set", "backup.to", "{}"], pick.id); } catch (e) { say("fail", errText(e)); }
+    }
+    return run(pick.kind, pick.p);
+  }, "backup-dialog", "library");
+  const p = S.popup;
+  // the arrows move between the places (the radios' own keys), not the dialog's text
+  const keys = p.keys;
+  p.keys = (e) => (e.target?.type === "radio" && e.key.startsWith("Arrow") ? false : keys(e));
+  where.querySelector("input")?.focus();
+  show();
+}
+
 // confirmBody: a confirmation's lines in the body type (16 §7.3), not a log. A line
 // "name: value" is a fact row (the name muted on the left); an indented line stays indented
 // under the one before; an empty line is a gap. Paths still copy on a click.
