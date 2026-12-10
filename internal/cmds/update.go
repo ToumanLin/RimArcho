@@ -48,6 +48,9 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		if a.Bool("check") || r == nil || !c.App.SelfUpdateInstallable() {
 			d, root := render.New("RimArcho " + cur)
 			updateFacts(c, root, info, r)
+			if info.FallbackOff && info.State == "check unavailable offline" {
+				d.AddNext("archo config set network.fallback on")
+			}
 			if r != nil && c.App.SelfUpdateInstallable() {
 				d.AddNext("archo update")
 			}
@@ -79,6 +82,15 @@ func updateCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	root.KV("data", "unchanged: "+c.App.Home)
 	root.Add("open RimArcho again to use the new version")
 	return d, nil
+}
+
+// offlineState is a failed check's update line; with GitHub unreachable and fallback network
+// off it starts with turning fallback network on (17 §2.2).
+func offlineState(info app.SelfUpdate) string {
+	if info.FallbackOff {
+		return info.State + ": GitHub could not be reached; turn fallback network on to try GitHub mirrors"
+	}
+	return info.State
 }
 
 func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.Release) {
@@ -120,8 +132,16 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 		if info.Release != nil {
 			latest = info.Release.Version
 		}
-		root.KV("latest", latest)
 		state := info.State
+		if state == "check unavailable offline" {
+			// an earlier check's answer, not this one's
+			if info.Release != nil {
+				root.KV("last known", latest)
+			}
+			state = offlineState(info)
+		} else {
+			root.KV("latest", latest)
+		}
 		if state == "" || state == "new version available" { // recorded before this version was installed
 			state = "up to date"
 		}
@@ -135,9 +155,11 @@ func updateFacts(c *Ctx, root *render.Node, info app.SelfUpdate, r *selfupdate.R
 	if !r.Published.IsZero() {
 		latest += " (" + r.Published.In(c.App.Loc).Format("2006-01-02") + ")"
 	}
-	root.KV("latest", latest)
 	if info.State == "check unavailable offline" {
-		root.KV("check", info.State)
+		root.KV("last known", latest)
+		root.KV("check", offlineState(info))
+	} else {
+		root.KV("latest", latest)
 	}
 	root.KV("checked", c.App.FormatTime(info.Checked))
 	if !c.App.SelfUpdateInstallable() {

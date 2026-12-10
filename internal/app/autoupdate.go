@@ -182,6 +182,7 @@ func (a *App) runAutomatic(ctx context.Context, kind string, run func(context.Co
 	if run == nil {
 		run = func(ctx context.Context) (int, string, error) { return a.automaticCheck(ctx, kind) }
 	}
+	a.ApplyNetwork() // the network settings another program may have changed since this one read them
 	previousCtx := a.checkContext
 	a.checkContext = ctx
 	defer func() { a.checkContext = previousCtx }()

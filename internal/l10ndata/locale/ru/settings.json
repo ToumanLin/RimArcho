@@ -316,6 +316,7 @@
   "Lanzou": "Lanzou",
   "%s failed": "%s: ошибка",
   "through the GitHub mirror %s": "через зеркало GitHub %s",
+  "GitHub could not be reached: turn on fallback network (Settings › accounts and network) to try GitHub mirrors": "GitHub недоступен: включите резервный сетевой маршрут (настройки › аккаунты и сеть), чтобы попробовать зеркала GitHub",
   "choose the downloaded RimArcho zip": "выберите скачанный zip RimArcho",
   "interface size": "размер интерфейса",
   "makes text and controls larger together; for 2K and 4K screens at 100% Windows scaling": "увеличивает текст и элементы управления вместе; для экранов 2K и 4K с масштабом 100% в Windows",

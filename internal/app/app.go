@@ -490,10 +490,15 @@ func (a *App) FormatDate(t time.Time) string {
 	return t.In(a.Loc).Format("2006-01-02")
 }
 
-// ApplyNetwork hands the network settings to the process's requests (17 §2.2).
+// ApplyNetwork hands the network settings to the process's requests (17 §2.2). Unchanged
+// settings keep the routes remembered; another program's change (`archo config set` while
+// the window runs) is taken by the next check that calls this.
 func (a *App) ApplyNetwork() {
-	netcfg.Configure(netcfg.Settings{
+	s := netcfg.Settings{
 		Proxy: a.Store.Meta("cfg:network.proxy"), Mirror: a.Store.Meta("cfg:network.github_mirror"),
 		Fallback: a.Store.Meta("cfg:network.fallback"),
-	})
+	}
+	if !netcfg.Configured(s) {
+		netcfg.Configure(s)
+	}
 }

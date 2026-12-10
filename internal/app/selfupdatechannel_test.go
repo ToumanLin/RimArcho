@@ -167,11 +167,11 @@ func TestSelfUpdateChannelRoutingAndOffline(t *testing.T) {
 				m.listErr = errors.New("offline")
 				_, state, err := e.App.CheckSelfUpdate(context.Background())
 				after := e.App.SelfUpdateInfo()
-				if err == nil || state != "check unavailable offline" || after.Release.Version != info.Release.Version || after.Source != info.Source || len(after.Sources) != 3 {
+				if err == nil || state != "check unavailable offline" || after.Release.Version != info.Release.Version || after.Source != "" || len(after.Sources) != 3 {
 					t.Fatal(after, err)
 				}
 				out := e.MustRun("update", "--check")
-				for _, text := range []string{"github: failed", "monitor: not configured", "lanzou: failed", "latest: 0.9.2", "check unavailable offline"} {
+				for _, text := range []string{"github: failed", "monitor: not configured", "lanzou: failed", "last known: 0.9.2", "check unavailable offline"} {
 					if !strings.Contains(out, text) {
 						t.Fatal(out)
 					}

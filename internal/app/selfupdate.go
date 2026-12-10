@@ -45,6 +45,9 @@ type SelfUpdate struct {
 	State    string                       `json:"state"`
 	Sources  []updatechannel.SourceResult `json:"sources"`
 	Manual   string                       `json:"manual,omitempty"` // Version whose automatic download failed.
+	// FallbackOff: the last check failed because GitHub could not be reached with fallback
+	// network off, so no mirror was tried (17 §2.2); the interfaces advise turning it on.
+	FallbackOff bool `json:"fallback_off,omitempty"`
 }
 
 // SelfVersionNow is the running version ("dev" for a plain go build).
@@ -145,6 +148,9 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		result := updatechannel.SourceResult{Source: "github", Status: "ok"}
 		if err != nil {
 			result.Status, result.Error = "failed", "GitHub release lookup failed"
+			if advice := netcfg.Advice(err); advice != "" {
+				result.Error += " (" + advice + ")"
+			}
 		} else {
 			result.Version, result.HasChecksum, result.Via = r.Version, r.Sum.URL != "", r.Via
 			if r.Via != "" {
@@ -154,12 +160,14 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 		s.Sources = []updatechannel.SourceResult{result}
 	}
 	s.Checked = a.Now().UTC()
+	s.FallbackOff = netcfg.GitHubFallbackOff(err)
 	switch {
 	case errors.Is(err, selfupdate.ErrNoRelease):
 		s.Release, s.State, err = nil, "no release published yet", nil
 		s.Source, s.Fallback = source, ""
 	case err != nil:
-		s.State = "check unavailable offline" // the last known release stays
+		// The last known release stays; where an earlier check found it is not this check's.
+		s.State, s.Source = "check unavailable offline", ""
 	default:
 		s.Release, s.State = r, "up to date"
 		s.Source, s.Fallback = source, ""

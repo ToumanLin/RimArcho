@@ -316,6 +316,7 @@
   "Lanzou": "Lanzou",
   "%s failed": "%s 失敗",
   "through the GitHub mirror %s": "GitHubミラー %s 経由",
+  "GitHub could not be reached: turn on fallback network (Settings › accounts and network) to try GitHub mirrors": "GitHub に接続できません：ネットワークの代替経路（設定 › アカウントとネットワーク）をオンにすると GitHub ミラーを試します",
   "choose the downloaded RimArcho zip": "ダウンロードしたRimArchoのZIPを選択",
   "interface size": "表示サイズ",
   "makes text and controls larger together; for 2K and 4K screens at 100% Windows scaling": "文字とコントロールをまとめて拡大します。Windows の拡大率が 100% の 2K・4K 画面向けです",

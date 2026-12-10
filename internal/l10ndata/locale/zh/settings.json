@@ -316,6 +316,7 @@
   "Lanzou": "蓝奏云",
   "%s failed": "%s 失败",
   "through the GitHub mirror %s": "经 GitHub 镜像 %s",
+  "GitHub could not be reached: turn on fallback network (Settings › accounts and network) to try GitHub mirrors": "无法连接 GitHub：打开网络备用线路（设置 › 账号与网络）以尝试 GitHub 镜像",
   "choose the downloaded RimArcho zip": "选择下载的 RimArcho 压缩包",
   "interface size": "界面大小",
   "makes text and controls larger together; for 2K and 4K screens at 100% Windows scaling": "文字和控件一起放大；适合 Windows 缩放为 100% 的 2K、4K 屏幕",

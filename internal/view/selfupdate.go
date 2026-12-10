@@ -56,6 +56,9 @@ func SelfUpdateItem(a *app.App) SettingItem {
 	if r == nil {
 		if !info.Checked.IsZero() {
 			it.ValueNote = selfCheckText(info.State)
+			if info.FallbackOff && info.State == "check unavailable offline" {
+				it.ValueNote = fallbackOffAdvice()
+			}
 		}
 		it.Actions = []SettingAction{check}
 		return it
@@ -127,6 +130,12 @@ func SelfUpdateSources(info app.SelfUpdate) string {
 		}
 	}
 	return strings.Join(parts, "  ")
+}
+
+// fallbackOffAdvice is a failed check's line when GitHub could not be reached with fallback
+// network off: it starts with turning that on (17 §2.2).
+func fallbackOffAdvice() string {
+	return T("GitHub could not be reached: turn on fallback network (Settings › accounts and network) to try GitHub mirrors")
 }
 
 func selfCheckText(state string) string {

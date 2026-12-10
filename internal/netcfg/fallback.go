@@ -558,7 +558,10 @@ type blockedError struct {
 	fallbackOff bool
 }
 
-func (e *blockedError) Error() string {
+func (e *blockedError) Error() string { return fmt.Sprintf("%v (%s)", e.err, e.advice()) }
+
+// advice is what was tried and what the player can do, the part of Error in parentheses.
+func (e *blockedError) advice() string {
 	hint := "if this site is blocked on your network, set a proxy in Settings › network (archo config set network.proxy http://127.0.0.1:<port>)"
 	if e.proxy != "" {
 		hint = "through the proxy " + e.proxy + "; check that it runs, or change it in Settings › network (network.proxy)"
@@ -575,7 +578,24 @@ func (e *blockedError) Error() string {
 	if len(e.tried) > 0 {
 		hint = "tried " + strings.Join(e.tried, ", ") + "; " + hint
 	}
-	return fmt.Sprintf("%v (%s)", e.err, hint)
+	return hint
+}
+
+// Advice is what was tried and what the player can do when err is a site no route reached,
+// or "". With fallback network off, a GitHub host's advice starts with turning it on.
+func Advice(err error) string {
+	var be *blockedError
+	if errors.As(err, &be) {
+		return be.advice()
+	}
+	return ""
+}
+
+// GitHubFallbackOff reports whether err is a GitHub host that could not be reached while
+// fallback network was off, so its mirrors were not tried (17 §2.2).
+func GitHubFallbackOff(err error) bool {
+	var be *blockedError
+	return errors.As(err, &be) && be.github && be.fallbackOff
 }
 func (e *blockedError) Unwrap() error { return e.err }
 

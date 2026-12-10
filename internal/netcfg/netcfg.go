@@ -55,6 +55,10 @@ func Configure(s Settings) {
 	resetMemory()
 }
 
+// Configured reports whether s are the settings in force, so an unchanged reading of them
+// keeps the routes remembered.
+func Configured(s Settings) bool { return cur.Load() != nil && current() == s }
+
 func current() Settings {
 	if s := cur.Load(); s != nil {
 		return *s

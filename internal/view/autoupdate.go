@@ -54,7 +54,9 @@ func AboutGroup(a *app.App) SettingGroup {
 		g.Summary = facts(T("development version"))
 	} else if r := a.SelfUpdatePending(); r != nil {
 		g.Summary, g.Attention = facts(self.Value, Tf("%s available", r.Version)), AttentionAccent
-	} else if !a.SelfUpdateInfo().Checked.IsZero() {
+	} else if info := a.SelfUpdateInfo(); info.State == "check unavailable offline" {
+		g.Summary = facts(self.Value, T("check unavailable offline")) // a failed check is not "up to date"
+	} else if !info.Checked.IsZero() {
 		g.Summary = facts(self.Value, T("up to date"))
 	}
 	return g
