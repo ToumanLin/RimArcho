@@ -10,7 +10,6 @@ import (
 	"slices"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
@@ -72,21 +71,35 @@ func (a *App) subscriptionRecord(m *store.Mod, dir string) (*subscribe.Record, e
 
 // subscriptionRecordAt is subscriptionRecord with dir's record file already looked at.
 func (a *App) subscriptionRecordAt(m *store.Mod, dir string, st os.FileInfo, err error) (*subscribe.Record, error) {
+	if r, done, err := a.subscriptionCached(m, dir, st, err); done {
+		return r, err
+	}
+	r, err := subscribe.Read(dir)
+	return a.subscriptionRead(m, dir, st, r, err)
+}
+
+// subscriptionCached answers from the record file's look and the cache (done), or leaves
+// the file to be read.
+func (a *App) subscriptionCached(m *store.Mod, dir string, st os.FileInfo, err error) (*subscribe.Record, bool, error) {
 	if errors.Is(err, os.ErrNotExist) {
 		delete(a.subscriptionCache, dir)
 		if m.Kind == source.SteamCMD {
-			return &subscribe.Record{Kind: "steamcmd", WorkshopID: filepath.Base(dir)}, nil
+			return &subscribe.Record{Kind: "steamcmd", WorkshopID: filepath.Base(dir)}, true, nil
 		}
-		return nil, nil
+		return nil, true, nil
 	}
 	if err != nil {
-		return nil, err
+		return nil, true, err
 	}
 	if c, ok := a.subscriptionCache[dir]; ok && c.mtime.Equal(st.ModTime()) && c.size == st.Size() {
 		r := *c.record
-		return &r, nil
+		return &r, true, nil
 	}
-	r, err := subscribe.Read(dir)
+	return nil, false, nil
+}
+
+// subscriptionRead keeps a record file just read (r, err) in the cache.
+func (a *App) subscriptionRead(m *store.Mod, dir string, st os.FileInfo, r *subscribe.Record, err error) (*subscribe.Record, error) {
 	if err != nil {
 		return nil, fmt.Errorf("subscription %s: %w", dir, err)
 	}
@@ -106,8 +119,9 @@ func (a *App) subscriptionRecordAt(m *store.Mod, dir string, st os.FileInfo, err
 }
 
 // SubscriptionsOf is SubscriptionOf of each of mods, by ID: the record files are looked at
-// up to 8 at a time (a board of 5,300 Mods looked at about 2,000, 20 ms one at a time; 18
-// §2 "List switch").
+// and read up to 8 at a time (a board of 5,300 Mods looked at about 2,000, 20 ms one at a
+// time, 18 §2 "List switch"; reading 420 records one at a time was most of the Mod
+// library's first open, 18 §2 "Mod library, first open").
 func (a *App) SubscriptionsOf(mods []*store.Mod) map[string]*subscribe.Record {
 	var subs []*store.Mod
 	for _, m := range mods {
@@ -116,30 +130,33 @@ func (a *App) SubscriptionsOf(mods []*store.Mod) map[string]*subscribe.Record {
 		}
 	}
 	type look struct {
-		fi  os.FileInfo
-		err error
+		fi   os.FileInfo
+		err  error
+		r    *subscribe.Record
+		done bool
 	}
 	looks := make([]look, len(subs))
-	var next atomic.Int64
-	var wg sync.WaitGroup
-	for range min(8, len(subs)/64+1) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for {
-				i := int(next.Add(1) - 1)
-				if i >= len(subs) {
-					return
-				}
-				looks[i].fi, looks[i].err = os.Stat(filepath.Join(subs[i].RealPath, subscribe.File))
-			}
-		}()
+	parallelEach(len(subs), func(i int) {
+		looks[i].fi, looks[i].err = os.Stat(filepath.Join(subs[i].RealPath, subscribe.File))
+	})
+	var read []int
+	for i, m := range subs {
+		l := &looks[i]
+		if l.r, l.done, _ = a.subscriptionCached(m, m.RealPath, l.fi, l.err); !l.done {
+			read = append(read, i)
+		}
 	}
-	wg.Wait()
+	parallelEach(len(read), func(k int) {
+		l := &looks[read[k]]
+		l.r, l.err = subscribe.Read(subs[read[k]].RealPath)
+	})
+	for _, i := range read {
+		looks[i].r, _ = a.subscriptionRead(subs[i], subs[i].RealPath, looks[i].fi, looks[i].r, looks[i].err)
+	}
 	out := make(map[string]*subscribe.Record, len(subs))
 	for i, m := range subs {
-		if r, _ := a.subscriptionRecordAt(m, m.RealPath, looks[i].fi, looks[i].err); r != nil {
-			out[m.ID] = r
+		if looks[i].r != nil {
+			out[m.ID] = looks[i].r
 		}
 	}
 	return out
@@ -1016,36 +1033,44 @@ func (a *App) SubscriptionLineages() ([]*LibLineage, error) {
 // scanned inventory: provenance, Steam subscriptions and packs that use the mods.
 func (a *App) SubscriptionInventoryKey(ix *Index) string {
 	var key strings.Builder
-	stamp := func(path string) {
-		fi, err := os.Stat(path)
-		if err != nil {
-			fmt.Fprintf(&key, "%s:%v;", path, err)
-			return
+	// the record files are looked at up to 8 at a time (18 §2 "Mod library, first open")
+	stamps := func(paths []string) {
+		fis := make([]os.FileInfo, len(paths))
+		errs := make([]error, len(paths))
+		parallelEach(len(paths), func(k int) { fis[k], errs[k] = os.Stat(paths[k]) })
+		for k, path := range paths {
+			if errs[k] != nil {
+				fmt.Fprintf(&key, "%s:%v;", path, errs[k])
+				continue
+			}
+			fmt.Fprintf(&key, "%s:%d:%d;", path, fis[k].ModTime().UnixNano(), fis[k].Size())
 		}
-		fmt.Fprintf(&key, "%s:%d:%d;", path, fi.ModTime().UnixNano(), fi.Size())
 	}
+	var paths []string
 	for _, m := range ix.Mods {
 		if subscriptionSource(m) {
-			stamp(filepath.Join(m.RealPath, subscribe.File))
+			paths = append(paths, filepath.Join(m.RealPath, subscribe.File))
 		}
 	}
 	for _, src := range ix.Sources {
 		if src.Kind == source.Workshop {
-			stamp(scan.ACFPathFor(src.Root))
+			paths = append(paths, scan.ACFPathFor(src.Root))
 		}
 	}
 	// The root catches additions/removals; manifests catch edits inside existing packs.
 	packs := a.PacksDir()
-	stamp(packs)
+	stamps(append(paths, packs))
 	entries, err := os.ReadDir(packs)
 	if err != nil {
 		fmt.Fprintf(&key, "packs:%v;", err)
 	}
+	paths = nil
 	for _, entry := range entries {
 		if entry.IsDir() && !strings.HasSuffix(entry.Name(), TmpSuffix) {
-			stamp(filepath.Join(packs, entry.Name(), "pack.json"))
+			paths = append(paths, filepath.Join(packs, entry.Name(), "pack.json"))
 		}
 	}
+	stamps(paths)
 	return key.String()
 }
 

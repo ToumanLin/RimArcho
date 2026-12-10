@@ -98,3 +98,56 @@ func TestRule18IdentityQuestionPageUnder200ms(t *testing.T) {
 
 // rule18Limit widens a threshold under the race detector, as timingLimit does.
 func rule18Limit(d time.Duration) time.Duration { return timingLimit(d) }
+
+// 18 §2 "Mod library, first open": the first read of Mod library > All Mods after the
+// window starts (a fresh App: no cache of the folders' looks) builds the library and its
+// page in under 1 s, with 500 Mods in the game's Mods/ beside 500 folders the index
+// does not know (each has its About.xml read for the Mods/ duplicates) and 100 subscribed
+// Workshop Mods. The disk looks run at most 8 at a time (app.parallelEach); one at a time
+// they were most of a 5,300-Mod library's 2–5 s.
+func TestRule18LibraryFirstOpenUnder1s(t *testing.T) {
+	e := testkit.New(t)
+	for n := range 500 {
+		name := fmt.Sprintf("Mod %04d", n)
+		e.WriteMod(filepath.Join(e.Game, "Mods", name), testkit.Mod{PackageID: fmt.Sprintf("tester.mod%d", n), Name: name})
+	}
+	for n := range 100 {
+		e.AddWorkshop(fmt.Sprint(2000000+n), testkit.Mod{PackageID: fmt.Sprintf("tester.ws%d", n), Name: fmt.Sprintf("Workshop %03d", n)})
+	}
+	e.AddEnv(false)
+	e.MustRun("scan")
+	// folders that arrived after the scan: the index does not know them
+	for n := range 500 {
+		name := fmt.Sprintf("Later %04d", n)
+		e.WriteMod(filepath.Join(e.Game, "Mods", name), testkit.Mod{PackageID: fmt.Sprintf("tester.later%d", n), Name: name})
+	}
+	open := func() int {
+		a, err := e.ChildApp()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer a.Close()
+		lib, err := a.Library()
+		if err != nil {
+			t.Fatal(err)
+		}
+		p, err := view.BuildLibrary(lib, "", nil, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p.Total
+	}
+	if n := open(); n < 600 {
+		t.Fatalf("the library lists %d Mods, want 600", n)
+	}
+	best := time.Duration(1<<63 - 1)
+	for range 3 {
+		start := time.Now()
+		open()
+		best = min(best, time.Since(start))
+	}
+	t.Logf("first open: %v", best)
+	if best > rule18Limit(time.Second) {
+		t.Fatalf("the Mod library's first open took %v, the target is under 1 s", best)
+	}
+}

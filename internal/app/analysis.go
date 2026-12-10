@@ -53,22 +53,20 @@ func (ix *Index) ModDir(m *store.Mod) string {
 
 // ModIsLink checks the registered entry before resolving it to its target.
 // ModDir normally returns RealPath, which no longer identifies a junction itself.
-func (ix *Index) ModIsLink(m *store.Mod) bool {
-	if s := ix.Source(m.SourceID); s != nil && source.IsLink(filepath.Join(s.Root, m.Rel)) {
-		return true
-	}
-	return source.IsLink(ix.ModDir(m))
-}
+func (ix *Index) ModIsLink(m *store.Mod) bool { return ix.LinkEntry(m) != "" }
 
 // LinkEntry is the link a linked copy is seen through (the entry in its source, such as
 // Mods/_Link_<id>), "" when the copy is a real folder.
 func (ix *Index) LinkEntry(m *store.Mod) string {
+	entry := ""
 	if s := ix.Source(m.SourceID); s != nil {
-		if p := filepath.Join(s.Root, m.Rel); source.IsLink(p) {
-			return p
+		if entry = filepath.Join(s.Root, m.Rel); source.IsLink(entry) {
+			return entry
 		}
 	}
-	if p := ix.ModDir(m); source.IsLink(p) {
+	// the folder itself, when it is not the entry just looked at (a copy's real path is
+	// usually its entry: one look, not two, for each of thousands of copies)
+	if p := ix.ModDir(m); env.PathKey(p) != env.PathKey(entry) && source.IsLink(p) {
 		return p
 	}
 	return ""

@@ -3,16 +3,20 @@ package app
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/scan"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -144,6 +148,10 @@ type LibInstance struct {
 	// PackOffer: the translation map knows a Workshop pack for it that is not installed
 	// (05 §5.8): the subscribe translation pack op.
 	PackOffer bool
+	// Through is the link the copy is seen through (Index.LinkEntry), when ThroughRead: the
+	// library build read it once, so the row's ops need not look again.
+	Through     string
+	ThroughRead bool
 }
 
 // Missing reports a subscribed item with no folder.
@@ -294,12 +302,17 @@ func (a *App) library(st *LoadoutState, only string) (*Library, error) {
 func (a *App) buildLibrary(st *LoadoutState, only string, search, snapshot bool) (*Library, error) {
 	b := &libBuild{a: a, st: st, ix: st.Ix, only: only, search: search, snapshot: snapshot}
 	b.lib = &Library{Env: b.ix.Env, GameMM: st.GameMM(), St: st}
+	span := perftrace.Span("lib-uses")
 	if err := b.gatherUses(); err != nil {
 		return nil, err
 	}
+	span()
+	span = perftrace.Span("lib-copies")
 	if err := b.gatherCopies(); err != nil {
 		return nil, err
 	}
+	span()
+	defer perftrace.Span("lib-rows")()
 	for _, m := range b.ix.Mods {
 		// official content is left out of the library's pages, not out of one Mod's full
 		// details (only): Core and the DLCs have their copy and the lists that use them
@@ -346,6 +359,29 @@ type libBuild struct {
 	dups             map[string]map[string]bool
 	onDisk, staged   map[string]bool
 	png              map[int64]bool
+	// disk: what each copy's row needs from its folder, read once by lookOnDisk (nil: each
+	// copy reads it itself); subs: the subscription records read with it.
+	disk map[string]libDisk
+	subs map[string]*subscribe.Record
+	dirs map[string][]string // DirectoryValues by source: a local one reads its game's name
+}
+
+// directoryValues is a.DirectoryValues(s), read once per source.
+func (b *libBuild) directoryValues(s *source.Source) []string {
+	if v, ok := b.dirs[s.ID]; ok {
+		return v
+	}
+	if b.dirs == nil {
+		b.dirs = map[string][]string{}
+	}
+	b.dirs[s.ID] = b.a.DirectoryValues(s)
+	return b.dirs[s.ID]
+}
+
+// libDisk is what lookOnDisk read for one copy.
+type libDisk struct {
+	link    string    // Index.LinkEntry
+	updated time.Time // the folder's modification time, for a copy with no Workshop time
 }
 
 // selected tells whether m is in the library being built: all, or the lineage only.
@@ -453,7 +489,88 @@ func (b *libBuild) gatherCopies() error {
 	} else if b.png, err = a.Store.SnapshotsWithPNGFor(b.snaps); err != nil {
 		return err
 	}
+	if !b.snapshot && b.only == "" {
+		defer perftrace.Span("lib-disk")()
+		b.lookOnDisk()
+	}
 	return nil
+}
+
+// parallelEach runs look(0..n-1) on up to 8 goroutines: file looks (stat, lstat, small
+// reads) of many folders, which wait on the disk more than on the CPU.
+func parallelEach(n int, look func(k int)) {
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	for range min(8, n/64+1) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for {
+				k := int(next.Add(1) - 1)
+				if k >= n {
+					return
+				}
+				look(k)
+			}
+		}()
+	}
+	wg.Wait()
+}
+
+// lookOnDisk reads what the rows need from the copies' folders up to 8 at a time: the
+// link each is seen through, its folder's time and its subscription record, and the
+// packageId duplicates of each game's Mods/. One at a time this was 1.5–4 s of a 5,300-Mod
+// library's first open (18 §2 "Mod library, first open").
+func (b *libBuild) lookOnDisk() {
+	ix := b.ix
+	var mods []*store.Mod
+	roots := map[string]bool{}
+	for _, m := range ix.Mods {
+		if m.Status != identity.Live || b.srcKind[m.SourceID] == "" {
+			continue
+		}
+		mods = append(mods, m)
+		if m.Kind.GameMods() {
+			roots[modsRootOf(ix, m.ID)] = true
+		}
+	}
+	// the Mods/ duplicates are read beside the copies' looks: a game's Mods/ of thousands of
+	// folders reads an About.xml for each one the index does not know
+	dups := map[string]map[string]bool{}
+	var wg sync.WaitGroup
+	for root := range roots {
+		if b.dups[root] == nil {
+			dups[root] = nil
+		}
+	}
+	var dmu sync.Mutex
+	for root := range dups {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			d := b.a.modsDuplicateIDsAt(ix, root)
+			dmu.Lock()
+			dups[root] = d
+			dmu.Unlock()
+		}()
+	}
+	looks := make([]libDisk, len(mods))
+	parallelEach(len(mods), func(k int) {
+		m := mods[k]
+		looks[k].link = ix.LinkEntry(m)
+		if m.ACFTimeUpdated == 0 {
+			if fi, err := os.Stat(ix.ModDir(m)); err == nil {
+				looks[k].updated = fi.ModTime().UTC()
+			}
+		}
+	})
+	b.disk = make(map[string]libDisk, len(mods))
+	for k, m := range mods {
+		b.disk[m.ID] = looks[k]
+	}
+	b.subs = b.a.SubscriptionsOf(mods)
+	wg.Wait()
+	maps.Copy(b.dups, dups)
 }
 
 // lineage returns the lineage id, made on first use.
@@ -467,12 +584,14 @@ func (b *libBuild) lineage(id string) *LibLineage {
 }
 
 // dupIn tells whether copy id is a packageId duplicate in its game's Mods/.
-func (b *libBuild) dupIn(id string) bool {
-	root := modsRootOf(b.ix, id)
+func (b *libBuild) dupIn(id string) bool { return b.dupsIn(modsRootOf(b.ix, id))[id] }
+
+// dupsIn is the packageId duplicates of the Mods/ folder root, read once.
+func (b *libBuild) dupsIn(root string) map[string]bool {
 	if b.dups[root] == nil {
 		b.dups[root] = b.a.modsDuplicateIDs(b.ix, root)
 	}
-	return b.dups[root][id]
+	return b.dups[root]
 }
 
 // add puts copy i of m into its lineage.
@@ -494,7 +613,11 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 		Bytes: m.TotalSize, Sized: m.SnapID != 0 && (m.FileCount > 0 || m.TotalSize > 0),
 		UsedIn: b.used[m.ID], InPlan: st.List.Index(m.ID) >= 0, Staged: b.staged[m.ID], Played: b.played[m.ID], Changed: b.changed[m.ID], Locked: b.locks[m.ID],
 		Authors: strings.TrimSpace(m.Authors), Note: b.notes[m.ID]}
-	if !snapshot {
+	disk, looked := b.disk[m.ID]
+	switch {
+	case looked:
+		i.Subscription = b.subs[m.ID]
+	case !snapshot:
 		i.Subscription = a.SubscriptionOf(m)
 	}
 	if r := i.Subscription; r != nil {
@@ -507,7 +630,7 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	}
 	if s := ix.Source(m.SourceID); s != nil {
 		i.Location = s.Root
-		i.DirectoryValues, i.DirectoryName = a.DirectoryValues(s), DirectoryName(s)
+		i.DirectoryValues, i.DirectoryName = b.directoryValues(s), DirectoryName(s)
 		i.Content = b.contents[m.ID]
 	}
 	i.PNG = m.SnapID != 0 && b.png[m.SnapID]
@@ -516,6 +639,8 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	}
 	if m.ACFTimeUpdated > 0 {
 		i.Updated = time.Unix(m.ACFTimeUpdated, 0).UTC()
+	} else if looked {
+		i.Updated = disk.updated
 	} else if !snapshot {
 		if fi, err := os.Stat(i.Path); err == nil {
 			i.Updated = fi.ModTime().UTC()
@@ -529,7 +654,13 @@ func (b *libBuild) instance(m *store.Mod) *LibInstance {
 	i.Created = libCreated(m)
 	if !snapshot {
 		link := ""
-		if m.Kind.GameMods() {
+		switch {
+		case looked:
+			i.Through, i.ThroughRead = disk.link, true
+			if m.Kind.GameMods() {
+				link = disk.link
+			}
+		case m.Kind.GameMods():
 			link = ix.LinkEntry(m)
 		}
 		i.Spare = m.Kind.GameMods() && (b.live[m.LineageID] > 1 || m.Origin != "" || b.dupIn(m.ID)) && link == ""
