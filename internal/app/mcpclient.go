@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"unicode/utf16"
 
@@ -18,9 +19,10 @@ import (
 const MCPServerName = "rimarcho"
 
 // MCPClient is one AI client and how it is connected to `archo mcp` (14 §4). Where says
-// where its configuration lives; Run is a PowerShell command that adds the server, when the
-// client has one: arguments in single quotes, in which PowerShell expands nothing, and '--'
-// quoted, because PowerShell drops a bare -- on its way into npm's .ps1 shims (codex.ps1).
+// where its configuration lives; Run is a terminal command that adds the server, when the
+// client has one (PowerShell on Windows, a POSIX shell elsewhere): arguments in single
+// quotes, in which neither expands anything, and '--' quoted, because PowerShell drops a
+// bare -- on its way into npm's .ps1 shims (codex.ps1).
 // Snippet is what to paste, in the client's own format.
 type MCPClient struct {
 	Name, Title string
@@ -67,7 +69,7 @@ func MCPConfigFor(exe string, dev bool) MCPConfig {
 	typed := mcpEntry{Type: "stdio", Command: exe, Args: []string{"mcp"}}
 	c.Snippet = mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: entry}})
 	typedServers := mcpJSON(map[string]any{"mcpServers": map[string]any{MCPServerName: typed}})
-	quoted := PSQuote(exe)
+	quoted := ShellQuote(exe)
 	c.Clients = []MCPClient{
 		{Name: "claude-desktop", Title: "Claude Desktop", JSON: true, Snippet: c.Snippet,
 			Where: `Settings › Developer › Edit Config opens claude_desktop_config.json (Windows %APPDATA%\Claude\, the Microsoft Store build %LOCALAPPDATA%\Packages\Claude_…\LocalCache\Roaming\Claude\, macOS ~/Library/Application Support/Claude/, Linux ~/.config/Claude/); add the entry to its "mcpServers", then restart Claude Desktop`},
@@ -142,6 +144,18 @@ func asciiEscape(s string, toml bool) string {
 // PSQuote is s as one PowerShell single-quoted argument, in which PowerShell expands
 // nothing (” stands for ').
 func PSQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", "''") + "'" }
+
+// ShellQuote is s as one single-quoted argument of this system's terminal: PowerShell's on
+// Windows (PSQuote), a POSIX shell's elsewhere, where a ' ends the quotes and is escaped.
+func ShellQuote(s string) string {
+	if runtime.GOOS == "windows" {
+		return PSQuote(s)
+	}
+	return POSIXQuote(s)
+}
+
+// POSIXQuote is s as one single-quoted argument of sh or bash, which expand nothing in it.
+func POSIXQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 var argsOnOneLine = regexp.MustCompile(`\[\s*"mcp"\s*\]`)
 

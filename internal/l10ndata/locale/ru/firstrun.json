@@ -5,6 +5,8 @@
   "Less than 10 GB is free on this drive.": "На этом диске свободно меньше 10 ГБ.",
   "The RimArcho already in this folder will be replaced.": "RimArcho, уже находящийся в этой папке, будет заменён.",
   "install and restart": "установить и перезапустить",
+  "the folder with RimWorldLinux or RimWorld": "папка, где лежит RimWorldLinux или RimWorld",
+  "the folder with RimWorldMac.app": "папка, где лежит RimWorldMac.app",
   "use here this time": "использовать здесь в этот раз",
   "Steam can replace or delete this folder; self-update is unavailable this session.": "Steam может заменить или удалить эту папку; в этом сеансе самообновление недоступно.",
   "managed folders": "управляемые папки",

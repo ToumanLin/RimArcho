@@ -2,6 +2,7 @@ package cmds
 
 import (
 	"fmt"
+	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
@@ -65,7 +66,7 @@ func MCPConfigText(cfg app.MCPConfig, clients []app.MCPClient) string {
 	for _, cl := range clients {
 		b.WriteString("\n" + cl.Title + ":\n")
 		if cl.Run != "" {
-			b.WriteString("  run in PowerShell: " + cl.Run + "\n")
+			b.WriteString("  " + runLabel() + ": " + cl.Run + "\n")
 		}
 		b.WriteString("  " + cl.Where + "\n")
 		if len(clients) == 1 || cl.Snippet != cfg.Snippet {
@@ -74,6 +75,14 @@ func MCPConfigText(cfg app.MCPConfig, clients []app.MCPClient) string {
 	}
 	b.WriteString("\nRimArcho writes none of these files. To serve every tool, not only the core ones, give the server the arguments mcp --tools all instead of mcp (14 §1).\n")
 	return b.String()
+}
+
+// runLabel names the terminal a client's command is for (app.ShellQuote quotes it for that one).
+func runLabel() string {
+	if runtime.GOOS == "windows" {
+		return "run in PowerShell"
+	}
+	return "run in a terminal"
 }
 
 // MCPMovesNote says why the program's path will change, for a Workshop copy or a
