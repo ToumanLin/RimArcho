@@ -7,7 +7,7 @@ Each feature's own specification governs its details; `CHANGELOG.md` lists relea
 - 1.1 (what have I not played): the content catalog (12 §2), untouched content (12 §3) and built-in Archo (15).
 - 1.2: subscribe to and unsubscribe from Workshop collections in one action (07 §7); playthrough themes and content conflicts (12 §5).
 - Long term (what is worth playing): player-shared packs (the sharing website is a separate project) and recommendations (12 §6).
-- 1.x: runtime-only `Harmony.Patch` targets; conditional compatibility patches as facts; AllComps, icon and material audits; cross-references from Def field types; full Linux and macOS support.
+- 1.x: runtime-only `Harmony.Patch` targets; conditional compatibility patches as facts; AllComps, icon and material audits; cross-references from Def field types; full macOS support (Linux amd64 is supported since 2026-12-10, 17 §5).
 
 ## 3. Exclusions
 

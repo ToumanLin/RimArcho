@@ -44,7 +44,7 @@
 - The feedback relay is excluded from releases; redeploy it before publishing a release whose slow-check report or `feedback.PingSet` adds fields.
 - Record text output format and MCP tool changes in CHANGELOG.
 - Before release, run every non-Skip row of the release VM tests (one file per VM run); a row an Unreleased change touches is never skipped.
-- Linux amd64 is experimental: its tarball ships beside the Windows ZIP; real-game Linux VM rows do not block a release.
+- Linux amd64 is supported (since 2026-12-10): its tarball, holding `archo` and `rimarcho`, ships beside the Windows ZIP; its VM rows (Linux-Test) block a release like the Windows runs.
 - macOS arm64 is experimental: `scripts/release-mac.sh` builds `RimArcho.app` on an Apple-silicon Mac (the window needs cgo; Monitor comes from the Windows build), ad-hoc signed (no Developer ID, not notarized; players right-click › Open once), and `archo-<v>-darwin-arm64.zip` (the bundle alone) with its `.sha256`; CI's `macos` job builds it, `release.ps1 -MacApp <zip|ci>` takes it, `publish-github.ps1` uploads it when present. Its rows do not block a release.
 
 ### 5.1 RimArcho self-update

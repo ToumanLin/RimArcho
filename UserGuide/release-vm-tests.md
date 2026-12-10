@@ -4,7 +4,7 @@ Before a release, every row not marked **Skip** runs in a VM with real data (17 
 
 ## Runs
 
-A round is three VMs side by side, one file each, plus the host on release day. Guests launch the game directly, never through Steam, with the guest's Steam client closed during game runs.
+A round is three Windows VMs side by side and the Linux VM, one file each, plus the host on release day; every run but macOS blocks a release. Guests launch the game directly, never through Steam, with the guest's Steam client closed during game runs.
 
 | Run | File | VM and home | Sessions, in order |
 | --- | --- | --- | --- |
@@ -12,7 +12,7 @@ A round is three VMs side by side, one file each, plus the host on release day. 
 | V2 | [v2-two-games.md](release-vm-tests/v2-two-games.md) | A linked clone of `RimArcho-Baseline`: Steam's game, a 1.7 own folder and a 1.6 copy | S1, S11, S4, S9, S8 (S13 skipped) |
 | V3 | [v3-fresh-home.md](release-vm-tests/v3-fresh-home.md) | A linked clone of `RimArcho-Baseline` with no `%APPDATA%\RimArcho`, a second virtual disk as `D:` | S7, then S6 on the home S7 leaves, then S15 last |
 | Host | [host.md](release-vm-tests/host.md) | The maintainer's machine, release day | H |
-| Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (does not block a release) | S12, S14 |
+| Linux | [linux.md](release-vm-tests/linux.md) | Linux-Test (Ubuntu 24.04, native Steam game 1.7, 1,298 Workshop Mods), X11 then Wayland | L0, L1, L9, L2, L3, L4, L5, L6, L7, L8, S12, S14, L10 |
 | macOS | [macos.md](release-vm-tests/macos.md) | The maintainer's MacBook (Apple silicon) over SSH, a temporary HOME and `RIMARCHO_HOME` (does not block a release) | S16, S17, S18, S19, S20 |
 
 ### Game versions since 2026-12-03
@@ -43,15 +43,26 @@ Each row starts with its session tag; a session is one VM setup, run as a block 
 | S9 TUI | [V2](release-vm-tests/v2-two-games.md#s9-tui) |
 | S10 Mod settings, Archo Monitor and looks in the game | [V1](release-vm-tests/v1-real-home.md#s10-mod-settings-archo-monitor-and-looks-in-the-game) |
 | S11 1.7, big lists: memory and check speed | [V2](release-vm-tests/v2-two-games.md#s11-17-big-lists-memory-and-check-speed) |
-| S12 Linux (experimental) | [Linux](release-vm-tests/linux.md#s12-linux-experimental-does-not-block-a-release) |
+| S12 Linux system | [Linux](release-vm-tests/linux.md#s12-linux-system) |
 | S13 Network | [V2](release-vm-tests/v2-two-games.md#s13-network) |
-| S14 Linux window (experimental) | [Linux](release-vm-tests/linux.md#s14-linux-window-experimental-does-not-block-a-release) |
+| S14 Linux window | [Linux](release-vm-tests/linux.md#s14-linux-window) |
 | S15 SteamCMD with a real account | [V3](release-vm-tests/v3-fresh-home.md#s15-steamcmd-with-a-real-account) |
 | S16 macOS release (experimental) | [macOS](release-vm-tests/macos.md#s16-macos-release-experimental-does-not-block-a-release) |
 | S17 macOS system (experimental) | [macOS](release-vm-tests/macos.md#s17-macos-system-experimental-does-not-block-a-release) |
 | S18 macOS window (experimental) | [macOS](release-vm-tests/macos.md#s18-macos-window-experimental-does-not-block-a-release) |
 | S19 macOS Steam: Workshop actions, SteamCMD and the keychain | [macOS](release-vm-tests/macos.md#s19-macos-steam-workshop-actions-steamcmd-and-the-keychain) |
 | S20 macOS game | [macOS](release-vm-tests/macos.md#s20-macos-game) |
+| L0 Linux release tarball | [Linux](release-vm-tests/linux.md#l0-linux-release-tarball) |
+| L1 Linux fresh home | [Linux](release-vm-tests/linux.md#l1-linux-fresh-home) |
+| L2 Linux Can it run, lists and a game round | [Linux](release-vm-tests/linux.md#l2-linux-can-it-run-lists-and-a-game-round) |
+| L3 Linux saves and play review | [Linux](release-vm-tests/linux.md#l3-linux-saves-and-play-review) |
+| L4 Linux lists, history and packs | [Linux](release-vm-tests/linux.md#l4-linux-lists-history-and-packs) |
+| L5 Linux Mod library: backups, settings, links, folders | [Linux](release-vm-tests/linux.md#l5-linux-mod-library-backups-settings-links-folders) |
+| L6 Linux RimWorld 1.7 | [Linux](release-vm-tests/linux.md#l6-linux-rimworld-17) |
+| L7 Linux TUI | [Linux](release-vm-tests/linux.md#l7-linux-tui) |
+| L8 Linux network and updates | [Linux](release-vm-tests/linux.md#l8-linux-network-and-updates) |
+| L9 Linux window on the big library | [Linux](release-vm-tests/linux.md#l9-linux-window-on-the-big-library) |
+| L10 Linux window in depth, X11 and Wayland | [Linux](release-vm-tests/linux.md#l10-linux-window-in-depth-x11-and-wayland) |
 | H Host on release day | [Host](release-vm-tests/host.md#h-host-on-release-day) |
 
 ## Adding a row
