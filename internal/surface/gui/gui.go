@@ -113,6 +113,7 @@ func Run(o Options) error {
 	api.zoom.last, api.zoom.set = ZoomFactor(a), func(f float64) { win.SetZoom(f) }
 	api.memTarget = lowMemoryWhenAway(win)
 	keepNoBodies(win)
+	noDevTools(win) // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)
 	perftrace.Mark("window-run")
 	return w.Run()
 }

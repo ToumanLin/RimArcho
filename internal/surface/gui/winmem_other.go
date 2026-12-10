@@ -13,3 +13,6 @@ import "github.com/wailsapp/wails/v3/pkg/application"
 // for one.
 func lowMemoryWhenAway(*application.WebviewWindow) *memoryTarget { return nil }
 func keepNoBodies(*application.WebviewWindow)                    {}
+
+// noDevTools is WebView2's; on Linux noDeveloperExtras (webkit_linux.go) does its work.
+func noDevTools(*application.WebviewWindow) {}
