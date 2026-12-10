@@ -40,6 +40,10 @@ type LoadoutState struct {
 
 	cands  []loadout.Candidate // what Reg was built from, deployed instances included
 	deploy map[string]bool     // instances linked into Mods/ by RimArcho (09 §3)
+	// ownLinks: the links in a game's Mods/ this home's link ledger made and that stand,
+	// by env.PathKey; a write removes no other _Archo_ link it does not want (another home
+	// on the same game folder made it). nil: not read, every _Archo_ link counts as own.
+	ownLinks map[string]bool
 	// workshopLinks: this write is a launch without the Steam client, so the list's
 	// Workshop Mods are linked into Mods/ too (09 §3 "Workshop Mods without Steam").
 	workshopLinks bool
@@ -1394,6 +1398,9 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 	span()
 	span = perftrace.Span("Write-plan-links")
 	copies := a.ModsCopies(st.Ix)
+	if st.ownLinks, err = a.ownLinks(); err != nil {
+		return nil, err
+	}
 	mods, links, dups, err := planLinks(st, copies)
 	span()
 	if err != nil {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -67,6 +68,40 @@ func TestLinkDeployment(t *testing.T) {
 	wantKinds(t, eventsOf(t, e, sid), map[string]int{})
 	if m := one(t, e, "CmdOnly"); m.Status != identity.Live {
 		t.Fatalf("instance status %s", m.Status)
+	}
+}
+
+// TestRule09SaveKeepsAnotherHomesLinks: a home removes only the links in a game's Mods/
+// its link ledger made. Another home on the same game folder (RIMARCHO_HOME) has its own
+// _Archo_ links there, which this home's save leaves alone; its own stale link still goes
+// (09 §3; 1.1.11 VM round V3, Bug 6).
+func TestRule09SaveKeepsAnotherHomesLinks(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	cmdDir := filepath.Join(e.SteamCMD, "8888")
+	e.WriteMod(cmdDir, testkit.Sample("tester.cmd", "CmdOnly"))
+	other := filepath.Join(t.TempDir(), "VMDModOne")
+	e.WriteMod(other, testkit.Sample("tester.other", "OtherHomes"))
+	scanNow(t, e)
+	foreign := filepath.Join(e.Game, "Mods", "_Archo_extra_VMDModOne")
+	if err := app.CreateLink(foreign, other); err != nil {
+		t.Fatal(err)
+	}
+	ref := refOf(t, e, "CmdOnly", "")
+	own := filepath.Join(e.Game, "Mods", "_Archo_steamcmd_8888")
+
+	e.MustRun("enable", ref)
+	e.MustRun("save")
+	e.MustRun("disable", ref)
+	if out := e.MustRun("save", "--dry-run"); strings.Contains(out, "_Archo_extra_VMDModOne") {
+		t.Fatalf("the dry run would remove another home's link:\n%s", out)
+	}
+	e.MustRun("save")
+	if _, err := os.Lstat(own); err == nil {
+		t.Error("this home's own link stayed after disable + save")
+	}
+	if !source.IsLink(foreign) || !source.HasAbout(foreign) {
+		t.Error("save removed another home's link")
 	}
 }
 
