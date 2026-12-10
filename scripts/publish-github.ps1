@@ -10,7 +10,8 @@
 # Refuses: a dirty working tree, a commit GitHub does not have yet (push it first), a tag or
 # release that already exists, a missing or mismatched asset, binaries built from another
 # commit, a stable release without a passing update rehearsal of this ZIP
-# (scripts/vm/update-rehearsal.ps1), and a CHANGELOG without the version's section. Needs gh, signed in (gh auth login).
+# (scripts/vm/update-rehearsal.ps1), and a CHANGELOG whose newest version heading is not this version
+# (flake.nix reads it). Needs gh, signed in (gh auth login).
 param(
     [Parameter(Mandatory = $true)][string]$Version,
     [string]$OutputDir = "dist",
@@ -25,6 +26,11 @@ if ($Version -notmatch '^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$') { throw "Version 
 $prerelease = $Version -match '-'
 $tag = "v$Version"
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { throw "gh (GitHub CLI) not found on PATH" }
+
+# flake.nix stamps a Nix build with CHANGELOG.md's newest version heading: the release must be
+# that heading, or a Nix build of this commit would name another version (17 §5).
+$newest = (Get-Content -LiteralPath CHANGELOG.md -Encoding utf8 | Where-Object { $_ -match '^## (\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)(\s|$)' } | Select-Object -First 1)
+if (-not $newest -or $newest -notmatch "^## $([regex]::Escape($Version))(\s|$)") { throw "CHANGELOG.md's newest version heading is '$newest', not $Version; rename 'Unreleased' to the version first" }
 
 # The release is the commit the binaries were built from, and nothing uncommitted.
 if (git status --porcelain) { throw "the working tree has uncommitted changes; commit them, rebuild with scripts/release.ps1, then publish" }
