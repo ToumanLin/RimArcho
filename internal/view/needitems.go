@@ -58,7 +58,8 @@ type standIn struct {
 	ok  bool
 }
 
-// depActions is depActions with the stand-in action read once per package and name.
+// depActions: a missing dependency's own action first, then an enabled mod in its place when
+// one looks like a replacement (read once per package and name), then ignore.
 func (b *itemBuilder) depActions(p *app.Problem, first Action, pkg, name string) []Action {
 	key := pkg + "|" + name
 	s, seen := b.standIns[key]

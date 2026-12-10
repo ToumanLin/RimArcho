@@ -123,16 +123,6 @@ func standInAction(st *app.LoadoutState, pkg, name string) (Action, bool) {
 	return act, true
 }
 
-// depActions: a missing dependency's own action first, then an enabled mod in its place
-// when one looks like a replacement, then ignore.
-func depActions(st *app.LoadoutState, p *app.Problem, first Action, pkg, name string) []Action {
-	acts := []Action{first}
-	if s, ok := standInAction(st, pkg, name); ok {
-		acts = append(acts, s)
-	}
-	return append(acts, ignoreDep(p))
-}
-
 // ignoreIt hides a problem until its Mod, named name, changes (05 §4.2).
 func ignoreIt(p *app.Problem, name string) Action {
 	return Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
