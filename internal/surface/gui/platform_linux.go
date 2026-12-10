@@ -57,6 +57,16 @@ func platformWindow(a *app.App, o *application.WebviewWindowOptions) {
 		o.Linux.WebviewGpuPolicy = application.WebviewGpuPolicyNever // 16 §2.14
 	}
 	o.Hidden = true
+	o.KeyBindings = editKeyBindings() // ctrl+z and ctrl+shift+z reach the page (editkeys.go)
+}
+
+// editKeyBindings hands the undo and redo keys Wails' GTK handler consumes back to the page.
+func editKeyBindings() map[string]func(application.Window) {
+	m := map[string]func(application.Window){}
+	for acc, js := range editKeyAccelerators() {
+		m[acc] = func(w application.Window) { w.ExecJS(js) }
+	}
+	return m
 }
 
 // platformStart runs after the window is made and before Wails runs: it refuses an old

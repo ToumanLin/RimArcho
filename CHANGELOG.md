@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Linux: ctrl+z and ctrl+shift+z undo and redo in the list editor.** In the Linux window both keys did nothing in the list editor (`u`, `ctrl+y` and the undo button worked): the window's toolkit took them before the page. RimArcho now hands them to the page, so they undo and redo list edits as on Windows, and still undo typing in a text field.
 - **Linux: a 1.7 crash for want of `libxcb-xinput.so.0` says what to install.** The native 1.7 game stops at start on systems without it (Ubuntu 24.04 minimal, for one), and the crash's error only named the missing library. Can it run, the Launch page's problem line and `archo log` now add "install the system package libxcb-xinput0, for example with: sudo apt install libxcb-xinput0".
 - **Windows: no Inspect and no DevTools in the window.** Release builds left WebView2's developer tools on: right-click in a text field offered Inspect beside cut, copy and paste, and F12 or ctrl+shift+i opened DevTools. They are now off; the text field's menu keeps its editing items.
 - **The window lets go of the game when it exits.** On Linux (and macOS) a game started from the window stayed behind as a defunct process (`[RimWorld] <defunct>`) under RimArcho until the window closed; RimArcho now collects it when it exits. And the status line, which kept "the game is starting" (or "pack …: the game is starting") after the game had quit or crashed, now says "the game has exited" once it is gone, unless something newer took the line.
