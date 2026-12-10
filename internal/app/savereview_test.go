@@ -3,6 +3,7 @@ package app_test
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -125,5 +126,26 @@ func TestSaveReview(t *testing.T) {
 	// with what is only set up counted too: the axe, both research projects, the recipe
 	if got["tester.arms"] != 4 || got["tester.floors"] != 1 {
 		t.Errorf("content: %v", got)
+	}
+	// saves show --content counts what the review counts (the axe, one research project
+	// begun) and says apart what the save only sets up: research not begun, the bill's recipe
+	// (Linux VM round 2026-12-10: "77 research projects" against the card's 8)
+	setUp := 0
+	for _, m := range c.Mods {
+		if m.PackageID == "tester.arms" {
+			for _, k := range m.Cats {
+				setUp += k.SetUp
+				if k.Key == "research" && (k.Count != 2 || k.SetUp != 1) {
+					t.Errorf("research: %+v", k)
+				}
+			}
+		}
+	}
+	if setUp != 2 {
+		t.Errorf("arms set up only: %d", setUp)
+	}
+	out := e.MustRun("saves", "show", "Fort 2", "--content")
+	if !strings.Contains(out, "Arms: 1 weapon, 1 research project; set up only: 1 research project, 1 recipe") || !strings.Contains(out, "set up only: 1 research project, 1 recipe (research not begun") {
+		t.Errorf("saves show --content:\n%s", out)
 	}
 }

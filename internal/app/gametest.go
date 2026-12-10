@@ -42,6 +42,9 @@ type TestRunOptions struct {
 	// GameArgs: more command-line arguments for the game, such as Archo Monitor's lag
 	// analysis switch (19 §10); gametest refuses those it manages itself.
 	GameArgs []string
+	// AfterLoad: with no Timeout, the time the run may take once the save is loaded, in
+	// place of its Ticks' share of the limit (the lag analysis: Monitor quits the game).
+	AfterLoad time.Duration
 }
 
 type TestRunMissing struct {
@@ -267,7 +270,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	c.mode = testRunMode(c.o.Map || c.probe != nil, c.save)
 	c.timeout = c.o.Timeout
 	if c.timeout == 0 {
-		c.timeout = testRunTimeout(c.runs, c.runDir, c.mode, c.o.Ticks)
+		c.timeout = testRunTimeout(c.runs, c.runDir, c.mode, c.o.Ticks, c.o.AfterLoad)
 	}
 	// Other processes' calls that need the lock say what holds it until when (14 §1).
 	clearBusy = a.markBusy(busyTestRun, fmt.Sprintf("a test run of %s (Game Config %s)", PlanRef(st.Plan), e.Name), time.Now().Add(c.timeout+time.Minute))

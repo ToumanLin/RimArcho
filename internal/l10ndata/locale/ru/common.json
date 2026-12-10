@@ -679,6 +679,8 @@
   "stage everything enabled": "отложить все включённые",
   "stage everything enabled; in staging, put all back": "отложить все включённые; в «Отложенных» — вернуть все",
   "staged": "отложен",
+  "enabled %d; left out %s: %s": "Включено: %d; не включено: %s: %s",
+  "%d Mods (%s…)": "%d модов (%s…)",
   "staged %s": "%s отложен",
   "staged %s; Core and the DLCs stay enabled": "%s отложен; Core и DLC остаются включёнными",
   "staging is empty": "отложенных нет",

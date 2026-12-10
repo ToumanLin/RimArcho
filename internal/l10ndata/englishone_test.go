@@ -44,6 +44,8 @@ func TestEnglishOneCoversCounts(t *testing.T) {
 		// the usage count's retention period (feedback.PingRetentionDays, 180): never one
 		"sent once a day to %s with the header RimArcho/%s; the relay keeps each day's record under the ID for %d days, then only totals without it; it sees your IP address and uses it only to allow at most 50 a day from one address":                                                                                                                                                                                                                           true,
 		"Once a day while it is open, RimArcho would send the author a random ID made on this computer, its version, interface and system language, Windows version and game versions. The ID only counts this copy once: it is not your Steam account, your computer or your name, and Settings can reset it or have everything deleted. No Mod list, no paths. The relay keeps the records %d days; your IP address is used only for a daily limit and not kept.": true,
+		// view.leftOut names one Mod by its name; this is for two or more
+		"%d Mods (%s…)": true,
 		// at most feedback.FactsPerDay (5) facts: never one
 		"sent once a day, at most %d facts, to %s under the same ID as the usage count; the relay keeps them %d days and deletes them with \"delete my data\"":               true,
 		"Once a day while RimArcho is open: a random ID made on this computer, version, interface and system language, system, game versions. The relay keeps them %d days.": true,

@@ -27,6 +27,11 @@ const LagMonitorMin = "0.15.0"
 // lagTicks keeps the test run from stopping at an autosave: Monitor quits the game itself.
 const lagTicks = 100_000_000
 
+// lagAfterLoad is how long the run may take once the save is loaded: Monitor's stages
+// (paused, 1x, 3x, and with deep up to six more) take a few minutes; the run's limit is
+// this plus twice the last load time, not the ticks' share (20 §2).
+const lagAfterLoad = 10 * time.Minute
+
 // lagMetaKey stores the newest analysis of a Game Config.
 func lagMetaKey(envID string) string { return "lag:" + envID }
 
@@ -90,7 +95,7 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 		mode = "-archoperf=deep"
 	}
 	r, runErr := a.TestRun(ctx, TestRunOptions{Plan: o.Plan, Save: o.Save, Ticks: lagTicks, Timeout: o.Timeout,
-		Progress: o.Progress, GameArgs: []string{mode}})
+		Progress: o.Progress, GameArgs: []string{mode}, AfterLoad: lagAfterLoad})
 	if r == nil {
 		if runErr == nil {
 			runErr = errors.New("the test run did not start")
@@ -99,6 +104,14 @@ func (a *App) AnalyzeLag(ctx context.Context, o LagOptions) (*LagResult, error) 
 	}
 	log := filepath.Join(a.Home, "tests", e.ID, "userdata", "ArchoMonitor.log")
 	rec, err := newestPerf(log)
+	if (err != nil || rec == nil) && lagRunFailed(r.Status) {
+		// The game never got to the save: the run's own reason, not Monitor's version.
+		why := r.NotTested
+		if why == "" {
+			why = "the test run ended " + r.Status
+		}
+		return nil, errors.Join(fmt.Errorf("the lag analysis did not run: %s (its log: %s)", why, r.LogPath), runErr)
+	}
 	if err != nil || rec == nil {
 		why := "Archo Monitor wrote no analysis"
 		if !planHasMonitor(r) {
@@ -137,6 +150,16 @@ func newestPerf(path string) (*logs.PerfRecord, error) {
 	}
 	p := mr.Perf[len(mr.Perf)-1]
 	return &p, nil
+}
+
+// lagRunFailed: a test run status that means the game never loaded the save, so Archo
+// Monitor could not analyse it whatever its version.
+func lagRunFailed(status string) bool {
+	switch status {
+	case "start-failed", "offline-failed", "steam-touched", "timeout", "crashed":
+		return true
+	}
+	return false
 }
 
 func planHasMonitor(r *TestRunReport) bool {

@@ -82,7 +82,7 @@ func TestSaveContentTextBudget(t *testing.T) {
 		t.Fatalf("missing truncation/limits:\n%s", text)
 	}
 	text = e.MustRun("saves", "show", "Many", "--content", "--all")
-	if !strings.Contains(text, "Content44: 1 recipe") {
+	if !strings.Contains(text, "Content44: set up only: 1 recipe") {
 		t.Fatalf("--all omitted Mods:\n%s", text)
 	}
 }

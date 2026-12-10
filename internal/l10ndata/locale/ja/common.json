@@ -679,6 +679,8 @@
   "stage everything enabled": "有効なMODをすべて一時保管",
   "stage everything enabled; in staging, put all back": "有効なMODをすべて一時保管。一時保管画面ではすべて元に戻します",
   "staged": "一時保管中",
+  "enabled %d; left out %s: %s": "%d 個を有効にしました。%s は有効にしていません: %s",
+  "%d Mods (%s…)": "%d 個の Mod（%s…）",
   "staged %s": "%sを一時保管しました",
   "staged %s; Core and the DLCs stay enabled": "%sを一時保管しました。CoreとDLCは有効のままです",
   "staging is empty": "一時保留中のMODはありません",

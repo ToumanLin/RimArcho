@@ -100,7 +100,9 @@ func (a *App) trash(path string) error {
 //   - saves: inside a game's Saves/, an own save folder (<data>/userdata/<env>), or the save
 //     backups (SaveBackupDir: saves.backup_dir, else <data>/backups/saves);
 //   - a game folder downloaded with SteamCMD (uninstall, when the player chose to delete it);
-//   - a Mod settings file Mod_*.xml directly in an environment's user data Config/.
+//   - a Mod settings file Mod_*.xml directly in an environment's user data Config/;
+//   - RimWorld 1.7's texture cache: TextureCache/ or one TextureCache/v<N>/ in a data folder
+//     the texture cache page knows (a Game Config's, a pack's, or a gone one's).
 //
 // A link is never moved, whatever it points at.
 func (a *App) trashAllowed(path string) error {
@@ -174,7 +176,10 @@ func (a *App) trashAllowed(path string) error {
 	if a.settingsFileTrashable(p) {
 		return nil // a Mod settings file in a Game Config's Config/ (16 §2.9)
 	}
-	return fmt.Errorf("%w: %s is not a mod folder, a pack, saves, a Mod options file or a downloaded game", ErrNotInTrashList, path)
+	if a.textureCacheTrashable(p) {
+		return nil // the game's texture cache a clean-up takes (10 §2)
+	}
+	return fmt.Errorf("%w: %s is not a mod folder, a pack, saves, a Mod options file, a texture cache or a downloaded game", ErrNotInTrashList, path)
 }
 
 // realOrAbs resolves links where the path exists, else makes it absolute.

@@ -117,7 +117,7 @@ RimArcho never permanently deletes the player's content. It always moves it to t
 
 Before a target is recycled, RimArcho's links into it are detached (09 §3). Removing a link deletes only the link itself; it creates no recycle bin entry and does not widen this section's allowlist.
 
-**Allowlist.** Accept only these five categories; reject every other path:
+**Allowlist.** Accept only these six categories; reject every other path:
 
 | Category | Conditions | Callers |
 | --- | --- | --- |
@@ -125,6 +125,7 @@ Before a target is recycled, RimArcho's links into it are detached (09 §3). Rem
 | Pack directory | `<pack name>/` in the pack directory | `pack remove` (10 §4) |
 | Save file | A save in the environment's user data `Saves/` or a pack's `userdata/Saves/` (product rules in 12 §4) | Save management (`app.TrashSaves`, 12 §4.4) |
 | Mod settings file | A regular file `Mod_*.xml` directly in an environment's user data `Config/` (the game's default user data folder when the environment names none), or `HugsLib/ModSettings.xml` there when applying a list's settings replaces it; never other files there and never a link | Mod settings cleanup, reset and copy-from (16 §2.9, `app.RecycleModSettings`, `app.ResetModSettings`, `app.CopyModSettingsFrom`) |
+| Texture cache | RimWorld 1.7's `TextureCache/` folder, or one `TextureCache/v<N>/` in it, directly in a data folder the texture cache page knows (a Game Config's, a pack's `userdata/`, or a gone one's from launch records or the own saves folder); never a link | Texture cache clean-up (10 §2, `app.CleanTextureCaches`) |
 | Player content during uninstall | Lock library copies (selected by default), packs, own save directories, the save backups folder and games downloaded with SteamCMD, only when the player chooses deletion. RimArcho's own folders (data, Monitor and the downloaded SteamCMD) are deleted directly rather than recycled | Uninstall (§2) |
 
 The single entry point `App.ToTrash` (`internal/app/trash.go`) enforces the path allowlist whoever the caller is; caller-specific rules for enabled Mods, plan use and subscription are checked before it. The path allowlist (links are resolved first, but a path that is itself a link is rejected):
@@ -133,6 +134,7 @@ The single entry point `App.ToTrash` (`internal/app/trash.go`) enforces the path
 - A path inside any environment's user data `Saves/` (the game's default user data folder when the environment names none), a pack's `userdata/Saves/`, an own save directory `<data directory>/userdata/<environment name>`, or the save backups folder (`saves.backup_dir`, by default `<data directory>/backups/saves`) and below.
 - An environment's game directory itself, only if it was downloaded with SteamCMD (`steamapps/appmanifest_294100.acf` exists).
 - A regular file named `Mod_*.xml` directly in an environment's user data `Config/` (`app.settingsFileTrashable`).
+- A real folder `TextureCache/` or `TextureCache/v<N>/` directly in a data folder the texture cache page knows (`app.textureCacheTrashable`).
 
 Other paths are refused (`ErrNotInTrashList`, `TestTrashAllowList`).
 

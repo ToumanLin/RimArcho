@@ -132,11 +132,15 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 	switch from {
 	case Inactive:
 		at, err := a.SuggestAt(ids)
+		var r *app.EditResult
 		if err == nil {
-			_, err = a.Enable(refs, app.Placement{At: at})
+			r, err = a.Enable(refs, app.Placement{At: at})
 		}
 		if err != nil {
 			return nil, err
+		}
+		if r != nil && len(r.LeftOut) > 0 {
+			return leftOut(a, ids, r.LeftOut)
 		}
 		return placed(a, ids)
 	case Staging:
@@ -157,6 +161,34 @@ func placed(a *app.App, ids []string) (*Result, error) {
 		return nil, err
 	}
 	return &Result{Text: PlacedText(Positions(st, ids)), Placed: ids}, nil
+}
+
+// leftOut is a batch enable that left some Mods out (a second copy of a package, a copy the
+// game cannot load): the rest are placed, and the status line names what was left out and
+// the first reason.
+func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
+	skip := map[string]bool{}
+	var names []string
+	for _, l := range left {
+		skip[l.ID] = true
+		names = append(names, l.Name)
+	}
+	var in []string
+	for _, id := range ids {
+		if !skip[id] {
+			in = append(in, id)
+		}
+	}
+	r, err := placed(a, in)
+	if err != nil {
+		return nil, err
+	}
+	what := names[0]
+	if len(names) > 1 {
+		what = Tf("%d Mods (%s…)", len(names), names[0])
+	}
+	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, Humanize(nil, left[0].Why))
+	return r, nil
 }
 
 // Stage is t: stage the mods; from Staging put them back where they were.

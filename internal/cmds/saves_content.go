@@ -21,18 +21,43 @@ func addSaveContent(root *render.Node, c *app.SaveContentResult, all bool, ref s
 	}
 	root.KV("content", render.Plural(c.Defs, "distinct name")+"; sources use installed Mod versions")
 	budget--
-	parts := func(cats []app.SaveContentCategory) string {
+	// What is in the colony, as the play review counts it; what the save only sets up
+	// (research not begun, bills, what a quest may fire) is said apart.
+	count := func(cats []app.SaveContentCategory, setUp bool) []string {
 		var out []string
 		for _, cat := range cats {
-			out = append(out, fmt.Sprintf("%d %s", cat.Count, contentTextLabel(cat.Key, cat.Count)))
+			n := cat.Count - cat.SetUp
+			if setUp {
+				n = cat.SetUp
+			}
+			if n > 0 {
+				out = append(out, fmt.Sprintf("%d %s", n, contentTextLabel(cat.Key, n)))
+			}
 		}
-		if len(out) == 0 {
-			return "none"
-		}
-		return strings.Join(out, ", ")
+		return out
 	}
-	root.KV("totals", parts(c.Totals))
+	parts := func(cats []app.SaveContentCategory) string {
+		out, more := count(cats, false), count(cats, true)
+		switch {
+		case len(more) == 0 && len(out) == 0:
+			return "none"
+		case len(more) == 0:
+			return strings.Join(out, ", ")
+		case len(out) == 0:
+			return "set up only: " + strings.Join(more, ", ")
+		}
+		return strings.Join(out, ", ") + "; set up only: " + strings.Join(more, ", ")
+	}
+	totals := count(c.Totals, false)
+	if len(totals) == 0 {
+		totals = []string{"none"}
+	}
+	root.KV("totals", strings.Join(totals, ", "))
 	budget--
+	if more := count(c.Totals, true); len(more) > 0 {
+		root.KV("set up only", strings.Join(more, ", ")+" (research not begun, bills, what a quest may bring: named by the save, not in the colony)")
+		budget--
+	}
 	if split := needsSplit(c.Needs); split != "" {
 		root.KV("removing a Mod", split)
 		budget--

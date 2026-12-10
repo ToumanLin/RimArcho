@@ -35,14 +35,17 @@ type PlanCost struct {
 	Bars []MemoryBar `json:"bars,omitempty"`
 }
 
+// costRange is low–high, or one size when both ends read the same ("1.2 GB", not
+// "1.2 GB–1.2 GB").
 func costRange(low, high int64) string {
 	if low == 0 && high == 0 {
 		return "—"
 	}
-	if low == high {
-		return SizeText(low)
+	l, h := SizeText(low), SizeText(high)
+	if l == h {
+		return l
 	}
-	return SizeText(low) + "–" + SizeText(high)
+	return l + "–" + h
 }
 
 // PlanLoadCost renders a completed measurement without reading the filesystem.

@@ -498,7 +498,7 @@
   "the game's texture cache": "게임의 텍스처 캐시",
   "%s of old versions an update left": "그중 %s는 업데이트 후 남은 이전 버전",
   "clean up %s…": "%s 정리…",
-  "deleted %s of texture cache the game no longer uses": "게임이 더 이상 쓰지 않는 텍스처 캐시 %s를 지웠습니다",
+  "moved %s of texture cache the game no longer uses to the recycle bin": "게임이 더 이상 쓰지 않는 텍스처 캐시 %s를 휴지통으로 옮겼습니다",
   "never played: the first launch encodes every texture": "아직 플레이 안 함: 첫 실행 때 모든 텍스처를 인코딩합니다",
   "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG는 그대로 복사합니다. RimWorld 1.7이 모드팩 첫 실행 때 직접 인코딩해 모드팩의 텍스처 캐시에 저장합니다.",
   "copied into the game's Mods folder on %s": "%s에 게임의 Mods 폴더로 복사함",

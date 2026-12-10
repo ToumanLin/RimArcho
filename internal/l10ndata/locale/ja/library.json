@@ -498,7 +498,7 @@
   "the game's texture cache": "ゲームのテクスチャキャッシュ",
   "%s of old versions an update left": "うち %s は更新で残った古いバージョン",
   "clean up %s…": "%s を整理…",
-  "deleted %s of texture cache the game no longer uses": "ゲームが使わなくなったテクスチャキャッシュ %s を削除しました",
+  "moved %s of texture cache the game no longer uses to the recycle bin": "ゲームが使わなくなったテクスチャキャッシュ %s をごみ箱に移しました",
   "never played: the first launch encodes every texture": "未プレイ：初回起動で全テクスチャをエンコードします",
   "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG はそのままコピーします。RimWorld 1.7 が MODパックの初回起動時に自分でエンコードし、MODパックのテクスチャキャッシュに保存します。",
   "copied into the game's Mods folder on %s": "%sにゲームのModsフォルダへコピー",
