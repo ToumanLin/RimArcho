@@ -20,6 +20,20 @@ func TestRule16EditKeysReachPage(t *testing.T) {
 	if len(acc) != 2 || acc["Ctrl+Z"] == "" || acc["Ctrl+Shift+Z"] == "" {
 		t.Fatalf("the bindings must be exactly Wails' consumed accelerators Ctrl+Z and Ctrl+Shift+Z: %v", acc)
 	}
+	// The toplevel hook's choice of key: ctrl+z undo, ctrl+shift+z redo (shift by its bit,
+	// not the letter's case, so caps lock stays undo); alt, super or no ctrl pass.
+	for _, c := range []struct {
+		keyval, state uint32
+		js            string
+	}{
+		{gdkKeyz, gdkControl, acc["Ctrl+Z"]}, {gdkKeyZ, gdkControl | gdkShift, acc["Ctrl+Shift+Z"]},
+		{gdkKeyZ, gdkControl, acc["Ctrl+Z"]}, {gdkKeyz, 0, ""}, {gdkKeyz, gdkControl | gdkAlt, ""},
+		{gdkKeyz, gdkControl | gdkSuper, ""}, {'y', gdkControl, ""},
+	} {
+		if js, ok := editKeyFor(c.keyval, c.state); js != c.js || ok != (c.js != "") {
+			t.Errorf("key %#x state %#x: ok %v, wrong script %v", c.keyval, c.state, ok, js != c.js)
+		}
+	}
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node runs the binding's script")

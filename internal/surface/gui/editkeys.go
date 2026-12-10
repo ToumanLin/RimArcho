@@ -31,3 +31,23 @@ func editKeyJS(redo bool) string {
 func editKeyAccelerators() map[string]string {
 	return map[string]string{"Ctrl+Z": editKeyJS(false), "Ctrl+Shift+Z": editKeyJS(true)}
 }
+
+// GDK's modifier bits and the z keys, for editKeyFor.
+const (
+	gdkShift   = 1 << 0
+	gdkControl = 1 << 2
+	gdkAlt     = 1 << 3  // GDK_MOD1_MASK
+	gdkSuper   = 1 << 26 // GDK_SUPER_MASK
+	gdkMeta    = 1 << 28 // GDK_META_MASK
+	gdkKeyZ    = 0x05a
+	gdkKeyz    = 0x07a
+)
+
+// editKeyFor is the script for a GTK key press that is ctrl+z or ctrl+shift+z (shift by its
+// bit, so caps lock does not turn undo into redo), and whether it is one.
+func editKeyFor(keyval, state uint32) (string, bool) {
+	if keyval != gdkKeyz && keyval != gdkKeyZ || state&gdkControl == 0 || state&(gdkAlt|gdkSuper|gdkMeta) != 0 {
+		return "", false
+	}
+	return editKeyJS(state&gdkShift != 0), true
+}
