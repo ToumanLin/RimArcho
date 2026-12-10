@@ -112,6 +112,20 @@ test("a confirmation's onCancel runs on cancel, not on go", async () => {
   assert.equal(went, 1);
 });
 
+// 16 §6: a confirmation line "name: value" is a fact row; a sentence with a comma before its
+// colon stays one line ("dry run, nothing changed: would copy …" read as a name pushed the
+// path into the value column, 2026-12-09).
+test("a sentence with a colon is a line, a name and its value a fact row", async () => {
+  const pop = await loadModules("./popups.js", {
+    "./choices.js": { closeChoiceMenu() {} },
+    "./fields.js": { pathContent: (n, t) => { n.textContent = t; return n; }, copyablePath: n => n },
+    "./state.js": { S: {}, $: () => null, el: (t, c, x) => new Element(t, c, x), api: {}, Tf: s => s, errText: String, say() {} },
+    "./command-panel.js": { buildCommandPanel() {} },
+  }, { document: { activeElement: null } });
+  const body = pop.confirmBody(["dry run, nothing changed: would copy A to D:\\Mods\\A", "files: 8 (0.0 MB)", "\u8BD5\u8FD0\u884C\uFF0C\u6CA1\u6709\u6539\u52A8\uFF1A A"]);
+  assert.deepEqual(body.children.map((c) => c.className), ["line", "fact", "line"]);
+});
+
 // A dialog that is not a confirmation starts on the button that shows the enter cap, so Enter
 // presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
 // closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens

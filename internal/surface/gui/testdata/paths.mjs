@@ -129,6 +129,10 @@ test("middle ellipsis fits measured width and restores the original when there i
   const root = "D:\\RimArcho-test\\steamcmd-dir-move\\run\\locks\\RimArcho";
   const want = "D:\\RimArcho-test\\…run\\locks\\RimArcho";
   assert.equal(middleEllipsis(root, measure(want), measure), want);
+  // whole directories only when they leave the label within 8px of its box, so the copy icon
+  // after the box stays by the text (16 §3.1 rule 12; 2026-12-09: the backup dialog's paths)
+  const long = "D:\RimArcho-test\shots\backup-dest\run-after-dark-en\locks\RimArcho\locked";
+  for (const width of [150, 200, 260, 330]) assert.ok(measure(middleEllipsis(long, width, measure)) >= width - 8, String(width));
 });
 
 // A running game's refusal is plain error text (app.RunningGame.Describe, pinned by

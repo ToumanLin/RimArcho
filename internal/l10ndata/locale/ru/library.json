@@ -511,7 +511,7 @@
   "where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there": "куда «бэкап» в библиотеке модов кладёт копию: в библиотеку резервных версий или в папку Mods одной из игр, чтобы править её там",
   "copied %s into the Mods folder of %s; its lists stay as they are": "%s скопирован в папку Mods конфигурации %s; её списки не изменились",
   "backup into a game's Mods folder": "бэкап в папку Mods игры",
-  "separate": "отделить",
+  "split": "отделить",
   "backup": "бэкап",
   "stop using": "не использовать",
   "to library": "в библиотеку",

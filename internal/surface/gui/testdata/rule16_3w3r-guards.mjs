@@ -5,7 +5,8 @@ import { loadModules } from "./dom.mjs";
 // Prune wave 3 guards for 16 §3 (interaction rules) that no older case pinned.
 
 // 16 §3.1 rule 12: a long path keeps whole leading and trailing directories, up to three
-// leading and four trailing, when that is the widest cut that fits.
+// leading and four trailing, when that is the widest cut that fits and it leaves the label
+// within 8px of its box (else the widest cut by characters: the copy icon stays by the text).
 test("16 §3.1 rule 12: the middle ellipsis keeps up to three leading and four trailing directories", async () => {
   const { middleEllipsis } = await loadModules("./address.js", {});
   const measure = (text) => Array.from(text).length * 7;

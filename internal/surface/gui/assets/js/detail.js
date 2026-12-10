@@ -212,7 +212,8 @@ export function detailFrame(box, sc, o = {}) {
     for (const k of ["note", "alias"]) {
       const a = P[k].firstChild?.action;
       // (the box's own open at click time: a skipped redraw keeps the button of an earlier box)
-      if (a) mine.push({ id: k, label: T(k), full: a.label, glyph: a.glyph, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
+      // a word like the rest: add or edit is the hover text (16 §4.1)
+      if (a) mine.push({ id: k, label: T(k), full: a.label, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
     if (tags) mine.push({ id: "tags", label: T("tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });

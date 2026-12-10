@@ -8,7 +8,7 @@
 
 - The details run: title (name, author, source, versions), alias, version notice, note, action area, Can it run, fields, latest update notes, description, history, technical information (folded).
 - The thumbs are 14px icons in buttons as high as the line's text buttons, in `--ctl-fg`.
-- The action area's changes read as words (note, alias, tags, backup, unsubscribe), wrapping button by button: at most two lines in Mod library's pane at 1440 px in zh and en; the add or edit icon stays before note and alias, keys stay as key caps, destructive ones red at the line's end; the right-click menu keeps the full wording (maintainer, 2026-12-09).
+- The action area's changes read as words (note, alias, tags, backup, unsubscribe), no icons, on one line in Mod library's pane at the window's default size in zh and en (wrapping button by button when narrower); keys stay as key caps, destructive ones red at the line's end; the right-click menu keeps the full wording (maintainer, 2026-12-09).
 - The backup dialog: the places as radio rows (name, then muted: current game, version, folder), "remember this choice" and where to change it, the dry run of the picked place below a rule; the arrows move between places.
 - Fields have no background or border; long values wrap in full; the copy icon follows its value; a path too long for the pane is shortened in the middle.
 - The version notice does not repeat the version, source and size shown under the name.
