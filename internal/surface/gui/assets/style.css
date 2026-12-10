@@ -1321,7 +1321,10 @@ svg.i.fill { fill: currentColor; }
 .hm-actline .tx { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .hm-actline .t { max-width: 100%; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-actline .x { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hm-optins .x { white-space: normal; } /* the new features it names wrap instead of being cut (16 §2.15) */
+/* a line's title and text wrap instead of being cut: the new features it names (16 §2.15), the
+   English question at 1280×800, an update's instruction (Linux VM 2026-12-10); the last game
+   line keeps its one row */
+.hm-actline:not(.hm-last-run) :is(.t, .x) { white-space: normal; overflow-wrap: anywhere; }
 .hm-actline .go { flex: none; color: var(--muted); transition: transform var(--t-layout) var(--ease); }
 .hm-last-run .tx { flex-wrap: nowrap; }
 .hm-last-run .t { flex: none; }
@@ -2888,6 +2891,10 @@ button:hover > .xc-cb:not(.on):not(.part), .xc-cb:hover:not(.on):not(.part):not(
 .settings .set .r { flex: 1 1 320px; }
 .settings .set[data-setting-id="network.fallback"] > .r { flex: 0 0 auto; }
 .settings .set .r > .setting-value { white-space: normal; overflow-wrap: anywhere; }
+/* a value note can say what to do (how to update an AppImage or a Nix install, why this user
+   cannot install): its facts wrap at the right instead of being cut (Linux VM 2026-12-10) */
+.settings .set .r > .setting-value-note { justify-content: flex-end; white-space: normal; overflow: visible; text-align: right; }
+.settings .set .r > .setting-value-note > span { min-width: 0; overflow-wrap: anywhere; }
 .envrow { flex-wrap: wrap; }
 .envrow .l { flex-basis: 240px; }
 /* as wide as its column, not shrink-to-fit: an inline-flex box sized itself without the path's
