@@ -280,15 +280,18 @@ func perfURL() string {
 }
 
 // logToFile also sends the standard log (a task's panic and its stack, warnings) to
-// <data>/logs/gui.log: the Windows window has no console, so stderr alone loses them.
-func logToFile(home string) {
+// <data>/logs/gui.log: the Windows window has no console, so stderr alone loses them. The
+// file comes first: writing to a missing stderr fails, and MultiWriter stops at the first
+// failed writer. It returns the file (nil when it cannot be opened).
+func logToFile(home string) *os.File {
 	dir := filepath.Join(home, "logs")
 	if os.MkdirAll(dir, 0o755) != nil {
-		return
+		return nil
 	}
 	f, err := os.OpenFile(filepath.Join(dir, "gui.log"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
-		return
+		return nil
 	}
-	log.SetOutput(io.MultiWriter(os.Stderr, f))
+	log.SetOutput(io.MultiWriter(f, os.Stderr))
+	return f
 }

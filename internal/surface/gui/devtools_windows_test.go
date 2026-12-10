@@ -2,6 +2,7 @@ package gui
 
 import (
 	"errors"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -32,8 +33,9 @@ type settingsImpl struct{ chromium *settingsChromium }
 
 // TestRule16NoDevToolsInPlayersWindow: a player's Windows window offers no DevTools: a text
 // field's right-click menu has no Inspect and F12 or ctrl+shift+i open nothing, although
-// release builds run Wails in debug mode, which turns DevTools on. Only a testing window
-// (RIMARCHO_DEVTOOLS_PORT, which shots.mjs and vm/cdp.mjs set) keeps them (16 §8.5, 17 §4).
+// release builds run Wails in debug mode, which turns DevTools on. The menu keeps its
+// editing items. Only a testing window (RIMARCHO_DEVTOOLS_PORT, which shots.mjs and
+// vm/cdp.mjs set) keeps them (16 §8.5, 17 §4).
 func TestRule16NoDevToolsInPlayersWindow(t *testing.T) {
 	s := &fakeSettings{devTools: true}
 	win := &fakeWin{&settingsImpl{&settingsChromium{webview: &fakeView{}, settings: s}}}
@@ -57,10 +59,34 @@ func TestRule16NoDevToolsInPlayersWindow(t *testing.T) {
 		t.Error("a testing window loses DevTools")
 	}
 
-	// The window asks on every page load (a rebuilt web view gets Wails' settings again).
+	// AreDevToolsEnabled counts from the next navigation only, so the menu WebView2 builds
+	// loses Inspect itself (the 1.1.11 VM round saw it in a field's menu): a text field's
+	// menu as WebView2 158 builds it.
+	sep := menuItem{"other", menuSeparator}
+	field := []menuItem{{"emoji", 0}, sep, {"other", 0}, sep, {"undo", 0}, {"redo", 0}, sep, {"cut", 0}, {"copy", 0}, {"paste", 0},
+		{"pasteAndMatchStyle", 0}, {"selectAll", 0}, sep, {"other", 4}, sep, {"moreTools", 4}, sep, {"inspectElement", 0}}
+	if got := fmt.Sprint(menuRemovals(field)); got != "[17 16]" {
+		t.Errorf("field menu: removes %s, want Inspect and the separator before it [17 16]", got)
+	}
+	for _, c := range []struct {
+		items []menuItem
+		want  string
+	}{
+		{[]menuItem{{"inspectElement", 0}}, "[0]"},
+		{[]menuItem{{"inspectElement", 0}, sep, {"copy", 0}}, "[1 0]"},
+		{[]menuItem{{"copy", 0}, sep, {"inspectElement", 0}, sep, {"paste", 0}}, "[3 2]"},
+		{[]menuItem{{"copy", 0}, sep, {"paste", 0}}, "[]"},
+	} {
+		if got := fmt.Sprint(menuRemovals(c.items)); got != c.want {
+			t.Errorf("%v: removes %s, want %s", c.items, got, c.want)
+		}
+	}
+
+	// The window asks on every page load (a rebuilt web view gets Wails' settings and a
+	// menu without the filter again).
 	for file, want := range map[string]string{
 		"gui.go":              "\n\tnoDevTools(win)",
-		"devtools_windows.go": "\tw.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {\n\t\tapplication.InvokeAsync(func() {\n\t\t\tif err := closeDevTools(settingsOf(w)); err != nil {",
+		"devtools_windows.go": "\tw.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) {\n\t\tapplication.InvokeAsync(func() {\n\t\t\tif err := closeDevTools(settingsOf(w)); err != nil {\n\t\t\t\tlog.Printf(\"DevTools: %v\", err)\n\t\t\t}\n\t\t\tif err := menu.attach(webviewOf(w)); err != nil {",
 	} {
 		b, err := os.ReadFile(file)
 		if err != nil {
