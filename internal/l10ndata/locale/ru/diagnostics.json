@@ -699,11 +699,11 @@
   "the list now uses %s (unsaved)": "теперь список использует %s (не сохранено)",
   "%s (%s, for %s)": "%s (%s, для %s)",
   "RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder": "RimArcho попросит Steam отписаться от %s; Steam удалит её папку",
-  "the game loads %s, not %s": "игра загружает %s, а не %s",
-  "Both use the package id %s, and the game loads one Mod per package id.": "Оба используют идентификатор пакета %s, а игра загружает один мод на идентификатор.",
   "use %s in the list": "использовать в списке %s",
   "unsubscribe from %s": "отписаться от %s",
   "press U again to unsubscribe from %s": "нажмите U ещё раз, чтобы отписаться от %s",
   "unsubscribed from %s; the game loads %s after the next scan": "подписка на %s отменена; после следующего сканирования игра загрузит %s",
-  "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "тот же идентификатор пакета, что у заменяемого мода (Мастерская %s): потом отпишитесь от него, иначе игра может и дальше загружать его («Проверка запуска» предложит это)"
+  "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "тот же идентификатор пакета, что у заменяемого мода (Мастерская %s): потом отпишитесь от него, иначе игра может и дальше загружать его («Проверка запуска» предложит это)",
+  "the %s in the list and the %s the game loads are not the same Mod": "%s в списке и %s, которую загружает игра, — это разные моды",
+  "The game loads %s, not %s. These two Mods use the same package id (%s).": "Игра загружает %s, а не %s. Эти два мода используют один идентификатор пакета (%s)."
 }

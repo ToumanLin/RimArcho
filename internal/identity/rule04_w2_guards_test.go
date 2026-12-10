@@ -49,12 +49,11 @@ func TestRule04HighestSimilarityWins(t *testing.T) {
 	if a := res.Assignments[0]; a.Rule != "R3" || a.InstanceID != "best" {
 		t.Fatalf("R3 chose %s by %s, want best", a.InstanceID, a.Rule)
 	}
-	// R4: two unrelated Mods present in this scan, each matching the copy's declaration
-	// (one by packageId, one by Workshop ID); the copy joins the closer one's Lineage.
-	one, two := rule04Obs("w", source.Workshop, "1", "tester.m", best), rule04Obs("w", source.Workshop, "2", "tester.other", close)
+	// R4: two unrelated Workshop Mods present in this scan, both declaring the copy's
+	// packageId; the copy (no Workshop ID of its own) joins the closer one's Lineage.
+	one, two := rule04Obs("w", source.Workshop, "1", "tester.m", best), rule04Obs("w", source.Workshop, "2", "tester.m", close)
 	one.WorkshopID, two.WorkshopID = "1", "2"
 	cp := rule04Obs("l", source.Local, "Copy", "tester.m", rule04Set(10))
-	cp.WorkshopID = "2"
 	res = Reconcile(Input{Obs: []*scan.Observation{one, two, cp}, NewID: rule04IDs()})
 	if res.Assignments[0].LineageID == res.Assignments[1].LineageID {
 		t.Fatal("setup: the two Workshop Mods share a Lineage")

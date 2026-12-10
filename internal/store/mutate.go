@@ -150,37 +150,58 @@ func (s *Store) ResolveUnrelated(q *Question, now time.Time) error {
 // alias, note and tags. Rules and finding ignores remain attached to the original lineage.
 func (s *Store) SplitLineage(envID, instanceID, newLineageID string, now time.Time) error {
 	return s.inTx(func(tx *sql.Tx) error {
-		var oldLineage string
-		if err := tx.QueryRow(`SELECT lineage_id FROM instance WHERE id=?`, instanceID).Scan(&oldLineage); err != nil {
-			return err
-		}
-		var members int
-		if err := tx.QueryRow(`SELECT count(*) FROM instance WHERE lineage_id=?`, oldLineage).Scan(&members); err != nil {
-			return err
-		}
-		if members < 2 {
-			return fmt.Errorf("instance #%s is already alone in its lineage", instanceID)
-		}
-		if _, err := tx.Exec(`INSERT INTO lineage(id, environment_id, primary_instance_id, created_at) VALUES(?,?,?,?)`, newLineageID, Shared, instanceID, now.Unix()); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`INSERT INTO lineage_data(environment_id, lineage_id, alias, note, category)
-			SELECT environment_id, ?, alias, note, category FROM lineage_data WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`INSERT INTO lineage_tag(environment_id, lineage_id, tag, pos)
-			SELECT environment_id, ?, tag, pos FROM lineage_tag WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`INSERT INTO lineage_functional(lineage_id, functional)
-			SELECT ?, functional FROM lineage_functional WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
-			return err
-		}
-		if _, err := tx.Exec(`UPDATE instance SET lineage_id=?, lineage_basis=? WHERE id=?`, newLineageID, identity.BasisManual, instanceID); err != nil {
-			return err
-		}
-		return recomputePrimaries(tx, envID)
+		return splitLineage(tx, instanceID, newLineageID, now, identity.BasisManual)
 	})
+}
+
+// SplitOtherWorkshopItem moves the Instances ids (one Workshop item and its inferred copies)
+// out of their Lineage into a new one, ids[0] founding it, the rest inferred copies of it, with
+// the player's data copied like SplitLineage (04 §2.1: another Workshop item is another Mod).
+func (s *Store) SplitOtherWorkshopItem(ids []string, newLineageID string, now time.Time) error {
+	return s.inTx(func(tx *sql.Tx) error {
+		if err := splitLineage(tx, ids[0], newLineageID, now, identity.BasisRoot); err != nil {
+			return err
+		}
+		for _, id := range ids[1:] {
+			if _, err := tx.Exec(`UPDATE instance SET lineage_id=?, lineage_basis=? WHERE id=?`, newLineageID, identity.BasisInferred, id); err != nil {
+				return err
+			}
+		}
+		return recomputeAllPrimaries(tx)
+	})
+}
+
+func splitLineage(tx *sql.Tx, instanceID, newLineageID string, now time.Time, basis string) error {
+	var oldLineage string
+	if err := tx.QueryRow(`SELECT lineage_id FROM instance WHERE id=?`, instanceID).Scan(&oldLineage); err != nil {
+		return err
+	}
+	var members int
+	if err := tx.QueryRow(`SELECT count(*) FROM instance WHERE lineage_id=?`, oldLineage).Scan(&members); err != nil {
+		return err
+	}
+	if members < 2 {
+		return fmt.Errorf("instance #%s is already alone in its lineage", instanceID)
+	}
+	if _, err := tx.Exec(`INSERT INTO lineage(id, environment_id, primary_instance_id, created_at) VALUES(?,?,?,?)`, newLineageID, Shared, instanceID, now.Unix()); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO lineage_data(environment_id, lineage_id, alias, note, category)
+		SELECT environment_id, ?, alias, note, category FROM lineage_data WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO lineage_tag(environment_id, lineage_id, tag, pos)
+		SELECT environment_id, ?, tag, pos FROM lineage_tag WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`INSERT INTO lineage_functional(lineage_id, functional)
+		SELECT ?, functional FROM lineage_functional WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE instance SET lineage_id=?, lineage_basis=? WHERE id=?`, newLineageID, basis, instanceID); err != nil {
+		return err
+	}
+	return recomputeAllPrimaries(tx)
 }
 
 // MergeLineages moves every Instance of `from` into `into` and merges the player's data like

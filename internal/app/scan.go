@@ -340,6 +340,9 @@ func (a *App) finishScan(gameID string, scanID int64, started time.Time, st *Sca
 	if err != nil {
 		return err
 	}
+	if _, err := a.splitOtherWorkshopItems(mods); err != nil {
+		return err
+	}
 	for _, m := range mods {
 		if m.Status == identity.Live {
 			st.Live++

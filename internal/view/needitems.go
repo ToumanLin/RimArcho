@@ -1051,8 +1051,9 @@ func dlcName(pkg string) string {
 // text says which one loads and which one does not.
 func (b *itemBuilder) samePackageItem(c problemCtx, enabled, winner *store.Mod) {
 	st := b.st
-	text := Tf("the game loads %s, not %s", ModDesc(winner), ModDesc(enabled))
-	why := Tf("Both use the package id %s, and the game loads one Mod per package id.", enabled.PackageID)
+	// the bold line says the two differ, the small line which is which (the user's wording, 2026-12-10)
+	text := Tf("the %s in the list and the %s the game loads are not the same Mod", enabled.DisplayName(), winner.DisplayName())
+	why := Tf("The game loads %s, not %s. These two Mods use the same package id (%s).", ModDesc(winner), ModDesc(enabled), enabled.PackageID)
 	var acts []Action
 	if winner.WorkshopID() != "" && winner.Kind == source.Workshop {
 		acts = append(acts, unsubscribeMod(st, winner, enabled))

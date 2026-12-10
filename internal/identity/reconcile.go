@@ -321,8 +321,18 @@ func declMatch(ob *scan.Observation) func(k *Known) bool {
 }
 
 // SameDecl reports whether two mods declare the same packageId or the same workshop ID.
+// Two different valid Workshop IDs never match: those are two Workshop items, so two Mods,
+// even when they share a packageId (04 §2.1).
 func SameDecl(pkgA, wsA, pkgB, wsB string) bool {
+	if OtherWorkshopItem(wsA, wsB) {
+		return false
+	}
 	return strings.TrimSpace(pkgA) != "" && strings.EqualFold(pkgA, pkgB) || ValidWorkshopID(wsA) && wsA == wsB
+}
+
+// OtherWorkshopItem reports whether two Workshop IDs are both valid and differ.
+func OtherWorkshopItem(wsA, wsB string) bool {
+	return ValidWorkshopID(wsA) && ValidWorkshopID(wsB) && wsA != wsB
 }
 
 // best returns the candidate with the highest similarity ≥ min that passes ok.

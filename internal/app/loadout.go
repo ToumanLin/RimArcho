@@ -896,7 +896,8 @@ func (a *App) Move(ref string, p Placement) (*EditResult, error) {
 	})
 }
 
-// Swap replaces an enabled instance by another instance of the same lineage (07 §2.1).
+// Swap replaces an enabled instance by another instance of the same lineage, or by another
+// Workshop item with the same package id (07 §2.1; 04 §2.1 since 2026-12-10).
 func (a *App) Swap(ref, with string) (*EditResult, error) {
 	return a.edit("swap", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
 		m, err := st.Ix.ResolveOne(ref)
@@ -940,9 +941,16 @@ func (a *App) Swap(ref, with string) (*EditResult, error) {
 	})
 }
 
+// samePackageWorkshopItems: two Workshop items with one package id, which the game treats as
+// interchangeable but RimArcho keeps as two Mods (04 §2.1).
+func samePackageWorkshopItems(m, other *store.Mod) bool {
+	return m.Kind.WorkshopLike() && other.Kind.WorkshopLike() && m.PackageID != "" &&
+		strings.EqualFold(m.PackageID, other.PackageID) && identity.OtherWorkshopItem(m.WorkshopID(), other.WorkshopID())
+}
+
 // swapRefusal is why Swap does not put other in m's place (nil: it does).
 func swapRefusal(st *LoadoutState, m, other *store.Mod) error {
-	if other.LineageID != m.LineageID {
+	if other.LineageID != m.LineageID && !samePackageWorkshopItems(m, other) {
 		return fmt.Errorf("%s and %s are not in the same lineage (archo lineage merge, or disable + enable)", st.Ix.Ref(m.ID), st.Ix.Ref(other.ID))
 	}
 	if why := swapBlocker(st, other, m); why != "" {
