@@ -320,7 +320,10 @@ const testRunPausedHint = "the game window may have been paused"
 // "incomplete", and says why a run is no test of the plan; "" when it is one (20 §2).
 func testRunNotTested(r *TestRunReport, mode string) string {
 	target := map[string]string{"menu": "the main menu", "map": "the map", "save": "the loaded save"}[mode]
-	if r.Ticks > 0 {
+	switch {
+	case r.Ticks >= lagTicks: // played until Archo Monitor quits the game, not to a count
+		target = "the end of the lag analysis on " + target
+	case r.Ticks > 0:
 		target = fmt.Sprintf("%d ticks on %s", r.Ticks, target)
 	}
 	last := ""

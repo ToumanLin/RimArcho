@@ -7,7 +7,9 @@
 // hook-error.txt into the run folder and exits with code 170 before the game starts, so the
 // game never falls back to Steam.
 //
-// Requests: RimArcho writes request.txt into the run folder. Every 20 frames the hook looks for
+// Requests: RimArcho writes request.txt into the run folder. Every 20 frames, and at least
+// every half second however slowly frames come (a loaded save on a software renderer draws
+// about one frame a second, so 20 frames outlasted RimArcho's wait), the hook looks for
 // it on the game's main thread and answers in response.json: whether Steam is initialized, the
 // program state, an optional screenshot, and, when asked, the cost-list and recipe self-checks,
 // run silently (nothing is logged).
@@ -36,6 +38,7 @@ internal static class StartupHook
     private static PropertyInfo steamInitialized, modsFolderPath, programState;
     private static Assembly verse;
     private static int frames, skipped;
+    private static long lastLook; // Environment.TickCount64 of the last look for request.txt
 
     public static void Initialize()
     {
@@ -149,8 +152,10 @@ internal static class StartupHook
     // AfterUpdate answers RimArcho's request on the main thread; it never throws into the game.
     private static void AfterUpdate()
     {
-        if (++frames % 20 != 0)
+        long now = Environment.TickCount64;
+        if (++frames % 20 != 0 && now - lastLook < 500)
             return;
+        lastLook = now;
         string request = Path.Combine(runDir, "request.txt");
         try
         {

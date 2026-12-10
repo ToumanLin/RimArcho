@@ -250,14 +250,18 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 	}
 	reached := map[string]int{"loading": 0, "menu": 1, "new": 2, "save": 2}[raw.Phase]
 	add("load to menu", reached >= 1 || r.Status == "map" || r.Status == "save" || r.Status == "probe", "")
+	// With ticks to play, a map or save that loaded and then ran out of time fails the play
+	// step, not the load (Linux re-check 2026-12-10: "failed step: load save" after 10 minutes
+	// of play on the loaded save).
+	loaded := reached >= 2 && (r.Ticks > 0 || r.Status != "timeout" && r.Status != "exited")
 	switch c.mode {
 	case "map":
-		add("map", reached >= 2 && r.Status != "timeout" && r.Status != "exited", "")
+		add("map", loaded, "")
 	case "save":
-		add("load save", reached >= 2 && r.Status != "timeout" && r.Status != "exited", "")
+		add("load save", loaded, "")
 	}
 	if r.Ticks > 0 {
-		add(fmt.Sprintf("play %d ticks", r.Ticks), r.TicksReached > 0, "")
+		add(playStep(r.Ticks), r.TicksReached > 0, "")
 	}
 	if c.probe != nil {
 		add("probe", r.Probe != nil && r.Probe.Outcome == "result", "")
@@ -271,6 +275,15 @@ func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 	}
 	add("no errors", r.ClustersTotal == 0, fmt.Sprintf("%d error cluster(s)", r.ClustersTotal))
 	ev.Log = logDigest(r)
+}
+
+// playStep names the play step; the lag analysis plays until Archo Monitor quits the game,
+// so its tick count is no number a player asked for.
+func playStep(ticks int) string {
+	if ticks >= lagTicks {
+		return "lag analysis"
+	}
+	return fmt.Sprintf("play %d ticks", ticks)
 }
 
 func logDigest(r *TestRunReport) *TestRunLogDigest {

@@ -56,3 +56,27 @@ func TestRule20EvidenceNamesFailedStep(t *testing.T) {
 		t.Fatalf("verdict %q", v)
 	}
 }
+
+// TestRule20SaveRunTimeoutFailsPlayNotLoad: 20 §2 "Evidence": a save run whose save loaded
+// and played until its time ran out fails its play step, not "load save" (Linux re-check
+// 2026-12-10); one that never got to the save fails the load. A lag analysis's play step and
+// timeout name the analysis, not the internal tick count it plays to.
+func TestRule20SaveRunTimeoutFailsPlayNotLoad(t *testing.T) {
+	c := &testRunSetup{mode: "save"}
+	r := &TestRunReport{Status: "timeout", Ticks: 4000, Evidence: &TestRunEvidence{}}
+	testRunEvidence(r, &gametest.Result{Status: "timeout", Phase: "save"}, c)
+	if r.Evidence.FailedStep != "play 4000 ticks" {
+		t.Fatalf("loaded, then out of time: failed step %q, steps %+v", r.Evidence.FailedStep, r.Evidence.Steps)
+	}
+	r = &TestRunReport{Status: "timeout", Ticks: 4000, Evidence: &TestRunEvidence{}}
+	testRunEvidence(r, &gametest.Result{Status: "timeout", Phase: "menu"}, c)
+	if r.Evidence.FailedStep != "load save" {
+		t.Fatalf("never loaded: failed step %q", r.Evidence.FailedStep)
+	}
+	r = &TestRunReport{Status: "timeout", Ticks: lagTicks, Phase: "save", TimeoutSeconds: 600, Evidence: &TestRunEvidence{}}
+	testRunEvidence(r, &gametest.Result{Status: "timeout", Phase: "save"}, c)
+	why := testRunNotTested(r, "save")
+	if r.Evidence.FailedStep != "lag analysis" || strings.Contains(why, "100000000") || !strings.HasPrefix(why, "the game did not reach the end of the lag analysis on the loaded save within 600 s") {
+		t.Fatalf("lag run: failed step %q, reason %q", r.Evidence.FailedStep, why)
+	}
+}
