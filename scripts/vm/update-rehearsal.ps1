@@ -194,6 +194,8 @@ foreach (`$s in 'win', 'tui', 'cli') {
 }
 `$v = (& "`$G\cli\archo.exe" version 2>&1 | Select-Object -First 1)
 if ("`$v" -like 'archo $cv *') { 'PASS setup: the candidate installed (' + `$v + ')' } else { 'FAIL setup: the candidate says ' + `$v }
+# a reused VM keeps an earlier rehearsal's ZIP in serve, and the service refuses two
+Get-ChildItem "`$G\serve" -File | Where-Object { `$_.Name -ne '$rzipName' -and `$_.Name -ne '$rzipName.sha256' } | Remove-Item -Force
 Start-Process "`$G\releaseserver.exe" -ArgumentList '-addr', '127.0.0.1:$port', '-dir', "`$G\serve", '-log', "`$G\releaseserver.log" -WindowStyle Hidden
 Start-Sleep 1
 try { `$r = Invoke-RestMethod 'http://127.0.0.1:$port/releases/latest' -TimeoutSec 5; if (`$r.tag_name -eq 'v$rv') { 'PASS setup: the release service names v$rv' } else { 'FAIL setup: the release service names ' + `$r.tag_name } } catch { 'FAIL setup: the release service does not answer: ' + `$_ }
