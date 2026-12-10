@@ -10,6 +10,7 @@
 - Linux: `archo` is static (`CGO_ENABLED=0`, no GTK); `rimarcho` is `CGO_ENABLED=1 -tags gtk3` with GTK 3 and WebKitGTK 4.1 and behaves as `RimArcho.exe`. Oldest supported: Ubuntu 22.04, Debian 12, Fedora 40.
 - Any window start error shows a message box in `RimArcho.exe`. In `RimArcho.exe` a database upgrade over 300 ms shows an uncloseable progress window (04 §4).
 - `rimarcho` refuses WebKitGTK older than 2.44, naming the package to update and `archo`.
+- Linux without WebKitGTK: the AppImage (`RimArcho-<v>-x86_64.AppImage`, `chmod +x`, open) carries GTK 3 and WebKitGTK 4.1 and opens the window; NixOS: `nix run github:ToumanLin/RimArcho` (the window) or `#archo`; the tarball stays for terminal use and systems with WebKitGTK (17 §5).
 
 ### 8.2 Frontend
 

@@ -8,7 +8,8 @@ import (
 )
 
 // InstallKindFile is installed beside the resolved executable by Linux packages.
-// Its UTF-8 content is one of deb, rpm or aur, followed by an optional newline.
+// Its UTF-8 content is one of deb, rpm, aur, appimage (the AppImage puts it beside rimarcho
+// in its read-only mount) or nix (flake.nix), followed by an optional newline.
 // Missing, unreadable or unknown markers identify a tarball install (17 §5.1).
 const InstallKindFile = "archo-install-kind"
 
@@ -46,12 +47,20 @@ func (a *App) SelfUpdateInstructions() string {
 		return "update RimArcho through your RPM package manager"
 	case "aur":
 		return "update RimArcho through your AUR package manager"
+	case "appimage":
+		return appImageUpdate
+	case "nix":
+		return "update RimArcho through Nix (nix profile upgrade, or update the flake input)"
 	}
 	if !programWritable(dir) {
 		return "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it"
 	}
 	return ""
 }
+
+// appImageUpdate is how an AppImage updates (17 §5.1): its files are a read-only mount of the
+// .AppImage file, so the player replaces that file.
+const appImageUpdate = "download the new RimArcho AppImage from the release page and replace this AppImage file with it"
 
 // The macOS instructions (17 §5.1). The release is ad-hoc signed, not notarized: macOS
 // asks once before opening a downloaded copy (right-click › Open).

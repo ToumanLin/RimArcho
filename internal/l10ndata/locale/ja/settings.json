@@ -35,6 +35,8 @@
   "update RimArcho through your Debian/Ubuntu package manager": "Debian／UbuntuのパッケージマネージャーでRimArchoを更新してください",
   "update RimArcho through your RPM package manager": "RPMパッケージマネージャーでRimArchoを更新してください",
   "update RimArcho through your AUR package manager": "AURパッケージマネージャーでRimArchoを更新してください",
+  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "新しい RimArcho AppImage をリリースページからダウンロードし、この AppImage ファイルと置き換えてください",
+  "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "Nix で RimArcho を更新してください（nix profile upgrade、または flake の入力を更新）",
   "download the new Linux tarball from the release page and extract it": "リリースページからLinux版のtar.gzをダウンロードして展開してください",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "このユーザーはRimArchoのフォルダーに書き込めません。リリースページからLinux版のtar.gzをダウンロードして展開してください",
   "download the new RimArcho.app from the release page, move it to Applications and replace the old one; macOS asks before its first start: right-click RimArcho.app and choose Open": "リリースページから新しい RimArcho.app をダウンロードし、「アプリケーション」に移して古いものと置き換えてください。初回起動前に macOS が確認します：RimArcho.app を右クリックして「開く」を選んでください",

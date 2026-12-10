@@ -264,6 +264,8 @@ type App struct {
 	SelfLanzou    updatechannel.LanzouClient // Synthetic tests; nil uses Lanzou's bounded client.
 	SelfVersion   string
 	SelfProgram   string
+	// AppImage replaces the .AppImage file this program runs from (appimage.go; tests).
+	AppImage      string
 	SelfVersionOf func(ctx context.Context, exe string) (string, error)
 	SelfOthers    func(dir string) []*GameRun
 	SelfWaitPoll  time.Duration

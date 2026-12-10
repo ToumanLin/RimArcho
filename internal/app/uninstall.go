@@ -857,6 +857,12 @@ func (pl *uninstallPlanner) programItems() []*UninstallItem {
 		exe, _ = os.Executable()
 	}
 	switch {
+	case a.appImage() != "":
+		// The AppImage's program folder is a read-only mount of one file (17 §5): that file goes,
+		// whatever its version (it is never a source tree's build).
+		f := a.appImage()
+		p.AfterExit.Files = append(p.AfterExit.Files, f)
+		prog = append(prog, &UninstallItem{Path: f, Do: DoLater, Bytes: pl.sizeOf(f), Note: "the AppImage file"})
 	case a.UninstallExe == "" && buildinfo.Version == "dev":
 		prog = append(prog, &UninstallItem{Path: filepath.Dir(exe), Do: DoLeave, Note: "a development build: the program is not removed"})
 	case exe != "":

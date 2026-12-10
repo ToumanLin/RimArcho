@@ -18,9 +18,10 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 17 §5.1: a Linux package belongs to its package manager, and a folder this user cannot
-// write cannot be replaced: both only say where the release is and how to update, and
-// never download, install or clean the program folder.
+// 17 §5.1: a Linux package belongs to its package manager (Nix too), an AppImage is replaced
+// as a file (17 §5), and a folder this user cannot write cannot be replaced: each only says
+// where the release is and how to update, and never downloads, installs or cleans the
+// program folder.
 func TestLinuxSelfUpdateRefusesPackagesAndReadOnlyFolders(t *testing.T) {
 	e := testkit.New(t)
 	f := newSelfRelease(t)
@@ -34,7 +35,7 @@ func TestLinuxSelfUpdateRefusesPackagesAndReadOnlyFolders(t *testing.T) {
 	if err := os.WriteFile(stale, []byte("keep stale state"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, kind := range []string{"deb", "rpm", "aur", "read-only"} {
+	for _, kind := range []string{"deb", "rpm", "aur", "appimage", "nix", "read-only"} {
 		marker := filepath.Join(f.program, app.InstallKindFile)
 		os.Remove(marker)
 		if kind == "read-only" {
@@ -54,8 +55,13 @@ func TestLinuxSelfUpdateRefusesPackagesAndReadOnlyFolders(t *testing.T) {
 		}
 		instructions := e.App.SelfUpdateInstructions()
 		want := "package manager"
-		if kind == "read-only" {
+		switch kind {
+		case "read-only":
 			want = "cannot write"
+		case "appimage":
+			want = "replace this AppImage file"
+		case "nix":
+			want = "through Nix"
 		}
 		if !strings.Contains(instructions, want) {
 			t.Fatal(kind, instructions)

@@ -294,7 +294,7 @@ func (a *App) agentReady() (string, string, AgentStatus, error) {
 // WriteAgentConfig writes Pi's files for the current settings (15 §7.2). The key is never written:
 // models.json names the environment variable that carries it.
 func (a *App) WriteAgentConfig(s AgentStatus) error {
-	programDir, err := a.SelfProgramDir()
+	archo, err := a.archoCommand()
 	if err != nil {
 		return err
 	}
@@ -315,7 +315,7 @@ func (a *App) WriteAgentConfig(s AgentStatus) error {
 		"settings.json": map[string]any{"defaultProvider": "archo-model", "defaultModel": s.Model,
 			"defaultThinkingLevel": s.Thinking, "quietStartup": "header", "enableInstallTelemetry": false},
 		"mcp.json": map[string]any{"mcpServers": map[string]any{"archo": map[string]any{
-			"command": filepath.Join(programDir, archoExe()), "args": []string{"mcp"}, "exposure": "direct",
+			"command": archo, "args": []string{"mcp"}, "exposure": "direct",
 			"env":         map[string]string{oplog.EnvVar: oplog.Agent}, // its rows say agent (13 §1.3)
 			"description": "RimArcho: the player's RimWorld installation, Mods, plans, logs and saves"}}},
 		"archo-redact.json": map[string]any{"values": a.agentRedactValues()},

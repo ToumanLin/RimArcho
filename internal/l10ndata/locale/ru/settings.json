@@ -35,6 +35,8 @@
   "update RimArcho through your Debian/Ubuntu package manager": "обновите RimArcho через менеджер пакетов Debian/Ubuntu",
   "update RimArcho through your RPM package manager": "обновите RimArcho через менеджер пакетов RPM",
   "update RimArcho through your AUR package manager": "обновите RimArcho через менеджер пакетов AUR",
+  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "скачайте новый RimArcho AppImage со страницы выпуска и замените им этот файл AppImage",
+  "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "обновите RimArcho через Nix (nix profile upgrade или обновление входа flake)",
   "download the new Linux tarball from the release page and extract it": "скачайте новый архив для Linux со страницы релиза и распакуйте его",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "у этого пользователя нет права записи в папку RimArcho; скачайте новый архив для Linux со страницы релиза и распакуйте его",
   "download the new RimArcho.app from the release page, move it to Applications and replace the old one; macOS asks before its first start: right-click RimArcho.app and choose Open": "скачайте новый RimArcho.app со страницы релиза, перенесите его в «Программы» и замените старый; перед первым запуском macOS спросит: щёлкните RimArcho.app правой кнопкой и выберите «Открыть»",

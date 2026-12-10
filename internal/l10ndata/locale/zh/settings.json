@@ -35,6 +35,8 @@
   "update RimArcho through your Debian/Ubuntu package manager": "请用 Debian/Ubuntu 的包管理器更新 RimArcho",
   "update RimArcho through your RPM package manager": "请用 RPM 包管理器更新 RimArcho",
   "update RimArcho through your AUR package manager": "请用 AUR 包管理器更新 RimArcho",
+  "download the new RimArcho AppImage from the release page and replace this AppImage file with it": "从发布页下载新的 RimArcho AppImage，替换掉这个 AppImage 文件",
+  "update RimArcho through Nix (nix profile upgrade, or update the flake input)": "请通过 Nix 更新 RimArcho（nix profile upgrade，或更新 flake 输入）",
   "download the new Linux tarball from the release page and extract it": "请从发布页下载新的 Linux 压缩包并解压",
   "this user cannot write to RimArcho's folder; download the new Linux tarball from the release page and extract it": "当前用户无法写入 RimArcho 所在的文件夹；请从发布页下载新的 Linux 压缩包并解压",
   "download the new RimArcho.app from the release page, move it to Applications and replace the old one; macOS asks before its first start: right-click RimArcho.app and choose Open": "请从发布页下载新的 RimArcho.app，移到“应用程序”文件夹并替换旧的；首次打开前 macOS 会询问：右键点 RimArcho.app，选“打开”",
