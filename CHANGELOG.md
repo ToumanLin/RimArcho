@@ -5,6 +5,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
+
 ## 1.1.11 — 2026-12-10
 
 - **A 1.7 test run names the Mod of a failed patch the player's log names.** A 1.7 test run's log can write "Patch operation … failed" without the "[Integrated Implants]" prefix the player's own log has, so the report listed each such failure as "no mod identified" and "not in the player's log", and the same failures again as "fixed". The report now matches them with the player's log, without the prefix and the file's path: they are "in the player's log", named for the Mod the player's log names, and not fixed.

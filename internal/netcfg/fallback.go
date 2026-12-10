@@ -190,6 +190,10 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		diagnostic = collectFallback(r, host)
 	}
 	if diagnostic != nil {
+		switch settings.LanguageGroup {
+		case "zh-Hans", "other":
+			diagnostic.LanguageGroup = settings.LanguageGroup
+		}
 		defer func() {
 			if diagnostic.isFallback() && cur.Load() == settings {
 				t.report(settings, *diagnostic)

@@ -17,9 +17,10 @@ import (
 // Only these coarse dimensions cross the wire (17 §2.2). Never pass the
 // request, actual route/error strings or client identifiers to the sender.
 type fallbackDiagnostic struct {
-	Target   string            `json:"target"`
-	Method   string            `json:"method"`
-	Attempts []fallbackAttempt `json:"attempts"`
+	Target        string            `json:"target"`
+	Method        string            `json:"method"`
+	Attempts      []fallbackAttempt `json:"attempts"`
+	LanguageGroup string            `json:"lang_group,omitempty"`
 
 	incomplete bool
 }

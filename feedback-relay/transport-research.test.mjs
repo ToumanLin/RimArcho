@@ -37,10 +37,15 @@ test("transport research keeps paired coarse outcomes, not runs or identifiers",
   assert.equal((await transportResearch(post(study), env, now)).status, 204);
   assert.equal((await transportResearch(post(study), env, now)).status, 204);
   assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired' AND bucket = 'fail/ok/skip/skip'").get().n, 2);
+  assert.equal((await transportResearch(post({...study, lang_group: "zh-Hans"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post({...study, lang_group: "other"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post({...study, lang_group: "ko-KR"}), env, now)).status, 400);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:zh-Hans:config-paired' AND bucket = 'unavailable/fail/ok/skip/skip'").get().n, 1);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:other:paired'").get().n, 1);
   assert.equal((await transportResearch(post(study), {...env, NETWORK_FALLBACK_RATE: {limit: async () => ({success: false})}}, now)).status, 429);
   db.exec("UPDATE transport_research_day SET n = 1000 WHERE kind = 'accepted'");
   assert.equal((await transportResearch(post(study), env, now)).status, 429);
-  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired'").get().n, 2);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired'").get().n, 4);
   db.exec("INSERT INTO transport_research_day VALUES ('2026-10-01', 'accepted', 'all', 1)");
   await retireTransportResearch(env, now);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transport_research_day WHERE day = '2026-10-01'").get().n, 0);

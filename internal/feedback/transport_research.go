@@ -24,6 +24,7 @@ const researchAgent = "RimArcho-Transport-Research/1"
 
 // TransportStudy is deliberately independent of feedback and usage data (17 §2.2).
 type TransportStudy struct {
+	LanguageGroup string           `json:"lang_group,omitempty"`
 	Sample        string           `json:"sample,omitempty"`
 	Version       int              `json:"version"`
 	DNS           string           `json:"dns"`
@@ -52,7 +53,7 @@ func newStudy() TransportStudy {
 // RunTransportStudy compares TCP, QUIC v1, TCP+ECH, QUIC v1+ECH against
 // one system-resolved address of the official relay. It does not upload.
 func RunTransportStudy(ctx context.Context) TransportStudy {
-	return runTransportStudy(ctx, func(ctx context.Context) (string, error) {
+	s := runTransportStudy(ctx, func(ctx context.Context) (string, error) {
 		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, primaryFeedbackHost)
 		if err != nil {
 			return "", err
@@ -64,6 +65,8 @@ func RunTransportStudy(ctx context.Context) TransportStudy {
 		}
 		return "", errors.New("no public address")
 	}, studyConfig, studyTrial)
+	s.LanguageGroup = NetworkLanguageGroup()
+	return s
 }
 
 // TransportResearchIsDirect respects the configured proxy for automatic studies.
@@ -223,6 +226,7 @@ func researchFailure(err error) string {
 // fixed schema and re-encode it; no text from a report file goes out verbatim.
 func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	var wire struct {
+		LanguageGroup string          `json:"lang_group,omitempty"`
 		Sample        string          `json:"sample,omitempty"`
 		Version       int             `json:"version"`
 		DNS           string          `json:"dns"`
@@ -238,6 +242,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	d := json.NewDecoder(bytes.NewReader(b))
 	d.DisallowUnknownFields()
 	if d.Decode(&wire) != nil || d.Decode(new(any)) != io.EOF || wire.Version != 1 || len(wire.Trials) != 4 ||
+		!slices.Contains([]string{"", "zh-Hans", "other"}, wire.LanguageGroup) ||
 		!slices.Contains([]string{"ok", "timeout", "error"}, wire.DNS) ||
 		!slices.Contains([]string{"tcp", "quic", "unavailable", "skipped"}, wire.Config) ||
 		!validResearchBand(wire.DNSLatency) || wire.ConfigLatency != "none" && !validResearchBand(wire.ConfigLatency) {

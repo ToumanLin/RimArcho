@@ -54,7 +54,7 @@ func TestGitHubFallbackChoiceAndDiagnostics(t *testing.T) {
 		{"manually selected mirror is not a measured automatic route", FallbackOn, mirror.URL, "GET", 200, 502, 200, false, 1, 0},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			Configure(Settings{Proxy: "off", Mirror: tc.mirror, Fallback: tc.consent})
+			Configure(Settings{Proxy: "off", Mirror: tc.mirror, Fallback: tc.consent, LanguageGroup: "zh-Hans"})
 			reports = nil
 			mirrorHits.Store(0)
 			originStatus.Store(int32(tc.originStatus))
@@ -80,7 +80,7 @@ func TestGitHubFallbackChoiceAndDiagnostics(t *testing.T) {
 			if tc.mirrorStatus >= 400 {
 				end = "4xx"
 			}
-			if report.Target != "download" || report.Method != strings.ToLower(tc.method) || len(report.Attempts) != 2 ||
+			if report.LanguageGroup != "zh-Hans" || report.Target != "download" || report.Method != strings.ToLower(tc.method) || len(report.Attempts) != 2 ||
 				report.Attempts[0].Route != "direct" || report.Attempts[0].Stage != "http" || report.Attempts[0].Result != "5xx" ||
 				report.Attempts[1].Route != "mirror-1" || report.Attempts[1].Result != end {
 				t.Fatalf("bad diagnostic: %+v", report)

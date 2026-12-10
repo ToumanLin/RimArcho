@@ -171,7 +171,7 @@ test("daily route-stage-result and route-latency bins aggregate independently", 
   assert.ok(rows.every((r) => r.day === "2026-12-06"));
   assert.deepEqual(rows.find((r) => r.dimension === "accepted"), {
     day: "2026-12-06", target: "all", method: "all", attempt: 0, dimension: "accepted",
-    route: "", stage: "", result: "", latency: "", n: 3,
+    route: "", stage: "", result: "", latency: "", lang_group: "unclassified", n: 3,
   });
   assert.ok(rows.filter((r) => r.dimension !== "accepted").every((r) => r.target === "raw" && r.method === "get"));
   assert.deepEqual(rows.filter((r) => r.dimension === "outcome").map((r) => [r.attempt, r.result, r.n]).sort(),
@@ -201,13 +201,28 @@ test("location admission runs before reading the body; shared daily cap is atomi
   assert.equal(request.bodyUsed, false);
   assert.deepEqual(s.rows(), []);
   s.env.NETWORK_FALLBACK_RATE.limit = async () => ({ success: true });
-  s.sql.exec("INSERT INTO network_fallback_day VALUES ('2026-12-06', 'all', 'all', 0, 'accepted', '', '', '', '', 999)");
+  s.sql.exec("INSERT INTO network_fallback_day VALUES ('2026-12-06', 'all', 'all', 0, 'accepted', '', '', '', '', 'unclassified', 999)");
   const replies = await Promise.all(["web", "api", "download"].map((target) => s.send(req(event({ target })))));
   assert.deepEqual(replies.map((res) => res.status).sort(), [204, 429, 429]);
   assert.equal(all("2026-12-06"), 1000);
   assert.equal(s.rows().length, 6);
   assert.equal((await s.send(req(), NOW + 1000)).status, 204);
   assert.equal(all("2026-12-07"), 1);
+});
+
+test("language migration keeps old aggregates separate from the two reported groups", async (t) => {
+  const s = setup(t, {migrate: false});
+  s.sql.exec(`CREATE TABLE network_fallback_day (day, target, method, attempt, dimension, route, stage, result, latency, n);
+    INSERT INTO network_fallback_day VALUES ('2026-12-06','raw','get',0,'outcome','','','ok','',3)`);
+  s.sql.exec(readFileSync(new URL("./network-fallback-language-migration.sql", import.meta.url), "utf8"));
+  for (const lang_group of ["zh-Hans", "other"]) {
+    assert.equal((await s.send(req(event({lang_group})))).status, 204);
+  }
+  assert.equal((await s.send(req(event({lang_group: "ko-KR"})))).status, 400);
+  const rows = s.rows();
+  assert.equal(rows.find(row => row.dimension === "accepted").n, 2);
+  assert.equal(rows.find(row => row.dimension === "outcome" && row.lang_group === "unclassified").n, 3);
+  assert.equal(rows.filter(row => row.dimension === "outcome" && row.lang_group !== "unclassified").length, 2);
 });
 
 test("missing bindings or migration and storage failures fail closed without partial updates", async (t) => {
@@ -237,7 +252,7 @@ test("retention keeps today plus 29 UTC days, and runs from the cron while intak
   s.env.NETWORK_FALLBACK = "off";
   await retireNetworkFallback(s.env, () => NOW);
   assert.deepEqual(new Set(s.rows().map((r) => r.day)), new Set(["2026-11-07", "2026-12-06"]));
-  s.sql.exec("INSERT INTO network_fallback_day VALUES ('2000-01-01', 'all', 'all', 0, 'accepted', '', '', '', '', 1)");
+  s.sql.exec("INSERT INTO network_fallback_day VALUES ('2000-01-01', 'all', 'all', 0, 'accepted', '', '', '', '', 'unclassified', 1)");
   let job;
   worker.scheduled({}, { NETWORK_FALLBACK: "off", NETWORK_FALLBACK_DB: s.env.NETWORK_FALLBACK_DB },
     { waitUntil: (task) => { job = task; } });

@@ -156,7 +156,7 @@ func TestFactsShareConsent(t *testing.T) {
 func TestNetworkFallbackConsent(t *testing.T) {
 	e := testkit.New(t)
 	const key = "network.fallback"
-	for _, raw := range []string{"", "on", "on:0", "on:1"} {
+	for _, raw := range []string{"", "on", "on:0", "on:1", "on:2"} {
 		if err := e.App.Store.SetMeta("cfg:"+key, raw); err != nil {
 			t.Fatal(err)
 		}
@@ -164,12 +164,15 @@ func TestNetworkFallbackConsent(t *testing.T) {
 			t.Fatalf("stored %q reads %q", raw, got)
 		}
 	}
+	if !e.App.UsagePingChosen() {
+		t.Fatal("renewing fallback diagnostic consent must not revoke the existing daily count choice")
+	}
 	mcp := cmds.ForMCP(context.Background())
 	if out, code := cmds.ExecuteContext(mcp, e.App, []string{"config", "set", key, "on"}); code != cmds.ExitError || !strings.Contains(out, "only the player") {
 		t.Fatalf("MCP on: %d %s", code, out)
 	}
 	e.MustRun("config", "set", key, "on")
-	if got := e.App.Store.Meta("cfg:" + key); got != "on:2" || cmds.Setting(e.App, key) != "on" {
+	if got := e.App.Store.Meta("cfg:" + key); got != "on:3" || cmds.Setting(e.App, key) != "on" {
 		t.Fatalf("explicit consent: %q", got)
 	}
 	if cmds.Setting(e.App, "usage.ping") != "on" {

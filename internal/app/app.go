@@ -23,6 +23,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/corpus"
 	"github.com/ToumanLin/RimArcho/internal/deps"
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/feedback"
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/ids"
 	"github.com/ToumanLin/RimArcho/internal/looks"
@@ -496,7 +497,8 @@ func (a *App) FormatDate(t time.Time) string {
 func (a *App) ApplyNetwork() {
 	s := netcfg.Settings{
 		Proxy: a.Store.Meta("cfg:network.proxy"), Mirror: a.Store.Meta("cfg:network.github_mirror"),
-		Fallback: a.Store.Meta("cfg:network.fallback"),
+		Fallback:      a.Store.Meta("cfg:network.fallback"),
+		LanguageGroup: feedback.NetworkLanguageGroup(),
 	}
 	if !netcfg.Configured(s) {
 		netcfg.Configure(s)

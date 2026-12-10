@@ -9,10 +9,11 @@ CREATE TABLE IF NOT EXISTS network_fallback_day (
   stage TEXT NOT NULL CHECK (stage IN ('', 'dns', 'connect', 'proxy', 'tls', 'headers', 'http', 'network')),
   result TEXT NOT NULL CHECK (result IN ('', 'ok', 'redirect', '4xx', '5xx', 'other-http', 'timeout', 'canceled', 'error')),
   latency TEXT NOT NULL CHECK (latency IN ('', 'lt250ms', 'lt1s', 'lt3s', 'lt10s', 'gte10s')),
+  lang_group TEXT NOT NULL DEFAULT 'unclassified' CHECK (lang_group IN ('zh-Hans', 'other', 'unclassified')),
   n INTEGER NOT NULL CHECK (n > 0),
-  PRIMARY KEY (day, target, method, attempt, dimension, route, stage, result, latency),
+  PRIMARY KEY (day, target, method, attempt, dimension, route, stage, result, latency, lang_group),
   CHECK (
-    (dimension = 'accepted' AND attempt = 0 AND target = 'all' AND method = 'all'
+    (dimension = 'accepted' AND lang_group = 'unclassified' AND attempt = 0 AND target = 'all' AND method = 'all'
       AND route = '' AND stage = '' AND result = '' AND latency = '')
     OR (
       target IN ('api', 'download', 'raw', 'web') AND method IN ('get', 'head', 'options') AND (

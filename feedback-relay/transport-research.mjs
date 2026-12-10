@@ -19,7 +19,12 @@ const exact = (o, keys) => o && typeof o === "object" &&
   Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 
 export function validTransportStudy(o) {
-  if (!exact(o, ["version", "dns", "config", "dns_latency", "config_latency", "trials", "sample"]) || o.version !== 1 ||
+  const keys = ["version", "dns", "config", "dns_latency", "config_latency", "trials", "sample"];
+  if (o && Object.hasOwn(o, "lang_group")) {
+    if (!["zh-Hans", "other"].includes(o.lang_group)) return false;
+    keys.push("lang_group");
+  }
+  if (!exact(o, keys) || o.version !== 1 ||
       !["normal", "fallback", "manual"].includes(o.sample) ||
       !["ok", "error", "timeout"].includes(o.dns) ||
       !["skipped", "unavailable", "tcp", "quic"].includes(o.config) ||
@@ -91,7 +96,15 @@ export async function transportResearch(request, env, now) {
     if (!(await env.NETWORK_FALLBACK_RATE.limit({key: TRANSPORT_RESEARCH_PATH})).success) return reply(429);
     const study = await readStudy(request);
     if (!study) return reply(400);
-    const bins = studyBins(study).map(([kind, bucket]) => [kind === "accepted" ? kind : study.sample + ":" + kind, bucket]);
+    const base = studyBins(study);
+    // Keep existing dashboards unchanged. Cross-tab only allowlisted aggregate bins.
+    const bins = base.map(([kind, bucket]) => [kind === "accepted" ? kind : study.sample + ":" + kind, bucket]);
+    if (study.lang_group) {
+      const prefix = study.sample + ":" + study.lang_group + ":";
+      bins.push(...base.filter(([kind]) => kind !== "accepted").map(([kind, bucket]) => [prefix + kind, bucket]));
+      const paired = base.find(([kind]) => kind === "paired")[1];
+      bins.push([prefix + "config-paired", study.config + "/" + paired]);
+    }
     const result = await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day

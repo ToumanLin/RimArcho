@@ -197,7 +197,7 @@ var consents = map[string]struct{ value, stored string }{
 // SetSetting stores an allowed value of a setting, with its version when it is one of
 // consents.
 func SetSetting(a *app.App, key, value string) error {
-	if key == "usage.ping" && Setting(a, "network.fallback") != "legacy" {
+	if key == "usage.ping" && (Setting(a, "network.fallback") != "legacy" || a.Store.Meta("cfg:network.fallback") == "on:2") {
 		return fmt.Errorf("daily usage count is part of network.fallback; set that switch instead")
 	}
 	if err := a.Store.SetMeta("cfg:"+key, storedSetting(key, value)); err != nil {

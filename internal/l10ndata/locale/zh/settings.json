@@ -525,7 +525,7 @@
   "when RimArcho starts and when Feedback opens": "RimArcho 启动时和打开反馈页时",
   "save backups": "存档备份目录",
   "fallback network": "网络备用线路",
-  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "GitHub 连不上时走备用线路，仅在回退时发送脱敏诊断；另发送每日使用计数。",
+  "GitHub backup; reports fallback with a system language group. Also sends a daily usage count.": "GitHub 备用线路；仅在回退时按系统语言分组上报，另发送每日计数。",
   "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "保留 GitHub 备用线路和已开启的每日计数，不发送回退诊断。",
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "保留 GitHub 备用线路；开启前不发送诊断或计数。",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "用随机安装 ID 上传公开创意工坊资料，汇总核验后可贡献给 RimSort/steamDB 和 RimArcho/translationDB。",
@@ -540,7 +540,7 @@
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新编号 %s；中转站在旧编号下保存的内容不再与这份 RimArcho 关联，到期后自行删除",
   "could not reach the feedback relay (%s); try again later": "连不上反馈中转站（%s），请稍后再试",
   "improve network stability": "改善网络连接",
-  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "偶尔测试与 RimArcho 服务器的连接并发送结果。建议中国大陆玩家开启。",
+  "Tests RimArcho connections; reports results by system language group. Recommended in mainland China.": "偶尔测试与 RimArcho 服务器的连接，按系统语言分组发送结果。建议中国大陆玩家开启。",
   "moved to %s": "已移动到 %s",
   "located at %s": "已指向 %s"
 }

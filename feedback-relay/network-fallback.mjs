@@ -28,7 +28,12 @@ function retryable({ route, result }) {
 
 function validate(raw) {
   const doc = JSON.parse(raw);
-  if (!exactObject(doc, ["target", "method", "attempts"]) ||
+  const keys = ["target", "method", "attempts"];
+  if (doc && Object.hasOwn(doc, "lang_group")) {
+    if (!["zh-Hans", "other"].includes(doc.lang_group)) return null;
+    keys.push("lang_group");
+  }
+  if (!exactObject(doc, keys) ||
       !TARGETS.has(doc.target) || !METHODS.has(doc.method) ||
       !Array.isArray(doc.attempts) || doc.attempts.length < 2 || doc.attempts.length > 5) return null;
   for (const [i, attempt] of doc.attempts.entries()) {
@@ -39,7 +44,7 @@ function validate(raw) {
   // guarantees every required member exists; any extra member token must be a duplicate.
   const members = Array.from(raw.matchAll(/"(?:[^"\\]|\\[\s\S])*"\s*:?/g))
     .filter(([token]) => token.endsWith(":")).length;
-  return members === 3 + ATTEMPT_KEYS.length * doc.attempts.length ? doc : null;
+  return members === keys.length + ATTEMPT_KEYS.length * doc.attempts.length ? doc : null;
 }
 
 function reply(status, error, headers = {}) {
@@ -76,8 +81,8 @@ async function readEvent(request) {
 // One atomic statement: the shared budget and all bins advance together, or none do. The
 // materialized guard reads the pre-write total once. A bin has stage/result or latency,
 // never both; there is no key linking bins for an individual attempt or chain.
-function increment(db, day, { target, method, attempts }) {
-  const args = [day, DAILY_LIMIT, target, method, attempts.at(-1).result];
+function increment(db, day, { target, method, attempts, lang_group = "unclassified" }) {
+  const args = [day, DAILY_LIMIT, target, method, attempts.at(-1).result, lang_group];
   const bins = ["('all', 'all', 0, 'accepted', '', '', '', '')", "(?3, ?4, 0, 'outcome', '', '', ?5, '')"];
   for (const [i, { route, stage, result, latency }] of attempts.entries()) {
     const arg = args.length + 1;
@@ -90,12 +95,13 @@ function increment(db, day, { target, method, attempts }) {
       SELECT 1 WHERE COALESCE((
         SELECT n FROM network_fallback_day
         WHERE day = ?1 AND target = 'all' AND method = 'all'
-          AND attempt = 0 AND dimension = 'accepted' AND route = '' AND stage = '' AND result = '' AND latency = ''
+          AND attempt = 0 AND dimension = 'accepted' AND route = '' AND stage = '' AND result = '' AND latency = '' AND lang_group = 'unclassified'
       ), 0) < ?2
     ), bins (target, method, attempt, dimension, route, stage, result, latency) AS (VALUES ${bins.join(", ")})
-    INSERT INTO network_fallback_day (day, target, method, attempt, dimension, route, stage, result, latency, n)
-    SELECT ?1, bins.*, 1 FROM admitted CROSS JOIN bins WHERE true
-    ON CONFLICT (day, target, method, attempt, dimension, route, stage, result, latency) DO UPDATE SET n = n + 1
+    INSERT INTO network_fallback_day (day, target, method, attempt, dimension, route, stage, result, latency, lang_group, n)
+    SELECT ?1, bins.*, CASE WHEN dimension = 'accepted' THEN 'unclassified' ELSE ?6 END, 1
+    FROM admitted CROSS JOIN bins WHERE true
+    ON CONFLICT (day, target, method, attempt, dimension, route, stage, result, latency, lang_group) DO UPDATE SET n = n + 1
   `).bind(...args).run();
 }
 

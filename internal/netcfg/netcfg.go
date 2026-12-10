@@ -28,11 +28,12 @@ type Settings struct {
 	Mirror string
 	// Fallback: "off" disables automatic GitHub recovery; FallbackOn enables it
 	// with diagnostics. Unset and unknown versions keep the routes without reporting.
-	Fallback string
+	Fallback      string
+	LanguageGroup string
 }
 
 // FallbackOn is consent to the current diagnostic field set (17 §2.2).
-const FallbackOn = "on:2"
+const FallbackOn = "on:3"
 
 // mirrors is the mirror list for these settings and whether the player chose it.
 func (s Settings) mirrors() (list []string, explicit bool) {

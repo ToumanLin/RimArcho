@@ -105,7 +105,7 @@ Requires a Cloudflare account (the free plan suffices), Node.js (LTS) and reposi
 ### Worker contract
 
 - Send `POST https://feedback.zixianz.com/network-fallback/v1` with no query, `Content-Type: application/json`, and an uncompressed UTF-8 body of at most 1,024 bytes. This endpoint is not served on `workers.dev`. Send no credentials, cookies, install ID, or feedback telemetry; never send diagnostics about the diagnostics upload itself. The endpoint is best-effort: do not retry or replay it, and do not follow redirects.
-- Exactly `{target, method, attempts}`; each attempt is exactly `{route, stage, result, latency}`. Duplicate, extra, or missing members and out-of-set values reject the whole body.
+- Exactly `{target, method, attempts}` plus optional `lang_group` (`zh-Hans` or `other`); each attempt is exactly `{route, stage, result, latency}`. Duplicate, extra, or missing required members and out-of-set values reject the whole body.
 
   | Field | Values |
   | --- | --- |
@@ -172,6 +172,40 @@ GROUP BY kind, bucket ORDER BY reports DESC;
 ```
 
 The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is `ok`, `fail` or `skip`. Treat results as volunteer reports, not a population failure rate.
+
+## Compare diagnostics by system language
+
+Only two labels are accepted in new payloads: `zh-Hans` and `other`. They describe the **system language**, not the player's location. Neither raw locale nor IP nor install ID is collected by these diagnostic endpoints. Legacy fallback rows are `unclassified`; legacy research rows contributed only to the original aggregate bins. Existing research aggregate queries still include all reports; do not sum original and cohort bins together.
+
+**Deploy (existing D1):** check `PRAGMA table_info(network_fallback_day)` in `rimarcho-network-fallback`. If it lacks `lang_group`, run the following once before deploying the Worker. This preserves historical counts. For a fresh database, use the current base schema instead.
+
+```powershell
+npx wrangler d1 execute rimarcho-network-fallback --remote --file=network-fallback-language-migration.sql
+```
+
+**Transport research:** compare within the same sampling stratum and UTC window. The first component of the bucket is ECH configuration source; the next four are TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH.
+
+```sql
+SELECT kind, bucket, SUM(n) AS reports
+FROM transport_research_day
+WHERE kind IN ('normal:zh-Hans:config-paired', 'normal:other:config-paired',
+               'fallback:zh-Hans:config-paired', 'fallback:other:config-paired')
+  AND day >= date('now', '-6 days')
+GROUP BY kind, bucket ORDER BY kind, reports DESC;
+```
+
+**GitHub fallback:** these results concern alternate routes, not the four transport strategies.
+
+```sql
+SELECT lang_group, target, attempt, route, stage, result, SUM(n) AS attempts
+FROM network_fallback_day
+WHERE dimension = 'route_stage_result' AND lang_group IN ('zh-Hans', 'other')
+  AND day >= date('now', '-6 days')
+GROUP BY lang_group, target, attempt, route, stage, result
+ORDER BY lang_group, target, attempt, attempts DESC;
+```
+
+Only compare cohorts with enough samples. Neither table is a representative sample of a location.
 
 ## Routine operations
 

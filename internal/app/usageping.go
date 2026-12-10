@@ -56,7 +56,7 @@ func (a *App) UsagePingState() UsagePing {
 // UsagePingChosen says whether the player said yes to the current kinds of data.
 func (a *App) UsagePingChosen() bool {
 	switch a.Store.Meta("cfg:network.fallback") {
-	case netcfg.FallbackOn:
+	case netcfg.FallbackOn, "on:2":
 		// This shared consent covers the current ping schema. Expand both
 		// versions together when adding a field (16 §2.14).
 		return feedback.PingSet == 1

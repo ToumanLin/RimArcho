@@ -12,7 +12,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
-const ResearchOn = "on:1"
+const ResearchOn = "on:2"
 const researchScheduleKey = "network:research-schedule"
 
 type researchSchedule struct {

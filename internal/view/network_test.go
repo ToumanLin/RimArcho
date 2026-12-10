@@ -69,7 +69,7 @@ func TestNetworkFallbackSettings(t *testing.T) {
 			!slices.Equal(row.Choices, []string{"on", "off"}) || !slices.Equal(row.Argv, []string{"config", "set", "network.fallback", "{}"}) {
 			t.Fatalf("value %q: %+v", value, row)
 		}
-		wantNote := "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."
+		wantNote := "GitHub backup; reports fallback with a system language group. Also sends a daily usage count."
 		if value == "" {
 			wantNote = "GitHub fallback stays available. No diagnostics or count until you choose On."
 		}

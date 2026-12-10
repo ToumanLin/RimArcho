@@ -331,7 +331,7 @@ test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", 
   const h = await setup({ found: two() });
   await h.button("add %d games and read Mods").onclick(); await flush();
   const copy = h.screen.textContent;
-  for (const phrase of ["fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."]) {
+  for (const phrase of ["fallback network", "GitHub backup; reports fallback with a system language group. Also sends a daily usage count."]) {
     assert.ok(copy.includes(phrase), phrase);
   }
   assert.equal(h.switches()[2].on, 0, "preselected On");
