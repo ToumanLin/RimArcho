@@ -1702,6 +1702,10 @@ var logSeverity = map[string]string{
 	logs.ClassModReport: finding.Info, logs.ClassOther: finding.Info, logs.ClassNoise: finding.Info,
 }
 
+// LogSeverity is how RimArcho rates a cluster of a class: finding.Error, finding.Warning (a
+// failed patch, a missing reference: the game goes on without that content) or finding.Info.
+func LogSeverity(class string) string { return logSeverity[class] }
+
 // findingKey keeps a log problem's ref (and an ignore of it) stable across logs and
 // install locations: the cluster key with each absolute path cut to its last three parts.
 func findingKey(key string) string {

@@ -507,7 +507,8 @@ function launchStep(f) {
   // 01 and 02 already say what starts; the block adds only the edits that launching saves,
   // and they can be saved alone: save sits in the block's corner, beside it, not in it
   const saving = !starting && canSave(f);
-  const sub = live && S.live.blocked ? "" : live ? (S.live.errors ? Tf("%d errors", S.live.errors) : T("no errors yet")) : f && f.unsaved && !saving ? Tf("%d unsaved", f.unsaved) : "";
+  const lw = live ? S.live.warnings || 0 : 0; // this run's lines rated below errors (a failed patch)
+  const sub = live && S.live.blocked ? "" : live ? (S.live.errors ? Tf("%d errors", S.live.errors) : lw === 1 ? T("1 warning") : lw ? Tf("%d warnings", lw) : T("no errors yet")) : f && f.unsaved && !saving ? Tf("%d unsaved", f.unsaved) : "";
   const bottom = el("div", "bottom");
   bottom.append(el("span", "sub num", sub));
   if (!live) bottom.append(el("span", "arrow", "→"));
@@ -681,7 +682,7 @@ function activity() {
   const warns = n => n === 1 ? T("1 warning") : Tf("%d warnings", n);
   const count = data.lastRunErrors ? errs(data.lastRunErrors) : data.lastRunWarnings ? warns(data.lastRunWarnings) : T("no errors");
   const runText = live && S.live.blocked ? S.live.blocked
-    : live ? (S.live.owner || T("the game is running")) + "  " + (S.live.errors ? errs(S.live.errors) : T("no errors yet"))
+    : live ? (S.live.owner || T("the game is running")) + "  " + (S.live.errors ? errs(S.live.errors) : S.live.warnings ? warns(S.live.warnings) : T("no errors yet"))
     : data.missingLog || (data.lastRunDay || data.lastRun || "") + "  " +
       (data.lastRunPending ? T("reading the log…") : count);
   const last = actLine(T("last game"), runText, () => ui.go("log"), live ? S.live.paths || [] : []);
