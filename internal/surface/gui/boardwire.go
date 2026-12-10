@@ -114,7 +114,12 @@ func wireOf(b *view.Board) *BoardWire {
 	w := wireBoard(b, t)
 	tables.Lock()
 	defer tables.Unlock()
-	if !slices.ContainsFunc(tables.byStamp, func(x *modTable) bool { return x.stamp == t.stamp }) {
+	// a table used again is the newest: the page diffs the next one against it, so it must
+	// not be the first of its Game Config's to go
+	if at := slices.IndexFunc(tables.byStamp, func(x *modTable) bool { return x.stamp == t.stamp }); at >= 0 {
+		x := tables.byStamp[at]
+		tables.byStamp = append(slices.Delete(tables.byStamp, at, at+1), x)
+	} else {
 		if b.St != nil && b.St.Ix != nil {
 			t.env = b.St.Ix.Env.ID
 		}
