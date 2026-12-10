@@ -237,6 +237,10 @@ func (cx *attrCtx) callerRules(lc *LogCluster) {
 		}
 		lc.Details = append(lc.Details, "HugsLib's log upload failed (the request to the paste service): no mod is at fault; ignore it or upload again")
 	}
+	// A library the system lacks (the native Linux 1.7 game's crash at start): the package.
+	if pkg := logs.MissingPackage(text); pkg != "" {
+		lc.Details = append(lc.Details, logs.InstallPackage(pkg))
+	}
 }
 
 // demote makes a source candidate a mentioned one, with the reason. Without force only a

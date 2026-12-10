@@ -171,6 +171,7 @@ type RunMod struct {
 
 	kinds   map[string]int
 	sampleN int
+	fix     string
 }
 
 // RunShown is how many Mods the last-run block names before "and N more", which opens the
@@ -219,6 +220,9 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 		if it.runSampleN > m.sampleN {
 			m.Sample, m.sampleN = it.runSample, it.runSampleN
 		}
+		if it.runFix != "" {
+			m.fix = it.runFix
+		}
 		if m.Cause == nil {
 			for _, r := range it.Related {
 				for k := range items {
@@ -241,6 +245,9 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 		}
 		if w := logKindMeans[m.Kind]; w != "" {
 			m.Means = T(w)
+		}
+		if m.fix != "" {
+			m.Means = m.fix // a crash for a missing library: what to install says what it costs
 		}
 	}
 	sort.SliceStable(out.Mods, func(i, j int) bool { return out.Mods[i].Errors > out.Mods[j].Errors })

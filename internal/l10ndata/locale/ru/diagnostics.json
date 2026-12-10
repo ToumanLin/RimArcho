@@ -705,5 +705,7 @@
   "unsubscribed from %s; the game loads %s after the next scan": "подписка на %s отменена; после следующего сканирования игра загрузит %s",
   "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "тот же идентификатор пакета, что у заменяемого мода (Мастерская %s): потом отпишитесь от него, иначе игра может и дальше загружать его («Проверка запуска» предложит это)",
   "the %s in the list and the %s the game loads are not the same Mod": "%s в списке и %s, которую загружает игра, — это разные моды",
-  "The game loads %s, not %s. These two Mods use the same package id (%s).": "Игра загружает %s, а не %s. Эти два мода используют один идентификатор пакета (%s)."
+  "The game loads %s, not %s. These two Mods use the same package id (%s).": "Игра загружает %s, а не %s. Эти два мода используют один идентификатор пакета (%s).",
+  "install the system package %s, for example with: sudo apt install %s": "установите системный пакет %s, например: sudo apt install %s",
+  "the last game crashed at start: a library it needs is not installed": "прошлый запуск игры упал при старте: нужная ей библиотека не установлена"
 }

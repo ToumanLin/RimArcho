@@ -8,6 +8,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
 // Last-run summaries use the observed class, never a phase inferred from that class.
@@ -72,10 +73,13 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	byKind := map[string]*kind{}
 	errs, warns, uncertain := 0, 0, false
 	errKinds := map[string]int{}
-	sample, sampleN := "", 0
+	sample, sampleN, fix := "", 0, ""
 	for _, p := range ps {
 		n := logCount(p)
 		if p.Severity == finding.Error {
+			if pkg := logs.MissingPackage(p.Claim); pkg != "" && fix == "" {
+				fix = installPackage(pkg)
+			}
 			errs += n
 			errKinds[strings.TrimPrefix(p.Code, "log.")] += n
 			if n > sampleN {
@@ -158,6 +162,9 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	if attributed && uncertain {
 		why += T("; source not confirmed")
 	}
+	if fix != "" {
+		why += T("; ") + fix
+	}
 	act := Action{Kind: ActGameLog, Key: "enter", Label: T("open game log")}
 	if len(ps) > 0 && ps[0].Log != nil {
 		act.LogPath = ps[0].Log.Path
@@ -181,7 +188,13 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	kinds.Text = why
 	return Need{Group: GroupLastRun, Title: title, Text: title + T(": ") + why, Why: why, Evidence: ev,
 		Counted: true, Errors: errs, Status: StatusLog, Actions: []Action{act}, Counts: kinds,
-		runKinds: errKinds, runSample: sample, runSampleN: sampleN}
+		runKinds: errKinds, runSample: sample, runSampleN: sampleN, runFix: fix}
+}
+
+// installPackage says to install the system package a crash's missing library comes in
+// (logs.MissingPackage): Can it run's item, the last-run block and the Launch page say it.
+func installPackage(pkg string) string {
+	return Tf("install the system package %s, for example with: sudo apt install %s", pkg, pkg)
 }
 
 // CountBar is a count drawn as a bar (16 §7 principle 9): N in all, split into Parts by

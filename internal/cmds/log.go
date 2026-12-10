@@ -201,7 +201,7 @@ func logCmd(c *Ctx, a *Args) (*render.Doc, error) {
 			continue
 		}
 		shown++
-		lst.Add(clusterLine(ix, lc))
+		listCluster(lst, ix, lc)
 	}
 	if shown == 0 {
 		lst.Add("(none)")
@@ -262,6 +262,15 @@ func noiseNote(noise []*app.LogCluster) string {
 		return ""
 	}
 	return "; known noise, not mod problems: " + strings.Join(parts, ", ")
+}
+
+// listCluster adds a cluster's line to archo log's list, with a crash's fix under it: the
+// system package a missing library comes in (logs.MissingPackage).
+func listCluster(lst *render.Node, ix *app.Index, lc *app.LogCluster) {
+	line := lst.Add(clusterLine(ix, lc))
+	if pkg := logs.MissingPackage(lc.First.Message); pkg != "" {
+		line.Add(logs.InstallPackage(pkg))
+	}
 }
 
 func clusterLine(ix *app.Index, lc *app.LogCluster) string {

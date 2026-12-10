@@ -681,6 +681,22 @@ const (
 	crashHeader = "=== CRASH ==="
 )
 
+// MissingPackage is the system package to install when an error is a DllNotFoundException
+// for a library the system lacks, "" for any other message. Only libxcb-xinput.so.0 is
+// known: the native Linux 1.7 game needs it at start and Ubuntu 24.04 minimal lacks it.
+func MissingPackage(message string) string {
+	if strings.Contains(message, "DllNotFoundException") && strings.Contains(message, "libxcb-xinput.so.0") {
+		return "libxcb-xinput0"
+	}
+	return ""
+}
+
+// InstallPackage is the sentence that says to install a system package (MissingPackage), in
+// the CLI's English; the window and the TUI say it through view.
+func InstallPackage(pkg string) string {
+	return "install the system package " + pkg + ", for example with: sudo apt install " + pkg
+}
+
 var (
 	// DefDatabase.GetNamed: "Failed to find Verse.TerrainDef named X. There are N defs of this type loaded."
 	defNamedRe = regexp.MustCompile(`^Failed to find [\w.]+Def named `)

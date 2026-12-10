@@ -705,5 +705,7 @@
   "unsubscribed from %s; the game loads %s after the next scan": "%s 구독을 취소했습니다. 다음 스캔 후 게임이 %s을(를) 불러옵니다",
   "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "대체하는 Mod(창작마당 %s)와 패키지 ID가 같습니다. 나중에 그쪽 구독을 취소하세요. 그러지 않으면 게임이 계속 그것을 불러올 수 있습니다('실행 점검'에서 제공)",
   "the %s in the list and the %s the game loads are not the same Mod": "목록에서 고른 %s와(과) 게임이 실제로 불러오는 %s은(는) 같은 Mod가 아닙니다",
-  "The game loads %s, not %s. These two Mods use the same package id (%s).": "게임은 %s을(를) 불러오고 %s은(는) 불러오지 않습니다. 이 두 Mod는 같은 패키지 ID(%s)를 씁니다."
+  "The game loads %s, not %s. These two Mods use the same package id (%s).": "게임은 %s을(를) 불러오고 %s은(는) 불러오지 않습니다. 이 두 Mod는 같은 패키지 ID(%s)를 씁니다.",
+  "install the system package %s, for example with: sudo apt install %s": "시스템 패키지 %s를 설치하세요. 예: sudo apt install %s",
+  "the last game crashed at start: a library it needs is not installed": "지난 게임이 시작할 때 충돌했습니다: 필요한 라이브러리가 설치되어 있지 않습니다"
 }
