@@ -1740,7 +1740,6 @@ async function start() {
     S.busy.analyze = false;
     say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
     if (verdictNote && Date.now() - verdictNote.at < 60e3) { const n = verdictNote; setTimeout(() => sayVerdict(n), 1500); }
-    verdictNote = null;
     await reload();
     scr.analyzeEvent(ev);
     if (ev.done && S.screen === "home") homePage.home();
@@ -1787,7 +1786,8 @@ async function start() {
   // a developer's reply to a sent report: the dot on Feedback (16 §2.14)
   on("feedback-replies", (ev) => { S.feedbackUnseen = ev.unseen || 0; shell.sync(); });
   // the maintainer's verdict on a suspicious Mod report: said once on the status line (16 §4.5)
-  // (start-up's analysis may end just after it: "analysis done" then says it again, below)
+  // (start-up's analyses may end just after it: each "analysis done" in its first minute says
+  // it again, above)
   let verdictNote = null;
   const sayVerdict = (n) => say(n.verdict === "listed" ? "warn" : "ok", n.text);
   on("suspect-verdict", (ev) => { verdictNote = { ...ev, at: Date.now() }; sayVerdict(ev); });
