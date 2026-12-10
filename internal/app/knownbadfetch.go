@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -87,7 +88,29 @@ func (a *App) FetchKnownBad(ctx context.Context, force bool) (KnownBadFetch, err
 		}
 	}
 	b, _ := json.Marshal(f)
+	log.Print(knownBadLogLine(f, got))
 	return f, errors.Join(err, a.Store.SetMeta("known-bad", string(b)))
+}
+
+// knownBadLogLine is the log line of one download attempt (17 §5.1 "Known-bad"): what came of
+// it and, for a list that was read, which one (its publication time) and where from. The window
+// writes the standard log to logs/gui.log.
+func knownBadLogLine(f KnownBadFetch, got *knownbad.List) string {
+	if f.State == "failed" || got == nil {
+		return "known-bad list: download failed, the list in use is kept: " + f.Error
+	}
+	entries := fmt.Sprintf("%d entries", len(got.Entries))
+	if len(got.Entries) == 1 {
+		entries = "1 entry"
+	}
+	list := fmt.Sprintf("signed list of %s, %s, from %s", got.Published.UTC().Format(time.RFC3339), entries, f.Source)
+	switch f.State {
+	case "updated":
+		return "known-bad list: updated to the " + list
+	case "up to date":
+		return "known-bad list: up to date, the " + list
+	}
+	return "known-bad list: " + f.State + ", kept the list in use; read the " + list
 }
 
 // storeKnownBad writes the exact bytes that were verified; readers verify them again.

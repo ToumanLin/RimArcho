@@ -11,6 +11,7 @@ package app
 import (
 	"errors"
 	"io"
+	"log"
 	"os"
 	"path/filepath"
 	"time"
@@ -120,5 +121,6 @@ func (a *App) takeMonitorKnownBad(e *env.Environment) bool {
 		return false
 	}
 	_ = a.Store.SetMeta(knownBadFromMeta, best.from)
+	log.Print(knownBadLogLine(KnownBadFetch{State: "updated", Source: best.from}, best.l))
 	return true
 }
