@@ -13,7 +13,7 @@ func TestLinuxGameProcesses(t *testing.T) {
 	t.Parallel()
 	dir := t.TempDir()
 	program := sleeperProgram(t)
-	for _, loader := range []string{"RimWorldLinux", "RimWorldWin64.exe", "RimWorld.exe", "wine64-preloader", "wine"} {
+	for _, loader := range []string{"RimWorldLinux", "RimWorld", "RimWorldWin64.exe", "RimWorld.exe", "wine64-preloader", "wine"} {
 		t.Run(loader, func(t *testing.T) {
 			game := filepath.Join(dir, loader, "Game With Spaces")
 			if err := os.MkdirAll(game, 0o700); err != nil {

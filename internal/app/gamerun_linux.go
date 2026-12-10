@@ -42,7 +42,9 @@ func gameProcessesAt(proc string) []*GameRun {
 		}
 		exe = strings.TrimSuffix(exe, " (deleted)")
 		name := strings.ToLower(filepath.Base(exe))
-		if name != "rimworldlinux" && name != "rimworldwin64.exe" && name != "rimworld.exe" && name != "wine" && name != "wine64" && name != "wine-preloader" && name != "wine64-preloader" {
+		// native 1.6 RimWorldLinux, native 1.7 RimWorld (Steam's Linux 1.7, VM 2026-12-10),
+		// Windows programs run by Wine directly
+		if name != "rimworldlinux" && name != "rimworld" && name != "rimworldwin64.exe" && name != "rimworld.exe" && name != "wine" && name != "wine64" && name != "wine-preloader" && name != "wine64-preloader" {
 			continue
 		}
 		line, lineErr := os.ReadFile(filepath.Join(dir, "cmdline"))
