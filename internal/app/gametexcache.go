@@ -68,41 +68,28 @@ type TextureCacheReport struct {
 	Removed int64                 `json:"removed,omitempty"` // what a clean removed
 }
 
-// TextureCaches lists the data folders of the Game Configs and packs, and the folders of gone
-// ones that launch records or RimArcho's own saves folder still name, with their caches.
-func (a *App) TextureCaches() (*TextureCacheReport, error) {
-	r := &TextureCacheReport{}
-	seen := map[string]bool{}
+// cacheDataFolder is one data folder that may hold a texture cache.
+type cacheDataFolder struct {
+	kind, name, data string
+	game17           bool
+}
+
+// textureDataFolders are the data folders of the Game Configs and packs, then the folders of
+// gone ones that launch records or RimArcho's own saves folder still name, each once.
+func (a *App) textureDataFolders() ([]cacheDataFolder, error) {
+	var out []cacheDataFolder
+	at := map[string]int{}
 	add := func(kind, name, data string, game17 bool) {
 		if data == "" {
 			return
 		}
 		k := store.PathKey(data)
-		if seen[k] {
-			if game17 {
-				for _, f := range r.Folders {
-					if store.PathKey(f.Data) == k {
-						f.Game17 = true
-					}
-				}
-			}
+		if i, ok := at[k]; ok {
+			out[i].game17 = out[i].game17 || game17
 			return
 		}
-		seen[k] = true
-		f := &TextureCacheFolder{Kind: kind, Name: name, Data: data, Game17: game17}
-		if c, err := textures.ReadGameCache(data); err == nil {
-			f.Cache = c
-		}
-		if kind == CacheGone && f.Cache == nil {
-			return // nothing to show or clean
-		}
-		if kind != CacheGame && kind != CachePack && kind != CacheGone {
-			return
-		}
-		if kind == CachePack && game17 && (f.Cache == nil || f.Cache.Files == 0) {
-			f.Bakes = true
-		}
-		r.Folders = append(r.Folders, f)
+		at[k] = len(out)
+		out = append(out, cacheDataFolder{kind: kind, name: name, data: data, game17: game17})
 	}
 	es, err := a.Store.Envs()
 	if err != nil {
@@ -149,6 +136,30 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 			}
 		}
 	}
+	return out, nil
+}
+
+// TextureCaches lists the data folders of the Game Configs and packs, and the folders of gone
+// ones that launch records or RimArcho's own saves folder still name, with their caches.
+func (a *App) TextureCaches() (*TextureCacheReport, error) {
+	folders, err := a.textureDataFolders()
+	if err != nil {
+		return nil, err
+	}
+	r := &TextureCacheReport{}
+	for _, d := range folders {
+		f := &TextureCacheFolder{Kind: d.kind, Name: d.name, Data: d.data, Game17: d.game17}
+		if c, err := textures.ReadGameCache(d.data); err == nil {
+			f.Cache = c
+		}
+		if d.kind == CacheGone && f.Cache == nil {
+			continue // nothing to show or clean
+		}
+		if d.kind == CachePack && d.game17 && (f.Cache == nil || f.Cache.Files == 0) {
+			f.Bakes = true
+		}
+		r.Folders = append(r.Folders, f)
+	}
 	order := map[string]int{CacheGame: 0, CachePack: 1, CacheGone: 2}
 	sort.SliceStable(r.Folders, func(i, j int) bool {
 		x, y := r.Folders[i], r.Folders[j]
@@ -164,8 +175,9 @@ func (a *App) TextureCaches() (*TextureCacheReport, error) {
 	return r, nil
 }
 
-// CleanTextureCaches deletes the caches of gone data folders and the old cache versions of the
-// others (TextureCaches says which). The game is never running while it does: it may be writing.
+// CleanTextureCaches moves the caches of gone data folders and the old cache versions of the
+// others (TextureCaches says which) to the recycle bin (02 §3), each a row in the operation
+// log. The game is never running while it does: it may be writing.
 func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 	if g, _ := a.RunningGame(); g != nil && !dryRun {
 		return nil, fmt.Errorf("%w: %s; close it first (it may be writing its texture cache)", ErrGameRuns, g.Describe(nil))
@@ -184,7 +196,7 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 			continue
 		}
 		if f.Kind == CacheGone {
-			if err := removeCacheDir(f.Cache.Dir, f.Data, textures.GameCacheDir); err != nil {
+			if err := a.trashCacheDir(f.Cache.Dir, f.Data, textures.GameCacheDir); err != nil {
 				errs = append(errs, err)
 				continue
 			}
@@ -195,7 +207,7 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 			if !v.Old {
 				continue
 			}
-			if err := removeCacheDir(v.Path, f.Cache.Dir, v.Name); err != nil {
+			if err := a.trashCacheDir(v.Path, f.Cache.Dir, v.Name); err != nil {
 				errs = append(errs, err)
 				continue
 			}
@@ -205,22 +217,40 @@ func (a *App) CleanTextureCaches(dryRun bool) (*TextureCacheReport, error) {
 	return r, errors.Join(errs...)
 }
 
-// removeCacheDir deletes dir, which must be parent/name and a real folder (not a link).
-func removeCacheDir(dir, parent, name string) error {
+// trashCacheDir moves dir, which must be parent/name, to the recycle bin; a folder already
+// gone is no error.
+func (a *App) trashCacheDir(dir, parent, name string) error {
 	if !strings.EqualFold(filepath.Clean(dir), filepath.Join(filepath.Clean(parent), name)) {
 		return fmt.Errorf("not a texture cache folder: %s", dir)
 	}
-	fi, err := os.Lstat(dir)
+	if _, err := os.Lstat(dir); os.IsNotExist(err) {
+		return nil
+	}
+	return a.ToTrash(dir)
+}
+
+// textureCacheTrashable: p is a real folder TextureCache, or a version v<N> directly in one,
+// directly in a data folder TextureCaches knows (02 §3).
+func (a *App) textureCacheTrashable(p string) bool {
+	data := filepath.Dir(p)
+	if _, ok := textures.CacheVersionNumber(filepath.Base(p)); ok && strings.EqualFold(filepath.Base(data), textures.GameCacheDir) {
+		data = filepath.Dir(data)
+	} else if !strings.EqualFold(filepath.Base(p), textures.GameCacheDir) {
+		return false
+	}
+	if fi, err := os.Lstat(p); err != nil || !fi.IsDir() || source.IsLink(p) {
+		return false
+	}
+	folders, err := a.textureDataFolders()
 	if err != nil {
-		if os.IsNotExist(err) {
-			return nil
+		return false
+	}
+	for _, f := range folders {
+		if samePath(data, f.data) {
+			return true
 		}
-		return err
 	}
-	if !fi.IsDir() || fi.Mode()&os.ModeSymlink != 0 || source.IsLink(dir) {
-		return fmt.Errorf("not a texture cache folder (a link): %s", dir)
-	}
-	return os.RemoveAll(dir)
+	return false
 }
 
 // ErrGame17Textures: RimWorld 1.7 encodes PNG textures itself, so RimArcho converts nothing

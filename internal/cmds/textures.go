@@ -45,7 +45,7 @@ func init() {
 	register(&Command{Name: "textures clean", Args: "[<mod>...]", Summary: "delete the DDS RimArcho wrote (only those; the game goes back to the PNGs)", MaxArgs: -1, Run: texCleanCmd,
 		Flags: append(slices.Clone(scope), dry)})
 	register(&Command{Name: "textures cache", Summary: "RimWorld 1.7's own texture cache: its size in each data folder (Game Configs, packs), and what cleaning up would delete", MaxArgs: 0, Run: texCacheCmd})
-	register(&Command{Name: "textures cache clean", Summary: "delete the texture caches of packs and Game Configs that are gone and the old cache versions an update left (nothing the game uses)", MaxArgs: 0, Run: texCacheCleanCmd,
+	register(&Command{Name: "textures cache clean", Summary: "move the texture caches of packs and Game Configs that are gone and the old cache versions an update left to the recycle bin (nothing the game uses)", MaxArgs: 0, Run: texCacheCleanCmd,
 		Flags: []Flag{dry}})
 	toolSummary := "the DDS encoder (todds): where it is, or --install to download it"
 	installHelp := "download todds " + textures.ToddsVersion + " from its GitHub release into RimArcho's own folder"
@@ -365,9 +365,9 @@ func texCache(c *Ctx, clean, dry bool) (*render.Doc, error) {
 	head := fmt.Sprintf("RimWorld 1.7's texture cache: %s in %d data folders", mb(r.Bytes), countCaches(r))
 	switch {
 	case clean && dry:
-		head = fmt.Sprintf("textures cache clean: dry run, would delete %s", mb(r.Clean))
+		head = fmt.Sprintf("textures cache clean: dry run, would move %s to the recycle bin", mb(r.Clean))
 	case clean:
-		head = fmt.Sprintf("deleted %s of texture cache the game no longer uses", mb(r.Removed))
+		head = fmt.Sprintf("moved %s of texture cache the game no longer uses to the recycle bin", mb(r.Removed))
 	}
 	d, root := render.New(head)
 	for _, f := range r.Folders {

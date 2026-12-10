@@ -498,7 +498,7 @@
   "the game's texture cache": "Кэш текстур игры",
   "%s of old versions an update left": "из них %s — старые версии после обновления",
   "clean up %s…": "Очистить %s…",
-  "deleted %s of texture cache the game no longer uses": "Удалено %s кэша текстур, который игра больше не использует",
+  "moved %s of texture cache the game no longer uses to the recycle bin": "%s кэша текстур, который игра больше не использует, перемещено в корзину",
   "never played: the first launch encodes every texture": "ещё не запускалась: при первом запуске кодируются все текстуры",
   "The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.": "PNG копируются как есть: RimWorld 1.7 сама закодирует их при первом запуске сборки и сохранит в кэше текстур сборки.",
   "copied into the game's Mods folder on %s": "скопирована в папку Mods игры %s",

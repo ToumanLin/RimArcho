@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,9 +22,10 @@ func cacheFile(t *testing.T, p string, n int) {
 }
 
 // TestRule10TextureCacheCleanup: the texture cache page lists each data folder's RimWorld 1.7
-// cache; cleaning deletes only the old versions an update left (versions no installs file
-// names) and the whole cache of a data folder whose pack or Game Config is gone (found through
-// launch records), and nothing else in any data folder (10 §2).
+// cache; cleaning moves to the recycle bin, each with an operation log row (02 §3), only the
+// old versions an update left (versions no installs file names) and the whole cache of a data
+// folder whose pack or Game Config is gone (found through launch records), and nothing else
+// in any data folder (10 §2). No other TextureCache folder is on the recycle bin's list.
 func TestRule10TextureCacheCleanup(t *testing.T) {
 	t.Parallel()
 	e := setup(t, false)
@@ -67,10 +69,27 @@ func TestRule10TextureCacheCleanup(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(main, "v23")); err != nil {
 		t.Fatal("a dry run deleted:", err)
 	}
+	var binned []string
+	e.App.TrashFunc = func(p string) error { binned = append(binned, p); return e.Recycle(p) }
 	done, err := e.App.CleanTextureCaches(false)
 	if err != nil || done.Removed != 1700 {
 		t.Fatal("clean:", done, err)
 	}
+	if len(binned) != 2 {
+		t.Fatalf("to the recycle bin: %v", binned)
+	}
+	if out := e.MustRun("ops", "--op", "trash"); strings.Count(out, "TextureCache") < 2 {
+		t.Fatalf("no operation log rows for the clean-up:\n%s", out)
+	}
+	if err := e.App.ToTrash(filepath.Join(main, "v47")); err != nil {
+		t.Fatalf("a version folder of a known data folder: %v", err)
+	}
+	stray := filepath.Join(t.TempDir(), "TextureCache", "v1")
+	cacheFile(t, filepath.Join(stray, "x.zip"), 1)
+	if err := e.App.ToTrash(stray); !errors.Is(err, app.ErrNotInTrashList) {
+		t.Fatalf("a TextureCache folder outside every data folder: %v", err)
+	}
+	cacheFile(t, filepath.Join(main, "v47", "bc7f", "Core-1.zip"), 4000)
 	for p, want := range map[string]bool{
 		filepath.Join(main, "v47", "bc7f", "Core-1.zip"): true,
 		filepath.Join(main, "installs", "abc"):           true,
