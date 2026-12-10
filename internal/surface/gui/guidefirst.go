@@ -133,6 +133,27 @@ func (s *API) OptInsAsk() []OptInRow {
 	return out
 }
 
+// OptInsUndecided is every opt-in not chosen yet, for the start page's line (16 §2.15):
+// unlike OptInsAsk it answers on every call and also on the day of a "later".
+func (s *API) OptInsUndecided() []OptInRow {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var out []OptInRow
+	for _, o := range cmds.UndecidedOptIns(s.a) {
+		out = append(out, OptInRow{Key: o.Key, Icon: o.Icon, Label: view.T(o.Label), Note: view.T(o.Note)})
+	}
+	return out
+}
+
+// undecidedLabelsLocked are the labels of the opt-ins not chosen yet, for the start page.
+func (s *API) undecidedLabelsLocked() []string {
+	var out []string
+	for _, o := range cmds.UndecidedOptIns(s.a) {
+		out = append(out, view.T(o.Label))
+	}
+	return out
+}
+
 // OptInsSave is the popup's "save": every key shown counts as decided, on only when in on.
 func (s *API) OptInsSave(shown, on []string) error {
 	s.mu.Lock()

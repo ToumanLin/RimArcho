@@ -719,6 +719,17 @@ function activity() {
   }
   // a new RimArcho (17 §5.1): opens its row in settings, where it is installed
   if (data.update) box.append(actLine(data.update.title, data.update.text, goSelfUpdate));
+  // new features not turned on or off yet (16 §2.15): the start dialog's question, which
+  // opens it again; gone once they are decided
+  if (data.optIns?.length) {
+    // a save in the dialog (optins.js) reads the page again, without the line
+    S.optInsSaved = () => { if (S.screen === "home") home({ keep: true }); };
+    // the dialog's own question (optins.js), loaded on click
+    const line = actLine(T("Turn on these new features from RimArcho updates?"), data.optIns.join(T(", ")),
+      () => import("./optins.js").then((m) => m.openOptIns()));
+    line.classList.add("hm-optins");
+    box.append(line);
+  }
   // the game updated, or Steam is about to (B1): copy its folder first, from Add Game
   // Config's "copy a game folder", which starts from the current config (03 §3.5)
   const gu = data.gameUpdate;

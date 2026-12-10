@@ -1,7 +1,8 @@
-// Features you have not decided on (16 §2.15): the switches only the player turns on
-// (cmds.OptIns), asked once per window start of a player who has not chosen them, as the
-// first-run guide asks a new one. Each row starts at off; save decides every row shown, the
-// ones left off too; later (esc, a click outside) asks again on a later day.
+// New features to turn on (16 §2.15): the switches only the player turns on (cmds.OptIns),
+// asked once per window start of a player who has not chosen them, as the first-run guide
+// asks a new one, and from the start page's line while any is undecided (openOptIns). Each
+// row starts at off; save decides every row shown, the ones left off too; later (esc, a
+// click outside) asks again on a later day.
 import { S, el, api, T, errText, say, keyCaps } from "./state.js";
 import { seg, setSeg } from "./screens.js";
 import { icon } from "./icons.js";
@@ -10,6 +11,18 @@ import * as pop from "./popups.js";
 let asking = null; // the check in flight, so the triggers share one
 let skip = false; // a start that showed the first-run guide asks nothing
 let asked = false; // the backend answered this start: later calls ask nothing
+
+// announceSaved tells the start page (home.js sets S.optInsSaved) to drop its line.
+const announceSaved = () => S.optInsSaved?.();
+
+// openOptIns is the start page line's click: every undecided switch, "later" or not.
+export async function openOptIns() {
+  if (S.popup) return;
+  let rows;
+  try { rows = await api.OptInsUndecided(); } catch (e) { say("fail", errText(e)); return; }
+  if (rows?.length) show(rows);
+  else announceSaved();
+}
 
 // skipThisStart: the first-run guide is showing; it asks the same switches itself.
 export function skipThisStart() { skip = true; }
@@ -49,7 +62,7 @@ async function ask() {
 }
 
 function show(rows) {
-  const title = T("features you have not decided on");
+  const title = T("Turn on these new features from RimArcho updates?");
   const on = new Set(); // nothing turns on unless the player picks on
   let saved = false;
   pop.open("ask", title, (box, p) => {
@@ -90,6 +103,7 @@ function show(rows) {
         saved = true;
         pop.close();
         say("ok", T("choices saved"));
+        announceSaved();
       } catch (e) {
         save.disabled = later.disabled = false;
         say("fail", errText(e));

@@ -142,3 +142,45 @@ func TestOptInsAskOncePerStart(t *testing.T) {
 		t.Fatalf("asked after saving: %+v", rows)
 	}
 }
+
+// TestRule16OptInsStartPageLine: while any new feature is undecided, the start page's top
+// right has a line with the dialog's question, "Turn on these new features from RimArcho
+// updates?", naming them; it opens the same dialog, also on the day of a "later", and is
+// gone once they are saved (16 §2.15).
+func TestRule16OptInsStartPageLine(t *testing.T) {
+	e := testkit.New(t)
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	e.AddEnv(false)
+	w := newAPI(e.App)
+	t.Cleanup(w.Close)
+	h := w.Home()
+	if h == nil || len(h.OptIns) != len(cmds.OptIns) {
+		t.Fatalf("start page line names %v, want every undecided opt-in", h.OptIns)
+	}
+	if w.OptInsAsk() == nil {
+		t.Fatal("start dialog not asked")
+	}
+	if err := w.OptInsLater(); err != nil {
+		t.Fatal(err)
+	}
+	rows := w.OptInsUndecided()
+	if len(rows) != len(cmds.OptIns) || rows[0].Label == "" {
+		t.Fatalf("the line's dialog after later: %+v", rows)
+	}
+	if h := w.Home(); len(h.OptIns) != len(cmds.OptIns) {
+		t.Fatal("line gone after later; it stays until they are decided")
+	}
+	keys := []string{}
+	for _, r := range rows {
+		keys = append(keys, r.Key)
+	}
+	if err := w.OptInsSave(keys, nil); err != nil {
+		t.Fatal(err)
+	}
+	if h := w.Home(); h.OptIns != nil {
+		t.Fatalf("line still there after save: %v", h.OptIns)
+	}
+	if rows := w.OptInsUndecided(); rows != nil {
+		t.Fatalf("undecided after save: %+v", rows)
+	}
+}

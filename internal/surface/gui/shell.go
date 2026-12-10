@@ -157,6 +157,7 @@ func (s *API) home(name string, all bool) *view.Home {
 		// Launch's warnings come from the stored check: keep it current (16 §8.9)
 		s.mu.Lock()
 		s.autoAnalyzeLocked(nil, false)
+		v.OptIns = s.undecidedLabelsLocked()
 		s.mu.Unlock()
 	}
 	return v

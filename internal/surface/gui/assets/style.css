@@ -1321,6 +1321,7 @@ svg.i.fill { fill: currentColor; }
 .hm-actline .tx { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
 .hm-actline .t { max-width: 100%; font-weight: 600; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hm-actline .x { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hm-optins .x { white-space: normal; } /* the new features it names wrap instead of being cut (16 §2.15) */
 .hm-actline .go { flex: none; color: var(--muted); transition: transform var(--t-layout) var(--ease); }
 .hm-last-run .tx { flex-wrap: nowrap; }
 .hm-last-run .t { flex: none; }

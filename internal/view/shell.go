@@ -355,6 +355,10 @@ type Home struct {
 	// GameUpdate is the line about a game update with "back up <game> first" (16 §2.3);
 	// nil when the game neither changed since the last scan nor has a Steam update waiting.
 	GameUpdate *GameUpdateLine `json:"gameUpdate,omitempty"`
+	// OptIns are the new features the player has not chosen to turn on or off yet (their
+	// labels, translated): a line at the top right asks about them and opens the same
+	// dialog as at start (16 §2.15); nil when every one is decided.
+	OptIns []string `json:"optIns,omitempty"`
 	// ChecksPending: built with BuildHomeKnown, some other plans' rows have no state yet
 	// (their problems were not summarized); the window reads the page again in full.
 	ChecksPending bool `json:"checksPending,omitempty"`
