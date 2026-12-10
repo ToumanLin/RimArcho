@@ -9,7 +9,7 @@ import "regexp"
 // (pid 4080); close it first" behind its Chinese frame).
 var runningFormats = []string{
 	"a game is already running: %s; only one game runs at a time, close it first", // launch, after "launch blocked: "
-	"a game is running: %s; close it first",                                        // uninstall, textures
+	"a game is running: %s; close it first",                                       // uninstall, textures
 	"a game is running: %s; close it first (it may be reading the textures)",
 	"the game is running (%s): close it first; a running game keeps its settings and writes them back",
 	"the game is running: %s", // saves

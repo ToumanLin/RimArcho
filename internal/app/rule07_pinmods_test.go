@@ -112,7 +112,7 @@ func TestRule07PinIntoModsFolder(t *testing.T) {
 func TestRule07ModsCopyName(t *testing.T) {
 	t.Parallel()
 	long := strings.Repeat("가", 100)
-	for _, c := range []struct {
+	for _, c := range []*struct {
 		m    store.Mod
 		want string
 	}{

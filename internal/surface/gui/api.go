@@ -47,12 +47,12 @@ type API struct {
 	actionMu    sync.Mutex // serializes game actions and save file operations
 	// pinnedNeeds: a workspace reader's problems, taken from the window when they are for
 	// the state as it is (workspaceRead); needsLocked returns them without reading.
-	pinnedNeeds     *needsSnapshot
+	pinnedNeeds *needsSnapshot
 	// lastLinks are the game links the window looked at last (pinNeeds): a page read pins
 	// the problems with them and looks again after its reply (checkLinksAfterRead).
 	// linksUnchecked is the read whose links are still to be looked at. Guarded by mu.
-	lastLinks      []*app.GameLink
-	linksUnchecked *needsKey
+	lastLinks       []*app.GameLink
+	linksUnchecked  *needsKey
 	launching       atomic.Bool
 	actionsClosed   bool // guarded by mu
 	launchCopies    sync.WaitGroup
