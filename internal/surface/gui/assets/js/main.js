@@ -967,6 +967,7 @@ async function run(what, anyway = false) {
     if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
   // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
   // rows' marks say so at once, not only after the list is read again (seconds on a large
   // home, when the button stayed lit after its spinner; 18 §2 "Common operations")
@@ -1889,9 +1890,18 @@ async function pollLive() {
     // the game exited: a session that used SteamCMD mods may make a credit question due;
     // an open Can it run reads again, so the full analysis of the run replaces its items
     // (06 §6; VM run 2026-10-28: it kept the run's mid-way time and items)
-    if (was && !l.running) { checkCredit(); if (S.screen === "needs") scr.needs(true); }
+    if (was && !l.running) { checkCredit(); if (S.screen === "needs") scr.needs(true); launchEnded(); }
   } catch { /* the next poll tries again */ }
   setTimeout(pollLive, 2000);
+}
+
+// launchEnded: the game exited while the status line still says the launch ("the game is
+// starting", S.launchSaid): the line says it has exited (Linux VM 12-10: it kept "starting"
+// after the game had crashed or quit).
+function launchEnded() {
+  const said = S.launchSaid;
+  S.launchSaid = "";
+  if (said && ($("#status").dataset.message || "").startsWith(said)) say("", T("the game has exited"));
 }
 
 // readNewLog: the run's log counts without a visit to Can it run (16 §2.1; until 2026-10-30

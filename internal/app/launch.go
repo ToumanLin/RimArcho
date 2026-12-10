@@ -22,9 +22,25 @@ type Launcher func(exe string, args []string, dir string) error
 
 // ExecLauncher starts the program detached from RimArcho.
 func ExecLauncher(exe string, args []string, dir string) error {
+	_, err := startReaped(exe, args, dir)
+	return err
+}
+
+// startReaped starts the program and waits for it in the background; the channel closes when
+// it has exited and been reaped. Unwaited, a game that exits stays a zombie child of a
+// long-lived RimArcho (the window) on Linux and macOS until RimArcho exits (09 §4).
+func startReaped(exe string, args []string, dir string) (<-chan struct{}, error) {
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = dir
-	return cmd.Start()
+	if err := cmd.Start(); err != nil {
+		return nil, err
+	}
+	done := make(chan struct{})
+	go func() {
+		_ = cmd.Wait() // the game's exit code is not RimArcho's business
+		close(done)
+	}()
+	return done, nil
 }
 
 // LaunchPlan is what Launch runs (or would run).

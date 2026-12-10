@@ -726,6 +726,7 @@
   "the folder of %s goes to the recycle bin; you can restore it from there": "%sのフォルダをゴミ箱へ移動します。ゴミ箱から復元できます",
   "the game": "ゲーム",
   "the game cannot load it": "ゲームはこれを読み込めません",
+  "the game has exited": "ゲームが終了しました",
   "the game is starting": "ゲーム起動中",
   "the game is writing it: its errors join Can it run when it exits": "ゲームが書き込み中：終了するとエラーが起動前チェックに入ります",
   "the game reads it on its next start": "次回のゲーム起動時に読み込まれます",

@@ -726,6 +726,7 @@
   "the folder of %s goes to the recycle bin; you can restore it from there": "%s 的文件夹会移到回收站，可以从那里还原",
   "the game": "游戏",
   "the game cannot load it": "游戏无法加载它",
+  "the game has exited": "游戏已退出",
   "the game is starting": "正在启动游戏",
   "the game is writing it: its errors join Can it run when it exits": "游戏还在写它：退出后列入能不能跑",
   "the game reads it on its next start": "游戏下次启动才会读到",

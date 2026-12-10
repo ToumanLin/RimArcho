@@ -726,6 +726,7 @@
   "the folder of %s goes to the recycle bin; you can restore it from there": "папка %s отправится в корзину; оттуда её можно восстановить",
   "the game": "игра",
   "the game cannot load it": "игра не может его загрузить",
+  "the game has exited": "игра завершилась",
   "the game is starting": "игра запускается",
   "the game is writing it: its errors join Can it run when it exits": "игра пишет его: её ошибки попадут в «Проверку запуска» после выхода",
   "the game reads it on its next start": "игра прочитает его при следующем запуске",

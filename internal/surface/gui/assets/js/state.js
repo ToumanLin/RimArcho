@@ -22,6 +22,7 @@ export const S = {
   busy: {},     // scan, analyze, env
   packBuild: null, // the last "pack" event of the build this window runs
   live: null,   // Live(): the running game and its errors (16 §2.1)
+  launchSaid: "", // the status line a launch said, until the game exits (main.js launchEnded)
   history: null, // History(): unsaved steps and versions (16 §2.5)
 };
 

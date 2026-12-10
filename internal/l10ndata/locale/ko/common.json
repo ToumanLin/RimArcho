@@ -726,6 +726,7 @@
   "the folder of %s goes to the recycle bin; you can restore it from there": "%s의 폴더를 휴지통으로 옮깁니다. 휴지통에서 복원할 수 있어요",
   "the game": "게임",
   "the game cannot load it": "게임이 이것을 불러올 수 없습니다",
+  "the game has exited": "게임이 종료되었습니다",
   "the game is starting": "게임 시작 중",
   "the game is writing it: its errors join Can it run when it exits": "게임이 기록 중입니다. 게임이 끝나면 오류가 실행 점검에 추가됩니다",
   "the game reads it on its next start": "게임이 다음 시작 때 읽습니다",

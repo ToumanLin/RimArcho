@@ -190,6 +190,7 @@ function moveAndLaunch(name, moves) {
 
 function sayLaunched(o) {
   say(o.refused ? "fail" : o.warnings ? "warn" : "ok", [o.text, ...(o.warnings || [])].join("  "));
+  if (!o.refused) S.launchSaid = o.text; // main.js launchEnded
   if (o.refused && o.refused.length > 1) pop.text(T("launch"), o.refused);
   ui.reload();
 }
