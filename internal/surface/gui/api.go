@@ -263,7 +263,7 @@ func (s *API) Ready() {
 	go s.a.PruneOps()           // the operation log's retention (13 §1.3), after the first draw
 	s.prepareBackgrounds(false) // menu extraction starts after the first draw (16 §3.1)
 	s.monitorOnce.Do(s.checkMonitor)
-	s.watchOnce.Do(func() { go s.watchDownloads() })
+	s.watchOnce.Do(func() { go s.watchDownloads(); go s.watchTaskRecord() })
 	s.repliesOnce.Do(s.checkFeedbackReplies)
 	ms := time.Since(processStart).Milliseconds()
 	dir := filepath.Join(s.a.Home, "logs")
@@ -2232,6 +2232,24 @@ func (s *API) watchDownloads() {
 		s.mu.Unlock()
 		if pending {
 			s.rescanIfChanged("Steam download")
+		}
+	}
+}
+
+// watchTaskRecord looks at the task record every two seconds: a row another program (the
+// TUI, a CLI command) added or ended there reaches an open Background tasks page and the
+// sidebar's count without the page being opened again (16 §2.16).
+func (s *API) watchTaskRecord() {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.branchCtx.Done():
+			return
+		case <-t.C:
+		}
+		if ts := s.tasks; ts != nil && ts.Outside() {
+			s.tasksChanged()
 		}
 	}
 }

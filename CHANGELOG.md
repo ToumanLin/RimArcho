@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Background tasks follow other programs while open.** A task the terminal interface or a command recorded (a rescan from the TUI, a slow `:` command) reached the window's Background tasks only when the page was opened again. The window now looks at the record every two seconds and shows such rows, and the sidebar's count, at once.
 - **Texture optimisation: the encoder's download on one line.** With todds not installed, the encoder's offer broke into "(MPL-2.0", ")" and "→" on lines of their own, and in Chinese the download address took "（MPL-2.0" into its copy button. The offer and its folder now each keep one line with the address or folder shortened in it, and an address ends before a full-width parenthesis.
 - **A pack's import result reads as sentences.** After adding a pack the status line ran its parts together with two spaces ("…play it from the home page  every mod's files match the pack  built for …"); they are now separated as the interface language separates clauses.
 - **Import no longer says "Not found?" while it is still looking.** The first-run guide's step 3 and the Import page showed "Not found? Choose its .exe" under "looking for RimSort, RimCrow, RimPy and RimStack…" until the search ended. It now shows only once nothing was found.
