@@ -71,7 +71,7 @@ func editKeyBindings() map[string]func(application.Window) {
 
 // platformStart runs after the window is made and before Wails runs: it refuses an old
 // WebKitGTK, fits the window to the screen once GTK is up, and closes it on a signal.
-func platformStart(w *application.App, win *application.WebviewWindow) error {
+func platformStart(w *application.App, win *application.WebviewWindow, k *placeKeeper) error {
 	version, _ := w.Env.Info().PlatformInfo["webkit2gtk-runtime"].(string)
 	w.Logger.Info("WebKitGTK", "version", version, "needed", webkitFloor)
 	if version != "" && versionBelow(version, webkitFloor) {
@@ -81,7 +81,7 @@ func platformStart(w *application.App, win *application.WebviewWindow) error {
 	w.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		keepSignalsOnStack(w)
 		followDesktopScheme() // before the page reads prefers-color-scheme
-		fitWindow(w, win)
+		fitWindow(w, win, k)
 		close(shown)
 	})
 	// WebKitGTK has started its helper processes and JavaScriptCore by the time the page runs.
@@ -108,13 +108,25 @@ func keepSignalsOnStack(w *application.App) {
 	}
 }
 
-// fitWindow sizes the window to at most 90% of the screen's work area, keeping the default
-// 1440×880 where it fits, then centres it in the work area and shows it. Windows does the
-// same by itself. Wails' Linux GetScreen and Center use the whole monitor, top bar and dock
-// included, so the work area comes from Wails' screen list (gdk_monitor_get_workarea) of the
-// primary monitor, where a new window opens. The place is set before the window is shown:
-// mutter maximises a window this large when a program moves it once it is shown.
-func fitWindow(w *application.App, win *application.WebviewWindow) {
+// fitWindow puts the window where the player left it (putBack: on a screen, title bar
+// included), maximised again if it was; otherwise it sizes the window to at most 90% of the
+// screen's work area, keeping the default 1440×880 where it fits, and centres it in the
+// work area. Then it shows it. Windows centres it by itself. Wails' Linux GetScreen and
+// Center use the whole monitor, top bar and dock included, so the work area comes from
+// Wails' screen list (gdk_monitor_get_workarea) of the primary monitor, where a new window
+// opens. The place is set before the window is shown: mutter maximises a window this large
+// when a program moves it once it is shown. On Wayland GTK can neither move the window nor
+// read its place: the saved place is 0,0, moving does nothing, and the size and maximised
+// state still come back.
+func fitWindow(w *application.App, win *application.WebviewWindow, k *placeKeeper) {
+	if placed, max := putBack(w, win, k, titleBar); placed {
+		win.Show()
+		if max {
+			// once shown: mutter drops a maximise asked for before the window is mapped
+			win.Maximise()
+		}
+		return
+	}
 	defer win.Show()
 	s := w.Screen.GetPrimary()
 	if s == nil {

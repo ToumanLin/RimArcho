@@ -88,7 +88,7 @@ func Run(o Options) error {
 	// Composition hosting lets Windows hit-test RimArcho's maximize button for Snap Layouts.
 	frame.options.WebView2CompositionHosting = true
 	winOpts := application.WebviewWindowOptions{
-		Title: "RimArcho", Width: 1440, Height: 880, MinWidth: 720, MinHeight: 480, URL: perfURL(),
+		Title: "RimArcho", Width: 1440, Height: 880, MinWidth: windowMinW, MinHeight: windowMinH, URL: perfURL(),
 		Frameless:        runtime.GOOS == "windows",
 		Zoom:             ZoomFactor(a), // settings › interface size (16 §2.14)
 		BackgroundColour: frame.background,
@@ -98,10 +98,14 @@ func Run(o Options) error {
 		DefaultContextMenuDisabled: true,
 	}
 	platformWindow(a, &winOpts)
+	place := newPlaceKeeper(func() string { return a.Store.Meta(placeKey()) },
+		func(v string) { _ = a.Store.SetMeta(placeKey(), v) })
+	defer place.flush() // where the window was when it closed
 	win := w.Window.NewWithOptions(winOpts)
-	if err := platformStart(w, win); err != nil {
+	if err := platformStart(w, win, place); err != nil {
 		return err
 	}
+	followPlace(win, place)
 	win.RegisterHook(events.Common.WindowClosing, api.guardWindowClose)
 	wireNativeDrop(win, api)  // files and links dropped on the window (16 §2.18)
 	wireSideButtons(win, api) // mouse back and forward on Linux (16 §3.1 rule 11)
