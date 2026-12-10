@@ -592,7 +592,9 @@ function noGame(card) {
     b.onclick = run;
     tiles.append(b);
   };
-  tile("local", T("choose its folder"), T("the folder with RimWorld.exe or RimWorldWin64.exe"), () => chooseLocalPath(G.typed, addPath));
+  // the game's program as this system names it (Init's os)
+  const gameProgram = { linux: T("the folder with RimWorldLinux or RimWorld"), darwin: T("the folder with RimWorldMac.app") }[S.start?.os] || T("the folder with RimWorld.exe or RimWorldWin64.exe");
+  tile("local", T("choose its folder"), gameProgram, () => chooseLocalPath(G.typed, addPath));
   tile("import", T("download a version"), T("from Valve, with SteamCMD"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
   card.append(tiles);
   const f = G.found || {}, n = f.libraries || 0, where = (f.folders || []).join(", ");

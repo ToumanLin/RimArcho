@@ -70,11 +70,14 @@ func platformStart(w *application.App, win *application.WebviewWindow) error {
 	shown := make(chan struct{})
 	w.Event.OnApplicationEvent(events.Common.ApplicationStarted, func(*application.ApplicationEvent) {
 		keepSignalsOnStack(w)
+		followDesktopScheme() // before the page reads prefers-color-scheme
 		fitWindow(w, win)
 		close(shown)
 	})
 	// WebKitGTK has started its helper processes and JavaScriptCore by the time the page runs.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { keepSignalsOnStack(w) })
+	noDeveloperExtras(win) // no Inspect Element in the text fields' menu (16 §8.5)
+	hideTooltips(win)      // no tooltip left drawn after alt+tab or a screen change
 	go func() {
 		// not scheduled: shows the window if GTK's start event never came (a fail-safe, not polling)
 		select {
@@ -96,18 +99,35 @@ func keepSignalsOnStack(w *application.App) {
 }
 
 // fitWindow sizes the window to at most 90% of the screen's work area, keeping the default
-// 1440×880 where it fits, then centres and shows it. Windows does the same by itself.
+// 1440×880 where it fits, then centres it in the work area and shows it. Windows does the
+// same by itself. Wails' Linux GetScreen and Center use the whole monitor, top bar and dock
+// included, so the work area comes from Wails' screen list (gdk_monitor_get_workarea) of the
+// primary monitor, where a new window opens. The place is set before the window is shown:
+// mutter maximises a window this large when a program moves it once it is shown.
 func fitWindow(w *application.App, win *application.WebviewWindow) {
 	defer win.Show()
-	s, err := win.GetScreen()
-	if err != nil || s == nil {
-		if s = w.Screen.GetPrimary(); s == nil {
-			return
-		}
+	s := w.Screen.GetPrimary()
+	if s == nil {
+		return
 	}
-	width, height := fitSize(1440, 880, s.WorkArea.Width, s.WorkArea.Height)
+	x, y, width, height := fitBounds(1440, 880, s.WorkArea)
 	win.SetSize(width, height)
-	win.Center()
+	win.SetPosition(x, y)
+}
+
+// titleBar is the height the window manager's title bar adds above the page on X11 (GNOME's,
+// 37 px); its real height is known only once the window is shown. Other window managers
+// draw 24–37 px, so the window stays within a few pixels of the centre.
+const titleBar = 37
+
+// fitBounds is the window's place in a work area: fitSize's size, centred in the area with
+// its title bar. x and y are the frame's top left, as GTK's move takes them.
+func fitBounds(width, height int, area application.Rect) (x, y, w, h int) {
+	w, h = fitSize(width, height, area.Width, area.Height)
+	if area.Width <= 0 || area.Height <= 0 {
+		return area.X, area.Y, w, h
+	}
+	return area.X + max(0, (area.Width-w)/2), area.Y + max(0, (area.Height-h-titleBar)/2), w, h
 }
 
 // fitSize is the window size for a work area: the default where it fits in 90% of the area,

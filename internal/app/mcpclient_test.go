@@ -3,6 +3,7 @@ package app_test
 import (
 	"encoding/json"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
@@ -119,8 +120,15 @@ func TestMCPConfigSurvivesConsolesAndShells(t *testing.T) {
 	if err := json.Unmarshal([]byte(asJSON), &back); err != nil || back != exe {
 		t.Fatalf("%q: %v", line, err)
 	}
-	// PowerShell: single quotes, a ' doubled, -- quoted so an npm .ps1 shim passes it on
+	// PowerShell on Windows: single quotes, a ' doubled, -- quoted so an npm .ps1 shim passes
+	// it on; a POSIX shell elsewhere: single quotes, a ' as '\'' (linux-vm-a, 2026-12-10)
 	want := ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", "''") + `' mcp`
+	if runtime.GOOS != "windows" {
+		want = ` rimarcho '--' '` + strings.ReplaceAll(exe, "'", `'\''`) + `' mcp`
+	}
+	if app.POSIXQuote(`O'Brien $HOME`) != `'O'\''Brien $HOME'` || app.PSQuote(`O'Brien $HOME`) != `'O''Brien $HOME'` {
+		t.Fatal(app.POSIXQuote(`O'Brien $HOME`), app.PSQuote(`O'Brien $HOME`))
+	}
 	for _, name := range []string{"claude-code", "codex"} {
 		if cl, _ := cfg.Client(name); !strings.HasSuffix(cl.Run, want) {
 			t.Fatal(name, cl.Run)

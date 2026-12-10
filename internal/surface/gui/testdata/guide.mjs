@@ -11,8 +11,8 @@ const info = (description = "old", refreshing = true, error = "") => ({
 });
 
 // found is what the first run's "found" step confirms (view.FirstRunFound); none by default
-async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
-  const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs } }, chosen = [], handlers = {}, copies = [];
+async function setup({ folder = { done: true }, space = (path) => ({ path, free: 50e9 }), scan = async () => true, from, envs = [], found = null, lang = null, os = undefined, signOut = async () => "", tf = (s) => s, fallback = true, modFacts = false, confirmChoices = async () => {} } = {}) {
+  const screen = new Element("div"), S = { screen: "guide", busy: {}, board: { env: envs[0], envs }, start: os && { os } }, chosen = [], handlers = {}, copies = [];
   let now = 0, calls = 0, response = info(), switchWay, pathEditor;
   const timers = [], delays = [], gameCalls = [], writes = [], went = [], added = [], settings = [], segs = [], choicesDone = [], fallbackDone = [], factsDone = [], scanned = [], confirms = [];
   const el = (tag, cls, text) => new Element(tag, cls, text);
@@ -170,6 +170,15 @@ test("no game found: two tiles, where RimArcho looked, and the download has a wa
   assert.match(h.screen.textContent, /refreshing branch list…|asking Steam/);
   h.button("back").onclick(); await flush();
   assert.equal(h.screen.querySelector(".guide-q").textContent, "No RimWorld found");
+});
+
+// The folder tile names the game's program as the system does (linux-vm-a, 2026-12-10).
+test("no game found: the folder tile names the game's program for this system", async () => {
+  const found = { games: [], managers: [], libraries: 1, folders: [] };
+  for (const [os, want] of [[undefined, /RimWorld\.exe or RimWorldWin64\.exe/], ["linux", /RimWorldLinux or RimWorld$/], ["darwin", /RimWorldMac\.app/]]) {
+    const h = await setup({ found, os });
+    assert.match(h.tile("choose its folder").textContent, want, String(os));
+  }
 });
 
 test("two folders of one version added in one pass get different names", async () => {

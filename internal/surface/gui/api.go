@@ -11,6 +11,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -326,6 +327,8 @@ type Start struct {
 	Version     string            `json:"version"`
 	// Ops is the op table both pages' menus, hint lines and keys come from (16 §8.5).
 	Ops []view.Op `json:"ops"`
+	// OS is runtime.GOOS: texts that name a program file say it as this system does.
+	OS string `json:"os"`
 }
 
 // Init returns the page's start data.
@@ -340,7 +343,7 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable()}
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
 }
 
 // ---- the board ----

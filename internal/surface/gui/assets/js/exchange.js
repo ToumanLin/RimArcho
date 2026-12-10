@@ -390,9 +390,12 @@ function managerRows(card) {
     if (!f || S.screen !== "plan-import") return;
     addManagerSource(f);
   }));
-  more.title = T("RimCrow's, RimSort's or RimStack's .exe or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read");
+  // a program file is an .exe only on Windows (Init's os)
+  const exe = (S.start?.os || "windows") === "windows";
+  more.title = exe ? T("RimCrow's, RimSort's or RimStack's .exe or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read")
+    : T("RimCrow's, RimSort's or RimStack's program or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read");
   const elsewhere = el("div", "xc-else");
-  elsewhere.append(el("span", "", T("Not found? Choose its .exe")), more);
+  elsewhere.append(el("span", "", exe ? T("Not found? Choose its .exe") : T("Not found? Choose its program")), more);
   card.append(el("div", "xc-mrows"), elsewhere);
 }
 

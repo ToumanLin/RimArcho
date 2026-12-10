@@ -286,6 +286,19 @@ test("with no manager found the choice of an .exe comes back", async () => {
   await flush();
   assert.match(h.screen.textContent, /No RimSort, RimCrow, RimPy or RimStack data found/);
   assert.equal(h.screen.querySelector(".xc-else").hidden, false);
+  assert.match(h.screen.querySelector(".xc-else").textContent, /Choose its \.exe/);
+});
+
+// Linux and macOS programs are not .exe files (linux-vm-a, 2026-12-10).
+test("on Linux the choice names the manager's program, not an .exe", async () => {
+  const h = await setup({ ImportSurvey: async () => [] });
+  h.S.screen = "guide";
+  h.S.start = { os: "linux" };
+  await h.m.exchange(true);
+  await flush();
+  const row = h.screen.querySelector(".xc-else");
+  assert.match(row.textContent, /Choose its program/);
+  assert.doesNotMatch(row.textContent + row.querySelector(".btn").title, /\.exe/);
 });
 
 test("outside the first run the page looks for managers at once, with no button for it", async () => {

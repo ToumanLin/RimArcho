@@ -201,14 +201,15 @@ type SelfUpdateResult struct {
 	Program  string // the folder the new programs run from (inside the bundle on macOS)
 }
 
-// OtherArchoIn lists the RimArcho processes other than this one that run from dir.
+// OtherArchoIn lists the RimArcho processes other than this one that run from dir. This
+// process's own background helpers are not others: a self-update stops them.
 func (a *App) OtherArchoIn(dir string) []*GameRun {
 	if a.SelfOthers != nil {
 		return a.SelfOthers(dir)
 	}
 	var out []*GameRun
 	for _, r := range archoProcesses() {
-		if r.PID != os.Getpid() && env.PathKey(filepath.Dir(r.Exe)) == env.PathKey(dir) {
+		if r.PID != os.Getpid() && !backgroundHelpers.has(r.PID) && env.PathKey(filepath.Dir(r.Exe)) == env.PathKey(dir) {
 			out = append(out, r)
 		}
 	}
@@ -334,6 +335,7 @@ func (a *App) installSelfUpdate(ctx context.Context, picked string, step func(Se
 		poll = time.Second
 	}
 	for {
+		backgroundHelpers.stop() // a background security read or scan resumes after the restart
 		others := a.OtherArchoIn(inst.Programs)
 		if len(others) == 0 {
 			break

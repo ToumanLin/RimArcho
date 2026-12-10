@@ -8,3 +8,7 @@ function syncWindowTheme() {
 }
 globalThis.archoTheme.subscribe(syncWindowTheme);
 syncWindowTheme();
+
+// A screen change (navigation.js) takes away the native tooltip the Linux window's GTK leaves
+// drawn under a still pointer (tooltip.go); elsewhere the call does nothing.
+globalThis.addEventListener?.("archo-screen", () => { api.HideTooltip().catch(() => {}); });

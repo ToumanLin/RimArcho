@@ -2,13 +2,16 @@ package app
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 // ChildScan runs `<this executable> scan --env <name>` as a separate process with the same
@@ -67,7 +70,7 @@ func ChildSecurityRead(exe, home, envName string, progress func(ScanProgress)) (
 
 // childProgress runs a command that writes scan progress lines (--progress, added when
 // progress is set) and hands them to progress as they come.
-func childProgress(exe, home, envName string, args []string, progress func(ScanProgress)) (string, error) {
+func childProgress(exe, home, envName string, args []string, progress func(ScanProgress)) (_ string, err error) {
 	if progress != nil {
 		args = append(args, "--progress")
 	}
@@ -82,6 +85,14 @@ func childProgress(exe, home, envName string, args []string, progress func(ScanP
 	if err := cmd.Start(); err != nil {
 		pw.Close()
 		return "", err
+	}
+	if slices.Contains(args, "--background") {
+		forget := backgroundHelpers.add(cmd.Process)
+		defer func() {
+			if forget() && err != nil {
+				err = fmt.Errorf("%w (%v)", ErrHelperStopped, err)
+			}
+		}()
 	}
 	var out strings.Builder
 	read := make(chan struct{})
@@ -105,10 +116,61 @@ func childProgress(exe, home, envName string, args []string, progress func(ScanP
 			}
 		}
 	}()
-	err := cmd.Wait()
+	err = cmd.Wait()
 	pw.Close()
 	<-read
 	return out.String(), err
+}
+
+// backgroundHelpers are this process's running `--background` children (a security read, an
+// automatic scan): work the player did not start, which picks up where it stopped next
+// time. A self-update stops them instead of waiting for them as other RimArcho (17 §5.1).
+var backgroundHelpers helperSet
+
+// ErrHelperStopped: a background helper was stopped for a self-update; its work resumes
+// next time.
+var ErrHelperStopped = errors.New("stopped for the update")
+
+type helperSet struct {
+	mu      sync.Mutex
+	procs   map[int]*os.Process
+	stopped map[int]bool
+}
+
+// add records a running helper; the returned func forgets it once it has exited and says
+// whether stop ended it.
+func (h *helperSet) add(p *os.Process) func() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.procs == nil {
+		h.procs, h.stopped = map[int]*os.Process{}, map[int]bool{}
+	}
+	h.procs[p.Pid] = p
+	return func() bool {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		stopped := h.stopped[p.Pid]
+		delete(h.procs, p.Pid)
+		delete(h.stopped, p.Pid)
+		return stopped
+	}
+}
+
+// has reports whether pid is one of this process's background helpers.
+func (h *helperSet) has(pid int) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.procs[pid] != nil
+}
+
+// stop ends every background helper; their callers see them fail as stopped.
+func (h *helperSet) stop() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for pid, p := range h.procs {
+		h.stopped[pid] = true
+		p.Kill()
+	}
 }
 
 // ScanProgressLine is how `archo scan` reports its progress on stderr.

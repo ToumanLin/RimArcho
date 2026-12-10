@@ -146,6 +146,9 @@ export function pageEntering(name) {
   closeChoiceMenu();
   closeColorPicker();
   if (arguments.length && name === S.screen) return;
+  // another screen: the native window takes away a tooltip left under a still pointer
+  // (window-theme.js; history itself calls no service)
+  globalThis.dispatchEvent?.(new Event("archo-screen"));
   if (!opening) { revision++; replay = null; pendingVisit = true; }
 }
 
