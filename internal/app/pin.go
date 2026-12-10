@@ -108,6 +108,9 @@ type PinResult struct {
 	Reason string
 	// IntoMods: the copy is a real folder in the game's Mods/ (PinOpts.IntoMods).
 	IntoMods bool
+	// Game: the Game Config whose game's Mods/ got the copy when that is not the current
+	// game's (PinOpts.Game); its lists are not changed, so Replaced and Swap stay nil.
+	Game string
 }
 
 // PinOpts is how pin makes its copy (07 §5.2).
@@ -121,6 +124,10 @@ type PinOpts struct {
 	// who edits the copy there by hand (GitHub #54, #63). The game reads it directly, so no
 	// _Archo_ link; another copy of the package in Mods/ or a taken name is refused.
 	IntoMods bool
+	// Game, with IntoMods: the Game Config (name or ID) whose game's Mods/ gets the copy;
+	// "" or one on the current game's folder is the current game. Another game's lists are
+	// not changed: the player enables the copy there (07 §5.2).
+	Game string
 }
 
 // Pin creates a locked version (07 §5.2): copy into the lock library with an origin
@@ -151,6 +158,16 @@ func (a *App) PinWith(ref string, o PinOpts) (*PinResult, error) {
 	res := &PinResult{From: m, DryRun: o.DryRun, Reason: o.Reason, IntoMods: o.IntoMods}
 	if st.List.Index(m.ID) >= 0 {
 		res.Replaced = m
+	}
+	if o.IntoMods && o.Game != "" {
+		te, err := a.otherGameEnv(st.Ix.Env, o.Game)
+		if err != nil {
+			return nil, err
+		}
+		if te != nil {
+			res.Game, res.Replaced = te.Name, nil
+			return res, a.pinIntoOtherGame(st, res, te, o)
+		}
 	}
 	return res, a.makeLock(st, res, o.Name, o.Git)
 }

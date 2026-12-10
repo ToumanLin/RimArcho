@@ -136,6 +136,17 @@ func (s *API) libraryRead(search string, filters []string, sort string) (*view.L
 	return view.BuildLibrary(lib, search, filters, sort)
 }
 
+// BackupTargets is where "backup" can put a copy and the one remembered (07 §5.2): the
+// backup dialog's choices, or none to ask when one is remembered.
+func (s *API) BackupTargets() (view.BackupChoice, error) {
+	a, err := s.detachedReader()
+	if err != nil {
+		return view.BackupChoice{}, err
+	}
+	defer a.Close()
+	return view.BackupTargets(a), nil
+}
+
 // LibraryPreview is the dry run of an action that changes files, for the confirmation.
 func (s *API) LibraryPreview(kind string, refs []string) (*view.Preview, error) {
 	a, err := s.detachedReader()

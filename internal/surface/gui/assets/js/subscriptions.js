@@ -549,13 +549,12 @@ async function openSource(r) {
 // lock: a backup version, the dry run first (as on Mod library, 16 §6); its first line
 // says what the list does. label names the version kept: the installed one, which on a change row is the updated one.
 async function lock(ref, label = T("backup this version")) {
-  let p;
-  try { p = await api.LibraryPreview("pin", [ref]); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(label, p.lines || [], label, p.apply ? async () => {
-    try { say("ok", await api.LibraryDo("pin", [ref])); } catch (e) { say("fail", errText(e)); }
+  // where the copy goes is asked as on Mod library (07 §5.2)
+  return pop.backup(label, (k) => api.LibraryPreview(k, [ref]), async (k) => {
+    try { say("ok", await api.LibraryDo(k, [ref])); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     changes();
-  } : null);
+  });
 }
 
 async function rawFiles(r) {

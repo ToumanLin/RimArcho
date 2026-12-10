@@ -422,6 +422,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	// RimArcho's folders, each with relocation controls, then adding a mod folder.
 	folders := DirectoryGroup(a)
 	folders.Title = T("folders")
+	// where "backup" puts a copy, remembered from its dialog (07 §5.2): after RimArcho's
+	// folders, before the rows that add one
+	folders.Items = append(folders.Items, backupToItem(a))
 	for _, item := range FolderGroup(a).Items {
 		if item.Value == "" {
 			folders.Items = append(folders.Items, item)

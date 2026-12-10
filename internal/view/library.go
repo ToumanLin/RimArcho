@@ -160,7 +160,7 @@ const (
 	LibEnable    = OpAdd       // addcurrent list
 	LibRemove    = OpRemove    // disable in every list
 	LibPin       = OpPin       // backup this version
-	LibPinMods   = OpPinMods   // copy into the game's Mods folder
+	LibPinMods   = OpPinMods   // backup into a game's Mods folder (PinModsKind)
 	LibPinUpdate = OpPinUpdate // update to the Workshop version
 	LibUnpin     = OpUnpin     // stop using this backup
 	LibUnhide    = OpUnhide    // restore
@@ -727,6 +727,7 @@ func texArgv(kind string, refs []string) []string {
 
 // libArgv is an action's archo command (its dry run with --dry-run).
 func libArgv(kind string, refs []string) []string {
+	kind, game := splitKind(kind)
 	switch kind {
 	case OpSubRemove:
 		return append([]string{"subscribe", "remove"}, refs...)
@@ -735,6 +736,9 @@ func libArgv(kind string, refs []string) []string {
 	case LibPin:
 		return []string{"pin", refs[0]}
 	case LibPinMods:
+		if game != "" {
+			return []string{"pin", refs[0], "--into-mods", "--game", game}
+		}
 		return []string{"pin", refs[0], "--into-mods"}
 	case LibUnpin:
 		return []string{"unpin", refs[0]}
@@ -755,6 +759,7 @@ func libArgv(kind string, refs []string) []string {
 // LibPreview is the dry run of a file-changing action for each copy (16 §6: preview, then
 // confirm). Each copy's dry run is the CLI's text with names for #refs.
 func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
+	kind, game := splitKind(kind)
 	if !libConfirm[kind] || len(refs) == 0 {
 		return nil, fmt.Errorf("%s has no preview", kind)
 	}
@@ -783,7 +788,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 	var pins []*app.PinResult
 	for k, ref := range refs {
 		if kind == LibPin || kind == LibPinMods {
-			r, err := a.PinWith(ref, app.PinOpts{DryRun: true, IntoMods: kind == LibPinMods})
+			r, err := a.PinWith(ref, app.PinOpts{DryRun: true, IntoMods: kind == LibPinMods, Game: game})
 			if err != nil {
 				p.Lines = append(p.Lines, previewFailure(st, ref, err.Error()))
 				continue
@@ -1020,6 +1025,7 @@ func usedWarning(a *app.App, st *app.LoadoutState, kind, ref string) []string {
 
 // LibDo runs an action on copies and says what it did.
 func LibDo(a *app.App, kind string, refs []string) (string, error) {
+	kind, game := splitKind(kind)
 	if len(refs) == 0 {
 		return "", errors.New("nothing selected")
 	}
@@ -1105,14 +1111,23 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 	if !libConfirm[kind] {
 		return "", fmt.Errorf("unknown action %s", kind)
 	}
-	done := 0
+	return libFileOps(a, kind, game, refs, what)
+}
+
+// libFileOps runs a version or disk op of Mod library on each copy in turn, stopping at the
+// first failure; game is a backup's Game Config (PinModsKind).
+func libFileOps(a *app.App, kind, game string, refs []string, what string) (string, error) {
+	done, other := 0, ""
 	for _, ref := range refs {
 		var err error
 		switch kind {
 		case LibPin:
 			_, err = a.Pin(ref, "", false, false)
 		case LibPinMods:
-			_, err = a.PinWith(ref, app.PinOpts{IntoMods: true})
+			var r *app.PinResult
+			if r, err = a.PinWith(ref, app.PinOpts{IntoMods: true, Game: game}); err == nil {
+				other = r.Game
+			}
 		case LibPinUpdate:
 			_, err = a.UpdateToWorkshop(ref, false)
 		case LibUnpin:
@@ -1131,6 +1146,9 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 			return "", err
 		}
 		done++
+	}
+	if other != "" { // another game's lists do not change (07 §5.2): say so
+		return Tf("copied %s into the Mods folder of %s; its lists stay as they are", what, other), nil
 	}
 	return Tf("%s: %s", libActionLabel(kind), what), nil
 }
@@ -1253,6 +1271,7 @@ func SetModNote(a *app.App, ref, text string) (string, error) {
 // LibDoes reports whether LibDo runs op kind (the plan ops, disable in every list, the version and
 // disk ops); the rest are the interface's own (a page, a folder, a note, a position).
 func LibDoes(kind string) bool {
+	kind, _ = splitKind(kind)
 	switch kind {
 	case OpSubCheck, OpSubPage, OpSeparate, LibUnsub, LibResub, OpPackSub, LibRemove, OpAdd, OpEnable, OpTakeOut, OpDisable, OpPutBack, OpStage, OpUse, OpSwap:
 		return true

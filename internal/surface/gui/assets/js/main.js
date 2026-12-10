@@ -1322,6 +1322,7 @@ async function rowOp(code, only = null) {
   let go = ids;
   const run = () => edited(() => api.RunOp(code, go), code === "remove", go);
   if (!o.confirm) return run();
+  if (code === "pin") return pop.backup(o.label, (k) => api.OpPreview(k, ids), (k, p) => { go = pop.previewOk(p, ids); return edited(() => api.RunOp(k, go), false, go); });
   let p;
   try { p = await api.OpPreview(code, ids); } catch (e) { return say("fail", errText(e)); }
   go = pop.previewOk(p, ids);

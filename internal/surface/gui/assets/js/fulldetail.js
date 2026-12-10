@@ -256,7 +256,9 @@ function copyCard(x) {
     const acts = el("div", "acts");
     for (const code of ops.sorted((x.ops || []).filter((k) => ops.op(k).detail || k === "note"))) {
       const o = ops.op(code);
-      const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.label);
+      // the word, the full wording on hover and as its name, as the details pane (16 §4.1)
+      const btn = el("button", "btn small" + (o.danger ? " danger" : ""), o.short || o.label);
+      if (o.short) { btn.title = o.label; btn.setAttribute("aria-label", o.label); }
       if (o.group !== 3) btn.dataset.envWrite = code;
       if (o.key) btn.append(keyCaps(o.key));
       btn.onclick = (e) => { e.stopPropagation(); runOp(code); };
@@ -307,6 +309,7 @@ async function runOp(code) {
     }
   }
   if (PLAN.has(code)) return done(api.LibraryDo(code, [c.ref]), true);
+  if (code === "pin") return pop.backup(o.label, (k) => api.LibraryPreview(k, [c.ref]), (k) => done(api.LibraryDo(k, [c.ref]), false));
   if (!o.confirm) return done(api.LibraryDo(code, [c.ref]), false);
   if (code === "subscription-remove") return pop.libraryConfirm(code, [c.ref], o.label, (p) => done(p, false));
   let p;

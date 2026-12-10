@@ -180,7 +180,8 @@ export function detailFrame(box, sc, o = {}) {
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
   // Steam page, a subscription's pages, Mod options) and the player's Workshop vote; one line
   // of what changes the Mod: the note, the alias and the tags, the copy's ops, then the
-  // destructive ones at the line's end. A redraw that would show the same buttons is skipped,
+  // destructive ones at the line's end. Each change is a word ("note", "backup"); its full
+  // wording is the hover text and the button's accessible name (op.short, op.label). A redraw that would show the same buttons is skipped,
   // so a focused button keeps the focus (a reload, the Workshop page arriving); otherwise the
   // button of the same action gets it back. focus: the kind whose button gets the focus (a
   // note or alias just saved or cancelled from the keyboard).
@@ -211,20 +212,20 @@ export function detailFrame(box, sc, o = {}) {
     for (const k of ["note", "alias"]) {
       const a = P[k].firstChild?.action;
       // (the box's own open at click time: a skipped redraw keeps the button of an earlier box)
-      if (a) mine.push({ id: k, label: a.label, glyph: a.glyph, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
+      if (a) mine.push({ id: k, label: T(k), full: a.label, glyph: a.glyph, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
-    if (tags) mine.push({ id: "tags", label: T("tags") + "…", title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
+    if (tags) mine.push({ id: "tags", label: T("tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
     const plain = [], danger = [];
     for (const c of codes) {
       const x = ops.op(c);
-      const b = { id: c, label: x.label, key: x.key || "", danger: !!x.danger, write: x.group !== 3, run: () => o.run && o.run(c, row) };
+      const b = { id: c, label: x.short || x.label, full: x.short ? x.label : "", key: x.key || "", danger: !!x.danger, write: x.group !== 3, run: () => o.run && o.run(c, row) };
       // ops that open a page (open download page) go with the pages
       (x.group === 3 ? pages : x.danger ? danger : plain).push(b);
     }
     if (ws && vote?.dataset.ws !== ws) vote = voteControl(ws);
     if (!ws) vote = null;
-    const sig = JSON.stringify([[pages, answers, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.title, b.key])), ws]);
+    const sig = JSON.stringify([[pages, answers, mine, plain, danger].map((g) => g.map((b) => [b.id, b.label, b.full, b.title, b.key])), ws]);
     if (sig === barSig && !focus) return;
     barSig = sig;
     const active = globalThis.document?.activeElement;
@@ -237,7 +238,9 @@ export function detailFrame(box, sc, o = {}) {
         b.dataset.bar = x.id;
         if (["note", "alias", "tags"].includes(x.id)) b.dataset.envWrite = x.id;
         else if (x.write) b.dataset.envWrite = x.id;
-        if (x.title) b.title = x.title;
+        const hover = [x.full, x.title].filter(Boolean).join("  ");
+        if (hover) b.title = hover;
+        if (x.full) b.setAttribute("aria-label", x.full);
         if (x.key) b.append(keyCaps(x.key));
         b.onclick = () => x.run();
         g.append(b);

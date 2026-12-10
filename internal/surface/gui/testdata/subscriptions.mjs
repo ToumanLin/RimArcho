@@ -37,7 +37,11 @@ async function setup(overrides = {}) {
   };
   const deps = {
     "./state.js": { S, $: s => doc.querySelector(s), el, api, T: s => s, Tf: (s, ...a) => { let i = 0; return s.replace(/%[sd]/g, () => a[i++]); }, say() {}, errText: e => e.message },
-    "./fields.js": { pathContent() {} }, "./popups.js": { confirm: (...a) => confirms.push(a) },
+    "./fields.js": { pathContent() {} }, "./popups.js": {
+      confirm: (...a) => confirms.push(a),
+      // backup with the backup library remembered: its dry run, then the confirmation (07 §5.2)
+      backup: async (title, preview, run) => { const p = await preview("pin"); confirms.push([title, p.lines, () => run("pin", p)]); },
+    },
     "./icons.js": { icon: {} }, "./separator.js": { wireSeparator() {} },
     "./subscribe.js": { addForm() {}, pageUpdate() {} },
   };

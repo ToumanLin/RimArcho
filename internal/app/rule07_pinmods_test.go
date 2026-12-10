@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"slices"
 	"strings"
 	"testing"
 
@@ -132,29 +131,14 @@ func TestRule07ModsCopyName(t *testing.T) {
 	}
 }
 
-// 16 §2.9, 07 §5.2: the Mod library offers "copy into the game's Mods folder" beside
-// "backup this version" for a Workshop copy, and no longer once its Mod has a copy in Mods/
-// (on neither copy); its preview is pin --into-mods's dry run and says the list will use the
-// copy in the Mods folder.
-func TestRule07PinIntoModsOffered(t *testing.T) {
+// 16 §2.9, 07 §5.2: backing up into the current game's Mods folder (the backup dialog's
+// place, view.PinModsKind) previews pin --into-mods's dry run, which says the list will use
+// the copy in the game's Mods folder; once the Mod has a copy there the preview refuses it
+// and cannot be confirmed.
+func TestRule07PinIntoModsPreview(t *testing.T) {
 	t.Parallel()
 	e, _ := pinFixture(t)
 	ref := refOf(t, e, "Lockable", source.Workshop)
-	offered := func(r string) bool {
-		t.Helper()
-		lib, err := e.App.Library()
-		if err != nil {
-			t.Fatal(err)
-		}
-		ops := view.LibOpsOf(lib, r, view.LibraryPage)
-		if !slices.Contains(ops, view.OpPin) {
-			t.Fatalf("%s: ops %v", r, ops)
-		}
-		return slices.Contains(ops, view.OpPinMods)
-	}
-	if !offered(ref) {
-		t.Fatal("not offered on the Workshop copy")
-	}
 	p, err := view.LibPreview(e.App, view.OpPinMods, []string{ref})
 	if err != nil || !p.Apply {
 		t.Fatalf("preview %+v %v", p, err)
@@ -167,9 +151,11 @@ func TestRule07PinIntoModsOffered(t *testing.T) {
 		t.Fatal(err)
 	}
 	ix, _ := e.App.Index()
-	copyRef := ix.Ref(ix.ModAt(filepath.Join(e.Game, "Mods", "Lockable-5100")).ID)
-	if offered(ref) || offered(copyRef) {
-		t.Fatal("offered again with a copy in Mods/")
+	if ix.ModAt(filepath.Join(e.Game, "Mods", "Lockable-5100")) == nil {
+		t.Fatal("no copy in Mods/")
+	}
+	if p, err := view.LibPreview(e.App, view.OpPinMods, []string{ref}); err != nil || p.Apply {
+		t.Fatalf("a second copy into Mods/ must not be confirmable: %+v %v", p, err)
 	}
 }
 

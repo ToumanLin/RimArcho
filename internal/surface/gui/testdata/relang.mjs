@@ -75,11 +75,12 @@ test("the details' alias and note buttons follow the language; a text being type
   const f = detail.detailFrame(host, null, { modNote: true });
   f.head("Mod", "", "id");
   f.fields([]);
-  const texts = () => ["alias", "note"].map((k) => host.querySelector(`.md-bar [data-env-write="${k}"]`)?.textContent);
-  assert.deepEqual(texts(), ["zh:add alias", "zh:add note"]);
+  // the word and its full wording (the hover text, the accessible name), 16 §4.1
+  const texts = () => ["alias", "note"].flatMap((k) => { const b = host.querySelector(`.md-bar [data-env-write="${k}"]`); return [b?.textContent, b?.getAttribute("aria-label")]; });
+  assert.deepEqual(texts(), ["zh:alias", "zh:add alias", "zh:note", "zh:add note"]);
   l.lang = "en";
   f.fields([]);
-  assert.deepEqual(texts(), ["en:add alias", "en:add note"]);
+  assert.deepEqual(texts(), ["en:alias", "en:add alias", "en:note", "en:add note"]);
   host.querySelector('.md-bar [data-env-write="alias"]').onclick();
   host.querySelector(".mod-alias-in").value = "half typed";
   l.lang = "zh";

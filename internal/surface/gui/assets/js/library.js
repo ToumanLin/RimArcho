@@ -1033,6 +1033,8 @@ async function run(code, copies, among = copies) {
     }
   }
   if (!o.confirm) return done(api.LibraryDo(code, refs));
+  // backup asks where the copy goes (07 §5.2): the backup library or a game's Mods folder
+  if (code === "pin") return pop.backup(o.label, (k) => api.LibraryPreview(k, refs), (k, p) => done(api.LibraryDo(k, pop.previewOk(p, refs))), leftOut(copies, among, o.label));
   if (code === "subscription-remove") return pop.libraryConfirm(code, refs, o.label, done);
   let p;
   try { p = await api.LibraryPreview(code, refs); } catch (e) { return say("fail", errText(e)); }
