@@ -16,7 +16,7 @@ import (
 // item gets I, which dismisses it until it changes. The run's errors (StatusLog) are the game
 // log's and get neither.
 func offerChoice(it *Need) {
-	if it.Status != StatusErr && it.Status != StatusWarn || it.Into != "" || slices.ContainsFunc(it.Actions, settles) {
+	if !stoppable(it) || it.Into != "" || slices.ContainsFunc(it.Actions, settles) {
 		return
 	}
 	if refs := problemRefs(it); len(refs) > 0 {
@@ -41,6 +41,13 @@ func offerChoice(it *Need) {
 	it.Actions = append(slices.Clip(it.Actions), x)
 }
 
+// stoppable: an item of Can it run the player must be able to stop, a warning or an error,
+// also one that what shared logs taught made a hint of worth knowing (the folded weaker order
+// preferences, a pair that often errs together: 1.1.11 VM round V3, Bug 13).
+func stoppable(it *Need) bool {
+	return it.Status == StatusErr || it.Status == StatusWarn || it.Status == StatusHint && it.Evidence != nil && it.Evidence.Kind == EvCorpus
+}
+
 // needPlace is where an item stood before it was dismissed.
 type needPlace struct {
 	Section           int
@@ -62,7 +69,7 @@ func playersChoice(a *app.App, items []Need) {
 			continue
 		}
 		key := dismissKey(scope, it)
-		on := dismissed[key] && (it.Status == StatusErr || it.Status == StatusWarn)
+		on := dismissed[key] && stoppable(it)
 		it.Actions = slices.Clone(it.Actions)
 		x := it.Actions[j]
 		if on {

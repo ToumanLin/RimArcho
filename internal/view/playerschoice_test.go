@@ -22,13 +22,16 @@ var stopKinds = []string{view.ActIgnore, view.ActDismiss, view.ActUndismiss, vie
 	view.ActDismissConflict, view.ActKeepOutside, view.ActAnswer, view.ActForgetRefused}
 
 // requireChoice fails for a warning or error of Can it run the player cannot stop: every one
-// has an ignore or a dismiss (or settles itself), whatever the last run showed. The run's
+// has an ignore or a dismiss (or settles itself), whatever the last run showed, also one the
+// corpus made a hint of (the folded weaker order preferences, 1.1.11 V3 Bug 13). The run's
 // errors (StatusLog) are the game log's. It returns the kinds it checked.
 func requireChoice(t *testing.T, n *view.Needs) map[string]bool {
 	t.Helper()
 	seen := map[string]bool{}
-	for _, it := range n.Items {
-		if it.Status != view.StatusErr && it.Status != view.StatusWarn || it.Into != "" {
+	for i := range n.Items {
+		it := &n.Items[i]
+		corpus := it.Status == view.StatusHint && it.Evidence != nil && it.Evidence.Kind == view.EvCorpus
+		if it.Status != view.StatusErr && it.Status != view.StatusWarn && !corpus || it.Into != "" {
 			continue
 		}
 		kind := it.Kind
