@@ -695,5 +695,15 @@
   "%s loads instead (same package id)": "改为加载 %s（包 ID 相同）",
   "another copy loads instead (same package id)": "改为加载另一份副本（包 ID 相同）",
   "%s is built into the game: disable it": "游戏已内置 %s：停用它",
-  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "这个游戏版本运行自带的 %s。它附带的旧版库仍会先加载，排在 %s 需要的新版之前。"
+  "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "这个游戏版本运行自带的 %s。它附带的旧版库仍会先加载，排在 %s 需要的新版之前。",
+  "the game loads the other copy of %s, not this one": "游戏加载的是 %s 的另一份副本，不是这一份",
+  "use the copy the game loads": "改用游戏加载的那一份",
+  "the list now uses %s (unsaved)": "列表现在使用 %s（未保存）",
+  "%s (%s, for %s)": "%s（%s，适用 %s）",
+  "unsubscribe the other copy": "退订另一份",
+  "press U again to unsubscribe from the other copy": "再按一次 U 退订另一份",
+  "RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder": "RimArcho 会让 Steam 退订 %s，Steam 会删除它的文件夹",
+  "unsubscribed from %s; the game loads the enabled copy after the next scan": "已退订 %s；下次扫描后，游戏会加载列表里启用的那一份",
+  "same package id as the old one: unsubscribe the old copy afterwards, or the game may keep loading it (Can it run offers it)": "和旧版的包 ID 相同：之后要退订旧版，否则游戏可能继续加载旧版（「能不能跑」页面会提供退订按钮）",
+  "Two installed copies have the package id %s; the game loads only one: %s. The list means %s.": "有两份已安装的副本使用同一个包 ID %s，游戏只加载其中一份：%s。列表里选的是 %s。"
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
+	"github.com/ToumanLin/RimArcho/internal/steamworks"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
@@ -79,6 +80,7 @@ const (
 	ActDismiss         = "dismiss"        // Refs: item IDs; hidden on Can it run until the item changes (16 §2.4)
 	ActUndismiss       = "undismiss"      // Refs: item IDs; shown and counted again
 	ActForgetRefused   = "forget-refused" // Refs: Workshop IDs whose refused resubscribe the player has seen
+	ActUnsubscribe     = "unsubscribe"    // Refs[0]: a Workshop copy to unsubscribe from (confirm first)
 )
 
 // Option is one choice of a choose-disable action.
@@ -927,6 +929,28 @@ var ErrNothing = errors.New("nothing to do")
 // Do runs an action that changes data (enable, disable, choose-disable with the chosen
 // option, ignore-rule, load-external, dismiss-conflict, answer), the same for every
 // interface. The interface asks Confirm first; Done is the text to show afterwards.
+// doFolder runs the confirmed actions that change a Mod's folder: unhide, unpin, the recycle
+// bin, unsubscribe (Steam deletes the folder) and the move into the lock library.
+func doFolder(a *app.App, act Action) error {
+	if len(act.Refs) == 0 {
+		return fmt.Errorf("%s needs a mod", act.Kind)
+	}
+	var err error
+	switch act.Kind {
+	case ActUnhide:
+		_, err = a.Unhide(act.Refs[0], false)
+	case ActUnpin:
+		_, err = a.Unpin(act.Refs[0], false)
+	case ActTrash:
+		_, err = a.Trash(act.Refs[0], false)
+	case ActUnsubscribe:
+		_, err = a.Workshop(steamworks.Unsubscribe, act.Refs[:1], false)
+	case ActMoveLocked:
+		_, err = a.MoveToLocked(act.Refs[0], false)
+	}
+	return err
+}
+
 // Navigation kinds (sort, save, view, list, fold, open-url) are the interface's own.
 func Do(a *app.App, act Action, option int) (done string, err error) {
 	switch act.Kind {
@@ -972,12 +996,8 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		_, err = a.ResolveQuestion(act.QID, act.Answer)
 	case ActForgetRefused:
 		err = a.ForgetRefusedResubscribe(act.Refs...)
-	case ActUnhide:
-		_, err = a.Unhide(act.Refs[0], false)
-	case ActUnpin:
-		_, err = a.Unpin(act.Refs[0], false)
-	case ActTrash:
-		_, err = a.Trash(act.Refs[0], false)
+	case ActUnhide, ActUnpin, ActTrash, ActUnsubscribe, ActMoveLocked:
+		err = doFolder(a, act)
 	case ActIgnore:
 		if err = ignoreProblems(a, act); err != nil {
 			return "", err
@@ -1001,8 +1021,6 @@ func Do(a *app.App, act Action, option int) (done string, err error) {
 		_, err = a.Swap(act.Refs[0], act.Refs[1])
 	case ActReplace:
 		_, err = a.ReplaceRecommended(act.Refs)
-	case ActMoveLocked:
-		_, err = a.MoveToLocked(act.Refs[0], false)
 	case ActTextures:
 		r, err := a.OptimizeTextures(app.TextureRun{Refs: act.Refs})
 		if err != nil {

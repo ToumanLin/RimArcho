@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
@@ -132,7 +133,7 @@ func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg s
 		case r.CanReplace && r.Installed:
 			f.replace = append(f.replace, r)
 		case !r.Installed && r.Replacement.WorkshopID != "" && !gone[r.Replacement.WorkshopID]:
-			addGet(SortStepItem{Change: "get", Name: r.Replacement.Name, Old: r.Original.Name, OldID: r.Original.Instance, WorkshopID: r.Replacement.WorkshopID})
+			addGet(SortStepItem{Change: "get", Name: r.Replacement.Name, Old: r.Original.Name, OldID: r.Original.Instance, WorkshopID: r.Replacement.WorkshopID, Why: samePackageWhy(r)})
 		case r.Installed && r.BlockedReason != "":
 			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: r.Replacement.Name, Old: r.Original.Name, ID: r.Replacement.Instance, OldID: r.Original.Instance, Why: r.BlockedReason})
 		}
@@ -235,7 +236,7 @@ func (f sortFixes) step(kind string) SortStep {
 		}
 	case StepReplace:
 		for _, r := range f.replace {
-			s.Items = append(s.Items, SortStepItem{Change: "replace", Name: r.Replacement.Name, Old: r.Original.Name, ID: r.Replacement.Instance, OldID: r.Original.Instance})
+			s.Items = append(s.Items, SortStepItem{Change: "replace", Name: r.Replacement.Name, Old: r.Original.Name, ID: r.Replacement.Instance, OldID: r.Original.Instance, Why: samePackageWhy(r)})
 		}
 	case StepEnable:
 		for _, d := range f.enable {
@@ -336,4 +337,16 @@ func ApplySortStep(a *app.App, kind string) (*Result, error) {
 		return CompleteDependencies(a)
 	}
 	return nil, fmt.Errorf("%s is not a list step", kind)
+}
+
+// samePackageWhy: a replacement that keeps the original's package id, both from the
+// Workshop, does not take effect while the original stays subscribed: the list names the
+// package id and the game loads only one installed copy with it (07 §2.1). Can it run then
+// offers to unsubscribe the old copy.
+func samePackageWhy(r app.ReplacementSuggestion) string {
+	o, n := strings.TrimSuffix(strings.ToLower(r.Original.PackageID), "_steam"), strings.TrimSuffix(strings.ToLower(r.Replacement.PackageID), "_steam")
+	if o == "" || o != n || r.Original.WorkshopID == "" || r.Original.WorkshopID == r.Replacement.WorkshopID {
+		return ""
+	}
+	return T("same package id as the old one: unsubscribe the old copy afterwards, or the game may keep loading it (Can it run offers it)")
 }
