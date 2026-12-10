@@ -26,6 +26,6 @@ func platformWindow(_ *app.App, o *application.WebviewWindowOptions) {
 // the place does not go into the start options (the window would grow by its title bar at
 // each start); setting the frame is exact.
 func platformStart(w *application.App, win *application.WebviewWindow, k *placeKeeper) error {
-	showPlaced(win, events.Mac.WebViewDidFinishNavigation, func() { putBack(w, win, k, 0) })
+	showPlaced(win, events.Mac.WebViewDidFinishNavigation, func() { putBackMaximised(w, win, k) })
 	return nil
 }

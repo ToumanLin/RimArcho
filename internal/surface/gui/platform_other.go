@@ -28,6 +28,6 @@ func platformStart(w *application.App, win *application.WebviewWindow, k *placeK
 	if runtime.GOOS != "windows" {
 		return nil
 	}
-	showPlaced(win, events.Windows.WebViewNavigationCompleted, func() { putBack(w, win, k, 0) })
+	showPlaced(win, events.Windows.WebViewNavigationCompleted, func() { putBackMaximised(w, win, k) })
 	return nil
 }

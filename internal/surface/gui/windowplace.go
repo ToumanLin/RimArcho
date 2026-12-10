@@ -97,25 +97,31 @@ func workAreas(screens []*application.Screen) []application.Rect {
 // windowMinW and windowMinH are the window's minimum size.
 const windowMinW, windowMinH = 720, 480
 
-// putBack moves and sizes the window to its saved place, maximised again if it was, when
-// that place is on a screen now (placeOn); false leaves the default placement to the caller.
-// It runs while the window is hidden, so it is never seen anywhere else. Size goes first: on
-// macOS a move keeps the frame's top only for the size the frame has.
-func putBack(w *application.App, win *application.WebviewWindow, k *placeKeeper, chrome int) bool {
+// putBack moves and sizes the window to its saved place when that place is on a screen
+// now (placeOn): placed false leaves the default placement to the caller, maximise says the
+// window was maximised (the caller maximises it from the normal frame just set, where
+// restoring it returns). It runs while the window is hidden, so it is never seen anywhere
+// else. Size goes first: on macOS a move keeps the frame's top only for the size it has.
+func putBack(w *application.App, win *application.WebviewWindow, k *placeKeeper, chrome int) (placed, maximise bool) {
 	saved, ok := k.last()
 	if !ok {
-		return false
+		return false, false
 	}
 	p, _, ok := placeOn(saved, workAreas(w.Screen.GetAll()), windowMinW, windowMinH, chrome)
 	if !ok {
-		return false
+		return false, false
 	}
 	win.SetSize(p.Width, p.Height)
 	win.SetPosition(p.X, p.Y)
-	if p.Maximised {
-		win.Maximise() // from the normal frame just set, where restoring it returns
+	return true, p.Maximised
+}
+
+// putBackMaximised is putBack that also maximises the hidden window, so it is first seen
+// maximised (Windows, macOS).
+func putBackMaximised(w *application.App, win *application.WebviewWindow, k *placeKeeper) {
+	if _, max := putBack(w, win, k, 0); max {
+		win.Maximise()
 	}
-	return true
 }
 
 // placeDelay is how long after the window last moved or changed size its place is saved.

@@ -119,10 +119,15 @@ func keepSignalsOnStack(w *application.App) {
 // read its place: the saved place is 0,0, moving does nothing, and the size and maximised
 // state still come back.
 func fitWindow(w *application.App, win *application.WebviewWindow, k *placeKeeper) {
-	defer win.Show()
-	if putBack(w, win, k, titleBar) { // before it is shown: GTK maps it maximised if it was
+	if placed, max := putBack(w, win, k, titleBar); placed {
+		win.Show()
+		if max {
+			// once shown: mutter drops a maximise asked for before the window is mapped
+			win.Maximise()
+		}
 		return
 	}
+	defer win.Show()
 	s := w.Screen.GetPrimary()
 	if s == nil {
 		return
