@@ -921,6 +921,15 @@ func (a *App) copyFinding(rs *secReports, st *LoadoutState, m *store.Mod, r *mod
 	return a.addedCopy(rs, ci, st, m, r)
 }
 
+// versionsOfOneItem: m and o declare one Workshop item, so they are versions of it, and an
+// update may add a DLL: addedCopy does not pair them. A folder in Mods/ that RimArcho did not
+// copy is paired all the same: copied by hand or from outside Steam, its PublishedFileId.txt
+// proves nothing (1.1.11 V1: a Mods/ copy with a DLL added was never called a changed copy).
+func versionsOfOneItem(m, o *store.Mod) bool {
+	handMade := m.Kind == source.Local && m.Origin == ""
+	return !handMade && m.DeclaredWorkshop != "" && o.DeclaredWorkshop == m.DeclaredWorkshop
+}
+
 // addedCopy: m is another installed Mod copied whole, with DLLs added that carry its medium or
 // high rules (the re-uploads of 2026-12-06 kept the original's packageId, author and DLLs, and
 // added one DLL). Most of m's other DLLs match the other Mod's, by SHA-256 or method names,
@@ -959,7 +968,7 @@ func (a *App) addedCopy(rs *secReports, ci *copyIndex, st *LoadoutState, m *stor
 	byMod := map[string][]copyDLL{}
 	var order []string
 	for _, c := range ci.dlls {
-		if c.m.ID == m.ID || c.d.Library != "" || m.DeclaredWorkshop != "" && c.m.DeclaredWorkshop == m.DeclaredWorkshop {
+		if c.m.ID == m.ID || c.d.Library != "" || versionsOfOneItem(m, c.m) {
 			continue
 		}
 		if byMod[c.m.ID] == nil {
