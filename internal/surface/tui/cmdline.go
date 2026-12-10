@@ -1,10 +1,15 @@
 package tui
 
 import (
+	"cmp"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
+	"time"
 	"unicode"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -359,35 +364,71 @@ func (m *model) cmdSubmit() tea.Cmd {
 		snap.EnvName = envName
 	}
 	scan, home := m.opts.Scan, m.app.Home
+	r, ts := &m.tasks, m.taskList()
+	after := cmp.Or(r.slowAfter, time.Second)
+	execute := r.execute
+	if execute == nil {
+		execute = cmds.ExecuteContext
+	}
 	return func() tea.Msg {
-		done := cmdDoneMsg{line: line, argv: argv}
-		switch {
-		case len(argv) == 1 && argv[0] == "scan":
-			out, err := scan(snap.EnvName)
-			done.out = out
-			if err != nil {
-				done.out, done.code = out+"\nerror: "+err.Error(), cmds.ExitError
+		// A command still running after a second gets a Background tasks row, as in the
+		// window's command panel (16 §2.16); quick ones leave no record.
+		ctx, cancel := context.WithCancel(context.Background())
+		defer cancel()
+		var mu sync.Mutex
+		task, finished := "", false
+		// not scheduled: a command still running after a second gets a Background tasks row (UI).
+		slow := time.AfterFunc(after, func() {
+			mu.Lock()
+			defer mu.Unlock()
+			if !finished {
+				task = r.begin(ts, "command", line, func() error { cancel(); return nil })
 			}
-			return done
-		case argv[0] == "analyze":
-			var lines []string
-			err := app.ChildAnalyze(home, snap.EnvName, "", gameVersionArg(argv), func(s string) { lines = append(lines, s) })
-			done.out = strings.Join(lines, "\n")
-			if err != nil {
-				done.out, done.code = done.out+"\nerror: "+err.Error(), cmds.ExitError
-			}
-			return done
+		})
+		done := execLine(ctx, snap, scan, execute, home, line, argv)
+		slow.Stop()
+		mu.Lock()
+		finished = true
+		if done.code == cmds.ExitOK {
+			r.finish(ts, task, nil, "")
+		} else {
+			r.finish(ts, task, errors.New(strings.TrimSpace(done.out)), "")
 		}
-		a, err := snap.ReadSession()
-		if err != nil {
-			done.out, done.code = "error: "+err.Error(), cmds.ExitError
-			return done
-		}
-		defer a.Close()
-		done.out, done.code = cmds.Execute(a, argv)
-		done.uninstalled = a.Uninstalled
+		mu.Unlock()
 		return done
 	}
+}
+
+// execLine runs one command line off the screen: scan and analyze in their child processes,
+// the rest on its own session with execute.
+func execLine(ctx context.Context, snap *app.App, scan func(string) (string, error), execute func(context.Context, *app.App, []string) (string, int), home, line string, argv []string) cmdDoneMsg {
+	done := cmdDoneMsg{line: line, argv: argv}
+	switch {
+	case len(argv) == 1 && argv[0] == "scan":
+		out, err := scan(snap.EnvName)
+		done.out = out
+		if err != nil {
+			done.out, done.code = out+"\nerror: "+err.Error(), cmds.ExitError
+		}
+		return done
+	case argv[0] == "analyze":
+		var lines []string
+		err := app.ChildAnalyze(home, snap.EnvName, "", gameVersionArg(argv), func(s string) { lines = append(lines, s) })
+		done.out = strings.Join(lines, "\n")
+		if err != nil {
+			done.out, done.code = done.out+"\nerror: "+err.Error(), cmds.ExitError
+		}
+		return done
+	}
+	a, err := snap.ReadSession()
+	if err != nil {
+		done.out, done.code = "error: "+err.Error(), cmds.ExitError
+		return done
+	}
+	defer a.Close()
+	done.out, done.code = execute(ctx, a, argv)
+	done.uninstalled = a.Uninstalled
+	return done
 }
 
 // gameVersionArg is --game-version's value in argv, "" when there is none.

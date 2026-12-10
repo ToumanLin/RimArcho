@@ -184,6 +184,12 @@ func (m *model) automaticDone(msg automaticDoneMsg) {
 func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	m.scanning = false
 	m.tasks.scanning.Store(false)
+	if msg.err != nil {
+		m.tasks.finish(m.taskList(), m.tasks.scanTask, errors.New(strings.TrimSpace(firstLine(msg.out)+" "+msg.err.Error())), "")
+	} else {
+		m.tasks.finish(m.taskList(), m.tasks.scanTask, nil, T("scan complete"))
+	}
+	m.tasks.scanTask = ""
 	m.reload()
 	m.detailRef = ""
 	if msg.err != nil {
@@ -250,6 +256,7 @@ func (m *model) addDetected() tea.Cmd {
 	m.reload()
 	m.scanning = true
 	m.tasks.scanning.Store(true)
+	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, strings.Join(names, ", "), nil)
 	m.say(sayBusy, T("scanning…"))
 	scan := m.opts.Scan
 	return func() tea.Msg {

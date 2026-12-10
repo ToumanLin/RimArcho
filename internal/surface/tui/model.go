@@ -491,6 +491,7 @@ func (m *model) startScan() tea.Cmd {
 	}
 	m.scanning = true
 	m.tasks.scanning.Store(true)
+	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, m.envName, nil)
 	m.say(sayBusy, T("scanning…"))
 	scan, name := m.opts.Scan, m.envName
 	return func() tea.Msg {

@@ -61,6 +61,42 @@ type taskRunner struct {
 	// runSub runs an archo command on a session (cmds.Execute; tests point Git URLs at a
 	// local repository).
 	runSub func(a *app.App, argv []string) (string, int)
+	// said: tasks begun here whose end the screen says itself (a scan, a command line), so
+	// their end is not delivered as a taskEndedMsg (under mu).
+	said map[string]bool
+	// scanTask is the running scan's task (screen goroutine only).
+	scanTask string
+	// slowAfter is how long a command line runs before it gets a task (0: a second, as in
+	// the window's command panel; tests shorten it).
+	slowAfter time.Duration
+	// execute runs a command line on its session (nil: cmds.ExecuteContext; tests hold it).
+	execute func(ctx context.Context, a *app.App, argv []string) (string, int)
+}
+
+// begin records work this TUI runs itself (a scan, a command line) as a task of the shared
+// record, as the window records its own scans and slow commands (16 §2.16): it shows in
+// Background tasks here and, once ended, in the window's. The screen says how it ended.
+func (r *taskRunner) begin(ts *app.Tasks, kind, obj string, stop func() error) string {
+	id := ts.Begin(kind, obj, stop)
+	r.mu.Lock()
+	if r.said == nil {
+		r.said = map[string]bool{}
+	}
+	r.said[id] = true
+	r.mu.Unlock()
+	return id
+}
+
+// finish ends a task begin recorded: done with text, or failed with err's reason.
+func (r *taskRunner) finish(ts *app.Tasks, id string, err error, text string) {
+	if id == "" {
+		return
+	}
+	if err != nil {
+		ts.Finish(id, app.TaskFailed, view.Humanize(nil, err.Error()))
+		return
+	}
+	ts.Finish(id, app.TaskDone, text)
 }
 
 // snapshot is m.app's options with the current environment pinned, for another goroutine.
@@ -138,6 +174,13 @@ func (m *model) taskList() *app.Tasks {
 	ts.Gate = func(lane string) bool { return lane != app.LaneFiles || !r.scanning.Load() }
 	ended := r.ended
 	ts.Ended = func(t app.Task) {
+		r.mu.Lock()
+		said := r.said[t.ID]
+		delete(r.said, t.ID)
+		r.mu.Unlock()
+		if said {
+			return // the screen says it (scanDone, cmdDone)
+		}
 		select {
 		case ended <- t:
 		default: // more than 64 unread: the screen catches up from the record
