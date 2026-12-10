@@ -555,6 +555,8 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#detail, .lib-desc, .mod-detail) .link { color: var(--accent-11, var(--accent)); cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .link:hover { text-decoration: underline; }
 :is(#detail, .lib-desc, .mod-detail) .chip, .chip { display: inline-block; background: var(--pill); color: var(--fg-2); border-radius: 999px; padding: 0 8px; margin: 0 4px 2px 0; font-size: 12px; line-height: 19px; }
+/* a tag in the tag field: the text colour on a tint of the tag's colour, grey when it has none (16 §2.5) */
+:is(#detail, .lib-desc, .mod-detail) .chip.tag-chip, .chip.tag-chip { color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 18%, transparent); }
 :is(#detail, .lib-desc, .mod-detail) .sub { color: var(--muted); font-size: 12px; font-weight: 600; margin: 18px 0 6px; }
 :is(#detail, .lib-desc, .mod-detail) .desc p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 :is(#detail, .lib-desc, .mod-detail) .desc p.gap { height: 8px; }
@@ -1978,7 +1980,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 @media (prefers-reduced-motion: reduce) { .tm-sort .tm-sort-dir svg.i { transition: none; } }
 /* a tag in a Mod's details opens it in the Tag manager (a lone tag: nothing to drag) */
 .tag-order > .tag-drag.tag-open:not([draggable="true"]) { cursor: pointer; }
-.tag-order > .tag-drag.tag-open:hover { background: color-mix(in srgb, var(--fg) 10%, var(--pill)); }
+:is(#detail, .lib-desc, .mod-detail) .tag-order > .tag-drag.tag-open:hover, .tag-order > .tag-drag.tag-open:hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 26%, var(--pill)); }
 .tm-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
 .tm-chip .tm-mark { align-self: center; width: 3px; height: 11px; border-radius: 999px; flex: none; }
 /* a tag's colour (16 §2.9): none, the presets, one of the player's own */
@@ -3970,13 +3972,17 @@ button.msw-val:hover { background: var(--pill); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }
 .area .head .dview-seg > .thumb { top: 2px; bottom: 2px; }
 .area .head .dview-seg button { height: 20px; padding: 0 8px; font-size: 12px; }
-.row.group-head { cursor: pointer; gap: 6px; color: var(--fg-2); }
+/* a tag group's header stands apart from its Mods (16 §2.5): a band and the tag as a pill,
+   both in the tag's colour (--tag-c, set by headRow), grey when it has none */
+.row.group-head { cursor: pointer; gap: 6px; color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 6%, transparent); }
+.row.group-head:not(.cur):hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 11%, transparent); }
 .row.group-head .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); transition: transform var(--t-layout) var(--ease); }
 .row.group-head .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
 .row.group-head.open .fold-chev { transform: rotate(90deg); }
-.row.group-head .t { flex: 0 1 auto; font-weight: 600; }
-.row.group-head.none .t { color: var(--muted); }
-.row.group-head .num { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.row.group-head .t { flex: 0 1 auto; font-weight: 600; padding: 0 9px; line-height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--tag-c, var(--fg)) 20%, transparent); }
+.row.group-head.none { background: none; }
+.row.group-head.none .t { color: var(--muted); background: none; padding: 0; }
+.row.group-head .num { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
 .row.group-head.later::before { content: ""; position: absolute; left: 4px; right: 4px; top: 0; border-top: var(--hairline) solid var(--line-2); }
 /* a header being dragged to another place among the groups (16 §2.5) */
 .row.group-head.group-dragged { opacity: .45; }

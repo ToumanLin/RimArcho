@@ -32,6 +32,7 @@ export function tagOrderChips(tags, onOrder, cls = "chip", onOpen = null) {
       const c = el("span", cls + " tag-drag" + (t === lead ? " lead" : ""));
       const css = tagCSS(tagColors()[t.toLowerCase()]);
       if (css) {
+        c.style.setProperty("--tag-c", css);
         const m = el("span", "tm-mark");
         m.style.background = css;
         m.setAttribute("aria-hidden", "true");

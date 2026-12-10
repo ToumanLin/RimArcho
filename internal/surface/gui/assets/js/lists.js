@@ -518,6 +518,7 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.dataset.i = i;
   d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i ? " later" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
   d.style.transform = "";
+  d.style.setProperty("--tag-c", color);
   d.style.top = layout.tops[i] + "px";
   d.style.height = layout.heights[i] + "px";
   d.setAttribute("role", "option");
