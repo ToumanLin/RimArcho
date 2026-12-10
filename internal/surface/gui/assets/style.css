@@ -3972,17 +3972,16 @@ button.msw-val:hover { background: var(--pill); }
 .area .head .dview-seg { padding: 2px; margin-left: 2px; border-radius: var(--r-sm); }
 .area .head .dview-seg > .thumb { top: 2px; bottom: 2px; }
 .area .head .dview-seg button { height: 20px; padding: 0 8px; font-size: 12px; }
-/* a tag group's header stands apart from its Mods (16 §2.5): a band and the tag as a pill,
-   both in the tag's colour (--tag-c, set by headRow), grey when it has none */
-.row.group-head { cursor: pointer; gap: 6px; color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 6%, transparent); }
-.row.group-head:not(.cur):hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 11%, transparent); }
+/* a tag group's header stands apart from its Mods (16 §2.5): a band in the tag's colour
+   (--tag-c, set by headRow), grey when it has none; the tag written plainly, no count */
+.row.group-head { cursor: pointer; gap: 6px; color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 9%, transparent); }
+.row.group-head:not(.cur):hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 14%, transparent); }
 .row.group-head .fold-chev { display: inline-flex; flex: none; width: 12px; color: var(--faint); transition: transform var(--t-layout) var(--ease); }
 .row.group-head .fold-chev svg.i { width: 10px; height: 10px; stroke-width: 1.8; }
 .row.group-head.open .fold-chev { transform: rotate(90deg); }
-.row.group-head .t { flex: 0 1 auto; font-weight: 600; padding: 0 9px; line-height: 20px; border-radius: 999px; background: color-mix(in srgb, var(--tag-c, var(--fg)) 20%, transparent); }
+.row.group-head .t { flex: 0 1 auto; font-weight: 600; }
 .row.group-head.none { background: none; }
-.row.group-head.none .t { color: var(--muted); background: none; padding: 0; }
-.row.group-head .num { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.row.group-head.none .t { color: var(--muted); }
 .row.group-head.later::before { content: ""; position: absolute; left: 4px; right: 4px; top: 0; border-top: var(--hairline) solid var(--line-2); }
 /* a header being dragged to another place among the groups (16 §2.5) */
 .row.group-head.group-dragged { opacity: .45; }

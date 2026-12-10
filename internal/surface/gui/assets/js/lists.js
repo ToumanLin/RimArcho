@@ -530,7 +530,7 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.setAttribute("aria-label", label + ", " + n + ", " + T(g.open ? "expanded" : "collapsed"));
   d.title = label;
   d.innerHTML = `<span class="m"></span><span class="fold-chev">${icon.chev}</span>` +
-    `<span class="t">${esc(label)}</span><span class="num">${esc(n)}</span>`;
+    `<span class="t">${esc(label)}</span>`; // the count only in the label read aloud
   paintMark($(".m", d), color ? { tag: label, color } : null);
 }
 
