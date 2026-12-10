@@ -5,6 +5,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+## 1.1.11 — 2026-12-10
+
 - **A 1.7 test run names the Mod of a failed patch the player's log names.** A 1.7 test run's log can write "Patch operation … failed" without the "[Integrated Implants]" prefix the player's own log has, so the report listed each such failure as "no mod identified" and "not in the player's log", and the same failures again as "fixed". The report now matches them with the player's log, without the prefix and the file's path: they are "in the player's log", named for the Mod the player's log names, and not fixed.
 - **A Mods folder copy of a Workshop Mod with a DLL added is called a changed copy.** A copy of a Workshop Mod in the game's Mods folder that keeps the original's `About/PublishedFileId.txt` was taken for another version of the same Workshop item, so with a flagged DLL added it showed only the DLL's own finding and never "is a changed copy of another mod" (`security.modified-copy`). A folder RimArcho did not copy is now compared with the original all the same; two versions of one Workshop item (Workshop and SteamCMD, or RimArcho's backups) still are not.
 - **`archo plan cost` says the game is running.** While a game ran, it compared the list with the memory left free beside that game and printed "RAM, available now: 966.4 MB / total 8.0 GB [severe]". Like Can it run, it now prints `[running]` and that RAM is compared once the game exits.
