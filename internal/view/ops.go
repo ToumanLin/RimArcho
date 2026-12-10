@@ -263,9 +263,13 @@ func newCopyFacts(lib *app.Library, l *app.LibLineage, i *app.LibInstance, page 
 	f.live = m != nil && !i.Missing()
 	f.workshop = i.Source == app.LibWorkshop || i.Source == app.LibSteamCMD
 	f.own = m != nil && m.Kind.Managed()
-	f.linked = source.IsLink(i.Path)
-	if m != nil && f.ix() != nil {
+	switch {
+	case m != nil && i.ThroughRead: // the library build looked once (app.LibInstance.Through)
+		f.linked = i.Through != ""
+	case m != nil && f.ix() != nil:
 		f.linked = lib.St.Ix.ModIsLink(m)
+	default:
+		f.linked = source.IsLink(i.Path)
 	}
 	f.loadable = f.live && !f.has(app.LibUnloadable) && !f.has(app.LibHidden) && !f.has(app.LibResidue)
 	f.foreign = i.Link != ""

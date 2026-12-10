@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Mod library › All Mods and Updates open faster with thousands of Mods.** With 5,300 Mods (and a second game's Mods folder of 7,000 folders), the first open after the window started took 2.5–4 s to show any row and up to 7 s to fill the details; Updates took 1.6–2.2 s. RimArcho read each Mod's folder, link and subscription record one at a time, and checked every folder of each game's Mods folder for duplicate package ids one by one. It now reads them eight at a time, once per open: All Mods shows its rows in about 1 s, Updates in 0.5–0.7 s. What the pages show is unchanged.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
 ## 1.1.11 — 2026-12-10
