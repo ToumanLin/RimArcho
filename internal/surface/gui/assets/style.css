@@ -1340,6 +1340,9 @@ svg.i.fill { fill: currentColor; }
 .hm-actline .go { flex: none; color: var(--muted); transition: transform var(--t-layout) var(--ease); }
 .hm-last-run .tx { flex-wrap: nowrap; }
 .hm-last-run .t { flex: none; }
+/* a fact longer than the line wraps instead of being cut: "running, Game Config unknown" lost
+   its last letter (1.1.11 VM run V2); with a mark or a badge the rules below keep one row */
+.hm-last-run .x > span:not(.path-copy) { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 /* a line without content takes no room (16 §2.3): the next line moves up, and on a picture
    the card does not open on an empty row; beside a size badge it keeps its place */
 .hm-act > .hm-last-run[aria-hidden="true"] { display: none; }
@@ -2085,6 +2088,11 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .uninstall .un-item .x { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .uninstall .un-item.bad .p { color: var(--red); }
 .un-result { margin: 0 0 12px; }
+/* Archo (140 px) peeks from the refusal over the card's right end: the sentence wraps before
+   her instead of running under her (zh, 1.1.11 VM run V2) */
+.un-result.archo-anchor:has(> .archo-spot.archo-peek:not(.archo-hide)) { padding-right: 172px; }
+/* a folder in that sentence is as wide as its name, as in the status line: no blank after it */
+.un-result .path-copy { min-width: 0; }
 .un-foot { display: flex; justify-content: flex-end; margin: 14px 0 24px; }
 .un-foot .prog { flex: 1; }
 .page .btn.primary.danger-go { background: var(--red); border-color: var(--red); color: var(--on-red); }

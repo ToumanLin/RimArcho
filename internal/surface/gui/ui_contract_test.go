@@ -645,3 +645,32 @@ func TestUISaveVerdictButtonWraps(t *testing.T) {
 		}
 	}
 }
+
+// TestRule16LongFactsWrapNotClip: a fact longer than its line wraps instead of being cut:
+// Start's last game line ("running, Game Config unknown" lost its last letter, 16 §2.3), and
+// the uninstall page's refusal, which ran under Archo where she peeks over the card (zh,
+// 16 §2.14, §7.1 "Placements"); its folder takes no blank after its name. 1.1.11 VM run V2.
+func TestRule16LongFactsWrapNotClip(t *testing.T) {
+	b, err := fs.ReadFile(assets, "assets/style.css")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]map[string]string{}
+	for _, d := range cssDeclList(string(b)) {
+		if got[d.sel] == nil {
+			got[d.sel] = map[string]string{}
+		}
+		got[d.sel][d.name] = d.value
+	}
+	for sel, want := range map[string]map[string]string{
+		".hm-last-run .x > span:not(.path-copy)":                                 {"white-space": "normal", "min-width": "0", "overflow-wrap": "anywhere"},
+		".un-result.archo-anchor:has(> .archo-spot.archo-peek:not(.archo-hide))": {"padding-right": "172px"},
+		".un-result .path-copy":                                                  {"min-width": "0"},
+	} {
+		for name, v := range want {
+			if got[sel][name] != v {
+				t.Errorf("%s %s is %q, want %q, so the text wraps instead of being cut", sel, name, got[sel][name], v)
+			}
+		}
+	}
+}
