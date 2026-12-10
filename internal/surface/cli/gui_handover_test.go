@@ -33,3 +33,23 @@ func TestPreflightNoDisplay(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// `archo gui` on Linux without a desktop says so and fails (exit 1) before it hands over to
+// rimarcho: the hand-over returned at once, so rimarcho's own message went nowhere and archo
+// reported success (Linux VM 2026-12-10, L7 h). With a desktop it hands over as before.
+func TestGUIHandOverNeedsDisplay(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("Linux only")
+	}
+	old := hasDisplay
+	t.Cleanup(func() { hasDisplay = old })
+	hasDisplay = func() bool { return false }
+	var u *windowUnavailable
+	if err := displayPreflight(); !errors.As(err, &u) || !strings.Contains(u.text, "graphical desktop") {
+		t.Fatalf("got %v", err)
+	}
+	hasDisplay = func() bool { return true }
+	if err := displayPreflight(); err != nil {
+		t.Fatal(err)
+	}
+}

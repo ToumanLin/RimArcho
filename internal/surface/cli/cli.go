@@ -277,9 +277,8 @@ func (e *windowUnavailable) Error() string { return e.text }
 // WebView2 runtime Wails creates no window and only logs, so the process would run unseen.
 // Under Wine an installed WebView2 is given its chance.
 func guiPreflight() error {
-	if runtime.GOOS == "linux" && !hasDisplay() {
-		// GTK aborts without a display; say where the same manager is instead.
-		return &windowUnavailable{view.T("RimArcho's window needs a graphical desktop, and none was found (DISPLAY and WAYLAND_DISPLAY are not set).\n\nIn a terminal, use archo instead: the same manager as a text interface.")}
+	if err := displayPreflight(); err != nil {
+		return err
 	}
 	if runtime.GOOS != "windows" || webView2Installed() {
 		return nil
@@ -288,6 +287,16 @@ func guiPreflight() error {
 		return &windowUnavailable{view.T("RimArcho's window needs Microsoft Edge WebView2, which does not run under Wine or Proton.\n\nUse archo.exe from a Linux terminal instead (wine archo.exe): the same manager as a text interface.")}
 	}
 	return &windowUnavailable{view.T("RimArcho's window needs the Microsoft Edge WebView2 Runtime, which is not installed.\n\nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ and start RimArcho again. archo.exe, the text interface, works without it.")}
+}
+
+// displayPreflight: on Linux the window needs a desktop. GTK aborts without one; say where
+// the same manager is instead. `archo gui` asks it before handing over to rimarcho, which
+// would otherwise fail out of sight while archo reported success (Linux VM 2026-12-10, L7 h).
+func displayPreflight() error {
+	if runtime.GOOS == "linux" && !hasDisplay() {
+		return &windowUnavailable{view.T("RimArcho's window needs a graphical desktop, and none was found (DISPLAY and WAYLAND_DISPLAY are not set).\n\nIn a terminal, use archo instead: the same manager as a text interface.")}
+	}
+	return nil
 }
 
 // windowFailureText is the message box text for a window that did not open.

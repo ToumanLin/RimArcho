@@ -13,6 +13,10 @@ import (
 func runGUI(ap *app.App, fromConsole bool) error {
 	if fromConsole {
 		if sib := guiSibling(); sib != "" {
+			view.SetLang(cmds.Setting(ap, "ui.lang"))
+			if err := displayPreflight(); err != nil {
+				return err
+			}
 			return handOver(ap, sib)
 		}
 	}
