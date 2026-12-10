@@ -5,7 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
-- **The list editor's tag groups show their enabled Mods and can be reordered (player requests).** In Disabled's tags view, an open group ends with a grey "N already enabled" line counting the enabled Mods that carry its tag; a click lists their names, a second click hides them. Drag a group's header to another place among the groups, or press `J` / `K` on it (alt: ten places): the order is the Tag manager's and is kept as its pinned tags. A click on a header now opens or closes it when the mouse button comes up.
+- **The list editor's tag groups show their enabled Mods and can be reordered (player requests).** In Disabled's tags view, an open group ends with a grey "N already enabled" line counting the enabled Mods that carry its tag; a click lists their names, a second click hides them. Drag a group's header to another place among the groups, or press `J` / `K` on it (alt: ten places): the order is the Tag manager's and is kept as its pinned tags. A click on a header now opens or closes it when the mouse button comes up. Tag group headers stand out from their Mods: a band with the tag as a pill, in the tag's colour; the tags in a Mod's details are tinted the same way.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
 ## 1.1.11 — 2026-12-10

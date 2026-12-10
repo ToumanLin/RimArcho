@@ -5,6 +5,7 @@ import { el, esc, api, T, errText, say } from "./state.js";
 import { icon } from "./icons.js";
 import { addressLabel } from "./address.js";
 import { tagOrderChips } from "./tagorder.js";
+import { tagCSS, tagColors } from "./tagcolor.js";
 import * as rt from "/wails/runtime.js";
 
 const Clipboard = rt.Clipboard || { SetText: () => Promise.reject(new Error("no clipboard")) };
@@ -174,8 +175,8 @@ export function fieldList(fields, acts = {}) {
       for (const c of f.list || []) v.append(el("span", "chip", c));
     } else if (f.kind === "tags") {
       if (!f.list || !f.list.length) v.append(el("span", "dim", T("none")));
-      else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip", acts.openTag || null));
-      else for (const t of f.list) v.append(el("span", "chip", t));
+      else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip tag-chip", acts.openTag || null));
+      else for (const t of f.list) v.append(tagChip(t));
     } else {
       const t = el("span", "", f.value || "—");
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
@@ -267,4 +268,12 @@ export async function copy(text, node) {
   tip.setAttribute("role", "status");
   node.after(tip);
   setTimeout(() => tip.remove(), 1600);
+}
+
+// tagChip is a tag in the tag field, in its colour when it has one (16 §2.5).
+function tagChip(t) {
+  const c = el("span", "chip tag-chip", t);
+  const css = tagCSS(tagColors()[t.toLowerCase()]);
+  if (css) c.style.setProperty("--tag-c", css);
+  return c;
 }
