@@ -3975,7 +3975,7 @@ button.msw-val:hover { background: var(--pill); }
 .enabled-tail .et-row { display: flex; align-items: center; padding: 0 8px 0 40px; color: var(--faint); font-size: 12px; white-space: nowrap; cursor: default; }
 .enabled-tail .et-row .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .row.group-head .fold-chev, .enabled-tail .et-line .fold-chev { transition: none; } }
-:root[data-motion="reduced"] .row.group-head .fold-chev { transition: none; }
+:root[data-motion="reduced"] .row.group-head .fold-chev, :root[data-motion="reduced"] .enabled-tail .et-line .fold-chev { transition: none; }
 
 .envrow { flex-wrap: wrap; }
 .envrow > .sub { flex-basis: 100%; white-space: normal; }
