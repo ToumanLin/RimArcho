@@ -133,9 +133,9 @@ var openDir = func(dir string) error {
 	case "windows":
 		return exec.Command("explorer.exe", dir).Start()
 	case "darwin":
-		return exec.Command("open", dir).Start()
+		return openWith(exec.Command("open", dir), dir)
 	case "linux", "freebsd", "openbsd", "netbsd":
-		return exec.Command("xdg-open", dir).Start()
+		return openWith(exec.Command("xdg-open", dir), dir)
 	}
 	return errors.New("no file manager")
 }

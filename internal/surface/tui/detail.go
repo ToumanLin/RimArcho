@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"errors"
 	"net/url"
 	"os/exec"
 	"runtime"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
+	"github.com/ToumanLin/RimArcho/internal/opener"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
@@ -523,9 +525,18 @@ var openURL = func(u string) error {
 	case "windows":
 		return exec.Command("rundll32", "url.dll,FileProtocolHandler", u).Start()
 	case "darwin":
-		return exec.Command("open", u).Start()
+		return openWith(exec.Command("open", u), u)
 	}
-	return exec.Command("xdg-open", u).Start()
+	return openWith(exec.Command("xdg-open", u), u)
+}
+
+// openWith runs an opener for target and says when it failed (xdg-open with no handler
+// exits non-zero), so the TUI shows the failure and not "opened".
+func openWith(cmd *exec.Cmd, target string) error {
+	if err := opener.Run(cmd); err != nil {
+		return errors.New(view.Tf("could not open %s (%v)", target, err))
+	}
+	return nil
 }
 
 // ---- full-screen detail (16 §4.2) ----

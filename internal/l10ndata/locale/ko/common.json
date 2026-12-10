@@ -65,6 +65,7 @@
   "%s is back at number %d": "%s을(를) 다시 %d번째로 되돌림",
   "%s is enabled twice": "%s이(가) 두 번 활성화됨",
   "%s uses game code that is not there": "%s이(가) 게임에 없는 코드를 사용합니다",
+  "could not open %s (%v)": "%s 을(를) 열 수 없습니다 (%v)",
   "see what is missing": "무엇이 없는지 보기",
   "%s needs a newer library than the one %s loads first": "%s에는 %s이(가) 먼저 불러오는 것보다 새 라이브러리가 필요합니다",
   "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "%s에 새 버전이 있습니다. 그것을 먼저 불러오거나 %s을(를) 업데이트하면 보통 해결됩니다.",

@@ -6,6 +6,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 - **Linux: the window opens centred between GNOME's top bar and dock.** It opened at 90 % of the whole screen, flush against the dock and the bottom edge; it now takes at most 90 % of the space the desktop leaves free and sits in its middle, title bar included.
 - **Linux: no Inspect Element in text fields.** Right-click (or shift+F10) in a text field showed WebKit's menu with Inspect Element, a developer tool. The menu now offers only cut, copy, paste and the input items.
+- **Linux and macOS: a link or folder that cannot be opened says so.** When `xdg-open` (or macOS's `open`) failed, for example with no program for Steam links, the window and the terminal interface still said "opened the Steam page". They now say it could not be opened and why.
 - **Linux: theme "auto" follows GNOME's dark style.** With the theme on auto (`ui.theme`), the window stayed light under GNOME's dark style (Settings › Appearance › Dark). It now opens dark and follows the switch while it runs.
 
 - **Linux: RimWorld 1.7 from Steam starts.** Steam's native Linux 1.7 names its program `RimWorld` (1.6 named it `RimWorldLinux`), so RimArcho found no program in the game folder: the launch was blocked with "no game executable", and detection ranked a Windows copy of the game above it. RimArcho now knows both names and prefers the one the game version names. It also sees a running native 1.7 game, so `archo status` shows it and a second launch is refused.

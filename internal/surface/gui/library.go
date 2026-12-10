@@ -310,9 +310,9 @@ var openDir = func(dir string) error {
 	case "windows":
 		return exec.Command("explorer.exe", dir).Start()
 	case "darwin":
-		return exec.Command("open", dir).Start()
+		return openWith(exec.Command("open", dir), dir)
 	}
-	return exec.Command("xdg-open", dir).Start()
+	return openWith(exec.Command("xdg-open", dir), dir)
 }
 
 // ModCopies is the full detail's Mod library part (16 §4.2): the Lineage row of the mod with

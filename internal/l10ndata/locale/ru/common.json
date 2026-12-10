@@ -65,6 +65,7 @@
   "%s is back at number %d": "%s снова на месте %d",
   "%s is enabled twice": "%s включён дважды",
   "%s uses game code that is not there": "%s использует код, которого нет в игре",
+  "could not open %s (%v)": "не удалось открыть %s (%v)",
   "see what is missing": "посмотреть, чего не хватает",
   "%s needs a newer library than the one %s loads first": "%s нужна более новая библиотека, чем та, что %s загружает первой",
   "%s has the newer copy. Loading it first, or an update of %s, usually fixes it.": "Новая копия есть в %s. Обычно помогает загрузить её первой или обновить %s.",
