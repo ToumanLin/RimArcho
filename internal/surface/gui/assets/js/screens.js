@@ -1050,7 +1050,9 @@ function runBlock(d) {
   const unknown = !live && !n && (r.noRun || !!d.missingLog);
   const words = live
     ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : T("no errors in this run"))
-    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record") : T("no errors last time"));
+    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record")
+      // lines rated below errors (a failed patch, a missing reference): counted, never "no errors"
+      : r.warnings === 1 ? T("1 warning last time") : r.warnings ? Tf("%d warnings last time", r.warnings) : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
   const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
@@ -1112,7 +1114,7 @@ function runBlock(d) {
     if (r.more && (N.runOpen || !fold)) rows.append(el("div", "need-run-rest", Tf("and %d more", r.more)));
   }
   if (rows.children.length) body.append(rows);
-  if (n || live) body.append(button(T("open game log"), "l", () => ui.go("log"), "go x"));
+  if (n || live || r.warnings) body.append(button(T("open game log"), "l", () => ui.go("log"), "go x"));
   if (body.children.length) sec.append(body);
   return sec;
 }

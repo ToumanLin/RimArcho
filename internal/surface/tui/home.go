@@ -205,6 +205,10 @@ func (m *model) homeLines(n int) []string {
 		switch {
 		case d.LastRunErrors > 0:
 			errs = Tf("%d errors", d.LastRunErrors)
+		case d.LastRunWarnings == 1:
+			errs = T("1 warning")
+		case d.LastRunWarnings > 1:
+			errs = Tf("%d warnings", d.LastRunWarnings)
 		case d.LastRunPending:
 			errs = T("not checked yet")
 		}

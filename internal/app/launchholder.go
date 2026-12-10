@@ -26,6 +26,23 @@ type LockHolder struct {
 	PID     int       `json:"pid"`
 	Started time.Time `json:"started"`
 	Until   time.Time `json:"until,omitzero"` // the latest it should end (a test run's time limit)
+	// ProcStart: when the holder's process started (processStart; 0 unknown), so a process
+	// that got the ID of a killed holder is not taken for it.
+	ProcStart int64 `json:"proc_start,omitempty"`
+}
+
+// heldElsewhere is the live record of a holder in another process. The launch lock is an OS
+// object of the signed-in session (Windows: a named mutex), so a test run started in another
+// session (a scheduled task, a remote shell, a second sign-in) does not hold it for this one;
+// its record still does: every call that needs the lock refuses while that process runs (14 §1
+// "Busy").
+func heldElsewhere(home string) (LockHolder, bool) {
+	h, ok := liveBusy(home)
+	if !ok || h.PID <= 0 || h.PID == os.Getpid() {
+		return h, false
+	}
+	start, alive := processStart(uint32(h.PID))
+	return h, alive && (start == 0 || h.ProcStart == 0 || start == h.ProcStart)
 }
 
 // markBusy records this process as the lock holder until the returned clear runs. Errors
@@ -35,7 +52,7 @@ func (a *App) markBusy(kind, task string, until time.Time) func() {
 		return func() {}
 	}
 	path := filepath.Join(a.Home, busyFile)
-	h := LockHolder{Task: task, Kind: kind, PID: os.Getpid(), Started: time.Now(), Until: until}
+	h := LockHolder{Task: task, Kind: kind, PID: os.Getpid(), Started: time.Now(), Until: until, ProcStart: selfStart()}
 	if b, err := json.Marshal(h); err != nil || os.WriteFile(path, b, 0o644) != nil {
 		return func() {}
 	}

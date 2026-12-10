@@ -439,6 +439,8 @@
   "%s: %d to fix before you play": "%s：开玩前要修 %d 项",
   "%d errors last time": "上次有 %d 个报错",
   "1 error last time": "上次有 1 个报错",
+  "%d warnings last time": "上次有 %d 个警告",
+  "1 warning last time": "上次有 1 个警告",
   "open it": "打开",
   "You can undo it: the PNGs stay.": "可以撤回：PNG 不动。",
   "1 problem breaks the game": "1 个问题会出错",

@@ -216,6 +216,7 @@ type Need struct {
 	runSample  string
 	runSampleN int
 	runFix     string            // what the player installs so the game starts (installPackage)
+	runWarns   int               // the last run's warnings this item names (its title's "N warnings")
 	refReasons map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
 }
 

@@ -341,4 +341,17 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(runCard().querySelector("h2 .t").textContent, "no run of this list on record");
   assert.equal(runCard().querySelector("h2 .need-hic"), null, "no status icon when nothing is wrong");
   assert.equal(runCard().querySelector(".need-run-note").textContent, "the last run was not of this list");
+  // a run without errors that logged warnings (failed patches, missing references) counts
+  // them, never "no errors last time" (16 §2.4; 1.1.11 VM run V2)
+  Object.keys(run).forEach((k) => delete run[k]);
+  Object.assign(run, { errors: 0, warnings: 12 });
+  await screens.needs(false);
+  assert.equal(runCard().querySelector("h2 .t").textContent, "12 warnings last time");
+  assert.ok(runCard().querySelectorAll(".btn").some((b) => b.textContent.startsWith("open game log")), "the game log lists them");
+  run.warnings = 1;
+  await screens.needs(false);
+  assert.equal(runCard().querySelector("h2 .t").textContent, "1 warning last time");
+  run.warnings = 0;
+  await screens.needs(false);
+  assert.equal(runCard().querySelector("h2 .t").textContent, "no errors last time");
 });

@@ -677,7 +677,9 @@ function activity() {
   const live = running();
   const showRun = live || data.lastRun || data.missingLog;
   const errs = n => n === 1 ? T("1 error") : Tf("%d errors", n);
-  const count = data.lastRunErrors ? errs(data.lastRunErrors) : T("no errors");
+  // a run without errors that logged warnings (a failed patch, a missing reference) says so
+  const warns = n => n === 1 ? T("1 warning") : Tf("%d warnings", n);
+  const count = data.lastRunErrors ? errs(data.lastRunErrors) : data.lastRunWarnings ? warns(data.lastRunWarnings) : T("no errors");
   const runText = live && S.live.blocked ? S.live.blocked
     : live ? (S.live.owner || T("the game is running")) + "  " + (S.live.errors ? errs(S.live.errors) : T("no errors yet"))
     : data.missingLog || (data.lastRunDay || data.lastRun || "") + "  " +

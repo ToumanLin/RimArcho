@@ -439,6 +439,8 @@
   "%s: %d to fix before you play": "%s: 플레이 전에 고칠 것 %d개",
   "%d errors last time": "지난번 오류 %d개",
   "1 error last time": "지난번 오류 1개",
+  "%d warnings last time": "지난번 경고 %d개",
+  "1 warning last time": "지난번 경고 1개",
   "open it": "열기",
   "You can undo it: the PNGs stay.": "되돌릴 수 있어요. PNG는 그대로 남아요.",
   "1 problem breaks the game": "게임을 망가뜨리는 문제 1개",

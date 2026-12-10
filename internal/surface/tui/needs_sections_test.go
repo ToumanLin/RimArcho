@@ -255,3 +255,18 @@ func TestNeedsMemoryLastRunOnce(t *testing.T) {
 		t.Fatalf("the last run is shown %d times:\n%s", n, s)
 	}
 }
+
+// TestRule16RunLineCountsWarnings: a last run without errors whose log had warnings (failed
+// patches, missing references) is "N warnings last time", never "no errors last time" (16
+// §2.4; 1.1.11 VM run V2).
+func TestRule16RunLineCountsWarnings(t *testing.T) {
+	m := &model{}
+	m.prob.run = &view.RunSummary{Warnings: 12}
+	if l := m.runLine(); !strings.Contains(l, Tf("%d warnings last time", 12)) || strings.Contains(l, T("no errors last time")) {
+		t.Fatalf("run line %q", l)
+	}
+	m.prob.run = &view.RunSummary{}
+	if l := m.runLine(); !strings.Contains(l, T("no errors last time")) {
+		t.Fatalf("a quiet run %q", l)
+	}
+}
