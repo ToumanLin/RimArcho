@@ -132,7 +132,9 @@ func boardCase(t *testing.T, api *API, have string) pageCase {
 // row for row, in every Disabled order, and after a tag, an alias, a Mod added and one
 // removed reach the page as the table's changed rows only.
 func TestRule16ModTablePageColumnsMatchGo(t *testing.T) {
-	t.Parallel()
+	// Not parallel: the kept tables are the package's (at most 4*keptBoards across all
+	// homes), so parallel tests' boards could push out the base this test diffs against;
+	// the app has one home per process.
 	e, api := tableHome(t)
 	var cases []pageCase
 	have := ""
