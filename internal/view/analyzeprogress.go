@@ -41,4 +41,7 @@ var analyzeLines = []struct {
 	{regexp.MustCompile(`^patches: (\d+)/(\d+) operations$`), "patches: %d/%d operations"},
 	{regexp.MustCompile(`^done: (\d+) failed operations, (\d+) findings, (\S+)$`), "done: %d failed operations, %d findings, %s"},
 	{regexp.MustCompile(`^(indexing def references)$`), "%s"},
+	// the security scan after the analysis (1.1.11 VM round V3, Bug 2: English in a zh window)
+	{regexp.MustCompile(`^(security: reading what the enabled mods can do)$`), "%s"},
+	{regexp.MustCompile(`^security: (\d+) enabled mods not read yet; the next check or scan reads them$`), "security: %d enabled mods not read yet; the next check or scan reads them"},
 }

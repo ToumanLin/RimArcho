@@ -707,5 +707,7 @@
   "the %s in the list and the %s the game loads are not the same Mod": "列表里选的 %s 和游戏实际加载的 %s 不是同一个 Mod",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "游戏加载的是 %s，不是 %s。这两个 Mod 使用了相同的包 ID（%s）。",
   "install the system package %s, for example with: sudo apt install %s": "安装系统软件包 %s，例如：sudo apt install %s",
-  "the last game crashed at start: a library it needs is not installed": "上次游戏启动时崩溃：缺少它需要的一个系统库"
+  "the last game crashed at start: a library it needs is not installed": "上次游戏启动时崩溃：缺少它需要的一个系统库",
+  "security: reading what the enabled mods can do": "安全检查：正在读取已启用 Mod 能做的事",
+  "security: %d enabled mods not read yet; the next check or scan reads them": "安全检查：还有 %d 个已启用的 Mod 没读完；下次检查或扫描会读"
 }

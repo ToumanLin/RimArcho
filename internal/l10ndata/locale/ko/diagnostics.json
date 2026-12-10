@@ -707,5 +707,7 @@
   "the %s in the list and the %s the game loads are not the same Mod": "목록에서 고른 %s와(과) 게임이 실제로 불러오는 %s은(는) 같은 Mod가 아닙니다",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "게임은 %s을(를) 불러오고 %s은(는) 불러오지 않습니다. 이 두 Mod는 같은 패키지 ID(%s)를 씁니다.",
   "install the system package %s, for example with: sudo apt install %s": "시스템 패키지 %s를 설치하세요. 예: sudo apt install %s",
-  "the last game crashed at start: a library it needs is not installed": "지난 게임이 시작할 때 충돌했습니다: 필요한 라이브러리가 설치되어 있지 않습니다"
+  "the last game crashed at start: a library it needs is not installed": "지난 게임이 시작할 때 충돌했습니다: 필요한 라이브러리가 설치되어 있지 않습니다",
+  "security: reading what the enabled mods can do": "보안: 활성화된 Mod가 할 수 있는 일을 읽는 중",
+  "security: %d enabled mods not read yet; the next check or scan reads them": "보안: 활성화된 Mod %d개를 아직 읽지 못했습니다. 다음 검사나 스캔에서 읽습니다"
 }
