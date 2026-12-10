@@ -185,15 +185,8 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.Body != nil && r.Body != http.NoBody && r.GetBody == nil {
 		routes = routes[:1] // the body cannot be sent twice
 	}
-	var diagnostic *fallbackDiagnostic
-	if t.report != nil && settings.Fallback == FallbackOn && !explicitMirror && len(routes) > 1 {
-		diagnostic = collectFallback(r, host)
-	}
+	diagnostic := t.diagnostic(r, host, settings, explicitMirror, len(routes))
 	if diagnostic != nil {
-		switch settings.LanguageGroup {
-		case "zh-Hans", "other":
-			diagnostic.LanguageGroup = settings.LanguageGroup
-		}
 		defer func() {
 			if diagnostic.isFallback() && cur.Load() == settings {
 				t.report(settings, *diagnostic)
@@ -205,18 +198,9 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	var last error
 	for i, rt := range routes {
 		final := i == len(routes)-1
-		var limit time.Duration
-		if i > 0 {
-			if r.Context().Err() != nil || !retryAfter(r, last) {
-				break
-			}
-			left := ChainLimit - time.Since(start)
-			if left <= 0 {
-				break
-			}
-			limit = min(AttemptLimit, max(left, MinAttempt))
-		} else if !final {
-			limit = AttemptLimit
+		limit, ok := attemptLimit(r, i, final, last, start)
+		if !ok {
+			break
 		}
 		if rt.kind == viaLocal {
 			p := localProxy()
@@ -245,20 +229,8 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 			used(host, rt, i > 0, tried)
 			return resp, nil
 		}
-		if err == nil {
-			err = &statusError{code: resp.StatusCode}
-			io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
-			resp.Body.Close()
-		}
-		if errors.Is(err, context.Canceled) && r.Context().Err() != nil {
+		if err = failed(rt, resp, err); errors.Is(err, context.Canceled) && r.Context().Err() != nil {
 			return nil, err
-		}
-		if rt.kind == viaProxy && proxyRefused(err) {
-			if rt.local {
-				forgetLocal()
-			} else {
-				markDead(rt.proxy)
-			}
 		}
 		tried = append(tried, rt.String())
 		last = err
@@ -273,6 +245,59 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 		be.proxy = strings.TrimPrefix(tried[0], "proxy ")
 	}
 	return nil, be
+}
+
+// diagnostic starts the fallback diagnostic of a request that has routes to fall back on,
+// nil when none is collected.
+func (t *transport) diagnostic(r *http.Request, host string, settings *Settings, explicitMirror bool, routes int) *fallbackDiagnostic {
+	if t.report == nil || settings.Fallback != FallbackOn || explicitMirror || routes < 2 {
+		return nil
+	}
+	d := collectFallback(r, host)
+	if d != nil {
+		switch settings.LanguageGroup {
+		case "zh-Hans", "other":
+			d.LanguageGroup = settings.LanguageGroup
+		}
+	}
+	return d
+}
+
+// attemptLimit is how long attempt i may wait for headers (0: no limit); false when the
+// chain stops before it (cancelled, not worth retrying, or out of time).
+func attemptLimit(r *http.Request, i int, final bool, last error, start time.Time) (time.Duration, bool) {
+	if i == 0 {
+		if final {
+			return 0, true
+		}
+		return AttemptLimit, true
+	}
+	if r.Context().Err() != nil || !retryAfter(r, last) {
+		return 0, false
+	}
+	left := ChainLimit - time.Since(start)
+	if left <= 0 {
+		return 0, false
+	}
+	return min(AttemptLimit, max(left, MinAttempt)), true
+}
+
+// failed is the error of an attempt that did not answer usefully: a fallback status's
+// body is drained and closed, and a proxy that refused is no longer offered.
+func failed(rt route, resp *http.Response, err error) error {
+	if err == nil {
+		err = &statusError{code: resp.StatusCode}
+		io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+		resp.Body.Close()
+	}
+	if rt.kind == viaProxy && proxyRefused(err) {
+		if rt.local {
+			forgetLocal()
+		} else {
+			markDead(rt.proxy)
+		}
+	}
+	return err
 }
 
 // try makes one attempt. A positive limit cancels it when no headers came by then; the
