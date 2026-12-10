@@ -244,7 +244,7 @@
   "starting SteamCMD…": "正在啟動 SteamCMD…",
   "starting the new version…": "正在啟動新版本…",
   "stopped while waiting for the other RimArcho to close; nothing was changed (the download is kept): %w": "在等其他 RimArcho 關閉時停下了，沒有改動任何檔案（下載的檔案留著）：%s",
-  "storage": "儲存",
+  "storage": "儲存空間",
   "subscription downloads": "訂閱下載資料夾",
   "teal": "水鴨",
   "test version (unstable)": "測試版（unstable）",
@@ -451,7 +451,7 @@
   "Archo Monitor %s": "Archo Monitor %s",
   "update checks": "更新檢查",
   "accounts and network": "帳號與網路",
-  "folders and storage": "資料夾與儲存",
+  "folders and storage": "資料夾與儲存空間",
   "tools": "工具",
   "community data %s": "社群資料 %s",
   "community data not downloaded": "社群資料未下載",
@@ -542,5 +542,12 @@
   "improve network stability": "改善網路連線",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "偶爾測試與 RimArcho 伺服器的連線並傳送結果。建議中國大陸玩家開啟。",
   "moved to %s": "已移動到 %s",
-  "located at %s": "已指向 %s"
+  "located at %s": "已指向 %s",
+  "received": "已收到",
+  "checked: not malicious": "已檢查：不是惡意",
+  "malicious: on the known-bad list": "惡意：已列入已知惡意清單",
+  "could not be checked": "無法檢查",
+  "your report on %s: %s": "你對 %s 的舉報：%s",
+  "new verdict": "新結論",
+  "no longer kept by the relay": "中繼站已不再儲存"
 }

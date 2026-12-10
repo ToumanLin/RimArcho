@@ -232,6 +232,8 @@
   "memory": "記憶體",
   "1 error in this run": "本次執行 1 個錯誤",
   "%d errors in this run": "本次執行 %d 個錯誤",
+  "1 warning in this run": "本次執行 1 個警告",
+  "%d warnings in this run": "本次執行 %d 個警告",
   "no errors in this run": "本次執行沒有錯誤",
   "no errors last time": "上次沒有錯誤",
   "%s: %d errors in the last run": "%s：上次執行 %d 個錯誤",

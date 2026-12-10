@@ -383,5 +383,7 @@
   "keep %d save folders where they are": "保留 %d 個存檔資料夾，留在原處",
   "imported from RimSort": "從 RimSort 匯入",
   "imported from RimCrow": "從 RimCrow 匯入",
-  "imported from RimStack": "從 RimStack 匯入"
+  "imported from RimStack": "從 RimStack 匯入",
+  "on a tag group's header in Disabled: move the group down / up": "在未啟用的標籤組標題上：把這組下移 / 上移",
+  "%d already enabled": "已啟用 %d 個"
 }
