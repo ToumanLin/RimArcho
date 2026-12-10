@@ -351,7 +351,7 @@ They cannot be turned off one by one; `updates.interval` only changes how often.
 | What | Where | What is sent | Also turned off by |
 | --- | --- | --- | --- |
 | RimArcho update check | `api.github.com`; on Windows also `api.steampowered.com` (the Archo Monitor item's description) and the Lanzou share (`rimarcho.lanzn.com`, `apifile.woozooo.com`, `developer4.lanrar.com`) | nothing of yours | `updates.source github` keeps GitHub only |
-| Known-bad list (with the update check, at most once a day) | `github.com` (release `known-bad`), else the Lanzou share | nothing of yours | `updates.source github` keeps GitHub only |
+| Known-bad list (with the update check, at most once a day) | `github.com` (release `known-bad`); without it, Archo Monitor's copy from the Workshop, if installed | nothing of yours | — |
 | Mod update check | `api.steampowered.com`; the Git hosts, download pages and LoversLab pages of Mods you subscribed to there | the Workshop IDs of Mods RimArcho downloaded with SteamCMD; to LoversLab, your LoversLab session if you connected an account | — |
 | LoversLab session renewal (every 4 hours) | `www.loverslab.com` | your LoversLab session, only if you connected an account | disconnecting the account |
 | Tool versions (weekly; only tools RimArcho installed) | Valve's SteamCMD update server, `api.github.com` (todds) | nothing of yours | — |

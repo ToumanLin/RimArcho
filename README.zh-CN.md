@@ -261,7 +261,7 @@ RimArcho 只向作者发送三样东西：你亲自发送的反馈报告、你�
 | 内容 | 发往 | 发送什么 | 另可关闭的方式 |
 | --- | --- | --- | --- |
 | RimArcho 更新检查 | `api.github.com`；Windows 上还有 `api.steampowered.com`（Archo Monitor 物品的介绍）和蓝奏云分享（`rimarcho.lanzn.com`、`apifile.woozooo.com`、`developer4.lanrar.com`） | 不含你的信息 | `updates.source github` 只用 GitHub |
-| 已知恶意 Mod 名单（随更新检查，每天至多一次） | `github.com`（发布 `known-bad`），不通时蓝奏云分享 | 不含你的信息 | `updates.source github` 只用 GitHub |
+| 已知恶意 Mod 名单（随更新检查，每天至多一次） | `github.com`（发布 `known-bad`）；不通时用创意工坊 Archo Monitor 带来的副本（若已安装） | 不含你的信息 | — |
 | Mod 更新检查 | `api.steampowered.com`；你从 Git、下载页、LoversLab 订阅的 Mod 所在的网站 | 用 SteamCMD 下载的 Mod 的工坊 ID；对 LoversLab，若你连接了账号，会带上你的 LoversLab 会话 | — |
 | LoversLab 会话续期（每 4 小时） | `www.loverslab.com` | 你的 LoversLab 会话，仅在你连接了账号时 | 断开账号 |
 | 工具版本（每周；只查 RimArcho 安装的工具） | Valve 的 SteamCMD 更新服务器、`api.github.com`（todds） | 不含你的信息 | — |

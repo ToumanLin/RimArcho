@@ -58,8 +58,8 @@ type KnownBadInUse struct {
 	Published time.Time
 	Signed    int
 	Local     int
-	// From names where the signed list came from: "GitHub", "Lanzou", "Workshop Archo
-	// Monitor", … ("" when unknown, as for a list stored before RimArcho recorded it).
+	// From names where the signed list came from: "GitHub", "Workshop Archo Monitor",
+	// … ("" when unknown, as for a list stored before RimArcho recorded it).
 	From string
 }
 

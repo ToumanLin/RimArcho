@@ -2,7 +2,7 @@ package app
 
 // The signed known-bad list from Archo Monitor (05 §5.7 "Known-bad list", 19 §6): Monitor's
 // Corpus/ folder carries known-bad.json and its signature beside the weekly corpus data, so a
-// player who reaches neither GitHub nor Lanzou still gets the list through Steam Workshop.
+// player who cannot reach GitHub still gets the list through Steam Workshop.
 // RimArcho's own Monitor folders and every Workshop Monitor the environment sees are read
 // when the corpus choice is made again (after a scan, a Monitor install or fetch). A copy is
 // taken under the same rules as a download: its signature checks with the embedded key and it
@@ -20,8 +20,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/knownbad"
 )
 
-// knownBadFromMeta names where the stored signed list came from ("GitHub", "Lanzou",
-// "Workshop Archo Monitor", …): the status line says it.
+// knownBadFromMeta names where the stored signed list came from ("GitHub", "Workshop
+// Archo Monitor", …): the status line says it.
 const knownBadFromMeta = "known-bad-from"
 
 // monitorCopy is a Monitor folder that may carry the list, and how status names it.

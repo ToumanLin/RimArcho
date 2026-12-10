@@ -3,7 +3,7 @@ import { test } from "node:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { bundleName, check, embeddedKey, generate, insideRepo, normalize, Refused, repoRoot, run, LIST, SIG } from "./knownbad.mjs";
+import { check, embeddedKey, generate, insideRepo, normalize, Refused, repoRoot, run, LIST, SIG } from "./knownbad.mjs";
 
 // A fake repository root holding only the Go file the scripts read the embedded key from.
 function fakeRoot(pub = "") {
@@ -60,13 +60,12 @@ test("sign, verify and prepare round-trip; a changed list or another key is refu
   const out = path.join(work, "out");
   const said = [];
   run(["prepare", "--out", out, list], { root, log: (l) => said.push(l) });
-  for (const f of [LIST, SIG, "known-bad-20261206-1005.zip"]) assert.ok(fs.existsSync(path.join(out, f)), f);
-  const zip = fs.readFileSync(path.join(out, "known-bad-20261206-1005.zip"));
-  assert.equal(zip.readUInt32LE(0), 0x04034b50);
-  assert.ok(zip.includes(Buffer.from(LIST)) && zip.includes(Buffer.from(SIG)));
-  assert.ok(zip.includes(fs.readFileSync(list)));
+  assert.deepEqual(fs.readdirSync(out).sort(), [LIST, SIG].sort());
+  assert.ok(fs.readFileSync(path.join(out, LIST)).equals(fs.readFileSync(list)));
+  assert.ok(fs.readFileSync(path.join(out, SIG)).equals(fs.readFileSync(list + ".sig")));
   assert.match(said.join("\n"), /--prerelease --latest=false/);
   assert.match(said.join("\n"), /monitor\/build\.ps1 -Corpus .* -KnownBad /);
+  assert.doesNotMatch(said.join("\n"), /Lanzou/);
 
   fs.writeFileSync(list, fs.readFileSync(list, "utf8").replace("3000000601", "3000000602"));
   assert.throws(() => run(["verify", list], { root, log: () => {} }), /does not match/);
@@ -100,7 +99,6 @@ test("check refuses what RimArcho refuses", () => {
 });
 
 test("names", () => {
-  assert.equal(bundleName("2026-12-06T23:59:00Z"), "known-bad-20261206-2359.zip");
   assert.ok(insideRepo(path.join(repoRoot, "dist", "x")));
   assert.ok(!insideRepo(path.join(path.dirname(repoRoot), "elsewhere")));
 });

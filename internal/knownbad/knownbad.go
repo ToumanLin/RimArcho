@@ -1,17 +1,14 @@
 // Package knownbad reads the signed known-bad list RimArcho distributes (05 §5.7, 17 §5.1):
-// its format, its detached Ed25519 signature and the bundle mirrored on Lanzou. It imports no
-// other internal package; fetching and matching are the app's (app/knownbad*.go).
+// its format and its detached Ed25519 signature. It imports no other internal package;
+// fetching and matching are the app's (app/knownbad*.go).
 package knownbad
 
 import (
-	"archive/zip"
-	"bytes"
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"regexp"
 	"strings"
 	"time"
@@ -31,7 +28,6 @@ const (
 	FormatVersion = 1
 	MaxList       = 1 << 20
 	MaxSig        = 1 << 10
-	MaxBundle     = MaxList + MaxSig + 64<<10
 	maxReason     = 300
 )
 
@@ -138,58 +134,4 @@ func Verify(list, sig []byte, key ed25519.PublicKey) (*List, error) {
 		return nil, errors.New("the signature does not match the list")
 	}
 	return Parse(list)
-}
-
-// BundleName is the Lanzou file of a list published at t: Lanzou takes no .json files, so
-// the two assets go up in one ZIP, named by time so the newest sorts last.
-func BundleName(t time.Time) string {
-	return "known-bad-" + t.UTC().Format("20060102-1504") + ".zip"
-}
-
-var bundleName = regexp.MustCompile(`^known-bad-[0-9]{8}-[0-9]{4}\.zip$`)
-
-// IsBundleName reports a Lanzou bundle's name.
-func IsBundleName(name string) bool { return bundleName.MatchString(name) }
-
-// ReadBundle takes the list and its signature out of a bundle's bytes.
-func ReadBundle(b []byte) (list, sig []byte, err error) {
-	if len(b) > MaxBundle {
-		return nil, nil, errors.New("the bundle is too large")
-	}
-	z, err := zip.NewReader(bytes.NewReader(b), int64(len(b)))
-	if err != nil {
-		return nil, nil, fmt.Errorf("the bundle is not a ZIP: %w", err)
-	}
-	for _, f := range z.File {
-		var limit int64
-		var into *[]byte
-		switch f.Name {
-		case ListName:
-			limit, into = MaxList, &list
-		case SigName:
-			limit, into = MaxSig, &sig
-		default:
-			continue
-		}
-		if *into != nil {
-			return nil, nil, fmt.Errorf("the bundle has %s twice", f.Name)
-		}
-		r, err := f.Open()
-		if err != nil {
-			return nil, nil, err
-		}
-		data, err := io.ReadAll(io.LimitReader(r, limit+1))
-		r.Close()
-		if err != nil {
-			return nil, nil, err
-		}
-		if int64(len(data)) > limit {
-			return nil, nil, fmt.Errorf("%s in the bundle is too large", f.Name)
-		}
-		*into = data
-	}
-	if list == nil || sig == nil {
-		return nil, nil, fmt.Errorf("the bundle lacks %s or %s", ListName, SigName)
-	}
-	return list, sig, nil
 }

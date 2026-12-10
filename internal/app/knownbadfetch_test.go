@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"archive/zip"
 	"bytes"
 	"context"
 	"crypto/ed25519"
@@ -70,40 +69,6 @@ func (s *signedList) use(a *app.App) {
 	a.HTTP = s.srv.Client()
 }
 
-// fakeMirror is the Lanzou folder: one bundle, or a failure.
-type fakeMirror struct {
-	bundle []byte
-	err    error
-	hits   int
-}
-
-func (m *fakeMirror) DownloadNewest(_ context.Context, match func(string) bool, dir string, _ int64) (*lanzou.Package, string, error) {
-	m.hits++
-	if m.err != nil {
-		return nil, "", m.err
-	}
-	if !match("known-bad-20261207-0900.zip") || match("archo-1.2.0-windows-amd64.zip") {
-		return nil, "", errors.New("wrong name rule")
-	}
-	p := filepath.Join(dir, "bundle.zip")
-	if err := os.WriteFile(p, m.bundle, 0o644); err != nil {
-		return nil, "", err
-	}
-	return &lanzou.Package{ZipPath: p}, "known-bad-20261207-0900.zip", nil
-}
-
-func bundle(t *testing.T, list, sig []byte) []byte {
-	t.Helper()
-	var buf bytes.Buffer
-	z := zip.NewWriter(&buf)
-	for name, b := range map[string][]byte{knownbad.ListName: list, knownbad.SigName: sig} {
-		f, _ := z.Create(name)
-		f.Write(b)
-	}
-	z.Close()
-	return buf.Bytes()
-}
-
 func knownBadEnv(t *testing.T) *testkit.Env {
 	t.Helper()
 	e := testkit.New(t)
@@ -137,7 +102,6 @@ func TestKnownBadSignedListFetchAndMerge(t *testing.T) {
 	e := knownBadEnv(t)
 	s := newSignedList(t)
 	s.use(e.App)
-	e.App.KnownBadLanzou = &fakeMirror{err: errors.New("unused")}
 	e.WriteFile(filepath.Join(e.Home, app.KnownBadFile), `{"entries":[{"workshop":"3000000602","reason":"my own entry"}]}`)
 	if got := knownBadCodes(t, e); !strings.Contains(got, "my own entry") || strings.Contains(got, "hidden program") {
 		t.Fatalf("before the download:\n%s", got)
@@ -195,41 +159,23 @@ func TestKnownBadSignedListFetchAndMerge(t *testing.T) {
 	}
 }
 
-// GitHub unreachable: the newest Lanzou bundle; both failing keeps the list in use.
-func TestKnownBadLanzouFallback(t *testing.T) {
+// GitHub unreachable: the download fails, names GitHub, and the list in use stays.
+func TestKnownBadGitHubDown(t *testing.T) {
 	t.Parallel()
 	e := knownBadEnv(t)
 	s := newSignedList(t)
 	s.use(e.App)
-	s.down = true
 	s.publish("2026-12-07T09:00:00Z", "3000000601")
-	m := &fakeMirror{bundle: bundle(t, s.list, s.sig)}
-	e.App.KnownBadLanzou = m
-	f, err := e.App.FetchKnownBad(context.Background(), false)
-	if err != nil || f.State != "updated" || f.Source != "Lanzou" {
-		t.Fatalf("from Lanzou = %+v, %v", f, err)
+	if f, err := e.App.FetchKnownBad(context.Background(), false); err != nil || f.State != "updated" || f.Source != "GitHub" {
+		t.Fatalf("from GitHub = %+v, %v", f, err)
 	}
-	if got := knownBadCodes(t, e); !strings.Contains(got, "hidden program") {
-		t.Fatalf("the Lanzou list is not matched:\n%s", got)
-	}
-	m.err = errors.New("Lanzou is down")
-	f, err = e.App.FetchKnownBad(context.Background(), true)
-	if err == nil || f.State != "failed" || !strings.Contains(f.Error, "Lanzou is down") {
-		t.Fatalf("both down = %+v, %v", f, err)
+	s.down = true
+	f, err := e.App.FetchKnownBad(context.Background(), true)
+	if err == nil || f.State != "failed" || !strings.Contains(f.Error, "GitHub") {
+		t.Fatalf("GitHub down = %+v, %v", f, err)
 	}
 	if got := knownBadCodes(t, e); !strings.Contains(got, "hidden program") {
 		t.Fatal("a failed download dropped the list in use")
-	}
-	if _, err := os.Stat(filepath.Join(e.Home, "cache", "known-bad")); !os.IsNotExist(err) {
-		t.Fatal("the download folder is left behind")
-	}
-
-	// updates.source github: Lanzou is not asked.
-	e.MustRun("config", "set", "updates.source", "github")
-	m.hits = 0
-	e.App.FetchKnownBad(context.Background(), true)
-	if m.hits != 0 {
-		t.Fatal("Lanzou asked with updates.source github")
 	}
 }
 
@@ -240,7 +186,6 @@ func TestKnownBadRidesTheUpdateCheck(t *testing.T) {
 	e := knownBadEnv(t)
 	s := newSignedList(t)
 	s.use(e.App)
-	e.App.KnownBadLanzou = &fakeMirror{err: errors.New("unused")}
 	e.App.SelfUpdateAPI = s.srv.URL + "/api" // the release lookup fails: the list still comes
 	e.App.SelfVersion = "0.9.0"
 	e.App.SelfLanzou = failingLanzou{}
@@ -284,7 +229,6 @@ func TestSecurityUpdateList(t *testing.T) {
 	e := knownBadEnv(t)
 	s := newSignedList(t)
 	s.use(e.App)
-	e.App.KnownBadLanzou = &fakeMirror{err: errors.New("unused")}
 	s.publish("2026-12-06T10:00:00Z", "3000000601")
 	out := e.MustRun("security", "--update-list")
 	if !strings.Contains(out, "known-bad download: updated (from GitHub)") || !strings.Contains(out, "known-bad list: signed list of 2026-12-06, 1 entries") {

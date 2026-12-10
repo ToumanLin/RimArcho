@@ -16,16 +16,15 @@
 // sign checks the list, stamps "published" with the current time (a list is only taken when
 // it is newer than the one a player has), rewrites the file and writes <list.json>.sig.
 // verify checks the signature (with the embedded key unless --pub is given) and the format.
-// prepare verifies, then writes the two release assets and the Lanzou bundle into <folder>
-// and prints the commands that publish them (GitHub, Lanzou and the Archo Monitor Workshop
-// item, whose Corpus/ folder carries the two assets); it runs none of them.
+// prepare verifies, then writes the two release assets into <folder> and prints the commands
+// that publish them (the GitHub release and the Archo Monitor Workshop item, whose Corpus/
+// folder carries the two assets); it runs none of them.
 //
 // Exit codes: 0 done, 1 refused or failed, 2 usage.
 
 import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 
 export const LIST = "known-bad.json";
@@ -123,65 +122,6 @@ export function embeddedKey(root = repoRoot) {
   return m[1];
 }
 
-export function bundleName(published) {
-  const d = new Date(published);
-  const p = (n) => String(n).padStart(2, "0");
-  return `known-bad-${d.getUTCFullYear()}${p(d.getUTCMonth() + 1)}${p(d.getUTCDate())}-${p(d.getUTCHours())}${p(d.getUTCMinutes())}.zip`;
-}
-
-// zip writes a stored (uncompressed) ZIP of [name, bytes] pairs.
-export function zip(files) {
-  const crc = zlib.crc32 ?? crc32;
-  const locals = [];
-  const centrals = [];
-  let offset = 0;
-  for (const [name, data] of files) {
-    const n = Buffer.from(name, "utf8");
-    const c = crc(data) >>> 0;
-    const local = Buffer.alloc(30);
-    local.writeUInt32LE(0x04034b50, 0);
-    local.writeUInt16LE(20, 4);
-    local.writeUInt16LE(0x0800, 6); // UTF-8 names
-    local.writeUInt16LE(0, 8); // stored
-    local.writeUInt32LE(0x00210000, 10); // 1980-01-01 00:00
-    local.writeUInt32LE(c, 14);
-    local.writeUInt32LE(data.length, 18);
-    local.writeUInt32LE(data.length, 22);
-    local.writeUInt16LE(n.length, 26);
-    const central = Buffer.alloc(46);
-    central.writeUInt32LE(0x02014b50, 0);
-    central.writeUInt16LE(20, 4);
-    central.writeUInt16LE(20, 6);
-    central.writeUInt16LE(0x0800, 8);
-    central.writeUInt32LE(0x00210000, 12);
-    central.writeUInt32LE(c, 16);
-    central.writeUInt32LE(data.length, 20);
-    central.writeUInt32LE(data.length, 24);
-    central.writeUInt16LE(n.length, 28);
-    central.writeUInt32LE(offset, 42);
-    locals.push(local, n, data);
-    centrals.push(central, n);
-    offset += local.length + n.length + data.length;
-  }
-  const dir = Buffer.concat(centrals);
-  const end = Buffer.alloc(22);
-  end.writeUInt32LE(0x06054b50, 0);
-  end.writeUInt16LE(files.length, 8);
-  end.writeUInt16LE(files.length, 10);
-  end.writeUInt32LE(dir.length, 12);
-  end.writeUInt32LE(offset, 16);
-  return Buffer.concat([...locals, dir, end]);
-}
-
-function crc32(buf) {
-  let c = ~0;
-  for (const b of buf) {
-    c ^= b;
-    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
-  }
-  return ~c >>> 0;
-}
-
 function parseArgs(argv) {
   const flags = {};
   const pos = [];
@@ -249,16 +189,13 @@ export function run(argv, { root = repoRoot, now = () => new Date(), log = conso
       fs.mkdirSync(flags.out, { recursive: true });
       const list = path.join(flags.out, LIST);
       const sigPath = path.join(flags.out, SIG);
-      const bundle = path.join(flags.out, bundleName(doc.published));
       fs.writeFileSync(list, bytes);
       fs.writeFileSync(sigPath, sig);
-      fs.writeFileSync(bundle, zip([[LIST, bytes], [SIG, sig]]));
       log(`prepared ${doc.entries.length} entries, published ${doc.published}:`);
-      log(`  ${list}\n  ${sigPath}\n  ${bundle}`);
+      log(`  ${list}\n  ${sigPath}`);
       log("publish (nothing above was run):");
       log(`  first time: gh release create ${TAG} "${list}" "${sigPath}" --repo ${REPO} --prerelease --latest=false --title "Known-bad list" --notes "The signed list of Mods confirmed malicious; RimArcho downloads it with its update check."`);
       log(`  later:      gh release upload ${TAG} "${list}" "${sigPath}" --repo ${REPO} --clobber`);
-      log(`  Lanzou:     upload ${path.basename(bundle)} to the RimArcho folder in the Lanzou console, then delete older known-bad-*.zip there`);
       log(`  Monitor:    pwsh monitor/build.ps1 -Corpus <corpus.json.gz> -KnownBad "${path.resolve(flags.out)}", then archo monitor publish (Workshop; with the weekly data, or now for an urgent entry)`);
       return 0;
     }

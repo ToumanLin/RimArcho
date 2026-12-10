@@ -1,10 +1,12 @@
 package app
 
 // Downloading the signed known-bad list (05 §5.7 "Known-bad list", 17 §5.1 "Known-bad
-// list"): with the self-update check, at most daily, from the GitHub release `known-bad`, else
-// the newest bundle in the Lanzou folder. Nothing of the player's is sent. A list is stored
-// only when its signature checks with the embedded key and it was published after the one in
-// use; anything else (a failed download, a bad signature, an older list) keeps the list in use.
+// list"): with the self-update check, at most daily, from the GitHub release `known-bad` (a
+// GitHub mirror may answer for it). A player who cannot reach GitHub gets the list from Archo
+// Monitor's copy through Steam Workshop (knownbadmonitor.go). Nothing of the player's is sent.
+// A list is stored only when its signature checks with the embedded key and it was published
+// after the one in use; anything else (a failed download, a bad signature, an older list) keeps
+// the list in use.
 
 import (
 	"context"
@@ -19,21 +21,15 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/knownbad"
-	"github.com/ToumanLin/RimArcho/internal/lanzou"
 )
-
-// KnownBadMirror fetches the newest Lanzou file a name rule accepts (lanzou.Client).
-type KnownBadMirror interface {
-	DownloadNewest(ctx context.Context, match func(string) bool, dir string, limit int64) (*lanzou.Package, string, error)
-}
 
 // KnownBadFetch is meta "known-bad": the last download attempt.
 type KnownBadFetch struct {
 	Checked time.Time `json:"checked"`
 	// State: "updated", "up to date", "older than the list in use", "failed", or "" (never).
 	State string `json:"state"`
-	// Source: where the list came from: GitHub, "a GitHub mirror (<host>)" when a mirror
-	// answered for GitHub (17 §2.2), or Lanzou.
+	// Source: where the list came from: GitHub, or "a GitHub mirror (<host>)" when a mirror
+	// answered for GitHub (17 §2.2).
 	Source string `json:"source,omitempty"`
 	Error  string `json:"error,omitempty"`
 }
@@ -98,33 +94,25 @@ func (a *App) storeKnownBad(list, sig []byte) error {
 	return writeFileAtomic(filepath.Join(a.Home, KnownBadSignedSig), sig)
 }
 
-// downloadKnownBad tries GitHub, then Lanzou (unless updates.source is github), and returns
-// the first list whose signature checks. A third way in, Archo Monitor's copy, needs no
-// download (knownbadmonitor.go).
+// downloadKnownBad downloads the list from GitHub (or a GitHub mirror) and returns it when its
+// signature checks. The other way in, Archo Monitor's copy, needs no download
+// (knownbadmonitor.go).
 func (a *App) downloadKnownBad(ctx context.Context, key []byte) (list, sig []byte, l *knownbad.List, source string, err error) {
-	list, sig, mirror, ghErr := a.knownBadGitHub(ctx)
-	if ghErr == nil {
-		if l, ghErr = knownbad.Verify(list, sig, key); ghErr == nil {
-			source = "GitHub"
-			if mirror != "" {
-				source = "a GitHub mirror (" + mirror + ")"
-			}
-			return list, sig, l, source, nil
+	list, sig, mirror, err := a.knownBadGitHub(ctx)
+	if err == nil {
+		l, err = knownbad.Verify(list, sig, key)
+	}
+	if err != nil {
+		if ctx.Err() != nil {
+			return nil, nil, nil, "", ctx.Err()
 		}
+		return nil, nil, nil, "", fmt.Errorf("GitHub: %w", err)
 	}
-	if ctx.Err() != nil {
-		return nil, nil, nil, "", ctx.Err()
+	source = "GitHub"
+	if mirror != "" {
+		source = "a GitHub mirror (" + mirror + ")"
 	}
-	if a.Store.Meta("cfg:updates.source") == "github" {
-		return nil, nil, nil, "", fmt.Errorf("GitHub: %w", ghErr)
-	}
-	list, sig, lzErr := a.knownBadLanzou(ctx)
-	if lzErr == nil {
-		if l, lzErr = knownbad.Verify(list, sig, key); lzErr == nil {
-			return list, sig, l, "Lanzou", nil
-		}
-	}
-	return nil, nil, nil, "", fmt.Errorf("GitHub: %w; Lanzou: %w", ghErr, lzErr)
+	return list, sig, l, source, nil
 }
 
 // knownBadGitHub downloads the list and its signature from GitHub; mirror is the host of the
@@ -173,26 +161,4 @@ func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, mirror stri
 	}
 	sig, err = get(knownbad.SigName, knownbad.MaxSig)
 	return list, sig, mirror, err
-}
-
-func (a *App) knownBadLanzou(ctx context.Context) (list, sig []byte, err error) {
-	var mirror KnownBadMirror = a.KnownBadLanzou
-	if mirror == nil {
-		mirror = lanzou.Client{ShareURL: lanzou.DefaultShareURL, Password: lanzou.DefaultPassword}
-	}
-	dir := a.cacheDir("known-bad")
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return nil, nil, err
-	}
-	defer os.RemoveAll(dir)
-	p, _, err := mirror.DownloadNewest(ctx, knownbad.IsBundleName, dir, knownbad.MaxBundle)
-	if err != nil {
-		return nil, nil, err
-	}
-	defer p.Close()
-	b, err := os.ReadFile(p.ZipPath)
-	if err != nil {
-		return nil, nil, err
-	}
-	return knownbad.ReadBundle(b)
 }

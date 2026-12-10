@@ -170,9 +170,10 @@ Specified in 05 §5.7 "Known-bad list" (format, merge with the player's `known-b
   half is embedded in RimArcho (`internal/knownbad`, `PublicKey`). A list without a valid
   signature is not used; a list older than the one in use is not used (rollback).
 - **Channel**: a GitHub release of its own, tag `known-bad` (prerelease, never latest, so the
-  self-update check never sees it), with the two files as assets; on Lanzou one ZIP
-  `known-bad-YYYYMMDD-HHMM.zip` holding both (Lanzou takes no `.json`). Fetched with the update
-  check, at most daily; a failed fetch keeps the list in use. The release scripts are unchanged.
+  self-update check never sees it), with the two files as assets, fetched with the update
+  check, at most daily; a failed fetch keeps the list in use. The second way in is the Archo
+  Monitor Workshop item, whose `Corpus/` folder carries the same two files (19 §6). Lanzou does
+  not carry the list (the maintainer, 2026-12-10). The release scripts are unchanged.
 - **Public** (the maintainer, 2026-12-06): the rules are open source, so a secret list would
   protect no one and would need players' Mod lists uploaded to match them. Reasons stay one short
   line, without analysis details.
@@ -202,11 +203,11 @@ Nothing here has been done; no key exists yet.
    the current time, rewrites the file, writes `known-bad.json.sig`; refuses a key that is not the
    embedded one) and `node scripts/knownbad.mjs verify known-bad.json`.
 4. **Release assets**: `node scripts/knownbad.mjs prepare --out dist/known-bad known-bad.json`
-   writes the two assets and the Lanzou ZIP and prints the commands. First time:
+   writes the two assets and prints the commands. First time:
    `gh release create known-bad <json> <sig> --prerelease --latest=false …`; later
    `gh release upload known-bad <json> <sig> --clobber`. Never mark it latest: a client's
-   `/releases/latest` would return it and find no RimArcho. Upload the ZIP to the RimArcho
-   Lanzou folder in the console and delete older `known-bad-*.zip` there.
+   `/releases/latest` would return it and find no RimArcho. Then build and publish Archo Monitor
+   with the two files (`monitor/build.ps1 -KnownBad <folder>`, `archo monitor publish`).
 5. **Every change**: edit, sign, verify, prepare, upload. Each signing must be later than the
    last (clients refuse an older `published`).
 

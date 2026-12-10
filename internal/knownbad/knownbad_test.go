@@ -1,7 +1,6 @@
 package knownbad
 
 import (
-	"archive/zip"
 	"bytes"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -80,36 +79,6 @@ func TestParseRefuses(t *testing.T) {
 	}
 	if l, err := Parse([]byte(`{"version":1,"published":"2026-12-06T10:00:00Z","entries":[],"later":"field"}`)); err != nil || len(l.Entries) != 0 {
 		t.Fatalf("an empty list with an unknown field = %v, %v", l, err)
-	}
-}
-
-func TestBundle(t *testing.T) {
-	if n := BundleName(time.Date(2026, 12, 6, 10, 5, 0, 0, time.FixedZone("x", 8*3600))); n != "known-bad-20261206-0205.zip" || !IsBundleName(n) {
-		t.Fatalf("BundleName = %s", n)
-	}
-	for _, n := range []string{"known-bad.zip", "archo-1.2.0-windows-amd64.zip", "known-bad-20261206-0205.zip.sha256"} {
-		if IsBundleName(n) {
-			t.Errorf("%s is taken for a bundle", n)
-		}
-	}
-	var buf bytes.Buffer
-	w := zip.NewWriter(&buf)
-	for name, body := range map[string]string{ListName: sample, SigName: "c2ln\n", "README.txt": "x"} {
-		f, _ := w.Create(name)
-		f.Write([]byte(body))
-	}
-	w.Close()
-	list, sig, err := ReadBundle(buf.Bytes())
-	if err != nil || string(list) != sample || string(sig) != "c2ln\n" {
-		t.Fatalf("ReadBundle = %q, %q, %v", list, sig, err)
-	}
-	buf.Reset()
-	w = zip.NewWriter(&buf)
-	f, _ := w.Create(ListName)
-	f.Write([]byte(sample))
-	w.Close()
-	if _, _, err := ReadBundle(buf.Bytes()); err == nil {
-		t.Fatal("a bundle without a signature was read")
 	}
 }
 

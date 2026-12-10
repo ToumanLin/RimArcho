@@ -154,7 +154,6 @@ func TestRule05KnownBadMonitorAndDownload(t *testing.T) {
 	e := knownBadEnv(t)
 	s := newSignedList(t)
 	s.use(e.App)
-	e.App.KnownBadLanzou = &fakeMirror{err: errors.New("unused")}
 
 	ws := e.AddWorkshop("9999", testkit.Mod{PackageID: app.MonitorPackage, Name: monName})
 	s.publish("2026-12-09T08:00:00Z", "3000000601")
