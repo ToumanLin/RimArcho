@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A pack's import result reads as sentences.** After adding a pack the status line ran its parts together with two spaces ("…play it from the home page  every mod's files match the pack  built for …"); they are now separated as the interface language separates clauses.
 - **Import no longer says "Not found?" while it is still looking.** The first-run guide's step 3 and the Import page showed "Not found? Choose its .exe" under "looking for RimSort, RimCrow, RimPy and RimStack…" until the search ended. It now shows only once nothing was found.
 - **A SteamCMD download without SteamCMD names each page once.** `archo subscribe workshop --steamcmd` with SteamCMD not installed repeated every item's Workshop page on each item's line. Each line now says "install SteamCMD in Settings" with its own page.
 - **Background tasks: reading new Mods goes to Can it run.** The task "read new Mods for what they can do" offered "go to updates"; what it finds is on Can it run, so it now offers "go to can it run".

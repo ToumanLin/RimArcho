@@ -958,7 +958,9 @@ func PackImportText(m *app.PackMatch) string {
 			}
 		}
 	}
-	return strings.Join(parts, "  ")
+	// one status line: the language's "; " between the parts, not two spaces (1.1.11 VM round
+	// V3, nit 14: three Chinese sentences ran together)
+	return joinSentences(parts)
 }
 
 // PackUpdateOffer is the confirmation before a pack update (10 §4): what the newer revision
