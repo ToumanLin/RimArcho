@@ -434,7 +434,7 @@
   "one per line: hom22 → the wording you suggest": "한 줄에 하나씩: hom22 → 제안하는 문구",
   "anything else": "그 밖에 하고 싶은 말",
   "Claude translated this language: fix wording that reads oddly": "한국어는 Claude가 번역했어요: 어색한 문구를 고쳐 주세요",
-  "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho의 한국어는 Claude가 번역했어요. 어색하게 읽히는 문구가 있으면 ctrl+\\를 눌러 그 요소의 코드를 확인한 뒤, 코드와 고친 문구를 여기에 적어 주세요.",
+  "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho의 한국어는 Claude가 번역했어요. 어색하게 읽히는 문구가 있으면 ctrl+\\를 눌러 그 요소의 코드를 확인한 뒤, 코드와 고친 문구를 여기에 적어 주세요.",
   "interface language: %s": "인터페이스 언어: %s",
   "reference numbers (%d)": "요소 코드 (%d)",
   "not numbered on this computer": "이 컴퓨터에서 표시된 적 없는 코드",

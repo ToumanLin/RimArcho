@@ -67,12 +67,12 @@ const L10nQuestion = "fixes"
 
 // Machine-translated interface languages: the translation-fix kind's lead and note say so
 // in them and ask for corrections (16 §2.14).
-var MachineLangs = []string{"ko", "ru"}
+var MachineLangs = []string{"ko", "ru", "zh-TW"}
 
 // The translation-fix kind's lead and note in a machine-translated language.
 const (
 	L10nLeadMT = "Claude translated this language: fix wording that reads oddly"
-	L10nNoteMT = "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here."
+	L10nNoteMT = "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here."
 )
 
 // Templates are the six kinds in the order the page lists them.

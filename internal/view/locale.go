@@ -1,6 +1,10 @@
 package view
 
-import "github.com/ToumanLin/RimArcho/internal/l10ndata"
+import (
+	"slices"
+
+	"github.com/ToumanLin/RimArcho/internal/l10ndata"
+)
 
 type localeTable = l10ndata.LocaleTable
 
@@ -18,10 +22,13 @@ func localeFormat(key string) (string, bool) {
 	return "", false
 }
 
+// languageChoices: follow system, the two Chinese scripts, English, then the other bundled
+// locales by code.
 func languageChoices() []string {
-	choices := []string{"auto", "zh", "en"}
+	lead := []string{"auto", "zh", l10ndata.TraditionalChinese, "en"}
+	choices := append([]string(nil), lead...)
 	for _, code := range l10ndata.LanguageCodes() {
-		if code != "auto" && code != "zh" && code != "en" {
+		if !slices.Contains(lead, code) {
 			choices = append(choices, code)
 		}
 	}
@@ -29,9 +36,13 @@ func languageChoices() []string {
 }
 
 func languageLabels() []string {
-	labels := []string{T("follow system"), l10ndata.LanguageName("zh"), "English"}
-	for _, code := range languageChoices()[3:] {
-		labels = append(labels, l10ndata.LanguageName(code))
+	labels := []string{T("follow system")}
+	for _, code := range languageChoices()[1:] {
+		if code == "en" {
+			labels = append(labels, "English")
+		} else {
+			labels = append(labels, l10ndata.LanguageName(code))
+		}
 	}
 	return labels
 }

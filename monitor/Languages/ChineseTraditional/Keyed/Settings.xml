@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <ArchoMonitor_RecordMessages>記錄資訊級訊息</ArchoMonitor_RecordMessages>
+  <ArchoMonitor_RecordMessagesTip>只決定是否額外記錄資訊級訊息（Log.Message），不是日誌開關：關閉後仍會寫 ArchoMonitor.log，照常記錄錯誤和警告。下次啟動生效。預設關閉：資訊級訊息最多，記錄它們最費時。</ArchoMonitor_RecordMessagesTip>
+  <ArchoMonitor_Log>日誌</ArchoMonitor_Log>
+  <ArchoMonitor_Entries>條目</ArchoMonitor_Entries>
+  <ArchoMonitor_HooksNotInstalled>未掛上的鉤子</ArchoMonitor_HooksNotInstalled>
+</LanguageData>

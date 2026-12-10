@@ -179,7 +179,7 @@ func (a *App) usagePing(surface, id string) feedback.Ping {
 	return feedback.Ping{
 		Kind: "ping", Format: feedback.PingFormat, ID: id, App: strings.TrimPrefix(version, "v"), Build: build,
 		Surface: surface, OS: feedback.PingOS(runtime.GOOS, windowsBuild()),
-		Lang: l10ndata.ResolveLang(uiLang), LangAuto: uiLang == "" || uiLang == "auto",
+		Lang: feedback.PingLang(l10ndata.ResolveLang(uiLang)), LangAuto: uiLang == "" || uiLang == "auto",
 		SysLang: feedback.PingSysLang(l10ndata.SystemLanguage()), Games: feedback.PingGames(games),
 	}
 }
