@@ -418,7 +418,7 @@ const SEC_STATUS = [4, 2, 2, -1];
 // result: what that action said and whether u undoes it; ask: the item asking for a
 // confirmation in place.
 const N = { data: null, cols: [[], []], cur: [0, 0], at: ["", ""], col: 0, open: new Set(), els: [[], []],
-  more: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "" };
+  more: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "", plan: 0 };
 
 
 // archo is the hook for the Archo panel (16 §2.13, 1.1): when set, an item can be handed
@@ -475,10 +475,13 @@ export async function needs(keepCursor, shellRead = false) {
     if (S.screen === "needs") return needs(keepCursor, true);
     return;
   }
-  // done lines belong to this visit and this game (16 §5)
-  const env = (S.board && S.board.env) || "";
-  if (!keepCursor || env !== N.env) { N.done = []; N.ask = null; N.before = null; N.ready = false; N.result = null; N.others = false; }
+  // done lines belong to this visit, this game and this list (16 §5): another list opened
+  // from a terminal (archo plan use) keeps the page, not the lines of the list it left
+  // (1.1.11 VM round V1, Bug 5: r46's "ignored" line stayed on r41's page)
+  const env = (S.board && S.board.env) || "", plan = data.plan || 0;
+  if (!keepCursor || env !== N.env || plan !== N.plan) { N.done = []; N.ask = null; N.before = null; N.ready = false; N.result = null; N.others = false; }
   N.env = env;
+  N.plan = plan;
   N.data = data;
   // the page's own counts (Mod updates, the security scan's coverage): read beside the page,
   // drawn when they arrive; the blocks are there before them
