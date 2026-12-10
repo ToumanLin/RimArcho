@@ -146,7 +146,9 @@ export function pageEntering(name) {
   closeChoiceMenu();
   closeColorPicker();
   if (arguments.length && name === S.screen) return;
-  api.HideTooltip(); // the Linux window's GTK tooltip stays drawn under a still pointer (tooltip.go)
+  // another screen: the native window takes away a tooltip left under a still pointer
+  // (window-theme.js; history itself calls no service)
+  globalThis.dispatchEvent?.(new Event("archo-screen"));
   if (!opening) { revision++; replay = null; pendingVisit = true; }
 }
 

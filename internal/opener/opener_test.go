@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // The test binary stands in for the opener: OPENER_TEST_EXIT says how it ends.
@@ -25,7 +27,7 @@ func TestMain(m *testing.M) {
 }
 
 func opener(t *testing.T, how string) *exec.Cmd {
-	cmd := exec.Command(os.Args[0])
+	cmd := hide.Cmd(exec.Command(os.Args[0]))
 	cmd.Env = append(os.Environ(), "OPENER_TEST_EXIT="+how)
 	return cmd
 }
@@ -49,7 +51,7 @@ func TestOpenerFailureIsReported(t *testing.T) {
 	if err != nil || time.Since(start) > 5*time.Second {
 		t.Fatalf("opener still running: %v after %v", err, time.Since(start))
 	}
-	if err := run(exec.Command("rimarcho-no-such-opener"), time.Second); err == nil {
+	if err := run(hide.Cmd(exec.Command("rimarcho-no-such-opener")), time.Second); err == nil {
 		t.Fatal("missing opener: no error")
 	}
 }

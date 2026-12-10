@@ -572,7 +572,7 @@ export function noteEl(i, o = {}) {
     // super+space (GNOME takes the keyboard for a moment), alt+tab. The note stays open and
     // gets the focus back with the window (linux-vm-d, 2026-12-10).
     ta.onblur = (e) => {
-      if (!document.hasFocus()) return;
+      if (document.hasFocus?.() === false) return;
       if (!e?.relatedTarget?.closest?.("#popup")) return save();
       const back = (ev) => {
         if (ev.target?.closest?.("#popup")) return;
