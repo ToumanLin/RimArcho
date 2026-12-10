@@ -15,6 +15,7 @@ import { cpSync, existsSync, mkdirSync, rmSync, copyFileSync, openSync } from "n
 import path from "node:path";
 import { pruneStale, tempWorktree } from "./checks-new.mjs";
 import { connect, sleep } from "./vm/cdp.mjs";
+import { MAX_WINDOWS, takeSlot } from "./shotslots.mjs";
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, v, i, all) => (v.startsWith("--") ? [...a, [v.slice(2), all[i + 1]]] : a), []));
 const need = (k) => { if (!args[k]) { console.error(`--${k} is required (see the top of scripts/shots.mjs)`); process.exit(2); } return args[k]; };
@@ -35,7 +36,9 @@ const exe = path.join(out, `host-${label}.exe`);
 
 const hosts = () => (spawnSync("tasklist", ["/FI", `IMAGENAME eq host-${label}.exe`, "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"/gm) || []).length;
 const kill = (pid) => spawnSync("taskkill", ["/PID", String(pid), "/T", "/F"], { stdio: "ignore" });
-if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window at a time).`); process.exit(2); }
+// every screenshot host on this machine, whatever its label: a hard ceiling above the slots
+const allHosts = () => (spawnSync("tasklist", ["/FI", "IMAGENAME eq host-*", "/FO", "CSV", "/NH"], { encoding: "utf8" }).stdout.match(/^"host-/gm) || []).length;
+if (hosts() > 0) { console.error(`host-${label}.exe is already running: close it first (one window per label).`); process.exit(2); }
 
 // build the host at rev, in a folder `go list ./...` skips (a name starting with _), never
 // left behind: the worktree goes on Ctrl+C too, and a killed run's on the next one
@@ -62,6 +65,17 @@ if (!built) {
 }
 
 async function shoot() {
+  // at most MAX_WINDOWS windows at once across labels (scripts/shotslots.mjs)
+  const release = await takeSlot(path.join("D:\\RimArcho-test\\shots", ".slots"));
+  if (!release) { console.error(`no screenshot slot came free in 15 minutes (${MAX_WINDOWS} at most)`); process.exitCode = 2; return; }
+  try {
+    await shootIn();
+  } finally {
+    release();
+  }
+}
+
+async function shootIn() {
   // a fresh copy of the synthetic home, sandboxed
   const run = path.join(out, `run-${label}`);
   rmSync(run, { recursive: true, force: true });
@@ -76,7 +90,7 @@ async function shoot() {
 
   const log = openSync(path.join(out, `host-${label}.log`), "w");
   const host = spawn(exe, [], { env, stdio: ["ignore", log, log] });
-  const stop = (sig) => { kill(host.pid); rmSync(run, { recursive: true, force: true }); process.exit(sig === "SIGINT" ? 130 : 143); };
+  const stop = (sig) => { kill(host.pid); rmSync(run, { recursive: true, force: true }); process.exit(sig === "SIGINT" ? 130 : 143); }; // its slot's process is gone: the next run takes it over
   process.once("SIGINT", stop);
   process.once("SIGTERM", stop);
   let code = 0, c;
@@ -84,6 +98,7 @@ async function shoot() {
     for (let i = 0; i < 40 && !c; i++) {
       await sleep(1000);
       if (hosts() > 3) throw new Error(`STOP: ${hosts()} host processes; the host is starting windows`);
+      if (allHosts() > 3 * MAX_WINDOWS) throw new Error(`STOP: ${allHosts()} screenshot host processes on this machine`);
       c = await connect("127.0.0.1:" + port, { timeoutMs: 20000 }).catch(() => null);
     }
     if (!c) throw new Error("the window's DevTools never answered");
