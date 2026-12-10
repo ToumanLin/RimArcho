@@ -123,6 +123,8 @@
   "list %s (last saved)": "列表 %s（上次保存的）",
   "pack %s (from the launch records)": "整合包 %s（据启动记录）",
   "data folder \"%s\"": "数据文件夹 \"%s\"",
+  "another copy with packageId %s in the same place wins (the game ignores this one); it loads %s": "同一位置有另一份 packageId 为 %s 的副本优先（游戏忽略这一份）；游戏加载 %s",
+  "another copy with packageId %s in the same place wins (the game ignores this one)": "同一位置有另一份 packageId 为 %s 的副本优先（游戏忽略这一份）",
   "would copy %s to %s": "将把 %s 复制到 %s",
   "files: %s (%s)": "文件：%s 个（%s）",
   "directory located: %s": "已找到文件夹：%s"
