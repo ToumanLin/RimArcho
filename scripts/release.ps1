@@ -11,7 +11,8 @@
 #
 # Outputs go to -OutputDir (default dist/); the script never pushes or publishes.
 # -GOOS linux builds only the Linux tarball. The default builds both platforms.
-# -LinuxGUI puts rimarcho, the Linux GUI, in the tarball (17 §5): it needs cgo and GTK, so CI's
+# -LinuxGUI puts rimarcho, the Linux GUI, in the tarball (17 §5); without it the Linux build is
+# refused (-NoLinuxGUI allows one for a test build). It needs cgo and GTK, so CI's
 # linux-gui job builds it. Pass the downloaded artifact's path, or "ci" to download it with gh
 # from the workflow_dispatch run of this commit (gh workflow run ci.yml -f version=<version>).
 #
@@ -33,6 +34,7 @@ param(
     [ValidateSet("amd64")][string]$GOARCH = "amd64",
     [string]$OutputDir = "dist",
     [string]$LinuxGUI = "",
+    [switch]$NoLinuxGUI,
     [string]$MacApp = "",
     [switch]$SkipTests,
     [switch]$StageOnly,
@@ -181,8 +183,12 @@ if ($GOOS -eq "linux" -and $LinuxGUI) {
     $gui = Get-LinuxGUI $LinuxGUI
     Write-Host "rimarcho (Linux GUI, from CI): $gui"
     Copy-Item -LiteralPath $gui (Join-Path $out "rimarcho")
+} elseif ($GOOS -eq "linux" -and $NoLinuxGUI) {
+    Write-Host "-NoLinuxGUI: the Linux tarball has archo only, without the window (rimarcho); not for a release"
 } elseif ($GOOS -eq "linux") {
-    Write-Host "no -LinuxGUI: the Linux tarball has archo only, without the window (rimarcho)"
+    # 1.1.10 went out without rimarcho after a printed note: the Linux window is part of every
+    # release (17 §5), so a tarball without it is refused, not noted.
+    throw "the Linux tarball needs rimarcho, the window: pass -LinuxGUI ci (after gh workflow run ci.yml -f version=$Version) or -LinuxGUI <path>; -NoLinuxGUI only for a test build"
 }
 
 Copy-Item README.md, CHANGELOG.md, LICENSE $out
@@ -299,7 +305,7 @@ function Add-MacApp([string]$from) {
 
 if ($GOOS -eq "windows" -and -not $PackageOnly) {
     if ($MacApp) { Add-MacApp $MacApp } else { Write-Host "no -MacApp: no macOS zip (scripts/release-mac.sh on a Mac, or CI's macos job)" }
-    & $PSCommandPath -Version $Version -GOOS linux -GOARCH $GOARCH -OutputDir $OutputDir -LinuxGUI $LinuxGUI -SkipTests
+    & $PSCommandPath -Version $Version -GOOS linux -GOARCH $GOARCH -OutputDir $OutputDir -LinuxGUI $LinuxGUI -NoLinuxGUI:$NoLinuxGUI -SkipTests
     # The publishing steps (17 §5 steps 7-10), in order; this script runs none of them.
     $root = (Get-Location).Path
     $zip = Join-Path $OutputDir "archo-$Version-windows-amd64.zip"

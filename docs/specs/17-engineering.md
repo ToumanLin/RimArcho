@@ -125,7 +125,7 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5: Every surface's install path has a self-update test installing the way it does (CLI App, window/TUI snapshot App); a new way adds its own
 - §5: Relay /health has no IP; /ech-config only at ECH_BOOTSTRAP_HOST via DoH, expiry <= TTL or 60 s, fails closed
 - §5: POST /diagnostics/post disabled without CIR_POST_PROBE_TOKEN; fixed synthetic envelope; one receipt per key in 10 min, 409 for different bytes
-- §5: Linux tarball via scripts/releasetar: archo 0755, dirs 0755, other files 0644; same docs/skills/Monitor; rimarcho only via -LinuxGUI (ELF, version and 12-char hash checked); no package marker
+- §5: Linux tarball via scripts/releasetar: archo 0755, dirs 0755, other files 0644; same docs/skills/Monitor; rimarcho via -LinuxGUI (ELF, version and 12-char hash checked), required: a Linux build without it is refused unless -NoLinuxGUI (a test build), and publish-github.ps1 refuses a tarball without archo and rimarcho; no package marker
 - §5.1: RelocateWorkshop copies Files and starts the installed GUI; cleanup keeps ItemFiles at the item root and removes release entries; failure deletes no item content
 - §5.1: InstallSelfUpdate refuses installation from a Workshop folder
 - §5.1: Check paths (automatic self A15, Settings, TUI, archo update [--check]) never download a release

@@ -49,6 +49,11 @@ foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-a
     if ($got -ne $want) { throw "$sum does not match $archive" }
     $assets += $path, $sum
 }
+# Both programs in the Linux tarball: 1.1.10 went out without the window, rimarcho (17 §5).
+$tarball = Join-Path $OutputDir "archo-$Version-linux-amd64.tar.gz"
+$names = @(tar -tzf $tarball)
+if ($LASTEXITCODE -ne 0) { throw "cannot list $tarball" }
+foreach ($prog in "archo", "rimarcho") { if ($names -notcontains $prog) { throw "$tarball has no $prog; rebuild with scripts/release.ps1 -LinuxGUI ci" } }
 
 # The macOS zip is optional while macOS is experimental; release.ps1 -MacApp checked its
 # programs' version and commit when it copied it here.
