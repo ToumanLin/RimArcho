@@ -3,7 +3,7 @@ import { test } from "node:test";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { dailyChart, diff, main, networkQueries, parseArgs, readSets, renderHTML, summarize, textSummary, Usage, usageQueries } from "./relay-status.mjs";
+import { contactsSection, dailyChart, diff, main, networkQueries, parseArgs, readContacts, readSets, renderHTML, summarize, textSummary, Usage, usageQueries } from "./relay-status.mjs";
 
 // Made-up result sets shaped as wrangler prints them, one per query in usageQueries/networkQueries order.
 const set = (rows) => ({ results: rows, success: true, meta: {} });
@@ -118,8 +118,47 @@ test("main: reads a saved copy, keeps state beside the page, never writes inside
     assert.match(fs.readFileSync(out, "utf8"), /\+1 since last run/);
     // a live run goes through run(), once per database
     const calls = [];
-    await main(["--out", out, "--no-state"], { log: () => {}, now, run: (db, q) => (calls.push(db), db === "rimarcho-usage" ? usage : network) });
+    await main(["--out", out, "--no-state"], { log: () => {}, now, run: (db, q) => (calls.push(db), db === "rimarcho-usage" ? usage : network), contactsOf: () => [] });
     assert.deepEqual(calls, ["rimarcho-usage", "rimarcho-network-fallback"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("contact details: read from KV with the issue's title, escaped, linked, new ones marked", () => {
+  const kv = (args) => {
+    if (args.startsWith("list")) return 'noise\n[{"name":"contact:7","expiration":1800000000},{"name":"contact:x"},{"name":"contact:12"}]';
+    if (args.includes("contact:7")) return "discord: <b>synthetic</b>\n";
+    if (args.includes("contact:12")) return "synthetic@example.invalid";
+    throw new Error("unexpected " + args);
+  };
+  const got = readContacts({ kv, gh: () => ({ 7: { title: "Synthetic issue", state: "OPEN" } }) });
+  assert.deepEqual(got.map((c) => [c.number, c.contact, c.title]), [[7, "discord: <b>synthetic</b>", "Synthetic issue"], [12, "synthetic@example.invalid", ""]]);
+  // gh missing: titles stay empty, contacts still read
+  assert.equal(readContacts({ kv, gh: () => { throw new Error("no gh"); } }).length, 2);
+  const html = contactsSection(got, [12]);
+  assert.match(html, /<a href="https:\/\/github.com\/ToumanLin\/RimArcho\/issues\/7">#7<\/a> <b>new<\/b>/);
+  assert.match(html, /&lt;b&gt;synthetic&lt;\/b&gt;/);
+  assert.doesNotMatch(html, /#12<\/a> <b>new/);
+  assert.ok(html.indexOf("#12") < html.indexOf("#7"), "newest issue first");
+  assert.match(contactsSection(null), /Not read/);
+});
+
+test("main: contacts from a live run go on the page and their numbers into state; --no-contacts skips them", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relay-status-"));
+  try {
+    const out = path.join(dir, "index.html");
+    const now = new Date("2026-12-08T12:00:00Z");
+    const run = (db) => (db === "rimarcho-usage" ? usage : network);
+    const contactsOf = () => [{ number: 5, contact: "synthetic contact", expiration: 0, title: "t", state: "OPEN" }];
+    await main(["--out", out], { log: () => {}, now, run, contactsOf });
+    assert.match(fs.readFileSync(out, "utf8"), /synthetic contact/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf8")).contacts, [5]);
+    let called = false;
+    await main(["--out", out, "--no-contacts"], { log: () => {}, now, run, contactsOf: () => ((called = true), []) });
+    assert.equal(called, false);
+    assert.doesNotMatch(fs.readFileSync(out, "utf8"), /synthetic contact/);
+    assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, "state.json"), "utf8")).contacts, [5]);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

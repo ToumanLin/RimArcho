@@ -7,14 +7,19 @@
 //   - suspicious Mod reports (rimarcho-usage: suspect_report; details: scripts/suspects.mjs)
 //   - network fallback reports (rimarcho-network-fallback: network_fallback_day)
 //   - transport research reports (rimarcho-network-fallback: transport_research_day)
+// and, from the relay's KV, the contact details players left with feedback (contact:<issue
+// number>, kept 180 days; never in the issue), each beside a link to its issue and the issue's
+// title (gh issue list, when gh is signed in). Contact details are personal: the page is for the
+// maintainer only, written outside the repository, never shared. --no-contacts skips them.
 //
 //   node scripts/relay-status.mjs [--days <n>] [--file <saved.json>] [--save <saved.json>]
-//                                 [--out <file>] [--no-state]
+//                                 [--out <file>] [--no-state] [--no-contacts]
 //
 // It runs `npx wrangler d1 execute <db> --remote --json --command "<queries>"` in
 // feedback-relay/ once per database (wrangler signed in to the relay's Cloudflare account;
 // WRANGLER picks a version, e.g. WRANGLER=wrangler@4.172.0 when npm's newest fails to install).
-// --file reads a copy saved with --save instead ({usage: <wrangler JSON>, network: <...>}).
+// --file reads a copy saved with --save instead ({usage: <wrangler JSON>, network: <...>,
+// contacts: [{number, contact, expiration, title, state}]}).
 // --days is the window of the breakdown tables (default 7). It prints each source's total
 // and what is new since the last run (state.json next to the page; --no-state neither reads
 // nor writes it) and writes one self-contained HTML page (default
@@ -182,7 +187,25 @@ function dayTable(daily, cols) {
   return `<details><summary>By day</summary>${table(["day", ...cols.map((c) => c[1])], [...daily].reverse().map((d) => [d.day, ...cols.map((c) => num(d[c[0]]))]))}</details>`;
 }
 
-export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt } = {}) {
+export const ISSUES = "https://github.com/ToumanLin/RimArcho/issues/";
+
+// contactsSection lists the contact details players left, newest issue first; seen holds the
+// issue numbers of the last run, so new ones are marked. null: not read this run.
+export function contactsSection(contacts, seen) {
+  if (!contacts) return `<p class="muted">Not read this run (--no-contacts, or a saved copy without them).</p>`;
+  if (!contacts.length) return `<p class="muted">No player left contact details (or they are past 180 days).</p>`;
+  const was = new Set(seen || []);
+  const rows = [...contacts].sort((a, b) => b.number - a.number).map((c) => {
+    const n = Number(c.number);
+    const link = Number.isInteger(n) && n > 0 ? `<a href="${ISSUES}${n}">#${n}</a>` : esc(c.number);
+    const exp = c.expiration ? new Date(c.expiration * 1000).toISOString().slice(0, 10) : "";
+    const isNew = seen && !was.has(n) ? ` <b>new</b>` : "";
+    return `<tr><td>${link}${isNew}</td><td>${esc(c.title || "")}</td><td>${esc(c.state || "")}</td><td>${esc(c.contact)}</td><td class="muted">${esc(exp)}</td></tr>`;
+  });
+  return `<table><tr><th>issue</th><th>title</th><th>state</th><th>contact</th><th>kept until</th></tr>${rows.join("")}</table>`;
+}
+
+export function renderHTML(s, changes, { generated = new Date().toISOString(), stateAt, contacts = null, seenContacts } = {}) {
   const by = Object.fromEntries(s.sources.map((x) => [x.key, x]));
   const tile = (c) => `<div class="tile"><div class="t">${esc(c.title)}</div><div class="v">${c.total}</div><div class="d">${c.added === null ? "" : c.added > 0 ? `+${c.added} since last run` : "no change since last run"}${c.last ? `<br><span class="muted">last ${esc(c.last)}${c.active !== undefined ? `: ${c.active} active` : ""}</span>` : `<br><span class="muted">none yet</span>`}</div></div>`;
   const u = by.usage, f = by.facts, sp = by.suspects, fb = by.fallback, tr = by.research;
@@ -216,6 +239,10 @@ ${dailyChart(fb.daily, { unit: fb.unit })}${dayTable(fb.daily, [["n", "reports"]
 ${dailyChart(tr.daily, { unit: tr.unit })}${tr.daily.length ? dayTable(tr.daily, [["n", "reports"]]) : ""}
 ${table(["kind", "bucket (TCP, QUIC, TCP+ECH, QUIC+ECH)", "reports"], tr.buckets.map((r) => [r.kind, r.bucket, num(r.n)]))}
 <p class="muted">Volunteer reports, not a population failure rate.</p>
+
+<h2>Feedback contact details${contacts ? ` (${contacts.length})` : ""}</h2>
+<p class="muted">Private: what players typed in Feedback's optional contact field, kept in the relay's KV and never in the issue. This page only; do not share it.</p>
+${contactsSection(contacts, seenContacts)}
 </body></html>`;
 }
 
@@ -234,6 +261,7 @@ export function parseArgs(argv) {
     else if (a === "--save") o.save = take();
     else if (a === "--out") o.out = take();
     else if (a === "--no-state") o.noState = true;
+    else if (a === "--no-contacts") o.noContacts = true;
     else throw new Usage(`unknown argument ${a}`);
   }
   if (!Number.isInteger(o.days) || o.days < 1 || o.days > 180) throw new Usage("--days takes 1 to 180");
@@ -267,14 +295,50 @@ function wrangler(db, queries) {
   return JSON.parse(r.stdout.slice(start));
 }
 
-export async function main(argv, { log = console.log, now = new Date(), run = wrangler } = {}) {
+function wranglerKV(args) {
+  const w = process.env.WRANGLER || "wrangler";
+  if (!/^wrangler(@[\w.-]+)?$/.test(w)) throw new Usage(`WRANGLER=${w} is not wrangler or wrangler@<version>`);
+  const r = spawnSync(`npx ${w} kv key ${args} --binding COUNTS --remote`, { cwd: path.join(repoRoot, "feedback-relay"), encoding: "utf8", maxBuffer: 1 << 26, shell: true });
+  if (r.error) throw r.error;
+  if (r.status !== 0) throw new Error(`wrangler kv failed: ${(r.stderr || r.stdout).trim().split("\n").slice(-3).join("\n")}`);
+  return r.stdout;
+}
+
+// readContacts lists contact:<n> in the relay's KV, reads each value, and adds the issue's
+// title and state from gh (left empty when gh is missing or signed out).
+export function readContacts({ kv = wranglerKV, gh = ghIssues } = {}) {
+  const out = kv(`list --prefix contact:`);
+  const start = out.indexOf("[");
+  if (start < 0) throw new Error(`wrangler kv list printed no JSON: ${out.trim().slice(0, 200)}`);
+  const keys = JSON.parse(out.slice(start)).filter((k) => /^contact:\d+$/.test(k.name));
+  let issues = {};
+  try {
+    issues = gh();
+  } catch {
+    issues = {};
+  }
+  return keys.map((k) => {
+    const number = Number(k.name.slice("contact:".length));
+    const value = kv(`get "${k.name}" --text`).replace(/\s*$/, "");
+    return { number, contact: value, expiration: k.expiration || 0, title: issues[number]?.title || "", state: issues[number]?.state || "" };
+  });
+}
+
+function ghIssues() {
+  const r = spawnSync("gh issue list --repo ToumanLin/RimArcho --state all --limit 1000 --json number,title,state", { encoding: "utf8", maxBuffer: 1 << 26, shell: true });
+  if (r.status !== 0) return {};
+  return Object.fromEntries(JSON.parse(r.stdout).map((i) => [i.number, i]));
+}
+
+export async function main(argv, { log = console.log, now = new Date(), run = wrangler, contactsOf = readContacts } = {}) {
   const o = parseArgs(argv);
   const out = path.resolve(o.out || defaultOut());
   const rel = path.relative(repoRoot, out);
   if (!rel.startsWith("..") && !path.isAbsolute(rel)) throw new Usage(`${out} is inside the repository`);
   const since = sinceDay(o.days, now);
   const uq = usageQueries(since), nq = networkQueries(since);
-  const raw = o.file ? JSON.parse(fs.readFileSync(o.file, "utf8")) : { usage: run(USAGE_DB, uq), network: run(NETWORK_DB, nq) };
+  const raw = o.file ? JSON.parse(fs.readFileSync(o.file, "utf8")) : { usage: run(USAGE_DB, uq), network: run(NETWORK_DB, nq), contacts: o.noContacts ? undefined : contactsOf() };
+  const contacts = o.noContacts || !Array.isArray(raw.contacts) ? null : raw.contacts;
   if (o.save) fs.writeFileSync(o.save, JSON.stringify(raw));
   const s = summarize(readSets(raw.usage, uq.length), readSets(raw.network, nq.length), { since, days: o.days });
   const statePath = path.join(path.dirname(out), "state.json");
@@ -288,8 +352,13 @@ export async function main(argv, { log = console.log, now = new Date(), run = wr
   }
   const changes = diff(s, state);
   fs.mkdirSync(path.dirname(out), { recursive: true });
-  fs.writeFileSync(out, renderHTML(s, changes, { generated: now.toISOString(), stateAt: state?.at }));
-  if (!o.noState) fs.writeFileSync(statePath, JSON.stringify(stateOf(s, now.toISOString()), null, 1));
+  fs.writeFileSync(out, renderHTML(s, changes, { generated: now.toISOString(), stateAt: state?.at, contacts, seenContacts: state?.contacts }));
+  if (!o.noState) fs.writeFileSync(statePath, JSON.stringify({ ...stateOf(s, now.toISOString()), contacts: contacts ? contacts.map((c) => Number(c.number)) : state?.contacts }, null, 1));
+  if (contacts) {
+    const was = new Set(state?.contacts || []);
+    const added = state?.contacts ? contacts.filter((c) => !was.has(Number(c.number))).length : 0;
+    log(`Feedback contact details  ${contacts.length}${added ? `  +${added} new` : ""}`);
+  }
   log(textSummary(changes, state?.at));
   log(`wrote ${out}`);
   return { summary: s, changes };
