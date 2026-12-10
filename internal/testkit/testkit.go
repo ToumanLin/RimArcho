@@ -79,6 +79,11 @@ func New(t testing.TB) *Env {
 	t.Helper()
 	root := TempDir(t)
 	e := &Env{T: t, Root: root, now: Start, subscribed: map[string]bool{}, manifests: map[string]int{}, updated: map[string]int64{}}
+	// A page read the surface started on a session of its own (App.ReadSession) can still be
+	// running when the test ends: a TUI command goes on after the program quits. Wait for
+	// every connection to the fixture's database to close, after every later cleanup and
+	// before the temp dir is removed (Windows cannot delete an open archo.db).
+	t.Cleanup(func() { waitClosed(t, filepath.Join(root, "ArchoHome", "archo.db")) })
 	// A background analysis (EnsureAnalysis with AnalyzeWait) outlives the call that started
 	// it, as the `archo analyze` child does; nothing the surface closes waits for it. Wait
 	// here, after every later cleanup and before the temp dir is removed: on a slow runner
@@ -619,5 +624,17 @@ func (r *running) wait() {
 	defer r.mu.Unlock()
 	for r.n > 0 {
 		r.idle.Wait()
+	}
+}
+
+// waitClosed waits until no Store is open on the database at path; one still open after
+// 30 s is a leak, not a slow read, and fails the test.
+func waitClosed(t testing.TB, path string) {
+	t.Helper()
+	for end := time.Now().Add(30 * time.Second); store.OpenCount(path) > 0; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(end) {
+			t.Errorf("%d connections to %s still open when the test ended", store.OpenCount(path), path)
+			return
+		}
 	}
 }

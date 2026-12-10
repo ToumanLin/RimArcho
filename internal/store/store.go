@@ -11,6 +11,8 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
+	"sync/atomic"
 
 	_ "modernc.org/sqlite"
 )
@@ -81,6 +83,34 @@ type Store struct {
 	MM string
 
 	setFiles *setFileCache // fact sets' file lists (setfiles.go); nil: read every time
+	open     atomic.Bool   // opened by open and not yet closed: counted in openStores
+}
+
+// openStores counts the Stores open on each database file (Open, OpenSession), so a test
+// can wait for the ones a background goroutine still holds before its folder is removed:
+// Windows cannot delete a file a connection has open.
+var openStores struct {
+	sync.Mutex
+	n map[string]int
+}
+
+func countOpen(path string, d int) {
+	openStores.Lock()
+	defer openStores.Unlock()
+	if openStores.n == nil {
+		openStores.n = map[string]int{}
+	}
+	path = filepath.Clean(path)
+	if openStores.n[path] += d; openStores.n[path] <= 0 {
+		delete(openStores.n, path)
+	}
+}
+
+// OpenCount is how many Stores are open on the database file at path.
+func OpenCount(path string) int {
+	openStores.Lock()
+	defer openStores.Unlock()
+	return openStores.n[filepath.Clean(path)]
 }
 
 // Open opens (creating if needed) the database at path and applies migrations.
@@ -167,6 +197,8 @@ func open(path string, initialise bool, progress func(UpgradeProgress)) (*Store,
 			return nil, fmt.Errorf("store: index generation: %w", err)
 		}
 	}
+	s.open.Store(true)
+	countOpen(path, 1)
 	return s, nil
 }
 
@@ -174,7 +206,11 @@ func (s *Store) Close() error {
 	if s.setFiles != nil {
 		s.setFiles.close()
 	}
-	return s.DB.Close()
+	err := s.DB.Close()
+	if s.open.CompareAndSwap(true, false) {
+		countOpen(s.Path, -1)
+	}
+	return err
 }
 
 func (s *Store) migrate(progress func(UpgradeProgress)) error {
