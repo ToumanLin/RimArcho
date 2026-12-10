@@ -542,5 +542,12 @@
   "improve network stability": "ネットワークの安定性を改善",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "RimArcho サーバーへの接続を時々テストし、結果を送信します。中国本土ではオンを推奨します。",
   "moved to %s": "%s に移動しました",
-  "located at %s": "%s を指定しました"
+  "located at %s": "%s を指定しました",
+  "received": "受付済み",
+  "checked: not malicious": "確認済み：悪意なし",
+  "malicious: on the known-bad list": "悪意あり：既知の危険リストに追加",
+  "could not be checked": "確認できませんでした",
+  "your report on %s: %s": "%s の報告：%s",
+  "new verdict": "新しい結論",
+  "no longer kept by the relay": "中継サーバーにもう残っていません"
 }
