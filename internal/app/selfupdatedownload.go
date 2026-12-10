@@ -27,6 +27,24 @@ func mirrorSelfRelease(version string) *selfupdate.Release {
 		Zip:  selfupdate.Asset{Name: selfupdate.ZipName(version, "windows", "amd64")}}
 }
 
+// selfMirrorLatest asks again with GitHub's mirrors allowed, after GitHub itself could not
+// be reached (17 §2.2). Only the version number of a mirror's answer is kept: its page, notes
+// and asset addresses are not trusted, and the install reads the release and its checksum
+// again without a mirror, so a mirror can announce a version but never supply what is
+// installed.
+func (a *App) selfMirrorLatest(ctx context.Context, prerelease bool) (*selfupdate.Release, error) {
+	r, err := a.selfClient().Latest(ctx, prerelease)
+	if err != nil || r.Via == "" {
+		return r, err
+	}
+	if _, ok := selfupdate.Compare(r.Version, r.Version); !ok {
+		return nil, fmt.Errorf("a GitHub mirror (%s) answered with no release version", r.Via)
+	}
+	return &selfupdate.Release{Version: r.Version, Tag: "v" + r.Version, Mirror: true, Via: r.Via, Prerelease: r.Prerelease,
+		Page: "https://github.com/ToumanLin/RimArcho/releases/tag/v" + r.Version,
+		Zip:  selfupdate.Asset{Name: selfupdate.ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH)}}, nil
+}
+
 func (a *App) selfLanzou() updatechannel.LanzouClient {
 	if a.SelfLanzou != nil {
 		return a.SelfLanzou

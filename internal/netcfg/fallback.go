@@ -262,7 +262,7 @@ func (t *transport) RoundTrip(r *http.Request) (*http.Response, error) {
 	if r.Context().Err() != nil {
 		return nil, last
 	}
-	be := &blockedError{err: last, github: GitHubHost(host), steam: SteamHost(host)}
+	be := &blockedError{err: last, github: GitHubHost(host), steam: SteamHost(host), fallbackOff: settings.Fallback == "off"}
 	if len(tried) > 1 {
 		be.tried = tried
 	} else if len(tried) == 1 && strings.HasPrefix(tried[0], "proxy ") {
@@ -554,6 +554,8 @@ type blockedError struct {
 	steam  bool
 	proxy  string   // the one proxy the request went through, if any
 	tried  []string // the routes tried, when more than one
+	// fallbackOff: network.fallback is off, so GitHub was tried without its mirrors.
+	fallbackOff bool
 }
 
 func (e *blockedError) Error() string {
@@ -566,6 +568,9 @@ func (e *blockedError) Error() string {
 	}
 	if e.github {
 		hint += " or a GitHub mirror (network.github_mirror https://gh-proxy.org/)"
+		if e.fallbackOff {
+			hint = "fallback network is off: turn it on to try GitHub mirrors (archo config set network.fallback on); or " + hint
+		}
 	}
 	if len(e.tried) > 0 {
 		hint = "tried " + strings.Join(e.tried, ", ") + "; " + hint
@@ -585,6 +590,14 @@ func (e *blockedError) Timeout() bool {
 func SteamBlocked(err error) bool {
 	var be *blockedError
 	return errors.As(err, &be) && be.steam
+}
+
+// AutoMirrorsOn reports whether the settings let a GitHub request fall back to the built-in
+// mirrors: network.github_mirror auto and network.fallback not off.
+func AutoMirrorsOn() bool {
+	s := current()
+	m, explicit := s.mirrors()
+	return len(m) > 0 && !explicit && s.Fallback != "off"
 }
 
 // AutoMirrorAllowed reports whether requests made with ctx may use an automatic mirror.

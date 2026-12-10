@@ -35,6 +35,11 @@ func TestSelfUpdateRowSourcesAndManual(t *testing.T) {
 	if got, want := view.SelfUpdateSources(e.App.SelfUpdateInfo()), "GitHub failed  Lanzou 1.0.11"; got != want {
 		t.Fatalf("sources %q, want %q", got, want)
 	}
+	// GitHub alone, answered by a mirror: the row names the mirror (17 §2.2).
+	mirrored := app.SelfUpdate{Sources: []updatechannel.SourceResult{{Source: "github", Status: "ok", Version: "1.0.11", Via: "gh-proxy.com"}}}
+	if got, want := view.SelfUpdateSources(mirrored), "through the GitHub mirror gh-proxy.com"; got != want {
+		t.Fatalf("mirrored sources %q, want %q", got, want)
+	}
 	if runtime.GOOS != "windows" {
 		return // the install buttons are Windows-only
 	}

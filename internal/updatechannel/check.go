@@ -36,13 +36,15 @@ type LanzouClient interface {
 }
 
 type SourceResult struct {
-	Source      string        `json:"source"`
-	Status      string        `json:"status"` // ok, failed, timeout, or unconfigured
-	Version     string        `json:"version,omitempty"`
-	HasChecksum bool          `json:"has_checksum"`
-	Error       string        `json:"error,omitempty"`
-	Elapsed     time.Duration `json:"elapsed_ns"`
-	release     *selfupdate.Release
+	Source      string `json:"source"`
+	Status      string `json:"status"` // ok, failed, timeout, or unconfigured
+	Version     string `json:"version,omitempty"`
+	HasChecksum bool   `json:"has_checksum"`
+	Via         string `json:"via,omitempty"` // the GitHub mirror that answered in GitHub's place
+
+	Error   string        `json:"error,omitempty"`
+	Elapsed time.Duration `json:"elapsed_ns"`
+	release *selfupdate.Release
 }
 
 type Report struct {

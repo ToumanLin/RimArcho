@@ -54,4 +54,11 @@ func TestRule17W3ABlockedErrorText(t *testing.T) {
 	if plain := (&blockedError{err: cause}).Error(); strings.Contains(plain, SteamHint) || strings.Contains(plain, "tried ") {
 		t.Errorf("non-Steam single-route error %q", plain)
 	}
+	// GitHub with fallback network off: the advice starts with turning it on (VM 2026-12-10).
+	if gh := (&blockedError{err: cause, github: true, fallbackOff: true}).Error(); !strings.Contains(gh, "(fallback network is off: turn it on") || !strings.Contains(gh, "network.fallback on") {
+		t.Errorf("GitHub error with fallback off %q", gh)
+	}
+	if gh := (&blockedError{err: cause, github: true}).Error(); strings.Contains(gh, "network.fallback") {
+		t.Errorf("GitHub error with fallback on %q names the switch", gh)
+	}
 }

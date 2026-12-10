@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"runtime"
 	"strings"
 	"time"
@@ -23,7 +24,10 @@ type Asset struct {
 }
 
 type Release struct {
-	Mirror     bool      `json:"mirror,omitempty"` // Metadata-only release; resolve exact assets at install time.
+	Mirror bool `json:"mirror,omitempty"` // Metadata-only release; resolve exact assets at install time.
+	// Via is the host of the GitHub mirror that answered the lookup in GitHub's place
+	// (netcfg's fallback, 17 §2.2); "" when GitHub answered.
+	Via        string    `json:"via,omitempty"`
 	Version    string    `json:"version"`
 	Tag        string    `json:"tag"`
 	Name       string    `json:"name"`
@@ -37,7 +41,7 @@ type Release struct {
 
 // Installable reports missing platform assets or checksum files.
 func (r *Release) Installable() error {
-	if r != nil && r.Mirror && r.Zip.Name == ZipName(r.Version, "windows", "amd64") {
+	if r != nil && r.Mirror && (r.Zip.Name == ZipName(r.Version, "windows", "amd64") || r.Zip.Name == ArchiveName(r.Version, runtime.GOOS, runtime.GOARCH)) {
 		if _, ok := Compare(r.Version, r.Version); ok {
 			return nil
 		}
@@ -92,6 +96,7 @@ func (c *Client) Latest(ctx context.Context, prerelease bool) (*Release, error) 
 		return nil, fmt.Errorf("release lookup: %w", err)
 	}
 	defer resp.Body.Close()
+	via := answeredBy(resp, api)
 	if !prerelease && resp.StatusCode == http.StatusNotFound {
 		return nil, ErrNoRelease
 	}
@@ -125,7 +130,19 @@ func (c *Client) Latest(ctx context.Context, prerelease bool) (*Release, error) 
 			return nil, ErrNoRelease
 		}
 	}
-	return c.release(selected), nil
+	r := c.release(selected)
+	r.Via = via
+	return r, nil
+}
+
+// answeredBy is the host that answered in place of api's: the GitHub mirror netcfg's
+// transport took (17 §2.2), or "" when api's host answered.
+func answeredBy(resp *http.Response, api string) string {
+	u, err := url.Parse(api)
+	if err != nil || resp.Request == nil || resp.Request.URL == nil || strings.EqualFold(resp.Request.URL.Host, u.Host) {
+		return ""
+	}
+	return resp.Request.URL.Host
 }
 
 // Version looks up the exact checked version, including a checked prerelease.

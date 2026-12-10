@@ -21,9 +21,14 @@
       forAll = f: lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
       # The newest release in CHANGELOG.md with this commit as build metadata: a Nix build is
-      # that release or newer, never a release itself.
+      # that release or newer, never a release itself. CHANGELOG.md is where every release's
+      # version is written first: a release commit renames "## Unreleased" to it, and
+      # publish-github.ps1 refuses a version that is not its newest heading, so a flake at a
+      # release commit says that release; between releases it says the last one (17 §5).
+      # The pattern takes the headings archlint's changelog check accepts, prereleases
+      # included (archlint.TestArchFlakeVersionFromChangelog).
       released = lib.head (lib.concatMap
-        (l: let m = builtins.match "## ([0-9]+\\.[0-9]+\\.[0-9]+) .*" l; in if m == null then [ ] else m)
+        (l: let m = builtins.match "## ([0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?)( .*)?" l; in if m == null then [ ] else [ (lib.head m) ])
         (lib.splitString "\n" (builtins.readFile ./CHANGELOG.md)));
       rev = self.rev or self.dirtyRev or "unknown";
       commit = builtins.substring 0 12 rev;
