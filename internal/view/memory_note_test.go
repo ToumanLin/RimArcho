@@ -53,3 +53,23 @@ func TestMemoryNeedNoteRunningAndLastRun(t *testing.T) {
 		}
 	}
 }
+
+// With the graphics card's capacity unknown the VRAM bar prints the estimate; ends that read
+// the same are one size ("1.2 GB", not "1.2 GB–1.2 GB"; Linux VM round 2026-12-10).
+func TestMemoryBarEqualEndsOneSize(t *testing.T) {
+	view.SetLang("en")
+	c := app.MemoryAssessment{Estimated: true, VRAMLow: 1200 << 20, VRAMHigh: 1210 << 20, WorkingSetLow: 2 << 30, WorkingSetHigh: 3 << 30}
+	n := view.MemoryNeed(c, 1)
+	var vram, ram string
+	for _, b := range n.Bars {
+		switch b.Label {
+		case "VRAM":
+			vram = b.Size
+		case "RAM":
+			ram = b.Size
+		}
+	}
+	if vram != "1.2 GB" || ram != "2.0 GB–3.0 GB" {
+		t.Fatalf("VRAM %q, RAM %q", vram, ram)
+	}
+}

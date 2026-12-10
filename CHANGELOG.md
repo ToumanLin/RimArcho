@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A version is not said twice.** A Game Config whose name is its version (such as "1.7") showed as "1.7 1.7" beside lists and packs, and the Saves page's game line read "1.7.5028 rev893 1.7 1.7"; the version now follows only a name that does not already say it. A memory estimate whose ends round to the same size reads "1.2 GB", not "1.2 GB–1.2 GB" (Can it run's VRAM bar when the graphics card's size is unknown, and the memory details).
+
 - **What slows your game: a sane time limit and the real reason when it fails.** `archo lag` and "Analyse" printed "waiting for the game to load (at most 925h55m33s)": the limit counted the ticks it asks for only so the run never stops at an autosave. The limit is now twice the last load time plus ten minutes for Archo Monitor's measurements. When the game never got to the save (it was stopped to keep it off Steam, did not start, crashed or ran out of time), the error now says so first, instead of "Archo Monitor wrote no analysis (needs Archo Monitor 0.15.0 or later…)" with 0.15.0 in the list. The hover text of a cut status line keeps the gap between its parts ("find what slows the game  ArchoL-…", not "the gameArchoL-…").
 
 - **Texture cache clean-up goes to the recycle bin.** Cleaning up RimWorld 1.7's texture cache (Texture optimisation › the game's texture cache, `archo textures cache clean`, MCP `manage_textures action=cache_clean`) deleted the old cache versions and the caches of gone packs and Game Configs for good, and `archo ops` had no row for it. They now go to the recycle bin like everything else RimArcho removes, each with its row in `archo ops`; the message says "moved … to the recycle bin".

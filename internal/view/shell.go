@@ -67,7 +67,8 @@ func EnvChip(name, gameVersion string) string {
 	if name == "" {
 		return T("no Game Config")
 	}
-	if mm := env.MajorMinor(gameVersion); mm != "" {
+	// a name that already says the version (a Game Config named "1.7") is not followed by it again
+	if mm := env.MajorMinor(gameVersion); mm != "" && !slices.Contains(strings.Fields(name), mm) {
 		return name + "  " + mm
 	}
 	return name
