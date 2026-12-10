@@ -383,5 +383,7 @@
   "keep %d save folders where they are": "оставить папки сохранений на месте (%d)",
   "imported from RimSort": "импортировано из RimSort",
   "imported from RimCrow": "импортировано из RimCrow",
-  "imported from RimStack": "импортировано из RimStack"
+  "imported from RimStack": "импортировано из RimStack",
+  "on a tag group's header in Disabled: move the group down / up": "на заголовке группы тегов в «Отключённых»: сдвинуть группу вниз / вверх",
+  "%d already enabled": "уже включено: %d"
 }

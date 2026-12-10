@@ -109,6 +109,7 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			out = append(out,
 				r("v", "Disabled: one row per copy / grouped by tag"),
 				r("← → / enter / click", "on a tag group's header in Disabled: collapse / expand"),
+				r("J K / drag", "on a tag group's header in Disabled: move the group down / up"),
 				r("F2 / n / M / Del", "on a tag group's header in Disabled: rename, note, merge, delete the tag"),
 			)
 		}

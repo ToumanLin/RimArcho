@@ -6,13 +6,14 @@
 // -(g+1) for c.groups[g]. c.flat keeps the filter's answer before grouping (every matching
 // row, also those of closed groups), so a group can open again without asking Go.
 import { S, key, api } from "./state.js";
+import { rowAt } from "./listgeometry.js";
 
 export const VIEW_KEY = "ui.gui.plan.disabled"; // "individual" or "tags"
 const CLOSED_KEY = "archo.disabled.closed";     // closed groups, by lower-case tag ("" no tag)
 
 export const SORT_KEY = "ui.gui.plan.disabledsort"; // view.DisabledSorts; Go orders the rows
 export const SORTS = ["name", "updated", "modified", "added"];
-export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set() };
+export const G = { view: "individual", sort: "name", order: [], tags: [], orderStamp: undefined, closed: new Set(), enabledOpen: new Set() };
 try { const v = JSON.parse(localStorage.getItem(CLOSED_KEY) || "[]"); if (Array.isArray(v)) G.closed = new Set(v); } catch { /* none closed */ }
 const keepClosed = () => { try { localStorage.setItem(CLOSED_KEY, JSON.stringify([...G.closed])); } catch { /* not kept */ } };
 
@@ -156,4 +157,100 @@ export async function loadView() {
   await refreshOrder();
   G.view = "tags";
   return true;
+}
+
+// ---- the enabled Mods of a tag (16 §2.5) ----
+// Under an open group a grey line counts the enabled Mods that carry its tag (any of their
+// tags, not only the first); a click shows their names, muted and read-only, and hides them
+// again. The line and the names are not view entries: the cursor, selection, drag and verbs
+// never reach them. They hang under the group's last row as space in the geometry (tailSpace).
+let byTag = { items: null, n: -1, map: new Map() };
+// enabledByTag: the Enabled column's Mods by lower-case tag, in load order.
+export function enabledByTag() {
+  const items = (S.cols[1] && S.cols[1].items) || [];
+  if (byTag.items === items && byTag.n === items.length) return byTag.map;
+  const map = new Map();
+  for (const it of items) {
+    const seen = new Set();
+    for (const t of it.tags || []) {
+      const k = t.toLowerCase();
+      if (seen.has(k)) continue;
+      seen.add(k);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(it);
+    }
+  }
+  byTag = { items, n: items.length, map };
+  return map;
+}
+
+// tails: the open groups' enabled lines, by the view entry they hang under: { g, mods, open }.
+export function tails(c) {
+  const out = new Map();
+  if (!c.groups) return out;
+  const by = enabledByTag();
+  for (const g of c.groups) {
+    if (!g.open || g.none) continue;
+    const mods = by.get(g.key);
+    if (!mods || !mods.length) continue; // none enabled: no line
+    out.set(g.at + g.rows.length, { g, mods, open: G.enabledOpen.has(g.key) });
+  }
+  return out;
+}
+
+// tailSpace: the extra height after each view entry (listGeometry's after), or null.
+export function tailSpace(c, rowH) {
+  const t = tails(c);
+  if (!t.size) return null;
+  const after = [];
+  for (const [i, x] of t) after[i] = rowH * (1 + (x.open ? x.mods.length : 0));
+  return after;
+}
+
+export function toggleEnabled(gkey) {
+  G.enabledOpen.has(gkey) ? G.enabledOpen.delete(gkey) : G.enabledOpen.add(gkey);
+}
+
+// ---- moving a group (16 §2.5) ----
+// groupMove: where group g goes when it moves d groups down (d < 0: up) among the tag groups
+// (no tag stays last): { tag, target, after } for API.MoveTag, or null at the edge.
+export function groupMove(c, g, d) {
+  const tagged = (c.groups || []).filter((x) => !x.none);
+  const at = tagged.indexOf(g);
+  if (at < 0) return null;
+  const to = Math.max(0, Math.min(tagged.length - 1, at + d));
+  if (to === at) return null;
+  return { tag: g.tag, target: tagged[to].tag, after: d > 0 };
+}
+
+// groupDrop: dropping group g at content height y over the column's layout: before the
+// group under the pointer (upper half of its block) or after it (lower half); no tag is
+// always last. Null where the order would not change. row: the view entry to mark, before:
+// the mark's side.
+export function groupDrop(c, g, layout, y) {
+  const gs = c.groups || [];
+  if (!gs.length || !c.view.length) return null;
+  const n = c.view.length, i = Math.max(0, Math.min(n - 1, rowAt(layout, y)));
+  let h = 0;
+  while (h + 1 < gs.length && gs[h + 1].at <= i) h++;
+  const end = (h + 1 < gs.length ? gs[h + 1].at : n) - 1;
+  const top = layout.tops[gs[h].at], bottom = layout.tops[end] + layout.heights[end] + ((layout.after && layout.after[end]) || 0);
+  let after = y >= (top + bottom) / 2;
+  let t = h;
+  if (gs[t].none) { after = false; }
+  // after the last tag group is before no tag; before a group is after the one above it
+  if (after && t + 1 < gs.length && !gs[t + 1].none) { t++; after = false; }
+  const target = gs[t];
+  if (target === g) return null;
+  if (!after && gs[t - 1] === g) return null;
+  if (after && gs[t + 1] === g) return null;
+  if (target.none) {
+    // before no tag: after the last tag group
+    const last = gs[t - 1];
+    if (!last || last === g) return null;
+    return { tag: g.tag, target: last.tag, after: true, row: target.at, before: true };
+  }
+  return after
+    ? { tag: g.tag, target: target.tag, after: true, row: end, before: false }
+    : { tag: g.tag, target: target.tag, after: false, row: target.at, before: true };
 }

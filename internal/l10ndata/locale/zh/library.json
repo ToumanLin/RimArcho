@@ -523,5 +523,6 @@
   "where the copy goes": "复制放到哪里",
   "remember this choice": "记住这个选择",
   "Settings › folders › backup goes to changes it later": "之后可在 设置 › 文件夹 › 备份放到 里修改",
-  "current game": "当前游戏"
+  "current game": "当前游戏",
+  "%s moved": "已移动 %s"
 }

@@ -383,5 +383,7 @@
   "keep %d save folders where they are": "%d件のセーブフォルダを現在の場所に保持",
   "imported from RimSort": "RimSort から取り込み",
   "imported from RimCrow": "RimCrow から取り込み",
-  "imported from RimStack": "RimStack から取り込み"
+  "imported from RimStack": "RimStack から取り込み",
+  "on a tag group's header in Disabled: move the group down / up": "「無効」のタググループ見出し：グループを下／上へ移動",
+  "%d already enabled": "%d件は有効化済み"
 }

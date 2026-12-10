@@ -523,5 +523,6 @@
   "where the copy goes": "사본을 둘 곳",
   "remember this choice": "이 선택 기억하기",
   "Settings › folders › backup goes to changes it later": "나중에 설정 › 폴더 › 백업 위치에서 바꿀 수 있습니다",
-  "current game": "현재 게임"
+  "current game": "현재 게임",
+  "%s moved": "%s를 옮겼어요"
 }

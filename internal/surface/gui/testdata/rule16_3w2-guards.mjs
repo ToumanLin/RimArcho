@@ -347,6 +347,7 @@ test("rule16_3w2: a click in the other column keeps both columns where they were
     rowsEl: (k) => boxes[k],
     listGeometry: (items, view) => ({ tops: view.map((_, i) => i * ROW_H), heights: view.map(() => ROW_H) }),
   };
+  scope.geom = (k) => scope.listGeometry(S.cols[k].items, S.cols[k].view); // lists.js geom
   const fns = sourceFunctions("main.js", ["focusArea", "click", "clicked"], scope);
   Object.assign(scope, sourceFunctions("lists.js", ["ensureVisible"], scope));
   const press = (k, i) => fns.click(k, i, { shiftKey: false, ctrlKey: false, keep: true });

@@ -529,3 +529,132 @@ test("rule16_25: Disabled tag groups fold all at once and are kept per tag", asy
   const again = await load();
   assert.equal(JSON.stringify([...again.c.view]), JSON.stringify([-1, 1, -2, -3, 2]), "the closed group stays closed next time");
 });
+
+// The Disabled tags view with its Enabled column: Disabled a (UI), b (apparel), c (no tag),
+// d (solo); Enabled x (ui), y (Apparel, ui), z (no tag). Groups apparel, UI, solo, no tag.
+async function rule1625Groups() {
+  const store = {};
+  const localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); } };
+  const items = [{ id: "a", tags: ["UI"] }, { id: "b", tags: ["apparel"] }, { id: "c" }, { id: "d", tags: ["solo"] }];
+  const c = { items, view: [0, 1, 2, 3], cursor: 0, sel: new Set() };
+  const e = { items: [{ id: "x", name: "X", tags: ["ui"] }, { id: "y", name: "Y", tags: ["Apparel", "ui"] }, { id: "z", name: "Z" }], view: [0, 1, 2], cursor: 0, sel: new Set() };
+  const S = { cols: [c, e, { items: [], view: [], cursor: 0, sel: new Set() }], board: { stamp: 1 }, screen: "" };
+  const state = { S, key: (it) => it.id, api: { SetSetting: async () => {}, TagList: async () => [{ tag: "apparel" }, { tag: "UI" }, { tag: "solo" }] } };
+  const g = await loadModules("./disabledgroups.js", { "./state.js": state }, { localStorage });
+  await g.setView("tags");
+  return { g, c, S, state, localStorage };
+}
+
+// 16 §2.5 "Disabled views": under an open tag group a grey line counts the enabled Mods that
+// carry the tag (any of their tags); a click on it lists them and a second click hides them.
+// The line and the names are not entries of the column's view, so the cursor, selection,
+// drag and verbs never reach them; a group with none enabled, a closed group and no tag have
+// no line. They take room under the group's last row.
+test("rule16_25: a tag group's enabled line counts its enabled Mods, opens to their names, and is not a row", async () => {
+  const { g, c } = await rule1625Groups();
+  assert.equal(JSON.stringify([...c.view]), JSON.stringify([-1, 1, -2, 0, -3, 3, -4, 2]), "the line adds no view entry");
+  const shown = () => [...g.tails(c)].map(([i, t]) => [i, t.g.key, t.mods.map((m) => m.id).join(""), t.open]);
+  assert.deepEqual(shown(), [[1, "apparel", "y", false], [3, "ui", "xy", false]], "solo has none enabled, no tag never counts");
+  assert.deepEqual([...g.tailSpace(c, 28)].map((x) => x || 0), [0, 28, 0, 28]);
+  g.toggleEnabled("ui");
+  assert.deepEqual(shown()[1], [3, "ui", "xy", true]);
+  assert.equal(g.tailSpace(c, 28)[3], 3 * 28, "open: the line and two names");
+  const geometry = await loadModules("./listgeometry.js", {});
+  assert.equal(geometry.listGeometry(c.items, c.view, 0, 28, g.tailSpace(c, 28)).total, (8 + 1 + 3) * 28);
+  g.toggleEnabled("ui");
+  assert.equal(shown()[1][3], false, "a second click hides them");
+  g.setGroupOpen("ui", false);
+  assert.deepEqual(shown().map((x) => x[1]), ["apparel"], "a closed group shows no line");
+});
+
+// 16 §2.5 "Disabled views": a tag group's header moves among the groups: dropped in the upper
+// half of a group it goes before that group, in the lower half after it; no tag stays last
+// (a drop on it puts the group after the last tag group); a drop that keeps the order is
+// nothing. J K move it one group down / up (alt: 10), stopping at the edges.
+test("rule16_25: where a dragged tag group goes, and J K on its header", async () => {
+  const { g, c } = await rule1625Groups();
+  const geometry = await loadModules("./listgeometry.js", {});
+  const layout = geometry.listGeometry(c.items, c.view, 0, 28, g.tailSpace(c, 28));
+  const [apparel, ui, solo] = c.groups;
+  // tops: apparel 0, b 28, line 56, UI 84, a 112, line 140, solo 168, d 196, no tag 224, c 252
+  const at = (grp, y) => { const t = g.groupDrop(c, grp, layout, y); return t && [t.target, t.after, t.row, t.before]; };
+  assert.deepEqual(at(ui, 10), ["apparel", false, 0, true], "upper half of apparel: before it");
+  assert.deepEqual(at(solo, 70), ["UI", false, 2, true], "lower half of apparel: before UI");
+  assert.deepEqual(at(apparel, 200), ["solo", true, 5, false], "lower half of the last tag group: after it");
+  assert.deepEqual(at(apparel, 240), ["solo", true, 6, true], "on no tag: after the last tag group, the mark on no tag's header");
+  assert.equal(at(apparel, 10), null, "on itself");
+  assert.equal(at(apparel, 90), null, "right under itself");
+  assert.equal(at(solo, 240), null, "already last");
+  const move = (grp, d) => { const m = g.groupMove(c, grp, d); return m && [m.tag, m.target, m.after]; };
+  assert.deepEqual(move(ui, -1), ["UI", "apparel", false]);
+  assert.deepEqual(move(ui, 1), ["UI", "solo", true]);
+  assert.deepEqual(move(apparel, 10), ["apparel", "solo", true]);
+  assert.equal(move(apparel, -1), null, "the first group goes no higher");
+  assert.equal(g.groupMove(c, c.groups[3], -1), null, "no tag does not move");
+});
+
+// 16 §2.5 "Disabled views": in the editor, the enabled line is drawn under its group and is
+// not a row (a press on it selects nothing); a click shows the names. A plain press on a tag
+// group's header that moves drags the group: the drop asks to move it there and leaves the
+// group as it was; a press that does not move opens or closes the group once, on the mouseup.
+test("rule16_25: the enabled line in the editor, and dragging a tag group's header", async () => {
+  const { g, c, S, state, localStorage } = await rule1625Groups();
+  // capture listeners run before bubbling ones, as in a browser
+  class Box extends Element {
+    addEventListener(type, fn, capture) { (this.listeners ||= {})[type] ||= []; this.listeners[type][capture === true ? "unshift" : "push"](fn); }
+  }
+  const boxes = [0, 1, 2].map(() => {
+    const b = new Box("div", "rows");
+    b.appendChild = (n) => { b.append(n); return n; };
+    Object.defineProperty(b, "firstElementChild", { get: () => b.children[0] || null });
+    b.scrollTop = 0; b.clientHeight = 600;
+    b.getBoundingClientRect = () => ({ top: 0, bottom: 600, left: 0, right: 300 });
+    return b;
+  });
+  const area0 = { dataset: { area: "0" }, classList: { add() {}, remove() {} } };
+  // innerHTML makes no children here: a row's parts are stand-ins
+  const $ = (sel, root) => { if (root) return root.querySelector(sel) || new Element("span"); const m = /data-area="(\d)"\] \.rows$/.exec(sel); return m ? boxes[+m[1]] : sel.includes("search input") ? null : new Element("div"); };
+  const $$ = (sel) => boxes.flatMap((b) => b.querySelectorAll(sel));
+  const win = { addEventListener(type, fn) { (this.l ||= {})[type] ||= []; this.l[type].push(fn); }, removeEventListener() {} };
+  const body = new Element("body");
+  const document = { body, documentElement: { lang: "en" }, elementFromPoint: () => ({ closest: () => area0 }) };
+  const lists = await loadModules("./lists.js", {
+    "./state.js": { ...state, cur: () => null, col: (k) => S.cols[k], $, $$, el: (t, cl, x) => new Element(t, cl, x), factText: () => {}, esc: String, T: (s) => s, Tf: (s, n) => s.replace("%d", n), AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
+    "./disabledgroups.js": g,
+  }, { window: win, document, localStorage, requestAnimationFrame: () => {}, setTimeout });
+  const calls = [], moved = [];
+  const ui = {
+    click(k, i, e) { calls.push(i); const h = g.headOf(c, c.view[i]); if (h && !e.shiftKey && !e.ctrlKey) g.setGroupOpen(h.key, !h.open); },
+    moveGroup: (m) => moved.push([m.tag, m.target, m.after]),
+  };
+  lists.wireLists(ui);
+  lists.renderRows(0);
+  const tailsOf = () => boxes[0].querySelectorAll(".enabled-tail");
+  assert.equal(tailsOf().length, 2, "apparel and UI have a line");
+  const [first] = tailsOf();
+  assert.equal(first.classList.contains("row"), false, "not a row");
+  assert.equal(first.querySelector(".et-line").textContent, "1 already enabled");
+  boxes[0].dispatchEvent({ type: "mousedown", target: first.querySelector(".et-line"), button: 0, clientX: 5, clientY: 60 });
+  assert.deepEqual(calls, [], "a press on the line selects nothing");
+  first.dispatchEvent({ type: "click", target: first.querySelector(".et-line") });
+  assert.deepEqual(tailsOf()[0].querySelectorAll(".et-row").map((r) => r.textContent), ["Y"], "a click shows the names");
+
+  const header = (i) => boxes[0].querySelectorAll(".row").find((r) => String(r.dataset.i) === String(i));
+  const press = (i, y0, y1) => {
+    boxes[0].dispatchEvent({ type: "mousedown", target: header(i), button: 0, clientX: 5, clientY: y0 });
+    if (y1 !== y0) for (const fn of win.l.mousemove) fn({ buttons: 1, clientX: 5, clientY: y1, preventDefault() {} });
+    for (const fn of win.l.mouseup) fn({ button: 0, clientX: 5, clientY: y1 });
+  };
+  // UI's header (view entry 2) dragged to the top half of apparel
+  press(2, 100, 5);
+  assert.deepEqual(moved, [["UI", "apparel", false]]);
+  assert.deepEqual(calls, [], "a drag does not open or close the group");
+  assert.equal(c.groups[1].open, true);
+  // a press that does not move: one toggle, on the mouseup
+  press(2, 100, 100);
+  assert.deepEqual(calls, [2]);
+  assert.equal(c.groups[1].open, false, "closed once");
+});

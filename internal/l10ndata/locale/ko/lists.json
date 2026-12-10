@@ -383,5 +383,7 @@
   "keep %d save folders where they are": "저장 파일 폴더 %d개를 현재 위치에 유지",
   "imported from RimSort": "RimSort에서 가져옴",
   "imported from RimCrow": "RimCrow에서 가져옴",
-  "imported from RimStack": "RimStack에서 가져옴"
+  "imported from RimStack": "RimStack에서 가져옴",
+  "on a tag group's header in Disabled: move the group down / up": "비활성의 태그 그룹 머리글에서: 그룹을 아래 / 위로 이동",
+  "%d already enabled": "이미 활성화됨 %d개"
 }

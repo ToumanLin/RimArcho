@@ -8,11 +8,13 @@ import { listGeometry, rowAt } from "./listgeometry.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
 import { markOf, paintMark, tagCSS, tagColors } from "./tagcolor.js";
-import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort } from "./disabledgroups.js";
+import { G, grouped, shape, curKey, headOf, findEntry, matched, foldAll, setView, setSort, tails, tailSpace, toggleEnabled, groupDrop } from "./disabledgroups.js";
 import { choiceControl } from "./choices.js";
 
 const rowID = (k, it) => `editor-${k}-${encodeURIComponent(key(it))}`;
 const rowsEl = (k) => $(`.area[data-area="${k}"] .rows`);
+// geom: a list's layout; in Disabled's tags view the enabled lines take space under groups.
+const geom = (k) => { const c = S.cols[k]; return listGeometry(c.items, c.view, k, ROW_H, k === 0 && c.groups ? tailSpace(c, ROW_H) : null); };
 
 // The editor lives under the page overlay; old virtual rows must stay inert until its
 // new object is ready, including after a failed read (16 §8.2).
@@ -29,6 +31,7 @@ export async function openEditor(load, replace = false, ready = () => {}) {
   if (pageLoading()) for (const k of [0, 1, 2]) {
     rowsEl(k)?.replaceChildren();
     pools[k].clear();
+    if (k === 0) tailPool.clear();
   }
   try {
     if (!(await load(read)) || !read.current()) return;
@@ -383,6 +386,7 @@ function listActions() {
 }
 
 const pools = [new Map(), new Map(), new Map()];
+const tailPool = new Map(); // Disabled's enabled lines, by group key
 
 // renderRows draws the visible rows of one list (virtual: only what is on screen).
 export function renderRows(k) {
@@ -397,8 +401,9 @@ export function renderRows(k) {
     pad.setAttribute("aria-hidden", "true");
     box.appendChild(pad);
     pools[k].clear();
+    if (k === 0) tailPool.clear();
   }
-  const layout = listGeometry(c.items,c.view,k,ROW_H);
+  const layout = geom(k);
   pad.style.height = layout.total + "px";
   // the position column is as wide as the longest number, not a fixed gutter
   if (k === 1) box.style.setProperty("--pw", Math.max(3, String(c.items.length).length) + "ch"); // room for 100s: the names do not move at 99 → 100
@@ -489,6 +494,7 @@ export function renderRows(k) {
     d.removeAttribute("aria-describedby");
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
   }
+  if (k === 0) tailRows(c, layout, first, last, box);
   const active = pool.get(c.cursor);
   if (active) {
     if (box.getAttribute("aria-activedescendant") !== active.id) box.setAttribute("aria-activedescendant", active.id);
@@ -502,14 +508,15 @@ function headRow(k, c, i, g, layout, pool, box) {
   const color = g.none ? "" : tagCSS(tagColors()[g.key]);
   const n = g.total && g.total !== g.rows.length ? Tf("%d / %d", g.rows.length, g.total) : String(g.rows.length);
   const label = g.none ? T("no tag") : g.tag;
-  const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length].join("|");
+  const dragged = drag?.group?.key === g.key;
+  const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length, dragged].join("|");
   let d = pool.get(i);
   if (d && d.dataset.sig === sig) return;
   if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
   d.id = `editor-${k}-group-${encodeURIComponent(g.key)}`;
   d.dataset.sig = sig;
   d.dataset.i = i;
-  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i ? " later" : "") + (i === c.cursor ? " cur" : "");
+  d.className = "row group-head" + (g.open ? " open" : "") + (g.none ? " none" : "") + (i ? " later" : "") + (i === c.cursor ? " cur" : "") + (dragged ? " group-dragged" : "");
   d.style.transform = "";
   d.style.top = layout.tops[i] + "px";
   d.style.height = layout.heights[i] + "px";
@@ -524,6 +531,50 @@ function headRow(k, c, i, g, layout, pool, box) {
   d.innerHTML = `<span class="m"></span><span class="fold-chev">${icon.chev}</span>` +
     `<span class="t">${esc(label)}</span><span class="num">${esc(n)}</span>`;
   paintMark($(".m", d), color ? { tag: label, color } : null);
+}
+
+// tailRows draws the enabled lines of the groups in view (16 §2.5): "N already enabled"
+// under a group's last row; a click lists those Mods' names below it, muted, and hides them
+// again. They are not rows: no cursor, selection, drag or menu reaches them.
+function tailRows(c, layout, first, last, box) {
+  const want = new Map();
+  for (const [i, t] of tails(c)) if (i >= first - 1 && i < last) want.set(t.g.key, [i, t]);
+  for (const [gk, d] of tailPool) if (!want.has(gk)) { d.remove(); tailPool.delete(gk); }
+  for (const [gk, [i, t]] of want) {
+    const top = layout.tops[i] + layout.heights[i];
+    const sig = [lang(), t.mods.length, t.open, top, t.open ? t.mods.map((m) => m.name).join("\n") : ""].join("|");
+    let d = tailPool.get(gk);
+    if (d && d.dataset.sig === sig) continue;
+    if (!d) {
+      d = el("div", "enabled-tail");
+      d.addEventListener("mousedown", (e) => { e.stopPropagation(); e.preventDefault(); });
+      d.addEventListener("click", (e) => {
+        if (!e.target.closest(".et-line")) return;
+        toggleEnabled(gk);
+        renderRows(0);
+      });
+      box.appendChild(d);
+      tailPool.set(gk, d);
+    }
+    d.dataset.sig = sig;
+    d.style.top = top + "px";
+    d.style.height = (t.open ? t.mods.length + 1 : 1) * ROW_H + "px";
+    const line = el("div", "et-line" + (t.open ? " open" : ""));
+    line.setAttribute("role", "button");
+    line.setAttribute("aria-expanded", String(t.open));
+    line.style.height = ROW_H + "px";
+    const chev = el("span", "fold-chev");
+    chev.innerHTML = icon.chev || "";
+    line.append(chev, el("span", "t", Tf("%d already enabled", t.mods.length)));
+    d.replaceChildren(line);
+    if (t.open) for (const m of t.mods) {
+      const r = el("div", "et-row");
+      r.style.height = ROW_H + "px";
+      r.append(el("span", "t", m.name));
+      r.title = m.name;
+      d.append(r);
+    }
+  }
 }
 
 // onHistory runs when a history row is clicked (main.js sets it).
@@ -589,13 +640,13 @@ export function ensureVisible(k = S.focus) {
   const box = rowsEl(k);
   if (!box) return;
   const c = S.cols[k];
-  const layout=listGeometry(c.items,c.view,k,ROW_H), y=layout.tops[c.cursor] || 0, h=layout.heights[c.cursor] || ROW_H;
+  const layout=geom(k), y=layout.tops[c.cursor] || 0, h=layout.heights[c.cursor] || ROW_H;
   if (y < box.scrollTop) box.scrollTop = y;
   else if (y + h > box.scrollTop + box.clientHeight) box.scrollTop = y + h - box.clientHeight;
 }
 
 export function pageDelta(k,direction) {
- const box=rowsEl(k),c=S.cols[k],layout=listGeometry(c.items,c.view,k,ROW_H);
+ const box=rowsEl(k),c=S.cols[k],layout=geom(k);
  const y=(layout.tops[c.cursor] || 0)+direction*Math.max(ROW_H,box.clientHeight-ROW_H);
  const next=Math.max(0,Math.min(c.view.length-1,rowAt(layout,y)));
  return next-c.cursor;
@@ -627,11 +678,17 @@ export function wireLists(ui) {
       // a plain press on a selected row keeps the selection until the mouseup, so it can be
       // dragged; released without a drag, it selects only that row (16 §3.4)
       const plain = !e.shiftKey && !e.ctrlKey && !e.metaKey;
-      // a plain press on a tag group's header opens or closes it now; its mouseup must not
-      // click again, or the group would close at once (player report, 2026-12)
+      // a plain press on a tag group's header may start dragging it (16 §2.5), so it opens or
+      // closes the group on the mouseup, once (player report, 2026-12: the mousedown opened
+      // the group and the mouseup closed it again)
       const head = !!headOf(S.cols[k], S.cols[k].view[i]);
+      if (plain && head) {
+        if (press) press.head = true;
+        box.focus({ preventScroll: true });
+        return;
+      }
       ui.click(k, i, { shiftKey: e.shiftKey, ctrlKey: e.ctrlKey, metaKey: e.metaKey, keep: plain });
-      if (plain && press && !head) press.collapse = true;
+      if (plain && press) press.collapse = true;
       box.focus({ preventScroll: true });
     });
     box.addEventListener("dblclick", (e) => { // keys: space
@@ -682,9 +739,10 @@ function wireDrag(ui, k, box) {
 }
 
 function startDrag() {
-  const { ui, k, i } = press;
+  const { ui, k, i, head } = press;
   press = null;
   const c = S.cols[k];
+  if (head) return startGroupDrag(ui, c, i);
   const it = c.items[c.view[i]];
   if (!it || (!it.id && k !== 1)) return; // a missing Mod moves only within Enabled
   // Dragging a row outside the selection drags that row alone (a ctrl+press that unselected
@@ -698,9 +756,37 @@ function startDrag() {
   rowDrag(true);
 }
 
+// startGroupDrag drags a tag group's header in Disabled (16 §2.5): a drop between two groups
+// puts it there in the tags' order (API.MoveTag); no tag stays last and cannot be dragged.
+function startGroupDrag(ui, c, i) {
+  const g = headOf(c, c.view[i]);
+  if (!g || g.none || !grouped()) return;
+  drag = { ui, from: 0, group: g, items: [], to: -1, at: null, x: 0, y: 0 };
+  document.body.classList.add("row-dragging");
+  rowsEl(0)?.querySelector(`.row[data-i="${i}"]`)?.classList.add("group-dragged");
+  rowDrag(true);
+}
+
+// overGroup marks where a dragged group would go: a line between two groups of Disabled.
+function overGroup() {
+  const { x, y } = drag;
+  const area = document.elementFromPoint(x, y)?.closest("#board .area[data-area]");
+  drag.to = area && +area.dataset.area === 0 ? 0 : -1;
+  drag.at = null;
+  const box = rowsEl(0);
+  if (drag.to < 0 || !box) return;
+  const t = groupDrop(S.cols[0], drag.group, geom(0), y - box.getBoundingClientRect().top + box.scrollTop);
+  if (t) {
+    drag.at = t;
+    box.querySelector(`.row[data-i="${t.row}"]`)?.classList.add(t.before ? "drop-before" : "drop-after");
+  }
+  edgeScroll(0, box, y);
+}
+
 // overDrop marks where a drop at the pointer would go; a list's edge scrolls it.
 function overDrop() {
   clearDrop();
+  if (drag.group) return overGroup();
   const { x, y } = drag;
   const area = document.elementFromPoint(x, y)?.closest("#board .area[data-area]");
   const k = area ? +area.dataset.area : -1;
@@ -717,6 +803,11 @@ function overDrop() {
     tip.style.top = y + 10 + "px";
     if (!tip.isConnected) document.body.appendChild(tip);
   }
+  edgeScroll(k, box, y);
+}
+
+// edgeScroll scrolls list k while the pointer is near its top or bottom edge.
+function edgeScroll(k, box, y) {
   const b = box.getBoundingClientRect();
   const step = y < b.top + scrollEdge ? -1 : y > b.bottom - scrollEdge && y < b.bottom ? 1 : 0;
   if (step && !drag.scrolling) {
@@ -756,13 +847,14 @@ function wireDragWindow() {
   window.addEventListener("mouseup", (e) => {
     const p = press;
     press = null;
-    if (p && p.collapse && !drag && e.button === 0) p.ui.click(p.k, p.i, { shiftKey: false, ctrlKey: false });
+    if (p && (p.collapse || p.head) && !drag && e.button === 0) p.ui.click(p.k, p.i, { shiftKey: false, ctrlKey: false });
     if (!drag || e.button !== 0) return;
     const d = drag;
     endDrag();
     // the click that may follow this mouseup ends the drag, not a click on what is under it
     window.addEventListener("click", swallowClick, true);
     setTimeout(() => window.removeEventListener("click", swallowClick, true), 0);
+    if (d.group) { if (d.to === 0 && d.at) d.ui.moveGroup(d.at); return; }
     if (d.to >= 0) d.ui.drop(d.from, d.to, d.items, d.at);
   });
   // esc cancels a drag (16 §8.5), and so does leaving the window
@@ -782,6 +874,7 @@ function swallowClick(e) {
 
 function clearDrop() {
   $$(".drop-before, .drop-after, .drop-target").forEach((x) => x.classList.remove("drop-before", "drop-after", "drop-target"));
+  if (!drag) $$(".group-dragged").forEach((x) => x.classList.remove("group-dragged"));
   tip.remove();
 }
 
@@ -792,7 +885,7 @@ function dropTarget(k, box, e) {
   if (k !== 1) return { label: drag.from === k ? "" : label };
   const c = S.cols[1];
   const y = e.clientY - box.getBoundingClientRect().top + box.scrollTop;
-  const layout=listGeometry(c.items,c.view,k,ROW_H);
+  const layout=geom(k);
   let i=Math.min(rowAt(layout,y),c.view.length);
   if(i<c.view.length && y>layout.tops[i]+layout.heights[i]/2)i++;
   const moving = new Set(drag.items.map(key));
