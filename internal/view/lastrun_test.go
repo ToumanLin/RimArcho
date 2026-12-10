@@ -1,6 +1,7 @@
 package view
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -109,5 +110,37 @@ func TestLastRunErrorsAddsTheItemsErrors(t *testing.T) {
 	n := &Needs{Items: []Need{many, one, warned, stale}}
 	if got := LastRunErrors(n); got != 69 {
 		t.Fatalf("LastRunErrors = %d, want 69 (68 + 1; warnings and the uncounted stale log add none)", got)
+	}
+}
+
+// TestRule16LastRunWarningsAreNotNoErrors: a run whose log has ERROR lines RimArcho rates as
+// warnings (a failed patch, a missing reference: the game goes on without that content) is
+// never "no errors": Can it run's last-run block and Launch's last game line count its
+// warnings instead (16 §2.4, §2.3; 1.1.11 VM run V2: 3 failed patches and 9 missing sounds
+// read "no errors last time" and "last game · no errors").
+func TestRule16LastRunWarningsAreNotNoErrors(t *testing.T) {
+	defer SetLang("en")
+	SetLang("en")
+	var ps []*app.Problem
+	for i, def := range []string{"HediffDef[defName=\"Coagulator\"]", "RecipeDef[defName=\"InstallCoagulator\"]", "ThingDef[defName=\"Apparel_CerebrexNode\"]/destroyable"} {
+		ps = append(ps, runProblem("patch-failed", finding.Warning, fmt.Sprintf("log:E%d x1: [Integrated Implants] Patch operation Verse.PatchOperationAdd(/Defs/%s) failed [loading x1]", 4+i, def), finding.Certain))
+	}
+	for i := range 9 {
+		ps = append(ps, runProblem("xref-missing", finding.Warning, fmt.Sprintf("log:E%d x1: Could not resolve cross-reference: No Verse.SoundDef named MeleeHit_Sound%d found to give to Verse.Tool fist (using undefined sound instead) [loading x1]", 7+i, i), finding.Likely))
+	}
+	items := lastRunNeeds("Integrated Implants", ps, "03:56", true)
+	n := &Needs{Items: items}
+	if LastRunErrors(n) != 0 || LastRunWarnings(n) != 12 {
+		t.Fatalf("errors %d, warnings %d; want 0 and 12", LastRunErrors(n), LastRunWarnings(n))
+	}
+	r := runSummary(items, func(string) string { return "Integrated Implants" })
+	if r.Errors != 0 || r.Warnings != 12 {
+		t.Fatalf("run summary %+v", r)
+	}
+	// with errors the block counts the errors as before; the warnings ride along
+	ps = append(ps, runProblem("exception", finding.Error, "log:E1 x2: NullReferenceException", finding.Likely))
+	r = runSummary(lastRunNeeds("Integrated Implants", ps, "03:56", true), func(string) string { return "Integrated Implants" })
+	if r.Errors != 2 || r.Warnings != 12 {
+		t.Fatalf("with errors %+v", r)
 	}
 }

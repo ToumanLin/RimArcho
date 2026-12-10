@@ -188,7 +188,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	kinds.Text = why
 	return Need{Group: GroupLastRun, Title: title, Text: title + T(": ") + why, Why: why, Evidence: ev,
 		Counted: true, Errors: errs, Status: StatusLog, Actions: []Action{act}, Counts: kinds,
-		runKinds: errKinds, runSample: sample, runSampleN: sampleN, runFix: fix}
+		runKinds: errKinds, runSample: sample, runSampleN: sampleN, runFix: fix, runWarns: warns}
 }
 
 // installPackage says to install the system package a crash's missing library comes in

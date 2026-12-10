@@ -439,6 +439,8 @@
   "%s: %d to fix before you play": "%s: исправить перед игрой: %d",
   "%d errors last time": "ошибок в прошлый раз: %d",
   "1 error last time": "1 ошибка в прошлый раз",
+  "%d warnings last time": "предупреждений в прошлый раз: %d",
+  "1 warning last time": "1 предупреждение в прошлый раз",
   "open it": "открыть",
   "You can undo it: the PNGs stay.": "Это можно отменить: PNG остаются.",
   "1 problem breaks the game": "1 проблема ломает игру",

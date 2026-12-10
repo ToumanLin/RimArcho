@@ -62,6 +62,19 @@ func LastRunErrors(n *Needs) int {
 	return c
 }
 
+// LastRunWarnings is the number of the last run's warnings in Can it run, counted as
+// LastRunErrors: the lines below errors (a failed patch, a missing reference) that a run
+// without errors still logged, so its line says "N warnings", not "no errors".
+func LastRunWarnings(n *Needs) int {
+	c := 0
+	for _, it := range n.Items {
+		if it.Counted && it.Group == GroupLastRun {
+			c += it.runWarns
+		}
+	}
+	return c
+}
+
 // EnvChip is an environment as a chip: "steam · 1.6".
 func EnvChip(name, gameVersion string) string {
 	if name == "" {
@@ -330,6 +343,8 @@ type Home struct {
 	LastRun       string `json:"lastRun,omitempty"`
 	LastRunDay    string `json:"lastRunDay,omitempty"`
 	LastRunErrors int    `json:"lastRunErrors"`
+	// LastRunWarnings: its warnings, shown when it logged no errors (LastRunWarnings).
+	LastRunWarnings int `json:"lastRunWarnings,omitempty"`
 	// LastRunPending: the last run's log is not analysed yet (no count to show).
 	// LastRunNotice: how much of an oversized or trimmed log was analysed, drawn as a
 	// coverage mark (16 §2.3); LastRunTrimmed: the middle was trimmed away.
@@ -440,6 +455,7 @@ func buildHome(a *app.App, st *app.LoadoutState, n *Needs, plans []PlanRow, pack
 	}
 	SortHome(h.Rows)
 	h.LastRun, h.LastRunDay, h.LastRunErrors, h.LastRunPending = n.LastRun, n.LastRunDay, LastRunErrors(n), n.LastRunPending
+	h.LastRunWarnings = LastRunWarnings(n)
 	h.MissingLog, h.LastRunNotice, h.LastRunTrimmed = n.MissingLog, n.LastRunNotice, n.LastRunTrimmed
 	h.Launch = n.Launch
 	if !launchOnly {

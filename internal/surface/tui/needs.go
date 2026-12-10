@@ -403,6 +403,12 @@ func (m *model) runLine() string {
 			return sDimS.Render("  " + T("no run of this list on record") + T("; ") + p.run.Note)
 		}
 		l := sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
+		switch {
+		case p.run != nil && p.run.Warnings == 1:
+			l = sDimS.Render("  " + T("1 warning last time"))
+		case p.run != nil && p.run.Warnings > 1:
+			l = sDimS.Render("  " + Tf("%d warnings last time", p.run.Warnings))
+		}
 		if p.run != nil && p.run.Note != "" {
 			l += sDimS.Render("  " + p.run.Note)
 		}

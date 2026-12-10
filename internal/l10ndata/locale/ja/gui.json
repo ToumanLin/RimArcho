@@ -439,6 +439,8 @@
   "%s: %d to fix before you play": "%s：遊ぶ前に直すもの %d 件",
   "%d errors last time": "前回のエラー %d 件",
   "1 error last time": "前回のエラー 1 件",
+  "%d warnings last time": "前回の警告 %d 件",
+  "1 warning last time": "前回の警告 1 件",
   "open it": "開く",
   "You can undo it: the PNGs stay.": "元に戻せます。PNG はそのまま残ります。",
   "1 problem breaks the game": "1 件の問題でゲームが壊れます",

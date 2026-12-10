@@ -81,9 +81,13 @@ func relateNeeds(items []Need) {
 // the block answers "does it matter" without the game log; it opens the log at the Mod's
 // first cluster.
 type RunSummary struct {
-	Errors int      `json:"errors"`
-	Mods   []RunMod `json:"mods,omitempty"`
-	More   int      `json:"more,omitempty"` // Mods with errors beyond Mods (past runSummaryCap)
+	Errors int `json:"errors"`
+	// Warnings: the run's logged lines RimArcho rates below errors (a failed patch, a missing
+	// reference: the game goes on without that content). Without errors the block counts
+	// them, never "no errors last time" after a log with such lines.
+	Warnings int      `json:"warnings,omitempty"`
+	Mods     []RunMod `json:"mods,omitempty"`
+	More     int      `json:"more,omitempty"` // Mods with errors beyond Mods (past runSummaryCap)
 	// Changed: the list was edited since that run (LogRun.Changed). The run's errors are
 	// still what happened last time, so the block shows them, with Note saying so; they
 	// count nowhere and promote no item. NoRun: the newest log is another list's, a pack's
@@ -187,6 +191,9 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 	at := map[string]int{}
 	for i := range items {
 		it := &items[i]
+		if it.Group == GroupLastRun && it.Counted && !it.Dim {
+			out.Warnings += it.runWarns
+		}
 		if it.Group != GroupLastRun || !it.Counted || it.Dim || it.Errors == 0 {
 			continue
 		}
