@@ -696,14 +696,14 @@
   "another copy loads instead (same package id)": "вместо неё загружается другая копия (тот же package id)",
   "%s is built into the game: disable it": "%s встроен в игру: отключите его",
   "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "Эта версия игры запускает свою копию %s. Загружается только старая библиотека из его комплекта, раньше новой, которая нужна %s.",
-  "the game loads the other copy of %s, not this one": "игра загружает другую копию %s, а не эту",
-  "use the copy the game loads": "использовать копию, которую загружает игра",
   "the list now uses %s (unsaved)": "теперь список использует %s (не сохранено)",
   "%s (%s, for %s)": "%s (%s, для %s)",
-  "unsubscribe the other copy": "отписаться от другой копии",
-  "press U again to unsubscribe from the other copy": "нажмите U ещё раз, чтобы отписаться от другой копии",
   "RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder": "RimArcho попросит Steam отписаться от %s; Steam удалит её папку",
-  "unsubscribed from %s; the game loads the enabled copy after the next scan": "подписка на %s отменена; после следующего сканирования игра загрузит включённую копию",
-  "same package id as the old one: unsubscribe the old copy afterwards, or the game may keep loading it (Can it run offers it)": "тот же идентификатор пакета, что у старого: потом отпишитесь от старой копии, иначе игра может и дальше загружать её («Проверка запуска» предложит это)",
-  "Two installed copies have the package id %s; the game loads only one: %s. The list means %s.": "Установлены две копии с идентификатором пакета %s; игра загружает только одну: %s. В списке выбрана %s."
+  "the game loads %s, not %s": "игра загружает %s, а не %s",
+  "Both use the package id %s, and the game loads one Mod per package id.": "Оба используют идентификатор пакета %s, а игра загружает один мод на идентификатор.",
+  "use %s in the list": "использовать в списке %s",
+  "unsubscribe from %s": "отписаться от %s",
+  "press U again to unsubscribe from %s": "нажмите U ещё раз, чтобы отписаться от %s",
+  "unsubscribed from %s; the game loads %s after the next scan": "подписка на %s отменена; после следующего сканирования игра загрузит %s",
+  "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "тот же идентификатор пакета, что у заменяемого мода (Мастерская %s): потом отпишитесь от него, иначе игра может и дальше загружать его («Проверка запуска» предложит это)"
 }

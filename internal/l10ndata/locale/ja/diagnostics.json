@@ -696,14 +696,14 @@
   "another copy loads instead (same package id)": "代わりに別のコピーが読み込まれます（パッケージIDが同じ）",
   "%s is built into the game: disable it": "%s はゲームに内蔵されています：無効にしてください",
   "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "このゲームバージョンは %s を内蔵して実行します。同梱の古いライブラリだけが今も先に読み込まれ、%s が必要とする新しい版より前になります。",
-  "the game loads the other copy of %s, not this one": "ゲームが読み込むのは %s の別のコピーで、これではありません",
-  "use the copy the game loads": "ゲームが読み込むコピーを使う",
   "the list now uses %s (unsaved)": "リストは %s を使うようになりました（未保存）",
   "%s (%s, for %s)": "%s（%s、%s 用）",
-  "unsubscribe the other copy": "もう一方の購読を解除",
-  "press U again to unsubscribe from the other copy": "もう一度 U を押すともう一方の購読を解除します",
   "RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder": "RimArcho は Steam に %s の購読解除を頼みます。Steam はそのフォルダーを削除します",
-  "unsubscribed from %s; the game loads the enabled copy after the next scan": "%s の購読を解除しました。次のスキャンの後、ゲームは有効なコピーを読み込みます",
-  "same package id as the old one: unsubscribe the old copy afterwards, or the game may keep loading it (Can it run offers it)": "古いものと同じパッケージ ID です。後で古いコピーの購読を解除してください。そうしないとゲームが古いほうを読み込み続けることがあります（「起動前チェック」で解除できます）",
-  "Two installed copies have the package id %s; the game loads only one: %s. The list means %s.": "パッケージ ID %s のコピーが 2 つインストールされていて、ゲームは一方だけを読み込みます：%s。リストが指しているのは %s です。"
+  "the game loads %s, not %s": "ゲームが読み込むのは %s で、%s ではありません",
+  "Both use the package id %s, and the game loads one Mod per package id.": "どちらもパッケージ ID %s を使っていて、ゲームは 1 つのパッケージ ID につき 1 つの Mod しか読み込みません。",
+  "use %s in the list": "リストで %s を使う",
+  "unsubscribe from %s": "%s の購読を解除",
+  "press U again to unsubscribe from %s": "もう一度 U を押すと %s の購読を解除します",
+  "unsubscribed from %s; the game loads %s after the next scan": "%s の購読を解除しました。次のスキャンの後、ゲームは %s を読み込みます",
+  "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "置き換える Mod（ワークショップ %s）と同じパッケージ ID です。後でそちらの購読を解除してください。そうしないとゲームがそちらを読み込み続けることがあります（「起動前チェック」で解除できます）"
 }

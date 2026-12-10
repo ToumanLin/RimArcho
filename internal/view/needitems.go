@@ -330,10 +330,10 @@ func (b *itemBuilder) item(c problemCtx) {
 		// (the bold line, also on a folded row, says the cause)
 		cause, why := T("the game cannot load it"), T("it is enabled, but the game skips it; disabling it changes nothing in play")
 		if m := st.Ix.ByID[finding.InstID(x)]; m != nil {
-			// two copies with one package id: the game loads the other one, so disabling this
-			// one disables both; unsubscribing the other one is the fix
+			// another Mod with the same package id loads instead, so disabling this one
+			// disables both; unsubscribing the other one is the fix
 			if uc, w := app.UnloadableCause(st, m); uc == app.CauseDuplicate && st.Ix.ByID[w] != nil {
-				b.duplicateCopy(c, m, st.Ix.ByID[w])
+				b.samePackageItem(c, m, st.Ix.ByID[w])
 				break
 			}
 			cause = UnloadableWhy(st, m)
@@ -1043,41 +1043,46 @@ func dlcName(pkg string) string {
 	return strings.ToUpper(last[:1]) + last[1:]
 }
 
-// duplicateCopy is the item for an enabled copy the game skips because another installed copy
-// with the same package id wins (07 §2.1, 05 §4.3): the list names the package id, so the
-// game loads the winner and "disable it" would disable both. Both copies usually share a
-// name (a maintained replacement keeps the original's id), so each is told by its source.
-func (b *itemBuilder) duplicateCopy(c problemCtx, enabled, winner *store.Mod) {
+// samePackageItem is the item for an enabled Mod the game skips because another installed
+// Mod with the same package id wins (07 §2.1, 05 §4.3): the list names the package id, so
+// the game loads the winner and "disable it" would disable both. The two are different Mods
+// (often a maintained replacement that kept the original's package id), not copies of one
+// lineage, and usually share a name: each is named with its Workshop ID or source, and the
+// text says which one loads and which one does not.
+func (b *itemBuilder) samePackageItem(c problemCtx, enabled, winner *store.Mod) {
 	st := b.st
-	text := Tf("the game loads the other copy of %s, not this one", enabled.DisplayName())
-	why := Tf("Two installed copies have the package id %s; the game loads only one: %s. The list means %s.",
-		enabled.PackageID, CopyDesc(winner), CopyDesc(enabled))
+	text := Tf("the game loads %s, not %s", ModDesc(winner), ModDesc(enabled))
+	why := Tf("Both use the package id %s, and the game loads one Mod per package id.", enabled.PackageID)
 	var acts []Action
 	if winner.WorkshopID() != "" && winner.Kind == source.Workshop {
-		acts = append(acts, unsubscribeCopy(st, winner))
+		acts = append(acts, unsubscribeMod(st, winner, enabled))
 	}
-	acts = append(acts, Action{Kind: ActSwap, Key: "space", Label: T("use the copy the game loads"), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
-		Done: Tf("the list now uses %s (unsaved)", CopyDesc(winner))})
+	acts = append(acts, Action{Kind: ActSwap, Key: "space", Label: Tf("use %s in the list", ModWhere(winner)), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
+		Done: Tf("the list now uses %s (unsaved)", ModDesc(winner))})
 	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts, Counted: true, Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
 }
 
-// CopyDesc tells one installed copy of a Mod from another of the same name: its Workshop ID
-// or source, and the game versions it supports.
-func CopyDesc(m *store.Mod) string {
-	where := m.SourceLabel
+// ModWhere names where a Mod comes from, short: its Workshop ID, else its source.
+func ModWhere(m *store.Mod) string {
 	if id := m.WorkshopID(); id != "" {
-		where = Tf("Workshop %s", id)
+		return Tf("Workshop %s", id)
 	}
-	if v := strings.Fields(m.SupportedVersions); len(v) > 0 {
-		return Tf("%s (%s, for %s)", m.DisplayName(), where, strings.Join(v, ", "))
-	}
-	return Tf("%s (%s)", m.DisplayName(), where)
+	return m.SourceLabel
 }
 
-// unsubscribeCopy unsubscribes from another Workshop copy through the Steam client (confirm
-// first: Steam deletes its folder).
-func unsubscribeCopy(st *app.LoadoutState, m *store.Mod) Action {
-	return Action{Kind: ActUnsubscribe, Key: "U", Label: T("unsubscribe the other copy"), Refs: []string{st.Ix.Ref(m.ID)},
-		Confirm: T("press U again to unsubscribe from the other copy"), Warn: Tf("RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder", CopyDesc(m)),
-		Done: Tf("unsubscribed from %s; the game loads the enabled copy after the next scan", CopyDesc(m))}
+// ModDesc tells a Mod from another of the same name: where it comes from (ModWhere) and the
+// game versions it supports.
+func ModDesc(m *store.Mod) string {
+	if v := strings.Fields(m.SupportedVersions); len(v) > 0 {
+		return Tf("%s (%s, for %s)", m.DisplayName(), ModWhere(m), strings.Join(v, ", "))
+	}
+	return Tf("%s (%s)", m.DisplayName(), ModWhere(m))
+}
+
+// unsubscribeMod unsubscribes from the Workshop Mod m that wins over enabled, through the
+// Steam client (confirm first: Steam deletes its folder).
+func unsubscribeMod(st *app.LoadoutState, m, enabled *store.Mod) Action {
+	return Action{Kind: ActUnsubscribe, Key: "U", Label: Tf("unsubscribe from %s", ModWhere(m)), Refs: []string{st.Ix.Ref(m.ID)},
+		Confirm: Tf("press U again to unsubscribe from %s", ModWhere(m)), Warn: Tf("RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder", ModDesc(m)),
+		Done: Tf("unsubscribed from %s; the game loads %s after the next scan", ModWhere(m), ModWhere(enabled))}
 }

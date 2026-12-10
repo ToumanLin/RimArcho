@@ -66,19 +66,24 @@ func TestRule07SamePackageCopyOffersUnsubscribe(t *testing.T) {
 	if it == nil {
 		t.Fatalf("no mod.unloadable item: %+v", n.Items)
 	}
-	if !strings.Contains(it.Text, "the game loads the other copy of Leg Off") {
-		t.Errorf("text %q", it.Text)
+	// both named, the one that loads first, each by its Workshop ID and versions; no "copy"
+	want := "the game loads Leg Off (Workshop " + in.WorkshopID() + ", for 1.5, 1.6), not Leg Off (Workshop " + out.WorkshopID() + ", for 1.5, 1.6, 1.7)"
+	if it.Text != want {
+		t.Errorf("text %q, want %q", it.Text, want)
 	}
-	for _, want := range []string{"tester.legoff", "Workshop " + in.WorkshopID(), "Workshop " + out.WorkshopID(), "1.5, 1.6, 1.7"} {
-		if !strings.Contains(it.Why, want) {
-			t.Errorf("why %q lacks %q", it.Why, want)
+	if !strings.Contains(it.Why, "tester.legoff") {
+		t.Errorf("why %q lacks the package id", it.Why)
+	}
+	for _, s := range []string{it.Text, it.Why, it.Actions[0].Label, it.Actions[1].Label, it.Actions[0].Done, it.Actions[0].Confirm} {
+		if strings.Contains(strings.ToLower(s), "copy") {
+			t.Errorf("%q calls a different Mod a copy", s)
 		}
 	}
 	if len(it.Actions) < 2 {
 		t.Fatalf("actions %+v", it.Actions)
 	}
 	un, use := it.Actions[0], it.Actions[1]
-	if un.Kind != ActUnsubscribe || len(un.Refs) != 1 || un.Refs[0] != st.Ix.Ref(in.ID) || un.Confirm == "" {
+	if un.Kind != ActUnsubscribe || len(un.Refs) != 1 || un.Refs[0] != st.Ix.Ref(in.ID) || un.Confirm == "" || un.Label != "unsubscribe from Workshop "+in.WorkshopID() {
 		t.Errorf("first action %+v: want unsubscribe from the winner, confirm first", un)
 	}
 	if use.Kind != ActSwap || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(out.ID) || use.Refs[1] != st.Ix.Ref(in.ID) {

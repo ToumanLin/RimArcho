@@ -696,14 +696,14 @@
   "another copy loads instead (same package id)": "대신 다른 사본을 불러옵니다(패키지 ID 같음)",
   "%s is built into the game: disable it": "%s은(는) 게임에 내장되어 있습니다: 비활성화하세요",
   "This game version runs its own copy of %s. Only the older library it bundles still loads, before the newer one %s needs.": "이 게임 버전은 내장된 %s을(를) 실행합니다. 함께 들어 있는 오래된 라이브러리만 여전히 먼저 로드되어, %s에 필요한 새 버전보다 앞섭니다.",
-  "the game loads the other copy of %s, not this one": "게임은 이것이 아니라 %s의 다른 사본을 불러옵니다",
-  "use the copy the game loads": "게임이 불러오는 사본 사용",
   "the list now uses %s (unsaved)": "이제 목록이 %s을(를) 씁니다(저장 안 됨)",
   "%s (%s, for %s)": "%s(%s, %s용)",
-  "unsubscribe the other copy": "다른 사본 구독 취소",
-  "press U again to unsubscribe from the other copy": "U를 한 번 더 누르면 다른 사본의 구독을 취소합니다",
   "RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder": "RimArcho가 Steam에 %s 구독 취소를 요청합니다. Steam이 그 폴더를 삭제합니다",
-  "unsubscribed from %s; the game loads the enabled copy after the next scan": "%s 구독을 취소했습니다. 다음 스캔 후 게임이 활성화된 사본을 불러옵니다",
-  "same package id as the old one: unsubscribe the old copy afterwards, or the game may keep loading it (Can it run offers it)": "이전 것과 패키지 ID가 같습니다. 나중에 이전 사본의 구독을 취소하세요. 그러지 않으면 게임이 계속 이전 것을 불러올 수 있습니다('실행 점검'에서 제공)",
-  "Two installed copies have the package id %s; the game loads only one: %s. The list means %s.": "패키지 ID %s인 사본이 두 개 설치되어 있고 게임은 하나만 불러옵니다: %s. 목록이 가리키는 것은 %s입니다."
+  "the game loads %s, not %s": "게임은 %s을(를) 불러오고 %s은(는) 불러오지 않습니다",
+  "Both use the package id %s, and the game loads one Mod per package id.": "둘 다 패키지 ID %s을(를) 쓰고, 게임은 패키지 ID 하나에 Mod 하나만 불러옵니다.",
+  "use %s in the list": "목록에서 %s 사용",
+  "unsubscribe from %s": "%s 구독 취소",
+  "press U again to unsubscribe from %s": "U를 한 번 더 누르면 %s 구독을 취소합니다",
+  "unsubscribed from %s; the game loads %s after the next scan": "%s 구독을 취소했습니다. 다음 스캔 후 게임이 %s을(를) 불러옵니다",
+  "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "대체하는 Mod(창작마당 %s)와 패키지 ID가 같습니다. 나중에 그쪽 구독을 취소하세요. 그러지 않으면 게임이 계속 그것을 불러올 수 있습니다('실행 점검'에서 제공)"
 }
