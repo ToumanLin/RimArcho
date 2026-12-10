@@ -791,7 +791,7 @@ func (u *subscriptionUpdate) downloadGroup(g *steamCMDGroup) {
 		}
 		if download == nil {
 			u.op.Items[j].To = ""
-			u.op.Items[j].Result = "failed: " + err.Error()
+			u.op.Items[j].Result = "failed: " + itemFailure(err)
 			u.done(j, err)
 			continue
 		}
