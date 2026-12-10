@@ -54,5 +54,6 @@
   "language (auto follows the system)": "语言（auto 跟随系统）",
   "no update checks and no community data": "不检查更新，也不下载社区数据",
   "no Archo Monitor in new lists": "新列表不加 Archo Monitor",
-  "%d subscribers": "%d 人订阅"
+  "%d subscribers": "%d 人订阅",
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "这些文件夹里都没有游戏程序；用 archo env add <名称> --game <目录> 选择游戏文件夹"
 }
