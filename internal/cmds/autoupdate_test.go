@@ -50,6 +50,21 @@ func TestCompactAutomaticStatus(t *testing.T) {
 	if out := e.MustRun("status"); !strings.Contains(out, "automatic checks: on; nothing waiting (last 10-01 11:00)") || strings.Contains(out, "LoversLab") {
 		t.Fatal(out)
 	}
+	// a check whose window was killed mid-check says so once its 30-minute lease ran out
+	// (Linux VM round 2026-12-10, bug 7)
+	killed := app.AutomaticStatus{Kind: "data", Checked: e.Now(), Completed: e.Now(), State: "checking", Lease: e.Now().UTC().Format(time.RFC3339Nano)}
+	b, _ := json.Marshal(killed)
+	if err := e.App.Store.SetMeta("automatic:data", string(b)); err != nil {
+		t.Fatal(err)
+	}
+	if out := e.MustRun("status"); strings.Contains(out, "interrupted") {
+		t.Fatalf("interrupted while the lease is live:\n%s", out)
+	}
+	e.Advance(31 * time.Minute)
+	if out := e.MustRun("status"); !strings.Contains(out, "automatic checks: on; nothing waiting (last 10-01 11:00); community data check interrupted") {
+		t.Fatal(out)
+	}
+	seed("data", 0)
 	e.MustRun("config", "set", "updates.auto", "off")
 	if out := e.MustRun("status"); !strings.Contains(out, "automatic checks: off; nothing waiting") {
 		t.Fatal(out)

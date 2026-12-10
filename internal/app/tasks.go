@@ -278,6 +278,7 @@ func (ts *Tasks) Submit(kind, lane, obj string, items []TaskItem) *Task {
 		t.Items = append(t.Items, it)
 	}
 	ts.list = append([]*Task{t}, ts.list...)
+	ts.saveLocked() // on file from the start: a window killed before it ends leaves it stopped
 	start := !ts.working[lane]
 	ts.working[lane] = true
 	cp := *t
@@ -299,6 +300,10 @@ func (ts *Tasks) Begin(kind, obj string, stop func() error) string {
 	if stop != nil {
 		ts.stops[t.ID] = stop
 	}
+	// on file from the start, so a window killed before it ends leaves it for the next
+	// window to mark stopped (OpenTasks) instead of leaving no trace (Linux VM round
+	// 2026-12-10, bug 7: a killed automatic check)
+	ts.saveLocked()
 	ts.mu.Unlock()
 	ts.changed()
 	return t.ID
@@ -368,6 +373,7 @@ func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Tas
 	} else {
 		ts.list = append([]*Task{t}, ts.list...)
 	}
+	ts.saveLocked() // on file from the start: a window killed before it ends leaves it stopped
 	ts.selfRuns[t.ID] = run
 	key := LaneSelf + ":" + t.Kind
 	start := !ts.working[key]

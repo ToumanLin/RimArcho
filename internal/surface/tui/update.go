@@ -184,6 +184,12 @@ func (m *model) automaticDone(msg automaticDoneMsg) {
 func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	m.scanning = false
 	m.tasks.scanning.Store(false)
+	if msg.err != nil {
+		m.tasks.finish(m.taskList(), m.tasks.scanTask, errors.New(strings.TrimSpace(firstLine(msg.out)+" "+msg.err.Error())), "")
+	} else {
+		m.tasks.finish(m.taskList(), m.tasks.scanTask, nil, T("scan complete"))
+	}
+	m.tasks.scanTask = ""
 	m.reload()
 	m.detailRef = ""
 	if msg.err != nil {
@@ -250,6 +256,7 @@ func (m *model) addDetected() tea.Cmd {
 	m.reload()
 	m.scanning = true
 	m.tasks.scanning.Store(true)
+	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, strings.Join(names, ", "), nil)
 	m.say(sayBusy, T("scanning…"))
 	scan := m.opts.Scan
 	return func() tea.Msg {
@@ -351,6 +358,10 @@ func (m *model) modalKey(k tea.KeyMsg, s string) (cmd tea.Cmd, done bool) {
 		return m.posKey(k), true
 	case m.prompt != nil:
 		return m.promptKey(k), true
+	case m.panel != nil && m.panel.nav > 0 && navKeys[s] > 0 && m.panel.keys[s] == nil:
+		// a page the TUI shows as a panel (game log's chooser, packs, textures, games) is a
+		// page: shift+1…8 leave it as they leave any other page (16 §3.5)
+		return m.goPage(navKeys[s]), true
 	case m.panel != nil:
 		return m.panelKey(s), true
 	case m.insp != nil && s != "?":

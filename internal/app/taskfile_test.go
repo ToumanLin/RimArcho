@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 )
 
 // Two windows on one data folder (16 §2.16): each keeps the other's records when it
@@ -72,6 +73,28 @@ func TestTasksOtherWindowsRunningTasks(t *testing.T) {
 		if x.ID == left && x.State != TaskStopped {
 			t.Fatalf("on file: %+v", x)
 		}
+	}
+
+	// A window killed while its only task runs or waits (an automatic check, a queued
+	// update): the task is on file from its start, so the next window stops it too (Linux
+	// VM round 2026-12-10, bug 7).
+	killed := OpenTasks(path)
+	check := killed.Begin("automatic-check", "community data", nil)
+	closeTaskOwner(killed.owner)
+	after := OpenTasks(path)
+	defer after.Close()
+	if x := find(after.List(), check); x == nil || x.State != TaskStopped || !x.Closed {
+		t.Fatalf("killed window's check: %+v", x)
+	}
+	// queued work is on file before it runs, too
+	hold := make(chan struct{})
+	queued := after.EnqueueSelf(Task{Kind: "data-update", Obj: "x"}, func(string) (string, error) { <-hold; return "", nil })
+	if x := findOnFile(readBack(t, path), queued.ID); x == nil || x.Ended() {
+		t.Fatalf("queued work on file: %+v", x)
+	}
+	close(hold)
+	for x := find(after.List(), queued.ID); x == nil || !x.Ended(); x = find(after.List(), queued.ID) {
+		time.Sleep(time.Millisecond)
 	}
 }
 

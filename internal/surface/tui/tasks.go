@@ -61,6 +61,59 @@ type taskRunner struct {
 	// runSub runs an archo command on a session (cmds.Execute; tests point Git URLs at a
 	// local repository).
 	runSub func(a *app.App, argv []string) (string, int)
+	// said: tasks begun here whose end the screen says itself (a scan, a command line), so
+	// their end is not delivered as a taskEndedMsg (under mu).
+	said map[string]bool
+	// scanTask is the running scan's task (screen goroutine only).
+	scanTask string
+	// slowAfter is how long a command line runs before it gets a task (0: a second, as in
+	// the window's command panel; tests shorten it).
+	slowAfter time.Duration
+	// execute runs a command line on its session (nil: cmds.ExecuteContext; tests hold it).
+	execute func(ctx context.Context, a *app.App, argv []string) (string, int)
+}
+
+// begin records work this TUI runs itself (a scan, a command line) as a task of the shared
+// record, as the window records its own scans and slow commands (16 §2.16): it shows in
+// Background tasks here and, once ended, in the window's. The screen says how it ended.
+func (r *taskRunner) begin(ts *app.Tasks, kind, obj string, stop func() error) string {
+	id := ts.Begin(kind, obj, stop)
+	r.mu.Lock()
+	if r.said == nil {
+		r.said = map[string]bool{}
+	}
+	r.said[id] = true
+	r.mu.Unlock()
+	return id
+}
+
+// automatic runs one automatic check as a task, as the window's automaticCycle does: its
+// failure is already looked at (no red mark) and its result is the check's. The status line
+// says what it changed (automaticDoneMsg), not the task's end.
+func (r *taskRunner) automatic(ts *app.Tasks, a *app.App, kind string, run func() error) (before, after app.AutomaticStatus) {
+	before = a.AutomaticStatus(kind)
+	id := r.begin(ts, view.TaskAutomatic, view.AutomaticName(kind), nil)
+	err := run()
+	after = a.AutomaticStatus(kind)
+	state := app.TaskDone
+	if err != nil {
+		state = app.TaskFailed
+	}
+	ts.Update(id, func(t *app.Task) { t.Seen, t.Target = true, kind })
+	ts.Finish(id, state, view.AutomaticResult(after))
+	return before, after
+}
+
+// finish ends a task begin recorded: done with text, or failed with err's reason.
+func (r *taskRunner) finish(ts *app.Tasks, id string, err error, text string) {
+	if id == "" {
+		return
+	}
+	if err != nil {
+		ts.Finish(id, app.TaskFailed, view.Humanize(nil, err.Error()))
+		return
+	}
+	ts.Finish(id, app.TaskDone, text)
 }
 
 // snapshot is m.app's options with the current environment pinned, for another goroutine.
@@ -138,6 +191,13 @@ func (m *model) taskList() *app.Tasks {
 	ts.Gate = func(lane string) bool { return lane != app.LaneFiles || !r.scanning.Load() }
 	ended := r.ended
 	ts.Ended = func(t app.Task) {
+		r.mu.Lock()
+		said := r.said[t.ID]
+		delete(r.said, t.ID)
+		r.mu.Unlock()
+		if said {
+			return // the screen says it (scanDone, cmdDone)
+		}
 		select {
 		case ended <- t:
 		default: // more than 64 unread: the screen catches up from the record
@@ -283,6 +343,9 @@ func (m *model) taskEnded(t app.Task) tea.Cmd {
 
 // closeTasks marks what still runs or waits as stopped (the TUI closed) and saves the record.
 func (m *model) closeTasks() {
+	if m.app.Uninstalled {
+		return // the data folder is gone: writing the record would make it again
+	}
 	m.tasks.mu.Lock()
 	ts := m.tasks.ts
 	m.tasks.mu.Unlock()
@@ -306,7 +369,11 @@ func (m *model) showTasks() {
 			group = r.Group
 			b.WriteString(T(titles[group]) + "\n")
 		}
-		line := "  " + r.StateText + "  " + view.TaskStatus(r)
+		status := view.TaskStatus(r)
+		if r.Line == "" {
+			status = strings.TrimSpace(r.Title + "  " + r.Obj) // a running task with no step to name: no "main: "
+		}
+		line := "  " + r.StateText + "  " + status
 		if r.Time != "" {
 			line += "  " + r.Time
 		}

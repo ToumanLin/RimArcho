@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -298,6 +299,38 @@ func TestRule163TUIPageKeys(t *testing.T) {
 	press(m, "i")
 	if m.detailTech != tech {
 		t.Fatal("i twice")
+	}
+}
+
+// 16 §3.5 (TUI): shift+1…8 leave a page the TUI shows as a panel (game log's chooser,
+// packs, texture optimisation, games) as they leave any other page; esc is not needed first
+// (Linux VM round 2026-12-10, bug 4).
+func TestRule163TUIPageKeysOverPanels(t *testing.T) {
+	t.Parallel()
+	e, _ := v3Fixture(t)
+	e.WriteFile(filepath.Join(e.UserData, "Player.log"), "RimWorld 1.6.4633 rev1261\n") // game log has a log to choose
+	m := direct(t, e, 160, 40)
+	for _, from := range []string{"#", "%", "&", "*"} {
+		for _, to := range []struct {
+			key string
+			tab int
+		}{{"!", tabHome}, {"@", tabProblems}, {"^", tabLibrary}} {
+			press(m, "$")
+			press(m, from)
+			if m.panel == nil || m.panel.nav != navKeys[from] {
+				t.Fatalf("%s: no page panel", from)
+			}
+			press(m, to.key)
+			if m.panel != nil || m.tab != to.tab {
+				t.Fatalf("%s then %s: tab %d, panel %v; want tab %d and no panel", from, to.key, m.tab, m.panel != nil, to.tab)
+			}
+		}
+	}
+	// a page panel to another page panel
+	press(m, "%")
+	press(m, "#")
+	if m.panel == nil || m.panel.nav != 3 {
+		t.Fatal("packs then shift+3: not the game log's chooser")
 	}
 }
 

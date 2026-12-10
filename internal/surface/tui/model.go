@@ -279,6 +279,7 @@ func Run(o Options) error {
 	mdl := New(o).(*model)
 	prog := tea.NewProgram(mdl, opts...)
 	program.Store(prog)
+	ts := mdl.taskList() // before the program runs: the loop below records its checks there
 	go app.AutomaticLoop(ctx, func(parent context.Context) {
 		r, err := maintenance.ReadSession()
 		if err != nil {
@@ -288,10 +289,9 @@ func Run(o Options) error {
 		checkCtx, stop := context.WithTimeout(parent, 15*time.Minute)
 		defer stop()
 		r.RunAutomaticCycle(checkCtx, func(kind string, run func() error) {
-			before := r.AutomaticStatus(kind)
-			_ = run()
+			before, after := mdl.tasks.automatic(ts, r, kind, run)
 			if parent.Err() == nil {
-				prog.Send(automaticDoneMsg{kind: kind, before: before, after: r.AutomaticStatus(kind)})
+				prog.Send(automaticDoneMsg{kind: kind, before: before, after: after})
 			}
 		})
 		// the daily usage count (16 §2.14 "Usage count")
@@ -491,6 +491,7 @@ func (m *model) startScan() tea.Cmd {
 	}
 	m.scanning = true
 	m.tasks.scanning.Store(true)
+	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, m.envName, nil)
 	m.say(sayBusy, T("scanning…"))
 	scan, name := m.opts.Scan, m.envName
 	return func() tea.Msg {
