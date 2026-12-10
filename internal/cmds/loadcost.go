@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadcost"
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
@@ -64,7 +65,11 @@ func planCost(c *Ctx, args *Args) (*render.Doc, error) {
 	if hardware.VRAM() > 0 {
 		vramAvailable = render.Size(hardware.VRAM())
 	}
-	root.KV("RAM, available now", ramAvailable+" ["+capacity.RAMSeverity+"]")
+	ramLine := ramAvailable + " [" + capacity.RAMSeverity + "]"
+	if capacity.RAMSeverity == app.RAMWhileRunning {
+		ramLine += " (the game is running and holds part of it: RAM is compared once it exits)"
+	}
+	root.KV("RAM, available now", ramLine)
 	if hardware.CommitAvailable > 0 {
 		root.KV("RAM, commit available", render.Size(hardware.CommitAvailable)+" (RAM + page file; below the loading budget's lower bound is severe)")
 	}

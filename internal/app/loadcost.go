@@ -172,6 +172,11 @@ func (a *App) PlanLoadCost(ctx context.Context, planID int64, progress func(done
 	if err := a.saveMemoryEstimate(ctx, ps, r); err != nil {
 		return nil, err
 	}
+	// RAM is not compared while a game runs, as on Can it run (16 §2.4; 1.1.11 V1: `archo
+	// plan cost` said "[severe]" against the memory the running game held)
+	if r.Capacity.RAMSeverity != "unknown" && a.gameRunsNow() {
+		r.Capacity.RAMSeverity = RAMWhileRunning
+	}
 	r.Top = topLoadCostMods(run.top)
 	return r, nil
 }
