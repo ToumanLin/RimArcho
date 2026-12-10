@@ -236,7 +236,7 @@ func (a *App) Restore(refs []string, p Placement) (*EditResult, error) {
 		for _, it := range todo {
 			m := st.Ix.ByID[it.Instance]
 			if why := whyNotLoadable(st, m); why != "" {
-				return nil, nil, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), why)
+				return nil, nil, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))
 			}
 			at := len(l)
 			switch {

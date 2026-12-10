@@ -286,7 +286,7 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 				res.Blocked = "unloadable: " + res.From.Unloadable
 			}
 		default:
-			res.Blocked = swapBlocker(st, plannedCopy(res.From, res.Copy.Dir), res.Replaced)
+			res.Blocked = st.inWords(swapBlocker(st, plannedCopy(res.From, res.Copy.Dir), res.Replaced))
 		}
 		return nil
 	}
@@ -325,7 +325,7 @@ func (a *App) makeLock(st *LoadoutState, res *PinResult, name string, git bool) 
 		return err
 	}
 	if why := swapBlocker(st2, res.CopyMod, res.Replaced); why != "" {
-		res.Blocked = why
+		res.Blocked = st2.inWords(why)
 		return nil
 	}
 	res.Swap, err = a.Swap(ix.Ref(res.Replaced.ID), ix.Ref(res.CopyMod.ID))

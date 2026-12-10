@@ -73,6 +73,11 @@ func (st *LoadoutState) Deployed(m *store.Mod) bool { return st.deploy[m.ID] }
 // with id's: tokens differ only by an added "_steam", so those are the packageIds with the
 // same base. Building it from every installed mod made the list page take seconds, as the
 // followed-collection check asks this for every mod installed more than once.
+//
+// Another copy the game sees only through RimArcho's own link (left in Mods/ by an earlier
+// list) does not count: the write that deploys id removes that link, as the list does not
+// hold it, so the game loads id. Counting it named the wrong copy as the one the game loads
+// (1.1.11 VM: Archo Monitor 0.14.1's old link "won" over the 0.15.0 being enabled).
 func (st *LoadoutState) regWith(id string) *loadout.Registry {
 	if st.Reg.Known(id) {
 		return st.Reg
@@ -84,7 +89,7 @@ func (st *LoadoutState) regWith(id string) *loadout.Registry {
 	base := packageBase(m.PackageID)
 	var group []loadout.Candidate
 	for _, c := range st.cands {
-		if packageBase(c.PackageID) == base {
+		if packageBase(c.PackageID) == base && !(managedLink(c.Folder) && st.Position(c.ID) == 0) {
 			group = append(group, c)
 		}
 	}
