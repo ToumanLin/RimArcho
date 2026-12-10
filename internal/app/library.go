@@ -536,15 +536,17 @@ func (b *libBuild) lookOnDisk() {
 	}
 	// the Mods/ duplicates are read beside the copies' looks: a game's Mods/ of thousands of
 	// folders reads an About.xml for each one the index does not know
-	dups := map[string]map[string]bool{}
-	var wg sync.WaitGroup
+	var todo []string
 	for root := range roots {
 		if b.dups[root] == nil {
-			dups[root] = nil
+			todo = append(todo, root)
 		}
 	}
+	// the goroutines write dups while this one would still range over it: range the list
+	dups := make(map[string]map[string]bool, len(todo))
+	var wg sync.WaitGroup
 	var dmu sync.Mutex
-	for root := range dups {
+	for _, root := range todo {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
