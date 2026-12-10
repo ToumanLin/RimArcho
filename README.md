@@ -14,7 +14,7 @@ Game versions, playthroughs and saves, one click apart. When something breaks, y
 [![License: MIT](https://img.shields.io/github/license/ToumanLin/RimArcho?color=blue)](LICENSE)
 [![Go version](https://img.shields.io/github/go-mod/go-version/ToumanLin/RimArcho?logo=go)](go.mod)
 <br>
-[![Platform: Windows | Linux (experimental)](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20(experimental)-0078d4)](#install)
+[![Platform: Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078d4)](#install)
 [![RimWorld 1.5 (Testing) | 1.6 | 1.7](https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-c8a24a)](https://rimworldgame.com/)
 [![Languages: English, Simplified Chinese, Japanese, Russian, Korean](https://img.shields.io/badge/languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-555)](internal/l10ndata/locale)
 [![MCP: 51 tools](https://img.shields.io/badge/MCP-51%20tools-7c6cf0)](#ai-agents-and-mcp)
@@ -178,7 +178,7 @@ Archo MCP makes the agent better at finding and fixing errors, with fewer tokens
 | Platform | Needs |
 |---|---|
 | Windows | Windows 10 or 11, 64-bit. The window needs Microsoft Edge WebView2, which both already have. |
-| Linux (experimental) | `archo` (terminal UI, CLI, MCP) needs nothing installed. The window, `rimarcho`, needs GTK 3 and WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 40 or newer). Native, Proton and Flatpak Steam games are found. |
+| Linux | `archo` (terminal UI, CLI, MCP) needs nothing installed. The window, `rimarcho`, needs GTK 3 and WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 40 or newer). Native, Proton and Flatpak Steam games are found. |
 | RimWorld | 1.6 and 1.7 (Steam, SteamCMD or DRM-free copies). |
 | Optional | [ilspycmd](https://github.com/icsharpcode/ILSpy) (needs the .NET SDK) to read Mods' C# code; RimArcho never installs it for you. |
 
@@ -200,13 +200,14 @@ info**, then **Run anyway**. Each release has a `.sha256` checksum, and you can 
 from this source (below). If Windows says you have no permission even as administrator, see the
 FAQ ("RimArcho.exe won't start").
 
-### Linux (experimental)
+### Linux
 
 Download `archo-<version>-linux-amd64.tar.gz`, extract it anywhere and run `./archo` (terminal UI)
-or `./rimarcho` (window). Linux support is new and still being tested, so expect rough edges and
-keep a backup of your saves and Mod lists. RimArcho does not update itself
-on Linux; `archo update` shows the new version and how to install it. Texture optimisation needs a
-native `todds` on `PATH`. Please report problems on GitHub.
+or `./rimarcho` (window). RimArcho updates itself from GitHub (Settings › About, or `archo update`)
+when you extracted it into a folder you own; installed by a package manager, `archo update` shows
+the new version and how to install it. Texture optimisation downloads todds on Ubuntu 24.04,
+Debian 13, Fedora 39 or newer; on older systems put a native `todds` on `PATH`. Please report
+problems on GitHub.
 
 <!-- TODO(macOS, for the maintainer to write): a "macOS (experimental)" install section: archo-<version>-darwin-arm64.zip, RimArcho.app, macOS 13+ on Apple silicon; not notarized, so move it to Applications and right-click › Open once (or `xattr -dr com.apple.quarantine RimArcho.app`); it updates itself; todds via scripts/todds-mac/build.sh until the Mac todds is hosted. The platform badge and the table row above also say Windows | Linux only. -->
 

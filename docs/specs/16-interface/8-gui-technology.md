@@ -7,7 +7,7 @@
 ### 8.1 Delivery
 
 - `archo.exe` is a console program (double-click: TUI; CLI, `archo mcp`, `archo tui`; `archo gui` starts the window). `RimArcho.exe` is `-H windowsgui` with no console, accepts `--env <name>`, and runs command arguments as the CLI for its scan and analysis subprocesses.
-- Linux: `archo` is static (`CGO_ENABLED=0`, no GTK); `rimarcho` (experimental) is `CGO_ENABLED=1 -tags gtk3` with GTK 3 and WebKitGTK 4.1 and behaves as `RimArcho.exe`. Oldest supported: Ubuntu 22.04, Debian 12, Fedora 40.
+- Linux: `archo` is static (`CGO_ENABLED=0`, no GTK); `rimarcho` is `CGO_ENABLED=1 -tags gtk3` with GTK 3 and WebKitGTK 4.1 and behaves as `RimArcho.exe`. Oldest supported: Ubuntu 22.04, Debian 12, Fedora 40.
 - Any window start error shows a message box in `RimArcho.exe`. In `RimArcho.exe` a database upgrade over 300 ms shows an uncloseable progress window (04 §4).
 - `rimarcho` refuses WebKitGTK older than 2.44, naming the package to update and `archo`.
 

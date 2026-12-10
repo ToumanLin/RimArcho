@@ -14,7 +14,7 @@
 [![许可证：MIT](https://img.shields.io/github/license/ToumanLin/RimArcho?color=blue)](LICENSE)
 [![Go 版本](https://img.shields.io/github/go-mod/go-version/ToumanLin/RimArcho?logo=go)](go.mod)
 <br>
-[![平台：Windows | Linux（实验性）](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20(experimental)-0078d4)](#安装)
+[![平台：Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0078d4)](#安装)
 [![RimWorld 1.6 (实验性) | 1.7](https://img.shields.io/badge/RimWorld-1.6%20%7C%201.7-c8a24a)](https://rimworldgame.com/)
 [![语言：English | 简体中文 | 日本語 | Русский | 한국어](https://img.shields.io/badge/languages-English%20%7C%20%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87%20%7C%20%E6%97%A5%E6%9C%AC%E8%AA%9E%20%7C%20%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9%20%7C%20%ED%95%9C%EA%B5%AD%EC%96%B4-555)](internal/l10ndata/locale)
 [![MCP：50 个工具](https://img.shields.io/badge/MCP-50%20tools-7c6cf0)](#ai-agent-与-mcp)
@@ -141,7 +141,7 @@ Archo MCP 让 agent 更会找错、修错，token 也用得更少：平均每个
 | 平台 | 需要 |
 |---|---|
 | Windows | Windows 10 或 11，64 位。窗口需要 Microsoft Edge WebView2，这两个系统都自带。 |
-| Linux（实验性） | `archo`（终端界面、CLI、MCP）不需要安装任何东西。窗口 `rimarcho` 需要 GTK 3 和 WebKitGTK 4.1（Ubuntu 22.04、Debian 12、Fedora 40 或更新）。能找到原生、Proton 和 Flatpak 版 Steam 的游戏。 |
+| Linux | `archo`（终端界面、CLI、MCP）不需要安装任何东西。窗口 `rimarcho` 需要 GTK 3 和 WebKitGTK 4.1（Ubuntu 22.04、Debian 12、Fedora 40 或更新）。能找到原生、Proton 和 Flatpak 版 Steam 的游戏。 |
 | RimWorld | 1.6 和 1.7（Steam、SteamCMD 或无 DRM 版）。 |
 | 可选 | [ilspycmd](https://github.com/icsharpcode/ILSpy)（需要 .NET SDK），用于读取 Mod 的 C# 代码；RimArcho 不会替你安装。 |
 
@@ -154,9 +154,9 @@ Archo MCP 让 agent 更会找错、修错，token 也用得更少：平均每个
 
 签名配置好之后，发布的 exe 都带代码签名（见[代码签名政策](#代码签名政策code-signing-policy)）。首次运行没有签名的版本时，Windows 可能提示“Windows 已保护你的电脑”：选“更多信息”，再选“仍要运行”。每个版本都附带 `.sha256` 校验文件，你也可以用这份源码自己构建（见下文）。如果提示没有权限、用管理员运行也不行，见常见问题“RimArcho.exe 打不开”。
 
-### Linux（实验性）
+### Linux
 
-下载 `archo-<版本号>-linux-amd64.tar.gz`，解压到任意位置，运行 `./archo`（终端界面）或 `./rimarcho`（窗口）。Linux 支持刚加入，仍在测试中，可能有些粗糙，请备份好存档和 Mod 列表。Linux 上 RimArcho 不会自动更新；`archo update` 会显示新版本和安装方法。贴图优化需要 `PATH` 上有原生的 `todds`。遇到问题欢迎在 GitHub 反馈。
+下载 `archo-<版本号>-linux-amd64.tar.gz`，解压到任意位置，运行 `./archo`（终端界面）或 `./rimarcho`（窗口）。解压到你自己能写的目录时，RimArcho 会从 GitHub 自己更新（设置 › 关于，或 `archo update`）；用包管理器安装的，`archo update` 会显示新版本和安装方法。在 Ubuntu 24.04、Debian 13、Fedora 39 或更新的系统上，贴图优化会下载 todds；更老的系统需要 `PATH` 上有原生的 `todds`。遇到问题欢迎在 GitHub 反馈。
 
 <!-- TODO(macOS，由维护者撰写)：增加“macOS（实验性）”安装一节：archo-<version>-darwin-arm64.zip、RimArcho.app、Apple 芯片 macOS 13+；未经 Apple 公证，需先移到“应用程序”再右键 › 打开一次（或 `xattr -dr com.apple.quarantine RimArcho.app`）；可自行更新；Mac 版 todds 托管前用 scripts/todds-mac/build.sh 构建。 -->
 
