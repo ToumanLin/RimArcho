@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/deps"
@@ -131,6 +132,49 @@ func TestAutomaticDatesBelongToTheirSubjects(t *testing.T) {
 		if err := e.App.Store.SetMeta("account:loverslab:enabled", "false"); err != nil {
 			t.Fatal(err)
 		}
+	}
+}
+
+// TestRule16214InterruptedCheckNamed: a Settings row that shows when an automatic check last
+// ran also says when its last run was cut off (a window closed or killed mid-check, the
+// record's lease over 30 minutes old), as `archo status` does; a check still running says
+// nothing more (16 §2.14).
+func TestRule16214InterruptedCheckNamed(t *testing.T) {
+	defer view.SetLang("en")
+	e, _, _ := shellEnv(t)
+	seed := func(kind string, lease time.Time) {
+		b, err := json.Marshal(app.AutomaticStatus{Kind: kind, Checked: e.Now().Add(-48 * time.Hour), State: "checking", Lease: lease.Format(time.RFC3339Nano)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := e.App.Store.SetMeta("automatic:"+kind, string(b)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := e.App.Store.SetMeta("account:loverslab:enabled", "true"); err != nil {
+		t.Fatal(err)
+	}
+	started := e.Now().Add(-time.Hour)
+	for _, kind := range []string{"data", "tools", "session"} {
+		seed(kind, started)
+	}
+	for _, lang := range []string{"zh", "en"} {
+		view.SetLang(lang)
+		last := view.Tf("last checked %s", e.App.FormatTime(e.Now().Add(-48*time.Hour)))
+		cut := view.Tf("check interrupted (started %s)", e.App.FormatTime(started))
+		for _, note := range []string{view.CommunityDataGroup(e.App).Note, view.DependencyGroup(e.App).Note} {
+			if note != last+"  "+cut {
+				t.Fatalf("%s: %q, want %q", lang, note, last+"  "+cut)
+			}
+		}
+		if note := view.AccountGroup(e.App).Items[1].Note; !strings.HasSuffix(note, last+"  "+cut) {
+			t.Fatalf("%s: LoversLab %q", lang, note)
+		}
+	}
+	// a check another window is running now is not interrupted
+	seed("data", e.Now().Add(-5*time.Minute))
+	if note := view.CommunityDataGroup(e.App).Note; strings.Contains(note, "interrupted") {
+		t.Fatal(note)
 	}
 }
 

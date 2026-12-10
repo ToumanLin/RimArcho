@@ -124,6 +124,7 @@
   "keep the old one": "留着旧版",
   "last check": "上次检查",
   "last checked %s": "上次检查 %s",
+  "check interrupted (started %s)": "检查已中断（%s 开始）",
   "last download": "上次下载",
   "list “%s”": "列表「%s」",
   "local (no source)": "本地（无来源）",

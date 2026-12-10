@@ -525,7 +525,7 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 			}
 		}
 	}
-	data.Note = lastChecked(a, checked)
+	data.Note = withInterrupted(a, "data", lastChecked(a, checked))
 	// the list row: the oldest download's date, or "not downloaded" while one is missing
 	var oldest time.Time
 	missing := false

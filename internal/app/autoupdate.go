@@ -40,6 +40,16 @@ func (s AutomaticStatus) leaseLive(now time.Time) bool {
 	return err == nil && now.Sub(t) < automaticLeaseTTL
 }
 
+// Started is when the running check, or the one a closed window cut off, claimed the
+// record; zero when none did.
+func (s AutomaticStatus) Started() time.Time {
+	t, err := time.Parse(time.RFC3339Nano, s.Lease)
+	if err != nil {
+		return time.Time{}
+	}
+	return t
+}
+
 func (a *App) AutomaticEnabled() bool { return a.Store.Meta("cfg:updates.auto") != "off" }
 
 // A single interval preset scales the defaults without four independent switches.

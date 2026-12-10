@@ -50,6 +50,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 	if src := SelfUpdateSources(info); src != "" && it.Note != "" {
 		it.Note += "  " + src
 	}
+	it.Note = withInterrupted(a, "self", it.Note)
 	check := SettingAction{Label: T("check for updates"), Argv: []string{"update", "--check"}, Task: TaskSelfCheck, Pending: TaskPending(TaskSelfCheck)}
 	r := a.SelfUpdatePending()
 	if r == nil {

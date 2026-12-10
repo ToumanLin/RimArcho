@@ -124,6 +124,7 @@
   "keep the old one": "旧バージョンを保持",
   "last check": "最終確認",
   "last checked %s": "最終確認：%s",
+  "check interrupted (started %s)": "確認が中断されました（%s 開始）",
   "last download": "最終ダウンロード",
   "list “%s”": "リスト「%s」",
   "local (no source)": "ローカル（配布元なし）",

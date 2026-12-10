@@ -9,7 +9,7 @@ import (
 
 // DependencyGroup shows the selected copies and commands for managing downloaded tools.
 func DependencyGroup(a *app.App) SettingGroup {
-	g := SettingGroup{Key: GroupTools, Title: T("external tools"), Attention: AttentionNone, Note: lastChecked(a, a.AutomaticStatus("tools").Checked)}
+	g := SettingGroup{Key: GroupTools, Title: T("external tools"), Attention: AttentionNone, Note: withInterrupted(a, "tools", lastChecked(a, a.AutomaticStatus("tools").Checked))}
 	var parts []string
 	labels := map[string]string{deps.Todds: "todds", deps.SteamCMD: "SteamCMD"}
 	for _, i := range a.Deps().All() {

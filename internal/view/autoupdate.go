@@ -99,6 +99,24 @@ func lastChecked(a *app.App, t time.Time) string {
 	return Tf("last checked %s", a.FormatTime(t))
 }
 
+// withInterrupted adds to a check's row that its last run was cut off, and when that run
+// began, as `archo status` says it (a window closed or killed mid-check); the check runs
+// again when due (16 §2.14).
+func withInterrupted(a *app.App, kind, note string) string {
+	s := a.AutomaticStatus(kind)
+	if s.State != "check interrupted" {
+		return note
+	}
+	text := T("check interrupted")
+	if at := s.Started(); !at.IsZero() {
+		text = Tf("check interrupted (started %s)", a.FormatTime(at))
+	}
+	if note == "" {
+		return text
+	}
+	return note + "  " + text
+}
+
 // UpdateCheckResult also renders persisted checks made by earlier releases.
 func UpdateCheckResult(pending int, state string) string {
 	if state == "check complete" || state == "up to date" {

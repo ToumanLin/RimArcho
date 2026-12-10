@@ -124,6 +124,7 @@
   "keep the old one": "이전 것 유지",
   "last check": "마지막 확인",
   "last checked %s": "마지막 확인: %s",
+  "check interrupted (started %s)": "확인 중단됨 (%s 시작)",
   "last download": "마지막 다운로드",
   "list “%s”": "목록 “%s”",
   "local (no source)": "로컬(소스 없음)",

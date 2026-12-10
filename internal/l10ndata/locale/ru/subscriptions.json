@@ -124,6 +124,7 @@
   "keep the old one": "оставить старую",
   "last check": "последняя проверка",
   "last checked %s": "последняя проверка %s",
+  "check interrupted (started %s)": "проверка прервана (начата %s)",
   "last download": "последняя загрузка",
   "list “%s”": "список «%s»",
   "local (no source)": "локальный (без источника)",

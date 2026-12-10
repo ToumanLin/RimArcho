@@ -82,7 +82,7 @@ func AccountGroup(a *app.App) SettingGroup {
 		if session, err := accounts.Open(a.AccountsDir()); err == nil && session.Status().Verified.After(checked) {
 			checked = session.Status().Verified
 		}
-		if text := lastChecked(a, checked); text != "" {
+		if text := withInterrupted(a, "session", lastChecked(a, checked)); text != "" {
 			ll.Note += "  " + text
 		}
 	}
