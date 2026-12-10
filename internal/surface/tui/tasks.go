@@ -369,7 +369,11 @@ func (m *model) showTasks() {
 			group = r.Group
 			b.WriteString(T(titles[group]) + "\n")
 		}
-		line := "  " + r.StateText + "  " + view.TaskStatus(r)
+		status := view.TaskStatus(r)
+		if r.Line == "" {
+			status = strings.TrimSpace(r.Title + "  " + r.Obj) // a running task with no step to name: no "main: "
+		}
+		line := "  " + r.StateText + "  " + status
 		if r.Time != "" {
 			line += "  " + r.Time
 		}
