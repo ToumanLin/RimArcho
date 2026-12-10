@@ -137,7 +137,9 @@ func testRunMode(mapRun bool, save *TestRunSave) string {
 // map or save run twice the load time of the newest earlier run of this environment in
 // the same mode that arrived, plus twice the extra ticks at normal speed, at least 10
 // minutes (20 §2).
-func testRunTimeout(runs, current, mode string, ticks int) time.Duration {
+// A run given afterLoad (the lag analysis, whose Archo Monitor quits the game itself)
+// takes afterLoad after the load in place of its ticks.
+func testRunTimeout(runs, current, mode string, ticks int, afterLoad time.Duration) time.Duration {
 	if mode == "menu" {
 		return testRunMinTimeout
 	}
@@ -172,6 +174,9 @@ func testRunTimeout(runs, current, mode string, ticks int) time.Duration {
 		break
 	}
 	t := time.Duration(2*prevLoad*float64(time.Second)) + time.Duration(2*max(0, ticks-prevTicks))*time.Second/60
+	if afterLoad > 0 {
+		t = time.Duration(2*prevLoad*float64(time.Second)) + afterLoad
+	}
 	return max(t, testRunMinTimeout)
 }
 
