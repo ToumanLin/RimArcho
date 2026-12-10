@@ -77,6 +77,11 @@
    («поддерживаемые / версии») instead of ending in an ellipsis */
 :root:lang(ru) { --field-k: 96px; }
 :root:lang(ru) .frow .k { white-space: normal; }
+/* Traditional Chinese in Taiwan's glyph shapes from JhengHei (YaHei draws the mainland ones) */
+:root:lang(zh-TW) {
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  --code: "Cascadia Mono", Consolas, "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
+}
 /* Hangul from Malgun Gothic: Segoe UI has none, and YaHei's is a fallback */
 :root:lang(ko) {
   --font: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;

@@ -25,7 +25,7 @@ import (
 // translation (or the default text when there is none), as HTML.
 
 // steamLangs maps the interface's languages (l10ndata.Locales) to Steam's language names.
-var steamLangs = map[string]string{"en": "english", "zh": "schinese", "ja": "japanese", "ko": "koreana", "ru": "russian"}
+var steamLangs = map[string]string{"en": "english", "zh": "schinese", "zh-TW": "tchinese", "ja": "japanese", "ko": "koreana", "ru": "russian"}
 
 // workshopPage is the public Workshop page; tests that point App.SteamAPI elsewhere get
 // the page from the same server.
@@ -101,8 +101,8 @@ func (a *App) localizeWorkshop(d *Description, c workshopCache, fetch, refresh b
 	if lang == "" || c.Result != 1 {
 		return
 	}
-	if got := textLang(c.Title + "\n" + c.Description); got == "" || got == ui {
-		return // already in the interface's language, or no words to translate
+	if got := textLang(c.Title + "\n" + c.Description); got == "" || got == ui || got == "zh" && ui == l10ndata.TraditionalChinese {
+		return // already in the interface's language (Chinese in either script), or no words to translate
 	}
 	lc, ok := a.readWorkshopLangCache(c.ID, lang)
 	fresh := ok && !refresh && lc.TimeUpdated >= c.TimeUpdated &&

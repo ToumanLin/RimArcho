@@ -12,6 +12,10 @@ The shipped texts are correct (decided 2026-12-07); the tables give the usual te
 - Besides rescan (`重新扫描`) and check again (`重新检查`), the interface says read the mods (the first-run step), check the files again (TUI key help) and scan again (RimCrow import).
 - The first-run texts say Mod settings (`Mod 设置`) in "saves and Mod settings" and the own/shared saves explanation; elsewhere the game's own name for its Mod options window is used.
 
+## Traditional Chinese
+
+The Traditional Chinese interface (`zh-TW`) says the tables' terms in Traditional script with Taiwan's usage, not a character-for-character copy: `檔案` (file), `資料夾` (folder), `設定` (settings), `預設` (default), `載入` (load), `清單` for a list (`Mod 清單`), `欄` for a table column and `列` for a row, `復原` (undo), `套用` (apply), `「」` quotes. RimArcho's own names keep zh's words: `遊戲配置`, `備份庫`, `能不能跑`, `整合包`, `Mod 選項`, `Mod 庫`. Steam's and the players' words: `創意工坊`, `收藏集` (collection), `存檔`, `前置`, `補丁`. `TestTraditionalChineseWording` rejects Simplified characters and the mainland terms in `internal/l10ndata/testdata/zh-TW-not.txt`.
+
 ## Environments and scanning
 
 | 中文 | English |

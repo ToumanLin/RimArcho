@@ -12,7 +12,13 @@ import (
 )
 
 func TestChineseMemoryPunctuation(t *testing.T) {
-	table := Locales["zh"]()
+	for _, lang := range []string{"zh", TraditionalChinese} {
+		chineseMemoryPunctuation(t, lang)
+	}
+}
+
+func chineseMemoryPunctuation(t *testing.T, lang string) {
+	table := Locales[lang]()
 	for _, key := range []string{
 		"RAM: about %s in Task Manager (estimated); available now %s of %s",
 		"RAM: the game uses about %s (estimated); available now %s of %s",

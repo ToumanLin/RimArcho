@@ -395,7 +395,7 @@ func packsOfCurrent(a *app.App) ([]*app.PackInfo, int, error) {
 
 // sp joins two sentences: a space in English, nothing after a Chinese or Japanese full stop.
 func sp() string {
-	if Lang() == "zh" || Lang() == "ja" {
+	if strings.HasPrefix(Lang(), "zh") || Lang() == "ja" {
 		return ""
 	}
 	return " "

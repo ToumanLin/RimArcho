@@ -1,0 +1,4 @@
+{
+  "This build has no window; the text interface (archo) has the same features.": "此建置不含視窗；文字介面（archo）提供相同功能。",
+  "RimArcho's window needs a graphical desktop, and none was found (DISPLAY and WAYLAND_DISPLAY are not set).\n\nIn a terminal, use archo instead: the same manager as a text interface.": "RimArcho 的視窗需要圖形桌面，但沒有找到（DISPLAY 和 WAYLAND_DISPLAY 都未設定）。\n\n請在終端機裡改用 archo：同一個管理器的文字介面。"
+}

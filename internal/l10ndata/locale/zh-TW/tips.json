@@ -1,0 +1,20 @@
+{
+  "Want an earlier list back? Shift+H in the list editor shows saved and launched ones.": "想找回以前的清單？在清單編輯器裡按 Shift+H，能回到以前儲存或啟動時的版本。",
+  "Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back.": "不知道是哪個 Mod 出的問題？選取一半，按 t 暫存後再試。按 3，再按 Shift+T，全部放回原位。",
+  "Prefer commands? Press : to run archo commands. Tab completes them.": "習慣用指令？按 : 開啟指令面板，可以直接執行 archo 指令，按 Tab 補全。",
+  "Will the next launch work? Can it run lists what to fix first.": "擔心下次啟動出問題？開啟「能不能跑」，看看啟動前要先處理什麼。",
+  "Too many errors? Choose by Mod in Game log to see which Mods have the most.": "出錯太多看不過來？在遊戲日誌裡點「按 Mod」，看看哪些 Mod 的錯誤最多。",
+  "Could Mod updates break a long colony? A pack keeps its Mods' versions fixed.": "怕 Mod 更新弄壞玩了很久的殖民地？建立整合包，固定 Mod 的版本。",
+  "Will a save still load? Saves checks it against its list and says what would be lost.": "不確定存檔還能不能讀？存檔頁會對照清單檢查，告訴你會丟失什麼。",
+  "Is a Mod only on GitHub? Paste its address in Add a subscription to follow updates.": "Mod 只發布在 GitHub 上？把位址貼上到「新增訂閱」，就能跟蹤它的更新。",
+  "Can't explain an error? An AI agent can look into it through RimArcho's MCP tools.": "看不懂出錯？AI 代理可以透過 RimArcho 的 MCP 工具幫你查原因。",
+  "Want to share your list? Export in All lists can copy it as a share code.": "想把清單發給朋友？在「全部清單」裡點匯出，可以複製成一段分享碼。",
+  "Which Mod is some text from? Search files looks inside the Mods in your list.": "不知道某段內容是哪個 Mod 的？用「搜尋檔案」在清單裡的 Mod 檔案中找。",
+  "Have a save but not its list? Make a list in Saves uses the save's Mods.": "有存檔，卻沒有對應的清單？在存檔頁點「新增清單」，按存檔裡的 Mod 產生一份。",
+  "Did sort put a Mod in the wrong place? Press r on it in the list editor to add a rule.": "排序後某個 Mod 的位置不對？在清單編輯器裡選取它，按 r 加一條規則。",
+  "Do two Mods change the same look? Open Looks in the list editor to choose one.": "兩個 Mod 改了同一個外觀？在清單編輯器裡切換到「外觀」，選擇用哪一個。",
+  "Coming from RimSort, RimCrow, RimPy or RimStack? Import in the sidebar moves your lists.": "以前用 RimSort、RimCrow、RimPy 或 RimStack？點側欄的「匯入」，把清單帶過來。",
+  "Tick several detected games in the guide to add them together.": "在引導中勾選多個檢測到的遊戲，一起新增。",
+  "Choose the game's current list in the guide to start with your enabled Mods.": "在引導中選擇遊戲目前的清單，從已啟用的 Mod 開始。",
+  "In the guide, open a pack file or paste a Steam Workshop collection link.": "在引導中開啟整合包檔案，或貼上創意工坊收藏集連結。"
+}
