@@ -11,6 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/finding"
+	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/source"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -959,12 +960,27 @@ func (b *itemBuilder) lastRunItems() {
 	}
 }
 
+// goneQuestion: an identity question about two copies that are both removed from disk and
+// neither in this list. Its answer changes nothing this list loads, so Can it run leaves it
+// out (it stays in archo identity list); it counted as a warning on every list (1.1.11 V1).
+func goneQuestion(st *app.LoadoutState, q *store.Question) bool {
+	for _, id := range []string{q.InstanceID, q.CandidateID} {
+		if m := st.Ix.ByID[id]; m != nil && m.Status == identity.Live || st.Position(id) > 0 {
+			return false
+		}
+	}
+	return true
+}
+
 // confirmItems adds what needs the player's answer: identity questions, outside changes of
 // the list, dropped mods and a game version the list does not allow.
 func (b *itemBuilder) confirmItems() {
 	a, st := b.a, b.st
 	if qs, err := a.Store.Questions(st.Ix.Env.GameID, false); err == nil {
 		for _, q := range qs {
+			if goneQuestion(st, q) {
+				continue
+			}
 			b.out = append(b.out, questionNeed(st, q))
 		}
 	}
