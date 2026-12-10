@@ -178,7 +178,7 @@ Archo MCP makes the agent better at finding and fixing errors, with fewer tokens
 | Platform | Needs |
 |---|---|
 | Windows | Windows 10 or 11, 64-bit. The window needs Microsoft Edge WebView2, which both already have. |
-| Linux | `archo` (terminal UI, CLI, MCP) needs nothing installed. The window, `rimarcho`, needs GTK 3 and WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 40 or newer). Native, Proton and Flatpak Steam games are found. |
+| Linux | `archo` (terminal UI, CLI, MCP) needs nothing installed. The window comes as an AppImage with everything inside, or as `rimarcho` in the tarball, which needs GTK 3 and WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 40 or newer). Native, Proton and Flatpak Steam games are found. |
 | RimWorld | 1.6 and 1.7 (Steam, SteamCMD or DRM-free copies). |
 | Optional | [ilspycmd](https://github.com/icsharpcode/ILSpy) (needs the .NET SDK) to read Mods' C# code; RimArcho never installs it for you. |
 
@@ -202,7 +202,17 @@ FAQ ("RimArcho.exe won't start").
 
 ### Linux
 
-Download `archo-<version>-linux-amd64.tar.gz`, extract it anywhere and run `./archo` (terminal UI)
+**AppImage (the window, nothing to install):** download `RimArcho-<version>-x86_64.AppImage`, then
+`chmod +x RimArcho-*.AppImage` and open it. It carries GTK 3 and WebKitGTK 4.1; graphics drivers and
+fonts come from your system (install a CJK font such as Noto Sans CJK to see Chinese, Japanese and
+Korean text). To update, download the new AppImage and replace the old file.
+
+**NixOS / Nix:** `nix run github:ToumanLin/RimArcho` opens the window and
+`nix run github:ToumanLin/RimArcho#archo` starts the terminal UI; `nix profile install
+github:ToumanLin/RimArcho` puts both on your `PATH`. Update through Nix. Archo Monitor is not
+included: set `RIMARCHO_MONITOR` to a Monitor folder.
+
+**Tarball (terminal, or a system that already has WebKitGTK):** download `archo-<version>-linux-amd64.tar.gz`, extract it anywhere and run `./archo` (terminal UI)
 or `./rimarcho` (window). RimArcho updates itself from GitHub (Settings › About, or `archo update`)
 when you extracted it into a folder you own; installed by a package manager, `archo update` shows
 the new version and how to install it. Texture optimisation downloads todds on Ubuntu 24.04,

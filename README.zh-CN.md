@@ -141,7 +141,7 @@ Archo MCP 让 agent 更会找错、修错，token 也用得更少：平均每个
 | 平台 | 需要 |
 |---|---|
 | Windows | Windows 10 或 11，64 位。窗口需要 Microsoft Edge WebView2，这两个系统都自带。 |
-| Linux | `archo`（终端界面、CLI、MCP）不需要安装任何东西。窗口 `rimarcho` 需要 GTK 3 和 WebKitGTK 4.1（Ubuntu 22.04、Debian 12、Fedora 40 或更新）。能找到原生、Proton 和 Flatpak 版 Steam 的游戏。 |
+| Linux | `archo`（终端界面、CLI、MCP）不需要安装任何东西。窗口有 AppImage 版（全部自带），也可以用压缩包里的 `rimarcho`，它需要 GTK 3 和 WebKitGTK 4.1（Ubuntu 22.04、Debian 12、Fedora 40 或更新）。能找到原生、Proton 和 Flatpak 版 Steam 的游戏。 |
 | RimWorld | 1.6 和 1.7（Steam、SteamCMD 或无 DRM 版）。 |
 | 可选 | [ilspycmd](https://github.com/icsharpcode/ILSpy)（需要 .NET SDK），用于读取 Mod 的 C# 代码；RimArcho 不会替你安装。 |
 
@@ -156,7 +156,11 @@ Archo MCP 让 agent 更会找错、修错，token 也用得更少：平均每个
 
 ### Linux
 
-下载 `archo-<版本号>-linux-amd64.tar.gz`，解压到任意位置，运行 `./archo`（终端界面）或 `./rimarcho`（窗口）。解压到你自己能写的目录时，RimArcho 会从 GitHub 自己更新（设置 › 关于，或 `archo update`）；用包管理器安装的，`archo update` 会显示新版本和安装方法。在 Ubuntu 24.04、Debian 13、Fedora 39 或更新的系统上，贴图优化会下载 todds；更老的系统需要 `PATH` 上有原生的 `todds`。遇到问题欢迎在 GitHub 反馈。
+**AppImage（窗口版，不用另装东西）：** 下载 `RimArcho-<版本号>-x86_64.AppImage`，执行 `chmod +x RimArcho-*.AppImage` 后打开。它自带 GTK 3 和 WebKitGTK 4.1；显卡驱动和字体用系统的（要显示中日韩文字，请装一个 CJK 字体，比如 Noto Sans CJK）。更新时下载新的 AppImage 替换旧文件。
+
+**NixOS / Nix：** `nix run github:ToumanLin/RimArcho` 打开窗口，`nix run github:ToumanLin/RimArcho#archo` 打开终端界面；`nix profile install github:ToumanLin/RimArcho` 把两者都装到 `PATH` 上。通过 Nix 更新。不含 Archo Monitor：把 `RIMARCHO_MONITOR` 设为一个 Monitor 文件夹。
+
+**压缩包（终端界面，或系统里已经有 WebKitGTK）：** 下载 `archo-<版本号>-linux-amd64.tar.gz`，解压到任意位置，运行 `./archo`（终端界面）或 `./rimarcho`（窗口）。解压到你自己能写的目录时，RimArcho 会从 GitHub 自己更新（设置 › 关于，或 `archo update`）；用包管理器安装的，`archo update` 会显示新版本和安装方法。在 Ubuntu 24.04、Debian 13、Fedora 39 或更新的系统上，贴图优化会下载 todds；更老的系统需要 `PATH` 上有原生的 `todds`。遇到问题欢迎在 GitHub 反馈。
 
 <!-- TODO(macOS，由维护者撰写)：增加“macOS（实验性）”安装一节：archo-<version>-darwin-arm64.zip、RimArcho.app、Apple 芯片 macOS 13+；未经 Apple 公证，需先移到“应用程序”再右键 › 打开一次（或 `xattr -dr com.apple.quarantine RimArcho.app`）；可自行更新；Mac 版 todds 托管前用 scripts/todds-mac/build.sh 构建。 -->
 
