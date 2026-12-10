@@ -522,11 +522,12 @@ function drawRows() {
   if (!rows) return;
   rows.textContent = "";
   // "Not found? Choose its .exe" and the row's long line give way to the managers found
-  // (16 §2.18): the choice comes back when there are none
+  // (16 §2.18): the choice comes back when there are none. While the search runs nothing is
+  // "not found" yet (1.1.11 VM round V3, nit 12: it showed under "looking for…").
   const found = !!M.managers?.length;
   const card = rows.closest(".xc-do");
   const elsewhere = card?.querySelector(".xc-else"), sub = [...(card?.querySelectorAll(".xc-dorow") || [])].find((r) => r.dataset.do === "db")?.querySelector(".sub");
-  if (elsewhere) elsewhere.hidden = found;
+  if (elsewhere) elsewhere.hidden = found || (!M.managers && !!M.looking);
   if (sub) sub.hidden = found;
   if (!M.managers && !M.looking) { rows.append(button(T("look for RimSort, RimCrow, RimPy and RimStack"), "", () => survey())); return; }
   if (!M.managers) { rows.append(el("div", "xc-hint", T("looking for RimSort, RimCrow, RimPy and RimStack…"))); return; }

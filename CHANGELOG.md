@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Import no longer says "Not found?" while it is still looking.** The first-run guide's step 3 and the Import page showed "Not found? Choose its .exe" under "looking for RimSort, RimCrow, RimPy and RimStack…" until the search ended. It now shows only once nothing was found.
 - **A SteamCMD download without SteamCMD names each page once.** `archo subscribe workshop --steamcmd` with SteamCMD not installed repeated every item's Workshop page on each item's line. Each line now says "install SteamCMD in Settings" with its own page.
 - **Background tasks: reading new Mods goes to Can it run.** The task "read new Mods for what they can do" offered "go to updates"; what it finds is on Can it run, so it now offers "go to can it run".
 - **`archo folder move` says when there was nothing to move.** Moving a folder RimArcho had not made yet (the save backups before the first backup, for one) from C: to D: said "how: renamed (same drive)". It now says there was nothing to move and that the folder is made at the new place.
