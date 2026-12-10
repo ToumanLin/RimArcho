@@ -405,6 +405,10 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 			cur.CompSize, cur.CompSum = cm.size, cm.sum
 		}
 	}
+	if logs.NewerMonitorSchema(path) > 0 {
+		// The file read is itself a newer Monitor's log: its lines are not Player.log's.
+		rep.Companion, rep.CompanionNewer = filepath.Base(path), logs.TooNewText
+	}
 	rep.Cursor = cur.String()
 	only := companionOnly(lf, comp)
 	var memo *attrMemo

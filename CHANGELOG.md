@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **`archo log` says when a log is from a newer Archo Monitor.** Read with `archo log --file`, an `ArchoMonitor.log` written by a newer Monitor printed only "0 clusters"; the game log page already said to update RimArcho. The command now prints "Monitor is newer than RimArcho, update RimArcho" too.
 - **Commands keep log lines out of their output.** `archo security --update-list` and other commands that download printed raw log lines such as `2026/12/10 03:36:52 known-bad list: …` or `network: github.com reached through mirror …` above their own output. While a command runs, such lines now go to `logs/cli.log` in the data folder, as the TUI's go to `logs/tui.log`.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
