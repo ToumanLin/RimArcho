@@ -190,6 +190,60 @@ func TestMoveLocalRootRefusals(t *testing.T) {
 	}
 }
 
+// TestRule17LocalMoveKeepsDownloadFoldersWhereItSaid: the download folders not chosen yet
+// (subscriptions, SteamCMD downloads) end where the move's preview put them: "moves with
+// it" inside the new folder, "stays" where they were, also when the drives of the game and
+// the local folder then match or differ otherwise (17 §3; 1.1.11 VM round V3, Bug 3: they
+// went to C:\RimArcho against the preview).
+func TestRule17LocalMoveKeepsDownloadFoldersWhereItSaid(t *testing.T) {
+	t.Parallel()
+	for _, c := range []string{"game drive", "other drive"} {
+		t.Run(c, func(t *testing.T) {
+			t.Parallel()
+			e, _, _, _ := localMoveEnv(t)
+			old := e.App.LocalDir()
+			dest := filepath.Join(e.Root, "Dest")
+			if err := os.MkdirAll(dest, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			// "game drive": the local folder starts on the game's drive and moves to another
+			// one; "other drive": it starts apart from the game and moves onto its drive.
+			apart := dest
+			if c == "other drive" {
+				apart = old
+			}
+			vol := func(p string) bool { return source.Within(p, apart) }
+			e.App.SameVolume = func(x, y string) bool { return vol(x) == vol(y) }
+			e.App.VolumeRoot = func(string) string { return filepath.Join(e.Root, "GameDrive") }
+			e.App.TrashFunc = os.RemoveAll
+
+			moves, stay, err := e.App.LocalMoveFolders()
+			if err != nil {
+				t.Fatal(err)
+			}
+			before := map[string]string{app.SubscribedLabel: e.App.SubscribedDir(), app.SteamCMDModsID: e.App.SteamCMDModsDir()}
+			e.MustRun("folder", "move", app.LocalRootID, dest)
+			target := e.App.LocalDir()
+			after := map[string]string{app.SubscribedLabel: e.App.SubscribedDir(), app.SteamCMDModsID: e.App.SteamCMDModsDir()}
+			for id, p := range before {
+				want := p
+				switch {
+				case hasDir(moves, id):
+					want = filepath.Join(target, strings.TrimPrefix(p, old))
+				case !hasDir(stay, id):
+					t.Fatalf("%s neither moves nor stays: moves %v, stay %v", id, dirIDs(moves), dirIDs(stay))
+				}
+				if env.PathKey(after[id]) != env.PathKey(want) {
+					t.Errorf("%s: %s after the move, the preview said %s", id, after[id], want)
+				}
+			}
+			if c == "game drive" && (!hasDir(moves, app.SubscribedLabel) || !hasDir(moves, app.SteamCMDModsID)) {
+				t.Errorf("on the game's drive the download folders are inside the local folder: moves %v", dirIDs(moves))
+			}
+		})
+	}
+}
+
 func mustDirs(t *testing.T, a *app.App) []app.ManagedDirectory {
 	t.Helper()
 	ds, err := a.ManagedDirectories()

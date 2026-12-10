@@ -267,6 +267,19 @@ func (a *App) setLocalRecords(from, path string) error {
 		return err
 	}
 	set := map[string]string{"cfg:local.dir": path}
+	// A download folder not chosen yet follows the local folder and the game's drive
+	// (downloadDir): it is kept where the move said it would be, inside the moved folder or
+	// where it was, instead of becoming another default afterwards (V3 Bug 3).
+	for _, f := range []downloadFolder{subscribedDownloads, steamCMDDownloads} {
+		if meta["cfg:"+f.key] != "" {
+			continue
+		}
+		if p := a.downloadDir(f); source.Within(p, from) {
+			set["cfg:"+f.key] = rebaseLinkPath(p, from, path)
+		} else if p != "" {
+			set["cfg:"+f.key] = p
+		}
+	}
 	for k, v := range meta {
 		if k == "cfg:local.dir" || v == "" || !filepath.IsAbs(v) || !source.Within(v, from) {
 			continue
