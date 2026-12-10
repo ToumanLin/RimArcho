@@ -43,7 +43,8 @@ export default {
 // check's timings to the one issue TIMINGS_ISSUE (timings, below); POST /ping stores one daily
 // usage count, POST /mine and /forget show and delete what is stored under an install ID
 // (ping, mine, forget, below); POST /suspect stores a player's report of a suspicious Mod for
-// the maintainer, never public (suspect, below).
+// the maintainer, never public (suspect, below), and GET /suspect/status/<n>?t=<token> is the
+// sender's read of the maintainer's verdict on it (suspectStatus).
 export async function handle(request, env, deps = {}) {
   const fetchFn = deps.fetch || fetch;
   const now = deps.now || Date.now;
@@ -68,7 +69,8 @@ export async function handle(request, env, deps = {}) {
   if (path === "/mine") return mine(request, env, now);
   if (path === "/forget") return forget(request, env, now);
   if (path === "/facts") return facts(request, env, now);
-  if (path === "/suspect") return suspect(request, env, now);
+  if (path === "/suspect") return suspect(request, env, now, deps.random);
+  if (path.startsWith("/suspect/status/")) return suspectStatus(request, env, now);
   if (path !== "/report") return reply(404, { error: "not_found" });
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.APP_ID || !env.GITHUB_APP_KEY || !env.REPO || !env.COUNTS || !env.GATE) {
@@ -1053,12 +1055,13 @@ export function cleanSuspect(s) {
 
 export const SUSPECT_INSERT = `INSERT INTO suspect_report (day, workshop, app, level, rules, dlls, note) VALUES (?, ?, ?, ?, ?, ?, ?)`;
 
-// suspect answers POST /suspect with {ok: true} after storing one report in D1 (USAGE, table
-// suspect_report): never a GitHub issue, never public. No IP, sender hash or install ID is
+// suspect answers POST /suspect with {ok: true, number, token} after storing one report in D1
+// (USAGE, table suspect_report): never a GitHub issue, never public. number is the report's row
+// and token its sender's only key to the verdict (suspectStatus); both are missing when KV is. No IP, sender hash or install ID is
 // stored. Limits: SUSPECT_PER_IP_DAY a day and one a minute per sender (a SendGate of its own,
 // suspect:<hash>), SUSPECT_PER_DAY for everyone (KV counter suspect:<day>). Off (404) without
 // the database or with SUSPECT set to "off".
-async function suspect(request, env, now) {
+async function suspect(request, env, now, random) {
   if (!env.USAGE || String(env.SUSPECT || "on").trim() === "off") return reply(404, { error: "not_found" });
   if (request.method !== "POST") return reply(405, { error: "method" });
   if (!env.GITHUB_APP_KEY || !env.GATE) return reply(503, { error: "not_configured" });
@@ -1083,14 +1086,71 @@ async function suspect(request, env, now) {
       return reply(429, { error: cap });
     }
   }
+  let n;
   try {
-    await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note).run();
+    const r = await env.USAGE.prepare(SUSPECT_INSERT).bind(day, c.workshop, c.app, c.level, JSON.stringify(c.rules), JSON.stringify(c.dlls), c.note).run();
+    n = Number(r?.meta?.last_row_id) || 0;
   } catch (e) {
     await gate.fetch(`https://gate/release?n=1`, { method: "POST" }).catch(() => {});
     if (env.COUNTS) await uncount(env, day, 1, "suspect").catch(() => {});
     return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
   }
+  // the verdict token, as with feedback replies: only its keyed hash is kept, never beside the
+  // report, so neither KV nor D1 alone ties a verdict read to a report. Without it the report
+  // still stands; the player just hears nothing back.
+  if (n > 0 && env.COUNTS) {
+    const token = randomToken(random);
+    try {
+      await env.COUNTS.put("suspect-reply:" + n, await keyed(env.GITHUB_APP_KEY, "suspect-reply", n + "\n" + token), {
+        expirationTtl: RETENTION_DAYS * 86400,
+      });
+      return reply(200, { ok: true, number: n, token });
+    } catch {
+      // the report is stored; no verdict can come back to it
+    }
+  }
   return reply(200, { ok: true });
+}
+
+// SUSPECT_VERDICTS are the maintainer's verdicts on a reported Mod (table suspect_verdict, one
+// row per Workshop item, set with scripts/suspect-verdict.mjs): checked and not malicious,
+// checked and malicious (on the signed known-bad list), or could not be checked. A report with
+// no verdict row is "received".
+export const SUSPECT_VERDICTS = ["clean", "listed", "unchecked"];
+export const SUSPECT_VERDICT_NOTE = 300; // characters of the maintainer's note
+export const SUSPECT_STATUS_QUERY = `SELECT r.workshop AS workshop, v.verdict AS verdict, v.note AS note, v.at AS at FROM suspect_report r LEFT JOIN suspect_verdict v ON v.workshop = r.workshop WHERE r.n = ?`;
+
+// suspectStatus answers GET /suspect/status/<n>?t=<token> with {verdict, note, at}: verdict is
+// "received" until the maintainer sets one for the report's Workshop item, then one of
+// SUSPECT_VERDICTS with the maintainer's note and when it was set. Only the sender's token
+// reads it; a wrong token, an unknown or expired report are all 404. It shares the status
+// reads' hourly allowance (readsLeft).
+async function suspectStatus(request, env, now) {
+  if (!env.USAGE || String(env.SUSPECT || "on").trim() === "off") return reply(404, { error: "not_found" });
+  if (request.method !== "GET") return reply(405, { error: "method" });
+  if (!env.GITHUB_APP_KEY || !env.COUNTS) return reply(503, { error: "not_configured" });
+  if (!(request.headers.get("user-agent") || "").startsWith("RimArcho/")) return reply(403, { error: "client" });
+  const u = new URL(request.url);
+  const n = u.pathname.slice("/suspect/status/".length);
+  const t = u.searchParams.get("t") || "";
+  if (!/^[1-9]\d{0,12}$/.test(n) || !/^[A-Za-z0-9_-]{16,64}$/.test(t)) return reply(404, { error: "not_found" });
+  if (!(await readsLeft(request, env, now))) return reply(429, { error: "slow_down" });
+  const want = await env.COUNTS.get("suspect-reply:" + n);
+  if (!want || !same(want, await keyed(env.GITHUB_APP_KEY, "suspect-reply", n + "\n" + t))) return reply(404, { error: "not_found" });
+  let row;
+  try {
+    row = (await env.USAGE.prepare(SUSPECT_STATUS_QUERY).bind(Number(n)).all()).results?.[0];
+  } catch {
+    // no suspect_verdict table yet: every report is only received
+    try {
+      row = (await env.USAGE.prepare(`SELECT workshop FROM suspect_report WHERE n = ?`).bind(Number(n)).all()).results?.[0];
+    } catch (e) {
+      return reply(503, { error: "storage", detail: String(e?.message || e).slice(0, 200) });
+    }
+  }
+  if (!row) return reply(404, { error: "not_found" });
+  if (!SUSPECT_VERDICTS.includes(row.verdict)) return reply(200, { verdict: "received", note: "", at: null });
+  return reply(200, { verdict: row.verdict, note: String(row.note || "").slice(0, SUSPECT_VERDICT_NOTE), at: row.at || null });
 }
 
 // retire is the daily cron (wrangler.toml [triggers]): days older than RETENTION_DAYS become
@@ -1108,6 +1168,12 @@ async function retireSuspects(env, cutoff) {
     await env.USAGE.prepare(`DELETE FROM suspect_report WHERE day < ?`).bind(cutoff).run();
   } catch {
     // no suspect_report table yet
+  }
+  try {
+    // a verdict outlives its reports by the retention period, then goes
+    await env.USAGE.prepare(`DELETE FROM suspect_verdict WHERE at < ? AND workshop NOT IN (SELECT workshop FROM suspect_report)`).bind(cutoff).run();
+  } catch {
+    // no suspect_verdict table yet
   }
 }
 

@@ -66,25 +66,38 @@ func SuspectURL() string {
 	return strings.TrimSuffix(strings.TrimSuffix(r, "/"), "/report") + "/suspect"
 }
 
+// SuspectReceipt is the relay's answer to a report: its number and the token that alone reads
+// the maintainer's verdict on it (SuspectStatusURL). Both are empty from a relay that keeps no
+// verdicts.
+type SuspectReceipt struct {
+	Number int    `json:"number"`
+	Token  string `json:"token"`
+}
+
 // SendSuspect posts s to endpoint. A refusal is a RelayError with the relay's code
 // (slow_down, ip_daily, daily, not_found when the relay takes no reports yet).
-func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) error {
+func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) (SuspectReceipt, error) {
 	var out struct {
-		OK    bool   `json:"ok"`
-		Error string `json:"error"`
+		OK     bool   `json:"ok"`
+		Error  string `json:"error"`
+		Number int    `json:"number"`
+		Token  string `json:"token"`
 	}
 	status, err := post(ctx, endpoint, agent, s, &out)
 	if err != nil {
-		return err
+		return SuspectReceipt{}, err
 	}
 	if status != http.StatusOK || !out.OK {
 		code := out.Error
 		if code == "" {
 			code = http.StatusText(status)
 		}
-		return &RelayError{Status: status, Code: code}
+		return SuspectReceipt{}, &RelayError{Status: status, Code: code}
 	}
-	return nil
+	if out.Number <= 0 || out.Token == "" {
+		return SuspectReceipt{}, nil
+	}
+	return SuspectReceipt{Number: out.Number, Token: out.Token}, nil
 }
 
 // WorkshopItemURL is the Workshop item's page, where Steam's own "Report" is.

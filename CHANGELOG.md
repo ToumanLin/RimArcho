@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A suspicious Mod report gets an answer.** A report of a suspicious Mod went to the author and nothing came back. It now sits in Feedback › My reports as "received" until the author has checked the Mod, then shows the verdict, "checked: not malicious", "malicious: on the known-bad list" or "could not be checked", with a short note when there is one; a new verdict is said once on the status line and puts the dot on Feedback. It is read the way replies to feedback are, with a key only your RimArcho keeps, and nothing new about you is sent. Reports sent from `archo security report --send` show up there too.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
 ## 1.1.11 — 2026-12-10

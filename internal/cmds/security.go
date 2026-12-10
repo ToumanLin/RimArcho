@@ -288,7 +288,7 @@ func securityReportCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		d.AddNext(next)
 		return d, nil
 	}
-	if err := c.App.SendSuspect(ctx, s); err != nil {
+	if err := c.App.SendSuspect(ctx, s, m.DisplayName()); err != nil {
 		var re *feedback.RelayError
 		if errors.As(err, &re) {
 			switch re.Code {

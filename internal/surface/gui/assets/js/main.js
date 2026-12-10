@@ -1739,6 +1739,8 @@ async function start() {
     }
     S.busy.analyze = false;
     say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    if (verdictNote && Date.now() - verdictNote.at < 60e3) { const n = verdictNote; setTimeout(() => sayVerdict(n), 1500); }
+    verdictNote = null;
     await reload();
     scr.analyzeEvent(ev);
     if (ev.done && S.screen === "home") homePage.home();
@@ -1784,6 +1786,11 @@ async function start() {
   // (VM run 2026-10-28: after the game exited it kept the run's old time until revisited)
   // a developer's reply to a sent report: the dot on Feedback (16 §2.14)
   on("feedback-replies", (ev) => { S.feedbackUnseen = ev.unseen || 0; shell.sync(); });
+  // the maintainer's verdict on a suspicious Mod report: said once on the status line (16 §4.5)
+  // (start-up's analysis may end just after it: "analysis done" then says it again, below)
+  let verdictNote = null;
+  const sayVerdict = (n) => say(n.verdict === "listed" ? "warn" : "ok", n.text);
+  on("suspect-verdict", (ev) => { verdictNote = { ...ev, at: Date.now() }; sayVerdict(ev); });
   on("list-problems", (ev) => {
     if (!problems.event(ev)) return;
     if (!S.screen) { renderLists(); renderWhere(); } else if (S.screen === "needs") scr.needs(true);

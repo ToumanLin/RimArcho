@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/feedback"
@@ -43,13 +44,22 @@ func (a *App) SuspectFor(m *store.Mod, note string) (feedback.Suspect, error) {
 	return s, nil
 }
 
-// SendSuspect sends s to the relay (at most 20 seconds).
-func (a *App) SendSuspect(ctx context.Context, s feedback.Suspect) error {
+// SendSuspect sends s to the relay (at most 20 seconds). The relay's receipt goes into the
+// record of sent reports (feedback.ReportsFile) under the Mod's name, so Feedback › My reports
+// can read the maintainer's verdict back; a relay without receipts leaves nothing to record.
+// The record stays on this computer.
+func (a *App) SendSuspect(ctx context.Context, s feedback.Suspect, name string) error {
 	url := feedback.SuspectURL()
 	if url == "" {
 		return &feedback.RelayError{Status: 404, Code: "not_found"}
 	}
 	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
 	defer cancel()
-	return feedback.SendSuspect(ctx, url, "RimArcho/"+a.SelfVersionNow(), s)
+	r, err := feedback.SendSuspect(ctx, url, "RimArcho/"+a.SelfVersionNow(), s)
+	if err != nil || r.Token == "" {
+		return err
+	}
+	_ = feedback.AddReport(a.Home, feedback.Record{Kind: feedback.KindSuspect, Number: r.Number, Token: r.Token, Title: strings.TrimSpace(name),
+		Workshop: s.Workshop, SentAt: time.Now().UTC(), Verdict: feedback.VerdictReceived})
+	return nil
 }
