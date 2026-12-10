@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **A 1.7 test run's log keeps the Mod a message names.** RimWorld 1.7's console, which a test run reads, has no category where the game's log file has one (`[Verse]`), so RimArcho took a message's leading `[Integrated Implants]` for the category and dropped it: the run's patch failures named no Mod. The converted log now marks its lines with a category of its own, and the Mod's name stays in the message.
 - **Start's update card for an AppImage or a package reads as one sentence.** Where RimArcho cannot update itself (an AppImage, a Linux package, Nix), Start's RimArcho card split its sentence around the release page's address, "RimArcho 1.1.12 available;", the link, "; download …". It now says the version and what to do; Settings › about, which its arrow opens, links the release page.
 - **Enabling many Mods names why one was left out in words.** The status line after a batch enable read "left out 3 Mods (Scenario Searchbars…): pkg.dup…", the finding's code filling the line. It now says why in words: another copy with the same package id wins, and which copy the game loads.
 - **Background tasks follow other programs while open.** A task the terminal interface or a command recorded (a rescan from the TUI, a slow `:` command) reached the window's Background tasks only when the page was opened again. The window now looks at the record every two seconds and shows such rows, and the sidebar's count, at once.

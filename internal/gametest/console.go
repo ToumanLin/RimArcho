@@ -18,6 +18,10 @@ var (
 	consoleColour  = regexp.MustCompile("\x1b\\[[0-9;]*m")
 )
 
+// ConsoleCategory is the category a converted console line carries, where the game's own log
+// names the logger ("[Verse]", "[GraphicsDevice]").
+const ConsoleCategory = "[Console]"
+
 // consoleLog streams Waylith console output in the file format (20 §2).
 type consoleLog struct {
 	w       io.Writer
@@ -68,7 +72,11 @@ func (c *consoleLog) line(b []byte) error {
 		line = consoleColour.ReplaceAllString(line, "")
 	}
 	if m := consoleMessage.FindStringSubmatch(line); m != nil {
-		_, err := fmt.Fprintf(c.w, "%s %s.000  %s %s\n", c.date, m[1], m[2], m[3])
+		// The console has no category where the log file has one ("ERROR [Verse] [Integrated
+		// Implants] Patch operation …"); the log reader takes the first "[…]" after the level
+		// for it, so without one it took the Mod's name instead and the run's patch failures
+		// named no Mod (1.1.11 V2 bug 3). ConsoleCategory stands in for it.
+		_, err := fmt.Fprintf(c.w, "%s %s.000  %s %s %s\n", c.date, m[1], m[2], ConsoleCategory, m[3])
 		return err
 	}
 	line = consoleTime.ReplaceAllString(line, "")
