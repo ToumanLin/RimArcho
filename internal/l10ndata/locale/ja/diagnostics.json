@@ -707,5 +707,7 @@
   "the %s in the list and the %s the game loads are not the same Mod": "リストで選んだ %s と、ゲームが実際に読み込む %s は同じ Mod ではありません",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "ゲームが読み込むのは %s で、%s ではありません。この 2 つの Mod は同じパッケージ ID（%s）を使っています。",
   "install the system package %s, for example with: sudo apt install %s": "システムパッケージ %s をインストールしてください。例：sudo apt install %s",
-  "the last game crashed at start: a library it needs is not installed": "前回のゲームは起動時にクラッシュしました：必要なライブラリがインストールされていません"
+  "the last game crashed at start: a library it needs is not installed": "前回のゲームは起動時にクラッシュしました：必要なライブラリがインストールされていません",
+  "security: reading what the enabled mods can do": "セキュリティ：有効な Mod ができることを読み込み中",
+  "security: %d enabled mods not read yet; the next check or scan reads them": "セキュリティ：有効な Mod のうち %d 個はまだ読み込んでいません。次のチェックかスキャンで読み込みます"
 }

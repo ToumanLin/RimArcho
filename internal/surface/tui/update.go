@@ -247,7 +247,12 @@ func (m *model) addDetected() tea.Cmd {
 	if m.scanning {
 		return nil
 	}
-	names, err := view.AddGames(m.app, m.detected)
+	games := startable(m.detected)
+	if len(games) == 0 {
+		m.say(sayInfo, T("none of them has the game's program; choose a game folder with archo env add <name> --game <dir>"))
+		return nil
+	}
+	names, err := view.AddGames(m.app, games)
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil

@@ -1112,6 +1112,13 @@
    "t": " warning"
   }
  ],
+ "security: %d enabled mods not read yet; the next check or scan reads them": [
+  {
+   "a": 0,
+   "f": " enabled mods not read yet; the next check or scan reads them",
+   "t": " enabled mod not read yet; the next check or scan reads it"
+  }
+ ],
  "%d weaker order preferences are not met": [
   {
    "a": 0,

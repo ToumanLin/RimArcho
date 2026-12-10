@@ -377,6 +377,9 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 		if k := keep[strings.ToLower(name)]; k != nil && sameDir(p, k.RealPath) {
 			continue
 		}
+		if m == nil && !st.ownsLink(mods, name) {
+			continue // another home's link on this game folder (V3 Bug 6): its own writes manage it
+		}
 		tgt, _ := source.RealPath(p)
 		c := LinkChange{Op: "remove", Name: name, Target: tgt}
 		if m != nil {
@@ -409,6 +412,25 @@ func planLinks(st *LoadoutState, copies []ModsCopy) (string, []LinkChange, []Dup
 		return out[i].Name < out[j].Name
 	})
 	return mods, out, nil, nil
+}
+
+// ownsLink: this home's link ledger made the link name in mods and it stands (always, when
+// the ledger was not read).
+func (st *LoadoutState) ownsLink(mods, name string) bool {
+	return st.ownLinks == nil || st.ownLinks[env.PathKey(filepath.Join(realOrAbs(mods), name))]
+}
+
+// ownLinks is the paths of the links this home's ledger made that stand (09 §3).
+func (a *App) ownLinks() (map[string]bool, error) {
+	ledger, err := a.Store.ManagedLinks()
+	if err != nil {
+		return nil, err
+	}
+	own := map[string]bool{}
+	for k := range registeredLinks(ledger) {
+		own[k] = true
+	}
+	return own, nil
 }
 
 func sameDir(link, target string) bool {

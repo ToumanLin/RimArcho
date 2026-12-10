@@ -567,18 +567,36 @@ func (m *model) detectedLines() []string {
 	out := []string{"", "  " + sSecond.Render(fit(T("RimArcho found:"), m.w-2))}
 	for _, g := range m.detected {
 		own := ""
-		if g.Saves == app.SavesOwn {
-			own = "  " + T("its own saves")
+		switch {
+		case g.NoProgram: // as the window's guide marks it, and enter leaves it out (#62)
+			own = "  " + statusIcon(statusWarn) + " " + sSecond.Render(T("no game program here"))
+		case g.Saves == app.SavesOwn:
+			own = "  " + sSecond.Render(T("its own saves"))
 		}
-		pathW := max(m.w-4-nameW-2-srcW-2-runewidth.StringWidth(own), 8)
+		pathW := max(m.w-4-nameW-2-srcW-2-ansi.StringWidth(own), 8)
 		out = append(out, "    "+sBold.Render(runewidth.FillRight("RimWorld "+g.Name, nameW))+"  "+
-			sSecond.Render(runewidth.FillRight(g.Source, srcW))+"  "+sText.Render(fitLeft(g.Game, pathW))+sSecond.Render(own))
+			sSecond.Render(runewidth.FillRight(g.Source, srcW))+"  "+sText.Render(fitLeft(g.Game, pathW))+own)
 	}
 	what := T("adds it and reads its Mods")
-	if len(m.detected) > 1 {
+	switch n := len(startable(m.detected)); {
+	case n == 0:
+		return append(out, "", "  "+sText.Render(fit(T("none of them has the game's program; choose a game folder with archo env add <name> --game <dir>"), m.w-4)), "")
+	case n > 1:
 		what = T("adds them and reads their Mods")
 	}
 	return append(out, "", "  "+sAccent.Render("enter")+" "+sText.Render(fit(what, m.w-9)), "")
+}
+
+// startable is the found games that can start: enter adds only those (a folder with the
+// game's data but no program would be a Game Config that cannot launch).
+func startable(gs []view.GameFound) []view.GameFound {
+	var out []view.GameFound
+	for _, g := range gs {
+		if !g.NoProgram {
+			out = append(out, g)
+		}
+	}
+	return out
 }
 
 // fitLeft keeps the end of s within w cells, with … in front when it is cut.

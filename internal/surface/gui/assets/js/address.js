@@ -34,10 +34,12 @@ export function middleEllipsis(text, width, measure) {
 
 let resize, mutations, canvas;
 function fit(node) {
-  const width = node.getBoundingClientRect().width;
+  // the layout width, not the drawn one: a dialog opens at scale(.98) (pop-in), and the
+  // observer measured "D:\RimArcho" then and kept "D:\R…Archo" (1.1.11 VM round V3, Bug 5)
+  const style = getComputedStyle(node);
+  const width = layoutWidth(node, style);
   if (!width) return;
   canvas ||= document.createElement("canvas").getContext("2d");
-  const style = getComputedStyle(node);
   // Chromium leaves the font shorthand empty when inherited font-variant is set.
   canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const spacing = parseFloat(style.letterSpacing) || 0;
@@ -45,6 +47,13 @@ function fit(node) {
   const label = node.firstElementChild;
   const text = middleEllipsis(node.dataset.address, width, measure);
   if (label.textContent !== text) label.textContent = text;
+}
+
+// layoutWidth is a box's width as laid out, which a transform on it or an ancestor does not
+// change; the drawn width only when the computed one is not a length.
+export function layoutWidth(node, style) {
+  const w = parseFloat(style.width);
+  return Number.isFinite(w) ? w : node.getBoundingClientRect().width;
 }
 
 // One observer for visible labels; detached pages release their observations. The

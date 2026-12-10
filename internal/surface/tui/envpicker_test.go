@@ -2,6 +2,8 @@ package tui
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -9,6 +11,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
@@ -172,6 +175,58 @@ func TestNoGameDetected(t *testing.T) {
 	envs, _ := e.App.Store.Envs()
 	if len(envs) != 2 {
 		t.Fatalf("envs %d", len(envs))
+	}
+}
+
+// TestRule16NoGameDetectedLeavesOutAFolderThatCannotStart: a found folder with the game's
+// data but none of its programs is marked "no game program here" on the empty screen, as the
+// window's guide marks it, and enter leaves it out; with only such folders, enter adds
+// nothing and says how to choose one (16 §9; 1.1.11 VM round V3, Bug 7).
+func TestRule16NoGameDetectedLeavesOutAFolderThatCannotStart(t *testing.T) {
+	t.Parallel()
+	e := testkit.New(t)
+	stray := filepath.Join(e.Root, "Stray", "RimWorld")
+	e.WriteFile(filepath.Join(stray, "Version.txt"), "1.6.4633 rev1261")
+	e.WriteFile(filepath.Join(stray, "Data", "Core", "About", "About.xml"), "<ModMetaData><packageId>ludeon.rimworld</packageId><name>Core</name></ModMetaData>")
+	e.App.Detect.ManualRoots = []string{stray}
+	var scanned []string
+	m := New(Options{App: e.App, Scan: func(n string) (string, error) { scanned = append(scanned, n); return "scan complete", nil }}).(*model)
+	m.Init()
+	m.update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	s := screen(m)
+	if !strings.Contains(s, "Stray") || strings.Count(s, T("no game program here")) != 1 || !strings.Contains(s, T("adds it and reads its Mods")) {
+		t.Fatalf("the stray folder is not marked, or enter would add it:\n%s", s)
+	}
+	cmd := m.noGameKey("enter")
+	if cmd == nil {
+		t.Fatal("enter did nothing")
+	}
+	m.update(cmd())
+	envs, _ := e.App.Store.Envs()
+	if len(envs) != 1 || env.PathKey(envs[0].GameRoot) != env.PathKey(e.Game) || strings.Join(scanned, ",") != "1.6" {
+		t.Fatalf("added %d (%v), scanned %v", len(envs), envs, scanned)
+	}
+
+	// only folders that cannot start: nothing to add
+	e2 := testkit.New(t)
+	progs, _ := filepath.Glob(filepath.Join(e2.Game, "RimWorld*"))
+	for _, p := range progs {
+		if err := os.RemoveAll(p); err != nil {
+			t.Fatal(err)
+		}
+	}
+	m = New(Options{App: e2.App, Scan: func(string) (string, error) { return "", nil }}).(*model)
+	m.Init()
+	m.update(tea.WindowSizeMsg{Width: 140, Height: 40})
+	if len(m.detected) == 0 || len(startable(m.detected)) != 0 {
+		t.Fatalf("setup: found %d, %d of them can start", len(m.detected), len(startable(m.detected)))
+	}
+	if s := screen(m); strings.Contains(s, T("adds it and reads its Mods")) {
+		t.Fatalf("enter offers to add a folder that cannot start:\n%s", s)
+	}
+	m.noGameKey("enter")
+	if envs, _ := e2.App.Store.Envs(); len(envs) != 0 {
+		t.Fatalf("added %d", len(envs))
 	}
 }
 

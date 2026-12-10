@@ -154,7 +154,8 @@ async function find(first = false, keep = "") {
     // one game: the one kept, else the current config's, else the first found
     const kept = keep ? G.games.findIndex((g) => samePath(g.game, keep)) : -1;
     const cur = G.games.findIndex((g) => g.current);
-    if (G.games.length) pickOne(kept >= 0 ? kept : cur >= 0 ? cur : 0);
+    const starts = G.games.findIndex((g) => !g.noProgram); // a folder that cannot start is no default (#62)
+    if (G.games.length) pickOne(kept >= 0 ? kept : cur >= 0 ? cur : Math.max(starts, 0));
   // a folder without the game's program cannot start: found, but left unticked (#62)
   } else G.games.forEach((g, i) => { if (!g.env && !g.noProgram) G.picked.add(i); });
   draw();
@@ -358,6 +359,7 @@ function step1(card) {
     top.append(el("span", "v", "RimWorld " + (g.version || "—")), el("span", "chip", g.source));
     if (g.env) top.append(el("span", "chip cur", Tf("added as %s", g.env)));
     else if (g.known) top.append(el("span", "chip", T("has a Game Config")));
+    if (g.noProgram) top.append(el("span", "chip mark", T("no game program here"))); // as on the first-run cards
     body.append(top, copyablePath(el("div", "path", g.game), g.game));
     r.append(cb, body);
     list.append(r);

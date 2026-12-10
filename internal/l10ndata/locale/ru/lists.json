@@ -380,5 +380,8 @@
   "the subscriptions folder": "папка подписок",
   "the folder %s": "папка %s",
   "your list is kept; save or launch puts it in the game": "ваш список оставлен; сохранение или запуск запишет его в игру",
-  "keep %d save folders where they are": "оставить папки сохранений на месте (%d)"
+  "keep %d save folders where they are": "оставить папки сохранений на месте (%d)",
+  "imported from RimSort": "импортировано из RimSort",
+  "imported from RimCrow": "импортировано из RimCrow",
+  "imported from RimStack": "импортировано из RimStack"
 }

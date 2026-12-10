@@ -707,5 +707,7 @@
   "the %s in the list and the %s the game loads are not the same Mod": "%s в списке и %s, которую загружает игра, — это разные моды",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "Игра загружает %s, а не %s. Эти два мода используют один идентификатор пакета (%s).",
   "install the system package %s, for example with: sudo apt install %s": "установите системный пакет %s, например: sudo apt install %s",
-  "the last game crashed at start: a library it needs is not installed": "прошлый запуск игры упал при старте: нужная ей библиотека не установлена"
+  "the last game crashed at start: a library it needs is not installed": "прошлый запуск игры упал при старте: нужная ей библиотека не установлена",
+  "security: reading what the enabled mods can do": "безопасность: читаю, что могут включённые моды",
+  "security: %d enabled mods not read yet; the next check or scan reads them": "безопасность: %d включённых модов ещё не прочитаны; их прочитает следующая проверка или сканирование"
 }

@@ -89,8 +89,19 @@ func BuildRules(a *app.App) (*Rules, error) {
 	return out, nil
 }
 
+// RuleNote is a rule's note in the interface language: the notes RimArcho itself writes when
+// it imports another manager's rules are words of its own; the player's notes stay as typed
+// (1.1.11 VM round V3, Bug 4: "imported from RimSort" in a zh window).
+func RuleNote(note string) string {
+	switch note {
+	case "imported from RimSort", "imported from RimCrow", "imported from RimStack":
+		return T(note)
+	}
+	return note
+}
+
 func ruleRow(a *app.App, st *app.LoadoutState, r *store.UserRule) RuleRow {
-	row := RuleRow{ID: r.ID, Kind: r.Kind, Note: r.Note, Created: r.Created.Local().Format("2006-01-02 15:04")}
+	row := RuleRow{ID: r.ID, Kind: r.Kind, Note: RuleNote(r.Note), Created: r.Created.Local().Format("2006-01-02 15:04")}
 	if r.Kind == order.RuleIgnore {
 		row.Target = st.Ix.DisplayConstraintRef(r.Target, func(l string) string { return ruleModOf(st, l).Ref })
 		row.Parts = ignoreParts(st, r.Target, &row)

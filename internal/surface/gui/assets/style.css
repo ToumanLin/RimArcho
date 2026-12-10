@@ -4143,10 +4143,15 @@ button.msw-val:hover { background: var(--pill); }
 .settings .set.dir-row .dbar-row { grid-column: 1 / 4; margin-top: 2px; }
 .settings .set.dir-row.has-more .setting-note { grid-column: 1; align-self: start; padding-top: 5px; }
 .settings .set.dir-row .dir-more { grid-area: 2 / 2 / 3 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
-@container folders (max-width: 720px) {
+@container folders (max-width: 900px) {
   .folder-grid { grid-template-columns: fit-content(24%) minmax(96px, max-content) minmax(0, 1fr) max-content max-content; }
 }
-@container folders (max-width: 560px) {
+/* Settings' right pane at about 1100 px: two lines a row (the path under its label, the
+   heading's meter under its root) and a row's other actions on a line of their own, so no
+   column outgrows the card (1.1.11 VM round V3, Bug 5: paths cut to "C:\...cho" and the card
+   scrolling sideways past "move to…"). */
+@container folders (max-width: 760px) {
+  .settings .set.dir-row .dir-extra:not(:empty) { grid-area: auto / 1 / auto / -1; flex-wrap: wrap; justify-content: flex-end; padding-right: 0; }
   .folder-grid .folder-fold-title { grid-column: 1 / -1; padding-right: 0; }
   /* the path has the line to itself: its copy button follows it */
   .settings .set.dir-row .setting-value > .path-copy { flex: 0 1 auto; }

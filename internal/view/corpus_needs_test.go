@@ -100,6 +100,27 @@ func TestCorpusNeeds(t *testing.T) {
 			t.Errorf("hint counted as a problem: %+v", m)
 		}
 	}
+	// I on the folded weak preferences ignores them: the item goes (1.1.11 V3 Bug 13)
+	var ignore view.Action
+	for _, a := range weak.Actions {
+		if a.Kind == view.ActIgnore && a.Key == "I" {
+			ignore = a
+		}
+	}
+	if ignore.Kind == "" {
+		t.Fatalf("weak order: no I: %+v", weak.Actions)
+	}
+	if _, err := view.Do(e.App, ignore, 0); err != nil {
+		t.Fatal(err)
+	}
+	if ps, err = e.App.Problems(false, nil); err != nil {
+		t.Fatal(err)
+	}
+	for _, it := range view.BuildNeeds(e.App, b.St, ps).Items {
+		if strings.Contains(it.Text, "weaker order preference") {
+			t.Errorf("still there after I: %+v", it)
+		}
+	}
 }
 
 // The pattern card of a log cluster (16 §2.10): community background  in the player's

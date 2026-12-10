@@ -54,5 +54,6 @@
   "language (auto follows the system)": "언어 (auto는 시스템을 따름)",
   "no update checks and no community data": "업데이트 확인과 커뮤니티 데이터 끄기",
   "no Archo Monitor in new lists": "새 목록에 Archo Monitor 넣지 않기",
-  "%d subscribers": "구독자 %d명"
+  "%d subscribers": "구독자 %d명",
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "어느 폴더에도 게임 실행 파일이 없습니다. archo env add <이름> --game <폴더>로 게임 폴더를 고르세요"
 }

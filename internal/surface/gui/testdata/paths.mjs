@@ -135,6 +135,15 @@ test("middle ellipsis fits measured width and restores the original when there i
   for (const width of [150, 200, 260, 330]) assert.ok(measure(middleEllipsis(long, width, measure)) >= width - 8, String(width));
 });
 
+// A path label fits its laid-out width, not its drawn one: a dialog opening at scale(.98)
+// measured "D:\RimArcho" 2% short and kept "D:\R…Archo" (1.1.11 VM round V3, Bug 5).
+test("path labels fit the layout width a transform does not shrink", async () => {
+  const { layoutWidth } = await loadModules("./address.js", {});
+  const scaled = { getBoundingClientRect: () => ({ width: 78.4 }) }; // 80px drawn at .98
+  assert.equal(layoutWidth(scaled, { width: "80px" }), 80);
+  assert.equal(layoutWidth(scaled, { width: "auto" }), 78.4);
+});
+
 // A running game's refusal is plain error text (app.RunningGame.Describe, pinned by
 // TestRunningGameDescribeQuotesFolders): its folder is quoted, so the fallback ends the path at
 // the quote, not at "running, Game Config unknown" or inside "since 14:05" (VM round V2

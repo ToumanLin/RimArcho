@@ -57,7 +57,8 @@ func TestPatchInspectionFocusesAffectedChanges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(panel.Actions) != 1 || panel.Actions[0].Kind != view.ActOpenURL || !strings.Contains(panel.Title, "known error") {
+	// a hint the corpus made of a warning keeps its ignore (16 §2.4; 1.1.11 V3 Bug 13)
+	if len(panel.Actions) != 2 || panel.Actions[0].Kind != view.ActIgnore || panel.Actions[1].Kind != view.ActOpenURL || !strings.Contains(panel.Title, "known error") {
 		t.Fatalf("known error %+v", panel)
 	}
 }

@@ -54,5 +54,6 @@
   "language (auto follows the system)": "язык (auto — как в системе)",
   "no update checks and no community data": "без проверки обновлений и без данных сообщества",
   "no Archo Monitor in new lists": "без Archo Monitor в новых списках",
-  "%d subscribers": "подписчиков: %d"
+  "%d subscribers": "подписчиков: %d",
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "ни в одной папке нет программы игры; выберите папку игры: archo env add <имя> --game <папка>"
 }
