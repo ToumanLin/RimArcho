@@ -111,12 +111,22 @@ func Classify(m Mod, lang string) Tier {
 			return None
 		}
 	}
-	for _, n := range append(slices.Clip(m.Names), m.PackageID) {
+	for _, n := range append(slices.Clip(m.Names), pkgWords(m.PackageID)) {
 		if NamesLanguage(n, lang) || ships && namesTranslation(n) {
 			return Maybe
 		}
 	}
 	return None
+}
+
+// pkgWords is the part of a packageId that may name a language: all but its first segment,
+// the author's namespace ("jp.adjacentlight" is an author called jp, not a Japanese pack;
+// study §7.3). A packageId of one segment is kept whole.
+func pkgWords(pkg string) string {
+	if _, rest, ok := strings.Cut(pkg, "."); ok {
+		return rest
+	}
+	return pkg
 }
 
 // English is the language key of English.
@@ -133,7 +143,7 @@ func classifyEnglish(m Mod, ships bool) Tier {
 		}
 	}
 	named := false
-	for _, n := range append(slices.Clip(m.Names), m.PackageID) {
+	for _, n := range append(slices.Clip(m.Names), pkgWords(m.PackageID)) {
 		named = named || NamesLanguage(n, English)
 	}
 	switch {
@@ -238,6 +248,10 @@ func containsAny(s string, subs []string) bool {
 }
 
 // namesTranslation: a word for "translation" in some language, without saying which.
+// NamesTranslation reports whether a name says translation: a translation word in any
+// language, or a native marker such as a localisation suffix.
+func NamesTranslation(name string) bool { return namesTranslation(name) }
+
 func namesTranslation(name string) bool {
 	low := strings.ToLower(name)
 	if containsAny(low, translationSub) {

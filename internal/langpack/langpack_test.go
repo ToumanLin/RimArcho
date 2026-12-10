@@ -61,6 +61,9 @@ func TestClassify(t *testing.T) {
 		{"russian word", Mod{Names: []string{russky + " Thing"}, DLL: true, Links: link}, ru, Maybe},
 		{"ukrainian is not russian", Mod{Names: []string{ukr + " " + russky}, DLL: true, Links: link}, ru, None},
 		{"code in packageId", Mod{PackageID: "someone.thing.ru", Defs: true, Links: link}, ru, Maybe},
+		// an author's namespace is no language: jp.adjacentlight, jp.animalslikehay (study §7.3)
+		{"code as the packageId's namespace", Mod{PackageID: "jp.thing", Names: []string{"Thing"}, DLL: true, Links: link}, ja, None},
+		{"code after the namespace", Mod{PackageID: "someone.thing.jp", DLL: true, Links: link}, ja, Maybe},
 	}
 	for _, c := range cases {
 		if got := Classify(c.m, c.lang); got != c.want {

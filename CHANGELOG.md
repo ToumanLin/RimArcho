@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Can it run says which enabled Mods have a translation pack on the Workshop, and subscribes to them.** For a Mod that lacks the game's language and has no pack installed, the details already listed the Workshop packs the translation map knows (GitHub #46); now Can it run has one quiet hint under worth knowing ("3 enabled mods have a translation pack on the Workshop") that folds them, subscribes to each one's most subscribed pack in one Workshop subscription, and can be hidden with `I`. The new `lang:workshop` filter, in the list editor and the Mod library, lists the same Mods (they stay under `lang:none` too). A Mod whose own name says the language but that translates nothing ("Erin's Japanese Cuisine") counts as an ordinary Mod, so it gets its pack too; a packageId starting with a language code as its author's name (`jp.adjacentlight`) no longer makes a Mod a possible Japanese pack; and the translation map no longer leaves out a pack for a Mod whose name says the language.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
 ## 1.1.11 — 2026-12-10

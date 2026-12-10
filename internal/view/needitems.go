@@ -39,6 +39,7 @@ type itemBuilder struct {
 	patchOther map[string][]*app.Problem
 	order      []Need                    // order.violated: folded into one item when there are several
 	weak       []Need                    // order.violated of weak or harmless constraints: one dimmed item (08 §1.3)
+	workshop   []*app.Problem            // translation.workshop: one quiet item (05 §5.8)
 	logs       map[string][]*app.Problem // current log problems by subject mod ("" unattributed)
 	// A mod's patches that miss the same inactive target, and its definitions whose parent
 	// is missing, are one item each: one action covers them all (16 §5's merge rule).
@@ -193,6 +194,7 @@ func buildItems(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, missingMod
 	b.missingItem()
 	b.mergedItems()
 	b.weakItem()
+	b.workshopPacksItem()
 	b.orderItem()
 	b.versionItem()
 	if len(ps.Muted) > 0 {
@@ -235,11 +237,16 @@ func (b *itemBuilder) problem(p *app.Problem) {
 	if p.Severity != finding.Error && p.Severity != finding.Warning &&
 		p.Code != "order.cycle" && p.Code != "order.violated" && p.Code != "mod.known-error" &&
 		p.Code != "dep.observed-missing" && p.Code != "combo.known-bad" && p.Code != app.CodeSecurityNetwork &&
-		p.Code != app.CodeIncompatBridged && p.Code != app.CodeTranslationOrphan && p.Code != app.CodeTranslationAvailable {
+		p.Code != app.CodeIncompatBridged && p.Code != app.CodeTranslationOrphan && p.Code != app.CodeTranslationAvailable &&
+		p.Code != app.CodeTranslationWorkshop {
 		return // info: technical information only (16 §5)
 	}
 	if p.Code == "combo.known-bad" && app.IsCosmetic(p.Finding) {
 		return // a missing sound or texture is no reason to disable a Mod
+	}
+	if p.Code == app.CodeTranslationWorkshop {
+		b.workshop = append(b.workshop, p)
+		return
 	}
 	b.cur = p.Code
 	b.linkProblem = p

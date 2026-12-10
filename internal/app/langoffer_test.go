@@ -33,6 +33,11 @@ func steamDBWith(t *testing.T) []byte {
 		"2003": map[string]any{"steamName": "Big Content \u65e5\u672c\u8a9e\u7ffb\u8a33", "dependencies": dep("1001", "Big Content")},
 		"2004": map[string]any{"steamName": "[CN] Family Core Weapons", "dependencies": dep("1003", "[CN] Family Core")},
 		"2005": map[string]any{"steamName": "Harmony patch", "dependencies": dep("1001", "Big Content")},
+		// a Mod whose own name says Japanese, its pack, and an add-on's pack requiring both
+		"1006": map[string]any{"steamName": "Erin Japanese Cuisine", "packageId": "tester.cuisine"},
+		"2006": map[string]any{"steamName": "Erin Japanese Cuisine \u65e5\u672c\u8a9e\u7ffb\u8a33", "dependencies": dep("1006", "Erin Japanese Cuisine")},
+		"2007": map[string]any{"steamName": "Erin Japanese Cuisine Extra \u65e5\u672c\u8a9e\u7ffb\u8a33", "dependencies": map[string][]string{
+			"1006": {"Erin Japanese Cuisine", "u"}, "2006": {"Erin Japanese Cuisine \u65e5\u672c\u8a9e\u7ffb\u8a33", "u"}}},
 	}}
 	b, err := json.Marshal(db)
 	if err != nil {
@@ -55,6 +60,14 @@ func TestBuildPackMap(t *testing.T) {
 	}
 	if got := pm.Packs("chinesesimplified", "1003"); len(got) != 0 {
 		t.Errorf("a family tag made a pack: %v", got)
+	}
+	// a required item named after the language is a target unless it is itself a pack
+	// (study §7.3)
+	if got := pm.Packs("japanese", "1006"); strings.Join(got, ",") != "2006,2007" {
+		t.Errorf("Japanese packs of a Mod named Japanese = %v, want 2006,2007", got)
+	}
+	if got := pm.Packs("japanese", "2006"); len(got) != 0 {
+		t.Errorf("a pack required by an add-on's pack became a target: %v", got)
 	}
 }
 

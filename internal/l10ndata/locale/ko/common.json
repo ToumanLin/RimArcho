@@ -911,5 +911,11 @@
   "mostly in its Harmony patches": "주로 Harmony 패치에서",
   "and %d more Mods": "외 Mod %d개",
   "analysed %s": "%s 분석함",
-  "finding what slows %s…": "%s을(를) 느리게 하는 것 찾는 중…"
+  "finding what slows %s…": "%s을(를) 느리게 하는 것 찾는 중…",
+  "%d enabled mods have a translation pack on the Workshop": "활성 모드 %d개에 창작마당 번역 팩이 있습니다",
+  "%s has a translation pack on the Workshop": "%s에 창작마당 번역 팩이 있습니다",
+  "subscribe to play them in your language; each gets its pack with the most subscribers": "구독하면 내 언어로 플레이할 수 있습니다. 모드마다 구독자가 가장 많은 번역 팩을 고릅니다",
+  "subscribe to %d translation packs": "번역 팩 %d개 구독",
+  "subscribe to the translation pack": "번역 팩 구독",
+  "a pack on the Workshop": "창작마당에 번역 팩 있음"
 }

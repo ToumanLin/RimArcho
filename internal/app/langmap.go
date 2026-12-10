@@ -91,32 +91,64 @@ func BuildPackMap(b []byte) (*PackMap, error) {
 	}
 	slices.Sort(ids) // a stable order: older items first among equals
 	langs := mapLanguages()
+	type item struct {
+		id, title string
+		it        steamItem
+		tagged    bool
+		cands     []langpack.Candidate
+	}
+	var items []item
 	for _, id := range ids {
 		var it steamItem
 		if json.Unmarshal(v.Database[id], &it) != nil || len(it.Deps) == 0 || it.Name == "" {
 			continue
 		}
-		title := string(it.Name)
-		tagged := slices.ContainsFunc(it.Tags, func(t struct {
+		x := item{id: id, title: string(it.Name), it: it}
+		x.tagged = slices.ContainsFunc(it.Tags, func(t struct {
 			Tag looseString `json:"tag"`
 		}) bool {
 			return strings.EqualFold(string(t.Tag), "translation")
 		})
-		var cands []langpack.Candidate
 		for dep, d := range it.Deps {
 			if dep != id && isDigits(dep) {
-				cands = append(cands, langpack.Candidate{PackageID: dep, Names: []string{d.title()}})
+				x.cands = append(x.cands, langpack.Candidate{PackageID: dep, Names: []string{d.title()}})
 			}
 		}
-		slices.SortFunc(cands, func(a, b langpack.Candidate) int { return strings.Compare(a.PackageID, b.PackageID) })
+		slices.SortFunc(x.cands, func(a, b langpack.Candidate) int { return strings.Compare(a.PackageID, b.PackageID) })
+		items = append(items, x)
+	}
+	// packLike: items that are themselves packs for a language (the title names it and a
+	// required item is the Mod it is named after). A required item that is one is not what
+	// a pack translates (a pack for an add-on requires the original's pack); a Mod whose
+	// own name says the language ("Erin's Japanese Cuisine") is no pack and stays a target
+	// (study §7.3), unless it also says translation ("<name> <language> translation" whose own
+	// required items name no Mod). A required item steamDB does not hold is judged by its
+	// title alone.
+	packLike := map[string]map[string]bool{}
+	for _, x := range items {
+		pack := langpack.Mod{PackageID: strings.ToLower(string(x.it.Pkg)), Names: []string{x.title}}
+		for _, l := range langs {
+			if langpack.TitleNamesPack(x.title, x.tagged, l) {
+				if t, _ := langpack.Targets(pack, x.cands); len(t) > 0 {
+					if packLike[l] == nil {
+						packLike[l] = map[string]bool{}
+					}
+					packLike[l][x.id] = true
+				}
+			}
+		}
+	}
+	for _, x := range items {
+		id, it, title, tagged, cands := x.id, x.it, x.title, x.tagged, x.cands
 		pack := langpack.Mod{PackageID: strings.ToLower(string(it.Pkg)), Names: []string{title}}
 		for _, l := range langs {
 			if !langpack.TitleNamesPack(title, tagged, l) {
 				continue
 			}
-			// a required item that is itself a pack for l is not what this one translates
-			// (a pack for an add-on requires the original's pack)
 			own := slices.DeleteFunc(slices.Clone(cands), func(c langpack.Candidate) bool {
+				if _, ok := v.Database[c.PackageID]; ok {
+					return packLike[l][c.PackageID] || langpack.TitleNamesPack(c.Names[0], false, l) && langpack.NamesTranslation(c.Names[0])
+				}
 				return langpack.TitleNamesPack(c.Names[0], false, l)
 			})
 			targets, _ := langpack.Targets(pack, own)

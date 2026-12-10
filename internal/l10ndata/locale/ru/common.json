@@ -911,5 +911,11 @@
   "mostly in its Harmony patches": "в основном в его патчах Harmony",
   "and %d more Mods": "и ещё модов: %d",
   "analysed %s": "проанализировано: %s",
-  "finding what slows %s…": "ищу, что замедляет %s…"
+  "finding what slows %s…": "ищу, что замедляет %s…",
+  "%d enabled mods have a translation pack on the Workshop": "включённых модов с переводом в Мастерской: %d",
+  "%s has a translation pack on the Workshop": "Для %s есть перевод в Мастерской",
+  "subscribe to play them in your language; each gets its pack with the most subscribers": "подпишитесь, чтобы играть на своём языке; для каждого мода берётся перевод с наибольшим числом подписчиков",
+  "subscribe to %d translation packs": "подписаться на переводы: %d",
+  "subscribe to the translation pack": "подписаться на перевод",
+  "a pack on the Workshop": "перевод в Мастерской"
 }

@@ -151,10 +151,10 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §5.7: The check scans the list's enabled Mods except Core and DLCs after the analysis, at most app.SecurityCheckWait (10 s), not when the analysis fails; unread Mods are "not read yet".
 - §5.7: Limits are ends: stop a second before, leave stuck reads behind; a Mod cut short has no report and resumes from its Part next scan; the finished report equals an uninterrupted one.
 - §5.8: Own / sure pack / maybe pack / targets / also rules for language L (English special cases, script guards, 60% word share, add-on base).
-- §5.8: A pack with no target is an ordinary Mod; facts computed once per Mod index and language.
+- §5.8: A pack with no target is an ordinary Mod (a maybe pack with no target gets lang: values and Workshop packs); facts computed once per Mod index and language.
 - §5.8: Player's word overlays the facts: translates A B makes A a pack of B; ignore translation:<A> says it is not; a maybe pack is never acted on without the player's yes.
 - §5.8: Translation map: published map first when steamDB is the default source, else built locally; failed map never fails the update; Monitor copy; newest by steamdb then published then generated.
-- §5.8: Map entries per language: title names L, required items include the named Mod, language word not from the Mod's own name.
+- §5.8: Map entries per language: title names L, required items include the named Mod, language word not from the Mod's own name; a required item is left out as another pack only when it is one (its title names L and it requires the Mod it is named after) or its title names L and says translation.
 - §5.8: Bundles (one item translating many Mods, linking none: RimWorld Mod Korean) enter the published map from their LoadFolders.xml: one-Mod folders named after a Workshop ID, game 1.5 and newer; a map built on the player's machine has no bundles.
 - §6: Enable a Mod whose dependency is not installed: dep.missing with Workshop link.
 - §6: Workshop and local copies of one packageId enabled: pkg.duplicate-active.
