@@ -11,7 +11,7 @@ import (
 
 // Shared by CLI status/data output and MCP's status command; no network or secrets.
 func automaticStatus(c *Ctx, root *render.Node) {
-	var pending []string
+	var pending, interrupted []string
 	var last time.Time
 	for _, kind := range app.AutomaticKinds {
 		if kind == "session" && c.App.Store.Meta("account:loverslab:enabled") != "true" {
@@ -20,6 +20,11 @@ func automaticStatus(c *Ctx, root *render.Node) {
 		s := c.App.AutomaticStatus(kind)
 		if s.Checked.After(last) {
 			last = s.Checked
+		}
+		if s.State == "check interrupted" {
+			// its window closed or was killed mid-check over 30 minutes ago; it runs again
+			// when due (16 §2.16)
+			interrupted = append(interrupted, automaticNames[kind]+" check interrupted")
 		}
 		if kind == "self" {
 			// worked out against the running version: a record from before an update is stale
@@ -55,11 +60,19 @@ func automaticStatus(c *Ctx, root *render.Node) {
 		value += strings.Join(pending, "; ")
 	} else {
 		value += "nothing waiting"
-		if !last.IsZero() {
+	}
+	if !last.IsZero() {
+		if len(pending) == 0 {
 			value += " (last " + last.In(c.App.Loc).Format("01-02 15:04") + ")"
-		} else {
-			value += " (not checked yet)"
 		}
+	} else if len(pending) == 0 {
+		value += " (not checked yet)"
+	}
+	if len(interrupted) > 0 {
+		value += "; " + strings.Join(interrupted, "; ")
 	}
 	root.KV("automatic checks", value)
 }
+
+// automaticNames name the automatic checks in `archo status` (English, as the CLI is).
+var automaticNames = map[string]string{"session": "LoversLab login", "mods": "Mod update", "tools": "tool update", "data": "community data", "self": "RimArcho update"}
