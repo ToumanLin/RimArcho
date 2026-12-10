@@ -9,7 +9,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// The macOS window: WKWebView through Wails. It needs only the drop target.
+// The macOS window: WKWebView through Wails, with its drop target; it starts hidden and is
+// shown where the player left it.
 
 func platformApp(*app.App, *application.Options) {}
 
