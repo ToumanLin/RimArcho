@@ -1084,7 +1084,8 @@ function needMod(m) {
   if (open && more) {
     const box = el("div", "sv-details");
     for (const x of m.parts || []) {
-      const p = el("p", "sv-lost");
+      // what the save only sets up (research not begun, bills): muted, after the rest (12 §3.2)
+      const p = el("p", "sv-lost" + (x.quiet ? " muted" : ""));
       const names = x.names || [];
       p.append(el("b", "", x.label), names.length ? " " + names.join(T(", ")) + (x.more ? " " + Tf("and %d more", x.more) : "") : "");
       box.append(p);

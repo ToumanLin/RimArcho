@@ -32,7 +32,8 @@ type SaveContentMod struct {
 type SaveContentCat struct {
 	Key    string   `json:"key"`
 	Label  string   `json:"label"`
-	Count  int      `json:"count"`
+	Count  int      `json:"count"`           // in the colony
+	SetUp  int      `json:"setUp,omitempty"` // named by the save, only set up
 	Uses   int      `json:"uses"`
 	Names  []string `json:"names,omitempty"`
 	Under  bool     `json:"under,omitempty"`
@@ -68,9 +69,22 @@ func SaveContentOf(c *app.SaveContentResult) *SaveContent {
 	return v
 }
 
+// saveContentCat counts what is in the colony, as the play review and `saves show
+// --content` count (app.SaveContentCategory.InColony); SetUp is what the save only sets up.
 func saveContentCat(c app.SaveContentCategory) SaveContentCat {
-	v := SaveContentCat{Key: c.Key, Label: contentCategoryLabelN(c.Key, c.Count), Count: c.Count, Uses: c.Uses, Under: c.Under, Hidden: c.Hidden}
-	for _, n := range c.Names {
+	n := c.InColony()
+	v := SaveContentCat{Key: c.Key, Label: contentCategoryLabelN(c.Key, n), Count: n, SetUp: c.SetUp, Uses: c.Uses, Under: c.Under, Hidden: c.Hidden}
+	v.Names = contentNames(c.Names, false)
+	return v
+}
+
+// contentNames are the names in the colony, or (setUp) those the save only sets up.
+func contentNames(ns []app.SaveContentName, setUp bool) []string {
+	var out []string
+	for _, n := range ns {
+		if n.SetUp != setUp {
+			continue
+		}
 		name := n.Name
 		if n.Hidden {
 			name = Tf("%s (hidden)", name)
@@ -81,9 +95,9 @@ func saveContentCat(c app.SaveContentCategory) SaveContentCat {
 		if n.Unclassified {
 			name = Tf("%s (classification unknown)", name)
 		}
-		v.Names = append(v.Names, name)
+		out = append(out, name)
 	}
-	return v
+	return out
 }
 
 // contentCategoryOne is a category's label for a count of one ("1 faction", not "1 factions");
@@ -189,6 +203,9 @@ type SaveNeedPart struct {
 	Label string   `json:"label"`
 	Names []string `json:"names,omitempty"`
 	More  int      `json:"more,omitempty"`
+	// Quiet: what the save only sets up (research not begun, bills, what a quest may
+	// bring), drawn muted after what is in the colony and left out of the summary.
+	Quiet bool `json:"quiet,omitempty"`
 }
 
 func saveNeedsOf(needs []app.SaveNeed) *SaveNeeds {
@@ -303,6 +320,7 @@ func saveNeedMod(n app.SaveNeed) SaveNeedMod {
 		names := n.NeededBy[:min(k, app.OwnedDefNames)]
 		m.Parts = append(m.Parts, SaveNeedPart{Label: neededBy(k), Names: names, More: k - len(names)})
 	}
+	var setUp SaveNeedPart
 	for _, c := range n.Cats {
 		// said above by the faction's name and by the colonists
 		if c.Key == "factions" && len(n.Factions) > 0 || c.Key == "races" && n.Colonists+n.Dead+n.World > 0 {
@@ -316,8 +334,21 @@ func saveNeedMod(n app.SaveNeed) SaveNeedMod {
 				continue
 			}
 		}
+		// what is in the colony, counted as the play review counts it; what the save only
+		// sets up goes on one quiet part after them (12 §3.2)
 		x := saveContentCat(c)
-		m.Parts = append(m.Parts, SaveNeedPart{Label: Tf("%d %s", x.Count, x.Label), Names: x.Names, More: x.Count - len(x.Names)})
+		if x.Count > 0 {
+			m.Parts = append(m.Parts, SaveNeedPart{Label: Tf("%d %s", x.Count, x.Label), Names: x.Names, More: max(0, x.Count-len(x.Names))})
+		}
+		setUp.More += c.SetUp
+		setUp.Names = append(setUp.Names, contentNames(c.Names, true)...)
+	}
+	if setUp.More > 0 {
+		k := setUp.More
+		setUp.Label, setUp.Quiet = Tf("only set up: %d", k), true
+		setUp.Names = setUp.Names[:min(len(setUp.Names), app.OwnedDefNames)]
+		setUp.More = k - len(setUp.Names)
+		m.Parts = append(m.Parts, setUp)
 	}
 	if n.Verdict == app.NeedUnchecked {
 		m.Sum = T(n.Why)
@@ -326,10 +357,15 @@ func saveNeedMod(n app.SaveNeed) SaveNeedMod {
 		}
 		return m
 	}
+	// the summary says what is in the colony; only set up, it says that
 	var sum []string
-	for i, p := range m.Parts {
+	shown := m.Parts
+	if k := len(shown); k > 1 && shown[k-1].Quiet {
+		shown = shown[:k-1]
+	}
+	for i, p := range shown {
 		if i == needSumParts {
-			sum = append(sum, Tf("and %d more", len(m.Parts)-needSumParts))
+			sum = append(sum, Tf("and %d more", len(shown)-needSumParts))
 			break
 		}
 		sum = append(sum, p.Label)

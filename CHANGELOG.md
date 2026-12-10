@@ -1,3 +1,4 @@
+- **The Saves page counts what play review counts.** What this save needs counted every name the save holds, so a Mod's research projects included every project the save lists, also those never begun, where play review counts only research begun. Each Mod's line and what it holds now count what is in the colony, as play review and `archo saves show --content` do; research not begun, bills and what a quest may bring follow, greyed, as "only set up: N" with their names. Which group a Mod is in (what removing it costs) is unchanged.
 # Changelog
 
 All notable changes to RimArcho. Versions follow semantic versioning; the MVP is 0.5.0.

@@ -77,10 +77,16 @@ type SaveContentCategory struct {
 	Under bool
 }
 
+// InColony is what of the category is in the colony, as the play review counts it: Count
+// without the names the save only sets up (12 §3.2). The CLI and the Saves page count by it.
+func (c SaveContentCategory) InColony() int { return c.Count - c.SetUp }
+
 type SaveContentName struct {
 	Name                           string
 	Uses                           int
 	Hidden, Inferred, Unclassified bool
+	// SetUp: the save only sets it up (one of its category's SetUp).
+	SetUp bool
 }
 
 var ContentCategoryOrder = []string{"factions", "races", "animals", "mechanoids", "creatures", "buildings", "weapons", "apparel", "plants", "items", "terrain", "research", "events", "quests", "xenotypes", "culture", "abilities", "hediffs", "traits", "recipes", "appearance", "biomes", "storytellers", "scenarios", "other"}
@@ -457,12 +463,15 @@ func (out *SaveContentResult) addCategories(mods []SaveMod, byMod map[string]map
 			if len(ns) == 0 {
 				continue
 			}
-			cat := finishContentCat(key, ns)
-			for _, n := range ns {
-				if out.setUp[n.Name] {
-					cat.SetUp++
+			setUp := 0
+			for i := range ns {
+				if out.setUp[ns[i].Name] {
+					ns[i].SetUp = true
+					setUp++
 				}
 			}
+			cat := finishContentCat(key, ns)
+			cat.SetUp = setUp
 			v.Defs += cat.Count
 			v.Cats = append(v.Cats, cat)
 			t := totals[key]

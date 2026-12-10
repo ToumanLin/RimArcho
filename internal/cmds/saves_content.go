@@ -26,7 +26,7 @@ func addSaveContent(root *render.Node, c *app.SaveContentResult, all bool, ref s
 	count := func(cats []app.SaveContentCategory, setUp bool) []string {
 		var out []string
 		for _, cat := range cats {
-			n := cat.Count - cat.SetUp
+			n := cat.InColony()
 			if setUp {
 				n = cat.SetUp
 			}
