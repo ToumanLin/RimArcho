@@ -38,6 +38,11 @@ var webkit struct {
 	valueUnset         func(value *gValue)
 	objectSetProperty  func(object uintptr, name string, value *gValue)
 	objectGetProperty  func(object uintptr, name string, value *gValue)
+	widgetGetWindow    func(widget uintptr) uintptr
+	objectRef          func(object uintptr) uintptr
+	eventNew           func(kind int32) *gdkGrabBroken
+	mainDoEvent        func(event *gdkGrabBroken)
+	eventFree          func(event *gdkGrabBroken)
 
 	preferDark struct {
 		read     bool
@@ -75,6 +80,11 @@ func loadWebKit() error {
 		bind(&webkit.valueUnset, "g_value_unset")
 		bind(&webkit.objectSetProperty, "g_object_set_property")
 		bind(&webkit.objectGetProperty, "g_object_get_property")
+		bind(&webkit.widgetGetWindow, "gtk_widget_get_window")
+		bind(&webkit.objectRef, "g_object_ref")
+		bind(&webkit.eventNew, "gdk_event_new")
+		bind(&webkit.mainDoEvent, "gtk_main_do_event")
+		bind(&webkit.eventFree, "gdk_event_free")
 	})
 	return webkit.err
 }
@@ -213,4 +223,51 @@ func setPreferDark(scheme uint32) {
 	}
 	webkit.valueSetBoolean(&v, on)
 	webkit.objectSetProperty(settings, name, &v)
+}
+
+// The page's title tooltips are GTK tooltips that WebKitGTK shows and hides as the pointer
+// moves, so one stayed drawn after alt+tab (over the other window) or after the page under
+// a still pointer changed screens. GTK hides its tooltip on a grab-broken event (as on a key
+// or button press), so RimArcho hands GTK one for the web view: when the window loses focus
+// and when the page changes screen (API.HideTooltip).
+
+// gdkGrabBroken is GdkEventGrabBroken; gdk_event_new allocates the whole GdkEvent union.
+type gdkGrabBroken struct {
+	kind       int32
+	window     uintptr
+	sendEvent  int8
+	keyboard   int32
+	implicit   int32
+	grabWindow uintptr
+}
+
+const gdkGrabBrokenEvent = 35 // GDK_GRAB_BROKEN
+
+// hideTooltips wires the tooltip hiding to the window. GTK's main thread runs it.
+func hideTooltips(win *application.WebviewWindow) {
+	hide := func() {
+		application.InvokeAsync(func() {
+			if loadGTK() != nil || loadWebKit() != nil {
+				return
+			}
+			wv := findWebView(uintptr(win.NativeWindow()))
+			if wv == 0 {
+				return
+			}
+			gdkWindow := webkit.widgetGetWindow(wv)
+			if gdkWindow == 0 {
+				return
+			}
+			ev := webkit.eventNew(gdkGrabBrokenEvent)
+			if ev == nil {
+				return
+			}
+			ev.window = webkit.objectRef(gdkWindow) // gdk_event_free unrefs it
+			ev.sendEvent = 1
+			webkit.mainDoEvent(ev)
+			webkit.eventFree(ev)
+		})
+	}
+	tooltipHide = hide
+	win.OnWindowEvent(events.Common.WindowLostFocus, func(*application.WindowEvent) { hide() })
 }

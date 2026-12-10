@@ -146,6 +146,7 @@ export function pageEntering(name) {
   closeChoiceMenu();
   closeColorPicker();
   if (arguments.length && name === S.screen) return;
+  api.HideTooltip(); // the Linux window's GTK tooltip stays drawn under a still pointer (tooltip.go)
   if (!opening) { revision++; replay = null; pendingVisit = true; }
 }
 

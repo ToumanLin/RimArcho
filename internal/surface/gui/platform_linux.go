@@ -77,6 +77,7 @@ func platformStart(w *application.App, win *application.WebviewWindow) error {
 	// WebKitGTK has started its helper processes and JavaScriptCore by the time the page runs.
 	win.OnWindowEvent(events.Common.WindowRuntimeReady, func(*application.WindowEvent) { keepSignalsOnStack(w) })
 	noDeveloperExtras(win) // no Inspect Element in the text fields' menu (16 §8.5)
+	hideTooltips(win)      // no tooltip left drawn after alt+tab or a screen change
 	go func() {
 		// not scheduled: shows the window if GTK's start event never came (a fail-safe, not polling)
 		select {
