@@ -1,6 +1,6 @@
 # Translation-pack detection from local files
 
-> Status: measured on 2026-12-04 (master at 813a053d, no product change). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6; built and measured per language in §6.4); a Workshop title search is less precise (§6.1), usage pairs from logs or verified player uploads can rank and confirm candidates (§6.2), and players can fill steamDB's missing packageIds (§6.3). Not for 1.1.9.
+> Status: measured on 2026-12-04 (master at 813a053d, no product change); Japanese and Korean measured again on a bigger library on 2026-12-10 (§7.3). Question from GitHub #46 (Chinese markers on Mods). Answer: local rules are reliable enough for a "sure" tier (about 2% wrong, 96% of packs found) and an ask-the-player tier; the game does not need packs after their original except when the original ships the same language. Discovering packs that are not installed is feasible from the steamDB RimArcho already downloads (§6; built and measured per language in §6.4); a Workshop title search is less precise (§6.1), usage pairs from logs or verified player uploads can rank and confirm candidates (§6.2), and players can fill steamDB's missing packageIds (§6.3). Not for 1.1.9.
 
 ## 1. Question
 
@@ -246,6 +246,26 @@ Expected overall for a 100-pack list: about 2 Mods wrongly treated as packs, abo
 No new icons: reuse the existing grouping or indentation to hang packs under their original, and the existing language or filter controls for "missing Chinese"; text stays in the details pane (16 §7, visuals first). Every hint can be ignored; nothing blocks launching or sorting.
 
 The "missing Chinese" filter should have three states per enabled content Mod: has its own Chinese, has an enabled pack, has neither. The agent gets the third list with each Mod's Workshop ID and whether the Workshop map (§6) knows a pack for it.
+
+### 7.3 Japanese and Korean on a bigger library (phase 2b, 2026-12-10)
+
+§9's Japanese and Korean samples were 10 and 2 sure hits. The research library has grown to 7,106 Mods with an About (game 1.6, read only, `tmp/langmeasure3` over the product rules, steamDB 2026-09-25 for names). Every sure and maybe hit for Japanese and Korean was labelled by hand; working files with Mod names stay local (`D:\RimArcho-test\day-1210\translation-map\measure`).
+
+| Language | Sure hits | Packs | False | Targets found | Right targets | Packs without a target | Maybe hits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Japanese | 45 | 41 | 4 | 38 | 36 | 3 | 7, after the fixes 5 |
+| Korean | 5 | 4 | 1 | 4 | 4 | 0 | 4 |
+
+- **False sure hits** are the kind §9 found: content add-ons with no Defs and no DLL that ship a few languages and no language word in their names (a race add-on shipping three languages, counted for Japanese and Korean; two Patches-only Mods; a texture add-on with English and Japanese keys). Two of the four have no target, so the product treats them as ordinary Mods; the other two are hung under the Mod they extend and sorted after it, which is where the game wants them anyway. No rule separates them: every true Japanese pack here names the language (`日本語`, `JP`, a `.jpt` packageId), but in Chinese 30 of 578 sure hits name no language word the same simple test catches (`_zh`, `CHS`), so a name requirement would cost Chinese recall.
+- **Targets**: the two wrong ones are packs whose original is not installed, given the Mod one of their conditional folders is loaded with instead. The three packs without a target each require exactly one Mod that is neither installed nor named in steamDB; installed, the name match finds it. A "single link is the target" fallback was measured and dropped: of the 78 sure packs in all four languages with one link and no target, a dozen link only Harmony or another framework.
+- **Recall, from players' lists**: of the Mods whose name, Workshop title or packageId names Japanese that the 40,743 corpus logs use, 45 are in the library; all 38 of them that are packs are sure hits, the 7 others are content Mods. For Korean, 3 of the library's 6 such Mods are packs, all sure; the most used Korean "translation" in the corpus is one bundle (§6.4's RimWorld Mod Korean), found sure. Most named packs players use (328 of 373 for Japanese, 38 of 44 for Korean) are not in the library, so their detection is not measured.
+- **Folder names**: no variant needed: the library's Japanese and Korean folders are `Japanese`, `Japanese (日本語)`, `Korean`, `Korean (한국어)` (two Unicode spellings) and `korean`, all one key; `KoreanFastChannel` and `Japanese_AI` are other languages to the game, which loads only its language's folders.
+
+Fixes (05 §5.8):
+
+1. **An author's namespace is no language**: a packageId's first segment names its author, so `jp.adjacentlight` and `jp.animalslikehay` (two content Mods with a DLL used in 76 and 482 corpus logs) were Japanese maybe packs, which also kept Workshop packs from being offered for them. Only the rest of a packageId counts now. The same fix drops 10 Chinese maybe hits, all content Mods of `cn.` authors, two of which were hung under the Mod they extend.
+2. **A maybe pack with no target is an ordinary Mod** (it already was for display): "Erin's Japanese Cuisine" (Defs, a link, "Japanese" in its name) translates nothing and now gets a `lang:` value and Workshop packs.
+3. **The map keeps a Mod named after the language**: a required item whose title named the language was dropped as "another pack", so a Japanese pack for "Erin's Japanese Cuisine" could never enter the map. It is dropped now only when it is a pack (its title names the language and it requires the Mod it is named after) or its title names the language and says translation. On the 2026-12-10 steamDB the map gains 4 Chinese, 2 Traditional Chinese, 1 French and 1 Russian pair (labelled: 6 right, 2 a pack for an add-on that requires the base Mod's pack without saying translation) and loses 1 Korean pair, one of the 3 wrong ones of §6.4.
 
 ## 8. Limits
 

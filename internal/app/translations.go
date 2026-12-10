@@ -63,6 +63,14 @@ type LangFacts struct {
 // IsPack reports whether the copy counts as a pack: sure, or confirmed by the player.
 func (f *LangFacts) IsPack() bool { return f != nil && f.Tier == langpack.Sure }
 
+// Ordinary reports whether the copy is a Mod of its own for translations: no pack, or a maybe
+// pack that translates no Mod (05 §5.8: a pack with no target is an ordinary Mod). Such a
+// Mod gets a lang: value and Workshop packs ("Erin's Japanese Cuisine" names Japanese, has
+// Defs and translates nothing: study §7.3).
+func (f *LangFacts) Ordinary() bool {
+	return f != nil && (f.Tier == langpack.None || f.Tier == langpack.Maybe && len(f.Targets) == 0 && f.Player == "")
+}
+
 // Translations are an index's translation facts for one language.
 type Translations struct {
 	Lang     TransLang
@@ -440,6 +448,9 @@ const (
 	// CodeTranslationAvailable: an enabled Mod lacks the language, and a sure pack for it is
 	// installed but not enabled.
 	CodeTranslationAvailable = "translation.available"
+	// CodeTranslationWorkshop: an enabled Mod lacks the language, no pack for it is
+	// installed, and the translation map knows one on the Workshop.
+	CodeTranslationWorkshop = "translation.workshop"
 )
 
 // translationFindings reports enabled packs whose Mods are all off, and installed packs that
@@ -460,7 +471,35 @@ func (d *declRun) translationFindings() error {
 			d.packAvailable(t, m)
 		}
 	}
+	d.packsOnWorkshop(t)
 	return nil
+}
+
+// packsOnWorkshop reports each enabled Mod the translation map knows a Workshop pack for
+// that is not installed (offerTarget's Mods: no language of its own, no pack installed).
+// Read from the map only, never the network; Can it run folds them into one hint whose
+// action subscribes to each Mod's best pack (05 §5.8).
+func (d *declRun) packsOnWorkshop(t *Translations) {
+	pm := d.a.TranslationMap()
+	if pm == nil {
+		return
+	}
+	installed := installedWorkshop(d.st.Ix)
+	inst := finding.Inst
+	for _, m := range d.active {
+		packs := d.a.MapPacks(d.st.Ix, t, m, installed, pm)
+		if len(packs) == 0 {
+			continue
+		}
+		subj := []string{inst(m.ID)}
+		for _, id := range packs {
+			subj = append(subj, "ws:"+id)
+		}
+		d.add(&finding.Finding{Code: CodeTranslationWorkshop, Severity: finding.Info, Key: dependencyPackage(m.PackageID), Subjects: subj,
+			Claim:       fmt.Sprintf("%s has no %s of its own; the Workshop has %d translation pack(s) for it", inst(m.ID), t.Lang.Folder, len(packs)),
+			Evidence:    []finding.Evidence{{Source: finding.Community, Ref: PackMapFile, Text: "translation map: Workshop items whose title names the language and that require this Mod (05 §5.8)"}},
+			Suggestions: []string{"archo translations subscribe " + inst(m.ID)}})
+	}
 }
 
 func (d *declRun) orphanPack(m *store.Mod, f *LangFacts) {
@@ -565,7 +604,7 @@ func (b *libBuild) markPacks() {
 			f := t.Of(i.Mod.ID)
 			switch {
 			case f == nil:
-			case f.Tier != langpack.None:
+			case !f.Ordinary():
 				if l.PackOf == "" {
 					for _, p := range f.Targets {
 						if o := b.ix.OwnOrAny(p); o != nil && o.LineageID != l.ID {

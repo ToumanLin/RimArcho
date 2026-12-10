@@ -1133,10 +1133,13 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		}
 		return []string{"xml"}
 	case "lang":
-		if i.Lang != "" {
-			return []string{i.Lang}
+		switch {
+		case i.Lang == "":
+			return nil
+		case i.PackOffer:
+			return []string{i.Lang, "workshop"} // none, with a pack on the Workshop (05 §5.8)
 		}
-		return nil
+		return []string{i.Lang}
 	case "has":
 		var vs []string
 		if len(i.States) > 0 {

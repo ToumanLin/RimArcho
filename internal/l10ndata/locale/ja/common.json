@@ -911,5 +911,11 @@
   "mostly in its Harmony patches": "主に Harmony パッチ内",
   "and %d more Mods": "ほか %d 個の Mod",
   "analysed %s": "%s を解析済み",
-  "finding what slows %s…": "%s を重くしているものを調査中…"
+  "finding what slows %s…": "%s を重くしているものを調査中…",
+  "%d enabled mods have a translation pack on the Workshop": "有効なMOD%d件にワークショップの翻訳パックがあります",
+  "%s has a translation pack on the Workshop": "%sにはワークショップの翻訳パックがあります",
+  "subscribe to play them in your language; each gets its pack with the most subscribers": "購読すると自分の言語で遊べます。各MODには購読者が最も多い翻訳パックを選びます",
+  "subscribe to %d translation packs": "翻訳パック%d件を購読",
+  "subscribe to the translation pack": "翻訳パックを購読",
+  "a pack on the Workshop": "ワークショップに翻訳パックあり"
 }

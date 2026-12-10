@@ -173,7 +173,7 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 	case "category":
 		return it.Cat == v
 	case "lang":
-		return it.Lang == v // own, pack, none (05 §5.8)
+		return it.Lang == v || v == "workshop" && it.PackOffer // own, pack, none, workshop (05 §5.8)
 	case "has":
 		return hasMatch(v, it, f)
 	}
@@ -315,8 +315,9 @@ var queryValues = map[string][]string{
 }
 
 // LangValues are the lang: values (16 §3.7): the game's language its own, from an enabled
-// translation pack, or missing.
-var LangValues = []string{"own", "pack", "none"}
+// translation pack, or missing; workshop is missing with a pack on the Workshop (a part of
+// none).
+var LangValues = []string{"own", "pack", "none", "workshop"}
 
 // CompleteQuery is the grey text to show after the search box's last word, which tab
 // accepts (16 §3.7), from the second letter on: "au" → "thor:", "-ta" → "g:", "type:wo" → "rkshop", "tag:fac" →

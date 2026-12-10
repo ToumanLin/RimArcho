@@ -47,7 +47,7 @@ const offerFresh = 7 * 24 * time.Hour
 // pack itself, and no pack for it is installed.
 func (a *App) offerTarget(ix *Index, t *Translations, m *store.Mod) string {
 	f := t.Of(m.ID)
-	if f == nil || !f.Code || f.Tier != langpack.None || f.Player != "" || langpack.Ignored(PackageKey(m.PackageID)) {
+	if f == nil || !f.Code || !f.Ordinary() || f.Player != "" || langpack.Ignored(PackageKey(m.PackageID)) {
 		return ""
 	}
 	if f.Own && t.Lang.Key != langpack.English {

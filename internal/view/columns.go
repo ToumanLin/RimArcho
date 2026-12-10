@@ -79,9 +79,11 @@ type Item struct {
 	CatSet bool   `json:"catSet,omitempty"`
 
 	// Pack marks a translation pack's row (05 §5.8, 16 §2.5); Lang is its lang: value (own,
-	// pack, none; "" for a pack itself or a Mod with nothing to translate).
-	Pack *PackMark `json:"pack,omitempty"`
-	Lang string    `json:"-"`
+	// pack, none; "" for a pack itself or a Mod with nothing to translate); PackOffer: none,
+	// and the translation map knows a pack on the Workshop (lang:workshop matches it too).
+	Pack      *PackMark `json:"pack,omitempty"`
+	Lang      string    `json:"-"`
+	PackOffer bool      `json:"-"`
 
 	Lower string `json:"-"` // sort key
 	// New: a scan first found the Mod within app.NewFor, after the game's first scan
