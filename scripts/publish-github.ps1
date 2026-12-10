@@ -1,6 +1,6 @@
 # Publishes a release built by scripts/release.ps1 to GitHub Releases (17 §5 step 7, maintainer
 # only): creates tag v<version> on GitHub at the current commit and uploads the Windows ZIP, the
-# Linux tarball, the macOS zip when release.ps1 -MacApp put it in -OutputDir (17 §5), and their
+# Linux tarball, the Linux AppImage, the macOS zip when release.ps1 -MacApp put it in -OutputDir (17 §5), and their
 # .sha256 files. The notes are CHANGELOG.md's "## <version>" section.
 # A prerelease (-rc1 and the like) is marked as one. release.ps1 itself never publishes.
 #
@@ -37,7 +37,7 @@ if (git ls-remote --tags origin "refs/tags/$tag") { throw "tag $tag already exis
 gh release view $tag --repo $Repo *> $null
 if ($LASTEXITCODE -eq 0) { throw "release $tag already exists on GitHub" }
 
-# The four assets, each checked against its .sha256.
+# The Windows ZIP and the Linux tarball, each checked against its .sha256.
 $OutputDir = [IO.Path]::GetFullPath($OutputDir)
 $assets = @()
 foreach ($archive in "archo-$Version-windows-amd64.zip", "archo-$Version-linux-amd64.tar.gz") {
@@ -54,6 +54,19 @@ $tarball = Join-Path $OutputDir "archo-$Version-linux-amd64.tar.gz"
 $names = @(tar -tzf $tarball)
 if ($LASTEXITCODE -ne 0) { throw "cannot list $tarball" }
 foreach ($prog in "archo", "rimarcho") { if ($names -notcontains $prog) { throw "$tarball has no $prog; rebuild with scripts/release.ps1 -LinuxGUI ci" } }
+
+# The AppImage (17 §5): the window with GTK and WebKitGTK inside, for players without them.
+# Required like the window in the tarball; release.ps1 -AppImage put it here.
+$appImage = Join-Path $OutputDir "RimArcho-$Version-x86_64.AppImage"
+foreach ($f in $appImage, "$appImage.sha256") { if (-not (Test-Path -LiteralPath $f -PathType Leaf)) { throw "$f is missing; rebuild with scripts/release.ps1 -AppImage ci" } }
+$want = "$((Get-FileHash -Algorithm SHA256 -LiteralPath $appImage).Hash.ToLowerInvariant())  $(Split-Path -Leaf $appImage)"
+if ((Get-Content -LiteralPath "$appImage.sha256" -Raw).Trim() -ne $want) { throw "$appImage.sha256 does not match" }
+$fs = [IO.File]::OpenRead($appImage)
+try { $b = New-Object byte[] 20; [void]$fs.Read($b, 0, 20) } finally { $fs.Dispose() }
+if ($b[0] -ne 0x7F -or $b[1] -ne 0x45 -or $b[2] -ne 0x4C -or $b[3] -ne 0x46 -or $b[8] -ne 0x41 -or $b[9] -ne 0x49 -or $b[10] -ne 2 -or $b[18] -ne 0x3E) {
+    throw "$appImage is not an x86_64 type-2 AppImage"
+}
+$assets += $appImage, "$appImage.sha256"
 
 # The macOS zip is optional while macOS is experimental; release.ps1 -MacApp checked its
 # programs' version and commit when it copied it here.

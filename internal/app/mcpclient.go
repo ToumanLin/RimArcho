@@ -48,11 +48,11 @@ var MCPClientNames = []string{"claude-desktop", "claude-code", "codex", "cursor"
 // MCPConfig builds the client configuration for this install's archo program (14 §4). It
 // reads no client's file and writes nothing.
 func (a *App) MCPConfig() (MCPConfig, error) {
-	dir, err := a.SelfProgramDir()
+	exe, err := a.archoCommand()
 	if err != nil {
 		return MCPConfig{}, err
 	}
-	return MCPConfigFor(filepath.Join(dir, archoExe()), buildinfo.Version == "dev"), nil
+	return MCPConfigFor(exe, buildinfo.Version == "dev"), nil
 }
 
 // MCPConfigFor is MCPConfig for a given program path (tests).
