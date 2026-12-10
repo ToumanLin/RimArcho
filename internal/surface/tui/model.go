@@ -277,6 +277,7 @@ func Run(o Options) error {
 		opts = append(opts, tea.WithMouseCellMotion())
 	}
 	mdl := New(o).(*model)
+	defer logAside(o.App.Home)()
 	prog := tea.NewProgram(mdl, opts...)
 	program.Store(prog)
 	ts := mdl.taskList() // before the program runs: the loop below records its checks there
