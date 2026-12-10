@@ -511,7 +511,7 @@
   "where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there": "Mod 라이브러리의 '백업'이 사본을 두는 곳: 백업 라이브러리, 또는 그곳에서 수정할 게임의 Mods 폴더",
   "copied %s into the Mods folder of %s; its lists stay as they are": "%s을(를) %s의 Mods 폴더로 복사했습니다. 그쪽 목록은 그대로입니다",
   "backup into a game's Mods folder": "게임의 Mods 폴더로 백업",
-  "separate": "분리",
+  "split": "분리",
   "backup": "백업",
   "stop using": "사용 중지",
   "to library": "라이브러리로",

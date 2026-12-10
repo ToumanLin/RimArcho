@@ -114,6 +114,18 @@ button, select, kbd, svg, #side, #crumbs, #hints, .area .head, .hbar, .split, .l
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: default; }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 input { font: inherit; color: var(--fg); background: transparent; border: 0; outline: 0; width: 100%; }
+/* RimArcho's check box and radio, every one (16 §7.1): drawn as .xc-cb and .xc-rb are, never the system's
+   square; other rules may size and place them, not redraw them (TestRule16CheckboxLook) */
+input[type=checkbox], input[type=radio] { appearance: none; position: relative; flex: none; width: 16px; height: 16px; margin: 0; padding: 0;
+  border: var(--hairline) solid var(--muted); background: transparent; cursor: pointer; transition: background var(--t-press), border-color var(--t-press); }
+input[type=checkbox] { border-radius: var(--r-sm); }
+input[type=radio] { border-radius: 50%; }
+input[type=checkbox]:checked, input[type=checkbox]:indeterminate, input[type=radio]:checked { background: var(--accent); border-color: var(--accent); }
+input[type=checkbox]:checked::after { content: ""; position: absolute; inset: 1px; background: var(--accent-fg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.2 8.4l3 3 6.6-6.8'/%3E%3C/svg%3E") center / 12px no-repeat; }
+input[type=checkbox]:indeterminate::after { content: ""; position: absolute; left: 3px; right: 3px; top: calc(50% - 1px); height: 2px; background: var(--accent-fg); }
+input[type=radio]:checked::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent-fg); }
+input[type=checkbox]:disabled, input[type=radio]:disabled { border-color: var(--line); background: var(--card-2); cursor: default; }
 /* Key labels are key caps, so a key never reads as a word of the label beside it (16 §7.3 rule 13). */
 kbd { display: inline-block; min-width: 18px; padding: 0 5px; margin-left: 6px; font: 500 12px/16px var(--code); color: var(--muted);
   text-align: center; white-space: nowrap; border: var(--hairline) solid var(--line); border-radius: var(--r-sm); background: var(--card-2); box-shadow: 0 1px 0 var(--line); }
@@ -1520,7 +1532,7 @@ svg.i.fill { fill: currentColor; }
 .bg-row .v { color: var(--muted); font-size: 12px; text-align: right; }
 .bg-ctl input[type=range] { width: 100%; accent-color: var(--accent); }
 .bg-ctl .tg { grid-column: 2 / 4; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.bg-ctl .tg input[type=checkbox] { flex: none; width: 15px; height: 15px; padding: 0; margin: 0; accent-color: var(--accent); }
+.bg-ctl .tg input[type=checkbox] { flex: none; width: 15px; height: 15px; padding: 0; margin: 0; }
 .bg-ctl .tg small { color: var(--muted); font-size: 12px; }
 .bg-seg { grid-column: 2 / 4; display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 6px; border-radius: var(--r-lg); background: var(--pill); width: max-content; max-width: 100%; }
 .bg-seg button { padding: 3px 12px; border-radius: var(--r-sm); color: var(--fg-2); font-size: 12px; }
@@ -1568,7 +1580,7 @@ svg.i.fill { fill: currentColor; }
 .game { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: var(--hairline) solid var(--line-2); border-radius: var(--r-lg); background: var(--card-2); }
 .game:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); background: var(--accent-soft); }
 .game.used { opacity: .75; }
-.game input[type=checkbox], .game input[type=radio] { width: 15px; height: 15px; margin-top: 2px; accent-color: var(--accent); flex: none; }
+.game input[type=checkbox], .game input[type=radio] { width: 15px; height: 15px; margin-top: 2px; flex: none; }
 .game .b { flex: 1; min-width: 0; }
 .game .top { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .game .top .v { font-weight: 600; }
@@ -1602,7 +1614,7 @@ svg.i.fill { fill: currentColor; }
 .guide-card .fbox [data-guide-choice] .t,
 .guide-card .fbox [data-guide-choice] .d { white-space: normal; overflow-wrap: anywhere; }
 .guide-card .fbox [data-guide-choice] .d { grid-column: 2; }
-.guide-card .fbox input[type=checkbox] { width: 15px; height: 15px; margin: 0; accent-color: var(--accent); flex: none; }
+.guide-card .fbox input[type=checkbox] { width: 15px; height: 15px; margin: 0; flex: none; }
 .guide-card .fbox.lang .set { min-height: 0; padding: 4px 8px; }
 .guide-card .fic { display: inline-flex; width: 16px; height: 16px; color: var(--muted); flex: none; }
 .guide-card .fic svg { width: 16px; height: 16px; }
@@ -1882,16 +1894,16 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
    collapse into the grid) would only add to the pane's padding. #detail beats the .sub rule. */
 #detail .md-copies .sub { margin-top: 0; }
 /* The compact details' action area (16 §4.1): pages and the vote on one line, what changes the Mod on the next; groups 16px apart */
-.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -7px; }
+.md-bar { display: flex; flex-direction: column; gap: 0; margin: 8px 0 2px -5px; }
 .md-links, .md-do { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
-/* line 2 wraps button by button (a group does not take a line of its own); a group starts 10px
+/* line 2 wraps button by button (a group does not take a line of its own); a group starts 8px
    after the last; the destructive ones end the line they are on, never alone at its start */
 .md-do { gap: 0; }
 .md-do > .md-group { display: contents; }
-.md-do > .md-group + .md-group > :first-child { margin-left: 10px; }
+.md-do > .md-group + .md-group > :first-child { margin-left: 8px; }
 .md-do > .md-danger > :first-child, .md-do > .md-group + .md-danger > :first-child { margin-left: auto; }
 .md-group { display: flex; flex-wrap: wrap; align-items: center; gap: 0; }
-.md-bar .btn { padding: 0 7px; }
+.md-bar .btn { padding: 0 5px; }
 .md-fields .fields { margin-bottom: 0; }
 /* the same quiet buttons on Mod library's page as in the editor */
 .page .md-bar .btn { border-color: transparent; background: none; box-shadow: none; }
@@ -2092,10 +2104,7 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .backup-to > .sub { color: var(--muted); font-size: 12px; font-weight: 600; }
 .backup-places { display: flex; flex-direction: column; gap: 2px; }
 .backup-place { width: 100%; align-items: flex-start; padding: 6px 8px; border-radius: var(--r-sm); }
-.backup-place input { appearance: none; position: relative; width: 16px; height: 16px; margin-top: 1px; padding: 0; border-radius: 50%; border: var(--hairline) solid var(--muted); background: var(--card); }
-.backup-place input:checked { border-color: var(--accent); background: var(--accent); }
-.backup-place input:checked::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: var(--accent-fg); }
-.backup-place input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.backup-place input { margin-top: 1px; }
 .backup-path { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
 .backup-place-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .backup-place-text .muted { font-size: 12px; overflow-wrap: anywhere; }
@@ -2593,7 +2602,7 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 @media (max-width: 760px) { .pm, .pm-x { grid-template-columns: minmax(0, 1fr); } .pm-list { position: static; max-height: 40vh; } }
 .xc-check { display: flex; align-items: center; gap: 8px; margin: 8px 0 2px; font-size: 13px; flex-wrap: wrap; }
 .xc-check input { accent-color: var(--accent); }
-.xc-check input[type=checkbox], .xc-check input[type=radio] { flex: none; width: auto; }
+.xc-check input[type=checkbox], .xc-check input[type=radio] { flex: none; }
 
 /* New-list and import forms stay in the page (16 §2.17). */
 .pm-new form { display: flex; flex-direction: column; gap: 8px; }
@@ -2621,7 +2630,7 @@ body.vresizing, body.vresizing * { cursor: row-resize !important; -webkit-user-s
 .pm-new .pm-modes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .pm-new label.xc-sec { display: grid; gap: 8px; }
 .pm-new .xc-check .xc-input { flex: 1; min-width: 140px; }
-.pm-new .xc-check input[type=radio], .pm-import input[type=radio], .pm-import input[type=checkbox] { flex: none; width: auto; }
+.pm-new .xc-check input[type=radio], .pm-import input[type=radio], .pm-import input[type=checkbox] { flex: none; }
 /* The title renames in place (double-click, F2, rename); make current sits beside it (16 §2.17). */
 .pm-head h2.pm-title { cursor: text; border-radius: var(--r-sm); padding: 1px 4px; margin-left: -4px; }
 .pm-head h2.pm-title:hover { background: var(--pill); }

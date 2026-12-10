@@ -138,7 +138,7 @@ func opLabel(code string) string {
 // pane shows the word, the phrase is its hover text (16 §4.1).
 func opShort(code string) string {
 	return map[string]string{
-		OpSeparate: T("separate"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("stop using"),
+		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("stop using"),
 		OpMove: T("to library"), OpTextures: T("optimise"), OpTexClean: T("remove DDS"), OpPackSub: T("translation"),
 		OpSubCheck: T("check"), OpSubUpdate: T("update"), OpSubRemove: T("remove"), OpDelete: T("delete"), OpSubPage: T("download page"),
 	}[code]

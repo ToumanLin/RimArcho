@@ -27,7 +27,9 @@ export function middleEllipsis(text, width, measure) {
       if (w <= width && w > bestWidth) { best = value; bestWidth = w; }
     }
   }
-  return best || candidate(lo);
+  // ...only when they leave the label nearly as wide as its box: the copy icon after the box
+  // then stays by the text (16 §3.1 rule 12)
+  return best && bestWidth >= width - 8 ? best : candidate(lo);
 }
 
 let resize, mutations, canvas;

@@ -463,7 +463,8 @@ export function confirmBody(lines) {
   for (const raw of (lines || []).flatMap(l => String(l ?? "").split("\n"))) {
     if (!raw.trim()) { body.append(el("div", "gap")); continue; }
     const fact = /^([^\s:][^:]{0,30}):\s+(\S.*)$/.exec(raw);
-    if (fact && !/^[A-Za-z]$/.test(fact[1]) && !/[\\/]/.test(fact[1])) {
+    // a name, not a sentence: "dry run, nothing changed: would copy …" stays a line
+    if (fact && !/^[A-Za-z]$/.test(fact[1]) && !/[\\/,\uFF0C]/.test(fact[1])) {
       const r = el("div", "fact"), v = el("span", "v");
       pathContent(v, fact[2]);
       r.append(el("span", "k", fact[1]), v);

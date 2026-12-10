@@ -511,7 +511,7 @@
   "where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there": "Mod 库里的“备份”把复制放到哪里：备份库，或某个游戏的 Mods 文件夹（方便在那里修改）",
   "copied %s into the Mods folder of %s; its lists stay as they are": "已把 %s 复制到 %s 的 Mods 文件夹；那边的列表不变",
   "backup into a game's Mods folder": "备份到游戏的 Mods 文件夹",
-  "separate": "拆分",
+  "split": "拆分",
   "backup": "备份",
   "stop using": "停用",
   "to library": "移入备份库",

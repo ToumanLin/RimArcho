@@ -511,7 +511,7 @@
   "where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there": "Mod ライブラリの「バックアップ」がコピーを置く場所：バックアップライブラリ、またはそこで編集するためのゲームの Mods フォルダー",
   "copied %s into the Mods folder of %s; its lists stay as they are": "%s を %s の Mods フォルダーにコピーしました。そちらのリストは変わりません",
   "backup into a game's Mods folder": "ゲームの Mods フォルダーにバックアップ",
-  "separate": "分ける",
+  "split": "分ける",
   "backup": "バックアップ",
   "stop using": "使用をやめる",
   "to library": "ライブラリへ",
