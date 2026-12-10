@@ -176,6 +176,19 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   ta().onkeydown({ key: "Escape", preventDefault() {}, stopPropagation() {} });
   await flush();
   assert.equal(h.calls.api.filter((c) => c[0] === "SetTagNote").length, 1, "esc saves nothing");
+  // the window losing the focus (super+space switching the input method, alt+tab) leaves the
+  // note open; leaving the field inside the window saves it (linux-vm-d, 2026-12-10)
+  await h.key("n");
+  ta().value = "kept";
+  h.document.hasFocus = () => false;
+  ta().onblur({ relatedTarget: null });
+  await flush();
+  assert.ok(ta(), "the note stays open while the window is away");
+  assert.equal(h.calls.api.filter((c) => c[0] === "SetTagNote").length, 1, "nothing saved while away");
+  h.document.hasFocus = () => true;
+  ta().onblur({ relatedTarget: null });
+  await flush();
+  assert.deepEqual(h.calls.api.at(-1), ["SetTagNote", "x", "kept"], "leaving the field saves");
 
   // F2: a free name renames; the page reloads and the cursor goes to the new name's group
   await h.key("F2");

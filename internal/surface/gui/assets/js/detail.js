@@ -568,7 +568,11 @@ export function noteEl(i, o = {}) {
     // The command panel (ctrl+k) takes the focus for a while: the note stays open and gets the
     // focus back when the panel closes (its onclose). Focus that goes anywhere else from there
     // (the panel opened another page) saves it, as leaving the field does.
+    // The window losing the focus is not leaving the field: switching the input method with
+    // super+space (GNOME takes the keyboard for a moment), alt+tab. The note stays open and
+    // gets the focus back with the window (linux-vm-d, 2026-12-10).
     ta.onblur = (e) => {
+      if (!document.hasFocus()) return;
       if (!e?.relatedTarget?.closest?.("#popup")) return save();
       const back = (ev) => {
         if (ev.target?.closest?.("#popup")) return;

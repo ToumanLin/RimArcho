@@ -1343,7 +1343,9 @@ async function delKey() {
 // ---- the keyboard ----
 
 function onKey(e) {
-  if (e.isComposing || e.defaultPrevented) return;
+  // an input method's keys are not shortcuts: composing (keyCode 229 while it holds the key)
+  // and super+space, GNOME's input method switch
+  if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || (e.metaKey && e.key === " ")) return;
   const k = e.key;
   if (uninst.locked()) {
     // Native focus/activation and copying still work on the progress/report page.

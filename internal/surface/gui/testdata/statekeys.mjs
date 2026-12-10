@@ -118,7 +118,7 @@ test("a refresh of the shown Mod leaves its details usable", async () => {
 test("a note being typed stays open across the command panel", async () => {
   const listeners = {}, saved = [];
   const document = {
-    activeElement: null,
+    activeElement: null, hasFocus: () => true,
     addEventListener: (t, fn) => { (listeners[t] ||= []).push(fn); },
     removeEventListener: (t, fn) => { listeners[t] = (listeners[t] || []).filter((f) => f !== fn); },
   };
