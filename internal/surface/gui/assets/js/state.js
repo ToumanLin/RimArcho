@@ -83,6 +83,24 @@ export function errText(e) {
 
 // ---- the status line (16 §6): one sentence, cleared by the next key ----
 let undoLink = false;
+// A ✓ sentence goes by itself after OK_FADE_MS (16 §2.2): a success needs no reading
+// later. Failures, warnings and work in progress stay until the next sentence; so does a
+// ✓ whose undo lives only on this line (a page-level undo function), and the pointer
+// on the line holds it until the pointer leaves.
+export const OK_FADE_MS = 5000;
+let okTimer = 0;
+function okFade(s) {
+  clearTimeout(okTimer);
+  okTimer = 0;
+  if (s.dataset.kind !== "ok" || !s.dataset.message || typeof undoLink === "function") return;
+  const message = s.dataset.message;
+  okTimer = setTimeout(() => {
+    okTimer = 0;
+    if (s.dataset.kind !== "ok" || s.dataset.message !== message) return;
+    if (s.matches?.(":hover")) { s.addEventListener("mouseleave", () => okFade(s), { once: true }); return; }
+    say("", "");
+  }, OK_FADE_MS);
+}
 export function say(kind, text, undo = false, paths = []) {
   const s = $("#status");
   s.setAttribute("role", kind === "fail" ? "alert" : "status");
@@ -119,6 +137,7 @@ export function say(kind, text, undo = false, paths = []) {
     s.appendChild(a);
   }
   statusIn(s);
+  okFade(s);
 }
 // Page-level edits can supply their own undo (16 §2.17, 16 §6).
 export function undoStatus() {

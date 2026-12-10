@@ -13,13 +13,21 @@ function rule1622Status() {
   const s = new Element("div");
   s.id = "status";
   const S = { busy: {} }, progressed = [], cleared = [];
+  // a hand-run clock: timers fire only when the test calls tick(ms)
+  let now = 0, timers = [];
+  const clock = {
+    setTimeout: (fn, ms) => { timers.push({ fn, at: now + ms, id: timers.length + 1 }); return timers.length; },
+    clearTimeout: (id) => { timers = timers.filter((x) => x.id !== id); },
+    tick: (ms) => { now += ms; const due = timers.filter((x) => x.at <= now); timers = timers.filter((x) => x.at > now); for (const x of due) x.fn(); },
+  };
   const scope = {
     S, $: (sel) => (sel === "#status" ? s : null), el: (t, c, x) => new Element(t, c, x), T: (x) => x,
     factText: (n, { text }) => { n.text = text; return n; }, progress: (...a) => progressed.push(a), clearStatusError: () => cleared.push(1), statusIn() {},
     document: { dispatchEvent() {} }, CustomEvent: class {}, errText: (e) => e.message,
+    setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout,
   };
-  const f = sourceFunctions("state.js", [{ raw: "let undoLink = false;" }, "say", "busyStart"], scope);
-  return { ...f, s, S, progressed, cleared };
+  const f = sourceFunctions("state.js", [{ raw: "let undoLink = false; const OK_FADE_MS = 5000; let okTimer = 0;" }, "okFade", "say", "busyStart"], scope);
+  return { ...f, s, S, progressed, cleared, tick: clock.tick };
 }
 
 // 16 §2.2, §11 A11/A12: the status line is a polite status, a failure an assertive alert;
@@ -136,4 +144,32 @@ test("rule16_22: breadcrumbs open their level; page actions sit in the page head
   shell.setActs("k", new Element("button", "", "rescan"));
   assert.equal(acts.children.length, 1);
   assert.equal(top.children.length, 0, "the top bar holds no page action");
+});
+
+// 16 §2.2: a ✓ sentence goes by itself after 5 s; a failure, a warning and work in progress
+// stay; a newer sentence is not cleared by the older one's timer; a ✓ whose undo lives only
+// on the line (a page-level undo function) stays.
+test("rule16_22: a success clears itself after 5 s, nothing else does", () => {
+  const h = rule1622Status();
+  h.say("ok", "undid the last step");
+  h.tick(4999);
+  assert.equal(h.s.dataset.message, "undid the last step");
+  h.tick(1);
+  assert.equal(h.s.dataset.message, "", "gone after 5 s");
+  for (const kind of ["fail", "warn", "busy"]) {
+    h.say(kind, kind + " sentence");
+    h.tick(60000);
+    assert.equal(h.s.dataset.message, kind + " sentence", kind + " stays");
+  }
+  h.say("ok", "saved");
+  h.tick(3000);
+  h.say("fail", "could not save");
+  h.tick(5000);
+  assert.equal(h.s.dataset.message, "could not save", "the older success's timer leaves the newer sentence alone");
+  h.say("ok", "renamed the list", () => {});
+  h.tick(60000);
+  assert.equal(h.s.dataset.message, "renamed the list", "its undo is only here");
+  h.say("ok", "disabled Alpha", true);
+  h.tick(5000);
+  assert.equal(h.s.dataset.message, "", "the list's undo stays on u / ctrl+z");
 });
