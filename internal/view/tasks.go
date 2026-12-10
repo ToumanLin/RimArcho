@@ -615,9 +615,11 @@ func taskTarget(t *app.Task) string {
 		return PageSettings
 	case TaskSourceDecompile, TaskSourceClean, TaskSteamCMD, TaskTodds, TaskDepRemove, TaskData, TaskCache, TaskBackup, TaskVacuum, TaskGC, TaskSelfUpdate, TaskSelfCheck:
 		return PageSettings
-	case TaskScan, TaskSecurityRead:
+	case TaskScan:
 		return PageChanges
-	case TaskAnalyze, TaskLag:
+	case TaskAnalyze, TaskLag, TaskSecurityRead:
+		// what the new Mods can do shows on Can it run, not among the updates (1.1.11 VM
+		// round V3, nit 10)
 		return PageNeeds
 	case TaskSaves:
 		return PageSaves
