@@ -1,0 +1,225 @@
+{
+ "tags": [
+  {
+   "id": "weapons",
+   "en": "Weapons & combat",
+   "zh": "武器与战斗"
+  },
+  {
+   "id": "apparel",
+   "en": "Apparel & armor",
+   "zh": "服装与护甲"
+  },
+  {
+   "id": "races",
+   "en": "Races",
+   "zh": "种族"
+  },
+  {
+   "id": "genes",
+   "en": "Genes & xenotypes",
+   "zh": "基因与异种"
+  },
+  {
+   "id": "factions",
+   "en": "Factions",
+   "zh": "派系"
+  },
+  {
+   "id": "animals",
+   "en": "Animals",
+   "zh": "动物"
+  },
+  {
+   "id": "mechanoids",
+   "en": "Mechanoids",
+   "zh": "机械体"
+  },
+  {
+   "id": "furniture",
+   "en": "Furniture & decor",
+   "zh": "家具与装饰"
+  },
+  {
+   "id": "production",
+   "en": "Production & power",
+   "zh": "生产与电力"
+  },
+  {
+   "id": "storage",
+   "en": "Storage",
+   "zh": "仓储"
+  },
+  {
+   "id": "food",
+   "en": "Food & farming",
+   "zh": "食物与种植"
+  },
+  {
+   "id": "medical",
+   "en": "Medical & implants",
+   "zh": "医疗与义体"
+  },
+  {
+   "id": "research",
+   "en": "Research",
+   "zh": "研究"
+  },
+  {
+   "id": "map",
+   "en": "Map & biomes",
+   "zh": "地图与生物群系"
+  },
+  {
+   "id": "events",
+   "en": "Events & quests",
+   "zh": "事件与任务"
+  },
+  {
+   "id": "storyteller",
+   "en": "Storytellers & scenarios",
+   "zh": "叙事者与剧本"
+  },
+  {
+   "id": "social",
+   "en": "Social & ideology",
+   "zh": "社交与文化"
+  },
+  {
+   "id": "abilities",
+   "en": "Abilities & psycasts",
+   "zh": "能力与灵能"
+  },
+  {
+   "id": "vehicles",
+   "en": "Vehicles",
+   "zh": "载具"
+  },
+  {
+   "id": "looks",
+   "en": "Hair & looks",
+   "zh": "发型与外观"
+  },
+  {
+   "id": "work",
+   "en": "Work & pawn AI",
+   "zh": "工作与行为"
+  },
+  {
+   "id": "ui",
+   "en": "Interface",
+   "zh": "界面"
+  },
+  {
+   "id": "qol",
+   "en": "Quality of life",
+   "zh": "便利"
+  },
+  {
+   "id": "performance",
+   "en": "Performance",
+   "zh": "性能"
+  },
+  {
+   "id": "framework",
+   "en": "Framework / library",
+   "zh": "框架/前置"
+  },
+  {
+   "id": "translation",
+   "en": "Translation",
+   "zh": "翻译"
+  },
+  {
+   "id": "textures",
+   "en": "Textures",
+   "zh": "贴图"
+  },
+  {
+   "id": "sound",
+   "en": "Music & sound",
+   "zh": "音乐与音效"
+  },
+  {
+   "id": "compat",
+   "en": "Fixes & compatibility",
+   "zh": "修复与兼容"
+  },
+  {
+   "id": "balance",
+   "en": "Balance & cheats",
+   "zh": "平衡与作弊"
+  }
+ ],
+ "text": [
+  {
+   "tag": "translation",
+   "re": "translat|汉化|翻译|翻譯|簡體|繁體|简体中文|正體|перевод|русификац|번역|한국어|翻訳|日本語化|traducci|tradu[cç]|übersetz|traduz|polsk|tłumacz|\\bkorean\\b|\\bjapanese\\b|\\bchinese\\b|\\bru\\b"
+  },
+  {
+   "tag": "compat",
+   "re": "compat|兼容|\\bpatch(es)?\\b|补丁|\\bfix(es|ed)?\\b|修复|修正|bugfix|互換"
+  },
+  {
+   "tag": "performance",
+   "re": "performance|optimi[sz]|\\bfps\\b|\\btps\\b|\\blag\\b|性能|优化|卡顿|帧数|оптимиз|최적화|軽量"
+  },
+  {
+   "tag": "ui",
+   "re": "\\bui\\b|interface|\\bhud\\b|button|\\bmenus?\\b|\\btabs?\\b|window|tooltip|界面|按钮|面板|菜单|インターフェース"
+  },
+  {
+   "tag": "qol",
+   "re": "quality of life|\\bqol\\b|convenien|shortcut|hotkey|automatic|smart|\\beasy\\b|quick|便利|便捷|快捷|自动|一键"
+  },
+  {
+   "tag": "balance",
+   "re": "cheat|debug|dev ?mode|god ?mode|balanc|tweak|nerf|\\bbuff|作弊|调试|平衡|削弱|增强|easier|harder"
+  },
+  {
+   "tag": "textures",
+   "re": "retextur|texture|re-?skin|sprite|贴图|重绘|材质|美化|高清"
+  },
+  {
+   "tag": "sound",
+   "re": "music|soundtrack|\\bsongs?\\b|\\bsounds?\\b|\\bvoices?\\b|音乐|音效|配音"
+  },
+  {
+   "tag": "looks",
+   "re": "\\bhair|beard|tattoo|\\bfaces?\\b|facial|body ?type|portrait|发型|胡子|纹身|面部|立绘"
+  },
+  {
+   "tag": "work",
+   "re": "\\bjobs?\\b|\\bwork\\b|\\bhaul|pawn ai|behaviou?r|priorit|搬运|工作|优先"
+  },
+  {
+   "tag": "weapons",
+   "re": "weapon|\\bguns?\\b|combat|turret|melee|武器|战斗|炮塔"
+  },
+  {
+   "tag": "storage",
+   "re": "storage|stockpile|shelf|shelves|仓储|储存|货架"
+  },
+  {
+   "tag": "medical",
+   "re": "medic|surgery|implant|prosthe|bionic|医疗|手术|义体"
+  },
+  {
+   "tag": "map",
+   "re": "\\bmap gen|biome|world ?gen|terrain|生物群系|地形"
+  },
+  {
+   "tag": "events",
+   "re": "\\bevents?\\b|incident|\\bquests?\\b|\\braids?\\b|事件|任务|袭击"
+  },
+  {
+   "tag": "animals",
+   "re": "animal|\\bpets?\\b|\\btam(e|ing)\\b|动物|宠物"
+  },
+  {
+   "tag": "research",
+   "re": "research|tech ?tree|研究|科技"
+  }
+ ],
+ "framework_name": "framework|librar|\\blib\\b|lib$|\\bcore\\b|\\bapi\\b|prepatcher|harmony|hugslib|前置|框架"
+}
