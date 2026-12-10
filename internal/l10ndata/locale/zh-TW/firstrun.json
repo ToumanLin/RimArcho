@@ -84,7 +84,7 @@
   "copied too (%s)": "一起複製（%s）",
   "copies %s; free: %s": "要複製 %s；可用空間：%s",
   "Not enough room on this drive for the copy.": "這個磁碟放不下這份副本。",
-  "The copy plays %s's Mod list and starts with the game's own exe, so Steam never updates it. RimArcho's Mod links are made again when it launches.": "副本使用 %s 的 Mod 清單，並用遊戲自己的 exe 啟動，所以 Steam 不會更新它。啟動時 RimArcho 會重新增立 Mod 連結。",
+  "The copy plays %s's Mod list and starts with the game's own exe, so Steam never updates it. RimArcho's Mod links are made again when it launches.": "副本使用 %s 的 Mod 清單，並用遊戲自己的 exe 啟動，所以 Steam 不會更新它。啟動時 RimArcho 會重新建立 Mod 連結。",
   "copy and add": "複製並新增",
   "a copy is already running": "已經有一個複製在進行",
   "copied; Game Config %s added": "複製完成，已新增遊戲配置 %s",

@@ -129,7 +129,7 @@
   "a fragment of a Harmony IL dump or a stack reference line (belongs to the error above it)": "Harmony IL 轉儲的片段或堆疊引用行（屬於它上面那條錯誤）",
   "a framework mod is missing or outdated": "缺少框架 Mod，或框架 Mod 太舊",
   "a game started from Steam finds two folders with one packageId, reports an error and ignores one; launching from RimArcho removes the links, and launching the pack makes them again without the duplicates": "從 Steam 啟動時，遊戲看到兩個同包名的資料夾，會出錯並忽略其中一個。從 RimArcho 啟動會自動移除這些連結；再啟動這個包時會重建，但不會和已有的那份重複。",
-  "a game started from Steam, not from RimArcho, loads the pack's copies instead of this list's mods; launching from RimArcho removes them, and launching the pack makes them again": "不經過 RimArcho、直接從 Steam 啟動時，遊戲讀到的是包裡的副本，不是這個清單的 Mod。從 RimArcho 啟動會自動移除它們，再啟動這個包時會重新增立。",
+  "a game started from Steam, not from RimArcho, loads the pack's copies instead of this list's mods; launching from RimArcho removes them, and launching the pack makes them again": "不經過 RimArcho、直接從 Steam 啟動時，遊戲讀到的是包裡的副本，不是這個清單的 Mod。從 RimArcho 啟動會自動移除它們，再啟動這個包時會重新建立。",
   "a job or work-giver of a mod with missing data": "某個 Mod 的工作或工作分配缺資料",
   "a link another tool made": "別的工具建的連結",
   "a list was changed while a foreach loop enumerated it: the frame above List.Enumerator.MoveNext is the loop that threw; the list was changed by code running in that loop body, which is not on the stack": "foreach 迴圈遍歷清單時清單被改了：List.Enumerator.MoveNext 上面那一幀就是拋錯的迴圈；改清單的是迴圈體裡執行的程式碼，它不在呼叫堆疊裡",
