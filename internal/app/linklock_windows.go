@@ -25,7 +25,9 @@ func lockGameLinks(mods string) (func(), error) {
 		}
 	}()
 	key := sha256.Sum256([]byte(strings.ToLower(mods)))
-	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Local\RimArcho.links.%x`, key))
+	// Global: a Local name is per signed-in session, so a process started in another session
+	// (a scheduled task, a remote shell) took the same lock beside its holder (14 §1 "Busy").
+	name, err := windows.UTF16PtrFromString(fmt.Sprintf(`Global\RimArcho.links.%x`, key))
 	if err != nil {
 		return nil, err
 	}

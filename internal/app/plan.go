@@ -463,6 +463,12 @@ func (a *App) RenamePlan(oldName, newName string) (*store.Plan, string, error) {
 // the last plan of an environment cannot be removed. When the current plan goes, the first
 // remaining one becomes current (returned as current).
 func (a *App) RemovePlan(name string) (removed, current *store.Plan, err error) {
+	// A list a test run in another process uses is not removed under it (14 §1 "Busy").
+	unlock, err := a.lockLaunch()
+	if err != nil {
+		return nil, nil, err
+	}
+	defer unlock()
 	st, err := a.Loadout()
 	if err != nil {
 		return nil, nil, err

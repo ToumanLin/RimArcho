@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"time"
 )
@@ -74,6 +75,12 @@ func tryWorkspaceLock(path string) (func(), error) {
 	unlock, err := lockGameLinks(path)
 	if err != nil {
 		return nil, busyError(path, fmt.Errorf("another launch or credit replacement is running: %w", err))
+	}
+	// A test run in another session holds its own session's lock only; its record still
+	// refuses this call (heldElsewhere).
+	if h, ok := heldElsewhere(path); ok {
+		unlock()
+		return nil, &ErrBusy{Holder: &h, cause: errors.New("a test run in another process holds the list")}
 	}
 	return unlock, nil
 }
