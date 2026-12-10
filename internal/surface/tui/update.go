@@ -351,6 +351,10 @@ func (m *model) modalKey(k tea.KeyMsg, s string) (cmd tea.Cmd, done bool) {
 		return m.posKey(k), true
 	case m.prompt != nil:
 		return m.promptKey(k), true
+	case m.panel != nil && m.panel.nav > 0 && navKeys[s] > 0 && m.panel.keys[s] == nil:
+		// a page the TUI shows as a panel (game log's chooser, packs, textures, games) is a
+		// page: shift+1…8 leave it as they leave any other page (16 §3.5)
+		return m.goPage(navKeys[s]), true
 	case m.panel != nil:
 		return m.panelKey(s), true
 	case m.insp != nil && s != "?":
