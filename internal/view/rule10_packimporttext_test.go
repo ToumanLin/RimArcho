@@ -9,8 +9,8 @@ import (
 )
 
 // TestRule10PackImportTextIsSentences: 10 §4: what unpacking a pack did is one status line whose
-// parts are separated as the language separates clauses ("; ", "，"), never by two spaces
-// (1.1.11 VM round V3, nit 14: "…可以在“启动”页开玩  每个 Mod 的文件都与包一致  为 1.6.4871 rev590 创建…").
+// parts are separated as the language separates clauses ("; ", the Chinese full-width comma),
+// never by two spaces (1.1.11 VM round V3, nit 14: three Chinese sentences ran together).
 func TestRule10PackImportTextIsSentences(t *testing.T) {
 	m := &app.PackMatch{Pack: &app.Pack{Name: "vmpack"}, Verified: true,
 		Check: &app.PackCheck{PackGame: "1.6.4871 rev590", Game: "1.7.5028", Items: []app.PackCheckItem{{Part: "game", Level: finding.Warning}}}}
@@ -21,7 +21,7 @@ func TestRule10PackImportTextIsSentences(t *testing.T) {
 	SetLang("zh")
 	defer SetLang("en")
 	zh := PackImportText(m)
-	if strings.Contains(zh, "  ") || !strings.Contains(zh, "开玩，每个 Mod 的文件都与包一致，") {
+	if strings.Contains(zh, "  ") || !strings.Contains(zh, T("; ")+T("every mod's files match the pack")+T("; ")) {
 		t.Errorf("zh: %q", zh)
 	}
 }
