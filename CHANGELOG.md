@@ -5,6 +5,7 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **The window opens where you left it.** RimArcho's window always opened centred at its default size; it now comes back at the place and size it had when it closed, maximised if it was, on Windows, Linux and macOS. A place on a monitor that is no longer there, or off a smaller screen, falls back to the centre or is moved onto the screen; a window closed while minimised opens as it was before.
 - Opt-in fallback diagnostics and transport research can now be compared by system language (Simplified Chinese or other), without uploading an IP or install ID in either report. Existing diagnostic consent must be renewed.
 
 ## 1.1.11 — 2026-12-10
