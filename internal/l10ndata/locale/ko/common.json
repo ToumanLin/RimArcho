@@ -678,6 +678,8 @@
   "stage everything enabled": "활성화된 모드 모두 보류",
   "stage everything enabled; in staging, put all back": "활성화된 모드 모두 보류. 보류 화면에서는 모두 되돌리기",
   "staged": "보류됨",
+  "enabled %d; left out %s: %s": "%d개를 켰습니다. %s은(는) 켜지 않았습니다: %s",
+  "%d Mods (%s…)": "Mod %d개(%s…)",
   "staged %s": "%s 보류함",
   "staged %s; Core and the DLCs stay enabled": "%s 보류함. Core와 DLC는 활성 상태로 유지됩니다",
   "staging is empty": "보류된 모드 없음",

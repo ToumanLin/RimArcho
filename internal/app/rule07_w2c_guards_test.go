@@ -72,6 +72,50 @@ func TestRule07EnableRefusesTombstoneAndSameLocationCopy(t *testing.T) {
 	}
 }
 
+// TestRule07BatchEnableLeavesOutWhatItCannot: enabling several Mods at once (select all,
+// then enable) enables what a single enable would, one copy per package, and leaves out the
+// rest, each named with the single enable's reason: a copy the game ignores beside another
+// with its packageId, and a second copy of a package the batch already enables. A single
+// enable still refuses; a batch of only refusals is refused with the first reason (07 §2.1,
+// §2.3; Linux VM round 2026-12-10: select all over 1,313 Mods refused everything).
+func TestRule07BatchEnableLeavesOutWhatItCannot(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Twin1"), testkit.Sample("tester.twin", "Twin"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Twin2"), testkit.Sample("tester.twin", "Twin"))
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Solo"), testkit.Sample("tester.solo", "Solo"))
+	scanNow(t, e)
+	ix, _ := e.App.Index()
+	var refs []string
+	for _, m := range rule07Mods(t, e, "Twin") {
+		refs = append(refs, ix.Ref(m.ID))
+	}
+	solo := refOf(t, e, "Solo", "")
+	r, err := e.App.Enable(append(refs, solo), app.Placement{})
+	if err != nil {
+		t.Fatalf("batch enable: %v", err)
+	}
+	if len(r.LeftOut) != 1 || !strings.Contains(r.LeftOut[0].Why, "pkg.duplicate-installed") || r.LeftOut[0].Name != "Twin" {
+		t.Fatalf("left out: %+v", r.LeftOut)
+	}
+	st, _ := e.App.Loadout()
+	twins := 0
+	for _, m := range rule07Mods(t, e, "Twin") {
+		if st.List.Index(m.ID) >= 0 {
+			twins++
+		}
+	}
+	if twins != 1 || st.List.Index(rule07Mods(t, e, "Solo")[0].ID) < 0 {
+		t.Fatalf("enabled twins %d, list %v", twins, st.List)
+	}
+	if out, code := e.Run("enable", r.LeftOut[0].Ref); code == 0 || !strings.Contains(out, "pkg.duplicate-installed") {
+		t.Fatalf("single enable of the ignored copy: exit %d\n%s", code, out)
+	}
+	if _, err := e.App.Enable([]string{r.LeftOut[0].Ref, r.LeftOut[0].Ref}, app.Placement{}); err == nil || !strings.Contains(err.Error(), "cannot enable") {
+		t.Fatalf("a batch of refusals: %v", err)
+	}
+}
+
 // 07 §1.1: player data belongs to the Lineage, so every plan shows it.
 func TestRule07PlayerDataSharedByPlans(t *testing.T) {
 	t.Parallel()

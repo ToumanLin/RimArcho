@@ -4,6 +4,8 @@ All notable changes to RimArcho. Versions follow semantic versioning; the MVP is
 
 ## Unreleased
 
+- **Enabling many Mods at once leaves out only what cannot be enabled.** Select all in the Disabled column and enable refused everything as soon as one Mod could not be enabled, such as a second copy of a package ("cannot enable AB's Head Apparel Tweaker: … with the same packageId"), so a library holding two copies of any Mod could never be enabled at once. The editor now enables the rest, one copy per package, and the status line says what it left out and why ("enabled 1,311; left out 2 Mods (Scenario Searchbars…): …"). `archo enable` with several Mods does the same and lists each one left out; one Mod alone is still refused with its reason.
+
 - **The list editor's undo button undoes.** The **undo** button in the Enabled column's head answered "✗ no action undo" and changed nothing, on Windows and Linux alike; it now takes back the last change as `u` and `ctrl+z` do. `ctrl+shift+z` now redoes (it undid), beside `ctrl+y` and `ctrl+r`.
 
 - **`archo saves show --content` counts what play review counts.** It counted every name the save holds, so a colony's card in play review said Core's research was 8 of 77 while the terminal said "77 research projects": the save lists every project, also those never begun. The totals and each Mod's line now count what is in the colony, as the card does, and a separate "set up only" line names what the save only sets up (research not begun, bills, what a quest may bring). What removing a Mod costs is unchanged: it still counts both.

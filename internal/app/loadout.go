@@ -593,6 +593,8 @@ type EditResult struct {
 	Before  loadout.List
 	Changes []loadout.Change // before → after
 	Notes   []string
+	// LeftOut: what a batch enable could not enable, each with the reason (Enable).
+	LeftOut []LeftOut
 }
 
 // previewEdit runs f on the open plan as edit would and reports the result without storing
@@ -771,24 +773,66 @@ func UnloadableCause(st *LoadoutState, m *store.Mod) (cause, winner string) {
 	return "", ""
 }
 
-// Enable adds instances to the workspace (07 §2.1).
+// Enable adds instances to the workspace (07 §2.1). One Mod the game cannot load, or a
+// second copy of an enabled package, is refused with the reason. Several at once (select all)
+// enable what can be enabled, one copy per package, and leave the others out: EditResult's
+// LeftOut names each with the reason a single enable gives; when none can be, the first
+// reason is the error.
 func (a *App) Enable(refs []string, p Placement) (*EditResult, error) {
-	return a.edit("enable", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
-		return a.enableList(st, l, refs, p)
+	var left []LeftOut
+	r, err := a.edit("enable", func(st *LoadoutState, l loadout.List) (loadout.List, []string, error) {
+		out, notes, lo, err := a.enableListLeaving(st, l, refs, p, len(refs) > 1)
+		left = lo
+		return out, notes, err
 	})
+	if r != nil {
+		r.LeftOut = left
+	}
+	return r, err
+}
+
+// LeftOut is a Mod a batch enable left out, and why.
+type LeftOut struct {
+	ID, Ref, Name, Why string
 }
 
 func (a *App) enableList(st *LoadoutState, l loadout.List, refs []string, p Placement) (loadout.List, []string, error) {
+	out, notes, _, err := a.enableListLeaving(st, l, refs, p, false)
+	return out, notes, err
+}
+
+// enableListLeaving is enableList; with leave, a Mod it cannot enable is left out (and named)
+// instead of refusing the whole batch, unless it can enable none.
+func (a *App) enableListLeaving(st *LoadoutState, l loadout.List, refs []string, p Placement, leave bool) (loadout.List, []string, []LeftOut, error) {
 	var notes []string
+	var left []LeftOut
+	var first error
 	at := -1
 	placed := 0 // without a position: appended here, then placed by the constraints
+	refuse := func(m *store.Mod, err error) error {
+		if !leave {
+			return err
+		}
+		if first == nil {
+			first = err
+		}
+		why := strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": ")
+		left = append(left, LeftOut{ID: m.ID, Ref: st.Ix.Ref(m.ID), Name: m.DisplayName(), Why: why})
+		notes = append(notes, "left out "+st.Ix.Ref(m.ID)+" "+m.DisplayName()+": "+why)
+		return nil
+	}
+	enabled := 0
+refs:
 	for _, ref := range refs {
 		m, err := st.Ix.ResolveOne(ref)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		if why := whyNotLoadable(st, m); why != "" {
-			return nil, nil, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), why)
+			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), why)); err != nil {
+				return nil, nil, nil, err
+			}
+			continue
 		}
 		if l.Index(m.ID) >= 0 {
 			notes = append(notes, st.Ix.Ref(m.ID)+" is already enabled")
@@ -796,10 +840,15 @@ func (a *App) enableList(st *LoadoutState, l loadout.List, refs []string, p Plac
 		}
 		for _, o := range st.regWith(m.ID).SamePackage(m.ID) {
 			if l.Index(o.ID) >= 0 {
-				return nil, nil, fmt.Errorf("cannot enable %s: %s with the same packageId %s is enabled; the game keeps only one (archo swap %s %s)",
+				err := fmt.Errorf("cannot enable %s: %s with the same packageId %s is enabled; the game keeps only one (archo swap %s %s)",
 					st.Ix.Ref(m.ID), st.Ix.Ref(o.ID), m.PackageID, st.Ix.Ref(o.ID), st.Ix.Ref(m.ID))
+				if err := refuse(m, err); err != nil {
+					return nil, nil, nil, err
+				}
+				continue refs
 			}
 		}
+		enabled++
 		// A missing entry for this package is replaced in place.
 		idx := -1
 		for i, e := range l {
@@ -818,17 +867,20 @@ func (a *App) enableList(st *LoadoutState, l loadout.List, refs []string, p Plac
 		}
 		if at < 0 {
 			if at, err = p.target(st, l, len(l)); err != nil {
-				return nil, nil, err
+				return nil, nil, nil, err
 			}
 		}
 		l = insert(l, at, loadout.Entry{Instance: m.ID})
 		at++
 	}
+	if first != nil && enabled == 0 {
+		return nil, nil, nil, first // nothing could be enabled: the first reason
+	}
 	if placed > 0 {
 		// The latest position the sort constraints allow (07 §2.1, order.Place).
 		in, err := a.SortInput(st, l)
 		if err != nil {
-			return nil, nil, err
+			return nil, nil, nil, err
 		}
 		out := make(loadout.List, 0, len(l))
 		for _, i := range order.Place(in, len(l)-placed) {
@@ -836,7 +888,7 @@ func (a *App) enableList(st *LoadoutState, l loadout.List, refs []string, p Plac
 		}
 		l = out
 	}
-	return l, notes, nil
+	return l, notes, left, nil
 }
 
 // Disable removes instances (or missing entries named by a packageId) from the workspace.

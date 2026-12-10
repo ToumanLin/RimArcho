@@ -678,6 +678,8 @@
   "stage everything enabled": "把已启用的全部放进暂存",
   "stage everything enabled; in staging, put all back": "把已启用的全部放进暂存；在暂存区里则全部放回",
   "staged": "暂存中",
+  "enabled %d; left out %s: %s": "启用了 %d 个；未启用 %s：%s",
+  "%d Mods (%s…)": "%d 个 Mod（%s…）",
   "staged %s": "把 %s 放进了暂存",
   "staged %s; Core and the DLCs stay enabled": "已把 %s 放进暂存；原版和 DLC 仍启用",
   "staging is empty": "暂存是空的",
