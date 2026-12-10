@@ -36,6 +36,10 @@ type SaveContentResult struct {
 	names map[string]map[string][]SaveContentName
 	// configNames are the Def names the save only sets up (ConfigRefs), when seen is asked.
 	configNames map[string]bool
+	// setUp are, without seen, the names the save only sets up and has nowhere else
+	// (ConfigRefs not in DefRefs or the grids): research not begun, a bill's recipe, what a
+	// quest may fire. Each category counts them in SetUp.
+	setUp map[string]bool
 }
 
 // contentOpts are what the playthrough review asks of the attribution (12 §3).
@@ -66,8 +70,11 @@ type SaveContentMod struct {
 type SaveContentCategory struct {
 	Key                 string
 	Count, Uses, Hidden int
-	Names               []SaveContentName
-	Under               bool
+	// SetUp: of Count, the names the save only sets up (research not begun, bills, what a
+	// quest may fire); Count - SetUp is what is in the colony, as the play review counts.
+	SetUp int
+	Names []SaveContentName
+	Under bool
 }
 
 type SaveContentName struct {
@@ -294,6 +301,15 @@ func mergeDefRefs(f *savefile.Facts, grid map[string]map[string]int, o contentOp
 			}
 		}
 		config = nil
+	} else if len(config) > 0 {
+		out.setUp = map[string]bool{}
+		for _, refs := range config {
+			for name := range refs {
+				if !refNamed(f.DefRefs, name) && !refNamed(grid, name) {
+					out.setUp[name] = true
+				}
+			}
+		}
 	}
 	if len(grid)+len(config) > 0 {
 		defRefs = map[string]map[string]int{}
@@ -309,6 +325,16 @@ func mergeDefRefs(f *savefile.Facts, grid map[string]map[string]int, o contentOp
 		}
 	}
 	return defRefs
+}
+
+// refNamed: some Def type of refs has name.
+func refNamed(refs map[string]map[string]int, name string) bool {
+	for _, r := range refs {
+		if r[name] > 0 {
+			return true
+		}
+	}
+	return false
 }
 
 // contentEntry is one Def the save references, as the Def a loaded copy defines.
@@ -432,6 +458,11 @@ func (out *SaveContentResult) addCategories(mods []SaveMod, byMod map[string]map
 				continue
 			}
 			cat := finishContentCat(key, ns)
+			for _, n := range ns {
+				if out.setUp[n.Name] {
+					cat.SetUp++
+				}
+			}
 			v.Defs += cat.Count
 			v.Cats = append(v.Cats, cat)
 			t := totals[key]
@@ -442,6 +473,7 @@ func (out *SaveContentResult) addCategories(mods []SaveMod, byMod map[string]map
 			t.Count += cat.Count
 			t.Uses += cat.Uses
 			t.Hidden += cat.Hidden
+			t.SetUp += cat.SetUp
 		}
 		out.Mods = append(out.Mods, v)
 		catsOf[m.Instance] = v.Cats

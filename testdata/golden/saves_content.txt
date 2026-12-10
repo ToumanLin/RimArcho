@@ -28,11 +28,12 @@ sv:<Content.rws> Content  [loads with the list]
   saved: 2026-10-01 09:59, 617 B
   read: in full
   content: 5 distinct names; sources use installed Mod versions
-  totals: 1 faction, 1 humanlike race, 1 weapon, 1 recipe
+  totals: 1 faction, 1 humanlike race, 1 weapon
+  set up only: 1 recipe (research not begun, bills, what a quest may bring: named by the save, not in the colony)
   removing a Mod: 1 breaks the save
   breaks the save: Content Mod (a faction Def)
   Core: 1 humanlike race, 1 weapon
-  Content Mod: 1 faction, 1 recipe
+  Content Mod: 1 faction; set up only: 1 recipe
   source not found: 1 name
   limits:
     Patch-added Defs and Patch changes to existing Defs are not reflected.
@@ -50,11 +51,12 @@ sv:<Content.rws> Content  [loads with the list]
   saved: 2026-10-01 09:59, 617 B
   read: in full
   content: 5 distinct names; sources use installed Mod versions
-  totals: 1 faction, 1 humanlike race, 1 weapon, 1 recipe
+  totals: 1 faction, 1 humanlike race, 1 weapon
+  set up only: 1 recipe (research not begun, bills, what a quest may bring: named by the save, not in the colony)
   removing a Mod: 1 breaks the save
   breaks the save: Content Mod (a faction Def)
   Core: 1 humanlike race, 1 weapon
-  Content Mod: 1 faction, 1 recipe
+  Content Mod: 1 faction; set up only: 1 recipe
   source not found: 1 name
   limits:
     Patch-added Defs and Patch changes to existing Defs are not reflected.
@@ -72,7 +74,8 @@ sv:<Content.rws> Content  [loads with the list]
   saved: 2026-10-01 09:59, 617 B
   read: in full
   content: 5 distinct names; sources use installed Mod versions
-  totals: 1 faction, 1 humanlike race, 1 weapon, 1 recipe
+  totals: 1 faction, 1 humanlike race, 1 weapon
+  set up only: 1 recipe (research not begun, bills, what a quest may bring: named by the save, not in the colony)
   removing a Mod: 1 breaks the save
   Content Mod (tester.content): breaks the save
     why: the save may not load without it
@@ -94,7 +97,8 @@ sv:<Content.rws> Content  [loads with the list]
   saved: 2026-10-01 09:59, 617 B
   read: in full
   content: 5 distinct names; sources use installed Mod versions
-  totals: 1 faction, 1 humanlike race, 1 weapon, 1 recipe
+  totals: 1 faction, 1 humanlike race, 1 weapon
+  set up only: 1 recipe (research not begun, bills, what a quest may bring: named by the save, not in the colony)
   removing a Mod: 1 breaks the save
   Core (ludeon.rimworld): part of the game
     why: always needed
