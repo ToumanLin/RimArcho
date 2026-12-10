@@ -562,13 +562,15 @@ func loadoutLog(c *Ctx, a *Args) (*render.Doc, error) {
 	root.Add(workspaceLine(st))
 	addConflicts(c, root, st)
 	var rows [][]string
-	for _, v := range vs {
+	for i, v := range vs {
 		note := v.Note
 		gv := v.GameVersion
 		if gv == "" {
 			gv = "-"
 		}
-		rows = append(rows, []string{fmt.Sprintf("v%d", v.N), c.App.FormatTime(v.Created), v.Source,
+		// seconds when two versions share a minute
+		created := v.Created.In(c.App.Loc).Format("2006-01-02 " + app.VersionClock(vs, i))
+		rows = append(rows, []string{fmt.Sprintf("v%d", v.N), created, v.Source,
 			render.Plural(len(loadout.Decode(v.Entries)), "entry"), gv, note})
 	}
 	limit := render.DefaultLimit

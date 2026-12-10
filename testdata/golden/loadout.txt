@@ -202,8 +202,8 @@ error: #lqj2 and #nyh3 are not in the same lineage (archo lineage merge, or disa
 $ archo loadout log
 versions: 2 (plan:default, env:main)
   workspace: 8 active, saved (plan:default, env:main)
-  v2  2026-10-01 10:00  user    8 entries  1.6.4633 rev1261
-  v1  2026-10-01 10:00  import  7 entries  1.5.4409 rev1118  ModsConfig.xml
+  v2  2026-10-01 10:00:00  user    8 entries  1.6.4633 rev1261
+  v1  2026-10-01 10:00:00  import  7 entries  1.5.4409 rev1118  ModsConfig.xml
 
 $ archo loadout checkout v1
 workspace: 7 active, 5 changes unsaved (plan:default, env:main)
@@ -277,9 +277,9 @@ scan:2  env:main  0s
 $ archo loadout log
 versions: 3 (plan:default, env:main)
   workspace: 2 active, saved (plan:default, env:main)
-  v3  2026-10-01 11:00  external  2 entries  1.6.4633 rev1261  ModsConfig.xml changed outside RimArcho
-  v2  2026-10-01 10:00  user      8 entries  1.6.4633 rev1261
-  v1  2026-10-01 10:00  import    7 entries  1.5.4409 rev1118  ModsConfig.xml
+  v3  2026-10-01 11:00     external  2 entries  1.6.4633 rev1261  ModsConfig.xml changed outside RimArcho
+  v2  2026-10-01 10:00:00  user      8 entries  1.6.4633 rev1261
+  v1  2026-10-01 10:00:00  import    7 entries  1.5.4409 rev1118  ModsConfig.xml
 
 $ archo rule remove r:1
 r:1 removed

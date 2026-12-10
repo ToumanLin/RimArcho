@@ -197,7 +197,7 @@ func PlanFroms(a *app.App) ([]PlanFrom, error) {
 		if i == 30 {
 			break
 		}
-		l := Tf("a copy of %s v%d", p.Name, v.N) + "  " + ShortDate(v.Created) + "  " + T(sourceWord(v.Source))
+		l := Tf("a copy of %s v%d", p.Name, v.N) + "  " + VersionWhen(vs, i) + "  " + T(sourceWord(v.Source))
 		if n := versionNote(v); n != "" {
 			l += "  " + n
 		}

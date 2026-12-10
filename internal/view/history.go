@@ -5,6 +5,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // The history area (16 §2.5): where the workspace is, where u takes it, and the saved
@@ -31,6 +32,13 @@ func versionSource(src string) string {
 	return src
 }
 
+// VersionWhen is when vs[i] was saved, for lists of versions: the date and the time, with
+// seconds when another version in vs was saved in the same minute.
+func VersionWhen(vs []*store.Version, i int) string {
+	t := vs[i].Created.Local()
+	return ShortDate(t) + " " + t.Format(app.VersionClock(vs, i))
+}
+
 // HistoryItems lists the redo steps (furthest first), now, the undo steps (latest first),
 // then the versions (newest first, at most 20).
 func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
@@ -54,7 +62,7 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 		if i == 20 {
 			break
 		}
-		out = append(out, HistItem{Kind: "version", Text: Tf("v%d  %s  %s", v.N, ShortDate(v.Created), versionSource(v.Source)), Version: v.N})
+		out = append(out, HistItem{Kind: "version", Text: Tf("v%d  %s  %s", v.N, VersionWhen(h.Versions, i), versionSource(v.Source)), Version: v.N})
 	}
 	return out, nil
 }

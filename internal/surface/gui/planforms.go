@@ -41,8 +41,8 @@ func (s *API) PlanSources(id int64) (*PlanSources, error) {
 		if err != nil {
 			return nil, err
 		}
-		for _, v := range vs {
-			label := fmt.Sprintf("v%d  %s %s  %s", v.N, view.ShortDate(v.Created), v.Created.Local().Format("15:04"), view.Tf("%d mods", len(loadout.Decode(v.Entries))))
+		for i, v := range vs {
+			label := fmt.Sprintf("v%d  %s  %s", v.N, view.VersionWhen(vs, i), view.Tf("%d mods", len(loadout.Decode(v.Entries))))
 			out.Versions = append(out.Versions, view.PlanFrom{From: fmt.Sprintf("v%d", v.N), Label: label})
 		}
 	}

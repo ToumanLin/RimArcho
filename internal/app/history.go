@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -183,4 +184,17 @@ func (a *App) StepToID(id int64, redo bool) (*EditResult, error) {
 	last.Before = first.Before
 	last.Changes = loadout.Diff(first.Before, last.State.List, last.State.LineageOf)
 	return last, nil
+}
+
+// VersionClock is the time layout for listing vs[i]: "15:04", or "15:04:05" when another
+// version in vs was saved in the same minute, so versions saved one after another can be told
+// apart (Linux VM re-check 2026-12-10: three versions listed as "v4 Dec 10 saved").
+func VersionClock(vs []*store.Version, i int) string {
+	m := vs[i].Created.Truncate(time.Minute)
+	for j, v := range vs {
+		if j != i && v.Created.Truncate(time.Minute).Equal(m) {
+			return "15:04:05"
+		}
+	}
+	return "15:04"
 }
