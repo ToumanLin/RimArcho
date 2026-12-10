@@ -11,5 +11,3 @@ import (
 func startHidden(*exec.Cmd) (Process, string, error) {
 	return nil, "", errors.New("gametest: hidden runs need Windows")
 }
-
-func steamLibraryLoaded(int) string { return "" }

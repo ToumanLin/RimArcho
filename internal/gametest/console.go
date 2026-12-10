@@ -15,6 +15,7 @@ var (
 	consoleMessage = regexp.MustCompile(`^(\d\d:\d\d:\d\d) {1,2}(INFO|WARN|ERROR|DEBUG|TRACE|FATAL|CRIT) (.*)$`)
 	consoleTime    = regexp.MustCompile(`^\d\d:\d\d:\d\d `)
 	versionRev     = regexp.MustCompile(`^(\d+\.\d+\.\d+) rev(\d+)$`)
+	consoleColour  = regexp.MustCompile("\x1b\\[[0-9;]*m")
 )
 
 // consoleLog streams Waylith console output in the file format (20 §2).
@@ -61,6 +62,10 @@ func (c *consoleLog) line(b []byte) error {
 	line := string(b)
 	if !utf8.Valid(b) {
 		line = c.decode(b)
+	}
+	if strings.IndexByte(line, '\x1b') >= 0 {
+		// On Linux the game colours its console (time grey, level yellow…): the log has none.
+		line = consoleColour.ReplaceAllString(line, "")
 	}
 	if m := consoleMessage.FindStringSubmatch(line); m != nil {
 		_, err := fmt.Fprintf(c.w, "%s %s.000  %s %s\n", c.date, m[1], m[2], m[3])

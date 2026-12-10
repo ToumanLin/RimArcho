@@ -43,7 +43,9 @@ internal static class StartupHook
         // itself must meet the hook too (below).
         string dir = Environment.GetEnvironmentVariable(DirVariable), mods = Environment.GetEnvironmentVariable(ModsVariable),
             harmony = Environment.GetEnvironmentVariable(HarmonyVariable);
-        if (dir == null || !string.Equals(Path.GetFileName(Environment.ProcessPath), "RimWorld.exe", StringComparison.OrdinalIgnoreCase))
+        // The game's program is RimWorld.exe on Windows and RimWorld on Linux (Steam's native 1.7).
+        string program = Path.GetFileName(Environment.ProcessPath);
+        if (dir == null || !string.Equals(program, OperatingSystem.IsWindows() ? "RimWorld.exe" : "RimWorld", StringComparison.OrdinalIgnoreCase))
             return; // not a RimArcho test run, or a helper process the game started
         runDir = dir;
         try

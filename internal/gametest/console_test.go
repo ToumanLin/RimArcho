@@ -59,6 +59,34 @@ func TestConsoleLog(t *testing.T) {
 	}
 }
 
+// 20 §2: the native Linux 1.7 game colours its console with ANSI escapes; the run's Player.log
+// is written without them, so its messages and stacks parse as on Windows (Linux VM 12-10:
+// a coloured log had no error clusters).
+func TestRule20ConsoleLogDropsColours(t *testing.T) {
+	var output bytes.Buffer
+	c, err := newConsoleLog(&output, "1.7.5028 rev893", time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	input := "\x1b[90m\x1b[22m09:11:18 \x1b[31m\x1b[1mERROR \x1b[37m\x1b[22mException in Example.Mod: broken\n" +
+		"\x1b[90m\x1b[22m09:11:18\x1b[90m\x1b[22m    at Example.Mod.Tick() [0x1]\n" +
+		"\x1b[90m\x1b[22m09:11:19 \x1b[33m\x1b[1m WARN \x1b[37m\x1b[22mA warning\n"
+	if _, err := c.Write([]byte(input)); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(output.String(), "\x1b") {
+		t.Fatalf("escapes kept: %q", output.String())
+	}
+	f, err := logs.Parse(strings.NewReader(output.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Entries) != 2 || f.Entries[0].Level != "ERROR" || f.Entries[0].Message != "Exception in Example.Mod: broken" ||
+		len(f.Entries[0].Frames) != 1 || f.Entries[1].Level != "WARN" {
+		t.Fatalf("parsed: %q", output.String())
+	}
+}
+
 // TestConsoleLogEncoding covers the decoding path of 20 \u00a72: UTF-8 from the startup hook stays
 // as it is, and a line in the ANSI code page (the hook did not run) is decoded, not mangled.
 // The input is Chinese, Japanese and Thai Mod text, plus a line in Windows-1252.
