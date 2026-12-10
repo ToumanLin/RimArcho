@@ -65,9 +65,14 @@ func (a *App) comparePlayerLog(st *LoadoutState, r *TestRunReport) {
 	for _, lc := range rep.Clusters {
 		before[lc.Key] = true
 	}
+	same := samePatchFailures(st, r, rep)
 	current := make(map[string]bool, len(r.clusterKeys))
 	for _, key := range r.clusterKeys {
 		current[key] = true
+		if k := same[key]; k != "" {
+			current[k] = true
+			before[key] = true
+		}
 		if before[key] {
 			pl.Present++
 		} else {
@@ -117,6 +122,52 @@ func (a *App) comparePlayerLog(st *LoadoutState, r *TestRunReport) {
 			r.Fixed = append(r.Fixed, c)
 		}
 	}
+}
+
+// patchMatchKey is a patch failure as both logs write it ("" for another class): its first
+// line without the "[Mod] " prefix, which a 1.7 test run's log can lack (1.1.11 V2: three
+// failures of Integrated Implants read "no mod identified" there and "fixed" in the player's
+// log), and without the file line, whose path is the run's own Mods folder.
+func patchMatchKey(class, message string) string {
+	if class != logs.ClassPatchFailed {
+		return ""
+	}
+	line := firstLine(message)
+	if m := bracketRe.FindStringIndex(line); m != nil {
+		line = line[m[1]:]
+	}
+	return class + "|" + logs.Normalize(strings.TrimSpace(line))
+}
+
+// samePatchFailures maps each test-run patch-failed cluster the player's log has under
+// another key (prefix or file path) to that cluster's key, and gives a listed cluster with no
+// Mod the player's log's attribution, as `archo log` made it.
+func samePatchFailures(st *LoadoutState, r *TestRunReport, rep *LogReport) map[string]string {
+	if len(r.patchKeys) == 0 {
+		return nil
+	}
+	player := map[string]*LogCluster{}
+	for _, lc := range rep.Clusters {
+		if k := patchMatchKey(lc.Class, lc.First.Message); k != "" && player[k] == nil {
+			player[k] = lc
+		}
+	}
+	out := map[string]string{}
+	for key, k := range r.patchKeys {
+		if lc := player[k]; lc != nil && lc.Key != key {
+			out[key] = lc.Key
+		}
+	}
+	for i := range r.Clusters {
+		c := &r.Clusters[i]
+		lc := player[r.patchKeys[c.key]]
+		if lc != nil && len(c.Mods) == 0 {
+			if mods := testRunMods(st, lc); len(mods) > 0 {
+				c.Mods, c.Confidence = mods, lc.Confidence
+			}
+		}
+	}
+	return out
 }
 
 func compareTestRun(r *TestRunReport) {
