@@ -525,7 +525,7 @@
   "when RimArcho starts and when Feedback opens": "при запуске RimArcho и открытии «Обратной связи»",
   "save backups": "резервные копии сохранений",
   "fallback network": "резервный сетевой маршрут",
-  "GitHub backup; reports fallback with a system language group. Also sends a daily usage count.": "Резерв GitHub; при переключении отправляет диагностику с группой языка системы. Также отправляет ежедневный счётчик.",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "Резервный маршрут для GitHub с диагностикой только при переключении. Также отправляется ежедневный счётчик использования.",
   "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "Резервный маршрут GitHub и существующий счётчик остаются включены. Диагностика маршрута не отправляется.",
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "Резервный маршрут GitHub доступен. До включения диагностика и счётчик не отправляются.",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "Публичные сведения из Мастерской отправляются со случайным ID установки. Проверенные сводки могут помочь RimSort/steamDB и RimArcho/translationDB.",
@@ -540,7 +540,7 @@
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "новый ID %s; то, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока",
   "could not reach the feedback relay (%s); try again later": "не удалось связаться с сервером-посредником (%s); попробуйте позже",
   "improve network stability": "улучшить стабильность сети",
-  "Tests RimArcho connections; reports results by system language group. Recommended in mainland China.": "Отправляет результаты проверки RimArcho с группой языка системы. Рекомендуется в материковом Китае.",
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho и отправляет результаты. Рекомендуется в материковом Китае.",
   "moved to %s": "перемещено в %s",
   "located at %s": "указано: %s"
 }

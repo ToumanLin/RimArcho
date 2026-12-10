@@ -1027,14 +1027,14 @@ function whileYouWait(card) {
   };
   row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
-  row("link", T("fallback network"), T("GitHub backup; reports fallback with a system language group. Also sends a daily usage count."), null, "fallback");
+  row("link", T("fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
   if (c.usagePreview) {
     const what = el("details", "setting-details guide-usage-what");
     what.append(el("summary", "", T("what is sent")), el("pre", "sub", c.usagePreview));
     box.append(what);
   }
   row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("improve network stability"), T("Tests RimArcho connections; reports results by system language group. Recommended in mainland China."), null, "research");
+  row("link", T("improve network stability"), T("Occasionally test RimArcho server connections and send results. Recommended in mainland China."), null, "research");
   card.append(box);
 }
 

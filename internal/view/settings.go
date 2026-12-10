@@ -623,7 +623,7 @@ func networkFallbackItem(a *app.App) SettingItem {
 		Key: "network.fallback", Label: T("fallback network"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
 		Argv:    []string{"config", "set", "network.fallback", "{}"},
-		Note:    T("GitHub backup; reports fallback with a system language group. Also sends a daily usage count."),
+		Note:    T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."),
 		Details: usagePingDetails(a),
 	}
 	switch value := cmds.Setting(a, item.Key); value {

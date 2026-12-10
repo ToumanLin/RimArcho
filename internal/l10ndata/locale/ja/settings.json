@@ -525,7 +525,7 @@
   "when RimArcho starts and when Feedback opens": "RimArcho の起動時とフィードバックを開いたとき",
   "save backups": "セーブのバックアップ",
   "fallback network": "ネットワークの代替経路",
-  "GitHub backup; reports fallback with a system language group. Also sends a daily usage count.": "GitHub の代替経路。切り替え時にシステム言語の区分を含む診断を送り、日次集計も送ります。",
+  "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count.": "GitHub に接続できないときに代替経路を使用し、その際だけ診断を送信します。利用回数は毎日送信します。",
   "GitHub fallback and your existing daily count stay on. No fallback diagnostics.": "GitHub の代替経路と既存の日次集計は有効です。代替経路の診断は送信しません。",
   "GitHub fallback stays available. No diagnostics or count until you choose On.": "GitHub の代替経路は有効です。オンにするまで診断と利用回数は送信しません。",
   "Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB.": "公開 Workshop 情報をランダムなインストール ID 付きで送信します。検証済みの集計は RimSort/steamDB と RimArcho/translationDB に役立ちます。",
@@ -540,7 +540,7 @@
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新しい ID %s。古い ID で中継サーバーが保存しているものはこの RimArcho と結び付かなくなり、期限が来ると消えます",
   "could not reach the feedback relay (%s); try again later": "中継サーバーに接続できませんでした（%s）。しばらくしてからもう一度お試しください",
   "improve network stability": "ネットワークの安定性を改善",
-  "Tests RimArcho connections; reports results by system language group. Recommended in mainland China.": "RimArcho への接続結果をシステム言語の区分と共に送信します。中国本土ではオンを推奨します。",
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "RimArcho サーバーへの接続を時々テストし、結果を送信します。中国本土ではオンを推奨します。",
   "moved to %s": "%s に移動しました",
   "located at %s": "%s を指定しました"
 }
