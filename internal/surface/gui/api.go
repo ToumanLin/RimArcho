@@ -1601,6 +1601,14 @@ func (s *API) PinTag(tag string, on bool) (string, error) {
 	return s.tagDone(view.Tf("%s is no longer on top", tag), err)
 }
 
+// MoveTag puts a tag group before (or with after, after) another in the tags' order: a
+// header dragged in the Disabled tags view, or J/K on it (16 §2.5).
+func (s *API) MoveTag(tag, target string, after bool) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.tagDone(view.Tf("%s moved", tag), cmds.MoveTag(s.a, tag, target, after))
+}
+
 // tagDone ends a whole-tag edit: tags are player data, outside the list's undo (16 §3.8).
 func (s *API) tagDone(t string, err error) (string, error) {
 	s.board = nil

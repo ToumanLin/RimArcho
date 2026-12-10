@@ -19,7 +19,7 @@ import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
-import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup } from "./disabledgroups.js";
+import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
 import { tagPanel, startRename, editTagNote, pickMerge, confirmDelete } from "./tagmanager.js";
@@ -645,6 +645,13 @@ function toggleGroup(open) {
 async function switchView() {
   if (await setView(grouped() ? "individual" : "tags")) viewChanged();
 }
+// moveGroup puts a tag group before or after another (a header dropped, or J K on it): the
+// tags' order, kept in tags.pinned (API.MoveTag); the cursor stays on the moved header.
+async function moveGroup(m) {
+  if (!m) return say("", T("already at the edge of the rows shown"));
+  try { say("ok", await api.MoveTag(m.tag, m.target, m.after)); } catch (e) { return say("fail", errText(e)); }
+  await tagCtx.done(m.tag.toLowerCase());
+}
 function viewChanged() {
   renderLists();
   ensureVisible(0);
@@ -862,6 +869,9 @@ async function verb(name) {
       return pop.position({ ids, what: named(sel) }, k);
     }
     case "down": case "up": case "down10": case "up10": {
+      // on a tag group's header in Disabled: the group moves among the groups (16 §2.5)
+      const head = k === 0 && !ids.length ? headOf(col(0), col(0).view[col(0).cursor]) : null;
+      if (head && !head.none) return moveGroup(groupMove(col(0), head, { down: 1, up: -1, down10: 10, up10: -10 }[name]));
       if (k !== 1 || !ids.length) return say("", T("only enabled mods can be moved"));
       const d = { down: 1, up: -1, down10: 10, up10: -10 }[name];
       // the bar shows only some rows: past the next row shown (view.StepAt, 16 §3.5)
@@ -1594,7 +1604,7 @@ async function loadWidths() {
 const ui = {
   readNewLog,
   readHome: () => homePage.home({ keep: true }), // the launch page read again where it is shown
-  reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
+  reload, refreshEnvironment, relang, reaccent, render, pageEntering, pageEntered, renderWhere, renderHints, renderHeads, click, verb, drop, moveGroup, place, run, preview, cmd, step, search, searchKey, go, useEnv, offerDirect,
   back: () => travel(-1),
   palette: paletteChoice, paletteContext: () => ({ page: S.screen || "plan", parts: scr.pageParts() }), commandDone, uninstallStarted: () => uninst.restore(), selectionItems: selection, planMenu: (id, x, y, opener, keys) => plans.menuAt(id, x, y, opener, keys),
   menu: (x, y) => openRowMenu(x, y, false),

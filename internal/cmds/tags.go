@@ -308,6 +308,54 @@ func SetTagPinned(a *app.App, tag string, on bool) error {
 	return a.Store.SetMeta("cfg:tags.pinned", v)
 }
 
+// MoveTag puts tag right before target in the tags' order (TagList), or right after it with
+// after: a tag group's header dragged in the list editor's Disabled tags view (16 §2.5). The
+// order is the pinned tags, then the rest by use, so the new order holds only as tags.pinned:
+// every tag up to the moved one, or up to the last tag pinned before, is pinned in the new
+// order. A move that leaves the order as it was is not written.
+func MoveTag(a *app.App, tag, target string, after bool) error {
+	list, err := TagList(a)
+	if err != nil {
+		return err
+	}
+	from, ok := findTag(list, tag)
+	if !ok {
+		return fmt.Errorf("no tag %q (archo tag list)", strings.TrimSpace(tag))
+	}
+	to, ok := findTag(list, target)
+	if !ok {
+		return fmt.Errorf("no tag %q (archo tag list)", strings.TrimSpace(target))
+	}
+	if strings.EqualFold(from.Tag, to.Tag) {
+		return nil
+	}
+	order := make([]TagInfo, 0, len(list))
+	for _, t := range list {
+		if !strings.EqualFold(t.Tag, from.Tag) {
+			order = append(order, t)
+		}
+	}
+	at := slices.IndexFunc(order, func(t TagInfo) bool { return strings.EqualFold(t.Tag, to.Tag) })
+	if after {
+		at++
+	}
+	order = slices.Insert(order, at, from)
+	if slices.EqualFunc(order, list, func(x, y TagInfo) bool { return x.Tag == y.Tag }) {
+		return nil
+	}
+	last := at
+	for i, t := range order {
+		if t.Pinned {
+			last = max(last, i)
+		}
+	}
+	var pinned []string
+	for _, t := range order[:last+1] {
+		pinned = append(pinned, t.Tag)
+	}
+	return a.Store.SetMeta("cfg:tags.pinned", strings.Join(pinned, ","))
+}
+
 func previewTagEdit(a *app.App, from []string, into string) (TagEdit, error) {
 	e := TagEdit{From: from, Into: into}
 	lins, err := a.Store.TagLineages(from)

@@ -341,7 +341,7 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :root { --press-tint: rgba(0, 0, 0, .09); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .16); }
 :root[data-scheme="dark"] { --press-tint: rgba(0, 0, 0, .32); --press-shade: inset 0 1px 2px rgba(0, 0, 0, .5); }
 :is(button, [role="button"], [role="menuitem"], [role="menuitemcheckbox"], [role="option"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="treeitem"], [role="row"], summary, a[href], label.choice-control, .row, .lib-row, .tk-row, .op-row, .pm-row, .st-row, .subs-row, .data-row, .md-data-row, .need-head, .need-run-row, .lk-card, .lk-prow, .lk-tile, .rv-tile, .bg-tile, .guide-tile, .subscribe-tile, .xc-mrow, .nav-item, .nav-kid, .crumb, .pill, .tm-chip, .fbar-chip,
-  .address-pick, .cl-more, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
+  .address-pick, .cl-more, .et-line, .folder-fold-head, .lib-note, .lk-cr, .lk-gh, .need-save-row, .pack.link, .pm-use, .pp-item, .ss-chip.skipped, .subs-src, .tk-irow, .xc-cb, .xc-choice, .xc-fmt, .xc-tn):not(:disabled, [aria-disabled="true"], [data-press-wait]):active:not(:has(:is(button, [role="button"], a[href], summary, input):active)),
 .key-press:not(:disabled) {
   box-shadow: inset 0 0 0 100vmax var(--press-tint), var(--press-shade) !important;
   transition: none !important;
@@ -3962,8 +3962,20 @@ button.msw-val:hover { background: var(--pill); }
 .row.group-head.none .t { color: var(--muted); }
 .row.group-head .num { color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
 .row.group-head.later::before { content: ""; position: absolute; left: 4px; right: 4px; top: 0; border-top: var(--hairline) solid var(--line-2); }
-@media (prefers-reduced-motion: reduce) { .row.group-head .fold-chev { transition: none; } }
-:root[data-motion="reduced"] .row.group-head .fold-chev { transition: none; }
+/* a header being dragged to another place among the groups (16 §2.5) */
+.row.group-head.group-dragged { opacity: .45; }
+/* under a group: its tag's enabled Mods, a grey line that shows and hides their names (16 §2.5);
+   not rows: muted, no hover or cursor */
+.rows .enabled-tail { position: absolute; left: 6px; right: 6px; }
+.enabled-tail .et-line { display: flex; align-items: center; gap: 6px; padding: 0 8px 0 24px; color: var(--faint); font-size: 12px; cursor: pointer; width: max-content; max-width: 100%; }
+.enabled-tail .et-line:hover { color: var(--muted); }
+.enabled-tail .et-line .fold-chev { display: inline-flex; width: 10px; transition: transform var(--t-layout) var(--ease); }
+.enabled-tail .et-line .fold-chev svg.i { width: 9px; height: 9px; stroke-width: 1.8; }
+.enabled-tail .et-line.open .fold-chev { transform: rotate(90deg); }
+.enabled-tail .et-row { display: flex; align-items: center; padding: 0 8px 0 40px; color: var(--faint); font-size: 12px; white-space: nowrap; cursor: default; }
+.enabled-tail .et-row .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+@media (prefers-reduced-motion: reduce) { .row.group-head .fold-chev, .enabled-tail .et-line .fold-chev { transition: none; } }
+:root[data-motion="reduced"] .row.group-head .fold-chev, :root[data-motion="reduced"] .enabled-tail .et-line .fold-chev { transition: none; }
 
 .envrow { flex-wrap: wrap; }
 .envrow > .sub { flex-basis: 100%; white-space: normal; }

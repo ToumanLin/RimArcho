@@ -523,5 +523,6 @@
   "where the copy goes": "куда положить копию",
   "remember this choice": "запомнить выбор",
   "Settings › folders › backup goes to changes it later": "потом это меняется в «Настройки › папки › куда класть бэкап»",
-  "current game": "текущая игра"
+  "current game": "текущая игра",
+  "%s moved": "%s перемещён"
 }

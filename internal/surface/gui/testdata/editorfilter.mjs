@@ -215,7 +215,8 @@ test("one plain click on a tag group's header opens it once; a plain click on a 
   };
   press(0);
   assert.equal(c.groups[0].open, true, "one click opens the group and leaves it open");
-  assert.deepEqual(calls, [[0, true]]);
+  // on the mouseup, since a press on a header may start dragging the group (16 §2.5)
+  assert.deepEqual(calls, [[0, false]]);
   press(0);
   assert.equal(c.groups[0].open, false, "a second click closes it");
   // a plain click on a selected row in a multi-selection: the mouseup selects it alone

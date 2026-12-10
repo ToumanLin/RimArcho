@@ -523,5 +523,6 @@
   "where the copy goes": "コピーの置き場所",
   "remember this choice": "この選択を記憶する",
   "Settings › folders › backup goes to changes it later": "あとで 設定 › フォルダー › バックアップ先 で変更できます",
-  "current game": "現在のゲーム"
+  "current game": "現在のゲーム",
+  "%s moved": "%sを移動しました"
 }
