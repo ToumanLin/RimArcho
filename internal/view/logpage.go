@@ -109,7 +109,7 @@ type LogPage struct {
 	AddMonitor     bool   `json:"addMonitor,omitempty"`
 	InstallMonitor bool   `json:"installMonitor,omitempty"`
 	// Links maps a normalised first line to its cluster, for LiveMonitor.
-	Links map[string]string `json:"-"`
+	Links map[string]LogLink `json:"-"`
 	// Report is the analysis the rows come from: the page's evidence and pattern cards read
 	// their cluster from it, not from a new analysis of a log the game keeps writing (16 §2.10).
 	Report *app.LogReport `json:"-"`
@@ -257,7 +257,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 	}
 	p.Facts = strings.Join(facts, "  ")
 	p.Notice, p.Trimmed = logCoverage(r.OmittedBytes, r.Trimmed), r.Trimmed && r.OmittedBytes > 0
-	p.Links = logLinks(r.Clusters)
+	p.Links = logLinks(st, r.Clusters)
 	if m := LiveMonitor(a, st, live, path, p.Links); m != nil {
 		p.Monitor = m
 	} else if followed != nil && followed(path) {

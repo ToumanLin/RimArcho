@@ -38,7 +38,7 @@ func TestRule17PageCacheSizeAndLeave(t *testing.T) {
 	}
 	for _, page := range []string{"log", "needs"} {
 		api.mu.Lock()
-		api.logLinks, api.monSent = map[string]string{"x": "y"}, &view.MonitorLog{}
+		api.logLinks, api.monSent = map[string]view.LogLink{"x": {Cluster: "y"}}, &view.MonitorLog{}
 		api.mu.Unlock()
 		api.Leave(page)
 		api.mu.Lock()

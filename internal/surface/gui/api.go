@@ -130,7 +130,7 @@ type API struct {
 	live      view.LiveTracker  // the running game's log (06 §6)
 	liveSt    *app.LoadoutState // the loadout Live last followed the game with (liveStateLocked)
 	logPath   string            // the log page's Player.log and its clusters' first lines
-	logLinks  map[string]string
+	logLinks  map[string]view.LogLink
 	// monSent is the live Monitor section the log page has, at revision monRev
 	// (LogMonitorSince sends what changed since).
 	monSent *view.MonitorLog
@@ -2069,7 +2069,7 @@ func (s *API) LogMonitorSince(path string, rev int) (*view.MonitorDelta, error) 
 	if st == nil {
 		return nil, errors.New("no list")
 	}
-	var links map[string]string
+	var links map[string]view.LogLink
 	if strings.EqualFold(s.logPath, path) {
 		links = s.logLinks
 	}
