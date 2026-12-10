@@ -2399,9 +2399,9 @@ function directoryPrompt(d, moving, after, back = null) {
     if (!moving) {
       const set = async () => {
         try {
-          const lines = await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
+          await api.ApplySetting(["folder", "set", d.id, "{}"], selected);
           if (S.popup === popup) pop.close();
-          say("ok", lines?.[0] || T("done"));
+          say("ok", Tf("located at %s", selected)); // not the CLI's English line (V3 Bug 4)
           if (after) await after();
         } catch (e) { say("fail", errText(e)); }
       };
@@ -2445,8 +2445,8 @@ function directoryPrompt(d, moving, after, back = null) {
             // the chosen folder filled up meanwhile: the folder goes inside it, which is
             // shown and confirmed again
             if (await api.DirectoryMoveTarget(d.id, selected) !== path) return ask();
-            const lines = await api.ApplySetting(["folder", "move", d.id, "{}"], path);
-            say("ok", lines?.[0] || T("done"));
+            await api.ApplySetting(["folder", "move", d.id, "{}"], path);
+            say("ok", Tf("moved to %s", path)); // not the CLI's English line (V3 Bug 4)
             if (after) await after();
           } catch (e) { say("fail", errText(e)); }
         });

@@ -380,5 +380,8 @@
   "the subscriptions folder": "購読フォルダー",
   "the folder %s": "フォルダー %s",
   "your list is kept; save or launch puts it in the game": "自分のリストを残しました。保存か起動でゲームに書き込まれます",
-  "keep %d save folders where they are": "%d件のセーブフォルダを現在の場所に保持"
+  "keep %d save folders where they are": "%d件のセーブフォルダを現在の場所に保持",
+  "imported from RimSort": "RimSort から取り込み",
+  "imported from RimCrow": "RimCrow から取り込み",
+  "imported from RimStack": "RimStack から取り込み"
 }

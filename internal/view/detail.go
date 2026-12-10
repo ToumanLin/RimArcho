@@ -504,7 +504,7 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 			continue
 		}
 		if r.Note != "" {
-			l += "  " + r.Note
+			l += "  " + RuleNote(r.Note)
 		}
 		sec.Lines = append(sec.Lines, "  "+l)
 	}

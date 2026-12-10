@@ -539,5 +539,7 @@
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "новый ID %s; то, что сервер хранит под старым, больше не связано с этой копией и удалится само по истечении срока",
   "could not reach the feedback relay (%s); try again later": "не удалось связаться с сервером-посредником (%s); попробуйте позже",
   "improve network stability": "улучшить стабильность сети",
-  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho и отправляет результаты. Рекомендуется в материковом Китае."
+  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho и отправляет результаты. Рекомендуется в материковом Китае.",
+  "moved to %s": "перемещено в %s",
+  "located at %s": "указано: %s"
 }
