@@ -87,6 +87,23 @@ func (r *taskRunner) begin(ts *app.Tasks, kind, obj string, stop func() error) s
 	return id
 }
 
+// automatic runs one automatic check as a task, as the window's automaticCycle does: its
+// failure is already looked at (no red mark) and its result is the check's. The status line
+// says what it changed (automaticDoneMsg), not the task's end.
+func (r *taskRunner) automatic(ts *app.Tasks, a *app.App, kind string, run func() error) (before, after app.AutomaticStatus) {
+	before = a.AutomaticStatus(kind)
+	id := r.begin(ts, view.TaskAutomatic, view.AutomaticName(kind), nil)
+	err := run()
+	after = a.AutomaticStatus(kind)
+	state := app.TaskDone
+	if err != nil {
+		state = app.TaskFailed
+	}
+	ts.Update(id, func(t *app.Task) { t.Seen, t.Target = true, kind })
+	ts.Finish(id, state, view.AutomaticResult(after))
+	return before, after
+}
+
 // finish ends a task begin recorded: done with text, or failed with err's reason.
 func (r *taskRunner) finish(ts *app.Tasks, id string, err error, text string) {
 	if id == "" {
@@ -326,6 +343,9 @@ func (m *model) taskEnded(t app.Task) tea.Cmd {
 
 // closeTasks marks what still runs or waits as stopped (the TUI closed) and saves the record.
 func (m *model) closeTasks() {
+	if m.app.Uninstalled {
+		return // the data folder is gone: writing the record would make it again
+	}
 	m.tasks.mu.Lock()
 	ts := m.tasks.ts
 	m.tasks.mu.Unlock()

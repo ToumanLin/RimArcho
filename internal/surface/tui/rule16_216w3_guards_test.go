@@ -2,6 +2,7 @@ package tui
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"testing"
 	"time"
@@ -118,5 +119,15 @@ func TestRule16216TUIScanAndSlowCommandAreTasks(t *testing.T) {
 	list = tasksOnRecord(t, e)
 	if len(list) != 2 || list[0].Kind != "command" || list[0].Obj != "status" || list[0].State != app.TaskDone {
 		t.Fatalf("record after a slow command: %+v", list)
+	}
+
+	// an automatic check is a task too, as in the window; a failed one carries no red mark
+	m.tasks.automatic(m.taskList(), e.App, "tools", func() error { return errors.New("offline") })
+	list = tasksOnRecord(t, e)
+	if len(list) != 3 || list[0].Kind != view.TaskAutomatic || list[0].Target != "tools" || list[0].State != app.TaskFailed || !list[0].Seen {
+		t.Fatalf("record after an automatic check: %+v", list)
+	}
+	if len(m.tasks.ended) != 0 {
+		t.Fatal("a recorded end was also queued for the status line")
 	}
 }
