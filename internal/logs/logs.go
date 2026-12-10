@@ -481,6 +481,12 @@ func waylithLine(f *File, cur *Entry, n int, l string) *Entry {
 		// "- PREFIX owner: Target.Method <- Ret Type:Method(…)": the Unity form without the target.
 		l = "- " + m[1] + " " + m[2] + ": " + m[3]
 	}
+	if cur.Message == crashHeader && len(cur.Frames) == 0 && len(cur.Extra) == 0 && !strings.HasPrefix(strings.TrimSpace(l), "at ") {
+		// 1.7's crash handler writes "CRIT [Crash] === CRASH ===" and the exception on the next
+		// line: the exception names the crash, so it joins the message (and the cluster key).
+		cur.Message += " " + strings.TrimSpace(l)
+		return cur
+	}
 	before := len(cur.Frames)
 	addLine(cur, l)
 	if len(cur.Frames) > before {
@@ -626,6 +632,9 @@ func Classify(e *Entry) string {
 	switch {
 	case KnownNoise(m) != nil:
 		return ClassNoise
+	case m == crashMarker || strings.HasPrefix(m, crashHeader):
+		// 1.7's crash handler: the game stopped, whatever the stack shows.
+		return ClassException
 	case strings.Contains(m, "] Patch operation ") || strings.HasPrefix(m, "Patch operation ") ||
 		strings.HasPrefix(m, "Verse.PatchOperation") && strings.Contains(m, "): Failed"):
 		return ClassPatchFailed
@@ -664,6 +673,13 @@ func Classify(e *Entry) string {
 	}
 	return ClassOther
 }
+
+// 1.7's crash handler writes "ERROR [Vulkan] !!!CRASH!!!" and then "CRIT [Crash] === CRASH ==="
+// with the exception that stopped the game.
+const (
+	crashMarker = "!!!CRASH!!!"
+	crashHeader = "=== CRASH ==="
+)
 
 var (
 	// DefDatabase.GetNamed: "Failed to find Verse.TerrainDef named X. There are N defs of this type loaded."
@@ -767,7 +783,7 @@ func interesting(e *Entry) (bool, string) {
 	}
 	switch e.Level { // Waylith: the level decides
 	case "":
-	case "WARN", "WARNING", "ERROR", "FATAL", "CRITICAL":
+	case "WARN", "WARNING", "ERROR", "FATAL", "CRITICAL", "CRIT":
 		return true, ""
 	default: // INFO, DEBUG, TRACE
 		return false, ""

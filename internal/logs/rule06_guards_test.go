@@ -34,10 +34,10 @@ func TestRule06StatusLinesExcludedWithoutStack(t *testing.T) {
 	}
 }
 
-// 06 §1: in a 1.7 log only WARN, WARNING, ERROR, FATAL and CRITICAL count; INFO, DEBUG and
-// TRACE never form error clusters, whatever their words.
+// 06 §1: in a 1.7 log only WARN, WARNING, ERROR, FATAL, CRITICAL and CRIT (the crash
+// handler's level) count; INFO, DEBUG and TRACE never form error clusters, whatever their words.
 func TestRule06WaylithLevels(t *testing.T) {
-	for lvl, want := range map[string]bool{"WARN": true, "WARNING": true, "ERROR": true, "FATAL": true, "CRITICAL": true,
+	for lvl, want := range map[string]bool{"WARN": true, "WARNING": true, "ERROR": true, "FATAL": true, "CRITICAL": true, "CRIT": true,
 		"INFO": false, "DEBUG": false, "TRACE": false} {
 		e := &Entry{Message: "Exception: something failed", Level: lvl}
 		if got := Interesting(e); got != want {
@@ -48,6 +48,35 @@ func TestRule06WaylithLevels(t *testing.T) {
 
 // 06 §1: lines longer than 4 KiB are cut; `Rethrow as`, `--- End of`, `Object name: ` and
 // `Actual value was ` lines continue the entry; a `(Filename: ` line or a blank line ends it.
+// 06 §1: a 1.7 crash is an error of the run, never informational: the crash handler's
+// "!!!CRASH!!!" line and its "CRIT [Crash] === CRASH ===" block are exception clusters, and
+// the block's message carries the exception that stopped the game (Linux VM round 12-10: a
+// missing libxcb-xinput.so.0 was reported as "no errors").
+func TestRule06CrashIsAnError(t *testing.T) {
+	f := rule06Parse(t, "=== Waylith log ===\n"+
+		"Version:   1.7.5028.893\n\n"+
+		"2026-12-10 08:21:00.795 ERROR [Vulkan] !!!CRASH!!!\n"+
+		"    at RimWorldWaylith.Program.Main(String[] args) [0x216]\n"+
+		"2026-12-10 08:21:00.797  CRIT [Crash] === CRASH ===\n"+
+		"System.DllNotFoundException: Unable to load shared library 'libxcb-xinput.so.0' or one of its dependencies.\n"+
+		"/game/libxcb-xinput.so.0: cannot open shared object file: No such file or directory\n"+
+		"\n"+
+		"   at Waylith.Windowing.Backends.X11.Interop.XcbInput.XiQueryDevice(IntPtr connection, UInt16 deviceId) in Waylith.Windowing.dll:token 0x6001f95+0x0\n"+
+		"   at RimWorldWaylith.Program.Main(String[] args) in RimWorld.dll:token 0x600004a+0x216\n")
+	cs := Clusters(f)
+	if len(cs) != 2 {
+		t.Fatalf("clusters %d, want 2 (the marker and the crash)", len(cs))
+	}
+	for _, c := range cs {
+		if c.Class != ClassException || Informational(c.Class) {
+			t.Errorf("%q: class %s, want %s", c.First.Message, c.Class, ClassException)
+		}
+	}
+	if m := cs[1].First.Message; !strings.HasPrefix(m, "=== CRASH === System.DllNotFoundException: ") {
+		t.Errorf("crash message %q: want the exception after the header", m)
+	}
+}
+
 func TestRule06EntryBoundaries(t *testing.T) {
 	long := "Could not load something " + strings.Repeat("x", 6000)
 	text := long + "\n" +

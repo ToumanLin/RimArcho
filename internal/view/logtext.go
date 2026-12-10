@@ -80,7 +80,7 @@ func SpanText(sp []TextSpan) string {
 // companion log), else from the row's status.
 func LevelOf(level string, status int) string {
 	switch strings.ToUpper(level) {
-	case "ERROR", "FATAL", "CRITICAL", "EXCEPTION":
+	case "ERROR", "FATAL", "CRITICAL", "CRIT", "EXCEPTION":
 		return LevelError
 	case "WARN", "WARNING":
 		return LevelWarning
