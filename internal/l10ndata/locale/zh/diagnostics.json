@@ -705,6 +705,10 @@
   "unsubscribed from %s; the game loads %s after the next scan": "已退订 %s；下次扫描后，游戏会加载 %s",
   "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "和被替代的 Mod（工坊 %s）包 ID 相同：之后要退订那个，否则游戏可能继续加载它（「能不能跑」页面会提供退订按钮）",
   "the %s in the list and the %s the game loads are not the same Mod": "列表里选的 %s 和游戏实际加载的 %s 不是同一个 Mod",
+  "the game loads %s from %s, not the copy in the list": "游戏加载的 %s 来自 %s，不是列表里那份副本",
+  "%s and %s hold copies of the same Mod with one package id (%s): the game loads the one in %s and skips the one in the list.": "%s 和 %s 里是同一个 Mod 的副本，包 ID 相同（%s）：游戏加载 %s 里的那份，跳过列表里的那份。",
+  "use the copy in %s": "改用 %s 里的副本",
+  "the list now uses the copy in %s (unsaved)": "列表现在使用 %s 里的副本（未保存）",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "游戏加载的是 %s，不是 %s。这两个 Mod 使用了相同的包 ID（%s）。",
   "install the system package %s, for example with: sudo apt install %s": "安装系统软件包 %s，例如：sudo apt install %s",
   "the last game crashed at start: a library it needs is not installed": "上次游戏启动时崩溃：缺少它需要的一个系统库"

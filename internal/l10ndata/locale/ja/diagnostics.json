@@ -705,6 +705,10 @@
   "unsubscribed from %s; the game loads %s after the next scan": "%s の購読を解除しました。次のスキャンの後、ゲームは %s を読み込みます",
   "same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)": "置き換える Mod（ワークショップ %s）と同じパッケージ ID です。後でそちらの購読を解除してください。そうしないとゲームがそちらを読み込み続けることがあります（「起動前チェック」で解除できます）",
   "the %s in the list and the %s the game loads are not the same Mod": "リストで選んだ %s と、ゲームが実際に読み込む %s は同じ Mod ではありません",
+  "the game loads %s from %s, not the copy in the list": "ゲームが読み込むのは %s（%s）で、リストのコピーではありません",
+  "%s and %s hold copies of the same Mod with one package id (%s): the game loads the one in %s and skips the one in the list.": "%s と %s には同じ Mod のコピーがあり、パッケージ ID も同じです（%s）。ゲームは %s のものを読み込み、リストのものは飛ばします。",
+  "use the copy in %s": "%s のコピーを使う",
+  "the list now uses the copy in %s (unsaved)": "リストは %s のコピーを使うようになりました（未保存）",
   "The game loads %s, not %s. These two Mods use the same package id (%s).": "ゲームが読み込むのは %s で、%s ではありません。この 2 つの Mod は同じパッケージ ID（%s）を使っています。",
   "install the system package %s, for example with: sudo apt install %s": "システムパッケージ %s をインストールしてください。例：sudo apt install %s",
   "the last game crashed at start: a library it needs is not installed": "前回のゲームは起動時にクラッシュしました：必要なライブラリがインストールされていません"

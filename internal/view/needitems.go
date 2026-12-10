@@ -3,6 +3,7 @@ package view
 import (
 	"fmt"
 	"github.com/ToumanLin/RimArcho/internal/analyze"
+	"path/filepath"
 	"slices"
 	"sort"
 	"strings"
@@ -1049,8 +1050,15 @@ func dlcName(pkg string) string {
 // (often a maintained replacement that kept the original's package id), not copies of one
 // lineage, and usually share a name: each is named with its Workshop ID or source, and the
 // text says which one loads and which one does not.
+//
+// Two copies of one lineage (a Mod copied into a second Mods/ folder) are one Mod: the item
+// then says which folder's copy the game loads (copiesItem).
 func (b *itemBuilder) samePackageItem(c problemCtx, enabled, winner *store.Mod) {
 	st := b.st
+	if enabled.LineageID != "" && enabled.LineageID == winner.LineageID {
+		b.copiesItem(c, enabled, winner)
+		return
+	}
 	// the bold line says the two differ, the small line which is which (the user's wording, 2026-12-10)
 	text := Tf("the %s in the list and the %s the game loads are not the same Mod", enabled.DisplayName(), winner.DisplayName())
 	why := Tf("The game loads %s, not %s. These two Mods use the same package id (%s).", ModDesc(winner), ModDesc(enabled), enabled.PackageID)
@@ -1061,6 +1069,32 @@ func (b *itemBuilder) samePackageItem(c problemCtx, enabled, winner *store.Mod) 
 	acts = append(acts, Action{Kind: ActSwap, Key: "space", Label: Tf("use %s in the list", ModWhere(winner)), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
 		Done: Tf("the list now uses %s (unsaved)", ModDesc(winner))})
 	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts, Counted: true, Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
+}
+
+// copiesItem: the list holds a copy of a Mod the game skips because another copy of the
+// same Mod, with the same package id, loads instead (07 §2.1). Disabling it disables both;
+// the fix is to use the copy that loads, named by its folder.
+func (b *itemBuilder) copiesItem(c problemCtx, enabled, winner *store.Mod) {
+	st := b.st
+	at, skipped := CopyFolder(st, winner), CopyFolder(st, enabled)
+	text := Tf("the game loads %s from %s, not the copy in the list", winner.DisplayName(), at)
+	why := Tf("%s and %s hold copies of the same Mod with one package id (%s): the game loads the one in %s and skips the one in the list.", at, skipped, enabled.PackageID, at)
+	acts := []Action{{Kind: ActSwap, Key: "space", Label: Tf("use the copy in %s", at), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
+		Done: Tf("the list now uses the copy in %s (unsaved)", at)}}
+	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts, Counted: true, Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
+}
+
+// CopyFolder names the folder a copy of a Mod is in, as a player finds it: "Workshop <id>"
+// for a Workshop copy, else the game's Mods folder it is seen under (Mods\VMSlowPatch on
+// Windows), else its source and folder.
+func CopyFolder(st *app.LoadoutState, m *store.Mod) string {
+	if id := m.WorkshopID(); id != "" && m.Kind == source.Workshop {
+		return Tf("Workshop %s", id)
+	}
+	if f := st.Reg.Folder(m.ID); f != "" && m.Kind == source.Local {
+		return filepath.Join("Mods", f)
+	}
+	return m.SourceLabel + " " + m.Rel
 }
 
 // ModWhere names where a Mod comes from, short: its Workshop ID, else its source.
