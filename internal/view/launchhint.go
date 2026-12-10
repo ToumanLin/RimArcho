@@ -1,12 +1,16 @@
 package view
 
-import "github.com/ToumanLin/RimArcho/internal/app"
+import (
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/logs"
+)
 
 // LaunchHint is the most likely trouble of a launch (16 §2.3): the first code of
 // app.LaunchChecks (most predictive first, 05 §4.3.1) that has a counted item in Can it run, in
 // that item's words, with the check's one-line reason from the log corpus. It never blocks
 // a launch; it says where to look. Only items Can it run shows are used, so following the hint
-// always lands on something the player can act on.
+// always lands on something the player can act on. Before them all: a last run that crashed
+// for want of a system package (installPackage) says what to install.
 type LaunchHint struct {
 	Text  string `json:"text"`  // the item's title, "… and 2 more like it" when there are several
 	Why   string `json:"why"`   // the check's reason, with the corpus numbers
@@ -15,6 +19,13 @@ type LaunchHint struct {
 }
 
 func launchHint(items []Need) *LaunchHint {
+	// A last run that crashed for want of a system package comes first: the game does not
+	// start until it is installed.
+	for _, it := range items {
+		if it.runFix != "" && it.Counted {
+			return &LaunchHint{Text: it.runFix, Why: T("the last game crashed at start: a library it needs is not installed"), Code: "log." + logs.ClassException, Count: 1}
+		}
+	}
 	for _, c := range app.LaunchChecks {
 		var first *Need
 		n := 0

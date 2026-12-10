@@ -215,6 +215,7 @@ type Need struct {
 	runKinds   map[string]int
 	runSample  string
 	runSampleN int
+	runFix     string            // what the player installs so the game starts (installPackage)
 	refReasons map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
 }
 
