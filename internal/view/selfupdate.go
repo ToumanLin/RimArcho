@@ -30,9 +30,18 @@ func SelfUpdateHome(a *app.App) *SelfUpdateLine {
 		return nil
 	}
 	if !a.SelfUpdateInstallable() {
-		return &SelfUpdateLine{Title: "RimArcho", Text: SelfCheckResult(a), Version: r.Version}
+		// what to do, without the release page's address: the card's arrow opens Settings ›
+		// about, which links it; the address split the sentence around itself, its "; " on
+		// lines of their own (VM 2026-12-10 recheck-r1)
+		return &SelfUpdateLine{Title: "RimArcho", Text: selfUpdateHomeText(r.Version, a.SelfUpdateInstructions()), Version: r.Version}
 	}
 	return &SelfUpdateLine{Title: "RimArcho", Text: Tf("%s can be updated", r.Version), Version: r.Version}
+}
+
+// selfUpdateHomeText is Start's card for a release this install cannot take itself: the
+// version and what to do, one sentence.
+func selfUpdateHomeText(version, instructions string) string {
+	return Tf("RimArcho %s available", version) + T("; ") + T(instructions)
 }
 
 // SelfUpdateItem is the first row of the About group (16 §2.14): the running
@@ -173,7 +182,7 @@ func SelfUpdatePhase(s app.SelfUpdateStep) string {
 func SelfCheckResult(a *app.App) string {
 	if r := a.SelfUpdatePending(); r != nil {
 		if !a.SelfUpdateInstallable() {
-			return Tf("RimArcho %s available", r.Version) + "; " + r.Page + "; " + T(a.SelfUpdateInstructions())
+			return Tf("RimArcho %s available", r.Version) + T("; ") + r.Page + T("; ") + T(a.SelfUpdateInstructions())
 		}
 		return Tf("RimArcho %s can be updated", r.Version)
 	}

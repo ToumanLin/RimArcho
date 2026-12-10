@@ -221,6 +221,25 @@ type workshopDownload struct {
 	settled          map[string]bool
 }
 
+// noSteamCMDError: a SteamCMD download without SteamCMD installed, with the items' Workshop
+// pages for a download by hand.
+type noSteamCMDError struct{ urls []string }
+
+func (e *noSteamCMDError) Error() string {
+	return fmt.Sprintf("install SteamCMD in Settings; Workshop pages: %s", strings.Join(e.urls, " "))
+}
+
+// itemFailure is what one item of a group says of the group's error: without SteamCMD, only
+// that (the item's line adds its own page), not every item's page again (1.1.11 VM round V3,
+// nit 11: four items each repeated all four pages).
+func itemFailure(err error) string {
+	var no *noSteamCMDError
+	if errors.As(err, &no) {
+		return "install SteamCMD in Settings"
+	}
+	return err.Error()
+}
+
 func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAccount, dryRun, refresh bool, transfer ...*workshopTransfer) (result *SubscribeOp, downloadErr error) {
 	if err := a.refuseSubscriptionGameRunning(); err != nil {
 		return nil, err
@@ -231,7 +250,7 @@ func (a *App) downloadWorkshopGroup(ids []string, root string, login workshopAcc
 		for i, id := range ids {
 			urls[i] = workshopURL(id)
 		}
-		return nil, fmt.Errorf("install SteamCMD in Settings; Workshop pages: %s", strings.Join(urls, " "))
+		return nil, &noSteamCMDError{urls: urls}
 	}
 	var err error
 	d := &workshopDownload{a: a, ids: ids, root: root}

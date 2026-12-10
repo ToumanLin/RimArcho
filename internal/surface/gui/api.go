@@ -130,7 +130,7 @@ type API struct {
 	live      view.LiveTracker  // the running game's log (06 §6)
 	liveSt    *app.LoadoutState // the loadout Live last followed the game with (liveStateLocked)
 	logPath   string            // the log page's Player.log and its clusters' first lines
-	logLinks  map[string]string
+	logLinks  map[string]view.LogLink
 	// monSent is the live Monitor section the log page has, at revision monRev
 	// (LogMonitorSince sends what changed since).
 	monSent *view.MonitorLog
@@ -263,7 +263,7 @@ func (s *API) Ready() {
 	go s.a.PruneOps()           // the operation log's retention (13 §1.3), after the first draw
 	s.prepareBackgrounds(false) // menu extraction starts after the first draw (16 §3.1)
 	s.monitorOnce.Do(s.checkMonitor)
-	s.watchOnce.Do(func() { go s.watchDownloads() })
+	s.watchOnce.Do(func() { go s.watchDownloads(); go s.watchTaskRecord() })
 	s.repliesOnce.Do(s.checkFeedbackReplies)
 	ms := time.Since(processStart).Milliseconds()
 	dir := filepath.Join(s.a.Home, "logs")
@@ -2077,7 +2077,7 @@ func (s *API) LogMonitorSince(path string, rev int) (*view.MonitorDelta, error) 
 	if st == nil {
 		return nil, errors.New("no list")
 	}
-	var links map[string]string
+	var links map[string]view.LogLink
 	if strings.EqualFold(s.logPath, path) {
 		links = s.logLinks
 	}
@@ -2240,6 +2240,24 @@ func (s *API) watchDownloads() {
 		s.mu.Unlock()
 		if pending {
 			s.rescanIfChanged("Steam download")
+		}
+	}
+}
+
+// watchTaskRecord looks at the task record every two seconds: a row another program (the
+// TUI, a CLI command) added or ended there reaches an open Background tasks page and the
+// sidebar's count without the page being opened again (16 §2.16).
+func (s *API) watchTaskRecord() {
+	t := time.NewTicker(2 * time.Second)
+	defer t.Stop()
+	for {
+		select {
+		case <-s.branchCtx.Done():
+			return
+		case <-t.C:
+		}
+		if ts := s.tasks; ts != nil && ts.Outside() {
+			s.tasksChanged()
 		}
 	}
 }

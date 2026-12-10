@@ -232,6 +232,8 @@
   "memory": "память",
   "1 error in this run": "1 ошибка в этом запуске",
   "%d errors in this run": "ошибок в этом запуске: %d",
+  "1 warning in this run": "1 предупреждение в этом запуске",
+  "%d warnings in this run": "предупреждений в этом запуске: %d",
   "no errors in this run": "в этом запуске ошибок нет",
   "no errors last time": "в прошлый раз ошибок не было",
   "%s: %d errors in the last run": "%s: ошибок при прошлом запуске: %d",

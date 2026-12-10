@@ -418,7 +418,7 @@ const SEC_STATUS = [4, 2, 2, -1];
 // result: what that action said and whether u undoes it; ask: the item asking for a
 // confirmation in place.
 const N = { data: null, cols: [[], []], cur: [0, 0], at: ["", ""], col: 0, open: new Set(), els: [[], []],
-  more: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "" };
+  more: false, done: [], batch: 0, before: null, ready: false, result: null, ask: null, others: false, env: "", plan: 0 };
 
 
 // archo is the hook for the Archo panel (16 §2.13, 1.1): when set, an item can be handed
@@ -475,10 +475,13 @@ export async function needs(keepCursor, shellRead = false) {
     if (S.screen === "needs") return needs(keepCursor, true);
     return;
   }
-  // done lines belong to this visit and this game (16 §5)
-  const env = (S.board && S.board.env) || "";
-  if (!keepCursor || env !== N.env) { N.done = []; N.ask = null; N.before = null; N.ready = false; N.result = null; N.others = false; }
+  // done lines belong to this visit, this game and this list (16 §5): another list opened
+  // from a terminal (archo plan use) keeps the page, not the lines of the list it left
+  // (1.1.11 VM round V1, Bug 5: r46's "ignored" line stayed on r41's page)
+  const env = (S.board && S.board.env) || "", plan = data.plan || 0;
+  if (!keepCursor || env !== N.env || plan !== N.plan) { N.done = []; N.ask = null; N.before = null; N.ready = false; N.result = null; N.others = false; }
   N.env = env;
+  N.plan = plan;
   N.data = data;
   // the page's own counts (Mod updates, the security scan's coverage): read beside the page,
   // drawn when they arrive; the blocks are there before them
@@ -1048,8 +1051,10 @@ function runBlock(d) {
   const n = live ? (S.live.errors || 0) : r.errors;
   // no verdict on this list: its newest log is another list's, or there is none
   const unknown = !live && !n && (r.noRun || !!d.missingLog);
+  const lw = live ? (S.live.warnings || 0) : 0;
   const words = live
-    ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : T("no errors in this run"))
+    // lines rated below errors are warnings here too, as the last run counts them (1.1.11 V2)
+    ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : lw === 1 ? T("1 warning in this run") : lw ? Tf("%d warnings in this run", lw) : T("no errors in this run"))
     : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record")
       // lines rated below errors (a failed patch, a missing reference): counted, never "no errors"
       : r.warnings === 1 ? T("1 warning last time") : r.warnings ? Tf("%d warnings last time", r.warnings) : T("no errors last time"));
@@ -1683,7 +1688,7 @@ export async function gameLog(path, open = false) {
   L.page = p;
   L.path = p.path;
   L.loading = false;
-  L.liveAt = Date.now(); L.liveErrors = S.live?.running ? S.live.errors : -1;
+  L.liveAt = Date.now(); L.liveErrors = S.live?.running ? S.live.errors + (S.live.warnings || 0) : -1;
   // the log grew: the picked cluster's text is shown as it was and read again behind it
   if (same && p.live) for (const d of L.detail.values()) d.stale = true;
   if (same && kept) {
@@ -2042,7 +2047,7 @@ export async function logLive() {
   if (S.screen !== "log" || !L.page || !L.page.path) return;
   // the Player.log tab of the log the game writes: read it again when the run's error count
   // moved, at most every LIVE_LOG_EVERY (the analysis reads only the appended lines)
-  if (L.page.live && L.tab === 0 && !L.loading && !L.pending && S.live?.errors !== L.liveErrors && Date.now() - L.liveAt >= LIVE_LOG_EVERY) {
+  if (L.page.live && L.tab === 0 && !L.loading && !L.pending && (S.live?.errors || 0) + (S.live?.warnings || 0) !== L.liveErrors && Date.now() - L.liveAt >= LIVE_LOG_EVERY) {
     L.liveAt = Date.now();
     return gameLog(L.page.path);
   }

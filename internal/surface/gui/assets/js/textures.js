@@ -240,6 +240,7 @@ function draw(measurements = false) {
   const enc = el("section", "card settings");
   setRow(enc, T("the DDS encoder"), I.toolOk ? null : [I.offer, I.offerTo && { text: "→ " + I.offerTo, paths: [I.offerTo] }], I.toolOk ? factText(el("span", "muted"), { text: I.tool, paths: [I.toolPath] }) : null,
     I.toolOk || !I.offer ? null : button(T("download todds…"), "", () => install(I), "primary"));
+  if (!I.toolOk) enc.querySelectorAll(".l > .sub.word-facts").forEach((s) => s.classList.add("one-line"));
   if (!I.toolOk) enc.querySelector(".name").after(pathContent(el("div", "sub warn"), I.tool, [I.toolPath]));
   w.append(slot(enc, "encoder"));
 

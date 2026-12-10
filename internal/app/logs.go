@@ -405,6 +405,10 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 			cur.CompSize, cur.CompSum = cm.size, cm.sum
 		}
 	}
+	if logs.NewerMonitorSchema(path) > 0 {
+		// The file read is itself a newer Monitor's log: its lines are not Player.log's.
+		rep.Companion, rep.CompanionNewer = filepath.Base(path), logs.TooNewText
+	}
 	rep.Cursor = cur.String()
 	only := companionOnly(lf, comp)
 	var memo *attrMemo
@@ -1697,6 +1701,10 @@ var logSeverity = map[string]string{
 	logs.ClassTexture: finding.Warning, logs.ClassSave: finding.Warning, logs.ClassGameError: finding.Warning,
 	logs.ClassModReport: finding.Info, logs.ClassOther: finding.Info, logs.ClassNoise: finding.Info,
 }
+
+// LogSeverity is how RimArcho rates a cluster of a class: finding.Error, finding.Warning (a
+// failed patch, a missing reference: the game goes on without that content) or finding.Info.
+func LogSeverity(class string) string { return logSeverity[class] }
 
 // findingKey keeps a log problem's ref (and an ignore of it) stable across logs and
 // install locations: the cluster key with each absolute path cut to its last three parts.

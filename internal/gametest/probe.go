@@ -13,7 +13,8 @@ const ProbeQuit = "-probequit"
 
 const probePrefix = "[Probe] "
 
-// The converted 1.7 console format: "2026-11-05 03:36:12.000  INFO message" (console.go).
+// The converted 1.7 console format: "2026-11-05 03:36:12.000  INFO [Console] message"
+// (console.go); runs before 1.1.12 wrote no category.
 var waylithMessage = regexp.MustCompile(`^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d\.\d+ +[A-Z]+ `)
 
 // ProbeLine returns the text after "[Probe] " when a Player.log line is a probe message: the
@@ -22,6 +23,9 @@ func ProbeLine(line string) (string, bool) {
 	line = strings.TrimRight(line, "\r")
 	if loc := waylithMessage.FindStringIndex(line); loc != nil {
 		line = line[loc[1]:]
+		if rest, ok := strings.CutPrefix(line, ConsoleCategory+" "); ok {
+			line = rest
+		}
 	}
 	return strings.CutPrefix(line, probePrefix)
 }

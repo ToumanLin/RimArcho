@@ -123,6 +123,8 @@
   "list %s (last saved)": "목록 %s(마지막 저장본)",
   "pack %s (from the launch records)": "모드팩 %s(실행 기록 기준)",
   "data folder \"%s\"": "데이터 폴더 \"%s\"",
+  "another copy with packageId %s in the same place wins (the game ignores this one); it loads %s": "같은 위치에 있는 packageId %s의 다른 사본이 우선합니다(게임은 이것을 무시합니다). 불러오는 것은 %s",
+  "another copy with packageId %s in the same place wins (the game ignores this one)": "같은 위치에 있는 packageId %s의 다른 사본이 우선합니다(게임은 이것을 무시합니다)",
   "would copy %s to %s": "%s을(를) %s에 복사합니다",
   "files: %s (%s)": "파일: %s개(%s)",
   "directory located: %s": "폴더 위치를 지정했습니다: %s"

@@ -279,6 +279,20 @@ test("the first run is the guide's step 3: its step bar, and the managers looked
   assert.equal(h.screen.querySelector(".xc-else").hidden, true);
 });
 
+// 1.1.11 VM round V3, nit 12: while the managers are looked for, nothing is "not found" yet.
+test("while the managers are looked for, Not found? Choose its .exe waits", async () => {
+  let answer;
+  const h = await setup({ ImportSurvey: () => new Promise((resolve) => { answer = resolve; }) });
+  h.S.screen = "guide";
+  await h.m.exchange(true);
+  await flush();
+  assert.match(h.screen.textContent, /looking for RimSort, RimCrow, RimPy and RimStack/);
+  assert.equal(h.screen.querySelector(".xc-else").hidden, true, "no 'Not found?' while looking");
+  answer([]);
+  await flush();
+  assert.equal(h.screen.querySelector(".xc-else").hidden, false, "none found: the choice comes back");
+});
+
 test("with no manager found the choice of an .exe comes back", async () => {
   const h = await setup({ ImportSurvey: async () => [] });
   h.S.screen = "guide";

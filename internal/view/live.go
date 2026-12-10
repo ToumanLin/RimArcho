@@ -14,10 +14,13 @@ const GroupThisRun = 6
 
 // Live is the running game as the interfaces show it.
 type Live struct {
-	Running   bool   `json:"running"`
-	Owner     string `json:"owner,omitempty"`
-	Since     string `json:"since,omitempty"` // HH:MM
-	Errors    int    `json:"errors"`
+	Running bool   `json:"running"`
+	Owner   string `json:"owner,omitempty"`
+	Since   string `json:"since,omitempty"` // HH:MM
+	Errors  int    `json:"errors"`
+	// Warnings: this run's lines RimArcho rates below errors (a failed patch, a missing
+	// reference), as the last run counts them; Errors leaves them out.
+	Warnings  int    `json:"warnings,omitempty"`
 	LogNotice string `json:"logNotice,omitempty"`
 	Items     []Need `json:"items"`
 	// More and MoreCounted are the items Cap left out, all and counted ones.
@@ -95,7 +98,13 @@ func (t *LiveTracker) Update(a *app.App, st *app.LoadoutState) (*Live, error) {
 	}
 	l := &Live{Running: true, Owner: runningOwner(g), Paths: runningPaths(g), Since: run.Started.In(a.Loc).Format("15:04"), Pack: t.what.Pack, Guess: t.what.Guess}
 	l.Items = LiveNeeds(st, t.lv.Clusters())
-	l.Errors = len(l.Items)
+	for _, it := range l.Items {
+		if it.Counted {
+			l.Errors++
+		} else {
+			l.Warnings++
+		}
+	}
 	if t.lv.OmittedBytes > 0 {
 		l.LogNotice = Tf("%s of the log skipped to catch up with the game", SizeText(t.lv.OmittedBytes))
 	}
@@ -168,7 +177,10 @@ func LiveNeeds(st *app.LoadoutState, cs []*app.LiveCluster) []Need {
 		} else if c.OnlyCompanion && c.Report.Companion != "" {
 			ev = evidence(EvLog, c.Report.Companion)
 		}
-		n := Need{Group: GroupThisRun, Section: SectionRun, Text: text, Counted: true, Mods: ids, Status: StatusLog,
+		// A line rated below errors (a failed patch, a missing reference) is listed, not counted
+		// as an error: the last run counts it as a warning, and the running game said "12 errors
+		// in this run" for what became "12 warnings last time" (1.1.11 V2).
+		n := Need{Group: GroupThisRun, Section: SectionRun, Text: text, Counted: app.LogSeverity(c.Class) != finding.Warning, Mods: ids, Status: StatusLog,
 			Evidence: ev,
 			// like the last run's items: the game log at this cluster (the TUI: `archo log`).
 			// The live clusters are numbered per batch, not like the page: match the line.

@@ -205,6 +205,7 @@ func runOpened(ap *app.App, argv, rest []string, serveMCP bool, group mcp.Group,
 		}
 		return cmds.ExitOK
 	}
+	defer logAside(ap.Home)()
 	ctx := context.Background()
 	// Ctrl+C stops a test run, or an update waiting for the other RimArcho to close.
 	if len(rest) >= 2 && rest[0] == "test" && rest[1] == "run" || rest[0] == "update" || len(rest) >= 2 && (rest[0] == "workshop" || rest[0] == "monitor") && rest[1] == "publish" {

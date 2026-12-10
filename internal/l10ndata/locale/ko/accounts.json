@@ -108,6 +108,7 @@
   "included link is not a prefixed entry in the selected game scope: %s": "포함된 링크가 선택한 게임 범위의 접두사 항목이 아님: %s",
   "incoming link changed since preview: %s": "미리 보기 이후 들어오는 링크가 바뀜: %s",
   "incoming links changed since preview": "미리 보기 이후 들어오는 링크가 바뀜",
+  "install SteamCMD in Settings": "설정에서 SteamCMD를 설치하세요",
   "install SteamCMD in Settings; Workshop pages: %s": "설정에서 SteamCMD를 설치하세요. 창작마당 페이지: %s",
   "install subscription": "구독 설치",
   "installed at %s but scan did not find a live instance": "%s에 설치했지만 스캔에서 사용 중인 인스턴스를 찾지 못했어요",
