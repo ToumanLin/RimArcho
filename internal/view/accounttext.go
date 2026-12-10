@@ -49,6 +49,9 @@ var cliFormats = []string{
 	// a backup's dry run (archo pin --dry-run) and locating a folder (archo folder set): the
 	// details pane's confirmation and the status line (VM round 119-rest, zh)
 	"would copy %s to %s", "files: %s (%s)", "directory located: %s",
+	// why a batch enable left a copy out (the status line, without its finding code)
+	"another copy with packageId %s in the same place wins (the game ignores this one); it loads %s",
+	"another copy with packageId %s in the same place wins (the game ignores this one)",
 }
 
 func init() {

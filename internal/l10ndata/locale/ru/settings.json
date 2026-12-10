@@ -434,7 +434,7 @@
   "one per line: hom22 → the wording you suggest": "по одному в строке: hom22 → ваш вариант",
   "anything else": "что-то ещё",
   "Claude translated this language: fix wording that reads oddly": "этот язык перевёл Claude: исправьте неудачные формулировки",
-  "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "Русский перевод RimArcho сделан Claude. Если какая-то формулировка звучит странно, нажмите ctrl+\\, найдите код элемента и напишите здесь этот код и ваш вариант.",
+  "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "Русский перевод RimArcho сделан Claude. Если какая-то формулировка звучит странно, нажмите ctrl+\\, найдите код элемента и напишите здесь этот код и ваш вариант.",
   "interface language: %s": "язык интерфейса: %s",
   "reference numbers (%d)": "коды элементов (%d)",
   "not numbered on this computer": "на этом компьютере такого кода нет",
@@ -542,5 +542,12 @@
   "improve network stability": "улучшить стабильность сети",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "Иногда проверяет связь с сервером RimArcho и отправляет результаты. Рекомендуется в материковом Китае.",
   "moved to %s": "перемещено в %s",
-  "located at %s": "указано: %s"
+  "located at %s": "указано: %s",
+  "received": "получено",
+  "checked: not malicious": "проверено: не вредоносный",
+  "malicious: on the known-bad list": "вредоносный: в списке известных угроз",
+  "could not be checked": "проверить не удалось",
+  "your report on %s: %s": "ваша жалоба на %s: %s",
+  "new verdict": "новый вердикт",
+  "no longer kept by the relay": "ретранслятор больше не хранит"
 }

@@ -41,7 +41,10 @@ test("fallback recognises rooted paths and complete URLs without treating keys o
   // pair inside it is (VM round 2026-11-05: release notes copied ".../CHANGELOG.md)").
   for (const [text, url] of [["[notes](https://github.com/a/b/blob/v1/CHANGELOG.md)", "https://github.com/a/b/blob/v1/CHANGELOG.md"],
     ["see https://example.invalid/x.", "https://example.invalid/x"],
-    ["https://en.wikipedia.org/wiki/A_(b)", "https://en.wikipedia.org/wiki/A_(b)"]]) {
+    ["https://en.wikipedia.org/wiki/A_(b)", "https://en.wikipedia.org/wiki/A_(b)"],
+    // a full-width parenthesis opens the text after it (1.1.11 VM round V3, nit 15: the todds
+    // offer's address took "（MPL-2.0" with it)
+    ["来自 https://github.com/a/b/todds_Windows_0.4.1.zip（MPL-2.0）", "https://github.com/a/b/todds_Windows_0.4.1.zip"]]) {
     assert.equal(h.pathContent(h.el("div"), text).querySelector(".path-copy").dataset.path, url, text);
   }
   for (const text of ["ctrl+/", "↑↓ / enter", "1.6 / 1.7", "ludeon.rimworld", "Mods/", "from github.com/a/b", "moving mods"]) {

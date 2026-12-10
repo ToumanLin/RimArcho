@@ -108,6 +108,7 @@
   "included link is not a prefixed entry in the selected game scope: %s": "明确纳入的链接不在所选游戏的受管入口中：%s",
   "incoming link changed since preview: %s": "关联链接在预览后发生变化：%s",
   "incoming links changed since preview": "关联链接在预览后发生变化",
+  "install SteamCMD in Settings": "请在设置安装 SteamCMD",
   "install SteamCMD in Settings; Workshop pages: %s": "请在设置安装 SteamCMD；工坊页面：%s",
   "install subscription": "安装订阅",
   "installed at %s but scan did not find a live instance": "已安装于 %s，但扫描未找到有效的 Mod",

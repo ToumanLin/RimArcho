@@ -34,7 +34,7 @@ func TestConsoleLog(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if !strings.Contains(output.String(), "2026-10-24 03:36:12.000  ERROR An exception\n   at Example.Mod.Tick()\nDetails\n") {
+	if !strings.Contains(output.String(), "2026-10-24 03:36:12.000  ERROR [Console] An exception\n   at Example.Mod.Tick()\nDetails\n") {
 		t.Fatalf("streamed output: %q", output.String())
 	}
 	if err := c.flush(); err != nil {
@@ -152,5 +152,36 @@ func TestConsoleHookBuilt(t *testing.T) {
 	}
 	if !bytes.Contains(consoleHook, []byte("StartupHook")) || !bytes.Contains(consoleHook, []byte("set_OutputEncoding")) {
 		t.Fatal("embedded hook lacks StartupHook.Initialize setting Console.OutputEncoding")
+	}
+}
+
+// TestRule20ConsoleLogKeepsTheModPrefix: 20 §2: a 1.7 test run's log, converted from the game's
+// console, keeps the "[Mod]" prefix a message starts with, as the game's own log file does
+// after its category ("ERROR [Verse] [Integrated Implants] Patch operation … failed"): the
+// console has no category, and the log reader took the Mod's name for it, so the run's patch
+// failures named no Mod (1.1.11 V2 bug 3, matched by text since; why: nits-1111). A probe's
+// line is still found after the stand-in category.
+func TestRule20ConsoleLogKeepsTheModPrefix(t *testing.T) {
+	var output bytes.Buffer
+	c, err := newConsoleLog(&output, "1.7.5028 rev893", time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.Write([]byte("04:09:32 ERROR [Integrated Implants] Patch operation Verse.PatchOperationAdd(/Defs/HediffDef[defName=\"Coagulator\"]) failed\n04:09:33  INFO [Probe] RESULT ok\n")); err != nil {
+		t.Fatal(err)
+	}
+	f, err := logs.Parse(strings.NewReader(output.String()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.Entries) != 2 || !strings.HasPrefix(f.Entries[0].Message, "[Integrated Implants] Patch operation") {
+		t.Fatalf("parsed: %+v\n%s", f.Entries, output.String())
+	}
+	lines := strings.Split(output.String(), "\n")
+	if text, ok := ProbeLine(lines[len(lines)-2]); !ok || text != "RESULT ok" {
+		t.Errorf("probe line %q: %q %v", lines[len(lines)-2], text, ok)
+	}
+	if text, ok := ProbeLine("2026-11-05 03:36:12.000  INFO [Probe] RESULT ok"); !ok || text != "RESULT ok" {
+		t.Errorf("a run's log from before the category: %q %v", text, ok)
 	}
 }

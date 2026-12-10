@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -40,9 +41,9 @@ func TestRule19MonitorInstallDryRun(t *testing.T) {
 	}
 }
 
-// 19 §1, §9: Monitor's texts are Keyed translations in English, Simplified Chinese, Japanese,
-// Russian and Korean (the game's folder names), each language with every key English has,
-// and every key the code asks for exists in English.
+// 19 §1, §9: Monitor's texts are Keyed translations in English, Simplified and Traditional
+// Chinese, Japanese, Russian and Korean (the game's folder names), each language folder with
+// every key English has, and every key the code asks for exists in English.
 func TestRule19MonitorKeyedLanguages(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join("..", "..", "monitor")
@@ -58,13 +59,28 @@ func TestRule19MonitorKeyedLanguages(t *testing.T) {
 		}
 		return out
 	}
+	var langs []string
+	dirs, err := os.ReadDir(filepath.Join(root, "Languages"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range dirs {
+		if d.IsDir() && d.Name() != "English" {
+			langs = append(langs, d.Name())
+		}
+	}
+	for _, want := range []string{"ChineseSimplified", "ChineseTraditional", "Japanese", "Russian", "Korean"} {
+		if !slices.Contains(langs, want) {
+			t.Errorf("Monitor has no %s texts", want)
+		}
+	}
 	english := map[string]bool{}
 	for _, file := range []string{"ErrorWindow.xml", "Settings.xml"} {
 		en := keys("English", file)
 		for k := range en {
 			english[k] = true
 		}
-		for _, lang := range []string{"ChineseSimplified", "Japanese", "Russian", "Korean"} {
+		for _, lang := range langs {
 			got := keys(lang, file)
 			for k := range en {
 				if !got[k] {

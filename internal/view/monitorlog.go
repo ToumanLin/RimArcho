@@ -63,7 +63,7 @@ func MonitorKind(inferred string) string {
 
 // MonitorOf builds the section from a companion log read so far. links maps a normalised
 // first line to its Player.log cluster; running: the game still writes it.
-func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[string]string, running bool) *MonitorLog {
+func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[string]LogLink, running bool) *MonitorLog {
 	if c == nil {
 		return nil
 	}
@@ -133,8 +133,14 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 			me.Files = append(me.Files, shortFile(st, f))
 			me.FilePaths = append(me.FilePaths, f)
 		}
-		if id, ok := links[e.Match]; ok {
-			me.Cluster = id
+		if l, ok := links[e.Match]; ok {
+			me.Cluster = l.Cluster
+			if l.Mod != "" {
+				// The Mod the error is attributed to, as the Player.log tab and Can it run name
+				// it: Archo Monitor names the Mods of the files, so a patch's error in a Core
+				// def named Core (1.1.11 VM round V1, Bug 10). The files stay the Monitor's.
+				me.Mods = []string{l.Mod}
+			}
 		} else if links != nil && e.Monitor && (e.Level == "ERROR" || e.Level == "WARNING") {
 			me.Only = true
 		}
@@ -204,17 +210,34 @@ func lineKey(msg string) string {
 	return logs.Normalize(strings.TrimSpace(msg))
 }
 
-// logLinks maps each cluster's normalised first line to its id (the first cluster wins).
-func logLinks(cs []*app.LogCluster) map[string]string {
-	out := map[string]string{}
+// LogLink is the Player.log cluster a companion entry matches: its id and the Mod it is
+// attributed to ("" for none), the one the Player.log tab and Can it run name.
+type LogLink struct {
+	Cluster string
+	Mod     string
+}
+
+// logLinks maps each cluster's normalised first line to its link (the first cluster wins).
+func logLinks(st *app.LoadoutState, cs []*app.LogCluster) map[string]LogLink {
+	out := map[string]LogLink{}
 	for _, lc := range cs {
 		if lc.First == nil {
 			continue
 		}
 		k := lineKey(lc.First.Message)
-		if _, ok := out[k]; !ok {
-			out[k] = lc.ID
+		if _, ok := out[k]; ok {
+			continue
 		}
+		l := LogLink{Cluster: lc.ID}
+		if len(lc.Attr) > 0 {
+			l.Mod = lc.Attr[0].Instance
+			if st != nil {
+				if m := st.Ix.ByID[l.Mod]; m != nil {
+					l.Mod = m.DisplayName()
+				}
+			}
+		}
+		out[k] = l
 	}
 	return out
 }
@@ -268,7 +291,7 @@ func (t *LiveTracker) Companion(path string) *logs.Companion {
 // LiveMonitor is the section of path from the tracker's companion log, for the page's 2 s
 // refresh while the game runs (nil when the tracker does not follow path). links: the
 // page's (LogPage.Links).
-func LiveMonitor(a *app.App, st *app.LoadoutState, t *LiveTracker, path string, links map[string]string) *MonitorLog {
+func LiveMonitor(a *app.App, st *app.LoadoutState, t *LiveTracker, path string, links map[string]LogLink) *MonitorLog {
 	c := t.Companion(path)
 	if c == nil {
 		return nil

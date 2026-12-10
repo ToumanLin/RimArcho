@@ -1,0 +1,13 @@
+{
+  "delete generated code; it can be recreated": "刪除產生的程式碼；以後可以重新產生",
+  "source library": "原始碼庫",
+  "remove unused": "移除未使用項",
+  "remove unused folders from the source library": "移除未使用的原始碼庫資料夾",
+  "decompile the current list's mods": "反編譯目前清單的 Mod",
+  "decompiling…": "正在反編譯…",
+  "removed %d folders (%s)": "已移除 %d 個資料夾（%s）",
+  "the current list's mods are in the source library": "目前清單的 Mod 已加入原始碼庫",
+  "%d unused folders, %s": "%d 個未使用的資料夾，%s",
+  "same code in: %s": "以下副本程式碼相同：%s",
+  "the source library has no unused folders": "原始碼庫中沒有未使用的資料夾"
+}

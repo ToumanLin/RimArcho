@@ -384,11 +384,15 @@ func (m *model) runLine() string {
 	p := &m.prob
 	if m.live != nil && m.live.Running {
 		text := T("no errors in this run")
-		switch n := m.live.Errors; {
+		switch n, w := m.live.Errors, m.live.Warnings; {
 		case n == 1:
 			text = T("1 error in this run")
 		case n > 1:
 			text = Tf("%d errors in this run", n)
+		case w == 1:
+			text = T("1 warning in this run")
+		case w > 1:
+			text = Tf("%d warnings in this run", w)
 		}
 		if m.live.Pack != "" {
 			text += "  " + Tf("pack %s", m.live.Pack)

@@ -108,6 +108,7 @@
   "included link is not a prefixed entry in the selected game scope: %s": "指定されたリンクは選択したゲーム範囲の管理対象エントリーではありません：%s",
   "incoming link changed since preview: %s": "プレビュー後に外部からのリンクが変更されました：%s",
   "incoming links changed since preview": "プレビュー後に外部からのリンクが変更されました",
+  "install SteamCMD in Settings": "設定からSteamCMDをインストールしてください",
   "install SteamCMD in Settings; Workshop pages: %s": "設定からSteamCMDをインストールしてください。ワークショップページ：%s",
   "install subscription": "サブスクリプションをインストール",
   "installed at %s but scan did not find a live instance": "%sにインストールしましたが、スキャンでは有効なMODが見つかりませんでした",

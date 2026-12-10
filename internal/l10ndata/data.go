@@ -41,6 +41,11 @@ func ResolveLang(v string) string {
 	}
 	// System names carry a region or encoding (zh-Hans-CN, ja-JP, ja_JP.UTF-8): keep the language.
 	v = strings.ToLower(v)
+	if traditionalChinese(v) {
+		if _, ok := Locales[TraditionalChinese]; ok {
+			return TraditionalChinese
+		}
+	}
 	if i := strings.IndexAny(v, "-_.@"); i > 0 {
 		v = v[:i]
 	}
@@ -48,6 +53,29 @@ func ResolveLang(v string) string {
 		return v
 	}
 	return "en"
+}
+
+// TraditionalChinese is the Traditional Chinese locale's code (Taiwan usage); plain zh is
+// Simplified Chinese.
+const TraditionalChinese = "zh-TW"
+
+// traditionalChinese: a lowercased language name is Chinese in the Traditional script: its
+// script says Hant, or its region writes Traditional (TW, HK, MO) and no Hans says otherwise
+// (zh-Hant-TW, zh-TW, zh_HK.UTF-8, zh-Hant; not zh-Hans-HK, zh-CN, zh).
+func traditionalChinese(v string) bool {
+	parts := strings.FieldsFunc(v, func(r rune) bool { return r == '-' || r == '_' || r == '.' || r == '@' })
+	if len(parts) < 2 || parts[0] != "zh" {
+		return false
+	}
+	for _, p := range parts[1:] {
+		switch p {
+		case "hant", "tw", "hk", "mo":
+			return true
+		case "hans", "cn", "sg", "my":
+			return false
+		}
+	}
+	return false
 }
 
 //go:embed locale/en/legacy-accounts.json

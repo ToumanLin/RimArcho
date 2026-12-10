@@ -4,6 +4,7 @@ package gui
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/ToumanLin/RimArcho/internal/cmds"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
@@ -22,8 +23,8 @@ type GuideLanguage struct {
 	System string   `json:"system"`
 }
 
-// GuideLanguages reads the language row's choices: English, Chinese, then the others by
-// code, each named in itself.
+// GuideLanguages reads the language row's choices: English, Simplified and Traditional
+// Chinese, then the others by code, each named in itself.
 func (s *API) GuideLanguages() GuideLanguage {
 	s.mu.Lock()
 	v := cmds.Setting(s.a, "ui.lang")
@@ -32,9 +33,9 @@ func (s *API) GuideLanguages() GuideLanguage {
 	if out.Value == "" {
 		out.Value = "auto"
 	}
-	codes := []string{"en", "zh"}
+	codes := []string{"en", "zh", l10ndata.TraditionalChinese}
 	for _, c := range l10ndata.LanguageCodes() {
-		if c != "auto" && c != "en" && c != "zh" {
+		if c != "auto" && !slices.Contains(codes, c) {
 			codes = append(codes, c)
 		}
 	}

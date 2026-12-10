@@ -123,6 +123,8 @@
   "list %s (last saved)": "リスト%s（最後に保存したもの）",
   "pack %s (from the launch records)": "MODパック%s（起動記録より）",
   "data folder \"%s\"": "データフォルダー \"%s\"",
+  "another copy with packageId %s in the same place wins (the game ignores this one); it loads %s": "同じ場所にある packageId %s の別のコピーが優先されます（ゲームはこれを無視します）。読み込まれるのは %s",
+  "another copy with packageId %s in the same place wins (the game ignores this one)": "同じ場所にある packageId %s の別のコピーが優先されます（ゲームはこれを無視します）",
   "would copy %s to %s": "%s を %s にコピーします",
   "files: %s (%s)": "ファイル：%s 個（%s）",
   "directory located: %s": "フォルダーの場所を設定しました：%s"

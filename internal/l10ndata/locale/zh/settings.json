@@ -434,7 +434,7 @@
   "one per line: hom22 → the wording you suggest": "每行一条：hom22 → 你建议的说法",
   "anything else": "其他补充",
   "Claude translated this language: fix wording that reads oddly": "这门语言由 Claude 翻译：修正读起来别扭的文字",
-  "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho 的韩语和俄语由 Claude 翻译。若有文字读起来别扭，请按 ctrl+\\，然后在这里写下该元素的编号和你的修正。",
+  "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho 的韩语、俄语和繁体中文由 Claude 翻译。若有文字读起来别扭，请按 ctrl+\\，然后在这里写下该元素的编号和你的修正。",
   "interface language: %s": "界面语言：%s",
   "reference numbers (%d)": "元素编号（%d）",
   "not numbered on this computer": "这台电脑上没有这个编号",
@@ -542,5 +542,12 @@
   "improve network stability": "改善网络连接",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "偶尔测试与 RimArcho 服务器的连接并发送结果。建议中国大陆玩家开启。",
   "moved to %s": "已移动到 %s",
-  "located at %s": "已指向 %s"
+  "located at %s": "已指向 %s",
+  "received": "已收到",
+  "checked: not malicious": "已检查：不是恶意",
+  "malicious: on the known-bad list": "恶意：已列入已知恶意清单",
+  "could not be checked": "无法检查",
+  "your report on %s: %s": "你对 %s 的举报：%s",
+  "new verdict": "新结论",
+  "no longer kept by the relay": "中转站已不再保存"
 }

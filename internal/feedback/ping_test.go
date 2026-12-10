@@ -36,6 +36,9 @@ func TestPingWords(t *testing.T) {
 			t.Errorf("PingSysLang(%q) = %q, want %q", c.in, got, c.want)
 		}
 	}
+	if PingLang("zh-TW") != "zh-Hant" || PingLang("zh") != "zh" || PingLang("ko") != "ko" || PingLang("en") != "en" {
+		t.Error("PingLang")
+	}
 	if PingOS("windows", 26100) != "windows-11" || PingOS("windows", 19045) != "windows-10" || PingOS("windows", 0) != "windows-other" ||
 		PingOS("linux", 0) != "linux" || PingOS("darwin", 0) != "other" {
 		t.Error("PingOS")

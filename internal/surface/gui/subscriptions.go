@@ -10,6 +10,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/modchanges"
+	"github.com/ToumanLin/RimArcho/internal/perftrace"
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
@@ -41,14 +42,19 @@ func (s *API) subscriptionsPageRead(library bool, of string) (*view.Subscription
 	}
 	// The full inventory is scope independent; only history is narrowed by o.
 	// Loadout may import an external ModsConfig.xml on this reader connection.
+	span := perftrace.Span("Subscriptions-key")
 	key += "|" + a.Store.ChangeKey() + "|" + a.SubscriptionInventoryKey(st.Ix)
+	span()
 	if w.lib == nil || w.key != key {
+		span := perftrace.Span("Subscriptions-library")
 		lib, err := a.Library()
+		span()
 		if err != nil {
 			return nil, err
 		}
 		w.lib, w.key = lib, key
 	}
+	defer perftrace.Span("Subscriptions-page")()
 	return view.BuildSubscriptionsFromLibrary(a, st, o, w.lib)
 }
 

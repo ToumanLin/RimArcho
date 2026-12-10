@@ -434,7 +434,7 @@
   "one per line: hom22 → the wording you suggest": "1 行に 1 つ：hom22 → 提案する言い回し",
   "anything else": "その他",
   "Claude translated this language: fix wording that reads oddly": "この言語は Claude が翻訳しました：不自然な言い回しを直す",
-  "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho の韓国語とロシア語は Claude が翻訳しています。不自然な言い回しがあれば ctrl+\\ を押し、その要素の番号と修正をここに書いてください。",
+  "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho の韓国語、ロシア語、繁体字中国語は Claude が翻訳しています。不自然な言い回しがあれば ctrl+\\ を押し、その要素の番号と修正をここに書いてください。",
   "interface language: %s": "表示言語: %s",
   "reference numbers (%d)": "要素の番号（%d）",
   "not numbered on this computer": "このコンピューターでは番号が付いていません",
@@ -542,5 +542,12 @@
   "improve network stability": "ネットワークの安定性を改善",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "RimArcho サーバーへの接続を時々テストし、結果を送信します。中国本土ではオンを推奨します。",
   "moved to %s": "%s に移動しました",
-  "located at %s": "%s を指定しました"
+  "located at %s": "%s を指定しました",
+  "received": "受付済み",
+  "checked: not malicious": "確認済み：悪意なし",
+  "malicious: on the known-bad list": "悪意あり：既知の危険リストに追加",
+  "could not be checked": "確認できませんでした",
+  "your report on %s: %s": "%s の報告：%s",
+  "new verdict": "新しい結論",
+  "no longer kept by the relay": "中継サーバーにもう残っていません"
 }

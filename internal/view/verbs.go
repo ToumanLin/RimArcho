@@ -2,6 +2,7 @@ package view
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -187,8 +188,19 @@ func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
 	if len(names) > 1 {
 		what = Tf("%d Mods (%s…)", len(names), names[0])
 	}
-	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, Humanize(nil, left[0].Why))
+	st, _ := a.Loadout()
+	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, Humanize(st, withoutCode(left[0].Why)))
 	return r, nil
+}
+
+// codeRe is a finding's code at the start of a refusal ("pkg.duplicate-installed: …").
+var codeRe = regexp.MustCompile(`^[a-z]+(?:\.[a-z0-9-]+)+: `)
+
+// withoutCode is a refusal without the finding code the CLI starts it with: the status line
+// says the reason in words (VM 2026-12-10 recheck-r1: a batch enable read "left out 3 Mods
+// (Scenario Searchbars…): pkg.dup…", the code filling the line).
+func withoutCode(why string) string {
+	return codeRe.ReplaceAllString(why, "")
 }
 
 // Stage is t: stage the mods; from Staging put them back where they were.

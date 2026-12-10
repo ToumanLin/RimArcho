@@ -312,7 +312,7 @@ func (a *App) SubscribeWorkshop(inputs []string, forceSteamCMD, dryRun bool, cal
 			if it.Result == "" {
 				it.Result = "failed: download was not confirmed"
 				if err != nil {
-					it.Result = "failed: " + err.Error()
+					it.Result = "failed: " + itemFailure(err)
 				}
 			}
 			ti.State, ti.Why = ItemFail, strings.TrimPrefix(it.Result, "failed: ")

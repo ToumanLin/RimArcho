@@ -21,7 +21,7 @@ const plain = (x) => JSON.parse(JSON.stringify(x));
 const all = (node) => [node, ...node.children.flatMap(all)];
 const buttons = (node) => all(node).filter((n) => n.tag === 'button');
 const freshN = () => ({ data: null, cols: [[], []], cur: [0, 0], at: ['', ''], col: 0, open: new Set(), els: [[], []],
-  more: false, done: [], batch: 0, before: null, ready: false, ask: null, others: false, env: '' });
+  more: false, done: [], batch: 0, before: null, ready: false, ask: null, others: false, env: '', plan: 0 });
 
 function cardContext(calls) {
   const context = createContext({ el, N: { ...freshN(), data: { items: [{ id: 'run1', section: 4, actions: [{ kind: 'game-log' }] }] } }, T: (s) => s, Tf: (s, ...a) => s.replace(/%[ds]/g, () => a.shift()),

@@ -101,7 +101,7 @@ func translationsCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		f := t.Of(m.ID)
 		switch {
 		case f == nil:
-		case f.Tier != langpack.None:
+		case !f.Ordinary():
 			packs = append(packs, packLine(st, t, m, f, on))
 		case !f.Text:
 		case f.Own:

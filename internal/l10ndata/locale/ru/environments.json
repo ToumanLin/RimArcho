@@ -123,6 +123,8 @@
   "list %s (last saved)": "список %s (последнее сохранение)",
   "pack %s (from the launch records)": "сборка %s (по записям запусков)",
   "data folder \"%s\"": "папка данных \"%s\"",
+  "another copy with packageId %s in the same place wins (the game ignores this one); it loads %s": "в том же месте побеждает другая копия с packageId %s (игра пропускает эту); загружается %s",
+  "another copy with packageId %s in the same place wins (the game ignores this one)": "в том же месте побеждает другая копия с packageId %s (игра пропускает эту)",
   "would copy %s to %s": "%s будет скопирован в %s",
   "files: %s (%s)": "файлов: %s (%s)",
   "directory located: %s": "папка найдена: %s"

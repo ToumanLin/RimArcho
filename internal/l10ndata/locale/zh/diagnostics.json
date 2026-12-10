@@ -232,6 +232,8 @@
   "memory": "内存",
   "1 error in this run": "本次运行 1 个报错",
   "%d errors in this run": "本次运行 %d 个报错",
+  "1 warning in this run": "本次运行 1 个警告",
+  "%d warnings in this run": "本次运行 %d 个警告",
   "no errors in this run": "本次运行没有报错",
   "no errors last time": "上次没有报错",
   "%s: %d errors in the last run": "%s：上次运行 %d 个报错",

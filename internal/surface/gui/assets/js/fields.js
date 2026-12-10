@@ -96,7 +96,7 @@ export function pathContent(node, text, paths = []) {
     // name (C:\Users\O'Brien\saves, C:\Mods\Players' Pack\x; review of 2026-12-04): a path
     // in double quotes ends only at the closing ", one in single quotes at the last ' that a
     // boundary follows, and one without quotes before a quote that opens (" 'Alpha'").
-    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|\s'|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
+    const rooted = /(^|[\s("'\uff08\uff1a])((?:https?:\/\/[^\s<>"'\uff08\uff1f\u3002\uff1b\uff0c\uff09]+)|(?:(?:[a-z]:[\\/]|\\\\[^\\\s]+\\|\/[^/\s:]+\/)[^<>"|\n]*?)(?=[:;]\s|:\d+\b|\s'|["?\uff1f\u3002\uff1b\uff0c\uff09]|$))/gi;
     // where a quoted path ends: the index of its closing quote in part, or -1
     const closing = (part, start, quote) => {
       if (quote === '"') return part.indexOf('"', start);

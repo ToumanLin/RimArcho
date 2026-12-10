@@ -36,7 +36,7 @@ func ruleGLSortedKeys(m map[string]string) []string {
 // TestRuleGLFixedUIForms: glossary, every language: the interface's fixed names (the table
 // below holds each language's word). Game Config has one fixed form per language and its
 // page explains it as game version + Mod options; installed games are "game versions"; the
-// two scan verbs are rescan and check again; the lock library is the backup library and a
+// two scan verbs are rescan and check again (zh-TW: zh's words in Traditional script); the lock library is the backup library and a
 // locked version a backup version; pin and unpin are backup this version / stop using this
 // backup; zh follows a collection with the word for "keep up with"; the editor area says
 // Disabled; Mod options use the game's own window name; the page names are mod library, can
@@ -46,25 +46,25 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 		key  string
 		lang map[string]string
 	}{
-		{"Game Config", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0438\u0433\u0440\u044b"}},
-		{"Game Configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
-		{"game versions on this computer", map[string]string{"zh": "\u672c\u673a\u7684\u6e38\u620f\u7248\u672c", "ja": "\u3053\u306ePC\u306e\u30b2\u30fc\u30e0\u30d0\u30fc\u30b8\u30e7\u30f3"}},
-		{"rescan", map[string]string{"zh": "\u91cd\u65b0\u626b\u63cf"}},
-		{"check again", map[string]string{"zh": "\u91cd\u65b0\u68c0\u67e5"}},
-		{"backup library", map[string]string{"zh": "\u5907\u4efd\u5e93", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u30e9\u30a4\u30d6\u30e9\u30ea", "ko": "\ubc31\uc5c5 \ub77c\uc774\ube0c\ub7ec\ub9ac", "ru": "\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439"}},
-		{"backup version", map[string]string{"zh": "\u5907\u4efd\u7248\u672c", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u7248", "ko": "\ubc31\uc5c5 \ubc84\uc804", "ru": "\u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f"}},
-		{"backup this version", map[string]string{"zh": "\u5907\u4efd\u8fd9\u4e2a\u7248\u672c", "ja": "\u3053\u306e\u30d0\u30fc\u30b8\u30e7\u30f3\u3092\u30d0\u30c3\u30af\u30a2\u30c3\u30d7"}},
-		{"stop using this backup", map[string]string{"zh": "\u4e0d\u518d\u4f7f\u7528\u8fd9\u4e2a\u5907\u4efd"}},
-		{"follow", map[string]string{"zh": "\u8ddf\u7740"}},
-		{"stop following", map[string]string{"zh": "\u4e0d\u518d\u8ddf\u7740"}},
-		{"follows Steam collections", map[string]string{"zh": "\u8ddf\u7740 Steam \u5408\u96c6"}},
-		{"Disabled", map[string]string{"zh": "\u672a\u542f\u7528"}},
-		{"Enabled", map[string]string{"zh": "\u5df2\u542f\u7528"}},
-		{"Mod options", map[string]string{"zh": "Mod \u9009\u9879", "ja": "MOD\u30aa\u30d7\u30b7\u30e7\u30f3", "ko": "\ubaa8\ub4dc \uc124\uc815", "ru": "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0434\u043e\u0432"}},
-		{"mod options", map[string]string{"zh": "Mod \u9009\u9879", "ja": "MOD\u30aa\u30d7\u30b7\u30e7\u30f3", "ko": "\ubaa8\ub4dc \uc124\uc815", "ru": "\u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0434\u043e\u0432"}},
-		{"can it run", map[string]string{"zh": "\u80fd\u4e0d\u80fd\u8dd1", "ja": "\u8d77\u52d5\u524d\u30c1\u30a7\u30c3\u30af", "ko": "\uc2e4\ud589 \uc810\uac80", "ru": "\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0437\u0430\u043f\u0443\u0441\u043a\u0430"}},
-		{"mod library", map[string]string{"zh": "Mod \u5e93"}},
-		{"start", map[string]string{"zh": "\u542f\u52a8"}},
+		{"Game Config", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0438\u0433\u0440\u044b"}},
+		{"Game Configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
+		{"game versions on this computer", map[string]string{"zh": "\u672c\u673a\u7684\u6e38\u620f\u7248\u672c", "zh-TW": "\u672c\u6a5f\u7684\u904a\u6232\u7248\u672c", "ja": "\u3053\u306ePC\u306e\u30b2\u30fc\u30e0\u30d0\u30fc\u30b8\u30e7\u30f3"}},
+		{"rescan", map[string]string{"zh": "\u91cd\u65b0\u626b\u63cf", "zh-TW": "\u91cd\u65b0\u6383\u63cf"}},
+		{"check again", map[string]string{"zh": "\u91cd\u65b0\u68c0\u67e5", "zh-TW": "\u91cd\u65b0\u6aa2\u67e5"}},
+		{"backup library", map[string]string{"zh": "\u5907\u4efd\u5e93", "zh-TW": "\u5099\u4efd\u5eab", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u30e9\u30a4\u30d6\u30e9\u30ea", "ko": "\ubc31\uc5c5 \ub77c\uc774\ube0c\ub7ec\ub9ac", "ru": "\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439"}},
+		{"backup version", map[string]string{"zh": "\u5907\u4efd\u7248\u672c", "zh-TW": "\u5099\u4efd\u7248\u672c", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u7248", "ko": "\ubc31\uc5c5 \ubc84\uc804", "ru": "\u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f"}},
+		{"backup this version", map[string]string{"zh": "\u5907\u4efd\u8fd9\u4e2a\u7248\u672c", "zh-TW": "\u5099\u4efd\u9019\u500b\u7248\u672c", "ja": "\u3053\u306e\u30d0\u30fc\u30b8\u30e7\u30f3\u3092\u30d0\u30c3\u30af\u30a2\u30c3\u30d7"}},
+		{"stop using this backup", map[string]string{"zh": "\u4e0d\u518d\u4f7f\u7528\u8fd9\u4e2a\u5907\u4efd", "zh-TW": "\u4e0d\u518d\u4f7f\u7528\u9019\u500b\u5099\u4efd"}},
+		{"follow", map[string]string{"zh": "\u8ddf\u7740", "zh-TW": "\u8ddf\u8457"}},
+		{"stop following", map[string]string{"zh": "\u4e0d\u518d\u8ddf\u7740", "zh-TW": "\u4e0d\u518d\u8ddf\u8457"}},
+		{"follows Steam collections", map[string]string{"zh": "\u8ddf\u7740 Steam \u5408\u96c6", "zh-TW": "\u8ddf\u8457 Steam \u6536\u85cf\u96c6"}},
+		{"Disabled", map[string]string{"zh": "\u672a\u542f\u7528", "zh-TW": "\u672a\u555f\u7528"}},
+		{"Enabled", map[string]string{"zh": "\u5df2\u542f\u7528", "zh-TW": "\u5df2\u555f\u7528"}},
+		{"Mod options", map[string]string{"zh": "Mod \u9009\u9879", "zh-TW": "Mod \u9078\u9805", "ja": "MOD\u30aa\u30d7\u30b7\u30e7\u30f3", "ko": "\ubaa8\ub4dc \uc124\uc815", "ru": "\u041d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0434\u043e\u0432"}},
+		{"mod options", map[string]string{"zh": "Mod \u9009\u9879", "zh-TW": "Mod \u9078\u9805", "ja": "MOD\u30aa\u30d7\u30b7\u30e7\u30f3", "ko": "\ubaa8\ub4dc \uc124\uc815", "ru": "\u043d\u0430\u0441\u0442\u0440\u043e\u0439\u043a\u0438 \u043c\u043e\u0434\u043e\u0432"}},
+		{"can it run", map[string]string{"zh": "\u80fd\u4e0d\u80fd\u8dd1", "zh-TW": "\u80fd\u4e0d\u80fd\u8dd1", "ja": "\u8d77\u52d5\u524d\u30c1\u30a7\u30c3\u30af", "ko": "\uc2e4\ud589 \uc810\uac80", "ru": "\u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0430 \u0437\u0430\u043f\u0443\u0441\u043a\u0430"}},
+		{"mod library", map[string]string{"zh": "Mod \u5e93", "zh-TW": "Mod \u5eab"}},
+		{"start", map[string]string{"zh": "\u542f\u52a8", "zh-TW": "\u555f\u52d5"}},
 	}
 	for _, w := range want {
 		for lang, text := range w.lang {
@@ -76,6 +76,9 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 	explain := "Game Config = game version + Mod options; RimWorld starts from it"
 	if got := ruleGLText("zh")[explain]; !strings.HasPrefix(got, "\u6e38\u620f\u914d\u7f6e = \u6e38\u620f\u7248\u672c + Mod \u9009\u9879") {
 		t.Errorf("zh explains Game Config as %q", got)
+	}
+	if got := ruleGLText(TraditionalChinese)[explain]; !strings.HasPrefix(got, "\u904a\u6232\u914d\u7f6e = \u904a\u6232\u7248\u672c + Mod \u9078\u9805") {
+		t.Errorf("zh-TW explains Game Config as %q", got)
 	}
 }
 
@@ -115,6 +118,9 @@ func TestRuleGLTermsInEveryText(t *testing.T) {
 		{key: regexp.MustCompile(`(?i)\bMod options\b`), lang: "ja", must: regexp.MustCompile("MOD ?\u30aa\u30d7\u30b7\u30e7\u30f3")},
 		{key: regexp.MustCompile(`(?i)\bMod options\b`), lang: "ko", must: regexp.MustCompile("\ubaa8\ub4dc \uc124\uc815")},
 		{key: regexp.MustCompile(`(?i)\bMod options\b`), lang: "ru", must: regexp.MustCompile("(?i)\u043d\u0430\u0441\u0442\u0440\u043e\\S* \u043c\u043e\u0434")},
+		{key: regexp.MustCompile(`Game Config`), lang: TraditionalChinese, must: regexp.MustCompile("\u904a\u6232\u914d\u7f6e"), skip: webView2},
+		{key: regexp.MustCompile(`backup library`), lang: TraditionalChinese, must: regexp.MustCompile("\u5099\u4efd\u5eab")},
+		{key: regexp.MustCompile(`(?i)\bMod options\b`), lang: TraditionalChinese, must: regexp.MustCompile("Mod (\u7684)?\u9078\u9805"), not: regexp.MustCompile("Mod ?\u8a2d\u5b9a")},
 		{key: regexp.MustCompile(`(?i)collection`), lang: "zh", not: regexp.MustCompile("\u5173\u8054")},
 		{key: regexp.MustCompile(`(?i)\bgame (versions?|installations?|folders?)\b`), lang: "zh", not: regexp.MustCompile("\u672c\u4f53|\u5b89\u88c5")},
 	}

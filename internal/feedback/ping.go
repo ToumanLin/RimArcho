@@ -85,6 +85,15 @@ func PingOS(goos string, build int) string {
 	return "other"
 }
 
+// PingLang is an interface language code as the count sends it: the code itself, except
+// Traditional Chinese (zh-TW), which the relay's language tags write by its script, zh-Hant.
+func PingLang(code string) string {
+	if code == "zh-TW" {
+		return "zh-Hant"
+	}
+	return code
+}
+
 // PingSysLang turns a system language name (zh-Hans-CN, de-DE, ja_JP.UTF-8) into its
 // primary subtag, with the script for Chinese only (zh-Hans, zh-Hant); "und" when unknown.
 func PingSysLang(name string) string {

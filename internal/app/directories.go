@@ -604,7 +604,7 @@ func (a *App) MoveDirectory(id, path string) (copied bool, err error) {
 			return false, err
 		}
 	}
-	if _, err := os.Lstat(d.Path); errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool" {
+	if unmade(d) {
 		return false, a.moveUnusedDirectory(d, path)
 	}
 	empty, err := a.checkMove(d, path)
@@ -729,6 +729,23 @@ func (a *App) checkMove(d *ManagedDirectory, path string) (empty bool, err error
 // moveUnusedDirectory moves a folder RimArcho has not used yet (such as the SteamCMD
 // download folder before the first download): there is nothing to carry, so the new folder
 // is created and recorded, as folder set would.
+// unmade: a folder RimArcho has not made yet (nothing used it): a move only sets its place
+// and makes it there.
+func unmade(d *ManagedDirectory) bool {
+	_, err := os.Lstat(d.Path)
+	return errors.Is(err, os.ErrNotExist) && d.Status == "unused" && d.Kind != "game" && d.ID != "steamcmd-tool"
+}
+
+// DirectoryUnmade says whether MoveDirectory(id, …) would only set the place of a folder
+// that was never made (archo folder move says so instead of "renamed").
+func (a *App) DirectoryUnmade(id string) bool {
+	if id == LocalRootID {
+		return false
+	}
+	d, err := a.managedDirectory(id)
+	return err == nil && unmade(d)
+}
+
 func (a *App) moveUnusedDirectory(d *ManagedDirectory, path string) error {
 	if directoriesOverlap(d.Path, path) {
 		return errors.New(ErrMoveOverlap)

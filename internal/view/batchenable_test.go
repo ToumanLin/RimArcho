@@ -11,7 +11,7 @@ import (
 
 // Space on a selection of Disabled Mods that holds two copies of one package enables the
 // rest and says on the status line which copy it left out and why, instead of refusing the
-// whole selection (Linux VM round 2026-12-10).
+// whole selection (Linux VM round 2026-12-10); the reason is in words, not the finding code.
 func TestToggleBatchNamesWhatItLeftOut(t *testing.T) {
 	view.SetLang("en")
 	e := testkit.New(t)
@@ -40,5 +40,15 @@ func TestToggleBatchNamesWhatItLeftOut(t *testing.T) {
 	}
 	if !strings.Contains(r.Text, "enabled 2; left out Twin:") || len(r.Placed) != 2 {
 		t.Fatalf("result: %q placed %v", r.Text, r.Placed)
+	}
+	// the reason in words, without the CLI's finding code, the copy that loads by name and
+	// folder (VM 2026-12-10 recheck-r1: "left out 3 Mods (Scenario Searchbars…): pkg.dup…")
+	if strings.Contains(r.Text, "pkg.duplicate") || !strings.Contains(r.Text, "another copy with packageId tester.twin in the same place wins") || !strings.Contains(r.Text, "it loads Twin (local, Twin") {
+		t.Errorf("reason: %q", r.Text)
+	}
+	view.SetLang("zh")
+	defer view.SetLang("en")
+	if zh := view.Humanize(st, "another copy with packageId tester.twin in the same place wins (the game ignores this one); it loads #x Twin"); !strings.Contains(zh, view.Tf("another copy with packageId %s in the same place wins (the game ignores this one); it loads %s", "tester.twin", "#x Twin")) || strings.Contains(zh, "same place wins") {
+		t.Errorf("zh: %q", zh)
 	}
 }

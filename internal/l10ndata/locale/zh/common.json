@@ -911,5 +911,11 @@
   "mostly in its Harmony patches": "主要在它的 Harmony 补丁里",
   "and %d more Mods": "还有 %d 个 Mod",
   "analysed %s": "已分析 %s",
-  "finding what slows %s…": "正在找出拖慢 %s 的东西…"
+  "finding what slows %s…": "正在找出拖慢 %s 的东西…",
+  "%d enabled mods have a translation pack on the Workshop": "%d 个已启用的 Mod 在创意工坊有翻译包",
+  "%s has a translation pack on the Workshop": "%s 在创意工坊有翻译包",
+  "subscribe to play them in your language; each gets its pack with the most subscribers": "订阅后就能用你的语言玩；每个 Mod 取订阅人数最多的翻译包",
+  "subscribe to %d translation packs": "订阅 %d 个翻译包",
+  "subscribe to the translation pack": "订阅这个翻译包",
+  "a pack on the Workshop": "创意工坊有翻译包"
 }

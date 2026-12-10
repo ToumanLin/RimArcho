@@ -78,6 +78,7 @@ var catalogCodes = map[string][]string{
 	"texture.stale":            {"warning"},
 	"translation.available":    {"info"},
 	"translation.orphan":       {"info"},
+	"translation.workshop":     {"info"},
 	"version.unsupported":      {"info", "warning"},
 }
 

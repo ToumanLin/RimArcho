@@ -434,7 +434,7 @@
   "one per line: hom22 → the wording you suggest": "한 줄에 하나씩: hom22 → 제안하는 문구",
   "anything else": "그 밖에 하고 싶은 말",
   "Claude translated this language: fix wording that reads oddly": "한국어는 Claude가 번역했어요: 어색한 문구를 고쳐 주세요",
-  "RimArcho's Korean and Russian are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho의 한국어는 Claude가 번역했어요. 어색하게 읽히는 문구가 있으면 ctrl+\\를 눌러 그 요소의 코드를 확인한 뒤, 코드와 고친 문구를 여기에 적어 주세요.",
+  "RimArcho's Korean, Russian and Traditional Chinese are translated by Claude. If some wording reads oddly, press ctrl+\\, then write the element's code and your correction here.": "RimArcho의 한국어는 Claude가 번역했어요. 어색하게 읽히는 문구가 있으면 ctrl+\\를 눌러 그 요소의 코드를 확인한 뒤, 코드와 고친 문구를 여기에 적어 주세요.",
   "interface language: %s": "인터페이스 언어: %s",
   "reference numbers (%d)": "요소 코드 (%d)",
   "not numbered on this computer": "이 컴퓨터에서 표시된 적 없는 코드",
@@ -542,5 +542,12 @@
   "improve network stability": "네트워크 안정성 개선",
   "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "RimArcho 서버 연결을 가끔 시험하고 결과를 보내요. 중국 본토에서는 켜기를 권장해요.",
   "moved to %s": "%s(으)로 옮겼습니다",
-  "located at %s": "%s(으)로 지정했습니다"
+  "located at %s": "%s(으)로 지정했습니다",
+  "received": "접수됨",
+  "checked: not malicious": "확인됨: 악성 아님",
+  "malicious: on the known-bad list": "악성: 알려진 위험 목록에 등록됨",
+  "could not be checked": "확인할 수 없음",
+  "your report on %s: %s": "%s 신고: %s",
+  "new verdict": "새 결과",
+  "no longer kept by the relay": "중계 서버에 더 이상 보관되지 않음"
 }

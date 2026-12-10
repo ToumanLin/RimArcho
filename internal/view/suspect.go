@@ -114,7 +114,7 @@ func SendSuspect(ctx context.Context, a *app.App, ref, note string) (*SuspectPre
 	if err != nil {
 		return nil, err
 	}
-	if err := a.SendSuspect(ctx, s); err != nil {
+	if err := a.SendSuspect(ctx, s, p.Name); err != nil {
 		return p, suspectSendError(err)
 	}
 	p.Done = T("sent for review")

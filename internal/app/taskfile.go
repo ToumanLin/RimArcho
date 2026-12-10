@@ -265,6 +265,21 @@ func slicesFilter(list []*Task, keep func(*Task) bool) []*Task {
 	return out
 }
 
+// Outside reads the record again when another program (the TUI, a CLI command, another
+// window) wrote it since this window last did, and says whether it did: the window then
+// tells its Background tasks page, which otherwise showed such a row only when opened again
+// (VM 2026-12-10 recheck-r1). A record this window wrote itself is no news.
+func (ts *Tasks) Outside() bool {
+	ts.mu.Lock()
+	if ts.path == "" || stampOf(ts.path) == ts.stampSeen {
+		ts.mu.Unlock()
+		return false
+	}
+	ts.syncLocked(false)
+	ts.mu.Unlock()
+	return true
+}
+
 // reloadLocked takes in what other windows wrote since this one last read the file. A
 // file written in the last two seconds is read again even when it looks the same: two
 // writes within the clock's tick can leave the same time and size.

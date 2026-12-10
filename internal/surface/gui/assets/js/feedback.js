@@ -29,7 +29,7 @@ const PARTS = ["mods", "paths", "log", "ops", "problems"];
 const F = {
   probs: [], cur: 0, side: "", contact: "", view: "form", change: false,
   tpls: null, lang: "", choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
-  open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: 0,
+  open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: "",
   // the suspicious Mod report: the Mod picked (a Workshop ID), the note, the record shown
   // (view.SuspectPreview), whether "what is sent" is unfolded, and how the last send went
   sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
@@ -79,12 +79,12 @@ export async function open() {
   if (!read.current()) return;
   // came for an unseen reply (the sidebar's dot): land on My reports, not on the form
   const hit = filled || suspect ? null : F.mine?.reports.find(r => r.unseen);
-  if (F.mine) for (const r of F.mine.reports) if (r.unseen) F.fresh.add(r.number);
-  F.landed = hit ? hit.number : 0;
+  if (F.mine) for (const r of F.mine.reports) if (r.unseen) F.fresh.add(r.id);
+  F.landed = hit ? hit.id : "";
   F.side = hit ? "mine" : suspect ? SUS : F.side === SUS && F.sus.kinds?.send ? SUS : prob().kind;
   draw();
   read.finish();
-  if (hit) $(`#screen .fb-rep[data-report="${hit.number}"]`)?.scrollIntoView({ block: "center" });
+  if (hit) $(`#screen .fb-rep[data-report="${hit.id}"]`)?.scrollIntoView({ block: "center" });
   else (F.side === SUS ? (suspect && F.sus.d ? $("#screen .fb-sus-note") : susField()) : filled ? openField() : firstField())?.focus({ preventScroll: true });
   checkReplies();
   loadChoices();
@@ -133,8 +133,8 @@ async function checkReplies() {
   if (S.screen !== "feedback") return;
   F.mine = mine;
   // the replies new on this visit stay marked while the page is open; the dot goes
-  for (const r of mine.reports) if (r.unseen) F.fresh.add(r.number);
-  if (!F.landed) { const n = mine.reports.find(r => r.unseen); if (n) F.landed = n.number; }
+  for (const r of mine.reports) if (r.unseen) F.fresh.add(r.id);
+  if (!F.landed) { const n = mine.reports.find(r => r.unseen); if (n) F.landed = n.id; }
   drawSide();
   if (F.side === "mine") drawMain();
   if (mine.unseen) api.FeedbackSeen().catch(() => {});
@@ -254,7 +254,7 @@ function drawSide() {
   const m = F.mine;
   if (m && (F.at?.send || m.reports.length)) {
     const n = m.reports.length;
-    const unseen = m.reports.filter(r => r.unseen || F.fresh.has(r.number)).length;
+    const unseen = m.reports.filter(r => r.unseen || F.fresh.has(r.id)).length;
     const r = kindRow("mine", T("my reports"), n ? Tf("%d sent", n) : T("none sent yet"), F.side === "mine");
     r.classList.add("fb-mine-row");
     if (unseen) { const d = el("span", "fb-rep-dot"); d.title = T("new reply"); r.querySelector(".name").prepend(d); }
@@ -883,6 +883,8 @@ async function susSend() {
     F.sus.sent = await api.SuspectSend(F.sus.mod, F.sus.note);
     F.sus.note = "";
     say("ok", F.sus.sent.done);
+    // the report joins My reports, where its verdict comes back (16 §4.5)
+    try { F.mine = await api.FeedbackReports(); if (S.screen === "feedback") drawSide(); } catch { /* the list stays as it was */ }
   } catch (e) {
     F.sus.failed = true;
     say("fail", errText(e));
@@ -909,15 +911,62 @@ function drawMine() {
     if (why) note.append(el("span", "fb-mine-why", why));
   }
   if (!m || !m.reports.length) { card.append(el("div", "fb-mine-empty", T("no reports sent from this computer yet"))); return; }
-  for (const r of m.reports) card.append(reportRow(r));
+  for (const r of m.reports) card.append(r.kind === "suspect" ? suspectRow(r) : reportRow(r));
+}
+
+// VERDICT is a suspicious Mod report's pill: its words (view.SuspectVerdictText) and colour.
+const VERDICT = {
+  received: [() => T("received"), "closed"],
+  clean: [() => T("checked: not malicious"), ""],
+  listed: [() => T("malicious: on the known-bad list"), "bad"],
+  unchecked: [() => T("could not be checked"), "warn"],
+};
+
+// suspectRow is a suspicious Mod report (16 §4.5): the Mod's name and the verdict's pill on one
+// line, the dates under it, then the maintainer's note as a reply. No follow-up: it is not an
+// issue; the Workshop page is where Steam's own report is.
+function suspectRow(r) {
+  const isNew = F.fresh.has(r.id) || r.unseen;
+  const row = el("div", "fb-rep fb-rep-sus" + (r.id === F.landed ? " landed" : ""));
+  row.dataset.report = r.id;
+  const head = el("div", "fb-rep-head");
+  if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("new verdict"); head.append(d); }
+  const ws = el("span", "fb-rep-ws");
+  ws.innerHTML = icon.workshop;
+  ws.title = T("report a suspicious mod");
+  head.append(ws, el("span", "fb-rep-title", r.title || r.workshop));
+  const [words, cls] = VERDICT[r.verdict] || VERDICT.received;
+  head.append(el("span", "fb-rep-state" + (r.gone ? " closed" : cls ? " " + cls : ""), words()));
+  if (r.workshop) {
+    const open = button("", "", () => api.OpenURL("https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.workshop).catch(e => say("fail", errText(e))), "icon fb-rep-open");
+    open.innerHTML = icon.ext;
+    open.title = T("open the Workshop page");
+    open.setAttribute("aria-label", T("open the Workshop page"));
+    head.append(open);
+  }
+  row.append(head);
+  const facts = el("div", "fb-rep-facts word-facts");
+  facts.append(el("span", "", Tf("sent %s", day(r.sentAt))));
+  if (r.at) facts.append(el("span", isNew ? "fb-rep-newtext" : "", isNew ? T("new verdict") : Tf("checked %s", day(r.at))));
+  else if (!r.gone) facts.append(el("span", "", T("not checked yet")));
+  if (r.gone) facts.append(el("span", "", T("no longer kept by the relay")));
+  row.append(facts);
+  if (r.note) {
+    const q = el("div", "fb-reply" + (isNew ? " new" : ""));
+    q.append(whoLine({ created_at: r.at }), el("div", "fb-reply-text", r.note));
+    const thread = el("div", "fb-thread");
+    thread.append(q);
+    row.append(thread);
+  }
+  return row;
 }
 
 // reportRow is one report: its title and state on one line, the date and reply count under
 // it, then the developer's replies as plain text, then a quiet follow-up.
 function reportRow(r) {
-  const isNew = F.fresh.has(r.number) || r.unseen;
-  const row = el("div", "fb-rep" + (r.number === F.landed ? " landed" : ""));
-  row.dataset.report = String(r.number);
+  const isNew = F.fresh.has(r.id) || r.unseen;
+  const row = el("div", "fb-rep" + (r.id === F.landed ? " landed" : ""));
+  row.dataset.report = r.id;
   const head = el("div", "fb-rep-head");
   if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("new reply"); head.append(d); }
   head.append(el("span", "fb-rep-title", r.title || "#" + r.number), el("span", "fb-rep-num num", "#" + r.number));

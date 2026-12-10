@@ -69,6 +69,16 @@ func (a *App) modsCopiesIn(ix *Index, mods string) []ModsCopy {
 	if c := a.modsCopies[env.PathKey(mods)]; c != nil && c.key == key {
 		return c.copies
 	}
+	out := readModsCopies(ix, mods)
+	if a.modsCopies == nil {
+		a.modsCopies = map[string]*modsCopiesCache{}
+	}
+	a.modsCopies[env.PathKey(mods)] = &modsCopiesCache{key: key, copies: out}
+	return out
+}
+
+// readModsCopies reads the Mods/ folder mods (no cache; safe beside other reads).
+func readModsCopies(ix *Index, mods string) []ModsCopy {
 	ents, err := os.ReadDir(mods)
 	if err != nil {
 		return nil
@@ -86,58 +96,66 @@ func (a *App) modsCopiesIn(ix *Index, mods string) []ModsCopy {
 			byReal[env.PathKey(m.RealPath)] = m
 		}
 	}
+	// each entry is looked at on its own (a link's target, an About.xml), up to 8 at a time:
+	// a 1.6 Mods/ of 7,000 folders took 1–1.5 s one at a time (18 §2 "Mod library, first open")
+	found := make([]*ModsCopy, len(ents))
+	parallelEach(len(ents), func(k int) { found[k] = modsCopyOf(mods, ents[k], local, byReal) })
 	var out []ModsCopy
-	for _, de := range ents {
-		name := de.Name()
-		p := filepath.Join(mods, name)
-		c := ModsCopy{Name: name, Link: source.IsLink(p)}
-		switch {
-		case packLink(name):
-			c.By = CopyPack
-		case managedLink(name):
-			c.By = CopyDeploy
+	for _, c := range found {
+		if c != nil {
+			out = append(out, *c)
 		}
-		if !c.Link && !de.IsDir() {
-			continue
-		}
-		if c.Link {
-			c.Target, _ = source.RealPath(p)
-			if c.Target == "" {
-				continue // InspectGameLinks reports this separately as a game-level problem.
-			}
-			c.Mod = byReal[env.PathKey(c.Target)]
-		} else {
-			c.Mod = local[strings.ToLower(name)]
-		}
-		switch {
-		case c.Mod != nil && c.By != CopyPack:
-			if c.Mod.Unloadable != "" {
-				continue
-			}
-			c.PackageID = c.Mod.PackageID
-		default:
-			// A folder with no About.xml (RimArcho's own monitor, steamcmd or todds
-			// folder when its local folder is Mods/, GitHub #50) holds no Mod: the game
-			// lists it as an empty anonymousnone.<folder> and nothing can enable it.
-			if !scan.HasAbout(p) {
-				continue
-			}
-			d := scan.ReadDecl(p, false)
-			if d.PackageID == "" {
-				continue
-			}
-			c.PackageID = strings.ToLower(d.PackageID)
-		}
-		if c.PackageID == "" {
-			continue
-		}
-		out = append(out, c)
 	}
-	if a.modsCopies == nil {
-		a.modsCopies = map[string]*modsCopiesCache{}
-	}
-	a.modsCopies[env.PathKey(mods)] = &modsCopiesCache{key: key, copies: out}
 	return out
+}
+
+// modsCopyOf is the Mods/ entry de as the game sees it, nil when it holds no Mod: local
+// and byReal find the instance it is (by folder name, by a link's target).
+func modsCopyOf(mods string, de os.DirEntry, local, byReal map[string]*store.Mod) *ModsCopy {
+	name := de.Name()
+	p := filepath.Join(mods, name)
+	c := ModsCopy{Name: name, Link: source.IsLink(p)}
+	switch {
+	case packLink(name):
+		c.By = CopyPack
+	case managedLink(name):
+		c.By = CopyDeploy
+	}
+	if !c.Link && !de.IsDir() {
+		return nil
+	}
+	if c.Link {
+		c.Target, _ = source.RealPath(p)
+		if c.Target == "" {
+			return nil // InspectGameLinks reports this separately as a game-level problem.
+		}
+		c.Mod = byReal[env.PathKey(c.Target)]
+	} else {
+		c.Mod = local[strings.ToLower(name)]
+	}
+	switch {
+	case c.Mod != nil && c.By != CopyPack:
+		if c.Mod.Unloadable != "" {
+			return nil
+		}
+		c.PackageID = c.Mod.PackageID
+	default:
+		// A folder with no About.xml (RimArcho's own monitor, steamcmd or todds
+		// folder when its local folder is Mods/, GitHub #50) holds no Mod: the game
+		// lists it as an empty anonymousnone.<folder> and nothing can enable it.
+		if !scan.HasAbout(p) {
+			return nil
+		}
+		d := scan.ReadDecl(p, false)
+		if d.PackageID == "" {
+			return nil
+		}
+		c.PackageID = strings.ToLower(d.PackageID)
+	}
+	if c.PackageID == "" {
+		return nil
+	}
+	return &c
 }
 
 // ModsDuplicate is one packageId held by several entries of Mods/.

@@ -108,6 +108,7 @@
   "included link is not a prefixed entry in the selected game scope: %s": "включённая ссылка — не запись с префиксом в выбранной области игры: %s",
   "incoming link changed since preview: %s": "входящая ссылка изменилась после предпросмотра: %s",
   "incoming links changed since preview": "входящие ссылки изменились после предпросмотра",
+  "install SteamCMD in Settings": "установите SteamCMD в настройках",
   "install SteamCMD in Settings; Workshop pages: %s": "установите SteamCMD в настройках; страницы Мастерской: %s",
   "install subscription": "установить подписку",
   "installed at %s but scan did not find a live instance": "установлено в %s, но сканирование не нашло рабочую копию",

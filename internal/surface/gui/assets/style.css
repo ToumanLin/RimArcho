@@ -77,6 +77,11 @@
    («поддерживаемые / версии») instead of ending in an ellipsis */
 :root:lang(ru) { --field-k: 96px; }
 :root:lang(ru) .frow .k { white-space: normal; }
+/* Traditional Chinese in Taiwan's glyph shapes from JhengHei (YaHei draws the mainland ones) */
+:root:lang(zh-TW) {
+  --font: "Segoe UI Variable Text", "Segoe UI", "Microsoft JhengHei UI", "Microsoft JhengHei", system-ui, sans-serif;
+  --code: "Cascadia Mono", Consolas, "Microsoft JhengHei UI", "Microsoft JhengHei", monospace;
+}
 /* Hangul from Malgun Gothic: Segoe UI has none, and YaHei's is a fallback */
 :root:lang(ko) {
   --font: "Segoe UI Variable Text", "Segoe UI", "Malgun Gothic", system-ui, sans-serif;
@@ -2147,6 +2152,12 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .fb-rep-num { flex: none; color: var(--faint); font-size: 12px; }
 .fb-rep-state { flex: none; margin-left: auto; height: 20px; display: inline-flex; align-items: center; padding: 0 8px; border-radius: 999px; font-size: 12px; color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
 .fb-rep-state.closed { color: var(--muted); background: var(--pill); }
+/* a suspicious Mod report's verdict (16 §4.5): green not malicious, red on the known-bad list,
+   amber could not be checked, muted received */
+.fb-rep-state.bad { color: var(--red); background: color-mix(in srgb, var(--red) 14%, transparent); }
+.fb-rep-state.warn { color: var(--amber); background: color-mix(in srgb, var(--amber) 14%, transparent); }
+.fb-rep-ws { flex: none; display: inline-flex; color: var(--muted); }
+.fb-rep-ws svg { width: 14px; height: 14px; }
 .fb-rep .fb-rep-open { flex: none; width: 24px; height: 24px; padding: 0; color: var(--muted); }
 .fb-rep .fb-rep-open svg { width: 14px; height: 14px; }
 .fb-rep-facts { color: var(--muted); font-size: 12px; }
@@ -2303,6 +2314,11 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 
 /* Library > Texture optimisation (10 §2): settings rows, the run's foot, the mods table */
 .textures .set .sub { white-space: normal; }
+/* the encoder's offer and where it goes: each one line, the address or folder shortened in it
+   (1.1.11 VM round V3, nit 15: "(MPL-2.0", ")" and "→" stood on lines of their own) */
+.textures .set .sub.word-facts.one-line { display: flex; flex-wrap: nowrap; gap: 0 8px; }
+.textures .set .sub.one-line > span:not(.path-copy) { flex: none; white-space: nowrap; }
+.textures .set .sub.one-line > .path-copy { flex: 0 1 auto; min-width: 0; }
 /* 16 §2.13: offscreen texture cells need no layout/paint during background estimates. */
 .tex-rows .data-row { content-visibility: auto; contain-intrinsic-size: auto 30px; }
 .textures .set .sub.warn, .tex-rows .warn { color: var(--amber); }

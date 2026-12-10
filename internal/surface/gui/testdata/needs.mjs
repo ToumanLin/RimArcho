@@ -355,3 +355,80 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   await screens.needs(false);
   assert.equal(runCard().querySelector("h2 .t").textContent, "no errors last time");
 });
+
+// 16 §5: done lines belong to this visit, this game and this list. An item ignored on one list
+// leaves its done line; another list opened from a terminal (archo plan use, then a refresh
+// that keeps the page) drops it (1.1.11 VM round V1, Bug 5: r46's "ignored" line stayed on
+// r41's Can it run).
+test("a done line stays with the list it was done on", async () => {
+  class Node extends Element {
+    prepend(n) { this.insertBefore(n, this.firstChild); }
+    checkVisibility() { return true; }
+    constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
+  }
+  const el = (tag, cls, text) => new Node(tag, cls, text);
+  const screen = el("div");
+  const ignore = { kind: "ignore", label: "do not warn about this again", key: "I", refs: ["p:1"], done: "ignored until the mod changes" };
+  const other = { id: "r46-other", section: 1, status: "warning", title: "another item of r46", counted: true, actions: [] };
+  let plan = 46, items = [other, { id: "ssr-api", section: 1, status: "warning", title: "SSR uses code the game lacks", counted: true, actions: [ignore] }];
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
+  const api = { Needs: async () => ({ plan, items, memory: { estimated: true } }), DoAction: async () => { items = [other]; return "ignored until the mod changes"; } };
+  const screens = await loadModules("./screens.js", {
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./motion.js": { bump() {}, shimmer: () => el("div") },
+    "./popups.js": {},
+    "./bg.js": { bgSection: async () => el("div") },
+    "./virtualrows.js": { virtualRows() {} },
+    "./api.js": { on() {} },
+    "./separator.js": { wireSeparator() {} },
+    "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
+    "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
+  }, { document: { activeElement: null, dispatchEvent() {}, querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
+  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
+  await screens.needs(false);
+  screen.querySelectorAll("button").find(b => b.textContent.startsWith("do not warn")).onclick(event(""));
+  await flush();
+  assert.ok(screen.querySelector(".need.done"), "the ignored item stays as a done line on its list");
+  // another list is opened from a terminal; the page refreshes and keeps its cursor
+  plan = 41;
+  items = [{ id: "r41-item", section: 1, status: "warning", title: "something of r41", counted: true, actions: [] }];
+  await screens.needs(true);
+  assert.equal(screen.querySelector(".need.done"), null, "r46's done line is not on r41's page");
+});
+
+// 16 §2.4: while the game runs, this run's lines rated below errors (a failed patch) are
+// warnings, as the last run counts them: "3 warnings in this run", not "no errors" or
+// "3 errors" (1.1.11 V2).
+test("this run's warnings are warnings while the game runs", async () => {
+  class Node extends Element {
+    prepend(n) { this.insertBefore(n, this.firstChild); }
+    checkVisibility() { return true; }
+    constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
+  }
+  const el = (tag, cls, text) => new Node(tag, cls, text);
+  const screen = el("div");
+  const live = { running: true, errors: 0, warnings: 3, items: [{ id: "w1", section: 4, group: 6, status: "log", text: "Integrated Implants: 1× Patch operation failed", counted: false, actions: [{ kind: "game-log" }] }] };
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live };
+  const api = { Needs: async () => ({ items: [], memory: { estimated: true } }) };
+  const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
+  const screens = await loadModules("./screens.js", {
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./motion.js": { bump() {}, shimmer: () => el("div") },
+    "./popups.js": {},
+    "./bg.js": { bgSection: async () => el("div") },
+    "./virtualrows.js": { virtualRows() {} },
+    "./api.js": { on() {} },
+    "./separator.js": { wireSeparator() {} },
+    "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
+    "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
+  }, { document: { activeElement: null, dispatchEvent() {}, createTextNode: (t) => el("#text", "", t), querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
+  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
+  await screens.needs(false);
+  assert.equal(screen.querySelector(".need-run h2 .t").textContent, "3 warnings in this run");
+  assert.equal(screens.liveCount(), 0, "the sidebar badge counts errors only");
+  live.errors = 1;
+  await screens.needs(true);
+  assert.equal(screen.querySelector(".need-run h2 .t").textContent, "1 error in this run");
+});

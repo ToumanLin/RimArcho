@@ -88,15 +88,21 @@ func folderMove(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 		return d, nil
 	}
+	unmade := c.App.DirectoryUnmade(a.Pos[0])
 	copied, err := c.App.MoveDirectory(a.Pos[0], target)
 	if err != nil {
 		return nil, err
 	}
 	d, root := render.New("directory moved: " + target)
 	localMoveLines(c, root, a.Pos[0])
-	if copied {
+	switch {
+	case unmade:
+		// nothing was there to move (1.1.11 VM round V3, nit 9: it said "renamed (same drive)"
+		// for a move from C: to D:)
+		root.KV("how", "nothing to move: the folder was not made yet; it is made at the new place")
+	case copied:
 		root.KV("how", "copied and checked (another drive; the old directory is in the recycle bin)")
-	} else {
+	default:
 		root.KV("how", "renamed (same drive)")
 	}
 	return d, nil

@@ -197,8 +197,21 @@ func modsRootOf(ix *Index, id string) string {
 // modsDuplicateIDs: the player's own folders (not links) in the Mods/ folder root that share
 // their packageId with another entry there; one pass over the folder.
 func (a *App) modsDuplicateIDs(ix *Index, root string) map[string]bool {
+	return duplicateIDs(a.modsCopiesIn(ix, root))
+}
+
+// modsDuplicateIDsAt is modsDuplicateIDs read afresh, without the App's cache: safe on
+// several goroutines (the library build reads each game's Mods/ at once).
+func (a *App) modsDuplicateIDsAt(ix *Index, root string) map[string]bool {
+	if root == "" {
+		return map[string]bool{}
+	}
+	return duplicateIDs(readModsCopies(ix, root))
+}
+
+func duplicateIDs(copies []ModsCopy) map[string]bool {
 	out := map[string]bool{}
-	for _, d := range ModsDuplicates(a.modsCopiesIn(ix, root)) {
+	for _, d := range ModsDuplicates(copies) {
 		for _, c := range d.Copies {
 			if c.Mod != nil && c.By == CopyPlayer && !c.Link {
 				out[c.Mod.ID] = true

@@ -232,6 +232,8 @@
   "memory": "메모리",
   "1 error in this run": "이번 실행 오류 1개",
   "%d errors in this run": "이번 실행 오류 %d개",
+  "1 warning in this run": "이번 실행 경고 1개",
+  "%d warnings in this run": "이번 실행 경고 %d개",
   "no errors in this run": "이번 실행 오류 없음",
   "no errors last time": "지난번 오류 없음",
   "%s: %d errors in the last run": "%s: 지난 실행 오류 %d개",

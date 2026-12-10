@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/langpack"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/store"
@@ -38,6 +39,67 @@ func (b *itemBuilder) translationItem(c problemCtx) {
 		}
 	}
 	n.Title = n.Text
+	b.add(n)
+}
+
+// workshopPacksItem is the one quiet hint, worth knowing and never counted, for the enabled
+// Mods that lack the language and have a translation pack on the Workshop (05 §5.8): it
+// names how many, folds the Mods and their best packs (subscribers as last fetched, else
+// the map's order; nothing is asked online here), and subscribes to them through the
+// Workshop subscription flow. I ignores them until each Mod changes.
+func (b *itemBuilder) workshopPacksItem() {
+	if len(b.workshop) == 0 {
+		return
+	}
+	st := b.st
+	var ws, mods, parts []string
+	var probs []*app.Problem
+	refs := make([]string, 0, len(b.workshop))
+	for _, p := range b.workshop {
+		refs = append(refs, p.Ref)
+		m := st.Ix.ByID[p.SubjectInstance()]
+		if m == nil {
+			continue
+		}
+		offers, err := b.a.PackOffers(st.Ix, m, false)
+		if err != nil || len(offers) == 0 {
+			continue // Steam said the map's packs are gone
+		}
+		o := offers[0]
+		if !slices.Contains(ws, o.WorkshopID) {
+			ws = append(ws, o.WorkshopID)
+		}
+		mods, probs = append(mods, m.ID), append(probs, p)
+		title := o.Title
+		if title == "" {
+			title = "ws:" + o.WorkshopID
+		}
+		parts = append(parts, m.DisplayName()+" ← "+title)
+	}
+	if len(ws) == 0 {
+		return
+	}
+	n := Need{rank: 9, Group: GroupList, Status: StatusHint, Dim: true, code: app.CodeTranslationWorkshop, Mods: mods, linkProblems: probs,
+		Text:     Tf("%d enabled mods have a translation pack on the Workshop", len(mods)),
+		Why:      T("subscribe to play them in your language; each gets its pack with the most subscribers"),
+		Evidence: evidenceFor(probs[0])}
+	label := Tf("subscribe to %d translation packs", len(ws))
+	if len(mods) == 1 {
+		n.Text = Tf("%s has a translation pack on the Workshop", TokName(st, finding.Inst(mods[0])))
+	}
+	if len(ws) == 1 {
+		label = T("subscribe to the translation pack")
+	}
+	n.Title = n.Text
+	n.Actions = []Action{subscribeAction(ws, label)}
+	if len(parts) > 1 {
+		n.Fold, n.Parts = true, parts
+		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("show which")})
+	} else {
+		n.Why = parts[0] + T("; ") + n.Why
+	}
+	n.Actions = append(n.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("do not show this again"), Refs: refs, Problem: refs[0],
+		Done: T("hidden until the mod changes")})
 	b.add(n)
 }
 
@@ -82,8 +144,10 @@ func markPacks(a *app.App, b *Board) {
 				continue
 			}
 			it.Pack, it.Lang = packMark(st, t, m.ID), langValue(st, t, m.ID, m.PackageID, on)
-			if it.Lang == "own" && t.Lang.Key == langpack.English && len(a.MapPacks(st.Ix, t, m, installed, pm)) > 0 {
-				it.Lang = "none" // a pack on the Workshop says it is not in English
+			if it.Lang == "none" || it.Lang == "own" && t.Lang.Key == langpack.English {
+				if len(a.MapPacks(st.Ix, t, m, installed, pm)) > 0 {
+					it.Lang, it.PackOffer = "none", true // for English: a pack on the Workshop says it is not in English
+				}
 			}
 		}
 	}
@@ -108,7 +172,7 @@ func packMark(st *app.LoadoutState, t *app.Translations, id string) *PackMark {
 func langValue(st *app.LoadoutState, t *app.Translations, id, pkg string, on map[string]bool) string {
 	f := t.Of(id)
 	switch {
-	case f == nil || f.Tier != langpack.None || !f.Text:
+	case f == nil || !f.Ordinary() || !f.Text:
 		return ""
 	case f.Own:
 		return "own"
@@ -174,7 +238,7 @@ func PackSubscribeIDs(a *app.App, refs []string) ([]string, error) {
 
 // LangValueText is a lang: value in words.
 func LangValueText(v string) string {
-	return T(map[string]string{"own": "ships it", "pack": "from a translation pack", "none": "not translated"}[v])
+	return T(map[string]string{"own": "ships it", "pack": "from a translation pack", "none": "not translated", "workshop": "a pack on the Workshop"}[v])
 }
 
 // TranslationFields are a Mod's translation rows in its details (05 §5.8, 16 §4.1): for a
@@ -195,7 +259,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 		return nil
 	}
 	lang := languageNames([]string{t.Lang.Folder})[0]
-	if f.Tier != langpack.None || f.Player == "no" {
+	if !f.Ordinary() || f.Player == "no" {
 		return packFields(a, st, t, mod, f, lang)
 	}
 	if looksLikePack(st, mod, f) {

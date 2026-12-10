@@ -376,6 +376,23 @@ func FirstSession(path string) string {
 	return j.Context.Session
 }
 
+// NewerMonitorSchema is the schema of the Archo Monitor log at path when its first line is
+// one written by a Monitor newer than this reader (19 §4), else 0: a log read as the main
+// file (`archo log --file ArchoMonitor.log`) says TooNewText as the game log page does.
+func NewerMonitorSchema(path string) int {
+	f, err := os.Open(path)
+	if err != nil {
+		return 0
+	}
+	defer f.Close()
+	l, _ := bufio.NewReader(io.LimitReader(f, 64<<10)).ReadBytes('\n')
+	var j companionLine
+	if json.Unmarshal(bytes.TrimSpace(l), &j) != nil || j.Source != "archo-monitor" || j.Schema <= MonitorSchema {
+		return 0
+	}
+	return j.Schema
+}
+
 // SettingsFile is one Mod class's settings file as Archo Monitor recorded it when the main
 // menu first opened (19 §2): the folder the game saw the Mod under and the file it reads.
 type SettingsFile struct {

@@ -73,3 +73,16 @@ CREATE TABLE IF NOT EXISTS suspect_report (
 );
 CREATE INDEX IF NOT EXISTS suspect_report_workshop ON suspect_report (workshop);
 CREATE INDEX IF NOT EXISTS suspect_report_day ON suspect_report (day);
+
+-- the maintainer's verdict on a reported Workshop item (README "Suspicious Mod reports",
+-- scripts/suspect-verdict.mjs): clean (checked, not malicious), listed (checked, malicious, on
+-- the signed known-bad list) or unchecked (could not be checked), an optional short note and
+-- when it was set (ISO time). Every report of the item reads it with its own token (GET
+-- /suspect/status/<n>); an item without a row is "received". Deleted by the daily cron once
+-- no report of the item remains and it is older than RETENTION_DAYS.
+CREATE TABLE IF NOT EXISTS suspect_verdict (
+  workshop TEXT PRIMARY KEY,
+  verdict TEXT NOT NULL CHECK (verdict IN ('clean', 'listed', 'unchecked')),
+  note TEXT NOT NULL DEFAULT '',
+  at TEXT NOT NULL
+);

@@ -39,15 +39,21 @@ func (s *API) library() (*app.Library, error) {
 		s.mu.Unlock()
 		return lib, nil
 	}
+	span := perftrace.Span("Library-session")
 	r, err := s.inventorySession(&s.libRead)
 	s.mu.Unlock()
+	span()
+	span = perftrace.Span("Library-index")
 	if err == nil {
 		err = s.refreshPageIndex(r)
 	}
+	span()
 	if err != nil {
 		return nil, err
 	}
+	span = perftrace.Span("Library-pin")
 	release, err := pinPageRead(r)
+	span()
 	if err != nil {
 		return nil, err
 	}
@@ -129,10 +135,13 @@ func (s *API) Library(search string, filters []string, sort string) (*view.LibPa
 
 func (s *API) libraryRead(search string, filters []string, sort string) (*view.LibPage, error) {
 	defer s.free.soon()
+	span := perftrace.Span("Library-build")
 	lib, err := s.library()
+	span()
 	if err != nil {
 		return nil, err
 	}
+	defer perftrace.Span("Library-page")()
 	return view.BuildLibrary(lib, search, filters, sort)
 }
 

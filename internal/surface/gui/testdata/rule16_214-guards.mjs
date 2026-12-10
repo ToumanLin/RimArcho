@@ -353,7 +353,7 @@ test("rule16_2.14: similar requests are asked 0.4 s after typing stops", async (
 // (centred), the title not focused; the replies are then marked seen.
 test("rule16_2.14: an unseen reply lands on My reports", async () => {
   let seen = 0;
-  const reports = { reports: [{ number: 6, title: "old", state: "open", replies: [] }, { number: 7, title: "x", state: "open", replies: [{ body: "fixed" }], unseen: true }], unseen: 1 };
+  const reports = { reports: [{ id: "6", number: 6, title: "old", state: "open", replies: [] }, { id: "7", number: 7, title: "x", state: "open", replies: [{ body: "fixed" }], unseen: true }], unseen: 1 };
   const h = await rule16214Feedback({ FeedbackReports: async () => reports, FeedbackCheck: async () => reports, FeedbackSeen: async () => { seen++; } });
   await h.m.open(); await rule16214Flush(); await rule16214Flush();
   assert.equal(h.S.feedbackCrumb, "my reports");

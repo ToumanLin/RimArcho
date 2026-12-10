@@ -236,7 +236,8 @@ func (s *API) FeedbackSeen() {
 // FeedbackFollowUp is the title a follow-up about report n starts with.
 func (s *API) FeedbackFollowUp(n int, title string) string { return view.FollowUpTitle(n, title) }
 
-// checkFeedbackReplies is the start-up check (16 §2.14): quiet, and only the dot shows it.
+// checkFeedbackReplies is the start-up check (16 §2.14): quiet; only the dot shows it, and a
+// new verdict on a suspicious Mod report is said once on the status line (16 §4.5).
 func (s *API) checkFeedbackReplies() {
 	if !view.RepliesOn(s.a) {
 		return
@@ -245,6 +246,10 @@ func (s *API) checkFeedbackReplies() {
 		r := view.CheckFeedbackReplies(context.Background(), s.a)
 		if r.Unseen > 0 {
 			s.send("feedback-replies", map[string]any{"unseen": r.Unseen})
+		}
+		// a new verdict on a suspicious Mod report: once on the status line (16 §4.5)
+		for _, n := range view.AnnounceSuspectVerdicts(s.a) {
+			s.send("suspect-verdict", n)
 		}
 	}()
 }
