@@ -1489,6 +1489,9 @@ func (a *App) writeGameOnce(st *LoadoutState, dryRun, launch, move bool, creditF
 			return nil, err
 		}
 	}
+	// Mods/ now holds the list's links and no pack's: an earlier pack run has nothing left
+	// to put back (09 §3)
+	a.forgetPackRun(mods)
 	st.op.wrote = true
 	span = perftrace.Span("Write-file")
 	if r.Backup, err = loadout.WriteFile(st.FilePath, data); err != nil {

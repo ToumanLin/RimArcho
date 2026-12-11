@@ -83,8 +83,9 @@ type LaunchPlan struct {
 	AppID string
 	// Console is the Player.log a 1.7 game's console is written to ("" none): Waylith writes
 	// its file log to the default folder's Logs/ whatever -logfile says (03 §6.3), so a pack
-	// started directly gets -NoFileLog and its console in its own data folder instead, as a
-	// test run does (10 §3, 20 §2). RimArcho writes the log's header; the game appends.
+	// or a Game Config with its own data folder started directly gets -NoFileLog and its
+	// console in its own data folder instead, as a test run does (10 §3, 20 §2). RimArcho
+	// writes the log's header; the game appends.
 	Console string
 	// consoleEnv is the environment entry that loads the UTF-8 console hook (Console);
 	// consoleGame the game folder, whose version and RimWorld.dll the log's header names.
@@ -168,6 +169,9 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	if err != nil {
 		return nil, err
 	}
+	// 1.7 ignores -logfile: a direct start in the Game Config's own data folder writes its
+	// console to that folder's Player.log, as a pack does (03 §6.3, 10 §3)
+	p.useConsoleLog(e.GameRoot, isWaylith(e))
 	st.workshopLinks = p.Workshop
 	r, err := a.writeGame(st, dryRun, true, move)
 	if err != nil {

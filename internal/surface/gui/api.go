@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -55,7 +56,8 @@ type API struct {
 	lastLinks       []*app.GameLink
 	linksUnchecked  *needsKey
 	launching       atomic.Bool
-	actionsClosed   bool // guarded by mu
+	packRestoring   atomic.Bool // a pack run's Mods/ is being put back (restorePackRuns)
+	actionsClosed   bool        // guarded by mu
 	launchCopies    sync.WaitGroup
 	filesMu         sync.RWMutex // scans and file jobs; never acquired by page reads/edits
 	a               *app.App
@@ -948,8 +950,32 @@ func (s *API) Live() (*view.Live, error) {
 	if err == nil {
 		s.warmLiveLogLocked(l.Running)
 	}
+	s.restorePackRuns()
 	l.Cap(liveShown)
 	return l, err
+}
+
+// restorePackRuns puts the Game Config's links back once a pack's game is gone (09 §3),
+// in the background: Live follows the game every two seconds, so an exit or a crash is
+// seen within that, and a window opened after the game ended restores at its first poll.
+func (s *API) restorePackRuns() {
+	if !s.a.PackRunPending() || !s.packRestoring.CompareAndSwap(false, true) {
+		return
+	}
+	go func() {
+		defer s.packRestoring.Store(false)
+		if !s.a.PackRunsDue() { // the pack's game still runs: a process listing, no session
+			return
+		}
+		r, done, err := s.actionSession(false) // never beside a launch or a save
+		if err != nil {
+			return
+		}
+		defer done()
+		if _, err := r.RestorePackRuns(); err != nil {
+			log.Printf("pack run: %v", err)
+		}
+	}()
 }
 
 // liveShown is how many of this run's errors Live sends: Can it run shows a run block's first
