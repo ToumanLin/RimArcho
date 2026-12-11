@@ -4,9 +4,12 @@ import (
 	"context"
 	"crypto/ecdsa"
 	"crypto/elliptic"
+	"crypto/hmac"
 	"crypto/rand"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"math/big"
@@ -67,7 +70,7 @@ func do(h http.Handler, method, target, ua, body string) *httptest.ResponseRecor
 // (17 §2.2 "Mainland ingress").
 func TestRule17IngressAllowList(t *testing.T) {
 	relay, got := fakeRelay(t, 204, "")
-	g := newIngress(relay.URL, nil)
+	g := newIngress(relay.URL, nil, nil)
 	for _, c := range []struct{ method, path string }{
 		{"POST", "/report"}, {"GET", "/status/1?t=abcdefghijklmnop"}, {"GET", "/suspect/status/1"},
 		{"POST", "/ping"}, {"POST", "/mine"}, {"POST", "/forget"}, {"POST", "/timings"},
@@ -117,7 +120,7 @@ func TestRule17IngressPassesReceipts(t *testing.T) {
 		{503, `{"error":"not_configured"}`},
 	} {
 		relay, got := fakeRelay(t, c.status, c.body)
-		g := newIngress(relay.URL, nil)
+		g := newIngress(relay.URL, nil, nil)
 		r := httptest.NewRequest("POST", "http://ingress/report/v2?x=1", strings.NewReader(`{"title":"t"}`))
 		r.RemoteAddr = "198.51.100.7:4567"
 		r.Header.Set("User-Agent", agent)
@@ -140,7 +143,8 @@ func TestRule17IngressPassesReceipts(t *testing.T) {
 		}
 		for k := range in.header {
 			switch k {
-			case "User-Agent", "Content-Type", "Idempotency-Key", "Content-Length", "Accept-Encoding":
+			case "User-Agent", "Content-Type", "Idempotency-Key", "Content-Length", "Accept-Encoding",
+				"X-Rimarcho-Sender", "X-Rimarcho-Ingress":
 			default:
 				t.Fatalf("forwarded header %s", k)
 			}
@@ -162,7 +166,7 @@ func flatten(h http.Header) (out []string) {
 // is forwarded; a relay the ingress cannot reach is 502 with a code RimArcho keeps pending.
 func TestIngressRefusals(t *testing.T) {
 	relay, got := fakeRelay(t, 204, "")
-	g := newIngress(relay.URL, nil)
+	g := newIngress(relay.URL, nil, nil)
 	if w := do(g, "POST", "http://ingress/facts", "curl/8", "{}"); w.Code != 403 || !strings.Contains(w.Body.String(), `"client"`) {
 		t.Fatal(w.Code, w.Body)
 	}
@@ -192,7 +196,7 @@ func TestIngressRefusals(t *testing.T) {
 // is unaffected; the window's counts are dropped when it ends.
 func TestIngressPerClientLimit(t *testing.T) {
 	relay, _ := fakeRelay(t, 204, "")
-	g := newIngress(relay.URL, nil)
+	g := newIngress(relay.URL, nil, nil)
 	now := time.Unix(1_800_000_000, 0)
 	g.limit = newLimiter(func() time.Time { return now })
 	send := func(addr string) int {
@@ -223,7 +227,7 @@ func TestIngressPerClientLimit(t *testing.T) {
 // TestRule17IngressHealthLikeWorker: /health has the Worker's fields and methods, so the
 // Transport Research trial reads both targets the same way (17 §2.2).
 func TestRule17IngressHealthLikeWorker(t *testing.T) {
-	g := newIngress("http://127.0.0.1:1", nil)
+	g := newIngress("http://127.0.0.1:1", nil, nil)
 	w := do(g, "GET", "http://ingress/health", "", "")
 	var m map[string]any
 	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &m) != nil ||
@@ -271,7 +275,7 @@ func TestIngressWritesNothing(t *testing.T) {
 	}))
 	defer relay.Close()
 	pair, pool := testCert(t)
-	tcp, h3 := servers("127.0.0.1:0", pair, newIngress(relay.URL, nil))
+	tcp, h3 := servers("127.0.0.1:0", &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}, newIngress(relay.URL, nil, nil))
 	if tcp.ErrorLog == nil || h3.Logger != nil {
 		t.Fatal("a server would log")
 	}
@@ -346,4 +350,37 @@ func sourceDir(t *testing.T) string {
 		t.Fatal("no source folder")
 	}
 	return testSourceDir
+}
+
+// TestRule17IngressSenderHash: with the Worker's secret, each forward names its client by a
+// keyed hash of the address and the UTC day (never the address) with a tag the Worker checks,
+// so the Worker's per-sender limits count mainland players apart (17 §2.2 "Mainland
+// ingress"); without the secret neither header is sent.
+func TestRule17IngressSenderHash(t *testing.T) {
+	relay, got := fakeRelay(t, 204, "")
+	secret := []byte(strings.Repeat("s", 40))
+	g := newIngress(relay.URL, secret, nil)
+	g.now = func() time.Time { return time.Date(2026, 12, 11, 23, 0, 0, 0, time.UTC) }
+	send := func(g *ingress, addr string) http.Header {
+		r := httptest.NewRequest("POST", "http://ingress/facts", strings.NewReader("{}"))
+		r.RemoteAddr = addr
+		r.Header.Set("User-Agent", agent)
+		g.ServeHTTP(httptest.NewRecorder(), r)
+		return (*got)[len(*got)-1].header
+	}
+	mac := func(msg string) string {
+		m := hmac.New(sha256.New, secret)
+		m.Write([]byte(msg))
+		return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
+	}
+	a, b := send(g, "198.51.100.7:1"), send(g, "198.51.100.8:1")
+	want := mac("sender\n2026-12-11\n198.51.100.7")
+	if a.Get("X-Rimarcho-Sender") != want || a.Get("X-Rimarcho-Ingress") != mac("tag\n"+want) ||
+		b.Get("X-Rimarcho-Sender") == want || len(want) != 43 ||
+		strings.Contains(strings.Join(flatten(a), " "), "198.51.100.7") {
+		t.Fatal(a, b)
+	}
+	if h := send(newIngress(relay.URL, nil, nil), "198.51.100.7:1"); h.Get("X-Rimarcho-Sender") != "" || h.Get("X-Rimarcho-Ingress") != "" {
+		t.Fatal(h)
+	}
 }

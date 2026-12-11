@@ -14,6 +14,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
 	"errors"
@@ -62,12 +63,14 @@ const (
 
 type ingress struct {
 	upstream string // https://feedback.zixianz.com, no trailing slash
+	secret   []byte // shared with the Worker (INGRESS_SECRET); empty sends no sender hash
+	now      func() time.Time
 	client   *http.Client
 	limit    *limiter
 	slots    chan struct{}
 }
 
-func newIngress(upstream string, client *http.Client) *ingress {
+func newIngress(upstream string, secret []byte, client *http.Client) *ingress {
 	if client == nil {
 		client = &http.Client{Transport: &http.Transport{
 			Proxy:               nil,
@@ -79,7 +82,7 @@ func newIngress(upstream string, client *http.Client) *ingress {
 	}
 	c := *client
 	c.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	return &ingress{upstream: strings.TrimRight(upstream, "/"), client: &c, limit: newLimiter(time.Now),
+	return &ingress{upstream: strings.TrimRight(upstream, "/"), secret: secret, now: time.Now, client: &c, limit: newLimiter(time.Now),
 		slots: make(chan struct{}, maxInFlight)}
 }
 
@@ -160,6 +163,7 @@ func (g *ingress) forward(w http.ResponseWriter, r *http.Request, rt route, body
 			req.Header.Set(h, v)
 		}
 	}
+	g.senderHeaders(req.Header, r.RemoteAddr)
 	res, err := g.client.Do(req)
 	if err != nil {
 		reply(w, http.StatusBadGateway, "upstream_unreachable")
@@ -178,6 +182,28 @@ func (g *ingress) forward(w http.ResponseWriter, r *http.Request, rt route, body
 	}
 	w.WriteHeader(res.StatusCode)
 	_, _ = w.Write(out)
+}
+
+// senderHeaders lets the Worker's per-sender limits tell this server's clients apart
+// (worker.mjs clientAddress): a keyed hash of the client's address and the UTC day, never
+// the address, and a tag that proves it came from here. Both use the secret only the
+// Worker and this server have; the hash changes every day.
+func (g *ingress) senderHeaders(h http.Header, remote string) {
+	if len(g.secret) == 0 {
+		return
+	}
+	host, _, err := net.SplitHostPort(remote)
+	if err != nil {
+		host = remote
+	}
+	mac := func(msg string) string {
+		m := hmac.New(sha256.New, g.secret)
+		m.Write([]byte(msg))
+		return base64.RawURLEncoding.EncodeToString(m.Sum(nil))
+	}
+	hash := mac("sender\n" + g.now().UTC().Format(time.DateOnly) + "\n" + host)
+	h.Set("X-Rimarcho-Sender", hash)
+	h.Set("X-Rimarcho-Ingress", mac("tag\n"+hash))
 }
 
 // health answers like the Worker's /health (same fields, same methods). country, asn and

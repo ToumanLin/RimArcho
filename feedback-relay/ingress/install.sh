@@ -5,6 +5,7 @@ set -eu
 src=$1
 listen=${2:-127.0.0.1:8443}
 upstream=${3:-https://feedback.zixianz.com}
+acme=${4:-}
 
 # A system user with no home, no shell and no password.
 if ! id rimarcho-ingress >/dev/null 2>&1; then
@@ -15,12 +16,25 @@ install -o root -g root -m 0755 "$src/rimarcho-ingress" /usr/local/bin/rimarcho-
 install -o root -g root -m 0644 "$src/rimarcho-ingress.service" /etc/systemd/system/rimarcho-ingress.service
 install -d -o root -g rimarcho-ingress -m 0750 /etc/rimarcho-ingress
 
-printf 'LISTEN=%s\nUPSTREAM=%s\n' "$listen" "$upstream" > /etc/rimarcho-ingress/env.new
-chmod 0644 /etc/rimarcho-ingress/env.new
+# The secret shared with the Worker (INGRESS_SECRET), made once; deploy.ps1 hands it to the
+# Worker. Only root reads it (systemd reads the environment file as root).
+if [ ! -s /etc/rimarcho-ingress/secret ]; then
+  umask 077
+  head -c 32 /dev/urandom | base64 | tr -d '\n=' | tr '+/' '-_' > /etc/rimarcho-ingress/secret
+fi
+chown root:root /etc/rimarcho-ingress/secret
+chmod 0600 /etc/rimarcho-ingress/secret
+
+if [ -n "$acme" ]; then
+  tls="-acme $acme"
+else
+  tls="-cert /etc/rimarcho-ingress/cert.pem -key /etc/rimarcho-ingress/key.pem"
+fi
+printf 'LISTEN=%s\nUPSTREAM=%s\nTLS_ARGS=%s\nINGRESS_SECRET=%s\n' "$listen" "$upstream" "$tls" "$(cat /etc/rimarcho-ingress/secret)" > /etc/rimarcho-ingress/env.new
+chmod 0600 /etc/rimarcho-ingress/env.new
 mv /etc/rimarcho-ingress/env.new /etc/rimarcho-ingress/env
 
-# Until the domain is filed: a self-signed certificate for localhost, made once. A real
-# certificate replaces cert.pem and key.pem (README.md, rollout).
+# For loopback runs without -acme: a self-signed certificate for localhost, made once.
 if [ ! -s /etc/rimarcho-ingress/cert.pem ] || [ ! -s /etc/rimarcho-ingress/key.pem ]; then
   openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
     -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 \
