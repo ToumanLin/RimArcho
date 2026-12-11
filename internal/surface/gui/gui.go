@@ -79,6 +79,7 @@ func Run(o Options) error {
 			WndProcInterceptor:    api.uninstallSessionEnd,
 		},
 	}
+	quitWithWindow(&opts)
 	platformApp(a, &opts)
 	w := application.New(opts)
 	api.setEmit(func(name string, data any) { w.Event.Emit(name, data) })
@@ -101,6 +102,9 @@ func Run(o Options) error {
 	place := newPlaceKeeper(func() string { return a.Store.Meta(placeKey()) },
 		func(v string) { _ = a.Store.SetMeta(placeKey(), v) })
 	defer place.flush() // where the window was when it closed
+	// macOS ends the process from inside AppKit's terminate, so Run's defers never run there:
+	// the place is saved by Wails' shutdown tasks too (flush saves once).
+	w.OnShutdown(place.flush)
 	win := w.Window.NewWithOptions(winOpts)
 	if err := platformStart(w, win, place); err != nil {
 		return err
@@ -121,6 +125,17 @@ func Run(o Options) error {
 	noDevTools(win) // no Inspect, F12 or ctrl+shift+i in players' windows (16 §8.5)
 	perftrace.Mark("window-run")
 	return w.Run()
+}
+
+// quitWithWindow: closing RimArcho's only window ends the program on every system (16 §8.2).
+// Wails quits on Windows and Linux by default; on macOS it keeps a windowless process, which
+// a second start would run beside, so RimArcho asks AppKit to terminate after the last window.
+// A running uninstall still refuses: WindowClosing (guardWindowClose) cancels the close, and
+// ShouldQuit (allowClose) refuses the terminate.
+func quitWithWindow(o *application.Options) {
+	o.Mac.ApplicationShouldTerminateAfterLastWindowClosed = true
+	o.Windows.DisableQuitOnLastWindowClosed = false
+	o.Linux.DisableQuitOnLastWindowClosed = false
 }
 
 // BrowserArgs are WebView2's command-line switches (17 §7.3). Always: the network service
