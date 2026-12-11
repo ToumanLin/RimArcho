@@ -107,7 +107,7 @@ func TestRule20LongCallsReturnAJob(t *testing.T) {
 	}
 	out, _ = call(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 10})
 	id = jobID(t, out)
-	if out, _ := call(t, cs, "job", map[string]any{"action": "cancel", "job_id": id}); !strings.Contains(out, `"state":"cancelled"`) {
+	if out, isErr := call(t, cs, "job", map[string]any{"action": "cancel", "job_id": id}); !strings.Contains(out, `"state":"cancelled"`) || isErr {
 		t.Fatalf("cancel: %s", out)
 	}
 	if out, isErr := call(t, cs, "job", map[string]any{"job_id": "j99"}); !isErr {

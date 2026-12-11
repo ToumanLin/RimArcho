@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+
+	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // 20 §2 "Resident sessions": a test game dies with the archo process that started it, however
@@ -16,7 +18,7 @@ import (
 // game outlives its owner.
 func TestRule20GameDiesWithItsOwner(t *testing.T) {
 	if os.Getenv("ARCHO_OWNER_HELPER") == "owner" {
-		game := exec.Command(os.Args[0], "-test.run=^TestRule20GameDiesWithItsOwner$")
+		game := testhide.Cmd(exec.Command(os.Args[0], "-test.run=^TestRule20GameDiesWithItsOwner$"))
 		game.Env = append(os.Environ(), "ARCHO_OWNER_HELPER=game")
 		if game.Start() != nil || tieToOwner(game.Process.Pid) != nil {
 			os.Exit(3)
@@ -30,7 +32,7 @@ func TestRule20GameDiesWithItsOwner(t *testing.T) {
 		return
 	}
 	t.Parallel()
-	owner := exec.Command(os.Args[0], "-test.run=^TestRule20GameDiesWithItsOwner$")
+	owner := testhide.Cmd(exec.Command(os.Args[0], "-test.run=^TestRule20GameDiesWithItsOwner$"))
 	owner.Env = append(os.Environ(), "ARCHO_OWNER_HELPER=owner")
 	out, _ := owner.StdoutPipe()
 	if err := owner.Start(); err != nil {

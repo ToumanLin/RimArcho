@@ -156,7 +156,7 @@ func Ask(ctx context.Context, dir string, req Request, wait time.Duration, alive
 			if json.Unmarshal(raw, &r) == nil && r.ID == id {
 				os.Remove(respPath)
 				if r.Shot != "" && r.ShotError == "" {
-					settleShot(ctx, r.Shot, end.Add(5*time.Second))
+					settleShot(ctx, r.Shot, time.Now().Add(ShotWait))
 				}
 				return &r, nil
 			}
@@ -170,6 +170,10 @@ func Ask(ctx context.Context, dir string, req Request, wait time.Duration, alive
 		time.Sleep(100 * time.Millisecond)
 	}
 }
+
+// ShotWait bounds the wait for the game's screenshot after the hook's answer: the game writes it
+// at the end of the frame. With the displays asleep the game writes none (host 2026-12-11).
+const ShotWait = 10 * time.Second
 
 // settleShot waits until the game has written the screenshot (its size stops changing).
 func settleShot(ctx context.Context, path string, end time.Time) {

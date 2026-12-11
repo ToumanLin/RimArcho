@@ -249,7 +249,7 @@ func (s *Server) jobCall(ctx context.Context, argv []string) (*sdk.CallToolResul
 			text += j.tail() + "\n"
 		}
 	}
-	failed := j.State == "failed" || ended && *j.Exit != 0
+	failed := j.State == "failed" || j.State == "done" && *j.Exit != 0 // a cancel asked for is no error
 	s.jobs.mu.Unlock()
 	b, _ := json.Marshal(v)
 	return textResult(string(b)+"\n"+text, failed), nil, nil

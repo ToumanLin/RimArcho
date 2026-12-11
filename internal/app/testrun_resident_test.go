@@ -16,6 +16,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/store"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
+	testhide "github.com/ToumanLin/RimArcho/internal/testkit/hide"
 )
 
 // fakeHook answers the test hook's requests in every test folder under home, as a patched
@@ -267,7 +268,7 @@ func TestRule20ResidentEndsWhenIdleOrOrphaned(t *testing.T) {
 	if ss, _ := e.App.ResidentSessions(); ss[0].EndReason != "idle for 2s" || ss[0].GamePID == 0 || store.ProcessAlive(ss[0].GamePID) {
 		t.Fatalf("idle: %+v", ss[0])
 	}
-	owner := exec.Command(os.Args[0], "-test.run=^$")
+	owner := testhide.Cmd(exec.Command(os.Args[0], "-test.run=^$"))
 	if err := owner.Run(); err != nil {
 		t.Fatal(err)
 	}
