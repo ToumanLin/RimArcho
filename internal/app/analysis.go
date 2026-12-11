@@ -277,29 +277,36 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 			in.APIs = apis
 		}
 	}
-	started := a.Now()
-	out, err := runAnalysis(in)
-	if err != nil {
-		return nil, err
-	}
-	cache.prune()
-	apis.save()
-	run := lap()
-	if progress != nil {
-		progress("security: reading what the enabled mods can do")
-	}
-	// The security scan of the enabled Mods (05 §5.7): before the game starts, in this child,
-	// for at most SecurityCheckWait. After the analysis, not beside it: on the few threads of
-	// an automatic check the two compete (18 §2 "Security scan"). Not Core and the DLCs:
-	// nothing counts their reports (SecurityCoverage), and on a cold hard disk their
-	// thousands of files alone took the whole wait after a new reports version (#34).
+	// The security scan of the enabled Mods (05 §5.7) starts with the analysis, in this child,
+	// with checkSecurityNarrow workers beside it and all of them after it; once the analysis
+	// ends the check waits for it at most SecurityCheckWait. Reading a Mod with no stored
+	// reports is mostly CPU (its DLLs): a list of 300 new Mods takes minutes, so after a new
+	// reports version or on a new home a scan that began after the analysis always took the
+	// whole wait (#34, 1.1.10 on). Not Core and the DLCs: nothing counts their reports
+	// (SecurityCoverage), and on a cold hard disk their thousands of files alone took the
+	// whole wait after a new reports version (#34).
 	var enabled []*store.Mod
 	for _, e := range st.List {
 		if m := st.Ix.ByID[e.Instance]; m != nil && m.Kind != source.Official {
 			enabled = append(enabled, m)
 		}
 	}
-	_, left := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers}).wait(ctx, SecurityCheckWait)
+	wide := make(chan struct{})
+	sec := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers, narrow: checkSecurityNarrow(), wide: wide})
+	started := a.Now()
+	out, err := runAnalysis(in)
+	if err != nil {
+		sec.wait(ctx, 0) // what it read is kept; a stuck read is left behind
+		return nil, err
+	}
+	close(wide)
+	cache.prune()
+	apis.save()
+	run := lap()
+	if progress != nil {
+		progress("security: reading what the enabled mods can do")
+	}
+	_, left := sec.wait(ctx, SecurityCheckWait)
 	if left > 0 && progress != nil {
 		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
 	}

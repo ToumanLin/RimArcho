@@ -37,3 +37,13 @@ func FailAnalysis(d time.Duration) func() {
 	}
 	return func() { runAnalysis = old }
 }
+
+// SlowAnalysis makes the next analyses take d longer; it returns the undo.
+func SlowAnalysis(d time.Duration) func() {
+	old := runAnalysis
+	runAnalysis = func(in analyze.Input) (*analyze.Output, error) {
+		time.Sleep(d)
+		return old(in)
+	}
+	return func() { runAnalysis = old }
+}

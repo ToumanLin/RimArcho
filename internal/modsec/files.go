@@ -117,7 +117,53 @@ var (
 // letterTag: an element or key whose text the game shows as a letter, message or dialog.
 var letterTag = regexp.MustCompile(`(?i)letter|dialog|message|popup|notice|alert|warning|window|text`)
 
+// reTextPrefilter is what textPrefilter finds; it is kept as the reference the tests hold
+// textPrefilter to.
 var reTextPrefilter = regexp.MustCompile(`(?i)://|discord\.gg|qq|t\.me/`)
+
+// textPrefilter is reTextPrefilter.FindAllIndex(b, n) without the regexp engine: run over
+// every Defs, Keyed and Patches file of a Mod, the case-insensitive regexp was a quarter of a
+// security scan's time (2026-12-11). Same matches, case folded as the regexp folds them
+// (the long s, U+017F, is an s).
+func textPrefilter(b []byte, n int) [][]int {
+	var out [][]int
+	for i := 0; i < len(b) && len(out) < n; i++ {
+		var l int
+		switch b[i] {
+		case ':':
+			l = foldAt(b, i, "://")
+		case 'd', 'D':
+			l = foldAt(b, i, "discord.gg")
+		case 'q', 'Q':
+			l = foldAt(b, i, "qq")
+		case 't', 'T':
+			l = foldAt(b, i, "t.me/")
+		}
+		if l > 0 {
+			out = append(out, []int{i, i + l})
+			i += l - 1
+		}
+	}
+	return out
+}
+
+// foldAt is the length of lit (lower case ASCII) at b[i:], ASCII letters in either case and
+// an s also as U+017F; 0 when it is not there.
+func foldAt(b []byte, i int, lit string) int {
+	j := i
+	for k := 0; k < len(lit); k++ {
+		c := lit[k]
+		switch {
+		case j < len(b) && (b[j] == c || c >= 'a' && c <= 'z' && b[j] == c-'a'+'A'):
+			j++
+		case c == 's' && j+1 < len(b) && b[j] == 0xc5 && b[j+1] == 0xbf:
+			j += 2
+		default:
+			return 0
+		}
+	}
+	return j - i
+}
 
 // ScanMod reads the Mod folder dir: every DLL (by content, through c), every file that is a
 // program or hides one, and the XML texts with links. key names the folder's content (the
@@ -309,7 +355,7 @@ func textDir(rp string) string {
 
 // xmlTexts finds the elements of one XML file whose text holds a link or an invite.
 func (r *Report) xmlTexts(b []byte, rp, where string) {
-	locs := reTextPrefilter.FindAllIndex(b, 50)
+	locs := textPrefilter(b, 50)
 	last := -1
 	for _, l := range locs {
 		start := bytes.LastIndexByte(b[:l[0]], '>')
