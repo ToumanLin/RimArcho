@@ -126,7 +126,7 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
   const state = deps["./state.js"];
   if (state) {
-    state.esc ||= s => String(s); state.T ||= s => s; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.cap = k; return c; };
+    state.esc ||= s => String(s); state.T ||= s => s; state.Tf ||= (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.cap = k; return c; };
     state.reply ||= r => { if (r == null) throw new Error("RimArcho sent nothing back; try again"); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
   }
   const document = globals.document || {};

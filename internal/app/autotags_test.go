@@ -1,0 +1,181 @@
+package app_test
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/testkit"
+)
+
+// autoTagEnv: a hair Mod, a gun Mod and a patch-only Mod that changes the guns, enabled and
+// analysed, so their Def facts and Patches targets are stored.
+func autoTagEnv(t *testing.T) *testkit.Env {
+	t.Helper()
+	e := testkit.New(t)
+	e.AddWorkshop("4001", testkit.Mod{PackageID: "tester.hair", Name: "Hairs", Files: map[string]string{
+		"Defs/Hair.xml": `<Defs><HairDef><defName>H1</defName></HairDef><HairDef><defName>H2</defName></HairDef><HairDef><defName>H3</defName></HairDef><BeardDef><defName>B1</defName></BeardDef></Defs>`}})
+	e.AddWorkshop("4002", testkit.Mod{PackageID: "tester.guns", Name: "Guns", Files: map[string]string{
+		"Defs/Guns.xml": `<Defs><ThingDef Name="TGunBase" Abstract="True"><category>Item</category><verbs><li/></verbs></ThingDef>` +
+			`<ThingDef ParentName="TGunBase"><defName>TGun_A</defName></ThingDef><ThingDef ParentName="TGunBase"><defName>TGun_B</defName></ThingDef><ThingDef ParentName="TGunBase"><defName>TGun_C</defName></ThingDef></Defs>`}})
+	e.AddWorkshop("4003", testkit.Mod{PackageID: "tester.gunpatch", Name: "Gun Patch", Files: map[string]string{
+		"Patches/Guns.xml": `<Patch><Operation Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="TGun_A"]/statBases/Mass</xpath><value><Mass>2</Mass></value></Operation>` +
+			`<Operation Class="PatchOperationReplace"><xpath>Defs/ThingDef[defName="TGun_B"]/statBases/Mass</xpath><value><Mass>2</Mass></value></Operation></Patch>`}})
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", "tester.hair", "tester.guns", "tester.gunpatch")
+	e.AddEnv(false)
+	e.MustRun("scan")
+	if got := shownIDs(t, e, "Hairs"); len(got) != 0 {
+		t.Fatalf("before any analysis: %v", got) // and the index has worked them out once
+	}
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	return e
+}
+
+func shownIDs(t *testing.T, e *testkit.Env, name string) []string {
+	t.Helper()
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range ix.Mods {
+		if m.Name == name {
+			var out []string
+			for _, a := range ix.AutoTagsFor(m.ID) {
+				out = append(out, a.ID)
+			}
+			return out
+		}
+	}
+	t.Fatalf("no mod %q", name)
+	return nil
+}
+
+// 07 §6.1: suggestions come from the stored Def facts (types, and ThingDefs through their
+// abstract parents) and from the Defs a patch-only Mod's Patches change; they are not the
+// player's tags.
+func TestRule07AutoTagsFromStoredFacts(t *testing.T) {
+	e := autoTagEnv(t)
+	if got := shownIDs(t, e, "Hairs"); !slices.Equal(got, []string{"looks"}) {
+		t.Fatalf("Hairs: %v", got)
+	}
+	if got := shownIDs(t, e, "Guns"); !slices.Equal(got, []string{"weapons"}) {
+		t.Fatalf("Guns: %v", got)
+	}
+	if got := shownIDs(t, e, "Gun Patch"); !slices.Equal(got, []string{"weapons"}) {
+		t.Fatalf("Gun Patch: %v", got)
+	}
+	out := e.MustRun("tag", "suggested", "tester.hair")
+	if !strings.Contains(out, "looks (4 Defs: HairDef, BeardDef)") {
+		t.Fatalf("tag suggested: %s", out)
+	}
+	if out := e.MustRun("tag", "list"); strings.Contains(out, "looks") || strings.Contains(out, "Hair & looks") {
+		t.Fatalf("a suggestion is listed as a player tag: %s", out)
+	}
+	if out := e.MustRun("list", "--filter", "auto:weapons"); !strings.Contains(out, "Guns") || !strings.Contains(out, "Gun Patch") || strings.Contains(out, "Hairs") {
+		t.Fatalf("auto:weapons: %s", out)
+	}
+	lib, err := e.App.Library()
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := lib.Filter(app.LibQuery{Include: []string{"auto:looks"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(res.Matches) != 1 || res.Matches[0].Name != "Hairs" {
+		t.Fatalf("library auto:looks: %d matches", len(res.Matches))
+	}
+	// a command that never loads the list (a new archo process: archo list, tag suggested)
+	// reads the environment's game version
+	e.App.Store.MM = ""
+	e.MustRun("tag", "hide", "tester.guns", "genes") // a new index
+	e.App.Store.MM = ""
+	if got := shownIDs(t, e, "Hairs"); !slices.Equal(got, []string{"looks"}) {
+		t.Fatalf("without the list's game version: %v", got)
+	}
+}
+
+// 07 §6.1: adopting a suggestion makes it the player's tag (it no longer shows as a
+// suggestion and stays when the suggestion goes); hiding is per Mod; switching off is for
+// every Mod; a suggestion shown under one of the player's tags is not shown on Mods that
+// already have that tag. Every answer can be undone.
+func TestRule07AutoTagAnswers(t *testing.T) {
+	e := autoTagEnv(t)
+	e.MustRun("tag", "adopt", "tester.hair", "looks")
+	if got := shownIDs(t, e, "Hairs"); len(got) != 0 {
+		t.Fatalf("adopted, still suggested: %v", got)
+	}
+	if out := e.MustRun("tag", "list"); !strings.Contains(out, "Hair & looks") {
+		t.Fatalf("adopted tag missing: %s", out)
+	}
+	e.MustRun("tag", "off", "looks")
+	if out := e.MustRun("mod", "tester.hair"); !strings.Contains(out, "Hair & looks") {
+		t.Fatalf("switching the suggestion off removed the adopted tag: %s", out)
+	}
+	e.MustRun("tag", "on", "looks")
+
+	e.MustRun("tag", "hide", "tester.guns", "weapons")
+	if got := shownIDs(t, e, "Guns"); len(got) != 0 {
+		t.Fatalf("hidden, still shown: %v", got)
+	}
+	if got := shownIDs(t, e, "Gun Patch"); !slices.Equal(got, []string{"weapons"}) {
+		t.Fatalf("hiding is per Mod: %v", got)
+	}
+	if out := e.MustRun("tag", "suggested", "tester.guns"); !strings.Contains(out, "hidden for this Mod") {
+		t.Fatalf("hidden not named: %s", out)
+	}
+	e.MustRun("tag", "unhide", "tester.guns", "weapons")
+
+	e.MustRun("tag", "off", "weapons")
+	if got := append(shownIDs(t, e, "Guns"), shownIDs(t, e, "Gun Patch")...); len(got) != 0 {
+		t.Fatalf("switched off, still shown: %v", got)
+	}
+	e.MustRun("tag", "on", "weapons")
+
+	e.MustRun("tag", "add", "tester.guns", "firearms")
+	e.MustRun("tag", "map", "weapons", "firearms")
+	if got := shownIDs(t, e, "Guns"); len(got) != 0 {
+		t.Fatalf("has the mapped tag, still suggested: %v", got)
+	}
+	ix, _ := e.App.Index()
+	for _, m := range ix.Mods {
+		if m.Name == "Gun Patch" {
+			got := ix.AutoTagsFor(m.ID)
+			if len(got) != 1 || got[0].Name != "firearms" || !got[0].Mapped {
+				t.Fatalf("mapped suggestion: %+v", got)
+			}
+		}
+	}
+	e.MustRun("tag", "adopt", "tester.gunpatch", "weapons")
+	if out := e.MustRun("mod", "tester.gunpatch"); !strings.Contains(out, "firearms") {
+		t.Fatalf("adopting a mapped suggestion adds the player's tag: %s", out)
+	}
+	e.MustRun("tag", "map", "weapons")
+	if out := e.MustRun("list", "--filter", "has:auto"); !strings.Contains(out, "Guns") || strings.Contains(out, "Hairs") {
+		t.Fatalf("has:auto: %s", out)
+	}
+
+	// the Mod updates: its suggestions are worked out again; the adopted tag and a hidden
+	// suggestion stay
+	e.MustRun("tag", "hide", "tester.hair", "genes")
+	e.WriteFile(filepath.Join(e.Workshop, "4001", "Defs", "Hair.xml"), `<Defs><GeneDef><defName>G1</defName></GeneDef><GeneDef><defName>G2</defName></GeneDef><XenotypeDef><defName>X1</defName></XenotypeDef><AbilityDef><defName>A1</defName></AbilityDef><AbilityDef><defName>A2</defName></AbilityDef><AbilityDef><defName>A3</defName></AbilityDef><AbilityDef><defName>A4</defName></AbilityDef><AbilityDef><defName>A5</defName></AbilityDef></Defs>`)
+	e.Advance(time.Hour)
+	e.MustRun("scan")
+	if _, err := e.App.Analyze(nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := shownIDs(t, e, "Hairs"); !slices.Equal(got, []string{"abilities"}) {
+		t.Fatalf("after the update: %v (genes hidden, abilities new)", got)
+	}
+	if out := e.MustRun("mod", "tester.hair"); !strings.Contains(out, "Hair & looks") {
+		t.Fatalf("the adopted tag went with the update: %s", out)
+	}
+	if _, code := e.Run("tag", "off", "balance-and-nonsense"); code == 0 {
+		t.Fatal("an unknown suggestion was accepted")
+	}
+}

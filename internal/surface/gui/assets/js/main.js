@@ -234,6 +234,7 @@ const tagCtx = {
     detailFollow();
   },
   redraw: () => detailFollow(true),
+  filter: (word) => S.bar.set(word, 1),
   // the editor's no tag chip (16 §2.5): the enabled Mods without a tag, has:notag on Enabled
   noTag: () => {
     const n = col(1).items.filter((it) => !it.tags || !it.tags.length).length;

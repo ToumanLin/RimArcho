@@ -78,8 +78,20 @@ type Field struct {
 	ActAt   string        `json:"actLabel,omitempty"`
 	URL     string        `json:"url,omitempty"`
 	Extra   string        `json:"extra,omitempty"`  // the alias's original name
-	Target  string        `json:"target,omitempty"` // the instance ActSettings opens
+	Target  string        `json:"target,omitempty"` // the instance ActSettings opens; the tags' Mod (its ref)
 	Actions []FieldAction `json:"actions,omitempty"`
+	// Auto are the tags row's suggested tags (07 §6.1), after the player's tags.
+	Auto []AutoTagView `json:"auto,omitempty"`
+}
+
+// tagsField is a Mod's tags row: its tags, then its suggested tags.
+func tagsField(st *app.LoadoutState, mod *store.Mod) Field {
+	f := Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("edit")}
+	if st != nil && st.Ix != nil {
+		f.Target = st.Ix.Ref(mod.ID)
+		f.Auto = AutoTagViews(st.Ix.AutoTagsFor(mod.ID))
+	}
+	return f
 }
 
 // FieldAction is an additional button beside a field's primary action.
@@ -109,7 +121,7 @@ func ModFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	if f := securityField(a, st, mod); f != nil {
 		fs = append(fs, *f) // what its code can do (05 §5.7)
 	}
-	fs = append(fs, Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags, Act: ActTags, ActAt: T("edit")})
+	fs = append(fs, tagsField(st, mod))
 	if mod.Alias != "" {
 		fs = append(fs, AliasField(mod))
 	}
@@ -225,7 +237,7 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 	var fs []Field
 	if i.Mod != nil {
 		fs = headFields(st, i.Mod)
-		fs = append(fs, Field{Kind: FieldTags, Label: T("tags"), Value: strings.Join(i.Mod.Tags, "  "), List: i.Mod.Tags, Act: ActTags, ActAt: T("edit")})
+		fs = append(fs, tagsField(st, i.Mod))
 	} else if IsNumber(i.WorkshopID) {
 		fs = append(fs, workshopField(i.WorkshopID))
 	}

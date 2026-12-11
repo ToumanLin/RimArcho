@@ -19,7 +19,7 @@ type term struct {
 	neg   bool
 }
 
-var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true, "lang": true}
+var queryFields = map[string]bool{"name": true, "author": true, "tag": true, "id": true, "type": true, "has": true, "version": true, "location": true, "tags": true, "source": true, "content": true, "lists": true, "category": true, "lang": true, "auto": true}
 
 // Query is a parsed column search.
 type Query struct{ terms []term }
@@ -172,6 +172,8 @@ func termMatch(t term, it *Item, f MatchFacts) bool {
 		return slices.Contains(it.added, v)
 	case "category":
 		return it.Cat == v
+	case "auto":
+		return slices.Contains(it.Auto, v)
 	case "lang":
 		return it.Lang == v || v == "workshop" && it.PackOffer // own, pack, none, workshop (05 §5.8)
 	case "has":
@@ -241,6 +243,8 @@ func hasMatch(v string, it *Item, f MatchFacts) bool {
 		return len(it.Tags) > 0
 	case "notag":
 		return len(it.Tags) == 0
+	case "auto":
+		return len(it.Auto) > 0
 	case "note":
 		return it.Note != ""
 	case "alias":
@@ -304,13 +308,14 @@ func TagMatch(tag, v string) bool { return app.TagMatch(tag, v) }
 func isTagSep(c byte) bool { return app.IsTagSep(c) }
 
 // queryFieldOrder is the order completion offers fields in when several share a prefix.
-var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang"}
+var queryFieldOrder = []string{"lists", "name", "author", "tag", "id", "type", "has", "version", "location", "category", "lang", "auto"}
 
 // queryValues are the fixed values of type: and has: (16 §3.7), in the order offered.
 var queryValues = map[string][]string{
 	"type":     {"workshop", "local", "official", "copy", "git", "steamcmd", "assembly", "xml", "language"},
-	"has":      {"problem", "error", "tag", "notag", "note", "alias"},
+	"has":      {"problem", "error", "tag", "notag", "note", "alias", "auto"},
 	"category": app.CategoryKeys,
+	"auto":     AutoTagIDs(),
 	"lang":     LangValues,
 }
 

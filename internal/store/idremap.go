@@ -307,6 +307,15 @@ func mergePlayerData(tx *sql.Tx, m map[string]string) error {
 			return err
 		}
 	}
+	// suggestions the player hid on either Mod stay hidden on the kept one (07 §6.1)
+	for old, kept := range m {
+		if _, err := tx.Exec(`INSERT OR IGNORE INTO auto_tag_hide(lineage_id, id) SELECT ?, id FROM auto_tag_hide WHERE lineage_id=?`, kept, old); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(`DELETE FROM auto_tag_hide WHERE lineage_id=?`, old); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 

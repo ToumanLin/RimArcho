@@ -331,6 +331,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	}
 	<-refs
 	ph.Add("refs", lap())
+	st.Ix.resetAutoTags() // new Def facts: suggested tags are worked out again (07 §6.1)
 	return &AnalyzeReport{ID: id, Key: key, MM: st.GameMM(), Stats: out.Stats}, nil
 }
 

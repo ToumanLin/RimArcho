@@ -295,7 +295,7 @@ func (s *Store) cleanAnalysisWrites() error {
 
 func (s *Store) cleanFactSet(exec func(string, ...any) (sql.Result, error), id int64, key string) error {
 	const retired = "~retired:"
-	tables := []string{"def_fact", "assembly_fact", "type_fact", "harmony_fact", "harmony_id"}
+	tables := []string{"def_fact", "assembly_fact", "type_fact", "harmony_fact", "harmony_id", "patch_target"}
 	if !strings.HasPrefix(key, retired) {
 		queries := make([]string, 0, len(tables))
 		for _, table := range tables {

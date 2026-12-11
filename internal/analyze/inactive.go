@@ -16,8 +16,9 @@ import (
 type inactiveJob struct {
 	done chan struct{}
 
-	defs    map[string][]DefFact // every disabled Mod's facts, cached or read
-	newDefs map[string][]DefFact // those read from their files (Output.NewDefs)
+	defs    map[string][]DefFact     // every disabled Mod's facts, cached or read
+	newDefs map[string][]DefFact     // those read from their files (Output.NewDefs)
+	patched map[string][]PatchTarget // their Patches XML targets (Output.PatchTargets)
 	cached  int
 	read    int // Mods read from their files
 
@@ -35,7 +36,7 @@ type inactiveJob struct {
 // when the Patch layer opens nothing.
 func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 	in := r.in
-	j := &inactiveJob{done: make(chan struct{}), defs: map[string][]DefFact{}, newDefs: map[string][]DefFact{}, now: in.now}
+	j := &inactiveJob{done: make(chan struct{}), defs: map[string][]DefFact{}, newDefs: map[string][]DefFact{}, patched: map[string][]PatchTarget{}, now: in.now}
 	go func() {
 		defer close(j.done)
 		start := in.now()
@@ -92,6 +93,17 @@ func (r *run) startInactive(inactive []*Mod) *inactiveJob {
 		})
 		ft.Dirs = dirs
 		j.files = &ft
+		pjobs, ppaths, _ := r.assetJobs(todo, "Patches")
+		ops := map[string][]*Op{}
+		in.parseOrdered(ppaths, max(1, in.Workers/2), func(i int, evs []xdoc.Event, err error) {
+			if err == nil {
+				inst := pjobs[i].mod.Instance
+				ops[inst] = append(ops[inst], patchFileOps(names, evs)...)
+			}
+		})
+		for inst, o := range ops {
+			j.patched[inst] = patchTargets(o)
+		}
 		laps.lap(&j.filesT)
 		for _, m := range todo {
 			j.newDefs[m.Instance] = j.defs[m.Instance] // the key is recorded even with no defs
@@ -136,6 +148,9 @@ func (r *run) finishInactive() {
 	for inst, fs := range j.newDefs {
 		out.NewDefs[inst] = fs
 	}
+	for inst, ts := range j.patched {
+		out.PatchTargets[inst] = ts
+	}
 	st := &out.Stats
 	st.CachedMods += j.cached
 	t := &st.DefTimes
@@ -148,5 +163,5 @@ func (r *run) finishInactive() {
 	if j.read > 0 {
 		r.in.progress("defs: %d inactive mods indexed (%d cached)", j.read, j.cached)
 	}
-	j.defs, j.newDefs = nil, nil
+	j.defs, j.newDefs, j.patched = nil, nil, nil
 }

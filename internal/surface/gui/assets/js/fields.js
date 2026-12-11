@@ -1,7 +1,7 @@
 // The detail's one field list (16 §4.1, §2.9): the plan editor's detail and a copy's
 // detail on Mod library draw view.Field rows with it. Address and identifier rows have a copy icon;
 // a row's own action opens the location, the page, or the tag bar.
-import { el, esc, api, T, errText, say } from "./state.js";
+import { el, esc, api, T, Tf, errText, say } from "./state.js";
 import { icon } from "./icons.js";
 import { addressLabel } from "./address.js";
 import { tagOrderChips } from "./tagorder.js";
@@ -174,9 +174,11 @@ export function fieldList(fields, acts = {}) {
       v.append(lv);
       for (const c of f.list || []) v.append(el("span", "chip", c));
     } else if (f.kind === "tags") {
-      if (!f.list || !f.list.length) v.append(el("span", "dim", T("none")));
+      if (!f.list || !f.list.length) { if (!f.auto || !f.auto.length) v.append(el("span", "dim", T("none"))); }
       else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip tag-chip", acts.openTag || null));
       else for (const t of f.list) v.append(tagChip(t));
+      // suggested tags after the player's (07 §6.1): outlined, the reason on hover, a click answers
+      for (const s of f.auto || []) v.append(autoChip(s, f.target));
     } else {
       const t = el("span", "", f.value || "—");
       if (f.value && copyable.has(f.kind)) copyablePath(t, f.value);
@@ -268,6 +270,23 @@ export async function copy(text, node) {
   tip.setAttribute("role", "status");
   node.after(tip);
   setTimeout(() => tip.remove(), 1600);
+}
+
+// autoChip is a suggested tag (07 §6.1): the tag chip outlined instead of filled; the
+// reason on hover; a click opens what to do with it (popups.autoTagMenu).
+function autoChip(s, ref) {
+  const c = el("button", "chip tag-chip auto", s.name);
+  c.type = "button";
+  const css = s.mapped ? tagCSS(tagColors()[s.name.toLowerCase()]) : "";
+  if (css) c.style.setProperty("--tag-c", css);
+  c.title = Tf("suggested: %s", s.why);
+  c.setAttribute("aria-label", Tf("suggested tag %s: %s", s.name, s.why));
+  c.onclick = async (e) => {
+    const r = c.getBoundingClientRect();
+    const pop = await import("./popups.js");
+    pop.autoTagMenu(r.left, r.bottom + 2, c, ref, s, e.detail === 0);
+  };
+  return c;
 }
 
 // tagChip is a tag in the tag field, in its colour when it has one (16 §2.5).

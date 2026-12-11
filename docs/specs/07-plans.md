@@ -59,6 +59,12 @@ Plans, editing, history, writing to the game, locked versions, player data and l
 
 ## 6.1 Player data
 
+- Suggested tags (research `docs/research/2026-12-11_auto-mod-tags.md`): worked out from what is inside a Mod, kept apart from the player's tags; never written to `lineage_tag` unless the player adopts one. Rules and vocabulary: `autotag.Suggest`, guarded by `TestRule07*` in `internal/autotag`, `internal/store`, `internal/app`.
+- Vocabulary: fixed ids with an English name (the translation key) in every bundled language, not renamable; only 19 of the 30 are suggested (`autotag.suggested`): the 16 strong tags of research §5.4, Interface and Work & pawn AI for code-only Mods, and Framework / library; the other 11 (Factions, Mechanoids, Food, Map, Events, Social, Music & sound and the four weakest) stay for players and a later Layer 3. No text rule reads descriptions or titles, except the framework rule's name test.
+- Facts: Def facts and the Patches targets stored with them (schema 49; Def facts read again once, `DefContentVersion` 2); Harmony targets only where the DLL was analysed, so a code-only Mod that was never in an analysed list gets no suggestion.
+- Recomputed when a Mod's content changes (new fact sets), silently; cached per pair of fact sets and rule version (`auto_tag_cache`).
+- The player's answers: adopt (becomes their tag, never changes afterwards), hide for one Mod (kept across updates, merges and splits), switch off everywhere, show under one of their tags (a Mod with that tag no longer shows it). A player's tag equal to a suggestion's name in any bundled language counts as that suggestion.
+- Surfaces: `archo tag suggested [<ref>]`, `tag adopt|hide|unhide|off|on|map`; `archo mod` and MCP `get_mod` list them with their reason; MCP `set_player_data` actions `suggestion_*`.
 
 ## 6.2 RimCrow import
 

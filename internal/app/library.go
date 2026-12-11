@@ -59,7 +59,7 @@ const (
 var LibSources = []string{LibWorkshop, LibLocal, LibLocked, LibSteamCMD, LibGit, LibPage, LibExtra, LibMonitor, LibLooks}
 
 // Library filter keys (LibQuery Include / Exclude are "key:value").
-var LibKeys = []string{"lists", "tag", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
+var LibKeys = []string{"lists", "tag", "auto", "source", "location", "version", "state", "used", "updated", "added", "content", "lang", "has", "name", "author", "id"}
 
 // LibAges are the updated: values (16 §2.9): within a week, a month, half a year, and
 // older. They nest: a copy updated three days ago is in week, month and half-year.
@@ -171,6 +171,7 @@ type LibLineage struct {
 	OriginalName  string // the displayed Mod's About.xml name when aliased
 	Alias, Note   string
 	Tags          []string
+	Auto          []string // suggested tags of its copies, after the player's answers (07 §6.1)
 	Instances     []*LibInstance
 	// Linked are other managers' links into the game (LibInstance.Link) folded out of the
 	// copies because the Mod has a real copy: the game loads them, but they are not copies
@@ -602,6 +603,13 @@ func (b *libBuild) add(m *store.Mod, i *LibInstance) {
 	l := b.lineage(m.LineageID)
 	l.Instances = append(l.Instances, i)
 	l.Alias, l.Note, l.Tags = m.Alias, m.Note, m.Tags
+	if b.ix != nil {
+		for _, t := range b.ix.AutoTagsFor(m.ID) {
+			if !slices.Contains(l.Auto, t.ID) {
+				l.Auto = append(l.Auto, t.ID)
+			}
+		}
+	}
 	l.search += " " + strings.ToLower(strings.Join([]string{m.Name, m.Alias, m.PackageID, m.Authors, m.WorkshopID(), m.Rel, m.Note, strings.Join(m.Tags, " ")}, " "))
 	if i.Note != nil {
 		l.search += " " + strings.ToLower(i.Note.Text)
@@ -1116,6 +1124,8 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		return AddedValues(l.Added, l.New, now)
 	case "tag":
 		return l.Tags
+	case "auto":
+		return l.Auto // suggested tags: auto:<id> (07 §6.1)
 	case "lists":
 		return i.Lists
 	case "source":
@@ -1160,6 +1170,9 @@ func libValues(l *LibLineage, i *LibInstance, key string, now time.Time) []strin
 		}
 		if l.Alias != "" {
 			vs = append(vs, "alias")
+		}
+		if len(l.Auto) > 0 {
+			vs = append(vs, "auto")
 		}
 		return vs
 	case "name":

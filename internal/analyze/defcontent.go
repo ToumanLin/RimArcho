@@ -7,7 +7,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/xdoc"
 )
 
-const DefContentVersion = 1
+// DefContentVersion 2: a Mod's Def fact set also keeps its Patches XML targets
+// (store patch_target), so sets without them are read again.
+const DefContentVersion = 2
 
 // DefKeySuffix ends a Mod's Def fact-set key: the analyzer and Def content versions, so a
 // change to either makes new sets instead of reusing ones without the new fields (a set

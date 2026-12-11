@@ -156,7 +156,7 @@ test("the history's bar says 1 step, 2 steps (VM 2026-11-23: \"1 steps\")", asyn
 test("tags on the details switch: the Tag manager with nothing picked lists all tags, then no tag with the enabled untagged Mods, toggling has:notag", async () => {
   const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
   const tm = await loadModules("./tagmanager.js", {
-    "./state.js": { el, api: {}, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
+    "./state.js": { el, api: { AutoTagList: async () => [] }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
     "./icons.js": { icon: {} },
     "./detail.js": { noteEl: () => el("div") },
     "./popups.js": {},
@@ -177,7 +177,42 @@ test("tags on the details switch: the Tag manager with nothing picked lists all 
   ctx.noTag = () => ({ n: 0, on: false, toggle() {} });
   assert.equal(tm.tagPanel(null, ctx).children.find((c) => c.className === "tm-cloud").children.length, 2);
   const empty = tm.tagPanel(null, { ...ctx, tags: () => [] });
-  assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint"]);
+  assert.deepEqual(empty.children.map((c) => c.className), ["tm-hint", "tm-suggested"]);
+});
+
+test("suggested tags (07 §6.1): the Tag manager lists them after the player's, outlined, switched-off ones marked; a click offers the Mods, off/on and showing it as a player's tag", async () => {
+  const el = (tag, cls = "", text) => { const e = new Element(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+  const menus = [], answers = [];
+  const tm = await loadModules("./tagmanager.js", {
+    "./state.js": { el, api: {
+      AutoTagList: async () => [{ id: "weapons", name: "Weapons & combat", n: 4 }, { id: "ui", name: "Interface", n: 0, off: true }, { id: "genes", name: "Genes & xenotypes", n: 0 }],
+      AutoTagAnswer: async (...a) => { answers.push(a); return "ok"; },
+    }, T: (s) => s, Tf: (s, ...a) => s + " " + a.join(","), errText: String, say: () => {}, keyCaps: (k) => el("kbd", "", k), factText: () => {} },
+    "./icons.js": { icon: {} },
+    "./detail.js": { noteEl: () => el("div") },
+    "./popups.js": { menu: (x, y, items) => menus.push(items), tagTarget: () => {} },
+    "./tagcolor.js": { tagCSS: () => "", TAG_PRESETS: [] },
+  }, { localStorage: { getItem: () => null, setItem: () => {} } });
+  const filters = [];
+  const ctx = { tags: () => [{ tag: "guns", n: 2 }], picked: new Set(), goTo: () => {}, redraw: () => {}, noTag: () => ({ n: 0 }),
+    filter: (w) => filters.push(w), leave: () => {}, done: async () => {} };
+  const d = tm.tagPanel(null, ctx);
+  await new Promise((r) => setTimeout(r, 0));
+  const box = d.children.find((c) => c.className === "tm-suggested");
+  const chips = box.children.find((c) => c.className === "tm-cloud").children;
+  assert.deepEqual(chips.map((c) => c.className), ["chip tag-chip auto", "chip tag-chip auto off"], "a suggestion no Mod shows and not off: not listed");
+  assert.equal(chips[0].children.map((c) => c.textContent).join(" "), "Weapons & combat 4");
+  chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
+  chips[0].onclick({ detail: 1 });
+  const labels = Array.from(menus[0], (i) => i.label);
+  assert.deepEqual(labels, ["show these mods", "never suggest it", "show as one of my tags…"]);
+  menus[0][0].run();
+  assert.deepEqual(filters, ["auto:weapons"]);
+  await menus[0][1].run();
+  assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
+  chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
+  chips[1].onclick({ detail: 1 });
+  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["suggest it again", "show as one of my tags…"], "switched off: no Mods to show, offer to switch it on");
 });
 
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {

@@ -55,7 +55,7 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
   const api = {
     Library: async () => { calls.library++; const rows = state.rows; return { rows, shown: rows.length, total: rows.length, size: "", lead: "", opTable: [], columns: [{ key: "name", title: "name" }], groups: [] }; },
     Setting: async (k) => (k === "ui.gui.library.view" ? view : ""), SetSetting: async () => {},
-    TagList: async () => state.tags.map((t) => ({ ...t })), LibraryFields: async () => [], Detail: async (id) => ({ id, name: id }), SetTagOrder: async () => "",
+    TagList: async () => state.tags.map((t) => ({ ...t })), AutoTagList: async () => [], LibraryFields: async () => [], Detail: async (id) => ({ id, name: id }), SetTagOrder: async () => "",
     SetTagNote: rec("SetTagNote", "noted"), PinTag: rec("PinTag", "pinned"), RenameTag: rec("RenameTag", "renamed"),
     MergeTags: rec("MergeTags", "merged"), DeleteTags: rec("DeleteTags", "deleted"),
     TagPreview: async (from, into) => { calls.api.push(rule162W2Plain(["TagPreview", from, into])); return { from, into, lineages: 2, both: into ? 1 : 0 }; },

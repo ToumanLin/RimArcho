@@ -1609,6 +1609,51 @@ func (s *API) MoveTag(tag, target string, after bool) (string, error) {
 	return s.tagDone(view.Tf("%s moved", tag), cmds.MoveTag(s.a, tag, target, after))
 }
 
+// AutoTagAnswer is the player's answer to a suggested tag (07 §6.1): adopt (ref's Mod gets
+// it as a tag, named arg in the player's language unless it is shown as a tag of theirs),
+// hide or unhide (for ref's Mod), off or on (everywhere), map (shown as the player's tag
+// arg; "" its own name again).
+func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	name := view.AutoTagText(id)
+	switch what {
+	case "adopt":
+		_, tag, err := s.a.AdoptAutoTag(ref, id, arg)
+		return s.tagDone(view.Tf("added %s", tag), err)
+	case "hide", "unhide":
+		_, err := s.a.HideAutoTag(ref, id, what == "hide")
+		if what == "hide" {
+			return s.tagDone(view.Tf("%s: no longer suggested for this Mod", name), err)
+		}
+		return s.tagDone(view.Tf("%s: suggested again for this Mod", name), err)
+	case "off", "on":
+		_, err := s.a.SetAutoTagOff(id, what == "off")
+		if what == "off" {
+			return s.tagDone(view.Tf("%s: no longer suggested", name), err)
+		}
+		return s.tagDone(view.Tf("%s: suggested again", name), err)
+	case "map":
+		_, err := s.a.MapAutoTag(id, arg)
+		if arg == "" {
+			return s.tagDone(view.Tf("%s: shown under its own name", name), err)
+		}
+		return s.tagDone(view.Tf("%s: shown as %s", name, arg), err)
+	}
+	return "", errors.New("unknown answer " + what)
+}
+
+// AutoTagList is the suggested tags with how many Mods show each (the Tag manager).
+func (s *API) AutoTagList() ([]view.AutoTagInfo, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	ix, err := s.a.Index()
+	if err != nil {
+		return nil, err
+	}
+	return view.AutoTagInfos(ix), nil
+}
+
 // tagDone ends a whole-tag edit: tags are player data, outside the list's undo (16 §3.8).
 func (s *API) tagDone(t string, err error) (string, error) {
 	s.board = nil
