@@ -33,7 +33,43 @@ export function tagPanel(g, ctx) {
   else if (g) d.append(el("h1", "", T("no tag")), el("div", "facts", Tf("%d mods", g.rows.length)), el("p", "tm-hint", T("mods without tags: select them and press g to tag them")));
   else if (!ctx.tags().some((t) => t.n)) d.append(el("p", "tm-hint", T("no tags yet: select mods and press g to tag them")));
   allTags(d, g ? g.key : null, ctx);
+  suggested(d, ctx);
   return d;
+}
+
+// suggested: the suggested tags after the player's (07 §6.1), outlined like a Mod's, with how
+// many Mods show each; switched-off ones struck through. A click: show those Mods, switch it
+// off or on, show it as one of the player's tags or under its own name again.
+function suggested(d, ctx) {
+  const box = el("div", "tm-suggested");
+  d.append(box);
+  api.AutoTagList().then((list) => {
+    list = (list || []).filter((t) => t.n || t.off || t.mapped);
+    if (!list.length) return;
+    const cloud = el("div", "tm-cloud");
+    for (const t of list) {
+      const c = el("button", "chip tag-chip auto" + (t.off ? " off" : ""));
+      c.type = "button";
+      c.append(el("span", "", t.mapped ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
+      c.title = t.off ? T("switched off: never suggested") : Tf("suggested for %d mods", t.n);
+      c.onclick = (e) => {
+        const r = c.getBoundingClientRect();
+        const answer = async (what, arg = "") => {
+          ctx.leave();
+          try { say("ok", await api.AutoTagAnswer("", t.id, what, arg)); } catch (x) { return say("fail", errText(x)); }
+          await ctx.done(null);
+        };
+        pop.menu(r.left, r.bottom + 2, [
+          ...(ctx.filter && t.n && !t.off ? [{ label: T("show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
+          t.off ? { label: T("suggest it again"), run: () => answer("on") } : { label: T("never suggest it"), run: () => answer("off") },
+          t.mapped ? { label: T("show under its own name"), run: () => answer("map", "") }
+            : { label: T("show as one of my tags…"), run: () => pop.tagTarget(Tf("show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
+        ], e.detail === 0, { name: t.name, opener: c });
+      };
+      cloud.append(c);
+    }
+    box.append(el("div", "sub tm-allhead", T("suggested tags")), cloud);
+  }, () => {});
 }
 
 // tagInfo: group g's row of API.TagList (a tag no Mod list has read yet: its name alone).

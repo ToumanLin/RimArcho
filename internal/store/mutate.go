@@ -198,6 +198,10 @@ func splitLineage(tx *sql.Tx, instanceID, newLineageID string, now time.Time, ba
 		SELECT ?, functional FROM lineage_functional WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(`INSERT OR IGNORE INTO auto_tag_hide(lineage_id, id)
+		SELECT ?, id FROM auto_tag_hide WHERE lineage_id=?`, newLineageID, oldLineage); err != nil {
+		return err
+	}
 	if _, err := tx.Exec(`UPDATE instance SET lineage_id=?, lineage_basis=? WHERE id=?`, newLineageID, basis, instanceID); err != nil {
 		return err
 	}

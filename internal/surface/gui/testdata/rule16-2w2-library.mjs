@@ -61,7 +61,7 @@ async function rule162W2Library({ extra = [], width = 1200 } = {}) {
   const api = {
     Library: async (search, filters, sort) => { calls.library.push({ search, filters, sort }); return rule162W2Page(extra); },
     Setting: async () => "", SetSetting: async (k, v) => { calls.settings.push([k, v]); },
-    TagList: async () => [{ tag: "x", n: 2 }, { tag: "y", n: 1 }], LibraryFields: async () => [],
+    TagList: async () => [{ tag: "x", n: 2 }, { tag: "y", n: 1 }], AutoTagList: async () => [], LibraryFields: async () => [],
     Detail: async (id) => { calls.details.push(id); return { id, name: id }; }, SetTagOrder: async () => "",
   };
   const frame = { head() {}, inst() {}, fields() {}, detail() {}, error() {}, show() {}, fetching() {}, edit: () => true, settle: (ps) => Promise.all(ps), box: null };

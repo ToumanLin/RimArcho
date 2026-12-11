@@ -156,6 +156,9 @@ func libraryCmd(c *Ctx, a *Args) (*render.Doc, error) {
 				vs = append(vs, fmt.Sprintf("%s%s %d", mark, v.Value, v.Count))
 			}
 			if len(vs) == 0 {
+				if f.Key == "auto" {
+					continue // no suggestions (nothing analysed yet): not a filter worth naming
+				}
 				vs = []string{"—"}
 			}
 			fs.KV(f.Key, strings.Join(vs, ", "))

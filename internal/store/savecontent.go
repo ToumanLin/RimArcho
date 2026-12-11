@@ -100,11 +100,14 @@ func stageContentKnown(chunk analysisChunk, run int64, out *analyze.Output, stor
 				cs.Key, strings.Join(cs.Folders, "\n"), cs.DefFiles, cs.PatchFiles, strings.Join(cs.ParseErrors, "\n"), id)
 			return err
 		}
-		if err := stageFactSet(b, inst, "def", cs.FactKey(), rowsOf(inst, "def", cs.FactKey(), len(fs)), linkDef, func(exec factExec, id int64) error {
+		if err := stageFactSet(b, inst, "def", cs.FactKey(), rowsOf(inst, "def", cs.FactKey(), len(fs)+len(out.PatchTargets[inst])), linkDef, func(exec factExec, id int64) error {
 			if !rebuilt {
 				return fmt.Errorf("missing rebuilt Def facts for %s", inst)
 			}
-			return saveDefs(exec, id, fs)
+			if err := saveDefs(exec, id, fs); err != nil {
+				return err
+			}
+			return savePatchTargets(exec, id, out.PatchTargets[inst])
 		}); err != nil {
 			return err
 		}

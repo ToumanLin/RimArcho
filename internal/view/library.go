@@ -237,7 +237,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
+	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "auto": T("suggested tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -264,6 +264,8 @@ func libValueText(key, v, mm string) string {
 		return map[string]string{"week": T("within a week"), "month": T("within a month"), "half-year": T("within half a year"), "older": T("earlier")}[v]
 	case "added":
 		return addedText(v)
+	case "auto":
+		return AutoTagText(v)
 	}
 	return v
 }

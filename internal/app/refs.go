@@ -35,6 +35,9 @@ type Index struct {
 	// trans are the translation facts by language (05 §5.8), worked out on first use and
 	// shared the same way.
 	trans *indexTranslations
+	// autos are the Mods' suggested tags (autotags.go), worked out on first use and shared
+	// the same way.
+	autos *indexAutoTags
 }
 
 // OwnCopy is this game's own Mods/ copy of a packageId (not a RimArcho link), or nil. A list
@@ -121,7 +124,7 @@ func (a *App) readIndex(e *env.Environment, repair bool) (*Index, error) {
 			m.Alias, m.Note, m.Category, m.Tags = p.Alias, p.Note, p.Category, slices.Clip(p.Tags)
 		}
 	}
-	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{},
+	ix := &Index{store: a.Store, Env: e, Mods: mods, ByID: map[string]*store.Mod{}, ByLineage: map[string][]*store.Mod{}, Lineages: lins, Sources: srcs, cats: &indexCategories{}, trans: &indexTranslations{}, autos: &indexAutoTags{},
 		corpus: func() *corpus.Active { return a.CorpusData(e) }}
 	var iids, lids []string
 	ix.own = map[string]*store.Mod{}

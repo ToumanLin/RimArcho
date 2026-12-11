@@ -2395,5 +2395,26 @@
    "f": " translation packs",
    "t": " translation pack"
   }
+ ],
+ "%d Defs: %s": [
+  {
+   "a": 0,
+   "f": " Defs:",
+   "t": " Def:"
+  }
+ ],
+ "changes %d Defs of the game or other Mods: %s": [
+  {
+   "a": 0,
+   "f": " Defs of",
+   "t": " Def of"
+  }
+ ],
+ "suggested for %d mods": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
  ]
 }

@@ -77,6 +77,9 @@ type Item struct {
 	// category: filter; CatSet when the player chose it.
 	Cat    string `json:"cat,omitempty"`
 	CatSet bool   `json:"catSet,omitempty"`
+	// Auto are the suggested tags shown for the Mod (app.AutoTag ids, 07 §6.1): the auto:
+	// filter and has:auto.
+	Auto []string `json:"auto,omitempty"`
 
 	// Pack marks a translation pack's row (05 §5.8, 16 §2.5); Lang is its lang: value (own,
 	// pack, none; "" for a pack itself or a Mod with nothing to translate); PackOffer: none,
@@ -222,6 +225,7 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 	}
 	added, newSince, now := app.Added(st), a.NewSince(st.Ix.Env.GameID), a.Now()
 	cats := st.Ix.Categories()
+	autos := st.Ix.AutoTagsAll()
 	// a directory's role and filter values are the same for each of its Mods, and the local
 	// value reads its Game Config: once per directory, not twice per row (18 §2 "Common
 	// operations": 1,354 queries a redraw)
@@ -251,6 +255,7 @@ func rowMarker(a *app.App, st *app.LoadoutState) func(*Item) {
 		it.New = app.IsNew(added[m.LineageID], newSince)
 		c := cats[m.ID]
 		it.Cat, it.CatSet = c.Key, c.Player
+		it.Auto = autoIDs(autos[m.ID])
 		it.added = app.AddedValues(added[m.LineageID], it.New, now)
 		it.CopyCount = counts[m.LineageID]
 		s := st.Ix.Source(m.SourceID)

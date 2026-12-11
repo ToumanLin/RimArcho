@@ -104,7 +104,7 @@ ws:5300 Workshop item 5300  [1 copy, —]
     states: subscribed, not on disk
 
 $ archo library --include colour:red
-error: bad filter "colour:red": want key:value with key lists, tag, source, location, version, state, used, updated, added, content, lang, has, name, author, id
+error: bad filter "colour:red": want key:value with key lists, tag, auto, source, location, version, state, used, updated, added, content, lang, has, name, author, id
 [exit 1]
 
 $ archo library --include state:hidden

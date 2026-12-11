@@ -58,6 +58,7 @@ export function initLibrary(u) {
   addEventListener("focus", () => { if (S.screen === "library") load(); });
   // a translation pack's answer in the details (05 §5.8) changes its row and its original's
   document.addEventListener("rules-changed", () => { if (S.screen === "library") load(true); });
+  document.addEventListener("player-data-changed", () => { if (S.screen === "library") load(true); });
   // a background task on the copies ended (16 §2.16): what is there changed
   document.addEventListener("task-ended", (e) => {
     if (S.screen !== "library") return;
@@ -847,6 +848,7 @@ const tagCtx = {
   done: async (key) => { await load(false); if (key != null) goToGroup(key); },
   goTo: (key) => goToGroup(key),
   redraw: () => drawDetail(),
+  filter: (word) => bar().set(word, 1),
   leave: () => backToRows(),
   editing: () => { L.focus = "detail"; markFocus(); },
   // a colour shows at once: the rows' bands, the headers and the panel

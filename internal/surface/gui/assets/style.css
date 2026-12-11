@@ -557,6 +557,9 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#detail, .lib-desc, .mod-detail) .chip, .chip { display: inline-block; background: var(--pill); color: var(--fg-2); border-radius: 999px; padding: 0 8px; margin: 0 4px 2px 0; font-size: 12px; line-height: 19px; }
 /* a tag in the tag field: the text colour on a tint of the tag's colour, grey when it has none (16 §2.5) */
 :is(#detail, .lib-desc, .mod-detail) .chip.tag-chip, .chip.tag-chip { color: var(--fg); background: color-mix(in srgb, var(--tag-c, var(--fg)) 18%, transparent); }
+/* a suggested tag (07 §6.1): the same chip outlined, not filled, its text muted; a button */
+:is(#detail, .lib-desc, .mod-detail) .chip.tag-chip.auto, .chip.tag-chip.auto { color: var(--muted); background: none; border: var(--hairline) dashed color-mix(in srgb, var(--tag-c, var(--fg)) 45%, transparent); line-height: 17px; font: inherit; font-size: 12px; cursor: pointer; }
+:is(#detail, .lib-desc, .mod-detail) .chip.tag-chip.auto:hover, .chip.tag-chip.auto:hover { color: var(--fg); border-style: solid; }
 :is(#detail, .lib-desc, .mod-detail) .sub { color: var(--muted); font-size: 12px; font-weight: 600; margin: 18px 0 6px; }
 :is(#detail, .lib-desc, .mod-detail) .desc p { margin: 0 0 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
 :is(#detail, .lib-desc, .mod-detail) .desc p.gap { height: 8px; }
@@ -1982,6 +1985,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .tag-order > .tag-drag.tag-open:not([draggable="true"]) { cursor: pointer; }
 :is(#detail, .lib-desc, .mod-detail) .tag-order > .tag-drag.tag-open:hover, .tag-order > .tag-drag.tag-open:hover { background: color-mix(in srgb, var(--tag-c, var(--fg)) 26%, var(--pill)); }
 .tm-cloud { display: flex; flex-wrap: wrap; gap: 4px; }
+/* suggested tags (07 §6.1): outlined like a Mod's; switched off: struck through */
+:is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto, .tm-suggested .chip.tag-chip.auto { display: inline-flex; gap: 6px; align-items: center; }
+:is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto .n, .tm-suggested .chip.tag-chip.auto .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+:is(#detail, .lib-desc, .mod-detail) .tm-suggested .chip.tag-chip.auto.off > span:first-child, .tm-suggested .chip.tag-chip.auto.off > span:first-child { text-decoration: line-through; }
 .tm-chip .tm-mark { align-self: center; width: 3px; height: 11px; border-radius: 999px; flex: none; }
 /* a tag's colour (16 §2.9): none, the presets, one of the player's own */
 .tm-colorbox { margin: 4px 0 2px; }

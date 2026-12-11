@@ -897,6 +897,33 @@ export function menu(x, y, actions, keys = false, { name, opener = document.acti
   setTimeout(() => document.addEventListener("mousedown", hideMenuOutside, { once: true }), 0);
 }
 function hideMenuOutside(e) { if (!$("#menu").contains(e.target)) hideMenu(); else document.addEventListener("mousedown", hideMenuOutside, { once: true }); }
+// autoTagMenu answers a suggested tag t of the Mod ref (07 §6.1): add it as the player's
+// tag, not for this Mod, never suggest it, or show it as one of the player's tags. Every
+// answer can be taken back (Tag manager, `archo tag on|unhide|map`).
+export function autoTagMenu(x, y, opener, ref, t, keys = false) {
+  const answer = async (what, arg = "") => {
+    try { say("ok", await api.AutoTagAnswer(ref, t.id, what, arg)); } catch (e) { return say("fail", errText(e)); }
+    ui.reload();
+    document.dispatchEvent(new CustomEvent("player-data-changed"));
+  };
+  menu(x, y, [
+    { label: Tf("add %s to my tags", t.name), run: () => answer("adopt", t.name), envWrite: "apply" },
+    { label: T("not for this Mod"), run: () => answer("hide") },
+    { label: T("never suggest it"), run: () => answer("off") },
+    { sep: true },
+    { label: t.mapped ? T("show under its own name") : T("show as one of my tags…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
+  ], keys, { name: t.name, opener });
+}
+
+// mapAutoTag picks one of the player's tags to show suggestion t under.
+async function mapAutoTag(t, pick) {
+  let all;
+  try { all = (await api.TagList()) || []; } catch (e) { return say("fail", errText(e)); }
+  const mine = all.filter((x) => x.n > 0);
+  if (!mine.length) return say("fail", T("you have no tags yet"));
+  tagTarget(Tf("show %s as", t.name), mine, pick);
+}
+
 export function hideMenu(restore = false) {
   const m = $("#menu"), focus = menuFocus;
   m.inert = true; m.hidden = true;

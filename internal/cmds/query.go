@@ -356,6 +356,11 @@ func filterMods(ix *app.Index, expr string) ([]*store.Mod, error) {
 			preds = append(preds, func(m *store.Mod) bool {
 				return slices.ContainsFunc(m.Tags, func(t string) bool { return strings.EqualFold(t, v) })
 			})
+		case hasKV && k == "auto":
+			v := strings.ToLower(v)
+			preds = append(preds, func(m *store.Mod) bool { return hasAutoTag(ix, m.ID, v) })
+		case hasKV && k == "has" && strings.EqualFold(v, "auto"):
+			preds = append(preds, func(m *store.Mod) bool { return len(ix.AutoTagsFor(m.ID)) > 0 })
 		case hasKV && k == "lineage":
 			lin, err := ix.ResolveLineage("L#" + strings.TrimPrefix(strings.ToLower(v), "l#"))
 			if err != nil {
@@ -582,6 +587,9 @@ func modDoc(c *Ctx, ix *app.Index, m *store.Mod) (*render.Doc, error) {
 	root.KV("files", fmt.Sprintf("%d (%s), %d semantic", m.FileCount, render.Size(m.TotalSize), m.SemanticCount))
 	root.KV("security", securityLine(c.App.Security(m), ref)) // 05 §5.7
 	categoryKV(root, ix.CategoryDetail(m.ID))
+	if ts := ix.AutoTagsFor(m.ID); len(ts) > 0 {
+		autoTagsKV(root, ts)
+	}
 	root.KV("seen", fmt.Sprintf("first %s, last %s", c.App.FormatTime(m.FirstSeen), c.App.FormatTime(m.LastSeen)))
 	evs, err := c.App.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{m.ID}})
 	if err != nil {

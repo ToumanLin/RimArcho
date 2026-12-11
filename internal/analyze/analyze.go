@@ -141,12 +141,15 @@ type ContentState struct {
 
 // Output of Run.
 type Output struct {
-	Content    map[string]*ContentState // by instance
-	NewDefs    map[string][]DefFact     // instances whose facts were (re)built
-	Patches    []*PatchFact
-	Assemblies []*AssemblyFacts
-	Findings   []*Finding
-	Stats      Stats
+	Content map[string]*ContentState // by instance
+	NewDefs map[string][]DefFact     // instances whose facts were (re)built
+	// PatchTargets are the Defs each instance in NewDefs addresses in its Patches XML,
+	// saved with its Def facts.
+	PatchTargets map[string][]PatchTarget
+	Patches      []*PatchFact
+	Assemblies   []*AssemblyFacts
+	Findings     []*Finding
+	Stats        Stats
 }
 
 // Stats summarise a run.
@@ -362,7 +365,7 @@ func newRun(in *Input) (*run, []*Mod) {
 	}
 	r := &run{in: in, active: active,
 		isActive: func(p string) bool { return activePkg[strings.TrimSuffix(strings.ToLower(p), "_steam")] }}
-	r.out = &Output{Content: map[string]*ContentState{}, NewDefs: map[string][]DefFact{}}
+	r.out = &Output{Content: map[string]*ContentState{}, NewDefs: map[string][]DefFact{}, PatchTargets: map[string][]PatchTarget{}}
 	r.out.Stats.ActiveMods, r.out.Stats.InstalledMods = len(active), len(in.Mods)
 	r.out.Stats.Guards = true
 	return r, inactive
@@ -505,6 +508,13 @@ func (r *run) parsePatches() []*topOp {
 		}
 	})
 	r.out.Stats.PatchFiles = len(jobs)
+	byMod := map[string][]*Op{}
+	for _, t := range tops {
+		byMod[t.mod.Instance] = append(byMod[t.mod.Instance], t.op)
+	}
+	for inst, ops := range byMod {
+		r.out.PatchTargets[inst] = patchTargets(ops)
+	}
 	r.in.progress("patches: %d files, %d operations", len(jobs), len(tops))
 	return tops
 }

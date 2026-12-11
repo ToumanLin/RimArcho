@@ -21,7 +21,7 @@ func init() {
 		Flags: []Flag{{Name: "not", Help: "mark it not functional"}, {Name: "clear", Help: "remove the mark"}}})
 	register(&Command{Name: "category", Args: "<ref> [<category>]", Summary: "show a mod's category (worked out from its files: game, library, content, code, patches, translation, textures) and why; with a category, set it for all its copies; --clear gives it back to the automatic one (16 §2.5)", MinArgs: 1, MaxArgs: 2, Run: categoryCmd,
 		Flags: []Flag{{Name: "clear", Help: "use the automatic category again"}}})
-	register(&Command{Name: "tag", Args: "add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>] | color <tag> <colour> | order <ref> <tag…>", Summary: "tags for filtering (list --filter tag:<tag>); rename, merge, delete, note and color apply to the tag on every mod; color marks its mods in the lists (blue, cyan, teal, grass, orange, pink, plum, violet, #rrggbb or none); order sets a mod's tag order (its first tag's colour marks it)", MinArgs: 1, MaxArgs: -1, Run: tagCmd,
+	register(&Command{Name: "tag", Args: "add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>] | color <tag> <colour> | order <ref> <tag…> | suggested [<ref>] | adopt|hide|unhide <ref> <suggested> | off|on <suggested> | map <suggested> [<tag>]", Summary: "tags for filtering (list --filter tag:<tag>); suggested tags are worked out from what is inside a Mod, apart from yours (list --filter auto:<tag>): adopt adds one as your tag, hide hides it for one Mod, off switches it off everywhere, map shows it under a tag of yours; rename, merge, delete, note and color apply to the tag on every mod; color marks its mods in the lists (blue, cyan, teal, grass, orange, pink, plum, violet, #rrggbb or none); order sets a mod's tag order (its first tag's colour marks it)", MinArgs: 1, MaxArgs: -1, Run: tagCmd,
 		Flags: []Flag{{Name: "mod", Value: "<ref>", Multi: true, Help: "more mods to tag (add/remove)"},
 			{Name: "into", Value: "<tag>", Help: "merge: the tag the others become (new or existing)"},
 			{Name: "dry-run", Help: "rename, merge, delete: show what would change"},
@@ -219,6 +219,8 @@ func tagCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		return d, nil
 	case "add", "remove":
 		return tagAddRemoveCmd(c, a, ix)
+	case "suggested", "adopt", "hide", "unhide", "off", "on", "map":
+		return autoTagCmd(c, a)
 	}
 	return nil, &UsageError{Msg: "tag add|remove <ref> <tag…> | list | rename <tag> <new> | merge <tag…> --into <tag> | delete <tag…> | note <tag> [<text>]"}
 }
