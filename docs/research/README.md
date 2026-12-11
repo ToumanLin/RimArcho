@@ -34,6 +34,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 
 - Agent Mod repair (zero setup, copies, proof, fix records) is a deferred proposal (ToDo: Archo Agent).
 - Automatic Mod tags (2026-12-11_auto-mod-tags.md): a fixed 30-tag list and local rules measured (92% of Mods tagged, 81% of tags right); built as suggested tags on its §8 advice (07 §6.1; the 16 strong tags, Interface and Work for code-only Mods, and Framework are suggested).
+- Mod names and descriptions in the player's language (2026-12-11_mod-text-translation.md, ToDo imp15): proposed central names and short summaries as data, full text only per player through Archo Agent; waits for the user's answers in its §8.
 - MCP transcript review round 2: the ranked proposals in its §7 are not all done.
 - GUI accessibility: open whether native UIA is mandatory, which stable record reference to expose, and the VM budgets (2,000 nodes, 2 MiB, 200 ms).
 - TUI: non-US keyboard layouts (P17) are open.
