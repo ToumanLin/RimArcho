@@ -11,7 +11,7 @@
 import { S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { on } from "./api.js";
 import { icon } from "./icons.js";
-import { detailFrame, fetchRest, stale, behindFor, useSuggested } from "./detail.js";
+import { detailFrame, fetchRest, stale, behindFor } from "./detail.js";
 import * as pop from "./popups.js";
 import { beginPageRead, pageLoading, openScreen, page, act, rescanButton, area, full } from "./screens.js";
 import { updateFromForm } from "./subscribe.js";
@@ -1095,7 +1095,7 @@ async function run(code, copies, among = copies) {
       return pop.tags(copies.filter((i) => i.id).map((i) => ({ id: i.id, name: row ? row.name : i.label })), () => load());
     }
     case "suggested-name":
-      return useSuggested(copies.filter((i) => i.id).map((i) => i.id), async () => { L.sel.clear(); await load(false); ui.reload(); });
+      return import("./detail.js").then((m) => m.useSuggested(copies.filter((i) => i.id).map((i) => i.id), async () => { L.sel.clear(); await load(false); ui.reload(); }));
     case "alias": case "note": {
       if (i0.ref !== cursorCopy()?.ref) {
         const at = L.flat.findIndex((x) => x.t === "inst" && x.i.ref === i0.ref);

@@ -2077,8 +2077,9 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .chip.suggest-chip svg { width: 12px; height: 12px; flex: none; }
 .chip.suggest-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .md-sum .md-data-row .chip { flex: none; margin: 0; }
-/* a new feature announced at the launch page's top right until dismissed (07 §6.1) */
-.hm-new { display: inline-flex; align-items: center; gap: 6px; }
+/* a new feature announced in the launch page's activity list until dismissed (07 §6.1) */
+.hm-new .t .nw { margin-right: 6px; }
+.hm-new-x { flex: none; align-self: flex-start; }
 .hm-new-x svg { width: 12px; height: 12px; }
 
 .lib-fields .fields { margin-top: 4px; }

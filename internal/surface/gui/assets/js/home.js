@@ -316,9 +316,8 @@ function draw() {
   const scrolled = old ? [old.scrollTop, [...old.querySelectorAll(".hm-picks")].map((l) => l.scrollTop)] : null;
   sc.innerHTML = "";
   setBackdrop(bg);
-  // no page actions: rescanning is Mod library's, a new plan is Lists's; the corner only
-  // announces a new feature the player may want (suggested names, 07 §6.1) until dismissed
-  const w = page("home", "", ...newHint());
+  // no page actions: rescanning is Mod library's, a new plan is Lists's
+  const w = page("home", "");
   sc.append(w);
   const f = applied();
   if (!rows().length) {
@@ -600,16 +599,13 @@ function placeMarks(gameMoved) {
   });
 }
 
-// newHint: "new" and the feature's short name at the page's top right, shown while suggested
-// names and summaries are off, the game's language is one they serve and the player has not
-// dismissed it (S.start.modTextNew). A click opens Settings, where the switch is; the cross
-// hides it for good (ui.gui.new.modtext).
+// newHint: a new feature the player may want (suggested names, 07 §6.1), a line of the
+// activity list at the page's top right: the "new" label, its name and what it does; the line
+// opens Settings, where the switch is, and the cross hides it for good (ui.gui.new.modtext).
+// Shown while it is off and the game's language is one it serves (S.start.modTextNew).
 function newHint() {
-  if (!S.start?.modTextNew) return [];
-  const b = el("button", "btn quiet hm-new");
-  b.append(el("span", "nw", T("new")), el("span", "", T("suggested names and summaries")));
-  b.title = T("machine-translated Mod names and short summaries in the game's language");
-  b.onclick = () => ui.go("settings");
+  const line = actLine(T("suggested names and summaries"), T("machine-translated Mod names and short summaries in the game's language"), () => ui.go("settings"));
+  line.querySelector(".t").prepend(el("span", "nw", T("new")));
   const x = el("button", "icon hm-new-x");
   x.innerHTML = icon.close;
   x.title = T("dismiss");
@@ -617,9 +613,11 @@ function newHint() {
   x.onclick = () => {
     S.start.modTextNew = false;
     api.SetSetting("ui.gui.new.modtext", "1").catch(() => {});
-    draw();
+    home({ keep: true });
   };
-  return [b, x];
+  const row = el("div", "hm-last-row hm-new");
+  row.append(line, x);
+  return row;
 }
 
 function edit(r) { ui.go(r.kind === "plan" ? r.page : "pack:" + r.name); }
@@ -757,6 +755,7 @@ function activity() {
     line.classList.add("hm-optins");
     box.append(line);
   }
+  if (S.start?.modTextNew) box.append(newHint());
   // the game updated, or Steam is about to (B1): copy its folder first, from Add Game
   // Config's "Copy a game folder", which starts from the current config (03 §3.5)
   const gu = data.gameUpdate;
