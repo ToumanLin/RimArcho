@@ -1027,7 +1027,6 @@ function whileYouWait(card) {
   };
   row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
-  tagLooks(box, c);
   row("link", T("fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
   if (c.usagePreview) {
     const what = el("details", "setting-details guide-usage-what");
@@ -1036,49 +1035,76 @@ function whileYouWait(card) {
   }
   row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
   row("link", T("improve network stability"), T("Occasionally test RimArcho server connections and send results. Recommended in mainland China."), null, "research");
+  rowLooks(box, c);
   card.append(box);
 }
 
-// tagLooks: settings › tag colour (ui.tagrows, issue #66) as three small lists, each drawn the
-// way its choice shows a coloured tag; a click picks one and it applies at once (a preview
-// only changes the pick). The lists are the choice: no switch beside them.
+// rowLooks: how the lists' rows look (16 §2.15, §2.5): one small example list on the left,
+// drawn as the choices on the right show it, and the switches of Settings › interface: tag
+// colour (ui.tagrows), cover pictures (ui.thumbs), load order numbers (ui.rowpos), source and
+// type icons (ui.rowicons). A change applies at once (a preview only changes the example).
 export const TAG_LOOKS = [["band", "only band"], ["background", "background"], ["title", "name"]];
-function tagLooks(box, c) {
-  const r = el("div", "set tag-look"), l = el("div", "l");
+const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "cover pictures on rows"], ["rowPos", "ui.rowpos", "load order numbers"], ["rowIcons", "ui.rowicons", "source and type icons"]];
+// the example's Mods: name, tag colour, source, category, a cover's two colours
+const LOOK_MODS = [["Mod A", "var(--tag-orange)", "workshop", "cat-content", "#c2563a", "#f0b45c"],
+  ["Mod B", "var(--tag-teal)", "workshop", "cat-code", "#2f6f8f", "#7fd1c7"],
+  ["Mod C", "", "local", "cat-textures", "#5b4a8a", "#c9a7f0"],
+  ["Mod D", "var(--tag-orange)", "workshop", "cat-library", "#3f6b3a", "#b8d98a"]];
+function rowLooks(box, c) {
+  const r = el("div", "set row-look"), l = el("div", "l");
   const i = el("span", "fic");
   i.innerHTML = icon.plan || "";
-  l.append(i, el("span", "t", T("tag colour")), el("span", "d", T("how a tag's colour marks its Mods in your lists; Settings › interface changes it later")));
+  l.append(i, el("span", "t", T("how your lists look")), el("span", "d", T("Settings › interface changes them later")));
   r.append(l);
-  const looks = el("div", "tag-looks");
-  looks.setAttribute("role", "group");
-  looks.setAttribute("aria-label", T("tag colour"));
-  const picked = TAG_LOOKS.some(([v]) => v === c.tagRows) ? c.tagRows : "band";
-  for (const [v, label] of TAG_LOOKS) {
-    const b = el("button", "tag-example" + (v === picked ? " on" : ""));
-    b.type = "button";
-    b.dataset.tagrows = v;
-    b.setAttribute("aria-pressed", String(v === picked));
-    b.disabled = !!G.confirming;
-    // two Mods with a coloured tag, one without
-    for (const [name, colour] of [["Mod A", "var(--tag-orange)"], ["Mod B", "var(--tag-teal)"], ["Mod C", ""]]) {
-      const x = el("span", "tx" + (colour ? " marked" : ""));
-      const m = el("span", "m");
-      if (colour) x.style.setProperty("--mark-c", colour);
-      x.append(m, el("span", "t", name));
-      b.append(x);
+  const body = el("div", "row-look-body");
+  const tag = TAG_LOOKS.some(([v]) => v === c.tagRows) ? c.tagRows : "band";
+  const ex = el("div", "tag-example look-example");
+  ex.dataset.tagrows = tag;
+  ex.setAttribute("aria-hidden", "true");
+  LOOK_MODS.forEach(([name, colour, source, cat, a, b], n) => {
+    const x = el("span", "tx" + (colour ? " marked" : ""));
+    if (colour) x.style.setProperty("--mark-c", colour);
+    x.append(el("span", "m"));
+    if (c.rowPos) x.append(el("span", "p", String(n + 1)));
+    if (c.rowIcons !== false) {
+      const k = el("span", "k"); k.innerHTML = icon[source] || "";
+      const g = el("span", "cg"); g.innerHTML = icon[cat] || "";
+      x.append(k, g);
     }
-    b.append(el("span", "cap", T(label)));
-    b.onclick = async () => {
-      if (G.confirming || c.tagRows === v) return;
-      const was = c.tagRows;
-      c.tagRows = v;
-      draw();
-      if (previewing()) return;
-      try { await api.ApplySetting(["config", "set", "ui.tagrows", "{}"], v); await ui.reaccent?.(); } catch (e) { c.tagRows = was; G.error = errText(e); draw(); }
-    };
-    looks.append(b);
+    if (c.thumbs) { const t = el("span", "th"); t.style.background = `linear-gradient(135deg, ${a}, ${b})`; x.append(t); }
+    x.append(el("span", "t", name));
+    ex.append(x);
+  });
+  const opts = el("div", "row-look-opts");
+  const line = (label, control) => {
+    const o = el("div", "row-look-opt");
+    control.setAttribute("role", "group");
+    control.setAttribute("aria-label", label);
+    if (G.confirming) for (const b of control.querySelectorAll("button")) b.disabled = true;
+    o.append(el("span", "t", label), control);
+    opts.append(o);
+  };
+  const apply = async (key, value, undo) => {
+    draw();
+    if (previewing()) return;
+    try { await api.ApplySetting(["config", "set", key, "{}"], value); await ui.reaccent?.(); } catch (e) { undo(); G.error = errText(e); draw(); }
+  };
+  line(T("tag colour"), seg(TAG_LOOKS.map(([, label]) => T(label)), TAG_LOOKS.findIndex(([v]) => v === tag), (k) => {
+    const v = TAG_LOOKS[k][0], was = c.tagRows;
+    if (G.confirming || v === tag) return;
+    c.tagRows = v;
+    apply("ui.tagrows", v, () => { c.tagRows = was; });
+  }));
+  for (const [prop, key, label] of LOOK_SWITCHES) {
+    const on = prop === "rowIcons" ? c[prop] !== false : !!c[prop];
+    line(T(label), seg([T("on"), T("off")], on ? 0 : 1, (k) => {
+      if (G.confirming || !k === on) return;
+      c[prop] = !k;
+      apply(key, k ? "off" : "on", () => { c[prop] = on; });
+    }));
   }
-  r.append(looks);
+  body.append(ex, opts);
+  r.append(body);
   box.append(r);
 }
 

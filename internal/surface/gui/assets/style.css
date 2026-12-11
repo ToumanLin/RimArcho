@@ -1682,18 +1682,24 @@ svg.i.fill { fill: currentColor; }
 .guide-card .fbox .d { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 /* tag colour (issue #66): three small lists, each drawn as its choice shows a coloured tag;
    the picked one has the accent's edge. A row's band and name as in the editor (.tx). */
-.guide-card .fbox .set.tag-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
-.tag-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.tag-example { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; cursor: pointer; }
-.tag-example:hover { border-color: var(--faint); }
-.tag-example.on { border-color: var(--accent); box-shadow: 0 0 0 var(--hairline) var(--accent); }
+.tag-example { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; }
 .tag-example .tx { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px 0 4px; border-radius: var(--r-sm); font-size: 13px; color: var(--fg); }
 .tag-example .tx .m { width: 3px; align-self: stretch; margin: 4px 0; flex: none; border-radius: 999px; }
 .tag-example .tx.marked .m { background: var(--mark-c); }
 .guide-card .fbox .tag-example .tx .t { font-weight: 400; }
 .guide-card .fbox .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
-.tag-example .cap { margin-top: 4px; font-size: 12px; color: var(--muted); text-align: center; }
-.tag-example.on .cap { color: var(--accent-11, var(--accent)); font-weight: 500; }
+/* the guide's "how your lists look" (guide.js rowLooks): an example list beside its switches */
+.guide-card .fbox .set.row-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
+.row-look-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.look-example .tx { gap: 5px; }
+.look-example .tx .p { width: 2ch; text-align: right; color: var(--faint); font-size: 12px; font-variant-numeric: tabular-nums; flex: none; }
+.look-example .tx :is(.k, .cg) { display: flex; flex: none; color: var(--faint); }
+.look-example .tx :is(.k, .cg) svg.i { width: 12px; height: 12px; }
+.look-example .tx .th { flex: none; width: 36px; height: 20px; border-radius: var(--r-sm); }
+.row-look-opts { display: grid; grid-template-columns: auto auto; gap: 6px 12px; align-items: center; }
+.row-look-opt { display: contents; }
+.row-look-opt > .seg { justify-self: start; }
+.row-look-opt > .t { color: var(--fg-2); font-size: 13px; }
 /* Fallback consent is read before choosing, even in a narrow guide (16 §2.15). */
 .guide-card .fbox .set[data-guide-choice] { flex-wrap: nowrap; border-top: var(--hairline) solid var(--line-2); }
 .guide-card .fbox [data-guide-choice] .l { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }

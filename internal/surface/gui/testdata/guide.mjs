@@ -55,7 +55,8 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
   return {
     ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
-    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-5),
+    // step 2's five switches, before "how your lists look" and its three (the last draw's)
+    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-8, -3),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -327,22 +328,34 @@ test("read the mods: updates, monitor and usage still write their settings at on
   assert.equal(monitor.on, 0);
 });
 
-// 16 §2.15, issue #66: tag colour is chosen while the Mods are read, as three small lists each
-// drawn the way its choice shows a coloured tag (two coloured Mods, one plain); the pick
-// writes ui.tagrows at once, as Settings › interface does.
-test("read the mods: tag colour is three example lists, the pick applies at once (16 §2.15, #66)", async () => {
+// 16 §2.15, §2.5: "how your lists look" is one example list beside the switches of Settings ›
+// interface (tag colour, cover pictures, load order numbers, source and type icons); the
+// example follows each choice, and a choice writes its setting at once, as Settings does.
+test("read the mods: how your lists look, an example beside its switches, applied at once (16 §2.15)", async () => {
   const h = await setup({ found: two() });
   await h.button("add %d games and read Mods").onclick(); await flush();
-  const looks = () => h.screen.querySelectorAll(".tag-example");
-  assert.deepEqual(looks().map((b) => b.dataset.tagrows), ["band", "background", "title"]);
-  assert.deepEqual(looks().map((b) => b.getAttribute("aria-pressed")), ["true", "false", "false"], "band, the default, is picked");
-  assert.deepEqual(looks()[1].querySelectorAll(".tx").map((x) => x.className), ["tx marked", "tx marked", "tx"]);
-  assert.deepEqual(looks().map((b) => b.querySelector(".cap").textContent), ["only band", "background", "name"]);
-  await looks()[2].onclick(); await flush();
+  const ex = () => h.screen.querySelector(".look-example");
+  const last = (names) => h.segs.filter((s) => s.names.join() === names).at(-1);
+  assert.equal(ex().dataset.tagrows, "band", "only band, the default");
+  assert.deepEqual(ex().querySelectorAll(".tx").map((x) => x.className), ["tx marked", "tx marked", "tx", "tx marked"]);
+  assert.equal(ex().querySelectorAll(".p").length, 0, "no load order numbers by default");
+  assert.equal(ex().querySelectorAll(".k").length, 4, "source icons by default");
+  assert.equal(ex().querySelectorAll(".th").length, 0, "no cover pictures by default");
+  await last("only band,background,name").action(2); await flush();
   assert.deepEqual(h.settings, [["ui.tagrows", "title"]]);
-  assert.deepEqual(looks().map((b) => b.getAttribute("aria-pressed")), ["false", "false", "true"]);
-  await looks()[2].onclick(); await flush();
+  assert.equal(ex().dataset.tagrows, "title");
+  await last("only band,background,name").action(2); await flush();
   assert.equal(h.settings.length, 1, "the picked one again writes nothing");
+  const looks = () => h.segs.filter((s) => s.names.join() === "on,off").slice(-3);
+  const [thumbs, pos, icons] = looks();
+  assert.deepEqual([thumbs.on, pos.on, icons.on], [1, 1, 0], "pictures off, numbers off, icons on");
+  await thumbs.action(0); await flush();
+  assert.equal(ex().querySelectorAll(".th").length, 4);
+  await looks()[1].action(0); await flush();
+  assert.equal(ex().querySelectorAll(".p").length, 4);
+  await looks()[2].action(1); await flush();
+  assert.equal(ex().querySelectorAll(".k").length, 0);
+  assert.deepEqual(h.settings.slice(1), [["ui.thumbs", "on"], ["ui.rowpos", "on"], ["ui.rowicons", "off"]]);
 });
 
 test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", async () => {

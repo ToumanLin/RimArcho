@@ -321,9 +321,9 @@ type Start struct {
 	Theme       string            `json:"theme"`
 	ArchoMotion string            `json:"archoMotion"`
 	Motion      string            `json:"motion"`
-	TagRows     string            `json:"tagRows"` // ui.tagrows: band, background or title (16 §2.5)
-	Thumbs      bool              `json:"thumbs"`  // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
-	RowPos      bool              `json:"rowPos"`  // ui.rowpos: the load-order number on Enabled's rows
+	TagRows     string            `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
+	Thumbs      bool              `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
+	RowPos      bool              `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
 	RowIcons    bool              `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
 	Text        map[string]string `json:"text"`
 	ExtraText   map[string]string `json:"extraText,omitempty"`
