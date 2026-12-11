@@ -87,6 +87,8 @@
   "a game you have": "已有的游戏",
   "accent colour": "强调色",
   "tag colour": "标签颜色",
+  "cover pictures on rows": "行首封面图",
+  "shows each Mod's preview picture at the start of its row in the lists and the library": "在列表和 Mod 库每行开头显示 Mod 的预览图",
   "only band": "仅色条",
   "background": "背景",
   "how a Mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, and the row's background or the Mod's name in its colour as well": "Mod 的第一个带颜色的标签在已启用和未启用里怎么显示：行左边的色条，还可以让整行背景或 Mod 名称也用这个颜色",

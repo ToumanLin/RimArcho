@@ -39,6 +39,7 @@ settings
   ui.mouse: on
   ui.tagrows: band
   ui.theme: auto
+  ui.thumbs: off
   ui.tui.theme: auto
   ui.zoom: 100
   updates.auto: on

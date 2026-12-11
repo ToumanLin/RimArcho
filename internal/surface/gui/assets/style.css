@@ -491,6 +491,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
 .row .cg svg.i { width: 13px; height: 13px; }
 .row .cg.set { color: var(--muted); opacity: 1; }
+/* a Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, so the name never moves when
+   the picture arrives (thumbs.js); an empty slot is a faint tile */
+:is(.row, .lib-row) .th { flex: none; width: 40px; height: 24px; border-radius: var(--r-sm); overflow: hidden; background: var(--pill); }
+:is(.row, .lib-row) .th img { display: block; width: 40px; height: 24px; object-fit: cover; }
+.row.dimmed .th img { opacity: .5; }
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }

@@ -18,6 +18,7 @@ import { updateFromForm } from "./subscribe.js";
 import { createBar } from "./filterbar.js";
 import * as ops from "./ops.js";
 import { createTable, mergeColumns } from "./datatable.js";
+import { thumbEl, fillThumbs, thumbsOn } from "./thumbs.js";
 import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
@@ -390,7 +391,7 @@ function drawRows() {
   const top = Math.max(0, box.scrollTop - HEAD), h = box.clientHeight || 600;
   const a = Math.max(0, Math.floor(top / ROW) - 8), b = Math.min(L.flat.length, Math.ceil((top + h) / ROW) + 8);
   const shownRef = shownCopy() && shownCopy().ref;
-  const sig = [a, b, L.cur, L.sel.size, L.flat.length, shownRef, [...L.sel].join(",")].join("|");
+  const sig = [a, b, L.cur, L.sel.size, L.flat.length, shownRef, [...L.sel].join(","), thumbsOn()].join("|");
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   table.count(L.flat.length);
@@ -404,6 +405,7 @@ function drawRows() {
   const frag = document.createDocumentFragment();
   for (let k = a; k < b; k++) frag.append(rowEl(L.flat[k], k));
   box.append(frag);
+  fillThumbs(box);
   const active = box.querySelector(".lib-row.cur");
   if (active) box.setAttribute("aria-activedescendant", active.id);
   else box.removeAttribute("aria-activedescendant");
@@ -530,9 +532,12 @@ function nameCell(x, k) {
     c.setAttribute("aria-expanded", String(isOpen(x.r)));
     c.setAttribute("aria-labelledby", "library-row-" + encodeURIComponent(rowKey(x)) + "-name");
     c.onclick = (e) => { e.stopPropagation(); toggle(x.r); };
-    left.append(c, el("span", "t", x.r.name));
+    left.append(c);
+    if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id)); // the cover picture (ui.thumbs, GitHub #20)
+    left.append(el("span", "t", x.r.name));
     if (x.r.new) left.append(el("span", "nw", T("new")));
   } else if (x.lone) {
+    if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id));
     left.append(el("span", "t", x.r.name));
     if (x.r.new) left.append(el("span", "nw", T("new")));
   } else {

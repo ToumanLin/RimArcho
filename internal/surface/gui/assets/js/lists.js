@@ -5,6 +5,7 @@ import { icon, sourceIcon } from "./icons.js";
 import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
 import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
+import { thumbSlot, fillThumbs, thumbsOn } from "./thumbs.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
 import { bump } from "./motion.js";
 import { beginPageRead, pageLoading } from "./screens.js";
@@ -430,7 +431,7 @@ export function renderRows(k) {
     const mk = markAt(i);
     const up = !!mk && !layout.heads[i] && markAt(i - 1)?.color === mk.color;
     const down = !!mk && !layout.heads[i + 1] && markAt(i + 1)?.color === mk.color;
-    const sig = rowSig(k, i, it) + `:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}`;
+    const sig = rowSig(k, i, it) + `:${it.pack ? (it.pack.under ? "u" : "") + (it.pack.maybe ? "m" : "") : ""}:${layout.tops[i]}:${layout.heights[i]}:${layout.heads[i]}:${c.view.length}:${mk ? mk.color : ""}${up ? "u" : ""}${down ? "d" : ""}${thumbsOn() ? ":th" : ""}`;
     if (d && d.dataset.sig === sig) continue;
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
@@ -452,7 +453,9 @@ export function renderRows(k) {
       // no source icon in Disabled (16 §2.5): the copy shows in details and source: filters
       (k === 0 ? "" : `<span class="k">${it.missing ? "" : sourceIcon(it.kind)}</span>`) +
       // the Mod's category (16 §2.5): a glyph, its name in the hover
-      `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` + `<span class="t">${esc(it.name)}</span>` +
+      `<span class="cg${it.catSet ? " set" : ""}"${it.cat ? ` title="${esc(T(categoryName(it.cat)))}"` : ""}>${(it.cat && icon["cat-" + it.cat]) || ""}</span>` +
+      // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
+      thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
       (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("new"))}</span>` : "") +
       // what the row is short of, or which copy it is, sits on the name's line
@@ -499,6 +502,7 @@ export function renderRows(k) {
     d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
   }
   if (k === 0) tailRows(c, layout, first, last, box);
+  fillThumbs(box);
   const active = pool.get(c.cursor);
   if (active) {
     if (box.getAttribute("aria-activedescendant") !== active.id) box.setAttribute("aria-activedescendant", active.id);

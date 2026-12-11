@@ -195,9 +195,18 @@ func handler(api *API, files fs.FS) http.Handler {
 		var path string
 		var err error = app.ErrNoPreview
 		if target != nil {
-			if r.URL.Query().Get("w") == "thumb" {
+			switch r.URL.Query().Get("w") {
+			case "thumb":
 				path, err = api.a.PreviewThumbOf(*target)
-			} else {
+			case "row": // the rows' cover pictures (ui.thumbs, 16 §2.5)
+				path, err = api.a.PreviewRowOf(r.Context(), *target)
+				if err == nil {
+					// the name changes with the picture: the page may keep it a week
+					w.Header().Set("Cache-Control", "max-age=604800")
+					http.ServeFile(w, r, path)
+					return
+				}
+			default:
 				path, _, _, err = previewOf(api.a, *target)
 			}
 		}

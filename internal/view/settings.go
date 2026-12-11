@@ -376,6 +376,9 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	}
 	gpu := onOff(T("GPU acceleration"), "ui.gpu")
 	gpu.Hover, gpu.ValueNote = T("uses about 20–35 MB less memory and draws in software"), gpuNote
+	// a Mod's cover on its row (GitHub #20): a picture is easier to recognise than a name
+	thumbs := onOff(T("cover pictures on rows"), "ui.thumbs")
+	thumbs.Hover = T("shows each Mod's preview picture at the start of its row in the lists and the library")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"
@@ -396,6 +399,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			ChoiceLabels: []string{T("only band"), T("background"), T("name")},
 			Hover:        T("how a Mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, and the row's background or the Mod's name in its colour as well"),
 			Argv:         []string{"config", "set", "ui.tagrows", "{}"}},
+		thumbs,
 		onOff(T("Workshop descriptions"), "workshop.fetch"),
 		onOff(T("images in descriptions"), "workshop.images"),
 		gpu,

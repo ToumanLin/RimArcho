@@ -2760,7 +2760,7 @@ function renderGroupRows(card, g, again, ids) {
           return chooseLocalPath(it.note || "", (path) => run(["env", "set", it.argv[2], "--user-data", "{}"], path));
         }
         s.classList.remove("choice-unset");
-        run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : it.argv[2] === "ui.accent" ? () => ui.reaccent() : null);
+        run(it.argv, s.value, it.argv[2] === "ui.lang" ? () => ui.relang() : it.argv[2] === "ui.accent" || it.argv[2] === "ui.thumbs" ? () => ui.reaccent() : null);
       };
       right.append(s);
     } else if (it.edit === "directory") {

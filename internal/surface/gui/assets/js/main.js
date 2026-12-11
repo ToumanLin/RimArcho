@@ -319,6 +319,7 @@ async function reaccent() {
   S.start.theme = s.theme;
   S.start.tagRows = s.tagRows;
   tagRows(s.tagRows);
+  S.start.thumbs = s.thumbs; // settings › cover pictures on rows: the rows draw it next time (thumbs.js)
   archoTheme.apply(s.theme);
   archoTheme.motion(s.motion);
   applyAccent(s.accent);

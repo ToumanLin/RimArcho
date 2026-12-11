@@ -87,6 +87,8 @@
   "a game you have": "가지고 있는 게임",
   "accent colour": "강조 색상",
   "tag colour": "태그 색상",
+  "cover pictures on rows": "행 표지 그림",
+  "shows each Mod's preview picture at the start of its row in the lists and the library": "목록과 라이브러리의 각 행 앞에 Mod의 미리보기 그림을 표시합니다",
   "only band": "띠만",
   "background": "배경",
   "how a Mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, and the row's background or the Mod's name in its colour as well": "Mod의 첫 번째 색 태그를 활성·비활성에서 보여 주는 방식: 행 왼쪽의 띠에 더해 행 배경이나 Mod 이름도 그 색으로",
