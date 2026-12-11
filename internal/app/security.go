@@ -711,9 +711,34 @@ func (a *App) SecurityScanLibraryProgress(budget time.Duration, progress func(do
 	if budget <= 0 {
 		budget = noLimit
 	}
-	r := a.startSecurityScan(context.Background(), ix, ix.Mods, secScanOptions{workers: securityWorkers, verify: true, prune: true, progress: progress})
+	r := a.startSecurityScan(context.Background(), ix, a.listModsFirst(ix), secScanOptions{workers: securityWorkers, verify: true, prune: true, progress: progress})
 	scanned, left = r.wait(context.Background(), budget)
 	return scanned, left, nil
+}
+
+// listModsFirst is ix.Mods with the open list's enabled Mods first, in load order: within
+// its budget a library read clears what the next check would otherwise wait for (#34:
+// after a new reports version a 480-Mod list among 1,400 Mods waited 9 s on several checks
+// in a row). ix.Mods as they are when the list cannot be read.
+func (a *App) listModsFirst(ix *Index) []*store.Mod {
+	st, err := a.Loadout()
+	if err != nil || st == nil {
+		return ix.Mods
+	}
+	out := make([]*store.Mod, 0, len(ix.Mods))
+	first := map[string]bool{}
+	for _, e := range st.List {
+		if m := ix.ByID[e.Instance]; m != nil && !first[m.ID] {
+			first[m.ID] = true
+			out = append(out, m)
+		}
+	}
+	for _, m := range ix.Mods {
+		if !first[m.ID] {
+			out = append(out, m)
+		}
+	}
+	return out
 }
 
 // SecurityCoverage counts the list's Mods and how many of them have a stored scan report

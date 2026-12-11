@@ -2,6 +2,8 @@ package app_test
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -86,6 +88,44 @@ func TestRule05CheckSecurityStepsAsideForDLLs(t *testing.T) {
 	for i := 0; i < 6; i++ {
 		if m := modByPkg(t, e, fmt.Sprintf("tester.k%02d", i)); e.App.SecurityReport(m) == nil {
 			t.Errorf("%s not read", m.PackageID)
+		}
+	}
+}
+
+// TestRule05LibraryReadsTheListFirst: the library's security read (after a scan) reads the
+// open list's enabled Mods before the others, so within its budget it clears what the next
+// check would wait for (05 §5.7, #34: after a new reports version a 480-Mod list among 1,400
+// Mods still waited 9 s on its second check). Here the list enables the two Mods the library
+// lists last, and the budget reads only the first four.
+func TestRule05LibraryReadsTheListFirst(t *testing.T) {
+	e := stuckHome(t, 12)
+	ix, err := e.App.Index()
+	if err != nil {
+		t.Fatal(err)
+	}
+	var last []string
+	for i := len(ix.Mods) - 1; i >= 0 && len(last) < 2; i-- {
+		if m := ix.Mods[i]; m.PackageID != "" && m.Kind != "official" && m.PackageID[:7] == "tester." {
+			last = append(last, m.PackageID)
+		}
+	}
+	if len(last) != 2 {
+		t.Fatalf("library order: %d Mods", len(ix.Mods))
+	}
+	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld", last[1], last[0])
+	e.MustRun("scan")
+	if err := os.RemoveAll(filepath.Join(e.Home, "cache", "security")); err != nil { // that scan read them
+		t.Fatal(err)
+	}
+	e.Open()
+	t.Cleanup(app.SlowSecurityScan(time.Second, time.Second))
+	if _, _, err := e.App.SecurityScanLibrary(1500 * time.Millisecond); err != nil {
+		t.Fatal(err)
+	}
+	e.Open()
+	for _, p := range last {
+		if e.App.SecurityReport(modByPkg(t, e, p)) == nil {
+			t.Errorf("%s, enabled, not read first", p)
 		}
 	}
 }
