@@ -14,8 +14,8 @@ import (
 )
 
 // TestRule16RowThumbs: 16 §2.5 (ui.thumbs, GitHub #20). A row's cover picture is the Mod's
-// About/Preview.png as a small JPEG in cache/rowthumbs, scaled so it covers an 80×48 slot
-// (twice the 40×24 CSS slot) without being scaled up; it is made once and then read from
+// About/Preview.png as a small JPEG in cache/rowthumbs, scaled so it covers the 40×24 slot
+// times the screen's scale (1 or 2) without being scaled up; it is made once and then read from
 // the cache; a Mod without a picture says so; a request the page stopped waiting for is
 // not decoded; past RowThumbCap the least recently shown pictures are removed.
 func TestRule16RowThumbs(t *testing.T) {
@@ -39,7 +39,7 @@ func TestRule16RowThumbs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		return e.App.PreviewRowOf(ctx, e.App.PreviewTargetOf(ix, m))
+		return e.App.PreviewRowOf(ctx, e.App.PreviewTargetOf(ix, m), 2)
 	}
 	size := func(path string) (int, int) {
 		f, err := os.Open(path)
@@ -60,6 +60,13 @@ func TestRule16RowThumbs(t *testing.T) {
 	}
 	if w, h := size(p); w != 86 || h != 48 { // 48 high covers the slot; 80 wide would be 45
 		t.Fatalf("wide: %dx%d", w, h)
+	}
+	if m, err := ix.ResolveOne("ws:3001"); err != nil {
+		t.Fatal(err)
+	} else if p1, err := e.App.PreviewRowOf(bg, e.App.PreviewTargetOf(ix, m), 1); err != nil || p1 == p {
+		t.Fatalf("scale 1: %s %v", p1, err)
+	} else if w, h := size(p1); w != 43 || h != 24 {
+		t.Fatalf("scale 1: %dx%d", w, h)
 	}
 	if p, err := get(bg, "ws:3002"); err != nil {
 		t.Fatal(err)

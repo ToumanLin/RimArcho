@@ -199,7 +199,11 @@ func handler(api *API, files fs.FS) http.Handler {
 			case "thumb":
 				path, err = api.a.PreviewThumbOf(*target)
 			case "row": // the rows' cover pictures (ui.thumbs, 16 §2.5)
-				path, err = api.a.PreviewRowOf(r.Context(), *target)
+				scale := 1
+				if r.URL.Query().Get("s") == "2" {
+					scale = 2
+				}
+				path, err = api.a.PreviewRowOf(r.Context(), *target, scale)
 				if err == nil {
 					// the name changes with the picture: the page may keep it a week
 					w.Header().Set("Cache-Control", "max-age=604800")

@@ -20,7 +20,8 @@ function drop() {
 
 export function thumbsOn() { return !!S.start?.thumbs; }
 
-const url = (id) => "/preview/" + encodeURIComponent(id) + "?w=row";
+// 40×24 at 100 %, 80×48 above (the window's zoom counts): no more pixels than it shows
+const url = (id) => "/preview/" + encodeURIComponent(id) + "?w=row" + (devicePixelRatio > 1.01 ? "&s=2" : "");
 
 function img(id) {
   const i = new Image(40, 24);

@@ -18,11 +18,13 @@ import (
 
 // Row pictures (16 §2.5, ui.thumbs, GitHub #20): a Mod's About/Preview.png as a small JPEG
 // for the window's list and library rows. The slot is 40×24 CSS pixels; the file is made
-// for twice that (a 200 % screen), at least 80 wide and 48 high, so the page can crop it to
-// the slot without blurring. One full decode per picture, then only the small file is read.
+// at the screen's scale: 40×24 at 100 %, 80×48 on a 150–200 % screen, so the page can crop
+// it to the slot without blurring and holds no more pixels than it shows (a decoded 80×48
+// picture is four times a 40×24 one, and WebView2 keeps the decoded pictures of the rows it
+// drew). One full decode per picture and scale, then only the small file is read.
 
-// RowThumbW, RowThumbH: the smallest size the row picture is scaled to (2× the slot).
-const RowThumbW, RowThumbH = 80, 48
+// RowThumbW, RowThumbH: the slot in CSS pixels; a picture covers it times its scale.
+const RowThumbW, RowThumbH = 40, 24
 
 // RowThumbCap bounds cache/rowthumbs. A picture is 2–4 KB, so a 6,500-Mod library fits
 // about three times over; past it the least recently shown pictures go first.
@@ -36,10 +38,11 @@ var rowThumbs struct {
 	known bool
 }
 
-// PreviewRowOf returns the row picture of a Mod, making it on first use. A request the page
-// no longer waits for (ctx done) is dropped before its decode: scrolling past many rows
-// must not queue a decode for each.
-func (a *App) PreviewRowOf(ctx context.Context, t PreviewTarget) (string, error) {
+// PreviewRowOf returns the row picture of a Mod at scale 1 or 2, making it on first use. A
+// request the page no longer waits for (ctx done) is dropped before its decode: scrolling
+// past many rows must not queue a decode for each.
+func (a *App) PreviewRowOf(ctx context.Context, t PreviewTarget, scale int) (string, error) {
+	scale = min(max(scale, 1), 2)
 	src := findPreview(t.about)
 	if src == "" {
 		return "", ErrNoPreview
@@ -50,7 +53,7 @@ func (a *App) PreviewRowOf(ctx context.Context, t PreviewTarget) (string, error)
 	}
 	h := sha1.Sum([]byte(fmt.Sprintf("%s|%d|%d", src, st.Size(), st.ModTime().UnixNano())))
 	dir := a.cacheDir("rowthumbs")
-	want := filepath.Join(dir, hex.EncodeToString(h[:10])+".jpg")
+	want := filepath.Join(dir, fmt.Sprintf("%s-%dx.jpg", hex.EncodeToString(h[:10]), scale))
 	if fi, err := os.Stat(want); err == nil {
 		touchRowThumb(want, fi.ModTime())
 		return want, nil
@@ -83,9 +86,9 @@ func (a *App) PreviewRowOf(ctx context.Context, t PreviewTarget) (string, error)
 		return "", fmt.Errorf("cannot read %s: %v", filepath.Base(src), err)
 	}
 	b := img.Bounds()
-	// scale so both sides cover the slot: max(80/W, 48/H), never up
-	w := RowThumbW
-	if hw := (RowThumbH*b.Dx() + b.Dy() - 1) / b.Dy(); hw > w {
+	// scale so both sides cover the slot: max(40s/W, 24s/H), never up
+	w := RowThumbW * scale
+	if hw := (RowThumbH*scale*b.Dx() + b.Dy() - 1) / b.Dy(); hw > w {
 		w = hw
 	}
 	os.MkdirAll(dir, 0o755)
