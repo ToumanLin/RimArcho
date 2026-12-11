@@ -31,6 +31,7 @@ import { drawSettings, openingGroup } from "./settingspage.js";
 import { authorCard, changelogView } from "./about.js";
 import { openVersionList } from "./versionpanel.js";
 import { held } from "./press.js";
+import { pickClick } from "./select.js";
 
 let ui = null;
 // hintsChanged redraws the hint line after a page's own state changed what it lists.
@@ -1556,7 +1557,7 @@ function markAgain(b) {
 // ---- game log (16 §2.10) and Mod library › Updates (16 §2.9) ----
 // tab: 0 the Player.log clusters, 1 the companion log's entries (mcur, open: their cursor
 // and the entries whose details are open).
-const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "", byMod: false, newest: null, liveAt: 0, liveErrors: -1 };
+const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "", byMod: false, newest: null, sel: new Set(), anchor: -1, selFor: "", liveAt: 0, liveErrors: -1 };
 
 // Archo Monitor's entries newest first (16 §2.10, issue #66): the player's choice, kept in
 // ui.gui.log.newest; the log's own order until it is read.
@@ -1805,8 +1806,11 @@ function drawGameLog() {
   const mon = p.monitor;
   if (!mon) L.tab = 0;
   L.view = L.tab;
+  // a selection belongs to one tab of one log in one order
+  const selFor = [p.path, L.tab, L.byMod, L.newest].join("|");
+  if (L.selFor !== selFor) { L.sel.clear(); L.anchor = -1; L.selFor = selFor; }
   const grid = el("div", "cols two logcols");
-  const list = el("section", "card col focus");
+  const list = el("section", "card col focus log-list");
   if (mon) {
     const tabs = el("div", "ltabs");
     tabs.append(seg([Tf("Player.log  %d", (p.rows || []).length), mon.title + "  " + mon.entries.length], L.tab, (i) => { L.tab = i; drawGameLog(); }, ["←", "→"]));
@@ -1821,7 +1825,7 @@ function drawGameLog() {
     L.cur = Math.min(L.cur, Math.max(0, rows.length - 1));
     L.list = virtualRows(scroll, rows.length, (i) => {
       const r = rows[i];
-      const row = el("div", "lrow" + (r.info ? " dimmed" : ""));
+      const row = el("div", "lrow" + (r.info ? " dimmed" : "") + (L.sel.has(r.cluster) ? " sel" : ""));
       row.id = "log-row-" + encodeURIComponent(JSON.stringify([p.path, r.cluster || r.id]));
       row.setAttribute("role", "group");
       const ic = el("span", "ic");
@@ -1839,12 +1843,16 @@ function drawGameLog() {
       row.setAttribute("aria-labelledby", message.id);
       body.append(top, message);
       row.append(ic, body);
-      row.onclick = () => { L.cur = i; markLog(true, true); };
+      row.onmousedown = noTextRange;
+      row.onclick = (e) => { pickLog(i, e); L.cur = i; markLog(true, true); };
       if (L.byMod) return r.group ? groupRow(row, r.group) : row;
       return phaseRow(row, r.phaseStart);
     }, L.views[0]);
   }
   list.append(scroll);
+  const selbar = el("div", "log-selbar");
+  selbar.setAttribute("role", "toolbar");
+  list.append(selbar);
   const det = el("section", "card col detail-card");
   const dscroll = el("div", "scroll", "");
   dscroll.tabIndex = -1;
@@ -1899,7 +1907,72 @@ function drawGameLog() {
   det.prepend(el("div", "col-head", "")); det.firstChild.append(el("span", "anum", "2"), T("the log text"), logCopyButton(det));
   scroll.scrollTop = L.views[L.tab]?.scrollTop || 0;
   markLog(true);
+  drawLogBar();
   ui.renderHints();
+}
+
+// ---- selected entries (16 §2.10, issue #66) ----
+// ctrl+click and shift+click select entries on the tab shown as the editor's lists do
+// (pickClick); a plain click, esc or the bar's "clear the selection" clears it. A bar floats
+// over the list's foot while any is selected: copy (ctrl+c) and export as .txt take the
+// selected entries' log text, in the order shown, one after another.
+const selKey = (i) => (L.tab === 1 ? monEntries()[i]?.key : logRows()[i]?.cluster) || "";
+const noTextRange = (e) => { if (e?.shiftKey || e.ctrlKey || e.metaKey) e.preventDefault(); }; // a pick, not a text selection
+function pickLog(i, e = {}) {
+  if (!(e.ctrlKey || e.metaKey || e.shiftKey)) { if (L.sel.size) clearLogSel(); return; }
+  const at = (j) => (selKey(j) ? [selKey(j)] : []);
+  L.anchor = pickClick(L.sel, e, { at: i, cursor: L.tab === 1 ? L.mcur : L.cur, anchor: L.anchor, one: at, range: at });
+  paintLogSel();
+}
+function clearLogSel() {
+  L.sel.clear(); L.anchor = -1;
+  paintLogSel();
+}
+function paintLogSel() {
+  const n = L.tab === 1 ? monEntries().length : logRows().length;
+  for (let i = 0; i < n; i++) L.list?.update(i, (row) => {
+    const r = row.classList.contains("lrow") ? row : row.querySelector(".lrow");
+    r?.classList.toggle("sel", L.sel.has(selKey(i)));
+  });
+  drawLogBar();
+  ui.renderHints();
+}
+function drawLogBar() {
+  const bar = $("#screen .log-selbar");
+  if (!bar) return;
+  bar.innerHTML = "";
+  bar.hidden = !L.sel.size;
+  if (!L.sel.size) return;
+  bar.append(el("span", "accent", Tf("selected %d", L.sel.size)),
+    button(T("copy"), "ctrl+c", copyLogSel),
+    button(T("export as .txt"), "", held(exportLogSel)),
+    button(T("clear the selection"), "esc", clearLogSel, "quiet"));
+}
+async function copyLogSel() {
+  const n = L.sel.size, text = await selLogText();
+  if (text && await copy(text)) say("ok", Tf("copied %d entries", n));
+}
+async function exportLogSel() {
+  const n = L.sel.size, text = await selLogText();
+  if (!text) return;
+  const name = L.tab === 1 ? L.page.monitor?.label : L.page.path;
+  try { const done = await api.ExportLogText(name || "log", text, n); if (done) say("ok", done); } catch (e) { say("fail", errText(e)); }
+}
+// selLogText: the selected entries' log text as the log text card shows it, each a block;
+// Archo Monitor's entries start with their time and kind.
+async function selLogText() {
+  const items = L.tab === 1 ? monEntries() : logRows();
+  const blocks = [];
+  try {
+    for (const it of items) {
+      const k = L.tab === 1 ? it.key : it.cluster;
+      if (!L.sel.has(k)) continue;
+      const head = L.tab === 1 ? [[it.time, it.kind].filter(Boolean).join("  ")] : [];
+      const lines = L.tab === 1 && !it.cluster ? [it.text, ...(it.details ? [it.details] : [])] : await api.LogCluster(L.page.path, it.cluster);
+      blocks.push([...head, ...(lines || [])].join("\n"));
+    }
+  } catch (e) { say("fail", errText(e)); return ""; }
+  return blocks.join("\n\n");
 }
 
 // logHints: the game log's keys for the hint line (the tab decides what enter does).
@@ -1907,7 +1980,10 @@ export function logHints() {
   const out = [{ key: "↑↓", label: T("move") }];
   if (L.page?.monitor) out.push({ key: "←→", label: T("section") });
   if (L.tab === 1 && L.page?.monitor) out.push({ key: "enter", label: T("expand / close") });
-  out.push({ key: "2", label: T("the log text") }, { key: "ctrl+k", label: T("commands") }, { key: "?", label: T("all keys") });
+  // with entries selected, what the bar does takes the log text's place
+  if (L.sel.size) out.push({ key: "ctrl+c", label: T("copy") }, { key: "esc", label: T("clear the selection") });
+  else out.push({ key: "2", label: T("the log text") });
+  out.push({ key: "ctrl+k", label: T("commands") }, { key: "?", label: T("all keys") });
   return out;
 }
 
@@ -1991,7 +2067,7 @@ function monitorRows(scroll, mon) {
   L.list = virtualRows(scroll, entries.length, (i) => {
     const m = entries[i];
     const open = L.open.has(m.key);
-    const row = el("div", "lrow mrow" + (open ? " open" : ""));
+    const row = el("div", "lrow mrow" + (open ? " open" : "") + (L.sel.has(m.key) ? " sel" : ""));
     const ic = el("span", "ic");
     ic.innerHTML = statusIcon(m.status);
     const body = el("div", "body");
@@ -2024,7 +2100,8 @@ function monitorRows(scroll, mon) {
       disclosure.onclick = (e) => { e.stopPropagation(); toggleMonitor(i); };
     }
     row.append(disclosure, ic, body);
-    row.onclick = () => { L.mcur = i; markLog(true, true); };
+    row.onmousedown = noTextRange;
+    row.onclick = (e) => { pickLog(i, e); L.mcur = i; markLog(true, true); };
     return phaseRow(row, monPhaseAt(i));
   }, L.views[1]);
 }
@@ -2341,13 +2418,16 @@ export function logsKey(e) {
   // focus in the log text (2): the arrows and page keys scroll it
   if (S.screen === "log" && document.activeElement && document.activeElement.closest(".detail-card") && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(k)) return;
   if (S.screen === "log") {
-    // ctrl+c with nothing selected copies the picked entry's log text (issue #66); a selection
-    // copies as it always does
+    // ctrl+c with no text selected copies the selected entries' log text, else the picked
+    // entry's (issue #66); selected text copies as it always does
     if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "c") {
+      if (String(globalThis.getSelection?.() || "")) return;
+      if (L.sel.size) { e.preventDefault(); return copyLogSel(); }
       const b = $("#screen .detail-card .log-copy");
-      if (b && !String(globalThis.getSelection?.() || "")) { e.preventDefault(); b.onclick({ stopPropagation() {} }); }
+      if (b) { e.preventDefault(); b.onclick({ stopPropagation() {} }); }
       return;
     }
+    if (k === "Escape" && L.sel.size) { e.preventDefault(); return clearLogSel(); }
     const mon = L.page && L.page.monitor;
     if (mon && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); L.tab = k === "ArrowRight" ? 1 : 0; return drawGameLog(); }
     if (L.tab === 1 && mon) {

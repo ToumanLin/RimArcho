@@ -321,7 +321,7 @@ type Start struct {
 	Theme       string            `json:"theme"`
 	ArchoMotion string            `json:"archoMotion"`
 	Motion      string            `json:"motion"`
-	TagRows     string            `json:"tagRows"` // ui.tagrows: band or row (16 §2.5)
+	TagRows     string            `json:"tagRows"` // ui.tagrows: band, background or title (16 §2.5)
 	Text        map[string]string `json:"text"`
 	ExtraText   map[string]string `json:"extraText,omitempty"`
 	Commands    []view.Command    `json:"commands"`

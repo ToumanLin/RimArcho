@@ -486,11 +486,14 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }
-/* settings › tag colour on rows: whole row (ui.tagrows, issue #66): a marked row is tinted in
-   its tag's colour, each row rounded as a selection is; the cursor and the selection keep
-   their own tints, so they still read */
-:where(:root[data-tagrows="row"]) .row.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
-:where(:root[data-tagrows="row"]) .row.marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
+/* settings › tag colour (ui.tagrows, issue #66), on the editor's rows and the first-run
+   guide's example (.tag-example): background tints a marked row in its tag's colour, each row
+   rounded as a selection is; title colours its name, mixed with the text colour so it reads
+   on both themes. The cursor and the selection keep their own tints and name colour. Each
+   example follows only its own choice, never the window's. */
+:where(:root[data-tagrows="background"]) .row.marked, .tag-example[data-tagrows="background"] .tx.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
+:where(:root[data-tagrows="background"]) .row.marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
+:where(:root[data-tagrows="title"]) .row.marked:not(.dimmed) .t, .tag-example[data-tagrows="title"] .tx.marked .t { color: color-mix(in srgb, var(--mark-c) 78%, var(--fg)); font-weight: 500; }
 .area.focus .row.cur { background: var(--accent-soft); }
 .area.focus .row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .row.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
@@ -916,6 +919,8 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* Game log */
 .lrow { display: flex; gap: 10px; padding: 8px 10px; border-radius: var(--r-sm); align-items: flex-start; }
 .lrow:hover { background: var(--card-2); }
+/* selected game log entries (issue #66): the editor's selection tint; the cursor's wins */
+.lrow.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
 .lrow.cur { background: var(--accent-soft); }
 .lrow.dimmed { opacity: .6; }
 .lrow .ic { width: 14px; padding-top: 2px; flex: none; }
@@ -949,6 +954,14 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* the picked cluster's report flag and its links to Can it run */
 .logs .col-head:has(> .log-flag) { padding-top: 4px; padding-bottom: 3px; }
 .log-flag { margin-left: auto; }
+/* the selected entries' bar (issue #66): floats over the list's foot, centred, as a popover */
+.log-list { position: relative; }
+.log-selbar { position: absolute; left: 12px; right: 12px; bottom: 12px; width: fit-content; max-width: calc(100% - 24px); margin: 0 auto; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--r-lg); background: var(--pop-bg); border: var(--hairline) solid var(--line-2); box-shadow: var(--shadow); white-space: nowrap; animation: view-in var(--t-enter) var(--ease); }
+.log-selbar[hidden] { display: none; }
+.log-list:has(> .log-selbar:not([hidden])) > .scroll { padding-bottom: 60px; }
+.log-selbar > .accent { font-weight: 600; font-size: 12px; margin: 0 4px; }
+@media (prefers-reduced-motion: reduce) { .log-selbar { animation: none; } }
+:root[data-motion="reduced"] .log-selbar { animation: none; }
 /* the log text's copy icon (issue #66): at the right of its heading, before the report flag */
 .logs .detail-card > .col-head { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 3px; }
 .log-copy { margin: -2px 0 -2px auto; }
@@ -1633,6 +1646,20 @@ svg.i.fill { fill: currentColor; }
 .guide-card .fbox .t { font-weight: 500; white-space: nowrap; }
 .guide-card .fbox .p { font: 12px var(--code); color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .guide-card .fbox .d { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* tag colour (issue #66): three small lists, each drawn as its choice shows a coloured tag;
+   the picked one has the accent's edge. A row's band and name as in the editor (.tx). */
+.guide-card .fbox .set.tag-look { flex-direction: column; align-items: stretch; gap: 8px; padding-bottom: 10px; }
+.tag-looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.tag-example { display: flex; flex-direction: column; gap: 2px; padding: 6px; border-radius: var(--r-sm); background: var(--card); border: var(--hairline) solid var(--line-2); text-align: left; cursor: pointer; }
+.tag-example:hover { border-color: var(--faint); }
+.tag-example.on { border-color: var(--accent); box-shadow: 0 0 0 var(--hairline) var(--accent); }
+.tag-example .tx { display: flex; align-items: center; gap: 7px; height: 24px; padding: 0 8px 0 4px; border-radius: var(--r-sm); font-size: 13px; color: var(--fg); }
+.tag-example .tx .m { width: 3px; align-self: stretch; margin: 4px 0; flex: none; border-radius: 999px; }
+.tag-example .tx.marked .m { background: var(--mark-c); }
+.guide-card .fbox .tag-example .tx .t { font-weight: 400; }
+.guide-card .fbox .tag-example[data-tagrows="title"] .tx.marked .t { font-weight: 500; }
+.tag-example .cap { margin-top: 4px; font-size: 12px; color: var(--muted); text-align: center; }
+.tag-example.on .cap { color: var(--accent-11, var(--accent)); font-weight: 500; }
 /* Fallback consent is read before choosing, even in a narrow guide (16 §2.15). */
 .guide-card .fbox .set[data-guide-choice] { flex-wrap: nowrap; border-top: var(--hairline) solid var(--line-2); }
 .guide-card .fbox [data-guide-choice] .l { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 10px; }

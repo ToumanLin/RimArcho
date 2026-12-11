@@ -309,8 +309,11 @@ func tagColorCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	d, root := render.New("colour set for tag " + t)
 	root.KV("colour", col)
 	shows := "a band at the left of its mods' rows, where it is the mod's first tag"
-	if Setting(c.App, "ui.tagrows") == "row" {
-		shows = "its mods' whole rows in the window, with a band at their left, where it is the mod's first tag"
+	switch Setting(c.App, "ui.tagrows") {
+	case "background":
+		shows = "a band at the left of its mods' rows and their background in the window, where it is the mod's first tag"
+	case "title":
+		shows = "a band at the left of its mods' rows and their names in the window, where it is the mod's first tag"
 	}
 	root.KV("shows", shows)
 	return d, nil

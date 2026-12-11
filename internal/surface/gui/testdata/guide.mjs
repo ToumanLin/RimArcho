@@ -327,6 +327,24 @@ test("read the mods: updates, monitor and usage still write their settings at on
   assert.equal(monitor.on, 0);
 });
 
+// 16 §2.15, issue #66: tag colour is chosen while the Mods are read, as three small lists each
+// drawn the way its choice shows a coloured tag (two coloured Mods, one plain); the pick
+// writes ui.tagrows at once, as Settings › interface does.
+test("read the mods: tag colour is three example lists, the pick applies at once (16 §2.15, #66)", async () => {
+  const h = await setup({ found: two() });
+  await h.button("add %d games and read Mods").onclick(); await flush();
+  const looks = () => h.screen.querySelectorAll(".tag-example");
+  assert.deepEqual(looks().map((b) => b.dataset.tagrows), ["band", "background", "title"]);
+  assert.deepEqual(looks().map((b) => b.getAttribute("aria-pressed")), ["true", "false", "false"], "band, the default, is picked");
+  assert.deepEqual(looks()[1].querySelectorAll(".tx").map((x) => x.className), ["tx marked", "tx marked", "tx"]);
+  assert.deepEqual(looks().map((b) => b.querySelector(".cap").textContent), ["only band", "background", "name"]);
+  await looks()[2].onclick(); await flush();
+  assert.deepEqual(h.settings, [["ui.tagrows", "title"]]);
+  assert.deepEqual(looks().map((b) => b.getAttribute("aria-pressed")), ["false", "false", "true"]);
+  await looks()[2].onclick(); await flush();
+  assert.equal(h.settings.length, 1, "the picked one again writes nothing");
+});
+
 test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", async () => {
   const h = await setup({ found: two() });
   await h.button("add %d games and read Mods").onclick(); await flush();

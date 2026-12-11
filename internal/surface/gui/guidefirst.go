@@ -63,6 +63,8 @@ type GuideChoices struct {
 	Fallback     bool   `json:"fallback"`
 	Research     bool   `json:"research"`
 	ModFacts     bool   `json:"modFacts"`
+	// TagRows is ui.tagrows (band, background, title): it applies at once (issue #66)
+	TagRows string `json:"tagRows"`
 }
 
 func (s *API) GuideChoices() GuideChoices {
@@ -72,7 +74,7 @@ func (s *API) GuideChoices() GuideChoices {
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
 		UsagePreview: view.UsagePingPreview(s.a),
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
-		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen()}
+		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), TagRows: cmds.Setting(s.a, "ui.tagrows")}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run

@@ -558,6 +558,8 @@
   "bar colours": "進度條顏色",
   "in order": "按順序",
   "by Mod": "按 Mod",
+  "copied %d entries": "已複製 %d 筆",
+  "how a tag's colour marks its Mods in your lists; Settings › interface changes it later": "標籤顏色在清單裡怎麼標出它的 Mod；之後可在 設定 › 介面 裡改",
   "oldest first": "舊的在前",
   "newest first": "新的在前",
   "copy the log text": "複製日誌原文",

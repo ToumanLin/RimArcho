@@ -1,4 +1,18 @@
 {
+ "copied %d entries": [
+  {
+   "a": 0,
+   "f": " entries",
+   "t": " entry"
+  }
+ ],
+ "exported %d entries to %s": [
+  {
+   "a": 0,
+   "f": " entries to",
+   "t": " entry to"
+  }
+ ],
  "and %d more Mods": [
   {
    "a": 0,
