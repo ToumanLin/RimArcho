@@ -3,7 +3,7 @@
 // has; the colour and weight say how bad it is: an error is red on a soft red tile, a warning
 // amber, worth knowing muted. Several kinds stack in the one slot, worst at the right edge;
 // the hover (badgepop.js) lists every problem of the row.
-import { T } from "./state.js";
+import { T, Tf } from "./state.js";
 // a namespace import: the editor's and the library's suites stub only part of icons.js
 import * as icons from "./icons.js";
 const shape = (name) => (icons.icon && icons.icon[name]) || "";
@@ -31,8 +31,22 @@ export function rowReasons(it, st, reasons) {
   const rs = (k && reasons && reasons[k]) || [];
   if (rs.length) return rs;
   if (it.missing) return [{ status: st, mark: "missing", text: T("not installed") }];
-  if (st === 1) return [{ status: st, mark: "unloadable", text: T("the game cannot load it") }];
+  if (st === 1) return [dimReason(it, st)];
   return [];
+}
+
+// the causes (view.Item.Cause) whose next step is a rescan: Steam finishing a download, a
+// folder that went away
+const RESCAN = new Set(["gone", "unsubscribed", "not-subscribed"]);
+
+// dimReason: why the game cannot load a dimmed row and what to do (view.Item Why / Next),
+// with rescan when that is the step. A refused enable opens it (badgepop.js pinFor).
+export function dimReason(it, st = 1) {
+  const r = { status: st, mark: "unloadable", text: it.why ? Tf("the game cannot load it: %s", it.why) : T("the game cannot load it") };
+  if (it.next) r.why = it.next;
+  r.actions = RESCAN.has(it.cause) ? [{ kind: "rescan", label: T("rescan") }] : [];
+  if (!r.actions.length) delete r.actions;
+  return r;
 }
 
 // kindOf: the kind a reason draws. Only problems (warnings and errors) draw their kind; a

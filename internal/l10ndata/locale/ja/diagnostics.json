@@ -717,5 +717,13 @@
   "install the system package %s, for example with: sudo apt install %s": "システムパッケージ %s をインストールしてください。例：sudo apt install %s",
   "the last game crashed at start: a library it needs is not installed": "前回のゲームは起動時にクラッシュしました：必要なライブラリがインストールされていません",
   "security: reading what the enabled mods can do": "セキュリティ：有効な Mod ができることを読み込み中",
-  "security: %d enabled mods not read yet; the next check or scan reads them": "セキュリティ：有効な Mod のうち %d 個はまだ読み込んでいません。次のチェックかスキャンで読み込みます"
+  "security: %d enabled mods not read yet; the next check or scan reads them": "セキュリティ：有効な Mod のうち %d 個はまだ読み込んでいません。次のチェックかスキャンで読み込みます",
+  "cannot enable %s: %s": "%s を有効にできません：%s",
+  "rescan to update the list": "再スキャンしてリストを更新してください",
+  "to use this copy, go back to the Workshop version in the Mod library": "このコピーを使うには、Mod ライブラリでワークショップ版に戻してください",
+  "unhide it in the Mod library to load it": "Mod ライブラリで非表示を解除すると読み込めます",
+  "just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan": "購読したばかりなら、Steam の処理がまだかもしれません：Steam でダウンロードが終わってから再スキャンしてください",
+  "Steam may still be downloading it: start Steam, let the download finish, then rescan": "Steam がまだダウンロード中かもしれません：Steam を起動し、ダウンロードが終わってから再スキャンしてください",
+  "link or copy it into Mods/ first": "先に Mods/ へリンクかコピーしてください",
+  "disable the other copy first, or use this copy in its place": "先にもう一方のコピーを無効にするか、このコピーと入れ替えてください"
 }

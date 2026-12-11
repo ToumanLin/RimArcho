@@ -717,5 +717,13 @@
   "install the system package %s, for example with: sudo apt install %s": "安裝系統套件 %s，例如：sudo apt install %s",
   "the last game crashed at start: a library it needs is not installed": "上次遊戲啟動時崩潰：缺少它需要的一個系統庫",
   "security: reading what the enabled mods can do": "安全檢查：正在讀取已啟用 Mod 能做的事",
-  "security: %d enabled mods not read yet; the next check or scan reads them": "安全檢查：還有 %d 個已啟用的 Mod 沒讀完；下次檢查或掃描會讀"
+  "security: %d enabled mods not read yet; the next check or scan reads them": "安全檢查：還有 %d 個已啟用的 Mod 沒讀完；下次檢查或掃描會讀",
+  "cannot enable %s: %s": "無法啟用 %s：%s",
+  "rescan to update the list": "重新掃描以更新清單",
+  "to use this copy, go back to the Workshop version in the Mod library": "要用這一份，請在 Mod 庫裡改回工作坊版本",
+  "unhide it in the Mod library to load it": "在 Mod 庫裡取消隱藏後才能載入",
+  "just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan": "剛訂閱？Steam 可能還沒處理完：等 Steam 下載完成後重新掃描",
+  "Steam may still be downloading it: start Steam, let the download finish, then rescan": "Steam 可能還在下載：打開 Steam，等下載完成後重新掃描",
+  "link or copy it into Mods/ first": "先把它連結或複製到 Mods/",
+  "disable the other copy first, or use this copy in its place": "先停用另一份，或用這一份替換它"
 }

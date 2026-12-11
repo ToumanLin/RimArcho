@@ -81,6 +81,14 @@ export function hide(force = false) {
 
 const rowKey = (it) => it.id || it.ref;
 
+// pinFor opens row it's popover, pinned, under its badge (anchor): a refused enable of a row
+// the game cannot load says why there, with what to do (rowmarks.js dimReason).
+export function pinFor(k, it, st, anchor) {
+  if (!anchor) return;
+  pinned = true;
+  show(k, it, st, anchor);
+}
+
 // rowDrag: lists.js says when a row drag starts and ends. Starting closes the popover, even
 // a pinned one (the press that starts a drag may have pinned it), and while the drag runs
 // passing over a badge shows nothing, so the rows under the pointer stay a drop target.

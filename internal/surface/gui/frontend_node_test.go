@@ -61,6 +61,7 @@ var frontendNodeSuites = []string{
 	"testdata/settingqueued.mjs",
 	"testdata/relang.mjs",
 	"testdata/resetask.mjs",
+	"testdata/rule16_1-enable-dim.mjs",
 	"testdata/rule16_7_accent.mjs",
 	"testdata/review.mjs",
 	"testdata/rule16-211.mjs",

@@ -73,21 +73,7 @@ func HeaderFacts(mod *store.Mod, pos int, staged bool) []string {
 // workshop copy names the copy the game uses instead (09 §5), a losing duplicate the copy
 // that wins.
 func UnloadableWhy(st *app.LoadoutState, mod *store.Mod) string {
-	cause, winner := "", ""
-	if st != nil && st.Reg != nil {
-		cause, winner = app.UnloadableCause(st, mod)
-	} else {
-		switch {
-		case mod.Status != identity.Live:
-			cause = app.CauseGone
-		case mod.Unloadable != "":
-			cause = app.CauseAboutRenamed
-		case mod.Residue && mod.ResidueUnconfirmed:
-			cause = app.CauseNotInSubscriptions
-		case mod.Residue:
-			cause = app.CauseUnsubscribed
-		}
-	}
+	cause, winner := unloadableCause(st, mod)
 	switch cause {
 	case app.CauseGone:
 		return T("its folder is gone")
@@ -111,6 +97,67 @@ func UnloadableWhy(st *app.LoadoutState, mod *store.Mod) string {
 		return T("another copy loads instead (same package id)")
 	}
 	return T("the game cannot load it")
+}
+
+// unloadableCause is app.UnloadableCause, or without a loadout state the causes the mod
+// itself records.
+func unloadableCause(st *app.LoadoutState, mod *store.Mod) (cause, winner string) {
+	if st != nil && st.Reg != nil {
+		return app.UnloadableCause(st, mod)
+	}
+	switch {
+	case mod.Status != identity.Live:
+		return app.CauseGone, ""
+	case mod.Unloadable != "":
+		return app.CauseAboutRenamed, ""
+	case mod.Residue && mod.ResidueUnconfirmed:
+		return app.CauseNotInSubscriptions, ""
+	case mod.Residue:
+		return app.CauseUnsubscribed, ""
+	}
+	return "", ""
+}
+
+// UnloadableNext is what the player can do about a Mod the game cannot load, one short step
+// by its cause ("" when there is none). A Workshop folder Steam's manifest does not list yet
+// is most often a fresh subscription Steam has not finished (the dimmed "new" rows of a
+// 1.1.11 report): resubscribing changes nothing, the download and a rescan do.
+func UnloadableNext(st *app.LoadoutState, mod *store.Mod) string {
+	cause, _ := unloadableCause(st, mod)
+	switch cause {
+	case app.CauseGone:
+		return T("rescan to update the list")
+	case app.CauseAboutRenamed:
+		if st != nil {
+			if h := st.HiddenOf(mod.ID); h != nil && h.Kind == app.HiddenPinned {
+				return T("to use this copy, go back to the Workshop version in the Mod library")
+			}
+		}
+		return T("unhide it in the Mod library to load it")
+	case app.CauseUnsubscribed:
+		return T("just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan")
+	case app.CauseNotInSubscriptions:
+		return T("Steam may still be downloading it: start Steam, let the download finish, then rescan")
+	case app.CauseNotRead:
+		return T("link or copy it into Mods/ first")
+	case app.CauseDuplicate:
+		return T("disable the other copy first, or use this copy in its place")
+	}
+	return ""
+}
+
+// EnableRefusal is what enabling a Mod the game cannot load says (the status line, the TUI,
+// a batch's left-out line): the Mod, why, and what to do, in the player's language; "" when
+// the game can load it.
+func EnableRefusal(st *app.LoadoutState, mod *store.Mod) string {
+	if c, _ := unloadableCause(st, mod); c == "" {
+		return ""
+	}
+	s := Tf("cannot enable %s: %s", mod.DisplayName(), UnloadableWhy(st, mod))
+	if next := UnloadableNext(st, mod); next != "" {
+		s += "  " + next
+	}
+	return s
 }
 
 // Fact kinds the interfaces decorate (a key hint, a button).

@@ -917,5 +917,6 @@
   "subscribe to play them in your language; each gets its pack with the most subscribers": "購読すると自分の言語で遊べます。各MODには購読者が最も多い翻訳パックを選びます",
   "subscribe to %d translation packs": "翻訳パック%d件を購読",
   "subscribe to the translation pack": "翻訳パックを購読",
-  "a pack on the Workshop": "ワークショップに翻訳パックあり"
+  "a pack on the Workshop": "ワークショップに翻訳パックあり",
+  "the game cannot load it: %s": "ゲームはこれを読み込めません：%s"
 }

@@ -717,5 +717,13 @@
   "install the system package %s, for example with: sudo apt install %s": "安装系统软件包 %s，例如：sudo apt install %s",
   "the last game crashed at start: a library it needs is not installed": "上次游戏启动时崩溃：缺少它需要的一个系统库",
   "security: reading what the enabled mods can do": "安全检查：正在读取已启用 Mod 能做的事",
-  "security: %d enabled mods not read yet; the next check or scan reads them": "安全检查：还有 %d 个已启用的 Mod 没读完；下次检查或扫描会读"
+  "security: %d enabled mods not read yet; the next check or scan reads them": "安全检查：还有 %d 个已启用的 Mod 没读完；下次检查或扫描会读",
+  "cannot enable %s: %s": "无法启用 %s：%s",
+  "rescan to update the list": "重新扫描以更新列表",
+  "to use this copy, go back to the Workshop version in the Mod library": "要用这一份，请在 Mod 库里改回创意工坊版本",
+  "unhide it in the Mod library to load it": "在 Mod 库里取消隐藏后才能加载",
+  "just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan": "刚订阅？Steam 可能还没处理完：等 Steam 下载完成后重新扫描",
+  "Steam may still be downloading it: start Steam, let the download finish, then rescan": "Steam 可能还在下载：打开 Steam，等下载完成后重新扫描",
+  "link or copy it into Mods/ first": "先把它链接或复制到 Mods/",
+  "disable the other copy first, or use this copy in its place": "先停用另一份，或用这一份替换它"
 }
