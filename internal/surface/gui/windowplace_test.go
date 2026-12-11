@@ -108,6 +108,58 @@ func TestPlaceKeeperSavesAfterMoves(t *testing.T) {
 	}
 }
 
+// TestPlaceKeeperLooksInTurn: a look that started first but reads the window last must not
+// put an older state over a newer one. Two looks overlap the way Wails' listener goroutines
+// do: the second waits until the first has read and passed on what it read, then reads the
+// window as it is now; the frame kept is the newer one even though the window ends maximised.
+func TestPlaceKeeperLooksInTurn(t *testing.T) {
+	k := newPlaceKeeper(func() string { return "" }, func(string) {})
+	k.seen(application.Rect{X: 135, Y: 77, Width: 1439, Height: 911}, false, false, false)
+	var mu sync.Mutex
+	now := struct {
+		b   application.Rect
+		max bool
+	}{application.Rect{X: 135, Y: 77, Width: 1439, Height: 911}, false}
+	read := func() (application.Rect, bool, bool, bool) {
+		mu.Lock()
+		defer mu.Unlock()
+		return now.b, now.max, false, false
+	}
+	gate, inFirst := make(chan struct{}), make(chan struct{})
+	first := make(chan struct{})
+	go func() {
+		k.look(func() (application.Rect, bool, bool, bool) {
+			close(inFirst)
+			<-gate // the default frame, read but not yet passed on
+			return application.Rect{X: 135, Y: 77, Width: 1439, Height: 911}, false, false, false
+		})
+		close(first)
+	}()
+	<-inFirst
+	second := make(chan struct{})
+	go func() { k.look(read); close(second) }()
+	mu.Lock()
+	now.b = application.Rect{X: 406, Y: 157, Width: 1070, Height: 610} // put back
+	mu.Unlock()
+	select {
+	case <-second:
+		t.Fatal("the second look ran while the first was still reading")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(gate)
+	<-first
+	<-second
+	mu.Lock()
+	now.max = true // then maximised
+	mu.Unlock()
+	k.look(read)
+	want := windowPlace{X: 406, Y: 157, Width: 1070, Height: 610, Maximised: true}
+	if got := k.place; got != want {
+		t.Errorf("kept %+v, want %+v", got, want)
+	}
+	k.flush()
+}
+
 func TestDecodePlace(t *testing.T) {
 	p := windowPlace{X: -1200, Y: 30, Width: 1100, Height: 700, Maximised: true}
 	if got, ok := decodePlace(p.encode()); !ok || got != p {

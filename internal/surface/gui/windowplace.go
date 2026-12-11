@@ -101,7 +101,7 @@ const windowMinW, windowMinH = 720, 480
 // now (placeOn): placed false leaves the default placement to the caller, maximise says the
 // window was maximised (the caller maximises it from the normal frame just set, where
 // restoring it returns). It runs while the window is hidden, so it is never seen anywhere
-// else. Size goes first: on macOS a move keeps the frame's top only for the size it has.
+// else.
 func putBack(w *application.App, win *application.WebviewWindow, k *placeKeeper, chrome int) (placed, maximise bool) {
 	saved, ok := k.last()
 	if !ok {
@@ -111,8 +111,7 @@ func putBack(w *application.App, win *application.WebviewWindow, k *placeKeeper,
 	if !ok {
 		return false, false
 	}
-	win.SetSize(p.Width, p.Height)
-	win.SetPosition(p.X, p.Y)
+	setFrame(win, p.X, p.Y, p.Width, p.Height)
 	return true, p.Maximised
 }
 
@@ -133,6 +132,7 @@ type placeKeeper struct {
 	load func() string
 	save func(string)
 
+	looking sync.Mutex // one look at a time, so a later look reads a later state
 	mu      sync.Mutex
 	place   windowPlace
 	known   bool // place holds a normal frame
@@ -202,12 +202,24 @@ func (k *placeKeeper) flush() {
 	}
 }
 
+// look reads the window's state with read and passes it to seen. Wails calls window listeners
+// on goroutines of their own, so two looks can overlap: reading inside one lock means the look
+// that reaches seen last also read last. Without it, the first event of a start (the default
+// frame, before putBack) could reach seen after the frame put back and be saved as the place,
+// which a maximised window never corrects (seen it on macOS, 2026-12-10).
+func (k *placeKeeper) look(read func() (bounds application.Rect, maximised, minimised, fullscreen bool)) {
+	k.looking.Lock()
+	defer k.looking.Unlock()
+	k.seen(read())
+}
+
 // followPlace keeps the keeper up to date as the window moves, changes size or is
-// maximised and restored. Wails calls listeners on their own goroutines.
+// maximised and restored.
 func followPlace(win *application.WebviewWindow, k *placeKeeper) {
-	look := func(*application.WindowEvent) {
-		k.seen(win.Bounds(), win.IsMaximised(), win.IsMinimised(), win.IsFullscreen())
+	read := func() (application.Rect, bool, bool, bool) {
+		return win.Bounds(), win.IsMaximised(), win.IsMinimised(), win.IsFullscreen()
 	}
+	look := func(*application.WindowEvent) { k.look(read) }
 	for _, e := range []events.WindowEventType{events.Common.WindowDidMove, events.Common.WindowDidResize,
 		events.Common.WindowMaximise, events.Common.WindowUnMaximise} {
 		win.OnWindowEvent(e, look)
