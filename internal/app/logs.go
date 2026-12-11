@@ -119,6 +119,11 @@ type LogReport struct {
 	// CompanionNewer: the companion is a newer Monitor's log (schema above
 	// logs.MonitorSchema), not read; logs.TooNewText.
 	CompanionNewer string `json:",omitempty"`
+	// RunOwn: attributed while the log's own run was the current list, unchanged (LogRun not
+	// stale): once another list is current, or this one was edited, this stored report stays
+	// the log's attribution instead of one made against a list that never ran (VM round W1
+	// 2026-12-11: after switching lists a Steel error read Core again).
+	RunOwn bool `json:",omitempty"`
 	// Cursor marks how much of the log and its companion this report covers: get_log
 	// since=<cursor> lists what is new after it (06 §6). Empty for pasted text.
 	Cursor string `json:",omitempty"`
@@ -360,6 +365,10 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 		}
 		rep.Version = lf.Version
 	}
+	// whether the log's run is the current list as it is now: its attribution is then the
+	// run's own (LogReport.RunOwn)
+	run := a.logRun(st, path, rep.Version, rep.ModTime)
+	own := !run.Stale() && !run.Unknown
 	st, restore, err := a.logState(st, rep)
 	if err != nil {
 		return nil, err
@@ -367,9 +376,11 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	defer restore()
 	inputs := a.logInputKey(st)
 	ik := inputs + "|" + companionKey(compPath)
-	if fresh && row.InputKey == ik {
+	if fresh {
 		var stored LogReport
-		if err := json.Unmarshal(row.Report, &stored); err == nil {
+		// the same file, attributed against its own run's list: kept while another list is
+		// current or this one was edited since (06 §4)
+		if err := json.Unmarshal(row.Report, &stored); err == nil && (row.InputKey == ik || stored.RunOwn && (run.OtherRun || run.Changed)) {
 			stored.Path, stored.Label, stored.ModTime = rep.Path, rep.Label, rep.ModTime
 			a.logCache = &logCacheEntry{key: key, rep: &stored}
 			return &stored, nil
@@ -428,6 +439,7 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 			lc.Details = append(lc.Details, "only in "+filepath.Base(compPath)+": Player.log does not have it (the game may have stopped logging)")
 		}
 	}
+	rep.RunOwn = own
 	a.logCache = &logCacheEntry{key: key, rep: rep}
 	if b, err := json.Marshal(rep); err == nil {
 		a.Store.PutLogCache(&store.LogCache{Path: path, Size: fi.Size(), MTime: fi.ModTime().UnixNano(), Version: rep.Version, InputKey: ik, Report: b})

@@ -562,6 +562,12 @@ func indexNeeds(n *Needs) {
 		if it.code == "version.unsupported" {
 			rowStatus = StatusVersion
 		}
+		// A last run's Mod that logged only warnings (a failed patch, a missing reference)
+		// draws the log mark in the warning colour: its label and every page call those lines
+		// warnings (VM round W2 2026-12-11: a red mark beside "10 warnings").
+		if it.Status == StatusLog && it.Group == GroupLastRun && it.Errors == 0 && it.runWarns > 0 {
+			rowStatus = StatusWarn
+		}
 		mark := markOf(&n.Items[i])
 		for _, id := range icons {
 			if n.Status[id] == StatusNone || rowStatus > n.Status[id] {
