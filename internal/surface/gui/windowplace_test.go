@@ -132,3 +132,23 @@ func TestWorkAreas(t *testing.T) {
 		t.Errorf("%+v", got)
 	}
 }
+
+// TestRule16ClosingTheWindowQuits: closing RimArcho's only window ends the program on every
+// system, macOS included (Wails' macOS default keeps a windowless process that a second start
+// runs beside; the MacBook, 2026-12-10); the window's place is saved by Wails' shutdown tasks
+// as well as when Run returns, and saving twice writes it once (16 §8.2).
+func TestRule16ClosingTheWindowQuits(t *testing.T) {
+	var o application.Options
+	quitWithWindow(&o)
+	if !o.Mac.ApplicationShouldTerminateAfterLastWindowClosed || o.Windows.DisableQuitOnLastWindowClosed || o.Linux.DisableQuitOnLastWindowClosed {
+		t.Errorf("closing the last window must quit: %+v %+v %+v", o.Mac, o.Windows.DisableQuitOnLastWindowClosed, o.Linux.DisableQuitOnLastWindowClosed)
+	}
+	var saves []string
+	k := newPlaceKeeper(func() string { return "" }, func(s string) { saves = append(saves, s) })
+	k.seen(application.Rect{X: 10, Y: 20, Width: 900, Height: 600}, false, false, false)
+	k.flush() // Wails' shutdown task (macOS ends the process there)
+	k.flush() // Run's defer (Windows, Linux)
+	if len(saves) != 1 || saves[0] != `{"x":10,"y":20,"w":900,"h":600}` {
+		t.Errorf("saves = %q, want the place once", saves)
+	}
+}
