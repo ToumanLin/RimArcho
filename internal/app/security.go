@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -435,9 +434,10 @@ func untilDeadline(t time.Time) time.Duration {
 var securityWorkers = 4
 
 // checkSecurityNarrow is how many of a check's security workers read beside its analysis:
-// the Def phase mostly waits for the disk, but the Harmony phase and a DLL's read are CPU,
-// and an automatic check has few threads. One per four logical processors, one to two.
-func checkSecurityNarrow() int { return min(2, max(1, runtime.NumCPU()/4)) }
+// one, and none while the analysis reads DLLs (secScanOptions.pause). On a cold disk two
+// beside the Harmony layer made it 5-9 s slower, as both read the same DLLs for the first
+// time (#34, a 480-Mod list on a laptop, 2026-12-11).
+const checkSecurityNarrow = 1
 
 // secStopGrace is how much of a scan's limit is kept for its end: at the limit less this (a
 // tenth of a limit under 10 s) its Mods stop, and save what they read; at the limit the
@@ -447,9 +447,11 @@ const secStopGrace = time.Second
 type secScanOptions struct {
 	workers int
 	// narrow, when above 0 and below workers, is how many read until wide closes: a check
-	// reads beside its analysis with few and with all once the analysis ends
+	// reads beside its analysis with few and with all once the analysis ends. While pause
+	// is set (and wide open) no worker starts a Mod.
 	narrow int
 	wide   <-chan struct{}
+	pause  *atomic.Bool
 	rescan bool // read again even when a report is stored
 	verify bool // after the reads, read every stored report with its DLLs: a Mod whose report or DLL report is gone or broken is read again
 	prune  bool // at the end, when every Mod is read, remove reports nothing uses
@@ -619,6 +621,13 @@ func (s *secScan) scan(ctx context.Context, jobs []secJob, o secScanOptions) {
 				}
 			}
 			for ctx.Err() == nil {
+				if o.pause != nil && o.pause.Load() && o.wide != nil {
+					select {
+					case <-o.wide:
+					case <-ctx.Done():
+						return
+					}
+				}
 				i := int(next.Add(1)) - 1
 				if i >= len(jobs) {
 					return
