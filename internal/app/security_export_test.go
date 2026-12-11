@@ -47,3 +47,30 @@ func SlowAnalysis(d time.Duration) func() {
 	}
 	return func() { runAnalysis = old }
 }
+
+// SetSecurityScanHook sets the hook run before each Mod's security read (nil: none).
+func SetSecurityScanHook(f func()) {
+	if f == nil {
+		securityScanHook.Store(nil)
+		return
+	}
+	securityScanHook.Store(&f)
+}
+
+// HoldDLLPhase makes the next analyses stay d in their DLL phase, calling at with the time it
+// began; it returns the undo.
+func HoldDLLPhase(d time.Duration, at func(time.Time)) func() {
+	old := runAnalysis
+	runAnalysis = func(in analyze.Input) (*analyze.Output, error) {
+		before := in.BeforeDLLs
+		in.BeforeDLLs = func() {
+			if before != nil {
+				before()
+			}
+			at(time.Now())
+			time.Sleep(d)
+		}
+		return old(in)
+	}
+	return func() { runAnalysis = old }
+}

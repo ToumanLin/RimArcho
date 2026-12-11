@@ -210,6 +210,8 @@ type API struct {
 	// of app.ChildSecurityRead (tests). With ScanChild set and this nil, nothing is read.
 	SecurityChild func(exe, home, env string, progress func(app.ScanProgress)) (string, error)
 	securityAgain bool // a scan ended while readSecurity ran: once more after it
+	// securityAfterCheck: a scan ended while a check ran; readSecurity starts when it ends
+	securityAfterCheck bool
 
 	subRevision atomic.Uint64 // completed tasks may change files without a DB write
 	command     commandWorker
@@ -2486,7 +2488,12 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 			s.analyzeAfter = false
 			s.analyzeSoonLocked(0)
 		}
+		readSecurity := s.securityAfterCheck
+		s.securityAfterCheck = false
 		s.mu.Unlock()
+		if readSecurity {
+			s.readSecurity()
+		}
 		s.endSelf(task, err, view.T("analysis done"))
 		ev := map[string]any{"done": true, "ok": err == nil}
 		if err != nil {
