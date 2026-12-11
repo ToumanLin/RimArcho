@@ -1,7 +1,6 @@
 package feedback
 
 import (
-	"bufio"
 	"context"
 	"crypto/x509"
 	"errors"
@@ -11,6 +10,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"os"
 	"strings"
 	"syscall"
 	"testing"
@@ -49,31 +49,33 @@ func fakeMainland(t *testing.T, ingress string) *[]mainlandHit {
 	return &hits
 }
 
-// droppingRelay reads each request and hangs up without an answer (EOF): a relay not
-// reached. (A refused or reset connection would not do on Windows: reachabilityError does
-// not recognise WSAECONNREFUSED or WSAECONNRESET.)
-func droppingRelay(t *testing.T) string {
+// closedRelay is a loopback address nothing listens on: connection refused.
+func closedRelay(t *testing.T) string {
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { ln.Close() })
-	go func() {
-		for {
-			c, err := ln.Accept()
-			if err != nil {
-				return
-			}
-			go func() {
-				defer c.Close()
-				req, err := http.ReadRequest(bufio.NewReader(c))
-				if err == nil {
-					io.Copy(io.Discard, req.Body)
-				}
-			}()
+	addr := ln.Addr().String()
+	ln.Close()
+	return "http://" + addr
+}
+
+// TestReachabilityRealSocketErrors: a refused connection, as the operating system reports it
+// (on Windows a Winsock code, not syscall.ECONNREFUSED), counts as a relay not reached, so the
+// alternate routes and the ingress are tried; a relay that answered does not.
+func TestReachabilityRealSocketErrors(t *testing.T) {
+	_, err := http.Get(closedRelay(t) + "/health")
+	if err == nil || !reachabilityError(err) {
+		t.Fatalf("refused: %v", err)
+	}
+	for _, e := range platformUnreachable {
+		if !reachabilityError(&net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("wsarecv", e)}) {
+			t.Fatal(e)
 		}
-	}()
-	return "http://" + ln.Addr().String()
+	}
+	if reachabilityError(errors.New("HTTP 503")) || reachabilityError(x509.UnknownAuthorityError{}) {
+		t.Fatal("not a reachability error")
+	}
 }
 
 // TestRule17MainlandIngressAfterRelayFails: the mainland ingress gets a feedback upload only
@@ -119,7 +121,7 @@ func TestRule17MainlandIngressAfterRelayFails(t *testing.T) {
 // ingress the same way: once, after the relay was unreachable, only when allowed.
 func TestRule17MainlandIngressFactsAndSuspect(t *testing.T) {
 	ctx := context.Background()
-	relay := droppingRelay(t)
+	relay := closedRelay(t)
 	hits := fakeMainland(t, "off")
 	if err := SendFacts(ctx, nil, relay+"/facts", "RimArcho/test", `{"facts":[]}`); !errors.Is(err, ErrPingRetry) || len(*hits) != 0 {
 		t.Fatal(err, *hits)

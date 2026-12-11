@@ -58,6 +58,10 @@ func reachabilityError(err error) bool {
 	}
 	var timeout net.Error
 	var dns *net.DNSError
+	var errno syscall.Errno
+	if errors.As(err, &errno) && slices.Contains(platformUnreachable, errno) {
+		return true
+	}
 	return errors.Is(err, context.DeadlineExceeded) || errors.Is(err, io.EOF) ||
 		errors.Is(err, io.ErrUnexpectedEOF) || errors.Is(err, syscall.ECONNRESET) ||
 		errors.Is(err, syscall.ECONNREFUSED) || errors.Is(err, syscall.ENETUNREACH) ||
