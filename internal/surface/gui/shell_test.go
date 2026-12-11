@@ -146,8 +146,16 @@ func TestPlansInWindow(t *testing.T) {
 	if _, err := api.UsePlan(def.ID); err != nil {
 		t.Fatal(err)
 	}
-	settle(api) // the switch's needs refresh holds the launch lock; a busy board has no columns
-	if n := len(api.Board().Cols[view.Active]); n != enabled {
+	// the switch's needs refresh holds the launch lock, and a busy board has no columns; wait
+	// for the columns only, at most 30 s (settle also waits for the entry check, which on linux-gui never
+	// went idle in 20 minutes, 2026-12-11)
+	n := 0
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
+		if n = len(api.Board().Cols[view.Active]); n == enabled {
+			break
+		}
+	}
+	if n != enabled {
 		t.Fatalf("back on default: %d enabled, want %d", n, enabled)
 	}
 	// The import being previewed becomes a plan of its own.
