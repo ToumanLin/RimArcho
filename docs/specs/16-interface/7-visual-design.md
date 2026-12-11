@@ -20,6 +20,8 @@ The look follows the refined minimalism of magpie and Linear. The user cares abo
 - Wording: the Chinese interface uses short sentences that start with a verb; subheadings are short and muted; an empty state is one sentence naming the key to use.
 - An unknown game version shows the word unknown (game page, settings).
 - No new icons unless the user asks; an icon that needs explaining carries nothing.
+- Row marks (list editor, `js/rowmarks.js`; rules in `TestRule16RowMarkKinds`, `TestRule167RowMarks`): the kind of problem is the mark's shape, from icons that already mean it (broken chain, sort arrows, no-entry, two sheets, swap, the game log's page, shut eye, clock), the severity its colour and weight: an error red on a soft red tile, a warning amber and bare; a reminder keeps its muted status icon (ⓘ, clock, dashed circle) and never stacks. Several marks share the one slot, the worst at its right edge so the column reads the worst of each row; the tile is the non-colour cue.
+- The Mod library's state cell draws its state's mark before the words, in the words' colour.
 - On Can it run the warning icon is filled for handle before launch and a half-muted outline for may cause errors; ⓘ is grey for worth knowing; a muted clock marks version-only rows.
 - The app icon is the player-supplied `internal/icon/portrait.svg`; it is also Archo's image.
 - The bow mark (`bowMark`): three wings and a knot, brand colours whatever the accent, 14px before the Archo name in log analysis and on the ask-Archo button; the sidebar has none.

@@ -403,10 +403,13 @@ type Reason struct {
 	Content  *NeedContent `json:"content,omitempty"`
 	Evidence *Evidence    `json:"evidence,omitempty"`
 
-	Status  int      `json:"status"`
-	Text    string   `json:"text"`
-	Why     string   `json:"why,omitempty"`
-	Section int      `json:"section"`
+	Status  int    `json:"status"`
+	Text    string `json:"text"`
+	Why     string `json:"why,omitempty"`
+	Section int    `json:"section"`
+	// Mark is the kind of problem (Mark*, markOf): the shape of its mark at the right of
+	// the row; "" draws the status's own icon (16 §7).
+	Mark    string   `json:"mark,omitempty"`
 	Actions []Action `json:"actions,omitempty"`
 	// shared: 1 + the index of the item whose rows all carry this reason (indexNeeds), 0
 	// for a row's own; ReasonMap sends a shared reason once
@@ -558,6 +561,7 @@ func indexNeeds(n *Needs) {
 		if it.code == "version.unsupported" {
 			rowStatus = StatusVersion
 		}
+		mark := markOf(&n.Items[i])
 		for _, id := range icons {
 			if n.Status[id] == StatusNone || rowStatus > n.Status[id] {
 				n.Status[id] = rowStatus
@@ -567,12 +571,15 @@ func indexNeeds(n *Needs) {
 				r = own
 				r.Section = it.Section
 			}
-			r.Status = rowStatus
+			r.Status, r.Mark = rowStatus, mark
 			n.Reasons[id] = append(n.Reasons[id], r)
 		}
 		// rows with no installed mod (missing list entries) are keyed by their pkg: ref
 		for ref, r := range it.refReasons {
 			r.Section = it.Section
+			if r.Mark == "" {
+				r.Mark = mark
+			}
 			n.Reasons[ref] = append(n.Reasons[ref], r)
 		}
 	}

@@ -3,7 +3,7 @@
 // selected; a second click on the badge, esc, a click elsewhere or scrolling the list closes
 // it. The same information is in the details (enter), so the keyboard reaches it there.
 import { S, el, T } from "./state.js";
-import { statusIcon } from "./icons.js";
+import { rowReasons, markIcon, severity } from "./rowmarks.js";
 import { needText, needEvidence } from "./needtext.js";
 
 const box = el("div", "badge-pop");
@@ -17,24 +17,16 @@ let dragging = false; // a row drag is running (16 §8.5): no popover may cover 
 let runNeed = null, needWrite = () => "";
 export function setNeedRunner(run, write) { runNeed = run; needWrite = write; }
 
-// reasonsOf: the items behind a row's icon; a missing entry or an unloadable mod without
-// one says what the icon itself means.
-function reasonsOf(it, st) {
-  // a missing entry has no instance: its reasons are keyed by its pkg: ref (view.Needs.Reasons)
-  const k = it.id || (it.missing && it.ref);
-  const rs = (k && S.board && S.board.reasons && S.board.reasons[k]) || [];
-  if (rs.length) return rs;
-  if (it.missing) return [{ status: st, text: T("not installed") }];
-  if (st === 1) return [{ status: st, text: T("the game cannot load it") }];
-  return [];
-}
+// reasonsOf: the items behind a row's marks (rowmarks.js rowReasons).
+const reasonsOf = (it, st) => rowReasons(it, st, S.board && S.board.reasons);
 
 function draw(it, st) {
   box.innerHTML = "";
   for (const r of reasonsOf(it, st)) {
     const line = el("div", "bp-item");
-    const ic = el("span", "bp-ic s" + r.status);
-    ic.innerHTML = statusIcon(r.status);
+    // each line's own mark: its kind's shape in its severity's colour (16 §7)
+    const ic = el("span", "bp-ic s" + r.status + " mk " + severity(r.status));
+    ic.innerHTML = markIcon(r);
     const body = el("div", "bp-body");
     body.append(needText("div", "bp-t", r.text, r.content?.text, () => hide(true), it.id));
     if (r.why) body.append(needText("div", "bp-why", r.why, r.content?.why, () => hide(true), it.id));

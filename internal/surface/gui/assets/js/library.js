@@ -22,6 +22,7 @@ import { wireSeparator } from "./separator.js";
 import { pickClick } from "./select.js";
 import { markOf, paintMark, tagCSS, tagColors, fromTagList } from "./tagcolor.js";
 import { sizeBar } from "./membar.js";
+import { stateMark } from "./rowmarks.js";
 import { tagPanel, tagInfo, startRename as tagStartRename, editTagNote as tagEditNote, pickMerge as tagPickMerge, confirmDelete as tagConfirmDelete } from "./tagmanager.js";
 
 const ROW = 30;      // every row has the same height: the list is drawn by position
@@ -434,6 +435,7 @@ function rowEl(x, k) {
     const v = cells[c.key] || "";
     const cell = el("span", "word-facts c " + c.key + (c.key === "state" && cells.code ? " " + cells.code : ""), v);
     if (c.key === "size") { cell.classList.add("num"); sizeBar(cell, cells.bytes, L.most); }
+    if (c.key === "state" && v) cell.insertAdjacentHTML("afterbegin", stateMark(cells.code)); // its kind's mark before the words (16 §7)
     if (c.key === "used" && cells.uses > 1) useDots(cell, cells.uses, v);
     if (c.key === "used" && cells.usedTitle) cell.title = cells.usedTitle;
     else if (v) cell.title = v;
