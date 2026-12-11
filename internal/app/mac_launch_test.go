@@ -158,6 +158,11 @@ func TestMacLogFolders(t *testing.T) {
 	e.Advance(time.Minute)
 	e.MustRun("launch")
 	own, _ := e.App.Store.EnvByName("own")
+	// This stands for a start through Steam, which writes the default log: a direct start's
+	// own console log (TestRule03OwnFolder17ConsoleLog) is not there.
+	if err := os.Remove(filepath.Join(own.UserDataRoot, "Player.log")); err != nil {
+		t.Fatal(err)
+	}
 	e.Advance(time.Minute)
 	write(header(" -savedatafolder=" + own.UserDataRoot))
 	st, _ = e.App.Loadout()
