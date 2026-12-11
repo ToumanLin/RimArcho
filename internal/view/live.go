@@ -17,9 +17,11 @@ type Live struct {
 	Running bool   `json:"running"`
 	Owner   string `json:"owner,omitempty"`
 	Since   string `json:"since,omitempty"` // HH:MM
-	Errors  int    `json:"errors"`
+	// Errors: this run's error lines (each item's Errors added up), as the last run counts
+	// them: "62 errors in this run" stays "62 errors last time" once the game exits.
+	Errors int `json:"errors"`
 	// Warnings: this run's lines RimArcho rates below errors (a failed patch, a missing
-	// reference), as the last run counts them; Errors leaves them out.
+	// reference), counted the same way; Errors leaves them out.
 	Warnings  int    `json:"warnings,omitempty"`
 	LogNotice string `json:"logNotice,omitempty"`
 	Items     []Need `json:"items"`
@@ -100,9 +102,9 @@ func (t *LiveTracker) Update(a *app.App, st *app.LoadoutState) (*Live, error) {
 	l.Items = LiveNeeds(st, t.lv.Clusters())
 	for _, it := range l.Items {
 		if it.Counted {
-			l.Errors++
+			l.Errors += it.Errors
 		} else {
-			l.Warnings++
+			l.Warnings += it.Errors
 		}
 	}
 	if t.lv.OmittedBytes > 0 {
@@ -180,7 +182,7 @@ func LiveNeeds(st *app.LoadoutState, cs []*app.LiveCluster) []Need {
 		// A line rated below errors (a failed patch, a missing reference) is listed, not counted
 		// as an error: the last run counts it as a warning, and the running game said "12 errors
 		// in this run" for what became "12 warnings last time" (1.1.11 V2).
-		n := Need{Group: GroupThisRun, Section: SectionRun, Text: text, Counted: app.LogSeverity(c.Class) != finding.Warning, Mods: ids, Status: StatusLog,
+		n := Need{Group: GroupThisRun, Section: SectionRun, Text: text, Counted: app.LogSeverity(c.Class) != finding.Warning, Errors: max(c.Count, 1), Mods: ids, Status: StatusLog,
 			Evidence: ev,
 			// like the last run's items: the game log at this cluster (the TUI: `archo log`).
 			// The live clusters are numbered per batch, not like the page: match the line.

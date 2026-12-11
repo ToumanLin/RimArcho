@@ -158,7 +158,8 @@ type Need struct {
 	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
 	// Errors: a last-run item's error messages (its title's "N errors"), which the Launch
-	// page's last game line adds up (LastRunErrors).
+	// page's last game line adds up (LastRunErrors); on a running game's item, its lines
+	// (Live.Errors and Live.Warnings add them up).
 	Errors int      `json:"errors,omitempty"`
 	Mods   []string `json:"mods,omitempty"`
 	Status int      `json:"status"` // StatusErr, StatusWarn, StatusLog or StatusHint for the row icon
