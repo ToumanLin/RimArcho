@@ -36,7 +36,9 @@ func TestRule1625TagRowsSetting(t *testing.T) {
 	if it.Value != "band" || !slices.Equal(it.Choices, []string{"band", "background", "title"}) || !slices.Equal(it.ChoiceLabels, []string{"only band", "background", "name"}) {
 		t.Errorf("value %q choices %q labels %q: want band of band|background|title (only band, background, name)", it.Value, it.Choices, it.ChoiceLabels)
 	}
-	for value, says := range map[string]string{"background": "their background", "title": "their names"} {
+	// in order (a map's is random): the refused value below must leave the last one, title
+	for _, c := range [][2]string{{"background", "their background"}, {"title", "their names"}} {
+		value, says := c[0], c[1]
 		e.MustRun("config", "set", "ui.tagrows", value)
 		if _, it := rule16214Item(t, section(), "ui.tagrows"); it.Value != value {
 			t.Errorf("after set %s: %q", value, it.Value)
