@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"sync"
@@ -433,6 +434,11 @@ func untilDeadline(t time.Time) time.Duration {
 // after an update on a cold disk read 425 Mods in 2 min 55 s one at a time).
 var securityWorkers = 4
 
+// checkSecurityNarrow is how many of a check's security workers read beside its analysis:
+// the Def phase mostly waits for the disk, but the Harmony phase and a DLL's read are CPU,
+// and an automatic check has few threads. One per four logical processors, one to two.
+func checkSecurityNarrow() int { return min(2, max(1, runtime.NumCPU()/4)) }
+
 // secStopGrace is how much of a scan's limit is kept for its end: at the limit less this (a
 // tenth of a limit under 10 s) its Mods stop, and save what they read; at the limit the
 // caller goes on without it.
@@ -440,9 +446,13 @@ const secStopGrace = time.Second
 
 type secScanOptions struct {
 	workers int
-	rescan  bool // read again even when a report is stored
-	verify  bool // after the reads, read every stored report with its DLLs: a Mod whose report or DLL report is gone or broken is read again
-	prune   bool // at the end, when every Mod is read, remove reports nothing uses
+	// narrow, when above 0 and below workers, is how many read until wide closes: a check
+	// reads beside its analysis with few and with all once the analysis ends
+	narrow int
+	wide   <-chan struct{}
+	rescan bool // read again even when a report is stored
+	verify bool // after the reads, read every stored report with its DLLs: a Mod whose report or DLL report is gone or broken is read again
+	prune  bool // at the end, when every Mod is read, remove reports nothing uses
 	// progress, when set, hears how many of the Mods to read are read (done of total, the
 	// failed ones counted): the total grows when the stored reports' pass finds one to read
 	// again. Never called for a scan with nothing to read.
@@ -601,6 +611,13 @@ func (s *secScan) scan(ctx context.Context, jobs []secJob, o secScanOptions) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
+			if o.narrow > 0 && w >= o.narrow && o.wide != nil {
+				select {
+				case <-o.wide:
+				case <-ctx.Done():
+					return
+				}
+			}
 			for ctx.Err() == nil {
 				i := int(next.Add(1)) - 1
 				if i >= len(jobs) {

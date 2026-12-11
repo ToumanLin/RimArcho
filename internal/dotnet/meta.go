@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"sort"
 	"strings"
 	"unicode/utf8"
 
@@ -24,6 +25,9 @@ type Assembly struct {
 	members  []pe.MemberRefTableRow
 	attrs    []pe.CustomAttributeTableRow
 	nestedIn map[uint32]uint32 // TypeDef row → enclosing TypeDef row (1-based)
+	// methodOwner's index (indexOwners): the largest MethodList of typeDefs[:i+1], and the
+	// last row before i with a MethodList (1-based, 0: none)
+	listMax, listLast []uint32
 	// For IL reading (il.go): the file is read again on demand.
 	path      string
 	sections  []section
@@ -112,6 +116,7 @@ func open(f *pe.File, path string, raw []byte) (*Assembly, error) {
 	for _, n := range table[pe.NestedClassTableRow](f, pe.NestedClass) {
 		a.nestedIn[n.NestedClass] = n.EnclosingClass
 	}
+	a.indexOwners()
 	// Heaps are sub-slices of the mapped file; copy before Close unmaps it.
 	a.strs = append([]byte(nil), a.strs...)
 	a.blob = append([]byte(nil), a.blob...)
@@ -211,6 +216,18 @@ func (a *Assembly) typeDefOrRef(c uint32) string {
 // methodOwner returns the TypeDef row owning MethodDef row m (1-based):
 // the last TypeDef whose MethodList start is <= m.
 func (a *Assembly) methodOwner(m uint32) uint32 {
+	if len(a.listMax) != len(a.typeDefs) || len(a.typeDefs) == 0 {
+		return a.methodOwnerScan(m)
+	}
+	// the first row with a MethodList past m ends the scan; the owner is the last row with
+	// a MethodList before it
+	stop := sort.Search(len(a.listMax), func(i int) bool { return a.listMax[i] > m })
+	return a.listLast[stop]
+}
+
+// methodOwnerScan is methodOwner going over the rows: what the index answers, row by row
+// (a security scan called it for every method: quadratic in a large DLL).
+func (a *Assembly) methodOwnerScan(m uint32) uint32 {
 	var owner uint32
 	for i, t := range a.typeDefs {
 		if t.MethodList != 0 && t.MethodList <= m {
@@ -220,6 +237,23 @@ func (a *Assembly) methodOwner(m uint32) uint32 {
 		}
 	}
 	return owner
+}
+
+// indexOwners builds methodOwner's index. It holds for any MethodList column, ordered or
+// not, as a DLL made to mislead may have it.
+func (a *Assembly) indexOwners() {
+	n := len(a.typeDefs)
+	a.listMax, a.listLast = make([]uint32, n), make([]uint32, n+1)
+	var hi, last uint32
+	for i, t := range a.typeDefs {
+		hi = max(hi, t.MethodList)
+		a.listMax[i] = hi
+		a.listLast[i] = last
+		if t.MethodList != 0 {
+			last = uint32(i + 1)
+		}
+	}
+	a.listLast[n] = last
 }
 
 // Attr is one decoded custom attribute instance.
