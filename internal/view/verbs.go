@@ -10,6 +10,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Verbs (16 §3.5): each acts at once on the object (the selection, else the cursor's
@@ -191,7 +192,7 @@ func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
 	}
 	st, _ := a.Loadout()
 	why := Humanize(st, withoutCode(left[0].Why))
-	if m := st.Ix.ByID[left[0].ID]; m != nil && EnableRefusal(st, m) != "" {
+	if m := st.Ix.ByID[left[0].ID]; m != nil && ownWords(st, m) {
 		why = UnloadableWhy(st, m)
 	}
 	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, why)
@@ -213,11 +214,18 @@ func enableRefused(a *app.App, ids []string, err error) error {
 		if m == nil || !strings.HasPrefix(err.Error(), "cannot enable "+st.Ix.Ref(id)+": ") {
 			continue
 		}
-		if r := EnableRefusal(st, m); r != "" {
-			return errors.New(r)
+		if ownWords(st, m) {
+			return errors.New(EnableRefusal(st, m))
 		}
 	}
 	return err
+}
+
+// ownWords: a refusal of m is said by EnableRefusal. A losing duplicate keeps the app's
+// sentence, which names the folder of the copy that loads (Humanize translates it).
+func ownWords(st *app.LoadoutState, m *store.Mod) bool {
+	c, _ := app.UnloadableCause(st, m)
+	return c != "" && c != app.CauseDuplicate
 }
 
 // codeRe is a finding's code at the start of a refusal ("pkg.duplicate-installed: …").
