@@ -2,6 +2,7 @@ package store
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"fmt"
 	"strings"
@@ -28,14 +29,19 @@ func (s *Store) IndexKey() string {
 
 // Only Open installs the shared counter. OpenSession and IndexKey never write,
 // including when a different connection is holding a WAL write transaction.
-func indexTriggerSQL() string {
+func indexTriggerSQL() string { return indexTriggerSQLFor(indexTables) }
+
+// indexTriggerSQLFor writes the counter and the triggers of tables only. An upgrade step
+// passes the tables that exist at its schema: a later step creates the rest (auto_tag at
+// 48 → 49), and Open installs their triggers once the last step has run.
+func indexTriggerSQLFor(tables []string) string {
 	b := make([]byte, 6)
 	rand.Read(b)
 	var sql strings.Builder
 	sql.WriteString(`CREATE TABLE IF NOT EXISTS archo_index_gen(token TEXT NOT NULL, n INTEGER NOT NULL);
 INSERT INTO archo_index_gen SELECT '` + hex.EncodeToString(b) + `', 0 WHERE NOT EXISTS(SELECT 1 FROM archo_index_gen);
 `)
-	for _, t := range indexTables {
+	for _, t := range tables {
 		for _, op := range []string{"INSERT", "UPDATE", "DELETE"} {
 			fmt.Fprintf(&sql, "CREATE TRIGGER IF NOT EXISTS archo_ix_%s_%s AFTER %s ON %s BEGIN UPDATE archo_index_gen SET n = n + 1; END;\n",
 				t, strings.ToLower(op), op, t)
@@ -93,4 +99,19 @@ func IsBusy(err error) bool { return err != nil && isBusy(err) }
 func isBusy(err error) bool {
 	m := err.Error()
 	return strings.Contains(m, "SQLITE_BUSY") || strings.Contains(m, "database is locked")
+}
+
+// existingIndexTables: the indexTables an upgrade step's transaction already has.
+func existingIndexTables(tx *sql.Tx) ([]string, error) {
+	var out []string
+	for _, t := range indexTables {
+		var n int
+		if err := tx.QueryRow(`SELECT count(*) FROM sqlite_master WHERE type='table' AND name=?`, t).Scan(&n); err != nil {
+			return nil, err
+		}
+		if n > 0 {
+			out = append(out, t)
+		}
+	}
+	return out, nil
 }

@@ -119,7 +119,12 @@ CREATE INDEX environment_game ON environment(game_id);`); err != nil {
 			return err
 		}
 	}
-	_, err = tx.Exec(indexTriggerSQL())
+	// only the tables this schema has: auto_tag and auto_tag_hide come at 48 → 49
+	have, err := existingIndexTables(tx)
+	if err != nil {
+		return err
+	}
+	_, err = tx.Exec(indexTriggerSQLFor(have))
 	if err != nil {
 		return err
 	}
