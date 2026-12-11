@@ -246,8 +246,10 @@ func windowKey(pkg, class string) string {
 func addSeenFolders(folders map[string][]string, files []SeenSettingsFile) {
 	for _, f := range files {
 		pkg := packageBase(strings.ToLower(f.PackageID))
-		if !slices.ContainsFunc(folders[pkg], func(o string) bool { return strings.EqualFold(o, f.Folder) }) {
-			folders[pkg] = append(folders[pkg], f.Folder)
+		for _, id := range settingsIDs(f.Folder, pkg) {
+			if !slices.ContainsFunc(folders[pkg], func(o string) bool { return strings.EqualFold(o, id) }) {
+				folders[pkg] = append(folders[pkg], id)
+			}
 		}
 	}
 }

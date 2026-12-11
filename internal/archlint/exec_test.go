@@ -15,7 +15,7 @@ var hideHelpers = map[string]bool{"hideWindow": true, "hideLoginHost": true, "de
 // childWindowAllowed: children that may show a window, or are hidden another way. Key:
 // "file function". Each reason says why.
 var childWindowAllowed = map[string]string{
-	"internal/app/launch.go startReaped":                       "starts the game (or Steam), a GUI program with its own window (09 §1)",
+	"internal/app/launch.go startReapedTo":                     "starts the game (or Steam), a GUI program with its own window (09 §1)",
 	"internal/app/firstrun.go (*App).RelocateWorkshop":         "starts the relocated RimArcho.exe, a GUI program (17 §5.1 Workshop startup)",
 	"internal/surface/gui/selfupdate.go (*API).restartUpdated": "restarts the updated RimArcho.exe, a GUI program (17 §5.1 step 7)",
 	"internal/surface/cli/cli.go restartTUI":                   "runs the updated archo.exe TUI in this same terminal (17 §5.1 step 7)",

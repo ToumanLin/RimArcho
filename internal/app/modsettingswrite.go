@@ -224,6 +224,9 @@ func (a *App) EditModSettings(m *store.Mod, key string, edits []SettingEdit, dry
 			w.Changes = append(w.Changes, *ch)
 		}
 	}
+	if f.Twin != "" && f.Kind != SettingsKindHugsLib {
+		w.Twin = filepath.Base(f.Twin)
+	}
 	if dryRun || len(w.Changes) == 0 {
 		return w, nil
 	}
@@ -233,11 +236,10 @@ func (a *App) EditModSettings(m *store.Mod, key string, edits []SettingEdit, dry
 	}
 	// the same settings under the Mod's other folder name get the same values, so a start
 	// with or without Steam reads them (09 §3)
-	if f.Twin != "" {
+	if w.Twin != "" {
 		if _, err := loadout.WriteFile(f.Twin, out); err != nil {
 			return nil, err
 		}
-		w.Twin = filepath.Base(f.Twin)
 	}
 	return w, nil
 }

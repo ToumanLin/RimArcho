@@ -87,23 +87,26 @@ func (a *App) ModSettingsFiles() (*ConfigFiles, error) {
 	}
 	owners := map[string]owner{}
 	stems := map[string]bool{}
-	addOwner := func(folder string, m *store.Mod, listed bool) {
+	// a folder's files under 1.6's and 1.7's identifier (settingsID) are its own
+	addOwner := func(folder, pkg string, m *store.Mod, listed bool) {
 		if folder == "" {
 			return
 		}
-		k := strings.ToLower(settingsStem(folder))
-		stems[k] = true
-		if o, ok := owners[k]; ok && (o.listed || !listed) {
-			return
+		for _, id := range settingsIDs(folder, pkg) {
+			k := strings.ToLower(settingsStem(id))
+			stems[k] = true
+			if o, ok := owners[k]; ok && (o.listed || !listed) {
+				continue
+			}
+			owners[k] = owner{folder: folder, mod: m, listed: listed}
 		}
-		owners[k] = owner{folder: folder, mod: m, listed: listed}
 	}
 	for _, en := range st.List {
 		if m := st.Ix.ByID[en.Instance]; m != nil && m.Kind != source.Official && st.Reg.Loadable(m.ID) {
 			folder := st.Reg.Folder(m.ID)
-			addOwner(folder, m, true)
+			addOwner(folder, m.PackageID, m, true)
 			// the name the game gives it on a start without Steam, or with it (09 §3)
-			addOwner(settingsTwin(m, folder), m, true)
+			addOwner(settingsTwin(m, folder), m.PackageID, m, true)
 		}
 	}
 	// Every folder an installed copy is or was seen under, per package: the package's first
@@ -120,7 +123,10 @@ func (a *App) ModSettingsFiles() (*ConfigFiles, error) {
 	}
 	for pkg, folders := range settingsFolders(st.Ix, st.Aliases) {
 		for _, f := range folders {
-			addOwner(f, byPkg[pkg], false)
+			if strings.HasSuffix(strings.ToLower(f), "-"+pkg) {
+				continue // 1.7's identifier of a folder in the list, which addOwner adds with it
+			}
+			addOwner(f, pkg, byPkg[pkg], false)
 		}
 	}
 	for _, e := range ents {
@@ -323,6 +329,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 	// the other Game Config's Monitor records name folders its game saw
 	addSeenFolders(folders, a.MonitorSettings(srcRoot))
 	job := settingsJob{read: []string{srcCfg}, have: cfg, write: cfg, known: allFolders(folders)}
+	waylith := settingsWaylith(st.Ix.Env)
 	plan := &SettingsCopyPlan{From: src.Name, Config: srcCfg, DryRun: dryRun}
 	var mods []settingsMod
 	var ids []string
@@ -335,7 +342,7 @@ func (a *App) CopyModSettingsFrom(from string, instances []string, dryRun bool) 
 			continue
 		}
 		delete(want, m.ID)
-		mods = append(mods, settingsMod{name: m.DisplayName(), folder: st.Reg.Folder(m.ID),
+		mods = append(mods, settingsMod{name: m.DisplayName(), folder: settingsID(st.Reg.Folder(m.ID), m.PackageID, waylith),
 			old: folders[packageBase(strings.ToLower(m.PackageID))]})
 		ids = append(ids, m.ID)
 	}

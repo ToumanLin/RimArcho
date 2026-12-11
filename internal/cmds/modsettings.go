@@ -82,7 +82,11 @@ func modSettingsSetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		root.KV("backup", w.Backup)
 	}
 	if w.Twin != "" {
-		root.KV("also written", w.Twin+" (its name when the game starts without Steam, or with it)")
+		label := "also written"
+		if w.DryRun {
+			label = "would also write"
+		}
+		root.KV(label, w.Twin+" (its name when the game starts without Steam, or with it)")
 	}
 	if w.DryRun {
 		again := []string{"archo mod-settings set", ref}

@@ -16,5 +16,5 @@ Only the rules no test checks. Everything else is in `internal/app` tests (`Test
 ## 3. Launching
 
 - Refuse when the Game Config has no `Mods/` folder.
-- Not yet verified in the real game: whether a pack's Player.log follows `-savedatafolder` / `-logfile` on 1.7, including Waylith (K13).
+- 1.7 (Waylith) ignores `-logfile` (Linux-Test VM, 1.7.5028, 2026-12-10: the pack's run wrote the default `Logs/Player.log` and rotated the player's log to `Player-prev.log`), so a direct 1.7 pack start gets `-NoFileLog` and its console goes to `userdata/Player.log` (`TestRule10PackRun17OwnLog`). Not yet verified in the real game: the console log of a pack start, and a 1.7 pack started through Steam, which keeps `-logfile` (K13).
 - Step 1 refuses only when the Game Config has no game root; a missing `Mods/` is created with the first link (09 §3).

@@ -8,10 +8,12 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/oplog"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
@@ -30,8 +32,20 @@ func ExecLauncher(exe string, args []string, dir string) error {
 // it has exited and been reaped. Unwaited, a game that exits stays a zombie child of a
 // long-lived RimArcho (the window) on Linux and macOS until RimArcho exits (09 §4).
 func startReaped(exe string, args []string, dir string) (<-chan struct{}, error) {
+	return startReapedTo(exe, args, dir, nil, "")
+}
+
+// startReapedTo is startReaped with the program's output going to out (nil: none) and one
+// more environment entry (env, "" none).
+func startReapedTo(exe string, args []string, dir string, out *os.File, envEntry string) (<-chan struct{}, error) {
 	cmd := exec.Command(exe, args...)
 	cmd.Dir = dir
+	if out != nil {
+		cmd.Stdout, cmd.Stderr = out, out
+	}
+	if envEntry != "" {
+		cmd.Env = append(cmd.Environ(), envEntry)
+	}
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
@@ -67,6 +81,14 @@ type LaunchPlan struct {
 	// launch goes through Steam): without it the game's Steamworks restarts it through
 	// Steam (09 §2, 02 §1).
 	AppID string
+	// Console is the Player.log a 1.7 game's console is written to ("" none): Waylith writes
+	// its file log to the default folder's Logs/ whatever -logfile says (03 §6.3), so a pack
+	// started directly gets -NoFileLog and its console in its own data folder instead, as a
+	// test run does (10 §3, 20 §2). RimArcho writes the log's header; the game appends.
+	Console string
+	// consoleEnv is the environment entry that loads the UTF-8 console hook (Console);
+	// consoleGame the game folder, whose version and RimWorld.dll the log's header names.
+	consoleEnv, consoleGame string
 	// saves is the Saves folder the game will use; its newest save is copied when the game
 	// starts (12 §4.4).
 	saves string
@@ -197,24 +219,52 @@ func (a *App) startGame(p *LaunchPlan) error {
 			rotated[i].undo()
 		}
 	}
+	var logPaths []string
 	for i, arg := range p.Args {
 		if arg == "-logfile" && i+1 < len(p.Args) {
-			r, err := rotatePlayerLog(p.Args[i+1])
-			if err != nil {
-				restore()
-				return err
-			}
-			rotated = append(rotated, r)
+			logPaths = append(logPaths, p.Args[i+1])
+		}
+	}
+	if p.Console != "" {
+		logPaths = append(logPaths, p.Console)
+	}
+	for _, path := range logPaths {
+		r, err := rotatePlayerLog(path)
+		if err != nil {
+			restore()
+			return err
+		}
+		rotated = append(rotated, r)
+	}
+	var console *os.File
+	if p.Console != "" {
+		f, err := a.openConsoleLog(p)
+		if err != nil {
+			restore()
+			return err
+		}
+		console = f
+		defer console.Close() // the game holds its own handle
+		prev := restore
+		restore = func() {
+			console.Close()
+			os.Remove(p.Console)
+			prev()
 		}
 	}
 	// The newest save is copied alongside the start, never before it (12 §4.4): a copy
 	// that fails or is slow does not hold the game back.
 	a.startLaunchCopy(p.saves, p.copyAlways)
-	launcher := a.Launcher
-	if launcher == nil {
-		launcher = ExecLauncher
+	var err error
+	switch {
+	case a.Launcher != nil:
+		err = a.Launcher(p.Exe, p.Args, p.Dir)
+	case console != nil:
+		_, err = startReapedTo(p.Exe, p.Args, p.Dir, console, p.consoleEnv)
+	default:
+		err = ExecLauncher(p.Exe, p.Args, p.Dir)
 	}
-	if err := launcher(p.Exe, p.Args, p.Dir); err != nil {
+	if err != nil {
 		restore()
 		return err
 	}
@@ -471,3 +521,52 @@ func (a *App) launchDefaultUserDatas(gameRoot string) []string {
 	}
 	return []string{d}
 }
+
+// useConsoleLog makes a direct 1.7 start write its log to its own data folder (Console):
+// -logfile, which Waylith ignores, gives way to -NoFileLog, and the console goes to the
+// path -logfile named. Other plans are left as they are; a start through Steam cannot hand
+// the game its output and keeps -logfile.
+func (p *LaunchPlan) useConsoleLog(gameRoot string, waylith bool) {
+	if !waylith || p.Method != "direct" {
+		return
+	}
+	p.consoleGame = gameRoot
+	for i := 0; i+1 < len(p.Args); i++ {
+		if p.Args[i] == "-logfile" {
+			p.Console = p.Args[i+1]
+			p.Args = append(append(append([]string(nil), p.Args[:i]...), "-NoFileLog"), p.Args[i+2:]...)
+			return
+		}
+	}
+}
+
+// openConsoleLog creates p.Console with the header of the game's own log (the version, the
+// command line, which says whose run it is, 03 §6.3) and the console hook beside it.
+func (a *App) openConsoleLog(p *LaunchPlan) (*os.File, error) {
+	dir := filepath.Dir(p.Console)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	hook, err := gametest.UTF8ConsoleEnv(dir)
+	if err != nil {
+		return nil, err
+	}
+	p.consoleEnv = hook
+	f, err := os.OpenFile(p.Console, os.O_WRONLY|os.O_CREATE|os.O_TRUNC|os.O_APPEND, 0o644)
+	if err != nil {
+		return nil, err
+	}
+	version := strings.TrimSpace(env.ReadGameVersion(p.consoleGame))
+	version = consoleVersionRev.ReplaceAllString(version, `${1}.${2}`)
+	// The command as Waylith's own header writes it: the game's RimWorld.dll and the arguments.
+	command := (&LaunchPlan{Exe: filepath.Join(env.ProgramDir(p.consoleGame), "RimWorld.dll"), Args: p.Args}).Command()
+	if _, err := fmt.Fprintf(f, "=== Waylith log ===\nStarted:   %s\nVersion:   %s\nLog file:  %s\nCommand:   %s\n\n",
+		a.Now().Format("2006-01-02 15:04:05.000 -07:00"), version, p.Console, command); err != nil {
+		f.Close()
+		return nil, err
+	}
+	return f, nil
+}
+
+// consoleVersionRev turns Version.txt's "1.7.5028 rev893" into the log header's 1.7.5028.893.
+var consoleVersionRev = regexp.MustCompile(`^(\d+\.\d+\.\d+) rev(\d+)$`)

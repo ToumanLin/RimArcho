@@ -50,6 +50,7 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 - Windows 1.6 does not move Unity's log with `-savedatafolder`; Unity truncates `-logfile` output; 1.7 Waylith ignores `-logfile` and writes the default `Logs/Player.log`.
 - An own-folder 1.7 Game Config borrows the default Logs/Player.log only when the newest Waylith launch before it was its own.
+- A 1.7 game started directly with its console sent to a file (`-NoFileLog`) writes nothing to the default `Logs/`: test runs (20 §2) and direct pack starts (10 §3) use this; a start through Steam cannot.
 
 ### 6.5 Interface
 
