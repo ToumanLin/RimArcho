@@ -68,6 +68,7 @@ export function pending(buttons, text = "", confirm = false) {
   const bs = buttons.filter((b) => b && !b.matches?.(OWN_PROGRESS));
   for (const b of bs) { b.setAttribute("aria-busy", "true"); b.dataset.pressWait = ""; }
   let shown = false;
+  const said = $("#status")?.dataset.message;
   const t = setTimeout(() => {
     shown = true;
     for (const b of bs) {
@@ -77,8 +78,11 @@ export function pending(buttons, text = "", confirm = false) {
       b.classList.add("working");
       hold(b, spin);
     }
-    // a status sentence of the work's own ("analyzing…") stays; an older outcome gives way
-    if (text && $("#status")?.dataset.kind !== "busy") say("busy", text);
+    // a status sentence of the work's own ("analyzing…") stays, and so does a failure said
+    // since the press (a task that failed at once, regression 2026-12-11 W2 bug 5: SteamCMD's
+    // "tool is in use" gave way to "update tool…", then to nothing); an older outcome gives way
+    const s = $("#status");
+    if (text && s?.dataset.kind !== "busy" && !(s?.dataset.kind === "fail" && s.dataset.message !== said)) say("busy", text);
   }, PENDING_MS);
   return (ok = false) => {
     clearTimeout(t);

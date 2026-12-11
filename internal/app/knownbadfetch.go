@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/knownbad"
+	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
 // KnownBadFetch is meta "known-bad": the last download attempt.
@@ -167,8 +168,11 @@ func (a *App) knownBadGitHub(ctx context.Context) (list, sig []byte, mirror stri
 			return nil, err
 		}
 		defer resp.Body.Close()
-		if resp.Request != nil && resp.Request.URL != nil && !strings.EqualFold(resp.Request.URL.Host, req.URL.Host) {
-			mirror = resp.Request.URL.Host // the transport took a mirror (netcfg)
+		// A host other than the one asked is a mirror the transport took (netcfg), unless it is
+		// one of GitHub's own: release downloads redirect to release-assets.githubusercontent.com.
+		if resp.Request != nil && resp.Request.URL != nil && !strings.EqualFold(resp.Request.URL.Host, req.URL.Host) &&
+			!netcfg.GitHubHost(resp.Request.URL.Hostname()) {
+			mirror = resp.Request.URL.Host
 		}
 		if resp.StatusCode != http.StatusOK {
 			return nil, fmt.Errorf("%s: HTTP %d", name, resp.StatusCode)

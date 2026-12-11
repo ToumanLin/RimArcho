@@ -57,16 +57,12 @@ export function el(tag, cls, text) {
 export function factText(node, ...values) {
   node.classList.add("word-facts");
   node.replaceChildren();
+  // Each fact is one span, its addresses and paths copy chips inside it: a sentence with a
+  // web address used to fall apart into a fact per piece (regression 2026-12-11 L1 bug 1).
   for (const v of values.flat().filter(v => v != null && v !== "")) {
-    const tmp = pathContent(document.createElement("span"), v.text ?? v, v.paths || []);
-    for (const child of [...tmp.childNodes]) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        for (const part of child.textContent.split(/ {2,}/).filter(Boolean)) {
-          const span = document.createElement("span");
-          span.textContent = part;
-          node.append(span);
-        }
-      } else node.append(child);
+    for (const part of String(v.text ?? v).split(/ {2,}/).filter(Boolean)) {
+      const span = pathContent(document.createElement("span"), part, v.paths || []);
+      node.append(span.childNodes.length === 1 && span.firstChild.nodeType !== 3 ? span.firstChild : span); // a lone path stays the chip
     }
   }
   return node;

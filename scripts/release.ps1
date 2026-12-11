@@ -61,6 +61,13 @@ if ($FromCI -and -not $MacApp) { $MacApp = "ci" }
 if ($FromCI -and -not $AppImage) { $AppImage = "ci" }
 if ($MacApp -and $GOOS -ne "windows") { throw "-MacApp goes with the Windows build (the default)" }
 if ($AppImage -and $GOOS -ne "windows") { throw "-AppImage goes with the Windows build (the default)" }
+# What the end of the build refuses is refused before it starts: a release without -AppImage or
+# -LinuxGUI used to throw only after the tests and the finished Windows ZIP (regression round
+# 2026-12-11 W1). -StageOnly and -PackageOnly make the Windows folder or ZIP alone.
+if (-not $NoLinuxGUI -and -not $StageOnly -and -not $PackageOnly) {
+    if ($GOOS -eq "windows" -and -not $AppImage) { throw "the release needs the AppImage: pass -AppImage ci (after gh workflow run ci.yml -f version=$Version) or -AppImage <path>; -NoLinuxGUI only for a test build" }
+    if (-not $LinuxGUI) { throw "the Linux tarball needs rimarcho, the window: pass -LinuxGUI ci (after gh workflow run ci.yml -f version=$Version) or -LinuxGUI <path>; -NoLinuxGUI only for a test build" }
+}
 
 $commit = (git rev-parse --short=12 HEAD 2>$null)
 if (-not $commit) { $commit = "unknown" }

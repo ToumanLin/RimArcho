@@ -739,6 +739,7 @@ func (s *API) Directories() ([]app.ManagedDirectory, error) {
 		s.board, s.needs = nil, nil
 	}
 	dirs, err := s.a.ManagedDirectories()
+	dirs = view.DirectoriesToLocate(dirs)
 	for i := range dirs {
 		dirs[i].Label = view.DirectoryLabel(dirs[i])
 	}

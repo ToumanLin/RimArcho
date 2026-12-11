@@ -205,3 +205,22 @@ test("a quote ends a path only where it closes one", async () => {
     assert.equal(node.textContent.includes("Alpha") || !text.includes("Alpha"), true, node.textContent);
   }
 });
+
+// A failed task's sentence with web addresses in it reads as one sentence (regression
+// 2026-12-11 L1 bug 1): Background tasks and the status line drew each piece around an address
+// as a fact of its own, and cut http://127.0.0.1:<port> in two.
+test("a sentence with addresses stays one fact, a placeholder port stays in its address", async () => {
+  const el = (tag, cls, text) => new Element(tag, cls, text);
+  const state = { el, esc: s => s, api: {}, T: s => s, errText: e => e.message, say() {} };
+  await loadModules("./fields.js", { "./state.js": state }, { document: { activeElement: null } });
+  const text = 'release lookup: Get "https://api.github.com/repos/x/y/releases?per_page=30": connection refused (set a proxy (archo config set network.proxy http://127.0.0.1:<port>) or a GitHub mirror (network.github_mirror https://gh-proxy.org/))';
+  const node = state.factText(el("p"), "failed", text);
+  assert.equal(node.childNodes.length, 2, "two facts: the state and the sentence");
+  const sentence = node.childNodes[1];
+  assert.equal(sentence.textContent, text);
+  assert.deepEqual(sentence.querySelectorAll(".path-copy").map(p => p.dataset.path),
+    ["https://api.github.com/repos/x/y/releases?per_page=30", "http://127.0.0.1:<port>", "https://gh-proxy.org/"]);
+  // a fact that is a path alone stays the chip itself
+  const lone = state.factText(el("p"), "C:\\Games\\RimWorld");
+  assert.ok(lone.firstChild.classList.contains("path-copy"));
+});

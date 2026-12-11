@@ -24,6 +24,7 @@ func TestLinuxLaunch(t *testing.T) {
 			bin := filepath.Join(e.Root, "empty-path")
 			e.MkdirAll(bin)
 			t.Setenv("PATH", bin)
+			t.Setenv("DISPLAY", ":0") // a desktop session: test runs need one (testRunDisplay)
 			e.App.Detect = env.DetectOptions{GOOS: "linux", Home: e.Root, SteamRoots: []string{e.Steam}, ManualRoots: []string{}, SkipRegistry: true}
 			e.MkdirAll(filepath.Join(e.Steam, "steamapps", "compatdata", env.WorkshopAppID, "pfx"))
 			if mode == "native" || mode == "flatpak direct" || mode == "flatpak native" {

@@ -175,6 +175,9 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if err := checkTestRunOptions(o); err != nil {
 		return nil, err
 	}
+	if err := a.testRunDisplay(); err != nil {
+		return nil, err
+	}
 	prevEnv := a.EnvName
 	if o.Env != "" {
 		a.EnvName = o.Env
@@ -369,6 +372,16 @@ func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string)
 }
 
 // checkTestRunOptions refuses negative durations and options that do not go together.
+// testRunDisplay refuses a run on Linux with no desktop to draw on (over ssh, no DISPLAY or
+// WAYLAND_DISPLAY): the game would start, crash at once with "No display to connect to" and
+// the report would blame no Mod (regression 2026-12-11 L1 bug 5).
+func (a *App) testRunDisplay() error {
+	if a.testRunGOOS() != "linux" || os.Getenv("DISPLAY") != "" || os.Getenv("WAYLAND_DISPLAY") != "" {
+		return nil
+	}
+	return errors.New("a test run starts the game, which needs a graphical desktop, and none was found (DISPLAY and WAYLAND_DISPLAY are not set); run it in the desktop session, or set DISPLAY to its display")
+}
+
 func checkTestRunOptions(o TestRunOptions) error {
 	if o.Timeout < 0 || o.Settle < 0 || o.Ticks < 0 {
 		return fmt.Errorf("test run: durations and ticks must not be negative")
