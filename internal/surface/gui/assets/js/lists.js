@@ -458,6 +458,9 @@ export function renderRows(k) {
       (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "installed copy available" : "not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
       (it.unsaved ? `<span class="u" title="${esc(T("unsaved"))}"></span>` : "") + `<span class="s">${statusIcon(st)}</span>`;
     paintMark($(".m", d), mk, up, down);
+    // the row's own tint when settings › tag colour on rows is "whole row" (issue #66)
+    d.classList.toggle("marked", !!mk);
+    if (mk) d.style.setProperty("--mark-c", mk.color); else d.style.removeProperty("--mark-c");
     if (k === 0 && it.copyCount > 1 && it.copyLabel) {
       d.classList.add("copy-item");
       $(".t",d).textContent="└ " + it.copyLabel;

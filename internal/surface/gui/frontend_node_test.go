@@ -73,6 +73,7 @@ var frontendNodeSuites = []string{
 	"testdata/status-motion.mjs",
 	"testdata/subscribe.mjs",
 	"testdata/subscriptions.mjs",
+	"testdata/tagrows.mjs",
 	"testdata/tasks.mjs",
 	"testdata/textures.mjs",
 	"testdata/uizoom.mjs",

@@ -486,6 +486,11 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }
+/* settings › tag colour on rows: whole row (ui.tagrows, issue #66): a marked row is tinted in
+   its tag's colour, each row rounded as a selection is; the cursor and the selection keep
+   their own tints, so they still read */
+:where(:root[data-tagrows="row"]) .row.marked { background: color-mix(in srgb, var(--mark-c) 16%, transparent); }
+:where(:root[data-tagrows="row"]) .row.marked:where(:hover) { background: color-mix(in srgb, var(--mark-c) 24%, transparent); }
 .area.focus .row.cur { background: var(--accent-soft); }
 .area.focus .row.cur .t { color: var(--accent-11, var(--accent)); font-weight: 500; }
 .row.sel { background: color-mix(in srgb, var(--sel) 70%, transparent); }
@@ -941,15 +946,15 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 /* the picked cluster's report flag and its links to Can it run */
 .logs .col-head:has(> .log-flag) { padding-top: 4px; padding-bottom: 3px; }
 .log-flag { margin-left: auto; }
+/* the log text's copy icon (issue #66): at the right of its heading, before the report flag */
+.logs .detail-card > .col-head { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 3px; }
+.log-copy { margin: -2px 0 -2px auto; }
+.log-copy ~ .log-flag { margin-left: 0; }
 .log-rel { flex: none; display: flex; flex-wrap: wrap; gap: 4px; padding: 8px 12px 0; }
 .mhead { display: flex; align-items: center; gap: 6px; padding: 4px 10px 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .mhead .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
 .lrow .time { color: var(--muted); font-size: 12px; flex: none; }
 .lrow .top .chip { white-space: nowrap; flex: none; }
-/* the log text's copy icon (issue #66): at the right of its heading, before the report flag */
-.logs .detail-card > .col-head { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 3px; }
-.log-copy { margin: -2px 0 -2px auto; }
-.log-copy ~ .log-flag { margin-left: 0; }
 .lrow .files { margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .mrow { cursor: pointer; }
 .mrow .log-disclosure { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 20px; margin: 0 -4px; border-radius: var(--r-sm); }

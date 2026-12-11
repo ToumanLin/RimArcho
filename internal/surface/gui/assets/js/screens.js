@@ -2653,8 +2653,8 @@ function renderGroupRows(card, g, again, ids) {
       // Set outside the window (archo config set): the window takes it when Settings shows it,
       // so the selected swatch and the colours agree (VM round 2026-11-10).
       const key = it.argv?.[2], shown = String(it.value || "").toLowerCase();
-      const applied = String((key === "ui.accent" ? S.start?.accent || "default" : key === "ui.theme" ? S.start?.theme || "auto" : shown) || "").toLowerCase();
-      if ((key === "ui.accent" || key === "ui.theme") && shown && shown !== applied) restyle = true;
+      const applied = String((key === "ui.accent" ? S.start?.accent || "default" : key === "ui.theme" ? S.start?.theme || "auto" : key === "ui.tagrows" ? S.start?.tagRows || "band" : shown) || "").toLowerCase();
+      if ((key === "ui.accent" || key === "ui.theme" || key === "ui.tagrows") && shown && shown !== applied) restyle = true;
       right.append(appearanceControl(it, () => ui.reaccent()));
     } else if (it.edit === "choice") {
       const s = choiceControl(it.label, it.choices.map((c, i) => ({ value: c, label: it.choiceLabels?.[i] || c })), it.value);
