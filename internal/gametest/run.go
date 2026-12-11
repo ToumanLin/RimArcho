@@ -58,6 +58,8 @@ type Options struct {
 	StartHidden func(*exec.Cmd) (Process, string, error)
 	// TieToOwner replaces the tie that kills the game when RimArcho ends (tests).
 	TieToOwner func(pid int) error
+	// DisplaysOff replaces the check whether the displays are off (tests); see ShotSkipped.
+	DisplaysOff func() bool
 	// keep: a resident session's start (Start): at the menu the game is kept, not stopped.
 	keep bool
 }
@@ -96,6 +98,8 @@ type Result struct {
 	Desktop string `json:",omitempty"`
 	// Screenshots: the game's own screenshots of an offline run, taken on arrival or at a timeout.
 	Screenshots []string `json:",omitempty"`
+	// ShotSkipped: why no screenshot was asked for (DisplaysOffNote).
+	ShotSkipped string `json:",omitempty"`
 	// SelfCheck: the hook's cost-list and recipe self-checks of an offline map run.
 	SelfCheck *SelfCheck `json:",omitempty"`
 }

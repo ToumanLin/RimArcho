@@ -156,12 +156,14 @@ type TestRunEvidence struct {
 	// OfflineNote: why the run was not offline (1.6 has no .NET startup hooks; --online).
 	OfflineNote string `json:"offline_note,omitempty"`
 	// Window: hidden (its own desktop) or visible; WindowNote says why a run was visible.
-	Window     string            `json:"window"`
-	WindowNote string            `json:"window_note,omitempty"`
-	Steps      []TestRunStep     `json:"steps"`
-	FailedStep string            `json:"failed_step,omitempty"`
-	Screens    []string          `json:"screenshots,omitempty"`
-	Log        *TestRunLogDigest `json:"log,omitempty"`
+	Window     string        `json:"window"`
+	WindowNote string        `json:"window_note,omitempty"`
+	Steps      []TestRunStep `json:"steps"`
+	FailedStep string        `json:"failed_step,omitempty"`
+	Screens    []string      `json:"screenshots,omitempty"`
+	// ScreenshotNote: why the run has no screenshot, when it skipped it (displays off).
+	ScreenshotNote string            `json:"screenshot_note,omitempty"`
+	Log            *TestRunLogDigest `json:"log,omitempty"`
 }
 
 // TestRunStep is one stage of a run and whether it passed.
@@ -209,7 +211,7 @@ func digestCluster(c TestRunCluster) TestRunCluster {
 // testRunEvidence fills the report's evidence once the log has been attributed.
 func testRunEvidence(r *TestRunReport, raw *gametest.Result, c *testRunSetup) {
 	ev := r.Evidence
-	ev.Offline, ev.Screens = raw.Offline, raw.Screenshots
+	ev.Offline, ev.Screens, ev.ScreenshotNote = raw.Offline, raw.Screenshots, raw.ShotSkipped
 	if raw.Desktop != "" {
 		ev.Window = "hidden"
 	}
@@ -344,7 +346,7 @@ func (a *App) selfCheckBaseline(ctx context.Context, st *LoadoutState, base stri
 	raw, err := gametest.Run(ctx, gametest.Options{
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: data, RunDir: runDir, Timeout: 10 * time.Minute,
 		Offline: &gametest.Offline{Mods: off.mods, Harmony: off.harmony}, SelfCheck: true, Hidden: hidden,
-		Start: a.TestGameStart, StartHidden: a.TestGameStartHidden,
+		Start: a.TestGameStart, StartHidden: a.TestGameStartHidden, DisplaysOff: a.TestDisplaysOff,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("the run without Mods: %w", err)

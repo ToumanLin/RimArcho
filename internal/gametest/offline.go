@@ -178,6 +178,13 @@ func (g *gameRun) ask(step string, check bool, wait time.Duration) {
 	dir := g.o.RunDir
 	shot := filepath.Join(dir, "screenshot-"+step+".png")
 	req := "shot=" + shot + "\n"
+	if DisplaysOff(g.o.DisplaysOff) {
+		shot, req = "", ""
+		g.result.ShotSkipped = DisplaysOffNote
+		if !check {
+			return
+		}
+	}
 	if check {
 		req += "check=1\n"
 	}
@@ -212,7 +219,7 @@ func (g *gameRun) ask(step string, check bool, wait time.Duration) {
 			g.result.SelfCheck.Error = resp.Error
 		}
 	}
-	if resp.Shot == "" || resp.ShotError != "" {
+	if shot == "" || resp.Shot == "" || resp.ShotError != "" {
 		return
 	}
 	// The game writes the screenshot at the end of a frame: wait until its size settles.

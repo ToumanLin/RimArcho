@@ -171,6 +171,19 @@ func Ask(ctx context.Context, dir string, req Request, wait time.Duration, alive
 	}
 }
 
+// DisplaysOffNote says why a run has no screenshot when the displays were off.
+const DisplaysOffNote = "the displays are off (asleep), and the game writes no screenshot then; the run did not wait for one"
+
+// DisplaysOff reports whether the displays are off now, when a run asks the game for its
+// screenshot: the game then writes none (20 §2), so the run skips it instead of waiting
+// ShotWait. check replaces the system's answer (tests).
+func DisplaysOff(check func() bool) bool {
+	if check != nil {
+		return check()
+	}
+	return displaysOff()
+}
+
 // ShotWait bounds the wait for the game's screenshot after the hook's answer: the game writes it
 // at the end of the frame. With the displays asleep the game writes none (host 2026-12-11).
 const ShotWait = 10 * time.Second
