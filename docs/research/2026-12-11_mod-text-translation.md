@@ -1,6 +1,6 @@
 # Mod names and descriptions in the player's language
 
-> Status: research, 2026-12-11, no product change. Question: should RimArcho show a Mod's name and description in the player's language when the author wrote them only in English (ToDo imp15), as RimCrow does, and how? Answer: yes for names and a short summary, made once per Workshop item and language centrally and published as open data, the name offered as a suggested alias that the player adopts with one click, the summary marked as machine translation. Full description translation stays on the player's machine, on request, through Archo Agent and the player's own model (15 §4.2 already plans it). The central part costs about USD 6 for the first run over the whole Workshop with a small model in batch mode, or about USD 130 with a mid-size one, and cents to a few dollars a week after. The questions for the user are in §8.
+> Status: research, 2026-12-11, no product change. Question: should RimArcho show a Mod's name and description in the player's language when the author wrote them only in English (ToDo imp15), as RimCrow does, and how? Answer: yes for names and a short summary, made once per Workshop item and language centrally and published as open data, the name offered as a suggested alias that the player adopts with one click, the summary marked as machine translation. Full description translation stays on the player's machine, on request, through Archo Agent and the player's own model (15 §4.2 already plans it). The central part costs about USD 6 for the first run over the whole Workshop with a small model in batch mode, or about USD 130 with a mid-size one, and cents to a few dollars a week after. A pilot on 200 Mods (§9) picks Claude Sonnet 5.5: as good as Claude Haiku 5.5 for Chinese, clearly better for Japanese. The questions for the user are in §8.
 
 ## 1. Question
 
@@ -119,7 +119,7 @@ So the agreement gives a third party no right to republish a translation of a Wo
 | 3833016652 | SQUISHY Ranged | `SQUISHY 远程` | `SQUISHY 遠隔` | literal says nothing; an explanatory name would help |
 | 2608762624 | Vanilla Furniture Expanded - Architect | `原版家具扩展 - 建筑` | unchanged | "Architect" is the build menu, not a person |
 | 2816938779 | Vanilla Textures Expanded - [NL] Facial Animation | `原版材质扩展 - [NL] Facial Animation` | unchanged | `[NL]` is the author, not Dutch |
-| 3678214467 | Skipdoor Menu | `传送门菜单` | `スキップドア・メニュー` | Anomaly term: my zh is a guess |
+| 3678214467 | Skipdoor Menu | `传送门菜单` | `スキップドア・メニュー` | not a vanilla term (a Mod's skipdoor): keep it, my zh was wrong |
 | 3347026598 | FirefliesTwo | `萤火虫 2` | `ホタル 2` | CamelCase; "Two" is a version |
 | 2801160906 | Vanilla Genetics Expanded | `原版基因扩展` | unchanged | series name |
 | 1742151109 | Quick Stockpile Creation | `快速创建储存区` | `備蓄区域のクイック作成` | official term for stockpile |
@@ -144,7 +144,7 @@ So the agreement gives a third party no right to republish a translation of a Wo
 
 - **A literal translation is fine for about half the names** (16 of 30 in zh: Multi-Reinstall, Quick Stockpile Creation, Mech Work Tab, Show Mod Updates…). These are the ones a player gains most from.
 - **11 of 30 carry a series name, a parent Mod's name or an author/group tag** (`[NL]`, `[PL]`, `[T]`, `[1001]`, Vanilla … Expanded, VPE, Facial Animation, Phase Weaponry). Two of the four bracket tags look like language codes and are not; "Pumpkin" is the author. A model that translates the whole string breaks them, and the translation map's own rules had to learn the same lesson (`jp.`, `cn.`, `[KR]`). The job must keep brackets and known series names, from a series dictionary (Vanilla … Expanded → `原版…扩展` in zh by community habit, unchanged in ja).
-- **About a dozen of the 30 need the game's official word** (reinstall, stockpile, pawn, mechanoid, work tab, Man in Black, skipdoor, linkable facilities, Architect menu, paralytic abasia, psycasts). I was unsure of two of them, and "Architect" invites a wrong `建筑师`. A glossary taken from the game's own Languages folders (Core and DLCs ship them) at build time fixes most; it is Ludeon's text, so it stays an input of the job and is not published.
+- **About a dozen of the 30 need the game's official word** (reinstall, stockpile, pawn, mechanoid, work tab, Man in Black, skipdoor, linkable facilities, Architect menu, paralytic abasia, psycasts). I was unsure of two of them, and "Architect" invites a wrong `建筑师`. The pilot's glossary (§9) showed that more of my words above were not the official ones: mechanoid is `机械族` (not `机械体`), xenotype `异种人`, the Architect menu `建筑规划`, Japanese reinstall `再展示` and stockpile zone `備蓄ゾーン`; and skipdoor is not a game term at all. A glossary taken from the game's own Languages folders (Core and DLCs ship them) at build time fixes most; it is Ludeon's text, so it stays an input of the job and is not published.
 - **Some names should not change at all**: libraries and frameworks (HugsLib), brands (SQUISHY), and in Japanese most series names, which Japanese players use in English. Where the literal name says nothing (SQUISHY Ranged, Laser Weapons: Re-Examined), a short explanatory name in RimCrow's style (`SQUISHY 射击后坐动画`) helps more than a translation; that is an alias suggestion, not a translation.
 - **The Chinese community keeps English names.** 12 of the 30 have a Chinese translation pack, and all 12 pack titles keep the Mod's English name (`HugsLib zh-pack`, `Mech Work Tab（简中汉化）`, `Vanilla Skills Expanded - 简&繁中文汉化包`). Players search and talk by the English name. A translated name should therefore be an addition the player chooses, shown beside the original, never a replacement; and the library filter should find a Mod by either.
 - **Summaries need care in a few places**: a Mod that only changes English text (Consistent Text) reads as useful to a Chinese player unless the summary says "English text only"; an author's death (Stockpile Ranking) and "no longer around" (Vanilla Skills Expanded) must not be blurred or swapped; body-texture content (`[PL] Pumpkin …`) needs neutral words.
@@ -173,14 +173,60 @@ No new icons; RimArcho's existing alias pencil, tag chip and band styles; text o
 2. Published as `modtext.json` (IDs, names, summaries, source hash, model and date; no description text), downloaded like the translation map and copied into Archo Monitor for players who cannot reach GitHub.
 3. In RimArcho, the chip, the summary block, search and the report action of §7.
 4. Full descriptions only through Archo Agent with the player's own model, on request.
-5. Before the first full run: a paid pilot of 200 items × 5 languages on two models (about USD 2), checked by hand for zh and by native readers for ja, ko and ru, to pick the model.
+5. Model: Claude Sonnet 5.5, from the pilot of §9 (run on the user's subscription, not paid calls). Before the first full run, native readers check the pilot's ko and ru output, and the glossary's context-dependent entries (stockpile) are fixed by hand.
 
 **Questions for the user.**
 
 1. **Scope**: names and short summaries centrally, full descriptions only per player (as recommended), or also full descriptions centrally despite §5?
-2. **Model and money**: the project pays roughly USD 6 (small model) to USD 130 (mid-size) for the first run and up to a few dollars a week. Which budget, and may I spend about USD 2 on the pilot of step 5?
+2. **Model and money**: the project pays roughly USD 6 (small model) to USD 130 (mid-size) for the first run and up to a few dollars a week. The pilot points to Sonnet 5.5 at roughly USD 70 to 100 for the first run (§9.4). Is that budget acceptable?
 3. **Where it runs and lives**: a new data repository (`rimarcho-modtext`) built by a GitHub Action, the translation map's repository, or rimserve (cebarks' service, not deployed)?
 4. **Default**: suggestions shown to every player whose game language is zh, zh-TW, ja, ko or ru, or off until turned on?
 5. **Reviewers**: who checks ja, ko and ru samples? I can check zh and, less reliably, ja.
 6. **Explanatory names**: when the literal name says nothing (SQUISHY Ranged), suggest an explanatory name in RimCrow's style, or only translations?
 7. **Licence and opt-out**: is names plus short summaries, with link-back, a machine-translation label and an author opt-out, acceptable to you; and what licence should the file carry?
+
+## 9. Pilot: 200 Mods, two models
+
+Run 2026-12-11 on the user's Claude subscription through subagents (no paid API calls, no keys); nothing published. Files: `D:\RimArcho-test\day-1211\mod-translate\pilot\` (`index.html` side by side, `scoring.csv`, `haiku.json`, `sonnet.json`, `prompt.md`, `glossary.json`).
+
+### 9.1 Setup
+
+- **Items.** 200 Workshop Mods with English text: my 30 of §6, then from a random pool of 1,600 steamDB Mods 25 with a leading author or group tag (`[KIR]`, `[Og]`, `[sd]` …), 25 series names (Vanilla … Expanded, VPE, VFE, Medieval …), 20 frameworks, libraries and patches, 30 with game terms in the title, 35 of the most subscribed (to 1.4 million) and 35 with under 500 subscribers. Titles and descriptions from Steam's public GetPublishedFileDetails (no key); description text with URLs and BBCode removed, cut at 1,500 characters (976 characters on average).
+- **Prompt** (`prompt.md`): the rules of §6.3 written for the model: keep version tags, bracket tags, acronyms, library, person and other Mods' names; Vanilla … Expanded as `原版…扩展` in zh and unchanged in ja, ko and ru; fixed words for Continued and Unofficial; official terms from the glossary; summaries of one or two sentences in the model's own words with length caps (60 characters zh and ja, 70 ko, 160 ru), facts only, sensitive facts exact, `""` when the text says nothing.
+- **Glossary** (`glossary.json`, 101 terms × zh, ja, ko, ru): taken from the game's own language archives (Core and the five DLCs) by matching English Def labels and Keyed strings, plus three by hand (reinstall, uninstall, pawn → the official colonist word). Build input only.
+- **Run.** The same prompt, glossary and 10 batches of 20 items for each model: Claude Haiku 5.5 and Claude Sonnet 5.5. zh-TW converted from zh (OpenCC `s2twp` plus RimArcho's Taiwan-term list), not a model output. Each batch agent used about 85,000 to 97,000 tokens (most of it the agent's own context), 1.8 million in all.
+
+### 9.2 Results
+
+| | Haiku 5.5 | Sonnet 5.5 |
+|---|---|---|
+| zh, all 200 judged by me: items with an error | 7 (5 without the 2 the glossary caused) | 9 (7) |
+| ja, every 5th item (40) judged by me: items with an error | 6 | 2 |
+| ja, all 200, automatic: Chinese words in the Japanese text | 23 (11.5%) | 0 |
+| summaries over the length cap + 20%, all languages | 18 | 7 (all ru) |
+| summaries checked against the full text where the models disagreed (13) | 0 unfaithful | 0 unfaithful |
+| ko and ru: foreign script, empty or missing entries | none | none |
+| names left unchanged (zh / ja / ko / ru) | 21 / 36 / 34 / 39 | 22 / 34 / 36 / 35 |
+
+Error kinds, zh: Haiku 3 proper nouns (an author shortened, two tree names mistranslated, a brand phrase rewritten), 2 game terms (a DLC name, a term left in English); Sonnet 3 proper nouns (two storyteller names and a Mod name translated), 4 game terms (muffalo, the Ideology DLC twice, an Odyssey term left in English). Both: the glossary's entry "stockpile" carries the word for a storage building, not the stockpile zone, and both models used it for two stockpile Mods. ja: Haiku's errors are Chinese words for vanilla, patch and xenotype written into Japanese (it writes zh first in the same answer) and one wrong term; Sonnet translated two names it should have kept.
+
+What the pilot showed besides the numbers:
+
+- **My own guesses of §6 were wrong in six places** the official glossary settles (§6.3). A strong model without the glossary guesses; with it, both models used the official words almost everywhere.
+- **The glossary needs a human pass** for words whose official translation depends on context (stockpile building vs zone; the Keyed string for storyteller carried "current").
+- **Names are mostly kept**: about a sixth of zh names and a fifth of ja, ko and ru names stay exactly as the title, by the rules (libraries, brands, series in ja, ko and ru).
+- **Two more automatic checks** belong in the job: Chinese-only words in ja and ko text, and a name that the rules say to keep (a storyteller or Mod name) changed.
+
+### 9.3 Model
+
+Sonnet 5.5. For Chinese the two are equal within the noise of 200 items; for Japanese Haiku leaks Chinese into one item in nine, which the automatic check can catch but only by dropping the entry. A cheaper variant to try before the run: Haiku with one language per request, which may remove the leakage; not tested here.
+
+### 9.4 Full run on Sonnet 5.5
+
+Measured per item: 976 characters of input text (about 250 tokens); output 54 (zh), 65 (ja), 76 (ko) and 160 (ru) characters, about 275 tokens with JSON; per request of 20 items, about 7,000 tokens of prompt and glossary, cached after the first request. For ~40,000 Mods: about 10 million input tokens of Mod text, 14 million cached prompt tokens and 11 million output tokens. At Batch API prices (USD 1 / 5 per million, cache reads 0.05) that is about USD 66, or USD 70 to 100 with thinking tokens and retries; a weekly refresh of ~1,000 changed items about USD 2. On Haiku 5.5 the same run is about USD 4.
+
+### 9.5 Still open
+
+- Korean and Russian: no one has read them for meaning. They need native reviewers (a sample of 40 each, as for ja) before the full run.
+- Japanese: 40 of 200 checked by me, not by a native reader.
+- Summaries were checked for faithfulness only where the models disagreed.
