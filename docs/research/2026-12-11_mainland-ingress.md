@@ -63,9 +63,6 @@ public. The code is built and runs on the VPS on loopback only. Nothing reaches 
 
 - Should receipt *reads* of replies (`GET /status/<n>`, `GET /suspect/status/<n>`) go
   through the ingress too? Today they do not: the task named uploads only.
-- `reachabilityError` (internal/feedback) does not recognise Windows' `WSAECONNREFUSED`
-  and `WSAECONNRESET`. On Windows a refused or reset connection to the relay is therefore
-  final: neither the existing alternate (ECH, HTTP/3) nor the ingress is tried.
 - The VPS has 3 Mbps: the Beijing target measures reachability, handshake and small
   responses, not download speed. Results compare transport variants within each target,
   never one target with the other.
