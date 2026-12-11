@@ -230,3 +230,13 @@ Measured per item: 976 characters of input text (about 250 tokens); output 54 (z
 - Korean and Russian: no one has read them for meaning. They need native reviewers (a sample of 40 each, as for ja) before the full run.
 - Japanese: 40 of 200 checked by me, not by a native reader.
 - Summaries were checked for faithfulness only where the models disagreed.
+
+### 9.6 Full local run
+
+On the user's request (2026-12-10 23:12 to 00:22 Pacific, before the subscription's weekly reset), Sonnet 5.5 translated every English Mod on the Workshop the same way, through two workflows of 16 parallel agents, 50 Mods per agent, most subscribed first. The data stays local (`D:\RimArcho-test\day-1211\mod-translate\run\modtext-local.json`) until the licence question of §8 is answered.
+
+- **Coverage.** steamDB lists 36,604 items tagged Mod; Steam returned 35,372 (the rest are removed or hidden); 4,835 have Chinese, Japanese, Korean or Cyrillic text in the title or first 600 characters and were skipped. 30,542 Mods (with the pilot's 200) have names and summaries in zh, zh-TW (converted), ja, ko and ru; none is missing a language.
+- **Prompt changes after the pilot.** "stockpile" mapped to the zone word; a rule that each language is written on its own (no Chinese words in Japanese or Korean) and that storyteller, Mod, race and character names stay as written.
+- **Automatic checks** (§6.3 plus the Chinese-in-Japanese check): Chinese words in Japanese in 17 Mods (0.06%, from 11.5% for Haiku in the pilot); 325 empty summaries (1.1%, text without content); 2,865 of 122,168 summaries over the length cap + 20%; 1,251 Mods (4.1%) with any other flag, most of them false positives of the kept-token check (parenthesised words, capitalised words).
+- **Cost.** 608 agents, 71 million subagent tokens (most of it each agent's own context), 70 minutes. As a Batch API job the same output would be about USD 70 (§9.4).
+- **Not checked.** Beyond the automatic checks and a spot-check of the most and least subscribed Mods, no one has read the full run; ko and ru still need native readers.
