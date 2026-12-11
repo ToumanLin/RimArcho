@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -1006,6 +1007,13 @@ func (a *App) LaunchPackWith(name string, dryRun, move bool) (r *PackLaunch, err
 		return nil, err
 	}
 	defer unlock()
+	if !dryRun {
+		// an earlier pack run's Mods/ goes back first (09 §3): this run takes out what the
+		// Game Config has, not what that run left
+		if _, err := a.RestorePackRuns(); err != nil {
+			return nil, err
+		}
+	}
 	bake := a.packFirstBake(name) // before the game makes the cache
 	r, err = a.launchPackWith(o, name, dryRun, move)
 	if r != nil {
@@ -1163,14 +1171,28 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if err := writePackModsConfig(st, p, r); err != nil {
 		return nil, err
 	}
-	if err := a.startGame(r.Plan); err != nil {
+	started, err := a.startPack(e, mods, name, dir, r, ps)
+	if !started {
 		return nil, err
+	}
+	return r, err
+}
+
+// startPack starts the pack's game and records the run: when its game is gone, the Game
+// Config's links come back (09 §3, packrun.go).
+func (a *App) startPack(e *env.Environment, mods, name, dir string, r *PackLaunch, ps packState) (started bool, err error) {
+	if err := a.startGame(r.Plan); err != nil {
+		return false, err
+	}
+	if err := a.recordPackRun(e, mods, name, r.Plan.Method, r.Links); err != nil {
+		// the left links stay a finding (pack.links-left) with archo pack unlink as its fix
+		log.Printf("pack %s: recording the run: %v", name, err)
 	}
 	ps.LastPlayed = a.Now().UTC()
 	b, _ := json.Marshal(ps)
 	os.WriteFile(filepath.Join(dir, "state.json"), b, 0o644)
 	// A pack's launch has no plan; its fingerprint is the pack's list (09 §1).
-	return r, a.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: e.ID, GameID: e.GameID, UserDataRoot: r.UserData, EnvName: e.Name, Started: a.Now().UTC(), Method: "pack:" + name,
+	return true, a.Store.AddLaunchRecord(&store.LaunchRecord{EnvID: e.ID, GameID: e.GameID, UserDataRoot: r.UserData, EnvName: e.Name, Started: a.Now().UTC(), Method: "pack:" + name,
 		Command: r.Plan.Command(), Fingerprint: TokenFingerprint(r.Tokens)})
 }
 
@@ -1182,7 +1204,7 @@ type packLaunchPlan struct {
 	useLocal   map[string]*store.Mod // pack folder → the player's copy that stands in
 	standIn    map[string]string     // pack folder → packageId of a player's folder with no instance yet that stands in
 	skip       map[string]bool       // pack folders the game would not load: left out (09 §2)
-	dropDeploy map[string]bool       // _Archo_ link names (lower) that would duplicate
+	dropDeploy map[string]string     // _Archo_ link names (lower) that would duplicate → their instance ("" unknown)
 	dups       []DuplicateMove
 	name       string
 }
@@ -1200,7 +1222,7 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 	for _, c := range copies {
 		byPkg[c.PackageID] = append(byPkg[c.PackageID], c)
 	}
-	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]bool{}, name: name, key: packKey(p, st.Ix.Env.GameVersion)}
+	pp := &packLaunchPlan{cands: Candidates(st.Ix, st.Aliases), want: map[string]string{}, useLocal: map[string]*store.Mod{}, standIn: map[string]string{}, skip: map[string]bool{}, dropDeploy: map[string]string{}, name: name, key: packKey(p, st.Ix.Env.GameVersion)}
 	for _, pe := range p.Entries {
 		if pe.Official {
 			continue
@@ -1209,7 +1231,11 @@ func planPackEntries(st *LoadoutState, p *Pack, name, dir string, copies []ModsC
 		for _, c := range byPkg[strings.ToLower(pe.PackageID)] {
 			switch c.By {
 			case CopyDeploy:
-				pp.dropDeploy[strings.ToLower(c.Name)] = true
+				id := ""
+				if c.Mod != nil {
+					id = c.Mod.ID
+				}
+				pp.dropDeploy[strings.ToLower(c.Name)] = id
 			case CopyPlayer:
 				player = append(player, c)
 			}
@@ -1302,9 +1328,9 @@ func (pp *packLaunchPlan) linkChanges(p *Pack, name, dir, mods string, r *PackLa
 	for _, de := range ents {
 		n := de.Name()
 		lp := filepath.Join(mods, n)
-		if pp.dropDeploy[strings.ToLower(n)] && source.IsLink(lp) {
+		if id, ok := pp.dropDeploy[strings.ToLower(n)]; ok && source.IsLink(lp) {
 			tgt, _ := source.RealPath(lp)
-			r.Links = append(r.Links, LinkChange{Op: "remove", Name: n, Target: tgt})
+			r.Links = append(r.Links, LinkChange{Op: "remove", Name: n, Target: tgt, Mod: id})
 			continue
 		}
 		if !packLink(n) || !source.IsLink(lp) {
