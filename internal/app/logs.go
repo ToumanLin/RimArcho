@@ -377,13 +377,10 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 	inputs := a.logInputKey(st)
 	ik := inputs + "|" + companionKey(compPath)
 	if fresh {
-		var stored LogReport
-		// the same file, attributed against its own run's list: kept while another list is
-		// current or this one was edited since (06 §4)
-		if err := json.Unmarshal(row.Report, &stored); err == nil && (row.InputKey == ik || stored.RunOwn && (run.OtherRun || run.Changed)) {
+		if stored := storedReport(row, ik, run); stored != nil {
 			stored.Path, stored.Label, stored.ModTime = rep.Path, rep.Label, rep.ModTime
-			a.logCache = &logCacheEntry{key: key, rep: &stored}
-			return &stored, nil
+			a.logCache = &logCacheEntry{key: key, rep: stored}
+			return stored, nil
 		}
 	}
 	if cacheOnly {
@@ -445,6 +442,21 @@ func (a *App) analyzeLog(path string, cacheOnly bool) (*LogReport, error) {
 		a.Store.PutLogCache(&store.LogCache{Path: path, Size: fi.Size(), MTime: fi.ModTime().UnixNano(), Version: rep.Version, InputKey: ik, Report: b})
 	}
 	return rep, nil
+}
+
+// storedReport is the stored report of an unchanged log file when it still serves: made
+// with the same attribution inputs (ik), or attributed against the log's own run's list
+// (RunOwn) while another list is current or that list was edited since (06 §4). nil: attribute
+// the log again.
+func storedReport(row *store.LogCache, ik string, run *LogRun) *LogReport {
+	var stored LogReport
+	if err := json.Unmarshal(row.Report, &stored); err != nil {
+		return nil
+	}
+	if row.InputKey == ik || stored.RunOwn && (run.OtherRun || run.Changed) {
+		return &stored
+	}
+	return nil
 }
 
 // logInputKey fingerprints what attribution reads besides the log: the game version, the
