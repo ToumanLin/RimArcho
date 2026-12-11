@@ -454,7 +454,7 @@ test("rule16_21: the background tasks row: hidden at start-up, ring while runnin
   const S = { screen: "home" };
   const tasks = await loadModules("./tasks.js", {
     "./feedbacksemantics.js": { progress() {} },
-    "./fields.js": { pathContent: (n) => n, copy: async () => true },
+    "./fields.js": { pathContent: (n) => n, copyablePath: (n) => n, copy: async () => true },
     "./state.js": { S, $: (s) => (s === "#tasks-line" ? b : null), el: (t, c, x) => new Element(t, c, x), api: { Tasks: async () => ({}), Setting: async () => "" }, T: (s) => s, Tf: (s) => s, errText: String, say() {} },
     "./screens.js": { beginPageRead: () => ({ current: () => false, finish() {}, fail() {} }), page: () => new Element("div"), act: () => new Element("button"), area() {} },
     "./filterbar.js": { createBar: () => ({}) }, "./popups.js": {}, "./icons.js": { icon: {} }, "./motion.js": { still() {} },
