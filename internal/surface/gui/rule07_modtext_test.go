@@ -2,11 +2,14 @@ package gui
 
 import (
 	"encoding/json"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/testkit"
@@ -271,5 +274,41 @@ func TestRule07ModTextNewHint(t *testing.T) {
 	}
 	if api.Init().ModTextNew {
 		t.Fatal("dismissed: a hint")
+	}
+}
+
+// 07 §6.1 (suggested names): turning them on from Settings or the first-run guide (the window's
+// ApplySetting) answers at once; the language's file is fetched in the background. It once
+// deadlocked: the fetch's session took the lock the setting call held.
+func TestModTextSettingAnswers(t *testing.T) {
+	e, api, _ := modTextFixture(t)
+	asked := make(chan struct{}, 4)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { // never the real data URL
+		asked <- struct{}{}
+		http.NotFound(w, r)
+	}))
+	t.Cleanup(srv.Close)
+	old := app.ModTextURL
+	app.ModTextURL = srv.URL + "/%s.json"
+	t.Cleanup(func() { app.ModTextURL = old })
+	e.MustRun("config", "set", app.ModTextFileSetting, "") // the download path
+	e.MustRun("config", "set", app.ModTextSetting, "off")
+	done := make(chan error, 1)
+	go func() {
+		_, err := api.ApplySetting([]string{"config", "set", app.ModTextSetting, "{}"}, "on")
+		done <- err
+	}()
+	select {
+	case err := <-done:
+		if err != nil {
+			t.Fatal(err)
+		}
+	case <-time.After(10 * time.Second):
+		t.Fatal("ApplySetting modtext.show on did not answer in 10 s")
+	}
+	select { // the background fetch asked for the file (and is done with the test's URL)
+	case <-asked:
+	case <-time.After(10 * time.Second):
+		t.Fatal("turning it on fetched nothing")
 	}
 }
