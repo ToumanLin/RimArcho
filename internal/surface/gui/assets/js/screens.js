@@ -1071,13 +1071,19 @@ function runBlock(d) {
   else if (!live && r.note) body.append(el("div", "why need-run-note", r.note));
   const rows = el("div", "need-run-rows x");
   if (live) {
-    for (const it of (S.live.items || []).slice(0, RUN_ROWS)) {
+    // the errors first, then the warnings (a failed patch): a run's newest warning never
+    // pushes an older error out of the block; what does not fit is counted (W1 2026-12-11)
+    const items = S.live.items || [];
+    const ordered = items.filter((it) => it.counted).concat(items.filter((it) => !it.counted));
+    const rest = ordered.length - RUN_ROWS + (S.live.more || 0);
+    for (const it of ordered.slice(0, RUN_ROWS)) {
       const b = el("button", "need-run-row");
       b.append(el("span", "nm", it.text));
       b.title = it.text;
       b.onclick = () => runAction(it, it.actions[0]);
       rows.append(b);
     }
+    if (rest > 0) rows.append(el("div", "need-run-rest", Tf("and %d more", rest)));
   } else {
     // the first few Mods; "and N more" opens the rest here, with the same lines (the game
     // log has the errors, not what they mean), and the rail scrolls

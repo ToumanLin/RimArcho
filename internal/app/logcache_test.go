@@ -98,11 +98,22 @@ func TestLogCache(t *testing.T) {
 		t.Fatalf("status ignores the stored report:\n%s", out)
 	}
 
-	// A changed attribution input (the enabled list) invalidates the stored report.
+	// The list edited since the run: the run's own report stays (06 §4, TestRule06LogKeepsItsRunsAttribution).
 	e.MustRun("disable", "pkg:tester.manual")
 	e.Open()
+	if rep, err := e.App.CachedLog(p); err != nil || !rep.RunOwn {
+		t.Fatalf("after a list change since the run: %v", err)
+	}
+	// Back on the run's list, a changed attribution input (a Mod's name) invalidates it.
+	if _, _, err := e.App.UndoRedo(false); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteMod(filepath.Join(e.Game, "Mods", "Lib"), testkit.Mod{PackageID: "tester.lib", Name: "Lib Renamed", Author: "Tester",
+		Files: map[string]string{"Defs/Lib.xml": "<Defs>\n  <ThingDef><defName>Lib_Gun</defName></ThingDef>\n</Defs>\n"}})
+	e.MustRun("scan")
+	e.Open()
 	if _, err := e.App.CachedLog(p); !errors.Is(err, app.ErrLogNotCached) {
-		t.Fatalf("after a Loadout change: %v", err)
+		t.Fatalf("after an attribution input changed: %v", err)
 	}
 	if _, err := e.App.AnalyzeLog(p); err != nil {
 		t.Fatal(err)

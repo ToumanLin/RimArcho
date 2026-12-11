@@ -432,3 +432,42 @@ test("this run's warnings are warnings while the game runs", async () => {
   await screens.needs(true);
   assert.equal(screen.querySelector(".need-run h2 .t").textContent, "1 error in this run");
 });
+
+// 16 §2.4: the running game's block lists its errors before its warnings, so a newest failed
+// patch never pushes an older error out of the four rows, and counts what does not fit
+// (VM round W1 2026-12-11: VM Slow Patch's error was missing behind a failed patch).
+test("this run's block lists errors before warnings and counts the rest", async () => {
+  class Node extends Element {
+    prepend(n) { this.insertBefore(n, this.firstChild); }
+    checkVisibility() { return true; }
+    constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
+  }
+  const el = (tag, cls, text) => new Node(tag, cls, text);
+  const screen = el("div");
+  const item = (id, text, counted) => ({ id, section: 4, group: 6, status: "log", text, counted, actions: [{ kind: "game-log" }] });
+  const live = { running: true, errors: 62, warnings: 1, more: 2, items: [
+    item("p", "VM Err: 1× Patch operation failed", false),
+    item("a", "VM Err: 1× XML error a", true), item("b", "VM Err: 1× XML error b", true),
+    item("c", "VM Err: 59× XML error c", true), item("d", "VM Slow Patch: 1× XML error d", true)] };
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live };
+  const api = { Needs: async () => ({ items: [], memory: { estimated: true } }) };
+  const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
+  const screens = await loadModules("./screens.js", {
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./motion.js": { bump() {}, shimmer: () => el("div") },
+    "./popups.js": {},
+    "./bg.js": { bgSection: async () => el("div") },
+    "./virtualrows.js": { virtualRows() {} },
+    "./api.js": { on() {} },
+    "./separator.js": { wireSeparator() {} },
+    "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
+    "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
+  }, { document: { activeElement: null, dispatchEvent() {}, createTextNode: (t) => el("#text", "", t), querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
+  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
+  await screens.needs(false);
+  assert.equal(screen.querySelector(".need-run h2 .t").textContent, "62 errors in this run");
+  const rows = [...screen.querySelectorAll(".need-run-row .nm")].map((n) => n.textContent);
+  assert.deepEqual(rows, ["VM Err: 1× XML error a", "VM Err: 1× XML error b", "VM Err: 59× XML error c", "VM Slow Patch: 1× XML error d"]);
+  assert.equal(screen.querySelector(".need-run-rest").textContent, "and 3 more", "the failed patch and the two items Live left out");
+});

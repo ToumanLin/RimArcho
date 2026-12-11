@@ -144,3 +144,34 @@ func TestRule16LastRunWarningsAreNotNoErrors(t *testing.T) {
 		t.Fatalf("with errors %+v", r)
 	}
 }
+
+// TestRule16LastRunWarningsMarkAsWarnings: a Mod whose last run logged only lines RimArcho rates
+// as warnings (a failed patch, a missing reference) gets the log mark in the warning colour on
+// its rows (16 §7: the colour says how bad it is), as its label and every page call them
+// warnings; with an error line among them the mark is the error's (VM round W2 2026-12-11:
+// "Integrated Implants — 10 warnings" drew the red error tile).
+func TestRule16LastRunWarningsMarkAsWarnings(t *testing.T) {
+	defer SetLang("en")
+	SetLang("en")
+	ps := []*app.Problem{runProblem("patch-failed", finding.Warning, "log:E4 x1: [Integrated Implants] Patch operation Verse.PatchOperationAdd(/Defs/HediffDef[defName=\"Coagulator\"]) failed [loading x1]", finding.Certain)}
+	mark := func(ps []*app.Problem) (int, Reason) {
+		t.Helper()
+		items := lastRunNeeds("Integrated Implants", ps, "03:56", true)
+		for i := range items {
+			items[i].Mods = []string{"ii"}
+		}
+		n := &Needs{Items: items}
+		indexNeeds(n)
+		if len(n.Reasons["ii"]) == 0 {
+			t.Fatalf("no row reason: %+v", items)
+		}
+		return n.Status["ii"], n.Reasons["ii"][0]
+	}
+	if st, r := mark(ps); st != StatusWarn || r.Status != StatusWarn || r.Mark != MarkLog {
+		t.Errorf("warnings only: row status %d, reason status %d mark %q; want the log mark as a warning", st, r.Status, r.Mark)
+	}
+	ps = append(ps, runProblem("exception", finding.Error, "log:E1 x2: NullReferenceException", finding.Likely))
+	if st, r := mark(ps); st != StatusLog || r.Status != StatusLog || r.Mark != MarkLog {
+		t.Errorf("with an error: row status %d, reason status %d mark %q; want the log mark as an error", st, r.Status, r.Mark)
+	}
+}

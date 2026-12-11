@@ -113,7 +113,8 @@ func analysisMods(st *LoadoutState) ([]*store.Mod, map[string]int) {
 
 // AnalysisKey identifies what an analysis depends on: analyzer and Def content versions
 // (a change to the stored content fields alone runs it again), game version, and
-// every included instance with its snapshot and position. Cheap (no declarations loaded).
+// every included instance with its snapshot and position, and whether its source was
+// missing. Cheap (no declarations loaded).
 func (a *App) AnalysisKey(st *LoadoutState, mm string) string {
 	if mm == "" {
 		mm = st.GameMM()
@@ -125,7 +126,21 @@ func (a *App) AnalysisKey(st *LoadoutState, mm string) string {
 		// the missing game API check binds against this build (05 §5.3)
 		fmt.Fprintf(h, "game %s a%d\n", st.Ix.Env.GameVersion, analyze.APICacheVersion)
 	}
+	// A Mod whose source was missing (a game folder moved away) could not be read: a check
+	// then is not the check of the folder found again, so the scan that finds it makes the
+	// result stale (VM round W2 2026-12-11: 221 false parent-missing errors with Core's Data
+	// away stayed the list's result). Nothing is added while every source is there.
+	missing := map[string]bool{}
+	for _, s := range st.Ix.Sources {
+		if s.Status == source.StatusMissing {
+			missing[s.ID] = true
+		}
+	}
 	for _, m := range all {
+		if missing[m.SourceID] {
+			fmt.Fprintf(h, "%s %x %d missing\n", m.ID, m.SnapHash, pos[m.ID])
+			continue
+		}
 		fmt.Fprintf(h, "%s %x %d\n", m.ID, m.SnapHash, pos[m.ID])
 	}
 	return fmt.Sprintf("%x", h.Sum(nil))[:24]

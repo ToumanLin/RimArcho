@@ -158,7 +158,8 @@ type Need struct {
 	// before launch, or a patch whose failure it logged. The line draws the log mark.
 	Logged bool `json:"logged,omitempty"`
 	// Errors: a last-run item's error messages (its title's "N errors"), which the Launch
-	// page's last game line adds up (LastRunErrors).
+	// page's last game line adds up (LastRunErrors); on a running game's item, its lines
+	// (Live.Errors and Live.Warnings add them up).
 	Errors int      `json:"errors,omitempty"`
 	Mods   []string `json:"mods,omitempty"`
 	Status int      `json:"status"` // StatusErr, StatusWarn, StatusLog or StatusHint for the row icon
@@ -560,6 +561,12 @@ func indexNeeds(n *Needs) {
 		rowStatus := it.Status
 		if it.code == "version.unsupported" {
 			rowStatus = StatusVersion
+		}
+		// A last run's Mod that logged only warnings (a failed patch, a missing reference)
+		// draws the log mark in the warning colour: its label and every page call those lines
+		// warnings (VM round W2 2026-12-11: a red mark beside "10 warnings").
+		if it.Status == StatusLog && it.Group == GroupLastRun && it.Errors == 0 && it.runWarns > 0 {
+			rowStatus = StatusWarn
 		}
 		mark := markOf(&n.Items[i])
 		for _, id := range icons {
