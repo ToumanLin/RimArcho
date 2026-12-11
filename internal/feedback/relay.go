@@ -177,6 +177,10 @@ func SendAll(ctx context.Context, endpoint, agent string, rs []Report, contact s
 
 // post sends in as JSON to the relay at endpoint and reads the answer into out.
 func post(ctx context.Context, endpoint, agent string, in, out any) (int, error) {
+	return postWith(ctx, http.DefaultClient, endpoint, agent, in, out)
+}
+
+func postWith(ctx context.Context, client *http.Client, endpoint, agent string, in, out any) (int, error) {
 	if err := relayAddress(endpoint); err != nil {
 		return 0, err
 	}
@@ -190,7 +194,7 @@ func post(ctx context.Context, endpoint, agent string, in, out any) (int, error)
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("User-Agent", agent)
-	res, err := http.DefaultClient.Do(req)
+	res, err := client.Do(req)
 	if err != nil {
 		return 0, err
 	}

@@ -51,3 +51,33 @@ test("transport research keeps paired coarse outcomes, not runs or identifiers",
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM transport_research_day WHERE day = '2026-10-01'").get().n, 0);
   db.close();
 });
+
+test("mainland target studies are counted only under their own prefix, never pooled", async () => {
+  const db = new DatabaseSync(":memory:");
+  db.exec(readFileSync(new URL("./transport-research-schema.sql", import.meta.url), "utf8"));
+  const env = {
+    TRANSPORT_RESEARCH: "on",
+    NETWORK_FALLBACK_RATE: {limit: async () => ({success: true})},
+    NETWORK_FALLBACK_DB: {prepare: sql => ({bind: (...args) => ({run: () => {
+      const vals = {};
+      args.forEach((value, i) => { vals[(i + 1).toString()] = value; });
+      return {success: true, meta: {changes: db.prepare(sql).run(vals).changes}};
+    }})})},
+  };
+  assert.equal((await transportResearch(post({...study, target: "elsewhere"}), env, now)).status, 400);
+  assert.equal((await transportResearch(post({...study, target: ""}), env, now)).status, 400);
+  assert.equal((await transportResearch(post({...study, target: "bj", lang_group: "zh-Hans"}), env, now)).status, 204);
+  const kinds = db.prepare("SELECT kind FROM transport_research_day").all().map(r => r.kind);
+  assert.ok(kinds.length > 10);
+  assert.ok(kinds.every(k => k.startsWith("bj:")), kinds.join(" "));
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'bj:accepted'").get().n, 1);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'bj:normal:zh-Hans:config-paired'").get().n, 1);
+  // The relay's own counts and daily cap stay separate.
+  assert.equal((await transportResearch(post(study), env, now)).status, 204);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'accepted'").get().n, 1);
+  assert.equal(db.prepare("SELECT n FROM transport_research_day WHERE kind = 'normal:paired'").get().n, 1);
+  db.exec("UPDATE transport_research_day SET n = 1000 WHERE kind = 'accepted'");
+  assert.equal((await transportResearch(post({...study, target: "bj"}), env, now)).status, 204);
+  assert.equal((await transportResearch(post(study), env, now)).status, 429);
+  db.close();
+});

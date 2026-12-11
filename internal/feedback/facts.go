@@ -77,6 +77,16 @@ func FactsURL() string {
 	return pingBase(p) + "/facts"
 }
 
+func postFacts(ctx context.Context, client *http.Client, endpoint, agent, body string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader([]byte(body)))
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("User-Agent", agent)
+	return client.Do(req)
+}
+
 // SendFacts posts body (Facts.Body) like SendPing: 2xx is success, a network error or 5xx
 // is ErrPingRetry, anything else a final RelayError for today.
 func SendFacts(ctx context.Context, client *http.Client, endpoint, agent, body string) error {
@@ -86,16 +96,16 @@ func SendFacts(ctx context.Context, client *http.Client, endpoint, agent, body s
 	if err := relayAddress(endpoint); err != nil {
 		return err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, endpoint, bytes.NewReader([]byte(body)))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("User-Agent", agent)
 	if client == nil {
 		client = http.DefaultClient
 	}
-	res, err := client.Do(req)
+	res, err := postFacts(ctx, client, endpoint, agent, body)
+	if m := mainlandRetry(ctx, "/facts", err); m != "" {
+		// 17 §2.2 "Mainland ingress": the relay was not reached; one try through the ingress
+		if r, mErr := postFacts(ctx, mainlandClient(), m, agent, body); mErr == nil {
+			res, err = r, nil
+		}
+	}
 	if err != nil {
 		return errors.Join(ErrPingRetry, err)
 	}

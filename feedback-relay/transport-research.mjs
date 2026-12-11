@@ -15,6 +15,10 @@ const outcomes = {
 };
 const bands = ["lt250ms", "lt1s", "lt3s", "gte3s"];
 const dayOf = (ms) => new Date(ms).toISOString().slice(0, 10);
+// A target is the stratum a study measured: absent for this relay, "bj" for the mainland
+// ingress (feedback-relay/ingress). Each target's bins carry its prefix, so no count ever
+// adds one target's results to another's (17 §2.2 "Mainland ingress").
+const targets = ["bj"];
 const exact = (o, keys) => o && typeof o === "object" &&
   Object.keys(o).length === keys.length && keys.every(k => Object.hasOwn(o, k));
 
@@ -23,6 +27,10 @@ export function validTransportStudy(o) {
   if (o && Object.hasOwn(o, "lang_group")) {
     if (!["zh-Hans", "other"].includes(o.lang_group)) return false;
     keys.push("lang_group");
+  }
+  if (o && Object.hasOwn(o, "target")) {
+    if (!targets.includes(o.target)) return false;
+    keys.push("target");
   }
   if (!exact(o, keys) || o.version !== 1 ||
       !["normal", "fallback", "manual"].includes(o.sample) ||
@@ -105,15 +113,17 @@ export async function transportResearch(request, env, now) {
       const paired = base.find(([kind]) => kind === "paired")[1];
       bins.push([prefix + "config-paired", study.config + "/" + paired]);
     }
+    if (study.target) bins.forEach(bin => { bin[0] = study.target + ":" + bin[0]; });
+    const accepted = (study.target ? study.target + ":" : "") + "accepted";
     const result = await env.NETWORK_FALLBACK_DB.prepare(`
       WITH admitted AS MATERIALIZED (
         SELECT 1 WHERE COALESCE((SELECT n FROM transport_research_day
-          WHERE day = ?1 AND kind = 'accepted' AND bucket = 'all'), 0) < ?2
-      ), bins(kind, bucket) AS (VALUES ${bins.map((_, i) => `(?${3 + 2 * i}, ?${4 + 2 * i})`).join(",")})
+          WHERE day = ?1 AND kind = ?3 AND bucket = 'all'), 0) < ?2
+      ), bins(kind, bucket) AS (VALUES ${bins.map((_, i) => `(?${4 + 2 * i}, ?${5 + 2 * i})`).join(",")})
       INSERT INTO transport_research_day (day, kind, bucket, n)
       SELECT ?1, bins.*, 1 FROM admitted CROSS JOIN bins WHERE true
       ON CONFLICT(day, kind, bucket) DO UPDATE SET n = n + 1
-    `).bind(dayOf(now()), LIMIT, ...bins.flat()).run();
+    `).bind(dayOf(now()), LIMIT, accepted, ...bins.flat()).run();
     return !result.success ? reply(503) : reply(result.meta.changes ? 204 : 429);
   } catch {
     return reply(503);

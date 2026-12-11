@@ -1,0 +1,53 @@
+# RimArcho mainland ingress (feedback-relay/ingress/README.md). Installed by deploy.ps1.
+[Unit]
+Description=RimArcho mainland ingress (relay forwarder, research health)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=rimarcho-ingress
+Group=rimarcho-ingress
+EnvironmentFile=/etc/rimarcho-ingress/env
+ExecStart=/usr/local/bin/rimarcho-ingress -listen ${LISTEN} -cert /etc/rimarcho-ingress/cert.pem -key /etc/rimarcho-ingress/key.pem -upstream ${UPSTREAM}
+Restart=on-failure
+RestartSec=5
+
+# Port 443 later without root; nothing else.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=yes
+
+# Nothing on disk is writable: no bodies, no queue, no logs of our own.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=disconnected
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+UMask=0077
+MemoryMax=256M
+TasksMax=256
+LimitNOFILE=4096
+
+# The program prints one line at start and errors without addresses; keep journald quiet anyway.
+LogRateLimitIntervalSec=60
+LogRateLimitBurst=20
+
+[Install]
+WantedBy=multi-user.target

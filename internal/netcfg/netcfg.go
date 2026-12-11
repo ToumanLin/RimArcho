@@ -30,7 +30,17 @@ type Settings struct {
 	// with diagnostics. Unset and unknown versions keep the routes without reporting.
 	Fallback      string
 	LanguageGroup string
+	// Ingress: MainlandIngressOn lets RimArcho's feedback uploads try the mainland ingress
+	// after the relay could not be reached (17 §2.2 "Mainland ingress"). Anything else is
+	// off, the default. Not a setting players see until the ingress's public rollout.
+	Ingress string
 }
+
+// MainlandIngressOn is the stored value that allows the mainland ingress.
+const MainlandIngressOn = "on"
+
+// MainlandIngress reports whether the settings in force allow the mainland ingress.
+func MainlandIngress() bool { return current().Ingress == MainlandIngressOn }
 
 // FallbackOn is consent to the current diagnostic field set (17 §2.2).
 const FallbackOn = "on:3"

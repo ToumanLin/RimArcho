@@ -22,9 +22,9 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 	netcfg.Configure(netcfg.Settings{Proxy: "off"})
 	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
 	probes, sends := 0, 0
-	probe := func(context.Context) feedback.TransportStudy {
+	probe := func(context.Context) []feedback.TransportStudy {
 		probes++
-		return feedback.TransportStudy{Version: 1}
+		return []feedback.TransportStudy{{Version: 1}}
 	}
 	send := func(_ context.Context, s feedback.TransportStudy) error {
 		if s.Sample != "fallback" {
@@ -64,7 +64,7 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 	if err := db.SetMeta(researchScheduleKey, ""); err != nil {
 		t.Fatal(err)
 	}
-	a.sampleTransportResearch(ctx, true, win, func(ctx context.Context) feedback.TransportStudy {
+	a.sampleTransportResearch(ctx, true, win, func(ctx context.Context) []feedback.TransportStudy {
 		if err := db.SetMeta("cfg:network.research", "off"); err != nil {
 			t.Fatal(err)
 		}
@@ -72,5 +72,46 @@ func TestTransportResearchSamplingAndRevocation(t *testing.T) {
 	}, send)
 	if probes != 2 || sends != 1 {
 		t.Fatalf("got %d probes, %d sends after revoking consent", probes, sends)
+	}
+}
+
+// TestRule17ResearchTargetsSentApart: one draw studies every target, and each study goes up
+// as its own report with its own target and the draw's sample; consent withdrawn after the
+// first upload stops the next (17 §2.2 "Mainland ingress").
+func TestRule17ResearchTargetsSentApart(t *testing.T) {
+	db, err := store.Open(filepath.Join(t.TempDir(), "archo.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	now := time.Date(2026, 12, 11, 12, 0, 0, 0, time.UTC)
+	a := &App{Store: db, SelfVersion: "1.2.3", Now: func() time.Time { return now }}
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
+	if err := db.SetMeta("cfg:network.research", ResearchOn); err != nil {
+		t.Fatal(err)
+	}
+	probe := func(context.Context) []feedback.TransportStudy {
+		return []feedback.TransportStudy{{Version: 1}, {Version: 1, Target: feedback.MainlandTarget}}
+	}
+	var sent []feedback.TransportStudy
+	send := func(_ context.Context, s feedback.TransportStudy) error {
+		sent = append(sent, s)
+		return nil
+	}
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	if len(sent) != 2 || sent[0].Target != "" || sent[1].Target != feedback.MainlandTarget ||
+		sent[0].Sample != "normal" || sent[1].Sample != "normal" {
+		t.Fatalf("%+v", sent)
+	}
+	sent = nil
+	now = now.Add(8 * 24 * time.Hour)
+	send = func(_ context.Context, s feedback.TransportStudy) error {
+		sent = append(sent, s)
+		return db.SetMeta("cfg:network.research", "off")
+	}
+	a.sampleTransportResearch(context.Background(), false, func(int) int { return 0 }, probe, send)
+	if len(sent) != 1 {
+		t.Fatalf("sent %d after consent was withdrawn", len(sent))
 	}
 }

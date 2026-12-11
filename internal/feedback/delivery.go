@@ -133,6 +133,7 @@ func sendOfficial(ctx context.Context, target *url.URL, agent string, in any, wa
 	}
 	req := deliveryRequest{endpoint: target, agent: agent, snapshot: snapshot}
 	res, err := req.attempt(ctx, strictClient(deliveryTCP).Do, req.alternate)
+	res, err = req.viaMainland(ctx, res, err)
 	if err != nil {
 		return nil, &RelayError{Status: 202, Code: "delivery_pending"}
 	}
