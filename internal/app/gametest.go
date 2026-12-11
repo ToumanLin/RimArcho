@@ -45,6 +45,8 @@ type TestRunOptions struct {
 	// AfterLoad: with no Timeout, the time the run may take once the save is loaded, in
 	// place of its Ticks' share of the limit (the lag analysis: Monitor quits the game).
 	AfterLoad time.Duration
+	// Resident: run on the Game Config's resident session instead of starting the game (20 §2).
+	Resident bool
 }
 
 type TestRunMissing struct {
@@ -134,7 +136,9 @@ type TestRunReport struct {
 	// SelfCheck: an offline map run's cost-list and recipe self-checks, new against no Mods.
 	SelfCheck *TestRunSelfCheck `json:"self_check,omitempty"`
 	// Evidence: offline and hidden or not, the steps, screenshots and a log digest (20 §2).
-	Evidence    *TestRunEvidence `json:"evidence,omitempty"`
+	Evidence *TestRunEvidence `json:"evidence,omitempty"`
+	// Resident: the run used a resident session's running game (20 §2).
+	Resident    *TestRunResident `json:"resident,omitempty"`
 	clusterKeys []string
 	// patchKeys: each patch-failed cluster's patchMatchKey, by its key (comparePlayerLog)
 	patchKeys map[string]string
@@ -175,6 +179,9 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if o.Env != "" {
 		a.EnvName = o.Env
 		defer func() { a.EnvName = prevEnv }()
+	}
+	if o.Resident {
+		return a.testRunResident(ctx, o)
 	}
 	unlock, err := a.lockLaunch()
 	if err != nil {

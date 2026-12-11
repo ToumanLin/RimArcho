@@ -46,6 +46,12 @@ func WithProgress(ctx context.Context, f func(string)) context.Context {
 	return context.WithValue(ctx, progressKey{}, f)
 }
 
+// ProgressOf is the receiver WithProgress attached to ctx, or nil.
+func ProgressOf(ctx context.Context) func(string) {
+	f, _ := ctx.Value(progressKey{}).(func(string))
+	return f
+}
+
 // progressCtx is progress() plus the receiver WithProgress attached to the command's context.
 func (c *Ctx) progressCtx() func(string) {
 	var f func(string)

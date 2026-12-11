@@ -49,7 +49,7 @@ func TestSpecCommandHelp(t *testing.T) {
 // jsonCommands are the commands whose --json prints JSON instead of outline text (13 §3.1
 // rule 1). Output is outline text everywhere else: a new --json flag is a decision to record
 // here.
-var jsonCommands = []string{"lag", "links check", "links repair", "log", "mcp config", "plan cost", "sort", "test run"}
+var jsonCommands = []string{"lag", "links check", "links repair", "log", "mcp config", "plan cost", "sort", "test run", "test session list", "test session start", "test session stop"}
 
 // 13 §3.1 rule 1: the commands that print JSON are exactly jsonCommands.
 func TestSpecJSONCommands(t *testing.T) {

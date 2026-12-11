@@ -17,6 +17,8 @@ func manageTools() []tool {
 		reg("check_links", true, false, descCheckLinks, func(in LinksCheckIn) []string { return argv("links", "check").flag("all", in.All).flag("json", true).a }).allOnly(),
 		reg("repair_links", false, true, descRepairLinks, LinksRepairArgv).allOnly(),
 		reg("test_run", false, false, descTestRun, TestRunArgv),
+		reg("test_session", false, false, descTestSession, TestSessionArgv),
+		reg("job", true, false, descJob, JobArgv),
 		reg("estimate_memory", true, false, descMemory, MemoryArgv).allOnly(),
 		reg("manage_rules", false, false, descRules, func(in RuleIn) []string { return RulesArgv(in) }),
 		reg("ignore_problem", false, false, descIgnore, func(in IgnoreIn) []string { return IgnoreArgv(in) }),
@@ -41,19 +43,21 @@ type TestRunIn struct {
 	ProbeBefore    string `json:"probe_before,omitempty" jsonschema:"probe precedes this packageId"`
 	TimeoutSeconds int    `json:"timeout_seconds,omitempty" jsonschema:"default 600; map/save: 2x last"`
 	Visible        bool   `json:"visible,omitempty" jsonschema:"show it"`
+	Resident       bool   `json:"resident,omitempty" jsonschema:"1.7: on the resident session (test_session start)"`
 }
 
 func TestRunArgv(in TestRunIn) []string {
 	b := argv("test", "run").pos(in.Plan).flag("map", in.Map).str("save", in.Save).
 		str("probe", in.Probe).str("probe-after", in.ProbeAfter).str("probe-before", in.ProbeBefore).
-		flag("visible", in.Visible) // no online: an agent's 1.7 run stays off Steam (20 §2)
+		flag("visible", in.Visible).flag("resident", in.Resident) // no online: an agent's 1.7 run stays off Steam (20 §2)
 	if in.Ticks != 0 {
 		b.str("ticks", fmt.Sprint(in.Ticks))
 	}
 	if in.TimeoutSeconds != 0 {
 		b.str("timeout", fmt.Sprintf("%ds", in.TimeoutSeconds))
 	}
-	return b.flag("json", true).a
+	// A job: the call returns its id at once (20 §2).
+	return append([]string{jobMarker}, b.flag("json", true).a...)
 }
 
 func unknown(tool, action string) []string {

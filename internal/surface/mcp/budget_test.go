@@ -19,7 +19,7 @@ const (
 	maxInstructions = 2000     // characters
 	maxDescription  = 320      // characters, any one tool
 	maxBrief        = 12000    // characters: Instructions plus every tool description
-	maxToolsList    = 57 << 10 // bytes: the tools/list result as JSON, schemas included (raised from 48 KB for list_operations, 13 §1.3, from 49 KB for draft_feedback, 16 §2.14, from 50 KB for list_looks and manage_looks, 21, from 53 KB for publish_mod, 13 §4.4, and from 55 KB for analyze_lag, 19 §10)
+	maxToolsList    = 59 << 10 // bytes: the tools/list result as JSON, schemas included (raised from 48 KB for list_operations, 13 §1.3, from 49 KB for draft_feedback, 16 §2.14, from 50 KB for list_looks and manage_looks, 21, from 53 KB for publish_mod, 13 §4.4, from 55 KB for analyze_lag, 19 §10, and from 57 KB for test_session and job, 20 §2)
 )
 
 func TestInitialContextBudget(t *testing.T) {

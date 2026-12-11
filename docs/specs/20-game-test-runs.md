@@ -22,6 +22,18 @@ The rules are in the tests named `TestRule20Offline*`, `TestRule20Hidden*`, `Tes
 - A game on a desktop of its own (`CreateDesktop`, `STARTUPINFO.lpDesktop`) renders with Vulkan as on the input desktop: the game's own `ScreenCapture` gives the map at 1280×720, and no window shows or takes focus (host GPU). In the Player-Test VM (lavapipe, 1.7.5014, 2026-12-09) a hidden game crashed about 20 s after start (`ErrorMemoryMapFailed from TrySubmitFrame()`) on both runs; whether the hidden desktop causes it is not known (no visible run in that clone). A crashed 1.7 game shows a dialog and stays alive until it is closed. A hidden 1.6 game has not been tried, so 1.6 stays visible.
 - The self-checks (cost, butcher and smelt lists and recipe products with no thing or a count below 1, ingredients with no filter) follow the harness's ModAudit.
 
+### Resident sessions, game-state queries, MCP jobs (1.7)
+
+The rules are in the tests named `TestRule20Resident*`, `TestRule20GameDiesWithItsOwner`, `TestRule20AskTakesOnlyItsAnswer` and `TestRule20LongCallsReturnAJob`; the facts they rely on:
+
+- 1.7.5028: `Root_Play.Start` makes a quick test game when `Current.Game` is null (what `-quicktest` gets), so the hook's `quickmap` queues an empty long event to the scene `Play` from the main menu; `GameDataSaveLoader.LoadGame(name)` loads a save of the data folder's `Saves/` from the menu or a game; `GenScene.GoToMainMenu` goes back; `TimeSpeed` 4 is Ultrafast and plays without dev mode.
+- The channel is the A1 mailbox (request.txt, response.json in the session's game folder, read by the hook on the main thread at least every 0.5 s), with an id per request: nothing listens on a port or pipe, and it works the same on Linux.
+- The supervisor (`archo test session serve`) is detached and in a process group of its own: started from a terminal or a Claude Code command it outlives that command (host 2026-12-11); started by `archo mcp` it is in the server's job object and ends with it.
+- A session's Mod stamps are every file's count, size and newest change in each non-official Mod folder, computed at every resident run; their cost on a long list has not been measured.
+- A ThingDef with no parent has no thingClass; 1.7's quick test setup then throws (`ReadingPolicyDatabase.GenerateStartingPolicies`, NullReferenceException) and the game stays at the main menu, so a map run times out (host 2026-12-11, a synthetic Mod).
+- A save run on a resident session has not been tried on a real game (the synthetic test covers it).
+- With the host's displays asleep the game's own `ScreenCapture` writes no file while the game keeps running and answering (host 2026-12-11, after midnight; at 23:52 the same runs had their screenshots): the run then has no screenshot, after waiting `ShotWait` (10 s) for it.
+
 ## 3. Probe runs
 
 - Under `-probequit` a probe quits the game after its last line; the skill's template then turns on `Application.runInBackground` and runs at Superfast without dev mode.
@@ -39,6 +51,7 @@ The rules are in the tests named `TestRule20Offline*`, `TestRule20Hidden*`, `Tes
 
 - Real machine: `archo test run` of a small plan on 1.6 or 1.7 leaves LocalLow `Logs/`, `Config/` and the game directory unchanged, status `menu`.
 - Host, 1.7.5028 with Steam signed in (2026-12-09): a plan with Core, the DLCs, Harmony from the Workshop and a synthetic Mod with a cost of 0 ran offline and hidden: `steam_init_skipped`, `steam_initialized: false`, no Steam library in the game process, a screenshot of the map, the self-check naming only the synthetic Mod's def (the run without Mods had none), map in 32 s; the game folder, LocalLow `Config/` and the player's `ModsConfig.xml` unchanged byte for byte. LocalLow `Logs/Player.log` was rewritten during the run by another session's 1.7 game restarting itself (Waylith writes LocalLow on a restart despite `-NoFileLog`), not by the test run.
+- Host, 1.7.5028, isolated home, Core, the DLCs, Harmony and two synthetic Mods (2026-12-11), displays on: a cold `test run --map` took 38.2 s (map at 36.5 s); `test session start` 15.8–20.8 s to ready (menu 9–14 s); `test run --resident --map` 18.6 s for the first map of a session, then 6.5–10.2 s; `--resident --map --ticks 3000` 14.5 s; `--resident` (menu) 2.0 s; each query 0.3–0.4 s. Displays asleep (each run waits 10 s for a screenshot that does not come): cold `--map` 38.4–39.6 s (map at 27.5–28.5 s), resident `--map` 16.0–19.0 s (map at 4.9–7.9 s). Load errors, the self-check, the screenshot and `steam_initialized: false` as in a cold run; a changed Mod file refused; idle, stop, a killed supervisor and the end of `archo mcp` each ended the game at once. The game folder, LocalLow `Config/` and the player's `ModsConfig.xml` were unchanged byte for byte after every run.
 - VM 1.6: `--save` reaches `save` with `ticks_reached: 4000`; `--map --ticks 3000` reaches `map`; a pinned Mod's `Mods/` original is hidden, and restored by the next run after `archo` was killed. 1.7 untried.
 - VM 1.6: `--probe` with the unchanged smoke probe gives `probe`, `outcome: result`, `smoke ok`, a screenshot, no `_Archo_probe_` link left, LocalLow unchanged.
 - The unchanged template builds with 0 errors for 1.6 and 1.7 into one probe folder.

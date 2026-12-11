@@ -217,7 +217,7 @@ func (g *gameRun) ask(step string, check bool, wait time.Duration) {
 	}
 	// The game writes the screenshot at the end of a frame: wait until its size settles.
 	var size int64 = -1
-	for time.Now().Before(end.Add(5*time.Second)) && !g.exitedEarly() {
+	for shotEnd := time.Now().Add(ShotWait); time.Now().Before(shotEnd) && !g.exitedEarly(); {
 		if st, err := os.Stat(shot); err == nil && st.Size() > 0 {
 			if st.Size() == size {
 				g.result.Screenshots = append(g.result.Screenshots, shot)

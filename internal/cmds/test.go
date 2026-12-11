@@ -29,6 +29,7 @@ func init() {
 			{Name: "settle", Value: "<duration>", Help: "wait after the menu marker (default 5s), or for a probe to quit (default 15s)"},
 			{Name: "visible", Help: "1.7: show the game's window (by default it runs on a hidden desktop)"},
 			{Name: "online", Help: "1.7: run as before, where the game may connect to Steam, instead of offline"},
+			{Name: "resident", Help: "1.7: run on the Game Config's resident session (test session start) instead of starting the game"},
 			{Name: "json", Help: "print the report as JSON"},
 		}, Run: testRunCmd})
 }
@@ -96,7 +97,7 @@ func testRunDoc(r *app.TestRunReport) *render.Doc {
 
 // testRunOptions reads and checks the flags of test run.
 func testRunOptions(c *Ctx, args *Args) (app.TestRunOptions, error) {
-	o := app.TestRunOptions{Env: args.Str("env"), Map: args.Bool("map"), Progress: c.progressCtx(), Save: args.Str("save"), Visible: args.Bool("visible"), Online: args.Bool("online"),
+	o := app.TestRunOptions{Env: args.Str("env"), Map: args.Bool("map"), Progress: c.progressCtx(), Save: args.Str("save"), Visible: args.Bool("visible"), Online: args.Bool("online"), Resident: args.Bool("resident"),
 		Probe: args.Str("probe"), ProbeAfter: args.Str("probe-after"), ProbeBefore: args.Str("probe-before")}
 	if args.Bool("ticks") {
 		n, err := strconv.Atoi(args.Str("ticks"))

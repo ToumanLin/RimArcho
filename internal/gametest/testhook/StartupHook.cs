@@ -14,6 +14,14 @@
 // program state, an optional screenshot, and, when asked, the cost-list and recipe self-checks,
 // run silently (nothing is logged).
 //
+// Resident sessions (20 §2): a request may carry id=<n> and cmd=<name> (arg=<value>); the
+// answer echoes the id. Read-only commands: state (program state, tick, speed, the current
+// map and its colonists), mods (the running Mods in load order), defs (def counts per Mod
+// and type). Actions, the same a test run's command line asks for: menu (back to the main
+// menu), quickmap (a quick test map from the main menu), load=<save name> (a save from the
+// run's own Saves folder), speed=<0-4> (TimeSpeed). Actions only queue the game's own long
+// events; RimArcho follows them through state.
+//
 // The offline approach (a redirected Mods folder, a Harmony prefix that skips InitIfNeeded, fail
 // closed) and the self-checks are adapted from RimWorld-AutoTest-Harness by xyzf2023, MIT
 // License (its notice: LICENSE-RimWorld-AutoTest-Harness.txt), https://github.com/xyzf2023/RimWorld-AutoTest-Harness
@@ -161,7 +169,7 @@ internal static class StartupHook
         {
             if (!File.Exists(request))
                 return;
-            string shot = null;
+            string shot = null, id = null, cmd = null, arg = null;
             bool check = false;
             foreach (string line in File.ReadAllLines(request))
             {
@@ -169,9 +177,25 @@ internal static class StartupHook
                     shot = line.Substring(5);
                 else if (line == "check=1")
                     check = true;
+                else if (line.StartsWith("id=", StringComparison.Ordinal))
+                    id = line.Substring(3);
+                else if (line.StartsWith("cmd=", StringComparison.Ordinal))
+                    cmd = line.Substring(4);
+                else if (line.StartsWith("arg=", StringComparison.Ordinal))
+                    arg = line.Substring(4);
             }
             File.Delete(request);
-            var b = new StringBuilder("{\"steam_initialized\":");
+            var b = new StringBuilder("{");
+            if (id != null)
+                b.Append("\"id\":").Append(Json(id)).Append(',');
+            if (cmd != null)
+            {
+                string result;
+                try { result = Command(cmd, arg); }
+                catch (Exception e) { result = "{\"error\":" + Json(Inner(e)) + "}"; }
+                b.Append("\"result\":").Append(result).Append(',');
+            }
+            b.Append("\"steam_initialized\":");
             b.Append(SteamUp() ? "true" : "false");
             b.Append(",\"program_state\":").Append(Json(programState?.GetValue(null)?.ToString() ?? ""));
             if (shot != null)
@@ -191,6 +215,181 @@ internal static class StartupHook
             try { Publish("response.json", "{\"error\":" + Json(e.GetType().Name + ": " + e.Message) + "}"); }
             catch (Exception) { /* the request stays unanswered; RimArcho times out */ }
         }
+    }
+
+    private static string Inner(Exception e)
+    {
+        while (e is TargetInvocationException && e.InnerException != null)
+            e = e.InnerException;
+        return e.GetType().Name + ": " + e.Message;
+    }
+
+    // Command runs one resident-session command on the main thread and returns its JSON.
+    private static string Command(string cmd, string arg)
+    {
+        switch (cmd)
+        {
+            case "state":
+                return State();
+            case "mods":
+                return Mods(false);
+            case "defs":
+                return Mods(true);
+            case "menu":
+                if (Static("Verse.Current", "Game") == null)
+                    return "{\"queued\":false,\"note\":\"already at the main menu\"}";
+                Call("Verse.GenScene", "GoToMainMenu");
+                return "{\"queued\":true}";
+            case "quickmap":
+            {
+                if (Static("Verse.Current", "Game") != null || Static("Verse.LongEventHandler", "AnyEventNowOrWaiting") is true)
+                    throw new InvalidOperationException("a quick test map starts from the main menu with no game and no long event");
+                // Root_Play.Start makes a quick test game when there is none (as -quicktest does).
+                Type leh = Need(verse.GetType("Verse.LongEventHandler"), "type Verse.LongEventHandler");
+                MethodInfo queue = null;
+                foreach (MethodInfo m in leh.GetMethods(BindingFlags.Public | BindingFlags.Static))
+                {
+                    ParameterInfo[] ps = m.GetParameters();
+                    if (m.Name == "QueueLongEvent" && ps.Length == 7 && ps[0].ParameterType == typeof(Action) && ps[1].Name == "levelToLoad")
+                        queue = m;
+                }
+                Need(queue, "LongEventHandler.QueueLongEvent(Action, levelToLoad, …)");
+                Action none = () => { };
+                queue.Invoke(null, new object[] { none, "Play", "GeneratingMap", true, null, true, false });
+                return "{\"queued\":true}";
+            }
+            case "load":
+                if (string.IsNullOrEmpty(arg) || arg.IndexOfAny(new[] { '/', '\\', ':' }) >= 0)
+                    throw new ArgumentException("load needs a save name from the run's Saves folder");
+                Call("Verse.GameDataSaveLoader", "LoadGame", arg);
+                return "{\"queued\":true}";
+            case "speed":
+            {
+                object tm = Static("Verse.Find", "TickManager");
+                if (tm == null)
+                    throw new InvalidOperationException("no game is running");
+                PropertyInfo speed = tm.GetType().GetProperty("CurTimeSpeed");
+                speed.SetValue(tm, Enum.ToObject(speed.PropertyType, int.Parse(arg ?? "1")));
+                return "{\"speed\":" + Json(speed.GetValue(tm).ToString()) + "}";
+            }
+        }
+        throw new ArgumentException("unknown command " + cmd);
+    }
+
+    private static object Static(string type, string member)
+    {
+        Type t = Need(verse.GetType(type), "type " + type);
+        PropertyInfo p = t.GetProperty(member, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+        if (p != null)
+        {
+            try { return p.GetValue(null); }
+            catch (TargetInvocationException) { return null; } // Find.TickManager with no game
+        }
+        FieldInfo f = t.GetField(member, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static);
+        return Need(f, type + "." + member).GetValue(null);
+    }
+
+    private static object Member(object o, string member)
+    {
+        if (o == null)
+            return null;
+        Type t = o.GetType();
+        PropertyInfo p = t.GetProperty(member, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+        if (p != null)
+            return p.GetValue(o);
+        return Need(t.GetField(member, BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance), t.Name + "." + member).GetValue(o);
+    }
+
+    private static void Call(string type, string method, params object[] args)
+    {
+        Type t = Need(verse.GetType(type), "type " + type);
+        Type[] types = Array.ConvertAll(args, a => a.GetType());
+        Need(t.GetMethod(method, BindingFlags.Public | BindingFlags.Static, types), type + "." + method).Invoke(null, args);
+    }
+
+    // State: what the game is doing now, read only.
+    private static string State()
+    {
+        var b = new StringBuilder("{\"program_state\":");
+        b.Append(Json(programState?.GetValue(null)?.ToString() ?? ""));
+        b.Append(",\"long_event\":").Append(Static("Verse.LongEventHandler", "AnyEventNowOrWaiting") is true ? "true" : "false");
+        object game = Static("Verse.Current", "Game");
+        b.Append(",\"game\":").Append(game != null ? "true" : "false");
+        object tm = game == null ? null : Member(game, "tickManager");
+        if (tm != null)
+        {
+            b.Append(",\"ticks\":").Append(Member(tm, "TicksGame"));
+            b.Append(",\"speed\":").Append(Json(Member(tm, "CurTimeSpeed")?.ToString() ?? ""));
+            b.Append(",\"paused\":").Append(Member(tm, "Paused") is true ? "true" : "false");
+        }
+        object map = game == null ? null : Member(game, "CurrentMap");
+        if (map != null)
+        {
+            object size = Member(map, "Size");
+            b.Append(",\"map\":{\"size\":").Append(Json(Member(size, "x") + "x" + Member(size, "z")));
+            object pawns = Member(map, "mapPawns");
+            b.Append(",\"pawns\":").Append(Member(pawns, "AllPawnsSpawnedCount") ?? 0);
+            b.Append(",\"colonists\":[");
+            if (Member(pawns, "FreeColonists") is IList colonists)
+            {
+                for (int i = 0; i < colonists.Count; i++)
+                {
+                    if (i > 0)
+                        b.Append(',');
+                    object p = colonists[i];
+                    b.Append("{\"name\":").Append(Json(Member(p, "LabelShort") as string ?? ""))
+                        .Append(",\"downed\":").Append(Member(p, "Downed") is true ? "true" : "false")
+                        .Append(",\"dead\":").Append(Member(p, "Dead") is true ? "true" : "false").Append('}');
+                }
+            }
+            b.Append("]}");
+        }
+        return b.Append('}').ToString();
+    }
+
+    // Mods: the running Mods in load order; with defs, their defs counted by type.
+    private static string Mods(bool defs)
+    {
+        var b = new StringBuilder("{\"mods\":[");
+        IList running = (IList)Static("Verse.LoadedModManager", "RunningModsListForReading");
+        for (int i = 0; i < running.Count; i++)
+        {
+            object m = running[i];
+            if (i > 0)
+                b.Append(',');
+            b.Append("{\"order\":").Append(i).Append(",\"package_id\":").Append(Json(Member(m, "PackageId") as string ?? ""))
+                .Append(",\"name\":").Append(Json(Member(m, "Name") as string ?? ""))
+                .Append(",\"official\":").Append(Member(m, "IsOfficialMod") is true ? "true" : "false");
+            if (!defs)
+            {
+                b.Append(",\"folder\":").Append(Json(Member(m, "RootDir") as string ?? "")).Append('}');
+                continue;
+            }
+            var byType = new System.Collections.Generic.SortedDictionary<string, int>(StringComparer.Ordinal);
+            int total = 0;
+            if (Member(m, "AllDefs") is IEnumerable all)
+            {
+                foreach (object d in all)
+                {
+                    if (d == null)
+                        continue;
+                    total++;
+                    string name = d.GetType().Name;
+                    byType[name] = byType.TryGetValue(name, out int n) ? n + 1 : 1;
+                }
+            }
+            b.Append(",\"defs\":").Append(total).Append(",\"by_type\":{");
+            bool first = true;
+            foreach (var kv in byType)
+            {
+                if (!first)
+                    b.Append(',');
+                first = false;
+                b.Append(Json(kv.Key)).Append(':').Append(kv.Value);
+            }
+            b.Append("}}");
+        }
+        return b.Append("]}").ToString();
     }
 
     // Screenshot asks the game's own ScreenCapture to save the frame; it writes the file at the frame's end.
