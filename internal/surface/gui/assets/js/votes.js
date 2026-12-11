@@ -6,6 +6,10 @@ import { el, api, T, errText, say } from "./state.js";
 import { icon } from "./icons.js";
 
 const known = new Map(); // Workshop ID → { vote, at }
+// Workshop ID → when its vote was last read, whatever the answer. Details drawn again (after
+// every rescan, GitHub #67) read again only after KEEP: each read starts the Steam worker,
+// and while it runs Steam suspends its Workshop downloads.
+const asked = new Map();
 const KEEP = 10 * 60 * 1000; // a vote read or cast stays known this long
 const DWELL = 700; // the details stay this long on a Mod before its vote is read
 let reading = null; // the Workshop ID being read
@@ -55,9 +59,10 @@ function redraw() {
 // read asks Steam for ws's vote, one read at a time; none while a vote for ws is on its way,
 // and an answer that started before a vote is dropped (it may predate it).
 async function read(ws) {
-  if (fresh(ws) || casting.has(ws)) return;
+  if (fresh(ws) || casting.has(ws) || Date.now() - (asked.get(ws) || -KEEP) < KEEP) return;
   if (reading) { next = ws; return; }
   reading = ws;
+  asked.set(ws, Date.now());
   const g = gen.get(ws) || 0;
   try {
     const r = await api.WorkshopVote(ws);
@@ -87,7 +92,7 @@ async function cast(box, dir) {
     } else {
       if (DIM.has(r.state)) notice = { state: r.state, text: r.text || "" };
       // not finished: the vote may have gone through; forget what was known so the next read asks
-      if (r.state === "unsure") known.delete(ws);
+      if (r.state === "unsure") { known.delete(ws); asked.delete(ws); }
       say("fail", r.text || T("Steam did not take the vote"));
     }
   } catch (e) {

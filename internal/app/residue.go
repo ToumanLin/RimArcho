@@ -1,8 +1,8 @@
 package app
 
 import (
+	"encoding/json"
 	"strconv"
-	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -14,11 +14,21 @@ import (
 // scans: a later unsubscribe in Steam shows within it.
 const residueAskTTL = 10 * time.Minute
 
-// residueAsked remembers the Steam client's subscription answers (GitHub #59).
-type residueAsked struct {
-	mu  sync.Mutex
-	at  map[string]time.Time
-	sub map[string]bool
+// residueKeep is how long an answer is kept at all: one older than residueAskTTL still
+// stands in while asking is held back (steamWorkshopBusy, autoWorkerGap).
+const residueKeep = 7 * 24 * time.Hour
+
+// residueAnswersKey holds the Steam client's subscription answers (GitHub #59) in the
+// database, so every process and read session reuses them: the window's automatic rescans
+// run as child processes (04 §1.6), and an answer kept in one App was lost with it (GitHub
+// #67: a worker every 20 s).
+const residueAnswersKey = "steamworker:residue"
+
+// residueAnswer is one item's answer: when Steam gave it (Unix nanoseconds) and whether it
+// called the item subscribed.
+type residueAnswer struct {
+	At  int64 `json:"at"`
+	Sub bool  `json:"sub"`
 }
 
 // confirmResidue asks the running Steam client about the Workshop folders the manifest lists
@@ -26,7 +36,10 @@ type residueAsked struct {
 // subscribed item out of WorkshopItemDetails, and the game goes by the client, not the
 // manifest: an item the client calls subscribed is no residue. When the client cannot be
 // asked (Steam is not running, a game is running, the call fails), the residue stays,
-// marked unconfirmed, and Can it run says so as a warning.
+// marked unconfirmed, and Can it run says so as a warning. The worker makes Steam see
+// RimWorld running and suspend its Workshop work, so the ask is held back while Steam has
+// Workshop work of the game (steamWorkshopBusy) and, in a background scan, to one automatic
+// worker start per autoWorkerGap (GitHub #67); while held back, the last answer stands.
 func (a *App) confirmResidue(obs []*scan.Observation) {
 	var ask []*scan.Observation
 	for _, ob := range obs {
@@ -39,34 +52,38 @@ func (a *App) confirmResidue(obs []*scan.Observation) {
 	if len(ask) == 0 {
 		return
 	}
-	r := a.residueAsk()
 	now := a.Now()
-	fresh := func(id string) bool { t, ok := r.at[id]; return ok && now.Sub(t) <= residueAskTTL }
-	r.mu.Lock()
+	known := a.residueAnswers()
+	fresh := func(id string) bool {
+		ans, ok := known[id]
+		return ok && now.Sub(time.Unix(0, ans.At)) <= residueAskTTL
+	}
 	var ids []string
 	for _, ob := range ask {
 		if !fresh(ob.WorkshopID) {
 			ids = append(ids, ob.WorkshopID)
 		}
 	}
-	r.mu.Unlock()
+	held := false
 	if len(ids) > 0 && a.canAskSteam() {
-		if rep, err := a.runSteam(steamworks.State, ids); err == nil {
-			r.mu.Lock()
-			for _, it := range rep.Items {
-				id := strconv.FormatUint(it.ID, 10)
-				r.at[id], r.sub[id] = now, it.State&steamworks.ItemSubscribed != 0
+		if held = a.steamWorkshopBusy() || a.Background > 0 && !a.claimAutoWorker(); !held {
+			if rep, err := a.runSteam(steamworks.State, ids); err == nil {
+				got := map[string]residueAnswer{}
+				for _, it := range rep.Items {
+					id := strconv.FormatUint(it.ID, 10)
+					got[id] = residueAnswer{At: now.UnixNano(), Sub: it.State&steamworks.ItemSubscribed != 0}
+					known[id] = got[id]
+				}
+				a.storeResidueAnswers(got)
 			}
-			r.mu.Unlock()
 		}
 	}
-	r.mu.Lock()
-	defer r.mu.Unlock()
 	for _, ob := range ask {
+		ans, ok := known[ob.WorkshopID]
 		switch {
-		case !fresh(ob.WorkshopID):
+		case !ok || !held && !fresh(ob.WorkshopID):
 			ob.ResidueUnconfirmed = true
-		case r.sub[ob.WorkshopID]:
+		case ans.Sub:
 			ob.Residue = false
 		}
 	}
@@ -82,7 +99,34 @@ func (a *App) canAskSteam() bool {
 	return err == nil && g == nil
 }
 
-func (a *App) residueAsk() *residueAsked {
-	a.residueOnce.Do(func() { a.residueAnswers = &residueAsked{at: map[string]time.Time{}, sub: map[string]bool{}} })
-	return a.residueAnswers
+// residueAnswers reads the stored answers (empty when there are none or they do not parse).
+func (a *App) residueAnswers() map[string]residueAnswer {
+	out := map[string]residueAnswer{}
+	if a.Store != nil {
+		json.Unmarshal([]byte(a.Store.Meta(residueAnswersKey)), &out)
+	}
+	return out
+}
+
+// storeResidueAnswers merges got into the stored answers, dropping ones older than
+// residueKeep; another process's answers written meanwhile stay.
+func (a *App) storeResidueAnswers(got map[string]residueAnswer) {
+	if a.Store == nil || len(got) == 0 {
+		return
+	}
+	now := a.Now()
+	a.Store.UpdateMeta(residueAnswersKey, func(old string) (string, error) {
+		all := map[string]residueAnswer{}
+		json.Unmarshal([]byte(old), &all)
+		for id, ans := range all {
+			if now.Sub(time.Unix(0, ans.At)) > residueKeep {
+				delete(all, id)
+			}
+		}
+		for id, ans := range got {
+			all[id] = ans
+		}
+		b, err := json.Marshal(all)
+		return string(b), err
+	})
 }
