@@ -1556,7 +1556,53 @@ function markAgain(b) {
 // ---- game log (16 §2.10) and Mod library › Updates (16 §2.9) ----
 // tab: 0 the Player.log clusters, 1 the companion log's entries (mcur, open: their cursor
 // and the entries whose details are open).
-const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "", byMod: false, liveAt: 0, liveErrors: -1 };
+const L = { env: null, path: "", page: null, loading: false, pending: "", error: "", cur: 0, target: "", targetLine: "", detail: new Map(), seq: 0, els: [], tab: 0, tabPick: null, mcur: 0, open: new Set(), want: "", list: null, views: [], view: null, viewPath: "", byMod: false, newest: null, liveAt: 0, liveErrors: -1 };
+
+// Archo Monitor's entries newest first (16 §2.10, issue #66): the player's choice, kept in
+// ui.gui.log.newest; the log's own order until it is read.
+const LOG_NEWEST = "ui.gui.log.newest";
+let newestPicked = false; // the switch was used before the kept choice came
+function readNewest() {
+  if (L.newest !== null) return;
+  L.newest = false;
+  Promise.resolve(api.Setting?.(LOG_NEWEST)).then((v) => {
+    if (v !== "on" || newestPicked) return;
+    // it comes as the page opens: reading starts at the top, the newest entry
+    L.newest = true;
+    if (L.page?.monitor) reorderMonitor();
+  }).catch(() => {});
+}
+
+// monEntries: Archo Monitor's entries in the order shown, the same objects as the page's
+// (live counts change them in place). L.mcur indexes this. Newest first, each phase's
+// heading moves to its first row shown, so a phase still reads under its own heading.
+let monOf = null, monLen = 0, monOut = [], monPhase = [];
+function monEntries() {
+  const all = (L.page && L.page.monitor && L.page.monitor.entries) || [];
+  if (!L.newest) return all;
+  if (monOf === all && monLen === all.length) return monOut;
+  const runs = [];
+  for (const m of all) {
+    if (m.phaseStart || !runs.length) runs.push({ label: m.phaseStart || "", rows: [] });
+    runs[runs.length - 1].rows.push(m);
+  }
+  monOut = []; monPhase = [];
+  for (const r of runs.reverse()) r.rows.reverse().forEach((m, i) => { monOut.push(m); monPhase.push(i ? "" : r.label); });
+  monOf = all; monLen = all.length;
+  return monOut;
+}
+const monPhaseAt = (i) => (L.newest ? (monEntries(), monPhase[i] || "") : monEntries()[i]?.phaseStart || "");
+
+// reorderMonitor draws the page again in the order chosen, the Archo Monitor tab read from
+// the top (its measured rows and scroll are not kept).
+function reorderMonitor() {
+  L.mcur = 0;
+  L.views[1] = null;
+  if (L.tab === 1) { L.list?.destroy(); L.list = null; }
+  if (S.screen !== "log") return;
+  drawGameLog();
+  if (L.tab === 1) markLog();
+}
 
 // logRows: the Player.log clusters in the order shown. Grouped by Mod (16 §2.10), the Mod
 // with the most occurrences comes first and clusters nobody is named for come last; each
@@ -1721,6 +1767,7 @@ function drawGameLog() {
   }
   L.view = L.tab;
   clearTimeout(detailTimer); L.want = "";
+  readNewest();
   const p = L.page;
   const right = [];
   if (p && p.path && !L.loading) {
@@ -1837,7 +1884,19 @@ function drawGameLog() {
     g.classList.add("lgroup");
     (list.querySelector(".ltabs") || list.querySelector(".col-head")).append(g);
   }
-  det.prepend(el("div", "col-head", "")); det.firstChild.append(el("span", "anum", "2"), T("the log text"));
+  // Archo Monitor's entries as the log has them, or newest first (issue #66): the choice is
+  // kept, and a switch starts reading at the top
+  if (L.tab === 1 && mon && mon.entries.length > 1) {
+    const g = seg([T("oldest first"), T("newest first")], L.newest ? 1 : 0, (i) => {
+      if (L.newest === (i === 1)) return;
+      L.newest = i === 1; newestPicked = true;
+      Promise.resolve(api.SetSetting?.(LOG_NEWEST, L.newest ? "on" : "off")).catch(() => {});
+      reorderMonitor();
+    });
+    g.classList.add("lgroup", "lorder");
+    list.querySelector(".ltabs").append(g);
+  }
+  det.prepend(el("div", "col-head", "")); det.firstChild.append(el("span", "anum", "2"), T("the log text"), logCopyButton(det));
   scroll.scrollTop = L.views[L.tab]?.scrollTop || 0;
   markLog(true);
   ui.renderHints();
@@ -1926,10 +1985,11 @@ function monitorRows(scroll, mon) {
   scroll.append(head);
   // A newer Monitor's log is not read (19 §4): say so instead of "nothing reported".
   if (mon.tooNew) { scroll.append(el("div", "empty-state too-new", mon.tooNew)); return; }
-  if (!mon.entries.length) { scroll.append(el("div", "empty-state", "✓ " + T("nothing reported in this run"))); return; }
-  L.mcur = Math.min(L.mcur, Math.max(0, mon.entries.length - 1));
-  L.list = virtualRows(scroll, mon.entries.length, (i) => {
-    const m = mon.entries[i];
+  const entries = monEntries();
+  if (!entries.length) { scroll.append(el("div", "empty-state", "✓ " + T("nothing reported in this run"))); return; }
+  L.mcur = Math.min(L.mcur, Math.max(0, entries.length - 1));
+  L.list = virtualRows(scroll, entries.length, (i) => {
+    const m = entries[i];
     const open = L.open.has(m.key);
     const row = el("div", "lrow mrow" + (open ? " open" : ""));
     const ic = el("span", "ic");
@@ -1965,7 +2025,7 @@ function monitorRows(scroll, mon) {
     }
     row.append(disclosure, ic, body);
     row.onclick = () => { L.mcur = i; markLog(true, true); };
-    return phaseRow(row, m.phaseStart);
+    return phaseRow(row, monPhaseAt(i));
   }, L.views[1]);
 }
 
@@ -1986,6 +2046,31 @@ function groupRow(row, g) {
   head.append(el("span", "name", g.mod), el("span", "num", "\u00d7" + g.n));
   wrap.append(head, row);
   return wrap;
+}
+
+// logCopyButton (issue #66): the log text card's copy icon, at the right of its heading: what
+// is selected in the text, else all of it; a check for a moment once it is on the clipboard.
+function logCopyButton(det) {
+  const b = el("button", "address-copy log-copy");
+  b.type = "button";
+  b.innerHTML = icon.copy;
+  b.title = T("copy the log text");
+  b.setAttribute("aria-label", b.title);
+  let timer = 0;
+  b.onclick = async (e) => {
+    e.stopPropagation();
+    const pre = det.querySelector(".lines");
+    if (!pre) return;
+    const sel = globalThis.getSelection?.();
+    const picked = sel && !sel.isCollapsed && pre.contains(sel.anchorNode) ? String(sel) : "";
+    if (!(await copy(picked || (pre.rawText ?? pre.textContent)))) return;
+    clearTimeout(timer);
+    b.innerHTML = icon.ok;
+    b.dataset.copied = "true";
+    b.title = T("copied");
+    timer = setTimeout(() => { b.innerHTML = icon.copy; delete b.dataset.copied; b.title = T("copy the log text"); }, 1600);
+  };
+  return b;
 }
 
 // setLogTools: what the picked cluster offers beside its text (16 §2.10): the report flag in
@@ -2012,7 +2097,7 @@ function setLogTools(r) {
 
 const canOpenMonitor = (m) => !!(m.details || m.cluster || m.only);
 function toggleMonitor(i) {
-  const m = L.page?.monitor?.entries[i];
+  const m = monEntries()[i];
   if (!m || !canOpenMonitor(m)) return;
   L.mcur = i;
   const open = !L.open.has(m.key);
@@ -2058,6 +2143,8 @@ export async function logLive() {
   if (!d || S.screen !== "log" || S.screenSeq !== epoch || L.seq !== seq || L.page?.path !== path) return;
   L.page.monitorRev = d.rev;
   if (d.same) return;
+  // newest first, new entries come in above the cursor: it stays on its entry
+  const at = L.tab === 1 ? monEntries()[L.mcur]?.key : "";
   if (d.full) L.page.monitor = d.full;
   else {
     const mon = L.page.monitor;
@@ -2066,6 +2153,7 @@ export async function logLive() {
     for (const [i, c] of Object.entries(d.counts || {})) if (mon.entries[i]) mon.entries[i].count = c;
     if (d.add?.length) mon.entries.push(...d.add);
   }
+  if (at) { const j = monEntries().findIndex((m) => m.key === at); if (j >= 0) L.mcur = j; }
   drawGameLog();
 }
 
@@ -2080,7 +2168,7 @@ function markLog(keepScroll, now = false) {
   let id = "";
   if (L.tab === 1) {
     const mon = L.page && L.page.monitor;
-    const m = mon && mon.entries[at];
+    const m = mon && monEntries()[at];
     setLogTools(m && m.cluster ? (L.page.rows || []).find((r) => r.cluster === m.cluster) : null);
     if (!m) { box.innerHTML = ""; box.append(el("div", "empty-state", T("pick an entry on the left"))); return; }
     if (!m.cluster) {
@@ -2130,7 +2218,9 @@ function showLines(box, lines, card) {
   if (!box) return;
   box.innerHTML = "";
   const pre = el("pre", "lines");
-  pathContent(pre, (lines || []).join("\n"));
+  // the text as read: an address on screen may be shortened to fit (the copy icon copies this)
+  pre.rawText = (lines || []).join("\n");
+  pathContent(pre, pre.rawText);
   box.append(pre);
   setAna(card);
 }
@@ -2251,13 +2341,20 @@ export function logsKey(e) {
   // focus in the log text (2): the arrows and page keys scroll it
   if (S.screen === "log" && document.activeElement && document.activeElement.closest(".detail-card") && /^(Arrow(Up|Down)|Page(Up|Down)|Home|End)$/.test(k)) return;
   if (S.screen === "log") {
+    // ctrl+c with nothing selected copies the picked entry's log text (issue #66); a selection
+    // copies as it always does
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && k.toLowerCase() === "c") {
+      const b = $("#screen .detail-card .log-copy");
+      if (b && !String(globalThis.getSelection?.() || "")) { e.preventDefault(); b.onclick({ stopPropagation() {} }); }
+      return;
+    }
     const mon = L.page && L.page.monitor;
     if (mon && (k === "ArrowLeft" || k === "ArrowRight")) { e.preventDefault(); L.tab = k === "ArrowRight" ? 1 : 0; return drawGameLog(); }
     if (L.tab === 1 && mon) {
-      const n = mon.entries.length;
+      const n = monEntries().length;
       const m = n ? moveIn(L.mcur, n, k) : null;
       if (m != null) { e.preventDefault(); L.mcur = m; return markLog(); }
-      const it = mon.entries[L.mcur];
+      const it = monEntries()[L.mcur];
       if (k === "Enter" && it && (!e.target.closest?.("button, .path-copy") || e.target.closest?.(".log-disclosure"))) { e.preventDefault(); return toggleMonitor(L.mcur); }
       return;
     }

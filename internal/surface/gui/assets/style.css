@@ -946,6 +946,10 @@ body.resizing-y, body.resizing-y * { cursor: row-resize !important; }
 .mhead .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
 .lrow .time { color: var(--muted); font-size: 12px; flex: none; }
 .lrow .top .chip { white-space: nowrap; flex: none; }
+/* the log text's copy icon (issue #66): at the right of its heading, before the report flag */
+.logs .detail-card > .col-head { display: flex; align-items: center; gap: 6px; padding-top: 4px; padding-bottom: 3px; }
+.log-copy { margin: -2px 0 -2px auto; }
+.log-copy ~ .log-flag { margin-left: 0; }
 .lrow .files { margin-top: 3px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 .mrow { cursor: pointer; }
 .mrow .log-disclosure { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 20px; margin: 0 -4px; border-radius: var(--r-sm); }
