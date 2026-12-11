@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/url"
+	"slices"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
@@ -20,9 +21,13 @@ import (
 // mainlandClient is the ingress's client; tests replace it.
 var mainlandClient = func() *http.Client { return strictClient(netcfg.FeedbackTCP(nil, "")) }
 
-// mainlandURL is the ingress's address for path, or nil when it may not be used.
-func mainlandURL(path string) *url.URL {
-	if MainlandHost == "" || !netcfg.MainlandIngress() {
+// officialRelays are the hosts whose uploads the ingress forwards for; a request to any other
+// relay (a test's, a self-hosted one) never moves to the ingress. Tests add theirs.
+var officialRelays = []string{primaryFeedbackHost, legacyFeedbackHost}
+
+// mainlandURL is the ingress's address for path when an upload to endpoint may use it, or nil.
+func mainlandURL(endpoint *url.URL, path string) *url.URL {
+	if MainlandHost == "" || !netcfg.MainlandIngress() || endpoint == nil || !slices.Contains(officialRelays, endpoint.Host) {
 		return nil
 	}
 	return &url.URL{Scheme: "https", Host: MainlandHost, Path: path}
@@ -32,7 +37,7 @@ func mainlandURL(path string) *url.URL {
 // receipt makes it one report whichever way arrives) to the ingress when the relay could
 // not be reached by any route; otherwise the relay's own result stands.
 func (r deliveryRequest) viaMainland(ctx context.Context, res deliveryResponse, err error) (deliveryResponse, error) {
-	u := mainlandURL("/report/v2")
+	u := mainlandURL(r.endpoint, "/report/v2")
 	if err == nil || u == nil || ctx.Err() != nil || !reachabilityError(err) {
 		return res, err
 	}
@@ -46,8 +51,9 @@ func (r deliveryRequest) viaMainland(ctx context.Context, res deliveryResponse, 
 
 // mainlandRetry gives the ingress's address for a facts or suspicious-Mod upload whose
 // request to the relay failed with err, or "" when it should not be tried.
-func mainlandRetry(ctx context.Context, path string, err error) string {
-	u := mainlandURL(path)
+func mainlandRetry(ctx context.Context, endpoint, path string, err error) string {
+	e, _ := url.Parse(endpoint)
+	u := mainlandURL(e, path)
 	if u == nil || ctx.Err() != nil || !reachabilityError(err) {
 		return ""
 	}

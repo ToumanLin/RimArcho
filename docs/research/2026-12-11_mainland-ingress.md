@@ -1,31 +1,24 @@
-# Mainland ingress: going live
+# Mainland ingress: live
 
-Open question: the last steps before RimArcho uses the Beijing VPS (17 §2.2 "Mainland
-ingress"). The filing is done.
+Open question: how the Beijing ingress (17 §2.2 "Mainland ingress") behaves for players.
+It went live on 2026-12-11.
 
-## Done (2026-12-11)
+## State
 
-- `rimarcho-ingress` runs on the VPS (systemd, user `rimarcho-ingress`), still on
-  `127.0.0.1:8443` with a self-signed certificate until the domain points at it.
-- The Worker is deployed with the `target: "bj"` research strata and `clientAddress`, and
-  has `INGRESS_SECRET` (the VPS's `/etc/rimarcho-ingress/secret`), so each mainland player
-  is a sender of their own.
-- Through an SSH tunnel to the real Worker: health, refusals, the Worker's own `bad_json`
-  and receipt answers all pass through.
+- `rimarcho-ingress` on the VPS listens on :443, TCP and UDP. Its certificate for
+  `cn.airelaypro.com` comes from Let's Encrypt and renews by itself.
+- `cn.airelaypro.com` has no ICP filing (the filed domain is another one). Tencent may
+  block it once its checks notice. Clients lose nothing then: the ingress is only tried
+  after the Worker failed. If that happens, move to a subdomain of the filed domain:
+  an A record, `deploy.ps1 -Listen :443 -Acme <host>`, and `feedback.MainlandHost` in a
+  release.
+- The Worker counts ingress clients by the ingress's sender hash (`INGRESS_SECRET`) and
+  keeps Beijing research results under `bj:` bins.
 
 ## Left
 
-1. A host name with an A record to the VPS.
-2. Tencent console firewall: TCP 443 and UDP 443 (HTTP/3).
-3. `pwsh feedback-relay/ingress/deploy.ps1 -Listen :443 -Acme <host>`: Let's Encrypt over
-   TLS-ALPN-01, which accepts Let's Encrypt's subscriber agreement.
-4. `feedback.MainlandHost = "<host>"` in the next release: research studies the Beijing
-   target for consenting players; feedback, facts and suspicious-Mod reports try it after
-   the Worker failed (network.fallback off stops that).
-5. A VM round with the relay blocked: a report through the ingress, its receipt and replies.
-
-## Also open
-
+- A VM round with the Worker blocked: a report through the ingress, its receipt and
+  replies.
 - Receipt *reads* of replies (`GET /status/<n>`, `GET /suspect/status/<n>`) do not go
   through the ingress.
 - The VPS has 3 Mbps: the Beijing target measures reachability, handshake and small
