@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"os"
+	"slices"
 	"strings"
 	"syscall"
 	"testing"
@@ -85,7 +86,8 @@ func TestReachabilityRealSocketErrors(t *testing.T) {
 // ingress").
 func TestRule17MainlandIngressAfterRelayFails(t *testing.T) {
 	refused := fmt.Errorf("dial: %w", syscall.ECONNREFUSED)
-	r := deliveryRequest{agent: "RimArcho/test", snapshot: deliverySnapshot{id: "0190f2b3c4d5-0123456789abcdef0123456789abcdef", body: []byte(`{"title":"t"}`)}}
+	official, _ := url.Parse("https://" + primaryFeedbackHost + "/report/v2")
+	r := deliveryRequest{endpoint: official, agent: "RimArcho/test", snapshot: deliverySnapshot{id: "0190f2b3c4d5-0123456789abcdef0123456789abcdef", body: []byte(`{"title":"t"}`)}}
 	ctx := context.Background()
 
 	hits := fakeMainland(t, "off")
@@ -130,6 +132,13 @@ func TestRule17MainlandIngressFactsAndSuspect(t *testing.T) {
 		t.Fatal(err, *hits)
 	}
 	netcfg.Configure(netcfg.Settings{Proxy: "off"})
+	// Only uploads meant for the official relay move: not a test's or a self-hosted one.
+	if err := SendFacts(ctx, nil, relay+"/facts", "RimArcho/test", `{"facts":[]}`); !errors.Is(err, ErrPingRetry) || len(*hits) != 0 {
+		t.Fatal(err, *hits)
+	}
+	old := officialRelays
+	t.Cleanup(func() { officialRelays = old })
+	officialRelays = append(slices.Clone(old), strings.TrimPrefix(relay, "http://"))
 	if err := SendFacts(ctx, nil, relay+"/facts", "RimArcho/test", `{"facts":[]}`); err != nil {
 		t.Fatal(err)
 	}

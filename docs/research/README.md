@@ -19,7 +19,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 
 ## Network
 
-- The mainland ingress on the Beijing VPS (17 §2.2) runs and the Worker knows it; it waits for its host name, the firewall ports and `feedback.MainlandHost`: [2026-12-11_mainland-ingress.md](2026-12-11_mainland-ingress.md).
+- The mainland ingress on the Beijing VPS (17 §2.2) is live on a domain without a filing; a VM round with the Worker blocked is pending: [2026-12-11_mainland-ingress.md](2026-12-11_mainland-ingress.md).
 
 ## VM testing
 

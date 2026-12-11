@@ -84,7 +84,7 @@ func SendSuspect(ctx context.Context, endpoint, agent string, s Suspect) (Suspec
 		Token  string `json:"token"`
 	}
 	status, err := post(ctx, endpoint, agent, s, &out)
-	if m := mainlandRetry(ctx, "/suspect", err); m != "" {
+	if m := mainlandRetry(ctx, endpoint, "/suspect", err); m != "" {
 		// 17 §2.2 "Mainland ingress": the relay was not reached; one try through the ingress
 		if st, mErr := postWith(ctx, mainlandClient(), m, agent, s, &out); mErr == nil {
 			status, err = st, nil

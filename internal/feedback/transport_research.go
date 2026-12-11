@@ -24,9 +24,9 @@ const researchAgent = "RimArcho-Transport-Research/1"
 
 // MainlandHost is the mainland ingress's host name (feedback-relay/ingress, 17 §2.2
 // "Mainland ingress"): a Transport Research target of its own and, when the player allows
-// it, the feedback route after the relay failed. Empty until its public rollout, which
-// turns both off. Tests set it to a local server.
-var MainlandHost = ""
+// it, the feedback route after the relay failed. Empty turns both off. Tests set it to a
+// local server.
+var MainlandHost = "cn.airelaypro.com"
 
 // MainlandTarget names studies of MainlandHost. A study's target is its stratum: the
 // collector counts each target under its own bins and never adds one to another.

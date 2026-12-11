@@ -100,7 +100,7 @@ func SendFacts(ctx context.Context, client *http.Client, endpoint, agent, body s
 		client = http.DefaultClient
 	}
 	res, err := postFacts(ctx, client, endpoint, agent, body)
-	if m := mainlandRetry(ctx, "/facts", err); m != "" {
+	if m := mainlandRetry(ctx, endpoint, "/facts", err); m != "" {
 		// 17 §2.2 "Mainland ingress": the relay was not reached; one try through the ingress
 		if r, mErr := postFacts(ctx, mainlandClient(), m, agent, body); mErr == nil {
 			res, err = r, nil
