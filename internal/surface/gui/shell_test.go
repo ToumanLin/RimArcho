@@ -146,6 +146,7 @@ func TestPlansInWindow(t *testing.T) {
 	if _, err := api.UsePlan(def.ID); err != nil {
 		t.Fatal(err)
 	}
+	settle(api) // the switch's needs refresh holds the launch lock; a busy board has no columns
 	if n := len(api.Board().Cols[view.Active]); n != enabled {
 		t.Fatalf("back on default: %d enabled, want %d", n, enabled)
 	}
