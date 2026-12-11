@@ -14,7 +14,7 @@ function harness() {
   const context = createContext({ S: state, el, keyCaps: (k) => el("kbd", "", k), T: x => x, Tf: (s, n) => s.replace('%d', n),
     document: { createTextNode: text => ({ textContent: text }) },
     api: { OpenURL: async url => calls.push(['url', url]) }, say() {}, errText: String,
-    statusIcon: n => `icon:${n}` });
+    statusIcon: n => `icon:${n}`, icons: { icon: {} } });
   function load(file, names) {
     const source = readFileSync(new URL(`../../internal/surface/gui/assets/js/${file}`, import.meta.url), 'utf8')
       .replace(/^import .*;\r?$/gm, '').replace(/\bexport /g, '');
@@ -22,6 +22,7 @@ function harness() {
   }
   load('needtext.js', ['initNeedText', 'needText', 'needParts', 'needEvidence']);
   load('reasons.js', ['reasonMap']);
+  load('rowmarks.js', ['rowReasons', 'markIcon', 'severity', 'kindOf', 'rowMarks']);
   context.initNeedText({ go: async page => { calls.push(['go', page]); state.screen = ''; },
     palette: async ref => calls.push(['mod', ref.id]) });
   return { context, state, calls, load };

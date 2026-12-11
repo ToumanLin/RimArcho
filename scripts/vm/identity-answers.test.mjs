@@ -41,6 +41,8 @@ test('all three surfaces separate a quiet why control from the three equal answe
       // needtext.js (name links): plain text is enough for these button checks
       needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el('ul'), needEvidence: () => el('div'),
       close() {},
+      // rowmarks.js (badgepop's line marks): kind and severity only colour the mark
+      severity: (s) => (s >= 3 ? 'err' : s === 2 ? 'warn' : 'info'), markIcon: () => '',
     });
     const js = source(screen);
     const code = screen === 'screens' ? part(js, 'function needCard(', '// markNeeds moves')
