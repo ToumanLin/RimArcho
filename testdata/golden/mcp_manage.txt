@@ -37,6 +37,7 @@ settings
   ui.lang: auto
   ui.motion: auto
   ui.mouse: on
+  ui.tagrows: band
   ui.theme: auto
   ui.tui.theme: auto
   ui.zoom: 100
@@ -423,7 +424,7 @@ gc: removed 0 tombstones (tombstones older than 90 days, before 2026-07-03)
 database maintenance: would remove 6 old file records and compact the database
 
 > maintenance {"action":"vacuum"}
-database compacted: freed 100.6 KB (now 616.0 KB)
+database compacted: freed 100.6 KB (now 652.0 KB)
 
 > edit_loadout {"action":"disable","refs":["#hnyg"]}
 workspace: 2 active, 1 change unsaved (plan:default, env:main)
