@@ -428,7 +428,8 @@ func (a *App) setDirectoryRecords(d *ManagedDirectory, path string, movedHere bo
 	if err := a.Store.MoveRecords(e, moves, meta); err != nil {
 		return err
 	}
-	a.ixCache, a.stCache, a.prCache, a.linkInst = nil, nil, nil, nil
+	a.ixCache, a.stCache, a.prCache = nil, nil, nil
+	a.linkInst.Store(nil)
 	forgetLinks(a.Store)
 	return nil
 }

@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/corpus"
@@ -279,10 +280,12 @@ type App struct {
 
 	dataIdx *dataIndex // community data indexes (08 §2.3), loaded on first use
 
-	ixCache  *Index
-	decl     *declReads     // shared with read sessions (shared.go)
-	ownDecl  bool           // this App opened the directory and closes decl
-	linkInst *linkInstances // InspectGameLinks, keyed like ixCache
+	ixCache *Index
+	decl    *declReads // shared with read sessions (shared.go)
+	ownDecl bool       // this App opened the directory and closes decl
+	// linkInst: InspectGameLinks, keyed like ixCache; atomic, as a page read and a scan on
+	// the same App can both look (CI race job, 2026-12-11)
+	linkInst atomic.Pointer[linkInstances]
 	ixKey    string
 	// pngSnaps: the snapshots with PNG textures (Texture optimisation), until the snapshots change
 	pngSnaps           map[int64]bool

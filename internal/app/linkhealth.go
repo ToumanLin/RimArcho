@@ -483,11 +483,11 @@ type linkInstances struct {
 
 func (a *App) linkInstances() (*linkInstances, error) {
 	key := a.Store.IndexKey()
-	if c := a.linkInst; c != nil && c.key == key {
+	if c := a.linkInst.Load(); c != nil && c.key == key {
 		return c, nil
 	}
 	if c := sharedLinks(a.Store, key); c != nil {
-		a.linkInst = c
+		a.linkInst.Store(c)
 		return c, nil
 	}
 	ms, err := a.Store.LinkMods()
@@ -506,7 +506,7 @@ func (a *App) linkInstances() (*linkInstances, error) {
 		li.byName[strings.ToLower(DeployName(&store.Mod{ID: m.ID, SourceLabel: m.SourceLabel, Rel: m.Rel}))] = m
 		li.byName[strings.ToLower(DeployPrefix+"env_"+m.ID)] = m
 	}
-	a.linkInst = li
+	a.linkInst.Store(li)
 	shareLinks(a.Store, li)
 	return li, nil
 }

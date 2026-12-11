@@ -306,7 +306,8 @@ func (a *App) setLocalRecords(from, path string) error {
 		}
 	}
 	a.downloadMu.Unlock()
-	a.ixCache, a.stCache, a.prCache, a.linkInst = nil, nil, nil, nil
+	a.ixCache, a.stCache, a.prCache = nil, nil, nil
+	a.linkInst.Store(nil)
 	forgetLinks(a.Store)
 	return nil
 }

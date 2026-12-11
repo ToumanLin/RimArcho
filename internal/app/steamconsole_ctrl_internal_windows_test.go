@@ -22,9 +22,10 @@ func TestSteamConsoleCtrlBreakLeavesRimArchoRunning(t *testing.T) {
 	time.Sleep(300 * time.Millisecond)
 	for range 2 { // each attach, not only the first
 		before := steamCtrlSeen.Load()
-		// a busy CI runner sometimes refuses the attach for a moment ("The server is
-		// currently disabled"); try again before calling it a failure
-		for try := 0; try < 5; try++ {
+		// a busy CI runner sometimes refuses the attach for a while ("The server is
+		// currently disabled"; five tries 200 ms apart were not enough in the race job,
+		// 2026-12-11); try again, waiting longer each time, before calling it a failure
+		for try := 0; try < 10; try++ {
 			err = inConsole(cp.Pid(), false, func() error {
 				r, _, e := windows.NewLazySystemDLL("kernel32.dll").NewProc("GenerateConsoleCtrlEvent").Call(windows.CTRL_BREAK_EVENT, 0)
 				if r == 0 {
@@ -36,7 +37,7 @@ func TestSteamConsoleCtrlBreakLeavesRimArchoRunning(t *testing.T) {
 			if err == nil {
 				break
 			}
-			time.Sleep(200 * time.Millisecond)
+			time.Sleep(time.Duration(200*(try+1)) * time.Millisecond)
 		}
 		if err != nil {
 			t.Fatal(err)
