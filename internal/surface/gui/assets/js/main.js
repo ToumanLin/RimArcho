@@ -313,6 +313,13 @@ function tagRows(v) {
   document.documentElement.dataset.tagrows = ["background", "title"].includes(v) ? v : "band";
 }
 
+// thumbRows: with cover pictures on (ui.thumbs, GitHub #20) the rows get tighter (style.css,
+// [data-thumbs]): smaller glyphs, smaller gaps, and Enabled takes more of the editor's width.
+function thumbRows(on) {
+  if (on) document.documentElement.dataset.thumbs = "";
+  else delete document.documentElement.dataset.thumbs;
+}
+
 async function reaccent() {
   const s = await api.Init();
   S.start.accent = s.accent;
@@ -320,6 +327,7 @@ async function reaccent() {
   S.start.tagRows = s.tagRows;
   tagRows(s.tagRows);
   S.start.thumbs = s.thumbs; // settings › cover pictures on rows: the rows draw it next time (thumbs.js)
+  thumbRows(s.thumbs);
   archoTheme.apply(s.theme);
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
@@ -1644,6 +1652,7 @@ async function start() {
   archoTheme.apply(s.theme);
   applyAccent(s.accent);
   tagRows(s.tagRows);
+  thumbRows(s.thumbs);
   S.start = s;
   setText(s.text, s.extraText);
   document.documentElement.lang = s.lang;

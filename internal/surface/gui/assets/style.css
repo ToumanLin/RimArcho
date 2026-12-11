@@ -496,6 +496,18 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 :is(.row, .lib-row) .th { flex: none; width: 40px; height: 24px; border-radius: var(--r-sm); overflow: hidden; background: var(--pill); }
 :is(.row, .lib-row) .th img { display: block; width: 40px; height: 24px; object-fit: cover; }
 .row.dimmed .th img { opacity: .5; }
+/* with cover pictures on (main.js thumbRows): the rows tighten so the picture fits without
+   crowding: 4 px gaps, 12 px glyphs, a 36×22 picture; Enabled is the widest area by default
+   (26:44:30 instead of 38:31:31; a split the player dragged still wins) */
+:root[data-thumbs] #board { grid-template-columns: var(--c0, 26fr) var(--card-gap) var(--c1, 44fr) var(--card-gap) var(--c2, 30fr); }
+:root[data-thumbs] .row { gap: 4px; padding-right: 6px; }
+:root[data-thumbs] .row:not(.copy-item) { padding-left: 4px; }
+:root[data-thumbs] .row :is(.k, .s, .cg) svg.i { width: 12px; height: 12px; }
+:root[data-thumbs] .row :is(.s, .cg) { width: 12px; }
+:root[data-thumbs] :is(.row, .lib-row) .th { width: 36px; height: 22px; }
+:root[data-thumbs] :is(.row, .lib-row) .th img { width: 36px; height: 22px; }
+:root[data-thumbs] .lib-row .c.name { gap: 4px; }
+:root[data-thumbs] .lib-row.lone .c.name { padding-left: 18px; }
 .frow.category .v svg.i { color: var(--muted); margin-right: 4px; }
 .frow.category .v .dim { margin-left: 6px; }
 .row.dimmed .t { color: var(--faint); }
