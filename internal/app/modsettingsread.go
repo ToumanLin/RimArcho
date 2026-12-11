@@ -60,9 +60,9 @@ type ModSettingsFile struct {
 	Modified time.Time // when the file was last written, when it exists
 	Seen     time.Time // when Archo Monitor last recorded it (zero: never)
 	// Twin is the same settings under the Mod's other folder name, a Workshop Mod's
-	// Workshop folder or its _Archo_ link for starts without Steam (09 §3), when that file
-	// exists; File and Path are then the newer of the two, which the next start carries
-	// over. Set and reset change both.
+	// Workshop folder or its _Archo_ link for starts without Steam (09 §3); File and Path
+	// are the newer of the two when both exist, which the next start carries over. Set
+	// writes both, the other name too when it has no file yet; reset removes both.
 	Twin string
 	// Window is what the settings window drew when the player last opened it (Archo Monitor);
 	// nil when never seen.
@@ -377,6 +377,9 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 	}
 	sm.keyedSource(r.ix.ModDir(m), r.ix.Env.GameVersion, r.ix.Env.UserDataRoot)
 	pkg := packageBase(sm.PackageID)
+	// the files are named after the game's identifier: the folder, or 1.7's folder and package
+	waylith := settingsWaylith(r.ix.Env)
+	id := settingsID(folder, m.PackageID, waylith)
 	byClass := map[string]*ModSettingsFile{}
 	var order []string
 	add := func(class string) *ModSettingsFile {
@@ -384,7 +387,7 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		if f := byClass[k]; f != nil {
 			return f
 		}
-		f := &ModSettingsFile{Class: class, File: SettingsFile(folder, class)}
+		f := &ModSettingsFile{Class: class, File: SettingsFile(id, class)}
 		byClass[k] = f
 		order = append(order, k)
 		return f
@@ -405,7 +408,10 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 		}
 	}
 	twin := settingsTwin(m, folder)
-	for _, fi := range r.files[strings.ToLower(settingsStem(folder))] {
+	if twin != "" {
+		twin = settingsID(twin, m.PackageID, waylith)
+	}
+	for _, fi := range r.files[strings.ToLower(settingsStem(id))] {
 		add(fi.class)
 	}
 	if twin != "" {
@@ -444,6 +450,8 @@ func (r *settingsReader) of(m *store.Mod, folder string) ModSettingsMod {
 				} else {
 					f.Twin = p
 				}
+			} else if os.IsNotExist(err) {
+				f.Twin = p // a change goes to both names: the other is written too (16 §2.9)
 			}
 		}
 		sm.Files = append(sm.Files, *f)
@@ -518,7 +526,8 @@ func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {
 	if folder == "" || root == "" {
 		return nil
 	}
-	stem := strings.ToLower(settingsStem(folder))
+	waylith := settingsWaylith(st.Ix.Env)
+	stem := strings.ToLower(settingsStem(settingsID(folder, m.PackageID, waylith)))
 	stems := map[string]bool{stem: true}
 	for _, f := range allFolders(settingsFolders(st.Ix, st.Aliases)) {
 		stems[strings.ToLower(settingsStem(f))] = true
@@ -529,7 +538,7 @@ func settingsFilesOf(st *LoadoutState, m *store.Mod) []string {
 		newest[class] = fi
 	}
 	if twin := settingsTwin(m, folder); twin != "" {
-		for class, fi := range files[strings.ToLower(settingsStem(twin))] {
+		for class, fi := range files[strings.ToLower(settingsStem(settingsID(twin, m.PackageID, waylith)))] {
 			if cur, ok := newest[class]; !ok || fi.mod.After(cur.mod) {
 				newest[class] = fi
 			}

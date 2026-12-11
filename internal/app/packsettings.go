@@ -437,6 +437,7 @@ func (a *App) ApplyListSettings(s *PackSettings, mods []string, replace, dryRun 
 }
 
 // listSettingsTarget is the copy of a package whose settings a list's settings go to.
+// listSettingsTarget's folder is the identifier the game names the Mod's files after (settingsID).
 type listSettingsTarget struct{ id, name, folder string }
 
 // listSettingsTargets is, per package, the current list's copy, else an installed one the
@@ -449,7 +450,7 @@ func listSettingsTargets(st *LoadoutState) map[string]listSettingsTarget {
 		}
 		pkg := packageBase(strings.ToLower(m.PackageID))
 		if _, ok := inList[pkg]; !ok {
-			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), st.Reg.Folder(m.ID)}
+			inList[pkg] = listSettingsTarget{m.ID, m.DisplayName(), settingsID(st.Reg.Folder(m.ID), m.PackageID, settingsWaylith(st.Ix.Env))}
 		}
 	}
 	for _, en := range st.List {

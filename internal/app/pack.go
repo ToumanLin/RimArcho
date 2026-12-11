@@ -959,6 +959,7 @@ func (a *App) packSettings(st *LoadoutState, p *Pack, reg *loadout.Registry, use
 		read = append(read, filepath.Join(root, "Config"))
 	}
 	job := settingsJob{read: read, have: cfg, write: cfg, known: allFolders(folders)}
+	waylith := settingsWaylith(st.Ix.Env)
 	for _, pe := range p.Entries {
 		if pe.Official || pe.PackageID == "" {
 			continue
@@ -967,7 +968,7 @@ func (a *App) packSettings(st *LoadoutState, p *Pack, reg *loadout.Registry, use
 		if m := useLocal[pe.Folder]; m != nil {
 			id = m.ID
 		}
-		job.mods = append(job.mods, settingsMod{name: pe.Name, folder: reg.Folder(id), old: folders[packageBase(strings.ToLower(pe.PackageID))]})
+		job.mods = append(job.mods, settingsMod{name: pe.Name, folder: settingsID(reg.Folder(id), pe.PackageID, waylith), old: folders[packageBase(strings.ToLower(pe.PackageID))]})
 	}
 	return job
 }
@@ -1128,7 +1129,7 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	r.Plan.copyAlways = launchRisks(risks, nil) || full.MissingDLC()
 	settings := a.packSettings(st, p, reg, pp.useLocal, r.UserData)
 	// The pack's own settings (10 §3 step 4): written once per revision, missing files only.
-	folderOf := pp.folderOf(p, reg)
+	folderOf := pp.folderOf(p, reg, settingsWaylith(e))
 	ps := readPackState(dir)
 	seed := !p.Settings.Empty() && ps.SettingsRevision < p.Rev()
 	if dryRun {
@@ -1329,8 +1330,9 @@ func (pp *packLaunchPlan) linkChanges(p *Pack, name, dir, mods string, r *PackLa
 	return nil
 }
 
-// folderOf maps each of the pack's packageIds to the folder the game reads it from.
-func (pp *packLaunchPlan) folderOf(p *Pack, reg *loadout.Registry) map[string]string {
+// folderOf maps each of the pack's packageIds to the identifier the game names its settings
+// files after: the folder it reads it from, with 1.7's package id when waylith (settingsID).
+func (pp *packLaunchPlan) folderOf(p *Pack, reg *loadout.Registry, waylith bool) map[string]string {
 	folderOf := map[string]string{}
 	for _, pe := range p.Entries {
 		if pe.Official || pe.PackageID == "" {
@@ -1340,7 +1342,7 @@ func (pp *packLaunchPlan) folderOf(p *Pack, reg *loadout.Registry) map[string]st
 		if m := pp.useLocal[pe.Folder]; m != nil {
 			id = m.ID
 		}
-		folderOf[packageBase(strings.ToLower(pe.PackageID))] = reg.Folder(id)
+		folderOf[packageBase(strings.ToLower(pe.PackageID))] = settingsID(reg.Folder(id), pe.PackageID, waylith)
 	}
 	return folderOf
 }
