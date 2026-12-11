@@ -16,6 +16,10 @@ Open questions only. A finished investigation lives in git history; its conclusi
 - The Steam request-rate fixes (11 §2.1, 16 §4.3) await a VM check of browsing uncached Workshop Mods.
 - Publishing RimArcho on the Workshop and updating from it with anonymous SteamCMD is open; the Web API returns no version, so the version would go in an item tag.
 
+## Network
+
+- The mainland ingress on the Beijing VPS (17 §2.2) is built and on loopback; public rollout waits for the filing, the data-handling questions and a Worker change for per-sender limits: [2026-12-11_mainland-ingress.md](2026-12-11_mainland-ingress.md).
+
 ## VM testing
 
 - The VM automation method (player-action map, scenario contract, pass criteria, scenarios) is in use by UserGuide/release-vm-tests.md and scripts/vm/phase1a.md.

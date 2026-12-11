@@ -30,7 +30,10 @@ func TestRule162161ResearchScheduleGates(t *testing.T) {
 		t.Fatal(err)
 	}
 	probes, sends := 0, 0
-	probe := func(context.Context) feedback.TransportStudy { probes++; return feedback.TransportStudy{Version: 1} }
+	probe := func(context.Context) []feedback.TransportStudy {
+		probes++
+		return []feedback.TransportStudy{{Version: 1}}
+	}
 	failSend := func(context.Context, feedback.TransportStudy) error { sends++; return errors.New("offline fixture") }
 	never := func(why string) func(int) int {
 		return func(int) int { t.Fatal("drew a study: " + why); return 0 }

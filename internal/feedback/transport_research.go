@@ -22,9 +22,20 @@ import (
 const researchOrigin = "https://" + primaryFeedbackHost
 const researchAgent = "RimArcho-Transport-Research/1"
 
+// MainlandHost is the mainland ingress's host name (feedback-relay/ingress, 17 §2.2
+// "Mainland ingress"): a Transport Research target of its own and, when the player allows
+// it, the feedback route after the relay failed. Empty until its public rollout, which
+// turns both off. Tests set it to a local server.
+var MainlandHost = ""
+
+// MainlandTarget names studies of MainlandHost. A study's target is its stratum: the
+// collector counts each target under its own bins and never adds one to another.
+const MainlandTarget = "bj"
+
 // TransportStudy is deliberately independent of feedback and usage data (17 §2.2).
 type TransportStudy struct {
 	LanguageGroup string           `json:"lang_group,omitempty"`
+	Target        string           `json:"target,omitempty"`
 	Sample        string           `json:"sample,omitempty"`
 	Version       int              `json:"version"`
 	DNS           string           `json:"dns"`
@@ -53,8 +64,29 @@ func newStudy() TransportStudy {
 // RunTransportStudy compares TCP, QUIC v1, TCP+ECH, QUIC v1+ECH against
 // one system-resolved address of the official relay. It does not upload.
 func RunTransportStudy(ctx context.Context) TransportStudy {
+	return studyHost(ctx, primaryFeedbackHost)
+}
+
+// RunTransportStudies runs the relay's study, then one per further target (MainlandHost
+// once it is set), each against its own host with the same budgets. Each comes back as a
+// study of its own, to be sent on its own: nothing joins them.
+func RunTransportStudies(ctx context.Context) []TransportStudy {
+	return runStudies(ctx, studyHost)
+}
+
+func runStudies(ctx context.Context, study func(context.Context, string) TransportStudy) []TransportStudy {
+	out := []TransportStudy{study(ctx, primaryFeedbackHost)}
+	if MainlandHost != "" && ctx.Err() == nil {
+		s := study(ctx, MainlandHost)
+		s.Target = MainlandTarget
+		out = append(out, s)
+	}
+	return out
+}
+
+func studyHost(ctx context.Context, host string) TransportStudy {
 	s := runTransportStudy(ctx, func(ctx context.Context) (string, error) {
-		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, primaryFeedbackHost)
+		addrs, err := net.DefaultResolver.LookupIPAddr(ctx, host)
 		if err != nil {
 			return "", err
 		}
@@ -64,16 +96,28 @@ func RunTransportStudy(ctx context.Context) TransportStudy {
 			}
 		}
 		return "", errors.New("no public address")
-	}, studyConfig, studyTrial)
+	}, func(ctx context.Context, peer string) (echBootstrap, string) {
+		return studyConfig(ctx, host, peer)
+	}, func(ctx context.Context, peer string, quic bool, cfg []byte) ResearchTrial {
+		return studyTrial(ctx, host, peer, quic, cfg)
+	})
 	s.LanguageGroup = NetworkLanguageGroup()
 	return s
 }
 
-// TransportResearchIsDirect respects the configured proxy for automatic studies.
+// TransportResearchIsDirect respects the configured proxy for automatic studies: every
+// target must be reached directly.
 func TransportResearchIsDirect() bool {
-	req, _ := http.NewRequest(http.MethodGet, researchOrigin+"/health", nil)
-	proxy, err := netcfg.ProxyFor(req)
-	return err == nil && proxy == nil
+	for _, host := range []string{primaryFeedbackHost, MainlandHost} {
+		if host == "" {
+			continue
+		}
+		req, _ := http.NewRequest(http.MethodGet, "https://"+host+"/health", nil)
+		if proxy, err := netcfg.ProxyFor(req); err != nil || proxy != nil {
+			return false
+		}
+	}
+	return true
 }
 
 func runTransportStudy(ctx context.Context, resolve func(context.Context) (string, error),
@@ -108,19 +152,22 @@ func runTransportStudy(ctx context.Context, resolve func(context.Context) (strin
 	return s
 }
 
-func studyConfig(ctx context.Context, peer string) (echBootstrap, string) {
-	u, _ := url.Parse(researchOrigin)
-	// Query only the same authenticated relay. TCP is independent of the
+// studyConfig asks the target for its ECH configuration. A target without one (the
+// mainland ingress serves none) gives "unavailable", and its ECH trials are skipped, not
+// counted as failures.
+func studyConfig(ctx context.Context, host, peer string) (echBootstrap, string) {
+	u, _ := url.Parse("https://" + host)
+	// Query only the same authenticated target. TCP is independent of the
 	// availability of UDP so one failure need not suppress all ECH controls.
-	t := tcpECHDirect(primaryFeedbackHost, peer, nil)
+	t := tcpECHDirect(host, peer, nil)
 	defer t.CloseIdleConnections()
 	q, cancel := context.WithTimeout(ctx, 4*time.Second)
-	req, _ := http.NewRequestWithContext(q, http.MethodGet, researchOrigin+"/ech-config", nil)
+	req, _ := http.NewRequestWithContext(q, http.MethodGet, u.String()+"/ech-config", nil)
 	req.Header.Set("User-Agent", researchAgent)
 	res, err := strictClient(t).Do(req)
 	if err == nil {
 		if res.StatusCode == http.StatusOK {
-			if b, ok := parseECHBootstrap(res.Body, primaryFeedbackHost, time.Now()); ok {
+			if b, ok := parseECHBootstrap(res.Body, host, time.Now()); ok {
 				res.Body.Close()
 				cancel()
 				return b, "tcp"
@@ -135,14 +182,14 @@ func studyConfig(ctx context.Context, peer string) (echBootstrap, string) {
 	return echBootstrap{}, "unavailable"
 }
 
-func studyTrial(ctx context.Context, peer string, quic bool, cfg []byte) ResearchTrial {
+func studyTrial(ctx context.Context, host, peer string, quic bool, cfg []byte) ResearchTrial {
 	var rt http.RoundTripper
 	if quic {
-		t := h3Direct(primaryFeedbackHost, peer, cfg)
+		t := h3Direct(host, peer, cfg)
 		defer t.Close()
 		rt = t
 	} else {
-		t := tcpECHDirect(primaryFeedbackHost, peer, cfg)
+		t := tcpECHDirect(host, peer, cfg)
 		defer t.CloseIdleConnections()
 		rt = t
 	}
@@ -155,7 +202,7 @@ func studyTrial(ctx context.Context, peer string, quic bool, cfg []byte) Researc
 		TLSHandshakeStart: func() { tlsStart.Store(true) },
 		GotConn:           func(httptrace.GotConnInfo) { handshake.CompareAndSwap(0, int64(time.Since(start))+1) },
 	})
-	req, _ := http.NewRequestWithContext(q, http.MethodGet, researchOrigin+"/health", nil)
+	req, _ := http.NewRequestWithContext(q, http.MethodGet, "https://"+host+"/health", nil)
 	req.Header.Set("User-Agent", researchAgent)
 	res, err := strictClient(rt).Do(req)
 	trace := ResearchTrial{}
@@ -227,6 +274,7 @@ func researchFailure(err error) string {
 func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	var wire struct {
 		LanguageGroup string          `json:"lang_group,omitempty"`
+		Target        string          `json:"target,omitempty"`
 		Sample        string          `json:"sample,omitempty"`
 		Version       int             `json:"version"`
 		DNS           string          `json:"dns"`
@@ -243,6 +291,7 @@ func SendTransportStudy(ctx context.Context, r io.Reader) error {
 	d.DisallowUnknownFields()
 	if d.Decode(&wire) != nil || d.Decode(new(any)) != io.EOF || wire.Version != 1 || len(wire.Trials) != 4 ||
 		!slices.Contains([]string{"", "zh-Hans", "other"}, wire.LanguageGroup) ||
+		!slices.Contains([]string{"", MainlandTarget}, wire.Target) ||
 		!slices.Contains([]string{"ok", "timeout", "error"}, wire.DNS) ||
 		!slices.Contains([]string{"tcp", "quic", "unavailable", "skipped"}, wire.Config) ||
 		!validResearchBand(wire.DNSLatency) || wire.ConfigLatency != "none" && !validResearchBand(wire.ConfigLatency) {

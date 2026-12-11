@@ -60,3 +60,40 @@ func TestTransportStudySkipsUnavailableLegs(t *testing.T) {
 		t.Fatal(s)
 	}
 }
+
+// TestRule17ResearchMainlandTargetSeparate: with the mainland ingress set, one study runs per
+// target, against its own host, and the mainland study carries target "bj" so the collector
+// keeps it apart; without it only the relay is studied. A report with any other target is
+// refused before upload (17 §2.2 "Mainland ingress").
+func TestRule17ResearchMainlandTargetSeparate(t *testing.T) {
+	var hosts []string
+	study := func(_ context.Context, host string) TransportStudy {
+		hosts = append(hosts, host)
+		return newStudy()
+	}
+	old := MainlandHost
+	t.Cleanup(func() { MainlandHost = old })
+	MainlandHost = ""
+	if s := runStudies(context.Background(), study); len(s) != 1 || s[0].Target != "" {
+		t.Fatal(s)
+	}
+	MainlandHost = "ingress.example"
+	s := runStudies(context.Background(), study)
+	if len(s) != 2 || s[0].Target != "" || s[1].Target != MainlandTarget ||
+		!reflect.DeepEqual(hosts, []string{primaryFeedbackHost, primaryFeedbackHost, "ingress.example"}) {
+		t.Fatal(s, hosts)
+	}
+	b, _ := json.Marshal(s[1])
+	if !strings.Contains(string(b), `"target":"bj"`) {
+		t.Fatal(string(b))
+	}
+	b, _ = json.Marshal(s[0])
+	if strings.Contains(string(b), `"target"`) {
+		t.Fatal(string(b))
+	}
+	report := strings.Replace(string(b), `{"version"`, `{"target":"elsewhere","version"`, 1)
+	if err := SendTransportStudy(context.Background(), strings.NewReader(report)); err == nil ||
+		!strings.Contains(err.Error(), "invalid transport report") {
+		t.Fatal(err)
+	}
+}

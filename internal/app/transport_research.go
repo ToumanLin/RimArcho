@@ -30,11 +30,11 @@ func (a *App) researchEnabled() bool {
 // checks consent again before upload and never writes a queued report to disk.
 func (a *App) SampleTransportResearch(ctx context.Context) {
 	a.sampleTransportResearch(ctx, netcfg.RecentResearchFallback(a.Now()), rand.IntN,
-		feedback.RunTransportStudy, feedback.UploadTransportStudy)
+		feedback.RunTransportStudies, feedback.UploadTransportStudy)
 }
 
 func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick func(int) int,
-	probe func(context.Context) feedback.TransportStudy,
+	probe func(context.Context) []feedback.TransportStudy,
 	send func(context.Context, feedback.TransportStudy) error) {
 	if ctx.Err() != nil || !a.researchEnabled() {
 		return
@@ -100,15 +100,18 @@ func (a *App) sampleTransportResearch(ctx context.Context, fallback bool, pick f
 			}
 		}
 	}()
-	s := probe(q)
-	if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
-		return
+	// One draw studies every target; each study is sent on its own, so the collector never
+	// adds one target's results to another's (17 §2.2).
+	for _, s := range probe(q) {
+		if q.Err() != nil || !a.researchEnabled() || !feedback.TransportResearchIsDirect() {
+			return
+		}
+		s.Sample = "normal"
+		if fallback {
+			s.Sample = "fallback"
+		}
+		_ = send(q, s)
 	}
-	s.Sample = "normal"
-	if fallback {
-		s.Sample = "fallback"
-	}
-	_ = send(q, s)
 }
 
 // SaveTransportResearch creates only the new file the player picked (02 §1).
