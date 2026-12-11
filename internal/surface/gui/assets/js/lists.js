@@ -460,7 +460,7 @@ export function renderRows(k) {
     paintMark($(".m", d), mk, up, down);
     // the row's own tint when settings › tag colour on rows is "whole row" (issue #66)
     d.classList.toggle("marked", !!mk);
-    if (mk) d.style.setProperty("--mark-c", mk.color); else d.style.removeProperty("--mark-c");
+    d.style.setProperty("--mark-c", mk ? mk.color : ""); // "" removes it
     if (k === 0 && it.copyCount > 1 && it.copyLabel) {
       d.classList.add("copy-item");
       $(".t",d).textContent="└ " + it.copyLabel;
