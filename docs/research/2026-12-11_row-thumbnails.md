@@ -23,7 +23,7 @@ None of these caches has a size cap; they grow with the Mods the player looks at
 
 ## 3. The prototype
 
-Branch `claude/thumbs-study-051555`: 9a469ae6 (prototype), 735afa2c (pictures at the screen's scale).
+Branch `claude/thumbs-study-051555`: b8f0e9b5 (prototype), d0cf2de3 (pictures at the screen's scale), rebased on master aa6a7484.
 
 - **Setting**: Settings › interface › "cover pictures on rows" (`ui.thumbs off|on`, `archo config set ui.thumbs on`), in all six languages. It applies at the next redraw of the rows.
 - **Where**: a 40×24 slot before the Mod's name: in the editor between the category glyph and the name (Enabled and Disabled, every installed row), in the library after the open/close chevron on each Mod row (not on its copies, which share the picture). Rows keep their height (28 px editor, 30 px library); see §6 for taller rows.
@@ -35,7 +35,7 @@ Branch `claude/thumbs-study-051555`: 9a469ae6 (prototype), 735afa2c (pictures at
 
 ## 4. Measurements
 
-All data, scripts and raw JSON: `D:\RimArcho-test\day-1211\thumbs\` (`measure.mjs`, `summarize.py`, `results/`).
+All data, scripts and raw JSON: `D:\RimArcho-test\day-1211\thumbs\` (`measure.mjs`, `summarize.py`, `results/`); before | after screenshots (zh dark, en light): `shots\index.html` there.
 
 ### 4.1 Method
 
@@ -56,7 +56,7 @@ Small home, 1,354 Mods:
 | on, cold | 190 (54/61/36) | 211 | 241 | 245 | 297 (63/122/73) | 279 | 162 (81/5/39) |
 | on, warm | 190 | 212 | 266 | 277 | 307 (59/122/88) | 284 | 158 (75/6/40) |
 | on1x, cold | 191 | 212 | 257 | 267 | 318 (65/143/71) | 274 | 163 |
-| canvas, cold | 189 | 214 | 268 | 279 | 345 (64/168/56) | 310 | 182 (–/5/41) |
+| canvas, cold | 189 | 214 | 268 | 279 | 345 (64/168/56) | 310 | 182 (81/5/41) |
 
 Big home, 6,574 copies:
 
@@ -68,7 +68,8 @@ Big home, 6,574 copies:
 | on, warm | 244 | 264 | 365 | 389 | 477 (136/209/94) | 426 | 256 (168/5/46) |
 | on1x, cold | 243 | 267 | 358 | 369 | 463 (115/231/79) | 409 | 256 |
 | on1x, warm | 242 | 261 | 347 | 379 | 493 (147/229/78) | 408 | 255 |
-__CANVAS_BIG_ROW__
+| canvas, cold | 248 | 277 | 406 | 432 | 571 (118/301/59) | 524 | 297 (154/7/45) |
+
 - **Off costs nothing**: "off" and "before" agree within run-to-run noise (±25 MB on the scrolled samples).
 - **On, the first screen costs ~15 MB** (start and editor: +12–17 MB).
 - **Scrolling adds with each distinct picture shown**: the renderer keeps the decoded images and the GPU process their textures. After a pass through every row: +75–85 MB on the small home and +130–165 MB on the big one. It does not come back while the window is in use.
@@ -93,7 +94,7 @@ __CANVAS_BIG_ROW__
 ### 4.4 Variants that did not help
 
 - **40×24 pictures at 100 %** (on1x): a quarter of the pixels, but the same memory growth (small home 318 against 297 MB, big 463–493 against 477–489 MB). So the cost is per picture held, not per pixel. I kept it anyway: at 100 % it needs less disk and is just as sharp; at 150–200 % the 80×48 picture is used.
-- **Canvas + ImageBitmap**: fetch → `createImageBitmap` (decoded off the main thread) → draw into a canvas per slot, at most 300 bitmaps kept and the rest closed. It was worse: small home 345 MB after the library scroll (renderer 168 MB, from fetched blobs waiting for collection), and a library redraw throws away the canvases, which tripled the requests. Not kept; the branch uses `<img>`.
+- **Canvas + ImageBitmap**: fetch → `createImageBitmap` (decoded off the main thread) → draw into a canvas per slot, at most 300 bitmaps kept and the rest closed. It was worse: 345 MB (small) and 571 MB (big) after the library scroll, renderer 168 and 301 MB from fetched blobs waiting for collection, and 182 / 297 MB after the low-memory switch. A library redraw also throws away the canvases, which tripled the requests. Not kept; the branch uses `<img>`.
 
 ### 4.5 Weak machine
 

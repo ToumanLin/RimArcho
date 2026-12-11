@@ -10,6 +10,7 @@ Open questions only. A finished investigation lives in git history; its conclusi
 - #34: the patch-phase remainder (failed targets × folder walks) and the minutes-long save have proposed fixes and timing fields, not yet built.
 - A static missing-texture check before launch was judged not worth building (2026-12-04); the cheap 1.7 texture index could still serve 06 §2 "File providers".
 - DDS: the in-game visual check of todds output (orientation, transparency, BC1/BC7, sizes not divisible by 4) is pending; whether to take over DDS left by other tools and whether to read `.dds.zstd` are undecided.
+- Cover pictures on rows (GitHub #20): prototype on branch `claude/thumbs-study-051555`, measured; default and row height wait for the user: [2026-12-11_row-thumbnails.md](2026-12-11_row-thumbnails.md).
 
 ## Steam and distribution
 
