@@ -2,6 +2,8 @@ package app
 
 import (
 	"encoding/json"
+	"os"
+	"path/filepath"
 	"strconv"
 	"time"
 
@@ -40,12 +42,28 @@ type residueAnswer struct {
 // RimWorld running and suspend its Workshop work, so the ask is held back while Steam has
 // Workshop work of the game (steamWorkshopBusy) and, in a background scan, to one automatic
 // worker start per autoWorkerGap (GitHub #67); while held back, the last answer stands.
+//
+// A folder the manifest does not list at all is residue, unless it is newer than the manifest
+// (newerThanManifest): Steam writes a fresh subscription down some time after the download,
+// and until then the folder is a new subscription as likely as a leftover (1.1.11 player
+// report: freshly subscribed Mods dimmed, and resubscribing changed nothing). Such a folder is
+// asked about as well, within the same limits; with no answer of Steam's since the folder
+// arrived it is not residue: RimArcho cannot tell yet. Once Steam rewrites the manifest the
+// folder is no longer newer, and the manifest decides again.
 func (a *App) confirmResidue(obs []*scan.Observation) {
 	var ask []*scan.Observation
+	arrived := map[*scan.Observation]time.Time{} // newer than the manifest: when the folder arrived
+	manifests := map[string]time.Time{}
 	for _, ob := range obs {
-		// only a folder Steam still lists as installed is in doubt; one its manifest does not
-		// know at all is residue
-		if ob.Residue && !ob.ResidueUnknown && ob.ACF != nil && ob.Loc.Kind == source.Workshop && isDigits(ob.WorkshopID) {
+		if !ob.Residue || ob.ResidueUnknown || ob.Loc.Kind != source.Workshop || !isDigits(ob.WorkshopID) {
+			continue
+		}
+		// a folder Steam still lists as installed is in doubt; one its manifest does not know
+		// at all only when it is newer than the manifest
+		if ob.ACF != nil {
+			ask = append(ask, ob)
+		} else if at, ok := newerThanManifest(ob, manifests); ok {
+			arrived[ob] = at
 			ask = append(ask, ob)
 		}
 	}
@@ -80,13 +98,37 @@ func (a *App) confirmResidue(obs []*scan.Observation) {
 	}
 	for _, ob := range ask {
 		ans, ok := known[ob.WorkshopID]
+		at, isNew := arrived[ob]
+		if isNew && ok && time.Unix(0, ans.At).Before(at) {
+			ok = false // an answer from before the folder arrived says nothing about it
+		}
 		switch {
+		case (!ok || !held && !fresh(ob.WorkshopID)) && isNew:
+			ob.Residue = false // cannot tell yet: a new subscription as likely as a leftover
 		case !ok || !held && !fresh(ob.WorkshopID):
 			ob.ResidueUnconfirmed = true
 		case ans.Sub:
 			ob.Residue = false
 		}
 	}
+}
+
+// newerThanManifest: the Workshop folder of ob changed after Steam last wrote the manifest of
+// its content root, and when (the folder's time). manifests caches each manifest's time.
+func newerThanManifest(ob *scan.Observation, manifests map[string]time.Time) (time.Time, bool) {
+	p := scan.ACFPathFor(filepath.Dir(ob.Loc.Path))
+	mt, ok := manifests[p]
+	if !ok {
+		if fi, err := os.Stat(p); err == nil {
+			mt = fi.ModTime()
+		}
+		manifests[p] = mt
+	}
+	fi, err := os.Stat(ob.Loc.Path)
+	if mt.IsZero() || err != nil || !fi.ModTime().After(mt) {
+		return time.Time{}, false
+	}
+	return fi.ModTime(), true
 }
 
 // canAskSteam: the Steam client runs and no game does (the worker would start as RimWorld
