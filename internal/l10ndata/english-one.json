@@ -1576,6 +1576,18 @@
    "t": " old file record"
   }
  ],
+ "api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there": [
+  {
+   "a": 0,
+   "f": " DLLs",
+   "t": " DLL"
+  },
+  {
+   "a": 2,
+   "f": " mods use",
+   "t": " mod uses"
+  }
+ ],
  "defs: %d files, %d defs from %d active mods": [
   {
    "a": 0,

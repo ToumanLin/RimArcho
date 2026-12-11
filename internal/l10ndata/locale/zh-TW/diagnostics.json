@@ -404,7 +404,7 @@
   "patches that find nothing usually fail with red errors: such mods were error sources in 37% of logs (4.5% by chance)": "落空的補丁通常會報紅字：分享的日誌裡這樣的 Mod 有 37% 出錯（隨便挑一個是 4.5%）",
   "patches: %d files, %d operations": "Patch：%d 個檔案，%d 個操作",
   "patches: %d/%d operations": "Patch 操作 %d/%d",
-  "api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there": "API：檢查了 %d 個針對遊戲編譯的 DLL（%d 個來自快取），%d 個 Mod 用到了不存在的東西",
+  "api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there": "API：檢查了 %d 個引用遊戲的 DLL（%d 個來自快取），%d 個 Mod 用到了不存在的東西",
   "pawn generation failed": "產生小人失敗",
   "pawn kind": "角色種類",
   "phase not recorded": "未記錄階段",

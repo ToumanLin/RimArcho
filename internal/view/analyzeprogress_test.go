@@ -20,7 +20,7 @@ func TestRule16AnalyzeProgressInChinese(t *testing.T) {
 		"done: 0 failed operations, 1 findings, 421ms":    "完成：0 个操作失败，1 个发现，用时 421ms",
 		"patches: 3/40 operations":                        "Patch 操作 3/40",
 		"indexing def references":                         "正在为 Def 引用建索引",
-		"api: 2 DLLs bound against the game (1 from the cache), 0 mods use what is not there": "API：检查了 2 个针对游戏编译的 DLL（1 个来自缓存），0 个 Mod 用到了不存在的东西",
+		"api: 2 DLLs bound against the game (1 from the cache), 0 mods use what is not there": "API：检查了 2 个引用游戏的 DLL（1 个来自缓存），0 个 Mod 用到了不存在的东西",
 		"security: reading what the enabled mods can do":                                      "安全检查：正在读取已启用 Mod 能做的事",
 		"security: 3 enabled mods not read yet; the next check or scan reads them":            "安全检查：还有 3 个已启用的 Mod 没读完；下次检查或扫描会读",
 		"something new": "something new",

@@ -46,14 +46,12 @@ func DirectoryNeedsLocation(d app.ManagedDirectory) bool {
 // DirectoriesToLocate is what the startup check asks to locate: one row per folder. Game
 // Configs on one game folder move together when it is located (03 §6), so they share one
 // row named after all of them (regression 2026-12-11 W2 bug 4: five rows for one folder).
+// Rows that need no location stay as they are.
 func DirectoriesToLocate(dirs []app.ManagedDirectory) []app.ManagedDirectory {
 	var out []app.ManagedDirectory
 	seen := map[string]int{}
 	for _, d := range dirs {
-		if !DirectoryNeedsLocation(d) {
-			continue
-		}
-		if d.Kind == "game" && d.Path != "" {
+		if d.Kind == "game" && d.Path != "" && DirectoryNeedsLocation(d) {
 			k := filepath.Clean(d.Path) // Game Configs of one installation share its GameRoot
 			if i, ok := seen[k]; ok {
 				out[i].Label += ", " + d.Label

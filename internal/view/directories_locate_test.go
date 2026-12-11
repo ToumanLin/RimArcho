@@ -20,7 +20,15 @@ func TestRule03StartupLocatesOneRowPerFolder(t *testing.T) {
 		{ID: "game:5", Kind: "game", Label: "other", Path: `D:\RimWorld`, Status: "missing"},
 		{ID: "workshop", Kind: "workshop", Path: `D:\Steam\workshop\content\294100`, Status: "missing"},
 	}
-	got := DirectoriesToLocate(dirs)
+	var got []app.ManagedDirectory
+	for _, d := range DirectoriesToLocate(dirs) {
+		if DirectoryNeedsLocation(d) {
+			got = append(got, d)
+		}
+	}
+	if len(DirectoriesToLocate(dirs)) != 4 {
+		t.Errorf("a folder that is fine stays listed: %+v", DirectoriesToLocate(dirs))
+	}
 	if len(got) != 3 {
 		t.Fatalf("rows: %+v", got)
 	}

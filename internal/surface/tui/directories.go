@@ -17,6 +17,9 @@ func (m *model) promptDirectories() bool {
 	p := &panel{title: T("some directories need their new location")}
 	ids := map[string]app.ManagedDirectory{}
 	for _, d := range view.DirectoriesToLocate(dirs) {
+		if !view.DirectoryNeedsLocation(d) {
+			continue
+		}
 		label := view.DirectoryLabel(d) + "  " + d.Path
 		p.choices = append(p.choices, label)
 		ids[label] = d
