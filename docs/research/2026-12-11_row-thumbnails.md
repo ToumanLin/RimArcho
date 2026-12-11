@@ -1,6 +1,6 @@
 # Cover pictures on rows (GitHub #20)
 
-> Status: research with a working prototype, 2026-12-11, branch `claude/thumbs-study-051555`, not merged. Question: should the list editor and the Mod library show each Mod's preview picture on its row, now that three players asked for it (GitHub #20, its follow-up comment, and a RimCrow player on 2026-12-11)? #20 was turned down for memory. Answer: ship it as a switch, **off by default**. With the setting off nothing changes. With it on, open times and scrolling stay as they are (no long tasks, frame p95 ≤ 24 ms), and the disk cache is small (9 MB for 6,500 pictures). Memory is the cost, and it is what #20 feared, though only while the player browses: WebView2 keeps every picture it has shown, so the window grows with the number of distinct Mods scrolled past, by about 75–85 MB after a pass through 1,354 Mods and 130–165 MB through 6,574 copies. About two minutes after the last input, RimArcho's existing low-memory switch takes that back down to +12–28 MB. Making the first pictures costs one CPU core about 14 ms per Mod (twice that on an i9‑9900K). Smaller pictures and a canvas-based page did not reduce the growth (§4.4).
+> Status: research with a working prototype, 2026-12-11, branch `claude/thumbs-study-051555`, merged into master on 2026-12-11 with the setting off by default (§8). Question: should the list editor and the Mod library show each Mod's preview picture on its row, now that three players asked for it (GitHub #20, its follow-up comment, and a RimCrow player on 2026-12-11)? #20 was turned down for memory. Answer: ship it as a switch, **off by default**. With the setting off nothing changes. With it on, open times and scrolling stay as they are (no long tasks, frame p95 ≤ 24 ms), and the disk cache is small (9 MB for 6,500 pictures). Memory is the cost, and it is what #20 feared, though only while the player browses: WebView2 keeps every picture it has shown, so the window grows with the number of distinct Mods scrolled past, by about 75–85 MB after a pass through 1,354 Mods and 130–165 MB through 6,574 copies. About two minutes after the last input, RimArcho's existing low-memory switch takes that back down to +12–28 MB. Making the first pictures costs one CPU core about 14 ms per Mod (twice that on an i9‑9900K). Smaller pictures and a canvas-based page did not reduce the growth (§4.4).
 
 ## 1. Why #20 was turned down, and what players asked
 
@@ -23,7 +23,7 @@ None of these caches has a size cap; they grow with the Mods the player looks at
 
 ## 3. The prototype
 
-Branch `claude/thumbs-study-051555`: b8f0e9b5 (prototype), d0cf2de3 (pictures at the screen's scale), rebased on master aa6a7484.
+Branch `claude/thumbs-study-051555`: b8f0e9b5 (prototype), d0cf2de3 (pictures at the screen's scale); later commits tighten the rows (§8).
 
 - **Setting**: Settings › interface › "cover pictures on rows" (`ui.thumbs off|on`, `archo config set ui.thumbs on`), in all six languages. It applies at the next redraw of the rows.
 - **Where**: a 40×24 slot before the Mod's name: in the editor between the category glyph and the name (Enabled and Disabled, every installed row), in the library after the open/close chevron on each Mod row (not on its copies, which share the picture). Rows keep their height (28 px editor, 30 px library); see §6 for taller rows.
@@ -107,7 +107,7 @@ Big home, 6,574 copies:
 - **Not on by default.** The memory while browsing (+75–165 MB) goes against what #20 was turned down for and against 16 §10. The first pass also costs a CPU core for one to three minutes on a large library. Both are fine for a player who chose the pictures, and not for every player.
 - **Limits, as built**: a 40×24 slot (rows keep 28/30 px); only rows on screen, 90 ms after scrolling stops; a request for a row scrolled away is abandoned before its decode; one full decode at a time (shared with the launch backgrounds); pictures at the screen's scale; cache `cache/rowthumbs` capped at 32 MB, least recently shown out first.
 - **If it should be on by default later**, the WebView2 growth must be bounded first. The lead I would test: when pictures are on, ask WebView2 for low memory sooner after scrolling stops (for example 20 s without input instead of two minutes), which §4.2 shows takes the pictures back. The redraw cost after each trim has to be measured. Two smaller items: make pictures in the background after a scan, one core at idle priority, so the first scroll is warm; and remember each Mod's found Preview.png so a warm request skips the folder listing.
-- **Before merging**: add `cache/rowthumbs` to 02 §1 (written when a row shows a picture; removed with the data directory), and decide the questions in §6.
+- `cache/rowthumbs` is in 02 §1's write list.
 
 ## 6. Open questions for the user
 
@@ -120,5 +120,12 @@ Big home, 6,574 copies:
 
 ## 7. Found on the way
 
-- **Databases below schema 38 no longer open on master.** `store.upgradeGameEnvironment` (37 → 38) runs `indexTriggerSQL()`, and since 2849b0ea8 (Suggested tags) `indexTables` names `auto_tag` and `auto_tag_hide`, which only a later migration creates. Opening the synthetic big home (schema 35) panics with `store: migrate to v38: SQL logic error: no such table: main.auto_tag`. A player upgrading from a release older than schema 38 would hit it. Not fixed here; I created the two tables in my copy to measure.
+- **Databases below schema 38 did not open on master** (`migrate to v38: no such table: main.auto_tag`, from the Suggested tags migration order). Fixed on master in ef3a3b81 while I measured; 55476207 added a test that upgrades a 1.0.0 database to the current schema.
 - The memprobe host main listens on the fixed port 127.0.0.1:19348 for its Go statistics. Two memprobe windows at once (two sessions, or a shot during a measurement) share one answer, so a measurement can read another window's Go heap. Once a run of mine failed when that port went away mid-run. Per-process working sets (sample.ps1) are not affected. The harness is frozen tooling, so I only worked around it.
+
+## 8. Decided (2026-12-11, the user)
+
+- Merged with cover pictures off by default (§6 question 1).
+- With pictures on, the rows tighten: 4 px gaps, 12 px glyphs, a 36×22 picture, the tag colour band laid in the row's left padding; the editor's default split is 36:36:28 (§6 question 2: row height kept).
+- The load-order number before enabled rows is hidden by default for every player (`ui.rowpos`, Settings › interface › load order numbers); screen readers still hear each row's position. The source and type icons got their own switch (`ui.rowicons`, on).
+- Memory for the tightened rows was not measured again: the number of pictures and how they are held did not change.
