@@ -65,6 +65,10 @@ type GuideChoices struct {
 	ModFacts     bool   `json:"modFacts"`
 	// TagRows is ui.tagrows (band, background, title): it applies at once (issue #66)
 	TagRows string `json:"tagRows"`
+	// how the rows look besides the tag colour (16 §2.5): ui.thumbs, ui.rowpos, ui.rowicons
+	Thumbs   bool `json:"thumbs"`
+	RowPos   bool `json:"rowPos"`
+	RowIcons bool `json:"rowIcons"`
 }
 
 func (s *API) GuideChoices() GuideChoices {
@@ -74,7 +78,8 @@ func (s *API) GuideChoices() GuideChoices {
 	return GuideChoices{Updates: s.a.AutomaticEnabled(), Monitor: s.a.MonitorDefault(),
 		UsagePreview: view.UsagePingPreview(s.a),
 		Fallback:     fallback == "on" || fallback == "legacy" && cmds.Setting(s.a, "usage.ping") != "off",
-		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), TagRows: cmds.Setting(s.a, "ui.tagrows")}
+		ModFacts:     s.a.FactsChosen(), Research: s.a.ResearchChosen(), TagRows: cmds.Setting(s.a, "ui.tagrows"),
+		Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off"}
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run
