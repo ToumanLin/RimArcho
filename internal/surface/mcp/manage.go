@@ -145,7 +145,7 @@ func PackArgv(in PackIn) []string {
 		if in.TextureScale > 0 && in.TextureScale < 100 {
 			b.flag("textures", true).str("texture-scale", fmt.Sprint(in.TextureScale))
 		}
-		return b.flag("no-settings", in.NoSettings).flag("update", in.Update).flag("dry-run", in.DryRun).a
+		return b.flag("no-settings", in.NoSettings).flag("keep-versions", in.KeepVersions).flag("update", in.Update).flag("dry-run", in.DryRun).a
 	case "launch":
 		return argv("pack", "launch").pos(in.Name).flag("dry-run", in.DryRun).flag("move-duplicates", in.MoveDuplicates).a
 	case "export":
@@ -253,6 +253,7 @@ type PackIn struct {
 	TextureScale   int    `json:"texture_scale,omitempty" jsonschema:"build: also scale textures to this percent (20 25 40 50 60 75 80): slim"`
 	AsPlan         bool   `json:"as_plan,omitempty" jsonschema:"import of a list: also load it into the Loadout (undoable)"`
 	NoSettings     bool   `json:"no_settings,omitempty" jsonschema:"build: without Mod options"`
+	KeepVersions   bool   `json:"keep_versions,omitempty" jsonschema:"build: copy every mod whole, other game versions' folders too"`
 	Update         bool   `json:"update,omitempty" jsonschema:"build/import: a new revision; keeps saves"`
 	Unfinished     bool   `json:"unfinished,omitempty" jsonschema:"remove: what an interrupted build copied"`
 	DryRun         bool   `json:"dry_run,omitempty" jsonschema:"build / launch / remove / unlink: show, change nothing"`

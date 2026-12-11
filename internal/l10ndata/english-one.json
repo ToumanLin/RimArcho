@@ -610,7 +610,7 @@
    "t": " mod does"
   }
  ],
- "%d mods do not list game version %s.": [
+ "%d mods do not list game version %s: still in the pack, and may still work.": [
   {
    "a": 0,
    "f": " mods do",
@@ -1331,7 +1331,7 @@
    "t": " mod"
   }
  ],
- "Only what %s loads is kept: %d mods carry folders for other game versions; leaving them out saves %s.": [
+ "Every mod stays; only what %s loads is copied: %d mods carry folders for other game versions, leaving them out saves %s.": [
   {
    "a": 1,
    "f": " mods carry",

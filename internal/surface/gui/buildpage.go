@@ -12,6 +12,7 @@ import (
 
 type buildPageJob struct {
 	tex  int
+	keep bool // every game version's folders kept (BuildOptions.KeepVersions)
 	page *view.BuildPage
 	err  error
 	done bool
@@ -27,11 +28,12 @@ type buildPageReader struct {
 // BuildPage starts a private reader and returns its ticket before measuring folders
 // (16 §2.6, 16 §3.1). Only the latest request may publish a result. A request for the same
 // textures while that measurement is on its way joins it with a new ticket instead of
-// measuring the folders again (16 §8.9).
-func (s *API) BuildPage(tex int) (uint64, error) {
+// measuring the folders again (16 §8.9). keep copies every Mod whole, with its folders for
+// other game versions (10 §2).
+func (s *API) BuildPage(tex int, keep bool) (uint64, error) {
 	b := &s.buildRead
 	b.mu.Lock()
-	if b.job != nil && !b.job.done && b.job.tex == tex {
+	if b.job != nil && !b.job.done && b.job.tex == tex && b.job.keep == keep {
 		b.seq++
 		id := b.seq
 		b.mu.Unlock()
@@ -45,7 +47,7 @@ func (s *API) BuildPage(tex int) (uint64, error) {
 	b.mu.Lock()
 	b.seq++
 	id := b.seq
-	job := &buildPageJob{tex: tex}
+	job := &buildPageJob{tex: tex, keep: keep}
 	b.job = job
 	b.workers.Add(1)
 	b.mu.Unlock()
@@ -53,7 +55,7 @@ func (s *API) BuildPage(tex int) (uint64, error) {
 		defer b.workers.Done()
 		defer r.Close()
 		defer s.free.soon()
-		p, err := measureBuildPage(r, tex)
+		p, err := measureBuildPage(r, tex, keep)
 		b.mu.Lock()
 		defer b.mu.Unlock()
 		if b.job == job {
@@ -77,14 +79,14 @@ func (s *API) BuildPageResult(id uint64) (*view.BuildPage, error) {
 	return b.job.page, b.job.err
 }
 
-func measureBuildPage(r *app.App, tex int) (*view.BuildPage, error) {
+func measureBuildPage(r *app.App, tex int, keep bool) (*view.BuildPage, error) {
 	st, err := r.Loadout()
 	if err != nil {
 		return nil, err
 	}
 	plan, chip := st.Plan.Name, view.EnvChip(st.Ix.Env.Name, st.Ix.Env.GameVersion)
 	name := view.DefaultPackName(r, plan)
-	pl, err := r.PlanPack(name)
+	pl, err := r.PlanPack(name, keep)
 	if err == nil {
 		view.PlanTextures(r, pl, tex)
 	}

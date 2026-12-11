@@ -345,7 +345,7 @@ func TestPackBuildBackground(t *testing.T) {
 		return nil
 	}
 	start := time.Now()
-	if _, err := api.PackBuild("first", 0, false, false); err != nil {
+	if _, err := api.PackBuild("first", 0, false, false, false); err != nil {
 		t.Fatal(err)
 	}
 	// The build is held until release: a PackBuild that waited for it would not return.
@@ -367,7 +367,7 @@ func TestPackBuildBackground(t *testing.T) {
 	case <-time.After(heldLockLimit): // the build is held until release
 		t.Fatal("the pages wait for the build")
 	}
-	if _, err := api.PackBuild("second", 0, false, false); err == nil {
+	if _, err := api.PackBuild("second", 0, false, false, false); err == nil {
 		t.Fatal("a second build started")
 	}
 	waitPack := func(want string) string {
@@ -430,7 +430,7 @@ func TestBuildPageG14(t *testing.T) {
 	if p.Name == "" || api.PackNameCheck(p.Name) != "" {
 		t.Fatalf("default name %q: %s", p.Name, api.PackNameCheck(p.Name))
 	}
-	lines := api.PackDryRun(p.Name, 0, false, false)
+	lines := api.PackDryRun(p.Name, 0, false, false, false)
 	if len(lines) == 0 || !strings.Contains(strings.Join(lines, "\n"), "cannot build") {
 		t.Fatalf("dry run: %v", lines)
 	}
@@ -458,7 +458,7 @@ func TestBuildPageG14(t *testing.T) {
 	if p, _ := buildPage(t, api, 75); !p.Ok || p.Tex != 75 || p.Steps[2].Go != "" || p.Steps[2].Level == view.LevelBad {
 		t.Fatalf("with an encoder: %+v", p)
 	}
-	if lines := strings.Join(api.PackDryRun("tex one", 75, false, false), " | "); !strings.Contains(lines, "dry run") {
+	if lines := strings.Join(api.PackDryRun("tex one", 75, false, false, false), " | "); !strings.Contains(lines, "dry run") {
 		t.Fatalf("dry run with textures: %s", lines)
 	}
 	e.App.TextureEncoder = nil

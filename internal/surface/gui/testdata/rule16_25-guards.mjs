@@ -110,7 +110,7 @@ async function rule1625Build(x = {}) {
   const pageOf = (tex) => ({ name: "Plan 1207", plan: "Plan", ok: true, why: "", steps, tex, toolOk: !!x.toolOk,
     texChoices: [{ value: 0, label: "off" }, { value: 100, label: "pre-convert" }], env: "main", mods: 3, before: "1 GB", after: "1 GB", saves: "own", dir: "packs/x" });
   const api = {
-    BuildPage: async (tex) => { calls.push("measure " + tex); return tex; },
+    BuildPage: async (tex, keep) => { calls.push("measure " + tex + (keep ? " keep" : "")); return tex; },
     BuildPageResult: async (id) => (x.hold && x.hold.on ? null : pageOf(id)),
     Pack: async (name) => ({ name, facts: ["2 mods"], mods: [], dir: "packs/" + name, check: { items: [] }, unchecked: x.unchecked || "" }),
     PackLaunch: async (...a) => { calls.push("launch " + a[0]); return { text: "started" }; },
@@ -163,7 +163,19 @@ test("rule16_25: include Mod options off builds without settings", async () => {
   const opts = b.screen.querySelectorAll("input").find((i) => i.type === "checkbox" && i.id !== "pk-rev");
   opts.checked = false; opts.onchange();
   b.key("B", rule1625Upper); await flush();
-  assert.deepEqual(b.calls.filter((c) => c.startsWith("build")), ["build Plan 1207,0,true,false"]);
+  assert.deepEqual(b.calls.filter((c) => c.startsWith("build")), ["build Plan 1207,0,true,false,false"]);
+});
+
+// 10 §2, 16 §2.6: leaving out other game versions' folders is the player's choice; unticked,
+// the page is measured again with every folder kept and create keeps them (--keep-versions).
+test("rule16_25: leave out other game versions' folders off keeps every folder", async () => {
+  const b = await rule1625Build();
+  const trim = b.screen.querySelectorAll("input").find((i) => i.id === "pk-trim");
+  assert.ok(trim && trim.checked, "the choice is shown, on by default");
+  trim.checked = false; trim.onchange(); await flush();
+  assert.ok(b.calls.includes("measure 0 keep"), b.calls.join(" | "));
+  b.key("B", rule1625Upper); await flush();
+  assert.deepEqual(b.calls.filter((c) => c.startsWith("build")), ["build Plan 1207,0,false,false,true"]);
 });
 
 // 16 §2.6: while a build runs, the rows it finished are checked, the current one is marked,

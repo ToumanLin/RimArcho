@@ -145,7 +145,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 		check.Text = T("nothing breaks the game.") + sp() + Tf("The load order is sorted for the pack (%d moved); your list does not change.", r.Moved)
 		if n := len(r.Mismatch); n > 0 {
 			check.Level = LevelWarn
-			check.Text += sp() + Tf("%d mods do not list game version %s.", n, mm)
+			check.Text += sp() + Tf("%d mods do not list game version %s: still in the pack, and may still work.", n, mm)
 			for i, m := range r.Mismatch {
 				if i == 6 {
 					check.More = append(check.More, Tf("… %d more", n-6))
@@ -167,9 +167,13 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 				withOld++
 			}
 		}
-		if withOld > 0 {
-			trim.Text = Tf("Only what %s loads is kept: %d mods carry folders for other game versions; leaving them out saves %s.", mm, withOld, SizeText(r.Pack.Trimmed))
-		} else {
+		switch {
+		case r.KeepVersions:
+			trim.Title = T("copy every mod whole")
+			trim.Text = T("Every mod is copied whole, with its folders for other game versions.")
+		case withOld > 0:
+			trim.Text = Tf("Every mod stays; only what %s loads is copied: %d mods carry folders for other game versions, leaving them out saves %s.", mm, withOld, SizeText(r.Pack.Trimmed))
+		default:
 			trim.Text = Tf("Only what %s loads is kept; no mod carries folders for other game versions.", mm)
 		}
 		// converting textures needs room for the copy and the DDS at once (r.Peak)

@@ -15,7 +15,7 @@ import (
 
 func buildPage(t *testing.T, api *API, tex int) (*view.BuildPage, error) {
 	t.Helper()
-	id, err := api.BuildPage(tex)
+	id, err := api.BuildPage(tex, false)
 	if err != nil {
 		return nil, err
 	}
@@ -53,7 +53,7 @@ func TestBuildPageLatestMeasurementWins(t *testing.T) {
 	}()
 	returned := make(chan uint64, 1)
 	go func() {
-		id, err := api.BuildPage(100)
+		id, err := api.BuildPage(100, false)
 		if err != nil {
 			t.Error(err)
 		}
@@ -75,7 +75,7 @@ func TestBuildPageLatestMeasurementWins(t *testing.T) {
 	}
 	stampResponds(t, api)
 	e.App.Now = now
-	latest, err := api.BuildPage(50)
+	latest, err := api.BuildPage(50, false)
 	if err != nil {
 		t.Fatal(err)
 	}
