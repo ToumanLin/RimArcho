@@ -561,5 +561,7 @@
   "could not be checked": "無法檢查",
   "your report on %s: %s": "你對 %s 的舉報：%s",
   "new verdict": "新結論",
-  "no longer kept by the relay": "中繼站已不再儲存"
+  "no longer kept by the relay": "中繼站已不再儲存",
+  "GitHub release lookup failed": "GitHub 版本查詢失敗",
+  "GitHub release lookup failed (%s)": "GitHub 版本查詢失敗（%s）"
 }

@@ -676,7 +676,9 @@ function needCounts(d) {
     c.append(num, el("span", "lbl", label));
     row.append(c);
   };
-  const shown = listed(d).filter((x) => !x.done);
+  // a quiet (dim) hint is listed in worth knowing but not counted: nothing to handle
+  // (decision 2026-12-11 Q1)
+  const shown = listed(d).filter((x) => !x.done && !(x.section === SEC_HINT && x.dim));
   for (let si = SEC_START; si <= SEC_HINT; si++) {
     const n = shown.filter((x) => x.section === si).length;
     if (n) cell(n, T(COUNT_WORDS[si]), si);
@@ -885,7 +887,8 @@ function groupCard(d, si) {
   const sec = el("section", "card need-card need-group" + (fold ? " need-fold" : ""));
   sec.dataset.section = String(si);
   const h = needHead(T(SECTIONS[si]));
-  const n = el("span", "n num", String(all.length));
+  const loud = si === SEC_HINT ? all.filter((x) => !x.dim).length : all.length; // quiet hints are not counted
+  const n = el("span", "n num", loud ? String(loud) : "");
   h.querySelector(".t").after(n);
   if (si <= SEC_BEFORE) bump("needs:" + si, n, all.length);
   if (fold) {
@@ -1995,12 +1998,14 @@ export function logHints() {
   return out;
 }
 
-// logText draws a log line in the game's colours: the level colours the line, a mod's
+// logText draws a log line in its colours: RimArcho's rating colours the line, a mod's
 // <color>, <b>, <i> (view.LogSpans) style its spans. Text only ever goes in as text; a
 // colour is used only when it is a plain #rrggbb.
 const HEX = /^#[0-9a-f]{6}$/;
 function logText(r) {
   const d = el("div", "text lv-" + (r.level || "info"));
+  // the colour is RimArcho's rating; the level the game wrote is on hover (view.logRating)
+  if (r.gameLevel) d.title = r.gameLevel;
   for (const sp of r.spans || [{ t: r.text }]) {
     const styled = (sp.c && HEX.test(sp.c)) || sp.b || sp.i;
     if (!styled) { d.append(document.createTextNode(sp.t)); continue; }

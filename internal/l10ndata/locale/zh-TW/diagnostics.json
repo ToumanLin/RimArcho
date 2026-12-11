@@ -725,5 +725,8 @@
   "just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan": "剛訂閱？Steam 可能還沒處理完：等 Steam 下載完成後重新掃描",
   "Steam may still be downloading it: start Steam, let the download finish, then rescan": "Steam 可能還在下載：開啟 Steam，等下載完成後重新掃描",
   "link or copy it into Mods/ first": "先把它連結或複製到 Mods/",
-  "disable the other copy first, or use this copy in its place": "先停用另一份，或用這一份替換它"
+  "disable the other copy first, or use this copy in its place": "先停用另一份，或用這一份替換它",
+  "the game logged this as an error": "遊戲把這條記為錯誤",
+  "the game logged this as a warning": "遊戲把這條記為警告",
+  "the game logged this as a message": "遊戲把這條記為一般訊息"
 }

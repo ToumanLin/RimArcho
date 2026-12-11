@@ -82,14 +82,15 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 }
 
 // networkItem is the worth-knowing line of a Mod whose code uses the network and meets no rule
-// (05 §5.7, 16 §5): not counted, not a warning; "see what it can do" shows its capabilities.
+// (05 §5.7, 16 §5): not counted, not a warning, quiet (Dim: the summary's worth-knowing count
+// leaves it out, decision 2026-12-11 Q1); "see what it can do" shows its capabilities.
 func (b *itemBuilder) networkItem(c problemCtx) {
 	st, p, x := b.st, c.p, c.x
 	title := Tf("%s uses the network", b.nm(x))
 	if strings.HasSuffix(p.Claim, "when the game starts") {
 		title = Tf("%s uses the network when the game starts", b.nm(x))
 	}
-	b.add(Need{rank: 9, Group: GroupList, Text: title, Title: title, Counted: false, Mods: c.ids, Status: StatusHint,
+	b.add(Need{rank: 9, Group: GroupList, Text: title, Title: title, Counted: false, Dim: true, Mods: c.ids, Status: StatusHint,
 		Why:      T("read from its files before the game runs it; most mods that do this check for updates or use an online service"),
 		Actions:  []Action{viewAction(T("see what it can do"), "security", TokRef(st, x))},
 		Evidence: evidence(EvInferred, T("read from its files before the game runs it"))})

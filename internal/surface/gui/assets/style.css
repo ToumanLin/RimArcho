@@ -2607,6 +2607,8 @@ summary.fb-p-head { cursor: pointer; width: max-content; max-width: 100%; }
 .tk-irow.st-skip .c-name, .tk-irow.st-wait .c-name { color: var(--muted); }
 .tk-none { padding: 30px 20px; text-align: center; color: var(--muted); line-height: 2; }
 .tk-none .btn { border: var(--hairline) solid var(--line-2); background: var(--card); }
+/* the raw error behind a failure's few words: one line, the whole on hover, the icon copies it */
+.tk-none .task-detail { max-width: min(100%, 720px); color: var(--faint); font-family: var(--mono, ui-monospace, monospace); font-size: 12px; }
 /* a gap between stacked cards that drags (the .split across) */
 .hsplit { position: relative; z-index: 3; cursor: row-resize; margin: 0 10px; }
 .hsplit::before { content: ""; position: absolute; left: 0; right: 0; top: calc(-1 * var(--grab)); bottom: calc(-1 * var(--grab)); }

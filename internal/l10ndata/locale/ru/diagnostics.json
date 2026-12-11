@@ -725,5 +725,8 @@
   "just subscribed? Steam may not have finished it: let the download finish in Steam, then rescan": "только что подписались? Steam мог ещё не закончить: дождитесь загрузки в Steam и пересканируйте",
   "Steam may still be downloading it: start Steam, let the download finish, then rescan": "Steam, возможно, ещё скачивает его: запустите Steam, дождитесь загрузки и пересканируйте",
   "link or copy it into Mods/ first": "сначала свяжите или скопируйте его в Mods/",
-  "disable the other copy first, or use this copy in its place": "сначала отключите другую копию или поставьте эту на её место"
+  "disable the other copy first, or use this copy in its place": "сначала отключите другую копию или поставьте эту на её место",
+  "the game logged this as an error": "игра записала это как ошибку",
+  "the game logged this as a warning": "игра записала это как предупреждение",
+  "the game logged this as a message": "игра записала это как обычное сообщение"
 }

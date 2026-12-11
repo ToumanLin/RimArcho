@@ -471,3 +471,48 @@ test("this run's block lists errors before warnings and counts the rest", async 
   assert.deepEqual(rows, ["VM Err: 1× XML error a", "VM Err: 1× XML error b", "VM Err: 59× XML error c", "VM Slow Patch: 1× XML error d"]);
   assert.equal(screen.querySelector(".need-run-rest").textContent, "and 3 more", "the failed patch and the two items Live left out");
 });
+
+// 16 §2.4, decision 2026-12-11 Q1: a quiet (dim) hint, a translation pack's or a Mod that
+// uses the network, is listed under worth knowing but counted neither in the summary's
+// counts nor in the group's heading; a hint that is not quiet still counts.
+test("quiet hints are listed in worth knowing and not counted", async () => {
+  class Node extends Element {
+    prepend(n) { this.insertBefore(n, this.firstChild); }
+    checkVisibility() { return true; }
+    constructor(...args) { super(...args); this.style.removeProperty = (k) => { delete this.style[k]; }; }
+  }
+  const el = (tag, cls, text) => new Node(tag, cls, text);
+  const screen = el("div");
+  let items = [
+    { id: "pack", section: 3, status: -1, dim: true, kind: "translation.available", title: "a translation pack for Alpha", actions: [] },
+    { id: "net", section: 3, status: -1, dim: true, kind: "security.network", title: "Alpha uses the network", actions: [] },
+  ];
+  const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
+  const api = { Needs: async () => ({ items, memory: { estimated: true } }) };
+  const screens = await loadModules("./screens.js", {
+    "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
+    "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },
+    "./motion.js": { bump() {}, shimmer: () => el("div") },
+    "./popups.js": {},
+    "./bg.js": { bgSection: async () => el("div") },
+    "./virtualrows.js": { virtualRows() {} },
+    "./api.js": { on() {} },
+    "./separator.js": { wireSeparator() {} },
+    "./needtext.js": { initNeedText() {}, needText: (tag, cls, text) => el(tag, cls, text), needParts: () => el("div"), needEvidence: () => el("div"), evidenceMark: () => el("div") },
+    "./fulldetail.js": { full() {}, fullKey() {}, fullSection() {} },
+  }, { document: { activeElement: null, dispatchEvent() {}, createTextNode: (t) => el("#text", "", t), querySelector: s => screen.querySelector(s), querySelectorAll: s => screen.querySelectorAll(s) }, URL, CSS: { escape: s => s }, requestAnimationFrame: fn => fn() });
+  screens.initScreens({ reload: async () => {}, renderHints() {}, renderWhere() {}, edited: async () => null });
+  await screens.needs(false);
+  const counts = () => screen.querySelector(".need-summary .need-counts").querySelectorAll(".nc").map((c) => c.textContent);
+  const hintHead = () => screen.querySelectorAll(".need-group")[3];
+  assert.deepEqual(counts(), [], "quiet hints are not counted");
+  assert.equal(hintHead().querySelector("h2 .n")?.textContent || "", "", "nor in the heading");
+  assert.ok(!hintHead().classList.contains("need-none"), "the group still holds them");
+  hintHead().querySelector("h2").onclick();
+  assert.deepEqual(hintHead().querySelectorAll(".need").map((n) => n.dataset.id), ["pack", "net"], "both are listed");
+  // a hint that is not quiet counts, in the summary and in the heading
+  items = [...items, { id: "corpus", section: 3, status: -1, title: "Delta often fails with Alpha", evidence: { kind: "corpus" }, actions: [] }];
+  await screens.needs(true);
+  assert.deepEqual(counts(), ["1worth knowing"]);
+  assert.equal(hintHead().querySelector("h2 .n").textContent, "1");
+});

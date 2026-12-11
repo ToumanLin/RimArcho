@@ -15,6 +15,7 @@ var selfUpdateErrors = []string{
 	"the downloaded RimArcho %s does not match its checksum; nothing was changed",
 	"another RimArcho is already installing the update",
 	"cannot check for updates: %w",
+	"GitHub release lookup failed (%s)",
 }
 
 func init() {

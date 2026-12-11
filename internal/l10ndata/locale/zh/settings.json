@@ -561,5 +561,7 @@
   "could not be checked": "无法检查",
   "your report on %s: %s": "你对 %s 的举报：%s",
   "new verdict": "新结论",
-  "no longer kept by the relay": "中转站已不再保存"
+  "no longer kept by the relay": "中转站已不再保存",
+  "GitHub release lookup failed": "GitHub 版本查询失败",
+  "GitHub release lookup failed (%s)": "GitHub 版本查询失败（%s）"
 }

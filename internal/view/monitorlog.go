@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -25,6 +26,7 @@ type MonitorEntry struct {
 	Text       string     `json:"text"`           // the message's first line, rich-text tags removed
 	Spans      []TextSpan `json:"spans"`          // with the mod's rich text (logtext.go)
 	Level      string     `json:"level"`
+	GameLevel  string     `json:"gameLevel,omitempty"` // the level the game wrote, on hover (logRating)
 	Count      int        `json:"count"`
 	Mods       []string   `json:"mods,omitempty"`      // related mods by name
 	FilePaths  []string   `json:"filePaths,omitempty"` // full paths, aligned with shortened Files
@@ -111,7 +113,23 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 		if !e.At.IsZero() {
 			me.Time = e.At.In(a.Loc).Format("15:04:05")
 		}
-		switch e.Level {
+		// RimArcho's rating, as the Player.log tab's (logRating): an entry that matches a
+		// Player.log cluster takes that cluster's class, one the Monitor alone saw its
+		// inferred type's; the Monitor's own level is on hover
+		lvl := e.Level
+		if lvl == "ERROR" || lvl == "WARNING" {
+			class := logs.HintClass(e.Inferred, e.Message)
+			if l, ok := links[e.Match]; ok && l.Class != "" {
+				class = l.Class
+			}
+			switch app.LogSeverity(class) {
+			case finding.Warning:
+				lvl = "WARNING"
+			case finding.Error:
+				lvl = "ERROR"
+			}
+		}
+		switch lvl {
 		case "ERROR":
 			me.Status = StatusErr
 			m.Errors++
@@ -121,7 +139,7 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 		default:
 			me.Status = StatusNone
 		}
-		me.Level = LevelOf(e.Level, me.Status)
+		me.Level, me.GameLevel = LevelOf(lvl, me.Status), gameLevelWords(e.Level)
 		for _, pkg := range e.Mods {
 			if st != nil {
 				me.Mods = append(me.Mods, TokName(st, "pkg:"+pkg))
@@ -215,6 +233,7 @@ func lineKey(msg string) string {
 type LogLink struct {
 	Cluster string
 	Mod     string
+	Class   string // the cluster's class: the entry takes its rating
 }
 
 // logLinks maps each cluster's normalised first line to its link (the first cluster wins).
@@ -228,7 +247,7 @@ func logLinks(st *app.LoadoutState, cs []*app.LogCluster) map[string]LogLink {
 		if _, ok := out[k]; ok {
 			continue
 		}
-		l := LogLink{Cluster: lc.ID}
+		l := LogLink{Cluster: lc.ID, Class: lc.Class}
 		if len(lc.Attr) > 0 {
 			l.Mod = lc.Attr[0].Instance
 			if st != nil {

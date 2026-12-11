@@ -148,7 +148,8 @@ func TestSecurityLevelsInTheList(t *testing.T) {
 }
 
 // 05 §5.7, 16 §5: a clean Mod whose code uses the network is one worth-knowing line, not
-// counted and not asked about at launch; at start when the game runs that code at start.
+// counted, quiet (Dim: the summary's worth-knowing count leaves it out, decision 2026-12-11
+// Q1) and not asked about at launch; at start when the game runs that code at start.
 func TestNetworkIsWorthKnowing(t *testing.T) {
 	t.Parallel()
 	view.SetLang("en")
@@ -176,8 +177,8 @@ func TestNetworkIsWorthKnowing(t *testing.T) {
 		if it.Kind != app.CodeSecurityNetwork {
 			continue
 		}
-		if it.Counted || it.Section != view.SectionHint || it.Status != view.StatusHint {
-			t.Errorf("%q: counted %v section %d status %d", it.Text, it.Counted, it.Section, it.Status)
+		if it.Counted || !it.Dim || it.Section != view.SectionHint || it.Status != view.StatusHint {
+			t.Errorf("%q: counted %v dim %v section %d status %d", it.Text, it.Counted, it.Dim, it.Section, it.Status)
 		}
 		texts = append(texts, it.Text)
 	}
