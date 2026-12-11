@@ -71,3 +71,19 @@ test("Steam out of reach dims the thumbs; a call that did not finish does not", 
   assert.equal(t.said.at(-1)[0], "fail");
   assert.match(t.said.at(-1)[1], /may have gone through/);
 });
+
+// 11 §2 (GitHub #67): every read starts the Steam worker, and Steam suspends its Workshop
+// downloads while it runs. Details drawn again for the same Mod (after each automatic rescan)
+// do not read again for a while, whatever the last read answered.
+test("details drawn again do not read the vote again, even after a failed read", async () => {
+  const t = await setup();
+  t.pair("400");
+  await t.tick();
+  t.reads[0].resolve({ state: "unsure", vote: "", text: "Steam did not answer in time" });
+  await flush();
+  for (let i = 0; i < 3; i++) { t.pair("400"); await t.tick(); }
+  assert.deepEqual(t.calls, [["read", "400"]]);
+  t.pair("401"); // another Mod is read as before
+  await t.tick();
+  assert.deepEqual(t.calls, [["read", "400"], ["read", "401"]]);
+});

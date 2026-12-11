@@ -22,6 +22,9 @@ type ACFItem struct {
 type ACF struct {
 	Path  string
 	Items map[string]*ACFItem
+	// NeedsUpdate, NeedsDownload: the manifest's own flags, set while Steam has Workshop
+	// items of this game to update or download (GitHub #67).
+	NeedsUpdate, NeedsDownload bool
 }
 
 // ACFPathFor returns the ACF file belonging to a content root
@@ -64,7 +67,7 @@ func readACF(contentRoot string) (*ACF, error) {
 	if root == nil {
 		return nil, errACF
 	}
-	a := &ACF{Path: p, Items: map[string]*ACFItem{}}
+	a := &ACF{Path: p, Items: map[string]*ACFItem{}, NeedsUpdate: flagSet(root.Str("NeedsUpdate")), NeedsDownload: flagSet(root.Str("NeedsDownload"))}
 	item := func(id string) *ACFItem {
 		it := a.Items[id]
 		if it == nil {
@@ -93,6 +96,9 @@ func readACF(contentRoot string) (*ACF, error) {
 	}
 	return a, nil
 }
+
+// flagSet reads a manifest flag: "0" or absent is off.
+func flagSet(v string) bool { return v != "" && v != "0" }
 
 func kids(n *vdf.Node) []*vdf.Node {
 	if n == nil {

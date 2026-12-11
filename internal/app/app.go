@@ -310,11 +310,7 @@ type App struct {
 	// taken from a Monitor (knownbadfetch.go, knownbadmonitor.go).
 	knownBadStoreMu sync.Mutex
 
-	logCache *logCacheEntry
-	// the Steam client's answers about Workshop folders the manifest calls unsubscribed
-	// (confirmResidue, GitHub #59)
-	residueOnce       sync.Once
-	residueAnswers    *residueAsked
+	logCache          *logCacheEntry
 	subscriptionCache map[string]subscriptionCacheEntry
 	// histSteps are the undo and redo steps History worked out last, by plan (historyKey)
 	histSteps map[int64]historySteps

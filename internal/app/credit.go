@@ -82,6 +82,10 @@ func (a *App) CreditPrompt() (*CreditPromptData, error) {
 	if len(p.BatchIDs) == 0 || probe == "" {
 		return nil, nil
 	}
+	// the probe starts the worker, which suspends Steam's Workshop work (GitHub #67): ask later
+	if a.steamWorkshopBusy() {
+		return nil, nil
+	}
 	if _, err := a.runSteam(steamworks.State, []string{probe}); err != nil {
 		if errors.Is(err, ErrSteamUnavailable) {
 			return nil, nil
