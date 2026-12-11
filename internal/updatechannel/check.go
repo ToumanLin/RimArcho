@@ -43,6 +43,7 @@ type SourceResult struct {
 	Via         string `json:"via,omitempty"` // the GitHub mirror that answered in GitHub's place
 
 	Error   string        `json:"error,omitempty"`
+	Detail  string        `json:"detail,omitempty"` // the raw error behind Error, to copy
 	Elapsed time.Duration `json:"elapsed_ns"`
 	release *selfupdate.Release
 }

@@ -70,7 +70,11 @@ func (s *API) queueSettingTaskLocked(kind string, argv []string, env string, res
 			if errors.Is(err, context.Canceled) {
 				return "", err
 			}
-			return "", errors.New(view.Humanize(nil, err.Error()))
+			short := errors.New(view.Humanize(nil, err.Error()))
+			if d := app.ErrorDetail(err); d != "" {
+				return "", &app.DetailError{Short: short.Error(), Raw: errors.New(d)} // the raw error stays in the details
+			}
+			return "", short
 		}
 		return text, nil
 	})

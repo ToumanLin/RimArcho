@@ -111,6 +111,9 @@ type TaskRow struct {
 	Items     []TaskItemRow `json:"items,omitempty"`
 	Counts    string        `json:"counts,omitempty"` // "done 12  failed 2"
 	NoItems   string        `json:"noItems,omitempty"`
+	// Detail is the raw error behind a failure the line says in a few words (app.DetailError),
+	// in the details with a copy icon (decision 2026-12-11 Q3)
+	Detail string `json:"detail,omitempty"`
 	Target    string        `json:"target,omitempty"` // the page o opens
 	Seen      bool          `json:"seen"`
 	Search    string        `json:"search"` // what the search box matches (lower case)
@@ -424,6 +427,9 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 		subscriptionTaskText(t, &r, c)
 	}
 	r.Target = taskTarget(t)
+	if t.State == app.TaskFailed {
+		r.Detail = t.Detail
+	}
 	if len(t.Items) == 0 {
 		r.NoItems = T("this task has no result per item")
 	}

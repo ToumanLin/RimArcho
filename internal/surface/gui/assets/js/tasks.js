@@ -5,7 +5,7 @@
 // sidebar's foot line and ctrl+j bring them back here. "tasks" events say the record
 // changed; a lane task that ended also brings its result for the status line.
 import { progress } from "./feedbacksemantics.js";
-import { pathContent, copy as copyText } from "./fields.js";
+import { pathContent, copyablePath, copy as copyText } from "./fields.js";
 import { factText, S, $, el, api, T, Tf, errText, say, reply, keyCaps } from "./state.js";
 import { beginPageRead, page, act as pageAct, area } from "./screens.js";
 import { createBar } from "./filterbar.js";
@@ -519,6 +519,12 @@ function drawItems() {
   if (has) spot.slot.remove(); else spot.stand(els.items, face, ["sleepy", "thumbsup", "neutral"].includes(face));
   if (!has) {
     factText(els.none, r ? [r.noItems, r.line] : []);
+    if (r && r.detail) {
+      // the raw error behind the few words, to copy (decision 2026-12-11 Q3)
+      const d = el("div", "task-detail");
+      d.textContent = r.detail;
+      els.none.append(el("br"), copyablePath(d, r.detail));
+    }
     if (r) {
       const g = r.acts.find((a) => a.id === "goto");
       if (g) { const b = el("button", "btn", g.label); b.append(keyCaps(g.key)); b.onclick = () => run("goto", [r]); els.none.append(el("br"), b); }

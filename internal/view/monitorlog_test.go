@@ -79,7 +79,8 @@ func TestLogPageMonitor(t *testing.T) {
 		m.Facts != clock("2026-10-21 17:51:43.164")+"–"+clock("2026-10-21 17:55:55.418") {
 		t.Fatalf("head %q / %q", m.Title, m.Facts)
 	}
-	if m.Errors+m.Warnings != len(m.Entries) || m.Warnings != 4 || m.Errors < 10 {
+	// 4 warnings the Monitor wrote, and one error RimArcho rates a warning (decision 2026-12-11 Q2)
+	if m.Errors+m.Warnings != len(m.Entries) || m.Warnings != 5 || m.Errors < 10 {
 		t.Fatalf("%d errors, %d warnings, %d rows", m.Errors, m.Warnings, len(m.Entries))
 	}
 	first := m.Entries[0]

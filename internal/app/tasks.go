@@ -85,6 +85,9 @@ type Task struct {
 	State  string `json:"state"`
 	Phase  string `json:"phase,omitempty"`  // what it does now
 	Result string `json:"result,omitempty"` // its end in a sentence (self tasks; the lanes' is counted from the items)
+	// Detail: the raw error behind a failure Result says in a few words (DetailError), shown
+	// in the task's details to copy
+	Detail string `json:"detail,omitempty"`
 	// ObjText and ResultText are Obj and Result as the interface strings they were made from
 	// (Tasks.Source), so the window shows them in the language of the moment.
 	ObjText    []TaskText `json:"objText,omitempty"`
@@ -364,7 +367,7 @@ func (ts *Tasks) EnqueueSelf(request Task, run func(string) (string, error)) Tas
 		// window runs it now, whichever started it.
 		t = prior
 		t.State, t.End, t.Result, t.Closed, t.Phase, t.Owner = TaskQueued, 0, "", false, "", ts.owner
-		t.ResultText = nil
+		t.ResultText, t.Detail = nil, ""
 		for i := range t.Items {
 			if t.Items[i].State == ItemSkip {
 				t.Items[i].State, t.Items[i].Why, t.Items[i].WhyText = ItemWait, "", nil
@@ -420,6 +423,11 @@ func (ts *Tasks) runSelf(kind, key string) {
 		state := TaskDone
 		if err != nil {
 			state, result = TaskFailed, err.Error()
+			if d := ErrorDetail(err); d != "" {
+				ts.mu.Lock()
+				next.Detail = d
+				ts.mu.Unlock()
+			}
 		}
 		if errors.Is(err, context.Canceled) && ts.StopAsked(id) {
 			state, result = TaskStopped, "stopped"

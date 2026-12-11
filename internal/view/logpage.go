@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
+	"github.com/ToumanLin/RimArcho/internal/finding"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 )
 
@@ -35,12 +36,15 @@ type LogRow struct {
 	Count      int    `json:"count"`
 	Text       string `json:"text"` // the first line, rich-text tags removed
 	// Spans is Text with the mods' rich text; Level the line's colour (logtext.go).
-	Spans   []TextSpan `json:"spans"`
-	Level   string     `json:"level"`
-	Mods    string     `json:"mods"` // "Harmony (patcher), +2"
-	Status  int        `json:"status"`
-	Info    bool       `json:"info,omitempty"`
-	Cluster string     `json:"cluster"` // the argument of log --cluster
+	Spans []TextSpan `json:"spans"`
+	Level string     `json:"level"`
+	// GameLevel is the level the game wrote, in words, on hover (LogRating): the colour is
+	// RimArcho's rating, which can differ.
+	GameLevel string `json:"gameLevel,omitempty"`
+	Mods      string `json:"mods"` // "Harmony (patcher), +2"
+	Status    int    `json:"status"`
+	Info      bool   `json:"info,omitempty"`
+	Cluster   string `json:"cluster"` // the argument of log --cluster
 	// Line is the first line, normalised: it finds this cluster from a reading whose ids
 	// differ (the running game's items, whose clusters are numbered as they arrive).
 	Line string `json:"line,omitempty"`
@@ -278,19 +282,11 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		}
 		prev, first = lc.Phase, false
 		row.Text = SpanText(row.Spans)
-		switch {
-		case row.Info:
-			row.Status = StatusNone
-		case lc.Class == logs.ClassTexture || lc.Class == logs.ClassMaterial:
-			row.Status = StatusWarn
-		default:
-			row.Status = StatusErr
-		}
 		lvl := lc.Level
 		if lvl == "" {
 			lvl = lc.First.Level
 		}
-		row.Level = LevelOf(lvl, row.Status)
+		row.Status, row.Level, row.GameLevel = logRating(lc.Class, lvl, row.Info)
 		if len(lc.Attr) > 0 {
 			at := lc.Attr[0]
 			name := at.Instance
@@ -306,7 +302,9 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		p.Rows = append(p.Rows, row)
 	}
 	if !r.HasPhases {
-		// Keep the existing ordering for logs from older monitors.
+		// A log without phases (no Monitor, or an older one): errors by RimArcho's rating
+		// first (an exception before a failed patch, however often that repeated), then
+		// warnings, then information; within each the most repeated first.
 		order := func(row LogRow) int {
 			if row.Info {
 				return 2
@@ -363,4 +361,34 @@ func logClassTitle(class string) string {
 		return T(t)
 	}
 	return T(class)
+}
+
+// logRating is a log line's status, colour and the game's own level in words, by RimArcho's
+// rating of its class (app.LogSeverity, as Can it run and archo problems rate it): a failed
+// patch or a missing reference is a warning, amber, even when the game wrote it as an error
+// (decision 2026-12-11 Q2); an exception, an XML error and anything else stays red.
+// Information (info) has no status and keeps the game's colour.
+func logRating(class, gameLevel string, info bool) (status int, level, said string) {
+	said = gameLevelWords(gameLevel)
+	if info {
+		return StatusNone, LevelOf(gameLevel, StatusNone), said
+	}
+	status = StatusErr
+	if app.LogSeverity(class) == finding.Warning {
+		status = StatusWarn
+	}
+	return status, LevelOf("", status), said
+}
+
+// gameLevelWords is the level the game wrote, as the tooltip says it ("" when unknown).
+func gameLevelWords(level string) string {
+	switch strings.ToUpper(level) {
+	case "ERROR", "FATAL", "CRITICAL", "CRIT", "EXCEPTION":
+		return T("the game logged this as an error")
+	case "WARN", "WARNING":
+		return T("the game logged this as a warning")
+	case "INFO", "MESSAGE":
+		return T("the game logged this as a message")
+	}
+	return ""
 }

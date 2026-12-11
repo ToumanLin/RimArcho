@@ -561,5 +561,7 @@
   "could not be checked": "確認できませんでした",
   "your report on %s: %s": "%s の報告：%s",
   "new verdict": "新しい結論",
-  "no longer kept by the relay": "中継サーバーにもう残っていません"
+  "no longer kept by the relay": "中継サーバーにもう残っていません",
+  "GitHub release lookup failed": "GitHub のリリースを確認できませんでした",
+  "GitHub release lookup failed (%s)": "GitHub のリリースを確認できませんでした（%s）"
 }

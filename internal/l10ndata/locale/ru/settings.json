@@ -561,5 +561,7 @@
   "could not be checked": "проверить не удалось",
   "your report on %s: %s": "ваша жалоба на %s: %s",
   "new verdict": "новый вердикт",
-  "no longer kept by the relay": "ретранслятор больше не хранит"
+  "no longer kept by the relay": "ретранслятор больше не хранит",
+  "GitHub release lookup failed": "не удалось узнать выпуски на GitHub",
+  "GitHub release lookup failed (%s)": "не удалось узнать выпуски на GitHub (%s)"
 }

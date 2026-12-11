@@ -151,6 +151,12 @@ func (a *App) CheckSelfUpdate(ctx context.Context) (int, string, error) {
 			if advice := netcfg.Advice(err); advice != "" {
 				result.Error += " (" + advice + ")"
 			}
+			if !errors.Is(err, selfupdate.ErrNoRelease) {
+				// the check says the few words; the raw error stays behind them (decision
+				// 2026-12-11 Q3): in the record (archo update --check) and the task's details
+				result.Detail = err.Error()
+				err = &DetailError{Short: result.Error, Raw: err}
+			}
 		} else {
 			result.Version, result.HasChecksum, result.Via = r.Version, r.Sum.URL != "", r.Via
 			if r.Via != "" {
@@ -584,4 +590,28 @@ func SelfRestartProgram(program string) string {
 		name = names[0]
 	}
 	return filepath.Join(program, name)
+}
+
+// DetailError is a failure in a few words (Error) with the raw error behind it (Detail,
+// Unwrap): a task's line and the status line say the words, the task's details keep the raw
+// error to copy (decision 2026-12-11 Q3: "GitHub release lookup failed", not Go's
+// `Get "https://…": dial tcp …`).
+type DetailError struct {
+	Short string
+	Raw   error
+}
+
+func (e *DetailError) Error() string { return e.Short }
+func (e *DetailError) Unwrap() error { return e.Raw }
+
+// Detail is the raw error.
+func (e *DetailError) Detail() string { return e.Raw.Error() }
+
+// ErrorDetail is the raw error behind a DetailError in err ("" when there is none).
+func ErrorDetail(err error) string {
+	var d *DetailError
+	if errors.As(err, &d) {
+		return d.Detail()
+	}
+	return ""
 }
