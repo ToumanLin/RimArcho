@@ -19,12 +19,15 @@ It is not a general proxy and never serves RimArcho downloads.
 
 ## What it keeps
 
-Nothing on disk. A body is held in memory for its one forward; there is no queue and no
+Nothing about requests on disk. A body is held in memory for its one forward; there is no queue and no
 access log. The only line it prints is the start line. Go's TLS handshake errors (which
 name the client address) are discarded. The per-client limit keys on a keyed hash of the
 address with a key made at start, and drops all counts every 10 minutes. Only
-`User-Agent`, `Content-Type` and `Idempotency-Key` are forwarded: no address and no
-`X-Forwarded-For`, so the Worker sees the VPS as the sender (see "Before rollout").
+`User-Agent`, `Content-Type` and `Idempotency-Key` are forwarded, no address and no
+`X-Forwarded-For`, plus `X-Rimarcho-Sender` (a keyed hash of the client's address and the
+UTC day under `INGRESS_SECRET`) and `X-Rimarcho-Ingress` (its tag), which the Worker's
+per-sender limits count instead of the VPS's address. The only file it writes is the
+Let's Encrypt cache in `/var/lib/rimarcho-ingress`.
 
 There is no reverse proxy: the program terminates TLS itself, so there is no nginx or
 Caddy access log to turn off. systemd runs it as the unprivileged `rimarcho-ingress` user
@@ -41,12 +44,12 @@ pwsh feedback-relay/ingress/deploy.ps1
 
 It builds `linux/amd64`, uploads the binary, `rimarcho-ingress.service` and `install.sh`,
 and runs `install.sh` with sudo: the user, the binary in `/usr/local/bin`, the unit,
-`/etc/rimarcho-ingress/env` (`LISTEN`, `UPSTREAM`), a self-signed `localhost` certificate
-if none is there, larger UDP buffers for QUIC, then restart and a check of both legs.
+`/etc/rimarcho-ingress/env` (`LISTEN`, `UPSTREAM`, `TLS_ARGS`, `INGRESS_SECRET`, made once
+in `/etc/rimarcho-ingress/secret`), a self-signed `localhost` certificate if none is there, larger UDP buffers for QUIC, then restart and a check of both legs.
 Running it again is safe. It never touches the firewall: ports are opened in the Tencent
 console.
 
-`-Listen` accepts only a loopback address, or `:443` at rollout. Today it listens on
+`-Listen` accepts a loopback address, or `:443` with `-Acme`. Today it listens on
 `127.0.0.1:8443` (TCP and UDP). To try it from this PC:
 
 ```powershell
@@ -57,7 +60,9 @@ then `curl --cacert cert.pem https://localhost:18443/health` (the certificate fr
 `sudo cat /etc/rimarcho-ingress/cert.pem`). The tunnel carries TCP only; the QUIC leg is
 checked on the VPS: `sudo rimarcho-ingress check -ca /etc/rimarcho-ingress/cert.pem`.
 
-## Before rollout
+## Going public
 
-docs/research/2026-12-11_mainland-ingress.md lists what must be true first (filing, data
-handling, ports, domain and certificate, the Worker's per-sender limits).
+`pwsh feedback-relay/ingress/deploy.ps1 -Listen :443 -Acme <host>` (TCP and UDP 443 open in
+the Tencent console, the host's A record at the VPS); `-WorkerSecret` hands the secret to
+the Worker (`wrangler secret put INGRESS_SECRET`) after it changes. What is left:
+docs/research/2026-12-11_mainland-ingress.md.

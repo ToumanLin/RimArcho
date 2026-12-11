@@ -502,8 +502,6 @@ func (a *App) ApplyNetwork() {
 		Proxy: a.Store.Meta("cfg:network.proxy"), Mirror: a.Store.Meta("cfg:network.github_mirror"),
 		Fallback:      a.Store.Meta("cfg:network.fallback"),
 		LanguageGroup: feedback.NetworkLanguageGroup(),
-		// 17 §2.2 "Mainland ingress": off unless set; no surface sets it before rollout
-		Ingress: a.Store.Meta("cfg:network.ingress"),
 	}
 	if !netcfg.Configured(s) {
 		netcfg.Configure(s)

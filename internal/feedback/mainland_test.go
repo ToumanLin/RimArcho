@@ -21,7 +21,7 @@ import (
 type mainlandHit struct{ path, key, body string }
 
 // fakeMainland is a local stand-in for the ingress; it answers each path like the relay.
-func fakeMainland(t *testing.T, ingress string) *[]mainlandHit {
+func fakeMainland(t *testing.T, fallback string) *[]mainlandHit {
 	var hits []mainlandHit
 	s := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
@@ -45,7 +45,7 @@ func fakeMainland(t *testing.T, ingress string) *[]mainlandHit {
 	u, _ := url.Parse(s.URL)
 	MainlandHost = u.Host
 	mainlandClient = func() *http.Client { return strictClient(s.Client().Transport) }
-	netcfg.Configure(netcfg.Settings{Proxy: "off", Ingress: ingress})
+	netcfg.Configure(netcfg.Settings{Proxy: "off", Fallback: fallback})
 	return &hits
 }
 
@@ -79,7 +79,7 @@ func TestReachabilityRealSocketErrors(t *testing.T) {
 }
 
 // TestRule17MainlandIngressAfterRelayFails: the mainland ingress gets a feedback upload only
-// when the player allowed it (off by default) and the relay could not be reached; the same
+// when the relay could not be reached and network.fallback is not off; the same
 // Idempotency-Key and body go, so the relay's receipt still makes it one report; a relay
 // that answered, or a certificate error, never moves the upload (17 §2.2 "Mainland
 // ingress").
@@ -88,11 +88,11 @@ func TestRule17MainlandIngressAfterRelayFails(t *testing.T) {
 	r := deliveryRequest{agent: "RimArcho/test", snapshot: deliverySnapshot{id: "0190f2b3c4d5-0123456789abcdef0123456789abcdef", body: []byte(`{"title":"t"}`)}}
 	ctx := context.Background()
 
-	hits := fakeMainland(t, "")
+	hits := fakeMainland(t, "off")
 	if _, err := r.viaMainland(ctx, deliveryResponse{}, refused); !errors.Is(err, syscall.ECONNREFUSED) || len(*hits) != 0 {
-		t.Fatalf("off by default: %v %v", err, *hits)
+		t.Fatalf("network.fallback off: %v %v", err, *hits)
 	}
-	netcfg.Configure(netcfg.Settings{Proxy: "off", Ingress: netcfg.MainlandIngressOn})
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
 	if res, err := r.viaMainland(ctx, deliveryResponse{status: 502, Error: "github"}, nil); err != nil || res.Error != "github" || len(*hits) != 0 {
 		t.Fatalf("relay answered: %v %v", err, *hits)
 	}
@@ -118,7 +118,7 @@ func TestRule17MainlandIngressAfterRelayFails(t *testing.T) {
 }
 
 // TestRule17MainlandIngressFactsAndSuspect: Mod facts and suspicious-Mod reports take the
-// ingress the same way: once, after the relay was unreachable, only when allowed.
+// ingress the same way: once, after the relay was unreachable, not with network.fallback off.
 func TestRule17MainlandIngressFactsAndSuspect(t *testing.T) {
 	ctx := context.Background()
 	relay := closedRelay(t)
@@ -129,7 +129,7 @@ func TestRule17MainlandIngressFactsAndSuspect(t *testing.T) {
 	if _, err := SendSuspect(ctx, relay+"/suspect", "RimArcho/test", Suspect{}); err == nil || len(*hits) != 0 {
 		t.Fatal(err, *hits)
 	}
-	netcfg.Configure(netcfg.Settings{Proxy: "off", Ingress: netcfg.MainlandIngressOn})
+	netcfg.Configure(netcfg.Settings{Proxy: "off"})
 	if err := SendFacts(ctx, nil, relay+"/facts", "RimArcho/test", `{"facts":[]}`); err != nil {
 		t.Fatal(err)
 	}

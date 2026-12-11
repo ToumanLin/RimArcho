@@ -86,7 +86,7 @@ export async function handle(request, env, deps = {}) {
   const k = reports.length;
 
   const day = new Date(now()).toISOString().slice(0, 10);
-  const who = await sender(request.headers.get("cf-connecting-ip") || "", day, env.GITHUB_APP_KEY);
+  const who = await sender(await clientAddress(request, env), day, env.GITHUB_APP_KEY);
   const gate = env.GATE.get(env.GATE.idFromName(who));
   // one minute for the whole send; each issue counts toward the day
   const ask = (op, n) => gate.fetch(`https://gate/${op}?now=${now()}&perSender=${limit(env.PER_IP_DAY, 5)}&n=${n}`, { method: "POST" });
@@ -173,7 +173,7 @@ async function reportV2(request, env, now) {
   if (keyTime === null) return reply(409, { error: "delivery_key_invalid" });
   const key = b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("delivery-v2:" + id))));
   const day = new Date(at).toISOString().slice(0, 10);
-  const who = await sender(request.headers.get("cf-connecting-ip") || "", day, env.GITHUB_APP_KEY);
+  const who = await sender(await clientAddress(request, env), day, env.GITHUB_APP_KEY);
   if (env.DELIVERY_RATE && !(await env.DELIVERY_RATE.limit({ key: who })).success) {
     return reply(429, { error: "delivery_busy" });
   }
@@ -359,6 +359,23 @@ export function defuse(s) {
 
 // sender is the IP's hash with the secret and the day: the counters can tell senders apart
 // for a day, and nobody (not even with the KV contents) can get the IP back.
+// clientAddress is what the per-sender limits count: Cloudflare's client address, or, for a
+// request from the mainland ingress (feedback-relay/ingress), the ingress's own hash of its
+// client's address (x-rimarcho-sender: base64url HMAC of the day and address under
+// INGRESS_SECRET), so every mainland player is not one sender. The ingress proves itself
+// with x-rimarcho-ingress, an HMAC of that hash under the same secret; without the secret, or
+// with a wrong tag, the headers count for nothing. The ingress never sends the address.
+export async function clientAddress(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const secret = String(env.INGRESS_SECRET || "");
+  const hash = request.headers.get("x-rimarcho-sender") || "";
+  const tag = request.headers.get("x-rimarcho-ingress") || "";
+  if (secret.length < 32 || !/^[A-Za-z0-9_-]{43}$/.test(hash) || !tag) return ip;
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const want = b64url(new Uint8Array(await crypto.subtle.sign("HMAC", k, new TextEncoder().encode("tag\n" + hash))));
+  return same(want, tag) ? "ingress:" + hash : ip;
+}
+
 export async function sender(ip, day, secret) {
   const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret + "\n" + day + "\n" + ip));
   return [...new Uint8Array(d)].slice(0, 16).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -487,7 +504,7 @@ async function listRequests(env, fetchFn, now, fresh = false) {
 // whether it is within STATUS_PER_HOUR.
 async function readsLeft(request, env, now) {
   const hour = new Date(now()).toISOString().slice(0, 13);
-  const who = await sender(request.headers.get("cf-connecting-ip") || "", hour, env.GITHUB_APP_KEY);
+  const who = await sender(await clientAddress(request, env), hour, env.GITHUB_APP_KEY);
   const key = `status:${who}`;
   const asked = parseInt((await env.COUNTS.get(key)) || "0", 10) || 0;
   if (asked >= limit(env.STATUS_PER_HOUR, STATUS_PER_HOUR)) return false;
@@ -527,7 +544,7 @@ async function plus(request, env, fetchFn, now) {
     }
     if (!r) return reply(404, { error: "not_found" });
     const day = new Date(now()).toISOString().slice(0, 10);
-    const who = await sender(request.headers.get("cf-connecting-ip") || "", day, env.GITHUB_APP_KEY);
+    const who = await sender(await clientAddress(request, env), day, env.GITHUB_APP_KEY);
     if (await env.COUNTS.get(`plusby:${who}:${n}`)) return reply(200, { plus: r.plus });
     const today = parseInt((await env.COUNTS.get(`plusday:${who}`)) || "0", 10) || 0;
     if (today >= PLUS_PER_DAY) return reply(429, { error: "slow_down" });
@@ -759,7 +776,7 @@ async function timings(request, env, fetchFn, now) {
   if (!t) return reply(400, { error: "empty" });
 
   const day = new Date(now()).toISOString().slice(0, 10);
-  const who = await sender(request.headers.get("cf-connecting-ip") || "", day, env.GITHUB_APP_KEY);
+  const who = await sender(await clientAddress(request, env), day, env.GITHUB_APP_KEY);
   const gate = env.GATE.get(env.GATE.idFromName("timings:" + who));
   const ask = (op) => gate.fetch(`https://gate/${op}?now=${now()}&perSender=${limit(env.TIMINGS_PER_IP_DAY, TIMINGS_PER_IP_DAY)}&n=1`, { method: "POST" });
   const claimed = await (await ask("claim")).json();
@@ -882,7 +899,7 @@ async function ping(request, env, now) {
 }
 
 async function senderGate(request, env, now, prefix) {
-  const who = await sender(request.headers.get("cf-connecting-ip") || "", today(now), env.GITHUB_APP_KEY);
+  const who = await sender(await clientAddress(request, env), today(now), env.GITHUB_APP_KEY);
   return env.GATE.get(env.GATE.idFromName(prefix + who));
 }
 

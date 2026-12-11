@@ -11,8 +11,8 @@ import (
 
 // The mainland ingress (17 §2.2 "Mainland ingress", feedback-relay/ingress) forwards
 // feedback with its receipt, Mod facts and suspicious-Mod reports to the relay. RimArcho
-// tries it once, only when the player allows it (netcfg.MainlandIngress, off by default),
-// only once MainlandHost exists, and only after the relay itself could not be reached: a
+// tries it once, unless network.fallback is off (netcfg.MainlandIngress), only once
+// MainlandHost exists, and only after the relay itself could not be reached: a
 // relay that answered, even with an error, is final. It is not a netcfg route: those keep
 // the host and change how it is reached, while the ingress is another host that takes only
 // these paths.

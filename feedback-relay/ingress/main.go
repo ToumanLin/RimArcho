@@ -17,6 +17,7 @@ import (
 
 	"github.com/quic-go/quic-go"
 	"github.com/quic-go/quic-go/http3"
+	"golang.org/x/crypto/acme/autocert"
 )
 
 // The program has two commands: serve (the default) and check, which asks a running
@@ -34,16 +35,20 @@ func serve(args []string) int {
 	listen := fs.String("listen", "127.0.0.1:8443", "TCP and UDP address")
 	cert := fs.String("cert", "", "TLS certificate chain (PEM)")
 	key := fs.String("key", "", "TLS private key (PEM)")
+	acme := fs.String("acme", "", "host name to get a Let's Encrypt certificate for (TLS-ALPN-01 on :443), instead of -cert/-key")
+	cache := fs.String("acme-cache", "/var/lib/rimarcho-ingress", "where the ACME account and certificates are kept")
 	upstream := fs.String("upstream", "https://feedback.zixianz.com", "the feedback relay")
 	if fs.Parse(args) != nil {
 		return 2
 	}
-	pair, err := tls.LoadX509KeyPair(*cert, *key)
+	cfg, err := certificates(*cert, *key, *acme, *cache)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "certificate:", err)
 		return 1
 	}
-	tcp, h3 := servers(*listen, pair, newIngress(*upstream, nil))
+	// INGRESS_SECRET (the Worker's secret of the same name) comes from the environment
+	// file, never a flag, which any user could read in the process list.
+	tcp, h3 := servers(*listen, cfg, newIngress(*upstream, []byte(os.Getenv("INGRESS_SECRET")), nil))
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	errs := make(chan error, 2)
@@ -66,10 +71,26 @@ func serve(args []string) int {
 	return 0
 }
 
+// certificates is the TLS configuration: a certificate from files, or one Let's Encrypt
+// issues for host through autocert (kept in cache: the account key and certificates, nothing
+// about requests).
+func certificates(cert, key, host, cache string) (*tls.Config, error) {
+	if host != "" {
+		m := &autocert.Manager{Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(host), Cache: autocert.DirCache(cache)}
+		cfg := m.TLSConfig()
+		cfg.MinVersion = tls.VersionTLS12
+		return cfg, nil
+	}
+	pair, err := tls.LoadX509KeyPair(cert, key)
+	if err != nil {
+		return nil, err
+	}
+	return &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}, nil
+}
+
 // servers builds the TCP (HTTP/1.1 and HTTP/2) and QUIC (HTTP/3) servers. Their error logs
 // are discarded: net/http's TLS handshake errors name the client's address.
-func servers(addr string, pair tls.Certificate, h http.Handler) (*http.Server, *http3.Server) {
-	cfg := &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}
+func servers(addr string, cfg *tls.Config, h http.Handler) (*http.Server, *http3.Server) {
 	tcp := &http.Server{
 		Addr: addr, Handler: h, TLSConfig: cfg,
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
