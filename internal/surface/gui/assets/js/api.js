@@ -16,7 +16,7 @@ const writesGame = new Set([
   "Run", "RunAnyway", "RunMoving", "RunCLI", "Toggle", "Stage", "Unstage", "StageAll", "RestoreAll",
   "MoveBy", "MoveShown", "Place", "Swap", "Rotate", "Undo", "Redo", "UndoSort", "UseOrder", "HistoryGo", "RunOp", "DoAction",
   "CreatePlan", "ImportApplyTo", "UsePlan", "OpenPlan", "NewPlan", "RenamePlan", "RemovePlan", "ImportApply", "ImportAsPlan", "ImportAsPlanPreview", "ImportFollow",
-  "PlanSync", "PlanFollow", "PlanFollowMode", "PlanUnfollow", "PlanVersionsSet", "SetModNote", "SetModAlias", "SetTag",
+  "PlanSync", "PlanFollow", "PlanFollowMode", "PlanUnfollow", "PlanVersionsSet", "SetModNote", "SetModAlias", "SuggestNames", "UnsuggestNames", "SetTag",
   "RenameTag", "MergeTags", "DeleteTags", "SetTagNote", "PinTag", "MoveTag", "AutoTagAnswer", "AutoTagAdopt",
   "LibraryDo", "LibrarySetNote", "SaveReviewMark", "Subscribe", "SubscriptionFrom", "CheckSubscriptionSource", "WorkshopUpdate", "SyncUpdate", "Scan", "Analyze", "RemoveEnv", "ApplySetting", "AddMonitor",
   "ApplyLogCleanup",

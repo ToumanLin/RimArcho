@@ -9,7 +9,8 @@ import { voteControl } from "./votes.js";
 import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
 import { dimReason } from "./rowmarks.js";
-import { reportMark } from "./reportmark.js";
+import { reportMark, reportTranslation } from "./reportmark.js";
+import { busy } from "./press.js";
 import { evidenceMark } from "./needtext.js";
 // the change notes (16 §2.9) load with the first update shown: changenotes.js draws with
 // detail.js's blocks, so a static import would make the two modules a cycle
@@ -189,8 +190,8 @@ export function detailFrame(box, sc, o = {}) {
   // top to bottom; the actions are all in one area under the title (bar), the field rows show
   // values only (16 §4.1)
   const P = {
-    copies: part("copies"), head: part("head"), facts: part("facts"), behind: part("behind"), alias: part("alias"), version: part("version"),
-    note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), desc: part("desc"), hist: part("hist"), more: part("more"),
+    copies: part("copies"), head: part("head"), suggest: part("suggest"), facts: part("facts"), behind: part("behind"), alias: part("alias"), version: part("version"),
+    note: part("note"), bar: part("bar"), fields: part("fields"), copyNote: part("copy-note"), sum: part("sum"), desc: part("desc"), hist: part("hist"), more: part("more"),
   };
   let barFields = [], vote = null, barSig = "";
   // drawBar draws the action area (16 §4.1): one line of the pages to open (location, web page,
@@ -384,6 +385,11 @@ export function detailFrame(box, sc, o = {}) {
       const dim = dimNotice(d.id);
       if (dim) P.version.append(dim);
       if (d.data?.length) P.version.append(dataNotes(d.data));
+      // the suggested name under the title, the summary above the description (07 §6.1)
+      P.suggest.replaceChildren();
+      P.sum.replaceChildren();
+      if (d.suggest?.name) P.suggest.append(suggestChip(d.id, d.suggest, P, o.playerDataSaved));
+      if (d.suggest?.summary) P.sum.append(summaryBlock(d.suggest));
       if (!o.ownFields) f.fields(d.fields);
       else drawBar();
       P.desc.innerHTML = "";
@@ -507,6 +513,59 @@ function playerDataButton(label, glyph) {
   b.innerHTML = glyph;
   b.append(el("span", "", label));
   return b;
+}
+
+// useSuggested is "use suggested name" on the Mods with these instance IDs (07 §6.1): their
+// suggested names become their aliases in one step, Mods with an alias left as they are; the
+// status line's undo clears exactly those. after() reloads what shows the names.
+export async function useSuggested(ids, after) {
+  let r;
+  try { r = await api.SuggestNames(ids); } catch (e) { say("fail", errText(e)); return; }
+  const done = r.ids || [];
+  say("ok", r.text, done.length ? async () => {
+    try { say("ok", await api.UnsuggestNames(done)); } catch (e) { say("fail", errText(e)); }
+    await after?.();
+  } : false);
+  await after?.();
+}
+
+// suggestChip: a Mod's suggested name (07 §6.1), faint under its title with the alias pencil;
+// a click makes it the alias, with undo on the status line. Never adopted by itself, and not
+// offered when the Mod has an alias (the API leaves the name out then).
+function suggestChip(id, s, P, saved) {
+  const b = el("button", "chip tag-chip auto suggest-chip");
+  b.type = "button";
+  b.innerHTML = icon.edit;
+  b.append(el("span", "", s.name));
+  // hover: what it is, and the plain translation when the name explains (07 §6.1)
+  b.title = T("suggested name (machine translation)") + (s.literal ? "\n" + s.literal : "");
+  b.oncontextmenu = (e) => { e.preventDefault(); reportTranslation(s); }; // keys: none; the summary's flag reports too
+  b.setAttribute("aria-label", Tf("use %s as the alias", s.name));
+  b.onclick = () => busy(b, async () => {
+    const text = await api.SetModAlias(id, s.name);
+    const h = P.head.querySelector("h1"), was = h?.textContent;
+    if (h) h.textContent = s.name;
+    b.remove();
+    say("ok", text, async () => {
+      try { say("ok", await api.SetModAlias(id, "")); } catch (e) { say("fail", errText(e)); return; }
+      if (h && h.textContent === s.name) h.textContent = was;
+      if (!P.suggest.firstChild) P.suggest.append(suggestChip(id, s, P, saved));
+      await saved?.();
+    });
+    await saved?.();
+  }).catch((e) => say("fail", errText(e)));
+  return b;
+}
+
+// summaryBlock: the machine-translated summary of the Workshop description (07 §6.1), above
+// the description it summarises, tagged as a machine translation, with the report flag.
+function summaryBlock(s) {
+  const box = el("div", "md-data");
+  const r = el("div", "md-data-row");
+  r.append(el("span", "t", s.summary), el("span", "chip", T("machine translation")));
+  r.append(reportMark({ translation: s }));
+  box.append(r);
+  return box;
 }
 
 // aliasEl: the alias's original name and its editor; bar(focus) draws its add / edit button in

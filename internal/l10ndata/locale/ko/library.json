@@ -622,5 +622,16 @@
   "No installed Workshop copy is newer": "설치된 창작마당 사본이 더 새롭지 않습니다. 먼저 업데이트하세요",
   "Ignored until the next Workshop update": "다음 창작마당 업데이트까지 무시합니다",
   "Do not show this until the next Workshop update": "다음 창작마당 업데이트까지 표시하지 않음",
-  "Updates behind, until the next Workshop update": "뒤처진 업데이트 (다음 창작마당 업데이트까지)"
+  "Updates behind, until the next Workshop update": "뒤처진 업데이트 (다음 창작마당 업데이트까지)",
+  "suggested name (machine translation)": "추천 이름(기계 번역)",
+  "use %s as the alias": "%s을(를) 별칭으로 사용",
+  "machine translation": "기계 번역",
+  "report translation": "번역 오류 신고",
+  "use suggested name": "추천 이름 사용",
+  "no suggested name to use": "사용할 추천 이름이 없어요",
+  "used the suggested name": "추천 이름을 사용했어요",
+  "used %d suggested names": "추천 이름 %d개를 사용했어요",
+  "suggested names and summaries": "추천 이름과 요약",
+  "machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it": "창작마당 Mod의 이름과 짧은 요약을 게임 언어로 기계 번역해 보여줘요(중국어, 일본어, 한국어, 러시아어). 이름은 직접 채택할 때만 별칭이 돼요",
+  "machine-translated Mod names and short summaries in the game's language": "Mod 이름과 짧은 요약을 게임 언어로 기계 번역해 표시"
 }

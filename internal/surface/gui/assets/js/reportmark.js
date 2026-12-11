@@ -13,17 +13,31 @@ export function startReport(kind, answers) {
   document.dispatchEvent(new CustomEvent("feedback-report", { detail: { kind, answers } }));
 }
 
+// reportTranslation opens Feedback's translation fix (16 §2.14) on a suggested name and
+// summary (07 §6.1): one line per text shown, "ws:<id> <lang> name: <text> → ", for the
+// player to finish with the wording they suggest. An accepted fix goes into
+// data/modtext/overrides.json and wins over the model for everyone.
+export function reportTranslation(s) {
+  const at = `ws:${s.ws} ${s.lang}`;
+  const lines = [];
+  if (s.name) lines.push(`${at} name: ${s.name} → `);
+  if (s.summary) lines.push(`${at} summary: ${s.summary} → `);
+  startReport("l10n", { fixes: lines.join("\n") });
+}
+
 // reportMark is the flag. finding: the item's ID (a wrong diagnosis); mod: the Mod's
 // packageId when the item rests on the data (outdated data); suspect: ws:<id> when the Mod
-// can be reported as suspicious (16 §4.5). With more than one, a click opens a small menu of
+// can be reported as suspicious (16 §4.5); translation: a suggested name and summary (07
+// §6.1), reported as a translation fix with its Workshop ID, language and words. With more than one, a click opens a small menu of
 // them; with one, it starts that report at once.
-export function reportMark({ finding = "", mod = "", wrong = true, suspect = "" } = {}) {
+export function reportMark({ finding = "", mod = "", wrong = true, suspect = "", translation = null } = {}) {
   const b = el("button", "icon report-mark");
   b.type = "button";
   b.innerHTML = icon.report || "";
   const acts = [];
   if (wrong && finding) acts.push({ label: T("This is wrong"), run: () => startReport("diagnosis", { finding }) });
   if (mod) acts.push({ label: T("Data is outdated"), run: () => startReport("data", finding ? { mod, finding } : { mod }) });
+  if (translation) acts.push({ label: T("Report translation"), run: () => reportTranslation(translation) });
   if (suspect) acts.push({ label: T("Report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
   const name = acts.length > 1 ? T("Report") : acts[0]?.label || "";
   b.title = name;

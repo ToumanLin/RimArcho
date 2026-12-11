@@ -1035,6 +1035,8 @@ function whileYouWait(card) {
   }
   row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
   row("link", T("Improve network stability"), T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China."), null, "research");
+  // suggested names and summaries (07 §6.1): off by default, written at once like updates
+  row("edit", T("suggested names and summaries"), T("machine-translated Mod names and short summaries in the game's language"), "modtext.show", "modText");
   rowLooks(box, c);
   card.append(box);
 }

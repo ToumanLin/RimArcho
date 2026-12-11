@@ -380,6 +380,9 @@ func ModItem(st *app.LoadoutState, mod *store.Mod) Item {
 	it := Item{Lineage: mod.LineageID, ID: mod.ID, Ref: st.Ix.Ref(mod.ID), Name: mod.DisplayName()}
 	it.Lower = strings.ToLower(it.Name)
 	it.names = strings.ToLower(it.Name + " " + mod.Name)
+	if t := st.Ix.ModText(mod); t != nil {
+		it.names += " " + strings.ToLower(t.Name+" "+t.Literal) // the suggested name finds it too (07 §6.1)
+	}
 	it.Author, it.author = mod.Authors, strings.ToLower(mod.Authors)
 	it.text = it.names + " " + it.author
 	it.Package, it.Workshop = mod.PackageID, mod.WorkshopID()

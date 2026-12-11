@@ -622,5 +622,16 @@
   "No installed Workshop copy is newer": "Установленная версия из Мастерской не новее: сначала обновите её",
   "Ignored until the next Workshop update": "Скрыто до следующего обновления в Мастерской",
   "Do not show this until the next Workshop update": "Не показывать до следующего обновления в Мастерской",
-  "Updates behind, until the next Workshop update": "Отставание от обновлений — до следующего обновления в Мастерской"
+  "Updates behind, until the next Workshop update": "Отставание от обновлений — до следующего обновления в Мастерской",
+  "suggested name (machine translation)": "предложенное название (машинный перевод)",
+  "use %s as the alias": "сделать %s псевдонимом",
+  "machine translation": "машинный перевод",
+  "report translation": "сообщить об ошибке перевода",
+  "use suggested name": "взять предложенное название",
+  "no suggested name to use": "нет предложенных названий",
+  "used the suggested name": "предложенное название применено",
+  "used %d suggested names": "применено предложенных названий: %d",
+  "suggested names and summaries": "предложенные названия и описания",
+  "machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it": "машинный перевод названий и кратких описаний модов из Мастерской на язык игры (китайский, японский, корейский, русский); название становится псевдонимом, только когда вы его примете",
+  "machine-translated Mod names and short summaries in the game's language": "машинный перевод названий модов и кратких описаний на язык игры"
 }

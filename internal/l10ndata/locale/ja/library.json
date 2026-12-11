@@ -622,5 +622,16 @@
   "No installed Workshop copy is newer": "インストール済みのワークショップ版は新しくありません。先に更新してください",
   "Ignored until the next Workshop update": "次のワークショップ更新まで無視します",
   "Do not show this until the next Workshop update": "次のワークショップ更新まで表示しない",
-  "Updates behind, until the next Workshop update": "未反映の更新（次のワークショップ更新まで）"
+  "Updates behind, until the next Workshop update": "未反映の更新（次のワークショップ更新まで）",
+  "suggested name (machine translation)": "おすすめの名前（機械翻訳）",
+  "use %s as the alias": "%sを別名にする",
+  "machine translation": "機械翻訳",
+  "report translation": "翻訳の誤りを報告",
+  "use suggested name": "おすすめの名前を使う",
+  "no suggested name to use": "使えるおすすめの名前はありません",
+  "used the suggested name": "おすすめの名前を使いました",
+  "used %d suggested names": "おすすめの名前を%d件使いました",
+  "suggested names and summaries": "おすすめの名前と要約",
+  "machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it": "ワークショップ Mod の名前と短い要約をゲームの言語で機械翻訳して表示します（中国語・日本語・韓国語・ロシア語）。名前はあなたが採用したときだけ別名になります",
+  "machine-translated Mod names and short summaries in the game's language": "Mod の名前と短い要約をゲームの言語で機械翻訳して表示"
 }

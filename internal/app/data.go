@@ -170,6 +170,11 @@ func (a *App) UpdateDataProgress(keys []string, dryRun bool, progress func(key s
 		return res, err
 	}
 	a.dataIdx = nil
+	if len(keys) == 0 {
+		// suggested names (07 §6.1): their language's file comes with the weekly update, only
+		// when the player turned them on; a failure leaves the copy there is
+		_ = a.RefreshModText(false)
+	}
 	return res, nil
 }
 

@@ -19,6 +19,7 @@ import { places, slideFrom } from "./motion.js";
 import { logSizeBadge, coverageMark } from "./logcleanup.js";
 import { memoryConfirm } from "./popups.js";
 import { goSelfUpdate } from "./selfupdate.js";
+import { icon } from "./icons.js";
 
 let ui = null;
 export function initHome(u) {
@@ -315,8 +316,9 @@ function draw() {
   const scrolled = old ? [old.scrollTop, [...old.querySelectorAll(".hm-picks")].map((l) => l.scrollTop)] : null;
   sc.innerHTML = "";
   setBackdrop(bg);
-  // no page actions: rescanning is Mod library's, a new plan is Lists's
-  const w = page("home", "");
+  // no page actions: rescanning is Mod library's, a new plan is Lists's; the corner only
+  // announces a new feature the player may want (suggested names, 07 §6.1) until dismissed
+  const w = page("home", "", ...newHint());
   sc.append(w);
   const f = applied();
   if (!rows().length) {
@@ -596,6 +598,28 @@ function placeMarks(gameMoved) {
     m.style.transform = `translateY(${y}px)`;
     markY.set(i, y);
   });
+}
+
+// newHint: "new" and the feature's short name at the page's top right, shown while suggested
+// names and summaries are off, the game's language is one they serve and the player has not
+// dismissed it (S.start.modTextNew). A click opens Settings, where the switch is; the cross
+// hides it for good (ui.gui.new.modtext).
+function newHint() {
+  if (!S.start?.modTextNew) return [];
+  const b = el("button", "btn quiet hm-new");
+  b.append(el("span", "nw", T("new")), el("span", "", T("suggested names and summaries")));
+  b.title = T("machine-translated Mod names and short summaries in the game's language");
+  b.onclick = () => ui.go("settings");
+  const x = el("button", "icon hm-new-x");
+  x.innerHTML = icon.close;
+  x.title = T("dismiss");
+  x.setAttribute("aria-label", T("dismiss"));
+  x.onclick = () => {
+    S.start.modTextNew = false;
+    api.SetSetting("ui.gui.new.modtext", "1").catch(() => {});
+    draw();
+  };
+  return [b, x];
 }
 
 function edit(r) { ui.go(r.kind === "plan" ? r.page : "pack:" + r.name); }

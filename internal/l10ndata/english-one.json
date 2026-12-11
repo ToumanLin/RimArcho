@@ -2651,5 +2651,12 @@
    "f": " mods",
    "t": " mod"
   }
+ ],
+ "used %d suggested names": [
+  {
+   "a": 0,
+   "f": " suggested names",
+   "t": " suggested name"
+  }
  ]
 }

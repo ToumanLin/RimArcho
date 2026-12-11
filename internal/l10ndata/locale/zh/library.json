@@ -622,5 +622,16 @@
   "No installed Workshop copy is newer": "已安装的工坊版本并不更新，请先更新它",
   "Ignored until the next Workshop update": "已忽略，下次工坊更新时再提醒",
   "Do not show this until the next Workshop update": "下次工坊更新前不再显示",
-  "Updates behind, until the next Workshop update": "落后的更新，直到下次工坊更新"
+  "Updates behind, until the next Workshop update": "落后的更新，直到下次工坊更新",
+  "suggested name (machine translation)": "推荐名称（机器翻译）",
+  "use %s as the alias": "把 %s 用作别名",
+  "machine translation": "机器翻译",
+  "report translation": "报告翻译问题",
+  "use suggested name": "使用推荐名称",
+  "no suggested name to use": "没有可用的推荐名称",
+  "used the suggested name": "已使用推荐名称",
+  "used %d suggested names": "已使用 %d 个推荐名称",
+  "suggested names and summaries": "推荐名称和简介",
+  "machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it": "用游戏语言显示创意工坊 Mod 的机器翻译名称和简介（中文、日语、韩语、俄语）；名称只有在你采用后才会成为别名",
+  "machine-translated Mod names and short summaries in the game's language": "用游戏语言显示机器翻译的 Mod 名称和简介"
 }

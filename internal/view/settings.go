@@ -393,6 +393,10 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	rowpos.Hover = T("Shows a number before each enabled mod. Row order is the load order either way.")
 	rowicons := onOff(T("Source and type icons"), "ui.rowicons")
 	rowicons.Hover = T("Shows small icons before a mod's name: its source and what kind of mod it is")
+	// suggested names and summaries (07 §6.1): machine translated, off until the player
+	// turns them on; shown only in the languages the file serves
+	modtext := onOff(T("suggested names and summaries"), app.ModTextSetting)
+	modtext.Hover = T("machine-translated names and short summaries of Workshop Mods in the game's language (Chinese, Japanese, Korean, Russian); a name becomes the alias only when you adopt it")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"
@@ -415,6 +419,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			Argv:         []string{"config", "set", "ui.tagrows", "{}"}},
 		thumbs, rowpos, rowicons,
 		onOff(T("Workshop descriptions"), "workshop.fetch"),
+		modtext,
 		onOff(T("Images in descriptions"), "workshop.images"),
 		gpu,
 		{Label: T("Archo animation"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
