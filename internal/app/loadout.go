@@ -1332,6 +1332,9 @@ type SaveResult struct {
 	Settings []SettingsCarry
 	// Launch is the game command (launch only).
 	Launch *LaunchPlan
+	// StoppedSessions: the resident test sessions the launch stopped first, one line each
+	// (20 §2); in a dry run, the ones it would stop.
+	StoppedSessions []string
 	// Running is a game that reads this ModsConfig.xml and is running now (save only): it
 	// reads the new list on its next start.
 	Running *RunningGame

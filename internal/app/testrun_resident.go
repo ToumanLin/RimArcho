@@ -31,7 +31,8 @@ import (
 // residentDir is a Game Config's session folder under its test folder.
 const residentDir = "resident"
 
-// ResidentIdleDefault ends a session nobody used for this long.
+// ResidentIdleDefault ends a session nobody used for this long: the maintainer kept 30
+// minutes for every session, MCP ones included (2026-12-11).
 const ResidentIdleDefault = 30 * time.Minute
 
 // ResidentOptions start a session.
@@ -158,12 +159,15 @@ func (a *App) ResidentSessions() ([]*ResidentSession, error) {
 	return out, nil
 }
 
-// residentEnd is why a session ends now, or "": stop asked, the owner gone, idle too long,
-// or the game's own end (gameEnd from gametest.Live.Watch).
-func residentEnd(now, lastUse time.Time, idle time.Duration, stopAsked, ownerGone bool, gameEnd string) string {
+// residentEnd is why a session ends now, or "": stop asked (stopWhy: why, when the stop file
+// says), the owner gone, idle too long, or the game's own end (gameEnd from
+// gametest.Live.Watch).
+func residentEnd(now, lastUse time.Time, idle time.Duration, stopAsked bool, stopWhy string, ownerGone bool, gameEnd string) string {
 	switch {
 	case gameEnd != "":
 		return "the game ended: " + gameEnd
+	case stopAsked && stopWhy != "":
+		return "stopped: " + stopWhy
 	case stopAsked:
 		return "stopped"
 	case ownerGone:
@@ -344,8 +348,11 @@ func (a *App) ResidentServe(ctx context.Context, o ResidentOptions) (err error) 
 		if st, err := os.Stat(filepath.Join(dir, "activity")); err == nil {
 			lastUse = st.ModTime()
 		}
-		_, stopErr := os.Stat(filepath.Join(dir, "stop"))
-		reason = residentEnd(time.Now(), lastUse, o.Idle, stopErr == nil, o.Owner > 0 && !store.ProcessAlive(o.Owner), live.Watch())
+		why, stopErr := os.ReadFile(filepath.Join(dir, "stop"))
+		reason = residentEnd(time.Now(), lastUse, o.Idle, stopErr == nil, strings.TrimSpace(string(why)), o.Owner > 0 && !store.ProcessAlive(o.Owner), live.Watch())
+		if reason == "" {
+			a.residentRecover(ctx, s, o.Progress)
+		}
 	}
 	s.Offline = live.Evidence()
 	stopErr := errors.Join(live.Stop(), undo())
@@ -524,6 +531,11 @@ func (a *App) ResidentStart(ctx context.Context, o ResidentOptions, exe string) 
 // ResidentStop ends a Game Config's session: it asks the supervisor, then kills it after 30 s
 // (the game dies with it). It returns the ended record, or nil when there was no live session.
 func (a *App) ResidentStop(envName string) (*ResidentSession, error) {
+	return a.residentStop(envName, "")
+}
+
+// residentStop is ResidentStop; why, when given, is the session's end reason after "stopped: ".
+func (a *App) residentStop(envName, why string) (*ResidentSession, error) {
 	prevEnv := a.EnvName
 	if envName != "" {
 		a.EnvName = envName
@@ -538,7 +550,7 @@ func (a *App) ResidentStop(envName string) (*ResidentSession, error) {
 	if err != nil || s == nil || !s.Alive {
 		return nil, err
 	}
-	if err := os.WriteFile(filepath.Join(dir, "stop"), nil, 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, "stop"), []byte(why), 0o644); err != nil {
 		return nil, err
 	}
 	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(200 * time.Millisecond) {
@@ -550,7 +562,102 @@ func (a *App) ResidentStop(envName string) (*ResidentSession, error) {
 		return nil, fmt.Errorf("test session: the supervisor (process %d) did not stop: %w", s.Supervisor, err)
 	}
 	s, err = readResident(dir)
+	if s != nil && why != "" {
+		s.EndReason = "stopped: " + why
+	}
 	return s, err
+}
+
+// residentStopAll stops every live resident session before a game starts that is not one of
+// theirs (a launch, a cold test run): only one game runs at a time (09 §1), and a session's
+// game is RimArcho's own, kept for later runs, so it gives way instead of refusing the start
+// (maintainer, 2026-12-11). It returns one line per session it stopped, for the result; with
+// dryRun it stops nothing and returns the sessions it would stop.
+func (a *App) residentStopAll(why string, dryRun bool) ([]string, error) {
+	ss, err := a.ResidentSessions()
+	if err != nil {
+		return nil, err
+	}
+	var out []string
+	for _, s := range ss {
+		if !s.Alive {
+			continue
+		}
+		line := fmt.Sprintf("the resident test session of Game Config %s (%s, game process %d)", s.Env, s.Plan, s.GamePID)
+		if dryRun {
+			out = append(out, "would stop "+line)
+			continue
+		}
+		if _, err := a.residentStop(s.Env, why); err != nil {
+			return out, fmt.Errorf("stopping %s first: %w", line, err)
+		}
+		out = append(out, "stopped "+line+": "+why)
+	}
+	return out, nil
+}
+
+// coldRunStopsResidents: a cold run starts a game of its own, so a resident session's game
+// gives way (20 §2); the lines say which, as progress and in the report.
+func (a *App) coldRunStopsResidents(o TestRunOptions) ([]string, error) {
+	stopped, err := a.residentStopAll("a cold test run started", false)
+	for _, l := range stopped {
+		if o.Progress != nil {
+			o.Progress(l)
+		}
+	}
+	return stopped, err
+}
+
+// residentGame: err refuses a start because of a live resident session's game, which a
+// launch would stop first (residentStopAll), so its dry run goes past it.
+func (a *App) residentGame(err error) bool {
+	var running *GameRunningError
+	if !errors.As(err, &running) || running.Game == nil || running.Game.Run == nil {
+		return false
+	}
+	ss, _ := a.ResidentSessions()
+	for _, s := range ss {
+		if s.Alive && s.GamePID == running.Game.Run.PID {
+			return true
+		}
+	}
+	return false
+}
+
+// residentRecover puts the game back at the main menu when a run was cancelled by killing its
+// archo (an MCP job's cancel, a closed terminal): the run's lock is left with a holder that is
+// gone. The supervisor takes the lock and sends the game to the menu, so a session does not
+// play on, at Ultrafast, until its next run.
+func (a *App) residentRecover(ctx context.Context, s *ResidentSession, progress func(string)) {
+	b, err := os.ReadFile(filepath.Join(s.dir, "lock"))
+	if err != nil {
+		return
+	}
+	var pid int
+	if fmt.Sscanf(string(b), "%d", &pid); pid <= 0 || store.ProcessAlive(pid) {
+		return
+	}
+	release, err := residentLock(ctx, s.dir, 0)
+	if err != nil {
+		return
+	}
+	defer release()
+	if residentToMenu(ctx, s) && progress != nil {
+		progress(fmt.Sprintf("the run of process %d was cancelled: the game is back at the main menu", pid))
+	}
+}
+
+// residentToMenu sends the game to the main menu when it is in a game; true when it did.
+// It runs after a cancel, so it does not stop at ctx's end (30 s at most).
+func residentToMenu(ctx context.Context, s *ResidentSession) bool {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	st, err := residentStateNow(ctx, s)
+	if err != nil || !st.Game {
+		return false
+	}
+	_, err = residentAsk(ctx, s, "menu", "")
+	return err == nil
 }
 
 // testRunPlan is the loadout of the plan a run or session tests, without the checks of a start.
@@ -753,6 +860,10 @@ func (a *App) residentPlay(ctx context.Context, s *ResidentSession, c *testRunSe
 		raw.Desktop = "resident"
 	}
 	fail := func(err error) *gametest.Result {
+		if ctx.Err() != nil {
+			// Cancelled: back to the menu at once, so the game does not play on until the next run.
+			residentToMenu(ctx, s)
+		}
 		switch {
 		case errors.Is(err, context.DeadlineExceeded):
 			raw.Status = "timeout"
@@ -825,12 +936,16 @@ func (a *App) residentPlay(ctx context.Context, s *ResidentSession, c *testRunSe
 func (a *App) residentFinish(ctx context.Context, s *ResidentSession, c *testRunSetup, raw *gametest.Result, start time.Time, offset int64) *gametest.Result {
 	if residentAlive(s)() {
 		shot := filepath.Join(c.runDir, "screenshot-"+raw.Status+".png")
+		if gametest.DisplaysOff(a.TestDisplaysOff) {
+			// The game writes none with the displays off: no wait for it (20 §2).
+			shot, raw.ShotSkipped = "", gametest.DisplaysOffNote
+		}
 		if r, err := gametest.Ask(ctx, s.Game, gametest.Request{Shot: shot, Check: c.mode == "map" && raw.Status == "map"}, 60*time.Second, residentAlive(s)); err == nil {
 			raw.Offline.SteamInitialized = r.SteamInitialized
 			if r.Check != nil {
 				raw.SelfCheck = r.Check
 			}
-			if r.ShotError == "" && fileSize(shot) > 0 {
+			if shot != "" && r.ShotError == "" && fileSize(shot) > 0 {
 				raw.Screenshots = append(raw.Screenshots, shot)
 			}
 		}

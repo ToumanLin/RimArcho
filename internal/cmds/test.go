@@ -143,6 +143,9 @@ func testRunSummary(root *render.Node, r *app.TestRunReport) {
 		root.Add("NOT TESTED: " + r.NotTested)
 	}
 	root.KV("status", r.Status)
+	for _, l := range r.StoppedSessions {
+		root.KV("first", l)
+	}
 	if r.Stalled != "" && r.Status != "timeout" { // a timeout's NOT TESTED line has it
 		root.KV("stalled", r.Stalled)
 	}
@@ -226,6 +229,9 @@ func testRunEvidenceDoc(root *render.Node, r *app.TestRunReport) {
 	}
 	for _, shot := range e.Screens {
 		root.KV("screenshot", shot)
+	}
+	if e.ScreenshotNote != "" {
+		root.KV("screenshot", "none: "+e.ScreenshotNote)
 	}
 	if sc := r.SelfCheck; sc != nil {
 		if sc.Error != "" {

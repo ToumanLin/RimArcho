@@ -136,6 +136,17 @@ func (a *App) Launch(dryRun bool) (*SaveResult, error) { return a.LaunchWith(dry
 func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	o := a.opStart(dryRun, func() oplog.Row { return oplog.Row{Op: oplog.Launch, EnvID: a.opEnv()} })
 	defer func() { o.end(err, launchDetail(res)) }()
+	// A resident test session's game gives way to the player's (20 §2); before the launch
+	// lock, which its supervisor's ending may take.
+	stopped, err := a.residentStopAll("the player launched the game", dryRun)
+	if err != nil {
+		return nil, err
+	}
+	defer func() {
+		if res != nil {
+			res.StoppedSessions = stopped
+		}
+	}()
 	unlock, err := a.waitLaunch()
 	if err != nil {
 		return nil, err
@@ -144,7 +155,7 @@ func (a *App) LaunchWith(dryRun, move bool) (res *SaveResult, err error) {
 	if err := a.checkLaunchArgs(); err != nil {
 		return nil, err
 	}
-	if err := a.checkNoGame(); err != nil {
+	if err := a.checkNoGame(); err != nil && !(dryRun && a.residentGame(err)) {
 		return nil, err
 	}
 	st, err := a.Loadout() // step 2: an external change is attributed first (07 §4.3)

@@ -255,6 +255,9 @@ func packLaunchCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		head = "pack launch: dry run, nothing written"
 	}
 	d, root := render.New(head)
+	for _, l := range r.StoppedSessions {
+		root.KV("first", l)
+	}
 	addPackCheck(root, r.Check)
 	warningsKV(root, r.Warnings)
 	movedKV(root, r.Moved, r.DryRun)

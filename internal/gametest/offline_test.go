@@ -224,3 +224,25 @@ func TestRule20CrashedGameStopsTheRun(t *testing.T) {
 		t.Fatalf("status %s, report %q, after %.1fs, last %q", r.Status, r.CrashReport, r.TotalSeconds, r.LastLine)
 	}
 }
+
+// 20 §2 "Offline": with the displays off the game writes no screenshot, so a run does not ask
+// for one nor wait for it: the result says why, and the self-checks still run.
+func TestRule20NoScreenshotWithTheDisplaysOff(t *testing.T) {
+	t.Parallel()
+	o := offlineOptions(t, "offline-map")
+	o.Map, o.SelfCheck = true, true
+	o.DisplaysOff = func() bool { return true }
+	r, err := Run(context.Background(), o)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Status != "map" || len(r.Screenshots) != 0 || r.ShotSkipped != DisplaysOffNote {
+		t.Fatalf("status %s, screenshots %v, skipped %q", r.Status, r.Screenshots, r.ShotSkipped)
+	}
+	if shots, _ := filepath.Glob(filepath.Join(o.RunDir, "screenshot-*.png")); len(shots) != 0 {
+		t.Fatalf("a screenshot was asked for: %v", shots)
+	}
+	if sc := r.SelfCheck; sc == nil || sc.Total != 1 {
+		t.Fatalf("self-check %+v", sc)
+	}
+}

@@ -939,6 +939,9 @@ type PackLaunch struct {
 	// FirstBake: a 1.7 game and no texture cache in the pack's data folder yet: this launch
 	// encodes every texture before the main menu (10 §2).
 	FirstBake bool
+	// StoppedSessions: the resident test sessions the launch stopped first (20 §2); in a dry
+	// run, the ones it would stop.
+	StoppedSessions []string
 }
 
 func packLink(name string) bool {
@@ -1002,6 +1005,11 @@ func (a *App) LaunchPackWith(name string, dryRun, move bool) (r *PackLaunch, err
 		}
 		o.end(err, detail)
 	}()
+	// A resident test session's game gives way to the player's (20 §2), before the launch lock.
+	stopped, err := a.residentStopAll("the player launched the game", dryRun)
+	if err != nil {
+		return nil, err
+	}
 	unlock, err := a.waitLaunch()
 	if err != nil {
 		return nil, err
@@ -1017,7 +1025,7 @@ func (a *App) LaunchPackWith(name string, dryRun, move bool) (r *PackLaunch, err
 	bake := a.packFirstBake(name) // before the game makes the cache
 	r, err = a.launchPackWith(o, name, dryRun, move)
 	if r != nil {
-		r.FirstBake = bake
+		r.FirstBake, r.StoppedSessions = bake, stopped
 	}
 	return r, err
 }
@@ -1036,7 +1044,8 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if err := a.checkLaunchArgs(); err != nil {
 		return nil, err
 	}
-	if err := a.checkNoGame(); err != nil { // one game at a time (09 §1)
+	// One game at a time (09 §1); a launch stops a resident session's game first (20 §2).
+	if err := a.checkNoGame(); err != nil && !(dryRun && a.residentGame(err)) {
 		return nil, err
 	}
 	p, err := a.ReadPack(name)

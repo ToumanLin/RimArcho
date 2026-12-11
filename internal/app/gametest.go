@@ -138,8 +138,10 @@ type TestRunReport struct {
 	// Evidence: offline and hidden or not, the steps, screenshots and a log digest (20 §2).
 	Evidence *TestRunEvidence `json:"evidence,omitempty"`
 	// Resident: the run used a resident session's running game (20 §2).
-	Resident    *TestRunResident `json:"resident,omitempty"`
-	clusterKeys []string
+	Resident *TestRunResident `json:"resident,omitempty"`
+	// StoppedSessions: the resident sessions a cold run stopped first, one line each (20 §2).
+	StoppedSessions []string `json:"stopped_sessions,omitempty"`
+	clusterKeys     []string
 	// patchKeys: each patch-failed cluster's patchMatchKey, by its key (comparePlayerLog)
 	patchKeys map[string]string
 	// playerClusters: the player's log's error clusters by key, attributed (comparePlayerLog)
@@ -186,6 +188,10 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 	if o.Resident {
 		return a.testRunResident(ctx, o)
 	}
+	stopped, err := a.coldRunStopsResidents(o)
+	if err != nil {
+		return nil, err
+	}
 	unlock, err := a.lockLaunch()
 	if err != nil {
 		return nil, err
@@ -205,7 +211,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 		return nil, err
 	}
 	e := st.Ix.Env
-	c := &testRunSetup{st: st, o: o}
+	c := &testRunSetup{st: st, o: o, stopped: stopped}
 	if o.Save != "" {
 		if c.save, err = a.testRunSave(st, o.Save); err != nil {
 			return nil, err
@@ -226,7 +232,7 @@ func (a *App) TestRun(ctx context.Context, o TestRunOptions) (_ *TestRunReport, 
 			return nil, err
 		}
 		if l := cleared.Recovery; l != nil {
-			return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}}, nil
+			return &TestRunReport{Env: e.Name, Plan: PlanRef(st.Plan), GameVersion: e.GameVersion, Status: "links-blocked", Links: []*GameLink{l}, Counts: map[string]int{}, Clusters: []TestRunCluster{}, StoppedSessions: stopped}, nil
 		}
 		ignored := a.IgnoredLinks()
 		for _, l := range cleared.Out {
@@ -355,7 +361,7 @@ func (a *App) testGameOptions(ctx context.Context, c *testRunSetup, base string)
 	o := gametest.Options{
 		GameRoot: e.GameRoot, GameVersion: e.GameVersion, DataDir: c.data, RunDir: c.runDir,
 		Map: c.o.Map, Save: savePath, Ticks: c.o.Ticks, Probe: c.probe != nil, Timeout: c.timeout, Settle: c.o.Settle, Start: a.TestGameStart,
-		Hidden: c.hidden, StartHidden: a.TestGameStartHidden, ExtraArgs: c.o.GameArgs,
+		Hidden: c.hidden, StartHidden: a.TestGameStartHidden, ExtraArgs: c.o.GameArgs, DisplaysOff: a.TestDisplaysOff,
 	}
 	if !c.offline {
 		return o
@@ -472,6 +478,7 @@ type testRunSetup struct {
 	off             *offlineSetup
 	baseline        map[string]bool // the self-check issues without Mods
 	baselineErr     error
+	stopped         []string // the resident sessions stopped before this run (20 §2)
 }
 
 // reportTestRun builds, attributes and saves the report of a run whose game has exited, and
@@ -485,6 +492,7 @@ func (a *App) reportTestRun(ctx context.Context, c *testRunSetup, raw *gametest.
 		TicksReached: raw.TicksReached, LastLogLine: raw.LastLine, Save: c.save,
 		Requested: len(st.List), Missing: c.missing, Linked: linkNames(c.add), Hidden: c.moved, RunDir: c.runDir, LogPath: raw.LogPath,
 		Args: raw.Args, Attribution: "tested-plan", Counts: map[string]int{}, Clusters: []TestRunCluster{},
+		StoppedSessions: c.stopped,
 	}
 	r.Evidence = &TestRunEvidence{Window: "visible"}
 	switch {
