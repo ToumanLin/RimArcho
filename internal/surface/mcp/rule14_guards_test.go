@@ -65,7 +65,7 @@ func TestRule14AmbiguousIsNotAnError(t *testing.T) {
 }
 
 // 14 §3: env and game_version are direct fields, so the schema clients see has them; guide,
-// list_operations, preview_uninstall and draft_feedback have no env parameter (the same
+// list_operations, preview_uninstall, draft_feedback and job have no env parameter (the same
 // content in every environment, or they run in the current one).
 func TestRule14EnvAndGameVersionInSchemas(t *testing.T) {
 	t.Parallel()
@@ -74,7 +74,7 @@ func TestRule14EnvAndGameVersionInSchemas(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	noEnv := []string{"guide", "list_operations", "preview_uninstall", "draft_feedback"}
+	noEnv := []string{"guide", "list_operations", "preview_uninstall", "draft_feedback", "job"}
 	gameVersion := []string{"get_def", "get_patches", "get_harmony", "explain_relation", "list_problems", "analyze_log", "search_files", "mute_version_warnings"}
 	for _, tl := range res.Tools {
 		b, _ := json.Marshal(tl.InputSchema)

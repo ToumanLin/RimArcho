@@ -41,7 +41,7 @@ func TestTestRunToolReport(t *testing.T) {
 		return cmd.Start()
 	}
 	cs := connect(t, e)
-	out, isErr := call(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
+	out, isErr := callJob(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
 	var r app.TestRunReport
 	if !isErr || json.Unmarshal([]byte(out), &r) != nil || r.Status != "exited" || r.Requested != 1 {
 		t.Fatalf("isError=%v, output: %s", isErr, out)
@@ -63,7 +63,7 @@ func TestTestRunToolReport(t *testing.T) {
 	if got, _ := json.Marshal(&r); err != nil || string(got) != string(b) || !strings.HasPrefix(out, "{\n  \"verdict\":") {
 		t.Fatalf("tool result differs from report.json: %v", err)
 	}
-	out, isErr = call(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
+	out, isErr = callJob(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
 	var repeated app.TestRunReport
 	if !isErr || json.Unmarshal([]byte(out), &repeated) != nil || repeated.Baseline == nil ||
 		repeated.Baseline.RunDir != r.RunDir || repeated.Baseline.New != 0 || repeated.Baseline.Present != 35 || repeated.Baseline.Gone != 0 {
@@ -74,7 +74,7 @@ func TestTestRunToolReport(t *testing.T) {
 			t.Fatalf("repeated cluster: %+v", c)
 		}
 	}
-	_, isErr = call(t, cs, "test_run", map[string]any{"timeout_seconds": -1})
+	_, isErr = callJob(t, cs, "test_run", map[string]any{"timeout_seconds": -1})
 	if !isErr {
 		t.Fatal("negative timeout accepted")
 	}
@@ -127,14 +127,16 @@ func TestTestRunToolProgress(t *testing.T) {
 	defer cs.Close()
 	count := func() int { mu.Lock(); defer mu.Unlock(); return len(got) }
 
-	params := &sdk.CallToolParams{Name: "test_run", Arguments: map[string]any{"env": "main", "timeout_seconds": 5}}
+	// test_run returns a job at once; job status waits for it and sends the progress (20 §2).
+	started, _ := call(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
+	params := &sdk.CallToolParams{Name: "job", Arguments: map[string]any{"action": "status", "job_id": jobID(t, started)}}
 	params.SetProgressToken("run-1")
 	res, err := cs.CallTool(ctx, params)
 	if err != nil || len(res.Content) == 0 {
-		t.Fatalf("test_run: %v", err)
+		t.Fatalf("job: %v", err)
 	}
 	var r app.TestRunReport
-	if text := res.Content[0].(*sdk.TextContent).Text; json.Unmarshal([]byte(text), &r) != nil || r.Status != "exited" {
+	if text := jobResult(t, res.Content[0].(*sdk.TextContent).Text); json.Unmarshal([]byte(text), &r) != nil || r.Status != "exited" {
 		t.Fatalf("report: %s", text)
 	}
 	after := count()
@@ -157,7 +159,8 @@ func TestTestRunToolProgress(t *testing.T) {
 	}
 
 	// Without a progress token the call sends nothing.
-	if _, err := cs.CallTool(ctx, &sdk.CallToolParams{Name: "test_run", Arguments: map[string]any{"env": "main", "timeout_seconds": 5}}); err != nil {
+	started, _ = call(t, cs, "test_run", map[string]any{"env": "main", "timeout_seconds": 5})
+	if _, err := cs.CallTool(ctx, &sdk.CallToolParams{Name: "job", Arguments: map[string]any{"job_id": jobID(t, started)}}); err != nil {
 		t.Fatal(err)
 	}
 	if n := count(); n != after {

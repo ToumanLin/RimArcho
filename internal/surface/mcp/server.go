@@ -65,9 +65,10 @@ type runFunc func(context.Context, *sdk.CallToolRequest, string, []string) (*sdk
 
 // Server serialises tool calls on one App (it is not safe for concurrent use).
 type Server struct {
-	app *app.App
-	mu  sync.Mutex
-	srv *sdk.Server
+	app  *app.App
+	mu   sync.Mutex
+	srv  *sdk.Server
+	jobs jobTable
 }
 
 // Execute runs argv like the CLI and returns its text and exit code.
@@ -82,6 +83,12 @@ func (s *Server) executeContext(ctx context.Context, env string, argv []string) 
 // executeMode runs argv; a read-only tool's call reads the stored lists (app.SnapshotReads),
 // so another process's test run, which holds the launch lock for minutes, does not block it (14 §1).
 func (s *Server) executeMode(ctx context.Context, env string, argv []string, readOnly bool) (string, int) {
+	// Without an MCP client (Execute), a job's command runs in place; job calls need archo mcp.
+	if len(argv) > 0 && argv[0] == jobMarker {
+		argv = argv[1:]
+	} else if len(argv) > 0 && argv[0] == jobControl {
+		return "error: jobs exist only in archo mcp\n", cmds.ExitUsage
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if readOnly {
@@ -136,6 +143,16 @@ func (s *Server) runMode(ctx context.Context, req *sdk.CallToolRequest, env stri
 	// for example); no command name has a space, so say it as the refusal it is.
 	if len(argv) == 1 && strings.ContainsRune(argv[0], ' ') {
 		return &sdk.CallToolResult{Content: []sdk.Content{&sdk.TextContent{Text: "error: " + argv[0] + "\n"}}, IsError: true}, nil, nil
+	}
+	switch {
+	case len(argv) > 0 && argv[0] == jobMarker:
+		return s.startJob(env, argv[1:])
+	case len(argv) == 4 && argv[0] == jobControl:
+		// While status waits, progress notifications keep a client's request timeout from
+		// running out (14 §1).
+		ctx, stop := heartbeat(ctx, req)
+		defer stop()
+		return s.jobCall(ctx, argv[1:])
 	}
 	ctx, stop := heartbeat(ctx, req)
 	out, code := s.executeMode(ctx, env, argv, readOnly)
@@ -234,7 +251,11 @@ func reg[In any](name string, readOnly, destructive bool, desc string, argv func
 					return nil, fmt.Errorf("%s: %w", name, err)
 				}
 			}
-			return argv(in), nil
+			a := argv(in)
+			if len(a) > 0 && a[0] == jobMarker {
+				a = a[1:] // a harness runs the job's command in place (Execute)
+			}
+			return a, nil
 		},
 		add: func(s *sdk.Server, run runFunc, t *sdk.Tool) {
 			if sc, err := inputSchema[In](); err == nil {

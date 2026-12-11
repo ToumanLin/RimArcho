@@ -56,6 +56,10 @@ type Options struct {
 	// focus is never taken (20 §2). StartHidden replaces that start in tests.
 	Hidden      bool
 	StartHidden func(*exec.Cmd) (Process, string, error)
+	// TieToOwner replaces the tie that kills the game when RimArcho ends (tests).
+	TieToOwner func(pid int) error
+	// keep: a resident session's start (Start): at the menu the game is kept, not stopped.
+	keep bool
 }
 
 type Result struct {
@@ -101,53 +105,63 @@ type Result struct {
 // error; cancellation returns ctx.Err(). Invalid options and setup failures return no
 // result. Start failures return both.
 func Run(ctx context.Context, o Options) (result *Result, runErr error) {
+	_, result, runErr = run(ctx, o)
+	return result, runErr
+}
+
+// run is Run; with o.keep, a game that reached the menu is returned alive with its captures open.
+func run(ctx context.Context, o Options) (kept *gameRun, result *Result, runErr error) {
 	if err := validateOptions(o); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	links, err := source.CheckModsLinks(filepath.Join(o.GameRoot, "Mods"))
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	// Broken links do not stop a run (09 §2 "Warnings, not refusals"): the game does not see
 	// their Mods, and the result lists them.
 	if err := preparePaths(&o); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if err := ctx.Err(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	applyDefaults(&o)
 	if err := prepareData(o); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	g := &gameRun{o: o, knowledge: filepath.Join(o.DataDir, "Config", "Knowledge.xml"),
 		saves: filepath.Join(o.DataDir, "Saves"), logPath: filepath.Join(o.RunDir, "Player.log")}
 	g.logFile, err = os.Create(g.logPath)
 	if err != nil {
-		return nil, fmt.Errorf("gametest: create log %q: %w", g.logPath, err)
+		return nil, nil, fmt.Errorf("gametest: create log %q: %w", g.logPath, err)
 	}
 	defer func() {
-		if g.logFile != nil {
+		if g.logFile != nil && !g.kept {
 			runErr = errors.Join(runErr, g.logFile.Close())
 		}
 	}()
 	g.stdout, err = os.Create(filepath.Join(o.RunDir, "stdout.log"))
 	if err != nil {
-		return nil, fmt.Errorf("gametest: create stdout capture: %w", err)
+		return nil, nil, fmt.Errorf("gametest: create stdout capture: %w", err)
 	}
-	defer func() { runErr = errors.Join(runErr, g.stdout.Close()) }()
+	defer func() {
+		if !g.kept {
+			runErr = errors.Join(runErr, g.stdout.Close())
+		}
+	}()
 	if err := g.buildCommand(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if o.Offline != nil && g.waylith {
 		if err := checkHooksAllowed(o.GameRoot); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if err := offlineHook(g.cmd, o.RunDir, o.Offline); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 	}
 	g.launch = o.Now()
@@ -162,15 +176,28 @@ func Run(ctx context.Context, o Options) (result *Result, runErr error) {
 		}
 	}()
 	if err := g.attachLog(); err != nil {
-		return g.result, err
+		return nil, g.result, err
 	}
 	if err := g.start(); err != nil {
-		return g.result, fmt.Errorf("gametest: start %q: %w", g.exe, err)
+		return nil, g.result, fmt.Errorf("gametest: start %q: %w", g.exe, err)
 	}
 	g.done = make(chan error, 1)
 	go func() { g.done <- g.proc.Wait() }()
+	tie := o.TieToOwner
+	if tie == nil {
+		tie = tieToOwner
+	}
+	if err := tie(g.proc.Pid()); err != nil {
+		// A game that could outlive RimArcho is not run (20 §2).
+		g.result.Status = "start-failed"
+		return nil, g.result, errors.Join(err, g.stop())
+	}
 	g.sample()
-	return g.result, g.wait(ctx)
+	err = g.wait(ctx)
+	if g.kept {
+		return g, g.result, err
+	}
+	return nil, g.result, err
 }
 
 // start starts the game visibly or on a hidden desktop.
@@ -286,6 +313,7 @@ type gameRun struct {
 	played                    autosave
 	stall                     time.Duration // the longest quiet log so far (noteStall)
 	result                    *Result
+	kept                      bool // a resident session's game, left running at the menu (Start)
 }
 
 // buildCommand builds the game command with the managed arguments and the stdout capture.
@@ -502,6 +530,10 @@ func (g *gameRun) wait(ctx context.Context) error {
 			}
 			if arrived {
 				g.ask(g.result.Status, g.o.SelfCheck, 30*time.Second)
+				if g.o.keep && g.result.Status == "menu" && ctx.Err() == nil {
+					g.kept = true
+					return nil
+				}
 				return errors.Join(ctx.Err(), g.stop())
 			}
 		}

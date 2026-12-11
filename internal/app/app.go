@@ -145,6 +145,8 @@ type App struct {
 	TestGameStart func(*exec.Cmd) error
 	// TestGameStartHidden replaces the hidden-desktop start of 1.7 test runs (20 §2).
 	TestGameStartHidden func(*exec.Cmd) (gametest.Process, string, error)
+	// TestGameTie replaces the tie that kills a test game with RimArcho (20 §2).
+	TestGameTie func(pid int) error
 	// TrashFunc moves a folder to the recycle bin; nil means source.Trash (tests replace it).
 	TrashFunc func(path string) error
 	// RenameFunc renames a pack folder or file into place; nil means os.Rename (tests replace

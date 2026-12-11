@@ -181,6 +181,11 @@ archo — RimWorld mod manager (CLI; run archo without arguments for the TUI)
     subscribe check [ref…]                    check upstream references for updates (default: all subscriptions)
     subscribe update [ref…]                   update subscriptions (--all: every one); page subscriptions require --from (refused while the game runs)
     subscribe remove <ref…>                   move subscription folders to the recycle bin; warn when plans use them
+    test session start [<plan>]               start a 1.7 game for a plan and keep it at the main menu for later test runs (offline, hidden)
+    test session serve [<plan>]               run a resident session's supervisor (test session start starts it)
+    test session list                         list resident test sessions
+    test session stop                         stop a Game Config's resident session and its game
+    test query <state|mods|defs|errors>       read the resident game's state: program state and map, running Mods, defs per Mod, errors per Mod
     textures status [<mod>...]                PNG textures, the DDS RimArcho made (and stale ones), and what converting them would take and save
     textures optimize [<mod>...]              write the DDS of mods' PNG textures next to them (the game loads them instead; the PNGs stay)
     textures clean [<mod>...]                 delete the DDS RimArcho wrote (only those; the game goes back to the PNGs)
