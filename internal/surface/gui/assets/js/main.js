@@ -320,6 +320,15 @@ function thumbRows(on) {
   else delete document.documentElement.dataset.thumbs;
 }
 
+// rowParts: settings › load order numbers (ui.rowpos, off by default) and source and type
+// icons (ui.rowicons, on) show or hide those parts of the editor's rows (style.css). A hidden
+// number still reaches screen readers: each row says its position (aria-posinset).
+function rowParts(s) {
+  const d = document.documentElement.dataset;
+  if (s.rowPos) d.rowpos = ""; else delete d.rowpos;
+  if (s.rowIcons === false) d.noicons = ""; else delete d.noicons;
+}
+
 async function reaccent() {
   const s = await api.Init();
   S.start.accent = s.accent;
@@ -327,7 +336,10 @@ async function reaccent() {
   S.start.tagRows = s.tagRows;
   tagRows(s.tagRows);
   S.start.thumbs = s.thumbs; // settings › cover pictures on rows: the rows draw it next time (thumbs.js)
+  S.start.rowPos = s.rowPos;
+  S.start.rowIcons = s.rowIcons;
   thumbRows(s.thumbs);
+  rowParts(s);
   archoTheme.apply(s.theme);
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
@@ -1653,6 +1665,7 @@ async function start() {
   applyAccent(s.accent);
   tagRows(s.tagRows);
   thumbRows(s.thumbs);
+  rowParts(s);
   S.start = s;
   setText(s.text, s.extraText);
   document.documentElement.lang = s.lang;

@@ -37,6 +37,8 @@ settings
   ui.lang: auto
   ui.motion: auto
   ui.mouse: on
+  ui.rowicons: on
+  ui.rowpos: off
   ui.tagrows: band
   ui.theme: auto
   ui.thumbs: off

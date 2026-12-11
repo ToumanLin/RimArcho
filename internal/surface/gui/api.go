@@ -323,6 +323,8 @@ type Start struct {
 	Motion      string            `json:"motion"`
 	TagRows     string            `json:"tagRows"` // ui.tagrows: band, background or title (16 §2.5)
 	Thumbs      bool              `json:"thumbs"`  // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
+	RowPos      bool              `json:"rowPos"`  // ui.rowpos: the load-order number on Enabled's rows
+	RowIcons    bool              `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
 	Text        map[string]string `json:"text"`
 	ExtraText   map[string]string `json:"extraText,omitempty"`
 	Commands    []view.Command    `json:"commands"`
@@ -345,7 +347,7 @@ func (s *API) Init() *Start {
 		s.langSetting = v
 		view.SetLang(v)
 	}
-	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
+	return &Start{Lang: view.Lang(), Accent: cmds.Setting(s.a, "ui.accent"), Theme: cmds.Setting(s.a, "ui.theme"), ArchoMotion: cmds.Setting(s.a, "ui.archo.motion"), Motion: cmds.Setting(s.a, "ui.motion"), TagRows: cmds.Setting(s.a, "ui.tagrows"), Thumbs: cmds.Setting(s.a, "ui.thumbs") == "on", RowPos: cmds.Setting(s.a, "ui.rowpos") == "on", RowIcons: cmds.Setting(s.a, "ui.rowicons") != "off", Text: view.Table(), ExtraText: view.ExtraText(), Commands: view.Commands, Version: buildinfo.String(), Ops: view.OpTable(), OS: runtime.GOOS}
 }
 
 // ---- the board ----
