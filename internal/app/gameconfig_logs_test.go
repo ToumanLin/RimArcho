@@ -211,6 +211,11 @@ func TestWaylithOwnConfigReadsDefaultLogs(t *testing.T) {
 	e.MustRun("env", "use", "own")
 	e.MustRun("launch")
 	st, _ := e.App.Loadout()
+	// This stands for a start through Steam, which cannot hand the game its console: a
+	// direct start's own console log (TestRule03OwnFolder17ConsoleLog) is not there.
+	if err := os.Remove(filepath.Join(st.Ix.Env.UserDataRoot, "Player.log")); err != nil {
+		t.Fatal(err)
+	}
 	logs := filepath.Join(e.UserData, "Logs")
 	cur, prev := filepath.Join(logs, "Player.log"), filepath.Join(logs, "Player-prev.log")
 	e.Advance(time.Minute)
