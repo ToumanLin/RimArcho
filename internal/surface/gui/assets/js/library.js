@@ -435,7 +435,8 @@ function rowEl(x, k) {
     const v = cells[c.key] || "";
     const cell = el("span", "word-facts c " + c.key + (c.key === "state" && cells.code ? " " + cells.code : ""), v);
     if (c.key === "size") { cell.classList.add("num"); sizeBar(cell, cells.bytes, L.most); }
-    if (c.key === "state" && v) cell.insertAdjacentHTML("afterbegin", stateMark(cells.code)); // its kind's mark before the words (16 §7)
+    // the state's mark before its words (16 §7); the words ellipsize, the mark keeps its size
+    if (c.key === "state" && v && stateMark(cells.code)) { cell.textContent = ""; cell.insertAdjacentHTML("beforeend", stateMark(cells.code)); cell.append(el("span", "", v)); }
     if (c.key === "used" && cells.uses > 1) useDots(cell, cells.uses, v);
     if (c.key === "used" && cells.usedTitle) cell.title = cells.usedTitle;
     else if (v) cell.title = v;

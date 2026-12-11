@@ -1909,7 +1909,8 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 .lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
 /* the state's mark before its words (rowmarks.js stateMark, 16 §7), in the words' colour */
-.lib-row .c.state .lib-mk { display: inline-flex; vertical-align: -2px; margin-right: 4px; }
+.lib-row .c.state:has(> .lib-mk) { gap: 5px; }
+.lib-row .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
 .lib-row .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
 .lib-row .c.ignored, .lib-row .c.residue, .lib-row .c.hidden, .lib-row .c.updated.state, .lib-row .c.state.updated, .lib-row .c.state.source-update { color: var(--amber); }
 .lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; justify-content: center; height: 80px; color: var(--muted); }
