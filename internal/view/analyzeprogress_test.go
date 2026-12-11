@@ -15,28 +15,37 @@ func TestRule16AnalyzeProgressInChinese(t *testing.T) {
 	SetLang("zh")
 	defer SetLang("en")
 	for in, want := range map[string]string{
-		"defs: 1000/1559 files":                                                    "Def 文件 1000/1559",
-		"defs: 1559 files, 9000 defs from 12 active mods":                          "12 个启用的 Mod：1559 个文件，9000 个 Def",
-		"done: 0 failed operations, 1 findings, 421ms":                             "完成：0 个操作失败，1 个发现，用时 421ms",
-		"patches: 3/40 operations":                                                 "Patch 操作 3/40",
-		"indexing def references":                                                  "正在为 Def 引用建索引",
-		"security: reading what the enabled mods can do":                           "安全检查：正在读取已启用 Mod 能做的事",
-		"security: 3 enabled mods not read yet; the next check or scan reads them": "安全检查：还有 3 个已启用的 Mod 没读完；下次检查或扫描会读",
+		"defs: 1000/1559 files":                           "Def 文件 1000/1559",
+		"defs: 1559 files, 9000 defs from 12 active mods": "12 个启用的 Mod：1559 个文件，9000 个 Def",
+		"done: 0 failed operations, 1 findings, 421ms":    "完成：0 个操作失败，1 个发现，用时 421ms",
+		"patches: 3/40 operations":                        "Patch 操作 3/40",
+		"indexing def references":                         "正在为 Def 引用建索引",
+		"api: 2 DLLs bound against the game (1 from the cache), 0 mods use what is not there": "API：检查了 2 个针对游戏编译的 DLL（1 个来自缓存），0 个 Mod 用到了不存在的东西",
+		"security: reading what the enabled mods can do":                                      "安全检查：正在读取已启用 Mod 能做的事",
+		"security: 3 enabled mods not read yet; the next check or scan reads them":            "安全检查：还有 3 个已启用的 Mod 没读完；下次检查或扫描会读",
 		"something new": "something new",
 	} {
 		if got := AnalyzeProgress(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}
-	// every line the analysis writes is one of them (app/analysis.go's progress calls)
-	src, err := os.ReadFile(filepath.Join("..", "app", "analysis.go"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, m := range regexp.MustCompile(`progress\((?:fmt\.Sprintf\()?"([^"]+)"`).FindAllStringSubmatch(string(src), -1) {
-		line := strings.ReplaceAll(m[1], "%d", "7")
-		if AnalyzeProgress(line) == line {
-			t.Errorf("the analysis writes %q, which the window leaves in English", m[1])
+	// every line the analysis writes is one of them (app/analysis.go's progress calls and the
+	// analyzer's own, internal/analyze: its DLL line was left out, regression 2026-12-11 W2 bug 6)
+	files, _ := filepath.Glob(filepath.Join("..", "analyze", "*.go"))
+	files = append(files, filepath.Join("..", "app", "analysis.go"))
+	for _, f := range files {
+		if strings.HasSuffix(f, "_test.go") {
+			continue
+		}
+		src, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, m := range regexp.MustCompile(`progress\((?:fmt\.Sprintf\()?"([^"]+)"`).FindAllStringSubmatch(string(src), -1) {
+			line := strings.NewReplacer("%d", "7", "%v", "421ms").Replace(m[1])
+			if AnalyzeProgress(line) == line {
+				t.Errorf("%s writes %q, which the window leaves in English", filepath.Base(f), m[1])
+			}
 		}
 	}
 	SetLang("en")

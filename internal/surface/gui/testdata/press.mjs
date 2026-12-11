@@ -99,6 +99,26 @@ test("pending: busy at once, the spinner and the status' … only after 180 ms, 
   assert.deepEqual(said.at(-1), ["", ""], "its own … goes with the reply");
 });
 
+// A task that fails at once (SteamCMD's "tool is in use") says so while its press still waits:
+// the press's "…" neither covers that failure nor takes it away with the reply (regression
+// 2026-12-11 W2 bug 5: the status line went empty). An older failure still gives way.
+test("pending: a failure said since the press stays on the status line", async () => {
+  const b = new Button("update tool"); said.length = 0;
+  status.dataset = { kind: "fail", message: "an older failure" };
+  const end = m.pending([b], "update tool…");
+  status.dataset = { kind: "fail", message: "tool is in use; close it before updating or removing it" };
+  await advance(180);
+  assert.equal(status.dataset.message, "tool is in use; close it before updating or removing it");
+  end();
+  assert.equal(status.dataset.message, "tool is in use; close it before updating or removing it");
+  status.dataset = { kind: "fail", message: "an older failure" };
+  const end2 = m.pending([b], "update tool…");
+  await advance(180);
+  assert.deepEqual(said.at(-1), ["busy", "update tool…"], "an older failure gives way");
+  end2();
+  status.dataset = { kind: "", message: "" };
+});
+
 test("busy: a second press while waiting asks once and gets the same reply", async () => {
   const b = new Button("separate");
   let calls = 0, answer;

@@ -808,16 +808,26 @@ async function refreshHomeMemory(expected) {
 async function launch(r) {
   if (S.busy.env) return say("busy", Tf("switching to %s…", S.busy.env));
   if (launchPending || running() || launching > Date.now()) return;
-  const expected = data, env = S.envSeq;
-  const current = () => S.screen === "home" && data === expected && S.envSeq === env && applied() === r;
+  const env = S.envSeq, want = key(r);
+  // A read that redraws the page mid-press (a list switched from a terminal, the window's
+  // automatic check) leaves the same row applied: the press goes on with the fresh row. Any
+  // other change says why nothing started (regression 2026-12-11 W1 bug 4).
+  const current = () => S.screen === "home" && S.envSeq === env && !!applied() && key(applied()) === want;
+  const gone = () => {
+    if (S.screen !== "home") return;
+    say("busy", T("the applied list changed before the game started; press launch again"));
+    home({ keep: true });
+  };
   const start = async (approved = null) => {
-    if (!current()) return;
+    if (!current()) return gone();
+    r = applied();
     launchPending = true;
     try {
       if (r.kind === "plan") {
         let m = null;
         try { m = await api.HomeMemory(); } catch { /* unavailable means unknown */ }
-        if (!current()) return;
+        if (!current()) return gone();
+        if (applied() !== r) r = applied();
         if ((approved && !m) || (m && (m.env !== r.envName || m.plan !== r.plan || (approved && m.token !== approved) || (!approved && r.memory?.token && m.token !== r.memory.token)))) {
           say("busy", T("the list changed; review the updated estimate before launching"));
           home({ keep: true });

@@ -40,6 +40,8 @@ var analyzeLines = []struct {
 	{regexp.MustCompile(`^patches: (\d+) files, (\d+) operations$`), "patches: %d files, %d operations"},
 	{regexp.MustCompile(`^patches: (\d+)/(\d+) operations$`), "patches: %d/%d operations"},
 	{regexp.MustCompile(`^done: (\d+) failed operations, (\d+) findings, (\S+)$`), "done: %d failed operations, %d findings, %s"},
+	// the DLL check (regression 2026-12-11 W2 bug 6: English in a zh status line)
+	{regexp.MustCompile(`^api: (\d+) DLLs bound against the game \((\d+) from the cache\), (\d+) mods use what is not there$`), "api: %d DLLs bound against the game (%d from the cache), %d mods use what is not there"},
 	{regexp.MustCompile(`^(indexing def references)$`), "%s"},
 	// the security scan after the analysis (1.1.11 VM round V3, Bug 2: English in a zh window)
 	{regexp.MustCompile(`^(security: reading what the enabled mods can do)$`), "%s"},

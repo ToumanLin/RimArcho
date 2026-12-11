@@ -2653,10 +2653,13 @@ function settingPathPicker(row, it, again) {
 // settingRunner runs a setting's command, then redraws the page with again.
 function settingRunner(again) {
   return async (argv, value, after, background = false, field = null) => {
-    const screen = S.screen, epoch = S.screenSeq;
+    const screen = S.screen, epoch = S.screenSeq, said = $("#status")?.dataset.message;
     try {
       const out = argv[0] === "agent" && argv[1] === "key" ? await api.SetAgentKey(value || "") : argv[0] === "account" ? (argv[1] === "steamcmd" && argv[2] === "login" ? await api.SteamLogin(value) : await api.AccountAction(argv[1], argv[2])) : await api.ApplySetting(argv, value || "");
-      say("ok", (out && out[0]) || T("done"));
+      // a queued task that already failed keeps its failure on the status line, not "in the
+      // queue" (regression 2026-12-11 W2 bug 5)
+      const s = $("#status");
+      if (!(s?.dataset.kind === "fail" && s.dataset.message !== said)) say("ok", (out && out[0]) || T("done"));
     } catch (e) { if (S.screen === screen && S.screenSeq === epoch) { say("fail", errText(e)); if (field) fieldStatusError(field, $("#status")); } return; }
     if (S.screen !== screen || S.screenSeq !== epoch) return;
     if (background) return refreshSettingTasks(true);

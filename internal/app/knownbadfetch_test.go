@@ -261,3 +261,35 @@ func TestKnownBadFromMirror(t *testing.T) {
 		t.Fatalf("fetch: %+v %v", f, err)
 	}
 }
+
+// assetRedirect stands for GitHub's own release download redirect: the response comes from
+// release-assets.githubusercontent.com (served here by the test server).
+type assetRedirect struct{ to string }
+
+func (a assetRedirect) RoundTrip(r *http.Request) (*http.Response, error) {
+	req := r.Clone(r.Context())
+	req.URL.Scheme, req.URL.Host, req.Host = "http", a.to, ""
+	resp, err := http.DefaultTransport.RoundTrip(req)
+	if err == nil {
+		shown := r.Clone(r.Context())
+		shown.URL.Host = "release-assets.githubusercontent.com"
+		resp.Request = shown
+	}
+	return resp, err
+}
+
+// GitHub's own asset host is GitHub, not "a GitHub mirror" (regression 2026-12-11 W1 bug 5,
+// L1 bug 4).
+func TestKnownBadFromGitHubAssetHost(t *testing.T) {
+	t.Parallel()
+	s := newSignedList(t)
+	s.publish("2026-12-07T09:00:00Z", "3849797523")
+	e := testkit.New(t)
+	s.use(e.App)
+	e.App.KnownBadBase = "http://github.com/known-bad/"
+	e.App.HTTP = &http.Client{Transport: assetRedirect{to: strings.TrimPrefix(s.srv.URL, "http://")}}
+	f, err := e.App.FetchKnownBad(context.Background(), true)
+	if err != nil || f.State != "updated" || f.Source != "GitHub" {
+		t.Fatalf("fetch: %+v %v", f, err)
+	}
+}
