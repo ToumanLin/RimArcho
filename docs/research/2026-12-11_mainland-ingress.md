@@ -15,10 +15,16 @@ It went live on 2026-12-11.
 - The Worker counts ingress clients by the ingress's sender hash (`INGRESS_SECRET`) and
   keeps Beijing research results under `bj:` bins.
 
+## VM round (2026-12-11)
+
+With the Worker's names and the DoH resolvers poisoned in the guest, a feedback report
+from the window was filed through the ingress with its reply key (#69), and a
+suspicious-Mod report from the CLI reached the Worker's database. With network.fallback
+off the ingress was not tried. Reply reads failed quietly while blocked and worked once
+the Worker was back. Mod facts were not exercised in the VM.
+
 ## Left
 
-- A VM round with the Worker blocked: a report through the ingress, its receipt and
-  replies.
 - Receipt *reads* of replies (`GET /status/<n>`, `GET /suspect/status/<n>`) do not go
   through the ingress.
 - The VPS has 3 Mbps: the Beijing target measures reachability, handshake and small
