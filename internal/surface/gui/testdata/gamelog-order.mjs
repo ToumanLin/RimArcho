@@ -33,17 +33,19 @@ async function logScreen({ saved = "" } = {}) {
     rows: [{ cluster: "E1", class: "xml", count: 1, text: "XML error", line: "1" }],
     monitor: { label: "ArchoMonitor.log", title: "Archo Monitor", facts: "10:00–10:06", entries: structuredClone(ENTRIES) },
   };
-  const calls = { set: [], copied: [], since: null };
+  const calls = { set: [], copied: [], since: null, exported: [] };
   const api = {
-    LogPage: async () => structuredClone(page), LogCluster: async () => [], LogPattern: async () => null,
+    LogPage: async () => structuredClone(page), LogCluster: async (_, id) => ["cluster " + id, "its lines"], LogPattern: async () => null,
     LogMonitorSince: async () => calls.since || { same: true }, SelectLog: async () => "", Leave: async () => {},
-    Setting: async (k) => (k === "ui.gui.log.newest" ? saved : ""), SetSetting: async (k, v) => { calls.set.push([k, v]); },
+    Setting: async (k) => (k === "ui.gui.log.newest" ? saved : ""),
+    ExportLogText: async (name, text, n) => { calls.exported.push([name, text, n]); return "exported " + n; }, SetSetting: async (k, v) => { calls.set.push([k, v]); },
   };
   const document = { activeElement: null, createTextNode: (t) => new Node("#text", "", String(t)), createElement: (t) => el(t) };
   // every row is made at once: the tests read the order and the phase headings
   const virtualRows = (scroll, n, make) => {
-    for (let i = 0; i < n; i++) scroll.append(make(i));
-    return { select() {}, destroy() {}, snapshot: () => ({}), update() {} };
+    const made = [];
+    for (let i = 0; i < n; i++) scroll.append(made[i] = make(i));
+    return { select() {}, destroy() {}, snapshot: () => ({}), update: (i, paint) => made[i] && paint(made[i]) };
   };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $, el, api, T: (s) => s, Tf: (s) => s, errText: (e) => e.message, say() {}, cur() {}, slideThumb() {} },
@@ -68,7 +70,8 @@ async function logScreen({ saved = "" } = {}) {
   const order = () => logs().querySelectorAll(".mrow").map((r) => r.querySelector(".text").textContent);
   const phases = () => logs().querySelectorAll(".log-phase-row").map((w) => [w.querySelector(".log-phase").textContent, w.querySelector(".text").textContent]);
   const shown = () => logs().querySelector(".detail-card .lines")?.textContent || "";
-  return { screens, S, calls, logs, order, phases, shown };
+  const rowEls = () => logs().querySelectorAll(".mrow");
+  return { screens, S, calls, logs, order, phases, shown, rowEls };
 }
 
 test("Archo Monitor's entries: oldest first by default, newest first on the switch, each phase under its heading (16 §2.10, #66)", async () => {
@@ -115,4 +118,48 @@ test("the log text's copy icon copies the text as read; ctrl+c with nothing sele
   screens.logsKey({ key: "c", ctrlKey: true, preventDefault() { prevented = true; }, target: {} }); await flush();
   assert.equal(calls.copied.length, 2);
   assert.ok(prevented);
+});
+
+// 16 §2.10, issue #66: ctrl+click and shift+click select entries as the editor's lists do; a
+// bar floats over the list while any is selected: copy (ctrl+c too) and export as .txt take
+// their log text in the order shown, each entry a block (Archo Monitor's start with their
+// time and kind); esc, the bar's clear, a plain click or another tab clears the selection.
+test("selected entries: ctrl and shift pick, the bar copies and exports their text, esc clears (16 §2.10, #66)", async () => {
+  const { screens, calls, logs, rowEls } = await logScreen();
+  const bar = () => logs().querySelector(".log-selbar");
+  const sel = () => rowEls().map((r) => r.className.split(" ").includes("sel"));
+  assert.equal(bar().hidden, true, "no bar without a selection");
+  rowEls()[0].onclick({ ctrlKey: true });
+  rowEls()[2].onclick({ ctrlKey: true });
+  assert.deepEqual(sel(), [true, false, true, false]);
+  assert.equal(bar().hidden, false);
+  assert.match(bar().textContent, /selected %d/);
+  const buttons = () => bar().querySelectorAll("button");
+  assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["copy", "export as .txt", "clear the selection"]);
+  await buttons()[0].onclick({ stopPropagation() {} }); await flush();
+  assert.equal(calls.copied.at(-1), "10:00:01\nload 1\n\n10:05:00\nplay 1", "both entries, in the order shown");
+  // shift: the range from the anchor (entry 3) to entry 4 replaces it
+  rowEls()[3].onclick({ shiftKey: true });
+  assert.deepEqual(sel(), [false, false, true, true]);
+  await buttons()[1].onclick({ stopPropagation() {} }); await flush();
+  assert.deepEqual(calls.exported, [["ArchoMonitor.log", "10:05:00\nplay 1\n\n10:06:00\nplay 2", 2]]);
+  let prevented = false;
+  screens.logsKey({ key: "c", ctrlKey: true, preventDefault() { prevented = true; }, target: {} }); await flush();
+  assert.ok(prevented);
+  assert.equal(calls.copied.at(-1), "10:05:00\nplay 1\n\n10:06:00\nplay 2", "ctrl+c copies the selection");
+  screens.logsKey({ key: "Escape", preventDefault() {}, target: {} });
+  assert.deepEqual(sel(), [false, false, false, false]);
+  assert.equal(bar().hidden, true);
+  // a plain click clears; another tab starts with none
+  rowEls()[1].onclick({ ctrlKey: true });
+  rowEls()[0].onclick({});
+  assert.deepEqual(sel(), [false, false, false, false]);
+  rowEls()[1].onclick({ ctrlKey: true });
+  logs().querySelectorAll(".ltabs button")[0].onclick(); await flush(); // the Player.log tab
+  assert.equal(bar().hidden, true, "another tab starts with none");
+  const rows = logs().querySelectorAll(".lrow");
+  rows[0].onclick({ ctrlKey: true });
+  assert.equal(bar().hidden, false);
+  await bar().querySelectorAll("button")[0].onclick({ stopPropagation() {} }); await flush();
+  assert.equal(calls.copied.at(-1), "cluster E1\nits lines", "a Player.log cluster's text");
 });

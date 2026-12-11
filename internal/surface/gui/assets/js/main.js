@@ -306,10 +306,11 @@ async function relang() {
   render();
 }
 
-// tagRows: settings › tag colour on rows (ui.tagrows, 16 §2.5): "row" tints a marked row's
-// whole width in its tag's colour as well as the band (style.css, :root[data-tagrows]).
+// tagRows: settings › tag colour (ui.tagrows, 16 §2.5): besides the band, "background" tints
+// a marked row and "title" colours its Mod's name in its tag's colour (style.css,
+// [data-tagrows]); anything else is the band only.
 function tagRows(v) {
-  document.documentElement.dataset.tagrows = v === "row" ? "row" : "band";
+  document.documentElement.dataset.tagrows = ["background", "title"].includes(v) ? v : "band";
 }
 
 async function reaccent() {

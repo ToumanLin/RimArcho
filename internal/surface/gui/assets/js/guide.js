@@ -1027,6 +1027,7 @@ function whileYouWait(card) {
   };
   row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
+  tagLooks(box, c);
   row("link", T("fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
   if (c.usagePreview) {
     const what = el("details", "setting-details guide-usage-what");
@@ -1036,6 +1037,49 @@ function whileYouWait(card) {
   row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
   row("link", T("improve network stability"), T("Occasionally test RimArcho server connections and send results. Recommended in mainland China."), null, "research");
   card.append(box);
+}
+
+// tagLooks: settings › tag colour (ui.tagrows, issue #66) as three small lists, each drawn the
+// way its choice shows a coloured tag; a click picks one and it applies at once (a preview
+// only changes the pick). The lists are the choice: no switch beside them.
+export const TAG_LOOKS = [["band", "only band"], ["background", "background"], ["title", "name"]];
+function tagLooks(box, c) {
+  const r = el("div", "set tag-look"), l = el("div", "l");
+  const i = el("span", "fic");
+  i.innerHTML = icon.plan || "";
+  l.append(i, el("span", "t", T("tag colour")), el("span", "d", T("how a tag's colour marks its Mods in your lists; Settings › interface changes it later")));
+  r.append(l);
+  const looks = el("div", "tag-looks");
+  looks.setAttribute("role", "group");
+  looks.setAttribute("aria-label", T("tag colour"));
+  const picked = TAG_LOOKS.some(([v]) => v === c.tagRows) ? c.tagRows : "band";
+  for (const [v, label] of TAG_LOOKS) {
+    const b = el("button", "tag-example" + (v === picked ? " on" : ""));
+    b.type = "button";
+    b.dataset.tagrows = v;
+    b.setAttribute("aria-pressed", String(v === picked));
+    b.disabled = !!G.confirming;
+    // two Mods with a coloured tag, one without
+    for (const [name, colour] of [["Mod A", "var(--tag-orange)"], ["Mod B", "var(--tag-teal)"], ["Mod C", ""]]) {
+      const x = el("span", "tx" + (colour ? " marked" : ""));
+      const m = el("span", "m");
+      if (colour) x.style.setProperty("--mark-c", colour);
+      x.append(m, el("span", "t", name));
+      b.append(x);
+    }
+    b.append(el("span", "cap", T(label)));
+    b.onclick = async () => {
+      if (G.confirming || c.tagRows === v) return;
+      const was = c.tagRows;
+      c.tagRows = v;
+      draw();
+      if (previewing()) return;
+      try { await api.ApplySetting(["config", "set", "ui.tagrows", "{}"], v); await ui.reaccent?.(); } catch (e) { c.tagRows = was; G.error = errText(e); draw(); }
+    };
+    looks.append(b);
+  }
+  r.append(looks);
+  box.append(r);
 }
 
 // ---- then: where the first list comes from ----
