@@ -306,10 +306,18 @@ async function relang() {
   render();
 }
 
+// tagRows: settings › tag colour on rows (ui.tagrows, 16 §2.5): "row" tints a marked row's
+// whole width in its tag's colour as well as the band (style.css, :root[data-tagrows]).
+function tagRows(v) {
+  document.documentElement.dataset.tagrows = v === "row" ? "row" : "band";
+}
+
 async function reaccent() {
   const s = await api.Init();
   S.start.accent = s.accent;
   S.start.theme = s.theme;
+  S.start.tagRows = s.tagRows;
+  tagRows(s.tagRows);
   archoTheme.apply(s.theme);
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
@@ -1633,6 +1641,7 @@ async function start() {
   bootLive(); // the start-up screen's figure and tip, from 0.21 s (16 §7.1)
   archoTheme.apply(s.theme);
   applyAccent(s.accent);
+  tagRows(s.tagRows);
   S.start = s;
   setText(s.text, s.extraText);
   document.documentElement.lang = s.lang;

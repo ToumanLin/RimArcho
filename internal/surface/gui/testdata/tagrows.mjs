@@ -1,0 +1,59 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { Element, loadModules } from "./dom.mjs";
+
+// 16 §2.5 "Row" (issue #66): a Mod whose first tag has a colour is marked "marked" with the
+// colour in --mark-c, so settings › tag colour on rows: whole row can tint the row (style.css,
+// :root[data-tagrows="row"]); a Mod without one is not, and a row that loses its colour loses
+// the mark (the harness parses no row HTML: the band's own slot is not read here). The window sets data-tagrows from Init's tagRows: "row", else "band".
+class Node extends Element {
+  constructor(...a) {
+    super(...a);
+    this.style.setProperty = (k, v) => { this.style[k] = v; };
+    this.style.removeProperty = (k) => { delete this.style[k]; };
+  }
+  appendChild(n) { this.append(n); return n; }
+  get firstElementChild() { return this.children[0] || null; }
+}
+
+test("a row of a coloured tag carries its colour for the whole-row tint (16 §2.5, #66)", async () => {
+  const key = (it) => it.id;
+  const box = new Node("div", "rows");
+  box.scrollTop = 0; box.clientHeight = 280;
+  const cols = [0, 1, 2].map(() => ({ items: [], view: [], cursor: 0, sel: new Set() }));
+  cols[1] = { items: [{ id: "a", name: "A", tags: ["red"] }, { id: "b", name: "B", tags: ["plain"] }, { id: "c", name: "C" }], view: [0, 1, 2], cursor: 2, sel: new Set() };
+  const S = { cols, screen: "", board: { stamp: 1 } };
+  const loaded = {};
+  const el = (tag, cls = "") => new Node(tag, cls);
+  const lists = await loadModules("./lists.js", {
+    "./state.js": { S, key, cur: () => null, col: (k) => S.cols[k], $: (s, root) => (s === '.area[data-area="1"] .rows' ? box : root ? root.querySelector(s) || new Node("span") : null), $$: () => [], el, factText: () => {}, esc: String, api: {}, T: (s) => s, Tf: (s) => s, AREAS: [], ROW_H: 28, slideThumb: () => {} },
+    "./icons.js": { icon: {}, sourceIcon: () => "", statusIcon: () => "" },
+    "./badgepop.js": { wireBadges: () => {}, rowDrag: () => {} }, "./motion.js": { bump: () => {} },
+    "./screens.js": { beginPageRead: () => {}, pageLoading: () => false },
+  }, {}, loaded);
+  loaded["./tagcolor.js"].setTagColors({ red: "#e5484d" });
+  lists.renderRows(1);
+  const rows = () => box.children.filter((d) => d.className.split(" ").includes("row"));
+  const marks = () => rows().map((d) => [d.className.split(" ").includes("marked"), d.style["--mark-c"] || ""]);
+  assert.deepEqual(marks(), [[true, "#e5484d"], [false, ""], [false, ""]]);
+  // the tag loses its colour: the row is drawn again without the mark
+  loaded["./tagcolor.js"].setTagColors({});
+  cols[1].items[0] = { ...cols[1].items[0], tags: ["red", "x"] };
+  lists.renderRows(1);
+  assert.deepEqual(marks(), [[false, ""], [false, ""], [false, ""]]);
+});
+
+test("the window takes tag colour on rows from Init: row, else band (16 §2.5, #66)", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const src = await readFile(new URL("../assets/js/main.js", import.meta.url), "utf8");
+  const body = src.match(/function tagRows\(v\) \{[\s\S]*?\n\}/)[0];
+  const root = { dataset: {} };
+  const tagRows = new Function("document", body + "\nreturn tagRows;")({ documentElement: root });
+  for (const [v, want] of [["row", "row"], ["band", "band"], ["", "band"], [undefined, "band"], ["stripe", "band"]]) {
+    tagRows(v);
+    assert.equal(root.dataset.tagrows, want, String(v));
+  }
+  assert.match(src, /async function reaccent\(\) \{[\s\S]*?tagRows\(s\.tagRows\)/, "a change in Settings reaches the window (reaccent)");
+  const css = await readFile(new URL("../assets/style.css", import.meta.url), "utf8");
+  assert.match(css, /:root\[data-tagrows="row"\]\) \.row\.marked \{ background: color-mix\(in srgb, var\(--mark-c\)/);
+});
