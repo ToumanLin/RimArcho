@@ -336,8 +336,8 @@ test("rule16_8: a drop runs the verb of its source and target list", async () =>
   const body = src.match(/async function drop\(from, to, items, at\) \{[\s\S]*?\n\}/)[0];
   const calls = [];
   const api = new Proxy({}, { get: (_, m) => (...a) => calls.push([m, ...a]) });
-  const drop = new Function("api", "idsOf", "key", "refsOf", "edited", "moveLocal", "toggleLocal", "return " + body)(
-    api, (xs) => xs.map((x) => x.id), (x) => x.id, (xs) => xs.map((x) => x.ref), (call) => call(), () => {}, () => {});
+  const drop = new Function("api", "idsOf", "key", "refsOf", "edited", "moveLocal", "toggleLocal", "dimOnly", "refusedDim", "return " + body)(
+    api, (xs) => xs.map((x) => x.id), (x) => x.id, (xs) => xs.map((x) => x.ref), (call) => call(), () => {}, () => {}, () => false, () => {});
   const it = [{ id: "7", ref: "pkg:a" }];
   await drop(0, 1, it, 4); await drop(1, 1, it, 2); await drop(0, 2, it); await drop(1, 0, it); await drop(2, 0, it); await drop(0, 0, it); await drop(2, 2, it);
   assert.deepEqual(calls.map((c) => c[0]), ["Place", "Place", "Stage", "Toggle", "Unstage"]);

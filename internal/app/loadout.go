@@ -746,6 +746,19 @@ func whyNotLoadable(st *LoadoutState, m *store.Mod) string {
 	return ""
 }
 
+// unloadableNext is what to do about a Mod the game cannot load, for an enable refusal
+// ("" when nothing helps): a Workshop folder Steam's manifest does not list yet is most often
+// a fresh subscription Steam has not finished, where resubscribing changes nothing.
+func unloadableNext(st *LoadoutState, m *store.Mod) string {
+	switch c, _ := UnloadableCause(st, m); c {
+	case CauseUnsubscribed, CauseNotInSubscriptions:
+		return "if Steam is still downloading it, let it finish, then rescan (archo scan)"
+	case CauseGone:
+		return "rescan (archo scan)"
+	}
+	return ""
+}
+
 // inWords names the copies s refers to by @{id} in words, for a message that is not a
 // finding (findings keep the tokens for each surface to render): the reference, the name and
 // where the copy is, so two copies of one name can be told apart.
@@ -854,6 +867,9 @@ refs:
 			return nil, nil, nil, err
 		}
 		if why := whyNotLoadable(st, m); why != "" {
+			if next := unloadableNext(st, m); next != "" {
+				why += "; " + next
+			}
 			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
 				return nil, nil, nil, err
 			}

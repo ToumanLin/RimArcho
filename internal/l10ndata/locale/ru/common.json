@@ -917,5 +917,6 @@
   "subscribe to play them in your language; each gets its pack with the most subscribers": "подпишитесь, чтобы играть на своём языке; для каждого мода берётся перевод с наибольшим числом подписчиков",
   "subscribe to %d translation packs": "подписаться на переводы: %d",
   "subscribe to the translation pack": "подписаться на перевод",
-  "a pack on the Workshop": "перевод в Мастерской"
+  "a pack on the Workshop": "перевод в Мастерской",
+  "the game cannot load it: %s": "игра не может его загрузить: %s"
 }

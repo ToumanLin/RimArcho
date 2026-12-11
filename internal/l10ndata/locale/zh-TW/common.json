@@ -917,5 +917,6 @@
   "subscribe to play them in your language; each gets its pack with the most subscribers": "訂閱後就能用你的語言玩；每個 Mod 取訂閱人數最多的翻譯包",
   "subscribe to %d translation packs": "訂閱 %d 個翻譯包",
   "subscribe to the translation pack": "訂閱這個翻譯包",
-  "a pack on the Workshop": "創意工坊有翻譯包"
+  "a pack on the Workshop": "創意工坊有翻譯包",
+  "the game cannot load it: %s": "遊戲無法載入它：%s"
 }

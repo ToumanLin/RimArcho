@@ -128,6 +128,9 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	case statusUnloadable:
 		why := view.UnloadableWhy(m.st, mod)
 		marked(statusIcon(s), why, sSecond)
+		if next := view.UnloadableNext(m.st, mod); next != "" {
+			add("  " + sSecond.Render(fit(next, w-2)))
+		}
 	default:
 		marked(statusIcon(s), T("needs attention, shift+2 shows what"), sText)
 	}

@@ -8,6 +8,7 @@ import { voteControl } from "./votes.js";
 
 import * as ops from "./ops.js";
 import { versionNotice } from "./versionwarnings.js";
+import { dimReason } from "./rowmarks.js";
 import { reportMark } from "./reportmark.js";
 import { evidenceMark } from "./needtext.js";
 // the change notes (16 §2.9) load with the first update shown: changenotes.js draws with
@@ -365,6 +366,8 @@ export function detailFrame(box, sc, o = {}) {
       P.facts.append(facts);
       P.version.replaceChildren();
       if (d.version) P.version.append(versionNotice(d.version));
+      const dim = dimNotice(d.id);
+      if (dim) P.version.append(dim);
       if (d.data?.length) P.version.append(dataNotes(d.data));
       if (!o.ownFields) f.fields(d.fields);
       else drawBar();
@@ -591,6 +594,17 @@ export function noteEl(i, o = {}) {
   return box;
 }
 
+// dimNotice: a Mod of the lists the game cannot load says why in its details, with what to do
+// and its rescan, as the row's status popover does (rowmarks.js dimReason).
+function dimNotice(id) {
+  const it = (S.cols || []).flatMap((c) => c.items).find((x) => x.id === id);
+  if (!it || !it.dim || it.missing) return null;
+  const r = dimReason(it);
+  const box = versionNotice(r);
+  if (r.why) box.firstChild.after(el("p", "muted", r.why));
+  return box;
+}
+
 // renderDetail draws a detail into box (scrolled by sc). Mod library (16 §2.9) draws its
 // copies' details with it; opts.page leaves out what acts on the plan's selection (the tag
 // editor, the full detail).
@@ -604,6 +618,8 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
   box.append(img, el("h1", "", d.name));
   if (d.authors) box.append(el("div", "who", d.authors));
   if (d.version) box.append(versionNotice(d.version));
+  const dim = dimNotice(d.id);
+  if (dim) box.append(dim);
   if (d.data?.length) box.append(dataNotes(d.data));
   // a copy's details on Mod library draw their own note, actions and field list (16 §2.9)
   if (!opts.page) {

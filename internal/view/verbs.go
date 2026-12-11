@@ -1,6 +1,7 @@
 package view
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -9,6 +10,7 @@ import (
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/source"
+	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // Verbs (16 §3.5): each acts at once on the object (the selection, else the cursor's
@@ -138,7 +140,7 @@ func Toggle(a *app.App, from Column, o Object) (*Result, error) {
 			r, err = a.Enable(refs, app.Placement{At: at})
 		}
 		if err != nil {
-			return nil, err
+			return nil, enableRefused(a, ids, err)
 		}
 		if r != nil && len(r.LeftOut) > 0 {
 			return leftOut(a, ids, r.LeftOut)
@@ -189,8 +191,41 @@ func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
 		what = Tf("%d Mods (%s…)", len(names), names[0])
 	}
 	st, _ := a.Loadout()
-	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, Humanize(st, withoutCode(left[0].Why)))
+	why := Humanize(st, withoutCode(left[0].Why))
+	if m := st.Ix.ByID[left[0].ID]; m != nil && ownWords(st, m) {
+		why = UnloadableWhy(st, m)
+	}
+	r.Text = Tf("enabled %d; left out %s: %s", len(in), what, why)
 	return r, nil
+}
+
+// enableRefused is an enable refusal of a Mod the game cannot load in the player's words: why, and
+// what to do about it (EnableRefusal). The app's English sentence ("cannot enable #ref:
+// residue: …") reached a Chinese status line as it was, and the row it named only went back
+// to Not enabled: the 1.1.11 report read it as "nothing happens". Other errors pass as they
+// are.
+func enableRefused(a *app.App, ids []string, err error) error {
+	st, e := a.Loadout()
+	if e != nil {
+		return err
+	}
+	for _, id := range ids {
+		m := st.Ix.ByID[id]
+		if m == nil || !strings.HasPrefix(err.Error(), "cannot enable "+st.Ix.Ref(id)+": ") {
+			continue
+		}
+		if ownWords(st, m) {
+			return errors.New(EnableRefusal(st, m))
+		}
+	}
+	return err
+}
+
+// ownWords: a refusal of m is said by EnableRefusal. A losing duplicate keeps the app's
+// sentence, which names the folder of the copy that loads (Humanize translates it).
+func ownWords(st *app.LoadoutState, m *store.Mod) bool {
+	c, _ := app.UnloadableCause(st, m)
+	return c != "" && c != app.CauseDuplicate
 }
 
 // codeRe is a finding's code at the start of a refusal ("pkg.duplicate-installed: …").
@@ -246,8 +281,8 @@ func Place(a *app.App, from Column, o Object, at int) (*Result, error) {
 	var err error
 	if from == Active {
 		_, err = a.MoveBlock(o.IDs, at)
-	} else {
-		_, err = a.Enable(o.Refs, app.Placement{At: at})
+	} else if _, err = a.Enable(o.Refs, app.Placement{At: at}); err != nil {
+		err = enableRefused(a, o.IDs, err)
 	}
 	if err != nil {
 		return nil, err

@@ -1414,6 +1414,8 @@ async function runAction(it, act, here = false) {
       return openVersionList(act, runAction, async (id) => { await ui.go("plan"); await ui.palette({ kind: 1, id }); });
     case "manage-lists":
       return ui.manageLists(0);
+    case "rescan": // a dimmed row's next step (rowmarks.js dimReason): Steam finished, read the folders again
+      return ui.cmd("rescan");
     case "fold":
       N.open.has(it.text) ? N.open.delete(it.text) : N.open.add(it.text);
       return drawNeeds();

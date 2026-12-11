@@ -917,5 +917,6 @@
   "subscribe to play them in your language; each gets its pack with the most subscribers": "구독하면 내 언어로 플레이할 수 있습니다. 모드마다 구독자가 가장 많은 번역 팩을 고릅니다",
   "subscribe to %d translation packs": "번역 팩 %d개 구독",
   "subscribe to the translation pack": "번역 팩 구독",
-  "a pack on the Workshop": "창작마당에 번역 팩 있음"
+  "a pack on the Workshop": "창작마당에 번역 팩 있음",
+  "the game cannot load it: %s": "게임이 이것을 불러올 수 없습니다: %s"
 }

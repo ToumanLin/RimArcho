@@ -18,7 +18,8 @@ import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { pinFor } from "./badgepop.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
@@ -810,7 +811,7 @@ function moveLocal(from, to, keys, at = 0) {
 // toggleLocal is space: Enabled → Not enabled (an entry with no mod only leaves), else into
 // Enabled at its end (Go then puts it where the rules say; the reload slides it there).
 function toggleLocal(k, its) {
-  const mods = its.filter((it) => it.id).map(key);
+  const mods = its.filter((it) => it.id && (k === 1 || !it.dim)).map(key);
   if (k !== 1) return moveLocal(k, 1, mods);
   const gone = take(1, its.filter((it) => !it.id).map(key)).length > 0;
   return moveLocal(1, 0, mods) || gone;
@@ -889,6 +890,7 @@ async function verb(name) {
   switch (name) {
     case "toggle":
       if (!sel.length) return;
+      if (dimOnly(k, sel)) return refusedDim(k, sel, () => api.Toggle(k, ids, refsOf(sel)));
       return edited(() => api.Toggle(k, ids, refsOf(sel)), true, ids, () => toggleLocal(k, sel));
     case "stage":
       if (!ids.length) return;
@@ -960,15 +962,43 @@ function nameOf(id) {
 }
 
 async function place(from, obj, at) {
-  const keys = S.cols[from] ? S.cols[from].items.filter((it) => obj.ids.includes(it.id)).map(key) : [];
+  const its = S.cols[from] ? S.cols[from].items.filter((it) => obj.ids.includes(it.id)) : [];
+  if (dimOnly(from, its)) return refusedDim(from, its, () => api.Place(from, obj.ids, at));
+  const keys = its.filter((it) => from === 1 || !it.dim).map(key);
   await edited(() => api.Place(from, obj.ids, at), true, obj.ids, () => moveLocal(from, 1, keys, at));
+}
+
+// dimOnly: rows of Not enabled or Staging the game cannot load, and nothing else. Enabling
+// them is refused (view.EnableRefusal), so they do not move to Enabled first: a row that
+// jumped there and back, with an English line at the bottom, read as "nothing happens"
+// (1.1.11 player report). In a mixed selection the others move and these stay.
+const dimOnly = (k, its) => k !== 1 && its.length > 0 && its.every((it) => it.id && it.dim);
+
+// refusedDim asks Go anyway (a rescan may have made the Mod loadable since the last read);
+// refused, the status line says why and what to do, and the first row's status popover
+// opens, pinned, with the same words and its step (rowmarks.js dimReason).
+async function refusedDim(k, its, call) {
+  const r = await edited(call, true, idsOf(its));
+  if (!r) whyDim(k, its[0]);
+  return r;
+}
+
+function whyDim(k, it) {
+  const c = S.cols[k], vi = c.view.findIndex((i) => key(c.items[i]) === key(it));
+  if (vi < 0) return;
+  c.cursor = vi;
+  ensureVisible(k);
+  renderRows(k);
+  const now = c.items[c.view[vi]];
+  pinFor(k, now, rowStatus(now), $(`.area[data-area="${k}"] .rows .row[data-i="${vi}"] .s`));
 }
 
 // drop: dragging is another way to run a verb (16 §8.5).
 async function drop(from, to, items, at) {
   const ids = idsOf(items);
   const keys = items.map(key), withID = items.filter((it) => it.id).map(key);
-  if (to === 1) return edited(() => api.Place(from, ids, at), true, ids, () => moveLocal(from, 1, from === 1 ? keys : withID, at));
+  if (to === 1 && dimOnly(from, items)) return refusedDim(from, items, () => api.Place(from, ids, at));
+  if (to === 1) return edited(() => api.Place(from, ids, at), true, ids, () => moveLocal(from, 1, from === 1 ? keys : items.filter((it) => it.id && !it.dim).map(key), at));
   if (from === to) return;
   if (to === 2) return edited(() => api.Stage(from, ids), true, ids, () => moveLocal(from, 2, withID));
   if (to === 0 && from === 1) return edited(() => api.Toggle(1, ids, refsOf(items)), true, ids, () => toggleLocal(1, items));

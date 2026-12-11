@@ -58,6 +58,9 @@ type Item struct {
 	Pos         int               `json:"pos,omitempty"`     // 1-based load position (enabled column)
 	Unsaved     bool              `json:"unsaved,omitempty"` // changed since the last save
 	Dim         bool              `json:"dim,omitempty"`     // cannot be loaded
+	Cause       string            `json:"cause,omitempty"`   // when Dim: why not (app.Cause*); the badge popover and a refused enable use it
+	Why         string            `json:"why,omitempty"`     // when Dim: the cause in words (UnloadableWhy)
+	Next        string            `json:"next,omitempty"`    // when Dim: what to do (UnloadableNext)
 	Missing     bool              `json:"missing,omitempty"` // a ModsConfig entry with no installed mod
 	Gone        bool              `json:"gone,omitempty"`    // its folder is no longer on disk (a tombstone)
 	CanUse      bool              `json:"canUse,omitempty"`  // missing, but an installed copy can take its place
@@ -374,6 +377,10 @@ func ModItem(st *app.LoadoutState, mod *store.Mod) Item {
 	}
 	it.Gone = mod.Status != identity.Live
 	it.Dim = mod.Unloadable != "" || mod.Residue || (!st.Reg.Known(mod.ID) && !st.Deployable(mod)) || (st.Reg.Known(mod.ID) && !st.Reg.Loadable(mod.ID))
+	if it.Dim {
+		it.Cause, _ = app.UnloadableCause(st, mod)
+		it.Why, it.Next = UnloadableWhy(st, mod), UnloadableNext(st, mod)
+	}
 	return it
 }
 

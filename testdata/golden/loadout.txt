@@ -100,7 +100,7 @@ next:
   archo save
 
 $ archo enable #i4uc
-error: cannot enable #i4uc: residue: the workshop folder is no longer subscribed, the game ignores it
+error: cannot enable #i4uc: residue: the workshop folder is no longer subscribed, the game ignores it; if Steam is still downloading it, let it finish, then rescan (archo scan)
 [exit 1]
 
 $ archo enable #lqj2
