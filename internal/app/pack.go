@@ -235,8 +235,11 @@ type PackBuild struct {
 	// refused when Free < Need + SpaceMargin.
 	Need, Free int64
 	CannotCopy []string // mods whose folder cannot be read: the build is refused
-	Mismatch   []string // mods that do not list the game's version (warnings)
-	Skipped    int      // links leaving a mod's folder, not copied
+	Mismatch   []string // mods that do not list the game's version: kept in the pack, a warning only
+	// KeepVersions: every Mod is copied with all its game versions' folders (the player's
+	// choice, or the game's version is unknown).
+	KeepVersions bool
+	Skipped      int // links leaving a mod's folder, not copied
 	// Textures (when the build converts them): the estimate before, then what was done;
 	// Peak is the most the packs drive needs while converting (the copy, the DDS of the mods
 	// converted, the PNGs not yet deleted), Final the pack's size after.
@@ -264,6 +267,9 @@ type BuildOptions struct {
 	// Update builds the next revision of the existing pack of this name and replaces its
 	// Mods in place, keeping its saves and settings (10 §2).
 	Update bool
+	// KeepVersions copies every Mod whole, with the folders of every game version: the
+	// player's choice over leaving out what this game does not load (10 §2).
+	KeepVersions bool
 }
 
 // ErrBuildRunning: a build of this pack is going on (in this or another process).
@@ -341,12 +347,15 @@ func (a *App) packFindings(st *LoadoutState, r *PackBuild) error {
 	return nil
 }
 
-// PlanPack checks the list and sorts it for the pack (the first two steps of a build).
-func (a *App) PlanPack(name string) (*PackPlan, error) { return a.planPack(name, false) }
+// PlanPack checks the list and sorts it for the pack (the first two steps of a build);
+// with keep every Mod is copied whole, with all its game versions' folders.
+func (a *App) PlanPack(name string, keep bool) (*PackPlan, error) {
+	return a.planPack(name, false, keep)
+}
 
 // planPack is PlanPack; with update it plans the next revision of the existing pack name
 // (10 §2 "new revision").
-func (a *App) planPack(name string, update bool) (*PackPlan, error) {
+func (a *App) planPack(name string, update, keep bool) (*PackPlan, error) {
 	if err := checkPackName(name); err != nil {
 		return nil, err
 	}
@@ -395,6 +404,12 @@ func (a *App) planPack(name string, update bool) (*PackPlan, error) {
 		}
 	}
 	pl.mods = mods
+	// Without the game's version nothing says which folders it loads: every one is kept.
+	if st.GameMM() == "" && !keep {
+		keep = true
+		r.Warnings = append(r.Warnings, "the game's version is not known, so every game version's folders are kept")
+	}
+	r.KeepVersions = keep
 	if err := a.Store.LoadDecls(mods); err != nil {
 		return nil, err
 	}
@@ -426,7 +441,7 @@ func (a *App) planPack(name string, update bool) (*PackPlan, error) {
 		}
 		ents, _ := os.ReadDir(root)
 		for _, de := range ents {
-			if de.IsDir() && content.IsVersionFolder(de.Name()) && !keep[strings.ToLower(de.Name())] {
+			if !r.KeepVersions && de.IsDir() && content.IsVersionFolder(de.Name()) && !keep[strings.ToLower(de.Name())] {
 				pe.TrimmedDir = append(pe.TrimmedDir, de.Name())
 			}
 		}
@@ -526,7 +541,7 @@ func (a *App) BuildPackWith(name string, o BuildOptions) (*PackBuild, error) {
 		}
 	}
 	bs.update(func(p *BuildProgress) { p.Step = StepCheck })
-	pl, err := a.planPack(name, o.Update)
+	pl, err := a.planPack(name, o.Update, o.KeepVersions)
 	if err != nil {
 		cleanup()
 		return nil, err

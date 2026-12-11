@@ -489,9 +489,13 @@ func (s *API) PackRevision(name string) int {
 	return 0
 }
 
-// packBuildFlags are a build's flags: textures, settings left out, a new revision.
-func packBuildFlags(tex int, noSettings, update bool) []string {
+// packBuildFlags are a build's flags: textures, settings left out, a new revision, every
+// game version's folders kept.
+func packBuildFlags(tex int, noSettings, update, keep bool) []string {
 	out := app.PackBuildArgs(view.PackTextureOptions(tex))
+	if keep {
+		out = append(out, "--keep-versions")
+	}
 	if noSettings {
 		out = append(out, "--no-settings")
 	}
@@ -502,13 +506,13 @@ func packBuildFlags(tex int, noSettings, update bool) []string {
 }
 
 // PackDryRun is preview the file list without writing to disk: the text of archo pack build --dry-run (nothing is written).
-func (s *API) PackDryRun(name string, tex int, noSettings, update bool) []string {
+func (s *API) PackDryRun(name string, tex int, noSettings, update, keep bool) []string {
 	r, err := s.detachedReader()
 	if err != nil {
 		return []string{err.Error()}
 	}
 	defer r.Close()
-	argv := append([]string{"pack", "build", strings.TrimSpace(name), "--dry-run"}, packBuildFlags(tex, noSettings, update)...)
+	argv := append([]string{"pack", "build", strings.TrimSpace(name), "--dry-run"}, packBuildFlags(tex, noSettings, update, keep)...)
 	text, _ := cmds.Execute(r, argv)
 	st, _ := r.Loadout()
 	var out []string
@@ -573,8 +577,9 @@ func (s *API) PackExport(name, file string, list bool) (string, error) {
 // goes on when the window closes. "pack" events carry the progress (view.PackProgress) and
 // the end. One build at a time.
 // noSettings leaves the list's Mod settings out; update makes the next revision of the
-// existing pack name (its Mods replaced, its saves and settings kept).
-func (s *API) PackBuild(name string, tex int, noSettings, update bool) (string, error) {
+// existing pack name (its Mods replaced, its saves and settings kept); keep copies every
+// Mod whole, with its folders for other game versions.
+func (s *API) PackBuild(name string, tex int, noSettings, update, keep bool) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if err := app.CheckPackName(name); err != nil {
@@ -601,7 +606,7 @@ func (s *API) PackBuild(name string, tex int, noSettings, update bool) (string, 
 	if run == nil {
 		home, env, exe, plan := s.a.Home, s.a.EnvName, s.Exe, s.a.OpenPlanName()
 		log := filepath.Join(home, "logs", "pack-build.log")
-		extra := packBuildFlags(tex, noSettings, update)
+		extra := packBuildFlags(tex, noSettings, update, keep)
 		run = func(name string) error {
 			if exe != "" {
 				return app.ChildPackBuildExe(exe, home, env, plan, name, log, extra...)

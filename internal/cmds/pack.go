@@ -16,6 +16,7 @@ func init() {
 		Flags: []Flag{{Name: "textures", Help: "convert the copies' PNG textures to DDS and delete the PNGs (pre-convert; with --texture-scale: slim)"},
 			{Name: "texture-scale", Value: "<percent>", Help: "with --textures: scale textures down (20 25 40 50 60 75 80; never below 128 px or off a multiple of 4)"},
 			{Name: "no-settings", Help: "leave the list's Mod options out (by default the pack carries them)"},
+			{Name: "keep-versions", Help: "copy every mod whole, with its folders for other game versions (by default those this game does not load are left out)"},
 			{Name: "update", Help: "build the next revision of the existing pack <name>: its Mods are replaced, its saves and settings stay"}, dry}})
 	register(&Command{Name: "pack list", Summary: "the packs: mods, size, game version, last played", MaxArgs: 0, Run: packListCmd})
 	register(&Command{Name: "pack launch", Args: "<name>", Summary: "play a pack: link its mods into Mods/, its own list and saves, start the game", MinArgs: 1, MaxArgs: 1, Run: packLaunchCmd,
@@ -63,7 +64,7 @@ func BuildProgressLine(p app.BuildProgress) string {
 }
 
 func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
-	o := app.BuildOptions{DryRun: a.Bool("dry-run"), NoSettings: a.Bool("no-settings"), Update: a.Bool("update")}
+	o := app.BuildOptions{DryRun: a.Bool("dry-run"), NoSettings: a.Bool("no-settings"), Update: a.Bool("update"), KeepVersions: a.Bool("keep-versions")}
 	if a.Bool("textures") || a.Str("texture-scale") != "" {
 		to, err := textureOptions(a)
 		if err != nil {
@@ -165,8 +166,13 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		}
 	}
 	n.Truncate(10, "")
-	if len(n.Children) == 0 {
+	switch {
+	case r.KeepVersions:
+		n.Line = "trimmed: nothing (every game version's folders are kept)"
+	case len(n.Children) == 0:
 		n.Line = "trimmed: nothing (no folders for other game versions)"
+	default:
+		n.Line = "trimmed (each mod stays; --keep-versions keeps these folders):"
 	}
 	if r.Moved > 0 {
 		root.KV("order", fmt.Sprintf("sorted for the pack: %d moved (the workspace is unchanged)", r.Moved))
@@ -182,7 +188,7 @@ func packBuildCmd(c *Ctx, a *Args) (*render.Doc, error) {
 		packDiffKV(root, r.Diff)
 	}
 	if len(r.Mismatch) > 0 {
-		n := root.KV("versions", fmt.Sprintf("%d mods do not list the game's version", len(r.Mismatch)))
+		n := root.KV("versions", fmt.Sprintf("%d mods do not list the game's version: still in the pack, and may still work", len(r.Mismatch)))
 		for _, x := range r.Mismatch {
 			n.Add(x)
 		}

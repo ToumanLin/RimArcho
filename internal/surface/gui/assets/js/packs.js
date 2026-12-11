@@ -312,7 +312,7 @@ export function packEvent(ev) {
 export async function build(again = false) {
   if (again && B.loading) return;
   const seq = ++B.seq;
-  if (!again) { B.dry = null; ++B.drySeq; B.page = null; B.tex = 0; B.name = ""; B.nameErr = ""; B.error = ""; B.noSettings = false; B.update = false; B.rev = 0; }
+  if (!again) { B.dry = null; ++B.drySeq; B.page = null; B.tex = 0; B.name = ""; B.nameErr = ""; B.error = ""; B.noSettings = false; B.keep = false; B.update = false; B.rev = 0; }
   const read = beginPageRead("build", { replace: !again, label: "checking the list…" });
   B.loading = true;
   try {
@@ -398,7 +398,7 @@ async function measureBuild(tex) {
 
 // 16 §3.1: polling never holds navigation; late replies belong to their old ticket.
 async function readBuild(tex, current) {
-  const id = await api.BuildPage(tex);
+  const id = await api.BuildPage(tex, !!B.keep);
   while (current()) {
     const p = await api.BuildPageResult(id);
     if (!current()) return null;
@@ -487,7 +487,12 @@ function drawBuild() {
   const set = el("input"); set.type = "checkbox"; set.checked = !B.noSettings;
   set.onchange = () => { closeDryRun(); B.noSettings = !set.checked; };
   setRow.append(set, el("span", "", T("include Mod options")), el("span", "xc-hint", T("this list's Mod options, written into the pack's own settings on its first launch")));
-  bc.append(nameRow, nameError, revRow, setRow);
+  // every Mod stays either way; the player decides whether its other game versions' folders go too (10 §2)
+  const trimRow = el("label", "xc-check");
+  const trim = el("input"); trim.type = "checkbox"; trim.id = "pk-trim"; trim.checked = !B.keep;
+  trim.onchange = () => { B.keep = !trim.checked; measureBuild(B.tex || 0); };
+  trimRow.append(trim, el("span", "", T("leave out other game versions' folders")), el("span", "xc-hint", T("every Mod stays in the pack; only folders this game does not load are left out")));
+  bc.append(nameRow, nameError, revRow, setRow, trimRow);
   basics.append(bc);
 
   // the four things building does; while it builds, where it is
@@ -642,7 +647,7 @@ function go() {
 async function startBuild(name) {
   buildEnded = "";
   let text;
-  try { text = await api.PackBuild(name, B.tex || 0, !!B.noSettings, !!(B.update && B.rev)); } catch (e) { return say("fail", errText(e)); }
+  try { text = await api.PackBuild(name, B.tex || 0, !!B.noSettings, !!(B.update && B.rev), !!B.keep); } catch (e) { return say("fail", errText(e)); }
   // a build that failed at once keeps its failure on the line; the reply came after it
   if (buildEnded !== name) say("ok", text);
   redraw();
@@ -666,7 +671,7 @@ async function dryRun() {
   B.dry = T("loading…"); syncDryRun();
   const current = () => seq === B.drySeq && S.screen === "build" && epoch === S.screenSeq && entered === B.name && tex === B.tex;
   try {
-    const lines = await api.PackDryRun(name, tex, !!B.noSettings, !!(B.update && B.rev));
+    const lines = await api.PackDryRun(name, tex, !!B.noSettings, !!(B.update && B.rev), !!B.keep);
     if (!current()) return;
     B.dry = lines.join("\n"); syncDryRun();
   } catch (e) { if (current()) { B.dry = errText(e); syncDryRun(); say("fail", B.dry); } }
