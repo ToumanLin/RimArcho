@@ -11,7 +11,7 @@ import (
 )
 
 // Version changes whenever a rule changes, so cached suggestions are worked out again.
-const Version = 1
+const Version = 2
 
 // IDs are the vocabulary in the order shown. Every id has an English name (Names) that is
 // also its translation key.
@@ -20,7 +20,7 @@ var IDs = []string{
 	"production", "storage", "food", "medical", "research", "map", "events", "storyteller",
 	"social", "abilities", "vehicles", "looks", "work", "ui", "framework", "translation",
 	"textures", "sound",
-	// held back (too often wrong, research §5.4): never suggested by rules
+	// too often wrong to suggest (research §5.4): for players and Layer 3
 	"qol", "performance", "compat", "balance",
 }
 
@@ -39,11 +39,18 @@ var Names = map[string]string{
 	"balance": "Balance & cheats",
 }
 
-// heldBack are vocabulary ids no rule suggests.
-var heldBack = map[string]bool{"qol": true, "performance": true, "compat": true, "balance": true}
+// suggested are the ids rules may suggest: the 16 tags the research measured as strong
+// (§5.4), Interface and Work & pawn AI (code-only Mods only) and Framework / library. The
+// rest of the vocabulary is the players' and Layer 3's (research §8, the user's answer Q5).
+var suggested = map[string]bool{
+	"looks": true, "translation": true, "furniture": true, "medical": true, "production": true,
+	"genes": true, "apparel": true, "abilities": true, "animals": true, "vehicles": true,
+	"races": true, "textures": true, "weapons": true, "storage": true, "storyteller": true,
+	"research": true, "ui": true, "work": true, "framework": true,
+}
 
-// Suggested: rules may suggest id (in the vocabulary, not held back).
-func Suggested(id string) bool { return Valid(id) && !heldBack[id] }
+// Suggested: rules may suggest id.
+func Suggested(id string) bool { return suggested[id] && Valid(id) }
 
 // Valid: id is in the vocabulary.
 func Valid(id string) bool { _, ok := Names[id]; return ok }
@@ -98,13 +105,15 @@ type Suggestion struct {
 	Why   Why     `json:"why"`
 }
 
-// Suggest is the Mod's suggested tags, strongest first, at most MaxTags. Rules, in order:
+// Suggest is the Mod's suggested tags, strongest first, at most MaxTags, only ids Suggested
+// allows. Rules, in order:
 //
 //   - Defs (Layer 1): every non-abstract Def adds a weight to one id by its type (defWeights)
 //     or, for ThingDefs, by its parent chain and fields (thingTag); ids that reach 1 and a
 //     quarter of the strongest are kept; research, medical, work, sound and production only
 //     when they reach half of it (nearly every content Mod adds a few of those).
-//   - A Mod with a FactionDef that is not hidden and its own PawnKindDefs is always factions.
+//   - A Mod with a FactionDef that is not hidden and its own PawnKindDefs is always factions
+//     (dropped while Factions is not among the suggested ids, so it cannot crowd out others).
 //   - Code (Layer 2): a Mod with a DLL and no Defs is tagged by its Harmony targets and own
 //     type names (codeRules); Interface and Work & pawn AI come only from this rule.
 //   - Patches: a Mod with only Patches XML is tagged by the Defs it changes (as above) and
@@ -150,7 +159,7 @@ func dedupe(in []Suggestion) []Suggestion {
 	seen := map[string]bool{}
 	var out []Suggestion
 	for _, s := range in {
-		if seen[s.ID] || heldBack[s.ID] || !Valid(s.ID) {
+		if seen[s.ID] || !Suggested(s.ID) {
 			continue
 		}
 		seen[s.ID] = true

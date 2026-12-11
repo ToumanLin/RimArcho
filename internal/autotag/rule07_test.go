@@ -13,31 +13,53 @@ func ids(s []Suggestion) []string {
 	return out
 }
 
-// 07 §6.1: a Mod with a FactionDef that is not hidden and PawnKindDefs of its own is always
-// suggested Factions, first, however many other Defs it has; a hidden FactionDef is not.
-func TestRule07SuggestFactionsOnFactionMods(t *testing.T) {
+// 07 §6.1: only 19 ids are ever suggested: the 16 strong tags, Interface and Work & pawn AI
+// (code-only Mods) and Framework / library; the rest of the 30 stay in the vocabulary for
+// players. A weak id that leads a Mod's facts is dropped and the next allowed one takes its
+// place (a faction Mod: its weapons, not Factions; a social Mod: nothing social).
+func TestRule07OnlyStrongTagsSuggested(t *testing.T) {
+	want := []string{"looks", "translation", "furniture", "medical", "production", "genes", "apparel", "abilities",
+		"animals", "vehicles", "races", "textures", "weapons", "storage", "storyteller", "research", "ui", "work", "framework"}
+	var got []string
+	for _, id := range IDs {
+		if Suggested(id) {
+			got = append(got, id)
+		}
+	}
+	slices.Sort(got)
+	slices.Sort(want)
+	if !slices.Equal(got, want) {
+		t.Fatalf("suggested ids %v, want %v", got, want)
+	}
+	if len(IDs) != 30 || len(Names) != 30 {
+		t.Fatalf("vocabulary: %d ids, %d names, want 30", len(IDs), len(Names))
+	}
 	var things []Thing
-	for i := 0; i < 40; i++ {
-		things = append(things, Thing{Type: "ThingDef", Name: "Gun_" + string(rune('A'+i%26)), Fields: map[string]string{"verbs": ""}})
+	for i := 0; i < 4; i++ {
+		things = append(things, Thing{Type: "ThingDef", Name: "Blade" + string(rune('A'+i)), Fields: map[string]string{"tools": ""}})
 	}
 	f := Facts{
-		DefTypes: map[string]int{"ThingDef": 40, "FactionDef": 1, "PawnKindDef": 6},
+		DefTypes: map[string]int{"ThingDef": 4, "FactionDef": 1, "PawnKindDef": 6},
 		Things:   things,
 		Factions: []Thing{{Type: "FactionDef", Name: "Pirates2"}},
 	}
-	got := ids(Suggest(f))
-	if len(got) == 0 || got[0] != "factions" {
-		t.Fatalf("faction Mod: got %v, want factions first", got)
+	if raw := ids(defSuggestions(f)); len(raw) == 0 || raw[0] != "factions" {
+		t.Fatalf("faction rule: %v, want factions first before the allow-list", raw)
 	}
-	f.Factions = []Thing{{Type: "FactionDef", Name: "Hidden", Fields: map[string]string{"hidden": "true"}}}
-	if got := ids(Suggest(f)); slices.Contains(got, "factions") && got[0] == "factions" {
-		t.Fatalf("hidden faction only: got %v, factions must not lead", got)
+	if got := ids(Suggest(f)); !slices.Equal(got, []string{"weapons"}) {
+		t.Fatalf("faction Mod: %v, want weapons only", got)
+	}
+	social := Facts{DefTypes: map[string]int{"ThoughtDef": 20, "TraitDef": 6, "InteractionDef": 4, "IncidentDef": 3, "SongDef": 2}}
+	for _, s := range Suggest(social) {
+		if !Suggested(s.ID) {
+			t.Fatalf("suggested %s", s.ID)
+		}
 	}
 }
 
 // 07 §6.1: a Mod with only Patches XML gets suggestions from the Defs it changes; with
-// nothing to tell them by it gets none (no default such as Balance), and Balance, Quality of
-// life, Performance and Fixes & compatibility are never suggested.
+// nothing to tell them by it gets none (no default such as Balance), and an id outside the
+// allow-list never comes from code rules either.
 func TestRule07PatchOnlyHasNoDefault(t *testing.T) {
 	f := Facts{DefsPatch: true, Patched: []Patched{{Thing: Thing{Type: "ThingDef", Name: "Unknown"}, Field: "statBases"}}}
 	if got := Suggest(f); len(got) != 0 {
@@ -58,15 +80,10 @@ func TestRule07PatchOnlyHasNoDefault(t *testing.T) {
 	if got := ids(Suggest(f)); !slices.Equal(got, []string{"textures"}) {
 		t.Fatalf("graphics patches: got %v, want textures", got)
 	}
-	for id := range heldBack {
-		if Suggested(id) {
-			t.Errorf("%s is held back but Suggested", id)
-		}
-	}
 	code := Facts{DLL: true, Harmony: [][2]string{{"Verse.DebugTools", "A"}, {"RimWorld.StatWorker", "B"}, {"Verse.TickManager", "C"}}}
 	for _, s := range Suggest(code) {
-		if heldBack[s.ID] {
-			t.Errorf("code rules suggested held-back %s", s.ID)
+		if !Suggested(s.ID) {
+			t.Errorf("code rules suggested %s", s.ID)
 		}
 	}
 }
