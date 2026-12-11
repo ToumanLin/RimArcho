@@ -1061,6 +1061,8 @@ func (a *App) launchPackWith(o *opRun, name string, dryRun, move bool) (*PackLau
 	if err != nil {
 		return nil, err
 	}
+	// 1.7 ignores -logfile: a direct start writes its console to the pack's own Player.log
+	plan.useConsoleLog(e.GameRoot, isWaylith(e))
 	// Broken links out of Mods/ before the pack is planned: the game would not start with
 	// them (09 §3). Their rows go under the launch.
 	cleared, err := a.clearBrokenLinks(st.Ix, dryRun, func() *oplog.Handle { o.begin(); return o.parent() })

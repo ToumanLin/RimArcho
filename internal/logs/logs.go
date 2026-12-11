@@ -146,7 +146,33 @@ var (
 	waylithVerRe   = regexp.MustCompile(`^Version:\s+(\d+\.\d+\.\d+)\.(\d+)`)
 	callerFrameRe  = regexp.MustCompile(` \[0x[0-9A-F]+\]( in .+:\d+)?$`)
 	waylithPatchRe = regexp.MustCompile(`^\s*- (PREFIX|POSTFIX|TRANSPILER|FINALIZER|ILMANIPULATOR) ([^:]+): \S+ <- (.*)$`)
+	// 1.7's console, which a pack run sends to its own Player.log (-NoFileLog, 10 §3): the
+	// time without a date, the level padded to five characters after one space, and no
+	// category ("12:00:00 ERROR [Integrated Implants] Patch operation …"); on Linux coloured.
+	consoleLineRe   = regexp.MustCompile(`^(\d\d:\d\d:\d\d) {1,2}(INFO|WARN|ERROR|DEBUG|TRACE|FATAL|CRIT) (.*)$`)
+	consoleTimeRe   = regexp.MustCompile(`^\d\d:\d\d:\d\d `)
+	consoleColourRe = regexp.MustCompile("\x1b\\[[0-9;]*m")
 )
+
+// ConsoleCategory is the category a console line is read with (consoleLine): the console
+// has none, so a message's leading "[Mod name]" stays in the message.
+const ConsoleCategory = "[Console]"
+
+// consoleLine reads a line of 1.7's console as the game's log file writes it: colours
+// removed, a message line with a date and ConsoleCategory, a continuation without its time.
+// Every other line is returned as it is.
+func consoleLine(l string) string {
+	if strings.IndexByte(l, '\x1b') >= 0 {
+		l = consoleColourRe.ReplaceAllString(l, "")
+	}
+	if len(l) < 9 || l[2] != ':' || l[5] != ':' {
+		return l
+	}
+	if m := consoleLineRe.FindStringSubmatch(l); m != nil {
+		return "0001-01-01 " + m[1] + ".000  " + m[2] + " " + ConsoleCategory + " " + m[3]
+	}
+	return consoleTimeRe.ReplaceAllString(l, "")
+}
 
 // loggerFrame reports a caller frame of the logging system itself.
 func loggerFrame(t string) bool {
@@ -331,6 +357,7 @@ func (p *Parser) Line(l string) {
 		return
 	}
 	if f.Waylith {
+		l = consoleLine(l)
 		if p.xname != "" && p.waylithXMLBlock(l) {
 			return
 		}

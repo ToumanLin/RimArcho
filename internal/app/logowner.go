@@ -494,3 +494,16 @@ func (a *App) belongsTo(owners []*env.Environment, path string) error {
 	}
 	return fmt.Errorf("log belongs to Game Config %s", strings.Join(names, " or "))
 }
+
+// packOfData is the pack whose user data folder data is (<packs>/<name>/userdata), "" for
+// any other folder.
+func (a *App) packOfData(data string) string {
+	if data == "" || !strings.EqualFold(filepath.Base(data), "userdata") {
+		return ""
+	}
+	dir := filepath.Dir(data)
+	if !samePath(filepath.Dir(dir), a.PacksDir()) {
+		return ""
+	}
+	return filepath.Base(dir)
+}

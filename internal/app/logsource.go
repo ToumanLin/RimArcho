@@ -66,7 +66,8 @@ func (a *App) sourceAtIDs(e *env.Environment, reg *loadout.Registry, t time.Time
 		if err != nil || r == nil {
 			break
 		}
-		redirectedElsewhere := strings.Contains(strings.ToLower(r.Command), "-logfile") && !samePath(r.UserDataRoot, e.UserDataRoot)
+		cmd := strings.ToLower(r.Command)
+		redirectedElsewhere := (strings.Contains(cmd, "-logfile") || strings.Contains(cmd, "-nofilelog")) && !samePath(r.UserDataRoot, e.UserDataRoot)
 		if (!plansOnly || r.Pack() == "") && !redirectedElsewhere && (!matchRoot || r.UserDataRoot == "" || samePath(r.UserDataRoot, e.UserDataRoot)) {
 			l = r
 			break
@@ -112,6 +113,29 @@ func (a *App) sourceAtIDs(e *env.Environment, reg *loadout.Registry, t time.Time
 // also retain legacy shared-log attribution for launches without an explicit logfile.
 func (a *App) logSource(st *LoadoutState, path string, mod time.Time) *RunSource {
 	root := st.Ix.Env.UserDataRoot
+	// A 1.7 log whose header names a pack's data folder is that pack's run (10 §3), whatever
+	// the launch records say: 1.7 writes the default folder's Logs/ for a pack too when it
+	// was started through Steam or crashed before its own log, and the newest plan launch
+	// would otherwise take its errors (1.1.11 regression round W2 bug 3).
+	if data, ok := waylithHeaderData(logHeader(path)); ok {
+		if pack := a.packOfData(data); pack != "" && !samePath(data, root) {
+			src := &RunSource{Pack: pack}
+			// its launch, when one is recorded before the log was written
+			at := mod
+			for range 32 {
+				r, err := a.Store.LaunchRecordBefore([]string{st.Ix.Env.ID}, at)
+				if err != nil || r == nil {
+					break
+				}
+				if strings.EqualFold(r.Pack(), pack) {
+					src.Launch, src.At, src.EnvID = r, r.Started, r.EnvID
+					break
+				}
+				at = r.Started.Add(-time.Second)
+			}
+			return src
+		}
+	}
 	plansOnly := root != "" && path != "" && (!samePath(root, a.DefaultUserData(st.Ix.Env.GameRoot)) || samePath(filepath.Dir(path), filepath.Join(root, "Logs")) ||
 		isWaylith(st.Ix.Env) && samePath(filepath.Dir(path), a.waylithLogDir(st.Ix.Env)))
 	ids := a.sharedEnvs(st.Ix.Env)
