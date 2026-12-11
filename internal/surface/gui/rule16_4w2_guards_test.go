@@ -23,6 +23,15 @@ func TestRule164FrontendGuards(t *testing.T) {
 		"testdata/rule16_47w3f-guards.mjs")
 }
 
+// 16 §7 row marks (testdata/rule16_7-rowmarks.mjs, each case states its rule): the kind of
+// problem as the mark's shape, the severity as its class, one slot for several problems (one
+// mark per kind, worst first, info left out beside problems, at most three then +N), and the
+// Mod library's state marks.
+func TestRule167RowMarks(t *testing.T) {
+	t.Parallel()
+	rule164W2Node(t, "testdata/rule16_7-rowmarks.mjs")
+}
+
 func rule164W2Node(t *testing.T, suites ...string) {
 	t.Helper()
 	node, err := exec.LookPath("node")

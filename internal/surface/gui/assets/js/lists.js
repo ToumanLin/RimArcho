@@ -1,7 +1,8 @@
 // The three lists (16 §2.5): virtual rows, the cursor, selection, search, dragging. The
 // board has three columns: Not enabled | Enabled | details, with Staging and history folded under details.
 import { factText, S, $, $$, el, esc, col, cur, key, api, T, Tf, AREAS, ROW_H, slideThumb, keyCaps } from "./state.js";
-import { icon, sourceIcon, statusIcon } from "./icons.js";
+import { icon, sourceIcon } from "./icons.js";
+import { rowReasons, rowMarks, markHTML, marksKey } from "./rowmarks.js";
 import { categoryName } from "./catnames.js";
 import { wireBadges, rowDrag } from "./badgepop.js";
 import { listGeometry, rowAt } from "./listgeometry.js";
@@ -456,7 +457,7 @@ export function renderRows(k) {
       (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("new"))}</span>` : "") +
       // what the row is short of, or which copy it is, sits on the name's line
       (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "installed copy available" : "not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
-      (it.unsaved ? `<span class="u" title="${esc(T("unsaved"))}"></span>` : "") + `<span class="s">${statusIcon(st)}</span>`;
+      (it.unsaved ? `<span class="u" title="${esc(T("unsaved"))}"></span>` : "") + marksSlot(it, st);
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
@@ -620,9 +621,21 @@ function historyPanel() {
   return p;
 }
 
+// marksSlot: the row's problem marks (rowmarks.js, 16 §7), named by every reason's sentence;
+// the hover (badgepop.js) lists them with their fixes.
+function marksSlot(it, st) {
+  if (!st) return `<span class="s"></span>`;
+  const rs = rowReasons(it, st, S.board && S.board.reasons);
+  const marks = rowMarks(rs.length ? rs : [{ status: st }]);
+  const name = rs.map((r) => r.text).filter(Boolean).join(T("; "));
+  return `<span class="s" role="img" aria-label="${esc(name || T("problems"))}">${marks.map(markHTML).join("")}</span>`;
+}
+
+const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(rowMarks(rowReasons(it, st, S.board && S.board.reasons))) : ""; };
+
 function rowSig(k, i, it) {
   const c = S.cols[k];
-  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
+  return [lang(), key(it), it.pos, it.unsaved, it.dim, it.gone, it.canUse, (it.tags || []).join(","), it.new, i === c.cursor, c.sel.has(key(it)), rowStatus(it), rowMarksKey(it), it.name, it.originalName, it.copyLabel, it.copyCount, it.lineage, it.cat, it.catSet].join("|");
 }
 
 // rowStatus mirrors view.RowStatus (missing entries are errors, unloadable rows dim).

@@ -478,7 +478,15 @@ body.resizing, body.resizing * { cursor: col-resize !important; }
 .row > .nw { margin-right: auto; }
 .row:has(> .src) > .nw { margin-right: 0; }
 .editor-copy-head .nw { margin-left: 6px; }
-.row .s { display: flex; flex: none; width: 14px; }
+/* row marks (rowmarks.js, 16 §7): the kind's shape in its severity's colour, the worst at
+   the right edge and the others to its left; an error sits on a soft red tile */
+.row .s { display: flex; flex: none; flex-direction: row-reverse; align-items: center; gap: 2px; min-width: 18px; }
+:is(.row .s, .badge-pop) .mk { display: flex; flex: none; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: var(--r-sm); }
+:is(.row .s, .badge-pop) .mk svg.i { color: inherit; }
+:is(.row .s, .badge-pop) .mk.err { color: var(--red); background: var(--red-soft); }
+:is(.row .s, .badge-pop) .mk.warn { color: var(--amber); }
+:is(.row .s, .badge-pop) .mk.info { color: var(--muted); }
+.row .s .mk.more { width: auto; padding: 0 1px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 /* a Mod's category (16 §2.5): a quiet glyph before the name; the player's own a shade stronger */
 .row .cg { display: flex; flex: none; width: 13px; color: var(--faint); opacity: .8; }
 .row .cg svg.i { width: 13px; height: 13px; }
@@ -1900,6 +1908,10 @@ body.col-resizing, body.col-resizing * { cursor: col-resize !important; -webkit-
 .lib-row .kind { color: var(--fg-2); }
 .lib-row .here { color: var(--accent-11, var(--accent)); font-size: 12px; flex: none; }
 .lib-row .c.unloadable, .lib-row .c.missing { color: var(--red); }
+/* the state's mark before its words (rowmarks.js stateMark, 16 §7), in the words' colour */
+.lib-row .c.state:has(> .lib-mk) { gap: 5px; }
+.lib-row .c.state .lib-mk { display: inline-flex; flex: none; overflow: visible; }
+.lib-row .c.state .lib-mk svg.i { color: inherit; width: 13px; height: 13px; }
 .lib-row .c.ignored, .lib-row .c.residue, .lib-row .c.hidden, .lib-row .c.updated.state, .lib-row .c.state.updated, .lib-row .c.state.source-update { color: var(--amber); }
 .lib-row.empty { position: absolute; top: 28px; left: 0; right: 0; display: flex; justify-content: center; height: 80px; color: var(--muted); }
 .lib-row.empty:hover { background: none; }
