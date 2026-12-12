@@ -1008,7 +1008,7 @@ func (d *declRun) violationFindings() {
 	var official []finding.Evidence
 	officialSubject := ""
 	for _, e := range r.Edges {
-		if e.From < e.To || inCycle[e.From] && inCycle[e.To] || packAfter(in, e) {
+		if e.From < e.To || inCycle[e.From] && inCycle[e.To] || packOrder(in, e) {
 			continue // a translation pack's order is never a warning (05 §5.8)
 		}
 		ev, ig := edgeText(st, in, e)
@@ -1033,10 +1033,12 @@ func (d *declRun) violationFindings() {
 	}
 }
 
-// packAfter: edge e only puts a translation pack after a Mod it translates or links, which
-// the game does not need (05 §5.8), declared or not.
-func packAfter(in order.Input, e order.Edge) bool {
-	return e.C.Kind == order.KindTranslation || slices.Contains(in.Translations[e.To], e.From)
+// packOrder: edge e only orders a translation pack and a Mod it translates or links, either
+// way round, declared or not: the game merges translations in any order (05 §5.8, 08 §1.7),
+// so a pack that declares loadBefore its own Mod (GitHub #77) is no warning either.
+func packOrder(in order.Input, e order.Edge) bool {
+	return e.C.Kind == order.KindTranslation || slices.Contains(in.Translations[e.To], e.From) ||
+		slices.Contains(in.Translations[e.From], e.To)
 }
 
 // violation is the order.violated finding of edge e, assessed as as; ev and ig are its

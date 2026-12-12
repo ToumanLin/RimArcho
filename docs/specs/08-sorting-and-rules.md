@@ -5,6 +5,7 @@ Automatic sorting, user rules and community data. The rules below are the ones n
 ## 1.1 Constraints
 
 - The game accepts any `alternativePackageIds` entry for a dependency (1.5+), and an unmet dependency only adds text to its Mod menu; it never stops a Mod loading.
+- The game reads the entry of its version in `modDependenciesByVersion`, `loadBeforeByVersion`, `loadAfterByVersion` and `incompatibleWithByVersion` instead of the general list, even an empty entry; a Mod listing no supported version with the game's major.minor reads the entry of its newest older supported version (`ModMetaDataInternal.InitVersionedData`, read in 1.7).
 
 ## 1.2 Algorithm
 

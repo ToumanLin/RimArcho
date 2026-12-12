@@ -4,11 +4,13 @@ import (
 	"fmt"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/bbcode"
 	"github.com/ToumanLin/RimArcho/internal/cmds"
+	"github.com/ToumanLin/RimArcho/internal/env"
 	"github.com/ToumanLin/RimArcho/internal/identity"
 	"github.com/ToumanLin/RimArcho/internal/order"
 	"github.com/ToumanLin/RimArcho/internal/scan"
@@ -246,10 +248,9 @@ func Deps(a *app.App, st *app.LoadoutState, d *DetailData) []Dep {
 	if d == nil || st == nil {
 		return nil
 	}
-	mm := "v" + st.GameMM()
 	seen := map[string]bool{}
 	var pkgs []scan.Dependency
-	for _, x := range append(append([]scan.Dependency{}, d.Decl.Dependencies...), d.Decl.DependenciesByVersion[mm]...) {
+	for _, x := range d.Decl.DependenciesFor(st.GameMM()) {
 		p := strings.ToLower(x.PackageID)
 		if p == "" || seen[p] {
 			continue
@@ -490,10 +491,12 @@ func earlierAnalysis(a *app.App, mod *store.Mod, sec *Section) {
 
 func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
 
-// rulesSection: the order the mod declares in About.xml and the player's rules that name it.
+// rulesSection: the order the mod declares in About.xml for the game's version and the
+// player's rules that name it.
 func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 	sec := Section{Title: T("rules"), Count: -1}
 	d := mod.Decl()
+	mm := env.MajorMinor(ix.Env.GameVersion)
 	name := func(pkg string) string {
 		for _, x := range ix.Mods {
 			if x.PackageID == strings.ToLower(pkg) && x.Status == identity.Live {
@@ -506,9 +509,9 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 		f    string
 		pkgs []string
 	}{
-		{"loads after %s (About.xml)", append(append([]string{}, d.LoadAfter...), d.ForceLoadAfter...)},
-		{"loads before %s (About.xml)", append(append([]string{}, d.LoadBefore...), d.ForceLoadBefore...)},
-		{"incompatible with %s (About.xml)", d.IncompatibleWith},
+		{"loads after %s (About.xml)", slices.Concat(d.LoadAfterFor(mm), d.ForceLoadAfter)},
+		{"loads before %s (About.xml)", slices.Concat(d.LoadBeforeFor(mm), d.ForceLoadBefore)},
+		{"incompatible with %s (About.xml)", d.IncompatibleFor(mm)},
 	} {
 		for _, p := range g.pkgs {
 			sec.Lines = append(sec.Lines, "  "+Tf(g.f, name(p)))

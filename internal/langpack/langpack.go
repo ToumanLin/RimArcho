@@ -41,7 +41,7 @@ type Mod struct {
 	Names     []string // About name, Workshop title
 	Langs     []string // language keys (Key) of the Languages folders in its loaded folders
 	Defs, DLL bool     // Defs XML or an assembly in its loaded folders
-	Links     []string // packageIds it declares loading after or requiring, or Workshop-required
+	Links     []string // packageIds it declares loading after, requiring or loading before, or Workshop-required
 	// Cond are the packageIds named by the LoadFolders conditions of its loaded folders that
 	// hold a language: a pack translating many Mods keeps each in a folder loaded only with
 	// that Mod. They are among Links too.

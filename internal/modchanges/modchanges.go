@@ -561,7 +561,7 @@ func (b *changeBuilder) declFacts(f *modFacts, inPlan bool, od, nd *scan.Decl) d
 		}
 	}
 	c.deps = b.depFacts(f, inPlan, od, nd)
-	ia, ir := setDiff(b.byMM(od.IncompatibleWith, od.IncompatibleByVersion), b.byMM(nd.IncompatibleWith, nd.IncompatibleByVersion))
+	ia, ir := setDiff(b.byMM(od.IncompatibleFor(b.mm)), b.byMM(nd.IncompatibleFor(b.mm)))
 	for _, p := range ia {
 		name, state := b.pkgState(p)
 		if state == DepEnabled && inPlan {
@@ -636,10 +636,10 @@ func (b *changeBuilder) ruleFacts(f *modFacts, od, nd *scan.Decl) bool {
 		on, off  string
 		old, cur []string
 	}{
-		{"now loads after %s", "no longer loads after %s", b.byMM(append(od.LoadAfter, od.ForceLoadAfter...), od.LoadAfterByVersion),
-			b.byMM(append(nd.LoadAfter, nd.ForceLoadAfter...), nd.LoadAfterByVersion)},
-		{"now loads before %s", "no longer loads before %s", b.byMM(append(od.LoadBefore, od.ForceLoadBefore...), od.LoadBeforeByVersion),
-			b.byMM(append(nd.LoadBefore, nd.ForceLoadBefore...), nd.LoadBeforeByVersion)},
+		{"now loads after %s", "no longer loads after %s", b.byMM(od.LoadAfterFor(b.mm), od.ForceLoadAfter),
+			b.byMM(nd.LoadAfterFor(b.mm), nd.ForceLoadAfter)},
+		{"now loads before %s", "no longer loads before %s", b.byMM(od.LoadBeforeFor(b.mm), od.ForceLoadBefore),
+			b.byMM(nd.LoadBeforeFor(b.mm), nd.ForceLoadBefore)},
 	} {
 		on, off := setDiff(x.old, x.cur)
 		if len(on) > 0 {
@@ -834,7 +834,7 @@ func copiedAt(l *app.Locked) time.Time {
 // deps is a declaration's dependencies for the game version, lower-cased.
 func (b *changeBuilder) deps(d *scan.Decl) []string {
 	var out []string
-	for _, x := range append(slices.Clone(d.Dependencies), d.DependenciesByVersion["v"+b.mm]...) {
+	for _, x := range d.DependenciesFor(b.mm) {
 		if p := strings.ToLower(x.PackageID); p != "" && !slices.Contains(out, p) {
 			out = append(out, p)
 		}
@@ -842,10 +842,11 @@ func (b *changeBuilder) deps(d *scan.Decl) []string {
 	return out
 }
 
-// byMM is a rule list plus its by-version list for the game version, lower-cased.
-func (b *changeBuilder) byMM(base []string, byVer map[string][]string) []string {
+// byMM is the rule lists the game reads for its version (scan.Decl.LoadAfterFor and the
+// like), joined and lower-cased, each package once.
+func (b *changeBuilder) byMM(lists ...[]string) []string {
 	var out []string
-	for _, x := range append(slices.Clone(base), byVer["v"+b.mm]...) {
+	for _, x := range slices.Concat(lists...) {
 		if p := strings.ToLower(strings.TrimSpace(x)); p != "" && !slices.Contains(out, p) {
 			out = append(out, p)
 		}

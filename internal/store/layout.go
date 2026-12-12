@@ -13,8 +13,9 @@ import (
 type SnapLayout struct {
 	Top  []string                 // the Mod root's folders, as named on disk
 	Dirs map[string]*FolderLayout // by folder path from the Mod root, lower case, "/"; "" is the root
-	// Links are the packageIds About.xml loads after or requires, any game version, lower
-	// case, without _steam, each once; LoadFolders is its LoadFolders.xml verbatim.
+	// Links are the packageIds About.xml loads after, requires or loads before, any game
+	// version, lower case, without _steam, each once (loadBefore last: a pack that names its
+	// Mod only so, GitHub #77); LoadFolders is its LoadFolders.xml verbatim.
 	Links       []string
 	LoadFolders string
 	Kinds       int // snapshot.kinds
@@ -62,8 +63,8 @@ func (s *Store) SnapshotLayouts(ids []int64) (map[int64]*SnapLayout, error) {
 	return out, nil
 }
 
-// declLinks: the packageIds a stored declaration loads after or requires (any version), and
-// its LoadFolders.xml.
+// declLinks: the packageIds a stored declaration loads after, requires or loads before (any
+// version), and its LoadFolders.xml.
 func declLinks(blob string) (links []string, loadFolders string) {
 	type dep struct {
 		PackageID string `json:"package_id"`
@@ -74,6 +75,9 @@ func declLinks(blob string) (links []string, loadFolders string) {
 		After       []string            `json:"load_after"`
 		ForceAfter  []string            `json:"force_load_after"`
 		AfterBy     map[string][]string `json:"load_after_by_version"`
+		Before      []string            `json:"load_before"`
+		ForceBefore []string            `json:"force_load_before"`
+		BeforeBy    map[string][]string `json:"load_before_by_version"`
 		LoadFolders string              `json:"load_folders"`
 	}
 	if json.Unmarshal([]byte(blob), &d) != nil {
@@ -98,6 +102,14 @@ func declLinks(blob string) (links []string, loadFolders string) {
 	}
 	for _, k := range versionKeys(d.AfterBy) {
 		for _, p := range d.AfterBy[k] {
+			add(p)
+		}
+	}
+	for _, p := range slices.Concat(d.Before, d.ForceBefore) {
+		add(p)
+	}
+	for _, k := range versionKeys(d.BeforeBy) {
+		for _, p := range d.BeforeBy[k] {
 			add(p)
 		}
 	}

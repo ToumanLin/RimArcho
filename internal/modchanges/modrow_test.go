@@ -91,16 +91,18 @@ func TestModRowBranches(t *testing.T) {
 			LoadAfter: []string{"tester.la"}, LoadBefore: []string{"tester.lb"}})},
 		902: {ID: 902, ACFTimeUpdated: 200, TotalSize: 1500, DeclBlob: declBlob(t, scan.Decl{
 			PackageID: "tester.alpha2", Name: "Alpha", ModVersion: "1.1", SupportedVersions: []string{"1.5", "1.7"},
-			Dependencies: deps("tester.missing", "tester.dep"), DependenciesByVersion: map[string][]scan.Dependency{"v1.6": deps("tester.en")},
-			IncompatibleWith: []string{"tester.en"}, IncompatibleByVersion: map[string][]string{"v1.6": {"tester.beta"}},
+			// the 1.6 entries replace the general lists, as in the game (08 §1.1)
+			Dependencies: deps("tester.gone"), DependenciesByVersion: map[string][]scan.Dependency{"v1.6": deps("tester.missing", "tester.dep", "tester.en")},
+			IncompatibleWith: []string{"tester.gone"}, IncompatibleByVersion: map[string][]string{"v1.6": {"tester.en", "tester.beta"}},
 			LoadAfter: []string{"tester.a1", "tester.a2"}, ForceLoadAfter: []string{"tester.a3"},
 			LoadBeforeByVersion: map[string][]string{"v1.6": {"tester.b1"}}})},
 	}
 	gained := map[int64]*store.SnapInfo{
-		901: {ID: 901, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", SupportedVersions: []string{"1.5"},
-			LoadAfterByVersion: map[string][]string{"v1.5": {"tester.a"}}})},
-		902: {ID: 902, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", ModVersion: "2.0", SupportedVersions: []string{"1.5", "1.6", "1.7"},
-			LoadAfterByVersion: map[string][]string{"v1.5": {"tester.b"}}})},
+		// rules for 1.4 only, which the game never reads on 1.6 (1.5 stands in for it here)
+		901: {ID: 901, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", SupportedVersions: []string{"1.4", "1.5"},
+			LoadAfterByVersion: map[string][]string{"v1.4": {"tester.a"}}})},
+		902: {ID: 902, DeclBlob: declBlob(t, scan.Decl{PackageID: "tester.beta", ModVersion: "2.0", SupportedVersions: []string{"1.4", "1.5", "1.6", "1.7"},
+			LoadAfterByVersion: map[string][]string{"v1.4": {"tester.b"}}})},
 	}
 	for _, c := range []struct {
 		name string

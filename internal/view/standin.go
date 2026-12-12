@@ -100,7 +100,7 @@ func standInCandidates(st *app.LoadoutState, pkg, name string) []*store.Mod {
 // requires: m declares a dependency on pkg (generally or for this game version).
 func requires(st *app.LoadoutState, m *store.Mod, pkg string) bool {
 	d := m.Decl()
-	for _, x := range append(slices.Clone(d.Dependencies), d.DependenciesByVersion["v"+st.GameMM()]...) {
+	for _, x := range d.DependenciesFor(st.GameMM()) {
 		if strings.TrimSuffix(strings.ToLower(strings.TrimSpace(x.PackageID)), "_steam") == pkg {
 			return true
 		}
