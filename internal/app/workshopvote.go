@@ -36,7 +36,8 @@ func (e *VoteRefused) Error() string {
 func (e *VoteRefused) Unwrap() error { return ErrVoteRefused }
 
 // Kind says why Steam was out of reach, for the vote buttons (11 §2.4): no-dll (the game
-// folder has no steamworks.LibName), not-running (the Steam API did not start: Steam closed, or
+// folder has no steamworks.LibName), not-valve (its steam_api64.dll is not Valve's: a Steam
+// emulator, never loaded), not-running (the Steam API did not start: Steam closed, or
 // an account that does not own RimWorld; Steam does not say which), signed-out, offline,
 // unfinished (the worker gave no answer: the call may have gone through).
 func (e *SteamUnavailable) Kind() string {
@@ -49,6 +50,8 @@ func (e *SteamUnavailable) Kind() string {
 		return "unfinished"
 	case strings.Contains(e.Why, "no "+steamworks.LibName):
 		return "no-dll"
+	case strings.Contains(e.Why, steamworks.NotValve):
+		return "not-valve"
 	}
 	return "not-running"
 }

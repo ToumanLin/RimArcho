@@ -208,6 +208,10 @@ func load(path string) (*flat, error) {
 	if _, err := os.Stat(path); err != nil {
 		return nil, fmt.Errorf("no %s in %s", LibName, filepath.Dir(path))
 	}
+	// a copy an earlier RimArcho made of an emulator's library is refused here too (valve.go)
+	if err := CheckLib(path); err != nil {
+		return nil, err
+	}
 	dll, err := openLibrary(path)
 	if err != nil {
 		return nil, fmt.Errorf("could not load %s: %v", path, err)

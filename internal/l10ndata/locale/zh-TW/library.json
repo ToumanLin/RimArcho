@@ -483,6 +483,7 @@
   "start Steam to vote (with an account that owns RimWorld)": "啟動 Steam 後才能評價（帳號需擁有 RimWorld）",
   "Steam is offline: go online to vote": "Steam 處於離線狀態：上線後才能評價",
   "the game folder has no %s: check the game's files in Steam": "遊戲資料夾裡沒有 %s：請在 Steam 中驗證遊戲檔案",
+  "the game's %s is not Valve's: votes need Steam's own": "遊戲的 %s 不是 Valve 的原版：投票需要 Steam 原版檔案",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam 沒有及時回應，評價可能已經生效：稍後再看一眼",
   "RimWorld 1.7 encodes PNG textures itself and keeps them per data folder": "RimWorld 1.7 自己編碼 PNG 貼圖，並按資料資料夾快取",
   "a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7": "PNG 旁邊的 DDS 會跳過這一步：1.7 下 RimArcho 不轉換",

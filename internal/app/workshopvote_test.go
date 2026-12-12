@@ -143,9 +143,10 @@ func TestWorkshopVoteLog(t *testing.T) {
 func TestSteamUnavailableKind(t *testing.T) {
 	for why, want := range map[string]string{
 		steamworks.NotSignedIn: "signed-out", steamworks.Offline: "offline",
-		"the Steam call did not finish: signal: killed":            "unfinished",
-		"the game install has no " + steamworks.LibName:            "no-dll",
-		"Steam API did not start; is Steam running and signed in?": "not-running",
+		"the Steam call did not finish: signal: killed":                                  "unfinished",
+		"the game install has no " + steamworks.LibName:                                  "no-dll",
+		"the game's " + steamworks.LibName + " " + steamworks.NotValve + " (not signed)": "not-valve",
+		"Steam API did not start; is Steam running and signed in?":                       "not-running",
 	} {
 		if got := (&app.SteamUnavailable{Why: why}).Kind(); got != want {
 			t.Errorf("%s: %s", why, got)

@@ -18,7 +18,7 @@ const waiting = new Set(); // controls waiting for a read
 let notice = { state: "", text: "" }; // why the last read had no vote
 // Steam out of reach in a way that lasts (API.WorkshopVote): the thumbs are dimmed. "failed"
 // (Steam refused) and "unsure" (the call did not finish) leave them as they are.
-const DIM = new Set(["steam", "signed-out", "offline", "no-dll"]);
+const DIM = new Set(["steam", "signed-out", "offline", "no-dll", "not-valve"]);
 const gen = new Map(); // Workshop ID → votes cast so far: a read that started before one is stale
 const casting = new Set(); // Workshop IDs with a vote on its way: every pair of thumbs waits
 

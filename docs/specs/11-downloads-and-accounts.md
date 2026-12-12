@@ -11,6 +11,7 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 ## 2. Steam client calls (subscribe and unsubscribe)
 
 - Tests use fake workers (`App.SteamWorker`, `App.SteamWorkerStream`), never real Steam; real calls happen only after the player confirms.
+- Only Valve's library: Valve's Windows `steam_api64.dll` carries an embedded Authenticode signature by "Valve Corp." (1.7's, checked 2026-12-12, as Steam's own `steamclient64.dll`); pirated games ship a Steam emulator under that name, which RimArcho never copies or loads (`TestRule11OnlyValveSteamLibrary`, `TestRule11NotValveLibrary`). Linux and macOS load the game's library unchecked.
 
 ## 2.2 Following a subscription to the end
 

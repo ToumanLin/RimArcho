@@ -166,6 +166,9 @@ type App struct {
 	// SteamWorker runs `archo steam-worker <args>` in the Steam runtime folder and returns
 	// its output; nil starts this executable (tests fake Steam with it, 16 §2.9).
 	SteamWorker func(dir string, args []string) (string, error)
+	// SteamLibCheck decides whether the game's Steam API library may be copied and loaded;
+	// nil is steamworks.CheckLib (on Windows: Valve's signature). Fixtures' stand-in DLLs pass it.
+	SteamLibCheck func(path string) error
 	// SteamWorkerStream replaces the live, cancellable download worker in tests.
 	SteamWorkerStream func(ctx context.Context, dir string, args []string, line func(string)) error
 	// LockBase replaces %LOCALAPPDATA% when finding the default lock library and monitor
