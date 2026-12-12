@@ -12,8 +12,9 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/netcfg"
 )
 
-// ResearchOn is consent to the current terms: on:3 added SteamCMD download records (17 §2.2).
-const ResearchOn = "on:3"
+// ResearchOn is consent to the current terms. SteamCMD download records (17 §2.2) came under
+// on:2 without a new version: the player's decision, 2026-12-12.
+const ResearchOn = "on:2"
 const researchScheduleKey = "network:research-schedule"
 
 type researchSchedule struct {
