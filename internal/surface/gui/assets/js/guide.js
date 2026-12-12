@@ -1034,7 +1034,7 @@ function whileYouWait(card) {
     box.append(what);
   }
   row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("improve network stability"), T("Occasionally test RimArcho server connections and send results. Recommended in mainland China."), null, "research");
+  row("link", T("improve network stability"), T("Occasionally test RimArcho server connections, time SteamCMD downloads, and send the results. Recommended in mainland China."), null, "research");
   rowLooks(box, c);
   card.append(box);
 }

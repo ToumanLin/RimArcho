@@ -110,6 +110,8 @@ type workshopTransfer struct {
 	status steamCMDStatus
 	step   func(id string, it TaskItem)
 	now    func() time.Time
+	// rec records the SteamCMD run under way (steamcmdrecord.go), set by runWorkshopBatches
+	rec *steamCMDRecorder
 }
 
 func workshopObserver(transfers []*workshopTransfer) *workshopTransfer {

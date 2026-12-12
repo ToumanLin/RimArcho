@@ -653,6 +653,7 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 	if w.ctx.Err() != nil {
 		return "", w.ctx.Err()
 	}
+	w.rec.begin(w.clock())
 	log := steamCMDConsoleLog(exe)
 	var off int64
 	if st, err := os.Stat(log); err == nil {
@@ -664,6 +665,7 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 		out, err := a.SteamCMDRun(exe, args)
 		for _, line := range strings.Split(out, "\n") {
 			w.line(line)
+			w.rec.line(line)
 		}
 		return out, err
 	}
@@ -702,12 +704,16 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 				w.line(l.text)
 			}
 			w.note(l.text)
+			w.rec.line(l.text)
 		}
+		var n int64
+		ok := false
 		if written != nil {
-			if n, ok := written.Written(); ok {
+			if n, ok = written.Written(); ok {
 				w.sample(n)
 			}
 		}
+		w.rec.observe(w.clock(), w.status.step, n, ok)
 		w.quiet()
 	}
 	wait := make(chan error, 1)
@@ -741,6 +747,7 @@ finished:
 	if partial := logs[0].tail.partial; partial != "" {
 		lines = append(lines, partial)
 		w.line(partial)
+		w.rec.line(partial)
 	}
 	return strings.Join(lines, "\n"), err
 }

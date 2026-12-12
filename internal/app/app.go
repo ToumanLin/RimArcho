@@ -223,6 +223,9 @@ type App struct {
 	SteamCMDStall time.Duration
 	// SteamCMDWait replaces the Workshop retry backoff in tests; nil uses time.Sleep.
 	SteamCMDWait   func(time.Duration)
+	// sendSteamCMDRecord replaces sending a SteamCMD download record (steamcmdrecord.go); tests
+	// set it to see what would go, at once.
+	sendSteamCMDRecord func(context.Context, feedback.SteamCMDRecord) error
 	SteamCMDNoPath bool
 	// SteamSignedIn replaces asking which account the running Steam client is signed in
 	// with (env.SteamSignedIn); tests fake it.

@@ -132,5 +132,5 @@ func researchItem(a *app.App) SettingItem {
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
 		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
-		Note: T("Occasionally test RimArcho server connections and send results. Recommended in mainland China.")}
+		Note: T("Occasionally test RimArcho server connections, time SteamCMD downloads, and send the results. Recommended in mainland China.")}
 }

@@ -176,6 +176,21 @@ GROUP BY kind, bucket ORDER BY reports DESC;
 
 The paired bucket order is TCP, QUIC v1, TCP + ECH, QUIC v1 + ECH. Each slot is `ok`, `fail` or `skip`. Treat results as volunteer reports, not a population failure rate.
 
+### SteamCMD download records
+
+From RimArcho with network research on (consent `on:3`), one record per SteamCMD run of Workshop downloads goes to `POST /transport-research/steamcmd/v1` (`steamcmd-research.mjs`; GitHub #75). It needs no new table: its bins go into `transport_research_day` under kinds `steamcmd:*` (and `steamcmd:<lang_group>:*`), with their own daily cap of 1,000 records (`steamcmd:accepted`), the same rate binding and the same 30-day purge. `STEAMCMD_RESEARCH = "on"` in `wrangler.toml` turns it on; `"off"` answers 404 and RimArcho says nothing. The record holds bands only: steps (`phase:start`, `update`, `sign_in`, `prepare`, `download`, `verify`, `commit`), `first_byte`, the longest `gap` without a byte, `rate`, `size`, `items`, `attempt` (RimArcho's retries are runs of their own), `login` (anonymous or account), `end` (`timeout` is SteamCMD's own five-minute give-up) and `cdn` (valve, akamai, china, cdn, isp, lancache, none; `valve/<site>` for one of Valve's caches), plus the cross-tabs `end-gap`, `cdn-end`, `cdn-rate`, `login-end`. No item, account, address, host name or log text is accepted.
+
+Which servers stall, last seven days:
+
+```sql
+SELECT kind, bucket, SUM(n) AS runs FROM transport_research_day
+WHERE kind IN ('steamcmd:zh-Hans:cdn-end', 'steamcmd:other:cdn-end', 'steamcmd:zh-Hans:end-gap')
+  AND day >= date('now', '-6 days')
+GROUP BY kind, bucket ORDER BY kind, runs DESC;
+```
+
+Deploying it: the table already exists in `rimarcho-network-fallback`, so `npx wrangler deploy` from this directory is all; then a POST of `testdata/steamcmd-record.json` to the route answers 204 and `SELECT * FROM transport_research_day WHERE kind = 'steamcmd:accepted'` shows it (delete that test row afterwards).
+
 ## Compare diagnostics by system language
 
 Only two labels are accepted in new payloads: `zh-Hans` and `other`. They describe the **system language**, not the player's location. Neither raw locale nor IP nor install ID is collected by these diagnostic endpoints. Legacy fallback rows are `unclassified`; legacy research rows contributed only to the original aggregate bins. Existing research aggregate queries still include all reports; do not sum original and cohort bins together.
