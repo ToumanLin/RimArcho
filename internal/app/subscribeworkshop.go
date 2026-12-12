@@ -643,9 +643,13 @@ func (a *App) replaceWorkshopImport(from, target string) error {
 }
 
 func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, transfer ...*workshopTransfer) (string, error) {
+	w := workshopObserver(transfer)
+	// Another SteamCMD run (a game download, Archo Monitor's fetch, another window's task)
+	// holds SteamCMD until it ends: the item says it waits for it (GitHub #75).
+	w.setStep(SteamCMDQueued)
 	unlock := accounts.Lock(exe)
 	defer unlock()
-	w := workshopObserver(transfer)
+	w.setStep(SteamCMDStart)
 	if w.ctx.Err() != nil {
 		return "", w.ctx.Err()
 	}
@@ -687,13 +691,24 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 			w.untyped = !shared && steamRefusedUntyped(watch(), time.Since(started))
 		}()
 	}
-	tail := &logTail{path: log, off: off}
+	logs := steamCMDLogs(exe, log, off)
 	var lines []string
+	written, _ := p.(interface{ Written() (int64, bool) })
 	read := func() {
-		for _, line := range tail.lines() {
-			lines = append(lines, line)
-			w.line(line)
+		// the console log's lines are the results; every log's lines are progress
+		for _, l := range readSteamCMDLogs(logs) {
+			if l.console {
+				lines = append(lines, l.text)
+				w.line(l.text)
+			}
+			w.note(l.text)
 		}
+		if written != nil {
+			if n, ok := written.Written(); ok {
+				w.sample(n)
+			}
+		}
+		w.quiet()
 	}
 	wait := make(chan error, 1)
 	go func() { wait <- p.Wait() }()
@@ -723,9 +738,9 @@ func (a *App) runWorkshopSteamCMD(exe string, args []string, console bool, trans
 		}
 	}
 finished:
-	if tail.partial != "" {
-		lines = append(lines, tail.partial)
-		w.line(tail.partial)
+	if partial := logs[0].tail.partial; partial != "" {
+		lines = append(lines, partial)
+		w.line(partial)
 	}
 	return strings.Join(lines, "\n"), err
 }

@@ -4,7 +4,7 @@ Only the rules no test checks. External facts about Steam and SteamCMD that code
 
 ## 1. Subscriptions: Git, download pages, SteamCMD
 
-- SteamCMD's console reports no bytes: a download it cannot continue holds its batch until SteamCMD's own timeout (about five minutes).
+- SteamCMD's console reports no bytes: a download it cannot continue holds its batch until SteamCMD's own timeout (about five minutes). A Workshop item's step comes from SteamCMD's `bootstrap_log.txt` and `content_log.txt` (its stages and staged bytes) and its progress from the bytes SteamCMD's processes wrote (Windows job I/O accounting, Linux `/proc/<pid>/io`; none on macOS, which shows the step alone); after a minute without movement the task says how long and in which step it waits (GitHub #75).
 - gitgud.io is GitLab and allows anonymous https clones with or without `.git`.
 - A credit batch holds only confirmed downloads that scanned as SteamCMD instances.
 
