@@ -413,7 +413,7 @@ func whyPosText(p int) string {
 func whyDeclared(rel *render.Node, ix *app.Index, mm string, x, y *store.Mod) {
 	dx := x.Decl()
 	pkgY := strings.TrimSuffix(strings.ToLower(y.PackageID), "_steam")
-	for _, dep := range append(append([]string{}, depPkgs(dx.Dependencies)...), depPkgs(dx.DependenciesByVersion["v"+mm])...) {
+	for _, dep := range depPkgs(dx.DependenciesFor(mm)) {
 		if dep == pkgY {
 			rel.Addf("%s depends on %s (About.xml modDependencies)", ix.Ref(x.ID), ix.Ref(y.ID))
 		}
@@ -422,9 +422,9 @@ func whyDeclared(rel *render.Node, ix *app.Index, mm string, x, y *store.Mod) {
 		name string
 		l    []string
 	}{
-		{"loadAfter", forVersion(dx.LoadAfter, dx.LoadAfterByVersion, mm)}, {"loadBefore", forVersion(dx.LoadBefore, dx.LoadBeforeByVersion, mm)},
+		{"loadAfter", dx.LoadAfterFor(mm)}, {"loadBefore", dx.LoadBeforeFor(mm)},
 		{"forceLoadAfter", dx.ForceLoadAfter}, {"forceLoadBefore", dx.ForceLoadBefore},
-		{"incompatibleWith", forVersion(dx.IncompatibleWith, dx.IncompatibleByVersion, mm)},
+		{"incompatibleWith", dx.IncompatibleFor(mm)},
 	} {
 		for _, p := range f.l {
 			if strings.EqualFold(strings.TrimSpace(p), pkgY) {
@@ -439,7 +439,7 @@ func declaresIncompat(mm string, x, y *store.Mod) bool {
 	names := func(a, b *store.Mod) bool {
 		da := a.Decl()
 		pb := strings.TrimSuffix(strings.ToLower(b.PackageID), "_steam")
-		for _, p := range forVersion(da.IncompatibleWith, da.IncompatibleByVersion, mm) {
+		for _, p := range da.IncompatibleFor(mm) {
 			if strings.TrimSuffix(strings.ToLower(strings.TrimSpace(p)), "_steam") == pb {
 				return true
 			}

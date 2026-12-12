@@ -187,7 +187,7 @@ func (ix *dependencyIndex) missing(m *store.Mod) []scanDep {
 // requiredDeps is m's About.xml dependencies for game version mm ("1.6").
 func requiredDeps(m *store.Mod, mm string) []scanDep {
 	d := m.Decl()
-	return append(toDeps(d.Dependencies), toDeps(d.DependenciesByVersion["v"+mm])...)
+	return toDeps(d.DependenciesFor(mm))
 }
 
 // missingOf is which of deps no enabled mod or stand-in meets, each package once.

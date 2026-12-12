@@ -351,14 +351,6 @@ func PositionRef(pkg string, t Tier) string {
 // OfficialRef is the ignore reference of the built-in official order for one mod.
 func OfficialRef(lineage string) string { return "official:" + lineage }
 
-func withVersion(base []string, byV map[string][]string, mm string) []string {
-	out := append([]string(nil), base...)
-	if mm != "" {
-		out = append(out, byV["v"+mm]...)
-	}
-	return out
-}
-
 // Sort computes the new order (08 §1.2).
 func Sort(in Input) Result {
 	s := newSorter(in)
@@ -461,7 +453,7 @@ func (s *sorter) officialEdges() {
 		if nd.Decl == nil {
 			continue
 		}
-		for _, p := range pkgsOf(append(withVersion(nd.Decl.LoadBefore, nd.Decl.LoadBeforeByVersion, in.GameMM), nd.Decl.ForceLoadBefore...)) {
+		for _, p := range pkgsOf(append(slices.Clone(nd.Decl.LoadBeforeFor(in.GameMM)), nd.Decl.ForceLoadBefore...)) {
 			if officialRank(p) >= 0 {
 				exempt[i] = true
 			}
@@ -500,8 +492,8 @@ func (s *sorter) declEdges(i int, nd Node) {
 		list        []string
 		before      bool
 	}{
-		{KindLoadBefore, "loadBefore", withVersion(d.LoadBefore, d.LoadBeforeByVersion, s.in.GameMM), true},
-		{KindLoadAfter, "loadAfter", withVersion(d.LoadAfter, d.LoadAfterByVersion, s.in.GameMM), false},
+		{KindLoadBefore, "loadBefore", d.LoadBeforeFor(s.in.GameMM), true},
+		{KindLoadAfter, "loadAfter", d.LoadAfterFor(s.in.GameMM), false},
 		{KindForceBef, "forceLoadBefore", d.ForceLoadBefore, true},
 		{KindForceAft, "forceLoadAfter", d.ForceLoadAfter, false},
 	} {
@@ -523,7 +515,7 @@ func (s *sorter) declEdges(i int, nd Node) {
 func (s *sorter) depEdges(i int, nd Node) {
 	d := nd.Decl
 	deps := map[string][]string{} // required package → its alternativePackageIds
-	for _, x := range append(slices.Clone(d.Dependencies), d.DependenciesByVersion["v"+s.in.GameMM]...) {
+	for _, x := range d.DependenciesFor(s.in.GameMM) {
 		p := strings.ToLower(x.PackageID)
 		deps[p] = append(deps[p], pkgsOf(x.Alternatives)...)
 	}

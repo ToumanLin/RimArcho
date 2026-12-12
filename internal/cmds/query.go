@@ -537,23 +537,6 @@ func pkgRefs(ix *app.Index, pkgs []string) string {
 	return strings.Join(parts, ", ")
 }
 
-// forVersion merges a base list with the entry for the game's version ("v1.6").
-func forVersion(base []string, byVersion map[string][]string, mm string) []string {
-	out := append([]string(nil), base...)
-	for _, x := range byVersion["v"+mm] {
-		dup := false
-		for _, y := range out {
-			if strings.EqualFold(x, y) {
-				dup = true
-			}
-		}
-		if !dup {
-			out = append(out, x)
-		}
-	}
-	return out
-}
-
 func modDoc(c *Ctx, ix *app.Index, m *store.Mod) (*render.Doc, error) {
 	ref := ix.Ref(m.ID)
 	d, root := render.New(fmt.Sprintf("%s %s  %s", ref, m.DisplayName(), tags(c, ix, m)))
@@ -676,17 +659,13 @@ func modDocLineage(c *Ctx, ix *app.Index, root *render.Node, m *store.Mod) {
 // modDocDepends adds a mod's dependencies for game version mm, with those another
 // enabled mod meets.
 func modDocDepends(c *Ctx, ix *app.Index, root *render.Node, decl *scan.Decl, mm string) {
-	var deps []string
-	for _, x := range decl.Dependencies {
-		deps = append(deps, x.PackageID)
-	}
-	byV := map[string][]string{}
-	for v, l := range decl.DependenciesByVersion {
-		for _, x := range l {
-			byV[v] = append(byV[v], x.PackageID)
+	all := decl.DependenciesFor(mm)
+	var dl []string
+	for _, x := range all {
+		if !slices.ContainsFunc(dl, func(y string) bool { return strings.EqualFold(x.PackageID, y) }) {
+			dl = append(dl, x.PackageID)
 		}
 	}
-	dl := forVersion(deps, byV, mm)
 	if len(dl) == 0 {
 		return
 	}
@@ -696,7 +675,6 @@ func modDocDepends(c *Ctx, ix *app.Index, root *render.Node, decl *scan.Decl, mm
 	if err != nil || dn == nil {
 		return
 	}
-	all := append(slices.Clone(decl.Dependencies), decl.DependenciesByVersion["v"+mm]...)
 	seen := map[string]bool{}
 	for _, x := range all {
 		if seen[strings.ToLower(x.PackageID)] {
@@ -714,16 +692,15 @@ func modDocDepends(c *Ctx, ix *app.Index, root *render.Node, decl *scan.Decl, mm
 func modDocRules(root *render.Node, decl *scan.Decl, mm string) {
 	for _, r := range []struct {
 		key  string
-		base []string
-		byV  map[string][]string
+		list []string
 	}{
-		{"load-before", decl.LoadBefore, decl.LoadBeforeByVersion},
-		{"load-after", decl.LoadAfter, decl.LoadAfterByVersion},
-		{"force-load-before", decl.ForceLoadBefore, nil},
-		{"force-load-after", decl.ForceLoadAfter, nil},
-		{"incompatible", decl.IncompatibleWith, decl.IncompatibleByVersion},
+		{"load-before", decl.LoadBeforeFor(mm)},
+		{"load-after", decl.LoadAfterFor(mm)},
+		{"force-load-before", decl.ForceLoadBefore},
+		{"force-load-after", decl.ForceLoadAfter},
+		{"incompatible", decl.IncompatibleFor(mm)},
 	} {
-		if l := forVersion(r.base, r.byV, mm); len(l) > 0 {
+		if l := r.list; len(l) > 0 {
 			var ps []string
 			for _, p := range l {
 				ps = append(ps, "pkg:"+strings.ToLower(p))

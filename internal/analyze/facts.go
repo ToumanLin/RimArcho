@@ -271,10 +271,7 @@ func (s *sim) reasons(t *topOp, leaf *Op, k *knowledge, tops []*topOp) ([]string
 		return rs, strings.Join(details, "; ")
 	}
 	deps := map[string]bool{}
-	for _, d := range t.mod.Decl.Dependencies {
-		deps[strings.ToLower(d.PackageID)] = true
-	}
-	for _, d := range t.mod.Decl.DependenciesByVersion["v"+s.mmOf()] {
+	for _, d := range t.mod.Decl.DependenciesFor(s.mmOf()) {
 		deps[strings.ToLower(d.PackageID)] = true
 	}
 	for _, tg := range tgs {

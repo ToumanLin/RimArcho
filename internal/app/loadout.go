@@ -1174,7 +1174,7 @@ func (a *App) sortReplacements(st *LoadoutState, nodes []order.Node, enabled []*
 		if nd.Decl == nil {
 			continue
 		}
-		for _, dep := range append(toDeps(nd.Decl.Dependencies), toDeps(nd.Decl.DependenciesByVersion["v"+st.GameMM()])...) {
+		for _, dep := range toDeps(nd.Decl.DependenciesFor(st.GameMM())) {
 			p := dependencyPackage(dep.pkg)
 			if p == "" || inList[p] || out[p] != nil {
 				continue

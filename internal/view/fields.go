@@ -199,7 +199,7 @@ func Conflicts(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData) 
 	}
 	seen := map[string]bool{}
 	var out []Dep
-	for _, p := range append(append([]string{}, d.Decl.IncompatibleWith...), d.Decl.IncompatibleByVersion["v"+st.GameMM()]...) {
+	for _, p := range d.Decl.IncompatibleFor(st.GameMM()) {
 		p = strings.ToLower(strings.TrimSpace(p))
 		if p == "" || seen[p] {
 			continue
