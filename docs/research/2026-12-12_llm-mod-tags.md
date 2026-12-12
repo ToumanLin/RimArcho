@@ -1,6 +1,6 @@
 # LLM tags for popular Mods
 
-> Status: research, 2026-12-11, no product change. Question: what does an LLM tag the most popular Mods with, how do its free tags group, and how does it compare with the rule-based suggested tags (`internal/autotag`, research 2026-12-11_auto-mod-tags.md)? Answer: Meta Muse Ember 1.1 tagged the 2,324 most-subscribed English Workshop Mods (70% of all subscriptions) in about 6 minutes for 1.7 M tokens at no cost. On a 60-Mod hand check, 95% of its free tags and 85% of its fixed-vocabulary tags are right. On the same Mods, the rules' tags are right 77% of the time and the rules tag 61% of the Mods; the LLM tags all of them. Its free tags fall into 36 groups. 30 of the groups map onto the fixed list, and 4 have no fixed tag: Vanilla Expanded, DLC tie-ins, themes (medieval, 40k, fantasy) and prisoners & guests. Recommendation in §6.
+> Status: research, 2026-12-11, no product change. Question: what does an LLM tag the most popular Mods with, how do its free tags group, and how does it compare with the rule-based suggested tags (`internal/autotag`, research 2026-12-11_auto-mod-tags.md)? Answer: Meta Muse Ember 1.1 tagged the 2,324 most-subscribed English Workshop Mods (70% of all subscriptions) in about 6 minutes for 1.7 M tokens at no cost. On a 60-Mod hand check, 95% of its free tags and 85% of its fixed-vocabulary tags are right. On the same Mods, the rules' tags are right 77% of the time and the rules tag 61% of the Mods; the LLM tags all of them. Its free tags fall into 36 groups. 30 of the groups map onto the fixed list, and 4 have no fixed tag: Vanilla Expanded, DLC tie-ins, themes (medieval, 40k, fantasy) and prisoners & guests. Recommendation in §6. A follow-up run (§8) tagged all 30,342 Mods with free tags: 274 tags in 39 groups, every tag on at least 2 Mods, and 96% of the tags right on a random 100 outside the top 2,324.
 
 ## 1. Method
 
@@ -165,3 +165,82 @@ The data holds real Mod names and is not committed. It is in `D:\RimArcho-test\e
 - `compare.json`, `handcheck.json`, `handcheck-summary.json`, `usage.json`.
 - `raw\`: every model response (`b*.json` kept, `fail-*` and `badid-*` retried, `group-*`).
 - `scripts\`: `build_inputs.py`, `run_llm.py` (it reads the key from `ArchoAgent\.env` and never prints it), `collect.py`, `group.py`, `finalize_groups.py`, `compare.py`, `sample.py`, `handcheck.py`, `build_page.py`, `page.html`, `rules_runner.go`. To run `rules_runner.go`, put it under `spikes/` in the repository: it imports `internal/autotag`.
+
+## 8. All 30,342 Mods (follow-up, 2026-12-11)
+
+The user's decision: free tags for every Mod that the Mod-text study covers (30,342 English Workshop Mods, the same set as `data/modtext/`), not only the top 2,324.
+
+**Method changes.**
+- The 2,324 earlier results were reused; the other 28,018 Mods went in 1,401 requests of 20 Mods each.
+- Answers are keyed by position (`k` 1 to 20), never by Workshop ID. A batch counts only when every `k` from 1 to 20 comes back exactly once and every row has a tag. One batch failed this and was asked again. There are no repaired IDs this time.
+- 3,894 Mods had content facts; the rest went in with title and description only.
+- Each wave of 60 requests carried the 200 most-used tags so far, the earlier run's included.
+- The run was throttled to 120 requests and 2 M tokens a minute. It would have stopped on a billing or quota answer, or on 10 minutes of errors. A checkpoint file and one raw file per batch make it resumable.
+
+**Run.**
+- About 19 minutes at about 95 requests a minute. Median batch: 10 s.
+- Tokens: 8.15 M prompt and 3.29 M completion (1.11 M of it reasoning). Consolidation took another 8 requests and 63 k tokens. This run used about 11.5 M tokens, and both runs together about 13.2 M.
+- No billing errors and no refusals. Some network timeouts and one DNS failure, all retried.
+
+**Consolidation.**
+1. Rules turned plurals into singulars.
+2. Ember revised the 36 groups into 39, seeded with the old list.
+3. Ember gave each tag a canonical form and a group, 200 tags per request.
+4. Ember merged every tag on fewer than 2 Mods into the nearest kept tag, or dropped it. It saw an example Mod for each one.
+
+| Stage | Tags |
+| --- | ---: |
+| Raw distinct tags (after case and spacing) | 679 |
+| After the plural rule | 669 |
+| Canonical | 636 |
+| Canonical tags on fewer than 2 Mods | 362 |
+| ... merged into a kept tag | 350 |
+| ... dropped | 12 |
+| **Final** | **274**, each on at least 2 Mods |
+
+- **Final tag sizes.** 133 tags are on 100 or more Mods. 52 are on exactly 2.
+- **Dropped tags.** All 12 were one-off franchise or meta tags: ancient rome, kirby, metal gear solid, minecraft, star rail, starbound, stargate, starship troopers, time travel, vacuum protection, deprecated, secret.
+- **Mods left with no tag.** Two: a "no longer updated" stub and a Mod whose only tag was "secret".
+- **Merge targets.** Most merges went to broad tags: 43 into ui, 14 into weapons, 13 into animals, 10 each into biomes and vehicles.
+- **Doubtful merges.** A few: "tech level" into map generation, "random" into misc.
+- **The merge table.** It is `merge-table.tsv`, with each small tag, its target and the one Mod it was on.
+
+The list of tags in use keeps the vocabulary small. 28,018 new Mods added only about 160 raw tags. That makes grouping easy, but it hides niche topics, such as a Fallout content pack that got no "fallout" tag.
+
+**Groups (39), by Mods.**
+
+| Group | Mods | Group | Mods |
+| --- | ---: | --- | ---: |
+| Weapons & combat gear | 5,100 | Medieval, fantasy & themed | 1,912 |
+| Balance, overhauls & cheats | 4,820 | Work & pawn AI | 1,825 |
+| Quality of life | 4,607 | Races & humanoid aliens | 1,782 |
+| Production, power & crafting | 3,984 | Events, quests & raids | 1,703 |
+| Compatibility & bug fixes | 3,974 | Map, biomes & world | 1,668 |
+| Social, ideology & mood | 3,167 | Genes & xenotypes | 1,652 |
+| Apparel & armor | 3,019 | Hair, looks & pawn rendering | 1,377 |
+| DLC expansion content | 2,864 | Mechanoids, robots & androids | 1,359 |
+| Medical, surgery & bionics | 2,575 | Combat mechanics | 1,333 |
+| Furniture, decor & floors | 2,471 | Plants & growing | 1,082 |
+| Animals & nature | 2,447 | Music & sound | 1,063 |
+| Interface & UI | 2,319 | Abilities & psycasts | 1,058 |
+| Factions, traders & royalty | 2,261 | Research | 1,032 |
+| Food & farming | 2,059 | Vehicles & spaceships | 961 |
+| Textures, retextures & visual effects | 2,040 | Frameworks & modding tools | 861 |
+| Buildings, construction & mining | 1,948 | Vanilla Expanded series | 846 |
+| Storage & logistics | 753 | Prisoners, guests & hospitality | 616 |
+| Fortifications & security | 466 | Storytellers & scenarios | 460 |
+| Horror, monsters & undead | 448 | Performance | 252 |
+| Translation & multiplayer | 198 | | |
+
+**Hand check, random 100 of the new Mods** (seed 1213; ranks 2,718 to 30,141; I judged the final tags after the merge):
+- 302 of 316 tags are right (96%). The first tag is right on all 100, and all tags are right on 86.
+- That is level with the 95% on the top 2,324: weaker descriptions did not cost precision.
+- The 14 wrong tags are the same kind as before. A tag is added from a detail: "research" for a research-gated item, "bug fix" for a save cleaner, "turrets" for hand-held launchers. Or the DLC is wrong: Biotech for an Anomaly ghoul Mod.
+- Recall was not measured. Missing tags (the Fallout pack above) are not counted.
+
+**Files**, in `D:\RimArcho-test\ember-tags\`:
+- `all\index.html` is the mobile page: groups, then tags, then Mods by subscriptions. Search covers Mod names, reasons and every Chinese or English name a tag was given. Checked at 375 px.
+- `llm-all.json` holds every Mod's raw free tags and reason. `groups-all.json` holds the counts, groups, final tags (raw forms, merged small tags), each Mod's final tags and the raw-to-final map.
+- `merge-table.tsv`, `handcheck-all*.json`, `usage-all.json`, `checkpoint.json`.
+- `raw-all\` holds every response; `raw-all-group\` holds the consolidation replies.
+- The scripts are `build_inputs_all.py`, `run_all.py`, `collect_all.py`, `consolidate_all.py`, `sample_all.py`, `handcheck_all.py`, `build_page_all.py` and `page-all.html`. The data folder is 74 MB.
