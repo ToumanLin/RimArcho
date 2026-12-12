@@ -74,6 +74,12 @@ type TaskItem struct {
 	// Steam: the Steam client is downloading it after confirming the subscription (Got and
 	// Size are its bytes so far and in all, 16 §2.16).
 	Steam bool `json:"steam,omitempty"`
+	// Step is what SteamCMD is doing for a running item (a SteamCMD* step, 11 §1, GitHub
+	// #75); Got and Size are then the bytes it has written of the item's files and their
+	// size. Moved is when SteamCMD's output or bytes last moved (Unix ms): a running item that
+	// has not moved for a while says where it waits.
+	Step  string `json:"step,omitempty"`
+	Moved int64  `json:"moved,omitempty"`
 }
 
 // Task is one background task.
@@ -196,6 +202,9 @@ type BatchCalls struct {
 	Start    func(i int) // item i is being worked on
 	Done     func(i int, err error)
 	Progress func(i int, got, total int64)
+	// Step: SteamCMD's step for running item i, the bytes of its files written so far and in
+	// all, and when its output last moved (TaskItem.Step).
+	Step func(i int, step string, got, size, moved int64)
 }
 
 // OpenTasks reads the record at path (missing: empty). Tasks that were running or queued
@@ -866,8 +875,8 @@ func (ts *Tasks) runBatch(t *Task) bool {
 	}
 	ts.mu.Unlock()
 	var lastProgress time.Time
-	downloading := false
-	updateDownload := func() {
+	downloading, steamCMD := false, false
+	partial := func() {
 		frac := float64(t.Done)
 		for _, it := range t.Items {
 			if it.State == ItemRun && it.Size > 0 {
@@ -877,6 +886,9 @@ func (ts *Tasks) runBatch(t *Task) bool {
 		if t.Total > 0 {
 			t.Frac = frac / float64(t.Total)
 		}
+	}
+	updateDownload := func() {
+		partial()
 		t.Phase = fmt.Sprintf("Steam is downloading %d of %d", min(t.Done+1, t.Total), t.Total)
 	}
 	b := BatchCalls{Stopped: stopped,
@@ -890,6 +902,29 @@ func (ts *Tasks) runBatch(t *Task) bool {
 			downloading = true
 			updateDownload()
 			notify := lastProgress.IsZero() || ts.now().Sub(lastProgress) >= 500*time.Millisecond
+			if notify {
+				lastProgress = ts.now()
+			}
+			ts.mu.Unlock()
+			if notify {
+				ts.changed()
+			}
+		},
+		Step: func(i int, step string, got, size, moved int64) {
+			ts.mu.Lock()
+			if t.State != TaskRunning || i < 0 || i >= len(t.Items) || t.Items[i].State != ItemRun {
+				ts.mu.Unlock()
+				return
+			}
+			it := &t.Items[i]
+			changed := it.Step != step
+			it.Step, it.Moved = step, moved
+			if size > 0 {
+				it.Got, it.Size = max(got, 0), size
+			}
+			steamCMD = true
+			partial()
+			notify := changed || lastProgress.IsZero() || ts.now().Sub(lastProgress) >= 500*time.Millisecond
 			if notify {
 				lastProgress = ts.now()
 			}
@@ -922,9 +957,12 @@ func (ts *Tasks) runBatch(t *Task) bool {
 				} else {
 					t.Items[i].State = ItemOK
 				}
+				t.Items[i].Step = ""
 				t.Done++
 				if downloading {
 					updateDownload()
+				} else if steamCMD {
+					partial()
 				}
 			}
 			ts.mu.Unlock()
@@ -938,7 +976,7 @@ func (ts *Tasks) endLocked(t *Task) {
 	if t.State == TaskRunning {
 		for i := range t.Items {
 			if t.Items[i].State == ItemWait || t.Items[i].State == ItemRun {
-				t.Items[i].State = ItemSkip
+				t.Items[i].State, t.Items[i].Step = ItemSkip, ""
 			}
 		}
 		c := t.Counts()

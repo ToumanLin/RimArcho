@@ -64,5 +64,12 @@
   "The download didn't finish.": "Скачивание не завершилось.",
   "see why": "почему",
   "reached %s %s": "связь с %[1]s %[2]s",
-  "see the %d failed in the mod library": "неудачные в библиотеке модов: %d"
+  "see the %d failed in the mod library": "неудачные в библиотеке модов: %d",
+  "waiting for another SteamCMD run": "ждёт, пока закончится другой запуск SteamCMD",
+  "SteamCMD is updating itself": "SteamCMD обновляет себя",
+  "signing in to Steam": "вход в Steam",
+  "asking Steam for the files": "запрос списка файлов у Steam",
+  "checking the files already there": "проверка уже скачанных файлов",
+  "moving the files into place": "файлы переносятся на место",
+  "%s, nothing has moved for %s": "%s, без движения %s"
 }

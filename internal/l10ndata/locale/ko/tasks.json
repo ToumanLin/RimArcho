@@ -64,5 +64,12 @@
   "The download didn't finish.": "다운로드가 끝나지 않았어요.",
   "see why": "이유 보기",
   "reached %s %s": "%[1]s 연결: %[2]s",
-  "see the %d failed in the mod library": "실패한 %d개를 모드 라이브러리에서 보기"
+  "see the %d failed in the mod library": "실패한 %d개를 모드 라이브러리에서 보기",
+  "waiting for another SteamCMD run": "다른 SteamCMD 실행이 끝나기를 기다리는 중",
+  "SteamCMD is updating itself": "SteamCMD가 스스로 업데이트하는 중",
+  "signing in to Steam": "Steam에 로그인하는 중",
+  "asking Steam for the files": "Steam에 파일 목록을 요청하는 중",
+  "checking the files already there": "이미 있는 파일을 확인하는 중",
+  "moving the files into place": "파일을 제자리로 옮기는 중",
+  "%s, nothing has moved for %s": "%s, %s 동안 진행 없음"
 }

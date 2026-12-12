@@ -607,6 +607,15 @@ func (u *subscriptionUpdate) done(j int, err error) {
 	}
 }
 
+// step reports SteamCMD's step for subscription j's running task items (TaskItem.Step).
+func (u *subscriptionUpdate) step(j int, it TaskItem) {
+	if u.calls.Step != nil {
+		for _, i := range u.slots[j] {
+			u.calls.Step(i, it.Step, it.Got, it.Size, it.Moved)
+		}
+	}
+}
+
 // stopped reports whether the task was asked to stop.
 func (u *subscriptionUpdate) stopped() bool { return u.calls.Stopped != nil && u.calls.Stopped() }
 
@@ -839,6 +848,11 @@ func (u *subscriptionUpdate) groupTransfer(ctx context.Context, g *steamCMDGroup
 					u.start(j)
 				}
 			}
+		}
+	}
+	transfer.step = func(id string, it TaskItem) {
+		for _, j := range byID[id] {
+			u.step(j, it)
 		}
 	}
 	transfer.settled = func(item SubscribeItem) {

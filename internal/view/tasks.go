@@ -404,7 +404,11 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 	taskProgress(t, &r)
 	c := t.Counts()
 	result := taskResult(t, &r, c)
-	taskLine(t, &r, taskPhase(t), result)
+	phase := taskPhase(t)
+	if line := steamCMDLine(t, now); line != "" {
+		phase = line // SteamCMD downloading an item (GitHub #75)
+	}
+	taskLine(t, &r, phase, result)
 	if t.Kind == TaskPack {
 		r.Steps = packTaskSteps(t)
 	}
@@ -424,7 +428,7 @@ func taskRow(t *app.Task, now time.Time) TaskRow {
 		r.Title, r.Obj = Tf("subscribe %s", TaskObj(names)), ""
 	}
 	if t.Kind == TaskSubscribe && len(t.Items) > 0 {
-		subscriptionTaskText(t, &r, c)
+		subscriptionTaskText(t, &r, c, now)
 	}
 	r.Target = taskTarget(t)
 	if t.State == app.TaskFailed {
@@ -580,6 +584,9 @@ func taskItemRow(t *app.Task, it app.TaskItem) TaskItemRow {
 		if it.Size > 0 && it.Got > 0 {
 			row.StateText = Tf("downloading %d%%", min(int(float64(it.Got)*100/float64(it.Size)), 100))
 		}
+	}
+	if it.State == app.ItemRun && it.Step != "" {
+		row.StateText = steamCMDStepText(it)
 	}
 	if it.Bytes > 0 {
 		row.Size = SizeText(it.Bytes)

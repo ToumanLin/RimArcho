@@ -104,6 +104,12 @@ type workshopTransfer struct {
 	// untyped: the last signed-in run in SteamCMD's own window was refused before a password
 	// can have been typed (steamRefusedUntyped, set by runWorkshopSteamCMD).
 	untyped bool
+	// status is SteamCMD's progress for the running item (workshopprogress.go); step is told
+	// each change of it with the item (an update's task, whose items are its own); now stands
+	// in for the clock in tests.
+	status steamCMDStatus
+	step   func(id string, it TaskItem)
+	now    func() time.Time
 }
 
 func workshopObserver(transfers []*workshopTransfer) *workshopTransfer {
@@ -138,9 +144,10 @@ func (w *workshopTransfer) line(line string) {
 	if state == ItemRun {
 		for i := range w.items {
 			if w.items[i].State == ItemRun {
-				w.items[i].State = ItemWait
+				w.items[i].State, w.items[i].Step = ItemWait, ""
 			}
 		}
+		w.nextItem(line)
 	}
 	for i := range w.items {
 		it := &w.items[i]
@@ -156,16 +163,18 @@ func (w *workshopTransfer) line(line string) {
 			it.Why, it.Got = "", it.Size
 		}
 		if state != ItemRun {
+			it.Step = ""
 			for j := i + 1; j < len(w.items); j++ {
 				if w.items[j].State == ItemWait {
 					w.items[j].State = ItemRun
+					w.nextItem(line)
 					break
 				}
 			}
 		}
 		break
 	}
-	w.publish()
+	w.applyStatus(true)
 	switch {
 	case state == ItemOK:
 		w.passOn(id)
@@ -206,7 +215,7 @@ func (w *workshopTransfer) outcome(id string, outcome workshopOutcome) {
 		if it.Ref != "ws:"+id {
 			continue
 		}
-		it.State, it.Why = ItemFail, outcome.why()
+		it.State, it.Why, it.Step = ItemFail, outcome.why(), ""
 		if outcome.confirmed {
 			it.State, it.Why, it.Got = ItemOK, "", it.Size
 		}
@@ -225,7 +234,7 @@ func (w *workshopTransfer) again(ids []string) {
 	for i := range w.items {
 		it := &w.items[i]
 		if slices.Contains(ids, strings.TrimPrefix(it.Ref, "ws:")) {
-			it.State, it.Why, it.FailureKind, it.Permanent = ItemWait, "", "", false
+			it.State, it.Why, it.FailureKind, it.Permanent, it.Step = ItemWait, "", "", false, ""
 		}
 	}
 	w.publish()
@@ -382,7 +391,8 @@ func (t *Task) SetWorkshopProgress(items []TaskItem) {
 		}
 		if it.State == ItemRun {
 			t.Phase = it.Name
-			if it.Steam && it.Size > 0 {
+			// the Steam client's bytes, or SteamCMD's written for the item (TaskItem.Step)
+			if (it.Steam || it.Step != "") && it.Size > 0 {
 				done += weight * min(float64(it.Got)/float64(it.Size), 0.99)
 			}
 		}

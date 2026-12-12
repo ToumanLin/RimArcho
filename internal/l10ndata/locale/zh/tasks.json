@@ -64,5 +64,12 @@
   "The download didn't finish.": "下载没完成。",
   "see why": "看原因",
   "reached %s %s": "访问 %[1]s 时%[2]s",
-  "see the %d failed in the mod library": "在 Mod 库里看失败的 %d 个"
+  "see the %d failed in the mod library": "在 Mod 库里看失败的 %d 个",
+  "waiting for another SteamCMD run": "等另一个 SteamCMD 任务结束",
+  "SteamCMD is updating itself": "SteamCMD 正在更新自己",
+  "signing in to Steam": "正在登录 Steam",
+  "asking Steam for the files": "正在向 Steam 要文件清单",
+  "checking the files already there": "正在检查已有的文件",
+  "moving the files into place": "正在把文件放到位",
+  "%s, nothing has moved for %s": "%s，已经 %s 没有进展"
 }

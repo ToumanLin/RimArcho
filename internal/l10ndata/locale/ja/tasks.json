@@ -64,5 +64,12 @@
   "The download didn't finish.": "ダウンロードが完了しませんでした。",
   "see why": "理由を見る",
   "reached %s %s": "%[1]s へは%[2]s",
-  "see the %d failed in the mod library": "失敗した%d件をMODライブラリで表示"
+  "see the %d failed in the mod library": "失敗した%d件をMODライブラリで表示",
+  "waiting for another SteamCMD run": "別の SteamCMD の実行が終わるのを待っています",
+  "SteamCMD is updating itself": "SteamCMD が自身を更新中",
+  "signing in to Steam": "Steam にサインイン中",
+  "asking Steam for the files": "Steam にファイル一覧を問い合わせ中",
+  "checking the files already there": "既存のファイルを確認中",
+  "moving the files into place": "ファイルを所定の場所に移動中",
+  "%s, nothing has moved for %s": "%s、%s 進みがありません"
 }

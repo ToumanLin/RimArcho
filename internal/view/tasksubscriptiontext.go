@@ -2,6 +2,7 @@ package view
 
 import (
 	"strings"
+	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
@@ -54,7 +55,7 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 	return Humanize(nil, strings.TrimPrefix(itemWhy(it), "failed: "))
 }
 
-func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int) {
+func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Time) {
 	names := make([]string, len(t.Items))
 	for i, it := range t.Items {
 		names[i] = it.Name
@@ -64,6 +65,9 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int) {
 		r.Line = Tf("downloading %s", t.Phase)
 		if strings.HasPrefix(t.Phase, "Steam is downloading ") {
 			r.Line = taskPhase(t) // the Steam client's download after the subscription (11 §2.2)
+		}
+		if line := steamCMDLine(t, now); line != "" {
+			r.Line = line // SteamCMD's step for the item (GitHub #75)
 		}
 		if t.Phase == "" {
 			r.Line = T("finishing the subscription")
