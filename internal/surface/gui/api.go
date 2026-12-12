@@ -320,23 +320,23 @@ var monitorChangeRe = regexp.MustCompile(`\binstalled \S+ to |\breplaced .*\(a d
 
 // Start is what the page needs once: the language, its text table, the commands.
 type Start struct {
-	Lang        string            `json:"lang"`
-	Accent      string            `json:"accent"`
-	Theme       string            `json:"theme"`
-	ArchoMotion string            `json:"archoMotion"`
-	Motion      string            `json:"motion"`
-	TagRows     string            `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
-	Thumbs      bool              `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
-	RowPos      bool              `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
-	RowIcons    bool              `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
+	Lang        string `json:"lang"`
+	Accent      string `json:"accent"`
+	Theme       string `json:"theme"`
+	ArchoMotion string `json:"archoMotion"`
+	Motion      string `json:"motion"`
+	TagRows     string `json:"tagRows"`  // ui.tagrows: band, background or title (16 §2.5)
+	Thumbs      bool   `json:"thumbs"`   // ui.thumbs: a Mod's cover picture on its row (16 §2.5)
+	RowPos      bool   `json:"rowPos"`   // ui.rowpos: the load-order number on Enabled's rows
+	RowIcons    bool   `json:"rowIcons"` // ui.rowicons: the source and category icons on the rows
 	// ui.archo.side and ui.archo.quick: Archo in the sidebar and her quick buttons, in order
 	// (16 §7.1 "Quick buttons")
-	ArchoSide  bool     `json:"archoSide"`
-	ArchoQuick []string `json:"archoQuick"`
-	Text        map[string]string `json:"text"`
-	ExtraText   map[string]string `json:"extraText,omitempty"`
-	Commands    []view.Command    `json:"commands"`
-	Version     string            `json:"version"`
+	ArchoSide  bool              `json:"archoSide"`
+	ArchoQuick []string          `json:"archoQuick"`
+	Text       map[string]string `json:"text"`
+	ExtraText  map[string]string `json:"extraText,omitempty"`
+	Commands   []view.Command    `json:"commands"`
+	Version    string            `json:"version"`
 	// Ops is the op table both pages' menus, hint lines and keys come from (16 §8.5).
 	Ops []view.Op `json:"ops"`
 	// OS is runtime.GOOS: texts that name a program file say it as this system does.
