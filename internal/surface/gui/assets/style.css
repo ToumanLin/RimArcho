@@ -609,6 +609,12 @@ body.row-dragging, body.row-dragging * { cursor: grabbing !important; -webkit-us
 :is(#detail, .lib-desc, .mod-detail) .desc .item { display: flex; gap: 6px; }
 :is(#detail, .lib-desc, .mod-detail) .desc .quote { color: var(--muted); padding-left: 14px; }
 :is(#detail, .lib-desc, .mod-detail) .desc s { color: var(--faint); }
+/* [spoiler] text (#72): a dark block until clicked, Steam's look; open, it is plain text.
+   Wherever BBCode blocks are drawn (details, full details, change notes). */
+.spoiler:not(.shown) { background: var(--fg); cursor: pointer; }
+:root[data-scheme="dark"] .spoiler:not(.shown) { background: var(--faint); }
+.spoiler:not(.shown), .spoiler:not(.shown) * { color: transparent !important; text-decoration-color: transparent; }
+.spoiler:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 :is(#detail, .lib-desc, .mod-detail) .desc img { display: block; max-width: min(100%, 560px); border-radius: var(--r-sm); margin: 8px 0; }
 :is(#detail, .lib-desc, .mod-detail) .desc table { border-collapse: collapse; margin: 6px 0; }
 :is(#detail, .lib-desc, .mod-detail) .desc td { padding: 1px 10px 1px 0; vertical-align: top; }

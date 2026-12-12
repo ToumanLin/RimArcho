@@ -58,6 +58,7 @@ var frontendNodeSuites = []string{
 	"testdata/planmanage.mjs",
 	"testdata/popups.mjs",
 	"testdata/press.mjs",
+	"testdata/spoiler.mjs",
 	"testdata/settingqueued.mjs",
 	"testdata/relang.mjs",
 	"testdata/resetask.mjs",

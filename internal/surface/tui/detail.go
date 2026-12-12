@@ -345,7 +345,11 @@ func wrapSpans(spans []bbcode.Span, w int, base lipgloss.Style) []string {
 	var toks []tok
 	for i, sp := range spans {
 		st := base
+		text := sp.Text
 		switch {
+		case sp.Spoiler > 0:
+			// [spoiler] text stays covered: a dim block per cell, no key opens it (#72)
+			st, text = sDimS, veil(sp.Text)
 		case sp.Strike:
 			st = sDimS
 		case sp.Link != "":
@@ -360,7 +364,7 @@ func wrapSpans(spans []bbcode.Span, w int, base lipgloss.Style) []string {
 				word = word[:0]
 			}
 		}
-		for _, r := range sp.Text {
+		for _, r := range text {
 			switch {
 			case r == ' ' || r == '\t':
 				flush()
@@ -374,7 +378,7 @@ func wrapSpans(spans []bbcode.Span, w int, base lipgloss.Style) []string {
 		}
 		flush()
 		// A link's domain follows its text, faint (16 §9.3), unless the text already shows it.
-		if sp.Link != "" && (i+1 == len(spans) || spans[i+1].Link != sp.Link) {
+		if sp.Link != "" && sp.Spoiler == 0 && (i+1 == len(spans) || spans[i+1].Link != sp.Link) {
 			if u, err := url.Parse(sp.Link); err == nil && u.Host != "" && !strings.Contains(sp.Text, u.Host) {
 				domain := "(" + u.Host + ")"
 				toks = append(toks, tok{s: " ", out: " ", space: true},
@@ -435,6 +439,20 @@ func wrapSpans(spans []bbcode.Span, w int, base lipgloss.Style) []string {
 		emit()
 	}
 	return lines
+}
+
+// veil covers spoiler text: each character becomes as many ░ as it takes cells; spaces stay
+// so the text still wraps where it would.
+func veil(s string) string {
+	var b strings.Builder
+	for _, r := range s {
+		if r == ' ' || r == '\t' {
+			b.WriteRune(r)
+			continue
+		}
+		b.WriteString(strings.Repeat("░", max(width.RuneWidth(r), 1)))
+	}
+	return b.String()
 }
 
 // Punctuation that must not start a line, and that must not end one (CJK and ASCII).
