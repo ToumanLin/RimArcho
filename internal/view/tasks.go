@@ -114,9 +114,9 @@ type TaskRow struct {
 	// Detail is the raw error behind a failure the line says in a few words (app.DetailError),
 	// in the details with a copy icon (decision 2026-12-11 Q3)
 	Detail string `json:"detail,omitempty"`
-	Target    string        `json:"target,omitempty"` // the page o opens
-	Seen      bool          `json:"seen"`
-	Search    string        `json:"search"` // what the search box matches (lower case)
+	Target string `json:"target,omitempty"` // the page o opens
+	Seen   bool   `json:"seen"`
+	Search string `json:"search"` // what the search box matches (lower case)
 }
 
 // TaskStatus is the completion sentence shared with the GUI status line.
