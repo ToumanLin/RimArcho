@@ -115,6 +115,7 @@ func steamCMDStage(line string) int64 {
 type steamCMDLog struct {
 	tail    *logTail
 	console bool
+	rank    int // the order of logs within one second: bootstrap, console, content
 }
 
 // steamCMDLogs are the logs a Workshop run reads: the console log, and bootstrap_log.txt and
@@ -122,7 +123,7 @@ type steamCMDLog struct {
 // Linux also in SteamCMD's home (~/Steam/logs). Each starts at its end now, as the console
 // log does.
 func steamCMDLogs(exe, console string, off int64) []steamCMDLog {
-	logs := []steamCMDLog{{tail: &logTail{path: console, off: off}, console: true}}
+	logs := []steamCMDLog{{tail: &logTail{path: console, off: off}, console: true, rank: 1}}
 	dirs := []string{filepath.Dir(console)}
 	if runtime.GOOS == "linux" {
 		// steamCMDHome makes the folder: only Linux SteamCMD keeps its logs there
@@ -139,7 +140,11 @@ func steamCMDLogs(exe, console string, off int64) []steamCMDLog {
 				continue
 			}
 			seen = append(seen, key)
-			logs = append(logs, steamCMDLog{tail: &logTail{path: path, off: fileSize(path)}})
+			rank := 2
+			if name == "bootstrap_log.txt" {
+				rank = 0 // SteamCMD's updater runs before the client that writes the console log
+			}
+			logs = append(logs, steamCMDLog{tail: &logTail{path: path, off: fileSize(path)}, rank: rank})
 		}
 	}
 	return logs
@@ -150,11 +155,13 @@ type steamCMDLine struct {
 	text    string
 	stamp   string
 	console bool
+	rank    int
 }
 
-// readSteamCMDLogs reads what the logs gained, in the order SteamCMD wrote it: by time stamp
-// (one second's resolution; the console log first within a second, so that the next item's
-// "Downloading item" comes before its stages). A line without a stamp takes the one before it
+// readSteamCMDLogs reads what the logs gained, in the order SteamCMD wrote it: by time stamp,
+// and within a second (their resolution) the bootstrap log first, whose updater runs before
+// the client starts, then the console log, so that the next item's "Downloading item" comes
+// before its stages in the content log. A line without a stamp takes the one before it
 // in its log; a log without stamps (Linux SteamCMD's console output) sorts first.
 func readSteamCMDLogs(logs []steamCMDLog) []steamCMDLine {
 	var all []steamCMDLine
@@ -164,20 +171,14 @@ func readSteamCMDLogs(logs []steamCMDLog) []steamCMDLine {
 			if m := stampRe.FindString(text); m != "" {
 				stamp = m
 			}
-			all = append(all, steamCMDLine{text: text, stamp: stamp, console: l.console})
+			all = append(all, steamCMDLine{text: text, stamp: stamp, console: l.console, rank: l.rank})
 		}
 	}
 	slices.SortStableFunc(all, func(a, b steamCMDLine) int {
 		if c := strings.Compare(a.stamp, b.stamp); c != 0 {
 			return c
 		}
-		switch {
-		case a.console && !b.console:
-			return -1
-		case b.console && !a.console:
-			return 1
-		}
-		return 0
+		return a.rank - b.rank
 	})
 	return all
 }

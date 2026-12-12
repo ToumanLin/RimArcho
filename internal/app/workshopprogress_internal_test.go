@@ -188,12 +188,14 @@ func TestRule11SteamCMDProgressSteps(t *testing.T) {
 	}
 }
 
-// The log lines one read gains sort by time stamp, the console log first within a second;
+// The log lines one read gains sort by time stamp, and within a second the bootstrap log
+// (SteamCMD's updater) first, then the console log, then the content log;
 // a log without stamps (Linux SteamCMD's console output) sorts before the stamped ones.
 func TestReadSteamCMDLogsOrder(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, text string) { os.WriteFile(filepath.Join(dir, name), []byte(text), 0o600) }
-	write("console_log.txt", "[2026-12-01 10:00:05] Downloading item 8101 ...\n")
+	write("bootstrap_log.txt", "[2026-12-01 10:00:04] Verifying installation...\n")
+	write("console_log.txt", "[2026-12-01 10:00:04] Connecting anonymously to Steam Public...\n[2026-12-01 10:00:05] Downloading item 8101 ...\n")
 	write("content_log.txt", "[2026-12-01 10:00:04] AppID 294100 Workshop update changed : Running Update,Committing,\n[2026-12-01 10:00:05] AppID 294100 update started : x\ncontinued\n")
 	logs := steamCMDLogs(filepath.Join(dir, "steamcmd.exe"), filepath.Join(dir, "console_log.txt"), 0)
 	for i := range logs {
@@ -203,7 +205,8 @@ func TestReadSteamCMDLogsOrder(t *testing.T) {
 	for _, l := range readSteamCMDLogs(logs) {
 		got = append(got, strings.TrimPrefix(l.text, l.stamp))
 	}
-	want := []string{"AppID 294100 Workshop update changed : Running Update,Committing,", "Downloading item 8101 ...", "AppID 294100 update started : x", "continued"}
+	want := []string{"Verifying installation...", "Connecting anonymously to Steam Public...", "AppID 294100 Workshop update changed : Running Update,Committing,",
+		"Downloading item 8101 ...", "AppID 294100 update started : x", "continued"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("order %q", got)
 	}
