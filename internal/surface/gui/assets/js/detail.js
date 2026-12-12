@@ -757,8 +757,35 @@ function spans(parent, ss) {
       a.onclick = () => api.OpenURL(s.Link).catch((e) => say("fail", errText(e)));
       n = a;
     }
+    if (s.Spoiler) n = spoiler(n, s.Spoiler);
     parent.append(n);
   }
+}
+
+// spoiler covers [spoiler] text until the player clicks it or presses Enter or Space on
+// it (#72); every piece of the same spoiler opens with it, and it stays open.
+function spoiler(n, num) {
+  const c = el("span", "spoiler");
+  c.dataset.spoiler = String(num);
+  c.setAttribute("tabindex", "0");
+  c.setAttribute("role", "button");
+  c.setAttribute("aria-expanded", "false");
+  c.append(n);
+  const reveal = (e) => {
+    if (c.classList.contains("shown")) return;
+    e.preventDefault();
+    e.stopPropagation(); // a covered link does not open
+    const root = c.closest(".desc") || c.parentNode;
+    for (const x of root.querySelectorAll(`.spoiler[data-spoiler="${num}"]`)) {
+      x.classList.add("shown");
+      x.removeAttribute("role");
+      x.removeAttribute("tabindex");
+      x.setAttribute("aria-expanded", "true");
+    }
+  };
+  c.addEventListener("click", reveal, true);
+  c.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") reveal(e); });
+  return c;
 }
 
 function host(u) {
