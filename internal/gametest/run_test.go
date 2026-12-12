@@ -41,6 +41,8 @@ func testOptions(t *testing.T, mode string, waylith bool) Options {
 		GameRoot: filepath.Join(base, "game"), DataDir: filepath.Join(base, "data"),
 		RunDir: filepath.Join(base, "run with spaces"), Timeout: 5 * time.Second,
 		Settle: time.Millisecond, MapQuiet: time.Millisecond,
+		// the host's real displays may be asleep (a night run): a test says off itself
+		DisplaysOff: func() bool { return false },
 	}
 	writeTestFile(t, filepath.Join(o.GameRoot, "RimWorldWin64.exe"), "fake")
 	writeTestFile(t, filepath.Join(o.GameRoot, "RimWorld.exe"), "fake")

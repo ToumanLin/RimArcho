@@ -11,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/gametest"
@@ -201,10 +202,42 @@ func residentStamp(dir string) string {
 	return fmt.Sprintf("%d files, %d bytes, newest %s", n, size, newest.UTC().Format(time.RFC3339Nano))
 }
 
+// residentStampWorkers is how many Mod folders residentStamps reads at once: on a 1,140-Mod
+// list (149,815 files) one after another took 4-12 s per resident run, 16 at once 1.2-1.7 s
+// (decision 2026-12-12).
+const residentStampWorkers = 16
+
+// residentStamps stamps each folder in dirs (packageId -> folder), residentStampWorkers at a time.
+func residentStamps(dirs map[string]string) map[string]string {
+	stamps := make(map[string]string, len(dirs))
+	type job struct{ pkg, dir string }
+	jobs := make(chan job)
+	var mu sync.Mutex
+	var wg sync.WaitGroup
+	for w := 0; w < min(residentStampWorkers, len(dirs)); w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := range jobs {
+				s := residentStamp(j.dir)
+				mu.Lock()
+				stamps[j.pkg] = s
+				mu.Unlock()
+			}
+		}()
+	}
+	for pkg, dir := range dirs {
+		jobs <- job{pkg, dir}
+	}
+	close(jobs)
+	wg.Wait()
+	return stamps
+}
+
 // residentList is a plan's Mods in order and the stamps of the folders the game would load.
 func residentList(st *LoadoutState) ([]string, map[string]string) {
 	var list []string
-	stamps := map[string]string{}
+	dirs := map[string]string{}
 	for _, e := range st.List {
 		m := st.Ix.ByID[e.Instance]
 		if m == nil {
@@ -217,10 +250,10 @@ func residentList(st *LoadoutState) ([]string, map[string]string) {
 			continue // changes only with the game, whose version the session also compares
 		}
 		if real, err := source.RealPath(st.Ix.ModDir(m)); err == nil {
-			stamps[pkg] = residentStamp(real)
+			dirs[pkg] = real
 		}
 	}
-	return list, stamps
+	return list, residentStamps(dirs)
 }
 
 // residentStale says why a session cannot test this plan's list now, or "".
