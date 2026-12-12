@@ -110,8 +110,8 @@ type Input struct {
 	// AfterSimulation is called with the merged document still live (diagnostics).
 	AfterSimulation func()
 	// BeforeDLLs, when set, is called once before the Harmony layer reads the enabled Mods'
-	// DLLs: from there to the end of Run (the DLLs, the game API check, the disabled Mods'
-	// facts) Run reads from the disk (app: the check's security scan steps aside).
+	// DLLs: from there to the end of Run come the DLLs, the game API check and the disabled
+	// Mods' facts (tests: an app test holds this phase).
 	BeforeDLLs func()
 
 	now  func() time.Time                                 // nil: time.Now (tests replace it)
