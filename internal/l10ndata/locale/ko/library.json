@@ -483,6 +483,7 @@
   "start Steam to vote (with an account that owns RimWorld)": "평가하려면 Steam을 실행하세요 (RimWorld를 보유한 계정으로)",
   "Steam is offline: go online to vote": "Steam이 오프라인이에요: 평가하려면 온라인으로 전환하세요",
   "the game folder has no %s: check the game's files in Steam": "게임 폴더에 %s 파일이 없어요: Steam에서 게임 파일을 확인하세요",
+  "the game's %s is not Valve's: votes need Steam's own": "게임의 %s 파일은 Valve의 것이 아니에요: 투표하려면 Steam 정품 파일이 필요해요",
   "Steam did not answer in time; the vote may have gone through: look again in a moment": "Steam이 제때 응답하지 않았어요. 평가가 반영됐을 수도 있어요: 잠시 후 다시 확인하세요",
   "RimWorld 1.7 encodes PNG textures itself and keeps them per data folder": "RimWorld 1.7은 PNG 텍스처를 직접 인코딩하고 데이터 폴더별로 캐시합니다",
   "a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7": "PNG 옆의 DDS는 이 선택을 건너뜁니다: 1.7에서는 RimArcho가 변환하지 않습니다",

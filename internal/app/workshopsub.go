@@ -518,7 +518,9 @@ func (a *App) runSteamContext(ctx context.Context, action string, ids []string) 
 // SteamRuntime is the worker's folder, %LOCALAPPDATA%\RimArcho\steam: the game's
 // Steam API library (steamworks.LibName) copied in (again when the game's changes) and
 // steam_appid.txt. Windows 1.7 ships the DLL in the game root, older builds and the native
-// Linux game in the Unity plugin folders, the Mac game inside its app (steamworks.LibCandidates). While the worker runs
+// Linux game in the Unity plugin folders, the Mac game inside its app (steamworks.LibCandidates). On Windows only
+// Valve's signed steam_api64.dll is copied and loaded (steamworks.CheckLib): an emulator's is
+// refused before any of its code runs, and the call is "Steam not available". While the worker runs
 // Steam shows the player as playing RimWorld, so downloads are asked for explicitly (11 §2).
 func (a *App) SteamRuntime() (string, error) {
 	e, err := a.Env()
@@ -536,7 +538,11 @@ func (a *App) SteamRuntime() (string, error) {
 	if src == "" {
 		return "", fmt.Errorf("the game install has no %s", steamworks.LibName)
 	}
-	if err := steamworks.CheckLib(src); err != nil {
+	check := a.SteamLibCheck
+	if check == nil {
+		check = steamworks.CheckLib
+	}
+	if err := check(src); err != nil {
 		return "", err
 	}
 	dir := filepath.Join(a.LocalDir(), "steam")
@@ -547,7 +553,8 @@ func (a *App) SteamRuntime() (string, error) {
 		return "", err
 	}
 	dst := filepath.Join(dir, steamworks.LibName)
-	if s, d := statOf(src), statOf(dst); d == nil || s.Size() != d.Size() || s.ModTime().After(d.ModTime()) {
+	// a copy that is not Valve's (an earlier RimArcho copied an emulator's) is replaced
+	if s, d := statOf(src), statOf(dst); d == nil || s.Size() != d.Size() || s.ModTime().After(d.ModTime()) || check(dst) != nil {
 		os.Remove(dst)
 		if err := copyFile(src, dst, s); err != nil {
 			return "", fmt.Errorf("copying %s: %w", steamworks.LibName, err)

@@ -192,6 +192,9 @@ func (e *Env) openApp(seed [32]byte) (*app.App, error) {
 	// Recycling stays inside the fixture: a test never reaches the player's own recycle
 	// bin (source.ErrTestRecycle, 17 §4). A test that watches recycles replaces it.
 	a.TrashFunc = e.Recycle
+	// The fixtures' steam_api64.dll is a few words of text, never loaded (the worker is faked):
+	// it passes the check for Valve's signature, which TestRule11NotValveLibrary tests.
+	a.SteamLibCheck = func(string) error { return nil }
 	// Uninstall stays inside the fixture: kept saves and packs go to <root>/Documents, no
 	// other RimArcho is found, and the clean-up script is never started.
 	a.UninstallKeepBase = filepath.Join(e.Root, "Documents")

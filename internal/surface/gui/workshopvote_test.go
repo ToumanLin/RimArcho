@@ -85,6 +85,19 @@ func TestWorkshopVoteGUI(t *testing.T) {
 	}
 	st, err = api.WorkshopVote("8500")
 	contract(st, err, `{"vote":"","state":"no-dll","text":"the game folder has no `+steamworks.LibName+`: check the game's files in Steam"}`)
+	// the game's steam_api64.dll is a Steam emulator (11 §2): never loaded, the thumbs dimmed
+	// quietly, and reads stay away from it
+	answer = func([]string) string {
+		return steamworks.ErrorLine("the game's " + steamworks.LibName + " " + steamworks.NotValve + " (not signed): a Steam emulator or a changed file; Workshop actions need Valve's")
+	}
+	st, err = api.CastWorkshopVote("8500", "up")
+	contract(st, err, `{"vote":"","state":"not-valve","text":"the game's `+steamworks.LibName+` is not Valve's: votes need Steam's own"}`)
+	before = calls.Load()
+	st, err = api.WorkshopVote("8600")
+	contract(st, err, `{"vote":"","state":"not-valve","text":"the game's `+steamworks.LibName+` is not Valve's: votes need Steam's own"}`)
+	if calls.Load() != before {
+		t.Fatal("a read after a refused library started the worker")
+	}
 	// Steam is back: a cast clears the quiet period
 	answer = func(args []string) string { return "VOTE " + args[1] + " ok up\nDONE " + args[0] + " 1" }
 	st, err = api.CastWorkshopVote("8300", "up")

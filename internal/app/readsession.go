@@ -72,7 +72,7 @@ func (b *App) ReadOptions(a *App) {
 	b.SteamCollectionAPI = a.SteamCollectionAPI
 	b.SteamSignedIn, b.SteamSignedInID = a.SteamSignedIn, a.SteamSignedInID
 	b.FindTool, b.SteamWorker, b.TrashFunc = a.FindTool, a.SteamWorker, a.TrashFunc
-	b.SteamWorkerStream = a.SteamWorkerStream
+	b.SteamWorkerStream, b.SteamLibCheck = a.SteamWorkerStream, a.SteamLibCheck
 	b.LaunchWait = a.LaunchWait
 	b.LooksScans = a.LooksScans
 	b.pageRepo = a.pageRepo

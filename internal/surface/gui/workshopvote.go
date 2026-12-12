@@ -20,7 +20,8 @@ import (
 type WorkshopVoteState struct {
 	Vote string `json:"vote"` // up, down, none; "" when Steam could not say
 	// State: ok; steam (the Steam API did not start: Steam closed, or an account that does not
-	// own RimWorld), no-dll, signed-out, offline (these four quiet reads for voteQuiet); unsure
+	// own RimWorld), no-dll, not-valve (a Steam emulator's library, never loaded), signed-out,
+	// offline (these five quiet reads for voteQuiet); unsure
 	// (the call did not finish: the vote may have gone through); failed (Steam answered with
 	// an error).
 	State string `json:"state"`
@@ -80,7 +81,7 @@ func (s *API) vote(ws, dir string) (*WorkshopVoteState, error) {
 }
 
 // quiets are the states that keep reads away for voteQuiet.
-var quiets = map[string]bool{"steam": true, "no-dll": true, "signed-out": true, "offline": true}
+var quiets = map[string]bool{"steam": true, "no-dll": true, "not-valve": true, "signed-out": true, "offline": true}
 
 // voteState turns the App's answer into the buttons' state; nil for an error that is not
 // Steam's (the caller returns it).
@@ -98,6 +99,8 @@ func voteState(v *app.WorkshopVote, err error) *WorkshopVoteState {
 			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline: go online to vote")}
 		case "no-dll":
 			return &WorkshopVoteState{State: "no-dll", Text: view.Tf("the game folder has no %s: check the game's files in Steam", steamworks.LibName)}
+		case "not-valve":
+			return &WorkshopVoteState{State: "not-valve", Text: view.Tf("the game's %s is not Valve's: votes need Steam's own", steamworks.LibName)}
 		case "unfinished":
 			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time; the vote may have gone through: look again in a moment")}
 		}
