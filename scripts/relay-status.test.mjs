@@ -29,6 +29,9 @@ const network = [
   set([{ route: "direct", latency: "lt1s", n: 70 }]),
   set([]),
   set([]),
+  set([{ day: "2026-12-08", n: 3 }]),
+  set([{ kind: "steamcmd:end", bucket: "timeout", n: 2 }, { kind: "steamcmd:end", bucket: "ok", n: 1 }, { kind: "steamcmd:cdn", bucket: "valve/hkg1", n: 3 }]),
+  set([{ kind: "steamcmd:zh-Hans:end", bucket: "timeout", n: 2 }]),
 ];
 
 test("the queries stay aggregate and use no double quotes", () => {
@@ -57,6 +60,10 @@ test("summarize totals each source and merges a day held in both ping and ping_d
   assert.equal(by.facts.total, 10);
   assert.equal(by.fallback.total, 100); // accepted reports, not the sum of every dimension
   assert.equal(by.suspects.total, 0);
+  assert.equal(by.steamcmd.total, 3); // accepted runs, not the sum of their bins
+  // a copy saved before SteamCMD records still reads
+  const old = summarize(readSets(usage), readSets(network.slice(0, 6)), { since: "2026-12-02", days: 7 });
+  assert.equal(old.sources.find((x) => x.key === "steamcmd").total, 0);
   assert.equal(by.suspects.last, "");
 });
 
@@ -89,7 +96,9 @@ test("the page escapes values and shows each source", () => {
   const html = renderHTML(s, diff(s, undefined), { generated: "g" });
   assert.match(html, /&lt;b&gt;1\.7&lt;\/b&gt;/);
   assert.doesNotMatch(html, /<b>1\.7/);
-  for (const t of ["Installs (daily usage count)", "Shared public Mod facts", "Suspicious Mod reports", "Network fallback reports", "Transport research reports"]) assert.ok(html.includes(t), t);
+  for (const t of ["Installs (daily usage count)", "Shared public Mod facts", "Suspicious Mod reports", "Network fallback reports", "Transport research reports", "SteamCMD download records"]) assert.ok(html.includes(t), t);
+  assert.match(html, /<h3>end<\/h3>.*timeout/s);
+  assert.match(html, /<h3>zh-Hans:end<\/h3>/);
   assert.match(html, /\(empty\)/);
 });
 

@@ -18,6 +18,7 @@ import { echBootstrap } from "./ech-bootstrap.mjs";
 import { POST_PROBE_PATH, syntheticPost, recordSyntheticPost } from "./synthetic-post.mjs";
 import { NETWORK_FALLBACK_PATH, networkFallback, retireNetworkFallback } from "./network-fallback.mjs";
 import { TRANSPORT_RESEARCH_PATH, transportResearch, retireTransportResearch } from "./transport-research.mjs";
+import { STEAMCMD_RESEARCH_PATH, steamCMDResearch } from "./steamcmd-research.mjs";
 
 const API = "https://api.github.com";
 
@@ -53,6 +54,7 @@ export async function handle(request, env, deps = {}) {
   if (path === POST_PROBE_PATH) return syntheticPost(request, env, { equal: same, now, sleep: deps.sleep });
   if (path === NETWORK_FALLBACK_PATH) return networkFallback(request, env, now);
   if (path === TRANSPORT_RESEARCH_PATH) return transportResearch(request, env, now);
+  if (path === STEAMCMD_RESEARCH_PATH) return steamCMDResearch(request, env, now);
   if (path === "/ech-config") {
     const hostname = new URL(request.url).hostname;
     const host = [env.ECH_BOOTSTRAP_HOST, env.ECH_BOOTSTRAP_ALIAS].includes(hostname) ? hostname : "";

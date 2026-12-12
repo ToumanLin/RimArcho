@@ -552,7 +552,7 @@
   "new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own": "新編號 %s；中繼站在舊編號下儲存的內容不再與這份 RimArcho 關聯，到期後自行刪除",
   "could not reach the feedback relay (%s); try again later": "連不上回饋中繼站（%s），請稍後再試",
   "improve network stability": "改善網路連線",
-  "Occasionally test RimArcho server connections and send results. Recommended in mainland China.": "偶爾測試與 RimArcho 伺服器的連線並傳送結果。建議中國大陸玩家開啟。",
+  "Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.": "偶爾測試與 RimArcho 伺服器的連線、記錄 SteamCMD 下載的耗時，並傳送結果。建議中國大陸玩家開啟。",
   "moved to %s": "已移動到 %s",
   "located at %s": "已指向 %s",
   "received": "已收到",

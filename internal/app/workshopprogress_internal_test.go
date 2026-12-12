@@ -300,7 +300,7 @@ func TestWorkshopRunPublishesSteamCMDSteps(t *testing.T) {
 		{file: "bootstrap_log.txt", text: fixtureBootstrap, written: 1000, step: SteamCMDUpdate},
 		{file: "console_log.txt", text: fixtureLogin, written: 2000, step: SteamCMDLogin},
 		{file: "console_log.txt", text: fixtureItem, step: SteamCMDPrepare},
-		{file: "content_log.txt", text: fixtureStarted, step: SteamCMDDownload},
+		{file: "content_log.txt", text: fixtureStarted + fixtureSources, step: SteamCMDDownload},
 		{written: 2000 + 750000, step: SteamCMDDownload, got: 750000},
 		{file: "content_log.txt", text: fixtureCommit, written: 2000 + 1500000, step: SteamCMDCommit},
 		{file: "console_log.txt", text: fixtureDone},
@@ -308,9 +308,14 @@ func TestWorkshopRunPublishesSteamCMDSteps(t *testing.T) {
 	a := &App{SteamCMDPoll: time.Millisecond}
 	a.SteamCMDStart = func(string, []string, bool) (SteamCMDProc, error) { return proc, nil }
 	w.line("Downloading item 8100")
+	w.rec = newSteamCMDRecorder("anonymous", 1, 1) // the run's record follows the same loop (17 §2.2)
 	out, err := a.runWorkshopSteamCMD(exe, []string{"+quit"}, false, w)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if rec := w.rec.record(time.Now(), "ok"); rec.CDN != "valve" || rec.Pop != "hkg1" || rec.Size != "lt16m" ||
+		rec.Download == "none" || rec.FirstByte == "none" || rec.FirstByte == "never" || rec.Rate == "zero" || !w.rec.counter {
+		t.Fatalf("record of the run: %+v", rec)
 	}
 	if !strings.Contains(out, "Success. Downloaded item 8100") || strings.Contains(out, "update started") {
 		t.Fatalf("console output: %q", out)

@@ -16,6 +16,7 @@ Moving or removing a physical Mod directory first detaches RimArcho's links into
 | What is written | When | Rules | Specification | On uninstall (§2) |
 | --- | --- | --- | --- | --- |
 | SQLite meta `network:research-schedule` | During opted-in network research scheduling | Store only local draw days and the last attempt time, shared across windows; never upload them | 17 §2.2 | `data` |
+| SQLite meta `network:steamcmd-research` | After a SteamCMD run while network research is on | Only the UTC day and how many SteamCMD download records went that day; never upload it | 17 §2.2 | `data` |
 | Game log entries as a `.txt` file at the player's chosen path | Game log › selected entries › export as .txt, after the player picks the file in the save dialog (which asks before replacing one) | The entries' log text only, CRLF lines; nothing else is read or written | 16 §2.10 | None: a player export, kept |
 | Transport research JSON at the player's chosen path | Explicitly save a report, after confirmation in the window | Create a new file only; no upload, identifiers or local paths in the report | 17 §2.2, 16 §2.14 | None: a player export, kept |
 | SQLite meta `memory-estimate:<environment>:<list>`, `cache/loadcost-v1.json` | An explicit estimate, or a background measurement after can it run opens | Store only disposable file measurements and compact estimated totals; write nothing to the game or Mods; unknown does not mean zero capacity | 16 §2.4, §2.17 | `data`: handled with the database and cache |

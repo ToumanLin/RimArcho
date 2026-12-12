@@ -180,7 +180,10 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 			end := min(start+workshopBatchSize, len(queue))
 			pending := queue[start:end]
 			w.line("Downloading item " + pending[0])
+			rec := newSteamCMDRecorder(account, attempt+1, len(pending))
+			w.rec = rec
 			out, ran, err := a.runWorkshopScript(exe, base, account, pending, w)
+			w.rec = nil
 			if !ran {
 				for _, id := range queue[start:] {
 					results[id] = workshopOutcome{err: err}
@@ -191,6 +194,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 			if w.untyped {
 				untypedRefusals(parsed)
 			}
+			a.reportSteamCMDRun(rec, rec.record(w.clock(), steamCMDEndOf(w.ctx, rec, pending, parsed)))
 			confirmed := 0
 			stopKind := ""
 			w.okPending = "" // the full output decides the batch's last items
