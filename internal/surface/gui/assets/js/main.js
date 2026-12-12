@@ -70,6 +70,7 @@ import * as reviewPage from "./review.js";
 import { initRules, refreshRules, startRule, showRules } from "./rules.js";
 import * as looksView from "./looks.js";
 import { setMode as setArchoMode, bootLive, bootDone, relangTips, archoLetGo } from "./archo.js";
+import * as quick from "./archoquick.js";
 
 blockNativeMenu(document);
 
@@ -345,6 +346,9 @@ async function reaccent() {
   archoTheme.motion(s.motion);
   applyAccent(s.accent);
   setArchoMode(s.archoMotion); // settings › Archo animation (16 §2.14)
+  S.start.archoSide = s.archoSide; // settings › Archo in the sidebar and her quick buttons (16 §7.1)
+  S.start.archoQuick = s.archoQuick;
+  quick.sync();
 }
 
 // ---- drawing ----
@@ -443,6 +447,7 @@ function renderWhere() {
     shell.setActs("plan|" + ((S.board && S.board.unsaved) || 0) + "|" + !!S.busy.scan + "|" + T("undo") + "|" + JSON.stringify(S.shell && S.shell.plan) + "|" + JSON.stringify(S.shell && S.shell.current) + "|" + (p ? p.sequence + ":" + p.count + ":" + p.updating + ":" + p.revision : ""), ...planActions());
     problems.refresh();
   } else problems.close();
+  quick.sync(); // the sidebar's Archo steps aside on a page that shows her (16 §7.1 "Quick buttons")
   // A page's place is its breadcrumb; the position line says more only on the plan (where
   // the cursor is in which list) and in the full detail.
   let s = "";
@@ -1418,6 +1423,8 @@ function onKey(e) {
   // an input method's keys are not shortcuts: composing (keyCode 229 while it holds the key)
   // and super+space, GNOME's input method switch
   if (e.isComposing || e.keyCode === 229 || e.defaultPrevented || (e.metaKey && e.key === " ")) return;
+  // Archo's quick buttons take the keys while they are open (16 §7.1 "Quick buttons")
+  if (quick.key(e)) return;
   const k = e.key;
   if (uninst.locked()) {
     // Native focus/activation and copying still work on the progress/report page.
@@ -1430,6 +1437,8 @@ function onKey(e) {
   if (!e.altKey && ((e.ctrlKey || e.metaKey) && !e.shiftKey && k.toLowerCase() === "k" || k === ":" && !e.ctrlKey && !e.metaKey && !typing && !S.popup)) {
     e.preventDefault(); pop.palette(); return;
   }
+  // q: Archo's quick buttons, on any page that has her in the sidebar or the status bar
+  if (k === "q" && !e.ctrlKey && !e.altKey && !e.metaKey && !typing && !S.popup && quick.open(true)) { e.preventDefault(); return; }
   // a menu opened with the mouse does not hold the focus: esc still closes it first (G5)
   if (k === "Escape" && !$("#menu").hidden) { e.preventDefault(); pop.hideMenu(true); return; }
   // ctrl+b moves the navigation between the side and the top, on every page (16 §2.1)
@@ -1682,7 +1691,17 @@ const ui = {
   sortAgain: () => sortAfterSteps(), // the steps changed the list: sorted again on closing (16 §6.1)
   ruleTarget: () => (looksView.active() ? looksView.ruleTarget() : actionContext().sel[0]),
   afterImport: null, // the first-run guide's next step once an import is applied
+  quick: (id) => quickRun(id), // Archo's quick buttons (archoquick.js)
 };
+
+// quickRun: one of Archo's quick buttons, as its own key or command does (16 §7.1 "Quick
+// buttons"). Problems are the list's: from another page, the list first.
+async function quickRun(id) {
+  if (id !== "problems") return cmd(id);
+  if (!S.screen) return problems.toggle();
+  await go("plan");
+  if (!S.screen) problems.toggle();
+}
 
 async function start() {
   const s = await api.Init();
@@ -1714,6 +1733,7 @@ async function start() {
   guide.initGuide(ui);
   ui.addWith = scr.addWith; // a dropped link, Mod folder or zip (16 §2.18)
   initExchange(ui);
+  quick.initQuick(ui);
   plans.initPlans(ui);
   library.initLibrary(ui);
   tasksPage.initTasks(ui);

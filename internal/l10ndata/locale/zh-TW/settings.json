@@ -563,5 +563,14 @@
   "new verdict": "新結論",
   "no longer kept by the relay": "中繼站已不再儲存",
   "GitHub release lookup failed": "GitHub 版本查詢失敗",
-  "GitHub release lookup failed (%s)": "GitHub 版本查詢失敗（%s）"
+  "GitHub release lookup failed (%s)": "GitHub 版本查詢失敗（%s）",
+  "Archo in the sidebar": "側欄裡的 Archo",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archo 站在側欄底部，側欄放不下時在狀態列；右鍵點她或按 q 開啟快捷按鈕",
+  "check can it run again": "重新檢查能不能跑",
+  "writes the game's Mod list": "儲存到遊戲的 Mod 清單",
+  "saves, then starts the game": "儲存並啟動遊戲",
+  "Archo's quick buttons": "Archo 快捷按鈕",
+  "right-click Archo, or press q; tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "右鍵點 Archo，或按 q；勾選要出現的按鈕，拖動或用 J / K 排序：序號就是選單裡的數字鍵",
+  "Archo: quick buttons": "Archo：快捷按鈕",
+  "at most %d": "最多 %d 個"
 }

@@ -8,6 +8,7 @@
 
 - Rule 1: clicks and the wheel never change data either.
 - Rule 6: new features get a keyboard path before a mouse one.
+- `q` (no modifier, outside a field) opens Archo's quick buttons on any page that has her in the sidebar or the status bar (§7.1 "Quick buttons"); while they are open, keys go to them first.
 - Rule 7: dialogs are only for decisions that must be made now; esc-dismissable layers are not dialogs; forms, views, progress and records live on pages.
 - Rule 9: every click or key answers visibly within 100 ms (18).
 - Rule 9: slow or disk/network work never runs on the UI thread; only conflicting actions are disabled, with a reason.

@@ -316,7 +316,7 @@ func (k keyRows) commonKeys(page string) []KeyRow {
 	}
 	out = append(out, r("shift+1–8", "go to a page in the sidebar"))
 	if !k.tui {
-		out = append(out, r("alt+← / alt+→", "page back / forward"), r("ctrl+b", "navigation at the side / at the top"), r("ctrl+j", "background tasks; again goes back"), r("ctrl+\\", "reference numbers on every control, text and image"),
+		out = append(out, r("alt+← / alt+→", "page back / forward"), r("ctrl+b", "navigation at the side / at the top"), r("ctrl+j", "background tasks; again goes back"), r("q", "Archo's quick buttons"), r("ctrl+\\", "reference numbers on every control, text and image"),
 			r("ctrl+wheel, ctrl+= / ctrl+- / ctrl+0", "interface size: larger / smaller / 100%"))
 	}
 	out = append(out,

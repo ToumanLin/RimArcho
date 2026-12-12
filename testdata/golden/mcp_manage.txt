@@ -32,6 +32,8 @@ settings
   tags.pinned: RimWorld,framework,visuals,apparel,races,weapons,buildings,furniture,QoL,balance,story,performance,language packs,testing,to delete
   ui.accent: default
   ui.archo.motion: live
+  ui.archo.quick: sort,rescan,analyze,undo,problems
+  ui.archo.side: on
   ui.gpu: on
   ui.icons: compat
   ui.lang: auto

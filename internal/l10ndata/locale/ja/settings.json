@@ -563,5 +563,14 @@
   "new verdict": "新しい結論",
   "no longer kept by the relay": "中継サーバーにもう残っていません",
   "GitHub release lookup failed": "GitHub のリリースを確認できませんでした",
-  "GitHub release lookup failed (%s)": "GitHub のリリースを確認できませんでした（%s）"
+  "GitHub release lookup failed (%s)": "GitHub のリリースを確認できませんでした（%s）",
+  "Archo in the sidebar": "サイドバーのArcho",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archoはサイドバーの下に立ち、場所がないときはステータスバーにいます。右クリックかqでクイックボタンを開きます",
+  "check can it run again": "起動前チェックをやり直す",
+  "writes the game's Mod list": "ゲームのMod一覧を書き込みます",
+  "saves, then starts the game": "保存してからゲームを起動します",
+  "Archo's quick buttons": "Archoのクイックボタン",
+  "right-click Archo, or press q; tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archoを右クリックするかqを押します。表示するものにチェックを入れ、ドラッグかJ / Kで並べ替えます。番号がメニューでのキーです",
+  "Archo: quick buttons": "Archo：クイックボタン",
+  "at most %d": "最大 %d 個"
 }

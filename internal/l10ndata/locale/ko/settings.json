@@ -563,5 +563,14 @@
   "new verdict": "새 결과",
   "no longer kept by the relay": "중계 서버에 더 이상 보관되지 않음",
   "GitHub release lookup failed": "GitHub 릴리스 조회에 실패했습니다",
-  "GitHub release lookup failed (%s)": "GitHub 릴리스 조회에 실패했습니다 (%s)"
+  "GitHub release lookup failed (%s)": "GitHub 릴리스 조회에 실패했습니다 (%s)",
+  "Archo in the sidebar": "사이드바의 Archo",
+  "Archo stands at the bottom of the sidebar, or in the status bar when the sidebar has no room; right-click her, or press q, for her quick buttons": "Archo는 사이드바 아래에 서 있고, 자리가 없으면 상태 표시줄에 있습니다. 우클릭하거나 q를 누르면 빠른 버튼이 열립니다",
+  "check can it run again": "실행 점검 다시 하기",
+  "writes the game's Mod list": "게임의 모드 목록을 씁니다",
+  "saves, then starts the game": "저장한 뒤 게임을 시작합니다",
+  "Archo's quick buttons": "Archo 빠른 버튼",
+  "right-click Archo, or press q; tick the ones to show and drag them, or J / K, into order: the number is the key in the menu": "Archo를 우클릭하거나 q를 누르세요. 보일 버튼을 체크하고 끌거나 J / K로 순서를 바꿉니다. 번호가 메뉴의 키입니다",
+  "Archo: quick buttons": "Archo: 빠른 버튼",
+  "at most %d": "최대 %d개"
 }
