@@ -13,7 +13,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"strings"
-	"sync/atomic"
 	"time"
 
 	"github.com/ToumanLin/RimArcho/internal/analyze"
@@ -279,8 +278,8 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	// The security scan of the enabled Mods (05 §5.7) starts with the analysis, in this child,
-	// with checkSecurityNarrow workers beside it until it reads DLLs (in.BeforeDLLs), and all
-	// of them after it; once the analysis ends the check waits for it at most
+	// with checkSecurityNarrow workers beside it, its DLL phase included, and all of them
+	// after it; once the analysis ends the check waits for it at most
 	// SecurityCheckWait. Reading a Mod with no stored
 	// reports is mostly CPU (its DLLs): a list of 300 new Mods takes minutes, so after a new
 	// reports version or on a new home a scan that began after the analysis always took the
@@ -294,9 +293,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 		}
 	}
 	wide := make(chan struct{})
-	var pause atomic.Bool
-	in.BeforeDLLs = func() { pause.Store(true) }
-	sec := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers, narrow: checkSecurityNarrow, wide: wide, pause: &pause})
+	sec := a.startSecurityScan(ctx, st.Ix, enabled, secScanOptions{workers: securityWorkers, narrow: checkSecurityNarrow, wide: wide})
 	started := a.Now()
 	out, err := runAnalysis(in)
 	if err != nil {
