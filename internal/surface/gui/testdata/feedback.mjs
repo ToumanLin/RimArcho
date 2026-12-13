@@ -110,3 +110,19 @@ test("a similar request's +1 and number come first in its row, its title last (G
   assert.ok(row, "the similar request is listed");
   assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
 });
+
+test("a reply the background check found while the page is open marks My reports at once (GitHub #82)", async () => {
+  let reports = [{ id: "r7", number: 7, title: "x", state: "open", replies: [] }], seen = 0;
+  const h = await setup({
+    FeedbackCheck: async () => ({ reports }),
+    FeedbackReports: async () => ({ reports, unseen: reports.filter((r) => r.unseen).length }),
+    FeedbackSeen: async () => { seen++; },
+  });
+  await h.m.open(); await flush(); await flush();
+  const mine = () => h.screen.querySelector(".fb-mine-row");
+  assert.ok(mine() && !mine().querySelector(".fb-rep-dot"), "no reply yet: no dot");
+  reports = [{ ...reports[0], unseen: true, replies: [{ body: "done" }] }];
+  await h.m.repliesArrived(); await flush();
+  assert.ok(mine().querySelector(".fb-rep-dot"), "My reports has the dot");
+  assert.equal(seen, 1, "seen, as when the page opens");
+});

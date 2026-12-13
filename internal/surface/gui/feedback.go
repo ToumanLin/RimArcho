@@ -236,22 +236,60 @@ func (s *API) FeedbackSeen() {
 // FeedbackFollowUp is the title a follow-up about report n starts with.
 func (s *API) FeedbackFollowUp(n int, title string) string { return view.FollowUpTitle(n, title) }
 
-// checkFeedbackReplies is the start-up check (16 §2.14): quiet; only the dot shows it, and a
-// new verdict on a suspicious Mod report is said once on the status line (16 §4.5).
+// replyEvery is how often the window asks the relay for replies while it stays open, after the
+// start-up check (GitHub #82: anonymous players learn of a reply only from the dot). The
+// relay allows 120 status reads an hour per sender; one check reads each open report once.
+var replyEvery = 3 * time.Hour
+
+// checkFeedbackReplies is the start-up check (16 §2.14), then one every replyEvery while the
+// window is open (16 §2.16.1 A20): quiet; only the dot on the sidebar's Feedback and on My
+// reports shows it, and a new verdict on a suspicious Mod report is said once on the status
+// line (16 §4.5). Settings › network › check for replies off skips it, checked each time; a
+// check the Feedback page made within the hour stands.
 func (s *API) checkFeedbackReplies() {
+	s.autoWG.Add(1)
+	go func() {
+		defer s.autoWG.Done()
+		s.replyCheck(false)
+		timer := time.NewTimer(replyEvery)
+		defer timer.Stop()
+		for {
+			select {
+			case <-s.branchCtx.Done():
+				return
+			case <-timer.C:
+				s.replyCheck(true)
+				timer.Reset(replyEvery)
+			}
+		}
+	}()
+}
+
+// replyCheck is one background check; again: a later one, which a recent check of the page's
+// makes unneeded.
+func (s *API) replyCheck(again bool) {
 	if !view.RepliesOn(s.a) {
 		return
 	}
-	go func() {
-		r := view.CheckFeedbackReplies(context.Background(), s.a)
-		if r.Unseen > 0 {
-			s.send("feedback-replies", map[string]any{"unseen": r.Unseen})
+	if again {
+		s.mu.Lock()
+		recent := !s.feedbackAt.IsZero() && time.Since(s.feedbackAt) < time.Hour
+		s.mu.Unlock()
+		if recent {
+			return
 		}
-		// a new verdict on a suspicious Mod report: once on the status line (16 §4.5)
-		for _, n := range view.AnnounceSuspectVerdicts(s.a) {
-			s.send("suspect-verdict", n)
-		}
-	}()
+	}
+	r := view.CheckFeedbackReplies(s.branchCtx, s.a)
+	if s.branchCtx.Err() != nil {
+		return
+	}
+	if r.Unseen > 0 {
+		s.send("feedback-replies", map[string]any{"unseen": r.Unseen})
+	}
+	// a new verdict on a suspicious Mod report: once on the status line (16 §4.5)
+	for _, n := range view.AnnounceSuspectVerdicts(s.a) {
+		s.send("suspect-verdict", n)
+	}
 }
 
 // Community is RimArcho's public pages for the settings page.

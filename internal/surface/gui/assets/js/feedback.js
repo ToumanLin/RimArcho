@@ -140,6 +140,21 @@ async function checkReplies() {
   if (mine.unseen) api.FeedbackSeen().catch(() => {});
 }
 
+// repliesArrived: the window's background check found a new reply (GitHub #82). With the page
+// open, My reports gets its dot from the recorded replies at once, without asking the relay
+// again; the replies count as seen, as when the page opens.
+export async function repliesArrived() {
+  if (S.screen !== "feedback") return;
+  let mine;
+  try { mine = await api.FeedbackReports(); } catch { return; }
+  if (S.screen !== "feedback" || !mine) return;
+  F.mine = mine;
+  for (const r of mine.reports) if (r.unseen) F.fresh.add(r.id);
+  drawSide();
+  if (F.side === "mine") drawMain();
+  if (mine.unseen) api.FeedbackSeen().catch(() => {});
+}
+
 // loadChoices reads the diagnoses and Mods "Which diagnosis" and "which Mod" offer.
 async function loadChoices() {
   try { F.choices = await api.FeedbackChoices(); } catch { return; }
