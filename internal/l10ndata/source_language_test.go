@@ -115,7 +115,7 @@ var sourceLanguageFiles = map[string]string{
 
 var sourceLanguageDirectories = map[string]string{
 	"internal/l10ndata/locale/": "Embedded language resources, compatibility text, and the existing tag preset.",
-	"monitor/Languages/":        "RimWorld Keyed language resources.",
+	"monitor/Strings/":          "Archo Monitor's texts in RimWorld's Keyed format (GitHub #83).",
 }
 
 // chineseCopyMarker in a file name marks a Chinese copy of a document (README.zh-CN.md,

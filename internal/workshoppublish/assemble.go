@@ -135,8 +135,13 @@ func Assemble(root, version string, o Options) (*Item, error) {
 			return nil, err
 		}
 	}
-	if fi, err := os.Stat(filepath.Join(monitor, "Languages")); err != nil || !fi.IsDir() {
-		return nil, errors.New("built Archo Monitor has no Languages directory")
+	if fi, err := os.Stat(filepath.Join(monitor, "Strings")); err != nil || !fi.IsDir() {
+		return nil, errors.New("built Archo Monitor has no Strings directory")
+	}
+	// A Languages folder in a Mod that loads before Core takes the language's name and
+	// translator credits from the game (GitHub #83): Monitor's texts live in Strings.
+	if _, err := os.Stat(filepath.Join(monitor, "Languages")); err == nil {
+		return nil, errors.New("built Archo Monitor has a Languages directory; its texts belong in Strings (GitHub #83)")
 	}
 	tags, err := Tags(monitor)
 	if err != nil {

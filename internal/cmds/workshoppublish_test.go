@@ -489,7 +489,7 @@ func TestMonitorPublishRelease(t *testing.T) {
 	root := filepath.Join(k.Root, "repo")
 	built := filepath.Join(root, "monitor", "out", "ArchoMonitor")
 	k.WriteFile(filepath.Join(built, "About", "About.xml"), "<ModMetaData><name>Monitor</name><supportedVersions><li>1.6</li><li>1.7</li></supportedVersions></ModMetaData>")
-	for _, p := range []string{"LoadFolders.xml", "1.5/Assemblies/ArchoMonitor.dll", "1.6/Assemblies/ArchoMonitor.dll", "1.7/Assemblies/ArchoMonitor.dll", "Languages/English/x.xml"} {
+	for _, p := range []string{"LoadFolders.xml", "1.5/Assemblies/ArchoMonitor.dll", "1.6/Assemblies/ArchoMonitor.dll", "1.7/Assemblies/ArchoMonitor.dll", "Strings/English/x.xml"} {
 		k.WriteFile(filepath.Join(built, filepath.FromSlash(p)), "synthetic")
 	}
 	k.WriteFile(filepath.Join(root, "UserGuide", "monitor-item.steam.txt"), "English")

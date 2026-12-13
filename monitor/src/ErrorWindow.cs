@@ -156,10 +156,10 @@ namespace ArchoMonitor
             // Heading, then the switch for warnings.
             Text.Font = GameFont.Small;
             Text.Anchor = TextAnchor.MiddleLeft;
-            Widgets.Label(new Rect(r.x, r.y, r.width - 200f, LineH), "ArchoMonitor_ErrorsTitle".Translate());
+            Widgets.Label(new Rect(r.x, r.y, r.width - 200f, LineH), Texts.T("ArchoMonitor_ErrorsTitle"));
             Text.Anchor = TextAnchor.UpperLeft;
             bool w = warnings;
-            Widgets.CheckboxLabeled(new Rect(r.xMax - 190f, r.y, 160f, LineH), "ArchoMonitor_Warnings".Translate(), ref w);
+            Widgets.CheckboxLabeled(new Rect(r.xMax - 190f, r.y, 160f, LineH), Texts.T("ArchoMonitor_Warnings"), ref w);
             if (w != warnings)
             {
                 warnings = w;
@@ -217,21 +217,21 @@ namespace ArchoMonitor
             }
             Text.Anchor = TextAnchor.MiddleLeft;
             float x = r.x;
-            x = Stat(x, r, total.ToString("N0"), warnings ? "ArchoMonitor_StatProblems".Translate() : "ArchoMonitor_StatErrors".Translate());
-            x = Stat(x + 16f, r, mods.ToString(), "ArchoMonitor_StatMods".Translate());
+            x = Stat(x, r, total.ToString("N0"), warnings ? Texts.T("ArchoMonitor_StatProblems") : Texts.T("ArchoMonitor_StatErrors"));
+            x = Stat(x + 16f, r, mods.ToString(), Texts.T("ArchoMonitor_StatMods"));
             if (stopped)
             {
-                string s = "ArchoMonitor_Stopped".Translate(after.ToString("N0"), stoppedAt.ToString("HH:mm"));
+                string s = Texts.T("ArchoMonitor_Stopped", after.ToString("N0"), stoppedAt.ToString("HH:mm"));
                 var note = new Rect(x + 16f, r.y, Text.CalcSize(s).x + 4f, r.height);
                 GUI.color = Amber;
                 Widgets.Label(note, s);
-                TooltipHandler.TipRegion(note, "ArchoMonitor_StoppedTip".Translate());
+                TooltipHandler.TipRegion(note, Texts.T("ArchoMonitor_StoppedTip"));
                 x = note.xMax;
             }
             if (fileFull || dropped > 0)
             {
                 GUI.color = Dim;
-                string s = fileFull ? "ArchoMonitor_FileFull".Translate() : "ArchoMonitor_Dropped".Translate();
+                string s = fileFull ? Texts.T("ArchoMonitor_FileFull") : Texts.T("ArchoMonitor_Dropped");
                 var note = new Rect(x + 16f, r.y, r.xMax - x - 16f, r.height);
                 Widgets.Label(note, s.Clip(note.width, truncCache));
                 TooltipHandler.TipRegion(note, s);
@@ -255,9 +255,9 @@ namespace ArchoMonitor
         static void Empty(Rect r)
         {
             Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(new Rect(r.x, r.y + r.height * 0.3f, r.width, LineH), "ArchoMonitor_NoErrors".Translate());
+            Widgets.Label(new Rect(r.x, r.y + r.height * 0.3f, r.width, LineH), Texts.T("ArchoMonitor_NoErrors"));
             GUI.color = Dim;
-            Widgets.Label(new Rect(r.x, r.y + r.height * 0.3f + LineH, r.width, LineH), "ArchoMonitor_NoErrorsSub".Translate());
+            Widgets.Label(new Rect(r.x, r.y + r.height * 0.3f + LineH, r.width, LineH), Texts.T("ArchoMonitor_NoErrorsSub"));
             GUI.color = Color.white;
             Text.Anchor = TextAnchor.UpperLeft;
         }
@@ -269,7 +269,7 @@ namespace ArchoMonitor
             Widgets.DrawHighlightIfMouseover(r);
             bool isOpen = open.Contains(g.Id);
             float nameW = Mathf.Min(280f, r.width * 0.32f);
-            string name = g.Id.Length == 0 ? (string)"ArchoMonitor_NoMod".Translate() : g.Name;
+            string name = g.Id.Length == 0 ? (string)Texts.T("ArchoMonitor_NoMod") : g.Name;
             Text.Anchor = TextAnchor.MiddleLeft;
             GUI.color = Dim;
             Widgets.Label(new Rect(r.x + 4f, r.y, 16f, r.height), isOpen ? "–" : "+");
@@ -310,16 +310,16 @@ namespace ArchoMonitor
         string RowTip(ModGroup g)
         {
             var sb = new System.Text.StringBuilder();
-            sb.Append(g.Id.Length == 0 ? (string)"ArchoMonitor_NoMod".Translate() : g.Name);
+            sb.Append(g.Id.Length == 0 ? (string)Texts.T("ArchoMonitor_NoMod") : g.Name);
             if (g.Id.Length > 0) sb.Append("  (").Append(g.Id).Append(')');
-            sb.Append('\n').Append("ArchoMonitor_Distinct".Translate(g.Entries.Count.ToString())).Append('\n');
+            sb.Append('\n').Append(Texts.T("ArchoMonitor_Distinct", g.Entries.Count.ToString())).Append('\n');
             foreach (var k in g.Kinds)
             {
                 sb.Append('\n').Append(KindName(k.Key)).Append(": ").Append(k.Value.ToString("N0"));
             }
             if (g.After > 0)
             {
-                sb.Append("\n\n").Append("ArchoMonitor_After".Translate(g.After.ToString("N0")));
+                sb.Append("\n\n").Append(Texts.T("ArchoMonitor_After", g.After.ToString("N0")));
             }
             return sb.ToString();
         }
@@ -357,7 +357,7 @@ namespace ArchoMonitor
                 {
                     GUI.color = Dim;
                     Text.Anchor = TextAnchor.MiddleLeft;
-                    Widgets.Label(new Rect(Indent + KindW, y, width - Indent - KindW, SubH), "ArchoMonitor_More".Translate((g.Entries.Count - (int)MaxShown).ToString()));
+                    Widgets.Label(new Rect(Indent + KindW, y, width - Indent - KindW, SubH), Texts.T("ArchoMonitor_More", (g.Entries.Count - (int)MaxShown).ToString()));
                     Text.Anchor = TextAnchor.UpperLeft;
                     GUI.color = Color.white;
                     return y + SubH;
@@ -392,7 +392,7 @@ namespace ArchoMonitor
                 var ar = new Rect(x + cw + 4f, r.y, Mathf.Max(0f, countCol - cw - 4f), LineH);
                 GUI.color = Amber;
                 Widgets.Label(ar, a.Clip(ar.width, truncCache));
-                TooltipHandler.TipRegion(ar, "ArchoMonitor_After".Translate(e.After.ToString("N0")));
+                TooltipHandler.TipRegion(ar, Texts.T("ArchoMonitor_After", e.After.ToString("N0")));
                 GUI.color = Color.white;
             }
             x += countCol;
@@ -402,7 +402,7 @@ namespace ArchoMonitor
             Widgets.Label(msg, first.Clip(msg.width, truncCache));
             TooltipHandler.TipRegion(msg, Tip(e));
             bool copied = copiedId == e.Id && Time.realtimeSinceStartup < copiedUntil;
-            if (Widgets.ButtonText(copy, copied ? "ArchoMonitor_Copied".Translate() : "ArchoMonitor_Copy".Translate()))
+            if (Widgets.ButtonText(copy, copied ? Texts.T("ArchoMonitor_Copied") : Texts.T("ArchoMonitor_Copy")))
             {
                 GUIUtility.systemCopyBuffer = ErrorSummary.CopyText(e, Name);
                 copiedId = e.Id;
@@ -415,7 +415,7 @@ namespace ArchoMonitor
             if (HasLoad(e))
             {
                 string file = c.Files.Count > 0 ? ShortFile(c.Files[0]) : "";
-                string s = "ArchoMonitor_Loading".Translate() + " ";
+                string s = Texts.T("ArchoMonitor_Loading") + " ";
                 if (file.Length > 0) s += file;
                 if (c.Files.Count > 1) s += " (+" + (c.Files.Count - 1) + ")";
                 if (!string.IsNullOrEmpty(c.Def)) s += (file.Length > 0 ? "  ·  " : "") + "Def " + c.Def;
@@ -427,7 +427,7 @@ namespace ArchoMonitor
             if (HasOthers(e, primary))
             {
                 var sb = new System.Text.StringBuilder();
-                sb.Append("ArchoMonitor_AlsoMods".Translate()).Append(' ');
+                sb.Append(Texts.T("ArchoMonitor_AlsoMods")).Append(' ');
                 bool firstMod = true;
                 foreach (var o in ErrorSummary.Others(c, primary))
                 {
@@ -473,13 +473,13 @@ namespace ArchoMonitor
         static string KindName(string k)
         {
             string key = "ArchoMonitor_Kind_" + k;
-            return key.CanTranslate() ? (string)key.Translate() : k;
+            return Texts.Has(key) ? Texts.T(key) : k;
         }
 
         static string RoleName(string role)
         {
             string key = "ArchoMonitor_Role_" + role;
-            return key.CanTranslate() ? (string)key.Translate() : role;
+            return Texts.Has(key) ? Texts.T(key) : role;
         }
     }
 }

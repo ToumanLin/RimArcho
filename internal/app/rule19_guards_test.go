@@ -41,15 +41,23 @@ func TestRule19MonitorInstallDryRun(t *testing.T) {
 	}
 }
 
-// 19 §1, §9: Monitor's texts are Keyed translations in English, Simplified and Traditional
-// Chinese, Japanese, Russian and Korean (the game's folder names), each language folder with
-// every key English has, and every key the code asks for exists in English.
+// 19 §1, §9: Monitor's texts are in English, Simplified and Traditional Chinese, Japanese,
+// Russian and Korean (the game's folder names) under monitor/Strings, each language folder
+// with every key English has, and every key the code asks for exists in English. Monitor
+// ships no Languages folder: it loads before Core, and the game takes a language's native
+// name and translator credits from the first Mod with a folder for it (GitHub #83).
 func TestRule19MonitorKeyedLanguages(t *testing.T) {
 	t.Parallel()
 	root := filepath.Join("..", "..", "monitor")
+	if _, err := os.Stat(filepath.Join(root, "Languages")); err == nil {
+		t.Error("monitor/Languages exists: Monitor's texts belong in monitor/Strings (GitHub #83)")
+	}
+	if b, err := os.ReadFile(filepath.Join(root, "build.ps1")); err != nil || strings.Contains(string(b), `"Languages"`) {
+		t.Errorf("monitor/build.ps1 copies a Languages folder (err %v)", err)
+	}
 	keyRe := regexp.MustCompile(`<(ArchoMonitor_\w+)>`)
 	keys := func(lang, file string) map[string]bool {
-		b, err := os.ReadFile(filepath.Join(root, "Languages", lang, "Keyed", file))
+		b, err := os.ReadFile(filepath.Join(root, "Strings", lang, file))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -60,7 +68,7 @@ func TestRule19MonitorKeyedLanguages(t *testing.T) {
 		return out
 	}
 	var langs []string
-	dirs, err := os.ReadDir(filepath.Join(root, "Languages"))
+	dirs, err := os.ReadDir(filepath.Join(root, "Strings"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +92,7 @@ func TestRule19MonitorKeyedLanguages(t *testing.T) {
 			got := keys(lang, file)
 			for k := range en {
 				if !got[k] {
-					t.Errorf("%s/Keyed/%s lacks %s", lang, file, k)
+					t.Errorf("Strings/%s/%s lacks %s", lang, file, k)
 				}
 			}
 		}
@@ -129,5 +137,54 @@ func TestRule19MonitorDirMustNotOverlapSources(t *testing.T) {
 	out, _ := e.Run("monitor", "install")
 	if !strings.Contains(out, "overlaps") || strings.Contains(out, "registered src:monitor") {
 		t.Errorf("monitor.dir inside the game's Mods/:\n%s", out)
+	}
+}
+
+// 19 §6, GitHub #83: an update of the Monitor leaves no Languages folder from an older
+// Monitor in the folder the plan loads: a new version gets a fresh folder, and a replaced
+// pre-release folder is assembled anew rather than copied over.
+func TestRule19MonitorUpdateDropsLanguages(t *testing.T) {
+	t.Parallel()
+	e := loadoutEnv(t)
+	scanNow(t, e)
+	old := func(version string) {
+		dir := monitorBundle(t, e, version)
+		e.WriteFile(filepath.Join(dir, "Languages", "ChineseSimplified", "Keyed", "Settings.xml"), "<LanguageData/>\n")
+		e.App.MonitorBundle = dir
+	}
+	fresh := func(version string) {
+		dir := monitorBundle(t, e, version)
+		if err := os.RemoveAll(filepath.Join(dir, "Languages")); err != nil {
+			t.Fatal(err)
+		}
+		e.WriteFile(filepath.Join(dir, "Strings", "ChineseSimplified", "Settings.xml"), "<LanguageData/>\n")
+		e.App.MonitorBundle = dir
+	}
+	noLanguages := func(version string) {
+		t.Helper()
+		target := filepath.Join(monitorDir(e), "ArchoMonitor-"+version)
+		if _, err := os.Stat(filepath.Join(target, "Strings")); err != nil {
+			t.Fatalf("%s has no Strings: %v", target, err)
+		}
+		if _, err := os.Stat(filepath.Join(target, "Languages")); err == nil {
+			t.Fatalf("%s still has the old Languages folder", target)
+		}
+	}
+	old("0.9.0-dev")
+	e.MustRun("monitor", "install")
+	fresh("0.9.0-dev")
+	if out := e.MustRun("monitor", "install"); !strings.Contains(out, "0.9.0-dev") {
+		t.Fatalf("replace:\n%s", out)
+	}
+	noLanguages("0.9.0-dev")
+
+	old("0.9.1")
+	e.MustRun("monitor", "install")
+	fresh("0.10.0")
+	e.MustRun("monitor", "install")
+	noLanguages("0.10.0")
+	e.MustRun("save")
+	if _, err := os.Stat(filepath.Join(e.Game, "Mods", "_Archo_monitor_ArchoMonitor-0.10.0", "Languages")); err == nil {
+		t.Fatal("the game's Mods folder links a Monitor with a Languages folder")
 	}
 }
