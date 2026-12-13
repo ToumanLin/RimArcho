@@ -635,5 +635,6 @@
   "Waiting": "待機中",
   "Colour": "色",
   "staging list %s is unreadable; repair it before replacing": "一時保留リスト%sを読み込めません。置き換える前に修復してください",
-  "Workshop copy cannot be loaded in %s; shared lists unchanged": "%sでワークショップのコピーを読み込めません。共有リストは変更しません"
+  "Workshop copy cannot be loaded in %s; shared lists unchanged": "%sでワークショップのコピーを読み込めません。共有リストは変更しません",
+  "Weaker order preferences": "優先度の低い読み込み順条件"
 }

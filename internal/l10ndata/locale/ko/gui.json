@@ -635,5 +635,6 @@
   "Waiting": "대기 중",
   "Colour": "색상",
   "staging list %s is unreadable; repair it before replacing": "보류 목록 %s을(를) 읽을 수 없습니다. 교체하기 전에 복구하세요",
-  "Workshop copy cannot be loaded in %s; shared lists unchanged": "%s에서 창작마당 사본을 불러올 수 없습니다. 공유 목록은 바뀌지 않습니다"
+  "Workshop copy cannot be loaded in %s; shared lists unchanged": "%s에서 창작마당 사본을 불러올 수 없습니다. 공유 목록은 바뀌지 않습니다",
+  "Weaker order preferences": "약한 순서 요구"
 }

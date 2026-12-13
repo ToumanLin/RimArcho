@@ -135,6 +135,17 @@ export function say(kind, text, undo = false, paths = []) {
   statusIn(s);
   okFade(s);
 }
+// statusLink adds one more link to the status line's sentence, after its undo (a sort's
+// "show which", GitHub #82); the next say takes it away with the line.
+export function statusLink(label, run) {
+  const s = $("#status");
+  if (!s.dataset.message) return;
+  const a = el("a", "", label);
+  a.setAttribute("role", "button");
+  a.tabIndex = -1;
+  a.onclick = () => run();
+  s.appendChild(a);
+}
 // Page-level edits can supply their own undo (16 §2.17, 16 §6).
 export function undoStatus() {
   if (typeof undoLink !== "function") return false;

@@ -17,7 +17,7 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { factText, S, $, $$, el, esc, T, Tf, errText, say, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
+import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
@@ -58,6 +58,7 @@ import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
+import { needParts } from "./needtext.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
@@ -1038,6 +1039,8 @@ async function run(what, anyway = false) {
     if (o.refused.length > 1) pop.text({ sort: T("Sort"), save: T("Save"), launch: T("Launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
+  // a sort that only met weaker preferences names them, each Mod a link (GitHub #82)
+  if (what === "sort" && o.weak?.parts?.length) statusLink(T("Show which"), () => showWeakSorted(o.weak));
   if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
   // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
   // rows' marks say so at once, not only after the list is read again (seconds on a large
@@ -1046,6 +1049,14 @@ async function run(what, anyway = false) {
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);
+}
+
+// showWeakSorted lists the weaker order preferences a sort put right, as Can it run lists
+// them: "X should load after Y", each name opening the Mod in the list.
+function showWeakSorted(w) {
+  const body = el("div", "weak-sorted");
+  body.append(el("div", "sub", w.line), needParts({ parts: w.parts, content: { parts: w.content } }, () => pop.close()));
+  pop.panel(T("Weaker order preferences"), body, "", null);
 }
 
 // savedNow marks the open list saved: no unsaved count on the save button, no unsaved mark

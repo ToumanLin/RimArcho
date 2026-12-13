@@ -186,6 +186,9 @@ type Need struct {
 	Kind string `json:"kind,omitempty"`
 	// Also: lines about what merged into this item (weak order preferences, cycles: 16 §5).
 	Also []string `json:"also,omitempty"`
+	// Weak: the weaker order preferences behind the "also meets N…" line, each one naming
+	// and linking its Mods as the strong ones do (GitHub #82).
+	Weak *NeedFold `json:"weak,omitempty"`
 	// Into: the item this one is shown inside on Can it run (its ID); the editor's panel and
 	// the CLI still list it on its own.
 	Into string `json:"into,omitempty"`
@@ -221,6 +224,13 @@ type Need struct {
 	runFix     string            // what the player installs so the game starts (installPackage)
 	runWarns   int               // the last run's warnings this item names (its title's "N warnings")
 	refReasons map[string]Reason // by a missing entry's pkg: ref (16 §5 row icons)
+}
+
+// NeedFold is a list of sentences behind a line, each with its Mods' links.
+type NeedFold struct {
+	Line    string       `json:"line"`
+	Parts   []string     `json:"parts"`
+	Content [][]NeedPart `json:"content,omitempty"`
 }
 
 // Needs is the screen's content and what it means for the rest of the interface.
