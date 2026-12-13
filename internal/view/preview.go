@@ -73,6 +73,9 @@ type Outcome struct {
 	// Reset: refused because the plan's list is not chosen yet (07 §4.3 "Reset"). The
 	// interface asks, runs the chosen answer and then the action again.
 	Reset *ResetAsk `json:"reset,omitempty"`
+	// Weak: after a sort that only met weaker order preferences, which ones, each naming and
+	// linking its Mods (GitHub #82).
+	Weak *NeedFold `json:"weak,omitempty"`
 	// Busy: refused because another connection or process held the database (a check or
 	// a scan saving its results); nothing changed and the same action may simply run again.
 	Busy bool `json:"-"`
@@ -97,6 +100,7 @@ func run(a *app.App, what string, move bool) *Outcome {
 		if err == nil {
 			text = sortResultText(r)
 			o.SortNotices = r.SortNotices
+			o.Weak = weakSorted(r)
 		}
 	} else {
 		var ws []app.Warning
@@ -325,6 +329,46 @@ func sortResultText(r *app.SortResult) string {
 		text += "  " + Tf("Archo Monitor not added: %s", T(r.MonitorSkipped))
 	}
 	return text
+}
+
+// weakSorted lists the weaker order preferences a sort put right when it put no strong one
+// right and added nothing, the sorts whose line says "only weaker preferences" (GitHub #82):
+// "X should load after Y", each Mod a link as in Can it run. Nil otherwise.
+func weakSorted(r *app.SortResult) *NeedFold {
+	if r == nil || r.State == nil || len(r.Changes) == 0 {
+		return nil
+	}
+	for _, ch := range r.Changes {
+		if ch.Kind == loadout.Added {
+			return nil
+		}
+	}
+	f := &NeedFold{Line: sortChangeText(r)}
+	seen := map[[2]int]bool{}
+	for _, b := range order.Broken(r.Input, r.Result) {
+		if b.Strength == order.Strong {
+			return nil
+		}
+		if b.From < 0 || b.To < 0 || b.From >= len(r.Input.Nodes) || b.To >= len(r.Input.Nodes) || seen[[2]int{b.From, b.To}] {
+			continue
+		}
+		seen[[2]int{b.From, b.To}] = true
+		x, y := r.State.Ix.ByID[r.Input.Nodes[b.To].Instance], r.State.Ix.ByID[r.Input.Nodes[b.From].Instance]
+		if x == nil || y == nil {
+			continue
+		}
+		px, py := namedInstance(x), namedInstance(y)
+		names := &needNames{}
+		names.addFor(px, x.ID)
+		names.addFor(py, y.ID)
+		text := Tf("%s should load after %s", px.Text, py.Text)
+		f.Parts = append(f.Parts, text)
+		f.Content = append(f.Content, names.parts(text, map[string]int{x.ID: 1, y.ID: 2}))
+	}
+	if len(f.Parts) == 0 {
+		return nil
+	}
+	return f
 }
 
 func sortChangeText(r *app.SortResult) string {

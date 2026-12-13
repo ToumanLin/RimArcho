@@ -635,5 +635,6 @@
   "Waiting": "Ожидание",
   "Colour": "Цвет",
   "staging list %s is unreadable; repair it before replacing": "список отложенных %s не читается; восстановите его перед заменой",
-  "Workshop copy cannot be loaded in %s; shared lists unchanged": "копию из Мастерской нельзя загрузить в %s; общие списки не изменены"
+  "Workshop copy cannot be loaded in %s; shared lists unchanged": "копию из Мастерской нельзя загрузить в %s; общие списки не изменены",
+  "Weaker order preferences": "Более слабые требования к порядку"
 }

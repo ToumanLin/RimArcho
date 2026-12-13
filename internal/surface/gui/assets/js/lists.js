@@ -666,6 +666,18 @@ export function ensureVisible(k = S.focus) {
   else if (y + h > box.scrollTop + box.clientHeight) box.scrollTop = y + h - box.clientHeight;
 }
 
+// scrollBack puts column k where it was before a search (GitHub #81): at top, or with center
+// the cursor's row in the middle of the column.
+export function scrollBack(k, top, center = false) {
+  const box = rowsEl(k);
+  if (!box) return;
+  if (center) {
+    const c = S.cols[k], layout = geom(k), y = layout.tops[c.cursor] || 0, h = layout.heights[c.cursor] || ROW_H;
+    box.scrollTop = Math.max(0, y + h / 2 - box.clientHeight / 2);
+  } else box.scrollTop = top;
+  renderRows(k);
+}
+
 export function pageDelta(k,direction) {
  const box=rowsEl(k),c=S.cols[k],layout=geom(k);
  const y=(layout.tops[c.cursor] || 0)+direction*Math.max(ROW_H,box.clientHeight-ROW_H);

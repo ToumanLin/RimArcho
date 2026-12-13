@@ -19,19 +19,19 @@ func fixture(t *testing.T) string {
 	t.Helper()
 	root := t.TempDir()
 	files := map[string]string{
-		"monitor/About/About.xml":                      "<ModMetaData><name>Archo Monitor</name></ModMetaData>",
-		"monitor/About/PublishedFileId.txt":            "81234\n",
-		built + "About/About.xml":                      "<ModMetaData><name>Archo Monitor</name><packageId>test.monitor</packageId><supportedVersions><li>1.5</li><li>1.6</li><li>1.6</li><li>1.7</li></supportedVersions><description>A &amp; B</description><extra><name>Keep</name></extra></ModMetaData>",
-		built + "About/Preview.png":                    "synthetic preview",
-		built + "LoadFolders.xml":                      "<loadFolders/>",
-		built + "LICENSE":                              "MIT",
-		built + "1.5/Assemblies/ArchoMonitor.dll":      "synthetic 1.5",
-		built + "1.6/Assemblies/ArchoMonitor.dll":      "synthetic 1.6",
-		built + "1.7/Assemblies/ArchoMonitor.dll":      "synthetic 1.7",
-		built + "Languages/English/Keyed/Settings.xml": "<LanguageData/>",
-		"dist/archo-1.2.3-windows-amd64.zip":           "synthetic zip payload",
-		"dist/archo-1.2.3-windows-amd64.zip.sha256":    "synthetic checksum",
-		"dist/archo-1.2.3-windows-amd64/archo.exe":     "synthetic program",
+		"monitor/About/About.xml":                   "<ModMetaData><name>Archo Monitor</name></ModMetaData>",
+		"monitor/About/PublishedFileId.txt":         "81234\n",
+		built + "About/About.xml":                   "<ModMetaData><name>Archo Monitor</name><packageId>test.monitor</packageId><supportedVersions><li>1.5</li><li>1.6</li><li>1.6</li><li>1.7</li></supportedVersions><description>A &amp; B</description><extra><name>Keep</name></extra></ModMetaData>",
+		built + "About/Preview.png":                 "synthetic preview",
+		built + "LoadFolders.xml":                   "<loadFolders/>",
+		built + "LICENSE":                           "MIT",
+		built + "1.5/Assemblies/ArchoMonitor.dll":   "synthetic 1.5",
+		built + "1.6/Assemblies/ArchoMonitor.dll":   "synthetic 1.6",
+		built + "1.7/Assemblies/ArchoMonitor.dll":   "synthetic 1.7",
+		built + "Strings/English/Settings.xml":      "<LanguageData/>",
+		"dist/archo-1.2.3-windows-amd64.zip":        "synthetic zip payload",
+		"dist/archo-1.2.3-windows-amd64.zip.sha256": "synthetic checksum",
+		"dist/archo-1.2.3-windows-amd64/archo.exe":  "synthetic program",
 		"README.md":                                        "# synthetic readme",
 		"skills/probe/SKILL.md":                            "synthetic skill",
 		"UserGuide/user-guide.md":                          "# synthetic guide",
@@ -86,7 +86,7 @@ func TestAssembleMonitorOnly(t *testing.T) {
 	if !filepath.IsAbs(item.Folder) || item.ID != 81234 || item.Preview == "" || strings.Join(item.Tags, ",") != "Mod,1.5,1.6,1.7" {
 		t.Fatalf("item: %+v", item)
 	}
-	want := "1.5/Assemblies/ArchoMonitor.dll,1.6/Assemblies/ArchoMonitor.dll,1.7/Assemblies/ArchoMonitor.dll,About/About.xml,About/Preview.png,About/PublishedFileId.txt,LICENSE,Languages/English/Keyed/Settings.xml,LoadFolders.xml"
+	want := "1.5/Assemblies/ArchoMonitor.dll,1.6/Assemblies/ArchoMonitor.dll,1.7/Assemblies/ArchoMonitor.dll,About/About.xml,About/Preview.png,About/PublishedFileId.txt,LICENSE,LoadFolders.xml,Strings/English/Settings.xml"
 	if got := strings.Join(files(t, item.Folder), ","); got != want {
 		t.Fatalf("staged files:\n%s\nwant\n%s", got, want)
 	}
@@ -175,6 +175,8 @@ func TestAssembleValidation(t *testing.T) {
 		{"no game versions", built + "About/About.xml", "<ModMetaData><name>Archo Monitor</name></ModMetaData>", "no supported game versions"},
 		{"bad game version", built + "About/About.xml", "<ModMetaData><supportedVersions><li>1.6</li><li>v1.0.5</li></supportedVersions></ModMetaData>", "not a game version"},
 		{"broken About.xml", built + "About/About.xml", "<ModMetaData><supportedVersions>", "About.xml: "},
+		// GitHub #83: a Languages folder before Core hides the language's name and credits.
+		{"Languages folder", built + "Languages/English/Keyed/Settings.xml", "<LanguageData/>", "belong in Strings"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			root := fixture(t)
@@ -330,7 +332,7 @@ func TestRule17MonitorNewestBuild(t *testing.T) {
 	root := fixture(t)
 	release := filepath.Join(root, filepath.FromSlash(strings.TrimSuffix(built, "/")))
 	out := filepath.Join(root, "monitor", "out", "ArchoMonitor")
-	for _, f := range []string{"About/About.xml", "About/Preview.png", "LoadFolders.xml", "LICENSE", "Languages/English/Keyed/Settings.xml",
+	for _, f := range []string{"About/About.xml", "About/Preview.png", "LoadFolders.xml", "LICENSE", "Strings/English/Settings.xml",
 		"1.5/Assemblies/ArchoMonitor.dll", "1.6/Assemblies/ArchoMonitor.dll", "1.7/Assemblies/ArchoMonitor.dll"} {
 		b, err := os.ReadFile(filepath.Join(release, filepath.FromSlash(f)))
 		if err != nil {

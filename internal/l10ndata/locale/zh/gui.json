@@ -635,5 +635,6 @@
   "Waiting": "等待中",
   "Colour": "颜色",
   "staging list %s is unreadable; repair it before replacing": "列表 %s 的暂存数据无法读取；修复后再替换",
-  "Workshop copy cannot be loaded in %s; shared lists unchanged": "游戏 %s 无法加载工坊副本；共享列表保持原副本"
+  "Workshop copy cannot be loaded in %s; shared lists unchanged": "游戏 %s 无法加载工坊副本；共享列表保持原副本",
+  "Weaker order preferences": "较弱的顺序要求"
 }

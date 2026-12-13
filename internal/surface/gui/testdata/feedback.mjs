@@ -96,3 +96,33 @@ test("an attached part's chip says its short name; the heading with the file lea
   assert.ok(log.title.includes("E1 exception x3"));
   assert.ok(chips.some((c) => c.textContent === "the Mod Harmony"), "a section without a part keeps its heading");
 });
+
+test("a similar request's +1 and number come first in its row, its title last (GitHub #82)", async () => {
+  const timers = [];
+  const h = await setup({ FeedbackSimilar: async () => [{ number: 42, title: "a long title", url: "u", plus: 3 }] },
+    { setTimeout: (f) => { timers.push(f); return timers.length; } });
+  await h.m.open(); await flush(); await flush();
+  const field = h.screen.querySelector(".fb-q .field");
+  field.value = "sort by update date"; field.oninput();
+  for (const f of timers.splice(0)) await f();
+  await flush();
+  const row = h.screen.querySelector(".fb-sim-row");
+  assert.ok(row, "the similar request is listed");
+  assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
+});
+
+test("a reply the background check found while the page is open marks My reports at once (GitHub #82)", async () => {
+  let reports = [{ id: "r7", number: 7, title: "x", state: "open", replies: [] }], seen = 0;
+  const h = await setup({
+    FeedbackCheck: async () => ({ reports }),
+    FeedbackReports: async () => ({ reports, unseen: reports.filter((r) => r.unseen).length }),
+    FeedbackSeen: async () => { seen++; },
+  });
+  await h.m.open(); await flush(); await flush();
+  const mine = () => h.screen.querySelector(".fb-mine-row");
+  assert.ok(mine() && !mine().querySelector(".fb-rep-dot"), "no reply yet: no dot");
+  reports = [{ ...reports[0], unseen: true, replies: [{ body: "done" }] }];
+  await h.m.repliesArrived(); await flush();
+  assert.ok(mine().querySelector(".fb-rep-dot"), "My reports has the dot");
+  assert.equal(seen, 1, "seen, as when the page opens");
+});

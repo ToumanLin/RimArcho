@@ -884,7 +884,7 @@ func (m *model) libRowLine(i, w, right int) string {
 		}
 	}
 	var info []string
-	for _, c := range []string{cells.Size, cells.State, cells.Source, cells.Used} {
+	for _, c := range []string{cells.Size, cells.State, cells.Source, cells.Used, cells.Updated} {
 		if c != "" {
 			info = append(info, c)
 		}

@@ -111,7 +111,7 @@ func rule13w3bMonitorRepo(t *testing.T) string {
 		"monitor/out/ArchoMonitor/1.5/Assemblies/ArchoMonitor.dll": "synthetic",
 		"monitor/out/ArchoMonitor/1.6/Assemblies/ArchoMonitor.dll": "synthetic",
 		"monitor/out/ArchoMonitor/1.7/Assemblies/ArchoMonitor.dll": "synthetic",
-		"monitor/out/ArchoMonitor/Languages/English/x.xml":         "synthetic",
+		"monitor/out/ArchoMonitor/Strings/English/x.xml":           "synthetic",
 		"monitor/out/ArchoMonitor/LoadFolders.xml":                 "synthetic",
 		"UserGuide/monitor-item.steam.txt":                         "English",
 	} {

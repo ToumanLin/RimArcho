@@ -37,7 +37,12 @@ func mergeIntoSort(items []Need) {
 		}
 		h := &items[host]
 		if weak {
-			h.Also = append(h.Also, Tf("Also meets %d weaker order preferences", len(it.Parts)))
+			line := Tf("Also meets %d weaker order preferences", len(it.Parts))
+			h.Also = append(h.Also, line)
+			h.Weak = &NeedFold{Line: line, Parts: it.Parts}
+			if it.Content != nil {
+				h.Weak.Content = it.Content.Parts
+			}
 		} else {
 			h.Also = append(h.Also, Tf("Cycle of %d mods settled by priority · %s", len(it.Mods), it.Why))
 			for _, a := range it.Actions {

@@ -1226,7 +1226,18 @@ function needCard(it, ci, i) {
     if (on) x.append(needParts(it));
   }
   if (it.linkGroups?.length) x.append(linkBlock(it));
-  for (const a of it.also || []) x.append(el("div", "need-also", a));
+  for (const a of it.also || []) {
+    x.append(el("div", "need-also", a));
+    // the weaker order preferences sorting also meets, each naming its Mods (GitHub #82)
+    const w = it.weak;
+    if (!w?.parts?.length || a !== w.line) continue;
+    const key = "weak|" + it.text;
+    const on = N.open.has(key);
+    const b = el("button", "need-disc" + (on ? " open" : ""), Tf("Show %d", w.parts.length));
+    b.onclick = (e) => { e.stopPropagation(); setCur(ci, i); on ? N.open.delete(key) : N.open.add(key); drawNeeds(); };
+    x.append(b);
+    if (on) x.append(needParts({ parts: w.parts, content: { parts: w.content } }));
+  }
   for (const r of it.related || []) {
     const b = el("button", "need-rel", "→ " + r.text);
     // an item of the list lights up; the last run's errors open in the game log

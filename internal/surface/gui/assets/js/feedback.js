@@ -140,6 +140,21 @@ async function checkReplies() {
   if (mine.unseen) api.FeedbackSeen().catch(() => {});
 }
 
+// repliesArrived: the window's background check found a new reply (GitHub #82). With the page
+// open, My reports gets its dot from the recorded replies at once, without asking the relay
+// again; the replies count as seen, as when the page opens.
+export async function repliesArrived() {
+  if (S.screen !== "feedback") return;
+  let mine;
+  try { mine = await api.FeedbackReports(); } catch { return; }
+  if (S.screen !== "feedback" || !mine) return;
+  F.mine = mine;
+  for (const r of mine.reports) if (r.unseen) F.fresh.add(r.id);
+  drawSide();
+  if (F.side === "mine") drawMain();
+  if (mine.unseen) api.FeedbackSeen().catch(() => {});
+}
+
 // loadChoices reads the diagnoses and Mods "Which diagnosis" and "which Mod" offer.
 async function loadChoices() {
   try { F.choices = await api.FeedbackChoices(); } catch { return; }
@@ -633,7 +648,6 @@ function drawSimilar() {
     const row = el("div", "fb-sim-row");
     const t = button(r.title, "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "link fb-sim-t");
     t.title = T("Open on GitHub");
-    row.append(t, el("span", "fb-rep-num num", "#" + r.number));
     const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", held(async () => {
       plus.disabled = true;
       try { r.plus = await api.FeedbackPlus(r.number); r.given = true; say("ok", Tf("+1 for #%d", r.number)); }
@@ -642,7 +656,8 @@ function drawSimilar() {
     }), "fb-plus" + (r.given ? " given" : ""));
     plus.disabled = !!r.given;
     plus.title = r.given ? T("+1 given") : T("+1: you want this too");
-    row.append(plus);
+    // +1 and the number first: a narrow window cuts the title, never them (GitHub #82)
+    row.append(plus, el("span", "fb-rep-num num", "#" + r.number), t);
     card.append(row);
   }
   box.append(head, card);
