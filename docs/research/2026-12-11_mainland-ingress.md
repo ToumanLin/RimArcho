@@ -22,6 +22,9 @@ suspicious-Mod report from the CLI reached the Worker's database. With network.f
 off the ingress was not tried. Reply reads failed quietly while blocked and worked once
 the Worker was back. Mod facts were not exercised in the VM.
 
+Again on 2026-12-13 with the address and pinned key, while the guest saw the name reset in
+the TLS handshake: a suspicious-Mod report reached the Worker through the ingress.
+
 ## Left
 
 - Receipt *reads* of replies (`GET /status/<n>`, `GET /suspect/status/<n>`) do not go
