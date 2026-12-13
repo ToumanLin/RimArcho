@@ -287,7 +287,7 @@ test("found: unticking the first game leaves the second alone, with nothing to s
 
 test("found: the language row names the system's language and applies a pick in place", async () => {
   const h = await setup({ found: two(), lang: { value: "auto", codes: ["en", "zh"], labels: ["English", "Chinese"], system: "English" } });
-  const row = h.segs.find(s => s.names[0] === "follow system (%s)");
+  const row = h.segs.find(s => s.names[0] === "Follow system (%s)");
   assert.deepEqual([row.names.length, row.on], [3, 0]);
   await row.action(2); await flush();
   assert.deepEqual(h.settings, [["ui.lang", "zh"]]);
@@ -300,7 +300,7 @@ test("found: a language pick rereads the game cards' chips and keeps the picks",
   const box = h.screen.querySelectorAll(".game")[0].querySelector("input");
   box.checked = false; box.onchange(); await flush();
   chip = "started directly (ja)";
-  await h.segs.find(s => s.names[0] === "follow system (%s)").action(2); await flush();
+  await h.segs.find(s => s.names[0] === "Follow system (%s)").action(2); await flush();
   const cards = h.screen.querySelectorAll(".game");
   assert.ok(cards[1].textContent.includes("started directly (ja)"));
   assert.equal(cards[0].querySelector("input").checked, false, "the unticked game stays unticked");

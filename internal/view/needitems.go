@@ -994,7 +994,7 @@ func (b *itemBuilder) confirmItems() {
 	if v := st.WS.Conflict; v != 0 {
 		b.add(Need{Group: GroupConfirm, Text: T("ModsConfig.xml was changed outside RimArcho"), Counted: true, Status: StatusWarn,
 			Why: T("this list was changed after it too: use the outside change, or keep yours"), Evidence: evidence(EvInferred, T("ModsConfig.xml differs from what RimArcho wrote")), Actions: []Action{
-				viewAction(T("see the difference"), "loadout", "diff", fmt.Sprintf("v%d", v), "workspace"),
+				viewAction(T("See the difference"), "loadout", "diff", fmt.Sprintf("v%d", v), "workspace"),
 				// One step: u brings the list back (16 §6), so no confirmation.
 				{Kind: ActLoadExternal, Key: "L", Label: T("Use the outside change"), Version: v, Undo: true,
 					Done: T("the outside change is in use")},

@@ -78,7 +78,7 @@ func LastRunWarnings(n *Needs) int {
 // EnvChip is an environment as a chip: "steam · 1.6".
 func EnvChip(name, gameVersion string) string {
 	if name == "" {
-		return T("No Game Config")
+		return T("No game config")
 	}
 	// a name that already says the version (a Game Config named "1.7") is not followed by it again
 	if mm := env.MajorMinor(gameVersion); mm != "" && !slices.Contains(strings.Fields(name), mm) {
@@ -210,7 +210,7 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")}, {ID: PageModSettings, Label: T("Mod options")},
 			// what the game loads faster (10 §2); a sub-entry since 2026-11-18, keeping shift+7
 			{ID: PageTextures, Label: T("Texture optimisation")}}},
-		{ID: PageEnv, Label: T("Game Config")},
+		{ID: PageEnv, Label: T("Game config")},
 		// every import starts here (16 §2.18); last in the group since 2026-11-18, still
 		// without a shift key (below)
 		{ID: PageImport, Label: T("Import")},

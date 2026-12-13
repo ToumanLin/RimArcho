@@ -404,7 +404,7 @@ func (m *model) runLine() string {
 			return ""
 		}
 		if p.run != nil && p.run.NoRun {
-			return sDimS.Render("  " + T("no run of this list on record") + T("; ") + p.run.Note)
+			return sDimS.Render("  " + T("No run of this list on record") + T("; ") + p.run.Note)
 		}
 		l := sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
 		switch {

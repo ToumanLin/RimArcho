@@ -45,7 +45,7 @@ func lagView(a *app.App, st *app.LoadoutState) *LagView {
 	e := st.Ix.Env
 	v := &LagView{Command: "archo lag <save> --deep"}
 	if ok, why := app.LagSupported(e.GameVersion); !ok {
-		v.Why = T("needs RimWorld 1.7: older versions have no built-in profiler")
+		v.Why = T("Needs RimWorld 1.7: older versions have no built-in profiler")
 		_ = why // the CLI and MCP say it in full
 		return v
 	}

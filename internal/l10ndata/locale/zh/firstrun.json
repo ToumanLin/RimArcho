@@ -108,6 +108,7 @@
   "game's Mods folder": "游戏的 Mods 文件夹",
   "%s Mods": "%s 个 Mod",
   "follow system (%s)": "跟随系统（%s）",
+  "Follow system (%s)": "跟随系统（%s）",
   "No RimWorld found": "没有找到 RimWorld",
   "choose its folder": "选择游戏目录",
   "the folder with RimWorld.exe or RimWorldWin64.exe": "有 RimWorld.exe 或 RimWorldWin64.exe 的那个目录",

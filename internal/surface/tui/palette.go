@@ -447,7 +447,7 @@ func (m *model) paletteLines(n int) []string {
 	// the input's cursor is the filter bar's ▌ (one cursor style, 16 §7)
 	out := []string{"  " + sAccent.Render(markPrompt+" ") + sText.Render(p.query) + sDimS.Render(fit("▌", max(w-4-width.StringWidth(p.query), 1))), ""}
 	// commands are what the palette is for and carry no tag; a Mod, game or list says so
-	kinds := map[palKind]string{palMod: "Mod", palEnv: T("Game Config"), palPlan: T("list")}
+	kinds := map[palKind]string{palMod: "Mod", palEnv: T("Game config"), palPlan: T("List")}
 	rows := max(n-len(out), 1)
 	off := max(0, p.sel-rows+1)
 	for i := off; i < len(p.results) && len(out) < n; i++ {

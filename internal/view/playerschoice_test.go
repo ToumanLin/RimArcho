@@ -567,7 +567,7 @@ func TestShowAgainAfterPartialRefresh(t *testing.T) {
 // A hidden item keeps the English key and arguments its title was made from, not only the
 // words shown, so Settings › ignored warnings says it in the language of the day and
 // `archo problems ignored` in English, whichever language it was hidden in (16 §2.14). An
-// argument that is an interface text of its own ("locate %s" with "Workshop folder") is said
+// argument that is an interface text of its own ("Locate %s" with "Workshop folder") is said
 // in that language too: found again from the English words alone it stayed English. The
 // window sends the action back as JSON; the wording travels with it. Not parallel: the
 // language is the process's.
@@ -606,7 +606,7 @@ func TestHiddenItemKeepsItsWording(t *testing.T) {
 			view.SetLang(lang)
 			said[lang] = locate().Title
 		}
-		if said["en"] != "locate Workshop folder" || said["zh"] == said["en"] {
+		if said["en"] != "Locate Workshop folder" || said["zh"] == said["en"] {
 			t.Fatalf("titles: %q", said)
 		}
 		view.SetLang(hideIn)

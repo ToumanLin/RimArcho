@@ -518,9 +518,9 @@ func BuildNeeds(a *app.App, st *app.LoadoutState, ps *app.ProblemSet) *Needs {
 			// RimArcho; the default folder of a game never started (a new player, VM
 			// 2026-11-23) has no Player.log either, since the game never deletes its own.
 			if a.Store.LastLaunch(st.Ix.Env.ID).IsZero() {
-				n.MissingLog = T("not launched yet")
+				n.MissingLog = T("Not launched yet")
 			} else {
-				n.MissingLog = Tf("the last run's log was not found: %s", path)
+				n.MissingLog = Tf("The last run's log was not found: %s", path)
 			}
 		}
 	}

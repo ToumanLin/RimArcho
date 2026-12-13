@@ -36,7 +36,7 @@ func AuthorGroup() SettingGroup {
 		Lines:   []string{T("B.S. Aerospace Engineering, UCLA (class of 2027)")},
 		Seeking: T("Looking for a full-time role from spring 2027"),
 		Links: []CommunityLink{
-			{Label: T("Personal Website"), URL: "https://www.zixianz.com"},
+			{Label: T("Personal website"), URL: "https://www.zixianz.com"},
 			{Label: "LinkedIn", URL: "https://www.linkedin.com/in/zixianz"},
 			{Label: "GitHub", URL: "https://github.com/ToumanLin"},
 		},

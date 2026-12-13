@@ -79,7 +79,7 @@ func TestRule16214PerConfigSettingsLiveOnTheGameConfigPage(t *testing.T) {
 		t.Fatal("the Game Config page has no remove")
 	}
 	// only per-game rows: name, game folder (and version), saves, list, start, extra arguments, remove
-	if got := strings.Join(labels, "|"); got != "Name|game folder|Saves folder|Mod list|Start the game through|Extra arguments|Remove Game Config" {
+	if got := strings.Join(labels, "|"); got != "Name|game folder|Saves folder|Mod list|Start the game through|Extra arguments|Remove game config" {
 		t.Fatalf("Game Config page rows: %s", got)
 	}
 	folders := rule16214Section(t, view.SettingsPage(e.App, nil), view.GroupFolders)

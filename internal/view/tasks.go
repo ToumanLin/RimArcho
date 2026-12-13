@@ -661,7 +661,7 @@ func TaskTargetName(target string) string {
 	case target == PageTextures:
 		return T("Texture optimisation")
 	case target == PageEnv:
-		return T("Game Config")
+		return T("Game config")
 	case target == PageSettings:
 		return T("Settings")
 	case target == PageSaves:

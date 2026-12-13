@@ -129,7 +129,7 @@ func (m *model) topBar() string {
 	at, _ := m.navAt()
 	items := m.navItems()
 	need := m.needCount()
-	envText := T("No Game Config")
+	envText := T("No game config")
 	if m.envName != "" {
 		envText = m.envName
 		if mm := env.MajorMinor(m.gameVer); mm != "" {

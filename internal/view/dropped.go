@@ -43,7 +43,7 @@ func droppedNeed(a *app.App, st *app.LoadoutState) *Need {
 		Why:      Tf("the game resets its list when mods fail to load; RimArcho loaded the change as v%d. Left out: %s", to, strings.Join(shown, T(", "))),
 		Evidence: evidence(EvInferred, Tf("v%d → v%d", from, to)),
 		Actions: []Action{
-			viewAction(T("see the difference"), "loadout", "diff", fmt.Sprintf("v%d", from), fmt.Sprintf("v%d", to)),
+			viewAction(T("See the difference"), "loadout", "diff", fmt.Sprintf("v%d", from), fmt.Sprintf("v%d", to)),
 			// One step: u takes it back (16 §6), so no confirmation.
 			{Kind: ActLoadExternal, Key: "L", Label: Tf("Put back v%d", from), Version: from, Undo: true, Done: Tf("the list is v%d again", from)},
 			{Kind: ActKeepOutside, Key: "I", Label: T("Keep the change"), Done: Tf("v%d is kept", to)},

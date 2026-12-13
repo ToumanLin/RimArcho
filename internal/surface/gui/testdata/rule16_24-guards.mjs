@@ -73,8 +73,8 @@ test("rule16_24: the checked line: coverage, the check's state, the running game
   const scope = { S: { busy: {}, live: null }, N: { rail: null }, T: (s) => s, Tf, el: (t, c, x) => new Element(t, c, x) };
   const { checkState } = sourceFunctions("screens.js", ["checkState"], scope);
   const line = (d, rail = null, S = {}) => { scope.N.rail = rail; scope.S = { busy: {}, live: null, ...S }; return checkState(d).textContent; };
-  assert.equal(line({}, { security: { mods: 5, read: 5 } }), "checked all 5 mods");
-  assert.equal(line({}, { security: { mods: 1, read: 1 } }), "checked the 1 mod");
+  assert.equal(line({}, { security: { mods: 5, read: 5 } }), "Checked all 5 mods");
+  assert.equal(line({}, { security: { mods: 1, read: 1 } }), "Checked the 1 mod");
   assert.equal(line({}, { security: { mods: 5, read: 3 } }), "5 mods checked · 2 not read");
   assert.equal(line({}), "Up to date");
   assert.equal(line({ never: true }, { security: { mods: 5, read: 5 } }), "the mods' files are not checked yet");

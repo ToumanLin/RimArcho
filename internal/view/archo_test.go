@@ -24,7 +24,7 @@ func TestArchoMotionSettingsRow(t *testing.T) {
 						continue
 					}
 					found++
-					labels := []string{view.T("off"), view.T("still"), view.T("animated")}
+					labels := []string{view.T("Off"), view.T("Still"), view.T("Animated")}
 					hover := view.T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression")
 					if group.Title != view.T("Interface") || item.Label != view.T("Archo animation") ||
 						item.Value != value || item.Edit != "segments" || item.Hover != hover ||
@@ -36,7 +36,7 @@ func TestArchoMotionSettingsRow(t *testing.T) {
 						t.Fatal("Archo motion must follow GPU acceleration")
 					}
 					if lang == "zh" {
-						for _, key := range []string{"Archo animation", "still", "animated", "Archo's figure while pages load and in the first-run guide; still shows one picture per expression"} {
+						for _, key := range []string{"Archo animation", "Still", "Animated", "Archo's figure while pages load and in the first-run guide; still shows one picture per expression"} {
 							if view.T(key) == key {
 								t.Errorf("missing translation: %s", key)
 							}

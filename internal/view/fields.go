@@ -102,7 +102,7 @@ type FieldAction struct {
 }
 
 func workshopField(id string) Field {
-	return Field{Kind: FieldWorkshop, Label: T("workshop"), Value: id,
+	return Field{Kind: FieldWorkshop, Label: T("Workshop"), Value: id,
 		Act: ActURL, ActAt: T("web page"), URL: WorkshopURL(id),
 		Actions: []FieldAction{{Act: ActSteam, Label: T("Steam page")}}}
 }
@@ -175,7 +175,7 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 		fs = append(fs, TranslationFields(a, st, mod, d)...)
 	}
 	if deps := Deps(a, st, d); len(deps) > 0 {
-		fs = append(fs, Field{Kind: FieldDeps, Label: T("requires"), Value: depNames(deps), Items: deps})
+		fs = append(fs, Field{Kind: FieldDeps, Label: T("Requires"), Value: depNames(deps), Items: deps})
 	}
 	if cs := Conflicts(a, st, mod, d); len(cs) > 0 {
 		fs = append(fs, Field{Kind: FieldConflicts, Label: T("conflicts with"), Value: depNames(cs), Items: cs})

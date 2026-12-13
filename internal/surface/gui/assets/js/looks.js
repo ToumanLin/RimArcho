@@ -1049,7 +1049,7 @@ function confirmWrite(title, lines, goLabel, go) {
   const body = el("div", "lk-ask");
   body.append(pop.confirmBody(lines));
   const test = el("div", "lk-test");
-  const report = el("button", "btn small", T("feedback"));
+  const report = el("button", "btn small", T("Feedback"));
   report.type = "button";
   report.onclick = () => { pop.close(); L.ui.go("feedback"); };
   test.append(el("b", "", T("This feature is still in test. If something goes wrong, please report it.")), report);

@@ -189,7 +189,7 @@ test("the details' actions are in one area under the title", async () => {
   const row = host.querySelector(".md-bar .md-do");
   // each change is a word; its full wording is the hover text and the accessible name, the
   // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["notealiasTags", "backupresubscribe", "deleteDel"]);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupresubscribe", "deleteDel"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
     ["add note  n", "add alias", "g", "Backup this version", "", "Move to the recycle bin"]);

@@ -44,7 +44,7 @@ func resetAsk(q *app.ResetQuestion) *ResetAsk {
 	// Keeping changes nothing, so it needs no undo; the game's list is one step (16 §6).
 	r.Keep = Action{Kind: ActDismissConflict, Key: "I", Label: T("Keep my list"), Done: T("your list is kept; save or launch puts it in the game")}
 	r.Use = Action{Kind: ActLoadExternal, Key: "L", Label: T("Use the game's list"), Version: q.Version, Undo: true, Done: T("the game's list is in use")}
-	r.Diff = viewAction(T("see the difference"), "loadout", "diff", fmt.Sprintf("v%d", q.Version), "workspace")
+	r.Diff = viewAction(T("See the difference"), "loadout", "diff", fmt.Sprintf("v%d", q.Version), "workspace")
 	return r
 }
 

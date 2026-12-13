@@ -395,7 +395,7 @@ test("rule16_21: the feedback row: above background tasks, raised on its page, i
   h.S.screen = "feedback"; h.S.feedbackCrumb = "a bug";
   h.shell.sync();
   assert.ok(h.byId["nav-feedback"].classList.contains("on"));
-  assert.deepEqual(Array.from(h.shell.crumbs(), (c) => c.label), ["feedback", "a bug"]);
+  assert.deepEqual(Array.from(h.shell.crumbs(), (c) => c.label), ["Feedback", "a bug"]);
   h.S.screen = "home"; h.shell.sync();
   assert.equal(h.byId["nav-feedback"].classList.contains("on"), false);
 });

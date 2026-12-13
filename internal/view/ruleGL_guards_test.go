@@ -17,7 +17,7 @@ func TestRuleGLEnglishUIWords(t *testing.T) {
 			labels[it.ID] = it.Label
 		}
 	}
-	for id, want := range map[string]string{view.PageHome: "Start", view.PageNeeds: "Diagnostics", view.PageLibrary: "Mod library", view.PageEnv: "Game Config"} {
+	for id, want := range map[string]string{view.PageHome: "Start", view.PageNeeds: "Diagnostics", view.PageLibrary: "Mod library", view.PageEnv: "Game config"} {
 		if labels[id] != want {
 			t.Errorf("page %s is named %q, the glossary says %q", id, labels[id], want)
 		}

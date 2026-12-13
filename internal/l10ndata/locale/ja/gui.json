@@ -332,6 +332,7 @@
   "Everything is in RimArcho.": "すべて RimArcho に入りました。",
   "Finished parts are kept. %d not done.": "完了した項目はそのままです。未完了は %d件です。",
   "Game Configs": "ゲーム構成",
+  "Game configs": "ゲーム構成",
   "Only read from the other manager. Values you already have stay.": "他のマネージャーのファイルは読むだけです。今ある値はそのままです。",
   "Running as a background task. You can leave this page; it goes on.": "バックグラウンドタスクとして実行中です。このページを離れても続きます。",
   "The pack is ready to launch.": "パックを起動できます。",

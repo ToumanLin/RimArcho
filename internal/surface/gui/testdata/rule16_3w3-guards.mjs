@@ -66,7 +66,7 @@ test("rule16_3w3: Add Game Config labels its fields and shows a refusal in its f
     const labelled = f.closest("label") || f.getAttribute("aria-label") || f.getAttribute("aria-labelledby") || f.parent?.querySelector(".lbl")?.textContent;
     assert.ok(labelled, "a field without a label: " + f.tag + " " + f.className);
   }
-  await screen.querySelectorAll("button").find((b) => b.textContent === "Add Game Config").onclick(); await flush();
+  await screen.querySelectorAll("button").find((b) => b.textContent === "Add game config").onclick(); await flush();
   const err = screen.querySelector(".guide-foot .err");
   assert.ok(err, "no refusal in the footer"); assert.match(err.textContent, /Proton: the prefix/);
 });

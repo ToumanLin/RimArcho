@@ -108,6 +108,7 @@
   "game's Mods folder": "папка Mods игры",
   "%s Mods": "модов: %s",
   "follow system (%s)": "как в системе (%s)",
+  "Follow system (%s)": "Как в системе (%s)",
   "No RimWorld found": "RimWorld не найден",
   "choose its folder": "выбрать папку игры",
   "the folder with RimWorld.exe or RimWorldWin64.exe": "папка, где лежит RimWorld.exe или RimWorldWin64.exe",

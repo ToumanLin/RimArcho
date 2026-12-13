@@ -95,7 +95,7 @@ function cacheSection() {
   const card = el("section", "card settings");
   setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("a pack has its own: its first launch encodes every texture")]);
   for (const r of c.rows) {
-    const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("gone") : T("Game Config");
+    const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("gone") : T("Game config");
     const row = setRow(card, kind + "  " + (r.name || "—"), [{ text: r.data, paths: [r.data] }, r.note], el("span", r.clean ? "warn" : "muted", r.size || "—"));
     row.dataset.kind = r.kind;
   }

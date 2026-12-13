@@ -319,7 +319,7 @@ func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 		if msg.err != nil {
 			m.openPanel(T("analysis failed"), msg.err.Error())
 		} else if !m.analyzeQuiet {
-			m.status = T("analysis done")
+			m.status = T("Analysis done")
 		}
 		m.reload()
 		m.analyzeClock.Lap("reload")

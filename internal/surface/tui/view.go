@@ -287,7 +287,7 @@ func (m *model) hintPairs() (pairs [][2]string, prefix string) {
 	case m.panel != nil && m.panel.choices != nil:
 		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("Confirm")}, {"esc", T("Back")}}
 		if m.panel.onDelete != nil {
-			pairs = append(pairs, [2]string{"d", T("Remove Game Config")})
+			pairs = append(pairs, [2]string{"d", T("Remove game config")})
 		}
 	case m.tags != nil:
 		pairs = [][2]string{{"←→", T("Choose")}, {"enter", T("Apply")}, {"esc", T("Close")}, {"←", T("type a new tag")}}

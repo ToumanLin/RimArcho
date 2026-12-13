@@ -188,7 +188,7 @@ func Facts(mod *store.Mod, d *DetailData) []Fact {
 		fs = append(fs, Fact{Kind: FactVersion, Label: T("Version"), Value: d.Decl.ModVersion})
 	}
 	if ws := mod.WorkshopID(); IsNumber(ws) {
-		fs = append(fs, Fact{Kind: FactWorkshop, Label: T("workshop"), Value: ws})
+		fs = append(fs, Fact{Kind: FactWorkshop, Label: T("Workshop"), Value: ws})
 	}
 	fs = append(fs, Fact{Kind: FactTags, Label: T("Tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags})
 	if mod.Alias != "" {

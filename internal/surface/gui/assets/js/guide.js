@@ -541,7 +541,7 @@ function languageRow(card) {
   const r = el("div", "set");
   const values = ["auto", ...L.codes];
   const at = Math.max(0, values.indexOf(L.value));
-  r.append(seg([Tf("follow system (%s)", L.system), ...L.labels], at, async (k) => {
+  r.append(seg([Tf("Follow system (%s)", L.system), ...L.labels], at, async (k) => {
     if (values[k] === L.value) return;
     L.value = values[k];
     if (previewing()) return draw();
@@ -631,7 +631,7 @@ function configChoices(card) {
   name.spellcheck = false;
   name.disabled = !g;
   name.oninput = () => { if (g) g.name = name.value.trim(); };
-  row(T("Game Config name"), name);
+  row(T("Game config name"), name);
   // copying needs the copied config's game folder (env add --like refuses another one)
   const copy = canCopy(g);
   if (A.from && copy) {
@@ -662,7 +662,7 @@ function configChoices(card) {
     savesRow.append(editablePath(copyablePath(el("span", "", A.path || T("choose a user data folder")), A.path), choose), button(T("Change…"), "", choose));
   }
   card.append(box);
-  const add = button(T("Add Game Config"), "", held(async () => {
+  const add = button(T("Add game config"), "", held(async () => {
     if (!g) return;
     if (!g.name) { G.error = T("enter a Game Config name"); return draw(); }
     if (A.saves === "custom" && !A.path) { G.error = T("choose a user data folder"); return draw(); }
@@ -1246,7 +1246,7 @@ function copyGame(card) {
   name.placeholder = p?.name || "";
   name.spellcheck = false;
   name.onchange = () => { K.name = name.value.trim(); loadCopyPlan(); };
-  row(T("Game Config name"), name);
+  row(T("Game config name"), name);
   const mods = choiceControl(T("The game's Mods folder"), [
     { value: "no", label: T("not copied") },
     { value: "yes", label: Tf("copied too (%s)", p ? sizeText(p.modBytes) : "…") },

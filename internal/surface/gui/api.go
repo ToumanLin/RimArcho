@@ -2520,7 +2520,7 @@ func (s *API) startAnalyzeOf(list string, background bool) bool {
 		if readSecurity {
 			s.readSecurity()
 		}
-		s.endSelf(task, err, view.T("analysis done"))
+		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"done": true, "ok": err == nil}
 		if err != nil {
 			ev["error"] = failedText(view.TaskAnalyze, obj, err.Error())

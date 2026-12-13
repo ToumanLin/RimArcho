@@ -221,7 +221,7 @@ func TestTopBarDigitsAreShiftKeys(t *testing.T) {
 	e.AddEnv(false)
 	m := direct(t, e, 200, 40)
 	bar := ansi.Strip(m.topBar())
-	if !strings.Contains(bar, "8 "+T("Game Config")) || strings.Contains(bar, "7 "+T("Game Config")) {
+	if !strings.Contains(bar, "8 "+T("Game config")) || strings.Contains(bar, "7 "+T("Game config")) {
 		t.Fatalf("top bar %q", bar)
 	}
 	var pages []int

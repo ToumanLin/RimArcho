@@ -339,12 +339,12 @@ function renderSide() {
     ic.innerHTML = icon.feedback;
     fb.prepend(ic);
   }
-  $(".lbl", fb).textContent = T("feedback");
+  $(".lbl", fb).textContent = T("Feedback");
   // a reply from the developer the player has not seen yet (16 §2.14 My reports)
   let dot = fb.querySelector(".reply-dot");
   if (S.feedbackUnseen && !dot) fb.append(dot = el("span", "reply-dot"));
   else if (!S.feedbackUnseen && dot) dot.remove();
-  fb.title = S.feedbackUnseen ? T("feedback") + T("; ") + T("new reply") : T("feedback");
+  fb.title = S.feedbackUnseen ? T("Feedback") + T("; ") + T("new reply") : T("Feedback");
   const tl = $("#tasks-line");
   if (tl) {
     tl.classList.toggle("on", cur === "tasks");
@@ -396,7 +396,7 @@ export function crumbs() {
   const cur = current();
   let out = (sh && sh.crumbs && sh.crumbs[cur]) || [];
   if (S.screen === "guide") {
-    const from = S.guideFrom, label = from === "env" ? T("Add Game Config") : from === "preview" ? T("first-run guide (preview)") : T("getting started");
+    const from = S.guideFrom, label = from === "env" ? T("Add game config") : from === "preview" ? T("first-run guide (preview)") : T("getting started");
     out = (from === "env" || from === "preview" ? out : []).concat([{ label, id: "guide" }]);
   }
   // the first run's step 3 is the Import page, still inside the guide
@@ -407,7 +407,7 @@ export function crumbs() {
   if (S.screen === "settings" && S.settingsCrumb) out = out.concat([{ label: S.settingsCrumb, id: "settings" }]);
   // Feedback is its own sidebar row since 2026-11-18 (16 §2.1); the template or My reports
   // shown is its second level, as a list is the editor's (16 §2.2)
-  if (S.screen === "feedback") out = [{ label: T("feedback"), id: "feedback" }].concat(S.feedbackCrumb ? [{ label: S.feedbackCrumb, id: "feedback" }] : []);
+  if (S.screen === "feedback") out = [{ label: T("Feedback"), id: "feedback" }].concat(S.feedbackCrumb ? [{ label: S.feedbackCrumb, id: "feedback" }] : []);
   if (S.screen === "build") out = out.concat([{ label: T("Create a pack"), id: "build" }]);
   if (S.screen === "plan-export" && S.planExport) out = ((sh && sh.crumbs && sh.crumbs["plan:" + S.planExport.id]) || []).concat([{ label: T("Export"), id: "plan-export" }]);
   if (S.screen === "plans" && S.listCreating) out = out.concat([{ label: T("New list"), id: "plan:new" }]);

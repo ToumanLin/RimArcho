@@ -338,7 +338,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   Object.keys(run).forEach((k) => delete run[k]);
   Object.assign(run, { errors: 0, noRun: true, note: "the last run was not of this list" });
   await screens.needs(false);
-  assert.equal(runCard().querySelector("h2 .t").textContent, "no run of this list on record");
+  assert.equal(runCard().querySelector("h2 .t").textContent, "No run of this list on record");
   assert.equal(runCard().querySelector("h2 .need-hic"), null, "no status icon when nothing is wrong");
   assert.equal(runCard().querySelector(".need-run-note").textContent, "the last run was not of this list");
   // a run without errors that logged warnings (failed patches, missing references) counts

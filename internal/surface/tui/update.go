@@ -885,7 +885,7 @@ func (m *model) chooseEnv() tea.Cmd {
 	}
 	p.choiceLabels = labels
 	p.choices = append(p.choices, "+ add-environment")
-	p.choiceLabels["+ add-environment"] = "+ " + T("Add Game Config")
+	p.choiceLabels["+ add-environment"] = "+ " + T("Add game config")
 	p.onPick = func(m *model, name string) tea.Cmd {
 		if name == "+ add-environment" {
 			cmd := m.openCmdLine()
@@ -915,7 +915,7 @@ func (m *model) removeEnv(name string) {
 		m.say(sayFail, m.humanize(err.Error()))
 		return
 	}
-	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s, esc: cancel", T("Remove Game Config")))
+	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s, esc: cancel", T("Remove game config")))
 	m.panel = &panel{title: view.EnvRemovalTitle(r), lines: lines,
 		onEnter: func(m *model) tea.Cmd {
 			m.app.EnvName = ""

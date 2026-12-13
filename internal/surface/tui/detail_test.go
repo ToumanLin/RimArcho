@@ -72,7 +72,7 @@ func TestDetailContent(t *testing.T) {
 	}
 	got := plainLines(m.detailLayout(detailOpts{width: 50, descMax: 12}))
 	for _, want := range []string{"Alpha Plus", "Package", "tester.a", "workshop", "1001", "Tags", "weapons", "Alias", "(Alpha)", "Note", "keep after Harmony",
-		"requires", "Harmony (not enabled)", "Description / Workshop page", "Alpha adds things.", "• one", "[images ×1]", "… enter shows all", "technical information, i"} {
+		"Requires", "Harmony (not enabled)", "Description / Workshop page", "Alpha adds things.", "• one", "[images ×1]", "… enter shows all", "technical information, i"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("detail lacks %q:\n%s", want, got)
 		}

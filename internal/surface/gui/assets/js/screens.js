@@ -1009,7 +1009,7 @@ function lagBlock(d) {
     try { await api.LagAnalyze(save); S.busy.lag = true; say("busy", Tf("finding what slows %s…", save)); } catch (e) { say("fail", errText(e)); return; }
     drawNeeds();
   }) : null;
-  if (!v.supported) body.append(railLine(v.why || T("needs RimWorld 1.7: older versions have no built-in profiler")));
+  if (!v.supported) body.append(railLine(v.why || T("Needs RimWorld 1.7: older versions have no built-in profiler")));
   else if (S.busy.lag) body.append(railLine(T("Analysing in a test run…")));
   else if (!v.has) body.append(railLine(save ? T("not analysed yet") : T("load a save in the game once, then analyse it here"), go, T("analyse"), ""));
   else {
@@ -1059,7 +1059,7 @@ function runBlock(d) {
   const words = live
     // lines rated below errors are warnings here too, as the last run counts them (1.1.11 V2)
     ? (n === 1 ? T("1 error in this run") : n ? Tf("%d errors in this run", n) : lw === 1 ? T("1 warning in this run") : lw ? Tf("%d warnings in this run", lw) : T("no errors in this run"))
-    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("no run of this list on record")
+    : (n === 1 ? T("1 error last time") : n ? Tf("%d errors last time", n) : unknown ? T("No run of this list on record")
       // lines rated below errors (a failed patch, a missing reference): counted, never "no errors"
       : r.warnings === 1 ? T("1 warning last time") : r.warnings ? Tf("%d warnings last time", r.warnings) : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
@@ -1545,7 +1545,7 @@ function checkState(d) {
   const sc = N.rail && N.rail.security;
   if (kind === "current" && sc && sc.mods) {
     const left = sc.mods - sc.read;
-    words = left > 0 ? Tf("%d mods checked · %d not read", sc.mods, left) : sc.mods === 1 ? T("checked the 1 mod") : Tf("checked all %d mods", sc.mods);
+    words = left > 0 ? Tf("%d mods checked · %d not read", sc.mods, left) : sc.mods === 1 ? T("Checked the 1 mod") : Tf("Checked all %d mods", sc.mods);
   }
   if (S.live && S.live.running) words = S.live.pack ? Tf("pack %s", S.live.pack) : S.live.since ? Tf("the game is running since %s", S.live.since) : T("Game running");
   const tip = d.checked && (kind === "current" || kind === "stale") ? words + ", " + d.checked : words;
@@ -3069,7 +3069,7 @@ export async function environment() {
   const top = sc.scrollTop;
   sc.innerHTML = "";
   const current=(p.envs||[]).find(e=>e.current);
-  const w = page("env", T("Game Config = game version + Mod options; RimWorld starts from it"), act(T("Add Game Config"), "plus", () => ui.go("guide")), act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")), rescanButton());
+  const w = page("env", T("Game Config = game version + Mod options; RimWorld starts from it"), act(T("Add game config"), "plus", () => ui.go("guide")), act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")), rescanButton());
   sc.append(w);
   // 1. the game versions on this computer (16 §2.8): each game, the configs that play it
   const gameLab = el("div", "label section", T("game versions on this computer"));
@@ -3089,7 +3089,7 @@ export async function environment() {
     row.append(l);
     const uses = el("div", "uses");
     if (g.detected) {
-      uses.append(el("span", "chip", T("not added yet")), button(T("Add Game Config"), "", () => ui.go("guide:game:" + g.path), "quiet"));
+      uses.append(el("span", "chip", T("not added yet")), button(T("Add game config"), "", () => ui.go("guide:game:" + g.path), "quiet"));
     } else {
       // the configs as chips, the one in use tinted; the sentence is for hover and readers
       visTip(uses, Tf("Game Configs using this game: %s", g.configs.join(", ")), "group", false);
@@ -3122,7 +3122,7 @@ export async function environment() {
     } else {
       row.append(button(T("Use this one"), "", () => ui.useEnv(e.name)));
     }
-    row.append(button(T("Remove Game Config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
+    row.append(button(T("Remove game config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
     card.append(row);
   }
   w.append(card);
@@ -3148,7 +3148,7 @@ export async function removeEnv(name) {
   const popup = S.popup;
   try { p = await api.EnvRemovePreview(name); } catch (e) { say("fail", errText(e)); return; }
   if (S.popup !== popup) return; // a dialog opened meanwhile stays
-  pop.confirm(p.title, p.lines, T("Remove Game Config"), async () => {
+  pop.confirm(p.title, p.lines, T("Remove game config"), async () => {
     try { say("ok", await api.RemoveEnv(name)); } catch (e) { say("fail", errText(e)); return; }
     for (const c of S.cols) { c.query = ""; c.cursor = 0; c.sel.clear(); }
     await ui.reload();

@@ -34,7 +34,7 @@ func ruleGLSortedKeys(m map[string]string) []string {
 }
 
 // TestRuleGLFixedUIForms: glossary, every language: the interface's fixed names (the table
-// below holds each language's word). Game Config has one fixed form per language and its
+// below holds each language's word). Game Config (as a label: Game config) has one fixed form per language and its
 // page explains it as game version + Mod options; installed games are "Game versions"; the
 // two scan verbs are rescan and check again (zh-TW: zh's words in Traditional script); the lock library is the backup library and a
 // locked version a backup version; pin and unpin are backup this version / stop using this
@@ -47,7 +47,9 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 		lang map[string]string
 	}{
 		{"Game Config", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0438\u0433\u0440\u044b"}},
+		{"Game config", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0438\u0433\u0440\u044b"}},
 		{"Game Configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
+		{"Game configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
 		{"game versions on this computer", map[string]string{"zh": "\u672c\u673a\u7684\u6e38\u620f\u7248\u672c", "zh-TW": "\u672c\u6a5f\u7684\u904a\u6232\u7248\u672c", "ja": "\u3053\u306ePC\u306e\u30b2\u30fc\u30e0\u30d0\u30fc\u30b8\u30e7\u30f3"}},
 		{"Rescan", map[string]string{"zh": "\u91cd\u65b0\u626b\u63cf", "zh-TW": "\u91cd\u65b0\u6383\u63cf"}},
 		{"Check again", map[string]string{"zh": "\u91cd\u65b0\u68c0\u67e5", "zh-TW": "\u91cd\u65b0\u6aa2\u67e5"}},

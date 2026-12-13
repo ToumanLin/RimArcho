@@ -172,7 +172,7 @@ func (m *model) homeLines(n int) []string {
 	}
 	r := m.homeRow()
 	if r == nil {
-		add("  " + sDimS.Render(T("No Game Config")))
+		add("  " + sDimS.Render(T("No game config")))
 		return out
 	}
 	add("  " + sBold.Render(r.Name))
@@ -180,7 +180,7 @@ func (m *model) homeLines(n int) []string {
 	// labels in one column as wide as the longest, and everything below them on the value
 	// column (16 §7 grid)
 	lw := 0
-	for _, s := range []string{"Game Config", "list", "Last game"} {
+	for _, s := range []string{"Game config", "List", "Last game"} {
 		lw = max(lw, width.StringWidth(T(s)))
 	}
 	label := func(s string) string { return sDimS.Render(fit(T(s), lw)) + "  " }
@@ -189,12 +189,12 @@ func (m *model) homeLines(n int) []string {
 	if r.GameVersion != "" {
 		ver += "  " + sDimS.Render(r.GameVersion)
 	}
-	add("  " + label("Game Config") + ver)
+	add("  " + label("Game config") + ver)
 	state := sText.Render(r.State)
 	if r.Level == view.LevelBad {
 		state = sErrS.Render(r.State)
 	}
-	add("  " + label("list") + sText.Render(r.Facts) + "  " + state)
+	add("  " + label("List") + sText.Render(r.Facts) + "  " + state)
 	if h.data.MissingLog != "" {
 		for _, line := range wrap(h.data.MissingLog, max(1, m.w-2)) {
 			add("  " + sSecond.Render(line))

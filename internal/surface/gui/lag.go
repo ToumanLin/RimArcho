@@ -34,7 +34,7 @@ func (s *API) LagAnalyze(save string) error {
 		s.mu.Lock()
 		s.busy["lag"] = false
 		s.mu.Unlock()
-		s.endSelf(task, err, view.T("analysis done"))
+		s.endSelf(task, err, view.T("Analysis done"))
 		ev := map[string]any{"ok": err == nil}
 		if err != nil {
 			ev["error"] = failedText(view.TaskLag, save, err.Error())

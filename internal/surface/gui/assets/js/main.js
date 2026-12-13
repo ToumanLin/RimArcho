@@ -1171,12 +1171,12 @@ async function chooseEnv() {
   const rows = S.board?.environmentRows || [];
   if (!rows.length) return go("guide"); // no game yet: Add Game Config is the page for it
   const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("in use") : ""));
-  labels.push("+ " + T("Add Game Config"));
+  labels.push("+ " + T("Add game config"));
   pop.choose(T("switch Game Config"), labels, (i) => {
     // Add Game Config is a page (16 §2.15), not a dialog
     if (i === rows.length) return go("guide");
     return useEnv(rows[i].name);
-  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("Remove Game Config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
+  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("Remove game config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
 }
 
 async function useEnv(name) {
@@ -1812,7 +1812,7 @@ async function start() {
       return;
     }
     S.busy.analyze = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (verdictNote && Date.now() - verdictNote.at < 60e3) { const n = verdictNote; setTimeout(() => sayVerdict(n), 1500); }
     await reload();
     scr.analyzeEvent(ev);
@@ -1821,7 +1821,7 @@ async function start() {
   // a lag analysis ended (19 §10): its card shows the result
   on("lag", async (ev) => {
     S.busy.lag = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("analysis done") : ev.error);
+    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
     if (S.screen === "needs") scr.needs(true);
   });
   // The Linux window's side buttons arrive from GTK, not as mouse events (sidebuttons_linux.go).

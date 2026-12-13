@@ -288,7 +288,7 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 	if p, _ := a.Store.CurrentPlan(e.ID); p != nil {
 		current = p.Name
 	}
-	return []SettingGroup{{Title: T("This Game Config"), Items: []SettingItem{
+	return []SettingGroup{{Title: T("This game config"), Items: []SettingItem{
 		{Key: "environment.name", Label: T("Name"), Value: e.Name, Edit: "text", Argv: []string{"env", "set", e.Name, "--name", "{}"}},
 		{Label: T("game folder"), Value: e.GameRoot, ValuePath: true, Note: version, Edit: "path", Argv: []string{"env", "set", e.Name, "--game", "{}"}},
 		// shared / own / a folder the player chooses (custom: the page asks for the folder,
@@ -300,7 +300,7 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 		{Key: "environment.list", Label: T("Mod list"), Value: current},
 		{Label: T("Start the game through"), Value: e.Launch, Edit: "choice", Choices: []string{"steam", "direct"}, ChoiceLabels: []string{"Steam", T("the game's own exe")}, Argv: []string{"env", "set", e.Name, "--launch", "{}"}},
 		{Label: T("Extra arguments"), Value: app.DisplayLaunchArgs(a.LaunchArgs(e.ID)), Edit: "text", Argv: []string{"env", "set", e.Name, "--launch-args", "{}"}},
-		{Key: "environment.remove", Label: T("Remove Game Config"), Actions: []SettingAction{{Label: T("Remove Game Config"), Argv: []string{"env", "remove", e.Name}}}},
+		{Key: "environment.remove", Label: T("Remove game config"), Actions: []SettingAction{{Label: T("Remove game config"), Argv: []string{"env", "remove", e.Name}}}},
 	}}}
 }
 
@@ -410,7 +410,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		onOff(T("images in descriptions"), "workshop.images"),
 		gpu,
 		{Label: T("Archo animation"), Value: cmds.Setting(a, "ui.archo.motion"), Edit: "segments",
-			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("off"), T("still"), T("animated")},
+			Choices: []string{"off", "still", "live"}, ChoiceLabels: []string{T("Off"), T("Still"), T("Animated")},
 			Hover: T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression"),
 			Argv:  []string{"config", "set", "ui.archo.motion", "{}"}},
 		{Label: T("Motion"), Value: cmds.Setting(a, "ui.motion"), Edit: "segments", Choices: cmds.SettingChoices("ui.motion"),
