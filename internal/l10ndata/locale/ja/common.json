@@ -475,6 +475,7 @@
   "no suggested command for this problem": "この問題に対する推奨コマンドはありません",
   "noise": "重要度の低いログ",
   "none": "なし",
+  "None": "なし",
   "none, # adds": "なし。#で追加",
   "not analyzed yet — A to analyze (child process)": "未解析（Aで解析）",
   "not downloaded": "未ダウンロード",

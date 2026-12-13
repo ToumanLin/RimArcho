@@ -237,7 +237,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("Lists"), "content": T("content"), "has": T("Has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "auto": T("Suggested tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "state": T("State"), "used": T("used in"), "updated": T("Update date"), "added": T("Added"), "lang": T("Game language")}[k]
+	return map[string]string{"lists": T("Lists"), "content": T("Content"), "has": T("Has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "auto": T("Suggested tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "state": T("State"), "used": T("Used in"), "updated": T("Update date"), "added": T("Added"), "lang": T("Game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -292,7 +292,7 @@ func LibSetNote(a *app.App, ref, text string) (string, error) {
 
 // LibColumnTitle is a table column's header.
 func LibColumnTitle(k string) string {
-	return map[string]string{"name": T("Name"), "size": T("Size"), "state": T("State"), "source": T("Library source"), "used": T("used in"),
+	return map[string]string{"name": T("Name"), "size": T("Size"), "state": T("State"), "source": T("Library source"), "used": T("Used in"),
 		"updated": T("Update date"), "added": T("Added"), "version": T("Supported versions"), "author": T("Author"), "tags": T("Tags"), "played": T("Last played")}[k]
 }
 

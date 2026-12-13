@@ -475,6 +475,7 @@
   "no suggested command for this problem": "此问题没有建议命令",
   "noise": "已知噪声",
   "none": "无",
+  "None": "无",
   "none, # adds": "无，按 # 添加",
   "not analyzed yet — A to analyze (child process)": "尚未分析 — 按 A 分析（子进程）",
   "not downloaded": "未下载",

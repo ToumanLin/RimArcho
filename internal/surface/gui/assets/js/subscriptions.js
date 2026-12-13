@@ -392,7 +392,7 @@ function section(body, title, right) {
 
 function usedIn(body, used) {
   if (!used || !used.length) return;
-  const s = section(body, T("used in"));
+  const s = section(body, T("Used in"));
   const pills = el("div", "subs-pills");
   const plan = V.data?.history?.plan;
   for (const u of used) pills.append(el("span", "pill" + (u === plan ? " on" : ""), u));

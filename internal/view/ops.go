@@ -127,8 +127,8 @@ func opLabel(code string) string {
 		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
 		OpSteam: T("Steam page"),
 		OpPin:   T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
-		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("resubscribe"),
-		OpUnsub: T("unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
+		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("Resubscribe"),
+		OpUnsub: T("Unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
 		OpPackSub:  T("Subscribe translation pack"),
 		OpTextures: T("Convert textures to DDS"), OpTexClean: T("Remove the converted textures"),
 	}[code]

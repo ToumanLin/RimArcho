@@ -94,6 +94,7 @@
   "Close RimArcho": "RimArchoを終了",
   "Close the window. RimArcho deletes its data and the program once it has closed": "ウィンドウを閉じると、RimArchoのデータとプログラムが削除されます",
   "content": "コンテンツ",
+  "Content": "コンテンツ",
   "Copy": "コピー",
   "Copy a list": "リストをコピー",
   "Couldn't verify copy: %s": "コピーを検証できませんでした：%s",

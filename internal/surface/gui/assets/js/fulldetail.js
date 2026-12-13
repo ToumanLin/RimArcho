@@ -172,7 +172,7 @@ function draw(loading) {
 
   // 3 used in
   const us = el("section", "card pad fd-used");
-  const usHead = el("div", "fd-h", T("used in"));
+  const usHead = el("div", "fd-h", T("Used in"));
   us.append(usHead);
   for (const x of copies()) {
     const line = el("div", "fd-useline");
@@ -192,7 +192,7 @@ function draw(loading) {
   // 4 the fields
   if (F.d && F.d.fields) {
     const fs = el("section", "card pad fd-fields");
-    const fsHead = el("div", "fd-h", T("fields"));
+    const fsHead = el("div", "fd-h", T("Fields"));
     fs.append(fsHead, fieldList(F.d.fields, { tags: () => runOp("tags"), folder: () => runOp("folder") }));
     side.append(fs);
     area(fs, fsHead);

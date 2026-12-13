@@ -94,6 +94,7 @@
   "Close RimArcho": "RimArcho 닫기",
   "Close the window. RimArcho deletes its data and the program once it has closed": "창을 닫으세요. RimArcho가 닫히면 데이터와 프로그램을 삭제해요",
   "content": "콘텐츠",
+  "Content": "콘텐츠",
   "Copy": "복사",
   "Copy a list": "목록 복사",
   "Couldn't verify copy: %s": "사본을 검증할 수 없음: %s",

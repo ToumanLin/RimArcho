@@ -94,6 +94,7 @@
   "Close RimArcho": "关闭 RimArcho",
   "Close the window. RimArcho deletes its data and the program once it has closed": "关闭窗口。RimArcho 关闭后删除自己的数据和程序",
   "content": "内容",
+  "Content": "内容",
   "Copy": "复制",
   "Copy a list": "复制列表",
   "Couldn't verify copy: %s": "副本缺失或被改过：%s",

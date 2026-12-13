@@ -94,6 +94,7 @@
   "Close RimArcho": "Закрыть RimArcho",
   "Close the window. RimArcho deletes its data and the program once it has closed": "Закройте окно. RimArcho удалит свои данные и программу после закрытия",
   "content": "содержимое",
+  "Content": "Содержимое",
   "Copy": "Копировать",
   "Copy a list": "Копировать список",
   "Couldn't verify copy: %s": "Не удалось проверить копию: %s",

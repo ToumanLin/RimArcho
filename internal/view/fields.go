@@ -256,7 +256,7 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 	for _, u := range i.UsedIn {
 		uses = append(uses, libUseText(u.Value()))
 	}
-	add(FieldUsed, T("used in"), strings.Join(uses, "  "), uses)
+	add(FieldUsed, T("Used in"), strings.Join(uses, "  "), uses)
 	if i.Sized {
 		add(FieldSize, T("Size"), render.Size(i.Bytes), nil)
 	}

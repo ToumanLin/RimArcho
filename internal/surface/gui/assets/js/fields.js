@@ -175,7 +175,7 @@ export function fieldList(fields, acts = {}) {
       v.append(lv);
       for (const c of f.list || []) v.append(el("span", "chip", c));
     } else if (f.kind === "tags") {
-      if (!f.list || !f.list.length) { if (!f.auto || !f.auto.length) v.append(el("span", "dim", T("none"))); }
+      if (!f.list || !f.list.length) { if (!f.auto || !f.auto.length) v.append(el("span", "dim", T("None"))); }
       else if (acts.tagOrder && f.list.length > 1 || acts.openTag) v.append(tagOrderChips(f.list, acts.tagOrder || (() => {}), "chip tag-chip", acts.openTag || null));
       else for (const t of f.list) v.append(tagChip(t));
       // suggested tags after the player's (07 §6.1): outlined, the reason on hover, a click answers
