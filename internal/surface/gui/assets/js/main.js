@@ -19,7 +19,7 @@ import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
 import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
-import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
+import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
 import { createBar } from "./filterbar.js";
 import { veilDetail, followDetail, showDetail, scrollDetail, refreshCopies, showPanel } from "./detail.js";
@@ -59,6 +59,7 @@ import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
 import { needParts } from "./needtext.js";
+import { searchReturn } from "./searchreturn.js";
 import { planActions as headActions } from "./planhead.js";
 import { resetBar, askReset } from "./resetask.js";
 import * as problems from "./problems.js";
@@ -1302,14 +1303,20 @@ function searchKey(k, e, inp) {
 // barChanged: the bar's search or filters changed (or it opened): both lists again, the
 // cursors kept on their mods.
 let barSeq = 0;
+const searchBack = searchReturn();
 async function barChanged() {
   const n = ++barSeq;
-  const keep = [0, 1].map((k) => curKey(k));
+  const searching = !!S.bar.search.trim();
+  const back = searchBack.change(searching, [0, 1].map((k) => curKey(k)), [0, 1].map((k) => $(`.area[data-area="${k}"] .rows`)?.scrollTop || 0));
+  const keep = back ? back.map((b) => b.key) : [0, 1].map((k) => curKey(k));
   await Promise.all([0, 1].map((k) => refilter(k, keep[k])));
   if (n !== barSeq) return;
+  if (searching) searchBack.filtered([0, 1].map((k) => curKey(k)));
   S.bar.draw();
-  for (const k of [0, 1]) ensureVisible(k);
+  if (!back) for (const k of [0, 1]) ensureVisible(k);
   renderLists();
+  // the search was cleared: back to where each column was, or to the Mod picked meanwhile (GitHub #81)
+  if (back) back.forEach((b, k) => scrollBack(k, b.top, b.center));
   renderWhere();
   renderHints();
   detailFollow();
@@ -1733,6 +1740,8 @@ async function start() {
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /" });
+  const forgetBar = S.bar.forget;
+  S.bar.forget = () => { searchBack.forget(); forgetBar(); }; // another list: no way back to the old one's scroll
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
   wireLists(ui);

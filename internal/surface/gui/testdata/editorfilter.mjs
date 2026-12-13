@@ -283,3 +283,26 @@ test("a column the filter bar empties says nothing matches", async () => {
   assert.equal(said(0),"Every installed mod is enabled");
   cols[1].items=[]; assert.equal(said(1),"Nothing enabled yet");
 });
+test("clearing the search goes back to the scroll before it, or to the Mod picked during it (GitHub #81)", async () => {
+  const { searchReturn } = await loadModules("./searchreturn.js", {});
+  // nothing picked: each column's cursor and scroll from before the search
+  let r = searchReturn();
+  assert.equal(r.change(true, ["a", "x"], [700, 40]), null);
+  r.filtered(["b", "x"]); // the filter moved column 0's cursor off a hidden row
+  assert.equal(r.change(true, ["b", "x"], [0, 0]), null);
+  r.filtered(["c", "x"]);
+  assert.equal(JSON.stringify(r.change(false, ["c", "x"], [0, 0])), JSON.stringify([{ key: "a", top: 700 }, { key: "x", top: 40 }]));
+  assert.equal(r.change(false, ["a", "x"], [700, 40]), null, "once");
+  // a Mod picked during the search, then more typing: it stays and comes to the middle
+  r = searchReturn();
+  r.change(true, ["a", "x"], [700, 40]);
+  r.filtered(["b", "x"]);
+  r.change(true, ["d", "x"], [0, 0]); // the player clicked d
+  r.filtered(["d", "x"]);
+  assert.equal(JSON.stringify(r.change(false, ["d", "x"], [0, 0])), JSON.stringify([{ key: "d", center: true }, { key: "x", top: 40 }]));
+  // another list opened meanwhile: nothing to go back to
+  r = searchReturn();
+  r.change(true, ["a", "x"], [700, 40]);
+  r.forget();
+  assert.equal(r.change(false, ["a", "x"], [0, 0]), null);
+});
