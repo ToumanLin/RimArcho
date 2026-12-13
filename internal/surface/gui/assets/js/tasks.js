@@ -76,10 +76,10 @@ export function foot(p) {
     const f = (p.pct / 100) * 34.6;
     ic.innerHTML = `<svg class="ring" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.5"/><circle class="v" cx="8" cy="8" r="5.5" style="stroke-dasharray:${f.toFixed(1)} 40"/></svg>`;
   } else ic.innerHTML = icon.tasks;
-  b.append(ic, el("span", "lbl word-facts", busy ? p.foot : T("background tasks")));
+  b.append(ic, el("span", "lbl word-facts", busy ? p.foot : T("Background tasks")));
   if (p && p.running) b.append(el("span", "cnt num", p.pct + "%"));
   if (p && p.unseen) b.append(el("span", "badge-n red num", String(p.unseen)));
-  b.title = T("background tasks") + T("; ") + "ctrl+j";
+  b.title = T("Background tasks") + T("; ") + "ctrl+j";
 }
 
 // relang: the language changed (16 §2.14). The foot line is drawn again even though no task
@@ -242,7 +242,7 @@ function build() {
   sc.innerHTML = "";
   const w = page("fill tasks", "",
     pageAct(T("What RimArcho did"), "log", () => showOps(), "W"),
-    pageAct(T("clear finished"), "ok", () => run("clear", []), "C"));
+    pageAct(T("Clear finished"), "ok", () => run("clear", []), "C"));
   const root = el("div", "tk");
   const side = el("div", "fcol tk-side");
   const list = el("section", "area tk-list");
@@ -484,10 +484,10 @@ function drawSum() {
   box.append(acts);
   const facts = el("div", "facts");
   const fact = (k, v) => { if (!v) return; const s = el("span", "", k); s.append(el("b", " word-facts", v)); facts.append(s); };
-  fact(T("queue"), r.laneText);
+  fact(T("Queue"), r.laneText);
   if (r.laneNote && facts.lastChild) facts.lastChild.title = r.laneNote; // how the queue works: on hover
-  fact(T("started"), r.time);
-  fact(T("took"), r.dur);
+  fact(T("Started"), r.time);
+  fact(T("Took"), r.dur);
   box.append(facts);
 }
 
@@ -602,9 +602,9 @@ function itemMenu(x, y, keys) {
   if (!it || !t) return;
   const acts = [
     { label: T("see it in the mod library"), key: "o", run: () => toLibrary(it.name) },
-    { label: T("open the folder"), key: "ctrl+o", run: () => run("folder", [t], it.ref) },
+    { label: T("Open the folder"), key: "ctrl+o", run: () => run("folder", [t], it.ref) },
   ];
-  if (it.workshopURL) acts.push({ label: T("open the Workshop page"), run: () => api.OpenURL(it.workshopURL).catch((e) => say("fail", errText(e))) });
+  if (it.workshopURL) acts.push({ label: T("Open the Workshop page"), run: () => api.OpenURL(it.workshopURL).catch((e) => say("fail", errText(e))) });
   if (it.state === "fail" && !it.permanent) acts.push({ sep: true }, { label: T("try only this one again"), key: "r", run: () => run("retry", [t], it.ref) });
   acts.push({ label: T("copy the name"), key: "ctrl+c", run: () => copy(it.name) });
   pop.menu(x, y, acts, keys, { name: it.name, opener: els.iscroll });
@@ -671,7 +671,7 @@ async function run(act, rows, ref = "") {
     const text = await api.TaskAct(act, rows.map((r) => r.id), ref);
     if (act === "forget" || act === "clear") {
       say("ok", text);
-      const s = $("#status"), a = el("a", "", T("undo"));
+      const s = $("#status"), a = el("a", "", T("Undo"));
       a.onclick = () => run("undo", []);
       s.append(a);
     } else if (text) say("ok", text);
@@ -818,12 +818,12 @@ export function where() {
 }
 export function hintList() {
   if (X.view === "ops") return ops.hintList();
-  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("pick a value") }, { key: "enter", label: T("only these") }, { key: "x", label: T("leave out") }, { key: "esc", label: T("close") }];
-  if (X.focus === "items") return [{ key: "↑↓", label: T("move") }, { key: "←", label: T("back to the tasks") }, { key: "o", label: T("see it in the mod library") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("all keys") }];
+  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("pick a value") }, { key: "enter", label: T("only these") }, { key: "x", label: T("leave out") }, { key: "esc", label: T("Close") }];
+  if (X.focus === "items") return [{ key: "↑↓", label: T("move") }, { key: "←", label: T("back to the tasks") }, { key: "o", label: T("see it in the mod library") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("All keys") }];
   const r = current();
   const out = [{ key: "↑↓", label: T("move") }];
   if (r && r.items && r.items.length) out.push({ key: "enter", label: T("every item") });
   for (const a of (r && r.acts) || []) if (out.length < 6) out.push({ key: a.key, label: a.label });
-  out.push({ key: "?", label: T("all keys") });
+  out.push({ key: "?", label: T("All keys") });
   return out;
 }

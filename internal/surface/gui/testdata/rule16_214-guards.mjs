@@ -31,8 +31,8 @@ const rule16214Groups = () => [
   { key: "updates", title: "updates", attention: "none", sections: [{ key: "updates", title: "update checks" }, { key: "data", title: "community data" }] },
   { key: "accounts", title: "accounts and network", attention: "none", sections: [{ key: "accounts", title: "accounts" }, { key: "network", title: "network" }, { key: "privacy", title: "privacy" }] },
   { key: "folders", title: "folders and storage", attention: "none", sections: [{ key: "folders", title: "folders" }, { key: "storage", title: "storage" }] },
-  { key: "tools", title: "tools", attention: "none", sections: [{ key: "tools", title: "tools" }, { key: "log", title: "game log" }, { key: "agent", title: "Archo Agent" }] },
-  { key: "ignored", title: "ignored warnings", attention: "none" },
+  { key: "tools", title: "tools", attention: "none", sections: [{ key: "tools", title: "tools" }, { key: "log", title: "Game log" }, { key: "agent", title: "Archo Agent" }] },
+  { key: "ignored", title: "Ignored warnings", attention: "none" },
   { key: "uninstall", title: "uninstall", attention: "none" },
 ];
 
@@ -262,7 +262,7 @@ const rule16214Steps = [{ key: "accounts", title: "A" }, { key: "files", title: 
 
 // 16 §2.14 "Uninstall": while it runs, the steps show ✓ (done), in progress, muted (to come)
 // and "after closing", never finished early; the progress comes back from Go after a
-// frontend refresh; success leaves only "close RimArcho", a failure expands its failed
+// frontend refresh; success leaves only "Close RimArcho", a failure expands its failed
 // step and offers uninstalling again.
 test("rule16_2.14: uninstall progress marks steps, survives a refresh, and reports", async () => {
   const { m, screen } = await rule16214Uninstall({ running: true, steps: rule16214Steps, stepKey: "files", i: 2, n: 9 });
@@ -275,10 +275,10 @@ test("rule16_2.14: uninstall progress marks steps, survives a refresh, and repor
   const step = (err) => ({ key: "files", title: "F", text: "", items: [{ path: "C:/x", verb: "removed", done: !err, err }] });
   m.event({ done: true, page: { ran: true, failed: 0, result: "done", steps: [step("")] } });
   await rule16214Flush();
-  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["close RimArcho"]);
+  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["Close RimArcho"]);
   m.event({ done: true, page: { ran: true, failed: 1, result: "1 failed", steps: [step("locked")] } });
   await rule16214Flush();
-  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["uninstall RimArcho…"]);
+  assert.deepEqual(screen.querySelectorAll("button").map((b) => b.textContent), ["Uninstall RimArcho…"]);
   assert.equal(screen.querySelector(".un-items").open, true, "the failed step is expanded");
 });
 
@@ -335,7 +335,7 @@ test("rule16_2.14: switching templates keeps answers and title; attachments foll
   assert.equal(h.attached.at(-1).opts.log, false);
 });
 
-// 16 §2.14 "Similar requests": about 0.4 s after typing in a feature request stops, the
+// 16 §2.14 "similar requests": about 0.4 s after typing in a feature request stops, the
 // similar open requests are asked for.
 test("rule16_2.14: similar requests are asked 0.4 s after typing stops", async () => {
   const h = await rule16214Feedback();
@@ -349,7 +349,7 @@ test("rule16_2.14: similar requests are asked 0.4 s after typing stops", async (
   assert.deepEqual(h.similar, ["dark lists"]);
 });
 
-// 16 §2.14 "My reports": a page with an unseen reply lands on My reports, that report marked
+// 16 §2.14 "my reports": a page with an unseen reply lands on My reports, that report marked
 // (centred), the title not focused; the replies are then marked seen.
 test("rule16_2.14: an unseen reply lands on My reports", async () => {
   let seen = 0;

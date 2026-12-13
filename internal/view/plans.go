@@ -188,7 +188,7 @@ func PlanFroms(a *app.App) ([]PlanFrom, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []PlanFrom{{From: "", Label: T("an empty list")}, {From: "current", Label: Tf("a copy of %s", p.Name)}}
+	out := []PlanFrom{{From: "", Label: T("An empty list")}, {From: "current", Label: Tf("a copy of %s", p.Name)}}
 	vs, err := a.Store.Versions(p.ID)
 	if err != nil {
 		return out, err
@@ -236,7 +236,7 @@ func sourceWord(s string) string {
 func FreePlanName(a *app.App, base string) string {
 	base = strings.TrimSpace(base)
 	if base == "" {
-		base = T("new list")
+		base = T("New list")
 	}
 	ps, _ := a.Plans()
 	taken := map[string]bool{}

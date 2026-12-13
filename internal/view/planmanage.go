@@ -213,7 +213,7 @@ func planDetail(a *app.App, st *app.LoadoutState, r *PlanRow) (*PlanDetail, erro
 	for _, f := range fs {
 		fr := FollowRow{ID: f.WorkshopID, Title: f.Title, Items: len(f.Items()), Mode: f.Mode, Link: workshopLink(f.WorkshopID), NotInstalled: len(f.NotInstalled), Checked: !f.Checked.IsZero()}
 		if f.Checked.IsZero() {
-			fr.Meta = T("not checked yet")
+			fr.Meta = T("Not checked yet")
 		} else {
 			fr.Meta = Tf("checked %s", whenText(f.Checked))
 		}

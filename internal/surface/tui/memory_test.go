@@ -56,7 +56,7 @@ func TestMemoryLaunchCancelApproveAndStale(t *testing.T) {
 	m := direct(t, e, 160, 40)
 	m.tab = tabHome
 	m.homeKey("L")
-	if m.panel == nil || m.panel.choice != 0 || m.panel.choices[0] != T("cancel") {
+	if m.panel == nil || m.panel.choice != 0 || m.panel.choices[0] != T("Cancel") {
 		t.Fatal("red launch did not default to cancel")
 	}
 	if text := strings.Join(m.panelLines(30), "\n"); !strings.Contains(text, T("reserved while loading")) || !strings.Contains(text, T("RAM and page file free now")) {

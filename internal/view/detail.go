@@ -183,19 +183,19 @@ type Fact struct {
 
 // Facts: package, version, Workshop id, tags, alias, note (16 §4.1).
 func Facts(mod *store.Mod, d *DetailData) []Fact {
-	fs := []Fact{{Kind: FactPackage, Label: T("package"), Value: mod.PackageID}}
+	fs := []Fact{{Kind: FactPackage, Label: T("Package"), Value: mod.PackageID}}
 	if d != nil && d.Decl.ModVersion != "" {
-		fs = append(fs, Fact{Kind: FactVersion, Label: T("version"), Value: d.Decl.ModVersion})
+		fs = append(fs, Fact{Kind: FactVersion, Label: T("Version"), Value: d.Decl.ModVersion})
 	}
 	if ws := mod.WorkshopID(); IsNumber(ws) {
 		fs = append(fs, Fact{Kind: FactWorkshop, Label: T("workshop"), Value: ws})
 	}
-	fs = append(fs, Fact{Kind: FactTags, Label: T("tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags})
+	fs = append(fs, Fact{Kind: FactTags, Label: T("Tags"), Value: strings.Join(mod.Tags, "  "), List: mod.Tags})
 	if mod.Alias != "" {
-		fs = append(fs, Fact{Kind: FactAlias, Label: T("alias"), Value: mod.Alias, Extra: mod.Name})
+		fs = append(fs, Fact{Kind: FactAlias, Label: T("Alias"), Value: mod.Alias, Extra: mod.Name})
 	}
 	if mod.Note != "" {
-		fs = append(fs, Fact{Kind: FactNote, Label: T("note"), Value: mod.Note})
+		fs = append(fs, Fact{Kind: FactNote, Label: T("Note"), Value: mod.Note})
 	}
 	return fs
 }
@@ -494,7 +494,7 @@ func indentOf(s string) int { return len(s) - len(strings.TrimLeft(s, " ")) }
 // rulesSection: the order the mod declares in About.xml for the game's version and the
 // player's rules that name it.
 func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
-	sec := Section{Title: T("rules"), Count: -1}
+	sec := Section{Title: T("Rules"), Count: -1}
 	d := mod.Decl()
 	mm := env.MajorMinor(ix.Env.GameVersion)
 	name := func(pkg string) string {
@@ -566,7 +566,7 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 
 // historySection: every change event of the mod, newest first.
 func historySection(a *app.App, ix *app.Index, id string) Section {
-	sec := Section{Title: T("full history"), Count: -1}
+	sec := Section{Title: T("Full history"), Count: -1}
 	evs, _ := a.Store.Events(store.EventFilter{EnvID: ix.Env.GameID, InstanceIDs: []string{id}})
 	for i := len(evs) - 1; i >= 0; i-- {
 		e := evs[i]

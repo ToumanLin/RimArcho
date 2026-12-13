@@ -382,5 +382,5 @@ func (m *model) showTasks() {
 	if len(p.Rows) == 0 {
 		b.WriteString(T("nothing has run in the background yet") + "\n")
 	}
-	m.openPanel(T("background tasks"), b.String())
+	m.openPanel(T("Background tasks"), b.String())
 }

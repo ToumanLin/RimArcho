@@ -69,8 +69,8 @@ export function createViewer(X, viewerCard, visible) {
       actions = el("div", "fs-view-actions");
     const name = file.path.split(/[\\/]/).pop();
     actions.append(
-      button(T("open file"), "enter", () => openFile(false), "small primary"),
-      button(T("show in folder"), "ctrl+o", () => openFile(true), "small")
+      button(T("Open file"), "enter", () => openFile(false), "small primary"),
+      button(T("Show in folder"), "ctrl+o", () => openFile(true), "small")
     );
     const title = el("h2");
     title.append(...num(), name);
@@ -114,8 +114,8 @@ export function createViewer(X, viewerCard, visible) {
     if (fileText.hits.length) {
       foot.append(
         match,
-        button(T("next"), "n", () => nextMatch(1), "quiet small"),
-        button(T("previous"), "N", () => nextMatch(-1), "quiet small")
+        button(T("Next"), "n", () => nextMatch(1), "quiet small"),
+        button(T("Previous"), "N", () => nextMatch(-1), "quiet small")
       );
     }
     foot.append(
@@ -125,7 +125,7 @@ export function createViewer(X, viewerCard, visible) {
         fileText.source ? T("read-only: decompiled code from the source library") : fileText.type
       )
     );
-    const wrap = button(T("wrap lines"), "alt+z", toggleWrap, "quiet small fs-wrap");
+    const wrap = button(T("Wrap lines"), "alt+z", toggleWrap, "quiet small fs-wrap");
     wrap.setAttribute("aria-pressed", String(X.wrap));
     foot.append(wrap);
     viewerCard.append(foot);

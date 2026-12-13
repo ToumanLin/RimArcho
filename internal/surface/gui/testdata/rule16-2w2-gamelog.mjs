@@ -144,13 +144,13 @@ test("rule16_2w2: the heading's right side: nothing, the live note, or add its e
   assert.equal(head(used.logs), null, "nothing to say: no heading");
   const live = await rule162W2Setup({ selected: false, live: true });
   await live.open();
-  assert.equal(head(live.logs).querySelector(".muted").textContent, "the game is writing it: its errors join Can it run when it exits");
+  assert.equal(head(live.logs).querySelector(".muted").textContent, "the game is writing it: its errors join Diagnostics when it exits");
   assert.equal(head(live.logs).querySelectorAll("button").length, 0, "no button on a live log");
   const other = await rule162W2Setup({ selected: false });
   await other.open();
   const b = head(other.logs).querySelectorAll("button");
   assert.equal(b.length, 1);
-  assert.equal(b[0].textContent, "add its errors to Can it run");
+  assert.equal(b[0].textContent, "Add its errors to Diagnostics");
   assert.equal(head(other.logs).querySelector(".muted"), null);
   b[0].onclick({ stopPropagation() {} }); await flush();
   assert.deepEqual(other.calls.selectLog, [PATH]);

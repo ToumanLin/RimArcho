@@ -282,7 +282,7 @@ func (s *API) watchTextures(task, obj string, args []string, run func([]string, 
 
 // textureDoneText is the run's last word in the interface's language.
 func textureDoneText(lines []string) string {
-	out := view.T("done")
+	out := view.T("Done")
 	failed := 0
 	for _, l := range lines {
 		if m := texDoneRe.FindStringSubmatch(l); m != nil {

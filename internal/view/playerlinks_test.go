@@ -23,7 +23,7 @@ func TestPlayerBrokenLinkListed(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-			if it.Title == "game mod links need attention" {
+			if it.Title == "Game mod links need attention" {
 				return &it
 			}
 		}

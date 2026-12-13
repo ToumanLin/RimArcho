@@ -55,7 +55,7 @@ const rule164w3cItems = () => [
     actions: [{ kind: "answer", key: "s", label: "same", confirm: "press s again" }, { kind: "answer", key: "c", label: "a copy", confirm: "press c again" }, { kind: "answer", key: "u", label: "unrelated", confirm: "press u again" }] },
   { id: "del", kind: "stale.dll", section: 1, status: 2, title: "an old DLL", counted: true,
     actions: [{ kind: "remove-file", label: "delete it", key: "D", confirm: "press D again", warn: "the old DLL is deleted for good" }] },
-  { id: "live", section: 1, group: 6, status: 2, text: "Alpha: 4x NullReferenceException", counted: true, actions: [{ kind: "game-log", label: "open game log" }] },
+  { id: "live", section: 1, group: 6, status: 2, text: "Alpha: 4x NullReferenceException", counted: true, actions: [{ kind: "game-log", label: "Open game log" }] },
   { id: "run", section: 4, group: 3, status: "log", text: "Alpha: 3 errors", counted: true, errors: 3, actions: [{ kind: "game-log" }] },
 ];
 
@@ -97,7 +97,7 @@ test("rule16_4: Can it run confirms in the item: the warning with OK and Cancel,
     assert.ok(ask(), "the question is in the item");
     assert.equal(ask().querySelector(".t").textContent, "the old DLL is deleted for good");
     assert.equal(t.row("del").querySelector(".need-foot"), null, "the row's buttons give way to the question");
-    assert.deepEqual(ask().querySelectorAll(".btn").map((b) => b.textContent), ["delete itenter", "cancelesc"]);
+    assert.deepEqual(ask().querySelectorAll(".btn").map((b) => b.textContent), ["delete itenter", "Cancelesc"]);
     assert.deepEqual(t.dialogs, [], "no dialog");
     await t.key("Escape");
     assert.equal(ask(), null);
@@ -133,7 +133,7 @@ test("rule16_4: completed items stay as ✓ lines; run errors never; undo on the
     t.row("inc").querySelector(".need-foot .btn.option").onclick(event(""));
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0));
     assert.deepEqual(done().map((d) => d.dataset.id), ["dep", "inc"]);
-    assert.deepEqual(done().map((d) => !!d.querySelectorAll(".btn").find((b) => b.textContent.startsWith("undo"))), [false, true], "undo on the latest only");
+    assert.deepEqual(done().map((d) => !!d.querySelectorAll(".btn").find((b) => b.textContent.startsWith("Undo"))), [false, true], "undo on the latest only");
     await t.screens.needs(false); // the page left and opened again
     assert.equal(done().length, 0);
   } finally { t.restore(); }
@@ -172,7 +172,7 @@ test("rule16_4: the editor's problem panel keeps the list's keys, shows two butt
   const body = new Element("body"), went = [], filters = [];
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const items = [{ section: 0, status: 2, counted: true, title: "12 listed mods are not installed", target: "x",
-    actions: [{ kind: "subscribe", label: "subscribe" }, { kind: "remove", label: "remove them from the list" }, { kind: "enable", label: "enable Beta" }, { kind: "fold", label: "show" }] }];
+    actions: [{ kind: "subscribe", label: "subscribe" }, { kind: "remove", label: "Remove them from the list" }, { kind: "enable", label: "enable Beta" }, { kind: "fold", label: "show" }] }];
   const S = { board: { problems: { items } }, bar: { search: "", set: (k, v) => filters.push([k, v]) } };
   const pr = await loadModules("./problems.js", {
     "./state.js": { S, el, api: {}, factText() {}, T: (s) => s, Tf: (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }, say() {}, errText: (e) => e.message, keyCaps: (k) => el("kbd", "", k) },
@@ -189,9 +189,9 @@ test("rule16_4: the editor's problem panel keeps the list's keys, shows two butt
   const box = body.querySelector(".prob-pop");
   assert.ok(box, "the panel is open");
   const head = box.querySelector(".pp-head .pp-acts").children.map((b) => b.textContent);
-  assert.deepEqual(head, ["fix 1 automatically", "only these in the list", "open can it run"]);
+  assert.deepEqual(head, ["Fix 1 automatically", "only these in the list", "Open Diagnostics"]);
   const btns = box.querySelector(".pp-item .pp-acts").children;
-  assert.deepEqual(btns.map((b) => b.textContent), ["subscribe", "remove them from the list", "⋯"]);
+  assert.deepEqual(btns.map((b) => b.textContent), ["subscribe", "Remove them from the list", "⋯"]);
   assert.deepEqual(btns.map((b) => b.classList.contains("primary")), [true, false, false]);
   box.querySelector(".pp-head .pp-acts").children[1].onclick({ stopPropagation() {} });
   assert.deepEqual(filters, [["has:problem", 1]]);
@@ -260,7 +260,7 @@ test("rule16_4: the version list reads on open, confirms batches only, keeps its
   S.envSeq++;
   resolve(data());
   await late;
-  assert.equal(lateBody.textContent, "loading…", "the late answer is dropped");
+  assert.equal(lateBody.textContent, "Loading…", "the late answer is dropped");
 });
 
 // 16 §6 "Confirm actions that RimArcho cannot undo": the GUI dialog is modal: a confirmation
@@ -284,17 +284,17 @@ test("rule16_4: dialogs are modal: where they start, esc cancels, the page is in
   }, { document: doc, requestAnimationFrame: (fn) => frames.push(fn), setTimeout: (f) => f() });
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
   pop.wireModalFocus();
-  const opener = el("button", "", "delete the list");
+  const opener = el("button", "", "Delete the list");
   page.append(opener);
   opener.focus();
   let went = 0;
-  pop.confirm("delete the list", ["it cannot be undone"], "delete", () => went++);
+  pop.confirm("Delete the list", ["it cannot be undone"], "delete", () => went++);
   const box = popup.querySelector(".pop");
   assert.equal(doc.activeElement, box, "a confirmation starts on the dialog itself");
   assert.equal(page.inert, true, "the page behind is inert");
   const key = (k, more = {}) => box.dispatchEvent({ type: "keydown", key: k, target: doc.activeElement, shiftKey: false, ctrlKey: false, metaKey: false, altKey: false, preventDefault() {}, stopPropagation() {}, ...more });
   key("Tab");
-  assert.match(doc.activeElement.textContent, /^cancel/, "Tab reaches Cancel first");
+  assert.match(doc.activeElement.textContent, /^Cancel/, "Tab reaches Cancel first");
   key("Escape");
   assert.equal(S.popup, null, "esc cancels");
   assert.equal(went, 0);
@@ -349,7 +349,7 @@ test("rule16_4: the download step's SteamCMD button, no undo after it, and stop 
   const settle = async () => { for (let i = 0; i < 5; i++) await flush(); };
   await mod.offerAfterSort({ text: "sorted" });
   await settle();
-  const cmd = popup.querySelectorAll(".btns button").find((b) => b.textContent.startsWith("get with SteamCMD"));
+  const cmd = popup.querySelectorAll(".btns button").find((b) => b.textContent.startsWith("Get with SteamCMD"));
   assert.ok(cmd, "SteamCMD has a button of its own");
   assert.equal(cmd.title, "from SteamCMD");
   cmd.onclick(); await settle();

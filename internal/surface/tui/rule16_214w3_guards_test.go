@@ -11,7 +11,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/feedback"
 )
 
-// 16 §2.14 "My reports": the TUI records the reports it sends (so the window can show their
+// 16 §2.14 "my reports": the TUI records the reports it sends (so the window can show their
 // replies), but shows no replies itself yet.
 func TestRule16214TuiRecordsReports(t *testing.T) {
 	e, _ := fixture(t)

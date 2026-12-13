@@ -28,7 +28,7 @@ func PackCheckOf(check *app.PackCheck) *app.PackCheck {
 			if len(item.Names) == 0 {
 				item.Text = T("cannot read installed official content")
 			} else if item.Level == finding.Error {
-				item.Text = Tf("missing DLC: %s", names)
+				item.Text = Tf("Missing DLC: %s", names)
 			} else {
 				item.Text = Tf("installed DLC not used by the pack: %s", names)
 			}

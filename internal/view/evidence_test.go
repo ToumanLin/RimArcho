@@ -52,7 +52,7 @@ func TestNeedsSectionsAndEvidence(t *testing.T) {
 	}
 	// Alpha needs Harmony: the card's line names the dependency, the sentence the mod, and
 	// the chip says the mod declares it.
-	if dep.Title != "missing dependency: Harmony" || dep.Why != "Alpha needs it, but it is not enabled." {
+	if dep.Title != "Missing dependency: Harmony" || dep.Why != "Alpha needs it, but it is not enabled." {
 		t.Fatalf("title %q why %q", dep.Title, dep.Why)
 	}
 	if e := dep.Evidence; e == nil || e.Kind != view.EvDeclared || e.Label != "declared by the mod" || e.Source != "About.xml modDependencies" {

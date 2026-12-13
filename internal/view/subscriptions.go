@@ -151,7 +151,7 @@ func subscriptionSources(a *app.App) ([]SubscriptionSource, map[string]app.Sourc
 	for _, key := range keys {
 		c := a.SubscriptionSourceCheck(key)
 		checks[key] = c
-		r := SubscriptionSource{Key: key, Name: subscriptionSourceName(key), Result: T("not checked yet")}
+		r := SubscriptionSource{Key: key, Name: subscriptionSourceName(key), Result: T("Not checked yet")}
 		if !c.At.IsZero() {
 			r.Checked, r.Result = a.FormatTime(c.At), Text(c.Result)
 			gone[key] = map[string]bool{}
@@ -256,7 +256,7 @@ func sourceResult(s *SubscriptionSource, pending []PendingUpdate) {
 			n++
 		}
 	}
-	if s.Result == T("check complete") || s.Result == T("up to date") {
+	if s.Result == T("check complete") || s.Result == T("Up to date") {
 		s.Result = UpdateCheckResult(n, "check complete")
 	}
 	failed := 0

@@ -234,7 +234,7 @@ function build() {
   const p = X.page;
   const sc = $("#screen");
   sc.innerHTML = "";
-  const w = page("fill saves", p.lead || "", act(T("rescan"), "rescan", rescan));
+  const w = page("fill saves", p.lead || "", act(T("Rescan"), "rescan", rescan));
   leftCard = midCard = rightCard = tree = input = null;
   X.built = S.screenSeq;
   if (!p.saves) {
@@ -270,7 +270,7 @@ function build() {
   // narrows the tree, and shows when saves come from two or more configs or packs
   if (!(p.owners || []).includes(X.owner)) X.owner = "";
   if (p.owners?.length) {
-    const sel = choiceControl(T("whose saves"), [{ value: "", label: T("all Game Configs") }, ...p.owners.map((o) => ({ value: o, label: o }))], X.owner);
+    const sel = choiceControl(T("Whose saves"), [{ value: "", label: T("all Game Configs") }, ...p.owners.map((o) => ({ value: o, label: o }))], X.owner);
     sel.classList.add("sv-owner-filter");
     sel.onchange = () => { X.owner = sel.value; drawLeft(); };
     treeHead.append(sel);
@@ -512,9 +512,9 @@ function drawMid(keep) {
     return b;
   };
   const noFile = d.loading || d.error ? T("reading…") : "";
-  add(T("rename"), "rename", () => startRename(), "F2", locked || noFile);
-  add(T("copy"), "copy", () => copySave(), "", noFile);
-  add(T("back up"), "backup", () => askFiles("backup"), "", noFile);
+  add(T("Rename"), "rename", () => startRename(), "F2", locked || noFile);
+  add(T("Copy"), "copy", () => copySave(), "", noFile);
+  add(T("Back up"), "backup", () => askFiles("backup"), "", noFile);
   if (d.newList) add(T("make a list"), "new-list", () => newList(d, false), "", "", "new-plan");
   if (!noFile) chooseButton(d, false, add);
   const rec = add(T("recycle…"), "recycle", () => askFiles("recycle"), "", locked || noFile);
@@ -528,18 +528,18 @@ function drawMid(keep) {
     fact(T("game"), [d.game, d.env].filter(Boolean).join("  ") || "—");
     if (d.listKind) {
       const n = el("b", "", d.list);
-      const dd = fact(d.listKind === "pack" ? T("pack") : T("list"), n);
+      const dd = fact(d.listKind === "pack" ? T("Pack") : T("list"), n);
       if (d.match) dd.append(el("span", "muted sv-match", "  " + d.match));
     } else fact(T("list"), el("span", "warn", T("no list or pack matches")));
     const loc = el("dd", "sv-loc");
     pathContent(loc, d.path, [d.path]);
-    const open = button(T("open location"), "", () => api.OpenSaveFolder(d.ref).catch((e) => say("fail", errText(e))), "link sv-open");
+    const open = button(T("Open location"), "", () => api.OpenSaveFolder(d.ref).catch((e) => say("fail", errText(e))), "link sv-open");
     open.dataset.key = "open-folder";
     open.title = d.folder;
     loc.append(open);
-    kv.append(el("dt", "", T("location")), loc);
+    kv.append(el("dt", "", T("Location")), loc);
     // whose Saves folder, when the game line does not say it (a pack's, a shared folder)
-    if (d.owner) fact(T("saves of"), d.owner);
+    if (d.owner) fact(T("Saves of"), d.owner);
     if (d.noCloud) loc.append(el("span", "muted sv-match", T("Steam Cloud does not sync this folder")));
     head.append(kv);
   }
@@ -547,7 +547,7 @@ function drawMid(keep) {
   if (X.mode?.kind === "confirm" && X.mode.ref === d.ref) b.append(confirmBox(X.mode));
   if (d.loading) {
     const sk = el("div", "sv-sect");
-    sk.append(shimmer(T("checking the save…"), 4));
+    sk.append(shimmer(T("Checking the save…"), 4));
     b.append(sk);
     midCard.append(b);
     return;
@@ -581,7 +581,7 @@ function loadSection(d) {
     const u = el("div", "sv-unseen");
     u.append(el("span", "t", d.unseen));
     if (d.copyHere) {
-      const b = button(Tf("copy to the saves of %s", d.copyHere), "", () => copyHere(d), "small", "save-copy-to");
+      const b = button(Tf("Copy to the saves of %s", d.copyHere), "", () => copyHere(d), "small", "save-copy-to");
       b.dataset.key = "copy-here";
       b.title = T("copies only the save file; Mods, lists and settings stay as they are");
       u.append(b);
@@ -768,7 +768,7 @@ function modRows(scroll, list, all) {
     if (m.library) {
       const n = el("button", "n lk", m.name);
       n.type = "button";
-      n.title = m.packageId + "  " + T("show in the mod library");
+      n.title = m.packageId + "  " + T("Show in the mod library");
       n.onclick = () => openLibraryInstance(m.library);
       r.append(n);
     } else {
@@ -847,7 +847,7 @@ function rightHead(d) {
   }
   if (p) row.append(el("span", "muted", [p.day, p.date].filter(Boolean).join("  ")));
   if (d.colonyKey && !colEdit) {
-    const rn = button(T("rename"), "", () => startColonyRename(), "small sv-colrename");
+    const rn = button(T("Rename"), "", () => startColonyRename(), "small sv-colrename");
     rn.dataset.key = "rename-colony";
     rn.title = T("name this colony in RimArcho; the save files keep their names");
     row.append(rn);
@@ -935,7 +935,7 @@ function contentSection(d) {
   s.append(h);
   if (content.ref === d.ref && content.error) { s.append(el("p", "err", content.error)); return s; }
   if (!c || c.stale || (!c.read && d.reading)) {
-    s.append(shimmer(c?.stale ? T("reading the save for its content…") : d.reading ? T("reading the save…") : T("finding the Mods of its content…"), 5));
+    s.append(shimmer(c?.stale ? T("reading the save for its content…") : d.reading ? T("Reading the save…") : T("finding the Mods of its content…"), 5));
     return s;
   }
   const nd = c.needs;
@@ -1030,7 +1030,7 @@ function fillNeeds(list, d, groups) {
       if (g.key === "unchecked") {
         // analysing a list made from the save reads its Mods; the card asks again when
         // the analysis is done
-        const go = button(T("make a list from this save and analyse it"), "", () => newList(d, true), "link sv-fold", "new-plan");
+        const go = button(T("Make a list from this save and analyse it"), "", () => newList(d, true), "link sv-fold", "new-plan");
         go.dataset.key = "content-analyse";
         folds.append(go);
       }
@@ -1069,7 +1069,7 @@ function needMod(m) {
     name.setAttribute("role", "link");
     name.tabIndex = 0;
     name.dataset.key = "need-lib-" + m.packageId;
-    name.title = m.packageId + "  " + T("show in the mod library");
+    name.title = m.packageId + "  " + T("Show in the mod library");
     // a drag over the name selects it; a plain click follows it
     name.onclick = () => { if (String(getSelection()) === "") openLibraryInstance(m.library); };
     name.onkeydown = (e) => { if (e.key === "Enter") openLibraryInstance(m.library); };
@@ -1121,7 +1121,7 @@ function fillTime(d, at = null) {
   if (s.hidden) return;
   const h = el("h3", "", T("over time"));
   s.append(h);
-  if (!tl) { s.append(shimmer(T("reading the save…"), 2)); return; }
+  if (!tl) { s.append(shimmer(T("Reading the save…"), 2)); return; }
   const z = zoomOf();
   const r = el("span", "r sv-zoom");
   r.append(el("span", "", T("a point opens its save")));
@@ -1135,7 +1135,7 @@ function fillTime(d, at = null) {
   };
   zb("−", "zoom-out", T("zoom out (ctrl+wheel)"), () => zoomOf() / 2, z <= 1);
   zb("+", "zoom-in", T("zoom in (ctrl+wheel)"), () => zoomOf() * 2, z >= ZOOM_MAX);
-  zb(T("fit"), "zoom-fit", T("show the whole colony"), () => 1, z <= 1);
+  zb(T("Fit"), "zoom-fit", T("show the whole colony"), () => 1, z <= 1);
   h.append(r);
   const sc = el("div", "sv-chartscroll" + (z > 1 ? " zoomed" : ""));
   const width = s.clientWidth - 32;
@@ -1391,12 +1391,12 @@ async function once(key, run) {
 function chooseButton(d, colony, add) {
   const kind = colony ? "colony" : "save";
   const on = d.chosen === kind;
-  const label = on ? "✓ " + T("on Can it run") : colony ? T("check this colony") : T("check this save");
+  const label = on ? "✓ " + T("on Diagnostics") : colony ? T("check this colony") : T("check this save");
   // the choice is the current Game Config's: it waits while the window switches configs
   const b = add(label, "choose-" + kind, () => choose(d, colony, on), "", "", "save-choice");
   b.setAttribute("aria-pressed", String(on));
   b.title = on ? T("press to check the last loaded save again")
-    : colony ? T("Can it run checks this colony's newest save, for the current Game Config") : T("Can it run checks this save, for the current Game Config");
+    : colony ? T("Diagnostics checks this colony's newest save, for the current Game Config") : T("Diagnostics checks this save, for the current Game Config");
   return b;
 }
 
@@ -1467,7 +1467,7 @@ function confirmBox(a) {
   const go = button(p.button, "", () => doFiles(a), "small go primary" + (a.what === "recycle" ? " danger-go" : ""), a.what === "recycle" ? "recycle" : "");
   go.dataset.key = "confirm";
   if (a.running) go.disabled = true;
-  const no = button(T("cancel"), "", () => { if (X.mode === a) X.mode = null; drawMid(true); focusFileAction(a.what); }, "small");
+  const no = button(T("Cancel"), "", () => { if (X.mode === a) X.mode = null; drawMid(true); focusFileAction(a.what); }, "small");
   no.dataset.key = "cancel";
   box.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); no.click(); } };
   btns.append(go, no);
@@ -1666,8 +1666,8 @@ function primary(d) {
 
 export function hintList() {
   const q = primary(X.detail);
-  const out = [{ key: "/", label: T("search") }, { key: "↑↓", label: T("previous / next save") }, { key: "←→", label: T("fold the colony") }];
+  const out = [{ key: "/", label: T("Search") }, { key: "↑↓", label: T("previous / next save") }, { key: "←→", label: T("fold the colony") }];
   if (q) out.push({ key: "enter", label: q.label });
-  out.push({ key: "F2", label: T("rename") }, { key: "1–3", label: T("the cards") }, { key: "?", label: T("all keys") });
+  out.push({ key: "F2", label: T("Rename") }, { key: "1–3", label: T("the cards") }, { key: "?", label: T("All keys") });
   return out;
 }

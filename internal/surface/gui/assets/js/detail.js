@@ -217,7 +217,7 @@ export function detailFrame(box, sc, o = {}) {
       if (a) mine.push({ id: k, label: T(k), full: a.label, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
-    if (tags) mine.push({ id: "tags", label: T("tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
+    if (tags) mine.push({ id: "tags", label: T("Tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
     const plain = [], danger = [];
     for (const c of codes) {
       const x = ops.op(c);
@@ -383,7 +383,7 @@ export function detailFrame(box, sc, o = {}) {
       if (d.history) {
         const all = el("div", "sub link", T("see all in change history"));
         all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: d.id, name: d.name } }));
-        P.hist.append(el("div", "sub", T("history")), el("div", "history word-facts", d.history), all);
+        P.hist.append(el("div", "sub", T("History")), el("div", "history word-facts", d.history), all);
       }
       P.more.innerHTML = "";
       if (o.tech) {
@@ -430,13 +430,13 @@ function description(d) {
   };
   let note = d.note;
   if (d.show === "about" || d.show === "both") {
-    head(T("description / About.xml"), note);
+    head(T("Description / About.xml"), note);
     note = "";
     if (!d.about || !d.about.length) desc.append(el("p", "dim", T("(empty)")));
     else blocks(desc, d.about);
   }
   if (d.show === "workshop" || d.show === "both") {
-    head(T("description / Workshop page"), note);
+    head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
   }
   return desc;
@@ -472,7 +472,7 @@ function aliasEl(id, alias, currentName, saved, bar) {
   };
   const open = () => {
     const input = el("input", "lib-note-in mod-alias-in");
-    input.setAttribute("aria-label", T("alias"));
+    input.setAttribute("aria-label", T("Alias"));
     input.value = alias?.value || "";
     box.replaceChildren(input);
     if (alias) box.append(original());
@@ -544,7 +544,7 @@ export function noteEl(i, o = {}) {
     const ta = el("textarea", "lib-note-in");
     ta.value = start;
     ta.placeholder = (!i.note && auto) || o.placeholder || T(o.modNote ? "a note on this mod…" : "a note on this copy…");
-    ta.setAttribute("aria-label", T("note"));
+    ta.setAttribute("aria-label", T("Note"));
     ta.rows = Math.min(6, Math.max(2, start.split("\n").length + 1));
     box.append(ta, el("div", "by", T("enter saves, esc cancels")));
     ta.focus();
@@ -679,13 +679,13 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
   };
   let note = d.note;
   if (d.show === "about" || d.show === "both") {
-    head(T("description / About.xml"), note);
+    head(T("Description / About.xml"), note);
     note = "";
     if (!d.about || !d.about.length) desc.append(el("p", "dim", T("(empty)")));
     else blocks(desc, d.about);
   }
   if (d.show === "workshop" || d.show === "both") {
-    head(T("description / Workshop page"), note);
+    head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
   }
   box.append(desc);
@@ -693,7 +693,7 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
     // the three newest here; the whole history of its Lineage on Updates (16 §2.9)
     const all = el("div", "sub link", T("see all in change history"));
     all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: d.id, name: d.name } }));
-    box.append(el("div", "sub", T("history")), el("div", "history word-facts", d.history), all);
+    box.append(el("div", "sub", T("History")), el("div", "history word-facts", d.history), all);
   }
   if (!opts.page) {
     const more = el("div", "sub link", T("full details"));

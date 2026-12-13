@@ -112,7 +112,7 @@ func TestSaveDetail(t *testing.T) {
 
 	// loads as it is: green, Launch, nothing listed
 	d := detail("Tundra", false)
-	if d.Level != "" || d.Verdict != "loads with default as it is" || d.Quick == nil || d.Quick.Action != view.SaveGoLaunch || d.Quick.Label != "launch" || len(d.Issues) != 0 {
+	if d.Level != "" || d.Verdict != "loads with default as it is" || d.Quick == nil || d.Quick.Action != view.SaveGoLaunch || d.Quick.Label != "Launch" || len(d.Issues) != 0 {
 		t.Fatalf("same Mods: %+v %v", d, rows(d))
 	}
 	if d.ListKind != "list" || d.List != "default" || d.ListID == 0 || d.Match != "the same Mods as a version of this list" || d.Game != "1.6.4633 rev1261" || d.Env == "" {
@@ -227,7 +227,7 @@ func TestSaveDetailFoldsFixes(t *testing.T) {
 			gone = append(gone, is)
 		}
 	}
-	if len(gone) != 1 || len(gone[0].Fixes) != 1 || gone[0].Fixes[0].Action != "mods" || gone[0].Fixes[0].Label != "subscribe and enable these" ||
+	if len(gone) != 1 || len(gone[0].Fixes) != 1 || gone[0].Fixes[0].Action != "mods" || gone[0].Fixes[0].Label != "Subscribe and enable these" ||
 		gone[0].Fixes[0].Target != "more.m0 more.m1 more.m2 more.m3 more.m4 more.m5 more.m6" {
 		t.Fatalf("one row, one fix: %+v", gone)
 	}
@@ -308,14 +308,14 @@ func TestSaveFilePreviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := view.SaveBackupPreview(r)
-	if !strings.HasPrefix(p.Title, "back up 2 saves (") || len(p.Lines) != 2 || !strings.HasPrefix(p.Lines[0], "Tundra.rws  ") || !strings.Contains(p.To, filepath.Join("backups", "saves")) {
+	if !strings.HasPrefix(p.Title, "Back up 2 saves (") || len(p.Lines) != 2 || !strings.HasPrefix(p.Lines[0], "Tundra.rws  ") || !strings.Contains(p.To, filepath.Join("backups", "saves")) {
 		t.Fatalf("backup preview: %+v", p)
 	}
 	tr, err := e.App.TrashSaves([]*app.Save{find("Broken")}, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := view.SaveTrashPreview(tr); !strings.HasPrefix(p.Title, "move Broken to the recycle bin (") || p.Button != "recycle" || len(p.Lines) != 1 {
+	if p := view.SaveTrashPreview(tr); !strings.HasPrefix(p.Title, "move Broken to the recycle bin (") || p.Button != "Recycle" || len(p.Lines) != 1 {
 		t.Fatalf("recycle preview: %+v", p)
 	}
 	landing := find("Ashfall/Landing")

@@ -15,7 +15,7 @@ let hidden = "";   // the version the player hid
 
 export function initSelfUpdate(u) {
   ui = u;
-  // a check found a new version (automatic, or settings' "check for updates")
+  // a check found a new version (automatic, or settings' "Check for updates")
   on("automatic-update", (ev) => { if (ev?.kind === "self") refresh(); });
   document.addEventListener("task-ended", (e) => { if (e.detail?.kind === "self-check") refresh(); });
   // another window, the TUI or the CLI may have checked meanwhile

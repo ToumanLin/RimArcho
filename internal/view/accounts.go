@@ -89,7 +89,7 @@ func AccountGroup(a *app.App) SettingGroup {
 	if signedIn {
 		ll.Actions = append(ll.Actions, action("loverslab", "forget", "log out", "Forget the local LoversLab session. Other devices are unaffected."))
 	}
-	g := SettingGroup{Key: GroupAccounts, Title: T("accounts"), Attention: AttentionNone, Items: []SettingItem{steam, ll}}
+	g := SettingGroup{Key: GroupAccounts, Title: T("Accounts"), Attention: AttentionNone, Items: []SettingItem{steam, ll}}
 	// "SteamCMD: anonymous", then LoversLab when it is set up; a session to confirm is amber
 	who := T("anonymous")
 	if !s.Managed && s.Path != "" {

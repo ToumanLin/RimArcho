@@ -4,7 +4,7 @@
   "again reverses": "再选一次反过来",
   "another": "换一个",
   "check this source": "检查这个来源",
-  "command line": "命令行",
+  "Command line": "命令行",
   "downloaded files and LoversLab downloads are chosen in the window": "下载好的文件和 LoversLab 下载要在窗口里选",
   "drops the last filter": "去掉最后一个条件",
   "dry run…": "预览中…",
@@ -55,5 +55,6 @@
   "no update checks and no community data": "不检查更新，也不下载社区数据",
   "no Archo Monitor in new lists": "新列表不加 Archo Monitor",
   "%d subscribers": "%d 人订阅",
-  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "这些文件夹里都没有游戏程序；用 archo env add <名称> --game <目录> 选择游戏文件夹"
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "这些文件夹里都没有游戏程序；用 archo env add <名称> --game <目录> 选择游戏文件夹",
+  "command line": "命令行"
 }

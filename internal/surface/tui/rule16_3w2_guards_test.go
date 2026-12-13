@@ -198,7 +198,7 @@ func TestRule163TUIPositionLine(t *testing.T) {
 		t.Fatalf("with a selection: %q", got)
 	}
 	press(m, "g")
-	if got := m.position(); !strings.HasSuffix(got, " › tags") {
+	if got := m.position(); !strings.HasSuffix(got, " › Tags") {
 		t.Fatalf("with the tags row: %q", got)
 	}
 	press(m, "esc")
@@ -223,13 +223,13 @@ func TestRule163TUIPositionLine(t *testing.T) {
 	}
 	press(m, "esc")
 	press(m, "@")
-	if got := m.position(); !strings.HasPrefix(got, "can it run") {
+	if got := m.position(); !strings.HasPrefix(got, "Diagnostics") {
 		t.Fatalf("Can it run: %q", got)
 	}
 	press(m, "$")
 	cursorOn(t, m, "Alpha")
 	press(m, "4")
-	if got := m.position(); !strings.HasPrefix(got, "details  Alpha") {
+	if got := m.position(); !strings.HasPrefix(got, "Details  Alpha") {
 		t.Fatalf("detail focused: %q", got)
 	}
 	press(m, "left")

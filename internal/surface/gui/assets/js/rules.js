@@ -139,7 +139,7 @@ function draw() {
   const n = rows.length;
   const bar = $(".hbar", a);
   bar.setAttribute("aria-expanded", String(R.open));
-  bar.replaceChildren(...(number ? [el("span", "n", number)] : []), el("span", "t", T("load-order rules")));
+  bar.replaceChildren(...(number ? [el("span", "n", number)] : []), el("span", "t", T("Load-order rules")));
   if (n) bar.append(el("span", "num", String(n)));
   const chev = el("span", "fold-chev"); chev.innerHTML = icon.chev; bar.append(chev);
   const body = $(".rulesbody", a);
@@ -190,9 +190,9 @@ function row(r) {
   if (r.note) d.append(el("div", "rule-n", r.note));
   d.title = "r:" + r.id + "  " + r.created;
   const acts = el("span", "rule-acts");
-  const edit = el("button", "btn small quiet", T("edit"));
+  const edit = el("button", "btn small quiet", T("Edit"));
   edit.onclick = () => editRule(r);
-  const del = el("button", "btn small quiet danger", T("delete"));
+  const del = el("button", "btn small quiet danger", T("Delete"));
   del.onclick = () => remove(r.id);
   acts.append(edit, del);
   d.append(acts);
@@ -207,7 +207,7 @@ function form() {
     line.append(el("span", "rule-fixed", f.text));
   } else {
     line.append(el("span", "rule-a", f.a.name));
-    const sel = choiceControl(T("load-order rules"), kinds().map(k => ({ value: k.kind, label: kindLabel(k) })), f.kind);
+    const sel = choiceControl(T("Load-order rules"), kinds().map(k => ({ value: k.kind, label: kindLabel(k) })), f.kind);
     sel.classList.add("rule-kind");
     sel.onchange = () => { f.kind = sel.value; draw(); focusForm(); };
     line.append(sel);
@@ -239,10 +239,10 @@ function form() {
   note.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } };
   box.append(note);
   const acts = el("div", "rule-form-acts");
-  const cancel = el("button", "btn small quiet", T("cancel"));
+  const cancel = el("button", "btn small quiet", T("Cancel"));
   cancel.append(keyCaps("esc"));
   cancel.onclick = closeForm;
-  const ok = el("button", "btn small primary", f.id ? T("save") : T("add"));
+  const ok = el("button", "btn small primary", f.id ? T("Save") : T("add"));
   ok.append(keyCaps("enter"));
   ok.onclick = save;
   acts.append(cancel, ok);
@@ -317,7 +317,7 @@ async function saveRuleNow(spec) {
   document.dispatchEvent(new CustomEvent("rules-changed"));
 }
 
-// removeRuleNow removes rule id from outside the fold (a pack's "undo your answer").
+// removeRuleNow removes rule id from outside the fold (a pack's "Undo your answer").
 async function removeRuleNow(id) {
   await remove(id);
   document.dispatchEvent(new CustomEvent("rules-changed"));

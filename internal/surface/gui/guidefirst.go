@@ -15,7 +15,7 @@ import (
 // "read the mods".
 
 // GuideLanguage is the language row: the setting's value, its choices and their labels,
-// and the name of the language "follow system" means here.
+// and the name of the language "Follow system" means here.
 type GuideLanguage struct {
 	Value  string   `json:"value"`
 	Codes  []string `json:"codes"`

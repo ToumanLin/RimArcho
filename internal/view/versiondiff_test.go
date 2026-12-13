@@ -28,7 +28,7 @@ func TestOutsideChangeDifferenceAndRefusal(t *testing.T) {
 		t.Fatalf("difference %v:\n%s", err, text)
 	}
 	o := view.Run(e.App, view.ListSave)
-	if len(o.Refused) != 2 || strings.Contains(strings.Join(o.Refused, " "), "archo ") || !strings.Contains(o.Refused[1], "能不能跑") {
+	if len(o.Refused) != 2 || strings.Contains(strings.Join(o.Refused, " "), "archo ") || !strings.Contains(o.Refused[1], "诊断") {
 		t.Fatalf("refusal %+v", o.Refused)
 	}
 	if _, err := e.App.Loadout(); err != nil {

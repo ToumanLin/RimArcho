@@ -225,7 +225,7 @@ export function palette() {
   hideMenu();
   // the page it opens on: its own commands and areas come first (16 §3.5)
   const { page = "", parts = [] } = ui.paletteContext?.() || {};
-  open("palette", T("command palette"), (pop, p) => {
+  open("palette", T("Command palette"), (pop, p) => {
     $("#popup").classList.add("command-dock");
     buildCommandPanel(pop, p, { close, pick: ui.palette, reload: ui.commandDone || ui.reload, uninstall: ui.uninstallStarted, page, parts, renew: () => ui.paletteContext?.().parts });
   });
@@ -239,7 +239,7 @@ export async function tags(items, after) {
   let cands;
   // no tags at all comes as an empty list; an older reply said null (GitHub #47)
   try { cands = (await api.TagCandidates(ids)) || []; } catch (e) { say("fail", errText(e)); return; }
-  open("tags", T("tags"), (pop, p) => {
+  open("tags", T("Tags"), (pop, p) => {
     pop.append(el("div", "ttl", Tf("tags of %s", items.length === 1 ? items[0].name : Tf("%d mods", items.length))));
     const inp = inputLine(pop, "✎", T("type a new tag, or pick one"));
     const chips = el("div", "chips");
@@ -497,7 +497,7 @@ export async function libraryConfirm(kind, refs, label, done) {
   const apply = () => {
     if (!ready) return;
     if (fast.checked) {
-      confirm(T("permanently delete these mods?"), [T("Quick delete skips the recycle bin. Deleted files cannot be restored."), ...go], T("permanently delete"), () => done(api.LibraryDo("subscription-remove-fast", go)));
+      confirm(T("Permanently delete these mods?"), [T("Quick delete skips the recycle bin. Deleted files cannot be restored."), ...go], T("permanently delete"), () => done(api.LibraryDo("subscription-remove-fast", go)));
     } else done(api.LibraryDo(kind, go));
   };
   panel(label, body, label, apply, "", "library");
@@ -540,7 +540,7 @@ export function panel(title, content, goLabel, go, cls = "", envWrite = "", onCa
     body.append(content);
     pop.append(body);
     const btns = el("div", "btns");
-    const no = el("button", "", go ? T("cancel") : T("close"));
+    const no = el("button", "", go ? T("Cancel") : T("Close"));
     no.append(keyCaps("esc"));
     no.onclick = close;
     btns.append(no);
@@ -577,7 +577,7 @@ export async function security(ref, disable, run) {
   let pop, state;
   open("security", T("see what it can do"), (node, p) => {
     pop = node; state = p;
-    pop.append(el("div", "body", T("loading…")));
+    pop.append(el("div", "body", T("Loading…")));
   });
   try {
     const d = await api.SecurityPanel(ref);
@@ -621,13 +621,13 @@ export async function security(ref, disable, run) {
     body.append(el("p", "sec-note", d.note));
     pop.append(body);
     const btns = el("div", "btns");
-    const leave = el("button", disable ? "" : "go", T("close"));
+    const leave = el("button", disable ? "" : "go", T("Close"));
     leave.append(keyCaps("esc"));
     leave.onclick = close;
     btns.append(leave);
     if (d.report) {
       // a Workshop Mod can go to RimArcho's author for review: Feedback's kind, the Mod chosen (16 §4.5)
-      const rep = el("button", "", T("report suspicious mod…"));
+      const rep = el("button", "", T("Report suspicious mod…"));
       rep.onclick = () => { close(); document.dispatchEvent(new CustomEvent("report-suspect", { detail: d.report })); };
       btns.append(rep);
     }
@@ -670,7 +670,7 @@ export function securityLaunch(o, disableAndLaunch, anyway) {
     body.append(lines);
     pop.append(body);
     const btns = el("div", "btns");
-    const no = el("button", "", T("cancel"));
+    const no = el("button", "", T("Cancel"));
     no.append(keyCaps("esc"));
     no.onclick = close;
     const go = el("button", "", T("launch anyway"));
@@ -699,9 +699,9 @@ export function securityLaunch(o, disableAndLaunch, anyway) {
 // with the existing confirmation, rather than nesting another popup.
 export async function identity(question, run) {
   let pop, state;
-  open("identity", T("why this question?"), (node, p) => {
+  open("identity", T("Why this question?"), (node, p) => {
     pop = node; state = p;
-    pop.append(el("div", "body", T("loading…")));
+    pop.append(el("div", "body", T("Loading…")));
   });
   try {
     const data = await api.IdentityWhy(question);
@@ -738,7 +738,7 @@ export async function identity(question, run) {
     }
     pop.append(body);
     const btns = el("div", "btns");
-    const leave = el("button", "identity-close", T("close"));
+    const leave = el("button", "identity-close", T("Close"));
     leave.append(keyCaps("esc"));
     leave.onclick = close; btns.append(leave);
     const answers = el("div", "identity-answer-buttons");
@@ -812,7 +812,7 @@ export function ask(title, placeholder, done, value = null) {
 export async function help(page = "plan") {
   let rows = [];
   try { rows = list(await api.Keys(page === "full" ? "plan" : page)); } catch { rows = []; }
-  open("help", T("all keys"), (pop) => {
+  open("help", T("All keys"), (pop) => {
     pop.append(el("div", "ttl", T("the arrows only move; keys that change things act at once, u undoes")));
     const body = el("div", "body help");
     for (const r of rows) body.append(el("b", "word-facts", r.keys), el("span", "word-facts", r.what));
@@ -936,7 +936,7 @@ export function hideMenu(restore = false) {
 
 // A player-requested temporary decision panel (16 §3.1 rule 7).
 export async function problem(ref, run, actionWrite) {
-  open("problem", T("see the problem and fixes"), (box) => {
+  open("problem", T("Problem and fixes"), (box) => {
     box.append(el("div", "ttl", T("checking the problem…")));
   });
   let request = S.popup;
@@ -970,7 +970,7 @@ export async function problem(ref, run, actionWrite) {
         b.onclick = () => closeThen(() => run(act), label(b));
         btns.append(b);
       }
-      const back = el("button", "", T("close"));
+      const back = el("button", "", T("Close"));
       back.append(keyCaps("esc"));
       back.onclick = close;
       btns.append(back);
@@ -1029,7 +1029,7 @@ export function memoryConfirm(memory, go) {
     body.append(memory.ram?.text ? memBars([memory.ram]) : values, el("p", "", T("close other apps or reduce the list before launching.")));
     pop.append(body);
     const buttons = el("div", "btns");
-    const cancel = el("button", "memory-cancel", T("cancel"));
+    const cancel = el("button", "memory-cancel", T("Cancel"));
     const yes = el("button", "go", T("launch anyway"));
     yes.dataset.envWrite = "launch";
     cancel.onclick = close;

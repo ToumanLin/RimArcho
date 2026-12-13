@@ -87,7 +87,7 @@ func TestRule07SamePackageOtherModOffersUnsubscribe(t *testing.T) {
 		t.Fatalf("actions %+v", it.Actions)
 	}
 	un, use := it.Actions[0], it.Actions[1]
-	if un.Kind != ActUnsubscribe || len(un.Refs) != 1 || un.Refs[0] != st.Ix.Ref(in.ID) || un.Confirm == "" || un.Label != "unsubscribe from Workshop "+in.WorkshopID() {
+	if un.Kind != ActUnsubscribe || len(un.Refs) != 1 || un.Refs[0] != st.Ix.Ref(in.ID) || un.Confirm == "" || un.Label != "Unsubscribe from Workshop "+in.WorkshopID() {
 		t.Errorf("first action %+v: want unsubscribe from the winner, confirm first", un)
 	}
 	if use.Kind != ActSwap || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(out.ID) || use.Refs[1] != st.Ix.Ref(in.ID) {

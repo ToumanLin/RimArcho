@@ -76,10 +76,10 @@ func TestRule1622UnsavedCountsUnwrittenEdits(t *testing.T) {
 // "create a pack  <name>: <reason>" (view.TaskStatus, sent when a task ends).
 func TestRule1622EndedTaskNamesTheJob(t *testing.T) {
 	view.SetLang("en")
-	if s := view.TaskStatus(view.TaskRow{Title: "create a pack", Obj: "Raid", Line: "the disk is full"}); s != "create a pack  Raid: the disk is full" {
+	if s := view.TaskStatus(view.TaskRow{Title: "Create a pack", Obj: "Raid", Line: "the disk is full"}); s != "Create a pack  Raid: the disk is full" {
 		t.Fatalf("status %q", s)
 	}
-	if s := view.TaskStatus(view.TaskRow{Title: "rescan", Line: "failed"}); !strings.HasPrefix(s, "rescan") {
+	if s := view.TaskStatus(view.TaskRow{Title: "Rescan", Line: "failed"}); !strings.HasPrefix(s, "Rescan") {
 		t.Fatalf("status %q", s)
 	}
 }

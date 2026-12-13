@@ -170,11 +170,11 @@ async function barFrame(table, document = {}) {
   return { host, f, opened, ran };
 }
 const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "folder", actLabel: "location" };
-const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "steam page" }] };
+const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "Steam page" }] };
 const tagsField = { kind: "tags", label: "tags", value: "", list: [], act: "tags", actLabel: "edit" };
 
 test("the details' actions are in one area under the title", async () => {
-  const table = { pin: { code: "pin", label: "backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
+  const table = { pin: { code: "pin", label: "Backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "Move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
     resubscribe: { code: "resubscribe", label: "resubscribe", group: 5, detail: true } };
   const { host, f, opened, ran } = await barFrame(table);
   f.fields([pathField, workshopField, tagsField]);
@@ -183,18 +183,18 @@ test("the details' actions are in one area under the title", async () => {
   assert.equal(host.querySelector(".md-fields .fact"), null);
   assert.equal(host.querySelector(".md-fields .vote"), null);
   const links = host.querySelector(".md-bar .md-links");
-  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "web page", "steam page"]);
+  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "web page", "Steam page"]);
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["ctrl+o", "ctrl+w", "ctrl+s"]);
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
   // each change is a word; its full wording is the hover text and the accessible name, the
   // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["notealiastags", "backupresubscribe", "deleteDel"]);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["notealiasTags", "backupresubscribe", "deleteDel"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
-    ["add note  n", "add alias", "g", "backup this version", "", "move to the recycle bin"]);
+    ["add note  n", "add alias", "g", "Backup this version", "", "Move to the recycle bin"]);
   assert.deepEqual(["note", "pin", "resubscribe", "delete"].map((id) => button(id).getAttribute("aria-label")),
-    ["add note", "backup this version", null, "move to the recycle bin"]);
+    ["add note", "Backup this version", null, "Move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();
@@ -207,7 +207,7 @@ test("the details' actions are in one area under the title", async () => {
 });
 
 test("a subscription's pages are named by their rows, and only the Workshop's has ctrl+w", async () => {
-  const table = { "subscription-page": { code: "subscription-page", label: "open download page", group: 3, detail: true } };
+  const table = { "subscription-page": { code: "subscription-page", label: "Open download page", group: 3, detail: true } };
   const { host, f, opened } = await barFrame(table);
   f.fields([
     { kind: "subscription-url", label: "subscription origin", value: "https://example.org/mod", act: "url", actLabel: "web page", url: "https://example.org/mod" },
@@ -215,7 +215,7 @@ test("a subscription's pages are named by their rows, and only the Workshop's ha
     workshopField,
   ]);
   let links = host.querySelectorAll(".md-links .md-link");
-  assert.deepEqual(links.map((b) => b.textContent), ["subscription origin", "repository", "web page", "steam page"]);
+  assert.deepEqual(links.map((b) => b.textContent), ["subscription origin", "repository", "web page", "Steam page"]);
   assert.deepEqual(links.map((b) => b.title), ["https://example.org/mod", "https://github.com/a/b", "ctrl+w", "ctrl+s"]);
   links[1].onclick();
   await new Promise(setImmediate);
@@ -223,8 +223,8 @@ test("a subscription's pages are named by their rows, and only the Workshop's ha
   // a download page: its origin is the open download page op, on the pages' line, once
   f.inst({ id: "id", ref: "#id", ops: ["subscription-page"] });
   links = host.querySelectorAll(".md-links .md-link");
-  assert.deepEqual(links.map((b) => b.textContent), ["repository", "web page", "steam page", "open download page"]);
-  assert.ok(!host.querySelector(".md-do").textContent.includes("open download page"));
+  assert.deepEqual(links.map((b) => b.textContent), ["repository", "web page", "Steam page", "Open download page"]);
+  assert.ok(!host.querySelector(".md-do").textContent.includes("Open download page"));
 });
 
 test("a redraw of the action area keeps the focused button", async () => {
@@ -232,7 +232,7 @@ test("a redraw of the action area keeps the focused button", async () => {
   const focus = Element.prototype.focus;
   Element.prototype.focus = function () { document.activeElement = this; };
   try {
-    const table = { pin: { code: "pin", label: "backup this version", group: 4 } };
+    const table = { pin: { code: "pin", label: "Backup this version", group: 4 } };
     const { host, f } = await barFrame(table, document);
     f.fields([pathField, workshopField, tagsField]);
     f.inst({ id: "id", ref: "#id", ops: ["pin"] });

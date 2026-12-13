@@ -115,7 +115,7 @@ func standInAction(st *app.LoadoutState, pkg, name string) (Action, bool) {
 	if len(cs) == 0 {
 		return Action{}, false
 	}
-	act := Action{Kind: ActStandIn, Key: "R", Label: T("an enabled mod replaces it"), Title: Tf("which enabled mod replaces %s?", name)}
+	act := Action{Kind: ActStandIn, Key: "R", Label: T("An enabled mod replaces it"), Title: Tf("Which enabled mod replaces %s?", name)}
 	for _, c := range cs {
 		act.Options = append(act.Options, Option{Label: Tf("%s replaces it", c.DisplayName()), Refs: []string{st.Ix.LRef(c.LineageID), "pkg:" + pkg},
 			Done: Tf("%s now stands in for %s (a rule: remove it under load-order rules)", c.DisplayName(), name)})
@@ -125,12 +125,12 @@ func standInAction(st *app.LoadoutState, pkg, name string) (Action, bool) {
 
 // ignoreIt hides a problem until its Mod, named name, changes (05 §4.2).
 func ignoreIt(p *app.Problem, name string) Action {
-	return Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
+	return Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
 		Done: Tf("ignored; shown again when %s changes", name)}
 }
 
 // ignoreDep hides a missing dependency until the mod that needs it changes (05 §4.2).
 func ignoreDep(p *app.Problem) Action {
-	return Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
+	return Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: []string{p.Ref}, Problem: p.Ref,
 		Done: T("ignored; shown again when the mod that needs it changes")}
 }

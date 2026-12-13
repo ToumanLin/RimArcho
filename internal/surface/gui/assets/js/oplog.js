@@ -89,7 +89,7 @@ function draw() {
     b.title = Tf("%d failed or refused", p.failed);
     const i = el("span", "mk");
     i.innerHTML = icon.err;
-    b.append(i, el("span", "", T("problems")), el("span", "num", String(p.failed)));
+    b.append(i, el("span", "", T("Problems")), el("span", "num", String(p.failed)));
     b.onclick = problems;
     els.head.append(b);
   } else O.bad = false;
@@ -143,7 +143,7 @@ function more(r) {
   const line = (k, v, cls = "") => { if (!v) return; const d = el("div", "op-kv " + cls); d.append(el("span", "k", k), el("span", "v", v)); m.append(d); };
   line(T("what"), r.what + T("; ") + r.resultText);
   line(T("from"), r.originText, r.origin === "agent" || r.origin === "mcp" ? "agent" : "");
-  line(T("path"), r.target, "path");
+  line(T("Path"), r.target, "path");
   line(T("why"), r.detail, r.bad ? "bad" : "");
   if (r.back) { const d = el("div", "op-back-to"); const i = el("span", "mk"); i.innerHTML = icon.ok; d.append(i, el("span", "", r.back)); m.append(d); }
   if (r.steps && r.steps.length) {
@@ -190,7 +190,7 @@ export function where() {
 }
 
 export function hintList() {
-  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "f", label: T("problems") }, { key: "esc", label: T("back to the tasks") }, { key: "?", label: T("all keys") }];
+  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "f", label: T("Problems") }, { key: "esc", label: T("back to the tasks") }, { key: "?", label: T("All keys") }];
 }
 
 export function reset() { els = null; }

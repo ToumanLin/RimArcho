@@ -43,7 +43,7 @@ func TestNavAndPath(t *testing.T) {
 		t.Fatalf("plans %+v %v", plans, err)
 	}
 	g := view.Nav(n.Count, plans, []view.PackRow{{Name: "Main"}})
-	if len(g) != 3 || g[0].Title != "playing" || g[1].Title != "library" || g[2].Title != "saves" {
+	if len(g) != 3 || g[0].Title != "Playing" || g[1].Title != "Library" || g[2].Title != "Saves" {
 		t.Fatalf("three groups, Playing, Library and Saves (16 §2.1): %+v", g)
 	}
 	var ids, keys []string
@@ -83,18 +83,18 @@ func TestNavAndPath(t *testing.T) {
 		return strings.Join(out, " / ")
 	}
 	for id, want := range map[string]string{
-		"plan":        "library=plan / lists=plan",
-		plans[0].Page: "library=plan / lists=plan / default=" + plans[0].Page,
-		"plans":       "library=plan / lists=plan / all lists=plans",
-		"needs":       "playing=home / can it run=needs",
-		"log":         "playing=home / game log=log",
-		"saves":       "saves=saves / all saves=saves",
-		"review":      "saves=saves / play review=review",
-		"changes":     "library=plan / mod library=library / updates=changes",
-		"library":     "library=plan / mod library=library / all mods=library",
-		"textures":    "library=plan / mod library=library / texture optimisation=textures",
-		"pack:Main":   "library=plan / packs=packs / Main=pack:Main",
-		"settings":    "settings=settings",
+		"plan":        "Library=plan / Lists=plan",
+		plans[0].Page: "Library=plan / Lists=plan / default=" + plans[0].Page,
+		"plans":       "Library=plan / Lists=plan / All lists=plans",
+		"needs":       "Playing=home / Diagnostics=needs",
+		"log":         "Playing=home / Game log=log",
+		"saves":       "Saves=saves / All saves=saves",
+		"review":      "Saves=saves / Play review=review",
+		"changes":     "Library=plan / Mod library=library / Updates=changes",
+		"library":     "Library=plan / Mod library=library / All mods=library",
+		"textures":    "Library=plan / Mod library=library / Texture optimisation=textures",
+		"pack:Main":   "Library=plan / Packs=packs / Main=pack:Main",
+		"settings":    "Settings=settings",
 		"nowhere":     "",
 	} {
 		if got := path(id); got != want {
@@ -139,7 +139,7 @@ func TestBuildHome(t *testing.T) {
 		t.Fatalf("plan meta %q / %q", plan.Facts, plan.Mode)
 	}
 	// Never analysed: the state says so instead of a count that may be short.
-	if n.Never && (plan.State != "not checked yet" || plan.Level != "") {
+	if n.Never && (plan.State != "Not checked yet" || plan.Level != "") {
 		t.Fatalf("plan state %+v", plan)
 	}
 	n.Never = false
@@ -147,7 +147,7 @@ func TestBuildHome(t *testing.T) {
 	if r := h.Rows[0]; r.State != "1 problem in this list" || r.Level != view.LevelBad {
 		t.Fatalf("plan state %+v", r)
 	}
-	if r := h.Rows[2]; r.State != "checked when created" || r.Level != view.HomeOK {
+	if r := h.Rows[2]; r.State != "Checked when created" || r.Level != view.HomeOK {
 		t.Fatalf("pack state %+v", r)
 	}
 	if r := h.Rows[1]; r.Mode != "versions locked  own saves" || r.Facts != "f" {

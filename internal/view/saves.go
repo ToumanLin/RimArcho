@@ -400,14 +400,14 @@ func saveQuick(d *SaveDetail, c *app.SaveCheck, own *app.Save, ownCheck *app.Sav
 	case own.Plan == nil && own.Pack == "":
 		return newList
 	case c.Level == "" && d.AgainstKind != "":
-		return &SaveFixView{Action: SaveGoLaunch, Label: T("launch"), Command: T("open the Launch page")}
+		return &SaveFixView{Action: SaveGoLaunch, Label: T("Launch"), Command: T("open the Launch page")}
 	}
 	return d.Quick
 }
 
 // saveSwitch is the Switch line: how the save loads with its own game and list or pack.
 func saveSwitch(own *app.Save, ownCheck *app.SaveCheck) *SaveSwitchView {
-	w := &SaveSwitchView{Level: ownCheck.Level, Label: T("switch and launch"), Env: own.Env.Name, Kind: RowPlan, Pack: own.Pack}
+	w := &SaveSwitchView{Level: ownCheck.Level, Label: T("Switch and launch"), Env: own.Env.Name, Kind: RowPlan, Pack: own.Pack}
 	if own.Pack != "" {
 		w.Kind = RowPack
 	} else {
@@ -631,7 +631,7 @@ func goneView(issues []app.SaveIssue, owns *app.SaveOwned, s *app.Save) SaveIssu
 	case len(subs) == 1:
 		v.Fixes = subs
 	case len(subs) > 1:
-		f := SaveFixView{Action: "mods", Label: T("subscribe and enable these"), Target: strings.Join(pkgs, " "),
+		f := SaveFixView{Action: "mods", Label: T("Subscribe and enable these"), Target: strings.Join(pkgs, " "),
 			Command: "archo saves fix " + s.Ref + " --mod " + strings.Join(pkgs, " --mod ")}
 		if len(subs) < len(mods) {
 			f.Label = Tf("subscribe and enable %d of them", len(subs))
@@ -927,7 +927,7 @@ type SaveFilesPreview struct {
 
 // SaveBackupPreview lists what a backup copies and where.
 func SaveBackupPreview(r *app.SaveFilesResult) *SaveFilesPreview {
-	p := &SaveFilesPreview{Title: Tf("back up %d saves (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("back up"),
+	p := &SaveFilesPreview{Title: Tf("Back up %d saves (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("Back up"),
 		To: Tf("copies go to a new folder in %s; the saves stay where they are", filepath.Dir(r.Dir)), Token: r.Token}
 	if len(r.Saves) == 1 {
 		p.Title = Tf("back up %s (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
@@ -940,7 +940,7 @@ func SaveBackupPreview(r *app.SaveFilesResult) *SaveFilesPreview {
 
 // SaveTrashPreview lists what recycling moves.
 func SaveTrashPreview(r *app.SaveFilesResult) *SaveFilesPreview {
-	p := &SaveFilesPreview{Title: Tf("move %d saves to the recycle bin (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("recycle"),
+	p := &SaveFilesPreview{Title: Tf("Move %d saves to the recycle bin (%s)?", len(r.Saves), SizeText(r.Bytes)), Button: T("Recycle"),
 		To: T("they go to the recycle bin, where they can be restored; nothing is deleted for good"), Token: r.Token}
 	if len(r.Saves) == 1 {
 		p.Title = Tf("move %s to the recycle bin (%s)?", r.Saves[0].Name, SizeText(r.Bytes))
@@ -1052,7 +1052,7 @@ func foldModRows(views []SaveIssueView, issues []app.SaveIssue, s *app.Save) []S
 		for _, fx := range v.Fixes {
 			switch {
 			case fx.Action == app.FixEnable:
-				fix = &SaveFixView{Action: "mods", Label: T("enable these")}
+				fix = &SaveFixView{Action: "mods", Label: T("Enable these")}
 			case fix == nil:
 				fx := fx
 				fix = &fx

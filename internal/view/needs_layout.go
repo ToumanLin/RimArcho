@@ -351,13 +351,13 @@ const (
 )
 
 // Conclusion is Can it run's one-line answer to "will the next launch work" and its level:
-// what is counted, then the file check's state, then the last save. "ready to play" needs no
+// what is counted, then the file check's state, then the last save. "Ready" needs no
 // counted item, a finished check of the files as they are, and a save that loads. The
 // window's conclude (screens.js) says the same in the same words.
 func Conclusion(c ConclusionIn) (text, level string) {
-	todo := T("1 to handle before you play")
+	todo := T("1 to fix before launch")
 	if c.Counted != 1 {
-		todo = Tf("%d to handle before you play", c.Counted)
+		todo = Tf("%d to fix before launch", c.Counted)
 	}
 	worst := ConcludeWarn
 	if c.Start {
@@ -365,27 +365,27 @@ func Conclusion(c ConclusionIn) (text, level string) {
 	}
 	switch {
 	case c.Running && c.Counted > 0:
-		return Tf("the game is running; %s", todo), ConcludeOK
+		return Tf("Game running · %s", todo), ConcludeOK
 	case c.Running:
-		return T("the game is running"), ConcludeOK
+		return T("Game running"), ConcludeOK
 	case c.Counted > 0 && c.Checking:
 		return Tf("%s (so far)", todo), worst
 	case c.Counted > 0:
 		return todo, worst
 	case c.Checking:
-		return T("the list is fine so far"), ConcludeMuted
+		return T("List OK so far"), ConcludeMuted
 	case c.Never:
-		return T("the list is fine; the mods' files are not checked yet"), ConcludeHint
+		return T("List OK · files not checked"), ConcludeHint
 	case c.Failed:
-		return T("the list is fine; the file check did not finish"), ConcludeWarn
+		return T("List OK · file check unfinished"), ConcludeWarn
 	case c.Stale:
-		return T("the list is fine; mod files changed since the last check"), ConcludeHint
+		return T("List OK · files changed since check"), ConcludeHint
 	case c.Save == "error":
-		return T("the list can run; your last save will not load cleanly"), ConcludeWarn
+		return T("Runs · last save won't load cleanly"), ConcludeWarn
 	case c.Save == "warning":
-		return T("the list can run; your last save will lose content"), ConcludeWarn
+		return T("Runs · last save loses content"), ConcludeWarn
 	}
-	return T("ready to play"), ConcludeOK
+	return T("Ready"), ConcludeOK
 }
 
 // AutoFixCount is how many items fix automatically (F) resolves: required mods that are installed but

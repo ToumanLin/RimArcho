@@ -19,7 +19,7 @@ box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "problem
 let anchor = null, back = null; // back: where the focus was, it returns there
 const opened = new Set(); // sections shown in full
 // view.Section* (16 §2.4); the last one is SectionElsewhere: the editor still lists those items
-const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "hidden mods"];
+const SECTIONS = ["Won't start", "Fix before launch", "Possible errors", "Notes", "Last run's errors", "Hidden mods"];
 const FOLD_AT = 4; // a long section shows this many, then "show all"
 
 const items = () => ((S.board && S.board.problems && S.board.problems.items) || []).filter((it) => it.counted || it.status === -1 || (it.actions || []).some((a) => a.kind === "version-list"));
@@ -95,7 +95,7 @@ function draw() {
   const acts = el("div", "pp-acts");
   const fix = autoFixable();
   if (fix.length) {
-    const b = el("button", "btn small primary", Tf("fix %d automatically", fix.length));
+    const b = el("button", "btn small primary", Tf("Fix %d automatically", fix.length));
     b.title = T("enables the required mods that are installed and sorts the list; u undoes it");
     b.dataset.envWrite = "enable";
     b.onclick = (e) => { e.stopPropagation(); fixAutomatically(); };
@@ -111,7 +111,7 @@ function draw() {
     only.onclick = (e) => { e.stopPropagation(); S.bar.set("has:problem", on ? 0 : 1); draw(); };
     acts.append(only);
   }
-  const all = el("button", "btn small", T("open can it run"));
+  const all = el("button", "btn small", T("Open Diagnostics"));
   all.onclick = (e) => { e.stopPropagation(); close(); ui.go("needs"); };
   acts.append(all);
   head.append(acts);
@@ -151,7 +151,7 @@ function card(it) {
   if (it.status === -1 && it.evidence) body.append(needEvidence(it.evidence));
   if (it.fold && it.parts?.length) {
     const fold = el("details", "pp-parts");
-    fold.append(el("summary", "", T("show which")), needParts(it, close));
+    fold.append(el("summary", "", T("Show which")), needParts(it, close));
     body.append(fold);
   }
   const acts = (it.actions || []).filter((a) => a.kind !== "fold");
@@ -183,7 +183,7 @@ function card(it) {
 
 function actButton(it, a, cls) {
   const b = el("button", cls, a.label);
-  if (a.title) b.title = a.title;
+  if (a.title || a.tip) b.title = a.title || a.tip;
   const w = needActionWrite(a);
   if (w) b.dataset.envWrite = w;
   b.onclick = (e) => { e.stopPropagation(); runNeedAction(it, a); };

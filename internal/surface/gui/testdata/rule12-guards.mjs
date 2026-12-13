@@ -109,7 +109,7 @@ test("rule12 §4.3: the unchecked group offers to make a list from the save and 
   await settle();
   const go = screen.querySelectorAll("button").find((b) => b.dataset.key === "content-analyse");
   assert.ok(go, "the analysis link is offered");
-  assert.equal(go.textContent, "make a list from this save and analyse it");
+  assert.equal(go.textContent, "Make a list from this save and analyse it");
 });
 
 test("rule12 §4.8: every Game Config's saves are listed; the filter narrows the tree to one", async () => {
@@ -134,7 +134,7 @@ test("rule12 §4.8: every Game Config's saves are listed; the filter narrows the
 
 test("rule12 §4.8: Switch and launch applies the save's own Game Config and list, then opens the Launch page; refused, it launches nowhere", async () => {
   const page = { saves: 1, colonies: [{ key: "k1", name: "Ashfall", saves: [{ ref: "sv:1", name: "Landing" }] }] };
-  const sw = { level: "", label: "switch and launch", env: "second", kind: "plan", plan: 3, text: "with second and list default: loads as it is" };
+  const sw = { level: "", label: "Switch and launch", env: "second", kind: "plan", plan: 3, text: "with second and list default: loads as it is" };
   for (const applied of [true, false]) {
     const { saves, screen, settle, calls } = await rule12Page(page, plainContent, { detail: { switch: sw, against: "with the current main and list other", againstKind: "list" }, applied });
     await saves.open();

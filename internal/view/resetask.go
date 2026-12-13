@@ -42,8 +42,8 @@ func resetAsk(q *app.ResetQuestion) *ResetAsk {
 		r.Title = Tf("RimArcho kept your list: %d mods", q.Kept)
 	}
 	// Keeping changes nothing, so it needs no undo; the game's list is one step (16 §6).
-	r.Keep = Action{Kind: ActDismissConflict, Key: "I", Label: T("keep my list"), Done: T("your list is kept; save or launch puts it in the game")}
-	r.Use = Action{Kind: ActLoadExternal, Key: "L", Label: T("use the game's list"), Version: q.Version, Undo: true, Done: T("the game's list is in use")}
+	r.Keep = Action{Kind: ActDismissConflict, Key: "I", Label: T("Keep my list"), Done: T("your list is kept; save or launch puts it in the game")}
+	r.Use = Action{Kind: ActLoadExternal, Key: "L", Label: T("Use the game's list"), Version: q.Version, Undo: true, Done: T("the game's list is in use")}
 	r.Diff = viewAction(T("see the difference"), "loadout", "diff", fmt.Sprintf("v%d", q.Version), "workspace")
 	return r
 }
@@ -85,7 +85,7 @@ func resetNeeds(a *app.App, st *app.LoadoutState) []Need {
 			n.Why = Tf("%s. Launching this list is not stopped. Switch to %s to use the game's list", r.Text, q.Plan.Name)
 			keep := r.Keep
 			keep.Refs, keep.Done = []string{q.Plan.Name}, Tf("list %s is kept", q.Plan.Name)
-			n.Actions = []Action{keep, {Kind: ActManageLists, Key: "M", Label: T("go to list management"), Argv: []string{"plan", "list"}}}
+			n.Actions = []Action{keep, {Kind: ActManageLists, Key: "M", Label: T("Go to list management"), Argv: []string{"plan", "list"}}}
 		}
 		out = append(out, n)
 	}

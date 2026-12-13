@@ -9,7 +9,7 @@ import (
 
 // DependencyGroup shows the selected copies and commands for managing downloaded tools.
 func DependencyGroup(a *app.App) SettingGroup {
-	g := SettingGroup{Key: GroupTools, Title: T("external tools"), Attention: AttentionNone, Note: withInterrupted(a, "tools", lastChecked(a, a.AutomaticStatus("tools").Checked))}
+	g := SettingGroup{Key: GroupTools, Title: T("External tools"), Attention: AttentionNone, Note: withInterrupted(a, "tools", lastChecked(a, a.AutomaticStatus("tools").Checked))}
 	var parts []string
 	labels := map[string]string{deps.Todds: "todds", deps.SteamCMD: "SteamCMD"}
 	for _, i := range a.Deps().All() {
@@ -55,11 +55,11 @@ func DependencyGroup(a *app.App) SettingGroup {
 			}
 		}
 		if i.Own && a.CheckDepRemoval(i.Name) == nil {
-			item.Actions = append(item.Actions, SettingAction{Label: T("remove"), Argv: []string{"deps", "remove", i.Name},
+			item.Actions = append(item.Actions, SettingAction{Label: T("Remove"), Argv: []string{"deps", "remove", i.Name},
 				Confirm: Tf("remove RimArcho's own copy of %s?", labels[i.Name])})
 		}
 		if item.EditValue != nil && *item.EditValue != "" {
-			item.Actions = append(item.Actions, SettingAction{Label: T("use default"), Argv: []string{"config", "set", i.ConfigKey, ""}})
+			item.Actions = append(item.Actions, SettingAction{Label: T("Use default"), Argv: []string{"config", "set", i.ConfigKey, ""}})
 		}
 		g.Items = append(g.Items, item)
 	}

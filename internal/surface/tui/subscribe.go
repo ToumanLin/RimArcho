@@ -60,7 +60,7 @@ func (s *addState) options() []string {
 	case "git":
 		return []string{T("the default branch"), T("a branch"), T("a tag"), T("one commit")}
 	case "workshop":
-		return []string{T("subscribe with Steam"), T("download with SteamCMD")}
+		return []string{T("Subscribe with Steam"), T("Download with SteamCMD")}
 	case "page", "loverslab":
 		if s.main != "" {
 			return []string{Tf("subscribe with Git: %s", s.main)}
@@ -390,13 +390,13 @@ func (m *model) addPairs() [][2]string {
 	s := &m.add
 	pairs := [][2]string{}
 	if len(s.options()) > 1 {
-		pairs = append(pairs, [2]string{"↑↓", T("choose")})
+		pairs = append(pairs, [2]string{"↑↓", T("Choose")})
 	}
 	if s.needsName() {
 		pairs = append(pairs, [2]string{"tab", T(s.nameHint())})
 	}
 	if s.apply {
-		pairs = append(pairs, [2]string{"enter", T("subscribe")})
+		pairs = append(pairs, [2]string{"enter", T("Subscribe")})
 	}
 	pairs = append(pairs, [2]string{"esc", T("clear, then back to updates")})
 	return pairs
@@ -457,9 +457,9 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 		}
 		return nil
 	}
-	title := T("update subscription")
+	title := T("Update subscription")
 	if len(items) > 1 {
-		title = T("update all")
+		title = T("Update all")
 	}
 	var refs, names, ws, wsNames []string
 	for _, r := range items {

@@ -24,7 +24,7 @@ func (b *itemBuilder) translationItem(c problemCtx) {
 			acts = append(acts, enable(st, tok))
 		}
 	}
-	acts = append(acts, Action{Kind: ActIgnore, Key: "I", Label: T("do not show this again"), Refs: []string{p.Ref}, Problem: p.Ref,
+	acts = append(acts, Action{Kind: ActIgnore, Key: "I", Label: T("Do not show this again"), Refs: []string{p.Ref}, Problem: p.Ref,
 		Done: T("hidden until the mod changes")})
 	n := Need{Group: GroupList, Status: StatusHint, Dim: true, Mods: c.ids, Actions: acts, Evidence: c.ev}
 	if p.Code == app.CodeTranslationOrphan {
@@ -94,11 +94,11 @@ func (b *itemBuilder) workshopPacksItem() {
 	n.Actions = []Action{subscribeAction(ws, label)}
 	if len(parts) > 1 {
 		n.Fold, n.Parts = true, parts
-		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("show which")})
+		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 	} else {
 		n.Why = parts[0] + T("; ") + n.Why
 	}
-	n.Actions = append(n.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("do not show this again"), Refs: refs, Problem: refs[0],
+	n.Actions = append(n.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("Do not show this again"), Refs: refs, Problem: refs[0],
 		Done: T("hidden until the mod changes")})
 	b.add(n)
 }
@@ -269,7 +269,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 	if !f.Text || langpack.Ignored(mod.PackageID) { // official content ships the game's languages
 		return nil
 	}
-	row := Field{Kind: FieldTranslation, Label: T("translation"), Target: mod.ID}
+	row := Field{Kind: FieldTranslation, Label: T("Translation"), Target: mod.ID}
 	// for English every Mod is its own unless a pack says otherwise: no row saying so
 	if f.Own && t.Lang.Key != langpack.English {
 		row.Items = []Dep{{Name: T("ships it"), State: DepEnabled}}
@@ -323,10 +323,10 @@ func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *stor
 	switch {
 	case f.Player != "":
 		if id := packRule(a, st, mod, f.Player); id != "" {
-			row.Actions = []FieldAction{{Act: ActPackUndo, Label: T("undo your answer"), Arg: id}}
+			row.Actions = []FieldAction{{Act: ActPackUndo, Label: T("Undo your answer"), Arg: id}}
 		}
 		if f.Player == "no" {
-			row.Label, row.Items, row.Value = T("translation"), nil, T("not a translation pack (your answer)")
+			row.Label, row.Items, row.Value = T("Translation"), nil, T("not a translation pack (your answer)")
 		}
 	case f.Tier == langpack.Maybe && len(originals) > 0:
 		row.Actions = []FieldAction{{Act: ActPackYes, Label: T("is a translation pack"), Arg: originals[0].ID}, {Act: ActPackNo, Label: T("is not")}}

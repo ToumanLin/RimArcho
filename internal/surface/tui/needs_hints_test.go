@@ -11,11 +11,11 @@ func TestHintOnlySectionHeading(t *testing.T) {
 	t.Parallel()
 	m := &model{}
 	m.prob.items = []need{{section: view.SectionStart, status: statusHint}}
-	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "suggestions") || strings.Contains(got, "cannot start") {
+	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "suggestions") || strings.Contains(got, "Won't start") {
 		t.Fatalf("hint-only section sounds like an error: %q", got)
 	}
 	m.prob.items = append(m.prob.items, need{section: view.SectionStart, status: statusWarn, counted: true})
-	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "cannot start") || !strings.HasSuffix(got, "  1") {
+	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "Won't start") || !strings.HasSuffix(got, "  1") {
 		t.Fatalf("mixed section lost warning count: %q", got)
 	}
 }
@@ -38,7 +38,7 @@ func TestNeedsMergedAndElsewhere(t *testing.T) {
 	if len(m.prob.items) != 2 {
 		t.Fatalf("items %+v", m.prob.items)
 	}
-	if got := m.sectionHead(view.SectionHint, 100); !strings.Contains(got, "worth knowing") {
+	if got := m.sectionHead(view.SectionHint, 100); !strings.Contains(got, "Notes") {
 		t.Errorf("hint heading: %q", got)
 	}
 	s := strings.Join(m.needLines(30), "\n")

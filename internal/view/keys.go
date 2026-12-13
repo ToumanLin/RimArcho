@@ -54,12 +54,12 @@ func (k keyRows) listKeys(page string) []KeyRow {
 		r("ctrl+a", "select everything shown"),
 		r("enter", "open / close the details"),
 		r("esc", "back one level: the details, the selection, the search and filters"),
-		r("/  ctrl+f", "search"),
+		r("/  ctrl+f", "Search"),
 		r(`\`, "open / close the filter bar (in it, ctrl+↑↓ moves its lower edge)"),
-		r("g", "tags"),
-		r("n", "note"),
+		r("g", "Tags"),
+		r("n", "Note"),
 		r("ctrl+o / ctrl+w", "open the folder, the Workshop page"),
-		r("ctrl+s", "steam page"),
+		r("ctrl+s", "Steam page"),
 		r("Del", "unsubscribe / move to the recycle bin (asks first)"),
 		r(k.pick("menu / shift+F10 / right click", "menu / shift+F10"), "the row's menu: everything it can do"),
 	)
@@ -68,7 +68,7 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			r("→ ←", "open / close a mod's copies; → on a copy goes to its details"),
 			r("s", "sort and columns (the headers' menu)"),
 			r("C", "this mod's changes"),
-			r("R", "rescan"),
+			r("R", "Rescan"),
 		)
 		if !k.tui { // the Tags view is the window's (16 §2.9)
 			out = append(out,
@@ -82,7 +82,7 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			r("m", "enable at… / move to…"),
 			r("t", "stage / put back"),
 			r("x", "switch version…"),
-			r("u / ctrl+z", "undo"),
+			r("u / ctrl+z", "Undo"),
 			r(k.pick("ctrl+y / ctrl+shift+z / ctrl+r", "ctrl+y / ctrl+r"), "redo"),
 			r(k.pick("← → / 1–4", "← → / 1–4 / h l"), "go to an area"),
 			r("J K / alt+J K", "move down / up 1 (10); with a filter, past the rows shown"),
@@ -123,21 +123,21 @@ func (k keyRows) formKeys(page string) []KeyRow {
 	var out []KeyRow
 	// Management and its forms use native tab focus; esc closes the form (16 §2.17).
 	if page == PagePlans {
-		out = append(out, r("↑↓", "pick a list"), r("enter", "edit"), r("n", "new / import"), r("i", "import"), r("F2", "rename"), r("D", "duplicate"), r("Delete", "delete…"), r("e", "export"), r("B", "create a pack"), r("esc", "close"), r("tab", "the next field or button"))
+		out = append(out, r("↑↓", "pick a list"), r("enter", "Edit"), r("n", "New / import"), r("i", "Import"), r("F2", "Rename"), r("D", "Duplicate"), r("Delete", "delete…"), r("e", "Export"), r("B", "Create a pack"), r("esc", "Close"), r("tab", "the next field or button"))
 	}
 	if page == "plan-import" {
-		out = append(out, r("tab", "the next field or button"), r("enter", "import"), r("esc", "cancel"))
+		out = append(out, r("tab", "the next field or button"), r("enter", "Import"), r("esc", "Cancel"))
 	}
 	if page == "plan-export" {
-		out = append(out, r("↑↓", "format"), r("ctrl+s", "save as a file…"), r("ctrl+c", "copy"), r("esc", "cancel"))
+		out = append(out, r("↑↓", "format"), r("ctrl+s", "Save as a file…"), r("ctrl+c", "Copy"), r("esc", "Cancel"))
 	}
 	if page == ChangesPage {
 		if !k.tui {
-			out = append(out, r("+", "add a subscription"), r("K", "check for updates"), r("U", "update all"), r("u", "update"), r("1 / 2", "list / details"))
+			out = append(out, r("+", "Add a subscription"), r("K", "Check for updates"), r("U", "Update all"), r("u", "update"), r("1 / 2", "list / details"))
 		} else {
 			// 16 §9.1: the subscription actions, each a background task (16 §2.16)
 			out = append(out,
-				r("+ / paste", "add a subscription"),
+				r("+ / paste", "Add a subscription"),
 				r("K", "check every source for updates (enter on a source: that one)"),
 				r("u / U", "update this one / every one shown (dry run first)"),
 				r("Del", "remove the subscription (dry run first)"),
@@ -145,14 +145,14 @@ func (k keyRows) formKeys(page string) []KeyRow {
 			out = append(out, r("1 / 2 / 3", "sources, waiting for you to update, already updated"))
 		}
 		out = append(out,
-			r("l", "show in the mod library"),
+			r("l", "Show in the mod library"),
 			r("↑↓ / PgUp PgDn", "move"),
 			r("enter", "open or close a mod's changes"),
 			r("i", "the raw file list"),
 			r("a", "the current list / the whole library"),
 			r("ctrl+w", "the Workshop change notes"),
 			r("ctrl+o", "open the location"),
-			r("D", "see dependencies (can it run)"),
+			r("D", "see dependencies (Diagnostics)"),
 			r("S", "sort the list"),
 			r("p", "backup this version (dry run first)"),
 			r("esc", "show every mod"),
@@ -193,7 +193,7 @@ func (k keyRows) packTaskKeys(page string) []KeyRow {
 			r("n  /", "type the name"),
 			r("D", "textures: next choice"),
 			r("B / enter in the name", "build"),
-			r("V", "see the list first, write nothing"),
+			r("V", "See the list first, write nothing"),
 			r("tab", "the next field or button"),
 			r("esc", "close the preview / back to the list"),
 		)
@@ -207,9 +207,9 @@ func (k keyRows) packTaskKeys(page string) []KeyRow {
 			r("r", "try the failed again / do the ones left"),
 			r("J K", "a waiting task later / sooner"),
 			r("o", "go to the page it changed"),
-			r("ctrl+o", "open the folder"),
+			r("ctrl+o", "Open the folder"),
 			r("Del / ctrl+z", "take off the record, put it back"),
-			r("C", "clear finished"),
+			r("C", "Clear finished"),
 			r("s / < > =", "the items' headers: sort and columns, the sorted column's width"),
 			r("shift+↑↓ / ctrl+space / ctrl+a", "select tasks"),
 			r("menu / shift+F10 / right click", "the row's menu: everything it can do"),
@@ -237,19 +237,19 @@ func (k keyRows) searchSaveKeys(page string) []KeyRow {
 	var out []KeyRow
 	if page == PageSearch { // Search files (16 §2.9)
 		out = append(out,
-			r("/  ctrl+f", "search"),
+			r("/  ctrl+f", "Search"),
 			r("alt+c / alt+r", "case, regex"),
-			r("tab", "complete"),
+			r("tab", "Complete"),
 		)
 		if k.tui {
 			out = append(out, r("enter", "in the box: search; on a result: open its folder"), r("↑↓", "fields"))
 		} else {
-			out = append(out, r("enter", "in a field: search; on a result: open the file"), r("\\", "filter"), r("n / N", "next / previous match"), r("alt+z", "wrap lines"))
+			out = append(out, r("enter", "in a field: search; on a result: open the file"), r("\\", "Filter"), r("n / N", "next / previous match"), r("alt+z", "Wrap lines"))
 		}
 		out = append(out,
 			r("↑↓ / j k / PgUp PgDn / Home End", "move the cursor"),
 			r("← →", "collapse / expand"),
-			r("ctrl+o", "open the folder"),
+			r("ctrl+o", "Open the folder"),
 		)
 		if !k.tui { // the terminal selects text itself (16 §3.1 rule 12)
 			out = append(out, r("ctrl+c", "copy the path"))
@@ -260,7 +260,7 @@ func (k keyRows) searchSaveKeys(page string) []KeyRow {
 		out = append(out,
 			r("↑↓ / j k / PgUp PgDn / Home End", "move the cursor; the values show the cursor's file"),
 			r("1 / 2", "focus the table / the values"),
-			r("ctrl+o", "open the Config folder"),
+			r("ctrl+o", "Open the Config folder"),
 		)
 	}
 	if page == PageSaves && !k.tui { // Saves (16 §2.11); the TUI has the saves commands
@@ -297,9 +297,9 @@ func (k keyRows) commonKeys(page string) []KeyRow {
 			r("w", "save the current list's edits to the game without launching (while there are any)"))
 	} else if page == "home" {
 		// The terminal's is one column: the current list and its launch key (16 §9.1).
-		out = append(out, r("L / enter", "launch the game"),
+		out = append(out, r("L / enter", "Launch the game"),
 			r("w", "save the current list's edits to the game without launching (while there are any)"),
-			r("P", "lists"), r("esc", "back"))
+			r("P", "Lists"), r("esc", "Back"))
 	} else if page == PageReview && !k.tui {
 		out = append(out, r("1–4", "focus the page's areas (the numbers in their headings)"))
 	} else if page != EditorPage && page != RulesPage { // Load-order rules is one list
@@ -320,8 +320,8 @@ func (k keyRows) commonKeys(page string) []KeyRow {
 			r("ctrl+wheel, ctrl+= / ctrl+- / ctrl+0", "interface size: larger / smaller / 100%"))
 	}
 	out = append(out,
-		r(k.pick("c / l", "c"), k.pick("updates, game log", "updates")),
-		r("ctrl+k", "command palette"),
+		r(k.pick("c / l", "c"), k.pick("updates, game log", "Updates")),
+		r("ctrl+k", "Command palette"),
 		r("?", "this help"),
 	)
 	if k.tui {

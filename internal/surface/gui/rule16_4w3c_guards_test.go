@@ -64,8 +64,8 @@ func TestRule164W3CChangesOpenNoDialog(t *testing.T) {
 func TestRule164W3CWindowConfirmsWhatCannotBeUndone(t *testing.T) {
 	t.Parallel()
 	for file, call := range map[string]string{
-		"plans.js": `pop.confirm(T("delete the list"),`,
-		"packs.js": `pop.confirm(T("move to the recycle bin"),`,
+		"plans.js": `pop.confirm(T("Delete the list"),`,
+		"packs.js": `pop.confirm(T("Move to the recycle bin"),`,
 	} {
 		b, err := fs.ReadFile(assets, "assets/js/"+file)
 		if err != nil {
@@ -79,8 +79,8 @@ func TestRule164W3CWindowConfirmsWhatCannotBeUndone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !regexp.MustCompile(`button\(T\("delete what it copied"\), "", \(\) => pop\.confirm\(T\("delete what it copied"\)`).Match(b) {
-		t.Error(`packs.js: "delete what it copied" must open a confirmation`)
+	if !regexp.MustCompile(`button\(T\("Delete what it copied"\), "", \(\) => pop\.confirm\(T\("Delete what it copied"\)`).Match(b) {
+		t.Error(`packs.js: "Delete what it copied" must open a confirmation`)
 	}
 }
 

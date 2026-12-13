@@ -234,7 +234,7 @@ func TestHomePerPlan(t *testing.T) {
 	for _, r := range h.Rows {
 		order = append(order, r.Name+"="+r.State)
 	}
-	want := "Beta=not checked yet,Pack=checked when created,default=not checked yet,Alpha=1 problem in this list,Zeta=not checked yet"
+	want := "Beta=Not checked yet,Pack=Checked when created,default=Not checked yet,Alpha=1 problem in this list,Zeta=Not checked yet"
 	if strings.Join(order, ",") != want {
 		t.Fatalf("order\n got %v\nwant %s", order, want)
 	}
@@ -252,18 +252,18 @@ func TestHomePerPlan(t *testing.T) {
 		return 0, true, id != def0
 	}
 	h = view.BuildHome(a, b, n, plans, packs)
-	if h.Rows[0].State != "2 problems in this list" || h.Rows[2].State != "ready to play" {
+	if h.Rows[0].State != "2 problems in this list" || h.Rows[2].State != "Ready" {
 		t.Fatalf("hooked %+v", h.Rows)
 	}
-	// A check older than the list never says "ready to play": not for another plan, nor
+	// A check older than the list never says "Ready": not for another plan, nor
 	// for the current one.
-	if r := h.Rows[4]; r.State != "the files changed since the last check" || r.Level != "" {
+	if r := h.Rows[4]; r.State != "Files changed since last check" || r.Level != "" {
 		t.Fatalf("stale other plan %+v", r)
 	}
 	n.Stale = true
 	n.Items = nil
 	h = view.BuildHome(a, b, n, plans, packs)
-	if r := h.Rows[3]; !r.Current || r.State != "the files changed since the last check" || r.Level != "" {
+	if r := h.Rows[3]; !r.Current || r.State != "Files changed since last check" || r.Level != "" {
 		t.Fatalf("stale current plan %+v", r)
 	}
 }
@@ -290,13 +290,13 @@ func TestNavRecentLists(t *testing.T) {
 		return strings.Join(got, ",")
 	}
 	rows[0].Current = true // the oldest, still shown
-	if got := label(); got != "all lists (6),0,5,4,3" {
+	if got := label(); got != "All lists (6),0,5,4,3" {
 		t.Fatalf("by use: %s", got)
 	}
 	// Enabled 0 now, 2 before it, 1 before that; 3 is open in the editor.
 	rows[0].Enabled, rows[2].Enabled, rows[1].Enabled = 1, 2, 3
 	rows[3].Open = true
-	if got := label(); got != "all lists (6),0,2,1,5" {
+	if got := label(); got != "All lists (6),0,2,1,5" {
 		t.Fatalf("by enable: %s", got)
 	}
 }
@@ -314,17 +314,17 @@ func TestNavCapsAndCounts(t *testing.T) {
 	}
 	g := view.Nav(0, rows, packs)[1]
 	lists, pk := g.Items[0].Kids, g.Items[1].Kids
-	if lists[0].Label != "all lists (6)" {
+	if lists[0].Label != "All lists (6)" {
 		t.Fatalf("lists head %q", lists[0].Label)
 	}
 	var got []string
 	for _, k := range pk {
 		got = append(got, k.Label)
 	}
-	if strings.Join(got, ",") != "all packs (6),p5,p4,p3,p2" || pk[0].ID != view.PagePacks {
+	if strings.Join(got, ",") != "All packs (6),p5,p4,p3,p2" || pk[0].ID != view.PagePacks {
 		t.Fatalf("sidebar packs %v", got)
 	}
-	if few := view.Nav(0, rows[:2], packs[:2])[1]; few.Items[0].Kids[0].Label != "all lists" || len(few.Items[1].Kids) != 2 {
+	if few := view.Nav(0, rows[:2], packs[:2])[1]; few.Items[0].Kids[0].Label != "All lists" || len(few.Items[1].Kids) != 2 {
 		t.Fatalf("few: %+v", few.Items[0:2])
 	}
 }

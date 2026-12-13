@@ -131,7 +131,7 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 	// an unloaded outside change: the window's words and its page, not CLI commands (VM run B9)
 	if errors.Is(err, app.ErrExternalConflict) {
 		o.Text = T("ModsConfig.xml was changed outside RimArcho, and this list has edits of its own: nothing was written")
-		o.Refused = []string{o.Text, T("choose which to keep on the can it run page: see the difference, use the outside change, or ignore it")}
+		o.Refused = []string{o.Text, T("choose which to keep on the Diagnostics page: see the difference, use the outside change, or ignore it")}
 		return o
 	}
 	// never the database's own words (player report, 2026-12-02): what holds it,

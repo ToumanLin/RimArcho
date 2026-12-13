@@ -136,7 +136,7 @@ func TestSavesPage(t *testing.T) {
 		t.Fatalf("backup %+v %v", b, err)
 	}
 	tr, err := api.SaveTrash([]string{"Colony 2"}, false, "")
-	if err != nil || tr.Preview == nil || tr.Preview.Button != "recycle" || len(trashed()) != 0 {
+	if err != nil || tr.Preview == nil || tr.Preview.Button != "Recycle" || len(trashed()) != 0 {
 		t.Fatalf("recycle preview %+v %v %v", tr, err, trashed())
 	}
 	if tr, err = api.SaveTrash([]string{"Colony 2"}, true, tr.Preview.Token); err != nil || tr.Failed || len(trashed()) != 1 {

@@ -60,7 +60,7 @@ func TestFocusedProblemAPIAndEnable(t *testing.T) {
 			t.Fatal("card dump action")
 		}
 	}
-	if enable == nil || enable.Label != "enable Provider" {
+	if enable == nil || enable.Label != "Enable Provider" {
 		t.Fatalf("enable %+v", enable)
 	}
 	if _, err := s.DoAction(*enable, 0); err != nil {

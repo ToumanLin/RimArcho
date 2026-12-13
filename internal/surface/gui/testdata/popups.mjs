@@ -18,11 +18,11 @@ test("opening over a popup that refuses to close keeps it", async () => {
   let busy = true, closed = 0;
   pop.open("ask", "install RimArcho", (box, p) => { p.canClose = () => !busy; p.onclose = () => closed++; });
   const dialog = S.popup;
-  pop.open("palette", "command palette", () => {});
+  pop.open("palette", "Command palette", () => {});
   assert.equal(S.popup, dialog, "the busy dialog stays");
   assert.equal(closed, 0);
   busy = false;
-  pop.open("palette", "command palette", () => {});
+  pop.open("palette", "Command palette", () => {});
   assert.equal(S.popup.kind, "palette");
   assert.equal(closed, 1, "a dialog that may close runs its onclose");
 });

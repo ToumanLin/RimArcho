@@ -15,7 +15,7 @@ func MCPGroup(a *app.App) (SettingGroup, bool) {
 	}
 	item := SettingItem{Key: "mcp.config", Label: T("MCP server"), Note: cfg.Exe, NotePaths: []string{cfg.Exe},
 		Hover:   T("paste it into your AI client's MCP settings (Claude Desktop, Claude Code, Codex, Cursor, VS Code, Cline, Roo Code). RimArcho changes no client's files."),
-		Actions: []SettingAction{{Label: T("copy MCP config"), Argv: []string{"mcp", "config"}, Copy: cfg.Snippet}}}
+		Actions: []SettingAction{{Label: T("Copy MCP config"), Argv: []string{"mcp", "config"}, Copy: cfg.Snippet}}}
 	switch cfg.Moves {
 	case "workshop":
 		item.ValueNote = T("in a Steam Workshop folder: this path stops working once RimArcho moves out; copy it after that")

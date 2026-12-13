@@ -42,7 +42,7 @@ async function rule1629w3rSubs(overrides = {}) {
 test("rule16-29w3r: Updates lists waiting, then won't update any more, then already updated", async () => {
   const h = await rule1629w3rSubs();
   const heads = h.screen.querySelectorAll(".subs-list .subs-h h3").map((x) => x.textContent.replace(/\d+$/, ""));
-  assert.deepEqual(heads.slice(0, 3), ["waiting for you to update", "won't update any more", "already updated"]);
+  assert.deepEqual(heads.slice(0, 3), ["Waiting for you to update", "Won't update any more", "Already updated"]);
   const keys = h.screen.querySelectorAll(".subs-list [data-key]").map((x) => x.dataset.key);
   assert.ok(keys.indexOf("p:#pending") < keys.indexOf("gone:gone-copy"), keys.join(" "));
 });

@@ -135,7 +135,7 @@ test("selected entries: ctrl and shift pick, the bar copies and exports their te
   assert.equal(bar().hidden, false);
   assert.match(bar().textContent, /selected %d/);
   const buttons = () => bar().querySelectorAll("button");
-  assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["copy", "export as .txt", "clear the selection"]);
+  assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["Copy", "Export as .txt", "Clear the selection"]);
   await buttons()[0].onclick({ stopPropagation() {} }); await flush();
   assert.equal(calls.copied.at(-1), "10:00:01\nload 1\n\n10:05:00\nplay 1", "both entries, in the order shown");
   // shift: the range from the anchor (entry 3) to entry 4 replaces it

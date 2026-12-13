@@ -139,7 +139,7 @@ func readText(t *testing.T, path string) string {
 	return string(b)
 }
 
-// 16 §2.9 "All files", "Cleanup": the page's file views and its recycle and reset, by file
+// 16 §2.9 "all files", "Cleanup": the page's file views and its recycle and reset, by file
 // name and instance (never a path).
 func TestModSettingsFilesPage(t *testing.T) {
 	t.Parallel()

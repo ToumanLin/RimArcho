@@ -19,7 +19,7 @@ import { icon } from "./icons.js";
 // across reads and sorts; detail: the values on the right (for detail.key); seq: the newest
 // values read (an older reply is dropped, 16 §3.1 rule 9).
 const X = { cols: null, sort: "name", dir: 1, page: null, rows: [], at: "", detail: null, seq: 0 };
-// The Config folder's other views (16 §2.9 "All files"): view 0 is the list's Mods (X);
+// The Config folder's other views (16 §2.9 "all files"): view 0 is the list's Mods (X);
 // 1 not in this list, 2 not installed (orphans), 3 every file. F holds their table: files
 // as read, rows as filtered and sorted, the cursor and the selection (file names).
 const VIEWS = ["", "unlisted", "orphan", "all"];
@@ -66,7 +66,7 @@ function build() {
   sc.innerHTML = "";
   const mods = new Set(p.rows.map((r) => r.instance)).size;
   const lead = p.rows.length ? Tf("%d mods of %s have settings", mods, p.plan) : "";
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!p.rows.length) {
     const empty = el("section", "card empty-state");
@@ -359,7 +359,7 @@ async function change(d, v, value, reset = false, focus = "") {
   }
 }
 
-// ---- views, cleanup, reset and copy (16 §2.9 "All files", "Cleanup", "Copy from another Game Config") ----
+// ---- views, cleanup, reset and copy (16 §2.9 "all files", "Cleanup", "Copy from another Game Config") ----
 
 function setView(i) {
   if (i === view) return;
@@ -374,7 +374,7 @@ function viewSwitch() {
 }
 
 function copyButton() {
-  return act(T("copy settings from…"), "import", () => copyFrom(), "", "mod-settings");
+  return act(T("Copy settings from…"), "import", () => copyFrom(), "", "mod-settings");
 }
 
 async function openFiles() {
@@ -390,7 +390,7 @@ async function openFiles() {
   let bytes = 0;
   for (const r of shown) bytes += r.bytes;
   const lead = shown.length === 1 ? Tf("%d file, %s", 1, sizeText(bytes)) : Tf("%d files, %s", shown.length, sizeText(bytes));
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!shown.length) {
     const empty = el("section", "card empty-state");
@@ -521,7 +521,7 @@ function recycle(rows) {
   const lines = rows.map((r) => r.name + "  " + r.size + "  " + r.state);
   pop.confirm(rows.length === 1 ? Tf("move %d settings file to the recycle bin?", 1) : Tf("move %d settings files to the recycle bin?", rows.length),
     [T("the game reads these files at start; a Mod whose file goes starts with its defaults"), "", ...lines],
-    T("move to the recycle bin"), async () => {
+    T("Move to the recycle bin"), async () => {
       try { say("ok", await api.RecycleModSettings(rows.map((r) => r.key))); } catch (e) { say("fail", errText(e)); }
       F.sel.clear();
       openFiles();
@@ -532,7 +532,7 @@ function resetMod(d) {
   const r = X.rows.find((x) => x.key === d.key);
   if (!r) return;
   const files = X.rows.filter((x) => x.instance === r.instance && x.exists && !x.class.startsWith("hugslib:")).map((x) => x.file + "  " + x.size);
-  pop.confirm(Tf("reset %s to its defaults?", r.name),
+  pop.confirm(Tf("Reset %s to its defaults?", r.name),
     [T("its settings files go to the recycle bin; the game starts the Mod with its defaults (HugsLib settings stay: reset them value by value)"), "", ...files],
     T("reset to defaults"), async () => {
       try { say("ok", await api.ResetModSettings(r.instance)); } catch (e) { say("fail", errText(e)); }
@@ -560,7 +560,7 @@ async function previewCopy(from, instances, name) {
   try { v = await api.CopyModSettingsFrom(from, instances, true); } catch (e) { say("fail", errText(e)); return; }
   const title = name ? Tf("copy the settings of %s from %s?", name, from) : Tf("copy this list's settings from %s?", from);
   if (!v.copies) { pop.text(title, [v.message, "", ...v.lines]); return; }
-  pop.confirm(title, [v.message, "", ...v.lines], T("copy"), async () => {
+  pop.confirm(title, [v.message, "", ...v.lines], T("Copy"), async () => {
     try { say("ok", (await api.CopyModSettingsFrom(from, instances, false)).message); } catch (e) { say("fail", errText(e)); }
     X.detail = null;
     open();
@@ -621,9 +621,9 @@ export function key(e) {
 
 export function hintList() {
   if (view) {
-    return [{ key: "↑↓", label: T("move") }, { key: "space", label: T("select") }, { key: "del", label: T("move to the recycle bin") },
-      { key: "alt+1–4", label: T("views") }, { key: "ctrl+o", label: T("open the Config folder") }, { key: "?", label: T("all keys") }];
+    return [{ key: "↑↓", label: T("move") }, { key: "space", label: T("select") }, { key: "del", label: T("Move to the recycle bin") },
+      { key: "alt+1–4", label: T("views") }, { key: "ctrl+o", label: T("Open the Config folder") }, { key: "?", label: T("All keys") }];
   }
-  return [{ key: "↑↓", label: T("move") }, { key: "1 2", label: T("the table / the values") }, { key: "ctrl+o", label: T("open the Config folder") },
-    { key: "alt+1–4", label: T("views") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("all keys") }];
+  return [{ key: "↑↓", label: T("move") }, { key: "1 2", label: T("the table / the values") }, { key: "ctrl+o", label: T("Open the Config folder") },
+    { key: "alt+1–4", label: T("views") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("All keys") }];
 }

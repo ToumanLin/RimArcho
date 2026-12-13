@@ -273,30 +273,30 @@ func (m *model) promptRows() []string {
 func (m *model) hintPairs() (pairs [][2]string, prefix string) {
 	switch {
 	case m.menu != nil:
-		pairs = [][2]string{{"↑↓", T("choose")}, {"enter", T("run")}, {"esc", T("close")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("run")}, {"esc", T("Close")}}
 	case m.pal != nil:
-		pairs = [][2]string{{"↑↓", T("choose")}, {"enter", T("run")}, {"esc", T("close")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("run")}, {"esc", T("Close")}}
 	case m.pos != nil:
-		pairs = [][2]string{{"↑↓", T("choose")}, {"enter", T("move")}, {"tab", T("before / after")}, {"esc", T("close")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("move")}, {"tab", T("before / after")}, {"esc", T("Close")}}
 	case m.editing:
-		pairs = [][2]string{{"enter", T("done")}, {"esc", T("clear")}, {"tab", T("next area with matches")}, {"↑↓", T("move")}}
+		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("next area with matches")}, {"↑↓", T("move")}}
 	case (m.tab == tabList || m.tab == tabLibrary) && m.curBar().typing:
-		pairs = [][2]string{{"enter", T("done")}, {"esc", T("clear")}, {"tab", T("complete")}, {"backspace", T("drops the last filter")}, {"↑↓", T("move")}}
+		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("Complete")}, {"backspace", T("drops the last filter")}, {"↑↓", T("move")}}
 	case (m.tab == tabList || m.tab == tabLibrary) && m.curBar().open:
-		pairs = [][2]string{{"↑↓", T("group")}, {"←→", T("value")}, {"enter", T("only these")}, {"x", T("leave out")}, {T("type"), T("find a value")}, {"esc", T("close")}}
+		pairs = [][2]string{{"↑↓", T("group")}, {"←→", T("value")}, {"enter", T("only these")}, {"x", T("leave out")}, {T("type"), T("find a value")}, {"esc", T("Close")}}
 	case m.panel != nil && m.panel.choices != nil:
-		pairs = [][2]string{{"↑↓", T("choose")}, {"enter", T("confirm")}, {"esc", T("back")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("Confirm")}, {"esc", T("Back")}}
 		if m.panel.onDelete != nil {
-			pairs = append(pairs, [2]string{"d", T("remove Game Config")})
+			pairs = append(pairs, [2]string{"d", T("Remove Game Config")})
 		}
 	case m.tags != nil:
-		pairs = [][2]string{{"←→", T("choose")}, {"enter", T("apply")}, {"esc", T("close")}, {"←", T("type a new tag")}}
+		pairs = [][2]string{{"←→", T("Choose")}, {"enter", T("Apply")}, {"esc", T("Close")}, {"←", T("type a new tag")}}
 	case m.panel != nil:
-		pairs = [][2]string{{"esc", T("back")}, {"↑↓", T("scroll")}}
+		pairs = [][2]string{{"esc", T("Back")}, {"↑↓", T("scroll")}}
 	case m.insp != nil:
-		pairs = [][2]string{{"esc", T("back")}, {"backspace", T("previous page")}, {"tab", T("section")}, {"↑↓", T("scroll")}}
+		pairs = [][2]string{{"esc", T("Back")}, {"backspace", T("previous page")}, {"tab", T("section")}, {"↑↓", T("scroll")}}
 	case m.full:
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"←→", T("previous / next mod")}, {"tab", T("sections")}, {"g", T("tags")}, {"ctrl+w", T("Workshop page")}, {"esc", T("back")}, {"?", T("all keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"←→", T("previous / next mod")}, {"tab", T("sections")}, {"g", T("Tags")}, {"ctrl+w", T("Workshop page")}, {"esc", T("Back")}, {"?", T("All keys")}}
 	default:
 		return m.hintPagePairs()
 	}
@@ -309,7 +309,7 @@ func (m *model) hintPagePairs() (pairs [][2]string, prefix string) {
 	case m.tab == tabProblems:
 		// each item shows its own keys; F, A and l are the page's, in the context row unless
 		// the conclusion takes its room (needsLayout)
-		pairs = [][2]string{{"↑↓", T("choose")}, {"esc", T("back")}, {"?", T("all keys")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"esc", T("Back")}, {"?", T("All keys")}}
 		if _, acts := m.needsLayout(); !acts {
 			pairs = append(m.needsActions(), pairs...)
 		}
@@ -324,29 +324,29 @@ func (m *model) hintPagePairs() (pairs [][2]string, prefix string) {
 	case m.tab == tabChanges:
 		pairs = m.changesPairs()
 	case m.tab == tabLibrary && (m.libr.full || m.libr.detail):
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"enter", T("full screen")}, {"esc", T("back")}, {"F10", T("menu")}, {"?", T("all keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"enter", T("full screen")}, {"esc", T("Back")}, {"F10", T("Menu")}, {"?", T("All keys")}}
 	case m.tab == tabLibrary:
 		pairs = m.libPairs()
 	case m.selCount() > 0:
 		// 16 §3.4: what the selection can do, and that another list drops it.
 		prefix = Tf("selected %d", m.selCount())
-		pairs = append(m.verbPairs(), [2]string{"esc", T("clear the selection")}, [2]string{"←→", T("another area clears it")})
+		pairs = append(m.verbPairs(), [2]string{"esc", T("Clear the selection")}, [2]string{"←→", T("another area clears it")})
 	case m.histActive():
-		pairs = [][2]string{{"↑↓", T("choose")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}}
 		if l := m.histLabel(); l != "" {
 			pairs = append(pairs, [2]string{"enter", l})
 		}
-		pairs = append(pairs, [2]string{"?", T("all keys")})
+		pairs = append(pairs, [2]string{"?", T("All keys")})
 	case m.detailFocus:
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"←", T("back to the list")}, {"enter", T("full screen")}, {"g", T("tags")}, {"ctrl+o ctrl+w", T("folder / Workshop page")}, {"C", T("this mod's changes")}, {"?", T("all keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"←", T("back to the list")}, {"enter", T("full screen")}, {"g", T("Tags")}, {"ctrl+o ctrl+w", T("folder / Workshop page")}, {"C", T("this mod's changes")}, {"?", T("All keys")}}
 	default:
-		pairs = append(m.verbPairs(), [2]string{"/", T("search")})
+		pairs = append(m.verbPairs(), [2]string{"/", T("Search")})
 		if m.layout().tabs {
 			pairs = append([][2]string{{"[ ]", T("areas")}}, pairs...) // the only way to the other lists
 		} else if m.layout().detailW == 0 {
-			pairs = append(pairs, [2]string{"enter", T("details")})
+			pairs = append(pairs, [2]string{"enter", T("Details")})
 		}
-		pairs = append(pairs, [2]string{"?", T("all keys")})
+		pairs = append(pairs, [2]string{"?", T("All keys")})
 	}
 	return pairs, prefix
 }
@@ -410,11 +410,11 @@ func (m *model) verbPairs() [][2]string {
 	one := [2]string{"ctrl+o ctrl+w", T("folder / Workshop page")}
 	switch m.focus {
 	case cInactive:
-		return [][2]string{{"space", T("enable")}, {"m", T("enable at…")}, {"t", T("stage")}, one, {"g", T("tags")}}
+		return [][2]string{{"space", T("enable")}, {"m", T("enable at…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
 	case cActive:
-		return [][2]string{{"space", T("disable")}, {"J K", T("move")}, {"m", T("move to…")}, {"t", T("stage")}, one, {"g", T("tags")}}
+		return [][2]string{{"space", T("disable")}, {"J K", T("move")}, {"m", T("Move to…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
 	}
-	ps := [][2]string{{"space", T("put back")}, {"m", T("enable at…")}, one, {"g", T("tags")}}
+	ps := [][2]string{{"space", T("put back")}, {"m", T("enable at…")}, one, {"g", T("Tags")}}
 	if m.selCount() == 0 {
 		ps = append(ps, [2]string{"T", T("put all back")})
 	}
@@ -516,7 +516,7 @@ func (m *model) detailLines(w, n int) []string {
 	if it := m.current(); it == nil || (m.dd != nil && m.dd.ID == it.id) {
 		m.detailOff = off
 	}
-	title := T("details")
+	title := T("Details")
 	if off > 0 {
 		if it := m.current(); it != nil {
 			title = "▲ " + it.name

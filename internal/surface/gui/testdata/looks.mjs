@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { loadModules } from "./dom.mjs";
 
 // The looks view (16 §2.5 Looks view): the gallery's grid geometry, which decides what is in
-// the DOM, and the first apply's confirmation with its remembered "do not show this again".
+// the DOM, and the first apply's confirmation with its remembered "Do not show this again".
 const { GRID, gridColumns, spanOf, gridLayout, visibleRows, cardTop, stepCard, scrollFor, texURL } =
   await loadModules("./looksgrid.js", {}, {});
 const { applyGate, CONFIRMED_KEY, STYLES_CONFIRMED_KEY, filesText, applyLines, addLines, addPick } = await loadModules("./looksconfirm.js", {}, {});

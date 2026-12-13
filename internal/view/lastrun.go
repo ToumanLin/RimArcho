@@ -165,7 +165,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	if fix != "" {
 		why += T("; ") + fix
 	}
-	act := Action{Kind: ActGameLog, Key: "enter", Label: T("open game log")}
+	act := Action{Kind: ActGameLog, Key: "enter", Label: T("Open game log")}
 	if len(ps) > 0 && ps[0].Log != nil {
 		act.LogPath = ps[0].Log.Path
 	}

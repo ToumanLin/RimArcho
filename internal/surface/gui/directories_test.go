@@ -101,7 +101,7 @@ func TestGameFolderLocateAnotherGame(t *testing.T) {
 	}
 }
 
-// Settings › Folders: RimArcho's local folder's heading offers "move to…" for the whole
+// Settings › Folders: RimArcho's local folder's heading offers "Move to…" for the whole
 // folder (FolderFold.Move = local, 17 §3); its preview says which folders move with it and
 // which stay, and the move runs through ApplySetting as a folder's does.
 func TestLocalFolderMovesFromItsHeading(t *testing.T) {

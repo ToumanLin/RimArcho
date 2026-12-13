@@ -16,7 +16,7 @@ func TestSettingsMonitor(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, g := range view.SettingSections(view.SettingsPage(e.App, st)) {
-		if g.Title != "game log" {
+		if g.Title != "Game log" {
 			continue
 		}
 		it := g.Items[0]

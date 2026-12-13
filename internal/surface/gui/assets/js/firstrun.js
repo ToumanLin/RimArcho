@@ -36,7 +36,7 @@ function folderDialog(title, sentence, info, inspect, submit, label, decline) {
         catch (e) { if (seq === sequence) info.error = errText(e); }
         finally { if (seq === sequence) { busy = false; update(); } }
       });
-      row.append(address, button(T("change…"), "", choose));
+      row.append(address, button(T("Change…"), "", choose));
       body.append(row, space, warning, replace, error); dialog.append(body);
       const buttons = el("div", "btns");
       const no = button(T(decline), "esc", () => pop.close());

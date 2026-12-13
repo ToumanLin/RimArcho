@@ -25,7 +25,7 @@ func TestUninstallPalette(t *testing.T) {
 	enter := tea.KeyMsg{Type: tea.KeyEnter}
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlK})
 	typeIn(m, "uninstall")
-	if r := m.pal.results[0]; r.alias != "uninstall RimArcho" {
+	if r := m.pal.results[0]; r.alias != "Uninstall RimArcho" {
 		t.Fatalf("first result %q", r.name)
 	}
 	m.update(enter)

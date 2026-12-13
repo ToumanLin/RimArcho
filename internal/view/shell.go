@@ -78,7 +78,7 @@ func LastRunWarnings(n *Needs) int {
 // EnvChip is an environment as a chip: "steam · 1.6".
 func EnvChip(name, gameVersion string) string {
 	if name == "" {
-		return T("no Game Config")
+		return T("No Game Config")
 	}
 	// a name that already says the version (a Game Config named "1.7") is not followed by it again
 	if mm := env.MajorMinor(gameVersion); mm != "" && !slices.Contains(strings.Fields(name), mm) {
@@ -177,9 +177,9 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 	// NavLists lists: the current one, then the others by when they were last enabled.
 	// list itself opens the current list (16 §2.1, §2.17).
 	// When some are left out, all lists says how many there are.
-	all := T("all lists")
+	all := T("All lists")
 	if len(plans) > NavLists {
-		all = Tf("all lists (%d)", len(plans))
+		all = Tf("All lists (%d)", len(plans))
 	}
 	planKids := []NavItem{{ID: PagePlans, Label: all}}
 	for _, p := range navPlans(plans) {
@@ -192,33 +192,33 @@ func Nav(needs int, plans []PlanRow, packs []PackRow) []NavGroup {
 	if len(shown) > NavLists {
 		slices.SortStableFunc(shown, func(a, b PackRow) int { return b.PlayedAt.Compare(a.PlayedAt) })
 		shown = shown[:NavLists]
-		packKids = append(packKids, NavItem{ID: PagePacks, Label: Tf("all packs (%d)", len(packs))})
+		packKids = append(packKids, NavItem{ID: PagePacks, Label: Tf("All packs (%d)", len(packs))})
 	}
 	for _, p := range shown {
 		packKids = append(packKids, NavItem{ID: "pack:" + p.Name, Label: p.Name})
 	}
 	// Two groups (16 §2.1): what you play now, and what you have.
 	playing := []NavItem{
-		{ID: PageHome, Label: T("start")},
-		{ID: PageNeeds, Label: T("can it run"), Badge: needs},
-		{ID: PageLog, Label: T("game log")},
+		{ID: PageHome, Label: T("Start")},
+		{ID: PageNeeds, Label: T("Diagnostics"), Badge: needs},
+		{ID: PageLog, Label: T("Game log")},
 	}
 	library := []NavItem{
-		{ID: PagePlan, Label: T("lists"), Kids: planKids},
-		{ID: PagePacks, Label: T("packs"), Kids: packKids},
+		{ID: PagePlan, Label: T("Lists"), Kids: planKids},
+		{ID: PagePacks, Label: T("Packs"), Kids: packKids},
 		// Below the packs (2026-10-28). The entry opens All, its first sub-entry (16 §2.9).
-		{ID: PageLibrary, Label: T("mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("all mods")}, {ID: PageChanges, Label: T("updates")}, {ID: PageSubscribe, Label: T("add a subscription")}, {ID: PageSearch, Label: T("search files")}, {ID: PageModSettings, Label: T("mod options")},
+		{ID: PageLibrary, Label: T("Mod library"), Kids: []NavItem{{ID: PageLibrary, Label: T("All mods")}, {ID: PageChanges, Label: T("Updates")}, {ID: PageSubscribe, Label: T("Add a subscription")}, {ID: PageSearch, Label: T("Search files")}, {ID: PageModSettings, Label: T("Mod options")},
 			// what the game loads faster (10 §2); a sub-entry since 2026-11-18, keeping shift+7
-			{ID: PageTextures, Label: T("texture optimisation")}}},
+			{ID: PageTextures, Label: T("Texture optimisation")}}},
 		{ID: PageEnv, Label: T("Game Config")},
 		// every import starts here (16 §2.18); last in the group since 2026-11-18, still
 		// without a shift key (below)
-		{ID: PageImport, Label: T("import")},
+		{ID: PageImport, Label: T("Import")},
 	}
 	// Saves is a group of its own (16 §2.11): the saves, and the play review (12 §3); below
 	// Library since 2026-11-18. Its own name: the plain "saves" key is translated for settings rows.
-	saves := []NavItem{{ID: PageSaves, Label: T("all saves")}, {ID: PageReview, Label: T("play review")}}
-	groups := []NavGroup{{Title: T("playing"), Items: playing}, {Title: T("library"), Items: library}, {Title: extraName("@nav.saves", "saves"), Items: saves}}
+	saves := []NavItem{{ID: PageSaves, Label: T("All saves")}, {ID: PageReview, Label: T("Play review")}}
+	groups := []NavGroup{{Title: T("Playing"), Items: playing}, {Title: T("Library"), Items: library}, {Title: extraName("@nav.saves", "Saves"), Items: saves}}
 	n := 0
 	for g := range groups {
 		for i := range groups[g].Items {
@@ -253,10 +253,10 @@ func extraName(key, en string) string {
 // labels, for the breadcrumb (16 §2.2), with the page each one opens.
 func NavPath(groups []NavGroup, id string) []Crumb {
 	if id == PageSettings {
-		return []Crumb{{Label: T("settings"), ID: PageSettings}}
+		return []Crumb{{Label: T("Settings"), ID: PageSettings}}
 	}
 	if id == PageTasks {
-		return []Crumb{{Label: T("background tasks"), ID: PageTasks}}
+		return []Crumb{{Label: T("Background tasks"), ID: PageTasks}}
 	}
 	for _, g := range groups {
 		// the group's crumb opens its first page; Library's is Lists, not Import
@@ -304,7 +304,7 @@ type HomeRow struct {
 	Kind        string        `json:"kind"`
 	Name        string        `json:"name"`
 	Env         string        `json:"env"`   // the environment chip
-	State       string        `json:"state"` // "2 problems in this list", "ready to play", "not checked yet"
+	State       string        `json:"state"` // "2 problems in this list", "Ready", "not checked yet"
 	Level       string        `json:"level"` // LevelBad, HomeOK, or "" for not checked
 	// Facts: "312 mods"; Mode how its mods change: a plan follows Workshop updates, a pack
 	// keeps its versions (10). Unsaved: the current plan's entries not written to the
@@ -483,20 +483,20 @@ func (h *Home) otherPlanState(a *app.App, id int64) (string, string) {
 }
 
 // planState is a plan row's state and level from its check. A check older than the list
-// still shows its problems, but never "ready to play" (as Can it run says, 16 §2.4).
+// still shows its problems, but never "Ready" (as Can it run says, 16 §2.4).
 func planState(k int, checked, stale bool) (string, string) {
 	switch {
 	case !checked:
-		return T("not checked yet"), ""
+		return T("Not checked yet"), ""
 	case k > 0:
 		// k is BreakCount: the list's own counted items (BreakGroup), errors and warnings
 		// alike, so not "breaks the game" (VM 2026-12-06: said of a warning), and not every
 		// item Can it run counts (a folder to locate is not the list's)
 		return Tf("%d problems in this list", k), LevelBad // "1 problem in this list" (english-one.json)
 	case stale:
-		return T("the files changed since the last check"), ""
+		return T("Files changed since last check"), ""
 	default:
-		return T("ready to play"), HomeOK
+		return T("Ready"), HomeOK
 	}
 }
 
@@ -508,7 +508,7 @@ func packHomeRow(p PackRow, chip, envName, gameVersion string) HomeRow {
 	}
 	r.Mode = T("versions locked  own saves")
 	// A pack is checked when it is built (10 §2): error-level problems refuse it.
-	r.State, r.Level = T("checked when created"), HomeOK
+	r.State, r.Level = T("Checked when created"), HomeOK
 	return r
 }
 
@@ -973,7 +973,7 @@ type PackUpdateOffer struct {
 
 // PackUpdateOfferOf words an update offer.
 func PackUpdateOfferOf(u *app.PackUpdate) *PackUpdateOffer {
-	o := &PackUpdateOffer{Name: u.Name, Title: Tf("update pack %s to revision %d", u.Name, u.To)}
+	o := &PackUpdateOffer{Name: u.Name, Title: Tf("Update pack %s to revision %d", u.Name, u.To)}
 	o.Lines = append(o.Lines, Tf("you have revision %d; its saves and settings stay, its Mods are replaced", u.From))
 	d := u.Diff
 	list := func(head string, xs []string) {

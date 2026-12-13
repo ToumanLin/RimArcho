@@ -8,7 +8,7 @@ func CategoryText(k string) string {
 	case "game":
 		return T("game & DLC")
 	case "library":
-		return T("library")
+		return T("Library")
 	case "content":
 		return T("content")
 	case "code":
@@ -16,9 +16,9 @@ func CategoryText(k string) string {
 	case "patches":
 		return T("patches")
 	case "translation":
-		return T("translation")
+		return T("Translation")
 	case "textures":
-		return T("textures")
+		return T("Textures")
 	}
 	return T("none")
 }

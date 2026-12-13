@@ -97,7 +97,7 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 	if recovery {
 		code, status = app.CodeLinkRecovery, StatusErr
 	}
-	return []Need{{code: code, DismissKey: strings.Join(which, "|"), Group: GroupList, Counted: true, Status: status, Title: T("game mod links need attention"), Text: T("game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups, linkProblems: probs}}
+	return []Need{{code: code, DismissKey: strings.Join(which, "|"), Group: GroupList, Counted: true, Status: status, Title: T("Game mod links need attention"), Text: T("Game mod links need attention"), Why: strings.Join(lines, "\n\n"), Actions: actions, Parts: lines, LinkGroups: groups, linkProblems: probs}}
 }
 
 // LinkGroup is shared by the needs panel and its repair confirmation.

@@ -111,9 +111,9 @@ function draw(loading) {
   sc.innerHTML = "";
   const c = theCopy();
   const acts = [];
-  if (c && (c.ops || []).includes("folder")) acts.push(button(T("open the folder"), "ctrl+o", () => runOp("folder")));
+  if (c && (c.ops || []).includes("folder")) acts.push(button(T("Open the folder"), "ctrl+o", () => runOp("folder")));
   if (c && (c.ops || []).includes("workshop")) acts.push(button(T("Workshop page"), "ctrl+w", () => runOp("workshop")));
-  if (c && (c.ops || []).includes("steam")) acts.push(button(T("steam page"), "ctrl+s", () => runOp("steam")));
+  if (c && (c.ops || []).includes("steam")) acts.push(button(T("Steam page"), "ctrl+s", () => runOp("steam")));
   const w = page("full mod-page", "", ...acts);
   // the player's vote on the Workshop item, after its pages (16 §4.2). The Workshop ID is the
   // Mod's (F.d, the opened Mod), not the copy picked with [ ]: it shows even when no copy
@@ -128,7 +128,7 @@ function draw(loading) {
   sc.append(w);
   if (loading && !F.d) {
     const card = el("section", "card pad");
-    card.append(shimmer(T("loading…"), 8));
+    card.append(shimmer(T("Loading…"), 8));
     w.append(card);
     return;
   }
@@ -153,7 +153,7 @@ function draw(loading) {
     if (tags.length || (c && (c.ops || []).includes("tags"))) {
       const tg = el("div", "fd-tags");
       for (const t of tags) tg.append(el("span", "chip", t));
-      if (c && (c.ops || []).includes("tags")) tg.append(button(T("tags") + " …", "g", () => runOp("tags"), "small"));
+      if (c && (c.ops || []).includes("tags")) tg.append(button(T("Tags") + " …", "g", () => runOp("tags"), "small"));
       st.after(tg);
     }
   } else box.append(el("h1", "", fullName()));
@@ -200,7 +200,7 @@ function draw(loading) {
 
   // 5 history
   const hs = el("section", "card pad fd-hist");
-  const hsHead = el("div", "fd-h", T("history"));
+  const hsHead = el("div", "fd-h", T("History"));
   hs.append(hsHead);
   if (F.d && F.d.history) hs.append(el("div", "history word-facts", F.d.history));
   else hs.append(el("div", "muted", T("no changes recorded")));
@@ -212,7 +212,7 @@ function draw(loading) {
 
   // 6 technical information: one tab per section
   const tech = el("section", "card fd-tech");
-  const tHead = el("div", "fd-h", T("technical information"));
+  const tHead = el("div", "fd-h", T("Technical information"));
   tech.append(tHead);
   const secs = F.secs || [];
   if (secs.length) {
@@ -226,7 +226,7 @@ function draw(loading) {
     const pre = el("pre", secs[F.tab].muted ? "lines muted" : "lines");
     pathContent(pre, (secs[F.tab].lines || []).join("\n"), [...(secs[F.tab].paths || []), ...(F.d?.fields || []).filter(f => f.kind === "path").map(f => f.value)]);
     tech.append(pre);
-  } else tech.append(el("div", "empty-state", F.secs ? T("nothing technical recorded") : T("loading…")));
+  } else tech.append(el("div", "empty-state", F.secs ? T("nothing technical recorded") : T("Loading…")));
   w.append(tech);
   area(tech, tHead);
 
@@ -398,13 +398,13 @@ export function fullSection() {
 // fullHints: the page's hint line.
 export function fullHints() {
   const c = theCopy();
-  const out = [{ key: "← →", label: T("previous / next mod") }, { key: "esc", label: T("back") }];
+  const out = [{ key: "← →", label: T("previous / next mod") }, { key: "esc", label: T("Back") }];
   if (c) {
     const sp = ops.keyed(c.ops || [], "space");
     if (sp) out.push({ key: "space", label: ops.op(sp).label });
-    if (copies().length > 1) out.push({ key: "[ ]", label: T("another copy") });
-    out.push({ key: "F10", label: T("menu") });
+    if (copies().length > 1) out.push({ key: "[ ]", label: T("Another copy") });
+    out.push({ key: "F10", label: T("Menu") });
   }
-  out.push({ key: "1–6", label: T("its parts") }, { key: "?", label: T("all keys") });
+  out.push({ key: "1–6", label: T("its parts") }, { key: "?", label: T("All keys") });
   return out;
 }

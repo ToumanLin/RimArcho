@@ -143,7 +143,7 @@ func TestAddSubscriptionPage(t *testing.T) {
 	}
 	// a paste on updates opens add a subscription with it: Workshop IDs ask Steam or SteamCMD
 	key(m, tea.KeyMsg{Type: tea.KeyRunes, Runes: []rune("2009463077 818773962"), Paste: true})
-	if m.tab != tabSubscribe || m.add.kind != "workshop" || !strings.Contains(addText(m), "download with SteamCMD") {
+	if m.tab != tabSubscribe || m.add.kind != "workshop" || !strings.Contains(addText(m), "Download with SteamCMD") {
 		t.Fatalf("paste on Updates: tab %d %+v", m.tab, m.add)
 	}
 	// a download page without a single repository: the files are chosen in the window
@@ -183,7 +183,7 @@ func TestSubscriptionsPageActions(t *testing.T) {
 	if at < 0 || !strings.Contains(m.chg.rows[at].text, next[:7]) {
 		t.Fatalf("K found no update: %s (status %q)", chText(m), m.status)
 	}
-	if !strings.Contains(m.status, "check for updates") {
+	if !strings.Contains(m.status, "Check for updates") {
 		t.Fatalf("status after the check: %q", m.status)
 	}
 	m.chg.cursor = at

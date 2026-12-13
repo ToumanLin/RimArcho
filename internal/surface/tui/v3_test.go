@@ -77,9 +77,9 @@ var v3States = []v3State{
 	{"selection", func(m *model) { press(m, "2"); pressAll(m, "down", "shift+down", "shift+down") }},
 	{"detail", func(m *model) { press(m, "4") }},
 	{"full screen", func(m *model) { press(m, "2"); press(m, "down"); press(m, "enter") }},
-	{"technical pages", func(m *model) { press(m, "2"); press(m, "enter"); press(m, "I") }},
+	{"Technical pages", func(m *model) { press(m, "2"); press(m, "enter"); press(m, "I") }},
 	{"search", func(m *model) { press(m, "1"); press(m, "/"); typeIn(m, "p0") }},
-	{"command palette", func(m *model) { m.update(tea.KeyMsg{Type: tea.KeyCtrlK}) }},
+	{"Command palette", func(m *model) { m.update(tea.KeyMsg{Type: tea.KeyCtrlK}) }},
 	{"tags", func(m *model) { press(m, "2"); pressAll(m, "shift+down", "g") }},
 	{"move to", func(m *model) { press(m, "2"); pressAll(m, "down", "m") }},
 	{"preview", func(m *model) { m.palRun("preview-sort")(m) }},
@@ -265,19 +265,19 @@ func TestT19PositionLine(t *testing.T) {
 		"Enabled":         `Enabled  1 / \d+$`,
 		"Staging":         `Staging  1 / \d+$`,
 		"selection":       `Enabled  4 / \d+  selected 3$`,
-		"detail":          `details  \S+`,
-		"full screen":     `Enabled › \S+ \(2 / \d+\) › summary`,
-		"technical pages": `Enabled › \S+ \(1 / \d+\) › technical pages`,
-		"search":          `Disabled  \d+ / \d+  filtered › search$`,
-		"command palette": `Enabled  1 / \d+ › command palette$`,
-		"tags":            `Enabled  2 / \d+  selected 2 › tags$`,
-		"move to":         `Enabled  2 / \d+ › move to…$`,
+		"detail":          `Details  \S+`,
+		"full screen":     `Enabled › \S+ \(2 / \d+\) › Summary`,
+		"Technical pages": `Enabled › \S+ \(1 / \d+\) › Technical pages`,
+		"search":          `Disabled  \d+ / \d+  filtered › Search$`,
+		"Command palette": `Enabled  1 / \d+ › Command palette$`,
+		"tags":            `Enabled  2 / \d+  selected 2 › Tags$`,
+		"move to":         `Enabled  2 / \d+ › Move to…$`,
 		"preview":         `Enabled  1 / \d+ › preview the sort$`,
-		"help":            `Enabled  1 / \d+ › all keys$`,
+		"help":            `Enabled  1 / \d+ › All keys$`,
 		// the check that opening starts says so on the status line, which then has no room for
 		// the position (as in the GUI)
-		"needs attention": `^(can it run  1 / \d+|… analyzing…)$`,
-		"recent changes":  `mod library › updates`,
+		"needs attention": `^(Diagnostics  1 / \d+|… analyzing…)$`,
+		"recent changes":  `Mod library › Updates`,
 	}
 	for _, s := range v3States {
 		t.Run(s.name, func(t *testing.T) {
@@ -347,7 +347,7 @@ func TestPositionInput(t *testing.T) {
 	press(m, "down") // Alpha
 	press(m, "m")
 	typeIn(m, "5")
-	if m.pos == nil || m.pos.opts[0].label != "position 5" {
+	if m.pos == nil || m.pos.opts[0].label != "Position 5" {
 		t.Fatalf("options %+v", m.pos)
 	}
 	press(m, "enter")

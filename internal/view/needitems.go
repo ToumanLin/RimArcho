@@ -202,8 +202,8 @@ func buildItems(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, missingMod
 	}
 	if v := env.MajorMinor(st.FileVersionMismatch()); v != "" {
 		b.add(Need{rank: 6, Group: GroupList, Text: Tf("the list was saved for %s; the game resets it when it starts — launching from RimArcho or saving once saves it for the current version", v),
-			Actions: []Action{{Kind: ActSave, Key: "w", Label: T("save")}}, Counted: true, Status: StatusWarn,
-			Title: Tf("the list was saved for %s", v), Why: T("the game resets it when it starts; saving once fixes that"), Evidence: evidence(EvInferred, Tf("ModsConfig.xml says %s", v))})
+			Actions: []Action{{Kind: ActSave, Key: "w", Label: T("Save")}}, Counted: true, Status: StatusWarn,
+			Title: Tf("The list was saved for %s", v), Why: T("the game resets it when it starts; saving once fixes that"), Evidence: evidence(EvInferred, Tf("ModsConfig.xml says %s", v))})
 	}
 	b.lastRunItems()
 	b.confirmItems()
@@ -357,7 +357,7 @@ func (b *itemBuilder) item(c problemCtx) {
 		b.depMissing(c)
 	case "dep.inactive":
 		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not enabled", nm(x), nm(y), nm(y)), Actions: b.depActions(p, enable(st, y), dependencyTarget(st, y), nm(y)), Counted: true, Mods: ids, Status: s,
-			Title: Tf("missing dependency: %s", nm(y)), Why: Tf("%s needs it, but it is not enabled.", nm(x)), Evidence: ev})
+			Title: Tf("Missing dependency: %s", nm(y)), Why: Tf("%s needs it, but it is not enabled.", nm(x)), Evidence: ev})
 	case "dep.observed-missing": // undeclared, seen in shared logs (internal/known)
 		b.depObservedMissing(c)
 	case app.CodeTranslationOrphan, app.CodeTranslationAvailable:
@@ -419,7 +419,7 @@ func (b *itemBuilder) apiOrder(c problemCtx) {
 	}
 	acts := []Action{}
 	if newer != y {
-		acts = append(acts, Action{Kind: ActMove, Key: "m", Label: Tf("move %s after %s", nm(y), nm(newer)), Refs: []string{TokRef(st, y)}, After: TokRef(st, newer), Undo: true})
+		acts = append(acts, Action{Kind: ActMove, Key: "m", Label: Tf("Move %s after %s", nm(y), nm(newer)), Refs: []string{TokRef(st, y)}, After: TokRef(st, newer), Undo: true})
 	}
 	acts = append(acts, viewAction(T("see what is missing"), "problems", "show", p.Ref))
 	b.add(Need{rank: 4, Group: GroupList, Text: Tf("%s needs a newer library than the one %s loads first", nm(x), nm(y)),
@@ -435,7 +435,7 @@ func (b *itemBuilder) orderViolated(c problemCtx) {
 		b.weak[len(b.weak)-1].linkProblems = []*app.Problem{p}
 		return
 	}
-	b.order = append(b.order, Need{rank: 1, Group: GroupList, code: p.Code, Text: Tf("%s should load after %s", nm(x), nm(y)), Actions: []Action{{Kind: ActMove, Key: "m", Label: Tf("move %s after %s", nm(x), nm(y)), Refs: []string{TokRef(st, x)}, After: TokRef(st, y), Undo: true}, sortAction()}, Counted: true, Mods: c.ids, Status: c.s,
+	b.order = append(b.order, Need{rank: 1, Group: GroupList, code: p.Code, Text: Tf("%s should load after %s", nm(x), nm(y)), Actions: []Action{{Kind: ActMove, Key: "m", Label: Tf("Move %s after %s", nm(x), nm(y)), Refs: []string{TokRef(st, x)}, After: TokRef(st, y), Undo: true}, sortAction()}, Counted: true, Mods: c.ids, Status: c.s,
 		Why: T("In the wrong order this Mod may not work; sort fixes it."), Evidence: c.ev})
 	b.order[len(b.order)-1].linkProblems = []*app.Problem{p}
 }
@@ -444,7 +444,7 @@ func (b *itemBuilder) orderViolated(c problemCtx) {
 func (b *itemBuilder) entryMissing(c problemCtx) {
 	st, p := b.st, c.p
 	pkg := strings.TrimPrefix(c.x, "pkg:")
-	look := Action{Kind: ActOpenURL, Key: "o", Label: T("look for it in the Workshop"), URL: WorkshopSearch(pkg), Done: T("opened the Workshop page")}
+	look := Action{Kind: ActOpenURL, Key: "o", Label: T("Look for it in the Workshop"), URL: WorkshopSearch(pkg), Done: T("opened the Workshop page")}
 	for _, sg := range p.Suggestions {
 		if u, ok := strings.CutPrefix(sg, "subscribe: "); ok { // steamDB knows the item (08 §2.3)
 			look.Label, look.URL = T("open it in the Workshop"), u
@@ -452,14 +452,14 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 	}
 	me := missingEntry{pkg: pkg, name: pkg, ref: c.x, n: Need{rank: 4, Group: GroupList, code: p.Code, Text: Tf("the list has %s, but it is not installed", pkg),
 		Actions: []Action{look, removeEntry(st, "pkg:"+pkg)}, Counted: true, Status: c.s,
-		Title: Tf("not installed: %s", pkg), Why: T("the list has it, but no mod folder does"), Evidence: c.ev}}
+		Title: Tf("Not installed: %s", pkg), Why: T("the list has it, but no mod folder does"), Evidence: c.ev}}
 	me.n.linkProblems = []*app.Problem{p}
 	if w, ok := b.missingInfo[strings.TrimSuffix(strings.ToLower(pkg), "_steam")]; ok {
 		me.ws = w.WorkshopID
 		if w.Name != "" {
 			me.name = w.Name
 			me.n.Text = Tf("the list has %s, but it is not installed", w.Name)
-			me.n.Title = Tf("not installed: %s", w.Name)
+			me.n.Title = Tf("Not installed: %s", w.Name)
 		}
 		if w.CanEnable {
 			me.pkg = w.PackageID
@@ -481,7 +481,7 @@ func (b *itemBuilder) entryMissing(c problemCtx) {
 			me.name = dlcName(pkg)
 		}
 		me.n.Text = Tf("the list has the %s DLC, but it is not installed", me.name)
-		me.n.Title = Tf("missing DLC: %s", me.name)
+		me.n.Title = Tf("Missing DLC: %s", me.name)
 		me.n.Why = T("DLCs come from Steam, not the Workshop")
 		me.n.Actions = []Action{removeEntry(st, "pkg:"+pkg)}
 	}
@@ -501,7 +501,7 @@ func (b *itemBuilder) modReplaced(c problemCtx) {
 	if y != "" {
 		// One step, in A's place (16 §4): two actions on space only ever enabled B, and with
 		// B named like A the pair read "enable MendAndRecycle / disable MendAndRecycle".
-		acts = []Action{{Kind: ActReplace, Key: "space", Label: Tf("use %s instead", name), Refs: []string{TokRef(st, x)}, Undo: true,
+		acts = []Action{{Kind: ActReplace, Key: "space", Label: Tf("Use %s instead", name), Refs: []string{TokRef(st, x)}, Undo: true,
 			Done: T("replaced with recommended mods")}}
 	}
 	// The player may keep another version on purpose (an unofficial port for a newer game).
@@ -524,11 +524,11 @@ func (b *itemBuilder) depMissing(c problemCtx) {
 	if officialPkg(y) { // a DLC: not in the Workshop (audit, GitHub #59)
 		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs the %s DLC, which is not installed", nm(x), dep),
 			Actions: []Action{disable(st, x, T("disable it")), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
-			Title: Tf("missing DLC: %s", dep), Why: Tf("%s needs it; DLCs come from Steam, not the Workshop.", nm(x)), Evidence: c.ev})
+			Title: Tf("Missing DLC: %s", dep), Why: Tf("%s needs it; DLCs come from Steam, not the Workshop.", nm(x)), Evidence: c.ev})
 		return
 	}
 	b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s needs %s, but %s is not installed", nm(x), dep, dep), Actions: b.depActions(p, workshop(p, dep), dependencyTarget(st, y), dep), Counted: true, Mods: c.ids, Status: c.s,
-		Title: Tf("missing dependency: %s", dep), Why: Tf("%s needs it, but it is not installed.", nm(x)), Evidence: c.ev})
+		Title: Tf("Missing dependency: %s", dep), Why: Tf("%s needs it, but it is not installed.", nm(x)), Evidence: c.ev})
 }
 
 // depObservedMissing is an undeclared dependency seen in shared logs.
@@ -544,10 +544,10 @@ func (b *itemBuilder) depObservedMissing(c problemCtx) {
 			why = Tf("%s does not declare it, but in shared logs its sounds or textures go missing without it. It is not installed.", nm(x))
 		}
 		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not installed", nm(x), dep), Actions: []Action{first, ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
-			Title: Tf("probably missing: %s", dep), Why: why, Evidence: c.ev})
+			Title: Tf("Probably missing: %s", dep), Why: why, Evidence: c.ev})
 	} else {
 		b.add(Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: Tf("%s seems to need %s (seen in shared logs), which is not enabled", nm(x), nm(y)), Actions: []Action{enable(st, y), ignoreDep(p)}, Counted: true, Mods: c.ids, Status: c.s,
-			Title: Tf("probably missing: %s", nm(y)), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not enabled.", nm(x)), Evidence: c.ev})
+			Title: Tf("Probably missing: %s", nm(y)), Why: Tf("%s does not declare it, but in shared logs it fails without it. It is not enabled.", nm(x)), Evidence: c.ev})
 	}
 }
 
@@ -558,8 +558,8 @@ func (b *itemBuilder) comboKnownBad(c problemCtx) {
 		b.add(Need{Group: GroupConflict, Text: Tf("%s and %s often produce errors together (seen in shared logs)", nm(x), nm(y)), Actions: []Action{disableOne(st, b.dependents, x, y), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
 			Title: Tf("%s and %s often fail together", nm(x), nm(y)), Why: T("in shared logs this pair produces errors far more often than either one alone. Disable one if you see errors."), Evidence: c.ev})
 	} else {
-		b.add(Need{Group: GroupConflict, Text: Tf("this version of %s often produces errors (seen in shared logs); other versions did not", nm(x)), Actions: []Action{disable(st, x, Tf("disable %s", nm(x))), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
-			Title: Tf("this version of %s often fails", nm(x)), Why: T("in shared logs this version produces errors; other versions did not. Updating it usually helps."), Evidence: c.ev})
+		b.add(Need{Group: GroupConflict, Text: Tf("this version of %s often produces errors (seen in shared logs); other versions did not", nm(x)), Actions: []Action{disable(st, x, Tf("Disable %s", nm(x))), ignoreIt(c.p, nm(x))}, Counted: true, Mods: c.ids, Status: c.s,
+			Title: Tf("This version of %s often fails", nm(x)), Why: T("in shared logs this version produces errors; other versions did not. Updating it usually helps."), Evidence: c.ev})
 	}
 }
 
@@ -601,7 +601,7 @@ func (b *itemBuilder) patchNoMatch(c problemCtx) {
 	}
 	b.merge("patch|"+x+"|"+y, nm(x), nm(y), Need{Group: GroupDeps, Target: dependencyTarget(st, y), RequiredBy: owners(st, x), Text: text,
 		Actions: []Action{enable(st, y), problemAction(p.Ref)}, Counted: true, Mods: c.ids, Status: c.s,
-		Title: Tf("part of %s does not take effect", nm(x)), Why: why, Evidence: c.ev})
+		Title: Tf("Part of %s does not take effect", nm(x)), Why: why, Evidence: c.ev})
 }
 
 // hasReason: a patch.no-match problem names this reason (analyze.Reason…).
@@ -620,9 +620,9 @@ func (b *itemBuilder) textureStale(c problemCtx) {
 	ref := TokRef(b.st, x)
 	b.add(Need{Group: GroupHidden, Text: Tf("%s changed since its textures were converted", nm(x)),
 		Actions: []Action{
-			{Kind: ActTextures, Key: "T", Label: T("convert again"), Refs: []string{ref}, Confirm: T("press T again to convert its textures again"),
+			{Kind: ActTextures, Key: "T", Label: T("Convert again"), Refs: []string{ref}, Confirm: T("press T again to convert its textures again"),
 				Warn: T("RimArcho writes the DDS again next to the PNGs that changed"), Done: Tf("converted the textures of %s again", nm(x))},
-			{Kind: ActTexClean, Key: "C", Label: T("remove the converted textures"), Refs: []string{ref}, Confirm: T("press C again to delete the DDS RimArcho wrote"),
+			{Kind: ActTexClean, Key: "C", Label: T("Remove the converted textures"), Refs: []string{ref}, Confirm: T("press C again to delete the DDS RimArcho wrote"),
 				Warn: T("the DDS RimArcho wrote are deleted; the PNGs stay and the game uses them again"), Done: Tf("removed the converted textures of %s", nm(x))},
 		}, Counted: true, Mods: c.ids, Status: c.s,
 		Title: Tf("%s changed since its textures were converted", nm(x)), Why: T("the game may show its old textures: convert them again, or remove them"), Evidence: c.ev})
@@ -713,8 +713,8 @@ func (b *itemBuilder) installedItem() {
 		packages = append(packages, m.pkg)
 	}
 	f.Actions = []Action{
-		{Kind: ActUseInstalled, Key: "space", Label: T("use installed copies"), Refs: packages, Undo: true, Done: T("using installed copies")},
-		{Kind: ActFold, Key: "f", Label: T("show which")},
+		{Kind: ActUseInstalled, Key: "space", Label: T("Use installed copies"), Refs: packages, Undo: true, Done: T("using installed copies")},
+		{Kind: ActFold, Key: "f", Label: T("Show which")},
 	}
 	f.refReasons = map[string]Reason{}
 	for _, m := range installed {
@@ -738,7 +738,7 @@ func (b *itemBuilder) downloadingItem() {
 		f := Need{rank: 4, Group: GroupList, Counted: true, Status: StatusWarn, Fold: true, code: "entry.missing",
 			Text:     Tf("%d mods in the list are still downloading in Steam", len(downloading)),
 			Why:      T("Steam has them subscribed, but their folders are not complete yet; RimArcho reads them as soon as Steam is done"),
-			Evidence: downloading[0].n.Evidence, Actions: []Action{{Kind: ActFold, Key: "f", Label: T("show which")}}}
+			Evidence: downloading[0].n.Evidence, Actions: []Action{{Kind: ActFold, Key: "f", Label: T("Show which")}}}
 		f.refReasons = map[string]Reason{}
 		foldEntries(&f, downloading)
 		for _, m := range downloading {
@@ -782,8 +782,8 @@ func (b *itemBuilder) missingItem() {
 			}
 			f.Actions = append(f.Actions, subscribeAction(ws, label))
 		}
-		removeAll := Action{Kind: ActDisable, Key: "x", Label: T("remove them from the list"), Refs: refs, Done: Tf("removed %d mods from the list", len(refs))}
-		f.Actions = append(f.Actions, removeAll, Action{Kind: ActFold, Key: "f", Label: T("show which")})
+		removeAll := Action{Kind: ActDisable, Key: "x", Label: T("Remove them from the list"), Refs: refs, Done: Tf("removed %d mods from the list", len(refs))}
+		f.Actions = append(f.Actions, removeAll, Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 		// Each row's icon offers its own fixes and removing every entry that is not
 		// installed, so clearing a list after unsubscribing is one click from any row.
 		removeAll.Label = Tf("remove all %d not installed", len(refs))
@@ -829,7 +829,7 @@ func (b *itemBuilder) mergedItems() {
 			ev := *n.Evidence
 			ev.Source = Tf("%s and %d more", m.srcs[0], c-1)
 			n.Evidence = &ev
-			n.Actions = append(append([]Action{}, n.Actions...), Action{Kind: ActFold, Key: "f", Label: T("show which")})
+			n.Actions = append(append([]Action{}, n.Actions...), Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 		}
 		b.add(n)
 	}
@@ -851,7 +851,7 @@ func (b *itemBuilder) weakItem() {
 		f.Mods = append(f.Mods, w.Mods...)
 		f.Parts = append(f.Parts, w.Text)
 	}
-	f.Actions = []Action{sortAction(), {Kind: ActFold, Key: "f", Label: T("show which")}}
+	f.Actions = []Action{sortAction(), {Kind: ActFold, Key: "f", Label: T("Show which")}}
 	b.add(f)
 }
 
@@ -876,7 +876,7 @@ func (b *itemBuilder) orderItem() {
 		f.Text = Tf("%d mods are out of order", len(seen))
 		f.Why = T("sorting puts them right in one step; show which to see each one")
 		f.Evidence = order[0].Evidence
-		f.Actions = []Action{sortAction(), {Kind: ActFold, Key: "enter", Label: T("show which")}}
+		f.Actions = []Action{sortAction(), {Kind: ActFold, Key: "enter", Label: T("Show which")}}
 		b.add(f)
 	}
 }
@@ -921,7 +921,7 @@ func (b *itemBuilder) versionItem() {
 	b.add(Need{rank: 5, Group: GroupList, Text: text, Counted: true, Status: StatusWarn, Mods: versionMods, Fold: true,
 		code: "version.unsupported", rowReasons: reasons, Also: also,
 		Why: Tf("They may still work; their authors have not marked %s.", mm), Evidence: evidence(EvDeclared, T("About.xml supportedVersions")),
-		Actions: []Action{{Kind: ActVersionList, Key: "enter", Label: T("see the list"), Title: Tf("does not list %s as supported", mm), GameVersion: mm}, versionBatch(st, versions, false)}})
+		Actions: []Action{{Kind: ActVersionList, Key: "enter", Label: T("See the list"), Title: Tf("Does not list %s as supported", mm), GameVersion: mm}, versionBatch(st, versions, false)}})
 }
 
 // lastRunItems adds the current log's errors, one item per mod (16 §2.4), and the earlier logs.
@@ -962,7 +962,7 @@ func (b *itemBuilder) lastRunItems() {
 	for _, r := range b.ps.Logs {
 		if r.Stale() {
 			b.add(Need{Group: GroupLastRun, Text: Tf("earlier log  %s  %s", ShortDate(r.ModTime), r.MM), Dim: true,
-				Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("open game log"), LogPath: r.Path, Argv: []string{"log", "--file", r.Path}}}})
+				Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("Open game log"), LogPath: r.Path, Argv: []string{"log", "--file", r.Path}}}})
 		}
 	}
 }
@@ -996,9 +996,9 @@ func (b *itemBuilder) confirmItems() {
 			Why: T("this list was changed after it too: use the outside change, or keep yours"), Evidence: evidence(EvInferred, T("ModsConfig.xml differs from what RimArcho wrote")), Actions: []Action{
 				viewAction(T("see the difference"), "loadout", "diff", fmt.Sprintf("v%d", v), "workspace"),
 				// One step: u brings the list back (16 §6), so no confirmation.
-				{Kind: ActLoadExternal, Key: "L", Label: T("use the outside change"), Version: v, Undo: true,
+				{Kind: ActLoadExternal, Key: "L", Label: T("Use the outside change"), Version: v, Undo: true,
 					Done: T("the outside change is in use")},
-				{Kind: ActDismissConflict, Key: "I", Label: T("ignore it"), Done: T("the outside change is ignored (it stays in the history)")},
+				{Kind: ActDismissConflict, Key: "I", Label: T("Ignore"), Done: T("the outside change is ignored (it stays in the history)")},
 			}})
 	}
 	for _, n := range resetNeeds(a, st) {
@@ -1024,10 +1024,10 @@ func (b *itemBuilder) planVersionItem() {
 		Text:     Tf("%s allows %s; the game now is %s", name, allowed, pv.Game),
 		Title:    Tf("%s allows %s; the game now is %s", name, allowed, pv.Game),
 		Why:      T("the list says which game versions it is for; add this one if you play it here. Launching is not stopped."),
-		Evidence: evidence(EvInferred, T("game versions")),
+		Evidence: evidence(EvInferred, T("Game versions")),
 		Actions: []Action{
-			{Kind: ActAddVersion, Key: "V", Label: Tf("add %s", pv.Game), Refs: []string{name, pv.Game}},
-			{Kind: ActManageLists, Key: "M", Label: T("go to list management"), Argv: []string{"plan", "versions", name}},
+			{Kind: ActAddVersion, Key: "V", Label: Tf("Add %s", pv.Game), Refs: []string{name, pv.Game}},
+			{Kind: ActManageLists, Key: "M", Label: T("Go to list management"), Argv: []string{"plan", "versions", name}},
 		}})
 }
 
@@ -1044,8 +1044,8 @@ func (b *itemBuilder) otherConflictItems() {
 			b.add(Need{Group: GroupConfirm, Text: Tf("ModsConfig.xml was changed outside RimArcho; list %s keeps it as v%d, not used yet", c.Plan.Name, c.Version),
 				Why:     Tf("the change was made to %s, the list the game had; launching this list is not stopped. Switch to %s to use it, or ignore it.", c.Plan.Name, c.Plan.Name),
 				Counted: true, Status: StatusWarn, Actions: []Action{
-					{Kind: ActDismissConflict, Key: "I", Label: T("ignore it"), Refs: []string{c.Plan.Name}, Done: T("the outside change is ignored (it stays in the history)")},
-					{Kind: ActManageLists, Key: "M", Label: T("go to list management"), Argv: []string{"plan", "list"}},
+					{Kind: ActDismissConflict, Key: "I", Label: T("Ignore"), Refs: []string{c.Plan.Name}, Done: T("the outside change is ignored (it stays in the history)")},
+					{Kind: ActManageLists, Key: "M", Label: T("Go to list management"), Argv: []string{"plan", "list"}},
 				}})
 		}
 	}
@@ -1089,7 +1089,7 @@ func (b *itemBuilder) samePackageItem(c problemCtx, enabled, winner *store.Mod) 
 	if winner.WorkshopID() != "" && winner.Kind == source.Workshop {
 		acts = append(acts, unsubscribeMod(st, winner, enabled))
 	}
-	acts = append(acts, Action{Kind: ActSwap, Key: "space", Label: Tf("use %s in the list", ModWhere(winner)), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
+	acts = append(acts, Action{Kind: ActSwap, Key: "space", Label: Tf("Use %s in the list", ModWhere(winner)), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
 		Done: Tf("the list now uses %s (unsaved)", ModDesc(winner))})
 	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts, Counted: true, Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
 }
@@ -1102,7 +1102,7 @@ func (b *itemBuilder) copiesItem(c problemCtx, enabled, winner *store.Mod) {
 	at, skipped := CopyFolder(st, winner), CopyFolder(st, enabled)
 	text := Tf("the game loads %s from %s, not the copy in the list", winner.DisplayName(), at)
 	why := Tf("%s and %s hold copies of the same Mod with one package id (%s): the game loads the one in %s and skips the one in the list.", at, skipped, enabled.PackageID, at)
-	acts := []Action{{Kind: ActSwap, Key: "space", Label: Tf("use the copy in %s", at), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
+	acts := []Action{{Kind: ActSwap, Key: "space", Label: Tf("Use the copy in %s", at), Refs: []string{st.Ix.Ref(enabled.ID), st.Ix.Ref(winner.ID)}, Undo: true,
 		Done: Tf("the list now uses the copy in %s (unsaved)", at)}}
 	b.add(Need{rank: 4, Group: GroupList, Text: text, Actions: acts, Counted: true, Mods: c.ids, Status: c.s, Title: text, Why: why, Evidence: c.ev})
 }
@@ -1140,7 +1140,7 @@ func ModDesc(m *store.Mod) string {
 // unsubscribeMod unsubscribes from the Workshop Mod m that wins over enabled, through the
 // Steam client (confirm first: Steam deletes its folder).
 func unsubscribeMod(st *app.LoadoutState, m, enabled *store.Mod) Action {
-	return Action{Kind: ActUnsubscribe, Key: "U", Label: Tf("unsubscribe from %s", ModWhere(m)), Refs: []string{st.Ix.Ref(m.ID)},
+	return Action{Kind: ActUnsubscribe, Key: "U", Label: Tf("Unsubscribe from %s", ModWhere(m)), Refs: []string{st.Ix.Ref(m.ID)},
 		Confirm: Tf("press U again to unsubscribe from %s", ModWhere(m)), Warn: Tf("RimArcho asks Steam to unsubscribe from %s; Steam deletes its folder", ModDesc(m)),
 		Done: Tf("unsubscribed from %s; the game loads %s after the next scan", ModWhere(m), ModWhere(enabled))}
 }

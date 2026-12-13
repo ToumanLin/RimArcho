@@ -272,11 +272,11 @@ func (m *model) listPreview(what string) tea.Cmd {
 func listTitle(what string) string {
 	switch what {
 	case view.ListSort:
-		return T("sort")
+		return T("Sort")
 	case view.ListSave:
-		return T("save")
+		return T("Save")
 	}
-	return T("launch")
+	return T("Launch")
 }
 
 // lastSaveLine is the save the last run loaded and whether it loads with this list (16
@@ -288,7 +288,7 @@ func lastSaveLine(v *view.LastSaveView) string {
 	}
 	title := v.Title // the last loaded save, or the save or colony chosen on Saves (12 §4.8)
 	if title == "" {
-		title = T("your last save")
+		title = T("Your last save")
 	}
 	l := title + "  " + v.Name + T(": ") + v.Verdict
 	if len(v.Lines) > 0 {
@@ -354,9 +354,9 @@ func (m *model) memoryLine() string {
 	case a.RAMSeverity == app.RAMWhileRunning:
 		mark, text = " ", T("RAM is compared once the game exits")
 	case a.RAMSeverity != "ok":
-		mark, text = " ", T("not estimated yet")
+		mark, text = " ", T("Not estimated yet")
 	}
-	return mark + " " + sDimS.Render(T("memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
+	return mark + " " + sDimS.Render(T("Memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
 }
 
 // lastRunMemoryLine is what the game itself used in the last run of a list this size
@@ -474,9 +474,9 @@ func (m *model) updatesLine() string {
 	mark := sOK.Render(markOK)
 	switch {
 	case u.NoScan:
-		parts = append(parts, T("the mods are not scanned yet"))
+		parts = append(parts, T("Mods not scanned yet"))
 	case u.Changed == 0:
-		parts = append(parts, T("no mod changed")+" "+u.Since)
+		parts = append(parts, T("No changes")+" "+u.Since)
 	default:
 		t := T("1 mod changed")
 		if u.Changed != 1 {
@@ -493,15 +493,15 @@ func (m *model) updatesLine() string {
 	}
 	switch {
 	case u.Pending == 1:
-		parts = append(parts, T("1 update is waiting"))
+		parts = append(parts, T("1 update waiting"))
 	case u.Pending > 1:
-		parts = append(parts, Tf("%d updates are waiting", u.Pending))
+		parts = append(parts, Tf("%d updates waiting", u.Pending))
 	case u.Checked != "":
-		parts = append(parts, Tf("no update waiting (checked %s)", u.Checked))
+		parts = append(parts, Tf("Up to date · checked %s", u.Checked))
 	default:
-		parts = append(parts, T("updates not looked for yet"))
+		parts = append(parts, T("Updates not checked yet"))
 	}
-	return mark + " " + sSecond.Render(T("mod updates")) + sDimS.Render("  "+strings.Join(parts, T("; "))+"  c")
+	return mark + " " + sSecond.Render(T("Mod updates")) + sDimS.Render("  "+strings.Join(parts, T("; "))+"  c")
 }
 
 func (m *model) securityLine() string {

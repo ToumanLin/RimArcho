@@ -36,7 +36,7 @@ func languageChoices() []string {
 }
 
 func languageLabels() []string {
-	labels := []string{T("follow system")}
+	labels := []string{T("Follow system")}
 	for _, code := range languageChoices()[1:] {
 		if code == "en" {
 			labels = append(labels, "English")

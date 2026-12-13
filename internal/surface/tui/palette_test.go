@@ -47,7 +47,7 @@ func TestPalette(t *testing.T) {
 		t.Fatal("ctrl+k: no palette with commands first")
 	}
 	typeIn(m, "sort")
-	if r := m.pal.results[0]; r.alias != "sort" {
+	if r := m.pal.results[0]; r.alias != "Sort" {
 		t.Fatalf("sort: first result %q", r.name)
 	}
 	lines := strings.Join(m.paletteLines(30), "\n")
@@ -87,7 +87,7 @@ func TestPalette(t *testing.T) {
 	}
 	// a command runs: needs attention
 	m.update(ctrlK)
-	typeIn(m, "can it run")
+	typeIn(m, "Diagnostics")
 	m.update(tea.KeyMsg{Type: tea.KeyEnter})
 	if m.tab != tabProblems {
 		t.Fatal("needs attention did not open")
@@ -118,9 +118,9 @@ func TestPaletteLibrary(t *testing.T) {
 	}
 	check := func(lang string) {
 		for _, c := range []struct{ q, alias string }{
-			{"sotr", "sort"},
-			{"subscirbe", "add a subscription"},
-			{"analyze", "check again"},
+			{"sotr", "Sort"},
+			{"subscirbe", "Add a subscription"},
+			{"analyze", "Check again"},
 		} {
 			m.update(tea.KeyMsg{Type: tea.KeyCtrlK})
 			typeIn(m, c.q)
@@ -146,8 +146,8 @@ func TestPaletteFromFullDetail(t *testing.T) {
 		t.Fatal("enter: no full detail")
 	}
 	m.update(tea.KeyMsg{Type: tea.KeyCtrlK})
-	typeIn(m, "mod library")
-	if r := m.pal.results; len(r) == 0 || r[0].alias != "mod library" {
+	typeIn(m, "Mod library")
+	if r := m.pal.results; len(r) == 0 || r[0].alias != "Mod library" {
 		t.Fatalf("mod library: results %+v", r)
 	}
 	press(m, "enter")

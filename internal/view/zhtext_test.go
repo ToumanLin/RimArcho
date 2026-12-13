@@ -134,13 +134,13 @@ func TestTaskTextFollowsLanguage(t *testing.T) {
 
 // A count of 1 in English is written in the singular ("retry 1 item"); the record still
 // finds its key, and Render never writes a %!d (review of 12-04: "retry 1 item" fell onto
-// "retry %d" and Chinese showed %!d(string=1 item)).
+// "Retry %d" and Chinese showed %!d(string=1 item)).
 func TestTaskTextSingularEnglish(t *testing.T) {
 	defer view.SetLang("en")
 	view.SetLang("en")
 	var texts []string
 	var srcs [][]app.TaskText
-	for _, s := range []string{view.Tf("retry %d items", 1), view.Tf("%d done, %d failed", 1, 1), view.Tf("%d mods", 1), view.Tf("%d done, %d failed", 1, 2)} {
+	for _, s := range []string{view.Tf("Retry %d items", 1), view.Tf("%d done, %d failed", 1, 1), view.Tf("%d mods", 1), view.Tf("%d done, %d failed", 1, 2)} {
 		texts = append(texts, s)
 		srcs = append(srcs, view.Source(s))
 	}
@@ -152,7 +152,7 @@ func TestTaskTextSingularEnglish(t *testing.T) {
 		}
 	}
 	// an argument that does not fit its verb gives the text as written, never %!d
-	if got := view.Render([]app.TaskText{{Key: "retry %d items", Args: []string{"all"}}}, "retry all"); got != "retry all" {
+	if got := view.Render([]app.TaskText{{Key: "Retry %d items", Args: []string{"all"}}}, "retry all"); got != "retry all" {
 		t.Errorf("unfit argument: %q", got)
 	}
 }

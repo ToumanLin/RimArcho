@@ -21,7 +21,7 @@ func (s *API) SelfUpdateLine() *view.SelfUpdateLine {
 	return view.SelfUpdateHome(s.a)
 }
 
-// runSelfCheck is settings' "check for updates" (17 §5.1): recorded like the automatic check.
+// runSelfCheck is settings' "Check for updates" (17 §5.1): recorded like the automatic check.
 func (s *API) runSelfCheck(a *app.App) (string, error) {
 	ran, err := a.RunAutomaticNow(s.branchCtx, "self")
 	if !ran && err == nil {

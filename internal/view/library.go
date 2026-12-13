@@ -237,7 +237,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "auto": T("suggested tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
+	return map[string]string{"lists": T("Lists"), "content": T("content"), "has": T("has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "auto": T("suggested tags"), "source": T("library source"), "location": T("Location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -292,8 +292,8 @@ func LibSetNote(a *app.App, ref, text string) (string, error) {
 
 // LibColumnTitle is a table column's header.
 func LibColumnTitle(k string) string {
-	return map[string]string{"name": T("name"), "size": T("size"), "state": T("state"), "source": T("library source"), "used": T("used in"),
-		"updated": T("update date"), "added": T("added"), "version": T("supported versions"), "author": T("author"), "tags": T("tags"), "played": T("last played")}[k]
+	return map[string]string{"name": T("Name"), "size": T("Size"), "state": T("state"), "source": T("library source"), "used": T("used in"),
+		"updated": T("update date"), "added": T("added"), "version": T("supported versions"), "author": T("Author"), "tags": T("Tags"), "played": T("last played")}[k]
 }
 
 // libStamp is a backup version's creation time (16 §2.9).
@@ -512,7 +512,7 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 		p.Columns = append(p.Columns, LibColumn{Key: c.Key, Title: LibColumnTitle(c.Key), Shown: c.Shown})
 	}
 	for _, s := range app.LibSorts {
-		p.Sorts = append(p.Sorts, LibChoice{Filter: s, Label: map[string]string{"name": T("name"), "size": T("size"), "changed": T("last changed"), "played": T("last played")}[s]})
+		p.Sorts = append(p.Sorts, LibChoice{Filter: s, Label: map[string]string{"name": T("Name"), "size": T("Size"), "changed": T("last changed"), "played": T("last played")}[s]})
 	}
 	return p, nil
 }
@@ -1058,7 +1058,7 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		if r == nil || r.URL == "" {
 			return "", errors.New("no subscription page")
 		}
-		return "", &OpenPages{URLs: []string{r.URL}, Msg: T("open download page")}
+		return "", &OpenPages{URLs: []string{r.URL}, Msg: T("Open download page")}
 	case OpSeparate:
 		if len(refs) != 1 {
 			return "", errors.New(T("choose one copy to list independently"))

@@ -23,7 +23,7 @@ type ProblemPanel struct {
 }
 
 func problemAction(ref string) Action {
-	return Action{Kind: ActProblem, Key: "enter", Label: T("see the problem and fixes"), Problem: ref, Argv: []string{"problems", "--ref", ref}}
+	return Action{Kind: ActProblem, Key: "enter", Label: T("Details"), Tip: T("See the problem and fixes"), Problem: ref, Argv: []string{"problems", "--ref", ref}}
 }
 
 func parentType(typ string) string {
@@ -89,7 +89,7 @@ func parentNeed(st *app.LoadoutState, qs []*app.Problem, p *app.Problem) Need {
 	if len(lines) > 1 {
 		n.Parts = lines
 		n.Fold = true
-		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("show which")})
+		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 	}
 	return n
 }
@@ -162,7 +162,7 @@ func buildProblemPanel(ctx context.Context, search bool, a *app.App, ps *app.Pro
 		if ws != "" {
 			u = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + ws
 		}
-		panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("open this mod's Workshop page"), URL: u, Done: T("opened the Workshop page")})
+		panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Open this mod's Workshop page"), URL: u, Done: T("opened the Workshop page")})
 	}
 	panel.Primary = len(panel.Actions) > 0 && (panel.Actions[0].Kind == ActEnable || panel.Actions[0].Kind == ActSubscribe)
 	return panel, nil
@@ -229,7 +229,7 @@ func parentPanel(panel *ProblemPanel, st *app.LoadoutState, h *app.ParentHelp, p
 			}
 		}
 		if len(refs) > 0 {
-			panel.Actions = append(panel.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("do not warn about this again"), Refs: refs, Done: T("ignored until the mod changes")})
+			panel.Actions = append(panel.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Done: T("ignored until the mod changes")})
 		}
 	}
 }
@@ -241,7 +241,7 @@ func parentFixes(panel *ProblemPanel, h *app.ParentHelp) (hasCandidates bool) {
 	for _, fix := range h.Fixes {
 		switch fix.Kind {
 		case "enable":
-			act := Action{Kind: ActEnable, Label: Tf("enable %s", fix.Name), Refs: []string{fix.Ref}, Done: Tf("enabled %s", fix.Name), Undo: true}
+			act := Action{Kind: ActEnable, Label: Tf("Enable %s", fix.Name), Refs: []string{fix.Ref}, Done: Tf("enabled %s", fix.Name), Undo: true}
 			act.Key = fmt.Sprint(len(panel.Actions) + 1)
 			if !enabled[fix.Ref] {
 				panel.Actions = append(panel.Actions, act)
@@ -266,7 +266,7 @@ func parentFixes(panel *ProblemPanel, h *app.ParentHelp) (hasCandidates bool) {
 			if u == "" {
 				u = WorkshopSearch(fix.Name)
 			}
-			panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("check this mod's Workshop requirements"), URL: u, Done: T("opened the Workshop page")})
+			panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Check this mod's Workshop requirements"), URL: u, Done: T("opened the Workshop page")})
 		}
 	}
 	return hasCandidates

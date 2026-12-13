@@ -196,7 +196,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 	slices.SortStableFunc(rest, bySize)
 	p.Groups = []ReviewGroup{}
 	if len(meet) > 0 {
-		p.Groups = append(p.Groups, ReviewGroup{Key: "meet", Label: T("quests, research, events, creatures, factions"),
+		p.Groups = append(p.Groups, ReviewGroup{Key: "meet", Label: T("Quests, research, events, creatures, factions"),
 			Hint: T("the colour is how much of these is in the saves"), Mods: meet})
 	}
 	if len(rest) > 0 {
@@ -206,7 +206,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 				none++
 			}
 		}
-		p.Groups = append(p.Groups, ReviewGroup{Key: "rest", Label: T("buildings, floors, clothes, looks and the rest"),
+		p.Groups = append(p.Groups, ReviewGroup{Key: "rest", Label: T("Buildings, floors, clothes, looks and the rest"),
 			Hint: Tf("%d with nothing in the saves (outlined)", none), Mods: rest})
 	}
 	slices.SortStableFunc(p.Functional, func(a, b ReviewFunctional) int {

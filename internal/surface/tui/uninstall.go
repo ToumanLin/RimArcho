@@ -85,7 +85,7 @@ func (m *model) uninstallPanel() tea.Cmd {
 	if pg.Blocked == "" {
 		text += "\n" + T("enter: type uninstall to run it with these answers; esc: cancel") + "\n" + T("other answers: add flags, e.g. uninstall --keep-locked --remove-packs") + "\n"
 	}
-	m.openPanel(T("uninstall RimArcho"), text)
+	m.openPanel(T("Uninstall RimArcho"), text)
 	if pg.Blocked == "" {
 		m.panel.onEnter = func(m *model) tea.Cmd { m.uninstallPrompt(); return nil }
 	}
@@ -117,7 +117,7 @@ func (m *model) uninstallPromptFor(shown app.UninstallOptions) {
 				return nil
 			}
 			pg := view.UninstallView(p, false)
-			m.openPanel(T("uninstall RimArcho"), uninstallText(pg)+"\n"+T("answers changed; review the updated summary before typing uninstall"))
+			m.openPanel(T("Uninstall RimArcho"), uninstallText(pg)+"\n"+T("answers changed; review the updated summary before typing uninstall"))
 			if pg.Blocked == "" {
 				m.panel.onEnter = func(m *model) tea.Cmd { m.uninstallPromptFor(o); return nil }
 			}
@@ -163,7 +163,7 @@ func (m *model) startUninstallFor(o app.UninstallOptions, envName string) tea.Cm
 	run := &uninstallRun{ch: make(chan tea.Msg, 8), done: make(chan struct{})}
 	m.uninstallRun = run
 	m.panel, m.pal, m.menu = nil, nil, nil
-	m.openPanel(T("uninstall RimArcho"), T("uninstalling…"))
+	m.openPanel(T("Uninstall RimArcho"), T("uninstalling…"))
 	m.say(sayBusy, T("uninstalling…"))
 	go func() {
 		defer close(run.done)
@@ -192,7 +192,7 @@ func (m *model) onUninstall(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case uninstallStepMsg:
 		p := msg.progress
-		m.openPanel(T("uninstall RimArcho"), fmt.Sprintf("%s %s  %d / %d", T("uninstalling…"), view.UninstallTitle(p.Step), p.I, p.N))
+		m.openPanel(T("Uninstall RimArcho"), fmt.Sprintf("%s %s  %d / %d", T("uninstalling…"), view.UninstallTitle(p.Step), p.I, p.N))
 		return m.uninstallRun.next()
 	case uninstallDoneMsg:
 		held := m.uninstallRun.held
@@ -211,7 +211,7 @@ func (m *model) onUninstall(msg tea.Msg) tea.Cmd {
 		if msg.uninstalled {
 			report += "\n" + T("enter quits; RimArcho deletes its data and the program once it has closed") + "\n"
 		}
-		m.openPanel(T("uninstall RimArcho"), report)
+		m.openPanel(T("Uninstall RimArcho"), report)
 		if msg.uninstalled {
 			m.panel.onEnter = func(m *model) tea.Cmd { m.quitting = true; return tea.Quit }
 			return nil // RimArcho is gone; nothing else runs

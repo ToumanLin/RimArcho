@@ -86,11 +86,11 @@ test("the breadcrumb names the template shown, then My reports", async () => {
 
 test("an attached part's chip says its short name; the heading with the file leads its hover", async () => {
   const heading = "game log errors (Player.log of Nov 22 23:40)";
-  const h = await setup({ FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "game log", note: "" }], sections: [{ key: "log", heading, lines: ["E1 exception x3"] }, { key: "mod", heading: "the Mod Harmony", lines: ["harmony"] }] }) });
+  const h = await setup({ FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "Game log", note: "" }], sections: [{ key: "log", heading, lines: ["E1 exception x3"] }, { key: "mod", heading: "the Mod Harmony", lines: ["harmony"] }] }) });
   await h.m.open();
   await flush(); await flush(); await flush();
   const chips = h.screen.querySelectorAll(".fb-chips .fb-chip");
-  const log = chips.find((c) => c.textContent === "game log");
+  const log = chips.find((c) => c.textContent === "Game log");
   assert.ok(log, "the log chip is short: " + chips.map((c) => c.textContent).join(" | "));
   assert.equal(log.title.split("\n")[0], heading);
   assert.ok(log.title.includes("E1 exception x3"));

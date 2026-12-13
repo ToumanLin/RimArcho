@@ -4,7 +4,7 @@
   "again reverses": "もう一度押すと逆方向",
   "another": "別のもの",
   "check this source": "この入手元を確認",
-  "command line": "コマンドライン",
+  "Command line": "コマンドライン",
   "downloaded files and LoversLab downloads are chosen in the window": "ダウンロード済みファイルとLoversLabからのダウンロードはウィンドウで選択してください",
   "drops the last filter": "最後の絞り込みを解除",
   "dry run…": "事前確認中…",
@@ -55,5 +55,6 @@
   "no update checks and no community data": "更新を確認せず、コミュニティデータも取得しない",
   "no Archo Monitor in new lists": "新しいリストに Archo Monitor を入れない",
   "%d subscribers": "購読者 %d 人",
-  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "どのフォルダーにもゲームのプログラムがありません。archo env add <名前> --game <フォルダー> でゲームフォルダーを選んでください"
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "どのフォルダーにもゲームのプログラムがありません。archo env add <名前> --game <フォルダー> でゲームフォルダーを選んでください",
+  "command line": "コマンドライン"
 }

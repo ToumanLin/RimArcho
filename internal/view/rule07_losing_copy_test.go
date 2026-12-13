@@ -80,7 +80,7 @@ func TestRule07LosingCopyNamesTheFolderThatLoads(t *testing.T) {
 		}
 	}
 	use := it.Actions[0]
-	if use.Kind != ActSwap || use.Label != "use the copy in "+at || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(kept.ID) || use.Refs[1] != st.Ix.Ref(winner.ID) {
+	if use.Kind != ActSwap || use.Label != "Use the copy in "+at || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(kept.ID) || use.Refs[1] != st.Ix.Ref(winner.ID) {
 		t.Errorf("action %+v: want a swap to the copy in %s", use, at)
 	}
 }

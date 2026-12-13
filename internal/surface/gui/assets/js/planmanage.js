@@ -81,7 +81,7 @@ function draw(focus = "") {
   sc.innerHTML = "";
   S.listCreating = M.creating;
   // One entry for new lists: starting empty, copying, a save and importing are one form.
-  const add = act(T("new / import"), "plus", () => newList(), "n");
+  const add = act(T("New / import"), "plus", () => newList(), "n");
   if (!M.creating) add.classList.add("primary");
   const w = page("plans pm-page", "", add);
   const grid = el("div", "pm");
@@ -114,7 +114,7 @@ function listCard(d) {
   if (M.draft) {
     const row = el("button", "pm-row pm-draft" + (M.creating ? " on" : ""));
     const n = el("div", "n");
-    n.append(el("b", "draft-name", M.draft.name || T("new list")), el("span", "pill", T("draft")));
+    n.append(el("b", "draft-name", M.draft.name || T("New list")), el("span", "pill", T("draft")));
     row.append(n, el("div", "m", T("not created; continue any time")));
     row.onclick = () => resume();
     box.append(row);
@@ -177,12 +177,12 @@ function detailCard(p) {
   if (p.inGame) facts.append(el("span", "green", p.inGame));
   l.append(n, facts);
   const r = el("div", "r");
-  r.append(button(T("rename"), "", () => startRename(p.id), "", "rename-plan"));
-  r.append(button(T("duplicate"), "", () => duplicate(p.id), "", "create-plan"));
-  const del = button(T("delete"), "", () => plans.deletePlan(p.id, () => open(0)), "danger", "remove-plan");
+  r.append(button(T("Rename"), "", () => startRename(p.id), "", "rename-plan"));
+  r.append(button(T("Duplicate"), "", () => duplicate(p.id), "", "create-plan"));
+  const del = button(T("Delete"), "", () => plans.deletePlan(p.id, () => open(0)), "danger", "remove-plan");
   if ((M.data?.rows || []).length < 2) { del.disabled = true; del.title = T("the last list cannot be deleted"); }
   r.append(del);
-  r.append(button(T("edit"), "↵", () => ui.go(p.page), "primary"));
+  r.append(button(T("Edit"), "↵", () => ui.go(p.page), "primary"));
   head.append(l, r);
   card.append(head);
 
@@ -367,7 +367,7 @@ function newForm() {
   const draft = M.draft;
   const card = el("section", "card pad pm-new");
   const head = el("div", "pm-head");
-  head.append(el("h2", "", T("new list")));
+  head.append(el("h2", "", T("New list")));
   card.append(head);
   const form = el("form");
   M.form = form;
@@ -377,12 +377,12 @@ function newForm() {
   label.append(name);
   const why = el("div", "plan-why", draft.error || ""); why.setAttribute("role", "alert"); fieldError(name, why);
   // One main button: in an import it reads the content first (preview), then it creates.
-  const main = button(T("create and edit"), "enter", () => go(), "primary", "create-plan");
+  const main = button(T("Create and edit"), "enter", () => go(), "primary", "create-plan");
   const active = () => M.draft === draft && M.form === form && M.creating && S.screen === "plans" && draft.env === game();
   const previewing = () => draft.from === "import" && !draft.import.preview;
   const updateButtons = () => {
     const hasInput = !!(draft.import.text.trim() || draft.import.path);
-    const label = previewing() ? T("preview") : T("create and edit");
+    const label = previewing() ? T("Preview") : T("Create and edit");
     if (main.firstChild?.textContent !== label) main.replaceChildren(label, keyCaps("enter"));
     if (previewing()) { delete main.dataset.envWrite; main.disabled = !!draft.submitting || !!draft.importing || !hasInput; ui.renderHints?.(); return; }
     main.dataset.envWrite = "create-plan";
@@ -404,7 +404,7 @@ function newForm() {
   }
   name.oninput = () => {
     draft.name = name.value; draft.nameTouched = true; draft.error = "";
-    const row = $(".pm-draft .draft-name"); if (row) row.textContent = draft.name || T("new list");
+    const row = $(".pm-draft .draft-name"); if (row) row.textContent = draft.name || T("New list");
     void check();
   };
   fields.append(label, why, el("div", "pm-sub", T("start from")));
@@ -424,12 +424,12 @@ function newForm() {
   if (draft.from === "") {
     fields.append(el("div", "pm-note", T("the list starts with no mods; add them in the editor, or pick another start above")));
   } else if (draft.from === "current") {
-    choice(T("source list"), "pm-source", M.data.rows.map(r => ({ from: String(r.id), label: r.name })), String(draft.source), id => {
+    choice(T("Source list"), "pm-source", M.data.rows.map(r => ({ from: String(r.id), label: r.name })), String(draft.source), id => {
       draft.source = +id; draft.version = "current"; draft.sources = null; draft.sourceError = "";
       void readSources(draft); draw(".pm-source");
     });
     if (draft.sources) {
-      choice(T("based on which version"), "pm-version", [{ from: "current", label: T("current editing content (including unsaved changes)") }, ...draft.sources.versions], draft.version, v => { draft.version = v; draw(".pm-version"); });
+      choice(T("Based on which version"), "pm-version", [{ from: "current", label: T("current editing content (including unsaved changes)") }, ...draft.sources.versions], draft.version, v => { draft.version = v; draw(".pm-version"); });
       const summary = el("div", "pm-source-summary");
       summary.append(el("div", "", draft.version === "current" ? Tf("%d enabled mods; loading order is kept", draft.sources.count) : draft.sources.versions.find(v => v.from === draft.version)?.label));
       summary.append(el("div", "pm-note", T("a separate list with its own history; game versions are copied")));
@@ -437,19 +437,19 @@ function newForm() {
       fields.append(summary);
     }
   } else if (draft.from === "save" && draft.sources) {
-    if (draft.sources.saves.length) choice(T("choose a save"), "pm-save", draft.sources.saves, draft.save, v => { draft.save = v; });
+    if (draft.sources.saves.length) choice(T("Choose a save"), "pm-save", draft.sources.saves, draft.save, v => { draft.save = v; });
     else fields.append(el("div", "pm-note", T("no saves found; choose a file under import")));
   } else if (draft.from === "import") {
     fields.append(inlineImport(draft, active, updateButtons));
   }
   if (draft.from === "current" || draft.from === "save") {
     if (draft.loading) fields.append(el("div", "pm-note", T("reading source list…")));
-    if (draft.sourceError) { fields.append(el("div", "plan-why", draft.sourceError), button(T("retry"), "", () => { void readSources(draft); draw(); })); }
+    if (draft.sourceError) { fields.append(el("div", "plan-why", draft.sourceError), button(T("Retry"), "", () => { void readSources(draft); draw(); })); }
   }
   const bottom = el("div", "pm-create-bottom");
   const actions = el("div", "acts-row");
   if (named(draft)) {
-    const discard = button(T("discard draft"), "", () => {
+    const discard = button(T("Discard draft"), "", () => {
       const kept = draft; M.draft = null; closeForm();
       say("", T("draft discarded"), () => { if (game() !== kept.env || M.draft) return; M.draft = kept; return ui.go("plans").then(resume); });
     }, "link");
@@ -513,14 +513,14 @@ function inlineImport(draft, active, updateButtons) {
   // the file: one button, then its name; the path is never typed
   const drop = el("div", "pm-drop");
   const file = el("input"); file.type = "file"; file.hidden = true; file.accept = ".xml,.rml,.json,.txt,.rws";
-  const pickBtn = button(T("choose a file…"), "", () => void choose());
+  const pickBtn = button(T("Choose a file…"), "", () => void choose());
   const chosen = el("span", "pm-file");
   const showFile = () => {
     chosen.replaceChildren();
     if (!imp.path) { chosen.append(el("span", "muted", T("or drop it here: .xml .rml .json .txt, a save (.rws)"))); return; }
     chosen.append(editablePath(copyablePath(el("b", "", imp.path), imp.path), () => void choose(), true));
     chosen.title = imp.path;
-    const clear = el("button", "btn link", T("clear")); clear.type = "button";
+    const clear = el("button", "btn link", T("Clear")); clear.type = "button";
     clear.onclick = () => { imp.path = ""; invalidate(); showFile(); };
     chosen.append(clear);
   };
@@ -531,7 +531,7 @@ function inlineImport(draft, active, updateButtons) {
   text.placeholder = T("a share code (RC-…), a Steam Workshop collection link, a Rentry link, or a list copied from RimSort, RimCrow, RimPy or RimStack");
   text.setAttribute("aria-label", T("paste"));
   box.append(text);
-  const status = el("div", "pm-note", draft.importing ? T("reading the list…") : ""); status.setAttribute("role", draft.importing ? "progressbar" : "status");
+  const status = el("div", "pm-note", draft.importing ? T("Reading the list…") : ""); status.setAttribute("role", draft.importing ? "progressbar" : "status");
   const reading = value => {
     status.textContent = value;
     if (value) progress(status, status);
@@ -551,7 +551,7 @@ function inlineImport(draft, active, updateButtons) {
     const n = ++M.importSeq, env = S.envSeq;
     const current = () => active() && n === M.importSeq && env === S.envSeq;
     imp.preview = null; imp.error = ""; draft.importing = true;
-    preview.replaceChildren(); error.textContent = ""; reading(T("reading the list…")); updateButtons();
+    preview.replaceChildren(); error.textContent = ""; reading(T("Reading the list…")); updateButtons();
     try {
       const p = await api.ImportPreviewFor(selected(), kind, value);
       if (!current()) return;
@@ -727,7 +727,7 @@ function showCost(p, id) {
 // ---- game version (07 §1.6): one small button per version, the allowed ones raised ----
 
 function versions(p) {
-  const s = section(T("game versions"));
+  const s = section(T("Game versions"));
   const row = el("div", "vrow");
   const strip = el("div", "vstrip");
   const on = p.versions.filter((c) => c.on).map((c) => c.v);
@@ -771,14 +771,14 @@ async function setVersions(p, vs) {
 // ---- follows Steam collections (07 §7.6) ----
 
 function follows(p) {
-  const s = section(T("follows Steam collections"), p.follows.length ? String(p.follows.length) : "");
+  const s = section(T("Follows Steam collections"), p.follows.length ? String(p.follows.length) : "");
   for (const f of p.follows) s.append(collection(p, f));
   if (!p.follows.length) s.append(el("div", "muted pm-note", T("no collection yet")));
   const add = el("div", "addcoll");
   const inp = el("input", "xc-input");
   inp.placeholder = T("paste a Steam collection link to make this list follow it");
   inp.spellcheck = false;
-  const go = el("button", "btn", T("follow"));
+  const go = el("button", "btn", T("Follow"));
   go.dataset.envWrite = "plan-follow";
   go.onclick = held(async () => {
     const link = inp.value.trim();
@@ -805,7 +805,7 @@ function collection(p, f) {
   ext.append(ic("ext"));
   ext.title = T("open in Steam");
   ext.onclick = () => api.OpenURL(f.link).catch((e) => say("fail", errText(e)));
-  const un = el("button", "btn link", T("stop following"));
+  const un = el("button", "btn link", T("Stop following"));
   un.dataset.envWrite = "plan-unfollow";
   un.onclick = held(async () => {
     let tx;
@@ -824,7 +824,7 @@ function collection(p, f) {
     const ids = workshopIDs((f.missing || []).map((url) => ({ url })));
     if (ids.length) {
       // once installed they are enabled in the collection's order (07 §7.6)
-      const sub = button(Tf("subscribe all %d", ids.length), "", () => getAll(ids, sub, { addTo: p.name, collection: f.id }), "small", "subscribe");
+      const sub = button(Tf("Subscribe all %d", ids.length), "", () => getAll(ids, sub, { addTo: p.name, collection: f.id }), "small", "subscribe");
       sub.type = "button";
       meta.append(sub);
     } else {
@@ -889,7 +889,7 @@ function collection(p, f) {
 // ---- share: the newest pack made from it, export and create a pack ----
 
 function share(p) {
-  const s = section(T("share"));
+  const s = section(T("Share"));
   if (p.pack) {
     const r = el("div", "packrow");
     r.append(ic("packs"), el("b", "", p.pack.name), el("span", "meta word-facts", p.pack.facts));
@@ -899,7 +899,7 @@ function share(p) {
     s.append(r);
   }
   const acts = el("div", "acts-row");
-  acts.append(act(T("export…"), "export", () => exportOf(p.id, "plans"), "e"), act(T("create a pack…"), "packs", () => buildOf(p), "B"));
+  acts.append(act(T("Export…"), "export", () => exportOf(p.id, "plans"), "e"), act(T("Create a pack…"), "packs", () => buildOf(p), "B"));
   s.append(acts);
   return s;
 }
@@ -949,15 +949,15 @@ export function key(e) {
 
 export function hintList() {
   if (M.creating && S.screen === "plans") {
-    const label = M.draft?.from === "import" && !M.draft.import.preview ? T("preview") : T("create and edit");
-    return [{ key: "enter", label }, { key: "esc", label: T("close") }];
+    const label = M.draft?.from === "import" && !M.draft.import.preview ? T("Preview") : T("Create and edit");
+    return [{ key: "enter", label }, { key: "esc", label: T("Close") }];
   }
   if (S.screen === "plan-export") {
-    return [{ key: "↑↓", label: T("format") }, { key: "ctrl+s", label: T("save as a file…") }, { key: "ctrl+c", label: T("copy") },
-      { key: "esc", label: T("cancel") }, { key: "?", label: T("all keys") }];
+    return [{ key: "↑↓", label: T("format") }, { key: "ctrl+s", label: T("Save as a file…") }, { key: "ctrl+c", label: T("Copy") },
+      { key: "esc", label: T("Cancel") }, { key: "?", label: T("All keys") }];
   }
-  return [{ key: "↑↓", label: T("pick a list") }, { key: "enter", label: T("edit") }, { key: "n", label: T("new / import") }, { key: "F2", label: T("rename") },
-    { key: "D", label: T("duplicate") }, { key: "e", label: T("export") }, { key: "?", label: T("all keys") }];
+  return [{ key: "↑↓", label: T("pick a list") }, { key: "enter", label: T("Edit") }, { key: "n", label: T("New / import") }, { key: "F2", label: T("Rename") },
+    { key: "D", label: T("Duplicate") }, { key: "e", label: T("Export") }, { key: "?", label: T("All keys") }];
 }
 
 // ---- the export sub-page (Library / Lists / <list> / export) ----
@@ -996,7 +996,7 @@ function drawExport() {
   const d = X.data;
   const sc = S.screen === "plan-export" ? $("#screen") : openScreen("plan-export");
   sc.innerHTML = "";
-  const w = page("plans pm-export", d.lead, button(T("cancel"), "esc", back));
+  const w = page("plans pm-export", d.lead, button(T("Cancel"), "esc", back));
   const grid = el("div", "pm-x");
   const left = el("section", "card pad");
   // two groups (16 §2.17): for a friend (a RimArcho list, a share code, a pack with the files),
@@ -1016,7 +1016,7 @@ function drawExport() {
   };
   list.append(el("div", "pm-sub", T("for a friend")));
   d.formats.forEach((f, i) => { if (friend(f)) list.append(fmtButton(f, i)); });
-  const pack = button(T("a pack, with the Mod files…"), "", () => ui.go("packs"), "link");
+  const pack = button(T("A pack, with the Mod files…"), "", () => ui.go("packs"), "link");
   list.append(pack, el("div", "pm-sub", T("for another manager")));
   d.formats.forEach((f, i) => { if (!friend(f)) list.append(fmtButton(f, i)); });
   left.append(list);
@@ -1034,13 +1034,13 @@ function drawExport() {
   const acts = el("div", "acts-row");
   const f = fmtOf();
   if (f.id === "rimcrow") {
-    const c = button(T("copy the share code"), "", () => copy(out));
+    const c = button(T("Copy the share code"), "", () => copy(out));
     c.classList.add("primary");
     acts.append(c);
   } else {
-    const s = button(T("save as a file…"), "", () => save(out));
+    const s = button(T("Save as a file…"), "", () => save(out));
     s.classList.add("primary");
-    acts.append(s, button(T("copy"), "", () => copy(out)));
+    acts.append(s, button(T("Copy"), "", () => copy(out)));
   }
   right.append(h);
   // a RimArcho list may carry the list's Mod settings (07 §7.3); off by default
@@ -1103,7 +1103,7 @@ async function save(out) {
     return;
   }
   const dir = X.info && X.info.dir ? X.info.dir + (X.info.dir.includes("/") ? "/" : "\\") : "";
-  pop.ask(T("save as a file…"), T("the new file"), (path) => { if (path) write(path, false); }, dir + f.file);
+  pop.ask(T("Save as a file…"), T("the new file"), (path) => { if (path) write(path, false); }, dir + f.file);
 }
 
 async function copy(out) {

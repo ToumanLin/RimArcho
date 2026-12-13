@@ -199,7 +199,7 @@ func (m *model) packsPanel() tea.Cmd {
 		b.WriteString(T("no packs yet: a pack fixes the current list — every mod as it is now, without the files of other game versions — and plays with its own saves") + "\n\n")
 	}
 	b.WriteString(": archo pack build <name>\n")
-	m.openPanel(T("packs"), b.String())
+	m.openPanel(T("Packs"), b.String())
 	m.panel.wrap = true // prose: it wraps (16 §9.1)
 	return nil
 }
@@ -223,7 +223,7 @@ func (m *model) settingsTextPanel() tea.Cmd {
 			b.WriteString("\n")
 		}
 	}
-	m.openPanel(T("settings"), b.String())
+	m.openPanel(T("Settings"), b.String())
 	m.panel.wrap = true // a note is read to its end before choosing (16 §2.14)
 	return nil
 }

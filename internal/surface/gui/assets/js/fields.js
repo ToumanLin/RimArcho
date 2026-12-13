@@ -27,8 +27,8 @@ export function copyablePath(node, path) {
   button.type = "button";
   button.className = "address-copy";
   button.innerHTML = icon.copy;
-  button.title = T("copy");
-  button.setAttribute("aria-label", T("copy") + ": " + path);
+  button.title = T("Copy");
+  button.setAttribute("aria-label", T("Copy") + ": " + path);
   button.addEventListener("mousedown", e => e.stopPropagation());
   button.addEventListener("click", e => { e.preventDefault(); e.stopPropagation(); copy(path, button); });
   button.addEventListener("keydown", e => {
@@ -256,8 +256,8 @@ export async function copy(text, node) {
     status.className = "address-status"; status.setAttribute("role", "status");
     status.textContent = T("copied"); node.append(status);
     copyTimers.set(node, setTimeout(() => {
-      node.innerHTML = icon.copy; node.title = T("copy");
-      node.setAttribute("aria-label", T("copy") + ": " + text);
+      node.innerHTML = icon.copy; node.title = T("Copy");
+      node.setAttribute("aria-label", T("Copy") + ": " + text);
       delete node.dataset.copied;
       copyTimers.delete(node);
     }, 1600));

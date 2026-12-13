@@ -84,7 +84,7 @@ func TestIgnoredLinkRowInZh(t *testing.T) {
 	}
 	var item *view.Need
 	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-		if it.Title == "game mod links need attention" {
+		if it.Title == "Game mod links need attention" {
 			item = &it
 		}
 	}
@@ -157,7 +157,7 @@ func TestSameNamedLinksInTwoGames(t *testing.T) {
 	}
 	var item *view.Need
 	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-		if it.Title == "game mod links need attention" {
+		if it.Title == "Game mod links need attention" {
 			item = &it
 		}
 	}
@@ -236,7 +236,7 @@ func TestIgnoredPackRowInZh(t *testing.T) {
 			continue
 		}
 		n++
-		if it.Label != view.T("pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") || strings.Contains(it.Value, "built for") || strings.Contains(it.Value, "this game") {
+		if it.Label != view.T("Pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") || strings.Contains(it.Value, "built for") || strings.Contains(it.Value, "this game") {
 			t.Fatalf("row: %+v", it)
 		}
 	}

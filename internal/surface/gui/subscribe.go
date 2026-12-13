@@ -93,7 +93,7 @@ func (s *API) SubscriptionFromPreview(ref, from string) (*view.Preview, error) {
 		return nil, err
 	}
 	defer a.Close()
-	return subscriptionPreview(a, []string{"subscribe", "update", ref, "--from", from}, view.T("update subscription")), nil
+	return subscriptionPreview(a, []string{"subscribe", "update", ref, "--from", from}, view.T("Update subscription")), nil
 }
 
 func (s *API) SubscriptionFrom(ref, from string) (string, error) {

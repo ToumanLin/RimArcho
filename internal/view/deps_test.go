@@ -21,7 +21,7 @@ func TestExternalToolsSettings(t *testing.T) {
 		groups := view.SettingSections(view.SettingsPage(e.App, nil))
 		found := false
 		for _, g := range groups {
-			if g.Title == view.T("texture optimisation") {
+			if g.Title == view.T("Texture optimisation") {
 				t.Fatal("old todds group remains")
 			}
 			if g.Title == "SteamCMD" {
@@ -29,7 +29,7 @@ func TestExternalToolsSettings(t *testing.T) {
 					t.Fatalf("SteamCMD account group %+v", g)
 				}
 			}
-			if g.Title != view.T("external tools") {
+			if g.Title != view.T("External tools") {
 				continue
 			}
 			found = true
@@ -77,7 +77,7 @@ func TestExternalToolConfiguredEditValue(t *testing.T) {
 		t.Fatalf("configured row %+v", it)
 	}
 	reset := it.Actions[1]
-	if reset.Label != view.T("use default") || view.SettingCommand(reset.Argv) != nil {
+	if reset.Label != view.T("Use default") || view.SettingCommand(reset.Argv) != nil {
 		t.Fatal(reset)
 	}
 	e.MustRun(reset.Argv...)

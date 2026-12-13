@@ -188,7 +188,7 @@ func TestFeedbackSplitAndPriority(t *testing.T) {
 	}
 	b0, b1 := got.Reports[0], got.Reports[1]
 	if b0.Kind != "bug" || !b0.Priority || b0.Title != "Removed a subscription" || !strings.HasPrefix(b0.Body, "**files were changed or lost**\n\n**what you did**\nRemoved a subscription") ||
-		!strings.Contains(b0.Body, "recent operations") || !strings.Contains(b0.Body, "Old Mod") {
+		!strings.Contains(b0.Body, "Recent operations") || !strings.Contains(b0.Body, "Old Mod") {
 		t.Fatalf("bug report:\n%+v", b0)
 	}
 	if b1.Kind != "feature" || b1.Priority || b1.Title != "Size column" || strings.Contains(b1.Body, "Old Mod") || !strings.Contains(b1.Body, "**what you want to do**\nSort by size") {

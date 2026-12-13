@@ -44,7 +44,7 @@ type Timings struct {
 	local []string
 }
 
-// TimingsSet numbers the kinds of data Timings carries. "Always send" holds only for the
+// TimingsSet numbers the kinds of data Timings carries. "always send" holds only for the
 // set it was given for (cmds.SetSetting), so raising it asks those players again. Raise it
 // when a new kind of data is sent, not when a field is renamed or dropped
 // (TestTimingsSetFields). 1: with the Def phase's breakdown, the CPU time, sleep and whether

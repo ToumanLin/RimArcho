@@ -42,7 +42,7 @@ func securityTitle(code, name string) string {
 }
 
 // securityItem is the Can it run item of one security finding: at the top of the list, with
-// "disable it", "see what it can do" and "ignore it": an ignored finding is no item, so the
+// "disable it", "see what it can do" and "Ignore": an ignored finding is no item, so the
 // launch does not ask about it either (09 §2). A Mod on the known-bad list can be ignored too,
 // with one press and no question (the player's choice, 16 §2.4); what the list says stays in
 // the item and its details.
@@ -136,7 +136,7 @@ func disableAll(asks []SecurityAsk) *Action {
 	if len(refs) == 0 {
 		return nil
 	}
-	return &Action{Kind: ActDisable, Label: T("disable these and launch"), Refs: refs, Done: T("disabled the mods that can do harm")}
+	return &Action{Kind: ActDisable, Label: T("Disable these and launch"), Refs: refs, Done: T("disabled the mods that can do harm")}
 }
 
 // FieldSecurity is the details' capability line (16 §4.1).
@@ -149,12 +149,12 @@ func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 		return nil
 	}
 	s := a.Security(mod)
-	f := &Field{Kind: FieldSecurity, Label: T("can do"), Extra: string(s.Level)}
+	f := &Field{Kind: FieldSecurity, Label: T("Can do"), Extra: string(s.Level)}
 	// a Workshop Mod can be reported to the maintainer from its details (16 §4.5); Arg is
 	// ws:<id>, the reference the TUI's command names (only the Archo ID field shows a #ref,
 	// 16 §4.1)
 	if IsNumber(mod.WorkshopID()) {
-		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
+		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("Report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
 	}
 	switch {
 	case s.KnownBad != "":

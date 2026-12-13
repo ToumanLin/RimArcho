@@ -127,7 +127,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   assert.equal(h.screen.querySelector(".lead").textContent, "2 mods of main have settings");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["i1/AMod", "i1/hugslib:a", "i2/BMod"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true]);
-  const folder = h.btn("open the Config folder");
+  const folder = h.btn("Open the Config folder");
   assert.equal(folder.dataset.key, "ctrl+o");
   assert.equal(h.key("o", { ctrlKey: true }), true);
   assert.ok(h.calls.some((c) => c[0] === "OpenModSettingsFolder"));
@@ -283,7 +283,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   await p.run(); await h.settle();
   assert.ok(h.calls.some((c) => c[0] === "ResetModSettings" && c[1] === "i1"));
   // copy settings from…
-  h.btn("copy settings from…").onclick();
+  h.btn("Copy settings from…").onclick();
   await h.settle();
   h.pops.at(-1).pick(0);
   p = h.pops.at(-1);

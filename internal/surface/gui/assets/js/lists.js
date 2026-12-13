@@ -294,10 +294,10 @@ export function detailHead(h = $('.area[data-area="3"] .head')) {
   h.detailSig = sig;
   h.innerHTML = `<span class="n">4</span>`;
   h.append(sw);
-  if (!S.tagView) h.append(link(T("view full details") + "  Enter ↵", () => document.dispatchEvent(new CustomEvent("editor-full"))));
+  if (!S.tagView) h.append(link(T("View full details") + "  Enter ↵", () => document.dispatchEvent(new CustomEvent("editor-full"))));
   else if (g) {
     h.insertAdjacentHTML("beforeend", `<span class="q word-facts">${esc(g.none ? T("no tag") : g.tag)}</span>`);
-    if (!g.none) h.append(link(T("filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
+    if (!g.none) h.append(link(T("Filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
   }
   syncSwitch();
 }
@@ -335,7 +335,7 @@ function viewControls() {
     b.onclick = async (e) => { e.stopPropagation(); if (await setView(v)) onViewChange(); };
     seg.append(b);
   }
-  const order = choiceControl(T("sort"), sortChoices(), G.sort);
+  const order = choiceControl(T("Sort"), sortChoices(), G.sort);
   order.classList.add("dview-sort");
   order.onmousedown = (e) => e.stopPropagation();
   order.addEventListener("click", (e) => e.stopPropagation()); // keep choiceControl's own onclick (opens the menu)
@@ -350,10 +350,10 @@ function nameViewControls() {
     b.setAttribute("aria-label", b.title);
   });
   const seg = $(".dview-seg", controls), order = $(".dview-sort", controls);
-  seg.setAttribute("aria-label", T("group by"));
+  seg.setAttribute("aria-label", T("Group by"));
   for (const b of seg.querySelectorAll("button")) b.textContent = T(b.dataset.view);
-  order.relabel(T("sort"), sortChoices());
-  order.title = T("sort");
+  order.relabel(T("Sort"), sortChoices());
+  order.title = T("Sort");
 }
 
 // relang: the language changed; what the lists keep gets its words again. The rows, heads
@@ -383,8 +383,8 @@ function syncViewControls() {
 // listActions: undo and sort sit in the enabled list's head, since they change that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
 function listActions() {
-  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("undo"))}${keyCaps("u").outerHTML}</button>` +
-    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("sort"))}${keyCaps("S").outerHTML}</button></span>`;
+  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("Undo"))}${keyCaps("u").outerHTML}</button>` +
+    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button></span>`;
 }
 
 const pools = [new Map(), new Map(), new Map()];
@@ -600,7 +600,7 @@ export function renderHistory() {
   if (area.dataset.sig === sig) return;
   area.dataset.sig = sig;
   const steps = S.history.filter((h) => h.kind === "undo" || h.kind === "redo").length;
-  $(".hbar", area).innerHTML = `<span class="t">${esc(T("history"))}</span>` + (steps ? `<span class="num">${esc(Tf(steps === 1 ? "%d step" : "%d steps", steps))}</span>` : "") + chev();
+  $(".hbar", area).innerHTML = `<span class="t">${esc(T("History"))}</span>` + (steps ? `<span class="num">${esc(Tf(steps === 1 ? "%d step" : "%d steps", steps))}</span>` : "") + chev();
   const body = $(".histbody", area);
   body.innerHTML = "";
   if (fold.hist) body.append(historyPanel());
@@ -632,7 +632,7 @@ function marksSlot(it, st) {
   const rs = rowReasons(it, st, S.board && S.board.reasons);
   const marks = rowMarks(rs.length ? rs : [{ status: st }]);
   const name = rs.map((r) => r.text).filter(Boolean).join(T("; "));
-  return `<span class="s" role="img" aria-label="${esc(name || T("problems"))}">${marks.map(markHTML).join("")}</span>`;
+  return `<span class="s" role="img" aria-label="${esc(name || T("Problems"))}">${marks.map(markHTML).join("")}</span>`;
 }
 
 const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(rowMarks(rowReasons(it, st, S.board && S.board.reasons))) : ""; };
@@ -916,5 +916,5 @@ function dropTarget(k, box, e) {
   const before = c.items.filter((x) => moving.has(key(x)) && x.pos && x.pos < p).length;
   const at = Math.max(1, p - before);
   const rowEl = box.querySelector(`.row[data-i="${i < c.view.length ? i : c.view.length - 1}"]`);
-  return { at, row: rowEl, before: i < c.view.length, label: Tf("position %d", at) };
+  return { at, row: rowEl, before: i < c.view.length, label: Tf("Position %d", at) };
 }

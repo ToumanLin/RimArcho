@@ -155,7 +155,7 @@ func ProgressOf(p *app.BuildProgress) PackProgress {
 	out := PackProgress{Name: p.Name, Running: p.Running()}
 	switch p.Step {
 	case app.StepCheck:
-		out.Step, out.Text = 0, T("checking the list…")
+		out.Step, out.Text = 0, T("Checking the list…")
 	case app.StepMeasure:
 		out.Step, out.Text = 2, Tf("measuring %d mods…", p.ModsTotal)
 	case app.StepCopy:
@@ -183,7 +183,7 @@ func ProgressOf(p *app.BuildProgress) PackProgress {
 	case app.StepWrite:
 		out.Step, out.Text, out.Frac = 4, T("writing pack.json…"), 1
 	case app.StepDone:
-		out.Step, out.Text, out.Frac, out.Done, out.Ok = 5, T("ready to play"), 1, true, true
+		out.Step, out.Text, out.Frac, out.Done, out.Ok = 5, T("Ready"), 1, true, true
 	}
 	return out
 }

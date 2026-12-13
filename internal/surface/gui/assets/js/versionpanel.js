@@ -28,8 +28,8 @@ export function openVersionList(act, run, show) {
       all = el("button", "btn small");
       all.hidden = true;
       head.append(title, all);
-      body = el("div", "body", T("loading…")); body.setAttribute("role", "list"); body.setAttribute("aria-labelledby", title.id);
-      const foot = el("div", "btns"), close = el("button", "", T("close"));
+      body = el("div", "body", T("Loading…")); body.setAttribute("role", "list"); body.setAttribute("aria-labelledby", title.id);
+      const foot = el("div", "btns"), close = el("button", "", T("Close"));
       close.append(keyCaps("esc"));
       close.onclick = pop.close;
       foot.append(close);

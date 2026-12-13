@@ -332,7 +332,7 @@ func PosOptions(a *app.App, st *app.LoadoutState, ids []string, text string, bef
 	q := strings.ToLower(strings.TrimSpace(text))
 	if v, err := strconv.Atoi(q); err == nil && v > 0 {
 		v = min(v, n+1)
-		opts = append(opts, PosOpt{Label: Tf("position %d", v), At: v})
+		opts = append(opts, PosOpt{Label: Tf("Position %d", v), At: v})
 	} else if q != "" {
 		type hit struct {
 			e     ent
@@ -367,9 +367,9 @@ func PosOptions(a *app.App, st *app.LoadoutState, ids []string, text string, bef
 		}
 	}
 	if at, err := a.SuggestAt(ids); err == nil {
-		opts = append(opts, PosOpt{Label: Tf("position %d", at), Note: T("(suggested)"), At: at})
+		opts = append(opts, PosOpt{Label: Tf("Position %d", at), Note: T("(suggested)"), At: at})
 	}
-	return append(opts, PosOpt{Label: T("first"), At: 1, Edge: true}, PosOpt{Label: T("last"), At: n + 1, Edge: true})
+	return append(opts, PosOpt{Label: T("First"), At: 1, Edge: true}, PosOpt{Label: T("Last"), At: n + 1, Edge: true})
 }
 
 // StageAll is T: every enabled mod goes to staging, each remembering its place, in one

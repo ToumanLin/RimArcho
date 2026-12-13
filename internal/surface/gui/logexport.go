@@ -23,7 +23,7 @@ func (s *API) ExportLogText(name, text string, entries int) (string, error) {
 	if base == "" || base == "." {
 		base = "log"
 	}
-	file, err := s.x.native.saveFile(view.T("export as .txt"), base+"-entries.txt", [][2]string{{"*.txt", "*.txt"}, {"All files (*.*)", "*.*"}})
+	file, err := s.x.native.saveFile(view.T("Export as .txt"), base+"-entries.txt", [][2]string{{"*.txt", "*.txt"}, {"All files (*.*)", "*.*"}})
 	if err != nil || file == "" {
 		return "", err
 	}

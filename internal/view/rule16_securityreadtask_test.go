@@ -19,10 +19,10 @@ func TestRule16SecurityReadTaskGoesToCanItRun(t *testing.T) {
 		}
 		return ""
 	}
-	if got, want := gotoOf(TaskSecurityRead), Tf("go to %s", T("can it run")); got != want {
+	if got, want := gotoOf(TaskSecurityRead), Tf("Go to %s", T("Diagnostics")); got != want {
 		t.Errorf("security read: %q, want %q", got, want)
 	}
-	if got, want := gotoOf(TaskScan), Tf("go to %s", T("updates")); got != want {
+	if got, want := gotoOf(TaskScan), Tf("Go to %s", T("Updates")); got != want {
 		t.Errorf("rescan: %q, want %q", got, want)
 	}
 }

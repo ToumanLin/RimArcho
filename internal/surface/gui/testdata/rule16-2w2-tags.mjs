@@ -139,7 +139,7 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
   await flush();
   assert.deepEqual(h.rows().filter((r) => r.getAttribute("aria-selected") === "true").map(h.name), ["Beta", "Alpha", "Beta"], "Beta is under y and x");
   h.rows().find((r) => h.name(r) === "y").oncontextmenu({ preventDefault() {}, clientX: 0, clientY: 0 });
-  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["rename", "note", "merge into…", "delete tag", "filter to this tag", "collapse all", "expand all"]);
+  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["Rename", "Note", "Merge into…", "Delete tag", "Filter to this tag", "collapse all", "expand all"]);
 });
 
 // 16 §2.9 Tag manager: the note card (n opens it, enter saves, shift+enter does not, esc
@@ -158,7 +158,7 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.deepEqual(p.querySelectorAll(".facts")[0].children.map((c) => c.textContent), ["3 mods", "2 shown"]);
   assert.equal(p.querySelectorAll(".tm-swatch").length, 10, "no colour, eight presets, one's own");
   assert.match(p.querySelector(".tm-colorbox .tm-hint").textContent, /row colour comes from its first tag/);
-  assert.deepEqual(p.querySelectorAll(".lib-acts .btn").map((b) => b.text), ["rename", "merge into…", "delete tag"]);
+  assert.deepEqual(p.querySelectorAll(".lib-acts .btn").map((b) => b.text), ["Rename", "Merge into…", "Delete tag"]);
 
   // the note: n opens it; shift+enter is a new line, enter saves, esc cancels
   await h.key("n");
@@ -202,7 +202,7 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   await flush();
   assert.deepEqual(h.calls.api.at(-1), ["TagPreview", ["x"], "y"], "a taken name asks to merge");
   const merge = h.calls.confirms.at(-1);
-  assert.equal(merge.title, "merge tags");
+  assert.equal(merge.title, "Merge tags");
   assert.deepEqual(merge.lines, ["x  →  y", "2 mods change to y (1 already had it)", "their notes are joined; tag changes cannot be undone"]);
   // the merge goes ahead: Go merged, the page reads again, the cursor on y
   h.state.rows = rule162W2Rows().map((r) => ({ ...r, tags: r.tags && [...new Set(r.tags.map((t) => (t === "x" ? "y" : t)))] }));
@@ -221,7 +221,7 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   await h.key("Delete");
   await flush();
   const del = h.calls.confirms.at(-1);
-  assert.equal(del.title, "delete tag");
+  assert.equal(del.title, "Delete tag");
   assert.deepEqual(del.lines, ["remove y from 2 mods", "mod files and lists are not touched; tag changes cannot be undone"]);
 
   // No tag: how to tag Mods
@@ -258,7 +258,7 @@ test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at
   await flush();
   assert.deepEqual(h.panel().querySelectorAll(".tm-chip.picked").map((c) => c.children[0].textContent), ["x", "w"]);
   const bar = h.panel().querySelector(".tm-picked");
-  assert.deepEqual(bar.children.map((c) => c.textContent), ["2 tags picked", "merge into…", "delete tags", "clear the selection"]);
+  assert.deepEqual(bar.children.map((c) => c.textContent), ["2 tags picked", "Merge into…", "Delete tags", "Clear the selection"]);
   bar.children[3].onclick();
   assert.equal(h.panel().querySelector(".tm-picked"), null);
 

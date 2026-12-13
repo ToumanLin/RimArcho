@@ -52,7 +52,7 @@ func TestFeedbackSuspect(t *testing.T) {
 	press(m, "@")
 	press(m, "R")
 	if m.panel == nil || m.panel.title != "feedback" || !strings.Contains(panel(), "> 7 report a suspicious mod") ||
-		!strings.Contains(panel(), "which mod  Fixer  3004") || !strings.Contains(panel(), `"workshop": "3004"`) {
+		!strings.Contains(panel(), "Which mod  Fixer  3004") || !strings.Contains(panel(), `"workshop": "3004"`) {
 		t.Fatalf("R:\n%v", m.panel)
 	}
 	// 1 goes back to the templates, whose list has the kind as 7
@@ -61,7 +61,7 @@ func TestFeedbackSuspect(t *testing.T) {
 		t.Fatalf("templates:\n%s", panel())
 	}
 	press(m, "7")
-	if !strings.Contains(panel(), "which mod  choose a Workshop mod first") || m.panel.onEnter != nil {
+	if !strings.Contains(panel(), "Which mod  choose a Workshop mod first") || m.panel.onEnter != nil {
 		t.Fatalf("7 without a Mod:\n%s", panel())
 	}
 	// m: a part of the name picks the one Workshop Mod; a local Mod is never offered
@@ -70,7 +70,7 @@ func TestFeedbackSuspect(t *testing.T) {
 		t.Fatal("m asks for the Mod")
 	}
 	m.prompt.submit(m, "fix")
-	if !strings.Contains(panel(), "which mod  Fixer  3004") {
+	if !strings.Contains(panel(), "Which mod  Fixer  3004") {
 		t.Fatalf("m fix:\n%s", panel())
 	}
 	ch := view.SuspectChoicesOf(m.st)
@@ -101,7 +101,7 @@ func TestFeedbackSuspect(t *testing.T) {
 	// the details' row names the command that opens it
 	m.panel = nil
 	m.reportSuspect("ws:3004")
-	if m.panel == nil || !strings.Contains(panel(), "which mod  Fixer  3004") {
+	if m.panel == nil || !strings.Contains(panel(), "Which mod  Fixer  3004") {
 		t.Fatal(":security report ws:3004")
 	}
 }

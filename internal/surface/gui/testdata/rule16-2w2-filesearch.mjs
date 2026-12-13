@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, flush, event } from "./dom.mjs";
 
-// Wave-2 guards for 16 §2.9 "search files" (filesearch.js with its query, tree and viewer), on a
+// Wave-2 guards for 16 §2.9 "Search files" (filesearch.js with its query, tree and viewer), on a
 // synthetic result: Mod Alpha (a Workshop copy) with two matching files.
 class Rule162W2Node extends Element {
   clientHeight = 72; // a page is 3 rows
@@ -225,7 +225,7 @@ test("rule16_2w2: search files viewer", async () => {
   let v = h.viewer();
   assert.equal(v.querySelector("h2").textContent, "x.xml");
   assert.equal(v.querySelector(".fs-view-path").dataset.copy, "C:/mods/a/Defs/Things/x.xml");
-  assert.deepEqual(v.querySelectorAll(".fs-view-actions button").map((b) => [b.textContent, b.dataset.key]), [["open file", "enter"], ["show in folder", "ctrl+o"]]);
+  assert.deepEqual(v.querySelectorAll(".fs-view-actions button").map((b) => [b.textContent, b.dataset.key]), [["Open file", "enter"], ["Show in folder", "ctrl+o"]]);
   const lines = v.querySelectorAll(".fs-code-line");
   assert.deepEqual(lines.map((l) => l.querySelector(".fs-code-number").textContent), ["1", "2", "3", "4", "5"]);
   assert.deepEqual(lines.map((l) => l.classList.contains("hit")), [false, true, false, false, true]);

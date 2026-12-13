@@ -173,19 +173,19 @@ func TaskTitle(kind string) string {
 	case TaskCreditReplace:
 		return T("replace SteamCMD mods with Steam subscriptions")
 	case TaskSourceCheck:
-		return T("check for updates")
+		return T("Check for updates")
 	case TaskWorkshopUpdate:
-		return T("update subscription")
+		return T("Update subscription")
 	case TaskAccount:
 		return T("account operation")
 	case TaskSiteDownload:
 		return T("LoversLab download / install")
 	case TaskSubscribe:
-		return T("subscribe")
+		return T("Subscribe")
 	case TaskSubscriptionFrom:
-		return T("update subscription")
+		return T("Update subscription")
 	case TaskScan:
-		return T("rescan")
+		return T("Rescan")
 	case TaskSecurityRead:
 		return T("read new Mods for what they can do")
 	case TaskAnalyze:
@@ -195,7 +195,7 @@ func TaskTitle(kind string) string {
 	case TaskSaves:
 		return T("read the saves")
 	case TaskPack:
-		return T("create a pack")
+		return T("Create a pack")
 	case TaskMigrate:
 		return T("move in from another manager")
 	case TaskPackImport:
@@ -206,9 +206,9 @@ func TaskTitle(kind string) string {
 	case TaskCopyGame:
 		return T("copy the game")
 	case TaskSteamCMD:
-		return T("download SteamCMD")
+		return T("Download SteamCMD")
 	case TaskTodds:
-		return T("download todds…")
+		return T("Download todds…")
 	case TaskSelfUpdate:
 		return T("update RimArcho")
 	case TaskSelfCheck:
@@ -218,7 +218,7 @@ func TaskTitle(kind string) string {
 	case TaskDepRemove:
 		return T("remove external tool")
 	case TaskData:
-		return T("update the community data")
+		return T("Update the community data")
 	case TaskCache:
 		return T("clear cache")
 	case TaskBackup:
@@ -226,9 +226,9 @@ func TaskTitle(kind string) string {
 	case TaskVacuum:
 		return T("compact the database")
 	case TaskGC:
-		return T("remove old tombstones")
+		return T("Remove old tombstones")
 	case TaskSourceDecompile:
-		return T("decompile the current list's mods")
+		return T("Decompile the current list's mods")
 	case TaskSourceClean:
 		return T("remove unused folders from the source library")
 	}
@@ -251,14 +251,14 @@ func TaskLaneText(l string) (string, string) {
 // TaskStateText is a task state in words.
 func TaskStateText(s string) string {
 	return map[string]string{
-		app.TaskQueued: T("queued"), app.TaskRunning: T("running"), app.TaskDone: T("done"),
+		app.TaskQueued: T("queued"), app.TaskRunning: T("running"), app.TaskDone: T("Done"),
 		app.TaskFailed: T("failed"), app.TaskPartial: T("partly done"), app.TaskStopped: T("stopped"),
 	}[s]
 }
 
 func itemStateText(s string) string {
 	return map[string]string{
-		app.ItemWait: T("waiting"), app.ItemRun: T("working on it"), app.ItemOK: T("done"),
+		app.ItemWait: T("waiting"), app.ItemRun: T("working on it"), app.ItemOK: T("Done"),
 		app.ItemFail: T("failed"), app.ItemSkip: T("not touched"),
 	}[s]
 }
@@ -316,7 +316,7 @@ func DurText(d time.Duration) string {
 // packSteps are the build's steps as its page names them (16 §2.6); packStep maps
 // PackProgress.Step to them (the copy leaves out what is not used and locks the versions
 // in one go).
-var packSteps = []string{"check whether it runs", "copy, leaving out what is not used", "textures", "put it in place"}
+var packSteps = []string{"check whether it runs", "copy, leaving out what is not used", "textures", "Put it in place"}
 var packStep = map[int]int{0: 0, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4}
 
 // BuildTasks makes the page from the record.
@@ -347,7 +347,7 @@ func BuildTasks(list []app.Task, now time.Time) *TaskPage {
 	if n := p.Running + p.Queued; n > 0 {
 		p.Foot = Tf("background: %d", n)
 	} else if p.Unseen > 0 {
-		p.Foot = T("background tasks")
+		p.Foot = T("Background tasks")
 	}
 	// the groups in order; waiting tasks in the order they will run
 	order := map[string]int{"run": 0, "queue": 1, "today": 2, "yesterday": 3, "earlier": 4}
@@ -475,7 +475,7 @@ func taskResult(t *app.Task, r *TaskRow, c map[string]int) string {
 	if t.Lane != app.LaneSelf && len(t.Items) > 0 && result == "" {
 		switch {
 		case t.State == app.TaskDone && len(t.Items) == 1:
-			result = T("done")
+			result = T("Done")
 		case t.State == app.TaskDone:
 			result = Tf("all %d done", c[app.ItemOK])
 		case t.State == app.TaskStopped && c[app.ItemOK] == 0:
@@ -653,21 +653,21 @@ func taskTarget(t *app.Task) string {
 func TaskTargetName(target string) string {
 	switch {
 	case target == PageChanges:
-		return T("updates")
+		return T("Updates")
 	case target == PageNeeds:
-		return T("can it run")
+		return T("Diagnostics")
 	case target == PagePacks || strings.HasPrefix(target, "pack:"):
-		return T("packs")
+		return T("Packs")
 	case target == PageTextures:
-		return T("texture optimisation")
+		return T("Texture optimisation")
 	case target == PageEnv:
 		return T("Game Config")
 	case target == PageSettings:
-		return T("settings")
+		return T("Settings")
 	case target == PageSaves:
 		return T("saves")
 	}
-	return T("mod library")
+	return T("Mod library")
 }
 
 // taskFailedRefs are the copies a finished Files or Steam task failed on, for "see the N
@@ -734,50 +734,50 @@ func taskActs(t *app.Task, c map[string]int) []TaskAct {
 	switch t.State {
 	case app.TaskRunning:
 		if t.Lane != app.LaneSelf || TaskCanStop(t.Kind) || t.WorkshopSubscription() {
-			a = append(a, TaskAct{ID: "stop", Label: T("stop the rest"), Key: taskKeyStop})
+			a = append(a, TaskAct{ID: "stop", Label: T("Stop the rest"), Key: taskKeyStop})
 			if t.Kind == TaskSubscribe {
-				a[len(a)-1].Label = T("cancel")
+				a[len(a)-1].Label = T("Cancel")
 			}
 		}
 	case app.TaskQueued:
 		if t.Kind != TaskAccount && t.Kind != TaskSiteDownload {
-			a = append(a, TaskAct{ID: "stop", Label: T("cancel the wait"), Key: taskKeyStop},
-				TaskAct{ID: "up", Label: T("sooner"), Key: "K"}, TaskAct{ID: "down", Label: T("later"), Key: "J"})
+			a = append(a, TaskAct{ID: "stop", Label: T("Cancel the wait"), Key: taskKeyStop},
+				TaskAct{ID: "up", Label: T("Sooner"), Key: "K"}, TaskAct{ID: "down", Label: T("Later"), Key: "J"})
 		}
 	case app.TaskFailed, app.TaskPartial:
 		switch {
 		case retry > 0 && t.Kind != TaskCreditReplace:
-			a = append(a, TaskAct{ID: "retry", Label: Tf("retry %d items", retry), Key: taskKeyRetry, Primary: true})
+			a = append(a, TaskAct{ID: "retry", Label: Tf("Retry %d items", retry), Key: taskKeyRetry, Primary: true})
 		case len(t.Items) == 0 && t.Lane == app.LaneSelf && (t.Kind == TaskScan || t.Kind == TaskAnalyze || t.Kind == TaskCreditReplace || IsSettingTask(t.Kind)):
-			a = append(a, TaskAct{ID: "retry", Label: T("try again"), Key: taskKeyRetry, Primary: true})
+			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
 	case app.TaskStopped:
 		if t.Kind == TaskCreditReplace {
-			a = append(a, TaskAct{ID: "resume", Label: T("continue replacement"), Key: taskKeyRetry, Primary: true})
+			a = append(a, TaskAct{ID: "resume", Label: T("Continue replacement"), Key: taskKeyRetry, Primary: true})
 		}
 		if IsSettingTask(t.Kind) && len(t.Items) == 0 {
-			a = append(a, TaskAct{ID: "retry", Label: T("try again"), Key: taskKeyRetry, Primary: true})
+			a = append(a, TaskAct{ID: "retry", Label: T("Try again"), Key: taskKeyRetry, Primary: true})
 		}
 		if left > 0 {
-			a = append(a, TaskAct{ID: "resume", Label: Tf("do the %d left", left), Key: taskKeyRetry, Primary: true})
+			a = append(a, TaskAct{ID: "resume", Label: Tf("Do the %d left", left), Key: taskKeyRetry, Primary: true})
 			if t.Kind == TaskSubscribe {
 				a[len(a)-1].Label = Tf("continue %d items", left)
 			}
 		}
 	}
-	a = append(a, TaskAct{ID: "goto", Label: Tf("go to %s", TaskTargetName(taskTarget(t))), Key: taskKeyGoto})
+	a = append(a, TaskAct{ID: "goto", Label: Tf("Go to %s", TaskTargetName(taskTarget(t))), Key: taskKeyGoto})
 	if refs := taskFailedRefs(t); len(refs) > 0 {
-		a = append(a, TaskAct{ID: "failed", Label: Tf("see the %d failed in the mod library", len(refs)), Key: taskKeyFailed, Query: LibRefsQuery(refs)})
+		a = append(a, TaskAct{ID: "failed", Label: Tf("See the %d failed in the mod library", len(refs)), Key: taskKeyFailed, Query: LibRefsQuery(refs)})
 	}
 	if t.Kind == TaskSubscribe && t.Ended() && len(a) == 1 {
 		a[0].Primary = true
 		a[0].Label = T("go to updates")
 	}
 	if t.Lane == app.LaneFiles && len(t.Items) == 1 {
-		a = append(a, TaskAct{ID: "folder", Label: T("open the folder"), Key: taskKeyFolder})
+		a = append(a, TaskAct{ID: "folder", Label: T("Open the folder"), Key: taskKeyFolder})
 	}
 	if t.Ended() {
-		a = append(a, TaskAct{ID: "forget", Label: T("take off the record"), Key: taskKeyForget, Danger: true})
+		a = append(a, TaskAct{ID: "forget", Label: T("Take off the record"), Key: taskKeyForget, Danger: true})
 	}
 	return a
 }

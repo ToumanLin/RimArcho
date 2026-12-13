@@ -101,10 +101,10 @@ function stepRow(pg, s) {
 
 function envPick(pg) {
   const q = el("div", "un-ask");
-  const sel = choiceControl(T("to %s's Mods folder").replace("%s", "…"), pg.envs, pg.lockedTo);
+  const sel = choiceControl(T("To %s's Mods folder").replace("%s", "…"), pg.envs, pg.lockedTo);
   sel.dataset.f = "lockedTo";
   sel.onchange = () => answer("lockedTo", sel.value);
-  const [a, b] = T("to %s's Mods folder").split("%s");
+  const [a, b] = T("To %s's Mods folder").split("%s");
   q.append(el("span", "muted", a), sel, el("span", "muted", b || ""));
   return q;
 }
@@ -112,7 +112,7 @@ function envPick(pg) {
 function folderPick(k, value) {
   const q = el("div", "un-ask");
   const choose = () => chooseLocalPath(value || "", path => answer(k, path));
-  const change = button(T("change…"), "", choose);
+  const change = button(T("Change…"), "", choose);
   change.dataset.f = k;
   q.append(el("span", "muted", T("move to")), editablePath(copyablePath(el("span", "", value || ""), value), choose), change);
   return q;
@@ -143,17 +143,17 @@ function items(s) {
 function foot(pg) {
   const f = el("div", "un-foot");
   if (pg.ran && !pg.failed) {
-    f.append(button(T("close RimArcho"), "", held(async () => {
+    f.append(button(T("Close RimArcho"), "", held(async () => {
       if (!(await api.Quit().catch(() => false))) say("", T("close the window: RimArcho deletes its data and the program once it has closed"));
     }), "primary"));
     return f;
   }
   if (pg.ran) {
-    f.append(button(T("uninstall RimArcho…"), "", () => { U.page = null; draw(true); }));
+    f.append(button(T("Uninstall RimArcho…"), "", () => { U.page = null; draw(true); }));
     return f;
   }
   // Opens the single confirmation; execution only happens inside the dialog.
-  const go = button(T("uninstall RimArcho…"), "", () => confirm(pg), "primary");
+  const go = button(T("Uninstall RimArcho…"), "", () => confirm(pg), "primary");
   go.disabled = U.loading || !!pg.blocked;
   f.append(go);
   return f;
@@ -163,12 +163,12 @@ function confirm(pg) {
   if (U.running || U.loading || pg.blocked || !pg.confirmation) return;
   const trigger = document.activeElement;
   const choice = { ...U.choice };
-  pop.open("uninstall-confirm", T("uninstall RimArcho"), (box, popup) => {
+  pop.open("uninstall-confirm", T("Uninstall RimArcho"), (box, popup) => {
     box.classList.add("un-confirm");
     box.setAttribute("role", "dialog");
     box.setAttribute("aria-modal", "true");
     box.setAttribute("aria-labelledby", "un-confirm-title");
-    const title = el("h2", "ttl", T("uninstall RimArcho"));
+    const title = el("h2", "ttl", T("Uninstall RimArcho"));
     title.id = "un-confirm-title";
     const body = el("div", "body");
     body.tabIndex = 0;
@@ -185,8 +185,8 @@ function confirm(pg) {
       body.append(section);
     }
     const buttons = el("div", "btns");
-    const cancel = button(T("cancel"), "", () => pop.close());
-    const go = button(T("uninstall"), "", () => { pop.close(); run(choice); }, "primary danger-go");
+    const cancel = button(T("Cancel"), "", () => pop.close());
+    const go = button(T("Uninstall"), "", () => { pop.close(); run(choice); }, "primary danger-go");
     buttons.append(cancel, go);
     box.append(title, body, buttons);
     popup.onclose = () => { if (trigger?.isConnected) trigger.focus(); };

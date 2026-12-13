@@ -405,7 +405,7 @@ func TestUIHintLines(t *testing.T) {
 // These examples guard the hint reader itself.
 func TestUIHintLinesDetection(t *testing.T) {
 	t.Parallel()
-	q := `{ key: "?", label: T("all keys") }`
+	q := `{ key: "?", label: T("All keys") }`
 	for _, tc := range []struct {
 		body string
 		want int

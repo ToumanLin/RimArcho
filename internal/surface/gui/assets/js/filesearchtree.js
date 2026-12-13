@@ -14,7 +14,7 @@ export function createResults(X, resultsCard, viewer, query, { key, stop, run })
     const head = el("div", "fs-result-head");
     summary = el("span", "fs-summary muted");
     summary.setAttribute("aria-live", "polite");
-    stopButton = button(T("stop"), "esc", stop, "quiet small fs-stop");
+    stopButton = button(T("Stop"), "esc", stop, "quiet small fs-stop");
     stopButton.hidden = true;
     head.append(el("h2", "", T("results")), summary, stopButton);
     notes = el("div", "fs-notes muted");

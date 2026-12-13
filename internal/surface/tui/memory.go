@@ -100,7 +100,7 @@ func (m *model) currentLaunchMemory() *view.MemoryLaunch {
 }
 
 func (m *model) confirmMemoryLaunch(c *view.MemoryLaunch) tea.Cmd {
-	no, yes := T("cancel"), T("launch anyway")
+	no, yes := T("Cancel"), T("launch anyway")
 	m.panel = &panel{title: T("RAM may be insufficient"), lines: []string{
 		T("reserved while loading") + ": " + c.Needed,
 		T("RAM and page file free now") + ": " + c.Available,

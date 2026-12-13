@@ -176,7 +176,7 @@ func TestPinNoteOfSeveral(t *testing.T) {
 	}
 }
 
-// "stop using this backup" says what the list uses then and that the backup stays; a
+// "Stop using this backup" says what the list uses then and that the backup stays; a
 // switch that would be refused cannot be confirmed.
 func TestUnpinPreviewSaysWhatUnpinDoes(t *testing.T) {
 	t.Parallel()

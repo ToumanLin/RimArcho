@@ -463,11 +463,11 @@ export function hintList() {
     list.push(
       {
         key: "enter",
-        label: T("open file")
+        label: T("Open file")
       },
       {
         key: "ctrl+o",
-        label: T("show in folder")
+        label: T("Show in folder")
       }
     );
   }
@@ -480,17 +480,17 @@ export function hintList() {
   if (X.running) {
     list.push({
       key: "esc",
-      label: T("stop")
+      label: T("Stop")
     });
   }
   list.push(
     {
       key: "\\",
-      label: T("filter")
+      label: T("Filter")
     },
     {
       key: "?",
-      label: T("all keys")
+      label: T("All keys")
     }
   );
   return list;

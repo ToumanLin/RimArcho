@@ -409,7 +409,7 @@ function planActions() {
     current: S.shell && S.shell.current,
     problemsChip: () => problems.chip(),
     openNeeds: () => go("needs"),
-    rescanButton: () => scr.rescanButton(T("rescan"), true),
+    rescanButton: () => scr.rescanButton(T("Rescan"), true),
     rename: (id) => plans.renamePlan(id),
     remove: (id) => plans.deletePlan(id),
     use: (id) => plans.usePlan(id),
@@ -440,7 +440,7 @@ function renderWhere() {
   $("#planhead").hidden = !!S.screen;
   if (!S.screen) {
     const p = S.board && S.board.problems;
-    shell.setActs("plan|" + ((S.board && S.board.unsaved) || 0) + "|" + !!S.busy.scan + "|" + T("undo") + "|" + JSON.stringify(S.shell && S.shell.plan) + "|" + JSON.stringify(S.shell && S.shell.current) + "|" + (p ? p.sequence + ":" + p.count + ":" + p.updating + ":" + p.revision : ""), ...planActions());
+    shell.setActs("plan|" + ((S.board && S.board.unsaved) || 0) + "|" + !!S.busy.scan + "|" + T("Undo") + "|" + JSON.stringify(S.shell && S.shell.plan) + "|" + JSON.stringify(S.shell && S.shell.current) + "|" + (p ? p.sequence + ":" + p.count + ":" + p.updating + ":" + p.revision : ""), ...planActions());
     problems.refresh();
   } else problems.close();
   // A page's place is its breadcrumb; the position line says more only on the plan (where
@@ -458,7 +458,7 @@ function renderWhere() {
   } else if (S.focus === 3) {
     const sc = $(".detail .scroll");
     const pct = sc.scrollHeight > sc.clientHeight ? Math.round(100 * sc.scrollTop / (sc.scrollHeight - sc.clientHeight)) : 100;
-    s = `${T("details")}    ${S.detail ? S.detail.name : "—"}    ${pct}%`;
+    s = `${T("Details")}    ${S.detail ? S.detail.name : "—"}    ${pct}%`;
   } else {
     const c = col();
     const h = headOf(c, c.view[c.cursor]);
@@ -477,28 +477,28 @@ function renderWhere() {
 // actions: what can be done with the object now, for the hint line: at most 7, ending with
 // ? all keys (16 §2.2); the rest (ctrl+s, J K, x …) are in ? (view.KeyHelp).
 function actions() {
-  const help = { key: "?", label: T("all keys") };
+  const help = { key: "?", label: T("All keys") };
   if (S.focus > 2) return [
     { key: "PgDn", label: T("scroll") }, { key: "enter", label: T("full details") },
-    { key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
-    { key: "ctrl+s", label: T("steam page") }, { key: "g", label: T("tags") }, help,
+    { key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
+    { key: "ctrl+s", label: T("Steam page") }, { key: "g", label: T("Tags") }, help,
   ];
   const sel = selection();
   const k = S.focus;
   const group = headOf(col(), col().view[col().cursor]);
   if (group && !sel.length && !group.none) return [{ key: "← →", label: T("collapse / expand the group") },
-    { key: "F2", label: T("rename") }, { key: "M", label: T("merge into…") }, { key: "Del", label: T("delete tag") },
+    { key: "F2", label: T("Rename") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") },
     { key: "v", label: T("individual") }, { key: "ctrl+k", label: T("commands") }, help];
   if (group && !sel.length) return [{ key: "← →", label: T("collapse / expand the group") },
-    { key: "v", label: T("individual") }, { key: "/", label: T("search") }, { key: "ctrl+k", label: T("commands") }, help];
-  if (!sel.length) return [{ key: "/", label: T("search") }, { key: "ctrl+k", label: T("commands") }, help];
+    { key: "v", label: T("individual") }, { key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
+  if (!sel.length) return [{ key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
   const out = [{ key: "space", label: [T("enable"), T("disable"), T("put back")][k] }];
   out.push({ key: "t", label: k === 2 ? T("put back") : T("stage") });
-  out.push({ key: "m", label: k === 1 ? T("move to…") : T("enable at…") });
-  out.push({ key: "g", label: T("tags") });
+  out.push({ key: "m", label: k === 1 ? T("Move to…") : T("enable at…") });
+  out.push({ key: "g", label: T("Tags") });
   if (sel.length === 1) out.push({ key: "enter", label: T("full details") });
   // ctrl+o / ctrl+w: the folder and the Workshop page of the cursor's mod (16 §3.5)
-  if (sel.length === 1 && sel[0].id) out.push({ key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
+  if (sel.length === 1 && sel[0].id) out.push({ key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
   out.push(help);
   return out;
 }
@@ -549,7 +549,7 @@ function renderHints() {
   else if (S.screen === "packs" || S.screen === "build") list = packsPage.hintList();
   else if (S.screen === "plan-import") list = importHints();
   else if (S.screen === "plans" || S.screen === "plan-export") list = planManage.hintList();
-  else if (S.screen) list = [{ key: "shift+1–8", label: T("pages") }, { key: "ctrl+k", label: T("commands") }, { key: "?", label: T("all keys") }];
+  else if (S.screen) list = [{ key: "shift+1–8", label: T("Pages") }, { key: "ctrl+k", label: T("commands") }, { key: "?", label: T("All keys") }];
   else if (looksView.active()) list = looksView.hintList();
   if (scr.changesFiltered()) list = [{ key: "esc", label: T("every mod") }, ...list];
   list = foldShortcuts(list);
@@ -558,13 +558,13 @@ function renderHints() {
   if (selected) h.append(el("span", "accent", Tf("%d selected", c.sel.size)));
   // ? all keys: at the bar's right end in both modes, in its own place so a narrow bar that
   // hides hint groups never hides it (16 §2.1 "Hints"); the line itself leaves it out
-  const help = helpOf(list, { key: "?", label: T("all keys") });
+  const help = helpOf(list, { key: "?", label: T("All keys") });
   const hb = $("#hints-help");
   hb.replaceChildren(keyCaps("?"), " " + help.label);
   hb.title = help.label;
   hb.setAttribute("aria-label", help.label);
   if (!keyboardMode) return;
-  hintLine(list, selected ? [{ key: "esc", label: T("clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
+  hintLine(list, selected ? [{ key: "esc", label: T("Clear the selection") }] : []).filter((a) => a.key !== "?").forEach((a) => {
     const group = el("span", "hint-group");
     group.append(keyCaps(a.key), " " + a.label);
     h.append(group);
@@ -1035,7 +1035,7 @@ async function run(what, anyway = false) {
   if (o.direct) return offerDirect(o, () => run(what, anyway));
   if (o.refused) {
     say("fail", o.text);
-    if (o.refused.length > 1) pop.text({ sort: T("sort"), save: T("save"), launch: T("launch") }[what], o.refused);
+    if (o.refused.length > 1) pop.text({ sort: T("Sort"), save: T("Save"), launch: T("Launch") }[what], o.refused);
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
   if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
@@ -1092,7 +1092,7 @@ function askAgain(what, ask) {
   askReset(what, ask, async (act) => {
     if (!(await answerReset(act))) return;
     await reload();
-    if (what === "launch") say("busy", T("starting…"));
+    if (what === "launch") say("busy", T("Starting…"));
     run(what);
   });
   return "asked";
@@ -1104,7 +1104,7 @@ function offerDirect(o, again) {
   say("fail", o.text);
   pop.confirm(o.text, [T("This game will start without Steam from now on.")], T("start the game directly"), async () => {
     try { await api.LaunchDirect(); } catch (e) { return say("fail", errText(e)); }
-    say("busy", T("starting…"));
+    say("busy", T("Starting…"));
     await again();
   }, "launch");
 }
@@ -1112,11 +1112,11 @@ function offerDirect(o, again) {
 // confirmMoves asks once about moving folders into the lock library (09 §3), then runs again.
 export function confirmMoves(o, again, then) {
   say("", "");
-  pop.confirm(T("move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
+  pop.confirm(T("Move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
     say("busy", T("moving into the backup library…"));
     let o2;
     try { o2 = await again(); } catch (e) { return say("fail", errText(e)); }
-    if (o2.refused && o2.refused.length > 1) pop.text(T("launch"), o2.refused);
+    if (o2.refused && o2.refused.length > 1) pop.text(T("Launch"), o2.refused);
     then(o2);
   });
 }
@@ -1176,7 +1176,7 @@ async function chooseEnv() {
     // Add Game Config is a page (16 §2.15), not a dialog
     if (i === rows.length) return go("guide");
     return useEnv(rows[i].name);
-  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("remove Game Config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
+  }, Math.max(0, rows.findIndex(e => e.current)), { key:"Delete", label:T("Remove Game Config"), envWrite:"remove-env", run:i => { if(i<rows.length) scr.removeEnv(rows[i].name); } });
 }
 
 async function useEnv(name) {
@@ -1309,7 +1309,7 @@ async function barChanged() {
 function historyChooser() {
   const hs = (S.history || []).filter((h) => h.kind !== "now");
   if (!hs.length) return say("", T("no history yet"));
-  pop.choose(T("history"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
+  pop.choose(T("History"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
 }
 let onHistoryPick = () => {};
 
@@ -1741,7 +1741,7 @@ async function start() {
   document.addEventListener("verb", (e) => { const v = e.detail; v === "needs" ? go("needs") : verb(v); });
   // a detail's settings row: Mod library › Mod settings at that Mod's files (16 §2.9)
   document.addEventListener("open-mod-settings", (e) => { modSettings.focusMod(e.detail); go("mod-settings"); });
-  // send for review, a details' or "see what it can do"'s "report suspicious mod…": Feedback's
+  // send for review, a details' or "see what it can do"'s "Report suspicious mod…": Feedback's
   // report of a suspicious Mod with that Mod chosen (16 §2.14, §4.5)
   document.addEventListener("report-suspect", (e) => { S.feedbackPrefill = { kind: "suspect", mod: e.detail }; go("feedback"); });
   document.addEventListener("editor-full",()=>fullPage.full("plan",S.detail?.id));

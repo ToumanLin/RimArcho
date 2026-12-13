@@ -22,7 +22,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 	for _, lang := range []string{"en", "zh"} {
 		SetLang(lang)
 		tc := struct{ lang, refused, steamWhy, goneWhy, rescan string }{lang,
-			strings.SplitN(T("cannot enable %s: %s"), "%s", 2)[0], T("not in Steam's subscription list"), T("no longer subscribed"), T("rescan")}
+			strings.SplitN(T("cannot enable %s: %s"), "%s", 2)[0], T("not in Steam's subscription list"), T("no longer subscribed"), strings.ToLower(T("Rescan"))}
 		if lang != "en" && (tc.refused == "cannot enable " || tc.steamWhy == "not in Steam's subscription list" || tc.rescan == "rescan") {
 			t.Fatalf("%s: the words are not translated: %+v", lang, tc)
 		}

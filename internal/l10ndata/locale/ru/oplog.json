@@ -20,8 +20,8 @@
   "nothing recorded yet": "пока ничего не записано",
   "put RimArcho back": "возвращён прежний RimArcho",
   "rebuilt RimArcho Looks Preference": "пересборка RimArcho Looks Preference",
-  "recent operations": "последние операции",
-  "recent operations (the newest %d)": "последние операции (новейших: %d)",
+  "Recent operations": "Последние операции",
+  "Recent operations (the newest %d)": "Последние операции (новейших: %d)",
   "recycled saves": "сохранения в корзине",
   "refused": "отклонено",
   "removed a subscription": "подписка удалена",
@@ -44,5 +44,7 @@
   "read the Mod folders": "чтение папок модов",
   "subscribed to Mods": "подписка на моды",
   "updated subscriptions": "подписки обновлены",
-  "voted on the Workshop": "голос в Мастерской"
+  "voted on the Workshop": "голос в Мастерской",
+  "recent operations": "последние операции",
+  "recent operations (the newest %d)": "последние операции (новейших: %d)"
 }

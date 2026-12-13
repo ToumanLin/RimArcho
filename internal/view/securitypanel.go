@@ -19,7 +19,7 @@ type SecurityPanel struct {
 	Unread   []string          `json:"unread,omitempty"` // what could not be read
 	Note     string            `json:"note"`
 	// Report is the Mod's reference when it can be reported to the maintainer (a Workshop
-	// Mod not on the known-bad list, 16 §4.5); the panel then offers "report suspicious mod…".
+	// Mod not on the known-bad list, 16 §4.5); the panel then offers "Report suspicious mod…".
 	Report string `json:"report,omitempty"`
 }
 

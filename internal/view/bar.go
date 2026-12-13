@@ -343,7 +343,7 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "content": T("content"), "category": T("category"), "lang": T("game language"), "has": T("has"), "added": T("added"), "auto": T("suggested tags")}[k]
+	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("library source"), "location": T("Location"), "version": T("supported versions"), "content": T("content"), "category": T("category"), "lang": T("game language"), "has": T("has"), "added": T("added"), "auto": T("suggested tags")}[k]
 }
 
 func barValueText(k, v string) string {

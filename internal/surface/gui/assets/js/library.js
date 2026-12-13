@@ -230,7 +230,7 @@ function lineageHas(ref) { return (L.page.rows || []).some((r) => r.insts.some((
 
 function build() {
   const sc = openScreen("library");
-  const w = page("fill library", lead(), rescanButton(T("rescan")));
+  const w = page("fill library", lead(), rescanButton(T("Rescan")));
   const root = el("div", "lib" + (L.full ? " full" : ""));
   const main = el("section", "lib-main card");
   const head = el("div", "lib-head");
@@ -357,8 +357,8 @@ function drawHead() {
   // the view switch (v): every mod, or grouped by tag (16 §2.9)
   const seg = el("div", "seg sub lib-view");
   seg.setAttribute("role", "tablist");
-  seg.setAttribute("aria-label", T("group by"));
-  for (const [v, label] of [["mods", T("mods")], ["tags", T("tags")]]) {
+  seg.setAttribute("aria-label", T("Group by"));
+  for (const [v, label] of [["mods", T("mods")], ["tags", T("Tags")]]) {
     const b = el("button", L.view === v ? "on" : "", label);
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(L.view === v));
@@ -760,10 +760,10 @@ async function drawDetail(edit = "") {
   const box = els.scroll;
   const row = i && (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("details")));
+  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Details")));
   // the copy's name and source are the details' own head and facts (16 §2.9): not again in the area's
   if (!i) { box.innerHTML = ""; box.dataset.ref = ""; frame = null; return; }
-  const openFull = el("button", "editor-full-link", T("view full details") + "  Enter ↵");
+  const openFull = el("button", "editor-full-link", T("View full details") + "  Enter ↵");
   openFull.onmousedown = (e) => e.stopPropagation();
   openFull.onclick = (e) => { e.stopPropagation(); full("library", i.id || i.ref); };
   els.dhead.append(openFull);
@@ -837,10 +837,10 @@ function drawTagManager(g) {
   box.dataset.stamp = "";
   const info = tagInfo(g);
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("tags")));
+  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Tags")));
   if (g) els.dhead.append(el("span", "q word-facts", info ? info.tag : T("no tag")));
   if (info) {
-    const only = el("button", "editor-full-link", T("filter to this tag"));
+    const only = el("button", "editor-full-link", T("Filter to this tag"));
     only.onmousedown = (e) => e.stopPropagation();
     only.onclick = (e) => { e.stopPropagation(); bar().set("tags:" + info.tag, 1); };
     els.dhead.append(only);
@@ -911,12 +911,12 @@ function groupMenu(x, y, keys = false) {
   const acts = [];
   if (!g.none) {
     acts.push(
-      { label: T("rename"), key: "F2", run: () => startRename() },
-      { label: T("note"), key: "n", run: () => editTagNote() },
-      { label: T("merge into…"), key: "M", run: () => pickMerge(g.tag) },
-      { label: T("delete tag"), key: "Del", cls: "danger", run: () => confirmDelete([g.tag]) },
+      { label: T("Rename"), key: "F2", run: () => startRename() },
+      { label: T("Note"), key: "n", run: () => editTagNote() },
+      { label: T("Merge into…"), key: "M", run: () => pickMerge(g.tag) },
+      { label: T("Delete tag"), key: "Del", cls: "danger", run: () => confirmDelete([g.tag]) },
       { sep: true },
-      { label: T("filter to this tag"), run: () => bar().set("tags:" + g.tag, 1) },
+      { label: T("Filter to this tag"), run: () => bar().set("tags:" + g.tag, 1) },
       { sep: true },
     );
   }
@@ -967,7 +967,7 @@ function drawBar() {
     b.onclick = () => run(c, copies, selected());
     bar.append(b);
   }
-  const x = el("button", "btn quiet", T("clear the selection"));
+  const x = el("button", "btn quiet", T("Clear the selection"));
   x.append(keyCaps("esc"));
   x.onclick = () => { L.sel.clear(); els.rows.dataset.sig = ""; drawRows(); drawBar(); hints(); };
   bar.append(x);
@@ -1190,7 +1190,7 @@ export function where() {
   if (!L.page) return "";
   let s = `${T("Mod library")}    ${L.flat.length ? L.cur + 1 : 0} / ${L.flat.length}`;
   if (L.sel.size) s += "  " + Tf("%d selected", L.sel.size);
-  if (L.full) s += " › " + T("details");
+  if (L.full) s += " › " + T("Details");
   return s;
 }
 
@@ -1201,16 +1201,16 @@ export function hintList() {
   const other = { key: "v", label: L.view === "tags" ? T("every mod") : T("group by tag") };
   if (x && x.t === "grp" && !L.sel.size) {
     list.push({ key: "← →", label: T("open / close") });
-    if (!x.g.none) list.push({ key: "F2", label: T("rename") }, { key: "n", label: T("note") }, { key: "M", label: T("merge into…") }, { key: "Del", label: T("delete tag") });
-    list.push(other, { key: "?", label: T("all keys") });
+    if (!x.g.none) list.push({ key: "F2", label: T("Rename") }, { key: "n", label: T("Note") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") });
+    list.push(other, { key: "?", label: T("All keys") });
     return list;
   }
   const codes = [...opsOf(selected()).keys()];
   if (x && x.t === "inst" && !x.lone) list.push({ key: "←", label: T("open / close") });
-  list.push({ key: "enter", label: L.full ? T("back") : T("details") });
-  if (codes.includes("folder") || codes.includes("workshop")) list.push({ key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
-  list.push({ key: "/", label: T("search") }, { key: "\\", label: T("filter") }, other);
-  list.push({ key: "?", label: T("all keys") });
+  list.push({ key: "enter", label: L.full ? T("Back") : T("Details") });
+  if (codes.includes("folder") || codes.includes("workshop")) list.push({ key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
+  list.push({ key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, other);
+  list.push({ key: "?", label: T("All keys") });
   return list;
 }
 function hints() { ui.renderHints(); ui.renderWhere(); }

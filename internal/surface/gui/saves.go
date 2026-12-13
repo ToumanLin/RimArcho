@@ -349,7 +349,7 @@ func (s *API) SaveChoose(ref string, colony, clear bool) (string, error) {
 		if err := s.a.ClearSaveChoice(e.ID); err != nil {
 			return "", err
 		}
-		return view.T("Can it run checks the last loaded save again"), nil
+		return view.T("Diagnostics checks the last loaded save again"), nil
 	}
 	sv, err := s.findSave(ref)
 	if err != nil {
@@ -360,9 +360,9 @@ func (s *API) SaveChoose(ref string, colony, clear bool) (string, error) {
 		return "", err
 	}
 	if colony {
-		return view.Tf("Can it run checks the newest save of %s", ch.Name), nil
+		return view.Tf("Diagnostics checks the newest save of %s", ch.Name), nil
 	}
-	return view.Tf("Can it run checks %s", ch.Name), nil
+	return view.Tf("Diagnostics checks %s", ch.Name), nil
 }
 
 // SaveCopyTo copies a save into the current Game Config's Saves folder (12 §4.4), so the

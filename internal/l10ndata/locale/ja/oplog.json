@@ -20,8 +20,8 @@
   "nothing recorded yet": "まだ記録はありません",
   "put RimArcho back": "元の RimArcho に戻した",
   "rebuilt RimArcho Looks Preference": "RimArcho Looks Preference を再構築",
-  "recent operations": "最近の操作",
-  "recent operations (the newest %d)": "最近の操作（最新 %d 件）",
+  "Recent operations": "最近の操作",
+  "Recent operations (the newest %d)": "最近の操作（最新 %d 件）",
   "recycled saves": "セーブをごみ箱へ",
   "refused": "拒否",
   "removed a subscription": "購読を削除",
@@ -44,5 +44,7 @@
   "read the Mod folders": "Mod フォルダーを読み込み",
   "subscribed to Mods": "Mod を購読",
   "updated subscriptions": "購読を更新",
-  "voted on the Workshop": "ワークショップで評価"
+  "voted on the Workshop": "ワークショップで評価",
+  "recent operations": "最近の操作",
+  "recent operations (the newest %d)": "最近の操作（最新 %d 件）"
 }

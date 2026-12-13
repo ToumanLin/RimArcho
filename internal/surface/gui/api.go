@@ -903,7 +903,7 @@ func (s *API) HistoryGo(steps, version int) (*view.Result, error) {
 			return nil, err
 		}
 		if r.Before.Equal(r.State.List) {
-			return &view.Result{Text: view.T("no changes")}, nil
+			return &view.Result{Text: view.T("No changes")}, nil
 		}
 		return &view.Result{Text: view.Tf("back at v%d (unsaved)", version), Undo: true}, nil
 	}
@@ -2697,7 +2697,7 @@ func (s *API) EnvGameChangePreview(name, path string) ([]string, error) {
 }
 
 // AcknowledgeAliasNotice: the player dismissed the shared-game-folder notice on the Game
-// Config page ("got it"); drawing the notice does not call it.
+// Config page ("Got it"); drawing the notice does not call it.
 func (s *API) AcknowledgeAliasNotice() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()

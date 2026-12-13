@@ -26,7 +26,7 @@ func TestArchoMotionSettingsRow(t *testing.T) {
 					found++
 					labels := []string{view.T("off"), view.T("still"), view.T("animated")}
 					hover := view.T("Archo's figure while pages load and in the first-run guide; still shows one picture per expression")
-					if group.Title != view.T("interface") || item.Label != view.T("Archo animation") ||
+					if group.Title != view.T("Interface") || item.Label != view.T("Archo animation") ||
 						item.Value != value || item.Edit != "segments" || item.Hover != hover ||
 						!slices.Equal(item.Choices, []string{"off", "still", "live"}) ||
 						!slices.Equal(item.ChoiceLabels, labels) || view.SettingCommand(item.Argv) != nil {
@@ -67,16 +67,16 @@ func TestMotionSettingsRow(t *testing.T) {
 						continue
 					}
 					found++
-					if group.Title != view.T("interface") || item.Label != view.T("motion") || item.Value != value || item.Edit != "segments" ||
+					if group.Title != view.T("Interface") || item.Label != view.T("Motion") || item.Value != value || item.Edit != "segments" ||
 						!slices.Equal(item.Choices, []string{"auto", "reduced"}) ||
-						!slices.Equal(item.ChoiceLabels, []string{view.T("follow system"), view.T("reduced")}) || item.Hover == "" {
+						!slices.Equal(item.ChoiceLabels, []string{view.T("Follow system"), view.T("reduced")}) || item.Hover == "" {
 						t.Fatalf("%s motion row: %+v", lang, item)
 					}
 					if i == 0 || strings.Join(group.Items[i-1].Argv, " ") != "config set ui.archo.motion {}" {
 						t.Fatal("motion must follow Archo animation")
 					}
 					if lang == "zh" {
-						for _, key := range []string{"motion", "reduced"} {
+						for _, key := range []string{"Motion", "reduced"} {
 							if view.T(key) == key {
 								t.Errorf("missing translation: %s", key)
 							}

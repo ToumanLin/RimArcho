@@ -11,7 +11,7 @@ import (
 
 // 16 §2.9 "Generated Mods": a generated Mod's row offers none of the actions the app
 // refuses for it (lock, update, move, separate, recycle, textures); a tag, a note and
-// "open the folder" stay, and so do the plan's own ops. Its source has its own name.
+// "Open the folder" stay, and so do the plan's own ops. Its source has its own name.
 func TestGeneratedModOffersNoFolderOps(t *testing.T) {
 	e := looksHome(t)
 	if _, err := e.App.LooksApply(context.Background(), looksGun, "pkg:looks.a", nil, app.LooksPlan, false); err != nil {

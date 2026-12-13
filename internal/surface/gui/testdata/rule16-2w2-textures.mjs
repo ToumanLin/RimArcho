@@ -30,10 +30,10 @@ async function rule162W2Setup(info = rule162W2Info()) {
     "./screens.js": { beginPageRead, pageLoading: () => false, page: (cls) => el("div", cls), button: (label, _, run, cls) => Object.assign(el("button", cls, label), { onclick: run }) },
     "./popups.js": { menuOpener: (n) => n, confirm: (title, lines, ok, run) => calls.confirms.push({ title, lines: [...lines], ok, run }) },
   }, { document: { activeElement: null, body: new Element("body") }, setTimeout: () => {} });
-  const btn = (label) => screen.querySelectorAll("button").find((b) => b.textContent === label);
+  const btn = (label) => screen.querySelectorAll("button").find((b) => b.textContent.toLowerCase() === label.toLowerCase());
   const note = () => screen.querySelector(".tex-note").textContent;
   await tex.open(); await flush();
-  return { tex, screen, calls, btn, note, count: async (convert) => { counted = rule162W2Count(convert); btn("count the textures").onclick(); await flush(); await flush(); } };
+  return { tex, screen, calls, btn, note, count: async (convert) => { counted = rule162W2Count(convert); btn("Count the textures").onclick(); await flush(); await flush(); } };
 }
 
 test("rule16_2w2: convert works without a count, is disabled after a count with nothing to convert, and a run or clean marks the count old", async () => {
@@ -41,8 +41,8 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   // 16 §2.13: after a count with nothing to convert, "convert" is disabled
   // 16 §2.13: after a conversion or removing every converted texture the page says the textures changed since this count
   const h = await rule162W2Setup();
-  assert.equal(h.btn("convert").disabled, false, "convert without counting");
-  h.btn("convert").onclick();
+  assert.equal(h.btn("Convert").disabled, false, "convert without counting");
+  h.btn("Convert").onclick();
   let c = h.calls.confirms.pop();
   assert.equal(c.lines[0], "not counted yet: only new or changed PNGs are converted, those already done are skipped");
   await c.run();
@@ -50,12 +50,12 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   h.tex.event({ done: true, ok: true, text: "converted" }); await flush();
   // a count with nothing to convert
   await h.count(0);
-  assert.equal(h.btn("convert").disabled, true, "nothing to convert");
+  assert.equal(h.btn("Convert").disabled, true, "nothing to convert");
   assert.equal(h.note(), "");
   // a count with work: convert's confirmation says what it converts
   await h.count(2);
-  assert.equal(h.btn("convert").disabled, false);
-  h.btn("convert").onclick();
+  assert.equal(h.btn("Convert").disabled, false);
+  h.btn("Convert").onclick();
   c = h.calls.confirms.pop();
   assert.equal(c.lines[0], "3 PNG → DDS", "a counted conversion says the count's figures");
   await c.run();
@@ -64,7 +64,7 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   // after a clean too
   await h.count(0);
   assert.equal(h.note(), "");
-  h.btn("remove every converted texture…").onclick();
+  h.btn("Remove every converted texture…").onclick();
   await h.calls.confirms.pop().run(); await flush();
   assert.equal(h.calls.cleans.length, 1);
   assert.equal(h.note(), "the textures changed since this count; “count the textures” counts again");
@@ -73,10 +73,10 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
 test("rule16_2w2: the encoder row offers a download only with a platform install offer", async () => {
   // 16 §2.13: a download action appears only when the platform has an install offer; otherwise the row says how to provide todds
   const offer = await rule162W2Setup(rule162W2Info({ toolOk: false, tool: "the DDS encoder (todds) is not installed", offer: "todds 0.4.1  3.7 MB  from github.com/x (MPL-2.0)", offerTo: "C:/RimArcho/tools/todds" }));
-  assert.ok(offer.btn("download todds…"), "an offer: download todds…");
+  assert.ok(offer.btn("Download todds…"), "an offer: download todds…");
   const none = await rule162W2Setup(rule162W2Info({ toolOk: false, tool: "Texture optimisation needs todds: put it on PATH or set textures.todds" }));
-  assert.equal(none.btn("download todds…"), undefined, "no offer, no download");
+  assert.equal(none.btn("Download todds…"), undefined, "no offer, no download");
   assert.match(none.screen.querySelector(".warn").textContent, /put it on PATH or set textures\.todds/, "the row says how to provide it");
   const ok = await rule162W2Setup();
-  assert.equal(ok.btn("download todds…"), undefined, "an installed encoder offers no download");
+  assert.equal(ok.btn("Download todds…"), undefined, "an installed encoder offers no download");
 });

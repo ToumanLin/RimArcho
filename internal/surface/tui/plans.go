@@ -61,7 +61,7 @@ func (m *model) choosePlan() tea.Cmd {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
 	}
-	p := &panel{title: T("lists"), nav: 4, navSub: view.PagePlans}
+	p := &panel{title: T("Lists"), nav: 4, navSub: view.PagePlans}
 	runs := map[string]func(m *model) tea.Cmd{}
 	add := func(label string, run func(m *model) tea.Cmd) {
 		p.choices = append(p.choices, label)
@@ -117,7 +117,7 @@ func (m *model) newPlan() tea.Cmd {
 		return nil
 	}
 	fromImport := T("from an import: a file, a share code, a link…")
-	p := &panel{title: T("new list") + "  " + T("start from")}
+	p := &panel{title: T("New list") + "  " + T("start from")}
 	by := map[string]string{}
 	for _, f := range froms {
 		p.choices = append(p.choices, f.Label)
@@ -129,7 +129,7 @@ func (m *model) newPlan() tea.Cmd {
 			return m.importPrompt() // its preview offers "as a new list"
 		}
 		from := by[v]
-		m.namePrompt(T("new list")+"  ", view.FreePlanName(m.app, ""), 0, func(m *model, name string) tea.Cmd {
+		m.namePrompt(T("New list")+"  ", view.FreePlanName(m.app, ""), 0, func(m *model, name string) tea.Cmd {
 			_, t, err := view.NewPlan(m.app, name, from)
 			if err != nil {
 				m.say(sayFail, m.humanize(err.Error()))
@@ -181,7 +181,7 @@ func (m *model) deletePlan(r view.PlanRow) tea.Cmd {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
 	}
-	yes, no := Tf("delete %s", r.Name), T("cancel")
+	yes, no := Tf("delete %s", r.Name), T("Cancel")
 	m.panel = &panel{title: warn, choices: []string{no, yes}, onPick: func(m *model, v string) tea.Cmd {
 		if v != yes {
 			m.say(sayInfo, T("cancelled"))
@@ -201,7 +201,7 @@ func (m *model) deletePlan(r view.PlanRow) tea.Cmd {
 // self is the plan being renamed (0 for a new one).
 func (m *model) namePrompt(label, value string, self int64, done func(m *model, name string) tea.Cmd) {
 	m.tab = tabList
-	m.prompt = &prompt{label: label + T("name") + ": ", text: value, submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: label + T("Name") + ": ", text: value, submit: func(m *model, text string) tea.Cmd {
 		if why := view.CheckPlanName(m.app, text, self); why != "" {
 			m.say(sayFail, why)
 			m.namePrompt(label, text, self, done)

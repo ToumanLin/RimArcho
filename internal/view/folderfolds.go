@@ -27,7 +27,7 @@ type FolderFold struct {
 	Attention bool   `json:"attention,omitempty"`
 	Open      bool   `json:"open"` // the player's choice, else Attention
 	Hover     string `json:"hover,omitempty"`
-	// Move: the directory id "move to…" on the heading moves with everything in it
+	// Move: the directory id "Move to…" on the heading moves with everything in it
 	// (app.LocalRootID on RimArcho's local folder); "" for a fold without one.
 	Move string `json:"move,omitempty"`
 }

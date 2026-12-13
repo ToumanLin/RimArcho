@@ -79,11 +79,11 @@ func TestRule16214PerConfigSettingsLiveOnTheGameConfigPage(t *testing.T) {
 		t.Fatal("the Game Config page has no remove")
 	}
 	// only per-game rows: name, game folder (and version), saves, list, start, extra arguments, remove
-	if got := strings.Join(labels, "|"); got != "name|game folder|saves folder|Mod list|start the game through|extra arguments|remove Game Config" {
+	if got := strings.Join(labels, "|"); got != "Name|game folder|Saves folder|Mod list|Start the game through|Extra arguments|Remove Game Config" {
 		t.Fatalf("Game Config page rows: %s", got)
 	}
 	folders := rule16214Section(t, view.SettingsPage(e.App, nil), view.GroupFolders)
-	rule16214Item(t, folders, "add another mod folder")
+	rule16214Item(t, folders, "Add another mod folder")
 }
 
 // 16 §2.14 "Layout": each group's line states its facts: About the version, Interface the
@@ -97,7 +97,7 @@ func TestRule16214GroupFacts(t *testing.T) {
 	e.MustRun("config", "set", "ui.zoom", "125")
 	want := map[string][]string{
 		view.GroupAbout:     {"development version"},
-		view.GroupInterface: {"English", "dark", "125%"},
+		view.GroupInterface: {"English", "Dark", "125%"},
 		view.GroupUpdates:   {"community data", "intervals"},
 		view.GroupAccounts:  {"SteamCMD:", "proxy:", "Mod facts"},
 		view.GroupFolders:   {"folders", "database "},
@@ -242,9 +242,9 @@ func TestRule16214FactsShareQuietWhenChecksOff(t *testing.T) {
 }
 
 // 16 §2.14 "Folders": without a Workshop folder its row comes before the add rows, offering
-// "use it" for one found in a Steam library; an added Mod folder's "remove" is confirmed and
+// "Use it" for one found in a Steam library; an added Mod folder's "remove" is confirmed and
 // leaves its files; the add-a-SteamCMD and add-another-Mod-folder rows come last before
-// "game installs".
+// "Game installs".
 func TestRule16214FolderRows(t *testing.T) {
 	view.SetLang("en")
 	e := testkit.New(t)
@@ -253,11 +253,11 @@ func TestRule16214FolderRows(t *testing.T) {
 	e.MustRun("folder", "add", "extra", extra)
 	folders := rule16214Section(t, view.SettingsPage(e.App, nil), view.GroupFolders)
 	ws, w := rule16214Item(t, folders, "Workshop folder")
-	if w.Value != "" || len(w.Actions) != 1 || w.Actions[0].Label != "use it" || strings.Join(w.Actions[0].Argv, " ") != "folder add workshop "+e.Workshop {
+	if w.Value != "" || len(w.Actions) != 1 || w.Actions[0].Label != "Use it" || strings.Join(w.Actions[0].Argv, " ") != "folder add workshop "+e.Workshop {
 		t.Fatalf("Workshop row: %+v", w)
 	}
 	n := len(folders.Items)
-	if folders.Items[n-3].Label != "add a SteamCMD folder" || folders.Items[n-2].Label != "add another mod folder" || folders.Items[n-1].Key != "folders.game" || ws >= n-3 {
+	if folders.Items[n-3].Label != "Add a SteamCMD folder" || folders.Items[n-2].Label != "Add another mod folder" || folders.Items[n-1].Key != "folders.game" || ws >= n-3 {
 		t.Fatalf("rows: %+v", folders.Items)
 	}
 	var remove *view.SettingAction
@@ -275,9 +275,9 @@ func TestRule16214FolderRows(t *testing.T) {
 	}
 }
 
-// 16 §2.14 "Game log": the rows are "add Archo Monitor to lists", the installed Monitor (when
+// 16 §2.14 "Game log": the rows are "Add Archo Monitor to lists", the installed Monitor (when
 // one is), "back up the newest save at launch" (on by default, keeping the last 5 copies) and,
-// last, "check files automatically" (analysis.auto).
+// last, "Check files automatically" (analysis.auto).
 func TestRule16214GameLogRows(t *testing.T) {
 	view.SetLang("en")
 	e := testkit.New(t)
@@ -309,7 +309,7 @@ func TestRule16214FoldSizeIsRecordedNeverWalked(t *testing.T) {
 	}
 }
 
-// 16 §2.14 "My reports": feedback.replies off turns checking off; the list still shows the
+// 16 §2.14 "my reports": feedback.replies off turns checking off; the list still shows the
 // last answers, but an unseen reply no longer puts a dot anywhere.
 func TestRule16214RepliesOffKeepsAnswersWithoutDot(t *testing.T) {
 	view.SetLang("en")

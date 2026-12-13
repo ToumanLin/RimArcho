@@ -26,7 +26,7 @@ func TestResetQuestion(t *testing.T) {
 		t.Fatalf("narrow editor:\n%s", narrow.View())
 	}
 	key(m, runes("w"))
-	if m.panel == nil || m.panel.title != "which list to save?" || len(m.panel.choices) != 2 || m.panel.choices[0] != "keep my list" || m.panel.choice != 0 {
+	if m.panel == nil || m.panel.title != "which list to save?" || len(m.panel.choices) != 2 || m.panel.choices[0] != "Keep my list" || m.panel.choice != 0 {
 		t.Fatalf("question %+v", m.panel)
 	}
 	key(m, tea.KeyMsg{Type: tea.KeyEsc})

@@ -32,7 +32,7 @@ test("problems, then the tools as icons, then save and launch", async () => {
   assert.ok(acts[0].classList.contains("prob"));
   const tools = acts[1];
   assert.ok(tools.classList.contains("ph-tools"));
-  assert.deepEqual(tools.children.map(label).map((s) => s.split(";")[0]), ["rescan", "rename", "import/export", "delete"]);
+  assert.deepEqual(tools.children.map(label).map((s) => s.split(";")[0]), ["rescan", "Rename", "import/export", "Delete"]);
   for (const b of tools.children) {
     assert.equal(b.textContent, "", "a tool shows no words: " + label(b));
     assert.ok(b.title || b.attributes["aria-label"], "its words are on hover");

@@ -13,7 +13,7 @@ import (
 )
 
 // 16 §5, 05 §4.4: patches that find nothing without an inactive target are one quiet item
-// per Mod in "worth knowing", with a row mark, not counted; once the current game log
+// per Mod in "Notes", with a row mark, not counted; once the current game log
 // shows a patch of that Mod failing, the item is a counted warning.
 func TestPatchesThatFindNothingMarkTheirMod(t *testing.T) {
 	t.Parallel()
@@ -115,7 +115,7 @@ func TestPatchesThatFindNothingFoldForManyMods(t *testing.T) {
 			items = append(items, it)
 		}
 	}
-	if len(items) != 1 || items[0].Title != "patches of 5 Mods find nothing" || len(items[0].Mods) != 5 || items[0].Counted {
+	if len(items) != 1 || items[0].Title != "Patches of 5 Mods find nothing" || len(items[0].Mods) != 5 || items[0].Counted {
 		t.Fatalf("folded item: %+v", items)
 	}
 	for _, id := range items[0].Mods {

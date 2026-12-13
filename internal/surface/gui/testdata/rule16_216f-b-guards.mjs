@@ -29,7 +29,7 @@ test("rule16_216fb: an opened operation row shows its details, the agent in acce
   for (const [i, who] of [[0, "agent"], [1, "archo"]]) {
     const kv = more[i].querySelectorAll(".op-kv");
     const keys = kv.map((d) => d.querySelectorAll(".k")[0].textContent);
-    assert.deepEqual(keys, ["what", "from", "path", "why"], "what, origin, path, why");
+    assert.deepEqual(keys, ["what", "from", "Path", "why"], "what, origin, path, why");
     assert.equal(kv[1].classList.contains("agent"), who === "agent", "only an agent's origin is in the accent");
     assert.equal(more[i].querySelectorAll(".op-back-to").length, 1, "where it can be got back");
     assert.equal(more[i].querySelectorAll(".op-step").length, 1, "the steps");

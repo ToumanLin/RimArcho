@@ -46,10 +46,10 @@ func selfUpdateHomeText(version, instructions string) string {
 
 // SelfUpdateItem is the first row of the About group (16 §2.14): the running
 // version, what the last check found, its notes folded under the row, and its one button:
-// "check for updates", or "install update" once a check found an installable release.
+// "Check for updates", or "Install update" once a check found an installable release.
 func SelfUpdateItem(a *app.App) SettingItem {
 	cur := a.SelfVersionNow()
-	it := SettingItem{Key: "archo.version", Label: T("version"), Value: cur}
+	it := SettingItem{Key: "archo.version", Label: T("Version"), Value: cur}
 	if _, ok := selfupdate.Compare(cur, cur); !ok {
 		it.ValueNote = T("a development build is not updated")
 		return it
@@ -60,7 +60,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 		it.Note += "  " + src
 	}
 	it.Note = withInterrupted(a, "self", it.Note)
-	check := SettingAction{Label: T("check for updates"), Argv: []string{"update", "--check"}, Task: TaskSelfCheck, Pending: TaskPending(TaskSelfCheck)}
+	check := SettingAction{Label: T("Check for updates"), Argv: []string{"update", "--check"}, Task: TaskSelfCheck, Pending: TaskPending(TaskSelfCheck)}
 	r := a.SelfUpdatePending()
 	if r == nil {
 		if !info.Checked.IsZero() {
@@ -73,7 +73,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 		return it
 	}
 	it.ValueNote = Tf("new version available: %s", r.Version)
-	it.Details = &SettingDetails{Summary: T("release notes"), Text: strings.TrimSpace(r.Notes), Link: r.Page}
+	it.Details = &SettingDetails{Summary: T("Release notes"), Text: strings.TrimSpace(r.Notes), Link: r.Page}
 	if !a.SelfUpdateInstallable() {
 		it.ValueNote += "  " + T(a.SelfUpdateInstructions())
 		it.Actions = []SettingAction{check}
@@ -88,18 +88,18 @@ func SelfUpdateItem(a *app.App) SettingItem {
 	if r.Zip.Size > 0 {
 		confirm = Tf("Download RimArcho %s (%s), verify the archive and replace the program files, then restart RimArcho. Your data is not changed.", r.Version, SizeText(r.Zip.Size))
 	}
-	install := SettingAction{Label: T("install update"), Argv: []string{"update"}, Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate), Confirm: confirm}
+	install := SettingAction{Label: T("Install update"), Argv: []string{"update"}, Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate), Confirm: confirm}
 	if program, err := a.SelfProgramDir(); err == nil {
 		if n := len(a.OtherArchoIn(program)); n > 0 {
 			install.Confirm += " " + Tf("%d other RimArcho are open: the files are replaced once they close.", n)
 		}
 	}
-	// One button: "check for updates" becomes "install update" once a check found one.
+	// One button: "Check for updates" becomes "Install update" once a check found one.
 	it.Actions = []SettingAction{install}
 	if info.Manual == r.Version {
 		// Neither GitHub nor Lanzou gave the zip: the player downloads it in the browser.
 		it.ValueNote += "  " + T("automatic download failed")
-		install.Label = T("try again")
+		install.Label = T("Try again")
 		it.Actions = append([]SettingAction{install}, SelfUpdateManual(r.Version)...)
 	}
 	return it
@@ -109,9 +109,9 @@ func SelfUpdateItem(a *app.App) SettingItem {
 // (its password beside the button), then choose the downloaded zip.
 func SelfUpdateManual(version string) []SettingAction {
 	return []SettingAction{
-		{Label: T("open download page"), URL: lanzou.DefaultShareURL,
+		{Label: T("Open download page"), URL: lanzou.DefaultShareURL,
 			Note: Tf("password %s", lanzou.DefaultPassword), Copy: lanzou.DefaultPassword},
-		{Label: T("install from zip…"), Pick: "zip", Argv: []string{"update", "--from", "{}"},
+		{Label: T("Install from zip…"), Pick: "zip", Argv: []string{"update", "--from", "{}"},
 			Task: TaskSelfUpdate, Pending: TaskPending(TaskSelfUpdate),
 			Confirm: Tf("Install RimArcho from the chosen zip (%s), replace the program files, then restart RimArcho. Your data is not changed.", selfupdate.ZipName(version, "windows", "amd64"))},
 	}

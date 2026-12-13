@@ -255,7 +255,7 @@ export function settle() { settled = true; }
 
 function renderSide() {
   const nav = $("#nav");
-  nav.setAttribute("aria-label", T("pages"));
+  nav.setAttribute("aria-label", T("Pages"));
   // the first run's sidebar stays empty until the guide ends, its step 3 (Import) included:
   // the pages and their counts come all at once with the first list (16 §2.15)
   document.body.classList.toggle("first-run", !!S.firstRun);
@@ -355,8 +355,8 @@ function renderSide() {
     ic.innerHTML = icon.settings;
     set.prepend(ic);
   }
-  $(".lbl", set).textContent = T("settings");
-  set.title = T("settings");
+  $(".lbl", set).textContent = T("Settings");
+  set.title = T("Settings");
 }
 
 // kidList: an entry's sub-entries on a thin guide line, with their own highlight (hl, kept
@@ -402,15 +402,15 @@ export function crumbs() {
   // the first run's step 3 is the Import page, still inside the guide
   if (S.firstRun && S.screen === "plan-import") out = [{ label: T("getting started"), id: "guide" }];
   if (S.screen === "full" && S.fullName) out = out.concat([{ label: S.fullName, id: "full" }]);
-  if (S.screen === "uninstall" || S.screen === "uninstall-progress") out = out.concat([{ label: T("uninstall RimArcho"), id: "uninstall" }]);
+  if (S.screen === "uninstall" || S.screen === "uninstall-progress") out = out.concat([{ label: T("Uninstall RimArcho"), id: "uninstall" }]);
   // Settings: the group shown at the right is its second level (16 §2.14 "Layout")
   if (S.screen === "settings" && S.settingsCrumb) out = out.concat([{ label: S.settingsCrumb, id: "settings" }]);
   // Feedback is its own sidebar row since 2026-11-18 (16 §2.1); the template or My reports
   // shown is its second level, as a list is the editor's (16 §2.2)
   if (S.screen === "feedback") out = [{ label: T("feedback"), id: "feedback" }].concat(S.feedbackCrumb ? [{ label: S.feedbackCrumb, id: "feedback" }] : []);
-  if (S.screen === "build") out = out.concat([{ label: T("create a pack"), id: "build" }]);
-  if (S.screen === "plan-export" && S.planExport) out = ((sh && sh.crumbs && sh.crumbs["plan:" + S.planExport.id]) || []).concat([{ label: T("export"), id: "plan-export" }]);
-  if (S.screen === "plans" && S.listCreating) out = out.concat([{ label: T("new list"), id: "plan:new" }]);
+  if (S.screen === "build") out = out.concat([{ label: T("Create a pack"), id: "build" }]);
+  if (S.screen === "plan-export" && S.planExport) out = ((sh && sh.crumbs && sh.crumbs["plan:" + S.planExport.id]) || []).concat([{ label: T("Export"), id: "plan-export" }]);
+  if (S.screen === "plans" && S.listCreating) out = out.concat([{ label: T("New list"), id: "plan:new" }]);
   return out;
 }
 

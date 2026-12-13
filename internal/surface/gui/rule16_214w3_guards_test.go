@@ -196,7 +196,7 @@ func TestRule16214UsageActionsOwnSession(t *testing.T) {
 	rule16214FreeWhile(t, api, "usage held", started, release, done)
 }
 
-// 16 §2.14 "Similar requests": the open feature requests are read through the relay once a
+// 16 §2.14 "similar requests": the open feature requests are read through the relay once a
 // visit and again only after 10 minutes; an unreachable relay shows none, quietly.
 func TestRule16214SimilarRequestsReadOnce(t *testing.T) {
 	var asked atomic.Int32
@@ -263,7 +263,7 @@ func TestRule16215InstallOffer(t *testing.T) {
 	}
 }
 
-// 16 §2.14 "My reports": a newer unseen reply puts the dot on the sidebar's Feedback (the
+// 16 §2.14 "my reports": a newer unseen reply puts the dot on the sidebar's Feedback (the
 // "feedback-replies" event with the unseen count, drawn by shell.js); opening the page marks
 // the replies seen and the dot goes.
 func TestRule16214ReplyDotEvents(t *testing.T) {

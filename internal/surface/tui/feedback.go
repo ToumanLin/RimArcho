@@ -84,7 +84,7 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 		fmt.Fprintf(&b, "%s %s %s  %s\n", mark, key[part.Key], part.Label, note)
 	}
 	// what the player reads; the Markdown sent or copied stays out of sight (res.Body)
-	b.WriteString("\n" + T("preview") + "  " + T("public on GitHub") + "\n\n" + view.FeedbackPreview(p.Text(), at) + "\n")
+	b.WriteString("\n" + T("Preview") + "  " + T("public on GitHub") + "\n\n" + view.FeedbackPreview(p.Text(), at) + "\n")
 	if at.Send {
 		b.WriteString(T("s: answer the questions here and send it, no GitHub account needed") + "\n")
 	}
@@ -245,13 +245,13 @@ func (m *model) askFeedback(p view.FeedbackProblem, i int) tea.Cmd {
 		}}
 		return nil
 	}
-	m.prompt = &prompt{label: T("title") + ": ", submit: func(m *model, title string) tea.Cmd {
+	m.prompt = &prompt{label: T("Title") + ": ", submit: func(m *model, title string) tea.Cmd {
 		p.Title = title
 		if p.Empty() {
 			m.say(sayFail, T("write a title or what happened first"))
 			return nil
 		}
-		m.prompt = &prompt{label: T("contact (optional, not public)") + ": ", submit: func(m *model, contact string) tea.Cmd {
+		m.prompt = &prompt{label: T("Contact (optional, not public)") + ": ", submit: func(m *model, contact string) tea.Cmd {
 			m.say(sayBusy, T("sending…"))
 			snap, st := m.snapshot(), m.st // a session of its own: keys go on using m.app
 			n := m.feedbackNeeds()

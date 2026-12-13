@@ -226,8 +226,8 @@ test("rule16_2w2: the details head, enter, → and ← and the narrow overlay", 
   // 16 §2.9: on a copy → focuses details, arrows/PgUp/PgDn scroll them, ← returns; a note edit in a narrow window overlays the details, enter/esc return.
   const { $, key, calls } = await rule162W2Library({ width: 800 });
   const head = $(".lib-detail .head");
-  assert.equal(head.querySelector(".t").textContent, "details");
-  assert.equal(head.querySelector(".editor-full-link").textContent, "view full details  Enter ↵");
+  assert.equal(head.querySelector(".t").textContent, "Details");
+  assert.equal(head.querySelector(".editor-full-link").textContent, "View full details  Enter ↵");
   await key("Enter");
   assert.deepEqual(calls.full.at(-1), ["library", "A1"]);
   await key("ArrowRight");
@@ -259,7 +259,7 @@ test("rule16_2w2: a Lineage row's details are the plan's copy, else the first; t
   const p = calls.page.at(-1);
   assert.equal(p.right.length, 1);
   assert.ok(p.right[0].classList.contains("rescan"));
-  assert.equal(p.right[0].dataset.label, "rescan");
+  assert.equal(p.right[0].dataset.label, "Rescan");
 });
 
 test("rule16_2w2: data notes are one line each with their source mark and the outdated-data flag", () => {

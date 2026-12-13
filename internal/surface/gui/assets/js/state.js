@@ -124,7 +124,7 @@ export function say(kind, text, undo = false, paths = []) {
   }
   undoLink = undo;
   if (undo && text) {
-    const a = el("a", "", undo.label || T("undo"));
+    const a = el("a", "", undo.label || T("Undo"));
     a.setAttribute("role", "button");
     a.tabIndex = -1;
     // undo is true (the current list's undo), the function that undoes this one thing, or

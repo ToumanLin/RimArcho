@@ -335,7 +335,7 @@ func SettingText(v app.SettingValue) string {
 	}
 }
 
-// ConfigFilesPage is the Mod settings page's other views (16 §2.9 "All files"): every file
+// ConfigFilesPage is the Mod settings page's other views (16 §2.9 "all files"): every file
 // in the Config folder and where it stands.
 type ConfigFilesPage struct {
 	Config string          `json:"config"`
@@ -398,7 +398,7 @@ func SettingsRecycleText(r *app.SettingsRecycle) string {
 	return s
 }
 
-// SettingsCopyView is "copy settings from…"'s preview or result (16 §2.9).
+// SettingsCopyView is "Copy settings from…"'s preview or result (16 §2.9).
 type SettingsCopyView struct {
 	From    string   `json:"from"`
 	Lines   []string `json:"lines"`

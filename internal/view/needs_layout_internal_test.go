@@ -19,7 +19,7 @@ func TestNeedsSortAlso(t *testing.T) {
 		items = append(items,
 			Need{Group: GroupList, Section: SectionHint, code: "order.violated", Text: "2 weaker", Parts: []string{"a", "b"}, Dim: true, Actions: []Action{sortAction(), {Kind: ActFold, Key: "f"}}},
 			Need{Group: GroupList, Section: SectionBefore, code: "order.cycle", Text: "cycle", Mods: []string{"x", "y", "z"}, Why: "requirements set aside by sorting: Q",
-				Actions: []Action{{Kind: ActList, Key: "enter", Label: "see which", Lines: []string{"x after y"}}}},
+				Actions: []Action{{Kind: ActList, Key: "enter", Label: "See which", Lines: []string{"x after y"}}}},
 		)
 		for i := range items {
 			identifyNeed(&items[i])

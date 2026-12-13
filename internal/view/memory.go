@@ -12,7 +12,7 @@ import (
 // MemoryNeed keeps the comparison and the severity common to GUI and TUI.
 func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	it := Need{Group: GroupList, Section: SectionHint, Status: StatusHint, Kind: "memory.capacity", code: "memory.capacity", Title: T("RAM / VRAM"),
-		Actions: []Action{{Kind: ActView, Key: "v", Label: T("refresh memory estimate"), Argv: []string{"plan", "cost", fmt.Sprint(plan)}}}}
+		Actions: []Action{{Kind: ActView, Key: "v", Label: T("Refresh memory estimate"), Argv: []string{"plan", "cost", fmt.Sprint(plan)}}}}
 	ram, vram := T("not measured"), T("not measured")
 	if c.Estimated {
 		ram = costRange(c.WorkingSetLow, c.WorkingSetHigh)

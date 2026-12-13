@@ -93,7 +93,7 @@ test("source checks stay reachable when history and pending lists are empty", as
 
 test("removed copies get their own section, scope, explanation and exact-copy actions", async () => {
   const h = await setup();
-  assert.match(h.screen.textContent, /won't update any more/);
+  assert.match(h.screen.textContent, /Won't update any more/);
   assert.equal(h.row("gone:other-copy"), null, "other-list copy stays out of current-list scope");
   h.row("gone:gone-copy").onclick();
   const detail = h.screen.querySelector(".subs-detail");

@@ -105,7 +105,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 	}
 	var muted *view.Need
 	for i := range n.Items {
-		if n.Items[i].Text == "2 mods' 1.7 warnings are ignored" {
+		if n.Items[i].Text == "2 ignored (1.7)" {
 			muted = &n.Items[i]
 		}
 	}
@@ -151,11 +151,11 @@ func TestVersionReasonChinese(t *testing.T) {
 		args []any
 		want string
 	}{
-		{"ignore the %s warning for this mod", []any{"1.7"}, "忽略此 Mod 的 1.7 提醒"},
+		{"Ignore the %s warning for this mod", []any{"1.7"}, "忽略此 Mod 的 1.7 提醒"},
 		{"the %s warning for this mod is ignored", []any{"1.7"}, "已忽略此 Mod 的 1.7 提醒"},
 		{"restore the %s warning", []any{"1.7"}, "恢复 1.7 提醒"},
 		{"the %s warning for this mod is restored", []any{"1.7"}, "已恢复此 Mod 的 1.7 提醒"},
-		{"ignore these %d mods' %s warnings", []any{365, "1.7"}, "忽略这 365 个 Mod 的 1.7 提醒"},
+		{"Ignore these %d mods' %s warnings", []any{365, "1.7"}, "忽略这 365 个 Mod 的 1.7 提醒"},
 		{"%d mods' %s warnings are ignored", []any{1, "1.7"}, "1 个 Mod 的 1.7 提醒已忽略"},
 	} {
 		if got := view.Tf(c.key, c.args...); got != c.want {
@@ -181,7 +181,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if panel.Title != "does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm != "" || len(panel.All.Refs) != 5 {
+	if panel.Title != "Does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm != "" || len(panel.All.Refs) != 5 {
 		t.Fatalf("panel: %+v", panel)
 	}
 	if panel.Groups[0].Title != "lists 1.6  2" || panel.Groups[1].Title != "only lists 1.5 or earlier  2" {
@@ -192,7 +192,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 			t.Fatalf("group action: %+v", group)
 		}
 		for _, row := range group.Rows {
-			if row.ID == "" || strings.Contains(row.Supported, "does not list") || row.Action.Label != "ignore" || len(row.Action.Refs) != 1 || row.Action.Confirm != "" {
+			if row.ID == "" || strings.Contains(row.Supported, "does not list") || row.Action.Label != "Ignore" || len(row.Action.Refs) != 1 || row.Action.Confirm != "" {
 				t.Fatalf("row: %+v", row)
 			}
 		}

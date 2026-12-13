@@ -58,7 +58,7 @@ test("rule16_23: a severe RAM estimate asks before launching; a warning launches
   await severe.open(rule1623Page());
   const go = () => severe.screen.querySelector(".hm-go");
   assert.ok(go().classList.contains("memory-severe"), go().className);
-  assert.equal(go().querySelector(".title").textContent, "launch with RAM risk");
+  assert.equal(go().querySelector(".title").textContent, "Launch with RAM risk");
   severe.q.homeKey({ key: "L", shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, preventDefault() {} });
   await flush(); await flush();
   assert.equal(severe.confirms.length, 1, "the dialog asks");

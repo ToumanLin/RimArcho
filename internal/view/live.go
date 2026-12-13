@@ -186,7 +186,7 @@ func LiveNeeds(st *app.LoadoutState, cs []*app.LiveCluster) []Need {
 			Evidence: ev,
 			// like the last run's items: the game log at this cluster (the TUI: `archo log`).
 			// The live clusters are numbered per batch, not like the page: match the line.
-			Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("open game log"), Line: lineKey(c.Report.First.Message), Argv: []string{"log"}}}}
+			Actions: []Action{{Kind: ActGameLog, Key: "enter", Label: T("Open game log"), Line: lineKey(c.Report.First.Message), Argv: []string{"log"}}}}
 		if len(c.Phases) > 0 {
 			n.Phase = logs.PhaseName(c.Phases[0].Phase)
 			n.PhaseHeading = phaseHeading(n.Phase)

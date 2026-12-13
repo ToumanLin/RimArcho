@@ -59,7 +59,7 @@ func TestLiveTracker(t *testing.T) {
 	if !found {
 		t.Fatalf("no item for the repeated error: %+v", l.Items)
 	}
-	// "open game log" finds each item's row on the log page by its first line: the live
+	// "Open game log" finds each item's row on the log page by its first line: the live
 	// clusters are numbered per batch, so their ids are not the page's (VM run 2026-10-28).
 	page, err := view.BuildLogPage(e.App, st, path, nil)
 	if err != nil {

@@ -166,7 +166,7 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 		before := a.AgentStatus()
 		m, err := a.InstallAgent(ctx, "", func(phase string, frac float64) {
 			s.tasks.Update(id, func(t *app.Task) {
-				t.Phase = map[string]string{"check": view.T("checking…"), "download": view.T("downloading…"), "verify": view.T("checking…"), "extract": view.T("installing…"), "done": view.T("done")}[phase]
+				t.Phase = map[string]string{"check": view.T("checking…"), "download": view.T("downloading…"), "verify": view.T("checking…"), "extract": view.T("installing…"), "done": view.T("Done")}[phase]
 				t.Frac = min(0.99, frac*0.8)
 				if phase == "extract" {
 					t.Frac = 0.85

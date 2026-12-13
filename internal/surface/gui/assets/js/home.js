@@ -164,7 +164,7 @@ async function readHome({ keep = false, all = false } = {}) {
       if (S.screen !== "home" || S.envSeq !== env) return;
       // read nothing new: another read (Can it run's refresh, the full read) parsed the log
       // first, so this page still shows it pending; read the page once more, which stops
-      // here when nothing changed (release 1.1.4 VM round: "reading the log…" stayed)
+      // here when nothing changed (release 1.1.4 VM round: "Reading the log…" stayed)
       Promise.resolve(ui.readNewLog()).then((read) => {
         if (read === false && S.screen === "home" && S.envSeq === env) home({ keep: true });
       });
@@ -260,8 +260,8 @@ export function homeKey(e) {
 
 // (w, save, is on its button while there is something to save: the line holds seven)
 export function hintList() {
-  return [{ key: "1–3 ←→", label: T("column") }, { key: "↑↓", label: T("choose") }, { key: "enter", label: T("edit") }, { key: "L", label: T("launch") },
-    { key: "shift+1–8", label: T("pages") }, { key: "?", label: T("all keys") }];
+  return [{ key: "1–3 ←→", label: T("Column") }, { key: "↑↓", label: T("Choose") }, { key: "enter", label: T("Edit") }, { key: "L", label: T("Launch") },
+    { key: "shift+1–8", label: T("Pages") }, { key: "?", label: T("All keys") }];
 }
 
 // canSave: the applied row is the current list with edits not written to the game yet,
@@ -463,7 +463,7 @@ function gameStep(env) {
 // 02: the game's lists and packs, the applied one first; picking one applies it, picking
 // the applied one opens it.
 function rowStep(f, env, moved) {
-  const s = step("02", "hm-s2", T("list or pack"));
+  const s = step("02", "hm-s2", T("List or pack"));
   const list = el("div", "hm-picks" + (moved ? " enter" : ""));
   list.append(el("span", "hm-mark"));
   shownFirst(rowsOf(env), (r) => f && key(r) === key(f)).forEach((r, i) => {
@@ -479,7 +479,7 @@ function rowStep(f, env, moved) {
     if (on && r.level === "bad") nm.append(el("span", "flag bad", "▲"));
     else if (on && r.level !== "ok") nm.append(el("span", "flag", "○"));
     // the count alone for a list; a pack says it is one
-    b.append(nm, el("small", "num word-facts", r.kind === "pack" ? T("pack") + "  " + r.mods : String(r.mods)));
+    b.append(nm, el("small", "num word-facts", r.kind === "pack" ? T("Pack") + "  " + r.mods : String(r.mods)));
     const use = on ? T("pick again to open it") : r.otherEnv ? Tf("switch to %s and use this; no game file is written", r.envName) : T("use this; no game file is written");
     b.title = !on && r.level !== "ok" && r.state ? r.state + "\n" + use : use;
     b.onclick = () => (on ? edit(r) : apply(r));
@@ -491,7 +491,7 @@ function rowStep(f, env, moved) {
 
 // 03: ▶ launch game (the one block of colour on the page) and the problem under it.
 function launchStep(f) {
-  const s = step("03", "hm-s3", T("launch"));
+  const s = step("03", "hm-s3", T("Launch"));
   const live = running(), starting = !live && launching > Date.now();
   const severity = ramShown(f);
   const b = el("button", "hm-go" + (severity ? " memory-" + severity : "") + (live ? " running" : "") + (starting ? " starting" : "") + (arrived ? " arrived" : ""));
@@ -500,7 +500,7 @@ function launchStep(f) {
   arrived = false;
   const top = el("div", "top");
   // a running game's sentence marks only the folder it names (Live.paths), not the words after it
-  const title = pathContent(el("span", "title"), live ? (S.live.blocked || S.live.owner || T("the game is running")) : starting ? T("starting…") : T(severity === "severe" ? "launch with RAM risk" : severity === "warning" ? "launch with limited RAM" : "launch the game"), live ? S.live.paths || [] : []);
+  const title = pathContent(el("span", "title"), live ? (S.live.blocked || S.live.owner || T("Game running")) : starting ? T("Starting…") : T(severity === "severe" ? "Launch with RAM risk" : severity === "warning" ? "Launch with limited RAM" : "Launch the game"), live ? S.live.paths || [] : []);
   if (live) title.prepend(el("span", "dot"));
   top.append(title);
   if (!live) top.append(keyCaps("L"));
@@ -508,7 +508,7 @@ function launchStep(f) {
   // and they can be saved alone: save sits in the block's corner, beside it, not in it
   const saving = !starting && canSave(f);
   const lw = live ? S.live.warnings || 0 : 0; // this run's lines rated below errors (a failed patch)
-  const sub = live && S.live.blocked ? "" : live ? (S.live.errors ? Tf("%d errors", S.live.errors) : lw === 1 ? T("1 warning") : lw ? Tf("%d warnings", lw) : T("no errors yet")) : f && f.unsaved && !saving ? Tf("%d unsaved", f.unsaved) : "";
+  const sub = live && S.live.blocked ? "" : live ? (S.live.errors ? Tf("%d errors", S.live.errors) : lw === 1 ? T("1 warning") : lw ? Tf("%d warnings", lw) : T("No errors yet")) : f && f.unsaved && !saving ? Tf("%d unsaved", f.unsaved) : "";
   const bottom = el("div", "bottom");
   bottom.append(el("span", "sub num", sub));
   if (!live) bottom.append(el("span", "arrow", "→"));
@@ -664,7 +664,7 @@ function showSwitch(r) {
   b.disabled = true;
   const top = el("div", "top"), bottom = el("div", "bottom");
   top.append(el("span", "title", gameMoved ? Tf("switching to %s…", r.envName) : Tf("applying %s…", r.name)));
-  bottom.append(el("span", "sub num", gameMoved ? T("loading the game, please wait…") : ""));
+  bottom.append(el("span", "sub num", gameMoved ? T("Loading the game, please wait…") : ""));
   const bar = el("span", "bar");
   progress(bar, top);
   b.replaceChildren(top, bottom, bar);
@@ -680,12 +680,12 @@ function activity() {
   const errs = n => n === 1 ? T("1 error") : Tf("%d errors", n);
   // a run without errors that logged warnings (a failed patch, a missing reference) says so
   const warns = n => n === 1 ? T("1 warning") : Tf("%d warnings", n);
-  const count = data.lastRunErrors ? errs(data.lastRunErrors) : data.lastRunWarnings ? warns(data.lastRunWarnings) : T("no errors");
+  const count = data.lastRunErrors ? errs(data.lastRunErrors) : data.lastRunWarnings ? warns(data.lastRunWarnings) : T("No errors");
   const runText = live && S.live.blocked ? S.live.blocked
-    : live ? (S.live.owner || T("the game is running")) + "  " + (S.live.errors ? errs(S.live.errors) : S.live.warnings ? warns(S.live.warnings) : T("no errors yet"))
+    : live ? (S.live.owner || T("Game running")) + "  " + (S.live.errors ? errs(S.live.errors) : S.live.warnings ? warns(S.live.warnings) : T("No errors yet"))
     : data.missingLog || (data.lastRunDay || data.lastRun || "") + "  " +
-      (data.lastRunPending ? T("reading the log…") : count);
-  const last = actLine(T("last game"), runText, () => ui.go("log"), live ? S.live.paths || [] : []);
+      (data.lastRunPending ? T("Reading the log…") : count);
+  const last = actLine(T("Last game"), runText, () => ui.go("log"), live ? S.live.paths || [] : []);
   last.classList.add("hm-last-run");
   // only part of the log was read: a mark after the count says how much, the sentence in
   // its tooltip and the line's (16 §2.3)

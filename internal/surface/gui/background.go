@@ -192,7 +192,7 @@ func (s *API) Backgrounds() *BgPage {
 			mods[len(mods)-1].Items = append(mods[len(mods)-1].Items, it)
 		}
 	}
-	game.Items = append(game.Items, BgItem{Key: BgPlain, Label: view.T("plain")})
+	game.Items = append(game.Items, BgItem{Key: BgPlain, Label: view.T("Plain")})
 	out.Groups = append(append([]BgGroup{game}, mods...), files)
 	return out
 }

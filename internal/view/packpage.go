@@ -124,7 +124,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	p.Mods = carried
 
 	// 1 · check
-	check := BuildStep{Key: "check", Title: T("check that it runs")}
+	check := BuildStep{Key: "check", Title: T("Run diagnostics")}
 	if n := len(r.Blockers); n > 0 {
 		check.Level, check.Needs = LevelBad, true
 		check.Text = Tf("%d problems still break the game; fix them first. The load order is sorted when the pack is created.", n)
@@ -157,7 +157,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	}
 
 	// 2 · trim
-	trim := BuildStep{Key: "trim", Title: T("leave out what is not used")}
+	trim := BuildStep{Key: "trim", Title: T("Leave out what is not used")}
 	if r.Pack == nil {
 		trim.Level, trim.Text = LevelOff, T("worked out once the problems are fixed")
 	} else {
@@ -200,15 +200,15 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	}
 
 	// 3 · lock the versions
-	lock := BuildStep{Key: "lock", Title: T("lock the versions"), Text: Tf("Records what %d mods are now and copies them: Workshop updates no longer change the pack.", carried)}
+	lock := BuildStep{Key: "lock", Title: T("Lock the versions"), Text: Tf("Records what %d mods are now and copies them: Workshop updates no longer change the pack.", carried)}
 
 	// 4 · put it in place
-	place := BuildStep{Key: "place", Title: T("put it in place"), Text: Tf("Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.", plan)}
+	place := BuildStep{Key: "place", Title: T("Put it in place"), Text: Tf("Goes into RimArcho's packs folder, never the Workshop folder. It starts with its own saves and settings; the saves of %s are not touched.", plan)}
 	t := textureStep(r, tex)
 	if env.WaylithVersion(mm) {
 		// 1.7 encodes PNGs itself; a DDS would be decoded and encoded again (10 §2)
 		p.Tex, p.TexChoices = 0, nil
-		t = BuildStep{Key: "textures", Title: T("textures"), Kind: "textures", Text: T("The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.")}
+		t = BuildStep{Key: "textures", Title: T("Textures"), Kind: "textures", Text: T("The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.")}
 	}
 	if t.Go != "" && p.Why == "" && len(r.Blockers) == 0 {
 		p.Why, p.ToGo = T("install the DDS encoder (todds) first, or create it without converting textures"), t.Go
@@ -221,7 +221,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 // textureStep is the textures step (10 §2): the choice, and what it costs and
 // saves (the PNGs converted, the pack's size after, the most the drive needs meanwhile).
 func textureStep(r *app.PackBuild, tex int) BuildStep {
-	s := BuildStep{Key: "textures", Title: T("textures"), Kind: "textures"}
+	s := BuildStep{Key: "textures", Title: T("Textures"), Kind: "textures"}
 	switch {
 	case tex <= 0:
 		s.Text = T("The PNGs are copied as they are. Converted to DDS the game loads faster and uses less video memory: pre-convert keeps their size, slim also shrinks them.")
@@ -277,13 +277,13 @@ type PackPage struct {
 	Exported string          `json:"exportDir"` // where export offers to write
 	Check    *app.PackCheck  `json:"check"`
 	// Warns: the check found what the player may ignore for this pack (the launch goes past
-	// it either way, 09 §2, 10 §3); the page offers "do not warn about this pack again".
+	// it either way, 09 §2, 10 §3); the page offers "Do not warn about this pack again".
 	Warns bool `json:"warns,omitempty"`
 	// Warnings: what a launch of it now would go past besides the check (a version in the
 	// way, a copy the game would not load, a broken game link), from a dry run.
 	Warnings []string `json:"warnings,omitempty"`
 	// Moves: the folders in the way that can move into the lock library first (10 §3), for
-	// "move into the backup library and play": the first fix of a version in the way.
+	// "Move into the backup library and play": the first fix of a version in the way.
 	Moves []string `json:"moves,omitempty"`
 	// Unchecked: why what a launch would go past is not known now (a game running, say):
 	// the page says so rather than showing no warnings.

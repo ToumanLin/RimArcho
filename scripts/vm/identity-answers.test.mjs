@@ -153,6 +153,6 @@ test('a late comparison cannot replace a closed or newer popup', async () => {
   resolve({ headline: 'late', rows: [], answers });
   await pending;
   assert.equal(old.children.length, 1);
-  assert.equal(old.children[0].textContent, 'loading…');
+  assert.equal(old.children[0].textContent, 'Loading…');
   assert.equal(panel.context.S.popup.kind, 'other');
 });

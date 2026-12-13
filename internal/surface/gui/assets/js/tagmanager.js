@@ -96,7 +96,7 @@ function tagHead(d, g, info, ctx) {
   // the name, and keep on top (first in the tag bar and in this view) on its right
   const row = el("div", "tm-titlerow");
   const h = el("h1", "tm-name", info.tag);
-  h.title = T("rename") + T("; ") + "F2";
+  h.title = T("Rename") + T("; ") + "F2";
   h.ondblclick = () => startRename(d, g, ctx); // keys: F2
   const pin = el("button", "fact", info.pinned ? T("stop keeping on top") : T("keep on top"));
   pin.onclick = () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key);
@@ -114,9 +114,9 @@ function tagHead(d, g, info, ctx) {
     b.onclick = run;
     acts.append(b);
   };
-  btn(T("rename"), "F2", () => startRename(d, g, ctx));
-  btn(T("merge into…"), "M", () => pickMerge(info.tag, ctx));
-  btn(T("delete tag"), "Del", () => confirmDelete([info.tag], ctx), " danger");
+  btn(T("Rename"), "F2", () => startRename(d, g, ctx));
+  btn(T("Merge into…"), "M", () => pickMerge(info.tag, ctx));
+  btn(T("Delete tag"), "Del", () => confirmDelete([info.tag], ctx), " danger");
   d.append(acts);
 }
 
@@ -212,9 +212,9 @@ function allTags(d, curKey, ctx) {
     const b = el("div", "tm-picked");
     b.append(el("span", "cnt", Tf("%d tags picked", tags.length)));
     const btn = (label, run, cls = "") => { const x = el("button", "btn" + cls, label); x.onclick = run; b.append(x); };
-    btn(T("merge into…"), () => pop.tagTarget(Tf("merge %s into", tags.join(", ")), used, (into) => confirmMerge(tags, into, ctx)));
-    btn(T("delete tags"), () => confirmDelete(tags, ctx), " danger");
-    btn(T("clear the selection"), () => { picked.clear(); ctx.redraw(); }, " quiet");
+    btn(T("Merge into…"), () => pop.tagTarget(Tf("merge %s into", tags.join(", ")), used, (into) => confirmMerge(tags, into, ctx)));
+    btn(T("Delete tags"), () => confirmDelete(tags, ctx), " danger");
+    btn(T("Clear the selection"), () => { picked.clear(); ctx.redraw(); }, " quiet");
     d.append(b);
   }
   if (idle.length) d.append(el("p", "tm-idle", Tf("on top, but no mod has them: %s", idle.map((t) => t.tag).join(", "))));
@@ -267,7 +267,7 @@ export function startRename(box, g, ctx) {
   const inp = el("input", "tm-title");
   inp.value = from;
   inp.spellcheck = false;
-  inp.setAttribute("aria-label", T("rename"));
+  inp.setAttribute("aria-label", T("Rename"));
   let over = false;
   const end = () => { if (over) return; over = true; inp.replaceWith(h); };
   inp.onkeydown = (e) => {
@@ -302,7 +302,7 @@ export async function confirmMerge(from, into, ctx) {
     p.both ? Tf("%d mods change to %s (%d already had it)", p.lineages, p.into, p.both) : Tf("%d mods change to %s", p.lineages, p.into),
     T("their notes are joined; tag changes cannot be undone"),
   ];
-  pop.confirm(T("merge tags"), lines, T("merge"), () => act(ctx, api.MergeTags(p.from, p.into), p.into.toLowerCase()), "");
+  pop.confirm(T("Merge tags"), lines, T("merge"), () => act(ctx, api.MergeTags(p.from, p.into), p.into.toLowerCase()), "");
 }
 
 export async function confirmDelete(tags, ctx) {
@@ -312,7 +312,7 @@ export async function confirmDelete(tags, ctx) {
     Tf("remove %s from %d mods", p.from.join(", "), p.lineages),
     T("mod files and lists are not touched; tag changes cannot be undone"),
   ];
-  pop.confirm(tags.length > 1 ? T("delete tags") : T("delete tag"), lines, T("delete"), () => act(ctx, api.DeleteTags(p.from), null), "");
+  pop.confirm(tags.length > 1 ? T("Delete tags") : T("Delete tag"), lines, T("Delete"), () => act(ctx, api.DeleteTags(p.from), null), "");
 }
 
 function renameTag(from, to, ctx) {

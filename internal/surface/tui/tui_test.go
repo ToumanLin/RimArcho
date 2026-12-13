@@ -139,7 +139,7 @@ func waitAll(t *testing.T, tm *teatest.TestModel, want ...string) {
 // redrawn when the analysis ends, so this is the end of the analysis, not a fixed wait.
 func waitAnalyzed(t *testing.T, tm *teatest.TestModel, want ...string) {
 	t.Helper()
-	leads := []string{"to handle before you play", "the list is fine", "the list can run", "ready to play"}
+	leads := []string{"to fix before launch", "List OK", "Runs · ", "Ready"}
 	teatest.WaitFor(t, tm.Output(), func(b []byte) bool {
 		for _, w := range want {
 			if !bytes.Contains(b, []byte(w)) {
@@ -197,7 +197,7 @@ func finishPage(m *model, cmd tea.Cmd) {
 func updatePage(m *model, msg tea.Msg) {
 	seq := m.prob.seq
 	_, cmd := m.update(msg)
-	if m.tab == tabLibrary && m.libr.loading || m.tab == tabHome && m.home.loading || m.prob.seq != seq || m.panel != nil && m.panel.title == T("texture optimisation") {
+	if m.tab == tabLibrary && m.libr.loading || m.tab == tabHome && m.home.loading || m.prob.seq != seq || m.panel != nil && m.panel.title == T("Texture optimisation") {
 		finishPage(m, cmd)
 	}
 }
@@ -267,7 +267,7 @@ func TestEnableMoveSortSaveUndo(t *testing.T) {
 		t.Fatal("save did not write the list")
 	}
 	keys(tm, "L") // Start first (16 §2.5), then L there launches
-	waitFor(t, tm, T("launch the game"))
+	waitFor(t, tm, T("Launch the game"))
 	keys(tm, "L")
 	waitFor(t, tm, "the game is starting")
 	m := finish(t, tm)
@@ -758,7 +758,7 @@ func TestNeedsLogs(t *testing.T) {
 		if it.Group == view.GroupLastRun {
 			last++
 			errs += it.Errors
-			if !it.Counted || !strings.Contains(it.Text, " — ") || len(it.Actions) == 0 || it.Actions[0].Label != "open game log" {
+			if !it.Counted || !strings.Contains(it.Text, " — ") || len(it.Actions) == 0 || it.Actions[0].Label != "Open game log" {
 				t.Fatalf("log item %+v", it)
 			}
 		}

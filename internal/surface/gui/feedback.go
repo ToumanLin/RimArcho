@@ -77,7 +77,7 @@ func (s *API) FeedbackChoices() view.FeedbackChoices {
 	return view.FeedbackChoicesOf(st, s.feedbackNeeds())
 }
 
-// SuspectChoices are the Workshop Mods Feedback's "report a suspicious mod" offers (16 §2.14).
+// SuspectChoices are the Workshop Mods Feedback's "Report a suspicious mod" offers (16 §2.14).
 func (s *API) SuspectChoices() (view.SuspectChoices, error) {
 	r, err := s.detachedReader()
 	if err != nil {

@@ -152,7 +152,7 @@ func (s *API) OpenModSettingsFolder() error {
 	return openDir(dir)
 }
 
-// ModSettingsFiles is the page's other views (16 §2.9 "All files"): every file of the
+// ModSettingsFiles is the page's other views (16 §2.9 "all files"): every file of the
 // Config folder and where it stands.
 func (s *API) ModSettingsFiles() (*view.ConfigFilesPage, error) {
 	r, err := s.modSettingsReader()

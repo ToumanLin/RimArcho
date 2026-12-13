@@ -94,7 +94,7 @@ var opResult = map[string]string{
 }
 
 var opOrigin = map[string]string{
-	oplog.GUI: "window", oplog.TUI: "terminal", oplog.CLI: "command line", oplog.MCP: "an agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "automatic",
+	oplog.GUI: "window", oplog.TUI: "terminal", oplog.CLI: "Command line", oplog.MCP: "an agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "automatic",
 }
 
 // OpWhat is an op code in the player's words.

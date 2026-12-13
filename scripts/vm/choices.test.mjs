@@ -28,7 +28,7 @@ window.reset = () => {
  document.documentElement.dataset.scheme='dark';
  window.events=[];
  window.b=choiceControl('Language',[{value:'auto',label:'System'},{value:'en',label:'English'},{value:'zh',label:'简体中文'},{value:'no',label:'Disabled',disabled:true}], 'en');
- window.s=choiceControl('Automatic checks',[{value:'on',label:'开'},{value:'off',label:'关'}], 'on');
+ window.s=choiceControl('automatic checks',[{value:'on',label:'开'},{value:'off',label:'关'}], 'on');
  for(const x of [b,s]) { x.addEventListener('input',e=>events.push(['input',e.target.value,e.bubbles])); x.onchange=e=>events.push(['change',e.target.value,e.bubbles]); }
  document.querySelector('#host').append(b,s);
 }; reset();window.ready=true;

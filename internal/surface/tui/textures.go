@@ -86,7 +86,7 @@ func (m *model) texturesPanel() tea.Cmd {
 		m.panel = m.texturePanel
 		return nil
 	}
-	m.openPanel(T("texture optimisation"), T("loading…"))
+	m.openPanel(T("Texture optimisation"), T("Loading…"))
 	panel := m.panel
 	panel.wrap, panel.nav = true, 7
 	if m.texturePanel != nil {

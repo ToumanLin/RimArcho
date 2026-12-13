@@ -41,10 +41,10 @@ async function rule164w3fAFull(insts, table, secs = [], tabs = []) {
 // faint accent background) carries the library's copy actions, in the op table's order.
 test("rule16_47w3f: the selected copy alone carries the copy actions, in op table order", async () => {
   const table = {
-    pin: { code: "pin", label: "backup this version", group: 4, detail: true },
+    pin: { code: "pin", label: "Backup this version", group: 4, detail: true },
     note: { code: "note", label: "note", group: 4 },
     hide: { code: "hide", label: "hide", group: 4, detail: true },
-    delete: { code: "delete", label: "move to the recycle bin", group: 5, danger: true, detail: true },
+    delete: { code: "delete", label: "Move to the recycle bin", group: 5, danger: true, detail: true },
   };
   const screen = await rule164w3fAFull([
     { ref: "#a", id: "m", label: "local", ops: ["delete", "hide", "note", "pin"] },
@@ -57,7 +57,7 @@ test("rule16_47w3f: the selected copy alone carries the copy actions, in op tabl
   assert.ok(on[0].textContent.includes("local"), "the Mod's own copy is the selected one");
   const acts = on[0].querySelector(".acts");
   assert.ok(acts, "the selected copy has its actions");
-  assert.deepEqual(acts.children.map((b) => b.textContent), ["backup this version", "note", "hide", "move to the recycle bin"]);
+  assert.deepEqual(acts.children.map((b) => b.textContent), ["Backup this version", "note", "hide", "Move to the recycle bin"]);
   const other = cards.find((c) => c !== on[0]);
   assert.equal(other.querySelector(".acts"), null, "a copy not selected shows no actions");
   assert.match(read("../assets/style.css"), /\.fd-copy\.on \{ background: color-mix\(in srgb, var\(--accent\) \d+%, transparent\); \}/);

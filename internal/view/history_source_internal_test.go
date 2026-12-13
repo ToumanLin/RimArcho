@@ -7,10 +7,10 @@ import "testing"
 func TestVersionSourceLaunch(t *testing.T) {
 	t.Cleanup(func() { SetLang("en") })
 	SetLang("zh")
-	if got := versionSource("launch"); got != T("launched") || got == "launch" {
+	if got := versionSource("launch"); got != T("Launched") || got == "launch" {
 		t.Fatalf("launch: %q", got)
 	}
-	if got := versionSource("user"); got != T("saved") {
+	if got := versionSource("user"); got != T("Saved") {
 		t.Fatalf("user: %q", got)
 	}
 	if got := versionSource("odd"); got != "odd" {

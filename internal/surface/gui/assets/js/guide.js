@@ -107,11 +107,11 @@ export async function start(from = "first") {
   if (S.firstRun) api.GuideHold().catch(() => {});
   if (D.run && D.run.end) D.run = null;
   // Without a running copy the copy way starts afresh: the current Game Config, its plan asked
-  // again. A kept pick asked no plan, so after a copy "copy and add" stayed off with no reason
+  // again. A kept pick asked no plan, so after a copy "Copy and add" stayed off with no reason
   // (VM round 2A 2026-11-23).
   if (!K.run || K.run.end) Object.assign(K, { run: null, plan: null, from: "", dir: "", dirTyped: false, name: "" });
   G.way = D.run ? 1 : K.run && !K.run.end ? 2 : 0;
-  // the Game Config page's "copy the game folder…" opens this way (03 §3.5)
+  // the Game Config page's "Copy the game folder…" opens this way (03 §3.5)
   if (S.guideWay != null) { G.way = S.guideWay; S.guideWay = null; }
   G.folder = null;
   P.timer = null;
@@ -264,20 +264,20 @@ function go(i) {
 }
 
 // footer: the step's buttons at the right; left holds quiet ways at the left ("add another
-// folder", "download a version" on the first run's "found" step).
+// folder", "Download a version" on the first run's "found" step).
 function footer(card, ...btns) { footerWith(card, [], ...btns); }
 function footerWith(card, left, ...btns) {
   const f = el("div", "guide-foot");
   for (const b of left) { b.classList.add("quiet"); f.append(b); }
   if (G.error) f.append(el("span", "err grow", G.error)); else f.append(el("span", "grow"));
-  if (previewing()) f.append(button(T("end the preview"), "", () => finish("")));
+  if (previewing()) f.append(button(T("End the preview"), "", () => finish("")));
   if (G.step > (G.folder ? -1 : 0)) {
-    const back = button(T("back"), "", () => go(G.step - 1));
+    const back = button(T("Back"), "", () => go(G.step - 1));
     back.disabled = G.confirming;
     f.append(back);
   }
   // the first run's download is a way out of "found": back returns to it
-  else if (G.step === 0 && G.way === 1 && !adding() && !D.run && !C.id && !C.submitting) f.append(button(T("back"), "", () => { G.way = 0; G.error = ""; draw(); }));
+  else if (G.step === 0 && G.way === 1 && !adding() && !D.run && !C.id && !C.submitting) f.append(button(T("Back"), "", () => { G.way = 0; G.error = ""; draw(); }));
   for (const b of btns) if (b) f.append(b);
   card.append(f);
 }
@@ -296,14 +296,14 @@ function folderStep(card) {
     finally { G.folderBusy = false; draw(); }
   });
   const row = el("div", "typed folder-row");
-  row.append(editablePath(copyablePath(el("span", "", info.path), info.path), choose), button(T("change…"), "", choose));
+  row.append(editablePath(copyablePath(el("span", "", info.path), info.path), choose), button(T("Change…"), "", choose));
   card.append(row);
   const space = el("div", "folder-space muted");
   space.append(el("span", "", Tf("free: %s", freeText(info.free))));
   if (info.low) space.append(el("span", "warn", T("Less than 10 GB is free on this drive.")));
   card.append(space);
   if (info.error) card.append(el("div", "dl-note err", info.error));
-  const use = button(T("use this folder"), "", held(async () => {
+  const use = button(T("Use this folder"), "", held(async () => {
     G.folderBusy = true; draw();
     try {
       if (!previewing()) await api.ChooseManagedFolder(info.path);
@@ -324,14 +324,14 @@ const freeText = (n) => n < 0 ? T("free space unknown") : sizeText(n);
 function step1(card) {
   // the first run confirms what was found; downloading is a way out of it (16 §2.15)
   if (!adding()) {
-    if (G.way === 1) { card.append(el("div", "guide-q", T("download a version"))); return download(card); }
+    if (G.way === 1) { card.append(el("div", "guide-q", T("Download a version"))); return download(card); }
     return G.games.length ? found(card) : noGame(card);
   }
   card.append(el("div", "guide-q", T("which game is this Game Config for?")));
   // copying needs a Game Config whose game is copied
   const canCopyGame = addedConfigs().length > 0;
   if (G.way === 2 && !canCopyGame) G.way = 0;
-  const ways = [T("a game you have"), T("download a version")];
+  const ways = [T("a game you have"), T("Download a version")];
   if (canCopyGame) ways.push(T("copy a game folder"));
   const sw = seg(ways, G.way, (i) => {
     G.way = i;
@@ -366,7 +366,7 @@ function step1(card) {
   });
   card.append(list);
   const typed = el("div", "typed");
-  typed.append(button(T("choose folder…"), "", () => chooseLocalPath(G.typed, addPath)));
+  typed.append(button(T("Choose folder…"), "", () => chooseLocalPath(G.typed, addPath)));
   card.append(typed);
   configChoices(card);
 }
@@ -443,9 +443,9 @@ function found(card) {
   const n = pickedGames().length;
   const next = button(n > 1 ? Tf("add %d games and read Mods", n) : T("add and read Mods"), "", () => addPicked(next), "primary");
   next.disabled = !n;
-  footerWith(card, [button(T("choose another folder…"), "", () => chooseLocalPath(G.typed, addPath)),
-    button(T("download a version"), "", () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); })],
-  G.added.length ? button(T("next"), "", () => go(1)) : null, next);
+  footerWith(card, [button(T("Choose another folder…"), "", () => chooseLocalPath(G.typed, addPath)),
+    button(T("Download a version"), "", () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); })],
+  G.added.length ? button(T("Next"), "", () => go(1)) : null, next);
 }
 
 // gameCard: big version, the build muted, how it starts, the path; at the right how many
@@ -536,7 +536,7 @@ const joinPath = (dir, name) => dir + (dir.startsWith("/") ? "/" : "\\") + name;
 function languageRow(card) {
   const L = G.lang;
   if (!L || !L.codes) return;
-  section(card, T("language"));
+  section(card, T("Language"));
   const box = el("div", "fbox settings lang");
   const r = el("div", "set");
   const values = ["auto", ...L.codes];
@@ -597,13 +597,13 @@ function noGame(card) {
   // the game's program as this system names it (Init's os)
   const gameProgram = { linux: T("the folder with RimWorldLinux or RimWorld"), darwin: T("the folder with RimWorldMac.app") }[S.start?.os] || T("the folder with RimWorld.exe or RimWorldWin64.exe");
   tile("local", T("choose its folder"), gameProgram, () => chooseLocalPath(G.typed, addPath));
-  tile("import", T("download a version"), T("from Valve, with SteamCMD"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
+  tile("import", T("Download a version"), T("from Valve, with SteamCMD"), () => { G.way = 1; G.error = ""; draw(); if (!D.run && !D.loading) loadDownload(); });
   card.append(tiles);
   const f = G.found || {}, n = f.libraries || 0, where = (f.folders || []).join(", ");
   const libs = n === 1 ? T("1 Steam library") : Tf("%d Steam libraries", n);
   card.append(el("div", "guide-tried muted", where ? Tf("looked in %s and %s", libs, where) : Tf("looked in %s", libs)));
   languageRow(card);
-  footer(card, G.added.length ? button(T("next"), "", () => go(1)) : null);
+  footer(card, G.added.length ? button(T("Next"), "", () => go(1)) : null);
 }
 
 // pickOne picks game i for Add Game Config; its saves default to the game's default
@@ -636,10 +636,10 @@ function configChoices(card) {
   const copy = canCopy(g);
   if (A.from && copy) {
     // what the choice copies: on hover of the row, not a line under it (16 §2.15)
-    row(T("start with"), seg([Tf("copy the settings of %s", A.from), T("game defaults")], A.copy ? 0 : 1, (k) => { A.copy = k === 0; draw(); }))
+    row(T("Start with"), seg([Tf("copy the settings of %s", A.from), T("game defaults")], A.copy ? 0 : 1, (k) => { A.copy = k === 0; draw(); }))
       .title = A.copy ? T("copies game settings and Mod options; no Mod files or saves are copied") : T("game defaults; no settings or saves are copied");
   } else if (A.from && g) {
-    row(T("start with"), el("span", "", T("game defaults")));
+    row(T("Start with"), el("span", "", T("game defaults")));
     box.append(el("div", "dl-note muted", Tf("%s uses another game folder, so its settings cannot be copied; no settings or saves are copied", A.from)));
   }
   // the game's current list (its ModsConfig.xml) comes first when there is one, and is
@@ -654,15 +654,15 @@ function configChoices(card) {
   row(T("Mod list"), list);
     const opts = [["own", T("own folder in RimArcho")], ["custom", T("a folder you choose")]];
   if (g && !g.env) opts.unshift(["shared", T("shared (the game's default folder)")]);
-  const saves = choiceControl(T("saves folder"), opts.map(([value, label]) => ({ value, label })), A.saves);
+  const saves = choiceControl(T("Saves folder"), opts.map(([value, label]) => ({ value, label })), A.saves);
   saves.onchange = () => { A.saves = saves.value; draw(); };
-  const savesRow = row(T("saves folder"), saves);
+  const savesRow = row(T("Saves folder"), saves);
   if (A.saves === "custom") {
     const choose = () => chooseLocalPath(A.path, (p) => { A.path = p; draw(); });
-    savesRow.append(editablePath(copyablePath(el("span", "", A.path || T("choose a user data folder")), A.path), choose), button(T("change…"), "", choose));
+    savesRow.append(editablePath(copyablePath(el("span", "", A.path || T("choose a user data folder")), A.path), choose), button(T("Change…"), "", choose));
   }
   card.append(box);
-  const add = button(T("add Game Config"), "", held(async () => {
+  const add = button(T("Add Game Config"), "", held(async () => {
     if (!g) return;
     if (!g.name) { G.error = T("enter a Game Config name"); return draw(); }
     if (A.saves === "custom" && !A.path) { G.error = T("choose a user data folder"); return draw(); }
@@ -784,14 +784,14 @@ function download(card) {
     const o = info.offer || {};
     const size = o.bytes > 0 ? sizeText(o.bytes) : T("size unknown");
     card.append(pathContent(el("div", "dl-note"), Tf("RimArcho downloads game versions with Valve's SteamCMD, which is not on this computer. Download it from Valve (%s) into %s?", size, o.dir || ""), [o.dir]));
-    const get = button(T("download SteamCMD"), "", held(async () => {
+    const get = button(T("Download SteamCMD"), "", held(async () => {
       if (previewing()) { D.info = { ...info, steamcmd: "preview", games: info.games || "C:\\Games", branches: PREVIEW_BRANCHES }; return applyDownloadInfo(); }
       get.disabled = true;
       C.submitting = true; C.row = null;
       draw();
       try {
         C.id = await api.GuideInstallSteamCMD();
-        say("ok", Tf("%s, %s: in the %s queue", T("download SteamCMD"), "RimArcho", "RimArcho"));
+        say("ok", Tf("%s, %s: in the %s queue", T("Download SteamCMD"), "RimArcho", "RimArcho"));
       } catch (e) { G.error = errText(e); }
       finally { C.submitting = false; }
       if (!C.id) return draw();
@@ -802,7 +802,7 @@ function download(card) {
   }
   if (info.error && !(info.branches || []).length) {
     card.append(el("div", "dl-note err", info.error));
-    return footer(card, button(T("ask again"), "", () => { D.info = null; loadDownload(); }));
+    return footer(card, button(T("Ask again"), "", () => { D.info = null; loadDownload(); }));
   }
   if (info.refreshing) card.append(el("div", "dl-note muted", T("refreshing branch list…")));
   if (info.error) card.append(el("div", "dl-note err", info.error));
@@ -818,7 +818,7 @@ function download(card) {
   const where = el("div", "typed");
   const choose = () => chooseLocalPath(D.dir, path => { D.dir = path; D.dirTyped = true; draw(); });
   where.append(el("span", "muted lbl", T("game folder")), editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
-    button(T("change…"), "", choose));
+    button(T("Change…"), "", choose));
   card.append(where);
   const who = el("div", "typed");
   const acc = el("input", "field");
@@ -843,11 +843,11 @@ function download(card) {
     D.run = { state: "starting", percent: 0, line: "", end: false };
     draw();
   };
-  const start1 = button(T("download and add"), "", held(async () => {
+  const start1 = button(T("Download and add"), "", held(async () => {
     if (previewing()) return previewDownload();
     // the Steam client's own account: SteamCMD signs the client out, so ask first (11 §3)
     const note = signsIn() ? await api.SteamSignOutNote(D.account || info.account || "").catch(() => "") : "";
-    if (note) pop.confirm(T("download and add"), [note], T("download and add"), download); else download();
+    if (note) pop.confirm(T("Download and add"), [note], T("Download and add"), download); else download();
   }), "primary");
   start1.disabled = !D.branch || !D.dir;
   acc.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); start1.click(); } };
@@ -872,7 +872,7 @@ function downloading(card, r) {
   card.append(prog);
   if (r.error) card.append(el("div", "dl-note err", r.error));
   else if (r.line) card.append(el("div", "dl-line", r.line));
-  if (r.end && !r.ok) return footer(card, button(T("try again"), "", () => { D.run = null; draw(); }));
+  if (r.end && !r.ok) return footer(card, button(T("Try again"), "", () => { D.run = null; draw(); }));
   footer(card);
 }
 
@@ -980,10 +980,10 @@ function step2(card) {
   prog.append(bar);
   card.append(prog);
   if (!adding()) whileYouWait(card);
-  const again = s.done && !s.ok ? button(T("rescan"), "", () => scanAll()) : null;
+  const again = s.done && !s.ok ? button(T("Rescan"), "", () => scanAll()) : null;
   if (again) again.disabled = G.confirming;
   // Add Game Config chose its list already: the scan is the last step
-  const next = adding() ? button(T("done"), "", () => finish(""), "primary") : button(T("next"), "", firstList, "primary");
+  const next = adding() ? button(T("Done"), "", () => finish(""), "primary") : button(T("Next"), "", firstList, "primary");
   next.disabled = !s.done || !!s.refused || (!adding() && (!G.choices || G.confirming));
   footer(card, again, next);
 }
@@ -995,7 +995,7 @@ function whileYouWait(card) {
   const c = G.choices;
   if (!c) {
     if (G.choiceError && !G.loadingChoices) {
-      card.append(el("p", "err", G.choiceError), button(T("try again"), "", loadChoices));
+      card.append(el("p", "err", G.choiceError), button(T("Try again"), "", loadChoices));
     }
     return;
   }
@@ -1025,16 +1025,16 @@ function whileYouWait(card) {
     r.append(l, rr);
     box.append(r);
   };
-  row("rescan", T("check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
+  row("rescan", T("Check for updates"), T("RimArcho, Mods, tools and community data, about 50 MB once"), "updates.auto", "updates");
   row("log", T("Archo Monitor"), T("a helper Mod added to your lists: it names the Mod behind an error"), "monitor.default", "monitor");
-  row("link", T("fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
+  row("link", T("Fallback network"), T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."), null, "fallback");
   if (c.usagePreview) {
     const what = el("details", "setting-details guide-usage-what");
-    what.append(el("summary", "", T("what is sent")), el("pre", "sub", c.usagePreview));
+    what.append(el("summary", "", T("What is sent")), el("pre", "sub", c.usagePreview));
     box.append(what);
   }
-  row("feedback", T("share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
-  row("link", T("improve network stability"), T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China."), null, "research");
+  row("feedback", T("Share public Mod facts"), T("Send public Workshop facts with a random install ID. Verified summaries can help RimSort/steamDB and RimArcho/translationDB."), null, "modFacts");
+  row("link", T("Improve network stability"), T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China."), null, "research");
   rowLooks(box, c);
   card.append(box);
 }
@@ -1089,7 +1089,7 @@ function rowLooks(box, c) {
     if (previewing()) return;
     try { await api.ApplySetting(["config", "set", key, "{}"], value); await ui.reaccent?.(); } catch (e) { undo(); G.error = errText(e); draw(); }
   };
-  line(T("tag colour"), seg(TAG_LOOKS.map(([, label]) => T(label)), TAG_LOOKS.findIndex(([v]) => v === tag), (k) => {
+  line(T("Tag colour"), seg(TAG_LOOKS.map(([, label]) => T(label)), TAG_LOOKS.findIndex(([v]) => v === tag), (k) => {
     const v = TAG_LOOKS[k][0], was = c.tagRows;
     if (G.confirming || v === tag) return;
     c.tagRows = v;
@@ -1111,7 +1111,7 @@ function rowLooks(box, c) {
 // ---- then: where the first list comes from ----
 // The Import page in its first-run view (16 §2.18): the game's current list first
 // and picked, then a Mod list, a pack and other managers. Whatever the player brings in, or
-// "use this list" / "skip", ends the guide. A preview ends here: it never imports.
+// "Use this list" / "skip", ends the guide. A preview ends here: it never imports.
 
 async function firstList() {
   if (!G.choices || !G.scan?.done || G.scan.refused || G.confirming) return;
@@ -1134,7 +1134,7 @@ async function firstList() {
 
 // endFirstRun ends the first run where it is: the guide's session closes, the sidebar fills
 // in at the next render and the automatic checks may start (16 §2.15). Import's ways off
-// its first-run view other than its own (a pack's "open packs", a list's "create and edit",
+// its first-run view other than its own (a pack's "Open packs", a list's "Create and edit",
 // background tasks) call it before they go; it says whether there was a guide to end.
 export function endFirstRun() {
   const was = S.firstRun || !!ui.afterImport;
@@ -1236,29 +1236,29 @@ function copyGame(card) {
   const p = K.plan;
   const box = el("div", "guide-config");
   const row = (label, ...control) => { const r = el("div", "typed"); r.append(el("span", "muted lbl", label), ...control); box.append(r); return r; };
-  const from = choiceControl(T("copy the game of"), addedConfigs().map((n) => ({ value: n, label: n })), K.from);
+  const from = choiceControl(T("Copy the game of"), addedConfigs().map((n) => ({ value: n, label: n })), K.from);
   from.onchange = () => { K.from = from.value; K.name = ""; if (!K.dirTyped) K.dir = ""; loadCopyPlan(); };
-  row(T("copy the game of"), from);
+  row(T("Copy the game of"), from);
   const choose = () => chooseLocalPath(K.dir, (path) => { K.dir = path; K.dirTyped = true; loadCopyPlan(); });
-  row(T("copy to"), editablePath(copyablePath(el("span", "", K.dir), K.dir), choose), button(T("change…"), "", choose));
+  row(T("Copy to"), editablePath(copyablePath(el("span", "", K.dir), K.dir), choose), button(T("Change…"), "", choose));
   const name = el("input", "field");
   name.value = K.name;
   name.placeholder = p?.name || "";
   name.spellcheck = false;
   name.onchange = () => { K.name = name.value.trim(); loadCopyPlan(); };
   row(T("Game Config name"), name);
-  const mods = choiceControl(T("the game's Mods folder"), [
+  const mods = choiceControl(T("The game's Mods folder"), [
     { value: "no", label: T("not copied") },
     { value: "yes", label: Tf("copied too (%s)", p ? sizeText(p.modBytes) : "…") },
   ], K.mods ? "yes" : "no");
   mods.onchange = () => { K.mods = mods.value === "yes"; loadCopyPlan(); };
-  row(T("the game's Mods folder"), mods);
-  const saves = choiceControl(T("saves folder"), [
+  row(T("The game's Mods folder"), mods);
+  const saves = choiceControl(T("Saves folder"), [
     { value: "shared", label: T("shared (the game's default folder)") },
     { value: "own", label: T("own folder in RimArcho") },
   ], K.own ? "own" : "shared");
   saves.onchange = () => { K.own = saves.value === "own"; };
-  row(T("saves folder"), saves);
+  row(T("Saves folder"), saves);
   card.append(box);
   const space = el("div", "folder-space muted");
   if (p) {
@@ -1267,7 +1267,7 @@ function copyGame(card) {
   } else if (K.planning) space.append(el("span", "", T("checking…")));
   card.append(space);
   card.append(el("div", "dl-note muted", Tf("The copy plays %s's Mod list and starts with the game's own exe, so Steam never updates it. RimArcho's Mod links are made again when it launches.", K.from)));
-  const go = button(T("copy and add"), "", held(async () => {
+  const go = button(T("Copy and add"), "", held(async () => {
     go.disabled = true;
     let ok;
     try { ok = await api.GuideCopy(K.from, K.dir, K.name, K.mods, K.own); } catch (e) { G.error = errText(e); return draw(); }
@@ -1296,7 +1296,7 @@ function copying(card, r) {
   prog.append(bar);
   card.append(prog);
   if (r.error) card.append(el("div", "dl-note err", r.error));
-  if (r.end && !r.ok) return footer(card, button(T("try again"), "", () => { K.run = null; K.plan = null; loadCopyPlan(); }));
+  if (r.end && !r.ok) return footer(card, button(T("Try again"), "", () => { K.run = null; K.plan = null; loadCopyPlan(); }));
   footer(card);
 }
 

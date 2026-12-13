@@ -186,7 +186,7 @@ test("picking another game applies that Game Config's current list", async () =>
 });
 
 // Release 1.1.4 VM round: Launch asked ReadNewLog for a pending last run, but another read had
-// parsed the log first, so ReadNewLog read nothing and the page kept "reading the log…".
+// parsed the log first, so ReadNewLog read nothing and the page kept "Reading the log…".
 test("a pending last run that another read parsed is read again once", async () => {
   const asks = [];
   const h = await setup({ ui: { readNewLog: async () => { asks.push(1); return false; } }, globals: { requestAnimationFrame: (fn) => fn() } });

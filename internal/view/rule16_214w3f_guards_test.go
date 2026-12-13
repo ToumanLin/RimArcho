@@ -55,7 +55,7 @@ func TestRule16214W3fRouteBeforeAnyRequest(t *testing.T) {
 }
 
 // 16 §2.14 "Ignored warnings": what the player stopped is listed newest first, after the
-// "restore all" row.
+// "Restore all" row.
 func TestRule16214W3fIgnoredNewestFirst(t *testing.T) {
 	view.SetLang("en")
 	e := testkit.New(t)

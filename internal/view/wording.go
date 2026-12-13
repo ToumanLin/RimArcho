@@ -18,7 +18,8 @@ var wordingExempt = map[string]bool{
 	"assemblies decompiled now: %d; they stay in the source library": true,
 	"read-only: decompiled code from the source library":             true,
 	"decompiled C#":                     true, // decompilation
-	"decompile the current list's mods": true,
+	"Decompile the current list's mods": true,
+	"decompile the current list's mods": true, // the old key, kept for text made before #78
 	"decompiling…":                      true,
 	"the mod was built for another version of the game or of the target mod": true, // a DLL compiled for another version
 }
@@ -36,7 +37,9 @@ func WordingTextProblems(where, text string) []string {
 			return nil
 		}
 	}
-	if strings.ContainsRune(text, '\u00b7') {
+	// " · " joins two facts in a label-style line ("Ready · 1 to review", decision 2026-12-13,
+	// GitHub #78); any other middle dot is still refused.
+	if strings.ContainsRune(strings.ReplaceAll(text, " \u00b7 ", " "), '\u00b7') {
 		return []string{fmt.Sprintf("%s: %q uses a middle dot (16 §7.3)", where, text)}
 	}
 	return nil

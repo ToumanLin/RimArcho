@@ -317,7 +317,7 @@ func TestBrokenLinkCanBeIgnored(t *testing.T) {
 	var item *view.Need
 	needs := view.BuildNeeds(e.App, ps.State, ps)
 	for i := range needs.Items {
-		if needs.Items[i].Title == "game mod links need attention" {
+		if needs.Items[i].Title == "Game mod links need attention" {
 			item = &needs.Items[i]
 		}
 	}
@@ -338,7 +338,7 @@ func TestBrokenLinkCanBeIgnored(t *testing.T) {
 	}
 	ps, _ = e.App.Problems(false, nil)
 	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-		if it.Title == "game mod links need attention" && !it.Dim {
+		if it.Title == "Game mod links need attention" && !it.Dim {
 			t.Fatalf("still there after ignore: %+v", it)
 		}
 	}

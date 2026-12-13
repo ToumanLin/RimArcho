@@ -16,7 +16,7 @@
   "@palette.log": "Журнал игры",
   "@palette.mod-settings": "Настройки модов",
   "@nav.saves": "сохранения игры",
-  "@palette.needs": "Проверка запуска",
+  "@palette.needs": "Диагностика",
   "@palette.new-plan": "Новый список",
   "@palette.packs": "Сборки",
   "@palette.plans": "Списки",
@@ -75,9 +75,9 @@
   "@retired.载入版本": "вернуться к прежней версии",
   "@retired.还没写入游戏": "не сохранено",
   "Forget account sessions: delete site sessions and temporary login folders, and clear known authentication caches for all accounts in managed SteamCMD. External caches stay under their owner's control. This cannot be undone and does not sign out other devices.": "Забыть сеансы аккаунтов: удалить сеансы сайтов и временные папки входа и очистить известные кэши авторизации всех аккаунтов в управляемом SteamCMD. Внешние кэши остаются под контролем их владельцев. Это нельзя отменить, и это не выполняет выход на других устройствах.",
-  "Look at Can it run before launching: this change can stop the game from loading.": "Перед запуском откройте «Проверку запуска»: это изменение может помешать загрузке игры.",
+  "Look at Diagnostics before launching: this change can stop the game from loading.": "Перед запуском откройте «Диагностику»: это изменение может помешать загрузке игры.",
   "could not forget account sessions; tools and data were kept; close the login window and retry": "не удалось забыть сеансы аккаунтов; инструменты и данные сохранены; закройте окно входа и повторите попытку",
-  "see dependencies (can it run)": "показать зависимости (проверка запуска)",
+  "see dependencies (Diagnostics)": "показать зависимости (Диагностика)",
   "the DDS encoder (todds) is not installed: install it in Library > Texture optimisation": "кодировщик DDS (todds) не установлен: установите его в «Библиотека» > «Оптимизация текстур»",
   "the choices changed since this count; “count the textures” counts again": "параметры изменились после этого подсчёта; «посчитать текстуры» посчитает заново",
   "the textures changed since this count; “count the textures” counts again": "текстуры изменились после этого подсчёта; «посчитать текстуры» посчитает заново",
@@ -87,5 +87,6 @@
   "@plural.mod": "%d мод|%d мода|%d модов",
   "@plural.class": "%d класс|%d класса|%d классов",
   "@plural.colonist": "%d поселенец|%d поселенца|%d поселенцев",
-  "@plural.faction": "%d фракция|%d фракции|%d фракций"
+  "@plural.faction": "%d фракция|%d фракции|%d фракций",
+  "see dependencies (can it run)": "показать зависимости (проверка запуска)"
 }

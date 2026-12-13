@@ -124,7 +124,7 @@ func (a *App) sharedSourceDirectories(ss []*source.Source, modsDir string) (out 
 // download will use (11 §1 item 3); the save backups before the first backup.
 func (a *App) fixedDirectories(ss []*source.Source, used map[string]bool) []ManagedDirectory {
 	var out []ManagedDirectory
-	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "Source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}, {SaveBackupsID, "Save backups", a.SaveBackupDir()}} {
+	for _, x := range []struct{ id, label, path string }{{"lock", "Lock library", a.LockDir()}, {"source", "source library", a.SourceDir()}, {"packs", "Packs", a.PacksDir()}, {"monitor", "Archo Monitor", a.MonitorDir()}, {SubscribedLabel, "Subscriptions", a.SubscribedDir()}, {SteamCMDModsID, "SteamCMD downloads", a.SteamCMDModsDir()}, {SaveBackupsID, "save backups", a.SaveBackupDir()}} {
 		// a folder set by its setting is in use: missing, it is unavailable, not "not used yet"
 		configured := x.id == "packs" && a.Store.Meta("cfg:pack.dir") != "" || x.id == SaveBackupsID && a.Store.Meta("cfg:"+saveBackupKey) != ""
 		d := a.directoryState(x.id, x.id, x.label, x.path, used[x.id] || configured || a.Store.Meta(directoryKey(x.id)) != "")

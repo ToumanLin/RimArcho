@@ -90,11 +90,11 @@ func TestRule16217NavAndCrumbsOfListsAndImport(t *testing.T) {
 		}
 		return strings.Join(out, " / ")
 	}
-	if got := label(view.NavPath(groups, view.PagePlans)); got != "library / lists / all lists" {
+	if got := label(view.NavPath(groups, view.PagePlans)); got != "Library / Lists / All lists" {
 		t.Fatalf("all lists crumbs %q", got)
 	}
 	imp := view.NavPath(groups, view.PageImport)
-	if label(imp) != "library / import" || imp[0].ID != view.PagePlan {
+	if label(imp) != "Library / Import" || imp[0].ID != view.PagePlan {
 		t.Fatalf("import crumbs %+v: the library crumb opens Lists", imp)
 	}
 }

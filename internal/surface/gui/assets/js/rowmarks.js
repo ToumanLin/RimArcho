@@ -44,7 +44,7 @@ const RESCAN = new Set(["gone", "unsubscribed", "not-subscribed"]);
 export function dimReason(it, st = 1) {
   const r = { status: st, mark: "unloadable", text: it.why ? Tf("the game cannot load it: %s", it.why) : T("the game cannot load it") };
   if (it.next) r.why = it.next;
-  r.actions = RESCAN.has(it.cause) ? [{ kind: "rescan", label: T("rescan") }] : [];
+  r.actions = RESCAN.has(it.cause) ? [{ kind: "rescan", label: T("Rescan") }] : [];
   if (!r.actions.length) delete r.actions;
   return r;
 }

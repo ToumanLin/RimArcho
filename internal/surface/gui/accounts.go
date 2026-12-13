@@ -288,7 +288,7 @@ func (s *API) LoverInstallPreview(page, id, ref string) (*view.Preview, error) {
 	if err != nil {
 		return nil, err
 	}
-	p := &view.Preview{Title: view.T("install subscription"), Apply: true, Lines: []string{view.T("Install the download in the subscriptions folder, replacing this subscription when updating.")}}
+	p := &view.Preview{Title: view.T("Install subscription"), Apply: true, Lines: []string{view.T("Install the download in the subscriptions folder, replacing this subscription when updating.")}}
 	for _, it := range op.Items {
 		p.Lines = append(p.Lines, it.Folder)
 	}

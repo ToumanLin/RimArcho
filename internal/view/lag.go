@@ -6,7 +6,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/app"
 )
 
-// LagView is Can it run's "what slows your game" card (16 §2.4, 19 §10): the newest lag
+// LagView is Can it run's "What slows your game" card (16 §2.4, 19 §10): the newest lag
 // analysis of this Game Config, its 3x speed and the Mods that took the most main-thread
 // time, as bars. Supported is false on a game without the profiler (before 1.7); then
 // Why says so and the card offers nothing.

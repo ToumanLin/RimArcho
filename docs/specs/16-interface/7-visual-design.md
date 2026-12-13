@@ -102,6 +102,6 @@ A mutation check of these rules' tests was not done; the rule stays here until i
 - §7.3: No left vertical lines or colour bars; quotes 14px indent muted; sidebar child tree guide allowed
 - §7.3: Motion uses ease-out with a 250ms base (see §7.1)
 - §7.3: Keys are key caps (kbd via keyCaps), never plain text; several keys separate caps; enter shows ↵; TUI bold key text
-- §7.3: TestWording rejects middle dots in translation maps, view.Text and GUI literals; Search files summary and UTF-8 labels are exceptions
+- §7.3: TestWording rejects middle dots in translation maps, view.Text and GUI literals; Search files summary and UTF-8 labels are exceptions, and " · " joining two facts in a label-style line ("Ready · 1 to review", decision 2026-12-13, GitHub #78)
 - §7.4: Custom accent: one #rrggbb stored lower case; config set rejects other forms and keeps the old value
 - §7.4: ui.theme auto follows the OS; light/dark manual ignore OS changes; cached theme applied before styles load; Init.theme syncs; works without localStorage

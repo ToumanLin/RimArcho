@@ -99,7 +99,7 @@ func WorkshopUpdatePreview(a *app.App, refs ...string) (*Preview, error) {
 	} else {
 		lines = append(lines, Tf("Steam will download these %d Workshop updates", len(refs)))
 	}
-	return &Preview{What: OpSubUpdate, Title: T("update subscription"), Apply: true, Lines: lines}, nil
+	return &Preview{What: OpSubUpdate, Title: T("Update subscription"), Apply: true, Lines: lines}, nil
 }
 
 // SubscriptionUpdatePreview is the one confirmation of update / update all (16 §2.9) on
@@ -122,7 +122,7 @@ func SubscriptionUpdatePreview(a *app.App, refs []string) (*Preview, error) {
 			rest = append(rest, ref)
 		}
 	}
-	p := &Preview{What: OpSubUpdate, Title: T("update subscription"), Apply: true}
+	p := &Preview{What: OpSubUpdate, Title: T("Update subscription"), Apply: true}
 	if len(rest) > 0 {
 		lp, err := LibPreview(a, OpSubUpdate, rest)
 		if err != nil {

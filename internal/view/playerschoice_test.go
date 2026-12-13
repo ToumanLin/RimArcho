@@ -53,7 +53,7 @@ func requireChoice(t *testing.T, n *view.Needs) map[string]bool {
 // Every warning and error of Can it run can be stopped by the player (16 §2.4; the
 // maintainer, 2026-12-04: respect the player's will): one synthetic home stages as many kinds as one list
 // can hold at once, with the last run's log, and each of them has I. Then a dismiss: the
-// item leaves the count and moves under worth knowing with "show it again", and shows again.
+// item leaves the count and moves under worth knowing with "Show it again", and shows again.
 func TestEveryWarningCanBeStopped(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -254,8 +254,8 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 		switch {
 		case strings.HasPrefix(k, "Needy | ") && strings.Contains(k, "tester.absent"):
 			depRow = it
-		case strings.HasPrefix(k, "Can it run item | ") && strings.Contains(k, "allows 1.4–1.5"):
-		case k == "Old | does not list 1.6 as supported":
+		case strings.HasPrefix(k, "Diagnostics item | ") && strings.Contains(k, "allows 1.4–1.5"):
+		case k == "Old | Does not list 1.6 as supported":
 		case k == "load-order rule | a Mod that is not installed should load after a Mod that is not installed" && it.Hover == "decl:old:loadafter:tester.x":
 		default:
 			t.Errorf("row %q", k)

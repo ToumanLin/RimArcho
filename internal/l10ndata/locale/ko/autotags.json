@@ -32,7 +32,6 @@
   "%d Defs: %s": "Def %d개: %s",
   "patches the game's code: %s": "게임 코드를 변경: %s",
   "changes %d Defs of the game or other Mods: %s": "게임이나 다른 Mod의 Def %d개를 변경: %s",
-  "suggested tags": "추천 태그",
   "a suggested tag": "추천 태그 있음",
   "suggested: %s": "추천: %s",
   "suggested tag %s: %s": "추천 태그 %s: %s",
@@ -52,5 +51,6 @@
   "%s: no longer suggested": "%s: 더 이상 추천하지 않습니다",
   "%s: suggested again": "%s: 다시 추천합니다",
   "%s: shown under its own name": "%s: 원래 이름으로 표시합니다",
-  "%s: shown as %s": "%s: %s(으)로 표시합니다"
+  "%s: shown as %s": "%s: %s(으)로 표시합니다",
+  "suggested tags": "추천 태그"
 }

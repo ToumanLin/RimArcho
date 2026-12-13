@@ -29,7 +29,7 @@ export function slowCheck(ev) {
   const always = el("button", "btn quiet", T("always send"));
   const show = el("button", "btn quiet slow-check-show");
   show.innerHTML = icon.chev;
-  show.append(el("span", "", T("what is sent")));
+  show.append(el("span", "", T("What is sent")));
   show.setAttribute("aria-expanded", "false");
   show.onclick = () => {
     pre.hidden = !pre.hidden;

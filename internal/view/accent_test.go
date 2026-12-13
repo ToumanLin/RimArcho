@@ -27,11 +27,11 @@ func TestAccentSettingsRow(t *testing.T) {
 						continue
 					}
 					found++
-					label, labels := "accent colour", choices
+					label, labels := "Accent colour", choices
 					if lang == "zh" {
 						label, labels = "强调色", zhLabels
 					}
-					if group.Title != view.T("interface") || item.Label != label || item.Edit != "swatches" || item.Value != value ||
+					if group.Title != view.T("Interface") || item.Label != label || item.Edit != "swatches" || item.Value != value ||
 						!slices.Equal(item.Choices, choices) || !slices.Equal(item.ChoiceLabels, labels) || view.SettingCommand(item.Argv) != nil {
 						t.Fatalf("%s accent row: %+v in %s", lang, item, group.Title)
 					}
@@ -51,7 +51,7 @@ func TestAppearanceThemeRow(t *testing.T) {
 		view.SetLang(lang)
 		// About's sections (RimArcho, author, changelog), then Interface
 		groups := view.SettingSections(view.SettingsPage(e.App, nil))
-		if groups[0].Key != view.GroupAbout || groups[3].Title != view.T("interface") {
+		if groups[0].Key != view.GroupAbout || groups[3].Title != view.T("Interface") {
 			t.Fatalf("first group: %s", groups[0].Title)
 		}
 		found := 0
@@ -60,7 +60,7 @@ func TestAppearanceThemeRow(t *testing.T) {
 				continue
 			}
 			found++
-			labels := []string{"follow system", "light", "dark"}
+			labels := []string{"Follow system", "Light", "Dark"}
 			if lang == "zh" {
 				labels = []string{"跟随系统", "浅色", "深色"}
 			}

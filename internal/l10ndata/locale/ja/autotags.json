@@ -32,7 +32,6 @@
   "%d Defs: %s": "Def %d 個：%s",
   "patches the game's code: %s": "ゲームのコードを変更：%s",
   "changes %d Defs of the game or other Mods: %s": "ゲームや他の Mod の Def %d 個を変更：%s",
-  "suggested tags": "おすすめタグ",
   "a suggested tag": "おすすめタグあり",
   "suggested: %s": "おすすめ：%s",
   "suggested tag %s: %s": "おすすめタグ %s：%s",
@@ -52,5 +51,6 @@
   "%s: no longer suggested": "%s：今後おすすめしません",
   "%s: suggested again": "%s：再びおすすめします",
   "%s: shown under its own name": "%s：元の名前で表示します",
-  "%s: shown as %s": "%s：%s として表示します"
+  "%s: shown as %s": "%s：%s として表示します",
+  "suggested tags": "おすすめタグ"
 }

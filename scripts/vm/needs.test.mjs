@@ -75,7 +75,7 @@ test('every action is a button at the foot, one per option of a choice, none beh
   const quick = all(row).find((n) => n.className === 'need-quick');
   assert.equal(all(quick).find((n) => n.className === 'num').textContent, '×3');
   const [q] = buttons(quick);
-  assert.equal(q.textContent, 'choose');
+  assert.equal(q.textContent, 'Choose');
   q.onclick({ stopPropagation() {} });
   assert.deepEqual(calls.at(-1), ['focus', '.need-foot .btn']);
 });
@@ -83,7 +83,7 @@ test('every action is a button at the foot, one per option of a choice, none beh
 test('a confirmation is asked in the item, in place of its buttons', () => {
   const calls = [];
   const context = cardContext(calls);
-  const remove = { kind: 'textures-clean', key: 'C', label: 'remove the converted textures', confirm: 'press C again', warn: 'the DDS are deleted' };
+  const remove = { kind: 'textures-clean', key: 'C', label: 'Remove the converted textures', confirm: 'press C again', warn: 'the DDS are deleted' };
   const it = { id: 'n2', kind: 'texture.stale', text: 'X changed', section: 0, actions: [remove] };
   context.N.ask = { id: 'n2', act: remove };
   const row = context.needCard(it, 0, 0);
@@ -98,12 +98,12 @@ test('a confirmation is asked in the item, in place of its buttons', () => {
   // an item from the replacement library: the flag also knows its Mod
   const data = context.needCard({ id: 'n4', kind: 'mod.replaced', text: 'A has a maintained replacement', dataMod: 'a.pkg', section: 0, actions: [] }, 0, 2);
   assert.deepEqual(plain(data.children.find((n) => n.className === 'need-foot').children.at(-1).report), { finding: 'n4', mod: 'a.pkg', suspect: '' });
-  // a high security item: "report suspicious mod…" is in the flag's menu, not a button
+  // a high security item: "Report suspicious mod…" is in the flag's menu, not a button
   const sec = context.needCard({ id: 'n5', kind: 'mod.security', text: 'A runs a downloader', section: 0,
-    actions: [{ kind: 'report-suspect', key: 'R', label: 'send for review', refs: ['ws:123'] }] }, 0, 3);
+    actions: [{ kind: 'report-suspect', key: 'R', label: 'Send for review', refs: ['ws:123'] }] }, 0, 3);
   const secFoot = sec.children.find((n) => n.className === 'need-foot');
   assert.deepEqual(plain(secFoot.children.at(-1).report), { finding: 'n5', mod: '', suspect: 'ws:123' });
-  assert.ok(!buttons(secFoot).some((b) => b.textContent === 'send for review'));
+  assert.ok(!buttons(secFoot).some((b) => b.textContent === 'Send for review'));
   // another item's card keeps its buttons
   assert.ok(context.needCard({ ...it, id: 'n3' }, 0, 1).children.some((n) => n.className === 'need-foot'));
 });

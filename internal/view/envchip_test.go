@@ -16,7 +16,7 @@ func TestEnvChipNameSaysVersion(t *testing.T) {
 		"1.7":          "1.7",
 		"RimWorld 1.7": "RimWorld 1.7",
 		"1.7-copy":     "1.7-copy  1.7",
-		"":             "no Game Config",
+		"":             "No Game Config",
 	} {
 		if got := view.EnvChip(name, "1.7.5028 rev893"); got != want {
 			t.Errorf("%q: %q, want %q", name, got, want)

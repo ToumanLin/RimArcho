@@ -70,7 +70,7 @@ async function rule162W2Saves(o = {}) {
     SaveNameProblem: async (_, name) => (name === "Taken" ? "a save named Taken exists" : ""),
     SaveRename: async (ref, name) => { calls.push(["SaveRename", ref, name]); return { text: "renamed", ref: h.renamedRef }; },
     ColonyRename: async (key, name) => { calls.push(["ColonyRename", key, name]); return "named"; },
-    SaveBackup: async (refs, go, token) => { calls.push(["SaveBackup", refs, go, token]); return go ? { text: "backed up" } : { preview: preview("back up") }; },
+    SaveBackup: async (refs, go, token) => { calls.push(["SaveBackup", refs, go, token]); return go ? { text: "backed up" } : { preview: preview("Back up") }; },
     SaveTrash: async (refs, go, token) => { calls.push(["SaveTrash", refs, go, token]); return go ? { text: "recycled" } : { preview: preview("recycle") }; },
     SaveCopyTo: async (ref) => { calls.push(["SaveCopyTo", ref]); return { text: "copied", ref: "sv:9" }; },
   };
@@ -213,7 +213,7 @@ test("rule16_2w2: the middle header, the copy-here line and the card numbers", a
   assert.equal(h.q(".sv-mid .sv-name").textContent, "Landing");
   rule162W2Eq(h.qa(".sv-mid .sv-acts button").map((b) => b.dataset.key), ["rename", "copy", "backup", "new-list", "choose-save", "recycle"]);
   const kv = h.q(".sv-mid .sv-kv");
-  rule162W2Eq(kv.children.filter((c) => c.tag === "dt").map((c) => c.textContent), ["game", "list", "location", "saves of"]);
+  rule162W2Eq(kv.children.filter((c) => c.tag === "dt").map((c) => c.textContent), ["game", "list", "Location", "Saves of"]);
   assert.match(kv.textContent, /1\.6\.4  Main/);
   assert.ok(h.q(".sv-loc").contains(h.button("open-folder")), "Open location beside the location");
   assert.match(h.q(".sv-loc").textContent, /Steam Cloud does not sync this folder/);
@@ -221,7 +221,7 @@ test("rule16_2w2: the middle header, the copy-here line and the card numbers", a
   const sect = h.q(".sv-unseen").parent;
   assert.equal(sect.children[0].tag, "h3");
   assert.equal(sect.children[1].className, "sv-unseen", "the line comes first");
-  assert.equal(h.button("copy-here").textContent, "copy to the saves of Main");
+  assert.equal(h.button("copy-here").textContent, "Copy to the saves of Main");
   h.listing.colonies[0].saves.unshift({ ref: "sv:9", name: "Landing (Main)" });
   h.button("copy-here").onclick();
   await h.settle();
@@ -235,7 +235,7 @@ test("rule16_2w2: the middle header, the copy-here line and the card numbers", a
 // Launch (no launch call here).
 test("rule16_2w2: enter, Switch and launch and Launch go to the Launch page", async () => {
   const h = await rule162W2Saves({ noOpen: true });
-  h.extra = (ref) => (ref === "sv:1" ? { switch: { text: "with 1.5 and list Old: loads as it is", label: "switch and launch", kind: "plan", env: "Old", plan: 3, level: "" } } : {});
+  h.extra = (ref) => (ref === "sv:1" ? { switch: { text: "with 1.5 and list Old: loads as it is", label: "Switch and launch", kind: "plan", env: "Old", plan: 3, level: "" } } : {});
   await h.open();
   h.q(".sv-tree").focus();
   assert.equal(await h.key("Enter"), true);
@@ -354,7 +354,7 @@ test("rule16_2w2: Back up and Recycle confirm inline with the preview's token", 
   await h.settle();
   h.button("confirm").onclick();
   await h.settle();
-  rule162W2Eq(h.called("SaveBackup").at(-1), ["SaveBackup", ["sv:1"], true, "tok-back up"]);
+  rule162W2Eq(h.called("SaveBackup").at(-1), ["SaveBackup", ["sv:1"], true, "tok-Back up"]);
   assert.equal(h.q(".sv-ask"), null);
   assert.equal(h.focused().dataset.key, "backup", "after Back up the focus is on Back up");
   h.button("recycle").onclick();
@@ -437,7 +437,7 @@ test("rule16_2w2: progress bars, coming back and rescan", async () => {
   assert.equal(h.said.filter((s) => s[1] === "saves read again").length, 1);
 });
 
-// 16 §2.11 "Mod changes": past 12 changes the rest fold behind Show all N; Show the full
+// 16 §2.11 "mod changes": past 12 changes the rest fold behind Show all N; Show the full
 // list unfolds the save's numbered list with the marks; the choice holds while the save
 // stays selected; no change says the list has the same Mods; a save with no list says
 // "this save's N Mods", folded; only the rows in view and 8 on each side are mounted, each
@@ -498,7 +498,7 @@ test("rule16_2w2: Mod changes fold, unfold and mount only the rows in view", asy
   assert.equal(h.button("mod-full").textContent, "show fewer");
 });
 
-// 16 §2.11 "Over time": −, + and Fit, ctrl+wheel and + - 0 zoom from 1× to 64×; zoomed,
+// 16 §2.11 "over time": −, + and Fit, ctrl+wheel and + - 0 zoom from 1× to 64×; zoomed,
 // the selected save is scrolled into view and the axis labels stand about 90 px apart; the
 // zoom is kept per colony while the page is open; the section is drawn on its own
 // (fillTime), so news redraws it while a rename stays; skeletons while the save is read;

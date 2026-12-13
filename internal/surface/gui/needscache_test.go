@@ -104,7 +104,7 @@ func TestNeedsCacheKeyInputs(t *testing.T) {
 		return err
 	})
 	choice("version mute", func() error { return e.App.SetVersionMute([]string{"pkg:tester.a"}, "1.6", true) })
-	choice("restore all", func() error { _, err := e.App.RestoreIgnored(nil, true); return err })
+	choice("Restore all", func() error { _, err := e.App.RestoreIgnored(nil, true); return err })
 }
 
 func TestNeedsEditSharesIncrementalSnapshotAndUndo(t *testing.T) {

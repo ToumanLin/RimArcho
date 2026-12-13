@@ -67,7 +67,7 @@ func rule164W3CTableRows(t *testing.T, e *testkit.Env, st *app.LoadoutState) {
 			if len(it.Actions) == 0 || it.Actions[0].Kind != w.kind || it.Actions[0].Key != w.key {
 				t.Errorf("%q: first action %+v, want %s on %s", it.Text, it.Actions, w.kind, w.key)
 			}
-			if SectionTitles[it.Section] != "handle before launch" || !it.Counted {
+			if SectionTitles[it.Section] != "Fix before launch" || !it.Counted {
 				t.Errorf("%q: section %q counted %v, want handle before launch, counted", it.Text, SectionTitles[it.Section], it.Counted)
 			}
 		}

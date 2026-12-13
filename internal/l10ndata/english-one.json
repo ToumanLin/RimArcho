@@ -13,7 +13,7 @@
    "t": " entry to"
   }
  ],
- "and %d more Mods": [
+ "And %d more Mods": [
   {
    "a": 0,
    "f": " more Mods",
@@ -1077,11 +1077,11 @@
    "t": " unused folder"
   }
  ],
- "%d updates are waiting": [
+ "%d updates waiting": [
   {
    "a": 0,
-   "f": " updates are",
-   "t": " update is"
+   "f": " updates waiting",
+   "t": " update waiting"
   }
  ],
  "%d updates available": [
@@ -1268,7 +1268,7 @@
    "t": " Mod"
   }
  ],
- "Can it run: %d items": [
+ "Diagnostics: %d items": [
   {
    "a": 0,
    "f": " items",
@@ -1492,7 +1492,7 @@
    "t": " problem"
   }
  ],
- "back up %d saves (%s)?": [
+ "Back up %d saves (%s)?": [
   {
    "a": 0,
    "f": " saves",
@@ -1506,7 +1506,7 @@
    "t": " save"
   }
  ],
- "checked %d mods; the code of %d is not read yet": [
+ "%d mods checked \u00b7 %d not read": [
   {
    "a": 0,
    "f": " mods",
@@ -1750,7 +1750,7 @@
    "t": " mod"
   }
  ],
- "ignore these %d mods' %s warnings": [
+ "Ignore these %d mods' %s warnings": [
   {
    "a": 0,
    "bf": "these ",
@@ -1764,13 +1764,6 @@
    "a": 0,
    "f": " lists",
    "t": " list"
-  }
- ],
- "it runs; look at %d items before you play": [
-  {
-   "a": 0,
-   "f": " items",
-   "t": " item"
   }
  ],
  "keep %d game folders downloaded with SteamCMD": [
@@ -1883,7 +1876,7 @@
    "t": " file"
   }
  ],
- "move %d saves to the recycle bin (%s)?": [
+ "Move %d saves to the recycle bin (%s)?": [
   {
    "a": 0,
    "f": " saves",
@@ -1960,7 +1953,7 @@
    "t": " Mod"
   }
  ],
- "patches of %d Mods find nothing": [
+ "Patches of %d Mods find nothing": [
   {
    "a": 0,
    "f": " Mods find",
@@ -2077,7 +2070,7 @@
    "t": " entry"
   }
  ],
- "retry %d items": [
+ "Retry %d items": [
   {
    "a": 0,
    "f": " items",
@@ -2441,6 +2434,78 @@
    "a": 0,
    "f": " mods",
    "t": " mod"
+  }
+ ],
+ "and %d more Mods": [
+  {
+   "a": 0,
+   "f": " more Mods",
+   "t": " more Mod"
+  }
+ ],
+ "%d updates are waiting": [
+  {
+   "a": 0,
+   "f": " updates are",
+   "t": " update is"
+  }
+ ],
+ "Can it run: %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "back up %d saves (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "checked %d mods; the code of %d is not read yet": [
+  {
+   "a": 0,
+   "f": " mods",
+   "t": " mod"
+  }
+ ],
+ "ignore these %d mods' %s warnings": [
+  {
+   "a": 0,
+   "bf": "these ",
+   "bt": "this ",
+   "f": " mods'",
+   "t": " mod's"
+  }
+ ],
+ "it runs; look at %d items before you play": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
+  }
+ ],
+ "move %d saves to the recycle bin (%s)?": [
+  {
+   "a": 0,
+   "f": " saves",
+   "t": " save"
+  }
+ ],
+ "patches of %d Mods find nothing": [
+  {
+   "a": 0,
+   "f": " Mods find",
+   "t": " Mod finds"
+  }
+ ],
+ "retry %d items": [
+  {
+   "a": 0,
+   "f": " items",
+   "t": " item"
   }
  ]
 }

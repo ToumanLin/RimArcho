@@ -235,7 +235,7 @@ export function beginPageRead(name, { replace = false, keep = false, label = "lo
       const placeholder = sc.querySelector(".page-loading");
       if (placeholder) {
         placeholder.className = "card pad err page-read-error"; placeholder.textContent = message;
-        if (retry) placeholder.append(button(T("try again"), "", retry));
+        if (retry) placeholder.append(button(T("Try again"), "", retry));
       }
       say("fail", message);
       settlePageRead();
@@ -403,7 +403,7 @@ function moveIn(curIdx, n, k) {
 // counted and open from one row. The run's errors (SEC_RUN) are the game log's: here they
 // are the rail's last block.
 const SEC_START = 0, SEC_BEFORE = 1, SEC_HINT = 3, SEC_RUN = 4;
-const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing"];
+const SECTIONS = ["Won't start", "Fix before launch", "Possible errors", "Notes"];
 // the four groups' icons and their colours (16 §2.4, §7), on each item and in the summary's
 // counts, never on a group's heading: red ⊗ cannot start, the filled ▲ handle before launch,
 // the outline ▲ in a quieter amber may cause errors, a grey ⓘ worth knowing. SEC_STATUS: the
@@ -557,7 +557,7 @@ function settleDone(data) {
     // A run's errors (last run 3, this run 6) are never what an action resolved: a list edit
     // only makes the last run stale (VM round 2026-11-05: Sort put a ✓ on all 13 last-run cards).
     if (r.done || now.has(r.id) || r.group === 3 || r.group === 6 || (r.dim && r.section === SEC_RUN) || (r.kind && fresh.has(r.kind))) continue;
-    N.done.push({ done: true, id: r.id, section: r.section, col: r.col, after: r.after, title: r.title, text: text || T("done"), batch, undo });
+    N.done.push({ done: true, id: r.id, section: r.section, col: r.col, after: r.after, title: r.title, text: text || T("Done"), batch, undo });
   }
 }
 
@@ -589,13 +589,13 @@ function checkedList(d) {
 function listChip(p) {
   const other = !p.current && !!(S.shell && S.shell.current) && S.shell.current.id !== p.id;
   const c = el("span", "list-chip" + (other ? " other" : ""), p.name);
-  c.title = other ? Tf("the game is launched with %s; this list is only open here", S.shell.current.name) : T("current list");
+  c.title = other ? Tf("the game is launched with %s; this list is only open here", S.shell.current.name) : T("Current list");
   return c;
 }
 
 // conclude: the page's answer to "will the next launch work", the summary card's verdict
 // (16 §2.4 "The conclusion"): the running game, then what is counted, then the file check's
-// state, then the last save. "ready to play" needs no counted item, a finished check of the
+// state, then the last save. "Ready" needs no counted item, a finished check of the
 // files as they are, and a save that loads. A verdict names its first cause by the item's
 // title and how many more there are, never a whole explanation; the card cuts what still
 // does not fit, and the whole verdict is its tooltip.
@@ -604,22 +604,22 @@ function conclude(d) {
   const start = open.filter((x) => x.section === SEC_START), n = open.length;
   if (S.live && S.live.running) {
     const e = S.live.errors || 0;
-    return { cls: "ok", live: true, text: !e ? T("the game is running") : e === 1 ? T("the game is running: 1 error this run") : Tf("the game is running: %s errors this run", e.toLocaleString()) };
+    return { cls: "ok", live: true, text: !e ? T("Game running") : e === 1 ? T("Game running · 1 error") : Tf("Game running · %s errors", e.toLocaleString()) };
   }
   const soFar = (t) => S.busy.analyze ? Tf("%s (so far)", t) : t;
   if (start.length) {
     const first = start[0].title || start[0].text || "";
-    return { cls: "err", icon: "err", text: soFar(start.length === 1 ? Tf("won't start: %s", first) : Tf("won't start: %s, and %d more", first, start.length - 1)) };
+    return { cls: "err", icon: "err", text: soFar(start.length === 1 ? Tf("Won't start: %s", first) : Tf("Won't start: %s · %d more", first, start.length - 1)) };
   }
-  if (n) return { cls: "warn", text: soFar(n === 1 ? T("it runs; look at 1 item before you play") : Tf("it runs; look at %d items before you play", n)) };
-  if (S.busy.analyze) return { cls: "muted", text: T("the list is fine so far") };
-  if (d.never) return { cls: "hint", text: T("the list is fine; the mods' files are not checked yet") };
-  if (d.error) return { cls: "warn", text: T("the list is fine; the file check did not finish") };
-  if (d.stale) return { cls: "hint", text: T("the list is fine; mod files changed since the last check") };
+  if (n) return { cls: "warn", text: soFar(n === 1 ? T("Ready · 1 to review") : Tf("Ready · %d to review", n)) };
+  if (S.busy.analyze) return { cls: "muted", text: T("List OK so far") };
+  if (d.never) return { cls: "hint", text: T("List OK · files not checked") };
+  if (d.error) return { cls: "warn", text: T("List OK · file check unfinished") };
+  if (d.stale) return { cls: "hint", text: T("List OK · files changed since check") };
   const sv = d.lastSave;
-  if (sv && !sv.gone && sv.level === "error") return { cls: "warn", text: T("the list can run; your last save will not load cleanly") };
-  if (sv && !sv.gone && sv.level === "warning") return { cls: "warn", text: T("the list can run; your last save will lose content") };
-  return { cls: "ok", text: T("ready to play") };
+  if (sv && !sv.gone && sv.level === "error") return { cls: "warn", text: T("Runs · last save won't load cleanly") };
+  if (sv && !sv.gone && sv.level === "warning") return { cls: "warn", text: T("Runs · last save loses content") };
+  return { cls: "ok", text: T("Ready") };
 }
 
 // leadSum: the page head's lead is the list's pill; the sentence "<list>: <verdict>" stays
@@ -640,7 +640,7 @@ function leadSum(w, d, c) {
 // It returns the card and Archo's slot.
 function summaryCard(d, c) {
   const sec = el("section", "card need-summary" + (c.cls === "err" ? " bad" : ""));
-  sec.setAttribute("aria-label", T("summary"));
+  sec.setAttribute("aria-label", T("Summary"));
   const fig = el("div", "ns-fig");
   const mid = el("div", "ns-mid");
   const v = el("p", "ns-verdict " + c.cls);
@@ -660,7 +660,7 @@ function summaryCard(d, c) {
 // needCounts: the summary's row of counts (16 §2.4): each group with items as its icon and
 // number, then the Mods changed and the updates waiting. A row with nothing keeps its
 // height, so the verdict does not move between states; it cuts at the right, never wraps.
-const COUNT_WORDS = ["won't start", "before you play", "may cause errors", "worth knowing"];
+const COUNT_WORDS = ["Won't start", "Fix before launch", "Possible errors", "Notes"];
 function needCounts(d) {
   const row = el("div", "need-counts");
   const cell = (n, label, si) => {
@@ -684,8 +684,8 @@ function needCounts(d) {
     if (n) cell(n, T(COUNT_WORDS[si]), si);
   }
   const u = N.rail && N.rail.updates;
-  if (u && u.changed) cell(u.changed, T("mods changed"));
-  if (u && u.pending) cell(u.pending, T("updates waiting"));
+  if (u && u.changed) cell(u.changed, T("Mods changed"));
+  if (u && u.pending) cell(u.pending, T("Updates waiting"));
   return row;
 }
 
@@ -739,13 +739,13 @@ function drawNeeds() {
   // The check's state is the summary's checked line, the last check's time its tooltip
   // (16 §8.9). A stale or missing check starts by itself, so the button is the spare way:
   // "up to date" and off while the shown check is current.
-  const again = act(checkCurrent(d) ? T("up to date") : T("check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
+  const again = act(checkCurrent(d) ? T("Up to date") : T("Check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
   again.classList.add("analyze-again");
   const c = conclude(d);
   const w = page("needs fill", Tf("%s: %s", checkedList(d)?.name || T("the list"), c.text),
     autoFix(),
     again,
-    act(T("game log"), "log", () => ui.go("log")));
+    act(T("Game log"), "log", () => ui.go("log")));
   markAgain(again);
   leadSum(w, d, c);
   // the summary first, across both columns (16 §2.4)
@@ -788,8 +788,8 @@ function drawNeeds() {
   // the rail: what the page also knows, as small blocks that link away. Every block is
   // always there, also with nothing to report: a block that comes and goes reads as a
   // check that was not made (16 §2.4)
-  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("your last save"), T("no save loaded yet")));
-  rbox.append(memoryBlock(d) || emptyBlock(T("memory"), T("not estimated yet")));
+  rbox.append(d.lastSave ? lastSaveCard(d.lastSave) : emptyBlock(T("Your last save"), T("No save loaded yet")));
+  rbox.append(memoryBlock(d) || emptyBlock(T("Memory"), T("Not estimated yet")));
   rbox.append(runBlock(d));
   if (d.lag) rbox.append(lagBlock(d));
   w.append(grid);
@@ -817,7 +817,7 @@ function drawNeeds() {
 function lastSaveCard(v) {
   // the save the last run loaded, or the save or colony the player chose on Saves (12 §4.8)
   const sec = el("section", "card need-card need-save");
-  sec.append(needHead(v.title || T("your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
+  sec.append(needHead(v.title || T("Your last save"), v.loaded ? Tf("loaded %s", v.loaded) : v.saved ? Tf("saved %s", v.saved) : ""));
   // one item like every other card's: status icon, the save's name, its verdict, its rows
   const lvl = v.gone ? "warn" : v.level === "error" ? "err" : v.level === "warning" ? "warn" : v.level === "writing" ? "" : "ok";
   const row = el("div", "need need-save-row lv-" + (lvl || "none"));
@@ -842,9 +842,9 @@ function lastSaveCard(v) {
   top.append(body);
   row.append(top);
   const acts = el("div", "acts");
-  if (v.ref) acts.append(button(T("open in saves"), "", () => ui.go("save:" + v.ref), lvl === "err" || lvl === "warn" ? "primary need-save-open" : "need-save-open"));
+  if (v.ref) acts.append(button(T("Open in saves"), "", () => ui.go("save:" + v.ref), lvl === "err" || lvl === "warn" ? "primary need-save-open" : "need-save-open"));
   if (v.chosen) {
-    const b = button(T("check the last loaded save"), "", held(async () => {
+    const b = button(T("Check the last loaded save"), "", held(async () => {
       try { say("ok", await api.SaveChoose("", false, true)); } catch (e) { say("fail", errText(e)); return; }
       needs(true);
     }));
@@ -953,19 +953,19 @@ function sevMark(sev) {
 // opens Changes on the list, and the subscriptions with an update waiting.
 function updatesBlock(rail) {
   const u = rail && rail.updates;
-  if (!u) return emptyBlock(T("mod updates"), "…");
+  if (!u) return emptyBlock(T("Mod updates"), "…");
   const sec = el("section", "card need-card need-stat need-upd");
-  sec.append(needHead(T("mod updates"), u.noScan ? "" : u.since));
+  sec.append(needHead(T("Mod updates"), u.noScan ? "" : u.since));
   const body = el("div", "need-stat-body");
   const open = () => { changesPlan(); ui.go("changes"); };
-  if (u.noScan) body.append(railLine(T("the mods are not scanned yet")));
-  else if (!u.changed) body.append(railLine(T("no mod changed")));
+  if (u.noScan) body.append(railLine(T("Mods not scanned yet")));
+  else if (!u.changed) body.append(railLine(T("No changes")));
   else {
     const t = u.changed === 1 ? T("1 mod changed") : Tf("%d mods changed", u.changed);
     body.append(railLine(u.attention ? t + T(", ") + (u.attention === 1 ? T("1 needs a look") : Tf("%d need a look", u.attention)) : t, open, T("see what changed"), u.attention ? "warn" : ""));
   }
-  if (u.pending) body.append(railLine(u.pending === 1 ? T("1 update is waiting") : Tf("%d updates are waiting", u.pending), () => ui.go("changes"), T("see the updates")));
-  else body.append(railLine(u.checked ? Tf("no update waiting (checked %s)", u.checked) : T("updates not looked for yet")));
+  if (u.pending) body.append(railLine(u.pending === 1 ? T("1 update waiting") : Tf("%d updates waiting", u.pending), () => ui.go("changes"), T("see the updates")));
+  else body.append(railLine(u.checked ? Tf("Up to date · checked %s", u.checked) : T("Updates not checked yet")));
   sec.append(body);
   return sec;
 }
@@ -978,7 +978,7 @@ function memoryBlock(d) {
   if (!it || !it.bars?.length) return null;
   const tight = it.status > 0;
   const sec = el("section", "card need-card need-stat need-mem");
-  sec.append(needHead(T("memory")));
+  sec.append(needHead(T("Memory")));
   const body = el("div", "need-stat-body");
   body.append(memBars(it.bars));
   // tight: the estimate's words under the bars, with ▲ (or ✕ when the system cannot reserve it)
@@ -1002,7 +1002,7 @@ function memoryBlock(d) {
 function lagBlock(d) {
   const v = d.lag || {};
   const sec = el("section", "card need-card need-stat need-lag");
-  sec.append(needHead(T("what slows your game"), v.has ? v.when : ""));
+  sec.append(needHead(T("What slows your game"), v.has ? v.when : ""));
   const body = el("div", "need-stat-body");
   const save = d.lastSave && !d.lastSave.gone ? d.lastSave.name : "";
   const go = save && v.supported && !S.busy.lag ? held(async () => {
@@ -1010,21 +1010,21 @@ function lagBlock(d) {
     drawNeeds();
   }) : null;
   if (!v.supported) body.append(railLine(v.why || T("needs RimWorld 1.7: older versions have no built-in profiler")));
-  else if (S.busy.lag) body.append(railLine(T("analysing in a test run…")));
+  else if (S.busy.lag) body.append(railLine(T("Analysing in a test run…")));
   else if (!v.has) body.append(railLine(save ? T("not analysed yet") : T("load a save in the game once, then analyse it here"), go, T("analyse"), ""));
   else {
     if (v.tps) {
       // ticks per second at 3x against its 180, as a bar
       body.append(lagBar(Tf("%s ticks/s at 3x", Math.round(v.tps)), Math.min(1, v.tps / 180), Tf("%s at 3x: %s ticks per second of 180, %s frames per second", v.save, Math.round(v.tps), Math.round(v.fps)), "speed"));
     }
-    if (!v.deep) body.append(railLine(T("no Mod was timed in this analysis")));
+    if (!v.deep) body.append(railLine(T("No Mod timed in this analysis")));
     const top = (v.mods || [])[0]?.share || 0;
     for (const m of v.mods || []) {
       const tip = [Tf("%s: %s of the main thread's time", m.name, pct(m.share)), m.top ? Tf("costliest: %s", m.top) : "", m.patch ? T("mostly in its Harmony patches") : ""].filter(Boolean).join("\n");
       body.append(lagBar(m.name, top ? m.share / top : 0, tip, "", pct(m.share)));
     }
-    if (v.more > 0) body.append(railLine(Tf("and %d more Mods", v.more)));
-    body.append(railLine(Tf("analysed %s", v.save), go, T("analyse again"), ""));
+    if (v.more > 0) body.append(railLine(Tf("And %d more Mods", v.more)));
+    body.append(railLine(Tf("Analysed %s", v.save), go, T("analyse again"), ""));
   }
   sec.append(body);
   return sec;
@@ -1064,7 +1064,7 @@ function runBlock(d) {
       : r.warnings === 1 ? T("1 warning last time") : r.warnings ? Tf("%d warnings last time", r.warnings) : T("no errors last time"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
-  const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("game running")) : d.lastRunDay || "");
+  const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("Game running")) : d.lastRunDay || "");
   if (!live && d.lastRun) h.title = d.lastRun;
   if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
@@ -1129,7 +1129,7 @@ function runBlock(d) {
     if (r.more && (N.runOpen || !fold)) rows.append(el("div", "need-run-rest", Tf("and %d more", r.more)));
   }
   if (rows.children.length) body.append(rows);
-  if (n || live || r.warnings) body.append(button(T("open game log"), "l", () => ui.go("log"), "go x"));
+  if (n || live || r.warnings) body.append(button(T("Open game log"), "l", () => ui.go("log"), "go x"));
   if (body.children.length) sec.append(body);
   return sec;
 }
@@ -1142,7 +1142,7 @@ function autoFix() {
   const enable = items.filter((it) => it.target && (it.actions || []).some((a) => a.kind === "enable")).length;
   if (!enable) return null;
   const n = enable + items.filter((it) => (it.actions || []).some((a) => a.kind === "sort")).length;
-  const b = act(Tf("fix %d automatically", n), "ok", async () => {
+  const b = act(Tf("Fix %d automatically", n), "ok", async () => {
     snapshot();
     const r = await ui.edited(() => api.CompleteDependencies(), true);
     if (r == null) N.before = null;
@@ -1205,7 +1205,7 @@ function needCard(it, ci, i) {
   const first = acts.find((a) => a.kind !== "fold" && !(a.kind === "view" && a.argv?.[0] === "identity"));
   if (first) {
     const choice = first.kind === "choose-disable" || first.kind === "stand-in" || first.kind === "answer";
-    const b = button(choice ? T("choose") : first.label, "", (e) => {
+    const b = button(choice ? T("Choose") : first.label, "", (e) => {
       e?.stopPropagation?.();
       setCur(ci, i);
       if (choice) return focusButtons(it, ".need-foot .btn");
@@ -1262,7 +1262,7 @@ function needCard(it, ci, i) {
     }
     const answer = a.kind === "answer";
     const b = button(a.label, a.key, pick(a), answer ? "" : main ? "primary" : "", actionWrite(a));
-    if (a.title) b.title = a.title;
+    if (a.title || a.tip) b.title = a.title || a.tip;
     if (!answer) main = false;
     btns.append(b);
   }
@@ -1328,7 +1328,7 @@ function doneLine(d, ci, i) {
   const body = el("div", "body");
   body.append(el("span", "done-what", d.text), el("span", "done-title", d.title));
   row.append(ic, body);
-  if (d.undo && d.batch === undoBatch()) row.append(button(T("undo"), "u", () => undoDone(), "small", "undo"));
+  if (d.undo && d.batch === undoBatch()) row.append(button(T("Undo"), "u", () => undoDone(), "small", "undo"));
   row.onclick = () => setCur(ci, i);
   return row;
 }
@@ -1338,7 +1338,7 @@ function confirmRow(it, a) {
   const box = el("div", "need-confirm");
   box.append(el("span", "t", a.kind === "repair-links" ? T("apply the repair shown above?") : (a.warn || a.label)));
   const yes = button(a.label, "enter", () => confirmYes(), "primary", actionWrite(a));
-  const no = button(T("cancel"), "esc", () => { N.ask = null; drawNeeds(); });
+  const no = button(T("Cancel"), "esc", () => { N.ask = null; drawNeeds(); });
   box.append(yes, no);
   return box;
 }
@@ -1539,15 +1539,15 @@ function checkState(d) {
   let words = {
     checking: T("checking the mods' files…"),
     never: T("the mods' files are not checked yet"),
-    stale: d.error ? T("the file check did not finish") : T("the files changed since the last check"),
-    current: T("up to date"),
+    stale: d.error ? T("the file check did not finish") : T("Files changed since last check"),
+    current: T("Up to date"),
   }[kind];
   const sc = N.rail && N.rail.security;
   if (kind === "current" && sc && sc.mods) {
     const left = sc.mods - sc.read;
-    words = left > 0 ? Tf("checked %d mods; the code of %d is not read yet", sc.mods, left) : sc.mods === 1 ? T("checked the 1 mod") : Tf("checked all %d mods", sc.mods);
+    words = left > 0 ? Tf("%d mods checked · %d not read", sc.mods, left) : sc.mods === 1 ? T("checked the 1 mod") : Tf("checked all %d mods", sc.mods);
   }
-  if (S.live && S.live.running) words = S.live.pack ? Tf("pack %s", S.live.pack) : S.live.since ? Tf("the game is running since %s", S.live.since) : T("game running");
+  if (S.live && S.live.running) words = S.live.pack ? Tf("pack %s", S.live.pack) : S.live.since ? Tf("the game is running since %s", S.live.since) : T("Game running");
   const tip = d.checked && (kind === "current" || kind === "stale") ? words + ", " + d.checked : words;
   const s = el("p", "check-state " + kind, words);
   s.title = tip;
@@ -1715,7 +1715,7 @@ export async function gameLog(path, open = false) {
   L.loading = !(L.page && L.page.path && (L.page.path === path || !path));
   // a re-read of the shown log (the game appended to it): the cursor stays on its cluster
   const kept = L.loading ? null : logRows()[L.cur];
-  const read = beginPageRead("log", { replace: L.loading, label: "reading the log…", retry: () => gameLog(path, true) });
+  const read = beginPageRead("log", { replace: L.loading, label: "Reading the log…", retry: () => gameLog(path, true) });
   const current = read.current;
   let p;
   try { p = reply(await api.LogPage(path || "")); } catch (e) {
@@ -1785,8 +1785,8 @@ function drawGameLog() {
   if (p && p.path && !L.loading) {
     if (p.selected) { /* its errors are on Can it run already: nothing to say */ }
     // the game still writes it: listed as this run, as the last run once the game exits
-    else if (p.live) right.push(el("span", "muted", T("the game is writing it: its errors join Can it run when it exits")));
-    else right.push(button(T("add its errors to Can it run"), "", held(async () => {
+    else if (p.live) right.push(el("span", "muted", T("the game is writing it: its errors join Diagnostics when it exits")));
+    else right.push(button(T("Add its errors to Diagnostics"), "", held(async () => {
       try { say("ok", await api.SelectLog(p.path)); } catch (e) { say("fail", errText(e)); }
       await ui.reload();
       gameLog(p.path);
@@ -1812,7 +1812,7 @@ function drawGameLog() {
   if (L.error) { w.append(el("div", "card empty-state err", L.error)); return; }
   if (p && p.noMonitor && !L.loading) w.append(noMonitor(p));
   if (L.pending) { w.append(el("div", "card empty-state", Tf("the mods are analysed for %s first (once per game version)…", L.pending))); return; }
-  if (L.loading) { const c = el("div", "card pad"); c.append(shimmer(T("reading the log…"), 6)); w.append(c); return; }
+  if (L.loading) { const c = el("div", "card pad"); c.append(shimmer(T("Reading the log…"), 6)); w.append(c); return; }
   if (!p || !p.path) { w.append(el("div", "card empty-state", T("no Player.log found"))); return; }
   const mon = p.monitor;
   if (!mon) L.tab = 0;
@@ -1924,7 +1924,7 @@ function drawGameLog() {
 
 // ---- selected entries (16 §2.10, issue #66) ----
 // ctrl+click and shift+click select entries on the tab shown as the editor's lists do
-// (pickClick); a plain click, esc or the bar's "clear the selection" clears it. A bar floats
+// (pickClick); a plain click, esc or the bar's "Clear the selection" clears it. A bar floats
 // over the list's foot while any is selected: copy (ctrl+c) and export as .txt take the
 // selected entries' log text, in the order shown, one after another.
 const selKey = (i) => (L.tab === 1 ? monEntries()[i]?.key : logRows()[i]?.cluster) || "";
@@ -1955,9 +1955,9 @@ function drawLogBar() {
   bar.hidden = !L.sel.size;
   if (!L.sel.size) return;
   bar.append(el("span", "accent", Tf("selected %d", L.sel.size)),
-    button(T("copy"), "ctrl+c", copyLogSel),
-    button(T("export as .txt"), "", held(exportLogSel)),
-    button(T("clear the selection"), "esc", clearLogSel, "quiet"));
+    button(T("Copy"), "ctrl+c", copyLogSel),
+    button(T("Export as .txt"), "", held(exportLogSel)),
+    button(T("Clear the selection"), "esc", clearLogSel, "quiet"));
 }
 async function copyLogSel() {
   const n = L.sel.size, text = await selLogText();
@@ -1992,9 +1992,9 @@ export function logHints() {
   if (L.page?.monitor) out.push({ key: "←→", label: T("section") });
   if (L.tab === 1 && L.page?.monitor) out.push({ key: "enter", label: T("expand / close") });
   // with entries selected, what the bar does takes the log text's place
-  if (L.sel.size) out.push({ key: "ctrl+c", label: T("copy") }, { key: "esc", label: T("clear the selection") });
+  if (L.sel.size) out.push({ key: "ctrl+c", label: T("Copy") }, { key: "esc", label: T("Clear the selection") });
   else out.push({ key: "2", label: T("the log text") });
-  out.push({ key: "ctrl+k", label: T("commands") }, { key: "?", label: T("all keys") });
+  out.push({ key: "ctrl+k", label: T("commands") }, { key: "?", label: T("All keys") });
   return out;
 }
 
@@ -2051,12 +2051,12 @@ const isArcho = (mon) => !!mon && /^ArchoMonitor/i.test(mon.label || "");
 function noMonitor(p) {
   const n = el("div", "lognote");
   n.append(el("span", "", p.noMonitor));
-  if (p.addMonitor) n.append(button(T("add Archo Monitor"), "", held(async () => {
+  if (p.addMonitor) n.append(button(T("Add Archo Monitor"), "", held(async () => {
     try { say("ok", await api.AddMonitor(), true); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
     gameLog(L.path);
   }), "small", "add-monitor"));
-  if (p.installMonitor) n.append(button(T("install it"), "", held(async () => {
+  if (p.installMonitor) n.append(button(T("Install it"), "", held(async () => {
     say("busy", T("installing Archo Monitor…"));
     try { say("ok", await api.InstallMonitor()); } catch (e) { say("fail", errText(e)); }
     await ui.reload();
@@ -2281,7 +2281,7 @@ function markLog(keepScroll, now = false) {
     if (!had.stale) return;
   } else {
     box.innerHTML = "";
-    box.append(shimmer(T("loading…"), 8));
+    box.append(shimmer(T("Loading…"), 8));
   }
   clearTimeout(detailTimer);
   L.want = k;
@@ -2381,15 +2381,15 @@ function patternCard(c) {
   if (c.known) d.append(el("div", "ps known", c.known));
   const more = el("div", "pmore");
   const row = (k, v) => { if (!v) return; const r = el("div", "pr"); r.append(el("span", "k", k), el("span", "v word-facts", v)); more.append(r); };
-  if (c.causes && c.causes.length) row(T("common causes"), c.causes.join(T("; ")));
-  if (c.fixes && c.fixes.length) row(T("kinds of fix"), c.fixes.join("  "));
+  if (c.causes && c.causes.length) row(T("Common causes"), c.causes.join(T("; ")));
+  if (c.fixes && c.fixes.length) row(T("Kinds of fix"), c.fixes.join("  "));
   if (more.childNodes.length) d.append(more);
   // the numbers behind it, folded under one question (16 §2.10)
   const facts = [c.seen, c.gone].filter(Boolean).join("  ");
   if (facts) {
     const f = el("div", "pm word-facts", facts);
     f.hidden = true;
-    const b = button(T("how sure is this?"), "", () => { f.hidden = !f.hidden; b.setAttribute("aria-expanded", String(!f.hidden)); }, "link");
+    const b = button(T("How sure is this?"), "", () => { f.hidden = !f.hidden; b.setAttribute("aria-expanded", String(!f.hidden)); }, "link");
     b.setAttribute("aria-expanded", "false");
     d.append(b, f);
   }
@@ -2403,7 +2403,7 @@ export { changes, changesHints, changesFiltered, changesPlan, openAdd, addHints,
 // rescanButton: icon, label and R; iconOnly (the list editor's head, 16 §2.5) keeps the
 // words in the hover and the accessible name.
 export function rescanButton(label, iconOnly = false) {
-  const words = S.busy.scan ? T("scanning…") : label || T("rescan");
+  const words = S.busy.scan ? T("scanning…") : label || T("Rescan");
   const b = button(iconOnly ? "" : words, iconOnly ? "" : "R", () => ui.cmd("rescan"), iconOnly ? "icon" : "", "rescan");
   b.classList.add("rescan");
   if (label) b.dataset.label = label;
@@ -2583,7 +2583,7 @@ export async function checkDirectories() {
     // cancelling a confirmation goes back to this panel, with the folders still to locate
     const choose = () => directoryPrompt(d, false, async () => { await ui.reload(); checkDirectories(); }, () => checkDirectories());
     left.append(el("div", "name", d.label), editablePath(copyablePath(el("div", "sub", d.path), d.path), choose));
-    row.append(left, button(T("locate"), "", choose));
+    row.append(left, button(T("Locate"), "", choose));
     body.append(row);
   }
   pop.panel(T("some directories need their new location"), body, T("skip for now"), () => {});
@@ -2608,11 +2608,11 @@ function directoryPrompt(d, moving, after, back = null) {
         let other;
         try { other = await api.GameFolderLocate(d.id, selected); } catch (e) { return say("fail", errText(e)); }
         if (other?.env) {
-          return pop.confirm(T("game folder"), [...(other.lines || []), d.path + " → " + selected], T("apply"), async () => {
+          return pop.confirm(T("game folder"), [...(other.lines || []), d.path + " → " + selected], T("Apply"), async () => {
             try {
               const lines = await api.ApplySetting(["env", "set", other.env, "--game", "{}", "--yes"], selected);
               if (S.popup === popup) pop.close();
-              say("ok", lines?.[0] || T("done"));
+              say("ok", lines?.[0] || T("Done"));
               if (after) await after();
             } catch (e) { say("fail", errText(e)); }
           }, "apply", back);
@@ -2620,7 +2620,7 @@ function directoryPrompt(d, moving, after, back = null) {
       }
       // A game folder several Game Configs share moves for all of them: say which (03 §6).
       if ((d.configs?.length || 0) > 1) {
-        return pop.confirm(d.label, [T("every Game Config on this game folder moves with it:"), d.configs.join(", "), d.path + " → " + selected], T("locate"), set, "apply", back);
+        return pop.confirm(d.label, [T("every Game Config on this game folder moves with it:"), d.configs.join(", "), d.path + " → " + selected], T("Locate"), set, "apply", back);
       }
       return set();
     }
@@ -2672,7 +2672,7 @@ function settingRunner(again) {
       // a queued task that already failed keeps its failure on the status line, not "in the
       // queue" (regression 2026-12-11 W2 bug 5)
       const s = $("#status");
-      if (!(s?.dataset.kind === "fail" && s.dataset.message !== said)) say("ok", (out && out[0]) || T("done"));
+      if (!(s?.dataset.kind === "fail" && s.dataset.message !== said)) say("ok", (out && out[0]) || T("Done"));
     } catch (e) { if (S.screen === screen && S.screenSeq === epoch) { say("fail", errText(e)); if (field) fieldStatusError(field, $("#status")); } return; }
     if (S.screen !== screen || S.screenSeq !== epoch) return;
     if (background) return refreshSettingTasks(true);
@@ -2787,11 +2787,11 @@ function renderGroupRows(card, g, again, ids) {
       const d = { id: it.directory, label: it.label, path: it.value, configs: it.configs };
       const after = async () => { await ui.reload(); again(); };
       const btns = el("span", "dir-btns");
-      const locate = button(T("locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting");
-      const move = button(T("move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting");
+      const locate = button(T("Locate"), "", () => directoryPrompt(d, false, after), "", "apply-setting");
+      const move = button(T("Move to…"), "", () => directoryPrompt(d, true, after), "", "apply-setting");
       // every row has the two buttons: each says which folder it acts on
-      locate.setAttribute("aria-label", T("locate") + " " + it.label);
-      move.setAttribute("aria-label", T("move to…") + " " + it.label);
+      locate.setAttribute("aria-label", T("Locate") + " " + it.label);
+      move.setAttribute("aria-label", T("Move to…") + " " + it.label);
       btns.append(locate, move);
       // another action ("remove") has a column of its own before them, so locate and move
       // line up and end at the card's right edge on every row
@@ -2804,7 +2804,7 @@ function renderGroupRows(card, g, again, ids) {
         value => applyPathSetting(it, value, again), { file: !!it.file }), "", "apply-setting"));
     } else if (it.edit === "url") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value, paths: [it.value] }),
-        button(T("change…"), "", () => urlPrompt(it.label, it.value, value => run(it.argv, value)), "", "apply-setting"));
+        button(T("Change…"), "", () => urlPrompt(it.label, it.value, value => run(it.argv, value)), "", "apply-setting"));
     } else if (it.links?.length) {
       for (const link of it.links) right.append(button(link.label, "", () => api.OpenURL(link.url).catch(e => say("fail", errText(e))), "community-link"));
     } else if (it.edit) {
@@ -2814,7 +2814,7 @@ function renderGroupRows(card, g, again, ids) {
       inp.value = it.editValue ?? it.value ?? "";
       inp.spellcheck = false;
       inp.setAttribute("aria-labelledby", label.id);
-      const ok = button(T("apply"), "", () => run(it.argv, inp.value.trim(), null, false, inp), "", "apply-setting");
+      const ok = button(T("Apply"), "", () => run(it.argv, inp.value.trim(), null, false, inp), "", "apply-setting");
       inp.onkeydown = (e) => { if (e.key === "Enter") { e.stopPropagation(); ok.click(); } };
       if (it.editValue !== undefined) right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
       right.append(inp);
@@ -2842,8 +2842,8 @@ function renderGroupRows(card, g, again, ids) {
   }
   // RimArcho's local folder moves as a whole from its heading (archo folder move local)
   if (rows) folderFolds(card, g, rows, (f) => {
-    const b = button(T("move to…"), "", () => directoryPrompt({ id: f.move, label: T("RimArcho's folder"), path: f.root }, true, async () => { await ui.reload(); again(); }), "", "apply-setting");
-    b.setAttribute("aria-label", T("move to…") + " " + T("RimArcho's folder"));
+    const b = button(T("Move to…"), "", () => directoryPrompt({ id: f.move, label: T("RimArcho's folder"), path: f.root }, true, async () => { await ui.reload(); again(); }), "", "apply-setting");
+    b.setAttribute("aria-label", T("Move to…") + " " + T("RimArcho's folder"));
     return b;
   });
   return restyle;
@@ -3041,7 +3041,7 @@ export function urlPrompt(title, value, done) {
     input.oninput = () => { error.textContent = ""; syncError(); };
     const body = el("div", "body"); body.append(input, error);
     const actions = el("div", "btns");
-    actions.append(button(T("cancel"), "", () => pop.close()), button(T("OK"), "", apply, "primary", "apply-setting"));
+    actions.append(button(T("Cancel"), "", () => pop.close()), button(T("OK"), "", apply, "primary", "apply-setting"));
     box.append(body, actions);
     p.keys = e => {
       if (e.key === "Enter" && e.target === input) { e.preventDefault(); apply(); }
@@ -3069,7 +3069,7 @@ export async function environment() {
   const top = sc.scrollTop;
   sc.innerHTML = "";
   const current=(p.envs||[]).find(e=>e.current);
-  const w = page("env", T("Game Config = game version + Mod options; RimWorld starts from it"), act(T("Add Game Config"), "plus", () => ui.go("guide")), act(T("copy the game folder…"), "copy", () => ui.go("guide:copy")), rescanButton());
+  const w = page("env", T("Game Config = game version + Mod options; RimWorld starts from it"), act(T("Add Game Config"), "plus", () => ui.go("guide")), act(T("Copy the game folder…"), "copy", () => ui.go("guide:copy")), rescanButton());
   sc.append(w);
   // 1. the game versions on this computer (16 §2.8): each game, the configs that play it
   const gameLab = el("div", "label section", T("game versions on this computer"));
@@ -3120,9 +3120,9 @@ export async function environment() {
       current.onclick = () => { if (S.busy.env && S.busy.env !== e.name) ui.useEnv(e.name); };
       row.append(current);
     } else {
-      row.append(button(T("use this one"), "", () => ui.useEnv(e.name)));
+      row.append(button(T("Use this one"), "", () => ui.useEnv(e.name)));
     }
-    row.append(button(T("remove Game Config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
+    row.append(button(T("Remove Game Config"), "", () => removeEnv(e.name), "quiet danger", "remove-env"));
     card.append(row);
   }
   w.append(card);
@@ -3130,7 +3130,7 @@ export async function environment() {
   // reading it (the TUI's Game Config picker shows the same notice)
   for (const notice of p.notices || []) {
     const n = el("p", "notice", notice);
-    n.append(" ", button(T("got it"), "", held(async () => {
+    n.append(" ", button(T("Got it"), "", held(async () => {
       try { await api.AcknowledgeAliasNotice(); n.remove(); } catch (e) { say("fail", errText(e)); }
     }), "quiet"));
     w.append(n);
@@ -3148,7 +3148,7 @@ export async function removeEnv(name) {
   const popup = S.popup;
   try { p = await api.EnvRemovePreview(name); } catch (e) { say("fail", errText(e)); return; }
   if (S.popup !== popup) return; // a dialog opened meanwhile stays
-  pop.confirm(p.title, p.lines, T("remove Game Config"), async () => {
+  pop.confirm(p.title, p.lines, T("Remove Game Config"), async () => {
     try { say("ok", await api.RemoveEnv(name)); } catch (e) { say("fail", errText(e)); return; }
     for (const c of S.cols) { c.query = ""; c.cursor = 0; c.sel.clear(); }
     await ui.reload();
@@ -3168,6 +3168,6 @@ async function applyPathSetting(it, value, again) {
     // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
     if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
     // confirmed here: env set applies what it would otherwise only preview (03 §6.2)
-    pop.confirm(T("game folder"), [...lines, value], T("apply"), () => run([...it.argv, "--yes"]));
+    pop.confirm(T("game folder"), [...lines, value], T("Apply"), () => run([...it.argv, "--yes"]));
   } catch (e) { say("fail", errText(e)); }
 }

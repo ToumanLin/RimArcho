@@ -79,7 +79,7 @@ async function loadList(current = () => true) {
   if (!current()) return;
   L.rows = (l && l.rows) || []; L.others = (l && l.others) || 0; L.un = (l && l.unfinished) || [];
   // This window's build before its child wrote its first state.
-  if (l && l.building && !L.un.some((u) => u.name === l.building)) L.un.unshift({ name: l.building, running: true, facts: T("checking the list…") });
+  if (l && l.building && !L.un.some((u) => u.name === l.building)) L.un.unshift({ name: l.building, running: true, facts: T("Checking the list…") });
   for (const u of L.un) if (u.running && S.packBuild && S.packBuild.name === u.name) u.progress = S.packBuild;
 }
 
@@ -92,7 +92,7 @@ export async function list() {
   const sc = S.screen === "packs" && !S.packFocus ? $("#screen") : openScreen("packs");
   sc.innerHTML = "";
   const w = page("packs", "",
-    act(T("create a pack"), "packs", () => ui.go("build"), "B"));
+    act(T("Create a pack"), "packs", () => ui.go("build"), "B"));
   sc.append(w);
   for (const u of L.un) w.append(buildCard(u));
   const card = packCard = el("section", "card data-table");
@@ -124,10 +124,10 @@ export async function pack(name) {
   P = p;
   const sc = S.screen === "packs" && S.packFocus === name ? $("#screen") : openScreen("packs");
   sc.innerHTML = "";
-  const play = act(T("play"), "play", () => launch(), "L", "pack-launch");
+  const play = act(T("Play"), "play", () => launch(), "L", "pack-launch");
   play.classList.add("primary"); // never disabled: the launch goes past what the check finds (09 §2)
-  const w = page("packs pack-page", P.facts.join("  "), button(T("export"), "e", () => exportPack(false)),
-    button(T("export the list"), "E", () => exportPack(true)), button(T("move to the recycle bin"), "Del", () => removePack(), "danger", "pack-remove"), play);
+  const w = page("packs pack-page", P.facts.join("  "), button(T("Export"), "e", () => exportPack(false)),
+    button(T("Export the list"), "E", () => exportPack(true)), button(T("Move to the recycle bin"), "Del", () => removePack(), "danger", "pack-remove"), play);
   sc.append(w);
   const items = P.check?.items || [];
   const tooltip = items.map((item) => item.text).join("\n");
@@ -137,13 +137,18 @@ export async function pack(name) {
   if (visible.length) {
     const note = el("p", "note word-facts warn", visible.join("; "));
     // a version in the way: moving it first is the first fix (10 §3), then the ignore
-    if (P.moves) note.append(" ", button(T("move into the backup library and play"), "M", () => moveAndLaunch(P.name, P.moves)));
+    if (P.moves) note.append(" ", button(T("Move into the backup library and play"), "M", () => moveAndLaunch(P.name, P.moves)));
     note.title = tooltip;
     // one press, no question (16 §2.4, §2.5); Settings › ignored warnings brings them back
-    if (P.warns) note.append(" ", button(T("do not warn about this pack again"), "I", async () => {
-      try { say("ok", await api.PackIgnore(P.name)); } catch (e) { return say("fail", errText(e)); }
-      pack(P.name);
-    }));
+    // the label is the verb, the sentence its tooltip (#78)
+    if (P.warns) {
+      const ignore = button(T("Ignore"), "I", async () => {
+        try { say("ok", await api.PackIgnore(P.name)); } catch (e) { return say("fail", errText(e)); }
+        pack(P.name);
+      });
+      ignore.title = T("Do not warn about this pack again");
+      note.append(" ", ignore);
+    }
     w.querySelector(".page-head").after(note);
   }
   // a dry run that could not run (a game is running): say so, not "no warnings"
@@ -180,7 +185,7 @@ export async function launchPack(name) {
 
 // moveAndLaunch: one confirmation lists the moves, then the pack launches after them (10 §3).
 function moveAndLaunch(name, moves) {
-  pop.confirm(T("move the other versions into the backup library"), moves, T("move and go on"), async () => {
+  pop.confirm(T("Move the other versions into the backup library"), moves, T("move and go on"), async () => {
     say("busy", T("moving into the backup library…"));
     let o2;
     try { o2 = await api.PackLaunch(name, true); } catch (e) { return say("fail", errText(e)); }
@@ -191,7 +196,7 @@ function moveAndLaunch(name, moves) {
 function sayLaunched(o) {
   say(o.refused ? "fail" : o.warnings ? "warn" : "ok", [o.text, ...(o.warnings || [])].join("  "));
   if (!o.refused) S.launchSaid = o.text; // main.js launchEnded
-  if (o.refused && o.refused.length > 1) pop.text(T("launch"), o.refused);
+  if (o.refused && o.refused.length > 1) pop.text(T("Launch"), o.refused);
   ui.reload();
 }
 
@@ -205,7 +210,7 @@ async function exportPack(list) {
     const t = await api.PackExport(name, "", list);
     if (t) say("ok", t);
   } catch (e) {
-    pop.ask(list ? T("export the list") : T("export the pack"), T("the new file") + ": " + name + (list ? ".archolist.json" : ".archopack"), async (file) => {
+    pop.ask(list ? T("Export the list") : T("export the pack"), T("the new file") + ": " + name + (list ? ".archolist.json" : ".archopack"), async (file) => {
       if (!file) return;
       try { say("ok", await api.PackExport(name, file, list)); } catch (e2) { say("fail", errText(e2)); }
     });
@@ -217,7 +222,7 @@ async function removePack() {
   const name = P.name;
   let links;
   try { links = await api.PackRemovePreview(name); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(T("move to the recycle bin"), [Tf("pack %s goes to the recycle bin; you can restore it from there", name), ...(links || [])], T("move to the recycle bin"), async () => {
+  pop.confirm(T("Move to the recycle bin"), [Tf("pack %s goes to the recycle bin; you can restore it from there", name), ...(links || [])], T("Move to the recycle bin"), async () => {
     try { say("ok", await api.PackRemove(name)); } catch (e) { return say("fail", errText(e)); }
     await ui.reload();
     ui.go("packs");
@@ -248,12 +253,12 @@ function buildCard(u) {
   left.append(el("div", "name", u.running ? Tf("creating pack %s", u.name) : u.name), el("div", "sub word-facts", u.facts || ""));
   const right = el("div", "r");
   if (u.running) {
-    right.append(button(T("stop"), "", held(async () => {
+    right.append(button(T("Stop"), "", held(async () => {
       try { say("ok", await api.PackStop(u.name)); } catch (e) { say("fail", errText(e)); }
     })));
   } else {
-    right.append(button(T("create again"), "", () => startBuild(u.name), "", "pack-build"));
-    right.append(button(T("delete what it copied"), "", () => pop.confirm(T("delete what it copied"), [Tf("the unfinished pack %s and what it copied (%s) are deleted; your mods are not touched", u.name, u.copied || "?")], T("delete what it copied"), async () => {
+    right.append(button(T("Create again"), "", () => startBuild(u.name), "", "pack-build"));
+    right.append(button(T("Delete what it copied"), "", () => pop.confirm(T("Delete what it copied"), [Tf("the unfinished pack %s and what it copied (%s) are deleted; your mods are not touched", u.name, u.copied || "?")], T("Delete what it copied"), async () => {
       say("busy", T("deleting what it copied…"));
       try { say("ok", await api.PackRemoveUnfinished(u.name)); } catch (e) { say("fail", errText(e)); }
       redraw();
@@ -313,7 +318,7 @@ export async function build(again = false) {
   if (again && B.loading) return;
   const seq = ++B.seq;
   if (!again) { B.dry = null; ++B.drySeq; B.page = null; B.tex = 0; B.name = ""; B.nameErr = ""; B.error = ""; B.noSettings = false; B.keep = false; B.update = false; B.rev = 0; }
-  const read = beginPageRead("build", { replace: !again, label: "checking the list…" });
+  const read = beginPageRead("build", { replace: !again, label: "Checking the list…" });
   B.loading = true;
   try {
     const [p] = await Promise.all([
@@ -418,13 +423,13 @@ function syncMeasure() {
     if (!step) continue;
     step.classList.remove("bad", "warn");
     const text = step.querySelector(".x");
-    text.replaceChildren(B.error ? el("span", "err", B.error) : shimmer(T("checking the list…"), key === "textures" ? 3 : 1));
+    text.replaceChildren(B.error ? el("span", "err", B.error) : shimmer(T("Checking the list…"), key === "textures" ? 3 : 1));
     // a failed count keeps count the textures, to try again; the step's own buttons go while
     // counting, never the textures choice in its body (it keeps its value and focus)
     step.querySelectorAll(B.loading ? "ul, :scope > button" : "ul").forEach((n) => n.remove());
   }
   const size = $("#pk-size");
-  if (size) size.replaceChildren(B.error ? el("span", "err", B.error) : shimmer(T("checking the list…"), 1));
+  if (size) size.replaceChildren(B.error ? el("span", "err", B.error) : shimmer(T("Checking the list…"), 1));
 }
 
 // nextTex: the D key steps through the choices.
@@ -445,7 +450,7 @@ function drawBuild() {
   const focusTex = document.activeElement && document.activeElement.id === "pk-tex";
   sc.innerHTML = "";
   const w = page("build", "",
-    button(T("cancel"), "esc", () => ui.go("plan")));
+    button(T("Cancel"), "esc", () => ui.go("plan")));
   const cols = el("div", "bd-cols");
   const why = el("div", "bd-why");
   const left = el("div", "bd-left");
@@ -475,7 +480,7 @@ function drawBuild() {
     if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); go(); }
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (B.dry !== null) closeDryRun(); else name.blur(); }
   };
-  nameRow.append(el("span", "k", T("name")), name);
+  nameRow.append(el("span", "k", T("Name")), name);
   const nameError = el("div", "bd-err", ""); fieldError(name, nameError);
   // a pack of this name: offer its next revision (10 §2), which keeps its saves and settings
   const revRow = el("label", "xc-check bd-rev");
@@ -529,16 +534,16 @@ function drawBuild() {
       sel.onchange = () => setTex(+sel.value);
       body.insertBefore(sel, body.children[1]);
     }
-    if (s.go) r.append(button(T("install"), "", () => ui.go(s.go), "primary"));
-    if (s.count && !B.loading && !S.packBuild) r.append(button(T("count the textures"), "", () => measureBuild(B.tex), s.go ? "" : "primary"));
-    if (s.needs) r.append(button(T("fix them"), "", () => ui.go("needs"), "primary"));
+    if (s.go) r.append(button(T("Install"), "", () => ui.go(s.go), "primary"));
+    if (s.count && !B.loading && !S.packBuild) r.append(button(T("Count the textures"), "", () => measureBuild(B.tex), s.go ? "" : "primary"));
+    if (s.needs) r.append(button(T("Fix"), "", () => ui.go("needs"), "primary"));
     sc2.append(r);
   });
   if (S.packBuild) {
     // this window's build: where it is, and stop (what it copied is removed)
     const pw = el("div", "progwrap bd-prog");
     const name = S.packBuild.name;
-    pw.append(progressBox(S.packBuild, why), button(T("stop"), "", held(async () => {
+    pw.append(progressBox(S.packBuild, why), button(T("Stop"), "", held(async () => {
       try { say("ok", await api.PackStop(name)); } catch (e) { say("fail", errText(e)); }
     })));
     sc2.append(pw);
@@ -557,20 +562,21 @@ function drawBuild() {
     const v = el("span", "v");
     v.id = "pk-size";
     v.append(p.before + " → ", texMeasured() ? el("b", "", p.after) : el("span", "muted", T("not counted for this choice")));
-    row(T("size"), v);
+    row(T("Size"), v);
   } else {
     const v = el("span", "v muted", T("worked out once the problems are fixed"));
     v.id = "pk-size";
-    row(T("size"), v);
+    row(T("Size"), v);
   }
   row(T("saves"), p.saves);
-  row(T("location"), copyablePath(el("span", "v path", p.dir), p.dir));
+  row(T("Location"), copyablePath(el("span", "v path", p.dir), p.dir));
   side.append(kv);
   const go1 = el("button", "btn primary bd-go");
   go1.dataset.envWrite = "pack-build";
   go1.append(T("create pack"), keyCaps("B"));
   go1.onclick = () => go();
-  const dry = button(T("see the list first, write nothing"), "V", () => dryRun());
+  const dry = button(T("Preview"), "V", () => dryRun());
+  dry.title = T("See the list first, write nothing"); // the label is the verb, the sentence its tooltip (#78)
   dry.classList.add("bd-dry");
   dry.setAttribute("aria-expanded", String(B.dry !== null));
   dry.setAttribute("aria-controls", "pk-dry-output");
@@ -631,7 +637,7 @@ function syncButton() {
   if (reason) {
     if (toNeeds || toGo) {
       const a = el("button", "bd-link", reason + " →");
-      a.title = toGo ? T("texture optimisation") : T("can it run");
+      a.title = toGo ? T("Texture optimisation") : T("Diagnostics");
       a.onclick = () => ui.go(toGo || "needs");
       why.append(a);
     } else why.append(el("span", "", reason));
@@ -668,7 +674,7 @@ async function dryRun() {
   const entered = B.name;
   const name = (entered || "").trim() || (B.page && B.page.name) || "";
   const seq = ++B.drySeq, epoch = S.screenSeq, tex = B.tex || 0;
-  B.dry = T("loading…"); syncDryRun();
+  B.dry = T("Loading…"); syncDryRun();
   const current = () => seq === B.drySeq && S.screen === "build" && epoch === S.screenSeq && entered === B.name && tex === B.tex;
   try {
     const lines = await api.PackDryRun(name, tex, !!B.noSettings, !!(B.update && B.rev), !!B.keep);
@@ -712,13 +718,13 @@ export function packsKey(e) {
 }
 
 export function hintList() {
-  const tail = [{ key: "shift+1–8", label: T("pages") }, { key: "?", label: T("all keys") }];
+  const tail = [{ key: "shift+1–8", label: T("Pages") }, { key: "?", label: T("All keys") }];
   if (S.screen === "build") {
-    return [{ key: "B", label: T("create pack") }, { key: "V", label: T("see the list first") }, { key: "D", label: T("textures") },
+    return [{ key: "B", label: T("create pack") }, { key: "V", label: T("see the list first") }, { key: "D", label: T("Textures") },
       { key: "esc", label: T("back to the list") }, ...tail];
   }
   if (S.packFocus) {
-    return [{ key: "L", label: T("play") }, { key: "e", label: T("export") }, { key: "E", label: T("export the list") }, { key: "Del", label: T("move to the recycle bin") }, ...tail];
+    return [{ key: "L", label: T("Play") }, { key: "e", label: T("Export") }, { key: "E", label: T("Export the list") }, { key: "Del", label: T("Move to the recycle bin") }, ...tail];
   }
-  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "B", label: T("create a pack") }, ...tail];
+  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "B", label: T("Create a pack") }, ...tail];
 }

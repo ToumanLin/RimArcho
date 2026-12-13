@@ -69,7 +69,7 @@ let viewSeg = null, zoomSeg = null, layerSeg = null;
 // drawn with the look).
 export function relang() {
   viewSeg?.setAttribute("aria-label", T("compare"));
-  zoomSeg?.setAttribute("aria-label", T("size"));
+  zoomSeg?.setAttribute("aria-label", T("Size"));
   layerSeg?.setAttribute("aria-label", T("texture or mask"));
 }
 
@@ -118,7 +118,7 @@ export function initEditor(ctx) {
   column(s1, "--lk-e2", "ui.gui.looks.chain", right, -1);
 
   viewSeg = segSwitch("lk-viewseg", T("compare"), [["side", "side by side"], ["slider", "slider"]], (v) => { E.view = v; drawCompare(); });
-  zoomSeg = segSwitch("lk-zoomseg", T("size"), [["fit", "fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
+  zoomSeg = segSwitch("lk-zoomseg", T("Size"), [["fit", "fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
   layerSeg = segSwitch("lk-layerseg", T("texture or mask"), [["texture", "texture"], ["mask", "mask"]], (v) => { E.layer = v; drawCompare(); });
 
   which.addEventListener("click", (e) => {
@@ -223,7 +223,7 @@ const FACING = { south: "south", east: "east", north: "north", west: "west", sin
 const facingWord = (f) => (FACING[f] ? T(FACING[f]) : f || "");
 function slotLabel(s) {
   if (!s) return "";
-  if (E.d.axes.ground && s.slot === E.d.axes.ground.slot) return T("on the ground");
+  if (E.d.axes.ground && s.slot === E.d.axes.ground.slot) return T("On the ground");
   if (!s.facing) return s.slot;
   return [s.body, facingWord(s.facing)].filter(Boolean).join(" ");
 }
@@ -240,7 +240,7 @@ function drawWay() {
   const ttl = el("b", "ttl", d.title);
   ttl.title = d.id;
   way.append(ttl, el("span", "meta", d.providers.length === 1 ? T("1 Mod") : Tf("%d Mods", d.providers.length)));
-  if (d.kind === "worn") way.append(el("span", "meta", T("worn")));
+  if (d.kind === "worn") way.append(el("span", "meta", T("Worn")));
   if (d.kind === "folder") way.append(el("span", "meta", T("folder")));
   const defs = d.defs || [];
   const used = el("span", "meta", defs.length ? Tf("used by %s", defs[0].label || defs[0].name) + (defs.length > 1 ? "  +" + (defs.length - 1) : "") : T("no def"));
@@ -289,7 +289,7 @@ function drawWhich() {
   if (ax.ground && bodies.length) {
     const worn = sameFacing(here || bodies[0]);
     out.push(`<div class="lk-axh">${esc(T("worn condition"))}</div><div class="lk-ax">` +
-      entry(T("on the ground"), ax.ground, !here) + entry(T("worn"), worn, !!here) + `</div>`);
+      entry(T("On the ground"), ax.ground, !here) + entry(T("Worn"), worn, !!here) + `</div>`);
   }
   if (here && (bodies.length > 1 || bodies[0].body)) {
     out.push(`<div class="lk-axh">${esc(T("body type"))}</div><div class="lk-ax">` +
@@ -502,7 +502,7 @@ function setEntry(id) {
 // Preference with its styles and random variants.
 function drawChain() {
   const card = $(".lk-chain", host()), d = E.d, body = $(".lk-chainbody", card);
-  $(".head", card).innerHTML = `<span class="n">3</span><span class="t" id="lk-chain-t">${esc(T("override chain"))}</span><span class="q">${esc(T("load order"))}</span>` +
+  $(".head", card).innerHTML = `<span class="n">3</span><span class="t" id="lk-chain-t">${esc(T("override chain"))}</span><span class="q">${esc(T("Load order"))}</span>` +
     (d ? `<span class="num">${esc(d.providers.length === 1 ? T("1 Mod") : Tf("%d Mods", d.providers.length))}</span>` : "");
   body.setAttribute("aria-labelledby", "lk-chain-t");
   if (!d) { body.replaceChildren(); return; }
@@ -560,14 +560,14 @@ function drawOps() {
   body.append(sel);
 
   const op = el("div", "lk-op");
-  op.append(el("div", "oh", T("apply in game")));
+  op.append(el("div", "oh", T("Apply in game")));
   const row = el("div", "or");
   const t = d.targets[E.target] || d.targets[0];
-  const pick = choiceControl(T("apply in game"), d.targets.map((x, i) => ({ value: String(i), label: targetLabel(x) })), String(E.target));
+  const pick = choiceControl(T("Apply in game"), d.targets.map((x, i) => ({ value: String(i), label: targetLabel(x) })), String(E.target));
   pick.classList.add("lk-target");
   pick.onchange = () => { E.target = +pick.value; drawOps(); $(".lk-target", host())?.focus(); };
   const p = t && t.preview, out = p ? p.outcome : "none";
-  const go = el("button", "btn primary lk-apply", T("apply"));
+  const go = el("button", "btn primary lk-apply", T("Apply"));
   go.type = "button";
   go.dataset.envWrite = "looks";
   go.disabled = !m || !t || out === "none" || out === "inGame";
@@ -592,10 +592,10 @@ function drawOps() {
   // add in game as: a [style | random variant] in / of [target]  add
   const A = addPick(d.add, E.addKind, E.addTarget[E.addKind]), c = A.choice;
   const more = el("div", "lk-op lk-addop");
-  more.append(el("div", "oh", T("add in game as")));
+  more.append(el("div", "oh", T("Add in game as")));
   const arow = el("div", "or");
   const words = el("div", "lk-addrow");
-  const kind = choiceControl(T("add in game as"), [{ value: "style", label: T("style") }, { value: "variant", label: T("random variant") }], A.style ? "style" : "variant");
+  const kind = choiceControl(T("Add in game as"), [{ value: "style", label: T("style") }, { value: "variant", label: T("random variant") }], A.style ? "style" : "variant");
   kind.classList.add("lk-addkind");
   kind.onchange = () => { E.addKind = kind.value; drawOps(); $(".lk-addkind", host())?.focus(); };
   const named = (x) => (!A.style && x.target === "default" ? T("the default look") : x.target);
@@ -629,7 +629,7 @@ function drawOps() {
   const mine = (d.choices || []).some((c) => c.scope === scope), other = (d.choices || []).some((c) => c.scope !== scope);
   line.append(el("span", "otx", mine ? Tf("this look has a choice for %s", E.ctx.scopeWord(scope))
     : other ? Tf("no choice for %s; there is one for %s", E.ctx.scopeWord(scope), E.ctx.scopeWord(scope === "all" ? "plan" : "all")) : T("no choice made for this look")));
-  const undo = el("button", "btn lk-undo", T("undo"));
+  const undo = el("button", "btn lk-undo", T("Undo"));
   undo.type = "button";
   undo.dataset.envWrite = "looks";
   undo.disabled = !d.canUndo;
@@ -702,9 +702,9 @@ function removeEntry(id) {
     reload();
   };
   if (e.kind !== "style") return run();
-  pop.confirm(Tf("remove %s?", e.label), [T("from") + ": " + (e.mod || "—"), T("for") + ": " + T("all lists (styles are shared)"), "",
+  pop.confirm(Tf("Remove %s?", e.label), [T("from") + ": " + (e.mod || "—"), T("for") + ": " + T("all lists (styles are shared)"), "",
     T("Items in a save that have this style go back to their default look, and the save logs a missing Def when it loads."),
-    T("Adding it again makes a new style: those items do not get it back.")], T("remove"), run, "looks");
+    T("Adding it again makes a new style: those items do not get it back.")], T("Remove"), run, "looks");
 }
 
 // ---- focus and keys (16 §3.5) ----
@@ -778,11 +778,11 @@ export function key(e) {
 
 export function hintList() {
   if (E.focus === 3) return [
-    { key: "↑↓", label: T("select a Mod") }, ...(E.entry ? [{ key: "del", label: T("remove") }] : []), { key: "1–4", label: T("cards") }, { key: "esc", label: T("gallery") }, { key: "?", label: T("all keys") },
+    { key: "↑↓", label: T("select a Mod") }, ...(E.entry ? [{ key: "del", label: T("Remove") }] : []), { key: "1–4", label: T("cards") }, { key: "esc", label: T("gallery") }, { key: "?", label: T("All keys") },
   ];
   return [
     { key: "←→", label: T("facing") }, { key: "↑↓", label: T("body type or file") }, { key: "1–4", label: T("cards") },
-    { key: "esc", label: T("gallery") }, { key: "?", label: T("all keys") },
+    { key: "esc", label: T("gallery") }, { key: "?", label: T("All keys") },
   ];
 }
 

@@ -118,19 +118,19 @@ var opTable = []Op{
 
 func opLabel(code string) string {
 	return map[string]string{
-		OpSubRemove: T("remove subscription"), OpSubCheck: T("check for updates"), OpSubUpdate: T("update subscription"), OpSubPage: T("open download page"),
+		OpSubRemove: T("remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
 		OpEnable: T("enable"), OpAdd: T("enable"), OpUse: T("use this one in the current list"),
 		OpDisable: T("disable"), OpTakeOut: T("disable"), OpPutBack: T("put back"),
-		OpEnableAt: T("enable at…"), OpMoveTo: T("move to…"), OpStage: T("stage"), OpSwap: T("switch version…"),
-		OpRemove: T("disable in every list"), OpTags: T("tags"), OpNote: T("note"),
+		OpEnableAt: T("enable at…"), OpMoveTo: T("Move to…"), OpStage: T("stage"), OpSwap: T("switch version…"),
+		OpRemove: T("disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
 		OpSeparate: T("do not list as a copy"),
-		OpFolder:   T("open the folder"), OpWorkshop: T("open the Workshop page"),
-		OpSteam: T("steam page"),
-		OpPin:   T("backup this version"), OpPinMods: T("backup into a game's Mods folder"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("stop using this backup"),
-		OpMove: T("move into the backup library"), OpUnhide: T("unhide"), OpResub: T("resubscribe"),
-		OpUnsub: T("unsubscribe"), OpDelete: T("move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
+		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
+		OpSteam: T("Steam page"),
+		OpPin:   T("Backup this version"), OpPinMods: T("backup into a game's Mods folder"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("Stop using this backup"),
+		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("resubscribe"),
+		OpUnsub: T("unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
 		OpPackSub:  T("subscribe translation pack"),
-		OpTextures: T("convert textures to DDS"), OpTexClean: T("remove the converted textures"),
+		OpTextures: T("Convert textures to DDS"), OpTexClean: T("Remove the converted textures"),
 	}[code]
 }
 
@@ -139,8 +139,8 @@ func opLabel(code string) string {
 func opShort(code string) string {
 	return map[string]string{
 		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("stop using"),
-		OpMove: T("to library"), OpTextures: T("optimise"), OpTexClean: T("remove DDS"), OpPackSub: T("translation"),
-		OpSubCheck: T("check"), OpSubUpdate: T("update"), OpSubRemove: T("remove"), OpDelete: T("delete"), OpSubPage: T("download page"),
+		OpMove: T("to library"), OpTextures: T("optimise"), OpTexClean: T("remove DDS"), OpPackSub: T("Translation"),
+		OpSubCheck: T("Check"), OpSubUpdate: T("update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("download page"),
 	}[code]
 }
 

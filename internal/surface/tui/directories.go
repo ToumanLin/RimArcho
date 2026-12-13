@@ -54,7 +54,7 @@ func (m *model) locateDirectory(id, label string, configs []string) tea.Cmd {
 			return m.locateDirectory(id, label, configs)
 		}
 		m.reload()
-		m.say(sayOK, T("done"))
+		m.say(sayOK, T("Done"))
 		m.promptDirectories()
 		return nil
 	}}

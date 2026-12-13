@@ -30,7 +30,7 @@ type AuthorCard struct {
 
 // AuthorGroup is About's Author section.
 func AuthorGroup() SettingGroup {
-	return SettingGroup{Key: GroupAuthor, Title: T("author"), Attention: AttentionNone, Author: &AuthorCard{
+	return SettingGroup{Key: GroupAuthor, Title: T("Author"), Attention: AttentionNone, Author: &AuthorCard{
 		Name:    `Zixian "Jason" Zhang`,
 		Handle:  "ToumanLin",
 		Lines:   []string{T("B.S. Aerospace Engineering, UCLA (class of 2027)")},
@@ -115,7 +115,7 @@ func changelogCurrent(parts []changelogPart, version string) int {
 
 // ChangelogGroup is About's Changelog section.
 func ChangelogGroup() SettingGroup {
-	return SettingGroup{Key: GroupChangelog, Title: T("changelog"), Attention: AttentionNone, Changelog: changelogView(changelogParts(), buildinfo.Version)}
+	return SettingGroup{Key: GroupChangelog, Title: T("Changelog"), Attention: AttentionNone, Changelog: changelogView(changelogParts(), buildinfo.Version)}
 }
 
 func changelogView(parts []changelogPart, version string) *Changelog {

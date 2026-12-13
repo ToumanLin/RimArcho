@@ -89,7 +89,7 @@ func TestFormRoutesRunnable(t *testing.T) {
 	if strings.Contains(exchange, "pop.open") || strings.Contains(plans, `pop.open("plan-new"`) {
 		t.Fatal("form still opens a popup")
 	}
-	if !strings.Contains(plans, `pop.confirm(T("delete the list")`) {
+	if !strings.Contains(plans, `pop.confirm(T("Delete the list")`) {
 		t.Fatal("delete lost confirmation")
 	}
 	history := main[strings.Index(main, "async function goHistory"):]

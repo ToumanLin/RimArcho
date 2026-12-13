@@ -49,7 +49,7 @@ func (m *model) histLines(w, n int) []string {
 		return nil
 	}
 	head := func(t string) string { return "  " + sDimS.Render(fit(T(t), w-2)) }
-	rows := []string{head("history")}
+	rows := []string{head("History")}
 	at := []int{-1}
 	versions := false
 	for i, h := range m.hist {
@@ -136,7 +136,7 @@ func (m *model) chooseHistory() tea.Cmd {
 		m.say(sayInfo, T("no history yet"))
 		return nil
 	}
-	p := &panel{title: T("history")}
+	p := &panel{title: T("History")}
 	for i, it := range items {
 		label := it.Text
 		switch it.Kind {
@@ -171,7 +171,7 @@ func (m *model) histGoTo(h view.HistItem) tea.Cmd {
 		if err != nil {
 			m.say(sayFail, m.humanize(err.Error()))
 		} else if r.Before.Equal(r.State.List) {
-			m.say(sayOK, T("no changes"))
+			m.say(sayOK, T("No changes"))
 		} else {
 			m.say(sayOK, Tf("back at v%d (unsaved)", h.Version)+Tf(", %s", T("u undoes")))
 		}

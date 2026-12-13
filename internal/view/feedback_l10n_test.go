@@ -30,7 +30,7 @@ func TestFeedbackTranslationFix(t *testing.T) {
 	}
 	at := FeedbackAttachments(e.App, nil, o, nil)
 	text := FeedbackPreview(p.Text(), at)
-	for _, want := range []string{"interface language: en", "reference numbers (3)", `hom22  #screen .page.home .hm-hero > button  "launch"`, `%USERPROFILE%`, "set99  not numbered on this computer", "report: translation fix"} {
+	for _, want := range []string{"interface language: en", "Reference numbers (3)", `hom22  #screen .page.home .hm-hero > button  "launch"`, `%USERPROFILE%`, "set99  not numbered on this computer", "report: translation fix"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("preview lacks %q:\n%s", want, text)
 		}

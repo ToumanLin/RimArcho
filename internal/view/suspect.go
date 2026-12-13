@@ -15,14 +15,14 @@ import (
 // Reporting a suspicious Mod (16 §2.14 Feedback, §4.5): a kind of its own on the Feedback
 // page and in the TUI's feedback panel, and `archo security report`, show the whole of what
 // is sent before it is sent, and say afterwards that it is reviewed by hand and where Steam's
-// own report is. Can it run's "send for review" and the details' "report suspicious mod…"
+// own report is. Can it run's "Send for review" and the details' "Report suspicious mod…"
 // open Feedback on it with the Mod chosen.
 
 // ActReportSuspect opens Feedback's report of Refs[0], ws:<Workshop ID> (Can it run's high
-// items: "send for review").
+// items: "Send for review").
 const ActReportSuspect = "report-suspect"
 
-// FieldActSuspect is the details' "report suspicious mod…" on the "can do" row (16 §4.1);
+// FieldActSuspect is the details' "Report suspicious mod…" on the "Can do" row (16 §4.1);
 // its Arg is ws:<Workshop ID>.
 const FieldActSuspect = "suspect"
 
@@ -141,8 +141,8 @@ func suspectSendError(err error) error {
 	return errors.New(Tf("could not send the report (%s)", re.Code))
 }
 
-// reportSuspect is Can it run's "send for review" on a high security item of a Workshop Mod:
+// reportSuspect is Can it run's "Send for review" on a high security item of a Workshop Mod:
 // Feedback's report of it.
 func reportSuspect(workshop string) Action {
-	return Action{Kind: ActReportSuspect, Key: "R", Label: T("send for review"), Refs: []string{"ws:" + workshop}}
+	return Action{Kind: ActReportSuspect, Key: "R", Label: T("Send for review"), Refs: []string{"ws:" + workshop}}
 }

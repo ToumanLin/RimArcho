@@ -50,7 +50,7 @@ func TestLiveGame(t *testing.T) {
 		}
 	}
 	m.tab = tabProblems
-	if s := ansi.Strip(m.View()); !strings.Contains(s, "in this run") || !strings.Contains(s, T("the game is running")) {
+	if s := ansi.Strip(m.View()); !strings.Contains(s, "in this run") || !strings.Contains(s, T("Game running")) {
 		t.Fatalf("no this-run line:\n%s", s)
 	}
 	if m.needCount() <= m.prob.need {
@@ -90,7 +90,7 @@ func TestHistoryArea(t *testing.T) {
 			t.Fatal("unconditional undo hint")
 		}
 		m.histGo()
-		if m.status != T("no changes") {
+		if m.status != T("No changes") {
 			t.Fatalf("no-op feedback: %s", m.status)
 		}
 		after, err := e.App.Store.Workspace(m.st.Plan.ID)
@@ -107,7 +107,7 @@ func TestHistoryArea(t *testing.T) {
 	press(m, "3")
 	s := ansi.Strip(m.View())
 	step := Tf("disabled %s", "Alpha")
-	for _, want := range []string{T("history"), Tf("now  %d unsaved", 1), step} {
+	for _, want := range []string{T("History"), Tf("now  %d unsaved", 1), step} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("no %q in the history area:\n%s", want, s)
 		}
@@ -181,12 +181,12 @@ func TestTopBarLaunchBlocked(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
 	m := direct(t, e, 160, 40)
-	if bar := ansi.Strip(m.contextRow()); !strings.Contains(bar, "L "+T("launch")) {
+	if bar := ansi.Strip(m.contextRow()); !strings.Contains(bar, "L "+T("Launch")) {
 		t.Fatalf("no launch key: %q", bar)
 	}
 	m.live = &view.Live{Blocked: Tf("a game is already running (%s)", "second")}
 	bar := ansi.Strip(m.contextRow())
-	if !strings.Contains(bar, Tf("a game is already running (%s)", "second")) || strings.Contains(bar, "L "+T("launch")) {
+	if !strings.Contains(bar, Tf("a game is already running (%s)", "second")) || strings.Contains(bar, "L "+T("Launch")) {
 		t.Fatalf("blocked top bar: %q", bar)
 	}
 }

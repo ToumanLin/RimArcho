@@ -36,7 +36,7 @@ async function rule1625w3Shell() {
 }
 
 const rule1625w3Nav = (plans) => [{ title: "library", items: [
-  { id: "plan", label: "lists", kids: [{ id: "plans", label: "all lists" }, ...plans.map((p, i) => ({ id: "plan:" + (i + 1), label: p, current: i === 0, inGame: i === 0 }))] },
+  { id: "plan", label: "lists", kids: [{ id: "plans", label: "All lists" }, ...plans.map((p, i) => ({ id: "plan:" + (i + 1), label: p, current: i === 0, inGame: i === 0 }))] },
 ] }];
 
 // 16 §2.5: the plan in ModsConfig.xml gets a green dot on its sidebar entry only when there

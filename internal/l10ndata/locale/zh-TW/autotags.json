@@ -32,7 +32,6 @@
   "%d Defs: %s": "%d 個 Def：%s",
   "patches the game's code: %s": "修改遊戲程式碼：%s",
   "changes %d Defs of the game or other Mods: %s": "修改遊戲或其他 Mod 的 %d 個 Def：%s",
-  "suggested tags": "推薦標籤",
   "a suggested tag": "有推薦標籤",
   "suggested: %s": "推薦：%s",
   "suggested tag %s: %s": "推薦標籤 %s：%s",
@@ -52,5 +51,6 @@
   "%s: no longer suggested": "%s：不再推薦",
   "%s: suggested again": "%s：重新推薦",
   "%s: shown under its own name": "%s：用它自己的名稱顯示",
-  "%s: shown as %s": "%s：顯示為 %s"
+  "%s: shown as %s": "%s：顯示為 %s",
+  "suggested tags": "推薦標籤"
 }

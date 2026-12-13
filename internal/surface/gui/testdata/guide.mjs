@@ -52,15 +52,15 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   await guide.start(from);
   // the first run's download is a tile while no game is found (16 §2.15)
   const tile = (t) => screen.querySelectorAll(".guide-tile").find(b => b.textContent.startsWith(t));
-  if (folder.done && !from && !found) { tile("download a version").onclick(); await flush(); }
+  if (folder.done && !from && !found) { tile("Download a version").onclick(); await flush(); }
   return {
     ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
     // step 2's five switches, before "how your lists look" and its three (the last draw's)
     switches: () => segs.filter(s => s.names.join() === "on,off").slice(-8, -3),
-    button: (label) => screen.querySelectorAll("button").find(b => b.textContent === label),
+    button: (label) => screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase()),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
-    changeDirectory(value) { screen.querySelectorAll("button").find(b => b.textContent === "change…").onclick(); pathEditor.done(value); },
+    changeDirectory(value) { screen.querySelectorAll("button").find(b => b.textContent === "Change…").onclick(); pathEditor.done(value); },
     async tick() { assert.ok(timers.length); const {fn,ms} = timers.shift(); now += ms; fn(); await flush(); },
   };
 }
@@ -114,7 +114,7 @@ test("failed refresh retains branches and shows its error", async () => {
 test("leaving the page or switching away stops polling", async () => {
   for (const way of ["page", "tab"]) {
     const h = await setup(); const calls = h.calls();
-    if (way === "page") h.S.screen = "home"; else h.button("back").onclick();
+    if (way === "page") h.S.screen = "home"; else h.button("Back").onclick();
     await h.tick();
     assert.equal(h.calls(), calls); assert.equal(h.timers.length, 0);
   }
@@ -136,7 +136,7 @@ test("a first run takes the default managed folder without asking (16 §2.15)", 
 });
 
 test("a default managed folder that cannot be used starts on that step, which has no way to skip it", async () => {
-  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent === label);
+  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase());
   const h = await setup({ folder: { path: "C:\\RimArcho", free: 50e9, done: false, error: "not writable" }, space: (path) => ({ path, free: 2e9, low: true }) });
   assert.equal(h.screen.querySelectorAll(".st").length, 4);
   assert.match(h.screen.querySelector(".st.cur").textContent, /managed folders/);
@@ -149,7 +149,7 @@ test("a default managed folder that cannot be used starts on that step, which ha
   assert.match(h.screen.textContent, /Less than 10 GB/);
   assert.deepEqual(h.chosen, []);
   // confirming saves it and moves on to "found"; the step stays, done
-  button(h, "use this folder").onclick(); await flush();
+  button(h, "Use this folder").onclick(); await flush();
   assert.deepEqual(h.chosen, ["E:\\Archo"]);
   assert.match(h.screen.querySelector(".st.cur").textContent, /found/);
   assert.match(h.screen.querySelector(".st.done").textContent, /managed folders/);
@@ -167,9 +167,9 @@ test("no game found: two tiles, where RimArcho looked, and the download has a wa
   assert.equal(h.screen.querySelector(".guide-q").textContent, "No RimWorld found");
   assert.equal(h.screen.querySelectorAll(".guide-tile").length, 2);
   assert.match(h.screen.querySelector(".guide-tried").textContent, /looked in %s and %s/);
-  h.tile("download a version").onclick(); await flush();
+  h.tile("Download a version").onclick(); await flush();
   assert.match(h.screen.textContent, /refreshing branch list…|asking Steam/);
-  h.button("back").onclick(); await flush();
+  h.button("Back").onclick(); await flush();
   assert.equal(h.screen.querySelector(".guide-q").textContent, "No RimWorld found");
 });
 
@@ -185,11 +185,11 @@ test("no game found: the folder tile names the game's program for this system", 
 test("two folders of one version added in one pass get different names", async () => {
   const h = await setup({ found: { games: [], managers: [], libraries: 1, folders: [] } });
   h.tile("choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
-  h.button("choose another folder…").onclick(); await h.choosePath("D:\\Game3"); await flush();
+  h.button("Choose another folder…").onclick(); await h.choosePath("D:\\Game3"); await flush();
   assert.deepEqual(h.gameCalls.map(([, pending]) => pending), [[], ["1.6-2"]]);
   // no name fields: the names are the versions (16 §2.15)
   assert.equal(h.screen.querySelectorAll(".game .field").length, 0);
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   assert.deepEqual(plain(h.added[0].map(g => g.name)), ["1.6-2", "1.6-3"]);
 });
 
@@ -216,7 +216,7 @@ test("found: game cards, Mod folders and the second version's own saves by defau
   const rows = h.screen.querySelectorAll(".fbox .set");
   assert.deepEqual(rows.map(r => r.querySelector(".t").textContent), ["Steam Workshop", "Mods folder of %s", "Mods folder of %s", "used by %s"]);
   assert.ok(rows[3].querySelector("input").checked);
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   const [g16, g17] = h.added[0];
   assert.deepEqual(plain([g16.saves, g16.gameList, g16.extra]), ["", false, ["E:\\RimMods"]]);
   assert.deepEqual(plain([g17.saves, g17.gameList, g17.extra]), ["own", true, []]);
@@ -249,7 +249,7 @@ test("found: a third game on the folder names the games that stay on it", async 
   h.segs.filter(s => s.names[0] === "shared with 1.7").at(-1).action(1); await flush();
   now = h.screen.querySelectorAll(".game");
   assert.equal(now[2].querySelectorAll(".saves").length, 0);
-  await h.button("add 3 games and read Mods").onclick(); await flush();
+  await h.button("Add 3 games and read Mods").onclick(); await flush();
   assert.deepEqual(plain(h.added[0].map(g => [g.name, g.saves, g.gameList])), [["1.7", "", false], ["1.6-copy", "own", true], ["1.7-2", "", false]]);
 });
 
@@ -261,7 +261,7 @@ test("found: the third game's saves follow the second game's switch", async () =
     { name: "1.7-2", game: "D:\\Games\\RimWorld 1.7", version: "1.7.5014 rev1300", source: "started directly", launch: "direct", userData: "C:\\LL\\RimWorld", mods: 0, gameMods: 13 },
   ] } });
   h.segs.filter(s => s.names[0] === "shared with 1.7").at(-1).action(0); await flush();
-  await h.button("add 3 games and read Mods").onclick(); await flush();
+  await h.button("Add 3 games and read Mods").onclick(); await flush();
   // the copy shares, so the third is asked and keeps its own by default
   assert.deepEqual(plain(h.added[0].map(g => [g.name, g.saves, g.gameList])), [["1.7", "", false], ["1.6-copy", "", false], ["1.7-2", "own", true]]);
 });
@@ -271,7 +271,7 @@ test("found: shared saves and an unticked manager folder are what gets added", a
   h.segs.find(s => s.names[1] === "its own").action(0); await flush();
   const box = h.screen.querySelectorAll(".fbox .set")[3].querySelector("input");
   box.checked = false; box.onchange();
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   const [g16, g17] = h.added[0];
   assert.deepEqual(plain([g16.extra, g17.saves, g17.gameList]), [[], "", false]);
 });
@@ -281,7 +281,7 @@ test("found: unticking the first game leaves the second alone, with nothing to s
   const box = h.screen.querySelectorAll(".game")[0].querySelector("input");
   box.checked = false; box.onchange(); await flush();
   assert.equal(h.screen.querySelectorAll(".saves").length, 0);
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   assert.deepEqual(plain(h.added[0].map(g => [g.name, g.saves])), [["1.7", ""]]);
 });
 
@@ -309,15 +309,15 @@ test("found: a language pick rereads the game cards' chips and keeps the picks",
 for (const way of ["throws", "refuses"]) test(`a first scan that ${way} gives back the scan flag and ends the step`, async () => {
   const h = await setup({ scan: async () => { if (way === "throws") throw "scan failed"; return false; }, found: { games: [], managers: [], libraries: 1, folders: [] } });
   h.tile("choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   assert.ok(!h.S.busy.scan, "no scan runs");
   assert.match(h.screen.textContent, way === "throws" ? /scan failed/ : /a scan is already running/);
-  if (way === "throws") assert.ok(h.button("rescan"));
+  if (way === "throws") assert.ok(h.button("Rescan"));
 });
 
 test("read the mods: updates, monitor and usage still write their settings at once", async () => {
   const h = await setup({ found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   assert.match(h.screen.textContent, /while you wait/);
   const [updates, monitor, fallback] = h.switches();
   assert.equal(fallback.on, 0, "the combined fallback switch is shown on");
@@ -333,7 +333,7 @@ test("read the mods: updates, monitor and usage still write their settings at on
 // example follows each choice, and a choice writes its setting at once, as Settings does.
 test("read the mods: how your lists look, an example beside its switches, applied at once (16 §2.15)", async () => {
   const h = await setup({ found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   const ex = () => h.screen.querySelector(".look-example");
   const last = (names) => h.segs.filter((s) => s.names.join() === names).at(-1);
   assert.equal(ex().dataset.tagrows, "band", "only band, the default");
@@ -360,9 +360,9 @@ test("read the mods: how your lists look, an example beside its switches, applie
 
 test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", async () => {
   const h = await setup({ found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   const copy = h.screen.textContent;
-  for (const phrase of ["fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."]) {
+  for (const phrase of ["Fallback network", "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."]) {
     assert.ok(copy.includes(phrase), phrase);
   }
   assert.equal(h.switches()[2].on, 0, "preselected On");
@@ -371,15 +371,15 @@ test("read the mods: fallback is disclosed and a draft until next (16 §2.15)", 
   await h.switches()[3].action(0);
   await h.switches()[2].action(1);
   assert.equal(h.switches()[2].on, 1, "Off is selected");
-  assert.ok(h.button("next").disabled, "scan not finished");
-  await h.button("next").onclick();
+  assert.ok(h.button("Next").disabled, "scan not finished");
+  await h.button("Next").onclick();
   assert.deepEqual(h.settings, []);
   assert.deepEqual(h.fallbackDone, [], "the draft did not reach the backend");
-  h.button("back").onclick();
-  await h.button("next").onclick(); await flush();
+  h.button("Back").onclick();
+  await h.button("Next").onclick(); await flush();
   assert.equal(h.switches()[2].on, 1, "the draft survives going back");
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  await h.button("next").onclick();
+  await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off"]);
   assert.deepEqual(h.factsDone, ["on"]);
   assert.deepEqual(h.went, ["import:first"]);
@@ -389,27 +389,27 @@ test("fallback confirmation failure leaves the draft on step 2, ready to retry",
   const first = deferred();
   let attempts = 0;
   const h = await setup({ found: two(), fallback: false, confirmChoices: () => ++attempts === 1 ? first.promise : Promise.resolve() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   assert.equal(h.switches()[2].on, 1, "an existing explicit Off stays Off");
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  const save = h.button("next").onclick();
-  assert.ok(h.button("next").disabled && h.button("back").disabled);
-  await h.button("next").onclick();
+  const save = h.button("Next").onclick();
+  assert.ok(h.button("Next").disabled && h.button("Back").disabled);
+  await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off"], "only one confirmation in flight");
   first.reject(new Error("setting could not be saved"));
   await save;
   assert.match(h.screen.textContent, /setting could not be saved/);
   assert.equal(h.switches()[2].on, 1);
-  assert.equal(h.button("next").disabled, false);
+  assert.equal(h.button("Next").disabled, false);
   assert.deepEqual(h.went, []);
-  await h.button("next").onclick();
+  await h.button("Next").onclick();
   assert.deepEqual(h.fallbackDone, ["off", "off"]);
   assert.deepEqual(h.went, ["import:first"]);
 });
 
 test("ending before next does not confirm the fallback draft", async () => {
   const h = await setup({ found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   await h.switches()[2].action(1);
   h.guide.endFirstRun();
   assert.deepEqual(h.settings, []);
@@ -424,7 +424,7 @@ test("the preview shows the first run from finding the game and writes nothing",
   assert.match(h.screen.textContent, /nothing you choose here is saved/);
   assert.match(h.screen.querySelector(".st.cur").textContent, /found/);
   h.tile("choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   // the scan plays out on timers
   assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
   assert.match(h.screen.querySelector(".guide-q").textContent, /Reading your Mods/);
@@ -440,7 +440,7 @@ test("the preview shows the first run from finding the game and writes nothing",
   // the heading no longer says reading once the scan has ended (VM 2026-11-22)
   assert.equal(h.screen.querySelector(".guide-q").textContent, "Your Mods are read");
   // where the first list comes from is Import (16 §2.15): a preview ends here
-  await h.button("next").onclick(); await flush();
+  await h.button("Next").onclick(); await flush();
   assert.deepEqual(h.writes, []);
   assert.deepEqual(h.fallbackDone, []);
   assert.deepEqual(h.factsDone, []);
@@ -453,8 +453,8 @@ test("downloading as the Steam client's account asks first", async () => {
   const asked = [];
   const h = await setup({ signOut: async (name) => { asked.push(name); return name === "client-player" ? "signs the client out" : ""; } });
   h.respond({ ...info("old", false), account: "client-player" });
-  h.guide.start(); await flush(); h.tile("download a version").onclick(); await flush();
-  await h.button("download and add").onclick(); await flush();
+  h.guide.start(); await flush(); h.tile("Download a version").onclick(); await flush();
+  await h.button("Download and add").onclick(); await flush();
   assert.deepEqual(plain(asked), ["client-player"]);
   assert.equal(h.confirms.length, 1);
   assert.deepEqual(plain(h.confirms[0].lines), ["signs the client out"]);
@@ -466,8 +466,8 @@ test("downloading as the Steam client's account asks first", async () => {
 test("downloading as another account does not ask", async () => {
   const h = await setup({ signOut: async () => "" });
   h.respond({ ...info("old", false), account: "other-player" });
-  h.guide.start(); await flush(); h.tile("download a version").onclick(); await flush();
-  await h.button("download and add").onclick(); await flush();
+  h.guide.start(); await flush(); h.tile("Download a version").onclick(); await flush();
+  await h.button("Download and add").onclick(); await flush();
   assert.equal(h.confirms.length, 0);
   assert.ok(h.writes.includes("download"));
 });
@@ -475,10 +475,10 @@ test("downloading as another account does not ask", async () => {
 test("the preview's download plays out without SteamCMD", async () => {
   const h = await setup({ from: "preview" });
   h.respond({ games: "", offer: { bytes: 1e6, dir: "C:\\x" } });
-  h.tile("download a version").onclick(); await flush();
-  h.screen.querySelectorAll("button").find(b => b.textContent === "download SteamCMD").onclick(); await flush();
+  h.tile("Download a version").onclick(); await flush();
+  h.screen.querySelectorAll("button").find(b => b.textContent === "Download SteamCMD").onclick(); await flush();
   assert.equal(h.screen.querySelectorAll(".branch").length, 3);
-  await h.screen.querySelectorAll("button").find(b => b.textContent === "download and add").onclick(); await flush();
+  await h.screen.querySelectorAll("button").find(b => b.textContent === "Download and add").onclick(); await flush();
   for (let i = 0; h.timers.length; i++) { assert.ok(i < 60, "the made-up download did not end"); await h.tick(); }
   assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
   assert.match(h.screen.textContent, /✓/);
@@ -517,7 +517,7 @@ async function addingSetup({ accept = true } = {}) {
   const ui = { renderWhere() {}, reload: async () => {}, useEnv: async () => {}, go() {} };
   guide.initGuide(ui);
   await guide.start("env");
-  const button = (label) => screen.querySelectorAll("button").find((b) => b.textContent === label);
+  const button = (label) => screen.querySelectorAll("button").find((b) => b.textContent.toLowerCase() === label.toLowerCase());
   const radios = () => screen.querySelectorAll("input").filter((i) => i.type === "radio");
   return { screen, S, guide, listCalls, added, button, radios, accept: (v) => { accepting = v; } };
 }
@@ -534,7 +534,7 @@ test("Add Game Config rereads the current config after a switch", async () => {
   assert.doesNotMatch(h.screen.textContent, /list of A/);
   // the previous config's game gives way to the new one's, which copies B
   assert.ok(h.radios()[1].checked);
-  await h.button("add Game Config").onclick(); await flush();
+  await h.button("Add Game Config").onclick(); await flush();
   assert.equal(h.added[0].like, "B");
   // a game picked by hand stays picked across a switch
   const k = await addingSetup();
@@ -548,31 +548,31 @@ test("a game folder other than the current config's starts with game defaults", 
   h.radios()[1].onchange(); await flush();
   assert.doesNotMatch(h.screen.textContent, /copy the settings of/);
   assert.match(h.screen.textContent, /A uses another game folder/);
-  await h.button("add Game Config").onclick(); await flush();
+  await h.button("Add Game Config").onclick(); await flush();
   assert.equal(h.added[0].game, "D:\B");
   assert.equal(h.added[0].like, "", "env add --like would refuse another game folder");
   // the current config's own game copies its settings
   const k = await addingSetup();
-  await k.button("add Game Config").onclick(); await flush();
+  await k.button("Add Game Config").onclick(); await flush();
   assert.equal(k.added[0].like, "A");
 });
 
 test("an add superseded by another switch leaves the button usable", async () => {
   const h = await addingSetup({ accept: false });
-  await h.button("add Game Config").onclick(); await flush();
-  assert.equal(h.button("add Game Config").disabled, false);
+  await h.button("Add Game Config").onclick(); await flush();
+  assert.equal(h.button("Add Game Config").disabled, false);
 });
 
 test("copying a game folder: the plan, the copy's events, then reading its mods", async () => {
-  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent === label);
+  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase());
   const h = await setup({ from: "env", envs: ["1.6", "1.5"] });
   h.switchWay(2); await flush();
   assert.ok(h.screen.textContent.includes("D:\\Games\\RimWorld 1.6-copy"));
   assert.match(h.screen.textContent, /copies %s; free: %s/);
   // the Mods folder too: the plan is asked again
-  const mods = h.screen.querySelectorAll("button").find(b => b.getAttribute("aria-label") === "the game's Mods folder");
+  const mods = h.screen.querySelectorAll("button").find(b => b.getAttribute("aria-label") === "The game's Mods folder");
   mods.value = "yes"; mods.onchange(); await flush();
-  await button(h, "copy and add").onclick(); await flush();
+  await button(h, "Copy and add").onclick(); await flush();
   assert.deepEqual(h.copies, [["1.6", "D:\\Games\\RimWorld 1.6-copy", "", true, false]]);
   h.handlers.copy({ bytes: 5e8, total: 1e9 }); await flush();
   assert.match(h.screen.textContent, /copying the game…/);
@@ -582,18 +582,18 @@ test("copying a game folder: the plan, the copy's events, then reading its mods"
 });
 
 // VM round 2A 2026-11-23: opened again after a copy, the way kept its pick and asked no plan,
-// so "copy and add" stayed off with no size line and no reason.
+// so "Copy and add" stayed off with no size line and no reason.
 test("the copy way opened again from the Game Config page after a copy asks a new plan", async () => {
-  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent === label);
+  const button = (h, label) => h.screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase());
   const h = await setup({ from: "env", envs: ["1.6", "1.5"] });
   h.switchWay(2); await flush();
-  await button(h, "copy and add").onclick(); await flush();
+  await button(h, "Copy and add").onclick(); await flush();
   h.handlers.copy({ end: true, ok: true, env: "1.6-copy" }); await flush();
-  // the Game Config page's "copy the game folder…" opens the way directly
+  // the Game Config page's "Copy the game folder…" opens the way directly
   h.S.guideWay = 2;
   await h.guide.start("env"); await flush();
   assert.match(h.screen.textContent, /copies %s; free: %s/);
-  assert.equal(button(h, "copy and add").disabled, false);
+  assert.equal(button(h, "Copy and add").disabled, false);
 });
 
 test("the first run has no copy way, a preview with a Game Config neither (16 §2.15)", async () => {
@@ -606,10 +606,10 @@ test("after the scan the first run hands over to Import, which ends the guide", 
   const h = await setup({ found: { games: [], managers: [], libraries: 1, folders: [] } });
   assert.ok(h.S.firstRun, "the sidebar waits for the guide's end");
   h.tile("choose its folder").onclick(); await h.choosePath("D:\\Game2"); await flush();
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   h.handlers.guide?.({ done: true, ok: true });
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  const next = h.button("next");
+  const next = h.button("Next");
   assert.ok(next && !next.disabled, "the scan ended");
   await next.onclick(); await flush();
   // step 2's choices hold from here (API.GuideChoicesDone), then Import
@@ -628,17 +628,17 @@ test("back from reading a downloaded game returns to found, with next", async ()
   let got = false;
   const h = await setup({ found: () => got ? { games: [{ name: "1.6", game: "D:\Games\RimWorld", version: "1.6.4871", source: "started directly", env: "1.6" }], managers: [], libraries: 1, folders: [] } : null });
   h.respond(info("fresh", false));
-  h.tile("download a version").onclick(); await flush();
-  await h.button("download and add").onclick(); await flush();
+  h.tile("Download a version").onclick(); await flush();
+  await h.button("Download and add").onclick(); await flush();
   got = true;
   h.guide.downloadEvent({ end: true, ok: true, env: "1.6" }); await flush();
   h.guide.guideEvent({ done: true, ok: true }); await flush();
   assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
-  h.button("back").onclick(); await flush();
+  h.button("Back").onclick(); await flush();
   assert.match(h.screen.querySelector(".st.cur").textContent, /found/);
-  assert.ok(h.button("next"), "found has a way on: " + h.screen.textContent);
+  assert.ok(h.button("Next"), "found has a way on: " + h.screen.textContent);
   assert.ok(h.screen.querySelector(".game.used"), "the downloaded game shows as added");
-  await h.button("next").onclick(); await flush();
+  await h.button("Next").onclick(); await flush();
   assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
 });
 
@@ -648,40 +648,40 @@ test("a game added after going back joins the games added, and only it is read",
   const h = await setup({ found: two() });
   const second = h.screen.querySelectorAll(".game")[1].querySelector("input");
   second.checked = false; second.onchange(); await flush();
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  h.button("back").onclick(); await flush();
+  h.button("Back").onclick(); await flush();
   const box = h.screen.querySelectorAll(".game")[1].querySelector("input");
   box.checked = true; box.onchange(); await flush();
-  await h.button("add and read Mods").onclick(); await flush();
+  await h.button("Add and read Mods").onclick(); await flush();
   assert.deepEqual(plain(h.scanned), [["1.6"], ["1.7"]]);
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  await h.button("next").onclick(); await flush();
+  await h.button("Next").onclick(); await flush();
   assert.deepEqual(plain(h.choicesDone.at(-1)), ["1.6", "1.7"]);
 });
 
 test("a scan refused because another runs is not marked read: rescan, and no next", async () => {
   let refuse = true;
   const h = await setup({ scan: async () => !refuse, found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   assert.match(h.screen.textContent, /a scan is already running/);
   assert.notEqual(h.screen.querySelector(".guide-q").textContent, "Your Mods are read");
-  assert.ok(h.button("next").disabled, "nothing was read");
+  assert.ok(h.button("Next").disabled, "nothing was read");
   refuse = false;
-  await h.button("rescan").onclick(); await flush();
+  await h.button("Rescan").onclick(); await flush();
   assert.equal(h.S.busy.scan, true);
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  assert.equal(h.button("next").disabled, false);
+  assert.equal(h.button("Next").disabled, false);
 });
 
 // Import is step 3 (16 §2.15): a way off it other than the guide's own (a pack's "open
-// packs", a list's "create and edit", background tasks) ends the guide in place: the sidebar
+// packs", a list's "Create and edit", background tasks) ends the guide in place: the sidebar
 // fills in and the automatic checks may start (V3 bug 2).
 test("endFirstRun ends the guide without leaving the page", async () => {
   const h = await setup({ found: two() });
-  await h.button("add %d games and read Mods").onclick(); await flush();
+  await h.button("Add %d games and read Mods").onclick(); await flush();
   h.guide.guideEvent({ done: true, ok: true }); await flush();
-  await h.button("next").onclick(); await flush();
+  await h.button("Next").onclick(); await flush();
   assert.ok(h.S.firstRun && h.ui.afterImport);
   h.went.length = 0;
   assert.equal(await h.guide.endFirstRun(), true);

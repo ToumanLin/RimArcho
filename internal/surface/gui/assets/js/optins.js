@@ -94,7 +94,7 @@ function show(rows) {
     const later = el("button", "", T("ask later"));
     later.append(keyCaps("esc"));
     later.onclick = () => pop.close();
-    const save = el("button", "go", T("save"));
+    const save = el("button", "go", T("Save"));
     save.append(keyCaps("enter"));
     save.onclick = async () => {
       save.disabled = later.disabled = true;

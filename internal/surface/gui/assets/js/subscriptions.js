@@ -125,8 +125,8 @@ function draw() {
   if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
   sc.innerHTML = "";
   const w = page("changes fill subs-page", "",
-    act(T("check for updates"), "rescan", checkAll, "K"),
-    act(T("add a subscription"), "plus", () => ui.go("subscribe"), "+"));
+    act(T("Check for updates"), "rescan", checkAll, "K"),
+    act(T("Add a subscription"), "plus", () => ui.go("subscribe"), "+"));
   const grid = el("div", "subs");
   const left = el("div", "subs-left");
   const list = listCard();
@@ -199,26 +199,26 @@ function listCard() {
     if (right) { const r = el("span", "r"); r.append(right); h.append(r); }
     box.append(h);
   };
-  const all = button(T("update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
+  const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
   all.disabled = !rows.length;
-  head(T("waiting for you to update"), rows.length, all);
+  head(T("Waiting for you to update"), rows.length, all);
   if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("no update waits for this mod") : T("everything is up to date")));
   if (hidden) {
     const more = el("div", "subs-hidden muted");
-    more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("show all mods"), "", () => toggleScope(), "link"));
+    more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
     box.append(more);
   }
   let section = "";
   for (const it of V.items) {
     if (it.t === "sources") continue;
     if (it.t === "gone") {
-      if (section !== "gone") { section = "gone"; head(T("won't update any more"), shownGone().length); }
+      if (section !== "gone") { section = "gone"; head(T("Won't update any more"), shownGone().length); }
       box.append(row(it)); continue;
     }
     if (it.t === "pending") { box.append(row(it)); continue; }
     if (it.t !== "day" && !it.day && section !== "now") {
       section = "now";
-      head(T("already updated"), (V.data.history.rows || []).length, el("span", "muted", T("by Steam")));
+      head(T("Already updated"), (V.data.history.rows || []).length, el("span", "muted", T("by Steam")));
     }
     if (it.t === "day" && section !== "older") {
       section = "older";
@@ -227,7 +227,7 @@ function listCard() {
     box.append(row(it));
   }
   if (!V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
-    const h = el("div", "subs-h"); h.append(el("h3", "", T("already updated"))); box.append(h);
+    const h = el("div", "subs-h"); h.append(el("h3", "", T("Already updated"))); box.append(h);
     box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("no scan yet (R scans)") : T("nothing changed")));
   }
   card.append(box);
@@ -320,18 +320,18 @@ function sourcesDetail(card) {
     // yet), named by the words; a checked source keeps its time and result below
     if (s.failures?.length) n.append(stateMark("err", s.result || T("failed"), icon.err));
     else if (s.checked) n.append(stateMark("ok", s.result || s.checked, icon.ok));
-    else n.append(stateMark("ring", s.result || T("not checked yet")));
+    else n.append(stateMark("ring", s.result || T("Not checked yet")));
     l.append(n);
     if (s.checked) l.append(el("div", "muted word-facts", [s.checked, s.result].filter(Boolean).join("  ")));
     if (s.account && ["steamcmd", "page"].includes(s.key)) {
       const a = el("div", "word-facts acct");
-      a.append(el("span", "", s.account), button(T("accounts") + " →", "", () => goAccounts(), "link"));
+      a.append(el("span", "", s.account), button(T("Accounts") + " →", "", () => goAccounts(), "link"));
       l.append(a);
     }
     for (const g of s.failures || []) {
       for (const item of g.items) l.append(el("div", "word-facts", item));
     }
-    const check = button(T("check"), "", held(async () => {
+    const check = button(T("Check"), "", held(async () => {
       try { say("ok", await api.CheckSubscriptionSource(s.key)); }
       catch (e) { say("fail", errText(e)); }
     }), "small");
@@ -405,7 +405,7 @@ function pendingDetail(card, r) {
   const upd = button(r.kind === "page" ? T("choose the new files below") : T("update"), "u", () => updateRows([r]), "primary", "subscription-update");
   if (r.kind === "page") upd.disabled = true;
   // installed → available is the section below, with its labels: the head names it once
-  detailHead(card, r.name, [el("span", "pill", T("waiting for you to update")), src], upd);
+  detailHead(card, r.name, [el("span", "pill", T("Waiting for you to update")), src], upd);
   const body = el("div", "scroll");
   const s = section(body, T("this update"));
   const kv = el("div", "subs-kv");
@@ -414,7 +414,7 @@ function pendingDetail(card, r) {
   add(T("installed"), [...new Set([r.installed, r.installedAt].filter(Boolean))].join("  "));
   add(T("available"), r.available);
   add(T("track"), r.tracking);
-  add(T("last check"), r.checked);
+  add(T("Last check"), r.checked);
   s.append(kv);
   if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update; RimArcho asks it to.")));
   const notes = el("div", "cn-wrap");
@@ -427,8 +427,8 @@ function pendingDetail(card, r) {
   usedIn(body, r.usedIn);
   const acts = el("div", "subs-acts");
   if (r.opens) acts.append(button(r.opens === "compare" ? T("compare on the website") : r.opens === "notes" ? T("Workshop change notes") : T("open the source page"), "ctrl+w", () => openSource(r), "line small"));
-  acts.append(button(T("backup this version first"), "p", () => lock(r.ref), "small", "pin"));
-  acts.append(button(T("show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
+  acts.append(button(T("Backup this version first"), "p", () => lock(r.ref), "small", "pin"));
+  acts.append(button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
   const keep = section(body, T("keep the old one"));
   keep.append(el("div", "muted subs-note", T("Updating replaces this copy. To keep the old one, back up this version first.")), acts);
   card.append(body);
@@ -440,8 +440,8 @@ function goneDetail(card, r) {
   body.append(el("p", "word-facts", T("The author deleted the Workshop page or made it private; your installed copy still works, but Steam will never update it.")),
     el("p", "word-facts", T("After unsubscribing, you cannot download it again. To keep it, back up this version first.")));
   const acts = el("div", "subs-acts");
-  acts.append(button(T("backup this version"), "p", () => lock(r.ref), "small", "pin"),
-    button(T("show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
+  acts.append(button(T("Backup this version"), "p", () => lock(r.ref), "small", "pin"),
+    button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
   body.append(acts);
   card.append(body);
 }
@@ -459,7 +459,7 @@ function changeDetail(card, r) {
   s.append(el("div", "subs-say word-facts", r.text));
   if (r.tier === 1) {
     const n = el("div", "subs-alert");
-    n.append(ic("warn"), el("span", "word-facts", T("Look at Can it run before launching: this change can stop the game from loading.")));
+    n.append(ic("warn"), el("span", "word-facts", T("Look at Diagnostics before launching: this change can stop the game from loading.")));
     s.append(n);
   }
   const details = (r.details || []);
@@ -534,7 +534,7 @@ async function updateRows(items) {
   if (pages.length) lines.push(Tf("%d download pages need a file first; they are not updated now", pages.length));
   const ws = items.filter((r) => r.kind === "workshop").map((r) => r.ref);
   const rest = items.filter((r) => r.kind !== "workshop").map((r) => r.ref);
-  pop.confirm(T("update subscription"), lines, T("update subscription"), p.apply ? async () => {
+  pop.confirm(T("Update subscription"), lines, T("Update subscription"), p.apply ? async () => {
     try {
       if (rest.length) say("ok", await api.LibraryDo("subscription-update", rest));
       if (ws.length) say("ok", await api.WorkshopUpdate(ws));
@@ -548,7 +548,7 @@ async function openSource(r) {
 
 // lock: a backup version, the dry run first (as on Mod library, 16 §6); its first line
 // says what the list does. label names the version kept: the installed one, which on a change row is the updated one.
-async function lock(ref, label = T("backup this version")) {
+async function lock(ref, label = T("Backup this version")) {
   // where the copy goes is asked as on Mod library (07 §5.2)
   return pop.backup(label, (k) => api.LibraryPreview(k, [ref]), async (k) => {
     try { say("ok", await api.LibraryDo(k, [ref])); } catch (e) { say("fail", errText(e)); }
@@ -588,14 +588,14 @@ async function changeAct(r, kind) {
 export function changesHints() {
   const it = selected();
   const out = [{ key: "↑↓", label: T("move") }];
-  if (it?.t === "pending") out.push({ key: "u", label: T("update") }, { key: "p", label: T("backup this version") });
-  else if (it?.t === "gone") out.push({ key: "p", label: T("backup this version") }, { key: "l", label: T("show in the mod library") });
+  if (it?.t === "pending") out.push({ key: "u", label: T("update") }, { key: "p", label: T("Backup this version") });
+  else if (it?.t === "gone") out.push({ key: "p", label: T("Backup this version") }, { key: "l", label: T("Show in the mod library") });
   else if (it?.t === "sources" || it?.t === "group") out.push({ key: "enter", label: T("open") }, { key: "tab", label: T("the next field or button") });
   else if (it?.t === "change") {
     if (hasFiles(it.r)) out.push({ key: "i", label: T("files") });
     for (const a of it.r.actions || []) if (out.length < 3) out.push({ key: a.key, label: a.label });
   } else if (it?.t === "day") out.push({ key: "enter", label: T("open") });
-  out.push({ key: "U", label: T("update all") }, { key: "K", label: T("check for updates") }, { key: "?", label: T("all keys") });
+  out.push({ key: "U", label: T("Update all") }, { key: "K", label: T("Check for updates") }, { key: "?", label: T("All keys") });
   return out;
 }
 
@@ -692,5 +692,5 @@ export async function openAdd() {
 }
 
 export function addHints() {
-  return [{ key: "ctrl+v", label: T("paste an address") }, { key: "enter", label: T("subscribe") }, { key: "esc", label: T("clear, then back to updates") }];
+  return [{ key: "ctrl+v", label: T("paste an address") }, { key: "enter", label: T("Subscribe") }, { key: "esc", label: T("clear, then back to updates") }];
 }

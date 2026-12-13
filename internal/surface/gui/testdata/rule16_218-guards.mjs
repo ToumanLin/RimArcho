@@ -43,9 +43,9 @@ async function rule16218Setup(api = {}, before = {}) {
   return { m, screen, calls, said, pages, seps, confirms, asks, chooses, listeners, S, body, went, ui };
 }
 const rule16218Plain = x => JSON.parse(JSON.stringify(x));
-const rule16218Same = (a, b, msg) => assert.deepEqual(rule16218Plain(a), b, msg);
+const rule16218Same = (a, b, msg) => assert.deepEqual(rule16218Plain(a), b, ...(msg ? [msg] : []));
 const rule16218Settle = async (n = 5) => { for (let i = 0; i < n; i++) await flush(); };
-const rule16218Btn = (root, text) => root.querySelectorAll("button").find((b) => b.textContent.startsWith(text));
+const rule16218Btn = (root, text) => root.querySelectorAll("button").find((b) => b.textContent.toLowerCase().startsWith(text.toLowerCase()));
 const rule16218Row = (key, extra = {}) => ({ key, name: key.toUpperCase(), ...extra });
 const rule16218Preview = (more = {}) => ({ summary: "s", format: "ModsConfig.xml", total: 2, missing: [], installed: [], replace: { added: 1 }, merge: {},
   current: [rule16218Row("a"), rule16218Row("b")], incoming: [rule16218Row("b"), rule16218Row("a")], ...more });
@@ -64,7 +64,7 @@ test("rule16_218: lead without buttons, esc leaves, enter only with a comparison
   assert.equal(h.pages[0].bs.length, 0);
   assert.ok(!h.m.hintList().some((x) => x.key === "enter"));
   await rule16218Game(h);
-  assert.ok(h.m.hintList().some((x) => x.key === "enter" && x.label === "import"));
+  assert.ok(h.m.hintList().some((x) => x.key === "enter" && x.label === "Import"));
   const o = h.seps[0];
   assert.equal(o.key, "ui.gui.import.side"); assert.equal(o.range()[0], 300);
   o.restore("100"); assert.equal(h.screen.querySelector(".xc-lay").style["--xc-side"], "300px");
@@ -92,7 +92,7 @@ test("rule16_218: the incoming header's source and other-version mark; hover lig
 });
 
 // 16 §2.18 buttons: "follow this collection" (on) and "apply the Mod options of N mods" (off)
-// ride along; close, add only what it lacks, apply to <list>, and "save as a new list…" last
+// ride along; close, add only what it lacks, apply to <list>, and "Save as a new list…" last
 // and filled for any list but the game's; while it runs the button is busy and the status says
 // "importing…"; save as a new list asks the name from a free one.
 test("rule16_218: a dropped list's buttons, the choices that ride along, busy while importing", async () => {
@@ -102,10 +102,10 @@ test("rule16_218: a dropped list's buttons, the choices that ride along, busy wh
   const rides = h.screen.querySelectorAll(".xc-ride");
   rule16218Same(rides.map((b) => [b.textContent, b.getAttribute("aria-checked")]), [["follow this collection", "true"], ["apply the Mod options of 4 mods", "false"]]);
   const acts = h.screen.querySelector(".xc-lacts");
-  rule16218Same(acts.children.filter((c) => c.tag === "button").map((b) => b.textContent), ["close", "add only what it lacks", "apply to Main", "save as a new list…"]);
-  assert.ok(rule16218Btn(acts, "save as a new list…").classList.contains("primary"));
+  rule16218Same(acts.children.filter((c) => c.tag === "button").map((b) => b.textContent), ["Close", "Add only what it lacks", "Apply to Main", "Save as a new list…"]);
+  assert.ok(rule16218Btn(acts, "Save as a new list…").classList.contains("primary"));
   assert.ok(!rule16218Btn(acts, "apply to Main").classList.contains("primary"));
-  const merge = rule16218Btn(acts, "add only what it lacks");
+  const merge = rule16218Btn(acts, "Add only what it lacks");
   merge.onclick(); await rule16218Settle();
   assert.equal(merge.getAttribute("aria-busy"), "true");
   assert.ok(h.said.some((s) => s[0] === "busy" && s[1] === "importing…"));
@@ -113,7 +113,7 @@ test("rule16_218: a dropped list's buttons, the choices that ride along, busy wh
   applying.resolve("applied"); await rule16218Settle();
   const n = await rule16218Setup({ ImportPreviewFor: async () => rule16218Preview({ name: "Run" }), ImportAsPlan: async () => ({ page: "plan:5", text: "made" }) }, { screen: "plan" });
   await n.m.exchange(); await rule16218DropList(n);
-  rule16218Btn(n.screen.querySelector(".xc-lacts"), "save as a new list…").onclick(); await rule16218Settle();
+  rule16218Btn(n.screen.querySelector(".xc-lacts"), "Save as a new list…").onclick(); await rule16218Settle();
   assert.equal(n.asks.at(-1)[3], "Run", "starts from a free name");
   await n.asks.at(-1)[2]("Mine"); await rule16218Settle();
   rule16218Same(n.calls.find((c) => c[0] === "ImportAsPlan"), ["ImportAsPlan", "Mine"]);
@@ -128,7 +128,7 @@ test("rule16_218: already matches, already is, and which list is compared", asyn
   await h.m.exchange(); await rule16218Game(h);
   const foot = h.screen.querySelector(".xc-bar .xc-acts");
   assert.match(foot.textContent, /Main already matches the game\./);
-  rule16218Same(foot.querySelectorAll("button").map((b) => b.textContent), ["close"]);
+  rule16218Same(foot.querySelectorAll("button").map((b) => b.textContent), ["Close"]);
   const d = await rule16218Setup({ ImportPreviewFor: async () => same });
   await d.m.exchange(); await rule16218DropList(d);
   assert.match(d.screen.querySelector(".xc-bar .xc-acts").textContent, /Main already is this list\./);
@@ -171,8 +171,8 @@ test("rule16_218: an absolute path is a local Mod off Windows", async () => {
 });
 
 // 16 §2.18 a pack: a newer revision of a pack the player has first asks to update, and cancel
-// adds nothing; the preview runs as "adding the pack…" with "background tasks"; a failure shows
-// "not added", the reason, close and "choose another pack…".
+// adds nothing; the preview runs as "adding the pack…" with "Background tasks"; a failure shows
+// "not added", the reason, close and "Choose another pack…".
 test("rule16_218: a pack update asks first; running and failed pack views", async () => {
   const h = await rule16218Setup({ PackUpdateOffer: async () => ({ title: "update pack Med to revision 3", lines: ["added 1"] }), StartPackImport: async () => "p1", TaskByID: async () => ({ state: "run" }) });
   await h.m.exchange();
@@ -182,13 +182,13 @@ test("rule16_218: a pack update asks first; running and failed pack views", asyn
   h.confirms[0][3](); await rule16218Settle();
   rule16218Same(h.calls.find((c) => c[0] === "StartPackImport"), ["StartPackImport", "C:/p/Med.archopack", true]);
   assert.match(h.screen.querySelector(".xc-run-h").textContent, /adding the pack…/);
-  assert.ok(rule16218Btn(h.screen, "background tasks"));
+  assert.ok(rule16218Btn(h.screen, "Background tasks"));
   const f = await rule16218Setup({ StartPackImport: async () => "p1", TaskByID: async () => ({ state: "fail", result: "bad file" }) });
   await f.m.exchange();
   await f.m.dropped({ path: "C:/p/Bad.archopack", name: "Bad.archopack" }); await rule16218Settle();
   assert.match(f.screen.querySelector(".xc-run-h").textContent, /not added/);
   assert.match(f.screen.querySelector(".xc-pg").textContent, /bad file/);
-  assert.ok(rule16218Btn(f.screen, "close")); assert.ok(rule16218Btn(f.screen, "choose another pack…"));
+  assert.ok(rule16218Btn(f.screen, "close")); assert.ok(rule16218Btn(f.screen, "Choose another pack…"));
 });
 
 const rule16218Mgr = (name, imported, parts) => ({ name, imported, groups: [{ kind: "player", path: "C:/" + name, parts }] });
@@ -257,7 +257,7 @@ test("rule16_218: the tree's boxes, already-there and blocked parts, counts and 
 
 // 16 §2.18 the run: per part waiting / running / done (with what it came to) under "moving in…
 // N / M"; "stop" asks the task to stop; stopped, the rest is "not done: stopped" with "continue
-// N" and "choose again"; at the end "retry N" for failed parts, "open lists" when lists came,
+// N" and "Choose again"; at the end "retry N" for failed parts, "Open lists" when lists came,
 // "done".
 test("rule16_218: the run's parts, stop, continue, retry, open lists", async () => {
   let task = { state: "run", done: 1, items: [{ ref: "L1", state: "ok", note: "a new list Run" }, { ref: "N1", state: "run" }] };
@@ -267,7 +267,7 @@ test("rule16_218: the run's parts, stop, continue, retry, open lists", async () 
   const h = await rule16218Setup({ ImportSurvey: async () => mgr, StartMigration: async () => "t1", TaskByID: async () => task, TaskAct: async () => {} });
   await h.m.exchange(); await rule16218Settle();
   h.screen.querySelector(".xc-mrow").onclick(); await rule16218Settle();
-  rule16218Btn(h.screen, "bring over the selected").onclick(); await rule16218Settle();
+  rule16218Btn(h.screen, "Bring over the selected").onclick(); await rule16218Settle();
   assert.match(h.screen.querySelector(".xc-run-h").textContent, /moving in… 1 \/ 2/);
   assert.match(h.screen.querySelector(".xc-pi.done").textContent, /a new list Run/);
   assert.ok(h.screen.querySelector(".xc-pi.run"));
@@ -276,24 +276,24 @@ test("rule16_218: the run's parts, stop, continue, retry, open lists", async () 
   task = { state: "stop", done: 1, items: [{ ref: "L1", state: "ok", note: "a new list Run" }, { ref: "N1", state: "skip" }] };
   h.S.screen = "home"; await h.m.exchange(); await rule16218Settle();
   assert.match(h.screen.querySelector(".xc-pi.cancel").textContent, /not done: stopped/);
-  assert.ok(rule16218Btn(h.screen, "choose again"));
+  assert.ok(rule16218Btn(h.screen, "Choose again"));
   task = { state: "done", done: 0, items: [{ ref: "N1", state: "fail", why: "locked" }] };
   rule16218Btn(h.screen, "continue 1").onclick(); await rule16218Settle();
   rule16218Same(h.calls.filter((c) => c[0] === "StartMigration").at(-1)[1].map((p) => p.id), ["N1"]);
   assert.match(h.screen.querySelector(".xc-pi.fail").textContent, /locked/);
   assert.ok(rule16218Btn(h.screen, "retry 1")); assert.ok(rule16218Btn(h.screen, "done"));
-  assert.equal(rule16218Btn(h.screen, "open lists"), undefined, "no list came in this run");
-  // a finished run that brought a list over offers "open lists"
+  assert.equal(rule16218Btn(h.screen, "Open lists"), undefined, "no list came in this run");
+  // a finished run that brought a list over offers "Open lists"
   task = { state: "done", done: 2, items: [{ ref: "L1", state: "ok", note: "ok" }, { ref: "N1", state: "ok", note: "2 added" }] };
   const l = await rule16218Setup({ ImportSurvey: async () => mgr, StartMigration: async () => "t2", TaskByID: async () => task });
   await l.m.exchange(); await rule16218Settle();
   l.screen.querySelector(".xc-mrow").onclick(); await rule16218Settle();
-  rule16218Btn(l.screen, "bring over the selected").onclick(); await rule16218Settle();
-  rule16218Btn(l.screen, "open lists").onclick();
+  rule16218Btn(l.screen, "Bring over the selected").onclick(); await rule16218Settle();
+  rule16218Btn(l.screen, "Open lists").onclick();
   assert.ok(l.went.some((w) => w[0] === "go" && w[1] === "plans"));
 });
 
-// 16 §2.18 first run: the game's row button is "use this list", the one filled button, and ends
+// 16 §2.18 first run: the game's row button is "Use this list", the one filled button, and ends
 // the guide with the game's list; "skip" (esc) ends it too; applying a list ends it.
 test("rule16_218: first run: use this list, skip, and an import end the guide", async () => {
   const ends = [];
@@ -301,13 +301,13 @@ test("rule16_218: first run: use this list, skip, and an import end the guide", 
   h.ui.afterImport = (why) => ends.push(why);
   await h.m.exchange(true);
   const use = h.screen.querySelector('.xc-dorow[data-do="game"] .btn');
-  assert.equal(use.textContent, "use this list"); assert.ok(use.classList.contains("primary"));
+  assert.equal(use.textContent, "Use this list"); assert.ok(use.classList.contains("primary"));
   use.onclick();
   rule16218Same(ends, ["use the game's list as it is"]);
   const s = await rule16218Setup({}, { screen: "guide" });
   const sEnds = []; s.ui.afterImport = (why) => sEnds.push(why);
   await s.m.exchange(true);
-  assert.equal(s.pages[0].bs[0].textContent, "skip");
+  assert.equal(s.pages[0].bs[0].textContent, "Skip");
   s.m.key({ key: "Escape", preventDefault() {} });
   rule16218Same(sEnds, [""]);
   const a = await rule16218Setup({ ImportPreviewFor: async () => rule16218Preview(), ImportApplyTo: async () => "applied", ImportFollow: async () => {} }, { screen: "guide" });
@@ -353,7 +353,7 @@ test("rule16_217: missing Mods: subscribe all asks Steam or SteamCMD, then one t
   h.m.showImportContents(body, { installed: [], missing: [{ name: "A", url: ws(5) }, { name: "B", url: ws(6) }, { name: "C" }] });
   assert.match(body.textContent, /1 have no Workshop page: look for them yourself/);
   const mods = body.querySelectorAll(".xc-mod");
-  rule16218Same(mods.map((d) => d.children[1].textContent), ["subscribe", "subscribe", "not on the Workshop list"]);
+  rule16218Same(mods.map((d) => d.children[1].textContent), ["Subscribe", "Subscribe", "not on the Workshop list"]);
   rule16218Btn(body, "subscribe all 2").onclick();
   assert.equal(h.chooses.length, 1, "asks first");
   assert.equal(h.calls.filter((c) => c[0] === "Subscribe").length, 0);

@@ -906,7 +906,7 @@ func (m *model) libDetailLines(w, n int) []string {
 	l := &m.libr
 	i, name := m.cursorCopy()
 	if i == nil {
-		return []string{areaHead("3", T("details"), "", l.detail || l.full, w)}
+		return []string{areaHead("3", T("Details"), "", l.detail || l.full, w)}
 	}
 	var body []string
 	body = append(body, "  "+sBold.Render(fit(name, w-2)), "  "+sSecond.Render(fit(i.Label, w-2)), "")
@@ -927,7 +927,7 @@ func (m *model) libDetailLines(w, n int) []string {
 			acts = append(acts, [2]string{o.Key, o.Label})
 		}
 	}
-	acts = append(acts, [2]string{"F10", T("menu")})
+	acts = append(acts, [2]string{"F10", T("Menu")})
 	body = append(body, keyLines(acts, w-2)...)
 	if len(i.States) > 0 {
 		body = append(body, "")
@@ -945,7 +945,7 @@ func (m *model) libDetailLines(w, n int) []string {
 	}
 	off := max(0, min(l.detailOff, len(body)-(n-1)))
 	l.detailOff = off
-	head := T("details")
+	head := T("Details")
 	if off > 0 {
 		head = "▲ " + name
 	}
@@ -965,7 +965,7 @@ func (m *model) libPairs() [][2]string {
 	if x, ok := l.cur(); ok && x.inst < 0 {
 		pairs = append(pairs, [2]string{"→ ←", T("open / close")})
 	}
-	pairs = append(pairs, [2]string{"enter", T("details")}, [2]string{"F10", T("menu")}, [2]string{"/", T("search")}, [2]string{"?", T("all keys")})
+	pairs = append(pairs, [2]string{"enter", T("Details")}, [2]string{"F10", T("Menu")}, [2]string{"/", T("Search")}, [2]string{"?", T("All keys")})
 	return pairs
 }
 

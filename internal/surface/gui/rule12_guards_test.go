@@ -26,7 +26,7 @@ func TestRule12ReviewPagesForTwoContexts(t *testing.T) {
 }
 
 // 12 §1.2 (autosaves labelled), 12 §1.7 (the saves read again on open and when the game
-// exits), 12 §4.3 (the unchecked group's "make a list from this save and analyse it") and
+// exits), 12 §4.3 (the unchecked group's "Make a list from this save and analyse it") and
 // 12 §4.8 (every Game Config's saves listed, the filter narrowing them): the saves page's
 // testdata/rule12-guards.mjs, run on its own so it needs no entry in frontendNodeSuites.
 func TestRule12FrontendGuards(t *testing.T) {

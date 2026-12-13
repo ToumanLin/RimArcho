@@ -122,7 +122,7 @@ func (s *API) PickManagerImport() (string, error) {
 	if s.x.native == nil {
 		return "", nil
 	}
-	return s.x.native.openFile(view.T("import from RimSort, RimCrow, RimPy or RimStack"), [][2]string{{"Manager program or data", "*.exe;*.db;*.json;*.xml;*.rml;*.txt"}, {"All files", "*.*"}})
+	return s.x.native.openFile(view.T("Import from RimSort, RimCrow, RimPy or RimStack"), [][2]string{{"Manager program or data", "*.exe;*.db;*.json;*.xml;*.rml;*.txt"}, {"all files", "*.*"}})
 }
 
 type managerPreview struct {

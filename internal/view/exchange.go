@@ -417,7 +417,7 @@ func (p *ImportPreview) Lines() []string {
 		}
 	}
 	if len(p.Missing) > 0 {
-		out = append(out, "", Tf("not installed: %d", len(p.Missing)))
+		out = append(out, "", Tf("Not installed: %d", len(p.Missing)))
 		for _, r := range p.Missing {
 			l := "  " + r.Name
 			if r.Package != "" && r.Package != r.Name {

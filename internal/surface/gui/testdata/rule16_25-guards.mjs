@@ -190,7 +190,7 @@ test("rule16_25: build progress marks the rows and offers stop", async () => {
   assert.ok(rows.place.classList.contains("wait"));
   const prog = b.screen.querySelector(".bd-prog");
   assert.ok(prog, "a progress bar");
-  assert.ok(prog.querySelectorAll("button").some((x) => x.textContent === "stop"));
+  assert.ok(prog.querySelectorAll("button").some((x) => x.textContent === "Stop"));
   assert.equal(b.go().disabled, true);
 });
 
@@ -202,7 +202,7 @@ test("rule16_25: create is disabled while the textures are counted", async () =>
   b.key("D", rule1625Upper); await flush();
   hold.on = true;
   const tex = b.screen.querySelectorAll(".bd-step").find((s) => s.dataset.key === "textures");
-  tex.querySelectorAll("button").find((x) => x.textContent === "count the textures").onclick();
+  tex.querySelectorAll("button").find((x) => x.textContent === "Count the textures").onclick();
   await flush();
   assert.equal(b.go().disabled, true, "disabled while measuring");
   hold.on = false;
@@ -218,13 +218,13 @@ test("rule16_25: pack page actions, keys and the unchecked line", async () => {
   b.S.screen = "packs";
   await b.packs.pack("p1"); await flush();
   const btns = b.screen.querySelector(".page-head").children.filter((c) => c.tag === "button");
-  assert.deepEqual(btns.map((c) => c.textContent), ["export", "export the list", "move to the recycle bin", "play"]);
+  assert.deepEqual(btns.map((c) => c.textContent), ["Export", "Export the list", "Move to the recycle bin", "Play"]);
   assert.ok(btns[3].classList.contains("primary"), "the launch is solid");
   const page = b.screen.querySelector(".packs");
   assert.match(page.lastChild.textContent, /^folder: packs\/p1/);
   assert.ok(page.querySelectorAll(".muted").some((n) => /not known now/.test(n.textContent)));
   b.key("L", rule1625Upper); b.key("e"); b.key("E", rule1625Upper); b.key("Delete"); await flush();
-  assert.deepEqual(b.calls.filter((c) => !c.startsWith("measure")), ["launch p1", "export p1,,false", "export p1,,true", "confirm move to the recycle bin"]);
+  assert.deepEqual(b.calls.filter((c) => !c.startsWith("measure")), ["launch p1", "export p1,,false", "export p1,,true", "confirm Move to the recycle bin"]);
   b.confirms[0][3](); await flush();
   assert.ok(b.calls.includes("remove p1"), "removed only after the confirmation");
 });
@@ -263,7 +263,7 @@ test("rule16_25: build page textures choice, missing todds, another build", asyn
   const tex = b.screen.querySelectorAll(".bd-step").find((s) => s.dataset.key === "textures");
   assert.ok(tex.classList.contains("bad"), "the textures row is red");
   assert.match(tex.textContent, /not installed/);
-  assert.ok(tex.querySelectorAll("button").some((x) => x.textContent === "install"));
+  assert.ok(tex.querySelectorAll("button").some((x) => x.textContent === "Install"));
   assert.equal(b.go().disabled, true, "create is disabled without todds");
   b.key("D", { shiftKey: true }); await flush(); // back to no conversion
   assert.equal(b.go().disabled, false);

@@ -125,9 +125,9 @@ func contentCategoryLabel(key string) string {
 	case "races":
 		return T("humanlike races")
 	case "animals":
-		return T("animals")
+		return T("Animals")
 	case "mechanoids":
-		return T("mechanoids")
+		return T("Mechanoids")
 	case "creatures":
 		return T("other creatures")
 	case "buildings":
@@ -161,7 +161,7 @@ func contentCategoryLabel(key string) string {
 	case "recipes":
 		return T("recipes")
 	case "appearance":
-		return T("appearance")
+		return T("Appearance")
 	case "biomes":
 		return T("biomes")
 	case "storytellers":
@@ -314,7 +314,7 @@ func saveNeedMod(n app.SaveNeed) SaveNeedMod {
 		m.Parts = append(m.Parts, SaveNeedPart{Label: count(k, "class", "classes"), Names: names, More: k - len(names)})
 	}
 	if len(n.Weather) > 0 {
-		m.Parts = append(m.Parts, SaveNeedPart{Label: T("a map's weather"), Names: n.Weather})
+		m.Parts = append(m.Parts, SaveNeedPart{Label: T("A map's weather"), Names: n.Weather})
 	}
 	if k := len(n.NeededBy); k > 0 {
 		names := n.NeededBy[:min(k, app.OwnedDefNames)]

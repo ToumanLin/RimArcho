@@ -88,31 +88,31 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 	}
 	loaded := st != nil && st.Ix != nil && st.Ix.Env != nil
 	if f := strings.TrimSpace(o.Finding); f != "" {
-		out.Sections = append(out.Sections, feedback.Section{Key: "finding", Heading: Tf("the diagnosis %s", f), Lines: scrub(feedbackFinding(a, st, n, f))})
+		out.Sections = append(out.Sections, feedback.Section{Key: "finding", Heading: Tf("The diagnosis %s", f), Lines: scrub(feedbackFinding(a, st, n, f))})
 	}
 	if len(o.Refs) > 0 {
 		var lines []string
 		for _, r := range RefNums(a, o.Refs) {
 			lines = append(lines, r.Line())
 		}
-		out.Sections = append(out.Sections, feedback.Section{Key: "refnums", Heading: Tf("reference numbers (%d)", len(o.Refs)), Lines: scrub(lines)})
+		out.Sections = append(out.Sections, feedback.Section{Key: "refnums", Heading: Tf("Reference numbers (%d)", len(o.Refs)), Lines: scrub(lines)})
 	}
 	if m := strings.TrimSpace(o.Mod); m != "" {
-		out.Sections = append(out.Sections, feedback.Section{Key: "mod", Heading: Tf("the Mod %s", m), Lines: scrub(feedbackMod(a, st, m))})
+		out.Sections = append(out.Sections, feedback.Section{Key: "mod", Heading: Tf("The Mod %s", m), Lines: scrub(feedbackMod(a, st, m))})
 	}
 
-	mods := FeedbackPart{Key: "mods", Label: T("enabled mods"), Note: T("no Game Config yet"), None: true}
+	mods := FeedbackPart{Key: "mods", Label: T("Enabled mods"), Note: T("no Game Config yet"), None: true}
 	if loaded && st.Plan != nil {
 		mods.Note, mods.None = Tf("list “%s”, %d mods", st.Plan.Name, len(st.List)), false
 		if o.Mods {
-			out.Sections = append(out.Sections, feedback.Section{Key: "mods", Heading: Tf("enabled mods (list “%s”, %d)", st.Plan.Name, len(st.List)), Lines: feedbackMods(st)})
+			out.Sections = append(out.Sections, feedback.Section{Key: "mods", Heading: Tf("Enabled mods (list “%s”, %d)", st.Plan.Name, len(st.List)), Lines: feedbackMods(st)})
 		}
 	}
-	paths := FeedbackPart{Key: "paths", Label: T("paths"), Note: T("the game, its data, the mod folders and RimArcho's data; your user name becomes %USERPROFILE%")}
+	paths := FeedbackPart{Key: "paths", Label: T("Paths"), Note: T("the game, its data, the mod folders and RimArcho's data; your user name becomes %USERPROFILE%")}
 	if o.Paths {
-		out.Sections = append(out.Sections, feedback.Section{Key: "paths", Heading: T("paths"), Lines: scrub(feedbackPaths(a, st))})
+		out.Sections = append(out.Sections, feedback.Section{Key: "paths", Heading: T("Paths"), Lines: scrub(feedbackPaths(a, st))})
 	}
-	logPart := FeedbackPart{Key: "log", Label: T("game log"), Note: T("no game log yet"), None: true}
+	logPart := FeedbackPart{Key: "log", Label: T("Game log"), Note: T("no game log yet"), None: true}
 	if loaded {
 		if files := LogFiles(a, st); len(files) > 0 {
 			logPart.Note, logPart.None = Tf("the errors in Player.log of %s", files[0].When), false
@@ -120,27 +120,27 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 				lines, pending := feedbackLog(a, st)
 				out.Pending = pending
 				if !pending {
-					out.Sections = append(out.Sections, feedback.Section{Key: "log", Heading: Tf("game log errors (Player.log of %s)", files[0].When), Lines: scrub(lines)})
+					out.Sections = append(out.Sections, feedback.Section{Key: "log", Heading: Tf("Game log errors (Player.log of %s)", files[0].When), Lines: scrub(lines)})
 				}
 			}
 		}
 	}
-	ops := FeedbackPart{Key: "ops", Label: T("recent operations"), Note: T("nothing recorded yet"), None: true}
+	ops := FeedbackPart{Key: "ops", Label: T("Recent operations"), Note: T("nothing recorded yet"), None: true}
 	if n := min(a.Ops.Count(), FeedbackOps); n > 0 {
 		ops.Note, ops.None = Tf("the newest %d of what RimArcho did to your files", n), false
 		if o.Ops {
-			out.Sections = append(out.Sections, feedback.Section{Key: "ops", Heading: Tf("recent operations (the newest %d)", n), Lines: scrub(OpsLines(a, FeedbackOps))})
+			out.Sections = append(out.Sections, feedback.Section{Key: "ops", Heading: Tf("Recent operations (the newest %d)", n), Lines: scrub(OpsLines(a, FeedbackOps))})
 		}
 	}
-	probs := FeedbackPart{Key: "problems", Label: T("problems"), Note: T("open Can it run first"), None: true}
+	probs := FeedbackPart{Key: "problems", Label: T("Problems"), Note: T("open Diagnostics first"), None: true}
 	if n != nil {
 		lines := feedbackProblems(n)
-		probs.Note, probs.None = Tf("Can it run: %d items", len(lines)), len(lines) == 0
+		probs.Note, probs.None = Tf("Diagnostics: %d items", len(lines)), len(lines) == 0
 		if len(lines) == 0 {
-			probs.Note = T("Can it run shows nothing")
+			probs.Note = T("Diagnostics shows nothing")
 		}
 		if o.Problems && len(lines) > 0 {
-			out.Sections = append(out.Sections, feedback.Section{Key: "problems", Heading: Tf("Can it run (%d)", len(lines)), Lines: scrub(lines)})
+			out.Sections = append(out.Sections, feedback.Section{Key: "problems", Heading: Tf("Diagnostics (%d)", len(lines)), Lines: scrub(lines)})
 		}
 	}
 	out.Parts = []FeedbackPart{mods, paths, logPart, ops, probs}
@@ -229,7 +229,7 @@ func feedbackFinding(a *app.App, st *app.LoadoutState, n *Needs, id string) []st
 			return out
 		}
 	}
-	return []string{T("not on Can it run now")}
+	return []string{T("not on Diagnostics now")}
 }
 
 // LogFindingPrefix starts the diagnosis ID of a game log cluster, "log:Player.log:E3": the
@@ -366,7 +366,7 @@ func feedbackLog(a *app.App, st *app.LoadoutState) ([]string, bool) {
 		out = append(out, line)
 	}
 	if len(out) == 0 {
-		out = append(out, T("no errors"))
+		out = append(out, T("No errors"))
 	}
 	return out, false
 }

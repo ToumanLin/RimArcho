@@ -32,7 +32,6 @@
   "%d Defs: %s": "%d 个 Def：%s",
   "patches the game's code: %s": "修改游戏代码：%s",
   "changes %d Defs of the game or other Mods: %s": "修改游戏或其他 Mod 的 %d 个 Def：%s",
-  "suggested tags": "推荐标签",
   "a suggested tag": "有推荐标签",
   "suggested: %s": "推荐：%s",
   "suggested tag %s: %s": "推荐标签 %s：%s",
@@ -52,5 +51,6 @@
   "%s: no longer suggested": "%s：不再推荐",
   "%s: suggested again": "%s：重新推荐",
   "%s: shown under its own name": "%s：用它自己的名字显示",
-  "%s: shown as %s": "%s：显示为 %s"
+  "%s: shown as %s": "%s：显示为 %s",
+  "suggested tags": "推荐标签"
 }

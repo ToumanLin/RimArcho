@@ -33,7 +33,7 @@ func TestAutomaticSettingsOnlyControlsAndHumanIntervals(t *testing.T) {
 			}
 			e.MustRun("config", "set", "updates.interval", preset.value)
 			g := view.AutomaticGroup(e.App)
-			if len(g.Items) != 2 || g.Items[0].Label != view.T("update source") || g.Items[1].Label != view.T("check interval") || strings.Contains(g.Note, "LoversLab") {
+			if len(g.Items) != 2 || g.Items[0].Label != view.T("Update source") || g.Items[1].Label != view.T("Check interval") || strings.Contains(g.Note, "LoversLab") {
 				t.Fatal(g)
 			}
 			if !reflect.DeepEqual(g.Items[0].Choices, []string{"auto", "github"}) || g.Items[0].Value != "auto" || g.Items[0].Note != "" {
@@ -90,11 +90,11 @@ func TestAutomaticDatesBelongToTheirSubjects(t *testing.T) {
 		date := view.Tf("last checked %s", e.App.FormatTime(e.Now()))
 		for _, g := range view.SettingSections(view.SettingsPage(e.App, nil)) {
 			switch g.Title {
-			case view.T("updates"):
+			case view.T("Updates"):
 				if strings.Contains(g.Note, date) || len(g.Items) != 2 {
 					t.Fatal(g)
 				}
-			case view.T("external tools"), view.T("community data"):
+			case view.T("External tools"), view.T("Community data"):
 				if g.Note != date {
 					t.Fatal(g)
 				}

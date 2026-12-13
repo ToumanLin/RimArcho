@@ -24,7 +24,7 @@ const ORDER = ["sort", "use-installed", "replace", "enable", "subscribe"];
 // What each kind looks like: its icon, its short name on the strip, the sentence that says
 // what it does, and its button's verb. Counts are badges beside them, not words.
 export const KINDS = {
-  sort: { icon: "order", short: () => T("sort"), say: () => T("sorted") },
+  sort: { icon: "order", short: () => T("Sort"), say: () => T("sorted") },
   "use-installed": {
     icon: "copy", short: () => T("use copies"),
     say: () => T("use the installed copies for entries with no folder"), go: () => T("use copies"),
@@ -152,7 +152,7 @@ function strip(flow, node) {
     chip.setAttribute("role", "listitem");
     chip.dataset.kind = c.kind;
     const what = (c.text || k.say()) + (c.n && !c.text ? " (" + c.n + ")" : "");
-    const where = { done: T("done"), skipped: T("skipped"), now: T("now"), later: T("next"), undone: T("undone"), pending: T("downloading") }[c.state];
+    const where = { done: T("Done"), skipped: T("skipped"), now: T("now"), later: T("Next"), undone: T("undone"), pending: T("downloading") }[c.state];
     chip.title = where + ": " + what;
     chip.setAttribute("aria-label", chip.title);
     chip.append(c.state === "pending" ? mark("rescan", true) : mark(c.state === "done" ? "ok" : c.state === "undone" ? "undo" : k.icon));
@@ -239,7 +239,7 @@ function row(it, flow, node) {
     x.onclick = (e) => { e.stopPropagation(); removeEntry(flow, node, it); };
     r.append(x);
   }
-  const words = [it.old ? Tf("%s replaces %s", it.name, it.old) : it.name, it.at ? Tf("position %d", it.at) : "", it.for?.length ? Tf("required by %s", it.for.join(T(", "))) : "", it.why || ""].filter(Boolean).join(", ");
+  const words = [it.old ? Tf("%s replaces %s", it.name, it.old) : it.name, it.at ? Tf("Position %d", it.at) : "", it.for?.length ? Tf("required by %s", it.for.join(T(", "))) : "", it.why || ""].filter(Boolean).join(", ");
   r.setAttribute("aria-label", words);
   return r;
 }
@@ -272,12 +272,12 @@ function unfixable(items, flow, node) {
 
 function buttons(flow, node, step) {
   const btns = el("div", "btns");
-  const close = el("button", "", step ? T("stop here") : T("close"));
+  const close = el("button", "", step ? T("stop here") : T("Close"));
   close.append(keyCaps("esc"));
   close.onclick = () => pop.close();
   btns.append(close);
-  if (!step) { close.className = "go"; close.replaceChildren(T("close"), keyCaps("enter")); return btns; }
-  const skip = el("button", "ss-skip", T("skip"));
+  if (!step) { close.className = "go"; close.replaceChildren(T("Close"), keyCaps("enter")); return btns; }
+  const skip = el("button", "ss-skip", T("Skip"));
   skip.append(keyCaps("s"));
   skip.onclick = () => { if (flow.busy) return; flow.skipped.add(step.kind); flow.error = ""; refresh(flow, node); };
   btns.append(skip);
@@ -291,8 +291,8 @@ function buttons(flow, node, step) {
       b.onclick = () => subscribe(flow, node, step, i === 1);
       btns.append(b);
     };
-    via(T("get with SteamCMD"), cmd, 1);
-    via(T("get with Steam"), steam, 0);
+    via(T("Get with SteamCMD"), cmd, 1);
+    via(T("Get with Steam"), steam, 0);
     return btns;
   }
   const go = el("button", "go", KINDS[step.kind].go());

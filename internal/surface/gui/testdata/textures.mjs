@@ -46,7 +46,7 @@ async function setup() {
     b.onclick();
   };
   // open shows the encoder and the mods; count the textures starts the count.
-  const count = async () => { h.tex.open(); await flush(); click("count the textures"); };
+  const count = async () => { h.tex.open(); await flush(); click("Count the textures"); };
   const h = { screen, timers, requests, polls, messages, S, tex, infos, click, count, created: () => created, fire, win };
   return h;
 
@@ -57,7 +57,7 @@ test("opening reads no texture; changing a choice does not count again", async (
   h.tex.open(); await flush();
   assert.equal(h.requests.length, 0, "the page opens without reading textures");
   assert.ok(h.screen.textContent.includes("Count first"));
-  h.click("count the textures");
+  h.click("Count the textures");
   assert.equal(h.screen.querySelector('[data-f="scale"]').disabled, true, "choices wait while counting");
   h.requests[0].resolve(result(1, false, "first estimate")); await flush();
   assert.ok(h.screen.textContent.includes("first estimate"));
@@ -66,7 +66,7 @@ test("opening reads no texture; changing a choice does not count again", async (
   assert.equal(h.requests.length, 1, "a new scale is not counted by itself");
   assert.ok(h.screen.textContent.includes("the choices changed since this count"));
   assert.ok(h.screen.textContent.includes("first estimate"), "the last count stays on screen");
-  h.click("count the textures");
+  h.click("Count the textures");
   assert.equal(h.requests[1].args[1], 50);
 });
 
@@ -74,8 +74,8 @@ for (const reject of [false, true]) test(`a stopped count's late ${reject ? "err
   const h = await setup();
   await h.count();
   h.requests[0].resolve(result(1, false, "kept estimate")); await flush();
-  h.click("count the textures"); await flush();
-  h.click("stop counting"); await flush();
+  h.click("Count the textures"); await flush();
+  h.click("Stop counting"); await flush();
   assert.ok(h.infos.includes("leave"), "stopping cancels the read");
   if (reject) h.requests[1].reject(new Error("late failure"));
   else h.requests[1].resolve(result(2, true, "late estimate"));
@@ -182,5 +182,5 @@ test("reading the encoder again during a count keeps the count going", async () 
   h.tex.event({ done: true, ok: true, text: "converted" }); await flush();
   h.requests[0].resolve(result(1, false, "finished estimate")); await flush();
   assert.ok(h.screen.textContent.includes("finished estimate"));
-  assert.ok(!h.screen.querySelectorAll("button").some((b) => b.textContent === "stop counting"), "the count ended");
+  assert.ok(!h.screen.querySelectorAll("button").some((b) => b.textContent === "Stop counting"), "the count ended");
 });

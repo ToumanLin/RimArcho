@@ -1,5 +1,5 @@
 // The looks view's confirmations and the add row's model (21 §6, 16 §2.5 Looks view). Until
-// the player ticks "do not show this again", every apply first shows what it would write (a
+// the player ticks "Do not show this again", every apply first shows what it would write (a
 // dry run) and waits for a yes; the answer is kept in ui.gui.looks.confirmed. The first add of
 // a style or random variant has the same gate with a setting of its own. The pieces come in
 // as functions (as editorlaunch.js), and the lines are built without the page, so the node
@@ -9,7 +9,7 @@
 //   confirmed()        whether the confirmation is off
 //   preview()          the dry run (a promise of view.LooksDone or view.LookStyleDone)
 //   ask(done, go)      shows the dialog; calls go(ticked) on yes, nothing on cancel
-//   remember()         stores "do not show this again" (a promise)
+//   remember()         stores "Do not show this again" (a promise)
 //   fail(error)        a preview that could not be read: nothing is asked or written
 export const CONFIRMED_KEY = "ui.gui.looks.confirmed";
 export const STYLES_CONFIRMED_KEY = "ui.gui.styles.confirmed";

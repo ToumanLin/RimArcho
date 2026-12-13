@@ -24,7 +24,7 @@ const (
 )
 
 // SectionTitles are the sections' headings (English; T translates them).
-var SectionTitles = []string{"cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "elsewhere"}
+var SectionTitles = []string{"Won't start", "Fix before launch", "Possible errors", "Notes", "Last run's errors", "Elsewhere"}
 
 // startCodes are the items with which the game does not start with this list (SectionStart):
 // it resets the list (no Core, official content out of place, entries or required Mods it
@@ -127,7 +127,7 @@ func loggedNeed(of *Need, hit []string, run *Need, name func(id string) string) 
 		for _, id := range hit {
 			n.Parts = append(n.Parts, name(id))
 		}
-		n.Actions = []Action{{Kind: ActFold, Key: "enter", Label: T("show which")}}
+		n.Actions = []Action{{Kind: ActFold, Key: "enter", Label: T("Show which")}}
 	}
 	if len(run.Actions) > 0 {
 		act := run.Actions[0]

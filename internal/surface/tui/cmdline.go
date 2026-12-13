@@ -472,7 +472,7 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 			kind = sayFail
 		}
 		if out == "" {
-			out = T("done")
+			out = T("Done")
 		}
 		m.say(kind, strings.TrimPrefix(out, "error: "))
 	} else {
@@ -566,7 +566,7 @@ func (m *model) cmdHint(w int) string {
 			return sText.Render(fit(u, min(width.StringWidth(u), w))) + sSecond.Render(fit("  "+c.Summary, max(w-width.StringWidth(u), 0)))
 		}
 	}
-	keys := "tab " + T("complete") + "   ↑↓ " + T("history") + "   enter " + T("run") + "   esc " + T("close")
+	keys := "tab " + T("Complete") + "   ↑↓ " + T("History") + "   enter " + T("run") + "   esc " + T("Close")
 	if m.cmdBusy != "" {
 		keys = Tf("running archo %s…", m.cmdBusy)
 	}

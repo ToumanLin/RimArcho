@@ -56,7 +56,7 @@ test("a kept filter bar takes its words again; the search and the open panel sta
   l.lang = "en";
   b.relang();
   const words = b.el.textContent + b.el.querySelectorAll("button").map((x) => x.title).join(" ") + b.el.querySelector(".fbar-gap").title;
-  for (const w of ["filter", "clear", "source", "local", "gap"]) assert.ok(words.includes("en:" + w), w + " in " + words);
+  for (const w of ["Filter", "Clear", "source", "local", "gap"]) assert.ok(words.includes("en:" + w), w + " in " + words);
   assert.ok(!words.includes("zh:"), words);
   assert.equal(b.input.placeholder, "en:search");
   assert.equal(b.input.value, "author:me");
@@ -91,8 +91,8 @@ test("the details' alias and note buttons follow the language; a text being type
 test("the menus and buttons take the op labels of the new language", async () => {
   const ops = await loadModules("./ops.js", { "./state.js": { S: { start: { ops: [{ code: "pin", label: "backup (zh)" }] } }, T: (s) => s }, "./popups.js": {} });
   assert.equal(ops.op("pin").label, "backup (zh)");
-  ops.setTable([{ code: "pin", label: "backup this version" }]);
-  assert.equal(ops.op("pin").label, "backup this version");
+  ops.setTable([{ code: "pin", label: "Backup this version" }]);
+  assert.equal(ops.op("pin").label, "Backup this version");
 });
 
 // main.js's relang, run alone: the modules it calls only note that they were called.

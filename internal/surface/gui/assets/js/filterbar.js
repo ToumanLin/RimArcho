@@ -30,7 +30,7 @@ export function createBar(opts) {
   const inp = el("input");
   inp.spellcheck = false;
   // placeholder: a string, or a function so it follows a language change
-  const placeholder = () => (typeof opts.placeholder === "function" ? opts.placeholder() : opts.placeholder) || T("search");
+  const placeholder = () => (typeof opts.placeholder === "function" ? opts.placeholder() : opts.placeholder) || T("Search");
   inp.placeholder = placeholder();
   const ghost = el("span", "fbar-ghost");
   ghost.append(el("span", "typed"), el("span", "sfx"));
@@ -58,8 +58,8 @@ export function createBar(opts) {
   // Drag the gap to share the column with the details; double click restores 35%.
   const gap = el("div", "fbar-gap");
   const words = () => {
-    clear.title = T("clear");
-    tog.title = T("filter") + T("; ") + "\\";
+    clear.title = T("Clear");
+    tog.title = T("Filter") + T("; ") + "\\";
     gap.relabel?.();
   };
   words();
@@ -418,7 +418,7 @@ export function createBar(opts) {
   // Rebuild panel values while preserving the focused group and value.
   function draw() {
     const d = data();
-    tog.replaceChildren(el("span", "", T("filter")), keyCaps("\\"));
+    tog.replaceChildren(el("span", "", T("Filter")), keyCaps("\\"));
     const count = opts.count?.();
     if (count) {
       tog.insertBefore(el("span", "fbar-count", String(count)), tog.lastChild);

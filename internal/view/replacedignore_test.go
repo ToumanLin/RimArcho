@@ -49,7 +49,7 @@ func TestReplacedCardCanBeIgnored(t *testing.T) {
 			ignore = a
 		}
 	}
-	if ignore.Key != "I" || ignore.Label != "do not warn about this again" {
+	if ignore.Key != "I" || ignore.Label != "Ignore" {
 		t.Fatalf("ignore %+v", ignore)
 	}
 	if r, err := e.App.Sort(false); err != nil || len(r.Replacements) != 1 {
@@ -108,7 +108,7 @@ func TestReplacedCardUsesTheReplacementInPlace(t *testing.T) {
 			t.Fatalf("keys %v of %+v", keys, it.Actions)
 		}
 	}
-	if use == nil || use.Label != "use MendAndRecycle instead" || !use.Undo {
+	if use == nil || use.Label != "Use MendAndRecycle instead" || !use.Undo {
 		t.Fatalf("use %+v", use)
 	}
 	if _, err := Do(e.App, *use, 0); err != nil {

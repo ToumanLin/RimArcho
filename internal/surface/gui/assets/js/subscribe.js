@@ -81,15 +81,15 @@ export function loversLabFiles(pageURL, ref, done) {
         if (result.ready) {
           const preview = await api.LoverInstallPreview(pageURL, result.ready, ref);
           if (!current()) return;
-          pop.confirm(preview.title, preview.lines, ref ? T("update subscription") : T("subscribe"), preview.apply ? async () => {
+          pop.confirm(preview.title, preview.lines, ref ? T("Update subscription") : T("Subscribe"), preview.apply ? async () => {
             try { say("ok", await api.LoverInstall(pageURL, result.ready, ref)); done(); } catch (e) { say("fail", errText(e)); }
           } : null);
         } else show(result.page);
       };
-      if (p.agreement) pop.confirm(T("site download agreement"), [p.agreement], T("I agree, continue"), follow);
+      if (p.agreement) pop.confirm(T("Site download agreement"), [p.agreement], T("I agree, continue"), follow);
       else await follow();
     }), "line"));
-    if (p?.reason) choices.append(button(T("open the page"), () => api.OpenURL(pageURL)));
+    if (p?.reason) choices.append(button(T("Open the page"), () => api.OpenURL(pageURL)));
   };
   const read = async () => { info.textContent = T("reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) show(p); };
   root.append(info, choices);
@@ -106,7 +106,7 @@ export function importPicker(onChange = () => {}) {
     const v = folder ? await api.PickFolder(value) : await api.PickSubscriptionZip();
     if (v) { value = v; pathContent(shown, v, [v]); editablePath(shown, () => choose(folder).catch(e => say("fail", errText(e))), !folder); onChange(v); }
   };
-  row.append(button(T("choose zip…"), () => choose(false), "line"), button(T("choose folder…"), () => choose(true)), shown);
+  row.append(button(T("Choose zip…"), () => choose(false), "line"), button(T("Choose folder…"), () => choose(true)), shown);
   return { el: row, value: () => value };
 }
 
@@ -116,11 +116,11 @@ export function importPicker(onChange = () => {}) {
 export function pageUpdate(ref, done) {
   const root = el("div", "subscribe-update");
   const files = importPicker();
-  const fromFiles = button(T("update from these files"), held(async () => {
+  const fromFiles = button(T("Update from these files"), held(async () => {
     const from = files.value();
     if (!from) return say("fail", T("choose downloaded files first"));
     const p = await api.SubscriptionFromPreview(ref, from);
-    pop.confirm(p.title, p.lines, T("update subscription"), p.apply ? async () => {
+    pop.confirm(p.title, p.lines, T("Update subscription"), p.apply ? async () => {
       try { say("ok", await api.SubscriptionFrom(ref, from)); done(); } catch (e) { say("fail", errText(e)); }
     } : null);
   }), "line");
@@ -141,7 +141,7 @@ export function addForm(ctx = {}) {
   const field = el("input");
   field.type = "text"; field.spellcheck = false;
   field.placeholder = T("paste a GitHub repository, a LoversLab file page, a Workshop link or ID");
-  field.setAttribute("aria-label", T("add a subscription")); // the page title; the placeholder says what to paste
+  field.setAttribute("aria-label", T("Add a subscription")); // the page title; the placeholder says what to paste
   box.append(field);
   const result = el("div", "subscribe-result");
   const below = el("div", "subscribe-below");
@@ -172,8 +172,8 @@ export function addForm(ctx = {}) {
     if (v) { field.value = v; recognise(); }
   };
   local.append(el("span", "word-facts", T("Local mods need no subscription: drop a Mod folder or zip on the window, or choose one, to install it.")),
-    button(T("choose zip…"), pickLocal(false), "link"), button(T("choose folder…"), pickLocal(true), "link"),
-    button(T("open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("opened the folder")); }), "link"));
+    button(T("Choose zip…"), pickLocal(false), "link"), button(T("Choose folder…"), pickLocal(true), "link"),
+    button(T("Open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("opened the folder")); }), "link"));
   below.append(tiles, local);
   const recent = ctx.data?.recent || [];
   if (recent.length) {
@@ -207,7 +207,7 @@ export function addForm(ctx = {}) {
     const preview = el("pre", "subscribe-preview");
     const foot = el("div", "subscribe-foot");
     let ready = "", args = () => null, own = false;
-    const sub = button(kind === "local" ? T("install it") : T("subscribe"), held(async () => {
+    const sub = button(kind === "local" ? T("Install it") : T("Subscribe"), held(async () => {
       const req = args();
       if (!req || ready !== JSON.stringify(req)) return;
       say("ok", await api.Subscribe(req));
@@ -215,7 +215,7 @@ export function addForm(ctx = {}) {
     }), "primary", () => !!ready && ready === JSON.stringify(args()));
     sub.disabled = true;
     sub.append(keyCaps("enter"));
-    const cancel = button(T("cancel"), () => { field.value = ""; recognise(); field.focus(); });
+    const cancel = button(T("Cancel"), () => { field.value = ""; recognise(); field.focus(); });
     cancel.append(keyCaps("esc"));
     foot.append(cancel, sub);
     // refresh: the dry run of the current choice; a reply for an older choice is dropped.
@@ -265,8 +265,8 @@ export function addForm(ctx = {}) {
       let steamcmd = false;
       const draw = () => {
         choices.replaceChildren();
-        choices.append(option(T("subscribe with Steam"), T("Steam downloads it and keeps it updated"), !steamcmd, () => { steamcmd = false; draw(); refresh(); }),
-          option(T("download with SteamCMD"), [T("without the Steam client; RimArcho checks for updates"), account("steamcmd")].filter(Boolean).join("  "), steamcmd, () => { steamcmd = true; draw(); refresh(); }));
+        choices.append(option(T("Subscribe with Steam"), T("Steam downloads it and keeps it updated"), !steamcmd, () => { steamcmd = false; draw(); refresh(); }),
+          option(T("Download with SteamCMD"), [T("without the Steam client; RimArcho checks for updates"), account("steamcmd")].filter(Boolean).join("  "), steamcmd, () => { steamcmd = true; draw(); refresh(); }));
       };
       args = () => ({ kind: "workshop", url: text, steamcmd });
       draw(); refresh();
@@ -327,7 +327,7 @@ export function updateFromForm(host, ref, close, onApplied = () => {}) {
   host.querySelector(".subscribe-form")?.remove();
   const root = el("section", "subscribe-form");
   const head = el("div", "subscribe-formhead");
-  head.append(el("span", "word-facts", T("choose the new files for this subscription")), button(T("close"), close));
+  head.append(el("span", "word-facts", T("choose the new files for this subscription")), button(T("Close"), close));
   root.append(head, pageUpdate(ref, () => { close(); onApplied(); }));
   root.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
   host.prepend(root);

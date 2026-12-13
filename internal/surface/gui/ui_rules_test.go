@@ -356,7 +356,7 @@ func TestUIRulesDetection(t *testing.T) {
 		name, js string
 		want     int
 	}{
-		{"js/x.js", `b.append(keyCaps("enter")); const c = choiceControl(T("x"), opts, v); confirm(T("delete?"), [], T("delete"), go);`, 0},
+		{"js/x.js", `b.append(keyCaps("enter")); const c = choiceControl(T("x"), opts, v); confirm(T("delete?"), [], T("Delete"), go);`, 0},
 		{"js/x.js", "// el(\"kbd\") in a comment\nexport function confirm(title) {}", 0},
 		{"js/state.js", `const cap = (k) => el("kbd", "", k);`, 0},
 		{"js/x.js", "q.append(el(\"kbd\", \"\", \"↵\"));\nreturn `<button>${t}<kbd>u</kbd></button>`;", 2},

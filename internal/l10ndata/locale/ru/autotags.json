@@ -32,7 +32,6 @@
   "%d Defs: %s": "Def: %d — %s",
   "patches the game's code: %s": "меняет код игры: %s",
   "changes %d Defs of the game or other Mods: %s": "меняет %d Def игры или других модов: %s",
-  "suggested tags": "предложенные метки",
   "a suggested tag": "есть предложенная метка",
   "suggested: %s": "предложено: %s",
   "suggested tag %s: %s": "предложенная метка %s: %s",
@@ -52,5 +51,6 @@
   "%s: no longer suggested": "%s: больше не предлагается",
   "%s: suggested again": "%s: снова предлагается",
   "%s: shown under its own name": "%s: показывается под своим именем",
-  "%s: shown as %s": "%s: показывается как %s"
+  "%s: shown as %s": "%s: показывается как %s",
+  "suggested tags": "предложенные метки"
 }

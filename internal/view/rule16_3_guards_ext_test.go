@@ -67,7 +67,7 @@ func TestRule163PositionInput(t *testing.T) {
 	if strings.Contains(got, "Old Harmony Fix") {
 		t.Fatalf("harm: more than 5 matches, or a substring before a prefix: %s", got)
 	}
-	if n := len(opts); n != 5+3 || opts[5].Note != "(suggested)" || opts[6].Label != "first" || opts[6].At != 1 || opts[7].Label != "last" || opts[7].At != 10 {
+	if n := len(opts); n != 5+3 || opts[5].Note != "(suggested)" || opts[6].Label != "First" || opts[6].At != 1 || opts[7].Label != "Last" || opts[7].At != 10 {
 		t.Fatalf("after the matches, the suggestion, first and last: %s", got)
 	}
 	if !opts[6].Edge || !opts[7].Edge {
@@ -77,10 +77,10 @@ func TestRule163PositionInput(t *testing.T) {
 	if b := show(before); !strings.HasPrefix(b, "before Gamma (position 7)=6 |") {
 		t.Fatalf("before: %s", b)
 	}
-	if n := show(view.PosOptions(e.App, st, moving, "99", false)); !strings.HasPrefix(n, "position 10=10 |") {
+	if n := show(view.PosOptions(e.App, st, moving, "99", false)); !strings.HasPrefix(n, "Position 10=10 |") {
 		t.Fatalf("a number past the end: %s", n)
 	}
-	if n := show(view.PosOptions(e.App, st, moving, "4", false)); !strings.HasPrefix(n, "position 4=4 |") {
+	if n := show(view.PosOptions(e.App, st, moving, "4", false)); !strings.HasPrefix(n, "Position 4=4 |") {
 		t.Fatalf("a number: %s", n)
 	}
 	// a Mod not enabled: the list keeps its length; empty input offers the suggestion first

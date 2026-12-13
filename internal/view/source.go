@@ -86,7 +86,7 @@ func catalogKeys() []string {
 }
 
 // countForms is text and, in English, the forms its counts of 1 take (l10ndata.EnglishOne:
-// "retry %d items" is also written "retry %d item"), each count alone and together.
+// "Retry %d items" is also written "retry %d item"), each count alone and together.
 func countForms(lang, key, text string) []string {
 	forms := []string{text}
 	rules := l10ndata.EnglishOneRules()[key]
@@ -137,7 +137,7 @@ func formatFor(key, text string) (sourceFormat, bool) {
 		f.fixed += len(lit)
 		b.WriteString(regexp.QuoteMeta(lit))
 		if strings.HasSuffix(text[m[0]:m[1]], "d") {
-			b.WriteString(`(\d[\d,]*)`) // a count is a number: "retry 1 item" is no "retry %d"
+			b.WriteString(`(\d[\d,]*)`) // a count is a number: "retry 1 item" is no "Retry %d"
 		} else {
 			b.WriteString("(.+?)")
 		}

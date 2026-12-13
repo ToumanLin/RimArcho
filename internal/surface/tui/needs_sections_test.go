@@ -73,7 +73,7 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	lines := func() string { return ansi.Strip(strings.Join(m.needLines(30), "\n")) }
 	s := lines()
 	for _, want := range []string{
-		T("memory") + "  " + T("RAM is tight"),
+		T("Memory") + "  " + T("RAM is tight"),
 		Tf("%d errors last time", 5),
 		"Alpha ×3  its code failed",
 		"→ Alpha should load after Harmony",
@@ -89,7 +89,7 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	if len(m.prob.items) != 1 || strings.Contains(s, "Alpha — 3 errors") || strings.Contains(s, "3 mods do not list") {
 		t.Fatalf("only the counted item is listed: %d items\n%s", len(m.prob.items), s)
 	}
-	if text, level := m.needsConclusion(); text != T("1 to handle before you play") || level != view.ConcludeWarn {
+	if text, level := m.needsConclusion(); text != T("1 to fix before launch") || level != view.ConcludeWarn {
 		t.Fatalf("conclusion %q %s", text, level)
 	}
 	press(m, "m")
@@ -106,7 +106,7 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	m.prob.rail = &view.Rail{Updates: view.RailUpdates{Changed: 3, Attention: 1, Since: "since you last played", Pending: 2}, Security: view.RailSecurity{Read: 4, Mods: 5}}
 	s = lines()
 	for _, want := range []string{
-		T("mod updates") + "  " + Tf("%d mods changed", 3) + T(", ") + T("1 needs a look") + " since you last played" + T("; ") + Tf("%d updates are waiting", 2),
+		T("Mod updates") + "  " + Tf("%d mods changed", 3) + T(", ") + T("1 needs a look") + " since you last played" + T("; ") + Tf("%d updates waiting", 2),
 		T("mod security check") + "  " + T("no problem found so far") + T("; ") + T("1 mod not read yet"),
 	} {
 		if !strings.Contains(s, want) {
@@ -118,7 +118,7 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	m.composeNeeds()
 	s = lines()
 	for _, want := range []string{
-		T("mod updates") + "  " + T("no mod changed") + " since you last played" + T("; ") + T("updates not looked for yet"),
+		T("Mod updates") + "  " + T("No changes") + " since you last played" + T("; ") + T("Updates not checked yet"),
 		T("mod security check") + "  " + T("no problem found"),
 		"0 " + T(view.SectionTitles[view.SectionErrors]) + T(", ") + "0 " + T(view.SectionTitles[view.SectionHint]),
 		T("nothing to handle in this list"),
@@ -154,7 +154,7 @@ func TestNeedsSectionsLive(t *testing.T) {
 	if m.live.Errors == 1 {
 		run = T("1 error in this run")
 	}
-	if !strings.Contains(s, run) || !strings.Contains(s, T("the game is running")) || !strings.Contains(s, m.needsHead()) {
+	if !strings.Contains(s, run) || !strings.Contains(s, T("Game running")) || !strings.Contains(s, m.needsHead()) {
 		t.Fatalf("no %q or no running conclusion:\n%s", run, s)
 	}
 	for i, it := range m.prob.items {
@@ -186,7 +186,7 @@ func TestLibraryAreaKeys(t *testing.T) {
 	m := direct(t, e, 160, 40)
 	press(m, "^")
 	s := ansi.Strip(strings.Join(m.libraryLines(30), "\n"))
-	for _, want := range []string{"1 ", "2 " + Tf("%d mods", m.libr.page.Total), "3 " + T("details")} {
+	for _, want := range []string{"1 ", "2 " + Tf("%d mods", m.libr.page.Total), "3 " + T("Details")} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("no %q:\n%s", want, s)
 		}

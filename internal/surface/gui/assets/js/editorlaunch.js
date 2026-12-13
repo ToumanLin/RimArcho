@@ -21,7 +21,7 @@ export function editorLauncher(d) {
       try { m = await d.homeMemory(); } catch { /* unknown */ }
       if (!m || m.token !== approved) return d.say("busy", d.T("the list changed; review the updated estimate before launching"));
     }
-    d.say("busy", d.T("starting…"));
+    d.say("busy", d.T("Starting…"));
     await d.run("launch");
   }
   return async function launch(confirmed = false) {

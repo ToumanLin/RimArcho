@@ -245,10 +245,10 @@ function build() {
   const midHead = el("div", "sv-cardhead rv-bar");
   // how the Mods are grouped, how each group is sorted, and pictures or a list
   ctl = el("div", "rv-ctl");
-  const by = choiceControl(T("group by"), [["progress", T("by progress")], ["kind", T("by kind of content")], ["tags", T("by your tags")], ["main", T("by largest category")]].map(([value, label]) => ({ value, label })), X.by);
+  const by = choiceControl(T("Group by"), [["progress", T("by progress")], ["kind", T("by kind of content")], ["tags", T("by your tags")], ["main", T("by largest category")]].map(([value, label]) => ({ value, label })), X.by);
   by.dataset.key = "review-by";
   by.onchange = () => { X.by = by.value; keep("by", X.by); drawMap(); };
-  const sort = choiceControl(T("sort"), [["progress", T("least seen first")], ["amount", T("most content first")], ["name", T("A-Z")]].map(([value, label]) => ({ value, label })), X.sort);
+  const sort = choiceControl(T("Sort"), [["progress", T("least seen first")], ["amount", T("most content first")], ["name", T("A-Z")]].map(([value, label]) => ({ value, label })), X.sort);
   sort.dataset.key = "review-sort";
   sort.onchange = () => { X.sort = sort.value; keep("sort", X.sort); drawMap(); };
   const view = el("div", "rv-seg");
@@ -276,7 +276,7 @@ function build() {
   const dcard = el("section", "card rv-detail");
   const dhead = el("div", "sv-cardhead");
   dinfo = el("span", "rv-info");
-  dhead.append(el("span", "", T("details")), dinfo);
+  dhead.append(el("span", "", T("Details")), dinfo);
   dbody = el("div", "sv-body scroll");
   dbody.tabIndex = 0;
   dcard.append(dhead, dbody);
@@ -536,7 +536,7 @@ function drawRightCards(x) {
   pwrap.dataset.mod = id;
   // the Mod's name is the card's own head (detailFrame): not again in the area's (16 §2.11)
   if (m.library) {
-    const go = el("button", "editor-full-link", T("show in the mod library"));
+    const go = el("button", "editor-full-link", T("Show in the mod library"));
     go.type = "button";
     go.dataset.key = "review-lib-" + id;
     go.onclick = () => openLibraryInstance(m.library);
@@ -652,5 +652,5 @@ export function key(e) {
 }
 
 export function hintList() {
-  return [{ key: "/", label: T("find a colony") }, { key: "↑↓", label: T("colony") }, { key: "←→↑↓", label: T("Mod, in the map") }, { key: "enter", label: T("fold a category") }, { key: "1–4", label: T("the cards") }, { key: "?", label: T("all keys") }];
+  return [{ key: "/", label: T("find a colony") }, { key: "↑↓", label: T("colony") }, { key: "←→↑↓", label: T("Mod, in the map") }, { key: "enter", label: T("fold a category") }, { key: "1–4", label: T("the cards") }, { key: "?", label: T("All keys") }];
 }

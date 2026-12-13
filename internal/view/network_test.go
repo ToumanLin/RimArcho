@@ -65,7 +65,7 @@ func TestNetworkFallbackSettings(t *testing.T) {
 			e.MustRun("config", "set", "network.fallback", value)
 		}
 		row := networkGroup(t, e).Items[2]
-		if row.Key != "network.fallback" || row.Label != "fallback network" || row.Edit != "choice" || row.Value != value ||
+		if row.Key != "network.fallback" || row.Label != "Fallback network" || row.Edit != "choice" || row.Value != value ||
 			!slices.Equal(row.Choices, []string{"on", "off"}) || !slices.Equal(row.Argv, []string{"config", "set", "network.fallback", "{}"}) {
 			t.Fatalf("value %q: %+v", value, row)
 		}
@@ -88,7 +88,7 @@ func TestNetworkFallbackSettings(t *testing.T) {
 func networkGroup(t *testing.T, e *testkit.Env) *view.SettingGroup {
 	t.Helper()
 	for _, g := range view.SettingSections(view.SettingsPage(e.App, nil)) {
-		if g.Title == "network" {
+		if g.Title == "Network" {
 			return &g
 		}
 	}

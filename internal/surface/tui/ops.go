@@ -324,11 +324,11 @@ func (m *model) helpPage() tea.Cmd {
 			{"archo config set updates.auto off", T("no update checks and no community data")},
 			{"archo config set monitor.default off", T("no Archo Monitor in new lists")},
 			{"archo config set network.fallback on|off", T("GitHub fallback and diagnostics")},
-			{"archo config set facts.share on|off", T("share public Mod facts")},
+			{"archo config set facts.share on|off", T("Share public Mod facts")},
 		} {
 			b.WriteString("  " + width.FillRight(r[0], 42) + r[1] + "\n")
 		}
 	}
-	m.openPanel(T("all keys"), b.String())
+	m.openPanel(T("All keys"), b.String())
 	return nil
 }

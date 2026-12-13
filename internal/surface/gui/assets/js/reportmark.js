@@ -24,7 +24,7 @@ export function reportMark({ finding = "", mod = "", wrong = true, suspect = "" 
   const acts = [];
   if (wrong && finding) acts.push({ label: T("this is wrong"), run: () => startReport("diagnosis", { finding }) });
   if (mod) acts.push({ label: T("the data is outdated"), run: () => startReport("data", finding ? { mod, finding } : { mod }) });
-  if (suspect) acts.push({ label: T("report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
+  if (suspect) acts.push({ label: T("Report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
   const name = acts.length > 1 ? T("report it") : acts[0]?.label || "";
   b.title = name;
   b.setAttribute("aria-label", name);

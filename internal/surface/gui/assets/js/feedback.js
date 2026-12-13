@@ -7,7 +7,7 @@
 // own attachments; the rest stay behind "change". One report, one topic: "add another problem"
 // keeps a second (and third) problem in the same draft, and send files each as its own issue.
 // The whole text shows (preview) before anything leaves. A body too long for a link is copied
-// and the link says to paste it. "report a suspicious mod" is a kind of its own under the
+// and the link says to paste it. "Report a suspicious mod" is a kind of its own under the
 // templates: a Workshop Mod, an optional note and the exact record, sent to the relay for the
 // maintainer to review by hand, never an issue (16 §2.14, §4.5).
 import { copy } from "./fields.js";
@@ -31,7 +31,7 @@ const F = {
   tpls: null, lang: "", choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
   open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: "",
   // the suspicious Mod report: the Mod picked (a Workshop ID), the note, the record shown
-  // (view.SuspectPreview), whether "what is sent" is unfolded, and how the last send went
+  // (view.SuspectPreview), whether "What is sent" is unfolded, and how the last send went
   sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
 };
 const SUS = "suspect"; // view.FeedbackSuspect
@@ -332,10 +332,10 @@ function titleField() {
   const p = prob();
   const title = el("input", "field fb-title");
   title.value = p.title; title.spellcheck = false;
-  title.setAttribute("aria-label", T("title"));
+  title.setAttribute("aria-label", T("Title"));
   title.placeholder = T("optional; the first answer's first line otherwise");
   title.oninput = () => { p.title = title.value; typed(); if (F.view === "preview") fillPreview(); };
-  return field(T("title"), title, "fb-head-title");
+  return field(T("Title"), title, "fb-head-title");
 }
 
 // drawForm: the template's hint, its questions, the contact, what goes with it
@@ -349,7 +349,7 @@ function drawForm(card) {
     contact.value = F.contact; contact.spellcheck = false;
     contact.placeholder = T("Discord name or email, so the maintainer can ask you more");
     contact.oninput = () => { F.contact = contact.value; };
-    card.append(field(T("contact (optional, not public)"), contact));
+    card.append(field(T("Contact (optional, not public)"), contact));
   }
   card.append(el("div", "fb-att"));
   const lists = el("div", "fb-lists");
@@ -511,7 +511,7 @@ function drawAtt() {
   const row = el("div", "fb-chips");
   row.append(el("span", "fb-att-l", T("attached")));
   row.append(chip(T("basic information"), (F.at?.basic || []).join("\n")));
-  // An optional part's chip says its short name ("game log"); the section's full heading,
+  // An optional part's chip says its short name ("Game log"); the section's full heading,
   // which can name a file and a time, leads the hover with the lines (16 §2.14).
   for (const s of F.at?.sections || []) {
     const short = F.at?.parts?.find(x => x.key === s.key)?.label || s.heading;
@@ -521,7 +521,7 @@ function drawAtt() {
   // files lost with nothing in the operation log: say so rather than leave the chip out
   const ops = F.at?.parts?.find(x => x.key === "ops");
   if (priority(prob()) && ops?.none) row.append(el("span", "fb-chip wait", ops.label + ": " + ops.note));
-  const ch = button(F.change ? T("done") : T("change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
+  const ch = button(F.change ? T("Done") : T("change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
   ch.setAttribute("aria-expanded", String(F.change));
   row.append(ch);
   box.append(row);
@@ -654,7 +654,7 @@ function drawSimilar() {
 function drawPreview(card) {
   card.classList.add("fb-prev-card");
   const head = el("div", "fb-prev-head");
-  head.append(el("span", "fb-p-head", T("preview")), el("span", "fb-public", T("public on GitHub")));
+  head.append(el("span", "fb-p-head", T("Preview")), el("span", "fb-public", T("public on GitHub")));
   card.append(head, el("div", "fb-prev"));
 }
 
@@ -709,7 +709,7 @@ function refresh() {
   if (!acts) return;
   acts.innerHTML = "";
   const p = prob();
-  const pv = button(F.view === "preview" ? T("edit") : T("preview"), "", () => { F.view = F.view === "preview" ? "form" : "preview"; drawMain(); }, "fb-tab-preview");
+  const pv = button(F.view === "preview" ? T("Edit") : T("Preview"), "", () => { F.view = F.view === "preview" ? "form" : "preview"; drawMain(); }, "fb-tab-preview");
   const m = el("div", "fb-status");
   if (!F.at?.send) {
     // a build without a relay has no send: GitHub is then the only way, so it stays (16 §2.14)
@@ -723,7 +723,7 @@ function refresh() {
   }
   // with a relay: preview and send only (copy the text and open GitHub went 2026-11-22)
   if (F.sent?.length) {
-    for (const s of F.sent) m.append(button(Tf("sent as #%d", s.number) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
+    for (const s of F.sent) m.append(button(Tf("Sent as #%d", s.number) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
   } else if (priority(p)) m.append(el("span", "fb-prio-note", T("files changed or lost: sent as a priority report, with the recent operations")));
   const n = F.probs.length;
   const send = button(F.sending ? T("sending…") : n > 1 ? Tf("send %d reports", n) : T("send"), "", sendReport, "primary fb-send");
@@ -744,7 +744,7 @@ async function sendReport() {
     F.sent = sent;
     F.probs = [fresh(F.probs[0].kind)];
     F.cur = 0; F.view = "form";
-    say("ok", sent.length > 1 ? Tf("sent as %s", sent.map(s => "#" + s.number).join(", ")) : Tf("sent as #%d", sent[0].number));
+    say("ok", sent.length > 1 ? Tf("sent as %s", sent.map(s => "#" + s.number).join(", ")) : Tf("Sent as #%d", sent[0].number));
   } catch (e) {
     F.failed = true;
     say("fail", errText(e));
@@ -773,7 +773,7 @@ async function openIssue() {
 
 // ---- Report a suspicious Mod (16 §2.14, §4.5): laid out as the templates' forms. The head
 // has the Mod picker where a template has its title (Workshop Mods only, picked by name or
-// Workshop ID), send and the status; the body the note and "what is sent", the exact record,
+// Workshop ID), send and the status; the body the note and "What is sent", the exact record,
 // folded as the preview's attachments are. Its reports are not in My reports: a report is no
 // issue, so it has no number, address or reply to follow.
 
@@ -815,7 +815,7 @@ function drawSuspect(card) {
   pick.value = F.sus.d ? F.sus.d.name : F.sus.mod;
   pick.spellcheck = false;
   pick.placeholder = T("a Workshop mod's name or ID");
-  pick.setAttribute("aria-label", T("which mod"));
+  pick.setAttribute("aria-label", T("Which mod"));
   pick.setAttribute("list", "fb-list-suspect");
   const dl = el("datalist");
   dl.id = "fb-list-suspect";
@@ -829,7 +829,7 @@ function drawSuspect(card) {
       susRead().then(susDraw, (e) => { F.sus.d = null; susDraw(); say("fail", errText(e)); });
     }, 300);
   };
-  bar.append(el("div", "fb-probs"), field(T("which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
+  bar.append(el("div", "fb-probs"), field(T("Which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
   const body = el("div", "settings fb-body fb-form fb-sus");
   card.append(bar, body);
   area(card, null, () => susField()?.focus());
@@ -855,7 +855,7 @@ function susDraw(typing) {
     const d = el("details", "fb-p-part");
     d.open = F.sus.open;
     d.ontoggle = () => { F.sus.open = d.open; };
-    d.append(el("summary", "fb-p-head", T("what is sent")), el("div", "fb-p-lines fb-sus-lines", F.sus.d ? susBody() : T("choose a Workshop mod first")));
+    d.append(el("summary", "fb-p-head", T("What is sent")), el("div", "fb-p-lines fb-sus-lines", F.sus.d ? susBody() : T("choose a Workshop mod first")));
     rec.append(d);
     if (F.sus.sent?.after) rec.append(el("div", "fb-note fb-sus-after", F.sus.sent.after));
   }
@@ -868,9 +868,9 @@ function susDraw(typing) {
   const s = F.sus.sent;
   if (s) {
     m.append(el("span", "", s.done));
-    m.append(button(T("report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
+    m.append(button(T("Report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
   } else if (F.sus.mod && !F.sus.d) m.append(el("span", "", T("reading the mod…")));
-  const send = button(F.sus.sending ? T("sending…") : T("send for review"), "", susSend, "primary fb-send");
+  const send = button(F.sus.sending ? T("sending…") : T("Send for review"), "", susSend, "primary fb-send");
   send.disabled = F.sus.sending || !F.sus.d;
   acts.append(send, m);
 }
@@ -940,15 +940,15 @@ function suspectRow(r) {
   if (r.workshop) {
     const open = button("", "", () => api.OpenURL("https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.workshop).catch(e => say("fail", errText(e))), "icon fb-rep-open");
     open.innerHTML = icon.ext;
-    open.title = T("open the Workshop page");
-    open.setAttribute("aria-label", T("open the Workshop page"));
+    open.title = T("Open the Workshop page");
+    open.setAttribute("aria-label", T("Open the Workshop page"));
     head.append(open);
   }
   row.append(head);
   const facts = el("div", "fb-rep-facts word-facts");
   facts.append(el("span", "", Tf("sent %s", day(r.sentAt))));
   if (r.at) facts.append(el("span", isNew ? "fb-rep-newtext" : "", isNew ? T("new verdict") : Tf("checked %s", day(r.at))));
-  else if (!r.gone) facts.append(el("span", "", T("not checked yet")));
+  else if (!r.gone) facts.append(el("span", "", T("Not checked yet")));
   if (r.gone) facts.append(el("span", "", T("no longer kept by the relay")));
   row.append(facts);
   if (r.note) {
@@ -997,7 +997,7 @@ function reportRow(r) {
     }
     row.append(thread);
   }
-  if (!r.gone) row.append(button(Tf("follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
+  if (!r.gone) row.append(button(Tf("Follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
   return row;
 }
 

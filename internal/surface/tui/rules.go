@@ -170,7 +170,7 @@ func (m *model) rulesKey(k tea.KeyMsg) tea.Cmd {
 			}
 			r.removed = removed
 			m.rulesChanged()
-			m.say(sayOK, text+"  "+Tf("u %s", T("undo")))
+			m.say(sayOK, text+"  "+Tf("u %s", T("Undo")))
 		}
 	case "u", "ctrl+z":
 		if undo == nil {
@@ -462,20 +462,20 @@ func (m *model) rulesPairs() [][2]string {
 		case f.field == 0:
 			pairs = append(pairs, [2]string{"←→", T("kind")})
 		case f.field == 1 && len(f.cands) > 0:
-			pairs = append(pairs, [2]string{"↑↓", T("choose")}, [2]string{"enter", T("take it")})
+			pairs = append(pairs, [2]string{"↑↓", T("Choose")}, [2]string{"enter", T("take it")})
 		}
 		label := T("add")
 		if f.id != 0 {
-			label = T("save")
+			label = T("Save")
 		}
 		if f.field != 1 || len(f.cands) == 0 {
 			pairs = append(pairs, [2]string{"enter", label})
 		}
-		return append(pairs, [2]string{"esc", T("cancel")})
+		return append(pairs, [2]string{"esc", T("Cancel")})
 	}
 	pairs := [][2]string{}
 	if len(r.shown()) > 0 {
-		pairs = append(pairs, [2]string{"enter", T("edit")}, [2]string{"Del", T("delete")}, [2]string{"o", T("show it in the list")})
+		pairs = append(pairs, [2]string{"enter", T("Edit")}, [2]string{"Del", T("Delete")}, [2]string{"o", T("show it in the list")})
 	}
 	pairs = append(pairs, [2]string{"r", T("add a rule")})
 	if r.all {
@@ -483,5 +483,5 @@ func (m *model) rulesPairs() [][2]string {
 	} else {
 		pairs = append(pairs, [2]string{"a", T("all load-order rules")})
 	}
-	return append(pairs, [2]string{"esc", T("back")}, [2]string{"?", T("all keys")})
+	return append(pairs, [2]string{"esc", T("Back")}, [2]string{"?", T("All keys")})
 }

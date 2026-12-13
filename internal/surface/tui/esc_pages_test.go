@@ -68,13 +68,13 @@ var escPages = []escPage{
 		m.openChangesOf(m.current().id, m.current().name)
 		press(m, "?")
 	}},
-	{"Mod library > Search files", tabSearch, func(m *model) { runAlias(m, "search files") }},
+	{"Mod library > Search files", tabSearch, func(m *model) { runAlias(m, "Search files") }},
 	{"Mod library > Search files, searched + back in the box", tabSearch, func(m *model) {
-		runAlias(m, "search files")
+		runAlias(m, "Search files")
 		typeIn(m, "Harmony")
 		pressAll(m, "enter", "/")
 	}},
-	{"Load-order rules", tabRules, func(m *model) { runAlias(m, "load-order rules") }},
+	{"Load-order rules", tabRules, func(m *model) { runAlias(m, "Load-order rules") }},
 	{"Load-order rules, the form open", tabRules, func(m *model) { press(m, "r") }},
 	{"Start", tabHome, func(m *model) { press(m, "!") }},
 	{"Packs", tabList, func(m *model) { press(m, "%") }},

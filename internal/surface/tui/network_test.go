@@ -21,7 +21,7 @@ func TestSettingsPanelShowsNetworkFallbackChoice(t *testing.T) {
 		if value == "not chosen" {
 			note = "No diagnostics or count until you choose On."
 		}
-		for _, s := range []string{"fallback network: " + value, note, "archo config set network.fallback on|off"} {
+		for _, s := range []string{"Fallback network: " + value, note, "archo config set network.fallback on|off"} {
 			if !strings.Contains(text, s) {
 				t.Errorf("%q: no %q in the terminal Settings", value, s)
 			}

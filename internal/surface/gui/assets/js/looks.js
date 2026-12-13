@@ -51,7 +51,7 @@ const L = {
 
 const root = () => $("#looks");
 const scroller = () => $("#looks .lk-scroll");
-const scopeWord = (s) => s === "all" ? T("all lists") : T("this list");
+const scopeWord = (s) => s === "all" ? T("All lists") : T("this list");
 const num = (n) => Number(n || 0).toLocaleString("en-US");
 
 export const active = () => L.on;
@@ -520,8 +520,8 @@ function groupHead(h) {
   const grp = groupOf(h.group), rows = grp.rows || [];
   const all = rows.length > 0 && rows.every((r) => L.sel.has(r.id));
   return `<div class="lk-gh" style="left:${GRID.padX + h.x}px;width:${h.w}px" data-group="${h.group}">` +
-    `<span class="gn" title="${esc(grp.category || "")}">${esc(grp.category || T("textures"))}</span><span class="gc">${num(rows.length)}</span>` +
-    `<button type="button" tabindex="-1" class="lk-all${all ? " on" : ""}">${esc(all ? T("clear") : T("select all"))}</button></div>`;
+    `<span class="gn" title="${esc(grp.category || "")}">${esc(grp.category || T("Textures"))}</span><span class="gc">${num(rows.length)}</span>` +
+    `<button type="button" tabindex="-1" class="lk-all${all ? " on" : ""}">${esc(all ? T("Clear") : T("select all"))}</button></div>`;
 }
 
 // mark: the state of a look in words (16 §2.5): for the selected Mod, whether the game shows
@@ -556,7 +556,7 @@ function card(c, y) {
   const state = (m.lead ? m.lead + " " : "") + m.text + (row.mixed && m.cls !== "mix" ? ", " + T("mixed") : "");
   return `<div class="lk-card${sel ? " sel" : ""}${at ? " cur" : ""}" id="lk-card-${c.n}" role="option" aria-selected="${sel}" data-n="${c.n}" ` +
     `aria-label="${esc(row.title + ", " + state)}" style="left:${GRID.padX + c.x}px;top:${y}px;width:${c.w}px">` +
-    `<div class="lk-th">${thumbs(row)}${row.kind === "worn" ? `<span class="lk-kind">${esc(T("worn"))}</span>` : ""}</div>` +
+    `<div class="lk-th">${thumbs(row)}${row.kind === "worn" ? `<span class="lk-kind">${esc(T("Worn"))}</span>` : ""}</div>` +
     `<span class="lk-ck">${icon.ok}</span>` +
     `<div class="lk-nm" title="${esc(row.id)}">${esc(row.title)}</div>` +
     `<div class="lk-mk ${m.cls}" title="${esc(state)}">${m.lead ? `<span class="w">${esc(m.lead)}</span>` : ""}<span>${esc(m.text)}</span>` +
@@ -626,7 +626,7 @@ function drawNote() {
   if (!text) return;
   box.append(el("p", "", text));
   if (retry) {
-    const b = el("button", "btn small", T("try again"));
+    const b = el("button", "btn small", T("Try again"));
     b.onclick = () => load(false);
     box.append(b);
   } else if (L.filter && L.ov.looks) {
@@ -832,7 +832,7 @@ function drawPref() {
   else if (!g.entry && g.applied > 0) note(T("RimArcho Looks Preference is not in this list, so its choices do not reach the game"), "warn", rebuild());
   // choices whose look is not in the list now: no gallery row can show them
   for (const x of g.absent || []) {
-    const b = el("button", "btn small", T("undo"));
+    const b = el("button", "btn small", T("Undo"));
     b.dataset.envWrite = "looks";
     b.onclick = held(async () => {
       let d;
@@ -873,7 +873,7 @@ function paintPicked() {
     const rows = groupOf(+h.dataset.group).rows || [], all = rows.length > 0 && rows.every((r) => L.sel.has(r.id));
     const b = $(".lk-all", h);
     b.classList.toggle("on", all);
-    b.textContent = all ? T("clear") : T("select all");
+    b.textContent = all ? T("Clear") : T("select all");
   }
   $("#looks .lk-gal").classList.toggle("picking", L.sel.size > 0);
   const at = L.cursor >= 0 ? $(`#lk-card-${L.cursor}`, sc) : null;
@@ -944,23 +944,23 @@ function drawAct() {
     text.innerHTML = icon.warn;
     text.append(el("span", "", Tf("%s of %s would be mixed: some of their textures stay with another Mod", num(w.done.mixed), num(w.done.done))));
     a.append(text);
-    if (whole > 0) a.append(btn(Tf("only the %s not mixed", num(whole)), "whole", "primary"));
-    a.append(btn(Tf("use for all %s", num(w.done.done)), "all", whole > 0 ? "" : "primary"), btn(T("cancel"), "cancel"));
+    if (whole > 0) a.append(btn(Tf("Only the %s not mixed", num(whole)), "whole", "primary"));
+    a.append(btn(Tf("Use for all %s", num(w.done.done)), "all", whole > 0 ? "" : "primary"), btn(T("Cancel"), "cancel"));
     return;
   }
   const m = pickedMod(), chosen = picked().filter((r) => r.choice).length;
   a.append(el("span", "an", n === 1 ? T("1 selected") : Tf("%s selected", num(n))));
   if (m) {
-    const use = btn(Tf("use %s for these", m.name), "use", "primary");
+    const use = btn(Tf("Use %s for these", m.name), "use", "primary");
     use.title = use.textContent;
     a.append(use);
   }
-  const undo = btn(T("undo"), "undo");
+  const undo = btn(T("Undo"), "undo");
   undo.title = Tf("remove the choices of these looks for %s", scopeWord(L.scope));
   undo.disabled = !chosen;
   const clear = btn("", "clear", "lk-x");
   clear.innerHTML = icon.close;
-  clear.title = T("clear the selection");
+  clear.title = T("Clear the selection");
   clear.setAttribute("aria-label", clear.title);
   a.append(undo, clear);
 }
@@ -1024,14 +1024,14 @@ function gate({ preview, facts, title, run }) {
   return applyGate({
     confirmed: () => !!(L.ov && L.ov.confirmed),
     preview,
-    ask: (done, go) => confirmWrite(title, applyLines(facts(done), done, WORDS), T("apply"), go),
+    ask: (done, go) => confirmWrite(title, applyLines(facts(done), done, WORDS), T("Apply"), go),
     remember: async () => { await api.SetSetting(CONFIRMED_KEY, "1"); if (L.ov) L.ov.confirmed = true; },
     fail,
   })(run);
 }
 
 // styleGate: an add of a style or random variant, behind the first add's confirmation; its
-// "do not show this again" is a setting of its own (21 §6).
+// "Do not show this again" is a setting of its own (21 §6).
 function styleGate({ preview, facts, kind, title, run }) {
   return applyGate({
     confirmed: () => !!(L.ov && L.ov.styles && L.ov.styles.confirmed),
@@ -1056,7 +1056,7 @@ function confirmWrite(title, lines, goLabel, go) {
   const again = el("label", "check-row");
   const box = el("input");
   box.type = "checkbox";
-  again.append(box, document.createTextNode(T("do not show this again")));
+  again.append(box, document.createTextNode(T("Do not show this again")));
   body.append(test, again);
   pop.panel(title, body, goLabel, () => go(box.checked), "", "looks");
 }
@@ -1201,11 +1201,11 @@ export function hintList() {
   if (L.layer === 2) return editor.hintList();
   if (L.sel.size) return [
     { key: "space", label: T("select") }, { key: "shift+←↑↓→", label: T("select a range") }, { key: "ctrl+a", label: T("select everything shown") },
-    { key: "enter", label: T("open the look") }, { key: "esc", label: T("clear the selection") }, { key: "?", label: T("all keys") },
+    { key: "enter", label: T("open the look") }, { key: "esc", label: T("Clear the selection") }, { key: "?", label: T("All keys") },
   ];
   return [
     { key: "←↑↓→", label: T("move") }, { key: "enter", label: T("open the look") }, { key: "space", label: T("select") },
-    { key: "1–4", label: T("cards") }, { key: "/", label: T("search") }, { key: "\\", label: T("filter") }, { key: "?", label: T("all keys") },
+    { key: "1–4", label: T("cards") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "?", label: T("All keys") },
   ];
 }
 
@@ -1227,13 +1227,13 @@ export function help() {
     ["space / ctrl+click", T("select or unselect one")],
     ["shift+←↑↓→ / shift+click", T("select a range")],
     ["ctrl+a", T("select everything shown")],
-    ["/  ctrl+f", T("search")],
-    ["\\", T("filter")],
+    ["/  ctrl+f", T("Search")],
+    ["\\", T("Filter")],
     ["esc", T("back one level: the selection, the search and filter")],
     ["r", T("add a load-order rule for the Mod in the Mods card")],
     ["w  L  u", T("save, launch, undo the list's last edit")],
   ];
-  pop.open("help", T("all keys"), (box) => {
+  pop.open("help", T("All keys"), (box) => {
     box.append(el("div", "ttl", T("the arrows only move; apply and undo are buttons, and undo takes a choice back")));
     const body = el("div", "body help");
     for (const [keys, what] of rows) body.append(el("b", "word-facts", keys), el("span", "word-facts", what));

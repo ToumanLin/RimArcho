@@ -252,9 +252,9 @@ func (c *PatternCard) Lines() []string {
 	if c.Summary != "" {
 		out = append(out, "  "+c.Summary)
 	}
-	add(T("common causes"), strings.Join(c.Causes, T("; ")))
+	add(T("Common causes"), strings.Join(c.Causes, T("; ")))
 	add(T("next step"), c.Next)
-	add(T("kinds of fix"), strings.Join(c.Fixes, "  "))
+	add(T("Kinds of fix"), strings.Join(c.Fixes, "  "))
 	if c.Known != "" {
 		out = append(out, "  "+c.Known)
 	}

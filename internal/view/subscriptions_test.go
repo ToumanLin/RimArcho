@@ -195,7 +195,7 @@ func TestSubscriptionSourceStates(t *testing.T) {
 			t.Fatalf("source account states: %+v", p.Sources)
 		}
 		for _, s := range p.Sources {
-			if s.Checked != "" || s.Result != "not checked yet" {
+			if s.Checked != "" || s.Result != "Not checked yet" {
 				t.Fatalf("unchecked source: %+v", s)
 			}
 		}

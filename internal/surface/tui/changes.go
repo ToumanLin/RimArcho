@@ -103,7 +103,7 @@ func (c *chState) build() {
 			}
 		}
 		add("", chDim)
-		add("2 "+T("waiting for you to update"), chHead) // the window's names (16 §2.9)
+		add("2 "+T("Waiting for you to update"), chHead) // the window's names (16 §2.9)
 		for i := range c.subscriptions.Pending {
 			r := &c.subscriptions.Pending[i]
 			c.rows = append(c.rows, chRow{text: "  " + r.Name + "  " + r.Source + "  " + r.Installed + " → " + r.Available + "  " + strings.Join(r.UsedIn, ", "), kind: chPending, pend: r, key: "pend:" + r.ID})
@@ -121,7 +121,7 @@ func (c *chState) build() {
 			}
 			if !heading {
 				add("", chDim)
-				add("  "+T("won't update any more"), chHead)
+				add("  "+T("Won't update any more"), chHead)
 				heading = true
 			}
 			k := "gone:" + r.ID
@@ -135,7 +135,7 @@ func (c *chState) build() {
 	if len(c.rows) > 0 {
 		add("", chDim)
 	}
-	add("3 "+T("already updated"), chHead)
+	add("3 "+T("Already updated"), chHead)
 	// the window's scope bar: what is shown and since when, then the key that switches;
 	// "\x00" parts are drawn as a key and its label (changeLines)
 	switch {
@@ -564,20 +564,20 @@ func (m *model) changesPairs() [][2]string {
 	case r.kind == chSource:
 		pairs = append(pairs, [2]string{"enter", T("check this source")})
 	case r.kind == chGone:
-		pairs = append(pairs, [2]string{"enter", T("open")}, [2]string{"p", T("backup this version")}, [2]string{"l", T("show in the mod library")})
+		pairs = append(pairs, [2]string{"enter", T("open")}, [2]string{"p", T("Backup this version")}, [2]string{"l", T("Show in the mod library")})
 	case r.kind == chPending:
-		later = append(later, [2]string{"l", T("show in the mod library")})
-		pairs = append(pairs, [2]string{"u", T("update subscription")})
+		later = append(later, [2]string{"l", T("Show in the mod library")})
+		pairs = append(pairs, [2]string{"u", T("Update subscription")})
 		if r.pend.Kind != app.LibWorkshop {
 			pairs = append(pairs, [2]string{"Del", T("remove subscription")})
 		}
-		later = append(later, [2]string{"p", T("backup this version first")})
+		later = append(later, [2]string{"p", T("Backup this version first")})
 		if r.pend.Opens != "" {
 			later = append(later, [2]string{"ctrl+w", T("open the source page")})
 		}
 	case r.kind == chMod:
 		if r.mod.Present {
-			later = append(later, [2]string{"l", T("show in the mod library")})
+			later = append(later, [2]string{"l", T("Show in the mod library")})
 		}
 		pairs = append(pairs, [2]string{"enter", T("open")})
 		if r.mod.HasFiles() {
@@ -590,16 +590,16 @@ func (m *model) changesPairs() [][2]string {
 		pairs = append(pairs, [2]string{"enter", T("open")})
 	}
 	if len(c.shownPending()) > 1 {
-		pairs = append(pairs, [2]string{"U", T("update all")})
+		pairs = append(pairs, [2]string{"U", T("Update all")})
 	}
-	pairs = append(append(pairs, [2]string{"K", T("check for updates")}, [2]string{"+", T("add a subscription")}), later...)
+	pairs = append(append(pairs, [2]string{"K", T("Check for updates")}, [2]string{"+", T("Add a subscription")}), later...)
 	switch {
 	case c.of != "":
 		pairs = append(pairs, [2]string{"esc", T("every mod")})
 	case c.library:
-		pairs = append(pairs, [2]string{"a", T("the current plan")}, [2]string{"esc", T("back")})
+		pairs = append(pairs, [2]string{"a", T("the current plan")}, [2]string{"esc", T("Back")})
 	default:
-		pairs = append(pairs, [2]string{"a", T("every mod")}, [2]string{"esc", T("back")})
+		pairs = append(pairs, [2]string{"a", T("every mod")}, [2]string{"esc", T("Back")})
 	}
 	return pairs
 }

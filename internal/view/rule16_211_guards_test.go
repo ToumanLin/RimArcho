@@ -86,7 +86,7 @@ func TestRule16211CanItLoadGroupsAndFolds(t *testing.T) {
 	}
 }
 
-// 16 §2.11 "Over time": each line of the save's records is thinned to 120 values, evenly
+// 16 §2.11 "over time": each line of the save's records is thinned to 120 values, evenly
 // spaced, the first and last kept.
 func TestRule16211TimelineThin(t *testing.T) {
 	v := make([]float32, 1000)

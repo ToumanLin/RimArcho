@@ -180,7 +180,7 @@ func ignoreParts(st *app.LoadoutState, target string, row *RuleRow) []RulePart {
 	case p[0] == "community" && len(p) == 4:
 		return []RulePart{{Text: Tf("ignore the community rule: %s %s %s", pkgName(p[1]), declField(p[2]), pkgName(p[3]))}}
 	}
-	return []RulePart{{Text: T("ignore") + " " + row.Target}}
+	return []RulePart{{Text: T("Ignore") + " " + row.Target}}
 }
 
 // declField is an About.xml field as its authors write it.

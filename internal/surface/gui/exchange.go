@@ -155,7 +155,7 @@ func (s *API) PickAnyImport() (string, error) {
 	if s.x.native == nil {
 		return "", nil
 	}
-	return s.x.native.openFile(view.T("import"), [][2]string{
+	return s.x.native.openFile(view.T("Import"), [][2]string{
 		{"Lists, saves, packs, manager data (*.xml;*.rml;*.json;*.txt;*.rws;*.archopack;*.db)", "*.xml;*.rml;*.json;*.txt;*.rws;*.archopack;*.db"},
 		{"All files (*.*)", "*.*"},
 	})

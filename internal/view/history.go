@@ -26,7 +26,7 @@ type HistItem struct {
 // versionSource names how a version was saved; one saved by launching is "launched" (VM
 // round 2026-12-02: the raw "launch" showed in every language).
 func versionSource(src string) string {
-	if t := map[string]string{"user": T("saved"), "external": T("changed outside RimArcho"), "import": T("first seen"), "undo": T("went back"), "launch": T("launched")}[src]; t != "" {
+	if t := map[string]string{"user": T("Saved"), "external": T("changed outside RimArcho"), "import": T("first seen"), "undo": T("went back"), "launch": T("Launched")}[src]; t != "" {
 		return t
 	}
 	return src

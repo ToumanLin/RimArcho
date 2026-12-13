@@ -158,7 +158,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	if o.full {
 		out = append(out, m.secLines(w)...)
 	} else if d != nil && len(d.Events) > 0 {
-		add(sDimS.Render(fit(T("history"), w)))
+		add(sDimS.Render(fit(T("History"), w)))
 		for _, l := range wrap(view.HistoryLine(d.Events), w-2) {
 			add("  " + sSecond.Render(fit(l, w-2)))
 		}
@@ -172,7 +172,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 		addWrapped(T("technical information, i"), sDimS, 0)
 		return out
 	}
-	addWrapped(T("technical information"), sDimS, 0)
+	addWrapped(T("Technical information"), sDimS, 0)
 	for _, l := range o.techText {
 		for _, x := range wrap(l, w-2) {
 			add("  " + sSecond.Render(fit(x, w-2)))
@@ -230,14 +230,14 @@ func (m *model) descLines(d *detailData, o detailOpts, w int) []dline {
 		}
 	}
 	if d == nil {
-		head(T("description"), T("loading…"))
+		head(T("Description"), T("Loading…"))
 		return out
 	}
 	note := view.DescNote(d)
 	show := d.Desc.Show
 	var parts [][]dline
 	if show == "about" || show == "both" {
-		title := T("description / About.xml")
+		title := T("Description / About.xml")
 		if len(d.About) == 0 {
 			head(title, note)
 			out = append(out, dline{text: "  " + sDimS.Render(fit(T("(empty)"), w-2))})
@@ -252,7 +252,7 @@ func (m *model) descLines(d *detailData, o detailOpts, w int) []dline {
 		if show == "both" {
 			out = append(out, dline{})
 		}
-		head(T("description / Workshop page"), note)
+		head(T("Description / Workshop page"), note)
 		out = append(out, m.renderBlocks(d.Workshop, w, o)...)
 	}
 	if o.descMax > 0 && len(out) > o.descMax {
@@ -667,7 +667,7 @@ func (m *model) fullStarts() []int {
 
 func (m *model) fullSecName(k int) string {
 	if k == 0 {
-		return T("summary")
+		return T("Summary")
 	}
 	starts := m.fullStarts()
 	if k < len(starts) {

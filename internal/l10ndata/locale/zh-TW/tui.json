@@ -4,7 +4,7 @@
   "again reverses": "再選一次反過來",
   "another": "換一個",
   "check this source": "檢查這個來源",
-  "command line": "命令列",
+  "Command line": "命令列",
   "downloaded files and LoversLab downloads are chosen in the window": "下載好的檔案和 LoversLab 下載要在視窗裡選",
   "drops the last filter": "去掉最後一個條件",
   "dry run…": "預覽中…",
@@ -55,5 +55,6 @@
   "no update checks and no community data": "不檢查更新，也不下載社群資料",
   "no Archo Monitor in new lists": "新清單不加 Archo Monitor",
   "%d subscribers": "%d 人訂閱",
-  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "這些資料夾裡都沒有遊戲程式；用 archo env add <名稱> --game <資料夾> 選擇遊戲資料夾"
+  "none of them has the game's program; choose a game folder with archo env add <name> --game <dir>": "這些資料夾裡都沒有遊戲程式；用 archo env add <名稱> --game <資料夾> 選擇遊戲資料夾",
+  "command line": "命令列"
 }

@@ -169,13 +169,13 @@ test("rule16_21: launch shows starting…, then the running game with its errors
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row()]));
   h.key("L"); await flush(); await flush();
-  assert.equal(h.screen.querySelector(".hm-go .title").textContent, "starting…");
+  assert.equal(h.screen.querySelector(".hm-go .title").textContent, "Starting…");
   assert.deepEqual(h.runs, ["launch"]);
   h.S.live = { running: true, errors: 2 };
   h.q.liveChanged();
   const go = h.screen.querySelector(".hm-go");
   assert.equal(go.disabled, true);
-  assert.equal(go.querySelector(".title").textContent, "the game is running");
+  assert.equal(go.querySelector(".title").textContent, "Game running");
   assert.equal(go.querySelector(".sub").textContent, "2 errors");
   h.key("L"); await flush();
   assert.deepEqual(h.runs, ["launch"], "no second game");
@@ -302,8 +302,8 @@ async function rule1621Shell(opts = {}) {
 }
 
 const rule1621Nav = () => [{ title: "library", items: [
-  { id: "plan", label: "lists", kids: [{ id: "plans", label: "all lists" }, { id: "plan:1", label: "Main", current: true }] },
-  { id: "library", label: "mod library", kids: [{ id: "library", label: "all mods" }, { id: "textures", label: "texture optimisation" }] },
+  { id: "plan", label: "lists", kids: [{ id: "plans", label: "All lists" }, { id: "plan:1", label: "Main", current: true }] },
+  { id: "library", label: "Mod library", kids: [{ id: "library", label: "All mods" }, { id: "textures", label: "Texture optimisation" }] },
   { id: "env", label: "game configs" },
 ] }];
 
@@ -471,7 +471,7 @@ test("rule16_21: the background tasks row: hidden at start-up, ring while runnin
   assert.match(b.title, /ctrl\+j/);
   tasks.foot({ pct: 0 });
   assert.equal(b.hidden, false, "always shown after start-up");
-  assert.equal(b.querySelector(".lbl").textContent, "background tasks");
+  assert.equal(b.querySelector(".lbl").textContent, "Background tasks");
   assert.equal(b.querySelector(".badge-n"), null);
 });
 

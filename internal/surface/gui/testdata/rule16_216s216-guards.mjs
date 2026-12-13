@@ -61,7 +61,7 @@ test("rule16_216: What RimArcho did shows the problems toggle only when somethin
   await m.load(body, () => {}, read);
   const toggle = body.querySelector(".op-problems");
   assert.ok(toggle, "something went wrong: the toggle");
-  assert.match(toggle.textContent, /problems\s*1/);
+  assert.match(toggle.textContent, /Problems\s*1/);
   assert.equal(body.querySelectorAll("button").filter((b) => !b.classList.contains("op-back")).length, 1, "the toggle is the only filter");
   toggle.onclick();
   assert.deepEqual(body.querySelectorAll(".op-row").map((r) => r.dataset.id), [2], "the toggle shows only the problems");

@@ -8,7 +8,7 @@ import * as pop from "./popups.js";
 // resetBar fills box with the question, or hides it when there is none; answer(action) runs
 // the player's choice. A redraw of the same question keeps its buttons, and so their focus.
 export function resetBar(box, ask, answer) {
-  const sig = ask ? JSON.stringify(ask) + T("keep my list") : "";
+  const sig = ask ? JSON.stringify(ask) + T("Keep my list") : "";
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.hidden = !ask;
@@ -49,7 +49,7 @@ export function askReset(what, ask, answer) {
       btns.append(b);
       return b;
     };
-    button(T("cancel"), "esc", "", () => {});
+    button(T("Cancel"), "esc", "", () => {});
     const use = button(ask.use.label, "", "", () => answer(ask.use));
     const keep = button(ask.keep.label, "enter", "go", () => answer(ask.keep));
     use.dataset.envWrite = keep.dataset.envWrite = what;

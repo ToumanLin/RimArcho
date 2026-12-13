@@ -110,7 +110,7 @@ test("16 §2.16 the task list's keys", () => {
   const ids = ["a", "b", "c", "d"];
   const X = { view: "tasks", page: {}, sel: new Set(), cur: "b", anchor: null, focus: "list",
     bar: { open: false, focus: () => did.push("search"), toggle: () => did.push("filters"), active: () => false, clear() {} } };
-  const r = { title: "Move", items: [{}], acts: [{ id: "stop", key: "x", label: "stop the rest" }, { id: "goto", key: "o", label: "go to mod library" }] };
+  const r = { title: "Move", items: [{}], acts: [{ id: "stop", key: "x", label: "Stop the rest" }, { id: "goto", key: "o", label: "go to mod library" }] };
   const s = { ...rule16216T, X, els: { rows: { clientHeight: 46 * 4, querySelector: () => null } }, shown: () => ids.map((id) => ({ id })), current: () => r,
     moveTo: (id) => { X.cur = id; }, focusList: () => did.push("list"), focusItems: () => did.push("items"), draw() {}, targets: () => [r],
     run: (a) => did.push("run " + a), say() {}, ui: {} };

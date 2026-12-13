@@ -2,7 +2,7 @@
   "Want an earlier list back? Shift+H in the list editor shows saved and launched ones.": "예전 목록으로 돌아가고 싶나요? 목록 편집기에서 Shift+H를 누르면 저장하거나 실행한 버전을 고를 수 있어요.",
   "Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back.": "어떤 모드가 문제인가요? 절반을 골라 t로 보류하고 실행해 보세요. 3을 누르고 Shift+T를 누르면 모두 제자리로 돌아와요.",
   "Prefer commands? Press : to run archo commands. Tab completes them.": "명령이 더 편한가요? :를 눌러 archo 명령을 실행하고 Tab으로 자동 완성하세요.",
-  "Will the next launch work? Can it run lists what to fix first.": "다음 실행이 걱정되나요? 실행 점검에서 먼저 해결할 일을 확인하세요.",
+  "Will the next launch work? Diagnostics lists what to fix first.": "다음 실행이 걱정되나요? 진단에서 먼저 해결할 일을 확인하세요.",
   "Too many errors? Choose by Mod in Game log to see which Mods have the most.": "오류가 너무 많나요? 게임 로그에서 'Mod별'을 고르면 오류가 많은 모드를 볼 수 있어요.",
   "Could Mod updates break a long colony? A pack keeps its Mods' versions fixed.": "모드 업데이트로 오래 키운 정착지가 망가질까 걱정되나요? 모드팩을 만들면 모드 버전이 고정돼요.",
   "Will a save still load? Saves checks it against its list and says what would be lost.": "저장 파일을 불러올 수 있을지 모르겠나요? 저장 파일 페이지에서 목록과 비교해 무엇을 잃는지 알려 줘요.",

@@ -348,5 +348,5 @@ func samePackageWhy(r app.ReplacementSuggestion) string {
 	if o == "" || o != n || r.Original.WorkshopID == "" || r.Original.WorkshopID == r.Replacement.WorkshopID {
 		return ""
 	}
-	return Tf("same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)", r.Original.WorkshopID)
+	return Tf("same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Diagnostics offers it)", r.Original.WorkshopID)
 }

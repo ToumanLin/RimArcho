@@ -66,11 +66,11 @@ func DirectoriesToLocate(dirs []app.ManagedDirectory) []app.ManagedDirectory {
 
 // DirectoryGroup lists actual resolved paths, including the defaults before first use.
 func DirectoryGroup(a *app.App) SettingGroup {
-	g := SettingGroup{Title: T("managed directories")}
+	g := SettingGroup{Title: T("Managed directories")}
 	dirs, err := a.ManagedDirectories()
 	if err != nil {
-		g.Items = append(g.Items, SettingItem{Key: "directory.error", Label: T("directory check failed"), Note: err.Error()})
-		g.Key, g.Summary, g.Attention = GroupFolders, facts(T("directory check failed")), AttentionAmber
+		g.Items = append(g.Items, SettingItem{Key: "directory.error", Label: T("Directory check failed"), Note: err.Error()})
+		g.Key, g.Summary, g.Attention = GroupFolders, facts(T("Directory check failed")), AttentionAmber
 		return g
 	}
 	// One note for the whole group; a row only says what is different about it.
@@ -95,12 +95,12 @@ func DirectoryGroup(a *app.App) SettingGroup {
 		if d.ID == "source" {
 			item.ValueNote = SizeText(a.Store.SourceLibraryBytes())
 			item.Actions = []SettingAction{
-				{Label: T("remove unused"), Argv: []string{"source", "clean", "--yes"}, Confirm: T("remove unused folders from the source library")},
-				{Label: T("decompile the current list's mods"), Argv: []string{"source", "decompile", "--active"}},
+				{Label: T("Remove unused"), Argv: []string{"source", "clean", "--yes"}, Confirm: T("remove unused folders from the source library")},
+				{Label: T("Decompile the current list's mods"), Argv: []string{"source", "decompile", "--active"}},
 			}
 		}
 		if d.Kind == "steamcmd" || d.Kind == "extra" {
-			item.Actions = []SettingAction{{Label: T("remove"), Argv: []string{"folder", "remove", "src:" + d.Label},
+			item.Actions = []SettingAction{{Label: T("Remove"), Argv: []string{"folder", "remove", "src:" + d.Label},
 				Confirm: T("RimArcho forgets this folder; the files stay where they are")}}
 		}
 		g.Items = append(g.Items, item)
@@ -157,7 +157,7 @@ const directoryCode = "directory"
 func directoryNeeds(a *app.App) []Need {
 	dirs, err := a.ManagedDirectories()
 	if err != nil {
-		return []Need{{code: directoryCode, Group: GroupConfirm, Title: T("directory check failed"), Text: err.Error(), Why: err.Error(), Status: StatusWarn, Counted: true}}
+		return []Need{{code: directoryCode, Group: GroupConfirm, Title: T("Directory check failed"), Text: err.Error(), Why: err.Error(), Status: StatusWarn, Counted: true}}
 	}
 	var out []Need
 	for _, d := range dirs {
@@ -167,8 +167,8 @@ func directoryNeeds(a *app.App) []Need {
 		title := Tf("locate %s", DirectoryLabel(d))
 		why := T("the saved directory is unavailable or has changed; enter its new location in settings. You can keep playing")
 		out = append(out, Need{code: directoryCode, Group: GroupConfirm, Title: title, Text: title + "  " + d.Path, Why: why + "  " + d.Path,
-			Status: StatusWarn, Counted: true, Actions: []Action{{Kind: ActLocateDirectory, Key: "o", Label: T("locate directory"), Refs: []string{d.ID}, Lines: append([]string{d.Path}, d.Configs...)},
-				{Kind: ActView, Key: "v", Label: T("directory details"), Argv: []string{"folder", "check"}}}})
+			Status: StatusWarn, Counted: true, Actions: []Action{{Kind: ActLocateDirectory, Key: "o", Label: T("Locate directory"), Refs: []string{d.ID}, Lines: append([]string{d.Path}, d.Configs...)},
+				{Kind: ActView, Key: "v", Label: T("Directory details"), Argv: []string{"folder", "check"}}}})
 	}
 	return out
 }

@@ -20,7 +20,7 @@ test("rule16_1: a dimmed row's reason says why, what to do, and rescan for Steam
   const m = await rowmarks();
   assert.deepEqual(plain(m.rowReasons(steam, 1, {})), [{
     status: 1, mark: "unloadable", text: "the game cannot load it: not in Steam's subscription list", why: steam.next,
-    actions: [{ kind: "rescan", label: "rescan" }],
+    actions: [{ kind: "rescan", label: "Rescan" }],
   }]);
   assert.equal(m.dimReason(dup).actions, undefined, "a duplicate is not fixed by a rescan");
   assert.equal(m.dimReason({ dim: true }).text, "the game cannot load it", "an older reply without the cause still says it");

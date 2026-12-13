@@ -128,7 +128,7 @@ func (m *model) handleWork(msg tea.Msg) (cmd tea.Cmd, done bool) {
 		if msg.err != nil {
 			m.say(sayFail, msg.err.Error())
 		} else {
-			m.say(sayOK, Tf("sent as #%d", msg.sent.Number)+"  "+msg.sent.URL)
+			m.say(sayOK, Tf("Sent as #%d", msg.sent.Number)+"  "+msg.sent.URL)
 		}
 		return nil, true
 	case automaticDoneMsg:
@@ -915,7 +915,7 @@ func (m *model) removeEnv(name string) {
 		m.say(sayFail, m.humanize(err.Error()))
 		return
 	}
-	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s, esc: cancel", T("remove Game Config")))
+	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s, esc: cancel", T("Remove Game Config")))
 	m.panel = &panel{title: view.EnvRemovalTitle(r), lines: lines,
 		onEnter: func(m *model) tea.Cmd {
 			m.app.EnvName = ""
