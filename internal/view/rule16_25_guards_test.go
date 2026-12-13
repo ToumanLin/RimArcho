@@ -18,7 +18,7 @@ func TestRule1625PackTextureChoices(t *testing.T) {
 	for _, c := range PackTextureChoices() {
 		got = append(got, itoaRule1625(c.Value)+"="+c.Label)
 	}
-	want := "0=Off · copy the PNGs,100=Pre-convert (full size),80=slim to 80%,75=slim to 75%,60=slim to 60%,50=slim to 50%,40=slim to 40%,25=slim to 25%"
+	want := "0=Off · copy the PNGs,100=Pre-convert (full size),80=Slim to 80%,75=Slim to 75%,60=Slim to 60%,50=Slim to 50%,40=Slim to 40%,25=Slim to 25%"
 	if strings.Join(got, ",") != want {
 		t.Fatalf("texture choices\n got %s\nwant %s", strings.Join(got, ","), want)
 	}
@@ -40,7 +40,7 @@ func TestRule1625StepTextFromChanges(t *testing.T) {
 		{app.HistoryStep{Op: "move", Changes: []loadout.Change{{Kind: loadout.Moved, Entry: h, To: 7}}}, "Moved Harmony to 7"},
 		{app.HistoryStep{Op: "swap", Changes: []loadout.Change{{Kind: loadout.Replaced, Entry: h}}}, "Switched to Harmony"},
 		{app.HistoryStep{Op: "sort", Changes: []loadout.Change{{Kind: loadout.Moved, Entry: h}, {Kind: loadout.Moved, Entry: h}}}, "sort · 2 changes"},
-		{app.HistoryStep{Op: "checkout", Changes: []loadout.Change{{Kind: loadout.Added, Entry: h}, {Kind: loadout.Removed, Entry: h}}}, "back to an older version · 2 changes"},
+		{app.HistoryStep{Op: "checkout", Changes: []loadout.Change{{Kind: loadout.Added, Entry: h}, {Kind: loadout.Removed, Entry: h}}}, "Back to an older version · 2 changes"},
 	} {
 		if got := StepText(st, c.step); got != c.want {
 			t.Errorf("StepText(%s) = %q, want %q", c.step.Op, got, c.want)

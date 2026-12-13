@@ -50,7 +50,7 @@ func TestRule16MissingLibraryCrashNamesThePackage(t *testing.T) {
 	} {
 		SetLang(lang)
 		n := lastRunNeed(T("Unknown source"), crashProblems(t, "libxcb-xinput.so.0"), "", false)
-		if !strings.HasSuffix(n.Why, T("; ")+fix) || !strings.Contains(n.Text, fix) || strings.Count(n.Why, fix) != 1 {
+		if mid := Fragment(fix); !strings.HasSuffix(n.Why, T("; ")+mid) || !strings.Contains(n.Text, mid) || strings.Count(n.Why, mid) != 1 { // mid-line: lowered (GitHub #78)
 			t.Errorf("%s: Can it run's item %q", lang, n.Why)
 		}
 		n.Section = SectionRun

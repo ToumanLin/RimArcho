@@ -120,7 +120,7 @@ func TestSettingsPanelShowsTimingsNote(t *testing.T) {
 			shown.WriteString(m.View())
 		}
 		text := strings.Join(strings.Fields(strings.Join(m.panelText(), " ")), " ")
-		for _, s := range []string{"Send the timings of slow checks: ask", "to a public GitHub issue", "no local paths or accounts"} {
+		for _, s := range []string{"Send the timings of slow checks: Ask", "to a public GitHub issue", "no local paths or accounts"} {
 			if !strings.Contains(text, s) {
 				t.Errorf("width %d: no %q in the panel", w, s)
 			}

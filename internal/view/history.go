@@ -26,7 +26,7 @@ type HistItem struct {
 // versionSource names how a version was saved; one saved by launching is "launched" (VM
 // round 2026-12-02: the raw "launch" showed in every language).
 func versionSource(src string) string {
-	if t := map[string]string{"user": T("Saved"), "external": T("Changed outside RimArcho"), "import": T("first seen"), "undo": T("Went back"), "launch": T("Launched")}[src]; t != "" {
+	if t := map[string]string{"user": T("Saved"), "external": T("Changed outside RimArcho"), "import": T("First seen"), "undo": T("Went back"), "launch": T("Launched")}[src]; t != "" {
 		return t
 	}
 	return src
@@ -103,4 +103,4 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 }
 
 // stepWords are the edit names (app's op codes) the interface says in other words (16 §7.2).
-var stepWords = map[string]string{"checkout": "back to an older version", "swap": "switch version", "restore": "Put back"}
+var stepWords = map[string]string{"checkout": "Back to an older version", "swap": "Switch version", "restore": "Put back"}

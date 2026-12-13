@@ -38,13 +38,13 @@ export function draw() {
   const go = el("button", "su-go");
   const ic = el("span", "ic");
   ic.innerHTML = icon.up;
-  go.append(ic, el("span", "lbl", T("update")));
+  go.append(ic, el("span", "lbl", T("Update")));
   go.title = Tf("RimArcho %s can be updated", v);
   go.onclick = goSelfUpdate;
   const x = el("button", "su-x");
   x.innerHTML = icon.close;
   x.title = T("Hide until a newer version");
-  x.setAttribute("aria-label", T("hide"));
+  x.setAttribute("aria-label", T("Hide"));
   x.onclick = () => {
     hidden = v;
     api.SetSetting(HIDDEN_KEY, v).catch(() => {});

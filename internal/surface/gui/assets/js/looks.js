@@ -5,7 +5,7 @@
 // Preference and RimArcho Styles Preference). A look
 // opens the looks editor (lookseditor.js). Every winner, state, count and prediction comes
 // from Go (internal/view/looks.go); nothing of them is worked out here.
-import { S, $, el, esc, api, T, Tf, say, errText, cur, ROW_H } from "./state.js";
+import { S, $, el, esc, api, T, Tf, say, errText, cur, ROW_H, fragment } from "./state.js";
 import { icon, sourceIcon } from "./icons.js";
 import { wireSeparator } from "./separator.js";
 import { copyablePath } from "./fields.js";
@@ -51,7 +51,7 @@ const L = {
 
 const root = () => $("#looks");
 const scroller = () => $("#looks .lk-scroll");
-const scopeWord = (s) => s === "all" ? T("All lists") : T("this list");
+const scopeWord = (s) => s === "all" ? T("All lists") : T("This list");
 const num = (n) => Number(n || 0).toLocaleString("en-US");
 
 export const active = () => L.on;
@@ -71,11 +71,11 @@ const segSwitch = editor.segSwitch;
 function build() {
   const head = $("#planhead");
   // the switch is the first thing of the editor's second row, in both views and both layers
-  viewSwitch = segSwitch("lk-switch", T("view"), [["editor", "editor"], ["looks", "looks"]], (v) => setView(v));
+  viewSwitch = segSwitch("lk-switch", T("View"), [["editor", "Editor"], ["looks", "Looks"]], (v) => setView(v));
   head.prepend(viewSwitch);
   const way = el("span", "lk-way");
   const scope = el("span", "lk-scope");
-  scopeSwitch = segSwitch("lk-scope-seg", T("Set preference to"), [["plan", "current list"], ["all", "all"]], (v) => setScope(v));
+  scopeSwitch = segSwitch("lk-scope-seg", T("Set preference to"), [["plan", "Current list"], ["all", "All"]], (v) => setScope(v));
   scope.append(el("span", "lk-lbl", T("Set preference to")), scopeSwitch);
   $(".lead", head).after(way, scope);
 
@@ -181,7 +181,7 @@ export function relang() {
   if (!viewSwitch) return;
   const lbl = $("#planhead .lk-scope .lk-lbl");
   if (lbl) lbl.textContent = T("Set preference to");
-  viewSwitch.setAttribute("aria-label", T("view"));
+  viewSwitch.setAttribute("aria-label", T("View"));
   scopeSwitch.setAttribute("aria-label", T("Set preference to"));
   editor.relang();
   L.bar.relang();
@@ -398,9 +398,9 @@ function barQuery() {
 
 function barGroups(editor) {
   const counts = (L.gal && L.gal.counts) || {};
-  const label = { overridden: T("overridden"), overriding: T("overriding"), mixed: T("mixed"), chosen: T("chosen"), nodef: T("No Def") };
+  const label = { overridden: T("Overridden"), overriding: T("Overriding"), mixed: T("Mixed"), chosen: T("Chosen"), nodef: T("No Def") };
   const values = FILTERS.map((f) => ({ filter: "looks:" + f, label: label[f], count: counts[f] || 0, on: L.filter === f ? 1 : 0 }));
-  return [{ key: "looks", title: T("looks"), values }, ...((editor && editor.groups) || [])];
+  return [{ key: "looks", title: T("Looks"), values }, ...((editor && editor.groups) || [])];
 }
 
 // barChanged: the bar's query or panel changed. The Mods card keeps the Mods the query
@@ -534,7 +534,7 @@ function mark(row) {
   if (mod && row.overriddenBy) return { cls: "ov", lead: T("Overridden by"), text: row.overriddenBy };
   if (row.choice === "applied") return { cls: "ch", text: Tf("Chosen: %s", row.from || "—") };
   if (row.choice === "not needed") return { cls: "ch", text: Tf("Chosen, not needed: %s", row.from || "—") };
-  if (row.mixed) return { cls: "mix", text: T("mixed") };
+  if (row.mixed) return { cls: "mix", text: T("Mixed") };
   return { cls: "", text: row.n === 1 ? T("1 Mod") : Tf("%d Mods", row.n) };
 }
 
@@ -555,7 +555,7 @@ function card(c, y) {
   const sel = L.sel.has(row.id), at = c.n === L.cursor;
   const state = (m.lead ? m.lead + " " : "") + m.text + (row.mixed && m.cls !== "mix" ? ", " + T("mixed") : "");
   return `<div class="lk-card${sel ? " sel" : ""}${at ? " cur" : ""}" id="lk-card-${c.n}" role="option" aria-selected="${sel}" data-n="${c.n}" ` +
-    `aria-label="${esc(row.title + ", " + state)}" style="left:${GRID.padX + c.x}px;top:${y}px;width:${c.w}px">` +
+    `aria-label="${esc(row.title + ", " + fragment(state))}" style="left:${GRID.padX + c.x}px;top:${y}px;width:${c.w}px">` +
     `<div class="lk-th">${thumbs(row)}${row.kind === "worn" ? `<span class="lk-kind">${esc(T("Worn"))}</span>` : ""}</div>` +
     `<span class="lk-ck">${icon.ok}</span>` +
     `<div class="lk-nm" title="${esc(row.id)}">${esc(row.title)}</div>` +
@@ -822,13 +822,13 @@ function drawPref() {
     body.append(p);
   };
   const rebuild = () => {
-    const b = el("button", "btn small", T("rebuild"));
+    const b = el("button", "btn small", T("Rebuild"));
     b.dataset.envWrite = "looks";
     b.onclick = () => doRebuild();
     return b;
   };
   if (ov.gameRunning) note(T("A game is running: choices are stored now, and RimArcho Looks Preference is rebuilt at the next write to the game"), "warn");
-  if (L.buildError) note(Tf("RimArcho Looks Preference was not rebuilt: %s", L.buildError), "warn", ov.gameRunning ? null : rebuild());
+  if (L.buildError) note(Tf("RimArcho Looks Preference was not rebuilt: %s", fragment(L.buildError)), "warn", ov.gameRunning ? null : rebuild());
   else if (!g.entry && g.applied > 0) note(T("RimArcho Looks Preference is not in this list, so its choices do not reach the game"), "warn", rebuild());
   // choices whose look is not in the list now: no gallery row can show them
   for (const x of g.absent || []) {
@@ -845,7 +845,7 @@ function drawPref() {
     body.append(line);
   }
   if (g.absentMore) note(Tf("… %d more", g.absentMore), "dim");
-  if (L.stylesError) note(Tf("RimArcho Styles Preference was not rebuilt: %s", L.stylesError), "warn lk-pstyleserr");
+  if (L.stylesError) note(Tf("RimArcho Styles Preference was not rebuilt: %s", fragment(L.stylesError)), "warn lk-pstyleserr");
   else if (st && !st.entry && st.active > 0) note(T("RimArcho Styles Preference is not in this list, so its styles and random variants do not reach the game; adding one in this list puts it in"), "warn");
   if (ov.warnings) note(Tf("%s texture files could not be read", num(ov.warnings)), "dim");
 }
@@ -995,7 +995,7 @@ function applyMany(ids, m, done) {
   const scope = L.scope;
   gate({
     preview: () => (done ? Promise.resolve(done) : api.LooksApplyPreview(ids, m.ref, [], scope)),
-    facts: (d) => [[T("looks"), num(d.done)], [T("from"), m.name], [T("for"), scopeWord(scope)]],
+    facts: (d) => [[T("Looks"), num(d.done)], [T("From"), m.name], [T("For"), scopeWord(scope)]],
     title: ids.length === 1 ? T("Apply this look in game?") : Tf("Apply %s looks in game?", num(ids.length)),
     run: held(async () => {
       let d;
@@ -1066,7 +1066,7 @@ function confirmWrite(title, lines, goLabel, go) {
 function wrote(d) {
   const failed = (d.items || []).filter((it) => it.error);
   L.buildError = d.buildError || "";
-  say(d.buildError ? "fail" : "ok", [d.text, d.buildError, failed.length === 1 ? failed[0].title + ": " + failed[0].error : ""].filter(Boolean).join("  "));
+  say(d.buildError ? "fail" : "ok", [d.text, d.buildError, failed.length === 1 ? failed[0].title + ": " + fragment(failed[0].error) : ""].filter(Boolean).join("  "));
   if (d.overview) setOverview(d.overview);
   drawSide();
   if (L.layer === 1) loadGallery(true);
@@ -1200,11 +1200,11 @@ export function key(e) {
 export function hintList() {
   if (L.layer === 2) return editor.hintList();
   if (L.sel.size) return [
-    { key: "space", label: T("select") }, { key: "shift+←↑↓→", label: T("Select a range") }, { key: "ctrl+a", label: T("Select all shown") },
+    { key: "space", label: T("Select") }, { key: "shift+←↑↓→", label: T("Select a range") }, { key: "ctrl+a", label: T("Select all shown") },
     { key: "enter", label: T("Open the look") }, { key: "esc", label: T("Clear the selection") }, { key: "?", label: T("All keys") },
   ];
   return [
-    { key: "←↑↓→", label: T("Move") }, { key: "enter", label: T("Open the look") }, { key: "space", label: T("select") },
+    { key: "←↑↓→", label: T("Move") }, { key: "enter", label: T("Open the look") }, { key: "space", label: T("Select") },
     { key: "1–4", label: T("Cards") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "?", label: T("All keys") },
   ];
 }
@@ -1213,7 +1213,7 @@ export function hintList() {
 export function where() {
   if (L.layer === 2) return editor.where();
   const m = pickedMod();
-  let s = `${T("looks")}    ${L.search ? "“" + L.search + "”" : m ? m.name : genName()}    ${L.rows.length ? Math.max(0, L.cursor) + 1 : 0} / ${L.rows.length}`;
+  let s = `${T("Looks")}    ${L.search ? "“" + L.search + "”" : m ? m.name : genName()}    ${L.rows.length ? Math.max(0, L.cursor) + 1 : 0} / ${L.rows.length}`;
   if (L.sel.size) s += "  " + Tf("%d selected", L.sel.size);
   return s;
 }

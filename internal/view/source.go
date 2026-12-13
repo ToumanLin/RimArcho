@@ -265,6 +265,9 @@ func Render(msgs []app.TaskText, raw string) string {
 			}
 			parts[i] = Tf(m.Key, args...)
 		}
+		if i > 0 && m.Key != "" && !strings.HasPrefix(m.Key, "%") {
+			parts[i] = Fragment(parts[i]) // mid-line after "; " (GitHub #78)
+		}
 	}
 	return strings.Join(parts, T("; "))
 }

@@ -75,7 +75,7 @@ function fold(cls, fill, startOpen, words) {
     box.classList.toggle("open", on);
     body.hidden = !on;
     toggle.setAttribute("aria-expanded", String(on));
-    toggle.title = T(on ? "hide" : "show");
+    toggle.title = T(on ? "Hide" : "Show");
     if (on && !filled) filled = Promise.resolve(fill(body)).catch(() => {});
   };
   show(!!startOpen);
@@ -241,7 +241,7 @@ function moreToggle(set) {
   more.className = "cl-more";
   const flip = (on) => {
     set(on);
-    more.replaceChildren(document.createTextNode(T(on ? "hide" : "more")));
+    more.replaceChildren(document.createTextNode(T(on ? "Hide" : "More")));
     more.setAttribute("aria-expanded", String(on));
   };
   flip(false);

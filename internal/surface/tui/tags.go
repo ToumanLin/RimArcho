@@ -107,7 +107,7 @@ func (m *model) applyTag(tb *tagBar, tag string, remove bool) tea.Cmd {
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))
 	} else {
-		m.say(sayOK, Tf("Tags of %s: %s", tb.names, msg))
+		m.say(sayOK, Tf("Tags of %s: %s", tb.names, view.Fragment(msg)))
 	}
 	m.refilterCol(m.focus, m.col().curID())
 	if m.tab == tabLibrary {

@@ -131,7 +131,7 @@ func (l *Live) Cap(n int) {
 
 func runningOwner(g *app.RunningGame) string {
 	if g.UnknownEnv {
-		return Tf("installation %s running, Game Config unknown", g.Env.GameRoot)
+		return Tf("Installation %s running, Game Config unknown", g.Env.GameRoot)
 	}
 	return Tf("Game config %s is running", g.Env.Name)
 }

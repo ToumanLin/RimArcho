@@ -322,7 +322,7 @@ function editor(d, v) {
 }
 
 function resetButton(d, v) {
-  const b = el("button", "ms-reset", T("reset"));
+  const b = el("button", "ms-reset", T("Reset"));
   b.type = "button";
   b.title = T("Removes the stored value so the mod uses its default");
   b.setAttribute("aria-label", Tf("Reset %s to its default", v.key));
@@ -621,7 +621,7 @@ export function key(e) {
 
 export function hintList() {
   if (view) {
-    return [{ key: "↑↓", label: T("Move") }, { key: "space", label: T("select") }, { key: "del", label: T("Move to the recycle bin") },
+    return [{ key: "↑↓", label: T("Move") }, { key: "space", label: T("Select") }, { key: "del", label: T("Move to the recycle bin") },
       { key: "alt+1–4", label: T("Views") }, { key: "ctrl+o", label: T("Open the Config folder") }, { key: "?", label: T("All keys") }];
   }
   return [{ key: "↑↓", label: T("Move") }, { key: "1 2", label: T("Table / values") }, { key: "ctrl+o", label: T("Open the Config folder") },

@@ -121,57 +121,57 @@ func contentCategoryLabelN(key string, n int) string {
 func contentCategoryLabel(key string) string {
 	switch key {
 	case "factions":
-		return T("factions")
+		return T("Factions")
 	case "races":
-		return T("humanlike races")
+		return T("Humanlike races")
 	case "animals":
 		return T("Animals")
 	case "mechanoids":
 		return T("Mechanoids")
 	case "creatures":
-		return T("other creatures")
+		return T("Other creatures")
 	case "buildings":
-		return T("buildings")
+		return T("Buildings")
 	case "weapons":
-		return T("weapons")
+		return T("Weapons")
 	case "apparel":
-		return T("apparel")
+		return T("Apparel")
 	case "plants":
-		return T("plants")
+		return T("Plants")
 	case "items":
-		return T("items")
+		return T("Items")
 	case "terrain":
-		return T("terrain")
+		return T("Terrain")
 	case "research":
-		return T("research projects")
+		return T("Research projects")
 	case "events":
-		return T("events")
+		return T("Events")
 	case "quests":
-		return T("quests")
+		return T("Quests")
 	case "xenotypes":
-		return T("xenotypes and genes")
+		return T("Xenotypes and genes")
 	case "culture":
-		return T("culture")
+		return T("Culture")
 	case "abilities":
-		return T("abilities")
+		return T("Abilities")
 	case "hediffs":
-		return T("health conditions")
+		return T("Health conditions")
 	case "traits":
-		return T("traits")
+		return T("Traits")
 	case "recipes":
-		return T("recipes")
+		return T("Recipes")
 	case "appearance":
 		return T("Appearance")
 	case "biomes":
-		return T("biomes")
+		return T("Biomes")
 	case "storytellers":
-		return T("storytellers")
+		return T("Storytellers")
 	case "scenarios":
-		return T("scenarios")
+		return T("Scenarios")
 	case "unknown":
-		return T("source not found")
+		return T("Source not found")
 	default:
-		return T("other")
+		return T("Other")
 	}
 }
 
@@ -253,7 +253,7 @@ func saveNeedsOf(needs []app.SaveNeed) *SaveNeeds {
 func needLabel(key string) string {
 	switch key {
 	case app.NeedBreaks:
-		return T("breaks the save")
+		return T("Breaks the save")
 	case app.NeedLoses:
 		return T("Loses content")
 	case app.NeedCare:

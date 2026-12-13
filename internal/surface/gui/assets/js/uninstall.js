@@ -172,7 +172,7 @@ function confirm(pg) {
     title.id = "un-confirm-title";
     const body = el("div", "body");
     body.tabIndex = 0;
-    for (const [label, rows] of [["will remove or change", pg.confirmation.changes], ["will keep", pg.confirmation.kept]]) {
+    for (const [label, rows] of [["Will remove or change", pg.confirmation.changes], ["Will keep", pg.confirmation.kept]]) {
       const section = el("section", "un-summary");
       section.append(el("h3", "", T(label)));
       for (const row of rows || []) {
@@ -277,7 +277,7 @@ function drawProgress() {
     const later = !!steps[i].later;
     const state = later ? "later" : i === current ? "current" : i < current ? "done" : "pending";
     row.className = state;
-    row.lastChild.textContent = state === "later" ? T("after closing") : state === "current" ? T("in progress") : "";
+    row.lastChild.textContent = state === "later" ? T("After closing") : state === "current" ? T("In progress") : "";
     row.lastChild.hidden = !row.lastChild.textContent;
     if (state === "current") row.setAttribute("aria-current", "step");
     else row.removeAttribute("aria-current");

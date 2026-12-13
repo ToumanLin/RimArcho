@@ -78,6 +78,7 @@
   "This change can stop the game from loading. Check Diagnostics before launch.": "這次變化可能導致遊戲無法載入。啟動前查看診斷。",
   "Couldn't forget account sessions. Tools and data were kept. Close the login window and retry.": "忘記帳戶工作階段失敗。工具和資料已保留。關閉登入視窗後重試。",
   "see dependencies (Diagnostics)": "看依賴（診斷）",
+  "See dependencies (Diagnostics)": "看依賴（診斷）",
   "DDS encoder (todds) not installed. Install it in Library > Texture optimisation.": "沒有安裝 DDS 轉換工具（todds）。在 庫 › 貼圖最佳化 安裝",
   "Choices changed since this count. “Count the textures” counts again.": "選項已改，下面是按之前選項的統計。點「掃描統計」重新統計",
   "Textures changed since this count. “Count the textures” counts again.": "貼圖已有變化，下面是之前的統計。點「掃描統計」重新統計",

@@ -343,7 +343,7 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
-	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("content"), "category": T("category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "auto": T("Suggested tags")}[k]
+	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("Content"), "category": T("Category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "auto": T("Suggested tags")}[k]
 }
 
 func barValueText(k, v string) string {
@@ -351,7 +351,7 @@ func barValueText(k, v string) string {
 	case "source":
 		return LibSourceText(v)
 	case "legacy-source":
-		return T(map[string]string{"workshop": "workshop", "local": "local", "official": "official", "copy": "local copy", "git": "git", "steamcmd": "SteamCMD"}[v])
+		return T(map[string]string{"workshop": "Workshop", "local": "Local", "official": "Official", "copy": "Local copy", "git": "Git", "steamcmd": "SteamCMD"}[v])
 	case "content":
 		return T(map[string]string{"assembly": "With a DLL", "xml": "XML only", "language": "Language pack"}[v])
 	case "category":

@@ -20,7 +20,7 @@ func init() {
 func SteamCMDPasswordHint() string {
 	parts := make([]string, len(app.SteamCMDPasswordHints))
 	for i, h := range app.SteamCMDPasswordHints {
-		parts[i] = T(h)
+		parts[i] = clause(T(h)) // separate hints, " · " between (GitHub #78)
 	}
-	return T("SteamCMD window") + ": " + strings.Join(parts, "; ")
+	return T("SteamCMD window") + ": " + Fragment(strings.Join(parts, " · "))
 }

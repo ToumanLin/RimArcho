@@ -78,6 +78,7 @@
   "This change can stop the game from loading. Check Diagnostics before launch.": "Это изменение может помешать загрузке игры. Перед запуском откройте «Диагностику».",
   "Couldn't forget account sessions. Tools and data were kept. Close the login window and retry.": "Не удалось забыть сеансы аккаунтов. Инструменты и данные сохранены. Закройте окно входа и повторите попытку.",
   "see dependencies (Diagnostics)": "показать зависимости (Диагностика)",
+  "See dependencies (Diagnostics)": "Показать зависимости (Диагностика)",
   "DDS encoder (todds) not installed. Install it in Library > Texture optimisation.": "Кодировщик DDS (todds) не установлен. Установите его в «Библиотека» > «Оптимизация текстур»",
   "Choices changed since this count. “Count the textures” counts again.": "Параметры изменились после этого подсчёта. «Посчитать текстуры» посчитает заново",
   "Textures changed since this count. “Count the textures” counts again.": "Текстуры изменились после этого подсчёта. «Посчитать текстуры» посчитает заново",

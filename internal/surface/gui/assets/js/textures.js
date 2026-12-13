@@ -24,7 +24,7 @@ const context = () => JSON.stringify([S.board?.env, S.shell?.plan?.id]);
 const counted = () => !!(X.page && X.at && X.at.scope === X.scope && X.at.scale === X.scale && !X.old);
 
 export async function open() {
-  const read = beginPageRead("textures", { label: "loading…", retry: open });
+  const read = beginPageRead("textures", { label: "Loading…", retry: open });
   // A count of another game or list, or one cut short by leaving, is no count.
   if (X.at && (X.at.ctx !== context() || X.page?.loading)) { X.page = null; X.at = null; X.old = false; }
   X.loading = false;
@@ -37,7 +37,7 @@ async function readInfo(entryRead = null) {
   // a new one would invalidate its ticket and leave "Stop counting" up for good.
   const counting = !entryRead && X.loading && X.countRead;
   const read = entryRead || (counting ? { current: () => counting.current(), finish() {}, fail() {} }
-    : beginPageRead("textures", { keep: true, label: "loading…", retry: open }));
+    : beginPageRead("textures", { keep: true, label: "Loading…", retry: open }));
   const n = ++X.infoSeq;
   const progress = X.prog;
   readCache();
@@ -95,7 +95,7 @@ function cacheSection() {
   const card = el("section", "card settings");
   setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("A pack has its own · its first launch encodes every texture")]);
   for (const r of c.rows) {
-    const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("gone") : T("Game config");
+    const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("Gone") : T("Game config");
     const row = setRow(card, kind + "  " + (r.name || "—"), [{ text: r.data, paths: [r.data] }, r.note], el("span", r.clean ? "warn" : "muted", r.size || "—"));
     row.dataset.kind = r.kind;
   }
@@ -143,7 +143,7 @@ function setRow(card, name, sub, ...right) {
 
 // f names the choice so a redraw keeps focus on it.
 function select(f, values, labels, value, onchange) {
-  const s = choiceControl(T(f === "scope" ? "mods" : "scale"), values.map((v, i) => ({ value: v, label: labels[i] })), value);
+  const s = choiceControl(T(f === "scope" ? "Mods" : "Scale"), values.map((v, i) => ({ value: v, label: labels[i] })), value);
   s.dataset.f = f;
   s.onchange = () => onchange(s.value);
   s.disabled = !!X.prog || X.loading;
@@ -247,8 +247,8 @@ function draw(measurements = false) {
   // what is there
   w.append(el("div", "label section", T("What is there")));
   const now = el("section", "card settings");
-  setRow(now, T("mods"), Tf("%d mods", I.mods),
-    select("scope", ["plan", "all"], [T("the current plan"), T("Every installed mod")], X.scope, (v) => { X.scope = v; readInfo(); }));
+  setRow(now, T("Mods"), Tf("%d mods", I.mods),
+    select("scope", ["plan", "all"], [T("The current list"), T("Every installed mod")], X.scope, (v) => { X.scope = v; readInfo(); }));
   const png = slot(setRow(now, "PNG", p && !p.loading ? p.png : null, p?.loading ? pending() : null), "png");
   png.hidden = !p;
   const ours = slot(setRow(now, T("RimArcho's DDS"), p ? [p.ours, p.staleText] : null, button(T("Remove every converted texture…"), "", () => clean(), "danger", "textures-clean")), "ours");
@@ -261,7 +261,7 @@ function draw(measurements = false) {
   // what converting does
   w.append(slot(el("div", "label section", T("What converting does")), "convert-label"));
   const est = el("section", "card settings");
-  setRow(est, T("scale"), T("Scaling shrinks them further, never below 128 px. Masks stay full size"),
+  setRow(est, T("Scale"), T("Scaling shrinks them further, never below 128 px. Masks stay full size"),
     select("scale", I.scales, I.labels, X.scale, (v) => { X.scale = Number(v); draw(); }));
   const facts = [...(p?.estFacts || [])];
   // video memory before and after as a bar named by its sentence (V7), not a second line
@@ -322,7 +322,7 @@ function textureRows(p, old = null) {
       if (c.key !== "name" && r.pending) { tr.append(pending()); continue; }
       const cell = el("span", "cell" + (c.key === "name" ? " n" : "") + (textureTable.column(c.key).num ? " num" : ""));
       if (c.key === "state") {
-        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "up to date" : "Nothing to convert") : "",
+        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "Up to date" : "Nothing to convert") : "",
           r.dds ? T("RimArcho's DDS") + ": " + r.dds : "", r.own ? Tf("%d own DDS", r.own) : ""].filter(Boolean));
         if (r.stale) cell.classList.add("warn");
       } else factText(cell, String(r[c.key] ?? "—"));

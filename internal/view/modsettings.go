@@ -43,7 +43,7 @@ func ModSettingsRows(l *app.ModSettingsList) *ModSettingsPage {
 	for _, m := range l.Mods {
 		for _, f := range m.Files {
 			r := ModSettingsRow{Key: m.Instance + "|" + f.Key(), Instance: m.Instance, Name: m.Name, Title: settingsTitle(&f),
-				Class: f.Key(), File: f.File, Exists: f.Exists, Bytes: f.Size, Size: "—", Count: -1, Values: T("defaults")}
+				Class: f.Key(), File: f.File, Exists: f.Exists, Bytes: f.Size, Size: "—", Count: -1, Values: T("Defaults")}
 			if f.Exists {
 				if f.Kind != app.SettingsKindHugsLib {
 					r.Size = SizeText(f.Size)
@@ -283,12 +283,12 @@ func WindowText(c logs.SettingsControl) string {
 	switch c.Kind {
 	case "checkbox":
 		if strings.EqualFold(c.Value, "true") {
-			return T("on")
+			return T("On")
 		}
-		return T("off")
+		return T("Off")
 	case "radio":
 		if strings.EqualFold(c.Value, "true") {
-			return T("chosen")
+			return T("Chosen")
 		}
 		return ""
 	case "slider":
@@ -315,9 +315,9 @@ func SettingText(v app.SettingValue) string {
 	switch v.Kind {
 	case "bool":
 		if strings.EqualFold(v.Value, "true") {
-			return T("on")
+			return T("On")
 		}
-		return T("off")
+		return T("Off")
 	case "number":
 		return v.Value
 	case "text":
@@ -325,7 +325,7 @@ func SettingText(v app.SettingValue) string {
 	case "null":
 		return T("Not set")
 	case "empty":
-		return T("empty")
+		return T("Empty")
 	case "list":
 		return Tf("List · %d items", v.Items)
 	case "map":
@@ -362,7 +362,7 @@ type ConfigFileRow struct {
 func ConfigStatusText(s string) string {
 	switch s {
 	case app.ConfigFileListed:
-		return T("this list")
+		return T("This list")
 	case app.ConfigFileUnlisted:
 		return T("Not in this list")
 	case app.ConfigFileOrphan:
@@ -415,7 +415,7 @@ func SettingsCopyLines(p *app.SettingsCopyPlan) *SettingsCopyView {
 		var note string
 		switch {
 		case c.Err != "":
-			note = Tf("failed: %s", c.Err)
+			note = Tf("Failed: %s", c.Err)
 			failed++
 		case c.Same:
 			note = T("Already the same")

@@ -96,7 +96,7 @@ func (b *itemBuilder) workshopPacksItem() {
 		n.Fold, n.Parts = true, parts
 		n.Actions = append(n.Actions, Action{Kind: ActFold, Key: "f", Label: T("Show which")})
 	} else {
-		n.Why = parts[0] + T("; ") + n.Why
+		n.Why = parts[0] + T("; ") + Fragment(n.Why)
 	}
 	n.Actions = append(n.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("Do not show this again"), Refs: refs, Problem: refs[0],
 		Done: T("hidden until the mod changes")})
@@ -238,7 +238,7 @@ func PackSubscribeIDs(a *app.App, refs []string) ([]string, error) {
 
 // LangValueText is a lang: value in words.
 func LangValueText(v string) string {
-	return T(map[string]string{"own": "Own translation", "pack": "from a translation pack", "none": "not translated", "workshop": "a pack on the Workshop"}[v])
+	return T(map[string]string{"own": "Own translation", "pack": "From a translation pack", "none": "Not translated", "workshop": "A pack on the Workshop"}[v])
 }
 
 // TranslationFields are a Mod's translation rows in its details (05 §5.8, 16 §4.1): for a
@@ -263,8 +263,8 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 		return packFields(a, st, t, mod, f, lang)
 	}
 	if looksLikePack(st, mod, f) {
-		return []Field{{Kind: FieldTranslation, Label: T("translates"), Value: T("No mod found that it translates"), Target: mod.ID,
-			Actions: []FieldAction{{Act: ActPackPoint, Label: T("it translates…"), Arg: mod.DisplayName()}}}}
+		return []Field{{Kind: FieldTranslation, Label: T("Translates"), Value: T("No mod found that it translates"), Target: mod.ID,
+			Actions: []FieldAction{{Act: ActPackPoint, Label: T("It translates…"), Arg: mod.DisplayName()}}}}
 	}
 	if !f.Text || langpack.Ignored(mod.PackageID) { // official content ships the game's languages
 		return nil
@@ -291,7 +291,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 		if f.Own { // English: no pack on the Workshop says otherwise
 			return nil
 		}
-		row.Value = T("not translated")
+		row.Value = T("Not translated")
 	}
 	return []Field{row}
 }
@@ -306,7 +306,7 @@ func looksLikePack(st *app.LoadoutState, mod *store.Mod, f *app.LangFacts) bool 
 }
 
 func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *store.Mod, f *app.LangFacts, lang string) []Field {
-	label := T("translates")
+	label := T("Translates")
 	if f.Tier == langpack.Maybe {
 		label = T("Translates?")
 	}
@@ -326,14 +326,14 @@ func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *stor
 			row.Actions = []FieldAction{{Act: ActPackUndo, Label: T("Undo your answer"), Arg: id}}
 		}
 		if f.Player == "no" {
-			row.Label, row.Items, row.Value = T("Translation"), nil, T("not a translation pack (your answer)")
+			row.Label, row.Items, row.Value = T("Translation"), nil, T("Not a translation pack (your answer)")
 		}
 	case f.Tier == langpack.Maybe && len(originals) > 0:
-		row.Actions = []FieldAction{{Act: ActPackYes, Label: T("is a translation pack"), Arg: originals[0].ID}, {Act: ActPackNo, Label: T("is not")}}
+		row.Actions = []FieldAction{{Act: ActPackYes, Label: T("Is a translation pack"), Arg: originals[0].ID}, {Act: ActPackNo, Label: T("Is not")}}
 	case len(originals) > 0:
-		row.Actions = []FieldAction{{Act: ActPackNo, Label: T("not a translation pack")}}
+		row.Actions = []FieldAction{{Act: ActPackNo, Label: T("Not a translation pack")}}
 	default:
-		row.Actions = []FieldAction{{Act: ActPackPoint, Label: T("it translates…"), Arg: mod.DisplayName()}}
+		row.Actions = []FieldAction{{Act: ActPackPoint, Label: T("It translates…"), Arg: mod.DisplayName()}}
 	}
 	out := []Field{row}
 	if len(row.Items) > 1 {

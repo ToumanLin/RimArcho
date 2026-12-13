@@ -14,7 +14,7 @@ nerd plain column=2 wrap=true
 "  \x1b[38;2;92;97;112m\uf1b6\x1b[0m   \x1b[38;2;230;230;230m中文名称 Long name for wrapping\x1b[0m "
 "      \x1b[38;2;230;230;230macross several lines\x1b[0m\x1b[38;2;165;179;252m \uf111\x1b[0m          "
 nerd plain library
-"    Alpha                 688 B  work…"
+"    Alpha                 688 B  Work…"
 nerd cursor column=0 wrap=false
 "\x1b[38;2;165;179;252;48;2;26;28;36m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;26;28;36m\uf1b6\x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;26;28;36m \uf111\x1b[0m\x1b[48;2;26;28;36m\x1b[0m"
 nerd cursor column=0 wrap=true
@@ -31,7 +31,7 @@ nerd cursor column=2 wrap=true
 "\x1b[38;2;165;179;252;48;2;26;28;36m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;26;28;36m\uf1b6\x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;26;28;36m \x1b[0m"
 "\x1b[48;2;26;28;36m      \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;26;28;36m \uf111\x1b[0m\x1b[48;2;26;28;36m          \x1b[0m"
 nerd cursor library
-"\x1b[1;38;2;165;179;252;48;2;26;28;36m▸   Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;26;28;36m▸   Alpha                 688 B  Work…\x1b[0m"
 nerd selected column=0 wrap=false
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m\uf1b6\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m \uf111\x1b[0m\x1b[48;2;35;36;56m\x1b[0m"
 nerd selected column=0 wrap=true
@@ -48,7 +48,7 @@ nerd selected column=2 wrap=true
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m\uf1b6\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;35;36;56m \x1b[0m"
 "\x1b[48;2;35;36;56m      \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m \uf111\x1b[0m\x1b[48;2;35;36;56m          \x1b[0m"
 nerd selected library
-"\x1b[38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  work…\x1b[0m"
+"\x1b[38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  Work…\x1b[0m"
 nerd selected cursor column=0 wrap=false
 "\x1b[38;2;165;179;252;48;2;48;52;80m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;48;52;80m\uf1b6\x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;48;52;80m \uf111\x1b[0m\x1b[48;2;48;52;80m\x1b[0m"
 nerd selected cursor column=0 wrap=true
@@ -65,7 +65,7 @@ nerd selected cursor column=2 wrap=true
 "\x1b[38;2;165;179;252;48;2;48;52;80m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;48;52;80m\uf1b6\x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;48;52;80m \x1b[0m"
 "\x1b[48;2;48;52;80m      \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;48;52;80m \uf111\x1b[0m\x1b[48;2;48;52;80m          \x1b[0m"
 nerd selected cursor library
-"\x1b[1;38;2;165;179;252;48;2;48;52;80m▸   Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;48;52;80m▸   Alpha                 688 B  Work…\x1b[0m"
 nerd selected unfocused column=0 wrap=false
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m\uf1b6\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m \uf111\x1b[0m\x1b[48;2;35;36;56m\x1b[0m"
 nerd selected unfocused column=0 wrap=true
@@ -82,7 +82,7 @@ nerd selected unfocused column=2 wrap=true
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m\uf1b6\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;35;36;56m \x1b[0m"
 "\x1b[48;2;35;36;56m      \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m \uf111\x1b[0m\x1b[48;2;35;36;56m          \x1b[0m"
 nerd selected unfocused library
-"\x1b[1;38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  Work…\x1b[0m"
 compat plain column=0 wrap=false
 "  \x1b[38;2;92;97;112m◉\x1b[0m   \x1b[38;2;230;230;230m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252m ⬤\x1b[0m"
 compat plain column=0 wrap=true
@@ -99,7 +99,7 @@ compat plain column=2 wrap=true
 "  \x1b[38;2;92;97;112m◉\x1b[0m   \x1b[38;2;230;230;230m中文名称 Long name for wrapping\x1b[0m "
 "      \x1b[38;2;230;230;230macross several lines\x1b[0m\x1b[38;2;165;179;252m ⬤\x1b[0m          "
 compat plain library
-"    Alpha                 688 B  work…"
+"    Alpha                 688 B  Work…"
 compat cursor column=0 wrap=false
 "\x1b[38;2;165;179;252;48;2;26;28;36m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;26;28;36m◉\x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;26;28;36m ⬤\x1b[0m\x1b[48;2;26;28;36m\x1b[0m"
 compat cursor column=0 wrap=true
@@ -116,7 +116,7 @@ compat cursor column=2 wrap=true
 "\x1b[38;2;165;179;252;48;2;26;28;36m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;26;28;36m◉\x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[48;2;26;28;36m \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;26;28;36m \x1b[0m"
 "\x1b[48;2;26;28;36m      \x1b[0m\x1b[1;38;2;165;179;252;48;2;26;28;36macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;26;28;36m ⬤\x1b[0m\x1b[48;2;26;28;36m          \x1b[0m"
 compat cursor library
-"\x1b[1;38;2;165;179;252;48;2;26;28;36m▸   Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;26;28;36m▸   Alpha                 688 B  Work…\x1b[0m"
 compat selected column=0 wrap=false
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m◉\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m ⬤\x1b[0m\x1b[48;2;35;36;56m\x1b[0m"
 compat selected column=0 wrap=true
@@ -133,7 +133,7 @@ compat selected column=2 wrap=true
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m◉\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;35;36;56m \x1b[0m"
 "\x1b[48;2;35;36;56m      \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m ⬤\x1b[0m\x1b[48;2;35;36;56m          \x1b[0m"
 compat selected library
-"\x1b[38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  work…\x1b[0m"
+"\x1b[38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  Work…\x1b[0m"
 compat selected cursor column=0 wrap=false
 "\x1b[38;2;165;179;252;48;2;48;52;80m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;48;52;80m◉\x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;48;52;80m ⬤\x1b[0m\x1b[48;2;48;52;80m\x1b[0m"
 compat selected cursor column=0 wrap=true
@@ -150,7 +150,7 @@ compat selected cursor column=2 wrap=true
 "\x1b[38;2;165;179;252;48;2;48;52;80m▸ \x1b[0m\x1b[38;2;92;97;112;48;2;48;52;80m◉\x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[48;2;48;52;80m \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;48;52;80m \x1b[0m"
 "\x1b[48;2;48;52;80m      \x1b[0m\x1b[1;38;2;165;179;252;48;2;48;52;80macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;48;52;80m ⬤\x1b[0m\x1b[48;2;48;52;80m          \x1b[0m"
 compat selected cursor library
-"\x1b[1;38;2;165;179;252;48;2;48;52;80m▸   Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;48;52;80m▸   Alpha                 688 B  Work…\x1b[0m"
 compat selected unfocused column=0 wrap=false
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m◉\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrappi…\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m ⬤\x1b[0m\x1b[48;2;35;36;56m\x1b[0m"
 compat selected unfocused column=0 wrap=true
@@ -167,4 +167,4 @@ compat selected unfocused column=2 wrap=true
 "\x1b[48;2;35;36;56m  \x1b[0m\x1b[38;2;92;97;112;48;2;35;36;56m◉\x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[48;2;35;36;56m \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56m中文名称 Long name for wrapping\x1b[0m\x1b[48;2;35;36;56m \x1b[0m"
 "\x1b[48;2;35;36;56m      \x1b[0m\x1b[38;2;230;230;230;48;2;35;36;56macross several lines\x1b[0m\x1b[38;2;165;179;252;48;2;35;36;56m ⬤\x1b[0m\x1b[48;2;35;36;56m          \x1b[0m"
 compat selected unfocused library
-"\x1b[1;38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  work…\x1b[0m"
+"\x1b[1;38;2;165;179;252;48;2;35;36;56m    Alpha                 688 B  Work…\x1b[0m"

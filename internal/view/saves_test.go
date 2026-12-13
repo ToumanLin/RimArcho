@@ -129,8 +129,8 @@ func TestSaveDetail(t *testing.T) {
 	current = false
 	want := []string{
 		"mods warning − Gamma [Enable]",
-		"mods warning − Gone Mod [subscribe and enable]",
-		"mods info ↕ Beta is in another order [use the save's order]",
+		"mods warning − Gone Mod [Subscribe and enable]",
+		"mods info ↕ Beta is in another order [Use the save's order]",
 	}
 	if !slices.Equal(rows(d), want) {
 		t.Fatalf("issues %q\nwant %q", rows(d), want)
@@ -159,7 +159,7 @@ func TestSaveDetail(t *testing.T) {
 		d.Changes[1].Name != "Gone Mod" || !d.Changes[1].Missing || d.Changes[1].Library != "" {
 		t.Fatalf("Mod changes: %+v", d.Changes)
 	}
-	if d.NewList == nil || d.NewList.Label != "make a list from this save" {
+	if d.NewList == nil || d.NewList.Label != "Make a list from this save" {
 		t.Fatalf("make a list: %+v", d.NewList)
 	}
 	if d := detail("Tundra 2", false); d.Against != "Against list default" {
@@ -168,10 +168,10 @@ func TestSaveDetail(t *testing.T) {
 
 	// cut off: Recycle first, and the colony's previous readable save
 	d = detail("Broken", false)
-	if d.Level != app.LevelError || d.Verdict != "This save can't be loaded" || d.Quick.Action != app.FixRecycle || d.Quick.Label != "recycle…" {
+	if d.Level != app.LevelError || d.Verdict != "This save can't be loaded" || d.Quick.Action != app.FixRecycle || d.Quick.Label != "Recycle…" {
 		t.Fatalf("cut off: %+v %v", d, rows(d))
 	}
-	if r := rows(d)[0]; r != "file error  File is cut off [recycle…]" {
+	if r := rows(d)[0]; r != "file error  File is cut off [Recycle…]" {
 		t.Fatalf("cut-off row %q", r)
 	}
 
@@ -182,7 +182,7 @@ func TestSaveDetail(t *testing.T) {
 	want = []string{
 		"game warning  Game version changed since this save (1.5.4104 rev435 → 1.6.4633 rev1261)",
 		"mods warning − Old 0, Old 1, Old 2, Old 3, Old 4, Old 5 and 1 more",
-		"mods info  No list matches this save [make a list from this save]",
+		"mods info  No list matches this save [Make a list from this save]",
 	}
 	if d.ListKind != "" || d.Quick.Action != app.FixNewList || !slices.Equal(got, want) {
 		t.Fatalf("no list: %+v\n%q\nwant %q", d, got, want)

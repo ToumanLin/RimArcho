@@ -43,13 +43,13 @@ func TestSectionsOutsideList(t *testing.T) {
 			}
 		}
 	}
-	if s := got["tester.on"]["patches"]; s.Count != 1 {
+	if s := got["tester.on"]["Patches"]; s.Count != 1 {
 		t.Fatalf("listed mod's patches: %+v", s)
 	}
 	if s := got["tester.off"]["Defs"]; s.Count != 1 {
 		t.Fatalf("unlisted mod's Defs are read too: %+v", s)
 	}
-	for _, title := range []string{"patches", "Harmony"} {
+	for _, title := range []string{"Patches", "Harmony"} {
 		s := got["tester.off"][title]
 		if s.Count != -1 || !strings.Contains(strings.Join(s.Lines, "\n"), "not analysed (not in the current list)") {
 			t.Fatalf("unlisted mod's %s: %+v", title, s)

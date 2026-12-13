@@ -58,7 +58,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 			t.Fatalf("%s reasons: %+v", m.Name, rs)
 		}
 		r := rs[0]
-		if strings.Contains(r.Text, "mods") || !strings.Contains(r.Text, "does not list 1.7") || len(r.Actions) != 1 || r.Actions[0].Kind != view.ActVersionMute || r.Actions[0].Confirm != "" {
+		if strings.Contains(r.Text, "mods") || !strings.Contains(r.Text, "Does not list 1.7") || len(r.Actions) != 1 || r.Actions[0].Kind != view.ActVersionMute || r.Actions[0].Confirm != "" {
 			t.Fatalf("row reason: %+v", r)
 		}
 		if m.Name == "Alpha" {
@@ -143,7 +143,7 @@ func TestVersionReasonsAndMuteActions(t *testing.T) {
 func TestVersionReasonChinese(t *testing.T) {
 	view.SetLang("zh")
 	t.Cleanup(func() { view.SetLang("en") })
-	if got := view.Tf("does not list %s as supported (lists %s)", "1.7", "1.6"); got != "没有标明支持 1.7（标明了 1.6）" {
+	if got := view.Tf("Does not list %s as supported (lists %s)", "1.7", "1.6"); got != "没有标明支持 1.7（标明了 1.6）" {
 		t.Fatal(got)
 	}
 	for _, c := range []struct {
@@ -184,7 +184,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 	if panel.Title != "Does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm != "" || len(panel.All.Refs) != 5 {
 		t.Fatalf("panel: %+v", panel)
 	}
-	if panel.Groups[0].Title != "lists 1.6  2" || panel.Groups[1].Title != "Lists only 1.5 or earlier  2" {
+	if panel.Groups[0].Title != "Lists 1.6  2" || panel.Groups[1].Title != "Lists only 1.5 or earlier  2" {
 		t.Fatalf("groups: %+v", panel.Groups)
 	}
 	for _, group := range panel.Groups {
@@ -192,7 +192,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 			t.Fatalf("group action: %+v", group)
 		}
 		for _, row := range group.Rows {
-			if row.ID == "" || strings.Contains(row.Supported, "does not list") || row.Action.Label != "Ignore" || len(row.Action.Refs) != 1 || row.Action.Confirm != "" {
+			if row.ID == "" || strings.Contains(row.Supported, "Does not list") || row.Action.Label != "Ignore" || len(row.Action.Refs) != 1 || row.Action.Confirm != "" {
 				t.Fatalf("row: %+v", row)
 			}
 		}

@@ -174,7 +174,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 	if back.Workshop != "3004" || back.Note != "seen on a re-upload" || len(back.DLLs) != 1 {
 		t.Fatalf("posted %s", got)
 	}
-	if sent.Done != "sent for review" || !strings.Contains(sent.After, "known-bad list") {
+	if sent.Done != "Sent for review" || !strings.Contains(sent.After, "known-bad list") {
 		t.Fatalf("after sending %+v", sent)
 	}
 	if _, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "slow"); err == nil || !strings.Contains(err.Error(), "One report a minute") {

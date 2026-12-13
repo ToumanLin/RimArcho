@@ -56,7 +56,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		case e.About == "pack":
 			label = T("Pack")
 		default:
-			label = T("this list")
+			label = T("This list")
 		}
 	case app.IgnoredDismissed:
 		label = T("Diagnostics item")
@@ -77,13 +77,13 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		Actions: []SettingAction{{Label: T("Restore"), Argv: []string{"problems", "unignore", e.ID}}}}
 	var when []string
 	if !e.At.IsZero() {
-		when = append(when, Tf("ignored %s", ShortDate(e.At)))
+		when = append(when, Tf("Ignored %s", ShortDate(e.At)))
 	}
 	if e.Env != "" {
 		when = append(when, e.Env)
 	}
 	if e.Gone {
-		when = append(when, T("no longer reported"))
+		when = append(when, T("No longer reported"))
 	}
 	for i, w := range when {
 		if i > 0 {

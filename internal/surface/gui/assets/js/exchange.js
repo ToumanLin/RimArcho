@@ -1,7 +1,7 @@
 // The Import page (16 §2.18): every way into RimArcho in one place. Lists are compared with
 // the player's list before anything changes — side by side, in order, what is added, removed
 // and moved — and applied as one undo step; nothing here writes ModsConfig.xml (that stays save).
-import { factText, S, $, el, api, T, Tf, errText, say } from "./state.js";
+import { factText, S, $, el, api, T, Tf, errText, say, fragment } from "./state.js";
 import { page, button, beginPageRead, area } from "./screens.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
@@ -417,7 +417,7 @@ async function addManagerSource(f, dir = false) {
   if (!add.length) {
     const k = await api.ManagerFileKind(f).catch(() => "list");
     if (!live(active)) return;
-    add = [{ manager: k === "list" ? T("a file") : "", kind: k, path: f }];
+    add = [{ manager: k === "list" ? T("A file") : "", kind: k, path: f }];
   }
   const key = x => x.kind + "|" + norm(x.path);
   const have = new Set(M.extra.map(key));
@@ -457,8 +457,8 @@ async function survey() {
   drawRows(); drawTree();
 }
 
-const PART = () => ({ aliases: T("aliases"), notes: T("notes"), groups: T("groups"), tags: T("Tags"), colours: T("Colour marks"), ignored: T("Ignored warnings"),
-  rules: T("User rules"), "rules-off": T("Rules switched off there"), interlocks: T("interlocks"), categories: T("Loaders and Last categories") });
+const PART = () => ({ aliases: T("Aliases"), notes: T("notes"), groups: T("Groups"), tags: T("Tags"), colours: T("Colour marks"), ignored: T("Ignored warnings"),
+  rules: T("User rules"), "rules-off": T("Rules switched off there"), interlocks: T("Interlocks"), categories: T("Loaders and Last categories") });
 const BECOMES = () => ({ aliases: T("%d aliases"), notes: T("%d notes"), groups: T("%d group tags on Mods"), tags: T("%d tags on Mods"), colours: T("%d coloured tags"),
   ignored: T("A tag on %d mods"), rules: T("%d load-order rules"), "rules-off": T("%d load-order rules"), interlocks: T("%d attach rules"), categories: T("%d top or bottom rules") });
 const GROUP = () => ({ configs: T("Profiles"), player: T("Notes and tags"), rules: T("Rules"), lists: T("Saved lists") });
@@ -483,7 +483,7 @@ function pickLine(m) {
   const configs = ps.filter(p => removedProfile(p) && M.on.has(p.id)).length;
   if (!tog.length && !lists && !configs) return T("Nothing new");
   const first = tOn && tOn === tog.length ? (m.imported ? T("Everything new") : T("Everything")) : tOn ? Tf("%d of %d parts", tOn, tog.length) : "";
-  return [first, lists ? T("lists again") + " " + lists : "", configs ? T("Profiles") + " " + configs : ""].filter(Boolean).join(" + ") || T("nothing");
+  return [first, lists ? T("Lists again") + " " + lists : "", configs ? T("Profiles") + " " + configs : ""].filter(Boolean).map((x, i) => i ? fragment(x) : x).join(" + ") || T("Nothing");
 }
 // news: what changed since the manager was imported, for its row
 function news(m) {
@@ -499,7 +499,7 @@ function news(m) {
   if (changed) out.push(T("Changed lists") + " " + changed);
   return out;
 }
-const holds = m => m.groups.filter(g => visible(g).length).map(g => GROUP()[g.kind] + (g.kind === "lists" || g.kind === "configs" ? " " + visible(g).length : "")).join(", ");
+const holds = m => m.groups.filter(g => visible(g).length).map(g => GROUP()[g.kind] + (g.kind === "lists" || g.kind === "configs" ? " " + visible(g).length : "")).join(" · ");
 const dayText = ms => { const d = new Date(ms), now = new Date(); return d.toDateString() === now.toDateString() ? T("today") : d.toLocaleDateString(undefined, { month: "numeric", day: "numeric" }); };
 const MARK = { RimSort: ["RS", 205], RimCrow: ["RC", 18], RimPy: ["RP", 140], RimStack: ["RK", 45] };
 function mark(name, size = 32) {
@@ -544,9 +544,9 @@ function drawRows() {
     if (m.imported) t.append(el("span", "when", Tf("Imported %s", dayText(m.imported))));
     const s = el("span", "s");
     if (running) s.append(runLine()); // quiet: the run panel below shows the progress
-    else if (st) s.append(el("span", "pick", Tf("Bringing over %s", pickLine(m))));
+    else if (st) s.append(el("span", "pick", Tf("Bringing over %s", fragment(pickLine(m)))));
     else if (on) s.append(ps.some(p => p.state === "listed") ? T("Nothing new to choose. Tick a list below to import it again.") : T("All of it is already in RimArcho"));
-    else if (m.imported && nws.length) { const n = el("span", "nline"); n.title = nws.join(", "); n.append(el("span", "chip-n", T("New")), el("span", "nt", nws.join(", "))); s.append(n); }
+    else if (m.imported && nws.length) { const n = el("span", "nline"); n.title = nws.join(" · "); n.append(el("span", "chip-n", T("New")), el("span", "nt", nws.join(" · "))); s.append(n); }
     else if (m.imported) s.append(T("Nothing new since then"));
     else s.append(holds(m));
     // the card itself shows it is picked (its accent edge): no box in front of it
@@ -592,8 +592,8 @@ function partLabel(g, p) {
 function partBecomes(g, p) {
   if (g.kind === "configs") {
     // RimCrow's own Mod folder comes with its first profile (03 §6.4)
-    if (p.modFolder && p.modFolderWhy) return T("A game config with its list") + T("; ") + Tf("RimCrow's mod folder %s was not added: %s", p.modFolder, p.modFolderWhy); // translated by the Go side
-    if (p.modFolder) return T("A game config with its list") + T("; ") + Tf("RimCrow's mod folder %s becomes a mod folder", p.modFolder);
+    if (p.modFolder && p.modFolderWhy) return T("A game config with its list") + " · " + Tf("RimCrow's mod folder %s was not added: %s", p.modFolder, fragment(p.modFolderWhy)); // translated by the Go side
+    if (p.modFolder) return T("A game config with its list") + " · " + Tf("RimCrow's mod folder %s becomes a mod folder", p.modFolder);
     return T("A game config with its list");
   }
   if (g.kind === "lists") {
@@ -616,7 +616,7 @@ function treeRow(lv, open, twKey, st, disabled, iconEl, label, meta, pills, righ
   r.style.setProperty("--lv", lv);
   if (twKey) {
     const tw = el("button", "tw"); tw.innerHTML = icon.chev;
-    tw.setAttribute("aria-label", open ? T("fold") : T("Unfold"));
+    tw.setAttribute("aria-label", open ? T("Fold") : T("Unfold"));
     tw.onclick = () => { if (M.open.has(twKey)) M.open.delete(twKey); else M.open.add(twKey); drawTree(); };
     r.append(tw);
   } else r.append(el("span"));
@@ -662,7 +662,7 @@ function drawTree() {
       const right = g.error ? el("span", "why", g.error)
         : allHad ? have(T("Already in RimArcho"))
         : gst === "mixed" ? el("span", "bc becomes", Tf("%d of %d chosen", a, u))
-        : gst ? titled(el("span", "bc becomes", gp.filter(p => M.on.has(p.id)).map(p => g.kind === "lists" || g.kind === "configs" ? partLabel(g, p) : partBecomes(g, p)).join(", ")))
+        : gst ? titled(el("span", "bc becomes", gp.filter(p => M.on.has(p.id)).map(p => g.kind === "lists" || g.kind === "configs" ? partLabel(g, p) : partBecomes(g, p)).join(" · ")))
         : !toggleable(gp).length && gp.some(p => p.state === "listed") ? el("span", "bc", T("Already in lists · tick one to import it again"))
         : el("span", "bc", T("Not brought over"));
       const row = treeRow(1, M.open.has(gk), gp.length ? gk : "", gst, !toggleable(gp).length && !gp.some(p => M.on.has(p.id)), ic, GROUP()[g.kind], groupInstance(g), [], right, () => toggle(gp, gst));
@@ -695,7 +695,7 @@ function partRow(m, g, p) {
   else meta = String(p.new + p.same);
   if (m.imported && p.state === "new" && g.kind !== "lists" && g.kind !== "configs" && p.same) P.push(["new", Tf("%d new", p.new)]);
   if (m.imported && p.state === "new" && (g.kind === "lists" || g.kind === "configs")) P.push(["new", T("New")]);
-  if (p.list?.changed) P.push(["chg", T("changed")]);
+  if (p.list?.changed) P.push(["chg", T("Changed")]);
   let right;
   if (p.state === "blocked") right = el("span", "why", p.why || "");
   else if (p.state === "had") right = have(g.kind === "configs" ? Tf("Already game config %s", p.why) : T("Already in RimArcho"));
@@ -716,7 +716,7 @@ function partRow(m, g, p) {
   if (p.state === "blocked") row.classList.add("dis");
   // view: what the part holds, read without bringing it over
   if (p.state !== "blocked") {
-    const v = el("button", "xc-lnk xc-view", T("view"));
+    const v = el("button", "xc-lnk xc-view", T("View"));
     v.type = "button";
     v.onclick = () => viewPart(m, g, p);
     row.append(v);

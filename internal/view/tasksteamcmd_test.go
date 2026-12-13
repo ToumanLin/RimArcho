@@ -17,24 +17,24 @@ func TestSteamCMDStepLine(t *testing.T) {
 	task := app.Task{Kind: TaskSubscribe, Lane: app.LaneSelf, State: app.TaskRunning, Total: 2, Phase: "Fixture A",
 		Items: []app.TaskItem{item, {Ref: "ws:8101", Name: "Fixture B", State: app.ItemWait}}}
 	r := BuildTasks([]app.Task{task}, now).Rows[0]
-	if r.Line != "Fixture A: Signing in to Steam" || r.Items[0].StateText != "Signing in to Steam" || !r.Bar {
+	if r.Line != "Fixture A: signing in to Steam" || r.Items[0].StateText != "Signing in to Steam" || !r.Bar {
 		t.Fatalf("login: %q %q", r.Line, r.Items[0].StateText)
 	}
 	task.Items[0].Step, task.Items[0].Got, task.Items[0].Size = app.SteamCMDDownload, 600000, 1500000
 	r = BuildTasks([]app.Task{task}, now).Rows[0]
-	if r.Line != "Fixture A: Downloading 40%" || r.Items[0].StateText != "Downloading 40%" {
+	if r.Line != "Fixture A: downloading 40%" || r.Items[0].StateText != "Downloading 40%" {
 		t.Fatalf("download: %q %q", r.Line, r.Items[0].StateText)
 	}
 	task.Items[0].Moved = now.Add(-150 * time.Second).UnixMilli()
 	r = BuildTasks([]app.Task{task}, now).Rows[0]
-	if r.Line != "Fixture A: Downloading 40% · no progress for 2 min 30 s" {
+	if r.Line != "Fixture A: downloading 40% · no progress for 2 min 30 s" {
 		t.Fatalf("stalled: %q", r.Line)
 	}
 	// an update of subscriptions runs in the files lane: the same line instead of "on <name>"
 	task.Kind, task.Lane = OpSubUpdate, app.LaneFiles
 	task.Items[0].Step, task.Items[0].Got, task.Items[0].Size, task.Items[0].Moved = app.SteamCMDQueued, 0, 0, now.UnixMilli()
 	r = BuildTasks([]app.Task{task}, now).Rows[0]
-	if r.Line != "Fixture A: Waiting for another SteamCMD run" {
+	if r.Line != "Fixture A: waiting for another SteamCMD run" {
 		t.Fatalf("update: %q", r.Line)
 	}
 	for step, want := range map[string]string{

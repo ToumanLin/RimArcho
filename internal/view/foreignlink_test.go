@@ -115,7 +115,7 @@ func TestForeignLinkToUnscannedFolder(t *testing.T) {
 		t.Fatalf("the Workshop copy offers separate from a link: %v", ops)
 	}
 	f := linkedField(view.LibFields(e.App, lib, ws, nil))
-	if f == nil || f.Act != view.ActLinked || f.Target != link.Mod.ID || !strings.Contains(f.Value, "RimCrow") || !strings.Contains(f.Value, "_Link_2880970348") || !strings.Contains(f.Value, "used in") {
+	if f == nil || f.Act != view.ActLinked || f.Target != link.Mod.ID || !strings.Contains(f.Value, "RimCrow") || !strings.Contains(f.Value, "_Link_2880970348") || !strings.Contains(f.Value, "Used in") {
 		t.Fatalf("linked field: %+v", f)
 	}
 	// the plan editor still finds the linked copy and may swap to the Workshop copy, but

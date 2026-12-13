@@ -23,7 +23,7 @@ export function planActions(x) {
   if (plan && plan.conflict && !plan.reset) { // the reset question has its own line (resetask.js)
     const m = el("button", "chip mark");
     m.append(el("span", "dot"), el("span", "t", plan.conflictText));
-    m.title = plan.conflictText + T("; ") + T("Diagnostics › Needs an answer");
+    m.title = plan.conflictText + " · " + T("Diagnostics › Needs an answer");
     m.onclick = (e) => { e.stopPropagation(); x.openNeeds(); };
     out.push(m);
   }
@@ -40,7 +40,7 @@ export function planActions(x) {
   const tools = el("span", "ph-tools");
   tools.append(x.rescanButton());
   if (plan) tools.append(tool("edit", T("Rename"), () => x.rename(plan.id), "", "rename-plan"));
-  tools.append(tool("io", T("Import/export") + T("; ") + T("List page in All lists: import, export, share"), x.manage));
+  tools.append(tool("io", T("Import/export") + " · " + T("List page in All lists: import, export, share"), x.manage));
   if (plan) tools.append(tool("bin", T("Delete"), () => x.remove(plan.id), "danger", "remove-plan"));
   out.push(tools);
   // save: how many entries are not saved yet is its badge (one fact, one place)

@@ -12,6 +12,7 @@ func TestSettingsPanelShowsNetworkFallbackChoice(t *testing.T) {
 	t.Cleanup(func() { netcfg.Configure(netcfg.Settings{}) })
 	m := direct(t, e, 120, 40)
 	for _, value := range []string{"Not chosen", "on", "off"} {
+		label := map[string]string{"Not chosen": "Not chosen", "on": "On", "off": "Off"}[value]
 		if value != "Not chosen" {
 			e.MustRun("config", "set", "network.fallback", value)
 		}
@@ -21,7 +22,7 @@ func TestSettingsPanelShowsNetworkFallbackChoice(t *testing.T) {
 		if value == "Not chosen" {
 			note = "No diagnostics or count until On is chosen."
 		}
-		for _, s := range []string{"Fallback network: " + value, note, "archo config set network.fallback on|off"} {
+		for _, s := range []string{"Fallback network: " + label, note, "archo config set network.fallback on|off"} {
 			if !strings.Contains(text, s) {
 				t.Errorf("%q: no %q in the terminal Settings", value, s)
 			}

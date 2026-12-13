@@ -36,7 +36,7 @@ func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint6
 		return
 	}
 	if f == nil && sv.Head == nil && sv.HeadErr != "" { // its start could not be read: neither can the rest
-		d.PlayNote = view.Tf("Couldn't read the save: %s", view.Humanize(nil, sv.HeadErr))
+		d.PlayNote = view.Tf("Couldn't read the save: %s", view.Fragment(view.Humanize(nil, sv.HeadErr)))
 		return
 	}
 	if f == nil {
@@ -49,7 +49,7 @@ func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint6
 			}
 		}
 		if why != "" {
-			d.PlayNote = view.Tf("Couldn't read the save: %s", why)
+			d.PlayNote = view.Tf("Couldn't read the save: %s", view.Fragment(why))
 			return
 		}
 		d.Reading = true
@@ -251,7 +251,7 @@ func (s *API) startSavesIndex(l *app.SaveList, first string, visit uint64) {
 			ev.Error = failedText(view.TaskSaves, view.Tf("%d saves", n), reason)
 			s.endSelf(task, errors.New(reason), "")
 		case failed > 0:
-			ev.Text = view.Tf("%d saves read · %d unreadable: %s", read-failed, failed, why)
+			ev.Text = view.Tf("%d saves read · %d unreadable: %s", read-failed, failed, view.Fragment(why))
 			s.endSelf(task, nil, ev.Text)
 		default:
 			if read == 1 {

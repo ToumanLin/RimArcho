@@ -40,7 +40,7 @@ export function chip() {
   if (!p || (!n && !its.some((it) => it.status === -1))) { if (isOpen()) close(); return null; }
   const b = el("button", "chip prob " + (n ? (p.severity === "error" ? "err" : "warn") : "hint") + (p.updating ? " updating" : "") + (isOpen() ? " on" : ""));
   b.append(el("span", "dot"), el("span", "t", n === 1 ? T("1 problem") : n ? Tf("%d problems", n) : T("Suggestions")), keyCaps("p"));
-  b.title = (p.updating ? T("Updating…") + T("; ") : "") + T(n ? "Problems in this list and their fixes" : "Suggestions") + T("; ") + "p";
+  b.title = (p.updating ? T("Updating…") + " · " : "") + T(n ? "Problems in this list and their fixes" : "Suggestions") + T("; ") + "p";
   if (p.updating) b.setAttribute("aria-busy", "true");
   b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(isOpen())); if (isOpen()) b.setAttribute("aria-controls", box.id);
   b.onclick = (e) => { e.stopPropagation(); toggle(b, e.detail === 0); };
@@ -50,7 +50,7 @@ export function chip() {
 export function toggle(at, keys = true) {
   if (isOpen()) return close();
   anchor = at || document.querySelector(".chip.prob");
-  if (!anchor) return say("", T("nothing to fix in this list"));
+  if (!anchor) return say("", T("Nothing to fix in this list"));
   back = document.activeElement;
   draw();
   anchor.classList.add("on"); anchor.setAttribute("aria-expanded", "true"); anchor.setAttribute("aria-controls", box.id);
@@ -121,7 +121,7 @@ function draw() {
   SECTIONS.forEach((title, si) => {
     const sec = its.filter((it) => it.section === si).sort((a, b) => b.status - a.status);
     if (!sec.length) return;
-    const h = el("div", "pp-sec", T(sec.every((it) => it.status === -1) ? "suggestions" : title));
+    const h = el("div", "pp-sec", T(sec.every((it) => it.status === -1) ? "Suggestions" : title));
     const count = sec.filter((it) => it.counted).length;
     if (count) h.append(el("span", "num", String(count)));
     list.append(h);
@@ -167,7 +167,7 @@ function card(it) {
     if (!answers && acts.length > 2) {
       const more = el("button", "btn small more", "⋯");
       pop.menuOpener(more);
-      more.title = acts.slice(2).map((x) => x.label).join(T("; "));
+      more.title = acts.slice(2).map((x) => x.label).join(" · ");
       more.onclick = (e) => {
         e.stopPropagation();
         const r = more.getBoundingClientRect();

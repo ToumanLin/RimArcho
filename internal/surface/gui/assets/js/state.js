@@ -1,6 +1,6 @@
 // The page's state and the helpers every part uses.
 import { progress, clearStatusError } from "./feedbacksemantics.js";
-import { api, T, Tf } from "./api.js";
+import { api, T, Tf, fragment } from "./api.js";
 import { statusIn } from "./motion.js";
 import { pathContent } from "./fields.js";
 
@@ -220,4 +220,4 @@ export function reply(r) {
 }
 export const list = (x) => (Array.isArray(x) ? x : []);
 
-export { api, T, Tf };
+export { api, T, Tf, fragment };

@@ -8,7 +8,7 @@
 // Downloads already under way are not asked for again: their chip turns while they come and
 // the dialog reads the plan again when they land. When the steps changed the list, closing
 // the dialog sorts it once more, whatever was skipped (skipped problems stay problems).
-import { S, el, api, T, Tf, errText, say, keyCaps } from "./state.js";
+import { S, el, api, T, Tf, errText, say, keyCaps, fragment } from "./state.js";
 import { icon } from "./icons.js";
 import * as pop from "./popups.js";
 import { getChoices } from "./credit.js";
@@ -38,7 +38,7 @@ export const KINDS = {
     say: () => T("Enable the required mods, then sort"), go: () => T("Enable"),
   },
   subscribe: {
-    icon: "import", short: () => T("download"),
+    icon: "import", short: () => T("Download"),
     say: () => T("Get the missing mods from the Workshop"),
   },
 };
@@ -153,7 +153,7 @@ function strip(flow, node) {
     chip.dataset.kind = c.kind;
     const what = (c.text || k.say()) + (c.n && !c.text ? " (" + c.n + ")" : "");
     const where = { done: T("Done"), skipped: T("Skipped"), now: T("Now"), later: T("Next"), undone: T("Undone"), pending: T("Downloading") }[c.state];
-    chip.title = where + ": " + what;
+    chip.title = where + ": " + fragment(what);
     chip.setAttribute("aria-label", chip.title);
     chip.append(c.state === "pending" ? mark("rescan", true) : mark(c.state === "done" ? "ok" : c.state === "undone" ? "undo" : k.icon));
     chip.append(el("span", "ss-name", k.short()));
@@ -166,7 +166,7 @@ function strip(flow, node) {
     if (c.undo) {
       const u = el("button", "ss-undo");
       u.append(mark("undo"), keyCaps("u"));
-      u.title = Tf("Undo: %s", what);
+      u.title = Tf("Undo: %s", fragment(what));
       u.setAttribute("aria-label", u.title);
       u.onclick = () => undo(flow, node);
       chip.append(u);
@@ -229,7 +229,7 @@ function row(it, flow, node) {
   names.append(modName("ss-mod", it.name, it.id, it.change === "get" ? it.workshopId : ""));
   r.append(names);
   if (it.at) { const at = el("span", "ss-at", "#" + it.at); at.title = Tf("Position %d in the list", it.at); r.append(at); }
-  if (it.for?.length) { const f = el("span", "ss-for", Tf("for %s", it.for.join(T(", ")))); f.title = Tf("required by %s", it.for.join(T(", "))); r.append(f); }
+  if (it.for?.length) { const f = el("span", "ss-for", Tf("For %s", it.for.join(T(", ")))); f.title = Tf("Required by %s", it.for.join(T(", "))); r.append(f); }
   if (it.why) r.append(el("span", "ss-for", it.why));
   if (it.remove && flow) {
     const x = el("button", "ss-remove");

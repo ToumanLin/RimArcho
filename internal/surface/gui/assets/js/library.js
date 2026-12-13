@@ -358,7 +358,7 @@ function drawHead() {
   const seg = el("div", "seg sub lib-view");
   seg.setAttribute("role", "tablist");
   seg.setAttribute("aria-label", T("Group by"));
-  for (const [v, label] of [["mods", T("mods")], ["tags", T("Tags")]]) {
+  for (const [v, label] of [["mods", T("Mods")], ["tags", T("Tags")]]) {
     const b = el("button", L.view === v ? "on" : "", label);
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(L.view === v));
@@ -956,7 +956,7 @@ function drawBar() {
   if (!L.sel.size) { bar.hidden = true; return; }
   bar.hidden = false;
   bar.innerHTML = "";
-  bar.append(el("span", "accent", Tf("selected %d", L.sel.size)));
+  bar.append(el("span", "accent", Tf("Selected %d", L.sel.size)));
   const by = opsOf(selected());
   for (const c of ops.sorted([...by.keys()])) {
     const o = ops.op(c), copies = by.get(c);
@@ -1198,7 +1198,7 @@ export function where() {
 export function hintList() {
   const list = [];
   const x = L.flat[L.cur];
-  const other = { key: "v", label: L.view === "tags" ? T("every mod") : T("Group by tag") };
+  const other = { key: "v", label: L.view === "tags" ? T("Every mod") : T("Group by tag") };
   if (x && x.t === "grp" && !L.sel.size) {
     list.push({ key: "← →", label: T("Open / close") });
     if (!x.g.none) list.push({ key: "F2", label: T("Rename") }, { key: "n", label: T("Note") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") });

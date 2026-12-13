@@ -15,7 +15,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     const parts = queryParts(X.files.trim() || "Defs patches About");
     return {
       key: "files",
-      title: T("files"),
+      title: T("Files"),
       noCounts: true,
       ...(target
         ? {
@@ -162,13 +162,13 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       key,
       leave: focusResults
     });
-    const modsLabel = el("label", "fs-label", T("mods"));
+    const modsLabel = el("label", "fs-label", T("Mods"));
     modsLabel.id = "fs-label-mods";
     modsBar.el.setAttribute("role", "group");
     modsBar.el.setAttribute("aria-labelledby", modsLabel.id);
     modsLabel.htmlFor = "fs-mods";
     modsBar.input.id = "fs-mods";
-    modsBar.input.setAttribute("aria-label", T("mods"));
+    modsBar.input.setAttribute("aria-label", T("Mods"));
     modsBar.el.querySelector(".fbar-row").prepend(modsLabel);
     fields.append(modsBar.el);
     queryCard.append(fields);

@@ -7,7 +7,7 @@ import { steamHint } from "./steamhint.js";
 import { choiceControl } from "./choices.js";
 import { linkRows } from "./linkrows.js";
 import { copy, copyablePath, editablePath, pathContent } from "./fields.js";
-import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps } from "./state.js";
+import { factText, S, $, el, api, T, Tf, errText, say, reply, cur, slideThumb, keyCaps, fragment } from "./state.js";
 import { icon, bowMark } from "./icons.js";
 import { statusIcon } from "./icons.js";
 import { bump, shimmer } from "./motion.js";
@@ -171,7 +171,7 @@ export const pageLoading = () => !!$("#screen .page-loading, #screen .page-read-
 // keep the visible content; a new page/subview shows a placeholder immediately.
 // keep: a page that is already drawn stays as it is while it reads, even when the game or
 // list changed (the launch page shows that change itself).
-export function beginPageRead(name, { replace = false, keep = false, label = "loading…", retry } = {}) {
+export function beginPageRead(name, { replace = false, keep = false, label = "Loading…", retry } = {}) {
   ui.pageEntering?.(name);
   const same = S.screen === name;
   const sc = same ? $("#screen") : openScreen(name);
@@ -608,7 +608,7 @@ function conclude(d) {
   }
   const soFar = (t) => S.busy.analyze ? Tf("%s (so far)", t) : t;
   if (start.length) {
-    const first = start[0].title || start[0].text || "";
+    const first = start[0].title ? fragment(start[0].title) : start[0].text || ""; // a title is a label; a text may start with a Mod's name
     return { cls: "err", icon: "err", text: soFar(start.length === 1 ? Tf("Won't start: %s", first) : Tf("Won't start: %s · %d more", first, start.length - 1)) };
   }
   if (n) return { cls: "warn", text: soFar(n === 1 ? T("Ready · 1 to review") : Tf("Ready · %d to review", n)) };
@@ -630,7 +630,7 @@ function leadSum(w, d, c) {
   const line = el("p", "lead need-sum " + c.cls);
   line.setAttribute("aria-label", lead.textContent);
   const p = checkedList(d);
-  line.append(p ? listChip(p) : el("span", "ns-plan", T("the list")));
+  line.append(p ? listChip(p) : el("span", "ns-plan", T("The list")));
   lead.replaceWith(line);
 }
 
@@ -742,7 +742,7 @@ function drawNeeds() {
   const again = act(checkCurrent(d) ? T("Up to date") : T("Check again"), "rescan", () => ui.cmd("analyze"), "A", "analyze");
   again.classList.add("analyze-again");
   const c = conclude(d);
-  const w = page("needs fill", Tf("%s: %s", checkedList(d)?.name || T("the list"), c.text),
+  const w = page("needs fill", (checkedList(d)?.name || T("The list")) + " · " + c.text,
     autoFix(),
     again,
     act(T("Game log"), "log", () => ui.go("log")));
@@ -764,7 +764,7 @@ function drawNeeds() {
   };
   askShown = false;
   const [left, lbox] = column("need-main focus", "Fix before launch", "Found by checking mod files and shared logs");
-  const [rail, rbox] = column("need-rail", "status", "Last save, memory and last run");
+  const [rail, rbox] = column("need-rail", "Status", "Last save, memory and last run");
   // the classic two cards (16 §7 principle 12): the list 62%, the gap between them drags
   const grid = el("div", "cols needgrid");
   const vs = el("div", "split needsplit");
@@ -899,7 +899,7 @@ function groupCard(d, si) {
     h.setAttribute("role", "button");
     h.tabIndex = 0;
     h.setAttribute("aria-expanded", String(N.more));
-    h.title = T(N.more ? "hide" : "show");
+    h.title = T(N.more ? "Hide" : "Show");
     const flip = () => { N.more = !N.more; orderNeeds(); drawNeeds(); };
     h.onclick = flip;
     h.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); flip(); } };
@@ -1064,7 +1064,7 @@ function runBlock(d) {
       : r.warnings === 1 ? T("1 warning last time") : r.warnings ? Tf("%d warnings last time", r.warnings) : T("No errors last run"));
   const sec = el("section", "card need-card need-stat need-run");
   // the count with its digits grouped, as the rows' are
-  const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("pack %s", S.live.pack) : T("Game running")) : d.lastRunDay || "");
+  const h = needHead(words.replace(String(n), n.toLocaleString()), live ? (S.live.pack ? Tf("Pack %s", S.live.pack) : T("Game running")) : d.lastRunDay || "");
   if (!live && d.lastRun) h.title = d.lastRun;
   if (n) bump("needs:run", h.querySelector(".t"), n);
   sec.append(h);
@@ -1558,8 +1558,8 @@ function checkState(d) {
     const left = sc.mods - sc.read;
     words = left > 0 ? Tf("%d mods checked · %d not read", sc.mods, left) : sc.mods === 1 ? T("Checked the 1 mod") : Tf("Checked all %d mods", sc.mods);
   }
-  if (S.live && S.live.running) words = S.live.pack ? Tf("pack %s", S.live.pack) : S.live.since ? Tf("the game is running since %s", S.live.since) : T("Game running");
-  const tip = d.checked && (kind === "current" || kind === "stale") ? words + ", " + d.checked : words;
+  if (S.live && S.live.running) words = S.live.pack ? Tf("Pack %s", S.live.pack) : S.live.since ? Tf("The game is running since %s", S.live.since) : T("Game running");
+  const tip = d.checked && (kind === "current" || kind === "stale") ? words + " · " + d.checked : words;
   const s = el("p", "check-state " + kind, words);
   s.title = tip;
   s.setAttribute("aria-label", tip);
@@ -1965,7 +1965,7 @@ function drawLogBar() {
   bar.innerHTML = "";
   bar.hidden = !L.sel.size;
   if (!L.sel.size) return;
-  bar.append(el("span", "accent", Tf("selected %d", L.sel.size)),
+  bar.append(el("span", "accent", Tf("Selected %d", L.sel.size)),
     button(T("Copy"), "ctrl+c", copyLogSel),
     button(T("Export as .txt"), "", held(exportLogSel)),
     button(T("Clear the selection"), "esc", clearLogSel, "quiet"));
@@ -2000,12 +2000,12 @@ async function selLogText() {
 // logHints: the game log's keys for the hint line (the tab decides what enter does).
 export function logHints() {
   const out = [{ key: "↑↓", label: T("Move") }];
-  if (L.page?.monitor) out.push({ key: "←→", label: T("section") });
+  if (L.page?.monitor) out.push({ key: "←→", label: T("Section") });
   if (L.tab === 1 && L.page?.monitor) out.push({ key: "enter", label: T("Expand / close") });
   // with entries selected, what the bar does takes the log text's place
   if (L.sel.size) out.push({ key: "ctrl+c", label: T("Copy") }, { key: "esc", label: T("Clear the selection") });
   else out.push({ key: "2", label: T("Log text") });
-  out.push({ key: "ctrl+k", label: T("commands") }, { key: "?", label: T("All keys") });
+  out.push({ key: "ctrl+k", label: T("Commands") }, { key: "?", label: T("All keys") });
   return out;
 }
 
@@ -2619,7 +2619,7 @@ function directoryPrompt(d, moving, after, back = null) {
         let other;
         try { other = await api.GameFolderLocate(d.id, selected); } catch (e) { return say("fail", errText(e)); }
         if (other?.env) {
-          return pop.confirm(T("game folder"), [...(other.lines || []), d.path + " → " + selected], T("Apply"), async () => {
+          return pop.confirm(T("Game folder"), [...(other.lines || []), d.path + " → " + selected], T("Apply"), async () => {
             try {
               const lines = await api.ApplySetting(["env", "set", other.env, "--game", "{}", "--yes"], selected);
               if (S.popup === popup) pop.close();
@@ -2772,7 +2772,7 @@ function renderGroupRows(card, g, again, ids) {
       if (unset) {
         s.classList.add("choice-unset");
         s.title = it.valueNote || "";
-        s.setAttribute("aria-label", it.label + (it.valueNote ? ", " + it.valueNote : ""));
+        s.setAttribute("aria-label", it.label + (it.valueNote ? " · " + it.valueNote : ""));
       }
       if (it.note) {
         note.id = s.id + "-note";
@@ -2811,7 +2811,7 @@ function renderGroupRows(card, g, again, ids) {
     } else if (it.edit === "path") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value || "", paths: it.valuePath ? [it.value] : [] }));
       const adding = it.argv[0] === "folder" && it.argv[1] === "add";
-      right.append(button(T(adding ? "add…" : "change…"), "", () => chooseLocalPath(it.editValue ?? it.value ?? "",
+      right.append(button(T(adding ? "Add…" : "Change…"), "", () => chooseLocalPath(it.editValue ?? it.value ?? "",
         value => applyPathSetting(it, value, again), { file: !!it.file }), "", "apply-setting"));
     } else if (it.edit === "url") {
       right.append(factText(el("span", "muted setting-value"), { text: it.value, paths: [it.value] }),
@@ -3179,6 +3179,6 @@ async function applyPathSetting(it, value, again) {
     // a dialog opened meanwhile is not replaced by this one (pop.open closes it)
     if (S.screen !== screen || S.screenSeq !== epoch || S.popup !== popup) return;
     // confirmed here: env set applies what it would otherwise only preview (03 §6.2)
-    pop.confirm(T("game folder"), [...lines, value], T("Apply"), () => run([...it.argv, "--yes"]));
+    pop.confirm(T("Game folder"), [...lines, value], T("Apply"), () => run([...it.argv, "--yes"]));
   } catch (e) { say("fail", errText(e)); }
 }

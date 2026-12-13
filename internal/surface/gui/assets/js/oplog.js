@@ -130,7 +130,7 @@ function row(r, cur) {
   // how long it took: a muted number, empty for a row written at once
   const dur = el("span", "op-dur num", r.dur || "");
   b.append(el("span", "tm num", r.time), ic, what, sub, dur, mark(r));
-  b.title = r.what + T("; ") + r.resultText + T("; ") + r.originText;
+  b.title = [r.what, r.resultText, r.originText].join(" · ");
   e.append(b);
   if (open) e.append(more(r));
   return e;
@@ -141,10 +141,10 @@ function row(r, cur) {
 function more(r) {
   const m = el("div", "op-more");
   const line = (k, v, cls = "") => { if (!v) return; const d = el("div", "op-kv " + cls); d.append(el("span", "k", k), el("span", "v", v)); m.append(d); };
-  line(T("what"), r.what + T("; ") + r.resultText);
-  line(T("from"), r.originText, r.origin === "agent" || r.origin === "mcp" ? "agent" : "");
+  line(T("What"), r.what + " · " + r.resultText);
+  line(T("From"), r.originText, r.origin === "agent" || r.origin === "mcp" ? "agent" : "");
   line(T("Path"), r.target, "path");
-  line(T("why"), r.detail, r.bad ? "bad" : "");
+  line(T("Why"), r.detail, r.bad ? "bad" : "");
   if (r.back) { const d = el("div", "op-back-to"); const i = el("span", "mk"); i.innerHTML = icon.ok; d.append(i, el("span", "", r.back)); m.append(d); }
   if (r.steps && r.steps.length) {
     const st = el("div", "op-steps");

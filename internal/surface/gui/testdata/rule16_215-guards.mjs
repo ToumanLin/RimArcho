@@ -152,7 +152,7 @@ test("rule16_2.15: the download shows stages, fails plainly with retry, and goes
       h.guide.downloadEvent({ state, percent: 10, total: 0 });
       seen.push(h.screen.querySelector(".dl-state .t").textContent);
     }
-    assert.deepEqual(seen, ["Starting SteamCMD…", "Logging in (in the SteamCMD window)…", "downloading", "Checking files"]);
+    assert.deepEqual(seen, ["Starting SteamCMD…", "Logging in (in the SteamCMD window)…", "Downloading", "Checking files"]);
     h.guide.downloadEvent(ok ? { end: true, ok: true, env: "1.5" } : { end: true, ok: false, error: "no connection to Steam" });
     await flush();
     if (ok) assert.match(h.screen.querySelector(".st.cur").textContent, /Read the mods/);

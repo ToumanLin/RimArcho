@@ -9,7 +9,7 @@ let request = 0,
 const groups = [
   {
     key: "lists",
-    title: "lists",
+    title: "Lists",
     values: [
       {
         filter: 'lists:"Current"',
@@ -22,7 +22,7 @@ const groups = [
   },
   {
     key: "tag",
-    title: "tags",
+    title: "Tags",
     values: [
       {
         filter: "tag:test",
@@ -44,7 +44,7 @@ const groups = [
   },
   {
     key: "content",
-    title: "content",
+    title: "Content",
     values: [
       {
         filter: "content:xml",

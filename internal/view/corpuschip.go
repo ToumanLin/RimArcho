@@ -31,7 +31,7 @@ func corpusChip(a *app.App) *CorpusChip {
 		c.Tip = Tf("Shared-log data %s, %s · %s, %d logs", c.Week, ch.Game, from, ch.Logs)
 	}
 	if ch.NewerFormat {
-		c.Tip += "; " + T("Newer log data needs a newer RimArcho")
+		c.Tip += " · " + T("Newer log data needs a newer RimArcho")
 	}
 	return c
 }

@@ -19,7 +19,7 @@ const rowmarks = () => loadModules("./rowmarks.js", { "./state.js": { T: (s) => 
 test("rule16_1: a dimmed row's reason says why, what to do, and rescan for Steam's causes", async () => {
   const m = await rowmarks();
   assert.deepEqual(plain(m.rowReasons(steam, 1, {})), [{
-    status: 1, mark: "unloadable", text: "The game can't load it: Not in Steam's subscription list", why: steam.next,
+    status: 1, mark: "unloadable", text: "The game can't load it: not in Steam's subscription list", why: steam.next,
     actions: [{ kind: "rescan", label: "Rescan" }],
   }]);
   assert.equal(m.dimReason(dup).actions, undefined, "a duplicate is not fixed by a rescan");
@@ -42,7 +42,7 @@ test("rule16_1: pinFor opens the row's popover pinned with the step and rescan",
   q.pinFor(0, steam, 1, badge);
   const pop = body.querySelector(".badge-pop");
   assert.ok(pop?.classList.contains("pinned"));
-  assert.ok(pop.textContent.includes("Not in Steam's subscription list") && pop.textContent.includes("then rescan"), pop.textContent);
+  assert.ok(pop.textContent.includes("not in Steam's subscription list") && pop.textContent.includes("then rescan"), pop.textContent);
   const b = pop.querySelector(".bp-acts button");
   b.onclick({ stopPropagation() {} });
   assert.deepEqual(ran, ["rescan"]);

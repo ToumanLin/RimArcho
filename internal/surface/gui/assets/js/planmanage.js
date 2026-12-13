@@ -114,7 +114,7 @@ function listCard(d) {
   if (M.draft) {
     const row = el("button", "pm-row pm-draft" + (M.creating ? " on" : ""));
     const n = el("div", "n");
-    n.append(el("b", "draft-name", M.draft.name || T("New list")), el("span", "pill", T("draft")));
+    n.append(el("b", "draft-name", M.draft.name || T("New list")), el("span", "pill", T("Draft")));
     row.append(n, el("div", "m", T("Not created · continue any time")));
     row.onclick = () => resume();
     box.append(row);
@@ -361,7 +361,7 @@ async function readSources(draft) {
   else M.formChanged?.();
 }
 
-const MODES = [["", "an empty list"], ["current", "Copy a list"], ["save", "From a save"], ["import", "import"]];
+const MODES = [["", "An empty list"], ["current", "Copy a list"], ["save", "From a save"], ["import", "Import"]];
 
 function newForm() {
   const draft = M.draft;
@@ -712,11 +712,11 @@ function showCost(p, id) {
   details.open = M.open.has("cost:" + id);
   details.ontoggle = () => { if (details.open) M.open.add("cost:" + id); else M.open.delete("cost:" + id); };
   details.append(summary, el("div", "muted pm-note", p.mods));
-  details.append(costTable(["category", "files", "Size on disk", "RAM range", "VRAM range"],
+  details.append(costTable(["Category", "Files", "Size on disk", "RAM range", "VRAM range"],
     (p.parts || []).map(r => [r.category, r.files, r.disk, r.ram, r.vram])));
   if (p.top?.length) {
     details.append(el("div", "pm-sub", T("Top 5 by RAM and VRAM")));
-    details.append(costTable(["mod", "RAM upper bound", "VRAM upper bound"], p.top.map(m => [m.name, m.ram, m.vram])));
+    details.append(costTable(["Mod", "RAM upper bound", "VRAM upper bound"], p.top.map(m => [m.name, m.ram, m.vram])));
   }
   for (const note of p.notes || []) details.append(el("div", "muted pm-note", note));
   s.append(details);
@@ -841,7 +841,7 @@ function collection(p, f) {
     const chg = el("div", "chg");
     // only Mods installed since the last catch-up: the collection itself is the same
     const moved = (f.added || []).length + (f.removed || []).length;
-    chg.append(el("b", "", moved ? Tf("the collection changed: %s", f.changes) : Tf("Ready to catch up: %s", f.changes)));
+    chg.append(el("b", "", moved ? Tf("The collection changed: %s", f.changes) : Tf("Ready to catch up: %s", f.changes)));
     const see = el("button", "btn link", M.open.has(key) ? T("Hide changes") : T("See the changes"));
     see.onclick = () => { M.open.has(key) ? M.open.delete(key) : M.open.add(key); draw(); };
     const sync = el("button", "btn primary small", T("Catch up"));
@@ -953,7 +953,7 @@ export function hintList() {
     return [{ key: "enter", label }, { key: "esc", label: T("Close") }];
   }
   if (S.screen === "plan-export") {
-    return [{ key: "↑↓", label: T("format") }, { key: "ctrl+s", label: T("Save as a file…") }, { key: "ctrl+c", label: T("Copy") },
+    return [{ key: "↑↓", label: T("Format") }, { key: "ctrl+s", label: T("Save as a file…") }, { key: "ctrl+c", label: T("Copy") },
       { key: "esc", label: T("Cancel") }, { key: "?", label: T("All keys") }];
   }
   return [{ key: "↑↓", label: T("Pick a list") }, { key: "enter", label: T("Edit") }, { key: "n", label: T("New / import") }, { key: "F2", label: T("Rename") },
@@ -1024,7 +1024,7 @@ function drawExport() {
 
   const right = el("section", "card pad");
   const h = el("div", "pm-sub");
-  h.append(el("span", "", T("content")), el("span", "r word-facts", d.facts));
+  h.append(el("span", "", T("Content")), el("span", "r word-facts", d.facts));
   // the file itself is for the curious: folded under "Show the file" (16 §2.17)
   const pre = el("pre", "prev", d.text);
   pre.hidden = !X.showFile;

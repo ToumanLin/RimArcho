@@ -56,7 +56,7 @@ func TestUninstallPreviewCachesOnlySizes(t *testing.T) {
 	if got := item(next, pack).Verb; got != view.T("Recycle bin") {
 		t.Fatalf("new pack/changed answer not planned: %s", got)
 	}
-	if got := item(next, foreign).Verb; got != view.T("left alone") {
+	if got := item(next, foreign).Verb; got != view.T("Left alone") {
 		t.Fatalf("real directory deletion permitted: %s", got)
 	}
 	// The uncached preview entry point still measures current sizes.

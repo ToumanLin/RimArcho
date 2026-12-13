@@ -191,9 +191,9 @@ func leftOut(a *app.App, ids []string, left []app.LeftOut) (*Result, error) {
 		what = Tf("%d Mods (%s…)", len(names), names[0])
 	}
 	st, _ := a.Loadout()
-	why := Humanize(st, withoutCode(left[0].Why))
+	why := Fragment(Humanize(st, withoutCode(left[0].Why)))
 	if m := st.Ix.ByID[left[0].ID]; m != nil && ownWords(st, m) {
-		why = UnloadableWhy(st, m)
+		why = unloadableFragment(st, m)
 	}
 	r.Text = Tf("Enabled %d · left out %s: %s", len(in), what, why)
 	return r, nil

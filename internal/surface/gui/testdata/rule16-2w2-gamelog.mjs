@@ -102,7 +102,7 @@ test("rule16_2w2: an oversized log's badge, coverage and facts share the picker'
   assert.match(cov.getAttribute("aria-label") || cov.title, /120 MB/);
   const badge = bar.querySelector(".log-size");
   assert.match(badge.textContent, /299\.7 MB/);
-  assert.match(badge.title, /Player\.log is 299\.7 MB.*Too large to analyse in full/);
+  assert.match(badge.title, /Player\.log is 299\.7 MB: too large to analyse in full/);
   // the picker's menu: the oversized file's size after its time
   bar.querySelector(".picker").onclick({ stopPropagation() {}, detail: 1 });
   assert.equal(calls.menus.pop()[0].key, "Nov 7 10:14  299.7 MB");
@@ -114,7 +114,7 @@ test("rule16_2w2: an oversized log's badge, coverage and facts share the picker'
   let c = calls.confirms.pop();
   assert.equal(c.title, "Trim the game log");
   assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "Size: 299.7 MB", "After trimming: 20 MB", "Removed from the middle: 279.7 MB", "", "The removed lines cannot be restored"]));
-  assert.equal(c.ok, "trim");
+  assert.equal(c.ok, "Trim");
   assert.equal(calls.apply.length, 0, "nothing changes before the confirmation");
   await c.run();
   assert.deepEqual(calls.apply, [[PATH, "tok-true", true]]);
@@ -122,7 +122,7 @@ test("rule16_2w2: an oversized log's badge, coverage and facts share the picker'
   c = calls.confirms.pop();
   assert.equal(c.title, "Delete the game log");
   assert.equal(JSON.stringify(c.lines), JSON.stringify([PATH, "Size: 299.7 MB", "", "The log is deleted permanently and cannot be restored"]));
-  assert.equal(c.ok, "delete");
+  assert.equal(c.ok, "Delete");
   // while the game runs: the reason first, both actions disabled
   S.live = { running: true };
   badge.onclick({ stopPropagation() {}, detail: 1 });

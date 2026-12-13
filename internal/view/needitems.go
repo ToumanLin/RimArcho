@@ -337,7 +337,7 @@ func (b *itemBuilder) item(c problemCtx) {
 	case "mod.unloadable":
 		// each cause says itself (GitHub #59): one sentence for five causes said nothing
 		// (the bold line, also on a folded row, says the cause)
-		cause, why := T("The game can't load it"), T("It is enabled, but the game skips it. Disabling it changes nothing in play.")
+		cause, why := Fragment(T("The game can't load it")), T("It is enabled, but the game skips it. Disabling it changes nothing in play.")
 		if m := st.Ix.ByID[finding.InstID(x)]; m != nil {
 			// another Mod with the same package id loads instead, so disabling this one
 			// disables both; unsubscribing the other one is the fix
@@ -345,7 +345,7 @@ func (b *itemBuilder) item(c problemCtx) {
 				b.samePackageItem(c, m, st.Ix.ByID[w])
 				break
 			}
-			cause = UnloadableWhy(st, m)
+			cause = unloadableFragment(st, m)
 			if c, _ := app.UnloadableCause(st, m); c == app.CauseNotInSubscriptions {
 				why = T("Steam was not running to check: if Steam still has it subscribed, the game loads it. Start Steam and rescan.")
 			}
@@ -952,7 +952,7 @@ func (b *itemBuilder) lastRunItems() {
 			// a save or mod used its content but it is not in the list (missing references)
 			if id != "" && st.Position(id) == 0 {
 				n.Why += T("; it is not in the list")
-				n.Text = n.Title + T(": ") + n.Why
+				n.Text = n.Title + T(": ") + Fragment(n.Why)
 			}
 			n.Mods = ids
 			n.Actions[0].Argv = argv

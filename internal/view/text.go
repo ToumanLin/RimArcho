@@ -86,6 +86,11 @@ var enText = map[string]string{
 	"the current plan since you last played":        "the current list since you last played",
 	"an unfinished build":                           "an unfinished pack",
 	"the build was stopped":                         "stopped; what it copied is deleted",
+	// labels whose capitalised key means something else in other languages (#78): "About"
+	// is About.xml, "Notes" the severity group, "Patches" the game's Patches folder
+	"about":   "About",
+	"notes":   "Notes",
+	"patches": "Patches",
 }
 
 // Tf translates a format string, then formats; English counts of 1 take their singular

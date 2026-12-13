@@ -91,6 +91,9 @@ func (s *API) SetModSetting(instance, class, name, value, old string, reset bool
 	for _, v := range d.Values {
 		if v.Key == name || v.Name == name {
 			label, now = v.Key, v.Text
+			if v.Kind == "bool" {
+				now = view.Fragment(now) // "On" in the table, "is now on" in the line (GitHub #78)
+			}
 		}
 	}
 	if d.Window != nil {
@@ -98,6 +101,9 @@ func (s *API) SetModSetting(instance, class, name, value, old string, reset bool
 		for _, c := range d.Window.Controls {
 			if c.Name == name && c.Label != "" {
 				label, now = view.WindowLabel(c.Label), c.Text
+				if c.Kind == "checkbox" || c.Kind == "radio" {
+					now = view.Fragment(now) // "On"/"Chosen" in the table, lowered in the line (GitHub #78)
+				}
 				// a label that ends with the value ("Range: 35") would say it twice
 				if t := strings.TrimSuffix(label, c.Value); c.Value != "" && t != label && strings.TrimRight(t, ": \uff1a") != "" {
 					label = strings.TrimRight(t, ": \uff1a")
@@ -213,7 +219,7 @@ func (s *API) ResetModSettings(instance string) (string, error) {
 	if len(r.Files) == 0 && len(r.Failed) > 0 {
 		return "", errors.New(view.SettingsRecycleText(r))
 	}
-	return view.Tf("%s starts with its defaults", m.DisplayName()) + "; " + view.SettingsRecycleText(r), nil
+	return view.Tf("%s starts with its defaults", m.DisplayName()) + "; " + view.Fragment(view.SettingsRecycleText(r)), nil
 }
 
 // ModSettingsSources are the Game Configs settings can be copied from: every other one

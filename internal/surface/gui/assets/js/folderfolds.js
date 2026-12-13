@@ -85,7 +85,7 @@ export function folderFolds(card, g, rows, moveButton = null) {
       box.classList.toggle("open", open);
       body.hidden = !open;
       toggle.setAttribute("aria-expanded", String(open));
-      toggle.title = T(open ? "hide" : "show");
+      toggle.title = T(open ? "Hide" : "Show");
     };
     show(f.open);
     toggle.onclick = (e) => {

@@ -291,7 +291,7 @@ func TestFullSections(t *testing.T) {
 	m.fullLines(36)
 	all := plainLines(m.lastLines)
 	t.Log(all)
-	for _, want := range []string{"1  Defs  ", "2  patches  ", "3  Harmony", "4  Rules", "5  Full history  1", "Alpha loads after Harmony (your rule)", "first seen"} {
+	for _, want := range []string{"1  Defs  ", "2  Patches  ", "3  Harmony", "4  Rules", "5  Full history  1", "Alpha loads after Harmony (your rule)", "first seen"} {
 		if !strings.Contains(all, want) {
 			t.Fatalf("full detail lacks %q:\n%s", want, all)
 		}

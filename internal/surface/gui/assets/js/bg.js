@@ -87,11 +87,11 @@ function preview() {
 
 function controls() {
   const c = el("div", "bg-ctl");
-  c.append(slider(T("dim"), "dim", 80, (v) => v + "%"), slider(T("blur"), "blur", 20, (v) => String(v)));
+  c.append(slider(T("Dim"), "dim", 80, (v) => v + "%"), slider(T("Blur"), "blur", 20, (v) => String(v)));
   const fr = el("div", "bg-row");
-  fr.append(el("span", "k", T("focus")));
+  fr.append(el("span", "k", T("Focus")));
   const seg = el("div", "bg-seg");
-  for (const [v, l] of [["left", T("left")], ["center", T("center")], ["right", T("Right")]]) {
+  for (const [v, l] of [["left", T("Left")], ["center", T("Center")], ["right", T("Right")]]) {
     const b = el("button", v === B().focus ? "on" : "", l);
     b.setAttribute("aria-pressed", String(v === B().focus));
     b.onclick = () => save({ focus: v });

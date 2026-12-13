@@ -555,7 +555,7 @@ func ExportFormatsFor(a *app.App, plan string) []ExportFormat {
 		{app.FormatRimCrowXML, "RimCrow", T("RimCrow's ModList.xml"), base + "-ModList.xml", false},
 		{app.FormatRimStack, "RimStack", T("Saved list for RimStack's lists folder"), rimStackFile(plan), false},
 		{app.FormatRimStackText, T("RimStack text"), T("Lines to paste in RimStack or RimSort, or put on Rentry"), base + "-RimStack.txt", true},
-		{app.FormatRimCrow, T("share code"), T("One line to paste in RimCrow or here"), base + ".txt", true},
+		{app.FormatRimCrow, T("Share code"), T("One line to paste in RimCrow or here"), base + ".txt", true},
 		{app.FormatText, T("Plain text"), T("One packageId per line, with names"), base + ".txt", true},
 		{app.FormatModsConfig, "ModsConfig.xml", T("The game's own format, for copying to another computer"), "ModsConfig.xml", false},
 		{app.FormatWorkshop, T("Workshop links"), T("Markdown links for subscribing by hand; reads back as workshop IDs"), base + "-workshop.md", true},

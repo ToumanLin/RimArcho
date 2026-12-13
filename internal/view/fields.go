@@ -307,7 +307,7 @@ func LinkedFields(lib *app.Library, i *app.LibInstance) []Field {
 		}
 		who := x.LinkedBy
 		if who == "" {
-			who = T("another tool")
+			who = T("Another tool")
 		}
 		// the lists load the link, not the copy beside it: say where it is used
 		v := who + "  " + filepath.Base(x.Link)
@@ -316,7 +316,7 @@ func LinkedFields(lib *app.Library, i *app.LibInstance) []Field {
 			for _, u := range x.UsedIn {
 				uses = append(uses, libUseText(u.Value()))
 			}
-			v += "  " + T("used in") + " " + strings.Join(uses, "  ")
+			v += "  " + T("Used in") + " " + strings.Join(uses, "  ")
 		}
 		fs = append(fs, Field{Kind: FieldLinked, Label: T("Linked into the game"), Value: v,
 			Extra: "→ " + x.Path, Act: ActLinked, ActAt: T("Show location"), Target: x.Mod.ID})

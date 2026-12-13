@@ -112,7 +112,7 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	it.Why = strings.Join(lines, "\n")
 	it.Bars = []MemoryBar{ramBar(c, ramText), vramBar(c, joinSentences(nonEmpty(lines[1], gpu)))}
 	it.BarsWhy = strings.Join(shown, "\n")
-	it.Text = Tf("%s: %s", it.Title, joinSentences(lines))
+	it.Text = Tf("%s: %s", it.Title, Fragment(joinSentences(lines)))
 	identifyNeed(&it)
 	return it
 }
@@ -262,6 +262,7 @@ func joinSentences(lines []string) string {
 				b.WriteString(" ")
 			default:
 				b.WriteString(T("; "))
+				l = Fragment(l) // mid-line (GitHub #78)
 			}
 		}
 		b.WriteString(l)

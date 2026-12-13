@@ -462,5 +462,5 @@ test("rule16_3w3: settings descriptions are linked to their controls", () => {
   const s = made[0], note = card.querySelector(".setting-note");
   assert.equal(s.getAttribute("aria-describedby"), note.id); assert.equal(note.text, "What is sent");
   assert.ok(s.classList.contains("choice-unset"));
-  assert.equal(s.getAttribute("aria-label"), "share usage, not chosen yet");
+  assert.equal(s.getAttribute("aria-label"), "share usage · not chosen yet");
 });

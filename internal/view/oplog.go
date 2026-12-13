@@ -54,7 +54,7 @@ type OpRow struct {
 const OpsLimit = oplog.MaxRows
 
 var opWhat = map[string]string{
-	oplog.Trash:              "moved to the recycle bin",
+	oplog.Trash:              "Moved to the recycle bin",
 	oplog.Delete:             "Deleted for good",
 	oplog.SubscriptionAdd:    "Subscribed to mods",
 	oplog.SubscriptionUpdate: "Updated subscriptions",
@@ -70,7 +70,7 @@ var opWhat = map[string]string{
 	oplog.SaveTrash:          "Recycled saves",
 	oplog.UpdateApply:        "Updated RimArcho",
 	oplog.UpdateRollback:     "Rolled back RimArcho",
-	oplog.Uninstall:          "uninstalled",
+	oplog.Uninstall:          "Uninstalled",
 	oplog.Launch:             "Started the game",
 	oplog.PlanSync:           "Caught a list up with a collection",
 	oplog.LooksChoice:        "Chose which mod's textures the game shows",
@@ -94,7 +94,7 @@ var opResult = map[string]string{
 }
 
 var opOrigin = map[string]string{
-	oplog.GUI: "window", oplog.TUI: "terminal", oplog.CLI: "Command line", oplog.MCP: "Agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "automatic",
+	oplog.GUI: "Window", oplog.TUI: "Terminal", oplog.CLI: "Command line", oplog.MCP: "Agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "Automatic",
 }
 
 // OpWhat is an op code in the player's words.
@@ -182,9 +182,9 @@ func opRow(r oplog.Row, now time.Time, loc *time.Location) OpRow {
 	today := time.Date(now.In(loc).Year(), now.In(loc).Month(), now.In(loc).Day(), 0, 0, 0, 0, loc)
 	switch {
 	case !at.Before(today):
-		o.Day = T("today")
+		o.Day = T("Today")
 	case !at.Before(today.AddDate(0, 0, -1)):
-		o.Day = T("yesterday")
+		o.Day = T("Yesterday")
 	default:
 		o.Day = at.Format("2006-01-02")
 	}

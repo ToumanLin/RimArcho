@@ -181,7 +181,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 		}
 		slices.SortStableFunc(v.Cats, func(a, b ReviewCatView) int { return b.Adds - a.Adds })
 		if v.Size > 0 {
-			v.Tip = strings.Join(tip, T(", "))
+			v.Tip = strings.Join(tip, " · ") // separate counts (GitHub #78)
 			meet = append(meet, v)
 			continue
 		}

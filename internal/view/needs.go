@@ -745,9 +745,9 @@ func questionNeed(st *app.LoadoutState, q *store.Question) Need {
 		Why:  cmds.IdentityHeadline(q.ComparisonSummary(), Tf),
 		Mods: []string{q.InstanceID, q.CandidateID},
 		Actions: []Action{
-			answer("s", T("same"), "same", Tf("%s and %s will be treated as one mod", x, y), Tf("%s and %s are one mod", x, y), T("Treat as one mod in lists and merge their change history")),
+			answer("s", T("Same"), "same", Tf("%s and %s will be treated as one mod", x, y), Tf("%s and %s are one mod", x, y), T("Treat as one mod in lists and merge their change history")),
 			answer("c", T("A copy"), "copy", Tf("%s will be recorded as a copy of %s", x, y), Tf("%s is a copy of %s", x, y), T("Keep two copies in lists with separate change histories · mod notes and tags are shared")),
-			answer("u", T("unrelated"), "unrelated", Tf("%s and %s will be recorded as unrelated", x, y), Tf("%s and %s are unrelated", x, y), T("Keep lists and histories separate and close this question")),
+			answer("u", T("Unrelated"), "unrelated", Tf("%s and %s will be recorded as unrelated", x, y), Tf("%s and %s are unrelated", x, y), T("Keep lists and histories separate and close this question")),
 			{Kind: ActView, Key: "v", QID: q.ID, Label: T("Why this question?"), Argv: []string{"identity", "why", fmt.Sprintf("q:%d", q.ID)}},
 		}}
 }
@@ -1342,19 +1342,19 @@ func patchItem(st *app.LoadoutState, x, name string, problems []*app.Problem, lo
 		refs = append(refs, p.Ref)
 	}
 	ignore := Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Problem: problems[0].Ref, Done: T("Ignored until the mod changes")}
-	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + why, Why: why,
+	n := Need{Group: GroupConflict, Title: title, Text: title + T(": ") + Fragment(why), Why: why,
 		Actions: []Action{problemAction(problems[0].Ref), ignore}, Mods: []string{finding.InstID(x)},
 		Status: StatusHint, Dim: true, Evidence: evidenceFor(problems[0]), linkProblems: problems}
 	for _, l := range logs {
 		if l.Code == "log.patch-failed" { // logs.ClassPatchFailed
 			if harmless {
-				n.Why = why + T("; the red error in the last run is this")
+				n.Why = clause(why) + T("; the red error in the last run is this")
 			} else {
 				n.Status, n.Counted, n.Dim, n.Logged = StatusWarn, true, false, true
 				// the game skips the failed change (in a sequence, the rest of that sequence) and loads the rest of the Mod
-				n.Why = T("Failed in the last run") + T("; ") + why + T("; the game skips this change and loads the rest of the mod. If it plays fine, ignore this warning")
+				n.Why = T("Failed in the last run") + T("; ") + Fragment(clause(why)) + T("; the game skips this change and loads the rest of the mod. If it plays fine, ignore this warning")
 			}
-			n.Text = title + T(": ") + n.Why
+			n.Text = title + T(": ") + Fragment(n.Why)
 			break
 		}
 	}

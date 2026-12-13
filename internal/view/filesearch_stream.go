@@ -158,7 +158,7 @@ func (r *FileSearchRun) Update(since int) FileSearchUpdate {
 	case u.Stopped:
 		u.Summary = Tf("Stopped · %d matches in %d of %d mods", u.Matches, u.Searched, u.Total)
 	case u.Matches == 0 && u.Error == "":
-		u.Summary = T("not found")
+		u.Summary = T("Not found")
 	default:
 		u.Summary = Tf("%d matches in %d files of %d mods · %s s", u.Matches, u.Files, u.Mods, fmt.Sprintf("%.1f", end.Sub(r.start).Seconds()))
 	}

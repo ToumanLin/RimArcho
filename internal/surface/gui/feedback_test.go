@@ -33,14 +33,14 @@ func TestFeedbackAttachments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(at.Sections) != 0 || len(at.Basic) != 5 || at.Basic[4] != "Mod check: none finished yet" || at.Basic[0] != "Report: Other / help" || !strings.HasPrefix(at.Basic[1], "RimArcho ") || at.Basic[2] != "RimWorld 1.6.4633 rev1261" {
+	if len(at.Sections) != 0 || len(at.Basic) != 5 || at.Basic[4] != "Mod check: none finished yet" || at.Basic[0] != "Report: other / help" || !strings.HasPrefix(at.Basic[1], "RimArcho ") || at.Basic[2] != "RimWorld 1.6.4633 rev1261" {
 		t.Fatalf("basics only by default: %+v", at)
 	}
 	if len(at.Parts) != 5 || at.Parts[4].Key != "problems" || !at.Parts[4].None || at.Parts[0].Key != "mods" || at.Parts[0].None || !at.Parts[2].None || at.Parts[3].Key != "ops" || at.Parts[3].None { // the fixture's scan is a row (13 §1.3)
 		t.Fatalf("parts: %+v", at.Parts)
 	}
 	res := api.FeedbackCompose(other(view.FeedbackOptions{}, "Title", "Description"))
-	if !res.Full || strings.Contains(res.Body, "tester.a") || !strings.Contains(res.Body, "Description\n\n---\nReport: Other / help\nRimArcho ") {
+	if !res.Full || strings.Contains(res.Body, "tester.a") || !strings.Contains(res.Body, "Description\n\n---\nReport: other / help\nRimArcho ") {
 		t.Fatalf("basic body: %+v", res)
 	}
 	u, _ := url.Parse(res.URL)
@@ -148,7 +148,7 @@ func TestFeedbackSend(t *testing.T) {
 	if got.Title != "Mods vanish" || got.Contact != "me#1234" || !strings.HasPrefix(agent, "RimArcho/") {
 		t.Fatalf("report: %+v from %q", got, agent)
 	}
-	if got.Kind != "other" || got.Priority || !strings.HasPrefix(got.Body, "Mods vanish\nafter saving\n\n---\nReport: Other / help\nRimArcho ") || !strings.Contains(got.Body, "2. Alpha  tester.a  1001") || strings.Contains(got.Body, "me#1234") {
+	if got.Kind != "other" || got.Priority || !strings.HasPrefix(got.Body, "Mods vanish\nafter saving\n\n---\nReport: other / help\nRimArcho ") || !strings.Contains(got.Body, "2. Alpha  tester.a  1001") || strings.Contains(got.Body, "me#1234") {
 		t.Fatalf("body: the text, the basics and the ticked list, not the contact:\n%s", got.Body)
 	}
 	if _, err := api.FeedbackSend([]view.FeedbackProblem{other(view.FeedbackOptions{}, "again", "")}, ""); err == nil || !strings.Contains(err.Error(), "One report a minute") {

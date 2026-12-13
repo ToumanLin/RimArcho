@@ -22,12 +22,12 @@ func phaseRank(name string) int {
 }
 
 func phaseHeading(name string) string {
-	return T(map[string]string{"loading": "While loading the game", "save": "While loading a save", "new": "While starting a new colony", "play": "While playing", "menu": "at the main menu", "unknown": "Phase not recorded"}[name])
+	return T(map[string]string{"loading": "While loading the game", "save": "While loading a save", "new": "While starting a new colony", "play": "While playing", "menu": "At the main menu", "unknown": "Phase not recorded"}[name])
 }
 
 func phaseLabel(p *logs.Phase, loc *time.Location) string {
 	name := logs.PhaseName(p)
-	label := T(map[string]string{"loading": "Loading the game", "save": "Loading a save", "new": "Starting a new colony", "play": "playing", "menu": "Main menu", "unknown": "Phase not recorded"}[name])
+	label := T(map[string]string{"loading": "Loading the game", "save": "Loading a save", "new": "Starting a new colony", "play": "Playing", "menu": "Main menu", "unknown": "Phase not recorded"}[name])
 	if p != nil {
 		if name == "save" && p.Save != "" {
 			label = Tf("Loading %s", p.Save)

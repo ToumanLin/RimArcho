@@ -49,7 +49,7 @@ export async function open() {
   leave();
   const visit = ++X.visit;
   const read = beginPageRead("search", {
-    label: "loading…",
+    label: "Loading…",
     retry: open
   });
   root = page("filesearch", "");

@@ -135,7 +135,7 @@ export async function pack(name) {
   if (facts && tooltip) facts.title = tooltip;
   const visible = [...items.filter((item) => item.level === "warning" || item.level === "error").map((item) => item.text), ...(P.warnings || [])];
   if (visible.length) {
-    const note = el("p", "note word-facts warn", visible.join("; "));
+    const note = el("p", "note word-facts warn", visible.join(" · "));
     // a version in the way: moving it first is the first fix (10 §3), then the ignore
     if (P.moves) note.append(" ", button(T("Move into the backup library and play"), "M", () => moveAndLaunch(P.name, P.moves)));
     note.title = tooltip;
@@ -457,7 +457,7 @@ function drawBuild() {
 
   // the name
   const basics = el("section", "sec");
-  const basicsH = el("h2", "label", T("the pack"));
+  const basicsH = el("h2", "label", T("The pack"));
   basics.append(basicsH);
   area(basics, basicsH);
   const bc = el("div", "card bd-basics");
@@ -557,7 +557,7 @@ function drawBuild() {
   const kv = el("div", "bd-kv");
   const row = (k, v) => kv.append(el("span", "k", k), v instanceof Node ? v : el("span", "v", v));
   row(T("Game config"), p.env);
-  row(T("mods"), el("span", "v num", String(p.mods)));
+  row(T("Mods"), el("span", "v num", String(p.mods)));
   if (p.before) {
     const v = el("span", "v");
     v.id = "pk-size";

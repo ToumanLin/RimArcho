@@ -57,7 +57,7 @@ func splitKind(kind string) (string, string) {
 // Configs use, once per folder: the current game's first, the others by name. A game is
 // named by its Game Configs and its version.
 func BackupTargets(a *app.App) BackupChoice {
-	out := BackupChoice{Targets: []BackupTarget{{ID: BackupLibrary, Label: T("the backup library"), Path: a.LockDir(), Kind: LibPin}}}
+	out := BackupChoice{Targets: []BackupTarget{{ID: BackupLibrary, Label: T("The backup library"), Path: a.LockDir(), Kind: LibPin}}}
 	envs, err := a.Store.Envs()
 	if err != nil {
 		return out

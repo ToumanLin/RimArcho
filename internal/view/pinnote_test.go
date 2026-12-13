@@ -192,7 +192,7 @@ func TestUnpinPreviewSaysWhatUnpinDoes(t *testing.T) {
 		}
 		return p.Lines[0]
 	}
-	if got := first(ref); got != "The current list will use On (workshop) instead. The backup stays" {
+	if got := first(ref); got != "The current list will use On (Workshop) instead. The backup stays" {
 		t.Fatal(got)
 	}
 	if _, err := view.LibDo(e.App, view.LibUnpin, []string{ref}); err != nil {

@@ -57,7 +57,7 @@ func versionReasonBuilder(mm string, muted bool) func(*store.Mod) Reason {
 		if !muted {
 			r.Text = texts[m.SupportedVersions]
 			if r.Text == "" {
-				r.Text = Tf("does not list %s as supported (lists %s)", mm, supportedText(m))
+				r.Text = Tf("Does not list %s as supported (lists %s)", mm, supportedText(m))
 				texts[m.SupportedVersions] = r.Text
 			}
 		}
@@ -216,9 +216,9 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 	reasonOf := versionReasonBuilder(mm, muted)
 	for _, key := range keys {
 		problems := groups[key]
-		title := Tf("lists %s", strings.TrimPrefix(key, "2:"))
+		title := Tf("Lists %s", strings.TrimPrefix(key, "2:"))
 		if key == "0:" {
-			title = Tf("lists %s", prev)
+			title = Tf("Lists %s", prev)
 		} else if key == "1:" {
 			title = Tf("Lists only %s or earlier", older)
 		}
@@ -235,7 +235,7 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 				action.Label = T("Restore")
 			}
 			// A row repeats what it lists only when that differs from its group's title.
-			supported := Tf("lists %s", supportedText(m))
+			supported := Tf("Lists %s", supportedText(m))
 			if supported == title {
 				supported = ""
 			}
@@ -253,7 +253,7 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 			if m == nil {
 				continue
 			}
-			g.Rows = append(g.Rows, VersionEntry{ID: m.ID, Name: m.DisplayName(), Supported: Tf("lists %s", supportedText(m))})
+			g.Rows = append(g.Rows, VersionEntry{ID: m.ID, Name: m.DisplayName(), Supported: Tf("Lists %s", supportedText(m))})
 		}
 		sort.SliceStable(g.Rows, func(i, j int) bool { return g.Rows[i].Name < g.Rows[j].Name })
 		out.Groups = append(out.Groups, g)

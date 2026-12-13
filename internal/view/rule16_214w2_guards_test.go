@@ -79,7 +79,7 @@ func TestRule16214PerConfigSettingsLiveOnTheGameConfigPage(t *testing.T) {
 		t.Fatal("the Game Config page has no remove")
 	}
 	// only per-game rows: name, game folder (and version), saves, list, start, extra arguments, remove
-	if got := strings.Join(labels, "|"); got != "Name|game folder|Saves folder|Mod list|Start the game through|Extra arguments|Remove game config" {
+	if got := strings.Join(labels, "|"); got != "Name|Game folder|Saves folder|Mod list|Start the game through|Extra arguments|Remove game config" {
 		t.Fatalf("Game Config page rows: %s", got)
 	}
 	folders := rule16214Section(t, view.SettingsPage(e.App, nil), view.GroupFolders)
@@ -157,7 +157,7 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 	zip := selfupdate.Asset{Name: selfupdate.ZipName("1.0.1", "windows", "amd64"), URL: "https://example.invalid/r.zip", Size: 12 << 20}
 	rule16214Record(&selfupdate.Release{Version: "1.0.1", Zip: zip}, "new version available")
 	it := view.SelfUpdateItem(e.App)
-	if !strings.Contains(it.ValueNote, "download it from the release page") {
+	if !strings.Contains(it.ValueNote, "Download it from the release page") {
 		t.Fatalf("no checksums: %+v", it)
 	}
 	for _, a := range it.Actions {

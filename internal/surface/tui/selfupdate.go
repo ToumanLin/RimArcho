@@ -161,7 +161,7 @@ func (m *model) startSelfUpdateFrom(picked string) tea.Cmd {
 		}
 		run.ch <- selfDoneMsg{res: res, err: err}
 	}()
-	m.say(sayBusy, T("Update RimArcho")+": "+run.phase)
+	m.say(sayBusy, T("Update RimArcho")+": "+view.Fragment(run.phase))
 	return run.next()
 }
 
@@ -176,7 +176,7 @@ func (m *model) onSelfUpdate(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case selfStepMsg:
 		run.phase = msg.text
-		m.say(sayBusy, T("Update RimArcho")+": "+msg.text)
+		m.say(sayBusy, T("Update RimArcho")+": "+view.Fragment(msg.text))
 		return run.next()
 	case selfDoneMsg:
 		m.selfRun = nil

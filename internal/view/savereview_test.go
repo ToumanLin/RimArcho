@@ -47,11 +47,11 @@ func TestReviewPageOf(t *testing.T) {
 	}
 	m := p.Groups[0].Mods[0]
 	if m.PackageID != "tester.mixed" || m.Size != 2 || m.Part != 1 || m.Adds != 8 || m.Seen != 5 ||
-		m.Sum != "5 of 8 seen" || m.Where != "1 colony, 1 save" || m.Tip != "quests 1/2" || m.Main != "buildings" ||
+		m.Sum != "5 of 8 seen" || m.Where != "1 colony, 1 save" || m.Tip != "Quests 1/2" || m.Main != "Buildings" ||
 		!reflect.DeepEqual(m.Tags, tags) {
 		t.Errorf("mixed Mod: %+v", m)
 	}
-	if len(m.Cats) != 2 || m.Cats[0].Label != "buildings" || m.Cats[1].Label != "quests" ||
+	if len(m.Cats) != 2 || m.Cats[0].Label != "Buildings" || m.Cats[1].Label != "Quests" ||
 		!m.Cats[1].Under || !reflect.DeepEqual(m.Cats[1].Names, []string{"Quest B"}) {
 		t.Errorf("categories by amount added: %+v", m.Cats)
 	}

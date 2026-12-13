@@ -214,7 +214,7 @@ func UnfinishedRows(a *app.App) ([]UnfinishedRow, error) {
 			r.Copied = SizeText(u.Progress.Bytes)
 			r.Facts = Tf("Unfinished pack · stopped at %d of %d mods · %s copied · %s", u.Progress.Mods, u.Progress.ModsTotal, SizeText(u.Progress.Bytes), ShortDate(u.Progress.Beat))
 		default:
-			r.Facts = T("an unfinished build")
+			r.Facts = T("An unfinished build")
 		}
 		out = append(out, r)
 	}

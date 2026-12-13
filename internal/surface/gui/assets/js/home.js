@@ -565,7 +565,7 @@ function note(r) {
   box.append(what);
   const x = el("button", "x", "×");
   x.title = T("Hide until the list, the game or a mod changes");
-  x.setAttribute("aria-label", T("hide"));
+  x.setAttribute("aria-label", T("Hide"));
   x.onclick = async () => {
     wrap.classList.add("leaving");
     hidden = fp;

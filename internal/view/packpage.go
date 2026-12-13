@@ -38,7 +38,7 @@ type TexChoice struct {
 func PackTextureChoices() []TexChoice {
 	out := []TexChoice{{0, T("Off · copy the PNGs")}, {100, T("Pre-convert (full size)")}}
 	for _, p := range []int{80, 75, 60, 50, 40, 25} {
-		out = append(out, TexChoice{p, Tf("slim to %d%%", p)})
+		out = append(out, TexChoice{p, Tf("Slim to %d%%", p)})
 	}
 	return out
 }
@@ -345,7 +345,7 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 		if errors.As(err, &running) {
 			why = T("A game is already running")
 		}
-		pg.Unchecked = Tf("What a launch would go past is not known now: %s", why)
+		pg.Unchecked = Tf("What a launch would go past is not known now: %s", Fragment(why))
 	}
 	carried := 0
 	for _, e := range p.Entries {
@@ -377,7 +377,7 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 		r := PackPageEntry{Key: strconv.Quote(e.PackageID) + "/" + strconv.Quote(e.Folder), Name: e.Name, Order: i + 1, Bytes: e.Bytes}
 		switch {
 		case e.Official:
-			r.Note = T("from the game")
+			r.Note = T("From the game")
 		default:
 			r.Size = SizeText(e.Bytes)
 			if len(e.TrimmedDir) > 0 {

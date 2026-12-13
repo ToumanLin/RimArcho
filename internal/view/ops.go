@@ -120,8 +120,8 @@ func opLabel(code string) string {
 	return map[string]string{
 		OpSubRemove: T("Remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
 		OpEnable: T("Enable"), OpAdd: T("Enable"), OpUse: T("Use in current list"),
-		OpDisable: T("disable"), OpTakeOut: T("disable"), OpPutBack: T("Put back"),
-		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("stage"), OpSwap: T("Switch version…"),
+		OpDisable: T("Disable"), OpTakeOut: T("Disable"), OpPutBack: T("Put back"),
+		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("Stage"), OpSwap: T("Switch version…"),
 		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
 		OpSeparate: T("Don't list as a copy"),
 		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
@@ -138,9 +138,9 @@ func opLabel(code string) string {
 // pane shows the word, the phrase is its hover text (16 §4.1).
 func opShort(code string) string {
 	return map[string]string{
-		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("Stop using"),
+		OpSeparate: T("Split"), OpPin: T("Backup"), OpPinUpdate: T("Update"), OpUnpin: T("Stop using"),
 		OpMove: T("To library"), OpTextures: T("Optimise"), OpTexClean: T("Remove DDS"), OpPackSub: T("Translation"),
-		OpSubCheck: T("Check"), OpSubUpdate: T("update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("download page"),
+		OpSubCheck: T("Check"), OpSubUpdate: T("Update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("Download page"),
 	}[code]
 }
 

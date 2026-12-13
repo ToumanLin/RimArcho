@@ -53,7 +53,7 @@ test("undecided switches show once, each with its meaning, starting at off", asy
   assert.ok(box.classList.contains("optins"));
   assert.deepEqual(box.querySelectorAll(".set").map((r) => r.dataset.optin), ["network.fallback", "facts.share"]);
   assert.deepEqual(box.querySelectorAll(".d").map((d) => d.textContent), ["Backup route for GitHub", "Send public Workshop facts"]);
-  for (const s of switches(box)) assert.equal(s.children[onIndex(s)].textContent, "off", "every row starts at off");
+  for (const s of switches(box)) assert.equal(s.children[onIndex(s)].textContent, "Off", "every row starts at off");
 });
 
 test("save without a pick decides every row shown, nothing on", async () => {

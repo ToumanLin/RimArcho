@@ -2,7 +2,7 @@
 // down, the one the player cast filled. The vote is read once the details have stayed on a
 // Mod for a moment (each read starts the Steam worker), and kept for a while; a click casts
 // with the player's Steam account. Steam cannot withdraw a vote, so the cast one does nothing.
-import { el, api, T, errText, say } from "./state.js";
+import { el, api, T, errText, say, fragment } from "./state.js";
 import { icon } from "./icons.js";
 
 const known = new Map(); // Workshop ID → { vote, at }
@@ -44,7 +44,7 @@ function draw(box) {
     b.disabled = busy;
     const what = dir === "up" ? T("Vote up") : T("Vote down");
     b.title = on ? (dir === "up" ? T("Your vote: up") : T("Your vote: down")) : off ? notice.text : what;
-    b.setAttribute("aria-label", off && !on ? what + ": " + notice.text : b.title);
+    b.setAttribute("aria-label", off && !on ? what + ": " + fragment(notice.text) : b.title);
   }
 }
 

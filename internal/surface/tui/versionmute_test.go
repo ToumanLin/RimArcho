@@ -28,7 +28,7 @@ func TestVersionMuteDetailRefresh(t *testing.T) {
 		key, kind, text string
 	}{
 		{"M", view.ActVersionUnmute, "1.7 warning ignored for this mod"},
-		{"U", view.ActVersionMute, "does not list 1.7 as supported (lists 1.6)"},
+		{"U", view.ActVersionMute, "Does not list 1.7 as supported (lists 1.6)"},
 	} {
 		cmd, handled := m.versionDetailKey(step.key)
 		if !handled {

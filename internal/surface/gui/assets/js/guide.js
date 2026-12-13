@@ -817,7 +817,7 @@ function download(card) {
   card.append(list);
   const where = el("div", "typed");
   const choose = () => chooseLocalPath(D.dir, path => { D.dir = path; D.dirTyped = true; draw(); });
-  where.append(el("span", "muted lbl", T("game folder")), editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
+  where.append(el("span", "muted lbl", T("Game folder")), editablePath(copyablePath(el("span", "", D.dir), D.dir), choose),
     button(T("Change…"), "", choose));
   card.append(where);
   const who = el("div", "typed");
@@ -854,7 +854,7 @@ function download(card) {
   footer(card, start1);
 }
 
-const DL_STATES = { starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "downloading", verifying: "Checking files", done: "done" };
+const DL_STATES = { starting: "Starting SteamCMD…", login: "Logging in (in the SteamCMD window)…", downloading: "Downloading", verifying: "Checking files", done: "Done" };
 
 function downloading(card, r) {
   const t = r.end ? (r.ok ? Tf("Downloaded · game %s added", r.env) : T("The download did not finish")) : T(DL_STATES[r.state] || r.state);
@@ -1006,7 +1006,7 @@ function whileYouWait(card) {
     const i = el("span", "fic");
     i.innerHTML = icon[ic] || "";
     l.append(i, el("span", "t", name), el("span", "d", sub));
-    const control = seg([T("on"), T("off")], c[prop] ? 0 : 1, async (k) => {
+    const control = seg([T("On"), T("Off")], c[prop] ? 0 : 1, async (k) => {
       if (G.confirming || c[prop] === !k) return;
       c[prop] = !k;
       draw();
@@ -1043,7 +1043,7 @@ function whileYouWait(card) {
 // drawn as the choices on the right show it, and the switches of Settings › interface: tag
 // colour (ui.tagrows), cover pictures (ui.thumbs), load order numbers (ui.rowpos), source and
 // type icons (ui.rowicons). A change applies at once (a preview only changes the example).
-export const TAG_LOOKS = [["band", "Band only"], ["background", "background"], ["title", "name"]];
+export const TAG_LOOKS = [["band", "Band only"], ["background", "Background"], ["title", "Name"]];
 const LOOK_SWITCHES = [["thumbs", "ui.thumbs", "Row cover pictures"], ["rowPos", "ui.rowpos", "Load order numbers"], ["rowIcons", "ui.rowicons", "Source and type icons"]];
 // the example's Mods: name, tag colour, source, category, a cover's two colours
 const LOOK_MODS = [["Mod A", "var(--tag-orange)", "workshop", "cat-content", "#c2563a", "#f0b45c"],
@@ -1097,7 +1097,7 @@ function rowLooks(box, c) {
   }));
   for (const [prop, key, label] of LOOK_SWITCHES) {
     const on = prop === "rowIcons" ? c[prop] !== false : !!c[prop];
-    line(T(label), seg([T("on"), T("off")], on ? 0 : 1, (k) => {
+    line(T(label), seg([T("On"), T("Off")], on ? 0 : 1, (k) => {
       if (G.confirming || !k === on) return;
       c[prop] = !k;
       apply(key, k ? "off" : "on", () => { c[prop] = on; });

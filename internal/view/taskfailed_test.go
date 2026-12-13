@@ -63,7 +63,7 @@ func TestTaskFailedQueryFiltersLibrary(t *testing.T) {
 	for _, r := range all.Rows {
 		for _, i := range r.Insts {
 			switch {
-			case r.Name == "Lockable" && i.Source == "workshop":
+			case r.Name == "Lockable" && i.Source == "Workshop":
 				lockWS = i.Ref
 			case r.Name == "Lockable":
 				lockLocal = i.Ref

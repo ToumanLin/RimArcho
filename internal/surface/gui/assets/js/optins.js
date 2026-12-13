@@ -78,7 +78,7 @@ function show(rows) {
       const note = el("span", "d", r.note);
       note.id = "optin-" + r.key.replace(/\W/g, "-");
       l.append(i, el("span", "t", r.label), note);
-      const control = seg([T("on"), T("off")], 1, (k) => {
+      const control = seg([T("On"), T("Off")], 1, (k) => {
         if (k === 0) on.add(r.key); else on.delete(r.key);
         setSeg(control, k);
       });

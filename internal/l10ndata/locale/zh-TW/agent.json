@@ -22,6 +22,7 @@
   "Remove the Archo Agent API key from Windows Credential Manager.": "從 Windows 認證管理員中刪除 Archo Agent 的 API 金鑰。",
   "Archo Agent %s is up to date": "Archo Agent %s 已是最新版本",
   "remove the API key": "刪除 API 金鑰",
+  "Remove the API key": "刪除 API 金鑰",
   "remove the Archo Agent API key from Windows Credential Manager": "從 Windows 認證管理員中刪除 Archo Agent 的 API 金鑰",
   "Couldn't remove the Archo Agent API key from Windows Credential Manager. Tools and data were kept. Retry.": "無法從 Windows 認證管理員中刪除 Archo Agent 的 API 金鑰。工具和資料已保留，請重試",
   "RimArcho checks GitHub (ToumanLin/ArchoAgent) for a newer Archo Agent and, only if one exists, downloads it (about 70 MB), checks its SHA-256 and replaces this one.": "RimArcho 向 GitHub（ToumanLin/ArchoAgent）查詢是否有更新的 Archo Agent，只有有新版本時才下載（約 70 MB），驗證 SHA-256 後取代目前版本",

@@ -166,9 +166,9 @@ const (
 
 var evidenceLabels = map[string]string{
 	EvDeclared:  "Declared by the mod",
-	EvInferred:  "inferred",
-	EvLog:       "log",
-	EvCommunity: "community data",
+	EvInferred:  "Inferred",
+	EvLog:       "Log",
+	EvCommunity: "Community data",
 	EvRule:      "Custom rule",
 	EvCorpus:    "Shared logs",
 }

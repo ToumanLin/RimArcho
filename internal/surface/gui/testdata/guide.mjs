@@ -56,7 +56,7 @@ async function setup({ folder = { done: true }, space = (path) => ({ path, free:
   return {
     ui, screen, S, timers, delays, guide, chosen, confirms, gameCalls, writes, went, handlers, copies, added, settings, segs, tile, choicesDone, fallbackDone, factsDone, scanned, choosePath: (value) => pathEditor.done(value),
     // step 2's five switches, before "List appearance" and its three (the last draw's)
-    switches: () => segs.filter(s => s.names.join() === "on,off").slice(-8, -3),
+    switches: () => segs.filter(s => s.names.join() === "On,Off").slice(-8, -3),
     button: (label) => screen.querySelectorAll("button").find(b => b.textContent.toLowerCase() === label.toLowerCase()),
     calls: () => calls, now: () => now, respond: value => { response = value; },
     switchWay: n => switchWay(n),
@@ -341,12 +341,12 @@ test("read the mods: how your lists look, an example beside its switches, applie
   assert.equal(ex().querySelectorAll(".p").length, 0, "no load order numbers by default");
   assert.equal(ex().querySelectorAll(".k").length, 4, "source icons by default");
   assert.equal(ex().querySelectorAll(".th").length, 0, "no cover pictures by default");
-  await last("Band only,background,name").action(2); await flush();
+  await last("Band only,Background,Name").action(2); await flush();
   assert.deepEqual(h.settings, [["ui.tagrows", "title"]]);
   assert.equal(ex().dataset.tagrows, "title");
-  await last("Band only,background,name").action(2); await flush();
+  await last("Band only,Background,Name").action(2); await flush();
   assert.equal(h.settings.length, 1, "the picked one again writes nothing");
-  const looks = () => h.segs.filter((s) => s.names.join() === "on,off").slice(-3);
+  const looks = () => h.segs.filter((s) => s.names.join() === "On,Off").slice(-3);
   const [thumbs, pos, icons] = looks();
   assert.deepEqual([thumbs.on, pos.on, icons.on], [1, 1, 0], "pictures off, numbers off, icons on");
   await thumbs.action(0); await flush();

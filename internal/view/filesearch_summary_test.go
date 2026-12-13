@@ -20,7 +20,7 @@ func TestFileSearchSummaryStates(t *testing.T) {
 	e.AddEnv(false)
 	e.MustRun("scan")
 	run.Search(context.Background(), e.App, view.FileSearchReq{Pattern: "no-synthetic-match"})
-	if u := run.Update(0); u.Summary != "not found" || u.Hint == "" {
+	if u := run.Update(0); u.Summary != "Not found" || u.Hint == "" {
 		t.Fatalf("empty completion: %+v", u)
 	}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -32,7 +32,7 @@ func TestFileSearchSummaryStates(t *testing.T) {
 	}
 	run = view.NewFileSearchRun()
 	run.Fail(errors.New("synthetic failure"))
-	if u := run.Update(0); u.Summary == "not found" || u.Error == "" {
+	if u := run.Update(0); u.Summary == "Not found" || u.Error == "" {
 		t.Fatalf("failed is not empty completion: %+v", u)
 	}
 }

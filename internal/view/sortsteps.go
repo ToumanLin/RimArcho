@@ -119,7 +119,7 @@ func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg s
 		case m.Installed:
 			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, Why: T("An installed copy cannot be loaded"), Remove: rm})
 		case m.WorkshopID != "" && gone[m.WorkshopID]:
-			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, WorkshopID: m.WorkshopID, Why: T("removed from the Workshop"), Remove: rm})
+			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, WorkshopID: m.WorkshopID, Why: T("Removed from the Workshop"), Remove: rm})
 		case m.WorkshopID != "":
 			addGet(SortStepItem{Change: "get", Name: m.Name, WorkshopID: m.WorkshopID, Remove: rm})
 		default:
@@ -144,7 +144,7 @@ func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg s
 			f.enable = append(f.enable, d)
 		case "workshop":
 			if gone[d.WorkshopID] {
-				f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: d.Name, For: d.RequiredBy, WorkshopID: d.WorkshopID, Why: T("removed from the Workshop")})
+				f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: d.Name, For: d.RequiredBy, WorkshopID: d.WorkshopID, Why: T("Removed from the Workshop")})
 				continue
 			}
 			addGet(SortStepItem{Change: "get", Name: d.Name, For: d.RequiredBy, WorkshopID: d.WorkshopID})

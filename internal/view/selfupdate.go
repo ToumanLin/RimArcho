@@ -80,7 +80,7 @@ func SelfUpdateItem(a *app.App) SettingItem {
 		return it
 	}
 	if err := r.Installable(); err != nil {
-		it.ValueNote += "  " + T("download it from the release page")
+		it.ValueNote += "  " + T("Download it from the release page")
 		it.Actions = []SettingAction{check}
 		return it
 	}

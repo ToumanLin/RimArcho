@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/l10ndata"
@@ -120,6 +122,9 @@ func Text(s string) string {
 			for i := range parts {
 				original := parts[i]
 				parts[i] = Text(parts[i])
+				if i > 0 && sep != "\n" {
+					parts[i] = midLine(original, parts[i])
+				}
 				changed = changed || parts[i] != original
 			}
 			if !changed {
@@ -167,6 +172,9 @@ func knownText(s string) (string, bool) {
 		t, ok := knownText(part)
 		if !ok {
 			return s, false
+		}
+		if i > 0 {
+			t = midLine(part, t)
 		}
 		parts[i] = t
 	}
@@ -222,4 +230,21 @@ func CLILine(st *app.LoadoutState, s string) string {
 		return T(label) + T(": ") + Humanize(st, cliWords.Replace(m[2]))
 	}
 	return Humanize(st, s)
+}
+
+// midLine is translated text that continues a line after "; " (GitHub #78): Fragment, unless
+// it is untranslated or keeps the original's capitalised first word (a Mod's name carried
+// into the translation, "Gone Mod is no longer on disk").
+func midLine(original, translated string) string {
+	if translated == original {
+		return translated
+	}
+	first := original
+	if i := strings.IndexByte(first, ' '); i >= 0 {
+		first = first[:i]
+	}
+	if r, _ := utf8.DecodeRuneInString(first); unicode.IsUpper(r) && strings.HasPrefix(translated, first) {
+		return translated
+	}
+	return Fragment(translated)
 }

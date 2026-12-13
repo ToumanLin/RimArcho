@@ -32,7 +32,7 @@ func TestReadSortFixesDelisted(t *testing.T) {
 		why[it.Name] = it
 	}
 	for _, name := range []string{"Delisted", "Gone Dep"} {
-		if !strings.Contains(why[name].Why, "removed from the Workshop") {
+		if !strings.Contains(why[name].Why, "Removed from the Workshop") {
 			t.Fatalf("%s: %+v", name, f.unfixable)
 		}
 	}

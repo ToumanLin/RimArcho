@@ -17,6 +17,7 @@ const stubs = {
  export const $=s=>document.querySelector(s);
  export const el=(tag,cls='',text='')=>{const e=document.createElement(tag);e.className=cls;e.textContent=text;return e;};
  export const keyCaps=k=>el('kbd','',k);
+ export const fragment=s=>s;
  export const T=s=>s, Tf=(s,...a)=>{let i=0;return s.replace(/%[sd]/g,()=>a[i++]);};
  export const errText=e=>e.message, say=(...a)=>window.messages.push(a);
  export const reply=r=>{if(r==null)throw new Error('nothing back');return r;}, list=x=>Array.isArray(x)?x:[];

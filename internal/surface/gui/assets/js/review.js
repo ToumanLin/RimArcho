@@ -229,7 +229,7 @@ function build() {
   cols = el("div", "sv-tree rv-cols");
   cols.tabIndex = 0;
   cols.setAttribute("role", "listbox");
-  cols.setAttribute("aria-label", T("colonies"));
+  cols.setAttribute("aria-label", T("Colonies"));
   cols.onkeydown = (e) => {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     const keys = [...cols.querySelectorAll("[data-colony]")].map((b) => b.dataset.colony);
@@ -238,7 +238,7 @@ function build() {
     if (keys[j] !== undefined) pick(keys[j]);
   };
   const colHead = el("div", "sv-cardhead");
-  colHead.append(el("span", "", T("colonies")));
+  colHead.append(el("span", "", T("Colonies")));
   leftCard.append(colHead, cols);
   leftCol.append(search, leftCard);
   const mid = el("section", "card sv-mid rv-mid");
@@ -254,7 +254,7 @@ function build() {
   const view = el("div", "rv-seg");
   view.setAttribute("role", "group");
   view.setAttribute("aria-label", T("Show mods as"));
-  for (const [k, label] of [["covers", T("Pictures")], ["list", T("list")]]) {
+  for (const [k, label] of [["covers", T("Pictures")], ["list", T("List")]]) {
     const b = el("button", "", label);
     b.type = "button";
     b.dataset.view = k;
@@ -414,7 +414,7 @@ function drawTiles() {
     const h = el("h3");
     const name = el("span", "l", g.label);
     if (g.tag) { const c = tagCSS(tagColors()[lc(g.tag)]); if (c) { name.classList.add("tagged"); name.style.setProperty("--c", c); } }
-    h.append(name, el("span", "k", [Tf("%d Mods", g.items.length), g.hint].filter(Boolean).join(T(", "))));
+    h.append(name, el("span", "k", [Tf("%d Mods", g.items.length), g.hint].filter(Boolean).join(" · ")));
     const tiles = el("div", "rv-tiles " + X.view);
     for (const { m, mode } of g.items) {
       const st = shade(m, mode);
@@ -424,7 +424,7 @@ function drawTiles() {
       b.dataset.mod = modId(m);
       b.dataset.key = "review-mod-" + modId(m);
       b.title = m.name + "\n" + m.tip;
-      b.setAttribute("aria-label", m.name + T(": ") + m.tip);
+      b.setAttribute("aria-label", m.name + " · " + m.tip);
       const pic = el("span", "pic");
       pic.append(el("span", "ini", initials(m.name)));
       if (m.library) {
@@ -464,7 +464,7 @@ function functionalFoot() {
   for (const f of X.page.functional || []) {
     const row = el("span", "rv-fn", f.name);
     if (f.library) {
-      const b = button(f.marked ? T("Remove mark") : T("not functional"), "", () => mark(f.library, f.marked ? "" : "not functional"), "link sv-fold");
+      const b = button(f.marked ? T("Remove mark") : T("Not functional"), "", () => mark(f.library, f.marked ? "" : "not functional"), "link sv-fold");
       b.dataset.key = "review-unmark-" + f.library;
       b.title = f.marked ? T("Marked functional by hand. Removing the mark lets RimArcho decide.") : T("Has content a save could show: put it on the map");
       row.append(" ", b);
@@ -652,5 +652,5 @@ export function key(e) {
 }
 
 export function hintList() {
-  return [{ key: "/", label: T("Find a colony") }, { key: "↑↓", label: T("colony") }, { key: "←→↑↓", label: T("Mod on the map") }, { key: "enter", label: T("Fold a category") }, { key: "1–4", label: T("the cards") }, { key: "?", label: T("All keys") }];
+  return [{ key: "/", label: T("Find a colony") }, { key: "↑↓", label: T("Colony") }, { key: "←→↑↓", label: T("Mod on the map") }, { key: "enter", label: T("Fold a category") }, { key: "1–4", label: T("The cards") }, { key: "?", label: T("All keys") }];
 }
