@@ -75,7 +75,7 @@ func TestRuleAPICreditProgressCountsTerminalItems(t *testing.T) {
 		{BatchID: batch, WorkshopID: "8100", State: "done"},
 		{BatchID: batch, WorkshopID: "8200", State: "retained", Result: "retained: still used by a pack"},
 		{BatchID: batch, WorkshopID: "8300", State: "failed", Result: "failed:15; SteamCMD copy retained; " + page},
-		{BatchID: batch, WorkshopID: "8400", State: "subscribed", Result: "waiting for Steam installation"},
+		{BatchID: batch, WorkshopID: "8400", State: "subscribed", Result: "Waiting for Steam installation"},
 	} {
 		if err := st.SaveCreditItem(it); err != nil {
 			t.Fatal(err)

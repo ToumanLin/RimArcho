@@ -14,8 +14,8 @@ async function rule1629w3rSubs(overrides = {}) {
     return n;
   };
   const data = {
-    summary: { line: "checked 1 source", title: "checked 1 source", failures: 0 },
-    sources: [{ key: "git", name: "Git", count: 1, result: "everything is up to date" }],
+    summary: { line: "1 source checked", title: "1 source checked", failures: 0 },
+    sources: [{ key: "git", name: "Git", count: 1, result: "Everything is up to date" }],
     pending: [{ id: "pending-copy", ref: "#pending", name: "Waiting", kind: "git", source: "Git", installed: "old", available: "new", inPlan: true }],
     gone: [{ id: "gone-copy", ref: "#gone", name: "Removed", inPlan: true }],
     history: { rows: [{ mod: "Done", text: "updated", id: "done-copy" }], older: [] },
@@ -42,7 +42,7 @@ async function rule1629w3rSubs(overrides = {}) {
 test("rule16-29w3r: Updates lists waiting, then won't update any more, then already updated", async () => {
   const h = await rule1629w3rSubs();
   const heads = h.screen.querySelectorAll(".subs-list .subs-h h3").map((x) => x.textContent.replace(/\d+$/, ""));
-  assert.deepEqual(heads.slice(0, 3), ["waiting for you to update", "won't update any more", "already updated"]);
+  assert.deepEqual(heads.slice(0, 3), ["Waiting for you to update", "Won't update any more", "Already updated"]);
   const keys = h.screen.querySelectorAll(".subs-list [data-key]").map((x) => x.dataset.key);
   assert.ok(keys.indexOf("p:#pending") < keys.indexOf("gone:gone-copy"), keys.join(" "));
 });
@@ -75,9 +75,9 @@ async function rule1629w3rSubscribe(page) {
 // several repositories and none named main it offers only downloaded files.
 test("rule16-29w3r: a page defaults to Git only for one main repository", async () => {
   const one = await rule1629w3rSubscribe({ Name: "One", Repos: ["https://github.com/a/one"] });
-  assert.deepEqual(one.on, ["subscribe with Git: https://github.com/a/one"]);
+  assert.deepEqual(one.on, ["Subscribe with Git: https://github.com/a/one"]);
   const two = await rule1629w3rSubscribe({ Name: "Two", Repos: ["https://github.com/a/one", "https://github.com/a/two"] });
-  assert.deepEqual(two.on, ["use downloaded files"]);
+  assert.deepEqual(two.on, ["Use downloaded files"]);
   assert.ok(!two.names.some((n) => n.startsWith("subscribe with Git")), two.names.join(" | "));
   assert.ok(!two.calls.some((c) => c[1]?.git), "no Git preview");
 });

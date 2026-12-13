@@ -66,7 +66,7 @@ func TestRimCrowProfileImportRecovers(t *testing.T) {
 				t.Fatalf("argv: %#v %v", got, err)
 			}
 			again, err := e.App.ImportRimCrow(app.RimCrowOptions{DB: path, DryRun: true})
-			if err != nil || !strings.Contains(again.Profiles[0].Status, "already imported") {
+			if err != nil || !strings.Contains(again.Profiles[0].Status, "Already imported") {
 				t.Fatalf("completed import: %+v %v", again.Profiles, err)
 			}
 		})
@@ -160,17 +160,17 @@ func TestEnvReattachPreviewNamesForgottenInventory(t *testing.T) {
 	}
 	e.MustRun("env", "set", "sibling", "--game", otherGame)
 	lines, err = e.App.EnvGameChangePreview("main", otherGame)
-	if err != nil || len(lines) != 2 || !strings.Contains(lines[1], "no other Game Config uses "+e.Game) || !strings.Contains(lines[1], "Mod inventory records") {
+	if err != nil || len(lines) != 2 || !strings.Contains(lines[1], "No other game config uses "+e.Game) || !strings.Contains(lines[1], "mod library records") {
 		t.Fatalf("last reattach: %v %v", lines, err)
 	}
 	// records go: env set says so and changes nothing without --yes (03 §6.2)
-	if out := e.MustRun("env", "set", "main", "--game", otherGame); !strings.Contains(out, "dry run") || !strings.Contains(out, "no other Game Config uses") {
+	if out := e.MustRun("env", "set", "main", "--game", otherGame); !strings.Contains(out, "dry run") || !strings.Contains(out, "No other game config uses") {
 		t.Fatalf("env set dry run: %s", out)
 	}
 	if main, _ := e.App.Store.EnvByName("main"); main.GameRoot == otherGame {
 		t.Fatal("the dry run moved main")
 	}
-	if out := e.MustRun("env", "set", "main", "--game", otherGame, "--yes"); !strings.Contains(out, "no other Game Config uses") {
+	if out := e.MustRun("env", "set", "main", "--game", otherGame, "--yes"); !strings.Contains(out, "No other game config uses") {
 		t.Fatalf("env set output: %s", out)
 	}
 }

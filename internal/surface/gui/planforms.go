@@ -35,7 +35,7 @@ func (s *API) PlanSources(id int64) (*PlanSources, error) {
 			continue
 		}
 		found = true
-		out.Copy = view.Tf("a copy of %s", p.Name)
+		out.Copy = view.Tf("Copy of %s", p.Name)
 		out.Count = p.Entries
 		vs, err := s.a.Store.Versions(id)
 		if err != nil {
@@ -47,7 +47,7 @@ func (s *API) PlanSources(id int64) (*PlanSources, error) {
 		}
 	}
 	if !found {
-		return nil, errors.New(view.T("that list is gone"))
+		return nil, errors.New(view.T("That list no longer exists."))
 	}
 	e, err := s.a.Env()
 	if err != nil {
@@ -169,14 +169,14 @@ func (s *API) ImportAsPlanPreview(name string, request uint64, follow bool) (*Pl
 	}
 	defer release()
 	if request == 0 || request != s.x.seq || s.x.imp == nil {
-		return nil, errors.New(view.T("the import preview changed; preview the content again"))
+		return nil, errors.New(view.T("The import preview changed. Preview the content again."))
 	}
 	env, err := s.a.Env()
 	if err != nil {
 		return nil, err
 	}
 	if env.ID != s.x.envID {
-		return nil, errors.New(view.T("the import preview changed; preview the content again"))
+		return nil, errors.New(view.T("The import preview changed. Preview the content again."))
 	}
 	s.x.follow = follow
 	return s.importAsPlan(name)
@@ -191,7 +191,7 @@ func (s *API) ImportApplyTo(id int64, merge bool) (text string, err error) {
 	defer release()
 	err = s.withPlan(id, true, func() error {
 		if s.x.imp == nil {
-			return errors.New(view.T("nothing to import"))
+			return errors.New(view.T("Nothing to import"))
 		}
 		imp := s.x.imp
 		var e error

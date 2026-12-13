@@ -32,9 +32,9 @@ func TestRule05TargetMissingStaysQuiet(t *testing.T) {
 		warn   bool
 		why    string
 	}{
-		{analyze.ReasonTargetMissing, nil, false, "a Mod that is not installed"},
+		{analyze.ReasonTargetMissing, nil, false, "a mod that is not installed"},
 		{analyze.ReasonTargetMissing, logged, false, "the red error in the last run is this"},
-		{analyze.ReasonStaleName, logged, true, "it failed in the last run"},
+		{analyze.ReasonStaleName, logged, true, "Failed in the last run"},
 	} {
 		n := patchItem(nil, finding.Inst("x"), "X", []*app.Problem{rule05NoMatch(c.reason)}, c.logs)
 		if n.Counted != c.warn || (n.Status == StatusWarn) != c.warn || !strings.Contains(n.Why, c.why) {

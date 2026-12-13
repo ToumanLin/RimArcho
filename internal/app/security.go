@@ -735,7 +735,7 @@ func (a *App) listModsFirst(ix *Index) []*store.Mod {
 }
 
 // SecurityCoverage counts the list's Mods and how many of them have a stored scan report
-// (05 §5.7): what "nothing found" on Can it run rests on. It reads only the report index.
+// (05 §5.7): what "Nothing found" on Can it run rests on. It reads only the report index.
 func (a *App) SecurityCoverage(st *LoadoutState) (read, mods int) {
 	if a.Home == "" || st == nil {
 		return 0, 0

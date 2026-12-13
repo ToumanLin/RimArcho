@@ -129,7 +129,7 @@ func (m *model) topBar() string {
 	at, _ := m.navAt()
 	items := m.navItems()
 	need := m.needCount()
-	envText := T("no Game Config")
+	envText := T("No game config")
 	if m.envName != "" {
 		envText = m.envName
 		if mm := env.MajorMinor(m.gameVer); mm != "" {
@@ -234,7 +234,7 @@ func (m *model) contextLeft(w int) (string, int, int) {
 		// the tag bar takes the status line, where the position would be
 		return plain(m.position(), sSecond)
 	case m.tab == tabRules:
-		return plain(T("load-order rules"), sBold)
+		return plain(T("Load-order rules"), sBold)
 	case m.tab == tabProblems:
 		if lead, _ := m.needsLayout(); !lead {
 			return "", 0, 2 // longer than the row: the body's first lines have it
@@ -344,30 +344,30 @@ func (m *model) pageActions() (string, int) {
 	switch m.tab {
 	case tabList:
 		if m.launches != "" { // only open here: launching plays the current list (07 §1.3)
-			t := Tf("launching plays %s", m.launches)
+			t := Tf("Launches %s", m.launches)
 			add(sDimS.Render(t), width.StringWidth(t))
 		}
 		if m.st != nil && m.st.WS != nil && m.st.WS.Conflict != 0 && m.w >= 110 {
-			t := Tf("an outside change is not used yet (v%d)", m.st.WS.Conflict)
+			t := Tf("Outside change not applied (v%d)", m.st.WS.Conflict)
 			add(sWarnS.Render(t), width.StringWidth(t))
 		}
 		if r := m.resetAsk(); r != nil {
-			t := T("choose: your list or the game's")
+			t := T("Choose: your list or the game's")
 			if m.w >= 140 {
 				t = r.Line()
 			}
 			add(sWarnS.Render(t), width.StringWidth(t))
-			key("w", T("save"))
+			key("w", T("Save"))
 		} else if m.unsaved > 0 {
 			t := Tf("%d unsaved", m.unsaved)
 			add(sAccent.Render(ic.unsaved)+" "+sSecond.Render(t), 2+width.StringWidth(t))
-			key("w", T("save"))
+			key("w", T("Save"))
 		}
 		if m.live != nil && m.live.Blocked != "" {
 			// another environment's game runs: launching is refused until it exits (09 §1)
 			add(sSecond.Render(m.live.Blocked), width.StringWidth(m.live.Blocked))
 		} else {
-			key("L", T("launch"))
+			key("L", T("Launch"))
 		}
 	case tabProblems:
 		if _, acts := m.needsLayout(); acts {
@@ -383,9 +383,9 @@ func (m *model) pageActions() (string, int) {
 func (m *model) needsActions() [][2]string {
 	var ps [][2]string
 	if n := view.AutoFixCount(m.prob.base); n > 0 {
-		ps = append(ps, [2]string{"F", Tf("fix %d automatically", n)})
+		ps = append(ps, [2]string{"F", Tf("Fix %d automatically", n)})
 	}
-	return append(ps, [2]string{"A", T("check again")}, [2]string{"l", T("choose a log")})
+	return append(ps, [2]string{"A", T("Check again")}, [2]string{"l", T("Choose a log")})
 }
 
 // needsLayout places Can it run's conclusion and page actions: both in the context row when

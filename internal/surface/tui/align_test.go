@@ -26,7 +26,7 @@ func TestFileSearchPage(t *testing.T) {
 	// All three fields accept text; options restart the shared search.
 	t.Run("page", func(t *testing.T) {
 		m := direct(t, e, 160, 40)
-		runAlias(m, "search files")
+		runAlias(m, "Search files")
 		if m.tab != tabSearch || m.fs.files != view.FileSearchDefaultFiles || !strings.HasPrefix(m.fs.mods, `lists:"`) {
 			t.Fatalf("defaults: %+v", m.fs)
 		}
@@ -41,7 +41,7 @@ func TestFileSearchPage(t *testing.T) {
 			t.Fatalf("running %v page %+v", m.fs.running, m.fs.page)
 		}
 		text := screen(m)
-		for _, want := range []string{"mod library › search files", "Alpha", "Defs/ThingDefs/alpha.xml", "alpha_Thing"} {
+		for _, want := range []string{"Mod library › Search files", "Alpha", "Defs/ThingDefs/alpha.xml", "alpha_Thing"} {
 			if !strings.Contains(text, want) {
 				t.Fatalf("missing %s:\n%s", want, text)
 			}
@@ -139,7 +139,7 @@ func TestEditorKeysOfTheWindow(t *testing.T) {
 	}
 	before := activeNames(t, e)
 	press(m, "H")
-	if m.panel == nil || len(m.panel.choices) < 2 || m.panel.title != T("history") {
+	if m.panel == nil || len(m.panel.choices) < 2 || m.panel.title != T("History") {
 		t.Fatalf("H: %+v", m.panel)
 	}
 	// down from "now" is the step before the edit
@@ -176,13 +176,13 @@ func TestWindowNames(t *testing.T) {
 	}
 	press(m, "c")
 	s := screen(m)
-	for _, w := range []string{"mod library › updates", "2 waiting for you to update", "3 already updated", "a every mod"} {
+	for _, w := range []string{"Mod library › Updates", "2 Waiting for you to update", "3 Already updated", "a every mod"} {
 		if !strings.Contains(s, w) {
 			t.Fatalf("Updates has no %q:\n%s", w, s)
 		}
 	}
 	press(m, "^")
-	if s := screen(m); !strings.Contains(s, "mod library › all mods") {
+	if s := screen(m); !strings.Contains(s, "Mod library › All mods") {
 		t.Fatalf("library:\n%s", s)
 	}
 	// every palette command does something in the TUI
@@ -199,14 +199,14 @@ func TestWindowNames(t *testing.T) {
 	}
 	// Background tasks is the shared record as text, one line a task under its group
 	m = direct(t, e, 160, 40)
-	runAlias(m, "background tasks")
-	if m.panel == nil || m.panel.title != "background tasks" || !strings.Contains(strings.Join(m.panel.lines, "\n"), "nothing has run in the background yet") {
+	runAlias(m, "Background tasks")
+	if m.panel == nil || m.panel.title != "Background tasks" || !strings.Contains(strings.Join(m.panel.lines, "\n"), "Nothing has run in the background yet") {
 		t.Fatalf("tasks panel: %+v", m.panel)
 	}
 	press(m, "esc")
 	ts := m.taskList()
 	ts.Finish(ts.Begin(view.TaskScan, "", nil), app.TaskFailed, "disk full")
-	runAlias(m, "background tasks")
+	runAlias(m, "Background tasks")
 	if s := strings.Join(m.panel.lines, "\n"); !strings.Contains(s, "today") || !strings.Contains(s, "failed") || !strings.Contains(s, "disk full") {
 		t.Fatalf("tasks panel:\n%s", s)
 	}
@@ -241,7 +241,7 @@ func TestRulesScreen(t *testing.T) {
 	}
 	key(m, runes("why"))
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
-	if m.rules.form != nil || !strings.HasPrefix(m.status, "rule added: Alpha loads after Harmony") {
+	if m.rules.form != nil || !strings.HasPrefix(m.status, "Rule added: Alpha loads after Harmony") {
 		t.Fatalf("save: form %v status %q", m.rules.form != nil, m.status)
 	}
 	rows := m.rules.shown()
@@ -264,7 +264,7 @@ func TestRulesScreen(t *testing.T) {
 	}
 	key(m, tea.KeyMsg{Type: tea.KeyRight})
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
-	if !strings.HasPrefix(m.status, "rule changed: Alpha loads before Harmony") || m.rules.shown()[0].ID != id {
+	if !strings.HasPrefix(m.status, "Rule changed: Alpha loads before Harmony") || m.rules.shown()[0].ID != id {
 		t.Fatalf("change: %q", m.status)
 	}
 	// Del removes it at once; u right after puts it back with its number
@@ -281,7 +281,7 @@ func TestRulesScreen(t *testing.T) {
 	if m.tab != tabList || m.current() == nil || m.current().name != "Alpha" {
 		t.Fatalf("o: tab %d current %v", m.tab, m.current())
 	}
-	runAlias(m, "load-order rules")
+	runAlias(m, "Load-order rules")
 	if m.tab != tabRules || m.rules.form != nil {
 		t.Fatal("the palette did not open the rules")
 	}
@@ -323,7 +323,7 @@ func TestAutoFixKeepsTheUndoHint(t *testing.T) {
 	if n := view.AutoFixCount(m.prob.base); n != 2 {
 		t.Fatalf("auto-fix count %d:\n%s", n, screen(m))
 	}
-	if !strings.Contains(screen(m), "F "+Tf("fix %d automatically", 2)) {
+	if !strings.Contains(screen(m), "F "+Tf("Fix %d automatically", 2)) {
 		t.Fatalf("no F in the hints:\n%s", screen(m))
 	}
 	before := checks
@@ -347,7 +347,7 @@ func TestStartPage(t *testing.T) {
 	m := direct(t, e, 160, 40)
 	key(m, runes("!"))
 	s := screen(m)
-	if m.tab != tabHome || !strings.Contains(s, "default") || !strings.Contains(s, T("launch the game")) || !strings.Contains(strings.Split(s, "\n")[0], "1 "+T("start")) {
+	if m.tab != tabHome || !strings.Contains(s, "default") || !strings.Contains(s, T("Launch the game")) || !strings.Contains(strings.Split(s, "\n")[0], "1 "+T("Start")) {
 		t.Fatalf("start page:\n%s", s)
 	}
 	press(m, "esc")
@@ -388,10 +388,10 @@ func TestOpenListIsNotCurrent(t *testing.T) {
 	if m.st.Plan.Name != "second" || e.App.Store.CurrentPlanID(envID) != cur || m.launches == "" {
 		t.Fatalf("open: editing %s, current %d (was %d), launches %q", m.st.Plan.Name, e.App.Store.CurrentPlanID(envID), cur, m.launches)
 	}
-	if top := strings.Split(screen(m), "\n")[1]; !strings.Contains(top, Tf("launching plays %s", m.launches)) {
+	if top := strings.Split(screen(m), "\n")[1]; !strings.Contains(top, Tf("Launches %s", m.launches)) {
 		t.Fatalf("top bar: %q", top)
 	}
-	pick(T("make current"))
+	pick(T("Make current"))
 	if m.launches != "" || e.App.Store.CurrentPlanID(envID) == cur {
 		t.Fatalf("make current: launches %q", m.launches)
 	}

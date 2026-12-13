@@ -51,9 +51,9 @@ export async function go(id, entry = null) {
   // "guide:preview": the first-run guide as a new player sees it, writing nothing (16 §2.15)
   let guideFrom = null;
   if (id === "guide:preview") { id = "guide"; guideFrom = "preview"; }
-  // "guide:copy": Add Game Config on its "copy a game folder" way (03 §3.5)
+  // "guide:copy": Add Game Config on its "Copy a game folder" way (03 §3.5)
   if (id === "guide:copy") { id = "guide"; S.guideWay = 2; }
-  // "guide:game:<folder>": Add Game Config with that game picked (a "not added yet" row)
+  // "guide:game:<folder>": Add Game Config with that game picked (a "Not added yet" row)
   if (id.startsWith("guide:game:")) { S.guideGame = id.slice(11); id = "guide"; }
   // "save:<ref>": Saves with that save selected
   let save = "";

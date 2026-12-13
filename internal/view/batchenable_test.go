@@ -38,17 +38,17 @@ func TestToggleBatchNamesWhatItLeftOut(t *testing.T) {
 	if err != nil {
 		t.Fatalf("toggle: %v", err)
 	}
-	if !strings.Contains(r.Text, "enabled 2; left out Twin:") || len(r.Placed) != 2 {
+	if !strings.Contains(r.Text, "Enabled 2 · left out Twin:") || len(r.Placed) != 2 {
 		t.Fatalf("result: %q placed %v", r.Text, r.Placed)
 	}
 	// the reason in words, without the CLI's finding code, the copy that loads by name and
 	// folder (VM 2026-12-10 recheck-r1: "left out 3 Mods (Scenario Searchbars…): pkg.dup…")
-	if strings.Contains(r.Text, "pkg.duplicate") || !strings.Contains(r.Text, "another copy with packageId tester.twin in the same place wins") || !strings.Contains(r.Text, "it loads Twin (local, Twin") {
+	if strings.Contains(r.Text, "pkg.duplicate") || !strings.Contains(strings.ToLower(r.Text), "another copy with packageid tester.twin in the same place wins") || !strings.Contains(r.Text, "it loads Twin (local, Twin") {
 		t.Errorf("reason: %q", r.Text)
 	}
 	view.SetLang("zh")
 	defer view.SetLang("en")
-	if zh := view.Humanize(st, "another copy with packageId tester.twin in the same place wins (the game ignores this one); it loads #x Twin"); !strings.Contains(zh, view.Tf("another copy with packageId %s in the same place wins (the game ignores this one); it loads %s", "tester.twin", "#x Twin")) || strings.Contains(zh, "same place wins") {
+	if zh := view.Humanize(st, "another copy with packageId tester.twin in the same place wins (the game ignores this one); it loads #x Twin"); !strings.Contains(zh, view.Tf("Another copy with packageId %s in the same place wins (the game ignores this one); it loads %s", "tester.twin", "#x Twin")) || strings.Contains(zh, "same place wins") {
 		t.Errorf("zh: %q", zh)
 	}
 }

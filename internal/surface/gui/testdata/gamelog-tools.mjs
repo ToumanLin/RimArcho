@@ -70,7 +70,7 @@ test("the errors group by Mod: most occurrences first, unattributed last, the cu
   sw[1].onclick(); await flush();
   assert.deepEqual(order(), ["only of B", "first of A", "second of A", "nobody named"]);
   const heads = logs().querySelectorAll(".log-group").map((h) => [h.querySelector(".name").textContent, h.querySelector(".num").textContent]);
-  assert.deepEqual(heads, [["Mod B", "×10"], ["Mod A", "×5"], ["unknown source", "×50"]]);
+  assert.deepEqual(heads, [["Mod B", "×10"], ["Mod A", "×5"], ["Unknown source", "×50"]]);
   assert.equal(logs().querySelector(".log-flag") != null, true);
   // E4 is still the picked cluster: its flag reports E4
   calls.reports.length = 0;

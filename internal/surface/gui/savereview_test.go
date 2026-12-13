@@ -149,7 +149,7 @@ func TestSaveReviewAPI(t *testing.T) {
 	lang := view.Lang()
 	t.Cleanup(func() { view.SetLang(lang) })
 	view.SetLang("zh")
-	if zh := run(2, ""); zh == nil || zh.Page == nil || zh.Page.Lead != view.T("how much of each Mod's content has appeared in the colony") || zh.Page.Lead == p.Lead {
+	if zh := run(2, ""); zh == nil || zh.Page == nil || zh.Page.Lead != view.T("How much of each mod's content has appeared in the colony") || zh.Page.Lead == p.Lead {
 		t.Errorf("not in the new language: %+v", zh)
 	}
 	view.SetLang(lang)

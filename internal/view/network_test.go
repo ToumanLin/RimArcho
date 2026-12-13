@@ -65,13 +65,13 @@ func TestNetworkFallbackSettings(t *testing.T) {
 			e.MustRun("config", "set", "network.fallback", value)
 		}
 		row := networkGroup(t, e).Items[2]
-		if row.Key != "network.fallback" || row.Label != "fallback network" || row.Edit != "choice" || row.Value != value ||
+		if row.Key != "network.fallback" || row.Label != "Fallback network" || row.Edit != "choice" || row.Value != value ||
 			!slices.Equal(row.Choices, []string{"on", "off"}) || !slices.Equal(row.Argv, []string{"config", "set", "network.fallback", "{}"}) {
 			t.Fatalf("value %q: %+v", value, row)
 		}
 		wantNote := "Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."
 		if value == "" {
-			wantNote = "GitHub fallback stays available. No diagnostics or count until you choose On."
+			wantNote = "GitHub fallback stays available. No diagnostics or count until On is chosen."
 		}
 		if row.Note != wantNote {
 			t.Errorf("value %q: note %q, want %q", value, row.Note, wantNote)
@@ -79,7 +79,7 @@ func TestNetworkFallbackSettings(t *testing.T) {
 		if row.Details == nil || !strings.Contains(row.Details.Text, `"kind": "ping"`) {
 			t.Fatal("missing daily usage preview under the combined switch")
 		}
-		if got := row.ValueNote == "not chosen"; got != (value == "") {
+		if got := row.ValueNote == "Not chosen"; got != (value == "") {
 			t.Errorf("value %q: state label %q", value, row.ValueNote)
 		}
 	}
@@ -88,7 +88,7 @@ func TestNetworkFallbackSettings(t *testing.T) {
 func networkGroup(t *testing.T, e *testkit.Env) *view.SettingGroup {
 	t.Helper()
 	for _, g := range view.SettingSections(view.SettingsPage(e.App, nil)) {
-		if g.Title == "network" {
+		if g.Title == "Network" {
 			return &g
 		}
 	}
@@ -104,7 +104,7 @@ func TestRouteText(t *testing.T) {
 		}
 	}
 	got := view.Humanize(nil, `Get "https://steamcommunity.com/x": dial tcp: i/o timeout (tried direct, proxy 127.0.0.1:7890; `+netcfg.SteamHint+`; or set a proxy)`)
-	if !strings.HasPrefix(got, "Steam could not be reached.") || !strings.HasSuffix(got, "dial tcp: i/o timeout") {
+	if !strings.HasPrefix(got, "Couldn't reach Steam.") || !strings.HasSuffix(got, "dial tcp: i/o timeout") {
 		t.Errorf("Steam hint: %s", got)
 	}
 }

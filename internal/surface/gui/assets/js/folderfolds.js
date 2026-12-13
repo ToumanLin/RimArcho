@@ -30,7 +30,7 @@ export function settingValue(node, it) {
 // folderFolds appends g's folds to card, each with its rows (rows[i] are item i's elements);
 // rows in no fold (adding a folder) follow. The folds share one grid, so every folder row's
 // label, path and buttons stand in the same columns (16 §2.14 "Folders"). moveButton(f)
-// makes the heading's "move to…" for a fold that moves as a whole (f.move: RimArcho's local
+// makes the heading's "Move to…" for a fold that moves as a whole (f.move: RimArcho's local
 // folder), in the rows' button column.
 export function folderFolds(card, g, rows, moveButton = null) {
   const placed = new Set();
@@ -94,7 +94,7 @@ export function folderFolds(card, g, rows, moveButton = null) {
       show(f.open);
       keep(f.key, f.open);
     };
-    // the whole heading folds, except its copy button, the path's text and "move to…"
+    // the whole heading folds, except its copy button, the path's text and "Move to…"
     head.onclick = (e) => { if (!e.target.closest(".path-copy, .folder-fold-move")) toggle.click(); };
     box.append(head, body);
     grid.append(box);

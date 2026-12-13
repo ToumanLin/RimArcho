@@ -103,7 +103,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	}
 	if it.missing {
 		addWrapped(it.name, sBold, 0)
-		addWrapped(T("listed in ModsConfig.xml, but not installed"), sSecond, 0)
+		addWrapped(T("Listed in ModsConfig.xml, but not installed"), sSecond, 0)
 		return out
 	}
 	mod := m.st.Ix.ByID[it.id]
@@ -124,7 +124,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	}
 	switch s := m.rowStatus(it); s {
 	case statusNone:
-		marked(sOK.Render(markOK), T("no problems found"), sSecond)
+		marked(sOK.Render(markOK), T("No problems found"), sSecond)
 	case statusUnloadable:
 		why := view.UnloadableWhy(m.st, mod)
 		marked(statusIcon(s), why, sSecond)
@@ -132,7 +132,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 			add("  " + sSecond.Render(fit(next, w-2)))
 		}
 	default:
-		marked(statusIcon(s), T("needs attention, shift+2 shows what"), sText)
+		marked(statusIcon(s), T("Needs attention · shift+2 shows what"), sText)
 	}
 	add("")
 	var d *detailData
@@ -158,21 +158,21 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	if o.full {
 		out = append(out, m.secLines(w)...)
 	} else if d != nil && len(d.Events) > 0 {
-		add(sDimS.Render(fit(T("history"), w)))
+		add(sDimS.Render(fit(T("History"), w)))
 		for _, l := range wrap(view.HistoryLine(d.Events), w-2) {
 			add("  " + sSecond.Render(fit(l, w-2)))
 		}
 		// the whole history of its Lineage is on the Updates page (16 §2.9)
-		for _, l := range wrap(T("see all in change history")+", C", w-2) {
+		for _, l := range wrap(T("See all in change history")+", C", w-2) {
 			add("  " + sDimS.Render(l))
 		}
 		add("")
 	}
 	if !m.detailTech {
-		addWrapped(T("technical information, i"), sDimS, 0)
+		addWrapped(T("Technical information (i)"), sDimS, 0)
 		return out
 	}
-	addWrapped(T("technical information"), sDimS, 0)
+	addWrapped(T("Technical information"), sDimS, 0)
 	for _, l := range o.techText {
 		for _, x := range wrap(l, w-2) {
 			add("  " + sSecond.Render(fit(x, w-2)))
@@ -230,14 +230,14 @@ func (m *model) descLines(d *detailData, o detailOpts, w int) []dline {
 		}
 	}
 	if d == nil {
-		head(T("description"), T("loading…"))
+		head(T("Description"), T("Loading…"))
 		return out
 	}
 	note := view.DescNote(d)
 	show := d.Desc.Show
 	var parts [][]dline
 	if show == "about" || show == "both" {
-		title := T("description / About.xml")
+		title := T("Description / About.xml")
 		if len(d.About) == 0 {
 			head(title, note)
 			out = append(out, dline{text: "  " + sDimS.Render(fit(T("(empty)"), w-2))})
@@ -252,7 +252,7 @@ func (m *model) descLines(d *detailData, o detailOpts, w int) []dline {
 		if show == "both" {
 			out = append(out, dline{})
 		}
-		head(T("description / Workshop page"), note)
+		head(T("Description / Workshop page"), note)
 		out = append(out, m.renderBlocks(d.Workshop, w, o)...)
 	}
 	if o.descMax > 0 && len(out) > o.descMax {
@@ -555,7 +555,7 @@ var openURL = func(u string) error {
 // exits non-zero), so the TUI shows the failure and not "opened".
 func openWith(cmd *exec.Cmd, target string) error {
 	if err := opener.Run(cmd); err != nil {
-		return errors.New(view.Tf("could not open %s (%v)", target, err))
+		return errors.New(view.Tf("Couldn't open %s (%v)", target, err))
 	}
 	return nil
 }
@@ -626,7 +626,7 @@ func (m *model) fullKey(s string) tea.Cmd {
 		return m.requestDetail()
 	case "r":
 		if it := m.current(); it != nil && it.id != "" {
-			m.say(sayBusy, T("fetching the Workshop page…"))
+			m.say(sayBusy, T("Fetching the Workshop page…"))
 			return m.loadData(it.id, true, true)
 		}
 	case "ctrl+o":
@@ -667,7 +667,7 @@ func (m *model) fullStarts() []int {
 
 func (m *model) fullSecName(k int) string {
 	if k == 0 {
-		return T("summary")
+		return T("Summary")
 	}
 	starts := m.fullStarts()
 	if k < len(starts) {

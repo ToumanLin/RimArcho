@@ -66,7 +66,7 @@ test("rule16_3w3: Add Game Config labels its fields and shows a refusal in its f
     const labelled = f.closest("label") || f.getAttribute("aria-label") || f.getAttribute("aria-labelledby") || f.parent?.querySelector(".lbl")?.textContent;
     assert.ok(labelled, "a field without a label: " + f.tag + " " + f.className);
   }
-  await screen.querySelectorAll("button").find((b) => b.textContent === "add Game Config").onclick(); await flush();
+  await screen.querySelectorAll("button").find((b) => b.textContent === "Add game config").onclick(); await flush();
   const err = screen.querySelector(".guide-foot .err");
   assert.ok(err, "no refusal in the footer"); assert.match(err.textContent, /Proton: the prefix/);
 });
@@ -457,10 +457,10 @@ test("rule16_3w3: settings descriptions are linked to their controls", () => {
   const { renderGroupRows } = sourceFunctions("screens.js", ["renderGroupRows"], scope);
   const card = el("div");
   renderGroupRows(card, { title: "privacy", items: [
-    { key: "usage.share", label: "share usage", edit: "choice", choices: ["on", "off"], value: "", note: "what is sent", valueNote: "not chosen yet", argv: ["config", "set", "usage.share", "{}"] },
+    { key: "usage.share", label: "share usage", edit: "choice", choices: ["on", "off"], value: "", note: "What is sent", valueNote: "not chosen yet", argv: ["config", "set", "usage.share", "{}"] },
   ] }, () => {}, new Set());
   const s = made[0], note = card.querySelector(".setting-note");
-  assert.equal(s.getAttribute("aria-describedby"), note.id); assert.equal(note.text, "what is sent");
+  assert.equal(s.getAttribute("aria-describedby"), note.id); assert.equal(note.text, "What is sent");
   assert.ok(s.classList.contains("choice-unset"));
   assert.equal(s.getAttribute("aria-label"), "share usage, not chosen yet");
 });

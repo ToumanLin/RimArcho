@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 16 §2.17 "what is counted": the largest contributors are the five Mods with the most VRAM,
+// 16 §2.17 "What is counted": the largest contributors are the five Mods with the most VRAM,
 // then the five with the most RAM, each Mod once.
 func TestRule16217FiveLargestByVRAMThenRAM(t *testing.T) {
 	var top []TopMod

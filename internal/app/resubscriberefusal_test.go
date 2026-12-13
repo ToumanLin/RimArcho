@@ -90,7 +90,7 @@ func canItRun(t *testing.T, e *testkit.Env) []view.Need {
 
 // 11 §2.3, 16 §2.9: a subscribe Steam refuses (15, access denied) after the unsubscribe says
 // so, with where the old copy went and how to get it back; Can it run shows what happened
-// and offers no "subscribe again" that cannot succeed (VM round 1.1.9 V3 bugs 15 and 16).
+// and offers no "Subscribe again" that cannot succeed (VM round 1.1.9 V3 bugs 15 and 16).
 func TestResubscribeRefusedSaysWhatHappened(t *testing.T) {
 	t.Parallel()
 	e, _ := refusalFixture(t, "failed:15")
@@ -139,7 +139,7 @@ func TestResubscribeRefusedSaysWhatHappened(t *testing.T) {
 }
 
 // A refusal a retry may change (3, the client offline) keeps the "cut short" record and its
-// "subscribe again"; a subscribe Steam confirms later clears a refused record too.
+// "Subscribe again"; a subscribe Steam confirms later clears a refused record too.
 func TestResubscribeNotFinalStaysPending(t *testing.T) {
 	t.Parallel()
 	e, _ := refusalFixture(t, "failed:3")

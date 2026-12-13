@@ -161,7 +161,7 @@ func (ed SettingEditor) Normalize(in string) (string, error) {
 		return s, nil
 	case "text":
 		if strings.ContainsAny(in, "\r\n") {
-			return "", inputErr("line", in, "the text must be one line")
+			return "", inputErr("line", in, "The text must be one line.")
 		}
 		return in, nil
 	case "choice":
@@ -172,7 +172,7 @@ func (ed SettingEditor) Normalize(in string) (string, error) {
 		}
 		return "", &SettingInputError{Code: "choice", Input: in, Choices: ed.Choices, Msg: fmt.Sprintf("%q is not one of %s", in, strings.Join(ed.Choices, ", "))}
 	}
-	return "", inputErr("fixed", in, "RimArcho cannot change this value: change it in the game")
+	return "", inputErr("fixed", in, "RimArcho can't change this value. Change it in the game.")
 }
 
 // EditModSettings changes m's settings file (key: its ModSettingsFile.Key; "" when m has one
@@ -204,7 +204,7 @@ func (a *App) EditModSettings(m *store.Mod, key string, edits []SettingEdit, dry
 	case errors.Is(err, os.ErrNotExist) && f.Kind == SettingsKindHugsLib:
 		raw = nil
 	case errors.Is(err, os.ErrNotExist):
-		return nil, inputErr("nofile", "", "the Mod has no settings file yet: change a setting in the game once")
+		return nil, inputErr("nofile", "", "The mod has no settings file yet. Change a setting in the game once.")
 	case err != nil:
 		return nil, err
 	}

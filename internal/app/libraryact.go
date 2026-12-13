@@ -201,7 +201,7 @@ func upstreamOf(ix *Index, m *store.Mod) *store.Mod {
 }
 
 // writeOrigin gives a moved spare copy the lock library's marker: its upstream (the
-// lineage's Workshop copy, else itself) and its own content as the snapshot, so "a newer version is out"
+// lineage's Workshop copy, else itself) and its own content as the snapshot, so "Newer version out"
 // means the upstream's content differs from the copy's (07 §5.3).
 func (a *App) writeOrigin(ix *Index, m *store.Mod, dir string) error {
 	o := scan.Origin{InstanceID: m.ID, LineageID: m.LineageID, WorkshopID: m.DeclaredWorkshop, SnapshotHash: hex.EncodeToString(m.SnapHash),

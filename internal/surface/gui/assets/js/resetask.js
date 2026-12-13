@@ -8,7 +8,7 @@ import * as pop from "./popups.js";
 // resetBar fills box with the question, or hides it when there is none; answer(action) runs
 // the player's choice. A redraw of the same question keeps its buttons, and so their focus.
 export function resetBar(box, ask, answer) {
-  const sig = ask ? JSON.stringify(ask) + T("keep my list") : "";
+  const sig = ask ? JSON.stringify(ask) + T("Keep my list") : "";
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.hidden = !ask;
@@ -34,7 +34,7 @@ export function resetBar(box, ask, answer) {
 // askReset asks which list to save or launch; nothing is written before the answer, and esc
 // or cancel writes nothing.
 export function askReset(what, ask, answer) {
-  const title = what === "save" ? T("which list to save?") : T("which list to launch?");
+  const title = what === "save" ? T("Which list to save?") : T("Which list to launch?");
   pop.open("confirm", title, (box, p) => {
     p.modal = true;
     box.append(el("div", "ttl", title));
@@ -49,7 +49,7 @@ export function askReset(what, ask, answer) {
       btns.append(b);
       return b;
     };
-    button(T("cancel"), "esc", "", () => {});
+    button(T("Cancel"), "esc", "", () => {});
     const use = button(ask.use.label, "", "", () => answer(ask.use));
     const keep = button(ask.keep.label, "enter", "go", () => answer(ask.keep));
     use.dataset.envWrite = keep.dataset.envWrite = what;

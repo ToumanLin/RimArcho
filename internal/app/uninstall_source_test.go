@@ -32,9 +32,9 @@ func TestUninstallRelocatedSourceLibrary(t *testing.T) {
 	pg := view.UninstallView(p, false)
 	found := false
 	for _, row := range pg.Confirmation.Changes {
-		if row.Title == "source library" {
+		if row.Title == "Source library" {
 			found = true
-			if row.Count != 1 || row.Size == "" || row.Size == "0 B" || row.Method != "delete directly" {
+			if row.Count != 1 || row.Size == "" || row.Size == "0 B" || row.Method != "Delete permanently" {
 				t.Fatalf("confirmation: %+v", row)
 			}
 		}

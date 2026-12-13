@@ -124,7 +124,7 @@ export function say(kind, text, undo = false, paths = []) {
   }
   undoLink = undo;
   if (undo && text) {
-    const a = el("a", "", undo.label || T("undo"));
+    const a = el("a", "", undo.label || T("Undo"));
     a.setAttribute("role", "button");
     a.tabIndex = -1;
     // undo is true (the current list's undo), the function that undoes this one thing, or
@@ -204,7 +204,7 @@ export function slideThumb(box, on) {
 // read's try, so the page shows its failed read and retry instead of breaking half drawn;
 // list(x) is [] for anything that is not an array.
 export function reply(r) {
-  if (r == null) throw new Error(T("RimArcho sent nothing back; try again"));
+  if (r == null) throw new Error(T("No reply from RimArcho. Try again."));
   return r;
 }
 export const list = (x) => (Array.isArray(x) ? x : []);

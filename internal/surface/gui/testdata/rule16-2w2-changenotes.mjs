@@ -20,15 +20,15 @@ async function rule162W2Notes(answer) {
 }
 
 test("rule16_2w2: the notes head, entries, folding and the one muted count", async () => {
-  // 16 §2.9: "what the author wrote", where from, "the newest" when the range is unknown, when read; each entry its date and title; text over 8 lines folds behind "show all"; one muted line counts the entries not listed and the placeholder updates.
+  // 16 §2.9: "What the author wrote", where from, "Newest" when the range is unknown, when read; each entry its date and title; text over 8 lines folds behind "Show all"; one muted line counts the entries not listed and the placeholder updates.
   const n = {
     source: "workshop", from: "Workshop change notes", latest: true, read: "read 10:42", older: 2, more: ["1 update without notes"],
     entries: [{ date: "Nov 18", title: "v3.0.4", blocks: [{ t: "long" }] }, { date: "Nov 17", title: "v3.0.3", blocks: [{ t: "short" }] }],
   };
   const h = await rule162W2Notes(() => n);
   const head = h.host.querySelector(".cn-head");
-  assert.equal(head.querySelector(".cn-title").textContent, "what the author wrote");
-  assert.deepEqual(head.querySelectorAll(".cn-from").map(x => x.textContent), ["Workshop change notes", "the newest", "read 10:42"]);
+  assert.equal(head.querySelector(".cn-title").textContent, "What the author wrote");
+  assert.deepEqual(head.querySelectorAll(".cn-from").map(x => x.textContent), ["Workshop change notes", "Newest", "read 10:42"]);
   const entries = h.host.querySelectorAll(".cn-entry");
   assert.deepEqual(entries.map(e => [e.querySelector(".cn-date").textContent, e.querySelector(".cn-name").textContent]), [["Nov 18", "v3.0.4"], ["Nov 17", "v3.0.3"]]);
   const bodies = h.host.querySelectorAll(".cn-body");
@@ -38,7 +38,7 @@ test("rule16_2w2: the notes head, entries, folding and the one muted count", asy
   for (const f of h.frames) f();
   const unfold = h.host.querySelectorAll(".cn-unfold");
   assert.equal(unfold.length, 1, "only the long text folds");
-  assert.equal(unfold[0].textContent, "show all");
+  assert.equal(unfold[0].textContent, "Show all");
   assert.equal(bodies[1].classList.contains("clamp"), false);
   unfold[0].onclick();
   assert.equal(bodies[0].classList.contains("clamp"), false);
@@ -46,9 +46,9 @@ test("rule16_2w2: the notes head, entries, folding and the one muted count", asy
   const more = h.host.querySelectorAll(".cn-more");
   assert.equal(more.length, 1);
   assert.equal(more[0].textContent, "2 more notes, 1 update without notes");
-  // a known range does not say "the newest"
+  // a known range does not say "Newest"
   const k = await rule162W2Notes(() => ({ ...n, latest: false }));
-  assert.equal(k.host.querySelector(".cn-head").textContent.includes("the newest"), false);
+  assert.equal(k.host.querySelector(".cn-head").textContent.includes("Newest"), false);
 });
 
 test("rule16_2w2: the cache answers on open; not cached asks the network after a 450 ms rest, only for the row still shown", async () => {

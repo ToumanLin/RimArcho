@@ -26,7 +26,7 @@ type HistItem struct {
 // versionSource names how a version was saved; one saved by launching is "launched" (VM
 // round 2026-12-02: the raw "launch" showed in every language).
 func versionSource(src string) string {
-	if t := map[string]string{"user": T("saved"), "external": T("changed outside RimArcho"), "import": T("first seen"), "undo": T("went back"), "launch": T("launched")}[src]; t != "" {
+	if t := map[string]string{"user": T("Saved"), "external": T("Changed outside RimArcho"), "import": T("first seen"), "undo": T("Went back"), "launch": T("Launched")}[src]; t != "" {
 		return t
 	}
 	return src
@@ -50,9 +50,9 @@ func HistoryItems(a *app.App, st *app.LoadoutState) ([]HistItem, error) {
 	for i := len(h.Redo) - 1; i >= 0; i-- {
 		out = append(out, HistItem{Kind: "redo", Text: StepText(st, h.Redo[i]), Steps: h.Redo[i].Steps, Step: h.Redo[i].ID})
 	}
-	now := T("now  same as the game")
+	now := T("Now  same as the game")
 	if n := len(st.Changes()); n > 0 {
-		now = Tf("now  %d unsaved", n)
+		now = Tf("Now  %d unsaved", n)
 	}
 	out = append(out, HistItem{Kind: "now", Text: now})
 	for _, s := range h.Undo {
@@ -82,13 +82,13 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 		c := s.Changes[0]
 		switch c.Kind {
 		case loadout.Added:
-			return Tf("enabled %s, position %d", name(c.Entry), c.To)
+			return Tf("Enabled %s · position %d", name(c.Entry), c.To)
 		case loadout.Removed:
-			return Tf("disabled %s", name(c.Entry))
+			return Tf("Disabled %s", name(c.Entry))
 		case loadout.Moved:
-			return Tf("moved %s to %d", name(c.Entry), c.To)
+			return Tf("Moved %s to %d", name(c.Entry), c.To)
 		case loadout.Replaced:
-			return Tf("switched to %s", name(c.Entry))
+			return Tf("Switched to %s", name(c.Entry))
 		}
 	}
 	op := s.Op
@@ -97,10 +97,10 @@ func StepText(st *app.LoadoutState, s app.HistoryStep) string {
 	}
 	op = T(op)
 	if rest, ok := strings.CutPrefix(s.Op, "import "); ok {
-		op = Tf("import %s", rest)
+		op = Tf("Import %s", rest)
 	}
-	return Tf("%s, %d changes", op, len(s.Changes))
+	return Tf("%s · %d changes", op, len(s.Changes))
 }
 
 // stepWords are the edit names (app's op codes) the interface says in other words (16 §7.2).
-var stepWords = map[string]string{"checkout": "back to an older version", "swap": "switch version", "restore": "put back"}
+var stepWords = map[string]string{"checkout": "back to an older version", "swap": "switch version", "restore": "Put back"}

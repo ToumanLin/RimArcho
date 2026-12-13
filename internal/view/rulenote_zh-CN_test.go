@@ -15,9 +15,9 @@ func TestRule16ImportedTextInTheLanguage(t *testing.T) {
 	SetLang("zh")
 	defer SetLang("en")
 	for in, want := range map[string]string{
-		"imported from RimSort":  "从 RimSort 导入",
-		"imported from RimCrow":  "从 RimCrow 导入",
-		"imported from RimStack": "从 RimStack 导入",
+		"Imported from RimSort":  "从 RimSort 导入",
+		"Imported from RimCrow":  "从 RimCrow 导入",
+		"Imported from RimStack": "从 RimStack 导入",
 		"my own note":            "my own note",
 	} {
 		if got := RuleNote(in); got != want {

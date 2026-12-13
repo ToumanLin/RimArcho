@@ -30,7 +30,7 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 		for _, part := range []struct {
 			title string
 			dirs  []app.ManagedDirectory
-		}{{"these move with it:", moves}, {"these stay where they are:", stay}} {
+		}{{"These move with it:", moves}, {"These stay where they are:", stay}} {
 			var names []string
 			for _, d := range part.dirs {
 				// the backup library is a word to learn only once something is kept (16 §2.14)
@@ -63,7 +63,7 @@ func (s *API) DirectoryMovePreview(id, path string) ([]string, error) {
 	return lines, nil
 }
 
-// DirectoryMoveTarget is where "move to…" puts the directory for the folder the player
+// DirectoryMoveTarget is where "Move to…" puts the directory for the folder the player
 // chose: that folder when it is empty, else a folder of the directory's name inside it.
 func (s *API) DirectoryMoveTarget(id, chosen string) (string, error) {
 	s.mu.Lock()
@@ -103,7 +103,7 @@ func (s *API) GameFolderLocate(id, path string) (*GameFolderLocate, error) {
 	for i, line := range lines {
 		lines[i] = view.Text(line)
 	}
-	lines = append([]string{view.Tf("Game Config %s starts this game from now on", name)}, lines...)
+	lines = append([]string{view.Tf("Game config %s now starts this game", name)}, lines...)
 	return &GameFolderLocate{Env: name, Lines: lines}, nil
 }
 

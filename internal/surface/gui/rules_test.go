@@ -22,7 +22,7 @@ func TestRulesFold(t *testing.T) {
 		t.Fatalf("empty rules %+v %v", rules, err)
 	}
 	text, err := s.SaveRule(0, RuleSpec{Kind: "after", A: "pkg:tester.a", B: "pkg:brrainz.harmony", Note: " needs it "})
-	if err != nil || text != "rule added: Alpha loads after Harmony" {
+	if err != nil || text != "Rule added: Alpha loads after Harmony" {
 		t.Fatalf("add %q %v", text, err)
 	}
 	if _, err := s.SaveRule(0, RuleSpec{Kind: "after", A: "pkg:tester.a"}); err == nil {
@@ -40,7 +40,7 @@ func TestRulesFold(t *testing.T) {
 		t.Fatalf("parts %+v", r.Parts)
 	}
 	// change: the kind and the note; the ID stays
-	if text, err := s.SaveRule(r.ID, RuleSpec{Kind: "top", A: r.A.Ref, B: r.B.Ref, Note: ""}); err != nil || text != "rule changed: Alpha loads as early as it can" {
+	if text, err := s.SaveRule(r.ID, RuleSpec{Kind: "top", A: r.A.Ref, B: r.B.Ref, Note: ""}); err != nil || text != "Rule changed: Alpha loads as early as it can" {
 		t.Fatalf("change %q %v", text, err)
 	}
 	rules, _ = s.Rules()
@@ -51,7 +51,7 @@ func TestRulesFold(t *testing.T) {
 		t.Fatalf("cli list after change:\n%s", out)
 	}
 	// remove, then undo puts it back with its ID
-	if text, err := s.RemoveRule(1); err != nil || text != "rule removed: Alpha loads as early as it can" {
+	if text, err := s.RemoveRule(1); err != nil || text != "Rule removed: Alpha loads as early as it can" {
 		t.Fatalf("remove %q %v", text, err)
 	}
 	if rules, _ = s.Rules(); len(rules.Rows) != 0 {
@@ -60,7 +60,7 @@ func TestRulesFold(t *testing.T) {
 	if _, err := s.RestoreRule(2); err == nil {
 		t.Fatal("restored a rule that was not removed")
 	}
-	if text, err := s.RestoreRule(1); err != nil || !strings.HasPrefix(text, "rule restored: ") {
+	if text, err := s.RestoreRule(1); err != nil || !strings.HasPrefix(text, "Rule restored: ") {
 		t.Fatalf("restore %q %v", text, err)
 	}
 	if rules, _ = s.Rules(); len(rules.Rows) != 1 || rules.Rows[0].ID != 1 {
@@ -100,7 +100,7 @@ func TestRulesIgnoreRow(t *testing.T) {
 		t.Fatalf("%+v %v", rules, err)
 	}
 	r := rules.Rows[0]
-	if r.Text != "ignore Alpha's About.xml: modDependencies Harmony" || r.A == nil || !strings.HasPrefix(r.Target, "decl:") {
+	if r.Text != "Ignore Alpha's About.xml: modDependencies Harmony" || r.A == nil || !strings.HasPrefix(r.Target, "decl:") {
 		t.Fatalf("ignore row %+v", r)
 	}
 	if _, err := s.SaveRule(r.ID, RuleSpec{Kind: "ignore", Target: r.Target, Note: "changed"}); err != nil {

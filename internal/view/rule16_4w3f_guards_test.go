@@ -95,7 +95,7 @@ func TestRule164W3FIdentityAnswersSayNoUndo(t *testing.T) {
 		t.Fatalf("answers: %+v", answers)
 	}
 	for _, a := range answers {
-		if !strings.Contains(a.Warn, "this answer cannot be undone with u") || a.Confirm == "" {
+		if !strings.Contains(a.Warn, "This answer can't be undone with u") || a.Confirm == "" {
 			t.Errorf("%s: confirm %q, warn %q", a.Answer, a.Confirm, a.Warn)
 		}
 	}

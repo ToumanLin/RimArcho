@@ -40,7 +40,7 @@ func TestRule05CheckReadsSecurityBesideAnalysis(t *testing.T) {
 		t.Errorf("the check waited %d ms for the security scan after its analysis (detail %q)", ms, c.Detail)
 	}
 	for _, l := range lines {
-		if len(l) > 9 && l[:9] == "security:" && l != "security: reading what the enabled mods can do" {
+		if len(l) > 9 && l[:9] == "security:" && l != "Security: reading what the enabled mods can do" {
 			t.Errorf("progress %q", l)
 		}
 	}

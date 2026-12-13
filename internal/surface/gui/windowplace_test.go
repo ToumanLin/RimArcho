@@ -96,7 +96,7 @@ func TestPlaceKeeperSavesAfterMoves(t *testing.T) {
 	select {
 	case s := <-saved:
 		if s != `{"x":4,"y":4,"w":900,"h":600}` {
-			t.Errorf("saved %s", s)
+			t.Errorf("Saved %s", s)
 		}
 	case <-time.After(placeDelay + 3*time.Second):
 		t.Fatal("not saved after the moves stopped")

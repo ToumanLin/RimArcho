@@ -7,9 +7,9 @@ const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
 // The shared full details page (js/fulldetail.js) on the test DOM: a Mod with two copies, the
 // first with the page and plan ops, opened from the editor's list (a, an uninstalled row, c).
 const RULE164W3B_OPS = {
-  folder: { label: "open the folder", key: "ctrl+o", group: 3 },
+  folder: { label: "Open the folder", key: "ctrl+o", group: 3 },
   workshop: { label: "Workshop page", key: "ctrl+w", group: 3 },
-  steam: { label: "steam page", key: "ctrl+s", group: 3 },
+  steam: { label: "Steam page", key: "ctrl+s", group: 3 },
   add: { label: "add to the list", key: "space", group: 1, detail: true },
   tags: { label: "tags", key: "t", group: 4, detail: true },
 };
@@ -18,7 +18,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   const screen = el("div");
   Object.assign(screen, { scrollTop: 0, clientHeight: 500, scrollHeight: 4000 });
   const calls = [], went = [], menus = [];
-  const list = [{ id: "a" }, { name: "not installed" }, { id: "c" }];
+  const list = [{ id: "a" }, { name: "Not installed" }, { id: "c" }];
   let at = 0;
   const copies = [
     { id: "a", ref: "#a", label: "Workshop copy", inPlan: true, usedIn: ["default", "pack Main"], ops },
@@ -73,11 +73,11 @@ const labels = (n) => n.children.map((c) => c.className.includes("vote") ? "vote
 test("rule16_4: full details: folder, Workshop and Steam page, then the vote; no heading text", async () => {
   const f = await rule164w3bFull();
   const head = f.screen.querySelector(".page-head");
-  assert.deepEqual(labels(head.querySelector(".page-acts")), ["open the folder", "Workshop page", "steam page", "vote"]);
+  assert.deepEqual(labels(head.querySelector(".page-acts")), ["Open the folder", "Workshop page", "Steam page", "vote"]);
   assert.equal(head.querySelector(".page-acts .vote").dataset.ws, "123");
   assert.equal(head.querySelector(".lead"), null, "no heading text");
   const none = await rule164w3bFull({ ws: "" });
-  assert.deepEqual(labels(none.screen.querySelector(".page-acts")), ["open the folder", "Workshop page", "steam page"], "no Workshop ID: no thumbs");
+  assert.deepEqual(labels(none.screen.querySelector(".page-acts")), ["Open the folder", "Workshop page", "Steam page"], "no Workshop ID: no thumbs");
 });
 
 // 16 §4.2: the Used in card lists the plans and packs using each copy, says whether the
@@ -86,9 +86,9 @@ test("rule16_4: Used in: each copy's lists and packs, current-list presence, the
   const f = await rule164w3bFull();
   const used = f.screen.querySelector(".fd-used");
   const lines = used.querySelectorAll(".fd-useline").map((l) => l.textContent);
-  assert.deepEqual(lines, ["Workshop copydefault  pack Main", "local copyin no list or pack"]);
+  assert.deepEqual(lines, ["Workshop copydefault  pack Main", "local copyIn no list or pack"]);
   const now = used.querySelector(".fd-now");
-  assert.match(now.textContent, /^in the current list/);
+  assert.match(now.textContent, /^In the current list/);
   const sp = now.querySelector("button");
   assert.equal(sp.dataset.key, "space");
   sp.onclick();
@@ -149,12 +149,12 @@ test("rule16_4: full details' breadcrumbs follow the page they were opened from"
   const S = {
     screen: "full", fullName: "Royalty", fullFrom: "library",
     shell: { plan: { page: "plan:1" }, crumbs: {
-      library: [{ label: "library" }, { label: "mod library" }, { label: "all mods" }],
+      library: [{ label: "library" }, { label: "Mod library" }, { label: "All mods" }],
       "plan:1": [{ label: "library" }, { label: "lists" }, { label: "default" }],
     } },
   };
   const { crumbs } = sourceFunctions("shell.js", ["current", "crumbs"], { S, T: (s) => s });
-  assert.deepEqual(crumbs().map((c) => c.label), ["library", "mod library", "all mods", "Royalty"]);
+  assert.deepEqual(crumbs().map((c) => c.label), ["library", "Mod library", "All mods", "Royalty"]);
   S.fullFrom = "plan";
   assert.deepEqual(crumbs().map((c) => c.label), ["library", "lists", "default", "Royalty"]);
 });

@@ -8,7 +8,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// SourceUnused is what "remove unused" would remove: how many folders and their size.
+// SourceUnused is what "Remove unused" would remove: how many folders and their size.
 type SourceUnused struct {
 	Folders int    `json:"folders"`
 	Size    string `json:"size"`

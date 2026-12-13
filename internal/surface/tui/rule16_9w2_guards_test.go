@@ -88,7 +88,7 @@ func TestRule169TasksPanelGroups(t *testing.T) {
 	m.showTasks()
 	text := rule169w2Panel(t, m)
 	run, today := strings.Index(text, "running\n"), strings.Index(text, "\ntoday\n")
-	if m.panel.title != T("background tasks") || run != 0 || today < 0 || !strings.Contains(text[today:], "the release page did not answer") {
+	if m.panel.title != T("Background tasks") || run != 0 || today < 0 || !strings.Contains(text[today:], "the release page did not answer") {
 		t.Fatalf("%q:\n%s", m.panel.title, text)
 	}
 	if m.panel.choices != nil || m.panel.onEnter != nil || m.panel.keys != nil {
@@ -179,13 +179,13 @@ func TestRule169LinkDomainAfterText(t *testing.T) {
 // middle, so the first action and "? all keys" stay.
 func TestRule169HintsDropFromMiddle(t *testing.T) {
 	t.Parallel()
-	pairs := [][2]string{{"a", "first"}, {"b", "second"}, {"c", "third"}, {"d", "fourth"}, {"e", "fifth"}, {"f", "sixth"}, {"g", "seventh"}, {"?", "all keys"}}
+	pairs := [][2]string{{"a", "first"}, {"b", "second"}, {"c", "third"}, {"d", "fourth"}, {"e", "fifth"}, {"f", "sixth"}, {"g", "seventh"}, {"?", "All keys"}}
 	wide := ansi.Strip((&model{w: 300}).hintRender(pairs, ""))
-	if !strings.Contains(wide, "f sixth") || strings.Contains(wide, "seventh") || !strings.HasSuffix(wide, "? all keys") {
+	if !strings.Contains(wide, "f sixth") || strings.Contains(wide, "seventh") || !strings.HasSuffix(wide, "? All keys") {
 		t.Fatalf("7 pairs: %q", wide)
 	}
 	narrow := ansi.Strip((&model{w: 34}).hintRender(pairs, ""))
-	if !strings.HasPrefix(narrow, "a first") || !strings.HasSuffix(narrow, "? all keys") || strings.Contains(narrow, "fourth") {
+	if !strings.HasPrefix(narrow, "a first") || !strings.HasSuffix(narrow, "? All keys") || strings.Contains(narrow, "fourth") {
 		t.Fatalf("narrow: %q", narrow)
 	}
 }
@@ -199,7 +199,7 @@ func TestRule169EveryScreenAt80x24(t *testing.T) {
 	e.WriteFile(filepath.Join(e.UserData, "Player.log"), "RimWorld 1.6.4633 rev1261\n")
 	wideNav := ansi.Strip(strings.Split(direct(t, e, 200, 40).View(), "\n")[0])
 	nav := ansi.Strip(strings.Split(direct(t, e, 80, 24).View(), "\n")[0])
-	if name := T("mod library"); !strings.Contains(wideNav, name) || strings.Contains(nav, name) {
+	if name := T("Mod library"); !strings.Contains(wideNav, name) || strings.Contains(nav, name) {
 		t.Fatalf("navigation row at 200 %q, at 80 %q", wideNav, nav)
 	}
 	for _, s := range escPages {
@@ -258,7 +258,7 @@ func TestRule169LogChooser(t *testing.T) {
 		t.Fatalf("l: panel %+v", m.panel)
 	}
 	press(m, "enter")
-	if m.panel != nil || m.tab != tabProblems || !strings.Contains(m.status, T("the log is read")) {
+	if m.panel != nil || m.tab != tabProblems || !strings.Contains(m.status, T("Log read")) {
 		t.Fatalf("enter: tab %d, status %q", m.tab, m.status)
 	}
 }

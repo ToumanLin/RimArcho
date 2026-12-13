@@ -222,7 +222,7 @@ func TestRule05ScanSizeLimits(t *testing.T) {
 }
 
 // 05 §5.7 "Level": with no rule met, a scan that could not read something (native code, a DLL
-// that is not .NET) is "not fully read", never "nothing found".
+// that is not .NET) is "not fully read", never "Nothing found".
 func TestRule05IncompleteIsNeverNothingFound(t *testing.T) {
 	t.Parallel()
 	r := scan(t, map[string][]byte{"Assemblies/Native.dll": []byte("MZ not a .NET assembly"), "Plugins/x.so": []byte("\x7fELF")})

@@ -58,7 +58,7 @@ func TestPlanVerbs(t *testing.T) {
 	}
 
 	p, text, err := view.NewPlan(a, "Copy", "current")
-	if err != nil || !strings.Contains(text, "new list Copy: 2 mods") {
+	if err != nil || !strings.Contains(text, "New list Copy · 2 mods") {
 		t.Fatalf("new: %v %q", err, text)
 	}
 	// The new plan is open; the current one (launched) stays (07 §1.3).
@@ -93,7 +93,7 @@ func TestPlanVerbs(t *testing.T) {
 
 	// Switching writes no game file.
 	before := e.ReadModsConfig()
-	if _, text, err := view.UsePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Empty is the current list") {
+	if _, text, err := view.UsePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Empty is now the current list") {
 		t.Fatalf("use: %v %q", err, text)
 	}
 	if rows := mustPlans(t, a); planNames(t, rows) != "Empty*,default,Copy,Old" || !rows[0].Open {
@@ -108,7 +108,7 @@ func TestPlanVerbs(t *testing.T) {
 		t.Fatalf("editor shows %s with %d", st.Plan.Name, len(st.List))
 	}
 
-	if text, err := view.RenamePlan(a, rows[1].ID, "Main"); err != nil || text != "renamed Copy to Main" {
+	if text, err := view.RenamePlan(a, rows[1].ID, "Main"); err != nil || text != "Copy renamed to Main" {
 		t.Fatalf("rename: %v %q", err, text)
 	}
 	if _, err := view.RenamePlan(a, rows[1].ID, "old"); err == nil {
@@ -116,13 +116,13 @@ func TestPlanVerbs(t *testing.T) {
 	}
 
 	// Deleting the current plan makes another one current.
-	if w, err := view.RemovePlanWarn(a, rows[2].ID); err != nil || !strings.Contains(w, "cannot be undone") {
+	if w, err := view.RemovePlanWarn(a, rows[2].ID); err != nil || !strings.Contains(w, "can't be undone") {
 		t.Fatalf("warn %q %v", w, err)
 	}
-	if text, err := view.RemovePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "deleted Empty; now editing ") {
+	if text, err := view.RemovePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Deleted Empty · now editing ") {
 		t.Fatalf("remove: %v %q", err, text)
 	}
-	if _, _, err := view.UsePlan(a, rows[2].ID); err == nil || err.Error() != "that list is gone" {
+	if _, _, err := view.UsePlan(a, rows[2].ID); err == nil || err.Error() != "That list no longer exists." {
 		t.Fatalf("a deleted plan: %v", err)
 	}
 	rows = mustPlans(t, a)
@@ -140,14 +140,14 @@ func TestPlanVerbs(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, text, err = view.ImportAsPlan(a, imp, "Pasted")
-	if err != nil || !strings.HasPrefix(text, "new list Pasted: 4 mods") {
+	if err != nil || !strings.HasPrefix(text, "New list Pasted · 4 mods") {
 		t.Fatalf("import: %v %q", err, text)
 	}
 	st, _ := a.Loadout()
 	if st.Plan.ID != p.ID || len(st.List) != 4 {
 		t.Fatalf("imported plan %s %d", st.Plan.Name, len(st.List))
 	}
-	if v, _ := a.Store.Version(p.ID, 1); v == nil || v.Source != "import" || v.Note != "pasted list" {
+	if v, _ := a.Store.Version(p.ID, 1); v == nil || v.Source != "import" || v.Note != "Pasted list" {
 		t.Fatalf("v1 %+v", v)
 	}
 }
@@ -164,7 +164,7 @@ func TestInGameAndMarks(t *testing.T) {
 	e.MustRun("save")
 	g := view.InGame(a)
 	cur, _ := a.CurrentPlan()
-	if g == nil || g.PlanID != cur.ID || g.Version < 1 || g.Text != "in the game now: default v"+itoa(g.Version) {
+	if g == nil || g.PlanID != cur.ID || g.Version < 1 || g.Text != "In the game now: default v"+itoa(g.Version) {
 		t.Fatalf("in game %+v", g)
 	}
 	// Another plan becomes current: the game still holds default.
@@ -234,7 +234,7 @@ func TestHomePerPlan(t *testing.T) {
 	for _, r := range h.Rows {
 		order = append(order, r.Name+"="+r.State)
 	}
-	want := "Beta=not checked yet,Pack=checked when created,default=not checked yet,Alpha=1 problem in this list,Zeta=not checked yet"
+	want := "Beta=Not checked yet,Pack=Checked when created,default=Not checked yet,Alpha=1 problem in this list,Zeta=Not checked yet"
 	if strings.Join(order, ",") != want {
 		t.Fatalf("order\n got %v\nwant %s", order, want)
 	}
@@ -252,18 +252,18 @@ func TestHomePerPlan(t *testing.T) {
 		return 0, true, id != def0
 	}
 	h = view.BuildHome(a, b, n, plans, packs)
-	if h.Rows[0].State != "2 problems in this list" || h.Rows[2].State != "ready to play" {
+	if h.Rows[0].State != "2 problems in this list" || h.Rows[2].State != "Ready" {
 		t.Fatalf("hooked %+v", h.Rows)
 	}
-	// A check older than the list never says "ready to play": not for another plan, nor
+	// A check older than the list never says "Ready": not for another plan, nor
 	// for the current one.
-	if r := h.Rows[4]; r.State != "the files changed since the last check" || r.Level != "" {
+	if r := h.Rows[4]; r.State != "Files changed since last check" || r.Level != "" {
 		t.Fatalf("stale other plan %+v", r)
 	}
 	n.Stale = true
 	n.Items = nil
 	h = view.BuildHome(a, b, n, plans, packs)
-	if r := h.Rows[3]; !r.Current || r.State != "the files changed since the last check" || r.Level != "" {
+	if r := h.Rows[3]; !r.Current || r.State != "Files changed since last check" || r.Level != "" {
 		t.Fatalf("stale current plan %+v", r)
 	}
 }
@@ -290,13 +290,13 @@ func TestNavRecentLists(t *testing.T) {
 		return strings.Join(got, ",")
 	}
 	rows[0].Current = true // the oldest, still shown
-	if got := label(); got != "all lists (6),0,5,4,3" {
+	if got := label(); got != "All lists (6),0,5,4,3" {
 		t.Fatalf("by use: %s", got)
 	}
 	// Enabled 0 now, 2 before it, 1 before that; 3 is open in the editor.
 	rows[0].Enabled, rows[2].Enabled, rows[1].Enabled = 1, 2, 3
 	rows[3].Open = true
-	if got := label(); got != "all lists (6),0,2,1,5" {
+	if got := label(); got != "All lists (6),0,2,1,5" {
 		t.Fatalf("by enable: %s", got)
 	}
 }
@@ -314,17 +314,17 @@ func TestNavCapsAndCounts(t *testing.T) {
 	}
 	g := view.Nav(0, rows, packs)[1]
 	lists, pk := g.Items[0].Kids, g.Items[1].Kids
-	if lists[0].Label != "all lists (6)" {
+	if lists[0].Label != "All lists (6)" {
 		t.Fatalf("lists head %q", lists[0].Label)
 	}
 	var got []string
 	for _, k := range pk {
 		got = append(got, k.Label)
 	}
-	if strings.Join(got, ",") != "all packs (6),p5,p4,p3,p2" || pk[0].ID != view.PagePacks {
+	if strings.Join(got, ",") != "All packs (6),p5,p4,p3,p2" || pk[0].ID != view.PagePacks {
 		t.Fatalf("sidebar packs %v", got)
 	}
-	if few := view.Nav(0, rows[:2], packs[:2])[1]; few.Items[0].Kids[0].Label != "all lists" || len(few.Items[1].Kids) != 2 {
+	if few := view.Nav(0, rows[:2], packs[:2])[1]; few.Items[0].Kids[0].Label != "All lists" || len(few.Items[1].Kids) != 2 {
 		t.Fatalf("few: %+v", few.Items[0:2])
 	}
 }

@@ -32,7 +32,7 @@ test("problems, then the tools as icons, then save and launch", async () => {
   assert.ok(acts[0].classList.contains("prob"));
   const tools = acts[1];
   assert.ok(tools.classList.contains("ph-tools"));
-  assert.deepEqual(tools.children.map(label).map((s) => s.split(";")[0]), ["rescan", "rename", "import/export", "delete"]);
+  assert.deepEqual(tools.children.map(label).map((s) => s.split(";")[0]), ["rescan", "Rename", "Import/export", "Delete"]);
   for (const b of tools.children) {
     assert.equal(b.textContent, "", "a tool shows no words: " + label(b));
     assert.ok(b.title || b.attributes["aria-label"], "its words are on hover");
@@ -49,7 +49,7 @@ test("problems, then the tools as icons, then save and launch", async () => {
 
 test("the reset question has its own line, so the head does not mark it again", async () => {
   const mark = async (plan) => (await head({ plan })).acts.filter((a) => a.classList.contains("mark")).length;
-  assert.equal(await mark({ id: 7, conflict: true, conflictText: "not used yet" }), 1);
+  assert.equal(await mark({ id: 7, conflict: true, conflictText: "Not used yet" }), 1);
   assert.equal(await mark({ id: 7, conflict: true, reset: true, conflictText: "choose" }), 0);
 });
 

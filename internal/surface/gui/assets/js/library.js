@@ -117,7 +117,7 @@ function bar() {
       data: () => L.page,
       change: () => { L.cur = 0; load(); },
       leave: () => els && els.rows.focus(),
-      placeholder: () => T("search: words, tags:, source:, content:") + "  /",
+      placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
     });
   }
   return L.bar;
@@ -145,7 +145,7 @@ async function load(fresh, focusRef, read = null, focusID = "") {
     const copy = (p.rows || []).flatMap(r => r.insts).find(i => i.id === focusID);
     focusRef = copy?.ref;
     if (focusRef) L.sel = new Set([focusRef]);
-    else say("fail", T("this copy is no longer in the Mod library"));
+    else say("fail", T("This copy is no longer in the mod library"));
   }
   if (focusRef) for (const r of p.rows || []) if (r.insts.some((i) => i.ref === focusRef)) L.open.add(r.id);
   ops.setTable(p.opTable);
@@ -230,7 +230,7 @@ function lineageHas(ref) { return (L.page.rows || []).some((r) => r.insts.some((
 
 function build() {
   const sc = openScreen("library");
-  const w = page("fill library", lead(), rescanButton(T("rescan")));
+  const w = page("fill library", lead(), rescanButton(T("Rescan")));
   const root = el("div", "lib" + (L.full ? " full" : ""));
   const main = el("section", "lib-main card");
   const head = el("div", "lib-head");
@@ -357,8 +357,8 @@ function drawHead() {
   // the view switch (v): every mod, or grouped by tag (16 §2.9)
   const seg = el("div", "seg sub lib-view");
   seg.setAttribute("role", "tablist");
-  seg.setAttribute("aria-label", T("group by"));
-  for (const [v, label] of [["mods", T("mods")], ["tags", T("tags")]]) {
+  seg.setAttribute("aria-label", T("Group by"));
+  for (const [v, label] of [["mods", T("mods")], ["tags", T("Tags")]]) {
     const b = el("button", L.view === v ? "on" : "", label);
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", String(L.view === v));
@@ -369,7 +369,7 @@ function drawHead() {
   }
   // collapse all / expand all: the groups in the Tags view, the Mods' copies in the Mods view
   const fold = el("div", "lib-fold");
-  for (const [open, label, ic] of [[false, T("collapse all"), icon.fold], [true, T("expand all"), icon.unfold]]) {
+  for (const [open, label, ic] of [[false, T("Collapse all"), icon.fold], [true, T("Expand all"), icon.unfold]]) {
     const b = el("button");
     b.innerHTML = ic;
     b.title = label;
@@ -399,7 +399,7 @@ function drawRows() {
   if (!L.flat.length) {
     const p = L.page;
     box.removeAttribute("aria-activedescendant");
-    box.append(el("div", "lib-row empty", p.total ? T("no mod matches") : T("no mods yet (R scans the mod folders)")));
+    box.append(el("div", "lib-row empty", p.total ? T("No mod matches") : T("No mods yet (R scans the mod folders)")));
     return;
   }
   const frag = document.createDocumentFragment();
@@ -446,7 +446,7 @@ function rowEl(x, k) {
   }
   const originalName = x.t === "lin" || x.lone ? x.r.originalName : x.i.originalName;
   if (originalName) {
-    const original = Tf("original name: %s", originalName);
+    const original = Tf("Original name: %s", originalName);
     r.setAttribute("aria-description", original);
     r.title = original;
   }
@@ -483,11 +483,11 @@ function groupEl(x, k) {
   c.innerHTML = icon.chev;
   c.setAttribute("aria-hidden", "true");
   c.onclick = (e) => { e.stopPropagation(); toggleGroup(g.key); };
-  const t = el("span", "t", g.none ? T("no tag") : g.tag);
+  const t = el("span", "t", g.none ? T("No tag") : g.tag);
   t.id = r.id + "-name";
   const n = g.info && g.info.n !== g.rows.length ? Tf("%d of %d mods", g.rows.length, g.info.n) : Tf("%d mods", g.rows.length);
   cell.append(c, t, el("span", "gn", n));
-  if (g.info?.pinned) cell.append(el("span", "gn", T("on top")));
+  if (g.info?.pinned) cell.append(el("span", "gn", T("On top")));
   if (g.info?.note) cell.append(el("span", "gnote", firstLine(g.info.note)));
   r.append(cell);
   r.setAttribute("aria-labelledby", t.id);
@@ -535,11 +535,11 @@ function nameCell(x, k) {
     left.append(c);
     if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id)); // the cover picture (ui.thumbs, GitHub #20)
     left.append(el("span", "t", x.r.name));
-    if (x.r.new) left.append(el("span", "nw", T("new")));
+    if (x.r.new) left.append(el("span", "nw", T("New")));
   } else if (x.lone) {
     if (thumbsOn()) left.append(thumbEl(x.r.insts[0]?.id));
     left.append(el("span", "t", x.r.name));
-    if (x.r.new) left.append(el("span", "nw", T("new")));
+    if (x.r.new) left.append(el("span", "nw", T("New")));
   } else {
     const branch = el("span", "tree", "└");
     branch.setAttribute("aria-hidden", "true");
@@ -760,10 +760,10 @@ async function drawDetail(edit = "") {
   const box = els.scroll;
   const row = i && (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i.ref));
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("details")));
+  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Details")));
   // the copy's name and source are the details' own head and facts (16 §2.9): not again in the area's
   if (!i) { box.innerHTML = ""; box.dataset.ref = ""; frame = null; return; }
-  const openFull = el("button", "editor-full-link", T("view full details") + "  Enter ↵");
+  const openFull = el("button", "editor-full-link", T("View full details") + "  Enter ↵");
   openFull.onmousedown = (e) => e.stopPropagation();
   openFull.onclick = (e) => { e.stopPropagation(); full("library", i.id || i.ref); };
   els.dhead.append(openFull);
@@ -837,10 +837,10 @@ function drawTagManager(g) {
   box.dataset.stamp = "";
   const info = tagInfo(g);
   els.dhead.innerHTML = "";
-  els.dhead.append(el("span", "n", "3"), el("span", "t", T("tags")));
-  if (g) els.dhead.append(el("span", "q word-facts", info ? info.tag : T("no tag")));
+  els.dhead.append(el("span", "n", "3"), el("span", "t", T("Tags")));
+  if (g) els.dhead.append(el("span", "q word-facts", info ? info.tag : T("No tag")));
   if (info) {
-    const only = el("button", "editor-full-link", T("filter to this tag"));
+    const only = el("button", "editor-full-link", T("Filter to this tag"));
     only.onmousedown = (e) => e.stopPropagation();
     only.onclick = (e) => { e.stopPropagation(); bar().set("tags:" + info.tag, 1); };
     els.dhead.append(only);
@@ -911,20 +911,20 @@ function groupMenu(x, y, keys = false) {
   const acts = [];
   if (!g.none) {
     acts.push(
-      { label: T("rename"), key: "F2", run: () => startRename() },
-      { label: T("note"), key: "n", run: () => editTagNote() },
-      { label: T("merge into…"), key: "M", run: () => pickMerge(g.tag) },
-      { label: T("delete tag"), key: "Del", cls: "danger", run: () => confirmDelete([g.tag]) },
+      { label: T("Rename"), key: "F2", run: () => startRename() },
+      { label: T("Note"), key: "n", run: () => editTagNote() },
+      { label: T("Merge into…"), key: "M", run: () => pickMerge(g.tag) },
+      { label: T("Delete tag"), key: "Del", cls: "danger", run: () => confirmDelete([g.tag]) },
       { sep: true },
-      { label: T("filter to this tag"), run: () => bar().set("tags:" + g.tag, 1) },
+      { label: T("Filter to this tag"), run: () => bar().set("tags:" + g.tag, 1) },
       { sep: true },
     );
   }
   acts.push(
-    { label: T("collapse all"), run: () => foldAll(false) },
-    { label: T("expand all"), run: () => foldAll(true) },
+    { label: T("Collapse all"), run: () => foldAll(false) },
+    { label: T("Expand all"), run: () => foldAll(true) },
   );
-  pop.menu(x, y, acts, keys, { name: g.none ? T("no tag") : g.tag, opener: els.rows });
+  pop.menu(x, y, acts, keys, { name: g.none ? T("No tag") : g.tag, opener: els.rows });
 }
 
 // ---- ops: the selection's (the bar), else the cursor's ----
@@ -967,7 +967,7 @@ function drawBar() {
     b.onclick = () => run(c, copies, selected());
     bar.append(b);
   }
-  const x = el("button", "btn quiet", T("clear the selection"));
+  const x = el("button", "btn quiet", T("Clear the selection"));
   x.append(keyCaps("esc"));
   x.onclick = () => { L.sel.clear(); els.rows.dataset.sig = ""; drawRows(); drawBar(); hints(); };
   bar.append(x);
@@ -998,9 +998,9 @@ function byKey(k) {
   const c = ops.keyed([...by.keys()], k);
   if (c) return run(c, by.get(c), selected());
   const i = cursorCopy();
-  if (k === "ctrl+w" || k === "ctrl+s") return say("", T("no Workshop ID: not a Workshop mod"));
-  if (k === "ctrl+o") return say("", i && i.id ? T("the folder is not there") : T("RimArcho has not seen this copy: no folder"));
-  say("", T("nothing to do with this row"));
+  if (k === "ctrl+w" || k === "ctrl+s") return say("", T("No Workshop ID: not a Workshop mod"));
+  if (k === "ctrl+o") return say("", i && i.id ? T("Folder not found") : T("RimArcho has not seen this copy: no folder"));
+  say("", T("No actions for this row"));
 }
 
 // among: the selection the op was asked of (the bar, the row menu, a key), whose copies it
@@ -1009,7 +1009,7 @@ async function run(code, copies, among = copies) {
   const refs = copies.map((i) => i.ref);
   const i0 = copies[0];
   const o = ops.op(code);
-  if (S.busy.env && o.group !== 3) return say("busy", Tf("switching to %s", S.busy.env));
+  if (S.busy.env && o.group !== 3) return say("busy", Tf("Switching to %s", S.busy.env));
   const done = async (p) => {
     try { const t = await p; say("ok", typeof t === "string" ? t : t && t.text); } catch (e) { say("fail", errText(e)); }
     L.sel.clear();
@@ -1020,12 +1020,12 @@ async function run(code, copies, among = copies) {
     case "subscription-update":
       if (selected().length === 1 && i0.subscriptionKind === "page") return updatePage(i0.ref);
       break;
-    case "folder": return api.OpenFolder(i0.id).then(() => say("ok", T("opened the folder")), (e) => say("fail", errText(e)));
+    case "folder": return api.OpenFolder(i0.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
     case "linked": return api.ShowLink(i0.id).then((t) => say("", t), (e) => say("fail", errText(e)));
     case "steam": return api.OpenSteamWorkshop(i0.id || i0.ref).then((t) => say("ok", t), (e) => say("fail", errText(e)));
     case "workshop":
       if (i0.id) return api.OpenWorkshop(i0.id).then((t) => say("ok", t), (e) => say("", errText(e)));
-      return api.OpenURL(i0.page).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
+      return api.OpenURL(i0.page).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
     case "tags": {
       const row = (L.page.rows || []).find((r) => r.insts.some((x) => x.ref === i0.ref));
       return pop.tags(copies.filter((i) => i.id).map((i) => ({ id: i.id, name: row ? row.name : i.label })), () => load());
@@ -1065,7 +1065,7 @@ function leftOut(copies, among, label) {
     const r = rowOf(i);
     const name = r?.name || i.label || i.ref;
     const taken = r && r.insts.some((x) => has.has(x.ref));
-    const line = taken ? Tf("%s, its %s copy: left out, %s does not apply to it", name, i.label, label) : Tf("%s: left out, %s does not apply to it", name, label);
+    const line = taken ? Tf("%s, its %s copy: skipped · %s does not apply to it", name, i.label, label) : Tf("%s: skipped · %s does not apply to it", name, label);
     if (!lines.includes(line)) lines.push(line);
   }
   const out = lines.slice(0, 5);
@@ -1190,7 +1190,7 @@ export function where() {
   if (!L.page) return "";
   let s = `${T("Mod library")}    ${L.flat.length ? L.cur + 1 : 0} / ${L.flat.length}`;
   if (L.sel.size) s += "  " + Tf("%d selected", L.sel.size);
-  if (L.full) s += " › " + T("details");
+  if (L.full) s += " › " + T("Details");
   return s;
 }
 
@@ -1198,19 +1198,19 @@ export function where() {
 export function hintList() {
   const list = [];
   const x = L.flat[L.cur];
-  const other = { key: "v", label: L.view === "tags" ? T("every mod") : T("group by tag") };
+  const other = { key: "v", label: L.view === "tags" ? T("every mod") : T("Group by tag") };
   if (x && x.t === "grp" && !L.sel.size) {
-    list.push({ key: "← →", label: T("open / close") });
-    if (!x.g.none) list.push({ key: "F2", label: T("rename") }, { key: "n", label: T("note") }, { key: "M", label: T("merge into…") }, { key: "Del", label: T("delete tag") });
-    list.push(other, { key: "?", label: T("all keys") });
+    list.push({ key: "← →", label: T("Open / close") });
+    if (!x.g.none) list.push({ key: "F2", label: T("Rename") }, { key: "n", label: T("Note") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") });
+    list.push(other, { key: "?", label: T("All keys") });
     return list;
   }
   const codes = [...opsOf(selected()).keys()];
-  if (x && x.t === "inst" && !x.lone) list.push({ key: "←", label: T("open / close") });
-  list.push({ key: "enter", label: L.full ? T("back") : T("details") });
-  if (codes.includes("folder") || codes.includes("workshop")) list.push({ key: "ctrl+o", label: T("open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
-  list.push({ key: "/", label: T("search") }, { key: "\\", label: T("filter") }, other);
-  list.push({ key: "?", label: T("all keys") });
+  if (x && x.t === "inst" && !x.lone) list.push({ key: "←", label: T("Open / close") });
+  list.push({ key: "enter", label: L.full ? T("Back") : T("Details") });
+  if (codes.includes("folder") || codes.includes("workshop")) list.push({ key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
+  list.push({ key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, other);
+  list.push({ key: "?", label: T("All keys") });
   return list;
 }
 function hints() { ui.renderHints(); ui.renderWhere(); }

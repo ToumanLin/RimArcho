@@ -55,7 +55,7 @@ func TestBuildPackPageCheck(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Missing DLC no longer disables Play (09 §2, 10 §3): the page warns, and one press of
-	// "do not warn about this pack again" stops it (16 §2.5).
+	// "Do not warn about this pack again" stops it (16 §2.5).
 	if !pg.Warns || !pg.Check.Blocked() || !strings.Contains(strings.Join(pg.Check.Errors(), "; "), "缺 DLC：Biotech") || !strings.Contains(pg.Check.Items[0].Text, "为 1.6.4633 rev1261 创建") {
 		t.Fatalf("translated page with errors: %+v", pg)
 	}

@@ -8,7 +8,7 @@ async function setup() {
   const document = { activeElement: null };
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const fields = await loadModules("./fields.js", {
-    "./state.js": { el, esc: s => s, api: {}, T: s => s === "copied" ? "已复制" : s, errText: e => e.message, say() {} },
+    "./state.js": { el, esc: s => s, api: {}, T: s => s === "Copied" ? "已复制" : s, errText: e => e.message, say() {} },
     "/wails/runtime.js": { Clipboard: { SetText: async text => { if (!native) throw Error("no native clipboard"); copied.push(text); } } },
   }, { document, navigator: { clipboard: { writeText: async text => browser.push(text) } },
     setTimeout: fn => { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id) });
@@ -63,7 +63,7 @@ test("address text has no copy action; its button copies the full payload and re
   await flush(); assert.deepEqual(h.copied, []);
   const button = node.querySelector(".address-copy");
   assert.equal(button.tagName, "BUTTON"); assert.equal(button.type, "button");
-  assert.equal(button.title, "copy");
+  assert.equal(button.title, "Copy");
   for (let i = 0; i < 3; i++) {
     let prevented = false, stopped = false;
     button.dispatchEvent(event("", { type: "click", preventDefault() { prevented = true; }, stopPropagation() { stopped = true; } }));
@@ -78,7 +78,7 @@ test("address text has no copy action; its button copies the full payload and re
     button.dispatchEvent(event(key, { type: "keydown", preventDefault() { assert.fail(key); }, stopPropagation() { assert.fail(key); } }));
   }
   for (const fn of h.timers.values()) fn();
-  assert.equal(button.dataset.copied, undefined); assert.equal(button.title, "copy");
+  assert.equal(button.dataset.copied, undefined); assert.equal(button.title, "Copy");
   h.noNative(); await h.copy(path, button); assert.deepEqual(h.browser, [path]);
 });
 

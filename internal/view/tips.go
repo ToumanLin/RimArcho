@@ -15,7 +15,7 @@ func Tips() []Tip {
 		{Text: T("Want an earlier list back? Shift+H in the list editor shows saved and launched ones."), When: "any"},
 		{Text: T("Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back."), When: "any"},
 		{Text: T("Prefer commands? Press : to run archo commands. Tab completes them."), When: "any"},
-		{Text: T("Will the next launch work? Can it run lists what to fix first."), When: "any"},
+		{Text: T("Will the next launch work? Diagnostics lists what to fix first."), When: "any"},
 		{Text: T("Too many errors? Choose by Mod in Game log to see which Mods have the most."), When: "any"},
 		{Text: T("Could Mod updates break a long colony? A pack keeps its Mods' versions fixed."), When: "any"},
 		{Text: T("Will a save still load? Saves checks it against its list and says what would be lost."), When: "any"},

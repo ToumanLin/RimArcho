@@ -52,10 +52,10 @@ type MonitorLog struct {
 // MonitorKind words an inferredType ("" for none or an unknown one).
 func MonitorKind(inferred string) string {
 	k := map[string]string{
-		"PatchError": "patch error", "DefConfigError": "def config error", "CrossRefError": "cross-reference error",
-		"XMLSyntaxError": "XML load error", "AssemblyConflict": "assembly conflict", "TickException": "tick exception",
-		"DrawException": "draw exception", "NullReference": "null reference", "OutOfMemory": "out of memory",
-		"MissingTexture": "missing texture", "ObserverFailure": "Archo Monitor's own error",
+		"PatchError": "Patch error", "DefConfigError": "Def config error", "CrossRefError": "Cross-reference error",
+		"XMLSyntaxError": "XML load error", "AssemblyConflict": "Assembly conflict", "TickException": "Tick exception",
+		"DrawException": "Draw exception", "NullReference": "Null reference", "OutOfMemory": "Out of memory",
+		"MissingTexture": "Missing texture", "ObserverFailure": "Archo Monitor's own error",
 	}[inferred]
 	if k == "" {
 		return ""
@@ -86,12 +86,12 @@ func MonitorOf(a *app.App, st *app.LoadoutState, c *logs.Companion, links map[st
 	case !c.Ended.IsZero():
 		facts = append(facts, start+"–"+c.Ended.In(a.Loc).Format("15:04"))
 	case running:
-		facts = append(facts, Tf("since %s", start))
+		facts = append(facts, Tf("Since %s", start))
 	case c.Monitor:
-		facts = append(facts, Tf("%s, no exit line (it crashed or was killed)", start))
+		facts = append(facts, Tf("%s · no exit line (crashed or killed)", start))
 	}
 	if c.Full {
-		facts = append(facts, T("full: no new entries after 32 MiB"))
+		facts = append(facts, T("Full · no new entries after 32 MiB"))
 	}
 	m.Facts = strings.Join(facts, "  ")
 	entries := c.Entries
@@ -330,7 +330,7 @@ func MonitorAdd(a *app.App) (string, error) {
 	if _, err := a.AddMonitor(); err != nil {
 		return "", err
 	}
-	return T("added Archo Monitor after Harmony"), nil
+	return T("Archo Monitor added after Harmony"), nil
 }
 
 // MonitorDelta is what the log page's Monitor tab needs after a refresh (16 §2.10): the

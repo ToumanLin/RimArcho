@@ -18,7 +18,7 @@ const (
 	maintenanceLeaseKey = "maintenance:lease"
 )
 
-var ErrMaintenanceBusy = errors.New("database is busy; try compacting again later")
+var ErrMaintenanceBusy = errors.New("The database is busy. Compact again later.")
 
 // NeedSpaceError: the volume has less free space than a VACUUM may need (Need bytes).
 type NeedSpaceError struct{ Need int64 }

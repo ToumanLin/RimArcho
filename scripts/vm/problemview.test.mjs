@@ -69,7 +69,7 @@ test('installed provider search fills the open panel and cancels on close',async
     f.resolve({...detail,searching:true,primary:false,actions:[detail.actions[1]]});
     await new Promise(setImmediate);
     assert.equal(lookups.length,1);
-    assert.ok(f.box.querySelectorAll('p').some(p=>p.textContent==='searching installed mods…'));
+    assert.ok(f.box.querySelectorAll('p').some(p=>p.textContent==="Searching installed mods…"));
     assert.equal(f.box.querySelectorAll('button')[0].className,'');
     if(mode==='close')f.ctx.close();
     if(mode==='supersede')f.ctx.open('help','help',()=>{});
@@ -89,7 +89,7 @@ test('installed provider search fills the open panel and cancels on close',async
     if(mode==='complete') {
       assert.equal(f.box.querySelectorAll('button')[0].className,'go');
       assert.equal(f.box.querySelectorAll('button')[0].textContent,'enable Provider');
-      assert.ok(!f.box.querySelectorAll('p').some(p=>p.textContent==='searching installed mods…'));
+      assert.ok(!f.box.querySelectorAll('p').some(p=>p.textContent==="Searching installed mods…"));
     } else assert.equal(f.S.popup,before);
   }
 });

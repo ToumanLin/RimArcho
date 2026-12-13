@@ -32,7 +32,7 @@ test("a running game is refused before the open list becomes current or RAM is a
   for (const live of [{ running: true }, { blocked: "Game Config 1.6 runs on this installation" }]) {
     const h = await setup({ live, severity: "severe", unsaved: 2 });
     await h.launch();
-    assert.deepEqual(h.calls, [["say", "fail", live.blocked || "the game is running: close it first"]]);
+    assert.deepEqual(h.calls, [["say", "fail", live.blocked || "Game running. Close it first."]]);
   }
 });
 
@@ -45,13 +45,13 @@ test("the refusal for an unknown installation's game marks its folder alone", as
   assert.deepEqual(h.calls, [["say", "fail", blocked, [{ text: root, path: root }]]]);
   const own = await setup({ live: { running: true, paths: [{ text: root, path: root }] } });
   await own.launch();
-  assert.deepEqual(own.calls, [["say", "fail", "the game is running: close it first"]], "its own sentence has no folder");
+  assert.deepEqual(own.calls, [["say", "fail", "Game running. Close it first."]], "its own sentence has no folder");
 });
 
 test("with no game running, another list becomes current, then the RAM check, then the launch", async () => {
   const h = await setup();
   await h.launch();
-  assert.deepEqual(h.calls, [["use", 2], ["memory"], ["say", "busy", "starting…"], ["run", "launch"]]);
+  assert.deepEqual(h.calls, [["use", 2], ["memory"], ["say", "busy", "Starting…"], ["run", "launch"]]);
   const severe = await setup({ open: { id: 1, current: true }, severity: "severe" });
   await severe.launch();
   assert.deepEqual(severe.calls, [["memory"], ["confirm"]]);
@@ -60,7 +60,7 @@ test("with no game running, another list becomes current, then the RAM check, th
 test("a list not chosen yet is asked about once, by the launch itself", async () => {
   const h = await setup({ unsaved: 212, reset: { title: "kept" }, open: { id: 1, current: true } });
   await h.launch();
-  assert.deepEqual(h.calls, [["memory"], ["say", "busy", "starting…"], ["run", "launch"]]);
+  assert.deepEqual(h.calls, [["memory"], ["say", "busy", "Starting…"], ["run", "launch"]]);
 });
 
 test("a busy window refuses launch before asking about unsaved changes", async () => {
@@ -81,7 +81,7 @@ test("unsaved changes prompt before switching lists, checking RAM or writing to 
   await h.confirm();
   assert.deepEqual(h.calls, [
     ["unsaved confirm", 2], ["unsaved confirm", 2],
-    ["use", 2], ["memory"], ["say", "busy", "starting…"], ["run", "launch"],
+    ["use", 2], ["memory"], ["say", "busy", "Starting…"], ["run", "launch"],
   ]);
 });
 
@@ -90,7 +90,7 @@ test("confirming unsaved changes rechecks whether the game is running", async ()
   await h.launch();
   h.S.live.running = true;
   await h.confirm();
-  assert.deepEqual(h.calls, [["unsaved confirm", 1], ["say", "fail", "the game is running: close it first"]]);
+  assert.deepEqual(h.calls, [["unsaved confirm", 1], ["say", "fail", "Game running. Close it first."]]);
 });
 
 // The poll is up to two seconds old: with no game in it, the launch reads the running game
@@ -103,8 +103,8 @@ test("a game started since the last poll is refused all the same", async () => {
   assert.deepEqual(h.calls, [["live"], ["say", "fail", blocked, [{ text: root, path: root }]]]);
   const none = await setup({ fresh: {} });
   await none.launch();
-  assert.deepEqual(none.calls, [["live"], ["use", 2], ["memory"], ["say", "busy", "starting…"], ["run", "launch"]]);
+  assert.deepEqual(none.calls, [["live"], ["use", 2], ["memory"], ["say", "busy", "Starting…"], ["run", "launch"]]);
   const polled = await setup({ live: { running: true }, fresh: {} });
   await polled.launch();
-  assert.deepEqual(polled.calls, [["say", "fail", "the game is running: close it first"]], "a poll that saw it needs no second read");
+  assert.deepEqual(polled.calls, [["say", "fail", "Game running. Close it first."]], "a poll that saw it needs no second read");
 });

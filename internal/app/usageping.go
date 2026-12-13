@@ -122,7 +122,7 @@ func (a *App) ResetUsageID() (string, error) {
 func (a *App) ForgetUsageData(ctx context.Context) (int, error) {
 	url := feedback.PingURL()
 	if url == "" {
-		return 0, errors.New("there is no feedback relay to ask")
+		return 0, errors.New("No feedback relay to ask")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -138,7 +138,7 @@ func (a *App) ForgetUsageData(ctx context.Context) (int, error) {
 func (a *App) UsageHeld(ctx context.Context) (feedback.Held, error) {
 	url := feedback.PingURL()
 	if url == "" {
-		return feedback.Held{}, errors.New("there is no feedback relay to ask")
+		return feedback.Held{}, errors.New("No feedback relay to ask")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()

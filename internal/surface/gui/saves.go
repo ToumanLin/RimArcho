@@ -122,7 +122,7 @@ func (s *API) savesSession() (*app.App, error) {
 		return nil, errors.New("RimArcho was uninstalled; account operations are disabled")
 	}
 	if s.needsClosed { // the window is closing: Close has released the readers
-		return nil, errors.New(view.T("the window is closing"))
+		return nil, errors.New(view.T("Window is closing"))
 	}
 	if w.a == nil {
 		r, err := s.pageReader()
@@ -212,11 +212,11 @@ func (s *API) findSave(ref string) (*app.Save, error) {
 	l := s.saves.list
 	s.saves.mu.Unlock()
 	if l == nil {
-		return nil, errors.New(view.T("the saves are still being read"))
+		return nil, errors.New(view.T("Saves are still being read"))
 	}
 	sv, err := l.Find(ref)
 	if errors.Is(err, app.ErrNoSave) {
-		return nil, errors.New(view.T("that save is gone; the list is read again"))
+		return nil, errors.New(view.T("That save is gone. Reading the list again."))
 	}
 	return sv, err
 }
@@ -250,7 +250,7 @@ func (s *API) SaveContent(ref string) (*view.SaveContent, error) {
 		why := s.saves.failed[factsKey(sv)]
 		s.saves.mu.Unlock()
 		if why != "" {
-			v.Stale, v.Note = false, view.Tf("the save could not be read: %s", why)
+			v.Stale, v.Note = false, view.Tf("Couldn't read the save: %s", why)
 		} else {
 			s.readSelected(sv, asked)
 		}
@@ -349,7 +349,7 @@ func (s *API) SaveChoose(ref string, colony, clear bool) (string, error) {
 		if err := s.a.ClearSaveChoice(e.ID); err != nil {
 			return "", err
 		}
-		return view.T("Can it run checks the last loaded save again"), nil
+		return view.T("Diagnostics checks the last loaded save again"), nil
 	}
 	sv, err := s.findSave(ref)
 	if err != nil {
@@ -360,9 +360,9 @@ func (s *API) SaveChoose(ref string, colony, clear bool) (string, error) {
 		return "", err
 	}
 	if colony {
-		return view.Tf("Can it run checks the newest save of %s", ch.Name), nil
+		return view.Tf("Diagnostics checks the newest save of %s", ch.Name), nil
 	}
-	return view.Tf("Can it run checks %s", ch.Name), nil
+	return view.Tf("Diagnostics checks %s", ch.Name), nil
 }
 
 // SaveCopyTo copies a save into the current Game Config's Saves folder (12 §4.4), so the
@@ -389,7 +389,7 @@ func (s *API) SaveCopyTo(ref string) (*SaveFileReply, error) {
 		return nil, saveErr(err)
 	}
 	_, shown := app.SplitSaveName(filepath.Base(to))
-	return &SaveFileReply{Text: view.Tf("copied %s to the saves of %s as %s", sv.Name, e.Name, shown), Ref: app.SaveRef(to)}, nil
+	return &SaveFileReply{Text: view.Tf("Copied %s to the saves of %s as %s", sv.Name, e.Name, shown), Ref: app.SaveRef(to)}, nil
 }
 
 // appliedTarget is what the Saves page checks a save against (16 §2.11): what the Launch
@@ -450,9 +450,9 @@ func (s *API) SaveFix(ref string, mods []string, disableAdded, order bool) (*Sav
 	}
 	if sv.Plan == nil {
 		if sv.Pack != "" {
-			return nil, errors.New(view.Tf("%s is a save of pack %s, whose Mods do not change; make a list from this save instead", sv.Name, sv.Pack))
+			return nil, errors.New(view.Tf("%s is a save of pack %s, whose mods don't change. Make a list from this save instead.", sv.Name, sv.Pack))
 		}
-		return nil, errors.New(view.T("this save matches no list; make a list from it instead"))
+		return nil, errors.New(view.T("This save matches no list. Make a list from it instead."))
 	}
 	s.board, s.needs = nil, nil
 	if _, err := view.OpenPlan(s.a, sv.Plan.ID); err != nil {
@@ -501,7 +501,7 @@ func (s *API) SaveRename(ref, name string) (*SaveFileReply, error) {
 		return nil, saveErr(err)
 	}
 	_, shown := app.SplitSaveName(filepath.Base(to))
-	return &SaveFileReply{Text: view.Tf("renamed %s to %s", sv.Name, shown), Ref: app.SaveRef(to)}, nil
+	return &SaveFileReply{Text: view.Tf("%s renamed to %s", sv.Name, shown), Ref: app.SaveRef(to)}, nil
 }
 
 // ColonyRename names a colony in RimArcho (12 §4.1); "" gives it back its saves' name.
@@ -511,7 +511,7 @@ func (s *API) ColonyRename(key, name string) (string, error) {
 	l := s.saves.list
 	s.saves.mu.Unlock()
 	if l == nil {
-		return "", errors.New(view.T("the saves are still being read"))
+		return "", errors.New(view.T("Saves are still being read"))
 	}
 	var c *app.Colony
 	for _, x := range l.Colonies {
@@ -520,7 +520,7 @@ func (s *API) ColonyRename(key, name string) (string, error) {
 		}
 	}
 	if c == nil {
-		return "", errors.New(view.T("that colony is gone; the list is read again"))
+		return "", errors.New(view.T("That colony is gone. Reading the list again."))
 	}
 	game := c.GameName
 	if game == "" {
@@ -535,7 +535,7 @@ func (s *API) ColonyRename(key, name string) (string, error) {
 	if name = strings.TrimSpace(name); name == "" || name == game {
 		return view.Tf("%s has its saves' name again", game), nil
 	}
-	return view.Tf("renamed colony %s to %s", c.Name, name), nil
+	return view.Tf("Colony %s renamed to %s", c.Name, name), nil
 }
 
 // SaveCopy copies a save next to itself as "<name> (copy)" (12 §4.4).
@@ -554,7 +554,7 @@ func (s *API) SaveCopy(ref string) (*SaveFileReply, error) {
 		return nil, saveErr(err)
 	}
 	_, shown := app.SplitSaveName(filepath.Base(to))
-	return &SaveFileReply{Text: view.Tf("copied %s to %s", sv.Name, shown), Ref: app.SaveRef(to)}, nil
+	return &SaveFileReply{Text: view.Tf("Copied %s to %s", sv.Name, shown), Ref: app.SaveRef(to)}, nil
 }
 
 // SaveFilesReply is a backup's or recycling's preview (Preview) or result (Text).
@@ -574,7 +574,7 @@ func (s *API) savesOf(refs []string) ([]*app.Save, error) {
 		out = append(out, sv)
 	}
 	if len(out) == 0 {
-		return nil, errors.New(view.T("no save chosen"))
+		return nil, errors.New(view.T("No save chosen"))
 	}
 	return out, nil
 }
@@ -623,7 +623,7 @@ func (s *API) SaveTrash(refs []string, yes bool, token string) (*SaveFilesReply,
 	return &SaveFilesReply{Text: view.SaveFilesText(r, false), Failed: len(r.Errs) > 0}, nil
 }
 
-// SaveNewList makes a new list from the save's Mods, as All lists' "from a save" does
+// SaveNewList makes a new list from the save's Mods, as All lists' "From a save" does
 // (07 §7, 12 §4.4): named after the colony, opened in the editor, not made current. With
 // analyze it also starts the analysis of the new list (background task, 16 §2.16) and
 // the page does not move.
@@ -650,9 +650,9 @@ func (s *API) SaveNewList(ref string, analyze bool) (*PlanDone, error) {
 	// own (12 §4.6); the page stays and checks the save again when it is done.
 	if err == nil && analyze {
 		if s.startAnalyzeOf(p.Name, false) {
-			d.Text += "  " + view.Tf("analysing %s…", p.Name)
+			d.Text += "  " + view.Tf("Analysing %s…", p.Name)
 		} else {
-			d.Text += "  " + view.T("an analysis is already running; analyse the new list once it is done")
+			d.Text += "  " + view.T("An analysis is already running. Analyse the new list once it is done.")
 		}
 		d.Page = ""
 	}
@@ -674,10 +674,10 @@ func (s *API) OpenSaveFolder(ref string) error {
 // saveErr words the core's refusals for the status line.
 func saveErr(err error) error {
 	if errors.Is(err, app.ErrGameRunning) {
-		return errors.New(view.T("the game is running: close it first"))
+		return errors.New(view.T("Game running. Close it first."))
 	}
 	if errors.Is(err, app.ErrPreviewChanged) {
-		return errors.New(view.T("the saves changed since you were shown them; press it again to see them as they are now"))
+		return errors.New(view.T("The saves changed since they were shown. Press again to see them as they are now."))
 	}
 	return errors.New(view.Humanize(nil, err.Error()))
 }

@@ -67,7 +67,7 @@ func TestFilterBoardGroups(t *testing.T) {
 		src += fmt.Sprintf("%s=%d/%d ", v.Filter, v.Count, v.On)
 	}
 	if src != "source:workshop=3/1 source:local=1/0 source:official=1/0 " {
-		t.Errorf("source: %s", src)
+		t.Errorf("Source: %s", src)
 	}
 	ver := by["version"].Values
 	if len(ver) == 0 || ver[0].Filter != "version:1.6" || !ver[0].Cur || ver[0].Count != 2 {
@@ -97,7 +97,7 @@ func TestFilterBoardNoTag(t *testing.T) {
 		switch g.Key {
 		case "tag":
 			last := g.Values[len(g.Values)-1]
-			if last.Filter != "has:notag" || last.Count != 2 || last.On != 1 || last.Label != "no tag" {
+			if last.Filter != "has:notag" || last.Count != 2 || last.On != 1 || last.Label != "No tag" {
 				t.Errorf("tags group ends with %+v", last)
 			}
 		case "has":

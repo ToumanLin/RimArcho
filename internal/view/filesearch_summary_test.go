@@ -13,7 +13,7 @@ import (
 func TestFileSearchSummaryStates(t *testing.T) {
 	t.Parallel()
 	run := view.NewFileSearchRun()
-	if summary := run.Update(0).Summary; summary != "searching…" {
+	if summary := run.Update(0).Summary; summary != "Searching…" {
 		t.Fatalf("undiscovered scope: %q", summary)
 	}
 	e := testkit.New(t)
@@ -27,7 +27,7 @@ func TestFileSearchSummaryStates(t *testing.T) {
 	cancel()
 	run = view.NewFileSearchRun()
 	run.Search(ctx, nil, view.FileSearchReq{})
-	if summary := run.Update(0).Summary; !strings.HasPrefix(summary, "stopped:") {
+	if summary := run.Update(0).Summary; !strings.HasPrefix(summary, "Stopped · ") {
 		t.Fatalf("stopped is not empty completion: %q", summary)
 	}
 	run = view.NewFileSearchRun()

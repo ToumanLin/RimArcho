@@ -68,7 +68,7 @@ func TestRule07PinnedWorkshopCopyNamesTheBackup(t *testing.T) {
 		t.Fatal(err)
 	}
 	mod := st.Ix.ByID[refID(t, e, "Pinned", source.Workshop)]
-	if got := view.UnloadableWhy(st, mod); !strings.HasPrefix(got, "backup version: the game uses ") {
+	if got := view.UnloadableWhy(st, mod); !strings.HasPrefix(got, "Backup version: the game uses ") {
 		t.Fatalf("hidden Workshop copy: %q", got)
 	}
 }

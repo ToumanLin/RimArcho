@@ -43,15 +43,15 @@ func TestLogClusterReport(t *testing.T) {
 		return view.FeedbackPreview(pr.Text(), view.FeedbackAttachments(e.App, st, pr.Options(), nil))
 	}
 	text := attach(row.Finding)
-	for _, want := range []string{"the diagnosis " + row.Finding, "id: " + row.Finding, "kind: " + row.Code, "attributed to: Vanilla Expanded Framework  oskarpotocki.vanillafactionsexpanded.core"} {
+	for _, want := range []string{"The diagnosis " + row.Finding, "id: " + row.Finding, "kind: " + row.Code, "attributed to: Vanilla Expanded Framework  oskarpotocki.vanillafactionsexpanded.core"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("report lacks %q:\n%s", want, text)
 		}
 	}
-	if gone := attach("log:Player.log:E9999"); !strings.Contains(gone, "not in the game log now") {
+	if gone := attach("log:Player.log:E9999"); !strings.Contains(gone, "Not in the game log now") {
 		t.Errorf("a missing cluster:\n%s", gone)
 	}
-	if gone := attach("log:Other.log:E1"); !strings.Contains(gone, "not in the game log now") {
+	if gone := attach("log:Other.log:E1"); !strings.Contains(gone, "Not in the game log now") {
 		t.Errorf("another file:\n%s", gone)
 	}
 }

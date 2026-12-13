@@ -14,7 +14,7 @@ func (m *model) promptDirectories() bool {
 		m.say(sayFail, err.Error())
 		return false
 	}
-	p := &panel{title: T("some directories need their new location")}
+	p := &panel{title: T("Some directories need a new location")}
 	ids := map[string]app.ManagedDirectory{}
 	for _, d := range view.DirectoriesToLocate(dirs) {
 		if !view.DirectoryNeedsLocation(d) {
@@ -27,7 +27,7 @@ func (m *model) promptDirectories() bool {
 	if len(p.choices) == 0 {
 		return false
 	}
-	p.choices = append(p.choices, T("skip for now"))
+	p.choices = append(p.choices, T("Skip for now"))
 	p.onPick = func(m *model, choice string) tea.Cmd {
 		if d, ok := ids[choice]; ok {
 			return m.locateDirectory(d.ID, choice, d.Configs)
@@ -43,9 +43,9 @@ func (m *model) promptDirectories() bool {
 func (m *model) locateDirectory(id, label string, configs []string) tea.Cmd {
 	ask := label + "  "
 	if len(configs) > 1 {
-		ask += T("every Game Config on this game folder moves with it:") + " " + strings.Join(configs, ", ") + "  "
+		ask += T("Every game config on this game folder moves with it:") + " " + strings.Join(configs, ", ") + "  "
 	}
-	m.prompt = &prompt{label: ask + T("new directory path") + ": ", submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: ask + T("New directory path") + ": ", submit: func(m *model, text string) tea.Cmd {
 		if strings.TrimSpace(text) == "" {
 			return nil
 		}
@@ -54,7 +54,7 @@ func (m *model) locateDirectory(id, label string, configs []string) tea.Cmd {
 			return m.locateDirectory(id, label, configs)
 		}
 		m.reload()
-		m.say(sayOK, T("done"))
+		m.say(sayOK, T("Done"))
 		m.promptDirectories()
 		return nil
 	}}

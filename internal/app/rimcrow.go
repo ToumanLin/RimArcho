@@ -630,7 +630,7 @@ func (ci *crowImport) addRule(part, kind, pa, pb, label string) error {
 	rep.RuleNew++
 	rep.part(part).New++
 	rep.item(part, la, kind, lb, false)
-	r := &store.UserRule{Kind: kind, A: la, B: lb, Note: "imported from RimCrow", Created: ci.a.Now().UTC()}
+	r := &store.UserRule{Kind: kind, A: la, B: lb, Note: "Imported from RimCrow", Created: ci.a.Now().UTC()}
 	ci.existing = append(ci.existing, r)
 	if ci.opt.DryRun {
 		return nil

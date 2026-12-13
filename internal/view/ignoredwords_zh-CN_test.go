@@ -53,7 +53,7 @@ func TestIgnoredRulesSayWhatTheyStop(t *testing.T) {
 		out := map[string]view.SettingItem{}
 		for _, it := range view.IgnoredGroup(e.App, st).Items[1:] {
 			out[it.Value] = it
-			if it.Label != view.T("load-order rule") || strings.Contains(it.Value, "decl:") || strings.Contains(it.Value, "tester.") || strings.Contains(it.Value, "ferny") {
+			if it.Label != view.T("Load-order rule") || strings.Contains(it.Value, "decl:") || strings.Contains(it.Value, "tester.") || strings.Contains(it.Value, "ferny") {
 				t.Errorf("row %q | %q", it.Label, it.Value)
 			}
 			if !strings.HasPrefix(it.Hover, "decl:") && !strings.HasPrefix(it.Hover, "official:") {

@@ -9,7 +9,7 @@ import (
 
 // 16 §2.4 "The conclusion": the first state that applies wins: the running game, counted
 // items ("(so far)" while the files are checked), checking, never checked, check failed,
-// files changed, the last save; "ready to play" only when none applies. Not parallel: the
+// files changed, the last save; "Ready" only when none applies. Not parallel: the
 // interface language is the process's.
 func TestRule1621ConclusionOrder(t *testing.T) {
 	SetLang("en")
@@ -18,17 +18,17 @@ func TestRule1621ConclusionOrder(t *testing.T) {
 		text  string
 		level string
 	}{
-		{ConclusionIn{Running: true, Counted: 2, Checking: true, Never: true, Save: "error"}, "the game is running; 2 to handle before you play", ConcludeOK},
-		{ConclusionIn{Running: true, Never: true}, "the game is running", ConcludeOK},
-		{ConclusionIn{Counted: 1, Start: true, Checking: true}, "1 to handle before you play (so far)", ConcludeErr},
-		{ConclusionIn{Counted: 3, Never: true, Save: "error"}, "3 to handle before you play", ConcludeWarn},
-		{ConclusionIn{Checking: true, Never: true, Failed: true}, "the list is fine so far", ConcludeMuted},
-		{ConclusionIn{Never: true, Failed: true, Stale: true}, "the list is fine; the mods' files are not checked yet", ConcludeHint},
-		{ConclusionIn{Failed: true, Stale: true, Save: "error"}, "the list is fine; the file check did not finish", ConcludeWarn},
-		{ConclusionIn{Stale: true, Save: "error"}, "the list is fine; mod files changed since the last check", ConcludeHint},
-		{ConclusionIn{Save: "error"}, "the list can run; your last save will not load cleanly", ConcludeWarn},
-		{ConclusionIn{Save: "warning"}, "the list can run; your last save will lose content", ConcludeWarn},
-		{ConclusionIn{Save: "ok"}, "ready to play", ConcludeOK},
+		{ConclusionIn{Running: true, Counted: 2, Checking: true, Never: true, Save: "error"}, "Game running · 2 to fix before launch", ConcludeOK},
+		{ConclusionIn{Running: true, Never: true}, "Game running", ConcludeOK},
+		{ConclusionIn{Counted: 1, Start: true, Checking: true}, "1 to fix before launch (so far)", ConcludeErr},
+		{ConclusionIn{Counted: 3, Never: true, Save: "error"}, "3 to fix before launch", ConcludeWarn},
+		{ConclusionIn{Checking: true, Never: true, Failed: true}, "List OK so far", ConcludeMuted},
+		{ConclusionIn{Never: true, Failed: true, Stale: true}, "List OK · files not checked", ConcludeHint},
+		{ConclusionIn{Failed: true, Stale: true, Save: "error"}, "List OK · file check unfinished", ConcludeWarn},
+		{ConclusionIn{Stale: true, Save: "error"}, "List OK · files changed since check", ConcludeHint},
+		{ConclusionIn{Save: "error"}, "Runs · last save won't load cleanly", ConcludeWarn},
+		{ConclusionIn{Save: "warning"}, "Runs · last save loses content", ConcludeWarn},
+		{ConclusionIn{Save: "ok"}, "Ready", ConcludeOK},
 	} {
 		if text, level := Conclusion(c.in); text != c.text || level != c.level {
 			t.Errorf("Conclusion(%+v) = %q, %q; want %q, %q", c.in, text, level, c.text, c.level)
@@ -38,7 +38,7 @@ func TestRule1621ConclusionOrder(t *testing.T) {
 
 // 16 §2.3: a plan row's state on Launch: "not checked yet" without a check; "N problems in
 // this list" from its counted items, even when the check is older than the list; with none
-// and a stale check "the files changed since the last check", never "ready to play".
+// and a stale check "Files changed since last check", never "Ready".
 func TestRule1621PlanStateWording(t *testing.T) {
 	SetLang("en")
 	for _, c := range []struct {
@@ -46,12 +46,12 @@ func TestRule1621PlanStateWording(t *testing.T) {
 		checked, stale bool
 		text, level    string
 	}{
-		{0, false, false, "not checked yet", ""},
-		{5, false, true, "not checked yet", ""},
+		{0, false, false, "Not checked yet", ""},
+		{5, false, true, "Not checked yet", ""},
 		{1, true, false, "1 problem in this list", LevelBad},
 		{2, true, true, "2 problems in this list", LevelBad},
-		{0, true, true, "the files changed since the last check", ""},
-		{0, true, false, "ready to play", HomeOK},
+		{0, true, true, "Files changed since last check", ""},
+		{0, true, false, "Ready", HomeOK},
 	} {
 		if text, level := planState(c.k, c.checked, c.stale); text != c.text || level != c.level {
 			t.Errorf("planState(%d, %v, %v) = %q, %q; want %q, %q", c.k, c.checked, c.stale, text, level, c.text, c.level)
@@ -92,7 +92,7 @@ func TestRule1621LaunchHintFirstCountedCheck(t *testing.T) {
 }
 
 // 16 §2.4 "The last run": the run's counted error groups add up per Mod, most errors first
-// (errors without a Mod are "unknown source"); uncounted and dimmed groups are left out; the
+// (errors without a Mod are "Unknown source"); uncounted and dimmed groups are left out; the
 // summary carries 60 Mods and counts the rest as More.
 func TestRule1621RunSummaryByModCapped(t *testing.T) {
 	SetLang("en")
@@ -111,7 +111,7 @@ func TestRule1621RunSummaryByModCapped(t *testing.T) {
 	for _, m := range s.Mods {
 		got = append(got, m.Name+"="+itoaRule1621(m.Errors))
 	}
-	if s.Errors != 13 || strings.Join(got, ",") != "Mod a=7,Mod b=5,unknown source=1" || s.More != 0 {
+	if s.Errors != 13 || strings.Join(got, ",") != "Mod a=7,Mod b=5,Unknown source=1" || s.More != 0 {
 		t.Fatalf("summary %d errors, %v, more %d", s.Errors, got, s.More)
 	}
 	var many []Need

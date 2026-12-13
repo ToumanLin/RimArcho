@@ -33,9 +33,9 @@ test("Updates lists every entry it got and counts only the server's older ones",
 });
 
 test("a Git update whose commits are not known says so, not as a failure", async () => {
-  const host = await draw({ source: "github", from: "GitHub releases", state: "no range", say: "which commits this update brought is not known", link: "https://github.com/a/b/commits" }, {});
+  const host = await draw({ source: "github", from: "GitHub releases", state: "no range", say: "Commits in this update unknown", link: "https://github.com/a/b/commits" }, {});
   const say = host.querySelector(".cn-say");
-  assert.equal(say.textContent, "which commits this update brought is not known");
+  assert.equal(say.textContent, "Commits in this update unknown");
   assert.ok(!say.classList.contains("off"));
 });
 

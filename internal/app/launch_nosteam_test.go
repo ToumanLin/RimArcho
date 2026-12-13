@@ -315,7 +315,7 @@ func TestSteamLaunchWithoutSteamsExecutable(t *testing.T) {
 	// The window and the TUI say it in the status line.
 	e.Advance(time.Hour)
 	text, err := view.Apply(e.App, view.ListLaunch)
-	if err != nil || !strings.Contains(text, "started directly, not through Steam: Steam would look for RimWorld.exe") {
+	if err != nil || !strings.Contains(text, "Started directly, not through Steam: Steam would look for RimWorld.exe") {
 		t.Fatalf("status text %q, %v", text, err)
 	}
 

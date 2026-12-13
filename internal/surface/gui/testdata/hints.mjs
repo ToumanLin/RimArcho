@@ -5,7 +5,7 @@ import { loadModules } from "./dom.mjs";
 // 16 §2.2, §3.1 rule 4: renderHints trims through hintLine, which keeps ? all keys last.
 const { hintLine, HINT_MAX } = await loadModules("./hintline.js", {});
 const acts = (n) => Array.from({ length: n }, (_, i) => ({ key: "k" + i, label: "a" + i }));
-const help = { key: "?", label: "all keys" };
+const help = { key: "?", label: "All keys" };
 const keys = (list) => Array.from(list, (a) => a.key); // an array of this realm
 
 test("a short line is kept as it is", () => {
@@ -19,7 +19,7 @@ test("a long line keeps its first actions and ends with ?", () => {
 });
 
 test("the editor's esc goes before ?, and the actions give way to it", () => {
-  const line = hintLine([...acts(6), help], [{ key: "esc", label: "clear the selection" }]);
+  const line = hintLine([...acts(6), help], [{ key: "esc", label: "Clear the selection" }]);
   assert.deepEqual(keys(line), ["k0", "k1", "k2", "k3", "k4", "esc", "?"]);
 });
 
@@ -44,7 +44,7 @@ test("navigation keys enter keyboard mode; shortcuts do not", () => {
 });
 
 test("helpOf takes the page's ? and falls back to the window's", () => {
-  const own = { key: "?", label: "every key here" }, win = { key: "?", label: "all keys" };
+  const own = { key: "?", label: "every key here" }, win = { key: "?", label: "All keys" };
   assert.equal(helpOf([...acts(2), own], win), own);
   assert.equal(helpOf(acts(2), win), win);
 });
@@ -79,14 +79,14 @@ test("the bar: ? at rest, the line after an arrow, nothing new after a shortcut"
   scope.S.popup = null;
   f.renderHints();
   assert.equal(groups(), 0, "mouse mode: no line");
-  assert.match(nodes["#hints-help"].getAttribute("aria-label") || "", /all keys/, "? has its name");
-  assert.match(helpText(), /\?.*all keys/, "mouse mode: ? all keys");
+  assert.match(nodes["#hints-help"].getAttribute("aria-label") || "", /All keys/, "? has its name");
+  assert.match(helpText(), /\?.*All keys/, "mouse mode: ? all keys");
   listeners.keydown({ key: "n", isTrusted: true, target: {} });
   assert.equal(groups(), 0, "a shortcut brings no line");
   listeners.keydown({ key: "ArrowDown", isTrusted: true, target: {} });
   assert.equal(groups(), 3, "an arrow: the line, without ?");
-  assert.match(helpText(), /all keys/, "? stays at the end, once");
+  assert.match(helpText(), /All keys/, "? stays at the end, once");
   listeners.pointerdown({});
   assert.equal(groups(), 0, "a mouse press: back to the bar at rest");
-  assert.match(helpText(), /all keys/);
+  assert.match(helpText(), /All keys/);
 });

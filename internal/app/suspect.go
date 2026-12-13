@@ -16,7 +16,7 @@ import (
 // press send. A report changes nothing in RimArcho; only a signed known-bad list entry does.
 
 // ErrNotWorkshop: only a Workshop item can be reported (the relay keys reports by its ID).
-var ErrNotWorkshop = errors.New("only a Steam Workshop mod can be reported")
+var ErrNotWorkshop = errors.New("Only Steam Workshop mods can be reported")
 
 // SuspectFor is the report of m with note: its Workshop ID, this RimArcho's version, the
 // scan's level and rules with their levels (empty when it was never read) and the SHA-256 of

@@ -136,7 +136,7 @@ test('background updates preserve hint links and evidence without counting them 
   assert.equal(h.state.board.reasons.one[0].content.text[2].id, 'two');
   assert.equal(h.state.board.reasons.one[0].evidence.label, hint.evidence.label);
   assert.equal(h.state.board.reasons.one[0].actions.length, 0);
-  assert.equal(h.context.chip().children[1].textContent, 'suggestions');
+  assert.equal(h.context.chip().children[1].textContent, 'Suggestions');
   const warning = { counted: true, status: 2, mods: ['one'], text: 'warning', section: 0 };
   for (const items of [[warning, hint], [hint, warning]]) {
     h.context.event(update(items));

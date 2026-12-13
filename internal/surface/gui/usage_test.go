@@ -17,8 +17,8 @@ import (
 // asciiWords is a run of English words left in a translated line.
 var asciiWords = regexp.MustCompile(`[A-Za-z]{3,} [A-Za-z]{3,}`)
 
-// 16 §2.14 "Usage count": Settings › accounts and network › privacy's "what the relay holds",
-// "delete my data" and "new ID" run usage held, forget and reset-id, and the status line
+// 16 §2.14 "Usage count": Settings › accounts and network › privacy's "What the relay holds",
+// "Delete my data" and "new ID" run usage held, forget and reset-id, and the status line
 // reads in the interface language (VM round 2026-12-06 V3, bugs 1 and 4).
 func TestPrivacyIDActions(t *testing.T) {
 	var got []string
@@ -82,7 +82,7 @@ func TestPrivacyIDActions(t *testing.T) {
 	// nothing listening: the cause stays in parentheses, the sentence is the interface's
 	t.Setenv("RIMARCHO_USAGE_PING", "http://127.0.0.1:1/ping")
 	_, err = api.ApplySetting([]string{"usage", "held"}, "")
-	head, _, _ := strings.Cut(view.T("could not reach the feedback relay (%s); try again later"), "%s")
+	head, _, _ := strings.Cut(view.T("Couldn't reach the feedback relay (%s). Try again later."), "%s")
 	if err == nil || asciiWords.MatchString(head) || !strings.HasPrefix(err.Error(), head) || strings.Contains(err.Error(), "Post ") {
 		t.Errorf("zh unreachable: %v", err)
 	}

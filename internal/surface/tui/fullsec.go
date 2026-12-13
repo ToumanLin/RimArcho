@@ -56,7 +56,7 @@ func (m *model) secLines(w int) []dline {
 	}
 	var out []dline
 	if m.fsecs.secs == nil {
-		return []dline{{text: sDimS.Render(fit(T("loading…"), w))}}
+		return []dline{{text: sDimS.Render(fit(T("Loading…"), w))}}
 	}
 	for i, s := range m.fsecs.secs {
 		title := fmt.Sprintf("%d  %s", i+1, s.Title)

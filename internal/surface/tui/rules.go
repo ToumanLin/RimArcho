@@ -145,7 +145,7 @@ func (m *model) rulesKey(k tea.KeyMsg) tea.Cmd {
 	case "r":
 		it := m.current()
 		if it == nil || it.id == "" {
-			m.say(sayInfo, T("choose a mod in the lists first"))
+			m.say(sayInfo, T("Choose a mod in the lists first"))
 			return nil
 		}
 		r.form = &ruleForm{kind: "after", a: view.RuleMod{Ref: it.ref, ID: it.id, Name: it.name}, field: 1}
@@ -170,11 +170,11 @@ func (m *model) rulesKey(k tea.KeyMsg) tea.Cmd {
 			}
 			r.removed = removed
 			m.rulesChanged()
-			m.say(sayOK, text+"  "+Tf("u %s", T("undo")))
+			m.say(sayOK, text+"  "+Tf("u %s", T("Undo")))
 		}
 	case "u", "ctrl+z":
 		if undo == nil {
-			m.say(sayInfo, T("nothing to undo"))
+			m.say(sayInfo, T("Nothing to undo"))
 			return nil
 		}
 		text, err := view.RestoreRule(m.app, undo)
@@ -325,7 +325,7 @@ func (m *model) ruleSave() tea.Cmd {
 		spec = app.RuleSpec{Kind: "ignore", Target: f.target, Note: f.note}
 	} else if r.kind(f.kind).Two {
 		if f.b == nil {
-			m.say(sayFail, T("choose the other mod"))
+			m.say(sayFail, T("Choose the other mod"))
 			f.field = 1
 			return nil
 		}
@@ -361,7 +361,7 @@ func (m *model) rulesLines(n int) []string {
 		}
 		return sDimS.Render(s)
 	}
-	out := []string{"  " + seg(!r.all, T("only the current list")) + sDimS.Render("   ") + seg(r.all, T("all load-order rules")) + sDimS.Render("   a"), ""}
+	out := []string{"  " + seg(!r.all, T("Only the current list")) + sDimS.Render("   ") + seg(r.all, T("All load-order rules")) + sDimS.Render("   a"), ""}
 	if r.form != nil && r.form.id == 0 {
 		out = append(out, m.ruleFormLines(w)...)
 		out = append(out, "")
@@ -395,9 +395,9 @@ func (m *model) rulesLines(n int) []string {
 		}
 	}
 	if len(rows) == 0 && (r.form == nil || r.form.id != 0) {
-		msg := T("no load-order rules yet")
+		msg := T("No load-order rules yet")
 		if !r.all && r.data != nil && len(r.data.Rows) > 0 {
-			msg = Tf("no rule names a mod of this list; a shows all %d", len(r.data.Rows))
+			msg = Tf("No rule names a mod in this list · a shows all %d", len(r.data.Rows))
 		}
 		body = append(body, "    "+sDimS.Render(msg))
 	}
@@ -449,7 +449,7 @@ func (m *model) ruleFormLines(w int) []string {
 			}
 		}
 	}
-	out = append(out, "  "+sAccent.Render("┃ ")+sDimS.Render(T("note (optional)")+"  ")+box(f.field == 2, f.note))
+	out = append(out, "  "+sAccent.Render("┃ ")+sDimS.Render(T("Note (optional)")+"  ")+box(f.field == 2, f.note))
 	return out
 }
 
@@ -457,31 +457,31 @@ func (m *model) ruleFormLines(w int) []string {
 func (m *model) rulesPairs() [][2]string {
 	r := &m.rules
 	if f := r.form; f != nil {
-		pairs := [][2]string{{"tab", T("next field")}}
+		pairs := [][2]string{{"tab", T("Next field")}}
 		switch {
 		case f.field == 0:
-			pairs = append(pairs, [2]string{"←→", T("kind")})
+			pairs = append(pairs, [2]string{"←→", T("Kind")})
 		case f.field == 1 && len(f.cands) > 0:
-			pairs = append(pairs, [2]string{"↑↓", T("choose")}, [2]string{"enter", T("take it")})
+			pairs = append(pairs, [2]string{"↑↓", T("Choose")}, [2]string{"enter", T("take it")})
 		}
-		label := T("add")
+		label := T("Add")
 		if f.id != 0 {
-			label = T("save")
+			label = T("Save")
 		}
 		if f.field != 1 || len(f.cands) == 0 {
 			pairs = append(pairs, [2]string{"enter", label})
 		}
-		return append(pairs, [2]string{"esc", T("cancel")})
+		return append(pairs, [2]string{"esc", T("Cancel")})
 	}
 	pairs := [][2]string{}
 	if len(r.shown()) > 0 {
-		pairs = append(pairs, [2]string{"enter", T("edit")}, [2]string{"Del", T("delete")}, [2]string{"o", T("show it in the list")})
+		pairs = append(pairs, [2]string{"enter", T("Edit")}, [2]string{"Del", T("Delete")}, [2]string{"o", T("Show in list")})
 	}
-	pairs = append(pairs, [2]string{"r", T("add a rule")})
+	pairs = append(pairs, [2]string{"r", T("Add a rule")})
 	if r.all {
-		pairs = append(pairs, [2]string{"a", T("only the current list")})
+		pairs = append(pairs, [2]string{"a", T("Only the current list")})
 	} else {
-		pairs = append(pairs, [2]string{"a", T("all load-order rules")})
+		pairs = append(pairs, [2]string{"a", T("All load-order rules")})
 	}
-	return append(pairs, [2]string{"esc", T("back")}, [2]string{"?", T("all keys")})
+	return append(pairs, [2]string{"esc", T("Back")}, [2]string{"?", T("All keys")})
 }

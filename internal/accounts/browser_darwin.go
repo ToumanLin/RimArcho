@@ -163,7 +163,7 @@ func (s *Session) login(check bool) error {
 	defer msg(pool, "drain")
 	app := msg(class("NSApplication"), "sharedApplication")
 	if app == 0 {
-		return helperFailure("no display for the login window", 0)
+		return helperFailure("No display for the login window", 0)
 	}
 	msg(app, "setActivationPolicy:", 0) // regular: a Dock icon and a window that takes the keyboard
 	editMenu(app)

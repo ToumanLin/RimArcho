@@ -87,10 +87,10 @@ func TestModCategories(t *testing.T) {
 	if w := detail("tester.patch").Why; w.Patches != 2 || w.Defs != 0 || !w.Languages {
 		t.Errorf("patch facts: %+v", w)
 	}
-	if r := app.CategoryReason(detail("tester.patch")); r != "only patches: 2 XML in Patches, no Defs or DLL" {
+	if r := app.CategoryReason(detail("tester.patch")); r != "Only patches: 2 XML in Patches, no Defs or DLL" {
 		t.Errorf("reason: %q", r)
 	}
-	if r := app.CategoryReason(detail("tester.lib")); r != "4 installed Mods require it, and it ships a DLL" {
+	if r := app.CategoryReason(detail("tester.lib")); r != "4 installed mods require it · ships a DLL" {
 		t.Errorf("reason: %q", r)
 	}
 
@@ -101,7 +101,7 @@ func TestModCategories(t *testing.T) {
 	if c := cats()["tester.code"]; c.Key != "library" || c.Auto != "code" || !c.Player {
 		t.Fatalf("player category: %+v", c)
 	}
-	if out := e.MustRun("mod", "pkg:tester.patch"); !strings.Contains(out, "patches (only patches: 2 XML in Patches, no Defs or DLL)") {
+	if out := e.MustRun("mod", "pkg:tester.patch"); !strings.Contains(out, "patches (Only patches: 2 XML in Patches, no Defs or DLL)") {
 		t.Fatalf("mod details: %s", out)
 	}
 	if _, code := e.Run("category", "pkg:tester.code", "interface"); code == 0 {

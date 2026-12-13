@@ -158,7 +158,7 @@ func withLooks[T any](s *API, fn func(ls *app.LooksState) (T, error)) (T, error)
 			return zero, errors.New(view.Humanize(st, err.Error()))
 		}
 		if try == 2 {
-			return zero, errors.New(view.T("the list changed while its looks were read; try again"))
+			return zero, errors.New(view.T("The list changed while its looks were read. Try again."))
 		}
 		if _, err := join(&s.flight, "LooksIndex|"+key, func() (*looks.Index, error) { return s.looksIndex(key, job) }); err != nil {
 			return zero, errors.New(view.Humanize(st, err.Error()))
@@ -389,7 +389,7 @@ func (s *API) lookFile(lookID string, pos int, slot string) (*looks.File, string
 func (s *API) LookShow(lookID string, mod int, slot string) error {
 	f, _ := s.lookFile(lookID, mod, slot)
 	if f == nil {
-		return errors.New(view.T("the texture is no longer there; refresh the looks"))
+		return errors.New(view.T("The texture is no longer there. Refresh the looks."))
 	}
 	if s.openDir != nil {
 		return s.openDir(filepath.Dir(f.Path))

@@ -38,7 +38,7 @@ func TestReviewPageOf(t *testing.T) {
 	tags := []string{"Adventure", "Favourites"}
 	p := view.ReviewPageOf(r, l.Colonies, l.Colonies[0].Key, map[string][]string{"mixed-copy": tags})
 	if p.Done != 3 || p.Total != 7 || p.Colony != l.Colonies[0].Key || len(p.Colonies) != 1 || p.Colonies[0].Key != p.Colony ||
-		p.Colonies[0].Name != "Fort" || p.Colonies[0].Line != "day 12, 1 save" || p.All != "1 colony, 1 save" {
+		p.Colonies[0].Name != "Fort" || p.Colonies[0].Line != "Day 12, 1 save" || p.All != "1 colony, 1 save" {
 		t.Fatalf("colony cards: %+v", p)
 	}
 	if len(p.Groups) != 2 || p.Groups[0].Key != "meet" || p.Groups[1].Key != "rest" ||
@@ -60,7 +60,7 @@ func TestReviewPageOf(t *testing.T) {
 		p.Groups[1].Hint != "1 with nothing in the saves (outlined)" {
 		t.Errorf("buildings Mod: %+v; hint: %s", b, p.Groups[1].Hint)
 	}
-	if !strings.HasPrefix(p.Foot, "1 interface, performance or fix Mod") || strings.Contains(p.Foot, "Menus") {
+	if !strings.HasPrefix(p.Foot, "1 interface, performance or fix mod") || strings.Contains(p.Foot, "Menus") {
 		t.Errorf("functional count: %q", p.Foot)
 	}
 	if empty := view.ReviewPageOf(&app.SaveReview{}, nil, "", nil); len(empty.Groups) != 0 || empty.Foot != "" || len(empty.Colonies) != 0 {

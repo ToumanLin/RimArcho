@@ -43,7 +43,7 @@ func TestPackPageRunningGameInZh(t *testing.T) {
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
 	for _, lang := range []string{"en", "zh", "ja", "ko", "ru"} {
 		view.SetLang(lang)
-		want := view.Tf("what a launch would go past is not known now: %s", view.T("a game is already running"))
+		want := view.Tf("What a launch would go past is not known now: %s", view.T("A game is already running"))
 		pg, err := view.BuildPackPage(e.App, "page")
 		if err != nil || pg.Unchecked != want || strings.Contains(pg.Unchecked, "launch blocked") || lang != "en" && strings.Contains(pg.Unchecked, "running") {
 			t.Fatalf("%s: %q, want %q %v", lang, pg.Unchecked, want, err)
@@ -70,7 +70,7 @@ func TestPackForAnotherVersionIsListed(t *testing.T) {
 }
 
 // A broken game link: its ignore says it lasts until restored, not "until the mod changes";
-// Settings › ignored warnings titles it "game link", in Chinese, with the path as on disk and
+// Settings › ignored warnings titles it "Game link", in Chinese, with the path as on disk and
 // the Game Config whose Mods/ holds it; the include button names that Game Config.
 func TestIgnoredLinkRowInZh(t *testing.T) {
 	view.SetLang("en")
@@ -84,7 +84,7 @@ func TestIgnoredLinkRowInZh(t *testing.T) {
 	}
 	var item *view.Need
 	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-		if it.Title == "game mod links need attention" {
+		if it.Title == "Game mod links need attention" {
 			item = &it
 		}
 	}
@@ -97,9 +97,9 @@ func TestIgnoredLinkRowInZh(t *testing.T) {
 		if a.Kind == view.ActIgnore {
 			ignore = &item.Actions[i]
 		}
-		include = include || a.Label == "include unproven link: _Archo_Old_Missing in main"
+		include = include || a.Label == "Include unproven link: _Archo_Old_Missing in main"
 	}
-	if ignore == nil || ignore.Done != "ignored; Settings › ignored warnings brings it back" || !include {
+	if ignore == nil || ignore.Done != "Ignored · Settings › Ignored warnings restores it" || !include {
 		t.Fatalf("actions: %+v", item.Actions)
 	}
 	if _, err := view.Do(e.App, *ignore, 0); err != nil {
@@ -157,7 +157,7 @@ func TestSameNamedLinksInTwoGames(t *testing.T) {
 	}
 	var item *view.Need
 	for _, it := range view.BuildNeeds(e.App, ps.State, ps).Items {
-		if it.Title == "game mod links need attention" {
+		if it.Title == "Game mod links need attention" {
 			item = &it
 		}
 	}
@@ -170,14 +170,14 @@ func TestSameNamedLinksInTwoGames(t *testing.T) {
 		if a.Kind == view.ActIgnore {
 			ignore = &item.Actions[i]
 		}
-		if strings.HasPrefix(a.Label, "include unproven link") {
+		if strings.HasPrefix(a.Label, "Include unproven link") {
 			if labels[a.Label] {
 				t.Fatalf("two buttons read %q", a.Label)
 			}
 			labels[a.Label] = true
 		}
 	}
-	if !labels["include unproven link: _Archo_Same_Missing in main"] || !labels["include unproven link: _Archo_Same_Missing in second"] || ignore == nil {
+	if !labels["Include unproven link: _Archo_Same_Missing in main"] || !labels["Include unproven link: _Archo_Same_Missing in second"] || ignore == nil {
 		t.Fatalf("actions: %+v", item.Actions)
 	}
 	if _, err := view.Do(e.App, *ignore, 0); err != nil {
@@ -236,7 +236,7 @@ func TestIgnoredPackRowInZh(t *testing.T) {
 			continue
 		}
 		n++
-		if it.Label != view.T("pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") || strings.Contains(it.Value, "built for") || strings.Contains(it.Value, "this game") {
+		if it.Label != view.T("Pack") || it.Label == "pack" || it.Label == view.T("this list") || !strings.Contains(it.Value, "old") || strings.Contains(it.Value, "pack old") || strings.Contains(it.Value, "built for") || strings.Contains(it.Value, "this game") {
 			t.Fatalf("row: %+v", it)
 		}
 	}

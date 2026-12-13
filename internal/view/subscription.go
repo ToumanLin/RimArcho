@@ -28,7 +28,7 @@ func SubscriptionResult(op *app.SubscribeOp) string {
 		result := Text(it.Result)
 		switch result {
 		case "up to date":
-			result = T("up to date")
+			result = T("Up to date")
 		case "update available":
 			result = T("update available")
 		case "updated":
@@ -61,16 +61,16 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		}
 		f := Field{Kind: kind, Label: T(label), Value: value}
 		if strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://") {
-			f.Act, f.ActAt, f.URL = ActURL, T("web page"), value
+			f.Act, f.ActAt, f.URL = ActURL, T("Web page"), value
 		}
 		fs = append(fs, f)
 	}
-	url("subscription-url", "subscription origin", r.URL)
+	url("subscription-url", "Subscription origin", r.URL)
 	url("subscription-repo", "repository", r.Repo)
 	if r.Kind == "steamcmd" {
 		fs = append(fs, workshopField(r.WorkshopID))
 		if !r.InstalledAt.IsZero() {
-			fs = append(fs, Field{Kind: "subscription-installed", Label: T("last download"), Value: LongDate(r.InstalledAt)})
+			fs = append(fs, Field{Kind: "subscription-installed", Label: T("Last download"), Value: LongDate(r.InstalledAt)})
 		}
 		return fs
 	}
@@ -79,7 +79,7 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		if r.Ref != "" {
 			tracking = T(r.RefType) + " " + r.Ref
 		}
-		fs = append(fs, Field{Kind: "subscription-tracking", Label: T("tracking"), Value: tracking})
+		fs = append(fs, Field{Kind: "subscription-tracking", Label: T("Tracking"), Value: tracking})
 	}
 	installed := r.Installed
 	if r.Kind == "git" && len(installed) > 7 {
@@ -88,10 +88,10 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 	if !r.InstalledAt.IsZero() {
 		installed += "  " + LongDate(r.InstalledAt)
 	}
-	fs = append(fs, Field{Kind: "subscription-installed", Label: T("installed version"), Value: installed})
+	fs = append(fs, Field{Kind: "subscription-installed", Label: T("Installed version"), Value: installed})
 	check := T("not checked")
 	if !r.CheckedAt.IsZero() {
-		check = checkedAt(r.CheckedAt) + "  " + T("up to date")
+		check = checkedAt(r.CheckedAt) + "  " + T("Up to date")
 		if r.HasUpdate() {
 			check = checkedAt(r.CheckedAt) + "  " + T("update available")
 		}
@@ -102,7 +102,7 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 			check = checkedAt(r.CheckedAt) + "  " + check
 		}
 	}
-	fs = append(fs, Field{Kind: "subscription-check", Label: T("last check"), Value: check})
+	fs = append(fs, Field{Kind: "subscription-check", Label: T("Last check"), Value: check})
 	return fs
 }
 

@@ -67,7 +67,7 @@ test("11 §2.2: the import page's subscribe all gets the missing Mods without ad
   h.screen.querySelector('.xc-dorow[data-do="game"] .btn').onclick();
   await flush(); await flush(); await flush();
   const go = h.screen.querySelector(".xc-miss .btn");
-  assert.match(go.textContent, /subscribe all 1/);
+  assert.match(go.textContent, /Subscribe all 1/);
   go.onclick();
   await flush();
   const sub = h.calls.find((c) => c[0] === "Subscribe");

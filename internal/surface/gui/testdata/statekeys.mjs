@@ -222,7 +222,7 @@ test("the row menu acts on its own row after the cursor moved", async () => {
 });
 
 // Every verb the row menu runs takes the menu's rows: the folder, Workshop and Steam ones read
-// the cursor, and "move to" the Mods just placed.
+// the cursor, and "Move to" the Mods just placed.
 test("the row menu's folder and move act on its row after the cursor moved", async () => {
   const A = { id: "a", name: "A" }, B = { id: "b", name: "B" };
   let cursor = 0, run = null;

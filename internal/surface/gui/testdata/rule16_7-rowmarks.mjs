@@ -70,8 +70,8 @@ test("rule16_7: at most three marks, then +N", async () => {
 // Rule: a missing list entry or an unloadable Mod with no reason still says what its mark is.
 test("rule16_7: rows without reasons get the mark's own meaning", async () => {
   const m = await load();
-  assert.deepEqual(plain(m.rowReasons({ missing: true, ref: "pkg:x" }, 4, {})), [{ status: 4, mark: "missing", text: "not installed" }]);
-  assert.deepEqual(plain(m.rowReasons({ id: "a" }, 1, {})), [{ status: 1, mark: "unloadable", text: "the game cannot load it" }]);
+  assert.deepEqual(plain(m.rowReasons({ missing: true, ref: "pkg:x" }, 4, {})), [{ status: 4, mark: "missing", text: "Not installed" }]);
+  assert.deepEqual(plain(m.rowReasons({ id: "a" }, 1, {})), [{ status: 1, mark: "unloadable", text: "The game can't load it" }]);
   const rs = [{ status: 2, mark: "order", text: "x" }];
   assert.equal(m.rowReasons({ missing: true, ref: "pkg:x" }, 4, { "pkg:x": rs }), rs, "a missing entry's reasons by its ref");
 });

@@ -18,7 +18,7 @@ import (
 // through, then SubscribeItem answered a refusal (result 15 access denied, 9 removed, and
 // the account's privileges 24, 26, 41). The reason is the result in words, with where the
 // old copy went; the item leaves the "cut short" record (resubscribePendingKey), whose
-// "subscribe again" cannot succeed, for the refused record, which Can it run shows as what
+// "Subscribe again" cannot succeed, for the refused record, which Can it run shows as what
 // happened. An item whose last download Steam's own log denied is not unsubscribed at all.
 
 const (

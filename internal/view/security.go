@@ -42,7 +42,7 @@ func securityTitle(code, name string) string {
 }
 
 // securityItem is the Can it run item of one security finding: at the top of the list, with
-// "disable it", "see what it can do" and "ignore it": an ignored finding is no item, so the
+// "Disable", "See what it can do" and "Ignore": an ignored finding is no item, so the
 // launch does not ask about it either (09 §2). A Mod on the known-bad list can be ignored too,
 // with one press and no question (the player's choice, 16 §2.4); what the list says stays in
 // the item and its details.
@@ -54,20 +54,20 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 	}
 	why := T("RimArcho read this from its files before the game runs it. It is not an antivirus: this is what the mod can do, not what it did. Disable it unless you trust its author.")
 	if p.Code == "security."+modsec.RuleKnownBad {
-		why = T("others have confirmed it is harmful; disable it and remove it")
+		why = T("Confirmed harmful by others. Disable and remove it.")
 		// the list's own reason for this entry (audit, GitHub #59)
 		if _, r, ok := strings.Cut(p.Claim, " is on the known-bad list: "); ok && strings.TrimSpace(r) != "" {
-			why = Tf("others have confirmed it is harmful (%s); disable it and remove it", strings.TrimSpace(r))
+			why = Tf("Others confirmed it is harmful (%s). Disable and remove it.", strings.TrimSpace(r))
 		}
 	}
 	// one line on the page; what RimArcho is and is not sits behind (i) (16 §5)
-	short := T("read from its files before the game runs it")
+	short := T("Read from its files before the game runs it")
 	if p.Code == "security."+modsec.RuleKnownBad {
 		short = why
 	} else if isNewInUpdate(p) {
-		short = T("its latest update added this; ") + short
+		short = T("Its latest update added this · ") + short
 	}
-	acts := []Action{disable(st, x, T("disable it")), viewAction(T("see what it can do"), "security", TokRef(st, x))}
+	acts := []Action{disable(st, x, T("Disable")), viewAction(T("See what it can do"), "security", TokRef(st, x))}
 	// a high finding of a Workshop Mod can go to the maintainer for review (16 §4.5); a listed
 	// one is already known
 	if c.s == StatusErr && p.Code != "security."+modsec.RuleKnownBad {
@@ -83,7 +83,7 @@ func (b *itemBuilder) securityItem(c problemCtx) {
 
 // networkItem is the worth-knowing line of a Mod whose code uses the network and meets no rule
 // (05 §5.7, 16 §5): not counted, not a warning, quiet (Dim: the summary's worth-knowing count
-// leaves it out, decision 2026-12-11 Q1); "see what it can do" shows its capabilities.
+// leaves it out, decision 2026-12-11 Q1); "See what it can do" shows its capabilities.
 func (b *itemBuilder) networkItem(c problemCtx) {
 	st, p, x := b.st, c.p, c.x
 	title := Tf("%s uses the network", b.nm(x))
@@ -91,9 +91,9 @@ func (b *itemBuilder) networkItem(c problemCtx) {
 		title = Tf("%s uses the network when the game starts", b.nm(x))
 	}
 	b.add(Need{rank: 9, Group: GroupList, Text: title, Title: title, Counted: false, Dim: true, Mods: c.ids, Status: StatusHint,
-		Why:      T("read from its files before the game runs it; most mods that do this check for updates or use an online service"),
-		Actions:  []Action{viewAction(T("see what it can do"), "security", TokRef(st, x))},
-		Evidence: evidence(EvInferred, T("read from its files before the game runs it"))})
+		Why:      T("Read from its files before the game runs it · most mods that do this check for updates or use an online service"),
+		Actions:  []Action{viewAction(T("See what it can do"), "security", TokRef(st, x))},
+		Evidence: evidence(EvInferred, T("Read from its files before the game runs it"))})
 }
 
 func isNewInUpdate(p *app.Problem) bool {
@@ -123,7 +123,7 @@ func securityAsk(items []Need) (title string, lines []string, asks []SecurityAsk
 	if len(lines) == 0 {
 		return "", nil, nil
 	}
-	return T("a mod in the list can do something harmful"),
+	return T("A mod in the list can do something harmful"),
 		append([]string{T("RimArcho read this before the game runs it. It is not an antivirus: \"can\" is not \"did\". Launch only if you trust these mods:")}, lines...), asks
 }
 
@@ -136,7 +136,7 @@ func disableAll(asks []SecurityAsk) *Action {
 	if len(refs) == 0 {
 		return nil
 	}
-	return &Action{Kind: ActDisable, Label: T("disable these and launch"), Refs: refs, Done: T("disabled the mods that can do harm")}
+	return &Action{Kind: ActDisable, Label: T("Disable these and launch"), Refs: refs, Done: T("disabled the mods that can do harm")}
 }
 
 // FieldSecurity is the details' capability line (16 §4.1).
@@ -149,26 +149,26 @@ func securityField(a *app.App, st *app.LoadoutState, mod *store.Mod) *Field {
 		return nil
 	}
 	s := a.Security(mod)
-	f := &Field{Kind: FieldSecurity, Label: T("can do"), Extra: string(s.Level)}
+	f := &Field{Kind: FieldSecurity, Label: T("Can do"), Extra: string(s.Level)}
 	// a Workshop Mod can be reported to the maintainer from its details (16 §4.5); Arg is
 	// ws:<id>, the reference the TUI's command names (only the Archo ID field shows a #ref,
 	// 16 §4.1)
 	if IsNumber(mod.WorkshopID()) {
-		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
+		f.Actions = []FieldAction{{Act: FieldActSuspect, Label: T("Report suspicious mod…"), Arg: "ws:" + mod.WorkshopID()}}
 	}
 	switch {
 	case s.KnownBad != "":
-		f.Extra, f.Value = string(modsec.High), T("on the known-bad list: ")+s.KnownBad
+		f.Extra, f.Value = string(modsec.High), T("On the known-bad list: ")+s.KnownBad
 	case !s.Scanned:
-		f.Extra, f.Value = "unscanned", T("not read yet: the next check reads it")
+		f.Extra, f.Value = "unscanned", T("Not read yet · the next check reads it")
 	case len(s.Hits) > 0 && s.Hits[0].Level.AtLeast(modsec.Medium):
 		f.Value = securityTitle("security."+s.Hits[0].Rule, T("it"))
 	case s.Level == modsec.Unknown:
-		f.Value = T("part of it could not be read")
+		f.Value = T("Part of it couldn't be read")
 	case len(s.Caps) == 0:
-		f.Extra, f.Value = "none", T("nothing found")
+		f.Extra, f.Value = "none", T("Nothing found")
 	default:
-		f.Value = T("nothing that combines into a risk")
+		f.Value = T("Nothing combines into a risk")
 	}
 	for _, c := range s.Caps {
 		f.List = append(f.List, T(c))

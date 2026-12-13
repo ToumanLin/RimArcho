@@ -58,7 +58,7 @@ func runningText(s string) (string, bool) {
 		if p[2] != "" {
 			what = Tf("list %s (last saved)", p[1])
 		} else {
-			what = Tf("list %s", p[1])
+			what = Tf("List %s", p[1])
 		}
 	case runPackRe.MatchString(what):
 		p := runPackRe.FindStringSubmatch(what)

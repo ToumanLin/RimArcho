@@ -16,7 +16,7 @@ import (
 // folder goes with it: the recorded game folder is gone, and the recorded Workshop folder
 // is gone or left empty while Steam downloads the subscriptions into the new library.
 // Locating the game by hand moved its Data/ and Mods/ but not the Workshop folder, so an
-// empty old Workshop folder turned every Workshop Mod into a tombstone ("not installed")
+// empty old Workshop folder turned every Workshop Mod into a tombstone ("Not installed")
 // and nothing brought them back (Tieba, 2026-12-06). Steam's library config says where
 // the game and its Workshop folder are now; RimArcho follows it when that is unambiguous.
 

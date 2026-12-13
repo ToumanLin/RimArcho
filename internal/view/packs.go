@@ -42,16 +42,16 @@ func PackRows(a *app.App) (out []PackRow, others int, err error) {
 
 func packRows(a *app.App, ps []*app.PackInfo) (out []PackRow) {
 	for _, p := range ps {
-		r := PackRow{Name: p.Name, Mods: len(p.Entries), Size: SizeText(p.Bytes), Bytes: p.Bytes, Versions: PackVersions(a, p.Pack), Facts: Tf("%d mods  %s  %s  created %s", len(p.Entries), SizeText(p.Bytes), p.Game, ShortDate(p.Created)), Played: T("never played")}
+		r := PackRow{Name: p.Name, Mods: len(p.Entries), Size: SizeText(p.Bytes), Bytes: p.Bytes, Versions: PackVersions(a, p.Pack), Facts: Tf("%d mods  %s  %s  created %s", len(p.Entries), SizeText(p.Bytes), p.Game, ShortDate(p.Created)), Played: T("Never played")}
 		if p.Env != "" {
 			r.Facts += "  env:" + p.Env
 		}
 		if !p.LastPlayed.IsZero() {
-			r.Played = Tf("played %s", ShortDate(p.LastPlayed))
+			r.Played = Tf("Played %s", ShortDate(p.LastPlayed))
 			r.PlayedAt = p.LastPlayed
 		} else if env.WaylithVersion(p.Game) {
 			// its own data folder has no texture cache yet (10 §2)
-			r.Played = T("never played: the first launch encodes every texture")
+			r.Played = T("Never played · the first launch encodes every texture")
 		}
 		out = append(out, r)
 	}
@@ -155,9 +155,9 @@ func ProgressOf(p *app.BuildProgress) PackProgress {
 	out := PackProgress{Name: p.Name, Running: p.Running()}
 	switch p.Step {
 	case app.StepCheck:
-		out.Step, out.Text = 0, T("checking the list…")
+		out.Step, out.Text = 0, T("Checking the list…")
 	case app.StepMeasure:
-		out.Step, out.Text = 2, Tf("measuring %d mods…", p.ModsTotal)
+		out.Step, out.Text = 2, Tf("Measuring %d mods…", p.ModsTotal)
 	case app.StepCopy:
 		out.Step = 2
 		out.Text = Tf("%d of %d mods  %s of %s", p.Mods, p.ModsTotal, SizeText(p.Bytes), SizeText(p.BytesTotal))
@@ -170,10 +170,10 @@ func ProgressOf(p *app.BuildProgress) PackProgress {
 	case app.StepLooks:
 		// part of the copy step of the diagram: the copies lose what the game would not show
 		out.Step, out.Frac = 2, 1
-		out.Text = Tf("removing %d of %d textures the game would not show", p.Files, p.FilesTotal)
+		out.Text = Tf("Removing textures the game won't show: %d of %d", p.Files, p.FilesTotal)
 	case app.StepTextures:
 		out.Step = 3
-		out.Text = Tf("converting %d of %d textures", p.Files, p.FilesTotal)
+		out.Text = Tf("Converting %d of %d textures", p.Files, p.FilesTotal)
 		if p.Mod != "" {
 			out.Text += "  " + p.Mod
 		}
@@ -181,9 +181,9 @@ func ProgressOf(p *app.BuildProgress) PackProgress {
 			out.Frac = float64(p.Files) / float64(p.FilesTotal)
 		}
 	case app.StepWrite:
-		out.Step, out.Text, out.Frac = 4, T("writing pack.json…"), 1
+		out.Step, out.Text, out.Frac = 4, T("Writing pack.json…"), 1
 	case app.StepDone:
-		out.Step, out.Text, out.Frac, out.Done, out.Ok = 5, T("ready to play"), 1, true, true
+		out.Step, out.Text, out.Frac, out.Done, out.Ok = 5, T("Ready"), 1, true, true
 	}
 	return out
 }
@@ -209,10 +209,10 @@ func UnfinishedRows(a *app.App) ([]UnfinishedRow, error) {
 		switch {
 		case u.Running:
 			p := ProgressOf(u.Progress)
-			r.Progress, r.Facts = &p, T("creating")+"  "+p.Text
+			r.Progress, r.Facts = &p, T("Creating")+"  "+p.Text
 		case u.Progress != nil:
 			r.Copied = SizeText(u.Progress.Bytes)
-			r.Facts = Tf("an unfinished pack, stopped at %d of %d mods (%s copied), %s", u.Progress.Mods, u.Progress.ModsTotal, SizeText(u.Progress.Bytes), ShortDate(u.Progress.Beat))
+			r.Facts = Tf("Unfinished pack · stopped at %d of %d mods · %s copied · %s", u.Progress.Mods, u.Progress.ModsTotal, SizeText(u.Progress.Bytes), ShortDate(u.Progress.Beat))
 		default:
 			r.Facts = T("an unfinished build")
 		}

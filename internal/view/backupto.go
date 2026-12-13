@@ -165,9 +165,9 @@ func SetBackupTo(a *app.App, id string) error {
 // BackupTargets.
 func backupToItem(a *app.App) SettingItem {
 	c := BackupTargets(a)
-	it := SettingItem{Key: "folders.backup-to", Label: T("backup goes to"), Value: "ask", Edit: "choice",
-		Choices: []string{"ask"}, ChoiceLabels: []string{T("ask each time")},
-		Hover: T("where \"backup\" in the Mod library puts a copy: the backup library, or a game's Mods folder to edit it there"),
+	it := SettingItem{Key: "folders.backup-to", Label: T("Backup goes to"), Value: "ask", Edit: "choice",
+		Choices: []string{"ask"}, ChoiceLabels: []string{T("Ask each time")},
+		Hover: T("Where \"backup\" in the mod library puts a copy: the backup library, or a game's Mods folder to edit it there"),
 		Argv:  []string{"config", "set", BackupToSetting, "{}"}}
 	if c.Remembered != "" {
 		it.Value = c.Remembered

@@ -23,13 +23,13 @@ async function setup(workshop = false) {
 test("declining relocation keeps one warning line and copies nothing", async () => {
   const h = await setup(true); const done = h.module.workshopStart(); await flush();
   assert.match(h.popup().textContent,/already in this folder will be replaced/);
-  h.button("use here this time").onclick(); assert.equal(await done,true); assert.equal(h.moves(),0);
-  assert.match(h.app.querySelector("#workshop-warning").textContent,/self-update is unavailable/);
+  h.button("Use here this time").onclick(); assert.equal(await done,true); assert.equal(h.moves(),0);
+  assert.match(h.app.querySelector("#workshop-warning").textContent,/Self-update is unavailable/);
 });
 
 test("failed relocation stays in the dialog for retry", async () => {
   const h = await setup(true); h.fail(); const done = h.module.workshopStart(); await flush();
-  assert.equal(h.moves(),0); await h.button("install and restart").onclick();
-  assert.match(h.popup().textContent,/copy failed/); assert.equal(h.button("install and restart").disabled,false);
-  h.button("use here this time").onclick(); assert.equal(await done,true);
+  assert.equal(h.moves(),0); await h.button("Install and restart").onclick();
+  assert.match(h.popup().textContent,/copy failed/); assert.equal(h.button("Install and restart").disabled,false);
+  h.button("Use here this time").onclick(); assert.equal(await done,true);
 });

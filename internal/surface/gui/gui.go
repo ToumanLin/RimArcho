@@ -300,7 +300,7 @@ var openURL = func(u string) error {
 // exits non-zero), so the page shows the failure and not "opened".
 func openWith(cmd *exec.Cmd, target string) error {
 	if err := opener.Run(cmd); err != nil {
-		return errors.New(view.Tf("could not open %s (%v)", target, err))
+		return errors.New(view.Tf("Couldn't open %s (%v)", target, err))
 	}
 	return nil
 }

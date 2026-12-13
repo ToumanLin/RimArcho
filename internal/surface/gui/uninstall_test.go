@@ -53,7 +53,7 @@ func TestUninstallPreviewCachesOnlySizes(t *testing.T) {
 	if got := item(next, e.Home).Size; got != before {
 		t.Fatalf("size was rescanned: %s -> %s", before, got)
 	}
-	if got := item(next, pack).Verb; got != view.T("recycle bin") {
+	if got := item(next, pack).Verb; got != view.T("Recycle bin") {
 		t.Fatalf("new pack/changed answer not planned: %s", got)
 	}
 	if got := item(next, foreign).Verb; got != view.T("left alone") {

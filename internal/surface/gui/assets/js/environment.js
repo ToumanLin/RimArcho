@@ -2,7 +2,7 @@
 import { S, Tf, say, $ } from "./state.js";
 import { setEnvironmentGuard } from "./api.js";
 
-export const environmentReason = () => S.busy.env ? Tf("switching to %s", S.busy.env) : "";
+export const environmentReason = () => S.busy.env ? Tf("Switching to %s", S.busy.env) : "";
 setEnvironmentGuard(environmentReason);
 
 const held = new Map();
@@ -50,7 +50,7 @@ export async function withEnvironmentSwitch(name, action) {
   }
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled", "title"] });
   updateActions();
-  const text = Tf("switching to %s…", name);
+  const text = Tf("Switching to %s…", name);
   say("busy", text);
   try {
     await action(current);

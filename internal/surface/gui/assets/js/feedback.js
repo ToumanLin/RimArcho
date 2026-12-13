@@ -4,10 +4,10 @@
 // report is sent through the feedback relay (send, no GitHub account needed; offered only when
 // RimArcho has one) or opened in the browser with the title and body filled in
 // (view.FeedbackAttachments, ComposeProblem, SendFeedbackProblems). Each template ticks its
-// own attachments; the rest stay behind "change". One report, one topic: "add another problem"
+// own attachments; the rest stay behind "change". One report, one topic: "Add another problem"
 // keeps a second (and third) problem in the same draft, and send files each as its own issue.
 // The whole text shows (preview) before anything leaves. A body too long for a link is copied
-// and the link says to paste it. "report a suspicious mod" is a kind of its own under the
+// and the link says to paste it. "Report a suspicious mod" is a kind of its own under the
 // templates: a Workshop Mod, an optional note and the exact record, sent to the relay for the
 // maintainer to review by hand, never an issue (16 §2.14, §4.5).
 import { copy } from "./fields.js";
@@ -31,7 +31,7 @@ const F = {
   tpls: null, lang: "", choices: null, similar: [], at: null, res: null, sent: null, sending: false, failed: false,
   open: new Set(), mine: null, fresh: new Set(), freshAt: new Set(), landed: "",
   // the suspicious Mod report: the Mod picked (a Workshop ID), the note, the record shown
-  // (view.SuspectPreview), whether "what is sent" is unfolded, and how the last send went
+  // (view.SuspectPreview), whether "What is sent" is unfolded, and how the last send went
   sus: { kinds: null, mod: "", note: "", d: null, open: false, sent: null, failed: false, sending: false },
 };
 const SUS = "suspect"; // view.FeedbackSuspect
@@ -114,7 +114,7 @@ function prefill({ kind, answers }) {
     const p = { ...fresh(kind), answers: { ...answers } };
     if (isEmpty(prob())) F.probs[F.cur] = p;
     else if (F.probs.length < MAX_SPLIT) { F.probs.push(p); F.cur = F.probs.length - 1; }
-    else { say("warn", T("send or remove a problem first")); return false; }
+    else { say("warn", T("Send or remove a problem first")); return false; }
   }
   F.sent = null; F.failed = false; F.view = "form"; F.change = false;
   return true;
@@ -140,7 +140,7 @@ async function checkReplies() {
   if (mine.unseen) api.FeedbackSeen().catch(() => {});
 }
 
-// loadChoices reads the diagnoses and Mods "which diagnosis" and "which Mod" offer.
+// loadChoices reads the diagnoses and Mods "Which diagnosis" and "which Mod" offer.
 async function loadChoices() {
   try { F.choices = await api.FeedbackChoices(); } catch { return; }
   if (S.screen !== "feedback") return;
@@ -186,7 +186,7 @@ const face = () => { const e = fbFace(); spot().stand($("#screen .fb-bar .fig"),
 
 // crumb: the breadcrumb is "feedback / <template>" or "feedback / my reports" (16 §2.2)
 function crumb() {
-  const c = F.side === "mine" ? T("my reports") : F.side === SUS ? F.sus.kinds?.label || "" : tpl(F.side)?.label || "";
+  const c = F.side === "mine" ? T("My reports") : F.side === SUS ? F.sus.kinds?.label || "" : tpl(F.side)?.label || "";
   if (S.feedbackCrumb === c) return;
   S.feedbackCrumb = c;
   sync();
@@ -196,7 +196,7 @@ function draw() {
   const sc = $("#screen");
   sc.innerHTML = "";
   // the page's one line, as Import's (16 §2.14): what is sent here is public
-  const w = page("feedback fill fb-page", T("reports sent from here become public issues on GitHub"));
+  const w = page("feedback fill fb-page", T("Reports sent from here become public issues on GitHub"));
   const grid = el("div", "fb-lay");
   const side = el("div", "fb-side");
   const card = el("section", "card settings xc-do fb-kinds");
@@ -230,7 +230,7 @@ function community() {
     const b = l.url
       ? button(l.label, "", () => api.OpenURL(l.url).catch(e => say("fail", errText(e))), "community-link")
       : button(l.label, "", () => copy(l.copy, b), "community-link");
-    b.title = l.url ? l.url : T("copy the number");
+    b.title = l.url ? l.url : T("Copy number");
     row.append(b);
   }
   card.append(row);
@@ -255,9 +255,9 @@ function drawSide() {
   if (m && (F.at?.send || m.reports.length)) {
     const n = m.reports.length;
     const unseen = m.reports.filter(r => r.unseen || F.fresh.has(r.id)).length;
-    const r = kindRow("mine", T("my reports"), n ? Tf("%d sent", n) : T("none sent yet"), F.side === "mine");
+    const r = kindRow("mine", T("My reports"), n ? Tf("%d sent", n) : T("None sent yet"), F.side === "mine");
     r.classList.add("fb-mine-row");
-    if (unseen) { const d = el("span", "fb-rep-dot"); d.title = T("new reply"); r.querySelector(".name").prepend(d); }
+    if (unseen) { const d = el("span", "fb-rep-dot"); d.title = T("New reply"); r.querySelector(".name").prepend(d); }
     card.append(r);
   }
 }
@@ -301,7 +301,7 @@ function drawMain() {
   crumb();
   // the page's line says where reports go: a suspicious Mod report is no public issue
   const lead = $("#screen .fb-page .page-head .lead");
-  if (lead) lead.textContent = F.side === SUS ? T("a suspicious mod report goes to RimArcho's author only; it is not public") : T("reports sent from here become public issues on GitHub");
+  if (lead) lead.textContent = F.side === SUS ? T("Suspicious mod reports go only to RimArcho's author and are not public.") : T("Reports sent from here become public issues on GitHub");
   const card = el("section", "card fb-card");
   main.append(card);
   if (F.side === "mine") {
@@ -332,10 +332,10 @@ function titleField() {
   const p = prob();
   const title = el("input", "field fb-title");
   title.value = p.title; title.spellcheck = false;
-  title.setAttribute("aria-label", T("title"));
-  title.placeholder = T("optional; the first answer's first line otherwise");
+  title.setAttribute("aria-label", T("Title"));
+  title.placeholder = T("Optional · defaults to the first answer's first line");
   title.oninput = () => { p.title = title.value; typed(); if (F.view === "preview") fillPreview(); };
-  return field(T("title"), title, "fb-head-title");
+  return field(T("Title"), title, "fb-head-title");
 }
 
 // drawForm: the template's hint, its questions, the contact, what goes with it
@@ -347,9 +347,9 @@ function drawForm(card) {
   if (F.at?.send) {
     const contact = el("input", "field fb-title fb-contact");
     contact.value = F.contact; contact.spellcheck = false;
-    contact.placeholder = T("Discord name or email, so the maintainer can ask you more");
+    contact.placeholder = T("Discord name or email for follow-up questions");
     contact.oninput = () => { F.contact = contact.value; };
-    card.append(field(T("contact (optional, not public)"), contact));
+    card.append(field(T("Contact (optional, not public)"), contact));
   }
   card.append(el("div", "fb-att"));
   const lists = el("div", "fb-lists");
@@ -431,7 +431,7 @@ function fixesField(p, q, label, set) {
   if (!rows.length) rows.push({ code: "", text: "" });
   const list = el("div", "fb-fix-rows");
   const save = () => { set(joinFixes(rows)); typed(); };
-  const add = button("+ " + T("another line"), "", () => { rows.push({ code: "", text: "" }); draw(); list.querySelector(".fb-fix:last-child .fb-fix-code")?.focus(); }, "link fb-add");
+  const add = button("+ " + T("Another line"), "", () => { rows.push({ code: "", text: "" }); draw(); list.querySelector(".fb-fix:last-child .fb-fix-code")?.focus(); }, "link fb-add");
   const draw = () => {
     list.innerHTML = "";
     rows.forEach((r, i) => list.append(fixRow(r, () => { rows.splice(i, 1); if (!rows.length) rows.push({ code: "", text: "" }); draw(); save(); reattach(); }, rows.length > 1, save)));
@@ -446,12 +446,12 @@ function fixRow(r, remove, removable, save) {
   const code = el("input", "field fb-fix-code num");
   code.value = r.code; code.spellcheck = false;
   code.placeholder = "hom22";
-  code.setAttribute("aria-label", T("code"));
+  code.setAttribute("aria-label", T("Code"));
   const now = el("div", "fb-fix-now");
   const text = el("input", "field fb-fix-text");
   text.value = r.text; text.spellcheck = false;
-  text.placeholder = T("the wording you suggest");
-  text.setAttribute("aria-label", T("the wording you suggest"));
+  text.placeholder = T("Suggested wording");
+  text.setAttribute("aria-label", T("Suggested wording"));
   const look = async () => {
     const c = r.code;
     now.textContent = ""; now.classList.remove("warn");
@@ -460,7 +460,7 @@ function fixRow(r, remove, removable, save) {
     try { [got] = await api.FeedbackRefNums([c]); } catch { return; }
     if (c !== r.code) return;
     if (got?.found) { now.textContent = got.text || T("(no text)"); now.title = got.where || ""; }
-    else { now.textContent = T("not numbered on this computer"); now.classList.add("warn"); now.title = Tf("press %s on that page first", "ctrl+\\"); }
+    else { now.textContent = T("not numbered on this computer"); now.classList.add("warn"); now.title = Tf("Press %s on that page first", "ctrl+\\"); }
   };
   code.oninput = () => {
     r.code = code.value.trim().toLowerCase();
@@ -473,8 +473,8 @@ function fixRow(r, remove, removable, save) {
   if (removable) {
     const x = button("", "", remove, "icon fb-prob-x");
     x.innerHTML = icon.close || "×";
-    x.title = T("remove this line");
-    x.setAttribute("aria-label", T("remove this line"));
+    x.title = T("Remove line");
+    x.setAttribute("aria-label", T("Remove line"));
     row.append(x);
   }
   look();
@@ -510,18 +510,18 @@ function drawAtt() {
   box.innerHTML = "";
   const row = el("div", "fb-chips");
   row.append(el("span", "fb-att-l", T("attached")));
-  row.append(chip(T("basic information"), (F.at?.basic || []).join("\n")));
-  // An optional part's chip says its short name ("game log"); the section's full heading,
+  row.append(chip(T("Basic information"), (F.at?.basic || []).join("\n")));
+  // An optional part's chip says its short name ("Game log"); the section's full heading,
   // which can name a file and a time, leads the hover with the lines (16 §2.14).
   for (const s of F.at?.sections || []) {
     const short = F.at?.parts?.find(x => x.key === s.key)?.label || s.heading;
     row.append(chip(short, [s.heading, ...s.lines.slice(0, 12)].join("\n"), s.key === "ops" && priority(prob())));
   }
-  if (prob().opts.log && F.at?.pending) row.append(el("span", "fb-chip wait", T("the game log is still being analysed…")));
+  if (prob().opts.log && F.at?.pending) row.append(el("span", "fb-chip wait", T("The game log is still being analysed…")));
   // files lost with nothing in the operation log: say so rather than leave the chip out
   const ops = F.at?.parts?.find(x => x.key === "ops");
   if (priority(prob()) && ops?.none) row.append(el("span", "fb-chip wait", ops.label + ": " + ops.note));
-  const ch = button(F.change ? T("done") : T("change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
+  const ch = button(F.change ? T("Done") : T("change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
   ch.setAttribute("aria-expanded", String(F.change));
   row.append(ch);
   box.append(row);
@@ -553,7 +553,7 @@ function partRow(part) {
 }
 
 // drawProbs is the bar's left: the problems of this report, the one shown marked, each with
-// its template's name; "add another problem" while there is room.
+// its template's name; "Add another problem" while there is room.
 function drawProbs() {
   const box = $("#screen .fb-probs");
   if (!box) return;
@@ -566,15 +566,15 @@ function drawProbs() {
       b.title = t.label;
       const x = button("", "", () => drop(i), "icon fb-prob-x");
       x.innerHTML = icon.close || "×";
-      x.title = T("remove this problem");
-      x.setAttribute("aria-label", T("remove this problem"));
+      x.title = T("Remove this problem");
+      x.setAttribute("aria-label", T("Remove this problem"));
       c.append(b, x);
       box.append(c);
     });
   }
   if (F.probs.length < MAX_SPLIT) {
-    const add = button("+ " + T("add another problem"), "", addProblem, "link fb-add");
-    add.title = T("one report, one topic: each problem is sent as its own report");
+    const add = button("+ " + T("Add another problem"), "", addProblem, "link fb-add");
+    add.title = T("One report per topic: each problem is sent separately");
     box.append(add);
   }
 }
@@ -626,13 +626,13 @@ function drawSimilar() {
   if (!box) return;
   box.innerHTML = "";
   if (prob()?.kind !== "feature" || !F.similar.length || F.view !== "form") return;
-  const head = el("div", "label section", T("similar requests"));
-  head.append(el("span", "fb-public", T("a +1 counts more than a new report")));
+  const head = el("div", "label section", T("Similar requests"));
+  head.append(el("span", "fb-public", T("A +1 counts more than a new report")));
   const card = el("div", "settings fb-sim");
   for (const r of F.similar) {
     const row = el("div", "fb-sim-row");
     const t = button(r.title, "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "link fb-sim-t");
-    t.title = T("open on GitHub");
+    t.title = T("Open on GitHub");
     row.append(t, el("span", "fb-rep-num num", "#" + r.number));
     const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", held(async () => {
       plus.disabled = true;
@@ -641,7 +641,7 @@ function drawSimilar() {
       drawSimilar();
     }), "fb-plus" + (r.given ? " given" : ""));
     plus.disabled = !!r.given;
-    plus.title = r.given ? T("you gave this request a +1") : T("+1: you want this too");
+    plus.title = r.given ? T("+1 given") : T("+1: you want this too");
     row.append(plus);
     card.append(row);
   }
@@ -654,7 +654,7 @@ function drawSimilar() {
 function drawPreview(card) {
   card.classList.add("fb-prev-card");
   const head = el("div", "fb-prev-head");
-  head.append(el("span", "fb-p-head", T("preview")), el("span", "fb-public", T("public on GitHub")));
+  head.append(el("span", "fb-p-head", T("Preview")), el("span", "fb-public", T("Public on GitHub")));
   card.append(head, el("div", "fb-prev"));
 }
 
@@ -676,7 +676,7 @@ function fillPreview() {
     box.append(d);
   }
   const basic = el("div", "fb-p-part");
-  basic.append(el("div", "fb-p-head", T("basic information")), el("div", "fb-p-lines", (F.at?.basic || []).join("\n")));
+  basic.append(el("div", "fb-p-head", T("Basic information")), el("div", "fb-p-lines", (F.at?.basic || []).join("\n")));
   box.append(basic);
   for (const s of F.at?.sections || []) {
     const d = el("details", "fb-p-part");
@@ -709,26 +709,26 @@ function refresh() {
   if (!acts) return;
   acts.innerHTML = "";
   const p = prob();
-  const pv = button(F.view === "preview" ? T("edit") : T("preview"), "", () => { F.view = F.view === "preview" ? "form" : "preview"; drawMain(); }, "fb-tab-preview");
+  const pv = button(F.view === "preview" ? T("Edit") : T("Preview"), "", () => { F.view = F.view === "preview" ? "form" : "preview"; drawMain(); }, "fb-tab-preview");
   const m = el("div", "fb-status");
   if (!F.at?.send) {
     // a build without a relay has no send: GitHub is then the only way, so it stays (16 §2.14)
-    const gh = button(F.res.full ? T("open GitHub") : T("copy and open GitHub"), "", openIssue, "primary");
-    if (F.probs.length > 1) gh.title = T("opens the problem shown; GitHub takes one at a time");
+    const gh = button(F.res.full ? T("Open GitHub") : T("Copy and open GitHub"), "", openIssue, "primary");
+    if (F.probs.length > 1) gh.title = T("Opens the problem shown. GitHub takes one at a time.");
     m.className = "fb-status" + (F.res.full ? "" : " warn");
-    m.textContent = F.res.full ? T("opens GitHub in the browser; nothing is sent until you submit it there")
-      : T("too long for a link: the link carries the title and the basics, and the full text is copied for you to paste");
+    m.textContent = F.res.full ? T("Opens GitHub in the browser. Nothing is sent until it is submitted there.")
+      : T("Too long for a link: the link carries the title and basics, and the full text is copied for pasting");
     acts.append(pv, gh, m);
     return;
   }
   // with a relay: preview and send only (copy the text and open GitHub went 2026-11-22)
   if (F.sent?.length) {
-    for (const s of F.sent) m.append(button(Tf("sent as #%d", s.number) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
-  } else if (priority(p)) m.append(el("span", "fb-prio-note", T("files changed or lost: sent as a priority report, with the recent operations")));
+    for (const s of F.sent) m.append(button(Tf("Sent as #%d", s.number) + " ↗", "", () => api.OpenURL(s.url).catch(e => say("fail", errText(e))), "link"));
+  } else if (priority(p)) m.append(el("span", "fb-prio-note", T("Files changed or lost: sent as a priority report with recent operations")));
   const n = F.probs.length;
-  const send = button(F.sending ? T("sending…") : n > 1 ? Tf("send %d reports", n) : T("send"), "", sendReport, "primary fb-send");
+  const send = button(F.sending ? T("Sending…") : n > 1 ? Tf("Send %d reports", n) : T("Send"), "", sendReport, "primary fb-send");
   send.disabled = F.sending || F.probs.some(isEmpty);
-  if (n > 1 && F.probs.some(isEmpty)) send.title = T("every problem needs a title or an answer");
+  if (n > 1 && F.probs.some(isEmpty)) send.title = T("Each problem needs a title or an answer.");
   acts.append(pv, send, m);
 }
 
@@ -744,7 +744,7 @@ async function sendReport() {
     F.sent = sent;
     F.probs = [fresh(F.probs[0].kind)];
     F.cur = 0; F.view = "form";
-    say("ok", sent.length > 1 ? Tf("sent as %s", sent.map(s => "#" + s.number).join(", ")) : Tf("sent as #%d", sent[0].number));
+    say("ok", sent.length > 1 ? Tf("Sent as %s", sent.map(s => "#" + s.number).join(", ")) : Tf("Sent as #%d", sent[0].number));
   } catch (e) {
     F.failed = true;
     say("fail", errText(e));
@@ -767,13 +767,13 @@ async function openIssue() {
   try {
     if (!res.full) await copy(res.body, $("#screen .fb-acts .btn.primary"));
     await api.OpenURL(res.url);
-    say("ok", res.full ? T("opened GitHub in the browser") : T("opened GitHub; paste the copied text into the issue"));
+    say("ok", res.full ? T("GitHub opened in the browser") : T("GitHub opened. Paste the copied text into the issue."));
   } catch (e) { say("fail", errText(e)); }
 }
 
 // ---- Report a suspicious Mod (16 §2.14, §4.5): laid out as the templates' forms. The head
 // has the Mod picker where a template has its title (Workshop Mods only, picked by name or
-// Workshop ID), send and the status; the body the note and "what is sent", the exact record,
+// Workshop ID), send and the status; the body the note and "What is sent", the exact record,
 // folded as the preview's attachments are. Its reports are not in My reports: a report is no
 // issue, so it has no number, address or reply to follow.
 
@@ -814,8 +814,8 @@ function drawSuspect(card) {
   const pick = el("input", "field fb-title fb-sus-mod-in");
   pick.value = F.sus.d ? F.sus.d.name : F.sus.mod;
   pick.spellcheck = false;
-  pick.placeholder = T("a Workshop mod's name or ID");
-  pick.setAttribute("aria-label", T("which mod"));
+  pick.placeholder = T("Workshop mod name or ID");
+  pick.setAttribute("aria-label", T("Which mod"));
   pick.setAttribute("list", "fb-list-suspect");
   const dl = el("datalist");
   dl.id = "fb-list-suspect";
@@ -829,17 +829,17 @@ function drawSuspect(card) {
       susRead().then(susDraw, (e) => { F.sus.d = null; susDraw(); say("fail", errText(e)); });
     }, 300);
   };
-  bar.append(el("div", "fb-probs"), field(T("which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
+  bar.append(el("div", "fb-probs"), field(T("Which mod"), pick, "fb-head-title"), el("div", "fb-acts"), el("div", "fig"), dl);
   const body = el("div", "settings fb-body fb-form fb-sus");
   card.append(bar, body);
   area(card, null, () => susField()?.focus());
   body.append(el("div", "fb-note", F.sus.d?.intro || T("RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.")));
   const note = el("textarea", "field fb-text fb-sus-note");
   note.value = F.sus.note; note.spellcheck = false; note.maxLength = 500; note.rows = 3;
-  note.placeholder = T("why it looks suspicious: a re-upload, what it did, where you saw it");
-  note.setAttribute("aria-label", T("note for the author (optional)"));
+  note.placeholder = T("Why it looks suspicious: a re-upload, what it did, where it was seen");
+  note.setAttribute("aria-label", T("Note for the author (optional)"));
   note.oninput = () => { F.sus.note = note.value; F.sus.sent = null; F.sus.failed = false; susDraw(true); };
-  const nl = el("span", "", T("note for the author")); nl.append(el("span", "fb-opt", T("(optional)")));
+  const nl = el("span", "", T("Note for the author")); nl.append(el("span", "fb-opt", T("(optional)")));
   body.append(field(nl, note, "fb-q"));
   body.append(el("div", "fb-sus-rec"));
   susDraw();
@@ -855,7 +855,7 @@ function susDraw(typing) {
     const d = el("details", "fb-p-part");
     d.open = F.sus.open;
     d.ontoggle = () => { F.sus.open = d.open; };
-    d.append(el("summary", "fb-p-head", T("what is sent")), el("div", "fb-p-lines fb-sus-lines", F.sus.d ? susBody() : T("choose a Workshop mod first")));
+    d.append(el("summary", "fb-p-head", T("What is sent")), el("div", "fb-p-lines fb-sus-lines", F.sus.d ? susBody() : T("Choose a Workshop mod first")));
     rec.append(d);
     if (F.sus.sent?.after) rec.append(el("div", "fb-note fb-sus-after", F.sus.sent.after));
   }
@@ -868,9 +868,9 @@ function susDraw(typing) {
   const s = F.sus.sent;
   if (s) {
     m.append(el("span", "", s.done));
-    m.append(button(T("report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
-  } else if (F.sus.mod && !F.sus.d) m.append(el("span", "", T("reading the mod…")));
-  const send = button(F.sus.sending ? T("sending…") : T("send for review"), "", susSend, "primary fb-send");
+    m.append(button(T("Report it on Steam too") + " ↗", "", () => api.OpenURL(s.steam).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e))), "link"));
+  } else if (F.sus.mod && !F.sus.d) m.append(el("span", "", T("Reading the mod…")));
+  const send = button(F.sus.sending ? T("Sending…") : T("Send for review"), "", susSend, "primary fb-send");
   send.disabled = F.sus.sending || !F.sus.d;
   acts.append(send, m);
 }
@@ -906,20 +906,20 @@ function drawMine() {
   const note = $("#screen .fb-mine-note");
   if (note && m) {
     note.innerHTML = "";
-    note.append(el("span", "", T("the developer may reply here; not guaranteed, and public on GitHub")));
-    const why = m.off ? T("checking for replies is off (Settings › network)") : m.failed ? T("could not check for replies just now; RimArcho asks again next time") : "";
+    note.append(el("span", "", T("The developer may reply here. Replies are not guaranteed and are public on GitHub.")));
+    const why = m.off ? T("Checking for replies is off (Settings › network)") : m.failed ? T("Couldn't check for replies. RimArcho asks again next time.") : "";
     if (why) note.append(el("span", "fb-mine-why", why));
   }
-  if (!m || !m.reports.length) { card.append(el("div", "fb-mine-empty", T("no reports sent from this computer yet"))); return; }
+  if (!m || !m.reports.length) { card.append(el("div", "fb-mine-empty", T("No reports sent from this computer yet"))); return; }
   for (const r of m.reports) card.append(r.kind === "suspect" ? suspectRow(r) : reportRow(r));
 }
 
 // VERDICT is a suspicious Mod report's pill: its words (view.SuspectVerdictText) and colour.
 const VERDICT = {
-  received: [() => T("received"), "closed"],
-  clean: [() => T("checked: not malicious"), ""],
-  listed: [() => T("malicious: on the known-bad list"), "bad"],
-  unchecked: [() => T("could not be checked"), "warn"],
+  received: [() => T("Received"), "closed"],
+  clean: [() => T("Checked · not malicious"), ""],
+  listed: [() => T("Malicious · on the known-bad list"), "bad"],
+  unchecked: [() => T("Couldn't be checked"), "warn"],
 };
 
 // suspectRow is a suspicious Mod report (16 §4.5): the Mod's name and the verdict's pill on one
@@ -930,26 +930,26 @@ function suspectRow(r) {
   const row = el("div", "fb-rep fb-rep-sus" + (r.id === F.landed ? " landed" : ""));
   row.dataset.report = r.id;
   const head = el("div", "fb-rep-head");
-  if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("new verdict"); head.append(d); }
+  if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("New verdict"); head.append(d); }
   const ws = el("span", "fb-rep-ws");
   ws.innerHTML = icon.workshop;
-  ws.title = T("report a suspicious mod");
+  ws.title = T("Report a suspicious mod");
   head.append(ws, el("span", "fb-rep-title", r.title || r.workshop));
   const [words, cls] = VERDICT[r.verdict] || VERDICT.received;
   head.append(el("span", "fb-rep-state" + (r.gone ? " closed" : cls ? " " + cls : ""), words()));
   if (r.workshop) {
     const open = button("", "", () => api.OpenURL("https://steamcommunity.com/sharedfiles/filedetails/?id=" + r.workshop).catch(e => say("fail", errText(e))), "icon fb-rep-open");
     open.innerHTML = icon.ext;
-    open.title = T("open the Workshop page");
-    open.setAttribute("aria-label", T("open the Workshop page"));
+    open.title = T("Open the Workshop page");
+    open.setAttribute("aria-label", T("Open the Workshop page"));
     head.append(open);
   }
   row.append(head);
   const facts = el("div", "fb-rep-facts word-facts");
-  facts.append(el("span", "", Tf("sent %s", day(r.sentAt))));
-  if (r.at) facts.append(el("span", isNew ? "fb-rep-newtext" : "", isNew ? T("new verdict") : Tf("checked %s", day(r.at))));
-  else if (!r.gone) facts.append(el("span", "", T("not checked yet")));
-  if (r.gone) facts.append(el("span", "", T("no longer kept by the relay")));
+  facts.append(el("span", "", Tf("Sent %s", day(r.sentAt))));
+  if (r.at) facts.append(el("span", isNew ? "fb-rep-newtext" : "", isNew ? T("New verdict") : Tf("Checked %s", day(r.at))));
+  else if (!r.gone) facts.append(el("span", "", T("Not checked yet")));
+  if (r.gone) facts.append(el("span", "", T("No longer kept by the relay")));
   row.append(facts);
   if (r.note) {
     const q = el("div", "fb-reply" + (isNew ? " new" : ""));
@@ -968,23 +968,23 @@ function reportRow(r) {
   const row = el("div", "fb-rep" + (r.id === F.landed ? " landed" : ""));
   row.dataset.report = r.id;
   const head = el("div", "fb-rep-head");
-  if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("new reply"); head.append(d); }
+  if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("New reply"); head.append(d); }
   head.append(el("span", "fb-rep-title", r.title || "#" + r.number), el("span", "fb-rep-num num", "#" + r.number));
-  const state = r.gone ? T("no longer on GitHub") : r.state === "closed" ? T("closed") : T("still open");
+  const state = r.gone ? T("No longer on GitHub") : r.state === "closed" ? T("closed") : T("Still open");
   const pill = el("span", "fb-rep-state" + (r.state === "closed" && !r.gone ? " closed" : ""), state);
-  if (r.state === "closed" && r.closedAt) pill.title = Tf("closed %s", day(r.closedAt));
+  if (r.state === "closed" && r.closedAt) pill.title = Tf("Closed %s", day(r.closedAt));
   head.append(pill);
   if (r.url && !r.gone) {
     const gh = button("", "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "icon fb-rep-open");
     gh.innerHTML = icon.ext;
-    gh.title = T("open on GitHub");
-    gh.setAttribute("aria-label", T("open on GitHub"));
+    gh.title = T("Open on GitHub");
+    gh.setAttribute("aria-label", T("Open on GitHub"));
     head.append(gh);
   }
   row.append(head);
   const facts = el("div", "fb-rep-facts word-facts");
-  facts.append(el("span", "", Tf("sent %s", day(r.sentAt))));
-  facts.append(el("span", isNew ? "fb-rep-newtext" : "", r.replies.length ? (isNew ? T("new reply") : Tf("replies: %d", r.replies.length)) : T("no reply yet")));
+  facts.append(el("span", "", Tf("Sent %s", day(r.sentAt))));
+  facts.append(el("span", isNew ? "fb-rep-newtext" : "", r.replies.length ? (isNew ? T("New reply") : Tf("%d replies", r.replies.length)) : T("No reply yet")));
   row.append(facts);
   if (r.replies.length) {
     const thread = el("div", "fb-thread");
@@ -997,7 +997,7 @@ function reportRow(r) {
     }
     row.append(thread);
   }
-  if (!r.gone) row.append(button(Tf("follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
+  if (!r.gone) row.append(button(Tf("Follow up on #%d", r.number), "", () => followUp(r), "link fb-rep-follow"));
   return row;
 }
 
@@ -1009,7 +1009,7 @@ async function followUp(r) {
   const p = prob();
   if (isEmpty(p)) { F.probs[F.cur] = { ...fresh("other"), title }; }
   else if (F.probs.length < MAX_SPLIT) { F.probs.push({ ...fresh("other"), title }); F.cur = F.probs.length - 1; }
-  else { say("warn", T("send or remove a problem first")); return; }
+  else { say("warn", T("Send or remove a problem first")); return; }
   F.sent = null;
   F.side = "other"; F.view = "form";
   drawSide(); drawMain();
@@ -1023,7 +1023,7 @@ const day = (iso) => String(iso || "").slice(0, 10);
 // whoLine is "developer" and the reply's date, spaced like other facts (16 §7.3).
 function whoLine(p) {
   const w = el("div", "fb-reply-who word-facts");
-  w.append(el("span", "", T("developer")), el("span", "", day(p.created_at)));
+  w.append(el("span", "", T("Developer")), el("span", "", day(p.created_at)));
   return w;
 }
 

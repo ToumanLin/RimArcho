@@ -69,7 +69,7 @@ func PinNote(a *app.App, rs []*app.PinResult) string {
 func pinOutcome(r *app.PinResult) string {
 	switch {
 	case r.Game != "":
-		return Tf("The lists of %s stay as they are: enable the copy there", r.Game)
+		return Tf("The lists of %s stay as they are. Enable the copy there", r.Game)
 	case pinSwitches(r) && r.IntoMods:
 		return T("The current list will use the copy in the game's Mods folder")
 	case pinSwitches(r):
@@ -114,15 +114,15 @@ func pinLines(st *app.LoadoutState, r *app.PinResult, mixed bool) []string {
 func unpinLines(op *app.FileOp, name string) []string {
 	if op.Locked == nil { // another manager hid the Workshop copy: it is unhidden (09 §5)
 		if op.InPlan {
-			return []string{Tf("RimArcho unhides the workshop copy of %s and uses it instead of the backup version; that one stays on disk", name)}
+			return []string{Tf("RimArcho unhides the Workshop copy of %s and uses it instead of the backup version. The backup version stays on disk.", name)}
 		}
-		return []string{Tf("RimArcho unhides the workshop copy of %s; the current list stays as it is", name)}
+		return []string{Tf("RimArcho unhides the Workshop copy of %s. The current list stays as it is", name)}
 	}
-	stays := Tf("backup version: %s", op.Path)
+	stays := Tf("Backup version: %s", op.Path)
 	if !op.InPlan {
-		return []string{T("The current list does not use this backup, so nothing changes; the backup stays"), stays}
+		return []string{T("The current list does not use this backup, so nothing changes. The backup stays"), stays}
 	}
-	return []string{Tf("The current list will use %s instead; the backup stays", libCopySource(op.Locked)), stays, Tf("the copy used instead: %s", op.To)}
+	return []string{Tf("The current list will use %s instead. The backup stays", libCopySource(op.Locked)), stays, Tf("Copy used instead: %s", op.To)}
 }
 
 // libCopySource names the copy a backup was made from: the mod and where it is from.

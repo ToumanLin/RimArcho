@@ -11,7 +11,7 @@ import (
 func (a *App) removeSubscriptionsParallel(refs []string, opts RemoveSubscriptionOptions, calls BatchCalls) (*SubscribeOp, error) {
 	workers := min(opts.Workers, 4, len(refs))
 	if workers == 0 {
-		return nil, errors.New("give at least one subscription reference")
+		return nil, errors.New("Give at least one subscription reference")
 	}
 	// A link lifecycle journals the whole incoming set. Do not let another
 	// worker mistake this batch's in-flight detach for interrupted recovery.

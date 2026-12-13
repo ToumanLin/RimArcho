@@ -45,9 +45,9 @@ test("a language switch renames the buttons, the maximized state's too", async (
   await s.controls.children[1].onclick(); s.events.get("common:WindowMaximise")(); await flush();
   lang = "en";
   s.relangWindowControls();
-  assert.deepEqual(s.controls.children.map(b => b.title), ["en:minimize window", "en:restore window", "en:close window"]);
+  assert.deepEqual(s.controls.children.map(b => b.title), ["en:Minimize window", "en:Restore window", "en:Close window"]);
   assert.deepEqual(s.controls.children.map(b => b.getAttribute("aria-label")), s.controls.children.map(b => b.title));
-  assert.equal(s.controls.getAttribute("aria-label"), "en:window controls");
+  assert.equal(s.controls.getAttribute("aria-label"), "en:Window controls");
 });
 
 test("browser shim and native-frame platforms have no window controls or drag surface", async () => {
@@ -75,10 +75,10 @@ test("buttons stay on the right in both layouts and call the cancellable window 
   await min.onclick();
   await max.onclick();
   await s.events.get("common:WindowMaximise")();
-  assert.equal(max.attributes["aria-label"], "restore window");
+  assert.equal(max.attributes["aria-label"], "Restore window");
   await max.onclick();
   await s.events.get("common:WindowUnMaximise")();
-  assert.equal(max.attributes["aria-label"], "maximize window");
+  assert.equal(max.attributes["aria-label"], "Maximize window");
   await close.onclick();
   assert.equal(s.closed(), false, "a Go close guard can cancel the close");
   s.unblock();
@@ -117,5 +117,5 @@ test("an older maximize query cannot overwrite the current restore label", async
   await s.events.get("common:WindowMaximise")();
   old.resolve(false);
   await first;
-  assert.equal(s.controls.children[1].title, "restore window");
+  assert.equal(s.controls.children[1].title, "Restore window");
 });

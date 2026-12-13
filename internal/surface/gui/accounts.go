@@ -26,7 +26,7 @@ func (s *API) beginAccount() (func(), error) {
 		return nil, errors.New("account operations are closed")
 	}
 	if s.accountActive {
-		return nil, errors.New(view.T("an account operation is running; try again when it finishes"))
+		return nil, errors.New(view.T("An account operation is running. Try again when it finishes."))
 	}
 	s.accountActive = true
 	return func() {
@@ -47,7 +47,7 @@ func (s *API) beginAccount() (func(), error) {
 func (s *API) AccountAction(service, action string) ([]string, error) {
 	allowed := map[string]map[string]bool{"steamcmd": {"login": true, "verify": true, "logout": true, "local-forget": true, "anonymous": true}, "loverslab": {"enable": true, "login": true, "verify": true, "forget": true}}
 	if !allowed[service][action] {
-		return nil, errors.New(view.T("unknown account action"))
+		return nil, errors.New(view.T("Unknown account action"))
 	}
 	release, err := s.beginAccount()
 	if err != nil {
@@ -58,7 +58,7 @@ func (s *API) AccountAction(service, action string) ([]string, error) {
 	if err != nil {
 		return nil, errors.New(view.Text(err.Error()))
 	}
-	return []string{view.T("account action completed")}, nil
+	return []string{view.T("Account action completed")}, nil
 }
 
 // Player jobs retain only a service and a coarse outcome. They cannot be replayed
@@ -68,7 +68,7 @@ func (s *API) playerJob(kind, service string, run func() error) error {
 	s.tasks.EnqueueSelf(app.Task{Kind: kind, Obj: service}, func(string) (result string, err error) {
 		defer func() {
 			if recover() != nil {
-				err = errors.New("account action interrupted; try again")
+				err = errors.New("Account action interrupted. Try again.")
 			}
 			done <- err
 		}()
@@ -122,7 +122,7 @@ func (s *API) accountAction(service, action string) error {
 			}
 			if err == nil {
 				s.ll = nil
-				err = accounts.Login(a.AccountsDir(), view.T("LoversLab — close this window after login to save the session"))
+				err = accounts.Login(a.AccountsDir(), view.T("LoversLab: close this window after login to save the session"))
 				if err == nil {
 					ll, e := s.loversLab(a)
 					if e != nil {
@@ -143,11 +143,11 @@ func (s *API) accountAction(service, action string) error {
 				err = ll.Verify(context.Background())
 			}
 		} else {
-			err = errors.New("unknown account action")
+			err = errors.New("Unknown account action")
 
 		}
 	} else {
-		err = errors.New("unknown account service")
+		err = errors.New("Unknown account service")
 	}
 	return err
 }
@@ -255,7 +255,7 @@ func (s *API) LoverInstall(page, id, ref string) (string, error) {
 	file := s.llFiles[id]
 	path := file.path
 	if path == "" || file.page != page {
-		return "", errors.New(view.T("download selection expired; read the page again"))
+		return "", errors.New(view.T("Download selection expired. Read the page again."))
 	}
 	delete(s.llFiles, id)
 	defer os.Remove(path)
@@ -265,7 +265,7 @@ func (s *API) LoverInstall(page, id, ref string) (string, error) {
 	s.mu.Lock()
 	s.board, s.needs, s.lib = nil, nil, nil
 	s.mu.Unlock()
-	return view.T("subscription installed"), nil
+	return view.T("Subscription installed"), nil
 }
 
 func (s *API) LoverInstallPreview(page, id, ref string) (*view.Preview, error) {
@@ -282,13 +282,13 @@ func (s *API) LoverInstallPreview(page, id, ref string) (*view.Preview, error) {
 	file := s.llFiles[id]
 	path := file.path
 	if path == "" || file.page != page {
-		return nil, errors.New(view.T("download selection expired; read the page again"))
+		return nil, errors.New(view.T("Download selection expired. Read the page again."))
 	}
 	op, err := a.InstallLoversLabFile(page, path, ref, true)
 	if err != nil {
 		return nil, err
 	}
-	p := &view.Preview{Title: view.T("install subscription"), Apply: true, Lines: []string{view.T("Install the download in the subscriptions folder, replacing this subscription when updating.")}}
+	p := &view.Preview{Title: view.T("Install subscription"), Apply: true, Lines: []string{view.T("Installs the download in the subscriptions folder, replacing this subscription on update.")}}
 	for _, it := range op.Items {
 		p.Lines = append(p.Lines, it.Folder)
 	}
@@ -322,7 +322,7 @@ func (s *API) AccountStatus() map[string]string {
 func (s *API) SteamLogin(name string) ([]string, error) {
 	name = strings.TrimSpace(name)
 	if name == "" || strings.EqualFold(name, "anonymous") {
-		return nil, errors.New(view.T("enter a Steam account name first"))
+		return nil, errors.New(view.T("Enter a Steam account name first"))
 	}
 	release, err := s.beginAccount()
 	if err != nil {
@@ -352,7 +352,7 @@ func (s *API) SteamLogin(name string) ([]string, error) {
 	if err != nil {
 		return nil, errors.New(view.Humanize(nil, err.Error()))
 	}
-	return []string{view.T("account action completed")}, nil
+	return []string{view.T("Account action completed")}, nil
 }
 
 // SteamSignOutNote is the warning before SteamCMD signs in as name, empty when it does not

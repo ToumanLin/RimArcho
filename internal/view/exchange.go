@@ -50,7 +50,7 @@ var (
 func ReadImport(a *app.App, kind, src string) (*Import, error) {
 	src = strings.TrimSpace(src)
 	if src == "" {
-		return nil, errors.New(T("nothing to import"))
+		return nil, errors.New(T("Nothing to import"))
 	}
 	oneLine := !strings.ContainsAny(src, "\r\n")
 	if kind == ImportText && oneLine {
@@ -95,7 +95,7 @@ func ReadImport(a *app.App, kind, src string) (*Import, error) {
 		if err != nil {
 			return nil, err
 		}
-		label := "pasted list"
+		label := "Pasted list"
 		if il.Format == "rimcrow-share" {
 			label = "share code"
 		}
@@ -106,7 +106,7 @@ func ReadImport(a *app.App, kind, src string) (*Import, error) {
 
 func checked(imp *Import) (*Import, error) {
 	if len(imp.List.Tokens) == 0 && len(imp.List.WorkshopOnly) == 0 {
-		return nil, errors.New(T("no mods found in it: a list from RimSort, RimCrow, RimPy, RimStack or RimWorld, a share code, packageIds or workshop links"))
+		return nil, errors.New(T("No mods found in it. Accepted: a list from RimSort, RimCrow, RimPy, RimStack or RimWorld, a share code, packageIds or Workshop links"))
 	}
 	return imp, nil
 }
@@ -122,7 +122,7 @@ func fileExists(p string) bool {
 // FormatName is a list format as the player knows it.
 func FormatName(f string) string {
 	n := map[string]string{
-		app.FormatArcho: "RimArcho list", app.FormatText: "text list", app.FormatModsConfig: "ModsConfig.xml", app.FormatSave: "save file", app.FormatRML: "RimWorld mod list (.rml)",
+		app.FormatArcho: "RimArcho list", app.FormatText: "Text list", app.FormatModsConfig: "ModsConfig.xml", app.FormatSave: "Save file", app.FormatRML: "RimWorld mod list (.rml)",
 		"rimcrow-modlist": "RimCrow ModList.xml", "rimcrow-json": "RimCrow JSON list", "rimcrow-share": "RimCrow share code",
 		"rimsort-json": "RimSort JSON list", "rimsort-text": "RimSort clipboard list", "rentry": "Rentry list", "collection": "Workshop collection",
 		"rimstack-list": "RimStack saved list", "rimstack-text": "RimStack copied list",
@@ -212,7 +212,7 @@ func PreviewImportFor(a *app.App, imp *Import, id int64) (*ImportPreview, error)
 			return nil, e
 		}
 		if plan == nil {
-			return nil, errors.New(T("that list is gone"))
+			return nil, errors.New(T("That list no longer exists."))
 		}
 		st, err = a.PlanState(st, plan)
 		if err != nil {
@@ -223,7 +223,7 @@ func PreviewImportFor(a *app.App, imp *Import, id int64) (*ImportPreview, error)
 	p := &ImportPreview{Format: FormatName(il.Format), Source: imp.Source, SourcePath: imp.SourcePath, Name: il.Title, Game: il.Game, Installed: []ImportRow{}, Missing: []ImportRow{}, Collection: imp.Collection != nil,
 		Settings: il.Settings.Mods()}
 	if mm := st.GameMM(); il.Game != "" && mm != "" && !strings.HasPrefix(il.Game, mm) {
-		p.GameNote = Tf("the list is for RimWorld %s, this game runs %s", majorMinor(il.Game), mm)
+		p.GameNote = Tf("List is for RimWorld %s · this game runs %s", majorMinor(il.Game), mm)
 	}
 	list, unresolved := app.ImportedEntries(st, il)
 	// The suggested versions use the imported content and its declared versions (16 §2.17).
@@ -300,7 +300,7 @@ func PreviewImportFor(a *app.App, imp *Import, id int64) (*ImportPreview, error)
 	}
 	p.Replace = effect(st, list)
 	p.Merge = effect(st, app.MergedEntries(st, il))
-	p.Summary = Tf("%s: %d mods, %d installed, %d not installed", p.Format, p.Total, len(p.Installed), len(p.Missing))
+	p.Summary = Tf("%s: %d mods · %d installed · %d not installed", p.Format, p.Total, len(p.Installed), len(p.Missing))
 	if p.Other > 0 {
 		p.Summary += "  " + Tf("%d in another version", p.Other)
 	}
@@ -382,7 +382,7 @@ func effect(st *app.LoadoutState, after loadout.List) ImportEffect {
 		}
 	}
 	if e.Same {
-		e.Text = T("the list already is this")
+		e.Text = T("List already matches")
 		return e
 	}
 	var parts []string
@@ -402,14 +402,14 @@ func effect(st *app.LoadoutState, after loadout.List) ImportEffect {
 func (p *ImportPreview) Lines() []string {
 	out := []string{p.Summary}
 	if p.Name != "" {
-		out = append(out, Tf("list: %s", p.Name))
+		out = append(out, Tf("List: %s", p.Name))
 	}
 	if p.GameNote != "" {
 		out = append(out, p.GameNote)
 	}
-	out = append(out, "", T("replace the whole list")+": "+p.Replace.Text, T("add the ones you lack")+": "+p.Merge.Text)
+	out = append(out, "", T("Replace the whole list")+": "+p.Replace.Text, T("Add only missing mods")+": "+p.Merge.Text)
 	if p.Other > 0 {
-		out = append(out, "", Tf("another version installed: %d (the list was made with a different version)", p.Other))
+		out = append(out, "", Tf("%d in another version · the list was made with a different one", p.Other))
 		for _, r := range p.Installed {
 			if r.Other {
 				out = append(out, "  "+r.Name)
@@ -417,7 +417,7 @@ func (p *ImportPreview) Lines() []string {
 		}
 	}
 	if len(p.Missing) > 0 {
-		out = append(out, "", Tf("not installed: %d", len(p.Missing)))
+		out = append(out, "", Tf("Not installed: %d", len(p.Missing)))
 		for _, r := range p.Missing {
 			l := "  " + r.Name
 			if r.Package != "" && r.Package != r.Name {
@@ -428,7 +428,7 @@ func (p *ImportPreview) Lines() []string {
 				out = append(out, "    "+r.URL)
 			}
 			if r.Instead != "" {
-				out = append(out, "    "+Tf("replaced by %s", r.Instead)+" "+r.InsteadURL)
+				out = append(out, "    "+Tf("Replaced by %s", r.Instead)+" "+r.InsteadURL)
 			}
 		}
 	}
@@ -443,7 +443,7 @@ func ApplyImport(a *app.App, imp *Import, merge bool) (string, error) {
 		return "", err
 	}
 	if len(r.Changes) == 0 {
-		return T("the list already is this"), nil
+		return T("List already matches"), nil
 	}
 	e := ImportEffect{}
 	for _, c := range r.Changes {
@@ -458,9 +458,9 @@ func ApplyImport(a *app.App, imp *Import, merge bool) (string, error) {
 			e.Swapped++
 		}
 	}
-	t := Tf("imported %s: %d added, %d removed, %d moved, unsaved, u undoes", imp.Source, e.Added+e.Swapped, e.Removed, e.Moved)
+	t := Tf("Imported %s: %d added, %d removed, %d moved · unsaved · u undoes", imp.Source, e.Added+e.Swapped, e.Removed, e.Moved)
 	if merge {
-		t = Tf("added %s from %s, unsaved, u undoes", Plural(e.Added, "mod"), imp.Source)
+		t = Tf("Added %s from %s · unsaved · u undoes", Plural(e.Added, "mod"), imp.Source)
 	}
 	return t + linkedText(r.State, r.State.List), nil
 }
@@ -549,16 +549,16 @@ func ExportFormatsFor(a *app.App, plan string) []ExportFormat {
 	}
 	base += "-" + a.Now().In(a.Loc).Format("20060102")
 	return []ExportFormat{
-		{app.FormatArcho, T("RimArcho list"), T("for RimArcho users"), base + ".archolist.json", false},
-		{app.FormatRimSort, "RimSort", T("a ModsConfig-style XML that RimSort imports"), base + ".xml", false},
-		{app.FormatRML, T("RimWorld (.rml)"), T("the game's own saved mod list; RimCrow reads it too"), base + ".rml", false},
+		{app.FormatArcho, T("RimArcho list"), T("For RimArcho users"), base + ".archolist.json", false},
+		{app.FormatRimSort, "RimSort", T("ModsConfig-style XML that RimSort imports"), base + ".xml", false},
+		{app.FormatRML, T("RimWorld (.rml)"), T("The game's own saved mod list. RimCrow reads it too."), base + ".rml", false},
 		{app.FormatRimCrowXML, "RimCrow", T("RimCrow's ModList.xml"), base + "-ModList.xml", false},
-		{app.FormatRimStack, "RimStack", T("a saved list for RimStack's lists folder"), rimStackFile(plan), false},
-		{app.FormatRimStackText, T("RimStack text"), T("lines to paste in RimStack or RimSort, or put on Rentry"), base + "-RimStack.txt", true},
-		{app.FormatRimCrow, T("share code"), T("one line to paste in RimCrow or here"), base + ".txt", true},
-		{app.FormatText, T("plain text"), T("one packageId per line, with names"), base + ".txt", true},
-		{app.FormatModsConfig, "ModsConfig.xml", T("the game's file format, for copying to another computer"), "ModsConfig.xml", false},
-		{app.FormatWorkshop, T("workshop links"), T("Markdown links for subscribing by hand; reads back as workshop IDs"), base + "-workshop.md", true},
+		{app.FormatRimStack, "RimStack", T("Saved list for RimStack's lists folder"), rimStackFile(plan), false},
+		{app.FormatRimStackText, T("RimStack text"), T("Lines to paste in RimStack or RimSort, or put on Rentry"), base + "-RimStack.txt", true},
+		{app.FormatRimCrow, T("share code"), T("One line to paste in RimCrow or here"), base + ".txt", true},
+		{app.FormatText, T("Plain text"), T("One packageId per line, with names"), base + ".txt", true},
+		{app.FormatModsConfig, "ModsConfig.xml", T("The game's own format, for copying to another computer"), "ModsConfig.xml", false},
+		{app.FormatWorkshop, T("Workshop links"), T("Markdown links for subscribing by hand; reads back as workshop IDs"), base + "-workshop.md", true},
 	}
 }
 
@@ -610,7 +610,7 @@ func dirExists(p string) bool {
 func ExportTo(a *app.App, format, path string, overwrite bool) (string, error) {
 	path = strings.Trim(strings.TrimSpace(path), `"'`)
 	if path == "" {
-		return "", errors.New(T("no file chosen"))
+		return "", errors.New(T("No file chosen"))
 	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -618,7 +618,7 @@ func ExportTo(a *app.App, format, path string, overwrite bool) (string, error) {
 	}
 	if st, err := a.Loadout(); err == nil && st.FilePath != "" {
 		if game, err := filepath.Abs(st.FilePath); err == nil && strings.EqualFold(game, abs) {
-			return "", errors.New(T("that is the game's own ModsConfig.xml: save instead (with a preview and a version)"))
+			return "", errors.New(T("That is the game's own ModsConfig.xml. Use Save instead (it previews and keeps a version)."))
 		}
 	}
 	if fi, err := os.Stat(abs); err == nil {
@@ -650,5 +650,5 @@ func ExportTo(a *app.App, format, path string, overwrite bool) (string, error) {
 	if st != nil {
 		n = len(st.List)
 	}
-	return Tf("wrote %s (%s, %d mods) to %s", filepath.Base(abs), name, n, abs), nil
+	return Tf("Wrote %s (%s, %d mods) to %s", filepath.Base(abs), name, n, abs), nil
 }

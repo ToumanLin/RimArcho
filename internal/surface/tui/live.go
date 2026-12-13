@@ -62,7 +62,7 @@ func (m *model) followOutsideSwitch() bool {
 	}
 	m.reload()
 	m.switched()
-	m.say(sayOK, Tf("switched to %s", cur.Name))
+	m.say(sayOK, Tf("Switched to %s", cur.Name))
 	return true
 }
 

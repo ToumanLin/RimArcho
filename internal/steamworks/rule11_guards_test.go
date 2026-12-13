@@ -12,10 +12,10 @@ func TestRule11VoteResultWords(t *testing.T) {
 		"failed:3":  "the Steam client is offline",
 		"failed:8":  "Steam does not know this Workshop item",
 		"failed:9":  "Steam does not know this Workshop item",
-		"failed:15": "this Steam account may not vote on it (it must own RimWorld)",
-		"failed:21": "this Steam account may not vote on it (it must own RimWorld)",
-		"failed:25": "Steam is limiting votes; try again later",
-		"failed:84": "Steam is limiting votes; try again later",
+		"failed:15": "This Steam account may not vote on it (it must own RimWorld)",
+		"failed:21": "This Steam account may not vote on it (it must own RimWorld)",
+		"failed:25": "Steam is limiting votes. Try again later",
+		"failed:84": "Steam is limiting votes. Try again later",
 	} {
 		if got := VoteResultText(in); got != want {
 			t.Errorf("%s: %q, want %q", in, got, want)

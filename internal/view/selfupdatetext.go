@@ -3,18 +3,18 @@ package view
 import "strings"
 
 var selfUpdateErrors = []string{
-	"a development build is not updated; build or download a release",
-	"RimArcho %s is the newest version known; check for updates first",
-	"cannot write to the program folder %s; download the new version from %s",
-	"download failed; nothing was changed: %w",
-	"the release zip cannot be used; nothing was changed: %w",
-	"stopped while waiting for the other RimArcho to close; nothing was changed (the download is kept): %w",
-	"could not replace the program files; RimArcho %s is unchanged: %w",
-	"the new program did not start (%s), and putting RimArcho %s back failed: %w; the old files are in %s",
-	"the new program did not start, so RimArcho %s was put back: %w",
-	"the downloaded RimArcho %s does not match its checksum; nothing was changed",
-	"another RimArcho is already installing the update",
-	"cannot check for updates: %w",
+	"Development builds are not updated. Build or download a release.",
+	"RimArcho %s is the newest known version. Check for updates first.",
+	"Can't write to the program folder %s. Download the new version from %s.",
+	"Download failed. Nothing was changed: %w",
+	"The release zip cannot be used. Nothing was changed: %w",
+	"Stopped while waiting for the other RimArcho to close. Nothing was changed (the download is kept): %w",
+	"Couldn't replace the program files. RimArcho %s is unchanged: %w",
+	"The new program did not start (%s), and restoring RimArcho %s failed: %w. The old files are in %s.",
+	"The new program did not start, so RimArcho %s was restored: %w",
+	"The downloaded RimArcho %s does not match its checksum. Nothing was changed.",
+	"Another RimArcho is already installing the update",
+	"Can't check for updates: %w",
 	"GitHub release lookup failed (%s)",
 }
 

@@ -30,7 +30,7 @@ test("rule16_3w2: the GUI position line", () => {
   c.cursor = 2;
   renderWhere(); assert.equal(line, "Enabled    2 / 2");
   S.focus = 3;
-  renderWhere(); assert.equal(line, "details    Alpha    40%");
+  renderWhere(); assert.equal(line, "Details    Alpha    40%");
   S.screen = "full";
   renderWhere(); assert.equal(line, "Enabled › Alpha (2 / 3) › Harmony");
   S.screen = "settings";

@@ -58,7 +58,7 @@ func (m *model) runEditorOp(code string) tea.Cmd {
 		return m.stageKey()
 	case view.OpSwap:
 		if it := m.current(); it != nil && it.id != "" {
-			m.act(Tf("switched the version of %s", it.name), "swap", it.ref)
+			m.act(Tf("Switched the version of %s", it.name), "swap", it.ref)
 		}
 		return m.requestDetail()
 	case view.OpTags:
@@ -108,10 +108,10 @@ func (m *model) libOp(code string, refs []string, what string) tea.Cmd {
 	}
 	pn := &panel{title: o.Label + "  " + what, lines: append([]string{}, p.Lines...)}
 	if p.Apply {
-		pn.lines = append(pn.lines, "", Tf("enter: %s, esc: cancel", o.Label))
+		pn.lines = append(pn.lines, "", Tf("enter: %s · esc: cancel", o.Label))
 		pn.onEnter = func(m *model) tea.Cmd { return m.libDo(run, refs) }
 	} else {
-		pn.lines = append(pn.lines, "", T("this cannot be done now, esc goes back"))
+		pn.lines = append(pn.lines, "", T("Not available now · esc goes back"))
 	}
 	m.panel = pn
 	return nil
@@ -164,7 +164,7 @@ func (m *model) delKey(ops []string, run func(code string) tea.Cmd) tea.Cmd {
 			return run(c)
 		}
 	}
-	m.say(sayInfo, T("nothing to unsubscribe or recycle here"))
+	m.say(sayInfo, T("Nothing to unsubscribe or recycle here"))
 	return nil
 }
 
@@ -179,7 +179,7 @@ func (m *model) noteKey() tea.Cmd {
 		return nil
 	}
 	ref, name := it.ref, it.name
-	m.prompt = &prompt{label: Tf("note on %s", name) + ": ", text: mod.Note, submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: Tf("Note on %s", name) + ": ", text: mod.Note, submit: func(m *model, text string) tea.Cmd {
 		msg, err := view.SetModNote(m.app, ref, text)
 		m.reload()
 		if err != nil {
@@ -266,7 +266,7 @@ func (m *model) subPage(d int) tea.Cmd {
 	case tabList:
 		rows, err := view.PlanRows(m.app)
 		if err != nil || len(rows) < 2 {
-			m.say(sayInfo, T("one list only, P makes another"))
+			m.say(sayInfo, T("Only one list · P makes another"))
 			return nil
 		}
 		at := 0
@@ -312,23 +312,23 @@ func (m *model) helpPage() tea.Cmd {
 		w = max(w, width.StringWidth(r.Keys))
 	}
 	var b strings.Builder
-	b.WriteString(T("the arrows only move; keys that change things act at once, u undoes") + "\n\n")
+	b.WriteString(T("Arrows only move. Keys that change things act at once, and u undoes.") + "\n\n")
 	for _, r := range rows {
 		b.WriteString(width.FillRight(r.Keys, w+3) + r.What + "\n")
 	}
 	if errors.Is(m.loadErr, app.ErrNoEnv) {
 		// the first-run guide's choices, which the TUI leaves to the command line (16 §9)
-		b.WriteString("\n" + T("before the first scan, from a terminal:") + "\n")
+		b.WriteString("\n" + T("Before the first scan, from a terminal:") + "\n")
 		for _, r := range [][2]string{
-			{"archo config set ui.lang zh", T("language (auto follows the system)")},
-			{"archo config set updates.auto off", T("no update checks and no community data")},
-			{"archo config set monitor.default off", T("no Archo Monitor in new lists")},
+			{"archo config set ui.lang zh", T("Language (auto follows the system)")},
+			{"archo config set updates.auto off", T("No update checks and no community data")},
+			{"archo config set monitor.default off", T("No Archo Monitor in new lists")},
 			{"archo config set network.fallback on|off", T("GitHub fallback and diagnostics")},
-			{"archo config set facts.share on|off", T("share public Mod facts")},
+			{"archo config set facts.share on|off", T("Share public Mod facts")},
 		} {
 			b.WriteString("  " + width.FillRight(r[0], 42) + r[1] + "\n")
 		}
 	}
-	m.openPanel(T("all keys"), b.String())
+	m.openPanel(T("All keys"), b.String())
 	return nil
 }

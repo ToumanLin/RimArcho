@@ -178,7 +178,7 @@ test("a mixed Mod seen only in what is picked from is not under never seen", asy
     const label = sec.querySelector("h3 .l").textContent;
     for (const t of sec.querySelectorAll(".rv-tile")) under[t.dataset.mod] = label;
   }
-  assert.deepEqual(under, { ide: "picked from, some in use", quiet: "never seen in the saves", plan: "only set up" });
+  assert.deepEqual(under, { ide: "Picked from · some in use", quiet: "Never seen in saves", plan: "Only set up" });
 });
 
 // 16 §2.11: the page's line says what the map shows, with the bars' colours beside it, not
@@ -187,11 +187,11 @@ test("the page's line has a legend of the bar colours", async () => {
   const h = await setup();
   const opened = h.review.open();
   const n = h.asked.at(-1).n;
-  h.send({ request: n, page: pageOf({ lead: "how much of each Mod's content has appeared in the colony" }) });
+  h.send({ request: n, page: pageOf({ lead: "How much of each mod's content has appeared in the colony" }) });
   await opened;
   const legend = find(h.screen, "rv-legend");
   assert.ok(legend, "no legend");
   assert.deepEqual(legend.querySelectorAll(".k").map((k) => ["none", "some", "whole"].find((c) => k.classList.contains(c))), ["none", "some", "whole"]);
-  assert.match(legend.textContent, /none yet.*some.*all/);
-  assert.equal(find(h.screen, "lead").textContent, "how much of each Mod's content has appeared in the colony");
+  assert.match(legend.textContent, /None yet.*Some.*All/);
+  assert.equal(find(h.screen, "lead").textContent, "How much of each mod's content has appeared in the colony");
 });

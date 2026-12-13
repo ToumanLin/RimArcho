@@ -56,7 +56,7 @@ func TestFeedbackFromItem(t *testing.T) {
 	}
 	at := FeedbackAttachments(e.App, st, o, n)
 	text := FeedbackPreview(p.Text(), at)
-	for _, want := range []string{"the diagnosis " + it.ID, "evidence: community", "the Mod fan.port", "replacement library: Official  author.official  2002", "report: outdated data"} {
+	for _, want := range []string{"The diagnosis " + it.ID, "evidence: community", "The Mod fan.port", "replacement library: Official  author.official  2002", "Report: Outdated data"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}
@@ -72,7 +72,7 @@ func TestFeedbackFromItem(t *testing.T) {
 
 	// the CLI: --template is the kind; data takes --finding; nothing is sent
 	out := e.MustRun("feedback", "--template", "data", "--mod", "fan.port", "--finding", it.ID)
-	if !strings.Contains(out, "the diagnosis "+it.ID) || !strings.Contains(out, "the Mod fan.port") || !strings.Contains(out, "open on GitHub") {
+	if !strings.Contains(out, "The diagnosis "+it.ID) || !strings.Contains(out, "The Mod fan.port") || !strings.Contains(strings.ToLower(out), "open on github") {
 		t.Fatalf("archo feedback --template data:\n%s", out)
 	}
 	if out, code := e.Run("feedback", "bug", "--template", "data"); code == 0 {

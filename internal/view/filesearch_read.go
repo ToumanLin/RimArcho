@@ -26,7 +26,7 @@ func SearchExpression(q FileSearchReq) (*regexp.Regexp, error) {
 	}
 	re, err := regexp.Compile(pattern)
 	if err != nil {
-		return nil, errors.New(T("not a regular expression") + ": " + err.Error())
+		return nil, errors.New(T("Not a regular expression") + ": " + err.Error())
 	}
 	return re, nil
 }
@@ -83,7 +83,7 @@ func ReadSearchFile(ix *app.Index, libraryRoot, id, path string, q FileSearchReq
 		return nil, err
 	}
 	if !info.Mode().IsRegular() {
-		return nil, errors.New(T("the file is not there"))
+		return nil, errors.New(T("File not found"))
 	}
 	out := &SearchFileText{Name: filepath.Base(path), Path: path, Lines: []SearchTextLine{}, Hits: []int{}, Source: searchInside(libraryRoot, path, false)}
 	ext := strings.ToLower(filepath.Ext(path))
@@ -165,7 +165,7 @@ func ReadSearchFile(ix *app.Index, libraryRoot, id, path string, q FileSearchReq
 		out.Lines = append(out.Lines, row)
 	}
 	if out.Cut {
-		out.Note = T("file cut at the viewer limit (1 MiB, 10,000 lines or 5,000 highlights); open the file to read more")
+		out.Note = T("File cut at the viewer limit (1 MiB, 10,000 lines or 5,000 highlights). Open the file to read more.")
 	}
 	return out, nil
 }

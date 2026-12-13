@@ -77,7 +77,7 @@ func TestForeignLinkToScannedFolder(t *testing.T) {
 }
 
 // A `_Link_` into RimCrow's own folder, beside the Workshop copy: the Mod keeps one copy,
-// the link folds into Linked, and the details offer "show where it is". The index still
+// the link folds into Linked, and the details offer "Show location". The index still
 // has the Instance, so the lists that enable it, the save preview and `archo trash`'s
 // refusal are unchanged.
 func TestForeignLinkToUnscannedFolder(t *testing.T) {
@@ -147,7 +147,7 @@ func TestForeignLinkToUnscannedFolder(t *testing.T) {
 }
 
 // A foreign link that is the Mod's only copy, enabled: it stays the Mod's row (the game
-// loads it and the list uses it), with "show where it is" in place of delete and no copy
+// loads it and the list uses it), with "Show location" in place of delete and no copy
 // actions; its details carry the linked field for itself.
 func TestForeignLinkOnlyCopyEnabled(t *testing.T) {
 	e := testkit.New(t)

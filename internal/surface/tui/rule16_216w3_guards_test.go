@@ -64,7 +64,7 @@ func TestRule16216TUIScanAndSlowCommandAreTasks(t *testing.T) {
 	m.panel = nil
 	close(release)
 	drain(m, c)
-	if !strings.Contains(m.status, T("scan complete")) {
+	if !strings.Contains(m.status, T("Scan complete")) {
 		t.Fatalf("status after the scan: %q", m.status)
 	}
 	list := tasksOnRecord(t, e)

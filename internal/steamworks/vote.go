@@ -94,11 +94,11 @@ func VoteResultText(result string) string {
 		case "8", "9":
 			return "Steam does not know this Workshop item"
 		case "15", "21":
-			return "this Steam account may not vote on it (it must own RimWorld)"
+			return "This Steam account may not vote on it (it must own RimWorld)"
 		case "84", "25":
-			return "Steam is limiting votes; try again later"
+			return "Steam is limiting votes. Try again later"
 		case "io":
-			return "the Steam call failed"
+			return "The Steam call failed"
 		}
 		return "Steam answered " + strings.TrimPrefix(result, "failed:")
 	}

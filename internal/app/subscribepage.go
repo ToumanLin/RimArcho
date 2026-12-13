@@ -18,7 +18,7 @@ func (a *App) readSubscriptionPage(url string) (*subscribe.PageInfo, error) {
 // The caller owns the temporary file and must delete it after this call.
 func (a *App) InstallLoversLabFile(page, file, ref string, dryRun bool) (*SubscribeOp, error) {
 	if !subscribe.LoversLabPage(page) {
-		return nil, fmt.Errorf("choose a LoversLab file page")
+		return nil, fmt.Errorf("Choose a LoversLab file page")
 	}
 	if ref == "" {
 		return a.SubscribePage(page, false, file, dryRun)
@@ -28,14 +28,14 @@ func (a *App) InstallLoversLabFile(page, file, ref string, dryRun bool) (*Subscr
 		return nil, err
 	}
 	if ss[0].Record.Kind != "page" || ss[0].Record.URL != page {
-		return nil, fmt.Errorf("file page does not match the subscription; read it again")
+		return nil, fmt.Errorf("File page doesn't match the subscription. Read it again.")
 	}
 	return a.UpdateSubscriptionFrom(ref, file, dryRun)
 }
 
 func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun bool) (_ *SubscribeOp, subscribeErr error) {
 	if useGit && from != "" {
-		return nil, fmt.Errorf("choose --git or --from, not both")
+		return nil, fmt.Errorf("Choose --git or --from, not both")
 	}
 	p, err := a.readSubscriptionPage(pageURL)
 	if err != nil {
@@ -51,7 +51,7 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 			repo = p.Repos[0]
 		}
 		if repo == "" {
-			return nil, fmt.Errorf("cannot tell which linked repository is the mod (%d: %s); subscribe to it with archo subscribe git <repository>", len(p.Repos), strings.Join(p.Repos, ", "))
+			return nil, fmt.Errorf("Can't tell which linked repository is the mod (%d: %s). Subscribe to it with archo subscribe git <repository>.", len(p.Repos), strings.Join(p.Repos, ", "))
 		}
 		if a.pageRepo != nil {
 			repo = a.pageRepo(repo)
@@ -82,7 +82,7 @@ func (a *App) SubscribePage(pageURL string, useGit bool, from string, dryRun boo
 	}
 	for _, s := range ss {
 		if s.Record.Kind == "page" && s.Record.URL == pageURL {
-			return nil, fmt.Errorf("page is subscribed already: %s", s.Ref)
+			return nil, fmt.Errorf("Page already subscribed: %s", s.Ref)
 		}
 	}
 	name := subscribe.FolderName(strings.ReplaceAll(p.Name, "/", "-"))
@@ -140,14 +140,14 @@ func (a *App) scanSubscriptionItem(it *SubscribeItem) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("scan did not find subscription at %s", it.Folder)
+	return fmt.Errorf("Scan found no subscription at %s", it.Folder)
 }
 
 func (a *App) refuseSubscriptionGameRunning() error {
 	if run, err := a.RunningGame(); err != nil {
 		return err
 	} else if run != nil {
-		return fmt.Errorf("the game is running (pid %d); close it before updating subscriptions", run.Run.PID)
+		return fmt.Errorf("Game running (pid %d). Close it before updating subscriptions.", run.Run.PID)
 	}
 	return nil
 }
@@ -162,7 +162,7 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 	}
 	s := ss[0]
 	if s.Record.Kind != "page" {
-		return nil, fmt.Errorf("%s is not a page subscription; --from is only for page subscriptions", ref)
+		return nil, fmt.Errorf("%s is not a page subscription. --from works only for page subscriptions.", ref)
 	}
 	if err := a.refuseSubscriptionGameRunning(); err != nil {
 		return nil, err
@@ -221,7 +221,7 @@ func (a *App) UpdateSubscriptionFrom(ref, from string, dryRun bool) (_ *Subscrib
 		}
 		if err := os.Rename(mod, s.Folder); err != nil {
 			cleanup = false
-			return fmt.Errorf("old folder is in the recycle bin; replacement remains at %s: %w", mod, err)
+			return fmt.Errorf("Old folder is in the recycle bin. Replacement remains at %s: %w", mod, err)
 		}
 		op.Items[0].Result = "updated" // on disk: an error after this makes the row partial
 		return a.scanSubscriptionItem(&op.Items[0])

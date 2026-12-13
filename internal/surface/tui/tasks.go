@@ -33,7 +33,7 @@ func (m *model) queueSourceDecompile(envName string) tea.Cmd {
 				}
 			})
 		})
-		return view.T("the current list's mods are in the source library"), err
+		return view.T("The current list's mods are in the source library"), err
 	})
 }
 
@@ -380,7 +380,7 @@ func (m *model) showTasks() {
 		b.WriteString(line + "\n")
 	}
 	if len(p.Rows) == 0 {
-		b.WriteString(T("nothing has run in the background yet") + "\n")
+		b.WriteString(T("Nothing has run in the background yet") + "\n")
 	}
-	m.openPanel(T("background tasks"), b.String())
+	m.openPanel(T("Background tasks"), b.String())
 }

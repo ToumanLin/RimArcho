@@ -27,7 +27,7 @@ func (a *App) IncomingInstanceLinks(id string) ([]*GameLink, error) {
 		return nil, err
 	}
 	if m == nil {
-		return nil, fmt.Errorf("unknown instance: %s", id)
+		return nil, fmt.Errorf("Unknown mod copy: %s", id)
 	}
 	return a.IncomingLinks(m.RealPath)
 }
@@ -56,7 +56,7 @@ func (a *App) readIncomingLinks() (*incomingLinkCheck, error) {
 	byPath := map[string]*GameLink{}
 	for _, l := range managed {
 		if l.Code == CodeLinkRecovery {
-			return nil, fmt.Errorf("unfinished link operation: %s; review archo links repair --all --dry-run first", l.Path)
+			return nil, fmt.Errorf("Unfinished link operation: %s. Review archo links repair --all --dry-run first.", l.Path)
 		}
 		byPath[env.PathKey(l.Path)] = l
 	}
@@ -71,7 +71,7 @@ func (a *App) readIncomingLinks() (*incomingLinkCheck, error) {
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("cannot check incoming links in %s: %w", root.mods, err)
+			return nil, fmt.Errorf("Can't check incoming links in %s: %w", root.mods, err)
 		}
 		for _, entry := range entries {
 			path := filepath.Join(root.mods, entry.Name())
@@ -90,7 +90,7 @@ func (a *App) readIncomingLinks() (*incomingLinkCheck, error) {
 				continue
 			}
 			if l.snapshot == nil || l.Kind != "junction" && l.Kind != "symlink" || l.State == source.TargetUnknown {
-				return nil, fmt.Errorf("cannot rule out an incoming link at %s: %s; leave it alone and resolve the check failure first", l.Path, l.Reason)
+				return nil, fmt.Errorf("Can't rule out an incoming link at %s: %s. Leave it in place and fix the check failure first.", l.Path, l.Reason)
 			}
 			out = append(out, l)
 		}
@@ -186,7 +186,7 @@ func (a *App) planIncomingLinks(from, to string, check *incomingLinkCheck) (*Lin
 			games = append(games, root.game)
 		}
 		if (source.Within(from, root.mods) || source.Within(root.mods, from)) && check.probe(root.game) != nil {
-			return nil, fmt.Errorf("affected game is running: %s", root.game)
+			return nil, fmt.Errorf("Affected game running: %s", root.game)
 		}
 	}
 	links := check.affected(from, to != "")
@@ -194,10 +194,10 @@ func (a *App) planIncomingLinks(from, to string, check *incomingLinkCheck) (*Lin
 	unique := map[string]*LinkTransition{}
 	for _, l := range links {
 		if !l.Owned || l.Code == CodeLinkForeign || !managedLink(filepath.Base(l.Path)) && !packLink(filepath.Base(l.Path)) {
-			return nil, fmt.Errorf("moving or removing %s would break foreign link %s -> %s (%s); detach it yourself first", from, l.Path, l.Target, l.Evidence)
+			return nil, fmt.Errorf("Moving or removing %s would break foreign link %s -> %s (%s). Detach it by hand first.", from, l.Path, l.Target, l.Evidence)
 		}
 		if check.probe(l.Game) != nil {
-			return nil, fmt.Errorf("affected game is running: %s", l.Game)
+			return nil, fmt.Errorf("Affected game running: %s", l.Game)
 		}
 		p.Games = append(p.Games, l.Game)
 		nextPath, nextTarget := "", ""
@@ -287,7 +287,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 	for _, game := range p.Games {
 		if probe(game) != nil {
 			p.release()
-			return fmt.Errorf("affected game is running: %s", game)
+			return fmt.Errorf("Affected game running: %s", game)
 		}
 	}
 	// Freeze the whole incoming set under the game locks, including additions
@@ -322,18 +322,18 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 	}
 	if len(expected) != len(observed) {
 		p.release()
-		return fmt.Errorf("incoming links changed since preview")
+		return fmt.Errorf("Incoming links changed since preview")
 	}
 	for path, snapshot := range observed {
 		if !source.SameLink(expected[path], snapshot) {
 			p.release()
-			return fmt.Errorf("incoming link changed since preview: %s", path)
+			return fmt.Errorf("Incoming link changed since preview: %s", path)
 		}
 	}
 	for _, l := range p.Links {
 		if probe(l.Game) != nil {
 			p.release()
-			return fmt.Errorf("affected game is running: %s", l.Game)
+			return fmt.Errorf("Affected game running: %s", l.Game)
 		}
 		if l.snapshot != nil {
 			if err := source.VerifyLink(l.snapshot); err != nil {
@@ -342,7 +342,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 			}
 		} else if _, err := os.Lstat(l.NextPath); !os.IsNotExist(err) {
 			p.release()
-			return fmt.Errorf("new link path is occupied or inaccessible: %s", l.NextPath)
+			return fmt.Errorf("New link path is occupied or inaccessible: %s", l.NextPath)
 		}
 	}
 	rows := make([]store.ManagedLink, 0, len(p.Links))
@@ -360,7 +360,7 @@ func (a *App) beginLinkLifecycle(p *LinkLifecyclePlan) error {
 	for _, l := range p.Links {
 		if l.snapshot != nil {
 			if probe(l.Game) != nil {
-				return a.abortLinkLifecycle(p, fmt.Errorf("affected game is running: %s", l.Game))
+				return a.abortLinkLifecycle(p, fmt.Errorf("Affected game running: %s", l.Game))
 			}
 			if err := source.RemoveLinkChecked(l.snapshot); err != nil {
 				return a.abortLinkLifecycle(p, err)
@@ -397,7 +397,7 @@ func (a *App) abortLinkLifecycle(p *LinkLifecyclePlan, cause error) error {
 		}
 		state, _ := source.ProbeTarget(l.Target)
 		if state != source.TargetPresent || probe(l.Game) != nil {
-			cause = errors.Join(cause, fmt.Errorf("link recovery remains pending: %s", filepath.Join(l.Mods, l.Name)))
+			cause = errors.Join(cause, fmt.Errorf("Link recovery still pending: %s", filepath.Join(l.Mods, l.Name)))
 			continue
 		}
 		if err := CreateLink(filepath.Join(l.Mods, l.Name), l.Target); err != nil {
@@ -428,10 +428,10 @@ func (a *App) finishLinkLifecycle(p *LinkLifecyclePlan) error {
 		game := filepath.Dir(filepath.Dir(l.NextPath))
 		if probe(game) != nil {
 			a.modsCopies = nil
-			return a.finishSome(p, append(pending, fmt.Errorf("affected game is running: %s", game)), left, p.Links[i:])
+			return a.finishSome(p, append(pending, fmt.Errorf("Affected game running: %s", game)), left, p.Links[i:])
 		}
 		if state, reason := source.ProbeTarget(l.NextTarget); state != source.TargetPresent {
-			pending, left[l] = append(pending, fmt.Errorf("cannot reattach %s: %s", l.NextPath, reason)), true
+			pending, left[l] = append(pending, fmt.Errorf("Can't reattach %s: %s", l.NextPath, reason)), true
 			continue
 		}
 		if err := CreateLink(l.NextPath, l.NextTarget); err != nil {

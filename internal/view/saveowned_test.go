@@ -18,7 +18,7 @@ func TestSaveIssueViewOwnership(t *testing.T) {
 		Classes: []string{"ModA.CompBroken"}, Defs: []app.OwnedDefs{{Type: "ThingDef", Defs: 2, Uses: 3}}, Inferred: true, Among: 1}
 	s := &app.Save{}
 	v := issueView(app.SaveIssue{Kind: app.IssueNotInstalled, Level: app.LevelError, Mods: []app.SaveMod{kurin}, Owns: owns}, s)
-	want := "loading without it loses 3 colonists of race Kurin_Race (1 dead), 1 faction (Kurin Clan), 1 class (ModA.CompBroken), 3 uses of ThingDef" +
+	want := "Loading without it loses 3 colonists of race Kurin_Race (1 dead), 1 faction (Kurin Clan), 1 class (ModA.CompBroken), 3 uses of ThingDef" +
 		"; inferred: nothing installed provides them; they may belong to the other 1 Mod without facts instead"
 	if v.Head != "Kurin" || v.Consequence != want || v.Group != SaveGroupMods {
 		t.Fatalf("not installed: %q / %q", v.Head, v.Consequence)
@@ -34,25 +34,25 @@ func TestSaveIssueViewOwnership(t *testing.T) {
 	head := app.SaveMod{PackageID: "cut.head", Name: "Cut Head"}
 	g := goneView([]app.SaveIssue{{Kind: app.IssueNotInstalled, Level: app.LevelWarning, Mods: []app.SaveMod{head}, Owns: pool},
 		{Kind: app.IssueNotInstalled, Level: app.LevelWarning, Mods: []app.SaveMod{soup}, Owns: pool}}, together, s)
-	if g.Head != "Cut Head, VCE Soup" || g.Consequence != "loading without them loses 630 Def uses; the database has no data on these 2 Mods" ||
+	if g.Head != "Cut Head, VCE Soup" || g.Consequence != "Loading without them loses 630 Def uses; the database has no data on these 2 Mods" ||
 		g.Details.Lost[0].Names[1] != "VCE_Soup2" || len(g.Fixes) != 0 {
 		t.Fatalf("two unknown Mods: %+v", g)
 	}
 	// What could not be checked is said on an installed Mod's row.
 	if v := issueView(app.SaveIssue{Kind: app.IssueDisabled, Mods: []app.SaveMod{kurin}, Owns: &app.SaveOwned{ClassesUnchecked: true}}, s); v.Head != "Kurin" ||
-		v.Consequence != "nothing in the save is known to need it; what else it stored is removed when the save loads; assemblies of the save's list not analysed yet" {
+		v.Consequence != "Nothing in the save is known to need it; what else it stored is removed when the save loads; assemblies of the save's list not analysed yet" {
 		t.Fatalf("disabled, classes unchecked: %q / %q", v.Head, v.Consequence)
 	}
 	// Without the full read the sentence is the generic one.
-	if v := issueView(app.SaveIssue{Kind: app.IssueDisabled, Mods: []app.SaveMod{kurin}}, s); v.Consequence != "what it stored in the save is removed when the save loads without it" {
+	if v := issueView(app.SaveIssue{Kind: app.IssueDisabled, Mods: []app.SaveMod{kurin}}, s); v.Consequence != "What it stored in the save is removed when the save loads without it" {
 		t.Fatalf("no full read: %q", v.Consequence)
 	}
 	v = issueView(app.SaveIssue{Kind: app.IssueClassMissing, Level: app.LevelError, Text: "A.B, A.C", Owns: &app.SaveOwned{Classes: []string{"A.B", "A.C"}}}, s)
-	if v.Head != "2 types are missing" || !strings.HasSuffix(v.Consequence, "  (A.B, A.C)") || !strings.Contains(v.Consequence, "no installed Mod nor the game") {
+	if v.Head != "2 types missing" || !strings.HasSuffix(v.Consequence, "  (A.B, A.C)") || !strings.Contains(v.Consequence, "neither the game nor an installed mod defines them") {
 		t.Fatalf("class missing: %q / %q", v.Head, v.Consequence)
 	}
 	v = issueView(app.SaveIssue{Kind: app.IssueMalformed, Level: app.LevelError, Text: "line 3 (byte 40): unexpected end element"}, s)
-	if v.Head != "the file is malformed" || !strings.HasSuffix(v.Consequence, "(line 3 (byte 40): unexpected end element)") {
+	if v.Head != "File is malformed" || !strings.HasSuffix(v.Consequence, "(line 3 (byte 40): unexpected end element)") {
 		t.Fatalf("malformed: %q / %q", v.Head, v.Consequence)
 	}
 
@@ -86,25 +86,25 @@ func TestLastLoadText(t *testing.T) {
 		errors, warnings int
 		want             string
 	}{
-		{1, 0, "the last load logged 1 error"},
-		{3, 0, "the last load logged 3 errors"},
-		{0, 1, "the last load logged 1 warning"},
-		{0, 3, "the last load logged 3 warnings"},
-		{1, 1, "the last load logged 1 error and 1 warning"},
-		{1, 3, "the last load logged 1 error and 3 warnings"},
-		{3, 1, "the last load logged 3 errors and 1 warning"},
-		{69, 224, "the last load logged 69 errors and 224 warnings"},
+		{1, 0, "Last load · 1 error"},
+		{3, 0, "Last load · 3 errors"},
+		{0, 1, "Last load · 1 warning"},
+		{0, 3, "Last load · 3 warnings"},
+		{1, 1, "Last load · 1 error · 1 warning"},
+		{1, 3, "Last load · 1 error · 3 warnings"},
+		{3, 1, "Last load · 3 errors · 1 warning"},
+		{69, 224, "Last load · 69 errors · 224 warnings"},
 	} {
 		t.Run(tc.want, func(t *testing.T) {
 			load := &app.SaveLoad{Errors: tc.errors, Warnings: tc.warnings, Kinds: 2, First: "synthetic first message\nstack trace"}
 			SetLang("en")
 			head, consequence := lastLoadText(load)
-			if head != tc.want || consequence != "it may load with missing or broken content; first: synthetic first message  (2 kinds)" {
+			if head != tc.want || consequence != "It may load with missing or broken content; first: synthetic first message  (2 kinds)" {
 				t.Fatalf("English: %q / %q", head, consequence)
 			}
 			SetLang("zh")
 			head, consequence = lastLoadText(load)
-			for _, en := range []string{"the last load", "error", "warning", "it may load", "first:", "kinds"} {
+			for _, en := range []string{"Last load", "error", "warning", "it may load", "first:", "kinds"} {
 				if strings.Contains(head+consequence, en) {
 					t.Errorf("untranslated %q in %q / %q", en, head, consequence)
 				}

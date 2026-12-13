@@ -58,7 +58,7 @@ test("rule16_23: a severe RAM estimate asks before launching; a warning launches
   await severe.open(rule1623Page());
   const go = () => severe.screen.querySelector(".hm-go");
   assert.ok(go().classList.contains("memory-severe"), go().className);
-  assert.equal(go().querySelector(".title").textContent, "launch with RAM risk");
+  assert.equal(go().querySelector(".title").textContent, "Launch with RAM risk");
   severe.q.homeKey({ key: "L", shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, preventDefault() {} });
   await flush(); await flush();
   assert.equal(severe.confirms.length, 1, "the dialog asks");
@@ -73,7 +73,7 @@ test("rule16_23: a severe RAM estimate asks before launching; a warning launches
 });
 
 // 16 §2.3: the memory dialog shows the RAM bar, has Cancel focused (the default) and
-// "launch anyway", which launches.
+// "Launch anyway", which launches.
 test("rule16_23: the memory dialog: RAM bar, cancel by default, launch anyway", async () => {
   const app = new Element("div"), popup = new Element("div");
   app.id = "app"; popup.id = "popup"; app.append(popup);
@@ -97,7 +97,7 @@ test("rule16_23: the memory dialog: RAM bar, cancel by default, launch anyway", 
   assert.equal(launched, 0, "enter on cancel launches nothing");
   pop.memoryConfirm({ needed: "12 GB", available: "8 GB", ram: { text: "RAM" } }, () => { launched++; });
   const yes = (popup.querySelector(".memory-confirm") || popup).querySelector(".go");
-  assert.equal(yes.textContent, "launch anyway");
+  assert.equal(yes.textContent, "Launch anyway");
   yes.onclick();
   await flush();
   assert.equal(launched, 1);
@@ -116,7 +116,7 @@ test("rule16_23: no Steam: one confirmation starts the game directly", async () 
   offerDirect({ text: "Steam isn't running or installed." }, async () => { did.push("launch"); });
   assert.deepEqual(said[0], ["fail", "Steam isn't running or installed."]);
   assert.equal(asked.length, 1);
-  assert.equal(asked[0].yes, "start the game directly");
+  assert.equal(asked[0].yes, "Start the game directly");
   await asked[0].run();
   assert.deepEqual(did, ["direct", "launch"]);
 });
@@ -136,7 +136,7 @@ test("rule16_23: a switch disables only the controls that write to the game", as
   }, { document: { body }, Node: Element, MutationObserver: class { observe() {} disconnect() {} } });
   let during;
   await env.withEnvironmentSwitch("1.7", async () => { during = [write.disabled, write.title, nav.disabled]; });
-  assert.deepEqual(during, [true, "switching to 1.7", false]);
+  assert.deepEqual(during, [true, "Switching to 1.7", false]);
   assert.equal(write.disabled, false, "restored after the switch");
 });
 

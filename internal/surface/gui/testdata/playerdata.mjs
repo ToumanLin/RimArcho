@@ -11,12 +11,12 @@ test("row menu opens alias and note actions only for a single eligible Mod", asy
   const calls = [];
   const menu = (codes, data) => ops.menuItems(codes, c => calls.push(c), data);
   const add = menu(["tags", "note"], {});
-  assert.equal(add.map(i => i.label).join("|"), "tags|add alias…|add note…");
+  assert.equal(add.map(i => i.label).join("|"), "tags|Add alias…|Add note…");
   add[1].run();
   add[2].run();
   assert.deepEqual(calls, ["alias", "note"]);
   const edit = menu(["note"], { alias: true, note: "remember" });
-  assert.equal(edit.map(i => i.label).join("|"), "edit alias…|edit note…");
+  assert.equal(edit.map(i => i.label).join("|"), "Edit alias…|Edit note…");
   assert.equal(edit[1].key, "n");
   assert.equal(menu(["tags"], {}).map(i => i.label).join("|"), "tags");
 });
@@ -50,7 +50,7 @@ test("alias editing trims and saves on Enter, cancels on Escape, and clears with
     host.querySelector('.md-bar [data-env-write="alias"]').onclick();
     return host.querySelector(".mod-alias-in");
   };
-  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "add alias");
+  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "Add alias");
   let input = edit();
   input.value = "temporary";
   await input.onkeydown(key("Escape"));
@@ -61,8 +61,8 @@ test("alias editing trims and saves on Enter, cancels on Escape, and clears with
   await input.onkeydown(key("Enter", { isComposing: true }));
   assert.deepEqual(writes, []);
   await input.onkeydown(key("Enter"));
-  assert.equal(host.querySelector(".mod-original-name").textContent, "original name: The original Mod");
-  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "edit alias");
+  assert.equal(host.querySelector(".mod-original-name").textContent, "Original name: The original Mod");
+  assert.equal(host.querySelector('.md-bar [data-env-write="alias"]').getAttribute("aria-label"), "Edit alias");
   input = edit();
   assert.equal(input.value, "Custom name");
   input.value = "";
@@ -90,7 +90,7 @@ test("alias editor retains the draft when a write is refused", async () => {
 test("the editor displays the Lineage note and the library displays the copy note", async () => {
   const editor = await frame([], { modNote: true });
   const { host, writes, f } = editor;
-  assert.equal(host.querySelector('.md-bar [data-env-write="note"]').getAttribute("aria-label"), "add note");
+  assert.equal(host.querySelector('.md-bar [data-env-write="note"]').getAttribute("aria-label"), "Add note");
   host.querySelector('.md-bar [data-env-write="note"]').onclick();
   let area = host.querySelector("textarea");
   area.value = "First line\nSecond line";
@@ -104,7 +104,7 @@ test("the editor displays the Lineage note and the library displays the copy not
   assert.deepEqual(writes, [["note", "test-id", "First line\nSecond line"]]);
   f.inst({ id: "test-id", ref: "#test", note: "Existing copy note" });
   assert.equal(host.querySelector(".md-copy-note .txt").textContent, "Existing copy note");
-  assert.equal(host.querySelector(".md-copy-note button").textContent, "edit copy note");
+  assert.equal(host.querySelector(".md-copy-note button").textContent, "Edit copy note");
   const library = await frame();
   library.f.inst({ id: "test-id", ref: "#test", auto: "Generated note" });
   assert.equal(library.host.querySelector(".md-note .txt").textContent, "Generated note");
@@ -117,7 +117,7 @@ test("the editor displays the Lineage note and the library displays the copy not
   assert.equal(library.host.querySelector(".md-note .txt").textContent, "My copy note");
 });
 
-// Release 1.1.4 VM round: "add note" on a copy whose box shows RimArcho's automatic text
+// Release 1.1.4 VM round: "Add note" on a copy whose box shows RimArcho's automatic text
 // started the editor with that text, caret at its end, so the typed note ran on from it.
 test("add note starts empty with the automatic text as the hint; edit note keeps the player's text", async () => {
   const library = await frame();
@@ -170,11 +170,11 @@ async function barFrame(table, document = {}) {
   return { host, f, opened, ran };
 }
 const pathField = { kind: "path", label: "path", value: "D:\\Mods\\A", act: "folder", actLabel: "location" };
-const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "web page", url: "https://w/123", actions: [{ act: "steam", label: "steam page" }] };
+const workshopField = { kind: "workshop", label: "workshop", value: "123", act: "url", actLabel: "Web page", url: "https://w/123", actions: [{ act: "steam", label: "Steam page" }] };
 const tagsField = { kind: "tags", label: "tags", value: "", list: [], act: "tags", actLabel: "edit" };
 
 test("the details' actions are in one area under the title", async () => {
-  const table = { pin: { code: "pin", label: "backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
+  const table = { pin: { code: "pin", label: "Backup this version", short: "backup", group: 4 }, delete: { code: "delete", label: "Move to the recycle bin", short: "delete", key: "Del", group: 5, danger: true, detail: true },
     resubscribe: { code: "resubscribe", label: "resubscribe", group: 5, detail: true } };
   const { host, f, opened, ran } = await barFrame(table);
   f.fields([pathField, workshopField, tagsField]);
@@ -183,39 +183,39 @@ test("the details' actions are in one area under the title", async () => {
   assert.equal(host.querySelector(".md-fields .fact"), null);
   assert.equal(host.querySelector(".md-fields .vote"), null);
   const links = host.querySelector(".md-bar .md-links");
-  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "web page", "steam page"]);
+  assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.textContent), ["location", "Web page", "Steam page"]);
   assert.deepEqual(links.querySelectorAll(".md-link").map((b) => b.title), ["ctrl+o", "ctrl+w", "ctrl+s"]);
   assert.equal(links.querySelector(".vote").dataset.ws, "123");
   const row = host.querySelector(".md-bar .md-do");
   // each change is a word; its full wording is the hover text and the accessible name, the
   // key stays (16 §4.1); a label that is already a word has neither
-  assert.deepEqual(row.children.map((g) => g.textContent), ["notealiastags", "backupresubscribe", "deleteDel"]);
+  assert.deepEqual(row.children.map((g) => g.textContent), ["NoteAliasTags", "backupresubscribe", "deleteDel"]);
   const button = (id) => row.querySelector(`[data-bar="${id}"]`);
   assert.deepEqual(["note", "alias", "tags", "pin", "resubscribe", "delete"].map((id) => button(id).title || ""),
-    ["add note  n", "add alias", "g", "backup this version", "", "move to the recycle bin"]);
+    ["Add note  n", "Add alias", "g", "Backup this version", "", "Move to the recycle bin"]);
   assert.deepEqual(["note", "pin", "resubscribe", "delete"].map((id) => button(id).getAttribute("aria-label")),
-    ["add note", "backup this version", null, "move to the recycle bin"]);
+    ["Add note", "Backup this version", null, "Move to the recycle bin"]);
   assert.ok(row.children[2].className.includes("md-danger"));
   links.querySelector(".md-link").onclick();
   row.querySelector('[data-env-write="tags"]').onclick();
   row.querySelector('[data-env-write="delete"]').onclick();
   assert.deepEqual(opened, ["folder", "tags"]);
   assert.deepEqual(ran, ["delete"]);
-  // the row menu's "add note" opens the note under the title
+  // the row menu's "Add note" opens the note under the title
   assert.equal(f.edit("note"), true);
   assert.ok(host.querySelector(".md-note textarea"));
 });
 
 test("a subscription's pages are named by their rows, and only the Workshop's has ctrl+w", async () => {
-  const table = { "subscription-page": { code: "subscription-page", label: "open download page", group: 3, detail: true } };
+  const table = { "subscription-page": { code: "subscription-page", label: "Open download page", group: 3, detail: true } };
   const { host, f, opened } = await barFrame(table);
   f.fields([
-    { kind: "subscription-url", label: "subscription origin", value: "https://example.org/mod", act: "url", actLabel: "web page", url: "https://example.org/mod" },
-    { kind: "subscription-repo", label: "repository", value: "https://github.com/a/b", act: "url", actLabel: "web page", url: "https://github.com/a/b" },
+    { kind: "subscription-url", label: "Subscription origin", value: "https://example.org/mod", act: "url", actLabel: "Web page", url: "https://example.org/mod" },
+    { kind: "subscription-repo", label: "repository", value: "https://github.com/a/b", act: "url", actLabel: "Web page", url: "https://github.com/a/b" },
     workshopField,
   ]);
   let links = host.querySelectorAll(".md-links .md-link");
-  assert.deepEqual(links.map((b) => b.textContent), ["subscription origin", "repository", "web page", "steam page"]);
+  assert.deepEqual(links.map((b) => b.textContent), ["Subscription origin", "repository", "Web page", "Steam page"]);
   assert.deepEqual(links.map((b) => b.title), ["https://example.org/mod", "https://github.com/a/b", "ctrl+w", "ctrl+s"]);
   links[1].onclick();
   await new Promise(setImmediate);
@@ -223,8 +223,8 @@ test("a subscription's pages are named by their rows, and only the Workshop's ha
   // a download page: its origin is the open download page op, on the pages' line, once
   f.inst({ id: "id", ref: "#id", ops: ["subscription-page"] });
   links = host.querySelectorAll(".md-links .md-link");
-  assert.deepEqual(links.map((b) => b.textContent), ["repository", "web page", "steam page", "open download page"]);
-  assert.ok(!host.querySelector(".md-do").textContent.includes("open download page"));
+  assert.deepEqual(links.map((b) => b.textContent), ["repository", "Web page", "Steam page", "Open download page"]);
+  assert.ok(!host.querySelector(".md-do").textContent.includes("Open download page"));
 });
 
 test("a redraw of the action area keeps the focused button", async () => {
@@ -232,7 +232,7 @@ test("a redraw of the action area keeps the focused button", async () => {
   const focus = Element.prototype.focus;
   Element.prototype.focus = function () { document.activeElement = this; };
   try {
-    const table = { pin: { code: "pin", label: "backup this version", group: 4 } };
+    const table = { pin: { code: "pin", label: "Backup this version", group: 4 } };
     const { host, f } = await barFrame(table, document);
     f.fields([pathField, workshopField, tagsField]);
     f.inst({ id: "id", ref: "#id", ops: ["pin"] });

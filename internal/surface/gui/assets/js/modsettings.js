@@ -66,12 +66,12 @@ function build() {
   sc.innerHTML = "";
   const mods = new Set(p.rows.map((r) => r.instance)).size;
   const lead = p.rows.length ? Tf("%d mods of %s have settings", mods, p.plan) : "";
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!p.rows.length) {
     const empty = el("section", "card empty-state");
-    empty.append(el("p", "", T("no Mod of this list has a settings file, and Archo Monitor recorded no settings window yet")),
-      el("p", "muted", T("a Mod's settings file appears once its settings are changed in the game")));
+    empty.append(el("p", "", T("No mod in this list has a settings file, and Archo Monitor has not recorded a settings window yet.")),
+      el("p", "muted", T("A Mod's settings file appears once its settings are changed in the game")));
     w.append(empty);
     sc.append(w);
     return;
@@ -174,20 +174,20 @@ function drawDetail(d, keep = false) {
   const top = keep ? detailCard.querySelector(".ms-body")?.scrollTop || 0 : 0;
   const focused = detailCard.contains(document.activeElement);
   detailCard.replaceChildren();
-  if (!d) { detailCard.append(el("div", "empty-state", T("select a settings file"))); return; }
+  if (!d) { detailCard.append(el("div", "empty-state", T("Select a settings file."))); return; }
   const head = el("div", "ms-dhead");
   head.append(el("h2", "word-facts", d.name));
   const facts = el("div", "facts");
   if (d.kind === "hugslib") facts.append(el("span", "word-facts", d.title ? Tf("HugsLib: %s", d.title) : "HugsLib"));
-  else if (d.title) facts.append(el("span", "word-facts", Tf("settings window: %s", d.title)));
+  else if (d.title) facts.append(el("span", "word-facts", Tf("Settings window: %s", d.title)));
   if (d.type) facts.append(el("span", "ms-type", d.type));
   if (d.stored) facts.append(el("span", "", Tf("%d stored values", d.stored)));
   if (facts.childNodes.length) head.append(facts);
   head.append(d.path ? pathContent(el("div", "ms-path"), d.path, [d.path]) : el("div", "ms-path muted", d.file || ""));
   if (d.exists && d.kind !== "hugslib" && !d.loading && !X.page?.locked) {
-    const b = el("button", "btn quiet ms-resetmod", T("reset to defaults…"));
+    const b = el("button", "btn quiet ms-resetmod", T("Reset to defaults…"));
     b.type = "button";
-    b.title = T("move this Mod's settings files to the recycle bin: the game starts it with its defaults");
+    b.title = T("Moves this mod's settings files to the recycle bin, so the game starts it with its defaults");
     b.dataset.envWrite = "mod-settings";
     b.onclick = () => resetMod(d);
     const box = el("div", "ms-dacts");
@@ -196,23 +196,23 @@ function drawDetail(d, keep = false) {
   }
   const body = el("div", "ms-body");
   body.tabIndex = 0;
-  body.setAttribute("aria-label", T("stored values"));
-  if (d.loading) body.append(el("p", "ms-note muted", T("reading…")));
+  body.setAttribute("aria-label", T("Stored values"));
+  if (d.loading) body.append(el("p", "ms-note muted", T("Reading…")));
   if (d.error) body.append(el("p", "ms-note err", d.error));
   const editing = d.editable && !d.loading && !X.page?.locked;
   // the game's window as Archo Monitor saw it, then what the file stores
   let fold = null;
   if (d.window) {
-    body.append(el("h3", "ms-sub", Tf("in the game's window (%s)", d.window.seen)));
+    body.append(el("h3", "ms-sub", Tf("In the game's window (%s)", d.window.seen)));
     if (d.window.layout) {
       const box = el("div", "ms-winbox");
       box.append(windowView(d.window, { editing, locked: X.page?.locked || "", change: (r, value) => changeWindow(d, r, value) }));
       body.append(box);
     } else body.append(windowList(d.window));
-    if (!d.window.full) body.append(el("p", "ms-note muted", T("the window draws more than Archo Monitor keeps")));
-    if (d.window.older && d.window.fixed) body.append(el("p", "ms-note muted", T("values changed in the game since then may differ: open the window in the game to record it again")));
+    if (!d.window.full) body.append(el("p", "ms-note muted", T("The window shows more than Archo Monitor records")));
+    if (d.window.older && d.window.fixed) body.append(el("p", "ms-note muted", T("Values changed in the game since then may differ. Open the window in the game to record it again.")));
     if (d.window.layout && editing && d.window.editable && d.window.fixed) {
-      const p = el("p", "ms-note muted", T("grey controls change only in the game"));
+      const p = el("p", "ms-note muted", T("Grey controls change only in the game"));
       p.append(infoMark(T("RimArcho changes a control only when Archo Monitor found the stored value behind it")));
       body.append(p);
     }
@@ -220,12 +220,12 @@ function drawDetail(d, keep = false) {
       if (d.window.layout && d.values?.length) {
         fold = el("button", "ms-sub ms-fold");
         fold.innerHTML = icon.chev;
-        fold.append(Tf("stored in the file (%d)", d.values.length));
+        fold.append(Tf("Stored in the file (%d)", d.values.length));
         fold.type = "button";
         fold.setAttribute("aria-expanded", String(storedOpen));
         fold.onclick = () => { storedOpen = !storedOpen; drawDetail(d, true); fold = detailCard?.querySelector(".ms-fold"); fold?.focus({ preventScroll: true }); };
         body.append(fold);
-      } else body.append(el("h3", "ms-sub", T("stored in the file")));
+      } else body.append(el("h3", "ms-sub", T("Stored in the file")));
     }
   }
   if (d.editable && X.page?.locked) body.append(el("p", "ms-note ms-locked", X.page.locked));
@@ -235,9 +235,9 @@ function drawDetail(d, keep = false) {
       const dd = el("dd", "ms-v " + v.kind + (v.fixed ? " fixed" : "") + (v.atDefault ? " at-default" : ""));
       if (editing && v.edit) dd.append(editor(d, v));
       else dd.append(document.createTextNode(v.text));
-      if (v.default) dd.append(el("span", "ms-def", Tf("default %s", v.default)));
+      if (v.default) dd.append(el("span", "ms-def", Tf("Default %s", v.default)));
       if (editing && v.edit && v.stored) dd.append(resetButton(d, v));
-      dd.title = v.text + (v.default ? "  " + Tf("default %s", v.default) : "");
+      dd.title = v.text + (v.default ? "  " + Tf("Default %s", v.default) : "");
       const dt = el("dt", v.name ? "ms-title" : "", v.key);
       dt.title = [v.name, v.help].filter(Boolean).join("\n") || v.key;
       kv.append(dt, dd);
@@ -276,7 +276,7 @@ function changeWindow(d, r, value) {
 // button that turns into a field (Enter saves, Esc leaves it).
 function editor(d, v) {
   const name = v.name || v.key;
-  const label = Tf("change %s", v.key);
+  const label = Tf("Change %s", v.key);
   if (v.edit === "bool") {
     const on = v.value.toLowerCase() === "true";
     const b = el("button", "ms-edit ms-switch" + (on ? " on" : ""), v.text);
@@ -324,8 +324,8 @@ function editor(d, v) {
 function resetButton(d, v) {
   const b = el("button", "ms-reset", T("reset"));
   b.type = "button";
-  b.title = T("remove the stored value: the Mod uses its default");
-  b.setAttribute("aria-label", Tf("reset %s to its default", v.key));
+  b.title = T("Removes the stored value so the mod uses its default");
+  b.setAttribute("aria-label", Tf("Reset %s to its default", v.key));
   b.onclick = () => change(d, v, "", true);
   return b;
 }
@@ -370,11 +370,11 @@ function setView(i) {
 }
 
 function viewSwitch() {
-  return seg([T("this list"), T("not in this list"), T("not installed"), T("all files")], view, setView, ["alt+1", "alt+2", "alt+3", "alt+4"]);
+  return seg([T("This list"), T("Not in this list"), T("Not installed"), T("All files")], view, setView, ["alt+1", "alt+2", "alt+3", "alt+4"]);
 }
 
 function copyButton() {
-  return act(T("copy settings from…"), "import", () => copyFrom(), "", "mod-settings");
+  return act(T("Copy settings from…"), "import", () => copyFrom(), "", "mod-settings");
 }
 
 async function openFiles() {
@@ -389,12 +389,12 @@ async function openFiles() {
   const shown = filesShown();
   let bytes = 0;
   for (const r of shown) bytes += r.bytes;
-  const lead = shown.length === 1 ? Tf("%d file, %s", 1, sizeText(bytes)) : Tf("%d files, %s", shown.length, sizeText(bytes));
-  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("open the Config folder"), "export", () => openFolder(), "ctrl+o"));
+  const lead = shown.length === 1 ? Tf("%d file · %s", 1, sizeText(bytes)) : Tf("%d files · %s", shown.length, sizeText(bytes));
+  const w = page("fill modsettings", lead, viewSwitch(), copyButton(), act(T("Open the Config folder"), "export", () => openFolder(), "ctrl+o"));
   tableCard = detailCard = null; rowEls = [];
   if (!shown.length) {
     const empty = el("section", "card empty-state");
-    empty.append(el("p", "", view === 2 ? T("no orphaned settings file: every Mod options file belongs to an installed Mod") : T("no such file in the Config folder")));
+    empty.append(el("p", "", view === 2 ? T("No orphaned settings files. Every Mod options file belongs to an installed mod.") : T("No such file in the Config folder.")));
     w.append(empty);
     sc.append(w);
     read.finish();
@@ -495,7 +495,7 @@ function drawSelection() {
   if (cur) {
     head.append(el("h2", "word-facts", cur.name));
     const facts = el("div", "facts");
-    facts.append(el("span", "word-facts", cur.state), el("span", "", cur.size), el("span", "", Tf("last written %s", cur.modified)));
+    facts.append(el("span", "word-facts", cur.state), el("span", "", cur.size), el("span", "", Tf("Last written %s", cur.modified)));
     if (cur.mod !== "—") facts.append(el("span", "word-facts", cur.mod));
     head.append(facts);
   }
@@ -504,24 +504,24 @@ function drawSelection() {
   else if (go.length) {
     let bytes = 0;
     for (const r of go) bytes += r.bytes;
-    const b = el("button", "btn ms-recycle", go.length === 1 ? Tf("move %d file (%s) to the recycle bin…", 1, sizeText(bytes)) : Tf("move %d files (%s) to the recycle bin…", go.length, sizeText(bytes)));
+    const b = el("button", "btn ms-recycle", go.length === 1 ? Tf("Move %d file (%s) to the recycle bin…", 1, sizeText(bytes)) : Tf("Move %d files (%s) to the recycle bin…", go.length, sizeText(bytes)));
     b.type = "button";
     b.dataset.envWrite = "mod-settings";
     b.onclick = () => recycle(go);
     body.append(b);
   }
-  if (cur && !cur.recyclable) body.append(el("p", "ms-note muted", T("a game file, not a Mod's settings: RimArcho leaves it alone")));
-  body.append(el("p", "ms-note muted", T("not installed: no installed Mod has this file's folder name, for example a Mod that was removed; a Mod that comes back would read its old values again")),
-    el("p", "ms-note muted", T("click selects, ctrl+click and shift+click add, space toggles, ctrl+a selects all")));
+  if (cur && !cur.recyclable) body.append(el("p", "ms-note muted", T("A game file, not a Mod's settings: RimArcho leaves it alone")));
+  body.append(el("p", "ms-note muted", T("Not installed: no installed mod has this file's folder name, for example a removed mod. If that mod comes back, it reads its old values again.")),
+    el("p", "ms-note muted", T("Click selects · ctrl+click and shift+click add · space toggles · ctrl+a selects all")));
   detailCard.append(head, body);
 }
 
 function recycle(rows) {
   if (!rows.length || F.page?.locked) return;
   const lines = rows.map((r) => r.name + "  " + r.size + "  " + r.state);
-  pop.confirm(rows.length === 1 ? Tf("move %d settings file to the recycle bin?", 1) : Tf("move %d settings files to the recycle bin?", rows.length),
-    [T("the game reads these files at start; a Mod whose file goes starts with its defaults"), "", ...lines],
-    T("move to the recycle bin"), async () => {
+  pop.confirm(rows.length === 1 ? Tf("Move %d settings file to the recycle bin?", 1) : Tf("Move %d settings files to the recycle bin?", rows.length),
+    [T("The game reads these files at start. A mod whose file is gone starts with its defaults."), "", ...lines],
+    T("Move to the recycle bin"), async () => {
       try { say("ok", await api.RecycleModSettings(rows.map((r) => r.key))); } catch (e) { say("fail", errText(e)); }
       F.sel.clear();
       openFiles();
@@ -532,9 +532,9 @@ function resetMod(d) {
   const r = X.rows.find((x) => x.key === d.key);
   if (!r) return;
   const files = X.rows.filter((x) => x.instance === r.instance && x.exists && !x.class.startsWith("hugslib:")).map((x) => x.file + "  " + x.size);
-  pop.confirm(Tf("reset %s to its defaults?", r.name),
-    [T("its settings files go to the recycle bin; the game starts the Mod with its defaults (HugsLib settings stay: reset them value by value)"), "", ...files],
-    T("reset to defaults"), async () => {
+  pop.confirm(Tf("Reset %s to its defaults?", r.name),
+    [T("Its settings files go to the recycle bin, and the game starts the mod with its defaults. HugsLib settings stay: reset them value by value."), "", ...files],
+    T("Reset to defaults"), async () => {
       try { say("ok", await api.ResetModSettings(r.instance)); } catch (e) { say("fail", errText(e)); }
       X.detail = null;
       open();
@@ -546,21 +546,21 @@ function resetMod(d) {
 async function copyFrom() {
   let envs;
   try { envs = await api.ModSettingsSources(); } catch (e) { say("fail", errText(e)); return; }
-  if (!envs.length) { say("fail", T("no other Game Config to copy settings from")); return; }
-  pop.choose(T("copy settings from which Game Config?"), envs, (i) => {
+  if (!envs.length) { say("fail", T("No other game config to copy settings from.")); return; }
+  pop.choose(T("Copy settings from which game config?"), envs, (i) => {
     const from = envs[i];
     const r = view === 0 ? X.rows.find((x) => x.key === X.at) : null;
     if (!r) { previewCopy(from, [], ""); return; }
-    pop.choose(T("copy which settings?"), [T("every Mod of this list"), Tf("only %s", r.name)], (j) => previewCopy(from, j ? [r.instance] : [], j ? r.name : ""));
+    pop.choose(T("Copy which settings?"), [T("Every mod in this list"), Tf("Only %s", r.name)], (j) => previewCopy(from, j ? [r.instance] : [], j ? r.name : ""));
   });
 }
 
 async function previewCopy(from, instances, name) {
   let v;
   try { v = await api.CopyModSettingsFrom(from, instances, true); } catch (e) { say("fail", errText(e)); return; }
-  const title = name ? Tf("copy the settings of %s from %s?", name, from) : Tf("copy this list's settings from %s?", from);
+  const title = name ? Tf("Copy the settings of %s from %s?", name, from) : Tf("Copy this list's settings from %s?", from);
   if (!v.copies) { pop.text(title, [v.message, "", ...v.lines]); return; }
-  pop.confirm(title, [v.message, "", ...v.lines], T("copy"), async () => {
+  pop.confirm(title, [v.message, "", ...v.lines], T("Copy"), async () => {
     try { say("ok", (await api.CopyModSettingsFrom(from, instances, false)).message); } catch (e) { say("fail", errText(e)); }
     X.detail = null;
     open();
@@ -621,9 +621,9 @@ export function key(e) {
 
 export function hintList() {
   if (view) {
-    return [{ key: "↑↓", label: T("move") }, { key: "space", label: T("select") }, { key: "del", label: T("move to the recycle bin") },
-      { key: "alt+1–4", label: T("views") }, { key: "ctrl+o", label: T("open the Config folder") }, { key: "?", label: T("all keys") }];
+    return [{ key: "↑↓", label: T("Move") }, { key: "space", label: T("select") }, { key: "del", label: T("Move to the recycle bin") },
+      { key: "alt+1–4", label: T("Views") }, { key: "ctrl+o", label: T("Open the Config folder") }, { key: "?", label: T("All keys") }];
   }
-  return [{ key: "↑↓", label: T("move") }, { key: "1 2", label: T("the table / the values") }, { key: "ctrl+o", label: T("open the Config folder") },
-    { key: "alt+1–4", label: T("views") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("all keys") }];
+  return [{ key: "↑↓", label: T("Move") }, { key: "1 2", label: T("Table / values") }, { key: "ctrl+o", label: T("Open the Config folder") },
+    { key: "alt+1–4", label: T("Views") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
 }

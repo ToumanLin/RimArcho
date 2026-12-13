@@ -146,7 +146,7 @@ func TestOversizedGameLog(t *testing.T) {
 		t.Fatal(err)
 	}
 	preview := e.MustRun("log", "--delete", "--prev", "--dry-run")
-	if !strings.Contains(preview, "permanently delete") {
+	if !strings.Contains(strings.ToLower(preview), "permanently delete") {
 		t.Fatal(preview)
 	}
 	del, err := e.App.PreviewLogCleanup(prev, false)

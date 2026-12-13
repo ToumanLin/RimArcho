@@ -163,7 +163,7 @@ test("every popup that reads the service opens with null replies", async () => {
     ["help", () => pop.help("plan")],
     ["problem", () => pop.problem("p:1", () => {})],
     ["palette", () => pop.palette()],
-    ["full details", () => full.full?.("plan", "1")],
+    ["Full details", () => full.full?.("plan", "1")],
   ]);
   assert.deepEqual(failures, []);
 });

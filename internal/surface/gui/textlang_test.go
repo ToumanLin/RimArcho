@@ -71,7 +71,7 @@ func TestApplySettingSaysSaved(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(out) != 1 || out[0] != view.T("setting saved") || englishIn(out[0]) != "" {
+	if len(out) != 1 || out[0] != view.T("Setting saved") || englishIn(out[0]) != "" {
 		t.Fatalf("status after a setting: %q", out)
 	}
 }

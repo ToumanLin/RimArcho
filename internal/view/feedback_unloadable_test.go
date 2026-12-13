@@ -45,7 +45,7 @@ func TestFeedbackDiagnosisNamesWhyUnloadable(t *testing.T) {
 	}
 	d := FeedbackProblem{Kind: feedback.KindDiagnosis, Answers: map[string]string{"finding": it.ID}}
 	text := FeedbackPreview(d.Text(), FeedbackAttachments(e.App, st, d.Options(), n))
-	for _, want := range []string{"kind: mod.unloadable", "the game cannot load Switch Core", "claim: ", "residue (unconfirmed): Steam's workshop manifest does not list it"} {
+	for _, want := range []string{"kind: mod.unloadable", "The game cannot load Switch Core", "claim: ", "residue (unconfirmed): Steam's workshop manifest does not list it"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in the diagnosis report:\n%s", want, text)
 		}

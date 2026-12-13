@@ -45,7 +45,7 @@ func (s *API) modSettingsRead() (*view.ModSettingsPage, error) {
 	}
 	p := view.ModSettingsRows(l)
 	if g, _ := r.RunningGame(); g != nil {
-		p.Locked = view.T("the game is running: values change here once it is closed")
+		p.Locked = view.T("Game running · values change here once it closes")
 	}
 	return p, nil
 }
@@ -140,11 +140,11 @@ func (s *API) OpenModSettingsFolder() error {
 		return err
 	}
 	if ix.Env.UserDataRoot == "" {
-		return errors.New(view.T("the folder is not there"))
+		return errors.New(view.T("Folder not found"))
 	}
 	dir := filepath.Join(ix.Env.UserDataRoot, "Config")
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		return errors.New(view.T("the folder is not there"))
+		return errors.New(view.T("Folder not found"))
 	}
 	if s.openDir != nil {
 		return s.openDir(dir)
@@ -167,7 +167,7 @@ func (s *API) ModSettingsFiles() (*view.ConfigFilesPage, error) {
 	}
 	p := view.ConfigFileRows(cf)
 	if g, _ := r.RunningGame(); g != nil {
-		p.Locked = view.T("the game is running: files move once it is closed")
+		p.Locked = view.T("Game running · files move once it closes")
 	}
 	return p, nil
 }
@@ -190,7 +190,7 @@ func (s *API) RecycleModSettings(files []string) (string, error) {
 	return view.SettingsRecycleText(r), nil
 }
 
-// ResetModSettings is one Mod's "reset to defaults": its settings files go to the recycle
+// ResetModSettings is one Mod's "Reset to defaults": its settings files go to the recycle
 // bin (16 §2.9 "Cleanup").
 func (s *API) ResetModSettings(instance string) (string, error) {
 	s.mu.Lock()

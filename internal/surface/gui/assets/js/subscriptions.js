@@ -125,8 +125,8 @@ function draw() {
   if (!selected()) V.sel = V.items.find((it) => it.t !== "day")?.key || V.items[0]?.key || "";
   sc.innerHTML = "";
   const w = page("changes fill subs-page", "",
-    act(T("check for updates"), "rescan", checkAll, "K"),
-    act(T("add a subscription"), "plus", () => ui.go("subscribe"), "+"));
+    act(T("Check for updates"), "rescan", checkAll, "K"),
+    act(T("Add a subscription"), "plus", () => ui.go("subscribe"), "+"));
   const grid = el("div", "subs");
   const left = el("div", "subs-left");
   const list = listCard();
@@ -163,7 +163,7 @@ function scopeBar() {
   const h = V.data?.history || {};
   if (V.of) {
     const b = el("button", "lib-cond");
-    b.append(el("span", "", Tf("only %s", V.of.name)), el("span", "x", "×"));
+    b.append(el("span", "", Tf("Only %s", V.of.name)), el("span", "x", "×"));
     b.title = T("esc shows every mod");
     b.onclick = () => changes(null).then(() => ui.renderHints());
     bar.append(b);
@@ -199,26 +199,26 @@ function listCard() {
     if (right) { const r = el("span", "r"); r.append(right); h.append(r); }
     box.append(h);
   };
-  const all = button(T("update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
+  const all = button(T("Update all"), "U", () => updateRows(rows), "primary small", "subscription-update");
   all.disabled = !rows.length;
-  head(T("waiting for you to update"), rows.length, all);
-  if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("no update waits for this mod") : T("everything is up to date")));
+  head(T("Waiting for you to update"), rows.length, all);
+  if (!rows.length) box.append(el("div", "subs-empty muted", V.of ? T("No update waiting for this mod") : T("Everything is up to date")));
   if (hidden) {
     const more = el("div", "subs-hidden muted");
-    more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("show all mods"), "", () => toggleScope(), "link"));
+    more.append(el("span", "", Tf("%d more in other lists", hidden)), button(T("Show all mods"), "", () => toggleScope(), "link"));
     box.append(more);
   }
   let section = "";
   for (const it of V.items) {
     if (it.t === "sources") continue;
     if (it.t === "gone") {
-      if (section !== "gone") { section = "gone"; head(T("won't update any more"), shownGone().length); }
+      if (section !== "gone") { section = "gone"; head(T("Won't update any more"), shownGone().length); }
       box.append(row(it)); continue;
     }
     if (it.t === "pending") { box.append(row(it)); continue; }
     if (it.t !== "day" && !it.day && section !== "now") {
       section = "now";
-      head(T("already updated"), (V.data.history.rows || []).length, el("span", "muted", T("by Steam")));
+      head(T("Already updated"), (V.data.history.rows || []).length, el("span", "muted", T("by Steam")));
     }
     if (it.t === "day" && section !== "older") {
       section = "older";
@@ -227,8 +227,8 @@ function listCard() {
     box.append(row(it));
   }
   if (!V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
-    const h = el("div", "subs-h"); h.append(el("h3", "", T("already updated"))); box.append(h);
-    box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("no scan yet (R scans)") : T("nothing changed")));
+    const h = el("div", "subs-h"); h.append(el("h3", "", T("Already updated"))); box.append(h);
+    box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("nothing changed")));
   }
   card.append(box);
   card.append(sourcesLine());
@@ -245,7 +245,7 @@ function row(it) {
     const r = it.r;
     name.textContent = r.name;
     meta.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source), el("span", "", r.installed + " → " + r.available));
-    if (r.kind === "page") right.append(el("span", "pill", T("choose a file")));
+    if (r.kind === "page") right.append(el("span", "pill", T("Choose a file")));
   } else if (it.t === "gone") {
     name.textContent = it.r.name;
     meta.textContent = T("removed from the Workshop");
@@ -295,7 +295,7 @@ function sourcesLine() {
   const b = el("button", "subs-row subs-srcsum" + (V.sel === "sources" ? " sel" : ""));
   b.type = "button"; b.dataset.key = "sources";
   // the count only: Update checks shows each source's time; the last one is in the hover
-  b.append(ic("rescan"), el("span", "word-facts", V.data?.summary?.line || T("sources not checked yet")));
+  b.append(ic("rescan"), el("span", "word-facts", V.data?.summary?.line || T("Sources not checked yet")));
   if (V.data?.summary?.title) b.title = V.data.summary.title;
   b.onclick = () => pick("sources");
   b.onfocus = () => { if (V.sel !== "sources") pick("sources", true); };
@@ -320,18 +320,18 @@ function sourcesDetail(card) {
     // yet), named by the words; a checked source keeps its time and result below
     if (s.failures?.length) n.append(stateMark("err", s.result || T("failed"), icon.err));
     else if (s.checked) n.append(stateMark("ok", s.result || s.checked, icon.ok));
-    else n.append(stateMark("ring", s.result || T("not checked yet")));
+    else n.append(stateMark("ring", s.result || T("Not checked yet")));
     l.append(n);
     if (s.checked) l.append(el("div", "muted word-facts", [s.checked, s.result].filter(Boolean).join("  ")));
     if (s.account && ["steamcmd", "page"].includes(s.key)) {
       const a = el("div", "word-facts acct");
-      a.append(el("span", "", s.account), button(T("accounts") + " →", "", () => goAccounts(), "link"));
+      a.append(el("span", "", s.account), button(T("Accounts") + " →", "", () => goAccounts(), "link"));
       l.append(a);
     }
     for (const g of s.failures || []) {
       for (const item of g.items) l.append(el("div", "word-facts", item));
     }
-    const check = button(T("check"), "", held(async () => {
+    const check = button(T("Check"), "", held(async () => {
       try { say("ok", await api.CheckSubscriptionSource(s.key)); }
       catch (e) { say("fail", errText(e)); }
     }), "small");
@@ -359,7 +359,7 @@ function detailCard() {
 function fillDetail(card) {
   card.replaceChildren();
   const it = selected();
-  if (!it) { card.append(el("div", "empty-state", V.data?.history?.noScan ? T("no scan yet (R scans)") : T("nothing here yet"))); return; }
+  if (!it) { card.append(el("div", "empty-state", V.data?.history?.noScan ? T("No scan yet (R scans)") : T("Nothing here yet"))); return; }
   if (it.t === "pending") pendingDetail(card, it.r);
   else if (it.t === "change") changeDetail(card, it.r);
   else if (it.t === "group") groupDetail(card, it.g);
@@ -392,7 +392,7 @@ function section(body, title, right) {
 
 function usedIn(body, used) {
   if (!used || !used.length) return;
-  const s = section(body, T("used in"));
+  const s = section(body, T("Used in"));
   const pills = el("div", "subs-pills");
   const plan = V.data?.history?.plan;
   for (const u of used) pills.append(el("span", "pill" + (u === plan ? " on" : ""), u));
@@ -402,34 +402,34 @@ function usedIn(body, used) {
 function pendingDetail(card, r) {
   const src = el("span", "src");
   src.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source));
-  const upd = button(r.kind === "page" ? T("choose the new files below") : T("update"), "u", () => updateRows([r]), "primary", "subscription-update");
+  const upd = button(r.kind === "page" ? T("Choose the new files below") : T("update"), "u", () => updateRows([r]), "primary", "subscription-update");
   if (r.kind === "page") upd.disabled = true;
   // installed → available is the section below, with its labels: the head names it once
-  detailHead(card, r.name, [el("span", "pill", T("waiting for you to update")), src], upd);
+  detailHead(card, r.name, [el("span", "pill", T("Waiting for you to update")), src], upd);
   const body = el("div", "scroll");
-  const s = section(body, T("this update"));
+  const s = section(body, T("This update"));
   const kv = el("div", "subs-kv");
   const add = (k, v) => { if (v) kv.append(el("span", "", k), el("span", "word-facts", v)); };
   // a SteamCMD copy's version is its download time: that time once, not twice
-  add(T("installed"), [...new Set([r.installed, r.installedAt].filter(Boolean))].join("  "));
+  add(T("Installed"), [...new Set([r.installed, r.installedAt].filter(Boolean))].join("  "));
   add(T("available"), r.available);
-  add(T("track"), r.tracking);
-  add(T("last check"), r.checked);
+  add(T("Track"), r.tracking);
+  add(T("Last check"), r.checked);
   s.append(kv);
-  if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update; RimArcho asks it to.")));
+  if (r.kind === "workshop") s.append(el("div", "muted subs-note", T("Steam downloads this update at RimArcho's request.")));
   const notes = el("div", "cn-wrap");
   notesSection(notes, r.id, { which: "pending", noLink: !!r.opens });
   body.append(notes);
   if (r.kind === "page") {
-    const f = section(body, T("which file"));
+    const f = section(body, T("Which file"));
     f.append(pageUpdate(r.ref, () => changes()));
   }
   usedIn(body, r.usedIn);
   const acts = el("div", "subs-acts");
-  if (r.opens) acts.append(button(r.opens === "compare" ? T("compare on the website") : r.opens === "notes" ? T("Workshop change notes") : T("open the source page"), "ctrl+w", () => openSource(r), "line small"));
-  acts.append(button(T("backup this version first"), "p", () => lock(r.ref), "small", "pin"));
-  acts.append(button(T("show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
-  const keep = section(body, T("keep the old one"));
+  if (r.opens) acts.append(button(r.opens === "compare" ? T("Compare on the website") : r.opens === "notes" ? T("Workshop change notes") : T("Open the source page"), "ctrl+w", () => openSource(r), "line small"));
+  acts.append(button(T("Backup this version first"), "p", () => lock(r.ref), "small", "pin"));
+  acts.append(button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
+  const keep = section(body, T("Keep the old one"));
   keep.append(el("div", "muted subs-note", T("Updating replaces this copy. To keep the old one, back up this version first.")), acts);
   card.append(body);
 }
@@ -438,10 +438,10 @@ function goneDetail(card, r) {
   detailHead(card, r.name, []);
   const body = el("div", "scroll subs-gone");
   body.append(el("p", "word-facts", T("The author deleted the Workshop page or made it private; your installed copy still works, but Steam will never update it.")),
-    el("p", "word-facts", T("After unsubscribing, you cannot download it again. To keep it, back up this version first.")));
+    el("p", "word-facts", T("After unsubscribing, it cannot be downloaded again. To keep it, back up this version first.")));
   const acts = el("div", "subs-acts");
-  acts.append(button(T("backup this version"), "p", () => lock(r.ref), "small", "pin"),
-    button(T("show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
+  acts.append(button(T("Backup this version"), "p", () => lock(r.ref), "small", "pin"),
+    button(T("Show in the mod library"), "l", () => openLibraryInstance(r.id), "small"));
   body.append(acts);
   card.append(body);
 }
@@ -455,24 +455,24 @@ function changeDetail(card, r) {
   const said = el("div", "cn-wrap");
   notesSection(said, r.id, { before: r.before, after: r.after, noLink: !!r.workshopId });
   body.append(said);
-  const s = section(body, T("what it means"));
+  const s = section(body, T("What it means"));
   s.append(el("div", "subs-say word-facts", r.text));
   if (r.tier === 1) {
     const n = el("div", "subs-alert");
-    n.append(ic("warn"), el("span", "word-facts", T("Look at Can it run before launching: this change can stop the game from loading.")));
+    n.append(ic("warn"), el("span", "word-facts", T("This change can stop the game from loading. Check Diagnostics before launch.")));
     s.append(n);
   }
   const details = (r.details || []);
   const k = rowKey(r);
-  const files = hasFiles(r) ? button(V.raw.has(k) ? T("hide the files") : T("every file"), "i", () => rawFiles(r), "small") : null;
+  const files = hasFiles(r) ? button(V.raw.has(k) ? T("Hide the files") : T("Every file"), "i", () => rawFiles(r), "small") : null;
   if (details.length || files) {
-    const d = section(body, T("what changed"), files);
+    const d = section(body, T("What changed"), files);
     for (const line of details) d.append(el("div", "subs-line word-facts", line));
     if (V.raw.has(k)) { const pre = el("pre", "lines files"); pathContent(pre, V.raw.get(k).join("\n")); d.append(pre); }
   }
   const acts = (r.actions || []).filter((a) => a.kind !== "workshop");
   if (acts.length) {
-    const a = section(body, T("what you can do"));
+    const a = section(body, T("What to do"));
     const box = el("div", "subs-acts");
     for (const x of acts) box.append(button(x.label, x.key, () => changeAct(r, x.kind), "line small", ["deps"].includes(x.kind) ? "" : x.kind));
     a.append(box);
@@ -511,8 +511,8 @@ function dayDetail(card, d) {
 // checkAll queues a check of every source that has mods.
 async function checkAll() {
   const keys = (V.data?.sources || []).filter((s) => s.count && s.key !== "local").map((s) => s.key);
-  if (!keys.length) return say("fail", T("no subscriptions to check"));
-  try { for (const k of keys) await api.CheckSubscriptionSource(k); say("ok", Tf("queued %d update checks", keys.length)); }
+  if (!keys.length) return say("fail", T("No subscriptions to check"));
+  try { for (const k of keys) await api.CheckSubscriptionSource(k); say("ok", Tf("%d update checks queued", keys.length)); }
   catch (e) { say("fail", errText(e)); }
 }
 
@@ -522,7 +522,7 @@ async function updateRows(items) {
   const pages = items.filter((r) => r.kind === "page");
   items = items.filter((r) => r.kind !== "page");
   if (!items.length) {
-    if (pages.length) { pick("p:" + pages[0].ref); say("fail", T("choose the new files first")); }
+    if (pages.length) { pick("p:" + pages[0].ref); say("fail", T("Choose the new files first.")); }
     return;
   }
   // One preview call and at most two tasks, however many rows: Steam gets every Workshop
@@ -531,10 +531,10 @@ async function updateRows(items) {
   try { p = await api.SubscriptionUpdatePreview(items.map((r) => r.ref)); }
   catch (e) { return say("fail", errText(e)); }
   const lines = [...(p.lines || [])];
-  if (pages.length) lines.push(Tf("%d download pages need a file first; they are not updated now", pages.length));
+  if (pages.length) lines.push(Tf("%d download pages need a file first · not updated now", pages.length));
   const ws = items.filter((r) => r.kind === "workshop").map((r) => r.ref);
   const rest = items.filter((r) => r.kind !== "workshop").map((r) => r.ref);
-  pop.confirm(T("update subscription"), lines, T("update subscription"), p.apply ? async () => {
+  pop.confirm(T("Update subscription"), lines, T("Update subscription"), p.apply ? async () => {
     try {
       if (rest.length) say("ok", await api.LibraryDo("subscription-update", rest));
       if (ws.length) say("ok", await api.WorkshopUpdate(ws));
@@ -548,7 +548,7 @@ async function openSource(r) {
 
 // lock: a backup version, the dry run first (as on Mod library, 16 §6); its first line
 // says what the list does. label names the version kept: the installed one, which on a change row is the updated one.
-async function lock(ref, label = T("backup this version")) {
+async function lock(ref, label = T("Backup this version")) {
   // where the copy goes is asked as on Mod library (07 §5.2)
   return pop.backup(label, (k) => api.LibraryPreview(k, [ref]), async (k) => {
     try { say("ok", await api.LibraryDo(k, [ref])); } catch (e) { say("fail", errText(e)); }
@@ -577,7 +577,7 @@ async function changeAct(r, kind) {
       return;
     case "deps": return ui.go("needs");
     case "sort": return ui.run("sort");
-    case "lock": return lock(r.ref, T("backup this updated version"));
+    case "lock": return lock(r.ref, T("Backup this updated version"));
   }
 }
 
@@ -587,15 +587,15 @@ async function changeAct(r, kind) {
 // with renderHints' esc for one Mod, 16 §2.2). ctrl+o, ctrl+w, a and + are in ?.
 export function changesHints() {
   const it = selected();
-  const out = [{ key: "↑↓", label: T("move") }];
-  if (it?.t === "pending") out.push({ key: "u", label: T("update") }, { key: "p", label: T("backup this version") });
-  else if (it?.t === "gone") out.push({ key: "p", label: T("backup this version") }, { key: "l", label: T("show in the mod library") });
-  else if (it?.t === "sources" || it?.t === "group") out.push({ key: "enter", label: T("open") }, { key: "tab", label: T("the next field or button") });
+  const out = [{ key: "↑↓", label: T("Move") }];
+  if (it?.t === "pending") out.push({ key: "u", label: T("update") }, { key: "p", label: T("Backup this version") });
+  else if (it?.t === "gone") out.push({ key: "p", label: T("Backup this version") }, { key: "l", label: T("Show in the mod library") });
+  else if (it?.t === "sources" || it?.t === "group") out.push({ key: "enter", label: T("Open") }, { key: "tab", label: T("Next field or button") });
   else if (it?.t === "change") {
     if (hasFiles(it.r)) out.push({ key: "i", label: T("files") });
     for (const a of it.r.actions || []) if (out.length < 3) out.push({ key: a.key, label: a.label });
-  } else if (it?.t === "day") out.push({ key: "enter", label: T("open") });
-  out.push({ key: "U", label: T("update all") }, { key: "K", label: T("check for updates") }, { key: "?", label: T("all keys") });
+  } else if (it?.t === "day") out.push({ key: "enter", label: T("Open") });
+  out.push({ key: "U", label: T("Update all") }, { key: "K", label: T("Check for updates") }, { key: "?", label: T("All keys") });
   return out;
 }
 
@@ -635,7 +635,7 @@ export function changesKey(e) {
   if (!it) return;
   if (ctrl) {
     const lk = k.toLowerCase();
-    if (lk === "o" && it.t === "change") { done(); return api.OpenFolder(it.r.id).then(() => say("ok", T("opened the folder")), (x) => say("fail", errText(x))); }
+    if (lk === "o" && it.t === "change") { done(); return api.OpenFolder(it.r.id).then(() => say("ok", T("Folder opened")), (x) => say("fail", errText(x))); }
     if (lk === "w" && it.t === "change" && it.r.workshopId) { done(); return changeAct(it.r, "workshop"); }
     if (lk === "w" && it.t === "pending" && it.r.opens) { done(); return openSource(it.r); }
     return;
@@ -692,5 +692,5 @@ export async function openAdd() {
 }
 
 export function addHints() {
-  return [{ key: "ctrl+v", label: T("paste an address") }, { key: "enter", label: T("subscribe") }, { key: "esc", label: T("clear, then back to updates") }];
+  return [{ key: "ctrl+v", label: T("Paste an address") }, { key: "enter", label: T("Subscribe") }, { key: "esc", label: T("Clear, then back to updates") }];
 }

@@ -75,7 +75,7 @@ func TestPackLaunchNoDuplicates(t *testing.T) {
 	if out := e.MustRun("pack", "launch", "Test pack", "--dry-run"); strings.Contains(out, "warning:") {
 		t.Fatalf("an ignored pack warning came back:\n%s", out)
 	}
-	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "pack test pack: Mods/ holds another version of hair.kawaii") {
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "Pack test pack: Mods/ holds another version of hair.kawaii") {
 		t.Fatalf("problems ignored does not list it:\n%s", out)
 	}
 }

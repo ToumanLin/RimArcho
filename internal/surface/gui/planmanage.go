@@ -65,7 +65,7 @@ func (s *API) PlanLoadCost(id int64) (*PlanCostPage, error) {
 		defer r.Close()
 		r.WorkspaceSnapshot()
 		cost, err := r.PlanLoadCost(ctx, id, func(done, total int) {
-			s.publishLoadCost(ctx, request, nil, view.Tf("read %d / %d mods", done, total), nil)
+			s.publishLoadCost(ctx, request, nil, view.Tf("%d / %d mods read", done, total), nil)
 		})
 		if err != nil {
 			s.publishLoadCost(ctx, request, nil, "", err)
@@ -231,7 +231,7 @@ func (s *API) PlanExportCopy(id int64, format string, settings bool) (*Copied, e
 	if s.x.native != nil {
 		c.Copied = s.x.native.setClipboard(c.Text)
 	}
-	c.Line = view.Tf("copied: %s", firstLine(c.Text))
+	c.Line = view.Tf("Copied: %s", firstLine(c.Text))
 	if len([]rune(c.Line)) > 90 {
 		c.Line = string([]rune(c.Line)[:89]) + "…"
 	}

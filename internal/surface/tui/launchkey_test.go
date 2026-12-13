@@ -16,7 +16,7 @@ func TestStartLaunchKeyWhileRunning(t *testing.T) {
 	t.Parallel()
 	for _, live := range []*view.Live{
 		{Running: true, Since: "14:05"},
-		{Blocked: Tf("a game is already running (%s)", "second")},
+		{Blocked: Tf("A game is already running (%s)", "second")},
 	} {
 		e, _ := fixture(t)
 		e.MustRun("plan", "new", "second")

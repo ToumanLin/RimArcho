@@ -20,12 +20,12 @@ func offerChoice(it *Need) {
 		return
 	}
 	if refs := problemRefs(it); len(refs) > 0 {
-		done := T("ignored until the mod changes")
+		done := T("Ignored until the mod changes")
 		if len(it.Mods) == 0 { // a game link, a pack's links: no Mod to change
-			done = T("ignored; Settings › ignored warnings brings it back")
+			done = T("Ignored · Settings › Ignored warnings restores it")
 		}
 		it.Actions = append(it.Actions, withID(Action{Kind: ActIgnore, Key: freeKey(it.Actions, "I", "i"),
-			Label: T("do not warn about this again"), Refs: refs, Problem: refs[0], Done: done}))
+			Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Problem: refs[0], Done: done}))
 		return
 	}
 	what := it.Title // what Settings › ignored warnings says it was (16 §2.14)
@@ -34,7 +34,7 @@ func offerChoice(it *Need) {
 	}
 	// Refs: the item's dismissKey, which playersChoice sets once the item is complete
 	x := Action{Kind: ActDismiss, Key: freeKey(it.Actions, "I", "i", "H", "h"),
-		Label: T("hide it until it changes"), Title: what, Done: T("hidden until it changes")}
+		Label: T("Hide until it changes"), Title: what, Done: T("Hidden until it changes")}
 	if w, ok := saidAs(what); ok { // the key and arguments it was made from
 		x.Wording = &w
 	}
@@ -56,7 +56,7 @@ type needPlace struct {
 
 // playersChoice offers the choice to the items made after the first pass (promoteLogged's),
 // gives each dismiss its key, then moves the dismissed items under worth knowing, uncounted,
-// with "show it again", and puts back those no longer dismissed (a refresh keeps the items
+// with "Show it again", and puts back those no longer dismissed (a refresh keeps the items
 // it did not rebuild, in the state the last pass left them). Items may share their Actions
 // with a cached Needs: they are copied before they change.
 func playersChoice(a *app.App, items []Need) {
@@ -73,9 +73,9 @@ func playersChoice(a *app.App, items []Need) {
 		it.Actions = slices.Clone(it.Actions)
 		x := it.Actions[j]
 		if on {
-			it.Actions[j] = withID(Action{Kind: ActUndismiss, Key: x.Key, Label: T("show it again"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("shown again")})
+			it.Actions[j] = withID(Action{Kind: ActUndismiss, Key: x.Key, Label: T("Show it again"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("Shown again")})
 		} else {
-			it.Actions[j] = withID(Action{Kind: ActDismiss, Key: x.Key, Label: T("hide it until it changes"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("hidden until it changes")})
+			it.Actions[j] = withID(Action{Kind: ActDismiss, Key: x.Key, Label: T("Hide until it changes"), Refs: []string{key}, Title: x.Title, Wording: x.Wording, Done: T("Hidden until it changes")})
 		}
 		switch {
 		case on && !it.Dismissed:

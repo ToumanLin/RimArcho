@@ -233,7 +233,7 @@ func TestCorpusAndDeclaredDependenciesStaySeparate(t *testing.T) {
 	}
 	ps.List[1].Code = "dep.observed-missing"
 	merged := BuildNeeds(e.App, st, ps)
-	if len(merged.Items) != 2 || merged.Items[1].Kind != "memory.capacity" || merged.Count != 0 || !strings.Contains(merged.Items[0].Why, "may be needed") {
+	if len(merged.Items) != 2 || merged.Items[1].Kind != "memory.capacity" || merged.Count != 0 || !strings.Contains(merged.Items[0].Why, "May be needed") {
 		t.Fatalf("merged hints must keep uncertainty: %+v", merged.Items)
 	}
 	if flatParts(merged.Items[0].Content.Why) != merged.Items[0].Why {

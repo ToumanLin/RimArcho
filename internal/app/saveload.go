@@ -14,7 +14,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/render"
 )
 
-// What the game's log says about loading a save (12 §4.3 "the last load", 06 §7): Archo
+// What the game's log says about loading a save (12 §4.3 "Last load", 06 §7): Archo
 // Monitor marks the phase "save" with the save's file name (19 §4), so the errors and
 // warnings counted in that phase belong to loading that save.
 

@@ -80,7 +80,7 @@ async function rule167w2Picker() {
   body.append(anchor, anchor2);
   const picks = [], closes = [];
   const open = (value = "blue", at = anchor) => openColorPicker(at, {
-    value, label: "tag colour", onPick: (v) => picks.push(v), onClose: () => closes.push(at),
+    value, label: "Tag colour", onPick: (v) => picks.push(v), onClose: () => closes.push(at),
     presets: [{ name: "blue", color: "#0090ff" }, { name: "red", color: "#e5484d" }],
   });
   const pops = () => body.querySelectorAll(".color-pop");
@@ -174,7 +174,7 @@ test("rule16_7: the colour picker's accessible names and states", async () => {
     p.open("red");
     const pop = p.pop();
     assert.equal(pop.getAttribute("role"), "dialog");
-    assert.equal(pop.getAttribute("aria-label"), "tag colour");
+    assert.equal(pop.getAttribute("aria-label"), "Tag colour");
     assert.equal(pop.querySelector(".cp-presets").getAttribute("role"), "group");
     assert.deepEqual(pop.querySelectorAll(".cp-swatch").map((b) => b.getAttribute("aria-pressed")), ["false", "true"]);
     const wheel = pop.querySelector(".cp-wheel");

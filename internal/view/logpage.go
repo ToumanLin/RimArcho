@@ -187,9 +187,9 @@ func logCoverage(omitted int64, trimmed bool) string {
 		return ""
 	}
 	if trimmed {
-		return Tf("trimmed: %s was removed from the middle; the rest was analysed", SizeText(omitted))
+		return Tf("Trimmed: %s removed from the middle; the rest was analysed", SizeText(omitted))
 	}
-	return Tf("too large to read in full: the beginning and end were analysed, %s in the middle skipped", SizeText(omitted))
+	return Tf("Too large to read in full: the start and end were analysed, %s in the middle skipped", SizeText(omitted))
 }
 
 // Companion files can appear or rotate while Player.log stays unchanged.
@@ -228,7 +228,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		return p, nil
 	}
 	if ms, err := a.MonitorState(); err == nil && ms.InPlan == nil {
-		p.NoMonitor = T("this list has no Archo Monitor: errors will not say which file or def was loading")
+		p.NoMonitor = T("This list has no Archo Monitor: errors won't name the file or Def that was loading")
 		p.AddMonitor = ms.Newest != nil
 		if !p.AddMonitor {
 			p.NoMonitor, p.InstallMonitor = T("Install the in-game helper to see which file caused an error."), true
@@ -257,7 +257,7 @@ func BuildLogPageLive(a *app.App, st *app.LoadoutState, path string, live *LiveT
 		facts = append(facts, Tf("%d lines", r.Lines))
 	}
 	if r.AnalysedAs != "" {
-		facts = append(facts, Tf("read as %s", r.AnalysedAs))
+		facts = append(facts, Tf("Read as %s", r.AnalysedAs))
 	}
 	p.Facts = strings.Join(facts, "  ")
 	p.Notice, p.Trimmed = logCoverage(r.OmittedBytes, r.Trimmed), r.Trimmed && r.OmittedBytes > 0
@@ -342,18 +342,18 @@ func (p *LogPage) FillMonitor(a *app.App, st *app.LoadoutState) {
 // logClassTitles name a cluster's class in a player's words (16 §2.9); the parser's code
 // (harmony-stack, xref-missing…) stays in LogRow.Code and in CLI and MCP output.
 var logClassTitles = map[string]string{
-	logs.ClassHarmony:     "error in the game's code",
-	logs.ClassXrefMissing: "a missing item",
-	logs.ClassPatchFailed: "a patch that failed",
-	logs.ClassException:   "an exception",
-	logs.ClassXMLLoad:     "content that did not load",
-	logs.ClassTexture:     "a missing texture or sound",
-	logs.ClassMaterial:    "a material error",
-	logs.ClassSave:        "a save data error",
-	logs.ClassGameError:   "a game error naming Mod code",
-	logs.ClassModReport:   "a Mod's own report",
+	logs.ClassHarmony:     "Error in the game's code",
+	logs.ClassXrefMissing: "Missing item",
+	logs.ClassPatchFailed: "Failed patch",
+	logs.ClassException:   "Exception",
+	logs.ClassXMLLoad:     "Content that did not load",
+	logs.ClassTexture:     "Missing texture or sound",
+	logs.ClassMaterial:    "Material error",
+	logs.ClassSave:        "Save data error",
+	logs.ClassGameError:   "Game error naming mod code",
+	logs.ClassModReport:   "Mod's own report",
 	logs.ClassOther:       "other",
-	logs.ClassNoise:       "a known harmless line",
+	logs.ClassNoise:       "Known harmless line",
 }
 
 func logClassTitle(class string) string {
@@ -384,11 +384,11 @@ func logRating(class, gameLevel string, info bool) (status int, level, said stri
 func gameLevelWords(level string) string {
 	switch strings.ToUpper(level) {
 	case "ERROR", "FATAL", "CRITICAL", "CRIT", "EXCEPTION":
-		return T("the game logged this as an error")
+		return T("The game logged this as an error")
 	case "WARN", "WARNING":
-		return T("the game logged this as a warning")
+		return T("The game logged this as a warning")
 	case "INFO", "MESSAGE":
-		return T("the game logged this as a message")
+		return T("The game logged this as a message")
 	}
 	return ""
 }

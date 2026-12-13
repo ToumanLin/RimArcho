@@ -57,7 +57,7 @@ func launchAsk(a *app.App) (title string, lines []string, asks []SecurityAsk) {
 		}
 		switch it.code {
 		case app.CodeCoreMissing:
-			return T("Core is not in the list"), []string{T("the game resets its mod list when it starts and loads Core alone; sort adds Core")}, nil
+			return T("Core is not in the list"), []string{T("The game resets its mod list when it starts and loads Core alone. Sorting adds Core.")}, nil
 		case "dep.missing", "dep.inactive":
 			missing = append(missing, "  "+it.Text)
 		}
@@ -65,5 +65,5 @@ func launchAsk(a *app.App) (title string, lines []string, asks []SecurityAsk) {
 	if len(missing) == 0 {
 		return "", nil, nil
 	}
-	return T("required mods are missing"), append([]string{T("the game will not load the mods below and may reset its mod list to the base game:")}, missing...), nil
+	return T("Required mods missing"), append([]string{T("The game will not load the mods below and may reset its mod list to the base game:")}, missing...), nil
 }

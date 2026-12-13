@@ -184,7 +184,7 @@ func TestLoversLabFileAgreementDownloadAndFallback(t *testing.T) {
 	}
 	empty, _ := accounts.Open(t.TempDir())
 	noSession := NewLoversLab(empty, siteTransport{base, srv.Client().Transport})
-	if _, err = noSession.Files(ctx, page); err == nil || !strings.Contains(err.Error(), "login required") {
+	if _, err = noSession.Files(ctx, page); err == nil || !strings.Contains(err.Error(), "Login required") {
 		t.Fatal("missing session fallback")
 	}
 }

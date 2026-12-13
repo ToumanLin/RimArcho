@@ -84,14 +84,14 @@ func detailPageActions(t *testing.T, e *testkit.Env, api *API) {
 	for page, fs := range map[string][]view.Field{"editor": detail.Fields, "library": fields} {
 		found := false
 		for _, f := range fs {
-			if f.Kind == view.FieldPath && f.ActAt != view.T("location") {
+			if f.Kind == view.FieldPath && f.ActAt != view.T("Location") {
 				t.Errorf("%s path label: %q", page, f.ActAt)
 			}
 			if f.Kind != view.FieldWorkshop {
 				continue
 			}
 			found = true
-			if f.Act != view.ActURL || f.ActAt != view.T("web page") || f.URL != view.WorkshopURL("1001") || len(f.Actions) != 1 || f.Actions[0].Act != view.ActSteam || f.Actions[0].Label != view.T("steam page") {
+			if f.Act != view.ActURL || f.ActAt != view.T("Web page") || f.URL != view.WorkshopURL("1001") || len(f.Actions) != 1 || f.Actions[0].Act != view.ActSteam || f.Actions[0].Label != view.T("Steam page") {
 				t.Errorf("%s workshop actions: %+v", page, f)
 			}
 		}

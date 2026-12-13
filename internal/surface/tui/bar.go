@@ -359,9 +359,9 @@ func (m *model) barView(w int) []string {
 		tw := min(width.StringWidth(b.search), max(w/2, 10))
 		add(sSecond.Render(fit(b.search, tw)), tw)
 	default:
-		t := T("search: words, tag:, author:, type:, has:, version:, -not") + "  /"
+		t := T("Search: words, tag:, author:, type:, has:, version:, -not") + "  /"
 		if m.tab == tabLibrary {
-			t = T("search: words, tag:, state:, source:, used:, -not") + "  /"
+			t = T("Search: words, tag:, state:, source:, used:, -not") + "  /"
 		}
 		tw := min(width.StringWidth(t), max(w-24, 10))
 		add(sDimS.Render(fit(t, tw)), tw)
@@ -460,7 +460,7 @@ func (m *model) barView(w int) []string {
 		case here && b.find != "":
 			l.WriteString(sText.Render(b.find + "▌"))
 		case more || (here && len(vals) == 0):
-			l.WriteString(sDimS.Render(T("more…")))
+			l.WriteString(sDimS.Render(T("More…")))
 		}
 		out = append(out, l.String())
 	}

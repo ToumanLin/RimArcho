@@ -19,7 +19,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// other is a report of the "other / help" template with the given attachments and words.
+// other is a report of the "Other / help" template with the given attachments and words.
 func other(o view.FeedbackOptions, title, text string) view.FeedbackProblem {
 	return view.FeedbackProblem{Kind: feedback.KindOther, Title: title, Answers: map[string]string{"text": text}, Opts: o}
 }
@@ -33,14 +33,14 @@ func TestFeedbackAttachments(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(at.Sections) != 0 || len(at.Basic) != 5 || at.Basic[4] != "Mod check: none finished yet" || at.Basic[0] != "report: other / help" || !strings.HasPrefix(at.Basic[1], "RimArcho ") || at.Basic[2] != "RimWorld 1.6.4633 rev1261" {
+	if len(at.Sections) != 0 || len(at.Basic) != 5 || at.Basic[4] != "Mod check: none finished yet" || at.Basic[0] != "Report: Other / help" || !strings.HasPrefix(at.Basic[1], "RimArcho ") || at.Basic[2] != "RimWorld 1.6.4633 rev1261" {
 		t.Fatalf("basics only by default: %+v", at)
 	}
 	if len(at.Parts) != 5 || at.Parts[4].Key != "problems" || !at.Parts[4].None || at.Parts[0].Key != "mods" || at.Parts[0].None || !at.Parts[2].None || at.Parts[3].Key != "ops" || at.Parts[3].None { // the fixture's scan is a row (13 §1.3)
 		t.Fatalf("parts: %+v", at.Parts)
 	}
 	res := api.FeedbackCompose(other(view.FeedbackOptions{}, "Title", "Description"))
-	if !res.Full || strings.Contains(res.Body, "tester.a") || !strings.Contains(res.Body, "Description\n\n---\nreport: other / help\nRimArcho ") {
+	if !res.Full || strings.Contains(res.Body, "tester.a") || !strings.Contains(res.Body, "Description\n\n---\nReport: Other / help\nRimArcho ") {
 		t.Fatalf("basic body: %+v", res)
 	}
 	u, _ := url.Parse(res.URL)
@@ -148,10 +148,10 @@ func TestFeedbackSend(t *testing.T) {
 	if got.Title != "Mods vanish" || got.Contact != "me#1234" || !strings.HasPrefix(agent, "RimArcho/") {
 		t.Fatalf("report: %+v from %q", got, agent)
 	}
-	if got.Kind != "other" || got.Priority || !strings.HasPrefix(got.Body, "Mods vanish\nafter saving\n\n---\nreport: other / help\nRimArcho ") || !strings.Contains(got.Body, "2. Alpha  tester.a  1001") || strings.Contains(got.Body, "me#1234") {
+	if got.Kind != "other" || got.Priority || !strings.HasPrefix(got.Body, "Mods vanish\nafter saving\n\n---\nReport: Other / help\nRimArcho ") || !strings.Contains(got.Body, "2. Alpha  tester.a  1001") || strings.Contains(got.Body, "me#1234") {
 		t.Fatalf("body: the text, the basics and the ticked list, not the contact:\n%s", got.Body)
 	}
-	if _, err := api.FeedbackSend([]view.FeedbackProblem{other(view.FeedbackOptions{}, "again", "")}, ""); err == nil || !strings.Contains(err.Error(), "one report a minute") {
+	if _, err := api.FeedbackSend([]view.FeedbackProblem{other(view.FeedbackOptions{}, "again", "")}, ""); err == nil || !strings.Contains(err.Error(), "One report a minute") {
 		t.Fatalf("refusal in words: %v", err)
 	}
 }
@@ -176,7 +176,7 @@ func TestFeedbackSplitAndPriority(t *testing.T) {
 	bug := view.FeedbackProblem{Kind: feedback.KindBug, Answers: map[string]string{"did": "Removed a subscription", "actual": "Another folder went too", "files": "yes"}}
 	idea := view.FeedbackProblem{Kind: feedback.KindFeature, Title: "Size column", Answers: map[string]string{"want": "Sort by size"}}
 	at, err := api.FeedbackAttach(bug)
-	if err != nil || len(at.Sections) != 1 || at.Sections[0].Key != "ops" || at.Basic[0] != "report: bug" {
+	if err != nil || len(at.Sections) != 1 || at.Sections[0].Key != "ops" || at.Basic[0] != "Report: bug" {
 		t.Fatalf("files lost ticks the operations: %+v %v", at, err)
 	}
 	ss, err := api.FeedbackSend([]view.FeedbackProblem{bug, idea}, "me")
@@ -187,11 +187,11 @@ func TestFeedbackSplitAndPriority(t *testing.T) {
 		t.Fatalf("one request, one contact: %+v", got)
 	}
 	b0, b1 := got.Reports[0], got.Reports[1]
-	if b0.Kind != "bug" || !b0.Priority || b0.Title != "Removed a subscription" || !strings.HasPrefix(b0.Body, "**files were changed or lost**\n\n**what you did**\nRemoved a subscription") ||
-		!strings.Contains(b0.Body, "recent operations") || !strings.Contains(b0.Body, "Old Mod") {
+	if b0.Kind != "bug" || !b0.Priority || b0.Title != "Removed a subscription" || !strings.HasPrefix(b0.Body, "**Files changed or lost**\n\n**What you did**\nRemoved a subscription") ||
+		!strings.Contains(b0.Body, "Recent operations") || !strings.Contains(b0.Body, "Old Mod") {
 		t.Fatalf("bug report:\n%+v", b0)
 	}
-	if b1.Kind != "feature" || b1.Priority || b1.Title != "Size column" || strings.Contains(b1.Body, "Old Mod") || !strings.Contains(b1.Body, "**what you want to do**\nSort by size") {
+	if b1.Kind != "feature" || b1.Priority || b1.Title != "Size column" || strings.Contains(b1.Body, "Old Mod") || !strings.Contains(b1.Body, "**What you want to do**\nSort by size") {
 		t.Fatalf("feature report:\n%+v", b1)
 	}
 	if rs := view.ReadFeedbackReports(e.App); len(rs.Reports) != 2 {

@@ -69,7 +69,7 @@ func TestSavesRows(t *testing.T) {
 		cols = append(cols, fmt.Sprintf("%s(%d): %s", c.Name, len(c.Saves), strings.Join(names, ", ")))
 	}
 	want := []string{"Broken(1): Broken", "Tundra(3): Autosave-1, Tundra 2, Tundra", "Ashfall(1): Landing", "Sandy(1): Sandy"}
-	if !slices.Equal(cols, want) || p.Saves != 6 || p.Lead != "4 colonies  6 saves" || p.Empty != "" || len(p.Folders) != 1 {
+	if !slices.Equal(cols, want) || p.Saves != 6 || p.Lead != "4 colonies · 6 saves" || p.Empty != "" || len(p.Folders) != 1 {
 		t.Fatalf("left card %q, want %q; %+v", cols, want, p)
 	}
 	if !p.Colonies[1].Saves[0].Auto {
@@ -112,10 +112,10 @@ func TestSaveDetail(t *testing.T) {
 
 	// loads as it is: green, Launch, nothing listed
 	d := detail("Tundra", false)
-	if d.Level != "" || d.Verdict != "loads with default as it is" || d.Quick == nil || d.Quick.Action != view.SaveGoLaunch || d.Quick.Label != "launch" || len(d.Issues) != 0 {
+	if d.Level != "" || d.Verdict != "Loads with default as is" || d.Quick == nil || d.Quick.Action != view.SaveGoLaunch || d.Quick.Label != "Launch" || len(d.Issues) != 0 {
 		t.Fatalf("same Mods: %+v %v", d, rows(d))
 	}
-	if d.ListKind != "list" || d.List != "default" || d.ListID == 0 || d.Match != "the same Mods as a version of this list" || d.Game != "1.6.4633 rev1261" || d.Env == "" {
+	if d.ListKind != "list" || d.List != "default" || d.ListID == 0 || d.Match != "Same mods as a version of this list" || d.Game != "1.6.4633 rev1261" || d.Env == "" {
 		t.Fatalf("where it belongs: %+v", d)
 	}
 	if d.Play != nil || d.Reading || d.PlayNote != "" {
@@ -128,20 +128,20 @@ func TestSaveDetail(t *testing.T) {
 	d = detail("Tundra 2", false)
 	current = false
 	want := []string{
-		"mods warning − Gamma [enable]",
+		"mods warning − Gamma [Enable]",
 		"mods warning − Gone Mod [subscribe and enable]",
 		"mods info ↕ Beta is in another order [use the save's order]",
 	}
 	if !slices.Equal(rows(d), want) {
 		t.Fatalf("issues %q\nwant %q", rows(d), want)
 	}
-	if d.Verdict != "content will be lost" || d.Quick != nil {
+	if d.Verdict != "Content will be lost" || d.Quick != nil {
 		t.Fatalf("verdict %q quick %+v", d.Verdict, d.Quick)
 	}
-	if d.Match != "saved after a launch of this list" || d.Against != "against the current list default" {
+	if d.Match != "Saved after a launch of this list" || d.Against != "Against the current list default" {
 		t.Fatalf("match %q against %q", d.Match, d.Against)
 	}
-	if d.Issues[0].Title != "installed but not in the list" || d.Issues[1].Details == nil || len(d.Issues[1].Details.Mods) != 1 ||
+	if d.Issues[0].Title != "Installed but not in the list" || d.Issues[1].Details == nil || len(d.Issues[1].Details.Mods) != 1 ||
 		d.Issues[1].Details.Mods[0] != (view.SaveDetailMod{Name: "Gone Mod", PackageID: "tester.gone", Note: "Workshop 99"}) {
 		t.Fatalf("hover text and details: %+v", d.Issues[:2])
 	}
@@ -162,16 +162,16 @@ func TestSaveDetail(t *testing.T) {
 	if d.NewList == nil || d.NewList.Label != "make a list from this save" {
 		t.Fatalf("make a list: %+v", d.NewList)
 	}
-	if d := detail("Tundra 2", false); d.Against != "against list default" {
+	if d := detail("Tundra 2", false); d.Against != "Against list default" {
 		t.Fatalf("against a list that is not current: %q", d.Against)
 	}
 
 	// cut off: Recycle first, and the colony's previous readable save
 	d = detail("Broken", false)
-	if d.Level != app.LevelError || d.Verdict != "this save cannot be loaded" || d.Quick.Action != app.FixRecycle || d.Quick.Label != "recycle…" {
+	if d.Level != app.LevelError || d.Verdict != "This save can't be loaded" || d.Quick.Action != app.FixRecycle || d.Quick.Label != "recycle…" {
 		t.Fatalf("cut off: %+v %v", d, rows(d))
 	}
-	if r := rows(d)[0]; r != "file error  the file is cut off [recycle…]" {
+	if r := rows(d)[0]; r != "file error  File is cut off [recycle…]" {
 		t.Fatalf("cut-off row %q", r)
 	}
 
@@ -180,15 +180,15 @@ func TestSaveDetail(t *testing.T) {
 	d = detail("Sandy", false)
 	got := rows(d)
 	want = []string{
-		"game warning  the game version changed since this save (1.5.4104 rev435 → 1.6.4633 rev1261)",
+		"game warning  Game version changed since this save (1.5.4104 rev435 → 1.6.4633 rev1261)",
 		"mods warning − Old 0, Old 1, Old 2, Old 3, Old 4, Old 5 and 1 more",
-		"mods info  no list matches this save [make a list from this save]",
+		"mods info  No list matches this save [make a list from this save]",
 	}
 	if d.ListKind != "" || d.Quick.Action != app.FixNewList || !slices.Equal(got, want) {
 		t.Fatalf("no list: %+v\n%q\nwant %q", d, got, want)
 	}
-	if g := d.Issues[1]; len(g.Mods) != 7 || len(g.Details.Mods) != 7 || g.Details.Mods[0].Note != "no known Workshop page" ||
-		g.Consequence != "what they stored in the save is removed when the save loads" {
+	if g := d.Issues[1]; len(g.Mods) != 7 || len(g.Details.Mods) != 7 || g.Details.Mods[0].Note != "No known Workshop page" ||
+		g.Consequence != "What they stored in the save is removed when the save loads" {
 		t.Fatalf("the Mods not installed: %+v", g)
 	}
 	if len(d.Changes) != 0 || d.Mods[1].Change != "" {
@@ -227,7 +227,7 @@ func TestSaveDetailFoldsFixes(t *testing.T) {
 			gone = append(gone, is)
 		}
 	}
-	if len(gone) != 1 || len(gone[0].Fixes) != 1 || gone[0].Fixes[0].Action != "mods" || gone[0].Fixes[0].Label != "subscribe and enable these" ||
+	if len(gone) != 1 || len(gone[0].Fixes) != 1 || gone[0].Fixes[0].Action != "mods" || gone[0].Fixes[0].Label != "Subscribe and enable these" ||
 		gone[0].Fixes[0].Target != "more.m0 more.m1 more.m2 more.m3 more.m4 more.m5 more.m6" {
 		t.Fatalf("one row, one fix: %+v", gone)
 	}
@@ -262,10 +262,10 @@ func TestSaveDetailAgainstCurrent(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := view.SaveDetailAgainst(c, false, true, s, own)
-	if d.List != "default" || d.AgainstKind != "list" || d.Against != "with the current main and list other" {
+	if d.List != "default" || d.AgainstKind != "list" || d.Against != "With the current main and list other" {
 		t.Fatalf("where it belongs and what it is checked against: %q %q %q", d.List, d.AgainstKind, d.Against)
 	}
-	if w := d.Switch; w == nil || w.Text != "with main and list default: loads as it is" || w.Kind != view.RowPlan || w.Plan != s.Plan.ID || w.Env != "main" || w.Level != "" {
+	if w := d.Switch; w == nil || w.Text != "With main and list default: loads as it is" || w.Kind != view.RowPlan || w.Plan != s.Plan.ID || w.Env != "main" || w.Level != "" {
 		t.Fatalf("switch line: %+v", d.Switch)
 	}
 	if d.Quick != nil {
@@ -308,20 +308,20 @@ func TestSaveFilePreviews(t *testing.T) {
 		t.Fatal(err)
 	}
 	p := view.SaveBackupPreview(r)
-	if !strings.HasPrefix(p.Title, "back up 2 saves (") || len(p.Lines) != 2 || !strings.HasPrefix(p.Lines[0], "Tundra.rws  ") || !strings.Contains(p.To, filepath.Join("backups", "saves")) {
+	if !strings.HasPrefix(p.Title, "Back up 2 saves (") || len(p.Lines) != 2 || !strings.HasPrefix(p.Lines[0], "Tundra.rws  ") || !strings.Contains(p.To, filepath.Join("backups", "saves")) {
 		t.Fatalf("backup preview: %+v", p)
 	}
 	tr, err := e.App.TrashSaves([]*app.Save{find("Broken")}, false, "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if p := view.SaveTrashPreview(tr); !strings.HasPrefix(p.Title, "move Broken to the recycle bin (") || p.Button != "recycle" || len(p.Lines) != 1 {
+	if p := view.SaveTrashPreview(tr); !strings.HasPrefix(p.Title, "Move Broken to the recycle bin (") || p.Button != "Recycle" || len(p.Lines) != 1 {
 		t.Fatalf("recycle preview: %+v", p)
 	}
 	landing := find("Ashfall/Landing")
 	for name, want := range map[string]string{
-		"":             "the name is empty",
-		`a/b`:          `a save name cannot hold \ / : * ? " < > |`,
+		"":             "Name is empty",
+		`a/b`:          `A save name can't hold \ / : * ? " < > |`,
 		"Landing":      "",
 		"First winter": "",
 	} {
@@ -331,7 +331,7 @@ func TestSaveFilePreviews(t *testing.T) {
 	}
 	e.WriteSave("Ashfall#§#Second.rws", testkit.SaveSpec{Mods: []string{"ludeon.rimworld"}})
 	duplicate := "second" // Save names collide regardless of filesystem case rules.
-	if got := view.SaveNameProblem(landing, duplicate); got != "a save named "+duplicate+" is already there" {
+	if got := view.SaveNameProblem(landing, duplicate); got != "A save named "+duplicate+" already exists." {
 		t.Fatalf("a duplicate in the colony: %q", got)
 	}
 	if got := view.SaveNameProblem(find("Tundra"), "Ashfall#§#Second"); got == "" {
@@ -339,16 +339,16 @@ func TestSaveFilePreviews(t *testing.T) {
 	}
 }
 
-// One colony with one save reads "1 colony  1 save", not "1 colonies  1 saves" (VM 2026-11-23).
+// One colony with one save reads "1 colony · 1 save", not "1 colonies  1 saves" (VM 2026-11-23).
 func TestSavesLeadSingular(t *testing.T) {
 	save := func(n string) *app.Save { return &app.Save{Ref: "sv:" + n, Name: n, File: n + ".rws"} }
 	cases := []struct {
 		colonies [][]string
 		want     string
 	}{
-		{[][]string{{"a"}}, "1 colony  1 save"},
-		{[][]string{{"a", "b"}}, "1 colony  2 saves"},
-		{[][]string{{"a"}, {"b", "c"}}, "2 colonies  3 saves"},
+		{[][]string{{"a"}}, "1 colony · 1 save"},
+		{[][]string{{"a", "b"}}, "1 colony · 2 saves"},
+		{[][]string{{"a"}, {"b", "c"}}, "2 colonies · 3 saves"},
 	}
 	for _, c := range cases {
 		l := &app.SaveList{}

@@ -107,11 +107,11 @@ test("rule16_21: switching shows in the launch block and disables launch", async
   await h.open(rule1621Page([rule1621Row(), rule1621Row({ plan: 2, name: "Other", current: false, page: "plan:2" }), rule1621Row({ envName: "1.7", env: "1.7  1.7.5000" })]));
   h.screen.querySelectorAll(".hm-s2 .hm-pick")[1].onclick(); await flush();
   let go = h.screen.querySelector(".hm-go");
-  assert.equal(go.querySelector(".title").textContent, "applying Other…");
+  assert.equal(go.querySelector(".title").textContent, "Applying Other…");
   assert.equal(go.disabled, true);
   h.screen.querySelectorAll(".hm-s1 .hm-pick").find((b) => b.dataset.game === "1.7").onclick(); await flush();
   go = h.screen.querySelector(".hm-go");
-  assert.equal(go.querySelector(".title").textContent, "switching to 1.7…");
+  assert.equal(go.querySelector(".title").textContent, "Switching to 1.7…");
   assert.equal(go.disabled, true);
   gate.resolve();
 });
@@ -152,7 +152,7 @@ test("rule16_21: the problem line falls back to problems, pack links, an outside
 test("rule16_21: save N changes shows for an unsaved current list only, not while running", async () => {
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row({ unsaved: 3 })]));
-  assert.equal(h.screen.querySelector(".hm-save .num").textContent, "save 3 changes");
+  assert.equal(h.screen.querySelector(".hm-save .num").textContent, "Save 3 changes");
   h.key("w"); await flush();
   assert.deepEqual(h.runs, ["save"]);
   h.S.live = { running: true, errors: 0 };
@@ -169,13 +169,13 @@ test("rule16_21: launch shows starting…, then the running game with its errors
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row()]));
   h.key("L"); await flush(); await flush();
-  assert.equal(h.screen.querySelector(".hm-go .title").textContent, "starting…");
+  assert.equal(h.screen.querySelector(".hm-go .title").textContent, "Starting…");
   assert.deepEqual(h.runs, ["launch"]);
   h.S.live = { running: true, errors: 2 };
   h.q.liveChanged();
   const go = h.screen.querySelector(".hm-go");
   assert.equal(go.disabled, true);
-  assert.equal(go.querySelector(".title").textContent, "the game is running");
+  assert.equal(go.querySelector(".title").textContent, "Game running");
   assert.equal(go.querySelector(".sub").textContent, "2 errors");
   h.key("L"); await flush();
   assert.deepEqual(h.runs, ["launch"], "no second game");
@@ -237,7 +237,7 @@ test("rule16_21: coming back draws the last read at once; nothing new leaves it"
 // 16 §2.3: the last game line is there but hidden without any game record; the current
 // list's change line opens Mod library › Updates (or rescans before a scan) and is left out
 // when nothing changed; the RimArcho line opens the update; the game line opens Add Game
-// Config's "copy a game folder".
+// Config's "Copy a game folder".
 test("rule16_21: the top-right lines: hidden last game, changes, update, game update", async () => {
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row()], { changes: { count: 0, title: "list", text: "" } }));
@@ -302,8 +302,8 @@ async function rule1621Shell(opts = {}) {
 }
 
 const rule1621Nav = () => [{ title: "library", items: [
-  { id: "plan", label: "lists", kids: [{ id: "plans", label: "all lists" }, { id: "plan:1", label: "Main", current: true }] },
-  { id: "library", label: "mod library", kids: [{ id: "library", label: "all mods" }, { id: "textures", label: "texture optimisation" }] },
+  { id: "plan", label: "lists", kids: [{ id: "plans", label: "All lists" }, { id: "plan:1", label: "Main", current: true }] },
+  { id: "library", label: "Mod library", kids: [{ id: "library", label: "All mods" }, { id: "textures", label: "Texture optimisation" }] },
   { id: "env", label: "game configs" },
 ] }];
 
@@ -395,7 +395,7 @@ test("rule16_21: the feedback row: above background tasks, raised on its page, i
   h.S.screen = "feedback"; h.S.feedbackCrumb = "a bug";
   h.shell.sync();
   assert.ok(h.byId["nav-feedback"].classList.contains("on"));
-  assert.deepEqual(Array.from(h.shell.crumbs(), (c) => c.label), ["feedback", "a bug"]);
+  assert.deepEqual(Array.from(h.shell.crumbs(), (c) => c.label), ["Feedback", "a bug"]);
   h.S.screen = "home"; h.shell.sync();
   assert.equal(h.byId["nav-feedback"].classList.contains("on"), false);
 });
@@ -471,7 +471,7 @@ test("rule16_21: the background tasks row: hidden at start-up, ring while runnin
   assert.match(b.title, /ctrl\+j/);
   tasks.foot({ pct: 0 });
   assert.equal(b.hidden, false, "always shown after start-up");
-  assert.equal(b.querySelector(".lbl").textContent, "background tasks");
+  assert.equal(b.querySelector(".lbl").textContent, "Background tasks");
   assert.equal(b.querySelector(".badge-n"), null);
 });
 

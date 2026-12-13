@@ -399,11 +399,11 @@ func (e *DownloadError) Why() string {
 	var why string
 	switch e.Kind {
 	case "anonymous-license":
-		why = "anonymous accounts cannot download RimWorld; log in with an account that owns it, or add a game folder you already have"
+		why = "Anonymous accounts can't download RimWorld. Log in with an account that owns it, or add an existing game folder."
 	case "anonymous-login":
-		why = "the anonymous Steam connection did not finish; check the connection and try again"
+		why = "The anonymous Steam connection did not finish. Check the connection and try again."
 	case "ownership":
-		why = "this Steam account does not own RimWorld"
+		why = "This Steam account does not own RimWorld"
 	case "password":
 		why = SteamPasswordRefused
 	case "password-untyped":
@@ -413,13 +413,13 @@ func (e *DownloadError) Why() string {
 	case "guard":
 		why = "Steam did not accept the Steam Guard code"
 	case "disk":
-		why = "the disk is full (or the folder cannot be written)"
+		why = "The disk is full (or the folder cannot be written)"
 	case "branch":
 		why = "Steam does not have this branch (any more)"
 	case "network":
-		why = "Steam could not be reached"
+		why = "Couldn't reach Steam"
 	case "login":
-		why = "the login did not finish (the SteamCMD window was closed?)"
+		why = "The login did not finish (SteamCMD window closed?)"
 	default:
 		why = "SteamCMD did not finish the download"
 	}
@@ -431,7 +431,7 @@ var accountRe = regexp.MustCompile(`^[A-Za-z0-9_.@-]{1,64}$`)
 // ValidSteamCMDAccount accepts a name or empty (anonymous); never a password or command.
 func ValidSteamCMDAccount(account string) error {
 	if account != "" && !accountRe.MatchString(account) {
-		return errors.New("the SteamCMD account must be empty (anonymous), or a name using letters, digits and _ . @ -")
+		return errors.New("SteamCMD account must be empty (anonymous) or a name of letters, digits and _ . @ -")
 	}
 	return nil
 }
@@ -468,7 +468,7 @@ func (a *App) SteamCMDSignsOutSteam(account string) bool {
 }
 
 // SteamSignOutNote is the note a SteamCMD download carries when SteamCMDSignsOutSteam.
-const SteamSignOutNote = "SteamCMD signs in as %s, the account the Steam client is signed in with: Steam is signed out until you restart it"
+const SteamSignOutNote = "SteamCMD signs in as %s, the account the Steam client uses. Steam stays signed out until restarted."
 
 // WorkshopSignOutNote is SteamSignOutNote for a Workshop download that signs in only for
 // the items anonymous download is denied (11 §3).
@@ -881,7 +881,7 @@ func (r *steamResult) read(line string) (DownloadProgress, bool) {
 		// SteamCMD retries a dropped connection by itself ("disconnected from steam with
 		// result 3 (No Connection)", "Retrying..."): an error before the app is fully
 		// installed was recovered from (VM run 2026-10-28: a 16 GB download that succeeded
-		// was reported as "Steam could not be reached").
+		// was reported as "Couldn't reach Steam").
 		r.success, r.err = true, nil
 		return DownloadProgress{State: "done", Percent: 100, Line: l}, true
 	case strings.HasPrefix(low, "error!") || strings.Contains(low, "failed to install app"):

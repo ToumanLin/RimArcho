@@ -161,7 +161,7 @@ func TestRule16214AccountActionsBoundary(t *testing.T) {
 	api := newAPI(e.App)
 	t.Cleanup(api.Close)
 	for _, sa := range [][2]string{{"steamcmd", "delete"}, {"github", "login"}, {"loverslab", "logout"}, {"", ""}} {
-		if _, err := api.AccountAction(sa[0], sa[1]); err == nil || !strings.Contains(err.Error(), "unknown account action") {
+		if _, err := api.AccountAction(sa[0], sa[1]); err == nil || !strings.Contains(err.Error(), "Unknown account action") {
 			t.Errorf("%v allowed: %v", sa, err)
 		}
 	}

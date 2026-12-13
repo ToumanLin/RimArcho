@@ -49,7 +49,7 @@ function draw(it, st) {
     box.append(line);
   }
   box.classList.toggle("pinned", pinned);
-  if (!pinned) box.append(el("div", "bp-hint", T("click to keep it open")));
+  if (!pinned) box.append(el("div", "bp-hint", T("Click to keep open")));
 }
 
 function place(anchor) {

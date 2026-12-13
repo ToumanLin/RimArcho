@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { loadModules } from "./dom.mjs";
 
 // The looks view (16 §2.5 Looks view): the gallery's grid geometry, which decides what is in
-// the DOM, and the first apply's confirmation with its remembered "do not show this again".
+// the DOM, and the first apply's confirmation with its remembered "Do not show this again".
 const { GRID, gridColumns, spanOf, gridLayout, visibleRows, cardTop, stepCard, scrollFor, texURL } =
   await loadModules("./looksgrid.js", {}, {});
 const { applyGate, CONFIRMED_KEY, STYLES_CONFIRMED_KEY, filesText, applyLines, addLines, addPick } = await loadModules("./looksconfirm.js", {}, {});
@@ -198,7 +198,7 @@ const ADD = {
   styles: [
     { kind: "style", target: "Animalist", label: "style in Animalist", ok: true, note: "an ideoligion gives it" },
     { kind: "style", target: "Rustic", label: "style in Rustic", ok: true, shared: true, note: "this category already has a style" },
-    { kind: "style", target: "Morbid", label: "style in Morbid", ok: false, why: "already added", code: "exists" },
+    { kind: "style", target: "Morbid", label: "style in Morbid", ok: false, why: "Already added", code: "exists" },
   ],
   variants: [
     { kind: "variant", target: "default", label: "random variant of the default look", ok: false, why: "the graphic class Graphic_StackCount cannot be turned into a random set", code: "class" },
@@ -222,7 +222,7 @@ test("the add row takes the wanted target, else Go's first that can be added; th
   assert.equal(p.note, "this category already has a style", "a shared category keeps Go's note");
   assert.equal(p.can, true);
   p = addPick(ADD, "style", "Morbid");
-  assert.equal(p.note, "already added", "what cannot be added shows Go's reason");
+  assert.equal(p.note, "Already added", "what cannot be added shows Go's reason");
   assert.equal(p.can, false);
   p = addPick(ADD, "style", "Gone");
   assert.equal(p.choice.target, "Animalist", "a target that left the list falls back");
@@ -234,12 +234,12 @@ test("the add row takes the wanted target, else Go's first that can be added; th
 });
 
 test("an empty list shows why nothing of that kind can be added and disables add", () => {
-  const none = { styles: [], stylesNone: "select a Mod to add its version", variants: [], variantsNone: "select a Mod to add its version", entries: [] };
+  const none = { styles: [], stylesNone: "Select a Mod to add its version", variants: [], variantsNone: "Select a Mod to add its version", entries: [] };
   for (const kind of ["style", "variant"]) {
     const p = addPick(none, kind, "");
     assert.equal(p.choice, null);
     assert.equal(p.can, false);
-    assert.equal(p.note, "select a Mod to add its version");
+    assert.equal(p.note, "Select a Mod to add its version");
     assert.equal(p.list.length, 0);
   }
   const absent = addPick(undefined, "style", "");
@@ -248,16 +248,16 @@ test("an empty list shows why nothing of that kind can be added and disables add
 
 test("the files line says links, copies or both", () => {
   assert.equal(filesText({ files: 0 }, W, "none"), "none");
-  assert.equal(filesText({ files: 3, linked: 3, copied: 0, size: "1 MB" }, W, "none"), "3, linked (no copies)");
-  assert.equal(filesText({ files: 3, linked: 0, copied: 3, size: "1 MB" }, W, "none"), "3, copied (1 MB)");
-  assert.equal(filesText({ files: 3, linked: 2, copied: 1, size: "1 MB" }, W, "none"), "2 linked, 1 copied (1 MB)");
+  assert.equal(filesText({ files: 3, linked: 3, copied: 0, size: "1 MB" }, W, "none"), "3 · linked (no copies)");
+  assert.equal(filesText({ files: 3, linked: 0, copied: 3, size: "1 MB" }, W, "none"), "3 · copied (1 MB)");
+  assert.equal(filesText({ files: 3, linked: 2, copied: 1, size: "1 MB" }, W, "none"), "2 linked · 1 copied (1 MB)");
 });
 
 test("the first add says what is written and what it does to saves, per kind", () => {
-  const facts = [["look", "flak jacket"], ["from", "Retexture"], ["as", "style in Animalist"], ["for", "all lists (styles are shared)"]];
+  const facts = [["look", "flak jacket"], ["from", "Retexture"], ["as", "style in Animalist"], ["for", "All lists (styles are shared)"]];
   const done = { dryRun: true, dir: "D:/Looks", files: 2, linked: 2, copied: 0, size: "8 KB", note: "an ideoligion gives it", added: true, dirChosen: true };
   const style = addLines(facts, done, "style", W);
-  assert.deepEqual(Array.from(style.slice(0, 6)), ["look: flak jacket", "from: Retexture", "as: style in Animalist", "for: all lists (styles are shared)", "folder: D:/Looks", "files: 2, linked (no copies)"]);
+  assert.deepEqual(Array.from(style.slice(0, 6)), ["look: flak jacket", "from: Retexture", "as: style in Animalist", "for: All lists (styles are shared)", "Folder: D:/Looks", "files: 2 · linked (no copies)"]);
   assert.ok(style.some((l) => /RimArcho Styles Preference, near the end of the list/.test(l) && /small Def file/.test(l)));
   assert.ok(style.some((l) => /new style in an existing style category/.test(l) && /skipped/.test(l)));
   assert.ok(style.some((l) => /go back to their default look/.test(l)));

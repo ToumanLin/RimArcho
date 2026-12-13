@@ -96,7 +96,7 @@ func TestSavesRunUnreadable(t *testing.T) {
 	}
 	awaitListingOf(t, api, lists, 1)
 	end := awaitNews(t, news, "the run's end", func(ev SavesReadEvent) bool { return ev.Done })
-	if end.Error != "" || end.Text != "read 0 saves; 1 could not be read: read Landing.rws: the device is not ready" {
+	if end.Error != "" || end.Text != "0 saves read · 1 unreadable: read Landing.rws: the device is not ready" {
 		t.Fatalf("end %+v", end)
 	}
 	if tk := savesTask(api); tk == nil || tk.State != app.TaskDone {
@@ -146,7 +146,7 @@ func TestSavesStoredFailure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Reading || d.PlayNote != "the save could not be read: the device is not ready" {
+	if d.Reading || d.PlayNote != "Couldn't read the save: the device is not ready" {
 		t.Fatalf("detail: reading %v note %q %v", d.Reading, d.PlayNote, err)
 	}
 }
@@ -181,7 +181,7 @@ func TestSavesLateProgressDropped(t *testing.T) {
 	_, news := savesDrain(events)
 	st := &api.saves
 	st.mu.Lock()
-	st.line = "reading the saves 40/40  Landing"
+	st.line = "Reading saves 40/40  Landing"
 	st.lastSent = st.flushes + 2 // an event taken after this one went first (the end)
 	st.mu.Unlock()
 	api.savesFlush(nil)
@@ -194,10 +194,10 @@ func TestSavesLateProgressDropped(t *testing.T) {
 	}
 	// in order, the line goes
 	st.mu.Lock()
-	st.line = "reading the saves 1/40  Landing"
+	st.line = "Reading saves 1/40  Landing"
 	st.mu.Unlock()
 	api.savesFlush(nil)
-	if ev := awaitNews(t, news, "the line", func(ev SavesReadEvent) bool { return ev.Line != "" }); ev.Line != "reading the saves 1/40  Landing" {
+	if ev := awaitNews(t, news, "the line", func(ev SavesReadEvent) bool { return ev.Line != "" }); ev.Line != "Reading saves 1/40  Landing" {
 		t.Fatalf("line %q", ev.Line)
 	}
 }
@@ -254,7 +254,7 @@ func TestSavesChangedAfterListing(t *testing.T) {
 		t.Fatalf("first detail: reading %v %v", d.Reading, err)
 	}
 	awaitNews(t, news, "the selected save read", func(ev SavesReadEvent) bool { return len(ev.Refs) > 0 })
-	if d, err = api.SaveDetail("Landing"); err != nil || d.Reading || d.Play == nil || d.Play.Day != "day 3" {
+	if d, err = api.SaveDetail("Landing"); err != nil || d.Reading || d.Play == nil || d.Play.Day != "Day 3" {
 		t.Fatalf("after its read: reading %v play %+v %v", d.Reading, d.Play, err)
 	}
 }

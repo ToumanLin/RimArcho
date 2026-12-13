@@ -69,7 +69,7 @@ export async function showDetail(it, staged, edit = "") {
     editorFrame = null;
     unstale(box);
     const pkg = (it.ref || "").replace(/^pkg:/, "");
-    box.append(el("h1", "", it.name), ...(pkg && pkg !== it.name ? [el("p", "second", pkg)] : []), el("p", "second", T(it.canUse ? "an installed copy can take its place: use it from the list's problems" : "listed in ModsConfig.xml, but not installed")));
+    box.append(el("h1", "", it.name), ...(pkg && pkg !== it.name ? [el("p", "second", pkg)] : []), el("p", "second", T(it.canUse ? "An installed copy can take its place: use it from the list's problems" : "Listed in ModsConfig.xml, but not installed")));
     return;
   }
   // The frame must be this Mod's: after A→B→A the unshown frame is still B's (its header, its note closures).
@@ -132,7 +132,7 @@ export function showPanel(ref, node) {
 }
 
 // refreshCopies draws the shown copies again from the lists, after a change made here
-// before Go answers (use this copy: the "in the current list" mark moves at once).
+// before Go answers (use this copy: the "In the current list" mark moves at once).
 export function refreshCopies() {
   const f = editorFrame;
   if (!f || f.box !== $("#detail") || $("#detail").dataset.ref !== f.ref) return;
@@ -214,10 +214,10 @@ export function detailFrame(box, sc, o = {}) {
       const a = P[k].firstChild?.action;
       // (the box's own open at click time: a skipped redraw keeps the button of an earlier box)
       // a word like the rest: add or edit is the hover text (16 §4.1)
-      if (a) mine.push({ id: k, label: T(k), full: a.label, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
+      if (a) mine.push({ id: k, label: T(k === "note" ? "Note" : "Alias"), full: a.label, title: k === "note" ? "n" : "", run: () => P[k].firstChild?.action?.open() });
     }
     const tags = barFields.find((x) => x.kind === "tags" && x.act);
-    if (tags) mine.push({ id: "tags", label: T("tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
+    if (tags) mine.push({ id: "tags", label: T("Tags"), title: "g", run: () => runFieldAction({ act: "tags" }, tags, fa()) });
     const plain = [], danger = [];
     for (const c of codes) {
       const x = ops.op(c);
@@ -288,19 +288,19 @@ export function detailFrame(box, sc, o = {}) {
       P.copies.innerHTML = "";
       if (!list || list.length < 2) return;
       const section = el("div", "editor-copies");
-      section.append(el("div", "sub", T("copies")));
+      section.append(el("div", "sub", T("Copies")));
       for (const c of list) {
         const b = el("div", "editor-copy" + (c.on ? " on" : ""));
         b.append(el("span", "lbl", c.label));
-        if (c.active) b.append(el("small", "", T("in the current list")));
+        if (c.active) b.append(el("small", "", T("In the current list")));
         else {
-          const use = el("button", "editor-use", T("use this copy"));
+          const use = el("button", "editor-use", T("Use this copy"));
           use.disabled = c.dim;
-          use.title = c.dim ? T("cannot be loaded") : T("use this copy in the list");
+          use.title = c.dim ? T("Cannot be loaded") : T("Use this copy in the list");
           use.onclick = (e) => { e.stopPropagation(); c.use(); };
           b.append(use);
         }
-        b.title = T("view this copy");
+        b.title = T("View this copy");
         b.onclick = () => c.view();
         section.append(b);
       }
@@ -351,7 +351,7 @@ export function detailFrame(box, sc, o = {}) {
             if (!r.note) P.copyNote.replaceChildren();
             return o.playerDataSaved?.();
           };
-          P.copyNote.append(noteEl(r, { saved, details: true, editLabel: "edit copy note" }));
+          P.copyNote.append(noteEl(r, { saved, details: true, editLabel: "Edit copy note" }));
         }
       }
       drawBar();
@@ -381,13 +381,13 @@ export function detailFrame(box, sc, o = {}) {
       P.desc.append(description(d));
       P.hist.innerHTML = "";
       if (d.history) {
-        const all = el("div", "sub link", T("see all in change history"));
+        const all = el("div", "sub link", T("See all in change history"));
         all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: d.id, name: d.name } }));
-        P.hist.append(el("div", "sub", T("history")), el("div", "history word-facts", d.history), all);
+        P.hist.append(el("div", "sub", T("History")), el("div", "history word-facts", d.history), all);
       }
       P.more.innerHTML = "";
       if (o.tech) {
-        const more = el("div", "sub link", T("full details"));
+        const more = el("div", "sub link", T("Full details"));
         more.onclick = () => document.dispatchEvent(new CustomEvent("verb", { detail: "full" }));
         P.more.append(more);
       }
@@ -412,7 +412,7 @@ export function detailFrame(box, sc, o = {}) {
     },
     fetching() {
       const note = P.desc.querySelector(".desc-note");
-      if (note) note.textContent = T("fetching the Workshop page…");
+      if (note) note.textContent = T("Fetching the Workshop page…");
     },
     error(text) { P.desc.innerHTML = ""; P.desc.append(el("p", "err", text)); },
   };
@@ -430,13 +430,13 @@ function description(d) {
   };
   let note = d.note;
   if (d.show === "about" || d.show === "both") {
-    head(T("description / About.xml"), note);
+    head(T("Description / About.xml"), note);
     note = "";
     if (!d.about || !d.about.length) desc.append(el("p", "dim", T("(empty)")));
     else blocks(desc, d.about);
   }
   if (d.show === "workshop" || d.show === "both") {
-    head(T("description / Workshop page"), note);
+    head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
   }
   return desc;
@@ -454,11 +454,11 @@ function playerDataButton(label, glyph) {
 function aliasEl(id, alias, currentName, saved, bar) {
   const box = el("div", "mod-alias");
   const originalName = alias?.extra || currentName();
-  const original = () => el("span", "mod-original-name", Tf("original name: %s", originalName));
+  const original = () => el("span", "mod-original-name", Tf("Original name: %s", originalName));
   const show = (focus) => {
     box.replaceChildren();
     if (alias) box.append(original());
-    const label = T(alias ? "edit alias" : "add alias"), glyph = alias ? icon.edit : icon.plus;
+    const label = T(alias ? "Edit alias" : "Add alias"), glyph = alias ? icon.edit : icon.plus;
     if (bar) {
       box.action = { label, glyph, open };
       if (box.isConnected) bar(focus ? "alias" : "");
@@ -472,11 +472,11 @@ function aliasEl(id, alias, currentName, saved, bar) {
   };
   const open = () => {
     const input = el("input", "lib-note-in mod-alias-in");
-    input.setAttribute("aria-label", T("alias"));
+    input.setAttribute("aria-label", T("Alias"));
     input.value = alias?.value || "";
     box.replaceChildren(input);
     if (alias) box.append(original());
-    box.append(el("span", "by", T("enter saves, esc cancels")));
+    box.append(el("span", "by", T("enter saves · esc cancels")));
     input.focus();
     input.setSelectionRange(0, input.value.length);
     input.onkeydown = async (e) => {
@@ -520,14 +520,14 @@ export function noteEl(i, o = {}) {
     box.classList.toggle("empty", !i.note && !auto);
     box.classList.toggle("auto", !i.note && !!auto);
     box.classList.toggle("md-note-action", !!o.details && !i.note && !auto);
-    if (!o.details || i.note || auto) box.append(el("div", "txt", i.note || auto || T("write a note")));
-    if (!i.note && auto) box.append(el("div", "by", T(o.details ? "by RimArcho" : "by RimArcho, click to edit")));
+    if (!o.details || i.note || auto) box.append(el("div", "txt", i.note || auto || T("Write a note")));
+    if (!i.note && auto) box.append(el("div", "by", T(o.details ? "By RimArcho" : "By RimArcho · click to edit")));
     if (o.details && editable && o.bar) {
       // the details' action area draws its button (16 §4.1)
-      box.action = { label: T(i.note ? o.editLabel || "edit note" : "add note"), glyph: i.note ? icon.edit : icon.plus, open };
+      box.action = { label: T(i.note ? o.editLabel || "Edit note" : "Add note"), glyph: i.note ? icon.edit : icon.plus, open };
       if (box.isConnected) o.bar(focus ? "note" : "");
     } else if (o.details && editable) {
-      const b = playerDataButton(T(i.note ? o.editLabel || "edit note" : "add note"), i.note ? icon.edit : icon.plus);
+      const b = playerDataButton(T(i.note ? o.editLabel || "Edit note" : "Add note"), i.note ? icon.edit : icon.plus);
       b.dataset.envWrite = "note";
       b.onclick = open;
       box.append(b);
@@ -543,10 +543,10 @@ export function noteEl(i, o = {}) {
     const start = i.note || "";
     const ta = el("textarea", "lib-note-in");
     ta.value = start;
-    ta.placeholder = (!i.note && auto) || o.placeholder || T(o.modNote ? "a note on this mod…" : "a note on this copy…");
-    ta.setAttribute("aria-label", T("note"));
+    ta.placeholder = (!i.note && auto) || o.placeholder || T(o.modNote ? "A note on this mod…" : "A note on this copy…");
+    ta.setAttribute("aria-label", T("Note"));
     ta.rows = Math.min(6, Math.max(2, start.split("\n").length + 1));
-    box.append(ta, el("div", "by", T("enter saves, esc cancels")));
+    box.append(ta, el("div", "by", T("enter saves · esc cancels")));
     ta.focus();
     ta.setSelectionRange(ta.value.length, ta.value.length);
     let done = false;
@@ -588,7 +588,7 @@ export function noteEl(i, o = {}) {
   };
   show(false);
   if (editable && !o.details) {
-    box.title = T("click to edit") + T("; ") + "n";
+    box.title = T("Click to edit") + T("; ") + "n";
     box.onclick = open;
   }
   return box;
@@ -631,17 +631,17 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
     const lineage=own?.lineage;
     const copies=lineage ? S.cols.flatMap((c)=>c.items).filter((it)=>it.id && it.lineage===lineage) : [];
     if(copies.length>1) {
-      const section=el("div","editor-copies");section.append(el("div","sub",T("copies")));
+      const section=el("div","editor-copies");section.append(el("div","sub",T("Copies")));
       const active=new Set(S.cols[1].items.map((it)=>it.id));
       for(const it of copies) {
         const b=el("button","editor-copy"+(it.id===d.id?" on":""));
         b.append(el("span","",it.copyLabel || it.name));
-        if(active.has(it.id))b.append(el("small","",T("in the current list")));
-        b.title=T("view this copy");b.onclick=()=>showDetail(it,S.cols[2].items.some(x=>x.id===it.id));
+        if(active.has(it.id))b.append(el("small","",T("In the current list")));
+        b.title=T("View this copy");b.onclick=()=>showDetail(it,S.cols[2].items.some(x=>x.id===it.id));
         section.append(b);
       }
       if(!active.has(d.id)) {
-        const use=el("button","editor-full-link",T("use this copy in the list"));
+        const use=el("button","editor-full-link",T("Use this copy in the list"));
         use.disabled=!!own?.dim;use.title=own?.dim ? d.statusText : "";
         use.onclick=()=>document.dispatchEvent(new CustomEvent("editor-use-copy",{detail:d.id}));
         section.append(use);
@@ -649,9 +649,9 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
       box.append(section);
     }
     if (d.canSeparate) {
-      const b = el("button", "btn", T("do not list as a copy"));
+      const b = el("button", "btn", T("Don't list as a copy"));
       b.dataset.envWrite = "separate";
-      b.title = T("list this copy as an independent mod; package ID conflicts still apply");
+      b.title = T("List this copy as an independent mod · package ID conflicts still apply");
       b.onclick = () => {
         b.disabled = true;
         document.dispatchEvent(new CustomEvent("separate-mod", { detail: d.id }));
@@ -679,24 +679,24 @@ export function renderDetail(d, box, sc, keepScroll, opts = {}) {
   };
   let note = d.note;
   if (d.show === "about" || d.show === "both") {
-    head(T("description / About.xml"), note);
+    head(T("Description / About.xml"), note);
     note = "";
     if (!d.about || !d.about.length) desc.append(el("p", "dim", T("(empty)")));
     else blocks(desc, d.about);
   }
   if (d.show === "workshop" || d.show === "both") {
-    head(T("description / Workshop page"), note);
+    head(T("Description / Workshop page"), note);
     blocks(desc, d.workshop || []);
   }
   box.append(desc);
   if (d.history && !opts.noHistory) {
     // the three newest here; the whole history of its Lineage on Updates (16 §2.9)
-    const all = el("div", "sub link", T("see all in change history"));
+    const all = el("div", "sub link", T("See all in change history"));
     all.onclick = () => document.dispatchEvent(new CustomEvent("changes-of", { detail: { id: d.id, name: d.name } }));
-    box.append(el("div", "sub", T("history")), el("div", "history word-facts", d.history), all);
+    box.append(el("div", "sub", T("History")), el("div", "history word-facts", d.history), all);
   }
   if (!opts.page) {
-    const more = el("div", "sub link", T("full details"));
+    const more = el("div", "sub link", T("Full details"));
     more.onclick = () => document.dispatchEvent(new CustomEvent("verb", { detail: "full" }));
     box.append(more);
   }
@@ -799,7 +799,7 @@ export function scrollDetail(dy, page) {
 }
 
 // dataNotes: what Can it run says of this Mod from shared logs or the replacement library,
-// one quiet line each with its source and the flag "the data is outdated" (16 §2.9).
+// one quiet line each with its source and the flag "Data is outdated" (16 §2.9).
 function dataNotes(notes) {
   const box = el("div", "md-data");
   for (const n of notes) {

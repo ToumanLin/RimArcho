@@ -53,7 +53,7 @@ test("missing DLC warns, leaves launch enabled, and one press ignores it", async
   await h.play.onclick();
   await h.packs.packsKey(event("L"));
   assert.equal(h.launches.length, 2);
-  const ignore = note.children.find((c) => c.textContent === "do not warn about this pack again");
+  const ignore = note.children.find((c) => c.textContent === "Ignore" && c.title === "Do not warn about this pack again");
   assert.ok(ignore, "the note offers the ignore");
   await ignore.onclick();
   assert.deepEqual(h.ignores, ["test"]);

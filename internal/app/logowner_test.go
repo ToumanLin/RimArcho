@@ -267,7 +267,7 @@ func TestUnknownGameLogAttributedHere(t *testing.T) {
 	e.App.AnalyzeRunner = func(name *app.App, progress func(string)) error { runs++; return inner(name, progress) }
 	out := e.MustRun("log")
 	want := "game: log game path " + elsewhere + " is not this Game Config's game; attributed against env:main"
-	if runs != 1 || !strings.Contains(out, want) || strings.Contains(out, "not analysed yet") {
+	if runs != 1 || !strings.Contains(out, want) || strings.Contains(out, "Not analysed yet") {
 		t.Fatalf("unknown game folder: %d analyses\n%s", runs, out)
 	}
 	cl := e.MustRun("log", "--cluster", "E1")

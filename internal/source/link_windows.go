@@ -209,7 +209,7 @@ func removeLinkChecked(l *LinkInfo) error {
 		return err
 	}
 	if kind != l.Kind || target != l.RawTarget {
-		return fmt.Errorf("link changed since preview: %s", l.Path)
+		return fmt.Errorf("Link changed since preview: %s", l.Path)
 	}
 	disposition := byte(1)
 	return windows.SetFileInformationByHandle(h, windows.FileDispositionInfo, &disposition, 1)

@@ -46,7 +46,7 @@ func crowModFolder(db string) string {
 
 // CrowFolderRemoved is why RimCrow's Mod folder is not added: the player removed that
 // folder from the Mod folders, and an import does not bring it back.
-const CrowFolderRemoved = "removed from the Mod folders earlier; add it again in Settings › folders to use it"
+const CrowFolderRemoved = "Removed from the mod folders earlier. To use it, add it again in Settings › folders."
 
 // previewCrowModFolder finds RimCrow's Mod folder beside db and decides whether the import
 // adds it: not when it is a Mod folder already (ModFolder ""), and not when the player
@@ -92,11 +92,11 @@ func (a *App) previewCrowModFolder(db string, rep *RimCrowReport) error {
 
 // CrowFolderOverlap is why RimCrow's Mod folder is not added when it overlaps a Mod folder;
 // the window translates it (an interface string, 16 §9).
-const CrowFolderOverlap = "%s overlaps src:%s (%s); mod folders must not contain each other"
+const CrowFolderOverlap = "%s overlaps src:%s (%s). Mod folders must not contain each other."
 
 // CrowProfileRemoved is the status of a profile whose imported Game Config the player
 // removed: importing everything leaves it out; picking the profile imports it again.
-const CrowProfileRemoved = "previously imported Game Config was removed; not recreated automatically"
+const CrowProfileRemoved = "Previously imported game config was removed; not recreated automatically"
 
 // RCProfile is one profile preview, grouped by its physical installation path (03 §6.4).
 type RCProfile struct {
@@ -276,7 +276,7 @@ func (a *App) previewMappedCrowProfile(p *RCProfile, rep *RimCrowReport, pv *cro
 		p.Status = CrowProfileRemoved
 		return true, nil
 	case stage == "yes":
-		p.Status = "already imported; player edits kept"
+		p.Status = "Already imported · player edits kept"
 		p.Environment = known.Name
 		return true, nil
 	case known != nil:

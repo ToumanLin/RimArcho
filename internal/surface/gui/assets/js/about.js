@@ -1,6 +1,6 @@
 // Settings › About's Author and Changelog sections (16 §2.14). The changelog is the built-in
 // CHANGELOG.md (view.Changelog): the running version open, the next few folded, the rest
-// behind "older versions"; a fold asks for its text (API.ChangelogText) the first time it
+// behind "Older versions"; a fold asks for its text (API.ChangelogText) the first time it
 // opens. Its Markdown is drawn as plain DOM from text nodes, never as HTML.
 import { el, api, T } from "./state.js";
 
@@ -27,7 +27,7 @@ export function authorCard(a, { pill, open }) {
 }
 
 // changelogView: one fold per version, the first c.shown drawn now and the others when
-// "older versions" opens.
+// "Older versions" opens.
 export function changelogView(c, { open }) {
   const box = el("div", "cl");
   const vs = c.versions || [];
@@ -35,7 +35,7 @@ export function changelogView(c, { open }) {
   const rest = vs.slice(c.shown);
   if (rest.length) {
     const older = fold("cl-older", (body) => { for (const v of rest) body.append(versionFold(v, c, open)); }, false,
-      [span("cl-v", T("older versions")), span("muted num", String(rest.length))]);
+      [span("cl-v", T("Older versions")), span("muted num", String(rest.length))]);
     box.append(older.box);
   }
   return box;
@@ -43,7 +43,7 @@ export function changelogView(c, { open }) {
 
 function versionFold(v, c, open) {
   const title = span("cl-v" + (v.current ? " current" : ""), v.title);
-  if (v.current) title.title = T("the version you are running");
+  if (v.current) title.title = T("The version in use");
   const words = v.note ? [title, span("muted num cl-note", v.note)] : [title];
   const f = fold("cl-ver", async (body) => {
     const text = v.text ?? await api.ChangelogText(v.key).catch(() => "");

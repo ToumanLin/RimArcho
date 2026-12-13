@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// 11 §2.2 "Who adds": the list editor's "get with Steam" after a sort subscribes every Mod
+// 11 §2.2 "Who adds": the list editor's "Get with Steam" after a sort subscribes every Mod
 // it gets but adds to the list only those that are not recommended replacements (the
 // replace step swaps those in).
 func TestRule11GetWithSteamAddsNoReplacements(t *testing.T) {

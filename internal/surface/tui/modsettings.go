@@ -22,7 +22,7 @@ func (m *model) modSettingsPanel() tea.Cmd {
 		m.say(sayFail, err.Error())
 		return nil
 	}
-	m.openPanel(T("mod options"), modSettingsText(l))
+	m.openPanel(T("Mod options"), modSettingsText(l))
 	m.panel.nav, m.panel.navSub = 6, view.PageModSettings
 	return nil
 }
@@ -51,10 +51,10 @@ func windowLine(c view.WindowRow) string {
 // modSettingsText is the page as panel text.
 func modSettingsText(l *app.ModSettingsList) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s: %s\n", T("folder"), l.Config)
-	b.WriteString(T("change simple values on the GUI's Mod options page, with archo mod-settings set, or in the game") + "\n")
+	fmt.Fprintf(&b, "%s: %s\n", T("Folder"), l.Config)
+	b.WriteString(T("Simple values change on the GUI's Mod options page, with archo mod-settings set, or in the game") + "\n")
 	if len(l.Mods) == 0 {
-		b.WriteString("\n" + T("no Mod of this list has a settings file, and Archo Monitor recorded no settings window yet") + "\n")
+		b.WriteString("\n" + T("No mod in this list has a settings file, and Archo Monitor has not recorded a settings window yet.") + "\n")
 		return b.String()
 	}
 	for i := range l.Mods {
@@ -72,9 +72,9 @@ func modSettingsText(l *app.ModSettingsList) string {
 			}
 			fmt.Fprintf(&b, "\n%s  %s\n", head, f.File)
 			if w := d.Window; w != nil {
-				fmt.Fprintf(&b, "  %s\n", Tf("in the game's window (%s)", w.Seen))
+				fmt.Fprintf(&b, "  %s\n", Tf("In the game's window (%s)", w.Seen))
 				if w.Older {
-					fmt.Fprintf(&b, "  %s\n", T("changed since: the values stored in the file are the current ones"))
+					fmt.Fprintf(&b, "  %s\n", T("Changed since then: the file's stored values are current"))
 				}
 				for j, c := range w.Controls {
 					if j == settingsShown {
@@ -88,9 +88,9 @@ func modSettingsText(l *app.ModSettingsList) string {
 			case d.Error != "":
 				fmt.Fprintf(&b, "  %s\n", d.Error)
 			case !d.Exists && d.Kind == "":
-				fmt.Fprintf(&b, "  %s\n", T("defaults (no file yet)"))
+				fmt.Fprintf(&b, "  %s\n", T("Defaults (no file yet)"))
 			case len(d.Values) == 0:
-				fmt.Fprintf(&b, "  %s\n", T("the file stores no value: every value is at its default"))
+				fmt.Fprintf(&b, "  %s\n", T("The file stores no values: all are defaults"))
 			}
 			for j, v := range d.Values {
 				if j == settingsShown {
@@ -99,7 +99,7 @@ func modSettingsText(l *app.ModSettingsList) string {
 				}
 				switch {
 				case v.Default != "":
-					fmt.Fprintf(&b, "  %s: %s  (%s)\n", v.Key, v.Text, Tf("default %s", v.Default))
+					fmt.Fprintf(&b, "  %s: %s  (%s)\n", v.Key, v.Text, Tf("Default %s", v.Default))
 				case v.AtDefault:
 					fmt.Fprintf(&b, "  %s: %s  (%s)\n", v.Key, v.Text, T("default"))
 				default:
@@ -108,6 +108,6 @@ func modSettingsText(l *app.ModSettingsList) string {
 			}
 		}
 	}
-	b.WriteString("\n" + T("a value missing from the file is at its default") + "\n: archo mod-settings <ref>\n")
+	b.WriteString("\n" + T("A value missing from the file is at its default") + "\n: archo mod-settings <ref>\n")
 	return b.String()
 }

@@ -52,7 +52,7 @@ export const api = new Proxy({}, {
     return new Promise((resolve, reject) => {
       pending.set(id, { resolve, reject, method });
       Call.ByName(SVC + method, id, ...args).then((ok) => {
-        if (!ok) { pending.delete(id); reject(new Error(T("the window is closing"))); }
+        if (!ok) { pending.delete(id); reject(new Error(T("Window is closing"))); }
       }, (error) => { pending.delete(id); reject(error); });
     });
   })),

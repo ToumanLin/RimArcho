@@ -185,7 +185,7 @@ func TestHistoryCheckoutUndo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Undo || r.Text != view.T("no changes") {
+	if r.Undo || r.Text != view.T("No changes") {
 		t.Fatalf("no-op feedback: %+v", r)
 	}
 	unchanged, err := e.App.Store.Workspace(st.Plan.ID)

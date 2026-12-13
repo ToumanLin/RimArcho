@@ -83,7 +83,7 @@ func TestLibraryPage(t *testing.T) {
 		t.Errorf("hidden actions: %v", got)
 	}
 	ghost := libRow(t, p, "工坊条目 5300")
-	if ghost.Insts[0].ID != "" || ghost.Size != "—" || ghost.State != "订阅了但不在磁盘上" || !slices.Equal(kinds(ghost.Insts[0].Ops), []string{"workshop", "steam"}) {
+	if ghost.Insts[0].ID != "" || ghost.Size != "—" || ghost.State != "已订阅 · 不在磁盘上" || !slices.Equal(kinds(ghost.Insts[0].Ops), []string{"workshop", "steam"}) {
 		t.Errorf("ghost: %+v", ghost)
 	}
 	idle := libRow(t, p, "Idle")
@@ -153,7 +153,7 @@ func TestLibraryDo(t *testing.T) {
 		t.Fatal("enable did not add it")
 	}
 	msg, err := view.LibDo(e.App, view.LibRemove, []string{idle.Ref})
-	if err != nil || !strings.Contains(msg, "1 list,") {
+	if err != nil || !strings.Contains(msg, "1 list · ") {
 		t.Fatalf("remove: %q %v", msg, err)
 	}
 	cp := libRow(t, libPage(t, e, ""), "Lockable").Insts[1]
@@ -177,7 +177,7 @@ func TestLibraryDo(t *testing.T) {
 	idleRef := libRow(t, libPage(t, e, ""), "Idle").Insts[0].Ref
 	pv, err = view.LibPreview(e.App, view.LibTrash, []string{idleRef, cp.Ref})
 	text := strings.Join(pv.Lines, "\n")
-	if err != nil || !pv.Apply || !slices.Equal(pv.Ok, []int{1}) || !strings.Contains(text, "✗ Idle: cannot be done now: ") || !strings.Contains(text, "1 of 2 cannot be done now and are left out") {
+	if err != nil || !pv.Apply || !slices.Equal(pv.Ok, []int{1}) || !strings.Contains(text, "✗ Idle: cannot be done now: ") || !strings.Contains(text, "1 of 2 cannot be done now · left out") {
 		t.Fatalf("one refused of two: %+v %v", pv, err)
 	}
 }

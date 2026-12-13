@@ -20,7 +20,7 @@ func TestLanguageConcurrentWithPageReads(t *testing.T) {
 		}
 	}()
 	for range 1000 {
-		_ = T("loading…")
+		_ = T("Loading…")
 		_ = Lang()
 		_ = Table()
 	}

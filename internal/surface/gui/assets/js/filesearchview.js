@@ -59,7 +59,7 @@ export function createViewer(X, viewerCard, visible) {
     if (!X.selected) {
       fileText = null;
       const empty = el("p", "fs-view-empty muted");
-      empty.append(...num(), T("select a file"));
+      empty.append(...num(), T("Select a file"));
       viewerCard.append(empty);
       return;
     }
@@ -69,8 +69,8 @@ export function createViewer(X, viewerCard, visible) {
       actions = el("div", "fs-view-actions");
     const name = file.path.split(/[\\/]/).pop();
     actions.append(
-      button(T("open file"), "enter", () => openFile(false), "small primary"),
-      button(T("show in folder"), "ctrl+o", () => openFile(true), "small")
+      button(T("Open file"), "enter", () => openFile(false), "small primary"),
+      button(T("Show in folder"), "ctrl+o", () => openFile(true), "small")
     );
     const title = el("h2");
     title.append(...num(), name);
@@ -86,7 +86,7 @@ export function createViewer(X, viewerCard, visible) {
     const body = el("div", "fs-code" + (X.wrap ? " wrap" : ""));
     body.tabIndex = 0;
     body.setAttribute("role", "region");
-    body.setAttribute("aria-label", T("file contents"));
+    body.setAttribute("aria-label", T("File contents"));
     viewerCard.append(body);
     codeRows = virtualRows(
       body,
@@ -114,18 +114,18 @@ export function createViewer(X, viewerCard, visible) {
     if (fileText.hits.length) {
       foot.append(
         match,
-        button(T("next"), "n", () => nextMatch(1), "quiet small"),
-        button(T("previous"), "N", () => nextMatch(-1), "quiet small")
+        button(T("Next"), "n", () => nextMatch(1), "quiet small"),
+        button(T("Previous"), "N", () => nextMatch(-1), "quiet small")
       );
     }
     foot.append(
       el(
         "span",
         "fs-file-type muted",
-        fileText.source ? T("read-only: decompiled code from the source library") : fileText.type
+        fileText.source ? T("Read-only · decompiled code from the source library") : fileText.type
       )
     );
-    const wrap = button(T("wrap lines"), "alt+z", toggleWrap, "quiet small fs-wrap");
+    const wrap = button(T("Wrap lines"), "alt+z", toggleWrap, "quiet small fs-wrap");
     wrap.setAttribute("aria-pressed", String(X.wrap));
     foot.append(wrap);
     viewerCard.append(foot);
@@ -139,7 +139,7 @@ export function createViewer(X, viewerCard, visible) {
     const at = fileText.hits.indexOf(X.line),
       label = viewerCard.querySelector(".fs-match-position");
     if (label) {
-      label.textContent = Tf("match %d of %d", at < 0 ? 1 : at + 1, fileText.hits.length);
+      label.textContent = Tf("Match %d of %d", at < 0 ? 1 : at + 1, fileText.hits.length);
     }
     const index = fileText.lines.findIndex((l) => l.number === X.line);
     if (index >= 0) {

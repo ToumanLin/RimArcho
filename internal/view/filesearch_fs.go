@@ -85,7 +85,7 @@ func (b *boundedSearchFS) ReadFile(path string) ([]byte, error) {
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, FileSearchReadCap+1))
 	if len(data) > FileSearchReadCap {
-		return nil, errors.New(T("file exceeds the 2 MiB search limit; open it to search further"))
+		return nil, errors.New(T("File exceeds the 2 MiB search limit. Open it to search further."))
 	}
 	return data, err
 }

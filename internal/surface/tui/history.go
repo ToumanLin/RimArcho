@@ -49,13 +49,13 @@ func (m *model) histLines(w, n int) []string {
 		return nil
 	}
 	head := func(t string) string { return "  " + sDimS.Render(fit(T(t), w-2)) }
-	rows := []string{head("history")}
+	rows := []string{head("History")}
 	at := []int{-1}
 	versions := false
 	for i, h := range m.hist {
 		if h.Kind == "version" && !versions {
 			versions = true
-			rows, at = append(rows, head("saved versions")), append(at, -1)
+			rows, at = append(rows, head("Saved versions")), append(at, -1)
 		}
 		st := sText
 		switch h.Kind {
@@ -115,9 +115,9 @@ func (m *model) histLabel() string {
 	case "now":
 		return ""
 	case "version":
-		return T("go back to this version")
+		return T("Go back to this version")
 	}
-	return T("go back to here")
+	return T("Go back to here")
 }
 
 // chooseHistory is H: every step and version as a chooser, the window's history picker
@@ -133,15 +133,15 @@ func (m *model) chooseHistory() tea.Cmd {
 		return nil
 	}
 	if len(items) < 2 {
-		m.say(sayInfo, T("no history yet"))
+		m.say(sayInfo, T("No history yet"))
 		return nil
 	}
-	p := &panel{title: T("history")}
+	p := &panel{title: T("History")}
 	for i, it := range items {
 		label := it.Text
 		switch it.Kind {
 		case "version":
-			label = T("saved versions") + "  " + label
+			label = T("Saved versions") + "  " + label
 		case "now":
 			p.choice = i
 		}
@@ -171,9 +171,9 @@ func (m *model) histGoTo(h view.HistItem) tea.Cmd {
 		if err != nil {
 			m.say(sayFail, m.humanize(err.Error()))
 		} else if r.Before.Equal(r.State.List) {
-			m.say(sayOK, T("no changes"))
+			m.say(sayOK, T("No changes"))
 		} else {
-			m.say(sayOK, Tf("back at v%d (unsaved)", h.Version)+Tf(", %s", T("u undoes")))
+			m.say(sayOK, Tf("Back at v%d (unsaved)", h.Version)+Tf(", %s", T("u undoes")))
 		}
 		return m.requestDetail()
 	}

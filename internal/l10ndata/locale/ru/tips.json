@@ -2,7 +2,7 @@
   "Want an earlier list back? Shift+H in the list editor shows saved and launched ones.": "Нужен прежний список? Shift+H в редакторе списка покажет сохранённые и запускавшиеся версии.",
   "Which Mod is broken? Press t to stage half, then test. 3, then Shift+T puts them back.": "Какой мод сломан? Отложите половину клавишей t и проверьте. 3, затем Shift+T вернут их на места.",
   "Prefer commands? Press : to run archo commands. Tab completes them.": "Удобнее команды? Нажмите : и выполняйте команды archo. Tab их дополняет.",
-  "Will the next launch work? Can it run lists what to fix first.": "Запустится ли игра? «Проверка запуска» покажет, что исправить сначала.",
+  "Will the next launch work? Diagnostics lists what to fix first.": "Запустится ли игра? «Диагностика» покажет, что исправить сначала.",
   "Too many errors? Choose by Mod in Game log to see which Mods have the most.": "Слишком много ошибок? Выберите «по модам» в журнале игры: видно, у кого их больше всего.",
   "Could Mod updates break a long colony? A pack keeps its Mods' versions fixed.": "Обновления модов могут сломать давнюю колонию? Сборка сохраняет версии модов неизменными.",
   "Will a save still load? Saves checks it against its list and says what would be lost.": "Загрузится ли сохранение? Страница сохранений сверит его со списком и покажет, что пропадёт.",

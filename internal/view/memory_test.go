@@ -43,7 +43,7 @@ func TestMemoryNeedSeverityAndUnknown(t *testing.T) {
 	}
 	m.CommitAvailable = 0
 	n = view.MemoryNeed(app.AssessMemory(machine.Memory{}, nil), 1)
-	if n.Counted || !strings.Contains(n.Text, "not measured") || !strings.Contains(n.Text, "unavailable") || len(n.Actions) != 1 {
+	if n.Counted || !strings.Contains(n.Text, "Not measured") || !strings.Contains(n.Text, "unavailable") || len(n.Actions) != 1 {
 		t.Fatalf("unknown treated as zero: %+v", n)
 	}
 	view.SetLang("zh")
@@ -79,7 +79,7 @@ func TestRefreshMemoryPreservesSectionOrder(t *testing.T) {
 	e, b, _ := shellEnv(t)
 	e.App.MemoryProbe = func() machine.Memory { return machine.Memory{} }
 	old := &view.Needs{Items: []view.Need{
-		{Section: view.SectionRun, Group: view.GroupLastRun, Text: "last run", Counted: true, Status: view.StatusErr},
+		{Section: view.SectionRun, Group: view.GroupLastRun, Text: "Last run", Counted: true, Status: view.StatusErr},
 		view.MemoryNeed(app.AssessMemory(machine.Memory{}, nil), b.St.Plan.ID),
 	}}
 	fresh := view.RefreshMemory(e.App, b.St, old)
@@ -106,17 +106,17 @@ func TestMemoryNeedUnknownWording(t *testing.T) {
 				t.Fatalf("unknown capacity warned: %+v", c)
 			}
 			if runtime.GOOS == "windows" {
-				if hardware.TotalRAM == 0 && !strings.Contains(n.Text, view.Tf("RAM: about %s in Task Manager (estimated); available now %s of %s", view.T("not measured"), view.T("unavailable"), view.T("unavailable"))) {
+				if hardware.TotalRAM == 0 && !strings.Contains(n.Text, view.Tf("RAM: about %s in Task Manager (estimated) · available now %s of %s", view.T("Not measured"), view.T("unavailable"), view.T("unavailable"))) {
 					t.Fatalf("Windows text changed: %s", n.Text)
 				}
 			} else {
-				if !strings.Contains(n.Text, view.Tf("VRAM: estimated %s; dedicated capacity is unknown", view.T("not measured"))) {
+				if !strings.Contains(n.Text, view.Tf("VRAM: estimated %s · dedicated capacity unknown", view.T("Not measured"))) {
 					t.Fatal(n.Text)
 				}
-				if hardware.TotalRAM == 0 && !strings.Contains(n.Text, view.Tf("RAM: the game uses about %s (estimated); available memory and total capacity are unavailable", view.T("not measured"))) {
+				if hardware.TotalRAM == 0 && !strings.Contains(n.Text, view.Tf("RAM: the game uses about %s (estimated) · available and total memory unknown", view.T("Not measured"))) {
 					t.Fatal(n.Text)
 				}
-				if hardware.RAMAvailableUnknown && !strings.Contains(n.Text, view.Tf("RAM: the game uses about %s (estimated); available memory is unavailable; total capacity %s", view.T("not measured"), view.SizeText(hardware.TotalRAM))) {
+				if hardware.RAMAvailableUnknown && !strings.Contains(n.Text, view.Tf("RAM: the game uses about %s (estimated) · available memory unknown · total %s", view.T("Not measured"), view.SizeText(hardware.TotalRAM))) {
 					t.Fatal(n.Text)
 				}
 			}

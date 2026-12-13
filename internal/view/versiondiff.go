@@ -38,7 +38,7 @@ func VersionDiff(a *app.App, from, to string) ([]string, error) {
 	}
 	side := func(n int) string {
 		if n == 0 {
-			return T("your list")
+			return T("Your list")
 		}
 		return Tf("v%d", n)
 	}

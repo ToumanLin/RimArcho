@@ -45,7 +45,7 @@ func TestRule164W3AFocusedDetailsAndLazyTechnical(t *testing.T) {
 	if m.detailTech || m.loadDetail() != nil {
 		t.Fatal("the mod command runs before i")
 	}
-	if got := plainLines(m.detailLayout(detailOpts{width: 60})); !strings.Contains(got, "technical information, i") {
+	if got := plainLines(m.detailLayout(detailOpts{width: 60})); !strings.Contains(got, "Technical information (i)") {
 		t.Fatalf("no folded technical line:\n%s", got)
 	}
 	if m.descMax() != 12 {

@@ -51,7 +51,7 @@ func walkRelease(dir string, visit func(string, fs.FileInfo) error) error {
 				return err
 			}
 			if info.Mode()&os.ModeSymlink != 0 || !info.IsDir() && !info.Mode().IsRegular() {
-				return fmt.Errorf("release entry is not a plain file or directory: %s", path)
+				return fmt.Errorf("Release entry is not a plain file or folder: %s", path)
 			}
 			return visit(path, info)
 		}); err != nil {
@@ -65,14 +65,14 @@ func walkRelease(dir string, visit func(string, fs.FileInfo) error) error {
 // supplies rollback when replacing an existing installation; unrelated files stay.
 func CopyRelease(from, to string) (swap *Swap, err error) {
 	if _, ok := InWorkshopFolder(to); ok {
-		return nil, errors.New("choose a folder outside the Steam Workshop")
+		return nil, errors.New("Choose a folder outside the Steam Workshop")
 	}
 	if _, err := ReleaseSize(from); err != nil {
 		return nil, err
 	}
 	for _, name := range []string{"archo.exe", "RimArcho.exe"} {
 		if st, err := os.Stat(filepath.Join(from, name)); err != nil || !st.Mode().IsRegular() {
-			return nil, fmt.Errorf("release is missing %s", name)
+			return nil, fmt.Errorf("Release is missing %s", name)
 		}
 	}
 	if err := os.MkdirAll(to, 0755); err != nil {
@@ -108,7 +108,7 @@ func CopyRelease(from, to string) (swap *Swap, err error) {
 
 		n, err := io.Copy(out, in)
 		if err == nil && n != info.Size() {
-			err = fmt.Errorf("release file changed while copying: %s", path)
+			err = fmt.Errorf("Release file changed while copying: %s", path)
 		}
 		return errors.Join(err, out.Close())
 	})
@@ -138,7 +138,7 @@ func CleanWorkshopRelease(dir string) error {
 
 	item, ok := InWorkshopFolder(real)
 	if !ok {
-		return errors.New("refusing to clean a redirected Workshop folder")
+		return errors.New("Won't clean a redirected Workshop folder")
 	}
 	dir = real
 	atRoot := strings.EqualFold(filepath.Clean(item), filepath.Clean(dir))

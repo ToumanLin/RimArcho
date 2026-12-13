@@ -145,7 +145,7 @@ func TestUINoCLICommandsDetection(t *testing.T) {
 	roots := cliRoots()
 	for s, want := range map[string]string{
 		"no games yet (archo env add)":          "env",
-		"run an archo command":                  "",
+		"Run an archo command":                  "",
 		"Archo Monitor (archo monitor install)": "monitor",
 		"archo ":                                "",
 	} {

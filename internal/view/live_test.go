@@ -59,7 +59,7 @@ func TestLiveTracker(t *testing.T) {
 	if !found {
 		t.Fatalf("no item for the repeated error: %+v", l.Items)
 	}
-	// "open game log" finds each item's row on the log page by its first line: the live
+	// "Open game log" finds each item's row on the log page by its first line: the live
 	// clusters are numbered per batch, so their ids are not the page's (VM run 2026-10-28).
 	page, err := view.BuildLogPage(e.App, st, path, nil)
 	if err != nil {
@@ -111,7 +111,7 @@ func TestLiveBlockedByOtherEnv(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if l.Running || l.Blocked != view.Tf("Game Config %s is running", "second") {
+	if l.Running || l.Blocked != view.Tf("Game config %s is running", "second") {
 		t.Fatalf("blocked: %+v", l)
 	}
 	if p, _ := view.DryRun(e.App, view.ListLaunch); p.Apply {

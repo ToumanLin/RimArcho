@@ -34,10 +34,10 @@ func TestOperationsPage(t *testing.T) {
 		t.Fatalf("count %d, failed %d, rows %+v", p.Count, p.Failed, p.Rows)
 	}
 	launch, trash, old := p.Rows[1], p.Rows[2], p.Rows[0]
-	if !launch.Bad || launch.Icon != "play" || launch.Origin != oplog.Agent || launch.Steps[1].Back != "in the list's history, as v7" && launch.Steps[0].Back != "in the list's history, as v7" {
+	if !launch.Bad || launch.Icon != "play" || launch.Origin != oplog.Agent || launch.Steps[1].Back != "In the list's history as v7" && launch.Steps[0].Back != "In the list's history as v7" {
 		t.Fatalf("launch %+v", launch)
 	}
-	if trash.Bad || trash.Back != "in the system recycle bin" || trash.Icon != "bin" || trash.Day != "today" {
+	if trash.Bad || trash.Back != "In the system recycle bin" || trash.Icon != "bin" || trash.Day != "today" {
 		t.Fatalf("trash %+v", trash)
 	}
 	if old.Op != oplog.SaveRename || !old.Bad || old.Day == "today" {

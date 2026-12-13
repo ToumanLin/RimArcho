@@ -9,9 +9,9 @@ import { el, T, api, errText } from "./state.js";
 import { icon } from "./icons.js";
 
 const HINTS = [
-  ["hidden", "the password stays hidden while you type: type it, then press Enter"],
-  ["keyboard", "switch the input method to English first"],
-  ["mouse", "right-click pastes into that window"],
+  ["hidden", "The password stays hidden while typing. Type it, then press Enter."],
+  ["keyboard", "Switch the input method to English first"],
+  ["mouse", "Right-click pastes into that window"],
 ];
 
 // steamHint is the three hints as icon rows; head adds the window's name above them.
@@ -53,8 +53,8 @@ function openCard() {
 }
 
 const ASK = {
-  password: ["Steam password", "sign in"],
-  guard: ["Steam Guard code", "send code"],
+  password: ["Steam password", "Sign in"],
+  guard: ["Steam Guard code", "Send code"],
 };
 
 // steamPrompt shows what SteamCMD's window asks: a field for the password or a Steam Guard
@@ -67,7 +67,7 @@ export function steamPrompt(ev) {
   if (kind === "phone") {
     const row = el("div", "steam-ask steam-hint-row");
     row.innerHTML = icon.phone;
-    row.append(el("span", "", T("approve the sign-in in the Steam Mobile app on your phone")));
+    row.append(el("span", "", T("Approve the sign-in in the Steam Mobile app on the phone")));
     card.querySelector(".steam-hint-head").after(row);
     return;
   }
@@ -81,7 +81,7 @@ export function steamPrompt(ev) {
   input.setAttribute("aria-label", T(label));
   const ok = el("button", "btn primary small", T(send));
   ok.type = "submit";
-  const myself = el("button", "btn small", T("type it myself in the window"));
+  const myself = el("button", "btn small", T("Type in the window"));
   myself.type = "button";
   const err = el("div", "steam-ask-err");
   const answer = async (value) => {
@@ -89,7 +89,7 @@ export function steamPrompt(ev) {
     ok.disabled = myself.disabled = true;
     try {
       await api.SteamCMDAnswer(kind, value);
-      form.replaceWith(Object.assign(el("div", "steam-ask steam-hint-row"), { textContent: value ? T("typed into the SteamCMD window") : T("type it in the SteamCMD window") }));
+      form.replaceWith(Object.assign(el("div", "steam-ask steam-hint-row"), { textContent: value ? T("Typed into the SteamCMD window") : T("Type it in the SteamCMD window") }));
     } catch (e) { err.textContent = errText(e); ok.disabled = myself.disabled = false; }
   };
   form.onsubmit = (e) => { e.preventDefault(); e.stopPropagation(); if (input.value) answer(input.value); };

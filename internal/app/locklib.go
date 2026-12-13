@@ -172,7 +172,7 @@ func (a *App) moveToLibrary(st *LoadoutState, m *store.Mod, dryRun bool) (result
 	undoOrigin := func() {}
 	if r.Origin {
 		if err := a.writeOrigin(st.Ix, m, from); err != nil {
-			return nil, fmt.Errorf(".rimarcho/origin.json could not be written in %s; nothing was moved: %w", from, err)
+			return nil, fmt.Errorf("Couldn't write .rimarcho/origin.json in %s. Nothing was moved: %w", from, err)
 		}
 		undoOrigin = func() {
 			os.Remove(filepath.Join(from, filepath.FromSlash(scan.OriginFile)))
@@ -203,7 +203,7 @@ func (a *App) moveToLibrary(st *LoadoutState, m *store.Mod, dryRun bool) (result
 			return nil, fmt.Errorf("the record could not follow the move (%v), and the folder could not go back: %v; it is in %s, move it back to %s", err, back, r.To, from)
 		}
 		undoOrigin()
-		return nil, fmt.Errorf("the record could not follow the move; nothing was moved: %w", err)
+		return nil, fmt.Errorf("The record couldn't follow the move. Nothing was moved: %w", err)
 	}
 	var leftover error
 	if r.Copied {
@@ -268,12 +268,12 @@ func copyChecked(from, to string) error {
 	a2, err2 := treeSizes(tmp)
 	if err1 != nil || err2 != nil || len(a1) != len(a2) {
 		os.RemoveAll(tmp)
-		return fmt.Errorf("the copy of %s is incomplete; nothing was moved", from)
+		return fmt.Errorf("Copy of %s is incomplete. Nothing was moved.", from)
 	}
 	for p, n := range a1 {
 		if a2[p] != n {
 			os.RemoveAll(tmp)
-			return fmt.Errorf("the copy of %s differs at %s; nothing was moved", from, p)
+			return fmt.Errorf("Copy of %s differs at %s. Nothing was moved.", from, p)
 		}
 	}
 	if err := os.Rename(tmp, to); err != nil {

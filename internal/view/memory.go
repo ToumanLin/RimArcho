@@ -12,8 +12,8 @@ import (
 // MemoryNeed keeps the comparison and the severity common to GUI and TUI.
 func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	it := Need{Group: GroupList, Section: SectionHint, Status: StatusHint, Kind: "memory.capacity", code: "memory.capacity", Title: T("RAM / VRAM"),
-		Actions: []Action{{Kind: ActView, Key: "v", Label: T("refresh memory estimate"), Argv: []string{"plan", "cost", fmt.Sprint(plan)}}}}
-	ram, vram := T("not measured"), T("not measured")
+		Actions: []Action{{Kind: ActView, Key: "v", Label: T("Refresh memory estimate"), Argv: []string{"plan", "cost", fmt.Sprint(plan)}}}}
+	ram, vram := T("Not measured"), T("Not measured")
 	if c.Estimated {
 		ram = costRange(c.WorkingSetLow, c.WorkingSetHigh)
 		vram = costRange(c.VRAMLow, c.VRAMHigh)
@@ -30,19 +30,19 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 	// The headline is the expected working set, the figure Task Manager shows (#31); the
 	// commit the loading budget needs follows in the details.
 	lines := []string{
-		Tf("RAM: about %s in Task Manager (estimated); available now %s of %s", ram, available, total),
-		Tf("VRAM: estimated %s; dedicated capacity %s", vram, video),
+		Tf("RAM: about %s in Task Manager (estimated) · available now %s of %s", ram, available, total),
+		Tf("VRAM: estimated %s · dedicated capacity %s", vram, video),
 	}
 	if runtime.GOOS != "windows" {
 		if c.Hardware.TotalRAM <= 0 {
-			lines[0] = Tf("RAM: the game uses about %s (estimated); available memory and total capacity are unavailable", ram)
+			lines[0] = Tf("RAM: the game uses about %s (estimated) · available and total memory unknown", ram)
 		} else if c.Hardware.RAMAvailableUnknown {
-			lines[0] = Tf("RAM: the game uses about %s (estimated); available memory is unavailable; total capacity %s", ram, total)
+			lines[0] = Tf("RAM: the game uses about %s (estimated) · available memory unknown · total %s", ram, total)
 		} else {
-			lines[0] = Tf("RAM: the game uses about %s (estimated); available now %s of %s", ram, available, total)
+			lines[0] = Tf("RAM: the game uses about %s (estimated) · available now %s of %s", ram, available, total)
 		}
 		if c.Hardware.VRAM() <= 0 {
-			lines[1] = Tf("VRAM: estimated %s; dedicated capacity is unknown", vram)
+			lines[1] = Tf("VRAM: estimated %s · dedicated capacity unknown", vram)
 		}
 	}
 	// the commit line: in the text and the tooltip always, under the bars only when RAM is
@@ -108,7 +108,7 @@ func MemoryNeed(c app.MemoryAssessment, plan int64) Need {
 		lines = append(lines, note)
 		shown = append(shown, note)
 	}
-	it.Evidence = evidence(EvInferred, T("file estimates and OS memory snapshot"))
+	it.Evidence = evidence(EvInferred, T("File estimates and OS memory snapshot"))
 	it.Why = strings.Join(lines, "\n")
 	it.Bars = []MemoryBar{ramBar(c, ramText), vramBar(c, joinSentences(nonEmpty(lines[1], gpu)))}
 	it.BarsWhy = strings.Join(shown, "\n")

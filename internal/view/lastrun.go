@@ -16,27 +16,27 @@ var logKindWords = map[string]string{
 	"texture-missing": "missing textures or sounds",
 	"material":        "material errors",
 	"xref-missing":    "missing references",
-	"xml-load":        "content loading errors",
-	"patch-failed":    "failed patches",
+	"xml-load":        "Content loading errors",
+	"patch-failed":    "Failed patches",
 	"save-load":       "save data errors",
-	"game-error":      "game errors naming mod code",
+	"game-error":      "Game errors naming mod code",
 	"exception":       "exceptions",
-	"harmony-stack":   "errors in patched methods",
+	"harmony-stack":   "Errors in patched methods",
 }
 
 // logKindMeans is what a kind of error costs the player, in a few words: the last-run
 // block says it under each Mod (16 §2.4), so the player need not read the log to know
 // whether the errors matter.
 var logKindMeans = map[string]string{
-	"texture-missing": "pictures or sounds are missing: it looks wrong, but plays",
-	"material":        "drawing errors: some things may look wrong",
-	"xref-missing":    "it refers to things that are not there: that content is left out",
-	"xml-load":        "some of its content failed to load and is not in the game",
-	"patch-failed":    "some of its changes did not take effect",
-	"save-load":       "the save has things the game could not load: they are gone once you save",
-	"game-error":      "the game reported errors in its code: a feature may not work",
-	"exception":       "its code failed: a feature may not work",
-	"harmony-stack":   "a method it changes failed: the cause is it or another Mod changing the same method",
+	"texture-missing": "Pictures or sounds are missing: it looks wrong, but plays",
+	"material":        "Drawing errors: some things may look wrong",
+	"xref-missing":    "It refers to things that are not there: that content is left out",
+	"xml-load":        "Some of its content failed to load and is not in the game",
+	"patch-failed":    "Some of its changes did not take effect",
+	"save-load":       "The save has things the game could not load: they are gone after the next save",
+	"game-error":      "The game reported errors in its code: a feature may not work",
+	"exception":       "Its code failed: a feature may not work",
+	"harmony-stack":   "A method it changes failed: the cause is this mod or another one changing the same method",
 }
 
 // logSampleRe takes the message out of a log problem's claim, "log:<id> x<n>: <message> [phases]".
@@ -165,7 +165,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 	if fix != "" {
 		why += T("; ") + fix
 	}
-	act := Action{Kind: ActGameLog, Key: "enter", Label: T("open game log")}
+	act := Action{Kind: ActGameLog, Key: "enter", Label: T("Open game log")}
 	if len(ps) > 0 && ps[0].Log != nil {
 		act.LogPath = ps[0].Log.Path
 	}
@@ -194,7 +194,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 // installPackage says to install the system package a crash's missing library comes in
 // (logs.MissingPackage): Can it run's item, the last-run block and the Launch page say it.
 func installPackage(pkg string) string {
-	return Tf("install the system package %s, for example with: sudo apt install %s", pkg, pkg)
+	return Tf("Install the system package %s, for example: sudo apt install %s", pkg, pkg)
 }
 
 // CountBar is a count drawn as a bar (16 §7 principle 9): N in all, split into Parts by

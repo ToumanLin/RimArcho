@@ -198,7 +198,7 @@ export async function run() {
     return;
   }
   if (!X.text.trim()) {
-    say("fail", T("type what to look for"));
+    say("fail", T("Type what to look for"));
     return;
   }
   const q = query.request(),
@@ -456,41 +456,41 @@ export function hintList() {
   const list = [
     {
       key: "↑↓",
-      label: T("move the cursor")
+      label: T("Move the cursor")
     }
   ];
   if (X.selected) {
     list.push(
       {
         key: "enter",
-        label: T("open file")
+        label: T("Open file")
       },
       {
         key: "ctrl+o",
-        label: T("show in folder")
+        label: T("Show in folder")
       }
     );
   }
   if (viewer?.hasMatches()) {
     list.push({
       key: "n N",
-      label: T("next / previous match")
+      label: T("Next / previous match")
     });
   }
   if (X.running) {
     list.push({
       key: "esc",
-      label: T("stop")
+      label: T("Stop")
     });
   }
   list.push(
     {
       key: "\\",
-      label: T("filter")
+      label: T("Filter")
     },
     {
       key: "?",
-      label: T("all keys")
+      label: T("All keys")
     }
   );
   return list;

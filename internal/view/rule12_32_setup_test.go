@@ -40,7 +40,7 @@ func TestRule1232SavesPageCountsTheColony(t *testing.T) {
 		}
 		r := mods["tester.research"]
 		colony := view.Tf("%d %s", 1, view.T("research project"))
-		quiet := view.Tf("only set up: %d", 3)
+		quiet := view.Tf("Only set up: %d", 3)
 		if len(r.Parts) != 2 || r.Parts[0].Label != colony || r.Parts[0].Quiet || strings.Join(r.Parts[0].Names, ",") != "Begun" {
 			t.Fatalf("%s: colony part %+v", lang, r.Parts)
 		}
@@ -50,7 +50,7 @@ func TestRule1232SavesPageCountsTheColony(t *testing.T) {
 		if r.Sum != colony {
 			t.Fatalf("%s: summary %q, want %q", lang, r.Sum, colony)
 		}
-		if b := mods["tester.bills"]; len(b.Parts) != 1 || !b.Parts[0].Quiet || b.Sum != view.Tf("only set up: %d", 1) {
+		if b := mods["tester.bills"]; len(b.Parts) != 1 || !b.Parts[0].Quiet || b.Sum != view.Tf("Only set up: %d", 1) {
 			t.Fatalf("%s: only set up %+v", lang, b)
 		}
 	}

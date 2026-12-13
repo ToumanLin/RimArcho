@@ -57,7 +57,7 @@ function leaveGuide() {
   head.querySelector(".steps")?.remove();
   head.querySelector(".page-acts")?.remove();
   const lead = head.querySelector(".lead");
-  if (lead) lead.textContent = T("Drop files or folders anywhere on this window; RimArcho tells what they are.");
+  if (lead) lead.textContent = T("Drop files or folders anywhere on this window. RimArcho tells what they are.");
   drawDo();
   ui.renderWhere(); ui.renderHints();
 }
@@ -65,7 +65,7 @@ export function key(e) {
   if (e.key === "Escape") { e.preventDefault(); return cancel(); }
 }
 // enter only means something while a list comparison is shown
-export const hintList = () => [...($("#screen .xc-preview")?.dataset.mode === "list" ? [{ key: "enter", label: T("import") }] : []), { key: "esc", label: T("cancel") }, { key: "?", label: T("all keys") }];
+export const hintList = () => [...($("#screen .xc-preview")?.dataset.mode === "list" ? [{ key: "enter", label: T("Import") }] : []), { key: "esc", label: T("Cancel") }, { key: "?", label: T("All keys") }];
 
 
 const gameConfig = () => (S.board?.environmentRows || []).find(e => e.current)?.name || "";
@@ -90,8 +90,8 @@ export async function exchange(first = false) {
   if (!read.current()) return;
   const sc = $("#screen"); sc.innerHTML = "";
   // the lead says the page's one gesture: drop it anywhere; the first run asks instead
-  const w = page("plans pm-import xc-page", firstRun ? T("Where does your first list come from?") : T("Drop files or folders anywhere on this window; RimArcho tells what they are."),
-    firstRun ? button(T("skip"), "esc", cancel) : null);
+  const w = page("plans pm-import xc-page", firstRun ? T("Where does your first list come from?") : T("Drop files or folders anywhere on this window. RimArcho tells what they are."),
+    firstRun ? button(T("Skip"), "esc", cancel) : null);
   // the first run: this page is the guide's step 3, so its step bar leads the head (16 §2.15)
   if (firstRun) w.querySelector(".page-head")?.prepend(guideSteps(2));
   const grid = el("div", "xc-lay");
@@ -164,7 +164,7 @@ function row(name, sub, ...right) {
   return r;
 }
 function marked(text, ...bold) {
-  // "your list %s, changed since" with the name in bold
+  // "List %s · changed since" with the name in bold
   const parts = text.split("%s"), span = el("span");
   parts.forEach((p, i) => { span.append(p); if (i < bold.length) span.append(el("b", "", bold[i])); });
   return span;
@@ -195,27 +195,27 @@ function drawDo() {
   card.textContent = "";
   const g = info?.game, cfg = gameConfig();
   const read = firstRun
-    ? button(T("use this list"), "", () => { const after = ui.afterImport; ui.afterImport = null; firstRun = false; return after?.(T("use the game's list as it is")); }, "primary")
-    : button(T("read"), "", () => g && preview("file", g.path, "", "game"));
+    ? button(T("Use this list"), "", () => { const after = ui.afterImport; ui.afterImport = null; firstRun = false; return after?.(T("Use the game's list as is")); }, "primary")
+    : button(T("Read"), "", () => g && preview("file", g.path, "", "game"));
   read.disabled = !g && !firstRun;
   const gr = doRow("game", "play", cfg ? Tf("The current list of %s", cfg) : T("The game's current list"),
-    T("the list the game loads now; other managers save theirs here too"), read, g ? Tf("%d mods", g.mods) : "");
+    T("The list the game loads now. Other managers save theirs here too."), read, g ? Tf("%d mods", g.mods) : "");
   if (g) gr.title = g.path;
-  if (!g) gr.querySelector(".sub").textContent = T("the game has no ModsConfig.xml yet");
-  const list = doRow("list", "plan", T("Import a Mod list"), T("a share code, a Steam collection link, a list file…"),
-    button(T("import"), "", away(() => ui.newList("import"))));
-  const subs = doRow("subs", "workshop", T("Import Mod subscriptions"), T("Steam Workshop, LoversLab or GitHub links…"),
-    button(T("import"), "", away(() => ui.go("subscribe"))));
+  if (!g) gr.querySelector(".sub").textContent = T("The game has no ModsConfig.xml yet");
+  const list = doRow("list", "plan", T("Import a Mod list"), T("Share code, Steam collection link, list file…"),
+    button(T("Import"), "", away(() => ui.newList("import"))));
+  const subs = doRow("subs", "workshop", T("Import mod subscriptions"), T("Steam Workshop, LoversLab or GitHub links…"),
+    button(T("Import"), "", away(() => ui.go("subscribe"))));
   // a pack is a list with its Mods' files; it has no other way in (10 §4)
-  const pack = doRow("pack", "packs", T("Import a pack"), T("a .archopack file: a list with its Mods, checked file by file"),
-    button(T("import"), "", held(async () => {
+  const pack = doRow("pack", "packs", T("Import a pack"), T("An .archopack file: a list with its mods, checked file by file"),
+    button(T("Import"), "", held(async () => {
       let f = "";
       try { f = await api.PickPackFile(); } catch (e) { return say("fail", errText(e)); }
       if (f && S.screen === "plan-import") importPack(f);
     })));
   // a game outside Steam (or another version) is a Game Config: Add Game Config takes it (16 §2.18)
-  const local = doRow("local", "play", T("Import local game"), T("RimWorld in a folder outside Steam, or another version: added as a Game Config"),
-    button(T("import"), "", away(() => ui.go("guide"))));
+  const local = doRow("local", "play", T("Import local game"), T("RimWorld in a folder outside Steam, or another version: added as a game config"),
+    button(T("Import"), "", away(() => ui.go("guide"))));
   const db = el("div", "xc-db");
   db.append(doRow("db", "library", T("Import another manager's data"), T("Mod tags, colours, notes and sorting rules from RimSort, RimCrow, RimPy or RimStack")));
   managerRows(db);
@@ -236,7 +236,7 @@ function emptyState() {
   e.append(el("div", "fig"));
   e.append(el("div", "dz-t", T("Drop the files or folders to import anywhere on this window")));
   const kinds = el("div", "dz-k");
-  for (const [ic, tip] of [["plan", T("Mod lists: .xml, .rml, .json, .txt, a save (.rws)")], ["packs", T("packs: .archopack")], ["library", T("another manager's data: a folder, a .db file, userRules.json")]]) {
+  for (const [ic, tip] of [["plan", T("Mod lists: .xml, .rml, .json, .txt, a save (.rws)")], ["packs", T("Packs: .archopack")], ["library", T("Another manager's data: a folder, a .db file, userRules.json")]]) {
     const s = el("span", "ki"); s.innerHTML = icon[ic]; s.title = tip; s.setAttribute("aria-label", tip); kinds.append(s);
   }
   e.append(kinds);
@@ -268,7 +268,7 @@ function dropOverlay() {
   const box = el("div", "box"), ic = el("span", "dz-i"); ic.innerHTML = icon.import;
   const kinds = el("span", "dz-k");
   for (const k of ["plan", "packs", "library"]) { const s = el("span", "ki"); s.innerHTML = icon[k]; kinds.append(s); }
-  box.append(ic, el("span", "dz-t", T("drop to import")), kinds);
+  box.append(ic, el("span", "dz-t", T("Drop to import")), kinds);
   o.append(box);
   document.body.append(o);
   return o;
@@ -278,7 +278,7 @@ export function showDropOver(on) {
   if (!o) return;
   // on add a subscription a drop adds a Mod there; anywhere else it imports
   const t = o.querySelector(".dz-t");
-  if (t && on) t.textContent = S.screen === "subscribe" ? T("drop to add") : T("drop to import");
+  if (t && on) t.textContent = S.screen === "subscribe" ? T("Drop to add") : T("Drop to import");
   o.classList.toggle("on", on);
 }
 
@@ -335,7 +335,7 @@ function wireDrop() {
 export async function dropped(d) {
   // the first run takes drops on its last step, Import: before it there is no list to bring
   // anything into, and no page to come back to (16 §2.15)
-  if (S.firstRun && S.screen !== "plan-import") return say("", T("drop it on the last step of getting started"));
+  if (S.firstRun && S.screen !== "plan-import") return say("", T("Drop it on the last step of Getting started"));
   if (d.text && !d.path && !d.name) {
     if (!isLink(d.text)) return;
     return away(ui.addWith)(d.text.trim());
@@ -343,18 +343,18 @@ export async function dropped(d) {
   let k = dropKind(d.path || d.name, d.dir);
   if (k === "folder" && d.path) k = (await api.DropFolderKind(d.path).catch(() => "folder")) === "mod" ? "mod" : "folder";
   if (k === "mod" && d.path) {
-    if (d.more > 0) say("", Tf("one file at a time: reading %s", d.name));
+    if (d.more > 0) say("", Tf("One file at a time · reading %s", d.name));
     return away(ui.addWith)(d.path);
   }
   if (S.screen !== "plan-import") await exchange();
   if (S.screen !== "plan-import") return;
-  if (d.more > 0) say("", Tf("one file at a time: reading %s", d.name));
-  if (k === "mod") return refuse(d.name, T("a Mod zip needs its path: choose it with “choose zip…” in add a subscription"), "warn");
+  if (d.more > 0) say("", Tf("One file at a time · reading %s", d.name));
+  if (k === "mod") return refuse(d.name, T("A Mod zip needs its path. Choose it with “Choose zip…” in Add a subscription."), "warn");
   if (!k) return refuse(d.name);
   if (d.path) return k === "folder" ? addManagerSource(d.path, true) : openPicked(d.path);
   if (k === "list") return readFile(d.file);
   // the browser gives no path: the dialog does
-  return refuse(d.name, k === "folder" || k === "manager" ? T("add it with “add…” under another manager's data") : T("choose it with “import” in Import a pack"), "warn");
+  return refuse(d.name, k === "folder" || k === "manager" ? T("Add it with “add…” under another manager's data") : T("Choose it with “import” in Import a pack"), "warn");
 }
 
 // refuse says why a drop is not imported, on the right, and keeps the page as it was
@@ -366,10 +366,10 @@ function refuse(name, why = "", cls = "") {
   // a refusal reads at a glance: the file's name after a stop mark (an ask for the dialog: a warning)
   const mk = el("span", "xc-refuse" + (cls ? " " + cls : "")); mk.innerHTML = cls ? icon.warn : icon.err;
   r.querySelector(".name").prepend(mk);
-  res.append(r, footer("", button(T("close"), "", hideResult)));
+  res.append(r, footer("", button(T("Close"), "", hideResult)));
   place();
   face("shake");
-  say("fail", (why ? "" : T("not imported") + ": ") + (why || name));
+  say("fail", (why ? "" : T("Not imported") + ": ") + (why || name));
 }
 
 // ---- everything from another manager ----
@@ -384,7 +384,7 @@ function freshM() { return { managers: null, error: "", shown: new Set(), on: ne
 // managerRows: one card per manager found (drawRows fills them in), then "Not found? Choose
 // its .exe" with its button.
 function managerRows(card) {
-  const more = button(T("choose…"), "", held(async () => {
+  const more = button(T("Choose…"), "", held(async () => {
     let f = "";
     try { f = await api.PickManagerImport(); } catch (e) { return say("fail", errText(e)); }
     if (!f || S.screen !== "plan-import") return;
@@ -392,8 +392,8 @@ function managerRows(card) {
   }));
   // a program file is an .exe only on Windows (Init's os)
   const exe = (S.start?.os || "windows") === "windows";
-  more.title = exe ? T("RimCrow's, RimSort's or RimStack's .exe or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read")
-    : T("RimCrow's, RimSort's or RimStack's program or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list); it is only read");
+  more.title = exe ? T("RimCrow's, RimSort's or RimStack's .exe or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list). It is only read.")
+    : T("RimCrow's, RimSort's or RimStack's program or folder, or one of its data files (mod_manager.db, userRules.json, notes.json, a saved list). It is only read.");
   const elsewhere = el("div", "xc-else");
   elsewhere.append(el("span", "", exe ? T("Not found? Choose its .exe") : T("Not found? Choose its program")), more);
   card.append(el("div", "xc-mrows"), elsewhere);
@@ -411,9 +411,9 @@ async function addManagerSource(f, dir = false) {
   if (!live(active)) return;
   const name = f.replace(/^.*[\\/]/, "");
   let add = found || [];
-  if (!add.length && isExe(f)) return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data beside it"));
+  if (!add.length && isExe(f)) return refuse(name, T("No RimSort, RimCrow, RimPy or RimStack data beside it"));
   // a folder holds a manager's data or nothing: it is never one list file
-  if (!add.length && dir) return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data in it"));
+  if (!add.length && dir) return refuse(name, T("No RimSort, RimCrow, RimPy or RimStack data in it"));
   if (!add.length) {
     const k = await api.ManagerFileKind(f).catch(() => "list");
     if (!live(active)) return;
@@ -436,7 +436,7 @@ async function addManagerSource(f, dir = false) {
       await survey();
       if (!live(active)) return;
     }
-    return refuse(name, T("no RimSort, RimCrow, RimPy or RimStack data in it"));
+    return refuse(name, T("No RimSort, RimCrow, RimPy or RimStack data in it"));
   }
   if (!M.shown.has(mKey(m))) showManager(m);
 }
@@ -457,11 +457,11 @@ async function survey() {
   drawRows(); drawTree();
 }
 
-const PART = () => ({ aliases: T("aliases"), notes: T("notes"), groups: T("groups"), tags: T("tags"), colours: T("colour marks"), ignored: T("ignored warnings"),
-  rules: T("user rules"), "rules-off": T("rules switched off there"), interlocks: T("interlocks"), categories: T("Loaders and Last categories") });
+const PART = () => ({ aliases: T("aliases"), notes: T("notes"), groups: T("groups"), tags: T("Tags"), colours: T("Colour marks"), ignored: T("Ignored warnings"),
+  rules: T("User rules"), "rules-off": T("Rules switched off there"), interlocks: T("interlocks"), categories: T("Loaders and Last categories") });
 const BECOMES = () => ({ aliases: T("%d aliases"), notes: T("%d notes"), groups: T("%d group tags on Mods"), tags: T("%d tags on Mods"), colours: T("%d coloured tags"),
-  ignored: T("a tag on %d Mods"), rules: T("%d load-order rules"), "rules-off": T("%d load-order rules"), interlocks: T("%d attach rules"), categories: T("%d top or bottom rules") });
-const GROUP = () => ({ configs: T("profiles"), player: T("notes and tags"), rules: T("rules"), lists: T("saved lists") });
+  ignored: T("A tag on %d mods"), rules: T("%d load-order rules"), "rules-off": T("%d load-order rules"), interlocks: T("%d attach rules"), categories: T("%d top or bottom rules") });
+const GROUP = () => ({ configs: T("Profiles"), player: T("Notes and tags"), rules: T("Rules"), lists: T("Saved lists") });
 
 const mKey = m => m.name;
 const gKey = (m, g) => m.name + "|" + g.kind + "|" + (g.path || "");
@@ -481,9 +481,9 @@ function pickLine(m) {
   const ps = allParts(m), tog = toggleable(ps), tOn = tog.filter(p => M.on.has(p.id)).length;
   const lists = ps.filter(p => p.state === "listed" && M.on.has(p.id)).length;
   const configs = ps.filter(p => removedProfile(p) && M.on.has(p.id)).length;
-  if (!tog.length && !lists && !configs) return T("nothing new");
-  const first = tOn && tOn === tog.length ? (m.imported ? T("everything new") : T("everything")) : tOn ? Tf("%d of %d parts", tOn, tog.length) : "";
-  return [first, lists ? T("lists again") + " " + lists : "", configs ? T("profiles") + " " + configs : ""].filter(Boolean).join(" + ") || T("nothing");
+  if (!tog.length && !lists && !configs) return T("Nothing new");
+  const first = tOn && tOn === tog.length ? (m.imported ? T("Everything new") : T("Everything")) : tOn ? Tf("%d of %d parts", tOn, tog.length) : "";
+  return [first, lists ? T("lists again") + " " + lists : "", configs ? T("Profiles") + " " + configs : ""].filter(Boolean).join(" + ") || T("nothing");
 }
 // news: what changed since the manager was imported, for its row
 function news(m) {
@@ -495,8 +495,8 @@ function news(m) {
     if (g.kind === "configs") out.push(p.name);
     else out.push(P[p.part] + " " + p.new);
   }
-  if (lists) out.push(T("lists") + " " + lists);
-  if (changed) out.push(T("changed lists") + " " + changed);
+  if (lists) out.push(T("Lists") + " " + lists);
+  if (changed) out.push(T("Changed lists") + " " + changed);
   return out;
 }
 const holds = m => m.groups.filter(g => visible(g).length).map(g => GROUP()[g.kind] + (g.kind === "lists" || g.kind === "configs" ? " " + visible(g).length : "")).join(", ");
@@ -529,8 +529,8 @@ function drawRows() {
   const elsewhere = card?.querySelector(".xc-else"), sub = [...(card?.querySelectorAll(".xc-dorow") || [])].find((r) => r.dataset.do === "db")?.querySelector(".sub");
   if (elsewhere) elsewhere.hidden = found || (!M.managers && !!M.looking);
   if (sub) sub.hidden = found;
-  if (!M.managers && !M.looking) { rows.append(button(T("look for RimSort, RimCrow, RimPy and RimStack"), "", () => survey())); return; }
-  if (!M.managers) { rows.append(el("div", "xc-hint", T("looking for RimSort, RimCrow, RimPy and RimStack…"))); return; }
+  if (!M.managers && !M.looking) { rows.append(button(T("Look for RimSort, RimCrow, RimPy and RimStack"), "", () => survey())); return; }
+  if (!M.managers) { rows.append(el("div", "xc-hint", T("Looking for RimSort, RimCrow, RimPy and RimStack…"))); return; }
   if (M.error) rows.append(el("div", "xc-note warn", M.error));
   if (!M.managers.length) { rows.append(el("div", "xc-hint", T("No RimSort, RimCrow, RimPy or RimStack data found."))); return; }
   const rank = m => !m.imported ? 1 : news(m).length ? 0 : 2;
@@ -541,13 +541,13 @@ function drawRows() {
     b.setAttribute("role", "checkbox");
     b.setAttribute("aria-checked", st === "checked" ? "true" : st === "mixed" ? "mixed" : "false");
     const t = el("span", "t", m.name);
-    if (m.imported) t.append(el("span", "when", Tf("imported %s", dayText(m.imported))));
+    if (m.imported) t.append(el("span", "when", Tf("Imported %s", dayText(m.imported))));
     const s = el("span", "s");
     if (running) s.append(runLine()); // quiet: the run panel below shows the progress
-    else if (st) s.append(el("span", "pick", Tf("bringing over %s", pickLine(m))));
-    else if (on) s.append(ps.some(p => p.state === "listed") ? T("nothing new to choose; tick a list below to import it again") : T("all of it is already in RimArcho"));
-    else if (m.imported && nws.length) { const n = el("span", "nline"); n.title = nws.join(", "); n.append(el("span", "chip-n", T("new")), el("span", "nt", nws.join(", "))); s.append(n); }
-    else if (m.imported) s.append(T("nothing new since then"));
+    else if (st) s.append(el("span", "pick", Tf("Bringing over %s", pickLine(m))));
+    else if (on) s.append(ps.some(p => p.state === "listed") ? T("Nothing new to choose. Tick a list below to import it again.") : T("All of it is already in RimArcho"));
+    else if (m.imported && nws.length) { const n = el("span", "nline"); n.title = nws.join(", "); n.append(el("span", "chip-n", T("New")), el("span", "nt", nws.join(", "))); s.append(n); }
+    else if (m.imported) s.append(T("Nothing new since then"));
     else s.append(holds(m));
     // the card itself shows it is picked (its accent edge): no box in front of it
     b.append(mark(m.name, 24), t, s);
@@ -557,7 +557,7 @@ function drawRows() {
 }
 
 async function showManager(m) {
-  if (M.run && M.run.state === "running") return say("", T("a move is running; stop it or wait"));
+  if (M.run && M.run.state === "running") return say("", T("A move is running. Stop it or wait."));
   if (M.run) {
     // picking a manager after a run closes it as "done" does: the run's picks go and the
     // managers are read again, so what came in shows as imported and is not ticked again
@@ -592,13 +592,13 @@ function partLabel(g, p) {
 function partBecomes(g, p) {
   if (g.kind === "configs") {
     // RimCrow's own Mod folder comes with its first profile (03 §6.4)
-    if (p.modFolder && p.modFolderWhy) return T("a Game Config with its list") + T("; ") + Tf("RimCrow's Mod folder %s was not added: %s", p.modFolder, p.modFolderWhy); // translated by the Go side
-    if (p.modFolder) return T("a Game Config with its list") + T("; ") + Tf("RimCrow's Mod folder %s becomes a Mod folder", p.modFolder);
-    return T("a Game Config with its list");
+    if (p.modFolder && p.modFolderWhy) return T("A game config with its list") + T("; ") + Tf("RimCrow's mod folder %s was not added: %s", p.modFolder, p.modFolderWhy); // translated by the Go side
+    if (p.modFolder) return T("A game config with its list") + T("; ") + Tf("RimCrow's mod folder %s becomes a mod folder", p.modFolder);
+    return T("A game config with its list");
   }
   if (g.kind === "lists") {
-    if (p.state === "listed") return M.mode.get(p.id) === "update" ? Tf("changes to your list %s; undoable", p.list.name) : T("another copy");
-    return T("a new list");
+    if (p.state === "listed") return M.mode.get(p.id) === "update" ? Tf("Updates list %s · undoable", p.list.name) : T("Another copy");
+    return T("A new list");
   }
   return Tf(BECOMES()[p.part] || "%d", p.new);
 }
@@ -616,7 +616,7 @@ function treeRow(lv, open, twKey, st, disabled, iconEl, label, meta, pills, righ
   r.style.setProperty("--lv", lv);
   if (twKey) {
     const tw = el("button", "tw"); tw.innerHTML = icon.chev;
-    tw.setAttribute("aria-label", open ? T("fold") : T("unfold"));
+    tw.setAttribute("aria-label", open ? T("fold") : T("Unfold"));
     tw.onclick = () => { if (M.open.has(twKey)) M.open.delete(twKey); else M.open.add(twKey); drawTree(); };
     r.append(tw);
   } else r.append(el("span"));
@@ -650,7 +650,7 @@ function drawTree() {
   for (const m of list) {
     const ps = allParts(m), k = mKey(m), st = stateOf(ps);
     tree.append(treeRow(0, M.open.has(k), k, st, !toggleable(ps).length && !ps.some(p => M.on.has(p.id)), mark(m.name, 22), m.name,
-      m.imported ? Tf("imported %s", dayText(m.imported)) : "", [], el("span", "bc muted", pickLine(m)), () => toggle(ps, st)));
+      m.imported ? Tf("Imported %s", dayText(m.imported)) : "", [], el("span", "bc muted", pickLine(m)), () => toggle(ps, st)));
     if (!M.open.has(k)) continue;
     for (const g of m.groups) {
       const gp = visible(g);
@@ -660,11 +660,11 @@ function drawTree() {
       const allHad = gp.length && gp.every(p => p.state === "had" || p.state === "blocked") && gp.some(p => p.state === "had");
       const a = picked(gp), u = usable(gp).length;
       const right = g.error ? el("span", "why", g.error)
-        : allHad ? have(T("already in RimArcho"))
+        : allHad ? have(T("Already in RimArcho"))
         : gst === "mixed" ? el("span", "bc becomes", Tf("%d of %d chosen", a, u))
         : gst ? titled(el("span", "bc becomes", gp.filter(p => M.on.has(p.id)).map(p => g.kind === "lists" || g.kind === "configs" ? partLabel(g, p) : partBecomes(g, p)).join(", ")))
-        : !toggleable(gp).length && gp.some(p => p.state === "listed") ? el("span", "bc", T("already your lists; tick one to import it again"))
-        : el("span", "bc", T("not brought over"));
+        : !toggleable(gp).length && gp.some(p => p.state === "listed") ? el("span", "bc", T("Already in lists · tick one to import it again"))
+        : el("span", "bc", T("Not brought over"));
       const row = treeRow(1, M.open.has(gk), gp.length ? gk : "", gst, !toggleable(gp).length && !gp.some(p => M.on.has(p.id)), ic, GROUP()[g.kind], groupInstance(g), [], right, () => toggle(gp, gst));
       if (allHad) row.classList.add("had");
       tree.append(row);
@@ -674,13 +674,13 @@ function drawTree() {
   }
   const sum = el("div", "xc-tsum");
   const chosen = list.filter(m => picked(allParts(m)));
-  if (!chosen.length) sum.append(el("span", "", T("nothing selected")));
+  if (!chosen.length) sum.append(el("span", "", T("Nothing selected")));
   for (const m of chosen) { const s = el("span"); s.append(el("b", "", m.name), " " + pickLine(m)); sum.append(s); }
   const acts = el("div", "xc-acts");
   const any = list.some(m => picked(allParts(m)));
-  acts.append(el("span", "note", (list.some(m => m.imported) ? T("What is already in RimArcho is greyed and stays as it is. A list comes in again only if you tick it.") : T("Only read from the other manager. Values you already have stay.")) + " " + T("Cannot be undone, except a list's content.")),
-    button(T("cancel"), "", () => { M.on.clear(); M.mode.clear(); M.shown.clear(); drawRows(); drawTree(); }),
-    button(T("bring over the selected"), "", startRun, "primary"));
+  acts.append(el("span", "note", (list.some(m => m.imported) ? T("What is already in RimArcho is greyed and stays as it is. A list comes in again only when ticked.") : T("The other manager's files are only read. Existing values stay.")) + " " + T("Cannot be undone, except a list's content.")),
+    button(T("Cancel"), "", () => { M.on.clear(); M.mode.clear(); M.shown.clear(); drawRows(); drawTree(); }),
+    button(T("Bring over the selected"), "", startRun, "primary"));
   acts.lastChild.disabled = !any;
   res.append(tree, sum, acts);
   place();
@@ -694,19 +694,19 @@ function partRow(m, g, p) {
   else if (g.kind === "configs") meta = p.meta || "";
   else meta = String(p.new + p.same);
   if (m.imported && p.state === "new" && g.kind !== "lists" && g.kind !== "configs" && p.same) P.push(["new", Tf("%d new", p.new)]);
-  if (m.imported && p.state === "new" && (g.kind === "lists" || g.kind === "configs")) P.push(["new", T("new")]);
+  if (m.imported && p.state === "new" && (g.kind === "lists" || g.kind === "configs")) P.push(["new", T("New")]);
   if (p.list?.changed) P.push(["chg", T("changed")]);
   let right;
   if (p.state === "blocked") right = el("span", "why", p.why || "");
-  else if (p.state === "had") right = have(g.kind === "configs" ? Tf("already the Game Config %s", p.why) : T("already in RimArcho"));
+  else if (p.state === "had") right = have(g.kind === "configs" ? Tf("Already game config %s", p.why) : T("Already in RimArcho"));
   else if (on) right = el("span", "bc becomes", partBecomes(g, p));
   else if (p.state === "listed") {
     right = el("span", "bc");
     const name = el("b", "", p.list.name);
     const lnk = (t, mode) => { const b = el("button", "xc-lnk", t); b.onclick = () => { M.on.add(p.id); M.mode.set(p.id, mode); drawRows(); drawTree(); }; return b; };
-    if (p.list.changed) right.append(marked(T("your list %s, changed since"), p.list.name), lnk(T("update it"), "update"), lnk(T("another copy"), "copy"));
-    else { right.append(T("already the list") + " ", name, lnk(T("import another copy"), "copy")); }
-  } else right = el("span", "bc", T("not brought over"));
+    if (p.list.changed) right.append(marked(T("List %s · changed since"), p.list.name), lnk(T("Update it"), "update"), lnk(T("Another copy"), "copy"));
+    else { right.append(T("Already the list") + " ", name, lnk(T("Import another copy"), "copy")); }
+  } else right = el("span", "bc", T("Not brought over"));
   const row = treeRow(2, false, "", st, p.state === "blocked" || p.state === "had", null, partLabel(g, p), meta, P, right, () => {
     if (on) { M.on.delete(p.id); M.mode.delete(p.id); }
     else { M.on.add(p.id); if (p.state === "listed") M.mode.set(p.id, p.list.changed ? "update" : "copy"); }
@@ -728,7 +728,7 @@ function partRow(m, g, p) {
 // data and rules value by value. "back" returns to the tree with the picks as they were.
 async function viewPart(m, g, p) {
   const active = session, seq = ++previewSeq;
-  say("busy", T("reading…"));
+  say("busy", T("Reading…"));
   let v;
   try { v = await api.ManagerPartView(p.id); } catch (e) { if (live(active)) say("fail", errText(e)); return; }
   if (!live(active) || seq !== previewSeq) return;
@@ -750,16 +750,16 @@ async function viewPart(m, g, p) {
   for (const it of items.slice(0, SHOW)) {
     const r = el("div", "xc-item" + (it.had ? " had" : ""));
     r.append(el("span", "md", it.mod), el("span", "vl", itemValue(it)));
-    r.title = it.mod + "\n" + itemValue(it) + (it.had ? "\n" + T("already in RimArcho") : "");
+    r.title = it.mod + "\n" + itemValue(it) + (it.had ? "\n" + T("Already in RimArcho") : "");
     list.append(r);
   }
-  if (!items.length) list.append(el("div", "xc-hint", T("nothing in it")));
-  if (items.length > SHOW || v.more) list.append(el("div", "xc-hint", Tf("only the first %d are shown", Math.min(SHOW, items.length))));
-  res.append(head, list, footer("", button(T("back"), "", back)));
+  if (!items.length) list.append(el("div", "xc-hint", T("Nothing in it")));
+  if (items.length > SHOW || v.more) list.append(el("div", "xc-hint", Tf("Only the first %d shown", Math.min(SHOW, items.length))));
+  res.append(head, list, footer("", button(T("Back"), "", back)));
   place();
   face("smug");
 }
-const RULE = () => ({ after: T("loads after %s"), before: T("loads before %s"), incompatible: T("incompatible with %s"), attach: T("attached to %s"), top: T("loads at the top"), bottom: T("loads at the bottom") });
+const RULE = () => ({ after: T("Loads after %s"), before: T("Loads before %s"), incompatible: T("Incompatible with %s"), attach: T("Attached to %s"), top: T("Loads at the top"), bottom: T("Loads at the bottom") });
 function itemValue(it) {
   if (it.part === "rules" || it.part === "rules-off" || it.part === "interlocks" || it.part === "categories") return Tf(RULE()[it.value] || it.value, it.with || "");
   return it.value;
@@ -777,7 +777,7 @@ function toggle(ps, st) {
 const runPct = () => M.run?.task ? Math.round((M.run.task.done || 0) / Math.max(1, M.run.picks.length) * 100) : 0;
 function runLine() {
   const r = M.run, n = r.task?.done || 0, all = r.picks.length;
-  return r.state === "running" ? Tf("moving in… %d / %d", n, all) : r.state === "stopped" ? Tf("stopped at %d / %d", n, all) : T("moved in");
+  return r.state === "running" ? Tf("Moving in… %d / %d", n, all) : r.state === "stopped" ? Tf("Stopped at %d / %d", n, all) : T("Moved in");
 }
 
 async function startRun(picks) {
@@ -794,7 +794,7 @@ async function startRun(picks) {
     const id = await api.StartMigration(picks.map(p => ({ id: p.id, mode: p.mode, name: p.mgr + ": " + p.name })), mgrs.join(", "));
     if (!live(active)) return;
     M.run = { id, picks, mgrs, state: "running", task: null };
-    say("", Tf("moving in from %s: a background task; you can leave this page", mgrs.join(", ")));
+    say("", Tf("Moving in from %s in the background · this page can be left", mgrs.join(", ")));
     poll(active);
   } catch (e) { say("fail", errText(e)); }
 }
@@ -822,8 +822,8 @@ function drawRun() {
   face(r.state === "running" ? "think" : r.state === "stopped" ? "neutral" : fails.length ? "skeptic" : "thumbsup");
   const head = el("div", "xc-run-h"), t = el("span");
   t.append(el("span", "t", r.mgrs.join(", ")), " ", el("span", "n",
-    r.state === "running" ? runLine() : r.state === "stopped" ? Tf("stopped: %d of %d done", done, items.length)
-      : Tf("done: %d of %d parts", done, items.length) + (fails.length ? ", " + Tf("%d failed", fails.length) : "")));
+    r.state === "running" ? runLine() : r.state === "stopped" ? Tf("Stopped · %d of %d done", done, items.length)
+      : Tf("Done · %d of %d parts", done, items.length) + (fails.length ? ", " + Tf("%d failed", fails.length) : "")));
   head.append(t, el("span", "r n", r.state === "running" ? runPct() + "%" : ""), progBar(r.state === "running" ? runPct() : 100));
   const pg = el("div", "xc-pg");
   let lastM = "", lastG = "";
@@ -836,25 +836,25 @@ function drawRun() {
     const si = el("span", "xc-si " + st + (st === "run" ? " icon spin" : ""));
     if (st === "run") si.innerHTML = icon.rescan;
     else if (st === "done") si.innerHTML = TICK; else if (st === "fail") si.innerHTML = icon.warn; else if (st === "cancel") si.innerHTML = icon.close;
-    const text = st === "wait" ? T("waiting") : st === "cancel" ? T("not done: stopped") : st === "run" ? "…" : st === "fail" ? it.why : it.note;
+    const text = st === "wait" ? T("Waiting") : st === "cancel" ? T("Not done · stopped") : st === "run" ? "…" : st === "fail" ? it.why : it.note;
     row.append(si, el("span", "lb", p.name), factText(el("span", "rs"), text || ""));
     pg.append(row);
   });
   const f = el("div", "xc-acts");
   if (r.state === "running") {
-    f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")),
-      button(T("background tasks"), "", away(() => ui.go("tasks"))),
-      button(T("stop"), "", () => api.TaskAct("stop", [r.id], "").catch(e => say("fail", errText(e)))));
+    f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")),
+      button(T("Background tasks"), "", away(() => ui.go("tasks"))),
+      button(T("Stop"), "", () => api.TaskAct("stop", [r.id], "").catch(e => say("fail", errText(e)))));
   } else if (r.state === "stopped") {
     const rest = r.picks.filter((_, i) => items[i]?.state !== "ok" && items[i]?.state !== "fail");
     f.append(el("span", "note", Tf("Finished parts are kept. %d not done.", rest.length)),
-      button(T("choose again"), "", again), button(Tf("continue %d", rest.length), "", () => startRun(rest), "primary"));
+      button(T("Choose again"), "", again), button(Tf("Continue %d", rest.length), "", () => startRun(rest), "primary"));
   } else {
     const failed = r.picks.filter((_, i) => items[i]?.state === "fail");
-    f.append(el("span", "note", (failed.length ? Tf("%d failed; the rest is in RimArcho.", failed.length) : T("Everything is in RimArcho.")) + " " + T("Notes and tags show in the Mod library; lists under lists; Game Configs in the switcher.")));
-    if (failed.length) f.append(button(Tf("retry %d", failed.length), "", () => startRun(failed)));
-    if (r.picks.some(p => p.kind === "lists")) f.append(button(T("open lists"), "", away(() => ui.go("plans"))));
-    f.append(button(T("done"), "", again, "primary"));
+    f.append(el("span", "note", (failed.length ? Tf("%d failed. The rest is in RimArcho.", failed.length) : T("Everything is in RimArcho.")) + " " + T("Notes and tags show in the mod library, lists under Lists, game configs in the switcher.")));
+    if (failed.length) f.append(button(Tf("Retry %d", failed.length), "", () => startRun(failed)));
+    if (r.picks.some(p => p.kind === "lists")) f.append(button(T("Open lists"), "", away(() => ui.go("plans"))));
+    f.append(button(T("Done"), "", again, "primary"));
   }
   res.append(head, pg, f);
   place();
@@ -890,7 +890,7 @@ async function importPack(path, update = null) {
   if (update === null) {
     let offer = null;
     try { offer = await api.PackUpdateOffer(path); } catch { /* the import reports it */ }
-    if (offer) return pop.confirm(offer.title, offer.lines, T("update the pack"), () => importPack(path, true));
+    if (offer) return pop.confirm(offer.title, offer.lines, T("Update pack"), () => importPack(path, true));
   }
   const active = session, seq = ++previewSeq;
   const name = path.replace(/^.*[\\/]/, "");
@@ -898,8 +898,8 @@ async function importPack(path, update = null) {
   if (!result) return;
   let id;
   try { id = await api.StartPackImport(path, !!update); }
-  catch (e) { result.append(errorRow(name, errText(e)), footer("", button(T("close"), "", hideResult))); face("shake"); reveal(); return say("fail", errText(e)); }
-  say("", T("adding the pack: a background task; you can leave this page"));
+  catch (e) { result.append(errorRow(name, errText(e)), footer("", button(T("Close"), "", hideResult))); face("shake"); reveal(); return say("fail", errText(e)); }
+  say("", T("Adding the pack in the background · this page can be left"));
   let first = true;
   const tick = async () => {
     if (!live(active) || seq !== previewSeq) return;
@@ -910,14 +910,14 @@ async function importPack(path, update = null) {
     face(running ? "think" : t.state === "done" ? "thumbsup" : "shake");
     result.textContent = "";
     const head = el("div", "xc-run-h"), h = el("span");
-    h.append(el("span", "t", name), " ", el("span", "n", running ? T("adding the pack…") : t.state === "done" ? T("added to your packs") : T("not added")));
+    h.append(el("span", "t", name), " ", el("span", "n", running ? T("Adding the pack…") : t.state === "done" ? T("Added to packs") : T("Not added")));
     head.append(h, el("span"), progBar(running ? 0 : 100, running));
     const pg = el("div", "xc-pg");
     if (!running && t.result) pg.append(el("pre", "lines xc-out" + (t.state === "done" ? "" : " err"), t.result));
     const f = el("div", "xc-acts");
-    if (running) f.append(el("span", "note", T("Running as a background task. You can leave this page; it goes on.")), button(T("background tasks"), "", away(() => ui.go("tasks"))));
-    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("open packs"), "enter", away(() => ui.go("packs")), "primary"));
-    else f.append(el("span", "note", ""), button(T("close"), "", hideResult), button(T("choose another pack…"), "", held(async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); })));
+    if (running) f.append(el("span", "note", T("Running as a background task. It goes on after leaving this page.")), button(T("Background tasks"), "", away(() => ui.go("tasks"))));
+    else if (t.state === "done") f.append(el("span", "note", T("The pack is ready to launch.")), button(T("Open packs"), "enter", away(() => ui.go("packs")), "primary"));
+    else f.append(el("span", "note", ""), button(T("Close"), "", hideResult), button(T("Choose another pack…"), "", held(async () => { const p = await api.PickPackFile().catch(() => ""); if (p) importPack(p); })));
     result.append(head, pg, f);
     place();
     if (first) { first = false; reveal(); }
@@ -925,7 +925,7 @@ async function importPack(path, update = null) {
     else {
       // a pack brought in on the first run ends the guide (16 §2.15); the page stays
       if (t.state === "done") leaveGuide();
-      await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("pack added") : t.result); }
+      await ui.reload(); say(t.state === "done" ? "ok" : "fail", t.state === "done" ? T("Pack added") : t.result); }
   };
   tick();
 }
@@ -933,7 +933,7 @@ async function importPack(path, update = null) {
 async function readFile(f) {
   const active = session;
   // a dropped or browser-picked file has no path: a pack or a database needs the dialog
-  if (/\.(archopack|db)$/i.test(f.name)) return say("fail", T("choose this file with “choose a file…”"));
+  if (/\.(archopack|db)$/i.test(f.name)) return say("fail", T("Choose this file with “choose a file…”"));
   try {
     const blob = /\.rws$/i.test(f.name) ? f.slice(0, 4 << 20) : f;
     const text = await blob.text();
@@ -953,10 +953,10 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   if (!body) return;
   delete body.dataset.fieldError;
   const link = kind === "text" && /^\s*\S+\s*$/.test(src) && /steamcommunity|rentry|^\s*\d{6,}\s*$/.test(src);
-  say("busy", link ? T("reading the link…") : T("reading the list…"));
+  say("busy", link ? T("Reading the link…") : T("Reading the list…"));
   let p;
   showResult("list", from, T("Mod order comparison"));
-  const wait = row(link ? T("reading the link…") : T("reading the list…"), "", progBar(0, true));
+  const wait = row(link ? T("Reading the link…") : T("Reading the list…"), "", progBar(0, true));
   wait.classList.add("xc-wait");
   body.append(wait);
   face("think");
@@ -966,7 +966,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
     if (!current()) return;
     body.textContent = "";
     body.dataset.fieldError = fileName || kind === "file" ? "file" : "text";
-    body.append(errorRow(T("could not read it"), errText(e)), footer("", button(T("close"), "", hideResult)));
+    body.append(errorRow(T("Couldn't read it"), errText(e)), footer("", button(T("Close"), "", hideResult)));
     place();
     face("shake");
     say("fail", errText(e)); reveal(); return;
@@ -979,33 +979,33 @@ async function preview(kind, src, fileName, from = "file", view = null) {
 
   const fromGame = kind === "file" && !!info?.game && src === info.game.path;
   const cfg = gameConfig();
-  const theirs = fromGame ? (cfg ? Tf("%s (the game)", cfg) : T("the game's list")) : view?.name || p.name || (p.source || "").replace(/^.*[\\/]/, "") || p.format;
+  const theirs = fromGame ? (cfg ? Tf("%s (the game)", cfg) : T("The game's list")) : view?.name || p.name || (p.source || "").replace(/^.*[\\/]/, "") || p.format;
   const d = orderDiff(p.current || [], p.incoming || []);
   // where it comes from (format, file, game version) is the incoming list's header tooltip;
   // another game version is an amber mark there
   const tip = [p.format, p.source, p.game ? "RimWorld " + p.game : "", p.gameNote].filter(Boolean).join("\n");
-  const ov = orderView(d, { left: active.name || T("your list"), right: theirs, rightTip: tip, rightNote: p.gameNote ? "RimWorld " + (p.game || "").split(".").slice(0, 2).join(".") : "", rightNoteTip: p.gameNote || "" });
+  const ov = orderView(d, { left: active.name || T("Your list"), right: theirs, rightTip: tip, rightNote: p.gameNote ? "RimWorld " + (p.game || "").split(".").slice(0, 2).join(".") : "", rightNoteTip: p.gameNote || "" });
 
   // the head is one line: the counts, what is not installed (subscribe them all), close
   const head = el("div", "xc-rhead");
-  head.append(legend(d, active.name || T("your list"), theirs));
+  head.append(legend(d, active.name || T("Your list"), theirs));
   if (p.missing.length) {
     const ids = workshopIDs(p.missing);
     const m = el("div", "xc-miss");
     const t = el("span", "mt", Tf("%d not installed", p.missing.length));
     t.title = p.missing.map(r => r.name).join(", ");
     m.append(t);
-    if (ids.length) { const go = button(Tf("subscribe all %d", ids.length), "", () => getAll(ids, go), "small", "subscribe"); go.type = "button"; go.title = T("subscribed mods take their place in the list once downloaded"); m.append(go); }
+    if (ids.length) { const go = button(Tf("Subscribe all %d", ids.length), "", () => getAll(ids, go), "small", "subscribe"); go.type = "button"; go.title = T("Subscribed mods take their place in the list once downloaded."); m.append(go); }
     head.append(m);
   }
   body.append(head, ov.el);
 
   // a list viewed from another manager's tree: only a way back (bringing it over is the tree's)
-  if (view) { body.append(footer("", button(T("back"), "", view.back))); place(); reveal(); return; }
+  if (view) { body.append(footer("", button(T("Back"), "", view.back))); place(); reveal(); return; }
 
   // the list already is this one: nothing to import (16 §2.18)
   if (p.replace?.same && !p.settings && !p.collection) {
-    body.append(footer(fromGame ? Tf("%s already matches the game.", active.name) : Tf("%s already is this list.", active.name), button(T("close"), "", hideResult)));
+    body.append(footer(fromGame ? Tf("%s already matches the game.", active.name) : Tf("%s is already this list.", active.name), button(T("Close"), "", hideResult)));
     place(); reveal();
     return;
   }
@@ -1013,8 +1013,8 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   // the choices that ride along: follow a Workshop collection (07 §7.6), a list's Mod settings (07 §7.3)
   let follow = !!p.collection, settings = false;
   const opts = [];
-  if (p.collection) opts.push(checkLine(T("follow this collection"), T("RimArcho tells you when it changes; catching up is one undoable step"), () => follow, v => { follow = v; }));
-  if (p.settings) opts.push(checkLine(Tf("apply the Mod options of %d mods", p.settings), T("after the import; settings files you have are kept"), () => settings, v => { settings = v; }));
+  if (p.collection) opts.push(checkLine(T("Follow this collection"), T("RimArcho reports each change. Catching up is one undoable step."), () => follow, v => { follow = v; }));
+  if (p.settings) opts.push(checkLine(Tf("Apply the mod options of %d mods", p.settings), T("Applied after the import · existing settings files are kept"), () => settings, v => { settings = v; }));
 
   let busy = false;
   const name0 = fromGame && cfg ? cfg : p.name || (p.source || "").replace(/^.*[\\/]/, "").replace(/\.[^.]*$/, "");
@@ -1025,7 +1025,7 @@ async function preview(kind, src, fileName, from = "file", view = null) {
     // the import runs: the button says so and Archo thinks until it is in
     btn.setAttribute("aria-busy", "true"); btn.classList.add("xc-working");
     const spin = el("span", "icon spin"); spin.innerHTML = icon.rescan; btn.prepend(spin);
-    say("busy", T("importing…")); face("think");
+    say("busy", T("Importing…")); face("think");
     try {
       await api.ImportFollow(follow);
       const r = dest === "new" ? await api.ImportAsPlan(listName) : await api.ImportApplyTo(active.target, dest === "merge");
@@ -1059,20 +1059,20 @@ async function preview(kind, src, fileName, from = "file", view = null) {
   const saveNew = async (btn) => {
     const free = await api.CheckPlanName(name0, "", 0).catch(() => ({ free: name0 }));
     if (!current()) return;
-    pop.ask(T("new list name"), T("new list name"), async (v) => {
+    pop.ask(T("New list name"), T("New list name"), async (v) => {
       const r = await api.CheckPlanName("", v, 0).catch(e => ({ problem: errText(e) }));
       if (r.problem) return say("fail", r.problem);
       perform("new", btn, v);
     }, free.free || name0);
   };
-  const apply = button(Tf("apply to %s", active.name || T("your list")), "", () => perform("replace", apply), fromGame ? "primary" : "", "import-apply");
+  const apply = button(Tf("Apply to %s", active.name || T("Your list")), "", () => perform("replace", apply), fromGame ? "primary" : "", "import-apply");
   apply.title = p.replace?.text || "";
-  const merge = button(T("add only what it lacks"), "", () => perform("merge", merge));
+  const merge = button(T("Add only what it lacks"), "", () => perform("merge", merge));
   merge.title = p.merge?.text || "";
   merge.hidden = !!p.merge?.same;
-  const asNew = button(T("save as a new list…"), "", () => saveNew(asNew), fromGame ? "" : "primary");
-  asNew.title = Tf("%d mods; the current list stays as it is", p.total);
-  const acts = footer("", button(T("close"), "", hideResult), merge, asNew, apply);
+  const asNew = button(T("Save as a new list…"), "", () => saveNew(asNew), fromGame ? "" : "primary");
+  asNew.title = Tf("%d mods · current list unchanged", p.total);
+  const acts = footer("", button(T("Close"), "", hideResult), merge, asNew, apply);
   acts.classList.add("xc-lacts");
   // the filled button last (16 §7.3): the game's list applies, any other list saves as new
   if (!fromGame) acts.append(asNew);
@@ -1176,8 +1176,8 @@ function errorRow(name, why) {
 function settingsLine(pl) {
   let n = 0, failed = 0;
   for (const m of pl.mods) for (const f of m.files) { if (f.error) failed++; else if (f.write) n++; }
-  if (n === 1) return failed ? Tf("Mod options: %d file written, %d failed", n, failed) : Tf("Mod options: %d file written", n);
-  return failed ? Tf("Mod options: %d files written, %d failed", n, failed) : Tf("Mod options: %d files written", n);
+  if (n === 1) return failed ? Tf("Mod options · %d file written · %d failed", n, failed) : Tf("Mod options · %d file written", n);
+  return failed ? Tf("Mod options · %d files written · %d failed", n, failed) : Tf("Mod options · %d files written", n);
 }
 
 // Shared by the Import page and the lists' new / import form: the source as the card's first
@@ -1189,10 +1189,10 @@ export function showImportSummary(body, p, sourceIsPath = !!p.sourcePath) {
   if (p.total && p.format) l.append(el("div", "name", p.format), splitBar(p.installed.length, p.missing.length, p.summary));
   else l.append(el("div", "name", p.summary));
   const facts = [sourceIsPath && p.source ? { text: p.source, paths: [p.source] } : p.source];
-  if (p.name) facts.push(Tf("list: %s", p.name));
+  if (p.name) facts.push(Tf("List: %s", p.name));
   if (p.game) facts.push("RimWorld " + p.game);
-  if (p.allowed) facts.push(Tf("suggested game versions: %s", p.allowed));
-  if (p.settings) facts.push(Tf("Mod options of %d mods", p.settings));
+  if (p.allowed) facts.push(Tf("Suggested game versions: %s", p.allowed));
+  if (p.settings) facts.push(Tf("Mod options · %d mods", p.settings));
   l.append(factText(el("div", "sub facts"), facts.filter(Boolean)));
   if (p.gameNote) l.append(el("div", "sub warn", p.gameNote));
   top.append(l);
@@ -1207,11 +1207,11 @@ export function showImportContents(body, p) {
   if (p.missing.length) {
     const ids = workshopIDs(p.missing), rest = p.missing.length - ids.length;
     const note = ids.length
-      ? T("subscribed mods take their place in the list once downloaded") + (rest ? "  " + Tf("%d have no Workshop page: look for them yourself", rest) : "")
-      : T("none of them has a known Workshop page: look for them yourself");
+      ? T("Subscribed mods take their place in the list once downloaded.") + (rest ? "  " + Tf("%d have no Workshop page · find them manually", rest) : "")
+      : T("None of them has a known Workshop page. Find them by hand.");
     let go = null;
-    if (ids.length) { go = button(Tf("subscribe all %d", ids.length), "", () => getAll(ids, go), "", "subscribe"); go.type = "button"; }
-    const head = row(Tf("not installed: %d", p.missing.length), "", go);
+    if (ids.length) { go = button(Tf("Subscribe all %d", ids.length), "", () => getAll(ids, go), "", "subscribe"); go.type = "button"; }
+    const head = row(Tf("Not installed: %d", p.missing.length), "", go);
     head.classList.add("xc-missing");
     head.querySelector(".l").append(factText(el("div", "sub wrap"), note));
     const list = el("div", "xc-list xc-mods");
@@ -1221,10 +1221,10 @@ export function showImportContents(body, p) {
       n.append(el("span", "", r.name));
       if (r.package && r.package !== r.name) n.append(el("span", "dim", r.package));
       d.append(n);
-      if (r.url) d.append(link(T("subscribe"), r.url, true));
-      else d.append(el("span", "dim", T("not on the Workshop list")));
+      if (r.url) d.append(link(T("Subscribe"), r.url, true));
+      else d.append(el("span", "dim", T("Not on the Workshop list")));
       if (r.instead) {
-        const i = el("div", "xc-instead", Tf("replaced by %s", r.instead));
+        const i = el("div", "xc-instead", Tf("Replaced by %s", r.instead));
         if (r.insteadUrl) i.append(link(T("Workshop page"), r.insteadUrl));
         d.append(i);
       }
@@ -1238,7 +1238,7 @@ export function showImportContents(body, p) {
     const det = el("details", "xc-fold");
     const sum = el("summary", "set");
     const l = el("div", "l"), tw = el("span", "tw"); tw.innerHTML = icon.chev;
-    l.append(el("div", "name", Tf("installed: %d", p.installed.length)));
+    l.append(el("div", "name", Tf("%d installed", p.installed.length)));
     const facts = [Tf("%d enabled now", p.installed.filter((r) => r.enabled).length)];
     if (p.other) { facts.push(Tf("%d in another version", p.other)); det.open = true; }
     l.append(factText(el("div", "sub"), facts));
@@ -1248,8 +1248,8 @@ export function showImportContents(body, p) {
     p.installed.forEach((r, i) => {
       const d = el("div", "xc-mod");
       d.append(el("span", "pos", String(i + 1)), el("span", "n" + (r.enabled ? "" : " accent"), r.name));
-      if (r.other) d.append(el("span", "chip mark", T("another version")));
-      if (!r.enabled) d.append(el("span", "dim", T("not enabled now")));
+      if (r.other) d.append(el("span", "chip mark", T("Another version")));
+      if (!r.enabled) d.append(el("span", "dim", T("Disabled now")));
       list.append(d);
     });
     det.append(list);
@@ -1265,7 +1265,7 @@ export const workshopIDs = rows => [...new Set(rows.map(r => /[?&]id=(\d+)/.exec
 // all" and a followed collection's mods that are not installed share it. to: where the
 // installed Mods go ({addTo, collection}, 11 §2.2); without it, missing entries heal in place.
 export function getAll(ids, btn, to) {
-  pop.choose(Tf("get %d mods", ids.length), getChoices(), async (i) => {
+  pop.choose(Tf("Get %d mods", ids.length), getChoices(), async (i) => {
     if (btn) btn.disabled = true;
     try { say("ok", await api.Subscribe({ kind: "workshop", url: ids.join(" "), steamcmd: i === 1, batch: true, ...(to || {}) })); }
     catch (e) { if (btn) btn.disabled = false; say("fail", errText(e)); }

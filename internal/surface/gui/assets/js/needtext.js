@@ -13,7 +13,7 @@ export function needText(tag, cls, text, parts, activated, ownID) {
     if ((!p.id && !p.url) || (ownID && p.id === ownID)) { node.append(document.createTextNode(p.text)); continue; }
     const link = el("a", "need-name", p.text);
     link.href = p.url || "#";
-    link.title = T(p.id ? "show it in the list" : "open it in the Workshop");
+    link.title = T(p.id ? "Show in list" : "Open in the Workshop");
     link.onkeydown = (e) => {
       if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); link.click(); }
     };

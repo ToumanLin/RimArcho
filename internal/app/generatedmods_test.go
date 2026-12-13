@@ -66,7 +66,7 @@ func TestGeneratedModsRefuseModActions(t *testing.T) {
 			_, err = e.App.MoveToLocked(ref, dry)
 			refused("move to the lock library", err)
 			_, err = e.App.UpdateToWorkshop(ref, dry)
-			refused("update to the Workshop version", err)
+			refused("Update to Workshop version", err)
 		}
 		_, err := e.App.SplitLineage(ix, m)
 		refused("split", err)

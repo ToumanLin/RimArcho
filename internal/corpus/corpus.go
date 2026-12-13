@@ -22,7 +22,7 @@ import (
 )
 
 // Format is the bundle format this RimArcho reads. A bundle with another format is skipped;
-// a higher one means "newer corpus data needs a newer RimArcho".
+// a higher one means "Newer log data needs a newer RimArcho".
 const Format = 1
 
 // Dir and File locate a bundle inside a Monitor Mod folder: a folder the game never loads

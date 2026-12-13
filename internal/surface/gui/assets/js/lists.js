@@ -224,7 +224,7 @@ export function renderHeads() {
     if (c.searching && c.others) {
       if (!o) { o = el("div", "others"); s.after(o); }
       const parts = [0, 1, 2].filter((x) => x !== k).map((x) => `${T(AREAS[x])} ${c.others[x]}`);
-      factText(o, Tf("other areas: %s, tab goes to the next area with matches", parts.join("  ")));
+      factText(o, Tf("Other areas: %s · tab goes to the next area with matches", parts.join("  ")));
     } else if (o) o.remove();
   }
 }
@@ -294,10 +294,10 @@ export function detailHead(h = $('.area[data-area="3"] .head')) {
   h.detailSig = sig;
   h.innerHTML = `<span class="n">4</span>`;
   h.append(sw);
-  if (!S.tagView) h.append(link(T("view full details") + "  Enter ↵", () => document.dispatchEvent(new CustomEvent("editor-full"))));
+  if (!S.tagView) h.append(link(T("View full details") + "  Enter ↵", () => document.dispatchEvent(new CustomEvent("editor-full"))));
   else if (g) {
-    h.insertAdjacentHTML("beforeend", `<span class="q word-facts">${esc(g.none ? T("no tag") : g.tag)}</span>`);
-    if (!g.none) h.append(link(T("filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
+    h.insertAdjacentHTML("beforeend", `<span class="q word-facts">${esc(g.none ? T("No tag") : g.tag)}</span>`);
+    if (!g.none) h.append(link(T("Filter to this tag"), () => document.dispatchEvent(new CustomEvent("filter-tag", { detail: g.tag }))));
   }
   syncSwitch();
 }
@@ -311,8 +311,8 @@ export let onSortChange = () => {};
 export function setOnSortChange(fn) { onSortChange = fn; }
 // The Disabled orders (16 §2.5): new Mods first in each, then the time newest first.
 const lang = () => globalThis.document?.documentElement?.lang;
-const searchHint = () => T("search: words, tag:, author:, type:, has:, -not");
-const sortChoices = () => [["name", T("A-Z")], ["updated", T("last updated")], ["modified", T("files modified")], ["added", T("added")]].map(([value, label]) => ({ value, label }));
+const searchHint = () => T("Search: words, tag:, author:, type:, has:, -not");
+const sortChoices = () => [["name", T("A-Z")], ["updated", T("Last updated")], ["modified", T("Files modified")], ["added", T("Added")]].map(([value, label]) => ({ value, label }));
 function viewControls() {
   if (controls) return controls;
   controls = el("span", "acts dview");
@@ -335,7 +335,7 @@ function viewControls() {
     b.onclick = async (e) => { e.stopPropagation(); if (await setView(v)) onViewChange(); };
     seg.append(b);
   }
-  const order = choiceControl(T("sort"), sortChoices(), G.sort);
+  const order = choiceControl(T("Sort"), sortChoices(), G.sort);
   order.classList.add("dview-sort");
   order.onmousedown = (e) => e.stopPropagation();
   order.addEventListener("click", (e) => e.stopPropagation()); // keep choiceControl's own onclick (opens the menu)
@@ -346,14 +346,14 @@ function viewControls() {
 }
 function nameViewControls() {
   [...$(".dview-fold", controls).children].forEach((b, i) => {
-    b.title = T(i ? "expand all" : "collapse all");
+    b.title = T(i ? "Expand all" : "Collapse all");
     b.setAttribute("aria-label", b.title);
   });
   const seg = $(".dview-seg", controls), order = $(".dview-sort", controls);
-  seg.setAttribute("aria-label", T("group by"));
+  seg.setAttribute("aria-label", T("Group by"));
   for (const b of seg.querySelectorAll("button")) b.textContent = T(b.dataset.view);
-  order.relabel(T("sort"), sortChoices());
-  order.title = T("sort");
+  order.relabel(T("Sort"), sortChoices());
+  order.title = T("Sort");
 }
 
 // relang: the language changed; what the lists keep gets its words again. The rows, heads
@@ -383,8 +383,8 @@ function syncViewControls() {
 // listActions: undo and sort sit in the enabled list's head, since they change that list;
 // the list's other actions are in the top bar. main.js runs them by data-cmd.
 function listActions() {
-  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("undo"))}${keyCaps("u").outerHTML}</button>` +
-    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("sort"))}${keyCaps("S").outerHTML}</button></span>`;
+  return `<span class="acts"><button class="btn small" data-cmd="undo" data-env-write="undo" title="u">${esc(T("Undo"))}${keyCaps("u").outerHTML}</button>` +
+    `<button class="btn small" data-cmd="sort" data-env-write="sort" title="S">${esc(T("Sort"))}${keyCaps("S").outerHTML}</button></span>`;
 }
 
 const pools = [new Map(), new Map(), new Map()];
@@ -414,7 +414,7 @@ export function renderRows(k) {
     if (!empty) box.appendChild(empty = el("div", "empty"));
     // the filter bar hides them all too (Disabled and Enabled, 16 §3.7): not an empty column (VM V3 bug 11)
     const filtered = c.query || (k < 2 && c.items.length > 0 && barOn());
-    empty.textContent = filtered ? T("nothing matches") : [T("every installed mod is enabled"), T("nothing enabled yet"), T("staging is empty, t puts the selected mods here")][k];
+    empty.textContent = filtered ? T("Nothing matches") : [T("Every installed mod is enabled"), T("Nothing enabled yet"), T("Staging is empty · t puts the selected mods here")][k];
   } else if (empty) empty.remove();
   const first = Math.max(0, rowAt(layout,box.scrollTop) - 4);
   const last = Math.min(c.view.length, rowAt(layout,box.scrollTop+box.clientHeight) + 5);
@@ -436,9 +436,9 @@ export function renderRows(k) {
     if (!d) { d = el("div", "row"); box.appendChild(d); pool.set(i, d); }
     d.id = rowID(k, it);
     d.setAttribute("role", "option");
-    const original = it.originalName ? Tf("original name: %s", it.originalName) : "";
+    const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "installed copy available" : "not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("unsaved") : "", original].filter(Boolean).join("; "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join("; "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -457,10 +457,10 @@ export function renderRows(k) {
       // the Mod's cover picture (ui.thumbs, GitHub #20): a fixed slot, filled once scrolling stops
       thumbSlot(it.missing || it.gone ? "" : it.id) + `<span class="t">${esc(it.name)}</span>` +
       // a Mod a scan found in the last week (16 §2.5)
-      (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("new"))}</span>` : "") +
+      (it.new && !(k === 0 && it.copyCount > 1 && it.copyLabel) ? `<span class="nw">${esc(T("New"))}</span>` : "") +
       // what the row is short of, or which copy it is, sits on the name's line
-      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "installed copy available" : "not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
-      (it.unsaved ? `<span class="u" title="${esc(T("unsaved"))}"></span>` : "") + marksSlot(it, st);
+      (it.missing || it.gone ? `<span class="src">${esc(T(it.canUse ? "Installed copy available" : "Not installed"))}</span>` : k === 1 && it.copyCount > 1 && it.copyLabel ? `<span class="src">${esc(it.copyLabel)}</span>` : "") +
+      (it.unsaved ? `<span class="u" title="${esc(T("Unsaved"))}"></span>` : "") + marksSlot(it, st);
     paintMark($(".m", d), mk, up, down);
     // the row's tint or its name's colour when settings › tag colour asks for it (issue #66)
     d.classList.toggle("marked", !!mk);
@@ -471,7 +471,7 @@ export function renderRows(k) {
       if (layout.heads[i]) {
         d.classList.add("copy-group-start");
         const head = el("span","editor-copy-head",it.name);
-        if (it.new) head.append(el("span","nw",T("new")));
+        if (it.new) head.append(el("span","nw",T("New")));
         d.prepend(head);
       }
     }
@@ -499,7 +499,7 @@ export function renderRows(k) {
     else { d.removeAttribute("aria-label"); d.setAttribute("aria-labelledby", d.id + "-name"); }
     // The visible note on the name's line (not installed, which copy) describes the row.
     d.removeAttribute("aria-describedby");
-    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "installed copy available" : "not installed") : it.gone ? "  " + T("not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
+    d.title = it.name + (it.pack ? "  " + Tf(it.pack.maybe ? "maybe a translation of %s" : "Translation of %s", it.pack.of) : "") + (it.missing ? "  " + it.ref.replace(/^pkg:/, "") + "  " + T(it.canUse ? "Installed copy available" : "Not installed") : it.gone ? "  " + T("Not installed") : it.copyCount > 1 && it.copyLabel ? "  " + it.copyLabel : "") + (original ? "\n" + original : "");
   }
   if (k === 0) tailRows(c, layout, first, last, box);
   fillThumbs(box);
@@ -515,7 +515,7 @@ export function renderRows(k) {
 function headRow(k, c, i, g, layout, pool, box) {
   const color = g.none ? "" : tagCSS(tagColors()[g.key]);
   const n = g.total && g.total !== g.rows.length ? Tf("%d / %d", g.rows.length, g.total) : String(g.rows.length);
-  const label = g.none ? T("no tag") : g.tag;
+  const label = g.none ? T("No tag") : g.tag;
   const dragged = drag?.group?.key === g.key;
   const sig = ["G", lang(), g.key, label, n, g.open, color, i === c.cursor, layout.tops[i], c.view.length, dragged].join("|");
   let d = pool.get(i);
@@ -600,7 +600,7 @@ export function renderHistory() {
   if (area.dataset.sig === sig) return;
   area.dataset.sig = sig;
   const steps = S.history.filter((h) => h.kind === "undo" || h.kind === "redo").length;
-  $(".hbar", area).innerHTML = `<span class="t">${esc(T("history"))}</span>` + (steps ? `<span class="num">${esc(Tf(steps === 1 ? "%d step" : "%d steps", steps))}</span>` : "") + chev();
+  $(".hbar", area).innerHTML = `<span class="t">${esc(T("History"))}</span>` + (steps ? `<span class="num">${esc(Tf(steps === 1 ? "%d step" : "%d steps", steps))}</span>` : "") + chev();
   const body = $(".histbody", area);
   body.innerHTML = "";
   if (fold.hist) body.append(historyPanel());
@@ -613,11 +613,11 @@ function historyPanel() {
   for (const h of S.history) {
     if (h.kind === "version" && !versions) {
       versions = true;
-      p.append(el("div", "hh", T("saved versions")));
+      p.append(el("div", "hh", T("Saved versions")));
     }
     const r = el("div", "h " + h.kind, h.text);
     if (h.kind !== "now") {
-      r.title = h.kind === "version" ? T("go back to this version") : T("go back to here");
+      r.title = h.kind === "version" ? T("Go back to this version") : T("Go back to here");
       r.onclick = (e) => { e.stopPropagation(); onHistory(h); };
     }
     p.append(r);
@@ -632,7 +632,7 @@ function marksSlot(it, st) {
   const rs = rowReasons(it, st, S.board && S.board.reasons);
   const marks = rowMarks(rs.length ? rs : [{ status: st }]);
   const name = rs.map((r) => r.text).filter(Boolean).join(T("; "));
-  return `<span class="s" role="img" aria-label="${esc(name || T("problems"))}">${marks.map(markHTML).join("")}</span>`;
+  return `<span class="s" role="img" aria-label="${esc(name || T("Problems"))}">${marks.map(markHTML).join("")}</span>`;
 }
 
 const rowMarksKey = (it) => { const st = rowStatus(it); return st ? marksKey(rowMarks(rowReasons(it, st, S.board && S.board.reasons))) : ""; };
@@ -916,5 +916,5 @@ function dropTarget(k, box, e) {
   const before = c.items.filter((x) => moving.has(key(x)) && x.pos && x.pos < p).length;
   const at = Math.max(1, p - before);
   const rowEl = box.querySelector(`.row[data-i="${i < c.view.length ? i : c.view.length - 1}"]`);
-  return { at, row: rowEl, before: i < c.view.length, label: Tf("position %d", at) };
+  return { at, row: rowEl, before: i < c.view.length, label: Tf("Position %d", at) };
 }

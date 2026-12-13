@@ -70,18 +70,18 @@ func (a *App) CheckPack(p *Pack, e *env.Environment, problems []PackProblem) *Pa
 		c.Items = append(c.Items, PackCheckItem{Part: part, Level: level, Text: text, Names: names})
 	}
 	if e == nil {
-		add("game", finding.Info, "no game selected", nil)
+		add("game", finding.Info, "No game selected", nil)
 	} else {
 		c.Game, c.key = e.GameVersion, packKey(p, e.GameVersion)
 		pv, gv := env.ParseVersion(p.Game), env.ParseVersion(e.GameVersion)
 		same, known := pv.SameBuild(gv)
 		switch {
 		case pv.Short() != "" && gv.Short() != "" && pv.Short() != gv.Short():
-			add("game", finding.Error, fmt.Sprintf("built for %s, this game is %s", pv.Full, gv.Full), nil)
+			add("game", finding.Error, fmt.Sprintf("Built for %s · this game is %s", pv.Full, gv.Full), nil)
 		case !known:
 			add("game", finding.Info, "build not recorded", nil)
 		case !same:
-			add("game", finding.Warning, fmt.Sprintf("built for %s, this game is %s", pv.Full, gv.Full), nil)
+			add("game", finding.Warning, fmt.Sprintf("Built for %s · this game is %s", pv.Full, gv.Full), nil)
 		}
 		mods, err := a.Store.Mods(e.GameID)
 		if err != nil {

@@ -43,13 +43,13 @@ type VersionWarnings struct {
 // Common wording is built once per snapshot; identical declarations share their text.
 func versionReasonBuilder(mm string, muted bool) func(*store.Mod) Reason {
 	base := Reason{Status: StatusWarn,
-		Why: T("it may still work, but its author has not said it does on this version")}
-	a := Action{Kind: ActVersionMute, Key: "M", Label: Tf("ignore the %s warning for this mod", mm), GameVersion: mm,
-		Done: Tf("the %s warning for this mod is ignored", mm)}
+		Why: T("It may still work, but its author has not confirmed this version.")}
+	a := Action{Kind: ActVersionMute, Key: "M", Label: Tf("Ignore the %s warning for this mod", mm), GameVersion: mm,
+		Done: Tf("%s warning ignored for this mod", mm)}
 	if muted {
 		base.Status, base.Text, base.Why = StatusNone, a.Done, ""
-		a.Kind, a.Key, a.Label = ActVersionUnmute, "U", Tf("restore the %s warning", mm)
-		a.Done = Tf("the %s warning for this mod is restored", mm)
+		a.Kind, a.Key, a.Label = ActVersionUnmute, "U", Tf("Restore %s warning", mm)
+		a.Done = Tf("%s warning restored for this mod", mm)
 	}
 	texts := map[string]string{}
 	return func(m *store.Mod) Reason {
@@ -110,12 +110,12 @@ func declaresVersion(m *store.Mod, mm string) bool {
 
 func versionBatch(st *app.LoadoutState, ps []*app.Problem, muted bool) Action {
 	mm := st.GameMM()
-	a := Action{Kind: ActVersionMute, Key: "M", Label: Tf("ignore these %d mods' %s warnings", len(ps), mm), GameVersion: mm,
+	a := Action{Kind: ActVersionMute, Key: "M", Label: Tf("Ignore these %d mods' %s warnings", len(ps), mm), GameVersion: mm,
 		// one press, no question: ignoring never asks (16 §2.4); Settings › ignored warnings restores
-		Done: Tf("%d mods' %s warnings are ignored", len(ps), mm)}
+		Done: Tf("%d mods' %s warnings ignored", len(ps), mm)}
 	if muted {
-		a.Kind, a.Key, a.Label = ActVersionUnmute, "U", T("restore all")
-		a.Done = Tf("%d mods' %s warnings are restored", len(ps), mm)
+		a.Kind, a.Key, a.Label = ActVersionUnmute, "U", T("Restore all")
+		a.Done = Tf("%d mods' %s warnings restored", len(ps), mm)
 	}
 	for _, p := range ps {
 		if m := st.Ix.ByID[p.SubjectInstance()]; m != nil {
@@ -127,9 +127,10 @@ func versionBatch(st *app.LoadoutState, ps []*app.Problem, muted bool) Action {
 
 func mutedVersionsNeed(st *app.LoadoutState, ps []*app.Problem) Need {
 	mm := st.GameMM()
-	text := Tf("%d mods' %s warnings are ignored", len(ps), mm)
+	// the item says the count; the sentence is the button's tooltip (#78)
+	text := Tf("%d ignored (%s)", len(ps), mm)
 	return Need{rank: 5, Group: GroupList, Text: text, Dim: true, code: "version.muted",
-		Actions: []Action{{Kind: ActVersionList, Key: "enter", Label: T("view or restore"), Title: text, GameVersion: mm, VersionMuted: true}}}
+		Actions: []Action{{Kind: ActVersionList, Key: "enter", Label: T("View or restore"), Title: Tf("%d mods' %s warnings ignored", len(ps), mm), GameVersion: mm, VersionMuted: true}}}
 }
 
 // confirmedText names what community data says, apart from the player's own ignores.
@@ -138,7 +139,7 @@ func confirmedText(n int, mm string) string {
 }
 
 // confirmedMoreText is the version item's muted line for the warnings No Version Warning
-// answers (08 §2.3): the item's own "see the list" shows them as the list's last group.
+// answers (08 §2.3): the item's own "See the list" shows them as the list's last group.
 func confirmedMoreText(n int) string {
 	return Tf("%d more confirmed working by community data", n)
 }
@@ -152,7 +153,7 @@ func confirmedVersionsNeed(st *app.LoadoutState, ps []*app.Problem) Need {
 
 // confirmedReason is a Mod's version line when community data answers its warning.
 func confirmedReason(mm string) Reason {
-	return Reason{Status: StatusNone, Text: Tf("confirmed working on %s by community data (No Version Warning)", mm),
+	return Reason{Status: StatusNone, Text: Tf("Confirmed working on %s by community data (No Version Warning)", mm),
 		Evidence: evidence(EvCommunity, app.NoVersionWarningName)}
 }
 
@@ -163,7 +164,7 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 	}
 	st := ps.State
 	if st.GameMM() != mm {
-		return nil, errors.New(T("the game version changed; reopen the version warnings"))
+		return nil, errors.New(T("The game version changed. Reopen the version warnings"))
 	}
 	list := ps.Muted
 	if !muted {
@@ -174,10 +175,10 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 			}
 		}
 	}
-	out := &VersionWarnings{Title: Tf("does not list %s as supported", mm), All: versionBatch(st, list, muted), Groups: []VersionGroup{}}
-	out.All.Label = T("ignore all")
+	out := &VersionWarnings{Title: Tf("Does not list %s as supported", mm), All: versionBatch(st, list, muted), Groups: []VersionGroup{}}
+	out.All.Label = T("Ignore all")
 	if muted {
-		out.Title, out.All.Label = Tf("%d mods' %s warnings are ignored", len(list), mm), T("restore all")
+		out.Title, out.All.Label = Tf("%d ignored (%s)", len(list), mm), T("Restore all")
 	}
 	// Keep the likely-compatible previous-version group first; other declarations are factual.
 	prev := app.PrevMinor(mm)
@@ -219,19 +220,19 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 		if key == "0:" {
 			title = Tf("lists %s", prev)
 		} else if key == "1:" {
-			title = Tf("only lists %s or earlier", older)
+			title = Tf("Lists only %s or earlier", older)
 		}
 		g := VersionGroup{Title: fmt.Sprintf("%s  %d", title, len(problems)), Action: versionBatch(st, problems, muted)}
-		g.Action.Label = T("ignore group")
+		g.Action.Label = T("Ignore group")
 		if muted {
-			g.Action.Label = T("restore group")
+			g.Action.Label = T("Restore group")
 		}
 		for _, p := range problems {
 			m := st.Ix.ByID[p.SubjectInstance()]
 			action := reasonOf(m).Actions[0]
-			action.Label = T("ignore")
+			action.Label = T("Ignore")
 			if muted {
-				action.Label = T("restore")
+				action.Label = T("Restore")
 			}
 			// A row repeats what it lists only when that differs from its group's title.
 			supported := Tf("lists %s", supportedText(m))
@@ -246,7 +247,7 @@ func ReadVersionWarnings(a *app.App, mm string, muted bool) (*VersionWarnings, e
 	// What community data answers comes last, apart from the player's ignores and with
 	// nothing to ignore or restore: the Mod's own declaration is unchanged (05 §4.2).
 	if !muted && len(ps.Confirmed) > 0 {
-		g := VersionGroup{Title: fmt.Sprintf("%s  %d", Tf("confirmed working on %s by community data (No Version Warning)", mm), len(ps.Confirmed))}
+		g := VersionGroup{Title: fmt.Sprintf("%s  %d", Tf("Confirmed working on %s by community data (No Version Warning)", mm), len(ps.Confirmed))}
 		for _, p := range ps.Confirmed {
 			m := st.Ix.ByID[p.SubjectInstance()]
 			if m == nil {

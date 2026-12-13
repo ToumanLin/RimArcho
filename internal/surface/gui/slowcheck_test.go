@@ -17,7 +17,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// The window's card for a player whose "always send" was for other fields: closing it
+// The window's card for a player whose "Always send" was for other fields: closing it
 // sends nothing, send sends once, always send also stores the current version (16 §2.14
 // "Slow checks").
 func TestSlowCheckCardAnswers(t *testing.T) {
@@ -29,7 +29,7 @@ func TestSlowCheckCardAnswers(t *testing.T) {
 	}{
 		{"close", func(s *API) string { s.SlowCheckDismiss(); return "" }, 0, "always"},
 		{"send", func(s *API) string { return s.SlowCheckSend(false) }, 1, "always"},
-		{"always send", func(s *API) string { return s.SlowCheckSend(true) }, 1, fmt.Sprintf("always:%d", feedback.TimingsSet)},
+		{"Always send", func(s *API) string { return s.SlowCheckSend(true) }, 1, fmt.Sprintf("always:%d", feedback.TimingsSet)},
 	} {
 		var bodies []string
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {

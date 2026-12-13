@@ -31,7 +31,7 @@ func TestRule1624TUINeedKeys(t *testing.T) {
 		t.Fatal("the item has no W (report it)")
 	}
 	m.needsKey("l")
-	if m.panel == nil && m.status != T("no Player.log found") {
+	if m.panel == nil && m.status != T("No Player.log found") {
 		t.Fatalf("l chose no log: status %q", m.status)
 	}
 	m.panel = nil
@@ -55,8 +55,8 @@ func TestRule1624TUINeedKeys(t *testing.T) {
 // the save or colony chosen on Saves): name, verdict, its rows and how many more; the TUI has
 // no shared-log source chip.
 func TestRule1624TUILastSaveLineAndNoCorpusChip(t *testing.T) {
-	l := lastSaveLine(&view.LastSaveView{Title: "the save you chose", Name: "Later", Verdict: "will lose content", Lines: []string{"a", "b"}, More: 3, Command: "saves show s1"})
-	if want := "the save you chose  Later" + T(": ") + "will lose content (a; b; " + Tf("and %d more", 3) + ")  archo saves show s1"; l != want {
+	l := lastSaveLine(&view.LastSaveView{Title: "Chosen save", Name: "Later", Verdict: "will lose content", Lines: []string{"a", "b"}, More: 3, Command: "saves show s1"})
+	if want := "Chosen save  Later" + T(": ") + "will lose content (a; b; " + Tf("and %d more", 3) + ")  archo saves show s1"; l != want {
 		t.Fatalf("line %q\nwant %q", l, want)
 	}
 	if lastSaveLine(nil) != "" {

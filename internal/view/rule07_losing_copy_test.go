@@ -62,7 +62,7 @@ func TestRule07LosingCopyNamesTheFolderThatLoads(t *testing.T) {
 		t.Fatalf("no mod.unloadable item: %+v", n.Items)
 	}
 	at, other := filepath.Join("Mods", "VMSlowPatch"), filepath.Join("Mods", "VMSlowPatchCopyA")
-	if want := "the game loads VM Slow Patch from " + at + ", not the copy in the list"; it.Text != want {
+	if want := "The game loads VM Slow Patch from " + at + ", not the copy in the list"; it.Text != want {
 		t.Errorf("text %q, want %q", it.Text, want)
 	}
 	if !strings.Contains(it.Why, at) || !strings.Contains(it.Why, other) || !strings.Contains(it.Why, "vmtest.slow") {
@@ -80,7 +80,7 @@ func TestRule07LosingCopyNamesTheFolderThatLoads(t *testing.T) {
 		}
 	}
 	use := it.Actions[0]
-	if use.Kind != ActSwap || use.Label != "use the copy in "+at || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(kept.ID) || use.Refs[1] != st.Ix.Ref(winner.ID) {
+	if use.Kind != ActSwap || use.Label != "Use the copy in "+at || len(use.Refs) != 2 || use.Refs[0] != st.Ix.Ref(kept.ID) || use.Refs[1] != st.Ix.Ref(winner.ID) {
 		t.Errorf("action %+v: want a swap to the copy in %s", use, at)
 	}
 }

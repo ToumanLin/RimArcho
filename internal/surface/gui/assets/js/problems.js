@@ -19,8 +19,8 @@ box.setAttribute("role", "dialog"); box.setAttribute("aria-labelledby", "problem
 let anchor = null, back = null; // back: where the focus was, it returns there
 const opened = new Set(); // sections shown in full
 // view.Section* (16 §2.4); the last one is SectionElsewhere: the editor still lists those items
-const SECTIONS = ["cannot start", "handle before launch", "may cause errors", "worth knowing", "errors from the last run", "hidden mods"];
-const FOLD_AT = 4; // a long section shows this many, then "show all"
+const SECTIONS = ["Won't start", "Fix before launch", "Possible errors", "Notes", "Last run's errors", "Hidden mods"];
+const FOLD_AT = 4; // a long section shows this many, then "Show all"
 
 const items = () => ((S.board && S.board.problems && S.board.problems.items) || []).filter((it) => it.counted || it.status === -1 || (it.actions || []).some((a) => a.kind === "version-list"));
 const problemCount = (its) => its.filter((it) => it.counted && it.section !== 5).length;
@@ -39,8 +39,8 @@ export function chip() {
   const its = items(), n = problemCount(its);
   if (!p || (!n && !its.some((it) => it.status === -1))) { if (isOpen()) close(); return null; }
   const b = el("button", "chip prob " + (n ? (p.severity === "error" ? "err" : "warn") : "hint") + (p.updating ? " updating" : "") + (isOpen() ? " on" : ""));
-  b.append(el("span", "dot"), el("span", "t", n === 1 ? T("1 problem") : n ? Tf("%d problems", n) : T("suggestions")), keyCaps("p"));
-  b.title = (p.updating ? T("updating…") + T("; ") : "") + T(n ? "what is wrong with this list, and the fixes" : "suggestions") + T("; ") + "p";
+  b.append(el("span", "dot"), el("span", "t", n === 1 ? T("1 problem") : n ? Tf("%d problems", n) : T("Suggestions")), keyCaps("p"));
+  b.title = (p.updating ? T("Updating…") + T("; ") : "") + T(n ? "Problems in this list and their fixes" : "Suggestions") + T("; ") + "p";
   if (p.updating) b.setAttribute("aria-busy", "true");
   b.setAttribute("aria-haspopup", "dialog"); b.setAttribute("aria-expanded", String(isOpen())); if (isOpen()) b.setAttribute("aria-controls", box.id);
   b.onclick = (e) => { e.stopPropagation(); toggle(b, e.detail === 0); };
@@ -88,15 +88,15 @@ function draw() {
   const head = el("div", "pp-head");
   const lead = el("div", "pp-lead");
   const pn = problemCount(its);
-  const title = el("b", "", pn === 1 ? T("1 problem in this list") : pn ? Tf("%d problems in this list", pn) : T("suggestions"));
+  const title = el("b", "", pn === 1 ? T("1 problem in this list") : pn ? Tf("%d problems in this list", pn) : T("Suggestions"));
   title.id = "problems-popup-title"; lead.append(title);
-  if (p.updating) lead.append(el("span", "muted", T("updating…")));
+  if (p.updating) lead.append(el("span", "muted", T("Updating…")));
   head.append(lead);
   const acts = el("div", "pp-acts");
   const fix = autoFixable();
   if (fix.length) {
-    const b = el("button", "btn small primary", Tf("fix %d automatically", fix.length));
-    b.title = T("enables the required mods that are installed and sorts the list; u undoes it");
+    const b = el("button", "btn small primary", Tf("Fix %d automatically", fix.length));
+    b.title = T("Enables installed required mods and sorts the list. u undoes it.");
     b.dataset.envWrite = "enable";
     b.onclick = (e) => { e.stopPropagation(); fixAutomatically(); };
     acts.append(b);
@@ -105,13 +105,13 @@ function draw() {
   // reminders, hints and the rest stay out; pressed again, the list is whole again
   if (S.bar) {
     const on = onlyProblems();
-    const only = el("button", "btn small" + (on ? " on" : ""), T(on ? "show every mod" : "only these in the list"));
-    only.title = T("has:problem in the filter: the rows with something to fix, without version reminders");
+    const only = el("button", "btn small" + (on ? " on" : ""), T(on ? "Show every mod" : "Only these in the list"));
+    only.title = T("has:problem in the filter: rows with something to fix, without version reminders");
     only.setAttribute("aria-pressed", String(on));
     only.onclick = (e) => { e.stopPropagation(); S.bar.set("has:problem", on ? 0 : 1); draw(); };
     acts.append(only);
   }
-  const all = el("button", "btn small", T("open can it run"));
+  const all = el("button", "btn small", T("Open Diagnostics"));
   all.onclick = (e) => { e.stopPropagation(); close(); ui.go("needs"); };
   acts.append(all);
   head.append(acts);
@@ -128,7 +128,7 @@ function draw() {
     const shown = opened.has(si) || sec.length <= FOLD_AT + 1 ? sec : sec.slice(0, FOLD_AT);
     for (const it of shown) list.append(card(it));
     if (shown.length < sec.length) {
-      const more = el("button", "pp-more", Tf("show all %d", sec.length));
+      const more = el("button", "pp-more", Tf("Show all %d", sec.length));
       more.onclick = (e) => { e.stopPropagation(); opened.add(si); draw(); };
       list.append(more);
     }
@@ -151,7 +151,7 @@ function card(it) {
   if (it.status === -1 && it.evidence) body.append(needEvidence(it.evidence));
   if (it.fold && it.parts?.length) {
     const fold = el("details", "pp-parts");
-    fold.append(el("summary", "", T("show which")), needParts(it, close));
+    fold.append(el("summary", "", T("Show which")), needParts(it, close));
     body.append(fold);
   }
   const acts = (it.actions || []).filter((a) => a.kind !== "fold");
@@ -183,7 +183,7 @@ function card(it) {
 
 function actButton(it, a, cls) {
   const b = el("button", cls, a.label);
-  if (a.title) b.title = a.title;
+  if (a.title || a.tip) b.title = a.title || a.tip;
   const w = needActionWrite(a);
   if (w) b.dataset.envWrite = w;
   b.onclick = (e) => { e.stopPropagation(); runNeedAction(it, a); };

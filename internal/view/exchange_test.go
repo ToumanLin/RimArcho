@@ -122,8 +122,8 @@ func TestImportPreview(t *testing.T) {
 		{`{"activeMods": ["ludeon.rimworld", "tester.b"]}`, "RimSort JSON list"},
 		{code, "RimCrow share code"},
 		{"Beta [tester.b][https://steamcommunity.com/sharedfiles/filedetails/?id=5]\nCore [ludeon.rimworld][]", "RimSort clipboard list"},
-		{"ludeon.rimworld\ntester.b  # Beta", "text list"},
-		{"2009463077\nhttps://steamcommunity.com/sharedfiles/filedetails/?id=1001", "text list"},
+		{"ludeon.rimworld\ntester.b  # Beta", "Text list"},
+		{"2009463077\nhttps://steamcommunity.com/sharedfiles/filedetails/?id=1001", "Text list"},
 	} {
 		imp, err := view.ReadImport(e.App, view.ImportText, c.text)
 		if err != nil {
@@ -283,7 +283,7 @@ func TestExport(t *testing.T) {
 			t.Fatalf("row %+v", r)
 		}
 	}
-	if lines := strings.Join(p.Lines(), "\n"); !strings.Contains(lines, "another version installed: 1") || !strings.Contains(lines, "  Alpha") {
+	if lines := strings.Join(p.Lines(), "\n"); !strings.Contains(lines, "1 in another version · the list was made with a different one") || !strings.Contains(lines, "  Alpha") {
 		t.Fatalf("preview lines:\n%s", lines)
 	}
 	before, _ := os.ReadFile(e.ModsConfig)

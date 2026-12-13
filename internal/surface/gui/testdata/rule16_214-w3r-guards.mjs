@@ -9,12 +9,12 @@ async function rule16214Setup(over = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, ""));
   const tpls = [
-    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log", "ops"], questions: [{ key: "did", label: "what you did", form: "lines" }] },
+    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log", "ops"], questions: [{ key: "did", label: "What you did", form: "lines" }] },
   ];
   const api = {
     FeedbackTemplates: async () => tpls,
     FeedbackReports: async () => ({ reports: [] }),
-    FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "game log", note: "", none: true }, { key: "ops", label: "recent operations", note: "" }], sections: [] }),
+    FeedbackAttach: async () => ({ send: true, basic: ["report: bug"], parts: [{ key: "log", label: "Game log", note: "", none: true }, { key: "ops", label: "Recent operations", note: "" }], sections: [] }),
     FeedbackCompose: async () => ({ body: "b", url: "u", full: true }),
     FeedbackCheck: async () => ({ reports: [] }),
     FeedbackChoices: async () => ({ diagnoses: [], mods: [] }),

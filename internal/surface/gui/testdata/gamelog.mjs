@@ -25,7 +25,7 @@ async function logScreen(selected) {
     path: "C:/logs/Player.log", selected, facts: "1.6.4871 rev591  781 lines",
     files: [{ label: "Player.log", when: "Nov 7 10:14", path: "C:/logs/Player.log" }, { label: "ArchoMonitor.log", when: "Nov 7 10:14", of: "C:/logs/Player.log" }],
     rows: [{ cluster: "E1", class: "xml", count: 1, text: "XML error", line: "1" }],
-    monitor: { label: "ArchoMonitor.log", title: "Archo Monitor", facts: "10:14–10:14", entries: [{ key: "a", time: "10:14:11", text: "patch error", count: 1 }] },
+    monitor: { label: "ArchoMonitor.log", title: "Archo Monitor", facts: "10:14–10:14", entries: [{ key: "a", time: "10:14:11", text: "Patch error", count: 1 }] },
   };
   const api = {
     LogPage: async () => structuredClone(page), LogCluster: async () => [], LogPattern: async () => null,

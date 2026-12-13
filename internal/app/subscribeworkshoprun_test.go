@@ -172,7 +172,7 @@ func TestWorkshopInvalidIDDoesNotPoisonBatch(t *testing.T) {
 	if err != nil || len(calls) != 1 || !slices.Equal(calls[0], []string{"8100", "8102"}) {
 		t.Fatalf("calls %v, error %v", calls, err)
 	}
-	if !results["8100"].confirmed || !results["8102"].confirmed || !strings.Contains(results[bad].why(), "invalid Workshop ID") || !strings.Contains(results["0"].why(), "invalid Workshop ID") {
+	if !results["8100"].confirmed || !results["8102"].confirmed || !strings.Contains(results[bad].why(), "Invalid Workshop ID") || !strings.Contains(results["0"].why(), "Invalid Workshop ID") {
 		t.Fatalf("outcomes: %+v", results)
 	}
 	results, err = a.runWorkshopBatches(exe, base, "anonymous", []string{bad})

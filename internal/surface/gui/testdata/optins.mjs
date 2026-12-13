@@ -84,7 +84,7 @@ test("ask later (or esc) records later and saves nothing", async () => {
   const { m, opened, calls } = await load();
   await m.checkOptIns();
   const later = opened[0].box.querySelector(".btns button");
-  assert.match(later.textContent, /^ask later/);
+  assert.match(later.textContent, /^Ask later/);
   later.onclick();
   await flush();
   assert.deepEqual(calls.map((c) => c[0]), ["ask", "later"]);

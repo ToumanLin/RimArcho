@@ -189,19 +189,19 @@ func rowState(states []string) string {
 func LibStateText(s, mm string) string {
 	switch s {
 	case app.LibUnloadable:
-		return T("cannot be loaded")
+		return T("Cannot be loaded")
 	case app.LibMissing:
-		return T("subscribed, but not on disk")
+		return T("Subscribed · not on disk")
 	case app.LibIgnored:
-		return T("the game ignores this copy")
+		return T("The game ignores this copy")
 	case app.LibResidue:
-		return T("left over after unsubscribing")
+		return T("Left over after unsubscribing")
 	case app.LibHidden:
-		return T("hidden by another manager")
+		return T("Hidden by another manager")
 	case app.LibUpdated:
-		return T("a newer version is out")
+		return T("Newer version out")
 	case app.LibSourceUpdate:
-		return T("source update available")
+		return T("Source update available")
 	}
 	return s
 }
@@ -221,11 +221,11 @@ func LibSourceText(s string) string {
 	case app.LibLocal:
 		return T("local")
 	case app.LibLocked:
-		return T("backup library")
+		return T("Backup library")
 	case app.LibSteamCMD:
 		return "SteamCMD"
 	case "other", app.LibExtra:
-		return T("other folder")
+		return T("Other folder")
 	case "official":
 		return T("official")
 	case app.LibMonitor:
@@ -237,7 +237,7 @@ func LibSourceText(s string) string {
 }
 
 func libKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "content": T("content"), "has": T("has"), "name": T("name"), "author": T("author"), "id": T("package"), "tag": T("tags"), "auto": T("suggested tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "state": T("state"), "used": T("used in"), "updated": T("update date"), "added": T("added"), "lang": T("game language")}[k]
+	return map[string]string{"lists": T("Lists"), "content": T("Content"), "has": T("Has"), "name": T("Name"), "author": T("Author"), "id": T("Package"), "tag": T("Tags"), "auto": T("Suggested tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "state": T("State"), "used": T("Used in"), "updated": T("Update date"), "added": T("Added"), "lang": T("Game language")}[k]
 }
 
 func libUseText(v string) string {
@@ -261,7 +261,7 @@ func libValueText(key, v, mm string) string {
 	case "used":
 		return libUseText(v)
 	case "updated":
-		return map[string]string{"week": T("within a week"), "month": T("within a month"), "half-year": T("within half a year"), "older": T("earlier")}[v]
+		return map[string]string{"week": T("Within a week"), "month": T("Within a month"), "half-year": T("Within half a year"), "older": T("earlier")}[v]
 	case "added":
 		return addedText(v)
 	case "auto":
@@ -273,7 +273,7 @@ func libValueText(key, v, mm string) string {
 // addedText names an added: value (16 §2.9).
 func addedText(v string) string {
 	if v == "new" {
-		return T("new")
+		return T("New")
 	}
 	return libValueText("updated", v, "")
 }
@@ -285,15 +285,15 @@ func LibSetNote(a *app.App, ref, text string) (string, error) {
 		return "", err
 	}
 	if strings.TrimSpace(text) == "" {
-		return Tf("cleared the note of %s", m.DisplayName()), nil
+		return Tf("Cleared the note of %s", m.DisplayName()), nil
 	}
-	return Tf("saved the note of %s", m.DisplayName()), nil
+	return Tf("Saved the note of %s", m.DisplayName()), nil
 }
 
 // LibColumnTitle is a table column's header.
 func LibColumnTitle(k string) string {
-	return map[string]string{"name": T("name"), "size": T("size"), "state": T("state"), "source": T("library source"), "used": T("used in"),
-		"updated": T("update date"), "added": T("added"), "version": T("supported versions"), "author": T("author"), "tags": T("tags"), "played": T("last played")}[k]
+	return map[string]string{"name": T("Name"), "size": T("Size"), "state": T("State"), "source": T("Library source"), "used": T("Used in"),
+		"updated": T("Update date"), "added": T("Added"), "version": T("Supported versions"), "author": T("Author"), "tags": T("Tags"), "played": T("Last played")}[k]
 }
 
 // libStamp is a backup version's creation time (16 §2.9).
@@ -460,7 +460,7 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 		r.Used, r.UsedAt = libUsed(us)
 		r.Uses = len(us)
 		if len(us) > 1 {
-			r.Used = Tf("in %d lists", len(us))
+			r.Used = Tf("In %d lists", len(us))
 		}
 		var srcs []string
 		best := len(app.LibStates)
@@ -512,7 +512,7 @@ func BuildLibrary(lib *app.Library, search string, filters []string, sort string
 		p.Columns = append(p.Columns, LibColumn{Key: c.Key, Title: LibColumnTitle(c.Key), Shown: c.Shown})
 	}
 	for _, s := range app.LibSorts {
-		p.Sorts = append(p.Sorts, LibChoice{Filter: s, Label: map[string]string{"name": T("name"), "size": T("size"), "changed": T("last changed"), "played": T("last played")}[s]})
+		p.Sorts = append(p.Sorts, LibChoice{Filter: s, Label: map[string]string{"name": T("Name"), "size": T("Size"), "changed": T("Last changed"), "played": T("Last played")}[s]})
 	}
 	return p, nil
 }
@@ -670,29 +670,29 @@ func CopyNoteAuto(i *app.LibInstance) string {
 	}
 	switch {
 	case made != nil && made.Kind == "move":
-		parts = append(parts, Tf("moved into the backup library on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("Moved into the backup library on %s", ShortDate(made.At))+plans())
 	case made != nil && made.Kind == "pin-update":
-		parts = append(parts, Tf("new backup version made on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("New backup version made on %s", ShortDate(made.At))+plans())
 	case made != nil && made.Kind == app.MadeIntoMods:
-		parts = append(parts, Tf("copied into the game's Mods folder on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("Copied into the game's Mods folder on %s", ShortDate(made.At))+plans())
 	case made != nil:
-		parts = append(parts, Tf("backup version made on %s", ShortDate(made.At))+plans())
+		parts = append(parts, Tf("Backup version made on %s", ShortDate(made.At))+plans())
 	case i.Locked != nil && !i.Created.IsZero():
-		parts = append(parts, Tf("backup version made on %s", ShortDate(i.Created)))
+		parts = append(parts, Tf("Backup version made on %s", ShortDate(i.Created)))
 	case i.Locked != nil || i.Missing():
 	default:
 		// a copy RimArcho did not make: where it came from and when RimArcho first saw it
 		from := map[string]string{
-			app.LibWorkshop: T("subscribed on the Workshop"),
-			app.LibLocal:    T("put in the game's Mods folder"),
-			app.LibLocked:   T("in the backup library"),
+			app.LibWorkshop: T("Subscribed on the Workshop"),
+			app.LibLocal:    T("In the game's Mods folder"),
+			app.LibLocked:   T("In the backup library"),
 			app.LibSteamCMD: T("downloaded with SteamCMD"),
-			app.LibExtra:    T("in an extra mod folder"),
+			app.LibExtra:    T("In an extra mod folder"),
 			app.LibMonitor:  T("RimArcho's own companion mod"),
-			app.LibLooks:    T("generated by RimArcho from the looks choices"),
+			app.LibLooks:    T("Generated by RimArcho from the looks choices"),
 		}[i.Source]
 		if slices.Contains(i.States, app.LibResidue) {
-			from = T("unsubscribed; Steam left the folder")
+			from = T("Unsubscribed · Steam left the folder")
 		}
 		if from != "" {
 			if !i.Created.IsZero() && i.Source != app.LibMonitor && !app.IsMonitor(i.Mod) && !app.IsGenerated(i.Mod) {
@@ -824,11 +824,11 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 			ok = append(ok, k)
 			p.Lines = append(p.Lines,
 				T("Changes made in this copy will be overwritten and lost. The old folder goes to the recycle bin."),
-				Tf("copy from: %s", r.From),
+				Tf("Copy from: %s", r.From),
 				replaceAt(r.Target, r.Copy.Files, SizeText(r.Copy.Bytes)),
 				T("The copy keeps its location and identity in every list."))
 			for _, skipped := range r.Copy.Skipped {
-				p.Lines = append(p.Lines, Tf("skip link: %s", skipped))
+				p.Lines = append(p.Lines, Tf("Skip link: %s", skipped))
 			}
 			p.Lines = append(p.Lines, Lines(r.Links.Lines())...)
 			continue
@@ -836,7 +836,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 		if kind == OpSubUpdate {
 			if m, err := st.Ix.ResolveOne(ref); err == nil {
 				if r := a.SubscriptionOf(m); r != nil && r.Kind == "page" {
-					p.Lines = append(p.Lines, m.DisplayName()+": "+T("page items skipped; choose downloaded files to update them"))
+					p.Lines = append(p.Lines, m.DisplayName()+": "+T("Page items skipped. Choose downloaded files to update them."))
 					ok = append(ok, k)
 					continue
 				}
@@ -867,7 +867,7 @@ func LibPreview(a *app.App, kind string, refs []string) (*Preview, error) {
 		p.Apply = false
 	case len(ok) < len(refs):
 		p.Ok = ok
-		p.Lines = append(p.Lines, Tf("%d of %d cannot be done now and are left out", len(refs)-len(ok), len(refs)))
+		p.Lines = append(p.Lines, Tf("%d of %d cannot be done now · left out", len(refs)-len(ok), len(refs)))
 	}
 	return p, nil
 }
@@ -884,7 +884,7 @@ func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, b
 	var p []string
 	if kind == LibMove { // a move, not a copy: the folder leaves Mods/
 		if m, err := st.Ix.ResolveOne(ref); err == nil {
-			p = append(p, Tf("the folder of %s leaves Mods/ for the backup library; lists that use it keep it and get it through a link", m.DisplayName()))
+			p = append(p, Tf("The folder of %s leaves Mods/ for the backup library. Lists that use it keep it through a link.", m.DisplayName()))
 		}
 	}
 	lines := cliLines(st, ref, out)
@@ -894,7 +894,7 @@ func cliPreview(a *app.App, st *app.LoadoutState, kind, ref string) ([]string, b
 	p = append(p, lines...)
 	if kind == LibResub {
 		if m, err := st.Ix.ResolveOne(ref); err == nil && !m.Residue {
-			p = append(p, T("RimArcho moves the folder to the recycle bin before Steam re-downloads it; local edits are lost"))
+			p = append(p, T("RimArcho moves the folder to the recycle bin before Steam re-downloads it. Local edits are lost"))
 		}
 	}
 	return append(p, usedWarning(a, st, kind, ref)...), true
@@ -948,7 +948,7 @@ func subUpdatePreview(a *app.App, st *app.LoadoutState, refs []string) *Preview 
 			return nil
 		}
 		if r := a.SubscriptionOf(m); r != nil && r.Kind == "page" {
-			p.Lines = append(p.Lines, m.DisplayName()+": "+T("page items skipped; choose downloaded files to update them"))
+			p.Lines = append(p.Lines, m.DisplayName()+": "+T("Page items skipped. Choose downloaded files to update them."))
 			continue
 		}
 		run, names = append(run, ref), append(names, m.DisplayName())
@@ -989,7 +989,7 @@ func previewFailure(st *app.LoadoutState, ref, out string) string {
 	}
 	msg := strings.Join(why, " ")
 	if low := strings.ToLower(msg); strings.Contains(low, "cannot find the") || strings.Contains(low, "no such file") || strings.Contains(low, "no longer on disk") {
-		msg = T("its folder is not there any more; rescan")
+		msg = T("Its folder is gone. Rescan.")
 	}
 	return Tf("✗ %s: cannot be done now: %s", name, msg)
 }
@@ -1029,7 +1029,7 @@ func usedWarning(a *app.App, st *app.LoadoutState, kind, ref string) []string {
 func LibDo(a *app.App, kind string, refs []string) (string, error) {
 	kind, game := splitKind(kind)
 	if len(refs) == 0 {
-		return "", errors.New("nothing selected")
+		return "", errors.New("Nothing selected")
 	}
 	st, err := a.Loadout()
 	if err != nil {
@@ -1058,17 +1058,17 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		if r == nil || r.URL == "" {
 			return "", errors.New("no subscription page")
 		}
-		return "", &OpenPages{URLs: []string{r.URL}, Msg: T("open download page")}
+		return "", &OpenPages{URLs: []string{r.URL}, Msg: T("Open download page")}
 	case OpSeparate:
 		if len(refs) != 1 {
-			return "", errors.New(T("choose one copy to list independently"))
+			return "", errors.New(T("Choose one copy to list independently"))
 		}
 		m, err := st.Ix.ResolveOne(refs[0])
 		if err != nil {
 			return "", err
 		}
 		if !st.Ix.CanSeparate(m) {
-			return "", errors.New(T("this copy is already listed independently or is no longer available"))
+			return "", errors.New(T("This copy is already listed separately or no longer available."))
 		}
 		if _, err := a.SplitLineage(st.Ix, m); err != nil {
 			return "", err
@@ -1081,7 +1081,7 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		if code != 0 {
 			return "", errors.New(strings.TrimSpace(out))
 		}
-		return Tf("subscribing to translation packs for %s", what), nil
+		return Tf("Subscribing to translation packs for %s", what), nil
 	case OpAdd, OpEnable, OpTakeOut, OpDisable, OpPutBack, OpStage, OpUse, OpSwap:
 		r, err := LibPlan(a, kind, refs)
 		if err != nil {
@@ -1099,16 +1099,16 @@ func LibDo(a *app.App, kind string, refs []string) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		return Tf("deleted %d DDS RimArcho wrote into %s (%s); the game uses the PNGs again", c.Files, what, SizeText(c.Bytes)), nil
+		return Tf("Deleted %d DDS RimArcho wrote into %s (%s) · the game uses the PNGs again", c.Files, what, SizeText(c.Bytes)), nil
 	case LibRemove:
 		rs, err := a.RemoveFromPlans(refs)
 		if err != nil {
 			return "", err
 		}
 		if len(rs) == 0 {
-			return Tf("no list uses %s", what), nil
+			return Tf("No list uses %s", what), nil
 		}
-		return Tf("disabled %s in %d lists, each list's u undoes it", what, len(rs)), nil
+		return Tf("Disabled %s in %d lists · u in each list undoes it", what, len(rs)), nil
 	}
 	if !libConfirm[kind] {
 		return "", fmt.Errorf("unknown action %s", kind)
@@ -1150,7 +1150,7 @@ func libFileOps(a *app.App, kind, game string, refs []string, what string) (stri
 		done++
 	}
 	if other != "" { // another game's lists do not change (07 §5.2): say so
-		return Tf("copied %s into the Mods folder of %s; its lists stay as they are", what, other), nil
+		return Tf("Copied %s into the Mods folder of %s · its lists unchanged", what, other), nil
 	}
 	return Tf("%s: %s", libActionLabel(kind), what), nil
 }
@@ -1188,7 +1188,7 @@ func LibPlan(a *app.App, kind string, refs []string) (*Result, error) {
 				if _, err := a.Swap(st.Ix.Ref(other.ID), o.Refs[0]); err != nil {
 					return nil, err
 				}
-				return &Result{Text: Tf("the current list now uses %s", libCopyName(st, mod)), Placed: ids[:1]}, nil
+				return &Result{Text: Tf("The current list now uses %s", libCopyName(st, mod)), Placed: ids[:1]}, nil
 			}
 		}
 		return Toggle(a, Inactive, o)
@@ -1212,9 +1212,9 @@ func libSteam(a *app.App, kind string, refs []string, what string) (string, erro
 	case err != nil:
 		return "", err
 	case kind == LibResub:
-		return Tf("subscribed to %s again, Steam downloads it", what), nil
+		return Tf("Resubscribed to %s · Steam is downloading it", what), nil
 	}
-	return Tf("unsubscribed from %s, Steam deletes the folder", what), nil
+	return Tf("Unsubscribed from %s · Steam deletes the folder", what), nil
 }
 
 // SteamPages is the answer when Steam is out of reach (16 §2.9): the Workshop pages to open
@@ -1224,9 +1224,9 @@ func SteamPages(kind string, err error) *OpenPages {
 	if !errors.As(err, &u) {
 		return nil
 	}
-	msg := Tf("Steam could not be reached (%s): the Workshop page is open, unsubscribe there", u.Why)
+	msg := Tf("Couldn't reach Steam (%s). The Workshop page is open: unsubscribe there", u.Why)
 	if kind == LibResub {
-		msg = Tf("Steam could not be reached (%s): the Workshop page is open, resubscribe there", u.Why)
+		msg = Tf("Couldn't reach Steam (%s). The Workshop page is open: resubscribe there", u.Why)
 	}
 	return &OpenPages{Msg: msg, URLs: u.URLs}
 }
@@ -1265,9 +1265,9 @@ func SetModNote(a *app.App, ref, text string) (string, error) {
 	}
 	name := m.DisplayName()
 	if strings.TrimSpace(text) == "" {
-		return Tf("cleared the note of %s", name), nil
+		return Tf("Cleared the note of %s", name), nil
 	}
-	return Tf("saved the note of %s", name), nil
+	return Tf("Saved the note of %s", name), nil
 }
 
 // LibDoes reports whether LibDo runs op kind (the plan ops, disable in every list, the version and
@@ -1299,7 +1299,7 @@ func LibCopy(lib *app.Library, ref string) *LibInstRow {
 // replaceAt is the replace line of a copy refresh: the target, its file count and size.
 func replaceAt(target string, files int, size string) string {
 	if files == 1 {
-		return Tf("replace at: %s (%d file, %s)", target, files, size)
+		return Tf("Replace at: %s (%d file, %s)", target, files, size)
 	}
-	return Tf("replace at: %s (%d files, %s)", target, files, size)
+	return Tf("Replace at: %s (%d files, %s)", target, files, size)
 }

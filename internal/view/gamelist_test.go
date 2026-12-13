@@ -59,7 +59,7 @@ func TestGameUpdateLine(t *testing.T) {
 	}
 	manifest := filepath.Join(filepath.Dir(filepath.Dir(e.Game)), "appmanifest_294100.acf")
 	e.WriteFile(manifest, "\"AppState\"\n{\n\t\"appid\"\t\"294100\"\n\t\"StateFlags\"\t\"6\"\n\t\"buildid\"\t\"1\"\n}\n")
-	if l := view.GameUpdateHome(e.App, ge); l == nil || l.Text != "Steam has an update waiting" || l.Link != "back up main first" {
+	if l := view.GameUpdateHome(e.App, ge); l == nil || l.Text != "Steam update waiting" || l.Link != "Back up main first" {
 		t.Fatalf("Steam update: %+v", l)
 	}
 	e.WriteFile(manifest, "\"AppState\"\n{\n\t\"StateFlags\"\t\"4\"\n\t\"buildid\"\t\"1\"\n}\n")
@@ -67,7 +67,7 @@ func TestGameUpdateLine(t *testing.T) {
 		t.Fatalf("installed and current: %+v", l)
 	}
 	e.WriteFile(filepath.Join(e.Game, "Version.txt"), "1.6.9999 rev1")
-	if l := view.GameUpdateHome(e.App, ge); l == nil || l.Text != "updated to 1.6.9999 rev1 since the last scan" {
+	if l := view.GameUpdateHome(e.App, ge); l == nil || l.Text != "Updated to 1.6.9999 rev1 since the last scan" {
 		t.Fatalf("version changed: %+v", l)
 	}
 }

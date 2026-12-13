@@ -105,8 +105,8 @@ func TestGuide(t *testing.T) {
 		}
 	}
 	// reading, then checking the files (the analysis' own lines), then the count
-	checking := slices.ContainsFunc(texts, func(s string) bool { return strings.HasPrefix(s, "checking the files of 1.6") })
-	if last["ok"] != true || len(texts) < 3 || !strings.HasPrefix(texts[0], "reading the mods of 1.6") || !checking ||
+	checking := slices.ContainsFunc(texts, func(s string) bool { return strings.HasPrefix(s, "Checking the files of 1.6") })
+	if last["ok"] != true || len(texts) < 3 || !strings.HasPrefix(texts[0], "Reading mods of 1.6") || !checking ||
 		!strings.Contains(texts[len(texts)-1], " found") || strings.HasPrefix(texts[len(texts)-1], "1.6") { // the row names the game already
 		t.Fatalf("end %v, texts %q", last, texts)
 	}
@@ -163,7 +163,7 @@ func TestPlansInWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 	d, err = api.ImportAsPlan("Pasted")
-	if err != nil || !strings.HasPrefix(d.Text, "new list Pasted: 2 mods") {
+	if err != nil || !strings.HasPrefix(d.Text, "New list Pasted · 2 mods") {
 		t.Fatalf("import as plan %+v %v", d, err)
 	}
 	settle(api) // the import's needs refresh holds the launch lock; a busy board has no columns
@@ -192,7 +192,7 @@ func TestPlansInWindow(t *testing.T) {
 			plans = append(plans, p.Name)
 		}
 	}
-	if strings.Join(plans, ",") != "list Empty" {
+	if strings.Join(plans, ",") != "List Empty" {
 		t.Fatalf("palette plans %v", plans)
 	}
 	_ = e

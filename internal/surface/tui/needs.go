@@ -50,7 +50,7 @@ func (m *model) toNeeds(items []view.Need) []need {
 		}
 		// W: this is wrong (or its data is outdated): the feedback panel filled in (16 §2.4)
 		if id, mod := it.ID, it.DataMod; id != "" {
-			n.keys = append(n.keys, needKey{key: "W", label: T("report it"), run: func(m *model) tea.Cmd { return m.reportNeed(id, mod) }})
+			n.keys = append(n.keys, needKey{key: "W", label: T("Report"), run: func(m *model) tea.Cmd { return m.reportNeed(id, mod) }})
 		}
 		out = append(out, n)
 	}
@@ -199,7 +199,7 @@ func (m *model) open(u string) tea.Cmd {
 	if err := open(u); err != nil {
 		m.say(sayFail, err.Error())
 	} else {
-		m.say(sayOK, T("opened the Workshop page"))
+		m.say(sayOK, T("Opened the Workshop page"))
 	}
 	return nil
 }
@@ -255,15 +255,15 @@ func (m *model) askReset(what string, r *view.ResetAsk) tea.Cmd {
 
 func resetTitle(what string) string {
 	if what == view.ListSave {
-		return T("which list to save?")
+		return T("Which list to save?")
 	}
-	return T("which list to launch?")
+	return T("Which list to launch?")
 }
 
 // listPreview is the palette's preview the sort / preview saving / preview the launch: the dry run, to read.
 func (m *model) listPreview(what string) tea.Cmd {
 	out, _ := m.run(what, "--dry-run")
-	title := map[string]string{view.ListSort: "preview the sort", view.ListSave: "preview saving", view.ListLaunch: "preview the launch"}[what]
+	title := map[string]string{view.ListSort: "Sort preview", view.ListSave: "Preview saving", view.ListLaunch: "Launch preview"}[what]
 	m.openPanel(T(title), out)
 	return nil
 }
@@ -272,11 +272,11 @@ func (m *model) listPreview(what string) tea.Cmd {
 func listTitle(what string) string {
 	switch what {
 	case view.ListSort:
-		return T("sort")
+		return T("Sort")
 	case view.ListSave:
-		return T("save")
+		return T("Save")
 	}
-	return T("launch")
+	return T("Launch")
 }
 
 // lastSaveLine is the save the last run loaded and whether it loads with this list (16
@@ -288,7 +288,7 @@ func lastSaveLine(v *view.LastSaveView) string {
 	}
 	title := v.Title // the last loaded save, or the save or colony chosen on Saves (12 §4.8)
 	if title == "" {
-		title = T("your last save")
+		title = T("Your last save")
 	}
 	l := title + "  " + v.Name + T(": ") + v.Verdict
 	if len(v.Lines) > 0 {
@@ -346,7 +346,7 @@ func (m *model) memoryLine() string {
 	mark, text := sOK.Render(markOK), T("RAM and VRAM fit")
 	switch {
 	case a.RAMSeverity == "severe" || a.VRAMSeverity == "severe":
-		mark, text = statusIcon(statusErr), T("not enough memory")
+		mark, text = statusIcon(statusErr), T("Not enough memory")
 	case a.RAMSeverity == "warning":
 		mark, text = statusIcon(statusWarn), T("RAM is tight")
 	case a.VRAMSeverity == "warning":
@@ -354,9 +354,9 @@ func (m *model) memoryLine() string {
 	case a.RAMSeverity == app.RAMWhileRunning:
 		mark, text = " ", T("RAM is compared once the game exits")
 	case a.RAMSeverity != "ok":
-		mark, text = " ", T("not estimated yet")
+		mark, text = " ", T("Not estimated yet")
 	}
-	return mark + " " + sDimS.Render(T("memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
+	return mark + " " + sDimS.Render(T("Memory")+"  ") + sSecond.Render(text) + sDimS.Render("  archo plan cost")
 }
 
 // lastRunMemoryLine is what the game itself used in the last run of a list this size
@@ -383,7 +383,7 @@ func (m *model) lastRunMemoryLine() string {
 func (m *model) runLine() string {
 	p := &m.prob
 	if m.live != nil && m.live.Running {
-		text := T("no errors in this run")
+		text := T("No errors this run")
 		switch n, w := m.live.Errors, m.live.Warnings; {
 		case n == 1:
 			text = T("1 error in this run")
@@ -404,9 +404,9 @@ func (m *model) runLine() string {
 			return ""
 		}
 		if p.run != nil && p.run.NoRun {
-			return sDimS.Render("  " + T("no run of this list on record") + T("; ") + p.run.Note)
+			return sDimS.Render("  " + T("No run of this list on record") + " · " + p.run.Note)
 		}
-		l := sOK.Render(markOK) + " " + sDimS.Render(T("no errors last time"))
+		l := sOK.Render(markOK) + " " + sDimS.Render(T("No errors last run"))
 		switch {
 		case p.run != nil && p.run.Warnings == 1:
 			l = sDimS.Render("  " + T("1 warning last time"))
@@ -447,7 +447,7 @@ func (m *model) runModLines() []string {
 		l := "  " + sSecond.Render(r.Name) + sDimS.Render(" ×"+itoa(r.Errors))
 		switch {
 		case r.Gone:
-			l += sDimS.Render("  " + T("no longer in the list"))
+			l += sDimS.Render("  " + T("No longer in the list"))
 		case r.Means != "":
 			l += sDimS.Render("  " + r.Means)
 		}
@@ -474,34 +474,34 @@ func (m *model) updatesLine() string {
 	mark := sOK.Render(markOK)
 	switch {
 	case u.NoScan:
-		parts = append(parts, T("the mods are not scanned yet"))
+		parts = append(parts, T("Mods not scanned yet"))
 	case u.Changed == 0:
-		parts = append(parts, T("no mod changed")+" "+u.Since)
+		parts = append(parts, T("No changes")+" "+u.Since)
 	default:
 		t := T("1 mod changed")
 		if u.Changed != 1 {
 			t = Tf("%d mods changed", u.Changed)
 		}
 		if u.Attention == 1 {
-			t += T(", ") + T("1 needs a look")
+			t += T(", ") + T("1 to review")
 			mark = statusIcon(statusWarn)
 		} else if u.Attention > 1 {
-			t += T(", ") + Tf("%d need a look", u.Attention)
+			t += T(", ") + Tf("%d to review", u.Attention)
 			mark = statusIcon(statusWarn)
 		}
 		parts = append(parts, t+" "+u.Since)
 	}
 	switch {
 	case u.Pending == 1:
-		parts = append(parts, T("1 update is waiting"))
+		parts = append(parts, T("1 update waiting"))
 	case u.Pending > 1:
-		parts = append(parts, Tf("%d updates are waiting", u.Pending))
+		parts = append(parts, Tf("%d updates waiting", u.Pending))
 	case u.Checked != "":
-		parts = append(parts, Tf("no update waiting (checked %s)", u.Checked))
+		parts = append(parts, Tf("Up to date · checked %s", u.Checked))
 	default:
-		parts = append(parts, T("updates not looked for yet"))
+		parts = append(parts, T("Updates not checked yet"))
 	}
-	return mark + " " + sSecond.Render(T("mod updates")) + sDimS.Render("  "+strings.Join(parts, T("; "))+"  c")
+	return mark + " " + sSecond.Render(T("Mod updates")) + sDimS.Render("  "+strings.Join(parts, " · ")+"  c")
 }
 
 func (m *model) securityLine() string {
@@ -521,9 +521,9 @@ func (m *model) securityLine() string {
 	mark := sOK.Render(markOK)
 	switch {
 	case found == 1:
-		parts, mark = append(parts, T("1 finding to look at")), statusIcon(statusWarn)
+		parts, mark = append(parts, T("1 finding to review")), statusIcon(statusWarn)
 	case found > 1:
-		parts, mark = append(parts, Tf("%d findings to look at", found)), statusIcon(statusWarn)
+		parts, mark = append(parts, Tf("%d findings to review", found)), statusIcon(statusWarn)
 	case s.Read > 0 && left == 0:
 		parts = append(parts, T("no problem found"))
 	case s.Read > 0:
@@ -536,7 +536,7 @@ func (m *model) securityLine() string {
 	} else if left > 1 {
 		parts = append(parts, Tf("%d mods not read yet", left))
 	}
-	return mark + " " + sSecond.Render(T("mod security check")) + sDimS.Render("  "+strings.Join(parts, T("; ")))
+	return mark + " " + sSecond.Render(T("Mod security check")) + sDimS.Render("  "+strings.Join(parts, " · "))
 }
 
 // moreLine is the two uncounted groups as one line, which m opens and shuts (16 §2.4).
@@ -595,7 +595,7 @@ func (m *model) needLines(n int) []string {
 	}
 	more := m.moreLine()
 	if len(items) == 0 {
-		out = append(out, "  "+sOK.Render(markOK)+" "+sSecond.Render(fit(T("nothing to handle in this list"), w-4)))
+		out = append(out, "  "+sOK.Render(markOK)+" "+sSecond.Render(fit(T("Nothing to fix in this list"), w-4)))
 		if more != "" {
 			out = append(out, "", more)
 		}
@@ -741,7 +741,7 @@ func (m *model) sectionHead(sec, w int) string {
 	}
 	title := T(view.SectionTitles[sec])
 	if hintsOnly && sec != view.SectionHint {
-		title = T("suggestions") // only hints: not a red heading
+		title = T("Suggestions") // only hints: not a red heading
 	}
 	// its number among the sections shown: 1–4 jump to it (16 §3.5)
 	num := itoa(m.sectionNumber(sec)) + " "
@@ -843,7 +843,7 @@ func (m *model) sectionStep(d int) {
 // the list is sorted again, one undo step.
 func (m *model) autoFix() tea.Cmd {
 	if view.AutoFixCount(m.prob.base) == 0 {
-		m.say(sayInfo, T("nothing to fix automatically"))
+		m.say(sayInfo, T("Nothing to fix automatically"))
 		return nil
 	}
 	if m.verb(view.CompleteDependencies(m.app)) {
@@ -900,7 +900,7 @@ func (m *model) needsKey(s string) tea.Cmd {
 		return m.chooseLog()
 	}
 	if s == "u" || s == "ctrl+z" { // undo what an item or F just did, as in the window
-		m.act(T("undid the last change"), "undo")
+		m.act(T("Undid the last change"), "undo")
 		m.prob.loaded = false
 		return m.ensureProblems()
 	}

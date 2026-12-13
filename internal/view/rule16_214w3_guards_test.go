@@ -27,7 +27,7 @@ func TestRule16214DownloadedGameWorkshopRow(t *testing.T) {
 		if filepath.Clean(it.Value) != filepath.Clean(ws) {
 			continue
 		}
-		if len(it.Actions) != 1 || strings.Join(it.Actions[0].Argv[:2], " ") != "folder remove" || !strings.Contains(it.Actions[0].Confirm, "the files stay where they are") {
+		if len(it.Actions) != 1 || strings.Join(it.Actions[0].Argv[:2], " ") != "folder remove" || !strings.Contains(it.Actions[0].Confirm, "Its files stay where they are") {
 			t.Fatalf("row: %+v", it)
 		}
 		return
@@ -36,7 +36,7 @@ func TestRule16214DownloadedGameWorkshopRow(t *testing.T) {
 }
 
 // 16 §2.14 "Folders": the source library row shows its recorded size (opening Settings never
-// walks the library), "remove unused" (confirmed) and "decompile the current list's mods";
+// walks the library), "Remove unused" (confirmed) and "Decompile the current list's mods";
 // Storage has no decompilation cache row.
 func TestRule16214SourceLibraryRow(t *testing.T) {
 	view.SetLang("en")
@@ -63,7 +63,7 @@ func TestRule16214SourceLibraryRow(t *testing.T) {
 		for _, a := range row.Actions {
 			got = append(got, a.Label+"="+strings.Join(a.Argv, " "))
 		}
-		if strings.Join(got, "|") != "remove unused=source clean --yes|decompile the current list's mods=source decompile --active" || row.Actions[0].Confirm == "" {
+		if strings.Join(got, "|") != "Remove unused=source clean --yes|Decompile the current list's mods=source decompile --active" || row.Actions[0].Confirm == "" {
 			t.Fatalf("actions: %q %+v", got, row.Actions)
 		}
 		for _, s := range view.StorageGroup(e.App).Items {

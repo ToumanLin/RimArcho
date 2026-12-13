@@ -20,8 +20,8 @@ import (
 )
 
 // 16 §4.5: a Workshop Mod's report carries its Workshop ID, the version, the scan's level and
-// rules and its DLLs' SHA-256 only; Can it run offers "send for review" on a high item of a
-// Workshop Mod (not on a listed one), the details' "can do" row offers it for any Workshop Mod,
+// rules and its DLLs' SHA-256 only; Can it run offers "Send for review" on a high item of a
+// Workshop Mod (not on a listed one), the details' "Can do" row offers it for any Workshop Mod,
 // and sending posts exactly the preview.
 func TestReportSuspiciousMod(t *testing.T) {
 	view.SetLang("en")
@@ -177,7 +177,7 @@ func TestReportSuspiciousMod(t *testing.T) {
 	if sent.Done != "sent for review" || !strings.Contains(sent.After, "known-bad list") {
 		t.Fatalf("after sending %+v", sent)
 	}
-	if _, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "slow"); err == nil || !strings.Contains(err.Error(), "one report a minute") {
+	if _, err := view.SendSuspect(context.Background(), e.App, "pkg:tester.fixer", "slow"); err == nil || !strings.Contains(err.Error(), "One report a minute") {
 		t.Fatalf("a refusal: %v", err)
 	}
 

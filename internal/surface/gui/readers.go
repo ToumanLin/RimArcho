@@ -108,7 +108,7 @@ func (s *API) actionSession(launch bool) (*app.App, func(), error) {
 	if s.actionsClosed {
 		s.mu.Unlock()
 		s.actionMu.Unlock()
-		return nil, nil, errors.New(view.T("the window is closing"))
+		return nil, nil, errors.New(view.T("Window is closing"))
 	}
 	r, err := s.detachedSessionLocked()
 	if err == nil {

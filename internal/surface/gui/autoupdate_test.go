@@ -55,7 +55,7 @@ func TestAutomaticSlowNetworkDoesNotBlockSettingsAndCloseCancels(t *testing.T) {
 	}
 }
 
-// 16 §2.15, §2.16.1 A01: while the first run has not passed "read the mods" no automatic
+// 16 §2.15, §2.16.1 A01: while the first run has not passed "Read the mods" no automatic
 // check runs, so "check for updates: off" there holds before the first download; step 2's
 // "next" (GuideChoicesDone) lets the next cycle run.
 func TestAutomaticWaitsForTheGuide(t *testing.T) {

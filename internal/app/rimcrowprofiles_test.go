@@ -80,7 +80,7 @@ func TestRimCrowProfilesAdoption(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(again.Profiles[0].Status, "already imported") || e.App.Store.ChangeKey() != before {
+	if !strings.Contains(again.Profiles[0].Status, "Already imported") || e.App.Store.ChangeKey() != before {
 		t.Fatalf("repeat changed player data: %+v", again.Profiles)
 	}
 	after, _ := os.ReadFile(path)

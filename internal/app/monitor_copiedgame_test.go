@@ -132,7 +132,7 @@ func TestCopiedGameLinkCopyRepair(t *testing.T) {
 	wantBundledMonitor(t, e, "after scanning the copied game")
 
 	l := copyLink(t, e, copied)
-	if l.Code != app.CodeLinkOccupied || l.Action != "recycle copy" || l.Copy == "" || !strings.Contains(l.ShortReason(), "copy") {
+	if l.Code != app.CodeLinkOccupied || l.Action != "recycle copy" || l.Copy == "" || !strings.Contains(l.ShortReason(), "Copy of the linked folder") {
 		t.Fatalf("copy: %+v", l)
 	}
 	out, code := e.Run("save")
@@ -152,13 +152,13 @@ func TestCopiedGameLinkCopyRepair(t *testing.T) {
 			}
 		}
 	}
-	if action.Kind == "" || action.Key != "R" || action.Label != "move the copies to the recycle bin" || !strings.Contains(action.Warn, "to the recycle bin") {
+	if action.Kind == "" || action.Key != "R" || action.Label != "Recycle the copies" || !strings.Contains(action.Warn, "To the recycle bin") {
 		t.Fatalf("Can it run action: %+v", action)
 	}
 
 	// The game is running: nothing moves.
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{} }
-	if _, err := view.Do(e.App, action, 0); err == nil || !strings.Contains(err.Error(), "game is running") {
+	if _, err := view.Do(e.App, action, 0); err == nil || !strings.Contains(err.Error(), "Game running: ") {
 		t.Fatalf("repair while the game runs: %v", err)
 	}
 	if len(*trashed) > 0 {

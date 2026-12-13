@@ -116,7 +116,7 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 	}
 	for {
 		if ctx.Err() != nil || s.tasks.StopAsked(id) {
-			finish(app.TaskStopped, view.T("replacement paused; Steam subscriptions kept"))
+			finish(app.TaskStopped, view.T("Replacement paused · Steam subscriptions kept"))
 			return
 		}
 		pending, err := a.CreditPending()
@@ -139,11 +139,11 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 				return "", ctx.Err()
 			}
 			if scanning {
-				return "", app.CreditWait("waiting for scan")
+				return "", app.CreditWait("Waiting for scan")
 			}
 			for _, t := range s.tasks.List() {
 				if t.Lane == app.LaneFiles && t.State == app.TaskRunning {
-					return "", app.CreditWait("waiting for file task")
+					return "", app.CreditWait("Waiting for file task")
 				}
 			}
 			result, err := a.ReplaceCreditItem(it)
@@ -194,7 +194,7 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 					state = app.TaskFailed
 				}
 			}
-			finish(state, view.T("replacement finished; see item results"))
+			finish(state, view.T("Replacement finished. See each item's result."))
 			return
 		}
 		timer := time.NewTimer(15 * time.Second)
@@ -209,15 +209,16 @@ func (s *API) runCredit(ctx context.Context, a *app.App, id string) {
 }
 
 func creditResultText(result string) string {
-	for _, pattern := range []string{
-		"Workshop copy cannot be loaded in %s; shared lists unchanged",
-		"staging list %s is unreadable; repair it before replacing",
+	// The raw results are written by app/creditreplace.go; each maps to its interface key.
+	for _, p := range []struct{ raw, key string }{
+		{"Workshop copy cannot be loaded in %s; shared lists unchanged", "Workshop copy cannot be loaded in %s · shared lists unchanged"},
+		{"staging list %s is unreadable; repair it before replacing", "Staging list %s is unreadable. Repair it before replacing."},
 	} {
-		parts := strings.SplitN(pattern, "%s", 2)
+		parts := strings.SplitN(p.raw, "%s", 2)
 		reason := strings.TrimPrefix(result, "retained: ")
 		if strings.HasPrefix(reason, parts[0]) && strings.HasSuffix(reason, parts[1]) {
 			name := strings.TrimSuffix(strings.TrimPrefix(reason, parts[0]), parts[1])
-			return view.T("retained: ") + view.Tf(pattern, name)
+			return view.T("retained: ") + view.Tf(p.key, name)
 		}
 	}
 
@@ -272,9 +273,9 @@ func (s *API) creditProgress(a *app.App, id string, batches map[int64]bool, acti
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Ref < rows[j].Ref })
 	s.tasks.Update(id, func(t *app.Task) {
 		t.Items, t.Done, t.Total = rows, done, len(rows)
-		t.Phase = view.T("waiting for Steam or a safe time to replace")
+		t.Phase = view.T("Waiting for Steam or a safe time to replace")
 		if active != nil && !active.Terminal() && active.NextAttempt <= a.Now().Unix() {
-			t.Phase = view.Tf("replacing %s", active.Name)
+			t.Phase = view.Tf("Replacing %s", active.Name)
 		}
 	})
 	return rows, done, failed, nil

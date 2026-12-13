@@ -47,9 +47,9 @@ func (m *model) openPlan(id int64) tea.Cmd {
 	}
 	cmd := m.planChanged("")
 	if m.launches != "" {
-		m.say(sayInfo, Tf("the game is launched with %s; this list is only open here", m.launches))
+		m.say(sayInfo, Tf("The game launches with %s; this list is only open here", m.launches))
 	} else {
-		m.say(sayOK, Tf("list %s", p.Name))
+		m.say(sayOK, Tf("List %s", p.Name))
 	}
 	return cmd
 }
@@ -61,7 +61,7 @@ func (m *model) choosePlan() tea.Cmd {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
 	}
-	p := &panel{title: T("lists"), nav: 4, navSub: view.PagePlans}
+	p := &panel{title: T("Lists"), nav: 4, navSub: view.PagePlans}
 	runs := map[string]func(m *model) tea.Cmd{}
 	add := func(label string, run func(m *model) tea.Cmd) {
 		p.choices = append(p.choices, label)
@@ -72,7 +72,7 @@ func (m *model) choosePlan() tea.Cmd {
 		r := rows[i]
 		label := r.Name
 		if r.Current {
-			label += "  " + T("current")
+			label += "  " + T("Current")
 		}
 		if r.Open {
 			label += "  " + T("editing")
@@ -80,7 +80,7 @@ func (m *model) choosePlan() tea.Cmd {
 			p.choice = i
 		}
 		if r.InGame {
-			label += "  " + T("in the game")
+			label += "  " + T("In the game")
 		}
 		if r.Conflict {
 			label += "  " + r.ConflictText
@@ -96,13 +96,13 @@ func (m *model) choosePlan() tea.Cmd {
 	}
 	if cur != nil && !cur.Current {
 		id := cur.ID
-		add(T("make current")+"  "+cur.Name, func(m *model) tea.Cmd { return m.usePlan(id) })
+		add(T("Make current")+"  "+cur.Name, func(m *model) tea.Cmd { return m.usePlan(id) })
 	}
-	add(T("new list…"), func(m *model) tea.Cmd { return m.newPlan() })
+	add(T("New list…"), func(m *model) tea.Cmd { return m.newPlan() })
 	if cur != nil {
 		c := *cur
-		add(Tf("rename %s…", c.Name), func(m *model) tea.Cmd { return m.renamePlan(c) })
-		add(Tf("delete %s…", c.Name), func(m *model) tea.Cmd { return m.deletePlan(c) })
+		add(Tf("Rename %s…", c.Name), func(m *model) tea.Cmd { return m.renamePlan(c) })
+		add(Tf("Delete %s…", c.Name), func(m *model) tea.Cmd { return m.deletePlan(c) })
 	}
 	p.onPick = func(m *model, v string) tea.Cmd { return runs[v](m) }
 	m.panel = p
@@ -116,8 +116,8 @@ func (m *model) newPlan() tea.Cmd {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
 	}
-	fromImport := T("from an import: a file, a share code, a link…")
-	p := &panel{title: T("new list") + "  " + T("start from")}
+	fromImport := T("From an import: a file, a share code, a link…")
+	p := &panel{title: T("New list") + "  " + T("Start from")}
 	by := map[string]string{}
 	for _, f := range froms {
 		p.choices = append(p.choices, f.Label)
@@ -126,10 +126,10 @@ func (m *model) newPlan() tea.Cmd {
 	p.choices = append(p.choices, fromImport)
 	p.onPick = func(m *model, v string) tea.Cmd {
 		if v == fromImport {
-			return m.importPrompt() // its preview offers "as a new list"
+			return m.importPrompt() // its preview offers "As a new list"
 		}
 		from := by[v]
-		m.namePrompt(T("new list")+"  ", view.FreePlanName(m.app, ""), 0, func(m *model, name string) tea.Cmd {
+		m.namePrompt(T("New list")+"  ", view.FreePlanName(m.app, ""), 0, func(m *model, name string) tea.Cmd {
 			_, t, err := view.NewPlan(m.app, name, from)
 			if err != nil {
 				m.say(sayFail, m.humanize(err.Error()))
@@ -149,7 +149,7 @@ func (m *model) importAsPlan(imp *view.Import, p *view.ImportPreview) tea.Cmd {
 	if base == "" {
 		base = T(imp.Label)
 	}
-	m.namePrompt(T("as a new list")+"  ", view.FreePlanName(m.app, base), 0, func(m *model, name string) tea.Cmd {
+	m.namePrompt(T("As a new list")+"  ", view.FreePlanName(m.app, base), 0, func(m *model, name string) tea.Cmd {
 		_, t, err := view.ImportAsPlan(m.app, imp, name)
 		if err != nil {
 			m.say(sayFail, m.humanize(err.Error()))
@@ -161,7 +161,7 @@ func (m *model) importAsPlan(imp *view.Import, p *view.ImportPreview) tea.Cmd {
 }
 
 func (m *model) renamePlan(r view.PlanRow) tea.Cmd {
-	m.namePrompt(Tf("rename %s", r.Name)+"  ", r.Name, r.ID, func(m *model, name string) tea.Cmd {
+	m.namePrompt(Tf("Rename %s", r.Name)+"  ", r.Name, r.ID, func(m *model, name string) tea.Cmd {
 		t, err := view.RenamePlan(m.app, r.ID, name)
 		if err != nil {
 			m.say(sayFail, m.humanize(err.Error()))
@@ -181,7 +181,7 @@ func (m *model) deletePlan(r view.PlanRow) tea.Cmd {
 		m.say(sayFail, m.humanize(err.Error()))
 		return nil
 	}
-	yes, no := Tf("delete %s", r.Name), T("cancel")
+	yes, no := Tf("Delete %s", r.Name), T("Cancel")
 	m.panel = &panel{title: warn, choices: []string{no, yes}, onPick: func(m *model, v string) tea.Cmd {
 		if v != yes {
 			m.say(sayInfo, T("cancelled"))
@@ -201,7 +201,7 @@ func (m *model) deletePlan(r view.PlanRow) tea.Cmd {
 // self is the plan being renamed (0 for a new one).
 func (m *model) namePrompt(label, value string, self int64, done func(m *model, name string) tea.Cmd) {
 	m.tab = tabList
-	m.prompt = &prompt{label: label + T("name") + ": ", text: value, submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: label + T("Name") + ": ", text: value, submit: func(m *model, text string) tea.Cmd {
 		if why := view.CheckPlanName(m.app, text, self); why != "" {
 			m.say(sayFail, why)
 			m.namePrompt(label, text, self, done)

@@ -118,7 +118,7 @@ func (c *SaveCheck) Verdict() string {
 	case "writing":
 		return "being written"
 	case LevelError:
-		return "will not load cleanly"
+		return "Won't load cleanly"
 	case LevelWarning:
 		return "loads, but content will be lost"
 	}

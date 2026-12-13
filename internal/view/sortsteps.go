@@ -117,14 +117,14 @@ func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg s
 		case m.CanEnable:
 			f.copies = append(f.copies, m)
 		case m.Installed:
-			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, Why: T("an installed copy cannot be loaded"), Remove: rm})
+			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, Why: T("An installed copy cannot be loaded"), Remove: rm})
 		case m.WorkshopID != "" && gone[m.WorkshopID]:
 			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, WorkshopID: m.WorkshopID, Why: T("removed from the Workshop"), Remove: rm})
 		case m.WorkshopID != "":
 			addGet(SortStepItem{Change: "get", Name: m.Name, WorkshopID: m.WorkshopID, Remove: rm})
 		default:
 			// a local Mod, or one Steam never had: there is nothing to download
-			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, Why: T("in the list, no known source"), Remove: rm})
+			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: m.Name, Why: T("In the list · source unknown"), Remove: rm})
 		}
 	}
 	for _, r := range n.Replacements {
@@ -149,7 +149,7 @@ func readSortFixes(n app.SortNotices, gone map[string]bool, removeRef func(pkg s
 			}
 			addGet(SortStepItem{Change: "get", Name: d.Name, For: d.RequiredBy, WorkshopID: d.WorkshopID})
 		default:
-			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: d.Name, For: d.RequiredBy, Why: T("required, no known source")})
+			f.unfixable = append(f.unfixable, SortStepItem{Change: "none", Name: d.Name, For: d.RequiredBy, Why: T("Required · no known source")})
 		}
 	}
 	return f
@@ -326,7 +326,7 @@ func ApplySortStep(a *app.App, kind string) (*Result, error) {
 	}
 	f := readSortFixes(n, workshopGone(a), func(string) string { return "" })
 	if !f.has(kind) {
-		return &Result{Text: T("nothing left to do in this step")}, nil
+		return &Result{Text: T("Nothing left to do in this step")}, nil
 	}
 	switch kind {
 	case StepUseInstalled:
@@ -348,5 +348,5 @@ func samePackageWhy(r app.ReplacementSuggestion) string {
 	if o == "" || o != n || r.Original.WorkshopID == "" || r.Original.WorkshopID == r.Replacement.WorkshopID {
 		return ""
 	}
-	return Tf("same package id as the Mod it replaces (Workshop %s): unsubscribe from that one afterwards, or the game may keep loading it (Can it run offers it)", r.Original.WorkshopID)
+	return Tf("Same package ID as the mod it replaces (Workshop %s). Unsubscribe from that one afterwards, or the game may keep loading it (Diagnostics offers this).", r.Original.WorkshopID)
 }

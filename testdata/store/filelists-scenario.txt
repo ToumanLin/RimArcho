@@ -43,7 +43,7 @@ changes: 6 mods (pkg:test.alpha)
         notes (workshop): Steam unreachable: test fixture is offline: steamcommunity.com:443  https://steamcommunity.com/sharedfiles/filedetails/changelog/1001
   Oct 1 11:00:
     1 new subscription: Alpha:
-      #6olp  Alpha  new subscription from Workshop
+      #6olp  Alpha  New subscription from Workshop
 
 ## file diffs
 files 1 → 5

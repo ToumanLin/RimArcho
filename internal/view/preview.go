@@ -107,7 +107,7 @@ func run(a *app.App, what string, move bool) *Outcome {
 		return refused(a, o, err)
 	}
 	o.Text = text
-	o.Undo = what == ListSort && text != T("the order is already right")
+	o.Undo = what == ListSort && text != T("Order already correct")
 	return o
 }
 
@@ -130,14 +130,14 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 	}
 	// an unloaded outside change: the window's words and its page, not CLI commands (VM run B9)
 	if errors.Is(err, app.ErrExternalConflict) {
-		o.Text = T("ModsConfig.xml was changed outside RimArcho, and this list has edits of its own: nothing was written")
-		o.Refused = []string{o.Text, T("choose which to keep on the can it run page: see the difference, use the outside change, or ignore it")}
+		o.Text = T("ModsConfig.xml was changed outside RimArcho, and this list has its own edits. Nothing was written.")
+		o.Refused = []string{o.Text, T("Choose which to keep on the Diagnostics page: see the difference, use the outside change, or ignore it")}
 		return o
 	}
 	// never the database's own words (player report, 2026-12-02): what holds it,
 	// and that trying again works
 	if store.IsBusy(err) {
-		o.Text, o.Busy = T("a check or a scan is saving its results: nothing changed, try again in a moment"), true
+		o.Text, o.Busy = T("A check or scan is saving its results. Nothing changed. Try again in a moment."), true
 		o.Refused = []string{o.Text}
 		return o
 	}
@@ -158,7 +158,7 @@ func refused(a *app.App, o *Outcome, err error) *Outcome {
 
 // MoveLines say what moving the folders in the way does (the confirmation's lines).
 func MoveLines(de *app.DuplicatesError) []string {
-	out := []string{T("these folders move from Mods/ into the backup library; lists that use them keep them and get them through a link:")}
+	out := []string{T("These folders move from Mods/ into the backup library. Lists that use them keep them through a link:")}
 	for _, m := range de.Moves {
 		what := m.For
 		if m.Pack != "" {
@@ -189,11 +189,11 @@ func DryRun(a *app.App, what string) (*Preview, error) {
 	p := &Preview{What: what}
 	switch what {
 	case ListSort:
-		p.Title = T("preview the sort")
+		p.Title = T("Sort preview")
 	case ListSave:
-		p.Title = T("preview saving")
+		p.Title = T("Preview saving")
 	case ListLaunch:
-		p.Title = T("preview the launch")
+		p.Title = T("Launch preview")
 	default:
 		return nil, fmt.Errorf("no preview for %s", what)
 	}
@@ -230,14 +230,14 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 			return "", nil, err
 		}
 		if r.Unchanged {
-			return T("no changes to save"), r.Warnings, nil
+			return T("No changes to save"), r.Warnings, nil
 		}
-		msg := Tf("saved as v%d", r.Version)
+		msg := Tf("Saved as v%d", r.Version)
 		if len(r.Links) > 0 {
-			msg = Tf("saved as v%d; %d Mods/ links updated", r.Version, len(r.Links))
+			msg = Tf("Saved as v%d · %d Mods/ links updated", r.Version, len(r.Links))
 		}
 		if r.Running != nil {
-			msg += "  " + T("the game reads it on its next start")
+			msg += "  " + T("Game reads it on next start")
 		}
 		return msg, r.Warnings, nil
 	case ListLaunch:
@@ -247,9 +247,9 @@ func apply(a *app.App, what string, move bool) (text string, ws []app.Warning, e
 		}
 		// The most likely trouble goes with it (16 §2.3, never blocking): the TUI has no
 		// launch page, so its status line is where the player reads it.
-		text := T("the game is starting") + steamNoExeNote(r.Launch)
+		text := T("Game starting") + steamNoExeNote(r.Launch)
 		if h := launchHintNow(a); h != nil {
-			return text + "  " + Tf("watch for: %s", h.Text), r.Warnings, nil
+			return text + "  " + Tf("Watch for: %s", h.Text), r.Warnings, nil
 		}
 		return text, r.Warnings, nil
 	}
@@ -262,9 +262,9 @@ func UndoRedo(a *app.App, redo bool) (string, error) {
 		return "", err
 	}
 	if redo {
-		return T("redid the change"), nil
+		return T("Redid the change"), nil
 	}
-	return T("undid the last change"), nil
+	return T("Undid the last change"), nil
 }
 
 // RestoreAll puts every staged mod back where it was (T).
@@ -274,7 +274,7 @@ func RestoreAll(a *app.App) (string, error) {
 		return "", err
 	}
 	if len(staged) == 0 {
-		return T("staging is empty"), nil
+		return T("Staging is empty"), nil
 	}
 	var refs []string
 	for _, s := range staged {
@@ -283,7 +283,7 @@ func RestoreAll(a *app.App) (string, error) {
 	if _, err := a.Restore(refs, app.Placement{}); err != nil {
 		return "", err
 	}
-	return Tf("put %s back in place", Plural(len(refs), "mod")), nil
+	return Tf("Put %s back in place", Plural(len(refs), "mod")), nil
 }
 
 // Swap replaces an enabled mod by another copy of it (x).
@@ -291,7 +291,7 @@ func Swap(a *app.App, st *app.LoadoutState, id string) (string, error) {
 	if _, err := a.Swap(st.Ix.Ref(id), ""); err != nil {
 		return "", err
 	}
-	return Tf("switched the version of %s", Named(st, []string{id})), nil
+	return Tf("Switched the version of %s", Named(st, []string{id})), nil
 }
 
 // LaunchPack plays a pack as an Outcome: a refusal because of folders that can move into the
@@ -302,7 +302,7 @@ func LaunchPack(a *app.App, name string, move bool) *Outcome {
 	if err != nil {
 		return refused(a, o, err)
 	}
-	o.Text = Tf("pack %s: the game is starting", name) + steamNoExeNote(r.Plan)
+	o.Text = Tf("Pack %s · game starting", name) + steamNoExeNote(r.Plan)
 	if len(r.Moved) > 0 {
 		o.Text += "  " + Tf("%d folders moved into the backup library", len(r.Moved))
 	}
@@ -316,7 +316,7 @@ func steamNoExeNote(p *app.LaunchPlan) string {
 	if p == nil || p.SteamNoExe == "" {
 		return ""
 	}
-	return "  " + Tf("started directly, not through Steam: Steam would look for %s, which this game version does not have", p.SteamNoExe)
+	return "  " + Tf("Started directly, not through Steam: Steam would look for %s, which this game version does not have", p.SteamNoExe)
 }
 
 func sortResultText(r *app.SortResult) string {
@@ -329,7 +329,7 @@ func sortResultText(r *app.SortResult) string {
 
 func sortChangeText(r *app.SortResult) string {
 	if len(r.Changes) == 0 {
-		return T("the order is already right")
+		return T("Order already correct")
 	}
 	var added []string
 	moved := 0
@@ -349,7 +349,7 @@ func sortChangeText(r *app.SortResult) string {
 	}
 	if len(added) > 0 {
 		// what the sort put in (Core, Archo Monitor: 08 §1.1) by name
-		return Tf("sorted: added %s, %d moved", strings.Join(added, T(", ")), moved)
+		return Tf("Sorted · added %s · %d moved", strings.Join(added, T(", ")), moved)
 	}
 	strong := 0
 	for _, b := range order.Broken(r.Input, r.Result) {
@@ -359,7 +359,7 @@ func sortChangeText(r *app.SortResult) string {
 	}
 	if strong > 0 {
 		// Strong ones first (08 §1.3): they are what the sort mattered for.
-		return Tf("sorted: %d moved, strong requirements put right: %d", len(r.Changes), strong)
+		return Tf("Sorted · %d moved · %d strong requirements put right", len(r.Changes), strong)
 	}
-	return Tf("sorted: %d moved, only weaker preferences were out of order", len(r.Changes))
+	return Tf("Sorted · %d moved · only weaker preferences were out of order", len(r.Changes))
 }

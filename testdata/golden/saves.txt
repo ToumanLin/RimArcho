@@ -1,7 +1,7 @@
 $ archo saves list
 saves: 5 saves in 3 colonies
   Broken  1 save, latest 2026-10-01 09:50
-    sv:<Broken.rws>  Broken      2026-10-01 09:50  meta only  plan:default (launch)     will not load cleanly
+    sv:<Broken.rws>  Broken      2026-10-01 09:50  meta only  plan:default (launch)     Won't load cleanly
   Tundra  3 saves, latest 2026-10-01 09:40
     sv:<Autosave-1.rws>  Autosave-1  2026-10-01 09:40  meta only  plan:default (launch)     loads, but content will be lost
     sv:<Tundra 2.rws>  Tundra 2    2026-10-01 09:30  meta only  plan:default (launch)     loads, but content will be lost
@@ -15,7 +15,7 @@ next:
 $ archo saves list --attention
 saves: 3 saves in 2 colonies (attention)
   Broken  1 save, latest 2026-10-01 09:50
-    sv:<Broken.rws>  Broken      2026-10-01 09:50  meta only  plan:default (launch)  will not load cleanly
+    sv:<Broken.rws>  Broken      2026-10-01 09:50  meta only  plan:default (launch)  Won't load cleanly
   Tundra  3 saves, latest 2026-10-01 09:40
     sv:<Autosave-1.rws>  Autosave-1  2026-10-01 09:40  meta only  plan:default (launch)  loads, but content will be lost
     sv:<Tundra 2.rws>  Tundra 2    2026-10-01 09:30  meta only  plan:default (launch)  loads, but content will be lost
@@ -120,7 +120,7 @@ next:
   archo saves fix sv:<Tundra 2.rws> --launch --dry-run
 
 $ archo saves show Broken
-sv:<Broken.rws> Broken  [will not load cleanly]
+sv:<Broken.rws> Broken  [Won't load cleanly]
   colony: Broken (1 save)
   game: 1.6.4633 rev1261, env:main runs 1.6.4633 rev1261
   list: plan:default (saved after a launch of it)

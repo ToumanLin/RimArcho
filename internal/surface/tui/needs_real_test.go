@@ -161,7 +161,7 @@ func TestT8NeedsReal(t *testing.T) {
 			if !did || m.sayKind == sayFail {
 				t.Errorf("%q: key %s (%s) did nothing: status %q", text, k.key, k.label, m.status)
 			}
-			if m.panel != nil && m.panel.title == T("order requirements that contradict each other") {
+			if m.panel != nil && m.panel.title == T("Order requirements that contradict each other") {
 				for _, l := range m.panel.lines {
 					t.Logf("    cycle: %s", l)
 					if leakRe.MatchString(l) {

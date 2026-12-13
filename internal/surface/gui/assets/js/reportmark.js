@@ -1,7 +1,7 @@
 // The report mark (16 §2.4, §2.9, §2.14): a quiet flag on a Can it run item, and on a Mod
 // details line that rests on shared-log data or the replacement library. It opens Feedback
-// with the template filled in from what the player was looking at: "this is wrong" (the wrong
-// diagnosis template with the item's ID) or "the data is outdated" (outdated data with the Mod
+// with the template filled in from what the player was looking at: "This is wrong" (the wrong
+// diagnosis template with the item's ID) or "Data is outdated" (outdated data with the Mod
 // and the item that showed it). Nothing is sent from here: Feedback's form and preview come
 // first, as for any report.
 import { el, T } from "./state.js";
@@ -22,10 +22,10 @@ export function reportMark({ finding = "", mod = "", wrong = true, suspect = "" 
   b.type = "button";
   b.innerHTML = icon.report || "";
   const acts = [];
-  if (wrong && finding) acts.push({ label: T("this is wrong"), run: () => startReport("diagnosis", { finding }) });
-  if (mod) acts.push({ label: T("the data is outdated"), run: () => startReport("data", finding ? { mod, finding } : { mod }) });
-  if (suspect) acts.push({ label: T("report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
-  const name = acts.length > 1 ? T("report it") : acts[0]?.label || "";
+  if (wrong && finding) acts.push({ label: T("This is wrong"), run: () => startReport("diagnosis", { finding }) });
+  if (mod) acts.push({ label: T("Data is outdated"), run: () => startReport("data", finding ? { mod, finding } : { mod }) });
+  if (suspect) acts.push({ label: T("Report suspicious mod…"), run: () => document.dispatchEvent(new CustomEvent("report-suspect", { detail: suspect })) });
+  const name = acts.length > 1 ? T("Report") : acts[0]?.label || "";
   b.title = name;
   b.setAttribute("aria-label", name);
   b.onclick = (e) => {

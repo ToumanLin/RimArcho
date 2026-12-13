@@ -61,7 +61,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     textInput = el("input", "fs-input");
     textInput.spellcheck = false;
     textInput.value = X.text;
-    textInput.placeholder = T("text to find");
+    textInput.placeholder = T("Text to find");
     textInput.oninput = () => {
       X.text = textInput.value;
     };
@@ -91,8 +91,8 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
     };
     top.append(textInput);
     for (const [name, label, title, key] of [
-      ["case", "Aa", "case sensitive", "alt+c"],
-      ["regex", ".*", "regular expression", "alt+r"]
+      ["case", "Aa", "Case sensitive", "alt+c"],
+      ["regex", ".*", "Regular expression", "alt+r"]
     ]) {
       const b = button(label, "", () => toggle(name), "quiet small fs-toggle");
       b.dataset.option = name;
@@ -182,7 +182,7 @@ export function createQuery(X, queryCard, { run, shortcuts, stop, focusResults, 
       .split(/\s+/)
       .filter(Boolean)
       .find((w) => !kinds.some((k) => k.toLowerCase() === w.replace(/^-/, "").toLowerCase()));
-    validation.textContent = unknown ? Tf("unknown file kind: %s", unknown) : "";
+    validation.textContent = unknown ? Tf("Unknown file kind: %s", unknown) : "";
     validation.hidden = !unknown;
     filesBar.input.setAttribute("aria-invalid", String(!!unknown));
     return !unknown;

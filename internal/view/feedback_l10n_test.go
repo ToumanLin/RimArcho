@@ -30,7 +30,7 @@ func TestFeedbackTranslationFix(t *testing.T) {
 	}
 	at := FeedbackAttachments(e.App, nil, o, nil)
 	text := FeedbackPreview(p.Text(), at)
-	for _, want := range []string{"interface language: en", "reference numbers (3)", `hom22  #screen .page.home .hm-hero > button  "launch"`, `%USERPROFILE%`, "set99  not numbered on this computer", "report: translation fix"} {
+	for _, want := range []string{"Interface language: en", "Reference numbers (3)", `hom22  #screen .page.home .hm-hero > button  "launch"`, `%USERPROFILE%`, "set99  not numbered on this computer", "Report: Translation fix"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("preview lacks %q:\n%s", want, text)
 		}
@@ -51,13 +51,13 @@ func TestFeedbackTranslationFix(t *testing.T) {
 		}
 		return "", ""
 	}
-	if l, _ := lead(); l != "wording that reads oddly in your language" {
+	if l, _ := lead(); l != "Wording that reads oddly in your language" {
 		t.Errorf("en lead %q", l)
 	}
 	for _, lang := range []string{"ko", "ru"} {
 		SetLang(lang)
 		l, n := lead()
-		if l == T("wording that reads oddly in your language") || !strings.Contains(n, "Claude") || !strings.Contains(n, `ctrl+\`) {
+		if l == T("Wording that reads oddly in your language") || !strings.Contains(n, "Claude") || !strings.Contains(n, `ctrl+\`) {
 			t.Errorf("%s: lead %q note %q", lang, l, n)
 		}
 	}

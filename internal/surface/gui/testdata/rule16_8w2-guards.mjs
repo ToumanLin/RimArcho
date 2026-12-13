@@ -187,7 +187,7 @@ test("rule16_8: an uninstall re-estimate removes the old confirm button until it
   rule168Reply = (m) => m === "UninstallPlan" ? (pending ? pending.promise : Promise.resolve(plan)) : new Promise(() => {});
   const { nav, document } = await opened();
   const screen = document.getElementById("screen");
-  const confirmButton = () => screen.querySelectorAll("button").find((b) => b.textContent.includes("uninstall RimArcho"));
+  const confirmButton = () => screen.querySelectorAll("button").find((b) => b.textContent.includes("Uninstall RimArcho"));
   await nav.go("uninstall"); await rule168Settle();
   assert.ok(confirmButton(), "the estimate shows no confirm button");
   let resolve; pending = { promise: new Promise((r) => { resolve = r; }) };

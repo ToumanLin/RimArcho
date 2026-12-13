@@ -245,7 +245,7 @@ func TestWorkshopUpdateCopyOps(t *testing.T) {
 	if op.Code != "pin-update" || op.Group != 4 || !op.Confirm || TaskLane(op.Code) != app.LaneFiles {
 		t.Fatalf("operation contract: %+v", op)
 	}
-	if Table()["update to the Workshop version"] != "更新至工坊版本" {
+	if Table()["Update to Workshop version"] != "更新至工坊版本" {
 		t.Fatal("missing action translation")
 	}
 }

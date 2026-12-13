@@ -28,8 +28,8 @@ export function openVersionList(act, run, show) {
       all = el("button", "btn small");
       all.hidden = true;
       head.append(title, all);
-      body = el("div", "body", T("loading…")); body.setAttribute("role", "list"); body.setAttribute("aria-labelledby", title.id);
-      const foot = el("div", "btns"), close = el("button", "", T("close"));
+      body = el("div", "body", T("Loading…")); body.setAttribute("role", "list"); body.setAttribute("aria-labelledby", title.id);
+      const foot = el("div", "btns"), close = el("button", "", T("Close"));
       close.append(keyCaps("esc"));
       close.onclick = pop.close;
       foot.append(close);
@@ -88,7 +88,7 @@ export function openVersionList(act, run, show) {
           body.append(row);
         }
       }
-      if (!data.groups.length) body.append(el("p", "muted", T("no version warnings")));
+      if (!data.groups.length) body.append(el("p", "muted", T("No version warnings")));
       body.scrollTop = scroll;
     } catch (e) {
       if (active()) { body.textContent = errText(e); all.hidden = true; }

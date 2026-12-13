@@ -55,30 +55,30 @@ const OpsLimit = oplog.MaxRows
 
 var opWhat = map[string]string{
 	oplog.Trash:              "moved to the recycle bin",
-	oplog.Delete:             "deleted for good",
-	oplog.SubscriptionAdd:    "subscribed to Mods",
-	oplog.SubscriptionUpdate: "updated subscriptions",
-	oplog.SubscriptionRemove: "removed a subscription",
-	oplog.Unsubscribe:        "unsubscribed on Steam",
-	oplog.Vote:               "voted on the Workshop",
-	oplog.ModsConfigWrite:    "wrote the list to the game",
-	oplog.LinkCreate:         "made links",
-	oplog.LinkRemove:         "removed links",
-	oplog.SaveRename:         "renamed a save",
-	oplog.SaveCopy:           "copied a save",
-	oplog.SaveBackup:         "backed up saves",
-	oplog.SaveTrash:          "recycled saves",
-	oplog.UpdateApply:        "updated RimArcho",
-	oplog.UpdateRollback:     "put RimArcho back",
+	oplog.Delete:             "Deleted for good",
+	oplog.SubscriptionAdd:    "Subscribed to mods",
+	oplog.SubscriptionUpdate: "Updated subscriptions",
+	oplog.SubscriptionRemove: "Removed a subscription",
+	oplog.Unsubscribe:        "Unsubscribed on Steam",
+	oplog.Vote:               "Voted on the Workshop",
+	oplog.ModsConfigWrite:    "Wrote the list to the game",
+	oplog.LinkCreate:         "Made links",
+	oplog.LinkRemove:         "Removed links",
+	oplog.SaveRename:         "Renamed a save",
+	oplog.SaveCopy:           "Copied a save",
+	oplog.SaveBackup:         "Backed up saves",
+	oplog.SaveTrash:          "Recycled saves",
+	oplog.UpdateApply:        "Updated RimArcho",
+	oplog.UpdateRollback:     "Rolled back RimArcho",
 	oplog.Uninstall:          "uninstalled",
-	oplog.Launch:             "started the game",
-	oplog.PlanSync:           "caught a list up with a collection",
-	oplog.LooksChoice:        "chose which Mod's textures the game shows",
-	oplog.LooksBuild:         "rebuilt RimArcho Looks Preference",
-	oplog.LooksStyle:         "added or removed a style of a look",
-	oplog.StylesBuild:        "rebuilt RimArcho Styles Preference",
-	oplog.Check:              "checked whether the list can run",
-	oplog.Scan:               "read the Mod folders",
+	oplog.Launch:             "Started the game",
+	oplog.PlanSync:           "Caught a list up with a collection",
+	oplog.LooksChoice:        "Chose which mod's textures the game shows",
+	oplog.LooksBuild:         "Rebuilt RimArcho Looks Preference",
+	oplog.LooksStyle:         "Added or removed a style of a look",
+	oplog.StylesBuild:        "Rebuilt RimArcho Styles Preference",
+	oplog.Check:              "Ran diagnostics",
+	oplog.Scan:               "Read the mod folders",
 }
 
 var opIcon = map[string]string{
@@ -90,11 +90,11 @@ var opIcon = map[string]string{
 }
 
 var opResult = map[string]string{
-	oplog.OK: "done", oplog.Failed: "failed", oplog.Refused: "refused", oplog.Partial: "partly done", oplog.Started: "did not finish",
+	oplog.OK: "done", oplog.Failed: "failed", oplog.Refused: "refused", oplog.Partial: "partly done", oplog.Started: "Did not finish",
 }
 
 var opOrigin = map[string]string{
-	oplog.GUI: "window", oplog.TUI: "terminal", oplog.CLI: "command line", oplog.MCP: "an agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "automatic",
+	oplog.GUI: "window", oplog.TUI: "terminal", oplog.CLI: "Command line", oplog.MCP: "Agent (MCP)", oplog.Agent: "Archo", oplog.Auto: "automatic",
 }
 
 // OpWhat is an op code in the player's words.
@@ -119,7 +119,7 @@ func Operations(a *app.App) (*OpsPage, error) {
 	if loc == nil {
 		loc = time.Local
 	}
-	p := &OpsPage{Rows: []OpRow{}, Kept: Tf("kept %d days, at most %d rows", int(oplog.MaxAge/(24*time.Hour)), oplog.MaxRows)}
+	p := &OpsPage{Rows: []OpRow{}, Kept: Tf("Kept %d days · at most %d rows", int(oplog.MaxAge/(24*time.Hour)), oplog.MaxRows)}
 	parents := map[int64]bool{}
 	for _, r := range rows {
 		if r.Batch == 0 {
@@ -154,7 +154,7 @@ func Operations(a *app.App) (*OpsPage, error) {
 	}
 	p.Count = len(p.Rows)
 	if p.Count == 0 {
-		p.Empty = T("RimArcho has not changed any of your files yet")
+		p.Empty = T("RimArcho has not changed any files yet.")
 	}
 	return p, nil
 }
@@ -223,16 +223,16 @@ func opBack(r oplog.Row) string {
 	}
 	switch r.Op {
 	case oplog.Trash, oplog.SaveTrash, oplog.SubscriptionRemove:
-		return T("in the system recycle bin")
+		return T("In the system recycle bin")
 	case oplog.PlanSync:
-		return T("in the list's history")
+		return T("In the list's history")
 	case oplog.ModsConfigWrite:
 		if v := oplog.VersionOf(r.Detail); v != "" {
-			return Tf("in the list's history, as %s", v)
+			return Tf("In the list's history as %s", v)
 		}
-		return T("in the list's history")
+		return T("In the list's history")
 	case oplog.UpdateApply:
-		return T("the previous release is on GitHub")
+		return T("The previous release is on GitHub")
 	}
 	return ""
 }

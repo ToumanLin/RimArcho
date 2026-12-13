@@ -58,7 +58,7 @@ test("the current version is open; another reads its text once, when opened; old
   toggle.onclick({ stopPropagation() {} });
   await flush();
   assert.deepEqual(asked, ["1.1.4"]);
-  // "older versions": 1.1.3 is drawn only once the fold opens
+  // "Older versions": 1.1.3 is drawn only once the fold opens
   assert.ok(!folds[2].textContent.includes("1.1.3"));
   folds[2].children[0].children.at(-1).onclick({ stopPropagation() {} });
   await flush();

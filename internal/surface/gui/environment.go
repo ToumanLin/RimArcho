@@ -116,7 +116,7 @@ func (s *API) queueEnvironment(request uint64, name, kind string, plan int64, pa
 		if kind == view.RowPlan {
 			_, result.Text, err = view.UsePlan(r, plan)
 		} else {
-			result.Text = view.Tf("switched to %s", name)
+			result.Text = view.Tf("Switched to %s", name)
 		}
 		if err != nil {
 			result.Error = err.Error()

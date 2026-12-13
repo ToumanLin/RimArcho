@@ -55,7 +55,7 @@ func rule162W2RowAt(m *model, s string) int {
 func TestRule162W2TUIUpdatesLists(t *testing.T) {
 	t.Parallel()
 	m := rule162W2Updates(t)
-	for k, head := range map[string]string{"1": "1 sources", "2": "2 waiting for you to update", "3": "3 already updated"} {
+	for k, head := range map[string]string{"1": "1 sources", "2": "2 Waiting for you to update", "3": "3 Already updated"} {
 		at := rule162W2RowAt(m, head)
 		if at < 0 || m.chg.rows[at].kind != chHead {
 			t.Fatalf("no heading %q:\n%s", head, chText(m))

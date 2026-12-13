@@ -16,14 +16,14 @@ func TestSettingsMonitor(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, g := range view.SettingSections(view.SettingsPage(e.App, st)) {
-		if g.Title != "game log" {
+		if g.Title != "Game log" {
 			continue
 		}
 		it := g.Items[0]
 		if it.Value != "on" || strings.Join(it.Argv, " ") != "config set monitor.default {}" || view.SettingCommand([]string{"config", "set", "monitor.default", "off"}) != nil {
 			t.Fatalf("item %+v", it)
 		}
-		if len(g.Items) < 2 || g.Items[1].Value != "not installed" {
+		if len(g.Items) < 2 || g.Items[1].Value != "Not installed" {
 			t.Fatalf("installed item %+v", g.Items)
 		}
 		return
@@ -51,12 +51,12 @@ func TestSettingsWording(t *testing.T) {
 				switch it.Argv[2] {
 				case "ui.gpu":
 					found++
-					if it.Note != "" || it.Hover != view.T("uses about 20–35 MB less memory and draws in software") || it.ValueNote != view.T("takes effect next time you open RimArcho") {
+					if it.Note != "" || it.Hover != view.T("Uses about 20–35 MB less memory and draws in software") || it.ValueNote != view.T("Applies next time RimArcho opens") {
 						t.Errorf("GPU help: %+v", it)
 					}
 				case "monitor.default":
 					found++
-					if it.Note != "" || it.Hover != view.T("new lists, and every sort") {
+					if it.Note != "" || it.Hover != view.T("New lists and every sort") {
 						t.Errorf("Monitor help: %+v", it)
 					}
 				}

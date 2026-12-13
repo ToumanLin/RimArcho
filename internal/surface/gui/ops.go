@@ -77,11 +77,11 @@ func (s *API) MoveShown(ids []string, d int, shown []int) (*view.Result, error) 
 	}
 	ps := view.Positions(st, ids)
 	if len(ps) == 0 {
-		return nil, errors.New(view.T("only enabled mods can be moved"))
+		return nil, errors.New(view.T("Only enabled mods can be moved"))
 	}
 	at := view.StepAt(shown, ps, d)
 	if at == 0 {
-		return &view.Result{Text: view.T("already at the edge of the rows shown")}, nil
+		return &view.Result{Text: view.T("Already at the edge of the rows shown")}, nil
 	}
 	return s.after(view.Place(s.a, view.Active, s.object(ids, nil), at))
 }
@@ -150,9 +150,9 @@ func (s *API) SetModAlias(id, alias string) (string, error) {
 	}
 	s.lib = nil
 	if strings.TrimSpace(alias) == "" {
-		return s.text(view.Tf("cleared the alias of %s", m.Name), nil)
+		return s.text(view.Tf("Cleared the alias of %s", m.Name), nil)
 	}
-	return s.text(view.Tf("saved the alias of %s", m.Name), nil)
+	return s.text(view.Tf("Alias of %s saved", m.Name), nil)
 }
 
 // SetModNote sets a Mod's Lineage note ("" clears it).

@@ -182,7 +182,7 @@ func FilterBoard(b *Board, search string, filters []string, f MatchFacts, groups
 	return out
 }
 
-// moveNoTag puts has:notag ("no tag", the Mods without a tag) last in the tags group, where a
+// moveNoTag puts has:notag ("No tag", the Mods without a tag) last in the tags group, where a
 // player checking their tags looks for it (16 §3.7), rather than among has:'s values. Its
 // filter stays has:notag, so it counts and toggles as a has: value.
 func moveNoTag(groups []LibGroup) []LibGroup {
@@ -343,7 +343,7 @@ func sortBar(k string, vs []LibChoice) {
 }
 
 func barKeyTitle(k string) string {
-	return map[string]string{"lists": T("lists"), "tag": T("tags"), "source": T("library source"), "location": T("location"), "version": T("supported versions"), "content": T("content"), "category": T("category"), "lang": T("game language"), "has": T("has"), "added": T("added"), "auto": T("suggested tags")}[k]
+	return map[string]string{"lists": T("Lists"), "tag": T("Tags"), "source": T("Library source"), "location": T("Location"), "version": T("Supported versions"), "content": T("content"), "category": T("category"), "lang": T("Game language"), "has": T("Has"), "added": T("Added"), "auto": T("Suggested tags")}[k]
 }
 
 func barValueText(k, v string) string {
@@ -353,7 +353,7 @@ func barValueText(k, v string) string {
 	case "legacy-source":
 		return T(map[string]string{"workshop": "workshop", "local": "local", "official": "official", "copy": "local copy", "git": "git", "steamcmd": "SteamCMD"}[v])
 	case "content":
-		return T(map[string]string{"assembly": "with a DLL", "xml": "XML only", "language": "language pack"}[v])
+		return T(map[string]string{"assembly": "With a DLL", "xml": "XML only", "language": "Language pack"}[v])
 	case "category":
 		return CategoryText(v)
 	case "auto":
@@ -361,7 +361,7 @@ func barValueText(k, v string) string {
 	case "lang":
 		return LangValueText(v)
 	case "has":
-		return T(map[string]string{"problem": "a problem", "error": "an error", "note": "a note", "alias": "an alias", "notag": "no tag", "auto": "a suggested tag"}[v])
+		return T(map[string]string{"problem": "a problem", "error": "an error", "note": "a note", "alias": "an alias", "notag": "No tag", "auto": "a suggested tag"}[v])
 	case "added":
 		return addedText(v)
 	}

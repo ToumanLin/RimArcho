@@ -56,7 +56,7 @@ func (s *API) CastWorkshopVote(ws, dir string) (*WorkshopVoteState, error) {
 
 func (s *API) vote(ws, dir string) (*WorkshopVoteState, error) {
 	if !view.IsNumber(ws) {
-		return nil, errors.New(view.T("no Workshop ID: not a Workshop mod"))
+		return nil, errors.New(view.T("No Workshop ID: not a Workshop mod"))
 	}
 	s.mu.Lock()
 	a, err := s.a.ReadSession()
@@ -94,17 +94,17 @@ func voteState(v *app.WorkshopVote, err error) *WorkshopVoteState {
 	case errors.As(err, &u):
 		switch u.Kind() {
 		case "signed-out":
-			return &WorkshopVoteState{State: "signed-out", Text: view.T("sign in to Steam to vote")}
+			return &WorkshopVoteState{State: "signed-out", Text: view.T("Sign in to Steam to vote")}
 		case "offline":
-			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline: go online to vote")}
+			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline. Go online to vote")}
 		case "no-dll":
-			return &WorkshopVoteState{State: "no-dll", Text: view.Tf("the game folder has no %s: check the game's files in Steam", steamworks.LibName)}
+			return &WorkshopVoteState{State: "no-dll", Text: view.Tf("The game folder has no %s. Verify the game's files in Steam", steamworks.LibName)}
 		case "not-valve":
-			return &WorkshopVoteState{State: "not-valve", Text: view.Tf("the game's %s is not Valve's: votes need Steam's own", steamworks.LibName)}
+			return &WorkshopVoteState{State: "not-valve", Text: view.Tf("The game's %s is not Valve's. Votes need Steam's own", steamworks.LibName)}
 		case "unfinished":
-			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time; the vote may have gone through: look again in a moment")}
+			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time. The vote may have gone through: check again shortly")}
 		}
-		return &WorkshopVoteState{State: "steam", Text: view.T("start Steam to vote (with an account that owns RimWorld)")}
+		return &WorkshopVoteState{State: "steam", Text: view.T("Start Steam to vote (with an account that owns RimWorld)")}
 	case errors.As(err, &r):
 		return &WorkshopVoteState{State: "failed", Text: voteFailText(r.Result)}
 	}

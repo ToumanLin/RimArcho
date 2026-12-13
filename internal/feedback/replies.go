@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-// Replies (16 §2.14 Feedback, "my reports"): the relay hands back a token with each report,
+// Replies (16 §2.14 Feedback, "My reports"): the relay hands back a token with each report,
 // and GET /status/<n>?t=<token> on the relay returns the issue's state and the repository
 // owner's comments only. RimArcho keeps the reports it sent in ReportsFile and asks at start
 // and when the Feedback page opens; nothing is pushed and nothing is sent back.

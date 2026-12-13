@@ -30,7 +30,7 @@ export function rowReasons(it, st, reasons) {
   const k = it.id || (it.missing && it.ref);
   const rs = (k && reasons && reasons[k]) || [];
   if (rs.length) return rs;
-  if (it.missing) return [{ status: st, mark: "missing", text: T("not installed") }];
+  if (it.missing) return [{ status: st, mark: "missing", text: T("Not installed") }];
   if (st === 1) return [dimReason(it, st)];
   return [];
 }
@@ -42,9 +42,9 @@ const RESCAN = new Set(["gone", "unsubscribed", "not-subscribed"]);
 // dimReason: why the game cannot load a dimmed row and what to do (view.Item Why / Next),
 // with rescan when that is the step. A refused enable opens it (badgepop.js pinFor).
 export function dimReason(it, st = 1) {
-  const r = { status: st, mark: "unloadable", text: it.why ? Tf("the game cannot load it: %s", it.why) : T("the game cannot load it") };
+  const r = { status: st, mark: "unloadable", text: it.why ? Tf("The game can't load it: %s", it.why) : T("The game can't load it") };
   if (it.next) r.why = it.next;
-  r.actions = RESCAN.has(it.cause) ? [{ kind: "rescan", label: T("rescan") }] : [];
+  r.actions = RESCAN.has(it.cause) ? [{ kind: "rescan", label: T("Rescan") }] : [];
   if (!r.actions.length) delete r.actions;
   return r;
 }

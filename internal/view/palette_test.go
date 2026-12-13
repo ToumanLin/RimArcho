@@ -30,7 +30,7 @@ func TestPalScoreFuzzy(t *testing.T) {
 		{"addd cube", e("Add Cube", "", ""), 3},                         // an extra letter
 		{"sotr", e("x", "sort", ""), 3},                                 // a swap in the alias
 		{"subscirbe", e("x", "subscribe", ""), 3},                       // a swap in a long word
-		{"subscirbe", e("add a subscription", "", ""), 0},               // 3 edits from subscription
+		{"subscirbe", e("Add a subscription", "", ""), 0},               // 3 edits from subscription
 		{"subscirbe", e("x", "", "", "subscribe"), 3},                   // the match name (a command's ID)
 		{"search files", e("x", "", "", "search files"), 6},
 		{"srt", e("x", "sort", ""), 2},                                 // letters in order
