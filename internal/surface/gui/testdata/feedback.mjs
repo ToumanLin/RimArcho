@@ -96,3 +96,17 @@ test("an attached part's chip says its short name; the heading with the file lea
   assert.ok(log.title.includes("E1 exception x3"));
   assert.ok(chips.some((c) => c.textContent === "the Mod Harmony"), "a section without a part keeps its heading");
 });
+
+test("a similar request's +1 and number come first in its row, its title last (GitHub #82)", async () => {
+  const timers = [];
+  const h = await setup({ FeedbackSimilar: async () => [{ number: 42, title: "a long title", url: "u", plus: 3 }] },
+    { setTimeout: (f) => { timers.push(f); return timers.length; } });
+  await h.m.open(); await flush(); await flush();
+  const field = h.screen.querySelector(".fb-q .field");
+  field.value = "sort by update date"; field.oninput();
+  for (const f of timers.splice(0)) await f();
+  await flush();
+  const row = h.screen.querySelector(".fb-sim-row");
+  assert.ok(row, "the similar request is listed");
+  assert.deepEqual(row.children.map((c) => c.className.split(/\s+/).find((k) => k.startsWith("fb-"))), ["fb-plus", "fb-rep-num", "fb-sim-t"]);
+});

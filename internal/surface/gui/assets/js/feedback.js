@@ -633,7 +633,6 @@ function drawSimilar() {
     const row = el("div", "fb-sim-row");
     const t = button(r.title, "", () => api.OpenURL(r.url).catch(e => say("fail", errText(e))), "link fb-sim-t");
     t.title = T("Open on GitHub");
-    row.append(t, el("span", "fb-rep-num num", "#" + r.number));
     const plus = button(r.given ? `+${r.plus} ✓` : `+1  ${r.plus}`, "", held(async () => {
       plus.disabled = true;
       try { r.plus = await api.FeedbackPlus(r.number); r.given = true; say("ok", Tf("+1 for #%d", r.number)); }
@@ -642,7 +641,8 @@ function drawSimilar() {
     }), "fb-plus" + (r.given ? " given" : ""));
     plus.disabled = !!r.given;
     plus.title = r.given ? T("+1 given") : T("+1: you want this too");
-    row.append(plus);
+    // +1 and the number first: a narrow window cuts the title, never them (GitHub #82)
+    row.append(plus, el("span", "fb-rep-num num", "#" + r.number), t);
     card.append(row);
   }
   box.append(head, card);
