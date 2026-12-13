@@ -84,12 +84,14 @@ type LibCells struct {
 	Added   string `json:"added,omitempty"` // when a scan first found the Mod (Lineage rows)
 }
 
-// LibColumns are the table's columns: key (= the sort), shown by default.
+// LibColumns are the table's columns: key (= the sort), shown by default. The update date is
+// shown by default since GitHub #80/#81 (players check what the Workshop updated); a player
+// who saved column choices before keeps them (ui.gui.library.columns lists every column).
 var LibColumns = []struct {
 	Key   string
 	Shown bool
 }{{"name", true}, {"size", true}, {"state", true}, {"source", true}, {"used", true},
-	{"updated", false}, {"added", false}, {"version", false}, {"author", false}, {"tags", false}, {"played", false}}
+	{"updated", true}, {"added", false}, {"version", false}, {"author", false}, {"tags", false}, {"played", false}}
 
 // LibColumn is a table column: its key (= its sort), header, shown by default.
 type LibColumn struct {

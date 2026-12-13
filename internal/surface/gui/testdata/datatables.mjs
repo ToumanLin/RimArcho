@@ -113,6 +113,14 @@ test("legacy column settings survive extraction; malformed settings cannot hide 
   assert.equal(tasks[0].shown, true); assert.equal(tasks[0].w, defs[0].w); assert.equal(tasks[1].w, 180);
 });
 
+test("a column shown by default since (the library's update date, GitHub #80) shows only for players who never saved column choices", async () => {
+  const h = await setup();
+  const defs = [{ key: "name", w: 200, fixed: true, shown: true }, { key: "size", w: 80, shown: true }, { key: "updated", w: 90, shown: true }];
+  assert.equal(h.mergeColumns(defs, "").find((c) => c.key === "updated").shown, true, "no saved choices: the new default");
+  const saved = JSON.stringify([{ key: "name", shown: true, w: 260 }, { key: "size", shown: true, w: 80 }, { key: "updated", shown: false, w: 90 }]);
+  assert.equal(h.mergeColumns(defs, saved).find((c) => c.key === "updated").shown, false, "saved choices stay as saved");
+});
+
 test("packs and pack mods render the shared table; dry run toggles inline and rejects late replies", async () => {
   const h = await setup(), previews = [], visits = [];
   Object.assign(h.api, {

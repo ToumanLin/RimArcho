@@ -32,7 +32,7 @@ const COLS_KEY = "ui.gui.library.columns";
 const VIEW_KEY = "ui.gui.library.view"; // "mods" or "tags" (16 §2.9)
 // a column's width when the player has not set one; the name column takes whatever is left
 // (its width here is its least), so the table grows with the window
-const WIDTH = { name: 200, size: 72, state: 116, source: 120, used: 150, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84 };
+const WIDTH = { name: 200, size: 72, state: 104, source: 96, used: 120, updated: 84, added: 84, version: 64, author: 130, tags: 160, played: 84 };
 // columns whose natural order is A to Z (the arrow points up); the rest start biggest or newest
 const ASC = new Set(["name", "source", "author", "tags"]);
 const L = {
