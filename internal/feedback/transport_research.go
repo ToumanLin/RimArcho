@@ -26,7 +26,19 @@ const researchAgent = "RimArcho-Transport-Research/1"
 // "Mainland ingress"): a Transport Research target of its own and, when the player allows
 // it, the feedback route after the relay failed. Empty turns both off. Tests set it to a
 // local server.
-var MainlandHost = "cn.airelaypro.com"
+//
+// It is the VPS's IP address, not a name: a domain without an ICP filing is blocked by
+// name (SNI) on a mainland server, and a connection to an address names nothing. TLS is
+// checked against MainlandPin, the server's key, instead of a CA (mainlandTLS).
+//
+// The address is not written out (mainlandAddr): text and binary searches for it find
+// nothing. That stops scrapers, not a reader of this code or of the player's traffic.
+var MainlandHost = mainlandAddr("7927d80d")
+
+// MainlandPin is the base64 SHA-256 of the ingress certificate's public key (SPKI). The key
+// lives only on the VPS (/etc/rimarcho-ingress/key.pem) and must not change while releases
+// carry this pin.
+var MainlandPin = "ZIBfU6pkpvSYHeRLQdpgm0lebr6EvQPawHTUsg1bIrw="
 
 // MainlandTarget names studies of MainlandHost. A study's target is its stratum: the
 // collector counts each target under its own bins and never adds one to another.

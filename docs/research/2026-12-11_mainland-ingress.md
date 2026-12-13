@@ -7,11 +7,10 @@ It went live on 2026-12-11.
 
 - `rimarcho-ingress` on the VPS listens on :443, TCP and UDP. Its certificate for
   `cn.airelaypro.com` comes from Let's Encrypt and renews by itself.
-- `cn.airelaypro.com` has no ICP filing (the filed domain is another one). Tencent may
-  block it once its checks notice. Clients lose nothing then: the ingress is only tried
-  after the Worker failed. If that happens, move to a subdomain of the filed domain:
-  an A record, `deploy.ps1 -Listen :443 -Acme <host>`, and `feedback.MainlandHost` in a
-  release.
+- `cn.airelaypro.com` has no ICP filing and was blocked by name on 2026-12-12. Since then
+  RimArcho connects by the VPS's IP address with no SNI and pins the self-signed
+  certificate's key (`feedback.MainlandPin`); the name keeps its Let's Encrypt certificate
+  for connections that use it. Changing the VPS's address or its key needs a release.
 - The Worker counts ingress clients by the ingress's sender hash (`INGRESS_SECRET`) and
   keeps Beijing research results under `bj:` bins.
 

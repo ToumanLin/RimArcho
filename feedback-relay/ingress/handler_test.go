@@ -11,6 +11,7 @@ import (
 	"crypto/x509"
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"io"
 	"math/big"
 	"net"
@@ -382,5 +383,47 @@ func TestRule17IngressSenderHash(t *testing.T) {
 	}
 	if h := send(newIngress(relay.URL, nil, nil), "198.51.100.7:1"); h.Get("X-Rimarcho-Sender") != "" || h.Get("X-Rimarcho-Ingress") != "" {
 		t.Fatal(h)
+	}
+}
+
+// TestRule17IngressAnswersByIP: a connection without a server name (RimArcho connects by IP)
+// gets the files' certificate, whose key RimArcho pins, also when Let's Encrypt serves the
+// host name; a pinned client accepts that key and refuses another (17 §2.2 "Mainland
+// ingress").
+func TestRule17IngressAnswersByIP(t *testing.T) {
+	pair, _ := testCert(t)
+	dir := t.TempDir()
+	certFile, keyFile := filepath.Join(dir, "cert.pem"), filepath.Join(dir, "key.pem")
+	der, _ := x509.MarshalPKCS8PrivateKey(pair.PrivateKey)
+	os.WriteFile(certFile, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: pair.Certificate[0]}), 0o600)
+	os.WriteFile(keyFile, pem.EncodeToMemory(&pem.Block{Type: "PRIVATE KEY", Bytes: der}), 0o600)
+	cfg, err := certificates(certFile, keyFile, "ingress.example", filepath.Join(dir, "acme"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := cfg.GetCertificate(&tls.ClientHelloInfo{ServerName: ""})
+	if err != nil || string(got.Certificate[0]) != string(pair.Certificate[0]) {
+		t.Fatal(err)
+	}
+	leaf, _ := x509.ParseCertificate(pair.Certificate[0])
+	tcp, _ := servers("127.0.0.1:0", cfg, newIngress("http://127.0.0.1:1", nil, nil))
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	go tcp.ServeTLS(ln, "", "")
+	defer tcp.Close()
+	for _, c := range []struct {
+		pin string
+		ok  bool
+	}{{pinOf(leaf), true}, {base64.StdEncoding.EncodeToString(make([]byte, 32)), false}} {
+		client := &http.Client{Timeout: 5 * time.Second, Transport: &http.Transport{TLSClientConfig: pinnedConfig(c.pin)}}
+		res, err := client.Get("https://" + ln.Addr().String() + "/health")
+		if (err == nil) != c.ok {
+			t.Fatal(c.ok, err)
+		}
+		if err == nil {
+			res.Body.Close()
+		}
 	}
 }
