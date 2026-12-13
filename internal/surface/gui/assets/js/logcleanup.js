@@ -1,4 +1,4 @@
-import { S, api, el, T, Tf, errText, say } from "./state.js";
+import { S, api, el, T, Tf, errText, say, fragment } from "./state.js";
 import * as pop from "./popups.js";
 import { visTip } from "./membar.js";
 
@@ -14,7 +14,7 @@ export function logSizeBadge(files, size, refresh) {
   b.dataset.logMenu = "";
   b.append(el("span", "num", size), el("span", "chev", "⌄"));
   const facts = files.map(f => Tf("%s is %s", f.label, f.oversized)).join(", ");
-  const tip = facts + ": " + T(gameRuns() ? "Game running. Close it first." : "Too large to analyse in full: trim or delete");
+  const tip = facts + ": " + fragment(T(gameRuns() ? "Game running. Close it first." : "Too large to analyse in full: trim or delete"));
   b.title = tip;
   b.setAttribute("aria-label", tip);
   pop.menuOpener(b);
@@ -59,7 +59,7 @@ async function preview(file, trim, refresh) {
       lines.push("", T("The log is deleted permanently and cannot be restored"));
     }
     pop.confirm(T(trim ? "Trim the game log" : "Delete the game log"), lines,
-      T(trim ? "trim" : "delete"), async () => {
+      T(trim ? "Trim" : "Delete"), async () => {
         try {
           await api.ApplyLogCleanup(p.Path, p.Token, trim);
           say("ok", T(trim ? "Game log trimmed" : "Game log deleted"));

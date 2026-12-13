@@ -114,6 +114,15 @@ export class Element {
 Element.TEXT_NODE = 3;
 Element.ELEMENT_NODE = 1;
 
+// realFragment is api.js's fragment (GitHub #78), for suites that stub state.js.
+let fragmentFn;
+export async function realFragment() {
+  if (fragmentFn) return fragmentFn;
+  const source = await readFile(new URL("../assets/js/api.js", import.meta.url), "utf8");
+  const names = source.match(/const NAMES = .*;\n/)[0], fn = source.match(/export function fragment[\s\S]*?\n}/)[0];
+  return (fragmentFn = new Function(names + fn.replace("export ", "") + "\nreturn fragment;")());
+}
+
 // loaded, if given, gets every module by its name
 export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   deps["/wails/runtime.js"] ||= {};
@@ -124,9 +133,11 @@ export async function loadModules(entry, deps, globals = {}, loaded = {}) {
   // Press feedback (press.js) is its own suite's; elsewhere a handler held() or busy() just runs.
   if (entry !== "./press.js") deps["./press.js"] ||= { held: (fn) => fn, busy: (_, work) => { try { return Promise.resolve(work()); } catch (e) { return Promise.reject(e); } }, label: () => "",
     pending: () => () => {}, done() {}, echo() {}, wirePress() {}, succeeded: () => true, keyName: () => "", keyButton: () => null, pressable: () => false };
+  if (deps["./api.js"]) deps["./api.js"].fragment ||= await realFragment();
   const state = deps["./state.js"];
   if (state) {
     state.esc ||= s => String(s); state.T ||= s => s; state.Tf ||= (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); }; state.keyCaps ||= k => { const c = state.el ? state.el("kbd", "", k) : new Element("kbd"); c.dataset.cap = k; return c; };
+    state.fragment ||= await realFragment();
     state.reply ||= r => { if (r == null) throw new Error("No reply from RimArcho. Try again."); return r; }; state.list ||= x => (Array.isArray(x) ? x : []);
   }
   const document = globals.document || {};

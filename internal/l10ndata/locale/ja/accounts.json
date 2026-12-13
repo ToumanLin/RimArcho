@@ -61,6 +61,7 @@
   "Authentication cache cleanup failed. Close SteamCMD and retry.": "認証キャッシュを削除できません。SteamCMDを終了して再試行してください",
   "Authentication cache path was redirected. Nothing was removed.": "認証キャッシュのパスが変更されていたため、何も削除しませんでした",
   "available": "利用可能",
+  "Available": "利用可能",
   "Available · Cookie expires %s": "利用可能 · Cookie有効期限：%s",
   "browser verification required": "ブラウザーによる認証が必要です",
   "Can't check incoming links in %s: %w": "%sの外部リンクを確認できません：%w",

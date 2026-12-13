@@ -290,7 +290,7 @@ func lastSaveLine(v *view.LastSaveView) string {
 	if title == "" {
 		title = T("Your last save")
 	}
-	l := title + "  " + v.Name + T(": ") + v.Verdict
+	l := title + "  " + v.Name + T(": ") + view.Fragment(v.Verdict)
 	if len(v.Lines) > 0 {
 		l += " (" + strings.Join(v.Lines, "; ")
 		if v.More > 0 {
@@ -328,12 +328,12 @@ func (m *model) needsConclusion() (string, string) {
 
 // needsHead is the list's name and the page's conclusion, shown in the context row.
 func (m *model) needsHead() string {
-	plan := T("the list")
+	plan := T("The list")
 	if m.st != nil && m.st.Plan != nil {
 		plan = m.st.Plan.Name
 	}
 	text, _ := m.needsConclusion()
-	return Tf("%s: %s", plan, text)
+	return plan + " · " + text // two facts (GitHub #78)
 }
 
 // memoryLine is the memory estimate as a status line: whether RAM and VRAM fit (16 §2.4).

@@ -17,7 +17,7 @@ func TestPackImportTextShowsCheck(t *testing.T) {
 		{Part: "dlc", Level: finding.Info, Text: "installed DLC not used by the pack: Royalty", Names: []string{"Royalty"}},
 	}}
 	got := PackImportText(&app.PackMatch{Pack: &app.Pack{Name: "p"}, Verified: true, Check: check})
-	for _, want := range []string{T("Every mod's files match the pack"), Tf("Built for %s · this game is %s", "1.6.4633 rev1261", "1.6.4871 rev590")} {
+	for _, want := range []string{T("Every mod's files match the pack"), Fragment(Tf("Built for %s · this game is %s", "1.6.4633 rev1261", "1.6.4871 rev590"))} {
 		if !strings.Contains(got, want) {
 			t.Errorf("import text %q lacks %q", got, want)
 		}

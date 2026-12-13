@@ -990,7 +990,7 @@ func PackUpdateOfferOf(u *app.PackUpdate) *PackUpdateOffer {
 		if d.Empty() {
 			o.Lines = append(o.Lines, T("Same Mods"))
 		}
-		list(Tf("added %d", len(d.Added)), d.Added)
+		list(Tf("Added %d", len(d.Added)), d.Added)
 		list(Tf("Removed %d", len(d.Removed)), d.Removed)
 		list(Tf("Changed %d", len(d.Changed)), d.Changed)
 		if d.Settings > 0 {

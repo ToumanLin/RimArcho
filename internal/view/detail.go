@@ -57,16 +57,16 @@ func HeaderFacts(mod *store.Mod, pos int, staged bool) []string {
 	facts := []string{SourceText(mod)}
 	if mod.Kind != source.Official {
 		if v := strings.Fields(mod.SupportedVersions); len(v) > 0 {
-			facts = append(facts, T("supports")+" "+strings.Join(v, " "))
+			facts = append(facts, T("Supports")+" "+strings.Join(v, " "))
 		}
 	}
 	switch {
 	case pos > 0:
 		// enabled: the list shows where (16 §2.5); the number was a word to decode
 	case staged:
-		facts = append(facts, T("staged"))
+		facts = append(facts, T("Staged"))
 	default:
-		facts = append(facts, T("not enabled"))
+		facts = append(facts, T("Not enabled"))
 	}
 	return facts
 }
@@ -99,6 +99,15 @@ func UnloadableWhy(st *app.LoadoutState, mod *store.Mod) string {
 		return T("Another copy loads instead (same package id)")
 	}
 	return T("The game can't load it")
+}
+
+// unloadableFragment is UnloadableWhy after ": " (Fragment), keeping the name of the copy
+// that loads instead.
+func unloadableFragment(st *app.LoadoutState, mod *store.Mod) string {
+	if c, _ := unloadableCause(st, mod); c == app.CauseDuplicate {
+		return UnloadableWhy(st, mod)
+	}
+	return Fragment(UnloadableWhy(st, mod))
 }
 
 // unloadableCause is app.UnloadableCause, or without a loadout state the causes the mod
@@ -155,7 +164,7 @@ func EnableRefusal(st *app.LoadoutState, mod *store.Mod) string {
 	if c, _ := unloadableCause(st, mod); c == "" {
 		return ""
 	}
-	s := Tf("Can't enable %s: %s", mod.DisplayName(), UnloadableWhy(st, mod))
+	s := Tf("Can't enable %s: %s", mod.DisplayName(), unloadableFragment(st, mod))
 	if next := UnloadableNext(st, mod); next != "" {
 		s += "  " + next
 	}
@@ -559,7 +568,7 @@ func rulesSection(a *app.App, ix *app.Index, mod *store.Mod) Section {
 		sec.Lines = append(sec.Lines, "  "+l)
 	}
 	if len(sec.Lines) == 0 {
-		sec.Lines = []string{"  " + T("none")}
+		sec.Lines = []string{"  " + T("None")}
 	}
 	return sec
 }
@@ -578,7 +587,7 @@ func historySection(a *app.App, ix *app.Index, id string) Section {
 	}
 	sec.Count = len(evs)
 	if len(evs) == 0 {
-		sec.Lines = []string{"  " + T("none")}
+		sec.Lines = []string{"  " + T("None")}
 	}
 	return sec
 }

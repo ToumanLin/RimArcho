@@ -97,7 +97,7 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 		if reason == T("removed from the Workshop (the author deleted it or made it private)") {
 			lines = append(lines, Tf("%d mods removed from the Workshop (the author deleted or hid them)", groups[reason]))
 		} else {
-			lines = append(lines, Tf("%d mods: %s", groups[reason], reason))
+			lines = append(lines, Tf("%d mods: %s", groups[reason], Fragment(reason)))
 		}
 	}
 	if len(short) > 0 {
@@ -105,10 +105,10 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 		for _, reason := range short[1:] {
 			reasons = Tf("%s · %s", reasons, reason)
 		}
-		r.Line = Tf("%s: %s", r.Line, reasons)
+		r.Line = Tf("%s: %s", r.Line, Fragment(reasons))
 	}
 	if c[app.ItemSkip] > 0 {
-		r.StateText = T("cancelled")
+		r.StateText = T("Cancelled")
 		r.Line = Tf("%d completed · %d cancelled", c[app.ItemOK], c[app.ItemSkip])
 		lines = append([]string{r.Line}, lines...)
 	}
@@ -116,7 +116,7 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 	if r.Say == "" {
 		r.Say = r.Line
 		// "Steam downloads it…", or what went into a list (11 §2.2)
-		if t.Result != "" && t.Result != T("subscription finished") {
+		if t.Result != "" && t.Result != T("Subscription finished") {
 			r.Say += "\n" + t.Result
 		}
 	}

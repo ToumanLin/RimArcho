@@ -416,15 +416,15 @@ func SourceKind(m *store.Mod) string {
 func SourceText(m *store.Mod) string {
 	switch SourceKind(m) {
 	case "official":
-		return T("official")
+		return T("Official")
 	case "workshop":
-		return T("workshop")
+		return T("Workshop")
 	case "git":
 		return "Git"
 	case "copy":
-		return T("local copy")
+		return T("Local copy")
 	}
-	return T("local")
+	return T("Local")
 }
 
 // DisabledSortKey keeps the Disabled column's order (16 §2.5): "" or "name", "updated"

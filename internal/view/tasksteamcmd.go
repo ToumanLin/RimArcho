@@ -58,7 +58,7 @@ func steamCMDLine(t *app.Task, now time.Time) string {
 		if it.Name == "" {
 			return text
 		}
-		return Tf("%s: %s", it.Name, text)
+		return Tf("%s: %s", it.Name, Fragment(text))
 	}
 	return ""
 }

@@ -420,7 +420,7 @@ func saveSwitch(own *app.Save, ownCheck *app.SaveCheck) *SaveSwitchView {
 	case app.LevelWarning:
 		verdict = T("Content will be lost")
 	}
-	w.Text = Tf("With %s and %s: %s", own.Env.Name, listOf(own), verdict)
+	w.Text = Tf("With %s and %s: %s", own.Env.Name, listOf(own), Fragment(verdict))
 	return w
 }
 
@@ -548,9 +548,14 @@ func fixView(f app.SaveFix, s *app.Save) SaveFixView {
 	case app.FixEnable: // the row says which Mod and which list
 		v.Label = T("Enable")
 	case app.FixDisableAdded:
-		v.Label = T("disable")
+		v.Label = T("Disable")
 	default:
-		v.Label = T(lowerFirst(f.Label))
+		// the app writes the label as a button ("Fix and launch"); the translations are kept
+		// under the lowercase key, and a button starts with a capital in every language (#78)
+		v.Label = f.Label
+		if t := T(lowerFirst(f.Label)); t != lowerFirst(f.Label) {
+			v.Label = upperFirst(t)
+		}
 	}
 	return v
 }
@@ -707,11 +712,11 @@ func lostDetails(mods []app.SaveMod, o *app.SaveOwned) *SaveIssueDetails {
 		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Colonists by race"), Names: races})
 	}
 	if len(o.Factions) > 0 {
-		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("factions"), Names: o.Factions})
+		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Factions"), Names: o.Factions})
 	}
 	if n := len(o.Classes); n > 0 {
 		shown := o.Classes[:min(n, app.OwnedDefNames)]
-		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("classes"), Names: shown, More: n - len(shown)})
+		d.Lost = append(d.Lost, SaveDetailLost{Kind: T("Classes"), Names: shown, More: n - len(shown)})
 	}
 	for _, x := range o.Defs {
 		kind := x.Type
@@ -1061,7 +1066,7 @@ func foldModRows(views []SaveIssueView, issues []app.SaveIssue, s *app.Save) []S
 	}
 	v := SaveIssueView{Kind: app.IssueDisabled, Level: level, Group: SaveGroupMods, Sign: "−", Mods: names, Fixes: []SaveFixView{},
 		Head: Tf("%d more mods installed but not in the list", len(names)), Title: namesText(names, 40),
-		Consequence: namesText(names, 12) + ": " + T("What they stored in the save is removed when the save loads without them")}
+		Consequence: namesText(names, 12) + ": " + Fragment(T("What they stored in the save is removed when the save loads without them"))}
 	if fix != nil {
 		fx := *fix
 		if fx.Action == "mods" {
@@ -1095,4 +1100,13 @@ func levelRank(l string) int {
 		return 1
 	}
 	return 0
+}
+
+// upperFirst starts s with a capital (a label in every language, #78).
+func upperFirst(s string) string {
+	r, n := utf8.DecodeRuneInString(s)
+	if n == 0 {
+		return s
+	}
+	return string(unicode.ToUpper(r)) + s[n:]
 }

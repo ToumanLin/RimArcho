@@ -1167,7 +1167,7 @@ func (s *API) Detail(id string, staged, fetch, refresh bool) (*Detail, error) {
 	case view.StatusUnloadable:
 		d.StatusText = view.UnloadableWhy(st, mod)
 	default:
-		d.StatusText = view.T("needs attention")
+		d.StatusText = view.T("Needs attention")
 	}
 	if ws := mod.WorkshopID(); view.IsNumber(ws) {
 		d.URL = view.WorkshopURL(ws)
@@ -1546,7 +1546,7 @@ func (s *API) SetTag(ids []string, tag string, remove bool) (string, error) {
 	if remove {
 		msg = view.Tf("Removed %s", tag)
 	}
-	return s.text(view.Tf("Tags of %s: %s", o.What, msg), err)
+	return s.text(view.Tf("Tags of %s: %s", o.What, view.Fragment(msg)), err)
 }
 
 // ---- whole tags: Mod library's Tag manager (16 §2.9) ----

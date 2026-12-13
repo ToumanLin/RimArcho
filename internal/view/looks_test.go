@@ -456,11 +456,11 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatalf("no Mod selected: %+v", a)
 	}
 	a := detail(looksHat, 1)
-	if len(a.Styles) != 1 || !a.Styles[0].OK || a.Styles[0].Target != "Rustic" || a.Styles[0].Label != "style in Rustic" || a.Styles[0].Note == "" || a.Styles[0].Shared || a.StylesNone != "" {
+	if len(a.Styles) != 1 || !a.Styles[0].OK || a.Styles[0].Target != "Rustic" || a.Styles[0].Label != "Style in Rustic" || a.Styles[0].Note == "" || a.Styles[0].Shared || a.StylesNone != "" {
 		t.Fatalf("styles: %+v", a)
 	}
 	// Alpha's and Charlie's hat are the same file: the game already shows it.
-	if len(a.Variants) != 1 || a.Variants[0].OK || a.Variants[0].Code != app.StyleWhyShown || a.VariantsNone != "the game already shows that Mod's version" {
+	if len(a.Variants) != 1 || a.Variants[0].OK || a.Variants[0].Code != app.StyleWhyShown || a.VariantsNone != "The game already shows that Mod's version" {
 		t.Fatalf("variants: %+v", a)
 	}
 	if a := detail(looksIcon, 1); a.StylesNone != "No thing Def in the list uses this look as its graphic" || a.VariantsNone != a.StylesNone {
@@ -484,7 +484,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatal("the dry run wrote")
 	}
 	done, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindStyle, "Rustic", true, false)
-	if err != nil || done.Text != "style in Rustic added for all lists" || !done.Added || done.Note == "" || done.Entry.ID == 0 || !done.Entry.Random || done.Entry.Mod != "Alpha" {
+	if err != nil || done.Text != "Style in Rustic added for all lists" || !done.Added || done.Note == "" || done.Entry.ID == 0 || !done.Entry.Random || done.Entry.Mod != "Alpha" {
 		t.Fatalf("add: %+v %v", done, err)
 	}
 	if styled, err := view.BuildLooksGallery(e.App, looksState(t, e), "styles", "", ""); err != nil || !styled.Styles || styled.Rows != 1 || styled.Groups[0].Rows[0].ID != looksHat {
@@ -506,7 +506,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 	if b, _ := json.Marshal(a); !strings.Contains(string(b), `"styles":[{"kind":"style","target":"Rustic"`) || !strings.Contains(string(b), `"entries":[{"id":1,`) {
 		t.Fatalf("JSON: %s", b)
 	}
-	if _, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindVariant, "default", false, false); err == nil || err.Error() != "the game already shows that Mod's version" {
+	if _, err := view.LookStyleAdd(ctx, e.App, looksHat, "pkg:looks.a", app.StyleKindVariant, "default", false, false); err == nil || err.Error() != "The game already shows that Mod's version" {
 		t.Fatalf("a refused add: %v", err)
 	}
 	e.MustRun("disable", "pkg:looks.a")
@@ -514,7 +514,7 @@ func TestLookAddRowAndStylesCard(t *testing.T) {
 		t.Fatalf("asleep: %+v", a.Entries)
 	}
 	rm, err := view.LookStyleRemove(ctx, e.App, done.Entry.ID, false)
-	if err != nil || !rm.Removed || rm.Text != "style in Rustic removed" || rm.Overview.Styles.Asleep != 0 || rm.Overview.Styles.Files != 0 {
+	if err != nil || !rm.Removed || rm.Text != "Style in Rustic removed" || rm.Overview.Styles.Asleep != 0 || rm.Overview.Styles.Files != 0 {
 		t.Fatalf("remove: %+v %v", rm, err)
 	}
 }

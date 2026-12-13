@@ -143,7 +143,7 @@ func styleWhy(r app.StyleReason) string {
 	case app.StyleWhyOfficial:
 		return T("The texture the game shows there is not a file of a Mod in the list")
 	case app.StyleWhyShown:
-		return T("the game already shows that Mod's version")
+		return T("The game already shows that Mod's version")
 	case app.StyleWhyShape:
 		return Tf("That Mod has no %s texture of this look", r.Arg)
 	case app.StyleWhyExists:
@@ -156,11 +156,11 @@ func styleWhy(r app.StyleReason) string {
 func styleLabel(kind, target string) string {
 	switch {
 	case kind == app.StyleKindStyle:
-		return Tf("style in %s", target)
+		return Tf("Style in %s", target)
 	case target == app.StyleTargetDefault:
-		return T("random variant of the default look")
+		return T("Random variant of the default look")
 	}
-	return Tf("random variant of the style %s", target)
+	return Tf("Random variant of the style %s", target)
 }
 
 // styleNote is what the player has to know before adding a choice.

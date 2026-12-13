@@ -61,6 +61,7 @@
   "Authentication cache cleanup failed. Close SteamCMD and retry.": "认证缓存清理失败。关闭 SteamCMD 后重试",
   "Authentication cache path was redirected. Nothing was removed.": "认证缓存路径已重定向，未清理",
   "available": "可用",
+  "Available": "可用",
   "Available · Cookie expires %s": "可用 · Cookie 到期：%s",
   "browser verification required": "需浏览器验证",
   "Can't check incoming links in %s: %w": "无法检查 %s 中的关联链接：%w",

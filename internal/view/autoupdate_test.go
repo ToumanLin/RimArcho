@@ -161,7 +161,7 @@ func TestRule16214InterruptedCheckNamed(t *testing.T) {
 	for _, lang := range []string{"zh", "en"} {
 		view.SetLang(lang)
 		last := view.Tf("Last checked %s", e.App.FormatTime(e.Now().Add(-48*time.Hour)))
-		cut := view.Tf("check interrupted (started %s)", e.App.FormatTime(started))
+		cut := view.Tf("Check interrupted (started %s)", e.App.FormatTime(started))
 		for _, note := range []string{view.CommunityDataGroup(e.App).Note, view.DependencyGroup(e.App).Note} {
 			if note != last+"  "+cut {
 				t.Fatalf("%s: %q, want %q", lang, note, last+"  "+cut)

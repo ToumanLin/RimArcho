@@ -43,7 +43,7 @@ func TestUnloadableItemNamesItsCause(t *testing.T) {
 	if it == nil {
 		t.Fatalf("no item: %+v", n.Items)
 	}
-	if it.Status != StatusWarn || !strings.Contains(it.Text, "Not in Steam's subscription list") || it.Title != it.Text || !strings.Contains(it.Why, "Start Steam and rescan") ||
+	if it.Status != StatusWarn || !strings.Contains(it.Text, "not in Steam's subscription list") || it.Title != it.Text || !strings.Contains(it.Why, "Start Steam and rescan") ||
 		it.Evidence == nil || it.Evidence.Source != "Steam's Workshop manifest" {
 		t.Fatalf("unconfirmed residue item: %+v %+v", it, it.Evidence)
 	}

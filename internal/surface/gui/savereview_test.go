@@ -131,7 +131,7 @@ func TestSaveReviewAPI(t *testing.T) {
 		for _, m := range g.Mods {
 			if m.PackageID == "tester.hats" {
 				if g.Key != "rest" || m.Size != 2 || m.Part != 1 || m.Seen != 1 || m.Adds != 2 || m.Sum != "1 of 2 seen" || m.Where != "1 colony, 1 save" || m.Library == "" ||
-					len(m.Cats) != 1 || m.Cats[0].Label != "apparel" || strings.Join(m.Cats[0].Names, ",") != "Helm" {
+					len(m.Cats) != 1 || m.Cats[0].Label != "Apparel" || strings.Join(m.Cats[0].Names, ",") != "Helm" {
 					t.Errorf("hats: %s %+v", g.Key, m)
 				}
 				hats = &g.Key

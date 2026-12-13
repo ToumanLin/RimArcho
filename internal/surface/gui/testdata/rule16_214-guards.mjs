@@ -269,7 +269,7 @@ test("rule16_2.14: uninstall progress marks steps, survives a refresh, and repor
   assert.equal(await m.restore(), true, "a refreshed window picks the run up from Go");
   const rows = () => screen.querySelectorAll(".un-progress-steps li");
   assert.deepEqual(rows().map((r) => r.className), ["done", "current", "pending", "later"]);
-  assert.deepEqual(rows().map((r) => r.lastChild.textContent), ["", "in progress", "", "after closing"]);
+  assert.deepEqual(rows().map((r) => r.lastChild.textContent), ["", "In progress", "", "After closing"]);
   m.event({ running: true, steps: rule16214Steps, stepKey: "tools", i: 5, n: 9 });
   assert.deepEqual(rows().map((r) => r.className), ["done", "done", "current", "later"]);
   const step = (err) => ({ key: "files", title: "F", text: "", items: [{ path: "C:/x", verb: "removed", done: !err, err }] });

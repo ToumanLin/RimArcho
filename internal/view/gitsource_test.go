@@ -17,8 +17,8 @@ func TestGitSourcePrecedence(t *testing.T) {
 		name, kind, label, directory string
 		uploadedRecord               bool
 	}{
-		{"workshop", "workshop", "workshop", "workshop", false},
-		{"workshop with uploaded record", "workshop", "workshop", "workshop", true},
+		{"workshop", "workshop", "Workshop", "workshop", false},
+		{"workshop with uploaded record", "workshop", "Workshop", "workshop", true},
 		{"steamcmd", "workshop", "SteamCMD", "steamcmd", false},
 		{"steamcmd with uploaded record", "workshop", "SteamCMD", "steamcmd", true},
 		{"local", "git", "Git", "local", false},

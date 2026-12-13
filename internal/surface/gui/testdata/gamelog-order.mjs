@@ -133,7 +133,7 @@ test("selected entries: ctrl and shift pick, the bar copies and exports their te
   rowEls()[2].onclick({ ctrlKey: true });
   assert.deepEqual(sel(), [true, false, true, false]);
   assert.equal(bar().hidden, false);
-  assert.match(bar().textContent, /selected %d/);
+  assert.match(bar().textContent, /Selected %d/);
   const buttons = () => bar().querySelectorAll("button");
   assert.deepEqual(buttons().map((b) => b.textContent.replace(/ctrl\+c|esc/, "")), ["Copy", "Export as .txt", "Clear the selection"]);
   await buttons()[0].onclick({ stopPropagation() {} }); await flush();

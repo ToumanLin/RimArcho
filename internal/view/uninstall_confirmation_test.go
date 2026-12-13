@@ -90,10 +90,10 @@ func TestUninstallAgentKeyRow(t *testing.T) {
 			t.Fatalf("%s: bad groups: %+v", lang, c)
 		}
 		row := c.Changes[1]
-		if row.Method == "" || row.Method != T("remove the API key") || row.Size != T("Size not measured") {
+		if row.Method == "" || row.Method != T("Remove the API key") || row.Size != T("Size not measured") {
 			t.Fatalf("%s: key row = %+v", lang, row)
 		}
-		if lang != "en" && row.Method == "remove the API key" {
+		if lang != "en" && row.Method == "Remove the API key" {
 			t.Fatalf("%s: key method not translated", lang)
 		}
 		if txt := uninstallText(p, p.Steps[0]); !strings.Contains(txt, T("remove the Archo Agent API key from Windows Credential Manager")) {

@@ -507,7 +507,7 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   const pick = () => h.screen.querySelector(".xc-mrow .pick")?.textContent || "";
   const ticked = (name) => h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes(name)).querySelectorAll("button")[0].classList.contains("on");
   h.screen.querySelector(".xc-tn.lv1 .tw").onclick(); // unfold the profiles
-  assert.match(pick(), /Everything/);
+  assert.match(pick(), /Bringing over everything/);
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
   // the kind's box turns off, then on, what is new: never the removed profile
   const kindBox = () => h.screen.querySelector(".xc-tn.lv1").querySelectorAll("button").find((b) => !b.classList.contains("tw"));
@@ -515,9 +515,9 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   assert.ok(!ticked("Colony C") && !ticked("Colony A"));
   kindBox().onclick();
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
-  assert.match(pick(), /Everything/);
+  assert.match(pick(), /Bringing over everything/);
   // ticked on its own row, it comes too
   h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes("Colony A")).querySelectorAll("button")[0].onclick();
   assert.ok(ticked("Colony A"));
-  assert.match(pick(), /Everything \+ Profiles 1/);
+  assert.match(pick(), /Bringing over everything \+ profiles 1/); // a fragment after the verb (GitHub #78)
 });

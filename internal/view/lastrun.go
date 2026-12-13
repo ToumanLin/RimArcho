@@ -156,6 +156,9 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 		if k.example != "" {
 			part = Tf("%s (%s)", part, k.example)
 		}
+		if len(parts) > 0 {
+			part = Fragment(part) // mid-line after "; " (GitHub #78)
+		}
 		parts = append(parts, part)
 	}
 	why := strings.Join(parts, T("; "))
@@ -163,7 +166,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 		why += T("; source not confirmed")
 	}
 	if fix != "" {
-		why += T("; ") + fix
+		why += T("; ") + Fragment(fix)
 	}
 	act := Action{Kind: ActGameLog, Key: "enter", Label: T("Open game log")}
 	if len(ps) > 0 && ps[0].Log != nil {
@@ -186,7 +189,7 @@ func lastRunNeed(name string, ps []*app.Problem, when string, attributed bool) N
 		}
 	}
 	kinds.Text = why
-	return Need{Group: GroupLastRun, Title: title, Text: title + T(": ") + why, Why: why, Evidence: ev,
+	return Need{Group: GroupLastRun, Title: title, Text: title + T(": ") + Fragment(why), Why: why, Evidence: ev,
 		Counted: true, Errors: errs, Status: StatusLog, Actions: []Action{act}, Counts: kinds,
 		runKinds: errKinds, runSample: sample, runSampleN: sampleN, runFix: fix, runWarns: warns}
 }

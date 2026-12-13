@@ -80,7 +80,7 @@ func resetNeeds(a *app.App, st *app.LoadoutState) []Need {
 			Evidence: evidence(EvInferred, T("ModsConfig.xml differs from what RimArcho wrote")),
 			Actions:  []Action{r.Keep, r.Use, r.Diff}}
 		if !q.Current {
-			n.Title = Tf("List %s", q.Plan.Name) + T(": ") + r.Title
+			n.Title = Tf("List %s", q.Plan.Name) + T(": ") + Fragment(r.Title)
 			n.Text = n.Title + " · " + r.Text
 			n.Why = Tf("%s. Launching this list is not stopped. Switch to %s to use the game's list", r.Text, q.Plan.Name)
 			keep := r.Keep

@@ -30,13 +30,13 @@ func SubscriptionResult(op *app.SubscribeOp) string {
 		case "up to date":
 			result = T("Up to date")
 		case "update available":
-			result = T("update available")
+			result = T("Update available")
 		case "updated":
-			result = T("updated")
+			result = T("Updated")
 		case "installed":
-			result = T("subscription finished")
+			result = T("Subscription finished")
 		case "moved to recycle bin":
-			result = T("moved to the recycle bin")
+			result = T("Moved to the recycle bin")
 		}
 		lines = append(lines, strings.TrimSpace(it.Name+"  "+result))
 	}
@@ -66,7 +66,7 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		fs = append(fs, f)
 	}
 	url("subscription-url", "Subscription origin", r.URL)
-	url("subscription-repo", "repository", r.Repo)
+	url("subscription-repo", "Repository", r.Repo)
 	if r.Kind == "steamcmd" {
 		fs = append(fs, workshopField(r.WorkshopID))
 		if !r.InstalledAt.IsZero() {
@@ -75,7 +75,7 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		return fs
 	}
 	if r.Kind == "git" {
-		tracking := T("default branch")
+		tracking := T("Default branch")
 		if r.Ref != "" {
 			tracking = T(r.RefType) + " " + r.Ref
 		}
@@ -89,15 +89,15 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		installed += "  " + LongDate(r.InstalledAt)
 	}
 	fs = append(fs, Field{Kind: "subscription-installed", Label: T("Installed version"), Value: installed})
-	check := T("not checked")
+	check := T("Not checked")
 	if !r.CheckedAt.IsZero() {
 		check = checkedAt(r.CheckedAt) + "  " + T("Up to date")
 		if r.HasUpdate() {
-			check = checkedAt(r.CheckedAt) + "  " + T("update available")
+			check = checkedAt(r.CheckedAt) + "  " + T("Update available")
 		}
 	}
 	if r.CheckError != "" {
-		check = Tf("failed: %s", Text(r.CheckError))
+		check = Tf("Failed: %s", Text(r.CheckError))
 		if !r.CheckedAt.IsZero() {
 			check = checkedAt(r.CheckedAt) + "  " + check
 		}

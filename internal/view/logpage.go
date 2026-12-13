@@ -352,7 +352,7 @@ var logClassTitles = map[string]string{
 	logs.ClassSave:        "Save data error",
 	logs.ClassGameError:   "Game error naming mod code",
 	logs.ClassModReport:   "Mod's own report",
-	logs.ClassOther:       "other",
+	logs.ClassOther:       "Other",
 	logs.ClassNoise:       "Known harmless line",
 }
 

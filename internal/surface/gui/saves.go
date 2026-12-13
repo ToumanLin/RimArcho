@@ -250,7 +250,7 @@ func (s *API) SaveContent(ref string) (*view.SaveContent, error) {
 		why := s.saves.failed[factsKey(sv)]
 		s.saves.mu.Unlock()
 		if why != "" {
-			v.Stale, v.Note = false, view.Tf("Couldn't read the save: %s", why)
+			v.Stale, v.Note = false, view.Tf("Couldn't read the save: %s", view.Fragment(why))
 		} else {
 			s.readSelected(sv, asked)
 		}

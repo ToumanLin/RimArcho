@@ -63,7 +63,7 @@ type FeedbackAttach struct {
 func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n *Needs) *FeedbackAttach {
 	out := &FeedbackAttach{Send: feedback.RelayURL() != ""}
 	if o.Kind != "" {
-		out.Basic = append(out.Basic, Tf("Report: %s", T(feedback.TemplateOf(o.Kind).Label)))
+		out.Basic = append(out.Basic, Tf("Report: %s", Fragment(T(feedback.TemplateOf(o.Kind).Label))))
 	}
 	out.Basic = append(out.Basic, "RimArcho "+buildinfo.String())
 	if st != nil && st.Ix != nil && st.Ix.Env != nil && st.Ix.Env.GameVersion != "" {

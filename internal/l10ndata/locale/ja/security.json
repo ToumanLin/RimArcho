@@ -54,6 +54,7 @@
   "Only Steam Workshop mods can be reported": "報告できるのは Steam ワークショップの Mod だけです",
   "RimArcho's author reviews it by hand. Only what is below is sent: no files, folders, mod lists or accounts.": "RimArcho の作者が手作業で確認します。送るのは下の内容だけで、ファイル、フォルダー、Mod リスト、アカウントは送りません。",
   "sent for review": "確認のため送信しました",
+  "Sent for review": "確認のため送信しました",
   "Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. It can also be reported to Steam on its Workshop page.": "報告だけでは RimArcho は何も変わりません。変わるのは、署名付きの既知の悪質リストに確認済みの項目が載ったときだけです。ワークショップのページから Steam にも報告できます。",
   "This computer has sent enough mod reports today. Send it tomorrow.": "このコンピューターからの今日の Mod 報告は上限に達しました。明日送ってください",
   "RimArcho has had too many mod reports today. Send it tomorrow.": "今日は RimArcho への Mod 報告が多すぎます。明日送ってください",

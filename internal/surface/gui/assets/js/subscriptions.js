@@ -169,7 +169,7 @@ function scopeBar() {
     bar.append(b);
     return bar;
   }
-  const names = [h.plan ? Tf("list “%s”", h.plan) : T("the current list"), T("every mod")];
+  const names = [h.plan ? Tf("List “%s”", h.plan) : T("The current list"), T("Every mod")];
   const s = seg(names, V.library ? 1 : 0, (i) => { if ((i === 1) !== V.library) toggleScope(); }, ["a", "a"]);
   // a long list name ends in … (style.css): its button names it in full
   const first = s.querySelector("button");
@@ -222,13 +222,13 @@ function listCard() {
     }
     if (it.t === "day" && section !== "older") {
       section = "older";
-      const h = el("div", "subs-h quiet"); h.append(el("h3", "", T("earlier"))); box.append(h);
+      const h = el("div", "subs-h quiet"); h.append(el("h3", "", T("Earlier"))); box.append(h);
     }
     box.append(row(it));
   }
   if (!V.of && !(V.data.history.rows || []).length && !V.data.history.arrivals && section !== "now") {
     const h = el("div", "subs-h"); h.append(el("h3", "", T("Already updated"))); box.append(h);
-    box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("nothing changed")));
+    box.append(el("div", "subs-empty muted", V.data.history.noScan ? T("No scan yet (R scans)") : T("Nothing changed")));
   }
   card.append(box);
   card.append(sourcesLine());
@@ -248,7 +248,7 @@ function row(it) {
     if (r.kind === "page") right.append(el("span", "pill", T("Choose a file")));
   } else if (it.t === "gone") {
     name.textContent = it.r.name;
-    meta.textContent = T("removed from the Workshop");
+    meta.textContent = T("Removed from the Workshop");
   } else if (it.t === "change") {
     name.textContent = it.r.mod;
     // V6: the files as + ~ − counts by kind beside the other facts, and the tier as one mark
@@ -318,7 +318,7 @@ function sourcesDetail(card) {
     r.setAttribute("aria-labelledby", label.id);
     // V6: whether it was checked as an icon after the name (✓, ✕ with failures, ○ not checked
     // yet), named by the words; a checked source keeps its time and result below
-    if (s.failures?.length) n.append(stateMark("err", s.result || T("failed"), icon.err));
+    if (s.failures?.length) n.append(stateMark("err", s.result || T("Failed"), icon.err));
     else if (s.checked) n.append(stateMark("ok", s.result || s.checked, icon.ok));
     else n.append(stateMark("ring", s.result || T("Not checked yet")));
     l.append(n);
@@ -402,7 +402,7 @@ function usedIn(body, used) {
 function pendingDetail(card, r) {
   const src = el("span", "src");
   src.append(ic(SRC_ICON[r.kind] || "local"), el("span", "", r.source));
-  const upd = button(r.kind === "page" ? T("Choose the new files below") : T("update"), "u", () => updateRows([r]), "primary", "subscription-update");
+  const upd = button(r.kind === "page" ? T("Choose the new files below") : T("Update"), "u", () => updateRows([r]), "primary", "subscription-update");
   if (r.kind === "page") upd.disabled = true;
   // installed → available is the section below, with its labels: the head names it once
   detailHead(card, r.name, [el("span", "pill", T("Waiting for you to update")), src], upd);
@@ -412,7 +412,7 @@ function pendingDetail(card, r) {
   const add = (k, v) => { if (v) kv.append(el("span", "", k), el("span", "word-facts", v)); };
   // a SteamCMD copy's version is its download time: that time once, not twice
   add(T("Installed"), [...new Set([r.installed, r.installedAt].filter(Boolean))].join("  "));
-  add(T("available"), r.available);
+  add(T("Available"), r.available);
   add(T("Track"), r.tracking);
   add(T("Last check"), r.checked);
   s.append(kv);
@@ -483,7 +483,7 @@ function changeDetail(card, r) {
 function groupDetail(card, g) {
   detailHead(card, g.text, []);
   const body = el("div", "scroll");
-  const s = section(body, T("mods"));
+  const s = section(body, T("Mods"));
   for (const r of g.rows || []) {
     const line = el("div", "subs-line");
     line.append(r.present ? libraryLink(r.id, r.mod) : el("span", "word-facts", r.mod), el("span", "muted word-facts", r.text));
@@ -496,7 +496,7 @@ function dayDetail(card, d) {
   const rows = d.rows || [];
   detailHead(card, d.day, [Tf("%d mods", rows.length + ((d.arrivals && d.arrivals.rows) || []).length)]);
   const body = el("div", "scroll");
-  const s = section(body, T("mods"));
+  const s = section(body, T("Mods"));
   for (const r of rows) {
     const line = el("div", "subs-line");
     line.append(el("span", "tier " + (TIER[r.tier] || ""), r.tierText), el("b", "word-facts", r.mod), el("span", "muted word-facts", r.text));
@@ -588,11 +588,11 @@ async function changeAct(r, kind) {
 export function changesHints() {
   const it = selected();
   const out = [{ key: "↑↓", label: T("Move") }];
-  if (it?.t === "pending") out.push({ key: "u", label: T("update") }, { key: "p", label: T("Backup this version") });
+  if (it?.t === "pending") out.push({ key: "u", label: T("Update") }, { key: "p", label: T("Backup this version") });
   else if (it?.t === "gone") out.push({ key: "p", label: T("Backup this version") }, { key: "l", label: T("Show in the mod library") });
   else if (it?.t === "sources" || it?.t === "group") out.push({ key: "enter", label: T("Open") }, { key: "tab", label: T("Next field or button") });
   else if (it?.t === "change") {
-    if (hasFiles(it.r)) out.push({ key: "i", label: T("files") });
+    if (hasFiles(it.r)) out.push({ key: "i", label: T("Files") });
     for (const a of it.r.actions || []) if (out.length < 3) out.push({ key: a.key, label: a.label });
   } else if (it?.t === "day") out.push({ key: "enter", label: T("Open") });
   out.push({ key: "U", label: T("Update all") }, { key: "K", label: T("Check for updates") }, { key: "?", label: T("All keys") });

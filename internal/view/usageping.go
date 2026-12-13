@@ -85,12 +85,12 @@ func UsageIDItem(a *app.App) SettingItem {
 // each a switch on one line, then the install's ID.
 func PrivacyGroup(a *app.App) SettingGroup {
 	share := FactsShareItem(a)
-	replies := SettingItem{Key: "feedback.replies", Label: T("Check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+	replies := SettingItem{Key: "feedback.replies", Label: T("Check for replies to my reports"), Value: cmds.Setting(a, "feedback.replies"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv:  []string{"config", "set", "feedback.replies", "{}"},
 		Note:  T("When RimArcho starts and when Feedback opens"),
 		Hover: T("Asks the feedback relay when RimArcho starts and when Feedback opens. Nothing else is sent.")}
 	// 16 §2.14 "Slow checks": the prompt's "Always send" sets always
-	timings := SettingItem{Key: "feedback.timings", Label: T("Send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("ask"), T("always"), T("Never")},
+	timings := SettingItem{Key: "feedback.timings", Label: T("Send the timings of slow checks"), Value: cmds.Setting(a, "feedback.timings"), Edit: "choice", Choices: []string{"ask", "always", "off"}, ChoiceLabels: []string{T("Ask"), T("Always"), T("Never")},
 		Argv:    []string{"config", "set", "feedback.timings", "{}"},
 		Note:    T("After a check over 30 s, to a public GitHub issue"),
 		Details: &SettingDetails{Summary: T("What is sent"), Text: T("After a check over 30 s, to a public GitHub issue: versions, mod counts, hardware, how long each step took, the slowest patches and DLLs with their mods' IDs, sleep, and whether the game ran; no local paths or accounts")}}
@@ -115,7 +115,7 @@ func FactsShareItem(a *app.App) SettingItem {
 	value := switchState(a, "facts.share")
 	full := Tf("Helps other players: up to %d a day, the packageId a local Workshop item declares when the community database lacks it, and which mod a translation pack translates. Only Workshop IDs, packageIds and a language. Sent with the usage count's random ID, so the relay sees which of these items this copy has.", feedback.FactsPerDay)
 	it := SettingItem{Key: "facts.share", Label: T("Share public Mod facts"), Value: value, Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "facts.share", "{}"},
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "facts.share", "{}"},
 		Note:    T("packageIds and translation packs the database lacks"),
 		Details: &SettingDetails{Summary: T("What is sent"), Text: full + "\n\n" + FactsPreview(a)}}
 	if value == "" {
@@ -130,7 +130,7 @@ func FactsShareItem(a *app.App) SettingItem {
 func researchItem(a *app.App) SettingItem {
 	return SettingItem{Key: "network.research", Label: T("Improve network stability"),
 		Value: cmds.Setting(a, "network.research"), Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv: []string{"config", "set", "network.research", "{}"},
 		Note: T("Sometimes test connections and SteamCMD downloads, and send results. Recommended in mainland China.")}
 }

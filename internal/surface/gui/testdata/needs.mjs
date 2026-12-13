@@ -75,7 +75,7 @@ test("the check's state is an icon and check again is spare while the check is c
   // stale (a check failed or left it so): the icon says so with the time, the button works
   await screens.needs(false);
   assert.ok(state().classList.contains("stale"));
-  assert.equal(state().getAttribute("aria-label"), "Files changed since last check, last checked 21:04");
+  assert.equal(state().getAttribute("aria-label"), "Files changed since last check · last checked 21:04");
   assert.ok(!screen.querySelectorAll(".state-note").some(n => n.textContent.includes("files changed")), "no words on the page");
   assert.equal(again().disabled, false);
   assert.ok(again().textContent.startsWith("Check again"));
@@ -155,7 +155,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   assert.ok(!chip().classList.contains("other"));
   assert.equal(chip().title, "Current list");
   const lead = screen.querySelector(".page-head .lead");
-  assert.equal(lead.getAttribute("aria-label"), "default: Ready");
+  assert.equal(lead.getAttribute("aria-label"), "default · Ready");
   const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
   assert.equal(verdict(), "Ready");
   assert.ok(lead.classList.contains("ok"));
@@ -225,7 +225,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   const screen = el("div"), went = [], opened = [];
   const enable = { kind: "enable", label: "enable Beta", key: "space" };
   const items = [
-    { id: "dep", section: 0, status: 2, title: "Alpha needs Beta", counted: true, runErrors: 7, actions: [enable] },
+    { id: "dep", section: 0, status: 2, title: "Missing dependency: Beta", counted: true, runErrors: 7, actions: [enable] },
     { id: "inc", section: 1, status: 2, title: "Alpha and Gamma cannot run together", counted: true, actions: [{ kind: "choose-disable", key: "space", label: "choose", options: [{ label: "disable Alpha" }, { label: "disable Gamma" }] }] },
     { id: "ver", section: 2, status: 1, title: "3 mods do not list 1.6", actions: [] },
     { id: "hint", section: 3, status: -1, title: "Delta often fails with Alpha", evidence: { kind: "corpus" }, actions: [] },
@@ -259,7 +259,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   // every card has the one heading: its name and, when it holds items, how many
   assert.deepEqual(groups().map((g) => g.querySelector("h2 .t").textContent + (g.querySelector("h2 .n")?.textContent || "")), ["Won't start1", "Fix before launch1", "Possible errors1", "Notes1"]);
   const verdict = () => screen.querySelector(".need-summary .ns-verdict .t").textContent;
-  assert.equal(verdict(), "Won't start: Alpha needs Beta");
+  assert.equal(verdict(), "Won't start: missing dependency: Beta");
   // the summary counts the groups, then the Mods changed and the updates waiting
   const counts = () => screen.querySelector(".need-summary .need-counts").querySelectorAll(".nc").map((c) => c.textContent);
   // the group's icon is on its items, not on its heading; another status keeps its own icon

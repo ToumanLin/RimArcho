@@ -24,7 +24,7 @@ func TestVersionMuteRefreshesBoardAndDetail(t *testing.T) {
 	b := a.Board()
 	var id string
 	for k, rs := range b.Reasons {
-		if len(rs) > 0 && strings.Contains(rs[0].Text, "does not list 1.7") {
+		if len(rs) > 0 && strings.Contains(rs[0].Text, "Does not list 1.7") {
 			id = k
 		}
 	}

@@ -258,7 +258,7 @@ export async function tags(items, after) {
       const mine = row?.tags || items[0].tags || cands.filter((c) => c.have).map((c) => c.tag);
       if (mine.length > 1) {
         const order = el("div", "tag-order-row");
-        order.append(el("span", "k", T("order")), tagOrderChips(mine, async (list) => {
+        order.append(el("span", "k", T("Order")), tagOrderChips(mine, async (list) => {
           try { say("ok", await api.SetTagOrder(ids[0], list)); } catch (e) { say("fail", errText(e)); }
           ui.reload();
           if (after) after();
@@ -392,13 +392,13 @@ export function confirm(title, lines, goLabel, go, envWrite = "apply", onCancel 
 export async function backup(title, preview, run, more = []) {
   let c = null;
   try { c = await api.BackupTargets(); } catch { /* the backup library alone, as before */ }
-  const targets = c?.targets?.length ? c.targets : [{ id: "library", label: T("the backup library"), kind: "pin", path: "" }];
+  const targets = c?.targets?.length ? c.targets : [{ id: "library", label: T("The backup library"), kind: "pin", path: "" }];
   const kept = targets.find((t) => t.id === c?.remembered);
   if (kept) {
     let p;
     try { p = await preview(kept.kind); } catch (e) { return say("fail", errText(e)); }
     const to = Tf("To: %s", kept.label + (kept.note ? " (" + kept.note + ")" : ""));
-    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › Folders › Backup goes to changes where backups go")], T("backup"), p.apply ? () => run(kept.kind, p) : null, "library");
+    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › Folders › Backup goes to changes where backups go")], T("Backup"), p.apply ? () => run(kept.kind, p) : null, "library");
   }
   const body = el("div", "backup-to");
   const where = el("div", "backup-places");
@@ -440,7 +440,7 @@ export async function backup(title, preview, run, more = []) {
     row.append(r, text);
     where.append(row);
   }
-  panel(title, body, T("backup"), async () => {
+  panel(title, body, T("Backup"), async () => {
     if (!ready || !pick.p) return;
     if (remember.checked) {
       try { await api.ApplySetting(["config", "set", "backup.to", "{}"], pick.id); } catch (e) { say("fail", errText(e)); }

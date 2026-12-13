@@ -63,7 +63,7 @@ func TestLibraryPage(t *testing.T) {
 		t.Fatalf("total %d shown %d", p.Total, p.Shown)
 	}
 	lock := libRow(t, p, "Lockable")
-	if lock.Single || len(lock.Insts) != 2 || lock.Insts[0].Label != "工坊" || lock.Insts[1].Label != "本地-main" {
+	if lock.Single || len(lock.Insts) != 2 || lock.Insts[0].Label != "创意工坊" || lock.Insts[1].Label != "本地-main" {
 		t.Fatalf("Lockable rows: %+v", lock.Insts)
 	}
 	if lock.State != "" || lock.Used != "default" {
@@ -76,7 +76,7 @@ func TestLibraryPage(t *testing.T) {
 		t.Errorf("the unused workshop copy beside it (enabling it would clash): %v", got)
 	}
 	hid := libRow(t, p, "Hid")
-	if !hid.Single || hid.State != "被其它管理器隐藏" || hid.Source != "工坊" || hid.Insts[0].Name != "工坊" {
+	if !hid.Single || hid.State != "被其它管理器隐藏" || hid.Source != "创意工坊" || hid.Insts[0].Name != "创意工坊" {
 		t.Errorf("hidden: %+v", hid)
 	}
 	if got := kinds(hid.Insts[0].Ops); !slices.Equal(got, []string{"tags", "note", "folder", "workshop", "steam", "unhide", "resubscribe", "unsubscribe", "delete"}) {
@@ -118,7 +118,7 @@ func TestLocationFiltersAcrossPages(t *testing.T) {
 		t.Fatalf("board's local copy: %+v", r.Rows)
 	}
 	p := libPage(t, e, "", "location:"+local)
-	if p.Shown != 1 || len(p.Rows[0].Insts) != 1 || p.Rows[0].Insts[0].Label != "local-main" {
+	if p.Shown != 1 || len(p.Rows[0].Insts) != 1 || p.Rows[0].Insts[0].Label != "Local-main" {
 		t.Fatalf("library's local copy: %+v", p.Rows)
 	}
 	// The same quoted path syntax works in both search boxes, including spaces and colons.
@@ -165,7 +165,7 @@ func TestLibraryDo(t *testing.T) {
 		t.Fatal(err)
 	}
 	after := libRow(t, libPage(t, e, ""), "Lockable")
-	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "backup version  ") || !after.Insts[1].InPlan {
+	if after.Insts[1].ID != cp.ID || !strings.HasPrefix(after.Insts[1].Label, "Backup version  ") || !after.Insts[1].InPlan {
 		t.Fatalf("after the move: %+v", after.Insts[1])
 	}
 	// the dry run of a refused action cannot be applied

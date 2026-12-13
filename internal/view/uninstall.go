@@ -73,15 +73,15 @@ type UnItem struct {
 var unTitles = map[string]string{
 	app.UnAccounts: "Account sessions", app.UnTextures: "Optimized textures",
 	app.UnLinks: "RimArcho's links", app.UnModsConfig: "Game mod lists", app.UnLocked: "Mod copies in the backup library",
-	app.UnMonitor: "Archo Monitor", app.UnLooks: "RimArcho Looks Preference and RimArcho Styles Preference", app.UnPacks: "packs", app.UnSaves: "Own saves", app.UnGames: "Downloaded games",
+	app.UnMonitor: "Archo Monitor", app.UnLooks: "RimArcho Looks Preference and RimArcho Styles Preference", app.UnPacks: "Packs", app.UnSaves: "Own saves", app.UnGames: "Downloaded games",
 	app.UnSteamCMD: "SteamCMD", app.UnData: "RimArcho's data", app.UnProgram: "Program",
 	app.UnSource: "Source library",
 }
 
 var unVerbs = map[string]string{
-	"forget-accounts": "Forget sessions", "forget-agent-key": "remove the API key", app.DoDDS: "Delete recorded DDS permanently",
-	app.DoUnlink: "unlink", app.DoClean: "clean", app.DoRestore: "Restore backup", app.DoTrash: "Recycle bin", app.DoMove: "move",
-	app.DoKeep: "keep", app.DoDelete: "delete", app.DoLater: "after closing", app.DoLeave: "left alone",
+	"forget-accounts": "Forget sessions", "forget-agent-key": "Remove the API key", app.DoDDS: "Delete recorded DDS permanently",
+	app.DoUnlink: "Unlink", app.DoClean: "Clean", app.DoRestore: "Restore backup", app.DoTrash: "Recycle bin", app.DoMove: "Move",
+	app.DoKeep: "Keep", app.DoDelete: "Delete", app.DoLater: "After closing", app.DoLeave: "Left alone",
 }
 
 // UninstallTitle names a step.
@@ -162,7 +162,9 @@ func UninstallView(p *app.UninstallPlan, ran bool) *UninstallPage {
 func unNote(n string) string {
 	if parts := strings.Split(n, "; "); len(parts) > 1 {
 		for i, part := range parts {
-			parts[i] = unNote(part)
+			if parts[i] = unNote(part); i > 0 && parts[i] != part {
+				parts[i] = Fragment(parts[i]) // mid-line (GitHub #78)
+			}
 		}
 		return strings.Join(parts, T("; "))
 	}
@@ -189,7 +191,11 @@ func uninstallText(p *app.UninstallPlan, s *app.UninstallStep) string {
 		if strings.Contains(f, "%d") {
 			a = append([]any{n[do]}, a...)
 		}
-		parts = append(parts, Tf(f, a...))
+		s := Tf(f, a...)
+		if len(parts) > 0 {
+			s = Fragment(s) // mid-line after "; " (GitHub #78)
+		}
+		parts = append(parts, s)
 	}
 	switch s.Key {
 	case app.UnAccounts:

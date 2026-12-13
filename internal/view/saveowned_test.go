@@ -23,7 +23,7 @@ func TestSaveIssueViewOwnership(t *testing.T) {
 	if v.Head != "Kurin" || v.Consequence != want || v.Group != SaveGroupMods {
 		t.Fatalf("not installed: %q / %q", v.Head, v.Consequence)
 	}
-	if d := v.Details; d == nil || len(d.Lost) != 4 || d.Lost[3].Kind != "ThingDef" || d.Lost[2].Kind != "classes" || d.Lost[2].Names[0] != "ModA.CompBroken" {
+	if d := v.Details; d == nil || len(d.Lost) != 4 || d.Lost[3].Kind != "ThingDef" || d.Lost[2].Kind != "Classes" || d.Lost[2].Names[0] != "ModA.CompBroken" {
 		t.Fatalf("details: %+v", v.Details)
 	}
 	// Two Mods the database knows nothing of share what nothing installed provides: one

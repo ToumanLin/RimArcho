@@ -46,7 +46,7 @@ func AboutGroup(a *app.App) SettingGroup {
 	self := SelfUpdateItem(a)
 	g := SettingGroup{Key: GroupAbout, Title: T("about"), Summary: facts(self.Value), Attention: AttentionNone, Items: []SettingItem{
 		self,
-		{Label: T("Automatically check for updates"), Value: cmds.Setting(a, "updates.auto"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "updates.auto", "{}"}},
+		{Label: T("Automatically check for updates"), Value: cmds.Setting(a, "updates.auto"), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "updates.auto", "{}"}},
 		// the community links moved to the Feedback page (16 §2.14, 2026-11-22)
 	}}
 	// "1.1.4  1.1.5 available" with an accent dot, or "1.1.4  up to date"
@@ -55,7 +55,7 @@ func AboutGroup(a *app.App) SettingGroup {
 	} else if r := a.SelfUpdatePending(); r != nil {
 		g.Summary, g.Attention = facts(self.Value, Tf("%s available", r.Version)), AttentionAccent
 	} else if info := a.SelfUpdateInfo(); info.State == "check unavailable offline" {
-		g.Summary = facts(self.Value, T("check unavailable offline")) // a failed check is not "up to date"
+		g.Summary = facts(self.Value, T("Check unavailable offline")) // a failed check is not "up to date"
 	} else if !info.Checked.IsZero() {
 		g.Summary = facts(self.Value, T("Up to date"))
 	}
@@ -70,7 +70,7 @@ func AutomaticGroup(a *app.App) SettingGroup {
 	g := SettingGroup{Key: GroupUpdates, Title: T("Updates"), Attention: AttentionNone, Note: note + " " + T("Mod, tool and RimArcho updates install only on click.")}
 	// Version and automatic checks live in AboutGroup.
 	g.Items = []SettingItem{
-		{Label: T("Update source"), Value: cmds.Setting(a, "updates.source"), Edit: "choice", Choices: cmds.SettingChoices("updates.source"), ChoiceLabels: []string{T("automatic"), "GitHub"}, Argv: []string{"config", "set", "updates.source", "{}"}},
+		{Label: T("Update source"), Value: cmds.Setting(a, "updates.source"), Edit: "choice", Choices: cmds.SettingChoices("updates.source"), ChoiceLabels: []string{T("Automatic"), "GitHub"}, Argv: []string{"config", "set", "updates.source", "{}"}},
 		{Label: T("Check interval"), Value: cmds.Setting(a, "updates.interval"), Edit: "choice", Choices: []string{"normal", "frequent", "relaxed"}, ChoiceLabels: []string{T("Standard intervals"), T("Half the interval"), T("Twice the interval")}, Argv: []string{"config", "set", "updates.interval", "{}"}},
 	}
 	g.Summary = choicesSummary(g, "updates.interval", "updates.source")
@@ -109,9 +109,9 @@ func withInterrupted(a *app.App, kind, note string) string {
 	if s.State != "check interrupted" {
 		return note
 	}
-	text := T("check interrupted")
+	text := T("Check interrupted")
 	if at := s.Started(); !at.IsZero() {
-		text = Tf("check interrupted (started %s)", a.FormatTime(at))
+		text = Tf("Check interrupted (started %s)", a.FormatTime(at))
 	}
 	if note == "" {
 		return text

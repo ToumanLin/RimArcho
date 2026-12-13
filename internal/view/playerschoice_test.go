@@ -260,7 +260,7 @@ func TestIgnoredWarningsCanBeRestored(t *testing.T) {
 		default:
 			t.Errorf("row %q", k)
 		}
-		if !strings.Contains(it.ValueNote, "ignored ") {
+		if !strings.Contains(it.ValueNote, "Ignored ") {
 			t.Errorf("row %q: no time (%q)", k, it.ValueNote)
 		}
 	}

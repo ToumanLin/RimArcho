@@ -117,7 +117,7 @@ func SendSuspect(ctx context.Context, a *app.App, ref, note string) (*SuspectPre
 	if err := a.SendSuspect(ctx, s, p.Name); err != nil {
 		return p, suspectSendError(err)
 	}
-	p.Done = T("sent for review")
+	p.Done = T("Sent for review")
 	p.After = T("Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. It can also be reported to Steam on its Workshop page.")
 	return p, nil
 }

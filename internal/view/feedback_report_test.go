@@ -56,7 +56,7 @@ func TestFeedbackFromItem(t *testing.T) {
 	}
 	at := FeedbackAttachments(e.App, st, o, n)
 	text := FeedbackPreview(p.Text(), at)
-	for _, want := range []string{"The diagnosis " + it.ID, "evidence: community", "The Mod fan.port", "replacement library: Official  author.official  2002", "Report: Outdated data"} {
+	for _, want := range []string{"The diagnosis " + it.ID, "evidence: community", "The Mod fan.port", "replacement library: Official  author.official  2002", "Report: outdated data"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("no %q in\n%s", want, text)
 		}

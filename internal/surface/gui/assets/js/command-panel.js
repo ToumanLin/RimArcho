@@ -104,7 +104,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
       if (!live() || n !== sequence || text !== input.value) return;
       options = (found || []).map(o => ({ ...o, desc: o.kind === 0 ? o.alias : o.desc, key: o.kind === 4 ? parts[+o.id]?.key : "" }));
       if (text.trim()) {
-        const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("run") };
+        const c = { cli: true, name: "archo " + text.replace(/^archo\s+/, ""), desc: T("Run") };
         if (/\s/.test(text.trim()) || !options.length) options.unshift(c); else options.push(c);
       }
       selected = keep ? Math.min(selected, Math.max(0, options.length - 1)) : 0; draw();

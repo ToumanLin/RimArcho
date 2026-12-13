@@ -174,7 +174,7 @@ test("rule16_217: changed, ready, unchanged and none", async () => {
   const h = await rule16217Setup({}, { follows: [rule16217Follow({ changes: "1 new", added: ["New mod"] }), rule16217Follow({ id: "78", changes: "1 installed, not enabled", arrived: ["Came"] }), rule16217Follow({ id: "79", checked: true }), rule16217Follow({ id: "80" })] });
   await h.pm.open(1);
   const [a, b, c, d] = h.screen.querySelectorAll(".coll");
-  assert.equal(a.querySelector(".chg b").text, "the collection changed: 1 new");
+  assert.equal(a.querySelector(".chg b").text, "The collection changed: 1 new");
   assert.equal(b.querySelector(".chg b").text, "Ready to catch up: 1 installed, not enabled");
   assert.ok(rule16217Btn(a, "See the changes"));
   rule16217Btn(a, "Catch up").onclick(); await flush(); await flush();

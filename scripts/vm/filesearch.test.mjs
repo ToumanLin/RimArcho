@@ -219,7 +219,7 @@ set("fs-files", "Defs patches About");
         assert.deepEqual(
           await c.evaluate(`[...document.querySelectorAll(".fbar-panel .fbar-gt")].map((x) => x.textContent);
 `),
-          ["files", "lists", "tags", "Library source", "content"]
+          ["Files", "Lists", "Tags", "Library source", "Content"]
         );
         await c.evaluate(`document.querySelectorAll(".fbar-panel .fbar-line")[0].querySelector("button").click();
 `);

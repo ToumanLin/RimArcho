@@ -212,9 +212,9 @@ func (s *API) runSettingTask(a *app.App, id, kind string, argv []string) (string
 			return "", errors.New(strings.Join(append([]string{err.Error()}, failed...), "  "))
 		}
 		if app.DataUnchanged(res) {
-			return view.T("community data is up to date"), nil
+			return view.T("Community data is up to date"), nil
 		}
-		return view.T("community data updated") + "  " + strings.Join(parts, "  "), nil
+		return view.T("Community data updated") + "  " + strings.Join(parts, "  "), nil
 	default:
 		return executeSettingTask(a, argv)
 	}

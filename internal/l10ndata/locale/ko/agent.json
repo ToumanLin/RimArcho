@@ -22,6 +22,7 @@
   "Remove the Archo Agent API key from Windows Credential Manager.": "Windows 자격 증명 관리자에서 Archo Agent API 키를 삭제합니다.",
   "Archo Agent %s is up to date": "Archo Agent %s는 최신 버전이에요",
   "remove the API key": "API 키 삭제",
+  "Remove the API key": "API 키 삭제",
   "remove the Archo Agent API key from Windows Credential Manager": "Windows 자격 증명 관리자에서 Archo Agent API 키 삭제",
   "Couldn't remove the Archo Agent API key from Windows Credential Manager. Tools and data were kept. Retry.": "Windows 자격 증명 관리자에서 Archo Agent API 키를 삭제하지 못했어요. 도구와 데이터는 그대로 남아 있어요. 다시 시도하세요",
   "RimArcho checks GitHub (ToumanLin/ArchoAgent) for a newer Archo Agent and, only if one exists, downloads it (about 70 MB), checks its SHA-256 and replaces this one.": "RimArcho가 GitHub(ToumanLin/ArchoAgent)에 더 새로운 Archo Agent가 있는지 묻고, 있을 때만 내려받아(약 70 MB) SHA-256을 확인한 뒤 현재 버전을 교체합니다",

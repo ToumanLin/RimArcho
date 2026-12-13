@@ -106,7 +106,7 @@ func CrowFolderText(r *app.RimCrowReport) string {
 	case r.ModFolderAdded != "":
 		return Tf("RimCrow's mod folder %s is now a mod folder", r.ModFolder)
 	case r.ModFolderSkipped != "":
-		return Tf("RimCrow's mod folder %s was not added: %s", r.ModFolder, Text(r.ModFolderSkipped))
+		return Tf("RimCrow's mod folder %s was not added: %s", r.ModFolder, Fragment(Text(r.ModFolderSkipped)))
 	case r.DryRun:
 		return Tf("RimCrow's mod folder %s becomes a mod folder", r.ModFolder)
 	}
@@ -116,10 +116,10 @@ func CrowFolderText(r *app.RimCrowReport) string {
 // ProfileStatus translates the stable status and leaves diagnostic paths intact.
 func ProfileStatus(status string) string {
 	if strings.HasPrefix(status, "skipped: ") {
-		return Tf("Skipped: %s", Text(strings.TrimPrefix(status, "skipped: ")))
+		return Tf("Skipped: %s", Fragment(Text(strings.TrimPrefix(status, "skipped: "))))
 	}
 	if strings.HasPrefix(status, "incomplete: ") {
-		return Tf("Incomplete: %s", Text(strings.TrimPrefix(status, "incomplete: ")))
+		return Tf("Incomplete: %s", Fragment(Text(strings.TrimPrefix(status, "incomplete: "))))
 	}
 	return Text(status)
 }

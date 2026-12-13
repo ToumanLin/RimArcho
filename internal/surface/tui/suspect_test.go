@@ -91,7 +91,7 @@ func TestFeedbackSuspect(t *testing.T) {
 	if !strings.Contains(posted, `"workshop":"3004"`) || !strings.Contains(posted, `"note":"a re-upload"`) {
 		t.Fatalf("posted %s", posted)
 	}
-	if !strings.Contains(panel(), "sent for review") || !strings.Contains(panel(), "w: report it on Steam too") {
+	if !strings.Contains(panel(), "Sent for review") || !strings.Contains(panel(), "w: report it on Steam too") {
 		t.Fatalf("sent:\n%s", panel())
 	}
 	m.panel.keys["w"](m)

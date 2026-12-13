@@ -43,7 +43,7 @@ func TestPackPageRunningGameInZh(t *testing.T) {
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
 	for _, lang := range []string{"en", "zh", "ja", "ko", "ru"} {
 		view.SetLang(lang)
-		want := view.Tf("What a launch would go past is not known now: %s", view.T("A game is already running"))
+		want := view.Tf("What a launch would go past is not known now: %s", view.Fragment(view.T("A game is already running")))
 		pg, err := view.BuildPackPage(e.App, "page")
 		if err != nil || pg.Unchecked != want || strings.Contains(pg.Unchecked, "launch blocked") || lang != "en" && strings.Contains(pg.Unchecked, "running") {
 			t.Fatalf("%s: %q, want %q %v", lang, pg.Unchecked, want, err)

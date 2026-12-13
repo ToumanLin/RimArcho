@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { Element, loadModules, event, flush, sourceFunctions } from "./dom.mjs";
+import { Element, loadModules, event, flush, sourceFunctions, realFragment } from "./dom.mjs";
 
 // Guards for 16 §2.4 (Can it run, screens.js): the page drawn from a synthetic API.Needs
 // reply in a minimal document, and single functions of screens.js run alone.
@@ -44,16 +44,16 @@ async function rule1624Page(reply, rail = null, more = {}) {
 // start (the first item's title, then how many more), then other counted items, then the
 // check's state (checking, never checked, did not finish, files changed), then the last save;
 // "Ready" only when none applies; counted verdicts add "(so far)" while checking.
-test("rule16_24: the GUI's verdict precedence and its short wording", () => {
+test("rule16_24: the GUI's verdict precedence and its short wording", async () => {
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
-  const scope = { S: { busy: {}, live: null }, N: { cols: [[], []] }, T: (s) => s, Tf, SEC_START: 0 };
+  const scope = { S: { busy: {}, live: null }, N: { cols: [[], []] }, T: (s) => s, Tf, SEC_START: 0, fragment: await realFragment() };
   const { conclude } = sourceFunctions("screens.js", ["conclude"], scope);
   const item = (title, section) => ({ title, section, counted: true });
   const say = (d, items = [], S = {}) => { scope.N.cols = [items, []]; scope.S = { busy: {}, live: null, ...S }; return conclude(d).text; };
-  const start2 = [item("A missing", 0), item("B missing", 0), item("C order", 1)];
+  const start2 = [item("Missing dependency: A", 0), item("Missing dependency: B", 0), item("C order", 1)];
   assert.equal(say({ never: true }, start2, { live: { running: true, errors: 2 } }), "Game running · 2 errors");
-  assert.equal(say({ never: true }, start2), "Won't start: A missing · 1 more");
-  assert.equal(say({}, start2, { busy: { analyze: true } }), "Won't start: A missing · 1 more (so far)");
+  assert.equal(say({ never: true }, start2), "Won't start: missing dependency: A · 1 more");
+  assert.equal(say({}, start2, { busy: { analyze: true } }), "Won't start: missing dependency: A · 1 more (so far)");
   assert.equal(say({ never: true }, [item("C order", 1)]), "Ready · 1 to review");
   assert.equal(say({ never: true, error: true }, [], { busy: { analyze: true } }), "List OK so far");
   assert.equal(say({ never: true, error: true, stale: true }), "List OK · files not checked");
@@ -81,10 +81,10 @@ test("rule16_24: the checked line: coverage, the check's state, the running game
   assert.equal(line({ stale: true }), "Files changed since last check");
   assert.equal(line({ stale: true, error: true }), "The file check did not finish");
   assert.equal(line({}, null, { busy: { analyze: true } }), "Checking mod files…");
-  assert.equal(line({}, null, { live: { running: true, since: "21:04" } }), "the game is running since 21:04");
-  assert.equal(line({}, null, { live: { running: true, pack: "Raid" } }), "pack Raid");
+  assert.equal(line({}, null, { live: { running: true, since: "21:04" } }), "The game is running since 21:04");
+  assert.equal(line({}, null, { live: { running: true, pack: "Raid" } }), "Pack Raid");
   scope.N.rail = null; scope.S = { busy: {}, live: null };
-  assert.equal(checkState({ checked: "last checked 21:04" }).title, "Up to date, last checked 21:04", "the last check's time is the tooltip");
+  assert.equal(checkState({ checked: "last checked 21:04" }).title, "Up to date · last checked 21:04", "the last check's time is the tooltip");
 });
 
 // 16 §2.4: the shared-log source in the summary: "Shared logs W47 1.7", the tooltip gives its

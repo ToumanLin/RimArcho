@@ -61,6 +61,7 @@
   "Authentication cache cleanup failed. Close SteamCMD and retry.": "인증 캐시 정리 실패. SteamCMD를 닫고 다시 시도하세요",
   "Authentication cache path was redirected. Nothing was removed.": "인증 캐시 경로가 바뀌어 있어서 아무것도 지우지 않았어요",
   "available": "사용 가능",
+  "Available": "사용 가능",
   "Available · Cookie expires %s": "사용 가능 · 쿠키 만료: %s",
   "browser verification required": "브라우저 인증 필요",
   "Can't check incoming links in %s: %w": "%s로 들어오는 링크를 확인할 수 없음: %w",

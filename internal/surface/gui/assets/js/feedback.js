@@ -11,7 +11,7 @@
 // templates: a Workshop Mod, an optional note and the exact record, sent to the relay for the
 // maintainer to review by hand, never an issue (16 §2.14, §4.5).
 import { copy } from "./fields.js";
-import { S, $, el, api, T, Tf, errText, say } from "./state.js";
+import { S, $, el, api, T, Tf, errText, say, fragment } from "./state.js";
 import { icon } from "./icons.js";
 import { page, button, area, beginPageRead } from "./screens.js";
 import { archoSpot, ARCHO_PAGE } from "./archo.js";
@@ -239,7 +239,7 @@ function draw() {
 // GitHub; in Chinese the QQ group, whose number is copied). Moved from Settings › about.
 function community() {
   const card = el("section", "card fb-community");
-  card.append(el("div", "fb-com-l", T("community")));
+  card.append(el("div", "fb-com-l", T("Community")));
   const row = el("div", "fb-com-links");
   for (const l of S.community || []) {
     const b = l.url
@@ -475,7 +475,7 @@ function fixRow(r, remove, removable, save) {
     try { [got] = await api.FeedbackRefNums([c]); } catch { return; }
     if (c !== r.code) return;
     if (got?.found) { now.textContent = got.text || T("(no text)"); now.title = got.where || ""; }
-    else { now.textContent = T("not numbered on this computer"); now.classList.add("warn"); now.title = Tf("Press %s on that page first", "ctrl+\\"); }
+    else { now.textContent = T("Not numbered on this computer"); now.classList.add("warn"); now.title = Tf("Press %s on that page first", "ctrl+\\"); }
   };
   code.oninput = () => {
     r.code = code.value.trim().toLowerCase();
@@ -524,7 +524,7 @@ function drawAtt() {
   if (!box) return;
   box.innerHTML = "";
   const row = el("div", "fb-chips");
-  row.append(el("span", "fb-att-l", T("attached")));
+  row.append(el("span", "fb-att-l", T("Attached")));
   row.append(chip(T("Basic information"), (F.at?.basic || []).join("\n")));
   // An optional part's chip says its short name ("Game log"); the section's full heading,
   // which can name a file and a time, leads the hover with the lines (16 §2.14).
@@ -535,8 +535,8 @@ function drawAtt() {
   if (prob().opts.log && F.at?.pending) row.append(el("span", "fb-chip wait", T("The game log is still being analysed…")));
   // files lost with nothing in the operation log: say so rather than leave the chip out
   const ops = F.at?.parts?.find(x => x.key === "ops");
-  if (priority(prob()) && ops?.none) row.append(el("span", "fb-chip wait", ops.label + ": " + ops.note));
-  const ch = button(F.change ? T("Done") : T("change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
+  if (priority(prob()) && ops?.none) row.append(el("span", "fb-chip wait", ops.label + ": " + fragment(ops.note)));
+  const ch = button(F.change ? T("Done") : T("Change"), "", () => { F.change = !F.change; drawAtt(); }, "link fb-change");
   ch.setAttribute("aria-expanded", String(F.change));
   row.append(ch);
   box.append(row);
@@ -985,7 +985,7 @@ function reportRow(r) {
   const head = el("div", "fb-rep-head");
   if (isNew) { const d = el("span", "fb-rep-dot"); d.title = T("New reply"); head.append(d); }
   head.append(el("span", "fb-rep-title", r.title || "#" + r.number), el("span", "fb-rep-num num", "#" + r.number));
-  const state = r.gone ? T("No longer on GitHub") : r.state === "closed" ? T("closed") : T("Still open");
+  const state = r.gone ? T("No longer on GitHub") : r.state === "closed" ? T("Closed") : T("Still open");
   const pill = el("span", "fb-rep-state" + (r.state === "closed" && !r.gone ? " closed" : ""), state);
   if (r.state === "closed" && r.closedAt) pill.title = Tf("Closed %s", day(r.closedAt));
   head.append(pill);

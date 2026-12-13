@@ -22,6 +22,7 @@
   "Remove the Archo Agent API key from Windows Credential Manager.": "Удалить API-ключ Archo Agent из диспетчера учётных данных Windows.",
   "Archo Agent %s is up to date": "Archo Agent %s — последняя версия",
   "remove the API key": "удалить API-ключ",
+  "Remove the API key": "Удалить API-ключ",
   "remove the Archo Agent API key from Windows Credential Manager": "удалить API-ключ Archo Agent из диспетчера учётных данных Windows",
   "Couldn't remove the Archo Agent API key from Windows Credential Manager. Tools and data were kept. Retry.": "Не удалось удалить API-ключ Archo Agent из диспетчера учётных данных Windows. Инструменты и данные сохранены. Повторите попытку.",
   "RimArcho checks GitHub (ToumanLin/ArchoAgent) for a newer Archo Agent and, only if one exists, downloads it (about 70 MB), checks its SHA-256 and replaces this one.": "RimArcho проверяет на GitHub (ToumanLin/ArchoAgent), есть ли новый Archo Agent; только если есть — скачивает его (около 70 МБ), проверяет SHA-256 и заменяет текущий",

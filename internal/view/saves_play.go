@@ -96,7 +96,7 @@ func playedText(sec float64) string {
 	case sec <= 0:
 		return ""
 	case m < 1:
-		return T("under a minute")
+		return T("Under a minute")
 	case m < 60:
 		return Tf("%dm", m)
 	}
@@ -149,7 +149,7 @@ func difficultyText(def string, permadeath bool) string {
 	case "Extreme":
 		t = T("Losing is fun")
 	case "Custom":
-		t = T("custom")
+		t = T("Custom")
 	}
 	if permadeath && t != "" {
 		t += "  " + T("Commitment mode")

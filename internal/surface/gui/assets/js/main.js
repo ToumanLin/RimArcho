@@ -482,7 +482,7 @@ function renderWhere() {
 function actions() {
   const help = { key: "?", label: T("All keys") };
   if (S.focus > 2) return [
-    { key: "PgDn", label: T("scroll") }, { key: "enter", label: T("Full details") },
+    { key: "PgDn", label: T("Scroll") }, { key: "enter", label: T("Full details") },
     { key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
     { key: "ctrl+s", label: T("Steam page") }, { key: "g", label: T("Tags") }, help,
   ];
@@ -491,12 +491,12 @@ function actions() {
   const group = headOf(col(), col().view[col().cursor]);
   if (group && !sel.length && !group.none) return [{ key: "← →", label: T("Collapse / expand the group") },
     { key: "F2", label: T("Rename") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") },
-    { key: "v", label: T("individual") }, { key: "ctrl+k", label: T("commands") }, help];
+    { key: "v", label: T("Individual") }, { key: "ctrl+k", label: T("Commands") }, help];
   if (group && !sel.length) return [{ key: "← →", label: T("Collapse / expand the group") },
-    { key: "v", label: T("individual") }, { key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
-  if (!sel.length) return [{ key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
-  const out = [{ key: "space", label: [T("Enable"), T("disable"), T("Put back")][k] }];
-  out.push({ key: "t", label: k === 2 ? T("Put back") : T("stage") });
+    { key: "v", label: T("Individual") }, { key: "/", label: T("Search") }, { key: "ctrl+k", label: T("Commands") }, help];
+  if (!sel.length) return [{ key: "/", label: T("Search") }, { key: "ctrl+k", label: T("Commands") }, help];
+  const out = [{ key: "space", label: [T("Enable"), T("Disable"), T("Put back")][k] }];
+  out.push({ key: "t", label: k === 2 ? T("Put back") : T("Stage") });
   out.push({ key: "m", label: k === 1 ? T("Move to…") : T("Enable at…") });
   out.push({ key: "g", label: T("Tags") });
   if (sel.length === 1) out.push({ key: "enter", label: T("Full details") });
@@ -552,9 +552,9 @@ function renderHints() {
   else if (S.screen === "packs" || S.screen === "build") list = packsPage.hintList();
   else if (S.screen === "plan-import") list = importHints();
   else if (S.screen === "plans" || S.screen === "plan-export") list = planManage.hintList();
-  else if (S.screen) list = [{ key: "shift+1–8", label: T("Pages") }, { key: "ctrl+k", label: T("commands") }, { key: "?", label: T("All keys") }];
+  else if (S.screen) list = [{ key: "shift+1–8", label: T("Pages") }, { key: "ctrl+k", label: T("Commands") }, { key: "?", label: T("All keys") }];
   else if (looksView.active()) list = looksView.hintList();
-  if (scr.changesFiltered()) list = [{ key: "esc", label: T("every mod") }, ...list];
+  if (scr.changesFiltered()) list = [{ key: "esc", label: T("Every mod") }, ...list];
   list = foldShortcuts(list);
   const c = S.focus < 3 ? col() : null;
   const selected = c && c.sel.size && !S.screen && !looksView.active();

@@ -120,7 +120,7 @@ func TestFeedbackSendTUI(t *testing.T) {
 		t.Fatal("sends in the background")
 	}
 	m.update(cmd())
-	if got.Title != "Crash" || got.Contact != "me#1" || got.Kind != "other" || !strings.HasPrefix(got.Body, "on load\n\n---\nReport: Other / help\n") || !strings.Contains(m.status, "#7") {
+	if got.Title != "Crash" || got.Contact != "me#1" || got.Kind != "other" || !strings.HasPrefix(got.Body, "on load\n\n---\nReport: other / help\n") || !strings.Contains(m.status, "#7") {
 		t.Fatalf("sent %+v; status %q", got, m.status)
 	}
 }

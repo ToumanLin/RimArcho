@@ -56,7 +56,7 @@ func TestFileSearchPage(t *testing.T) {
 		key(m, tea.KeyMsg{Type: tea.KeyCtrlU})
 		key(m, runes("patches"))
 		key(m, tea.KeyMsg{Type: tea.KeyEnter})
-		if len(m.fs.rows) != 0 || strings.Count(screen(m), "not found") != 1 {
+		if len(m.fs.rows) != 0 || strings.Count(screen(m), "Not found") != 1 {
 			t.Fatalf("patches:\n%s", screen(m))
 		}
 		key(m, tea.KeyMsg{Type: tea.KeyCtrlU})
@@ -207,7 +207,7 @@ func TestWindowNames(t *testing.T) {
 	ts := m.taskList()
 	ts.Finish(ts.Begin(view.TaskScan, "", nil), app.TaskFailed, "disk full")
 	runAlias(m, "Background tasks")
-	if s := strings.Join(m.panel.lines, "\n"); !strings.Contains(s, "today") || !strings.Contains(s, "failed") || !strings.Contains(s, "disk full") {
+	if s := strings.Join(m.panel.lines, "\n"); !strings.Contains(s, "today") || !strings.Contains(s, "Failed") || !strings.Contains(s, "disk full") {
 		t.Fatalf("tasks panel:\n%s", s)
 	}
 }

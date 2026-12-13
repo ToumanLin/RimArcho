@@ -123,17 +123,17 @@ func (k keyRows) formKeys(page string) []KeyRow {
 	var out []KeyRow
 	// Management and its forms use native tab focus; esc closes the form (16 §2.17).
 	if page == PagePlans {
-		out = append(out, r("↑↓", "Pick a list"), r("enter", "Edit"), r("n", "New / import"), r("i", "Import"), r("F2", "Rename"), r("D", "Duplicate"), r("Delete", "delete…"), r("e", "Export"), r("B", "Create a pack"), r("esc", "Close"), r("tab", "Next field or button"))
+		out = append(out, r("↑↓", "Pick a list"), r("enter", "Edit"), r("n", "New / import"), r("i", "Import"), r("F2", "Rename"), r("D", "Duplicate"), r("Delete", "Delete…"), r("e", "Export"), r("B", "Create a pack"), r("esc", "Close"), r("tab", "Next field or button"))
 	}
 	if page == "plan-import" {
 		out = append(out, r("tab", "Next field or button"), r("enter", "Import"), r("esc", "Cancel"))
 	}
 	if page == "plan-export" {
-		out = append(out, r("↑↓", "format"), r("ctrl+s", "Save as a file…"), r("ctrl+c", "Copy"), r("esc", "Cancel"))
+		out = append(out, r("↑↓", "Format"), r("ctrl+s", "Save as a file…"), r("ctrl+c", "Copy"), r("esc", "Cancel"))
 	}
 	if page == ChangesPage {
 		if !k.tui {
-			out = append(out, r("+", "Add a subscription"), r("K", "Check for updates"), r("U", "Update all"), r("u", "update"), r("1 / 2", "List / details"))
+			out = append(out, r("+", "Add a subscription"), r("K", "Check for updates"), r("U", "Update all"), r("u", "Update"), r("1 / 2", "List / details"))
 		} else {
 			// 16 §9.1: the subscription actions, each a background task (16 §2.16)
 			out = append(out,
@@ -146,13 +146,13 @@ func (k keyRows) formKeys(page string) []KeyRow {
 		}
 		out = append(out,
 			r("l", "Show in the mod library"),
-			r("↑↓ / PgUp PgDn", "move"),
+			r("↑↓ / PgUp PgDn", "Move"),
 			r("enter", "Open or close a mod's changes"),
 			r("i", "Raw file list"),
 			r("a", "Current list / whole library"),
-			r("ctrl+w", "the Workshop change notes"),
+			r("ctrl+w", "The Workshop change notes"),
 			r("ctrl+o", "Open the location"),
-			r("D", "see dependencies (Diagnostics)"),
+			r("D", "See dependencies (Diagnostics)"),
 			r("S", "Sort the list"),
 			r("p", "Backup this version (dry run first)"),
 			r("esc", "Show every mod"),
@@ -275,7 +275,7 @@ func (k keyRows) searchSaveKeys(page string) []KeyRow {
 	if page == PageReview && !k.tui { // Saves › Play review (16 §2.11)
 		out = append(out,
 			r("/", "Find a colony"),
-			r("↑↓", "colony"),
+			r("↑↓", "Colony"),
 			r("←→↑↓ / Home End", "Mod on the map"),
 			r("enter", "Fold a category"),
 		)

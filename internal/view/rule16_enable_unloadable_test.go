@@ -73,7 +73,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 					t.Fatalf("%s %s: enabled a Mod the game cannot load", tc.lang, name)
 				}
 				msg := Humanize(st, err.Error())
-				if !strings.HasPrefix(msg, tc.refused) || !strings.Contains(msg, c.why) || !strings.Contains(msg, tc.rescan) {
+				if !strings.HasPrefix(msg, tc.refused) || !strings.Contains(msg, Fragment(c.why)) || !strings.Contains(msg, tc.rescan) {
 					t.Errorf("%s %s: %q", tc.lang, name, msg)
 				}
 				if tc.lang == "zh" && strings.ContainsAny(strings.ReplaceAll(strings.ReplaceAll(msg, st.Ix.ByID[c.id].DisplayName(), ""), "Steam", ""), "abcdefghijklmnopqrstuvwxyz") {
@@ -90,7 +90,7 @@ func TestRule16EnableUnloadableSaysWhy(t *testing.T) {
 		if err != nil {
 			t.Fatalf("%s: batch: %v", tc.lang, err)
 		}
-		if !strings.Contains(r.Text, tc.steamWhy) || strings.Contains(r.Text, "residue") {
+		if !strings.Contains(r.Text, Fragment(tc.steamWhy)) || strings.Contains(r.Text, "residue") {
 			t.Errorf("%s: batch line %q", tc.lang, r.Text)
 		}
 		if st2, _ := e.App.Loadout(); st2.Position(field) == 0 {

@@ -24,14 +24,14 @@ const SPLIT_KEY = "ui.gui.tasks.split";
 // the items table's columns: key, title, width (name takes what is left), shown by default,
 // the natural direction (1: A to Z, -1: biggest first) and how to compare
 const COLS = [
-  { key: "name", title: "mod", w: 150, def: true, fixed: true, dir: 1, cmp: (a, b) => a.name.localeCompare(b.name) },
-  { key: "state", title: "result", w: 160, def: true, dir: 1, cmp: (a, b) => a.rank - b.rank },
-  { key: "why", title: "reason", w: 220, def: true, dir: 1, cmp: (a, b) => (b.why ? 1 : 0) - (a.why ? 1 : 0) || a.why.localeCompare(b.why) },
-  { key: "size", title: "size", w: 76, def: true, dir: -1, num: true, cmp: (a, b) => a.bytes - b.bytes },
-  { key: "ref", title: "location", w: 200, def: false, dir: 1, cmp: (a, b) => a.ref.localeCompare(b.ref) },
+  { key: "name", title: "Mod", w: 150, def: true, fixed: true, dir: 1, cmp: (a, b) => a.name.localeCompare(b.name) },
+  { key: "state", title: "Result", w: 160, def: true, dir: 1, cmp: (a, b) => a.rank - b.rank },
+  { key: "why", title: "Reason", w: 220, def: true, dir: 1, cmp: (a, b) => (b.why ? 1 : 0) - (a.why ? 1 : 0) || a.why.localeCompare(b.why) },
+  { key: "size", title: "Size", w: 76, def: true, dir: -1, num: true, cmp: (a, b) => a.bytes - b.bytes },
+  { key: "ref", title: "Location", w: 200, def: false, dir: 1, cmp: (a, b) => a.ref.localeCompare(b.ref) },
 ];
 const GROUPS = ["run", "queue", "today", "yesterday", "earlier"];
-const GROUP_TITLE = { run: "running", queue: "queued", today: "today", yesterday: "yesterday", earlier: "earlier" };
+const GROUP_TITLE = { run: "Running", queue: "Queued", today: "Today", yesterday: "Yesterday", earlier: "Earlier" };
 
 const X = {
   page: null,
@@ -189,9 +189,9 @@ function bar() {
 }
 
 const FACETS = [
-  { key: "state", title: "state", of: (r) => r.state, label: (r) => r.stateText },
-  { key: "lane", title: "queue", of: (r) => r.lane, label: (r) => r.laneText },
-  { key: "time", title: "time", of: (r) => (r.group === "run" || r.group === "queue" ? "now" : r.group), label: (r) => T(r.group === "run" || r.group === "queue" ? "now" : r.group) },
+  { key: "state", title: "State", of: (r) => r.state, label: (r) => r.stateText },
+  { key: "lane", title: "Queue", of: (r) => r.lane, label: (r) => r.laneText },
+  { key: "time", title: "Time", of: (r) => (r.group === "run" || r.group === "queue" ? "now" : r.group), label: (r) => T(r.group === "run" || r.group === "queue" ? "now" : r.group) },
 ];
 function barData() {
   const rows = (X.page && X.page.rows) || [];

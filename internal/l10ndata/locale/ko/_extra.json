@@ -78,6 +78,7 @@
   "This change can stop the game from loading. Check Diagnostics before launch.": "이 변경으로 게임이 로드되지 않을 수 있어요. 실행 전에 진단을 확인하세요.",
   "Couldn't forget account sessions. Tools and data were kept. Close the login window and retry.": "계정 세션을 지우지 못했어요. 도구와 데이터는 그대로 남아 있어요. 로그인 창을 닫고 다시 시도하세요",
   "see dependencies (Diagnostics)": "의존성 보기(진단)",
+  "See dependencies (Diagnostics)": "의존성 보기(진단)",
   "DDS encoder (todds) not installed. Install it in Library > Texture optimisation.": "DDS 인코더(todds)가 설치되어 있지 않아요. 라이브러리 › 텍스처 최적화에서 설치하세요",
   "Choices changed since this count. “Count the textures” counts again.": "이 집계 이후 선택이 바뀌었어요. “텍스처 세기”로 다시 셉니다",
   "Textures changed since this count. “Count the textures” counts again.": "이 집계 이후 텍스처가 바뀌었어요. “텍스처 세기”로 다시 셉니다",

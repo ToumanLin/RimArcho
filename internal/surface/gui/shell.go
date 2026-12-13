@@ -426,7 +426,7 @@ func (s *API) GuideScan(names []string) bool {
 			checked := func(l string) {
 				// the child's progress lines only, not the report it prints at the end
 				if l, ok := strings.CutPrefix(strings.TrimSpace(l), "progress: "); ok && l != "" {
-					at(0.9, view.Tf("Checking the files of %s: %s", n, view.AnalyzeProgress(l)))
+					at(0.9, view.Tf("Checking the files of %s: %s", n, view.Fragment(view.AnalyzeProgress(l))))
 				}
 			}
 			at(0, view.Tf("Reading mods of %s…", n))
@@ -789,8 +789,8 @@ func (s *API) GuideCopy(from, dir, name string, mods, ownSaves bool) (bool, erro
 		s.mu.Unlock()
 		switch {
 		case errors.Is(err, app.ErrCopyStopped):
-			end["ok"], end["error"] = false, view.T("the copy was stopped")
-			s.tasks.Finish(task, app.TaskStopped, view.T("the copy was stopped"))
+			end["ok"], end["error"] = false, view.T("The copy was stopped")
+			s.tasks.Finish(task, app.TaskStopped, view.T("The copy was stopped"))
 		case err != nil:
 			msg := view.Humanize(nil, err.Error())
 			end["ok"], end["error"] = false, msg

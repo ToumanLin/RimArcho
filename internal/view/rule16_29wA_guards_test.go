@@ -56,7 +56,7 @@ func TestRule1629WABackupVersionOffersUnpin(t *testing.T) {
 	e := libEnv(t)
 	e.MustRun("pin", "ws:5100")
 	for _, i := range libRow(t, libPage(t, e, ""), "Lockable").Insts {
-		if strings.HasPrefix(i.Label, "backup version") {
+		if strings.HasPrefix(i.Label, "Backup version") {
 			if !slices.Contains(i.Ops, view.LibUnpin) {
 				t.Fatalf("backup version offers no unpin: %v", i.Ops)
 			}

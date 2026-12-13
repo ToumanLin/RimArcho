@@ -37,10 +37,10 @@ func TestOperationsPage(t *testing.T) {
 	if !launch.Bad || launch.Icon != "play" || launch.Origin != oplog.Agent || launch.Steps[1].Back != "In the list's history as v7" && launch.Steps[0].Back != "In the list's history as v7" {
 		t.Fatalf("launch %+v", launch)
 	}
-	if trash.Bad || trash.Back != "In the system recycle bin" || trash.Icon != "bin" || trash.Day != "today" {
+	if trash.Bad || trash.Back != "In the system recycle bin" || trash.Icon != "bin" || trash.Day != "Today" {
 		t.Fatalf("trash %+v", trash)
 	}
-	if old.Op != oplog.SaveRename || !old.Bad || old.Day == "today" {
+	if old.Op != oplog.SaveRename || !old.Bad || old.Day == "Today" {
 		t.Fatalf("old %+v", old)
 	}
 	// One mark, only where something went wrong: the launch's own, the refusal's; none on

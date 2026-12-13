@@ -1,7 +1,7 @@
 // The detail's one field list (16 §4.1, §2.9): the plan editor's detail and a copy's
 // detail on Mod library draw view.Field rows with it. Address and identifier rows have a copy icon;
 // a row's own action opens the location, the page, or the tag bar.
-import { el, esc, api, T, Tf, errText, say } from "./state.js";
+import { el, esc, api, T, Tf, errText, say, fragment } from "./state.js";
 import { icon } from "./icons.js";
 import { addressLabel } from "./address.js";
 import { tagOrderChips } from "./tagorder.js";
@@ -280,8 +280,8 @@ function autoChip(s, ref) {
   c.type = "button";
   const css = s.mapped ? tagCSS(tagColors()[s.name.toLowerCase()]) : "";
   if (css) c.style.setProperty("--tag-c", css);
-  c.title = Tf("Suggested: %s", s.why);
-  c.setAttribute("aria-label", Tf("Suggested tag %s: %s", s.name, s.why));
+  c.title = Tf("Suggested: %s", fragment(s.why));
+  c.setAttribute("aria-label", Tf("Suggested tag %s: %s", s.name, fragment(s.why)));
   c.onclick = async (e) => {
     const r = c.getBoundingClientRect();
     const pop = await import("./popups.js");

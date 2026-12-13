@@ -88,7 +88,7 @@ func BuildChangeNotes(a *app.App, n *app.ChangeNotes) *ChangeNotes {
 	case n.State == app.NotesNotCached:
 		out.Say = T("Reading the notes…")
 	case n.State == app.NotesNoRange:
-		out.Say = T("which commits this update brought is not known")
+		out.Say = T("Which commits this update brought is not known")
 	case n.State == "offline":
 		out.Say = T("Offline · notes not read (workshop.fetch is off)")
 	default:

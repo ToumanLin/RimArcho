@@ -68,7 +68,7 @@ let viewSeg = null, zoomSeg = null, layerSeg = null;
 // relang: the language changed; the kept switches get their names again (their choices are
 // drawn with the look).
 export function relang() {
-  viewSeg?.setAttribute("aria-label", T("compare"));
+  viewSeg?.setAttribute("aria-label", T("Compare"));
   zoomSeg?.setAttribute("aria-label", T("Size"));
   layerSeg?.setAttribute("aria-label", T("Texture or mask"));
 }
@@ -117,9 +117,9 @@ export function initEditor(ctx) {
   column(s0, "--lk-e0", "ui.gui.looks.which", $(".lk-which", h), 1);
   column(s1, "--lk-e2", "ui.gui.looks.chain", right, -1);
 
-  viewSeg = segSwitch("lk-viewseg", T("compare"), [["side", "Side by side"], ["slider", "slider"]], (v) => { E.view = v; drawCompare(); });
-  zoomSeg = segSwitch("lk-zoomseg", T("Size"), [["fit", "fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
-  layerSeg = segSwitch("lk-layerseg", T("Texture or mask"), [["texture", "texture"], ["mask", "mask"]], (v) => { E.layer = v; drawCompare(); });
+  viewSeg = segSwitch("lk-viewseg", T("Compare"), [["side", "Side by side"], ["slider", "Slider"]], (v) => { E.view = v; drawCompare(); });
+  zoomSeg = segSwitch("lk-zoomseg", T("Size"), [["fit", "Fit"], ["2", "2x"], ["4", "4x"]], (v) => { E.zoom = v; drawCompare(); });
+  layerSeg = segSwitch("lk-layerseg", T("Texture or mask"), [["texture", "Texture"], ["mask", "Mask"]], (v) => { E.layer = v; drawCompare(); });
 
   which.addEventListener("click", (e) => {
     const t = e.target.closest("[data-slot]");
@@ -219,7 +219,7 @@ function draw() {
 }
 
 // facing: the words for a slot's place in its look.
-const FACING = { south: "south", east: "east", north: "north", west: "west", single: "single" };
+const FACING = { south: "South", east: "East", north: "North", west: "West", single: "Single" };
 const facingWord = (f) => (FACING[f] ? T(FACING[f]) : f || "");
 function slotLabel(s) {
   if (!s) return "";
@@ -298,14 +298,14 @@ function drawWhich() {
   if (here && here.facings.length) {
     out.push(`<div class="lk-axh">${esc(T("Facing"))}</div><div class="lk-ori${here.facings.length < 3 ? " big" : ""}">` + here.facings.map((f) => {
       const s = slotBy(f.slot), on = f.slot === E.slot && !!f.mirrored === E.west;
-      const sub = f.mirrored ? T("mirrored") : s ? (s.chain.length === 1 ? T("1 Mod") : Tf("%d Mods", s.chain.length)) : "";
+      const sub = f.mirrored ? T("Mirrored") : s ? (s.chain.length === 1 ? T("1 Mod") : Tf("%d Mods", s.chain.length)) : "";
       return `<button type="button" class="lk-tile${on ? " on" : ""}" data-slot="${esc(f.slot)}"${f.mirrored ? ' data-west="1"' : ""} aria-pressed="${on}" ` +
         `title="${esc(f.mirrored ? T("No Mod ships west: the game draws east mirrored") : f.slot)}">${thumb(s, s ? s.inGame : -1, here.facings.length < 3 ? 84 : 40, !!f.mirrored)}` +
         `<span class="l1">${esc(facingWord(f.facing))}</span><span class="l2${s && s.contested && !f.mirrored ? " many" : ""}">${esc(sub)}</span></button>`;
     }).join("") + `</div>`);
   }
   if ((ax.files || []).length) {
-    out.push(`<div class="lk-axh">${esc(T("files"))}</div><div class="lk-ax">` +
+    out.push(`<div class="lk-axh">${esc(T("Files"))}</div><div class="lk-ax">` +
       ax.files.map((f) => entry(f.slot, f, f.slot === E.slot)).join("") + `</div>`);
   }
   body.innerHTML = out.join("");
@@ -374,12 +374,12 @@ function info(s, p, f) {
 function drawCompare() {
   const card = $(".lk-cmp", host()), d = E.d, head = $(".head", card), body = $(".lk-cmpbody", card);
   if (!head.firstChild) {
-    head.innerHTML = `<span class="n">2</span><span class="t">${esc(T("compare"))}</span>`;
+    head.innerHTML = `<span class="n">2</span><span class="t">${esc(T("Compare"))}</span>`;
     const acts = el("span", "acts");
     acts.append(viewSeg, zoomSeg, layerSeg);
     head.append(acts);
   }
-  $(".t", head).textContent = T("compare");
+  $(".t", head).textContent = T("Compare");
   if (E.error) { body.innerHTML = `<div class="lk-nothing bad">${esc(E.error)}</div>`; return; }
   const ps = d ? panes() : null;
   viewSeg.hidden = !ps || !ps.b || !ps.a.row;
@@ -457,7 +457,7 @@ function wireSlider(body) {
   };
 }
 
-const CHOICE = { applied: "applied", "not needed": "not needed", asleep: "asleep", broken: "broken", skipped: "skipped" };
+const CHOICE = { applied: "Applied", "not needed": "Not needed", asleep: "Asleep", broken: "Broken", skipped: "Skipped" };
 
 const entries = () => (E.d && E.d.add && E.d.add.entries) || [];
 
@@ -517,7 +517,7 @@ function drawChain() {
   }).join("");
   const choices = d.choices || [];
   const lines = choices.length ? choices.map((c) => {
-    const what = c.slot === "all" ? T("entire look") : slotLabel(slotBy(c.slot)) || c.slot;
+    const what = c.slot === "all" ? T("Entire look") : slotLabel(slotBy(c.slot)) || c.slot;
     const state = c.overruled ? T("Overruled by another choice") : T(CHOICE[c.state] || c.state);
     return `<div class="ln2"><span class="dec">${esc(Tf("%s from %s", what, c.mod || "—"))}</span><span class="lk-chip">${esc(E.ctx.scopeWord(c.scope))}</span>` +
       `<span class="st ${c.state === "broken" ? "bad" : c.state === "asleep" || c.overruled ? "dim" : ""}">${esc(state)}</span></div>`;
@@ -536,7 +536,7 @@ function drawChain() {
 }
 
 function targetLabel(t) {
-  if (t.kind === "all") return T("entire look");
+  if (t.kind === "all") return T("Entire look");
   if (t.kind === "worn") return T("All worn textures");
   if (t.kind === "ground") return T("Texture on the ground");
   if (t.kind === "body") return Tf("Body type %s", t.body);
@@ -549,13 +549,13 @@ function targetLabel(t) {
 // this look's choice in the scope.
 function drawOps() {
   const card = $(".lk-ops", host()), d = E.d, body = $(".lk-opsbody", card), scope = E.ctx.scope();
-  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("operation"))}</span>` +
-    (d ? `<span class="q" title="${esc(d.id)}">${esc(Tf("for %s", d.title))}</span><span class="num">${esc(scope === "all" ? T("For all lists") : T("For this list"))}</span>` : "");
+  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("Operation"))}</span>` +
+    (d ? `<span class="q" title="${esc(d.id)}">${esc(Tf("For %s", d.title))}</span><span class="num">${esc(scope === "all" ? T("For all lists") : T("For this list"))}</span>` : "");
   body.replaceChildren();
   if (!d) return;
   const m = provider(d.selected), ov = E.ctx.overview();
   const sel = el("div", "lk-osel");
-  sel.append(el("span", "k", T("selected")), el("span", "v", m ? m.name : "—"));
+  sel.append(el("span", "k", T("Selected")), el("span", "v", m ? m.name : "—"));
   if (m) sel.lastChild.title = m.name;
   body.append(sel);
 
@@ -595,7 +595,7 @@ function drawOps() {
   more.append(el("div", "oh", T("Add in game as")));
   const arow = el("div", "or");
   const words = el("div", "lk-addrow");
-  const kind = choiceControl(T("Add in game as"), [{ value: "style", label: T("style") }, { value: "variant", label: T("Random variant") }], A.style ? "style" : "variant");
+  const kind = choiceControl(T("Add in game as"), [{ value: "style", label: T("Style") }, { value: "variant", label: T("Random variant") }], A.style ? "style" : "variant");
   kind.classList.add("lk-addkind");
   kind.onchange = () => { E.addKind = kind.value; drawOps(); $(".lk-addkind", host())?.focus(); };
   const named = (x) => (!A.style && x.target === "default" ? T("Default look") : x.target);
@@ -646,7 +646,7 @@ function apply() {
   E.ctx.gate({
     preview: () => api.LooksApplyPreview([id], m.ref, slots, scope),
     title: T("Apply this look in game?"),
-    facts: () => [[T("look"), d.title], [T("from"), m.name], [T("what"), targetLabel(t)], [T("for"), E.ctx.scopeWord(scope)]],
+    facts: () => [[T("Look"), d.title], [T("From"), m.name], [T("What"), targetLabel(t)], [T("For"), E.ctx.scopeWord(scope)]],
     run: held(async () => {
       let r;
       try { r = await api.LooksApply(id, m.ref, slots, scope); } catch (e) { return say("fail", errText(e)); }
@@ -676,8 +676,8 @@ function addStyle() {
     preview: () => api.LookStyleAddPreview(...args),
     title: T("Add this look in game?"),
     kind: c.kind,
-    facts: () => [[T("look"), d.title], [T("from"), m.name], [T("as"), c.label + (random ? ", " + T("also at random on new items") : "")],
-      [T("for"), T("All lists (styles are shared)")]],
+    facts: () => [[T("Look"), d.title], [T("From"), m.name], [T("As"), c.label + (random ? ", " + T("also at random on new items") : "")],
+      [T("For"), T("All lists (styles are shared)")]],
     run: held(async () => {
       let r;
       try { r = await api.LookStyleAdd(...args); } catch (e) { return say("fail", errText(e)); }
@@ -702,7 +702,7 @@ function removeEntry(id) {
     reload();
   };
   if (e.kind !== "style") return run();
-  pop.confirm(Tf("Remove %s?", e.label), [T("from") + ": " + (e.mod || "—"), T("for") + ": " + T("All lists (styles are shared)"), "",
+  pop.confirm(Tf("Remove %s?", e.label), [T("From") + ": " + (e.mod || "—"), T("For") + ": " + T("All lists (styles are shared)"), "",
     T("Items in a save that have this style go back to their default look, and the save logs a missing Def when it loads."),
     T("Adding it again makes a new style: those items do not get it back.")], T("Remove"), run, "looks");
 }
@@ -788,7 +788,7 @@ export function hintList() {
 
 export function where() {
   const d = E.d, s = slotNow();
-  return `${T("looks")} › ${d ? d.title : "…"}` + (s ? "    " + (E.west ? T("west") + " " + T("mirrored") : slotLabel(s)) : "");
+  return `${T("Looks")} › ${d ? d.title : "…"}` + (s ? "    " + (E.west ? T("west") + " " + T("mirrored") : slotLabel(s)) : "");
 }
 
 export function helpRows() {

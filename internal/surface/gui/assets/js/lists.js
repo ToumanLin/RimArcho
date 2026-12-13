@@ -438,7 +438,7 @@ export function renderRows(k) {
     d.setAttribute("role", "option");
     const original = it.originalName ? Tf("Original name: %s", it.originalName) : "";
     // Preserve the hover title without announcing the display name again as a description.
-    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join("; "));
+    d.setAttribute("aria-description", [it.missing || it.gone ? T(it.canUse ? "Installed copy available" : "Not installed") : k === 1 && it.copyCount > 1 ? it.copyLabel : "", it.unsaved ? T("Unsaved") : "", original].filter(Boolean).join(" · "));
     d.setAttribute("aria-setsize", String(c.view.length));
     d.setAttribute("aria-posinset", String(i + 1));
     d.setAttribute("aria-selected", String(c.sel.has(key(it))));
@@ -631,7 +631,7 @@ function marksSlot(it, st) {
   if (!st) return `<span class="s"></span>`;
   const rs = rowReasons(it, st, S.board && S.board.reasons);
   const marks = rowMarks(rs.length ? rs : [{ status: st }]);
-  const name = rs.map((r) => r.text).filter(Boolean).join(T("; "));
+  const name = rs.map((r) => r.text).filter(Boolean).join(" · ");
   return `<span class="s" role="img" aria-label="${esc(name || T("Problems"))}">${marks.map(markHTML).join("")}</span>`;
 }
 
@@ -914,7 +914,7 @@ function clearDrop() {
 // dropTarget: in Enabled the place between two rows ("position N" in the list without the
 // moving mods); elsewhere the list itself.
 function dropTarget(k, box, e) {
-  const label = [T("disable"), "", T("stage")][k];
+  const label = [T("Disable"), "", T("Stage")][k];
   if (k !== 1) return { label: drag.from === k ? "" : label };
   const c = S.cols[1];
   const y = e.clientY - box.getBoundingClientRect().top + box.scrollTop;

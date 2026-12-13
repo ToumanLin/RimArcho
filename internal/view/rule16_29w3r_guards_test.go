@@ -38,7 +38,7 @@ func TestRule1629w3rEmptySearchNamesWhatItLeftOut(t *testing.T) {
 	run := view.NewFileSearchRun()
 	run.Search(context.Background(), e.App, view.FileSearchReq{Pattern: "no-synthetic-match"})
 	u := run.Update(0)
-	if u.Summary != "not found" || !strings.HasPrefix(u.Hint, "Not searched: ") || !strings.Contains(u.Hint, "other game versions") || strings.Contains(u.Hint, "mods field") {
+	if u.Summary != "Not found" || !strings.HasPrefix(u.Hint, "Not searched: ") || !strings.Contains(u.Hint, "other game versions") || strings.Contains(u.Hint, "mods field") {
 		t.Fatalf("empty search, blank mods field: %+v", u)
 	}
 	run = view.NewFileSearchRun()

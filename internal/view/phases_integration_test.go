@@ -56,7 +56,7 @@ func TestPhaseGroupsAndLogSeparators(t *testing.T) {
 	if page.Monitor == nil || len(page.Rows) != 5 || len(page.Monitor.Entries) != 5 {
 		t.Fatalf("rows %d monitor %+v", len(page.Rows), page.Monitor)
 	}
-	want := []string{"Loading the game", "Starting a new colony", "playing", "Loading Colony1.rws", "Main menu"}
+	want := []string{"Loading the game", "Starting a new colony", "Playing", "Loading Colony1.rws", "Main menu"}
 	for i, row := range page.Rows {
 		if !strings.HasPrefix(row.PhaseStart, want[i]) || !strings.HasPrefix(page.Monitor.Entries[i].PhaseStart, want[i]) {
 			t.Fatalf("row %d: %+v %+v", i, row, page.Monitor.Entries[i])

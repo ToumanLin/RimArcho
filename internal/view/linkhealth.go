@@ -145,14 +145,14 @@ func linkRows(a *app.App, links []*app.GameLink) ([]LinkGroup, []string) {
 			at = len(groups) - 1
 			lines = append(lines, name+"  "+l.Game)
 		}
-		action := T("keep")
+		action := T("Keep")
 		switch l.Action {
 		case "remove link":
 			action = T("To be deleted")
 		case "recycle copy":
 			action = T("To the recycle bin")
 		case "recover link", "complete recovery":
-			action = T(l.Action)
+			action = upperFirst(T(l.Action))
 		}
 		if l.Player { // not RimArcho's: the repair keeps it, the next start moves it aside
 			action = T("Moved beside Mods/ at the next start")

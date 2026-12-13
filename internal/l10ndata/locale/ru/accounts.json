@@ -61,6 +61,7 @@
   "Authentication cache cleanup failed. Close SteamCMD and retry.": "Не удалось очистить кэш аутентификации. Закройте SteamCMD и повторите.",
   "Authentication cache path was redirected. Nothing was removed.": "Путь кэша аутентификации перенаправлен. Ничего не удалено.",
   "available": "доступно",
+  "Available": "Доступно",
   "Available · Cookie expires %s": "Доступно · срок Cookie: %s",
   "browser verification required": "требуется проверка в браузере",
   "Can't check incoming links in %s: %w": "Не удаётся проверить входящие ссылки в %s: %w",

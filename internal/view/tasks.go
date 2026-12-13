@@ -124,7 +124,7 @@ func TaskStatus(r TaskRow) string {
 	if r.Obj == "" {
 		return joinFacts(r.Title, r.Line)
 	}
-	return r.Title + "  " + Tf("%s: %s", r.Obj, r.Line)
+	return r.Title + "  " + Tf("%s: %s", r.Obj, Fragment(r.Line))
 }
 
 // TaskStep is a step of a pack build (16 §2.6).
@@ -241,7 +241,7 @@ func TaskTitle(kind string) string {
 func TaskLaneText(l string) (string, string) {
 	switch l {
 	case app.LaneFiles:
-		return T("files"), T("One at a time, in order")
+		return T("Files"), T("One at a time, in order")
 	case app.LaneSteam:
 		return "Steam", T("Handed to the running Steam client one by one")
 	}
@@ -251,15 +251,15 @@ func TaskLaneText(l string) (string, string) {
 // TaskStateText is a task state in words.
 func TaskStateText(s string) string {
 	return map[string]string{
-		app.TaskQueued: T("queued"), app.TaskRunning: T("running"), app.TaskDone: T("Done"),
-		app.TaskFailed: T("failed"), app.TaskPartial: T("partly done"), app.TaskStopped: T("stopped"),
+		app.TaskQueued: T("Queued"), app.TaskRunning: T("Running"), app.TaskDone: T("Done"),
+		app.TaskFailed: T("Failed"), app.TaskPartial: T("Partly done"), app.TaskStopped: T("Stopped"),
 	}[s]
 }
 
 func itemStateText(s string) string {
 	return map[string]string{
 		app.ItemWait: T("Waiting"), app.ItemRun: T("Working"), app.ItemOK: T("Done"),
-		app.ItemFail: T("failed"), app.ItemSkip: T("Not touched"),
+		app.ItemFail: T("Failed"), app.ItemSkip: T("Not touched"),
 	}[s]
 }
 
@@ -285,7 +285,7 @@ func clock(ms int64, now time.Time) string {
 	case !t.Before(day):
 		return t.Format("15:04")
 	case !t.Before(day.AddDate(0, 0, -1)):
-		return T("yesterday") + " " + t.Format("15:04")
+		return T("Yesterday") + " " + t.Format("15:04")
 	}
 	return ShortDate(t)
 }
@@ -316,7 +316,7 @@ func DurText(d time.Duration) string {
 // packSteps are the build's steps as its page names them (16 §2.6); packStep maps
 // PackProgress.Step to them (the copy leaves out what is not used and locks the versions
 // in one go).
-var packSteps = []string{"Diagnostics check", "Copy without unused content", "textures", "Put it in place"}
+var packSteps = []string{"Diagnostics check", "Copy without unused content", "Textures", "Put it in place"}
 var packStep = map[int]int{0: 0, 1: 0, 2: 1, 3: 2, 4: 3, 5: 4}
 
 // BuildTasks makes the page from the record.
@@ -521,11 +521,11 @@ func taskLine(t *app.Task, r *TaskRow, phase, result string) {
 	switch t.State {
 	case app.TaskRunning:
 		r.Line = phase
-		r.Say = joinFacts(T("running"), r.Count, phase)
+		r.Say = joinFacts(T("Running"), r.Count, phase)
 		r.Bar = true
 	case app.TaskQueued:
 		r.Line = Tf("Queued in %s · waiting for the previous task", r.LaneText)
-		r.Say = joinFacts(T("queued"), r.Line)
+		r.Say = joinFacts(T("Queued"), r.Line)
 	default:
 		r.Line = result
 		r.Say = joinFacts(r.StateText, result)
@@ -576,7 +576,7 @@ func taskItemRow(t *app.Task, it app.TaskItem) TaskItemRow {
 			row.Why = subscriptionReason(it, false)
 		}
 		if it.State == app.ItemSkip {
-			row.StateText = T("cancelled")
+			row.StateText = T("Cancelled")
 		}
 	}
 	if it.State == app.ItemRun && (t.Lane == app.LaneSteam && t.Kind == LibResub || it.Steam) {

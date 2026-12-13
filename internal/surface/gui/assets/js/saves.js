@@ -265,7 +265,7 @@ function build() {
   search.append(input, keyCaps("/"));
   leftCard = el("section", "card sv-left");
   const treeHead = el("div", "sv-cardhead");
-  treeHead.append(el("span", "", T("colonies")));
+  treeHead.append(el("span", "", T("Colonies")));
   // every Game Config's saves are listed, whichever is current (12 §4.8); the filter only
   // narrows the tree, and shows when saves come from two or more configs or packs
   if (!(p.owners || []).includes(X.owner)) X.owner = "";
@@ -491,7 +491,7 @@ function drawMid(keep) {
   midCard.replaceChildren();
   if (!d) { midCard.append(el("div", "empty-state", T("Select a save"))); return; }
   const b = body();
-  b.setAttribute("aria-label", d.name || T("the save"));
+  b.setAttribute("aria-label", d.name || T("The save"));
   // header: the name and the save's actions, then game, list and location
   const head = el("div", "sv-head");
   const row1 = el("div", "sv-row1");
@@ -638,7 +638,7 @@ function issueRow(d, is) {
   for (const f of is.fixes || []) fixes.append(fixButton(d, f, false));
   const open = X.viewing.has(is.kind);
   if (is.details) {
-    const v = button(open ? T("hide") : T("view"), "", () => {
+    const v = button(open ? T("Hide") : T("View"), "", () => {
       if (X.viewing.has(is.kind)) X.viewing.delete(is.kind); else X.viewing.add(is.kind);
       drawMid(true);
     }, "small sv-fix");
@@ -861,7 +861,7 @@ function rightHead(d) {
   head.append(row);
   if (p) {
     const kv = el("dl", "sv-kv");
-    for (const [k, v] of [[T("storyteller"), p.storyteller], [T("Difficulty"), p.difficulty], [T("Play time"), p.played]]) {
+    for (const [k, v] of [[T("Storyteller"), p.storyteller], [T("Difficulty"), p.difficulty], [T("Play time"), p.played]]) {
       if (v) kv.append(el("dt", "", k), el("dd", "", v));
     }
     if (kv.childNodes.length) head.append(kv);
@@ -1144,8 +1144,8 @@ function fillTime(d, at = null) {
   const p = d.play;
   const dead = (p.colonists || []).filter((c) => c.dead).map((c) => c.name);
   const legend = el("p", "sv-legend");
-  if (tl.wealth) legend.append(el("span", "w", T("wealth")));
-  if (tl.people) legend.append(el("span", "p", T("colonists")));
+  if (tl.wealth) legend.append(el("span", "w", T("Wealth")));
+  if (tl.people) legend.append(el("span", "p", T("Colonists")));
   if (tl.deaths?.length) legend.append(el("span", "x", T("Deaths")));
   const names = dead.join(T(", ")) + (p.dead > dead.length ? " " + Tf("and %d more", p.dead - dead.length) : "");
   legend.append(el("span", "muted", p.dead ? Tf("%d dead: %s", p.dead, names) : T("No colonists have died")));
@@ -1668,6 +1668,6 @@ export function hintList() {
   const q = primary(X.detail);
   const out = [{ key: "/", label: T("Search") }, { key: "↑↓", label: T("Previous / next save") }, { key: "←→", label: T("Fold the colony") }];
   if (q) out.push({ key: "enter", label: q.label });
-  out.push({ key: "F2", label: T("Rename") }, { key: "1–3", label: T("the cards") }, { key: "?", label: T("All keys") });
+  out.push({ key: "F2", label: T("Rename") }, { key: "1–3", label: T("The cards") }, { key: "?", label: T("All keys") });
   return out;
 }

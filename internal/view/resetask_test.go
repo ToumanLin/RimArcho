@@ -100,7 +100,7 @@ func TestAnotherListsResetQuestion(t *testing.T) {
 	e.MustRun("plan", "use", "other")
 	e.WriteModsConfig("1.6.4633 rev1261", "ludeon.rimworld")
 	it := otherQuestion(t, e)
-	if it == nil || !strings.HasPrefix(it.Title, "List default: Your list kept") || len(it.Actions) != 2 || !strings.Contains(it.Why, "Launching this list is not stopped") {
+	if it == nil || !strings.HasPrefix(it.Title, "List default: your list kept") || len(it.Actions) != 2 || !strings.Contains(it.Why, "Launching this list is not stopped") {
 		t.Fatalf("card %+v", it)
 	}
 	if b, err := view.BuildBoard(e.App); err != nil || b.Reset != nil {
@@ -125,7 +125,7 @@ func otherQuestion(t *testing.T, e *testkit.Env) *view.Need {
 		t.Fatal(err)
 	}
 	for _, it := range checkedNeeds(t, e.App, st, ps).Items {
-		if strings.Contains(it.Title, "Your list kept") {
+		if strings.Contains(it.Title, ": your list kept") { // "List default: your list kept" (GitHub #78)
 			return &it
 		}
 	}

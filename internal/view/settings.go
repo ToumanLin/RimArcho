@@ -279,7 +279,7 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 	e := st.Ix.Env
 	version := e.GameVersion
 	if version == "" {
-		version = T("unknown")
+		version = T("Unknown")
 	}
 	if b := ProtonBadge(e.GameRoot); b != "" {
 		version += "  " + b
@@ -290,7 +290,7 @@ func EnvGroups(a *app.App, st *app.LoadoutState) []SettingGroup {
 	}
 	return []SettingGroup{{Title: T("This game config"), Items: []SettingItem{
 		{Key: "environment.name", Label: T("Name"), Value: e.Name, Edit: "text", Argv: []string{"env", "set", e.Name, "--name", "{}"}},
-		{Label: T("game folder"), Value: e.GameRoot, ValuePath: true, Note: version, Edit: "path", Argv: []string{"env", "set", e.Name, "--game", "{}"}},
+		{Label: T("Game folder"), Value: e.GameRoot, ValuePath: true, Note: version, Edit: "path", Argv: []string{"env", "set", e.Name, "--game", "{}"}},
 		// shared / own / a folder the player chooses (custom: the page asks for the folder,
 		// then runs env set --user-data); the folder itself is the note
 		{Key: "environment.saves", Label: T("Saves folder"), Value: a.Saves(e), Edit: "choice",
@@ -372,7 +372,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 		gpuNote = T("Applies next time RimArcho opens")
 	}
 	onOff := func(label, key string) SettingItem {
-		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", key, "{}"}}
+		return SettingItem{Label: label, Value: cmds.Setting(a, key), Edit: "choice", Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", key, "{}"}}
 	}
 	gpu := onOff(T("GPU acceleration"), "ui.gpu")
 	gpu.Hover, gpu.ValueNote = T("Uses about 20–35 MB less memory and draws in software"), gpuNote
@@ -402,7 +402,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 			Argv:         []string{"config", "set", "ui.accent", "{}"}},
 		// a coloured tag marks its Mods with a band, and may tint their rows or names (issue #66)
 		{Label: T("Tag colour"), Value: cmds.Setting(a, "ui.tagrows"), Edit: "segments", Choices: cmds.SettingChoices("ui.tagrows"),
-			ChoiceLabels: []string{T("Band only"), T("background"), T("Name")},
+			ChoiceLabels: []string{T("Band only"), T("Background"), T("Name")},
 			Hover:        T("How a mod's first coloured tag shows in Enabled and Disabled: a band at the row's left, plus the row's background or the mod's name in its colour"),
 			Argv:         []string{"config", "set", "ui.tagrows", "{}"}},
 		thumbs, rowpos, rowicons,
@@ -426,7 +426,7 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	// Each merged group's line leads with its most telling fact; a fact that does not fit the
 	// list's width is left out whole (16 §2.14 "Layout").
 	updates, data := AutomaticGroup(a), CommunityDataGroup(a)
-	updates.Title = T("update checks")
+	updates.Title = T("Update checks")
 	out = append(out, mergeGroups(T("Updates"), slices.Concat(data.Summary, choicesSummary(updates, "updates.interval")), updates, data))
 
 	accounts, network := AccountGroup(a), NetworkGroup(a)
@@ -499,11 +499,11 @@ func setTasks(g *SettingGroup) {
 func GameLogGroup(a *app.App, onOff func(label, key string) SettingItem) SettingGroup {
 	// 16 §8.9: when the window checks a list's files by itself
 	autoCheck := SettingItem{Label: T("Check files automatically"), Value: cmds.Setting(a, "analysis.auto"), Edit: "segments", Choices: cmds.SettingChoices("analysis.auto"),
-		ChoiceLabels: []string{T("After edits"), T("When saved"), T("off")},
+		ChoiceLabels: []string{T("After edits"), T("When saved"), T("Off")},
 		Hover:        T("Diagnostics checks the mods' files (patch simulation) on its own, at low priority. After edits: 2 seconds after editing stops. When saved: on saving the list or opening Diagnostics or Launch. Off: only on Check again."),
 		Argv:         []string{"config", "set", "analysis.auto", "{}"}}
 	mon := SettingItem{Label: T("Add Archo Monitor to lists"), Value: cmds.Setting(a, "monitor.default"), Edit: "choice", Choices: []string{"on", "off"},
-		ChoiceLabels: []string{T("on"), T("off")}, Argv: []string{"config", "set", "monitor.default", "{}"}, Hover: T("New lists and every sort")}
+		ChoiceLabels: []string{T("On"), T("Off")}, Argv: []string{"config", "set", "monitor.default", "{}"}, Hover: T("New lists and every sort")}
 	// 12 §4.4: the newest save is copied before each launch
 	saveCopy := onOff(T("Back up newest save at launch"), "saves.launch_copy")
 	saveCopy.Hover = Tf("Keeps the last %d copies in the save backups folder. Manual backups stay.", app.LaunchCopyKeep)
@@ -545,7 +545,7 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 	var oldest time.Time
 	missing := false
 	for _, d := range app.Datasets {
-		v := T("not downloaded")
+		v := T("Not downloaded")
 		if di := status[d.Key]; di != nil {
 			v = Tf("%d entries  %s", di.Entries, ShortDate(di.Fetched))
 			if oldest.IsZero() || di.Fetched.Before(oldest) {
@@ -562,7 +562,7 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 	// Updates' list row: "community data 11-20", the oldest download
 	data.Summary = facts(T("Community data not downloaded"))
 	if !missing && !oldest.IsZero() {
-		data.Summary = facts(Tf("community data %s", ShortDate(oldest)))
+		data.Summary = facts(Tf("Community data %s", ShortDate(oldest)))
 	}
 	return data
 
@@ -571,7 +571,7 @@ func CommunityDataGroup(a *app.App) SettingGroup {
 // StorageGroup is Settings › storage: the database and the caches, what takes room on the disk.
 func StorageGroup(a *app.App) SettingGroup {
 	db, _ := a.DBInfo()
-	storage := SettingGroup{Key: GroupStorage, Title: T("storage"), Attention: AttentionNone, Items: []SettingItem{
+	storage := SettingGroup{Key: GroupStorage, Title: T("Storage"), Attention: AttentionNone, Items: []SettingItem{
 		{Label: T("Database"), Value: SizeText(db.Bytes), Note: db.Path, NotePaths: []string{db.Path}, Actions: []SettingAction{
 			{Label: T("Back up"), Argv: []string{"db", "backup"}},
 			{Label: T("Compact"), Argv: []string{"db", "vacuum"}},
@@ -586,7 +586,7 @@ func StorageGroup(a *app.App) SettingGroup {
 			Actions: []SettingAction{{Label: T("Clear"), Argv: []string{"cache", "clear", c.Kind}}}})
 	}
 	// "database 6.3 MB  caches 250 KB"
-	storage.Summary = facts(Tf("Database %s", SizeText(db.Bytes)), Tf("caches %s", SizeText(caches)))
+	storage.Summary = facts(Tf("Database %s", SizeText(db.Bytes)), Tf("Caches %s", SizeText(caches)))
 	return storage
 
 }
@@ -636,7 +636,7 @@ func NetworkGroup(a *app.App) SettingGroup {
 func networkFallbackItem(a *app.App) SettingItem {
 	item := SettingItem{
 		Key: "network.fallback", Label: T("Fallback network"), Edit: "choice",
-		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("on"), T("off")},
+		Choices: []string{"on", "off"}, ChoiceLabels: []string{T("On"), T("Off")},
 		Argv:    []string{"config", "set", "network.fallback", "{}"},
 		Note:    T("Backup route for GitHub, with diagnostics only on fallback. Also sends a daily usage count."),
 		Details: usagePingDetails(a),

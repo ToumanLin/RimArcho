@@ -76,6 +76,23 @@ export function Tf(f, ...a) {
   return englishOne(f, T(f), a).replace(/%(?:\[(\d+)\])?[sdv]/g, (_, n) => String(n ? a[(i = +n) - 1] : a[i++]));
 }
 
+// fragment: interface text that continues a line after ": ", "; " or "(" lowers its first
+// letter (GitHub #78), unless its first word is a name: a capital after the first letter
+// (RimWorld, DLLs), all capitals (XML), a file name (About.xml), a drive (D:\) or one of
+// NAMES. Text without case is unchanged.
+// Mirrors view.Fragment.
+const NAMES = new Set(["RimWorld", "RimArcho", "Archo", "Steam", "SteamCMD", "Workshop", "Core", "DLC", "Royalty", "Ideology", "Biotech", "Anomaly", "Odyssey", "Harmony", "Def", "Defs", "Mod", "Windows", "Linux", "macOS", "GitHub", "GitLab", "Player.log", "Discord", "Telegram", "I"]);
+export function fragment(s) {
+  if (!s) return s;
+  const c = s[0];
+  if (c === c.toLowerCase() || c !== c.toUpperCase() || s[1] === ":") return s;
+  const w = s.split(/[\s,:;!?()[\]—·/"]/, 1)[0].replace(/['’]s$/, "").replace(/[.…]+$/, "");
+  if (NAMES.has(w) || w.includes(".")) return s;
+  const letters = [...w].filter((x) => x.toLowerCase() !== x.toUpperCase());
+  if (letters.slice(1).some((x) => x === x.toUpperCase())) return s;
+  return c.toLowerCase() + s.slice(1);
+}
+
 // englishOne: English counts of 1 take their singular, by the rules Go sends in English only
 // (l10ndata.EnglishOne, english-one.json): "1 mod does not list 1.6", not "1 mods do not".
 let oneRules = null;

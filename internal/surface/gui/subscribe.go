@@ -160,7 +160,7 @@ func (s *API) runSubscriptionTask(a *app.App, id, kind string, args []string) (s
 				}
 			}
 		}
-		return view.T("subscription finished"), err
+		return view.T("Subscription finished"), err
 	}
 	before, err := a.Subscriptions()
 	if err != nil {
@@ -195,5 +195,5 @@ func (s *API) runSubscriptionTask(a *app.App, id, kind string, args []string) (s
 	if strings.Contains(out, "Steam downloads it; it appears after the next scan.") {
 		return view.T("Steam downloads it; it appears after the next scan"), nil
 	}
-	return view.T("subscription finished"), nil
+	return view.T("Subscription finished"), nil
 }

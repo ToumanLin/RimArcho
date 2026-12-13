@@ -42,7 +42,7 @@ func TestModSettingsPage(t *testing.T) {
 	if err != nil || hd.Kind != "hugslib" || hd.Stored != 1 || len(hd.Values) != 2 {
 		t.Fatalf("HugsLib detail: %+v %v", hd, err)
 	}
-	if v := hd.Values[0]; v.Key != "Raids" || v.Name != "raids" || v.Text != "on" || v.Default != "off" || v.AtDefault || v.Help != "More raids" {
+	if v := hd.Values[0]; v.Key != "Raids" || v.Name != "raids" || v.Text != "On" || v.Default != "Off" || v.AtDefault || v.Help != "More raids" {
 		t.Fatalf("a changed HugsLib value: %+v", v)
 	}
 	if v := hd.Values[1]; v.Key != "Mode" || v.Text != `"Normal"` || v.Default != "" || !v.AtDefault {
@@ -63,7 +63,7 @@ func TestModSettingsPage(t *testing.T) {
 	for _, v := range d.Values {
 		got = append(got, v.Key+"="+v.Text)
 	}
-	if d.Type != "Alpha.Settings" || strings.Join(got, " ") != "on=on scale=0.5 names=List · 2 items" || !d.Values[2].Fixed || d.Values[0].Fixed {
+	if d.Type != "Alpha.Settings" || strings.Join(got, " ") != "on=On scale=0.5 names=List · 2 items" || !d.Values[2].Fixed || d.Values[0].Fixed {
 		t.Fatalf("values: %+v", d)
 	}
 	if !strings.Contains(strings.Join(d.About, "\n"), "backed up first") {

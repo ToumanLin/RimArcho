@@ -344,7 +344,7 @@ function renderSide() {
   let dot = fb.querySelector(".reply-dot");
   if (S.feedbackUnseen && !dot) fb.append(dot = el("span", "reply-dot"));
   else if (!S.feedbackUnseen && dot) dot.remove();
-  fb.title = S.feedbackUnseen ? T("Feedback") + T("; ") + T("New reply") : T("Feedback");
+  fb.title = S.feedbackUnseen ? T("Feedback") + " · " + T("New reply") : T("Feedback");
   const tl = $("#tasks-line");
   if (tl) {
     tl.classList.toggle("on", cur === "tasks");
@@ -378,7 +378,7 @@ function kidList(it, kids, cur, hl) {
     const g = inGameMark(k.inGame);
     if (g) kb.append(g);
     // a plan's "an outside version has not been loaded" (07 §4.3)
-    if (k.mark) { const m = el("span", "mark"); m.title = k.mark; kb.append(m); kb.title = k.label + T("; ") + k.mark; }
+    if (k.mark) { const m = el("span", "mark"); m.title = k.mark; kb.append(m); kb.title = k.label + " · " + k.mark; }
     kb.onclick = () => ui.go(k.id);
     if (it.id === "plan" && !k.add) {
       planMenuButton(kb, +k.id.slice(5));
