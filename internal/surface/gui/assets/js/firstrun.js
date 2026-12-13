@@ -4,7 +4,7 @@ import { editablePath, copyablePath } from "./fields.js";
 import * as pop from "./popups.js";
 import { bootDone } from "./archo.js";
 
-const bytes = n => n < 0 ? T("free space unknown") : n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : (n / 1048576).toFixed(1) + " MB";
+const bytes = n => n < 0 ? T("Free space unknown") : n >= 1073741824 ? (n / 1073741824).toFixed(1) + " GB" : (n / 1048576).toFixed(1) + " MB";
 
 // Closing either prompt cancels it; no setting or release file changes until submit.
 function folderDialog(title, sentence, info, inspect, submit, label, decline) {
@@ -22,8 +22,8 @@ function folderDialog(title, sentence, info, inspect, submit, label, decline) {
         address.textContent = info.path;
         editablePath(copyablePath(address, info.path), choose);
         space.textContent = "";
-        if (info.workshop) space.append(el("span", "", Tf("space needed: %s", bytes(info.bytes))));
-        space.append(el("span", "", Tf("free: %s", bytes(info.free))));
+        if (info.workshop) space.append(el("span", "", Tf("Space needed: %s", bytes(info.bytes))));
+        space.append(el("span", "", Tf("Free: %s", bytes(info.free))));
         warning.textContent = info.low ? T("Less than 10 GB is free on this drive.") : "";
         replace.textContent = info.replace ? T("The RimArcho already in this folder will be replaced.") : "";
         error.textContent = info.error || "";
@@ -62,10 +62,10 @@ export async function workshopStart() {
   const info = await api.WorkshopFolder("");
   if (!info.workshop) return true;
   bootDone(); // the dialog needs the window
-  const moved = await folderDialog("install RimArcho", "Steam rewrites this Workshop folder when the item updates, so RimArcho needs a folder of its own. The files extracted here are removed after the move.", info,
-    path => api.WorkshopFolder(path), path => api.RelocateWorkshop(path), "install and restart", "use here this time");
+  const moved = await folderDialog("Install RimArcho", "Steam rewrites this Workshop folder when the item updates, so RimArcho needs a folder of its own. The files extracted here are removed after the move.", info,
+    path => api.WorkshopFolder(path), path => api.RelocateWorkshop(path), "Install and restart", "Use here this time");
   if (moved) return false;
-  const warning = el("div", "muted", T("Steam can replace or delete this folder; self-update is unavailable this session."));
+  const warning = el("div", "muted", T("Steam can replace or delete this folder. Self-update is unavailable this session."));
   warning.id = "workshop-warning";
   $("#top").after(warning);
   return true;

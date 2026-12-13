@@ -9,7 +9,7 @@ test("rule16_216fb: an opened operation row shows its details, the agent in acce
   const body = el("body");
   const row = (id, origin) => ({
     id, day: "today", bad: false, result: "ok", mark: "", resultText: "done", what: "moved to the recycle bin", subject: "Mod " + id, time: "10:00",
-    origin, originText: origin === "agent" ? "the agent" : "Archo", target: "C:\\Mods\\M" + id, detail: "why " + id, back: "in the system recycle bin",
+    origin, originText: origin === "agent" ? "the agent" : "Archo", target: "C:\\Mods\\M" + id, detail: "why " + id, back: "In the system recycle bin",
     steps: [{ what: "step", subject: "s", result: "ok", icon: "bin", mark: "" }],
   });
   const page = { count: 2, failed: 0, kept: "", rows: [row(2, "agent"), row(1, "archo")] };

@@ -110,7 +110,7 @@ func TestRule07BackupIntoOtherGame(t *testing.T) {
 // folder once (the current game first, named by its Game Configs and version); the choice
 // is remembered in backup.to by Game Config and found again whichever Game Config of that
 // game is current; a remembered Game Config that is gone asks again. Settings › folders has
-// the row with "ask each time" and every place. The Mod library's backup kinds preview and
+// the row with "Ask each time" and every place. The Mod library's backup kinds preview and
 // run there: another game's says its lists stay as they are. "copy into the game's Mods
 // folder" is no op of its own any more.
 func TestRule07BackupDestination(t *testing.T) {
@@ -137,7 +137,7 @@ func TestRule07BackupDestination(t *testing.T) {
 		t.Fatalf("preview into the other game: %+v %v", p, err)
 	}
 	msg, err := view.LibDo(e.App, oth.Kind, []string{ref})
-	if err != nil || !strings.Contains(msg, "its lists stay as they are") {
+	if err != nil || !strings.Contains(msg, "its lists unchanged") {
 		t.Fatalf("backup into the other game: %q %v", msg, err)
 	}
 	if _, err := os.Stat(filepath.Join(other, "Mods", "Lockable-5100")); err != nil {

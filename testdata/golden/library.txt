@@ -126,7 +126,7 @@ $ archo library move-to-locked #iqmu --dry-run
   to: $ROOT/LocalAppData/RimArcho/locked/Lockable Copy
   how: renamed (same volume)
   marker: .rimarcho/origin.json would be written (the folder has none)
-  plans: plan:default, plan:other keep it: the same instance; affected game links are restored during the move
+  plans: plan:default, plan:other keep it (the same copy). Affected game links are restored during the move.
 next:
   archo library move-to-locked iqmu
 
@@ -138,7 +138,7 @@ $ archo library move-to-locked #iqmu
   how: renamed (same volume)
   now: #iqmu
   marker: .rimarcho/origin.json written (the folder had none)
-  plans: plan:default, plan:other keep it: the same instance; affected game links are restored during the move
+  plans: plan:default, plan:other keep it (the same copy). Affected game links are restored during the move.
 next:
   archo save
 

@@ -66,7 +66,7 @@ test("rule16_2w2: the find box matches ignoring case, and / esc Down Enter â†‘â†
   find.value = "CAMP"; find.oninput();
   assert.deepEqual(names(), ["c2"], "ignores case; All colonies hidden");
   find.value = "zzz"; find.oninput();
-  assert.equal(h.q(".sv-none")?.textContent, "no colony matches");
+  assert.equal(h.q(".sv-none")?.textContent, "No colony matches");
 
   // `/` from elsewhere focuses the box
   h.document.activeElement = null;
@@ -144,15 +144,15 @@ test("rule16_2w2: the progress hints, and grouping by kind, by tags and by large
   const prog = await rule162W2Setup();
   await prog.show({ groups });
   const hint = (label) => prog.all(".rv-grp").find((g) => g.querySelector("h3 .l").textContent === label).querySelector("h3 .k").textContent;
-  assert.match(hint("never seen in the saves"), /not proof it was never met/);
-  assert.match(hint("only set up"), /in a bill, a quest or research not begun/);
+  assert.match(hint("Never seen in saves"), /Not proof it was never met/);
+  assert.match(hint("Only set up"), /In a bill, a quest or unstarted research/);
 
   const kind = await rule162W2Setup({ "review.by": "kind", "review.sort": "name" });
   await kind.show({ groups });
   assert.deepEqual(kind.map(), [["to meet", ["never", "set"]], ["to pick from", ["bare", "floor"]]]);
   const tags = await rule162W2Setup({ "review.by": "tags", "review.sort": "name" });
   await tags.show({ groups });
-  assert.deepEqual(tags.map(), [["y", ["floor", "never"]], ["x", ["never"]], ["no tag", ["bare", "set"]]]);
+  assert.deepEqual(tags.map(), [["y", ["floor", "never"]], ["x", ["never"]], ["No tag", ["bare", "set"]]]);
   const main = await rule162W2Setup({ "review.by": "main", "review.sort": "name" });
   await main.show({ groups });
   assert.deepEqual(main.map(), [["quests", ["floor", "never"]], ["research", ["bare", "set"]]]);
@@ -172,7 +172,7 @@ test("rule16_2w2: categories open to All seen or 40 names and N more, only set u
   const sec = (label) => cat(label).parent;
   cat("apparel").onclick();
   assert.equal(cat("apparel").getAttribute("aria-expanded"), "true");
-  assert.equal(sec("apparel").querySelector(".rv-names").textContent, "all seen");
+  assert.equal(sec("apparel").querySelector(".rv-names").textContent, "All seen");
   cat("weapons").onclick();
   const names = () => sec("weapons").querySelector(".rv-names").children.filter((c) => c.tag === "span").length;
   assert.equal(names(), 40);
@@ -181,15 +181,15 @@ test("rule16_2w2: categories open to All seen or 40 names and N more, only set u
   more.onclick();
   assert.equal(names(), 45);
   const set = h.q(".rv-set");
-  assert.equal(set.textContent, "only set up: %d 3");
+  assert.equal(set.textContent, "Only set up: %d 3");
   assert.deepEqual(set.parent.querySelector(".rv-names").children.map((c) => c.textContent), ["Bill A", "Quest B", "and %d more 1"]);
 
   const why = h.q(".rv-why");
   assert.equal(why.open, false, "folded");
-  assert.equal(why.querySelector("summary").textContent, "not exact: a save shows only what is in it now");
+  assert.equal(why.querySelector("summary").textContent, "Not exact: a save shows only what it holds now");
   const para = why.querySelectorAll("p");
   assert.equal(para.length, 1, "one paragraph");
-  for (const part of ["used up, sold or lost before the oldest save", "only late, in raids or quests, or with another storyteller", "research not begun do not count as seen", "recipes are not counted", "renamed"]) assert.ok(para[0].textContent.includes(part), part);
+  for (const part of ["used up, sold or lost before the oldest save", "only late, in raids or quests, or with another storyteller", "research not begun don't count as seen", "Recipes are not counted", "renamed"]) assert.ok(para[0].textContent.includes(part), part);
 
   // another colony: the categories fold again
   h.all(".rv-col").find((b) => b.dataset.colony === "c2").onclick();

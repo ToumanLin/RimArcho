@@ -62,7 +62,7 @@ export const localPath = (text) => {
   return /^([A-Za-z]:[\\/]|\\\\)[^\r\n]+$/.test(t) || (posix && /^\/[^\r\n]+$/.test(t));
 };
 
-const KIND = { git: "Git repository", loverslab: "LoversLab", page: "web page", workshop: "Workshop item", local: "local Mod" };
+const KIND = { git: "Git repository", loverslab: "LoversLab", page: "Web page", workshop: "Workshop item", local: "Local mod" };
 
 // LoversLab files: the site's statements stay text; every selection and agreement is the
 // player's click, and opaque IDs bind the choices (no CSRF or signed URL reaches the page).
@@ -72,7 +72,7 @@ export function loversLabFiles(pageURL, ref, done) {
   const current = () => root.isConnected !== false;
   const info = el("div", "muted word-facts"), choices = el("div", "subscribe-files");
   const show = p => {
-    info.textContent = p?.reason || p?.agreement || (p?.files?.length ? T("Choose a file. Site agreements are shown before downloading.") : T("no files on this page"));
+    info.textContent = p?.reason || p?.agreement || (p?.files?.length ? T("Choose a file. Site agreements are shown before downloading.") : T("No files on this page"));
     choices.replaceChildren();
     for (const file of p?.files || []) choices.append(button([T(file.name), file.size, file.date].filter(Boolean).join("  "), held(async () => {
       const follow = async () => {
@@ -86,12 +86,12 @@ export function loversLabFiles(pageURL, ref, done) {
           } : null);
         } else show(result.page);
       };
-      if (p.agreement) pop.confirm(T("Site download agreement"), [p.agreement], T("I agree, continue"), follow);
+      if (p.agreement) pop.confirm(T("Site download agreement"), [p.agreement], T("Agree and continue"), follow);
       else await follow();
     }), "line"));
     if (p?.reason) choices.append(button(T("Open the page"), () => api.OpenURL(pageURL)));
   };
-  const read = async () => { info.textContent = T("reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) show(p); };
+  const read = async () => { info.textContent = T("Reading the files…"); const p = await api.LoverFiles(pageURL); if (current()) show(p); };
   root.append(info, choices);
   read().catch(e => { info.textContent = errText(e); });
   return root;
@@ -100,7 +100,7 @@ export function loversLabFiles(pageURL, ref, done) {
 // importPicker chooses files downloaded in the browser: a zip or a folder.
 export function importPicker(onChange = () => {}) {
   const row = el("div", "subscribe-pick");
-  const shown = el("span", "muted word-facts", T("nothing chosen yet"));
+  const shown = el("span", "muted word-facts", T("Nothing chosen yet"));
   let value = "";
   const choose = async (folder) => {
     const v = folder ? await api.PickFolder(value) : await api.PickSubscriptionZip();
@@ -118,14 +118,14 @@ export function pageUpdate(ref, done) {
   const files = importPicker();
   const fromFiles = button(T("Update from these files"), held(async () => {
     const from = files.value();
-    if (!from) return say("fail", T("choose downloaded files first"));
+    if (!from) return say("fail", T("Choose downloaded files first."));
     const p = await api.SubscriptionFromPreview(ref, from);
     pop.confirm(p.title, p.lines, T("Update subscription"), p.apply ? async () => {
       try { say("ok", await api.SubscriptionFrom(ref, from)); done(); } catch (e) { say("fail", errText(e)); }
     } : null);
   }), "line");
   const manual = el("div", "subscribe-manual");
-  manual.append(el("div", "muted", T("or files downloaded in the browser")), files.el, fromFiles);
+  manual.append(el("div", "muted", T("Or files downloaded in the browser")), files.el, fromFiles);
   root.append(manual);
   api.SubscriptionFilePage(ref).then(pageURL => {
     if (pageURL && root.isConnected !== false) root.insertBefore(loversLabFiles(pageURL, ref, done), manual);
@@ -140,7 +140,7 @@ export function addForm(ctx = {}) {
   const box = el("label", "subscribe-omni");
   const field = el("input");
   field.type = "text"; field.spellcheck = false;
-  field.placeholder = T("paste a GitHub repository, a LoversLab file page, a Workshop link or ID");
+  field.placeholder = T("Paste a GitHub repository, a LoversLab file page, a Workshop link or ID");
   field.setAttribute("aria-label", T("Add a subscription")); // the page title; the placeholder says what to paste
   box.append(field);
   const result = el("div", "subscribe-result");
@@ -162,8 +162,8 @@ export function addForm(ctx = {}) {
   };
   const tiles = el("div", "subscribe-tiles");
   tiles.append(
-    tile("Git repository", "A mod its author publishes on GitHub, or the version in development. Updates download only what changed.", "https://github.com/<author>/<repository>", T("no account needed")),
-    tile("LoversLab", "A mod published only on LoversLab. Paste its file page and choose a file; RimArcho tells you when a new version is out.", "https://www.loverslab.com/files/file/…", account("page")),
+    tile("Git repository", "Mods published on GitHub, or development versions. Updates download only the changes.", "https://github.com/<author>/<repository>", T("No account needed")),
+    tile("LoversLab", "Mods published only on LoversLab. Paste the file page and choose a file. RimArcho reports new versions.", "https://www.loverslab.com/files/file/…", account("page")),
     tile("Workshop item", "Subscribe with Steam; without the Steam client, download with SteamCMD.", "https://steamcommunity.com/sharedfiles/filedetails/?id=…", account("steamcmd")));
   const local = el("div", "subscribe-local");
   // a local Mod: chosen (or dropped on the window) as a folder or zip, it fills the box
@@ -173,12 +173,12 @@ export function addForm(ctx = {}) {
   };
   local.append(el("span", "word-facts", T("Local mods need no subscription: drop a Mod folder or zip on the window, or choose one, to install it.")),
     button(T("Choose zip…"), pickLocal(false), "link"), button(T("Choose folder…"), pickLocal(true), "link"),
-    button(T("Open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("opened the folder")); }), "link"));
+    button(T("Open the Mods folder"), held(async () => { await api.OpenModsFolder(); say("ok", T("Folder opened")); }), "link"));
   below.append(tiles, local);
   const recent = ctx.data?.recent || [];
   if (recent.length) {
     const list = el("div", "subscribe-recent");
-    list.append(el("div", "subscribe-sub", T("recently added")));
+    list.append(el("div", "subscribe-sub", T("Recently added")));
     for (const r of recent) {
       const row = el("div", "r");
       row.append(libraryLink(r.id, r.name), el("span", "muted", r.source), el("span", "faint", r.added));
@@ -243,11 +243,11 @@ export function addForm(ctx = {}) {
       name.type = "text"; name.spellcheck = false;
       name.oninput = () => { ref = name.value.trim(); refresh(); };
       const draw = () => {
-        choices.replaceChildren(el("div", "subscribe-sub", T("track")));
-        for (const [k, label, desc] of [["default", "the default branch", "follows what the repository shows first"], ["branch", "a branch", ""], ["tag", "a tag", ""], ["commit", "one commit", "never updates"]]) {
+        choices.replaceChildren(el("div", "subscribe-sub", T("Track")));
+        for (const [k, label, desc] of [["default", "Default branch", "Follows the branch the repository shows first"], ["branch", "A branch", ""], ["tag", "A tag", ""], ["commit", "One commit", "Never updates"]]) {
           choices.append(option(T(label), desc ? T(desc) : "", type === k, () => { type = k; name.value = ""; ref = ""; draw(); refresh(); if (k !== "default") name.focus(); }));
         }
-        if (type !== "default") { name.placeholder = T(type === "commit" ? "full commit SHA" : type + " name"); choices.append(name); }
+        if (type !== "default") { name.placeholder = T(type === "commit" ? "Full commit SHA" : type + " name"); choices.append(name); }
       };
       args = () => (type === "default" ? { kind: "git", url: text, refType: "branch", ref: "" } : ref ? { kind: "git", url: text, refType: type, ref } : null);
       draw(); refresh();
@@ -256,7 +256,7 @@ export function addForm(ctx = {}) {
     if (kind === "local") {
       // a Mod folder or zip: copied into the game's Mods folder, no subscription; the dry run
       // says where, and "install" is the player's yes
-      choices.append(el("div", "subscribe-info muted word-facts", T("copied into the game's Mods folder as a local Mod: no subscription, no update checks")));
+      choices.append(el("div", "subscribe-info muted word-facts", T("Copied into the game's Mods folder as a local mod. No subscription, no update checks.")));
       args = () => ({ kind: "local", from: text });
       refresh();
       return;
@@ -266,7 +266,7 @@ export function addForm(ctx = {}) {
       const draw = () => {
         choices.replaceChildren();
         choices.append(option(T("Subscribe with Steam"), T("Steam downloads it and keeps it updated"), !steamcmd, () => { steamcmd = false; draw(); refresh(); }),
-          option(T("Download with SteamCMD"), [T("without the Steam client; RimArcho checks for updates"), account("steamcmd")].filter(Boolean).join("  "), steamcmd, () => { steamcmd = true; draw(); refresh(); }));
+          option(T("Download with SteamCMD"), [T("No Steam client needed. RimArcho checks for updates."), account("steamcmd")].filter(Boolean).join("  "), steamcmd, () => { steamcmd = true; draw(); refresh(); }));
       };
       args = () => ({ kind: "workshop", url: text, steamcmd });
       draw(); refresh();
@@ -275,13 +275,13 @@ export function addForm(ctx = {}) {
     // a web page (LoversLab or another): read it, then Git, LoversLab files or downloaded files
     let mode = "", main = "", ll = null;
     const files = importPicker(() => refresh());
-    const info = el("div", "subscribe-info muted", T("reading the page…"));
+    const info = el("div", "subscribe-info muted", T("Reading the page…"));
     const draw = () => {
       choices.replaceChildren(info);
       const modes = [];
-      if (main) modes.push(["git", Tf("subscribe with Git: %s", main), T("updates come from the repository; no file to choose")]);
-      if (kind === "loverslab") modes.push(["loverslab", T("download from LoversLab"), account("page")]);
-      modes.push(["files", T("use downloaded files"), T("a zip or folder downloaded in the browser; this page is kept for update checks")]);
+      if (main) modes.push(["git", Tf("Subscribe with Git: %s", main), T("Updates come from the repository. No file to choose.")]);
+      if (kind === "loverslab") modes.push(["loverslab", T("Download from LoversLab"), account("page")]);
+      modes.push(["files", T("Use downloaded files"), T("A zip or folder downloaded in the browser. This page is kept for update checks.")]);
       if (!mode) mode = modes[0][0];
       for (const [k, label, desc] of modes) choices.append(option(label, desc, mode === k, () => { mode = k; draw(); refresh(); }));
       own = mode === "loverslab";
@@ -296,7 +296,7 @@ export function addForm(ctx = {}) {
       main = p.Main || ((p.Repos || []).length === 1 ? p.Repos[0] : "");
     }, e => {
       if (!live()) return;
-      info.textContent = kind === "loverslab" ? T("The public page could not be read; use the LoversLab session or downloaded files.") : errText(e);
+      info.textContent = kind === "loverslab" ? T("Couldn't read the public page. Use the LoversLab session or downloaded files.") : errText(e);
     }).finally(() => { if (live()) { mode = ""; draw(); refresh(); } });
     draw(); refresh();
   };
@@ -327,7 +327,7 @@ export function updateFromForm(host, ref, close, onApplied = () => {}) {
   host.querySelector(".subscribe-form")?.remove();
   const root = el("section", "subscribe-form");
   const head = el("div", "subscribe-formhead");
-  head.append(el("span", "word-facts", T("choose the new files for this subscription")), button(T("Close"), close));
+  head.append(el("span", "word-facts", T("Choose new files for this subscription")), button(T("Close"), close));
   root.append(head, pageUpdate(ref, () => { close(); onApplied(); }));
   root.onkeydown = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
   host.prepend(root);

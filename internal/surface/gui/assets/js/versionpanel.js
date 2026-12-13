@@ -88,7 +88,7 @@ export function openVersionList(act, run, show) {
           body.append(row);
         }
       }
-      if (!data.groups.length) body.append(el("p", "muted", T("no version warnings")));
+      if (!data.groups.length) body.append(el("p", "muted", T("No version warnings")));
       body.scrollTop = scroll;
     } catch (e) {
       if (active()) { body.textContent = errText(e); all.hidden = true; }

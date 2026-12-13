@@ -15,6 +15,8 @@ func TestAccentSettingsRow(t *testing.T) {
 	t.Cleanup(func() { view.SetLang("en") })
 	e := testkit.New(t)
 	choices := cmds.SettingChoices("ui.accent")
+	// The colour names read as labels, in Sentence case (#78).
+	enLabels := []string{"Default", "Indigo", "Blue", "Cyan", "Teal", "Green", "Grass", "Orange", "Amber", "Red", "Crimson", "Pink", "Plum", "Purple", "Violet", "Iris"}
 	zhLabels := []string{"默认", "靛蓝", "蓝", "青", "水鸭", "绿", "草绿", "橙", "琥珀", "红", "绯红", "粉", "梅", "紫", "紫罗兰", "鸢尾"}
 	for _, lang := range []string{"en", "zh"} {
 		view.SetLang(lang)
@@ -27,7 +29,7 @@ func TestAccentSettingsRow(t *testing.T) {
 						continue
 					}
 					found++
-					label, labels := "Accent colour", choices
+					label, labels := "Accent colour", enLabels
 					if lang == "zh" {
 						label, labels = "强调色", zhLabels
 					}

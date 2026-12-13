@@ -8,7 +8,7 @@ import (
 )
 
 // The fields sent, for TimingsSet. When this test fails, decide whether the change sends a
-// new kind of data: if so, raise TimingsSet, so players who chose "always send" are asked
+// new kind of data: if so, raise TimingsSet, so players who chose "Always send" are asked
 // again; then update the list (16 §2.14 "Slow checks").
 func TestTimingsSetFields(t *testing.T) {
 	want := strings.Fields(`

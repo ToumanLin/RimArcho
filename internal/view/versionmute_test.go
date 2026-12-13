@@ -152,11 +152,11 @@ func TestVersionReasonChinese(t *testing.T) {
 		want string
 	}{
 		{"Ignore the %s warning for this mod", []any{"1.7"}, "忽略此 Mod 的 1.7 提醒"},
-		{"the %s warning for this mod is ignored", []any{"1.7"}, "已忽略此 Mod 的 1.7 提醒"},
-		{"restore the %s warning", []any{"1.7"}, "恢复 1.7 提醒"},
-		{"the %s warning for this mod is restored", []any{"1.7"}, "已恢复此 Mod 的 1.7 提醒"},
+		{"%s warning ignored for this mod", []any{"1.7"}, "已忽略此 Mod 的 1.7 提醒"},
+		{"Restore %s warning", []any{"1.7"}, "恢复 1.7 提醒"},
+		{"%s warning restored for this mod", []any{"1.7"}, "已恢复此 Mod 的 1.7 提醒"},
 		{"Ignore these %d mods' %s warnings", []any{365, "1.7"}, "忽略这 365 个 Mod 的 1.7 提醒"},
-		{"%d mods' %s warnings are ignored", []any{1, "1.7"}, "1 个 Mod 的 1.7 提醒已忽略"},
+		{"%d mods' %s warnings ignored", []any{1, "1.7"}, "1 个 Mod 的 1.7 提醒已忽略"},
 	} {
 		if got := view.Tf(c.key, c.args...); got != c.want {
 			t.Errorf("%s: %s", c.key, got)
@@ -184,7 +184,7 @@ func TestVersionPanelGroupsAndActions(t *testing.T) {
 	if panel.Title != "Does not list 1.7 as supported" || len(panel.Groups) != 3 || panel.All.Confirm != "" || len(panel.All.Refs) != 5 {
 		t.Fatalf("panel: %+v", panel)
 	}
-	if panel.Groups[0].Title != "lists 1.6  2" || panel.Groups[1].Title != "only lists 1.5 or earlier  2" {
+	if panel.Groups[0].Title != "lists 1.6  2" || panel.Groups[1].Title != "Lists only 1.5 or earlier  2" {
 		t.Fatalf("groups: %+v", panel.Groups)
 	}
 	for _, group := range panel.Groups {

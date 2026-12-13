@@ -55,7 +55,7 @@ export function drawSettings(w, groups, shown, { body, area, crumbs: redraw }) {
   w.append(grid);
   for (const g of groups) {
     const r = groupRow(g, g.key === shown);
-    // uninstall sits a little apart, as Feedback's "my reports"
+    // uninstall sits a little apart, as Feedback's "My reports"
     if (g.key === "uninstall") r.classList.add("st-apart");
     r.onclick = () => pick(g.key, { focus: false });
     side.append(r);

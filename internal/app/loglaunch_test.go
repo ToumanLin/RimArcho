@@ -159,7 +159,7 @@ func TestLogBelongsToLaunch(t *testing.T) {
 	}
 }
 
-// B11 and "unknown source": without a launch record the log belongs to the plan last written to
+// B11 and "Unknown source": without a launch record the log belongs to the plan last written to
 // the game before it; with neither it is of unknown source, the header says so, and it is
 // counted as the last run (MCP review round 2 P25: "0 error" over a log with errors).
 func TestLogWriteRecordAndUnknown(t *testing.T) {
@@ -287,7 +287,7 @@ func TestRunningGameNamesThePlan(t *testing.T) {
 }
 
 // J13: after the game exits, a Player.log newer than the last launch and the last log the
-// player looked at shows "analyse this run's log" (09 §2), until the log is looked at.
+// player looked at shows "Analyse this run's log" (09 §2), until the log is looked at.
 func TestNewLogHint(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
@@ -298,7 +298,7 @@ func TestNewLogHint(t *testing.T) {
 	}
 	var tr view.LiveTracker
 	l, err := tr.Update(e.App, st)
-	if err != nil || l.Running || l.NewLog != view.T("analyse this run's log") {
+	if err != nil || l.Running || l.NewLog != view.T("Analyse this run's log") {
 		t.Fatalf("new log: %+v %v", l, err)
 	}
 	cur, _ := e.App.LogPaths(st)

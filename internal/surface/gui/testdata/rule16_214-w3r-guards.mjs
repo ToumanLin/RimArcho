@@ -9,7 +9,7 @@ async function rule16214Setup(over = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, ""));
   const tpls = [
-    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log", "ops"], questions: [{ key: "did", label: "what you did", form: "lines" }] },
+    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log", "ops"], questions: [{ key: "did", label: "What you did", form: "lines" }] },
   ];
   const api = {
     FeedbackTemplates: async () => tpls,

@@ -29,10 +29,10 @@ async function rule162W2Page(o = {}) {
   screen.id = "screen";
   const calls = [], says = [], pops = [], timers = [], seps = [], windows = [];
   const files = [
-    { key: "Mod_9_Gone.xml", name: "Mod_9_Gone.xml", status: "orphan", state: "not installed", recyclable: true, bytes: 2048, size: "2.0 KB", modified: "d", mod: "—" },
-    { key: "Mod_3_C.xml", name: "Mod_3_C.xml", status: "unlisted", state: "not in this list", recyclable: true, bytes: 100, size: "100 B", modified: "d", mod: "C" },
-    { key: "Mod_4_D.xml", name: "Mod_4_D.xml", status: "unlisted", state: "not in this list", recyclable: true, bytes: 200, size: "200 B", modified: "d", mod: "D" },
-    { key: "Prefs.xml", name: "Prefs.xml", status: "unlisted", state: "game file", recyclable: false, bytes: 50, size: "50 B", modified: "d", mod: "—" },
+    { key: "Mod_9_Gone.xml", name: "Mod_9_Gone.xml", status: "orphan", state: "Not installed", recyclable: true, bytes: 2048, size: "2.0 KB", modified: "d", mod: "—" },
+    { key: "Mod_3_C.xml", name: "Mod_3_C.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 100, size: "100 B", modified: "d", mod: "C" },
+    { key: "Mod_4_D.xml", name: "Mod_4_D.xml", status: "unlisted", state: "Not in this list", recyclable: true, bytes: 200, size: "200 B", modified: "d", mod: "D" },
+    { key: "Prefs.xml", name: "Prefs.xml", status: "unlisted", state: "Game file", recyclable: false, bytes: 50, size: "50 B", modified: "d", mod: "—" },
   ];
   const S = { screen: "mod-settings", busy: {} };
   const detail = o.detail || ((instance, cls) => ({ key: instance + "/" + cls, name: instance === "i1" ? "A" : "B", title: "A options", type: "A.Settings", stored: 2,
@@ -135,7 +135,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   const d = h.detail();
   assert.equal(d.querySelector("h2").textContent, "A");
   const facts = d.querySelector(".facts").textContent;
-  assert.match(facts, /settings window: A options/);
+  assert.match(facts, /Settings window: A options/);
   assert.match(facts, /A\.Settings/);
   assert.match(facts, /2 stored values/);
   assert.equal(d.querySelector(".ms-path").dataset.copy, "C:/cfg/Mod_1_AMod.xml");
@@ -153,7 +153,7 @@ test("rule16_2w2: the Mod settings table, its head and the cursor's file", async
   const empty = await rule162W2Page({ rows: [] });
   const cards = empty.screen.querySelectorAll("section");
   assert.equal(cards.length, 1);
-  assert.match(cards[0].textContent, /no Mod of this list has a settings file/);
+  assert.match(cards[0].textContent, /No mod in this list has a settings file/);
   assert.equal(empty.screen.querySelector(".lead").textContent, "");
 });
 
@@ -234,11 +234,11 @@ test("rule16_2w2: Mod settings values change at once and a refusal reads again",
   await h2.settle();
   assert.equal(h2.calls.find((c) => c[0] === "SetModSetting" && c[6] === true)?.[3], "fast");
 
-  const locked = await rule162W2Page({ locked: "the game is running: values change here once it is closed" });
+  const locked = await rule162W2Page({ locked: "Game running · values change here once it closes" });
   const ld = locked.detail();
   assert.equal(ld.querySelectorAll(".ms-edit").length + ld.querySelectorAll(".ms-reset").length, 0);
-  assert.equal(ld.querySelector(".ms-locked").textContent, "the game is running: values change here once it is closed");
-  assert.equal(locked.btn("reset to defaults…"), undefined);
+  assert.equal(ld.querySelector(".ms-locked").textContent, "Game running · values change here once it closes");
+  assert.equal(locked.btn("Reset to defaults…"), undefined);
 });
 
 // 16 §2.9: area 2 shows the window laid out when Monitor saw it, the stored values folded behind
@@ -249,9 +249,9 @@ test("rule16_2w2: Mod settings window and the folded stored values", async () =>
   const laid = await rule162W2Page({ detail: (i, c) => ({ ...base(i, c), window: { seen: "Nov 3", layout: [{}], full: true, editable: true, fixed: true } }) });
   let d = laid.detail();
   assert.equal(laid.windows.length, 1);
-  assert.match(d.querySelector(".ms-sub").textContent, /in the game's window \(Nov 3\)/);
+  assert.match(d.querySelector(".ms-sub").textContent, /In the game's window \(Nov 3\)/);
   const fold = d.querySelector(".ms-fold");
-  assert.equal(fold.textContent, "stored in the file (1)");
+  assert.equal(fold.textContent, "Stored in the file (1)");
   assert.equal(fold.getAttribute("aria-expanded"), "false");
   assert.equal(d.querySelector(".ms-values"), null);
   fold.onclick();
@@ -262,7 +262,7 @@ test("rule16_2w2: Mod settings window and the folded stored values", async () =>
   d = plain.detail();
   assert.equal(plain.windows.length, 0);
   assert.equal(d.querySelector(".ms-fold"), null);
-  assert.ok(d.querySelectorAll(".ms-sub").some((x) => x.textContent === "stored in the file"));
+  assert.ok(d.querySelectorAll(".ms-sub").some((x) => x.textContent === "Stored in the file"));
   assert.ok(d.querySelector(".ms-window"), "the window as a plain list");
   assert.equal(d.querySelectorAll(".ms-values").length, 2, "the stored values open, after the window");
 });
@@ -275,7 +275,7 @@ test("rule16_2w2: Mod settings window and the folded stored values", async () =>
 test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", async () => {
   const h = await rule162W2Page();
   // reset to defaults on the list's view
-  h.btn("reset to defaults…").onclick();
+  h.btn("Reset to defaults…").onclick();
   let p = h.pops.at(-1);
   assert.equal(p.kind, "confirm");
   assert.ok(p.lines.includes("Mod_1_AMod.xml  1 KB"));
@@ -287,7 +287,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   await h.settle();
   h.pops.at(-1).pick(0);
   p = h.pops.at(-1);
-  assert.deepEqual(rule162W2Plain(p.items), ["every Mod of this list", "only A"]);
+  assert.deepEqual(rule162W2Plain(p.items), ["Every mod in this list", "Only A"]);
   p.pick(1);
   await h.settle();
   assert.deepEqual(rule162W2Plain(h.calls.find((c) => c[0] === "CopyModSettingsFrom")), ["CopyModSettingsFrom", "other", ["i1"], true]);
@@ -299,7 +299,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   // alt+2: not in this list
   h.key("2", { altKey: true });
   await h.settle();
-  assert.equal(h.screen.querySelector(".lead").textContent, "3 files, 350 B");
+  assert.equal(h.screen.querySelector(".lead").textContent, "3 files · 350 B");
   assert.deepEqual(h.rows().map((r) => r.dataset.key), ["Mod_3_C.xml", "Mod_4_D.xml", "Prefs.xml"]);
   assert.deepEqual(h.rows().map((r) => r.classList.contains("ms-defaults")), [false, false, true], "game files muted");
   h.rows()[0].onclick({});
@@ -316,12 +316,12 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [true, true, false]);
   h.key("Home"); h.key(" ");
   assert.deepEqual(h.rows().map((r) => r.classList.contains("sel")), [false, true, false]);
-  assert.equal(h.btn("to the recycle bin…").textContent, "move 1 file (200 B) to the recycle bin…");
+  assert.equal(h.btn("to the recycle bin…").textContent, "Move 1 file (200 B) to the recycle bin…");
   h.key("a", { ctrlKey: true });
-  assert.equal(h.btn("to the recycle bin…").textContent, "move 2 files (300 B) to the recycle bin…");
+  assert.equal(h.btn("to the recycle bin…").textContent, "Move 2 files (300 B) to the recycle bin…");
   h.key("Delete");
   p = h.pops.at(-1);
-  assert.ok(p.lines.includes("Mod_3_C.xml  100 B  not in this list") && p.lines.includes("Mod_4_D.xml  200 B  not in this list"));
+  assert.ok(p.lines.includes("Mod_3_C.xml  100 B  Not in this list") && p.lines.includes("Mod_4_D.xml  200 B  Not in this list"));
   await p.run(); await h.settle();
   assert.deepEqual(rule162W2Plain(h.calls.find((c) => c[0] === "RecycleModSettings")), ["RecycleModSettings", ["Mod_3_C.xml", "Mod_4_D.xml"]]);
   h.key("3", { altKey: true }); await h.settle();
@@ -332,7 +332,7 @@ test("rule16_2w2: Mod settings file views, selection, recycle, reset and copy", 
   assert.equal(h.rows().length, 3);
 
   const locked = await rule162W2Page({ locked: "a game runs" });
-  assert.equal(locked.btn("reset to defaults…"), undefined);
+  assert.equal(locked.btn("Reset to defaults…"), undefined);
   locked.key("2", { altKey: true }); await locked.settle();
   assert.equal(locked.btn("to the recycle bin…"), undefined);
   assert.equal(locked.detail().querySelector(".ms-locked").textContent, "a game runs");

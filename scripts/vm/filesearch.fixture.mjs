@@ -33,7 +33,7 @@ const groups = [
   },
   {
     key: "source",
-    title: "library source",
+    title: "Library source",
     values: [
       {
         filter: "source:workshop",

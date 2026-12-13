@@ -18,7 +18,7 @@ func TestRule11CreditHandoverWaitsForIdleInstall(t *testing.T) {
 	}
 	for name, s := range map[string]uint32{
 		"not subscribed":   steamworks.ItemInstalled,
-		"not installed":    steamworks.ItemSubscribed,
+		"Not installed":    steamworks.ItemSubscribed,
 		"needs update":     ready | steamworks.ItemNeedsUpdate,
 		"downloading":      ready | steamworks.ItemDownloading,
 		"download pending": ready | steamworks.ItemDownloadPending,

@@ -44,7 +44,7 @@ type PlanRow struct {
 	Open     bool `json:"open,omitempty"`
 	Entries  int  `json:"entries"`
 	Versions int  `json:"versions"`
-	// Played is "played Oct 20" or "never played".
+	// Played is "played Oct 20" or "Never played".
 	Played string `json:"played"`
 	// Conflict: an external version was not loaded (07 §4.3); ConflictText says so.
 	Conflict     bool   `json:"conflict,omitempty"`
@@ -73,19 +73,19 @@ func PlanRows(a *app.App) ([]PlanRow, error) {
 	var out []PlanRow
 	for _, p := range ps {
 		r := PlanRow{ID: p.ID, Page: PlanPage(p.ID), Name: p.Name, Current: p.Current, Open: p.Open, Entries: p.Entries, Versions: p.Versions,
-			Played: T("never played"), PlayedAt: p.LastPlayed, InGame: g != nil && g.PlanID == p.ID, Enabled: p.Enabled}
+			Played: T("Never played"), PlayedAt: p.LastPlayed, InGame: g != nil && g.PlanID == p.ID, Enabled: p.Enabled}
 		r.UsedAt = p.Updated
 		if p.LastPlayed.After(r.UsedAt) {
 			r.UsedAt = p.LastPlayed
 		}
 		if !p.LastPlayed.IsZero() {
-			r.Played = Tf("played %s", ShortDate(p.LastPlayed))
+			r.Played = Tf("Played %s", ShortDate(p.LastPlayed))
 		}
 		if ws, err := a.Store.Workspace(p.ID); err == nil && ws != nil && ws.Conflict != 0 {
-			r.Conflict, r.ConflictText = true, Tf("an outside change is not used yet (v%d)", ws.Conflict)
+			r.Conflict, r.ConflictText = true, Tf("Outside change not applied (v%d)", ws.Conflict)
 		}
 		if p.Reset {
-			r.Conflict, r.Reset, r.ConflictText = true, true, T("choose: your list or the game's")
+			r.Conflict, r.Reset, r.ConflictText = true, true, T("Choose: your list or the game's")
 		}
 		out = append(out, r)
 	}
@@ -128,9 +128,9 @@ func InGame(a *app.App) *InGameState {
 		}
 	}
 	if g.Version > 0 {
-		g.Text = Tf("in the game now: %s v%d", name, g.Version)
+		g.Text = Tf("In the game now: %s v%d", name, g.Version)
 	} else {
-		g.Text = Tf("in the game now: %s", name)
+		g.Text = Tf("In the game now: %s", name)
 	}
 	return g
 }
@@ -188,7 +188,7 @@ func PlanFroms(a *app.App) ([]PlanFrom, error) {
 	if err != nil {
 		return nil, err
 	}
-	out := []PlanFrom{{From: "", Label: T("An empty list")}, {From: "current", Label: Tf("a copy of %s", p.Name)}}
+	out := []PlanFrom{{From: "", Label: T("An empty list")}, {From: "current", Label: Tf("Copy of %s", p.Name)}}
 	vs, err := a.Store.Versions(p.ID)
 	if err != nil {
 		return out, err
@@ -197,7 +197,7 @@ func PlanFroms(a *app.App) ([]PlanFrom, error) {
 		if i == 30 {
 			break
 		}
-		l := Tf("a copy of %s v%d", p.Name, v.N) + "  " + VersionWhen(vs, i) + "  " + T(sourceWord(v.Source))
+		l := Tf("Copy of %s v%d", p.Name, v.N) + "  " + VersionWhen(vs, i) + "  " + T(sourceWord(v.Source))
 		if n := versionNote(v); n != "" {
 			l += "  " + n
 		}
@@ -213,7 +213,7 @@ func versionNote(v *store.Version) string {
 		return ""
 	}
 	if r, ok := strings.CutPrefix(v.Note, "copied from "); ok {
-		return Tf("copied from %s", r)
+		return Tf("Copied from %s", r)
 	}
 	return v.Note
 }
@@ -223,7 +223,7 @@ func sourceWord(s string) string {
 	case "import":
 		return "imported"
 	case "external":
-		return "changed outside RimArcho"
+		return "Changed outside RimArcho"
 	case "launch":
 		return "launched"
 	case "save", "user":
@@ -263,7 +263,7 @@ func NewPlan(a *app.App, name, from string) (*store.Plan, string, error) {
 // ImportAsPlan makes a previewed import a new plan (07 §7.1) and switches to it.
 func ImportAsPlan(a *app.App, imp *Import, name string) (*store.Plan, string, error) {
 	if imp == nil {
-		return nil, "", errors.New(T("nothing to import"))
+		return nil, "", errors.New(T("Nothing to import"))
 	}
 	r, err := a.NewPlanFromImport(name, imp.List, imp.Label)
 	if err != nil {
@@ -277,7 +277,7 @@ func switchToNew(a *app.App, r *app.NewPlanResult) (*store.Plan, string, error) 
 	if _, err := a.OpenPlanID(r.Plan.ID); err != nil {
 		return r.Plan, "", err
 	}
-	t := Tf("new list %s: %d mods; the game's list is unchanged until you save or launch", r.Plan.Name, len(r.List))
+	t := Tf("New list %s · %d mods · the game's list changes on save or launch", r.Plan.Name, len(r.List))
 	if len(r.Unresolved) > 0 {
 		t += "  " + Tf("%d not installed", len(r.Unresolved))
 	}
@@ -300,7 +300,7 @@ func UsePlan(a *app.App, id int64) (*store.Plan, string, error) {
 	if _, err := a.UsePlan(p.Name); err != nil {
 		return nil, "", planErr(err)
 	}
-	return p, Tf("%s is the current list: launching plays it; no game file was written", p.Name), nil
+	return p, Tf("%s is now the current list and launches next. No game file was written.", p.Name), nil
 }
 
 // OpenPlan shows and edits a plan without making it current: launching still plays the
@@ -308,7 +308,7 @@ func UsePlan(a *app.App, id int64) (*store.Plan, string, error) {
 func OpenPlan(a *app.App, id int64) (*store.Plan, error) {
 	p, err := a.OpenPlanID(id)
 	if err != nil {
-		return nil, errors.New(T("that list is gone"))
+		return nil, errors.New(T("That list no longer exists."))
 	}
 	return p, nil
 }
@@ -323,7 +323,7 @@ func RenamePlan(a *app.App, id int64, name string) (string, error) {
 	if err != nil {
 		return "", planErr(err)
 	}
-	return Tf("renamed %s to %s", old, q.Name), nil
+	return Tf("%s renamed to %s", old, q.Name), nil
 }
 
 // RemovePlanWarn is the delete confirmation's text; "" with an error when the plan
@@ -338,9 +338,9 @@ func RemovePlanWarn(a *app.App, id int64) (string, error) {
 		return "", err
 	}
 	if len(ps) <= 1 {
-		return "", errors.New(Tf("%s is the game's only list; it cannot be deleted", p.Name))
+		return "", errors.New(Tf("%s is the game's only list, so it can't be deleted.", p.Name))
 	}
-	return Tf("delete %s with its history, versions and staging? This cannot be undone. Mods and the game's list stay.", p.Name), nil
+	return Tf("Delete %s with its history, versions and staging? This can't be undone. Mods and the game's list stay.", p.Name), nil
 }
 
 // RemovePlan deletes a plan (after RemovePlanWarn was confirmed).
@@ -354,9 +354,9 @@ func RemovePlan(a *app.App, id int64) (string, error) {
 		return "", planErr(err)
 	}
 	if cur != nil && gone.ID == id && cur.ID != id {
-		return Tf("deleted %s; now editing %s", gone.Name, cur.Name), nil
+		return Tf("Deleted %s · now editing %s", gone.Name, cur.Name), nil
 	}
-	return Tf("deleted %s", gone.Name), nil
+	return Tf("Deleted %s", gone.Name), nil
 }
 
 // CheckPlanName says what is wrong with a name the player is typing ("" fine); self is
@@ -385,7 +385,7 @@ func planByID(a *app.App, id int64) (*store.Plan, error) {
 			return p.Plan, nil
 		}
 	}
-	return nil, errors.New(T("that list is gone"))
+	return nil, errors.New(T("That list no longer exists."))
 }
 
 // planErr words app's plan errors for the interfaces (no CLI hints).
@@ -398,7 +398,7 @@ func planErr(err error) error {
 	case s == "a plan needs a name":
 		return errors.New(T(s))
 	case strings.Contains(s, "only plan"):
-		return errors.New(T("the game's only list cannot be deleted"))
+		return errors.New(T("The game's only list can't be deleted."))
 	}
 	return err
 }

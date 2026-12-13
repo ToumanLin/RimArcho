@@ -76,8 +76,8 @@ test("rule12 §1.2: an autosave's row says it is an autosave; a manual save's do
   await settle();
   const row = (ref) => screen.querySelectorAll(".sv-save").find((r) => r.dataset.save === ref);
   assert.ok(row("sv:2"), "the autosave is listed");
-  assert.ok(row("sv:2").title.startsWith("autosave"), row("sv:2").title);
-  assert.ok(!row("sv:1").title.includes("autosave"), row("sv:1").title);
+  assert.ok(row("sv:2").title.startsWith("Autosave"), row("sv:2").title);
+  assert.ok(!row("sv:1").title.includes("Autosave"), row("sv:1").title);
 });
 
 test("rule12 §1.7: the listing is read on open and again when the game exits, not while it runs", async () => {

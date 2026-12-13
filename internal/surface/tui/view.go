@@ -46,7 +46,7 @@ func (m *model) View() string {
 		// The hints wrap: cut at the window's width they lost their end (VM 2026-12-06 V3 bug 11).
 		hints := []string{T("Add a game first: archo env detect, archo env add <name> --detected (or --game <dir> to name the game folder yourself)")}
 		if name := windowNextToUs(); name != "" {
-			hints = append(hints, Tf("Or open %s in this folder: the window has a guide that finds your games.", name))
+			hints = append(hints, Tf("Or open %s in this folder: the window's guide finds the games.", name))
 		}
 		for _, h := range hints {
 			for _, l := range wrap(h, m.w-4) {
@@ -194,13 +194,13 @@ func (m *model) statusText(w int) string {
 		}
 	}
 	if text == "" && m.scanning {
-		text, kind = T("scanning…"), sayBusy
+		text, kind = T("Scanning…"), sayBusy
 	}
 	if text == "" && m.analyzing {
-		text, kind = T("analyzing…"), sayBusy
+		text, kind = T("Analyzing…"), sayBusy
 	}
 	if text == "" && m.cmdBusy != "" {
-		text, kind = Tf("running archo %s…", m.cmdBusy), sayBusy
+		text, kind = Tf("Running archo %s…", m.cmdBusy), sayBusy
 	}
 	if text == "" {
 		return m.positionText(w)
@@ -277,26 +277,26 @@ func (m *model) hintPairs() (pairs [][2]string, prefix string) {
 	case m.pal != nil:
 		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("run")}, {"esc", T("Close")}}
 	case m.pos != nil:
-		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("move")}, {"tab", T("before / after")}, {"esc", T("Close")}}
+		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("Move")}, {"tab", T("Before / after")}, {"esc", T("Close")}}
 	case m.editing:
-		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("next area with matches")}, {"↑↓", T("move")}}
+		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("Next area with matches")}, {"↑↓", T("Move")}}
 	case (m.tab == tabList || m.tab == tabLibrary) && m.curBar().typing:
-		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("Complete")}, {"backspace", T("drops the last filter")}, {"↑↓", T("move")}}
+		pairs = [][2]string{{"enter", T("Done")}, {"esc", T("Clear")}, {"tab", T("Complete")}, {"backspace", T("drops the last filter")}, {"↑↓", T("Move")}}
 	case (m.tab == tabList || m.tab == tabLibrary) && m.curBar().open:
-		pairs = [][2]string{{"↑↓", T("group")}, {"←→", T("value")}, {"enter", T("only these")}, {"x", T("leave out")}, {T("type"), T("find a value")}, {"esc", T("Close")}}
+		pairs = [][2]string{{"↑↓", T("group")}, {"←→", T("value")}, {"enter", T("Only these")}, {"x", T("Leave out")}, {T("type"), T("Find a value")}, {"esc", T("Close")}}
 	case m.panel != nil && m.panel.choices != nil:
 		pairs = [][2]string{{"↑↓", T("Choose")}, {"enter", T("Confirm")}, {"esc", T("Back")}}
 		if m.panel.onDelete != nil {
 			pairs = append(pairs, [2]string{"d", T("Remove game config")})
 		}
 	case m.tags != nil:
-		pairs = [][2]string{{"←→", T("Choose")}, {"enter", T("Apply")}, {"esc", T("Close")}, {"←", T("type a new tag")}}
+		pairs = [][2]string{{"←→", T("Choose")}, {"enter", T("Apply")}, {"esc", T("Close")}, {"←", T("Type a new tag")}}
 	case m.panel != nil:
 		pairs = [][2]string{{"esc", T("Back")}, {"↑↓", T("scroll")}}
 	case m.insp != nil:
-		pairs = [][2]string{{"esc", T("Back")}, {"backspace", T("previous page")}, {"tab", T("section")}, {"↑↓", T("scroll")}}
+		pairs = [][2]string{{"esc", T("Back")}, {"backspace", T("Previous page")}, {"tab", T("section")}, {"↑↓", T("scroll")}}
 	case m.full:
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"←→", T("previous / next mod")}, {"tab", T("sections")}, {"g", T("Tags")}, {"ctrl+w", T("Workshop page")}, {"esc", T("Back")}, {"?", T("All keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"←→", T("Previous / next mod")}, {"tab", T("sections")}, {"g", T("Tags")}, {"ctrl+w", T("Workshop page")}, {"esc", T("Back")}, {"?", T("All keys")}}
 	default:
 		return m.hintPagePairs()
 	}
@@ -324,13 +324,13 @@ func (m *model) hintPagePairs() (pairs [][2]string, prefix string) {
 	case m.tab == tabChanges:
 		pairs = m.changesPairs()
 	case m.tab == tabLibrary && (m.libr.full || m.libr.detail):
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"enter", T("full screen")}, {"esc", T("Back")}, {"F10", T("Menu")}, {"?", T("All keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"enter", T("Full screen")}, {"esc", T("Back")}, {"F10", T("Menu")}, {"?", T("All keys")}}
 	case m.tab == tabLibrary:
 		pairs = m.libPairs()
 	case m.selCount() > 0:
 		// 16 §3.4: what the selection can do, and that another list drops it.
 		prefix = Tf("selected %d", m.selCount())
-		pairs = append(m.verbPairs(), [2]string{"esc", T("Clear the selection")}, [2]string{"←→", T("another area clears it")})
+		pairs = append(m.verbPairs(), [2]string{"esc", T("Clear the selection")}, [2]string{"←→", T("Another area clears it")})
 	case m.histActive():
 		pairs = [][2]string{{"↑↓", T("Choose")}}
 		if l := m.histLabel(); l != "" {
@@ -338,11 +338,11 @@ func (m *model) hintPagePairs() (pairs [][2]string, prefix string) {
 		}
 		pairs = append(pairs, [2]string{"?", T("All keys")})
 	case m.detailFocus:
-		pairs = [][2]string{{"↑↓", T("scroll")}, {"←", T("back to the list")}, {"enter", T("full screen")}, {"g", T("Tags")}, {"ctrl+o ctrl+w", T("folder / Workshop page")}, {"C", T("this mod's changes")}, {"?", T("All keys")}}
+		pairs = [][2]string{{"↑↓", T("scroll")}, {"←", T("Back to list")}, {"enter", T("Full screen")}, {"g", T("Tags")}, {"ctrl+o ctrl+w", T("Folder / Workshop page")}, {"C", T("This mod's changes")}, {"?", T("All keys")}}
 	default:
 		pairs = append(m.verbPairs(), [2]string{"/", T("Search")})
 		if m.layout().tabs {
-			pairs = append([][2]string{{"[ ]", T("areas")}}, pairs...) // the only way to the other lists
+			pairs = append([][2]string{{"[ ]", T("Areas")}}, pairs...) // the only way to the other lists
 		} else if m.layout().detailW == 0 {
 			pairs = append(pairs, [2]string{"enter", T("Details")})
 		}
@@ -407,16 +407,16 @@ func (m *model) verbPairs() [][2]string {
 		return nil
 	}
 	// ctrl+o / ctrl+w: the cursor's mod's folder and Workshop page (16 §3.5)
-	one := [2]string{"ctrl+o ctrl+w", T("folder / Workshop page")}
+	one := [2]string{"ctrl+o ctrl+w", T("Folder / Workshop page")}
 	switch m.focus {
 	case cInactive:
-		return [][2]string{{"space", T("enable")}, {"m", T("enable at…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
+		return [][2]string{{"space", T("Enable")}, {"m", T("Enable at…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
 	case cActive:
-		return [][2]string{{"space", T("disable")}, {"J K", T("move")}, {"m", T("Move to…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
+		return [][2]string{{"space", T("disable")}, {"J K", T("Move")}, {"m", T("Move to…")}, {"t", T("stage")}, one, {"g", T("Tags")}}
 	}
-	ps := [][2]string{{"space", T("put back")}, {"m", T("enable at…")}, one, {"g", T("Tags")}}
+	ps := [][2]string{{"space", T("Put back")}, {"m", T("Enable at…")}, one, {"g", T("Tags")}}
 	if m.selCount() == 0 {
-		ps = append(ps, [2]string{"T", T("put all back")})
+		ps = append(ps, [2]string{"T", T("Put all back")})
 	}
 	return ps
 }
@@ -441,7 +441,7 @@ func (m *model) panelLines(n int) []string {
 				c = v
 			}
 			if p.choiceCurrent[i] {
-				c += "  " + T("in use")
+				c += "  " + T("In use")
 			}
 			if i == p.choice {
 				out = append(out, "  "+sAccent.Render(markSel+" ")+sSel.Render(fit(c, inner-2)))
@@ -569,7 +569,7 @@ func (m *model) detectedLines() []string {
 		own := ""
 		switch {
 		case g.NoProgram: // as the window's guide marks it, and enter leaves it out (#62)
-			own = "  " + statusIcon(statusWarn) + " " + sSecond.Render(T("no game program here"))
+			own = "  " + statusIcon(statusWarn) + " " + sSecond.Render(T("No game program here"))
 		case g.Saves == app.SavesOwn:
 			own = "  " + sSecond.Render(T("its own saves"))
 		}
@@ -580,7 +580,7 @@ func (m *model) detectedLines() []string {
 	what := T("adds it and reads its Mods")
 	switch n := len(startable(m.detected)); {
 	case n == 0:
-		return append(out, "", "  "+sText.Render(fit(T("none of them has the game's program; choose a game folder with archo env add <name> --game <dir>"), m.w-4)), "")
+		return append(out, "", "  "+sText.Render(fit(T("None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>."), m.w-4)), "")
 	case n > 1:
 		what = T("adds them and reads their Mods")
 	}

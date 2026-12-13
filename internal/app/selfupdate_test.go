@@ -384,11 +384,11 @@ func TestSelfUpdateFailuresChangeNothing(t *testing.T) {
 		{"checksum", "does not match its checksum", func(f *selfRelease, a *app.App) {
 			f.sum = strings.Repeat("0", 64) + "  " + selfupdate.ArchiveName("0.9.1", runtime.GOOS, runtime.GOARCH) + "\n"
 		}},
-		{"interrupted download", "download failed; nothing was changed", func(f *selfRelease, a *app.App) { f.cut = true }},
-		{"new program fails", "the new program did not start, so RimArcho 0.9.0 was put back", func(f *selfRelease, a *app.App) {
+		{"interrupted download", "Download failed. Nothing was changed", func(f *selfRelease, a *app.App) { f.cut = true }},
+		{"new program fails", "The new program did not start, so RimArcho 0.9.0 was restored", func(f *selfRelease, a *app.App) {
 			a.SelfVersionOf = func(context.Context, string) (string, error) { return "", errors.New("exit status 3221225781") }
 		}},
-		{"new program wrong version", "was put back", func(f *selfRelease, a *app.App) {
+		{"new program wrong version", "was restored", func(f *selfRelease, a *app.App) {
 			a.SelfVersionOf = func(context.Context, string) (string, error) { return "0.9.0", nil }
 		}},
 	} {
@@ -463,7 +463,7 @@ func TestSelfUpdateStopWhileWaitingAndOneInstallAtATime(t *testing.T) {
 	}
 	cancel()
 	err = <-done
-	if err == nil || !strings.Contains(err.Error(), "stopped while waiting") {
+	if err == nil || !strings.Contains(err.Error(), "Stopped while waiting") {
 		t.Fatal(err)
 	}
 	if f.files(t) != allWith("old") {
@@ -478,7 +478,7 @@ func TestSelfUpdateStopWhileWaitingAndOneInstallAtATime(t *testing.T) {
 		t.Fatal("zip downloaded", n, "times")
 	}
 	if f.files(t) != allWith("new") {
-		t.Fatal("not installed")
+		t.Fatal("Not installed")
 	}
 }
 

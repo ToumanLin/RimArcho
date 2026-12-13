@@ -29,8 +29,8 @@ const rule16214Groups = () => [
   { key: "about", title: "about", attention: "none", sections: [{ key: "about", title: "RimArcho" }, { key: "changelog", title: "changelog" }] },
   { key: "interface", title: "interface", attention: "none" },
   { key: "updates", title: "updates", attention: "none", sections: [{ key: "updates", title: "update checks" }, { key: "data", title: "community data" }] },
-  { key: "accounts", title: "accounts and network", attention: "none", sections: [{ key: "accounts", title: "accounts" }, { key: "network", title: "network" }, { key: "privacy", title: "privacy" }] },
-  { key: "folders", title: "folders and storage", attention: "none", sections: [{ key: "folders", title: "folders" }, { key: "storage", title: "storage" }] },
+  { key: "accounts", title: "Accounts and network", attention: "none", sections: [{ key: "accounts", title: "accounts" }, { key: "network", title: "network" }, { key: "privacy", title: "privacy" }] },
+  { key: "folders", title: "Folders and storage", attention: "none", sections: [{ key: "folders", title: "folders" }, { key: "storage", title: "storage" }] },
   { key: "tools", title: "tools", attention: "none", sections: [{ key: "tools", title: "tools" }, { key: "log", title: "Game log" }, { key: "agent", title: "Archo Agent" }] },
   { key: "ignored", title: "Ignored warnings", attention: "none" },
   { key: "uninstall", title: "uninstall", attention: "none" },
@@ -140,8 +140,8 @@ async function rule16214Bg() {
   const page = {
     setting: { key: "game:ludeon.rimworld", dim: 30, blur: 0, focus: "center", rotate: false, stars: [], files: ["C:/x.png"] },
     groups: [
-      { name: "the game's own", items: [{ key: "game:ludeon.rimworld", label: "Core", thumb: "/bg?a" }, { key: "game:r", label: "Royalty", thumb: "/bg?b" }, { key: "plain", label: "plain" }] },
-      { name: "your images", files: true, items: [{ key: "file:C:/x.png", label: "x.png", thumb: "/bg?c" }] },
+      { name: "From the game", items: [{ key: "game:ludeon.rimworld", label: "Core", thumb: "/bg?a" }, { key: "game:r", label: "Royalty", thumb: "/bg?b" }, { key: "plain", label: "plain" }] },
+      { name: "Custom images", files: true, items: [{ key: "file:C:/x.png", label: "x.png", thumb: "/bg?c" }] },
     ],
   };
   const copy = (x) => JSON.parse(JSON.stringify(x));
@@ -289,8 +289,8 @@ async function rule16214Feedback(over = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => (sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, "")));
   const tpls = [
-    { kind: "feature", label: "feature request", lead: "", attach: [], questions: [{ key: "want", label: "what you want to do", form: "text" }] },
-    { kind: "bug", label: "bug", lead: "", attach: ["log"], questions: [{ key: "did", label: "what you did", form: "text" }] },
+    { kind: "feature", label: "Feature request", lead: "", attach: [], questions: [{ key: "want", label: "What you want to do", form: "text" }] },
+    { kind: "bug", label: "bug", lead: "", attach: ["log"], questions: [{ key: "did", label: "What you did", form: "text" }] },
   ];
   const attached = [], similar = [], timers = [], focused = [];
   const api = {
@@ -335,7 +335,7 @@ test("rule16_2.14: switching templates keeps answers and title; attachments foll
   assert.equal(h.attached.at(-1).opts.log, false);
 });
 
-// 16 §2.14 "similar requests": about 0.4 s after typing in a feature request stops, the
+// 16 §2.14 "Similar requests": about 0.4 s after typing in a feature request stops, the
 // similar open requests are asked for.
 test("rule16_2.14: similar requests are asked 0.4 s after typing stops", async () => {
   const h = await rule16214Feedback();
@@ -349,14 +349,14 @@ test("rule16_2.14: similar requests are asked 0.4 s after typing stops", async (
   assert.deepEqual(h.similar, ["dark lists"]);
 });
 
-// 16 §2.14 "my reports": a page with an unseen reply lands on My reports, that report marked
+// 16 §2.14 "My reports": a page with an unseen reply lands on My reports, that report marked
 // (centred), the title not focused; the replies are then marked seen.
 test("rule16_2.14: an unseen reply lands on My reports", async () => {
   let seen = 0;
   const reports = { reports: [{ id: "6", number: 6, title: "old", state: "open", replies: [] }, { id: "7", number: 7, title: "x", state: "open", replies: [{ body: "fixed" }], unseen: true }], unseen: 1 };
   const h = await rule16214Feedback({ FeedbackReports: async () => reports, FeedbackCheck: async () => reports, FeedbackSeen: async () => { seen++; } });
   await h.m.open(); await rule16214Flush(); await rule16214Flush();
-  assert.equal(h.S.feedbackCrumb, "my reports");
+  assert.equal(h.S.feedbackCrumb, "My reports");
   const landed = h.screen.querySelectorAll(".fb-rep").filter((r) => r.classList.contains("landed"));
   assert.deepEqual(landed.map((r) => r.dataset.report), ["7"]);
   assert.ok(seen >= 1, "opening marks the replies seen");

@@ -29,7 +29,7 @@ func subscriptionReason(it app.TaskItem, full bool) string {
 	}
 	if kind == "offline" {
 		if full {
-			return T("the Steam client is offline: restart Steam, then retry (SteamCMD signing in with the same account signs Steam out)")
+			return T("Steam client offline. Restart Steam, then retry. SteamCMD signing in with the same account signs Steam out.")
 		}
 		return T("the Steam client is offline")
 	}
@@ -60,9 +60,9 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 	for i, it := range t.Items {
 		names[i] = it.Name
 	}
-	r.Title, r.Obj = Tf("subscribe %s", TaskObj(names)), ""
+	r.Title, r.Obj = Tf("Subscribe %s", TaskObj(names)), ""
 	if t.State == app.TaskRunning {
-		r.Line = Tf("downloading %s", t.Phase)
+		r.Line = Tf("Downloading %s", t.Phase)
 		if strings.HasPrefix(t.Phase, "Steam is downloading ") {
 			r.Line = taskPhase(t) // the Steam client's download after the subscription (11 §2.2)
 		}
@@ -70,7 +70,7 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 			r.Line = line // SteamCMD's step for the item (GitHub #75)
 		}
 		if t.Phase == "" {
-			r.Line = T("finishing the subscription")
+			r.Line = T("Finishing the subscription")
 		}
 		r.Say = joinFacts(r.Count, r.Line)
 		return
@@ -78,7 +78,7 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 	if !t.Ended() {
 		return
 	}
-	r.Line = Tf("completed %d, failed %d", c[app.ItemOK], c[app.ItemFail])
+	r.Line = Tf("%d done · %d failed", c[app.ItemOK], c[app.ItemFail])
 	var order, short []string
 	groups := map[string]int{}
 	for _, it := range t.Items {
@@ -95,7 +95,7 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 	var lines []string
 	for _, reason := range order {
 		if reason == T("removed from the Workshop (the author deleted it or made it private)") {
-			lines = append(lines, Tf("%d mods are removed from the Workshop (the author deleted it or made it private)", groups[reason]))
+			lines = append(lines, Tf("%d mods removed from the Workshop (the author deleted or hid them)", groups[reason]))
 		} else {
 			lines = append(lines, Tf("%d mods: %s", groups[reason], reason))
 		}
@@ -103,13 +103,13 @@ func subscriptionTaskText(t *app.Task, r *TaskRow, c map[string]int, now time.Ti
 	if len(short) > 0 {
 		reasons := short[0]
 		for _, reason := range short[1:] {
-			reasons = Tf("%s; %s", reasons, reason)
+			reasons = Tf("%s · %s", reasons, reason)
 		}
 		r.Line = Tf("%s: %s", r.Line, reasons)
 	}
 	if c[app.ItemSkip] > 0 {
 		r.StateText = T("cancelled")
-		r.Line = Tf("completed %d, cancelled %d", c[app.ItemOK], c[app.ItemSkip])
+		r.Line = Tf("%d completed · %d cancelled", c[app.ItemOK], c[app.ItemSkip])
 		lines = append([]string{r.Line}, lines...)
 	}
 	r.Say = strings.Join(lines, "\n")

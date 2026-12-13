@@ -33,7 +33,7 @@ func TestRule1625TagRowsSetting(t *testing.T) {
 	if it.Label != "Tag colour" || it.Edit != "segments" || it.Hover == "" {
 		t.Errorf("row %+v: want the labelled segments with a hover", it)
 	}
-	if it.Value != "band" || !slices.Equal(it.Choices, []string{"band", "background", "title"}) || !slices.Equal(it.ChoiceLabels, []string{"only band", "background", "Name"}) {
+	if it.Value != "band" || !slices.Equal(it.Choices, []string{"band", "background", "title"}) || !slices.Equal(it.ChoiceLabels, []string{"Band only", "background", "Name"}) {
 		t.Errorf("value %q choices %q labels %q: want band of band|background|title (only band, background, name)", it.Value, it.Choices, it.ChoiceLabels)
 	}
 	// in order (a map's is random): the refused value below must leave the last one, title

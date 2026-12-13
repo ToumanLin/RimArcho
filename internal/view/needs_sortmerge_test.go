@@ -58,7 +58,7 @@ func TestNeedsSortMergeEndToEnd(t *testing.T) {
 		t.Fatalf("order item: %+v in %+v", host, n.Items)
 	}
 	if len(host.Also) != 2 || !strings.Contains(strings.Join(host.Also, "|"), "weaker order preference") ||
-		!strings.Contains(strings.Join(host.Also, "|"), "cycle of 2 mods") {
+		!strings.Contains(strings.Join(host.Also, "|"), "Cycle of 2 mods") {
 		t.Fatalf("also: %q", host.Also)
 	}
 	merged := 0

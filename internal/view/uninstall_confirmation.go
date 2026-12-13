@@ -22,7 +22,7 @@ type UninstallSummaryRow struct {
 }
 
 func uninstallConfirmation(p *app.UninstallPlan) *UninstallConfirmation {
-	c := &UninstallConfirmation{Untouched: T("ordinary mods, Workshop subscriptions and the game's default saves stay; only recorded optimized DDS are removed from mod folders")}
+	c := &UninstallConfirmation{Untouched: T("Ordinary mods, Workshop subscriptions and the game's default saves stay. Only recorded optimized DDS are removed from mod folders.")}
 	for _, s := range p.Steps {
 		var actions []string
 		groups := map[string][]*app.UninstallItem{}
@@ -49,25 +49,25 @@ func uninstallConfirmation(p *app.UninstallPlan) *UninstallConfirmation {
 			}
 			// These plan entries describe metadata operations, not payload byte counts.
 			if action == app.DoUnlink || action == app.DoClean || action == app.DoRestore || action == "forget-accounts" || action == "forget-agent-key" {
-				row.Size = T("size not measured")
+				row.Size = T("Size not measured")
 			}
 			method := unVerbs[action]
 			switch action {
 			case app.DoDelete:
-				method = "delete directly"
+				method = "Delete permanently"
 			case app.DoLater:
-				method = "delete directly after closing"
+				method = "Delete permanently after closing"
 				if p.AtOnce { // outside Windows the data and program go while uninstall runs
-					method = "delete directly"
+					method = "Delete permanently"
 				}
 			case app.DoUnlink:
-				method = "delete links only; targets stay"
+				method = "Delete links only · targets stay"
 			case app.DoClean:
-				method = "clean the list; delete RimArcho's backup"
+				method = "Clean the list · delete RimArcho's backup"
 			case app.DoRestore:
-				method = "restore the list backup"
+				method = "Restore the list backup"
 			case app.DoMove:
-				method = "keep; move out"
+				method = "Keep · move out"
 			}
 			row.Method = T(method)
 			if action == app.DoKeep || action == app.DoLeave || action == app.DoMove {
@@ -81,4 +81,4 @@ func uninstallConfirmation(p *app.UninstallPlan) *UninstallConfirmation {
 }
 
 // Shared by the native shutdown guard and the interfaces.
-func UninstallCloseReason() string { return T("uninstalling; you can close RimArcho when it finishes") }
+func UninstallCloseReason() string { return T("Uninstalling. RimArcho can close once it finishes.") }

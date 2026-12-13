@@ -919,7 +919,7 @@ func TestCreditReadinessWaitKeepsAttempts(t *testing.T) {
 	e, batch, items := creditEnv(t, "8100")
 	creditStart(t, e, batch, items)
 	creditClient(t, e, items)
-	for _, reason := range []string{"waiting for scan", "waiting for file task"} {
+	for _, reason := range []string{"Waiting for scan", "Waiting for file task"} {
 		for range 12 {
 			if err := e.App.CreditStep(func(store.CreditItem) (string, error) { return "", app.CreditWait(reason) }); err != nil {
 				t.Fatal(err)

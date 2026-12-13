@@ -133,7 +133,7 @@ func TestLocalFolderMovesFromItsHeading(t *testing.T) {
 		t.Fatalf("target %s %v", target, err)
 	}
 	lines, err := api.DirectoryMovePreview(fold.Move, target)
-	if err != nil || len(lines) < 2 || lines[0] != "these move with it:" || !strings.Contains(lines[1], "source library") {
+	if err != nil || len(lines) < 2 || lines[0] != "These move with it:" || !strings.Contains(lines[1], "Source library") {
 		t.Fatalf("preview %q %v", lines, err)
 	}
 	if _, err := api.ApplySetting([]string{"folder", "move", fold.Move, "{}"}, target); err != nil {

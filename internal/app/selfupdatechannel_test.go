@@ -379,7 +379,7 @@ func TestSelfUpdateManualInstall(t *testing.T) {
 				if err == nil || f.files(t) != allWith("old") {
 					t.Fatal(err)
 				}
-				if mode == "wrong version" && !strings.Contains(err.Error(), "was put back") {
+				if mode == "wrong version" && !strings.Contains(err.Error(), "was restored") {
 					t.Fatal(err)
 				}
 			} else if err != nil || f.files(t) != allWith("new") {

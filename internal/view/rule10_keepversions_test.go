@@ -45,13 +45,13 @@ func TestRule10BuildPageKeepVersions(t *testing.T) {
 		return view.BuildStep{}
 	}
 	p := page(false)
-	if s := step(p, "check"); !strings.Contains(s.Text, "1 mod does not list game version 1.7: still in the pack") || len(s.More) != 1 {
+	if s := step(p, "check"); !strings.Contains(s.Text, "1 mod does not list game version 1.7.") || !strings.Contains(s.Text, "stay in the pack") || len(s.More) != 1 {
 		t.Errorf("check: %+v", s)
 	}
 	if s := step(p, "trim"); s.Title != "Leave out what is not used" || !strings.HasPrefix(s.Text, "Every mod stays; only what 1.7 loads is copied: 1 mod carries") {
 		t.Errorf("trim: %+v", s)
 	}
-	if s := step(page(true), "trim"); s.Title != "copy every mod whole" || !strings.HasPrefix(s.Text, "Every mod is copied whole") {
+	if s := step(page(true), "trim"); s.Title != "Copy every mod whole" || !strings.HasPrefix(s.Text, "Every mod is copied whole") {
 		t.Errorf("trim kept: %+v", s)
 	}
 }

@@ -98,16 +98,16 @@ func (m *model) tagBarKey(k tea.KeyMsg) tea.Cmd {
 
 // applyTag adds a tag to every mod of the bar, or removes it from them.
 func (m *model) applyTag(tb *tagBar, tag string, remove bool) tea.Cmd {
-	msg := Tf("added %s", tag)
+	msg := Tf("Added %s", tag)
 	if remove {
-		msg = Tf("removed %s", tag)
+		msg = Tf("Removed %s", tag)
 	}
 	_, err := m.app.SetTags(tb.mods, []string{tag}, remove)
 	m.reload()
 	if err != nil {
 		m.say(sayFail, m.humanize(err.Error()))
 	} else {
-		m.say(sayOK, Tf("tags of %s: %s", tb.names, msg))
+		m.say(sayOK, Tf("Tags of %s: %s", tb.names, msg))
 	}
 	m.refilterCol(m.focus, m.col().curID())
 	if m.tab == tabLibrary {
@@ -120,14 +120,14 @@ func (m *model) applyTag(tb *tagBar, tag string, remove bool) tea.Cmd {
 // so the chosen one shows.
 func (m *model) tagBarLine(w int) string {
 	tb := m.tags
-	in := " " + "✎" + " " + T("type…") + " "
+	in := " " + "✎" + " " + T("Type…") + " "
 	if tb.input != "" || tb.sel < 0 {
 		in = " " + "✎" + " " + tb.input
 		if tb.sel < 0 {
 			in += "_"
 		}
 		if tb.input == "" {
-			in += T("type…")
+			in += T("Type…")
 		}
 		in += " "
 	}

@@ -77,28 +77,28 @@ test("rule16_24: the checked line: coverage, the check's state, the running game
   assert.equal(line({}, { security: { mods: 1, read: 1 } }), "Checked the 1 mod");
   assert.equal(line({}, { security: { mods: 5, read: 3 } }), "5 mods checked · 2 not read");
   assert.equal(line({}), "Up to date");
-  assert.equal(line({ never: true }, { security: { mods: 5, read: 5 } }), "the mods' files are not checked yet");
+  assert.equal(line({ never: true }, { security: { mods: 5, read: 5 } }), "Mod files not checked yet");
   assert.equal(line({ stale: true }), "Files changed since last check");
-  assert.equal(line({ stale: true, error: true }), "the file check did not finish");
-  assert.equal(line({}, null, { busy: { analyze: true } }), "checking the mods' files…");
+  assert.equal(line({ stale: true, error: true }), "The file check did not finish");
+  assert.equal(line({}, null, { busy: { analyze: true } }), "Checking mod files…");
   assert.equal(line({}, null, { live: { running: true, since: "21:04" } }), "the game is running since 21:04");
   assert.equal(line({}, null, { live: { running: true, pack: "Raid" } }), "pack Raid");
   scope.N.rail = null; scope.S = { busy: {}, live: null };
   assert.equal(checkState({ checked: "last checked 21:04" }).title, "Up to date, last checked 21:04", "the last check's time is the tooltip");
 });
 
-// 16 §2.4: the shared-log source in the summary: "shared logs W47 1.7", the tooltip gives its
+// 16 §2.4: the shared-log source in the summary: "Shared logs W47 1.7", the tooltip gives its
 // source and log count; without data only the version (marked none, struck through by the
 // style); amber (newer) when a bundle needs a newer RimArcho.
 test("rule16_24: the corpus chip names the week and game, its tooltip the source", () => {
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const { corpusChip } = sourceFunctions("screens.js", ["corpusChip"], { Tf, el: (t, c, x) => new Element(t, c, x) });
   const c = corpusChip({ corpus: { week: "W47", game: "1.7", tip: "shared-log data W47, 1.7; built in, 120 logs" } });
-  assert.equal(c.textContent, "shared logs W47 1.7");
+  assert.equal(c.textContent, "Shared logs W47 1.7");
   assert.equal(c.title, "shared-log data W47, 1.7; built in, 120 logs");
   assert.equal(c.className, "corpus-chip");
   const none = corpusChip({ corpus: { week: "", game: "1.7", tip: "no shared-log data for 1.7 yet", newer: true } });
-  assert.equal(none.textContent, "shared logs 1.7");
+  assert.equal(none.textContent, "Shared logs 1.7");
   assert.equal(none.className, "corpus-chip newer none");
   assert.equal(corpusChip({}), null);
 });
@@ -126,17 +126,17 @@ test("rule16_24: the last save card: heading, verdict, rows, +N, open in saves",
   const h = await rule1624Page(() => ({ items: [], lastSave, memory: { estimated: true } }));
   const card = h.screen.querySelector(".need-rail .need-save");
   assert.equal(card.querySelector("h2 .t").textContent, "Your last save");
-  assert.equal(card.querySelector("h2 .meta").textContent, "loaded Nov 28 21:04");
+  assert.equal(card.querySelector("h2 .meta").textContent, "Loaded Nov 28 21:04");
   assert.equal(card.querySelector(".need-save-verdict").textContent, "will lose content");
   assert.deepEqual(card.querySelectorAll(".need-chip").map((c) => c.textContent), ["a", "b", "c", "+2"]);
   card.querySelector(".need-save-open").onclick(event(""));
   assert.deepEqual(h.went, ["save:s1"]);
   assert.equal(h.screen.querySelector(".need-summary .need-counts").children.length, 0, "not counted");
   assert.deepEqual(h.screens.liveCount(), 0);
-  const chosen = await rule1624Page(() => ({ items: [], lastSave: { name: "Later", title: "the newest save of Ashfall", chosen: "colony", gone: true, verdict: "not in its Saves folder any more" }, memory: { estimated: true } }));
+  const chosen = await rule1624Page(() => ({ items: [], lastSave: { name: "Later", title: "the newest save of Ashfall", chosen: "colony", gone: true, verdict: "No longer in its Saves folder" }, memory: { estimated: true } }));
   const c2 = chosen.screen.querySelector(".need-rail .need-save");
   assert.equal(c2.querySelector("h2 .t").textContent, "the newest save of Ashfall");
-  assert.equal(c2.querySelector(".need-save-verdict").textContent, "not in its Saves folder any more");
+  assert.equal(c2.querySelector(".need-save-verdict").textContent, "No longer in its Saves folder");
   assert.ok(c2.querySelectorAll("button").some((b) => b.textContent.startsWith("Check the last loaded save")));
 });
 
@@ -208,7 +208,7 @@ test("rule16_24: a link to an item in a shut group opens it", async () => {
 });
 
 // 16 §2.4: an item shows its title, its why, all its actions as buttons (the first the main
-// one), its evidence mark, and the report flag: "this is wrong", and "the data is outdated"
+// one), its evidence mark, and the report flag: "This is wrong", and "Data is outdated"
 // when a Mod's data is behind it.
 test("rule16_24: an item carries its why, all actions, evidence and the report flag", async () => {
   const items = [{ id: "inc", section: 1, status: 2, title: "Alpha and Gamma clash", why: "both patch the same method", counted: true, dataMod: "gamma", evidence: { kind: "corpus" },
@@ -219,13 +219,13 @@ test("rule16_24: an item carries its why, all actions, evidence and the report f
   const foot = row.querySelector(".need-foot");
   assert.deepEqual(foot.querySelectorAll(".acts button").map((b) => b.className.includes("primary")), [true, false]);
   assert.ok(foot.querySelector(".evidence-mark"));
-  assert.equal(foot.querySelector(".report-mark").title, "report it", "two reports: wrong diagnosis and outdated data");
+  assert.equal(foot.querySelector(".report-mark").title, "Report", "two reports: wrong diagnosis and outdated data");
   const flag = foot.querySelector(".report-mark");
   assert.equal(flag.getAttribute("aria-haspopup"), "menu");
 });
 
 // 16 §2.4: the game Mod links item shows the current game's links; other games fold into one
-// summary line ("also <games>: N links to handle") that opens them.
+// summary line ("Also <games> · N links to fix") that opens them.
 test("rule16_24: other games' links fold into one summary line", async () => {
   const row = (name) => ({ name, path: "C:/g/Mods/" + name, target: "D:/x/" + name, reason: "broken", action: "repaired at the next start" });
   const items = [{ id: "links", section: 1, status: 2, title: "Game mod links need attention", counted: true, actions: [],
@@ -233,7 +233,7 @@ test("rule16_24: other games' links fold into one summary line", async () => {
   const h = await rule1624Page(() => ({ items, memory: { estimated: true } }));
   const box = () => h.screen.querySelector('.need[data-id="links"] .need-links');
   const sum = box().querySelector(".need-disc");
-  assert.equal(sum.textContent, "also other: 2 links to handle");
+  assert.equal(sum.textContent, "Also other · 2 links to fix");
   const shut = box().children.length;
   sum.onclick({ stopPropagation() {} });
   assert.equal(box().children.length, shut + 1, "the summary line opens the other games' links");

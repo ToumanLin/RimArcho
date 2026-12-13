@@ -71,7 +71,7 @@ func (s *API) FeedbackAttach(p view.FeedbackProblem) (*view.FeedbackAttach, erro
 // FeedbackTemplates are the report kinds with their questions, in the player's language.
 func (s *API) FeedbackTemplates() []view.FeedbackTemplate { return view.FeedbackTemplates() }
 
-// FeedbackChoices are the diagnoses and Mods "which diagnosis" and "which Mod" offer.
+// FeedbackChoices are the diagnoses and Mods "Which diagnosis" and "which Mod" offer.
 func (s *API) FeedbackChoices() view.FeedbackChoices {
 	st, _ := s.a.Loadout()
 	return view.FeedbackChoicesOf(st, s.feedbackNeeds())
@@ -141,7 +141,7 @@ func (s *API) FeedbackSend(ps []view.FeedbackProblem, contact string) ([]feedbac
 			return nil, err
 		}
 		if at.Pending {
-			return nil, errors.New(view.T("the game log is still being analysed…"))
+			return nil, errors.New(view.T("The game log is still being analysed…"))
 		}
 		ats[i] = at
 	}

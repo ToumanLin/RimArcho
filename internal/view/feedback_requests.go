@@ -28,7 +28,7 @@ const FeedbackSimilarMax = 4
 func FeedbackRequests(ctx context.Context, a *app.App) ([]FeedbackRequest, error) {
 	relay := feedback.RelayURL()
 	if relay == "" {
-		return nil, errors.New(T("RimArcho has no feedback relay; open GitHub instead"))
+		return nil, errors.New(T("RimArcho has no feedback relay. Open GitHub instead."))
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -63,11 +63,11 @@ func SimilarFeedbackRequests(text string, rs []FeedbackRequest) []FeedbackReques
 // returns its count.
 func PlusFeedbackRequest(ctx context.Context, a *app.App, n int) (int, error) {
 	if feedback.LoadPlus(a.Home)[n] {
-		return 0, errors.New(T("you gave this request a +1 already"))
+		return 0, errors.New(T("You already gave this request a +1."))
 	}
 	relay := feedback.RelayURL()
 	if relay == "" {
-		return 0, errors.New(T("RimArcho has no feedback relay; open GitHub instead"))
+		return 0, errors.New(T("RimArcho has no feedback relay. Open GitHub instead."))
 	}
 	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -75,9 +75,9 @@ func PlusFeedbackRequest(ctx context.Context, a *app.App, n int) (int, error) {
 	if err != nil {
 		var re *feedback.RelayError
 		if errors.As(err, &re) && re.Code == "slow_down" {
-			return 0, errors.New(T("enough +1 for today; try again tomorrow"))
+			return 0, errors.New(T("Daily +1 limit reached. Try again tomorrow."))
 		}
-		return 0, errors.New(Tf("could not reach the feedback relay: %v", err))
+		return 0, errors.New(Tf("Couldn't reach the feedback relay: %v", err))
 	}
 	_ = feedback.SavePlus(a.Home, n)
 	return c, nil
@@ -89,7 +89,7 @@ type FeedbackChoice struct {
 	Text string `json:"text"`
 }
 
-// FeedbackChoices are the picks for "which diagnosis" (Can it run's items) and "which Mod"
+// FeedbackChoices are the picks for "Which diagnosis" (Can it run's items) and "which Mod"
 // (the current list); n nil: Can it run is not built yet, no diagnoses to pick.
 type FeedbackChoices struct {
 	Findings []FeedbackChoice `json:"findings"`

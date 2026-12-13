@@ -204,7 +204,7 @@ export function slideThumb(box, on) {
 // read's try, so the page shows its failed read and retry instead of breaking half drawn;
 // list(x) is [] for anything that is not an array.
 export function reply(r) {
-  if (r == null) throw new Error(T("RimArcho sent nothing back; try again"));
+  if (r == null) throw new Error(T("No reply from RimArcho. Try again."));
   return r;
 }
 export const list = (x) => (Array.isArray(x) ? x : []);

@@ -104,7 +104,7 @@ export async function event(ev) {
     // a task that failed elsewhere says so in a few words, with a link to why (16 §2.16);
     // the whole result is the status line's hover
     if (!ev.ended.ok && S.screen !== "tasks") {
-      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("see why"), run: toggle });
+      say("fail", ev.ended.kind === "subscribe" ? T("The download didn't finish.") : ev.ended.text, { label: T("See why"), run: toggle });
       $("#status").title = ev.ended.text;
     } else say(ev.ended.ok ? "ok" : "fail", ev.ended.text);
     if (ev.ended.ok && (ev.ended.kind === "subscribe" || ev.ended.kind === "subscription-from")) offerAdd(ev.ended.id);
@@ -124,7 +124,7 @@ async function offerAdd(id) {
   if (!o?.refs?.length) { addWaiting = addWaiting === id ? "" : id; return; }
   addWaiting = "";
   const what = o.names.length === 1 ? o.names[0] : Tf("%d mods", o.names.length);
-  say("ok", Tf("%s is ready", what), { label: Tf("add to %s", o.list || T("the list")), run: () => ui.edited(() => api.AddDownloaded(o.refs), true) });
+  say("ok", Tf("%s is ready", what), { label: Tf("Add to %s", o.list || T("the list")), run: () => ui.edited(() => api.AddDownloaded(o.refs), true) });
 }
 export function scanned() { if (addWaiting) offerAdd(addWaiting); }
 
@@ -182,7 +182,7 @@ function bar() {
       data: () => barData(),
       change: () => draw(),
       leave: () => focusList(),
-      placeholder: () => T("search tasks and mod names") + "  /",
+      placeholder: () => T("Search tasks and mod names") + "  /",
     });
   }
   return X.bar;
@@ -335,10 +335,10 @@ function draw() {
 
 function drawList(list) {
   els.lhead.innerHTML = "";
-  els.lhead.append(el("span", "anum", "2"), el("span", "t", T("tasks")), el("span", "num", String(list.length)));
+  els.lhead.append(el("span", "anum", "2"), el("span", "t", T("Tasks")), el("span", "num", String(list.length)));
   els.lhead.querySelector(".t").id = "tasks-heading";
   els.rows.setAttribute("aria-labelledby", "tasks-heading");
-  if (X.bar.active()) els.lhead.append(el("span", "q", T("filtered")));
+  if (X.bar.active()) els.lhead.append(el("span", "q", T("Filtered")));
   const before = still() ? null : rects();
   const box = els.rows;
   const keep = new Map([...box.querySelectorAll(".tk-row")].map((e) => [e.dataset.id, e]));
@@ -385,7 +385,7 @@ function drawList(list) {
     e.setAttribute("aria-describedby", [r.group === "run" || r.group === "queue" ? groupLabel.id : "task-state-" + encodeURIComponent(r.id), e.id + "-line", e.id + "-time"].join(" "));
     frag.append(e);
   }
-  if (!list.length) frag.append(el("div", "empty-state", X.page.rows.length ? T("no task matches the filter, esc clears it") : T("nothing has run in the background yet")));
+  if (!list.length) frag.append(el("div", "empty-state", X.page.rows.length ? T("No task matches the filter · esc clears it") : T("Nothing has run in the background yet")));
   box.innerHTML = "";
   box.append(frag);
   if (before) slide(before);
@@ -446,7 +446,7 @@ function drawSum() {
   if (box.dataset.sig === sig) return;
   box.dataset.sig = sig;
   box.innerHTML = "";
-  if (!r) { box.append(el("div", "empty-state", T("pick a task"))); return; }
+  if (!r) { box.append(el("div", "empty-state", T("Pick a task"))); return; }
   const top = el("div", "top");
   const h = el("h3");
   h.append(el("span", "t", r.title));
@@ -508,7 +508,7 @@ function drawItems() {
   const r = current();
   const has = !!(r && r.items && r.items.length);
   els.ihead.innerHTML = "";
-  els.ihead.append(el("span", "anum", "3"), el("span", "t", T("every item")), el("span", "num", has ? String(r.items.length) : ""));
+  els.ihead.append(el("span", "anum", "3"), el("span", "t", T("Every item")), el("span", "num", has ? String(r.items.length) : ""));
   if (has) els.ihead.append(el("span", "r word-facts", r.counts));
   els.iscroll.hidden = !has;
   els.none.hidden = has;
@@ -601,16 +601,16 @@ function itemMenu(x, y, keys) {
   const it = curItem(), t = current();
   if (!it || !t) return;
   const acts = [
-    { label: T("see it in the mod library"), key: "o", run: () => toLibrary(it.name) },
+    { label: T("Show in Mod library"), key: "o", run: () => toLibrary(it.name) },
     { label: T("Open the folder"), key: "ctrl+o", run: () => run("folder", [t], it.ref) },
   ];
   if (it.workshopURL) acts.push({ label: T("Open the Workshop page"), run: () => api.OpenURL(it.workshopURL).catch((e) => say("fail", errText(e))) });
-  if (it.state === "fail" && !it.permanent) acts.push({ sep: true }, { label: T("try only this one again"), key: "r", run: () => run("retry", [t], it.ref) });
-  acts.push({ label: T("copy the name"), key: "ctrl+c", run: () => copy(it.name) });
+  if (it.state === "fail" && !it.permanent) acts.push({ sep: true }, { label: T("Retry only this"), key: "r", run: () => run("retry", [t], it.ref) });
+  acts.push({ label: T("Copy name"), key: "ctrl+c", run: () => copy(it.name) });
   pop.menu(x, y, acts, keys, { name: it.name, opener: els.iscroll });
 }
 function copy(text) {
-  copyText(text).then((ok) => { if (ok) say("ok", Tf("copied %s", text)); });
+  copyText(text).then((ok) => { if (ok) say("ok", Tf("Copied %s", text)); });
 }
 function toLibrary(name) {
   document.dispatchEvent(new CustomEvent("library-search", { detail: name || "" }));
@@ -651,7 +651,7 @@ function taskMenu(x, y, keys) {
     if (a.id === "forget") acts.push({ sep: true });
     acts.push({ label: a.label, key: a.key, cls: a.danger ? "danger" : "", run: () => run(a.id, targets()) });
   }
-  if (r.items && r.items.length) acts.unshift({ label: T("every item"), key: "enter", run: () => focusItems() }, { sep: true });
+  if (r.items && r.items.length) acts.unshift({ label: T("Every item"), key: "enter", run: () => focusItems() }, { sep: true });
   pop.menu(x, y, acts, keys, { name: [r.title, r.obj].filter(Boolean).join(" "), opener: els.rows });
 }
 
@@ -809,20 +809,20 @@ export function where() {
   const list = shown(), i = list.findIndex((r) => r.id === X.cur);
   if (X.focus === "items") {
     const r = current();
-    return `${r ? r.title : ""} › ${T("every item")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
+    return `${r ? r.title : ""} › ${T("Every item")}    ${X.icur + 1} / ${(r && r.items && r.items.length) || 0}`;
   }
-  let s = `${T("tasks")}    ${i + 1} / ${list.length}`;
+  let s = `${T("Tasks")}    ${i + 1} / ${list.length}`;
   if (X.sel.size) s += "  " + Tf("%d selected", X.sel.size);
-  if (X.bar && X.bar.active()) s += "  " + T("filtered");
+  if (X.bar && X.bar.active()) s += "  " + T("Filtered");
   return s;
 }
 export function hintList() {
   if (X.view === "ops") return ops.hintList();
-  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("pick a value") }, { key: "enter", label: T("only these") }, { key: "x", label: T("leave out") }, { key: "esc", label: T("Close") }];
-  if (X.focus === "items") return [{ key: "↑↓", label: T("move") }, { key: "←", label: T("back to the tasks") }, { key: "o", label: T("see it in the mod library") }, { key: "s", label: T("sort and columns") }, { key: "?", label: T("All keys") }];
+  if (X.bar && X.bar.open) return [{ key: "←→↑↓", label: T("Pick a value") }, { key: "enter", label: T("Only these") }, { key: "x", label: T("Leave out") }, { key: "esc", label: T("Close") }];
+  if (X.focus === "items") return [{ key: "↑↓", label: T("Move") }, { key: "←", label: T("Back to tasks") }, { key: "o", label: T("Show in Mod library") }, { key: "s", label: T("Sort and columns") }, { key: "?", label: T("All keys") }];
   const r = current();
-  const out = [{ key: "↑↓", label: T("move") }];
-  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("every item") });
+  const out = [{ key: "↑↓", label: T("Move") }];
+  if (r && r.items && r.items.length) out.push({ key: "enter", label: T("Every item") });
   for (const a of (r && r.acts) || []) if (out.length < 6) out.push({ key: a.key, label: a.label });
   out.push({ key: "?", label: T("All keys") });
   return out;

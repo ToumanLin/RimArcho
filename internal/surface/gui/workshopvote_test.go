@@ -50,10 +50,10 @@ func TestWorkshopVoteGUI(t *testing.T) {
 	// signed out, then the quiet period: no worker for the next read, a cast still tries
 	answer = func([]string) string { return steamworks.ErrorLine(steamworks.NotSignedIn) }
 	st, err = api.WorkshopVote("8200")
-	contract(st, err, `{"vote":"","state":"signed-out","text":"sign in to Steam to vote"}`)
+	contract(st, err, `{"vote":"","state":"signed-out","text":"Sign in to Steam to vote"}`)
 	before := calls.Load()
 	st, err = api.WorkshopVote("8300")
-	contract(st, err, `{"vote":"","state":"signed-out","text":"sign in to Steam to vote"}`)
+	contract(st, err, `{"vote":"","state":"signed-out","text":"Sign in to Steam to vote"}`)
 	if calls.Load() != before {
 		t.Fatal("a read in the quiet period started the worker")
 	}
@@ -61,17 +61,17 @@ func TestWorkshopVoteGUI(t *testing.T) {
 		return steamworks.ErrorLine("Steam API did not start; is Steam running and signed in?")
 	}
 	st, err = api.CastWorkshopVote("8300", "up")
-	contract(st, err, `{"vote":"","state":"steam","text":"start Steam to vote (with an account that owns RimWorld)"}`)
+	contract(st, err, `{"vote":"","state":"steam","text":"Start Steam to vote (with an account that owns RimWorld)"}`)
 	if calls.Load() != before+1 {
 		t.Fatal("a cast did not try Steam")
 	}
 	answer = func([]string) string { return steamworks.ErrorLine(steamworks.Offline) }
 	st, err = api.CastWorkshopVote("8300", "up")
-	contract(st, err, `{"vote":"","state":"offline","text":"Steam is offline: go online to vote"}`)
+	contract(st, err, `{"vote":"","state":"offline","text":"Steam is offline. Go online to vote"}`)
 	// the worker gave no answer: the vote may have gone through; no quiet period after it
 	answer = func([]string) string { return "" }
 	st, err = api.CastWorkshopVote("8300", "up")
-	contract(st, err, `{"vote":"","state":"unsure","text":"Steam did not answer in time; the vote may have gone through: look again in a moment"}`)
+	contract(st, err, `{"vote":"","state":"unsure","text":"Steam did not answer in time. The vote may have gone through: check again shortly"}`)
 	before = calls.Load()
 	answer = func(args []string) string { return "VOTE " + args[1] + " ok up" + nl + "DONE " + args[0] + " 1" }
 	st, err = api.WorkshopVote("8300")
@@ -84,17 +84,17 @@ func TestWorkshopVoteGUI(t *testing.T) {
 		return steamworks.ErrorLine("no " + steamworks.LibName + " in the runtime folder")
 	}
 	st, err = api.WorkshopVote("8500")
-	contract(st, err, `{"vote":"","state":"no-dll","text":"the game folder has no `+steamworks.LibName+`: check the game's files in Steam"}`)
+	contract(st, err, `{"vote":"","state":"no-dll","text":"The game folder has no `+steamworks.LibName+`. Verify the game's files in Steam"}`)
 	// the game's steam_api64.dll is a Steam emulator (11 §2): never loaded, the thumbs dimmed
 	// quietly, and reads stay away from it
 	answer = func([]string) string {
 		return steamworks.ErrorLine("the game's " + steamworks.LibName + " " + steamworks.NotValve + " (not signed): a Steam emulator or a changed file; Workshop actions need Valve's")
 	}
 	st, err = api.CastWorkshopVote("8500", "up")
-	contract(st, err, `{"vote":"","state":"not-valve","text":"the game's `+steamworks.LibName+` is not Valve's: votes need Steam's own"}`)
+	contract(st, err, `{"vote":"","state":"not-valve","text":"The game's `+steamworks.LibName+` is not Valve's. Votes need Steam's own"}`)
 	before = calls.Load()
 	st, err = api.WorkshopVote("8600")
-	contract(st, err, `{"vote":"","state":"not-valve","text":"the game's `+steamworks.LibName+` is not Valve's: votes need Steam's own"}`)
+	contract(st, err, `{"vote":"","state":"not-valve","text":"The game's `+steamworks.LibName+` is not Valve's. Votes need Steam's own"}`)
 	if calls.Load() != before {
 		t.Fatal("a read after a refused library started the worker")
 	}

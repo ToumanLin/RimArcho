@@ -103,7 +103,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	}
 	if it.missing {
 		addWrapped(it.name, sBold, 0)
-		addWrapped(T("listed in ModsConfig.xml, but not installed"), sSecond, 0)
+		addWrapped(T("Listed in ModsConfig.xml, but not installed"), sSecond, 0)
 		return out
 	}
 	mod := m.st.Ix.ByID[it.id]
@@ -124,7 +124,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 	}
 	switch s := m.rowStatus(it); s {
 	case statusNone:
-		marked(sOK.Render(markOK), T("no problems found"), sSecond)
+		marked(sOK.Render(markOK), T("No problems found"), sSecond)
 	case statusUnloadable:
 		why := view.UnloadableWhy(m.st, mod)
 		marked(statusIcon(s), why, sSecond)
@@ -132,7 +132,7 @@ func (m *model) detailLayout(o detailOpts) []dline {
 			add("  " + sSecond.Render(fit(next, w-2)))
 		}
 	default:
-		marked(statusIcon(s), T("needs attention, shift+2 shows what"), sText)
+		marked(statusIcon(s), T("Needs attention · shift+2 shows what"), sText)
 	}
 	add("")
 	var d *detailData
@@ -163,13 +163,13 @@ func (m *model) detailLayout(o detailOpts) []dline {
 			add("  " + sSecond.Render(fit(l, w-2)))
 		}
 		// the whole history of its Lineage is on the Updates page (16 §2.9)
-		for _, l := range wrap(T("see all in change history")+", C", w-2) {
+		for _, l := range wrap(T("See all in change history")+", C", w-2) {
 			add("  " + sDimS.Render(l))
 		}
 		add("")
 	}
 	if !m.detailTech {
-		addWrapped(T("technical information, i"), sDimS, 0)
+		addWrapped(T("Technical information (i)"), sDimS, 0)
 		return out
 	}
 	addWrapped(T("Technical information"), sDimS, 0)
@@ -555,7 +555,7 @@ var openURL = func(u string) error {
 // exits non-zero), so the TUI shows the failure and not "opened".
 func openWith(cmd *exec.Cmd, target string) error {
 	if err := opener.Run(cmd); err != nil {
-		return errors.New(view.Tf("could not open %s (%v)", target, err))
+		return errors.New(view.Tf("Couldn't open %s (%v)", target, err))
 	}
 	return nil
 }
@@ -626,7 +626,7 @@ func (m *model) fullKey(s string) tea.Cmd {
 		return m.requestDetail()
 	case "r":
 		if it := m.current(); it != nil && it.id != "" {
-			m.say(sayBusy, T("fetching the Workshop page…"))
+			m.say(sayBusy, T("Fetching the Workshop page…"))
 			return m.loadData(it.id, true, true)
 		}
 	case "ctrl+o":

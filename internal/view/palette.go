@@ -64,7 +64,7 @@ var Commands = []Command{
 	{"update", "@palette.update", "Update RimArcho", "new version release notes install upgrade"},
 	{"feedback", "@palette.feedback", "Feedback", "GitHub issue report a bug suggestion"},
 	{"uninstall", "@palette.uninstall", "Uninstall RimArcho", "remove what RimArcho put on this machine"},
-	{"textures", "@palette.textures", "Texture optimisation", "convert mods' PNG textures to DDS"},
+	{"textures", "@palette.textures", "Texture optimisation", "Convert mods' PNG textures to DDS"},
 	{"search-files", "@palette.search-files", "Search files", "grep rg Def patch C# source decompile"},
 	{"mod-settings", "@palette.mod-settings", "Mod options", "Mod options configuration Config window values"},
 	{"rules", "@palette.rules", "Load-order rules", "r rule after before incompatible top bottom"},
@@ -357,7 +357,7 @@ func PlanEntries(rows []PlanRow) []PalEntry {
 	var out []PalEntry
 	for _, r := range rows {
 		if !r.Open {
-			out = append(out, PalEntry{Kind: PalPlan, ID: r.Page, Name: Tf("list %s", r.Name), Alias: r.Name, Desc: "list"})
+			out = append(out, PalEntry{Kind: PalPlan, ID: r.Page, Name: Tf("List %s", r.Name), Alias: r.Name, Desc: "list"})
 		}
 	}
 	return out

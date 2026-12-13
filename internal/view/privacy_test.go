@@ -9,7 +9,7 @@ import (
 )
 
 // Settings › accounts and network › privacy (16 §2.14 "Privacy"): the remaining switches, the long text
-// folded, "not chosen" the switch's own state, then the ID row with its actions as links.
+// folded, "Not chosen" the switch's own state, then the ID row with its actions as links.
 func TestPrivacyGroup(t *testing.T) {
 	e := testkit.New(t)
 	g := view.PrivacyGroup(e.App)
@@ -24,7 +24,7 @@ func TestPrivacyGroup(t *testing.T) {
 		t.Fatal(keys)
 	}
 	f, id := g.Items[0], g.Items[4]
-	if g.Items[1].Value != "off" || f.Value != "" || f.ValueNote != "not chosen" || !strings.Contains(f.Details.Text, "180") {
+	if g.Items[1].Value != "off" || f.Value != "" || f.ValueNote != "Not chosen" || !strings.Contains(f.Details.Text, "180") {
 		t.Fatalf("%+v", f)
 	}
 	if strings.Join(g.Summary, "|") != "Mod facts not chosen" {

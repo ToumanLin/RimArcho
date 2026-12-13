@@ -49,7 +49,7 @@ export function wireSeparator(handle, opts) {
   handle.setAttribute("role", "separator");
   handle.setAttribute("aria-orientation", axis === "x" ? "vertical" : "horizontal");
   handle.relabel = () => {
-    handle.title = T(opts.title || "drag to resize, double click: back to the default");
+    handle.title = T(opts.title || "Drag to resize · double-click to reset");
     handle.setAttribute("aria-label", handle.title);
   };
   handle.relabel();

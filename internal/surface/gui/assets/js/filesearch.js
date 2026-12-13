@@ -198,7 +198,7 @@ export async function run() {
     return;
   }
   if (!X.text.trim()) {
-    say("fail", T("type what to look for"));
+    say("fail", T("Type what to look for"));
     return;
   }
   const q = query.request(),
@@ -456,7 +456,7 @@ export function hintList() {
   const list = [
     {
       key: "↑↓",
-      label: T("move the cursor")
+      label: T("Move the cursor")
     }
   ];
   if (X.selected) {
@@ -474,7 +474,7 @@ export function hintList() {
   if (viewer?.hasMatches()) {
     list.push({
       key: "n N",
-      label: T("next / previous match")
+      label: T("Next / previous match")
     });
   }
   if (X.running) {

@@ -34,7 +34,7 @@ export function resetBar(box, ask, answer) {
 // askReset asks which list to save or launch; nothing is written before the answer, and esc
 // or cancel writes nothing.
 export function askReset(what, ask, answer) {
-  const title = what === "save" ? T("which list to save?") : T("which list to launch?");
+  const title = what === "save" ? T("Which list to save?") : T("Which list to launch?");
   pop.open("confirm", title, (box, p) => {
     p.modal = true;
     box.append(el("div", "ttl", title));

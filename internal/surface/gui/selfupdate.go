@@ -58,9 +58,9 @@ func (s *API) runSelfUpdate(a *app.App, id string, argv []string) (string, error
 		return "", err
 	}
 	if !s.restartUpdated(res) {
-		return view.Tf("updated to RimArcho %s; open RimArcho again", res.To), nil
+		return view.Tf("Updated to RimArcho %s. Open RimArcho again.", res.To), nil
 	}
-	return view.Tf("updated to RimArcho %s; restarting", res.To), nil
+	return view.Tf("Updated to RimArcho %s · restarting", res.To), nil
 }
 
 // restartUpdated starts the new program and closes this window a moment later, once the

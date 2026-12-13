@@ -52,7 +52,7 @@ const rule164w3cItems = () => [
   { id: "inc", kind: "incompat.active", section: 1, status: 2, title: "Alpha and Gamma cannot run together", counted: true,
     actions: [{ kind: "choose-disable", key: "space", label: "choose", options: [{ label: "disable Alpha" }, { label: "disable Gamma" }] }] },
   { id: "q", section: 1, status: 1, title: "is Alpha the same mod as Alpha2?", counted: true,
-    actions: [{ kind: "answer", key: "s", label: "same", confirm: "press s again" }, { kind: "answer", key: "c", label: "a copy", confirm: "press c again" }, { kind: "answer", key: "u", label: "unrelated", confirm: "press u again" }] },
+    actions: [{ kind: "answer", key: "s", label: "same", confirm: "press s again" }, { kind: "answer", key: "c", label: "A copy", confirm: "press c again" }, { kind: "answer", key: "u", label: "unrelated", confirm: "press u again" }] },
   { id: "del", kind: "stale.dll", section: 1, status: 2, title: "an old DLL", counted: true,
     actions: [{ kind: "remove-file", label: "delete it", key: "D", confirm: "press D again", warn: "the old DLL is deleted for good" }] },
   { id: "live", section: 1, group: 6, status: 2, text: "Alpha: 4x NullReferenceException", counted: true, actions: [{ kind: "game-log", label: "Open game log" }] },
@@ -189,7 +189,7 @@ test("rule16_4: the editor's problem panel keeps the list's keys, shows two butt
   const box = body.querySelector(".prob-pop");
   assert.ok(box, "the panel is open");
   const head = box.querySelector(".pp-head .pp-acts").children.map((b) => b.textContent);
-  assert.deepEqual(head, ["Fix 1 automatically", "only these in the list", "Open Diagnostics"]);
+  assert.deepEqual(head, ["Fix 1 automatically", "Only these in the list", "Open Diagnostics"]);
   const btns = box.querySelector(".pp-item .pp-acts").children;
   assert.deepEqual(btns.map((b) => b.textContent), ["subscribe", "Remove them from the list", "⋯"]);
   assert.deepEqual(btns.map((b) => b.classList.contains("primary")), [true, false, false]);
@@ -301,8 +301,8 @@ test("rule16_4: dialogs are modal: where they start, esc cancels, the page is in
   assert.ok(!page.inert, "the page is usable again");
   assert.equal(doc.activeElement, opener, "the focus returns to the opener");
   // the RAM warning has no enter cap: it starts on Cancel
-  pop.open("memory", "not enough memory", (b) => {
-    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "launch anyway");
+  pop.open("memory", "Not enough memory", (b) => {
+    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "Launch anyway");
     btns.append(no, yes); b.append(btns);
   });
   assert.equal(doc.activeElement.textContent, "cancel");
@@ -317,14 +317,14 @@ test("rule16_4: dialogs are modal: where they start, esc cancels, the page is in
   assert.equal(doc.activeElement.tagName, "INPUT", "a prompt starts in its field");
   pop.close();
   // esc closes a dialog that is not modal too (the steps after a sort: Stop, 16 §6.1)
-  pop.open("sort-steps", "after the sort", (b) => { const btns = el("div", "btns"); btns.append(el("button", "", "stop here")); b.append(btns); });
+  pop.open("sort-steps", "After the sort", (b) => { const btns = el("div", "btns"); btns.append(el("button", "", "Stop here")); b.append(btns); });
   assert.equal(pop.popupKey({ key: "Escape", preventDefault() {} }), true);
   assert.equal(S.popup, null, "esc closes the steps after a sort");
 });
 
 // 16 §6.1 "Steps after a sort": the download step offers SteamCMD on its own button, which
 // subscribes with steamcmd and the step's addIds to enable in this list once installed; the
-// download has no undo; "stop here" (esc) closes the dialog.
+// download has no undo; "Stop here" (esc) closes the dialog.
 test("rule16_4: the download step's SteamCMD button, no undo after it, and stop here closes", async () => {
   const S = { popup: null }, calls = [];
   const popup = new Element("div");
@@ -359,13 +359,13 @@ test("rule16_4: the download step's SteamCMD button, no undo after it, and stop 
   done = false;
   await mod.offerAfterSort({ text: "sorted" });
   await settle();
-  popup.querySelectorAll(".btns button").find((b) => b.textContent.startsWith("stop here")).onclick();
+  popup.querySelectorAll(".btns button").find((b) => b.textContent.startsWith("Stop here")).onclick();
   assert.equal(S.popup, null);
 });
 
 // 16 §5 "Row icons explain themselves": a click (the press) on a row icon pins its popover,
 // which stays when the pointer leaves; the same icon again closes it, and so does scrolling
-// the list; an unpinned popover ends with "click to keep it open".
+// the list; an unpinned popover ends with "Click to keep open".
 test("rule16_4: a row icon's popover pins on a click, stays, and scrolling closes it", async () => {
   const body = new Element("body"), rows = new Element("div", "rows");
   const row = new Element("div", "row"), badge = new Element("span", "s");

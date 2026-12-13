@@ -15,9 +15,9 @@ func TestHomeTextSingular(t *testing.T) {
 	}{
 		{0, 0, "nothing changed"},
 		{1, 0, "1 mod changed"},
-		{1, 1, "1 mod changed, it needs attention"},
+		{1, 1, "1 mod changed · needs attention"},
 		{3, 0, "3 mods changed"},
-		{3, 1, "3 mods changed, 1 need attention"},
+		{3, 1, "3 mods changed · 1 need attention"},
 	} {
 		if got := modchanges.HomeText(c.count, c.launch); got != c.want {
 			t.Errorf("%d, %d: %q, want %q", c.count, c.launch, got, c.want)

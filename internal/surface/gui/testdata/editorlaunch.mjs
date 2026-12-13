@@ -32,7 +32,7 @@ test("a running game is refused before the open list becomes current or RAM is a
   for (const live of [{ running: true }, { blocked: "Game Config 1.6 runs on this installation" }]) {
     const h = await setup({ live, severity: "severe", unsaved: 2 });
     await h.launch();
-    assert.deepEqual(h.calls, [["say", "fail", live.blocked || "the game is running: close it first"]]);
+    assert.deepEqual(h.calls, [["say", "fail", live.blocked || "Game running. Close it first."]]);
   }
 });
 
@@ -45,7 +45,7 @@ test("the refusal for an unknown installation's game marks its folder alone", as
   assert.deepEqual(h.calls, [["say", "fail", blocked, [{ text: root, path: root }]]]);
   const own = await setup({ live: { running: true, paths: [{ text: root, path: root }] } });
   await own.launch();
-  assert.deepEqual(own.calls, [["say", "fail", "the game is running: close it first"]], "its own sentence has no folder");
+  assert.deepEqual(own.calls, [["say", "fail", "Game running. Close it first."]], "its own sentence has no folder");
 });
 
 test("with no game running, another list becomes current, then the RAM check, then the launch", async () => {
@@ -90,7 +90,7 @@ test("confirming unsaved changes rechecks whether the game is running", async ()
   await h.launch();
   h.S.live.running = true;
   await h.confirm();
-  assert.deepEqual(h.calls, [["unsaved confirm", 1], ["say", "fail", "the game is running: close it first"]]);
+  assert.deepEqual(h.calls, [["unsaved confirm", 1], ["say", "fail", "Game running. Close it first."]]);
 });
 
 // The poll is up to two seconds old: with no game in it, the launch reads the running game
@@ -106,5 +106,5 @@ test("a game started since the last poll is refused all the same", async () => {
   assert.deepEqual(none.calls, [["live"], ["use", 2], ["memory"], ["say", "busy", "Starting…"], ["run", "launch"]]);
   const polled = await setup({ live: { running: true }, fresh: {} });
   await polled.launch();
-  assert.deepEqual(polled.calls, [["say", "fail", "the game is running: close it first"]], "a poll that saw it needs no second read");
+  assert.deepEqual(polled.calls, [["say", "fail", "Game running. Close it first."]], "a poll that saw it needs no second read");
 });

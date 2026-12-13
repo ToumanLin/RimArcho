@@ -107,11 +107,11 @@ test("rule16_21: switching shows in the launch block and disables launch", async
   await h.open(rule1621Page([rule1621Row(), rule1621Row({ plan: 2, name: "Other", current: false, page: "plan:2" }), rule1621Row({ envName: "1.7", env: "1.7  1.7.5000" })]));
   h.screen.querySelectorAll(".hm-s2 .hm-pick")[1].onclick(); await flush();
   let go = h.screen.querySelector(".hm-go");
-  assert.equal(go.querySelector(".title").textContent, "applying Other…");
+  assert.equal(go.querySelector(".title").textContent, "Applying Other…");
   assert.equal(go.disabled, true);
   h.screen.querySelectorAll(".hm-s1 .hm-pick").find((b) => b.dataset.game === "1.7").onclick(); await flush();
   go = h.screen.querySelector(".hm-go");
-  assert.equal(go.querySelector(".title").textContent, "switching to 1.7…");
+  assert.equal(go.querySelector(".title").textContent, "Switching to 1.7…");
   assert.equal(go.disabled, true);
   gate.resolve();
 });
@@ -152,7 +152,7 @@ test("rule16_21: the problem line falls back to problems, pack links, an outside
 test("rule16_21: save N changes shows for an unsaved current list only, not while running", async () => {
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row({ unsaved: 3 })]));
-  assert.equal(h.screen.querySelector(".hm-save .num").textContent, "save 3 changes");
+  assert.equal(h.screen.querySelector(".hm-save .num").textContent, "Save 3 changes");
   h.key("w"); await flush();
   assert.deepEqual(h.runs, ["save"]);
   h.S.live = { running: true, errors: 0 };
@@ -237,7 +237,7 @@ test("rule16_21: coming back draws the last read at once; nothing new leaves it"
 // 16 §2.3: the last game line is there but hidden without any game record; the current
 // list's change line opens Mod library › Updates (or rescans before a scan) and is left out
 // when nothing changed; the RimArcho line opens the update; the game line opens Add Game
-// Config's "copy a game folder".
+// Config's "Copy a game folder".
 test("rule16_21: the top-right lines: hidden last game, changes, update, game update", async () => {
   const h = await rule1621Home();
   await h.open(rule1621Page([rule1621Row()], { changes: { count: 0, title: "list", text: "" } }));

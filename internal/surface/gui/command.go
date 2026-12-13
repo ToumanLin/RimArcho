@@ -62,7 +62,7 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		return CommandResult{}, errors.New(bad)
 	}
 	if len(argv) == 0 {
-		return CommandResult{}, errors.New(view.T("not a command here"))
+		return CommandResult{}, errors.New(view.T("Not a command here"))
 	}
 	if err := cmds.Check(argv); err != nil {
 		return CommandResult{}, err
@@ -71,7 +71,7 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 	uninstalling := s.uninstall.status.Running
 	s.uninstall.mu.Unlock()
 	if uninstalling {
-		return CommandResult{}, errors.New(view.T("uninstalling; you can close RimArcho when it finishes"))
+		return CommandResult{}, errors.New(view.T("Uninstalling. RimArcho can close once it finishes."))
 	}
 	// `uninstall --yes` goes through the same guarded run as the page; without it, a preview.
 	if argv[0] == "uninstall" {
@@ -87,16 +87,16 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		}
 	}
 	if argv[0] == "log" && (slices.Contains(argv, "--follow") || slices.ContainsFunc(argv, func(x string) bool { return strings.HasPrefix(x, "--follow=") })) {
-		return CommandResult{}, errors.New(view.T("run log --follow in a terminal"))
+		return CommandResult{}, errors.New(view.T("Run log --follow in a terminal."))
 	}
 	w := &s.command
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	if w.closed {
-		return CommandResult{}, errors.New(view.T("the window is closing"))
+		return CommandResult{}, errors.New(view.T("Window is closing"))
 	}
 	if w.result.Running {
-		return CommandResult{}, errors.New(view.T("the last command is still running"))
+		return CommandResult{}, errors.New(view.T("The last command is still running."))
 	}
 	a, err := s.detachedReader()
 	if err != nil {
@@ -114,7 +114,7 @@ func (s *API) RunCLI(line string) (CommandResult, error) {
 		if s.busy[argv[0]] || s.needsClosed {
 			s.mu.Unlock()
 			a.Close()
-			return CommandResult{}, errors.New(view.T("the last command is still running"))
+			return CommandResult{}, errors.New(view.T("The last command is still running."))
 		}
 		s.busy[argv[0]] = true
 		s.mu.Unlock()

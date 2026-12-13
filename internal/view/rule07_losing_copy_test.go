@@ -62,7 +62,7 @@ func TestRule07LosingCopyNamesTheFolderThatLoads(t *testing.T) {
 		t.Fatalf("no mod.unloadable item: %+v", n.Items)
 	}
 	at, other := filepath.Join("Mods", "VMSlowPatch"), filepath.Join("Mods", "VMSlowPatchCopyA")
-	if want := "the game loads VM Slow Patch from " + at + ", not the copy in the list"; it.Text != want {
+	if want := "The game loads VM Slow Patch from " + at + ", not the copy in the list"; it.Text != want {
 		t.Errorf("text %q, want %q", it.Text, want)
 	}
 	if !strings.Contains(it.Why, at) || !strings.Contains(it.Why, other) || !strings.Contains(it.Why, "vmtest.slow") {

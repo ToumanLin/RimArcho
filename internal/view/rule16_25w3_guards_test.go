@@ -76,7 +76,7 @@ func TestRule1625W3PackRowsByGameVersion(t *testing.T) {
 	var names []string
 	for _, r := range rows {
 		names = append(names, r.Name)
-		if r.Mods != 1 || r.Played != "never played" || !strings.Contains(r.Facts, "1 mod ") || !strings.Contains(r.Facts, " rev") {
+		if r.Mods != 1 || r.Played != "Never played" || !strings.Contains(r.Facts, "1 mod ") || !strings.Contains(r.Facts, " rev") {
 			t.Errorf("row %+v", r)
 		}
 	}

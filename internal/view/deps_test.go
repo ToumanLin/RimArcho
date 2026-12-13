@@ -48,7 +48,7 @@ func TestExternalToolsSettings(t *testing.T) {
 					t.Fatalf("tool status/actions %+v", it)
 				}
 				if name == deps.SteamCMD {
-					if it.Value != view.T("installed") || !strings.Contains(it.Note, path) || len(it.Actions) != 2 || *it.EditValue != "" {
+					if it.Value != view.T("Installed") || !strings.Contains(it.Note, path) || len(it.Actions) != 2 || *it.EditValue != "" {
 						t.Fatalf("own SteamCMD %+v", it)
 					}
 				}

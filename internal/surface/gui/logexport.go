@@ -17,7 +17,7 @@ import (
 // cancelled; there is no dialog outside the window.
 func (s *API) ExportLogText(name, text string, entries int) (string, error) {
 	if s.x.native == nil {
-		return "", errors.New(view.T("no file dialog here; use the desktop window"))
+		return "", errors.New(view.T("No file dialog here. Use the desktop window"))
 	}
 	base := strings.TrimSuffix(filepath.Base(name), filepath.Ext(name))
 	if base == "" || base == "." {
@@ -33,5 +33,5 @@ func (s *API) ExportLogText(name, text string, entries int) (string, error) {
 	if err := app.WriteLogExport(file, text); err != nil {
 		return "", err
 	}
-	return view.Tf("exported %d entries to %s", entries, file), nil
+	return view.Tf("%d entries exported to %s", entries, file), nil
 }

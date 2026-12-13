@@ -41,7 +41,7 @@ func TestRule16217AllListsRowsAndHead(t *testing.T) {
 		t.Fatalf("rows %v: the current list first, then creation order", names)
 	}
 	for _, r := range pg.Rows {
-		if !strings.Contains(r.Meta, " mods") || !strings.Contains(r.Meta, "never played") {
+		if !strings.Contains(r.Meta, " mods") || !strings.Contains(r.Meta, "Never played") {
 			t.Fatalf("row %s meta %q: versions, N mods, never played", r.Name, r.Meta)
 		}
 	}
@@ -52,7 +52,7 @@ func TestRule16217AllListsRowsAndHead(t *testing.T) {
 	if pg.Sel == nil || pg.Sel.Name != "Third" || pg.Sel.InGame != "" {
 		t.Fatalf("sel %+v", pg.Sel)
 	}
-	for _, want := range []string{" mods", "never played", "created "} {
+	for _, want := range []string{" mods", "Never played", "Created "} {
 		if !strings.Contains(pg.Sel.Facts, want) {
 			t.Fatalf("facts %q lack %q", pg.Sel.Facts, want)
 		}
@@ -62,7 +62,7 @@ func TestRule16217AllListsRowsAndHead(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.HasPrefix(pg.Sel.InGame, "in the game now: v") {
+	if !strings.HasPrefix(pg.Sel.InGame, "In the game now: v") {
 		t.Fatalf("the list in the game says so: %+v", pg.Sel)
 	}
 }

@@ -98,9 +98,9 @@ func whenText(t time.Time) string {
 	y2, m2, d2 := now.Date()
 	switch {
 	case y1 == y2 && m1 == m2 && d1 == d2:
-		return Tf("today %s", t.Format("15:04"))
+		return Tf("Today %s", t.Format("15:04"))
 	case y1 == y2 && m1 == m2 && d1+1 == d2:
-		return Tf("yesterday %s", t.Format("15:04"))
+		return Tf("Yesterday %s", t.Format("15:04"))
 	}
 	return ShortDate(t)
 }
@@ -155,23 +155,23 @@ func BuildPlanManage(a *app.App, sel int64) (*PlanManage, error) {
 func planDetail(a *app.App, st *app.LoadoutState, r *PlanRow) (*PlanDetail, error) {
 	p, err := a.Store.PlanByID(r.ID)
 	if err != nil || p == nil {
-		return nil, errors.New(T("that list is gone"))
+		return nil, errors.New(T("That list no longer exists."))
 	}
 	d := &PlanDetail{ID: p.ID, Page: r.Page, Name: p.Name, Current: r.Current, Mark: r.ConflictText}
 	if r.InGame {
 		if g := InGame(a); g != nil && g.Version > 0 {
-			d.InGame = Tf("in the game now: v%d", g.Version)
+			d.InGame = Tf("In the game now: v%d", g.Version)
 		} else {
-			d.InGame = T("in the game")
+			d.InGame = T("In the game")
 		}
 	}
 	facts := []string{Tf("%d mods", r.Entries)}
 	if !r.PlayedAt.IsZero() {
-		facts = append(facts, Tf("last played %s", ShortDate(r.PlayedAt)))
+		facts = append(facts, Tf("Last played %s", ShortDate(r.PlayedAt)))
 	} else {
-		facts = append(facts, T("never played"))
+		facts = append(facts, T("Never played"))
 	}
-	made := Tf("created %s", ShortDate(p.Created))
+	made := Tf("Created %s", ShortDate(p.Created))
 	if vs, err := a.Store.Versions(p.ID); err == nil && len(vs) > 0 {
 		if n := versionNote(vs[len(vs)-1]); n != "" {
 			made += "  " + n
@@ -189,18 +189,18 @@ func planDetail(a *app.App, st *app.LoadoutState, r *PlanRow) (*PlanDetail, erro
 		if n := pv.Missing[v]; n > 0 {
 			c.Tip = Tf("%d mods do not list %s", n, v)
 		} else if pv.Muted[v] > 0 || pv.Confirmed[v] > 0 {
-			c.Tip = T("no version warnings")
+			c.Tip = T("No version warnings")
 		} else {
-			c.Tip = Tf("every mod lists %s", v)
+			c.Tip = Tf("Every mod lists %s", v)
 		}
 		if n := pv.Muted[v]; n > 0 {
-			c.Tip += "  " + Tf("%d mods' %s warnings are ignored", n, v)
+			c.Tip += "  " + Tf("%d mods' %s warnings ignored", n, v)
 		}
 		if n := pv.Confirmed[v]; n > 0 {
 			c.Tip += "  " + Tf("%d mods confirmed working on %s by community data (No Version Warning)", n, v)
 		}
 		if c.Game {
-			c.Tip = T("the game now") + "  " + c.Tip
+			c.Tip = T("In game now") + "  " + c.Tip
 		}
 		d.Versions = append(d.Versions, c)
 	}
@@ -215,7 +215,7 @@ func planDetail(a *app.App, st *app.LoadoutState, r *PlanRow) (*PlanDetail, erro
 		if f.Checked.IsZero() {
 			fr.Meta = T("Not checked yet")
 		} else {
-			fr.Meta = Tf("checked %s", whenText(f.Checked))
+			fr.Meta = Tf("Checked %s", whenText(f.Checked))
 		}
 		if f.Checked.IsZero() || time.Since(f.Checked) >= app.CheckEvery {
 			d.Stale = true
@@ -300,7 +300,7 @@ func FollowPlan(a *app.App, id int64, link, mode string) (string, error) {
 	if err != nil {
 		return "", errors.New(Humanize(nil, err.Error()))
 	}
-	return Tf("%s follows %s; the list is unchanged", p.Name, f.Title), nil
+	return Tf("%s follows %s · list unchanged", p.Name, f.Title), nil
 }
 
 // SetFollowMode changes how catching up treats a collection.
@@ -323,7 +323,7 @@ func UnfollowPlan(a *app.App, id int64, ws string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return Tf("%s no longer follows %s; the list is unchanged", p.Name, c.Title), nil
+	return Tf("%s no longer follows %s · list unchanged", p.Name, c.Title), nil
 }
 
 // SyncPlan catches a list up with a collection as its card shows it (no network): one
@@ -390,7 +390,7 @@ type PlanExport struct {
 	Formats []ExportFormat `json:"formats"`
 	Format  string         `json:"format"`
 	Text    string         `json:"text"`
-	// Settings: the RimArcho list carries the list's Mod settings ("include Mod options",
+	// Settings: the RimArcho list carries the list's Mod settings ("Include Mod options",
 	// 07 §7.3); SettingsMods is how many Mods it carries settings of.
 	Settings     bool `json:"settings"`
 	SettingsMods int  `json:"settingsMods"`
@@ -443,7 +443,7 @@ func ExportPlanTo(a *app.App, id int64, format, path string, overwrite, settings
 	}
 	path = strings.Trim(strings.TrimSpace(path), `"'`)
 	if path == "" {
-		return "", errors.New(T("no file chosen"))
+		return "", errors.New(T("No file chosen"))
 	}
 	abs, err := filepath.Abs(path)
 	if err != nil {
@@ -451,7 +451,7 @@ func ExportPlanTo(a *app.App, id int64, format, path string, overwrite, settings
 	}
 	if st, err := a.Loadout(); err == nil && st.FilePath != "" {
 		if game, err := filepath.Abs(st.FilePath); err == nil && strings.EqualFold(game, abs) {
-			return "", errors.New(T("that is the game's own ModsConfig.xml: save instead (with a preview and a version)"))
+			return "", errors.New(T("That is the game's own ModsConfig.xml. Use Save instead (it previews and keeps a version)."))
 		}
 	}
 	if fi, err := os.Stat(abs); err == nil {
@@ -478,7 +478,7 @@ func ExportPlanTo(a *app.App, id int64, format, path string, overwrite, settings
 			name = f.Name
 		}
 	}
-	return Tf("wrote %s (%s, list %s) to %s", filepath.Base(abs), name, p.Name, abs), nil
+	return Tf("Wrote %s (%s, list %s) to %s", filepath.Base(abs), name, p.Name, abs), nil
 }
 
 // ExportPlanText renders a list for copying.

@@ -215,7 +215,7 @@ func TestCheckSaveOwnership(t *testing.T) {
 	}
 	out, _ := e.Run("saves", "show", "Foxes")
 	if !strings.Contains(out, "consequence: loading without it loses 3 colonists of race Kurin_Race (1 dead), 1 faction (Kurin Clan), 1 class (ModA.CompBroken), 3 things, 1 hediff\n") ||
-		!strings.Contains(out, "[will not load cleanly]") {
+		!strings.Contains(out, "[Won't load cleanly]") {
 		t.Fatalf("saves show:\n%s", out)
 	}
 	// Kurin's facts say the vanished class is not its: the class keeps its own row, and

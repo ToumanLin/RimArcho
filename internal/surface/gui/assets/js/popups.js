@@ -60,7 +60,7 @@ function modal(pop, p) {
   // A confirmation starts on the dialog itself: Enter confirms, as its enter key cap says, and
   // no button is pre-selected; Tab reaches Cancel. A prompt starts in its field. Any other dialog
   // starts on the button that shows the enter cap, so Enter presses it, wherever it stands in
-  // the row (the sort steps put "stop here" first: V1 2026-12-03); the RAM warning and uninstall,
+  // the row (the sort steps put "Stop here" first: V1 2026-12-03); the RAM warning and uninstall,
   // with no enter cap, on their Cancel, as they always have.
   if (p.kind === "confirm") pop.tabIndex = -1;
   const initial = p.kind === "confirm" ? pop : pop.querySelector('input:not([type=checkbox]):not([type=radio])') || enterButton(pop) || pop.querySelector(".btns button");
@@ -240,8 +240,8 @@ export async function tags(items, after) {
   // no tags at all comes as an empty list; an older reply said null (GitHub #47)
   try { cands = (await api.TagCandidates(ids)) || []; } catch (e) { say("fail", errText(e)); return; }
   open("tags", T("Tags"), (pop, p) => {
-    pop.append(el("div", "ttl", Tf("tags of %s", items.length === 1 ? items[0].name : Tf("%d mods", items.length))));
-    const inp = inputLine(pop, "✎", T("type a new tag, or pick one"));
+    pop.append(el("div", "ttl", Tf("Tags of %s", items.length === 1 ? items[0].name : Tf("%d mods", items.length))));
+    const inp = inputLine(pop, "✎", T("Type a new tag or pick one"));
     const chips = el("div", "chips");
     const fresh = el("div", "tag-new");
     const title = pop.querySelector(".ttl"); title.id = "tag-title";
@@ -290,7 +290,7 @@ export async function tags(items, after) {
       // A typed name that is no tag yet: enter makes it.
       const q = typed();
       fresh.hidden = !q || !!exact();
-      fresh.textContent = fresh.hidden ? "" : Tf("new tag %s", q);
+      fresh.textContent = fresh.hidden ? "" : Tf("New tag %s", q);
       if (p.sel >= 0) {
         inp.setAttribute("aria-activedescendant", "tag-option-" + p.sel);
         chips.children[p.sel]?.scrollIntoView({ block: "nearest" });
@@ -334,9 +334,9 @@ export async function tags(items, after) {
 
 // ---- the position input (16 §3.6) ----
 export function position(obj, from, done = null) {
-  open("position", T("move to"), (pop, p) => {
-    pop.append(el("div", "ttl", Tf("move %s to", obj.what)));
-    const inp = inputLine(pop, "❯", T("a position, or a mod's name (tab: before / after)"));
+  open("position", T("Move to"), (pop, p) => {
+    pop.append(el("div", "ttl", Tf("Move %s to", obj.what)));
+    const inp = inputLine(pop, "❯", T("Position or mod name (tab: before / after)"));
     let before = false;
     const pick = (o) => { close(); done ? done(o.at) : ui.place(from, obj, o.at); };
     optionList(pop, p, [], (d, o) => {
@@ -356,7 +356,7 @@ export function position(obj, from, done = null) {
 export function tagTarget(title, tags, pick) {
   open("tag-target", title, (pop, p) => {
     pop.append(el("div", "ttl", title));
-    const inp = inputLine(pop, "❯", T("find a tag, or type a new name"));
+    const inp = inputLine(pop, "❯", T("Find a tag or type a new name"));
     optionList(pop, p, [], (d, o) => {
       d.append(el("span", "", o.label));
       if (o.note) d.append(el("span", "d", o.note));
@@ -364,7 +364,7 @@ export function tagTarget(title, tags, pick) {
     const fill = () => {
       const q = inp.value.trim(), ql = q.toLowerCase();
       const opts = tags.filter((t) => !ql || t.tag.toLowerCase().includes(ql)).map((t) => ({ tag: t.tag, label: t.tag, note: Tf("%d mods", t.n) }));
-      if (q && !tags.some((t) => t.tag.toLowerCase() === ql)) opts.push({ tag: q, label: Tf("new tag %s", q), note: "" });
+      if (q && !tags.some((t) => t.tag.toLowerCase() === ql)) opts.push({ tag: q, label: Tf("New tag %s", q), note: "" });
       p.sel = 0;
       p.redraw(opts);
     };
@@ -385,7 +385,7 @@ export function confirm(title, lines, goLabel, go, envWrite = "apply", onCancel 
 }
 
 // backup: "backup" asks where the copy goes (07 §5.2): the backup library or the Mods folder
-// of one of the player's games, with "remember this choice"; the dry run of the place picked
+// of one of the player's games, with "Remember this choice"; the dry run of the place picked
 // shows under the places. A remembered place (Settings › folders › backup goes to) skips the
 // question: the confirmation names it. preview(kind) is the dry run of a backup kind
 // (api.LibraryPreview's), run(kind, p) backs up there; more: lines the confirmation adds.
@@ -397,26 +397,26 @@ export async function backup(title, preview, run, more = []) {
   if (kept) {
     let p;
     try { p = await preview(kept.kind); } catch (e) { return say("fail", errText(e)); }
-    const to = Tf("to: %s", kept.label + (kept.note ? " (" + kept.note + ")" : ""));
-    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › folders › backup goes to changes where backups go")], T("backup"), p.apply ? () => run(kept.kind, p) : null, "library");
+    const to = Tf("To: %s", kept.label + (kept.note ? " (" + kept.note + ")" : ""));
+    return confirm(title, [to, ...(p.lines || []), ...more, "", T("Settings › Folders › Backup goes to changes where backups go")], T("backup"), p.apply ? () => run(kept.kind, p) : null, "library");
   }
   const body = el("div", "backup-to");
   const where = el("div", "backup-places");
   where.setAttribute("role", "radiogroup");
-  where.setAttribute("aria-label", T("where the copy goes"));
+  where.setAttribute("aria-label", T("Where the copy goes"));
   const remember = el("input");
   remember.type = "checkbox";
   const keep = el("label", "check-row backup-remember");
-  keep.append(remember, document.createTextNode(T("remember this choice")));
+  keep.append(remember, document.createTextNode(T("Remember this choice")));
   const lines = el("div", "backup-preview");
-  body.append(el("div", "sub", T("where the copy goes")), where, keep, el("div", "muted backup-hint", T("Settings › folders › backup goes to changes it later")), lines);
+  body.append(el("div", "sub", T("Where the copy goes")), where, keep, el("div", "muted backup-hint", T("Settings › Folders › Backup goes to changes it later")), lines);
   let pick = targets[0], last = null, ready = false;
   const show = async () => {
     const t = pick, ask = (last = {});
     ready = false;
     const yes = $("#popup .btns .go");
     if (yes) yes.disabled = true;
-    lines.replaceChildren(el("div", "muted", T("checking…")));
+    lines.replaceChildren(el("div", "muted", T("Checking…")));
     let p;
     try { p = await preview(t.kind); } catch (e) { if (last === ask) lines.replaceChildren(el("div", "line", errText(e))); return; }
     if (last !== ask) return;
@@ -434,7 +434,7 @@ export async function backup(title, preview, run, more = []) {
     r.onchange = () => { if (r.checked) { pick = t; show(); } };
     const text = el("span", "backup-place-text");
     text.append(el("span", "lbl", t.label));
-    const facts = [t.current ? T("current game") : "", t.note].filter(Boolean).join("  ");
+    const facts = [t.current ? T("Current game") : "", t.note].filter(Boolean).join("  ");
     if (facts) text.append(el("span", "muted word-facts", facts));
     if (t.path) text.append(el("span", "muted backup-path", t.path));
     row.append(r, text);
@@ -483,21 +483,21 @@ export function confirmBody(lines) {
 // dialog never receives a late preview, and Enter cannot bypass a pending check.
 export async function libraryConfirm(kind, refs, label, done) {
   const body = el("div");
-  const lines = el("pre", "lines", T("checking the selected mods…"));
+  const lines = el("pre", "lines", T("Checking the selected mods…"));
   body.append(lines);
   const fast = el("input");
   fast.type = "checkbox";
   if (kind === "subscription-remove") {
     // the box beside its words (VM round 2026-11-10: the page's input width put it on a line of its own)
     const choice = el("label", "check-row");
-    choice.append(fast, document.createTextNode(T("quick delete (cannot be undone)")));
+    choice.append(fast, document.createTextNode(T("Quick delete (can't be undone)")));
     body.append(choice, el("p", "muted", T("Quick delete skips the recycle bin. Deleted files cannot be restored.")));
   }
   let ready = false, go = refs;
   const apply = () => {
     if (!ready) return;
     if (fast.checked) {
-      confirm(T("Permanently delete these mods?"), [T("Quick delete skips the recycle bin. Deleted files cannot be restored."), ...go], T("permanently delete"), () => done(api.LibraryDo("subscription-remove-fast", go)));
+      confirm(T("Permanently delete these mods?"), [T("Quick delete skips the recycle bin. Deleted files cannot be restored."), ...go], T("Permanently delete"), () => done(api.LibraryDo("subscription-remove-fast", go)));
     } else done(api.LibraryDo(kind, go));
   };
   panel(label, body, label, apply, "", "library");
@@ -570,12 +570,12 @@ export function text(title, lines) { confirm(title, lines, "", null); }
 // levelIcon: a security level as the page's status icon (05 §5.7).
 const levelIcon = (lv) => ({ high: icon.err, medium: icon.warn, info: icon.ok, none: icon.ok }[lv] || "");
 
-// security is a Mod's "see what it can do" (16 §5): its level, what its code can do as chips,
+// security is a Mod's "See what it can do" (16 §5): its level, what its code can do as chips,
 // each finding as a sentence with the calls behind it folded under it, and the item's disable
 // action as the main button. Rule codes and commands stay in the CLI.
 export async function security(ref, disable, run) {
   let pop, state;
-  open("security", T("see what it can do"), (node, p) => {
+  open("security", T("See what it can do"), (node, p) => {
     pop = node; state = p;
     pop.append(el("div", "body", T("Loading…")));
   });
@@ -603,7 +603,7 @@ export async function security(ref, disable, run) {
       row.append(line);
       if (f.start || (f.evidence || []).length) {
         const fold = el("details", "sec-evidence");
-        fold.append(el("summary", "", T("what its code calls and its files hold")));
+        fold.append(el("summary", "", T("What its code calls and its files hold")));
         const lines = [];
         if (f.start) lines.push(f.start);
         for (const e of f.evidence || []) lines.push((f.start ? "  " : "") + (e.where ? e.where + "  →  " + e.what : e.what));
@@ -614,7 +614,7 @@ export async function security(ref, disable, run) {
     }
     if ((d.unread || []).length) {
       const fold = el("details", "sec-evidence");
-      fold.append(el("summary", "", T("part of it could not be read")));
+      fold.append(el("summary", "", T("Part of it couldn't be read")));
       fold.append(el("pre", "lines", d.unread.join("\n")));
       body.append(fold);
     }
@@ -673,7 +673,7 @@ export function securityLaunch(o, disableAndLaunch, anyway) {
     const no = el("button", "", T("Cancel"));
     no.append(keyCaps("esc"));
     no.onclick = close;
-    const go = el("button", "", T("launch anyway"));
+    const go = el("button", "", T("Launch anyway"));
     go.dataset.envWrite = "launch";
     go.onclick = () => closeThen(anyway, label(go));
     btns.append(no, go);
@@ -712,14 +712,14 @@ export async function identity(question, run) {
     body.append(el("p", "identity-headline", data.headline));
     const table = el("table", "identity-table");
     const head = el("thead"), headings = el("tr");
-    for (const text of ["", T("newly found"), T("previously recorded")]) headings.append(el("th", "", text));
+    for (const text of ["", T("Newly found"), T("Previously recorded")]) headings.append(el("th", "", text));
     head.append(headings); table.append(head);
     const rows = el("tbody");
     for (const row of data.rows || []) {
       const tr = el("tr", row.match ? "match" : "different");
       const label = el("th", "", row.label);
       const mark = el("span", "identity-mark", row.match ? "✓" : "≠");
-      mark.title = T(row.match ? "matching values" : "different values");
+      mark.title = T(row.match ? "Matching values" : "Different values");
       label.prepend(mark); tr.append(label);
       for (const [value, path] of [[row.new, row.newPath], [row.previous, row.previousPath]]) {
         const td = el("td"), text = el("span", "", value);
@@ -730,7 +730,7 @@ export async function identity(question, run) {
     }
     table.append(rows); body.append(table);
     if (data.files?.length) {
-      body.append(el("div", "identity-files-label", T("matching files")));
+      body.append(el("div", "identity-files-label", T("Matching files")));
       const files = el("ul", "identity-files");
       for (const file of data.files) files.append(el("li", "", file));
       if (data.more) files.append(el("li", "muted", Tf("and %d more files", data.more)));
@@ -813,7 +813,7 @@ export async function help(page = "plan") {
   let rows = [];
   try { rows = list(await api.Keys(page === "full" ? "plan" : page)); } catch { rows = []; }
   open("help", T("All keys"), (pop) => {
-    pop.append(el("div", "ttl", T("the arrows only move; keys that change things act at once, u undoes")));
+    pop.append(el("div", "ttl", T("Arrows only move. Keys that change things act at once, and u undoes.")));
     const body = el("div", "body help");
     for (const r of rows) body.append(el("b", "word-facts", r.keys), el("span", "word-facts", r.what));
     pop.append(body);
@@ -907,11 +907,11 @@ export function autoTagMenu(x, y, opener, ref, t, keys = false) {
     document.dispatchEvent(new CustomEvent("player-data-changed"));
   };
   menu(x, y, [
-    { label: Tf("add %s to my tags", t.name), run: () => answer("adopt", t.name), envWrite: "apply" },
-    { label: T("not for this Mod"), run: () => answer("hide") },
-    { label: T("never suggest it"), run: () => answer("off") },
+    { label: Tf("Add %s to my tags", t.name), run: () => answer("adopt", t.name), envWrite: "apply" },
+    { label: T("Not for this mod"), run: () => answer("hide") },
+    { label: T("Never suggest"), run: () => answer("off") },
     { sep: true },
-    { label: t.mapped ? T("show under its own name") : T("show as one of my tags…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
+    { label: t.mapped ? T("Show under its own name") : T("Show as one of my tags…"), run: () => t.mapped ? answer("map", "") : mapAutoTag(t, (tag) => answer("map", tag)) },
   ], keys, { name: t.name, opener });
 }
 
@@ -920,8 +920,8 @@ async function mapAutoTag(t, pick) {
   let all;
   try { all = (await api.TagList()) || []; } catch (e) { return say("fail", errText(e)); }
   const mine = all.filter((x) => x.n > 0);
-  if (!mine.length) return say("fail", T("you have no tags yet"));
-  tagTarget(Tf("show %s as", t.name), mine, pick);
+  if (!mine.length) return say("fail", T("No tags yet"));
+  tagTarget(Tf("Show %s as", t.name), mine, pick);
 }
 
 export function hideMenu(restore = false) {
@@ -937,7 +937,7 @@ export function hideMenu(restore = false) {
 // A player-requested temporary decision panel (16 §3.1 rule 7).
 export async function problem(ref, run, actionWrite) {
   open("problem", T("Problem and fixes"), (box) => {
-    box.append(el("div", "ttl", T("checking the problem…")));
+    box.append(el("div", "ttl", T("Checking the problem…")));
   });
   let request = S.popup;
   const env = S.envSeq;
@@ -949,8 +949,8 @@ export async function problem(ref, run, actionWrite) {
       const body = el("div", "body");
       if (detail.meaning) body.append(el("p", "", detail.meaning));
       for (const note of detail.notes || []) body.append(el("p", "", note));
-      if (detail.searching) body.append(el("p", "muted", T("searching installed mods…")));
-      for (const [label, lines] of [[T("affected content"), detail.affected], [T("problem evidence"), detail.evidence]]) {
+      if (detail.searching) body.append(el("p", "muted", T("Searching installed mods…")));
+      for (const [label, lines] of [[T("Affected content"), detail.affected], [T("Problem evidence"), detail.evidence]]) {
         if (!lines?.length) continue;
         body.append(el("h3", "", label));
         const list = el("ul");
@@ -1019,18 +1019,18 @@ export function memoryConfirm(memory, go) {
     pop.classList.add("memory-confirm");
     pop.append(el("div", "ttl", T("RAM may be insufficient")));
     const values = el("div", "memory-values");
-    for (const [label, value] of [["reserved while loading", memory.needed], ["RAM and page file free now", memory.available]]) {
+    for (const [label, value] of [["Reserved while loading", memory.needed], ["Free RAM and page file", memory.available]]) {
       const cell = el("div");
       cell.append(el("div", "muted", T(label)), el("strong", "num", value));
       values.append(cell);
     }
     const body = el("div", "body");
     // the RAM bar when the estimate came with one (16 §7 principle 9); its name has both values
-    body.append(memory.ram?.text ? memBars([memory.ram]) : values, el("p", "", T("close other apps or reduce the list before launching.")));
+    body.append(memory.ram?.text ? memBars([memory.ram]) : values, el("p", "", T("Close other apps or shorten the list before launching.")));
     pop.append(body);
     const buttons = el("div", "btns");
     const cancel = el("button", "memory-cancel", T("Cancel"));
-    const yes = el("button", "go", T("launch anyway"));
+    const yes = el("button", "go", T("Launch anyway"));
     yes.dataset.envWrite = "launch";
     cancel.onclick = close;
     let accepted = false;

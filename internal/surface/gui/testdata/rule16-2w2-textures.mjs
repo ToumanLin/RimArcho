@@ -4,7 +4,7 @@ import { Element, loadModules, flush } from "./dom.mjs";
 
 // Texture optimisation (16 §2.13): converting without a count, the convert button after a
 // count, the note after a conversion or a clean, and the encoder row's download action.
-const rule162W2Info = (more = {}) => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["full size", "50%"], mods: 1, tool: "todds 0.4.1  C:/t/todds.exe", toolPath: "C:/t/todds.exe", toolOk: true, ...more });
+const rule162W2Info = (more = {}) => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"], mods: 1, tool: "todds 0.4.1  C:/t/todds.exe", toolPath: "C:/t/todds.exe", toolOk: true, ...more });
 const rule162W2Count = (convert) => ({
   request: 1, loading: false, scope: "plan", scale: 100, mods: 1, toolOk: true, png: "3 PNG", estFacts: ["3 PNG → DDS"], convert, ours: convert ? "" : "3 DDS", rows: [{ ref: "mod-a", name: "A", png: "3 PNG", convert }],
 });
@@ -44,13 +44,13 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   assert.equal(h.btn("Convert").disabled, false, "convert without counting");
   h.btn("Convert").onclick();
   let c = h.calls.confirms.pop();
-  assert.equal(c.lines[0], "not counted yet: only new or changed PNGs are converted, those already done are skipped");
+  assert.equal(c.lines[0], "Not counted yet · only new or changed PNGs are converted, finished ones are skipped");
   await c.run();
   assert.equal(h.calls.runs.length, 1);
   h.tex.event({ done: true, ok: true, text: "converted" }); await flush();
   // a count with nothing to convert
   await h.count(0);
-  assert.equal(h.btn("Convert").disabled, true, "nothing to convert");
+  assert.equal(h.btn("Convert").disabled, true, "Nothing to convert");
   assert.equal(h.note(), "");
   // a count with work: convert's confirmation says what it converts
   await h.count(2);
@@ -60,19 +60,19 @@ test("rule16_2w2: convert works without a count, is disabled after a count with 
   assert.equal(c.lines[0], "3 PNG → DDS", "a counted conversion says the count's figures");
   await c.run();
   h.tex.event({ done: true, ok: true, text: "converted" }); await flush();
-  assert.equal(h.note(), "the textures changed since this count; “count the textures” counts again");
+  assert.equal(h.note(), "Textures changed since this count. “Count the textures” counts again.");
   // after a clean too
   await h.count(0);
   assert.equal(h.note(), "");
   h.btn("Remove every converted texture…").onclick();
   await h.calls.confirms.pop().run(); await flush();
   assert.equal(h.calls.cleans.length, 1);
-  assert.equal(h.note(), "the textures changed since this count; “count the textures” counts again");
+  assert.equal(h.note(), "Textures changed since this count. “Count the textures” counts again.");
 });
 
 test("rule16_2w2: the encoder row offers a download only with a platform install offer", async () => {
   // 16 §2.13: a download action appears only when the platform has an install offer; otherwise the row says how to provide todds
-  const offer = await rule162W2Setup(rule162W2Info({ toolOk: false, tool: "the DDS encoder (todds) is not installed", offer: "todds 0.4.1  3.7 MB  from github.com/x (MPL-2.0)", offerTo: "C:/RimArcho/tools/todds" }));
+  const offer = await rule162W2Setup(rule162W2Info({ toolOk: false, tool: "The DDS encoder (todds) is not installed", offer: "todds 0.4.1  3.7 MB  from github.com/x (MPL-2.0)", offerTo: "C:/RimArcho/tools/todds" }));
   assert.ok(offer.btn("Download todds…"), "an offer: download todds…");
   const none = await rule162W2Setup(rule162W2Info({ toolOk: false, tool: "Texture optimisation needs todds: put it on PATH or set textures.todds" }));
   assert.equal(none.btn("Download todds…"), undefined, "no offer, no download");

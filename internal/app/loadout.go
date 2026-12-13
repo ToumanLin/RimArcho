@@ -854,7 +854,7 @@ func (a *App) enableListLeaving(st *LoadoutState, l loadout.List, refs []string,
 		if first == nil {
 			first = err
 		}
-		why := strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": ")
+		why := strings.TrimPrefix(strings.TrimPrefix(err.Error(), "cannot enable "+st.Ix.Ref(m.ID)+": "), "Can't enable "+st.Ix.Ref(m.ID)+": ")
 		left = append(left, LeftOut{ID: m.ID, Ref: st.Ix.Ref(m.ID), Name: m.DisplayName(), Why: why})
 		notes = append(notes, "left out "+st.Ix.Ref(m.ID)+" "+m.DisplayName()+": "+why)
 		return nil
@@ -870,7 +870,7 @@ refs:
 			if next := unloadableNext(st, m); next != "" {
 				why += "; " + next
 			}
-			if err := refuse(m, fmt.Errorf("cannot enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
+			if err := refuse(m, fmt.Errorf("Can't enable %s: %s", st.Ix.Ref(m.ID), st.inWords(why))); err != nil {
 				return nil, nil, nil, err
 			}
 			continue

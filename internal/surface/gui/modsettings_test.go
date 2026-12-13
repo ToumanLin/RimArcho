@@ -63,7 +63,7 @@ func TestModSettingsPage(t *testing.T) {
 	for _, v := range d.Values {
 		got = append(got, v.Key+"="+v.Text)
 	}
-	if d.Type != "Alpha.Settings" || strings.Join(got, " ") != "on=on scale=0.5 names=list of 2" || !d.Values[2].Fixed || d.Values[0].Fixed {
+	if d.Type != "Alpha.Settings" || strings.Join(got, " ") != "on=on scale=0.5 names=List · 2 items" || !d.Values[2].Fixed || d.Values[0].Fixed {
 		t.Fatalf("values: %+v", d)
 	}
 	if !strings.Contains(strings.Join(d.About, "\n"), "backed up first") {
@@ -97,7 +97,7 @@ func TestModSettingsPage(t *testing.T) {
 	e.App.GameProbe = func(string) *app.GameRun { return nil }
 	cfg := filepath.Join(e.UserData, "Config", "Mod_1001_AlphaMod.xml")
 	ch, err := api.SetModSetting(r.Instance, r.Class, "on", "off", "True", false)
-	if err != nil || ch.Message != "on is now off; the previous file is kept as Mod_1001_AlphaMod.xml.rimarcho.bak" || ch.Detail.Values[0].Value != "False" {
+	if err != nil || ch.Message != "on is now off · previous file kept as Mod_1001_AlphaMod.xml.rimarcho.bak" || ch.Detail.Values[0].Value != "False" {
 		t.Fatalf("change: %+v %v", ch, err)
 	}
 	if got := readText(t, cfg); !strings.Contains(got, "<on>False</on><scale>0.5</scale>") {
@@ -106,7 +106,7 @@ func TestModSettingsPage(t *testing.T) {
 	if got := readText(t, cfg+".rimarcho.bak"); !strings.Contains(got, "<on>True</on>") {
 		t.Fatalf("backup: %s", got)
 	}
-	if _, err := api.SetModSetting(r.Instance, r.Class, "on", "on", "True", false); err == nil || !strings.Contains(err.Error(), "changed since it was read") {
+	if _, err := api.SetModSetting(r.Instance, r.Class, "on", "on", "True", false); err == nil || !strings.Contains(err.Error(), "changed after reading") {
 		t.Fatalf("a stale page: %v", err)
 	}
 	if _, err := api.SetModSetting(r.Instance, r.Class, "scale", "1,5", "0.5", false); err == nil || !strings.Contains(err.Error(), "decimal point") {
@@ -117,7 +117,7 @@ func TestModSettingsPage(t *testing.T) {
 	if err == nil {
 		t.Fatalf("a value not among the choices: %+v", ch)
 	}
-	if ch, err = api.SetModSetting(p.Rows[1].Instance, p.Rows[1].Class, "raids", "", "True", true); err != nil || ch.Message != "Raids is back to its default; the previous file is kept as ModSettings.xml.rimarcho.bak" {
+	if ch, err = api.SetModSetting(p.Rows[1].Instance, p.Rows[1].Class, "raids", "", "True", true); err != nil || ch.Message != "Raids is back to its default · previous file kept as ModSettings.xml.rimarcho.bak" {
 		t.Fatalf("HugsLib reset: %+v %v", ch, err)
 	}
 	// a running game locks the page and refuses
@@ -125,7 +125,7 @@ func TestModSettingsPage(t *testing.T) {
 	if p, err := api.ModSettings(); err != nil || p.Locked == "" {
 		t.Fatalf("locked: %+v %v", p, err)
 	}
-	if _, err := api.SetModSetting(r.Instance, r.Class, "on", "on", "False", false); err == nil || !strings.Contains(err.Error(), "the game is running") {
+	if _, err := api.SetModSetting(r.Instance, r.Class, "on", "on", "False", false); err == nil || !strings.Contains(err.Error(), "Game running") {
 		t.Fatalf("a running game: %v", err)
 	}
 }
@@ -139,7 +139,7 @@ func readText(t *testing.T, path string) string {
 	return string(b)
 }
 
-// 16 §2.9 "all files", "Cleanup": the page's file views and its recycle and reset, by file
+// 16 §2.9 "All files", "Cleanup": the page's file views and its recycle and reset, by file
 // name and instance (never a path).
 func TestModSettingsFilesPage(t *testing.T) {
 	t.Parallel()
@@ -168,7 +168,7 @@ func TestModSettingsFilesPage(t *testing.T) {
 		t.Fatal("Prefs.xml was accepted")
 	}
 	msg, err := api.RecycleModSettings([]string{"Mod_Removed_RMod.xml"})
-	if err != nil || !strings.Contains(msg, "moved 1 settings file to") {
+	if err != nil || !strings.Contains(msg, "Moved 1 settings file to") {
 		t.Fatalf("recycle: %q %v", msg, err)
 	}
 	l, err := api.ModSettings()

@@ -70,7 +70,7 @@ func t(s string) string {
 var enText = map[string]string{
 	"your locked version stays behind":              "your backup version stays behind",
 	"your locked version stays behind (%d updates)": "your backup version stays behind (%d updates)",
-	"enter an environment name":                     "enter a Game Config name",
+	"enter an environment name":                     "Enter a game config name",
 	"environment name":                              "Game config name",
 	"game installation":                             "game folder",
 	"add environment":                               "Add Game Config",

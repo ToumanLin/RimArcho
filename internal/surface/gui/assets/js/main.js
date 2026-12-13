@@ -106,7 +106,7 @@ async function reload(snapshot = null, read = null) {
       const built = perfPhase("board-columns");
       const cols = await boardColumns(b);
       built();
-      if (!cols) throw new Error(T("trying again…"));
+      if (!cols) throw new Error(T("Retrying…"));
       if (!current()) return;
       b.cols = cols;
     }
@@ -114,7 +114,7 @@ async function reload(snapshot = null, read = null) {
     if (b) b.reasons = reasonMap(b.problems && b.problems.reasons);
   } catch (e) {
     if (read) throw e;
-    // The first-run guide is the page for "no game yet": the read failing then is expected,
+    // The first-run guide is the page for "No game yet": the read failing then is expected,
     // not news (VM round 2026-11-05: "✗ no environment configured" under the guide).
     if (current() && S.screen !== "guide") { say("fail", errText(e)); retryRead(); }
     return;
@@ -123,7 +123,7 @@ async function reload(snapshot = null, read = null) {
   // A board that could not be read (a background job holding the data) has an error and no
   // columns: it must not replace the lists on screen, the sidebar's lists or the games.
   if (b && b.error && S.board && !S.board.error) {
-    say("fail", b.error + "  " + T("trying again…"));
+    say("fail", b.error + "  " + T("Retrying…"));
     retryRead();
     if (read) read.finish();
     return;
@@ -466,7 +466,7 @@ function renderWhere() {
       // a tag group's header names its tag; a row counts only the rows shown (16 §3.2)
       let at = 0, n = 0;
       c.view.forEach((vi, i) => { if (vi >= 0) { n++; if (i <= c.cursor) at = n; } });
-      s = h ? `${T(AREAS[S.focus])}    ${h.none ? T("no tag") : h.tag}    ${n}` : `${T(AREAS[S.focus])}    ${at} / ${n}`;
+      s = h ? `${T(AREAS[S.focus])}    ${h.none ? T("No tag") : h.tag}    ${n}` : `${T(AREAS[S.focus])}    ${at} / ${n}`;
     } else s = `${T(AREAS[S.focus])}    ${c.view.length ? c.cursor + 1 : 0} / ${c.view.length}`;
     if (c.sel.size) s += "  " + Tf("%d selected", c.sel.size);
   }
@@ -479,24 +479,24 @@ function renderWhere() {
 function actions() {
   const help = { key: "?", label: T("All keys") };
   if (S.focus > 2) return [
-    { key: "PgDn", label: T("scroll") }, { key: "enter", label: T("full details") },
+    { key: "PgDn", label: T("scroll") }, { key: "enter", label: T("Full details") },
     { key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") },
     { key: "ctrl+s", label: T("Steam page") }, { key: "g", label: T("Tags") }, help,
   ];
   const sel = selection();
   const k = S.focus;
   const group = headOf(col(), col().view[col().cursor]);
-  if (group && !sel.length && !group.none) return [{ key: "← →", label: T("collapse / expand the group") },
+  if (group && !sel.length && !group.none) return [{ key: "← →", label: T("Collapse / expand the group") },
     { key: "F2", label: T("Rename") }, { key: "M", label: T("Merge into…") }, { key: "Del", label: T("Delete tag") },
     { key: "v", label: T("individual") }, { key: "ctrl+k", label: T("commands") }, help];
-  if (group && !sel.length) return [{ key: "← →", label: T("collapse / expand the group") },
+  if (group && !sel.length) return [{ key: "← →", label: T("Collapse / expand the group") },
     { key: "v", label: T("individual") }, { key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
   if (!sel.length) return [{ key: "/", label: T("Search") }, { key: "ctrl+k", label: T("commands") }, help];
-  const out = [{ key: "space", label: [T("enable"), T("disable"), T("put back")][k] }];
-  out.push({ key: "t", label: k === 2 ? T("put back") : T("stage") });
-  out.push({ key: "m", label: k === 1 ? T("Move to…") : T("enable at…") });
+  const out = [{ key: "space", label: [T("Enable"), T("disable"), T("Put back")][k] }];
+  out.push({ key: "t", label: k === 2 ? T("Put back") : T("stage") });
+  out.push({ key: "m", label: k === 1 ? T("Move to…") : T("Enable at…") });
   out.push({ key: "g", label: T("Tags") });
-  if (sel.length === 1) out.push({ key: "enter", label: T("full details") });
+  if (sel.length === 1) out.push({ key: "enter", label: T("Full details") });
   // ctrl+o / ctrl+w: the folder and the Workshop page of the cursor's mod (16 §3.5)
   if (sel.length === 1 && sel[0].id) out.push({ key: "ctrl+o", label: T("Open the folder") }, { key: "ctrl+w", label: T("Workshop page") });
   out.push(help);
@@ -576,7 +576,7 @@ export function foldShortcuts(list) {
   const i = list.findIndex((a) => a.key === "ctrl+o");
   if (i < 0 || !list.some((a) => a.key === "ctrl+w")) return list;
   const out = list.filter((a) => a.key !== "ctrl+w");
-  out[i] = { key: "ctrl+o ctrl+w", label: T("folder / Workshop page") };
+  out[i] = { key: "ctrl+o ctrl+w", label: T("Folder / Workshop page") };
   return out;
 }
 
@@ -680,7 +680,7 @@ async function switchView() {
 // moveGroup puts a tag group before or after another (a header dropped, or J K on it): the
 // tags' order, kept in tags.pinned (API.MoveTag); the cursor stays on the moved header.
 async function moveGroup(m) {
-  if (!m) return say("", T("already at the edge of the rows shown"));
+  if (!m) return say("", T("Already at the edge of the rows shown"));
   try { say("ok", await api.MoveTag(m.tag, m.target, m.after)); } catch (e) { return say("fail", errText(e)); }
   await tagCtx.done(m.tag.toLowerCase());
 }
@@ -905,14 +905,14 @@ async function verb(name) {
       // on a tag group's header in Disabled: the group moves among the groups (16 §2.5)
       const head = k === 0 && !ids.length ? headOf(col(0), col(0).view[col(0).cursor]) : null;
       if (head && !head.none) return moveGroup(groupMove(col(0), head, { down: 1, up: -1, down10: 10, up10: -10 }[name]));
-      if (k !== 1 || !ids.length) return say("", T("only enabled mods can be moved"));
+      if (k !== 1 || !ids.length) return say("", T("Only enabled mods can be moved"));
       const d = { down: 1, up: -1, down10: 10, up10: -10 }[name];
       // the bar shows only some rows: past the next row shown (view.StepAt, 16 §3.5)
       const keys = sel.map(key);
       if (barOn()) {
         const c = col(1), shown = c.view.map((i) => c.items[i].pos);
         const at = stepAt(shown, sel.map((it) => it.pos).filter(Boolean), d);
-        if (!at) return say("", T("already at the edge of the rows shown"));
+        if (!at) return say("", T("Already at the edge of the rows shown"));
         return edited(() => api.MoveShown(ids, d, shown), true, ids, () => moveLocal(1, 1, keys, at));
       }
       const at = blockAt(keys, d);
@@ -925,14 +925,14 @@ async function verb(name) {
       if (sel.length && sel[0].id) { lastList = k; return scr.full(); }
       return;
     case "workshop":
-      if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("opened the Workshop page")), (e) => say("fail", errText(e)));
-      return say("", T("not a workshop mod"));
+      if (S.detail && S.detail.url) return api.OpenURL(S.detail.url).then(() => say("ok", T("Opened the Workshop page")), (e) => say("fail", errText(e)));
+      return say("", T("Not a Workshop mod"));
     // ctrl+o / ctrl+w: the cursor's mod, not the details (they may still be loading); from the
     // row menu, its row
     case "folder": case "linked": case "workshop-id": case "steam": {
       const it = menuContext || S.focus >= 3 ? sel[0] : cur();
-      if (!it || !it.id) return say("", name === "folder" || name === "linked" ? T("RimArcho has not seen this copy: no folder") : T("no Workshop ID: not a Workshop mod"));
-      if (name === "folder") return api.OpenFolder(it.id).then(() => say("ok", T("opened the folder")), (e) => say("fail", errText(e)));
+      if (!it || !it.id) return say("", name === "folder" || name === "linked" ? T("RimArcho has not seen this copy: no folder") : T("No Workshop ID: not a Workshop mod"));
+      if (name === "folder") return api.OpenFolder(it.id).then(() => say("ok", T("Folder opened")), (e) => say("fail", errText(e)));
       if (name === "linked") return api.ShowLink(it.id).then((t) => say("", t), (e) => say("fail", errText(e)));
       if (name === "steam") return api.OpenSteamWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
       return api.OpenWorkshop(it.id).then((t) => say("ok", t), (e) => say("", errText(e)));
@@ -942,14 +942,14 @@ async function verb(name) {
       return;
     case "alias": case "note": {
       const it = sel.length === 1 ? sel[0] : null;
-      if (!it?.id || it.missing) return say("", T("one mod at a time"));
+      if (!it?.id || it.missing) return say("", T("One mod at a time"));
       focusArea(3);
       return showDetail(it, k === 2, name);
     }
     case "undo": return undoStep(false);
     case "redo": return undoStep(true);
     case "restore-all":
-      if (!S.cols[2].items.length) return say("", T("staging is empty"));
+      if (!S.cols[2].items.length) return say("", T("Staging is empty"));
       return edited(() => api.RestoreAll());
     case "stage-all": return edited(() => api.StageAll());
     case "needs": return scr.needs();
@@ -1027,7 +1027,7 @@ async function run(what, anyway = false) {
     return "asked";
   }
   if (o.confirm) {
-    pop.confirm(o.text, o.confirm, T("launch anyway"), () => run(what, true), "launch");
+    pop.confirm(o.text, o.confirm, T("Launch anyway"), () => run(what, true), "launch");
     return "asked";
   }
   // another version in the way that can move into the lock library: one confirmation, then on
@@ -1064,7 +1064,7 @@ function savedNow() {
 let sorting = false;
 function sortWorking() {
   sorting = true;
-  const end = pending($$('[data-cmd="sort"]'), T("sorting…"));
+  const end = pending($$('[data-cmd="sort"]'), T("Sorting…"));
   return () => { sorting = false; end(); };
 }
 
@@ -1102,7 +1102,7 @@ function askAgain(what, ask) {
 // button makes this game start without Steam from now on, then launches again.
 function offerDirect(o, again) {
   say("fail", o.text);
-  pop.confirm(o.text, [T("This game will start without Steam from now on.")], T("start the game directly"), async () => {
+  pop.confirm(o.text, [T("This game will start without Steam from now on.")], T("Start the game directly"), async () => {
     try { await api.LaunchDirect(); } catch (e) { return say("fail", errText(e)); }
     say("busy", T("Starting…"));
     await again();
@@ -1112,8 +1112,8 @@ function offerDirect(o, again) {
 // confirmMoves asks once about moving folders into the lock library (09 §3), then runs again.
 export function confirmMoves(o, again, then) {
   say("", "");
-  pop.confirm(T("Move the other versions into the backup library"), o.moves, T("move and go on"), async () => {
-    say("busy", T("moving into the backup library…"));
+  pop.confirm(T("Move the other versions into the backup library"), o.moves, T("Move and continue"), async () => {
+    say("busy", T("Moving into the backup library…"));
     let o2;
     try { o2 = await again(); } catch (e) { return say("fail", errText(e)); }
     if (o2.refused && o2.refused.length > 1) pop.text(T("Launch"), o2.refused);
@@ -1144,10 +1144,10 @@ async function cmd(id) {
     case "preview-sort": case "preview-save": case "preview-launch": return preview(id.slice(8));
     case "undo": case "redo": case "restore-all": case "stage-all": return verb(id);
     case "rescan":
-      await busyStart("scan", T("scanning…"), () => api.Scan(), () => scr.busyChanged());
+      await busyStart("scan", T("Scanning…"), () => api.Scan(), () => scr.busyChanged());
       return;
     case "analyze":
-      await busyStart("analyze", T("checking the mods' files…"), () => api.Analyze(), () => scr.againChanged());
+      await busyStart("analyze", T("Checking mod files…"), () => api.Analyze(), () => scr.againChanged());
       return;
     case "env": return chooseEnv();
     case "plans": return plans.chooser();
@@ -1170,9 +1170,9 @@ async function cmd(id) {
 async function chooseEnv() {
   const rows = S.board?.environmentRows || [];
   if (!rows.length) return go("guide"); // no game yet: Add Game Config is the page for it
-  const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("in use") : ""));
+  const labels = rows.map(e => e.name + "  " + e.installation + (e.current ? "  " + T("In use") : ""));
   labels.push("+ " + T("Add game config"));
-  pop.choose(T("switch Game Config"), labels, (i) => {
+  pop.choose(T("Switch game config"), labels, (i) => {
     // Add Game Config is a page (16 §2.15), not a dialog
     if (i === rows.length) return go("guide");
     return useEnv(rows[i].name);
@@ -1308,7 +1308,7 @@ async function barChanged() {
 // a click on the history fold does (16 §2.5, §3.1 rule 6).
 function historyChooser() {
   const hs = (S.history || []).filter((h) => h.kind !== "now");
-  if (!hs.length) return say("", T("no history yet"));
+  if (!hs.length) return say("", T("No history yet"));
   pop.choose(T("History"), hs.map((h) => (h.kind === "version" ? "◆ " : "") + h.text), (i) => onHistoryPick(hs[i]));
 }
 let onHistoryPick = () => {};
@@ -1361,7 +1361,7 @@ let menuContext = null;
 function onRows(rows, fn) {
   const items = S.cols[rows.k].items;
   const sel = rows.keys.map((kk) => items.find((it) => key(it) === kk)).filter(Boolean);
-  if (!sel.length) return say("", T("nothing to do with this row"));
+  if (!sel.length) return say("", T("No actions for this row"));
   menuContext = { k: rows.k, sel };
   try { return fn(); } finally { menuContext = null; }
 }
@@ -1408,7 +1408,7 @@ async function delKey() {
   if (!it || !it.id) return;
   const codes = await api.RowOps(k, it.id).catch(() => []);
   const c = ops.keyed(codes, "Del");
-  if (!c) return say("", T("nothing to do with this row"));
+  if (!c) return say("", T("No actions for this row"));
   return rowOp(c);
 }
 
@@ -1721,7 +1721,7 @@ async function start() {
   savesPage.initSaves(ui);
   S.bar = createBar({ data: () => S.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:plan",
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
-    placeholder: () => T("search: words, tags:, source:, content:") + "  /" });
+    placeholder: () => T("Search: words, tags:, source:, content:") + "  /" });
   $("#board .barhost").replaceWith(S.bar.el);
   $('.area[data-area="3"] > .head').addEventListener("click", () => { if (S.bar.fills()) S.bar.toggle(false); });
   wireLists(ui);
@@ -1741,7 +1741,7 @@ async function start() {
   document.addEventListener("verb", (e) => { const v = e.detail; v === "needs" ? go("needs") : verb(v); });
   // a detail's settings row: Mod library › Mod settings at that Mod's files (16 §2.9)
   document.addEventListener("open-mod-settings", (e) => { modSettings.focusMod(e.detail); go("mod-settings"); });
-  // send for review, a details' or "see what it can do"'s "Report suspicious mod…": Feedback's
+  // send for review, a details' or "See what it can do"'s "Report suspicious mod…": Feedback's
   // report of a suspicious Mod with that Mod chosen (16 §2.14, §4.5)
   document.addEventListener("report-suspect", (e) => { S.feedbackPrefill = { kind: "suspect", mod: e.detail }; go("feedback"); });
   document.addEventListener("editor-full",()=>fullPage.full("plan",S.detail?.id));
@@ -1807,7 +1807,7 @@ async function start() {
     if (ev.line) {
       const was = S.busy.analyze;
       S.busy.analyze = true;
-      say("busy", T("checking the mods' files…") + " " + ev.line);
+      say("busy", T("Checking mod files…") + " " + ev.line);
       if (!was) scr.analyzeEvent(ev);
       return;
     }
@@ -1986,11 +1986,11 @@ async function pollLive() {
 function launchEnded() {
   const said = S.launchSaid;
   S.launchSaid = "";
-  if (said && ($("#status").dataset.message || "").startsWith(said)) say("", T("the game has exited"));
+  if (said && ($("#status").dataset.message || "").startsWith(said)) say("", T("Game exited"));
 }
 
 // readNewLog: the run's log counts without a visit to Can it run (16 §2.1; until 2026-10-30
-// the sidebar's foot said "analyse this run's log" and waited for a click). The pages showing it
+// the sidebar's foot said "Analyse this run's log" and waited for a click). The pages showing it
 // read again. It resolves to whether it read a log (false: nothing new, or it failed).
 let readNewLogInFlight;
 let newLogRetry = 0, newLogWait = 0; // failed reads in a row; polls until the next try

@@ -52,7 +52,7 @@ function panelHarness() {
     const groups = [rows.slice(0, 352), rows.slice(352)].map((members, i) => {
       members = members.filter(row => ignored.has(row.id) === undo);
       return { title: `${i ? 'only lists 1.5 or earlier' : 'lists 1.6'}  ${members.length}`,
-        action: action(members.map(r => r.id), undo, true, undo ? 'restore group' : 'ignore group'),
+        action: action(members.map(r => r.id), undo, true, undo ? "Restore group" : "Ignore group"),
         rows: members.map(row => ({ ...row, action: action([row.id], undo, false, undo ? 'restore' : 'ignore') })) };
     }).filter(g => g.rows.length);
     return { title: undo ? `${ignored.size} mods' 1.7 warnings are ignored` : 'does not list 1.7 as supported', groups,

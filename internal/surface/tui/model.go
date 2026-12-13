@@ -480,7 +480,7 @@ func (m *model) onDetailLines(msg detailMsg) {
 // onDetailData stores a Mod's loaded details (clearing the fetching note) and schedules the
 // Workshop fetch.
 func (m *model) onDetailData(d *detailData) tea.Cmd {
-	if m.status == T("fetching the Workshop page…") {
+	if m.status == T("Fetching the Workshop page…") {
 		m.status, m.sayKind = "", sayNone
 	}
 	return m.onData(d)
@@ -493,7 +493,7 @@ func (m *model) startScan() tea.Cmd {
 	m.scanning = true
 	m.tasks.scanning.Store(true)
 	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, m.envName, nil)
-	m.say(sayBusy, T("scanning…"))
+	m.say(sayBusy, T("Scanning…"))
 	scan, name := m.opts.Scan, m.envName
 	return func() tea.Msg {
 		out, err := scan(name)

@@ -8,7 +8,7 @@ import { Element, loadModules, sourceFunctions } from "./dom.mjs";
 // Enabled and back with an English line at the bottom, read as "nothing happens".
 const Tf = (f, ...a) => { let k = 0; return f.replace(/%[sd]/g, () => String(a[k++])); };
 const plain = (x) => JSON.parse(JSON.stringify(x));
-const steam = { id: "h", name: "Hunt for Me", dim: true, cause: "not-subscribed", why: "not in Steam's subscription list", next: "Steam may still be downloading it: start Steam, let the download finish, then rescan" };
+const steam = { id: "h", name: "Hunt for Me", dim: true, cause: "not-subscribed", why: "Not in Steam's subscription list", next: "Steam may still be downloading it. Start Steam, let the download finish, then rescan." };
 const dup = { id: "d", name: "Dup", dim: true, cause: "duplicate", why: "X loads instead", next: "disable the other copy first" };
 const fine = { id: "f", name: "RimField" };
 
@@ -19,11 +19,11 @@ const rowmarks = () => loadModules("./rowmarks.js", { "./state.js": { T: (s) => 
 test("rule16_1: a dimmed row's reason says why, what to do, and rescan for Steam's causes", async () => {
   const m = await rowmarks();
   assert.deepEqual(plain(m.rowReasons(steam, 1, {})), [{
-    status: 1, mark: "unloadable", text: "the game cannot load it: not in Steam's subscription list", why: steam.next,
+    status: 1, mark: "unloadable", text: "The game can't load it: Not in Steam's subscription list", why: steam.next,
     actions: [{ kind: "rescan", label: "Rescan" }],
   }]);
   assert.equal(m.dimReason(dup).actions, undefined, "a duplicate is not fixed by a rescan");
-  assert.equal(m.dimReason({ dim: true }).text, "the game cannot load it", "an older reply without the cause still says it");
+  assert.equal(m.dimReason({ dim: true }).text, "The game can't load it", "an older reply without the cause still says it");
 });
 
 // Rule: the popover can be opened pinned for a row (a refused enable does), with the
@@ -42,7 +42,7 @@ test("rule16_1: pinFor opens the row's popover pinned with the step and rescan",
   q.pinFor(0, steam, 1, badge);
   const pop = body.querySelector(".badge-pop");
   assert.ok(pop?.classList.contains("pinned"));
-  assert.ok(pop.textContent.includes("not in Steam's subscription list") && pop.textContent.includes("then rescan"), pop.textContent);
+  assert.ok(pop.textContent.includes("Not in Steam's subscription list") && pop.textContent.includes("then rescan"), pop.textContent);
   const b = pop.querySelector(".bp-acts button");
   b.onclick({ stopPropagation() {} });
   assert.deepEqual(ran, ["rescan"]);

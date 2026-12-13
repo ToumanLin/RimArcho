@@ -50,10 +50,10 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 		{"Game config", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u044f \u0438\u0433\u0440\u044b"}},
 		{"Game Configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
 		{"Game configs", map[string]string{"zh": "\u6e38\u620f\u914d\u7f6e", "zh-TW": "\u904a\u6232\u914d\u7f6e", "ja": "\u30b2\u30fc\u30e0\u69cb\u6210", "ko": "\uac8c\uc784 \uad6c\uc131", "ru": "\u041a\u043e\u043d\u0444\u0438\u0433\u0443\u0440\u0430\u0446\u0438\u0438 \u0438\u0433\u0440\u044b"}},
-		{"game versions on this computer", map[string]string{"zh": "\u672c\u673a\u7684\u6e38\u620f\u7248\u672c", "zh-TW": "\u672c\u6a5f\u7684\u904a\u6232\u7248\u672c", "ja": "\u3053\u306ePC\u306e\u30b2\u30fc\u30e0\u30d0\u30fc\u30b8\u30e7\u30f3"}},
+		{"Local game versions", map[string]string{"zh": "\u672c\u673a\u7684\u6e38\u620f\u7248\u672c", "zh-TW": "\u672c\u6a5f\u7684\u904a\u6232\u7248\u672c", "ja": "\u3053\u306ePC\u306e\u30b2\u30fc\u30e0\u30d0\u30fc\u30b8\u30e7\u30f3"}},
 		{"Rescan", map[string]string{"zh": "\u91cd\u65b0\u626b\u63cf", "zh-TW": "\u91cd\u65b0\u6383\u63cf"}},
 		{"Check again", map[string]string{"zh": "\u91cd\u65b0\u68c0\u67e5", "zh-TW": "\u91cd\u65b0\u6aa2\u67e5"}},
-		{"backup library", map[string]string{"zh": "\u5907\u4efd\u5e93", "zh-TW": "\u5099\u4efd\u5eab", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u30e9\u30a4\u30d6\u30e9\u30ea", "ko": "\ubc31\uc5c5 \ub77c\uc774\ube0c\ub7ec\ub9ac", "ru": "\u0431\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439"}},
+		{"Backup library", map[string]string{"zh": "\u5907\u4efd\u5e93", "zh-TW": "\u5099\u4efd\u5eab", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u30e9\u30a4\u30d6\u30e9\u30ea", "ko": "\ubc31\uc5c5 \ub77c\uc774\ube0c\ub7ec\ub9ac", "ru": "\u0411\u0438\u0431\u043b\u0438\u043e\u0442\u0435\u043a\u0430 \u0440\u0435\u0437\u0435\u0440\u0432\u043d\u044b\u0445 \u0432\u0435\u0440\u0441\u0438\u0439"}},
 		{"backup version", map[string]string{"zh": "\u5907\u4efd\u7248\u672c", "zh-TW": "\u5099\u4efd\u7248\u672c", "ja": "\u30d0\u30c3\u30af\u30a2\u30c3\u30d7\u7248", "ko": "\ubc31\uc5c5 \ubc84\uc804", "ru": "\u0440\u0435\u0437\u0435\u0440\u0432\u043d\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f"}},
 		{"Backup this version", map[string]string{"zh": "\u5907\u4efd\u8fd9\u4e2a\u7248\u672c", "zh-TW": "\u5099\u4efd\u9019\u500b\u7248\u672c", "ja": "\u3053\u306e\u30d0\u30fc\u30b8\u30e7\u30f3\u3092\u30d0\u30c3\u30af\u30a2\u30c3\u30d7"}},
 		{"Stop using this backup", map[string]string{"zh": "\u4e0d\u518d\u4f7f\u7528\u8fd9\u4e2a\u5907\u4efd", "zh-TW": "\u4e0d\u518d\u4f7f\u7528\u9019\u500b\u5099\u4efd"}},
@@ -74,7 +74,7 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 			}
 		}
 	}
-	explain := "Game Config = game version + Mod options; RimWorld starts from it"
+	explain := "Game config = game version + Mod options. RimWorld starts from it."
 	if got := ruleGLText("zh")[explain]; !strings.HasPrefix(got, "\u6e38\u620f\u914d\u7f6e = \u6e38\u620f\u7248\u672c + Mod \u9009\u9879") {
 		t.Errorf("zh explains Game Config as %q", got)
 	}
@@ -86,8 +86,8 @@ func TestRuleGLFixedUIForms(t *testing.T) {
 // ruleGLJaGameSettings are two Japanese texts that say "game settings" for a Game Config,
 // against the glossary's one fixed form (left for the user to decide, overview GL env#3b).
 var ruleGLJaGameSettings = map[string]bool{
-	"the open list or Game Config changed. Review the list and try again.":                          true,
-	"only an oversized Player.log or Player-prev.log of this Game Config can be trimmed or deleted": true,
+	"The open list or game config changed. Review the list and try again.":                          true,
+	"Only an oversized Player.log or Player-prev.log of this game config can be trimmed or deleted": true,
 }
 
 // TestRuleGLTermsInEveryText: glossary: a term keeps its interface form in every text that

@@ -18,7 +18,7 @@ type ResetAsk struct {
 }
 
 // Line is the whole question in one line.
-func (r *ResetAsk) Line() string { return r.Title + T("; ") + r.Text }
+func (r *ResetAsk) Line() string { return r.Title + " · " + r.Text }
 
 // ResetOf is the open question of st's plan, nil when there is none.
 func ResetOf(a *app.App, st *app.LoadoutState) *ResetAsk {
@@ -33,17 +33,17 @@ func ResetOf(a *app.App, st *app.LoadoutState) *ResetAsk {
 }
 
 func resetAsk(q *app.ResetQuestion) *ResetAsk {
-	r := &ResetAsk{Title: T("RimArcho kept your list"), Text: outsideText(q.Outside)}
+	r := &ResetAsk{Title: T("Your list kept"), Text: outsideText(q.Outside)}
 	// each count is part of its sentence, so every language can word it
 	switch {
 	case q.Kept == 1:
-		r.Title = T("RimArcho kept your list: 1 mod")
+		r.Title = T("Your list kept · 1 mod")
 	case q.Kept > 1:
-		r.Title = Tf("RimArcho kept your list: %d mods", q.Kept)
+		r.Title = Tf("Your list kept · %d mods", q.Kept)
 	}
 	// Keeping changes nothing, so it needs no undo; the game's list is one step (16 §6).
-	r.Keep = Action{Kind: ActDismissConflict, Key: "I", Label: T("Keep my list"), Done: T("your list is kept; save or launch puts it in the game")}
-	r.Use = Action{Kind: ActLoadExternal, Key: "L", Label: T("Use the game's list"), Version: q.Version, Undo: true, Done: T("the game's list is in use")}
+	r.Keep = Action{Kind: ActDismissConflict, Key: "I", Label: T("Keep my list"), Done: T("List kept. Save or launch puts it in the game.")}
+	r.Use = Action{Kind: ActLoadExternal, Key: "L", Label: T("Use the game's list"), Version: q.Version, Undo: true, Done: T("Using the game's list")}
 	r.Diff = viewAction(T("See the difference"), "loadout", "diff", fmt.Sprintf("v%d", q.Version), "workspace")
 	return r
 }
@@ -51,15 +51,15 @@ func resetAsk(q *app.ResetQuestion) *ResetAsk {
 func outsideText(c app.ListContent) string {
 	switch n := c.Mods + c.Own; {
 	case n == 1:
-		return T("the game's list changed: 1 mod")
+		return T("The game's list changed · 1 mod")
 	case n > 1:
-		return Tf("the game's list changed: %d mods", n)
+		return Tf("The game's list changed · %d mods", n)
 	case c.DLC > 0:
-		return T("the game's list changed: only Core and DLC")
+		return T("The game's list changed · only Core and DLC")
 	case c.Core > 0:
-		return T("the game's list changed: only Core")
+		return T("The game's list changed · only Core")
 	}
-	return T("the game's list changed: it is empty")
+	return T("The game's list is now empty")
 }
 
 // resetNeeds are Can it run's items: the list's own question, then the other lists', which
@@ -80,11 +80,11 @@ func resetNeeds(a *app.App, st *app.LoadoutState) []Need {
 			Evidence: evidence(EvInferred, T("ModsConfig.xml differs from what RimArcho wrote")),
 			Actions:  []Action{r.Keep, r.Use, r.Diff}}
 		if !q.Current {
-			n.Title = Tf("list %s", q.Plan.Name) + T(": ") + r.Title
-			n.Text = n.Title + T("; ") + r.Text
+			n.Title = Tf("List %s", q.Plan.Name) + T(": ") + r.Title
+			n.Text = n.Title + " · " + r.Text
 			n.Why = Tf("%s. Launching this list is not stopped. Switch to %s to use the game's list", r.Text, q.Plan.Name)
 			keep := r.Keep
-			keep.Refs, keep.Done = []string{q.Plan.Name}, Tf("list %s is kept", q.Plan.Name)
+			keep.Refs, keep.Done = []string{q.Plan.Name}, Tf("List %s kept", q.Plan.Name)
 			n.Actions = []Action{keep, {Kind: ActManageLists, Key: "M", Label: T("Go to list management"), Argv: []string{"plan", "list"}}}
 		}
 		out = append(out, n)

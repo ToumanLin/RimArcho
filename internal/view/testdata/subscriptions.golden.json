@@ -13,7 +13,7 @@
       "count": 1,
       "checked": "2026-10-01 11:00",
       "result": "1 update available",
-      "account": "mod downloads available, not logged in"
+      "account": "Mod downloads available · not logged in"
     },
     {
       "key": "git",
@@ -24,22 +24,22 @@
     },
     {
       "key": "page",
-      "name": "download page / LoversLab",
+      "name": "Download page / LoversLab",
       "count": 1,
       "checked": "2026-10-01 10:00",
       "result": "1 update available"
     },
     {
       "key": "local",
-      "name": "local (no source)",
+      "name": "Local (no source)",
       "count": 1,
       "checked": "",
       "result": "Not checked yet"
     }
   ],
   "summary": {
-    "line": "checked 4 sources",
-    "title": "checked 4 sources, the last at 2026-10-01 11:00"
+    "line": "4 sources checked",
+    "title": "4 sources checked · last 2026-10-01 11:00"
   },
   "pending": [
     {
@@ -62,7 +62,7 @@
       "id": "id",
       "ref": "ref",
       "name": "Page Mod",
-      "source": "download page / LoversLab",
+      "source": "Download page / LoversLab",
       "kind": "page",
       "installed": "1.0",
       "available": "2.0",
@@ -111,7 +111,7 @@
       "id": "id",
       "name": "Page Mod",
       "kind": "page",
-      "source": "download page / LoversLab",
+      "source": "Download page / LoversLab",
       "added": "2026-10-01"
     },
     {
@@ -159,7 +159,7 @@
           "mod": "Git Mod",
           "tier": 3,
           "tierText": "content only",
-          "text": "found in a mod folder",
+          "text": "Found in a mod folder",
           "after": 5,
           "inPlan": true,
           "present": true
@@ -170,7 +170,7 @@
           "mod": "Page Mod",
           "tier": 3,
           "tierText": "content only",
-          "text": "found in a mod folder",
+          "text": "Found in a mod folder",
           "after": 6,
           "inPlan": true,
           "present": true

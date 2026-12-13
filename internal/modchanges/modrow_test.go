@@ -112,19 +112,19 @@ func TestModRowBranches(t *testing.T) {
 		want string
 	}{
 		{"gone, in the list", alpha, []*store.Event{ev(alpha, identity.EvDisappeared, "")}, nil,
-			"disappeared|1 affects launch|removed from the mod folder; the current list uses it||||"},
+			"disappeared|1 affects launch|Removed from the mod folder · the current list uses it||||"},
 		{"gone, local", gamma, []*store.Event{ev(gamma, identity.EvDisappeared, "")}, nil,
-			"disappeared|2 worth a look|removed from the Mods folder||||"},
+			"disappeared|2 worth a look|Removed from the Mods folder||||"},
 		{"gone and back", alpha, []*store.Event{ev(alpha, identity.EvDisappeared, ""), ev(alpha, identity.EvReappeared, "")}, nil,
 			"|2 worth a look|came back|came back|||workshop"},
 		{"new subscription", beta, []*store.Event{ev(beta, identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|new subscription from Workshop||||"},
+			"discovered|3 content only|New subscription from Workshop||||"},
 		{"new local", gamma, []*store.Event{ev(gamma, identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|found in the Mods folder||||"},
-		{"a new copy", alpha, []*store.Event{ev(alpha, identity.EvCopied, "")}, nil,
-			"discovered|3 content only|a new copy||||"},
+			"discovered|3 content only|Found in the Mods folder||||"},
+		{"New copy", alpha, []*store.Event{ev(alpha, identity.EvCopied, "")}, nil,
+			"discovered|3 content only|New copy||||"},
 		{"new, unknown", "nosuch", []*store.Event{ev("nosuch", identity.EvDiscovered, "")}, nil,
-			"discovered|3 content only|found in a mod folder||||"},
+			"discovered|3 content only|Found in a mod folder||||"},
 		{"declarations compared", alpha, []*store.Event{ev(alpha, identity.EvUpdated, ""), ev(alpha, identity.EvAuthorChanged, "Someone"), ev(alpha, identity.EvMoved, "")}, full,
 			"|1 affects launch|package id changed: tester.alpha → tester.alpha2; no longer supports 1.6 (your game); needs tester.missing now (not installed)|package id changed: tester.alpha → tester.alpha2; no longer supports 1.6 (your game); needs tester.missing now (not installed)|size +500 B / needs Dep now (not enabled) / now incompatible with Enabled (enabled) / no longer supports 1.4 / now supports 1.7 / needs Enabled now / no longer needs tester.old / now incompatible with Beta / now loads after tester.a1, tester.a2, +1 / no longer loads after tester.la / now loads before tester.b1 / no longer loads before tester.lb / renamed from Alpha Old / no longer incompatible with tester.x / author: Someone / its folder moved / version 1.0 → 1.1 / updated on the Workshop Jan 1||workshop,deps,sort,lock"},
 		{"declarations, gains", beta, []*store.Event{ev(beta, identity.EvUpdated, "")}, gained,
@@ -138,7 +138,7 @@ func TestModRowBranches(t *testing.T) {
 		{"updated, nothing else", gamma, []*store.Event{{InstanceID: gamma, Kind: identity.EvUpdated}}, nil,
 			"|3 content only|updated|updated|||"},
 		{"an event with no fact", beta, []*store.Event{{InstanceID: beta, Kind: identity.EvVersionSupport}}, nil,
-			"|3 content only|supported versions changed|supported versions changed|||workshop"},
+			"|3 content only|Supported versions changed|Supported versions changed|||workshop"},
 	} {
 		r, kind := modchanges.ModRow(e.App, st, true, c.id, c.evs, c.info)
 		if got := rowLine(r, kind); got != c.want {

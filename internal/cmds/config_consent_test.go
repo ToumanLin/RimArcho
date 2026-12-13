@@ -14,7 +14,7 @@ import (
 
 const timingsKey = "cfg:feedback.timings"
 
-// "always send" counts only with the version of the fields it was given for; everything
+// "Always send" counts only with the version of the fields it was given for; everything
 // else that is not off is ask, and that is what config get shows (16 §2.14 "Slow checks").
 func TestAlwaysSendNeedsItsVersion(t *testing.T) {
 	e := testkit.New(t)

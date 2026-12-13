@@ -15,8 +15,8 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// 16 §2.14 "Accounts": a signed-in managed SteamCMD's row offers "log in again" and "log out"
-// (signed out it offers "log in" only).
+// 16 §2.14 "Accounts": a signed-in managed SteamCMD's row offers "Log in again" and "Log out"
+// (signed out it offers "Log in" only).
 func TestRule16214W3fSignedInAccountRow(t *testing.T) {
 	view.SetLang("en")
 	e, _, _ := shellEnv(t)
@@ -34,8 +34,8 @@ func TestRule16214W3fSignedInAccountRow(t *testing.T) {
 	for _, a := range view.AccountGroup(e.App).Items[0].Actions {
 		labels = append(labels, a.Label)
 	}
-	if strings.Join(labels, "|") != "log in again|log out" {
-		t.Fatalf("signed-in SteamCMD actions %q, want log in again, log out", labels)
+	if strings.Join(labels, "|") != "Log in again|Log out" {
+		t.Fatalf("signed-in SteamCMD actions %q, want Log in again, Log out", labels)
 	}
 }
 
@@ -49,8 +49,8 @@ func TestRule16214W3fRouteBeforeAnyRequest(t *testing.T) {
 	if _, ok := netcfg.LastUsed(false); ok {
 		t.Skip("a request already ran in this process; the row says last:")
 	}
-	if p := view.NetworkGroup(e.App).Items[0]; p.ValueNote != "now: direct" {
-		t.Fatalf("proxy row before any request: %q, want now: direct", p.ValueNote)
+	if p := view.NetworkGroup(e.App).Items[0]; p.ValueNote != "Now: direct" {
+		t.Fatalf("proxy row before any request: %q, want Now: direct", p.ValueNote)
 	}
 }
 
@@ -95,7 +95,7 @@ func TestRule16214W3fFolderRowStatusAndMeter(t *testing.T) {
 	var gone, meter bool
 	for _, it := range view.DirectoryGroup(e.App).Items {
 		if filepath.Clean(it.Value) == filepath.Clean(e.Workshop) {
-			gone = it.Note == "directory unavailable; enter its new location, or reconnect the drive"
+			gone = it.Note == "Directory unavailable. Enter its new location or reconnect the drive."
 			if !gone {
 				t.Errorf("missing Workshop folder row: %+v", it)
 			}

@@ -61,7 +61,7 @@ func TestLoversLabParsePageForms(t *testing.T) {
 		t.Fatalf("generic beside a named file: %+v %v", p, err)
 	}
 
-	if _, err = parseFixture(t, l, page, `<a href="/elsewhere/">nothing</a>`); err == nil || !strings.Contains(err.Error(), "no downloadable files recognized") {
+	if _, err = parseFixture(t, l, page, `<a href="/elsewhere/">nothing</a>`); err == nil || !strings.Contains(err.Error(), "No downloadable files recognized") {
 		t.Fatalf("no files: %v", err)
 	}
 }

@@ -28,7 +28,7 @@ func fieldLines(fs []view.Field, w int) []string {
 		case view.FieldTags:
 			v := strings.Join(f.List, "  ")
 			if len(f.List) == 0 {
-				v = sDimS.Render(T("none, g adds"))
+				v = sDimS.Render(T("None · g adds"))
 			}
 			vals = []string{v}
 		case view.FieldSecurity:
@@ -41,7 +41,7 @@ func fieldLines(fs []view.Field, w int) []string {
 			}
 			vals = []string{v}
 		case view.FieldWorkshop:
-			vals = []string{f.Value + sDimS.Render("  ctrl+w "+T("web page")+"   ctrl+s "+T("Steam page"))}
+			vals = []string{f.Value + sDimS.Render("  ctrl+w "+T("Web page")+"   ctrl+s "+T("Steam page"))}
 		case view.FieldAlias:
 			vals = []string{f.Value + sDimS.Render("  ("+f.Extra+")")}
 		default:
@@ -88,7 +88,7 @@ func depLine(x view.Dep, conflict bool) string {
 		if x.Count > 0 {
 			return sText.Render(x.Name) + sDimS.Render("  "+Tf("%d subscribers", x.Count))
 		}
-		return sText.Render(x.Name) + sDimS.Render("  "+T("on the Workshop"))
+		return sText.Render(x.Name) + sDimS.Render("  "+T("On the Workshop"))
 	}
 	if conflict {
 		return sOK.Render(markOK) + " " + sText.Render(x.Name) + sDimS.Render(T(" (not installed)"))

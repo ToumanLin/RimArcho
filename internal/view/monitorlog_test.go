@@ -84,7 +84,7 @@ func TestLogPageMonitor(t *testing.T) {
 		t.Fatalf("%d errors, %d warnings, %d rows", m.Errors, m.Warnings, len(m.Entries))
 	}
 	first := m.Entries[0]
-	if first.Kind != "assembly conflict" || first.Status != view.StatusErr || strings.Join(first.Mods, ",") != "RimCrow Companion" ||
+	if first.Kind != "Assembly conflict" || first.Status != view.StatusErr || strings.Join(first.Mods, ",") != "RimCrow Companion" ||
 		!strings.HasPrefix(first.Text, "Error while instantiating a mod of type RimCrowCompanion") || strings.Contains(first.Text, "\n") ||
 		!strings.Contains(first.Details, "RimCrowCompanionMod..ctor") || first.Time == "" {
 		t.Fatalf("first row %+v", first)
@@ -95,7 +95,7 @@ func TestLogPageMonitor(t *testing.T) {
 	}
 	patch, linked, repeat := 0, 0, false
 	for _, r := range m.Entries {
-		if r.Kind == "patch error" {
+		if r.Kind == "Patch error" {
 			patch++
 			if strings.Join(r.Mods, ",") != "Vanilla Expanded Framework" {
 				t.Fatalf("patch error mods %+v", r)

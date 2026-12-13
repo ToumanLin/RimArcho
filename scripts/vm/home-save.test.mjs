@@ -36,7 +36,7 @@ test('3 unsaved edits: Save beside ▶, not inside it; a click saves without lau
   assert.equal(go.className.split(' ')[0], 'hm-go');
   assert.equal(sv.className, 'hm-save');
   assert.ok(!all(go).includes(sv), 'not a button inside the launch button');
-  assert.equal(sv.children[0].textContent, 'save 3 changes');
+  assert.equal(sv.children[0].textContent, 'Save 3 changes');
   assert.equal(sv.children[1].textContent, 'w');
   assert.equal(sv.dataset.envWrite, 'save');
   // the block's corner said "3 unsaved": the button says it now

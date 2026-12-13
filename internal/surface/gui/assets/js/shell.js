@@ -75,7 +75,7 @@ function applyNav() {
 }
 
 function nameToggle() {
-  $("#navtoggle").title = (layout === "side" ? T("navigation at the top") : T("navigation at the side")) + T("; ") + "ctrl+b";
+  $("#navtoggle").title = (layout === "side" ? T("Navigation at the top") : T("Navigation at the side")) + T("; ") + "ctrl+b";
 }
 
 // relang: the language changed; the words set once are set again (the entries are drawn
@@ -179,7 +179,7 @@ function setSideWidth(px) {
 function wireSideSplit() {
   const sp = $("#side-split");
   wireSeparator(sp, {
-    title: "drag to change the width; double-click to reset",
+    title: "Drag to change the width · double-click to reset",
     key: SIDE_KEY, range: () => [SIDE_MIN, SIDE_MAX],
     get: () => $("#side").getBoundingClientRect().width,
     set: setSideWidth, reset: () => setSideWidth(0),
@@ -344,7 +344,7 @@ function renderSide() {
   let dot = fb.querySelector(".reply-dot");
   if (S.feedbackUnseen && !dot) fb.append(dot = el("span", "reply-dot"));
   else if (!S.feedbackUnseen && dot) dot.remove();
-  fb.title = S.feedbackUnseen ? T("Feedback") + T("; ") + T("new reply") : T("Feedback");
+  fb.title = S.feedbackUnseen ? T("Feedback") + T("; ") + T("New reply") : T("Feedback");
   const tl = $("#tasks-line");
   if (tl) {
     tl.classList.toggle("on", cur === "tasks");
@@ -396,11 +396,11 @@ export function crumbs() {
   const cur = current();
   let out = (sh && sh.crumbs && sh.crumbs[cur]) || [];
   if (S.screen === "guide") {
-    const from = S.guideFrom, label = from === "env" ? T("Add game config") : from === "preview" ? T("first-run guide (preview)") : T("getting started");
+    const from = S.guideFrom, label = from === "env" ? T("Add game config") : from === "preview" ? T("First-run guide (preview)") : T("Getting started");
     out = (from === "env" || from === "preview" ? out : []).concat([{ label, id: "guide" }]);
   }
   // the first run's step 3 is the Import page, still inside the guide
-  if (S.firstRun && S.screen === "plan-import") out = [{ label: T("getting started"), id: "guide" }];
+  if (S.firstRun && S.screen === "plan-import") out = [{ label: T("Getting started"), id: "guide" }];
   if (S.screen === "full" && S.fullName) out = out.concat([{ label: S.fullName, id: "full" }]);
   if (S.screen === "uninstall" || S.screen === "uninstall-progress") out = out.concat([{ label: T("Uninstall RimArcho"), id: "uninstall" }]);
   // Settings: the group shown at the right is its second level (16 §2.14 "Layout")
@@ -430,7 +430,7 @@ function namePage() {
 function renderCrumbs() {
   const sh = S.shell;
   const nav = $("#crumbs");
-  nav.setAttribute("aria-label", T("breadcrumbs"));
+  nav.setAttribute("aria-label", T("Breadcrumbs"));
   let cs = crumbs();
   // At the top the strip already names the entry: an entry with sub-pages shows them here
   // as a switch (magpie's), then only what lies below the sub-page (the detail, the build).

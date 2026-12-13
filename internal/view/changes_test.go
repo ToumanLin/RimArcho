@@ -153,7 +153,7 @@ func TestChangesPage(t *testing.T) {
 		t.Fatalf("library rows %v, arrivals %+v", got, lib.Arrivals)
 	}
 	// Delta is not in the plan: the same kind of change is only worth a look.
-	if h := view.ChangeHome(e.App, st); h.Count != 3 || h.Launch != 1 || h.Text != "3 mods changed, 1 need attention" {
+	if h := view.ChangeHome(e.App, st); h.Count != 3 || h.Launch != 1 || h.Text != "3 mods changed  1 need attention" {
 		t.Fatalf("home %+v", h)
 	}
 

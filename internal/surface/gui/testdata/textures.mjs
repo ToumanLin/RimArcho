@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, deferred, flush, event } from "./dom.mjs";
 
-const info = (running) => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["full size", "50%"], mods: 1, tool: "todds", toolOk: true, running });
+const info = (running) => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"], mods: 1, tool: "todds", toolOk: true, running });
 const result = (request, loading, name = "pending") => ({
-  request, loading, scope: "plan", scale: 100, scales: [100, 50], labels: ["full size", "50%"],
+  request, loading, scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"],
   mods: 1, tool: "todds", toolOk: true, png: name, estFacts: [name], convert: 1,
   rows: [{ ref: "mod-a", name, pending: loading, png: name, estimate: name, convert: 1 }],
 });
@@ -64,7 +64,7 @@ test("opening reads no texture; changing a choice does not count again", async (
   const scale = h.screen.querySelector('[data-f="scale"]');
   scale.value = "50"; scale.onchange(); await flush();
   assert.equal(h.requests.length, 1, "a new scale is not counted by itself");
-  assert.ok(h.screen.textContent.includes("the choices changed since this count"));
+  assert.ok(h.screen.textContent.includes("Choices changed since this count"));
   assert.ok(h.screen.textContent.includes("first estimate"), "the last count stays on screen");
   h.click("Count the textures");
   assert.equal(h.requests[1].args[1], 50);

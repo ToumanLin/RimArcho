@@ -186,7 +186,7 @@ func (m *model) packsPanel() tea.Cmd {
 	if un, err := view.UnfinishedRows(m.app); err == nil {
 		for _, u := range un {
 			if u.Running {
-				fmt.Fprintf(&b, "%s\n  %s\n  : archo pack stop %q\n\n", Tf("creating pack %s", u.Name), u.Facts, u.Name)
+				fmt.Fprintf(&b, "%s\n  %s\n  : archo pack stop %q\n\n", Tf("Creating pack %s", u.Name), u.Facts, u.Name)
 			} else {
 				fmt.Fprintf(&b, "⚠ %s\n  %s\n  : archo pack build %q\n  : archo pack remove %q --unfinished\n\n", u.Name, u.Facts, u.Name, u.Name)
 			}
@@ -196,7 +196,7 @@ func (m *model) packsPanel() tea.Cmd {
 		fmt.Fprintf(&b, "%s\n  %s, %s\n  : archo pack launch %q\n\n", r.Name, r.Facts, r.Played, r.Name)
 	}
 	if len(rows) == 0 {
-		b.WriteString(T("no packs yet: a pack fixes the current list — every mod as it is now, without the files of other game versions — and plays with its own saves") + "\n\n")
+		b.WriteString(T("No packs yet. A pack fixes the current list (every mod as it is now, without the files of other game versions) and plays with its own saves.") + "\n\n")
 	}
 	b.WriteString(": archo pack build <name>\n")
 	m.openPanel(T("Packs"), b.String())
@@ -327,13 +327,13 @@ func (m *model) palAll() []palItem {
 	if envs := view.EnvironmentRows(m.app, ""); len(envs) > 0 {
 		for _, e := range envs {
 			name := e.Name
-			label := Tf("switch to %s", name) + "  " + e.Installation
+			label := Tf("Switch to %s", name) + "  " + e.Installation
 			if name == m.envName {
-				label = name + "  " + e.Installation + "  " + T("current")
+				label = name + "  " + e.Installation + "  " + T("Current")
 			}
 			out = append(out, palItem{kind: palEnv, name: label, alias: name, run: func(m *model) tea.Cmd {
 				m.app.EnvName = ""
-				if m.act(Tf("switched to %s", name), "env", "use", name) {
+				if m.act(Tf("Switched to %s", name), "env", "use", name) {
 					m.switched()
 				}
 				return m.requestDetail()
@@ -468,7 +468,7 @@ func (m *model) paletteLines(n int) []string {
 		out = append(out, "    "+line+"  "+sDimS.Render(tag))
 	}
 	if len(p.results) == 0 {
-		out = append(out, "    "+sDimS.Render(fit(T("nothing matches"), w-4)))
+		out = append(out, "    "+sDimS.Render(fit(T("Nothing matches"), w-4)))
 	}
 	return out
 }

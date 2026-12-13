@@ -61,7 +61,7 @@ async function rule162W2Saves(o = {}) {
       if (h.gates.has(ref)) await h.gates.get(ref).promise;
       const c = colonyOf(ref), row = (c.saves || []).find((s) => s.ref === ref) || {};
       return { ref, name: row.name, colony: c.name, colonyKey: c.key, colonyGame: c.game, issues: [], mods: [],
-        game: "1.6.4", env: "Main", listKind: "list", list: "Default", match: "saved after a launch of this list",
+        game: "1.6.4", env: "Main", listKind: "list", list: "Default", match: "Saved after a launch of this list",
         path: "C:/Saves/" + row.name + ".rws", folder: "C:/Saves", owner: "Pack A", noCloud: true, newList: true,
         verdict: "loads with Default as it is", againstKind: "list", against: "against the current list Default",
         quick: { action: "go-launch", label: "launch" }, ...h.extra(ref) };
@@ -152,7 +152,7 @@ test("rule16_2w2: the colonies tree, its filter and its keys", async () => {
   assert.equal(k1.querySelector(".n").textContent, "Ashfall");
   assert.equal(k1.querySelector(".k").textContent, "2", "the save count");
   assert.equal(k1.querySelector(".o").textContent, "Main", "whose Saves folder");
-  assert.equal(k1.title, "its saves name it New Arrivals", "the saves' name is the hover");
+  assert.equal(k1.title, "Its saves name it New Arrivals", "the saves' name is the hover");
   assert.equal(h.selected(), "sv:1");
   await h.clickTree(h.row("k2"));
   assert.equal(h.selected(), "sv:3", "opening a colony selects its latest save");
@@ -166,7 +166,7 @@ test("rule16_2w2: the colonies tree, its filter and its keys", async () => {
   // the filter
   const f = h.q(".sv-owner-filter");
   assert.ok(f, "the colonies card head has the filter");
-  assert.equal(f.options[0].label, "all Game Configs");
+  assert.equal(f.options[0].label, "All game configs");
   rule162W2Eq(f.options.map((x) => x.value), ["", "Main", "Pack A"]);
   f.value = "Pack A"; f.onchange();
   rule162W2Eq(h.colonies(), ["k2"], "the filter narrows the tree");
@@ -213,7 +213,7 @@ test("rule16_2w2: the middle header, the copy-here line and the card numbers", a
   assert.equal(h.q(".sv-mid .sv-name").textContent, "Landing");
   rule162W2Eq(h.qa(".sv-mid .sv-acts button").map((b) => b.dataset.key), ["rename", "copy", "backup", "new-list", "choose-save", "recycle"]);
   const kv = h.q(".sv-mid .sv-kv");
-  rule162W2Eq(kv.children.filter((c) => c.tag === "dt").map((c) => c.textContent), ["game", "list", "Location", "Saves of"]);
+  rule162W2Eq(kv.children.filter((c) => c.tag === "dt").map((c) => c.textContent), ["Game", "List", "Location", "Saves of"]);
   assert.match(kv.textContent, /1\.6\.4  Main/);
   assert.ok(h.q(".sv-loc").contains(h.button("open-folder")), "Open location beside the location");
   assert.match(h.q(".sv-loc").textContent, /Steam Cloud does not sync this folder/);
@@ -315,7 +315,7 @@ test("rule16_2w2: renaming a save or a colony in place, one edit at a time", asy
   assert.equal(h.q(".sv-mid .shimmer"), null);
   // the colony's name
   await h.clickTree(h.row("k1"));
-  assert.equal(h.q(".sv-right .sv-name").title, "its saves name it New Arrivals");
+  assert.equal(h.q(".sv-right .sv-name").title, "Its saves name it New Arrivals");
   h.button("rename-colony").onclick();
   await h.settle();
   const col = h.q(".sv-right .sv-rename input");
@@ -376,7 +376,7 @@ test("rule16_2w2: Back up and Recycle confirm inline with the preview's token", 
 // first count, then "listing the saves N/M"; the full read's thin bar in the page head says
 // "reading the saves N/M name" and goes when the run ends, and a run that ended elsewhere
 // leaves none; coming back starts from the listing (no confirmation, name field or zoom
-// kept) and enter does nothing until the new check; Rescan says "saves read again" only
+// kept) and enter does nothing until the new check; Rescan says "Saves read again" only
 // for the listing shown.
 test("rule16_2w2: progress bars, coming back and rescan", async () => {
   const h = await rule162W2Saves({ noOpen: true });
@@ -389,7 +389,7 @@ test("rule16_2w2: progress bars, coming back and rescan", async () => {
   assert.ok(bar && bar.classList.contains("indeterminate"), "the bar runs without an end");
   h.handlers["saves-progress"]({ request: h.requests.at(-1), done: 3, total: 10 });
   assert.ok(!bar.classList.contains("indeterminate"));
-  assert.equal(bar.querySelector(".t").textContent, "listing the saves 3/10");
+  assert.equal(bar.querySelector(".t").textContent, "Listing saves 3/10");
   assert.equal(bar.getAttribute("aria-valuenow"), "3");
   h.hold = false;
   h.pending.shift()();
@@ -434,10 +434,10 @@ test("rule16_2w2: progress bars, coming back and rescan", async () => {
   assert.equal(h.pending.length, 2);
   for (const p of h.pending.splice(0)) p();
   await h.settle();
-  assert.equal(h.said.filter((s) => s[1] === "saves read again").length, 1);
+  assert.equal(h.said.filter((s) => s[1] === "Saves read again").length, 1);
 });
 
-// 16 §2.11 "mod changes": past 12 changes the rest fold behind Show all N; Show the full
+// 16 §2.11 "Mod changes": past 12 changes the rest fold behind Show all N; Show the full
 // list unfolds the save's numbered list with the marks; the choice holds while the save
 // stays selected; no change says the list has the same Mods; a save with no list says
 // "this save's N Mods", folded; only the rows in view and 8 on each side are mounted, each
@@ -454,13 +454,13 @@ test("rule16_2w2: Mod changes fold, unfold and mount only the rows in view", asy
   const list = () => h.q(".sv-mods"), rows = () => list().children;
   assert.equal(list().style.height, 12 * 24 + "px", "12 changes shown");
   assert.equal(rows().length, 12);
-  assert.equal(h.button("mod-fold").textContent, "show all 20 changes");
+  assert.equal(h.button("mod-fold").textContent, "Show all 20 changes");
   h.button("mod-fold").onclick();
   await h.settle();
   assert.equal(list().style.height, 20 * 24 + "px");
-  assert.equal(h.button("mod-fold").textContent, "show fewer");
+  assert.equal(h.button("mod-fold").textContent, "Show fewer");
   assert.equal(rows().length, 18, "the rows in view (10) and 8 below");
-  assert.equal(h.button("mod-full").textContent, "show the full list (100 Mods)");
+  assert.equal(h.button("mod-full").textContent, "Show full list (100 mods)");
   h.button("mod-full").onclick();
   await h.settle();
   assert.equal(list().style.height, 115 * 24 + "px", "the save's list, then the added Mods");
@@ -485,20 +485,20 @@ test("rule16_2w2: Mod changes fold, unfold and mount only the rows in view", asy
   assert.ok(rows().some((r) => r.classList.contains("del") && r.children[0].textContent === "−"));
   // no change
   await h.clickTree(h.qa(".sv-save").find((r) => r.dataset.save === "sv:2"));
-  assert.equal(h.q(".sv-mid .sv-none").textContent, "the list has the same Mods as this save");
+  assert.equal(h.q(".sv-mid .sv-none").textContent, "List has the same mods as this save");
   // no list or pack
   await h.clickTree(h.row("k2"));
-  const head = h.qa(".sv-mid h3").find((x) => x.textContent.startsWith("mod list"));
-  assert.equal(head.querySelector(".r").textContent, "this save's 5 Mods");
+  const head = h.qa(".sv-mid h3").find((x) => x.textContent.startsWith("Mod list"));
+  assert.equal(head.querySelector(".r").textContent, "This save's 5 mods");
   assert.equal(rows().length, 0, "folded");
-  assert.equal(h.button("mod-full").textContent, "show the full list (5 Mods)");
+  assert.equal(h.button("mod-full").textContent, "Show full list (5 mods)");
   h.button("mod-full").onclick();
   await h.settle();
   assert.equal(rows().length, 5);
-  assert.equal(h.button("mod-full").textContent, "show fewer");
+  assert.equal(h.button("mod-full").textContent, "Show fewer");
 });
 
-// 16 §2.11 "over time": −, + and Fit, ctrl+wheel and + - 0 zoom from 1× to 64×; zoomed,
+// 16 §2.11 "Over time": −, + and Fit, ctrl+wheel and + - 0 zoom from 1× to 64×; zoomed,
 // the selected save is scrolled into view and the axis labels stand about 90 px apart; the
 // zoom is kept per colony while the page is open; the section is drawn on its own
 // (fillTime), so news redraws it while a rename stays; skeletons while the save is read;
@@ -586,9 +586,9 @@ test("rule16_2w2: What this save needs folds groups and draws Mod rows as text",
   const m = (i, more = {}) => ({ name: "Mod " + i, packageId: "t.m" + i, sum: "1 colonist, 1 faction, 1 class, and 1 more", ...more });
   h.content = { read: true, limits: [], needs: { mods: 16, groups: [
     { key: "breaks", label: "breaks the save", hint: "", mods: [m(1, { library: "lib-1", parts: [{ label: "factions", names: ["Outlanders"], more: 0 }] }), m(2)] },
-    { key: "loses", label: "loses content", hint: "", mods: Array.from({ length: 10 }, (_, i) => m(10 + i)) },
-    { key: "care", label: "remove with care", hint: "", mods: [m(30)] },
-    { key: "safe", label: "safe to remove", hint: "", mods: [m(40), m(41), m(42)] },
+    { key: "loses", label: "Loses content", hint: "", mods: Array.from({ length: 10 }, (_, i) => m(10 + i)) },
+    { key: "care", label: "Remove with care", hint: "", mods: [m(30)] },
+    { key: "safe", label: "Safe to remove", hint: "", mods: [m(40), m(41), m(42)] },
   ] } };
   await h.open();
   const sec = (k) => h.qa(".sv-need").find((s) => s.classList.contains("k-" + k));

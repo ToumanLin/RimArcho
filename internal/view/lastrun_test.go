@@ -37,8 +37,8 @@ func TestLastRunPhaseSummary(t *testing.T) {
 				t.Fatal("cluster link lost")
 			}
 		}
-		if lang == "en" && (ns[0].Title != "Alpha Props — 3 warnings" || ns[0].PhaseHeading != "errors when the game last started" ||
-			ns[1].PhaseHeading != "errors when Landing was last loaded" || ns[2].PhaseHeading != "errors when Landing was last played") {
+		if lang == "en" && (ns[0].Title != "Alpha Props — 3 warnings" || ns[0].PhaseHeading != "Errors when the game last started" ||
+			ns[1].PhaseHeading != "Errors when Landing was last loaded" || ns[2].PhaseHeading != "Errors when Landing was last played") {
 			t.Fatalf("%+v", ns)
 		}
 		if lang == "zh" && (ns[0].Title != "Alpha Props — 3 个警告" || ns[0].PhaseHeading != "上次启动时的报错" ||
@@ -87,7 +87,7 @@ func TestLastRunSummary(t *testing.T) {
 	if c := n.Counts; c == nil || c.N != 13 || len(c.Parts) != 3 || c.Parts[0] != (BarCount{"texture-missing", 8}) || c.Parts[2] != (BarCount{"other", 2}) || c.Text != n.Why {
 		t.Fatalf("counts: %+v", n.Counts)
 	}
-	n = lastRunNeed("unknown source", ps, "", false)
+	n = lastRunNeed("Unknown source", ps, "", false)
 	if n.Actions[0].Cluster != "" || strings.Contains(n.Why, "source not confirmed") {
 		t.Fatalf("unattributed: %+v", n)
 	}
@@ -103,7 +103,7 @@ func TestLastRunErrorsAddsTheItemsErrors(t *testing.T) {
 		runProblem("xref-missing", finding.Error, "log:E6 x8: Could not resolve cross-reference", finding.Likely),
 		runProblem("texture-missing", finding.Warning, "log:E7 x30: Could not load Texture2D at 'a'", finding.Likely),
 	}, "", true)
-	one := lastRunNeed("unknown source", []*app.Problem{runProblem("exception", finding.Error, "log:E1 x1: boom", finding.Possible)}, "", false)
+	one := lastRunNeed("Unknown source", []*app.Problem{runProblem("exception", finding.Error, "log:E1 x1: boom", finding.Possible)}, "", false)
 	warned := lastRunNeed("Beta", []*app.Problem{runProblem("texture-missing", finding.Warning, "log:E9 x4: Could not load Texture2D at 'b'", finding.Likely)}, "", true)
 	stale := one
 	stale.Counted = false
@@ -117,7 +117,7 @@ func TestLastRunErrorsAddsTheItemsErrors(t *testing.T) {
 // warnings (a failed patch, a missing reference: the game goes on without that content) is
 // never "no errors": Can it run's last-run block and Launch's last game line count its
 // warnings instead (16 §2.4, §2.3; 1.1.11 VM run V2: 3 failed patches and 9 missing sounds
-// read "no errors last time" and "last game · no errors").
+// read "No errors last run" and "last game · no errors").
 func TestRule16LastRunWarningsAreNotNoErrors(t *testing.T) {
 	defer SetLang("en")
 	SetLang("en")

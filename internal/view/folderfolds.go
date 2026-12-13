@@ -106,7 +106,7 @@ func folderFolds(a *app.App, items []SettingItem, dirs []app.ManagedDirectory) [
 			if k == foldGame {
 				f.Root = commonParent(f.paths)
 				if f.Root == "" {
-					f.Title = T("game and Workshop")
+					f.Title = T("Game and Workshop")
 				}
 			}
 			var disk *DiskMeter
@@ -130,7 +130,7 @@ func folderFolds(a *app.App, items []SettingItem, dirs []app.ManagedDirectory) [
 			}
 			if f.bytes > 0 {
 				f.Size = SizeText(f.bytes)
-				f.Hover = T("what RimArcho has recorded there: the Mods' sizes from the last scan and the generated code")
+				f.Hover = T("What RimArcho recorded there: mod sizes from the last scan and the generated code")
 			}
 			f.Count = Tf("%d folders", len(f.Rows))
 			if len(f.Rows) == 1 {

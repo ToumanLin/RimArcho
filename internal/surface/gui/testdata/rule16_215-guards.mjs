@@ -20,7 +20,7 @@ test("rule16_2.15: a drop during the first run before Import opens nothing", asy
     await dropped(d);
   }
   assert.deepEqual(opened, []);
-  assert.deepEqual(said, Array(3).fill("drop it on the last step of getting started"));
+  assert.deepEqual(said, Array(3).fill("Drop it on the last step of Getting started"));
   scope.S.screen = "plan-import";
   await dropped({ path: "C:/x/Mod.zip", name: "Mod.zip" });
   assert.deepEqual(opened, ["C:/x/Mod.zip"], "on the Import step the drop is taken");
@@ -88,7 +88,7 @@ async function rule16215Guide({ folder = { done: true }, space = (path) => ({ pa
 
 // 16 §2.15: the sidebar stays empty until the guide ends (body.first-run hides the pages,
 // Settings and Feedback; the tasks line stays), the Import step included; the breadcrumb says
-// "getting started" on all three steps.
+// "Getting started" on all three steps.
 test("rule16_2.15: the first run's sidebar is empty and its breadcrumb says getting started", async () => {
   const body = new Element("body");
   const S = { firstRun: true, screen: "guide", shell: null };
@@ -98,7 +98,7 @@ test("rule16_2.15: the first run's sidebar is empty and its breadcrumb says gett
   assert.ok(body.classList.contains("first-run"));
   for (const screen of ["guide", "plan-import"]) {
     S.screen = screen;
-    assert.deepEqual(crumbs().map((c) => c.label), ["getting started"], screen);
+    assert.deepEqual(crumbs().map((c) => c.label), ["Getting started"], screen);
   }
   S.firstRun = false; renderSide();
   assert.ok(!body.classList.contains("first-run"));
@@ -108,7 +108,7 @@ test("rule16_2.15: the first run's sidebar is empty and its breadcrumb says gett
   assert.deepEqual(rule[1].split(",").map((s) => s.trim()).sort(), ["#nav", "#nav-feedback", "#nav-settings"]);
 });
 
-// 16 §2.15 "find the game": "a game you have" lists the detected and used games as radios (a
+// 16 §2.15 "find the game": "Existing game" lists the detected and used games as radios (a
 // used game can be picked) and "Choose folder…"; an empty list says where to choose.
 test("rule16_2.15: a game you have lists detected and used games, or says where to choose", async () => {
   const games = [{ name: "1.6", game: "D:\\RW", version: "1.6", source: "Steam" }, { name: "1.5", game: "D:\\RW15", version: "1.5", source: "folder", env: "old", known: true }];
@@ -116,13 +116,13 @@ test("rule16_2.15: a game you have lists detected and used games, or says where 
   await flush();
   const radios = h.screen.querySelectorAll("input").filter((i) => i.type === "radio");
   assert.equal(radios.length, 2);
-  assert.ok(h.screen.textContent.includes("added as %s"), "the used game is listed");
+  assert.ok(h.screen.textContent.includes("Added as %s"), "the used game is listed");
   radios[1].checked = true; radios[1].onchange(); await flush();
   assert.equal(h.screen.querySelectorAll("input").filter((i) => i.type === "radio")[1].checked, true, "a used game can be picked");
   assert.ok(h.button("Choose folder…"));
   const none = await rule16215Guide({ from: "env", envs: ["old"], found: { games: [], managers: [], libraries: 1, folders: [] } });
   await flush();
-  assert.match(none.screen.textContent, /choose its folder below/);
+  assert.match(none.screen.textContent, /Choose its folder below/);
 });
 
 // 16 §2.15 "Download a version": SteamCMD is downloaded only after "Download SteamCMD", the
@@ -152,10 +152,10 @@ test("rule16_2.15: the download shows stages, fails plainly with retry, and goes
       h.guide.downloadEvent({ state, percent: 10, total: 0 });
       seen.push(h.screen.querySelector(".dl-state .t").textContent);
     }
-    assert.deepEqual(seen, ["starting SteamCMD…", "logging in (in the SteamCMD window)…", "downloading", "checking the files"]);
+    assert.deepEqual(seen, ["Starting SteamCMD…", "Logging in (in the SteamCMD window)…", "downloading", "Checking files"]);
     h.guide.downloadEvent(ok ? { end: true, ok: true, env: "1.5" } : { end: true, ok: false, error: "no connection to Steam" });
     await flush();
-    if (ok) assert.match(h.screen.querySelector(".st.cur").textContent, /read the mods/);
+    if (ok) assert.match(h.screen.querySelector(".st.cur").textContent, /Read the mods/);
     else {
       assert.equal(h.screen.querySelector(".dl-note.err").textContent, "no connection to Steam");
       assert.ok(h.button("Try again"));
@@ -178,16 +178,16 @@ test("rule16_2.15: the install offer warns, disables confirming on an error, and
     "./archo.js": { bootDone() {} },
   });
   const first = m.workshopStart(); await flush();
-  const d = opened[0].dialog, yes = () => d.querySelectorAll("button").find((b) => b.textContent === "install and restart");
+  const d = opened[0].dialog, yes = () => d.querySelectorAll("button").find((b) => b.textContent === "Install and restart");
   assert.match(d.textContent, /Less than 10 GB is free on this drive\./);
   assert.match(d.textContent, /will be replaced/);
   assert.equal(yes().disabled, false);
-  d.querySelectorAll("button").find((b) => b.textContent === "use here this time").onclick();
+  d.querySelectorAll("button").find((b) => b.textContent === "Use here this time").onclick();
   assert.equal(await first, true, "declined: this session runs from the Workshop folder");
-  answer = { ...answer, low: false, replace: false, error: "not enough free space" };
+  answer = { ...answer, low: false, replace: false, error: "Not enough free space" };
   m.workshopStart(); await flush();
   assert.equal(opened.length, 2, "the offer returns on the next start");
   const again = opened[1].dialog;
-  assert.equal(again.querySelectorAll("button").find((b) => b.textContent === "install and restart").disabled, true);
+  assert.equal(again.querySelectorAll("button").find((b) => b.textContent === "Install and restart").disabled, true);
   assert.doesNotMatch(again.textContent, /Less than 10 GB|will be replaced/);
 });

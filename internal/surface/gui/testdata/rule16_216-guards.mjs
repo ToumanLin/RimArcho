@@ -19,7 +19,7 @@ test("16 §2.16 update pill: shown for a waiting version, hidden for the one the
 });
 
 // 16 §2.16: a task that fails while another page is open says so on the status line with a
-// "see why" link to the task page; on the task page it says only the result. The task page
+// "See why" link to the task page; on the task page it says only the result. The task page
 // (and What RimArcho did inside it) is read again on every tasks event.
 test("16 §2.16 a failed task elsewhere: status line with see why; on the page: read again", async () => {
   const said = [], loads = [];
@@ -29,7 +29,7 @@ test("16 §2.16 a failed task elsewhere: status line with see why; on the page: 
   const { event } = sourceFunctions("tasks.js", ["event"], s);
   await event({ ended: { ok: false, kind: "delete", text: "move to the recycle bin: 2 failed" } });
   assert.equal(said[0][0], "fail");
-  assert.equal(said[0][2]?.label, "see why");
+  assert.equal(said[0][2]?.label, "See why");
   assert.equal(said[0][2].run, s.toggle);
   assert.equal(status.title, "move to the recycle bin: 2 failed");
   s.S.screen = "tasks";

@@ -43,13 +43,13 @@ export function draw() {
   go.onclick = goSelfUpdate;
   const x = el("button", "su-x");
   x.innerHTML = icon.close;
-  x.title = T("hide until a newer version");
+  x.title = T("Hide until a newer version");
   x.setAttribute("aria-label", T("hide"));
   x.onclick = () => {
     hidden = v;
     api.SetSetting(HIDDEN_KEY, v).catch(() => {});
     draw();
-    say("", T("hidden; it comes back with a newer version"));
+    say("", T("Hidden until a newer version"));
   };
   box.replaceChildren(go, x);
 }

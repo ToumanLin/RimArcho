@@ -69,7 +69,7 @@ func TestMotionSettingsRow(t *testing.T) {
 					found++
 					if group.Title != view.T("Interface") || item.Label != view.T("Motion") || item.Value != value || item.Edit != "segments" ||
 						!slices.Equal(item.Choices, []string{"auto", "reduced"}) ||
-						!slices.Equal(item.ChoiceLabels, []string{view.T("Follow system"), view.T("reduced")}) || item.Hover == "" {
+						!slices.Equal(item.ChoiceLabels, []string{view.T("Follow system"), view.T("Reduced")}) || item.Hover == "" {
 						t.Fatalf("%s motion row: %+v", lang, item)
 					}
 					if i == 0 || strings.Join(group.Items[i-1].Argv, " ") != "config set ui.archo.motion {}" {

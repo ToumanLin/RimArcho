@@ -6,8 +6,8 @@ import * as pop from "./popups.js";
 
 // getChoices: the two ways a "subscribe all" gets Workshop items; index 1 is SteamCMD.
 export const getChoices = () => [
-  T("from Steam (slow, but credits the modder with a subscription; Steam manages it)"),
-  T("from SteamCMD (fast, but does not credit the modder; RimArcho manages it)"),
+  T("From Steam (slow, credits the modder, managed by Steam)"),
+  T("From SteamCMD (fast, no credit to the modder, managed by RimArcho)"),
 ];
 
 let asking = null; // the check in flight, so the triggers share one
@@ -29,13 +29,13 @@ async function ask() {
   const what = p.examples?.length
     ? Tf("%d mods, such as %s", p.modCount, p.examples.join(T(", ")))
     : Tf("%d mods", p.modCount);
-  pop.choose(T("Do you want to credit the modders by subscribing from Steam?") + "  " + what, [
-    T("replace these SteamCMD mods with Steam subscriptions, little by little"),
-    T("dismiss"),
+  pop.choose(T("Credit the modders by subscribing on Steam?") + "  " + what, [
+    T("Replace these SteamCMD mods with Steam subscriptions gradually"),
+    T("Dismiss"),
   ], async (i) => {
     try {
       const r = await api.CreditAnswer(p.batchIDs, i === 0);
-      if (i === 0) say("ok", r.taskID ? T("replacing with Steam subscriptions in the background; see the tasks page") : T("already replaced"));
+      if (i === 0) say("ok", r.taskID ? T("Replacing with Steam subscriptions in the background. See the Tasks page.") : T("Already replaced"));
     } catch (e) { say("fail", errText(e)); }
   });
 }

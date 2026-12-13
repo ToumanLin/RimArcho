@@ -4,9 +4,9 @@ import { Element, loadModules, deferred, flush } from "./dom.mjs";
 
 // 16 §2.13 (the texture page): guards for the count and its choices. The setup is
 // testdata/textures.mjs's, cut to what these cases use.
-const rule16213Info = () => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["full size", "50%"], mods: 1, tool: "todds", toolOk: true });
+const rule16213Info = () => ({ scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"], mods: 1, tool: "todds", toolOk: true });
 const rule16213Result = (request, loading, name) => ({
-  request, loading, scope: "plan", scale: 100, scales: [100, 50], labels: ["full size", "50%"],
+  request, loading, scope: "plan", scale: 100, scales: [100, 50], labels: ["Full size", "50%"],
   mods: 1, tool: "todds", toolOk: true, png: name, estFacts: [name], convert: 1,
   rows: [{ ref: "mod-a", name, pending: loading, png: name, estimate: name, convert: 1 }],
 });
@@ -79,5 +79,5 @@ test("rule16_213: changing the scope does not count again; the last figures stay
   scope.value = "all"; scope.onchange(); await flush();
   assert.equal(h.requests.length, 1, "a new scope is not counted by itself");
   assert.ok(h.screen.textContent.includes("first estimate"), "the last count stays on screen");
-  assert.ok(h.screen.textContent.includes("the choices changed since this count"));
+  assert.ok(h.screen.textContent.includes("Choices changed since this count"));
 });

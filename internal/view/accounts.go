@@ -9,18 +9,18 @@ import (
 
 func SteamAccountLine(s app.SteamAccountStatus) string {
 	if !s.Managed && s.Path != "" {
-		return T("external SteamCMD manages its own login")
+		return T("External SteamCMD manages its own login")
 	}
 	if !s.LoggedIn || s.Account == "anonymous" {
-		return T("mod downloads available, not logged in")
+		return T("Mod downloads available · not logged in")
 	}
 	if s.OwnershipChecked.IsZero() {
-		return Tf("mod downloads available, game downloads: not checked, account: %s", s.Account)
+		return Tf("Mod downloads available · game downloads not checked · account: %s", s.Account)
 	}
 	if s.OwnsRimWorld {
-		return Tf("mod downloads available, game downloads available, account: %s", s.Account)
+		return Tf("Mod downloads available · game downloads available · account: %s", s.Account)
 	}
-	return Tf("mod downloads available, game downloads unavailable, account: %s", s.Account)
+	return Tf("Mod downloads available · game downloads unavailable · account: %s", s.Account)
 }
 
 func LoversLabLine(a *app.App) (string, bool) {
@@ -28,21 +28,21 @@ func LoversLabLine(a *app.App) (string, bool) {
 		if session, err := accounts.Open(a.AccountsDir()); err == nil {
 			st := session.Status()
 			if s := a.AutomaticStatus("session"); s.Pending > 0 && !st.Verified.After(s.Completed) {
-				return T("session needs confirmation; log in again"), true
+				return T("Session needs confirmation. Log in again."), true
 			}
 			if session.HasCookies() && st.State == "available" {
 				expiry := "N/A"
 				if !st.Expiry.IsZero() {
 					expiry = a.FormatTime(st.Expiry)
 				}
-				return Tf("available, Cookie expiry: %s", expiry), true
+				return Tf("Available · Cookie expires %s", expiry), true
 			}
 		}
 	}
 	if a.Store.Meta("account:loverslab:enabled") != "true" {
 		return "", false
 	}
-	return T("unavailable, not logged in"), false
+	return T("Unavailable · not logged in"), false
 }
 
 func AccountGroup(a *app.App) SettingGroup {
@@ -52,9 +52,9 @@ func AccountGroup(a *app.App) SettingGroup {
 	}
 	steam := SettingItem{Key: "account.steamcmd", Label: "SteamCMD", Note: SteamAccountLine(s)}
 	if s.Managed || s.Path == "" {
-		label := "log in"
+		label := "Log in"
 		if s.LoggedIn {
-			label = "log in again"
+			label = "Log in again"
 		}
 		login := action("steamcmd", "login", label, "")
 		name := s.Account
@@ -64,17 +64,17 @@ func AccountGroup(a *app.App) SettingGroup {
 		login.Input = &name
 		steam.Actions = []SettingAction{login}
 		if s.LoggedIn {
-			steam.Actions = append(steam.Actions, action("steamcmd", "logout", "log out", "Sign out of SteamCMD. If Steam cannot confirm logout, including when offline, RimArcho automatically forgets this managed instance's local login cache for all accounts. Other devices are unaffected."))
+			steam.Actions = append(steam.Actions, action("steamcmd", "logout", "Log out", "Signs out of SteamCMD. If Steam can't confirm the logout, offline included, RimArcho forgets this managed SteamCMD's local login cache for all accounts. Other devices are unaffected."))
 		}
 	}
 	line, signedIn := LoversLabLine(a)
-	label := "log in"
+	label := "Log in"
 	if signedIn {
-		label = "log in again"
+		label = "Log in again"
 	}
 	confirm := ""
 	if a.Store.Meta("account:loverslab:consent") != "true" && a.Store.Meta("account:loverslab:enabled") != "true" {
-		confirm = "LoversLab contains adult content and has its own access conditions and rules. Use your own account and follow the site's rules and file licenses. Login cookies are encrypted for your user on this device; passwords stay on the site."
+		confirm = "LoversLab has adult content and its own access conditions and rules. Use a personal account and follow the site's rules and file licenses. Login cookies are encrypted for the current user on this device; passwords stay on the site."
 	}
 	ll := SettingItem{Key: "account.loverslab", Label: "LoversLab", Note: line, Actions: []SettingAction{action("loverslab", "login", label, confirm)}}
 	if line != "" {
@@ -87,7 +87,7 @@ func AccountGroup(a *app.App) SettingGroup {
 		}
 	}
 	if signedIn {
-		ll.Actions = append(ll.Actions, action("loverslab", "forget", "log out", "Forget the local LoversLab session. Other devices are unaffected."))
+		ll.Actions = append(ll.Actions, action("loverslab", "forget", "Log out", "Forget the local LoversLab session. Other devices are unaffected."))
 	}
 	g := SettingGroup{Key: GroupAccounts, Title: T("Accounts"), Attention: AttentionNone, Items: []SettingItem{steam, ll}}
 	// "SteamCMD: anonymous", then LoversLab when it is set up; a session to confirm is amber
@@ -100,7 +100,7 @@ func AccountGroup(a *app.App) SettingGroup {
 	g.Summary = facts(Tf("SteamCMD: %s", who))
 	if line != "" {
 		g.Summary = append(g.Summary, "LoversLab")
-		if strings.HasPrefix(line, T("session needs confirmation; log in again")) {
+		if strings.HasPrefix(line, T("Session needs confirmation. Log in again.")) {
 			g.Attention = AttentionAmber
 		}
 	}

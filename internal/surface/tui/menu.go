@@ -35,7 +35,7 @@ type rowMenu struct {
 // openMenu opens the menu of codes at the screen cell x, y.
 func (m *model) openMenu(codes []string, x, y int, run func(m *model, code string) tea.Cmd) tea.Cmd {
 	if len(codes) == 0 {
-		m.say(sayInfo, T("nothing to do with this row"))
+		m.say(sayInfo, T("No actions for this row"))
 		return nil
 	}
 	mn := &rowMenu{x: x, y: y, run: run, sel: -1}

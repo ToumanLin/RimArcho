@@ -92,7 +92,7 @@ func TestRule1621LaunchHintFirstCountedCheck(t *testing.T) {
 }
 
 // 16 §2.4 "The last run": the run's counted error groups add up per Mod, most errors first
-// (errors without a Mod are "unknown source"); uncounted and dimmed groups are left out; the
+// (errors without a Mod are "Unknown source"); uncounted and dimmed groups are left out; the
 // summary carries 60 Mods and counts the rest as More.
 func TestRule1621RunSummaryByModCapped(t *testing.T) {
 	SetLang("en")
@@ -111,7 +111,7 @@ func TestRule1621RunSummaryByModCapped(t *testing.T) {
 	for _, m := range s.Mods {
 		got = append(got, m.Name+"="+itoaRule1621(m.Errors))
 	}
-	if s.Errors != 13 || strings.Join(got, ",") != "Mod a=7,Mod b=5,unknown source=1" || s.More != 0 {
+	if s.Errors != 13 || strings.Join(got, ",") != "Mod a=7,Mod b=5,Unknown source=1" || s.More != 0 {
 		t.Fatalf("summary %d errors, %v, more %d", s.Errors, got, s.More)
 	}
 	var many []Need

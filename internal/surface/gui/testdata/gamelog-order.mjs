@@ -79,7 +79,7 @@ test("Archo Monitor's entries: oldest first by default, newest first on the swit
   assert.deepEqual(order(), ["load 1", "load 2", "play 1", "play 2"], "the log's own order first");
   assert.deepEqual(phases(), [["loading", "load 1"], ["play", "play 1"]]);
   const sw = logs().querySelectorAll(".lorder button");
-  assert.deepEqual(sw.map((b) => b.textContent), ["oldest first", "newest first"]);
+  assert.deepEqual(sw.map((b) => b.textContent), ["Oldest first", "Newest first"]);
   sw[1].onclick(); await flush();
   assert.deepEqual(order(), ["play 2", "play 1", "load 2", "load 1"]);
   assert.deepEqual(phases(), [["play", "play 2"], ["loading", "load 2"]], "a phase's heading moves to its first row shown");

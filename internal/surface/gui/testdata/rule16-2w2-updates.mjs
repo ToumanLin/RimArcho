@@ -19,7 +19,7 @@ async function rule162W2Setup(overrides = {}) {
     id: "alpha", ref: "#alpha", mod: "Alpha", tier: 2, tierText: "worth a look", text: "Defs changed",
     details: ["Defs 1 changed, 1 added", "updated on the Workshop Nov 18"], before: 1, after: 2, workshopId: "1001",
     actions: [{ kind: "workshop", key: "ctrl+w", label: "Workshop change notes" }, { kind: "deps", key: "D", label: "view dependencies" },
-      { kind: "sort", key: "S", label: "sort" }, { kind: "lock", key: "p", label: "backup this updated version" }],
+      { kind: "sort", key: "S", label: "sort" }, { kind: "lock", key: "p", label: "Backup this updated version" }],
   };
   const data = {
     summary: { line: "checked 4 sources" },
@@ -158,7 +158,7 @@ test("rule16_2w2: an updated row's details, keys and earlier days", async () => 
   assert.match(d.textContent, /Defs 1 changed, 1 added/);
   assert.match(d.textContent, /updated on the Workshop Nov 18/);
   const acts = d.querySelectorAll(".subs-acts button").map(b => b.textContent);
-  assert.deepEqual(acts, ["view dependenciesD", "sortS", "backup this updated versionp"]);
+  assert.deepEqual(acts, ["view dependenciesD", "sortS", "Backup this updated versionp"]);
   // i shows the raw files
   await h.key("i");
   assert.deepEqual(h.calls.at(-1), ["files", 1, 2]);
@@ -172,7 +172,7 @@ test("rule16_2w2: an updated row's details, keys and earlier days", async () => 
   await h.key("S"); assert.deepEqual(h.went.at(-1), ["run", "sort"]);
   await h.key("p");
   assert.deepEqual(h.calls.at(-1), ["libpreview", "pin", "#alpha"]);
-  assert.equal(h.confirms.at(-1)[0], "backup this updated version");
+  assert.equal(h.confirms.at(-1)[0], "Backup this updated version");
   // enter expands an earlier day
   await h.key("End"); await h.key("ArrowUp");
   assert.deepEqual(h.sel(), ["d:Nov 2"]);

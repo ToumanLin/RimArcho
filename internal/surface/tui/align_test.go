@@ -200,7 +200,7 @@ func TestWindowNames(t *testing.T) {
 	// Background tasks is the shared record as text, one line a task under its group
 	m = direct(t, e, 160, 40)
 	runAlias(m, "Background tasks")
-	if m.panel == nil || m.panel.title != "Background tasks" || !strings.Contains(strings.Join(m.panel.lines, "\n"), "nothing has run in the background yet") {
+	if m.panel == nil || m.panel.title != "Background tasks" || !strings.Contains(strings.Join(m.panel.lines, "\n"), "Nothing has run in the background yet") {
 		t.Fatalf("tasks panel: %+v", m.panel)
 	}
 	press(m, "esc")
@@ -241,7 +241,7 @@ func TestRulesScreen(t *testing.T) {
 	}
 	key(m, runes("why"))
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
-	if m.rules.form != nil || !strings.HasPrefix(m.status, "rule added: Alpha loads after Harmony") {
+	if m.rules.form != nil || !strings.HasPrefix(m.status, "Rule added: Alpha loads after Harmony") {
 		t.Fatalf("save: form %v status %q", m.rules.form != nil, m.status)
 	}
 	rows := m.rules.shown()
@@ -264,7 +264,7 @@ func TestRulesScreen(t *testing.T) {
 	}
 	key(m, tea.KeyMsg{Type: tea.KeyRight})
 	key(m, tea.KeyMsg{Type: tea.KeyEnter})
-	if !strings.HasPrefix(m.status, "rule changed: Alpha loads before Harmony") || m.rules.shown()[0].ID != id {
+	if !strings.HasPrefix(m.status, "Rule changed: Alpha loads before Harmony") || m.rules.shown()[0].ID != id {
 		t.Fatalf("change: %q", m.status)
 	}
 	// Del removes it at once; u right after puts it back with its number
@@ -388,10 +388,10 @@ func TestOpenListIsNotCurrent(t *testing.T) {
 	if m.st.Plan.Name != "second" || e.App.Store.CurrentPlanID(envID) != cur || m.launches == "" {
 		t.Fatalf("open: editing %s, current %d (was %d), launches %q", m.st.Plan.Name, e.App.Store.CurrentPlanID(envID), cur, m.launches)
 	}
-	if top := strings.Split(screen(m), "\n")[1]; !strings.Contains(top, Tf("launching plays %s", m.launches)) {
+	if top := strings.Split(screen(m), "\n")[1]; !strings.Contains(top, Tf("Launches %s", m.launches)) {
 		t.Fatalf("top bar: %q", top)
 	}
-	pick(T("make current"))
+	pick(T("Make current"))
 	if m.launches != "" || e.App.Store.CurrentPlanID(envID) == cur {
 		t.Fatalf("make current: launches %q", m.launches)
 	}

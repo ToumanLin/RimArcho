@@ -114,14 +114,14 @@ async function rule162W2Setup({ view = "tags", sorted = null } = {}) {
 // its Mods; the header menu offers rename, note, merge, delete, filter, collapse and expand all.
 test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the header menu", async () => {
   const h = await rule162W2Setup();
-  assert.deepEqual(h.heads(), [["y", "1 mods", "on top", "first line"], ["x", "2 of 3 mods"], ["no tag", "1 mods"]]);
-  assert.deepEqual(h.rows().map(h.name), ["y", "Beta", "x", "Alpha", "Beta", "no tag", "Gamma"]);
+  assert.deepEqual(h.heads(), [["y", "1 mods", "On top", "first line"], ["x", "2 of 3 mods"], ["No tag", "1 mods"]]);
+  assert.deepEqual(h.rows().map(h.name), ["y", "Beta", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   assert.equal(h.name(h.cur()), "y", "the cursor rests on a header");
   assert.ok(h.panel(), "on a header the details are the Tag manager");
 
   const open = () => h.cur().getAttribute("aria-expanded");
   await h.key("ArrowLeft"); assert.equal(open(), "false");
-  assert.deepEqual(h.rows().map(h.name), ["y", "x", "Alpha", "Beta", "no tag", "Gamma"]);
+  assert.deepEqual(h.rows().map(h.name), ["y", "x", "Alpha", "Beta", "No tag", "Gamma"]);
   await h.key("ArrowRight"); assert.equal(open(), "true");
   await h.key("Enter"); assert.equal(open(), "false");
   h.cur().ondblclick(); await flush(); assert.equal(open(), "true");
@@ -139,7 +139,7 @@ test("rule16_2w2: the Tags view's headers, order and keys, ctrl+click and the he
   await flush();
   assert.deepEqual(h.rows().filter((r) => r.getAttribute("aria-selected") === "true").map(h.name), ["Beta", "Alpha", "Beta"], "Beta is under y and x");
   h.rows().find((r) => h.name(r) === "y").oncontextmenu({ preventDefault() {}, clientX: 0, clientY: 0 });
-  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["Rename", "Note", "Merge into…", "Delete tag", "Filter to this tag", "collapse all", "expand all"]);
+  assert.deepEqual(Array.from(h.calls.menus.at(-1).filter((a) => !a.sep), (a) => a.label), ["Rename", "Note", "Merge into…", "Delete tag", "Filter to this tag", "Collapse all", "Expand all"]);
 });
 
 // 16 §2.9 Tag manager: the note card (n opens it, enter saves, shift+enter does not, esc
@@ -154,7 +154,7 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.equal(h.name(h.cur()), "x");
   const p = h.panel();
   assert.equal(p.querySelector(".tm-name").textContent, "x");
-  assert.equal(p.querySelector(".tm-titlerow .fact").textContent, "keep on top");
+  assert.equal(p.querySelector(".tm-titlerow .fact").textContent, "Keep on top");
   assert.deepEqual(p.querySelectorAll(".facts")[0].children.map((c) => c.textContent), ["3 mods", "2 shown"]);
   assert.equal(p.querySelectorAll(".tm-swatch").length, 10, "no colour, eight presets, one's own");
   assert.match(p.querySelector(".tm-colorbox .tm-hint").textContent, /row colour comes from its first tag/);
@@ -203,7 +203,7 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
   assert.deepEqual(h.calls.api.at(-1), ["TagPreview", ["x"], "y"], "a taken name asks to merge");
   const merge = h.calls.confirms.at(-1);
   assert.equal(merge.title, "Merge tags");
-  assert.deepEqual(merge.lines, ["x  →  y", "2 mods change to y (1 already had it)", "their notes are joined; tag changes cannot be undone"]);
+  assert.deepEqual(merge.lines, ["x  →  y", "2 mods change to y (1 already had it)", "Their notes are joined. Tag changes cannot be undone"]);
   // the merge goes ahead: Go merged, the page reads again, the cursor on y
   h.state.rows = rule162W2Rows().map((r) => ({ ...r, tags: r.tags && [...new Set(r.tags.map((t) => (t === "x" ? "y" : t)))] }));
   h.state.tags = [{ tag: "y", n: 2, pinned: true }];
@@ -217,16 +217,16 @@ test("rule16_2w2: the Tag manager's note, rename, facts, colours and actions; me
 
   // M: the picker of the other tags; delete confirms with what it removes
   await h.key("M");
-  assert.equal(h.calls.targets.at(-1).title, "merge y into");
+  assert.equal(h.calls.targets.at(-1).title, "Merge y into");
   await h.key("Delete");
   await flush();
   const del = h.calls.confirms.at(-1);
   assert.equal(del.title, "Delete tag");
-  assert.deepEqual(del.lines, ["remove y from 2 mods", "mod files and lists are not touched; tag changes cannot be undone"]);
+  assert.deepEqual(del.lines, ["Remove y from 2 mods", "Mod files and lists are not touched. Tag changes cannot be undone."]);
 
   // No tag: how to tag Mods
   await h.key("End"); await h.key("ArrowUp");
-  assert.equal(h.name(h.cur()), "no tag");
+  assert.equal(h.name(h.cur()), "No tag");
   assert.match(h.panel().querySelector(".tm-hint").textContent, /press g/);
 });
 
@@ -239,7 +239,7 @@ test("rule16_2w2: all tags' chips, sort, click and ctrl+click; a colour shows at
   const h = await rule162W2Setup();
   const chips = () => h.panel().querySelectorAll(".tm-chip").map((c) => c.children.map((s) => s.textContent).join(" "));
   assert.deepEqual(chips(), ["x 3", "w 2", "y 1"], "by Mod count, most first");
-  assert.equal(h.panel().querySelector(".tm-idle").textContent, "on top, but no mod has them: idle");
+  assert.equal(h.panel().querySelector(".tm-idle").textContent, "On top, but no mod has them: idle");
   const sortBy = (label) => h.panel().querySelectorAll(".tm-sort-by").find((b) => b.textContent === label);
   sortBy("A–Z").onclick();
   assert.deepEqual(chips(), ["w 2", "x 3", "y 1"]);
@@ -312,13 +312,13 @@ test("rule16_2w2: the merge picker finds a tag or a new name; arrows, enter and 
   const opts = () => Array.from(p.opts, (o) => o.label);
   const type = (v) => { const inp = popup.querySelectorAll("input").at(-1); inp.value = v; inp.dispatchEvent({ type: "input" }); };
   type("HA");
-  assert.deepEqual(opts(), ["Hats", "hard", "new tag HA"], "found ignoring case, or a new name");
+  assert.deepEqual(opts(), ["Hats", "hard", "New tag HA"], "found ignoring case, or a new name");
   p.keys({ key: "ArrowDown", preventDefault() {} });
   p.keys({ key: "Enter", preventDefault() {} });
   assert.deepEqual(picked, ["hard"]);
   open();
   type("Boots");
-  assert.deepEqual(Array.from(S.popup.opts, (o) => o.label), ["new tag Boots"]);
+  assert.deepEqual(Array.from(S.popup.opts, (o) => o.label), ["New tag Boots"]);
   S.popup.keys({ key: "Enter", preventDefault() {} });
   assert.deepEqual(picked, ["hard", "Boots"]);
   open();

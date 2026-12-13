@@ -20,7 +20,7 @@ func TestRule19NewerMonitorLogReadAsTheFile(t *testing.T) {
 {"timestamp":"2026-12-10 04:26:01.000","level":"ERROR","message":"boom","source":"archo-monitor","schema":2,"id":"0000abcd","count":1,"total":1}
 `)
 	out := e.MustRun("log", "--file", newer)
-	if !strings.Contains(out, "Monitor is newer than RimArcho, update RimArcho") || strings.Contains(out, "boom") {
+	if !strings.Contains(out, "Monitor is newer than RimArcho. Update RimArcho.") || strings.Contains(out, "boom") {
 		t.Errorf("archo log on a newer Monitor log:\n%s", out)
 	}
 	current := filepath.Join(dir, "AM-schema1.log")

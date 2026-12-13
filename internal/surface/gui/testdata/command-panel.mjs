@@ -62,7 +62,7 @@ test("a language switch in the panel renames it; the text, the result and the en
   lang = "en";
   s.p.relang(); await flush();
   assert.equal(s.p.title, "en:Command palette");
-  assert.equal(s.input.placeholder, "en:a command, a mod, a Game Config");
+  assert.equal(s.input.placeholder, "en:Command, mod or game config");
   assert.equal(s.input.value, "config");
   assert.deepEqual(JSON.parse(JSON.stringify(s.asked.at(-1)[2])), ["en part"]);
   assert.equal(s.list.children.findIndex(x => x.className.includes(" on")), 1);

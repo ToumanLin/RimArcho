@@ -13,7 +13,7 @@ export function stepZoom(dir) {
   chain = chain.then(async () => {
     try {
       const pct = await api.StepZoom(dir);
-      say("ok", Tf("interface size %s", pct + "%"));
+      say("ok", Tf("Interface size %s", pct + "%"));
       document.querySelector('[data-setting-key="ui.zoom"]')?.showValue?.(String(pct));
     } catch (e) { say("fail", errText(e)); }
   });

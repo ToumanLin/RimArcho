@@ -29,13 +29,13 @@ func (b *itemBuilder) translationItem(c problemCtx) {
 	n := Need{Group: GroupList, Status: StatusHint, Dim: true, Mods: c.ids, Actions: acts, Evidence: c.ev}
 	if p.Code == app.CodeTranslationOrphan {
 		n.Mods = c.ids[:1] // the mark goes on the pack's row
-		n.Text = Tf("%s translates %s, which is off", nm(c.x), nm(c.y))
-		n.Why = T("the game loads the pack, but it has nothing to translate; nothing is disabled for you")
+		n.Text = Tf("%s translates %s, which is disabled", nm(c.x), nm(c.y))
+		n.Why = T("The game loads the pack, but it has nothing to translate. Nothing is disabled.")
 	} else {
-		n.Text = Tf("%s has a translation pack that is off", nm(c.x))
-		n.Why = T("enable a pack to play this mod in your language; with several, pick one")
+		n.Text = Tf("%s has a disabled translation pack", nm(c.x))
+		n.Why = T("Enable a pack to play this mod in the game language. With several, pick one.")
 		if len(c.subj) > 2 {
-			n.Text = Tf("%s has %d translation packs that are off", nm(c.x), len(c.subj)-1)
+			n.Text = Tf("%s: %d translation packs disabled", nm(c.x), len(c.subj)-1)
 		}
 	}
 	n.Title = n.Text
@@ -81,14 +81,14 @@ func (b *itemBuilder) workshopPacksItem() {
 	}
 	n := Need{rank: 9, Group: GroupList, Status: StatusHint, Dim: true, code: app.CodeTranslationWorkshop, Mods: mods, linkProblems: probs,
 		Text:     Tf("%d enabled mods have a translation pack on the Workshop", len(mods)),
-		Why:      T("subscribe to play them in your language; each gets its pack with the most subscribers"),
+		Why:      T("Subscribe to play them in the game language. Each mod gets the pack with the most subscribers."),
 		Evidence: evidenceFor(probs[0])}
-	label := Tf("subscribe to %d translation packs", len(ws))
+	label := Tf("Subscribe to %d translation packs", len(ws))
 	if len(mods) == 1 {
 		n.Text = Tf("%s has a translation pack on the Workshop", TokName(st, finding.Inst(mods[0])))
 	}
 	if len(ws) == 1 {
-		label = T("subscribe to the translation pack")
+		label = T("Subscribe to the translation pack")
 	}
 	n.Title = n.Text
 	n.Actions = []Action{subscribeAction(ws, label)}
@@ -238,7 +238,7 @@ func PackSubscribeIDs(a *app.App, refs []string) ([]string, error) {
 
 // LangValueText is a lang: value in words.
 func LangValueText(v string) string {
-	return T(map[string]string{"own": "ships it", "pack": "from a translation pack", "none": "not translated", "workshop": "a pack on the Workshop"}[v])
+	return T(map[string]string{"own": "Own translation", "pack": "from a translation pack", "none": "not translated", "workshop": "a pack on the Workshop"}[v])
 }
 
 // TranslationFields are a Mod's translation rows in its details (05 §5.8, 16 §4.1): for a
@@ -263,7 +263,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 		return packFields(a, st, t, mod, f, lang)
 	}
 	if looksLikePack(st, mod, f) {
-		return []Field{{Kind: FieldTranslation, Label: T("translates"), Value: T("no Mod found that it translates"), Target: mod.ID,
+		return []Field{{Kind: FieldTranslation, Label: T("translates"), Value: T("No mod found that it translates"), Target: mod.ID,
 			Actions: []FieldAction{{Act: ActPackPoint, Label: T("it translates…"), Arg: mod.DisplayName()}}}}
 	}
 	if !f.Text || langpack.Ignored(mod.PackageID) { // official content ships the game's languages
@@ -272,7 +272,7 @@ func TranslationFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *Deta
 	row := Field{Kind: FieldTranslation, Label: T("Translation"), Target: mod.ID}
 	// for English every Mod is its own unless a pack says otherwise: no row saying so
 	if f.Own && t.Lang.Key != langpack.English {
-		row.Items = []Dep{{Name: T("ships it"), State: DepEnabled}}
+		row.Items = []Dep{{Name: T("Own translation"), State: DepEnabled}}
 	}
 	for _, id := range t.PacksFor(mod.PackageID) {
 		if pm := st.Ix.ByID[id]; pm != nil && t.Of(id).Tier != langpack.None {
@@ -308,7 +308,7 @@ func looksLikePack(st *app.LoadoutState, mod *store.Mod, f *app.LangFacts) bool 
 func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *store.Mod, f *app.LangFacts, lang string) []Field {
 	label := T("translates")
 	if f.Tier == langpack.Maybe {
-		label = T("translates?")
+		label = T("Translates?")
 	}
 	row := Field{Kind: FieldTranslation, Label: label, Target: mod.ID}
 	var originals []*store.Mod
@@ -338,7 +338,7 @@ func packFields(a *app.App, st *app.LoadoutState, t *app.Translations, mod *stor
 	out := []Field{row}
 	if len(row.Items) > 1 {
 		out[0].Items = row.Items[:1]
-		out = append(out, Field{Kind: FieldTranslation, Label: T("also"), Items: row.Items[1:], Target: mod.ID})
+		out = append(out, Field{Kind: FieldTranslation, Label: T("Also"), Items: row.Items[1:], Target: mod.ID})
 	}
 	for _, o := range originals {
 		if of := t.Of(o.ID); of != nil && of.Own {

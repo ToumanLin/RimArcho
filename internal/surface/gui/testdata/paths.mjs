@@ -8,7 +8,7 @@ async function setup() {
   const document = { activeElement: null };
   const el = (tag, cls, text) => new Element(tag, cls, text);
   const fields = await loadModules("./fields.js", {
-    "./state.js": { el, esc: s => s, api: {}, T: s => s === "copied" ? "已复制" : s, errText: e => e.message, say() {} },
+    "./state.js": { el, esc: s => s, api: {}, T: s => s === "Copied" ? "已复制" : s, errText: e => e.message, say() {} },
     "/wails/runtime.js": { Clipboard: { SetText: async text => { if (!native) throw Error("no native clipboard"); copied.push(text); } } },
   }, { document, navigator: { clipboard: { writeText: async text => browser.push(text) } },
     setTimeout: fn => { timers.set(++serial, fn); return serial; }, clearTimeout: id => timers.delete(id) });

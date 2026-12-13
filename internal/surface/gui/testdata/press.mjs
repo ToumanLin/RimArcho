@@ -103,7 +103,7 @@ test("pending: busy at once, the spinner and the status' … only after 180 ms, 
 // the press's "…" neither covers that failure nor takes it away with the reply (regression
 // 2026-12-11 W2 bug 5: the status line went empty). An older failure still gives way.
 test("pending: a failure said since the press stays on the status line", async () => {
-  const b = new Button("update tool"); said.length = 0;
+  const b = new Button("Update tool"); said.length = 0;
   status.dataset = { kind: "fail", message: "an older failure" };
   const end = m.pending([b], "update tool…");
   status.dataset = { kind: "fail", message: "tool is in use; close it before updating or removing it" };
@@ -182,7 +182,7 @@ test("keyName: the key caps' words", () => {
 // review 2026-12-03: a refusal that comes as a reply, own progress, keys while waiting, dialogs, choices
 
 test("a vote Steam refuses gives no check: the reply decides, not the call's success", async () => {
-  const b = new Button("vote up"); b.dataset.confirm = ""; b.pressOk = (r) => r?.state === "ok";
+  const b = new Button("Vote up"); b.dataset.confirm = ""; b.pressOk = (r) => r?.state === "ok";
   for (const reply of [{ state: "steam" }, { state: "signed-out" }, { state: "failed" }, { state: "unsure" }]) {
     for (const fn of listeners.click) fn({ target: b, preventDefault() {}, stopImmediatePropagation() {} });
     const call = Promise.resolve(reply);
@@ -308,7 +308,7 @@ test("every kind of Settings action, clicked, reaches the service", async () => 
   const run = (argv, value, _after, background) => { calls.push([argv.join(" "), !!background]); return Promise.resolve(); };
   const actions = [
     { label: "Update now", argv: ["data", "update"], task: "data-update", pending: "updating…", confirm: "about 50 MB" },
-    { label: "Back up", argv: ["db", "backup"], task: "db-backup", pending: "backing up…" },
+    { label: "Back up", argv: ["db", "backup"], task: "db-backup", pending: "Backing up…" },
     { label: "compact", argv: ["db", "compact"], task: "db-compact", pending: "compacting…", confirm: "takes a moment" },
     { label: "clear", argv: ["cache", "clear", "thumbs"] },
     { label: "Install from zip…", argv: ["update", "install", "{}"], pick: true, task: "self-update", pending: "installing…" },

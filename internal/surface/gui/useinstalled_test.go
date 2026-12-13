@@ -43,9 +43,9 @@ func TestUseInstalledAPIAndNeedsAction(t *testing.T) {
 			if item.Actions[0].Kind == view.ActUseInstalled {
 				found = true
 				action = item.Actions[0]
-				want := "2 mods in the list can use copies already installed"
+				want := "2 mods in the list can use installed copies"
 				if lang == "zh" {
-					want = "2 个列表中的 Mod 可以使用已安装的副本"
+					want = "列表中 2 个 Mod 可以使用已安装的副本"
 				}
 				if item.Text != want || !item.Counted || !item.Fold || len(item.Parts) != 2 {
 					t.Fatal(item)
@@ -65,7 +65,7 @@ func TestUseInstalledAPIAndNeedsAction(t *testing.T) {
 						t.Fatal(a)
 					}
 					// removing an entry that is not installed says so, not "disabled"
-					if a.Kind == view.ActDisable && !strings.HasPrefix(a.Done, map[string]string{"en": "removed ", "zh": "移除了 "}[lang]) {
+					if a.Kind == view.ActDisable && !strings.HasPrefix(a.Done, map[string]string{"en": "Removed ", "zh": "已移除 "}[lang]) {
 						t.Fatalf("done %q", a.Done)
 					}
 				}
@@ -79,7 +79,7 @@ func TestUseInstalledAPIAndNeedsAction(t *testing.T) {
 	checkNeeds("en")
 	// First edit via the sort steps' use-installed step (16 §6.1); then undo and execute the needs action.
 	r, err := s.ApplySortStep(view.StepUseInstalled)
-	if err != nil || !r.Undo || r.Text != "using installed copies" || r.Problems == nil {
+	if err != nil || !r.Undo || r.Text != "Using installed copies" || r.Problems == nil {
 		t.Fatal(r, err)
 	}
 	for _, item := range r.Problems.Items {

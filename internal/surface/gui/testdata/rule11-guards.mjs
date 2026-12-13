@@ -23,7 +23,7 @@ test("11 §3: a password prompt shows a password field with sign in and type it 
   const input = form.querySelector("input");
   assert.equal(input.type, "password");
   const labels = form.querySelectorAll("button").map((b) => b.textContent);
-  assert.deepEqual(labels, ["sign in", "type it myself in the window"]);
+  assert.deepEqual(labels, ["Sign in", "Type in the window"]);
   input.value = "secret-fixture";
   rule11Submit(form);
   assert.equal(input.value, "", "the field is emptied as it is sent");
@@ -38,7 +38,7 @@ test("11 §3: a Steam Guard prompt shows a code field with send code; type it my
   const form = h.body.querySelector(".steam-ask");
   assert.equal(form.querySelector("input").type, "text");
   const [send, myself] = form.querySelectorAll("button");
-  assert.equal(send.textContent, "send code");
+  assert.equal(send.textContent, "Send code");
   myself.onclick({ stopPropagation() {} });
   await flush();
   assert.deepEqual(h.sent, [["guard", ""]]);

@@ -40,7 +40,7 @@ type SuspectChoices struct {
 
 // SuspectChoicesOf lists the Workshop Mods of the index, one per Workshop ID, by name.
 func SuspectChoicesOf(st *app.LoadoutState) SuspectChoices {
-	out := SuspectChoices{Send: feedback.SuspectURL() != "", Label: T("report a suspicious mod"), Lead: T("reviewed by hand; not public"), Mods: []FeedbackChoice{}}
+	out := SuspectChoices{Send: feedback.SuspectURL() != "", Label: T("Report a suspicious mod"), Lead: T("Reviewed by hand · not public"), Mods: []FeedbackChoice{}}
 	if st == nil || st.Ix == nil {
 		return out
 	}
@@ -92,7 +92,7 @@ func suspectFor(a *app.App, ref, note string) (*SuspectPreview, feedback.Suspect
 	}
 	s, err := a.SuspectFor(mod, note)
 	if errors.Is(err, app.ErrNotWorkshop) {
-		return nil, s, errors.New(T("only a Steam Workshop mod can be reported"))
+		return nil, s, errors.New(T("Only Steam Workshop mods can be reported"))
 	}
 	if err != nil {
 		return nil, s, err
@@ -118,7 +118,7 @@ func SendSuspect(ctx context.Context, a *app.App, ref, note string) (*SuspectPre
 		return p, suspectSendError(err)
 	}
 	p.Done = T("sent for review")
-	p.After = T("Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. You can also report it to Steam on its Workshop page.")
+	p.After = T("Nothing in RimArcho changes because of a report: only a confirmed entry on the signed known-bad list does. It can also be reported to Steam on its Workshop page.")
 	return p, nil
 }
 
@@ -126,19 +126,19 @@ func SendSuspect(ctx context.Context, a *app.App, ref, note string) (*SuspectPre
 func suspectSendError(err error) error {
 	var re *feedback.RelayError
 	if !errors.As(err, &re) {
-		return errors.New(Tf("could not reach the feedback relay: %v", err))
+		return errors.New(Tf("Couldn't reach the feedback relay: %v", err))
 	}
 	switch re.Code {
 	case "slow_down":
-		return errors.New(T("one report a minute; send it again in a moment"))
+		return errors.New(T("One report a minute. Send it again in a moment."))
 	case "ip_daily":
-		return errors.New(T("this computer has sent enough mod reports today; send it tomorrow"))
+		return errors.New(T("This computer has sent enough mod reports today. Send it tomorrow."))
 	case "daily":
-		return errors.New(T("RimArcho has had too many mod reports today; send it tomorrow"))
+		return errors.New(T("RimArcho has had too many mod reports today. Send it tomorrow."))
 	case "not_found":
-		return errors.New(T("the feedback relay does not take mod reports yet"))
+		return errors.New(T("The feedback relay doesn't take mod reports yet"))
 	}
-	return errors.New(Tf("could not send the report (%s)", re.Code))
+	return errors.New(Tf("Couldn't send the report (%s)", re.Code))
 }
 
 // reportSuspect is Can it run's "Send for review" on a high security item of a Workshop Mod:

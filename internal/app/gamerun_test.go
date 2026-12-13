@@ -119,7 +119,7 @@ func TestRunningSiblingAttribution(t *testing.T) {
 				t.Fatalf("unknown displayed as selected: %+v\n%s", live, status)
 			}
 		} else if tc.want != sibling.Name {
-			if live.Running || !strings.Contains(live.Blocked, "Game Config "+tc.want) || !strings.Contains(status, "Game Config "+tc.want+" is running") {
+			if live.Running || !strings.Contains(live.Blocked, "Game config "+tc.want) || !strings.Contains(status, "Game Config "+tc.want+" is running") {
 				t.Fatalf("sibling displayed as selected: %+v\n%s", live, status)
 			}
 		} else if !live.Running || !strings.Contains(live.Owner, sibling.Name) {

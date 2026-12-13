@@ -50,7 +50,7 @@ func TestDisableOneWeighsDependents(t *testing.T) {
 	if o := act.Options[0]; o.Label != "Disable Solo" {
 		t.Fatalf("first %+v", o)
 	}
-	if o := act.Options[1]; o.Label != "disable Lib (2 enabled mods need it: Uses Lib, Addon)" || !strings.Contains(o.Done, "2 mods that need it") {
+	if o := act.Options[1]; o.Label != "Disable Lib (2 enabled mods need it: Uses Lib, Addon)" || !strings.Contains(o.Done, "2 mods that need it") {
 		t.Fatalf("second %+v", o)
 	}
 }

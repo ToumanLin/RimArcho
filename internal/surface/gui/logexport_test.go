@@ -50,7 +50,7 @@ func TestRule1610ExportLogText(t *testing.T) {
 	if n.name != "ArchoMonitor-entries.txt" || len(n.filters) == 0 || n.filters[0][1] != "*.txt" {
 		t.Errorf("dialog: %q %v", n.name, n.filters)
 	}
-	if want := view.Tf("exported %d entries to %s", 2, file+".txt"); got != want {
+	if want := view.Tf("%d entries exported to %s", 2, file+".txt"); got != want {
 		t.Errorf("said %q, want %q", got, want)
 	}
 	b, err := os.ReadFile(file + ".txt")

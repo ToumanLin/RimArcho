@@ -848,13 +848,13 @@ func (s *sim) findings(tops []*topOp, facts []*PatchFact) []*Finding {
 		sort.Strings(cls)
 		out = append(out, &Finding{Code: "patch.unknown-op", Severity: finding.Info, Layer: "patch", Confidence: finding.Possible,
 			Key: "unknown", Subjects: []string{finding.Inst(m.Instance)},
-			Claim:    fmt.Sprintf("%d operations use mod-defined classes that cannot be simulated; their effect is not known", n),
+			Claim:    fmt.Sprintf("%d operations use mod-defined classes that cannot be simulated · effect unknown", n),
 			Evidence: []finding.Evidence{{Source: finding.Inferred, Text: strings.Join(cls, ", ")}}})
 	}
 	for _, m := range smods {
 		f := &Finding{Code: "patch.too-slow", Severity: finding.Info, Layer: "patch", Confidence: finding.Possible,
 			Key: "too-slow", Subjects: []string{finding.Inst(m.Instance)},
-			Claim: fmt.Sprintf("%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known", len(slow[m]))}
+			Claim: fmt.Sprintf("%d operations not simulated: their XPath takes too long on this list · effect unknown", len(slow[m]))}
 		for k, t := range slow[m] {
 			if k == 10 {
 				f.Evidence = append(f.Evidence, finding.Evidence{Source: finding.Inferred, Text: fmt.Sprintf("… %d more", len(slow[m])-k)})

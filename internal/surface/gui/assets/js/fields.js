@@ -48,7 +48,7 @@ export function editablePath(node, choose, file = false) {
     if (!text) continue;
     text.classList.add("address-pick");
     text.tabIndex = 0; text.setAttribute("role", "button");
-    text.title = path.dataset.path + "\n" + T(file ? "click to choose a file" : "click to choose a folder");
+    text.title = path.dataset.path + "\n" + T(file ? "Click to choose a file" : "Click to choose a folder");
     text.setAttribute("aria-label", text.title);
     text.onclick = e => {
       e.preventDefault(); e.stopPropagation();
@@ -159,7 +159,7 @@ export function fieldList(fields, acts = {}) {
         // a conflict another enabled Mod makes work together (x.by) is fine (05 §4.3)
         const ic = { enabled: f.kind === "conflicts" && !x.by ? icon.err : icon.ok, disabled: icon.warn, missing: f.kind === "conflicts" ? icon.ok : icon.err }[x.state] || "";
         // a translation pack on the Workshop (05 §5.8): its subscribers, the number first
-        const note = x.state === "available" ? (x.count ? "  " + T("%s subscribers").replace("%s", x.count.toLocaleString()) : "  " + T("on the Workshop")) :
+        const note = x.state === "available" ? (x.count ? "  " + T("%s subscribers").replace("%s", x.count.toLocaleString()) : "  " + T("On the Workshop")) :
           x.state === "disabled" ? T(" (not enabled)") : x.state === "missing" ? T(" (not installed)") : x.by ? T(" (made compatible by %s)").replace("%s", x.by) : x.for ? T(" (in place of %s)").replace("%s", x.for) : "";
         line.innerHTML = ic + `<span class="n">${esc(x.name)}</span>` + (note ? `<span class="dim">${esc(note)}</span>` : "");
         v.append(line);
@@ -188,7 +188,7 @@ export function fieldList(fields, acts = {}) {
     }
     r.append(v);
     // acts.bare: the row shows its value only; its actions are in the details' action area
-    // (detail.js), all but a link's own "show where it is"
+    // (detail.js), all but a link's own "Show location"
     const actions = fieldActions(f).filter((a) => !acts.bare || a.act === "linked");
     const bar = actions.length > 1 ? el("span", "facts-acts") : r;
     for (const a of actions) {
@@ -211,7 +211,7 @@ export function fieldActions(f) {
 
 // runFieldAction runs a field's button a (the row's, or the details' action area's).
 export function runFieldAction(a, f, acts = {}) {
-  if (a.act === "url") return api.OpenURL(f.url).then(() => say("ok", T("opened the page")), (e) => say("fail", errText(e)));
+  if (a.act === "url") return api.OpenURL(f.url).then(() => say("ok", T("Page opened")), (e) => say("fail", errText(e)));
   if (a.act === "steam") return api.OpenSteamWorkshop("ws:" + f.value).then((t) => say("ok", t), (e) => say("fail", errText(e)));
   // Mod library › Mod settings at this Mod's files (main.js opens it)
   if (a.act === "settings") return document.dispatchEvent(new CustomEvent("open-mod-settings", { detail: f.target }));
@@ -244,17 +244,17 @@ export async function copy(text, node) {
     t.remove();
     focused?.focus({ preventScroll: true });
   }
-  if (!ok) { say("fail", T("could not copy")); return false; }
+  if (!ok) { say("fail", T("Couldn't copy")); return false; }
   if (!node) return true;
   if (node.classList.contains("address-copy")) {
     clearTimeout(copyTimers.get(node));
     node.innerHTML = icon.ok;
-    node.title = T("copied");
-    node.setAttribute("aria-label", T("copied"));
+    node.title = T("Copied");
+    node.setAttribute("aria-label", T("Copied"));
     node.dataset.copied = "true";
     const status = document.createElement("span");
     status.className = "address-status"; status.setAttribute("role", "status");
-    status.textContent = T("copied"); node.append(status);
+    status.textContent = T("Copied"); node.append(status);
     copyTimers.set(node, setTimeout(() => {
       node.innerHTML = icon.copy; node.title = T("Copy");
       node.setAttribute("aria-label", T("Copy") + ": " + text);
@@ -267,7 +267,7 @@ export async function copy(text, node) {
   if (!row || !node.isConnected) return;
   const old = row.querySelector(".copied");
   if (old) old.remove();
-  const tip = el("span", "copied", T("copied"));
+  const tip = el("span", "copied", T("Copied"));
   tip.setAttribute("role", "status");
   node.after(tip);
   setTimeout(() => tip.remove(), 1600);
@@ -280,8 +280,8 @@ function autoChip(s, ref) {
   c.type = "button";
   const css = s.mapped ? tagCSS(tagColors()[s.name.toLowerCase()]) : "";
   if (css) c.style.setProperty("--tag-c", css);
-  c.title = Tf("suggested: %s", s.why);
-  c.setAttribute("aria-label", Tf("suggested tag %s: %s", s.name, s.why));
+  c.title = Tf("Suggested: %s", s.why);
+  c.setAttribute("aria-label", Tf("Suggested tag %s: %s", s.name, s.why));
   c.onclick = async (e) => {
     const r = c.getBoundingClientRect();
     const pop = await import("./popups.js");

@@ -252,7 +252,7 @@ func (a *App) importEndRule(rep *RimCrowReport, envID, lin, kind string, rules [
 	rep.item(PartCategories, lin, kind, "", false)
 	rep.RuleNew++
 	rep.part(PartCategories).New++
-	r := &store.UserRule{Kind: kind, A: lin, Note: "imported from RimStack", Created: a.Now().UTC()}
+	r := &store.UserRule{Kind: kind, A: lin, Note: "Imported from RimStack", Created: a.Now().UTC()}
 	if !rep.DryRun {
 		if _, err := a.Store.AddRule(envID, r); err != nil {
 			return rules, err
@@ -318,7 +318,7 @@ func (a *App) ImportRimStackRules(path string, dryRun bool) (*RimCrowReport, err
 			rep.part(PartRules).Same++
 			continue
 		}
-		r := &store.UserRule{Kind: order.RuleBefore, A: la, B: lb, Note: "imported from RimStack", Created: a.Now().UTC()}
+		r := &store.UserRule{Kind: order.RuleBefore, A: la, B: lb, Note: "Imported from RimStack", Created: a.Now().UTC()}
 		existing = append(existing, r)
 		rep.RuleNew++
 		rep.part(PartRules).New++

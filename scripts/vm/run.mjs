@@ -605,8 +605,8 @@ async function scenario4() {
       await clickText('button','move to…');await until(async()=>(await uiState()).popup==='directory');
       await c.click('#popup input.field');await c.call('Input.insertText',{text:join(out,'never-moved')});
       await clickText('#popup button','preview move');
-      await until(()=>c.evaluate('[...document.querySelectorAll("#popup button")].some(b=>b.textContent.trim()==="confirm move")'));
-      if(close==='skip')await clickText('#popup button','skip for now');else await press('Escape');
+      await until(()=>c.evaluate('[...document.querySelectorAll("#popup button")].some(b=>b.textContent.trim()==="Confirm move")'));
+      if(close==='skip')await clickText('#popup button',"Skip for now");else await press('Escape');
       await settled('settings');check(`directory ${close} preserves payload and files`,JSON.stringify(domain(await snapshot(`directory-${close}`)))===JSON.stringify(domain(directoryBefore)));
     }
     await editor();

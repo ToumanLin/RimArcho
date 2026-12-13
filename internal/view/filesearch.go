@@ -49,11 +49,11 @@ type FileSearchPage struct {
 func SearchFolder(ix *app.Index, libraryRoot, id, path string) (string, error) {
 	m := ix.ByID[id]
 	if !(m != nil && searchInside(ix.ModDir(m), path, false)) && !((m != nil || strings.HasPrefix(id, "game:")) && searchInside(libraryRoot, path, false)) {
-		return "", errors.New(T("the folder is not there"))
+		return "", errors.New(T("Folder not found"))
 	}
 	dir := filepath.Dir(path)
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		return "", errors.New(T("the folder is not there"))
+		return "", errors.New(T("Folder not found"))
 	}
 	return dir, nil
 }

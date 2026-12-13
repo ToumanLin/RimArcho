@@ -118,18 +118,18 @@ var opTable = []Op{
 
 func opLabel(code string) string {
 	return map[string]string{
-		OpSubRemove: T("remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
-		OpEnable: T("enable"), OpAdd: T("enable"), OpUse: T("use this one in the current list"),
-		OpDisable: T("disable"), OpTakeOut: T("disable"), OpPutBack: T("put back"),
-		OpEnableAt: T("enable at…"), OpMoveTo: T("Move to…"), OpStage: T("stage"), OpSwap: T("switch version…"),
-		OpRemove: T("disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
-		OpSeparate: T("do not list as a copy"),
+		OpSubRemove: T("Remove subscription"), OpSubCheck: T("Check for updates"), OpSubUpdate: T("Update subscription"), OpSubPage: T("Open download page"),
+		OpEnable: T("Enable"), OpAdd: T("Enable"), OpUse: T("Use in current list"),
+		OpDisable: T("disable"), OpTakeOut: T("disable"), OpPutBack: T("Put back"),
+		OpEnableAt: T("Enable at…"), OpMoveTo: T("Move to…"), OpStage: T("stage"), OpSwap: T("Switch version…"),
+		OpRemove: T("Disable in every list"), OpTags: T("Tags"), OpNote: T("Note"),
+		OpSeparate: T("Don't list as a copy"),
 		OpFolder:   T("Open the folder"), OpWorkshop: T("Open the Workshop page"),
 		OpSteam: T("Steam page"),
-		OpPin:   T("Backup this version"), OpPinMods: T("backup into a game's Mods folder"), OpPinUpdate: T("update to the Workshop version"), OpUnpin: T("Stop using this backup"),
+		OpPin:   T("Backup this version"), OpPinMods: T("Back up into a game's Mods folder"), OpPinUpdate: T("Update to Workshop version"), OpUnpin: T("Stop using this backup"),
 		OpMove: T("Move into the backup library"), OpUnhide: T("Unhide"), OpResub: T("resubscribe"),
-		OpUnsub: T("unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("a link, not a folder: show where it is"),
-		OpPackSub:  T("subscribe translation pack"),
+		OpUnsub: T("unsubscribe"), OpDelete: T("Move to the recycle bin"), OpLinked: T("Link, not a folder: show where it is"),
+		OpPackSub:  T("Subscribe translation pack"),
 		OpTextures: T("Convert textures to DDS"), OpTexClean: T("Remove the converted textures"),
 	}[code]
 }
@@ -138,8 +138,8 @@ func opLabel(code string) string {
 // pane shows the word, the phrase is its hover text (16 §4.1).
 func opShort(code string) string {
 	return map[string]string{
-		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("stop using"),
-		OpMove: T("to library"), OpTextures: T("optimise"), OpTexClean: T("remove DDS"), OpPackSub: T("Translation"),
+		OpSeparate: T("split"), OpPin: T("backup"), OpPinUpdate: T("update"), OpUnpin: T("Stop using"),
+		OpMove: T("To library"), OpTextures: T("Optimise"), OpTexClean: T("Remove DDS"), OpPackSub: T("Translation"),
 		OpSubCheck: T("Check"), OpSubUpdate: T("update"), OpSubRemove: T("Remove"), OpDelete: T("Delete"), OpSubPage: T("download page"),
 	}[code]
 }
@@ -422,9 +422,9 @@ func LinkedText(ix *app.Index, m *store.Mod) string {
 	}
 	switch who := app.LinkMaker(link); who {
 	case "":
-		return Tf("%s is a link another tool made: delete the link there or in this folder; its target stays", link)
+		return Tf("%s is a link another tool made. Delete the link there or in this folder. Its target stays.", link)
 	default:
-		return Tf("%s is a link %s made: remove it in %s, or delete the link in this folder; its target stays", link, who, who)
+		return Tf("%s is a link %s made. Remove it in %s or delete the link in this folder. Its target stays.", link, who, who)
 	}
 }
 

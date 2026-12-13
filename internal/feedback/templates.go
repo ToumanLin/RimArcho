@@ -57,7 +57,7 @@ type Template struct {
 // question; the item is what showed the data.
 const DataFinding = "finding"
 
-// FilesQuestion is the bug kind's "files were changed or lost" box: ticked, the report
+// FilesQuestion is the bug kind's "Files changed or lost" box: ticked, the report
 // carries the recent operations and the relay labels it priority.
 const FilesQuestion = "files"
 
@@ -77,46 +77,46 @@ const (
 
 // Templates are the six kinds in the order the page lists them.
 var Templates = []Template{
-	{Kind: KindFeature, Label: "feature request", Lead: "something RimArcho could do",
+	{Kind: KindFeature, Label: "Feature request", Lead: "Something RimArcho could do",
 		Questions: []Question{
-			{Key: "want", Label: "what you want to do", Form: FormText},
-			{Key: "now", Label: "how you do it now, or what is in the way", Form: FormText, Optional: true},
-			{Key: "others", Label: "how other tools do it", Form: FormText, Optional: true},
+			{Key: "want", Label: "What you want to do", Form: FormText},
+			{Key: "now", Label: "How it is done now, or what is in the way", Form: FormText, Optional: true},
+			{Key: "others", Label: "How other tools do it", Form: FormText, Optional: true},
 		}},
 	{Kind: KindBug, Label: "bug", Lead: "RimArcho did something wrong",
 		Questions: []Question{
-			{Key: "did", Label: "what you did", Form: FormText, Hint: "the steps, one per line"},
-			{Key: "expected", Label: "what you expected", Form: FormText},
-			{Key: "actual", Label: "what happened instead", Form: FormText},
-			{Key: "every", Label: "does it happen again", Form: FormChoice, Choices: []string{"every time", "sometimes", "only once"}, Optional: true},
-			{Key: FilesQuestion, Label: "files were changed or lost", Form: FormCheck, Optional: true},
+			{Key: "did", Label: "What you did", Form: FormText, Hint: "Steps, one per line"},
+			{Key: "expected", Label: "What you expected", Form: FormText},
+			{Key: "actual", Label: "What happened instead", Form: FormText},
+			{Key: "every", Label: "Does it happen again?", Form: FormChoice, Choices: []string{"Every time", "sometimes", "Only once"}, Optional: true},
+			{Key: FilesQuestion, Label: "Files changed or lost", Form: FormCheck, Optional: true},
 		},
 		Attach: []string{"log", "ops"}},
-	{Kind: KindDiagnosis, Label: "wrong diagnosis", Lead: "a false alarm, or a problem RimArcho missed",
+	{Kind: KindDiagnosis, Label: "Wrong diagnosis", Lead: "A false alarm, or a problem RimArcho missed",
 		Questions: []Question{
-			{Key: "finding", Label: "which diagnosis", Form: FormFinding, Hint: "pick one, or describe the one RimArcho missed"},
-			{Key: "why", Label: "why you think it is wrong", Form: FormText},
-			{Key: "game", Label: "what happened in the game", Form: FormText, Optional: true},
+			{Key: "finding", Label: "Which diagnosis", Form: FormFinding, Hint: "Pick one, or describe the one RimArcho missed"},
+			{Key: "why", Label: "Why it is wrong", Form: FormText},
+			{Key: "game", Label: "What happened in the game", Form: FormText, Optional: true},
 		},
 		Attach: []string{"mods", "problems"}, Auto: []string{"finding"}},
-	{Kind: KindData, Label: "outdated data", Lead: "shared-log data or the replacement library",
+	{Kind: KindData, Label: "Outdated data", Lead: "Shared-log data or the replacement library",
 		Questions: []Question{
 			{Key: "mod", Label: "which Mod", Form: FormMod, Hint: "packageId or Workshop ID"},
-			{Key: "should", Label: "what it should be", Form: FormText, Hint: "for example: this Mod has been replaced by …"},
-			{Key: "source", Label: "a link that shows it", Form: FormURL, Optional: true},
+			{Key: "should", Label: "What it should be", Form: FormText, Hint: "For example: this mod has been replaced by …"},
+			{Key: "source", Label: "A link that shows it", Form: FormURL, Optional: true},
 		},
 		Attach: []string{"mods", "problems"}, Auto: []string{"mod", "data"}},
-	{Kind: KindL10n, Label: "translation fix", Lead: "wording that reads oddly in your language",
-		Note: "press ctrl+\\ to show each element's code, then write the code and the wording you suggest",
+	{Kind: KindL10n, Label: "Translation fix", Lead: "Wording that reads oddly in your language",
+		Note: "Press ctrl+\\ to show each element's code, then write the code and the suggested wording",
 		Questions: []Question{
-			{Key: L10nQuestion, Label: "codes and corrections", Form: FormFixes, Hint: "one per line: hom22 → the wording you suggest"},
-			{Key: "note", Label: "anything else", Form: FormText, Optional: true},
+			{Key: L10nQuestion, Label: "Codes and corrections", Form: FormFixes, Hint: "One per line: hom22 → suggested wording"},
+			{Key: "note", Label: "Anything else", Form: FormText, Optional: true},
 		},
 		Auto: []string{"refnums"}},
-	{Kind: KindOther, Label: "other / help", Lead: "a question, or anything else",
-		Note: "a problem in the game or in a Mod itself? its Mod page usually answers it sooner",
+	{Kind: KindOther, Label: "Other / help", Lead: "A question, or anything else",
+		Note: "A problem in the game or a mod itself? Its mod page usually answers sooner.",
 		Questions: []Question{
-			{Key: "text", Label: "what you want to say", Form: FormText},
+			{Key: "text", Label: "What you want to say", Form: FormText},
 		},
 		Attach: []string{"ops"}},
 }

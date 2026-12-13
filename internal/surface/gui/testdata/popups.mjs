@@ -16,7 +16,7 @@ test("opening over a popup that refuses to close keeps it", async () => {
   }, { document: { activeElement: null } });
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
   let busy = true, closed = 0;
-  pop.open("ask", "install RimArcho", (box, p) => { p.canClose = () => !busy; p.onclose = () => closed++; });
+  pop.open("ask", "Install RimArcho", (box, p) => { p.canClose = () => !busy; p.onclose = () => closed++; });
   const dialog = S.popup;
   pop.open("palette", "Command palette", () => {});
   assert.equal(S.popup, dialog, "the busy dialog stays");
@@ -102,10 +102,10 @@ test("a confirmation's onCancel runs on cancel, not on go", async () => {
   pop.initPopups({ renderWhere() {}, renderHeads() {} });
   let back = 0, went = 0;
   const buttons = () => popup.querySelectorAll("button");
-  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  pop.confirm("game folder", ["Every game config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
   buttons().find(b => b.className !== "go").onclick();
   assert.equal(back, 1, "cancel goes back");
-  pop.confirm("game folder", ["every Game Config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
+  pop.confirm("game folder", ["Every game config on this game folder moves with it:", "main, sib"], "locate", () => went++, "apply", () => back++);
   buttons().find(b => b.className === "go").onclick();
   await new Promise(r => setImmediate(r));
   assert.equal(back, 1, "go does not go back");
@@ -127,7 +127,7 @@ test("a sentence with a colon is a line, a name and its value a fact row", async
 });
 
 // A dialog that is not a confirmation starts on the button that shows the enter cap, so Enter
-// presses it wherever it stands in the row: the sort steps put "stop here" first and Enter
+// presses it wherever it stands in the row: the sort steps put "Stop here" first and Enter
 // closed the dialog, applying nothing (V1 2026-12-03 bug 1). The real sort-steps dialog opens
 // through the real modal setup; the RAM warning's kind (no enter cap) still starts on Cancel.
 test("a dialog starts on its enter button: the sort steps' enter applies step after step", async () => {
@@ -170,7 +170,7 @@ test("a dialog starts on its enter button: the sort steps' enter applies step af
   for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0));
   assert.equal(S.popup?.kind, "sort-steps");
   const first = popup.querySelector(".btns button");
-  assert.equal(first.textContent.startsWith("stop here"), true, "stop here stays first in the row");
+  assert.equal(first.textContent.startsWith("Stop here"), true, "stop here stays first in the row");
   assert.equal(doc.activeElement?.className, "go", "the dialog starts on the button with the enter cap, not stop here");
   const settle = async () => { for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); };
   doc.activeElement.click();
@@ -183,12 +183,12 @@ test("a dialog starts on its enter button: the sort steps' enter applies step af
   await settle();
   assert.deepEqual(applied, ["enable", "use-installed"], "enter again applies the next step");
   // a step whose button is off: the focus is on stop here, and enter stops
-  assert.equal(doc.activeElement?.textContent.startsWith("stop here"), true, doc.activeElement?.textContent);
+  assert.equal(doc.activeElement?.textContent.startsWith("Stop here"), true, doc.activeElement?.textContent);
 
   // no enter cap: the first button, as the RAM warning and uninstall always had
   pop.close();
   pop.open("url", "t", (box, p) => {
-    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "launch anyway");
+    const btns = el("div", "btns"), no = el("button", "", "cancel"), yes = el("button", "go", "Launch anyway");
     btns.append(no, yes); box.append(btns);
   });
   assert.equal(doc.activeElement?.textContent, "cancel");

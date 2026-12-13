@@ -69,5 +69,5 @@ test("a list switched mid-press says why nothing started", async () => {
   release();
   await flush();
   assert.equal(h.launched, 0, "another list is not launched by a press meant for the first");
-  assert.ok(h.said.some(([, t]) => /press launch again/.test(t)), "the status line says why: " + JSON.stringify(h.said));
+  assert.ok(h.said.some(([, t]) => /Press Start again/.test(t)), "the status line says why: " + JSON.stringify(h.said));
 });

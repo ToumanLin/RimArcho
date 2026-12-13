@@ -175,8 +175,8 @@ func (s *API) Backgrounds() *BgPage {
 			out.Setting.Stars[i] = b.Key
 		}
 	}
-	game := BgGroup{Name: view.T("the game's own"), Items: []BgItem{}}
-	files := BgGroup{Name: view.T("your images"), Files: true, Items: []BgItem{}}
+	game := BgGroup{Name: view.T("From the game"), Items: []BgItem{}}
+	files := BgGroup{Name: view.T("Custom images"), Files: true, Items: []BgItem{}}
 	var mods []BgGroup
 	for _, b := range s.bgListLocked() {
 		it := BgItem{Key: b.Key, Label: b.Label, Thumb: bgURL(b, true), Full: bgURL(b, false)}
@@ -223,7 +223,7 @@ var bgFilters = [][2]string{{"Images (*.png;*.jpg;*.jpeg)", "*.png;*.jpg;*.jpeg"
 // there is no dialog), adds it to the player's images and selects it. "" when cancelled.
 func (s *API) AddBackgroundFile(path string) (string, error) {
 	if path == "" && s.x.native != nil {
-		p, err := s.x.native.openFile(view.T("pick a background image"), bgFilters)
+		p, err := s.x.native.openFile(view.T("Pick a background image"), bgFilters)
 		if err != nil || p == "" {
 			return "", err
 		}
@@ -236,7 +236,7 @@ func (s *API) AddBackgroundFile(path string) (string, error) {
 	switch strings.ToLower(filepath.Ext(path)) {
 	case ".png", ".jpg", ".jpeg":
 	default:
-		return "", errors.New(view.T("pick a PNG or JPG image"))
+		return "", errors.New(view.T("Pick a PNG or JPG image"))
 	}
 	if _, err := s.a.BackgroundImage(path, app.BgThumb); err != nil { // readable, and cached now
 		return "", err

@@ -40,7 +40,7 @@ func (a *App) applyLinkChanges(mods string, changes []LinkChange, step func(Link
 	probe := a.stepProbe()
 	for _, c := range changes {
 		if probe(filepath.Dir(mods)) != nil {
-			return fmt.Errorf("affected game is running: %s", filepath.Dir(mods))
+			return fmt.Errorf("Affected game running: %s", filepath.Dir(mods))
 		}
 		var id [16]byte
 		if _, err := rand.Read(id[:]); err != nil {

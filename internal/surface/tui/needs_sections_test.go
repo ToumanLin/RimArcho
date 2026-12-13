@@ -30,7 +30,7 @@ func TestG13NeedsSectionsTUI(t *testing.T) {
 				t.Fatalf("tab %d", m.tab)
 			}
 			s := ansi.Strip(m.View())
-			chip := ic.evDeclared + " " + T("declared by the mod") + "  About.xml modDependencies"
+			chip := ic.evDeclared + " " + T("Declared by the mod") + "  About.xml modDependencies"
 			for _, want := range []string{T(view.SectionTitles[view.SectionBefore]) + "  1", "Alpha should load after Harmony", chip} {
 				if !strings.Contains(s, want) {
 					t.Fatalf("no %q:\n%s", want, s)
@@ -106,8 +106,8 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	m.prob.rail = &view.Rail{Updates: view.RailUpdates{Changed: 3, Attention: 1, Since: "since you last played", Pending: 2}, Security: view.RailSecurity{Read: 4, Mods: 5}}
 	s = lines()
 	for _, want := range []string{
-		T("Mod updates") + "  " + Tf("%d mods changed", 3) + T(", ") + T("1 needs a look") + " since you last played" + T("; ") + Tf("%d updates waiting", 2),
-		T("mod security check") + "  " + T("no problem found so far") + T("; ") + T("1 mod not read yet"),
+		T("Mod updates") + "  " + Tf("%d mods changed", 3) + T(", ") + T("1 to review") + " since you last played" + " · " + Tf("%d updates waiting", 2),
+		T("Mod security check") + "  " + T("no problem found so far") + " · " + T("1 mod not read yet"),
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("no %q:\n%s", want, s)
@@ -118,10 +118,10 @@ func TestNeedsStatusLinesAndMore(t *testing.T) {
 	m.composeNeeds()
 	s = lines()
 	for _, want := range []string{
-		T("Mod updates") + "  " + T("No changes") + " since you last played" + T("; ") + T("Updates not checked yet"),
-		T("mod security check") + "  " + T("no problem found"),
+		T("Mod updates") + "  " + T("No changes") + " since you last played" + " · " + T("Updates not checked yet"),
+		T("Mod security check") + "  " + T("no problem found"),
 		"0 " + T(view.SectionTitles[view.SectionErrors]) + T(", ") + "0 " + T(view.SectionTitles[view.SectionHint]),
-		T("nothing to handle in this list"),
+		T("Nothing to fix in this list"),
 	} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("empty page: no %q:\n%s", want, s)
@@ -257,16 +257,16 @@ func TestNeedsMemoryLastRunOnce(t *testing.T) {
 }
 
 // TestRule16RunLineCountsWarnings: a last run without errors whose log had warnings (failed
-// patches, missing references) is "N warnings last time", never "no errors last time" (16
+// patches, missing references) is "N warnings last time", never "No errors last run" (16
 // §2.4; 1.1.11 VM run V2).
 func TestRule16RunLineCountsWarnings(t *testing.T) {
 	m := &model{}
 	m.prob.run = &view.RunSummary{Warnings: 12}
-	if l := m.runLine(); !strings.Contains(l, Tf("%d warnings last time", 12)) || strings.Contains(l, T("no errors last time")) {
+	if l := m.runLine(); !strings.Contains(l, Tf("%d warnings last time", 12)) || strings.Contains(l, T("No errors last run")) {
 		t.Fatalf("run line %q", l)
 	}
 	m.prob.run = &view.RunSummary{}
-	if l := m.runLine(); !strings.Contains(l, T("no errors last time")) {
+	if l := m.runLine(); !strings.Contains(l, T("No errors last run")) {
 		t.Fatalf("a quiet run %q", l)
 	}
 }

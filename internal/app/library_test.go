@@ -108,7 +108,7 @@ func TestLibraryStates(t *testing.T) {
 		t.Errorf("two copies in Mods/: want one ignored, got %d of %d", ignored, len(lock.Instances))
 	}
 	if libLineage(t, lib, "Oldie").Instances[0].Versions[0] != "1.4" {
-		t.Error("supported versions")
+		t.Error("Supported versions")
 	}
 }
 

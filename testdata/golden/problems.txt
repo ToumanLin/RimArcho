@@ -44,13 +44,13 @@ launch: dry run (steam), nothing written
   command: $ROOT/Steam/steam.exe -applaunch 294100
   before you play: 3 problems that often cause errors in the game (they do not block the launch)
     warning patch.no-match  #hnyg Compat: Patches/Compat.xml:2 Verse.PatchOperationAdd(Defs/ThingDef[defName="Lib_Gun"]) matched nothing (target-inactive, unguarded-optional)
-      why: patches that find nothing usually fail with red errors: such mods were error sources in 37% of logs (4.5% by chance)
+      why: Patches that find nothing usually log red errors; such mods were error sources in 37% of logs (4.5% by chance)
       fix: archo enable nyh3
     error incompat.active  #z3bw Needy is incompatible with #i4uc, and both are enabled
-      why: their authors say these mods do not work together: they were error sources in 26% of logs (7.3% by chance)
+      why: Their authors say these mods do not work together; such mods were error sources in 26% of logs (7.3% by chance)
       fix: archo disable i4uc
     error dep.missing  #z3bw Needy requires Absent Library (pkg:tester.absent), which is not installed
-      why: a mod without its dependency fails in parts: such mods were error sources in 10% of logs (4.4% by chance)
+      why: A mod without its dependency fails in parts. Such mods were error sources in 10% of logs (4.4% by chance)
       fix: subscribe: https://steamcommunity.com/sharedfiles/filedetails/?id=123456
 next:
   archo launch
@@ -169,10 +169,10 @@ launch: dry run (steam), nothing written
   command: $ROOT/Steam/steam.exe -applaunch 294100
   before you play: 2 problems that often cause errors in the game (they do not block the launch)
     warning patch.no-match  #hnyg Compat: Patches/Compat.xml:2 Verse.PatchOperationAdd(Defs/ThingDef[defName="Lib_Gun"]) matched nothing (target-inactive, unguarded-optional)
-      why: patches that find nothing usually fail with red errors: such mods were error sources in 37% of logs (4.5% by chance)
+      why: Patches that find nothing usually log red errors; such mods were error sources in 37% of logs (4.5% by chance)
       fix: archo enable nyh3
     error dep.missing  #z3bw Needy requires Absent Library (pkg:tester.absent), which is not installed
-      why: a mod without its dependency fails in parts: such mods were error sources in 10% of logs (4.4% by chance)
+      why: A mod without its dependency fails in parts. Such mods were error sources in 10% of logs (4.4% by chance)
       fix: subscribe: https://steamcommunity.com/sharedfiles/filedetails/?id=123456
 next:
   archo launch
@@ -192,7 +192,7 @@ $ archo mod #hnyg
     path: $ROOT/Steam/steamapps/common/RimWorld/Mods/Compat
   files: 2 (550 B), 2 semantic
   security: nothing found
-  category: patches (only patches: 1 XML in Patches, no Defs or DLL)
+  category: patches (Only patches: 1 XML in Patches, no Defs or DLL)
   seen: first 2026-10-01 10:00, last 2026-10-01 10:00
   changes: 1, latest discovered 2026-10-01 (archo changes hnyg)
 next:

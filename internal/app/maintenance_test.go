@@ -163,7 +163,7 @@ func TestMaintenanceGameRefusalAndReclaimsSpace(t *testing.T) {
 	e := testkit.New(t)
 	e.AddEnv(false)
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 123} }
-	if _, _, err := e.App.DBVacuum(); err == nil || !strings.Contains(err.Error(), "close the game first") {
+	if _, _, err := e.App.DBVacuum(); err == nil || !strings.Contains(err.Error(), "Close the game first") {
 		t.Fatalf("game refusal: %v", err)
 	}
 	e.App.GameProbe = func(string) *app.GameRun { return nil }

@@ -63,7 +63,7 @@ type FeedbackAttach struct {
 func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n *Needs) *FeedbackAttach {
 	out := &FeedbackAttach{Send: feedback.RelayURL() != ""}
 	if o.Kind != "" {
-		out.Basic = append(out.Basic, Tf("report: %s", T(feedback.TemplateOf(o.Kind).Label)))
+		out.Basic = append(out.Basic, Tf("Report: %s", T(feedback.TemplateOf(o.Kind).Label)))
 	}
 	out.Basic = append(out.Basic, "RimArcho "+buildinfo.String())
 	if st != nil && st.Ix != nil && st.Ix.Env != nil && st.Ix.Env.GameVersion != "" {
@@ -77,7 +77,7 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 		out.Basic = append(out.Basic, feedbackDataLines(a)...)
 	}
 	if o.Kind == feedback.KindL10n {
-		out.Basic = append(out.Basic, Tf("interface language: %s", Lang()))
+		out.Basic = append(out.Basic, Tf("Interface language: %s", Lang()))
 	}
 	home, _ := os.UserHomeDir()
 	scrub := func(lines []string) []string {
@@ -101,21 +101,21 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 		out.Sections = append(out.Sections, feedback.Section{Key: "mod", Heading: Tf("The Mod %s", m), Lines: scrub(feedbackMod(a, st, m))})
 	}
 
-	mods := FeedbackPart{Key: "mods", Label: T("Enabled mods"), Note: T("no Game Config yet"), None: true}
+	mods := FeedbackPart{Key: "mods", Label: T("Enabled mods"), Note: T("No game config yet"), None: true}
 	if loaded && st.Plan != nil {
-		mods.Note, mods.None = Tf("list “%s”, %d mods", st.Plan.Name, len(st.List)), false
+		mods.Note, mods.None = Tf("List “%s” · %d mods", st.Plan.Name, len(st.List)), false
 		if o.Mods {
 			out.Sections = append(out.Sections, feedback.Section{Key: "mods", Heading: Tf("Enabled mods (list “%s”, %d)", st.Plan.Name, len(st.List)), Lines: feedbackMods(st)})
 		}
 	}
-	paths := FeedbackPart{Key: "paths", Label: T("Paths"), Note: T("the game, its data, the mod folders and RimArcho's data; your user name becomes %USERPROFILE%")}
+	paths := FeedbackPart{Key: "paths", Label: T("Paths"), Note: T("The game, its data, the mod folders and RimArcho's data · the user name becomes %USERPROFILE%")}
 	if o.Paths {
 		out.Sections = append(out.Sections, feedback.Section{Key: "paths", Heading: T("Paths"), Lines: scrub(feedbackPaths(a, st))})
 	}
-	logPart := FeedbackPart{Key: "log", Label: T("Game log"), Note: T("no game log yet"), None: true}
+	logPart := FeedbackPart{Key: "log", Label: T("Game log"), Note: T("No game log yet"), None: true}
 	if loaded {
 		if files := LogFiles(a, st); len(files) > 0 {
-			logPart.Note, logPart.None = Tf("the errors in Player.log of %s", files[0].When), false
+			logPart.Note, logPart.None = Tf("Errors in Player.log of %s", files[0].When), false
 			if o.Log {
 				lines, pending := feedbackLog(a, st)
 				out.Pending = pending
@@ -125,14 +125,14 @@ func FeedbackAttachments(a *app.App, st *app.LoadoutState, o FeedbackOptions, n 
 			}
 		}
 	}
-	ops := FeedbackPart{Key: "ops", Label: T("Recent operations"), Note: T("nothing recorded yet"), None: true}
+	ops := FeedbackPart{Key: "ops", Label: T("Recent operations"), Note: T("Nothing recorded yet"), None: true}
 	if n := min(a.Ops.Count(), FeedbackOps); n > 0 {
-		ops.Note, ops.None = Tf("the newest %d of what RimArcho did to your files", n), false
+		ops.Note, ops.None = Tf("Newest %d of RimArcho's file operations", n), false
 		if o.Ops {
 			out.Sections = append(out.Sections, feedback.Section{Key: "ops", Heading: Tf("Recent operations (the newest %d)", n), Lines: scrub(OpsLines(a, FeedbackOps))})
 		}
 	}
-	probs := FeedbackPart{Key: "problems", Label: T("Problems"), Note: T("open Diagnostics first"), None: true}
+	probs := FeedbackPart{Key: "problems", Label: T("Problems"), Note: T("Open Diagnostics first"), None: true}
 	if n != nil {
 		lines := feedbackProblems(n)
 		probs.Note, probs.None = Tf("Diagnostics: %d items", len(lines)), len(lines) == 0
@@ -156,7 +156,7 @@ func feedbackCheckLine(a *app.App, st *app.LoadoutState) string {
 		return T("Mod check: none finished yet")
 	}
 	r := s.Run
-	line := Tf("Mod check: finished %s, %d operations in %d ms", r.Finished.Local().Format("2006-01-02 15:04"), r.Stats.TopOps, r.Stats.PatchMs)
+	line := Tf("Mod check: finished %s · %d operations · %d ms", r.Finished.Local().Format("2006-01-02 15:04"), r.Stats.TopOps, r.Stats.PatchMs)
 	if r.Stats.SlowestOp != "" {
 		line += "; " + Tf("slowest %s, %d ms", r.Stats.SlowestOp, r.Stats.SlowestMs)
 	}
@@ -174,9 +174,9 @@ func feedbackCheckLine(a *app.App, st *app.LoadoutState) string {
 func feedbackDataLines(a *app.App) []string {
 	out := []string{corpusChip(a).Tip}
 	if di := a.DataStatus()["replacements"]; di != nil {
-		out = append(out, Tf("replacement library: %d entries, %s", di.Entries, ShortDate(di.Fetched)))
+		out = append(out, Tf("Replacement library: %d entries · %s", di.Entries, ShortDate(di.Fetched)))
 	} else {
-		out = append(out, T("replacement library: not downloaded"))
+		out = append(out, T("Replacement library: not downloaded"))
 	}
 	return out
 }
@@ -229,7 +229,7 @@ func feedbackFinding(a *app.App, st *app.LoadoutState, n *Needs, id string) []st
 			return out
 		}
 	}
-	return []string{T("not on Diagnostics now")}
+	return []string{T("Not on Diagnostics now")}
 }
 
 // LogFindingPrefix starts the diagnosis ID of a game log cluster, "log:Player.log:E3": the
@@ -245,7 +245,7 @@ func LogFinding(path, id string) string {
 // kind, count and first line, then who it is attributed to and why.
 func feedbackLogCluster(a *app.App, st *app.LoadoutState, ref string) []string {
 	file, id, ok := strings.Cut(strings.TrimPrefix(ref, LogFindingPrefix), ":")
-	gone := []string{T("not in the game log now")}
+	gone := []string{T("Not in the game log now")}
 	if !ok || st == nil || st.Ix == nil || st.Ix.Env == nil {
 		return gone
 	}
@@ -320,7 +320,7 @@ func feedbackMods(st *app.LoadoutState) []string {
 		if name == "" {
 			name = e.Missing
 		}
-		out = append(out, fmt.Sprintf("%d. %s  (%s)", i+1, name, T("not installed")))
+		out = append(out, fmt.Sprintf("%d. %s  (%s)", i+1, name, T("Not installed")))
 	}
 	return out
 }
@@ -381,7 +381,7 @@ func truncateRunes(s string, n int) string {
 
 // ComposeFeedback is the issue for what the player wrote and the attachments read last.
 func ComposeFeedback(title, text string, at *FeedbackAttach) feedback.Result {
-	d := feedback.Draft{Title: title, Text: text, Paste: T("The full text was too long for the link; RimArcho copied it. Paste it here.")}
+	d := feedback.Draft{Title: title, Text: text, Paste: T("The full text was too long for the link. RimArcho copied it: paste it here.")}
 	if at != nil {
 		d.Basic, d.Sections = at.Basic, at.Sections
 	}
@@ -404,7 +404,7 @@ func FeedbackPreview(text string, at *FeedbackAttach) string {
 		parts = append(parts, p)
 	}
 	if at != nil {
-		part(T("basic information"), at.Basic)
+		part(T("Basic information"), at.Basic)
 		for _, s := range at.Sections {
 			part(s.Heading, s.Lines)
 		}
@@ -418,7 +418,7 @@ func FeedbackPreview(text string, at *FeedbackAttach) string {
 func SendFeedback(ctx context.Context, title, text, contact string, at *FeedbackAttach) (feedback.Sent, error) {
 	relay := feedback.RelayURL()
 	if relay == "" {
-		return feedback.Sent{}, errors.New(T("RimArcho has no feedback relay; open GitHub instead"))
+		return feedback.Sent{}, errors.New(T("RimArcho has no feedback relay. Open GitHub instead."))
 	}
 	title = strings.TrimSpace(title)
 	if title == "" {
@@ -426,7 +426,7 @@ func SendFeedback(ctx context.Context, title, text, contact string, at *Feedback
 		title = truncateRunes(strings.TrimSpace(first), 60)
 	}
 	if title == "" {
-		return feedback.Sent{}, errors.New(T("write a title or what happened first"))
+		return feedback.Sent{}, errors.New(T("Write a title or what happened first"))
 	}
 	d := feedback.Draft{Title: title, Text: text, More: T("… %d more lines")}
 	if at != nil {
@@ -447,25 +447,25 @@ func SendFeedback(ctx context.Context, title, text, contact string, at *Feedback
 func feedbackSendError(err error) error {
 	var re *feedback.RelayError
 	if !errors.As(err, &re) {
-		return errors.New(Tf("could not reach the feedback relay: %v", err))
+		return errors.New(Tf("Couldn't reach the feedback relay: %v", err))
 	}
 	switch re.Code {
 	case "slow_down":
-		return errors.New(T("one report a minute; send it again in a moment"))
+		return errors.New(T("One report a minute. Send it again in a moment."))
 	case "ip_daily":
-		return errors.New(T("this computer has sent enough reports today; send it tomorrow or open GitHub"))
+		return errors.New(T("This computer reached today's report limit. Send it tomorrow or open GitHub."))
 	case "daily":
-		return errors.New(T("RimArcho has had too many reports today; send it tomorrow or open GitHub"))
+		return errors.New(T("RimArcho received too many reports today. Send it tomorrow or open GitHub."))
 	case "too_long":
-		return errors.New(T("the report is too long; untick an attachment or shorten the contact"))
+		return errors.New(T("The report is too long. Untick an attachment or shorten the contact."))
 	case "delivery_pending":
-		return errors.New(T("feedback is not yet confirmed; send again without changing the draft to check"))
+		return errors.New(T("Feedback not confirmed yet. Send the unchanged draft again to check."))
 	case "delivery_unconfirmed":
-		return errors.New(T("feedback could not be confirmed; check the repository before sending it again"))
+		return errors.New(T("Feedback not confirmed. Check the repository before sending it again."))
 	case "one_at_a_time":
-		return errors.New(T("the feedback relay takes one problem at a time for now; send them one by one"))
+		return errors.New(T("The feedback relay takes one problem at a time for now. Send them one by one."))
 	}
-	return errors.New(Tf("the feedback relay could not file it (%s); open GitHub instead", re.Code))
+	return errors.New(Tf("The feedback relay couldn't file it (%s). Open GitHub instead.", re.Code))
 }
 
 // FeedbackProblem is one problem of a report: its template, the title, the answers by
@@ -612,19 +612,19 @@ func ComposeProblem(p FeedbackProblem, at *FeedbackAttach) feedback.Result {
 func SendFeedbackProblems(ctx context.Context, ps []FeedbackProblem, ats []*FeedbackAttach, contact string) ([]feedback.Sent, error) {
 	relay := feedback.RelayURL()
 	if relay == "" {
-		return nil, errors.New(T("RimArcho has no feedback relay; open GitHub instead"))
+		return nil, errors.New(T("RimArcho has no feedback relay. Open GitHub instead."))
 	}
 	if len(ps) == 0 {
-		return nil, errors.New(T("write a title or what happened first"))
+		return nil, errors.New(T("Write a title or what happened first"))
 	}
 	if len(ps) > feedback.MaxSplit {
-		return nil, errors.New(Tf("at most %d problems at once", feedback.MaxSplit))
+		return nil, errors.New(Tf("At most %d problems at once", feedback.MaxSplit))
 	}
 	var rs []feedback.Report
 	for i, p := range ps {
 		title := p.TitleOrFirst()
 		if title == "" {
-			return nil, errors.New(T("write a title or what happened first"))
+			return nil, errors.New(T("Write a title or what happened first"))
 		}
 		d := feedback.Draft{Title: title, Text: p.Text(), More: T("… %d more lines")}
 		if i < len(ats) && ats[i] != nil {

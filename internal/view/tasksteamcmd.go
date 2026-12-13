@@ -15,25 +15,25 @@ const steamCMDStallAfter = time.Minute
 func steamCMDStepText(it app.TaskItem) string {
 	switch it.Step {
 	case app.SteamCMDQueued:
-		return T("waiting for another SteamCMD run")
+		return T("Waiting for another SteamCMD run")
 	case app.SteamCMDStart:
-		return T("starting SteamCMD…")
+		return T("Starting SteamCMD…")
 	case app.SteamCMDUpdate:
 		return T("SteamCMD is updating itself")
 	case app.SteamCMDLogin:
-		return T("signing in to Steam")
+		return T("Signing in to Steam")
 	case app.SteamCMDPrepare:
-		return T("asking Steam for the files")
+		return T("Asking Steam for the file list")
 	case app.SteamCMDDownload, app.SteamCMDVerify:
 		if it.Size > 0 && it.Got > 0 {
-			return Tf("downloading %d%%", min(int(float64(it.Got)*100/float64(it.Size)), 99))
+			return Tf("Downloading %d%%", min(int(float64(it.Got)*100/float64(it.Size)), 99))
 		}
 		if it.Step == app.SteamCMDVerify {
-			return T("checking the files already there")
+			return T("Checking the files already there")
 		}
-		return T("downloading")
+		return T("Downloading")
 	case app.SteamCMDCommit:
-		return T("moving the files into place")
+		return T("Moving the files into place")
 	}
 	return ""
 }
@@ -52,7 +52,7 @@ func steamCMDLine(t *app.Task, now time.Time) string {
 		text := steamCMDStepText(it)
 		if it.Moved > 0 {
 			if still := now.Sub(time.UnixMilli(it.Moved)); still >= steamCMDStallAfter {
-				text = Tf("%s, nothing has moved for %s", text, DurText(still))
+				text = Tf("%s · no progress for %s", text, DurText(still))
 			}
 		}
 		if it.Name == "" {

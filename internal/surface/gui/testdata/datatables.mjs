@@ -70,8 +70,8 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     const menu = h.menus.at(-1);
     assert.equal(menu[3], true);
     const find = (s) => menu[2].find((a) => a.label === s);
-    assert.ok(find("sort by " + columns[1].title));
-    assert.ok(find("move " + columns[0].title + " left"));
+    assert.ok(find("Sort by " + columns[1].title));
+    assert.ok(find("Move " + columns[0].title + " left"));
     find(columns[1].title).run();
     assert.ok(!t.visible().find((c) => c.key === extra));
     assert.ok(t.visible().find((c) => c.key === "name"));
@@ -83,7 +83,7 @@ test("columns round trip separately for every table; menus and keyboard reach ev
     t.key(event("<")); assert.equal(t.state.cols.find((c) => c.key === "name").w, columns[0].w - 24);
     head.children[0].oncontextmenu(event("", { clientX: 10, clientY: 20 }));
     assert.equal(h.menus.at(-1)[3], false);
-    h.menus.at(-1)[2].find((a) => a.label === "reset the columns").run();
+    h.menus.at(-1)[2].find((a) => a.label === "Reset columns").run();
     assert.deepEqual(JSON.parse(h.saved.get(key)).map((c) => c.key), Array.from(columns, (c) => c.key));
     const cell = head.children[0], edge = cell.querySelector(".rz");
     cell.onpointerdown(event("", { button: 0, target: edge, clientX: 10, pointerId: 1 }));

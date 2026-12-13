@@ -182,7 +182,7 @@ func (s *API) LibraryDo(kind string, refs []string) (string, error) {
 			return "", err
 		}
 		if len(ids) == 0 {
-			return "", errors.New(view.T("no translation pack found on the Workshop"))
+			return "", errors.New(view.T("No translation pack found on the Workshop"))
 		}
 		return s.Subscribe(SubscriptionRequest{Kind: "workshop", URL: strings.Join(ids, " "), Batch: true})
 	}
@@ -232,7 +232,7 @@ func (s *API) OpenFolder(id string) error {
 	}
 	dir := ix.ModDir(m)
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		return errors.New(view.T("the folder is not there"))
+		return errors.New(view.T("Folder not found"))
 	}
 	if s.openDir != nil {
 		return s.openDir(dir)
@@ -256,7 +256,7 @@ func (s *API) ShowLink(id string) (string, error) {
 	}
 	link := ix.LinkEntry(m)
 	if link == "" {
-		return "", errors.New(view.T("the folder is not there"))
+		return "", errors.New(view.T("Folder not found"))
 	}
 	dir := filepath.Dir(link)
 	open := s.openDir
@@ -280,12 +280,12 @@ func (s *API) OpenWorkshop(id string) (string, error) {
 	}
 	m := ix.ByID[id]
 	if m == nil || !view.IsNumber(m.WorkshopID()) {
-		return "", errors.New(view.T("no Workshop ID: not a Workshop mod"))
+		return "", errors.New(view.T("No Workshop ID: not a Workshop mod"))
 	}
 	if err := s.open(view.WorkshopURL(m.WorkshopID())); err != nil {
 		return "", err
 	}
-	return view.T("opened the Workshop page"), nil
+	return view.T("Opened the Workshop page"), nil
 }
 
 // OpenSteamWorkshop opens a known copy or an uninstalled Workshop reference in Steam.
@@ -305,12 +305,12 @@ func (s *API) OpenSteamWorkshop(ref string) (string, error) {
 		}
 	}
 	if !view.IsNumber(ws) {
-		return "", errors.New(view.T("no Workshop ID: not a Workshop mod"))
+		return "", errors.New(view.T("No Workshop ID: not a Workshop mod"))
 	}
 	if err := s.open(view.WorkshopSteamURL(ws)); err != nil {
 		return "", err
 	}
-	return view.T("opened the Steam page"), nil
+	return view.T("Steam page opened"), nil
 }
 
 // A variable so tests can never start the real program (noopen_test.go).

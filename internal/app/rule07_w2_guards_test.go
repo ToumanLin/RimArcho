@@ -141,7 +141,7 @@ func TestRule07StageRestoreRules(t *testing.T) {
 	// A leaves the disk: it is a tombstone now and cannot go back.
 	e.Remove(filepath.Join(e.Workshop, "1001"))
 	scanNow(t, e)
-	if out, code := e.Run("stage", "restore", a); code == 0 || !strings.Contains(out, "cannot enable") {
+	if out, code := e.Run("stage", "restore", a); code == 0 || !strings.Contains(out, "Can't enable") {
 		t.Fatalf("restore a removed Mod: exit %d\n%s", code, out)
 	}
 }

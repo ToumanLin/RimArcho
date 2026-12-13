@@ -72,7 +72,7 @@ func TestDetailContent(t *testing.T) {
 	}
 	got := plainLines(m.detailLayout(detailOpts{width: 50, descMax: 12}))
 	for _, want := range []string{"Alpha Plus", "Package", "tester.a", "workshop", "1001", "Tags", "weapons", "Alias", "(Alpha)", "Note", "keep after Harmony",
-		"Requires", "Harmony (not enabled)", "Description / Workshop page", "Alpha adds things.", "• one", "[images ×1]", "… enter shows all", "technical information, i"} {
+		"Requires", "Harmony (not enabled)", "Description / Workshop page", "Alpha adds things.", "• one", "[images ×1]", "… enter shows all", "Technical information (i)"} {
 		if !strings.Contains(got, want) {
 			t.Fatalf("detail lacks %q:\n%s", want, got)
 		}
@@ -85,7 +85,7 @@ func TestDetailContent(t *testing.T) {
 	SetLang("zh")
 	zh := plainLines(m.detailLayout(detailOpts{width: 50, descMax: 12}))
 	SetLang("en")
-	if !strings.Contains(got, "1001  ctrl+w web page") || !strings.Contains(strings.Join(strings.Fields(got), " "), "ctrl+s Steam page") || !strings.Contains(zh, "1001  ctrl+w 网页") || !strings.Contains(zh, "ctrl+s Steam 页面") {
+	if !strings.Contains(got, "1001  ctrl+w Web page") || !strings.Contains(strings.Join(strings.Fields(got), " "), "ctrl+s Steam page") || !strings.Contains(zh, "1001  ctrl+w 网页") || !strings.Contains(zh, "ctrl+s Steam 页面") {
 		t.Fatalf("workshop line:\n%s\n%s", got, zh)
 	}
 	for _, l := range m.detailLayout(detailOpts{width: 50, descMax: 12}) {
@@ -130,7 +130,7 @@ func TestDetailContent(t *testing.T) {
 	e.MustRun("config", "set", "workshop.fetch", "off")
 	os.RemoveAll(filepath.Join(e.App.Home, "cache", "workshop")) // as if never fetched
 	runCmd(m, m.loadData(m.current().id, false, false))
-	if got := plainLines(m.detailLayout(detailOpts{width: 60})); !strings.Contains(got, "offline (workshop.fetch)") {
+	if got := plainLines(m.detailLayout(detailOpts{width: 60})); !strings.Contains(got, "Offline (workshop.fetch)") {
 		t.Fatalf("offline note missing:\n%s", got)
 	}
 }
@@ -160,7 +160,7 @@ func TestT13TagBar(t *testing.T) {
 	}
 	press(m, "right")
 	press(m, "right")
-	if bar := ansi.Strip(m.View()); !strings.Contains(bar, "✎ 输入…") && !strings.Contains(bar, "✎ type…") {
+	if bar := ansi.Strip(m.View()); !strings.Contains(bar, "✎ 输入…") && !strings.Contains(bar, "✎ Type…") {
 		t.Fatalf("no input in the bar:\n%s", bar)
 	}
 	press(m, "enter")

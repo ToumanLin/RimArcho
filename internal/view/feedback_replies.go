@@ -208,13 +208,13 @@ func reportsView(a *app.App, rs []feedback.Record) FeedbackReports {
 func SuspectVerdictText(verdict string) string {
 	switch verdict {
 	case feedback.VerdictClean:
-		return T("checked: not malicious")
+		return T("Checked · not malicious")
 	case feedback.VerdictListed:
-		return T("malicious: on the known-bad list")
+		return T("Malicious · on the known-bad list")
 	case feedback.VerdictUnchecked:
-		return T("could not be checked")
+		return T("Couldn't be checked")
 	}
-	return T("received")
+	return T("Received")
 }
 
 // SuspectNotice is one verdict the status line says: the sentence, and the verdict (listed
@@ -243,7 +243,7 @@ func AnnounceSuspectVerdicts(a *app.App) []SuspectNotice {
 		if name == "" {
 			name = rs[i].Workshop
 		}
-		out = append(out, SuspectNotice{Text: Tf("your report on %s: %s", name, SuspectVerdictText(rs[i].Verdict)), Verdict: rs[i].Verdict})
+		out = append(out, SuspectNotice{Text: Tf("Report on %s: %s", name, SuspectVerdictText(rs[i].Verdict)), Verdict: rs[i].Verdict})
 		rs[i].NotifiedAt = *rs[i].VerdictAt
 	}
 	if len(out) > 0 {
@@ -255,7 +255,7 @@ func AnnounceSuspectVerdicts(a *app.App) []SuspectNotice {
 // FollowUpTitle is the title a follow-up about report n starts with.
 func FollowUpTitle(n int, title string) string {
 	if title == "" {
-		return Tf("follow-up to #%d", n)
+		return Tf("Follow-up to #%d", n)
 	}
-	return Tf("follow-up to #%d: %s", n, title)
+	return Tf("Follow-up to #%d: %s", n, title)
 }

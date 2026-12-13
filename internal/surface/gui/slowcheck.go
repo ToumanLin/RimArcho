@@ -42,7 +42,7 @@ func (s *API) SlowCheckSend(always bool) string {
 		return ""
 	}
 	if err := view.SendSlowCheck(s.a, body); err != nil {
-		return view.T("could not send the timings")
+		return view.T("Couldn't send the timings")
 	}
 	return ""
 }

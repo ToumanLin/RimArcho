@@ -93,7 +93,7 @@ function draw() {
     b.onclick = problems;
     els.head.append(b);
   } else O.bad = false;
-  const back = el("button", "btn quiet op-back", T("back to the tasks"));
+  const back = el("button", "btn quiet op-back", T("Back to tasks"));
   back.onclick = () => els.back();
   els.head.append(back);
 
@@ -102,7 +102,7 @@ function draw() {
   box.innerHTML = "";
   box.setAttribute("aria-labelledby", "ops-heading");
   if (!list.length) {
-    box.append(el("div", "empty-state", p.count ? T("no row matches the filter") : p.empty));
+    box.append(el("div", "empty-state", p.count ? T("No rows match the filter.") : p.empty));
     return;
   }
   O.cur = Math.min(O.cur, list.length - 1);
@@ -185,12 +185,12 @@ export function key(e) {
 export function where() {
   const list = shown();
   let s = `${T("What RimArcho did")}    ${list.length ? O.cur + 1 : 0} / ${list.length}`;
-  if (O.bad) s += "  " + T("filtered");
+  if (O.bad) s += "  " + T("Filtered");
   return s;
 }
 
 export function hintList() {
-  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "f", label: T("Problems") }, { key: "esc", label: T("back to the tasks") }, { key: "?", label: T("All keys") }];
+  return [{ key: "↑↓", label: T("Move") }, { key: "enter", label: T("Open") }, { key: "f", label: T("Problems") }, { key: "esc", label: T("Back to tasks") }, { key: "?", label: T("All keys") }];
 }
 
 export function reset() { els = null; }

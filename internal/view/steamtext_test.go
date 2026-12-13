@@ -19,7 +19,7 @@ func TestSteamOfflineWords(t *testing.T) {
 		{Ref: "ws:1", FailureKind: "offline", Why: "the Steam client is offline"},
 		{Ref: "ws:1", Why: "Steam request failed (code 3)"}, // tasks from before
 	} {
-		if got := subscriptionReason(it, true); !strings.HasPrefix(got, "Steam 客户端离线：重启 Steam") {
+		if got := subscriptionReason(it, true); !strings.HasPrefix(got, "Steam 客户端离线。重启 Steam") {
 			t.Fatalf("%+v: %q", it, got)
 		}
 	}

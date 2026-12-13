@@ -143,7 +143,7 @@ func (a *App) waitLaunch() (func(), error) {
 		}
 		if !notified {
 			if a.LaunchWait != nil {
-				a.LaunchWait("waiting for background replacement to finish")
+				a.LaunchWait("Waiting for background replacement to finish")
 			}
 			notified = true
 		}

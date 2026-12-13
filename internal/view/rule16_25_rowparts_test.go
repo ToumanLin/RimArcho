@@ -8,8 +8,8 @@ import (
 )
 
 // 16 §2.5 "Row": Settings › Interface has two on/off switches for what a list row shows
-// besides the name: "load order numbers" (ui.rowpos, off by default: the number before each
-// enabled Mod; screen readers still hear each row's position) and "source and type icons"
+// besides the name: "Load order numbers" (ui.rowpos, off by default: the number before each
+// enabled Mod; screen readers still hear each row's position) and "Source and type icons"
 // (ui.rowicons, on by default). Each keeps the player's choice and refuses other values.
 func TestRule1625RowPartsSettings(t *testing.T) {
 	e, _, _ := shellEnv(t)
@@ -17,8 +17,8 @@ func TestRule1625RowPartsSettings(t *testing.T) {
 		return rule16214Section(t, view.SettingsPage(e.App, nil), view.GroupInterface)
 	}
 	for _, c := range []struct{ key, label, def, other string }{
-		{"ui.rowpos", "load order numbers", "off", "on"},
-		{"ui.rowicons", "source and type icons", "on", "off"},
+		{"ui.rowpos", "Load order numbers", "off", "on"},
+		{"ui.rowicons", "Source and type icons", "on", "off"},
 	} {
 		_, it := rule16214Item(t, section(), c.key)
 		if it.Label != c.label || it.Edit != "choice" || it.Hover == "" || it.Value != c.def {

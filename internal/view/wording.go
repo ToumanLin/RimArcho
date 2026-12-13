@@ -15,24 +15,26 @@ var retiredEn = regexp.MustCompile(`(?i)\b(plans?|upstream|workspace|swap(s|ped)
 
 // wordingExempt are texts whose Chinese is right although it holds a retired word.
 var wordingExempt = map[string]bool{
-	"assemblies decompiled now: %d; they stay in the source library": true,
-	"read-only: decompiled code from the source library":             true,
+	"the mod was built for another version of the game or of the target mod": true, // the patterns.json cause, also as a key
+	"%d assemblies decompiled · kept in the source library":                  true,
+	"Read-only · decompiled code from the source library":                    true,
 	"decompiled C#":                     true, // decompilation
 	"Decompile the current list's mods": true,
 	"decompile the current list's mods": true, // the old key, kept for text made before #78
 	"decompiling…":                      true,
-	"the mod was built for another version of the game or of the target mod": true, // a DLL compiled for another version
+	"Decompiling…":                      true,
+	"The mod was built for another version of the game or of the target mod": true, // a DLL compiled for another version
 }
 
 // WordingTextProblems checks text from surface-specific literals as well as tables.
 func WordingTextProblems(where, text string) []string {
 	// The approved search-files design uses these separators (16 §2.9).
 	switch text {
-	case "searching %d of %d mods · %d matches so far", "%d matches in %d files of %d mods · %s s",
+	case "Searching %d of %d mods · %d matches so far", "%d matches in %d files of %d mods · %s s",
 		"UTF-8 · XML", "UTF-8 · C#":
 		return nil
 	}
-	for _, key := range []string{"searching %d of %d mods · %d matches so far", "%d matches in %d files of %d mods · %s s"} {
+	for _, key := range []string{"Searching %d of %d mods · %d matches so far", "%d matches in %d files of %d mods · %s s"} {
 		if text == locales["zh"]().Text[key] || text == localeExtra("zh", key) {
 			return nil
 		}

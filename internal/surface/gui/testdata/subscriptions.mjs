@@ -15,14 +15,14 @@ async function setup(overrides = {}) {
     summary: { line: "checked 4 sources, 1 check failed", title: "checked 4 sources, the last at 10:42, 1 check failed", failures: 1 },
     sources: [
       { key: "workshop", name: "Steam Workshop", count: 2, checked: "10:42", result: "1 check failed", failures: [{ label: "timed out", items: ["Network Mod: timed out"] }] },
-      { key: "steamcmd", name: "SteamCMD", count: 1, result: "everything is up to date", account: "not logged in" },
-      { key: "git", name: "Git", count: 1, result: "everything is up to date" },
-      { key: "page", name: "LoversLab", count: 1, result: "everything is up to date", account: "logged in" },
+      { key: "steamcmd", name: "SteamCMD", count: 1, result: "Everything is up to date", account: "not logged in" },
+      { key: "git", name: "Git", count: 1, result: "Everything is up to date" },
+      { key: "page", name: "LoversLab", count: 1, result: "Everything is up to date", account: "logged in" },
       { key: "local", name: "Local", count: 0, result: "not checked yet" },
     ],
     pending: [{ id: "pending-copy", ref: "#pending", name: "Same name", kind: "git", source: "Git", installed: "old", available: "new", inPlan: true }],
     gone: [{ id: "gone-copy", ref: "#gone", name: "Same name", inPlan: true }, { id: "other-copy", ref: "#other", name: "Other list", inPlan: false }],
-    history: { rows: [], arrivals: { text: "1 new mod: Same name", rows: [{ id: "arrival-copy", mod: "Same name", text: "found in the Mods folder", present: true }, { id: "removed", mod: "Gone local", text: "removed from the Mods folder" }] }, older: [] },
+    history: { rows: [], arrivals: { text: "1 new mod: Same name", rows: [{ id: "arrival-copy", mod: "Same name", text: "Found in the Mods folder", present: true }, { id: "removed", mod: "Gone local", text: "Removed from the Mods folder" }] }, older: [] },
     ...overrides,
   };
   const S = { screen: "changes", screenSeq: 1 };
@@ -98,7 +98,7 @@ test("removed copies get their own section, scope, explanation and exact-copy ac
   h.row("gone:gone-copy").onclick();
   const detail = h.screen.querySelector(".subs-detail");
   assert.equal(detail.querySelectorAll("p").length, 2);
-  assert.match(detail.textContent, /cannot download it again/);
+  assert.match(detail.textContent, /cannot be downloaded again/);
   h.key("l"); assert.deepEqual(h.opened, ["gone-copy"]);
   await h.key("p");
   assert.deepEqual(h.calls.at(-1), ["pin", "#gone"]);
@@ -115,7 +115,7 @@ test("arrival details explain changes and link only installed copies; pending us
   assert.equal(h.row("g:now").querySelector(".ri").textContent, "");
   const links = detail.querySelectorAll("button");
   assert.equal(links.length, 1);
-  assert.match(detail.textContent, /found in the Mods folder/);
+  assert.match(detail.textContent, /Found in the Mods folder/);
   links[0].onclick(); assert.deepEqual(h.opened, ["arrival-copy"]);
   h.row("p:#pending").onclick(); h.key("l");
   assert.deepEqual(h.opened, ["arrival-copy", "pending-copy"]);

@@ -11,7 +11,7 @@ func TestHintOnlySectionHeading(t *testing.T) {
 	t.Parallel()
 	m := &model{}
 	m.prob.items = []need{{section: view.SectionStart, status: statusHint}}
-	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "suggestions") || strings.Contains(got, "Won't start") {
+	if got := m.sectionHead(view.SectionStart, 100); !strings.Contains(got, "Suggestions") || strings.Contains(got, "Won't start") {
 		t.Fatalf("hint-only section sounds like an error: %q", got)
 	}
 	m.prob.items = append(m.prob.items, need{section: view.SectionStart, status: statusWarn, counted: true})

@@ -52,27 +52,27 @@ func warningBase(w app.Warning) string {
 	case app.WarnPackInTheWay:
 		return Tf("%s holds another version of %s: the game loads it, not pack %s's copy", arg(0), arg(1), arg(2))
 	case app.WarnLink:
-		return Tf("RimArcho cannot read the link %s and leaves it: if the game does not start, move it out of Mods/; the game may not see %s", arg(0), arg(1))
+		return Tf("RimArcho cannot read the link %s and leaves it. If the game does not start, move it out of Mods/. The game may not see %s.", arg(0), arg(1))
 	case app.WarnLinkOut:
-		return Tf("the link %s is broken and the game would not start with it: the start takes it out of Mods/ first, and the game does not see %s", arg(0), arg(1))
+		return Tf("The link %s is broken and the game would not start with it. Starting takes it out of Mods/ first, and the game does not see %s.", arg(0), arg(1))
 	case app.WarnLinkRemoved:
-		return Tf("removed the broken link %s, as the game would not start with it: the game does not see %s", arg(0), arg(1))
+		return Tf("Removed the broken link %s because the game would not start with it. The game does not see %s.", arg(0), arg(1))
 	case app.WarnLinkMoved:
-		return Tf("moved the broken link %s to %s, as the game would not start with it (move it back once its target is there): the game does not see %s", arg(0), arg(2), arg(1))
+		return Tf("Moved the broken link %s to %s because the game would not start with it (move it back once its target is there). The game does not see %s.", arg(0), arg(2), arg(1))
 	case app.WarnGone:
 		return Tf("%s is gone: the game does not see %s", arg(0), arg(1))
 	case app.WarnPackUnloadable:
-		return Tf("the game would not load pack %s's copy of %s: the pack plays without it", arg(0), arg(1))
+		return Tf("The game would not load pack %s's copy of %s; the pack plays without it", arg(0), arg(1))
 	case app.WarnPackCheck:
 		switch arg(1) {
 		case "game":
-			return Tf("pack %s was built for %s and this game is %s: its Mods may not load, or may log errors", arg(0), arg(3), arg(4))
+			return Tf("Pack %s was built for %s and this game is %s; its mods may not load or may log errors", arg(0), arg(3), arg(4))
 		case "dlc":
 			if arg(2) != "" {
-				return Tf("pack %s needs DLC that is not installed (%s): the Mods that need it will not load", arg(0), arg(2))
+				return Tf("Pack %s needs DLC that is not installed (%s); the mods that need it will not load", arg(0), arg(2))
 			}
 		case "mods":
-			return Tf("pack %s: a copy could not be verified (%s): the game may fail to load it", arg(0), arg(2))
+			return Tf("Pack %s: a copy could not be verified (%s); the game may fail to load it", arg(0), arg(2))
 		}
 	}
 	return Humanize(nil, w.Text)

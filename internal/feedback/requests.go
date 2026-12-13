@@ -13,7 +13,7 @@ import (
 	"unicode"
 )
 
-// Feature requests already on GitHub (16 §2.14 Feedback, "similar requests"): the relay lists
+// Feature requests already on GitHub (16 §2.14 Feedback, "Similar requests"): the relay lists
 // the open issues labelled as feature requests with their +1 counts, and takes a +1 from a
 // player without a GitHub account. RimArcho asks only while a feature request is being written.
 

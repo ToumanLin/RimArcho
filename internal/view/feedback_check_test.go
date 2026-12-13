@@ -38,7 +38,7 @@ func TestFeedbackCheckLine(t *testing.T) {
 	if st, err = e.App.Loadout(); err != nil {
 		t.Fatal(err)
 	}
-	if l := line(); !strings.HasPrefix(l, "Mod check: finished ") || !strings.Contains(l, " operations in ") || strings.Contains(l, "changed since") {
+	if l := line(); !strings.HasPrefix(l, "Mod check: finished ") || !strings.Contains(l, " operations · ") || strings.Contains(l, "changed since") {
 		t.Fatalf("after a check: %q", l)
 	}
 }

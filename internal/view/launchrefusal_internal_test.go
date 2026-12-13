@@ -18,7 +18,7 @@ func TestLaunchRefusalTranslated(t *testing.T) {
 	SetLang("zh")
 	err := fmt.Errorf("%w: no game executable in %s", app.ErrLaunchBlocked, `D:\Games\RimSim`)
 	o := refused(e.App, &Outcome{What: ListSort}, err)
-	want := Tf("no game executable in %s", `D:\Games\RimSim`)
+	want := Tf("No game executable in %s", `D:\Games\RimSim`)
 	if o.Text != want || strings.Contains(o.Text, "launch blocked") || strings.Contains(o.Text, "executable") {
 		t.Fatalf("refusal %q, want %q", o.Text, want)
 	}

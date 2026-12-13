@@ -219,7 +219,7 @@ set("fs-files", "Defs patches About");
         assert.deepEqual(
           await c.evaluate(`[...document.querySelectorAll(".fbar-panel .fbar-gt")].map((x) => x.textContent);
 `),
-          ["files", "lists", "tags", "library source", "content"]
+          ["files", "lists", "tags", "Library source", "content"]
         );
         await c.evaluate(`document.querySelectorAll(".fbar-panel .fbar-line")[0].querySelector("button").click();
 `);
@@ -385,7 +385,7 @@ fs.run();
         assert.equal(
           await c.evaluate(`document.querySelector(".fs-match-position").textContent;
 `),
-          "match 2 of 2"
+          "Match 2 of 2"
         );
         await c.evaluate(`document.querySelector(".fs-view-foot button").focus();
 `);
@@ -393,7 +393,7 @@ fs.run();
         assert.equal(
           await c.evaluate(`document.querySelector(".fs-match-position").textContent;
 `),
-          "match 1 of 2"
+          "Match 1 of 2"
         );
         assert.equal(
           await c.evaluate(`calls.some((x) => x[0] === "open");

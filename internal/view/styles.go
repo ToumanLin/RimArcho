@@ -123,31 +123,31 @@ func styleWhy(r app.StyleReason) string {
 	case "":
 		return ""
 	case app.StyleWhyAsleep, app.StyleWhyUnknownMod:
-		return T("that Mod is not in the list")
+		return T("That Mod is not in the list")
 	case app.StyleWhyBroken:
-		return T("that Mod no longer has a texture of this look")
+		return T("That Mod no longer has a texture of this look")
 	case app.StyleWhyCopy:
-		return T("this list's copy of that Mod has no texture of this look")
+		return T("This list's copy of that Mod has no texture of this look")
 	case app.StyleWhyNoThing:
-		return T("no thing Def in the list uses this look as its graphic")
+		return T("No thing Def in the list uses this look as its graphic")
 	case app.StyleWhyNoCategory:
-		return Tf("the style category %s is not in the list", r.Arg)
+		return Tf("The style category %s is not in the list", r.Arg)
 	case app.StyleWhyNoStyle:
-		return Tf("the style %s is not in the list", r.Arg)
+		return Tf("The style %s is not in the list", r.Arg)
 	case app.StyleWhyKind:
-		return T("only a look of one texture or one set of facings can get a random variant")
+		return T("Only a look of one texture or one set of facings can get a random variant")
 	case app.StyleWhyClass:
-		return Tf("the graphic class %s cannot be turned into a random set", r.Arg)
+		return Tf("The graphic class %s cannot be turned into a random set", r.Arg)
 	case app.StyleWhyFacings:
-		return Tf("a look with facings needs game 1.7 for a random variant; this game is %s", r.Arg)
+		return Tf("A look with facings needs game 1.7 for a random variant; this game is %s", r.Arg)
 	case app.StyleWhyOfficial:
-		return T("the texture the game shows there is not a file of a Mod in the list")
+		return T("The texture the game shows there is not a file of a Mod in the list")
 	case app.StyleWhyShown:
 		return T("the game already shows that Mod's version")
 	case app.StyleWhyShape:
-		return Tf("that Mod has no %s texture of this look", r.Arg)
+		return Tf("That Mod has no %s texture of this look", r.Arg)
 	case app.StyleWhyExists:
-		return T("already added")
+		return T("Already added")
 	}
 	return r.Text()
 }
@@ -167,11 +167,11 @@ func styleLabel(kind, target string) string {
 func styleNote(kind string, shared bool) string {
 	switch {
 	case kind == app.StyleKindVariant:
-		return T("each item shows one variant, by its ID; items already in a save may change look")
+		return T("Each item shows one variant, by its ID; items already in a save may change look")
 	case shared:
-		return T("this category already has a style for the thing: the game uses one of them per ideoligion, not per item")
+		return T("This category already has a style for the thing: the game uses one of them per ideoligion, not per item")
 	}
-	return T("an ideoligion with this style category gives the thing this look")
+	return T("An ideoligion with this style category gives the thing this look")
 }
 
 func styleEntry(ls *app.LooksState, e *app.StyleEntryState) LookStyleEntry {
@@ -188,12 +188,12 @@ func styleEntry(ls *app.LooksState, e *app.StyleEntryState) LookStyleEntry {
 // lookAdd builds the add row of the look id for the Mod at selected (-1: none).
 func lookAdd(ss *app.StylesState, id string, selected int) *LookAdd {
 	add := &LookAdd{Styles: []LookStyleChoice{}, Variants: []LookStyleChoice{}, Entries: []LookStyleEntry{},
-		RandomLabel: T("allow new items to receive this style at random")}
+		RandomLabel: T("Allow new items to get this style at random")}
 	for _, e := range ss.Of(id) {
 		add.Entries = append(add.Entries, styleEntry(ss.Ls, &e))
 	}
 	if selected < 0 {
-		add.StylesNone = T("select a Mod to add its version")
+		add.StylesNone = T("Select a Mod to add its version")
 		add.VariantsNone = add.StylesNone
 		return add
 	}
@@ -221,7 +221,7 @@ func lookAdd(ss *app.StylesState, id string, selected int) *LookAdd {
 		}
 	}
 	if add.StylesNone = none(add.Styles); len(add.Styles) == 0 {
-		add.StylesNone = T("the list has no style category (Ideology or a Mod adds them)")
+		add.StylesNone = T("The list has no style category (Ideology or a Mod adds them)")
 	}
 	add.VariantsNone = none(add.Variants)
 	return add
@@ -319,7 +319,7 @@ func LookStyleRemove(ctx context.Context, a *app.App, id int64, dryRun bool) (*L
 	}
 	d.Text = Tf("%s removed", d.Entry.Label)
 	if r.Entry.Kind == app.StyleKindStyle {
-		d.Note = T("a save with items in this style logs a missing Def when it loads and shows them in their default look")
+		d.Note = T("A save with items in this style logs a missing Def when it loads and shows them in their default look")
 	}
 	d.tail()
 	return d, nil
@@ -328,6 +328,6 @@ func LookStyleRemove(ctx context.Context, a *app.App, id int64, dryRun bool) (*L
 // tail adds a rebuild that did not run.
 func (d *LookStyleDone) tail() {
 	if d.BuildError != "" && !d.DryRun {
-		d.Text += "  " + T("the entry is kept; RimArcho Styles Preference is rebuilt at the next write to the game")
+		d.Text += "  " + T("The entry is kept; RimArcho Styles Preference is rebuilt at the next write to the game")
 	}
 }

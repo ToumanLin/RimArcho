@@ -55,18 +55,18 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 			removes = removes || l.Action == "remove link"
 			copies = copies || l.Action == "recycle copy"
 		}
-		label := T("remove the broken or wrong links")
+		label := T("Remove faulty links")
 		switch {
 		case recovery:
-			label = T("repair the previewed links")
+			label = T("Repair previewed links")
 		case include != "":
-			label = Tf("include unproven link: %s in %s", filepath.Base(include), linkGame(a, include))
+			label = Tf("Include unproven link: %s in %s", filepath.Base(include), linkGame(a, include))
 		case removes && copies:
-			label = T("repair the previewed links")
+			label = T("Repair previewed links")
 		case copies:
-			label = T("move the copies to the recycle bin")
+			label = T("Recycle the copies")
 		}
-		return Action{Kind: ActRepairLinks, Key: "R", Label: label, Refs: []string{a.RememberLinkRepair(plan)}, Confirm: T("press R again to apply the previewed link repair"), Warn: strings.Join(preview, "\n\n"), Lines: preview, LinkGroups: previewGroups, Done: T("applied the previewed link repair")}
+		return Action{Kind: ActRepairLinks, Key: "R", Label: label, Refs: []string{a.RememberLinkRepair(plan)}, Confirm: T("Press R again to apply the previewed link repair"), Warn: strings.Join(preview, "\n\n"), Lines: preview, LinkGroups: previewGroups, Done: T("Applied the previewed link repair")}
 	}
 	owned := false
 	for _, l := range issues {
@@ -81,7 +81,7 @@ func linkNeeds(a *app.App, links []*app.GameLink) []Need {
 		if l.Action == "include explicitly to remove link" {
 			act := makeAction(l.Path)
 			act.Key = fmt.Sprint(len(actions) + 1)
-			act.Confirm = Tf("press %s again to remove the previewed links", act.Key)
+			act.Confirm = Tf("Press %s again to remove the previewed links", act.Key)
 			actions = append(actions, act)
 		}
 	}
@@ -148,14 +148,14 @@ func linkRows(a *app.App, links []*app.GameLink) ([]LinkGroup, []string) {
 		action := T("keep")
 		switch l.Action {
 		case "remove link":
-			action = T("will delete")
+			action = T("To be deleted")
 		case "recycle copy":
-			action = T("to the recycle bin")
+			action = T("To the recycle bin")
 		case "recover link", "complete recovery":
 			action = T(l.Action)
 		}
 		if l.Player { // not RimArcho's: the repair keeps it, the next start moves it aside
-			action = T("moved beside Mods/ at the next start")
+			action = T("Moved beside Mods/ at the next start")
 		}
 		row := LinkRow{Name: filepath.Base(l.Path), Path: l.Path, Target: l.Target, Reason: LinkReason(l), Action: action}
 		if l.Copy != "" {

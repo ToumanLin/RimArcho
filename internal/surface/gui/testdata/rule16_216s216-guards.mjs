@@ -56,7 +56,7 @@ test("rule16_216: What RimArcho did shows the problems toggle only when somethin
   assert.equal(body.querySelectorAll(".op-problems").length, 0, "nothing went wrong: no toggle");
   assert.equal(body.querySelectorAll("button").filter((b) => !b.classList.contains("op-back")).length, 0, "no other filter");
   assert.deepEqual(body.querySelectorAll(".op-day").map((d) => d.textContent), ["today", "yesterday"]);
-  assert.deepEqual(body.querySelectorAll(".op-row").map((r) => r.dataset.id), [3, 2, 1], "newest first");
+  assert.deepEqual(body.querySelectorAll(".op-row").map((r) => r.dataset.id), [3, 2, 1], "Newest first");
   page = { count: 3, failed: 1, kept: "", rows: [row(3, "today", false), row(2, "today", true), row(1, "yesterday", false)] };
   await m.load(body, () => {}, read);
   const toggle = body.querySelector(".op-problems");

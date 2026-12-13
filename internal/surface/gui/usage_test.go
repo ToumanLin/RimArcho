@@ -82,7 +82,7 @@ func TestPrivacyIDActions(t *testing.T) {
 	// nothing listening: the cause stays in parentheses, the sentence is the interface's
 	t.Setenv("RIMARCHO_USAGE_PING", "http://127.0.0.1:1/ping")
 	_, err = api.ApplySetting([]string{"usage", "held"}, "")
-	head, _, _ := strings.Cut(view.T("could not reach the feedback relay (%s); try again later"), "%s")
+	head, _, _ := strings.Cut(view.T("Couldn't reach the feedback relay (%s). Try again later."), "%s")
 	if err == nil || asciiWords.MatchString(head) || !strings.HasPrefix(err.Error(), head) || strings.Contains(err.Error(), "Post ") {
 		t.Errorf("zh unreachable: %v", err)
 	}

@@ -20,12 +20,12 @@ func texturesText(p *view.TexturePage) string {
 	if p.Game17 {
 		return textures17Text(p)
 	}
-	fmt.Fprintf(&b, "%s: %s\n", T("encoder"), p.Tool)
+	fmt.Fprintf(&b, "%s: %s\n", T("Encoder"), p.Tool)
 	if !p.ToolOK && p.Offer != "" {
 		fmt.Fprintf(&b, "  %s → %s\n  : archo textures tool --install\n", p.Offer, p.OfferTo)
 	}
-	b.WriteString(T("the PNGs stay; RimArcho writes a .dds next to each and can take them all back") + "\n\n")
-	fmt.Fprintf(&b, "%s  %s\n", T("what is there"), Tf("%d mods", p.Mods))
+	b.WriteString(T("The PNGs stay. RimArcho writes a .dds next to each and can remove them all") + "\n\n")
+	fmt.Fprintf(&b, "%s  %s\n", T("What is there"), Tf("%d mods", p.Mods))
 	fmt.Fprintf(&b, "  %s\n", p.PNG)
 	if p.Ours != "" {
 		fmt.Fprintf(&b, "  %s: %s\n", T("RimArcho's DDS"), p.Ours)
@@ -33,7 +33,7 @@ func texturesText(p *view.TexturePage) string {
 	if p.StaleText != "" {
 		fmt.Fprintf(&b, "  ⚠ %s\n", p.StaleText)
 	}
-	fmt.Fprintf(&b, "\n%s  %s\n", T("what converting does"), view.TextureScaleLabel(p.Scale))
+	fmt.Fprintf(&b, "\n%s  %s\n", T("What converting does"), view.TextureScaleLabel(p.Scale))
 	for _, f := range p.EstFacts {
 		fmt.Fprintf(&b, "  %s\n", f)
 	}
@@ -69,13 +69,13 @@ func texturesText(p *view.TexturePage) string {
 // so nothing is converted; RimArcho's earlier DDS can go back, and the caches are listed.
 func textures17Text(p *view.TexturePage) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s\n  %s\n  %s\n", T("the game encodes PNG textures itself"),
+	fmt.Fprintf(&b, "%s\n  %s\n  %s\n", T("The game encodes PNG textures itself"),
 		T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"),
-		T("a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7"))
+		T("A DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7"))
 	if p.Made != "" {
-		fmt.Fprintf(&b, "\n%s: %s\n  %s\n: archo textures clean --all\n", T("RimArcho's DDS"), p.Made, T("made earlier: remove them and the game encodes those textures itself"))
+		fmt.Fprintf(&b, "\n%s: %s\n  %s\n: archo textures clean --all\n", T("RimArcho's DDS"), p.Made, T("Made earlier: remove them and the game encodes those textures itself"))
 	}
-	b.WriteString("\n" + T("the game's texture cache") + "\n: archo textures cache\n: archo textures cache clean --dry-run\n")
+	b.WriteString("\n" + T("Game texture cache") + "\n: archo textures cache\n: archo textures cache clean --dry-run\n")
 	return b.String()
 }
 

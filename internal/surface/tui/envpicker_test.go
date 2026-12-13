@@ -27,7 +27,7 @@ func TestEnvPickerGroupsByInstallation(t *testing.T) {
 	m := direct(t, e, 160, 40)
 	key(m, runes("E"))
 	p := m.panel
-	if p == nil || p.title != T("switch Game Config") {
+	if p == nil || p.title != T("Switch game config") {
 		t.Fatalf("no picker: %+v", p)
 	}
 	game := map[string]string{}
@@ -72,10 +72,10 @@ func TestEnvPickerAliasNoticeUntilAcknowledged(t *testing.T) {
 		t.Fatal(err)
 	}
 	m := direct(t, e, 160, 40)
-	notice := Tf("these two Game Configs use the same game folder: %s", "legacy, main")
+	notice := Tf("These two game configs use the same game folder: %s", "legacy, main")
 	for range 2 {
 		key(m, runes("E"))
-		if s := ansi.Strip(screen(m)); !strings.Contains(s, notice) || !strings.Contains(s, T("x: got it, don't show this again")) {
+		if s := ansi.Strip(screen(m)); !strings.Contains(s, notice) || !strings.Contains(s, T("x: Don't show again")) {
 			t.Fatalf("no notice:\n%s", s)
 		}
 		press(m, "esc")
@@ -116,7 +116,7 @@ func TestNoGameConfigKeys(t *testing.T) {
 		}
 	}
 	key(m, runes("E"))
-	if m.status != T("no Game Configs yet (archo env add)") {
+	if m.status != T("No game configs yet (archo env add)") {
 		t.Fatalf("E: %q", m.status)
 	}
 	key(m, runes("?"))
@@ -144,7 +144,7 @@ func TestNoGameDetected(t *testing.T) {
 	g17 := e.OtherGame("RimWorld 1.7", "1.7.5014 rev1300")
 	e.App.Detect.ManualRoots = []string{g17}
 	var scanned []string
-	m := New(Options{App: e.App, Scan: func(n string) (string, error) { scanned = append(scanned, n); return "scan complete", nil }}).(*model)
+	m := New(Options{App: e.App, Scan: func(n string) (string, error) { scanned = append(scanned, n); return "Scan complete", nil }}).(*model)
 	m.Init()
 	m.update(tea.WindowSizeMsg{Width: 120, Height: 40})
 	s := screen(m)
@@ -179,7 +179,7 @@ func TestNoGameDetected(t *testing.T) {
 }
 
 // TestRule16NoGameDetectedLeavesOutAFolderThatCannotStart: a found folder with the game's
-// data but none of its programs is marked "no game program here" on the empty screen, as the
+// data but none of its programs is marked "No game program here" on the empty screen, as the
 // window's guide marks it, and enter leaves it out; with only such folders, enter adds
 // nothing and says how to choose one (16 §9; 1.1.11 VM round V3, Bug 7).
 func TestRule16NoGameDetectedLeavesOutAFolderThatCannotStart(t *testing.T) {
@@ -190,11 +190,11 @@ func TestRule16NoGameDetectedLeavesOutAFolderThatCannotStart(t *testing.T) {
 	e.WriteFile(filepath.Join(stray, "Data", "Core", "About", "About.xml"), "<ModMetaData><packageId>ludeon.rimworld</packageId><name>Core</name></ModMetaData>")
 	e.App.Detect.ManualRoots = []string{stray}
 	var scanned []string
-	m := New(Options{App: e.App, Scan: func(n string) (string, error) { scanned = append(scanned, n); return "scan complete", nil }}).(*model)
+	m := New(Options{App: e.App, Scan: func(n string) (string, error) { scanned = append(scanned, n); return "Scan complete", nil }}).(*model)
 	m.Init()
 	m.update(tea.WindowSizeMsg{Width: 140, Height: 40})
 	s := screen(m)
-	if !strings.Contains(s, "Stray") || strings.Count(s, T("no game program here")) != 1 || !strings.Contains(s, T("adds it and reads its Mods")) {
+	if !strings.Contains(s, "Stray") || strings.Count(s, T("No game program here")) != 1 || !strings.Contains(s, T("adds it and reads its Mods")) {
 		t.Fatalf("the stray folder is not marked, or enter would add it:\n%s", s)
 	}
 	cmd := m.noGameKey("enter")

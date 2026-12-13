@@ -152,7 +152,7 @@ func (m *model) launchRefusal() string {
 	case l.Blocked != "":
 		return l.Blocked
 	case l.Running:
-		return Tf("a game is already running (%s)", view.LiveText(l))
+		return Tf("A game is already running (%s)", view.LiveText(l))
 	}
 	return ""
 }
@@ -216,7 +216,7 @@ func (m *model) homeLines(n int) []string {
 	}
 	if l := h.data.Launch; l != nil && l.Text != "" {
 		add("")
-		add("  " + indent + sWarnS.Render(ic.warn+" "+Tf("watch for: %s", l.Text)) + "   " + sBold.Render("@"))
+		add("  " + indent + sWarnS.Render(ic.warn+" "+Tf("Watch for: %s", l.Text)) + "   " + sBold.Render("@"))
 	}
 	add("")
 	// the launch action is the page's one solid block: a pill (16 §7 principle 4)
@@ -237,7 +237,7 @@ func (m *model) homeLines(n int) []string {
 	}
 	add("  " + indent + launchStyle.Background(cPill).Bold(true).Render("  "+ic.play+" "+launchLabel+"   ") + sPill.Bold(true).Render("L") + sPill.Render("  "))
 	if r.Unsaved > 0 && m.launches == "" {
-		add("  " + indent + sSecond.Render("  "+Tf("save %d changes", r.Unsaved)) + "  " + sBold.Render("w"))
+		add("  " + indent + sSecond.Render("  "+Tf("Save %d changes", r.Unsaved)) + "  " + sBold.Render("w"))
 	}
 	return out
 }

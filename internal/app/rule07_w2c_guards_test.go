@@ -111,7 +111,7 @@ func TestRule07BatchEnableLeavesOutWhatItCannot(t *testing.T) {
 	if out, code := e.Run("enable", r.LeftOut[0].Ref); code == 0 || !strings.Contains(out, "pkg.duplicate-installed") {
 		t.Fatalf("single enable of the ignored copy: exit %d\n%s", code, out)
 	}
-	if _, err := e.App.Enable([]string{r.LeftOut[0].Ref, r.LeftOut[0].Ref}, app.Placement{}); err == nil || !strings.Contains(err.Error(), "cannot enable") {
+	if _, err := e.App.Enable([]string{r.LeftOut[0].Ref, r.LeftOut[0].Ref}, app.Placement{}); err == nil || !strings.Contains(err.Error(), "Can't enable") {
 		t.Fatalf("a batch of refusals: %v", err)
 	}
 }

@@ -24,7 +24,7 @@ func TestOutsideChangeDifferenceAndRefusal(t *testing.T) {
 	defer view.SetLang("en")
 	lines, err := view.VersionDiff(e.App, v, "workspace")
 	text := strings.Join(lines, "\n")
-	if err != nil || !strings.HasPrefix(lines[0], v+" → 你的列表：2 处不同") || !strings.Contains(text, "− Harmony（只在"+v+"里）") || !strings.Contains(text, "+ Beta（只在你的列表里") {
+	if err != nil || !strings.HasPrefix(lines[0], v+" → 我的列表：2 处不同") || !strings.Contains(text, "− Harmony（只在"+v+"里）") || !strings.Contains(text, "+ Beta（只在我的列表里") {
 		t.Fatalf("difference %v:\n%s", err, text)
 	}
 	o := view.Run(e.App, view.ListSave)

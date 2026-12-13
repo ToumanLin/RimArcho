@@ -78,7 +78,7 @@ test("rule16_217: the splitter keeps ui.gui.plans.side, at least 270 px; rows sl
 });
 
 // 16 §2.17: a row's top line has a green dot for the list in the game and an amber one for an
-// outside change; the current list has a "current" pill, any other "make current", which makes
+// outside change; the current list has a "current" pill, any other "Make current", which makes
 // it the list to launch (no game file written) without picking it.
 test("rule16_217: rows: in-game and outside-change dots, current pill, make current", async () => {
   const h = await rule16217Setup();
@@ -88,7 +88,7 @@ test("rule16_217: rows: in-game and outside-change dots, current pill, make curr
   assert.equal(r1.querySelector(".gdot"), null); assert.equal(r1.querySelector(".adot"), null);
   assert.ok(r2.querySelector(".gdot")); assert.equal(r2.querySelector(".adot").title, "an outside change");
   const use = r2.querySelector(".pm-use");
-  assert.equal(use.text, "make current"); assert.match(use.title, /no game file is written/);
+  assert.equal(use.text, "Make current"); assert.match(use.title, /No game file is written/);
   use.onclick({ stopPropagation() {} }); await flush(); await flush();
   rule16217Same(h.calls.filter(c => c[0] === "usePlan"), [["usePlan", 2]]);
 });
@@ -106,10 +106,10 @@ test("rule16_217: the right card's head shows the facts, green in-game only when
 });
 
 const rule16217Versions = (custom) => ({ custom, default: "1.6", versions: [
-  { v: "1.0", tip: "3 mods do not list 1.0" }, { v: "1.5", on: true, tip: "t" }, { v: "1.6", on: true, game: true, tip: "the game now" }] });
+  { v: "1.0", tip: "3 mods do not list 1.0" }, { v: "1.5", on: true, tip: "t" }, { v: "1.6", on: true, game: true, tip: "In game now" }] });
 
 // 16 §2.17 game versions: one button per version, the allowed ones on, the game's with a dot,
-// the hover from the data; a click adds or removes one; at least one stays; "reset to default"
+// the hover from the data; a click adds or removes one; at least one stays; "Reset to default"
 // only when changed; the status says the new range with an Undo; no prose by the versions.
 test("rule16_217: version buttons toggle, keep one, reset only when changed, undo", async () => {
   const h = await rule16217Setup({ PlanVersionsSet: async (id, vs) => "range " + vs.join(",") }, rule16217Versions(false));
@@ -130,7 +130,7 @@ test("rule16_217: version buttons toggle, keep one, reset only when changed, und
   await one.pm.open(1);
   const vsec = rule16217Sec(one, "Game versions");
   vsec.querySelector(".vstrip button").onclick(); await flush();
-  rule16217Same(one.said.at(-1), ["fail", "keep at least one version"]);
+  rule16217Same(one.said.at(-1), ["fail", "Keep at least one version"]);
   assert.equal(one.calls.filter(c => c[0] === "PlanVersionsSet").length, 0);
   rule16217Btn(vsec, "Reset to default").onclick(); await flush();
   rule16217Same(one.calls.filter(c => c[0] === "PlanVersionsSet").at(-1), ["PlanVersionsSet", 1, []]);
@@ -139,7 +139,7 @@ test("rule16_217: version buttons toggle, keep one, reset only when changed, und
 const rule16217Follow = (more = {}) => ({ id: "77", title: "Medieval", items: 9, meta: "checked today 10:00", link: "https://steamcommunity.com/sharedfiles/filedetails/?id=77", mode: "add", ...more });
 
 // 16 §2.17 followed collections: the count at the heading's right; a card per collection with
-// its title, item count, "open in Steam" and "Stop following"; the second line has the last
+// its title, item count, "Open in Steam" and "Stop following"; the second line has the last
 // check, N not installed and "subscribe all N" (one task, enabled in the list in collection
 // order: addTo and collection), never the URL; catch-up mode is two segments.
 test("rule16_217: a followed collection's card", async () => {
@@ -151,7 +151,7 @@ test("rule16_217: a followed collection's card", async () => {
   const card = sec.querySelector(".coll");
   assert.match(card.querySelector(".t").textContent, /Medieval9 items/);
   card.querySelector(".t .btn.icon").onclick(); await flush();
-  assert.equal(card.querySelector(".t .btn.icon").title, "open in Steam");
+  assert.equal(card.querySelector(".t .btn.icon").title, "Open in Steam");
   rule16217Same(h.calls.find(c => c[0] === "OpenURL"), ["OpenURL", f.link]);
   rule16217Btn(card, "Stop following").onclick(); await flush();
   rule16217Same(h.calls.find(c => c[0] === "PlanUnfollow"), ["PlanUnfollow", 1, "77"]);
@@ -160,32 +160,32 @@ test("rule16_217: a followed collection's card", async () => {
   assert.ok(!card.textContent.includes("steamcommunity"), "the URL is not shown");
   rule16217Btn(meta, "Subscribe all 2").onclick();
   rule16217Same(h.gets[0][0], ["5", "6"]); rule16217Same(h.gets[0][2], { addTo: "List 1", collection: "77" });
-  const mode = h.segs.find(s => s.labels.includes("add new only"));
-  rule16217Same(mode.labels, ["add new only", "also disable dropped"]); assert.equal(mode.on, 0);
+  const mode = h.segs.find(s => s.labels.includes("Add new only"));
+  rule16217Same(mode.labels, ["Add new only", "Also disable dropped"]); assert.equal(mode.on, 0);
   await mode.fn(1);
   rule16217Same(h.calls.find(c => c[0] === "PlanFollowMode"), ["PlanFollowMode", 1, "77", "follow"]);
 });
 
-// 16 §2.17: a changed collection shows the change line with "see the changes" and "catch up"
-// ("the collection changed" when items came or went, "ready to catch up" when only Mods arrived);
-// unchanged and checked says "no change since the last catch-up"; none followed says "no
+// 16 §2.17: a changed collection shows the change line with "See the changes" and "Catch up"
+// ("the collection changed" when items came or went, "Ready to catch up" when only Mods arrived);
+// unchanged and checked says "No changes since the last catch-up"; none followed says "no
 // collection yet"; a link and "follow" sit below the cards.
 test("rule16_217: changed, ready, unchanged and none", async () => {
   const h = await rule16217Setup({}, { follows: [rule16217Follow({ changes: "1 new", added: ["New mod"] }), rule16217Follow({ id: "78", changes: "1 installed, not enabled", arrived: ["Came"] }), rule16217Follow({ id: "79", checked: true }), rule16217Follow({ id: "80" })] });
   await h.pm.open(1);
   const [a, b, c, d] = h.screen.querySelectorAll(".coll");
   assert.equal(a.querySelector(".chg b").text, "the collection changed: 1 new");
-  assert.equal(b.querySelector(".chg b").text, "ready to catch up: 1 installed, not enabled");
+  assert.equal(b.querySelector(".chg b").text, "Ready to catch up: 1 installed, not enabled");
   assert.ok(rule16217Btn(a, "See the changes"));
   rule16217Btn(a, "Catch up").onclick(); await flush(); await flush();
   rule16217Same(h.calls.find(c => c[0] === "PlanSync"), ["PlanSync", 1, "77"]);
-  assert.equal(c.querySelector(".same").textContent, "no change since the last catch-up");
+  assert.equal(c.querySelector(".same").textContent, "No changes since the last catch-up");
   assert.equal(a.querySelector(".same"), null);
   assert.equal(d.querySelector(".same"), null, "not read yet: no claim");
   const none = await rule16217Setup();
   await none.pm.open(1);
   const sec = rule16217Sec(none, "Follows Steam collections");
-  assert.match(sec.textContent, /no collection yet/);
+  assert.match(sec.textContent, /No collection yet/);
   sec.querySelector(".addcoll input").value = "https://steamcommunity.com/sharedfiles/filedetails/?id=9";
   await rule16217Btn(sec, "Follow").onclick(); await flush();
   rule16217Same(none.calls.find(c => c[0] === "PlanFollow"), ["PlanFollow", 1, "https://steamcommunity.com/sharedfiles/filedetails/?id=9", "add"]);
@@ -253,18 +253,18 @@ test("rule16_217: enter in the name, ctrl+enter in the text area press the butto
   assert.equal(previews(), 2);
 });
 
-// 16 §2.17: esc leaving a named draft says "draft kept; continue it from the list"; the kept
+// 16 §2.17: esc leaving a named draft says "Draft kept. Continue it from the list"; the kept
 // draft's form has "Discard draft", whose status line has an Undo that brings it back.
 test("rule16_217: a kept draft says so; discard draft is undoable", async () => {
   const h = await rule16217Setup();
   await h.pm.open(1); await h.pm.newList();
   const name = h.screen.querySelector(".pm-name"); name.value = "Mine"; name.oninput(); await flush();
   rule16217Key(h, "Escape"); await flush();
-  rule16217Same(h.said.at(-1).slice(0, 2), ["", "draft kept; continue it from the list"]);
+  rule16217Same(h.said.at(-1).slice(0, 2), ["", "Draft kept. Continue it from the list"]);
   h.screen.querySelector(".pm-draft").onclick(); await flush();
   rule16217Btn(h.screen, "Discard draft").onclick(); await flush();
   const said = h.said.at(-1);
-  assert.equal(said[1], "draft discarded"); assert.equal(h.screen.querySelector(".pm-draft"), null);
+  assert.equal(said[1], "Draft discarded"); assert.equal(h.screen.querySelector(".pm-draft"), null);
   await said[2](); await flush();
   assert.match(h.screen.querySelector(".pm-draft").textContent, /Mine/, "undo brings it back");
 });
@@ -290,7 +290,7 @@ test("rule16_217: export formats in two groups, arrows through both, esc back", 
   const h = await rule16217Setup();
   await h.pm.exportOf(1, "plans");
   const fmts = h.screen.querySelector(".fmts");
-  assert.deepEqual(fmts.children.map(c => c.dataset.id || c.text), ["for a friend", "archo", "rimcrow", "A pack, with the Mod files…", "for another manager", "rimsort", "rml"]);
+  assert.deepEqual(fmts.children.map(c => c.dataset.id || c.text), ["For a friend", "archo", "rimcrow", "A pack, with the Mod files…", "For another manager", "rimsort", "rml"]);
   rule16217Key(h, "ArrowDown"); await flush(); await flush();
   rule16217Key(h, "ArrowDown"); await flush(); await flush();
   assert.equal(h.calls.filter(c => c[0] === "SetSetting").map(c => c[2]).join(","), "rimcrow,rimsort");
@@ -303,7 +303,7 @@ test("rule16_217: export formats in two groups, arrows through both, esc back", 
   assert.equal(h.routes.at(-1), "plan");
 });
 
-// 16 §2.17 export: "include Mod options" is off each time the subpage opens; ticked, the
+// 16 §2.17 export: "Include Mod options" is off each time the subpage opens; ticked, the
 // preview, the saved file and the copy carry the settings and the note gives the count; a
 // share code has only "Copy the share code"; without the window's dialog the typed path never
 // overwrites an existing file.
@@ -314,7 +314,7 @@ test("rule16_217: include Mod options, share code, save never overwrites", async
   assert.equal(cb.checked, false);
   cb.checked = true; cb.onchange(); await flush();
   rule16217Same(h.calls.filter(c => c[0] === "PlanExport").at(-1), ["PlanExport", 1, "archo", true]);
-  assert.match(h.screen.querySelector(".xc-check").textContent, /settings of 4 mods/);
+  assert.match(h.screen.querySelector(".xc-check").textContent, /Settings of 4 mods/);
   rule16217Btn(h.screen, "Copy").onclick(); await flush();
   rule16217Same(h.calls.find(c => c[0] === "PlanExportCopy"), ["PlanExportCopy", 1, "archo", true]);
   rule16217Btn(h.screen, "Save as a file…").onclick(); await flush();
@@ -350,7 +350,7 @@ test("rule16_217: delete is disabled for the last list", async () => {
   const one = await rule16217Setup({ PlanManage: async () => ({ sel: { id: 1, name: "Only", page: "plan:1", versions: [], follows: [], facts: "" }, rows: [{ id: 1, name: "Only", page: "plan:1", current: true, meta: "" }] }) });
   await one.pm.open(1);
   const del = rule16217Btn(one.screen.querySelector(".pm-head"), "Delete");
-  assert.ok(del.disabled); assert.equal(del.title, "the last list cannot be deleted");
+  assert.ok(del.disabled); assert.equal(del.title, "The last list cannot be deleted");
   const two = await rule16217Setup();
   await two.pm.open(1);
   assert.ok(!rule16217Btn(two.screen.querySelector(".pm-head"), "Delete").disabled);

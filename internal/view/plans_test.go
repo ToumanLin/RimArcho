@@ -58,7 +58,7 @@ func TestPlanVerbs(t *testing.T) {
 	}
 
 	p, text, err := view.NewPlan(a, "Copy", "current")
-	if err != nil || !strings.Contains(text, "new list Copy: 2 mods") {
+	if err != nil || !strings.Contains(text, "New list Copy · 2 mods") {
 		t.Fatalf("new: %v %q", err, text)
 	}
 	// The new plan is open; the current one (launched) stays (07 §1.3).
@@ -93,7 +93,7 @@ func TestPlanVerbs(t *testing.T) {
 
 	// Switching writes no game file.
 	before := e.ReadModsConfig()
-	if _, text, err := view.UsePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Empty is the current list") {
+	if _, text, err := view.UsePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Empty is now the current list") {
 		t.Fatalf("use: %v %q", err, text)
 	}
 	if rows := mustPlans(t, a); planNames(t, rows) != "Empty*,default,Copy,Old" || !rows[0].Open {
@@ -108,7 +108,7 @@ func TestPlanVerbs(t *testing.T) {
 		t.Fatalf("editor shows %s with %d", st.Plan.Name, len(st.List))
 	}
 
-	if text, err := view.RenamePlan(a, rows[1].ID, "Main"); err != nil || text != "renamed Copy to Main" {
+	if text, err := view.RenamePlan(a, rows[1].ID, "Main"); err != nil || text != "Copy renamed to Main" {
 		t.Fatalf("rename: %v %q", err, text)
 	}
 	if _, err := view.RenamePlan(a, rows[1].ID, "old"); err == nil {
@@ -116,13 +116,13 @@ func TestPlanVerbs(t *testing.T) {
 	}
 
 	// Deleting the current plan makes another one current.
-	if w, err := view.RemovePlanWarn(a, rows[2].ID); err != nil || !strings.Contains(w, "cannot be undone") {
+	if w, err := view.RemovePlanWarn(a, rows[2].ID); err != nil || !strings.Contains(w, "can't be undone") {
 		t.Fatalf("warn %q %v", w, err)
 	}
-	if text, err := view.RemovePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "deleted Empty; now editing ") {
+	if text, err := view.RemovePlan(a, rows[2].ID); err != nil || !strings.HasPrefix(text, "Deleted Empty · now editing ") {
 		t.Fatalf("remove: %v %q", err, text)
 	}
-	if _, _, err := view.UsePlan(a, rows[2].ID); err == nil || err.Error() != "that list is gone" {
+	if _, _, err := view.UsePlan(a, rows[2].ID); err == nil || err.Error() != "That list no longer exists." {
 		t.Fatalf("a deleted plan: %v", err)
 	}
 	rows = mustPlans(t, a)
@@ -140,14 +140,14 @@ func TestPlanVerbs(t *testing.T) {
 		t.Fatal(err)
 	}
 	p, text, err = view.ImportAsPlan(a, imp, "Pasted")
-	if err != nil || !strings.HasPrefix(text, "new list Pasted: 4 mods") {
+	if err != nil || !strings.HasPrefix(text, "New list Pasted · 4 mods") {
 		t.Fatalf("import: %v %q", err, text)
 	}
 	st, _ := a.Loadout()
 	if st.Plan.ID != p.ID || len(st.List) != 4 {
 		t.Fatalf("imported plan %s %d", st.Plan.Name, len(st.List))
 	}
-	if v, _ := a.Store.Version(p.ID, 1); v == nil || v.Source != "import" || v.Note != "pasted list" {
+	if v, _ := a.Store.Version(p.ID, 1); v == nil || v.Source != "import" || v.Note != "Pasted list" {
 		t.Fatalf("v1 %+v", v)
 	}
 }
@@ -164,7 +164,7 @@ func TestInGameAndMarks(t *testing.T) {
 	e.MustRun("save")
 	g := view.InGame(a)
 	cur, _ := a.CurrentPlan()
-	if g == nil || g.PlanID != cur.ID || g.Version < 1 || g.Text != "in the game now: default v"+itoa(g.Version) {
+	if g == nil || g.PlanID != cur.ID || g.Version < 1 || g.Text != "In the game now: default v"+itoa(g.Version) {
 		t.Fatalf("in game %+v", g)
 	}
 	// Another plan becomes current: the game still holds default.

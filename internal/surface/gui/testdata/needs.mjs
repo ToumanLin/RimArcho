@@ -170,7 +170,7 @@ test("the head's list pill shows a list opened over the current one", async () =
   await screens.needs(true);
   assert.equal(chip().textContent, "default");
   assert.ok(chip().classList.contains("other"));
-  assert.equal(chip().title, "the game is launched with r11; this list is only open here");
+  assert.equal(chip().title, "The game launches with r11; this list is only open here");
   // something to handle: the summary is red and names the item the game cannot start with
   items = [{ id: "x", section: 0, status: "error", title: "a missing Mod", counted: true, actions: [] }];
   await screens.needs(true);
@@ -235,7 +235,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   const run = { errors: 9, mods: [{ name: "Alpha", errors: 7, action: { kind: "game-log", logPath: "Player-prev.log", cluster: "E1" } }, { name: "Gamma", errors: 2, means: "its code failed", sample: "Boom in Gamma.Tick", cause: { id: "inc", text: "Alpha and Gamma cannot run together" } },
     { name: "M3", errors: 0 }, { name: "M4", errors: 0 }, { name: "M5", errors: 0 }, { name: "M6", errors: 0 }], more: 3 };
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
-  const rail = { updates: { changed: 3, attention: 1, since: "since you last played", pending: 2 }, security: { read: 4, mods: 5 } };
+  const rail = { updates: { changed: 3, attention: 1, since: "since last played", pending: 2 }, security: { read: 4, mods: 5 } };
   const api = { Needs: async () => ({ items, run, lastRunDay: "Nov 28", memory: { estimated: true } }), NeedsRail: async () => rail };
   const Tf = (f, ...a) => { let i = 0; return f.replace(/%[sd]/g, () => String(a[i++])); };
   const screens = await loadModules("./screens.js", {
@@ -277,7 +277,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.deepEqual([inGroup(2), inGroup(3)], [[], []]);
   more().onclick();
   assert.deepEqual([inGroup(2), inGroup(3)], [["ver"], ["hint"]]);
-  assert.equal(screen.querySelector('.need[data-id="hint"] .need-src.shared').textContent, "shared logs");
+  assert.equal(screen.querySelector('.need[data-id="hint"] .need-src.shared').textContent, "Shared logs");
   screens.needsKey(event("m", { target: screen }));
   assert.deepEqual([inGroup(2), inGroup(3)], [[], []]);
   // every block is always there: no save and no memory estimate still have their blocks in
@@ -286,12 +286,12 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.deepEqual(screen.querySelectorAll(".need-rail .need-card").map((c) => c.querySelector("h2 .t").textContent), ["Your last save", "Memory", "9 errors last time"]);
   assert.equal(screen.querySelector(".need-rail .need-empty .need-line").textContent, "No save loaded yet");
   const lines = (cls) => screen.querySelector(".need-main " + cls).querySelectorAll(".need-line .t").map((l) => l.textContent);
-  assert.deepEqual(lines(".need-upd"), ["3 mods changed, 1 needs a look", "2 updates waiting"]);
+  assert.deepEqual(lines(".need-upd"), ["3 mods changed, 1 to review", "2 updates waiting"]);
   // no card heading has an icon: the line that needs a look carries its ▲
   assert.equal(screen.querySelector("h2 .need-hic"), null);
   assert.ok(screen.querySelector(".need-main .need-upd .need-line .need-ic.sev.warn"));
   // a row's button is on its right, as an item's
-  assert.deepEqual(screen.querySelector(".need-main .need-upd").querySelectorAll(".need-quick .btn").map((b) => b.textContent), ["see what changed", "see the updates"]);
+  assert.deepEqual(screen.querySelector(".need-main .need-upd").querySelectorAll(".need-quick .btn").map((b) => b.textContent), ["See what changed", "See updates"]);
   screen.querySelector(".need-main .need-upd").querySelector(".need-quick .btn").onclick({ stopPropagation() {} });
   assert.deepEqual(went, ["changes"]);
   went.length = 0;
@@ -310,7 +310,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(runCard().querySelector(".need-run-rest"), null);
   runCard().querySelector(".need-run-more").onclick();
   assert.equal(runCard().querySelectorAll(".need-run-row").length, 6);
-  assert.equal(runCard().querySelector(".need-run-more").textContent, "show fewer");
+  assert.equal(runCard().querySelector(".need-run-more").textContent, "Show fewer");
   assert.equal(runCard().querySelector(".need-run-rest").textContent, "and 3 more");
   runCard().querySelector(".need-run-more").onclick();
   assert.equal(runCard().querySelectorAll(".need-run-row").length, 4);
@@ -328,21 +328,21 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   // a run from before the list was edited still shows its errors, and says the list changed;
   // a Mod that left the list says so instead of what its errors mean
   S.live = null;
-  Object.assign(run, { changed: true, note: "the list has changed since that run" });
+  Object.assign(run, { changed: true, note: "The list has changed since that run" });
   run.mods[1].gone = true;
   await screens.needs(false);
   assert.equal(runCard().querySelector("h2 .t").textContent, "9 errors last time");
-  assert.equal(runCard().querySelector(".need-run-note").textContent, "the list has changed since that run");
-  assert.equal(runCard().querySelectorAll(".need-run-row")[1].textContent, "Gamma×2no longer in the listBoom in Gamma.Tick");
-  // the newest log is another list's: no verdict, never "no errors last time"
+  assert.equal(runCard().querySelector(".need-run-note").textContent, "The list has changed since that run");
+  assert.equal(runCard().querySelectorAll(".need-run-row")[1].textContent, "Gamma×2No longer in the listBoom in Gamma.Tick");
+  // the newest log is another list's: no verdict, never "No errors last run"
   Object.keys(run).forEach((k) => delete run[k]);
-  Object.assign(run, { errors: 0, noRun: true, note: "the last run was not of this list" });
+  Object.assign(run, { errors: 0, noRun: true, note: "The last run was not of this list" });
   await screens.needs(false);
   assert.equal(runCard().querySelector("h2 .t").textContent, "No run of this list on record");
   assert.equal(runCard().querySelector("h2 .need-hic"), null, "no status icon when nothing is wrong");
-  assert.equal(runCard().querySelector(".need-run-note").textContent, "the last run was not of this list");
+  assert.equal(runCard().querySelector(".need-run-note").textContent, "The last run was not of this list");
   // a run without errors that logged warnings (failed patches, missing references) counts
-  // them, never "no errors last time" (16 §2.4; 1.1.11 VM run V2)
+  // them, never "No errors last run" (16 §2.4; 1.1.11 VM run V2)
   Object.keys(run).forEach((k) => delete run[k]);
   Object.assign(run, { errors: 0, warnings: 12 });
   await screens.needs(false);
@@ -353,7 +353,7 @@ test("a ranked list, a row for what is not counted, and the run as a rail block"
   assert.equal(runCard().querySelector("h2 .t").textContent, "1 warning last time");
   run.warnings = 0;
   await screens.needs(false);
-  assert.equal(runCard().querySelector("h2 .t").textContent, "no errors last time");
+  assert.equal(runCard().querySelector("h2 .t").textContent, "No errors last run");
 });
 
 // 16 §5: done lines belong to this visit, this game and this list. An item ignored on one list
@@ -368,11 +368,11 @@ test("a done line stays with the list it was done on", async () => {
   }
   const el = (tag, cls, text) => new Node(tag, cls, text);
   const screen = el("div");
-  const ignore = { kind: "ignore", label: "Do not warn about this again", key: "I", refs: ["p:1"], done: "ignored until the mod changes" };
+  const ignore = { kind: "ignore", label: "Do not warn about this again", key: "I", refs: ["p:1"], done: "Ignored until the mod changes" };
   const other = { id: "r46-other", section: 1, status: "warning", title: "another item of r46", counted: true, actions: [] };
   let plan = 46, items = [other, { id: "ssr-api", section: 1, status: "warning", title: "SSR uses code the game lacks", counted: true, actions: [ignore] }];
   const S = { screen: "needs", screenSeq: 1, busy: {}, board: { env: "game-a" }, live: null };
-  const api = { Needs: async () => ({ plan, items, memory: { estimated: true } }), DoAction: async () => { items = [other]; return "ignored until the mod changes"; } };
+  const api = { Needs: async () => ({ plan, items, memory: { estimated: true } }), DoAction: async () => { items = [other]; return "Ignored until the mod changes"; } };
   const screens = await loadModules("./screens.js", {
     "./state.js": { S, $: sel => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen /, "")), el, api, T: s => s, Tf: s => s, errText: e => e.message, say() {}, cur() {}, slideThumb() {} },
     "./icons.js": { icon: {}, statusIcon: () => "", bowMark: () => "" },

@@ -10,8 +10,8 @@ async function setup(over = {}, globals = {}) {
   const el = (tag, cls = "", text = "") => new Element(tag, cls, text);
   const $ = (sel) => sel === "#screen" ? screen : screen.querySelector(sel.replace(/^#screen\s+/, ""));
   const tpls = [
-    { kind: "feature", label: "feature request", lead: "something RimArcho could do", attach: [], questions: [{ key: "want", label: "what you want to do", form: "lines" }] },
-    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log"], questions: [{ key: "did", label: "what you did", form: "lines" }] },
+    { kind: "feature", label: "Feature request", lead: "Something RimArcho could do", attach: [], questions: [{ key: "want", label: "What you want to do", form: "lines" }] },
+    { kind: "bug", label: "bug", lead: "RimArcho did something wrong", attach: ["log"], questions: [{ key: "did", label: "What you did", form: "lines" }] },
   ];
   const api = {
     FeedbackTemplates: async () => tpls,
@@ -74,11 +74,11 @@ test("the breadcrumb names the template shown, then My reports", async () => {
   const h = await setup();
   await h.m.open();
   await flush(); await flush();
-  assert.equal(h.S.feedbackCrumb, "feature request");
+  assert.equal(h.S.feedbackCrumb, "Feature request");
   h.screen.querySelector('.fb-kind[data-kind="bug"]').onclick();
   assert.equal(h.S.feedbackCrumb, "bug");
   h.screen.querySelector('.fb-kind[data-kind="mine"]').onclick();
-  assert.equal(h.S.feedbackCrumb, "my reports");
+  assert.equal(h.S.feedbackCrumb, "My reports");
   assert.ok(h.synced() >= 3);
   // My reports is one card too, its note in the head
   assert.ok(h.screen.querySelector(".fb-main .fb-card .fb-mine-bar"));

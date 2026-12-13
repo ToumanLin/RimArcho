@@ -426,7 +426,7 @@ func libraryMoveCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	plans := "none"
 	if len(r.Plans) > 0 {
-		plans = strings.Join(r.Plans, ", ") + " keep it: the same instance; affected game links are restored during the move"
+		plans = strings.Join(r.Plans, ", ") + " keep it (the same copy). Affected game links are restored during the move."
 	}
 	root.KV("plans", plans)
 	switch {

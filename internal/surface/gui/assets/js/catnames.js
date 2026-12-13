@@ -3,5 +3,5 @@
 export const CATEGORY_KEYS = ["game", "library", "content", "code", "patches", "translation", "textures"];
 
 export function categoryName(k) {
-  return { game: "game & DLC", library: "library", content: "content", code: "code", patches: "patches", translation: "translation", textures: "textures" }[k] || "none";
+  return { game: "Game & DLC", library: "library", content: "content", code: "code", patches: "patches", translation: "translation", textures: "textures" }[k] || "none";
 }

@@ -228,7 +228,7 @@ func TestAutomaticSteamCMDModsCheckOnlyAndKeepsPendingOffline(t *testing.T) {
 	if s := e.App.AutomaticStatus("mods"); s.Pending != 1 || calls != 3 || downloads != 0 {
 		t.Fatal(s, calls, downloads)
 	}
-	if _, err := e.App.UpdateSubscriptions(nil, false); err == nil || !strings.Contains(err.Error(), "game is running") {
+	if _, err := e.App.UpdateSubscriptions(nil, false); err == nil || !strings.Contains(err.Error(), "Game running (pid") {
 		t.Fatal("update allowed while game runs", err)
 	}
 }

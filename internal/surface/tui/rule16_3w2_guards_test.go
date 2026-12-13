@@ -206,7 +206,7 @@ func TestRule163TUIPositionLine(t *testing.T) {
 	press(m, "/")
 	typeIn(m, "a")
 	press(m, "enter")
-	if got := m.position(); !strings.HasPrefix(got, "Enabled  ") || !strings.Contains(got, "filtered") {
+	if got := m.position(); !strings.HasPrefix(got, "Enabled  ") || !strings.Contains(got, T("Filtered")) {
 		t.Fatalf("with a search: %q", got)
 	}
 	if m.bar.typing || !m.bar.active() {

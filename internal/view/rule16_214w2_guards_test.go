@@ -96,11 +96,11 @@ func TestRule16214GroupFacts(t *testing.T) {
 	e.MustRun("config", "set", "ui.theme", "dark")
 	e.MustRun("config", "set", "ui.zoom", "125")
 	want := map[string][]string{
-		view.GroupAbout:     {"development version"},
+		view.GroupAbout:     {"Development version"},
 		view.GroupInterface: {"English", "Dark", "125%"},
-		view.GroupUpdates:   {"community data", "intervals"},
-		view.GroupAccounts:  {"SteamCMD:", "proxy:", "Mod facts"},
-		view.GroupFolders:   {"folders", "database "},
+		view.GroupUpdates:   {"Community data", "intervals"},
+		view.GroupAccounts:  {"SteamCMD:", "Proxy:", "Mod facts"},
+		view.GroupFolders:   {"folders", "Database "},
 		view.GroupTools:     {"Archo Monitor", "todds", "SteamCMD"},
 	}
 	seen := 0
@@ -134,7 +134,7 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 	view.SetLang("en")
 	e := testkit.New(t)
 	e.App.SelfVersion = "dev"
-	if it := view.SelfUpdateItem(e.App); it.ValueNote != "a development build is not updated" || len(it.Actions) != 0 {
+	if it := view.SelfUpdateItem(e.App); it.ValueNote != "Development builds are not updated" || len(it.Actions) != 0 {
 		t.Fatalf("dev build: %+v", it)
 	}
 	e.App.SelfVersion = "1.0.0"
@@ -171,7 +171,7 @@ func TestRule16214SelfUpdateRowWording(t *testing.T) {
 		t.Fatalf("no install: %+v", it)
 	}
 	c := it.Actions[0].Confirm
-	for _, part := range []string{"1.0.1", view.SizeText(12 << 20), "replace the program files", "restart RimArcho", "Your data is not changed"} {
+	for _, part := range []string{"1.0.1", view.SizeText(12 << 20), "replace the program files", "restart RimArcho", "User data is not changed"} {
 		if !strings.Contains(c, part) {
 			t.Errorf("the install confirmation lacks %q: %q", part, c)
 		}
@@ -266,7 +266,7 @@ func TestRule16214FolderRows(t *testing.T) {
 			remove = &it.Actions[0]
 		}
 	}
-	if remove == nil || remove.Argv[1] != "remove" || !strings.Contains(remove.Confirm, "the files stay where they are") {
+	if remove == nil || remove.Argv[1] != "remove" || !strings.Contains(remove.Confirm, "Its files stay where they are") {
 		t.Fatalf("remove: %+v", remove)
 	}
 	e.MustRun(remove.Argv...)
@@ -276,7 +276,7 @@ func TestRule16214FolderRows(t *testing.T) {
 }
 
 // 16 §2.14 "Game log": the rows are "Add Archo Monitor to lists", the installed Monitor (when
-// one is), "back up the newest save at launch" (on by default, keeping the last 5 copies) and,
+// one is), "Back up newest save at launch" (on by default, keeping the last 5 copies) and,
 // last, "Check files automatically" (analysis.auto).
 func TestRule16214GameLogRows(t *testing.T) {
 	view.SetLang("en")
@@ -309,7 +309,7 @@ func TestRule16214FoldSizeIsRecordedNeverWalked(t *testing.T) {
 	}
 }
 
-// 16 §2.14 "my reports": feedback.replies off turns checking off; the list still shows the
+// 16 §2.14 "My reports": feedback.replies off turns checking off; the list still shows the
 // last answers, but an unseen reply no longer puts a dot anywhere.
 func TestRule16214RepliesOffKeepsAnswersWithoutDot(t *testing.T) {
 	view.SetLang("en")

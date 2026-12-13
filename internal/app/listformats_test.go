@@ -176,7 +176,7 @@ func TestArchoListPrefersSameContent(t *testing.T) {
 		t.Fatalf("by packageId: %s", got)
 	}
 	// the RimArcho list picks the copy it was made with
-	if out := e.MustRun("loadout", "import", list); joined(active(t, e)) != "Core, Harmony, A" || strings.Contains(out, "another version") {
+	if out := e.MustRun("loadout", "import", list); joined(active(t, e)) != "Core, Harmony, A" || strings.Contains(out, "Another version") {
 		t.Fatalf("by content: %s\n%s", joined(active(t, e)), out)
 	}
 

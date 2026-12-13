@@ -35,15 +35,15 @@ export function applyGate({ confirmed, preview, ask, remember, fail }) {
 // writes no file. w has the page's T, Tf and num.
 export function filesText(done, { Tf, num }, none) {
   if (!done.files) return none;
-  if (done.copied && done.linked) return Tf("%s linked, %s copied (%s)", num(done.linked), num(done.copied), done.size);
-  return done.copied ? Tf("%s, copied (%s)", num(done.files), done.size) : Tf("%s, linked (no copies)", num(done.files));
+  if (done.copied && done.linked) return Tf("%s linked · %s copied (%s)", num(done.linked), num(done.copied), done.size);
+  return done.copied ? Tf("%s · copied (%s)", num(done.files), done.size) : Tf("%s · linked (no copies)", num(done.files));
 }
 
 // applyLines: the lines of the first apply's confirmation. facts are [name, value] rows (the
 // look, the Mod, what, for which lists); done is the dry run (view.LooksDone).
 export function applyLines(facts, done, w) {
   const { T } = w;
-  const lines = [...facts.map(([k, v]) => k + ": " + v), T("folder") + ": " + done.dir,
+  const lines = [...facts.map(([k, v]) => k + ": " + v), T("Folder") + ": " + done.dir,
     T("files") + ": " + filesText(done, w, T("none: the load order already gives these textures")), "",
     T("RimArcho keeps a local Mod, RimArcho Looks Preference, last in the list. It holds links to the textures you chose and no Defs."),
     T("Your Mods and the load order are not changed, and saves do not depend on it. Undo removes a choice again.")];
@@ -60,7 +60,7 @@ export function applyLines(facts, done, w) {
 // variant's note is left out, since the lines above already say it.
 export function addLines(facts, done, kind, w) {
   const { T } = w, style = kind !== "variant";
-  const lines = [...facts.map(([k, v]) => k + ": " + v), T("folder") + ": " + done.dir,
+  const lines = [...facts.map(([k, v]) => k + ": " + v), T("Folder") + ": " + done.dir,
     T("files") + ": " + filesText(done, w, T("none")), "",
     T("RimArcho keeps a local Mod, RimArcho Styles Preference, near the end of the list. It holds links to the textures and a small Def file."),
     style ? T("The Def is a new style in an existing style category. It is skipped while that category's Mod is not in the list.")

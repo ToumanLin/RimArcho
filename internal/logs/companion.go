@@ -42,7 +42,7 @@ var SessionRe = regexp.MustCompile(`\[Archo Monitor\] (\S+) session ([0-9a-f]{12
 const MonitorSchema = 1
 
 // TooNewText is what a reader shows instead of the entries of a newer Monitor's log.
-const TooNewText = "Monitor is newer than RimArcho, update RimArcho"
+const TooNewText = "Monitor is newer than RimArcho. Update RimArcho."
 
 // CompanionEntry is one distinct entry of a companion log, its lines merged.
 type CompanionEntry struct {

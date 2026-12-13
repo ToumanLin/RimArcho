@@ -69,10 +69,10 @@ func parentSummary(parts []app.ParentPart) string {
 	return strings.Join(out, T("; "))
 }
 
-const parentRisk = "in shared logs, mods with missing base content were error sources in 16% of logs (4.1% by chance)"
-const parentNext = "enable a provider if one is found, or check the mod's Workshop requirements"
-const parentCandidates = "declared candidates may only be optional companions"
-const parentRowWhy = "their base content is missing; in shared logs these mods caused errors in 16% of logs (4.1% by chance)"
+const parentRisk = "In shared logs, mods with missing base content were error sources in 16% of logs (4.1% by chance)"
+const parentNext = "Enable a provider if one is found, or check the mod's Workshop requirements"
+const parentCandidates = "Declared candidates may be optional companions only"
+const parentRowWhy = "Their base content is missing; in shared logs these mods caused errors in 16% of logs (4.1% by chance)"
 
 func parentNeed(st *app.LoadoutState, qs []*app.Problem, p *app.Problem) Need {
 	var parts []app.ParentPart
@@ -162,7 +162,7 @@ func buildProblemPanel(ctx context.Context, search bool, a *app.App, ps *app.Pro
 		if ws != "" {
 			u = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + ws
 		}
-		panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Open this mod's Workshop page"), URL: u, Done: T("opened the Workshop page")})
+		panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Open this mod's Workshop page"), URL: u, Done: T("Opened the Workshop page")})
 	}
 	panel.Primary = len(panel.Actions) > 0 && (panel.Actions[0].Kind == ActEnable || panel.Actions[0].Kind == ActSubscribe)
 	return panel, nil
@@ -176,7 +176,7 @@ func problemEvidence(panel *ProblemPanel, st *app.LoadoutState, ps *app.ProblemS
 		for _, q := range ps.List {
 			if q.Code == p.Code && strings.Join(q.Subjects, "|") == strings.Join(p.Subjects, "|") {
 				location := strings.SplitN(q.Claim, " ", 2)[0]
-				panel.Affected = appendUnique(panel.Affected, Tf("changes in %s do not take effect", location))
+				panel.Affected = appendUnique(panel.Affected, Tf("Changes in %s don't take effect", location))
 			}
 		}
 		panel.Evidence = append(panel.Evidence, evidenceFor(p).Source)
@@ -197,9 +197,9 @@ func parentPanel(panel *ProblemPanel, st *app.LoadoutState, h *app.ParentHelp, p
 	switch {
 	case !unresolved: // the enable buttons say what to do
 	case h.SearchIncomplete:
-		panel.Notes = append(panel.Notes, T("not every installed mod could be checked"))
+		panel.Notes = append(panel.Notes, T("Not every installed mod could be checked"))
 	case search && !h.CacheIncomplete:
-		panel.Notes = append(panel.Notes, T("no installed mod supplies this base content, enabled or not"))
+		panel.Notes = append(panel.Notes, T("No installed mod supplies this base content, enabled or not"))
 	default:
 		panel.Notes = append(panel.Notes, T(parentNext))
 	}
@@ -221,7 +221,7 @@ func parentPanel(panel *ProblemPanel, st *app.LoadoutState, h *app.ParentHelp, p
 		panel.Primary = true
 	}
 	if h.Quiet {
-		panel.Notes = append(panel.Notes, T("the last run of this list had no errors attributed to this mod; this is probably harmless content meant for an optional mod"))
+		panel.Notes = append(panel.Notes, T("The last run of this list had no errors from this mod. This is probably harmless content meant for an optional mod."))
 		var refs []string
 		for _, q := range h.Problems {
 			if !q.Ignored {
@@ -229,7 +229,7 @@ func parentPanel(panel *ProblemPanel, st *app.LoadoutState, h *app.ParentHelp, p
 			}
 		}
 		if len(refs) > 0 {
-			panel.Actions = append(panel.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Done: T("ignored until the mod changes")})
+			panel.Actions = append(panel.Actions, Action{Kind: ActIgnore, Key: "I", Label: T("Ignore"), Tip: T("Do not warn about this again"), Refs: refs, Done: T("Ignored until the mod changes")})
 		}
 	}
 }
@@ -250,23 +250,23 @@ func parentFixes(panel *ProblemPanel, h *app.ParentHelp) (hasCandidates bool) {
 			panel.Evidence = appendUnique(panel.Evidence, Tf("%s supplies the missing base content %s (file check)", fix.Name, fix.Parent))
 		case "subscribe", "search":
 			hasCandidates = true
-			label := Tf("check candidate %s", fix.Name)
+			label := Tf("Check candidate %s", fix.Name)
 			var act Action
 			if fix.Kind == "subscribe" {
-				act = subscribeAction([]string{fix.Ref}, Tf("subscribe to candidate %s", fix.Name))
+				act = subscribeAction([]string{fix.Ref}, Tf("Subscribe to candidate %s", fix.Name))
 				act.URL = fix.URL
 			} else {
-				act = Action{Kind: ActOpenURL, Label: label, URL: WorkshopSearch(fix.Name), Done: T("opened the Workshop page")}
+				act = Action{Kind: ActOpenURL, Label: label, URL: WorkshopSearch(fix.Name), Done: T("Opened the Workshop page")}
 			}
 			act.Key = fmt.Sprint(len(panel.Actions) + 1)
 			panel.Actions = append(panel.Actions, act)
-			panel.Evidence = append(panel.Evidence, Tf("%s is mentioned in %s; it may supply the missing content", fix.Name, parentBasis(fix.Basis)))
+			panel.Evidence = append(panel.Evidence, Tf("%s is mentioned in %s and may supply the missing content", fix.Name, parentBasis(fix.Basis)))
 		case "requirements":
 			u := fix.URL
 			if u == "" {
 				u = WorkshopSearch(fix.Name)
 			}
-			panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Check this mod's Workshop requirements"), URL: u, Done: T("opened the Workshop page")})
+			panel.Actions = append(panel.Actions, Action{Kind: ActOpenURL, Key: "o", Label: T("Check this mod's Workshop requirements"), URL: u, Done: T("Opened the Workshop page")})
 		}
 	}
 	return hasCandidates

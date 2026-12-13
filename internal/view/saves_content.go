@@ -255,34 +255,34 @@ func needLabel(key string) string {
 	case app.NeedBreaks:
 		return T("breaks the save")
 	case app.NeedLoses:
-		return T("loses content")
+		return T("Loses content")
 	case app.NeedCare:
-		return T("remove with care")
+		return T("Remove with care")
 	case app.NeedSafe:
-		return T("safe to remove")
+		return T("Safe to remove")
 	}
-	return T("could not check")
+	return T("Could not check")
 }
 
 func needHint(key string) string {
 	switch key {
 	case app.NeedBreaks:
-		return T("removing one can stop the save loading: its pawns, factions or code are in it")
+		return T("Removing one can stop the save loading: it holds the mod's pawns, factions or code")
 	case app.NeedLoses:
-		return T("the save loads without one; its buildings, items, floors, biomes and the like are gone")
+		return T("The save loads without one, but its buildings, items, floors, biomes and the like are gone")
 	case app.NeedCare:
 		return T("The colony survives; some progress resets.")
 	case app.NeedSafe:
 		return T("Not used in this save.")
 	}
-	return T("not installed, not analysed, or what they hold cannot be read from a save: nothing can be said of them")
+	return T("Not installed, not analysed, or their content can't be read from a save, so nothing is known about them")
 }
 
 func neededBy(k int) string {
 	if k == 1 {
-		return T("needed by 1 Mod")
+		return T("Needed by 1 mod")
 	}
-	return Tf("needed by %d Mods", k)
+	return Tf("Needed by %d mods", k)
 }
 
 // needSumParts bounds a Mod's one-line summary; the rest is in its parts.
@@ -345,7 +345,7 @@ func saveNeedMod(n app.SaveNeed) SaveNeedMod {
 	}
 	if setUp.More > 0 {
 		k := setUp.More
-		setUp.Label, setUp.Quiet = Tf("only set up: %d", k), true
+		setUp.Label, setUp.Quiet = Tf("Only set up: %d", k), true
 		setUp.Names = setUp.Names[:min(len(setUp.Names), app.OwnedDefNames)]
 		setUp.More = k - len(setUp.Names)
 		m.Parts = append(m.Parts, setUp)

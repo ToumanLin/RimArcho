@@ -49,11 +49,11 @@ const item = (key) => { for (const g of P.groups) for (const it of g.items) if (
 function draw(focusGrid = false) {
   box.innerHTML = "";
   const card = el("div", "bg-card");
-  card.append(el("div", "name bg-title", T("launch page background")));
+  card.append(el("div", "name bg-title", T("Launch page background")));
   const head = el("div", "bg-head");
   head.append(preview(), controls());
   card.append(head, el("div", "bg-rule"), tabs(), grid());
-  card.append(el("div", "bg-note", T("background mods are found by name (\"background\" in it) and need not be in a list; add any other image under your images")));
+  card.append(el("div", "bg-note", T("Background mods are found by name (\"background\" in it) and need not be in a list. Other images are added with “add an image…”.")));
   box.append(card);
   if (focusGrid) box.querySelector(".bg-grid").focus();
 }
@@ -79,8 +79,8 @@ function preview() {
   w.append(pv);
   const cap = el("div", "bg-cap word-facts");
   cap.append(el("span", "", it ? it.label : "—"));
-  if (g && !g.files && g !== P.groups[0]) cap.append(el("span", "m",  Tf("from %s", g.name)));
-  if (B().rotate && B().stars.length) cap.append(el("span", "m",  T("rotation is on: the launch page picks a starred one")));
+  if (g && !g.files && g !== P.groups[0]) cap.append(el("span", "m",  Tf("From %s", g.name)));
+  if (B().rotate && B().stars.length) cap.append(el("span", "m",  T("Rotation on · the launch page picks a starred image")));
   w.append(cap);
   return w;
 }
@@ -91,7 +91,7 @@ function controls() {
   const fr = el("div", "bg-row");
   fr.append(el("span", "k", T("focus")));
   const seg = el("div", "bg-seg");
-  for (const [v, l] of [["left", T("left")], ["center", T("center")], ["right", T("right")]]) {
+  for (const [v, l] of [["left", T("left")], ["center", T("center")], ["right", T("Right")]]) {
     const b = el("button", v === B().focus ? "on" : "", l);
     b.setAttribute("aria-pressed", String(v === B().focus));
     b.onclick = () => save({ focus: v });
@@ -99,14 +99,14 @@ function controls() {
   }
   fr.append(seg);
   const rr = el("label", "bg-row");
-  rr.append(el("span", "k", T("rotation")));
+  rr.append(el("span", "k", T("Rotation")));
   const cb = el("input");
   cb.type = "checkbox";
   cb.checked = B().rotate;
   cb.onchange = () => save({ rotate: cb.checked });
   const t = el("span", "tg word-facts");
-  t.append(cb, el("span", "", T("a different one each time the window opens")));
-  t.append(el("small", "", (B().stars.length ? Tf("among the %d starred", B().stars.length) : T("star some with *"))));
+  t.append(cb, el("span", "", T("A different one each time the window opens")));
+  t.append(el("small", "", (B().stars.length ? Tf("Among the %d starred", B().stars.length) : T("Star some with *"))));
   rr.append(t);
   c.append(fr, rr);
   return c;
@@ -154,7 +154,7 @@ function grid() {
   g.items.forEach((it, i) => d.append(tile(it, i, g)));
   if (g.files) {
     const add = el("button", "bg-tile add");
-    add.append(el("div", "th", "+"), el("div", "t", T("add an image…")));
+    add.append(el("div", "th", "+"), el("div", "t", T("Add an image…")));
     add.onclick = addFile;
     d.append(add);
   }
@@ -176,13 +176,13 @@ function tile(it, i, g) {
   }
   if (it.key !== "plain") {
     const st = el("button", "star" + (B().stars.includes(it.key) ? " on" : ""), "★");
-    st.title = T("star: rotation picks among the starred") + T("; ") + "*";
+    st.title = T("Star: rotation picks among the starred") + T("; ") + "*";
     st.onclick = (e) => { e.stopPropagation(); star(it.key); };
     th.append(st);
   }
   if (g.files) {
     const x = el("button", "rm", "×");
-    x.title = T("forget this image (the file stays)") + T("; ") + "delete";
+    x.title = T("Forget this image (the file stays)") + T("; ") + "delete";
     x.onclick = (e) => { e.stopPropagation(); forget(it.key); };
     th.append(x);
   }
@@ -229,7 +229,7 @@ async function save(change, focus = false) {
 async function addFile() {
   let path = "";
   if (!P.dialogs) {
-    path = (window.prompt(T("the image's path (PNG or JPG)")) || "").trim();
+    path = (window.prompt(T("Image path (PNG or JPG)")) || "").trim();
     if (!path) return;
   }
   say("", "…");
@@ -237,7 +237,7 @@ async function addFile() {
     const key = await api.AddBackgroundFile(path);
     if (!key) return say("", "");
     await reload(key);
-    say("ok", T("background set"));
+    say("ok", T("Background set"));
   } catch (e) { say("fail", errText(e)); }
 }
 

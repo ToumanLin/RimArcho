@@ -634,7 +634,7 @@ func (a *App) PlanLinkRepair(all bool, include []string) (*LinkRepairPlan, error
 	}
 	for path := range explicit {
 		if !matched[path] {
-			return nil, fmt.Errorf("included link is not a prefixed entry in the selected game scope: %s", path)
+			return nil, fmt.Errorf("Included link is not a prefixed entry in the selected game scope: %s", path)
 		}
 	}
 	return plan, nil
@@ -713,7 +713,7 @@ func (a *App) applyLinkRepair(plan *LinkRepairPlan) (err error) {
 		}
 		if l.Action == "recycle copy" {
 			if probe(l.Game) != nil {
-				return fmt.Errorf("game is running: %s", l.Game)
+				return fmt.Errorf("Game running: %s", l.Game)
 			}
 			if err := a.ToTrash(l.Path); err != nil {
 				return fmt.Errorf("moving %s to the recycle bin: %w", l.Path, err)
@@ -729,15 +729,15 @@ func (a *App) applyLinkRepair(plan *LinkRepairPlan) (err error) {
 // exact copy of the folder RimArcho links there and that its game is not running.
 func verifyRepairCopy(l *GameLink, probe func(string) *GameRun) error {
 	if !managedLink(filepath.Base(l.Path)) && !packLink(filepath.Base(l.Path)) || filepath.Dir(l.Path) != l.Mods || l.Copy == "" {
-		return fmt.Errorf("invalid repair entry: %s", l.Path)
+		return fmt.Errorf("Invalid repair entry: %s", l.Path)
 	}
 	if probe(l.Game) != nil {
-		return fmt.Errorf("game is running: %s; stop it before repairing links", l.Game)
+		return fmt.Errorf("Game running: %s. Close it before repairing links.", l.Game)
 	}
 	if fresh, err := source.ReadLink(l.Path); err != nil {
 		return err
 	} else if fresh.Kind != "plain" {
-		return fmt.Errorf("link changed since preview: %s", l.Path)
+		return fmt.Errorf("Link changed since preview: %s", l.Path)
 	}
 	// The preview compared names and sizes; the files themselves must match too.
 	have, err := treeDigest(l.Path)
@@ -749,7 +749,7 @@ func verifyRepairCopy(l *GameLink, probe func(string) *GameRun) error {
 		return fmt.Errorf("reading %s: %w", l.Copy, err)
 	}
 	if have != want {
-		return fmt.Errorf("%s is not an exact copy of %s; nothing was moved (move it out of Mods/ yourself if you do not need it)", l.Path, l.Copy)
+		return fmt.Errorf("%s is not an exact copy of %s. Nothing was moved. If it isn't needed, move it out of Mods/ by hand.", l.Path, l.Copy)
 	}
 	return nil
 }
@@ -758,17 +758,17 @@ func verifyRepairCopy(l *GameLink, probe func(string) *GameRun) error {
 // preview saw it and that its game is not running.
 func verifyRepairLink(l *GameLink, probe func(string) *GameRun) error {
 	if !managedLink(filepath.Base(l.Path)) && !packLink(filepath.Base(l.Path)) || filepath.Dir(l.Path) != l.Mods || l.snapshot == nil {
-		return fmt.Errorf("invalid repair entry: %s", l.Path)
+		return fmt.Errorf("Invalid repair entry: %s", l.Path)
 	}
 	if probe(l.Game) != nil {
-		return fmt.Errorf("game is running: %s; stop it before repairing links", l.Game)
+		return fmt.Errorf("Game running: %s. Close it before repairing links.", l.Game)
 	}
 	fresh, err := source.ReadLink(l.Path)
 	if err != nil {
 		return err
 	}
 	if fresh.Kind != l.Kind || fresh.RawTarget != l.Target || fresh.State == source.TargetUnknown || l.Code == CodeLinkDangling && fresh.State != source.TargetMissing || envLink(filepath.Base(l.Path)) && fresh.State == source.TargetPresent {
-		return fmt.Errorf("link changed since preview: %s", l.Path)
+		return fmt.Errorf("Link changed since preview: %s", l.Path)
 	}
 	return source.VerifyLink(l.snapshot)
 }
@@ -777,11 +777,11 @@ func verifyRepairLink(l *GameLink, probe func(string) *GameRun) error {
 // recorded first, and a failed removal is settled.
 func (a *App) removeRepairLink(plan *LinkRepairPlan, l *GameLink, probe func(string) *GameRun) error {
 	if probe(l.Game) != nil {
-		return fmt.Errorf("game is running: %s", l.Game)
+		return fmt.Errorf("Game running: %s", l.Game)
 	}
 	state, _ := source.ProbeTarget(l.snapshot.Target)
 	if state == source.TargetUnknown || l.Code == CodeLinkDangling && state != source.TargetMissing || envLink(filepath.Base(l.Path)) && state == source.TargetPresent {
-		return fmt.Errorf("target changed since preview: %s", l.Path)
+		return fmt.Errorf("Target changed since preview: %s", l.Path)
 	}
 	var id [16]byte
 	if _, err := rand.Read(id[:]); err != nil {
@@ -857,14 +857,14 @@ func (l *GameLink) ShortReason() string {
 		}
 		return "target differs from the expected location"
 	case CodeLinkUnknown:
-		return "cannot read (offline or access denied)"
+		return "Can't read (offline or access denied)"
 	case CodeLinkOccupied:
 		if l.Action == "recycle copy" {
-			return "a copy of the linked folder (the game folder was copied?)"
+			return "Copy of the linked folder (game folder copied?)"
 		}
-		return "a real file or folder occupies this name"
+		return "A real file or folder has this name"
 	case CodeModsDuplicate:
-		return "duplicate entry"
+		return "Duplicate entry"
 	case CodeLinkRecovery:
 		return "link operation needs recovery"
 	default:

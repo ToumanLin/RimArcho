@@ -58,12 +58,12 @@ func (m *model) openAdd(text string) tea.Cmd {
 func (s *addState) options() []string {
 	switch s.kind {
 	case "git":
-		return []string{T("the default branch"), T("a branch"), T("a tag"), T("one commit")}
+		return []string{T("Default branch"), T("A branch"), T("A tag"), T("One commit")}
 	case "workshop":
 		return []string{T("Subscribe with Steam"), T("Download with SteamCMD")}
 	case "page", "loverslab":
 		if s.main != "" {
-			return []string{Tf("subscribe with Git: %s", s.main)}
+			return []string{Tf("Subscribe with Git: %s", s.main)}
 		}
 	}
 	return nil
@@ -107,7 +107,7 @@ func (m *model) recognise() tea.Cmd {
 	s.opt, s.ref, s.field, s.info, s.main, s.reading = 0, "", 0, "", "", false
 	s.lines, s.apply, s.previewOf = nil, false, ""
 	if s.kind == "page" || s.kind == "loverslab" {
-		s.reading, s.info = true, T("reading the page…")
+		s.reading, s.info = true, T("Reading the page…")
 		seq, url, kind := s.seq, s.shown, s.kind
 		return tea.Batch(m.bg(func(a *app.App) func(m *model) tea.Cmd {
 			p, err := subscribe.ReadPage(context.Background(), a.HTTP, url)
@@ -119,7 +119,7 @@ func (m *model) recognise() tea.Cmd {
 				s.reading = false
 				switch {
 				case err != nil && kind == "loverslab":
-					s.info = T("The public page could not be read; use the LoversLab session or downloaded files.")
+					s.info = T("Couldn't read the public page. Use the LoversLab session or downloaded files.")
 				case err != nil:
 					s.info = m.humanize(err.Error())
 				default:
@@ -269,20 +269,20 @@ func (m *model) subscribeNow() tea.Cmd {
 	r, ok := s.request()
 	switch {
 	case s.kind == "":
-		m.say(sayInfo, T("paste a GitHub repository, a LoversLab file page, a Workshop link or ID"))
+		m.say(sayInfo, T("Paste a GitHub repository, a LoversLab file page, a Workshop link or ID"))
 		return nil
 	case !ok && s.needsName():
 		m.say(sayInfo, T(s.nameHint()))
 		s.field = 1
 		return nil
 	case !ok:
-		m.say(sayInfo, T("nothing to subscribe here yet"))
+		m.say(sayInfo, T("Nothing to subscribe here yet"))
 		return nil
 	case s.previewOf != requestKey(r):
-		m.say(sayInfo, T("wait for the dry run"))
+		m.say(sayInfo, T("Wait for the dry run"))
 		return nil
 	case !s.apply:
-		m.say(sayFail, T("this cannot be done now, esc goes back"))
+		m.say(sayFail, T("Not available now · esc goes back"))
 		return nil
 	}
 	args, err := view.SubscribeArgv(r)
@@ -316,7 +316,7 @@ func (s *addState) nameHint() string {
 	case 2:
 		return "tag name"
 	}
-	return "full commit SHA"
+	return "Full commit SHA"
 }
 
 // addLines draws add a subscription: the box, then the card (or what the box accepts).
@@ -329,7 +329,7 @@ func (m *model) addLines(n int) []string {
 	}
 	out := []string{"  " + sAccent.Render(markPrompt+" ") + sText.Render(fit(box, inner-2))}
 	if s.text == "" {
-		out = append(out, "  "+sDimS.Render(fit(T("paste a GitHub repository, a LoversLab file page, a Workshop link or ID"), inner)), "")
+		out = append(out, "  "+sDimS.Render(fit(T("Paste a GitHub repository, a LoversLab file page, a Workshop link or ID"), inner)), "")
 		for _, l := range []string{
 			T("Git repository") + "  https://github.com/<author>/<repository>",
 			"LoversLab  https://www.loverslab.com/files/file/…",
@@ -348,13 +348,13 @@ func (m *model) addLines(n int) []string {
 	if s.kind == "bad" {
 		return append(out, "  "+sWarnS.Render(fit(T("Not recognised. Paste a GitHub or GitLab repository, a LoversLab file page, a web page with a download, Workshop links or IDs."), inner)))
 	}
-	kinds := map[string]string{"git": "Git repository", "loverslab": "LoversLab", "page": "web page", "workshop": "Workshop item"}
+	kinds := map[string]string{"git": "Git repository", "loverslab": "LoversLab", "page": "Web page", "workshop": "Workshop item"}
 	out = append(out, "  "+sPill.Render(" "+T(kinds[s.kind])+" ")+"  "+sText.Render(fit(s.shown, inner-20)))
 	if s.info != "" {
 		out = append(out, "  "+sSecond.Render(fit(s.info, inner)))
 	}
 	if s.kind == "git" {
-		out = append(out, "  "+sDimS.Render(T("track")))
+		out = append(out, "  "+sDimS.Render(T("Track")))
 	}
 	for i, o := range s.options() {
 		if i == s.opt {
@@ -371,7 +371,7 @@ func (m *model) addLines(n int) []string {
 		out = append(out, "    "+sSecond.Render(T(s.nameHint())+": ")+sText.Render(name))
 	}
 	if (s.kind == "page" || s.kind == "loverslab") && !s.reading && s.main == "" {
-		out = append(out, "  "+sWarnS.Render(fit(T("downloaded files and LoversLab downloads are chosen in the window"), inner)),
+		out = append(out, "  "+sWarnS.Render(fit(T("Downloaded files and LoversLab downloads are chosen in the window."), inner)),
 			"  "+sSecond.Render(fit(": archo subscribe page "+s.shown+" --from <zip|folder>", inner)))
 	}
 	if len(s.lines) > 0 {
@@ -380,7 +380,7 @@ func (m *model) addLines(n int) []string {
 			out = append(out, "  "+sSecond.Render(width.Truncate(l, inner, "…")))
 		}
 	} else if _, ok := s.request(); ok {
-		out = append(out, "", "  "+sDimS.Render(T("dry run…")))
+		out = append(out, "", "  "+sDimS.Render(T("Dry run…")))
 	}
 	return out
 }
@@ -398,7 +398,7 @@ func (m *model) addPairs() [][2]string {
 	if s.apply {
 		pairs = append(pairs, [2]string{"enter", T("Subscribe")})
 	}
-	pairs = append(pairs, [2]string{"esc", T("clear, then back to updates")})
+	pairs = append(pairs, [2]string{"esc", T("Clear, then back to updates")})
 	return pairs
 }
 
@@ -407,7 +407,7 @@ func (m *model) addPairs() [][2]string {
 // checkSources queues check for updates of sources (K: every one with mods; enter: the row's).
 func (m *model) checkSources(keys []string) tea.Cmd {
 	if len(keys) == 0 {
-		m.say(sayInfo, T("no subscriptions to check"))
+		m.say(sayInfo, T("No subscriptions to check"))
 		return nil
 	}
 	var cmds []tea.Cmd
@@ -418,7 +418,7 @@ func (m *model) checkSources(keys []string) tea.Cmd {
 		}))
 	}
 	if len(keys) > 1 {
-		m.say(sayBusy, Tf("queued %d update checks", len(keys)))
+		m.say(sayBusy, Tf("%d update checks queued", len(keys)))
 	}
 	return tea.Batch(cmds...)
 }
@@ -451,9 +451,9 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 	}
 	if len(items) == 0 {
 		if pages > 0 {
-			m.say(sayInfo, T("a download page needs the new files: choose them in the window, or archo subscribe update --from <zip|folder>"))
+			m.say(sayInfo, T("A download page needs the new files. Choose them in the window, or run archo subscribe update --from <zip|folder>."))
 		} else {
-			m.say(sayInfo, T("no known updates; check a source above"))
+			m.say(sayInfo, T("No known updates. Check a source above."))
 		}
 		return nil
 	}
@@ -479,7 +479,7 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 		}
 		lines := p.Lines
 		if pages > 0 {
-			lines = append(lines, Tf("%d download pages need a file first; they are not updated now", pages))
+			lines = append(lines, Tf("%d download pages need a file first · not updated now", pages))
 		}
 		return lines, p.Apply
 	}, func(m *model) tea.Cmd {
@@ -498,7 +498,7 @@ func (m *model) updatePending(rows []view.PendingUpdate) tea.Cmd {
 // removeSubscription previews remove subscription (the folder goes to the recycle bin; lists using it
 // are warned about) and queues it on enter.
 func (m *model) removeSubscription(ref, name string) tea.Cmd {
-	return m.previewPanel(T("remove subscription")+"  "+name, func(a *app.App) ([]string, bool) {
+	return m.previewPanel(T("Remove subscription")+"  "+name, func(a *app.App) ([]string, bool) {
 		p, err := view.LibPreview(a, view.OpSubRemove, []string{ref})
 		if err != nil {
 			st, _ := a.Loadout()
@@ -509,9 +509,9 @@ func (m *model) removeSubscription(ref, name string) tea.Cmd {
 }
 
 // previewPanel opens a confirmation whose dry run is made in the background (16 §6, §3.1
-// rule 9): "dry run…" at once, the text when it is in, enter runs do once it allows.
+// rule 9): "Dry run…" at once, the text when it is in, enter runs do once it allows.
 func (m *model) previewPanel(title string, dry func(a *app.App) ([]string, bool), do func(m *model) tea.Cmd) tea.Cmd {
-	pn := &panel{title: title, lines: []string{T("dry run…")}}
+	pn := &panel{title: title, lines: []string{T("Dry run…")}}
 	m.panel = pn
 	return m.bg(func(a *app.App) func(m *model) tea.Cmd {
 		lines, apply := dry(a)
@@ -521,10 +521,10 @@ func (m *model) previewPanel(title string, dry func(a *app.App) ([]string, bool)
 			}
 			pn.lines = append([]string{}, lines...)
 			if apply {
-				pn.lines = append(pn.lines, "", Tf("enter: %s, esc: cancel", title))
+				pn.lines = append(pn.lines, "", Tf("enter: %s · esc: cancel", title))
 				pn.onEnter = do
 			} else {
-				pn.lines = append(pn.lines, "", T("this cannot be done now, esc goes back"))
+				pn.lines = append(pn.lines, "", T("Not available now · esc goes back"))
 			}
 			return nil
 		}

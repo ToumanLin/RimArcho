@@ -9,7 +9,7 @@ import (
 // A shown text is traced back to its English format and arguments (a hidden Can it run item,
 // 16 §2.14): arguments in a translation's own order, a count as a number, English singulars.
 func TestWordingOf(t *testing.T) {
-	key := "%s is not an exact copy of %s; nothing was moved (move it out of Mods/ yourself if you do not need it)"
+	key := "%s is not an exact copy of %s. Nothing was moved. If it isn't needed, move it out of Mods/ by hand."
 	zh := Locales["zh"]().Text[key]
 	w, ok := WordingOf("zh", fmt.Sprintf(zh, `D:\a`, `D:\b`))
 	if !ok || w.Format != key || !slices.Equal(w.Args, []string{`D:\a`, `D:\b`}) {
@@ -18,7 +18,7 @@ func TestWordingOf(t *testing.T) {
 	if w, ok := WordingOf("ja", fmt.Sprintf(Locales["ja"]().Text["%d mods"], 7)); !ok || w.Format != "%d mods" || fmt.Sprint(FormatArgs(w.Format, w.Args)) != "[7]" {
 		t.Fatalf("count: %+v %v", w, ok)
 	}
-	if w, ok := WordingOf("en", "Core has 1 translation pack that is off"); !ok || w.Format != "%s has %d translation packs that are off" || w.English() != "Core has 1 translation pack that is off" {
+	if w, ok := WordingOf("en", "Core: 1 translation pack disabled"); !ok || w.Format != "%s: %d translation packs disabled" || w.English() != "Core: 1 translation pack disabled" {
 		t.Fatalf("English singular: %+v %v", w, ok)
 	}
 	if _, ok := WordingOf("zh", "not a sentence anyone wrote"); ok {

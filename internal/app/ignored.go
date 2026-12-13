@@ -225,7 +225,7 @@ func (a *App) ignoredClaims() map[string]ignoredText {
 		})}
 		switch {
 		case f.Code == CodeCopyInTheWay && len(f.Evidence) > 0:
-			t.format, t.args = "%s holds another copy of %s: RimArcho does not link the list's copy, and the game loads that folder",
+			t.format, t.args = "%s holds another copy of %s. RimArcho does not link the list's copy, and the game loads that folder.",
 				[]string{strings.TrimSuffix(f.Evidence[0].Text, " (a folder)"), name(f.SubjectInstance())}
 		case f.Code == CodeModsDuplicate && f.SubjectInstance() != "":
 			t.format, t.args = "Mods/ holds %s twice", []string{name(f.SubjectInstance())}
@@ -333,14 +333,14 @@ func ignoredWarningWhat(g *store.Ignore) ignoredText {
 		}
 		switch {
 		case len(f) == 4 && f[2] == "unloadable":
-			return ignoredAs("pack", "pack %s: the game would not load its copy of %s", f[1], f[3])
+			return ignoredAs("pack", "Pack %s: the game would not load its copy of %s", f[1], f[3])
 		case len(f) == 4:
-			return ignoredAs("pack", "pack %s: %s", f[1], f[3])
+			return ignoredAs("pack", "Pack %s: %s", f[1], f[3])
 		case len(f) == 3:
-			return ignoredAs("pack", "pack %s: Mods/ holds another version of %s", f[1], f[2])
+			return ignoredAs("pack", "Pack %s: Mods/ holds another version of %s", f[1], f[2])
 		}
 	case strings.HasPrefix(g.Code, "mods.link-"):
-		return ignoredAs("link", "broken game link %s", g.Key)
+		return ignoredAs("link", "Broken game link %s", g.Key)
 	}
 	return ignoredText{}
 }

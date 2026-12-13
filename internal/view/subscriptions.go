@@ -134,9 +134,9 @@ func subscriptionSourceName(key string) string {
 	case app.LibGit:
 		return "Git"
 	case app.LibPage:
-		return T("download page / LoversLab")
+		return T("Download page / LoversLab")
 	case app.LibLocal:
-		return T("local (no source)")
+		return T("Local (no source)")
 	}
 	return ""
 }
@@ -302,20 +302,20 @@ func sourceSummary(a *app.App, sources []SubscriptionSource, checks map[string]a
 			sum.Failures += len(g.Items)
 		}
 	}
-	sum.Line = T("sources not checked yet")
+	sum.Line = T("Sources not checked yet")
 	if n == 1 {
-		sum.Line, sum.Title = T("checked 1 source"), Tf("checked 1 source, the last at %s", a.FormatTime(last))
+		sum.Line, sum.Title = T("1 source checked"), Tf("1 source checked · last %s", a.FormatTime(last))
 	} else if n > 1 {
-		sum.Line, sum.Title = Tf("checked %d sources", n), Tf("checked %d sources, the last at %s", n, a.FormatTime(last))
+		sum.Line, sum.Title = Tf("%d sources checked", n), Tf("%d sources checked · last %s", n, a.FormatTime(last))
 	}
 	failed := func(s string) string {
 		if s == "" || sum.Failures == 0 {
 			return s
 		}
 		if sum.Failures == 1 {
-			return Tf("%s, 1 check failed", s)
+			return Tf("%s · 1 check failed", s)
 		}
-		return Tf("%s, %d checks failed", s, sum.Failures)
+		return Tf("%s · %d checks failed", s, sum.Failures)
 	}
 	sum.Line, sum.Title = failed(sum.Line), failed(sum.Title)
 	return sum
@@ -327,7 +327,7 @@ func subscriptionTracking(r *subscribe.Record) string {
 		return ""
 	}
 	if r.RefType == "branch" && r.Ref == "" {
-		return T("the default branch")
+		return T("Default branch")
 	}
 	return T(r.RefType) + " " + r.Ref
 }
@@ -423,7 +423,7 @@ func recentSubscriptions(a *app.App, ls []*app.LibLineage) []RecentSubscription 
 		r  RecentSubscription
 		at time.Time
 	}
-	names := map[string]string{app.LibSteamCMD: "SteamCMD", app.LibGit: "Git", app.LibPage: T("download page / LoversLab")}
+	names := map[string]string{app.LibSteamCMD: "SteamCMD", app.LibGit: "Git", app.LibPage: T("Download page / LoversLab")}
 	var recent []added
 	for _, l := range ls {
 		for _, inst := range l.Instances {

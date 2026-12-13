@@ -118,7 +118,7 @@ func TestRule16LogLinesSayTheGamesLevel(t *testing.T) {
 		if r.GameLevel == "" {
 			t.Errorf("%s %q: no game level on hover", r.Code, r.Text)
 		}
-		amberError = amberError || r.Status == view.StatusWarn && r.GameLevel == "the game logged this as an error"
+		amberError = amberError || r.Status == view.StatusWarn && r.GameLevel == "The game logged this as an error"
 	}
 	if !amberError {
 		for _, r := range p.Rows {
@@ -165,7 +165,7 @@ func TestRule16MonitorEntriesTakeRimArchosRating(t *testing.T) {
 		if e.Status != want[i] {
 			t.Errorf("%q: status %d, want %d", e.Text, e.Status, want[i])
 		}
-		if e.GameLevel != "the game logged this as an error" {
+		if e.GameLevel != "The game logged this as an error" {
 			t.Errorf("%q: game level %q", e.Text, e.GameLevel)
 		}
 	}

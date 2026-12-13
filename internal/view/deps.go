@@ -13,11 +13,11 @@ func DependencyGroup(a *app.App) SettingGroup {
 	var parts []string
 	labels := map[string]string{deps.Todds: "todds", deps.SteamCMD: "SteamCMD"}
 	for _, i := range a.Deps().All() {
-		item := SettingItem{Key: "tool." + i.Name, Label: labels[i.Name], Value: T("not installed"), Note: i.Path, NotePaths: []string{i.Path}}
+		item := SettingItem{Key: "tool." + i.Name, Label: labels[i.Name], Value: T("Not installed"), Note: i.Path, NotePaths: []string{i.Path}}
 		if i.Version != "" {
 			item.Value = i.Version
 		} else if i.OK {
-			item.Value = T("installed")
+			item.Value = T("Installed")
 		}
 		if i.Err != "" && (i.Path != "" || !i.Installable) {
 			item.Note += "  " + Humanize(nil, T(i.Err))
@@ -33,7 +33,7 @@ func DependencyGroup(a *app.App) SettingGroup {
 			g.Attention = AttentionAccent
 		}
 		if update.Pending && i.Own {
-			item.ValueNote = Tf("new version available: %s", update.Latest)
+			item.ValueNote = Tf("New version available: %s", update.Latest)
 			if !update.Compatible {
 				item.Note += "  " + Tf("RimArcho supports todds %s; the new version has not been verified.", i.Version)
 			}
@@ -44,19 +44,19 @@ func DependencyGroup(a *app.App) SettingGroup {
 			item.EditValue, item.File = &value, true
 		}
 		if i.Installable {
-			label := T("install tool")
+			label := T("Install tool")
 			if i.Path != "" {
-				label = T("update tool")
+				label = T("Update tool")
 			}
 			item.Actions = append(item.Actions, SettingAction{Label: label, Argv: []string{"deps", "install", i.Name},
-				Confirm: Tf("download %s into RimArcho's own folder?", labels[i.Name])})
+				Confirm: Tf("Download %s into RimArcho's own folder?", labels[i.Name])})
 			if update.Pending && !update.Compatible && i.Own {
 				item.Actions = nil
 			}
 		}
 		if i.Own && a.CheckDepRemoval(i.Name) == nil {
 			item.Actions = append(item.Actions, SettingAction{Label: T("Remove"), Argv: []string{"deps", "remove", i.Name},
-				Confirm: Tf("remove RimArcho's own copy of %s?", labels[i.Name])})
+				Confirm: Tf("Remove RimArcho's own copy of %s?", labels[i.Name])})
 		}
 		if item.EditValue != nil && *item.EditValue != "" {
 			item.Actions = append(item.Actions, SettingAction{Label: T("Use default"), Argv: []string{"config", "set", i.ConfigKey, ""}})

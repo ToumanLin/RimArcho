@@ -200,7 +200,7 @@ func TestRule162W2WorkshopUpdateRefusedWhileRunning(t *testing.T) {
 	e.AddEnv(false)
 	e.MustRun("scan")
 	e.App.GameProbe = func(string) *app.GameRun { return &app.GameRun{PID: 42} }
-	if err := e.App.UpdateWorkshopClients([]string{"ws:3000000401"}, true); err == nil || !strings.Contains(err.Error(), "game is running") {
+	if err := e.App.UpdateWorkshopClients([]string{"ws:3000000401"}, true); err == nil || !strings.Contains(err.Error(), "Game running (pid") {
 		t.Fatalf("while the game runs: %v", err)
 	}
 }

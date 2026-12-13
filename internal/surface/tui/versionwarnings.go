@@ -47,7 +47,7 @@ func (m *model) openVersionWarnings(a view.Action) tea.Cmd {
 		}
 	}
 	if len(actions) == 0 {
-		m.openPanel(data.Title, view.T("no version warnings"))
+		m.openPanel(data.Title, view.T("No version warnings"))
 		return nil
 	}
 	p.onPick = func(m *model, _ string) tea.Cmd { return actions[p.choice](m) }

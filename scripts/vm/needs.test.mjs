@@ -40,7 +40,7 @@ function cardContext(calls) {
 }
 
 const choice = { id: 'n1', kind: 'mod.incompatible', text: 'A and B cannot run together', section: 0, status: 1, runErrors: 3,
-  evidence: { kind: 'declared', label: 'declared by the mod' },
+  evidence: { kind: 'declared', label: "Declared by the mod" },
   actions: [{ kind: 'choose-disable', key: 'space', label: 'disable one', options: [{ label: 'disable A' }, { label: 'disable B' }] },
     { kind: 'problem', key: 'enter', label: 'details' }],
   related: [{ id: 'r1', text: 'related: B needs A' }, { id: 'run1', text: 'in the last run: A — 3 errors' }] };

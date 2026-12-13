@@ -35,7 +35,7 @@ func TestSubscriptionSourceTaskAndRunningGuard(t *testing.T) {
 	if task.State != app.TaskDone {
 		t.Fatalf("check: %+v", task)
 	}
-	if task.Line != view.T("everything is up to date") {
+	if task.Line != view.T("Everything is up to date") {
 		t.Fatalf("check did not show its result: %+v", task)
 	}
 	if e.App.SubscriptionSourceCheck("git").At.IsZero() {
@@ -184,7 +184,7 @@ func TestSubscriptionInventoryReuseAndInvalidation(t *testing.T) {
 	if api.subRead.lib.St.Plan.ID != plan.Plan.ID {
 		t.Fatal("stale current list")
 	}
-	changed("game version", func() { e.App.GameVersion = "1.7" })
+	changed("Game version", func() { e.App.GameVersion = "1.7" })
 	e.MustRun("env", "add", "other", "--game", e.OtherGame("Other", "1.6.4633 rev1261"), "--saves", "own")
 	read(false, "")
 	changed("Game Config option", func() { e.App.EnvName = "other" })

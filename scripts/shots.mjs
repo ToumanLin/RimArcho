@@ -107,7 +107,7 @@ async function shootIn() {
     if (!(await until(`!!document.querySelector('#nav [data-id]')`))) throw new Error("the sidebar never drew");
     // a copied home's folders moved: its start-up panel is skipped, as a player may
     await sleep(1500);
-    await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "skip for now"
+    await c.evaluate(`document.querySelector('#popup:not([hidden]) button.go')?.click()`); // its "Skip for now"
     const ids = await c.evaluate(`[...document.querySelectorAll('#nav [data-id]')].map(b => b.dataset.id)`);
     if (!ids.includes(page)) throw new Error(`no sidebar entry ${page}; there are: ${ids.join(" ")}`);
     await c.evaluate(`document.querySelector('#nav [data-id="${page}"]').click()`);

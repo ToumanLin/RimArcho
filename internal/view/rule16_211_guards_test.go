@@ -73,7 +73,7 @@ func TestRule16211CanItLoadGroupsAndFolds(t *testing.T) {
 		}
 	}
 	fold := disabled[4]
-	if len(fold.Mods) != 3 || !strings.HasPrefix(fold.Head, "3 more Mods") || len(fold.Fixes) != 1 || fold.Fixes[0].Action != "mods" ||
+	if len(fold.Mods) != 3 || !strings.HasPrefix(fold.Head, "3 more mods") || len(fold.Fixes) != 1 || fold.Fixes[0].Action != "mods" ||
 		fold.Fixes[0].Target != "tester.off5 tester.off6 tester.off7" {
 		t.Fatalf("the folded row: %+v", fold)
 	}
@@ -86,7 +86,7 @@ func TestRule16211CanItLoadGroupsAndFolds(t *testing.T) {
 	}
 }
 
-// 16 §2.11 "over time": each line of the save's records is thinned to 120 values, evenly
+// 16 §2.11 "Over time": each line of the save's records is thinned to 120 values, evenly
 // spaced, the first and last kept.
 func TestRule16211TimelineThin(t *testing.T) {
 	v := make([]float32, 1000)

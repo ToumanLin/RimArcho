@@ -60,7 +60,7 @@ func TestRule163PositionInput(t *testing.T) {
 	opts := view.PosOptions(e.App, st, moving, "harm", false)
 	got := show(opts)
 	// 7 names contain "harm"; 5 are offered, the 5 prefix matches before "Old Harmony Fix"
-	want := "after Harmony (position 2)=3 | after Harmony Patches (position 4)=4 | after Harmonica (position 8)=8 | after Harmless (position 9)=9 | after HarmonyX (position 10)=10"
+	want := "After Harmony (position 2)=3 | After Harmony Patches (position 4)=4 | After Harmonica (position 8)=8 | After Harmless (position 9)=9 | After HarmonyX (position 10)=10"
 	if !strings.HasPrefix(got, want) {
 		t.Fatalf("harm:\n got %s\nwant %s…", got, want)
 	}
@@ -74,7 +74,7 @@ func TestRule163PositionInput(t *testing.T) {
 		t.Fatalf("first and last share a row: %+v %+v", opts[6], opts[7])
 	}
 	before := view.PosOptions(e.App, st, moving, "gamma", true)
-	if b := show(before); !strings.HasPrefix(b, "before Gamma (position 7)=6 |") {
+	if b := show(before); !strings.HasPrefix(b, "Before Gamma (position 7)=6 |") {
 		t.Fatalf("before: %s", b)
 	}
 	if n := show(view.PosOptions(e.App, st, moving, "99", false)); !strings.HasPrefix(n, "Position 10=10 |") {

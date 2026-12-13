@@ -45,7 +45,7 @@ func TestStoppedBatchHandedOverOffersNoResume(t *testing.T) {
 func TestDetachedPackBuildNotStopped(t *testing.T) {
 	task := app.Task{ID: "p1", Kind: TaskPack, Lane: app.LaneSelf, State: app.TaskStopped, Closed: true, Detached: true, Step: 2}
 	r := BuildTasks([]app.Task{task}, time.Now()).Rows[0]
-	if r.StateText != T("went on in the background") || strings.Contains(r.Say, T("stopped")) || !strings.Contains(r.Line, "Packs page") {
+	if r.StateText != T("Continued in the background") || strings.Contains(r.Say, T("stopped")) || !strings.Contains(r.Line, "Packs page") {
 		t.Fatalf("state %q line %q say %q", r.StateText, r.Line, r.Say)
 	}
 	for _, s := range r.Steps {

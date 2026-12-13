@@ -71,16 +71,16 @@ type UnItem struct {
 }
 
 var unTitles = map[string]string{
-	app.UnAccounts: "account sessions", app.UnTextures: "optimized textures",
-	app.UnLinks: "RimArcho's links", app.UnModsConfig: "the games' mod lists", app.UnLocked: "mod copies in the backup library",
-	app.UnMonitor: "Archo Monitor", app.UnLooks: "RimArcho Looks Preference and RimArcho Styles Preference", app.UnPacks: "packs", app.UnSaves: "own saves", app.UnGames: "downloaded games",
-	app.UnSteamCMD: "SteamCMD", app.UnData: "RimArcho's data", app.UnProgram: "the program",
-	app.UnSource: "source library",
+	app.UnAccounts: "Account sessions", app.UnTextures: "Optimized textures",
+	app.UnLinks: "RimArcho's links", app.UnModsConfig: "Game mod lists", app.UnLocked: "Mod copies in the backup library",
+	app.UnMonitor: "Archo Monitor", app.UnLooks: "RimArcho Looks Preference and RimArcho Styles Preference", app.UnPacks: "packs", app.UnSaves: "Own saves", app.UnGames: "Downloaded games",
+	app.UnSteamCMD: "SteamCMD", app.UnData: "RimArcho's data", app.UnProgram: "Program",
+	app.UnSource: "Source library",
 }
 
 var unVerbs = map[string]string{
-	"forget-accounts": "forget sessions", "forget-agent-key": "remove the API key", app.DoDDS: "delete recorded DDS directly",
-	app.DoUnlink: "unlink", app.DoClean: "clean", app.DoRestore: "put the backup back", app.DoTrash: "recycle bin", app.DoMove: "move",
+	"forget-accounts": "Forget sessions", "forget-agent-key": "remove the API key", app.DoDDS: "Delete recorded DDS permanently",
+	app.DoUnlink: "unlink", app.DoClean: "clean", app.DoRestore: "Restore backup", app.DoTrash: "Recycle bin", app.DoMove: "move",
 	app.DoKeep: "keep", app.DoDelete: "delete", app.DoLater: "after closing", app.DoLeave: "left alone",
 }
 
@@ -110,17 +110,17 @@ func UninstallView(p *app.UninstallPlan, ran bool) *UninstallPage {
 		case app.UnModsConfig:
 			for _, it := range s.Items {
 				if _, err := os.Stat(it.Path + loadout.BackupSuffix); err == nil {
-					st.Toggle, st.Label, st.On = "restoreBackup", T("put back the list from before RimArcho's last save instead"), o.RestoreBackup
+					st.Toggle, st.Label, st.On = "restoreBackup", T("Put back the list from before RimArcho's last save instead"), o.RestoreBackup
 				}
 			}
 		case app.UnLocked:
-			st.Toggle, st.Label, st.On = "keepLocked", T("keep them as ordinary mods"), o.KeepLocked
+			st.Toggle, st.Label, st.On = "keepLocked", T("Keep them as ordinary mods"), o.KeepLocked
 		case app.UnPacks:
-			st.Toggle, st.Label, st.On = "removePacks", T("delete them (recycle bin)"), o.RemovePacks
+			st.Toggle, st.Label, st.On = "removePacks", T("Delete (recycle bin)"), o.RemovePacks
 		case app.UnSaves:
-			st.Toggle, st.Label, st.On = "removeSaves", T("delete them (recycle bin)"), o.RemoveSaves
+			st.Toggle, st.Label, st.On = "removeSaves", T("Delete (recycle bin)"), o.RemoveSaves
 		case app.UnGames:
-			st.Toggle, st.Label, st.On = "removeGames", T("delete them (recycle bin)"), o.RemoveGames
+			st.Toggle, st.Label, st.On = "removeGames", T("Delete (recycle bin)"), o.RemoveGames
 		}
 		for _, it := range s.Items {
 			verb := unVerbs[it.Do]
@@ -135,7 +135,7 @@ func UninstallView(p *app.UninstallPlan, ran bool) *UninstallPage {
 				u.Size = sizePrefix + render.Size(it.Bytes)
 			}
 			if len(it.Drop) > 0 {
-				u.Note = Tf("takes out %s", strings.Join(it.Drop, ", "))
+				u.Note = Tf("Takes out %s", strings.Join(it.Drop, ", "))
 			}
 			if it.Err != "" {
 				pg.Failed++
@@ -149,11 +149,11 @@ func UninstallView(p *app.UninstallPlan, ran bool) *UninstallPage {
 	}
 	if ran {
 		if pg.Failed > 0 {
-			pg.Result = Tf("%d steps failed; RimArcho's data stays so you can run it again", pg.Failed)
+			pg.Result = Tf("%d steps failed. RimArcho's data stays, so the uninstall can run again", pg.Failed)
 		} else if p.AtOnce {
-			pg.Result = T("done. RimArcho's data and program are deleted")
+			pg.Result = T("Done. RimArcho's data and program are deleted")
 		} else {
-			pg.Result = Tf("done. RimArcho deletes its data and the program once it has closed; anything left is listed in %s", p.Log)
+			pg.Result = Tf("Done. RimArcho deletes its data and the program once it has closed. Anything left is listed in %s", p.Log)
 		}
 	}
 	return pg
@@ -167,10 +167,10 @@ func unNote(n string) string {
 		return strings.Join(parts, T("; "))
 	}
 	if rest, ok := strings.CutPrefix(n, "includes the downloaded "); ok {
-		return Tf("includes the downloaded %s", rest)
+		return Tf("Includes the downloaded %s", rest)
 	}
 	if rest, ok := strings.CutPrefix(n, "keeps "); ok {
-		return Tf("keeps %s", rest)
+		return Tf("Keeps %s", rest)
 	}
 	return T(n)
 }
@@ -194,48 +194,48 @@ func uninstallText(p *app.UninstallPlan, s *app.UninstallStep) string {
 	switch s.Key {
 	case app.UnAccounts:
 		if n["forget-agent-key"] > 0 {
-			return T("forget account sessions first; external SteamCMD caches stay; tools and data stay if this fails") + T("; ") + T("remove the Archo Agent API key from Windows Credential Manager")
+			return T("Forgets account sessions first. External SteamCMD caches stay, and tools and data stay if this fails") + T("; ") + T("remove the Archo Agent API key from Windows Credential Manager")
 		}
-		return T("forget account sessions first; external SteamCMD caches stay; tools and data stay if this fails")
+		return T("Forgets account sessions first. External SteamCMD caches stay, and tools and data stay if this fails")
 	case app.UnTextures:
-		add(app.DoDDS, "delete recorded DDS in %d mod folders; original textures stay")
+		add(app.DoDDS, "Delete recorded DDS in %d mod folders · original textures stay")
 	case app.UnLinks:
-		add(app.DoUnlink, "delete %d links in the games' Mods folders; the folders they point to stay")
-		add(app.DoLeave, "%d folders named like them are not links: left alone")
+		add(app.DoUnlink, "Delete %d links in the games' Mods folders · their targets stay")
+		add(app.DoLeave, "%d same-named folders are not links · left alone")
 	case app.UnModsConfig:
-		add(app.DoClean, "keep each game's current list (%d), without Archo Monitor and the mods only there through a link; RimArcho's backups of the list and of Mod options are deleted (the settings stay)")
+		add(app.DoClean, "Keep each game's current list (%d), without Archo Monitor and mods present only through a link. RimArcho's backups of the list and of mod options are deleted (the settings stay)")
 		add(app.DoRestore, "put back the list from before RimArcho's last save (%d)")
 	case app.UnLocked:
 		add(app.DoTrash, "%d copies to the recycle bin")
 		add(app.DoMove, "%d copies into %s's Mods folder, as ordinary mods", p.LockedTo)
 	case app.UnMonitor:
-		add(app.DoDelete, "delete it (%d versions)")
+		add(app.DoDelete, "Delete (%d versions)")
 	case app.UnLooks:
-		add(app.DoDelete, "delete it; the Mods' own textures stay")
+		add(app.DoDelete, "Delete · the mods' own textures stay")
 	case app.UnPacks:
-		add(app.DoKeep, "keep %d where they are")
-		add(app.DoMove, "keep %d: moved to the folder below")
+		add(app.DoKeep, "Keep %d where they are")
+		add(app.DoMove, "Keep %d: moved to the folder below")
 		add(app.DoTrash, "%d to the recycle bin")
-		add(app.DoDelete, "delete %d unfinished packs")
+		add(app.DoDelete, "Delete %d unfinished packs")
 	case app.UnSaves:
-		add(app.DoKeep, "keep %d save folders where they are")
-		add(app.DoMove, "keep %d save folders: moved to the folder below")
+		add(app.DoKeep, "Keep %d save folders where they are")
+		add(app.DoMove, "Keep %d save folders: moved to the folder below")
 		add(app.DoTrash, "%d save folders to the recycle bin")
 	case app.UnGames:
-		add(app.DoKeep, "keep %d game folders downloaded with SteamCMD")
+		add(app.DoKeep, "Keep %d game folders downloaded with SteamCMD")
 		add(app.DoTrash, "%d downloaded game folders to the recycle bin")
 	case app.UnSteamCMD:
-		add(app.DoDelete, "delete the SteamCMD RimArcho downloaded")
-		add(app.DoLeave, "it holds mods downloaded with SteamCMD: left alone")
+		add(app.DoDelete, "Delete the SteamCMD RimArcho downloaded")
+		add(app.DoLeave, "Contains mods downloaded with SteamCMD · left alone")
 	case app.UnData:
 		if p.AtOnce {
-			add(app.DoLater, "delete its database, settings and caches (%d folders)")
+			add(app.DoLater, "Delete its database, settings and caches (%d folders)")
 		} else {
 			add(app.DoLater, "once RimArcho has closed, delete its database, settings and caches (%d folders)")
 		}
 		add(app.DoLeave, "%d folders kept")
 	case app.UnSource:
-		add(app.DoDelete, "delete generated code; it can be recreated")
+		add(app.DoDelete, "Delete generated code (can be recreated)")
 	case app.UnProgram:
 		if p.AtOnce {
 			add(app.DoLater, "delete the program")

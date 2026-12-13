@@ -388,7 +388,7 @@ func (a *App) OpenPlanID(id int64) (*store.Plan, error) {
 		return nil, err
 	}
 	if p == nil {
-		return nil, errors.New("that list is gone")
+		return nil, errors.New("That list no longer exists.")
 	}
 	a.PlanName = ""
 	if id == a.Store.CurrentPlanID(e.ID) {

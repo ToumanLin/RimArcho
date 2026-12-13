@@ -76,12 +76,12 @@ var v3States = []v3State{
 	{"Staging", func(m *model) { press(m, "2"); press(m, "t"); press(m, "3") }},
 	{"selection", func(m *model) { press(m, "2"); pressAll(m, "down", "shift+down", "shift+down") }},
 	{"detail", func(m *model) { press(m, "4") }},
-	{"full screen", func(m *model) { press(m, "2"); press(m, "down"); press(m, "enter") }},
+	{"Full screen", func(m *model) { press(m, "2"); press(m, "down"); press(m, "enter") }},
 	{"Technical pages", func(m *model) { press(m, "2"); press(m, "enter"); press(m, "I") }},
 	{"search", func(m *model) { press(m, "1"); press(m, "/"); typeIn(m, "p0") }},
 	{"Command palette", func(m *model) { m.update(tea.KeyMsg{Type: tea.KeyCtrlK}) }},
 	{"tags", func(m *model) { press(m, "2"); pressAll(m, "shift+down", "g") }},
-	{"move to", func(m *model) { press(m, "2"); pressAll(m, "down", "m") }},
+	{"Move to", func(m *model) { press(m, "2"); pressAll(m, "down", "m") }},
 	{"preview", func(m *model) { m.palRun("preview-sort")(m) }},
 	{"help", func(m *model) { press(m, "?") }},
 	{"needs attention", func(m *model) { press(m, "@") }},
@@ -149,7 +149,7 @@ func TestT18TaskSteps(t *testing.T) {
 	if p := pos("Late"); p != pos("P050")+1 {
 		t.Fatalf("Late at %d, P050 at %d (status %q)", p, pos("P050"), m.status)
 	}
-	if !strings.Contains(m.status, fmt.Sprintf("placed at position %d, m changes it", pos("Late"))) {
+	if !strings.Contains(m.status, fmt.Sprintf("Placed at position %d · m changes it", pos("Late"))) {
 		t.Fatalf("status %q", m.status)
 	}
 	// 2. Move a mod after another, 120 apart: m name enter.
@@ -197,7 +197,7 @@ func TestT18TaskSteps(t *testing.T) {
 	out := ansi.Strip(m.View())
 	task("read the description", 3)
 	press(m, "esc")
-	if !strings.Contains(out, "technical information, i") || m.detailFocus || m.current().name != "P001" {
+	if !strings.Contains(out, "Technical information (i)") || m.detailFocus || m.current().name != "P001" {
 		t.Fatalf("not at the end, or the focus moved (detail %v, %s):\n%s", m.detailFocus, m.current().name, out)
 	}
 	// 5. A pinned tag for five mods in a row: shift+↓ ×4, # → enter.
@@ -266,17 +266,17 @@ func TestT19PositionLine(t *testing.T) {
 		"Staging":         `Staging  1 / \d+$`,
 		"selection":       `Enabled  4 / \d+  selected 3$`,
 		"detail":          `Details  \S+`,
-		"full screen":     `Enabled › \S+ \(2 / \d+\) › Summary`,
+		"Full screen":     `Enabled › \S+ \(2 / \d+\) › Summary`,
 		"Technical pages": `Enabled › \S+ \(1 / \d+\) › Technical pages`,
-		"search":          `Disabled  \d+ / \d+  filtered › Search$`,
+		"search":          `Disabled  \d+ / \d+  Filtered › Search$`,
 		"Command palette": `Enabled  1 / \d+ › Command palette$`,
 		"tags":            `Enabled  2 / \d+  selected 2 › Tags$`,
-		"move to":         `Enabled  2 / \d+ › Move to…$`,
-		"preview":         `Enabled  1 / \d+ › preview the sort$`,
+		"Move to":         `Enabled  2 / \d+ › Move to…$`,
+		"preview":         `Enabled  1 / \d+ › Sort preview$`,
 		"help":            `Enabled  1 / \d+ › All keys$`,
 		// the check that opening starts says so on the status line, which then has no room for
 		// the position (as in the GUI)
-		"needs attention": `^(Diagnostics  1 / \d+|… analyzing…)$`,
+		"needs attention": `^(Diagnostics  1 / \d+|… Analyzing…)$`,
 		"recent changes":  `Mod library › Updates`,
 	}
 	for _, s := range v3States {
@@ -357,7 +357,7 @@ func TestPositionInput(t *testing.T) {
 	press(m, "m")
 	typeIn(m, "p100")
 	pressKey(m, tea.KeyTab) // before
-	if !strings.HasPrefix(m.pos.opts[0].label, "before") {
+	if !strings.HasPrefix(m.pos.opts[0].label, "Before") {
 		t.Fatalf("tab: %+v", m.pos.opts[0])
 	}
 	press(m, "enter")

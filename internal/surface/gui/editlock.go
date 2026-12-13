@@ -68,9 +68,9 @@ func (s *API) lockEdit() (func(), error) {
 		guard.Release()
 		s.mu.Unlock()
 		if closed {
-			return nil, errors.New(view.T("the window is closing"))
+			return nil, errors.New(view.T("Window is closing"))
 		}
-		return nil, errors.New(view.T("the open list or Game Config changed. Review the list and try again."))
+		return nil, errors.New(view.T("The open list or game config changed. Review the list and try again."))
 	}
 	release := guard.Bind(s.a)
 	return func() {

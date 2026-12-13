@@ -294,7 +294,7 @@ func (m *model) runLibOp(code string) tea.Cmd {
 		}
 	}
 	if len(ts) == 0 {
-		m.say(sayInfo, T("nothing to do with this row"))
+		m.say(sayInfo, T("No actions for this row"))
 		return nil
 	}
 	_, name := m.cursorCopy()
@@ -334,7 +334,7 @@ func (m *model) libFirst(codes ...string) tea.Cmd {
 			return m.runLibOp(c)
 		}
 	}
-	m.say(sayInfo, T("nothing to do with this row"))
+	m.say(sayInfo, T("No actions for this row"))
 	return nil
 }
 
@@ -677,13 +677,13 @@ func (m *model) libOpKey(s string) tea.Cmd {
 		return m.libFirst(view.OpFolder)
 	case "ctrl+w":
 		if i, _ := m.cursorCopy(); i != nil && !slices.Contains(i.Ops, view.OpWorkshop) {
-			m.say(sayInfo, T("no Workshop ID: not a Workshop mod"))
+			m.say(sayInfo, T("No Workshop ID: not a Workshop mod"))
 			return nil
 		}
 		return m.libFirst(view.OpWorkshop)
 	case "ctrl+s":
 		if i, _ := m.cursorCopy(); i != nil && !slices.Contains(i.Ops, view.OpSteam) {
-			m.say(sayInfo, T("no Workshop ID: not a Workshop mod"))
+			m.say(sayInfo, T("No Workshop ID: not a Workshop mod"))
 			return nil
 		}
 		return m.libFirst(view.OpSteam)
@@ -703,7 +703,7 @@ func (m *model) libOpKey(s string) tea.Cmd {
 // reverses it.
 func (m *model) libSortChooser() tea.Cmd {
 	l := &m.libr
-	p := &panel{title: T("sort by")}
+	p := &panel{title: T("Sort by")}
 	keys := []string{}
 	for _, c := range l.page.Columns {
 		label := c.Title
@@ -743,7 +743,7 @@ func (m *model) editCopyNote(name string, i view.LibInstRow) tea.Cmd {
 		text = i.Auto
 	}
 	ref := i.Ref
-	m.prompt = &prompt{label: Tf("note on %s (%s): ", name, i.Label), text: text, submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: Tf("Note on %s (%s): ", name, i.Label), text: text, submit: func(m *model, text string) tea.Cmd {
 		msg, err := view.LibSetNote(m.app, ref, text)
 		if err != nil {
 			m.say(sayFail, err.Error())
@@ -799,7 +799,7 @@ func (m *model) libraryLines(n int) []string {
 	rows := max(n-top-1, 1)
 	l.rowY = bodyTop + top + 1 // screen row of the first table row (0-based)
 	if len(l.flat) == 0 {
-		table = append(table, sSecond.Render(fit(T("no mod matches"), tw)))
+		table = append(table, sSecond.Render(fit(T("No mod matches"), tw)))
 	}
 	if l.cursor < l.off {
 		l.off = l.cursor
@@ -862,7 +862,7 @@ func (m *model) libRowLine(i, w, right int) string {
 		cells = r.Insts[0].LibCells
 		name = "  " + l.packTree(x.row) + r.Name
 		if r.New {
-			dim = T("new")
+			dim = T("New")
 			name += "  " + dim
 		}
 	case x.inst < 0:
@@ -872,7 +872,7 @@ func (m *model) libRowLine(i, w, right int) string {
 		}
 		dim = Tf("%d copies", r.Copies)
 		if r.New {
-			dim = T("new") + "  " + dim
+			dim = T("New") + "  " + dim
 		}
 		name = chev + l.packTree(x.row) + r.Name + "  " + dim
 	default:
@@ -963,7 +963,7 @@ func (m *model) libPairs() [][2]string {
 	l := &m.libr
 	pairs := [][2]string{}
 	if x, ok := l.cur(); ok && x.inst < 0 {
-		pairs = append(pairs, [2]string{"→ ←", T("open / close")})
+		pairs = append(pairs, [2]string{"→ ←", T("Open / close")})
 	}
 	pairs = append(pairs, [2]string{"enter", T("Details")}, [2]string{"F10", T("Menu")}, [2]string{"/", T("Search")}, [2]string{"?", T("All keys")})
 	return pairs

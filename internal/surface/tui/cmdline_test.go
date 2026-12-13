@@ -180,7 +180,7 @@ func TestCmdLineRun(t *testing.T) {
 	if cmd == nil || m.cmdOn || m.cmdBusy == "" {
 		t.Fatalf("enter: cmd %v, open %v, busy %q", cmd != nil, m.cmdOn, m.cmdBusy)
 	}
-	if !strings.Contains(m.View(), "running archo plan new") {
+	if !strings.Contains(m.View(), "Running archo plan new") {
 		t.Fatalf("no running note:\n%s", m.View())
 	}
 	// a second line waits for the first

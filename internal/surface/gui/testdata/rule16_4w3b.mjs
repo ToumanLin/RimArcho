@@ -18,7 +18,7 @@ async function rule164w3bFull({ ws = "123", ops = ["folder", "workshop", "steam"
   const screen = el("div");
   Object.assign(screen, { scrollTop: 0, clientHeight: 500, scrollHeight: 4000 });
   const calls = [], went = [], menus = [];
-  const list = [{ id: "a" }, { name: "not installed" }, { id: "c" }];
+  const list = [{ id: "a" }, { name: "Not installed" }, { id: "c" }];
   let at = 0;
   const copies = [
     { id: "a", ref: "#a", label: "Workshop copy", inPlan: true, usedIn: ["default", "pack Main"], ops },
@@ -86,9 +86,9 @@ test("rule16_4: Used in: each copy's lists and packs, current-list presence, the
   const f = await rule164w3bFull();
   const used = f.screen.querySelector(".fd-used");
   const lines = used.querySelectorAll(".fd-useline").map((l) => l.textContent);
-  assert.deepEqual(lines, ["Workshop copydefault  pack Main", "local copyin no list or pack"]);
+  assert.deepEqual(lines, ["Workshop copydefault  pack Main", "local copyIn no list or pack"]);
   const now = used.querySelector(".fd-now");
-  assert.match(now.textContent, /^in the current list/);
+  assert.match(now.textContent, /^In the current list/);
   const sp = now.querySelector("button");
   assert.equal(sp.dataset.key, "space");
   sp.onclick();

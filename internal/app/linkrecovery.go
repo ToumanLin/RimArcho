@@ -189,7 +189,7 @@ func (a *App) verifyRecovery(l *GameLink, current map[int64]store.ManagedLink, p
 		return fmt.Errorf("recovery changed since preview: %s", l.Path)
 	}
 	if probe(l.Game) != nil {
-		return fmt.Errorf("affected game is running: %s", l.Game)
+		return fmt.Errorf("Affected game running: %s", l.Game)
 	}
 	if r.target != "" {
 		state, _ := source.ProbeTarget(r.target)
@@ -239,7 +239,7 @@ func (a *App) finishRecoveries(selected []*GameLink, probe func(string) *GameRun
 		r := l.recovery
 		if l.Action == "recover link" {
 			if probe(l.Game) != nil {
-				return fmt.Errorf("affected game is running: %s", l.Game)
+				return fmt.Errorf("Affected game running: %s", l.Game)
 			}
 			if err := CreateLink(r.path, r.target); err != nil {
 				return err

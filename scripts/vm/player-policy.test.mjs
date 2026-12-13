@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { allowed, canonical, classify, classifyKey, coverage, difference, random, replayAction } from './player-policy.mjs';
 test('external and unknown targets fail closed, including deceptive button labels',()=>{
-  for(const label of ['unsubscribe','launch RimWorld','choose a folder','Save as a file…','open Steam browser'])assert.equal(classify({label}).tier,'external',label);
+  for(const label of ['unsubscribe','launch RimWorld',"Choose a folder",'Save as a file…','open Steam browser'])assert.equal(classify({label}).tier,'external',label);
   assert.equal(classify({tag:'BUTTON',label:'do something new'}).tier,'unknown');
   assert.equal(classify({owner:'nav',label:'launch',identity:{'data-env-write':'launch'}}).tier,'external');
   assert.equal(classify({owner:'nav',label:'delete',identity:{'data-env-write':'remove-plan'}}).tier,'local-destructive');
@@ -49,7 +49,7 @@ test('shared baseline blocks file/deployment writes while permitting private pla
 
 test('opening subscription UI and choosing export formats do not submit external operations',()=>{
  assert.equal(classify({owner:'nav',identity:{'data-id':'subscribe'},label:'Add a subscription'}).tier,'safe');
- assert.equal(classify({semantics:['export-format'],label:'workshop links',identity:{}}).tier,'safe');
+ assert.equal(classify({semantics:['export-format'],label:"Workshop links",identity:{}}).tier,'safe');
  assert.equal(classify({label:'Look for it in the Workshop',identity:{}}).tier,'external');
  assert.equal(classify({identity:{'data-env-write':'subscribe'},label:'subscribe'}).tier,'external');
 });

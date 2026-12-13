@@ -51,7 +51,7 @@ func TestRule16216PendingNoticeOncePerCount(t *testing.T) {
 func TestRule16216OperationsEmptyAndChecks(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)
-	if p, err := view.Operations(e.App); err != nil || p.Empty != "RimArcho has not changed any of your files yet" {
+	if p, err := view.Operations(e.App); err != nil || p.Empty != "RimArcho has not changed any files yet." {
 		t.Fatalf("empty log: %+v %v", p, err)
 	}
 	for range 25 {

@@ -75,13 +75,13 @@ func (m *model) fitWidths(kinds []colKind, defaults []int, avail int) []int {
 func (m *model) resizeKey(s string) {
 	l := m.layout()
 	if l.tabs {
-		m.say(sayInfo, T("the terminal is too narrow for column widths"))
+		m.say(sayInfo, T("Terminal too narrow for column widths"))
 		return
 	}
 	if s == "=" {
 		m.prefs.W = [3]int{}
 		m.saveColPrefs()
-		m.say(sayOK, T("column widths reset"))
+		m.say(sayOK, T("Column widths reset"))
 		return
 	}
 	for _, sl := range l.slots {

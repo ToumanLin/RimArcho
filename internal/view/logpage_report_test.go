@@ -48,10 +48,10 @@ func TestLogClusterReport(t *testing.T) {
 			t.Errorf("report lacks %q:\n%s", want, text)
 		}
 	}
-	if gone := attach("log:Player.log:E9999"); !strings.Contains(gone, "not in the game log now") {
+	if gone := attach("log:Player.log:E9999"); !strings.Contains(gone, "Not in the game log now") {
 		t.Errorf("a missing cluster:\n%s", gone)
 	}
-	if gone := attach("log:Other.log:E1"); !strings.Contains(gone, "not in the game log now") {
+	if gone := attach("log:Other.log:E1"); !strings.Contains(gone, "Not in the game log now") {
 		t.Errorf("another file:\n%s", gone)
 	}
 }

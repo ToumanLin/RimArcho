@@ -39,7 +39,7 @@ func TestAutomaticSettingsOnlyControlsAndHumanIntervals(t *testing.T) {
 			if !reflect.DeepEqual(g.Items[0].Choices, []string{"auto", "github"}) || g.Items[0].Value != "auto" || g.Items[0].Note != "" {
 				t.Fatal(g.Items[0])
 			}
-			want := view.Tf("While RimArcho is open: check mods, community data and RimArcho %s, tools %s.", intervals[0], intervals[1]) + " " + view.T("Mod, tool and RimArcho updates wait for your click.")
+			want := view.Tf("While RimArcho is open: check mods, community data and RimArcho %s, tools %s.", intervals[0], intervals[1]) + " " + view.T("Mod, tool and RimArcho updates install only on click.")
 			if g.Note != want {
 				t.Fatalf("%s/%s: %s, want %s", lang, preset.value, g.Note, want)
 			}
@@ -87,7 +87,7 @@ func TestAutomaticDatesBelongToTheirSubjects(t *testing.T) {
 	seed("tool-update:"+deps.SteamCMD, app.ToolUpdate{Name: deps.SteamCMD, Checked: e.Now(), Latest: "2345", Pending: true, Compatible: true})
 	for _, lang := range []string{"zh", "en"} {
 		view.SetLang(lang)
-		date := view.Tf("last checked %s", e.App.FormatTime(e.Now()))
+		date := view.Tf("Last checked %s", e.App.FormatTime(e.Now()))
 		for _, g := range view.SettingSections(view.SettingsPage(e.App, nil)) {
 			switch g.Title {
 			case view.T("Updates"):
@@ -104,7 +104,7 @@ func TestAutomaticDatesBelongToTheirSubjects(t *testing.T) {
 		for _, it := range view.DependencyGroup(e.App).Items {
 			if it.Label == "SteamCMD" {
 				found = true
-				if it.ValueNote != view.Tf("new version available: %s", "2345") {
+				if it.ValueNote != view.Tf("New version available: %s", "2345") {
 					t.Fatal(it)
 				}
 			}
@@ -160,7 +160,7 @@ func TestRule16214InterruptedCheckNamed(t *testing.T) {
 	}
 	for _, lang := range []string{"zh", "en"} {
 		view.SetLang(lang)
-		last := view.Tf("last checked %s", e.App.FormatTime(e.Now().Add(-48*time.Hour)))
+		last := view.Tf("Last checked %s", e.App.FormatTime(e.Now().Add(-48*time.Hour)))
 		cut := view.Tf("check interrupted (started %s)", e.App.FormatTime(started))
 		for _, note := range []string{view.CommunityDataGroup(e.App).Note, view.DependencyGroup(e.App).Note} {
 			if note != last+"  "+cut {
@@ -189,7 +189,7 @@ func TestCheckResultsShowUpdates(t *testing.T) {
 			if got := view.AutomaticResult(app.AutomaticStatus{State: state, Pending: 3}); got != view.Tf("%d updates available", 3) {
 				t.Fatal(got)
 			}
-			if got := view.AutomaticResult(app.AutomaticStatus{State: state}); got != view.T("everything is up to date") {
+			if got := view.AutomaticResult(app.AutomaticStatus{State: state}); got != view.T("Everything is up to date") {
 				t.Fatal(got)
 			}
 		}

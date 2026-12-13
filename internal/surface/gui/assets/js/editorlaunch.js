@@ -19,7 +19,7 @@ export function editorLauncher(d) {
     if (approved) {
       let m = null;
       try { m = await d.homeMemory(); } catch { /* unknown */ }
-      if (!m || m.token !== approved) return d.say("busy", d.T("the list changed; review the updated estimate before launching"));
+      if (!m || m.token !== approved) return d.say("busy", d.T("The list changed. Review the updated estimate before launching."));
     }
     d.say("busy", d.T("Starting…"));
     await d.run("launch");
@@ -33,7 +33,7 @@ export function editorLauncher(d) {
     if (!runs(live) && d.live) {
       try { live = (await d.live()) || live; } catch { /* the poll's state stands */ }
     }
-    if (runs(live)) return d.say("fail", live.blocked || d.T("the game is running: close it first"), false, live.blocked ? live.paths || [] : []);
+    if (runs(live)) return d.say("fail", live.blocked || d.T("Game running. Close it first."), false, live.blocked ? live.paths || [] : []);
     const unsaved = d.S.board?.unsaved;
     // a list not chosen yet (S.board.reset) is asked about by run itself: one question
     if (!confirmed && unsaved > 0 && !d.S.board.reset) {

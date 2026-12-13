@@ -258,7 +258,7 @@ func TestRule169LogChooser(t *testing.T) {
 		t.Fatalf("l: panel %+v", m.panel)
 	}
 	press(m, "enter")
-	if m.panel != nil || m.tab != tabProblems || !strings.Contains(m.status, T("the log is read")) {
+	if m.panel != nil || m.tab != tabProblems || !strings.Contains(m.status, T("Log read")) {
 		t.Fatalf("enter: tab %d, status %q", m.tab, m.status)
 	}
 }

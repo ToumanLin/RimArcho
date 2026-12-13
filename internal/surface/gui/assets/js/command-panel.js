@@ -34,7 +34,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
     title.textContent = p.title = T("Command palette");
     copyButton.textContent = T("Copy");
     dismiss.setAttribute("aria-label", T("Close"));
-    input.placeholder = T("a command, a mod, a Game Config"); input.setAttribute("aria-label", input.placeholder);
+    input.placeholder = T("Command, mod or game config"); input.setAttribute("aria-label", input.placeholder);
   };
   words();
   foot.setAttribute("role", "status"); row.append(el("span", "pr", "❯"), input);
@@ -45,7 +45,7 @@ export function buildCommandPanel(pop, p, { close, pick, reload, uninstall, page
     if (!live()) return;
     output.hidden = !result?.output; output.textContent = result?.output || ""; copyButton.hidden = !result?.output;
     foot.classList.toggle("err", !!error || !!(result && !result.running && result.code));
-    const text = error || (result?.running ? T("running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
+    const text = error || (result?.running ? T("Running…") : result ? `exit ${result.code}` : "Tab " + T("Complete") + "  ↑↓ " + T("History") + "  Ctrl+N/P  Enter  Esc");
     foot.setAttribute("role", foot.classList.contains("err") ? "alert" : "status");
     foot.setAttribute("aria-busy", String(!!result?.running));
     if (text !== foot.textContent) foot.textContent = text;

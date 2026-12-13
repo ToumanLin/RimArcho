@@ -192,13 +192,13 @@ func TestUnpinPreviewSaysWhatUnpinDoes(t *testing.T) {
 		}
 		return p.Lines[0]
 	}
-	if got := first(ref); got != "The current list will use On (workshop) instead; the backup stays" {
+	if got := first(ref); got != "The current list will use On (workshop) instead. The backup stays" {
 		t.Fatal(got)
 	}
 	if _, err := view.LibDo(e.App, view.LibUnpin, []string{ref}); err != nil {
 		t.Fatal(err)
 	}
-	if got := first(copyRef(t, e, source.Extra, "5100_local")); got != "The current list does not use this backup, so nothing changes; the backup stays" {
+	if got := first(copyRef(t, e, source.Extra, "5100_local")); got != "The current list does not use this backup, so nothing changes. The backup stays" {
 		t.Fatal(got)
 	}
 	before, _ := listOf(t, e)
@@ -255,7 +255,7 @@ func TestCopyNoteWithTheOldWordsStays(t *testing.T) {
 	// what RimArcho recorded about the copy is a kind, not the words
 	i := app.LibInstance{Source: app.LibLocked, Note: &store.CopyNote{Made: &store.Made{Kind: "pin"}}}
 	view.SetLang("en")
-	if got := view.CopyNoteAuto(&i); !strings.HasPrefix(got, "backup version made on ") {
+	if got := view.CopyNoteAuto(&i); !strings.HasPrefix(got, "Backup version made on ") {
 		t.Fatal(got)
 	}
 }

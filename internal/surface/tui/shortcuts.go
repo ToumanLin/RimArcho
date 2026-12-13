@@ -28,7 +28,7 @@ func (m *model) showLinkOf(id string) tea.Cmd {
 	}
 	link := m.st.Ix.LinkEntry(mod)
 	if link == "" {
-		m.say(sayFail, T("the folder is not there"))
+		m.say(sayFail, T("Folder not found"))
 		return nil
 	}
 	open := m.opts.OpenDir
@@ -54,7 +54,7 @@ func (m *model) openFolderOf(id string) tea.Cmd {
 	}
 	dir := m.st.Ix.ModDir(mod)
 	if fi, err := os.Stat(dir); err != nil || !fi.IsDir() {
-		m.say(sayFail, T("the folder is not there"))
+		m.say(sayFail, T("Folder not found"))
 		return nil
 	}
 	open := m.opts.OpenDir
@@ -64,7 +64,7 @@ func (m *model) openFolderOf(id string) tea.Cmd {
 	if err := open(dir); err != nil {
 		m.say(sayFail, err.Error())
 	} else {
-		m.say(sayOK, T("opened the folder"))
+		m.say(sayOK, T("Folder opened"))
 	}
 	return nil
 }
@@ -80,16 +80,16 @@ func (m *model) openWorkshopSteamID(ws string) tea.Cmd {
 
 func (m *model) openWorkshopPage(ws string, steam bool) tea.Cmd {
 	if !view.IsNumber(ws) {
-		m.say(sayInfo, T("no Workshop ID: not a Workshop mod"))
+		m.say(sayInfo, T("No Workshop ID: not a Workshop mod"))
 		return nil
 	}
 	open := m.opts.OpenURL
 	if open == nil {
 		open = openURL
 	}
-	u, done := view.WorkshopURL(ws), T("opened the Workshop page")
+	u, done := view.WorkshopURL(ws), T("Opened the Workshop page")
 	if steam {
-		u, done = view.WorkshopSteamURL(ws), T("opened the Steam page")
+		u, done = view.WorkshopSteamURL(ws), T("Steam page opened")
 	}
 	if err := open(u); err != nil {
 		m.say(sayFail, err.Error())

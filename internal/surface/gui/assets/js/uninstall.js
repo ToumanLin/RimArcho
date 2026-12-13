@@ -51,10 +51,10 @@ async function draw(fetch) {
   const sc = S.screen === "uninstall" ? $("#screen") : openScreen("uninstall");
   const top = sc.scrollTop;
   sc.innerHTML = "";
-  const w = page("uninstall", pg.ran ? "" : T("what RimArcho put on this machine, and what happens to each on uninstall"));
+  const w = page("uninstall", pg.ran ? "" : T("What RimArcho put on this machine, and what uninstall does to each"));
   sc.append(w);
   if (pg.ran) w.append(el("p", "un-result " + (pg.failed ? "err" : "ok"), pg.result));
-  else if (pg.blocked) w.append(el("p", "un-result err", Tf("can't uninstall now: %s", pg.blocked)));
+  else if (pg.blocked) w.append(el("p", "un-result err", Tf("Can't uninstall now: %s", pg.blocked)));
   const card = el("section", "card settings uninstall");
   for (const s of pg.steps || []) card.append(stepRow(pg, s));
   w.append(card);
@@ -114,7 +114,7 @@ function folderPick(k, value) {
   const choose = () => chooseLocalPath(value || "", path => answer(k, path));
   const change = button(T("Change…"), "", choose);
   change.dataset.f = k;
-  q.append(el("span", "muted", T("move to")), editablePath(copyablePath(el("span", "", value || ""), value), choose), change);
+  q.append(el("span", "muted", T("Move to")), editablePath(copyablePath(el("span", "", value || ""), value), choose), change);
   return q;
 }
 
@@ -144,7 +144,7 @@ function foot(pg) {
   const f = el("div", "un-foot");
   if (pg.ran && !pg.failed) {
     f.append(button(T("Close RimArcho"), "", held(async () => {
-      if (!(await api.Quit().catch(() => false))) say("", T("close the window: RimArcho deletes its data and the program once it has closed"));
+      if (!(await api.Quit().catch(() => false))) say("", T("Close the window. RimArcho deletes its data and the program once it has closed"));
     }), "primary"));
     return f;
   }
@@ -236,15 +236,15 @@ function drawProgress() {
     const w = page("uninstall", "");
     const card = el("section", "card un-progress");
     card.setAttribute("aria-live", "polite");
-    card.append(el("p", "ptext", T("uninstalling…")));
+    card.append(el("p", "ptext", T("Uninstalling…")));
     const progress = el("progress");
-    progress.setAttribute("aria-label", T("uninstalling…"));
+    progress.setAttribute("aria-label", T("Uninstalling…"));
     card.append(progress);
-    const notice = el("p", "un-close-notice", T("uninstalling; you can close RimArcho when it finishes"));
+    const notice = el("p", "un-close-notice", T("Uninstalling. RimArcho can close once it finishes."));
     notice.hidden = true;
     card.append(notice);
     const details = el("details", "card un-progress-steps");
-    details.append(el("summary", "", T("all steps")), el("ol"));
+    details.append(el("summary", "", T("All steps")), el("ol"));
     w.classList.add("un-progress-page");
     w.append(card, details);
     sc.append(w);
@@ -255,7 +255,7 @@ function drawProgress() {
   }
   const p = U.prog || {};
   // The bar shows the items; the text names the step only, so the two counts never mix.
-  sc.querySelector(".ptext").textContent = [T("uninstalling…"), p.step].filter(Boolean).join(" ");
+  sc.querySelector(".ptext").textContent = [T("Uninstalling…"), p.step].filter(Boolean).join(" ");
   const progress = sc.querySelector("progress");
   if (p.n) { progress.max = p.n; progress.value = Math.max(0, p.i - 1); }
   else progress.removeAttribute("value");
@@ -291,7 +291,7 @@ export function closeBlocked() {
     $(".un-close-notice").hidden = false;
     return;
   }
-  say("busy", T("uninstalling; you can close RimArcho when it finishes"));
+  say("busy", T("Uninstalling. RimArcho can close once it finishes."));
 }
 
 // Restore progress/report from Go after a WebView reload; events already received

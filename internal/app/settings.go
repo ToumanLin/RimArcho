@@ -75,9 +75,9 @@ type Cache struct {
 // cacheKinds maps a kind to its folder under <home>/cache ("" for the log analyses, which
 // are in the database).
 var cacheKinds = []struct{ kind, dir, desc string }{
-	{"previews", "previews", "mod thumbnails"},
+	{"previews", "previews", "Mod thumbnails"},
 	{"workshop", "workshop", "Workshop descriptions"},
-	{"images", "workshop-img", "images in descriptions"},
+	{"images", "workshop-img", "Images in descriptions"},
 	{"textures", "textures", "PNG header cache"},
 	{"logs", "", "Player.log analyses"},
 }

@@ -221,7 +221,7 @@ func TestSteamLoginRequiresNameButVerifyAllowsAnonymous(t *testing.T) {
 	}
 	for _, name := range []string{"", "anonymous", "ANONYMOUS"} {
 		e.MustRun("config", "set", "steamcmd.account", name)
-		if err := e.App.SteamAccountAction("login"); err == nil || err.Error() != "enter a Steam account name first" {
+		if err := e.App.SteamAccountAction("login"); err == nil || err.Error() != "Enter a Steam account name first" {
 			t.Fatal(err)
 		}
 	}
@@ -343,7 +343,7 @@ func TestSteamLoginAutomaticallyVerifiesOwnershipAndLogoutFallsBack(t *testing.T
 
 // A network failure says nothing about the login (11 §3 "Account management"): a signed-in
 // record stays signed in, in the cached check and in the sign-in window, so the window keeps
-// "log out" and the CLI does not ask for the password again.
+// "Log out" and the CLI does not ask for the password again.
 func TestSteamNetworkFailureKeepsSignedIn(t *testing.T) {
 	t.Parallel()
 	e := testkit.New(t)

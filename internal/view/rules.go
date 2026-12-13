@@ -91,10 +91,10 @@ func BuildRules(a *app.App) (*Rules, error) {
 
 // RuleNote is a rule's note in the interface language: the notes RimArcho itself writes when
 // it imports another manager's rules are words of its own; the player's notes stay as typed
-// (1.1.11 VM round V3, Bug 4: "imported from RimSort" in a zh window).
+// (1.1.11 VM round V3, Bug 4: "Imported from RimSort" in a zh window).
 func RuleNote(note string) string {
 	switch note {
-	case "imported from RimSort", "imported from RimCrow", "imported from RimStack":
+	case "Imported from RimSort", "Imported from RimCrow", "Imported from RimStack":
 		return T(note)
 	}
 	return note
@@ -166,19 +166,19 @@ func ignoreParts(st *app.LoadoutState, target string, row *RuleRow) []RulePart {
 	switch {
 	case p[0] == "decl" && len(p) == 4:
 		row.A = ruleModOf(st, p[1])
-		return splitParts(Tf("ignore %%s's About.xml: %s %s", declField(p[2]), pkgName(p[3])), 1)
+		return splitParts(Tf("Ignore %%s's About.xml: %s %s", declField(p[2]), pkgName(p[3])), 1)
 	case p[0] == "official" && len(p) == 2:
 		row.A = ruleModOf(st, p[1])
-		return splitParts(T("ignore that %s loads after the official content"), 1)
+		return splitParts(T("Ignore that %s loads after the official content"), 1)
 	case p[0] == "translation" && len(p) == 2:
 		row.A = ruleModOf(st, p[1])
 		return splitParts(T("%s is not a translation pack"), 1)
 	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadtop"):
-		return []RulePart{{Text: Tf("ignore the community rule: %s loads first", pkgName(p[1]))}}
+		return []RulePart{{Text: Tf("Ignore the community rule: %s loads first", pkgName(p[1]))}}
 	case p[0] == "community" && len(p) == 4 && p[3] == "" && strings.EqualFold(p[2], "loadbottom"):
-		return []RulePart{{Text: Tf("ignore the community rule: %s loads last", pkgName(p[1]))}}
+		return []RulePart{{Text: Tf("Ignore the community rule: %s loads last", pkgName(p[1]))}}
 	case p[0] == "community" && len(p) == 4:
-		return []RulePart{{Text: Tf("ignore the community rule: %s %s %s", pkgName(p[1]), declField(p[2]), pkgName(p[3]))}}
+		return []RulePart{{Text: Tf("Ignore the community rule: %s %s %s", pkgName(p[1]), declField(p[2]), pkgName(p[3]))}}
 	}
 	return []RulePart{{Text: T("Ignore") + " " + row.Target}}
 }
@@ -330,7 +330,7 @@ func SaveRule(a *app.App, id int64, spec app.RuleSpec) (string, error) {
 		spec.B = ""
 	}
 	if spec.Kind != order.RuleIgnore && (spec.A == "" || two && spec.B == "") {
-		return "", fmt.Errorf("%s", T("choose the other mod"))
+		return "", fmt.Errorf("%s", T("Choose the other mod"))
 	}
 	var r *store.UserRule
 	var err error
@@ -348,9 +348,9 @@ func SaveRule(a *app.App, id int64, spec app.RuleSpec) (string, error) {
 	}
 	text := ruleRow(a, st, r).Text
 	if id == 0 {
-		return Tf("rule added: %s", text), nil
+		return Tf("Rule added: %s", text), nil
 	}
-	return Tf("rule changed: %s", text), nil
+	return Tf("Rule changed: %s", text), nil
 }
 
 // RemoveRule deletes rule id, says which it was and returns it for RestoreRule.
@@ -371,7 +371,7 @@ func RemoveRule(a *app.App, id int64) (string, *store.UserRule, error) {
 		if _, err := a.Store.RemoveRule(st.Ix.Env.ID, id); err != nil {
 			return "", nil, err
 		}
-		return Tf("rule removed: %s", text), r, nil
+		return Tf("Rule removed: %s", text), r, nil
 	}
 	return "", nil, fmt.Errorf("no rule r:%d", id)
 }
@@ -385,5 +385,5 @@ func RestoreRule(a *app.App, r *store.UserRule) (string, error) {
 	if err := a.Store.RestoreRule(r); err != nil {
 		return "", err
 	}
-	return Tf("rule restored: %s", ruleRow(a, st, r).Text), nil
+	return Tf("Rule restored: %s", ruleRow(a, st, r).Text), nil
 }

@@ -100,7 +100,7 @@ export function showRules() {
 // startRule is r (and the fold's add a rule): the form for a new rule about mod it, of kind
 // (after unless given; a pack's details start "translates", 05 §5.8).
 export function startRule(it, kind = "after") {
-  if (!it || !it.id) return say("", T("choose a mod in the lists first"));
+  if (!it || !it.id) return say("", T("Choose a mod in the lists first"));
   R.form = { id: 0, kind, a: { ref: it.id, name: it.name }, b: null, note: "" };
   if (!R.open) setOpen(true); else draw();
   focusForm();
@@ -148,13 +148,13 @@ function draw() {
   const focusAt = was ? [was.className, was.selectionStart, was.selectionEnd] : null;
   body.replaceChildren();
   if (!R.open || !R.data) return;
-  const scope = seg([T("only the current list"), T("all load-order rules")], R.all ? 1 : 0, (i) => setAll(i === 1));
+  const scope = seg([T("Only the current list"), T("All load-order rules")], R.all ? 1 : 0, (i) => setAll(i === 1));
   scope.classList.add("rules-scope");
   body.append(scope);
   if (R.form && !R.form.id) body.append(form());
   for (const r of rows) body.append(R.form && R.form.id === r.id ? form() : row(r));
   if (!R.form) {
-    const add = el("button", "btn small quiet rule-add", T("add a rule"));
+    const add = el("button", "btn small quiet rule-add", T("Add a rule"));
     add.prepend(Object.assign(el("span", "ic"), { innerHTML: icon.plus }));
     add.append(keyCaps("r"));
     add.title = T("for the mod at the cursor") + "  r";
@@ -172,7 +172,7 @@ function draw() {
 function modName(m) {
   if (!m.id) return el("span", "rule-gone", m.name);
   const b = el("button", "rule-mod", m.name);
-  b.title = T("show it in the list");
+  b.title = T("Show in list");
   b.onclick = (e) => { e.stopPropagation(); ui.palette({ kind: 1, id: m.id }); };
   return b;
 }
@@ -233,7 +233,7 @@ function form() {
   box.append(line);
   const note = el("input", "rule-note");
   note.spellcheck = false;
-  note.placeholder = T("note (optional)");
+  note.placeholder = T("Note (optional)");
   note.value = f.note;
   note.oninput = () => { f.note = note.value; };
   note.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } };
@@ -242,7 +242,7 @@ function form() {
   const cancel = el("button", "btn small quiet", T("Cancel"));
   cancel.append(keyCaps("esc"));
   cancel.onclick = closeForm;
-  const ok = el("button", "btn small primary", f.id ? T("Save") : T("add"));
+  const ok = el("button", "btn small primary", f.id ? T("Save") : T("Add"));
   ok.append(keyCaps("enter"));
   ok.onclick = save;
   acts.append(cancel, ok);
@@ -293,7 +293,7 @@ async function save() {
   const two = kindOf(f.kind)?.two;
   if (two && !f.b) {
     if (R.cands.length) return pick(R.cands[R.at]);
-    return say("fail", T("choose the other mod"));
+    return say("fail", T("Choose the other mod"));
   }
   const spec = f.kind === "ignore" ? { kind: "ignore", target: f.target, note: f.note, a: "", b: "" }
     : { kind: f.kind, a: f.a.ref, b: two ? f.b.ref : "", target: "", note: f.note };

@@ -305,11 +305,11 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	apis.save()
 	run := lap()
 	if progress != nil {
-		progress("security: reading what the enabled mods can do")
+		progress("Security: reading what the enabled mods can do")
 	}
 	_, left := sec.wait(ctx, SecurityCheckWait)
 	if left > 0 && progress != nil {
-		progress(fmt.Sprintf("security: %d enabled mods not read yet; the next check or scan reads them", left))
+		progress(fmt.Sprintf("Security: %d enabled mods not read yet · the next check or scan reads them", left))
 	}
 	ph.Add("security", lap())
 	ws := map[string]string{}
@@ -350,7 +350,7 @@ func (a *App) AnalyzeContext(ctx context.Context, progress func(string)) (rep *A
 	a.Store.TruncateWAL() // a first analysis writes ~100 MB through the WAL (04 §4)
 	ph.Add("save", lap())
 	if progress != nil {
-		progress("indexing def references")
+		progress("Indexing Def references")
 	}
 	<-refs
 	ph.Add("refs", lap())

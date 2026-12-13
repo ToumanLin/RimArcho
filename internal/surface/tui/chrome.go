@@ -344,15 +344,15 @@ func (m *model) pageActions() (string, int) {
 	switch m.tab {
 	case tabList:
 		if m.launches != "" { // only open here: launching plays the current list (07 §1.3)
-			t := Tf("launching plays %s", m.launches)
+			t := Tf("Launches %s", m.launches)
 			add(sDimS.Render(t), width.StringWidth(t))
 		}
 		if m.st != nil && m.st.WS != nil && m.st.WS.Conflict != 0 && m.w >= 110 {
-			t := Tf("an outside change is not used yet (v%d)", m.st.WS.Conflict)
+			t := Tf("Outside change not applied (v%d)", m.st.WS.Conflict)
 			add(sWarnS.Render(t), width.StringWidth(t))
 		}
 		if r := m.resetAsk(); r != nil {
-			t := T("choose: your list or the game's")
+			t := T("Choose: your list or the game's")
 			if m.w >= 140 {
 				t = r.Line()
 			}
@@ -385,7 +385,7 @@ func (m *model) needsActions() [][2]string {
 	if n := view.AutoFixCount(m.prob.base); n > 0 {
 		ps = append(ps, [2]string{"F", Tf("Fix %d automatically", n)})
 	}
-	return append(ps, [2]string{"A", T("Check again")}, [2]string{"l", T("choose a log")})
+	return append(ps, [2]string{"A", T("Check again")}, [2]string{"l", T("Choose a log")})
 }
 
 // needsLayout places Can it run's conclusion and page actions: both in the context row when

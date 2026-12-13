@@ -19,8 +19,8 @@ func IgnoredGroup(a *app.App, st *app.LoadoutState) SettingGroup {
 		return g
 	}
 	if len(es) == 0 {
-		g.Summary = facts(T("nothing ignored"))
-		g.Note = T("warnings you ignore or hide on Diagnostics are listed here, to bring back")
+		g.Summary = facts(T("Nothing ignored"))
+		g.Note = T("Warnings ignored or hidden in Diagnostics are listed here and can be restored.")
 		return g
 	}
 	g.Summary = facts(Tf("%d ignored", len(es)))
@@ -52,7 +52,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 		switch {
 		case label != "":
 		case e.About == "link":
-			label = T("game link")
+			label = T("Game link")
 		case e.About == "pack":
 			label = T("Pack")
 		default:
@@ -66,7 +66,7 @@ func ignoredRow(st *app.LoadoutState, e app.IgnoredEntry) SettingItem {
 	case app.IgnoredVersion:
 		what = Tf("Does not list %s as supported", e.What)
 	case app.IgnoredRule:
-		label = T("load-order rule")
+		label = T("Load-order rule")
 		if len(e.Mods) > 0 { // in Can it run's words: "<A> should load after <B>"
 			what, names = ignoredModsText(e)
 		} else {

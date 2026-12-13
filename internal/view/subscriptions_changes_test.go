@@ -63,17 +63,17 @@ func TestArrivalGroupNamesTheChange(t *testing.T) {
 					t.Fatalf("no copy identity: %+v", r)
 				}
 				if strings.HasPrefix(r.Mod, "Removed") {
-					if r.Present || r.Text != "removed from the Mods folder" {
+					if r.Present || r.Text != "Removed from the Mods folder" {
 						t.Fatalf("removal: %+v", r)
 					}
 				} else {
 					if !r.Present {
 						t.Fatalf("installed copy has no library link: %+v", r)
 					}
-					if strings.HasPrefix(r.Mod, "Local") && r.Text != "found in the Mods folder" {
+					if strings.HasPrefix(r.Mod, "Local") && r.Text != "Found in the Mods folder" {
 						t.Fatal(r.Text)
 					}
-					if strings.HasPrefix(r.Mod, "Workshop") && r.Text != "new subscription from Workshop" {
+					if strings.HasPrefix(r.Mod, "Workshop") && r.Text != "New subscription from Workshop" {
 						t.Fatal(r.Text)
 					}
 				}
@@ -152,7 +152,7 @@ func TestRemovedWorkshopSectionUsesInstalledCopiesAndSavedChecks(t *testing.T) {
 	if p.Sources[0].Result != "1 check failed" || len(p.Sources[0].Failures) != 1 || !strings.Contains(p.Sources[0].Failures[0].Items[0], "Network failure") {
 		t.Fatal(p.Sources[0])
 	}
-	if p.Sources[1].Result != "everything is up to date" || len(p.Sources[1].Failures) != 0 {
+	if p.Sources[1].Result != "Everything is up to date" || len(p.Sources[1].Failures) != 0 {
 		t.Fatal(p.Sources[1])
 	}
 	// A successful later check restores update eligibility and removes the gone section.

@@ -36,7 +36,7 @@ type TexChoice struct {
 // PackTextureChoices are the values a pack's textures can take: off, preconvert (DDS at full
 // size), resize at a percent of the size (10 §2).
 func PackTextureChoices() []TexChoice {
-	out := []TexChoice{{0, T("off: copy the PNGs")}, {100, T("pre-convert (full size)")}}
+	out := []TexChoice{{0, T("Off · copy the PNGs")}, {100, T("Pre-convert (full size)")}}
 	for _, p := range []int{80, 75, 60, 50, 40, 25} {
 		out = append(out, TexChoice{p, Tf("slim to %d%%", p)})
 	}
@@ -106,7 +106,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	r := pl.R
 	st := pl.St
 	mm := st.GameMM()
-	p := &BuildPage{Plan: plan, Env: envChip, Dir: packsDir, Saves: T("its own, empty the first time it starts"), Tex: tex, TexChoices: PackTextureChoices()}
+	p := &BuildPage{Plan: plan, Env: envChip, Dir: packsDir, Saves: T("Its own, empty at first launch"), Tex: tex, TexChoices: PackTextureChoices()}
 	carried := 0
 	if r.Pack != nil {
 		for _, e := range r.Pack.Entries {
@@ -127,25 +127,25 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	check := BuildStep{Key: "check", Title: T("Run diagnostics")}
 	if n := len(r.Blockers); n > 0 {
 		check.Level, check.Needs = LevelBad, true
-		check.Text = Tf("%d problems still break the game; fix them first. The load order is sorted when the pack is created.", n)
+		check.Text = Tf("%d problems still break the game. Fix them first. The load order is sorted when the pack is created.", n)
 		for i, b := range r.Blockers {
 			if i == 8 {
 				check.More = append(check.More, Tf("… %d more", n-8))
 				break
 			}
 			if pkg, ok := strings.CutPrefix(b, "not installed: pkg:"); ok {
-				b = Tf("the list has %s, but it is not installed", pkg)
+				b = Tf("%s is in the list but not installed", pkg)
 			} else {
 				b = Humanize(st, b)
 			}
 			check.More = append(check.More, b)
 		}
-		p.Why, p.ToNeed = Tf("fix %d problems first", n), true
+		p.Why, p.ToNeed = Tf("Fix %d problems first", n), true
 	} else {
-		check.Text = T("nothing breaks the game.") + sp() + Tf("The load order is sorted for the pack (%d moved); your list does not change.", r.Moved)
+		check.Text = T("Nothing breaks the game.") + sp() + Tf("The load order is sorted for the pack (%d moved). The list itself does not change.", r.Moved)
 		if n := len(r.Mismatch); n > 0 {
 			check.Level = LevelWarn
-			check.Text += sp() + Tf("%d mods do not list game version %s: still in the pack, and may still work.", n, mm)
+			check.Text += sp() + Tf("%d mods do not list game version %s. They stay in the pack and may still work.", n, mm)
 			for i, m := range r.Mismatch {
 				if i == 6 {
 					check.More = append(check.More, Tf("… %d more", n-6))
@@ -159,7 +159,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 	// 2 · trim
 	trim := BuildStep{Key: "trim", Title: T("Leave out what is not used")}
 	if r.Pack == nil {
-		trim.Level, trim.Text = LevelOff, T("worked out once the problems are fixed")
+		trim.Level, trim.Text = LevelOff, T("Worked out once the problems are fixed")
 	} else {
 		withOld := 0
 		for _, e := range r.Pack.Entries {
@@ -169,7 +169,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 		}
 		switch {
 		case r.KeepVersions:
-			trim.Title = T("copy every mod whole")
+			trim.Title = T("Copy every mod whole")
 			trim.Text = T("Every mod is copied whole, with its folders for other game versions.")
 		case withOld > 0:
 			trim.Text = Tf("Every mod stays; only what %s loads is copied: %d mods carry folders for other game versions, leaving them out saves %s.", mm, withOld, SizeText(r.Pack.Trimmed))
@@ -185,10 +185,10 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 		case r.Free >= 0 && r.Free < need+app.SpaceMargin:
 			trim.Level = LevelBad
 			trim.Text += sp() + Tf("Only %s free on %s: not enough.", SizeText(r.Free), driveOf(packsDir))
-			p.Why = T("not enough free space")
+			p.Why = T("Not enough free space")
 		case r.Free >= 0 && r.Free-after < 10<<30:
 			trim.Level = LevelWarn
-			trim.Text += sp() + Tf("%s free on %s; %s left after.", SizeText(r.Free), driveOf(packsDir), SizeText(r.Free-after))
+			trim.Text += sp() + Tf("%s free on %s · %s left after", SizeText(r.Free), driveOf(packsDir), SizeText(r.Free-after))
 		}
 		if len(r.CannotCopy) > 0 {
 			trim.Level = LevelBad
@@ -211,7 +211,7 @@ func BuildPageOf(pl *app.PackPlan, plan, envChip, packsDir string, tex int) *Bui
 		t = BuildStep{Key: "textures", Title: T("Textures"), Kind: "textures", Text: T("The PNGs are copied as they are: RimWorld 1.7 encodes them itself on the pack's first launch and keeps them in the pack's texture cache.")}
 	}
 	if t.Go != "" && p.Why == "" && len(r.Blockers) == 0 {
-		p.Why, p.ToGo = T("install the DDS encoder (todds) first, or create it without converting textures"), t.Go
+		p.Why, p.ToGo = T("Install the DDS encoder (todds) first, or create without converting textures"), t.Go
 	}
 	p.Steps = []BuildStep{check, trim, t, lock, place}
 	p.Ok = p.Why == ""
@@ -227,14 +227,14 @@ func textureStep(r *app.PackBuild, tex int) BuildStep {
 		s.Text = T("The PNGs are copied as they are. Converted to DDS the game loads faster and uses less video memory: pre-convert keeps their size, slim also shrinks them.")
 		return s
 	case r.Pack == nil:
-		s.Level, s.Text = LevelOff, T("worked out once the problems are fixed")
+		s.Level, s.Text = LevelOff, T("Worked out once the problems are fixed")
 		return s
 	}
 	e := r.TexEst
 	if e.Files == 0 {
-		s.Text = T("nothing to convert: the pack's mods have no PNG textures")
+		s.Text = T("Nothing to convert · the pack's mods have no PNG textures")
 	} else {
-		s.Text = Tf("%d PNG become DDS; the PNGs are not copied.", e.Files) + sp() +
+		s.Text = Tf("%d PNG become DDS. The PNGs are not copied.", e.Files) + sp() +
 			Tf("Video memory about %s → %s.", SizeText(e.VRAMBefore), SizeText(e.VRAMAfter)) + sp() +
 			Tf("The pack is about %s after, up to %s while converting.", SizeText(r.Final), SizeText(r.Peak))
 		if r.TexSkipped > 0 {
@@ -242,12 +242,12 @@ func textureStep(r *app.PackBuild, tex int) BuildStep {
 		}
 		if r.Final > r.Need {
 			s.Level = LevelWarn
-			s.More = append(s.More, T("the pack grows: DDS take more disk than PNG"))
+			s.More = append(s.More, T("The pack grows: DDS take more disk than PNG"))
 		}
 	}
 	if t := r.Tool; t != nil && t.Err != "" {
 		s.Level, s.Go = LevelBad, "textures"
-		msg := T("the DDS encoder (todds) is not installed: install it in Library > Texture optimisation")
+		msg := T("DDS encoder (todds) not installed. Install it in Library > Texture optimisation.")
 		if t.Path != "" {
 			msg = t.Err
 		}
@@ -343,9 +343,9 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 		why := RefusalLines(Humanize(nil, err.Error()))[0]
 		var running *app.GameRunningError
 		if errors.As(err, &running) {
-			why = T("a game is already running")
+			why = T("A game is already running")
 		}
-		pg.Unchecked = Tf("what a launch would go past is not known now: %s", why)
+		pg.Unchecked = Tf("What a launch would go past is not known now: %s", why)
 	}
 	carried := 0
 	for _, e := range p.Entries {
@@ -355,23 +355,23 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 	}
 	pg.Facts = append(pg.Facts, Tf("%d mods  %s", carried, SizeText(p.Bytes)))
 	if v := PackVersions(a, p.Pack); v != "" {
-		pg.Facts = append(pg.Facts, Tf("runs on %s", v))
+		pg.Facts = append(pg.Facts, Tf("Runs on %s", v))
 	}
-	built := Tf("created %s", ShortDate(p.Created))
+	built := Tf("Created %s", ShortDate(p.Created))
 	if p.Env != "" {
 		built += "  " + p.Env
 	}
 	pg.Facts = append(pg.Facts, built)
 	if p.Revision > 1 {
-		pg.Facts = append(pg.Facts, Tf("revision %d", p.Revision))
+		pg.Facts = append(pg.Facts, Tf("Revision %d", p.Revision))
 	}
 	if n := p.Settings.Mods(); n > 0 {
-		pg.Facts = append(pg.Facts, Tf("Mod options of %d mods", n))
+		pg.Facts = append(pg.Facts, Tf("Mod options · %d mods", n))
 	}
 	if p.LastPlayed.IsZero() {
-		pg.Facts = append(pg.Facts, T("never played"))
+		pg.Facts = append(pg.Facts, T("Never played"))
 	} else {
-		pg.Facts = append(pg.Facts, Tf("played %s", ShortDate(p.LastPlayed)))
+		pg.Facts = append(pg.Facts, Tf("Played %s", ShortDate(p.LastPlayed)))
 	}
 	for i, e := range p.Entries {
 		r := PackPageEntry{Key: strconv.Quote(e.PackageID) + "/" + strconv.Quote(e.Folder), Name: e.Name, Order: i + 1, Bytes: e.Bytes}
@@ -381,7 +381,7 @@ func BuildPackPage(a *app.App, name string) (*PackPage, error) {
 		default:
 			r.Size = SizeText(e.Bytes)
 			if len(e.TrimmedDir) > 0 {
-				r.Note = Tf("left out %s", strings.Join(e.TrimmedDir, ", "))
+				r.Note = Tf("Left out %s", strings.Join(e.TrimmedDir, ", "))
 			}
 		}
 		pg.Mods = append(pg.Mods, r)
@@ -414,7 +414,7 @@ func IgnorePack(a *app.App, name string) (string, error) {
 		return "", err
 	}
 	if n == 0 {
-		return T("nothing to ignore"), nil
+		return T("Nothing to ignore"), nil
 	}
-	return T("ignored until the pack or the game changes"), nil
+	return T("Ignored until the pack or the game changes"), nil
 }

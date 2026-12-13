@@ -12,7 +12,7 @@ import (
 )
 
 // The first run's choices (16 §2.15): the language on "found", and the switches on
-// "read the mods".
+// "Read the mods".
 
 // GuideLanguage is the language row: the setting's value, its choices and their labels,
 // and the name of the language "Follow system" means here.
@@ -83,7 +83,7 @@ func (s *API) GuideChoices() GuideChoices {
 }
 
 // GuideHold keeps the automatic checks (16 §2.16.1 A01) from starting while the first run
-// has not passed "read the mods", so its "check for updates: off" takes effect before the
+// has not passed "Read the mods", so its "check for updates: off" takes effect before the
 // first download. It lasts only while the window runs.
 func (s *API) GuideHold() { s.guideHold.Store(true) }
 

@@ -45,11 +45,11 @@ func crashProblems(t *testing.T, lib string) []*app.Problem {
 func TestRule16MissingLibraryCrashNamesThePackage(t *testing.T) {
 	defer SetLang("en")
 	for lang, fix := range map[string]string{
-		"en": "install the system package libxcb-xinput0, for example with: sudo apt install libxcb-xinput0",
-		"ru": "установите системный пакет libxcb-xinput0, например: sudo apt install libxcb-xinput0",
+		"en": "Install the system package libxcb-xinput0, for example: sudo apt install libxcb-xinput0",
+		"ru": "Установите системный пакет libxcb-xinput0, например: sudo apt install libxcb-xinput0",
 	} {
 		SetLang(lang)
-		n := lastRunNeed(T("unknown source"), crashProblems(t, "libxcb-xinput.so.0"), "", false)
+		n := lastRunNeed(T("Unknown source"), crashProblems(t, "libxcb-xinput.so.0"), "", false)
 		if !strings.HasSuffix(n.Why, T("; ")+fix) || !strings.Contains(n.Text, fix) || strings.Count(n.Why, fix) != 1 {
 			t.Errorf("%s: Can it run's item %q", lang, n.Why)
 		}
@@ -64,7 +64,7 @@ func TestRule16MissingLibraryCrashNamesThePackage(t *testing.T) {
 		}
 	}
 	SetLang("en")
-	n := lastRunNeed("unknown source", crashProblems(t, "libvulkan.so.1"), "", false)
+	n := lastRunNeed("Unknown source", crashProblems(t, "libvulkan.so.1"), "", false)
 	if n.runFix != "" || strings.Contains(n.Why, "install") {
 		t.Errorf("another library: %q", n.Why)
 	}

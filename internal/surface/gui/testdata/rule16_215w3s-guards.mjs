@@ -37,10 +37,10 @@ async function rule16215Adding() {
   return { screen };
 }
 
-// 16 §2.15: Add Game Config has two steps, "find the game" and "read the mods" (the first
+// 16 §2.15: Add Game Config has two steps, "find the game" and "Read the mods" (the first
 // run's third step, the first list, is not one of them).
 test("Add Game Config has two steps: find the game, read the mods", async () => {
   const h = await rule16215Adding();
-  assert.deepEqual(h.screen.querySelectorAll(".st").map((s) => s.textContent), ["1find the game", "2read the mods"]);
-  assert.match(h.screen.querySelector(".st.cur").textContent, /find the game/);
+  assert.deepEqual(h.screen.querySelectorAll(".st").map((s) => s.textContent), ["1Find the game", "2Read the mods"]);
+  assert.match(h.screen.querySelector(".st.cur").textContent, /Find the game/);
 });

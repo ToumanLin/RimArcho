@@ -70,7 +70,7 @@ func TestSubscribedOutsideHealsAfterFolderCheck(t *testing.T) {
 	}
 }
 
-// A subscription Steam has not finished is "still downloading", not "not installed": the
+// A subscription Steam has not finished is "still downloading", not "Not installed": the
 // manifest lists it, or Steam's downloads folder has it, and the content folder has no
 // About.xml yet. Once the folder is complete the next scan heals the entry.
 func TestWorkshopPendingDownload(t *testing.T) {

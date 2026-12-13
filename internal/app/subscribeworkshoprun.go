@@ -151,7 +151,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 		}
 		valid, err := workshopIDs([]string{id})
 		if err != nil || len(valid) != 1 || valid[0] != id {
-			results[id] = workshopOutcome{err: fmt.Errorf("invalid Workshop ID %q", id)}
+			results[id] = workshopOutcome{err: fmt.Errorf("Invalid Workshop ID %q", id)}
 			continue
 		}
 		results[id] = workshopOutcome{}
@@ -220,7 +220,7 @@ func (a *App) runWorkshopBatches(exe, base, account string, ids []string, transf
 				}
 			}
 			if err != nil && confirmed == len(pending) && !steamCMDUpdatedItself(err) {
-				processErrors = append(processErrors, errors.New("SteamCMD did not exit successfully; confirmed items were retained"))
+				processErrors = append(processErrors, errors.New("SteamCMD did not exit cleanly. Confirmed items were kept."))
 			}
 			if w.ctx.Err() != nil {
 				return results, w.ctx.Err()

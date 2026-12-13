@@ -59,7 +59,7 @@ export function createViewer(X, viewerCard, visible) {
     if (!X.selected) {
       fileText = null;
       const empty = el("p", "fs-view-empty muted");
-      empty.append(...num(), T("select a file"));
+      empty.append(...num(), T("Select a file"));
       viewerCard.append(empty);
       return;
     }
@@ -86,7 +86,7 @@ export function createViewer(X, viewerCard, visible) {
     const body = el("div", "fs-code" + (X.wrap ? " wrap" : ""));
     body.tabIndex = 0;
     body.setAttribute("role", "region");
-    body.setAttribute("aria-label", T("file contents"));
+    body.setAttribute("aria-label", T("File contents"));
     viewerCard.append(body);
     codeRows = virtualRows(
       body,
@@ -122,7 +122,7 @@ export function createViewer(X, viewerCard, visible) {
       el(
         "span",
         "fs-file-type muted",
-        fileText.source ? T("read-only: decompiled code from the source library") : fileText.type
+        fileText.source ? T("Read-only · decompiled code from the source library") : fileText.type
       )
     );
     const wrap = button(T("Wrap lines"), "alt+z", toggleWrap, "quiet small fs-wrap");
@@ -139,7 +139,7 @@ export function createViewer(X, viewerCard, visible) {
     const at = fileText.hits.indexOf(X.line),
       label = viewerCard.querySelector(".fs-match-position");
     if (label) {
-      label.textContent = Tf("match %d of %d", at < 0 ? 1 : at + 1, fileText.hits.length);
+      label.textContent = Tf("Match %d of %d", at < 0 ? 1 : at + 1, fileText.hits.length);
     }
     const index = fileText.lines.findIndex((l) => l.number === X.line);
     if (index >= 0) {

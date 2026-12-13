@@ -55,7 +55,7 @@ on("saves-read", (ev) => news(ev || {}));
 on("saves-progress", (ev) => {
   if (!ev || ev.request !== X.listSeq || S.screen !== "saves") return;
   const box = $("#screen .page-loading .sv-progress");
-  if (box) setProgress(box, ev.done, ev.total, Tf("listing the saves %d/%d", ev.done, ev.total));
+  if (box) setProgress(box, ev.done, ev.total, Tf("Listing saves %d/%d", ev.done, ev.total));
 });
 
 // ---- loading progress (16 §2.11 "Loading"): a bar in the loading card while the first
@@ -88,7 +88,7 @@ function loadingBar() {
   const card = $("#screen .page-loading");
   if (!card || card.querySelector(".sv-progress")) return;
   const box = progressBox();
-  setProgress(box, 0, 0, T("reading the saves…"));
+  setProgress(box, 0, 0, T("Reading saves…"));
   (card.querySelector(".loading-side") || card).append(box);
 }
 // readingBar draws the full read's bar in the page's head (X.reading: its last progress),
@@ -153,7 +153,7 @@ function readList() {
       if (ev.error) return reject(new Error(ev.error));
       resolve(ev.page);
     });
-    api.SavesRead(n, X.sel).then((ok) => { if (!ok) { waiting.delete(n); reject(new Error(T("the window is closing"))); } },
+    api.SavesRead(n, X.sel).then((ok) => { if (!ok) { waiting.delete(n); reject(new Error(T("Window is closing"))); } },
       (e) => { waiting.delete(n); reject(e); });
   });
 }
@@ -162,7 +162,7 @@ function readList() {
 // to the page starts from the listing: nothing of the last visit's cards, editors or
 // confirmations stays (leave).
 export async function open(want = "") {
-  const read = beginPageRead("saves", { retry: () => open(want), label: "reading the saves…" });
+  const read = beginPageRead("saves", { retry: () => open(want), label: "Reading saves…" });
   if (X.visit !== S.screenSeq) { X.visit = S.screenSeq; leave(); }
   loadingBar();
   if (want) selectSave(want);
@@ -239,7 +239,7 @@ function build() {
   X.built = S.screenSeq;
   if (!p.saves) {
     const empty = el("section", "card empty-state");
-    empty.append(el("p", "", p.empty || T("no save in the Saves folders of your games and packs")));
+    empty.append(el("p", "", p.empty || T("No saves in the Saves folders of the games and packs")));
     for (const f of p.folders || []) empty.append(pathContent(el("p", "sv-folder muted"), f, [f]));
     for (const e of p.errors || []) empty.append(el("p", "err", e));
     w.append(empty);
@@ -252,8 +252,8 @@ function build() {
   const search = el("label", "card sv-find");
   input = el("input", "sv-q");
   input.type = "search";
-  input.placeholder = T("search colonies and saves");
-  input.setAttribute("aria-label", T("search colonies and saves"));
+  input.placeholder = T("Search colonies and saves");
+  input.setAttribute("aria-label", T("Search colonies and saves"));
   input.value = X.q;
   input.autocomplete = "off"; input.spellcheck = false;
   input.oninput = () => setQuery(input.value);
@@ -270,14 +270,14 @@ function build() {
   // narrows the tree, and shows when saves come from two or more configs or packs
   if (!(p.owners || []).includes(X.owner)) X.owner = "";
   if (p.owners?.length) {
-    const sel = choiceControl(T("Whose saves"), [{ value: "", label: T("all Game Configs") }, ...p.owners.map((o) => ({ value: o, label: o }))], X.owner);
+    const sel = choiceControl(T("Whose saves"), [{ value: "", label: T("All game configs") }, ...p.owners.map((o) => ({ value: o, label: o }))], X.owner);
     sel.classList.add("sv-owner-filter");
     sel.onchange = () => { X.owner = sel.value; drawLeft(); };
     treeHead.append(sel);
   }
   tree = el("div", "sv-tree");
   tree.setAttribute("role", "tree");
-  tree.setAttribute("aria-label", T("colonies and their saves"));
+  tree.setAttribute("aria-label", T("Colonies and their saves"));
   tree.tabIndex = 0;
   leftCard.append(treeHead, tree);
   leftCol.append(search, leftCard);
@@ -315,9 +315,9 @@ function build() {
 // rescan reads the saves again; "read again" only when this listing is the one shown (a
 // failure says itself, a newer listing has its own news).
 async function rescan() {
-  const busy = T("reading the saves…");
+  const busy = T("Reading saves…");
   say("busy", busy);
-  if (await reread()) say("ok", T("saves read again"));
+  if (await reread()) say("ok", T("Saves read again"));
   else if ($("#status")?.textContent === busy) say("", "");
 }
 
@@ -360,7 +360,7 @@ function drawLeft() {
   const focused = tree.contains(document.activeElement) || document.activeElement === tree;
   tree.replaceChildren();
   const cols = X.page.colonies.filter(colonyMatch);
-  if (!cols.length) { tree.append(el("div", "sv-none muted", T("nothing matches"))); return; }
+  if (!cols.length) { tree.append(el("div", "sv-none muted", T("Nothing matches"))); return; }
   for (const c of cols) {
     const opened = X.open.has(c.key) || !!X.q;
     const row = el("button", "sv-col" + (opened ? " open" : ""));
@@ -376,7 +376,7 @@ function drawLeft() {
     if (X.page.owners?.length && c.owner) row.append(el("span", "o", c.owner));
     row.append(el("span", "k", String(c.saves.length)));
     row.setAttribute("aria-label", Tf("%s, %d saves", c.name, c.saves.length));
-    if (c.game) row.title = Tf("its saves name it %s", c.game);
+    if (c.game) row.title = Tf("Its saves name it %s", c.game);
     tree.append(row);
     if (!opened) continue;
     const box = el("div", "sv-saves");
@@ -392,7 +392,7 @@ function drawLeft() {
       r.setAttribute("aria-selected", String(s.ref === X.sel));
       r.append(mark(s.name), el("span", "d", s.when || ""));
       // the in-game day shows once the save is read; the date it was saved stays on hover
-      r.title = [s.auto ? T("autosave") : "", s.saved || ""].filter(Boolean).join("  ");
+      r.title = [s.auto ? T("Autosave") : "", s.saved || ""].filter(Boolean).join("  ");
       box.append(r);
     }
     tree.append(box);
@@ -489,7 +489,7 @@ function drawMid(keep) {
   timeRO?.disconnect();
   timeRO = timeBox = null;
   midCard.replaceChildren();
-  if (!d) { midCard.append(el("div", "empty-state", T("select a save"))); return; }
+  if (!d) { midCard.append(el("div", "empty-state", T("Select a save"))); return; }
   const b = body();
   b.setAttribute("aria-label", d.name || T("the save"));
   // header: the name and the save's actions, then game, list and location
@@ -503,7 +503,7 @@ function drawMid(keep) {
     row1.append(h);
   }
   const acts = el("div", "sv-acts");
-  const locked = d.locked || (d.loading ? T("reading…") : "");
+  const locked = d.locked || (d.loading ? T("Reading…") : "");
   const add = (label, key, run, k, off = "", env = "") => {
     const b = button(label, k, run, "small", env);
     b.dataset.key = key;
@@ -511,13 +511,13 @@ function drawMid(keep) {
     acts.append(b);
     return b;
   };
-  const noFile = d.loading || d.error ? T("reading…") : "";
+  const noFile = d.loading || d.error ? T("Reading…") : "";
   add(T("Rename"), "rename", () => startRename(), "F2", locked || noFile);
   add(T("Copy"), "copy", () => copySave(), "", noFile);
   add(T("Back up"), "backup", () => askFiles("backup"), "", noFile);
-  if (d.newList) add(T("make a list"), "new-list", () => newList(d, false), "", "", "new-plan");
+  if (d.newList) add(T("Make a list"), "new-list", () => newList(d, false), "", "", "new-plan");
   if (!noFile) chooseButton(d, false, add);
-  const rec = add(T("recycle…"), "recycle", () => askFiles("recycle"), "", locked || noFile);
+  const rec = add(T("Recycle…"), "recycle", () => askFiles("recycle"), "", locked || noFile);
   rec.classList.add("danger");
   row1.append(acts);
   head.append(row1);
@@ -525,12 +525,12 @@ function drawMid(keep) {
   if (!d.loading && !d.error) {
     const kv = el("dl", "sv-kv");
     const fact = (k, ...v) => { const dd = el("dd", ""); dd.append(...v); kv.append(el("dt", "", k), dd); return dd; };
-    fact(T("game"), [d.game, d.env].filter(Boolean).join("  ") || "—");
+    fact(T("Game"), [d.game, d.env].filter(Boolean).join("  ") || "—");
     if (d.listKind) {
       const n = el("b", "", d.list);
-      const dd = fact(d.listKind === "pack" ? T("Pack") : T("list"), n);
+      const dd = fact(d.listKind === "pack" ? T("Pack") : T("List"), n);
       if (d.match) dd.append(el("span", "muted sv-match", "  " + d.match));
-    } else fact(T("list"), el("span", "warn", T("no list or pack matches")));
+    } else fact(T("List"), el("span", "warn", T("No list or pack matches")));
     const loc = el("dd", "sv-loc");
     pathContent(loc, d.path, [d.path]);
     const open = button(T("Open location"), "", () => api.OpenSaveFolder(d.ref).catch((e) => say("fail", errText(e))), "link sv-open");
@@ -566,13 +566,13 @@ function drawMid(keep) {
   if (focusKey) midCard.querySelector(`[data-key="${CSS.escape(focusKey)}"]`)?.focus({ preventScroll: true });
 }
 
-const GROUPS = [["file", "the file"], ["load", "the last load"], ["game", "game changes"], ["mods", "Mod list changes"]];
+const GROUPS = [["file", "File"], ["load", "Last load"], ["game", "Game changes"], ["mods", "Mod list changes"]];
 
 // loadSection is Can it load? (12 §4.3): the quick-fix bar, then only what needs
 // attention, under the file, the game and the Mod list.
 function loadSection(d) {
   const s = el("div", "sv-sect");
-  const h = el("h3", "", T("can it load?"));
+  const h = el("h3", "", T("Can it load?"));
   h.append(el("span", "r", d.switch ? "" : d.against || ""));
   s.append(h);
   // in another Game Config's or a pack's Saves folder: the game started now does not list
@@ -583,7 +583,7 @@ function loadSection(d) {
     if (d.copyHere) {
       const b = button(Tf("Copy to the saves of %s", d.copyHere), "", () => copyHere(d), "small", "save-copy-to");
       b.dataset.key = "copy-here";
-      b.title = T("copies only the save file; Mods, lists and settings stay as they are");
+      b.title = T("Copies only the save file. Mods, lists and settings stay as they are.");
       u.append(b);
     }
     s.append(u);
@@ -676,7 +676,7 @@ function fixButton(d, f, primary) {
     recycle: "recycle", "new-list": "new-plan", "new-list-analyse": "new-plan" }[f.action] || "";
   const b = button(f.label, "", () => runFix(d, f), primary ? "primary small" : "small sv-fix", env);
   b.dataset.key = "fix-" + f.action + "-" + (f.target || "");
-  if (f.action === "switch") b.title = T("make this game and list current, then open the Launch page");
+  if (f.action === "switch") b.title = T("Sets this game and list as current and opens the Launch page");
   if (f.action === "recycle" && d.locked) { b.disabled = true; b.title = d.locked; }
   return b;
 }
@@ -707,12 +707,12 @@ function modSection(d) {
   const s = el("div", "sv-sect");
   const mode = modMode(d), shown = modShown(d);
   const changes = d.changes || [], mods = d.mods || [];
-  const h = el("h3", "", d.againstKind ? T("mod changes") : T("mod list"));
-  h.append(el("span", "r", d.againstKind ? d.against : Tf("this save's %d Mods", mods.length)));
+  const h = el("h3", "", d.againstKind ? T("Mod changes") : T("Mod list"));
+  h.append(el("span", "r", d.againstKind ? d.against : Tf("This save's %d mods", mods.length)));
   s.append(h);
   if (d.againstKind) {
     const added = changes.filter((m) => m.change === "added").length;
-    if (!changes.length) s.append(el("p", "sv-none", T("the list has the same Mods as this save")));
+    if (!changes.length) s.append(el("p", "sv-none", T("List has the same mods as this save")));
     else {
       const counts = el("p", "sv-mcount");
       if (added) counts.append(el("span", "add", Tf("%d added", added)));
@@ -722,7 +722,7 @@ function modSection(d) {
   }
   const list = el("div", "sv-mods" + (mode === "full" || !d.againstKind ? " full" : ""));
   list.setAttribute("role", "list");
-  list.setAttribute("aria-label", mode === "full" || !d.againstKind ? T("mod list") : T("mod changes"));
+  list.setAttribute("aria-label", mode === "full" || !d.againstKind ? T("Mod list") : T("Mod changes"));
   list.style.height = shown.length * ROW + "px";
   s.append(list);
   const folds = el("p", "sv-folds");
@@ -733,12 +733,12 @@ function modSection(d) {
     folds.append(b);
   };
   if (d.againstKind && changes.length > MOD_FOLD && mode !== "full") {
-    if (mode === "changes") fold(T("show fewer"), "", "mod-fold", true);
-    else fold(Tf("show all %d changes", changes.length), "changes", "mod-fold", false);
+    if (mode === "changes") fold(T("Show fewer"), "", "mod-fold", true);
+    else fold(Tf("Show all %d changes", changes.length), "changes", "mod-fold", false);
   }
   if (mods.length) {
-    if (mode === "full") fold(d.againstKind ? T("show only the changes") : T("show fewer"), "", "mod-full", true);
-    else fold(Tf("show the full list (%d Mods)", mods.length), "full", "mod-full", false);
+    if (mode === "full") fold(d.againstKind ? T("Show only changes") : T("Show fewer"), "", "mod-full", true);
+    else fold(Tf("Show full list (%d mods)", mods.length), "full", "mod-full", false);
   }
   if (folds.childElementCount) s.append(folds);
   return s;
@@ -761,7 +761,7 @@ function modRows(scroll, list, all) {
     // a change has its sign; in the full list the others have their place in the save
     const sign = m.change ? el("i", "sg", add ? "+" : "−") : el("i", "", String(i + 1));
     if (m.change) {
-      sign.title = add ? T("in the list, not in this save") : T("in this save, not in the list");
+      sign.title = add ? T("In the list, not in this save") : T("In this save, not in the list");
       sign.setAttribute("aria-label", sign.title);
     }
     r.append(sign);
@@ -776,8 +776,8 @@ function modRows(scroll, list, all) {
       n.title = m.packageId;
       r.append(n);
     }
-    if (m.missing) r.append(el("span", "tagx bad", T("not installed")));
-    if (m.moved && full) { const mv = el("b", "mv", "↕"); mv.title = T("in another order in the list"); mv.setAttribute("aria-label", T("in another order in the list")); r.append(mv); }
+    if (m.missing) r.append(el("span", "tagx bad", T("Not installed")));
+    if (m.moved && full) { const mv = el("b", "mv", "↕"); mv.title = T("In another order in the list"); mv.setAttribute("aria-label", T("In another order in the list")); r.append(mv); }
     return r;
   };
   const draw = () => {
@@ -808,7 +808,7 @@ function drawRight(keep) {
   rightCard.replaceChildren();
   if (!d) return;
   const b = body();
-  b.setAttribute("aria-label", T("the colony and what its save needs"));
+  b.setAttribute("aria-label", T("Colony and what its save needs"));
   b.append(rightHead(d));
   if (d.loading) { rightCard.append(b); return; }
   b.append(contentBox = contentSection(d));
@@ -841,7 +841,7 @@ function rightHead(d) {
     // the colony's name in RimArcho (12 §4.1): double-click or Rename names it; the
     // name its saves give it stays on hover
     const h = el("h2", "sv-name", d.colony || "");
-    if (d.colonyGame) h.title = Tf("its saves name it %s", d.colonyGame);
+    if (d.colonyGame) h.title = Tf("Its saves name it %s", d.colonyGame);
     if (d.colonyKey) h.ondblclick = () => startColonyRename(); // keys: the rename button beside the name
     row.append(h);
   }
@@ -849,7 +849,7 @@ function rightHead(d) {
   if (d.colonyKey && !colEdit) {
     const rn = button(T("Rename"), "", () => startColonyRename(), "small sv-colrename");
     rn.dataset.key = "rename-colony";
-    rn.title = T("name this colony in RimArcho; the save files keep their names");
+    rn.title = T("Renames the colony in RimArcho only. Save files keep their names.");
     row.append(rn);
   }
   if (d.colonyKey && !d.loading && !d.error) chooseButton(d, true, (label, key, run, k, off, env) => {
@@ -861,7 +861,7 @@ function rightHead(d) {
   head.append(row);
   if (p) {
     const kv = el("dl", "sv-kv");
-    for (const [k, v] of [[T("storyteller"), p.storyteller], [T("difficulty"), p.difficulty], [T("play time"), p.played]]) {
+    for (const [k, v] of [[T("storyteller"), p.storyteller], [T("Difficulty"), p.difficulty], [T("Play time"), p.played]]) {
       if (v) kv.append(el("dt", "", k), el("dd", "", v));
     }
     if (kv.childNodes.length) head.append(kv);
@@ -931,17 +931,17 @@ async function loadContent(ref) {
 function contentSection(d) {
   const s = el("div", "sv-sect sv-content");
   const c = content.ref === d.ref ? content.data : null;
-  const h = el("h3", "", T("what this save needs"));
+  const h = el("h3", "", T("What this save needs"));
   s.append(h);
   if (content.ref === d.ref && content.error) { s.append(el("p", "err", content.error)); return s; }
   if (!c || c.stale || (!c.read && d.reading)) {
-    s.append(shimmer(c?.stale ? T("reading the save for its content…") : d.reading ? T("Reading the save…") : T("finding the Mods of its content…"), 5));
+    s.append(shimmer(c?.stale ? T("Reading the save's content…") : d.reading ? T("Reading the save…") : T("Finding the mods behind its content…"), 5));
     return s;
   }
   const nd = c.needs;
   if (!c.read || !nd) {
     // why it is not read (it failed, the game is writing it) before "not read yet"
-    s.append(el("p", "sv-note muted", d.playNote || c.note || T("the save is not read in full yet")));
+    s.append(el("p", "sv-note muted", d.playNote || c.note || T("Save not fully read yet")));
     return s;
   }
   h.append(el("span", "r", Tf("%d Mods", nd.mods)));
@@ -958,23 +958,23 @@ function contentSection(d) {
   s.append(bar);
   const find = el("input", "sv-nfind");
   find.type = "search";
-  find.placeholder = T("find a Mod: can it be removed?");
+  find.placeholder = T("Find a mod: can it be removed?");
   find.setAttribute("aria-label", find.placeholder);
   find.dataset.key = "need-find";
   find.value = content.q;
   const list = el("div", "sv-needs");
-  list.setAttribute("aria-label", T("the save's Mods by what removing one costs"));
+  list.setAttribute("aria-label", T("Save's mods by removal cost"));
   // typing redraws only the groups, so the box keeps its focus and caret
   find.oninput = () => { content.q = find.value; fillNeeds(list, d, groups); };
   s.append(find, list);
   fillNeeds(list, d, groups);
-  if (nd.game) s.append(el("p", "sv-note muted", Tf("part of the game, always needed: %s", nd.game)));
+  if (nd.game) s.append(el("p", "sv-note muted", Tf("Part of the game · always needed: %s", nd.game)));
   if (c.unknown) {
     // Defs no installed Mod of the save defines (12 §1.5)
     const u = c.unknown, open = content.opened.has("?");
-    const p = el("p", "sv-note muted", Tf("%d Defs in the save come from no installed Mod", u.count) + " ");
-    p.title = T("no installed Mod of this save defines them: a Mod update removed them, or their Mod is not installed");
-    const tg = button(open ? T("hide the names") : T("show the names"), "", () => { if (open) content.opened.delete("?"); else content.opened.add("?"); redrawContent(); }, "link sv-fold");
+    const p = el("p", "sv-note muted", Tf("%d Defs in the save come from no installed mod", u.count) + " ");
+    p.title = T("No installed mod of this save defines them. A mod update removed them, or their mod is not installed.");
+    const tg = button(open ? T("Hide names") : T("Show names"), "", () => { if (open) content.opened.delete("?"); else content.opened.add("?"); redrawContent(); }, "link sv-fold");
     tg.dataset.key = "need-unknown";
     tg.setAttribute("aria-expanded", String(open));
     p.append(tg);
@@ -986,9 +986,9 @@ function contentSection(d) {
   }
   // what a save cannot tell (12 §2.3): said, folded, so no verdict reads as more than it is
   const lim = el("details", "sv-limits");
-  lim.append(el("summary", "", T("what a save cannot tell")));
+  lim.append(el("summary", "", T("What a save can't tell")));
   const ul = el("ul");
-  for (const l of [T("a Def in the save means it was present, not how much it was played"), ...(c.limits || [])]) ul.append(el("li", "", l));
+  for (const l of [T("A Def in the save shows it was present, not how much it was played"), ...(c.limits || [])]) ul.append(el("li", "", l));
   lim.append(ul);
   s.append(lim);
   return s;
@@ -1038,7 +1038,7 @@ function fillNeeds(list, d, groups) {
     }
     list.append(sec);
   }
-  if (!list.childElementCount) list.append(el("p", "sv-none", q ? T("no Mod of this save matches") : T("this save names no Mod besides the game")));
+  if (!list.childElementCount) list.append(el("p", "sv-none", q ? T("No mod of this save matches") : T("This save names no mod besides the game")));
 }
 
 // needMod is one Mod with what it holds in the save; opening it shows the names.
@@ -1054,7 +1054,7 @@ function needMod(m) {
     tg.type = "button";
     tg.innerHTML = icon.chev;
     tg.dataset.key = "need-mod-" + m.packageId;
-    tg.title = open ? T("hide what it holds") : T("show what it holds");
+    tg.title = open ? T("Hide what it holds") : T("Show what it holds");
     tg.setAttribute("aria-label", tg.title + T(": ") + m.name);
     tg.setAttribute("aria-expanded", String(open));
     tg.onclick = () => {
@@ -1119,12 +1119,12 @@ function fillTime(d, at = null) {
   s.replaceChildren();
   s.hidden = !tl && !d.reading;
   if (s.hidden) return;
-  const h = el("h3", "", T("over time"));
+  const h = el("h3", "", T("Over time"));
   s.append(h);
   if (!tl) { s.append(shimmer(T("Reading the save…"), 2)); return; }
   const z = zoomOf();
   const r = el("span", "r sv-zoom");
-  r.append(el("span", "", T("a point opens its save")));
+  r.append(el("span", "", T("A point opens its save")));
   const zb = (label, key, title, to, off) => {
     const b = button(label, "", () => setZoom(to(), zoomAnchor()), "small sv-zb");
     b.dataset.key = key;
@@ -1133,9 +1133,9 @@ function fillTime(d, at = null) {
     if (off) b.disabled = true;
     r.append(b);
   };
-  zb("−", "zoom-out", T("zoom out (ctrl+wheel)"), () => zoomOf() / 2, z <= 1);
-  zb("+", "zoom-in", T("zoom in (ctrl+wheel)"), () => zoomOf() * 2, z >= ZOOM_MAX);
-  zb(T("Fit"), "zoom-fit", T("show the whole colony"), () => 1, z <= 1);
+  zb("−", "zoom-out", T("Zoom out (ctrl+wheel)"), () => zoomOf() / 2, z <= 1);
+  zb("+", "zoom-in", T("Zoom in (ctrl+wheel)"), () => zoomOf() * 2, z >= ZOOM_MAX);
+  zb(T("Fit"), "zoom-fit", T("Show whole colony"), () => 1, z <= 1);
   h.append(r);
   const sc = el("div", "sv-chartscroll" + (z > 1 ? " zoomed" : ""));
   const width = s.clientWidth - 32;
@@ -1146,9 +1146,9 @@ function fillTime(d, at = null) {
   const legend = el("p", "sv-legend");
   if (tl.wealth) legend.append(el("span", "w", T("wealth")));
   if (tl.people) legend.append(el("span", "p", T("colonists")));
-  if (tl.deaths?.length) legend.append(el("span", "x", T("deaths")));
+  if (tl.deaths?.length) legend.append(el("span", "x", T("Deaths")));
   const names = dead.join(T(", ")) + (p.dead > dead.length ? " " + Tf("and %d more", p.dead - dead.length) : "");
-  legend.append(el("span", "muted", p.dead ? Tf("%d dead: %s", p.dead, names) : T("no colonist has died")));
+  legend.append(el("span", "muted", p.dead ? Tf("%d dead: %s", p.dead, names) : T("No colonists have died")));
   s.append(legend);
   const sel = sc.querySelector(".pt.sel");
   // the selected save stays under its pixel; points sit inside a margin, so a ratio of the
@@ -1269,7 +1269,7 @@ function chart(tl, w) {
   const y = (v, max) => h - B - (v / max) * (h - B - TOP);
   const along = (vals, max) => vals.map((v, i) => `${x(tl.upto * i / Math.max(1, vals.length - 1)).toFixed(1)},${y(v, max).toFixed(1)}`).join(" ");
   const svg = svgEl("svg", { class: "sv-chart", width: w, height: h, viewBox: `0 0 ${w} ${h}`, role: "img",
-    "aria-label": Tf("wealth and colonists over %d days, %d saves", days, tl.points.length) });
+    "aria-label": Tf("Wealth and colonists · %d days · %d saves", days, tl.points.length) });
   svg.append(svgEl("line", { class: "ax", x1: L, x2: w - R, y1: h - B, y2: h - B }));
   const step = dayStep(days, w - L - R);
   const ticks = [];
@@ -1279,7 +1279,7 @@ function chart(tl, w) {
   for (const t of ticks) {
     const end = x(days) - x(t) < 30;
     svg.append(svgEl("line", { class: "tk", x1: x(t), x2: x(t), y1: h - B, y2: h - B + 3 }));
-    svg.append(svgEl("text", { x: x(t), y: h - 5, "text-anchor": t === 0 ? "start" : end ? "end" : "middle" }, Tf("day %d", t)));
+    svg.append(svgEl("text", { x: x(t), y: h - 5, "text-anchor": t === 0 ? "start" : end ? "end" : "middle" }, Tf("Day %d", t)));
   }
   for (const d of tl.deaths || []) svg.append(svgEl("line", { class: "ev", x1: x(d), x2: x(d), y1: TOP, y2: h - B }));
   if (wealth.length > 1) {
@@ -1305,7 +1305,7 @@ function chart(tl, w) {
     const c = svgEl("circle", { class: "pt" + (pt.auto ? " auto" : "") + (off ? " off" : "") + (on ? " sel" : ""), cx, cy, r });
     c.dataset.save = pt.ref;
     c.dataset.key = "point-" + pt.ref;
-    c.append(svgEl("title", {}, [pt.name, Tf("day %d", pt.day), off ? "" : Tf("wealth %s", kilo(pt.wealth))].filter(Boolean).join("  ")));
+    c.append(svgEl("title", {}, [pt.name, Tf("Day %d", pt.day), off ? "" : Tf("Wealth %s", kilo(pt.wealth))].filter(Boolean).join("  ")));
     svg.append(c);
   }
   svg.onclick = (e) => { const c = e.target.closest?.("[data-save]"); if (c && c.dataset.save !== X.sel) pick(c.dataset.save); };
@@ -1346,7 +1346,7 @@ async function fix(d, mods, disableAdded, order) {
   if (live()) showDetail(0);
   const ids = r.workshopIds || [];
   if (!ids.length) return;
-  pop.choose(Tf("get %d mods", ids.length), getChoices(), async (i) => {
+  pop.choose(Tf("Get %d mods", ids.length), getChoices(), async (i) => {
     try { say("ok", await api.Subscribe({ kind: "workshop", url: ids.join(" "), steamcmd: i === 1, batch: true })); }
     catch (e) { say("fail", errText(e)); }
   });
@@ -1391,12 +1391,12 @@ async function once(key, run) {
 function chooseButton(d, colony, add) {
   const kind = colony ? "colony" : "save";
   const on = d.chosen === kind;
-  const label = on ? "✓ " + T("on Diagnostics") : colony ? T("check this colony") : T("check this save");
+  const label = on ? "✓ " + T("On Diagnostics") : colony ? T("Check this colony") : T("Check this save");
   // the choice is the current Game Config's: it waits while the window switches configs
   const b = add(label, "choose-" + kind, () => choose(d, colony, on), "", "", "save-choice");
   b.setAttribute("aria-pressed", String(on));
-  b.title = on ? T("press to check the last loaded save again")
-    : colony ? T("Diagnostics checks this colony's newest save, for the current Game Config") : T("Diagnostics checks this save, for the current Game Config");
+  b.title = on ? T("Checks the last loaded save again")
+    : colony ? T("Diagnostics checks this colony's newest save, for the current game config") : T("Diagnostics checks this save, for the current game config");
   return b;
 }
 
@@ -1519,7 +1519,7 @@ function renameField(d, mine) {
   const box = el("div", "sv-rename");
   const inp = el("input", "xc-input");
   inp.value = d.name; inp.spellcheck = false;
-  inp.setAttribute("aria-label", T("rename the save"));
+  inp.setAttribute("aria-label", T("Rename save"));
   const why = el("div", "plan-why");
   why.setAttribute("role", "alert");
   let seq = 0, done = false, busy = false;
@@ -1590,7 +1590,7 @@ function colonyField(d, mine) {
   const inp = el("input", "xc-input");
   inp.value = d.colony || ""; inp.spellcheck = false; inp.maxLength = 80;
   inp.placeholder = d.colonyGame || "";
-  inp.setAttribute("aria-label", T("rename the colony"));
+  inp.setAttribute("aria-label", T("Rename colony"));
   inp.dataset.key = "rename-colony"; // a redraw after saving puts the focus on Rename
   const why = el("div", "plan-why");
   why.setAttribute("role", "alert");
@@ -1666,7 +1666,7 @@ function primary(d) {
 
 export function hintList() {
   const q = primary(X.detail);
-  const out = [{ key: "/", label: T("Search") }, { key: "↑↓", label: T("previous / next save") }, { key: "←→", label: T("fold the colony") }];
+  const out = [{ key: "/", label: T("Search") }, { key: "↑↓", label: T("Previous / next save") }, { key: "←→", label: T("Fold the colony") }];
   if (q) out.push({ key: "enter", label: q.label });
   out.push({ key: "F2", label: T("Rename") }, { key: "1–3", label: T("the cards") }, { key: "?", label: T("All keys") });
   return out;

@@ -103,7 +103,7 @@ type FieldAction struct {
 
 func workshopField(id string) Field {
 	return Field{Kind: FieldWorkshop, Label: T("Workshop"), Value: id,
-		Act: ActURL, ActAt: T("web page"), URL: WorkshopURL(id),
+		Act: ActURL, ActAt: T("Web page"), URL: WorkshopURL(id),
 		Actions: []FieldAction{{Act: ActSteam, Label: T("Steam page")}}}
 }
 
@@ -162,7 +162,7 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 	if st != nil {
 		if n, ok := app.StoredSettingsOf(st, mod); ok {
 			fs = append(fs, Field{Kind: FieldSettings, Label: T("Mod options"), Value: Tf("%d stored values", n),
-				Act: ActSettings, ActAt: T("open"), Target: mod.ID})
+				Act: ActSettings, ActAt: T("Open"), Target: mod.ID})
 		}
 	}
 	if a != nil && mod.SnapID != 0 {
@@ -178,7 +178,7 @@ func tailFields(a *app.App, st *app.LoadoutState, mod *store.Mod, d *DetailData)
 		fs = append(fs, Field{Kind: FieldDeps, Label: T("Requires"), Value: depNames(deps), Items: deps})
 	}
 	if cs := Conflicts(a, st, mod, d); len(cs) > 0 {
-		fs = append(fs, Field{Kind: FieldConflicts, Label: T("conflicts with"), Value: depNames(cs), Items: cs})
+		fs = append(fs, Field{Kind: FieldConflicts, Label: T("Conflicts with"), Value: depNames(cs), Items: cs})
 	}
 	return fs
 }
@@ -251,7 +251,7 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 			fs = append(fs, Field{Kind: kind, Label: label, Value: v, List: list})
 		}
 	}
-	add(FieldState, T("state"), strings.Join(states, "  "), states)
+	add(FieldState, T("State"), strings.Join(states, "  "), states)
 	var uses []string
 	for _, u := range i.UsedIn {
 		uses = append(uses, libUseText(u.Value()))
@@ -265,12 +265,12 @@ func LibFields(a *app.App, lib *app.Library, i *app.LibInstance, d *DetailData) 
 			fs = append(fs, *f) // what its code can do, and the report (05 §5.7, 16 §4.5)
 		}
 	}
-	add(FieldVersions, T("supported versions"), strings.Join(i.Versions, " "), nil)
+	add(FieldVersions, T("Supported versions"), strings.Join(i.Versions, " "), nil)
 	if !i.Updated.IsZero() {
-		add(FieldUpdated, T("update date"), LongDate(i.Updated), nil)
+		add(FieldUpdated, T("Update date"), LongDate(i.Updated), nil)
 	}
 	if !i.Played.IsZero() {
-		add(FieldPlayed, T("last played"), LongDate(i.Played), nil)
+		add(FieldPlayed, T("Last played"), LongDate(i.Played), nil)
 	}
 	add(FieldTextures, T("Textures"), TextureField(i), nil)
 	fs = append(fs, LinkedFields(lib, i)...)
@@ -319,7 +319,7 @@ func LinkedFields(lib *app.Library, i *app.LibInstance) []Field {
 			v += "  " + T("used in") + " " + strings.Join(uses, "  ")
 		}
 		fs = append(fs, Field{Kind: FieldLinked, Label: T("Linked into the game"), Value: v,
-			Extra: "→ " + x.Path, Act: ActLinked, ActAt: T("show where it is"), Target: x.Mod.ID})
+			Extra: "→ " + x.Path, Act: ActLinked, ActAt: T("Show location"), Target: x.Mod.ID})
 	}
 	return fs
 }

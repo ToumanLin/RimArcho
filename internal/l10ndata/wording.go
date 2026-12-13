@@ -170,7 +170,7 @@ func WordingOf(lang, text string) (Wording, bool) {
 }
 
 // WordingIn is WordingOf for a text in one of langs, not known which: the format that
-// explains most of the text wins ("default %s" in English matches far more than it says).
+// explains most of the text wins ("Default %s" in English matches far more than it says).
 func WordingIn(langs []string, text string) (Wording, bool) {
 	var best Wording
 	most := 0

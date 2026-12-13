@@ -141,7 +141,7 @@ func SubscriptionUpdatePreview(a *app.App, refs []string) (*Preview, error) {
 }
 
 // SourceCheckResult checks one source of updates (check, 16 §2.9) and words the result as
-// the page does: "everything is up to date" or "N updates available", never "check complete"; a failure keeps its reason.
+// the page does: "Everything is up to date" or "N updates available", never "check complete"; a failure keeps its reason.
 func SourceCheckResult(a *app.App, kind string, pageReader ...func(string) (*subscribe.PageInfo, error)) (string, error) {
 	if err := a.CheckSubscriptionSource(kind, pageReader...); err != nil {
 		return "", err

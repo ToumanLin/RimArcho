@@ -11,7 +11,7 @@ import (
 
 // 07 §2.1, 05 §4.3, 04 §2.1: two Workshop items with one package id (a maintained replacement
 // that kept the original's id) are two Mods, not copies. The list names the package id and the
-// game loads only one of them, so the enabled one that loses is not "disable it" (that disables
+// game loads only one of them, so the enabled one that loses is not "Disable" (that disables
 // both): Can it run says the Mod in the list and the one the game loads are not the same Mod,
 // names both by Workshop ID and game versions and the shared package id, and offers to
 // unsubscribe from the one the game loads (confirm first) or to use it in the list. Nothing
@@ -72,7 +72,7 @@ func TestRule07SamePackageOtherModOffersUnsubscribe(t *testing.T) {
 		t.Fatalf("no mod.unloadable item: %+v", n.Items)
 	}
 	// both named, the one that loads first, each by its Workshop ID and versions; no "copy"
-	if want := "the Leg Off in the list and the Leg Off the game loads are not the same Mod"; it.Text != want {
+	if want := "The Leg Off in the list and the Leg Off the game loads are not the same mod"; it.Text != want {
 		t.Errorf("text %q, want %q", it.Text, want)
 	}
 	if want := "The game loads Leg Off (Workshop " + in.WorkshopID() + ", for 1.5, 1.6), not Leg Off (Workshop " + out.WorkshopID() + ", for 1.5, 1.6, 1.7). These two Mods use the same package id (tester.legoff)."; it.Why != want {

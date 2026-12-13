@@ -179,7 +179,7 @@ func TestSubscribeWaitsAndAdds(t *testing.T) {
 	// One undoable edit.
 	e.MustRun("undo")
 	if got := joined(active(t, e)); got != "Core, Harmony, A, ?gone.mod" {
-		t.Fatalf("undo: %s", got)
+		t.Fatalf("Undo: %s", got)
 	}
 	_ = progressSeen // a single sample within 500 ms may be coalesced
 }

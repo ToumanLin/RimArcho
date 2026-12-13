@@ -27,7 +27,7 @@ func TestRule16214DownloadedGameWorkshopRow(t *testing.T) {
 		if filepath.Clean(it.Value) != filepath.Clean(ws) {
 			continue
 		}
-		if len(it.Actions) != 1 || strings.Join(it.Actions[0].Argv[:2], " ") != "folder remove" || !strings.Contains(it.Actions[0].Confirm, "the files stay where they are") {
+		if len(it.Actions) != 1 || strings.Join(it.Actions[0].Argv[:2], " ") != "folder remove" || !strings.Contains(it.Actions[0].Confirm, "Its files stay where they are") {
 			t.Fatalf("row: %+v", it)
 		}
 		return
@@ -77,7 +77,7 @@ func TestRule16214SourceLibraryRow(t *testing.T) {
 	t.Fatal("no source library row")
 }
 
-// 16 §2.14 "similar requests": +1 is a POST to the relay's /plus/<n>, with no account, once
+// 16 §2.14 "Similar requests": +1 is a POST to the relay's /plus/<n>, with no account, once
 // per request from this computer (feedback-plus.json); the second +1 is refused locally.
 func TestRule16214PlusOncePerRequest(t *testing.T) {
 	view.SetLang("en")

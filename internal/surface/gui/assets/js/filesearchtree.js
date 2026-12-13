@@ -16,12 +16,12 @@ export function createResults(X, resultsCard, viewer, query, { key, stop, run })
     summary.setAttribute("aria-live", "polite");
     stopButton = button(T("Stop"), "esc", stop, "quiet small fs-stop");
     stopButton.hidden = true;
-    head.append(el("h2", "", T("results")), summary, stopButton);
+    head.append(el("h2", "", T("Results")), summary, stopButton);
     notes = el("div", "fs-notes muted");
     tree = el("div", "fs-tree");
     tree.tabIndex = 0;
     tree.setAttribute("role", "tree");
-    tree.setAttribute("aria-label", T("results"));
+    tree.setAttribute("aria-label", T("Results"));
     tree.onkeydown = (e) => {
       if (key(e)) {
         e.stopPropagation();
@@ -105,7 +105,7 @@ export function createResults(X, resultsCard, viewer, query, { key, stop, run })
           if (X.at?.modsQuery.trim()) {
             tree.append(
               button(
-                T("search every installed copy"),
+                T("Search every installed copy"),
                 "",
                 () => {
                   X.mods = "";

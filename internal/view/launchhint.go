@@ -23,7 +23,7 @@ func launchHint(items []Need) *LaunchHint {
 	// start until it is installed.
 	for _, it := range items {
 		if it.runFix != "" && it.Counted {
-			return &LaunchHint{Text: it.runFix, Why: T("the last game crashed at start: a library it needs is not installed"), Code: "log." + logs.ClassException, Count: 1}
+			return &LaunchHint{Text: it.runFix, Why: T("The last game crashed at start: a library it needs is not installed"), Code: "log." + logs.ClassException, Count: 1}
 		}
 	}
 	for _, c := range app.LaunchChecks {

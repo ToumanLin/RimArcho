@@ -35,7 +35,7 @@ func (s *Store) Workspace(planID int64) (*Workspace, error) {
 	return &w, err
 }
 
-// SetWorkspace upserts the workspace; the plan's "last changed" time follows it.
+// SetWorkspace upserts the workspace; the plan's "Last changed" time follows it.
 func (s *Store) SetWorkspace(w *Workspace) error {
 	if w.PlanID == 0 {
 		return fmt.Errorf("store: workspace without a plan")

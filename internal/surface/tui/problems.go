@@ -277,7 +277,7 @@ func (m *model) startAnalyzeOf(background bool) tea.Cmd {
 	m.analyzing, m.analyzeQuiet = true, false
 	clock := app.NewCheckClock()
 	m.analyzeClock = clock
-	m.status = T("analyzing…")
+	m.status = T("Analyzing…")
 	run, name := m.opts.Analyze, m.envName
 	if run == nil {
 		home := m.app.Home
@@ -310,14 +310,14 @@ func (m *model) analyzeMsg(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case analyzeLineMsg:
 		if !m.analyzeQuiet {
-			m.status = T("analyzing…") + " " + strings.TrimPrefix(msg.line, "progress: ")
+			m.status = T("Analyzing…") + " " + strings.TrimPrefix(msg.line, "progress: ")
 		}
 		return m.analyzeWait
 	case analyzeDoneMsg:
 		m.analyzing = false
 		m.analyzeClock.Lap("ui") // until the terminal took the result
 		if msg.err != nil {
-			m.openPanel(T("analysis failed"), msg.err.Error())
+			m.openPanel(T("Analysis failed"), msg.err.Error())
 		} else if !m.analyzeQuiet {
 			m.status = T("Analysis done")
 		}
@@ -344,7 +344,7 @@ func (m *model) offerSlowCheck() {
 		return
 	}
 	body := p.Preview
-	m.openPanel(T("slow check"), p.Text+"\n\n"+body+"\n\n"+T("enter: send; a: always send; esc: not now"))
+	m.openPanel(T("Slow check"), p.Text+"\n\n"+body+"\n\n"+T("enter: send · a: always send · esc: not now"))
 	m.panel.wrap = true // the sentence and the keys; the body stays exact
 	m.panel.exact = strings.Count(p.Text, "\n") + 2
 	m.panel.exactEnd = m.panel.exact + strings.Count(body, "\n") + 1
@@ -362,9 +362,9 @@ func (m *model) offerSlowCheck() {
 				err := view.SendSlowCheck(a, body)
 				return bgMsg{apply: func(m *model) tea.Cmd {
 					if err != nil {
-						m.say(sayFail, T("could not send the timings"))
+						m.say(sayFail, T("Couldn't send the timings"))
 					} else {
-						m.say(sayOK, T("sent, thank you"))
+						m.say(sayOK, T("Sent. Thank you."))
 					}
 					return nil
 				}}
@@ -386,10 +386,10 @@ func (m *model) chooseLog() tea.Cmd {
 		cur, prev = prev, ""
 	}
 	if cur == "" {
-		m.status = T("no Player.log found")
+		m.status = T("No Player.log found")
 		return nil
 	}
-	p := &panel{title: T("analyze which log? (enter)"), choices: []string{cur}, nav: 3}
+	p := &panel{title: T("Choose a log to analyze (enter)"), choices: []string{cur}, nav: 3}
 	if prev != "" {
 		p.choices = append(p.choices, prev)
 	}
@@ -402,7 +402,7 @@ func (m *model) chooseLog() tea.Cmd {
 		m.tab = tabProblems
 		m.prob.cursor, m.prob.off = 0, 0
 		m.loadProblems()
-		m.say(sayOK, T("the log is read"))
+		m.say(sayOK, T("Log read"))
 		return m.ensureProblems()
 	}
 	m.panel = p

@@ -49,7 +49,7 @@ func TestDownloadingEntriesAreNotMissing(t *testing.T) {
 		downloading[0].Status != view.StatusWarn || len(downloading[0].Parts) != 2 {
 		t.Fatalf("downloading: %+v", downloading)
 	}
-	if len(missing) != 1 || missing[0].Text != "the list has tester.gone, but it is not installed" {
+	if len(missing) != 1 || missing[0].Text != "tester.gone is in the list but not installed" {
 		t.Fatalf("missing: %+v", missing)
 	}
 

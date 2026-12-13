@@ -14,7 +14,7 @@ export function logSizeBadge(files, size, refresh) {
   b.dataset.logMenu = "";
   b.append(el("span", "num", size), el("span", "chev", "⌄"));
   const facts = files.map(f => Tf("%s is %s", f.label, f.oversized)).join(", ");
-  const tip = facts + ": " + T(gameRuns() ? "the game is running: close it first" : "too large to analyse in full: trim or delete");
+  const tip = facts + ": " + T(gameRuns() ? "Game running. Close it first." : "Too large to analyse in full: trim or delete");
   b.title = tip;
   b.setAttribute("aria-label", tip);
   pop.menuOpener(b);
@@ -28,12 +28,12 @@ export function logSizeBadge(files, size, refresh) {
 
 function menuItems(files, refresh) {
   const off = gameRuns();
-  const out = off ? [{ label: T("the game is running: close it first"), cls: "why", disabled: true, run() {} }, { sep: true }] : [];
+  const out = off ? [{ label: T("Game running. Close it first."), cls: "why", disabled: true, run() {} }, { sep: true }] : [];
   files.forEach((f, i) => {
     if (i) out.push({ sep: true });
     out.push(
-      { label: Tf("trim %s…", f.label), key: files.length > 1 ? f.oversized : "", disabled: off, envWrite: "apply", data: { logCleanup: "trim" }, run: () => preview(f, true, refresh) },
-      { label: Tf("delete %s…", f.label), cls: "danger", disabled: off, envWrite: "apply", data: { logCleanup: "delete" }, run: () => preview(f, false, refresh) });
+      { label: Tf("Trim %s…", f.label), key: files.length > 1 ? f.oversized : "", disabled: off, envWrite: "apply", data: { logCleanup: "trim" }, run: () => preview(f, true, refresh) },
+      { label: Tf("Delete %s…", f.label), cls: "danger", disabled: off, envWrite: "apply", data: { logCleanup: "delete" }, run: () => preview(f, false, refresh) });
   });
   return out;
 }
@@ -52,17 +52,17 @@ async function preview(file, trim, refresh) {
     const { screenSeq, envSeq, popup } = S;
     const p = await api.PreviewLogCleanup(file.path, trim);
     if (S.screenSeq !== screenSeq || S.envSeq !== envSeq || S.popup !== popup || popup) return;
-    const lines = [p.Path, Tf("size: %s", p.Size)];
+    const lines = [p.Path, Tf("Size: %s", p.Size)];
     if (trim) {
-      lines.push(Tf("after trimming: %s", p.Remaining), Tf("removed from the middle: %s", p.Omitted), "", T("the removed lines cannot be restored"));
+      lines.push(Tf("After trimming: %s", p.Remaining), Tf("Removed from the middle: %s", p.Omitted), "", T("The removed lines cannot be restored"));
     } else {
-      lines.push("", T("the log is deleted permanently: it cannot be restored"));
+      lines.push("", T("The log is deleted permanently and cannot be restored"));
     }
-    pop.confirm(T(trim ? "trim the game log" : "delete the game log"), lines,
+    pop.confirm(T(trim ? "Trim the game log" : "Delete the game log"), lines,
       T(trim ? "trim" : "delete"), async () => {
         try {
           await api.ApplyLogCleanup(p.Path, p.Token, trim);
-          say("ok", T(trim ? "game log trimmed" : "game log deleted"));
+          say("ok", T(trim ? "Game log trimmed" : "Game log deleted"));
           await refresh();
         } catch (e) {
           say("fail", errText(e));

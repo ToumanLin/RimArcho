@@ -223,7 +223,7 @@ func (c *creditRun) takePeer(it *store.CreditItem) (done bool, err error) {
 	}
 	changed := false
 	if it.State == "pending" {
-		it.State, it.Result, changed = "subscribed", "waiting for Steam installation", true
+		it.State, it.Result, changed = "subscribed", "Waiting for Steam installation", true
 		if peer.State == "failed" {
 			it.State, it.Result = "failed", peer.Result
 		}
@@ -264,7 +264,7 @@ func (c *creditRun) subscribe(it *store.CreditItem) (halt, next bool, err error)
 	case callErr != nil:
 		creditRetry(it, a.Now(), callErr.Error())
 	case result == "ok":
-		it.State, it.Result, it.NextAttempt = "subscribed", "waiting for Steam installation", 0
+		it.State, it.Result, it.NextAttempt = "subscribed", "Waiting for Steam installation", 0
 	case creditPermanent(result):
 		it.State, it.Result = "failed", result+"; SteamCMD copy retained; "+workshopURL(it.WorkshopID)
 	default:
@@ -295,7 +295,7 @@ func (c *creditRun) install(it *store.CreditItem) (halt bool, err error) {
 	if callErr != nil {
 		creditRetry(it, a.Now(), callErr.Error())
 	} else if !ready {
-		it.Result = "waiting for Steam installation"
+		it.Result = "Waiting for Steam installation"
 		it.NextAttempt = a.Now().Add(30 * time.Second).Unix()
 	} else if err := c.replaceItem(it); err != nil {
 		return false, err

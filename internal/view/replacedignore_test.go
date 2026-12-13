@@ -55,7 +55,7 @@ func TestReplacedCardCanBeIgnored(t *testing.T) {
 	if r, err := e.App.Sort(false); err != nil || len(r.Replacements) != 1 {
 		t.Fatalf("sort before: %+v %v", r, err)
 	}
-	if done, err := Do(e.App, ignore, 0); err != nil || done != "ignored; shown again when Unofficial port changes" {
+	if done, err := Do(e.App, ignore, 0); err != nil || done != "Ignored · shown again when Unofficial port changes" {
 		t.Fatal(done, err)
 	}
 	if it := card(); it != nil {

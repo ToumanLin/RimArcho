@@ -13,7 +13,7 @@ import (
 func TestRule1635w3rPaletteEnglishAlias(t *testing.T) {
 	SetLang("zh")
 	defer SetLang("en")
-	r := PalRank("preview the sort", CommandEntries())
+	r := PalRank("Sort preview", CommandEntries())
 	if len(r) == 0 || r[0].Kind != PalCommand || r[0].ID != "preview-sort" {
 		t.Fatalf("zh: \"preview the sort\" ranks %+v first, want the command preview-sort", r)
 	}

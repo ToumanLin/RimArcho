@@ -51,7 +51,7 @@ func (s *API) ImportSettings(mods []string, replace, dryRun bool) (*app.ListSett
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.x.settings.Empty() {
-		return nil, errors.New(view.T("the list carries no Mod options"))
+		return nil, errors.New(view.T("The list has no Mod options."))
 	}
 	p, err := s.a.ApplyListSettings(s.x.settings, mods, replace, dryRun)
 	if err != nil {
@@ -107,7 +107,7 @@ func (s *API) ExchangeInfo() *Exchange {
 // development harness) it is an error: select paths in the desktop window.
 func (s *API) PickFolder(start string) (string, error) {
 	if s.x.native == nil {
-		return "", errors.New(view.T("no folder dialog here; use the desktop window"))
+		return "", errors.New(view.T("No folder dialog here. Use the desktop window."))
 	}
 	start = strings.Trim(strings.TrimSpace(start), `"'`)
 	for start != "" {
@@ -121,24 +121,24 @@ func (s *API) PickFolder(start string) (string, error) {
 		}
 		start = parent
 	}
-	return s.x.native.openDir(view.T("choose a folder"), start)
+	return s.x.native.openDir(view.T("Choose a folder"), start)
 }
 
 // PickProgram chooses an external tool's executable in the native file dialog.
 func (s *API) PickProgram() (string, error) {
 	if s.x.native == nil {
-		return "", errors.New(view.T("no file dialog here; use the desktop window"))
+		return "", errors.New(view.T("No file dialog here. Use the desktop window"))
 	}
-	return s.x.native.openFile(view.T("choose a program"), nil)
+	return s.x.native.openFile(view.T("Choose a program"), nil)
 }
 
 // PickUpdateZip chooses a RimArcho release zip the player downloaded in the browser (the
 // manual update, 17 §5.1); "" when it was cancelled.
 func (s *API) PickUpdateZip() (string, error) {
 	if s.x.native == nil {
-		return "", errors.New(view.T("no file dialog here; use the desktop window"))
+		return "", errors.New(view.T("No file dialog here. Use the desktop window"))
 	}
-	return s.x.native.openFile(view.T("choose the downloaded RimArcho zip"), [][2]string{{"Zip (*.zip)", "*.zip"}})
+	return s.x.native.openFile(view.T("Choose the downloaded RimArcho zip"), [][2]string{{"Zip (*.zip)", "*.zip"}})
 }
 
 // PickImportFile shows the open dialog; "" when it was cancelled or there is none.
@@ -146,7 +146,7 @@ func (s *API) PickImportFile() (string, error) {
 	if s.x.native == nil {
 		return "", nil
 	}
-	return s.x.native.openFile(view.T("import a mod list"), listFilters)
+	return s.x.native.openFile(view.T("Import a mod list"), listFilters)
 }
 
 // PickAnyImport is the Import page's one file dialog: lists, saves, packs and other
@@ -164,9 +164,9 @@ func (s *API) PickAnyImport() (string, error) {
 // PickPackFile selects an archive for the guide; cancellation leaves the guide unchanged.
 func (s *API) PickPackFile() (string, error) {
 	if s.x.native == nil {
-		return "", errors.New(view.T("no file dialog here; use the desktop window"))
+		return "", errors.New(view.T("No file dialog here. Use the desktop window"))
 	}
-	return s.x.native.openFile(view.T("choose a pack"), [][2]string{{"RimArcho pack (*.archopack)", "*.archopack"}})
+	return s.x.native.openFile(view.T("Choose a pack"), [][2]string{{"RimArcho pack (*.archopack)", "*.archopack"}})
 }
 
 // PickExportFile shows the save dialog for a format; "" when it was cancelled.
@@ -183,7 +183,7 @@ func (s *API) PickExportFile(format string) (string, error) {
 	}
 	s.mu.Unlock()
 	filters := [][2]string{{"*" + ext, "*" + ext}, {"All files (*.*)", "*.*"}}
-	return s.x.native.saveFile(view.T("export the mod list"), name, filters)
+	return s.x.native.saveFile(view.T("Export the mod list"), name, filters)
 }
 
 // Clipboard reads the clipboard's text ("" when the window has none to offer; the page
@@ -226,7 +226,7 @@ func (s *API) ImportApply(merge bool) (string, error) {
 	}
 	defer release()
 	if s.x.imp == nil {
-		return "", errors.New(view.T("nothing to import"))
+		return "", errors.New(view.T("Nothing to import"))
 	}
 	imp := s.x.imp
 	s.x.imp = nil
@@ -270,7 +270,7 @@ func (s *API) ExportCopy(format string) (*Copied, error) {
 	if s.x.native != nil {
 		c.Copied = s.x.native.setClipboard(c.Text)
 	}
-	c.Line = view.Tf("copied: %s", firstLine(c.Text))
+	c.Line = view.Tf("Copied: %s", firstLine(c.Text))
 	if len([]rune(c.Line)) > 90 {
 		c.Line = string([]rune(c.Line)[:89]) + "…"
 	}

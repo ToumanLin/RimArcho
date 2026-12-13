@@ -347,7 +347,7 @@ func TestBrokenLinkCanBeIgnored(t *testing.T) {
 	if r, err := e.App.LaunchWith(true, false); err != nil || len(r.Warnings) != 1 || r.Warnings[0].Kind != app.WarnLinkOut {
 		t.Fatalf("launch after ignore: %+v %v", r, err)
 	}
-	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "broken game link") {
+	if out := e.MustRun("problems", "ignored"); !strings.Contains(out, "Broken game link") {
 		t.Fatalf("not listed:\n%s", out)
 	}
 }

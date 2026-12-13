@@ -16,7 +16,7 @@ type ReviewPage struct {
 	Lead string `json:"lead"`
 	Note string `json:"note,omitempty"` // saves left out
 	// Colonies are the colonies to choose from, by last played; Colony the one reviewed
-	// ("*" all of them); All the line under "all colonies".
+	// ("*" all of them); All the line under "All colonies".
 	Colonies []ReviewColony `json:"colonies"`
 	Colony   string         `json:"colony"`
 	All      string         `json:"all"`
@@ -129,7 +129,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 	for _, c := range cols {
 		line := countSaves(len(c.Saves))
 		if d, ok := SaveDay(c.Latest()); ok {
-			line = Tf("day %d", d) + T(", ") + line
+			line = Tf("Day %d", d) + T(", ") + line
 		}
 		if f := c.Latest().Folder; f != nil && len(owners) > 1 {
 			line += "  " + FolderOwner(f)
@@ -141,7 +141,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 	// what the map shows, with the bars' colours beside it (the page draws them); the counts
 	// are on the colonies card (All, each colony's line). "1 colony, 1 save" read as a
 	// riddle (2026-11-23).
-	p.Lead = T("how much of each Mod's content has appeared in the colony")
+	p.Lead = T("How much of each mod's content has appeared in the colony")
 	if r.Unread > 0 {
 		p.Note = Tf("%s could not be read and are not counted", countSaves(r.Unread))
 	}
@@ -187,7 +187,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 		}
 		v.Size, v.Part, v.Tip = m.Adds, m.Seen, v.Sum
 		if m.Adds == 0 { // marked not functional: nothing to count, never seen
-			v.Size, v.Tip = 1, T("adds nothing a save can show; you marked it not functional")
+			v.Size, v.Tip = 1, T("Adds nothing a save can show · marked not functional")
 		}
 		rest = append(rest, v)
 	}
@@ -197,7 +197,7 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 	p.Groups = []ReviewGroup{}
 	if len(meet) > 0 {
 		p.Groups = append(p.Groups, ReviewGroup{Key: "meet", Label: T("Quests, research, events, creatures, factions"),
-			Hint: T("the colour is how much of these is in the saves"), Mods: meet})
+			Hint: T("Colour shows how much of these is in the saves"), Mods: meet})
 	}
 	if len(rest) > 0 {
 		none := 0
@@ -213,9 +213,9 @@ func ReviewPageOf(r *app.SaveReview, cols []*app.Colony, colony string, tags map
 		return strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name))
 	})
 	if functional == 1 {
-		p.Foot = T("1 interface, performance or fix Mod: a save can't show it")
+		p.Foot = T("1 interface, performance or fix mod · not visible in saves")
 	} else if functional > 1 {
-		p.Foot = Tf("%d interface, performance and fix Mods: a save can't show them", functional)
+		p.Foot = Tf("%d interface, performance and fix mods · not visible in saves", functional)
 	}
 	return p
 }

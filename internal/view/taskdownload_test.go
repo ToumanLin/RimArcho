@@ -15,8 +15,8 @@ func TestSteamTaskDownloadView(t *testing.T) {
 	task := app.Task{ID: "t1", Kind: view.LibResub, Lane: app.LaneSteam, State: app.TaskRunning, Total: 14, Done: 2, Frac: 2.45 / 14, Phase: "Steam is downloading 3 of 14",
 		Items: []app.TaskItem{{Ref: "mod", Name: "mod", State: app.ItemRun, Got: 45, Size: 100, Bytes: 200}, {Ref: "waiting", State: app.ItemRun}}}
 	for _, c := range []struct{ lang, phase, down, wait string }{
-		{"en", "Steam is downloading 3 of 14", "downloading 45%", "waiting for Steam"},
-		{"zh", "Steam 正在下载 3 / 14", "下载中 45%", "等 Steam 开始下载"},
+		{"en", "Steam is downloading 3 of 14", "Downloading 45%", "Waiting for Steam"},
+		{"zh", "Steam 正在下载 3 / 14", "下载中 45%", "等待 Steam 开始下载"},
 	} {
 		view.SetLang(c.lang)
 		row := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0]
@@ -50,8 +50,8 @@ func TestSubscribeTaskFollowsSteamDownload(t *testing.T) {
 		t.Fatalf("phase %q frac %v", task.Phase, task.Frac)
 	}
 	for _, c := range []struct{ lang, phase, down, wait string }{
-		{"en", "Steam is downloading 2 of 4", "downloading 40%", "waiting for Steam"},
-		{"zh", "Steam 正在下载 2 / 4", "下载中 40%", "等 Steam 开始下载"},
+		{"en", "Steam is downloading 2 of 4", "Downloading 40%", "Waiting for Steam"},
+		{"zh", "Steam 正在下载 2 / 4", "下载中 40%", "等待 Steam 开始下载"},
 	} {
 		view.SetLang(c.lang)
 		row := view.BuildTasks([]app.Task{task}, time.Now()).Rows[0]

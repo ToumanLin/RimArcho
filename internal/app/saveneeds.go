@@ -23,12 +23,12 @@ var NeedOrder = []string{NeedBreaks, NeedLoses, NeedCare, NeedSafe, NeedUnchecke
 
 // Why a Mod is NeedUnchecked.
 const (
-	NeedWhyGone   = "not installed"
-	NeedWhyNoDefs = "not analysed for this game version"
+	NeedWhyGone   = "Not installed"
+	NeedWhyNoDefs = "Not analysed for this game version"
 	NeedWhyNoCode = "its code is not analysed"
 	// The save's grids hold terrain, biomes, rock or chunks that no Def of the save's Mods
 	// matches (12 §1.4), and one may be this Mod's (gridResult.may).
-	NeedWhyGrid = "the save has terrain, biomes or rock that could not be named"
+	NeedWhyGrid = "The save has terrain, biomes or rock that couldn't be named"
 	// required by a Mod that is itself not checked
 	NeedWhyDependent = "a Mod that needs it could not be checked"
 )

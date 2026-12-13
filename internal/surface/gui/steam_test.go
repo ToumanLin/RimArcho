@@ -91,7 +91,7 @@ func detailPageActions(t *testing.T, e *testkit.Env, api *API) {
 				continue
 			}
 			found = true
-			if f.Act != view.ActURL || f.ActAt != view.T("web page") || f.URL != view.WorkshopURL("1001") || len(f.Actions) != 1 || f.Actions[0].Act != view.ActSteam || f.Actions[0].Label != view.T("Steam page") {
+			if f.Act != view.ActURL || f.ActAt != view.T("Web page") || f.URL != view.WorkshopURL("1001") || len(f.Actions) != 1 || f.Actions[0].Act != view.ActSteam || f.Actions[0].Label != view.T("Steam page") {
 				t.Errorf("%s workshop actions: %+v", page, f)
 			}
 		}

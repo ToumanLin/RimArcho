@@ -53,9 +53,9 @@ func rule164W3CTableRows(t *testing.T, e *testkit.Env, st *app.LoadoutState) {
 		{Finding: &finding.Finding{Code: "mod.unloadable", Severity: finding.Error, Subjects: []string{finding.Inst(b.ID)}}},
 	}}
 	want := map[string]struct{ kind, key string }{
-		"Alpha is enabled twice":                         {ActChooseDisable, "space"},
-		"the game cannot load Beta":                      {ActDisable, "space"},
-		"the list was saved for 1.5; the game resets it": {ActSave, "w"},
+		"Alpha is enabled twice":                                      {ActChooseDisable, "space"},
+		"The game cannot load Beta":                                   {ActDisable, "space"},
+		"The list was saved for 1.5, and the game resets it on start": {ActSave, "w"},
 	}
 	found := map[string]bool{}
 	for _, it := range BuildNeeds(e.App, st, ps).Items {

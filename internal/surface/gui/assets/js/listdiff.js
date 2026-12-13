@@ -85,7 +85,7 @@ const LEGEND = () => [
   { k: "gone", word: T("%d removed"), tip: (n, l, r) => Tf("%d in %s, not in %s", n, l, r) },
   { k: "added", word: T("%d added"), tip: (n, l, r) => Tf("%d in %s, not in %s", n, r, l) },
   { k: "moved", word: T("%d moved"), tip: (n) => Tf("%d change places", n) },
-  { k: "same", word: T("%d unchanged"), tip: (n, l, r, c) => c.shift ? Tf("%d in the same order; %d of them at another number", n, c.shift) : Tf("%d in the same order", n) },
+  { k: "same", word: T("%d unchanged"), tip: (n, l, r, c) => c.shift ? Tf("%d in the same order · %d at another number", n, c.shift) : Tf("%d in the same order", n) },
 ];
 
 // legend: the counts as dots and numbers, each named on hover
@@ -148,7 +148,7 @@ export function orderView(d, opts) {
   return { el: root, redraw };
 }
 
-const STATE_WORD = () => ({ gone: T("not in the incoming list"), added: T("not in your list"), moved: T("changes place"), shift: T("same order, another number"), same: T("same place") });
+const STATE_WORD = () => ({ gone: T("Not in the incoming list"), added: T("Not in your list"), moved: T("Changes place"), shift: T("Same order · another number"), same: T("Same place") });
 
 function modRow(r) {
   const row = el("div", "ld-row s-" + r.st + (r.missing ? " miss" : ""));
@@ -156,7 +156,7 @@ function modRow(r) {
   const nm = el("span", "nm", r.name);
   row.append(el("span", "n num", String(r.n)), nm);
   const words = [STATE_WORD()[r.st]];
-  if (r.missing) { const m = el("span", "ld-ic miss"); m.innerHTML = icon.close; row.append(m); words.push(T("not installed")); }
+  if (r.missing) { const m = el("span", "ld-ic miss"); m.innerHTML = icon.close; row.append(m); words.push(T("Not installed")); }
   else if (r.other) { const m = el("span", "ld-ic other"); m.innerHTML = icon.vers; row.append(m); words.push(T("installed in another version")); }
   row.title = r.name + "\n" + words.join(", ");
   return row;
@@ -167,7 +167,7 @@ function foldRow(it, unfold) {
   b.type = "button";
   const ic = el("span", "n"); ic.innerHTML = icon.more || "⋮";
   b.append(ic, el("span", "nm", Tf("%d unchanged, folded", it.fold)));
-  b.title = T("unfold");
+  b.title = T("Unfold");
   b.onclick = unfold;
   return b;
 }

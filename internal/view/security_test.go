@@ -33,7 +33,7 @@ func TestSecurityLaunchAsk(t *testing.T) {
 	if out := e.MustRun("security", "pkg:tester.fixer"); !strings.Contains(out, "download-run") {
 		t.Fatalf("security:\n%s", out)
 	}
-	// the window's "see what it can do" names the mod once
+	// the window's "See what it can do" names the mod once
 	st, err := e.App.Loadout()
 	if err != nil {
 		t.Fatal(err)

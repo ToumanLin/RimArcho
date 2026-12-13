@@ -38,9 +38,9 @@ function draw(host, n, opts) {
   // the left tying them to the update; long text folds after 8 lines
   const box = el("div", "cn");
   const head = el("div", "cn-head");
-  head.append(el("span", "cn-title", T("what the author wrote")));
+  head.append(el("span", "cn-title", T("What the author wrote")));
   // where they come from, whether they are the newest, when read: each its own word
-  for (const x of [n.from, n.latest ? T("the newest") : "", n.read]) if (x) head.append(el("span", "cn-from word-facts", x));
+  for (const x of [n.from, n.latest ? T("Newest") : "", n.read]) if (x) head.append(el("span", "cn-from word-facts", x));
   if (n.link && !opts.noLink) head.append(openLink(n));
   box.append(head);
   if (n.say) box.append(el("div", "cn-say word-facts" + (offState(n) ? " off" : ""), n.say));
@@ -73,7 +73,7 @@ function fullEntry(e, n) {
 // at most; a click opens another
 function drawCompact(host, n) {
   const box = el("div", "cn cn-compact");
-  const h = el("div", "sub word-facts", T("latest update notes"));
+  const h = el("div", "sub word-facts", T("Latest update notes"));
   if (n.from) h.append(el("span", "desc-note", n.from));
   box.append(h);
   if (!n.entries?.length) {
@@ -122,7 +122,7 @@ function body(bs, clampLines) {
     d.style.setProperty("--cn-lines", clampLines);
     requestAnimationFrame(() => {
       if (d.scrollHeight <= d.clientHeight + 2) { d.classList.remove("clamp"); return; }
-      const more = el("button", "btn link small cn-unfold", T("show all"));
+      const more = el("button", "btn link small cn-unfold", T("Show all"));
       more.type = "button";
       more.onclick = () => { d.classList.remove("clamp"); more.remove(); };
       d.after(more);
@@ -150,7 +150,7 @@ function firstWords(bs) {
 }
 
 function openLink(n) {
-  const a = el("button", "btn link small cn-open", n.source === "workshop" ? T("on the Workshop") : T("on the website"));
+  const a = el("button", "btn link small cn-open", n.source === "workshop" ? T("On the Workshop") : T("On the website"));
   a.type = "button";
   a.title = n.link;
   a.onclick = () => api.OpenURL(n.link).catch((e) => say("fail", errText(e)));

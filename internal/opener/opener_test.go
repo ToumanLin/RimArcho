@@ -35,7 +35,7 @@ func opener(t *testing.T, how string) *exec.Cmd {
 // TestOpenerFailureIsReported: an opener that exits with a failure (xdg-open with no
 // handler for the link) is an error with its status and first error line, not "opened";
 // one that exits 0, or is still running after the grace time, opened it (linux-vm-d,
-// 2026-12-10: a failed xdg-open said "opened the Steam page").
+// 2026-12-10: a failed xdg-open said "Steam page opened").
 func TestOpenerFailureIsReported(t *testing.T) {
 	err := run(opener(t, "fail"), 5*time.Second)
 	if err == nil || !strings.Contains(err.Error(), "exit status 4") || !strings.Contains(err.Error(), "no handler") || strings.Contains(err.Error(), "second line") {

@@ -50,7 +50,7 @@ type cmdLine struct {
 	orig     []rune // what was there before completing (esc puts it back)
 
 	err  string // the last usage error, red; cleared by the next edit
-	info string // a note such as "nothing to complete"
+	info string // a note such as "Nothing to complete"
 }
 
 // cmdCand is one completion.
@@ -254,7 +254,7 @@ func (m *model) cmdComplete(d int) {
 	l := m.cmdl
 	cands, from, to := m.cmdCands()
 	if len(cands) == 0 {
-		l.info = T("nothing to complete")
+		l.info = T("Nothing to complete")
 		return
 	}
 	l.from, l.to, l.orig = from, to, slices.Clone(l.text[from:to])
@@ -302,7 +302,7 @@ func (m *model) cmdSubmit() tea.Cmd {
 		return nil
 	}
 	if m.cmdBusy != "" {
-		l.err = T("the last command is still running")
+		l.err = T("The last command is still running.")
 		return nil
 	}
 	envName, argv, bad := cmdEnv(argv)
@@ -320,7 +320,7 @@ func (m *model) cmdSubmit() tea.Cmd {
 		line = strings.TrimSpace(rest)
 	}
 	if argv[0] == "log" && slices.Contains(argv, "--follow") {
-		l.err = T("the status line already follows the game; run it in a terminal for a scrolling log")
+		l.err = T("The status line already follows the game. Run it in a terminal for a scrolling log.")
 		return nil
 	}
 	if argv[0] == "uninstall" {
@@ -478,7 +478,7 @@ func (m *model) cmdDone(d cmdDoneMsg) tea.Cmd {
 	} else {
 		m.openPanel("archo "+d.line, out)
 		if d.code != cmds.ExitOK {
-			m.say(sayFail, T("the command failed"))
+			m.say(sayFail, T("Command failed"))
 		}
 	}
 	m.detailRef = ""
@@ -568,7 +568,7 @@ func (m *model) cmdHint(w int) string {
 	}
 	keys := "tab " + T("Complete") + "   ↑↓ " + T("History") + "   enter " + T("run") + "   esc " + T("Close")
 	if m.cmdBusy != "" {
-		keys = Tf("running archo %s…", m.cmdBusy)
+		keys = Tf("Running archo %s…", m.cmdBusy)
 	}
 	return sSecond.Render(fit(keys, w))
 }

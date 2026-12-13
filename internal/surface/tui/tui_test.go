@@ -241,7 +241,7 @@ func TestEnableMoveSortSaveUndo(t *testing.T) {
 	// Enabled is focused; h goes to "Disabled", where a filter finds Beta. space enables it
 	// where the order wants it: the end, nothing constrains it (16 §3.5).
 	keys(tm, "h", "/", "Beta", "enter", "space")
-	waitFor(t, tm, "placed at position 4, m changes it")
+	waitFor(t, tm, "Placed at position 4 · m changes it")
 	if got := activeNames(t, e); got != "Core, Alpha, Harmony, Beta" {
 		t.Fatalf("after space: %s", got)
 	}
@@ -251,25 +251,25 @@ func TestEnableMoveSortSaveUndo(t *testing.T) {
 		t.Fatalf("after J: %s", got)
 	}
 	keys(tm, "u")
-	waitFor(t, tm, "undid the last change")
+	waitFor(t, tm, "Undid the last change")
 	if got := activeNames(t, e); got != "Core, Alpha, Harmony, Beta" {
 		t.Fatalf("after undo: %s", got)
 	}
 	// S, w and L act at once and say what they did (16 §6); sort offers u.
 	keys(tm, "S")
-	waitFor(t, tm, "sorted: 1 moved, strong requirements put right: 1, u undoes")
+	waitFor(t, tm, "Sorted · 1 moved · 1 strong requirement put right, u undoes")
 	if got := activeNames(t, e); got != "Core, Harmony, Alpha, Beta" {
 		t.Fatalf("after sort: %s", got)
 	}
 	keys(tm, "w")
-	waitFor(t, tm, "saved as v")
+	waitFor(t, tm, "Saved as v")
 	if !strings.Contains(e.ReadModsConfig(), "<li>tester.b</li>") {
 		t.Fatal("save did not write the list")
 	}
 	keys(tm, "L") // Start first (16 §2.5), then L there launches
 	waitFor(t, tm, T("Launch the game"))
 	keys(tm, "L")
-	waitFor(t, tm, "the game is starting")
+	waitFor(t, tm, "Game starting")
 	m := finish(t, tm)
 	if len(e.Launched) != 1 || m.unsaved != 0 || scans.Load() != 0 {
 		t.Fatalf("launched %v, unsaved %d, scans %d", e.Launched, m.unsaved, scans.Load())
@@ -282,7 +282,7 @@ func TestRescanRunsOutOfProcessAndCommandLine(t *testing.T) {
 	tm := start(t, e, scans, 120, 30)
 	waitFor(t, tm, "Enabled 3")
 	keys(tm, "R")
-	waitFor(t, tm, "scan complete")
+	waitFor(t, tm, "Scan complete")
 	keys(tm, ":", "scan", "enter") // the command line also routes scans to the child
 	// The second scan prints the same sentence, which the renderer does not send again: wait
 	// for the child-process hook instead.
@@ -355,7 +355,7 @@ func TestBreakpointsAndCJK(t *testing.T) {
 			press(m, "home")
 			press(m, "down") // Alpha
 			press(m, "t")
-			if !strings.Contains(m.status, "staged Alpha") {
+			if !strings.Contains(m.status, "Staged Alpha") {
 				t.Fatalf("t: %q", m.status)
 			}
 			press(m, "right") // T in staging puts everything back (elsewhere it stages all)
@@ -439,7 +439,7 @@ func TestStagingT9(t *testing.T) {
 		t.Fatalf("marked %d", len(m.marked))
 	}
 	press(m, "t")
-	if !strings.Contains(m.status, "staged 20 mods") || len(m.cols[cStaging].items) != 20 || len(m.cols[cActive].items) != 7 {
+	if !strings.Contains(m.status, "Staged 20 mods") || len(m.cols[cStaging].items) != 20 || len(m.cols[cActive].items) != 7 {
 		t.Fatalf("t: %q, staging %d, enabled %d", m.status, len(m.cols[cStaging].items), len(m.cols[cActive].items))
 	}
 	press(m, "l") // staging
@@ -447,7 +447,7 @@ func TestStagingT9(t *testing.T) {
 	if got := activeNames(t, e); got != before {
 		t.Fatalf("T9:\n got %s\nwant %s", got, before)
 	}
-	if !strings.Contains(m.status, "put 20 mods back in place") {
+	if !strings.Contains(m.status, "Put 20 mods back in place") {
 		t.Fatalf("status %q", m.status)
 	}
 }
@@ -532,7 +532,7 @@ func TestEnvSwitchAndInspect(t *testing.T) {
 	keys(tm, "I")
 	waitFor(t, tm, "package: ludeon.rimworld")
 	keys(tm, "esc", "esc", "E", "down", "enter")
-	waitFor(t, tm, "switched to second")
+	waitFor(t, tm, "Switched to second")
 	m := finish(t, tm)
 	if m.envName != "second" {
 		t.Fatalf("env %q", m.envName)
@@ -551,9 +551,9 @@ func TestEnvRemoveFromChooser(t *testing.T) {
 	tm := start(t, e, scans, 120, 30)
 	waitFor(t, tm, " main ")
 	keys(tm, "E", "d")
-	waitFor(t, tm, "then second is in use")
+	waitFor(t, tm, "Then second is in use")
 	keys(tm, "enter")
-	waitFor(t, tm, "removed game main")
+	waitFor(t, tm, "Game main removed")
 	m := finish(t, tm)
 	if m.envName != "second" {
 		t.Fatalf("env %q", m.envName)
@@ -577,7 +577,7 @@ func TestChineseUI(t *testing.T) {
 	keys(tm, "?")
 	waitFor(t, tm, "方向键只移动")
 	keys(tm, "esc", "h", "space")
-	waitFor(t, tm, "已放在第 4 位，m 改位置")
+	waitFor(t, tm, "已放在第 4 位 · m 改位置")
 	m := finish(t, tm)
 	for _, l := range strings.Split(m.View(), "\n") {
 		if w := lipgloss.Width(l); w > 100 {
@@ -610,7 +610,7 @@ func findNeed(m *model, sub string) int {
 
 // 16 §5: a cycle of order requirements is one item in "this list"; enter shows the
 // requirements and the automatic resolution in words; a dependency that is installed but
-// not enabled is one item in "missing dependencies" that space enables.
+// not enabled is one item in "Missing dependencies" that space enables.
 func TestNeedsView(t *testing.T) {
 	t.Parallel()
 	e, scans := fixture(t)
@@ -633,7 +633,7 @@ func TestNeedsView(t *testing.T) {
 	if fm.prob.never || fm.prob.stale {
 		t.Fatal("analysis did not complete")
 	}
-	ci, di := findNeed(fm, "sorting keeps the strongest constraints in a cycle of 2 mods"), findNeed(fm, "Alpha needs Harmony, but Harmony is not enabled")
+	ci, di := findNeed(fm, "2 mods in a cycle · sorting keeps the strongest constraints"), findNeed(fm, "Alpha needs Harmony · Harmony is disabled")
 	if ci < 0 || di < 0 {
 		t.Fatalf("items: %q", needItems(fm))
 	}
@@ -653,7 +653,7 @@ func TestNeedsView(t *testing.T) {
 		keys(tm, "down")
 	}
 	keys(tm, "enter")
-	waitFor(t, tm, "set aside by sorting")
+	waitFor(t, tm, "Set aside by sorting")
 	keys(tm, "esc", "x")
 	keys(tm, "g") // keys are handled in order before finish's q; x and g run no background work
 	fm2 := finish(t, tm)
@@ -666,7 +666,7 @@ func TestNeedsView(t *testing.T) {
 	tm = start(t, e, scans, 140, 40)
 	waitFor(t, tm, "Enabled")
 	keys(tm, "@")
-	waitFor(t, tm, "is not enabled")
+	waitFor(t, tm, "Harmony is disabled")
 	fm3 := finish(t, tm)
 	m := direct(t, e, 140, 40)
 	m.tab = tabProblems
@@ -740,7 +740,7 @@ func TestChangesView(t *testing.T) {
 	}
 }
 
-// 16 §2.4, §7.3: the current log's errors are one item per mod under "last run"; a stale
+// 16 §2.4, §7.3: the current log's errors are one item per mod under "Last run"; a stale
 // log is one dim row that is not counted.
 func TestNeedsLogs(t *testing.T) {
 	t.Parallel()
@@ -781,7 +781,7 @@ func TestNeedsLogs(t *testing.T) {
 	stale := 0
 	for _, it := range m.prob.base {
 		if it.Group == view.GroupLastRun {
-			if it.Counted || !strings.HasPrefix(it.Text, "earlier log") {
+			if it.Counted || !strings.HasPrefix(it.Text, "Earlier log") {
 				t.Fatalf("stale log item %+v", it)
 			}
 			stale++
@@ -792,7 +792,7 @@ func TestNeedsLogs(t *testing.T) {
 	if stale != 1 || m.prob.run == nil || m.prob.run.Errors != errs || !m.prob.run.Changed || len(m.prob.run.Mods) == 0 {
 		t.Fatalf("stale rows %d, summary %+v: %q", stale, m.prob.run, needItems(m))
 	}
-	if l := m.runLine(); !strings.Contains(l, "last time") || strings.Contains(l, T("no errors last time")) || !strings.Contains(l, T("the list has changed since that run")) {
+	if l := m.runLine(); !strings.Contains(l, "last time") || strings.Contains(l, T("No errors last run")) || !strings.Contains(l, T("The list has changed since that run")) {
 		t.Fatalf("run line %q", l)
 	}
 	if m.needCount() != m.prob.need || view.LastRunErrors(&view.Needs{Items: m.prob.base}) != 0 {
@@ -825,7 +825,7 @@ func TestWrap(t *testing.T) {
 		w    int
 		want string
 	}{
-		{"staging is empty, t puts the selected mod here", 20, "staging is empty, t|puts the selected|mod here"},
+		{"Staging is empty. t moves the selected mod here.", 20, "Staging is empty. t|moves the selected|mod here."},
 		{"暂存是空的，按 t 把选中的 Mod 放进来", 12, "暂存是空的，|按 t 把选中|的 Mod 放进|来"},                                           // CJK breaks between characters
 		{"使用Harmony库的模组", 10, "使用|Harmony库|的模组"},                                                              // never inside a Latin word
 		{`  path: D:\SteamLibrary\steamapps\workshop`, 20, `  path:|  D:\SteamLibrary\|  steamapps\workshop`}, // indent kept; paths break after \

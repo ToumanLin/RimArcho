@@ -36,7 +36,7 @@ var copyText = func(s string) error {
 // m / p / l / o / b tick the attachments (the template ticks its own first), the whole text
 // below. s asks the template's questions on the input line and sends it through the feedback
 // relay (only when RimArcho has one); enter opens GitHub with the questions as headings to
-// answer there. One problem per send: the window's "add another problem" splits.
+// answer there. One problem per send: the window's "Add another problem" splits.
 func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 	if p.Kind == "" {
 		p.Kind = feedback.Templates[0].Kind
@@ -68,7 +68,7 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 	}
 	on := map[string]bool{"mods": o.Mods, "paths": o.Paths, "log": o.Log, "ops": o.Ops, "problems": o.Problems}
 	key := map[string]string{"mods": "m", "paths": "p", "log": "l", "ops": "o", "problems": "b"}
-	fmt.Fprintf(&b, "\n[x]   %s  %s\n", T("basic information"), strings.Join(at.Basic, "  "))
+	fmt.Fprintf(&b, "\n[x]   %s  %s\n", T("Basic information"), strings.Join(at.Basic, "  "))
 	for _, part := range at.Parts {
 		mark := "[ ]"
 		if on[part.Key] {
@@ -79,19 +79,19 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 		}
 		note := part.Note
 		if part.Key == "log" && o.Log && at.Pending {
-			note = T("the game log is still being analysed…") + "  " + T("r: again")
+			note = T("The game log is still being analysed…") + "  " + T("r: again")
 		}
 		fmt.Fprintf(&b, "%s %s %s  %s\n", mark, key[part.Key], part.Label, note)
 	}
 	// what the player reads; the Markdown sent or copied stays out of sight (res.Body)
-	b.WriteString("\n" + T("Preview") + "  " + T("public on GitHub") + "\n\n" + view.FeedbackPreview(p.Text(), at) + "\n")
+	b.WriteString("\n" + T("Preview") + "  " + T("Public on GitHub") + "\n\n" + view.FeedbackPreview(p.Text(), at) + "\n")
 	if at.Send {
-		b.WriteString(T("s: answer the questions here and send it, no GitHub account needed") + "\n")
+		b.WriteString(T("s: answer the questions here and send · no GitHub account needed") + "\n")
 	}
 	if res.Full {
-		b.WriteString(T("enter: open GitHub with this text; answer the questions there") + "\n")
+		b.WriteString(T("enter: open GitHub with this text and answer the questions there") + "\n")
 	} else {
-		b.WriteString(T("enter: copy the text and open GitHub; paste it into the issue") + "\n")
+		b.WriteString(T("enter: copy the text and open GitHub, then paste it into the issue") + "\n")
 	}
 	// where players talk, in full (moved from Settings › about, 16 §2.14)
 	b.WriteString("\n" + T("community") + "\n")
@@ -148,9 +148,9 @@ func (m *model) feedbackPanel(p view.FeedbackProblem) tea.Cmd {
 			return nil
 		}
 		if res.Full {
-			m.say(sayInfo, T("opened GitHub in the browser"))
+			m.say(sayInfo, T("GitHub opened in the browser"))
 		} else {
-			m.say(sayInfo, T("opened GitHub; paste the copied text into the issue"))
+			m.say(sayInfo, T("GitHub opened. Paste the copied text into the issue."))
 		}
 		return nil
 	}
@@ -248,11 +248,11 @@ func (m *model) askFeedback(p view.FeedbackProblem, i int) tea.Cmd {
 	m.prompt = &prompt{label: T("Title") + ": ", submit: func(m *model, title string) tea.Cmd {
 		p.Title = title
 		if p.Empty() {
-			m.say(sayFail, T("write a title or what happened first"))
+			m.say(sayFail, T("Write a title or what happened first"))
 			return nil
 		}
 		m.prompt = &prompt{label: T("Contact (optional, not public)") + ": ", submit: func(m *model, contact string) tea.Cmd {
-			m.say(sayBusy, T("sending…"))
+			m.say(sayBusy, T("Sending…"))
 			snap, st := m.snapshot(), m.st // a session of its own: keys go on using m.app
 			n := m.feedbackNeeds()
 			return func() tea.Msg {

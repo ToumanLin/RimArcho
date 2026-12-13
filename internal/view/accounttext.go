@@ -20,9 +20,9 @@ type interfaceFormat struct {
 }
 
 var interfaceFormats = []interfaceFormat{
-	interfaceFormatFor("%d other Game Configs use this folder and will change too: %s"),
+	interfaceFormatFor("%d other game configs use this folder and will change too: %s"),
 	interfaceFormatFor("only Game Config %s changes game folder; other Game Configs stay"),
-	interfaceFormatFor("no other Game Config uses %s: its %d Mod inventory records and analysis are removed; no files are deleted"),
+	interfaceFormatFor("No other game config uses %s: its %d mod library records and analysis are removed; no files are deleted"),
 }
 
 // cliFormats are lines of the CLI's dry runs and refusals that the window shows in its
@@ -33,7 +33,7 @@ var cliFormats = []string{
 	"Steam would delete %s", "Steam deletes %s",
 	"RimArcho would move to the recycle bin before Steam re-downloads; local edits are lost: %s",
 	"RimArcho moves to the recycle bin before Steam re-downloads; local edits are lost: %s",
-	"%s keep it: the same instance; affected game links are restored during the move",
+	"%s keep it (the same copy). Affected game links are restored during the move.",
 	"no game executable in %s", "%s has no program in Contents/MacOS", "install local: %s", "%d local Mods",
 	"restored %d", // archo problems unignore, Settings › ignored warnings' restore
 	// usage held, forget and reset-id: Settings › accounts and network › privacy's ID row
@@ -42,10 +42,10 @@ var cliFormats = []string{
 	"new ID %s; what the relay holds under the old one is no longer linked to this install and expires on its own",
 	"could not ask the feedback relay: %w", "feedback relay: %d %s", "could not reach the feedback relay (%s); try again later",
 	// a pack check's reasons (app.CheckPack), as Settings › ignored warnings shows an ignored one
-	"built for %s, this game is %s", "Missing DLC: %s", "installed DLC not used by the pack: %s", "mods not installed: %s",
+	"Built for %s · this game is %s", "Missing DLC: %s", "installed DLC not used by the pack: %s", "mods not installed: %s",
 	// patch analysis claims (analyze/facts.go), counted
-	"%d operations were not simulated: their XPath takes too long to evaluate on this list; their effect is not known",
-	"%d operations use mod-defined classes that cannot be simulated; their effect is not known",
+	"%d operations not simulated: their XPath takes too long on this list · effect unknown",
+	"%d operations use mod-defined classes that cannot be simulated · effect unknown",
 	// a backup's dry run (archo pin --dry-run) and locating a folder (archo folder set): the
 	// details pane's confirmation and the status line (VM round 119-rest, zh)
 	"would copy %s to %s", "files: %s (%s)", "directory located: %s",
@@ -61,7 +61,7 @@ func init() {
 }
 
 func init() {
-	for _, key := range []string{"detach and reattach -> %s", "create link -> %s", "%s: only part of it was deleted (%s); the game links to it were removed, delete the rest yourself", ".rimarcho/origin.json could not be written in %s; nothing was moved: %w", "the record could not follow the move; nothing was moved: %w", "the copy of %s is incomplete; nothing was moved", "the copy of %s differs at %s; nothing was moved", "%s already exists; nothing was moved", "%s is not an exact copy of %s; nothing was moved (move it out of Mods/ yourself if you do not need it)", "cannot tell which linked repository is the mod (%d: %s); subscribe to it with archo subscribe git <repository>", "cannot rule out an incoming link at %s: %s; leave it alone and resolve the check failure first", "moving or removing %s would break foreign link %s -> %s (%s); detach it yourself first", "unfinished link operation: %s; review archo links repair --all --dry-run first", "the game is running (pid %d); close it before updating subscriptions", "%s is not a page subscription; --from is only for page subscriptions", "included link is not a prefixed entry in the selected game scope: %s", "old folder is in the recycle bin; replacement remains at %s: %w", "repository root has no About/About.xml; mod subdirectories: %s", "Workshop %s: Steam did not confirm subscription (%s); %s", "Steam did not download it (%s); check Steam", "installed at %s but scan did not find a live instance", "game is running: %s; stop it before repairing links", "install SteamCMD in Settings; Workshop pages: %s", "SteamCMD download directory overlaps src:%s (%s)", app.CrowFolderOverlap, "data directory %s overlaps %s; RimArcho never writes into game or mod folders", "%s is not directly inside a subscription source", "SteamCMD item %s has no About/About.xml at %s", "new link path is occupied or inaccessible: %s", "%s: updating %s requires --from <zip|folder>", "%s: update check unavailable offline for %s", "incoming link changed since preview: %s", "%s (%s %q) is subscribed already at %s", "%s Workshop items could not be checked", "cannot check incoming links in %s: %w", "scan did not find subscription at %s", "link recovery remains pending: %s", "target changed since preview: %s", "page is subscribed already: %s", "link changed since preview: %s", "Steam request failed (code %s)", "Steam is limiting requests; RimArcho asks again after %s", "affected game is running: %s", "%s is not a subscription", "SteamCMD item %s: %s; %s", "invalid repair entry: %s", "not a Workshop URL: %s", "invalid Workshop ID %q", "cannot reattach %s: %s", "unknown instance: %s", "subscription %s: %w", "game is running: %s", "check failed: %s", "Repository: %s", "Version: %s", "failed: %s", "Page: %s"} {
+	for _, key := range []string{"detach and reattach -> %s", "create link -> %s", "%s: only partly deleted (%s). Game links to it were removed. Delete the rest by hand.", "Couldn't write .rimarcho/origin.json in %s. Nothing was moved: %w", "The record couldn't follow the move. Nothing was moved: %w", "Copy of %s is incomplete. Nothing was moved.", "Copy of %s differs at %s. Nothing was moved.", "%s already exists. Nothing was moved.", "%s is not an exact copy of %s. Nothing was moved. If it isn't needed, move it out of Mods/ by hand.", "Can't tell which linked repository is the mod (%d: %s). Subscribe to it with archo subscribe git <repository>.", "Can't rule out an incoming link at %s: %s. Leave it in place and fix the check failure first.", "Moving or removing %s would break foreign link %s -> %s (%s). Detach it by hand first.", "Unfinished link operation: %s. Review archo links repair --all --dry-run first.", "Game running (pid %d). Close it before updating subscriptions.", "%s is not a page subscription. --from works only for page subscriptions.", "Included link is not a prefixed entry in the selected game scope: %s", "Old folder is in the recycle bin. Replacement remains at %s: %w", "Repository root has no About/About.xml · mod subfolders: %s", "Workshop %s: Steam did not confirm the subscription (%s) · %s", "Steam did not download it (%s); check Steam", "Installed at %s, but the scan found no working copy", "Game running: %s. Close it before repairing links.", "Install SteamCMD in Settings · Workshop pages: %s", "SteamCMD download folder overlaps src:%s (%s)", app.CrowFolderOverlap, "data directory %s overlaps %s; RimArcho never writes into game or mod folders", "%s is not directly inside a subscription source", "SteamCMD item %s has no About/About.xml at %s", "New link path is occupied or inaccessible: %s", "%s: updating %s requires --from <zip|folder>", "%s: update check unavailable offline for %s", "Incoming link changed since preview: %s", "%s (%s %q) is subscribed already at %s", "%s Workshop items could not be checked", "Can't check incoming links in %s: %w", "Scan found no subscription at %s", "Link recovery still pending: %s", "Target changed since preview: %s", "Page already subscribed: %s", "Link changed since preview: %s", "Steam request failed (code %s)", "Steam is limiting requests; RimArcho asks again after %s", "Affected game running: %s", "%s is not a subscription", "SteamCMD item %s: %s · %s", "Invalid repair entry: %s", "Not a Workshop URL: %s", "Invalid Workshop ID %q", "Can't reattach %s: %s", "Unknown mod copy: %s", "Subscription %s: %w", "Game running: %s", "check failed: %s", "Repository: %s", "Version: %s", "failed: %s", "Page: %s"} {
 		interfaceFormats = append(interfaceFormats, interfaceFormatFor(key))
 	}
 }

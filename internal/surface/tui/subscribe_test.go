@@ -197,7 +197,7 @@ func TestSubscriptionsPageActions(t *testing.T) {
 	// refused while a game runs: the dry run says so and enter does nothing
 	running[env.PathKey(e.Game)] = &app.GameRun{PID: 7, Exe: filepath.Join(e.Game, "RimWorldWin64.exe"), Started: e.Now().Add(-time.Minute), ArgsKnown: true}
 	key(m, runes("u"))
-	if m.panel == nil || m.panel.onEnter != nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "the game is running") {
+	if m.panel == nil || m.panel.onEnter != nil || !strings.Contains(strings.Join(m.panel.lines, "\n"), "Game running (pid 7)") {
 		t.Fatalf("update while the game runs: %+v", m.panel)
 	}
 	key(m, tea.KeyMsg{Type: tea.KeyEsc})

@@ -125,10 +125,10 @@ async function readHome({ keep = false, all = false } = {}) {
   } catch (e) { read.fail(e); retryHome(); return; }
   if (!read.current()) return;
   // An empty page while games exist is a read that failed (a background job holding the
-  // data), not "no game yet": keep what was shown, say so, and read again.
+  // data), not "No game yet": keep what was shown, say so, and read again.
   const games = (S.shell?.envs || 0) > 0 || (S.board?.envs?.length || 0) > 0;
   if (next?.error || (games && !(next?.rows?.length))) {
-    const why = next?.error || T("could not read the games right now (a background task may be busy); trying again…");
+    const why = next?.error || T("Couldn't read the games (a background task may be busy). Retrying…");
     if (rows().length) { draw(); read.finish(); say("busy", why); } else read.fail(new Error(why));
     retryHome();
     return;
@@ -272,7 +272,7 @@ function canSave(f) {
 
 // save writes the current list to the game without launching it (the editor's w; 07 §1).
 async function save() {
-  if (S.busy.env) return say("busy", Tf("switching to %s…", S.busy.env));
+  if (S.busy.env) return say("busy", Tf("Switching to %s…", S.busy.env));
   await ui.run("save");
   if (S.screen === "home") home({ keep: true });
 }
@@ -323,7 +323,7 @@ function draw() {
     const e = el("div", "hm-empty");
     const add = el("button", "btn", T("Add game config"));
     add.onclick = () => ui.go("env");
-    e.append(el("h1", "", T("no Game Config yet: add one on the Game Configs page")), add);
+    e.append(el("h1", "", T("No game config yet. Add one on the Game configs page.")), add);
     w.append(e);
     return;
   }
@@ -389,7 +389,7 @@ function hero(f, moved) {
   const box = el("section", "hm-hero");
   if (!f) {
     const head = el("div", "hm-headline");
-    head.append(el("h1", "", T("pick one and play.")));
+    head.append(el("h1", "", T("Pick one and play.")));
     box.append(head);
     return box;
   }
@@ -480,7 +480,7 @@ function rowStep(f, env, moved) {
     else if (on && r.level !== "ok") nm.append(el("span", "flag", "○"));
     // the count alone for a list; a pack says it is one
     b.append(nm, el("small", "num word-facts", r.kind === "pack" ? T("Pack") + "  " + r.mods : String(r.mods)));
-    const use = on ? T("pick again to open it") : r.otherEnv ? Tf("switch to %s and use this; no game file is written", r.envName) : T("use this; no game file is written");
+    const use = on ? T("Pick again to open") : r.otherEnv ? Tf("Switch to %s and use this. No game file is written.", r.envName) : T("Use this. No game file is written.");
     b.title = !on && r.level !== "ok" && r.state ? r.state + "\n" + use : use;
     b.onclick = () => (on ? edit(r) : apply(r));
     list.append(b);
@@ -516,7 +516,7 @@ function launchStep(f) {
   if (starting) b.setAttribute("aria-busy", "true");
   // one game at a time (09 §4)
   b.disabled = live || !f;
-  if (live) b.title = T("a game is already running");
+  if (live) b.title = T("A game is already running");
   else if (f && f.unsaved) b.title = T("different from the last saved list; launching or saving saves these changes to the game");
   b.onclick = () => f && launch(f);
   const block = el("div", "hm-launch");
@@ -524,8 +524,8 @@ function launchStep(f) {
   if (saving) {
     const sv = el("button", "hm-save");
     sv.dataset.envWrite = "save";
-    sv.append(el("span", "num", Tf("save %d changes", f.unsaved)), keyCaps("w"));
-    sv.title = T("write these edits to the game's mod list now, without launching; launching saves them too");
+    sv.append(el("span", "num", Tf("Save %d changes", f.unsaved)), keyCaps("w"));
+    sv.title = T("Writes these edits to the game's mod list now, without launching. Launching also saves them.");
     sv.onclick = () => save();
     block.append(sv);
   }
@@ -564,14 +564,14 @@ function note(r) {
   if (p.go) what.onclick = () => ui.go("needs");
   box.append(what);
   const x = el("button", "x", "×");
-  x.title = T("hide until the list, the game or a mod changes");
+  x.title = T("Hide until the list, the game or a mod changes");
   x.setAttribute("aria-label", T("hide"));
   x.onclick = async () => {
     wrap.classList.add("leaving");
     hidden = fp;
     api.SetSetting(HIDDEN_KEY, fp).catch(() => {});
     setTimeout(() => { if (S.screen === "home") draw(); }, 300);
-    say("", T("hidden; it comes back when the list, the game or a mod changes"));
+    say("", T("Hidden until the list, the game or a mod changes"));
   };
   box.append(x);
   inner.append(box);
@@ -663,7 +663,7 @@ function showSwitch(r) {
   b.className = "hm-go switching";
   b.disabled = true;
   const top = el("div", "top"), bottom = el("div", "bottom");
-  top.append(el("span", "title", gameMoved ? Tf("switching to %s…", r.envName) : Tf("applying %s…", r.name)));
+  top.append(el("span", "title", gameMoved ? Tf("Switching to %s…", r.envName) : Tf("Applying %s…", r.name)));
   bottom.append(el("span", "sub num", gameMoved ? T("Loading the game, please wait…") : ""));
   const bar = el("span", "bar");
   progress(bar, top);
@@ -734,7 +734,7 @@ function activity() {
     box.append(line);
   }
   // the game updated, or Steam is about to (B1): copy its folder first, from Add Game
-  // Config's "copy a game folder", which starts from the current config (03 §3.5)
+  // Config's "Copy a game folder", which starts from the current config (03 §3.5)
   const gu = data.gameUpdate;
   if (gu) box.append(actLine(gu.label, gu.text + "  " + gu.link, () => ui.go("guide:copy")));
   return box;
@@ -806,7 +806,7 @@ async function refreshHomeMemory(expected) {
 
 // Launch the applied row after checking its current RAM comparison (09 §2, 10 §3).
 async function launch(r) {
-  if (S.busy.env) return say("busy", Tf("switching to %s…", S.busy.env));
+  if (S.busy.env) return say("busy", Tf("Switching to %s…", S.busy.env));
   if (launchPending || running() || launching > Date.now()) return;
   const env = S.envSeq, want = key(r);
   // A read that redraws the page mid-press (a list switched from a terminal, the window's
@@ -815,7 +815,7 @@ async function launch(r) {
   const current = () => S.screen === "home" && S.envSeq === env && !!applied() && key(applied()) === want;
   const gone = () => {
     if (S.screen !== "home") return;
-    say("busy", T("the applied list changed before the game started; press launch again"));
+    say("busy", T("The applied list changed before the game started. Press Start again."));
     home({ keep: true });
   };
   const start = async (approved = null) => {
@@ -829,7 +829,7 @@ async function launch(r) {
         if (!current()) return gone();
         if (applied() !== r) r = applied();
         if ((approved && !m) || (m && (m.env !== r.envName || m.plan !== r.plan || (approved && m.token !== approved) || (!approved && r.memory?.token && m.token !== r.memory.token)))) {
-          say("busy", T("the list changed; review the updated estimate before launching"));
+          say("busy", T("The list changed. Review the updated estimate before launching."));
           home({ keep: true });
           return;
         }

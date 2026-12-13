@@ -244,7 +244,7 @@ func (a *App) recycleSettings(pick []ConfigFile, dryRun bool) (*SettingsRecycle,
 	return out, nil
 }
 
-// ResetModSettings is "reset to defaults" for one Mod (16 §2.9): its Config settings files
+// ResetModSettings is "Reset to defaults" for one Mod (16 §2.9): its Config settings files
 // under the folder the game sees it under go to the recycle bin, so the game starts it with
 // its defaults. HugsLib packs are not touched (they share one file with other Mods; reset
 // their values one by one).

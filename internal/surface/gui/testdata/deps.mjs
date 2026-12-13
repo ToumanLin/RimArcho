@@ -80,7 +80,7 @@ test("editable address text opens the picker, including after a task refresh", a
   const h = await setup(item);
   let address = h.screen.querySelector(".address-pick");
   assert.equal(address.attributes.role, "button");
-  assert.match(address.title, /click to choose a file/);
+  assert.match(address.title, /Click to choose a file/);
   await address.onclick(event("")); await flush();
   h.setItem({...item,value:"new version",actions:[remove]});
   h.events.tasks({ended:true}); await flush();
@@ -94,7 +94,7 @@ test("editable address text opens the picker, including after a task refresh", a
 });
 
 test("directory relocation applies on choice; moving still requires preview and confirmation", async () => {
-  const h = await setup({label:"backup library",value:"C:/old/locked",valuePath:true,edit:"directory",directory:"locked"});
+  const h = await setup({label:"Backup library",value:"C:/old/locked",valuePath:true,edit:"directory",directory:"locked"});
   await click(h, "Locate"); await flush();
   assert.deepEqual(Array.from(h.calls[0][0]), ["folder","set","locked","{}"]);
   h.calls.length=0;
@@ -146,7 +146,7 @@ test("URL editor validates before saving and cancel preserves the complete URL",
 
 // F14: a dialog opened while the move preview is read is not replaced by its confirmation.
 test("a dialog opened during the move preview keeps the confirmation away", async () => {
-  const h = await setup({label:"backup library",value:"C:/old/locked",valuePath:true,edit:"directory",directory:"locked"});
+  const h = await setup({label:"Backup library",value:"C:/old/locked",valuePath:true,edit:"directory",directory:"locked"});
   const gate = h.gatePreview();
   const pending = click(h, "Move to…");
   await flush();

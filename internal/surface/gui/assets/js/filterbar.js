@@ -102,8 +102,8 @@ export function createBar(opts) {
           "",
           T(
             opts.bare || queryContext(inp.value, inp.selectionStart ?? inp.value.length).text.includes(":")
-              ? "available values"
-              : "available keys"
+              ? "Available values"
+              : "Available keys"
           )
         ),
         keyCaps("↑↓ tab")
@@ -127,7 +127,7 @@ export function createBar(opts) {
         list.append(button);
       });
       if (!candidates.length) {
-        list.append(el("span", "second", T("no suggestions")));
+        list.append(el("span", "second", T("No suggestions")));
       }
       popup.append(list);
     }
@@ -462,7 +462,7 @@ export function createBar(opts) {
         if (!g.noCounts) {
           x.append(el("span", "n", String(v.count)));
         }
-        x.title = v.label + "\n" + T("left click: only these, right click or x: leave these out");
+        x.title = v.label + "\n" + T("Left click: only these · right click or x: leave these out");
         x.dataset.at = gi + ":" + vi;
         x.tabIndex = -1;
         x.onclick = () => b.set(v.filter, v.on === 1 ? 0 : 1, g);
@@ -475,7 +475,7 @@ export function createBar(opts) {
       });
       const more = available(g).length - vals.length;
       if (more > 0 || (expanded.has(g.key) && available(g).length > LINE)) {
-        const f = el("button", "fbar-v fbar-more", more > 0 ? Tf("%d more…", more) : T("show fewer"));
+        const f = el("button", "fbar-v fbar-more", more > 0 ? Tf("%d more…", more) : T("Show fewer"));
         f.dataset.at = gi + ":more";
         f.setAttribute("aria-expanded", String(expanded.has(g.key)));
         f.onclick = () => {

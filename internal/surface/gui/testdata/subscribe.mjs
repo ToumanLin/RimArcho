@@ -55,7 +55,7 @@ test("Git: the default branch previews at once; another ref needs its name; subs
   assert.deepEqual(h.calls[0], ["preview", { kind: "git", url: "https://github.com/Example/colony", refType: "branch", ref: "" }]);
   assert.ok(h.root.textContent.includes("dry run, nothing changed"));
   assert.equal(h.button("Subscribe").disabled, false);
-  await h.click("a tag");
+  await h.click("A tag");
   assert.equal(h.button("Subscribe").disabled, true, "a tag needs its name");
   assert.equal(h.calls.length, 1, "no preview without the name");
   const name = h.root.querySelector(".subscribe-choices input");
@@ -72,7 +72,7 @@ test("a Mod folder or zip (dropped or chosen) is installed as a local Mod after 
   assert.ok(h.mod.localPath("D:\\Downloads\\Colony Tweaks.zip") && h.mod.localPath("\\\\nas\\mods\\Colony") && !h.mod.localPath("https://github.com/a/b"));
   await h.paste("D:\\Downloads\\Colony Tweaks.zip");
   assert.deepEqual(h.calls[0], ["preview", { kind: "local", from: "D:\\Downloads\\Colony Tweaks.zip" }]);
-  assert.ok(h.root.textContent.includes("local Mod"));
+  assert.ok(h.root.textContent.includes("Local mod"));
   assert.ok(!h.button("Subscribe"), "nothing is subscribed");
   assert.equal(h.button("Install it").disabled, false);
   await h.click("Install it");
@@ -101,7 +101,7 @@ test("a download page defaults to its repository, or takes downloaded files", as
   await h.paste("https://example.invalid/mods/colony");
   assert.ok(h.root.textContent.includes("Example Colony Tweaks"));
   assert.equal(h.calls.at(-1)[1].git, true);
-  await h.click("use downloaded files");
+  await h.click("Use downloaded files");
   assert.equal(h.button("Subscribe").disabled, true, "no files chosen yet");
   await h.click("Choose zip…"); await flush();
   assert.equal(h.calls.at(-1)[1].from, "downloaded.zip");
@@ -122,10 +122,10 @@ test("LoversLab: a refused session keeps the manual route; consent and install e
   h.api.SubscriptionPage = async () => { throw new Error("public challenge"); };
   h.api.LoverFiles = async () => ({ reason: "login required; download a zip in your browser" });
   await h.paste("https://www.loverslab.com/files/file/123-fixture/");
-  assert.ok(h.option("download from LoversLab").className.includes("on"), "no repository: LoversLab first");
+  assert.ok(h.option("Download from LoversLab").className.includes("on"), "no repository: LoversLab first");
   assert.ok(h.root.textContent.includes("login required"));
   assert.ok(h.button("Open the page"));
-  assert.ok(h.option("use downloaded files"));
+  assert.ok(h.option("Use downloaded files"));
 
   const g = await setup();
   g.api.SubscriptionPage = async () => ({ Name: "Fixture" });

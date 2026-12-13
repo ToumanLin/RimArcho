@@ -137,10 +137,10 @@ func (a *App) SteamAccountAction(action string) error {
 		return a.Store.SetMeta("cfg:steamcmd.account", "")
 	}
 	if action != "login" && action != "verify" && action != "logout" {
-		return errors.New("unknown account action")
+		return errors.New("Unknown account action")
 	}
 	if action == "login" && account == "anonymous" {
-		return errors.New("enter a Steam account name first")
+		return errors.New("Enter a Steam account name first")
 	}
 	switch action {
 	case "logout":
@@ -234,7 +234,7 @@ func (a *App) steamLoginStep(exe, account string) (signedIn bool, err error) {
 	a.steamAccountRecord(exe, account, state, false)
 	switch {
 	case windowErr == nil:
-		return false, errors.New("SteamCMD window did not complete; try signing in again")
+		return false, errors.New("SteamCMD window did not finish. Try signing in again.")
 	case windowErr.Kind == "password" || windowErr.Kind == "password-untyped" || windowErr.Kind == "guard":
 		return false, windowErr
 	}
@@ -294,7 +294,7 @@ func (a *App) steamLoginWindow(exe, account string) (refused *DownloadError, sig
 			return nil, false, true, libraries
 		}
 		a.steamAccountRecord(exe, account, "login required", false)
-		return nil, false, true, errors.New("SteamCMD window did not complete; try signing in again")
+		return nil, false, true, errors.New("SteamCMD window did not finish. Try signing in again.")
 	}
 	// Closing the console with X can return a nonzero exit code even after
 	// authentication: the log decides, and the cached check confirms it.
@@ -345,7 +345,7 @@ func steamRefusedUntyped(w steamWatch, open time.Duration) bool {
 
 // ErrExternalSteamCMDLogin refuses account actions on a SteamCMD RimArcho did not install
 // (a path set by hand or found on PATH, 11 §3): it says what the player can do instead.
-const ErrExternalSteamCMDLogin = "this SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it; sign in in that SteamCMD yourself, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own"
+const ErrExternalSteamCMDLogin = "This SteamCMD was not installed by RimArcho, so RimArcho does not sign in to it. Sign in within that SteamCMD, or clear steamcmd.path (Settings › external tools › use default) to use RimArcho's own."
 
 // Never select config/PATH instances, read token contents or leave auth backups. The
 // managed folder is the default one or the one RimArcho moved its copy to (17 §2.1).
@@ -364,29 +364,29 @@ func (a *App) forgetManagedSteam() (result error) {
 	resolved, err := filepath.EvalSymlinks(dir)
 	parent, perr := filepath.EvalSymlinks(filepath.Dir(dir))
 	if err != nil || perr != nil || env.PathKey(resolved) != env.PathKey(filepath.Join(parent, filepath.Base(dir))) {
-		return errors.New("managed SteamCMD path was redirected; restore it before signing out")
+		return errors.New("Managed SteamCMD path was redirected. Restore it before signing out.")
 	}
 	var paths []string
 	for _, pattern := range []string{"config/config.vdf", "ssfn*", "*.sentry", "config/*.sentry", "config/ssfn*"} {
 		ms, e := filepath.Glob(filepath.Join(dir, filepath.FromSlash(pattern)))
 		if e != nil {
-			return errors.New("authentication cache cleanup failed")
+			return errors.New("Authentication cache cleanup failed")
 		}
 		paths = append(paths, ms...)
 	}
 	for _, p := range paths {
 		r, e := filepath.EvalSymlinks(p)
 		if e != nil || !samePath(r, p) {
-			return errors.New("authentication cache path was redirected; nothing was removed")
+			return errors.New("Authentication cache path was redirected. Nothing was removed.")
 		}
 		fi, e := os.Lstat(p)
 		if e != nil || fi.IsDir() {
-			return errors.New("unknown authentication cache layout; sign out in SteamCMD and retry")
+			return errors.New("Unknown authentication cache layout. Sign out in SteamCMD and retry.")
 		}
 	}
 	for _, p := range paths {
 		if os.Remove(p) != nil {
-			return errors.New("authentication cache cleanup failed; close SteamCMD and retry")
+			return errors.New("Authentication cache cleanup failed. Close SteamCMD and retry.")
 		}
 	}
 	return nil

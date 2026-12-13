@@ -106,8 +106,8 @@ func TestHistoryArea(t *testing.T) {
 	m.reload()
 	press(m, "3")
 	s := ansi.Strip(m.View())
-	step := Tf("disabled %s", "Alpha")
-	for _, want := range []string{T("History"), Tf("now  %d unsaved", 1), step} {
+	step := Tf("Disabled %s", "Alpha")
+	for _, want := range []string{T("History"), Tf("Now  %d unsaved", 1), step} {
 		if !strings.Contains(s, want) {
 			t.Fatalf("no %q in the history area:\n%s", want, s)
 		}
@@ -143,7 +143,7 @@ func TestHistoryArea(t *testing.T) {
 	SetLang("zh")
 	t.Cleanup(func() { SetLang("en") })
 	press(m, "enter")
-	if want := Tf("back at v%d (unsaved)", h.Version) + Tf(", %s", T("u undoes")); m.armed != nil || m.status != want {
+	if want := Tf("Back at v%d (unsaved)", h.Version) + Tf(", %s", T("u undoes")); m.armed != nil || m.status != want {
 		t.Fatalf("status %q, want %q", m.status, want)
 	}
 	if got := activeNames(t, e); got != "Core, Alpha, Harmony" {
@@ -184,9 +184,9 @@ func TestTopBarLaunchBlocked(t *testing.T) {
 	if bar := ansi.Strip(m.contextRow()); !strings.Contains(bar, "L "+T("Launch")) {
 		t.Fatalf("no launch key: %q", bar)
 	}
-	m.live = &view.Live{Blocked: Tf("a game is already running (%s)", "second")}
+	m.live = &view.Live{Blocked: Tf("A game is already running (%s)", "second")}
 	bar := ansi.Strip(m.contextRow())
-	if !strings.Contains(bar, Tf("a game is already running (%s)", "second")) || strings.Contains(bar, "L "+T("Launch")) {
+	if !strings.Contains(bar, Tf("A game is already running (%s)", "second")) || strings.Contains(bar, "L "+T("Launch")) {
 		t.Fatalf("blocked top bar: %q", bar)
 	}
 }
@@ -202,8 +202,8 @@ func TestStatusLineAfterGame(t *testing.T) {
 	if live, _ := m.liveStatus(); live != "" {
 		t.Fatalf("idle status line %q", ansi.Strip(m.statusLine()))
 	}
-	m.live = &view.Live{NewLog: T("analyse this run's log")}
-	if line := strings.TrimSpace(ansi.Strip(m.statusLine())); !strings.HasSuffix(line, ic.unsaved+" "+T("analyse this run's log")+"  shift+2") {
+	m.live = &view.Live{NewLog: T("Analyse this run's log")}
+	if line := strings.TrimSpace(ansi.Strip(m.statusLine())); !strings.HasSuffix(line, ic.unsaved+" "+T("Analyse this run's log")+"  shift+2") {
 		t.Fatalf("new-log status line %q", line)
 	}
 	press(m, "@")

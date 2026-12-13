@@ -61,11 +61,11 @@ func SubscriptionFields(r *subscribe.Record) []Field {
 		}
 		f := Field{Kind: kind, Label: T(label), Value: value}
 		if strings.HasPrefix(value, "https://") || strings.HasPrefix(value, "http://") {
-			f.Act, f.ActAt, f.URL = ActURL, T("web page"), value
+			f.Act, f.ActAt, f.URL = ActURL, T("Web page"), value
 		}
 		fs = append(fs, f)
 	}
-	url("subscription-url", "subscription origin", r.URL)
+	url("subscription-url", "Subscription origin", r.URL)
 	url("subscription-repo", "repository", r.Repo)
 	if r.Kind == "steamcmd" {
 		fs = append(fs, workshopField(r.WorkshopID))

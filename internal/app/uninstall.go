@@ -363,7 +363,7 @@ func (pl *uninstallPlanner) setProblem(s string) {
 // accountItems is the accounts step: forget sessions, and the agent key when there is one.
 func (pl *uninstallPlanner) accountItems() []*UninstallItem {
 	a := pl.a
-	accountItems := []*UninstallItem{{Path: a.AccountsDir(), Do: "forget-accounts", Note: "Forget account sessions: delete site sessions and temporary login folders, and clear known authentication caches for all accounts in managed SteamCMD. External caches stay under their owner's control. This cannot be undone and does not sign out other devices."}}
+	accountItems := []*UninstallItem{{Path: a.AccountsDir(), Do: "forget-accounts", Note: "Forget account sessions: deletes site sessions and temporary login folders, and clears known authentication caches of all accounts in managed SteamCMD. External caches stay with their owners. Can't be undone; other devices stay signed in."}}
 	if a.AgentStatus().HasKey {
 		accountItems = append(accountItems, &UninstallItem{Path: "Windows Credential Manager: " + secret.Prefix + AgentKeyName, Do: "forget-agent-key", Note: "Remove the Archo Agent API key from Windows Credential Manager."})
 	}
@@ -577,7 +577,7 @@ func (pl *uninstallPlanner) modsConfigItem(e *env.Environment, k string) (*Unins
 	}
 	it.Do = DoClean
 	if o.RestoreBackup {
-		it.Note = "no backup to restore: cleaned instead"
+		it.Note = "No backup to restore · cleaned instead"
 	}
 	return it, nil
 }
@@ -730,7 +730,7 @@ func (pl *uninstallPlanner) steamCMDItems() []*UninstallItem {
 			it.Do, it.Note = DoLeave, "SteamCMD is in a custom directory: left alone"
 			pl.keep = append(pl.keep, dir)
 		case a.steamCMDContentCheck(dir) != nil || holdsAny(dir, pl.keep):
-			it.Do, it.Note = DoLeave, "holds mods downloaded with SteamCMD: left alone"
+			it.Do, it.Note = DoLeave, "Holds mods downloaded with SteamCMD · left alone"
 			pl.keep = append(pl.keep, dir)
 		}
 		scmd = append(scmd, it)
@@ -864,7 +864,7 @@ func (pl *uninstallPlanner) programItems() []*UninstallItem {
 		p.AfterExit.Files = append(p.AfterExit.Files, f)
 		prog = append(prog, &UninstallItem{Path: f, Do: DoLater, Bytes: pl.sizeOf(f), Note: "the AppImage file"})
 	case a.UninstallExe == "" && buildinfo.Version == "dev":
-		prog = append(prog, &UninstallItem{Path: filepath.Dir(exe), Do: DoLeave, Note: "a development build: the program is not removed"})
+		prog = append(prog, &UninstallItem{Path: filepath.Dir(exe), Do: DoLeave, Note: "Development build · program not removed"})
 	case exe != "":
 		dir := filepath.Dir(exe)
 		names := slices.Clone(releaseFiles)
@@ -1097,10 +1097,10 @@ func (a *App) Uninstall(o UninstallOptions, progress func(UninstallProgress)) (p
 					a.opAdd(h, oplog.Row{Op: oplog.Uninstall, Subject: s.Key + ": " + it.Do, Target: it.Path, Result: oplog.Failed, Detail: err.Error()})
 				}
 				if it.Do == "forget-agent-key" {
-					return p, errors.New("could not remove the Archo Agent API key from Windows Credential Manager; tools and data were kept; retry")
+					return p, errors.New("Couldn't remove the Archo Agent API key from Windows Credential Manager. Tools and data were kept. Retry.")
 				}
 				if s.Key == UnAccounts {
-					return p, errors.New("could not forget account sessions; tools and data were kept; close the login window and retry")
+					return p, errors.New("Couldn't forget account sessions. Tools and data were kept. Close the login window and retry.")
 				}
 			} else if it.Do != DoKeep && it.Do != DoLeave {
 				it.Done = true
@@ -1129,7 +1129,7 @@ func (a *App) Uninstall(o UninstallOptions, progress func(UninstallProgress)) (p
 	}
 	if failed {
 		p.eachLater(func(it *UninstallItem) {
-			it.Do, it.Note = DoLeave, "kept because a step above failed: fix it, then uninstall again"
+			it.Do, it.Note = DoLeave, "Kept because a step above failed. Fix it, then uninstall again"
 		})
 		return p, nil
 	}
@@ -1225,7 +1225,7 @@ func (a *App) uninstallItem(h *oplog.Handle, step string, it *UninstallItem) err
 // moved to the recycle bin.
 func (a *App) moveDir(from, to string) error {
 	if _, err := os.Lstat(to); err == nil {
-		return fmt.Errorf("%s already exists; nothing was moved", to)
+		return fmt.Errorf("%s already exists. Nothing was moved.", to)
 	}
 	if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 		return err
@@ -1399,7 +1399,7 @@ type partlyRemovedError struct {
 }
 
 func (e *partlyRemovedError) Error() string {
-	return fmt.Sprintf("%s: only part of it was deleted (%s); the game links to it were removed, delete the rest yourself", e.path, e.err)
+	return fmt.Sprintf("%s: only partly deleted (%s). Game links to it were removed. Delete the rest by hand.", e.path, e.err)
 }
 
 func (e *partlyRemovedError) Unwrap() error { return e.err }

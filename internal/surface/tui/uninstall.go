@@ -18,7 +18,7 @@ import (
 func uninstallText(pg *view.UninstallPage) string {
 	var b strings.Builder
 	if pg.Blocked != "" {
-		fmt.Fprintf(&b, "✗ %s\n\n", Tf("can't uninstall now: %s", pg.Blocked))
+		fmt.Fprintf(&b, "✗ %s\n\n", Tf("Can't uninstall now: %s", pg.Blocked))
 	}
 	if pg.Result != "" {
 		fmt.Fprintf(&b, "%s\n\n", pg.Result)
@@ -83,7 +83,7 @@ func (m *model) uninstallPanel() tea.Cmd {
 	pg := view.UninstallView(p, false)
 	text := uninstallText(pg)
 	if pg.Blocked == "" {
-		text += "\n" + T("enter: type uninstall to run it with these answers; esc: cancel") + "\n" + T("other answers: add flags, e.g. uninstall --keep-locked --remove-packs") + "\n"
+		text += "\n" + T("enter: type uninstall to run with these answers · esc: cancel") + "\n" + T("Other answers: add flags, e.g. uninstall --keep-locked --remove-packs") + "\n"
 	}
 	m.openPanel(T("Uninstall RimArcho"), text)
 	if pg.Blocked == "" {
@@ -96,7 +96,7 @@ func (m *model) uninstallPanel() tea.Cmd {
 func (m *model) uninstallPrompt() { m.uninstallPromptFor(app.UninstallOptions{}) }
 
 func (m *model) uninstallPromptFor(shown app.UninstallOptions) {
-	m.prompt = &prompt{label: T("type uninstall to run it (anything else cancels): "), submit: func(m *model, text string) tea.Cmd {
+	m.prompt = &prompt{label: T("Type uninstall to run it (anything else cancels): "), submit: func(m *model, text string) tea.Cmd {
 		argv := cmdArgv([]rune(text))
 		if len(argv) == 0 || argv[0] != "uninstall" {
 			m.say(sayInfo, T("cancelled"))
@@ -117,7 +117,7 @@ func (m *model) uninstallPromptFor(shown app.UninstallOptions) {
 				return nil
 			}
 			pg := view.UninstallView(p, false)
-			m.openPanel(T("Uninstall RimArcho"), uninstallText(pg)+"\n"+T("answers changed; review the updated summary before typing uninstall"))
+			m.openPanel(T("Uninstall RimArcho"), uninstallText(pg)+"\n"+T("Answers changed. Review the updated summary before typing uninstall"))
 			if pg.Blocked == "" {
 				m.panel.onEnter = func(m *model) tea.Cmd { m.uninstallPromptFor(o); return nil }
 			}
@@ -163,8 +163,8 @@ func (m *model) startUninstallFor(o app.UninstallOptions, envName string) tea.Cm
 	run := &uninstallRun{ch: make(chan tea.Msg, 8), done: make(chan struct{})}
 	m.uninstallRun = run
 	m.panel, m.pal, m.menu = nil, nil, nil
-	m.openPanel(T("Uninstall RimArcho"), T("uninstalling…"))
-	m.say(sayBusy, T("uninstalling…"))
+	m.openPanel(T("Uninstall RimArcho"), T("Uninstalling…"))
+	m.say(sayBusy, T("Uninstalling…"))
 	go func() {
 		defer close(run.done)
 		p, err := a.Uninstall(o, func(pr app.UninstallProgress) {
@@ -192,7 +192,7 @@ func (m *model) onUninstall(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case uninstallStepMsg:
 		p := msg.progress
-		m.openPanel(T("Uninstall RimArcho"), fmt.Sprintf("%s %s  %d / %d", T("uninstalling…"), view.UninstallTitle(p.Step), p.I, p.N))
+		m.openPanel(T("Uninstall RimArcho"), fmt.Sprintf("%s %s  %d / %d", T("Uninstalling…"), view.UninstallTitle(p.Step), p.I, p.N))
 		return m.uninstallRun.next()
 	case uninstallDoneMsg:
 		held := m.uninstallRun.held
@@ -209,7 +209,7 @@ func (m *model) onUninstall(msg tea.Msg) tea.Cmd {
 			m.say(sayInfo, msg.page.Result)
 		}
 		if msg.uninstalled {
-			report += "\n" + T("enter quits; RimArcho deletes its data and the program once it has closed") + "\n"
+			report += "\n" + T("Press enter to quit. RimArcho deletes its data and the program once it has closed") + "\n"
 		}
 		m.openPanel(T("Uninstall RimArcho"), report)
 		if msg.uninstalled {

@@ -22,12 +22,12 @@ func TestRule1625W3TUIVersionCheckoutAtOnce(t *testing.T) {
 		t.Fatal("space did nothing")
 	}
 	press(m, "H")
-	if m.panel == nil || !strings.HasPrefix(m.panel.choices[m.panel.choice], "now") {
+	if m.panel == nil || !strings.HasPrefix(m.panel.choices[m.panel.choice], T("Now")) {
 		t.Fatalf("H: now is not selected: %+v", m.panel)
 	}
 	at := -1
 	for i, c := range m.panel.choices {
-		if strings.HasPrefix(c, T("saved versions")) {
+		if strings.HasPrefix(c, T("Saved versions")) {
 			at = i
 			break
 		}
@@ -45,7 +45,7 @@ func TestRule1625W3TUIVersionCheckoutAtOnce(t *testing.T) {
 		t.Fatalf("u after the checkout: %s, want %s", got, changed)
 	}
 	press(m, "H") // the checkout is now a redo step above now
-	if m.panel == nil || m.panel.choice == 0 || !strings.HasPrefix(m.panel.choices[m.panel.choice], "now") {
+	if m.panel == nil || m.panel.choice == 0 || !strings.HasPrefix(m.panel.choices[m.panel.choice], T("Now")) {
 		t.Fatalf("H with a redo step: now is not selected: %+v", m.panel)
 	}
 }

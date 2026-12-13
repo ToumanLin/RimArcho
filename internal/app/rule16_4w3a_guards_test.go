@@ -8,7 +8,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/testkit"
 )
 
-// 16 §4.1 "Compact GUI editor details": "use this one in the current list" (view OpUse, which
+// 16 §4.1 "Compact GUI editor details": "Use in current list" (view OpUse, which
 // is App.Swap) puts the other copy in the place of the one the list uses, and one undo takes
 // it back.
 func TestRule164W3AUseCopySwapsInPlaceUndoable(t *testing.T) {

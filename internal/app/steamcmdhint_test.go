@@ -98,7 +98,7 @@ func TestSteamLoginReportsRefusedPassword(t *testing.T) {
 		{"refused at once", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamRefusedUntyped},
 		{"password", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Invalid Password)\n", app.SteamPasswordRefused},
 		{"guard", "Logging in user 'dummyPlayer' [U:1:0] to Steam Public...FAILED (Two-factor code mismatch)\n", "Steam did not accept the Steam Guard code"},
-		{"closed", "Logging in user 'dummyPlayer' to Steam Public...\n", "SteamCMD window did not complete; try signing in again"},
+		{"closed", "Logging in user 'dummyPlayer' to Steam Public...\n", "SteamCMD window did not finish. Try signing in again."},
 		{"network", "Logging in user 'dummyPlayer' to Steam Public...FAILED (No Connection)\n", "network error; login status unknown; sign in again to complete password and Steam Guard verification"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

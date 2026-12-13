@@ -19,7 +19,7 @@ import (
 
 const Site = "https://www.loverslab.com/"
 
-var ErrSession = errors.New("login required; open the login window or download a zip in your browser")
+var ErrSession = errors.New("Login required. Open the login window or download a zip in the browser.")
 
 // Status contains derived, non-secret information for the player interface.
 type Status struct {
@@ -286,7 +286,7 @@ func (s *Session) Forget() error {
 		return ErrSession
 	}
 	if err := os.RemoveAll(s.dir); err != nil {
-		return errors.New("session cleanup failed; close the login window and retry")
+		return errors.New("Session cleanup failed. Close the login window and retry.")
 	}
 	forgetKey(s.dir) // Linux and macOS: the keyring's key for this folder
 	s.exists, s.revision = false, [32]byte{}

@@ -187,13 +187,13 @@ func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 	if msg.err != nil {
 		m.tasks.finish(m.taskList(), m.tasks.scanTask, errors.New(strings.TrimSpace(firstLine(msg.out)+" "+msg.err.Error())), "")
 	} else {
-		m.tasks.finish(m.taskList(), m.tasks.scanTask, nil, T("scan complete"))
+		m.tasks.finish(m.taskList(), m.tasks.scanTask, nil, T("Scan complete"))
 	}
 	m.tasks.scanTask = ""
 	m.reload()
 	m.detailRef = ""
 	if msg.err != nil {
-		m.openPanel(T("scan failed"), msg.out+"\n"+msg.err.Error())
+		m.openPanel(T("Scan failed"), msg.out+"\n"+msg.err.Error())
 	} else {
 		m.say(sayOK, m.scanSummary(msg.out))
 		if m.tab == tabChanges {
@@ -209,9 +209,9 @@ func (m *model) scanDone(msg scanDoneMsg) tea.Cmd {
 // scanSummary: "scan complete · 12 changes" (16 §2.9); the CLI line keeps the scan id.
 func (m *model) scanSummary(out string) string {
 	if m.changes > 0 {
-		return T("scan complete") + "  " + view.ChangeSummary(m.lastEvents) + "  " + T("c shows them")
+		return T("Scan complete") + "  " + view.ChangeSummary(m.lastEvents) + "  " + T("c shows them")
 	}
-	return T("scan complete, nothing changed")
+	return T("Scan complete · no changes")
 }
 
 // noGameKey: the keys while no Game Config loads (no game added yet, or the current one
@@ -249,7 +249,7 @@ func (m *model) addDetected() tea.Cmd {
 	}
 	games := startable(m.detected)
 	if len(games) == 0 {
-		m.say(sayInfo, T("none of them has the game's program; choose a game folder with archo env add <name> --game <dir>"))
+		m.say(sayInfo, T("None of them has the game's program. Choose a game folder with archo env add <name> --game <dir>."))
 		return nil
 	}
 	names, err := view.AddGames(m.app, games)
@@ -262,7 +262,7 @@ func (m *model) addDetected() tea.Cmd {
 	m.scanning = true
 	m.tasks.scanning.Store(true)
 	m.tasks.scanTask = m.tasks.begin(m.taskList(), view.TaskScan, strings.Join(names, ", "), nil)
-	m.say(sayBusy, T("scanning…"))
+	m.say(sayBusy, T("Scanning…"))
 	scan := m.opts.Scan
 	return func() tea.Msg {
 		var outs []string
@@ -285,7 +285,7 @@ func (m *model) key(k tea.KeyMsg) tea.Cmd {
 	s := keyName(k) // an input method's full-width punctuation as the US key (imekeys.go)
 	if m.uninstallRun != nil {
 		if s == "ctrl+c" || s == "q" || s == "esc" {
-			m.say(sayBusy, T("uninstalling; you can close RimArcho when it finishes"))
+			m.say(sayBusy, T("Uninstalling. RimArcho can close once it finishes."))
 		}
 		return nil
 	}
@@ -529,7 +529,7 @@ func (m *model) listRowKey(s string) (cmd tea.Cmd, done bool) {
 	switch s {
 	case "x":
 		if it := c.cur(); it != nil && it.id != "" {
-			m.act(Tf("switched the version of %s", it.name), "swap", it.ref)
+			m.act(Tf("Switched the version of %s", it.name), "swap", it.ref)
 		}
 		return m.requestDetail(), true
 	case "enter":
@@ -562,7 +562,7 @@ func (m *model) listRowKey(s string) (cmd tea.Cmd, done bool) {
 		// Load-order rules with the form for this mod (16 §2.5): the window's rules card
 		it := c.cur()
 		if it == nil || it.id == "" {
-			m.say(sayInfo, T("choose a mod in the lists first"))
+			m.say(sayInfo, T("Choose a mod in the lists first"))
 			return nil, true
 		}
 		return m.openRules(it), true
@@ -616,10 +616,10 @@ func (m *model) listEditKey(s string) tea.Cmd {
 	case "H":
 		return m.chooseHistory()
 	case "u", "ctrl+z":
-		m.act(T("undid the last change"), "undo")
+		m.act(T("Undid the last change"), "undo")
 		return m.requestDetail()
 	case "ctrl+r", "ctrl+y":
-		m.act(T("redid the change"), "redo")
+		m.act(T("Redid the change"), "redo")
 		return m.requestDetail()
 	case "L":
 		return m.goLaunch() // Start first, as in the window (16 §2.5)
@@ -637,10 +637,10 @@ func (m *model) stageAllKey() tea.Cmd {
 	}
 	n := len(m.cols[cStaging].items)
 	if n == 0 {
-		m.say(sayInfo, T("staging is empty"))
+		m.say(sayInfo, T("Staging is empty"))
 		return nil
 	}
-	m.act(Tf("put %s back in place", plural(n, "mod")), "stage", "restore", "--all")
+	m.act(Tf("Put %s back in place", plural(n, "mod")), "stage", "restore", "--all")
 	m.clearSel()
 	return m.requestDetail()
 }
@@ -749,7 +749,7 @@ func (m *model) searchJump() tea.Cmd {
 		m.refilterCol(k, "")
 		return m.requestDetail()
 	}
-	m.say(sayInfo, T("no other area has a match"))
+	m.say(sayInfo, T("No other area has a match"))
 	return nil
 }
 
@@ -765,7 +765,7 @@ func (m *model) searchLine() string {
 			parts = append(parts, fmt.Sprintf("%s %d", k.title(), n[k]))
 		}
 	}
-	return T("other areas: ") + strings.Join(parts, "  ") + "  " + T("tab jumps to the next area with matches")
+	return T("Other areas: ") + strings.Join(parts, "  ") + "  " + T("tab jumps to the next area with matches")
 }
 
 func (m *model) promptKey(k tea.KeyMsg) tea.Cmd {
@@ -843,10 +843,10 @@ func (m *model) panelKey(s string) tea.Cmd {
 func (m *model) chooseEnv() tea.Cmd {
 	envs := view.EnvironmentRows(m.app, "")
 	if len(envs) == 0 {
-		m.say(sayInfo, T("no Game Configs yet (archo env add)"))
+		m.say(sayInfo, T("No game configs yet (archo env add)"))
 		return nil
 	}
-	p := &panel{title: T("switch Game Config"), nav: 8, choiceCurrent: map[int]bool{}, choiceHeads: map[int]string{}}
+	p := &panel{title: T("Switch game config"), nav: 8, choiceCurrent: map[int]bool{}, choiceHeads: map[int]string{}}
 	labels := map[string]string{}
 	// grouped by installation, in the order the installations first appear (as env list):
 	// a heading with the game and its folder, then its Game Configs (16 §9.1)
@@ -873,7 +873,7 @@ func (m *model) chooseEnv() tea.Cmd {
 	// the shared-game-folder notice stays until x acknowledges it: opening the picker (or
 	// the window's Game Config page drawing it) is not reading it
 	if text := view.AliasNoticeText(m.app); text != "" {
-		p.lines = []string{text, T("x: got it, don't show this again")}
+		p.lines = []string{text, T("x: Don't show again")}
 		p.keys = map[string]func(*model) tea.Cmd{"x": func(m *model) tea.Cmd {
 			if err := m.app.AcknowledgeAliasNotice(); err != nil {
 				m.say(sayFail, m.humanize(err.Error()))
@@ -889,11 +889,11 @@ func (m *model) chooseEnv() tea.Cmd {
 	p.onPick = func(m *model, name string) tea.Cmd {
 		if name == "+ add-environment" {
 			cmd := m.openCmdLine()
-			m.cmdl.info = T("add a Game Config: archo env add <name> --game <folder> --saves own (or --like <config>)")
+			m.cmdl.info = T("Add a game config: archo env add <name> --game <folder> --saves own (or --like <config>)")
 			return cmd
 		}
 		m.app.EnvName = ""
-		if m.act(Tf("switched to %s", name), "env", "use", name) {
+		if m.act(Tf("Switched to %s", name), "env", "use", name) {
 			m.switched()
 		}
 		return m.requestDetail()
@@ -915,11 +915,11 @@ func (m *model) removeEnv(name string) {
 		m.say(sayFail, m.humanize(err.Error()))
 		return
 	}
-	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s, esc: cancel", T("Remove game config")))
+	lines := append(view.EnvRemovalLines(r), "", Tf("enter: %s · esc: cancel", T("Remove game config")))
 	m.panel = &panel{title: view.EnvRemovalTitle(r), lines: lines,
 		onEnter: func(m *model) tea.Cmd {
 			m.app.EnvName = ""
-			if m.act(Tf("removed game %s", name), "env", "remove", name, "--yes") {
+			if m.act(Tf("Game %s removed", name), "env", "remove", name, "--yes") {
 				for k := range m.cols {
 					m.cols[k].cursor, m.cols[k].off, m.cols[k].filter = 0, 0, ""
 					m.refilterCol(colKind(k), "")

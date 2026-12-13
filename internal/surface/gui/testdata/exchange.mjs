@@ -225,7 +225,7 @@ test("a dropped Mod folder or zip, or a link, goes to add a subscription to be c
   // a browser drop gives no path: a zip is answered on the Import page
   await h.listeners.drop(fileDrop("Colony.zip"));
   assert.equal(h.screen.querySelector(".xc-preview").dataset.mode, "refused");
-  assert.match(h.screen.querySelector(".xc-preview").textContent, /choose zip/);
+  assert.match(h.screen.querySelector(".xc-preview").textContent, /Choose zip/);
   // a link dragged from a browser
   await h.listeners.drop({ dataTransfer: { types: ["text/uri-list"], items: [], files: [], getData: (t) => t === "text/uri-list" ? "# comment\r\nhttps://www.loverslab.com/files/file/1-x/" : "" }, defaultPrevented: false, preventDefault() {} });
   assert.deepEqual(h.went.at(-1), ["addWith", "https://www.loverslab.com/files/file/1-x/"]);
@@ -251,7 +251,7 @@ test("a dropped folder with no manager's data in it is refused, not left silent"
   await flush();
   const res = h.screen.querySelector(".xc-preview");
   assert.equal(res.dataset.mode, "refused");
-  assert.match(res.textContent, /no RimSort, RimCrow, RimPy or RimStack data/);
+  assert.match(res.textContent, /No RimSort, RimCrow, RimPy or RimStack data/);
 });
 
 test("a drop a form already took is left to it", async () => {
@@ -286,7 +286,7 @@ test("while the managers are looked for, Not found? Choose its .exe waits", asyn
   h.S.screen = "guide";
   await h.m.exchange(true);
   await flush();
-  assert.match(h.screen.textContent, /looking for RimSort, RimCrow, RimPy and RimStack/);
+  assert.match(h.screen.textContent, /Looking for RimSort, RimCrow, RimPy and RimStack/);
   assert.equal(h.screen.querySelector(".xc-else").hidden, true, "no 'Not found?' while looking");
   answer([]);
   await flush();
@@ -426,11 +426,11 @@ test("a move-in running when the page is opened again is shown, not lost", async
   h.screen.querySelectorAll(".btn").find((b) => b.textContent === "Bring over the selected").onclick();
   for (let i = 0; i < 4; i++) await flush();
   const run = () => h.screen.querySelector(".xc-run-h")?.textContent || "";
-  assert.match(run(), /moving in/);
+  assert.match(run(), /Moving in/);
   h.S.screen = "home";
   const polls = () => h.calls.filter((c) => c[0] === "TaskByID").length, before = polls();
   await h.m.exchange(); for (let i = 0; i < 4; i++) await flush();
-  assert.match(run(), /moving in/);
+  assert.match(run(), /Moving in/);
   assert.ok(polls() > before, "its task is followed again");
   assert.equal(starts, 1);
 });
@@ -451,7 +451,7 @@ test("picking another manager after a run reads the managers again; the finished
   card("RimSort").onclick();
   bring();
   for (let i = 0; i < 6; i++) await flush();
-  assert.match(h.screen.querySelector(".xc-run-h")?.textContent || "", /done/);
+  assert.match(h.screen.querySelector(".xc-run-h")?.textContent || "", /Done/);
   const before = surveys;
   card("RimPy").onclick();
   for (let i = 0; i < 6; i++) await flush();
@@ -507,7 +507,7 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   const pick = () => h.screen.querySelector(".xc-mrow .pick")?.textContent || "";
   const ticked = (name) => h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes(name)).querySelectorAll("button")[0].classList.contains("on");
   h.screen.querySelector(".xc-tn.lv1 .tw").onclick(); // unfold the profiles
-  assert.match(pick(), /everything/);
+  assert.match(pick(), /Everything/);
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
   // the kind's box turns off, then on, what is new: never the removed profile
   const kindBox = () => h.screen.querySelector(".xc-tn.lv1").querySelectorAll("button").find((b) => !b.classList.contains("tw"));
@@ -515,9 +515,9 @@ test("a profile whose Game Config was removed comes again only when ticked on it
   assert.ok(!ticked("Colony C") && !ticked("Colony A"));
   kindBox().onclick();
   assert.ok(ticked("Colony C") && !ticked("Colony A"));
-  assert.match(pick(), /everything/);
+  assert.match(pick(), /Everything/);
   // ticked on its own row, it comes too
   h.screen.querySelectorAll(".xc-tn.lv2").find((r) => r.textContent.includes("Colony A")).querySelectorAll("button")[0].onclick();
   assert.ok(ticked("Colony A"));
-  assert.match(pick(), /everything \+ profiles 1/);
+  assert.match(pick(), /Everything \+ Profiles 1/);
 });

@@ -37,13 +37,13 @@ func mergeIntoSort(items []Need) {
 		}
 		h := &items[host]
 		if weak {
-			h.Also = append(h.Also, Tf("also meets %d weaker order preferences", len(it.Parts)))
+			h.Also = append(h.Also, Tf("Also meets %d weaker order preferences", len(it.Parts)))
 		} else {
-			h.Also = append(h.Also, Tf("the cycle of %d mods is settled by priority; %s", len(it.Mods), it.Why))
+			h.Also = append(h.Also, Tf("Cycle of %d mods settled by priority · %s", len(it.Mods), it.Why))
 			for _, a := range it.Actions {
 				if a.Kind == ActList {
 					a.Key = "v"
-					a.Label = T("see the cycle")
+					a.Label = T("Show the cycle")
 					h.Actions = append(h.Actions, a)
 				}
 			}
@@ -69,9 +69,9 @@ func relateNeeds(items []Need) {
 			if !needAbout(o, subj) {
 				continue
 			}
-			o.Related = append(o.Related, Related{ID: lg.ID, Text: Tf("in the last run: %s", needLine(*lg))})
+			o.Related = append(o.Related, Related{ID: lg.ID, Text: Tf("Last run: %s", needLine(*lg))})
 			o.RunErrors += lg.Errors
-			lg.Related = append(lg.Related, Related{ID: o.ID, Text: Tf("related: %s", needLine(*o))})
+			lg.Related = append(lg.Related, Related{ID: o.ID, Text: Tf("Related: %s", needLine(*o))})
 		}
 	}
 }
@@ -84,14 +84,14 @@ type RunSummary struct {
 	Errors int `json:"errors"`
 	// Warnings: the run's logged lines RimArcho rates below errors (a failed patch, a missing
 	// reference: the game goes on without that content). Without errors the block counts
-	// them, never "no errors last time" after a log with such lines.
+	// them, never "No errors last run" after a log with such lines.
 	Warnings int      `json:"warnings,omitempty"`
 	Mods     []RunMod `json:"mods,omitempty"`
 	More     int      `json:"more,omitempty"` // Mods with errors beyond Mods (past runSummaryCap)
 	// Changed: the list was edited since that run (LogRun.Changed). The run's errors are
 	// still what happened last time, so the block shows them, with Note saying so; they
 	// count nowhere and promote no item. NoRun: the newest log is another list's, a pack's
-	// or another game's, so there is no verdict on this list: never "no errors last time".
+	// or another game's, so there is no verdict on this list: never "No errors last run".
 	Changed bool   `json:"changed,omitempty"`
 	NoRun   bool   `json:"noRun,omitempty"`
 	Note    string `json:"note,omitempty"`
@@ -113,7 +113,7 @@ func staleRun(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, n *Needs) {
 		return
 	}
 	if !run.Changed || run.OtherGame || run.OtherRun {
-		n.Run = &RunSummary{NoRun: true, Note: T("the last run was not of this list")}
+		n.Run = &RunSummary{NoRun: true, Note: T("The last run was not of this list")}
 		return
 	}
 	by := map[string][]*app.Problem{}
@@ -133,7 +133,7 @@ func staleRun(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, n *Needs) {
 	when := ShortDate(run.ModTime) + " " + run.ModTime.In(a.Loc).Format("15:04")
 	var items []Need
 	for _, id := range ids {
-		nm := T("unknown source")
+		nm := T("Unknown source")
 		if id != "" {
 			nm = name(id)
 		}
@@ -145,7 +145,7 @@ func staleRun(a *app.App, st *app.LoadoutState, ps *app.ProblemSet, n *Needs) {
 		}
 	}
 	sum := runSummary(items, name)
-	sum.Changed, sum.Note = true, T("the list has changed since that run")
+	sum.Changed, sum.Note = true, T("The list has changed since that run")
 	for i := range sum.Mods {
 		if m := &sum.Mods[i]; m.ID != "" && st.Position(m.ID) == 0 {
 			m.Gone = true
@@ -206,7 +206,7 @@ func runSummary(items []Need, name func(id string) string) *RunSummary {
 		if !ok {
 			j = len(out.Mods)
 			at[id] = j
-			m := RunMod{ID: id, Name: T("unknown source")}
+			m := RunMod{ID: id, Name: T("Unknown source")}
 			if id != "" {
 				m.Name = name(id)
 			}
@@ -303,10 +303,10 @@ func elsewhere(items []Need) []Elsewhere {
 	}
 	var out []Elsewhere
 	if lib > 0 {
-		out = append(out, Elsewhere{Page: "library", Count: lib, Text: Tf("%d hidden mods or backup versions are in the Mod library", lib), Query: "state:hidden state:residue state:updated"})
+		out = append(out, Elsewhere{Page: "library", Count: lib, Text: Tf("%d hidden mods or backup versions in the mod library", lib), Query: "state:hidden state:residue state:updated"})
 	}
 	if tex > 0 {
-		out = append(out, Elsewhere{Page: "textures", Count: tex, Text: Tf("%d mods' converted textures are out of date", tex)})
+		out = append(out, Elsewhere{Page: "textures", Count: tex, Text: Tf("%d mods with outdated converted textures", tex)})
 	}
 	return out
 }
@@ -426,7 +426,7 @@ type Rail struct {
 type RailUpdates struct {
 	Changed   int    `json:"changed"`
 	Attention int    `json:"attention"`
-	Since     string `json:"since"` // "since you last played" / "since the last scan"
+	Since     string `json:"since"` // "since last played" / "since the last scan"
 	NoScan    bool   `json:"noScan,omitempty"`
 	Pending   int    `json:"pending"`
 	Checked   string `json:"checked,omitempty"` // when updates were last looked for
@@ -448,7 +448,7 @@ func BuildRail(a *app.App, st *app.LoadoutState) *Rail {
 	h := ChangeHome(a, st)
 	r.Updates = RailUpdates{Changed: h.Count, Attention: h.Launch, NoScan: h.NoScan, Since: T("since the last scan")}
 	if h.Played {
-		r.Updates.Since = T("since you last played")
+		r.Updates.Since = T("since last played")
 	}
 	if s := a.AutomaticStatus("mods"); !s.Checked.IsZero() {
 		r.Updates.Pending, r.Updates.Checked = s.Pending, ShortDate(s.Checked)

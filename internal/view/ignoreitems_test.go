@@ -74,7 +74,7 @@ func TestSecurityItemCanBeIgnored(t *testing.T) {
 	if !asks() {
 		t.Fatal("the launch does not ask")
 	}
-	if done, err := Do(e.App, ignore, 0); err != nil || done != "ignored; shown again when Fixer changes" {
+	if done, err := Do(e.App, ignore, 0); err != nil || done != "Ignored · shown again when Fixer changes" {
 		t.Fatal(done, err)
 	}
 	if items := itemsOf(t, e, "security."); len(items) != 0 || asks() || len(e.Launched) != 1 {

@@ -6,7 +6,7 @@
 //
 // The page that shows it gives a context:
 //   tags()      API.TagList's rows, in the groups' order
-//   picked      a Set of lower-cased tags picked with ctrl+click in "all tags"
+//   picked      a Set of lower-cased tags picked with ctrl+click in "All tags"
 //   done(key)   reads the page again after a change, then puts the cursor on key's group
 //               (null: none)
 //   goTo(key)   puts the cursor on key's group
@@ -30,8 +30,8 @@ export function tagPanel(g, ctx) {
   const info = tagInfo(g);
   const d = el("div", "mod-detail tag-detail");
   if (info) tagHead(d, g, info, ctx);
-  else if (g) d.append(el("h1", "", T("no tag")), el("div", "facts", Tf("%d mods", g.rows.length)), el("p", "tm-hint", T("mods without tags: select them and press g to tag them")));
-  else if (!ctx.tags().some((t) => t.n)) d.append(el("p", "tm-hint", T("no tags yet: select mods and press g to tag them")));
+  else if (g) d.append(el("h1", "", T("No tag")), el("div", "facts", Tf("%d mods", g.rows.length)), el("p", "tm-hint", T("Mods without tags: select them and press g to tag them")));
+  else if (!ctx.tags().some((t) => t.n)) d.append(el("p", "tm-hint", T("No tags yet. Select mods and press g to tag them.")));
   allTags(d, g ? g.key : null, ctx);
   suggested(d, ctx);
   return d;
@@ -51,7 +51,7 @@ function suggested(d, ctx) {
       const c = el("button", "chip tag-chip auto" + (t.off ? " off" : ""));
       c.type = "button";
       c.append(el("span", "", t.mapped ? t.name + " → " + t.mapped : t.name), el("span", "n", String(t.n)));
-      c.title = t.off ? T("switched off: never suggested") : Tf("suggested for %d mods", t.n);
+      c.title = t.off ? T("Off · never suggested") : Tf("Suggested for %d mods", t.n);
       c.onclick = (e) => {
         const r = c.getBoundingClientRect();
         const answer = async (what, arg = "") => {
@@ -60,15 +60,15 @@ function suggested(d, ctx) {
           await ctx.done(null);
         };
         pop.menu(r.left, r.bottom + 2, [
-          ...(ctx.filter && t.n && !t.off ? [{ label: T("show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
-          t.off ? { label: T("suggest it again"), run: () => answer("on") } : { label: T("never suggest it"), run: () => answer("off") },
-          t.mapped ? { label: T("show under its own name"), run: () => answer("map", "") }
-            : { label: T("show as one of my tags…"), run: () => pop.tagTarget(Tf("show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
+          ...(ctx.filter && t.n && !t.off ? [{ label: T("Show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
+          t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
+          t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
+            : { label: T("Show as one of my tags…"), run: () => pop.tagTarget(Tf("Show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
         ], e.detail === 0, { name: t.name, opener: c });
       };
       cloud.append(c);
     }
-    box.append(el("div", "sub tm-allhead", T("suggested tags")), cloud);
+    box.append(el("div", "sub tm-allhead", T("Suggested tags")), cloud);
   }, () => {});
 }
 
@@ -88,7 +88,7 @@ async function act(ctx, p, key) {
 // tagHead: the tag's note, name, facts, fields and actions.
 function tagHead(d, g, info, ctx) {
   d.append(noteEl({ id: info.tag, note: info.note || "" }, {
-    placeholder: T("what this tag is for (shown in its group row)"),
+    placeholder: T("What this tag is for (shown in its group row)"),
     save: (text) => api.SetTagNote(info.tag, text),
     saved: () => ctx.done(g.key),
     leave: () => ctx.leave(),
@@ -98,14 +98,14 @@ function tagHead(d, g, info, ctx) {
   const h = el("h1", "tm-name", info.tag);
   h.title = T("Rename") + T("; ") + "F2";
   h.ondblclick = () => startRename(d, g, ctx); // keys: F2
-  const pin = el("button", "fact", info.pinned ? T("stop keeping on top") : T("keep on top"));
+  const pin = el("button", "fact", info.pinned ? T("Remove from top") : T("Keep on top"));
   pin.onclick = () => act(ctx, api.PinTag(info.tag, !info.pinned), g.key);
   row.append(h, pin);
   const facts = el("div", "facts");
   facts.append(el("span", "", Tf("%d mods", info.n)));
   const shown = ctx.shown ? ctx.shown(g, info) : g.rows && info.n !== g.rows.length ? Tf("%d shown", g.rows.length) : "";
   if (shown) facts.append(el("span", "", shown));
-  if (info.pinned) facts.append(el("span", "", T("on top")));
+  if (info.pinned) facts.append(el("span", "", T("On top")));
   d.append(row, facts, colorField(info, g, ctx));
   const acts = el("div", "lib-acts");
   const btn = (label, key, run, cls = "") => {
@@ -143,13 +143,13 @@ function colorField(info, g, ctx) {
     v.append(b);
     return b;
   };
-  sw("", T("no colour"), "", " none").onclick = () => set("");
+  sw("", T("No colour"), "", " none").onclick = () => set("");
   for (const name of TAG_PRESETS) sw(name, T(name), tagCSS(name)).onclick = () => set(name);
-  const own = sw("#", cur.startsWith("#") ? cur : T("a colour of your own…"), cur.startsWith("#") ? cur : "", " own");
+  const own = sw("#", cur.startsWith("#") ? cur : T("Custom colour…"), cur.startsWith("#") ? cur : "", " own");
   own.onclick = () => pickOwnColor(own, cur, set);
-  r.append(el("span", "k", T("colour")), v);
+  r.append(el("span", "k", T("Colour")), v);
   fields.append(r);
-  const hint = el("div", "tm-hint", T("a Mod's row colour comes from its first tag; drag its tags in its details to reorder them"));
+  const hint = el("div", "tm-hint", T("A mod's row colour comes from its first tag. Drag its tags in its details to reorder them."));
   const box = el("div", "tm-colorbox");
   box.append(fields, hint);
   return box;
@@ -177,7 +177,7 @@ function allTags(d, curKey, ctx) {
   const used = sortTags(all.filter((t) => t.n)), idle = all.filter((t) => !t.n);
   if (!used.length && !idle.length) return;
   for (const k of picked) if (!used.some((t) => t.tag.toLowerCase() === k)) picked.delete(k);
-  const sub = el("div", "sub tm-allhead", T("all tags"));
+  const sub = el("div", "sub tm-allhead", T("All tags"));
   sub.append(el("span", "cnt", String(used.length)), sortControl(ctx));
   const cloud = el("div", "tm-cloud");
   for (const t of used) {
@@ -201,7 +201,7 @@ function allTags(d, curKey, ctx) {
   const none = ctx.noTag ? ctx.noTag() : null;
   if (none && none.n) {
     const c = el("button", "tm-chip notag" + (none.on ? " cur" : ""));
-    c.append(el("span", "", T("no tag")), el("span", "n", String(none.n)));
+    c.append(el("span", "", T("No tag")), el("span", "n", String(none.n)));
     c.setAttribute("aria-pressed", String(none.on));
     c.onclick = () => none.toggle();
     cloud.append(c);
@@ -212,12 +212,12 @@ function allTags(d, curKey, ctx) {
     const b = el("div", "tm-picked");
     b.append(el("span", "cnt", Tf("%d tags picked", tags.length)));
     const btn = (label, run, cls = "") => { const x = el("button", "btn" + cls, label); x.onclick = run; b.append(x); };
-    btn(T("Merge into…"), () => pop.tagTarget(Tf("merge %s into", tags.join(", ")), used, (into) => confirmMerge(tags, into, ctx)));
+    btn(T("Merge into…"), () => pop.tagTarget(Tf("Merge %s into", tags.join(", ")), used, (into) => confirmMerge(tags, into, ctx)));
     btn(T("Delete tags"), () => confirmDelete(tags, ctx), " danger");
     btn(T("Clear the selection"), () => { picked.clear(); ctx.redraw(); }, " quiet");
     d.append(b);
   }
-  if (idle.length) d.append(el("p", "tm-idle", Tf("on top, but no mod has them: %s", idle.map((t) => t.tag).join(", "))));
+  if (idle.length) d.append(el("p", "tm-idle", Tf("On top, but no mod has them: %s", idle.map((t) => t.tag).join(", "))));
 }
 
 // The all tags chips' order: by how many Mods have them, or by name; either way round. Kept
@@ -250,7 +250,7 @@ function sortControl(ctx) {
   const dir = el("button", "tm-sort-dir" + (sort.desc ? " desc" : ""));
   dir.type = "button";
   dir.innerHTML = icon.up;
-  const label = sort.desc ? T("descending") : T("ascending");
+  const label = sort.desc ? T("Descending") : T("Ascending");
   dir.title = label;
   dir.setAttribute("aria-label", label);
   dir.onclick = () => set({ ...sort, desc: !sort.desc });
@@ -291,7 +291,7 @@ export function editTagNote(box, ctx) {
 
 export function pickMerge(tag, ctx) {
   const others = ctx.tags().filter((t) => t.n && t.tag.toLowerCase() !== tag.toLowerCase());
-  pop.tagTarget(Tf("merge %s into", tag), others, (into) => confirmMerge([tag], into, ctx));
+  pop.tagTarget(Tf("Merge %s into", tag), others, (into) => confirmMerge([tag], into, ctx));
 }
 
 export async function confirmMerge(from, into, ctx) {
@@ -300,17 +300,17 @@ export async function confirmMerge(from, into, ctx) {
   const lines = [
     p.from.join(", ") + "  →  " + p.into,
     p.both ? Tf("%d mods change to %s (%d already had it)", p.lineages, p.into, p.both) : Tf("%d mods change to %s", p.lineages, p.into),
-    T("their notes are joined; tag changes cannot be undone"),
+    T("Their notes are joined. Tag changes cannot be undone"),
   ];
-  pop.confirm(T("Merge tags"), lines, T("merge"), () => act(ctx, api.MergeTags(p.from, p.into), p.into.toLowerCase()), "");
+  pop.confirm(T("Merge tags"), lines, T("Merge"), () => act(ctx, api.MergeTags(p.from, p.into), p.into.toLowerCase()), "");
 }
 
 export async function confirmDelete(tags, ctx) {
   let p;
   try { p = await api.TagPreview(tags, ""); } catch (e) { return say("fail", errText(e)); }
   const lines = [
-    Tf("remove %s from %d mods", p.from.join(", "), p.lineages),
-    T("mod files and lists are not touched; tag changes cannot be undone"),
+    Tf("Remove %s from %d mods", p.from.join(", "), p.lineages),
+    T("Mod files and lists are not touched. Tag changes cannot be undone."),
   ];
   pop.confirm(tags.length > 1 ? T("Delete tags") : T("Delete tag"), lines, T("Delete"), () => act(ctx, api.DeleteTags(p.from), null), "");
 }

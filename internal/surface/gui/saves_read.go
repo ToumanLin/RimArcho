@@ -27,7 +27,7 @@ func factsKey(sv *app.Save) string {
 func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint64) {
 	st := &s.saves
 	if sv.Writing {
-		d.PlayNote = view.T("the game is writing this file: its play facts are read once it has saved")
+		d.PlayNote = view.T("Game is writing this file · play facts are read once it has saved")
 		return
 	}
 	f, err := s.factsOf(r, sv)
@@ -36,7 +36,7 @@ func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint6
 		return
 	}
 	if f == nil && sv.Head == nil && sv.HeadErr != "" { // its start could not be read: neither can the rest
-		d.PlayNote = view.Tf("the save could not be read: %s", view.Humanize(nil, sv.HeadErr))
+		d.PlayNote = view.Tf("Couldn't read the save: %s", view.Humanize(nil, sv.HeadErr))
 		return
 	}
 	if f == nil {
@@ -49,7 +49,7 @@ func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint6
 			}
 		}
 		if why != "" {
-			d.PlayNote = view.Tf("the save could not be read: %s", why)
+			d.PlayNote = view.Tf("Couldn't read the save: %s", why)
 			return
 		}
 		d.Reading = true
@@ -57,7 +57,7 @@ func (s *API) savePlay(r *app.App, sv *app.Save, d *view.SaveDetail, asked uint6
 		return
 	}
 	if m := f.Malformed; m != nil && f.TicksGame == 0 { // broke off before the game's time: nothing to show
-		d.PlayNote = view.Tf("the file breaks off at line %d, before its play facts", m.Line)
+		d.PlayNote = view.Tf("File breaks off at line %d, before its play facts", m.Line)
 		return
 	}
 	keep := map[string]*savefile.Facts{factsKey(sv): f}
@@ -127,7 +127,7 @@ func (s *API) readSelectedLoop(sv *app.Save) {
 			case err != nil:
 				why = view.Humanize(nil, err.Error())
 			case f == nil:
-				why = view.T("the file changed while it was read; the game may be writing it")
+				why = view.T("File changed while being read. The game may be writing it.")
 			default:
 				read = f
 			}
@@ -211,7 +211,7 @@ func (s *API) startSavesIndex(l *app.SaveList, first string, visit uint64) {
 				}
 				read = done
 				// "n/m" makes the status line a progress bar (16 §11 A11)
-				text := view.Tf("reading the saves %d/%d  %s", done, total, name)
+				text := view.Tf("Reading saves %d/%d  %s", done, total, name)
 				s.tasks.Update(task, func(t *app.Task) { t.Phase, t.Done, t.Total = text, done, total })
 				st.mu.Lock()
 				st.lineRead, st.lineTotal = done, total
@@ -244,20 +244,20 @@ func (s *API) startSavesIndex(l *app.SaveList, first string, visit uint64) {
 		ev := &SavesReadEvent{Done: true}
 		switch {
 		case stopped:
-			ev.Text = view.Tf("stopped reading the saves: %d read are kept", read)
+			ev.Text = view.Tf("Stopped reading saves · %d read are kept", read)
 			s.tasks.Finish(task, app.TaskStopped, ev.Text)
 		case err != nil:
 			reason := view.Humanize(nil, err.Error())
 			ev.Error = failedText(view.TaskSaves, view.Tf("%d saves", n), reason)
 			s.endSelf(task, errors.New(reason), "")
 		case failed > 0:
-			ev.Text = view.Tf("read %d saves; %d could not be read: %s", read-failed, failed, why)
+			ev.Text = view.Tf("%d saves read · %d unreadable: %s", read-failed, failed, why)
 			s.endSelf(task, nil, ev.Text)
 		default:
 			if read == 1 {
-				ev.Text = view.T("read 1 save")
+				ev.Text = view.T("1 save read")
 			} else {
-				ev.Text = view.Tf("read %d saves", read)
+				ev.Text = view.Tf("%d saves read", read)
 			}
 			s.endSelf(task, nil, ev.Text)
 		}

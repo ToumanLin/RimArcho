@@ -109,7 +109,7 @@ func (c *chState) build() {
 			c.rows = append(c.rows, chRow{text: "  " + r.Name + "  " + r.Source + "  " + r.Installed + " → " + r.Available + "  " + strings.Join(r.UsedIn, ", "), kind: chPending, pend: r, key: "pend:" + r.ID})
 		}
 		if len(c.subscriptions.Pending) == 0 {
-			add("  "+T("no known updates; check a source above"), chDim)
+			add("  "+T("No known updates. Check a source above."), chDim)
 		}
 	}
 	if c.subscriptions != nil {
@@ -128,7 +128,7 @@ func (c *chState) build() {
 			c.rows = append(c.rows, chRow{text: "  " + r.Name + "  " + T("removed from the Workshop"), kind: chGone, gone: r, key: k})
 			if c.open[k] {
 				add("    "+T("The author deleted the Workshop page or made it private; your installed copy still works, but Steam will never update it."), chDim)
-				add("    "+T("After unsubscribing, you cannot download it again. To keep it, back up this version first."), chDim)
+				add("    "+T("After unsubscribing, it cannot be downloaded again. To keep it, back up this version first."), chDim)
 			}
 		}
 	}
@@ -140,14 +140,14 @@ func (c *chState) build() {
 	// "\x00" parts are drawn as a key and its label (changeLines)
 	switch {
 	case c.of != "":
-		add("  "+Tf("only %s", c.ofName)+"  "+T("esc shows every mod"), chScope)
+		add("  "+Tf("Only %s", c.ofName)+"  "+T("esc shows every mod"), chScope)
 	case c.library:
 		add("  "+T("every mod")+"  "+p.Since+"\x00a\x00"+Tf("list “%s”", p.Plan), chScope)
 	default:
 		add("  "+Tf("list “%s”", p.Plan)+"  "+p.Since+"\x00a\x00"+T("every mod"), chScope)
 	}
 	if p.NoScan {
-		add("  "+T("no scan yet (R scans)"), chDim)
+		add("  "+T("No scan yet (R scans)"), chDim)
 		return
 	}
 	c.tiered(p.Rows, "  ")
@@ -320,7 +320,7 @@ func (m *model) armLock(ref, prompt, name string) tea.Cmd {
 		return nil
 	}
 	return m.arm("p", note+"  "+Tf(prompt, name), func(m *model) tea.Cmd {
-		m.act(Tf("backed up %s", name), "pin", ref)
+		m.act(Tf("Backed up %s", name), "pin", ref)
 		m.reload()
 		m.loadChanges()
 		return nil
@@ -353,7 +353,7 @@ func (m *model) changesRowKey(s string, r *chRow, mod *modchanges.Row, pend *vie
 		case mod != nil && m.subscriptionOf(mod.ID):
 			return m.removeSubscription(mod.Ref, mod.Mod), true
 		}
-		m.say(sayInfo, T("not a subscription RimArcho keeps: Steam's are unsubscribed in the mod library"))
+		m.say(sayInfo, T("Not a RimArcho subscription. Steam subscriptions are removed in the mod library."))
 		return nil, true
 	}
 	if r != nil && r.kind == chSource && s == "enter" {
@@ -479,7 +479,7 @@ func has(r *modchanges.Row, kind string) bool {
 // openChangeNotes opens a Workshop item's change notes.
 func (m *model) openChangeNotes(ws string) tea.Cmd {
 	if !view.IsNumber(ws) {
-		m.say(sayInfo, T("no Workshop ID: not a Workshop mod"))
+		m.say(sayInfo, T("No Workshop ID: not a Workshop mod"))
 		return nil
 	}
 	open := m.opts.OpenURL
@@ -489,7 +489,7 @@ func (m *model) openChangeNotes(ws string) tea.Cmd {
 	if err := open(view.ChangeNotesURL(ws)); err != nil {
 		m.say(sayFail, err.Error())
 	} else {
-		m.say(sayOK, T("opened the change notes"))
+		m.say(sayOK, T("Opened the change notes"))
 	}
 	return nil
 }
@@ -562,24 +562,24 @@ func (m *model) changesPairs() [][2]string {
 	switch {
 	case r == nil:
 	case r.kind == chSource:
-		pairs = append(pairs, [2]string{"enter", T("check this source")})
+		pairs = append(pairs, [2]string{"enter", T("Check this source")})
 	case r.kind == chGone:
-		pairs = append(pairs, [2]string{"enter", T("open")}, [2]string{"p", T("Backup this version")}, [2]string{"l", T("Show in the mod library")})
+		pairs = append(pairs, [2]string{"enter", T("Open")}, [2]string{"p", T("Backup this version")}, [2]string{"l", T("Show in the mod library")})
 	case r.kind == chPending:
 		later = append(later, [2]string{"l", T("Show in the mod library")})
 		pairs = append(pairs, [2]string{"u", T("Update subscription")})
 		if r.pend.Kind != app.LibWorkshop {
-			pairs = append(pairs, [2]string{"Del", T("remove subscription")})
+			pairs = append(pairs, [2]string{"Del", T("Remove subscription")})
 		}
 		later = append(later, [2]string{"p", T("Backup this version first")})
 		if r.pend.Opens != "" {
-			later = append(later, [2]string{"ctrl+w", T("open the source page")})
+			later = append(later, [2]string{"ctrl+w", T("Open the source page")})
 		}
 	case r.kind == chMod:
 		if r.mod.Present {
 			later = append(later, [2]string{"l", T("Show in the mod library")})
 		}
-		pairs = append(pairs, [2]string{"enter", T("open")})
+		pairs = append(pairs, [2]string{"enter", T("Open")})
 		if r.mod.HasFiles() {
 			pairs = append(pairs, [2]string{"i", T("files")})
 		}
@@ -587,7 +587,7 @@ func (m *model) changesPairs() [][2]string {
 			pairs = append(pairs, [2]string{a.Key, a.Label})
 		}
 	default:
-		pairs = append(pairs, [2]string{"enter", T("open")})
+		pairs = append(pairs, [2]string{"enter", T("Open")})
 	}
 	if len(c.shownPending()) > 1 {
 		pairs = append(pairs, [2]string{"U", T("Update all")})

@@ -102,7 +102,7 @@ export async function list() {
   drawPackRows();
   if (!L.rows.length) card.append(el("div", "empty-state", T("No packs yet. A pack is a frozen copy of a list, with its own saves.")));
   w.append(card);
-  if (L.others) w.append(el("div", "muted note", Tf("%d packs belong to other games; switch the game to see them", L.others)));
+  if (L.others) w.append(el("div", "muted note", Tf("%d packs belong to other games. Switch the game to see them.", L.others)));
   ui.renderHints();
   pollWhileBuilding(list);
   read.finish();
@@ -154,7 +154,7 @@ export async function pack(name) {
   // a dry run that could not run (a game is running): say so, not "no warnings"
   if (P.unchecked) w.querySelector(".page-head").after(el("p", "muted note", P.unchecked));
   const sec = el("section", "sec");
-  const heading = el("h2", "label", T("the mods, in load order"));
+  const heading = el("h2", "label", T("Mods in load order"));
   heading.id = "pack-mods-heading";
   sec.append(heading);
   const card = modCard = el("div", "card data-table pack-mods");
@@ -162,7 +162,7 @@ export async function pack(name) {
   card.setAttribute("role", "table");
   drawModRows();
   sec.append(card);
-  w.append(sec, pathContent(el("div", "muted note dir"), T("folder") + ": " + P.dir, [P.dir]));
+  w.append(sec, pathContent(el("div", "muted note dir"), T("Folder") + ": " + P.dir, [P.dir]));
   ui.renderHints(); // the list and a pack's page share the screen: their keys differ
   read.finish();
 }
@@ -185,8 +185,8 @@ export async function launchPack(name) {
 
 // moveAndLaunch: one confirmation lists the moves, then the pack launches after them (10 §3).
 function moveAndLaunch(name, moves) {
-  pop.confirm(T("Move the other versions into the backup library"), moves, T("move and go on"), async () => {
-    say("busy", T("moving into the backup library…"));
+  pop.confirm(T("Move the other versions into the backup library"), moves, T("Move and continue"), async () => {
+    say("busy", T("Moving into the backup library…"));
     let o2;
     try { o2 = await api.PackLaunch(name, true); } catch (e) { return say("fail", errText(e)); }
     sayLaunched(o2);
@@ -210,7 +210,7 @@ async function exportPack(list) {
     const t = await api.PackExport(name, "", list);
     if (t) say("ok", t);
   } catch (e) {
-    pop.ask(list ? T("Export the list") : T("export the pack"), T("the new file") + ": " + name + (list ? ".archolist.json" : ".archopack"), async (file) => {
+    pop.ask(list ? T("Export the list") : T("Export pack"), T("New file") + ": " + name + (list ? ".archolist.json" : ".archopack"), async (file) => {
       if (!file) return;
       try { say("ok", await api.PackExport(name, file, list)); } catch (e2) { say("fail", errText(e2)); }
     });
@@ -222,7 +222,7 @@ async function removePack() {
   const name = P.name;
   let links;
   try { links = await api.PackRemovePreview(name); } catch (e) { return say("fail", errText(e)); }
-  pop.confirm(T("Move to the recycle bin"), [Tf("pack %s goes to the recycle bin; you can restore it from there", name), ...(links || [])], T("Move to the recycle bin"), async () => {
+  pop.confirm(T("Move to the recycle bin"), [Tf("Pack %s goes to the recycle bin and can be restored from there", name), ...(links || [])], T("Move to the recycle bin"), async () => {
     try { say("ok", await api.PackRemove(name)); } catch (e) { return say("fail", errText(e)); }
     await ui.reload();
     ui.go("packs");
@@ -250,7 +250,7 @@ function buildCard(u) {
   card.dataset.build = u.name;
   const head = el("div", "pack");
   const left = el("div", "l");
-  left.append(el("div", "name", u.running ? Tf("creating pack %s", u.name) : u.name), el("div", "sub word-facts", u.facts || ""));
+  left.append(el("div", "name", u.running ? Tf("Creating pack %s", u.name) : u.name), el("div", "sub word-facts", u.facts || ""));
   const right = el("div", "r");
   if (u.running) {
     right.append(button(T("Stop"), "", held(async () => {
@@ -258,8 +258,8 @@ function buildCard(u) {
     })));
   } else {
     right.append(button(T("Create again"), "", () => startBuild(u.name), "", "pack-build"));
-    right.append(button(T("Delete what it copied"), "", () => pop.confirm(T("Delete what it copied"), [Tf("the unfinished pack %s and what it copied (%s) are deleted; your mods are not touched", u.name, u.copied || "?")], T("Delete what it copied"), async () => {
-      say("busy", T("deleting what it copied…"));
+    right.append(button(T("Delete what it copied"), "", () => pop.confirm(T("Delete what it copied"), [Tf("The unfinished pack %s and what it copied (%s) are deleted. Mods are not touched.", u.name, u.copied || "?")], T("Delete what it copied"), async () => {
+      say("busy", T("Deleting what it copied…"));
       try { say("ok", await api.PackRemoveUnfinished(u.name)); } catch (e) { say("fail", errText(e)); }
       redraw();
     }), "danger", "pack-remove-unfinished"));
@@ -302,12 +302,12 @@ export function packEvent(ev) {
     return redraw();
   }
   if (S.screen === "build") return drawBuild();
-  if (S.screen !== "packs" || S.packFocus) { say("busy", Tf("creating pack %s", ev.name) + "  " + ev.text); return; }
+  if (S.screen !== "packs" || S.packFocus) { say("busy", Tf("Creating pack %s", ev.name) + "  " + ev.text); return; }
   const card = document.querySelector(`.card.build[data-build="${CSS.escape(ev.name)}"]`);
   if (!card) return list();
   const body = card.querySelector(".progwrap");
   if (body) { body.innerHTML = ""; body.append(progressBox(ev, card.querySelector(".name"))); }
-  factText(card.querySelector(".sub"), T("creating"), ev.text);
+  factText(card.querySelector(".sub"), T("Creating"), ev.text);
 }
 
 // ---- Create a pack (the plan's sub-page) ----
@@ -358,7 +358,7 @@ function blocker(p) {
   let why = p.ok ? "" : p.why, toGo = p.toGo || "", toNeeds = !!p.toNeeds;
   if (!texMeasured()) {
     if (toGo === "textures") { why = ""; toGo = ""; }
-    if (!why && B.tex > 0 && !p.toolOk) { why = T("install the DDS encoder (todds) first, or create it without converting textures"); toGo = "textures"; }
+    if (!why && B.tex > 0 && !p.toolOk) { why = T("Install the DDS encoder (todds) first, or create without converting textures"); toGo = "textures"; }
   }
   return { why, toGo, toNeeds };
 }
@@ -368,10 +368,10 @@ function texStep(s, p) {
   const out = { ...s, level: "", more: [], go: "", count: true };
   out.text = B.tex <= 0
     ? T("The PNGs are copied as they are. Converted to DDS the game loads faster and uses less video memory: pre-convert keeps their size, slim also shrinks them.")
-    : T("pick a choice, then “count the textures” to see how many PNG become DDS and the size after");
+    : T("Pick an option, then “Count the textures” shows how many PNG become DDS and the size after");
   if (B.tex > 0 && !p.toolOk) {
     out.level = "bad"; out.go = "textures";
-    out.more = [T("the DDS encoder (todds) is not installed: install it in Library > Texture optimisation")];
+    out.more = [T("DDS encoder (todds) not installed. Install it in Library > Texture optimisation.")];
   }
   return out;
 }
@@ -486,23 +486,23 @@ function drawBuild() {
   const revRow = el("label", "xc-check bd-rev");
   const rev = el("input"); rev.type = "checkbox"; rev.id = "pk-rev"; rev.checked = B.update;
   rev.onchange = () => { closeDryRun(); B.update = rev.checked; syncButton(); };
-  revRow.append(rev, el("span", "t"), el("span", "xc-hint", T("its Mods are replaced; its saves and settings stay")));
+  revRow.append(rev, el("span", "t"), el("span", "xc-hint", T("Mods are replaced · saves and settings stay")));
   // the list's Mod settings go into the pack unless the player leaves them out (10 §1)
   const setRow = el("label", "xc-check");
   const set = el("input"); set.type = "checkbox"; set.checked = !B.noSettings;
   set.onchange = () => { closeDryRun(); B.noSettings = !set.checked; };
-  setRow.append(set, el("span", "", T("include Mod options")), el("span", "xc-hint", T("this list's Mod options, written into the pack's own settings on its first launch")));
+  setRow.append(set, el("span", "", T("Include Mod options")), el("span", "xc-hint", T("This list's Mod options, written into the pack's settings on first launch")));
   // every Mod stays either way; the player decides whether its other game versions' folders go too (10 §2)
   const trimRow = el("label", "xc-check");
   const trim = el("input"); trim.type = "checkbox"; trim.id = "pk-trim"; trim.checked = !B.keep;
   trim.onchange = () => { B.keep = !trim.checked; measureBuild(B.tex || 0); };
-  trimRow.append(trim, el("span", "", T("leave out other game versions' folders")), el("span", "xc-hint", T("every Mod stays in the pack; only folders this game does not load are left out")));
+  trimRow.append(trim, el("span", "", T("Leave out other game versions' folders")), el("span", "xc-hint", T("Every mod stays in the pack. Only folders this game does not load are left out")));
   bc.append(nameRow, nameError, revRow, setRow, trimRow);
   basics.append(bc);
 
   // the four things building does; while it builds, where it is
   const steps = el("section", "sec");
-  const stepsH = el("h2", "label", T("what creating does"));
+  const stepsH = el("h2", "label", T("What creating does"));
   steps.append(stepsH);
   area(steps, stepsH);
   const sc2 = el("div", "card bd-steps");
@@ -561,19 +561,19 @@ function drawBuild() {
   if (p.before) {
     const v = el("span", "v");
     v.id = "pk-size";
-    v.append(p.before + " → ", texMeasured() ? el("b", "", p.after) : el("span", "muted", T("not counted for this choice")));
+    v.append(p.before + " → ", texMeasured() ? el("b", "", p.after) : el("span", "muted", T("Not counted for this choice")));
     row(T("Size"), v);
   } else {
-    const v = el("span", "v muted", T("worked out once the problems are fixed"));
+    const v = el("span", "v muted", T("Worked out once the problems are fixed"));
     v.id = "pk-size";
     row(T("Size"), v);
   }
-  row(T("saves"), p.saves);
+  row(T("Saves"), p.saves);
   row(T("Location"), copyablePath(el("span", "v path", p.dir), p.dir));
   side.append(kv);
   const go1 = el("button", "btn primary bd-go");
   go1.dataset.envWrite = "pack-build";
-  go1.append(T("create pack"), keyCaps("B"));
+  go1.append(T("Create pack"), keyCaps("B"));
   go1.onclick = () => go();
   const dry = button(T("Preview"), "V", () => dryRun());
   dry.title = T("See the list first, write nothing"); // the label is the verb, the sentence its tooltip (#78)
@@ -593,7 +593,7 @@ function drawBuild() {
   const un = L.un.filter((u) => !(S.packBuild && S.packBuild.name === u.name));
   if (un.length) {
     const s = el("section", "sec");
-    s.append(el("h2", "label", T("unfinished packs")));
+    s.append(el("h2", "label", T("Unfinished packs")));
     for (const u of un) s.append(buildCard(u));
     w.append(s);
   }
@@ -611,7 +611,7 @@ function syncRevision() {
   const row = $(".bd-rev");
   if (!row) return;
   row.hidden = !B.rev;
-  if (B.rev) row.querySelector(".t").textContent = Tf("make revision %d of this pack", B.rev + 1);
+  if (B.rev) row.querySelector(".t").textContent = Tf("Make revision %d of this pack", B.rev + 1);
 }
 
 // syncButton: create is enabled only when nothing stops the build; the line under it says
@@ -626,11 +626,11 @@ function syncButton() {
   const b = blocker(p);
   if (B.error) reason = B.error;
   else if (!B.loading && b.why) { reason = b.why; toNeeds = b.toNeeds; toGo = b.toGo; }
-  else if (S.packBuild) reason = Tf("creating pack %s", S.packBuild.name);
-  else if (building()) reason = T("another pack is being created; wait for it to finish");
+  else if (S.packBuild) reason = Tf("Creating pack %s", S.packBuild.name);
+  else if (building()) reason = T("Another pack is being created. Wait for it to finish.");
   else if (B.nameErr && !(B.update && B.rev)) reason = B.nameErr;
   go1.disabled = B.loading || !!B.error || !!reason;
-  go1.firstChild.textContent = B.update && B.rev ? T("create the new revision") : T("create pack");
+  go1.firstChild.textContent = B.update && B.rev ? T("Create new revision") : T("Create pack");
   why.classList.toggle("busy", !!S.packBuild && p.ok);
   why.innerHTML = "";
   why.hidden = !reason;
@@ -720,11 +720,11 @@ export function packsKey(e) {
 export function hintList() {
   const tail = [{ key: "shift+1–8", label: T("Pages") }, { key: "?", label: T("All keys") }];
   if (S.screen === "build") {
-    return [{ key: "B", label: T("create pack") }, { key: "V", label: T("see the list first") }, { key: "D", label: T("Textures") },
-      { key: "esc", label: T("back to the list") }, ...tail];
+    return [{ key: "B", label: T("Create pack") }, { key: "V", label: T("See the list first") }, { key: "D", label: T("Textures") },
+      { key: "esc", label: T("Back to list") }, ...tail];
   }
   if (S.packFocus) {
     return [{ key: "L", label: T("Play") }, { key: "e", label: T("Export") }, { key: "E", label: T("Export the list") }, { key: "Del", label: T("Move to the recycle bin") }, ...tail];
   }
-  return [{ key: "↑↓", label: T("move") }, { key: "enter", label: T("open") }, { key: "B", label: T("Create a pack") }, ...tail];
+  return [{ key: "↑↓", label: T("Move") }, { key: "enter", label: T("Open") }, { key: "B", label: T("Create a pack") }, ...tail];
 }

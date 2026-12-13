@@ -66,9 +66,9 @@ func (s *API) readSecurity() {
 			case err != nil && !errors.Is(err, app.ErrHelperStopped):
 				s.endSelf(task, errors.New(view.Humanize(nil, firstLine(out)+" "+err.Error())), "")
 			case done < total:
-				s.endSelf(task, nil, view.Tf("%d of %d Mods read, the rest after the next scan", done, total))
+				s.endSelf(task, nil, view.Tf("%d of %d mods read · the rest after the next scan", done, total))
 			default:
-				s.endSelf(task, nil, view.Tf("%d Mods read", done))
+				s.endSelf(task, nil, view.Tf("%d mods read", done))
 			}
 		}
 		s.mu.Lock()

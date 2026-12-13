@@ -142,7 +142,7 @@ func (m *model) position() string {
 	default:
 		p = m.focus.title() + "  " + idx()
 		if c.filter != "" || c.kind != cStaging && m.bar.active() {
-			p += "  " + T("filtered")
+			p += "  " + T("Filtered")
 		}
 	}
 	if n := m.selCount(); n > 0 && m.tab == tabList {

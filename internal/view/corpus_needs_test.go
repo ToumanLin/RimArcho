@@ -56,7 +56,7 @@ func TestCorpusNeeds(t *testing.T) {
 		t.Fatalf("no item %q in %+v", sub, n.Items)
 		return nil
 	}
-	dep := find("seems to need Lib")
+	dep := find("may need Lib")
 	if dep.Group != view.GroupDeps || dep.Counted || dep.Evidence == nil || dep.Evidence.Kind != view.EvCorpus ||
 		!strings.Contains(dep.Evidence.Source, "40 of 50 (80%)") {
 		t.Errorf("observed prerequisite: %+v %+v", dep, dep.Evidence)
@@ -66,8 +66,8 @@ func TestCorpusNeeds(t *testing.T) {
 		!strings.Contains(pair.Evidence.Source, "30 of 40 (75%)") || !strings.Contains(pair.Evidence.Source, "2 of 100 (2%)") {
 		t.Errorf("known-bad pair: %+v %+v", pair, pair.Evidence)
 	}
-	own := find("this is the mod's own problem")
-	if own.Counted || !own.Dim || own.Section != view.SectionHint || !strings.Contains(own.Why, "not your list's") {
+	own := find("has a known error of its own")
+	if own.Counted || !own.Dim || own.Section != view.SectionHint || !strings.Contains(own.Why, "Not specific to this list") {
 		t.Errorf("known error: %+v", own)
 	}
 	weak := find("weaker order preference")
@@ -142,8 +142,8 @@ func TestPatternCard(t *testing.T) {
 		t.Fatal(err)
 	}
 	c := view.PatternCardOf(e.App, b.St, path, "E1")
-	if c == nil || c.Ref != "pattern:g:xref.def" || !strings.HasPrefix(c.Summary, "this kind of error is usually: ") ||
-		len(c.Causes) == 0 || !strings.HasPrefix(c.Next, "try first: ") || len(c.Fixes) < 2 || !strings.Contains(c.Seen, "shared 1.6 logs") {
+	if c == nil || c.Ref != "pattern:g:xref.def" || !strings.HasPrefix(c.Summary, "This kind of error is usually: ") ||
+		len(c.Causes) == 0 || !strings.HasPrefix(c.Next, "Try first: ") || len(c.Fixes) < 2 || !strings.Contains(c.Seen, "shared 1.6 logs") {
 		t.Fatalf("card: %+v", c)
 	}
 	// a def that names a missing def: an error while loading, medium
@@ -151,7 +151,7 @@ func TestPatternCard(t *testing.T) {
 		t.Errorf("severity: %q %q %q", c.Level, c.LevelText, c.Impact)
 	}
 	lines := c.Lines()
-	if !strings.HasPrefix(lines[0], "community background  ") {
+	if !strings.HasPrefix(lines[0], "Community background  ") {
 		t.Errorf("card lines: %q", lines)
 	}
 	text := []string{"log:E1 xref-missing x1", "  message: m", "  pattern: pattern:g:xref.def  a def …", "    evidence: community", "    causes: x", "  known-error: pattern:m:x  …", "    repeat-uploads: y", "next:", "  archo x"}

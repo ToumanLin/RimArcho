@@ -64,7 +64,7 @@ func (s *API) WorkshopFolder(target string) (*FirstRunFolder, error) {
 		info.Replace = st.Mode().IsRegular()
 	}
 	if info.Free >= 0 && info.Free < info.Bytes*2 {
-		info.Error = view.T("not enough free space")
+		info.Error = view.T("Not enough free space")
 	}
 	return info, nil
 }
@@ -122,7 +122,7 @@ func (s *API) PickManagerImport() (string, error) {
 	if s.x.native == nil {
 		return "", nil
 	}
-	return s.x.native.openFile(view.T("Import from RimSort, RimCrow, RimPy or RimStack"), [][2]string{{"Manager program or data", "*.exe;*.db;*.json;*.xml;*.rml;*.txt"}, {"all files", "*.*"}})
+	return s.x.native.openFile(view.T("Import from RimSort, RimCrow, RimPy or RimStack"), [][2]string{{"Manager program or data", "*.exe;*.db;*.json;*.xml;*.rml;*.txt"}, {"All files", "*.*"}})
 }
 
 type managerPreview struct {
@@ -176,7 +176,7 @@ func (s *API) managerReport(kind, path string, dry bool) (string, error) {
 	case "rimstack-rules":
 		r, err = s.a.ImportRimStackRules(path, dry)
 	default:
-		return "", errors.New("choose a RimCrow database or RimSort user rules")
+		return "", errors.New("Choose a RimCrow database or RimSort user rules")
 	}
 	if err != nil {
 		return "", err
@@ -206,7 +206,7 @@ func (s *API) PreviewManagerImport(kind, path string) (*ManagerPreview, error) {
 		return nil, err
 	}
 	if signature != s.managerSourceSignature(kind, path) {
-		return nil, errors.New("source data changed; preview it again")
+		return nil, errors.New("Source data changed. Preview it again.")
 	}
 	s.x.manager = &managerPreview{kind, path, envID, signature, s.a.Store.ChangeKey(), s.x.seq}
 	preview := &ManagerPreview{Text: text, Request: s.x.seq}
@@ -245,10 +245,10 @@ func (s *API) applyManagerImport(request uint64, ids []string, selected bool) (s
 		envID = e.ID
 	}
 	if p == nil || p.Sequence != request || p.Sequence != s.x.seq || p.Env != envID || p.State != s.a.Store.ChangeKey() {
-		return "", errors.New("import preview changed; preview it again")
+		return "", errors.New("Import preview changed. Preview it again.")
 	}
 	if p.Signature != s.managerSourceSignature(p.Kind, p.Path) {
-		return "", errors.New("source data changed; preview it again")
+		return "", errors.New("Source data changed. Preview it again.")
 	}
 	var text string
 	if p.Kind == "rimcrow" && selected {

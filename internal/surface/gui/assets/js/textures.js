@@ -60,11 +60,11 @@ async function readInfo(entryRead = null) {
 // them, so nothing is converted here; RimArcho's earlier DDS can go back, and the game's cache
 // per data folder is shown.
 function draw17(w, I) {
-  w.append(el("div", "label section", T("textures on RimWorld 1.7")));
+  w.append(el("div", "label section", T("Textures on RimWorld 1.7")));
   const card = el("section", "card settings");
-  setRow(card, T("the game encodes PNG textures itself"), [T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"), T("a DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7")]);
+  setRow(card, T("The game encodes PNG textures itself"), [T("it picks each texture's format and keeps the result in its texture cache, so only the first launch takes longer"), T("A DDS next to a PNG skips that choice: RimArcho converts nothing for 1.7")]);
   if (I.made) {
-    setRow(card, T("RimArcho's DDS"), T("made earlier: remove them and the game encodes those textures itself"),
+    setRow(card, T("RimArcho's DDS"), T("Made earlier: remove them and the game encodes those textures itself"),
       el("span", "muted", I.made), button(T("Remove every converted texture…"), "", () => clean("all"), "primary", "textures-clean"));
   }
   w.append(card);
@@ -91,22 +91,22 @@ function cacheSection() {
   const c = X.cache;
   if (!c || !(c.rows || []).length) return null;
   const box = el("div", "tex-cache");
-  box.append(el("div", "label section", T("the game's texture cache")));
+  box.append(el("div", "label section", T("Game texture cache")));
   const card = el("section", "card settings");
-  setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("a pack has its own: its first launch encodes every texture")]);
+  setRow(card, c.total, [T("RimWorld 1.7 encodes PNG textures itself and keeps them per data folder"), T("A pack has its own · its first launch encodes every texture")]);
   for (const r of c.rows) {
     const kind = r.kind === "pack" ? T("Pack") : r.kind === "gone" ? T("gone") : T("Game config");
     const row = setRow(card, kind + "  " + (r.name || "—"), [{ text: r.data, paths: [r.data] }, r.note], el("span", r.clean ? "warn" : "muted", r.size || "—"));
     row.dataset.kind = r.kind;
   }
-  if (c.clean) setRow(card, "", T("the caches of packs and Game Configs that no longer exist, and old versions an update left"),
+  if (c.clean) setRow(card, "", T("Caches of packs and game configs that no longer exist, and old versions left by updates"),
     button(Tf("Clean up %s…", c.clean), "", () => cleanCache(c), "danger", "texture-caches-clean"));
   box.append(card);
   return slot(box, "cache");
 }
 
 function cleanCache(c) {
-  pop.confirm(Tf("Clean up %s…", c.clean), [T("the caches of packs and Game Configs that no longer exist, and old versions an update left"), T("the game does not read them; nothing it uses is deleted")], Tf("Clean up %s…", c.clean), async () => {
+  pop.confirm(Tf("Clean up %s…", c.clean), [T("Caches of packs and game configs that no longer exist, and old versions left by updates"), T("The game does not read them. Nothing it uses is deleted")], Tf("Clean up %s…", c.clean), async () => {
     try { say("ok", await api.TextureCachesClean()); } catch (e) { say("fail", errText(e)); }
     readCache();
   });
@@ -123,7 +123,7 @@ export function event(ev) {
     return;
   }
   X.prog = ev;
-  if (S.screen !== "textures") { say("busy", T("converting textures") + "  " + ev.text); return; }
+  if (S.screen !== "textures") { say("busy", T("Converting textures") + "  " + ev.text); return; }
   $("#screen").querySelectorAll(".choice-control").forEach((s) => { s.disabled = true; });
   const f = $("#screen .tex-foot");
   if (f && X.info) f.replaceWith(slot(foot(X.info, X.page), "foot"));
@@ -154,7 +154,7 @@ function select(f, values, labels, value, onchange) {
 function pending(lines = 1) {
   const s = el("span", "skel tex-pending");
   s.setAttribute("role", "img");
-  s.setAttribute("aria-label", T("reading textures…"));
+  s.setAttribute("aria-label", T("Reading textures…"));
   for (let i = 0; i < lines; i++) s.append(el("span", "bar"));
   return s;
 }
@@ -163,7 +163,7 @@ function pending(lines = 1) {
 // count, a stop or leaving the page drops this one (16 §3.1).
 async function count() {
   if (S.screen !== "textures" || X.loading) return;
-  const read = X.countRead = beginPageRead("textures", { keep: true, label: "reading textures…", retry: open });
+  const read = X.countRead = beginPageRead("textures", { keep: true, label: "Reading textures…", retry: open });
   const n = ++X.seq;
   const before = X.before = { page: X.page, at: X.at, old: X.old };
   const at = { scope: X.scope, scale: X.scale, ctx: context() };
@@ -236,19 +236,19 @@ function draw(measurements = false) {
   if (I.game17) { draw17(w, I); sc.scrollTop = top; return; }
 
   // the encoder
-  w.append(el("div", "label section", T("encoder")));
+  w.append(el("div", "label section", T("Encoder")));
   const enc = el("section", "card settings");
-  setRow(enc, T("the DDS encoder"), I.toolOk ? null : [I.offer, I.offerTo && { text: "→ " + I.offerTo, paths: [I.offerTo] }], I.toolOk ? factText(el("span", "muted"), { text: I.tool, paths: [I.toolPath] }) : null,
+  setRow(enc, T("DDS encoder"), I.toolOk ? null : [I.offer, I.offerTo && { text: "→ " + I.offerTo, paths: [I.offerTo] }], I.toolOk ? factText(el("span", "muted"), { text: I.tool, paths: [I.toolPath] }) : null,
     I.toolOk || !I.offer ? null : button(T("Download todds…"), "", () => install(I), "primary"));
   if (!I.toolOk) enc.querySelectorAll(".l > .sub.word-facts").forEach((s) => s.classList.add("one-line"));
   if (!I.toolOk) enc.querySelector(".name").after(pathContent(el("div", "sub warn"), I.tool, [I.toolPath]));
   w.append(slot(enc, "encoder"));
 
   // what is there
-  w.append(el("div", "label section", T("what is there")));
+  w.append(el("div", "label section", T("What is there")));
   const now = el("section", "card settings");
   setRow(now, T("mods"), Tf("%d mods", I.mods),
-    select("scope", ["plan", "all"], [T("the current plan"), T("every installed mod")], X.scope, (v) => { X.scope = v; readInfo(); }));
+    select("scope", ["plan", "all"], [T("the current plan"), T("Every installed mod")], X.scope, (v) => { X.scope = v; readInfo(); }));
   const png = slot(setRow(now, "PNG", p && !p.loading ? p.png : null, p?.loading ? pending() : null), "png");
   png.hidden = !p;
   const ours = slot(setRow(now, T("RimArcho's DDS"), p ? [p.ours, p.staleText] : null, button(T("Remove every converted texture…"), "", () => clean(), "danger", "textures-clean")), "ours");
@@ -259,9 +259,9 @@ function draw(measurements = false) {
   if (cache) w.append(cache);
 
   // what converting does
-  w.append(slot(el("div", "label section", T("what converting does")), "convert-label"));
+  w.append(slot(el("div", "label section", T("What converting does")), "convert-label"));
   const est = el("section", "card settings");
-  setRow(est, T("scale"), T("scaling shrinks them further; never below 128 px, masks stay full size"),
+  setRow(est, T("scale"), T("Scaling shrinks them further, never below 128 px. Masks stay full size"),
     select("scale", I.scales, I.labels, X.scale, (v) => { X.scale = Number(v); draw(); }));
   const facts = [...(p?.estFacts || [])];
   // video memory before and after as a bar named by its sentence (V7), not a second line
@@ -271,7 +271,7 @@ function draw(measurements = false) {
   const estimate = slot(setRow(est, T("Convert"), p && !p.loading ? facts : null, p?.loading ? pending() : null), "estimate");
   estimate.hidden = !p;
   if (vram) estimate.querySelector(".l").append(shrinkBar(vram));
-  setRow(est, "", T("You can undo it: the PNGs stay.")).title = T("the PNGs stay; RimArcho writes a .dds next to each and can take them all back");
+  setRow(est, "", T("This can be undone: the PNGs stay.")).title = T("The PNGs stay. RimArcho writes a .dds next to each and can remove them all");
   w.append(est);
   w.append(slot(foot(I, p), "foot"));
 
@@ -322,7 +322,7 @@ function textureRows(p, old = null) {
       if (c.key !== "name" && r.pending) { tr.append(pending()); continue; }
       const cell = el("span", "cell" + (c.key === "name" ? " n" : "") + (textureTable.column(c.key).num ? " num" : ""));
       if (c.key === "state") {
-        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "up to date" : "nothing to convert") : "",
+        factText(cell, [r.stale ? Tf("%d stale", r.stale) : "", r.convert ? Tf("%d to convert", r.convert) : !r.stale ? T(r.dds ? "up to date" : "Nothing to convert") : "",
           r.dds ? T("RimArcho's DDS") + ": " + r.dds : "", r.own ? Tf("%d own DDS", r.own) : ""].filter(Boolean));
         if (r.stale) cell.classList.add("warn");
       } else factText(cell, String(r[c.key] ?? "—"));
@@ -355,7 +355,7 @@ function foot(I, p) {
     const fill = el("i");
     fill.style.width = Math.round((X.prog.frac || 0) * 100) + "%";
     bar.append(fill);
-    const text = el("div", "ptext word-facts", X.prog.text || T("converting textures"));
+    const text = el("div", "ptext word-facts", X.prog.text || T("Converting textures"));
     w.append(bar, text); progress(bar, text, Number.isFinite(X.prog.frac) ? X.prog.frac : undefined, 1);
     f.append(w, button(T("Stop"), "", held(async () => {
       try { say("ok", await api.TexturesStop()); } catch (e) { say("fail", errText(e)); }
@@ -365,8 +365,8 @@ function foot(I, p) {
   let note = "";
   if (!X.loading) {
     if (!p) note = T("Count first to see what converting saves.");
-    else if (X.old) note = T("the textures changed since this count; “count the textures” counts again");
-    else if (!counted()) note = T("the choices changed since this count; “count the textures” counts again");
+    else if (X.old) note = T("Textures changed since this count. “Count the textures” counts again.");
+    else if (!counted()) note = T("Choices changed since this count. “Count the textures” counts again.");
   }
   f.append(el("div", "muted word-facts tex-note", note));
   const scan = X.loading
@@ -380,8 +380,8 @@ function foot(I, p) {
 }
 
 function convert() {
-  const lines = counted() ? [...(X.page.estFacts || [])] : [T("not counted yet: only new or changed PNGs are converted, those already done are skipped")];
-  lines.push(T("You can undo it: the PNGs stay."));
+  const lines = counted() ? [...(X.page.estFacts || [])] : [T("Not counted yet · only new or changed PNGs are converted, finished ones are skipped")];
+  lines.push(T("This can be undone: the PNGs stay."));
   pop.confirm(T("Convert textures to DDS"), lines, T("Convert"), async () => {
     X.ended = false;
     let text;
@@ -389,7 +389,7 @@ function convert() {
     // a run that ended before this reply keeps its outcome; progress that came first stays
     if (X.ended) return;
     say("ok", text);
-    X.prog ||= { text: T("converting textures") };
+    X.prog ||= { text: T("Converting textures") };
     if (S.screen === "textures") draw();
   });
 }
@@ -403,7 +403,7 @@ function install(p) {
 }
 
 function clean(scope = X.scope) {
-  pop.confirm(T("Remove every converted texture…"), [T("the DDS RimArcho wrote are deleted; the PNGs stay and the game uses them again")], T("Remove every converted texture…"), async () => {
+  pop.confirm(T("Remove every converted texture…"), [T("RimArcho's DDS are deleted. The PNGs stay and the game uses them again")], T("Remove every converted texture…"), async () => {
     try { say("ok", await api.TexturesClean(scope)); } catch (e) { say("fail", errText(e)); }
     if (X.page) X.old = true;
     readInfo();

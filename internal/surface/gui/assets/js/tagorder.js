@@ -42,7 +42,7 @@ export function tagOrderChips(tags, onOrder, cls = "chip", onOpen = null) {
       const many = list.length > 1;
       if (onOpen || many) {
         c.tabIndex = 0;
-        c.title = [t === lead && T("this tag's colour marks the Mod"), onOpen && T("click to open the tag in the Tag manager"), many && T("drag to reorder; ctrl+← / ctrl+→ moves it")].filter(Boolean).join("\n");
+        c.title = [t === lead && T("This tag's colour marks the mod"), onOpen && T("Click to open the tag in the Tag manager"), many && T("Drag to reorder · ctrl+← / ctrl+→ moves it")].filter(Boolean).join("\n");
         c.setAttribute("aria-label", (many ? Tf("%s, tag %d of %d", t, i + 1, list.length) : t) + (t === lead ? T("; its colour marks the Mod") : ""));
       }
       if (onOpen) {

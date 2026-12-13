@@ -75,8 +75,8 @@ function build() {
   head.prepend(viewSwitch);
   const way = el("span", "lk-way");
   const scope = el("span", "lk-scope");
-  scopeSwitch = segSwitch("lk-scope-seg", T("set preference to"), [["plan", "current list"], ["all", "all"]], (v) => setScope(v));
-  scope.append(el("span", "lk-lbl", T("set preference to")), scopeSwitch);
+  scopeSwitch = segSwitch("lk-scope-seg", T("Set preference to"), [["plan", "current list"], ["all", "all"]], (v) => setScope(v));
+  scope.append(el("span", "lk-lbl", T("Set preference to")), scopeSwitch);
   $(".lead", head).after(way, scope);
 
   const r = root();
@@ -92,7 +92,7 @@ function build() {
   L.bar = createBar({
     cls: "lk-fbar", data: () => L.barData, change: () => barChanged(), splitKey: "ui.gui.filter.split:looks",
     column: () => $("#looks .lk-left"), resized: () => relayout(true), leave: () => focusCard(1),
-    placeholder: () => T("search looks and Mods; filter Mods: tags:, source:, content:") + "  /",
+    placeholder: () => T("Search looks and Mods · filter Mods: tags:, source:, content:") + "  /",
   });
   const ghead = el("div", "lk-ghead");
   const gline = el("div", "lk-gline");
@@ -180,9 +180,9 @@ function build() {
 export function relang() {
   if (!viewSwitch) return;
   const lbl = $("#planhead .lk-scope .lk-lbl");
-  if (lbl) lbl.textContent = T("set preference to");
+  if (lbl) lbl.textContent = T("Set preference to");
   viewSwitch.setAttribute("aria-label", T("view"));
-  scopeSwitch.setAttribute("aria-label", T("set preference to"));
+  scopeSwitch.setAttribute("aria-label", T("Set preference to"));
   editor.relang();
   L.bar.relang();
   if (!L.on) return;
@@ -398,7 +398,7 @@ function barQuery() {
 
 function barGroups(editor) {
   const counts = (L.gal && L.gal.counts) || {};
-  const label = { overridden: T("overridden"), overriding: T("overriding"), mixed: T("mixed"), chosen: T("chosen"), nodef: T("no def") };
+  const label = { overridden: T("overridden"), overriding: T("overriding"), mixed: T("mixed"), chosen: T("chosen"), nodef: T("No Def") };
   const values = FILTERS.map((f) => ({ filter: "looks:" + f, label: label[f], count: counts[f] || 0, on: L.filter === f ? 1 : 0 }));
   return [{ key: "looks", title: T("looks"), values }, ...((editor && editor.groups) || [])];
 }
@@ -521,19 +521,19 @@ function groupHead(h) {
   const all = rows.length > 0 && rows.every((r) => L.sel.has(r.id));
   return `<div class="lk-gh" style="left:${GRID.padX + h.x}px;width:${h.w}px" data-group="${h.group}">` +
     `<span class="gn" title="${esc(grp.category || "")}">${esc(grp.category || T("Textures"))}</span><span class="gc">${num(rows.length)}</span>` +
-    `<button type="button" tabindex="-1" class="lk-all${all ? " on" : ""}">${esc(all ? T("Clear") : T("select all"))}</button></div>`;
+    `<button type="button" tabindex="-1" class="lk-all${all ? " on" : ""}">${esc(all ? T("Clear") : T("Select all"))}</button></div>`;
 }
 
 // mark: the state of a look in words (16 §2.5): for the selected Mod, whether the game shows
 // its textures or whose instead; a choice's state; mixed.
 function mark(row) {
   const mod = !!pickedMod();
-  if (row.choice === "broken") return { cls: "bad", text: Tf("choice broken: %s", row.from || "—") };
-  if (row.choice === "asleep") return { cls: "dim", text: Tf("choice asleep: %s", row.from || "—") };
-  if (mod && row.inGame) return { cls: "in", text: row.choice === "applied" ? T("in game, chosen") : T("in game") };
-  if (mod && row.overriddenBy) return { cls: "ov", lead: T("overridden by"), text: row.overriddenBy };
-  if (row.choice === "applied") return { cls: "ch", text: Tf("chosen: %s", row.from || "—") };
-  if (row.choice === "not needed") return { cls: "ch", text: Tf("chosen, not needed: %s", row.from || "—") };
+  if (row.choice === "broken") return { cls: "bad", text: Tf("Choice broken: %s", row.from || "—") };
+  if (row.choice === "asleep") return { cls: "dim", text: Tf("Choice asleep: %s", row.from || "—") };
+  if (mod && row.inGame) return { cls: "in", text: row.choice === "applied" ? T("In game · chosen") : T("In game") };
+  if (mod && row.overriddenBy) return { cls: "ov", lead: T("Overridden by"), text: row.overriddenBy };
+  if (row.choice === "applied") return { cls: "ch", text: Tf("Chosen: %s", row.from || "—") };
+  if (row.choice === "not needed") return { cls: "ch", text: Tf("Chosen, not needed: %s", row.from || "—") };
   if (row.mixed) return { cls: "mix", text: T("mixed") };
   return { cls: "", text: row.n === 1 ? T("1 Mod") : Tf("%d Mods", row.n) };
 }
@@ -542,9 +542,9 @@ function thumbs(row) {
   const list = row.thumbs || [], stamp = L.gal.stamp, two = list.some((t) => t.own);
   return list.map((t, i) => {
     const pic = t.noPreview
-      ? `<span class="lk-fmt">${esc(Tf("%s, no preview", t.noPreview))}</span>`
+      ? `<span class="lk-fmt">${esc(Tf("%s · no preview", t.noPreview))}</span>`
       : `<img src="${esc(texURL(row.id, t.p, t.s, 192, stamp))}" loading="lazy" decoding="async" alt="" data-p="${t.p}" data-s="${esc(t.s)}">`;
-    const tag = two ? `<span class="lk-tag">${esc(t.own ? T("this Mod") : T("in game"))}</span>` : "";
+    const tag = two ? `<span class="lk-tag">${esc(t.own ? T("This Mod") : T("In game"))}</span>` : "";
     const more = i === list.length - 1 && row.more > 0 ? `<span class="lk-more">+${num(row.more)}</span>` : "";
     return `<div class="lk-tp${t.own ? " own" : ""}">${pic}${tag}${more}</div>`;
   }).join("");
@@ -578,7 +578,7 @@ function drawFilter() {
   L.barData = { groups: barGroups(L.barEditor), conds: (L.barEditor && L.barEditor.conds) || [], complete: L.barEditor ? L.barEditor.complete : "" };
   L.bar.draw();
   const refresh = $("#looks .lk-refresh");
-  refresh.title = T("refresh: read the Mod folders again");
+  refresh.title = T("Refresh: read the Mod folders again");
   refresh.setAttribute("aria-label", refresh.title);
 }
 
@@ -597,7 +597,7 @@ function drawHead() {
   } else h.append(el("b", "mname", genName()));
   h.append(el("span", "gcnt", shown));
   if (m && m.overridden) h.append(el("span", "gov", Tf("%s overridden", num(m.overridden))));
-  if (g.more) h.append(el("span", "gov", Tf("the first %s are shown: search or filter to see the rest", num(g.rows))));
+  if (g.more) h.append(el("span", "gov", Tf("First %s shown · search or filter to see the rest", num(g.rows))));
   $("#looks .lk-scroll").setAttribute("aria-label", (m ? m.name : L.search || genName()) + ", " + shown);
 }
 
@@ -609,16 +609,16 @@ function drawNote() {
   let text = "", retry = false;
   if (L.error) { text = L.error; retry = true; }
   else if (L.building || !L.ov) return drawWait();
-  else if (!L.ov.looks) text = T("no Mod of this list ships textures");
+  else if (!L.ov.looks) text = T("No Mod in this list has textures");
   else if (L.gal && !L.rows.length) {
     const m = pickedMod();
-    if (L.search) text = Tf("no look matches “%s”", L.search);
-    else if (L.pick?.none) text = T("no Mod with textures passes the filter");
+    if (L.search) text = Tf("No look matches “%s”", L.search);
+    else if (L.pick?.none) text = T("No Mod with textures passes the filter");
     else if (L.filter && m) text = Tf("%s has no look under this filter", m.name);
-    else if (L.filter) text = T("no look under this filter");
-    else if (L.pick?.styles) text = T("no style or random variant yet: open a look, select a Mod and add");
-    else if (L.pick?.chosen) text = T("no choice yet: open a look, select a Mod and apply");
-    else text = T("this Mod has no textures");
+    else if (L.filter) text = T("No look under this filter");
+    else if (L.pick?.styles) text = T("No style or random variant yet. Open a look, select a Mod and add.");
+    else if (L.pick?.chosen) text = T("No choice yet. Open a look, select a Mod and apply.");
+    else text = T("This Mod has no textures");
   }
   box.hidden = !text;
   box.className = "lk-note" + (L.error ? " bad" : "");
@@ -630,7 +630,7 @@ function drawNote() {
     b.onclick = () => load(false);
     box.append(b);
   } else if (L.filter && L.ov.looks) {
-    const b = el("button", "btn small", T("clear the filter"));
+    const b = el("button", "btn small", T("Clear filter"));
     b.onclick = () => L.bar.set("looks:" + L.filter, 0);
     box.append(b);
   }
@@ -650,7 +650,7 @@ function drawWait() {
     p = el("div", "prog");
     const bar = el("div", "bar");
     bar.append(el("i"));
-    p.append(el("p", "ptitle", T("reading the textures of this list…")), bar, el("div", "ptext"));
+    p.append(el("p", "ptitle", T("Reading the textures of this list…")), bar, el("div", "ptext"));
     box.append(p);
   }
   const done = g ? g.done : 0, total = g ? g.total : 0;
@@ -684,7 +684,7 @@ function drawMods(reset = false) {
     box.replaceChildren();
     pad = el("div", "pad");
     box.append(pad);
-    if (!list.length) box.append(el("div", "empty", L.modSet ? T("no Mod with textures passes the filter") : T("no Mod of this list ships textures")));
+    if (!list.length) box.append(el("div", "empty", L.modSet ? T("No Mod with textures passes the filter") : T("No Mod in this list has textures")));
   }
   pad.style.height = list.length * ROW_H + "px";
   box.style.setProperty("--pw", Math.max(3, String(list.length ? list[list.length - 1].no : 0).length) + "ch");
@@ -707,7 +707,7 @@ function drawMods(reset = false) {
     r.setAttribute("role", "option");
     r.setAttribute("aria-selected", String(!!shown && shown.pos === m.pos));
     const share = m.looks ? Math.min(100, Math.max(m.overridden ? 2 : 0, 100 * m.overridden / m.looks)) : 0;
-    const words = m.overridden ? Tf("%s of its %s looks are overridden by a later Mod", num(m.overridden), num(m.looks)) : Tf("%s looks, none overridden", num(m.looks));
+    const words = m.overridden ? Tf("%s of its %s looks are overridden by a later Mod", num(m.overridden), num(m.looks)) : Tf("%s looks · none overridden", num(m.looks));
     r.title = m.name + "\n" + words;
     r.setAttribute("aria-label", m.name + ", " + words);
     r.innerHTML = `<i class="lk-ovl" style="width:${share.toFixed(1)}%"></i><span class="m"></span><span class="p">${m.no}</span>` +
@@ -773,7 +773,7 @@ function showChosen(styles) {
 function drawPref() {
   const card = $("#looks .lk-pref");
   if (!card) return;
-  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("preference"))}</span>`;
+  $(".head", card).innerHTML = `<span class="n">4</span><span class="t">${esc(T("Preference"))}</span>`;
   const body = $(".lk-prefbody", card), ov = L.ov;
   body.replaceChildren();
   if (!ov) return;
@@ -787,35 +787,35 @@ function drawPref() {
   };
   const facts = (x) => {
     const box = el("span", "lk-pfacts");
-    const how = !x.files ? "" : x.copied && x.linked ? Tf("%s linked, %s copied", num(x.linked), num(x.copied)) : x.copied ? T("copied") : T("linked, not copied");
+    const how = !x.files ? "" : x.copied && x.linked ? Tf("%s linked · %s copied", num(x.linked), num(x.copied)) : x.copied ? T("Copied") : T("Linked, not copied");
     box.append(el("span", "", x.files === 1 ? T("1 file") : Tf("%s files", num(x.files))));
     if (x.files) box.append(el("span", "", x.size), el("span", "", how));
     return box;
   };
   const row = el("button", "lk-prow lk-plooks" + (L.pick?.chosen && !L.pick.styles && !L.search ? " sel" : ""));
   row.type = "button";
-  row.title = T("show the looks that have a choice");
+  row.title = T("Show the looks that have a choice");
   row.setAttribute("aria-pressed", String(!!L.pick?.chosen && !L.pick.styles && !L.search));
   row.onclick = () => showChosen();
   // the name on a line of its own; under it the states, then the file facts
   const under = (a, b) => { const line = el("span", "lk-pline"); line.append(a, b); return line; };
-  row.append(el("span", "pn", g.name), under(states([[g.applied, "%s applied", ""], [g.notNeeded, "%s not needed", ""], [g.asleep, "%s asleep", "dim"], [g.broken, "%s broken", "bad"]], T("no choice yet")), facts(g)));
+  row.append(el("span", "pn", g.name), under(states([[g.applied, "%s applied", ""], [g.notNeeded, "%s not needed", ""], [g.asleep, "%s asleep", "dim"], [g.broken, "%s broken", "bad"]], T("No choice yet")), facts(g)));
   body.append(row);
   if (st) {
     const srow = el("button", "lk-prow lk-pstyles" + (L.pick?.styles && !L.search ? " sel" : ""));
     srow.type = "button";
-    srow.title = T("show the looks that have a style or random variant");
+    srow.title = T("Show the looks that have a style or random variant");
     srow.setAttribute("aria-pressed", String(!!L.pick?.styles && !L.search));
     srow.onclick = () => showChosen(true);
     const sfacts = facts(st);
     sfacts.classList.add("lk-psfacts");
-    srow.append(el("span", "pn", st.name), under(states([[st.active, "%s active", ""], [st.skipped, "%s skipped", "dim"], [st.asleep, "%s asleep", "dim"], [st.broken, "%s broken", "bad"]], T("no style or random variant yet")), sfacts));
+    srow.append(el("span", "pn", st.name), under(states([[st.active, "%s active", ""], [st.skipped, "%s skipped", "dim"], [st.asleep, "%s asleep", "dim"], [st.broken, "%s broken", "bad"]], T("No style or random variant yet")), sfacts));
     body.append(srow);
   }
   const dir = el("div", "lk-pdir");
   copyablePath(dir, g.dir);
   body.append(dir);
-  if (g.dirChosen) body.append(el("p", "lk-pnote", T("the first apply or add creates this folder")));
+  if (g.dirChosen) body.append(el("p", "lk-pnote", T("The first apply or add creates this folder")));
   const note = (text, cls, button) => {
     const p = el("p", "lk-pnote " + cls, text);
     if (button) p.append(button);
@@ -827,7 +827,7 @@ function drawPref() {
     b.onclick = () => doRebuild();
     return b;
   };
-  if (ov.gameRunning) note(T("a game is running: a choice is stored now, and RimArcho Looks Preference is rebuilt at the next write to the game"), "warn");
+  if (ov.gameRunning) note(T("A game is running: choices are stored now, and RimArcho Looks Preference is rebuilt at the next write to the game"), "warn");
   if (L.buildError) note(Tf("RimArcho Looks Preference was not rebuilt: %s", L.buildError), "warn", ov.gameRunning ? null : rebuild());
   else if (!g.entry && g.applied > 0) note(T("RimArcho Looks Preference is not in this list, so its choices do not reach the game"), "warn", rebuild());
   // choices whose look is not in the list now: no gallery row can show them
@@ -839,7 +839,7 @@ function drawPref() {
       try { d = await api.LooksUndo(x.id, x.scope); } catch (e) { return say("fail", errText(e)); }
       wrote(d);
     });
-    const why = x.mod ? Tf(x.state === "broken" ? "%s no longer has this look" : "%s is not in this list", x.mod) : T("its Mod is not installed");
+    const why = x.mod ? Tf(x.state === "broken" ? "%s no longer has this look" : "%s is not in this list", x.mod) : T("Its Mod is not installed");
     const line = el("p", "lk-pnote lk-pabsent");
     line.append(el("span", "id", x.id), el("span", x.state === "broken" ? "bad" : "", T(x.state)), el("span", "", why), b);
     body.append(line);
@@ -873,7 +873,7 @@ function paintPicked() {
     const rows = groupOf(+h.dataset.group).rows || [], all = rows.length > 0 && rows.every((r) => L.sel.has(r.id));
     const b = $(".lk-all", h);
     b.classList.toggle("on", all);
-    b.textContent = all ? T("Clear") : T("select all");
+    b.textContent = all ? T("Clear") : T("Select all");
   }
   $("#looks .lk-gal").classList.toggle("picking", L.sel.size > 0);
   const at = L.cursor >= 0 ? $(`#lk-card-${L.cursor}`, sc) : null;
@@ -956,7 +956,7 @@ function drawAct() {
     a.append(use);
   }
   const undo = btn(T("Undo"), "undo");
-  undo.title = Tf("remove the choices of these looks for %s", scopeWord(L.scope));
+  undo.title = Tf("Remove the choices of these looks for %s", scopeWord(L.scope));
   undo.disabled = !chosen;
   const clear = btn("", "clear", "lk-x");
   clear.innerHTML = icon.close;
@@ -996,7 +996,7 @@ function applyMany(ids, m, done) {
   gate({
     preview: () => (done ? Promise.resolve(done) : api.LooksApplyPreview(ids, m.ref, [], scope)),
     facts: (d) => [[T("looks"), num(d.done)], [T("from"), m.name], [T("for"), scopeWord(scope)]],
-    title: ids.length === 1 ? T("apply this look in game?") : Tf("apply %s looks in game?", num(ids.length)),
+    title: ids.length === 1 ? T("Apply this look in game?") : Tf("Apply %s looks in game?", num(ids.length)),
     run: held(async () => {
       let d;
       try { d = await api.LooksApplyMany(ids, m.ref, scope); } catch (e) { return say("fail", errText(e)); }
@@ -1036,7 +1036,7 @@ function styleGate({ preview, facts, kind, title, run }) {
   return applyGate({
     confirmed: () => !!(L.ov && L.ov.styles && L.ov.styles.confirmed),
     preview,
-    ask: (done, go) => confirmWrite(title, addLines(facts(done), done, kind, WORDS), T("add"), go),
+    ask: (done, go) => confirmWrite(title, addLines(facts(done), done, kind, WORDS), T("Add"), go),
     remember: async () => { await api.SetSetting(STYLES_CONFIRMED_KEY, "1"); if (L.ov && L.ov.styles) L.ov.styles.confirmed = true; },
     fail,
   })(run);
@@ -1052,7 +1052,7 @@ function confirmWrite(title, lines, goLabel, go) {
   const report = el("button", "btn small", T("Feedback"));
   report.type = "button";
   report.onclick = () => { pop.close(); L.ui.go("feedback"); };
-  test.append(el("b", "", T("This feature is still in test. If something goes wrong, please report it.")), report);
+  test.append(el("b", "", T("This feature is still in testing. Report anything that goes wrong.")), report);
   const again = el("label", "check-row");
   const box = el("input");
   box.type = "checkbox";
@@ -1200,12 +1200,12 @@ export function key(e) {
 export function hintList() {
   if (L.layer === 2) return editor.hintList();
   if (L.sel.size) return [
-    { key: "space", label: T("select") }, { key: "shift+←↑↓→", label: T("select a range") }, { key: "ctrl+a", label: T("select everything shown") },
-    { key: "enter", label: T("open the look") }, { key: "esc", label: T("Clear the selection") }, { key: "?", label: T("All keys") },
+    { key: "space", label: T("select") }, { key: "shift+←↑↓→", label: T("Select a range") }, { key: "ctrl+a", label: T("Select all shown") },
+    { key: "enter", label: T("Open the look") }, { key: "esc", label: T("Clear the selection") }, { key: "?", label: T("All keys") },
   ];
   return [
-    { key: "←↑↓→", label: T("move") }, { key: "enter", label: T("open the look") }, { key: "space", label: T("select") },
-    { key: "1–4", label: T("cards") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "?", label: T("All keys") },
+    { key: "←↑↓→", label: T("Move") }, { key: "enter", label: T("Open the look") }, { key: "space", label: T("select") },
+    { key: "1–4", label: T("Cards") }, { key: "/", label: T("Search") }, { key: "\\", label: T("Filter") }, { key: "?", label: T("All keys") },
   ];
 }
 
@@ -1221,20 +1221,20 @@ export function where() {
 // help: ? in the looks view: its keys (the editor's ? lists the lists' verbs).
 export function help() {
   const rows = L.layer === 2 ? editor.helpRows() : [
-    ["1–4", T("focus a card: the gallery, Mods, load-order rules, preference")],
-    ["←↑↓→  PgUp PgDn  Home End", T("move the cursor (nothing changes)")],
-    ["enter", T("open the look")],
-    ["space / ctrl+click", T("select or unselect one")],
-    ["shift+←↑↓→ / shift+click", T("select a range")],
-    ["ctrl+a", T("select everything shown")],
+    ["1–4", T("Focus a card: gallery, Mods, load-order rules, preference")],
+    ["←↑↓→  PgUp PgDn  Home End", T("Move the cursor (nothing changes)")],
+    ["enter", T("Open the look")],
+    ["space / ctrl+click", T("Select or unselect one")],
+    ["shift+←↑↓→ / shift+click", T("Select a range")],
+    ["ctrl+a", T("Select all shown")],
     ["/  ctrl+f", T("Search")],
     ["\\", T("Filter")],
-    ["esc", T("back one level: the selection, the search and filter")],
-    ["r", T("add a load-order rule for the Mod in the Mods card")],
-    ["w  L  u", T("save, launch, undo the list's last edit")],
+    ["esc", T("Back one level: selection, search and filter")],
+    ["r", T("Add a load-order rule for the Mod in the Mods card")],
+    ["w  L  u", T("Save, launch, undo the list's last edit")],
   ];
   pop.open("help", T("All keys"), (box) => {
-    box.append(el("div", "ttl", T("the arrows only move; apply and undo are buttons, and undo takes a choice back")));
+    box.append(el("div", "ttl", T("The arrows only move. Apply and undo are buttons, and undo takes a choice back.")));
     const body = el("div", "body help");
     for (const [keys, what] of rows) body.append(el("b", "word-facts", keys), el("span", "word-facts", what));
     box.append(body);

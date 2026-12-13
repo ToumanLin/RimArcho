@@ -47,11 +47,11 @@ function createControls() {
     controls.append(b);
     return b;
   };
-  button("minimize window", glyph('<path d="M3 8h10"/>'), () => win.Minimise());
-  const max = button("maximize window", maximize, () => win.ToggleMaximise());
+  button("Minimize window", glyph('<path d="M3 8h10"/>'), () => win.Minimise());
+  const max = button("Maximize window", maximize, () => win.ToggleMaximise());
   max.classList.add("window-maximize");
   // Close emits WindowClosing, the same cancellable path as Alt+F4 / taskbar Close.
-  button("close window", glyph('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'), () => win.Close());
+  button("Close window", glyph('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'), () => win.Close());
   relangWindowControls();
   $("#app").classList.add("window-chrome");
   placeWindowControls(layout);
@@ -62,7 +62,7 @@ function createControls() {
     const maximized = await win.IsMaximised();
     if (request !== sequence) return;
     max.innerHTML = maximized ? restore : maximize;
-    max.dataset.word = maximized ? "restore window" : "maximize window";
+    max.dataset.word = maximized ? "Restore window" : "Maximize window";
     relangWindowControls();
   };
   for (const event of ["common:WindowMaximise", "common:WindowUnMaximise", "common:WindowRestore"]) {
@@ -80,7 +80,7 @@ function createControls() {
 // relangWindowControls gives the buttons their words, again after a language change.
 export function relangWindowControls() {
   if (!controls) return;
-  controls.setAttribute("aria-label", T("window controls"));
+  controls.setAttribute("aria-label", T("Window controls"));
   for (const b of controls.children) {
     b.title = T(b.dataset.word);
     b.setAttribute("aria-label", b.title);
