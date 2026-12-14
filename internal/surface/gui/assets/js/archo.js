@@ -192,15 +192,15 @@ function figuresChanged() {
 }
 /** onFigures calls f (soon, once) after a figure appears, ends or is hidden; returns off(). */
 export const onFigures = (f) => { watchers.add(f); return () => watchers.delete(f); };
-/** otherFigure: whether a figure outside `mine` is shown (start-up screen, loading card, guide,
- *  a page's placement). */
+/** otherFigure: the slot of a figure shown outside `mine` (start-up screen, loading card, guide,
+ *  a page's placement), or null. */
 export function otherFigure(mine) {
   for (const s of document.querySelectorAll(".archo-slot.on")) {
     if (mine?.contains(s) || !s.isConnected || s.closest(".archo-hide, [hidden]")) continue;
     if (s.checkVisibility && !s.checkVisibility()) continue;
-    return true;
+    return s;
   }
-  return false;
+  return null;
 }
 
 // ---- a figure in a slot ----------------------------------------------------------------

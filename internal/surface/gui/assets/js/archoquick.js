@@ -71,6 +71,14 @@ export function trackPath(c, r, from, to) {
   return `M ${p(from)} A ${r.toFixed(1)} ${r.toFixed(1)} 0 ${from - to > 180 ? 1 : 0} 1 ${p(to)}`;
 }
 
+// Moving between the sidebar and a page: where the sidebar takes her place, or gives it back,
+// she flies across (a still of her, over everything) instead of vanishing on one side and
+// appearing on the other. FLY ms; nothing flies with motion reduced or Archo animation still.
+const FLY = 420;
+let seen = null, flight = null; // seen: the page figure's last box; flight: the one in the air
+const reducedMotion = () => !!globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches || document.documentElement?.dataset?.motion === "reduced";
+const boxOf = (n) => { const r = n?.getBoundingClientRect?.(); return r && r.width > 0 && r.height > 0 ? { left: r.left, top: r.top, width: r.width, height: r.height } : null; };
+
 let ui = null, spot = null, side = null, face = null, where = "", menu = null, hold = null, lastType = "", reacted = 0, toggled = false;
 
 export function initQuick(u) {
@@ -84,6 +92,8 @@ export function initQuick(u) {
   wire(face);
   face.addEventListener("click", (e) => { e.stopPropagation(); if (menu) close(); else open(e.detail === 0); });
   onFigures(() => sync());
+  // a page is about to be replaced: note where its figure is, to fly from there
+  globalThis.addEventListener?.("archo-screen", () => { const o = otherFigure(side); if (o) seen = boxOf(o) || seen; });
   if (typeof ResizeObserver === "function") new ResizeObserver(() => sync()).observe($("#side"));
   globalThis.addEventListener?.("resize", () => close());
   globalThis.addEventListener?.("blur", () => close());
@@ -95,18 +105,45 @@ export function initQuick(u) {
 export function sync() {
   if (!side) return;
   const on = archoMode() !== "off" && S.start?.archoSide !== false;
-  const other = on && otherFigure(side);
+  const other = on ? otherFigure(side) : null;
   const roomy = on && !other && sideFits();
+  const from = where === "side" && !side.hidden ? boxOf(spot?.slot) : null;
+  if (other) seen = boxOf(other) || seen;
   if (roomy) {
     side.hidden = false;
     spot ||= archoSpot("side", { size: SIDE, calm: CALM });
     if (spot.slot.parentElement !== side) spot.stand(side, spot.expr || CALM[0], true);
+    if (where !== "side" && seen) fly(seen, spot.slot); // back from the page
+    seen = null;
   } else side.hidden = true;
+  if (other && from) fly(from, other); // over to the page
   face.hidden = !on || other || roomy;
   if (!face.hidden) faceShow();
   const was = where;
   where = roomy ? "side" : face.hidden ? "" : "face";
   if (menu && was !== where) close();
+}
+
+// fly: a still of her goes from box `a` to `to`'s box, `to` hidden till she lands. The page's
+// figure may sit in a clipping card, so the still flies over everything, fixed to the window.
+function fly(a, to) {
+  flight?.();
+  const b = boxOf(to);
+  if (!a || !b || archoMode() !== "live" || reducedMotion() || typeof document.body?.animate !== "function") return;
+  const img = document.createElement("img");
+  img.className = "archo-fly";
+  img.alt = "";
+  img.src = still(spot?.expr || CALM[0]);
+  Object.assign(img.style, { left: b.left + "px", top: b.top + "px", width: b.width + "px", height: b.height + "px" });
+  document.body.append(img);
+  to.style.visibility = "hidden";
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2), dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  const run = img.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${a.width / b.width})` }, { transform: "none" }],
+    { duration: FLY, easing: "cubic-bezier(.2, .8, .2, 1)" });
+  const land = () => { if (flight !== land) return; flight = null; img.remove(); to.style.visibility = ""; };
+  flight = land;
+  run.onfinish = land;
+  run.oncancel = land;
 }
 
 // sideFits: the sidebar is on the side, wide enough, and its navigation keeps all its rows with
