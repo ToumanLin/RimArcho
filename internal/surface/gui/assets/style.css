@@ -3811,6 +3811,18 @@ button.msw-val:hover { background: var(--pill); }
 .problem-panel .btns { flex-wrap: wrap; }
 .problem-panel .body { -webkit-user-select: text; user-select: text; }
 .problem-panel li { overflow-wrap: anywhere; }
+/* The weaker order preferences one by one (GitHub #82): a row each, its cost and its button. */
+.weak-rules-pop { width: min(640px, 92vw); }
+.weak-rules .sub { color: var(--muted); margin-bottom: 8px; }
+.weak-rule { padding: 10px 0; border-top: var(--hairline) solid var(--line); }
+.weak-rule:first-child { border-top: 0; padding-top: 0; }
+.weak-rule .title { font-weight: 600; overflow-wrap: anywhere; }
+.weak-rule .why { color: var(--fg-2); font-size: 12px; margin-top: 2px; overflow-wrap: anywhere; }
+.weak-rule .why.sub { color: var(--muted); }
+.weak-rule .weak-cost { font-size: 12px; margin-top: 6px; }
+.weak-rule .weak-cost .parts { margin: 4px 0 0; padding-left: 18px; }
+.weak-rule .weak-foot { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 6px; }
+.weak-rule .weak-foot .btn:not(.primary) { border: var(--hairline) solid var(--line); }
 /* Identity answers stay equal; their explanation is a quiet control under the text. */
 .btn.identity-why, .page .btn.identity-why { display: block; height: auto; padding: 3px 0; margin-top: 3px; border: 0; box-shadow: none; background: none; color: var(--muted); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .btn.identity-why:hover, .page .btn.identity-why:hover { color: var(--fg); background: none; }

@@ -837,6 +837,17 @@ func (b *itemBuilder) mergedItems() {
 
 // weakItem is the one dimmed item of the weak order preferences not met.
 func (b *itemBuilder) weakItem() {
+	// a pair the player made their rule is an order requirement now: its Mod's own weaker
+	// loadAfter between the same two is not counted again here (GitHub #82)
+	strong := map[string]bool{}
+	for _, o := range b.order {
+		for _, p := range o.linkProblems {
+			strong[p.Key] = true
+		}
+	}
+	b.weak = slices.DeleteFunc(b.weak, func(w Need) bool {
+		return len(w.linkProblems) > 0 && strong[w.linkProblems[0].Key]
+	})
 	if len(b.weak) == 0 {
 		return
 	}
@@ -846,12 +857,19 @@ func (b *itemBuilder) weakItem() {
 		Text:     Tf("%d weaker order preferences not met", len(b.weak)),
 		Why:      T("loadAfter and community rules: breaking them caused no extra errors in shared logs. Sorting puts them right."),
 		Evidence: cutoffChip(evidence(EvCorpus, T("Load-order constraint strength")), b.st.Ix.Known().Cutoff)}
+	var keys []string
 	for _, w := range b.weak {
 		f.linkProblems = append(f.linkProblems, w.linkProblems...)
 		f.Mods = append(f.Mods, w.Mods...)
 		f.Parts = append(f.Parts, w.Text)
+		for _, p := range w.linkProblems {
+			if !slices.Contains(keys, p.Key) {
+				keys = append(keys, p.Key)
+			}
+		}
 	}
-	f.Actions = []Action{sortAction(), {Kind: ActFold, Key: "f", Label: T("Show which")}}
+	// Details: each one, why it is weaker, and making it the player's rule (GitHub #82)
+	f.Actions = []Action{weakRulesAction(keys), sortAction(), {Kind: ActFold, Key: "f", Label: T("Show which")}}
 	b.add(f)
 }
 
@@ -1143,4 +1161,9 @@ func unsubscribeMod(st *app.LoadoutState, m, enabled *store.Mod) Action {
 	return Action{Kind: ActUnsubscribe, Key: "U", Label: Tf("Unsubscribe from %s", ModWhere(m)), Refs: []string{st.Ix.Ref(m.ID)},
 		Confirm: Tf("Press U again to unsubscribe from %s", ModWhere(m)), Warn: Tf("RimArcho asks Steam to unsubscribe from %s. Steam then deletes its folder.", ModDesc(m)),
 		Done: Tf("Unsubscribed from %s; the game loads %s after the next scan", ModWhere(m), ModWhere(enabled))}
+}
+
+// weakRulesAction opens the weaker order preferences keys names one by one (WeakRules).
+func weakRulesAction(keys []string) Action {
+	return Action{Kind: ActWeakRules, Key: "enter", Label: T("Details"), Tip: T("Each one, why it is weaker, and make it your rule"), Refs: keys}
 }

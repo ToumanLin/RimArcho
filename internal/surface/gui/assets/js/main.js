@@ -58,7 +58,7 @@ import { checkCredit } from "./credit.js";
 import { checkOptIns, skipThisStart } from "./optins.js";
 import { steamSignIn, steamPrompt } from "./steamhint.js";
 import { initSortSteps, offerAfterSort, downloadsLanded } from "./sortsteps.js";
-import { needParts } from "./needtext.js";
+import { showWeakRules } from "./weakrules.js";
 import { searchReturn } from "./searchreturn.js";
 import * as feedbackPage from "./feedback.js";
 import { planActions as headActions } from "./planhead.js";
@@ -1042,7 +1042,7 @@ async function run(what, anyway = false) {
   } else if (o.warnings) say("warn", [o.text, ...o.warnings].join("  "), !!o.undo); // went past them (09 §2)
   else say("ok", o.text, !!o.undo);
   // a sort that only met weaker preferences names them, each Mod a link (GitHub #82)
-  if (what === "sort" && o.weak?.parts?.length) statusLink(T("Show which"), () => showWeakSorted(o.weak));
+  if (what === "sort" && o.weak?.keys?.length) statusLink(T("Show which"), () => showWeakRules(o.weak.keys, reload, o.weak.line));
   if (what === "launch" && !o.refused) S.launchSaid = o.text; // launchEnded
   // a save the game took wrote the list as it is: nothing is unsaved now. The button and the
   // rows' marks say so at once, not only after the list is read again (seconds on a large
@@ -1051,14 +1051,6 @@ async function run(what, anyway = false) {
   await reload();
   motion.play(before, null);
   if (what === "sort") offerAfterSort(o);
-}
-
-// showWeakSorted lists the weaker order preferences a sort put right, as Can it run lists
-// them: "X should load after Y", each name opening the Mod in the list.
-function showWeakSorted(w) {
-  const body = el("div", "weak-sorted");
-  body.append(el("div", "sub", w.line), needParts({ parts: w.parts, content: { parts: w.content } }, () => pop.close()));
-  pop.panel(T("Weaker order preferences"), body, "", null);
 }
 
 // savedNow marks the open list saved: no unsaved count on the save button, no unsaved mark

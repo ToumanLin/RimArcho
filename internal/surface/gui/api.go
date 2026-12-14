@@ -1930,6 +1930,18 @@ func (s *API) DoAction(act view.Action, option int) (string, error) {
 	return s.text(done, err)
 }
 
+// WeakRules explains the weaker order preferences keys names, one by one, with what making
+// each the player's rule would cost (GitHub #82): Can it run's weaker item and the sort's
+// "show which". Read-only: a trial sort per preference, nothing stored.
+func (s *API) WeakRules(keys []string) (*view.WeakPanel, error) {
+	r, err := s.detachedReader()
+	if err != nil {
+		return nil, err
+	}
+	defer r.Close()
+	return view.WeakRules(r, keys)
+}
+
 // ProblemDetail opens the cached decision view before an optional provider search.
 func (s *API) ProblemDetail(ref string) (*view.ProblemPanel, error) {
 	// The log reader is independent of editing/navigation and reuses attributed logs.

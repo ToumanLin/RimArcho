@@ -660,5 +660,11 @@
   "Colour": "色",
   "staging list %s is unreadable; repair it before replacing": "一時保留リスト%sを読み込めません。置き換える前に修復してください",
   "Workshop copy cannot be loaded in %s; shared lists unchanged": "%sでワークショップのコピーを読み込めません。共有リストは変更しません",
-  "Weaker order preferences": "優先度の低い読み込み順条件"
+  "Weaker order preferences": "優先度の低い読み込み順条件",
+  "Checking each one…": "1 件ずつ確認中…",
+  "None left: the list meets them": "残りなし：リストはすべて満たしています",
+  "The sort gives it up: it closes a loop with stronger rules": "並べ替えはこれを諦めます：より強いルールと循環になるため",
+  "Already your rule": "自分のルールです",
+  "Making it your rule breaks no other rule": "自分のルールにしても他のルールは破られません",
+  "Making it your rule makes the sort give up:": "自分のルールにすると、並べ替えは次を諦めます："
 }

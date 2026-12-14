@@ -364,6 +364,7 @@ func weakSorted(r *app.SortResult) *NeedFold {
 		text := Tf("%s should load after %s", px.Text, py.Text)
 		f.Parts = append(f.Parts, text)
 		f.Content = append(f.Content, names.parts(text, map[string]int{x.ID: 1, y.ID: 2}))
+		f.Keys = append(f.Keys, r.Input.Nodes[b.From].PackageID+">"+r.Input.Nodes[b.To].PackageID)
 	}
 	if len(f.Parts) == 0 {
 		return nil

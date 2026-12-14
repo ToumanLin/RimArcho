@@ -660,5 +660,11 @@
   "Colour": "색상",
   "staging list %s is unreadable; repair it before replacing": "보류 목록 %s을(를) 읽을 수 없습니다. 교체하기 전에 복구하세요",
   "Workshop copy cannot be loaded in %s; shared lists unchanged": "%s에서 창작마당 사본을 불러올 수 없습니다. 공유 목록은 바뀌지 않습니다",
-  "Weaker order preferences": "약한 순서 요구"
+  "Weaker order preferences": "약한 순서 요구",
+  "Checking each one…": "하나씩 확인하는 중…",
+  "None left: the list meets them": "남은 것 없음: 목록이 모두 지킵니다",
+  "The sort gives it up: it closes a loop with stronger rules": "정렬이 포기합니다: 더 강한 규칙과 순환을 이룹니다",
+  "Already your rule": "이미 내 규칙",
+  "Making it your rule breaks no other rule": "내 규칙으로 해도 다른 규칙을 어기지 않습니다",
+  "Making it your rule makes the sort give up:": "내 규칙으로 하면 정렬이 다음을 포기합니다:"
 }

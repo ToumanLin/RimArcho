@@ -21,6 +21,7 @@ import { wireSeparator } from "./separator.js";
 import { changes, changesKey, changesPlan, initSubscriptions } from "./subscriptions.js";
 import { setNeedRunner } from "./badgepop.js";
 import { initNeedText, needText, needParts, evidenceMark } from "./needtext.js";
+import { showWeakRules } from "./weakrules.js";
 import { logSizeBadge, coverageMark } from "./logcleanup.js";
 import { reportMark } from "./reportmark.js";
 import { getChoices } from "./credit.js";
@@ -1226,18 +1227,7 @@ function needCard(it, ci, i) {
     if (on) x.append(needParts(it));
   }
   if (it.linkGroups?.length) x.append(linkBlock(it));
-  for (const a of it.also || []) {
-    x.append(el("div", "need-also", a));
-    // the weaker order preferences sorting also meets, each naming its Mods (GitHub #82)
-    const w = it.weak;
-    if (!w?.parts?.length || a !== w.line) continue;
-    const key = "weak|" + it.text;
-    const on = N.open.has(key);
-    const b = el("button", "need-disc" + (on ? " open" : ""), Tf("Show %d", w.parts.length));
-    b.onclick = (e) => { e.stopPropagation(); setCur(ci, i); on ? N.open.delete(key) : N.open.add(key); drawNeeds(); };
-    x.append(b);
-    if (on) x.append(needParts({ parts: w.parts, content: { parts: w.content } }));
-  }
+  for (const a of it.also || []) x.append(el("div", "need-also", a));
   for (const r of it.related || []) {
     const b = el("button", "need-rel", "→ " + r.text);
     // an item of the list lights up; the last run's errors open in the game log
@@ -1379,7 +1369,7 @@ function linkBlock(it) {
 }
 
 // Read-only needs actions stay available during a game switch (16 §3.1).
-const actionWrite = (a) => ["open-url", "problem", "view", "game-log", "list", "version-list", "manage-lists", "fold"].includes(a.kind) ? "" : a.kind;
+const actionWrite = (a) => ["open-url", "problem", "weak-rules", "view", "game-log", "list", "version-list", "manage-lists", "fold"].includes(a.kind) ? "" : a.kind;
 // The pinned badge popover in the editor offers the same actions (16 §4.2).
 setNeedRunner((it, a) => runAction(it, a), actionWrite);
 setVersionRunner((it, a) => runAction(it, a));
@@ -1405,6 +1395,8 @@ async function runAction(it, act, here = false) {
       return directoryPrompt({ id: act.refs[0], label: it.title || act.label, path: act.lines?.[0] || "", configs: act.lines?.slice(1) }, false, async () => { await ui.reload(); needs(true); });
     case "problem":
       return pop.problem(act.problem, (fix) => runAction(it, fix), actionWrite);
+    case "weak-rules": // each one, why weaker, make it the player's rule (GitHub #82)
+      return showWeakRules(act.refs || [], async () => { await ui.reload(); if (S.screen === "needs") needs(true); });
     case "game-log":
       return openGameLog(act.logPath, act.cluster, act.line);
     case "view":

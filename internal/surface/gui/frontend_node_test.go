@@ -82,6 +82,7 @@ var frontendNodeSuites = []string{
 	"testdata/textures.mjs",
 	"testdata/uizoom.mjs",
 	"testdata/votes.mjs",
+	"testdata/weakrules.mjs",
 	"testdata/window-chrome.mjs",
 }
 
