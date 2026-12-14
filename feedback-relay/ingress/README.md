@@ -60,6 +60,13 @@ then `curl --cacert cert.pem https://localhost:18443/health` (the certificate fr
 `sudo cat /etc/rimarcho-ingress/cert.pem`). The tunnel carries TCP only; the QUIC leg is
 checked on the VPS: `sudo rimarcho-ingress check -ca /etc/rimarcho-ingress/cert.pem`.
 
+## Connections by address
+
+RimArcho connects to the VPS's IP address with no server name and accepts only the key of
+`/etc/rimarcho-ingress/cert.pem`, pinned in `feedback.MainlandPin`. That key must never
+change: a new key means a new pin in a release first. Check that path from anywhere with
+`rimarcho-ingress check -addr <ip>:443 -name "" -ca cert.pem`.
+
 ## Going public
 
 `pwsh feedback-relay/ingress/deploy.ps1 -Listen :443 -Acme <host>` (TCP and UDP 443 open in

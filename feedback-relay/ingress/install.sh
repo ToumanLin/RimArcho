@@ -25,18 +25,20 @@ fi
 chown root:root /etc/rimarcho-ingress/secret
 chmod 0600 /etc/rimarcho-ingress/secret
 
+# The self-signed certificate always answers connections by IP (no SNI): RimArcho pins its
+# key. -acme adds a Let's Encrypt certificate for connections that name the host.
+tls="-cert /etc/rimarcho-ingress/cert.pem -key /etc/rimarcho-ingress/key.pem"
 if [ -n "$acme" ]; then
-  tls="-acme $acme"
-else
-  tls="-cert /etc/rimarcho-ingress/cert.pem -key /etc/rimarcho-ingress/key.pem"
+  tls="$tls -acme $acme"
 fi
 printf 'LISTEN=%s\nUPSTREAM=%s\nTLS_ARGS=%s\nINGRESS_SECRET=%s\n' "$listen" "$upstream" "$tls" "$(cat /etc/rimarcho-ingress/secret)" > /etc/rimarcho-ingress/env.new
 chmod 0600 /etc/rimarcho-ingress/env.new
 mv /etc/rimarcho-ingress/env.new /etc/rimarcho-ingress/env
 
-# For loopback runs without -acme: a self-signed certificate for localhost, made once.
+# The pinned certificate, made once. Its key must never change: RimArcho releases carry its
+# SHA-256 (feedback.MainlandPin). The certificate itself may be remade from the same key.
 if [ ! -s /etc/rimarcho-ingress/cert.pem ] || [ ! -s /etc/rimarcho-ingress/key.pem ]; then
-  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 365 \
+  openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 \
     -subj /CN=localhost -addext subjectAltName=DNS:localhost,IP:127.0.0.1 \
     -keyout /etc/rimarcho-ingress/key.pem -out /etc/rimarcho-ingress/cert.pem 2>/dev/null
 fi

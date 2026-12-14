@@ -2,8 +2,11 @@ package main
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
+	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"flag"
 	"fmt"
@@ -74,18 +77,30 @@ func serve(args []string) int {
 // certificates is the TLS configuration: a certificate from files, or one Let's Encrypt
 // issues for host through autocert (kept in cache: the account key and certificates, nothing
 // about requests).
+//
+// The files' certificate answers every connection without a server name: RimArcho connects
+// by IP address, sends no SNI (nothing for a name-based block to match) and checks the key
+// against the pin it carries (internal/feedback MainlandPin), not a CA. A connection that
+// names host gets the Let's Encrypt certificate.
 func certificates(cert, key, host, cache string) (*tls.Config, error) {
-	if host != "" {
-		m := &autocert.Manager{Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(host), Cache: autocert.DirCache(cache)}
-		cfg := m.TLSConfig()
-		cfg.MinVersion = tls.VersionTLS12
-		return cfg, nil
-	}
 	pair, err := tls.LoadX509KeyPair(cert, key)
 	if err != nil {
 		return nil, err
 	}
-	return &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}, nil
+	cfg := &tls.Config{MinVersion: tls.VersionTLS12, Certificates: []tls.Certificate{pair}}
+	if host == "" {
+		return cfg, nil
+	}
+	m := &autocert.Manager{Prompt: autocert.AcceptTOS, HostPolicy: autocert.HostWhitelist(host), Cache: autocert.DirCache(cache)}
+	cfg = m.TLSConfig()
+	cfg.MinVersion = tls.VersionTLS12
+	cfg.GetCertificate = func(hello *tls.ClientHelloInfo) (*tls.Certificate, error) {
+		if hello.ServerName == "" {
+			return &pair, nil
+		}
+		return m.GetCertificate(hello)
+	}
+	return cfg, nil
 }
 
 // servers builds the TCP (HTTP/1.1 and HTTP/2) and QUIC (HTTP/3) servers. Their error logs
@@ -108,7 +123,7 @@ func servers(addr string, cfg *tls.Config, h http.Handler) (*http.Server, *http3
 func check(args []string) int {
 	fs := flag.NewFlagSet("check", flag.ContinueOnError)
 	addr := fs.String("addr", "127.0.0.1:8443", "server address")
-	name := fs.String("name", "localhost", "TLS server name")
+	name := fs.String("name", "localhost", "TLS server name; empty connects as RimArcho does: no SNI, the key of -ca pinned")
 	ca := fs.String("ca", "", "certificate to trust (PEM); empty uses the system roots")
 	if fs.Parse(args) != nil {
 		return 2
@@ -122,6 +137,15 @@ func check(args []string) int {
 		}
 		cfg.RootCAs = x509.NewCertPool()
 		cfg.RootCAs.AppendCertsFromPEM(pem)
+		if *name == "" {
+			block, _ := pemDecode(pem)
+			c, err := x509.ParseCertificate(block)
+			if err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				return 1
+			}
+			cfg = pinnedConfig(pinOf(c))
+		}
 	}
 	tcp := &http.Transport{TLSClientConfig: cfg.Clone(), ForceAttemptHTTP2: true}
 	h3 := &http3.Transport{TLSClientConfig: cfg.Clone(), QUICConfig: &quic.Config{Versions: []quic.Version{quic.Version1}}}
@@ -136,6 +160,31 @@ func check(args []string) int {
 		}
 	}
 	return failed
+}
+
+// pinOf is the base64 SHA-256 of a certificate's public key (SPKI), as RimArcho pins it.
+func pinOf(c *x509.Certificate) string {
+	sum := sha256.Sum256(c.RawSubjectPublicKeyInfo)
+	return base64.StdEncoding.EncodeToString(sum[:])
+}
+
+// pinnedConfig connects without a server name and accepts only a leaf with pin's key.
+func pinnedConfig(pin string) *tls.Config {
+	return &tls.Config{MinVersion: tls.VersionTLS13, InsecureSkipVerify: true,
+		VerifyConnection: func(cs tls.ConnectionState) error {
+			if len(cs.PeerCertificates) == 0 || pinOf(cs.PeerCertificates[0]) != pin {
+				return errors.New("certificate key does not match the pin")
+			}
+			return nil
+		}}
+}
+
+func pemDecode(b []byte) ([]byte, error) {
+	block, _ := pem.Decode(b)
+	if block == nil {
+		return nil, errors.New("no PEM block")
+	}
+	return block.Bytes, nil
 }
 
 func checkLeg(rt http.RoundTripper, url, name, leg string) error {
