@@ -970,6 +970,9 @@ func (s *API) Live() (*view.Live, error) {
 	defer perftrace.Span("Live")()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if l := s.outsideSwitchLocked(); l != nil {
+		return l, nil
+	}
 	st := s.liveStateLocked()
 	if st == nil {
 		return &view.Live{}, nil
@@ -981,6 +984,40 @@ func (s *API) Live() (*view.Live, error) {
 	s.restorePackRuns()
 	l.Cap(liveShown)
 	return l, err
+}
+
+// outsideSwitchLocked: another process (`archo env use` or `env remove`, `archo plan use`, the
+// TUI) chose another current Game Config, or another current list while the window shows the
+// current one. The window follows as the TUI does (16 §9.1): a Game Config the window chose
+// itself no longer holds it (VM V2 2026-12-14: it kept a removed Game Config and its pages said
+// "no Game Config named"), and the page reads again (Live.Follow). nil: nothing moved.
+// The window's own switches set the current Game Config together with the board they adopt,
+// under s.mu, so they never show here; a list switch on its way does, and the page waits
+// for its own switch then.
+func (s *API) outsideSwitchLocked() *view.Live {
+	var shown *app.LoadoutState
+	if s.board != nil {
+		shown = s.board.St
+	}
+	if shown == nil || shown.Ix == nil || shown.Ix.Env == nil {
+		return nil
+	}
+	cur, err := s.a.Store.CurrentEnv()
+	if err != nil || cur == nil {
+		return nil
+	}
+	if cur.ID != shown.Ix.Env.ID {
+		s.a.EnvName, s.a.PlanName, s.a.OpenPlan = "", "", 0
+		s.board, s.needs, s.lib, s.liveSt = nil, nil, nil, nil
+		return &view.Live{Follow: "env:" + cur.ID, FollowEnv: cur.Name}
+	}
+	if s.a.OpenPlan != 0 || s.a.PlanName != "" || shown.Plan == nil {
+		return nil // a list the player opened stays open (07 §1.3)
+	}
+	if p := s.a.Store.CurrentPlanID(cur.ID); p != 0 && p != shown.Plan.ID {
+		return &view.Live{Follow: fmt.Sprintf("plan:%d", p)}
+	}
+	return nil
 }
 
 // restorePackRuns puts the Game Config's links back once a pack's game is gone (09 §3),

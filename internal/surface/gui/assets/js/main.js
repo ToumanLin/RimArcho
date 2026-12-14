@@ -9,7 +9,8 @@ import { boardColumns } from "./modtable.js";
 import { phase as perfPhase } from "./perf.js";
 import { hintLine, entersKeyboardMode, helpOf } from "./hintline.js";
 import { editorLauncher } from "./editorlaunch.js";
-import { lookAgain } from "./outsidechange.js";
+import { lookAgain, followOutside } from "./outsidechange.js";
+import { relang as votesRelang } from "./votes.js";
 import { api, on, setText } from "./api.js";
 import "./window-theme.js";
 import { blockNativeMenu } from "./nativemenu.js";
@@ -17,7 +18,7 @@ import "./refnums.js";
 import "./activity.js";
 import "./fulltitle.js";
 import { applyAccent } from "./accent.js";
-import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
+import { factText, S, $, $$, el, esc, T, Tf, errText, say, statusLink, statusHolds, clearSay, undoStatus, busyStart, col, cur, selection, key, idsOf, refsOf, named, AREAS, keyCaps } from "./state.js";
 import { pinFor } from "./badgepop.js";
 import { relang as relangLists, openEditor, setItems, refilter, renderLists, renderHeads, renderRows, ensureVisible, scrollBack, rowStatus, pageDelta, wireLists, setOnHistory, stagingOpen, setStagingOpen, showGhost, acceptGhost, barOn, split, searchSwitch, syncSearchSwitch, setOnViewChange, setOnSortChange, detailHead, detailView, setOnDetailView } from "./lists.js";
 import { G, grouped, headOf, curKey, shownItems, shape, findEntry, setGroupOpen, reveal, setView, loadView, refreshOrder, regroup, groupMove } from "./disabledgroups.js";
@@ -317,6 +318,7 @@ async function relang() {
   await library.relang();
   await tasksPage.relang();
   selfUpdate.draw();
+  votesRelang();
   S.bar.relang();
   looksView.relang();
   if (screen && !left) $("#screen").scrollTop = top;
@@ -1917,12 +1919,12 @@ async function start() {
     if (ev.line) {
       const was = S.busy.analyze;
       S.busy.analyze = true;
-      say("busy", T("Checking mod files…") + " " + ev.line);
+      analyzeSay(ev);
       if (!was) scr.analyzeEvent(ev);
       return;
     }
     S.busy.analyze = false;
-    say(ev.ok ? "ok" : "fail", ev.ok ? T("Analysis done") : ev.error);
+    analyzeSay(ev);
     if (verdictNote && Date.now() - verdictNote.at < 60e3) { const n = verdictNote; setTimeout(() => sayVerdict(n), 1500); }
     await reload();
     scr.analyzeEvent(ev);
@@ -2070,6 +2072,12 @@ const liveShown = (l) => (l && (l.running || l.blocked) ? JSON.stringify([!!l.ru
 async function pollLive() {
   try {
     const l = await api.Live();
+    // another process switched the Game Config or the list: read again, as the TUI does
+    await followOutside(S, l, {
+      reload: () => reload(), refresh: () => refreshEnvironment(),
+      redraw: async () => { S.screenSeq++; await openPage(S.screen); },
+      said: (name) => say("ok", Tf("Switched to %s", name)),
+    });
     const before = JSON.stringify(S.live && [S.live.items, S.live.more, S.live.moreCounted]), shown = liveShown(S.live);
     const was = !!(S.live && S.live.running), hadNew = !!(S.live && S.live.newLog);
     S.live = l;
@@ -2088,6 +2096,15 @@ async function pollLive() {
     if (was && !l.running) { checkCredit(); if (S.screen === "needs") scr.needs(true); launchEnded(); }
   } catch { /* the next poll tries again */ }
   setTimeout(pollLive, 2000);
+}
+
+// analyzeSay: a check's progress and its end on the status line. Neither goes over a failure
+// or an outcome with its links (a sort's Undo and View changes, 16 §2.11; VM V1 2026-12-14:
+// the automatic check's progress took them away); the check's own failure always shows.
+function analyzeSay(ev) {
+  if (ev.line) { if (!statusHolds()) say("busy", T("Checking mod files…") + " " + ev.line); return; }
+  if (!ev.ok) say("fail", ev.error);
+  else if (!statusHolds()) say("ok", T("Analysis done"));
 }
 
 // launchEnded: the game exited while the status line still says the launch ("the game is

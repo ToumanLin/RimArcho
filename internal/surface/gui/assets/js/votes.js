@@ -133,3 +133,15 @@ export function voteControl(ws) {
   }
   return box;
 }
+
+// relang: the interface language changed. Why the thumbs are dimmed came in the old one (VM
+// V3 2026-12-14: Harmony's thumbs kept their Traditional Chinese reason after a switch to English): it is asked again
+// at once for a shown Mod whose vote is not known (the window answers from what it holds
+// while Steam is out of reach, without starting Steam's worker), and every Mod's vote is
+// read again on its next dwell.
+export function relang() {
+  asked.clear();
+  if (!notice.state) return;
+  const box = [...waiting].find((b) => b.isConnected && !fresh(b.dataset.ws));
+  if (box) read(box.dataset.ws);
+}

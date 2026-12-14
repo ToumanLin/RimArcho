@@ -40,6 +40,8 @@ func (s *API) WorkshopVote(ws string) (*WorkshopVoteState, error) {
 	if s.voteDown != nil && time.Since(s.voteDownAt) < voteQuiet {
 		st := *s.voteDown
 		s.voteMu.Unlock()
+		// in the language of now: the window may have switched since (VM V3 2026-12-14)
+		st.Text = voteText(st.State)
 		return &st, nil
 	}
 	s.voteMu.Unlock()
@@ -92,23 +94,36 @@ func voteState(v *app.WorkshopVote, err error) *WorkshopVoteState {
 	case err == nil:
 		return &WorkshopVoteState{Vote: v.Vote, State: "ok"}
 	case errors.As(err, &u):
-		switch u.Kind() {
-		case "signed-out":
-			return &WorkshopVoteState{State: "signed-out", Text: view.T("Sign in to Steam to vote")}
-		case "offline":
-			return &WorkshopVoteState{State: "offline", Text: view.T("Steam is offline. Go online to vote")}
-		case "no-dll":
-			return &WorkshopVoteState{State: "no-dll", Text: view.Tf("The game folder has no %s. Verify the game's files in Steam", steamworks.LibName)}
-		case "not-valve":
-			return &WorkshopVoteState{State: "not-valve", Text: view.Tf("The game's %s is not Valve's. Votes need Steam's own", steamworks.LibName)}
+		state := "steam"
+		switch k := u.Kind(); k {
+		case "signed-out", "offline", "no-dll", "not-valve":
+			state = k
 		case "unfinished":
-			return &WorkshopVoteState{State: "unsure", Text: view.T("Steam did not answer in time. The vote may have gone through: check again shortly")}
+			state = "unsure"
 		}
-		return &WorkshopVoteState{State: "steam", Text: view.T("Start Steam to vote (with an account that owns RimWorld)")}
+		return &WorkshopVoteState{State: state, Text: voteText(state)}
 	case errors.As(err, &r):
 		return &WorkshopVoteState{State: "failed", Text: voteFailText(r.Result)}
 	}
 	return nil
+}
+
+// voteText is why Steam is out of reach for a vote (a WorkshopVoteState.State other than ok
+// and failed), in the interface language.
+func voteText(state string) string {
+	switch state {
+	case "signed-out":
+		return view.T("Sign in to Steam to vote")
+	case "offline":
+		return view.T("Steam is offline. Go online to vote")
+	case "no-dll":
+		return view.Tf("The game folder has no %s. Verify the game's files in Steam", steamworks.LibName)
+	case "not-valve":
+		return view.Tf("The game's %s is not Valve's. Votes need Steam's own", steamworks.LibName)
+	case "unsure":
+		return view.T("Steam did not answer in time. The vote may have gone through: check again shortly")
+	}
+	return view.T("Start Steam to vote (with an account that owns RimWorld)")
 }
 
 // voteFailText is steamworks.VoteResultText in the interface language.

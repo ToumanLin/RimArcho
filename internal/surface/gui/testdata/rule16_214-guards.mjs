@@ -103,6 +103,28 @@ test("rule16_2.14: a deep link picks the row's group, marks the row and focuses 
   assert.equal(focused(), row.children[0]);
 });
 
+// VM Linux 2026-12-14: a check that ends while Settings is open reads the groups again; the
+// left row's summary and dot follow it (About kept "Check unavailable offline" after a check
+// through a mirror found RimArcho up to date), and the picked group stays.
+test("rule16_2.14: a task's end redraws the groups' summaries at the left", async () => {
+  const { page, screen, S } = await rule16214Page();
+  const groups = rule16214Groups();
+  groups[0].summary = ["1.1.12", "Check unavailable offline"];
+  page.drawSettings(screen, groups, "updates", { body() {}, area() {} });
+  const about = () => screen.querySelector('.st-row[data-group="about"]');
+  const facts = () => about().querySelectorAll(".st-facts span").map((x) => x.textContent);
+  assert.deepEqual(facts(), ["1.1.12", "Check unavailable offline"]);
+  const again = rule16214Groups();
+  again[0].summary = ["1.1.12", "1.1.13 available"];
+  again[0].attention = "accent";
+  page.updateGroupRows(again);
+  assert.deepEqual(facts(), ["1.1.12", "1.1.13 available"]);
+  assert.ok(about().querySelector(".st-dot.accent"), "the dot follows");
+  assert.equal(about().title, "1.1.12  1.1.13 available");
+  assert.deepEqual(screen.querySelectorAll(".st-row").filter((r) => r.tabIndex === 0).map((r) => r.dataset.group), ["updates"], "the picked group stays");
+  assert.equal(S.settingsGroups, again);
+});
+
 // 16 §2.14 "Motion": the window keeps a localStorage copy of ui.motion, so its first frame,
 // before Init reads the config, already follows a reduced choice (theme.js runs before the
 // stylesheet).

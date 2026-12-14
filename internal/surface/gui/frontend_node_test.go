@@ -47,6 +47,7 @@ var frontendNodeSuites = []string{
 	"testdata/optins.mjs",
 	"testdata/ordercompare.mjs",
 	"testdata/outsidechange.mjs",
+	"testdata/analyzesay.mjs",
 	"testdata/firstrun.mjs",
 	"testdata/fulldetail.mjs",
 	"testdata/fulltitle.mjs",

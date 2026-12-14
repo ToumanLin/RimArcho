@@ -29,3 +29,34 @@ test("an outside list switch redraws the visible page on focus", async () => {
   await lookAgain(S, async () => stamp, async () => undefined, redraw);
   assert.equal(redraws, 1, "a read that did not happen redraws nothing");
 });
+
+// VM V2 2026-12-14: `archo env use` / `env remove` / `plan use` in a terminal while the
+// window has no focus. The live poll's Live.follow makes the window read again, once per
+// move: a Game Config switch resets the columns, opens the page again and says where it
+// went; a list switch redraws the page; the window's own switch is left to finish.
+test("the live poll follows an outside Game Config or list switch once", async () => {
+  const { followOutside } = await loadModules("./outsidechange.js", {}, {});
+  const sel = new Set([1]);
+  const S = { screen: "needs", busy: {}, cols: [{ query: "x", cursor: 3, sel }], board: { env: "a" }, shell: { plan: { id: 1, current: true } } };
+  const log = [];
+  const deps = {
+    reload: async () => { log.push("reload"); S.board = { env: next.env }; S.shell = { plan: { id: next.plan, current: true } }; return true; },
+    refresh: async () => { log.push("refresh"); },
+    redraw: async () => { log.push("redraw"); },
+    said: (n) => log.push("said " + n),
+  };
+  let next = { env: "b", plan: 1 };
+  assert.equal(await followOutside(S, {}, deps), false, "nothing moved");
+  assert.equal(await followOutside(S, { follow: "env:b", followEnv: "b" }, deps), true);
+  assert.deepEqual(log, ["reload", "refresh", "said b"]);
+  assert.equal(S.cols[0].query, "", "the search of the old Game Config goes");
+  assert.equal(sel.size, 0, "so does its selection");
+  assert.equal(await followOutside(S, { follow: "env:b", followEnv: "b" }, deps), false, "one move is followed once");
+  await followOutside(S, {}, deps);
+  log.length = 0; next = { env: "b", plan: 2 };
+  assert.equal(await followOutside(S, { follow: "plan:2" }, deps), true);
+  assert.deepEqual(log, ["reload", "redraw"], "a list switch redraws the page, says nothing");
+  log.length = 0; S.busy.env = "c";
+  assert.equal(await followOutside(S, { follow: "env:c", followEnv: "c" }, deps), false, "the window's own switch finishes first");
+  assert.deepEqual(log, []);
+});

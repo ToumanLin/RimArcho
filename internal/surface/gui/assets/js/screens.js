@@ -28,7 +28,7 @@ import { getChoices } from "./credit.js";
 import { memBars, stepMeter, visTip, diskMeter } from "./membar.js";
 import { setVersionRunner } from "./versionwarnings.js";
 import { folderFolds, headMeters, settingValue } from "./folderfolds.js";
-import { drawSettings, openingGroup } from "./settingspage.js";
+import { drawSettings, openingGroup, updateGroupRows } from "./settingspage.js";
 import { authorCard, changelogView } from "./about.js";
 import { openVersionList } from "./versionpanel.js";
 import { held } from "./press.js";
@@ -2524,6 +2524,7 @@ async function refreshSettingTasks(values = false) {
     if (S.screen !== "settings" || S.screenSeq !== epoch) return;
     if (n === settingTaskRead) markSettingTasks(tasks);
     if (!groups || v !== settingValueRead) return;
+    updateGroupRows(groups);
     // each row by its record, not its label: labels repeat (a Mod ignored twice)
     const rows = [...$("#screen").querySelectorAll("[data-setting-row]")], used = new Set();
     for (const g of groups.flatMap(g => g.sections?.length ? g.sections : [g])) for (const it of g.items || []) {
