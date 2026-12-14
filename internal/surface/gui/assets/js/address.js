@@ -37,6 +37,9 @@ function fit(node) {
   // the layout width, not the drawn one: a dialog opens at scale(.98) (pop-in), and the
   // observer measured "D:\RimArcho" then and kept "D:\R…Archo" (1.1.11 VM round V3, Bug 5)
   const style = getComputedStyle(node);
+  const label = node.firstElementChild;
+  // an address flowing inside a sentence wraps with it: whole, never shortened
+  if (style.display === "inline") { if (label.textContent !== node.dataset.address) label.textContent = node.dataset.address; return; }
   const width = layoutWidth(node, style);
   if (!width) return;
   canvas ||= document.createElement("canvas").getContext("2d");
@@ -44,7 +47,6 @@ function fit(node) {
   canvas.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
   const spacing = parseFloat(style.letterSpacing) || 0;
   const measure = text => canvas.measureText(text).width + Array.from(text).length * spacing;
-  const label = node.firstElementChild;
   const text = middleEllipsis(node.dataset.address, width, measure);
   if (label.textContent !== text) label.textContent = text;
 }
