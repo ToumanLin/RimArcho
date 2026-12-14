@@ -395,8 +395,8 @@ func SettingsPage(a *app.App, st *app.LoadoutState) []SettingGroup {
 	rowicons.Hover = T("Shows small icons before a mod's name: its source and what kind of mod it is")
 	// suggested names and summaries (07 §6.1): machine translated, off until the player
 	// turns them on; shown only in the languages the file serves
-	modtext := onOff(T("suggested names and summaries"), app.ModTextSetting)
-	modtext.Hover = T("names and short summaries of Workshop Mods in Chinese when that is the game's language: the name a Chinese translation pack uses, else a machine translation; a name becomes the alias only when you adopt it")
+	modtext := onOff(T("Suggested names and summaries"), app.ModTextSetting)
+	modtext.Hover = T("Names and short summaries of Workshop mods in Chinese when that is the game's language: the name a Chinese translation pack uses, else a machine translation. A name becomes the alias only when you adopt it.")
 	// Start page background closes this card in the GUI (it is not a setting command).
 	about := AboutGroup(a)
 	about.Title = "RimArcho"

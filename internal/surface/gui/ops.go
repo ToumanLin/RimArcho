@@ -178,11 +178,11 @@ func (s *API) SuggestNames(ids []string) (*Adopted, error) {
 	out := &Adopted{IDs: done}
 	switch len(done) {
 	case 0:
-		out.Text = view.T("no suggested name to use")
+		out.Text = view.T("No suggested name to use")
 	case 1:
-		out.Text = view.T("used the suggested name")
+		out.Text = view.T("Used the suggested name")
 	default:
-		out.Text = view.Tf("used %d suggested names", len(done))
+		out.Text = view.Tf("Used %d suggested names", len(done))
 	}
 	return out, nil
 }

@@ -541,10 +541,10 @@ function suggestChip(id, s, P, saved) {
   // hover: what it is, and the plain translation when the name explains or comes from a
   // translation pack (07 §6.1)
   b.title = s.source === "community"
-    ? T("community name from a Chinese translation pack") + (s.literal ? "\n" + Tf("machine translation: %s", s.literal) : "")
-    : T("suggested name (machine translation)") + (s.literal ? "\n" + s.literal : "");
+    ? T("Community name from a Chinese translation pack") + (s.literal ? "\n" + Tf("Machine translation: %s", s.literal) : "")
+    : T("Suggested name (machine translation)") + (s.literal ? "\n" + s.literal : "");
   b.oncontextmenu = (e) => { e.preventDefault(); reportTranslation(s); }; // keys: none; the summary's flag reports too
-  b.setAttribute("aria-label", Tf("use %s as the alias", s.name));
+  b.setAttribute("aria-label", Tf("Use %s as the alias", s.name));
   b.onclick = () => busy(b, async () => {
     const text = await api.SetModAlias(id, s.name);
     const h = P.head.querySelector("h1"), was = h?.textContent;
@@ -564,7 +564,7 @@ function suggestChip(id, s, P, saved) {
 // packCredit: a community name's credit beside it (07 §6.1): the translation group, or
 // "translation pack" when the pack names none; a click opens the pack's Workshop page.
 function packCredit(s) {
-  const a = el("span", "link suggest-credit", s.group ? Tf("translation pack by %s", s.group) : T("translation pack"));
+  const a = el("span", "link suggest-credit", s.group ? Tf("Translation pack by %s", s.group) : T("Translation pack"));
   const url = "https://steamcommunity.com/sharedfiles/filedetails/?id=" + s.pack;
   a.title = url;
   a.onclick = () => api.OpenURL(url).catch((e) => say("fail", errText(e)));
@@ -576,7 +576,7 @@ function packCredit(s) {
 function summaryBlock(s) {
   const box = el("div", "md-data");
   const r = el("div", "md-data-row");
-  r.append(el("span", "t", s.summary), el("span", "chip", T("machine translation")));
+  r.append(el("span", "t", s.summary), el("span", "chip", T("Machine translation")));
   r.append(reportMark({ translation: s }));
   box.append(r);
   return box;

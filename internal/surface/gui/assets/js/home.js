@@ -604,12 +604,12 @@ function placeMarks(gameMoved) {
 // opens Settings, where the switch is, and the cross hides it for good (ui.gui.new.modtext).
 // Shown while it is off and the game's language is one it serves (S.start.modTextNew).
 function newHint() {
-  const line = actLine(T("suggested names and summaries"), T("machine-translated Mod names and short summaries in the game's language"), () => ui.go("settings"));
-  line.querySelector(".t").prepend(el("span", "nw", T("new")));
+  const line = actLine(T("Suggested names and summaries"), T("Machine-translated mod names and short summaries in the game's language"), () => ui.go("settings"));
+  line.querySelector(".t").prepend(el("span", "nw", T("New")));
   const x = el("button", "icon hm-new-x");
   x.innerHTML = icon.close;
-  x.title = T("dismiss");
-  x.setAttribute("aria-label", T("dismiss"));
+  x.title = T("Dismiss");
+  x.setAttribute("aria-label", T("Dismiss"));
   x.onclick = () => {
     S.start.modTextNew = false;
     api.SetSetting("ui.gui.new.modtext", "1").catch(() => {});
