@@ -24,7 +24,6 @@ settings
   facts.share: ask
   feedback.replies: on
   feedback.timings: ask
-  modtext.show: off
   monitor.default: on
   network.fallback: legacy
   network.github_mirror: auto

@@ -395,7 +395,14 @@ func configGetCmd(c *Ctx, a *Args) (*render.Doc, error) {
 	}
 	d, root := render.New("settings")
 	for _, k := range keys {
-		root.KV(k, ConfigValue(c, k))
+		v := ConfigValue(c, k)
+		// suggested names (07 §6.1) serve only Chinese players: the full list shows their two
+		// settings when they differ from the default, so it stays within 40 lines (13 I5);
+		// `config get modtext.show` shows them either way, `config set` lists them
+		if len(a.Pos) == 0 && (k == app.ModTextFileSetting && v == "" || k == app.ModTextSetting && v == "off") {
+			continue
+		}
+		root.KV(k, v)
 	}
 	return d, nil
 }
