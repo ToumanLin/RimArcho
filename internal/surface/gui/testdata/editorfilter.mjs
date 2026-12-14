@@ -208,14 +208,14 @@ test("suggested tags (07 §6.1): the Tag manager lists them after the player's, 
   chips[0].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[0].onclick({ detail: 1 });
   const labels = Array.from(menus[0], (i) => i.label);
-  assert.deepEqual(labels, ["Show these mods", "Never suggest", "Show as one of my tags…"]);
+  assert.deepEqual(labels, ["Show these mods", "Never suggest", "Same as my tag…"]);
   menus[0][0].run();
   assert.deepEqual(filters, ["auto:weapons"]);
   await menus[0][1].run();
   assert.deepEqual(answers.map((a) => Array.from(a)), [["", "weapons", "off", ""]]);
   chips[1].getBoundingClientRect = () => ({ left: 0, bottom: 0 });
   chips[1].onclick({ detail: 1 });
-  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Show as one of my tags…"], "switched off: no Mods to show, offer to switch it on");
+  assert.deepEqual(Array.from(menus[1], (i) => i.label), ["Suggest again", "Same as my tag…"], "switched off: no Mods to show, offer to switch it on");
 });
 
 test("one plain click on a tag group's header opens it once; a plain click on a selected row still selects it alone on mouseup", async () => {

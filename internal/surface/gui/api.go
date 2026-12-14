@@ -1699,7 +1699,7 @@ func (s *API) AutoTagAnswer(ref, id, what, arg string) (string, error) {
 		if arg == "" {
 			return s.tagDone(view.Tf("%s: shown under its own name", name), err)
 		}
-		return s.tagDone(view.Tf("%s: shown as %s", name, arg), err)
+		return s.tagDone(view.Tf("%s: same as %s", name, arg), err)
 	}
 	return "", errors.New("unknown answer " + what)
 }

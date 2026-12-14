@@ -81,7 +81,7 @@ function autoTagButton(t, ctx, cls) {
       ...(ctx.filter && t.n && !t.off ? [{ label: T("Show these mods"), run: () => ctx.filter("auto:" + t.id) }] : []),
       t.off ? { label: T("Suggest again"), run: () => answer("on") } : { label: T("Never suggest"), run: () => answer("off") },
       t.mapped ? { label: T("Show under its own name"), run: () => answer("map", "") }
-        : { label: T("Show as one of my tags…"), run: () => pop.tagTarget(Tf("Show %s as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
+        : { label: T("Same as my tag…"), run: () => pop.tagTarget(Tf("%s is the same as", t.name), ctx.tags().filter((x) => x.n), (tag) => answer("map", tag)) },
     ], e.detail === 0, { name: t.name, opener: c });
   };
   return c;
