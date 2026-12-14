@@ -21,3 +21,31 @@ export async function lookAgain(S, stamp, reload, redraw) {
   if (S.screen && S.screen !== "guide" && openListKey(S) !== was) await redraw();
   return true;
 }
+
+// followOutside: the live poll says another process chose another current Game Config or
+// list (Live.follow; `archo env use`, `env remove`, `plan use`, the TUI) without the window
+// getting the focus. The window follows as the TUI does at its poll (16 §9.1; VM V2
+// 2026-12-14: it kept a removed Game Config until restarted, its pages saying
+// "no Game Config named"). A switch of the window's own is left to finish (S.busy.env), and
+// each move is followed once. A Game Config switch goes as one made in the window: the
+// columns' searches and selections reset, the visible page is opened again and the status
+// line says where it went; a list switch redraws the page when the open list moved.
+// It answers whether it read.
+let followed = "";
+export async function followOutside(S, l, { reload, refresh, redraw, said }) {
+  if (!l || !l.follow) { followed = ""; return false; }
+  if (S.busy && S.busy.env) return false;
+  if (followed === l.follow) return false;
+  followed = l.follow;
+  if (l.followEnv) {
+    for (const c of S.cols || []) { c.query = ""; c.cursor = 0; c.sel && c.sel.clear(); }
+    if (!(await reload())) return false;
+    await refresh();
+    said(l.followEnv);
+    return true;
+  }
+  const was = openListKey(S);
+  if (!(await reload())) return false;
+  if (S.screen && S.screen !== "guide" && S.screen !== "plan-import" && openListKey(S) !== was) await redraw();
+  return true;
+}

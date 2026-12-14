@@ -107,6 +107,24 @@ function groupRow(g, on) {
   return r;
 }
 
+// updateGroupRows: a task's end read the groups again (refreshSettingTasks): each row at the
+// left takes its new summary and dot, as the rows at the right take their values (VM Linux
+// 2026-12-14: About kept "Check unavailable offline" after a check through a mirror found
+// RimArcho up to date). Which group is picked, and the focus, stay.
+export function updateGroupRows(groups) {
+  const sc = $("#screen");
+  if (!sc) return;
+  for (const g of groups) {
+    g.key ||= g.title;
+    const r = sc.querySelector(`.st-row[data-group="${g.key}"]`);
+    if (!r) continue;
+    const fresh = groupRow(g, false);
+    r.replaceChildren(...[...fresh.childNodes]);
+    r.title = fresh.title;
+  }
+  S.settingsGroups = groups;
+}
+
 // pick shows group key at the right; the row keeps or takes the focus.
 export function pick(key, { focus = true, keepScroll = false } = {}) {
   const sc = $("#screen");

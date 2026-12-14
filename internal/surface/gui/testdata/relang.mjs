@@ -106,7 +106,7 @@ function mainRelang(S, init) {
   const names = {
     S, api: { Init: init }, archoTheme: { apply() {} }, applyAccent() {}, setText: (t) => text.push(t), document: { documentElement: root }, $: () => ({ scrollTop: 0 }),
     ops: { setTable: (o) => calls.push("ops " + o) }, scr: note("scr"), shell: note("shell"), fullPage: note("full"), library: note("library"), tasksPage: note("tasks"),
-    selfUpdate: note("update"), looksView: note("looks"), veilDetail: () => { calls.push("veil"); }, archoLetGo: fn("let go"), relangTips: fn("tips"), relangLists: fn("lists"), relangSeparators: fn("gaps"),
+    selfUpdate: note("update"), looksView: note("looks"), veilDetail: () => { calls.push("veil"); }, archoLetGo: fn("let go"), relangTips: fn("tips"), relangLists: fn("lists"), relangSeparators: fn("gaps"), votesRelang: fn("votes"),
     reload: fn("reload"), detailFollow: fn("details"), openPage: async (p) => { calls.push("open " + p); }, render: fn("render"),
   };
   return { relang: new Function(...Object.keys(names), body + "return relang;")(...Object.values(names)), calls, root, text };
@@ -136,6 +136,8 @@ test("a switch refreshes what is kept before the page reads, and the open panel 
   assert.ok(at("veil") > at("reload") && at("veil") < at("details"));
   // full details stay on their Mod, wherever they were opened from
   assert.ok(at("full.relang") > at("reload"));
+  // the vote thumbs ask again why they are dimmed, in the new language (VM V3 2026-12-14)
+  assert.ok(at("votes") > at("reload"));
   assert.ok(!h.calls.some((c) => c.startsWith("open ")));
   assert.deepEqual(order, ["panel"]);
   assert.ok(at("panel") < at("render"), "the status bar names the panel");

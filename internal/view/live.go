@@ -43,6 +43,12 @@ type Live struct {
 	// and Player.log is newer than the last launch and the last log the player looked at.
 	// The TUI shows it in its status line; the GUI reads that log at once (API.ReadNewLog).
 	NewLog string `json:"newLog,omitempty"`
+	// Follow is set when another process (`archo env use`, `env remove`, `plan use`, the TUI)
+	// chose another current Game Config or list than the one the window shows: the window
+	// reads again, as the TUI does at its poll (16 §9.1). FollowEnv names the new Game Config
+	// when that moved ("" for a list). The TUI follows by itself and leaves both empty.
+	Follow    string `json:"follow,omitempty"`
+	FollowEnv string `json:"followEnv,omitempty"`
 }
 
 // newLog fills l's hint from app.NewLog.

@@ -21,7 +21,7 @@ async function setup() {
   const pair = (ws) => { const box = mod.voteControl(ws); page.append(box); return box; };
   const tick = async () => { for (const fn of timers.splice(0)) fn(); await flush(); };
   const up = (box) => box.querySelector(".vote-up");
-  return { pair, tick, calls, said, reads, casts };
+  return { pair, tick, calls, said, reads, casts, mod, page };
 }
 
 test("a read that answers after a vote keeps the vote", async () => {
@@ -86,4 +86,29 @@ test("details drawn again do not read the vote again, even after a failed read",
   t.pair("401"); // another Mod is read as before
   await t.tick();
   assert.deepEqual(t.calls, [["read", "400"], ["read", "401"]]);
+});
+
+// VM V3 2026-12-14: Steam not running, the interface switched from Traditional Chinese to English. The
+// dimmed thumbs' reason is asked again at the switch (the window answers in the new language,
+// TestWorkshopVoteQuietTextFollowsLanguage), not kept for the ten minutes a read stays known.
+test("a language switch asks again why the thumbs are dimmed", async () => {
+  const t = await setup();
+  const box = t.pair("500");
+  await t.tick();
+  t.reads[0].resolve({ state: "steam", vote: "", text: "(the reason in Traditional Chinese)" });
+  await flush();
+  assert.equal(box.querySelector(".vote-up").title, "(the reason in Traditional Chinese)");
+  t.mod.relang();
+  assert.deepEqual(t.calls, [["read", "500"], ["read", "500"]], "the shown Mod is read again at once");
+  t.reads[1].resolve({ state: "steam", vote: "", text: "Start Steam to vote" });
+  await flush();
+  assert.equal(box.querySelector(".vote-up").title, "Start Steam to vote");
+  assert.match(box.querySelector(".vote-up").getAttribute("aria-label"), /start Steam to vote/i);
+  t.mod.relang(); // still dimmed: asked again
+  await flush();
+  t.reads[2].resolve({ state: "ok", vote: "up" });
+  await flush();
+  const before = t.calls.length;
+  t.mod.relang();
+  assert.equal(t.calls.length, before, "nothing dimmed: nothing to ask");
 });

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/steamworks"
+	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
 // 16 §4.1, 11 §2.4: the details' vote buttons get the vote or why there is none; after Steam
@@ -104,4 +105,27 @@ func TestWorkshopVoteGUI(t *testing.T) {
 	contract(st, err, `{"vote":"up","state":"ok"}`)
 	st, err = api.WorkshopVote("8400")
 	contract(st, err, `{"vote":"up","state":"ok"}`)
+}
+
+// VM V3 2026-12-14: after Steam was out of reach, reads in the quiet period answer from what
+// the window holds; the reason is in the language of now, not the one of the read that found
+// Steam closed (the thumbs kept Traditional Chinese after a switch to English).
+func TestWorkshopVoteQuietTextFollowsLanguage(t *testing.T) {
+	lang := view.Lang()
+	t.Cleanup(func() { view.SetLang(lang) })
+	view.SetLang("zh")
+	e, api, _ := fixture(t)
+	e.WriteFile(filepath.Join(e.Game, steamworks.LibName), "fake DLL")
+	e.App.SteamWorker = func(string, []string) (string, error) {
+		return steamworks.ErrorLine(steamworks.NotSignedIn), nil
+	}
+	st, err := api.WorkshopVote("8200")
+	if err != nil || st.State != "signed-out" || st.Text != view.T("Sign in to Steam to vote") || st.Text == "Sign in to Steam to vote" {
+		t.Fatalf("zh: %+v %v", st, err)
+	}
+	view.SetLang("en")
+	st, err = api.WorkshopVote("8300") // the quiet period: no worker
+	if err != nil || st.State != "signed-out" || st.Text != "Sign in to Steam to vote" {
+		t.Fatalf("after the switch: %+v %v", st, err)
+	}
 }

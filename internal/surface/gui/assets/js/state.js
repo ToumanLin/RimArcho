@@ -151,6 +151,13 @@ export function undoStatus() {
   if (typeof undoLink !== "function") return false;
   const undo = undoLink; say("", ""); undo(); return true;
 }
+// statusHolds: the status line shows a failure or an outcome with its own links (Undo, View
+// changes). Background progress and its plain end leave such a line where it is (16 §2.11;
+// VM V1 2026-12-14: the automatic check's progress took Sort's Undo and View changes away).
+export function statusHolds() {
+  const s = $("#status");
+  return !!s && (s.dataset.kind === "fail" || !!s.querySelector("a"));
+}
 export function clearSay() {
   if (!S.busy.scan && !S.busy.analyze && !S.busy.env) say("", "");
 }
