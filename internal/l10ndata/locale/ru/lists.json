@@ -459,7 +459,5 @@
   "installed DLC not used by the pack: %s": "установленные дополнения, не нужные сборке: %s",
   "mods not installed: %s": "не установлены моды: %s",
   "Both": "Оба",
-  "Search in": "Где искать",
-  "search switch: Enabled": "Вкл.",
-  "search switch: Disabled": "Откл."
+  "Search in": "Где искать"
 }

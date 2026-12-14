@@ -105,8 +105,8 @@ func (k keyRows) listKeys(page string) []KeyRow {
 			)
 		} else {
 			out = append(out, r(T("drag"), "Between areas: enable, disable, stage · within Enabled: reorder"))
-			// which lists the search filters: both, Enabled, Disabled (ui.gui.search, GitHub #81)
-			out = append(out, r("alt+/", "Which lists the search filters: both, Enabled, Disabled, in turn"))
+			// which lists the search filters: both, 1 Disabled, 2 Enabled (ui.gui.search, GitHub #81)
+			out = append(out, r("alt+/", "Which lists the search filters: both, 1 Disabled, 2 Enabled, in turn"))
 			// a Mod's copies in turn (GitHub #71); the terminal's [ ] switch areas
 			out = append(out, r("[ ]", "Enabled: previous / next copy of the selected mods"))
 			// the Disabled column's tag groups are the window's (16 §2.5)

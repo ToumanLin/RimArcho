@@ -2656,7 +2656,7 @@ func (s *API) SaveRefNums(prefix, text string) error {
 	return os.Rename(p+".tmp", p)
 }
 
-// SearchScopeKey is the list editor's search switch, Both | Enabled | Disabled: the lists the
+// SearchScopeKey is the list editor's search switch, Both | 1 | 2 (Disabled, Enabled): the lists the
 // search filters (16 §2.5, GitHub #81 item 2). Window state as the column widths are, so the
 // settings `archo status` and MCP list stay within 40 lines (I5).
 const SearchScopeKey = "ui.gui.search"

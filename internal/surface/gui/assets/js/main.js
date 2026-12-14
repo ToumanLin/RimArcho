@@ -1341,10 +1341,10 @@ async function barChanged() {
 
 // ---- which lists the search filters (ui.gui.search, GitHub #81 item 2, 16 §2.5) ----
 
-// alt+/ goes round Both, Enabled, Disabled, in the lists and in the bar alike
+// alt+/ goes round Both, 1 (Disabled), 2 (Enabled), in the lists and in the bar alike
 const searchScopeKey = (e) => e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "/" || e.code === "Slash");
 
-// setSearchScope: Both | Enabled | Disabled, kept as ui.gui.search; save false applies the stored choice.
+// setSearchScope: Both | 1 | 2, kept as ui.gui.search; save false applies the stored choice.
 async function setSearchScope(scope, save = true) {
   if (!setScope(split, scope)) return syncSearchSwitch();
   syncSearchSwitch();
@@ -1792,7 +1792,7 @@ async function start() {
     column: () => $("#board > .fcol"), resized: () => renderRows(0), leave: () => focusArea(lastList < 2 ? lastList : 1),
     placeholder: () => T("Search: words, tags:, source:, content:") + "  /",
     key: (e) => { if (!searchScopeKey(e)) return false; e.preventDefault(); nextSearchScope(); return true; } });
-  // Both | Enabled | Disabled, right of the bar's row (GitHub #81 item 2); the stored choice
+  // Both | 1 | 2, right of the bar's row (GitHub #81 item 2); the stored choice
   $(".fbar-row", S.bar.el).append(searchSwitch((v) => setSearchScope(v)));
   setScope(split, S.start?.search);
   syncSearchSwitch();

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Element, loadModules, sourceFunctions, flush } from "./dom.mjs";
 
-// 16 §2.5, GitHub #81 item 2: the list editor's search switch, Both | Enabled | Disabled
+// 16 §2.5, GitHub #81 item 2: the list editor's search switch, Both | 1 | 2 (Disabled, Enabled)
 // (ui.gui.search): which lists the one search filters. TestRule1625SplitSearch runs this file;
 // the setting's Go side is TestRule1625SearchScopeSetting.
 
@@ -67,7 +67,7 @@ test("rule16_25: the scopes go round; unknown is Both", async () => {
   const st = sp.splitSearch();
   const seen = [];
   for (let i = 0; i < 3; i++) { sp.setScope(st, sp.next(st)); seen.push(st.scope); }
-  assert.deepEqual(seen, ["enabled", "disabled", "both"]);
+  assert.deepEqual(seen, ["disabled", "enabled", "both"]);
   assert.equal(sp.splitSearch("separate").scope, "both");
   assert.equal(sp.setScope(st, "maybe"), false);
   assert.equal(sp.setScope(st, "both"), false, "the same scope changes nothing");
@@ -94,8 +94,8 @@ test("rule16_25: the switch stores ui.gui.search and refilters", async () => {
   assert.equal(S.start.search, "disabled");
   assert.equal(refiltered, 1);
   await nextSearchScope();
-  assert.equal(split.scope, "both", "after Disabled comes Both");
-  await setSearchScope("both");
+  assert.equal(split.scope, "enabled", "after 1 (Disabled) comes 2 (Enabled)");
+  await setSearchScope("enabled");
   assert.equal(refiltered, 2, "the same scope does not refilter");
   set.length = 0;
   await setSearchScope("enabled", false);

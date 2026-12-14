@@ -234,18 +234,13 @@ export function renderHeads() {
   }
 }
 
-// searchSwitch: Both | Enabled | Disabled to the right of the filter bar (ui.gui.search,
-// GitHub #81 item 2): the lists the search filters, named as the lists' heads name them. Made
-// once and kept, so its thumb slides; pick(scope) is main.js's setSearchScope.
+// searchSwitch: Both | 1 | 2 to the right of the filter bar (ui.gui.search, GitHub #81 item 2):
+// the lists the search filters, 1 Disabled and 2 Enabled by the numbers on their heads (and
+// their keys); the list's name on hover. Made once and kept, so its thumb slides; pick(scope)
+// is main.js's setSearchScope.
 let sswitch = null;
-const scopeLabel = { both: "Both", enabled: "Enabled", disabled: "Disabled" };
-// a language whose list names are long gives the switch shorter ones (ru); untranslated, the
-// key comes back and the switch uses the list's name
-const scopeShort = { enabled: "search switch: Enabled", disabled: "search switch: Disabled" };
-const scopeText = (v) => {
-  const k = scopeShort[v], own = v === "enabled" ? T("search switch: Enabled") : v === "disabled" ? T("search switch: Disabled") : k;
-  return !k || own === k ? T(scopeLabel[v]) : own;
-};
+const scopeLabel = { both: "Both", disabled: "1", enabled: "2" };
+const scopeName = { both: "Both", disabled: "Disabled", enabled: "Enabled" };
 export function searchSwitch(pick) {
   if (!sswitch) {
     sswitch = el("span", "seg sub search-seg");
@@ -268,9 +263,9 @@ export function syncSearchSwitch() {
   sswitch.setAttribute("aria-label", T("Search in"));
   sswitch.title = T("Search in") + "  alt+/";
   for (const b of sswitch.querySelectorAll("button")) {
-    const label = scopeText(b.dataset.scope);
+    const v = b.dataset.scope, label = v === "both" ? T("Both") : scopeLabel[v];
     if (b.textContent !== label) b.textContent = label;
-    b.title = T(scopeLabel[b.dataset.scope]);
+    b.title = v === "both" ? T("Both") : T(scopeName[v]);
     const on = b.dataset.scope === split.scope;
     b.classList.toggle("on", on);
     b.setAttribute("aria-pressed", String(on));

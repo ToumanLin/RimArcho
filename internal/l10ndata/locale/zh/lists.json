@@ -459,7 +459,5 @@
   "installed DLC not used by the pack: %s": "已安装、包没用的 DLC：%s",
   "mods not installed: %s": "未安装的 Mod：%s",
   "Both": "两边",
-  "Search in": "搜索范围",
-  "search switch: Enabled": "已启用",
-  "search switch: Disabled": "未启用"
+  "Search in": "搜索范围"
 }

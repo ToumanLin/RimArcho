@@ -14,7 +14,7 @@ import (
 	"github.com/ToumanLin/RimArcho/internal/view"
 )
 
-// TestRule1625SearchScopeSetting: the list editor's search switch, Both | Enabled | Disabled
+// TestRule1625SearchScopeSetting: the list editor's search switch, Both | 1 | 2 (Disabled, Enabled)
 // (16 §2.5, GitHub #81 item 2), is remembered as window state (ui.gui.search, as the column
 // widths are): both by default and for anything else stored; the window starts in the stored
 // scope (Start.Search). It is no config key, so the settings that `archo status` and MCP list

@@ -610,5 +610,5 @@
   "On: the current list switches to the new backup. Off: it keeps the version it uses.": "開：目前清單改用新備份。關：仍用原來的版本",
   "The current list keeps the version it uses": "備份後，目前清單仍用原來的版本",
   "The current list keeps the versions it uses": "備份後，目前清單仍用原來的版本",
-  "Which lists the search filters: both, Enabled, Disabled, in turn": "搜尋哪些清單：兩邊、已啟用、未啟用，依序切換"
+  "Which lists the search filters: both, 1 Disabled, 2 Enabled, in turn": "搜尋哪些清單：兩邊、1 未啟用、2 已啟用，依序切換"
 }

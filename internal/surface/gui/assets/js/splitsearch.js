@@ -1,10 +1,10 @@
 // splitSearch: which lists the list editor's one search filters (GitHub #81 item 2, 16 §2.5,
-// ui.gui.search): Both | Enabled | Disabled. Both is how the search always worked; Enabled or
-// Disabled, the search and its filters apply to that list only and the other shows every row.
+// ui.gui.search): Both | 1 | 2, 1 Disabled and 2 Enabled as the lists' heads number them.
+// Both is how the search always worked; 1 or 2, the search and its filters apply to that list only and the other shows every row.
 // The switch beside the bar is all there is to it: no second query, nothing follows the focus.
 //
 // Pure: no DOM, testable alone.
-export const SCOPES = ["both", "enabled", "disabled"];
+export const SCOPES = ["both", "disabled", "enabled"];
 
 export function splitSearch(scope = "both") {
   return { scope: SCOPES.includes(scope) ? scope : "both" };
