@@ -36,16 +36,35 @@ func (s *API) FileSearchInfo() (*view.FileSearchInfo, error) {
 		if err != nil {
 			return nil, err
 		}
-		return view.BuildFileSearchInfo(lib, "", true)
+		return leaveLazy(view.BuildFileSearchInfo(lib, "", true))
 	})
 }
 
+// FileSearchFilters is the Mods field's facets for query, re-read as the player types: like the
+// library page it leaves out the name:, author: and id: values (FileSearchValues).
 func (s *API) FileSearchFilters(query string) (*view.FileSearchInfo, error) {
 	lib, err := s.fileSearchLibrary()
 	if err != nil {
 		return nil, err
 	}
-	return view.BuildFileSearchInfo(lib, query, false)
+	return leaveLazy(view.BuildFileSearchInfo(lib, query, false))
+}
+
+func leaveLazy(info *view.FileSearchInfo, err error) (*view.FileSearchInfo, error) {
+	if info != nil {
+		view.LeaveLazy(info.Groups)
+	}
+	return info, err
+}
+
+// FileSearchValues is every value of name:, author: or id: among the Mods Search files can
+// look in, for the Mods field's completion; the page keeps them for one visit.
+func (s *API) FileSearchValues(key string) ([]view.LibChoice, error) {
+	lib, err := s.fileSearchLibrary()
+	if err != nil {
+		return nil, err
+	}
+	return view.LibraryValues(lib, key), nil
 }
 func (s *API) BeginFileSearch() uint64 {
 	w := &s.search

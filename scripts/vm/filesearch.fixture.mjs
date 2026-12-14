@@ -43,6 +43,12 @@ const groups = [
     ]
   },
   {
+    key: "name",
+    title: "Names",
+    lazy: true,
+    values: []
+  },
+  {
     key: "content",
     title: "Content",
     values: [
@@ -93,11 +99,15 @@ window.api = {
   FileSearchInfo: async () => ({
     files: "Defs patches About",
     mods: 'lists:"Current"',
-    groups
+    groups: structuredClone(groups)
   }),
   FileSearchFilters: async (q) => ({
-    groups
+    groups: structuredClone(groups)
   }),
+  FileSearchValues: async (key) => {
+    calls.push(["values", key]);
+    return key === "name" ? [{ filter: "name:Alpha Pack", label: "Alpha Pack" }] : [];
+  },
   BeginFileSearch: async () => {
     stopped = false;
     calls.push(["begin"]);
