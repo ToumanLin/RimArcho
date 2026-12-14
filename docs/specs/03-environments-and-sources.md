@@ -50,7 +50,7 @@ Rules guarded by tests live in the test doc comments (`docs/prune/rules/03.tsv` 
 
 - Windows 1.6 does not move Unity's log with `-savedatafolder`; Unity truncates `-logfile` output; 1.7 Waylith ignores `-logfile` and writes the default `Logs/Player.log`.
 - An own-folder 1.7 Game Config borrows the default Logs/Player.log only when the newest Waylith launch before it was its own.
-- A 1.7 game started directly with its console sent to a file (`-NoFileLog`) writes nothing to the default `Logs/`: test runs (20 §2), direct pack starts (10 §3) and direct starts of a Game Config with its own data folder (its `Player.log`, `TestRule03OwnFolder17ConsoleLog`) use this; a start through Steam cannot. Not yet verified in the real game: a Game Config's console log.
+- A 1.7 game started directly with its console sent to a file (`-NoFileLog`) logs to the console only; at exit it still writes a stub to the default `Logs/Player.log` (banner `=== RimWorld by Ludeon Studios log ===`, the Command: line with `-NoFileLog`, only what it logged before reading that) and moves the player's log to `Player-prev.log` (release VM round 2026-12-14, 1.7.5014 and 1.7.5028, Windows and Linux). The stub is never a run's log; a Game Config on the default folder then reads that `Player-prev.log` as its last run (`TestRule03OwnFolder17ConsoleLog`). Test runs (20 §2), direct pack starts (10 §3) and direct starts of a Game Config with its own data folder (console in its `Player.log`, seen in the same VM round) use `-NoFileLog`; a start through Steam cannot.
 
 ### 6.5 Interface
 

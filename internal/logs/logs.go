@@ -739,7 +739,7 @@ var (
 	// Engine and framework status lines that read like errors but are not. One ^ before all
 	// the branches (here and above): with a ^ in each branch Go retries the pattern at every
 	// offset of a long message.
-	noiseRe = regexp.MustCompile(`^(?:Shader '[^']*': fallback shader '[^']*' not found|\[XML Extensions\] \d+ total patch operations run|Curl error \d+: Callback aborted|Mod .* is missing supported versions list in About\.xml)`)
+	noiseRe = regexp.MustCompile(`^(?:Shader '[^']*': fallback shader '[^']*' not found|\[XML Extensions\] \d+ total patch operations run|Curl error \d+: Callback aborted|Mod .* is missing supported versions list in About\.xml|(?:\[Steamworks\.NET\] )?SteamAPI[._]Init\(\) failed)`)
 )
 
 // hasExceptionStack reports frames other than a Waylith caller stack.

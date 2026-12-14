@@ -7,14 +7,17 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ToumanLin/RimArcho/internal/app"
 	"github.com/ToumanLin/RimArcho/internal/store"
 )
 
 // TestRule03OwnFolder17ConsoleLog: RimWorld 1.7 ignores -logfile (03 §6.3), so a Game Config
 // with its own data folder started directly on 1.7 gets -NoFileLog and its console goes to
-// that folder's Player.log, under a header naming the folder, as a pack's does (10 §3); the
-// default folder's Logs/Player.log is neither written nor rotated, and the log is read and
-// counted as that Game Config's run. When a later run of it started through Steam wrote the
+// that folder's Player.log, under a header naming the folder, as a pack's does (10 §3); RimArcho
+// neither writes nor rotates the default folder's Logs/Player.log, and the log is read and
+// counted as that Game Config's run. The stub the game itself writes there at exit
+// (noFileLogStub) is never read as a run: the default Game Config reads the player's log it
+// moved to Player-prev.log. When a later run of it started through Steam wrote the
 // default folder's Logs/, that newer log is the one read. A 1.6 game keeps -logfile.
 func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
 	t.Parallel()
@@ -93,6 +96,53 @@ func TestRule03OwnFolder17ConsoleLog(t *testing.T) {
 	if !found {
 		t.Fatalf("the console's error is not read: %+v", rep.Clusters)
 	}
+
+	// At exit the game still writes a stub to the default folder's Logs/ under another banner
+	// (only what it logged before reading -NoFileLog) and moves the player's log to
+	// Player-prev.log (release VM round 2026-12-14). The stub is nobody's run: this Game
+	// Config reads its own console, the default one reads the player's log it moved.
+	e.Advance(time.Minute)
+	nativePrev := filepath.Join(e.UserData, "Logs", "Player-prev.log")
+	if err := os.Rename(native, nativePrev); err != nil {
+		t.Fatal(err)
+	}
+	e.WriteFile(native, "=== RimWorld by Ludeon Studios log ===\nVersion:   1.7.5028.893\nProcess:   pid 1368\nLog file:  "+native+
+		"\nCommand:   "+filepath.Join(e.Game, "RimWorld.dll")+" -savedatafolder="+data+" -NoFileLog\n\n"+
+		"2026-12-14 05:12:41.407  WARN [Verse] [Steamworks.NET] SteamAPI.Init() failed.\n"+
+		"    at Verse.Log.Warning(String text) [0x19]\n2026-12-14 05:16:39.349  INFO Log closed.\n")
+	if err := os.Chtimes(native, e.Now(), e.Now()); err != nil {
+		t.Fatal(err)
+	}
+	st, _ = e.App.Loadout()
+	if cur, _ := e.App.LogPaths(st); cur != own {
+		t.Fatalf("after the stub: log %q, want %q", cur, own)
+	}
+	if p := e.App.EnvPlayerLog(st.Ix.Env); p != own {
+		t.Fatalf("after the stub: env list player-log %q", p)
+	}
+	if p := e.App.RunLog(st, app.RunWhat{UserData: data}); p != own {
+		t.Fatalf("after the stub: run log %q", p)
+	}
+	// Its own log deleted, this Game Config's last run has no log: never the stub.
+	if err := os.Rename(own, own+".away"); err != nil {
+		t.Fatal(err)
+	}
+	if cur, _ := e.App.LogPaths(st); cur == native {
+		t.Fatal("own log deleted: the stub is read as the run")
+	}
+	if p := e.App.EnvPlayerLog(st.Ix.Env); p == native {
+		t.Fatal("own log deleted: env list names the stub")
+	}
+	if err := os.Rename(own+".away", own); err != nil {
+		t.Fatal(err)
+	}
+	e.MustRun("env", "use", "main")
+	main, _ := e.App.Loadout()
+	if cur, prev := e.App.LogPaths(main); cur != nativePrev || prev != "" {
+		t.Fatalf("default Game Config after the stub: log %q, %q, want the player's %q", cur, prev, nativePrev)
+	}
+	e.MustRun("env", "use", "own")
+	st, _ = e.App.Loadout()
 
 	// A later run through Steam keeps -logfile, which 1.7 ignores: the default folder's
 	// newer log is that run's.

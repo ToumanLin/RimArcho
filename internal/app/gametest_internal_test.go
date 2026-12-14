@@ -5,9 +5,11 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/ToumanLin/RimArcho/internal/env"
+	"github.com/ToumanLin/RimArcho/internal/gametest"
 	"github.com/ToumanLin/RimArcho/internal/loadout"
 	"github.com/ToumanLin/RimArcho/internal/logs"
 	"github.com/ToumanLin/RimArcho/internal/source"
@@ -150,5 +152,30 @@ func TestTestRunNotTestedStalled(t *testing.T) {
 	want := "the game did not reach the main menu within 900 s; the log did not grow for 640 s; the game window may have been paused; last log line: Loading textures"
 	if got := testRunNotTested(r, "menu"); got != want {
 		t.Fatalf("not tested %q", got)
+	}
+}
+
+// 20 §2: a timeout on a map the game was playing (the hook answered Playing from the main
+// loop) says so instead of the paused-window hint, and a CPU renderer is named; the lag
+// analysis's words follow (Linux VM round 2026-12-14: "the game window may have been paused"
+// for a game at 400 % CPU on llvmpipe).
+func TestRule20TimeoutWhilePlayingIsNotPaused(t *testing.T) {
+	raw := &gametest.Result{Status: "timeout", Phase: "save", State: "Playing", StallSeconds: 576,
+		CPUGPU: "llvmpipe (LLVM 20.1.2, 256 bits)", LastLine: "INFO [OgreStack]: Modify Stack Sizes Complete"}
+	r := &TestRunReport{Status: "timeout", TimeoutSeconds: 600, Phase: "save", Ticks: lagTicks, LastLogLine: raw.LastLine}
+	testRunStall(r, raw)
+	want := "the game did not reach the end of the lag analysis on the loaded save within 600 s (the map was up and the game was playing it when it was stopped); " +
+		"the game draws on the CPU (llvmpipe (LLVM 20.1.2, 256 bits)), many times slower than on a graphics card; last log line: INFO [OgreStack]: Modify Stack Sizes Complete"
+	if got := testRunNotTested(r, "save"); got != want {
+		t.Fatalf("not tested\n%q\nwant\n%q", got, want)
+	}
+	// Without the hook's answer, or still loading, a quiet log keeps the paused hint.
+	for _, state := range []string{"", "Entry"} {
+		raw := &gametest.Result{Status: "timeout", Phase: "save", State: state, StallSeconds: 576}
+		r := &TestRunReport{Status: "timeout"}
+		testRunStall(r, raw)
+		if r.Playing || !strings.Contains(r.Stalled, testRunPausedHint) {
+			t.Errorf("state %q: playing %v, stalled %q", state, r.Playing, r.Stalled)
+		}
 	}
 }

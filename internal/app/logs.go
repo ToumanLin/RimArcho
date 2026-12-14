@@ -153,13 +153,18 @@ func (a *App) LogPaths(st *LoadoutState) (cur, prev string) {
 	pick := func(name string) string {
 		for _, dir := range dirs {
 			p := filepath.Join(dir, name)
-			if fi, err := os.Stat(p); err == nil && !fi.IsDir() && (waylith || !waylithLogFile(p)) && a.CheckLogOwner(st, p) == nil {
+			if fi, err := os.Stat(p); err == nil && !fi.IsDir() && (waylith || !waylithLogFile(p)) && !noFileLogStub(p) && a.CheckLogOwner(st, p) == nil {
 				return p
 			}
 		}
 		return ""
 	}
 	cur, prev = pick("Player.log"), pick("Player-prev.log")
+	// A -NoFileLog run's stub took Player.log and moved this folder's last run to
+	// Player-prev.log (noFileLogStub): that is the last run, and the one before it is gone.
+	if cur == "" && prev != "" && noFileLogStub(filepath.Join(filepath.Dir(prev), "Player.log")) {
+		cur, prev = prev, ""
+	}
 	// An own-folder 1.7 run started directly writes its console to its own Player.log; one
 	// started through Steam writes the default folder's Logs/ (03 §6.3): the newer of the two
 	// is the last run's.
@@ -258,7 +263,7 @@ func (a *App) waylithRunLogs(e *env.Environment, userData, pack string) (cur, pr
 	owned := func(name string) string {
 		p := filepath.Join(a.waylithLogDir(e), name)
 		fi, err := os.Stat(p)
-		if err != nil || fi.IsDir() {
+		if err != nil || fi.IsDir() || noFileLogStub(p) {
 			return ""
 		}
 		r, err := a.Store.LaunchRecordBefore(ids, fi.ModTime())

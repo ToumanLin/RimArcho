@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"syscall"
 	"time"
@@ -84,6 +85,13 @@ type Result struct {
 	// the menu, new-game or load marker), or, in a timeout, until the end; 0 when under
 	// StallMin. A paused window or a hang looks like this (20 §2).
 	StallSeconds float64 `json:",omitempty"`
+	// State: the program state the test hook answered with at the timeout (Playing, Entry …),
+	// from the game's main loop; "" when it did not answer. A playing game whose log was
+	// quiet was not stuck or paused (Linux VM round 2026-12-14).
+	State string `json:",omitempty"`
+	// CPUGPU: the device a 1.7 game draws with when its log names a CPU device (llvmpipe,
+	// lavapipe, WARP): software rendering, many times slower than a graphics card.
+	CPUGPU string `json:",omitempty"`
 	// CrashReport: the report a crashed 1.7 game wrote ("Crash report written to:"); with
 	// status crashed, the game was stopped at its "has crashed!" line (20 §2).
 	CrashReport  string `json:",omitempty"`
@@ -398,6 +406,7 @@ func (g *gameRun) saveResult() error {
 	if g.stall >= StallMin {
 		result.StallSeconds = g.stall.Round(time.Second).Seconds()
 	}
+	result.CPUGPU = tail.cpuGPU
 	b, err := json.MarshalIndent(result, "", "  ")
 	if err == nil {
 		err = os.WriteFile(filepath.Join(g.o.RunDir, "result.json"), append(b, '\n'), 0o644)
@@ -648,7 +657,13 @@ type logTail struct {
 	// crashed: the game logged its crash line; crashReport: the report it names.
 	crashed     bool
 	crashReport string
+	// cpuGPU: the CPU device 1.7 listed as a GPU (cpuGPURe), "" when none.
+	cpuGPU string
 }
+
+// cpuGPURe is 1.7's line for a Vulkan device of type CPU: "GPU [0] 'llvmpipe (LLVM 20.1.2,
+// 256 bits)' (Cpu, Vulkan 1.4.318, …)".
+var cpuGPURe = regexp.MustCompile(`GPU \[\d+\] '([^']+)' \(Cpu,`)
 
 // maxLine bounds the unfinished line kept between reads; a longer line is dropped.
 const maxLine = 64 << 10
@@ -677,6 +692,11 @@ func (t *logTail) lines(chunk []byte, now time.Time) {
 		}
 		if strings.Contains(l, crashMarker) {
 			t.crashed = true
+		}
+		if t.cpuGPU == "" && strings.Contains(l, "(Cpu,") {
+			if m := cpuGPURe.FindStringSubmatch(l); m != nil {
+				t.cpuGPU = m[1]
+			}
 		}
 		if _, path, ok := strings.Cut(l, crashReportMarker); ok && t.crashReport == "" {
 			t.crashReport = strings.TrimSpace(path)
